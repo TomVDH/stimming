@@ -70,7 +70,7 @@
 <div class="wrap">
   <header data-shell></header>
   <main>
-    <div class="stage stage--domino table" id="table" tabindex="0" role="application" aria-label="Domino table. Drag to lay what the add tray picks: a line, rows, a picture field, a spiral, a star, a tower or a steel ball; a long line ends at a tower. Click or tap a tile to tip it. Right-drag or two fingers turn the table; I toggles the iso view. R stands the tiles back up.">
+    <div class="stage stage--domino table" id="table" tabindex="0" role="application" aria-label="Domino table. Drag to lay what the add tray picks: a line, rows, a picture field, a spiral, a star, a tower or a steel ball. Click or tap a tile to tip it. Right-drag or two fingers turn the table; I toggles the iso view. R stands the tiles back up.">
       <canvas></canvas>
       <p class="fail" hidden>The tiles need WebGL, which this browser has turned off.</p>
     </div>
@@ -896,8 +896,8 @@ function advance(p, final) {
 function begin(p) {
   const a = p.tile;
   p.id = ++strokes; p.seq = 0; p.s = 0; p.stuck = 0; p.push = 0; p.has = false; p.stall = null; p.prev2 = -1;
-  // A stroke from a standing tile continues a chain, so it counts as long.
-  if (a >= 0) { p.lx = PX[a]; p.lz = PZ[a]; p.hue = HUE[a] + 1; p.last = a; p.len = TLEN; uncrown(a); }
+  // A stroke from a standing tile continues a chain.
+  if (a >= 0) { p.lx = PX[a]; p.lz = PZ[a]; p.hue = HUE[a] + 1; p.last = a; p.len = 0; uncrown(a); }
   else { p.lx = p.q.x; p.lz = p.q.z; p.hue = nextHue; p.last = -1; p.len = 0; }
   p.hue0 = p.hue; p.rows = rows; p.lanes = null; p.grp = 0;
   p.pts = [[p.lx, p.lz, 0]];
@@ -917,7 +917,6 @@ function finish(p, x, z) {
   addPoint(p, x, z);
   advance(p, true);
   lanes(p, true);
-  crown(p);
   if (p.tile < 0) nextHue = p.hue;
 }
 // Side rows follow the stroke at a fixed offset, each with its own cart.
@@ -954,7 +953,6 @@ function lanes(p, final) {
   }
 }
 // The opening run: an S across the table's long side.
-// Its tail stops short, so the tower fits past it.
 function preset(t0) {
   // Centred on the screen's middle, which is the camera target.
   const b = bounds, cx = 0, cz = 0.15;
@@ -972,7 +970,6 @@ function preset(t0) {
   begin(p);
   for (let k = 1; k < pts.length; k++) addPoint(p, pts[k][0], pts[k][1]);
   advance(p, true);
-  crown(p);
   nextHue = p.hue;
 }
 
@@ -1229,7 +1226,7 @@ function drawBalls(t, dt) {
 }
 
 /* ---------- the finale tower ---------- *//* ---------- the finale tower ---------- */
-// A long chain ends at a tower of stacked tiles.
+// A spiral or the tower tool makes a tower of stacked tiles.
 // Each level is two pillars: two standing tiles under a flat cap.
 // The last tile knocks the tower, and its tiles burst across the table.
 const COLS = 2, LEVELS = 4, MAXP = 240, TLEN = 6;
@@ -1337,7 +1334,7 @@ function fits(x, z, dx, dz, levels) {
     return ok;
   });
 }
-// A finished chain of TLEN tiles or more gets a tower past its last tile.
+// A finished spiral gets a tower past its last tile.
 function crown(p) {
   const i = p.last;
   if (i < 0 || SID[i] !== p.id || p.len < TLEN || ST[i] !== 0) return;
