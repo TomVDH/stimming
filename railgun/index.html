@@ -159,91 +159,90 @@ const ui = initPage({ id: 'railgun', bar: {
   slider: { label: 'Time', min: 0, max: 1, step: 0.002, value: opts.sun, onInput: v => { opts.sun = v; store.set('time', v); setSun(); } },
   // Settings: what anyone playing with the toy may want.
   settings: [
-    { type: 'toggle', id: 'letterbox', label: 'Letterbox', value: false, persist: true, onToggle: on => setBox(on) },
-    // Aim: the gun tracks the rock, or the arrow keys lay it by hand.
-    { type: 'choice', id: 'aim', label: 'Aim', value: 'track', persist: true, options: [{ value: 'track', label: 'Track' }, { value: 'free', label: 'Free' }], onPick: v => setAimMode(v) },
-    // Fire: one rail shot, or a salvo of banked rounds.
+    // The gun tracks the rock, or the arrow keys lay it.
+    { type: 'choice', id: 'aim', group: 'Play', label: 'Aim', value: 'track', persist: true, options: [{ value: 'track', label: 'Track' }, { value: 'free', label: 'Free' }], onPick: v => setAimMode(v) },
+    // One rail shot, or a salvo of banked rounds.
     // This choice stands in until the HUD selector lands.
-    { type: 'choice', id: 'firemode', label: 'Fire', display: 'segments', value: 'rail', persist: true, options: [{ value: 'rail', label: 'Rail' }, { value: 'salvo', label: 'Salvo' }] },
+    { type: 'choice', id: 'firemode', group: 'Play', label: 'Fire', display: 'segments', value: 'rail', persist: true, options: [{ value: 'rail', label: 'Rail' }, { value: 'salvo', label: 'Salvo' }] },
+    { type: 'toggle', id: 'letterbox', group: 'View', label: 'Letterbox', value: false, persist: true, onToggle: on => setBox(on) },
     // Graphics: fine tuning on top of Quality and the automatic ladder.
-    { type: 'slider', id: 'res', label: 'Resolution', min: 0.5, max: 1, step: 0.05, value: 1, persist: true, onInput: v => { gfx.res = v; resize(); } },
-    { type: 'choice', id: 'detail', label: 'Smoke detail', value: 'mid', persist: true, options: [{ value: 'low', label: 'Low' }, { value: 'mid', label: 'Mid' }, { value: 'high', label: 'High' }], onPick: v => { gfx.detail = DETAIL[v]; resize(); } },
+    { type: 'slider', id: 'res', group: 'Graphics', label: 'Resolution', min: 0.5, max: 1, step: 0.05, value: 1, persist: true, onInput: v => { gfx.res = v; resize(); } },
+    { type: 'choice', id: 'detail', group: 'Graphics', label: 'Smoke detail', value: 'mid', persist: true, options: [{ value: 'low', label: 'Low' }, { value: 'mid', label: 'Mid' }, { value: 'high', label: 'High' }], onPick: v => { gfx.detail = DETAIL[v]; resize(); } },
   ],
   // Dev: tuning for the people who build the toy; it shows only with ?dev.
   dev: [
-    // The charge: the hum, the choir, blends, or a mechanical surge.
-    { type: 'choice', id: 'chargemix', label: 'Charge sound', display: 'stepper', value: 'vast', persist: true, options: [{ value: 'hum', label: 'Hum' }, { value: 'blend', label: 'Blend' }, { value: 'choir', label: 'Choir' }, { value: 'vast', label: 'Expanse' }, { value: 'titan', label: 'Titan' }, { value: 'penta', label: 'Surge' }, { value: 'syl', label: 'Surge Syl' }, { value: 'hijaz', label: 'Surge Hijaz' }, { value: 'colossus', label: 'Colossus' }, { value: 'dirge', label: 'Dirge' }, { value: 'leviathan', label: 'Leviathan' }, { value: 'eclipse', label: 'Eclipse' }, { value: 'monolith', label: 'Monolith' }, { value: 'monohum', label: 'Monolith Hum' }], onPick: v => { chargeMix = v; } },
-    // The frame rate cap: film, the toy's own 30, or a fast screen.
-    { type: 'choice', id: 'fps', label: 'FPS', display: 'segments', value: '30', persist: true, options: [{ value: '24', label: '24' }, { value: '30', label: '30' }, { value: '75', label: '75' }], onPick: v => { FRAME = 1000 / +v; } },
-    // The game over: the surge that plays as an unshot rock comes down.
-    // Ascent, Requiem and Undertow are takes of their own, not surge mixes.
-    // A pick takes effect at the next strike; Strike test brings one on.
-    { type: 'choice', id: 'gomix', label: 'Game over sound', display: 'stepper', value: 'requiem', persist: true, options: [{ value: 'syl', label: 'Surge Syl' }, { value: 'penta', label: 'Surge' }, { value: 'ascent', label: 'Ascent' }, { value: 'requiem', label: 'Requiem' }, { value: 'undertow', label: 'Undertow' }, { value: 'hijaz', label: 'Surge Hijaz' }, { value: 'colossus', label: 'Colossus' }, { value: 'dirge', label: 'Dirge' }, { value: 'leviathan', label: 'Leviathan' }, { value: 'eclipse', label: 'Eclipse' }, { value: 'monolith', label: 'Monolith' }, { value: 'hum', label: 'Hum' }], onPick: v => { if (typeof surgeOverStop === 'function') surgeOverStop(true); goMix = v; } },
-    // Requiem's layers open from muffled to clear as the next ones enter.
-    { type: 'toggle', id: 'golayers', label: 'Requiem layers open', value: false, persist: true, onToggle: on => { goOpen = on; } },
-    // Dev: pin the rock's size; Random rolls a new one per rock.
-    { type: 'choice', id: 'devsize', label: 'Rock', display: 'stepper', value: 'random', options: [{ value: 'random', label: 'Random' }, { value: 'boulder', label: 'Boulder' }, { value: 'mountain', label: 'Mountain' }, { value: 'moon', label: 'Moon' }, { value: 'aerosmith', label: 'Aerosmith' }], onPick: v => { devSize = v; if (v !== 'random') { opts.size = v; retune(); } } },
-    // Target picks the rock or the capital ship.
+    { type: 'choice', id: 'chargemix', group: 'Sound', label: 'Charge sound', display: 'stepper', value: 'vast', persist: true, options: [{ value: 'hum', label: 'Hum' }, { value: 'blend', label: 'Blend' }, { value: 'choir', label: 'Choir' }, { value: 'vast', label: 'Expanse' }, { value: 'titan', label: 'Titan' }, { value: 'penta', label: 'Surge' }, { value: 'syl', label: 'Surge Syl' }, { value: 'hijaz', label: 'Surge Hijaz' }, { value: 'colossus', label: 'Colossus' }, { value: 'dirge', label: 'Dirge' }, { value: 'leviathan', label: 'Leviathan' }, { value: 'eclipse', label: 'Eclipse' }, { value: 'monolith', label: 'Monolith' }, { value: 'monohum', label: 'Monolith Hum' }], onPick: v => { chargeMix = v; } },
+    // Ascent, Requiem and Undertow are takes, not surge mixes.
+    // A pick takes effect at the next strike.
+    { type: 'choice', id: 'gomix', group: 'Sound', label: 'Game over sound', display: 'stepper', value: 'requiem', persist: true, options: [{ value: 'syl', label: 'Surge Syl' }, { value: 'penta', label: 'Surge' }, { value: 'ascent', label: 'Ascent' }, { value: 'requiem', label: 'Requiem' }, { value: 'undertow', label: 'Undertow' }, { value: 'hijaz', label: 'Surge Hijaz' }, { value: 'colossus', label: 'Colossus' }, { value: 'dirge', label: 'Dirge' }, { value: 'leviathan', label: 'Leviathan' }, { value: 'eclipse', label: 'Eclipse' }, { value: 'monolith', label: 'Monolith' }, { value: 'hum', label: 'Hum' }], onPick: v => { if (typeof surgeOverStop === 'function') surgeOverStop(true); goMix = v; } },
+    // Requiem's layers open from muffled to clear.
+    { type: 'toggle', id: 'golayers', group: 'Sound', label: 'Requiem layers open', value: false, persist: true, onToggle: on => { goOpen = on; } },
+    // The soft crackle while a rock burns in the sky.
+    { type: 'slider', id: 'roar', group: 'Sound', label: 'Rock roar', min: 0, max: 3, step: 0.1, value: 1, persist: true, onInput: v => { roarK = v; } },
+    // Random rolls a new size per rock.
+    { type: 'choice', id: 'devsize', group: 'Tests', label: 'Rock', display: 'stepper', value: 'random', options: [{ value: 'random', label: 'Random' }, { value: 'boulder', label: 'Boulder' }, { value: 'mountain', label: 'Mountain' }, { value: 'moon', label: 'Moon' }, { value: 'aerosmith', label: 'Aerosmith' }], onPick: v => { devSize = v; if (v !== 'random') { opts.size = v; retune(); } } },
     // The choice waits for Reset.
-    { type: 'choice', id: 'target', label: 'Target', display: 'segments', value: 'rock', persist: true, options: [{ value: 'rock', label: 'Asteroid' }, { value: 'ship', label: 'Ship' }] },
-    // Ship fires sends a test round to the plain.
+    { type: 'choice', id: 'target', group: 'Tests', label: 'Target', display: 'segments', value: 'rock', persist: true, options: [{ value: 'rock', label: 'Asteroid' }, { value: 'ship', label: 'Ship' }] },
     // The button waits for a ship at station.
-    { type: 'button', id: 'shipfire', label: 'Ship fires', text: 'Fire', onClick: () => shipShot() },
+    { type: 'button', id: 'shipfire', group: 'Tests', label: 'Ship fires', text: 'Fire', onClick: () => shipShot() },
+    // The rock falls ten times faster.
+    { type: 'toggle', id: 'fastrock', group: 'Tests', label: 'Fast rock', value: false, onToggle: on => { fastRock = on; wake(); } },
+    // Each rock starts at its hold and strikes after a grace.
+    { type: 'toggle', id: 'striketest', group: 'Tests', label: 'Strike test', value: false, onToggle: on => { strikeTest = on; if (on) strikeSoon(); } },
     // Ambient: small events nobody fires, for a watcher.
-    { type: 'toggle', id: 'ambient', label: 'Ambient', value: true, persist: true },
-    { type: 'slider', id: 'ambrate', label: 'Ambient rate', min: 0, max: 3, step: 0.1, value: 1, persist: true },
-    { type: 'choice', id: 'ambkind', label: 'Ambient test', display: 'stepper', value: 'war', options: [{ value: 'war', label: 'War' }, { value: 'star', label: 'Star' }, { value: 'sat', label: 'Satellite' }, { value: 'land', label: 'Landing' }, { value: 'bolt', label: 'Far bolt' }, { value: 'flak', label: 'Flak' }, { value: 'embers', label: 'Embers' }, { value: 'shed', label: 'Shed' }] },
-    { type: 'button', id: 'ambfire', label: 'Ambient now', text: 'Play', onClick: () => { ambStart(ui.setting('ambkind').value); wake(); } },
-    // Strike test: each rock starts at its hold and strikes after a short grace.
-    // Fast rock: the rock falls ten times faster; off is the normal speed.
-    { type: 'toggle', id: 'fastrock', label: 'Fast rock', value: false, onToggle: on => { fastRock = on; wake(); } },
-    { type: 'toggle', id: 'striketest', label: 'Strike test', value: false, onToggle: on => { strikeTest = on; if (on) strikeSoon(); } },
-    // Rock roar: the soft crackle while a rock burns in the sky.
-    { type: 'slider', id: 'roar', label: 'Rock roar', min: 0, max: 3, step: 0.1, value: 1, persist: true, onInput: v => { roarK = v; } },
-    // Sun bearing: the dusk sun's angle right of the look, in degrees.
-    { type: 'slider', id: 'sunaz', label: 'Sun bearing', min: 0, max: 70, step: 1, value: 36, persist: true, onInput: v => { sunSwing = v; aimSky(); setSun(); } },
-    // Sun rays: the strength of the cloud shadows in the low air.
-    { type: 'slider', id: 'shafts', label: 'Sun rays', min: 0, max: 3, step: 0.05, value: 1.6, persist: true, onInput: v => { shaftGain = v; draw(); } },
-    // Far haze sinks far clouds into the air; Valley fog pools in the far ranges.
-    { type: 'slider', id: 'farhaze', label: 'Far haze', min: 0, max: 1.5, step: 0.05, value: 1, persist: true, onInput: v => { U.uLayer.value.x = v; draw(); } },
-    { type: 'slider', id: 'valfog', label: 'Valley fog', min: 0, max: 1.5, step: 0.05, value: 0.5, persist: true, onInput: v => { U.uLayer.value.y = v; draw(); } },
-    // Cloud deck: the broken layer of cells five kilometres up.
-    // Giants: the three colossal storms far beyond the ranges.
-    { type: 'toggle', id: 'giants', label: 'Giants', value: true, persist: true, onToggle: on => { giants.visible = on; draw(); } },
-    { type: 'slider', id: 'deck', label: 'Cloud deck', min: 0, max: 1.5, step: 0.05, value: 1, persist: true, onInput: v => { setDeck(v); draw(); } },
-    { type: 'slider', id: 'grain', label: 'Grain', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => setGrain() },
-    { type: 'slider', id: 'grainsize', label: 'Grain size', min: 1, max: 4, step: 0.25, value: 1, persist: true, onInput: v => { gfx.gsize = v; setLens(); } },
-    { type: 'slider', id: 'bloom', label: 'Bloom', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: v => { gfx.bloom = v; setBloom(); } },
-    // Mist: a diffusion filter; mid tones glow and the contrast falls.
-    { type: 'slider', id: 'mist', label: 'Mist', min: 0, max: 1, step: 0.02, value: 0, persist: true, onInput: v => { gfx.mist = v; setBloom(); } },
-    // Halation: the red bleed round bright light, as on film.
-    { type: 'slider', id: 'halation', label: 'Halation', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: v => { gfx.hal = v; setBloom(); } },
-    { type: 'slider', id: 'vignette', label: 'Vignette', min: 0, max: 1.6, step: 0.05, value: 1, persist: true, onInput: v => { gfx.vig = v; setLens(); } },
-    // Tone: the curve, then exposure, contrast and colour on top of the grade.
-    // Four curves are too wide for segments; a stepper holds them.
-    { type: 'choice', id: 'tone', label: 'Tone map', display: 'stepper', value: 'aces', persist: true, options: [{ value: 'agx', label: 'AgX' }, { value: 'aces', label: 'ACES' }, { value: 'neutral', label: 'Neutral' }, { value: 'villeneuve', label: 'Villeneuve' }], onPick: v => { gfx.tone = v; setTone(); } },
-    // Villeneuve only: the key hue, the pull toward it, the black floor.
-    // Auto takes sand by day and slate at night.
-    { type: 'choice', id: 'palette', label: 'Palette', value: 'auto', persist: true, options: [{ value: 'auto', label: 'Auto' }, { value: 'sand', label: 'Sand' }, { value: 'slate', label: 'Slate' }], onPick: v => { gfx.pal = v; draw(); } },
-    { type: 'slider', id: 'pull', label: 'Palette pull', min: 0, max: 1, step: 0.02, value: 0.55, persist: true, onInput: v => { gfx.pull = v; setTone(); } },
-    { type: 'slider', id: 'lift', label: 'Black lift', min: 0, max: 1, step: 0.02, value: 0.5, persist: true, onInput: v => { gfx.lift = v; setTone(); } },
-    { type: 'slider', id: 'exposure', label: 'Exposure', min: 0.5, max: 2, step: 0.05, value: 0.55, persist: true, onInput: v => { gfx.exp = v; draw(); } },
-    { type: 'slider', id: 'brightness', label: 'Brightness', min: 0.6, max: 1.5, step: 0.02, value: 0.78, persist: true, onInput: v => { gfx.bri = v; setTone(); } },
-    { type: 'slider', id: 'contrast', label: 'Contrast', min: 0, max: 0.5, step: 0.01, value: 0.24, persist: true, onInput: v => { gfx.con = v; setTone(); } },
-    { type: 'slider', id: 'saturation', label: 'Saturation', min: 0.4, max: 1.4, step: 0.02, value: 1.06, persist: true, onInput: v => { gfx.sat = v; setTone(); } },
-    // Gun steel: the graphite parts' reflectance and roughness.
-    { type: 'slider', id: 'gunmetal', label: 'Gun steel', min: 0.04, max: 0.6, step: 0.02, value: 0.12, persist: true, onInput: v => { gunMat.uniforms.uMetalF0.value = v; draw(); } },
-    { type: 'slider', id: 'gunrough', label: 'Gun steel rough', min: 0.15, max: 0.9, step: 0.05, value: 0.45, persist: true, onInput: v => { gunMat.uniforms.uMetalR.value = v; draw(); } },
-    // Base wear: the stains, cracks and grease on the base.
-    { type: 'slider', id: 'basewear', label: 'Base wear', min: 0, max: 1.6, step: 0.05, value: 1, persist: true, onInput: v => { gunMat.uniforms.uWear.value = v; draw(); } },
-    // Far ranges: Bake marches once and relights; Live marches every frame.
-    // Bake is the default (Tom, 2026-11-16); ?far=live opens on the live march.
-    // Erosion carves gullies and crags into the far ranges; 0 is the smooth shape.
-    // Face bump: the gullies and strata in the light, as on the card clouds.
+    { type: 'toggle', id: 'ambient', group: 'Ambient', label: 'Ambient', value: true, persist: true },
+    { type: 'slider', id: 'ambrate', group: 'Ambient', label: 'Ambient rate', min: 0, max: 3, step: 0.1, value: 1, persist: true },
+    { type: 'choice', id: 'ambkind', group: 'Ambient', label: 'Ambient test', display: 'stepper', value: 'war', options: [{ value: 'war', label: 'War' }, { value: 'star', label: 'Star' }, { value: 'sat', label: 'Satellite' }, { value: 'land', label: 'Landing' }, { value: 'bolt', label: 'Far bolt' }, { value: 'flak', label: 'Flak' }, { value: 'embers', label: 'Embers' }, { value: 'shed', label: 'Shed' }] },
+    { type: 'button', id: 'ambfire', group: 'Ambient', label: 'Ambient now', text: 'Play', onClick: () => { ambStart(ui.setting('ambkind').value); wake(); } },
+    // The dusk sun's angle right of the look, in degrees.
+    { type: 'slider', id: 'sunaz', group: 'Sky', label: 'Sun bearing', min: 0, max: 70, step: 1, value: 36, persist: true, onInput: v => { sunSwing = v; aimSky(); setSun(); } },
+    // The strength of the cloud shadows in the low air.
+    { type: 'slider', id: 'shafts', group: 'Sky', label: 'Sun rays', min: 0, max: 3, step: 0.05, value: 1.6, persist: true, onInput: v => { shaftGain = v; draw(); } },
+    // Far haze sinks far clouds into the air.
+    { type: 'slider', id: 'farhaze', group: 'Sky', label: 'Far haze', min: 0, max: 1.5, step: 0.05, value: 1, persist: true, onInput: v => { U.uLayer.value.x = v; draw(); } },
+    // Valley fog pools in the far ranges.
+    { type: 'slider', id: 'valfog', group: 'Sky', label: 'Valley fog', min: 0, max: 1.5, step: 0.05, value: 0.5, persist: true, onInput: v => { U.uLayer.value.y = v; draw(); } },
+    // The broken layer of cells five kilometres up.
+    { type: 'slider', id: 'deck', group: 'Sky', label: 'Cloud deck', min: 0, max: 1.5, step: 0.05, value: 1, persist: true, onInput: v => { setDeck(v); draw(); } },
+    // The colossal storms far beyond the ranges.
+    { type: 'toggle', id: 'giants', group: 'Sky', label: 'Giants', value: true, persist: true, onToggle: on => { giants.visible = on; draw(); } },
+    // Pins every giant's life stage; Live lets each run its own.
+    { type: 'slider', id: 'giantage', group: 'Sky', label: 'Giant age', min: -0.05, max: 1, step: 0.01, value: -0.05, onInput: v => { CLOUD_U.uGiantAge.value = v < 0 ? -1 : v; draw(); } },
+    // The gullies and strata in the light, as on the card clouds.
     { type: 'slider', id: 'facebump', group: 'Land', label: 'Face bump', min: 0, max: 2, step: 0.05, value: 1, onInput: v => { FAR_U.uBump.value = v; draw(); } },
-    { type: 'slider', id: 'erosion', label: 'Erosion', min: 0, max: 2, step: 0.05, value: 1, onInput: v => { FAR_U.uEro.value = v; farBake.dirty = true; draw(); } },
-    { type: 'choice', id: 'farmode', label: 'Far ranges', display: 'segments', value: FAR_MODE, options: [{ value: 'bake', label: 'Bake' }, { value: 'live', label: 'Live' }], onPick: v => { setFarMode(v === 'bake'); draw(); } },
-    { type: 'choice', id: 'fxaa', label: 'FXAA', value: 'auto', persist: true, options: [{ value: 'auto', label: 'Auto' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }], onPick: v => { gfx.fxaa = v; resize(); } },
+    // Carves gullies and crags; 0 is the smooth shape.
+    { type: 'slider', id: 'erosion', group: 'Land', label: 'Erosion', min: 0, max: 2, step: 0.05, value: 1, onInput: v => { FAR_U.uEro.value = v; farBake.dirty = true; draw(); } },
+    // Bake marches once and relights; Live marches every frame.
+    // Bake is the default (Tom, 2026-11-16); ?far=live opens on Live.
+    { type: 'choice', id: 'farmode', group: 'Land', label: 'Far ranges', display: 'segments', value: FAR_MODE, options: [{ value: 'bake', label: 'Bake' }, { value: 'live', label: 'Live' }], onPick: v => { setFarMode(v === 'bake'); draw(); } },
+    // The graphite parts' reflectance and roughness.
+    { type: 'slider', id: 'gunmetal', group: 'Gun', label: 'Gun steel', min: 0.04, max: 0.6, step: 0.02, value: 0.12, persist: true, onInput: v => { gunMat.uniforms.uMetalF0.value = v; draw(); } },
+    { type: 'slider', id: 'gunrough', group: 'Gun', label: 'Gun steel rough', min: 0.15, max: 0.9, step: 0.05, value: 0.45, persist: true, onInput: v => { gunMat.uniforms.uMetalR.value = v; draw(); } },
+    // The stains, cracks and grease on the base.
+    { type: 'slider', id: 'basewear', group: 'Gun', label: 'Base wear', min: 0, max: 1.6, step: 0.05, value: 1, persist: true, onInput: v => { gunMat.uniforms.uWear.value = v; draw(); } },
+    { type: 'slider', id: 'bloom', group: 'Lens', label: 'Bloom', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: v => { gfx.bloom = v; setBloom(); } },
+    // A diffusion filter; mid tones glow and the contrast falls.
+    { type: 'slider', id: 'mist', group: 'Lens', label: 'Mist', min: 0, max: 1, step: 0.02, value: 0, persist: true, onInput: v => { gfx.mist = v; setBloom(); } },
+    // The red bleed round bright light, as on film.
+    { type: 'slider', id: 'halation', group: 'Lens', label: 'Halation', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: v => { gfx.hal = v; setBloom(); } },
+    { type: 'slider', id: 'vignette', group: 'Lens', label: 'Vignette', min: 0, max: 1.6, step: 0.05, value: 1, persist: true, onInput: v => { gfx.vig = v; setLens(); } },
+    { type: 'slider', id: 'grain', group: 'Lens', label: 'Grain', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => setGrain() },
+    { type: 'slider', id: 'grainsize', group: 'Lens', label: 'Grain size', min: 1, max: 4, step: 0.25, value: 1, persist: true, onInput: v => { gfx.gsize = v; setLens(); } },
+    // Grade: the curve, then exposure, contrast and colour on top.
+    // Four curves are too wide for segments.
+    { type: 'choice', id: 'tone', group: 'Grade', label: 'Tone map', display: 'stepper', value: 'aces', persist: true, options: [{ value: 'agx', label: 'AgX' }, { value: 'aces', label: 'ACES' }, { value: 'neutral', label: 'Neutral' }, { value: 'villeneuve', label: 'Villeneuve' }], onPick: v => { gfx.tone = v; setTone(); } },
+    // Villeneuve only: the key hue, its pull, the black floor.
+    // Auto takes sand by day and slate at night.
+    { type: 'choice', id: 'palette', group: 'Grade', label: 'Palette', value: 'auto', persist: true, options: [{ value: 'auto', label: 'Auto' }, { value: 'sand', label: 'Sand' }, { value: 'slate', label: 'Slate' }], onPick: v => { gfx.pal = v; draw(); } },
+    { type: 'slider', id: 'pull', group: 'Grade', label: 'Palette pull', min: 0, max: 1, step: 0.02, value: 0.55, persist: true, onInput: v => { gfx.pull = v; setTone(); } },
+    { type: 'slider', id: 'lift', group: 'Grade', label: 'Black lift', min: 0, max: 1, step: 0.02, value: 0.5, persist: true, onInput: v => { gfx.lift = v; setTone(); } },
+    { type: 'slider', id: 'exposure', group: 'Grade', label: 'Exposure', min: 0.5, max: 2, step: 0.05, value: 0.55, persist: true, onInput: v => { gfx.exp = v; draw(); } },
+    { type: 'slider', id: 'brightness', group: 'Grade', label: 'Brightness', min: 0.6, max: 1.5, step: 0.02, value: 0.78, persist: true, onInput: v => { gfx.bri = v; setTone(); } },
+    { type: 'slider', id: 'contrast', group: 'Grade', label: 'Contrast', min: 0, max: 0.5, step: 0.01, value: 0.24, persist: true, onInput: v => { gfx.con = v; setTone(); } },
+    { type: 'slider', id: 'saturation', group: 'Grade', label: 'Saturation', min: 0.4, max: 1.4, step: 0.02, value: 1.06, persist: true, onInput: v => { gfx.sat = v; setTone(); } },
+    // Film, the toy's own 30, or a fast screen.
+    { type: 'choice', id: 'fps', group: 'Performance', label: 'FPS', display: 'segments', value: '30', persist: true, options: [{ value: '24', label: '24' }, { value: '30', label: '30' }, { value: '75', label: '75' }], onPick: v => { FRAME = 1000 / +v; } },
+    { type: 'choice', id: 'fxaa', group: 'Performance', label: 'FXAA', value: 'auto', persist: true, options: [{ value: 'auto', label: 'Auto' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }], onPick: v => { gfx.fxaa = v; resize(); } },
   ],
   // Reset runs the days faster and faster, then cuts back to the start.
   // Reset waits right of Sight; it shows and glows after a kill.
@@ -1870,7 +1869,7 @@ setFarMode(FAR_MODE === 'bake');
 // The shader shapes a lumpy body and fakes its normal from a pillow depth.
 // aC: base centre and half width. aS: height, kind (0 heap, 1 tower), seed.
 // uCloudC: the clouds' own slow clock, in sim seconds.
-const CLOUD_U = { uVol: { value: null }, uCloudT: { value: 0 }, uCloudC: { value: 0 }, ...IMP_U };
+const CLOUD_U = { uVol: { value: null }, uCloudT: { value: 0 }, uCloudC: { value: 0 }, uGiantAge: { value: -1 }, ...IMP_U };
 // The sky's deck shares the clouds' volume and clock.
 sky.material.uniforms.uVol = CLOUD_U.uVol;
 sky.material.uniforms.uCloudC = CLOUD_U.uCloudC;
@@ -1891,10 +1890,13 @@ ${SHAFT_GLSL}
 // uCloudT runs the reset timelapse; uCloudC boils each cloud at its own rate.
 uniform float uCloudT, uCloudC;
 varying float vLife;
-float bt(float sd) { return uCloudT + uCloudC * 0.0012 * (0.6 + fract(sd * 0.73)); }
+// A giant boils at a third of the pace: its billows are kilometres wide.
+float bt(float sd) { return uCloudT + uCloudC * 0.0012 * (0.6 + fract(sd * 0.73)) * (vS.z > 1.5 ? 0.35 : 1.0); }
 float bil(vec2 p, float sd) { float t = bt(sd); return texture(uVol, vec3(p + vec2(t * 0.4, 0.0), sd * 0.37 + t * 0.06)).r; }
 float cell(vec2 p, float sd) { float t = bt(sd); return texture(uVol, vec3(p + vec2(t * 0.4, 0.0), sd * 0.61 + 0.5 + t * 0.06)).g; }
 float hsh(float n, float sd) { return fract(sin(n * 91.7 + sd * 13.13) * 43758.5453); }
+// A smooth max: two shapes join with a fillet k metres wide.
+float gsmax(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0); return mix(b, a, h) + k * h * (1.0 - h); }
 // The body: positive inside, in metres from the edge.
 float body(vec2 X) {
   float W = vS.x, H = vS.y, sd = vS.w;
@@ -1918,6 +1920,46 @@ float body(vec2 X) {
     F = min(F, W * 1.18 - abs(x));
     // A heap at the end of its cycle frays into wisps and goes.
     F -= (1.0 - smoothstep(0.0, 0.4, vLife)) * H * (0.9 - 0.4 * lump);
+  } else if (vS.z > 1.5) {
+    // A giant: a storm cell that grows, spreads its anvil, then decays.
+    // The recipe follows Window seat's towers, drawn on one card.
+    float s = vLife;
+    float grow = smoothstep(0.0, 0.4, s), anv = smoothstep(0.35, 0.75, s), dec = smoothstep(0.78, 1.0, s);
+    // The top climbs first; the anvil spreads once it meets the tropopause.
+    float Ht = H * mix(0.42, 0.86, grow);
+    // Distance blurs the billows: few, broad and soft.
+    float lump = bil(X / (W * 0.3), sd);
+    float fine = cell(X / (W * 0.1), sd);
+    float wide = mix(0.7, 1.0, grow) * (1.0 - 0.3 * dec);
+    // The core leans downwind as it climbs.
+    float cx = x - W * 0.1 * (y / H) * (y / H);
+    // The core turret feeds the anvil; three side turrets stand lower round it.
+    F = -1e6;
+    for (int i = 0; i < 4; i++) {
+      float fi = float(i);
+      float off = i == 0 ? 0.0 : W * (0.2 + 0.14 * hsh(fi, sd)) * (hsh(fi + 3.0, sd) > 0.5 ? 1.0 : -1.0);
+      float r = W * (i == 0 ? 0.27 : 0.15 + 0.07 * hsh(fi + 5.0, sd)) * wide;
+      float tp = i == 0 ? Ht : Ht * (0.45 + 0.3 * hsh(fi + 9.0, sd)) * mix(0.6, 1.0, grow);
+      float dy = y - clamp(y, 0.0, tp - r);
+      F = gsmax(F, r - length(vec2(cx - off, dy * 1.15)), W * 0.07);
+    }
+    // A broad foot swells into the haze.
+    F = gsmax(F, min(W * 0.55 * wide - abs(cx), H * 0.14 - y), W * 0.1);
+    // The anvil: flat on top, long downwind, thin at its rim.
+    float atop = H * 0.88;
+    float ax = cx + W * 0.06, reach = mix(W * 0.2, W * 0.95, anv), back = mix(W * 0.15, W * 0.38, anv);
+    float ak = ax > 0.0 ? ax / reach : -ax / back;
+    float thick = H * 0.12 * anv * (1.0 - 0.5 * dec) * sqrt(max(1.0 - ak * ak, 0.0));
+    float anvF = min(atop - y, y - (atop - 2.0 * thick)) + (lump - 0.5) * H * 0.02 * anv;
+    if (anv > 0.01) F = gsmax(F, anvF, W * 0.05);
+    // The overshooting top heaves slowly above the anvil.
+    float od = H * 0.06 * anv * (1.0 - dec) * (0.8 + 0.2 * sin(uCloudC * 0.01 + sd));
+    F = max(F, od - length(vec2(cx, (y - atop) * 1.3)));
+    // Billows break every outline; a dying cell frays.
+    F += (lump - 0.45) * W * mix(0.08, 0.16, smoothstep(0.2, 0.8, y / H)) + (fine - 0.5) * W * 0.03 - dec * W * 0.06 * (1.0 - lump);
+    // A new cell fades in out of the haze; a spent one fades out.
+    F -= (1.0 - smoothstep(0.0, 0.08, s) + smoothstep(0.93, 1.0, s)) * W * 0.35;
+    F = min(F, W * 1.15 - abs(x));
   } else {
     // A thunderhead: a broad, boiling column under a flat anvil.
     // The anvil runs downwind to the right and thins at its far end.
@@ -2048,7 +2090,9 @@ void main() {
   // Far cloud sinks into the air: its foot first, its crown last.
   // Near heaps stay crisp; far towers turn pale and flat.
   float cdk = length(P.xz - cameraPosition.xz);
-  col = mix(col, k2hazeColor(V) * 1.04, uLayer.x * (1.0 - exp(-cdk / 32000.0)) * mix(0.97, 0.6, smoothstep(0.0, 20000.0, P.y)));
+  // Above the horizon the far cloud fades toward the sky right behind it.
+  vec3 behind = mix(k2hazeColor(V) * 1.04, k2skyB(V, 0.0), smoothstep(0.0, 0.2, V.y));
+  col = mix(col, behind, uLayer.x * (1.0 - exp(-cdk / 32000.0)) * mix(0.97, 0.38, smoothstep(0.0, 30000.0, P.y)));
   // The blast: its light, thin parts brightest, and the shock rim.
   // It lands after the haze: the flash lights the air on the way too.
   // Faces turned to the hit take it; the far side stays in shadow.
@@ -2080,6 +2124,7 @@ void main() {
 }`;
 const CLOUD_VS = /* glsl */`
 attribute vec4 aC, aS;
+uniform float uGiantAge;
 ${CURVE}
 uniform float uCloudC;
 varying vec2 vUv;
@@ -2096,16 +2141,17 @@ void main() {
   float a = (ph - 0.5) * radians(16.0) * mix(0.2, 1.0, heap);
   vec3 C = vec3(aC.x * cos(a) - aC.z * sin(a), aC.y, aC.x * sin(a) + aC.z * cos(a));
   vLife = mix(1.0, sin(3.14159 * ph), heap);
+  // A giant runs one storm's life, 7 to 17 minutes, then a new cell grows.
+  float giant = step(1.5, aS.y);
+  // uGiantAge pins every giant to one age, for review; below 0 it runs live.
+  vLife = mix(vLife, uGiantAge >= 0.0 ? uGiantAge : fract(uCloudC * (0.6 + 0.8 * hs(sd)) / 600.0 + hs(sd + 2.0)), giant);
   vec3 f = C - cameraPosition;
   f.y = 0.0;
   f = normalize(f);
   vec3 R = normalize(cross(f, vec3(0.0, 1.0, 0.0)));
   // The card is wider and taller than the body, so nothing clips.
   vec2 uv = position.xy * vec2(1.2, 1.5);
-  // The card stands along the camera's own up, not the world's.
-  // Then a tall card stays upright on screen, even at the frame's edge.
-  vec3 camUp = normalize(vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]));
-  vec3 P = C + R * uv.x * aC.w + camUp * uv.y * aS.x;
+  vec3 P = C + R * uv.x * aC.w + vec3(0.0, uv.y * aS.x, 0.0);
   vUv = uv; vP = P; vR = R; vF = f;
   vS = vec4(aC.w, aS.x, aS.y, aS.z);
   // The clouds ride the planet's curve too.
@@ -2157,7 +2203,7 @@ const tower = cloudLayer(TOWERS, BAND.deep);
 // Giants: three colossal storms 190 to 225 km out, among the far ranges.
 // The planet's curve hides their feet; the haze turns them pale.
 // Beside them the gun and the towers look small.
-const GIANTS = [[-12, 215000, 0, 46000, 90000, 1], [38, 225000, 0, 52000, 95000, 1], [62, 195000, 0, 38000, 75000, 1]];
+const GIANTS = [[-12, 215000, 0, 46000, 90000, 2], [38, 225000, 0, 52000, 95000, 2], [62, 195000, 0, 38000, 75000, 2]];
 const giants = cloudLayer(GIANTS, BAND.giants);
 // A middle deck: heaps four to six kilometres up fill the middle of the sky.
 const MIDS = [
@@ -11499,6 +11545,8 @@ function vilKey() {
 
 /* QA hooks: Dusk, the sim clock, draw count. Not for the UI. */
 window.__qa = {
+  // Pin every giant to one life stage; below 0 runs live.
+  giantAge(v) { CLOUD_U.uGiantAge.value = v; draw(); },
   sun(v) { opts.sun = v; setSun(); },
   simT: () => simT,
   draws: () => drawN,

@@ -5,13 +5,13 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-16T19:44:51Z
-updated_at: 2026-11-16T20:03:21Z
+updated_at: 2026-11-16T20:04:58Z
 parent: stimming-oh7b
 ---
 
 Build Terrarium from docs/plans/terrarium.md (idea 361, Tom's add). Size M. It starts in the Lab, on Bar v2. A sealed glass jar of moss and ferns: mist it, drops run down the glass, the green wakes up.
 
-- [ ] Task 1: blockout: jar, moss bed, ferns, backlight; checkpoint with Tom (built and QA'd 2026-11-16; waits on Tom)
+- [x] Task 1: blockout: jar, moss bed, ferns, backlight; checkpoint with Tom (Tom passed it 2026-11-16)
 - [ ] Task 2: mist, drops and runs on the glass (shared/wetglass.js)
 - [ ] Task 3: the green wakes: fronds unfurl, moss brightens, fog clears
 - [ ] Task 4: sound, Settings, QA at 1280 and 375 px
