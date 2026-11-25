@@ -158,6 +158,8 @@ float gFace = 1.0;
 float swH(vec4 sw) { return 13.0 * (sw.r - 0.5) + 1.0 * sw.a - 0.35; }
 // gDeep: km under a deck's top, for the light that diffuses down into it; -1 outside.
 float gDeep = -1.0;
+// gGlow: the light from the hole above on the pit's walls.
+float gGlow = 0.0;
 // The floor's colour, for the light it bounces up.
 vec3 gBounceC = vec3(1.0);
 vec3 th3(vec2 c) { vec3 p = vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9))); return fract(sin(p) * 43758.5453); }
@@ -205,9 +207,8 @@ float sheets(float h, float bot, float gap, float thick, float nb, float hole, f
   return (1.0 - smoothstep(th * 0.3, th + 0.4 + lod, abs(y))) * cov;
 }
 float band(float h, float lo, float hi, float w) { return smoothstep(lo - w, lo + w, h) * (1.0 - smoothstep(hi - w, hi + w, h)); }
-// The gyre: a vast vortex in the abyss, its eyewall 280 km across, far ahead.
-const vec2 GY_C = vec2(-120.0, -420.0);
-float gyreEye(vec2 xz) { return 1.0 - smoothstep(110.0, 135.0, length(xz - GY_C)); }
+// The pit's throat: open from the indigo deck down through the void's floor.
+float cycEye(vec2 xz) { return 1.0 - smoothstep(CY_TH * 0.9, CY_TH * 1.3, length(xz - CY_C)); }
 // A break in a void's ceiling: ragged gaps 20 to 40 km across that drift slowly.
 // The same gap runs through the deck above, so light falls through it.
 // soft widens the edge: light through a thick deck spreads into a penumbra.
@@ -229,35 +230,48 @@ float breakAt(vec2 xz, float seed, float soft) {
 // The void round a height, floor included: its ceiling and its seed. x under -1000 means none.
 vec2 voidOver(float h) {
   return h > -46.0 && h < 0.0 ? vec2(2.0, 3.1) : h > -70.0 && h < -50.0 ? vec2(-50.0, 7.7)
-    : h > -236.0 && h < -158.0 ? vec2(-158.0, 11.3) : h > -366.0 && h < -262.0 ? vec2(-262.0, 5.9)
-    : h > -431.0 && h < -385.0 ? vec2(-385.0, 9.4) : vec2(-1e4, 0.0);
+    : h > -236.0 && h < -158.0 ? vec2(-158.0, 11.3) : h > -476.0 && h < -262.0 ? vec2(-262.0, 5.9)
+    : vec2(-1e4, 0.0);
 }
 // The share of the light from above that reaches p through a break.
 float shaftAt(vec3 p, float h, vec3 ld, vec3 upv, vec2 vo) {
   vec3 q = p + ld * ((vo.x - h) / max(dot(ld, upv), 0.2));
-  // The gyre's eye is open to the deck above.
-  return max(breakAt(q.xz, vo.y, 0.12), vo.y == 5.9 ? gyreEye(q.xz) : 0.0);
+  // The cyclone's eye is open to the deck above.
+  return max(breakAt(q.xz, vo.y, 0.12), vo.y == 5.9 ? cycEye(q.xz) : 0.0);
+}
+// The cyclone is a pit, an abyss (Tom, 2026-11-24).
+// A ring of turning cloud stands round a funnel that narrows down to a black throat.
+// The ring's outer face is a cliff; its inner face spirals down into the dark.
+// Bands turn on angle and log radius, faster near the throat. cw takes the pit wall's share.
+float cyclone(vec3 p, float h, vec4 n1, vec4 n2, out float cw) {
+  cw = 0.0;
+  vec2 q = p.xz - CY_C;
+  float r = length(q);
+  // f runs from 0 at the void's floor to 1 at its ceiling.
+  float f = (h + 470.0) / 208.0;
+  if (r > CY_RO + 60.0 || f > CY_FT + 0.1) return 0.0;
+  float a = atan(q.y, q.x) - uT * 0.02 * sqrt(CY_TH / max(r, CY_TH)) - 2.4 * log(r / CY_RIM + 0.1);
+  vec4 sw = textureLod(uVol, vec3(cos(a) * 0.5 + 0.3, f * 1.5 - uT * 0.003, sin(a) * 0.5 + 0.6), 0.0);
+  // Helical ridges spiral down the pit's face and turn with it, as a maelstrom's do.
+  float th = atan(q.y, q.x) - uT * 0.02 * sqrt(CY_TH / max(r, CY_TH));
+  float ph = 7.0 * th + 22.0 * f + 3.0 * (sw.r - 0.5);
+  float ridge = 0.5 + 0.5 * sin(ph);
+  // The pit widens from the throat to the rim; a ridge stands out of the face.
+  float Ri = mix(CY_TH, CY_RIM, pow(clamp(f / CY_FT, 0.0, 1.0), 1.5)) + 14.0 * (sw.b - 0.5) + 6.0 * (n1.r - 0.5) - 18.0 * ridge;
+  // The outer cliff, ragged by the turning noise.
+  float Ro = CY_RO + 26.0 * (sw.r - 0.5) + 10.0 * (n1.b - 0.5);
+  // The crest rolls over the rim, highest at the lip.
+  float lip = 1.0 - smoothstep(0.0, 40.0, abs(r - CY_RIM - 12.0));
+  float top = CY_FT + 0.03 * lip + 0.04 * (sw.g - 0.5) + 0.025 * n2.r;
+  float ring = smoothstep(Ro + 10.0, Ro - 6.0, r) * smoothstep(Ri - 6.0, Ri + 8.0, r) * smoothstep(top + 0.01, top - 0.03, f);
+  // Bands spiral down the pit's face.
+  float bands = smoothstep(0.2, 0.85, 0.5 + 0.5 * sin(6.0 * a + 6.0 * sw.b + 2.0 * n1.r));
+  // cw: on the pit's face, lit on a ridge's upper flank, where it faces the hole above.
+  float face = smoothstep(Ri + 40.0, Ri, r);
+  cw = face * (0.2 + 0.8 * smoothstep(-0.3, 0.9, cos(ph)));
+  return ring * (0.45 + 0.55 * mix(1.0, bands, face)) * (0.6 + 0.5 * n1.b);
 }
 // The light's way down in the decks: slanted to the sun's side.
-// f is the height in the void, 0 at the floor, 1 at the ceiling.
-float gyre(vec3 p, float f) {
-  vec2 q = p.xz - GY_C;
-  float r = length(q);
-  // The wall flares outward as it rises.
-  float Rw = mix(140.0, 200.0, f * f);
-  float res = 0.0;
-  if (r < Rw + 260.0) {
-    // The wall and the bands swirl on angle and log radius, as the storm does.
-    float a = atan(q.y, q.x) + uT * 0.004 - 1.6 * log(r / Rw + 0.05);
-    float sw = textureLod(uVol, vec3(cos(a) * 0.45, f * 0.8 + uT * 0.001, sin(a) * 0.45) + vec3(0.21, 0.0, 0.63), 0.0).r;
-    float wall = smoothstep(Rw + 30.0, Rw + 6.0, r) * smoothstep(Rw - 18.0, Rw - 4.0, r);
-    // Feeder bands: thin spirals that hug the floor.
-    float arm = smoothstep(0.75, 0.92, 0.5 + 0.5 * sin(3.0 * a + 4.0 * sw)) * smoothstep(Rw + 220.0, Rw + 60.0, r)
-      * smoothstep(Rw + 10.0, Rw + 40.0, r) * (1.0 - smoothstep(0.04, 0.14, f));
-    res = max(wall * (0.5 + 0.6 * sw), arm * 0.7 * sw);
-  }
-  return res;
-}
 vec3 deepLight(vec3 upv) { return normalize(upv * 0.75 + normalize(SUN - upv * dot(SUN, upv)) * 0.66); }
 // @seg upper
 ${TW_DECL}
@@ -324,6 +338,7 @@ float dens(vec3 p, float lod, float fine, float full) {
   gOpen = 0.0;
   gUnder = 0.0;
   gDeep = -1.0;
+  gGlow = 0.0;
   gFold = 0.0;
   gFace = 1.0;
   gTw = vec4(0.0);
@@ -541,54 +556,34 @@ float dens(vec3 p, float lod, float fine, float full) {
       float base = -265.0;
       float sh = min(top - h, (h - base) * 0.8);
       float cov = smoothstep(0.22, 0.42, nc.a + 0.12);
-      d = smoothstep(0.0, 1.2 + lod, sh) * (0.5 + 0.5 * n1.b) * cov * (1.0 - breakAt(p.xz, 5.9, 0.0)) * (1.0 - gyreEye(p.xz));
+      d = smoothstep(0.0, 1.2 + lod, sh) * (0.5 + 0.5 * n1.b) * cov * (1.0 - breakAt(p.xz, 5.9, 0.0)) * (1.0 - cycEye(p.xz));
       gAlb = mix(vec3(0.36, 0.34, 0.74), pal(0.5), 0.35 * n1.a);
       gOpen = clamp(1.0 - (top - h) / 8.0, 0.0, 1.0);
     } else
     // @end
-    // @seg gyre
-    if (h > -360.0) {
-      // The gyre: colossal towers, floating shelves, and a vast eyewall far ahead.
-      d = tower(p, h, -360.0, -262.0, 5.9, nb, 150.0, 0.45, f) * (0.55 + 0.45 * n1.b);
-      vec3 id;
-      float sv = sheets(h, -360.0, 33.0, 1.0, nb, nc.a - 0.25, lod, id);
-      gAlb = mix(mix(pal(0.45), pal(0.15), f), pal(1.05 + 0.15 * id.x), step(d, sv));
-      d = max(d, sv * 0.8);
-      float gy = full > 0.5 ? gyre(p, f) : 0.0;
-      if (gy > d) { d = gy; gAlb = mix(pal(0.2 + 0.1 * n1.a), vec3(0.95), 0.5); gOpen = 0.8; }
-      gOpen = 0.3 + 0.7 * f;
-      vd = vec4(-360.0, -262.0, 5.9, 0.15);
-      vk = vec4(150.0, 0.18, 0.35, 0.8);
-    } else
-    // @end
-    // @seg salt
-    if (h > -385.0) {
-      // The salt deck: pale jade, flat, its top in long wave rows.
-      float top = -360.0 + 3.0 * sin(qr.x / 9.0 + 4.0 * n1.r) * (0.6 + 0.4 * nb);
-      float base = -388.0;
-      float sh = min(top - h, (h - base) * 0.8);
-      d = smoothstep(0.0, 1.0 + lod, sh) * (0.6 + 0.4 * n1.b) * smoothstep(0.12, 0.3, nc.a + 0.1);
-      gAlb = mix(pal(0.08), pal(0.25), n1.a);
-      gOpen = clamp(1.0 - (top - h) / 5.0, 0.0, 1.0);
-    } else
-    // @end
-    // @seg nest
-    if (h > -425.0) {
-      // The lightning nest: thin towers lit from inside by discharge.
-      d = tower(p, h, -425.0, -385.0, 9.4, nb, 40.0, 0.6, f) * (0.55 + 0.45 * n1.b);
-      gAlb = mix(pal(0.6), pal(1.0), f);
-      gOpen = 0.3 + 0.7 * f;
-      vd = vec4(-425.0, -385.0, 9.4, 0.6);
-      vk = vec4(60.0, 0.0, 0.25, 0.1);
-    } else
-    // @end
-    // @seg stairs
+    // @seg cyclone
     if (h > -470.0) {
-      // The stairs: thin laminae 9 km apart, teal and violet by turns.
-      vec3 id;
-      d = sheets(h, -470.0, 9.0, 0.9, nb, nc.a + 0.15, lod, id) * (0.55 + 0.45 * n1.b);
-      gAlb = pal(mod(floor((h + 470.0) / 9.0), 2.0) < 0.5 ? 0.5 + 0.15 * id.x : 0.95 + 0.15 * id.x);
-      gOpen = 0.6 + 0.4 * id.y;
+      // The cyclone void (Tom, 2026-11-24): towers stand back from the pit's ring.
+      float rc = length(p.xz - CY_C);
+      d = tower(p, h, -470.0, -262.0, 5.9, nb, 150.0, 0.45, f) * (0.55 + 0.45 * n1.b) * smoothstep(CY_RO + 30.0, CY_RO + 90.0, rc);
+      gAlb = mix(pal(0.45), pal(0.15), f);
+      gOpen = 0.3 + 0.7 * f;
+      if (full > 0.5) {
+        float cw;
+        float cy = cyclone(p, h, n1, n2, cw);
+        if (cy > d) {
+          d = cy;
+          // Bruised violet bands, paler down the pit's face.
+          gAlb = mix(mix(pal(0.92 + 0.12 * n1.a), vec3(0.62, 0.56, 0.8), 0.3), vec3(0.85, 0.82, 0.95), 0.5 * cw);
+          gOpen = 0.5 + 0.3 * cw;
+          // Light falls into the pit from the hole above: the upper walls catch it,
+          // and it fades with depth until the throat is black.
+          float fc = (h + 470.0) / 208.0;
+          gGlow = cw * (0.04 + 2.4 * smoothstep(0.2, 0.95, fc));
+        }
+      }
+      vd = vec4(-470.0, -262.0, 5.9, 0.15);
+      vk = vec4(150.0, 0.18, 0.35, 0.8);
     } else
     // @end
     // @seg last
@@ -597,7 +592,8 @@ float dens(vec3 p, float lod, float fine, float full) {
       float pop = max(n2.b - 0.4, 0.0) / 0.6;
       float top = -470.0 + 10.0 * (nb - 0.5) + 8.0 * pop;
       float sh = min(top - h, (h + 500.0) * 0.8);
-      d = smoothstep(0.0, 1.4 + lod, sh) * (0.5 + 0.5 * n1.b) * smoothstep(0.2, 0.4, nc.a + 0.1);
+      // The pit's throat runs on through it, into the dark.
+      d = smoothstep(0.0, 1.4 + lod, sh) * (0.5 + 0.5 * n1.b) * smoothstep(0.2, 0.4, nc.a + 0.1) * (1.0 - cycEye(p.xz));
       gAlb = mix(pal(1.12), pal(0.95), n1.a) * 0.8;
       gOpen = clamp(1.0 - (top - h) / 10.0, 0.0, 1.0);
     }
@@ -630,7 +626,7 @@ float dens(vec3 p, float lod, float fine, float full) {
         sc = smoothstep(0.6, 0.8, n2.r + 0.2 * (n1.b - 0.5)) * band(h, cb - 3.0, cb - 0.3, 0.6) * 0.45;
       }
       float dc = smoothstep(0.0, 0.25 + 0.5 * lod, h - cb) * (0.7 + 0.3 * n1.b);
-      float br = max(breakAt(p.xz, vd.z, 0.0), vd.z == 5.9 ? gyreEye(p.xz) : 0.0);
+      float br = max(breakAt(p.xz, vd.z, 0.0), vd.z == 5.9 ? cycEye(p.xz) : 0.0);
       float dd = max(dc * (1.0 - br), sc * (1.0 - 0.5 * br));
       if (dd > d) {
         d = dd;
@@ -711,6 +707,53 @@ vec4 twFar(vec4 f, float fd, vec4 L, float tL, vec3 hz) {
   return vec4(mix(f.rgb, mix(hz, L.rgb / L.a, th), k), mix(f.a, 1.0, k));
 }
 // @end
+// @seg cyclone
+// The bent bolts in the pit's walls (Tom, 2026-11-24: "lightning bended within").
+// Each channel follows the pit's turn through its flash, curving round and down, jagged.
+// occ is the first cloud's depth along the ray: a bolt behind it only glows through.
+vec3 cycBolts(vec3 ro, vec3 rd, float occ) {
+  vec3 g = vec3(0.0);
+  for (int k = 0; k < 4; k++) {
+    vec4 fl = uFlash[k];
+    if (fl.w <= 0.0 || fl.y > -262.0) continue;
+    vec2 qf = fl.xz - CY_C;
+    float rf = length(qf);
+    if (rf > CY_RO + 20.0) continue;
+    float a0 = atan(qf.y, qf.x);
+    float hs = fract(sin(dot(fl.xz, vec2(12.9898, 78.233))) * 43758.5453);
+    float span = 0.25 + 0.25 * hs, drop = 25.0 + 35.0 * hs;
+    vec3 prev = vec3(0.0);
+    float best = 1e9, tb = 1e9;
+    for (int j = 0; j < 14; j++) {
+      float u = float(j) / 13.0 - 0.5;
+      float aj = a0 + u * span;
+      float rj = rf * (1.0 - 0.05 * u) + 3.5 * sin(float(j) * 2.7 + hs * 20.0);
+      vec3 pj = vec3(CY_C.x + cos(aj) * rj, fl.y - u * drop + 2.5 * sin(float(j) * 1.9 + hs * 9.0), CY_C.y + sin(aj) * rj);
+      if (j > 0) {
+        // The ray's closest approach to the segment from prev to pj.
+        vec3 e = pj - prev, w0 = ro - prev;
+        float b = dot(rd, e), c = dot(e, e), d = dot(rd, w0), e2 = dot(e, w0);
+        float den = max(c - b * b, 1e-6);
+        float sg = clamp((e2 - b * d) / den, 0.0, 1.0);
+        vec3 qs = prev + e * sg;
+        float t = max(dot(qs - ro, rd), 1.0);
+        float dn = length(ro + rd * t - qs) / t;
+        if (dn < best) { best = dn; tb = t; }
+      }
+      prev = pj;
+    }
+    // The flash's own spread: it lights the cloud round it.
+    vec3 fv = fl.xyz - ro;
+    float tf = max(dot(fv, rd), 1.0);
+    float dnF = length(fv - rd * tf) / tf;
+    float seen = tb < occ + 12.0 ? 1.0 : 0.15;
+    float far = exp(-tb / 900.0);
+    g += fl.w * far * (seen * (vec3(0.9, 0.85, 1.0) * 2.5 * exp(-pow(best / 0.0012, 2.0)) + vec3(0.55, 0.4, 1.0) * 0.3 * exp(-best / 0.01))
+      + vec3(0.45, 0.32, 0.9) * 0.12 * exp(-dnF / 0.06));
+  }
+  return g;
+}
+// @end
 void main() {
   vec3 ro = uCam;
   vec2 c = (vUv + uJit) * 2.0 - 1.0;
@@ -789,6 +832,7 @@ void main() {
         float open = gOpen;
         float under = gUnder;
         float deep = gDeep;
+        float glow = gGlow;
         vec3 bc = gBounceC;
         float fold = gFold;
         float face = gFace;
@@ -838,6 +882,8 @@ void main() {
         diffuse *= shK;
         sun *= 1.0 + 0.6 * topK;
         vec3 Lc = alb * (sun + diffuse + sky + bounce + inner);
+        // The pit's walls take the light that falls in from the hole above (Tom, 2026-11-24).
+        Lc += alb * vec3(0.5, 0.32, 0.95) * glow * 0.3;
         // A twister takes Tornado alley's funnel light (shellCol in tornado/funnel.js).
         // The lit side falls off into the body; the shade side fills cool slate, less with depth.
         if (tw.w > 0.5) {
@@ -887,8 +933,8 @@ void main() {
         // The voids stay clear to the horizon; the gaps between sheets stay fairly clear.
         // Over the tops the air clears, so the deck runs to its far horizon.
         float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 520.0 * band(hg, -40.0, 0.0, 3.0) + 300.0 * band(hg, -64.0, -50.0, 3.0)
-          + 500.0 * band(hg, -230.0, -158.0, 6.0) + 700.0 * band(hg, -360.0, -262.0, 6.0)
-          + 60.0 * band(hg, -140.0, -92.0, 6.0) + 60.0 * band(hg, -470.0, -425.0, 6.0) + 300.0 * band(hg, -425.0, -385.0, 3.0) + 40.0 * step(hg, -500.0);
+          + 500.0 * band(hg, -230.0, -158.0, 6.0) + 700.0 * band(hg, -470.0, -262.0, 6.0)
+          + 60.0 * band(hg, -140.0, -92.0, 6.0) + 40.0 * step(hg, -500.0);
         float sg = 1.0 / (mfp * uTune.w);
         vec3 gs = lut(hg).rgb * vec3(0.38, 0.42, 0.44);
         // Under the top deck: white haze near the eye, the void's green bleeding in far off.
@@ -925,18 +971,6 @@ void main() {
           }
         }
         col += T * mix(gs, fogC, smoothstep(fogA, fogB, t) * vw) * ag;
-        // @seg nest
-        // In the lightning nest the bolts show: a jagged channel floor to ceiling, and its glow.
-        float nk = band(hg, -425.0, -385.0, 2.0);
-        if (nk > 0.0) for (int k = 0; k < 4; k++) {
-          vec4 fl = uFlash[k];
-          if (fl.w <= 0.0) continue;
-          vec2 jg = vec2(1.4 * sin(hg * 1.7 + fl.x) + 0.6 * sin(hg * 4.3), 1.4 * cos(hg * 1.3 + fl.z) + 0.6 * sin(hg * 3.7 + 1.0));
-          vec2 cq = p.xz - fl.xz - jg;
-          vec3 fq = fl.xyz - p;
-          col += T * FLASH_C * fl.w * nk * (2.0 * exp(-dot(cq, cq) / 0.8) + 0.15 * exp(-dot(fq, fq) / 400.0)) * ds * 0.5;
-        }
-        // @end
         T *= 1.0 - ag;
       }
       t += ds * (dn > 0.003 ? 1.0 : 1.6);
@@ -949,6 +983,8 @@ void main() {
       if (twT2 > 0.0) { col += T * twC2.rgb; T *= 1.0 - twC2.a; twT2 = -1.0; }
     }
     // @end
+    // In the deep zone a ray that runs out through its floor falls into the abyss: black.
+    if (ZLO < -300.0 && !winEnd && T > 0.02 && t >= t1 - 0.01 && hB.x > 0.0 && hB.x < 1e8) T = 0.0;
     // Inside the decks, the medium past the window is fog of the same light.
     if (winEnd && t >= t1 - 0.01 && T > 0.02) {
       vec4 L = lut(camH - 0.15 * min(uWin, 220.0));
@@ -994,6 +1030,12 @@ void main() {
     // @end
     res = vec4(res.rgb + (1.0 - res.a) * far.rgb, res.a + (1.0 - res.a) * far.a);
   }
+  // @seg cyclone
+  // The pit's bolts draw over the march and the bake.
+  float occ = hitD;
+  if (nearOnly && hitD >= 1e4) occ = texture(uFarD, rd).r;
+  res.rgb += cycBolts(ro, rd, occ);
+  // @end
   o = res;
   oD = vec4(hitD, 0.0, 0.0, 1.0);
 }`;
@@ -1005,7 +1047,7 @@ export const ZONES = {
   tops: { lo: -2, hi: 42, segs: ['ammonia'] },
   top: { lo: -92, hi: 42, segs: ['ammonia', 'upper', 'brown', 'mushball', 'water'] },
   mid: { lo: -262, hi: 22, segs: ['ammonia', 'upper', 'brown', 'mushball', 'water', 'shelves', 'veil', 'nave', 'indigo'] },
-  deep: { lo: -505, hi: -140, segs: ['veil', 'nave', 'indigo', 'gyre', 'salt', 'nest', 'stairs', 'last'] },
+  deep: { lo: -505, hi: -140, segs: ['veil', 'nave', 'indigo', 'cyclone', 'last'] },
 };
 /** The zone the eye at altitude h needs. */
 export const zoneFor = h => (h > 12 ? 'tops' : h > -20 ? 'top' : h > -245 ? 'mid' : 'deep');

@@ -39,10 +39,9 @@ export const LAYERS = [
   { id: 'veil', kind: 'haze', top: -140, bot: -158 },
   { id: 'nave', kind: 'void', top: -158, bot: -230 },
   { id: 'indigo', kind: 'deck', top: -230, bot: -262, bolts: 1 },
-  { id: 'gyre', kind: 'void', top: -262, bot: -360 },
-  { id: 'salt', kind: 'deck', top: -360, bot: -385, bolts: 0.6 },
-  { id: 'lightning nest', kind: 'void', top: -385, bot: -425, bolts: 3 },
-  { id: 'stairs', kind: 'sheets', top: -425, bot: -470 },
+  // The cyclone void (Tom, 2026-11-24): a colossal cyclone below and to the side.
+  // It replaces the gyre, the salt deck, the lightning nest and the stairs.
+  { id: 'cyclone', kind: 'void', top: -262, bot: -470, bolts: 2.5 },
   { id: 'last', kind: 'deck', top: -470, bot: -500, bolts: 0.3 },
   { id: 'dark', kind: 'dark', top: -500, bot: -640 },
 ];
@@ -66,8 +65,6 @@ const KEYS = [
   [-158, [0.065, 0.04, 0.085]],
   [-230, [0.04, 0.062, 0.066]],
   [-262, [0.036, 0.034, 0.07]],
-  [-360, [0.026, 0.038, 0.04]],
-  [-385, [0.022, 0.036, 0.024]],
   [-470, [0.016, 0.012, 0.024]],
   [-500, [0.005, 0.0035, 0.0075]],
   [-540, [0.0004, 0.00025, 0.0006]],
@@ -106,6 +103,12 @@ export const MAP_C = [0, -2800], MAP_S = 16000;
 export const STORM = { c: [750, -950], ax: [1500, 1000] };
 
 // The GLSL every pass shares: the planet, the rings, the ring shadow, the palette.
+// The cyclone is a pit, an abyss (Tom, 2026-11-24): a ring of turning cloud around a funnel
+// that narrows down to a black throat through the void's floor.
+// The eye falls down the pit, 40 km off its axis: the rim stands far off on every side,
+// and the throat closes in to about 20 km at the floor. Then it drops through, into the dark.
+// The pit is 560 km across at the rim and 140 km at the throat; the crest is at 0.86 of the void.
+export const CYC = { x: -22, z: -33.4, rOut: 310, rim: 280, throat: 70, fTop: 0.86 };
 export const COMMON = /* glsl */`
 // The palette by hue 0 to 1.2: mint, jade, teal, purple, magenta.
 vec3 pal(float t) {
@@ -116,6 +119,9 @@ vec3 pal(float t) {
   return mix(c, vec3(0.64, 0.2, 0.52), smoothstep(1.0, 1.2, t));
 }
 const float R = ${R.toFixed(1)};
+// The cyclone void's cyclone: see CYC.
+const vec2 CY_C = vec2(${CYC.x.toFixed(1)}, ${CYC.z.toFixed(1)});
+const float CY_RO = ${CYC.rOut.toFixed(1)}, CY_RIM = ${CYC.rim.toFixed(1)}, CY_TH = ${CYC.throat.toFixed(1)}, CY_FT = ${CYC.fTop.toFixed(2)};
 const vec3 PC = vec3(0.0, -R, 0.0);
 const vec3 AXIS = vec3(${AXIS.map(v => v.toFixed(6)).join(', ')});
 // The sun is a uniform, so the dev panel can move it.

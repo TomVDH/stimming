@@ -483,13 +483,15 @@ function step(dt) {
   const sdt = dt * timeK;
   // The fall: fast through the empty sky, slow in the decks, a glide through the voids.
   const vMax = 2.4 + 7.5 * smooth(10, 90, S.alt) + 2.6 * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
+  // The pit's void slows the glide, so the dive lingers in it (Tom, 2026-11-24: "lengthen the cyclone layer").
+  const vPit = 1 - 0.4 * smooth(-480, -466, S.alt) * (1 - smooth(-266, -258, S.alt));
   if (S.slideTo != null) {
     const gap = S.slideTo - S.alt;
     const want = clamp(gap * 1.6, -22, 22);
     S.v += (-want - S.v) * (1 - Math.exp(-dt / 0.25));
     if (Math.abs(gap) < 0.05 && performance.now() - slideAt > 400) { S.alt = S.slideTo; S.slideTo = null; S.v = 0; }
   } else {
-    const want = S.diving ? vMax : 0;
+    const want = S.diving ? vMax * vPit : 0;
     S.v += (want - S.v) * (1 - Math.exp(-dt / (S.diving ? 1.1 : 1.0)));
     if (Math.abs(S.v) < 0.002) S.v = 0;
   }

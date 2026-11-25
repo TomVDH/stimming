@@ -1,7 +1,7 @@
 // Gas giant dive: lightning in the decks marked bolts in LAYERS, from 64 to 500 km down.
 // Burst timing after Railgun (railgun/src/clouds/lightning.ts): 1 to 5 strokes, log-normal brightness.
 // From above, a flash is a soft patch under the deck; from inside, it lights the cloud round you.
-import { R, LAYERS } from './world.js';
+import { R, LAYERS, CYC } from './world.js';
 
 // The lightning decks, top down.
 const STORMS = LAYERS.filter(l => l.bolts);
@@ -69,8 +69,16 @@ function burst(B, alt, aim, soft, now, deep, st) {
     z = aim[1] * 0.3 + Math.sin(a) * r;
     h = Math.min(h, alt - rnd(4, 18));
   }
+  // In the cyclone void the bolts start inside the pit's walls, all the way down (Tom, 2026-11-24).
+  let pit = 1;
+  if (st.id === 'cyclone') {
+    const f = rnd(0.04, 0.8), a = rnd(-Math.PI, Math.PI);
+    const ri = CYC.throat + (CYC.rim - CYC.throat) * Math.pow(f / CYC.fTop, 1.5) + rnd(6, 40);
+    x = CYC.x + Math.cos(a) * ri; z = CYC.z + Math.sin(a) * ri; h = st.bot + f * (st.top - st.bot);
+    pit = 3;
+  }
   const n = soft ? 1 : 1 + Math.floor(Math.random() * Math.random() * 5);
-  const base = (soft ? 0.5 : 1) * (alt > 0 ? 420 : 0.5 + 0.7 * deep);
+  const base = (soft ? 0.5 : 1) * (alt > 0 ? 420 : 0.5 + 0.7 * deep) * pit;
   let wait = 0;
   for (let i = 0; i < n; i++) {
     B.strokes.push({ pos: at(x + rnd(-3, 3), z + rnd(-3, 3), h + rnd(-3, 3)), level: base * Math.min(3, logn(0, 0.5)), wait, on: false, age: 0 });
