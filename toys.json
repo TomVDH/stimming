@@ -1087,36 +1087,6 @@
     "legacy": false,
     "sub": null
   },
-  "launch": {
-    "name": "Ten seconds",
-    "nl": "Hemelvaart",
-    "ipa": "ˈɦeːməlˌvaːrt",
-    "tag": null,
-    "tagNl": null,
-    "number": 38,
-    "series": "vistas",
-    "stage": null,
-    "version": "1.5",
-    "emblem": "shared/emblems/launch.svg",
-    "accent": "linear-gradient(100deg, oklch(0.78 0.19 40), oklch(0.9 0.17 95))",
-    "sound": false,
-    "access": {
-      "flash": "soft",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "strong",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": null
-  },
   "frietkot": {
     "name": "Frietkot",
     "nl": "Frietkot",
@@ -1199,36 +1169,6 @@
       "colour": "none",
       "sound": "extra",
       "motion": "strong",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": null
-  },
-  "washline": {
-    "name": "Washing line",
-    "nl": "Wasdraad",
-    "ipa": "ˈʋɑzˌdraːt",
-    "tag": null,
-    "tagNl": null,
-    "number": 43,
-    "series": "vistas",
-    "stage": null,
-    "version": "1.5",
-    "emblem": "shared/emblems/washline.svg",
-    "accent": "oklch(0.9 0.08 210)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "calm",
       "calm": true,
       "checked": "2026-11-25 code"
     },
@@ -1652,36 +1592,6 @@
     "legacy": false,
     "sub": null
   },
-  "crossing": {
-    "name": "Crossing button",
-    "nl": null,
-    "ipa": null,
-    "tag": null,
-    "tagNl": null,
-    "number": 58,
-    "series": "poke",
-    "stage": "alpha",
-    "version": "1.5",
-    "emblem": "shared/emblems/crossing.svg",
-    "accent": "oklch(0.84 0.16 85)",
-    "sound": false,
-    "access": {
-      "flash": "soft",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "hint",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "canvas2d",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": null
-  },
   "marble": {
     "name": "Marbling",
     "nl": "Marmeren",
@@ -1862,36 +1772,6 @@
     "legacy": false,
     "sub": null
   },
-  "drone": {
-    "name": "Zena",
-    "nl": "Zena",
-    "ipa": "ˈzeːna",
-    "tag": null,
-    "tagNl": null,
-    "number": 65,
-    "series": null,
-    "stage": "alpha",
-    "version": "1.5",
-    "emblem": "shared/emblems/drone.svg",
-    "accent": "oklch(0.72 0.14 275)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "strong",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": null
-  },
   "snow": {
     "name": "Snow globe",
     "nl": "Sneeuwbol",
@@ -1947,36 +1827,6 @@
     },
     "tech": {
       "tier": "webgl2",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": null
-  },
-  "windfarm": {
-    "name": "Wind farm",
-    "nl": "Windpark",
-    "ipa": "ˈʋɪntˌpɑrk",
-    "tag": null,
-    "tagNl": null,
-    "number": 68,
-    "series": "vistas",
-    "stage": "alpha",
-    "version": "1.5",
-    "emblem": "shared/emblems/windfarm.svg",
-    "accent": "oklch(0.9 0.07 190)",
-    "sound": false,
-    "access": {
-      "flash": "soft",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "three",
       "webgpu": false
     },
     "legacy": false,
@@ -2217,6 +2067,96 @@
     },
     "tech": {
       "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "dichroic": {
+    "name": "Dichroic glass",
+    "nl": "Dichroïsch glas",
+    "ipa": "diˈxroːis ɣlɑs",
+    "tag": "Two colours, depending on how you stand",
+    "tagNl": null,
+    "number": 77,
+    "series": "light",
+    "stage": null,
+    "version": "1.5",
+    "emblem": "shared/emblems/dichroic.svg",
+    "accent": "oklch(0.8 0.15 80)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "needed",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "fruit": {
+    "name": "Fruit slice",
+    "nl": "Fruitsnee",
+    "ipa": "ˈfrœytsneː",
+    "tag": "Sharp knife, zero dishes after",
+    "tagNl": null,
+    "number": 78,
+    "series": "poke",
+    "stage": null,
+    "version": "1.5",
+    "emblem": "shared/emblems/fruit.svg",
+    "accent": "oklch(0.8 0.19 130)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "opal": {
+    "name": "Opal turn",
+    "nl": "Opaal",
+    "ipa": "oːˈpaːl",
+    "tag": "Fire trapped in a very patient stone",
+    "tagNl": null,
+    "number": 79,
+    "series": "light",
+    "stage": null,
+    "version": "1.5",
+    "emblem": "shared/emblems/opal.svg",
+    "accent": "oklch(0.8 0.17 160)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
       "webgpu": false
     },
     "legacy": false,
@@ -2702,6 +2642,36 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
+  "crossing": {
+    "name": "Crossing button",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "poke",
+    "stage": "alpha",
+    "version": null,
+    "emblem": "shared/emblems/crossing.svg",
+    "accent": "oklch(0.84 0.16 85)",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
   "cuttle": {
     "name": "Cuttlefish skin",
     "nl": null,
@@ -2851,37 +2821,6 @@
     },
     "legacy": false,
     "sub": "Stimming Lab"
-  },
-  "dichroic": {
-    "name": "Dichroic glass",
-    "nl": "Dichroïsch glas",
-    "ipa": "diˈxroːis ɣlɑs",
-    "tag": "Two colours, depending on how you stand",
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/dichroic.svg",
-    "accent": "oklch(0.8 0.15 80)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "needed",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "webgl2",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": "Stimming Lab",
-    "slate": true
   },
   "doubleslit": {
     "name": "Double slit",
@@ -3184,37 +3123,6 @@
     },
     "legacy": false,
     "sub": "Stimming Lab"
-  },
-  "fruit": {
-    "name": "Fruit slice",
-    "nl": "Fruitsnee",
-    "ipa": "ˈfrœytsneː",
-    "tag": "Sharp knife, zero dishes after",
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/fruit.svg",
-    "accent": "oklch(0.8 0.19 130)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": "Stimming Lab",
-    "slate": true
   },
   "frost": {
     "name": "Frost",
@@ -4061,37 +3969,6 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
-  "opal": {
-    "name": "Opal turn",
-    "nl": "Opaal",
-    "ipa": "oːˈpaːl",
-    "tag": "Fire trapped in a very patient stone",
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/opal.svg",
-    "accent": "oklch(0.8 0.17 160)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "webgl2",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": "Stimming Lab",
-    "slate": true
-  },
   "peapod": {
     "name": "Pea pod",
     "nl": "Peul",
@@ -4726,6 +4603,36 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
+  "launch": {
+    "name": "Ten seconds",
+    "nl": "Hemelvaart",
+    "ipa": "ˈɦeːməlˌvaːrt",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "vistas",
+    "stage": null,
+    "version": null,
+    "emblem": "shared/emblems/launch.svg",
+    "accent": "linear-gradient(100deg, oklch(0.78 0.19 40), oklch(0.9 0.17 95))",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
   "terrarium": {
     "name": "Terrarium",
     "nl": null,
@@ -4896,6 +4803,36 @@
       "colour": "none",
       "sound": "extra",
       "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "washline": {
+    "name": "Washing line",
+    "nl": "Wasdraad",
+    "ipa": "ˈʋɑzˌdraːt",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "vistas",
+    "stage": null,
+    "version": null,
+    "emblem": "shared/emblems/washline.svg",
+    "accent": "oklch(0.9 0.08 210)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
       "calm": true,
       "checked": "2026-11-25 code"
     },
@@ -5086,6 +5023,36 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
+  "windfarm": {
+    "name": "Wind farm",
+    "nl": "Windpark",
+    "ipa": "ˈʋɪntˌpɑrk",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "vistas",
+    "stage": "alpha",
+    "version": null,
+    "emblem": "shared/emblems/windfarm.svg",
+    "accent": "oklch(0.9 0.07 190)",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
   "stone": {
     "name": "Worry stone",
     "nl": "Piekersteen",
@@ -5201,6 +5168,36 @@
     },
     "tech": {
       "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "drone": {
+    "name": "Zena",
+    "nl": "Zena",
+    "ipa": "ˈzeːna",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": null,
+    "stage": "alpha",
+    "version": null,
+    "emblem": "shared/emblems/drone.svg",
+    "accent": "oklch(0.72 0.14 275)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
       "webgpu": false
     },
     "legacy": false,
