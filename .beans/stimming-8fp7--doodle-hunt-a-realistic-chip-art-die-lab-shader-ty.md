@@ -1,10 +1,11 @@
 ---
 # stimming-8fp7
 title: 'Doodle Hunt: a realistic chip-art die (Lab, Shader type)'
-status: in-progress
+status: scrapped
 type: feature
+priority: normal
 created_at: 2026-11-27T07:43:24Z
-updated_at: 2026-11-27T07:43:24Z
+updated_at: 2026-11-28T04:36:51Z
 ---
 
 Redo of the parked doodlehunt-kimi after Tom's verdict. Direction from the spike stimming-gj2i (Silicon Zoo, IEEE Spectrum, NPR): the die must read as a real optical die photo (bond-pad ring, seal ring, floorplan blocks, bus channels, per-block thin-film colour), and the doodles must be flat single-metal polygonal line art at true scale, hidden where engineers hid them (pad ring, block gaps, corners), invisible zoomed out, resolving as you zoom. The hunt is zoom-driven, like Davidson's microscope. Die art (stimming-p5o6) is not what Tom wanted; no overlap concern. Reuse the shell (input, loop, tally, persistence) from doodlehunt-kimi/index.html; replace the die and doodle rendering. Fresh id: doodlehunt.
@@ -24,3 +25,7 @@ Redo of the parked doodlehunt-kimi after Tom's verdict. Direction from the spike
 - The doodles render as flat metal line art in the wire metal, a whisper off the local tone (x 0.92 or 1.08), under the same lamp term: no groove, no hue shift, no emboss. Subjects: biplane, owl, snake, license plate DH-01, cat, train, smiley. Strokes dissolve when thinner than about a pixel (a 0.05 alpha floor keeps them a subliminal speck), so 1x shows nothing, mid zoom a suspicious irregularity, high zoom (ceiling 48x fit) clear line art. Placement follows the research: one doodle between two pads in the pad ring, one in a seal-ring corner, the rest in block gaps; rotation snaps to 90 degrees with a whisper. Found feedback unchanged: soft ring pulse (skipped under reduced motion), persistent metal glow, tally dots, one slow lamp sweep at 7/7.
 - `toys.json`: entry `doodlehunt` between dieart and doubleslit, series "poke", accent a metallic gold-green/purple/gold gradient, tech filled by `tools/techtags.mjs --write` (tier webgl2). Only the doodlehunt entry changed.
 - QA without a browser: `node --check` passes; the importmap diffs byte-identical to `docs/standards/code.md`; `glslangValidator` accepts the assembled fragment shader; a 500-seed numeric run shows no doodle outside the die, no doodle touching a pad (min slot margin 0.336), max 20 blocks, all five block types present. Not verified: the look, bar collisions at 1280 / 375x812 / 812x375, pinch on touch hardware, runtime console.
+
+## Reasons for Scrapping
+
+Tom's verdict on the captured look, 2026-11-27: "not at all convinced by this. scrap and wind down." Playwright captures at full die, mid zoom and deep zoom showed the structure works but the exposure and chroma stay far from a real brightfield die photo: navy murk instead of bright saturated metal. The toy (`doodlehunt/`) and its `toys.json` entry are removed in the same commit as this note. The earlier Kimi build stays parked as `doodlehunt-kimi` per Tom's earlier instruction. NEXT: nothing; Doodle Hunt needs Tom's direction before any third attempt.

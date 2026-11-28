@@ -2913,6 +2913,222 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
+<<<<<<< HEAD
+||||||| parent of 1e8f2535 (Doodle Hunt: scrap the realistic rebuild (stimming-8fp7))
+  "dichroic": {
+    "name": "Dichroic glass",
+    "nl": "Dichroïsch glas",
+    "ipa": "diˈxroːis ɣlɑs",
+    "tag": "Two colours, depending on how you stand",
+    "tagNl": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": "shared/emblems/dichroic.svg",
+    "accent": "oklch(0.8 0.15 80)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "needed",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab",
+    "slate": true
+  },
+  "dieart": {
+    "name": "Die art",
+    "nl": "Chipkunst",
+    "ipa": "ˈtʃɪpkʏnst",
+    "tag": "Ten microscopic doodles etched into silicon",
+    "tagNl": null,
+    "number": null,
+    "series": "science",
+    "stage": null,
+    "version": null,
+    "emblem": "shared/emblems/dieart.svg",
+    "accent": "oklch(0.84 0.16 185)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-26 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "doodlehunt-kimi": {
+    "name": "Doodle Hunt KIMI",
+    "nl": "Doodlejacht KIMI",
+    "ipa": "ˈdudəlˌjɑxt",
+    "tag": "Seven doodles hide in the silicon",
+    "tagNl": null,
+    "number": null,
+    "series": "poke",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(115deg, oklch(0.78 0.1 210), oklch(0.82 0.11 300), oklch(0.8 0.09 150))",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-26 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "doodlehunt": {
+    "name": "Doodle Hunt",
+    "nl": "Doodlejacht",
+    "ipa": "ˈdudəlˌjɑxt",
+    "tag": "Seven doodles hide in the silicon",
+    "tagNl": null,
+    "number": null,
+    "series": "poke",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(115deg, oklch(0.72 0.06 120), oklch(0.6 0.08 285), oklch(0.7 0.05 90))",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-26 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+=======
+  "dichroic": {
+    "name": "Dichroic glass",
+    "nl": "Dichroïsch glas",
+    "ipa": "diˈxroːis ɣlɑs",
+    "tag": "Two colours, depending on how you stand",
+    "tagNl": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": "shared/emblems/dichroic.svg",
+    "accent": "oklch(0.8 0.15 80)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "needed",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab",
+    "slate": true
+  },
+  "dieart": {
+    "name": "Die art",
+    "nl": "Chipkunst",
+    "ipa": "ˈtʃɪpkʏnst",
+    "tag": "Ten microscopic doodles etched into silicon",
+    "tagNl": null,
+    "number": null,
+    "series": "science",
+    "stage": null,
+    "version": null,
+    "emblem": "shared/emblems/dieart.svg",
+    "accent": "oklch(0.84 0.16 185)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-26 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "doodlehunt-kimi": {
+    "name": "Doodle Hunt KIMI",
+    "nl": "Doodlejacht KIMI",
+    "ipa": "ˈdudəlˌjɑxt",
+    "tag": "Seven doodles hide in the silicon",
+    "tagNl": null,
+    "number": null,
+    "series": "poke",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(115deg, oklch(0.78 0.1 210), oklch(0.82 0.11 300), oklch(0.8 0.09 150))",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-26 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+>>>>>>> 1e8f2535 (Doodle Hunt: scrap the realistic rebuild (stimming-8fp7))
   "doubleslit": {
     "name": "Double slit",
     "nl": "Dubbele spleet",
