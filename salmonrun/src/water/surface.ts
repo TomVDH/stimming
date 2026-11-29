@@ -78,6 +78,9 @@ export function resizeWater(): void {
 // time: simulated seconds, so the ripples stop when the flow stops.
 export function drawScene(time: number): void {
   timeU.value = time;
+  // The sun moves with the season.
+  mat.uniforms.uSun.value.copy(SUN.position).normalize();
+  mat.uniforms.uSunColor.value.copy(SUN.color).multiplyScalar(SUN.intensity);
   // The dye swaps targets each move; read the newest.
   mat.uniforms.uDye.value = dyeTex();
   mat.uniforms.uFocal.value = res.y / 2 / Math.tan((camera.fov * Math.PI) / 360);

@@ -9,6 +9,8 @@ export type CamKey = keyof typeof CAM;
 
 // The Dev rows' hooks; view/camera, view/model and loop.ts fill them.
 export const camHooks: { set?(key: CamKey, v: number): void; copy?(): void } = {};
+// The bar's way into the year; loop.ts fills it.
+export const yearHooks: { next?(): void } = {};
 export const modelHooks: { view?(v: string): void; mesh?(on: boolean): void; tracers?(on: boolean): void; flow?(q: number): void } = {};
 
 // The first discharge in cubic metres per second.
@@ -21,6 +23,8 @@ const camRow = (key: CamKey, label: string, min: number, max: number, step: numb
 export const ui = initPage({
   id: 'salmonrun',
   bar: {
+    // Next season: the year jumps to the start of the next one.
+    actions: [{ verb: 'skip', label: 'Next season', key: 'N', onPress: () => yearHooks.next?.() }],
     // Dev: the flow model's own views, and the camera, with ?dev.
     dev: [
       { type: 'choice', id: 'model-view', group: 'Model', label: 'View', display: 'segments', value: 'scene',
@@ -40,6 +44,7 @@ export const ui = initPage({
     ],
     help: [
       ['click', 'Touch the water'],
+      ['n', 'Next season'],
     ],
   },
 });

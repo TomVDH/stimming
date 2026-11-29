@@ -37,24 +37,25 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 2 | Water look: tannin depth, surface, foam, reflection | Built |
 | 3 | Fish: the school and its behaviour | Built |
 | 4 | Bank and forest; then the fine fluid and foam | Built |
-| 5 to 13 | The stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
+| 5 | Year clock: seasons, flow schedule, season light, Next season | Built; awaits Tom's look |
+| 6 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
 
 | Slot | Holds |
 |---|---|
 | Top left (choice) | None |
-| Bottom left (actions) | None |
+| Bottom left (actions) | Next season (`N`): the year jumps to the next season's start |
 | Bottom right (slider) | None |
 | Key strip | None |
 | Settings | None |
-| Dev (`?dev`) | Model: View (Scene, Depth, Speed, Froude), Mesh, Tracers, Discharge. Camera: eye and look xyz, lens, Copy. |
+| Dev (`?dev`) | Model: View (Scene, Depth, Speed, Froude), Mesh, Tracers, Discharge (holds until the next season). Camera: eye and look xyz, lens, Copy. |
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Lifts the water 5 cm at that point; a ripple runs out; fish within 2.5 m burst away |
 | Drag | Nothing |
-| Keys | Any key wakes the page |
+| Keys | `N` next season; any key wakes the page |
 | Wheel, pinch, tilt | Nothing |
 
 ## Renderer and libraries
@@ -96,6 +97,19 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 | `src/view/tracers.ts` | Dev tracers that ride the solved flow |
 | `src/view/camera.ts` | Camera from `CAM`, the Dev camera rows' handlers |
 | `src/loop.ts`, `src/input.ts`, `src/main.ts` | Frame loop and sleep, touch, resize and spin-up |
+
+## The year
+
+`keeper/year.ts` (tested in `tests/salmonrun-year.test.mjs`) runs four seasons: summer 120 s, fall 150 s, winter 90 s, spring 120 s. It steps with the simulated time, so it pauses while the page sleeps. `play/year.ts` eases the solve's flow to the schedule over 4 s and sets the sun and sky from `dayAt` at the season's hour.
+
+| Season | Flow (m³/s) | Light |
+|---|---|---|
+| Summer | 0.6 | 15.5 h, clear |
+| Fall | 0.6 up to 1.5, then 1.5 to 3 with two rain pulses | 9 h, weather 0.45 |
+| Winter | Up to the flood peak 7 at t 0.3, then down to 1.5 | 17.2 h, weather 0.85 |
+| Spring | 1.5, easing to 0.6 at the end | 8.5 h, weather 0.15 |
+
+Flood check, 2026-11-29: the solve peaked at 6.9 m³/s; the grid's side columns stayed dry; the widest wet row was 9.75 m.
 
 ## Flow solve
 

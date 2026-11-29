@@ -1,9 +1,10 @@
-// Load order: view/camera runs first.
-import './view/camera.ts';
+// Load order: play/year runs first.
+import './play/year.ts';
 import { reduced, whenVisible } from '../../shared/stim.js';
-import { modelHooks, stageEl } from './setup.ts';
-import { DT, setFlow, simTime, step } from './sim/solve.ts';
+import { modelHooks, stageEl, yearHooks } from './setup.ts';
+import { DT, simTime, step } from './sim/solve.ts';
 import { stepFine } from './sim/fine.ts';
+import { holdFlow, nextSeason, stepYear } from './play/year.ts';
 import { drawScene } from './water/surface.ts';
 import { stepFish } from './fish/school.ts';
 import { stepFoam } from './water/foam.ts';
@@ -58,6 +59,7 @@ function frame(t: number): void {
     carry = Math.min(carry - n, 1);
     step(n);
     stepFine(n * DT);
+    stepYear(n * DT);
     stepFish(n * DT);
     stepFoam(n * DT);
     stepTracers(n * DT);
@@ -71,7 +73,8 @@ export function wake(): void {
   if (!raf && visible) raf = requestAnimationFrame(frame);
 }
 
-modelHooks.flow = (q: number) => { setFlow(q); wake(); };
+modelHooks.flow = (q: number) => { holdFlow(q); wake(); };
+yearHooks.next = () => { nextSeason(); wake(); };
 
 // A hidden page stops the loop and the flow at once.
 whenVisible(stageEl, (vis: boolean) => {

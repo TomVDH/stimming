@@ -36,10 +36,10 @@ export function gridIndex(): BufferAttribute {
 scene.fog = new Fog(0x36413a, 14, 62);
 
 // Overcast coastal light under a high canopy: a soft sky and a weak sun.
-const hemi = new HemisphereLight(0xb4c2b8, 0x2a3122, 1.5);
+export const HEMI = new HemisphereLight(0xb4c2b8, 0x2a3122, 1.5);
 export const SUN = new DirectionalLight(0xfff1dc, 1.2);
 SUN.position.set(-8, 14, -6);
-scene.add(hemi, SUN);
+scene.add(HEMI, SUN);
 
 const noise = createNoise2D(() => 0.37);
 const gravel = new Color(0x7d7060), stone = new Color(0x5e5c54), mud = new Color(0x3a3024);
