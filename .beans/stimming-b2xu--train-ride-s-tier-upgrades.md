@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T18:32:03Z
+updated_at: 2026-11-29T19:17:45Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -188,3 +188,13 @@ Tom: keep them (2026-11-29).
 The box hulls become shaped hulls: 22 stations from stern to bow, each a section from deck edge to chine to a flat bottom, with sheer toward the bow. Steamer: pointed bow, round stern, a half-round paddle box each side, timber deck, dark rubbing strake. Sail boat: fine bow, transom, white deck, a low white cabin top. Car ferry: blunt at both ends, grey steel deck, strake. Cabins, funnel, sails, cars and wakes unchanged. A first try left the sharp bow with zero-width faces; their missing normals bloomed into black squares. The bow keeps 3 cm now. Clean console at x=23377 (sail boat close by) and x=66241 (a steamer on the Walensee); Tom judges.
 
 Tom: keep them (2026-11-29).
+
+## Far lights 1: streaks on the lake (2026-11-29)
+
+Tom, on faraway reflections: "lights need to be done better yet cheaply". Before: the far shore's lights showed on the water only as a few broad pale bars, one per main town (a loop over the town glints in every water pixel). Now three town lights in five within 400 m of a shore lay their own thin streak: one instanced strip each, on the water from the point under its mirror image toward the eye. 1.5 to 3 px wide, 15 to 135 px long, longer on a breezy night; brightest a little below the image, fading toward the eye in screen terms; drifting flecks from the ripples. Near banks and trees cover them. The broad bars and their loop are gone; the moon's path stays. Bugs met on the way: the strips first hung down in view space, where nearer water hid them and their winding culled them. Cost lost in the bench noise (under 1 ms). Clean console at x=14420 (Oberrieden), night; Tom judges.
+
+Tom: "they need to be washed horizontally -- its way toooooo clear -- especially lumped together ones -- we can have some smaller individual dots here and there".
+
+Far lights 1b: three lights in five lay a soft wash, 12 to 24 px wide (narrower on calm water), broken by drifting level bars, its start staggered so a lamp row has no hard top. Each light is dimmed by its crowd (the lights within some 150 m, counted once on load): one in a crowd of 60 lays a seventh of a lone light's line, so a town reads as a soft glow. One light in five is a small 2 px glint somewhere down its path, coming and going slowly. Clean console at x=14420 by night; Tom judges.
+
+Tom, 2026-11-29: Walensee reflections "looking decent so far"; commit. (Two unasked filters, no lines from lights high on a slope or hidden by ground, were tried and taken out.)
