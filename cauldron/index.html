@@ -1576,14 +1576,20 @@ vec2 sdFeather(vec3 p) {
   if (ql < r.x) r = vec2(ql, 2.0);
   return r;
 }
-// A prism: a glass bar of equal triangles along x.
-vec2 sdPrism(vec3 p) {
+// A prism: a glass bar of equal triangles along x, crisp edges, one small chip.
+float prismTri(vec3 p) {
   vec2 q = p.zy;
-  const float k = 1.7320508;
   q.x = abs(q.x);
-  float d2 = max(q.x * k * 0.5 + q.y * 0.5, -q.y) - 0.03;
-  return vec2(extrude(d2, p.x, 0.09, 0.006), 0.0);
+  return max(q.x * 0.8660254 + q.y * 0.5, -q.y) - 0.03;
 }
+vec2 sdPrism(vec3 p) {
+  float d = extrude(prismTri(p), p.x, 0.092, 0.0025);
+  // A small chip out of one top edge.
+  d = max(d, -(length(p - vec3(0.05, 0.058, 0.004)) - 0.007));
+  return vec2(d, 0.0);
+}
+// The spectrum: red to violet as h goes 0 to 1.
+vec3 spectrum(float h) { return clamp(abs(fract(0.83 * h + vec3(0.0, 0.333, 0.667)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 // A pocket watch, flat: a gold case, a crown and a ring.
 vec2 sdClock(vec3 p) {
   float d = sdCyl(p, 0.062, 0.01) - 0.006;
@@ -3433,11 +3439,23 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       rough = 0.06;
     }
   } else if (k == 40) {
-    // Glass: nearly clear, with a rainbow along its edges.
-    float e = smoothstep(0.02, 0.03, max(abs(p.z) * 0.87 + p.y * 0.5, -p.y));
-    c = lch(0.85, 0.02, 220.0) * 0.4;
-    emit = clamp(abs(fract(p.x * 6.0 + p.y * 20.0 + vec3(0.0, 0.333, 0.667)) * 6.0 - 3.0) - 1.0, 0.0, 1.0) * 0.5 * e;
-    rough = 0.03;
+    // Glass: clear and dark, a fan of spectrum spreading through it,
+    // and bright edges with a thin rainbow fringe.
+    c = lch(0.85, 0.02, 220.0) * 0.35;
+    rough = 0.02;
+    // An edge is where two faces meet: the middle face distance nears zero too.
+    float fa = p.z * 0.8660254 + p.y * 0.5 - 0.03, fb = -p.z * 0.8660254 + p.y * 0.5 - 0.03, fc = -p.y - 0.03;
+    float mid = max(min(fa, fb), min(max(fa, fb), fc));
+    float ed = smoothstep(-0.004, 0.0, mid) + smoothstep(0.088, 0.092, abs(p.x)) * smoothstep(-0.004, 0.0, max(max(fa, fb), fc));
+    // White light enters at one end and splits as it crosses the bar.
+    vec2 f = vec2(p.x + 0.09, p.y - 0.01 + 0.004 * sin(uTime * 0.7));
+    float an = atan(f.y, f.x), h = (an + 0.05) / 0.35;
+    float fan = smoothstep(0.0, 0.08, h) * smoothstep(1.0, 0.92, h) * smoothstep(0.02, 0.12, f.x);
+    emit = spectrum(h) * fan * 0.9;
+    // A fainter reflection of the fan, folded back off the far face.
+    float h2 = (-an + 0.05) / 0.35;
+    emit += spectrum(h2) * smoothstep(0.0, 0.08, h2) * smoothstep(1.0, 0.92, h2) * smoothstep(0.08, 0.16, f.x) * 0.3;
+    emit += mix(vec3(1.0), spectrum(fract(p.x * 4.0)), 0.35) * clamp(ed, 0.0, 1.0) * 0.6;
   } else if (k == 41) {
     // The watch: gold case, cream face, hands that turn with the pot's own time.
     c = lch(0.78, 0.13, 85.0);
