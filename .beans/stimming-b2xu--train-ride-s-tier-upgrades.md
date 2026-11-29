@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T18:20:53Z
+updated_at: 2026-11-29T18:32:03Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -180,5 +180,11 @@ Tom: keep them (2026-11-29).
 ## Vehicles 1: car shapes (2026-11-29)
 
 The two-box cars become five side profiles pushed out to width with soft edges: hatchback, saloon, estate, SUV and van (one in eight, as before). Four wheels, 0.64 m, dark tyres round grey rims. Glass above each form's belt line but not the roof, split by the middle pillar; a van has glass only in its cab. Dark bumpers, sills and wheel arches; pale lamps at the nose, red at the tail. The paint and glass throw back the sky, most at a glancing view, and the paint takes a small sun glint. Same six paints. Night lights unchanged. Clean console near Bilten (x=54740), where the motorway carries most cars; Tom judges.
+
+Tom: keep them (2026-11-29).
+
+## Vehicles 2: boat hulls (2026-11-29)
+
+The box hulls become shaped hulls: 22 stations from stern to bow, each a section from deck edge to chine to a flat bottom, with sheer toward the bow. Steamer: pointed bow, round stern, a half-round paddle box each side, timber deck, dark rubbing strake. Sail boat: fine bow, transom, white deck, a low white cabin top. Car ferry: blunt at both ends, grey steel deck, strake. Cabins, funnel, sails, cars and wakes unchanged. A first try left the sharp bow with zero-width faces; their missing normals bloomed into black squares. The bow keeps 3 cm now. Clean console at x=23377 (sail boat close by) and x=66241 (a steamer on the Walensee); Tom judges.
 
 Tom: keep them (2026-11-29).
