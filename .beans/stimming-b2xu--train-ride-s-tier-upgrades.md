@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T20:41:21Z
+updated_at: 2026-11-29T21:34:58Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -236,3 +236,28 @@ Window rebuilt as a frame with depth. The lining runs from the wall face to the 
 Bug, 2026-11-29: Tom: "toggling sound seems to crash the tab". The own-horn code (c445fe45) read TILE, which lives only in the scene's build scope; with sound on above 12 m/s the sound loop threw every frame and the ride stopped. It reads S.length now. Checked: sound on at speed, no errors; toggling on and off clean.
 
 Tom: "Keep it, open it" (the frame, 2026-11-29).
+
+## Window 2: the hopper opens (2026-11-29)
+
+The hopper is hung on the cross bar; open, its top tips 15 degrees in toward the cabin, eased over about a third of a second (at once with reduced motion). Each ray meets the tipped pane in its own plane: the glass there shows the view with the rain, fog and smudges on the pane, and its mirrored cabin tilts with it. Over the pane's top edge the view comes in unglazed, a dark rebate line along the frame's top. A slim satin sash rail rings the hopper's glass, shut or open; tipped, its top rail catches light from above. A click on the top pane (hopper, cross bar or latch) opens or shuts it; elsewhere a click still leans to the glass. O does the same; the bar's keys and How to play list it. Sound: the open hopper lets the ride in as the open door does (no muffle, louder, wide). Clean console; Tom judges.
+
+Tom, 2026-11-29, with a close-up leaned to the glass in rain: "window is completely fucked". The opening hopper is pulled back out (patch kept in the scratchpad: hopper-open.patch). Seen close up: the cross bar's underside renders as a large dark slab; the hinges are flat tiles that hang past the bar; the tipped sash's side rail draws a long diagonal. The frame as committed (de3eb078) reads clean at normal distance; the close-up faults belong to it. Waiting on Tom: fix the frame, or go back to the window as it was this morning.
+
+Tom: "Fix this one". Close-up fixes to the committed frame (checked leaned to the glass in rain, and from the seat):
+- The cross bar's top and bottom faces are satin metal now: each mirrors, softly, what it looks at (the sky above, the land below, from the blurred view), its rounded front edge catches the cabin light, and it dims toward the glass. Before: flat dark bands that read as a slab.
+- The hinges are real hinges now: two satin leaves (sash and bar) with two screws each, a round barrel on the seam half the bar's height, lit from above with a dark underside, mirroring the cabin at its rims, a sharp glint along its top, three knuckles with dark joins; the barrel shadows the lower leaf. Before: flat grey tiles.
+The opening hopper is still out. Clean console; Tom judges.
+
+Tom: "better -- hinges look off -- the inner reflection in the netal of the window seems strange still".
+- The frame's inner metal (its sides between face and glass) is satin anodised now: reflectance 0.35 (was 0.7), its mirror blurred wider (1.1, was 0.7) and at 0.6 of the metal's colour (was 1.3), and it keeps more of its own shade. It no longer reads as a sliver of mirrored view.
+- The hinges are two small barrels let into the bar on the seam, in the bar's own finish: 4 cm long, round and lit from above, a soft sheen on top, one fine join for the sash's knuckle, a soft shade under each. The screwed leaves are gone.
+Clean console; Tom judges.
+
+## Clipping at tunnels and overpasses (2026-11-29)
+
+Tom: "some of the tunnels and overpasses eem obliquely aligned on the railroad meaning we sometimes clip -- lets ix that".
+- Overpasses: a skew road deck was rotated whole about the line (up to 0.5 rad), so its far abutment and its 12 m wing walls swung across the tracks. Now a skew bridge shears: its deck and parapets run at the road's angle (up to 1.1 rad), its abutment and wings stay along the line at z = -10, so nothing crosses the tracks.
+- Tunnels: the mapped hills cross the line at an angle; where a hill rose before its mapped tunnel began, the land stood over the track and the train clipped through it. Now, outside a tunnel (2 m to spare at each mouth), landO keeps the land under the bed across the corridor (4 m on our side, 10 m on the far side) and lets it rise 1:1 beyond: a cutting. The tunnel spans are baked into the land code from tunnels.json.
+Checked: under the skew deck at 8.2 km the abutment stands along the line; the mouths at 56.9, 65.9 and 68.8 km show clear cutting walls. Clean console; Tom judges in motion. Next asked: a touch-up of the route strip.
+
+Tom: "Clean, commit all" (2026-11-29): the frame's close-up fixes and the clipping fixes.

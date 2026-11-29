@@ -251,6 +251,12 @@ float hCubicT(sampler2D tx, vec2 uv, vec2 sz) {
 float hCubic(vec2 uv) { return hCubicT(tH, uv, vec2(${ROUTE.w}.0, ${ROUTE.ht}.0)); }
 // Bilinear height: cheap, for shadow and mirror marches.
 float landC(vec2 xz) { return textureLod(tH, rt(xz), 0.0).r; }
+// True inside a mapped tunnel, with 2 m to spare at each mouth.
+bool inTunnel(float x) {
+  float m = mod(x, ${f8(TILE)});
+  ${(ROUTE.tun || []).map(([a, b]) => `if (m > ${f8(a - 2)} && m < ${f8(b + 2)}) return true;`).join(' ')}
+  return false;
+}
 float landO(vec2 xz, int oct) {
   vec2 uv = rt(xz);
   float h = hCubic(uv);
@@ -276,6 +282,10 @@ float landO(vec2 xz, int oct) {
       h = mix(h, mix(max(h, lk + clamp(sd, 0.0, 12.0) * 0.12), lk, smoothstep(2.0, 0.0, sd)), k * smoothstep(30.0, 14.0, sd));
     }
   }
+  // Outside a tunnel nothing stands over the line: a cutting keeps the land under the bed.
+  // Its walls rise 1:1 from the bed's edges, 4 m on our side and 10 m on the far side.
+  // A mapped hill that crosses the line before its tunnel starts would otherwise cut through the train.
+  if (xz.y > -40.0 && xz.y < 30.0 && !inTunnel(xz.x)) h = min(h, -2.7 + max(max(-10.0 - xz.y, xz.y - 4.0), 0.0));
   return h;
 }
 float land(vec2 xz) { return landO(xz, 7); }
@@ -4446,7 +4456,8 @@ const overs = [0, 1].map(() => {
   return m;
 });
 // The deck spans z = 7 to z = -12, 6 m over the rails; the far abutment's face stands at z = -10.
-function ovGeo(w) {
+// A skew bridge shears: its deck runs at the road's angle, its abutment and wings stay along the line.
+function ovGeo(w, sk) {
   const parts = [];
   const box = (x0, x1, y0, y1, z0, z1) => parts.push(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).toNonIndexed());
   const h = w / 2;
@@ -4461,11 +4472,14 @@ function ovGeo(w) {
     const a = sx * h, b = sx * (h + 12);
     P.push(a, -3.2, -10, b, -3.2, -10, a, 4.65, -10, b, -3.2, -10, b, -2.6, -10, a, 4.65, -10);
   }
-  wing.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   // Both wings face the train; winding alone would turn one of them away.
   wing.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: P.length / 3 }, () => [0, 0, 1]).flat(), 3));
+  // The shear moves each point along the line by its distance across it; z never changes.
+  const t = Math.tan(sk), shear = a => { for (let i = 0; i < a.length; i += 3) a[i] += a[i + 2] * t; };
   let n = 0;
-  for (const g of parts) { g.computeVertexNormals(); n += g.attributes.position.count; }
+  for (const g of parts) { shear(g.attributes.position.array); g.computeVertexNormals(); n += g.attributes.position.count; }
+  shear(P);
+  wing.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   parts.push(wing);
   n += wing.attributes.position.count;
   const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
@@ -6080,10 +6094,10 @@ function place(dt = 0) {
       const m = overs[i];
       m.visible = !!o && o[4] < 600;
       if (!m.visible) return;
-      if (m.userData.w !== o[1]) { m.geometry.dispose(); m.geometry = ovGeo(o[1]); m.userData.w = o[1]; }
+      // Past 1.1 rad a skew deck would run on for tens of metres along the line.
+      const sk = THREE.MathUtils.clamp(o[2], -1.1, 1.1), key = o[1] + ':' + sk;
+      if (m.userData.w !== key) { m.geometry.dispose(); m.geometry = ovGeo(o[1], sk); m.userData.w = key; }
       m.position.x = o[0];
-      // A skew bridge turns about the line; past half a radian it would cross the window side on.
-      m.rotation.y = THREE.MathUtils.clamp(o[2], -0.5, 0.5);
     });
     const [a = [-1e9, 0], b = [-1e9, 0]] = sp;
     OUTU.uOv.value.set(a[0], a[1] / 2, b[0], b[1] / 2);
