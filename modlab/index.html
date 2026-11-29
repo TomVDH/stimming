@@ -34,7 +34,6 @@ h2 { margin: 20px 0 8px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; t
 .ctl > .r > .lab { padding-top: 12px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .ctl .bar .w { height: 34px; }
 .ctl .knob:first-child { margin-top: 4px; }
-.users button { font: inherit; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
 .knob { margin: 6px 0 10px; }
 .row { display: grid; grid-template-columns: 84px 1fr 52px; align-items: center; gap: 8px; }
 .row span { color: var(--muted); }
@@ -48,36 +47,38 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 .ticks i:hover { outline: 1px solid var(--fg); }
 .run { margin: 2px 0 0 92px; color: var(--muted); font-size: 11px; }
 .run b { font-weight: 500; color: var(--fg); cursor: help; }
-.users { display: grid; grid-template-columns: 1fr auto auto; gap: 3px 8px; align-items: center; }
-.users a { color: var(--fg); text-decoration: none; }
+/* Lists: hairline rows, as on the desk; Load is a Bar v3 word. */
+.users { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+.users > * { display: flex; align-items: center; min-height: 34px; border-bottom: 1px solid var(--line); }
+.users a { padding-right: 8px; color: var(--fg); font-size: 15px; text-decoration: none; }
+.users a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .users a.main { color: var(--main); }
-.users small { color: var(--muted); }
-.users button { padding: 1px 8px; font-size: 11px; }
-.users button[disabled] { opacity: 0.35; cursor: default; }
+.users small { padding-right: 4px; font: 500 11px/1 var(--slab); color: var(--muted); }
+.users .w { height: 34px; margin-right: -11px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
 .key { color: var(--muted); font-size: 11px; margin: 10px 0 4px; }
 .key i { display: inline-block; width: 3px; height: 9px; margin: 0 4px 0 8px; vertical-align: -1px; background: var(--muted); }
 .key i.main { background: var(--main); } .key i.out { background: var(--warn); } .key i.preset { background: var(--acc); }
 .err { color: var(--warn); white-space: pre-wrap; font-size: 11px; }
-.copy { border-top: 1px solid var(--line); padding: 6px 0; }
+.copy { border-bottom: 1px solid var(--line); padding: 10px 0; }
 .copy .head { display: flex; gap: 8px; align-items: baseline; }
-.copy .head a { color: var(--fg); text-decoration: none; }
+.copy .head a { color: var(--fg); font-size: 15px; text-decoration: none; }
 .copy .head a.main { color: var(--main); }
-.copy .head small { margin-left: auto; color: var(--muted); }
+.copy .head small { margin-left: auto; font: 500 11px/1 var(--slab); color: var(--muted); }
 .copy small a { color: var(--muted); }
-.copy pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted); background: var(--well); padding: 6px 8px; border-radius: 6px; margin: 4px 0 0; }
-.copy .same { color: var(--acc); font-size: 11px; margin-top: 3px; }
+.copy pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted); background: var(--well); padding: 8px 10px; margin: 6px 0 0; }
+.copy .same { color: var(--acc); font: 500 11px/1.4 var(--slab); margin-top: 6px; }
 .ticks i.preset { background: var(--acc); height: 6px; top: 4px; }
 .read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 6px 0; }
 .read b { color: var(--fg); font-weight: 500; }
 .plainmod { margin: 4px 0 14px; }
-.plainmod h3 { font-size: 13px; margin: 0 0 4px; font-weight: 600; }
+.plainmod h3 { margin: 4px 0 6px; font: 500 13px/1.2 var(--slab); }
 .plainmod h3 small { color: var(--muted); font-weight: 400; }
-.ex { display: grid; grid-template-columns: 110px 1fr 30px; gap: 8px; align-items: center; font-size: 12px; margin: 2px 0; }
+.ex { display: grid; grid-template-columns: 110px 1fr 30px; gap: 8px; align-items: center; min-height: 26px; border-bottom: 1px solid var(--line); }
 .ex code { font: 500 12px/1.2 var(--slab); }
-.ex .meter { height: 6px; border-radius: 3px; background: var(--line); position: relative; }
-.ex .meter i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--acc); }
-.ex output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-.skip { margin: 0 0 4px 118px; font-size: 11px; color: var(--warn); }
+.ex .meter { height: 4px; background: var(--line); position: relative; }
+.ex .meter i { position: absolute; inset: 0 auto 0 0; background: var(--acc); }
+.ex output { text-align: right; color: var(--muted); font: 500 11px/1 var(--slab); }
+.skip { padding: 6px 0 6px 118px; border-bottom: 1px solid var(--line); font: 500 11px/1.4 var(--slab); color: var(--warn); }
 </style>
 </head>
 <body>
@@ -658,7 +659,7 @@ function render() {
     a.href = `../${u.id}/`; a.target = '_blank'; a.textContent = u.name; a.className = u.shelf;
     const mine = sites.filter(s => s.id === u.id);
     const sm = document.createElement('small'); sm.textContent = mine.length ? `${mine.length} call${mine.length > 1 ? 's' : ''}` : 'no call read';
-    const b = document.createElement('button'); b.textContent = 'Load'; b.disabled = !mine.length;
+    const b = document.createElement('button'); b.className = 'w'; b.textContent = 'Load'; b.disabled = !mine.length;
     b.onclick = () => load(mine[0]);
     return [a, sm, b];
   }));
