@@ -66,7 +66,7 @@ import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
 import { FULL_VS, BACK_FS, TABLE_VS, TABLE_FS, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS } from './room.js';
 import { BEER_VS, BEER_FS, FOAM_VS, FOAM_FS, FIZZ_VS, FIZZ_FS } from './body.js';
-import { GLASS_VS, GLASS_BACK_FS, glassMaterials } from './glass.js';
+import { GLASS_VS, GLASS_BACK_FS, glassMaterials, rimMaterial } from './glass.js';
 import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
 // The three beers in work come first.
 const FIRST = ['duvel', 'kwak', 'averbode'];
@@ -131,7 +131,7 @@ const U = {
   uLevel: { value: 0 }, uTop: { value: 0 }, uSlope: { value: new THREE.Vector2() }, uG2W: { value: new THREE.Matrix4() }, uHaze: { value: 0 }, uSurge: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   uLace: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
 };
-let glassBack = null, glassMask = null, glassFoot = null, glassHull = null;
+let glassBack = null, glassMask = null, glassFoot = null, glassHull = null, glassRim = null;
 // Uniforms for the prints, the lacing and the wet wall.
 let glassU = null;
 // Material flags: draw only inside the glass's silhouette.
@@ -544,6 +544,11 @@ function build() {
   glassFoot = new THREE.Mesh(new THREE.BufferGeometry(), gm.solid);
   glassHull = new THREE.BufferGeometry();
   top.add(glassFoot);
+  // The rim shell: the outer wall again, a little larger, drawn additively.
+  glassRim = new THREE.Mesh(new THREE.BufferGeometry(), rimMaterial(U.uLamp));
+  glassRim.scale.set(1.004, 1, 1.004);
+  glassRim.renderOrder = 3;
+  top.add(glassRim);
   top.add(glassMesh);
   // The lifted bottle and the jet draw again after the glass, depth-tested:
   // what is in front of the glass shows; what is behind stays refracted.
@@ -827,6 +832,8 @@ function setBeer(id) {
   glassFoot.geometry = footGeometry(G.outline);
   glassHull = glassGeometry(G.outline, glass.prof);
   glassBack.geometry = glassHull;
+  glassRim.geometry.dispose();
+  glassRim.geometry = new THREE.LatheGeometry(G.outline.map(([y, r]) => new THREE.Vector2(Math.max(r, 0.001), y)), 160);
   glassMask.geometry = glassHull;
   // A finger of this beer, as light sees it.
   look.tint = look.sigma.map(x => Math.exp(-x * 3.5));

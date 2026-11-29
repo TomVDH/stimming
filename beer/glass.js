@@ -6,6 +6,33 @@ import { NOISE, ROOM, PROF } from './room.js';
 
 // Snow globe's recipe: clear transmission, a thick wall, colour dispersion.
 // The bowl is a thin shell; the foot and the stem are solid.
+// The glass's edge: a faint Fresnel rim, warm toward the key light.
+// After Snow globe's shell (snow/index.html, RIM_FS).
+const RIM_VS = `
+varying vec3 vN, vW;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const RIM_FS = `
+uniform vec3 uCool, uLamp, uKeyD;
+uniform float uK;
+varying vec3 vN, vW;
+void main() {
+  vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
+  float f = pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 5.0);
+  vec3 c = mix(uCool, uLamp, smoothstep(-0.3, 0.6, dot(N, uKeyD))) * f * uK;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+// uLamp is the toy's shared lamp uniform.
+export function rimMaterial(uLamp) {
+  return new THREE.ShaderMaterial({
+    vertexShader: RIM_VS, fragmentShader: RIM_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uCool: { value: new THREE.Vector3(0.55, 0.68, 0.9) }, uLamp, uKeyD: { value: new THREE.Vector3(-0.5, 0.5, 0.72).normalize() }, uK: { value: 0.28 } },
+  });
+}
 export function glassMaterials(env) {
   const base = {
     color: 0xffffff, metalness: 0, roughness: 0.03, transmission: 1, ior: 1.5, dispersion: 0.3,
