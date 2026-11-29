@@ -1,0 +1,20 @@
+---
+# stimming-5yz1
+title: 'Bar v3: refine the bar, add an About action to the annex'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-11-29T05:13:22Z
+updated_at: 2026-11-29T23:51:54Z
+parent: stimming-a5rs
+---
+
+Tom, 2026-11-28: toys with full-screen scroll, drag or wheel input need an explicit way into the annex. Bar v3 gets an About action, named as the annex cue in the toy desk. Change in shared/: needs Tom's yes before the edit (AGENTS.md rule 3).
+
+- [x] Tom's yes on the proposal
+- [ ] Separators: pipes between toy controls, another glyph before the general controls
+- [ ] Even spacing
+- [x] About action in shared/signal.js and shared/signal.css (Bookends, Tom 2026-11-29)
+- [x] Pilot on one toy (Pin art)
+- [x] Docs: docs/plans/bar-v3.md (About), DESIGN.md ruling
+- [ ] Commit and push through tools/commit.sh

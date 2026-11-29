@@ -282,6 +282,10 @@
 .sg-mono:is(:hover, :focus-visible) .mark span { max-width: 1.5em; opacity: 1; transition-delay: calc(100ms + var(--i) * 33.333ms); animation-delay: calc(100ms + var(--i) * 33.333ms); }
 .sg-mono:is(:hover, :focus-visible) .s2-arrow { width: 0.8em; opacity: 1; transition-delay: 100ms; }
 
+/* Bookends: on a page with an annex the monogram opens the bar. */
+.sg-bar .sg-mono { position: static; padding: 0 4px 0 0; }
+.sg-bar .sg-mono .sg-emblem { width: 34px; height: 34px; }
+
 @media (prefers-reduced-motion: reduce) {
   .sg-ui *, .sg-ui *::before, .sg-ui *::after { transition: none !important; animation: none !important; }
 }

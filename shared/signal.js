@@ -18,6 +18,7 @@ const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
 const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';
 const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg>';
 const CLOSE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+const DOWN_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 const INFO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.4v4"/><circle class="solid" cx="8" cy="4.8" r="0.7"/></svg>';
 
 // An accent is one colour or a gradient; a fill needs an image, line work one colour.
@@ -545,11 +546,21 @@ export function mountSignal(id, spec, ui) {
       sheet.el.append(how);
       sys.push(info);
     }
-
-    const grp = (cls, kids) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
-    const flash = h('i', 'sg-box');
-    const bar = box('sg-bar', grp('', play), grp('sg-main', [slider]), grp('', sys), flash);
-    const glass = h('div', 'sg-glass');
+    // About takes the visitor down to the annex under the stage (Tom, 2026-11-28).
+    // Drag, wheel and scroll toys catch the scroll, so the bar shows the way in.
+    // It shows only while the page shows its annex.
+    const annex = /** @type {HTMLElement | null} */ (document.querySelector('section.about'));
+    const hasAnnex = !!annex && getComputedStyle(annex).display !== 'none';
+    const aboutPart = (cls, html) => {
+      const b = btn(`sg-about ${cls}`.trim(), html);
+      b.addEventListener('click', () => {
+        annex.scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'start' });
+        // Focus lands on the annex heading, so a reader starts there.
+        const head = /** @type {HTMLElement | null} */ (annex.querySelector('h1, h2'));
+        if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
+      });
+      return b;
+    };
 
     // The top left: the toy's icon as a monogram, the intro's flash box at rest.
     // Pointing parts the square; then the Stimming logo plays behind the return chevron.
@@ -559,7 +570,17 @@ export function mountSignal(id, spec, ui) {
     mono.setAttribute('aria-label', `${toy.name}. Back to Stimming`);
     mono.prepend(h('span', 'sg-emblem', toy.emblem ? `<i style="--emblem: url(${new URL('../' + toy.emblem, import.meta.url).href})"></i>` : '<b>S</b>'));
 
-    layer.append(mono, glass, bar, ...sheets.map(s => s.el));
+    // Bookends (Tom, 2026-11-29): the monogram opens the bar, About closes it.
+    // A page with no annex keeps the monogram top left.
+    const lead = hasAnnex ? [mono] : [];
+    const end = hasAnnex ? aboutPart('', `<span>About</span>${DOWN_SVG}`) : null;
+
+    const grp = (cls, kids) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
+    const flash = h('i', 'sg-box');
+    const bar = box('sg-bar', grp('sg-lead', lead), grp('', play), grp('sg-main', [slider]), grp('', sys), grp('', [end]), flash);
+    const glass = h('div', 'sg-glass');
+
+    layer.append(...(hasAnnex ? [] : [mono]), glass, bar, ...sheets.map(s => s.el));
 
     /* ---------- the bar's beats ---------- */
     let shown = false, idleTimer = 0;
@@ -671,7 +692,7 @@ export function mountSignal(id, spec, ui) {
     [bar, ...sheets.map(s => s.el)].forEach(el => el.addEventListener('pointerdown', press));
     // A mouse or touch press on the bar hands focus back to the stage, so the toy's keys act.
     // Bar v2's toys did this themselves for its chips. A press that opens a sheet keeps focus.
-    bar.addEventListener('click', e => { if (!byKeys && (!open || open.pop) && e.target.closest('.sg-btn')) stage.focus({ preventScroll: true }); });
+    bar.addEventListener('click', e => { if (!byKeys && (!open || open.pop) && e.target.closest('.sg-btn:not(.sg-about)')) stage.focus({ preventScroll: true }); });
 
     // An icon button names itself: after a pause on the first, at once on its neighbours.
     const tip = text('span', 'sg-tip', '');

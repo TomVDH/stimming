@@ -15,7 +15,7 @@ Bar v3 replaces Bar v2 (`docs/plans/bar-v2.md`) toy by toy. Bar v2 comes out whe
 
 | Part | Rule |
 |---|---|
-| Place | One bar at the foot of the stage, centred. Three groups, parted by a slash: play (choice, actions), the main slider, the system (Sound, Settings, Dev with `?dev`, How to play). |
+| Place | One bar at the foot of the stage, centred. Three groups, parted by a slash: play (choice, actions), the main slider, the system (Sound, Settings, Dev with `?dev`, How to play). A page with an annex adds two ends: see About below. |
 | Surface | No boxes. Words and icons stand on the stage; each carries a dark edge. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |
@@ -46,7 +46,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 
 ## Top left
 
-The toy's icon as a monogram: a white square with the toy's emblem cut out dark, the intro's flash box at rest. It always stays. Pointing parts the square; then the return chevron and the Stimming logo play, one letter per film frame. A click goes to the menu. A toy with no emblem shows the wordmark's S in the square.
+The toy's icon as a monogram: a white square with the toy's emblem cut out dark, the intro's flash box at rest. On a page with no annex it always stays. On a page with an annex it moves into the bar (About, below). Pointing parts the square; then the return chevron and the Stimming logo play, one letter per film frame. A click goes to the menu. A toy with no emblem shows the wordmark's S in the square.
 
 ## Floors
 
@@ -120,6 +120,18 @@ actions: [{ verb: 'star', label, tray: {
 - A tray closed by any input returns focus to the stage.
 - The toy styles only its own preview, such as Star Chart's glyph colour. It never restyles the tray.
 - Star Chart, Sorting, Cauldron, Fruit, Pop field, Fireworks and Galaxy are on it.
+
+## About: the way into the annex
+
+Tom, 2026-11-28: on a toy that takes the scroll, drag or wheel, a scroll down into the annex is not clear, so the bar shows the way.
+Tom's pick, 2026-11-29: Bookends, "for now". Bean `stimming-5yz1`. Pilot: Pin art.
+
+- The bar shows About only while the page shows its annex: `section.about` with a display other than `none`. The toy sets no flag.
+- Bookends: the monogram opens the bar, and `About` with a down chevron closes it. Each is a group, parted by a slash.
+- A click scrolls the annex into view, smoothly, or at once under reduced motion. Focus moves to the annex heading.
+- A toy hooks in by showing its annex. The annex page in `shared/` is not built yet (`docs/plans/annex.md`); the pilot shows its old `section.about`.
+- A page with no annex keeps the monogram top left, as before.
+- Open: the monogram in the bar leaves with the bar after 8 s; on the top left it always stays.
 
 ## Open
 
