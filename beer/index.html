@@ -242,18 +242,30 @@ function streamGeometry() {
 function buildEnv() {
   const sc = new THREE.Scene();
   sc.background = new THREE.Color(0.012, 0.009, 0.007);
+  // A softbox is brightest in the middle and falls off to its edge.
+  // Flat panels reflect as hard white bars, like stickers on the glass.
+  const N = 64, px = new Uint8Array(N * N * 4);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const ex = Math.min(i, N - 1 - i) / (N * 0.5), ey = Math.min(j, N - 1 - j) / (N * 0.5);
+    const m = Math.round(255 * smooth(0, 0.55, ex) * smooth(0, 0.35, ey));
+    px.set([m, m, m, 255], (j * N + i) * 4);
+  }
+  const soft = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
+  soft.magFilter = soft.minFilter = THREE.LinearFilter;
+  soft.needsUpdate = true;
   const panel = (w, h, col, pos) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(...col), side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(...col), map: soft, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     m.position.set(...pos); m.lookAt(0, 0, 0); sc.add(m);
   };
-  panel(4, 11, [5, 4.7, 4.3], [-5, 5, 7.2]);
+  panel(5.2, 12.5, [5, 4.7, 4.3], [-5, 5, 7.2]);
   panel(9, 6, [2.2, 1.5, 0.75], [-2, 2, -10]);
   panel(1.2, 12, [1.6, 1.1, 0.6], [9.2, 1.2, 2.5]);
   // A dim ceiling and a cool strip, after Snow globe's studio.
   panel(14, 14, [0.5, 0.46, 0.42], [0, 14, 0]);
   panel(0.8, 12, [0.7, 0.9, 1.5], [8, 4, -6.5]);
-  const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(sc, 0.01).texture;
+  const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(sc, 0.038).texture;
   pm.dispose();
+  soft.dispose();
   return tex;
 }
 // Sweep the tube along the jet: straight inside the neck, then a parabola to the beer.
