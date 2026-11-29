@@ -114,7 +114,7 @@
    "bloomPass (three.js bloom)": 50,
    "composer (three.js post)": 44,
    "sdf.js (shape helpers)": 34,
-   "fluid.js (grid fluid solver)": 32,
+   "fluid.js (grid fluid solver)": 33,
    "envmap (three.js room light)": 31,
    "pbr (Fresnel, GGX)": 18,
    "volume kit (fire and smoke volumes)": 15,
@@ -3474,10 +3474,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 7609021,
-    "ownGzip": 7322979,
+    "own": 7609252,
+    "ownGzip": 7323032,
     "sharedExtra": 15797,
-    "total": 7624818,
+    "total": 7625049,
     "band": "s-tier",
     "legacy": 0,
     "dev": 2810698,
@@ -7382,10 +7382,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 2515316,
-    "ownGzip": 2173371,
+    "own": 2515499,
+    "ownGzip": 2173406,
     "sharedExtra": 27946,
-    "total": 2543262,
+    "total": 2543445,
     "band": "recommended",
     "legacy": 0,
     "dev": 93925,
@@ -14213,7 +14213,7 @@
    "typescript": true,
    "size": {
     "own": 82868,
-    "ownGzip": 26038,
+    "ownGzip": 26035,
     "sharedExtra": 8037,
     "total": 90905,
     "band": "recommended",
@@ -14262,6 +14262,7 @@
    },
    "handRolled": [],
    "gaps": [
+    "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
    "sites": [],

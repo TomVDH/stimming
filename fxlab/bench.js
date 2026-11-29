@@ -5,6 +5,7 @@ import { GLOW, bloomChain } from '../shared/glow.js';
 import { GRADE } from '../shared/grade.js';
 import { OUTPUT } from '../shared/output.js';
 import { HOURS, dayAt, photocell } from '../shared/daytime.js';
+import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -16,6 +17,14 @@ export const BENCH = {
     ['tau', 'Ease (tau)', 0.1, 3, 0.01, 0.6, 'dayClock() eases the hour; press a preset to see it.'],
     ['cell', 'Lamp switch', 0.005, 0.2, 0.001, 0.025, 'photocell() width: how fast each lamp comes on.'],
   ] },
+  // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
+  clouds: { name: 'Clouds', file: 'clouds.js', half: true, knobs: [
+    ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0, 'Turns the view off the sun.'],
+    ['gain', 'Ray gain', 0, 3, 0.05, 1.6, 'The toy\u2019s gain; k = gain × clShaftGate().'],
+    ['ext', 'Extinction', 1, 20, 0.1, 7], ['reach', 'Reach', 0.1, 3, 0.01, 0.8], ['base', 'Deck base', 0.5, 3, 0.01, 1.5], ['top', 'Deck top', 1, 5, 0.01, 2.7],
+    ['cover', 'Cover', 0, 1, 0.01, 0.45, 'Lab only: the test deck\u2019s coverage.'],
+    ['gF', 'Forward g', 0, 0.95, 0.01, 0.72], ['gB', 'Back g', -0.9, 0, 0.01, -0.2], ['lobe', 'Back share', 0, 1, 0.01, 0.35, 'Lobes: a lab copy of clPhase(). Module defaults give the shipped maths.'],
+  ] },
 };
 
 const SCENE_FS = `#version 300 es
@@ -25,6 +34,63 @@ uniform vec2 uRes;
 uniform vec3 uZen, uMid, uBand, uSunD, uMoonD, uKey, uAmb;
 uniform float uStars, uSunUp, uMoonUp;
 uniform float uLamp[6];
+uniform int uMode;
+uniform vec3 uGlowC, uLob;
+uniform float uK, uExt, uReach, uBase, uTop, uCover, uYaw;
+float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float fbm3(vec3 p) { return 0.55 * vn(p) + 0.3 * vn(p * 2.03 + 7.1) + 0.15 * vn(p * 4.01 + 3.7); }
+// The test deck: value noise between base and top, thinned by cover.
+float clDensity(vec3 p) {
+  float h = (p.y - uBase) / (uTop - uBase);
+  if (h <= 0.0 || h >= 1.0) return 0.0;
+  float prof = smoothstep(0.0, 0.2, h) * smoothstep(1.0, 0.55, h);
+  return max(fbm3(p * vec3(0.8, 1.4, 0.8)) - (1.0 - uCover), 0.0) * prof * 4.0;
+}
+${CLOUDS}
+${CLOUD_FIELD_SHAFTS}
+float labPhase(float mu) { return mix(clHg(mu, uLob.x), clHg(mu, uLob.y), uLob.z); }
+// The cloud scene: sky, a sunlit deck marched in 12 steps, shafts from clShaftsField().
+vec3 cloudScene(float asp) {
+  float az = atan(uSunD.x, -uSunD.z) + uYaw;
+  vec3 fw = normalize(vec3(sin(az), 0.2, -cos(az))), rt = normalize(cross(fw, vec3(0, 1, 0))), up = cross(rt, fw);
+  vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
+  vec3 rd = normalize(fw + (q.x * rt + q.y * up) * 0.75);
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float t = clamp(rd.y, 0.0, 1.0), mu = dot(rd, uSunD);
+  vec3 c = mix(uBand, uMid, smoothstep(0.0, 0.15, t));
+  c = mix(c, uZen, smoothstep(0.1, 0.7, t));
+  c += uKey * uSunUp * (40.0 * smoothstep(0.9996, 0.9998, mu) + 0.3 * pow(max(mu, 0.0), 48.0));
+  if (rd.y < 0.0) c = vec3(0.07, 0.08, 0.06) * (uKey * max(uSunD.y, 0.0) * 3.0 + uAmb * 3.0);
+  if (rd.y > 0.02) {
+    float t0 = uBase / rd.y, t1 = min(uTop / rd.y, 30.0), ds = (t1 - t0) / 12.0, T = 1.0;
+    vec3 L = vec3(0.0);
+    float ph = labPhase(mu);
+    for (int i = 0; i < 12; i++) {
+      vec3 p = rd * (t0 + ds * (float(i) + jit));
+      float den = clDensity(p);
+      if (den < 0.001) continue;
+      float od = 0.0;
+      for (int j = 0; j < 3; j++) od += clDensity(p + uSunD * 0.12 * float(j + 1));
+      float tl = exp(-od * 0.12 * uExt);
+      vec3 e = uKey * tl * (ph * 0.3 + 0.1) + uAmb * 0.9;
+      float a = 1.0 - exp(-den * uExt * ds);
+      L += T * a * e;
+      T *= 1.0 - a;
+    }
+    float fade = exp(-t0 / 14.0);
+    c = mix(c, c * T + L, fade);
+  }
+  if (uK > 0.001) {
+    vec2 sh = clShaftsField(vec3(0.0), rd, 20.0, uBase, uTop, uSunD, uExt, uReach, jit);
+    c = clShaftLook(c, rd, vec2(sh.x, sh.y * 1000.0), uSunD, uGlowC, uK);
+  }
+  return c;
+}
 float disc(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // The daytime scene: sky, sun, moon, stars, a lit field and six street lamps.
@@ -58,7 +124,7 @@ vec3 dayScene(vec2 p, float asp) {
 }
 void main() {
   float asp = uRes.x / uRes.y;
-  o = vec4(dayScene(vec2(vUv.x * asp, vUv.y), asp), 1.0);
+  o = vec4(uMode == 1 ? cloudScene(asp) : dayScene(vec2(vUv.x * asp, vUv.y), asp), 1.0);
 }`;
 
 // The post chain at module defaults: bloom, grade, film curve.
@@ -91,18 +157,27 @@ export async function bench(gl) {
      * @param {string} id @param {Record<string, number>} v @param {number} W @param {number} H
      */
     draw(id, v, W, H) {
-      if (!sceneT || sceneT.w !== W || sceneT.h !== H) { if (sceneT) free(gl, sceneT); sceneT = target(gl, W, H); }
+      // The cloud march runs at half size; the final pass scales it up.
+      const k = BENCH[id].half ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
+      if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
       gl.bindVertexArray(vao);
       gl.useProgram(P.scene.p);
-      const u = P.scene.u, d = dayAt(v.hour);
-      gl.uniform2f(u.uRes, W, H);
+      const cl = id === 'clouds', u = P.scene.u, d = dayAt(cl ? v.cHour : v.hour);
+      gl.uniform2f(u.uRes, sw, sh);
+      gl.uniform1i(u.uMode, cl ? 1 : 0);
+      if (cl) {
+        gl.uniform3fv(u.uGlowC, d.sky.band);
+        gl.uniform1f(u.uK, v.gain * clShaftGate(d.sun[1], 1 - d.day));
+        for (const [n, key] of [['uExt', 'ext'], ['uReach', 'reach'], ['uBase', 'base'], ['uTop', 'top'], ['uCover', 'cover'], ['uYaw', 'yaw']]) gl.uniform1f(u[n], v[key]);
+        gl.uniform3f(u.uLob, v.gF, v.gB, v.lobe);
+      }
       gl.uniform3fv(u.uZen, d.sky.zen); gl.uniform3fv(u.uMid, d.sky.mid); gl.uniform3fv(u.uBand, d.sky.band);
       gl.uniform3fv(u.uSunD, d.sun); gl.uniform3fv(u.uMoonD, d.moon);
       gl.uniform3fv(u.uKey, d.light.map(x => x * d.level)); gl.uniform3fv(u.uAmb, d.ambient);
       gl.uniform1f(u.uStars, d.stars); gl.uniform1f(u.uSunUp, d.sunUp); gl.uniform1f(u.uMoonUp, d.moonUp);
       gl.uniform1fv(u.uLamp, MARKS.map(m => photocell(d.lamps, m, v.cell)));
       tri(gl, sceneT, vao);
-      const bt = bloom.render(sceneT.tex, W, H, { threshold: 0.8, cap: 6, levels: 5 });
+      const bt = bloom.render(sceneT.tex, sw, sh, { threshold: 0.8, cap: 6, levels: 5 });
       gl.bindVertexArray(vao);
       gl.useProgram(P.final.p);
       bind(gl, P.final, 'uScene', 0, sceneT);
