@@ -733,18 +733,49 @@ float sliceShape(vec2 q) {
   return min(cap, length(max(s, 0.0)) + min(max(s.x, s.y), 0.0));
 }
 
+// The carrot's root scars: short, uneven rings that wrap part of the way round.
+float carrotGroove(vec3 p) {
+  float a = atan(p.z, p.y), x = p.x * 58.0 + 6.0 * noise2(vec2(p.x * 9.0, 3.1));
+  float g = smoothstep(0.9, 0.99, sin(x + 0.7 * sin(a * 2.0 + p.x * 23.0)));
+  float wrap = smoothstep(0.45, 0.7, noise2(vec2(floor(x / 6.2832 + 0.25) * 1.7, a * 1.6)));
+  return g * wrap * smoothstep(-0.27, -0.23, p.x) * smoothstep(0.3, 0.24, p.x);
+}
 vec2 sdCarrot(vec3 p, float s) {
-  float d = sdRCone(p, vec3(-0.27, 0.0, 0.0), vec3(0.3, 0.0, 0.0), 0.1 + s, 0.016 + 0.5 * s);
-  d += 0.002 * sin(p.x * 90.0) * step(p.x, 0.27);
-  vec3 q = p - vec3(-0.28, 0.0, 0.0);
-  // A chunky tuft: three stout stalks and three broad leaves, nothing hair-thin.
-  float l = sdCap(q, vec3(0.0), vec3(-0.17, 0.03, 0.0), 0.018);
-  l = min(l, sdCap(q, vec3(0.0), vec3(-0.14, 0.02, 0.085), 0.016));
-  l = min(l, sdCap(q, vec3(0.0), vec3(-0.14, 0.02, -0.085), 0.016));
-  l = smin(l, sdEll(q - vec3(-0.21, 0.03, 0.0), vec3(0.07, 0.02, 0.05)), 0.02);
-  l = smin(l, sdEll(q - vec3(-0.17, 0.02, 0.11), vec3(0.06, 0.02, 0.045)), 0.02);
-  l = smin(l, sdEll(q - vec3(-0.17, 0.02, -0.11), vec3(0.06, 0.02, 0.045)), 0.02);
-  return d < l ? vec2(d * 0.9, 0.0) : vec2(l, 1.0);
+  // A gentle bend along its length.
+  float t = clamp((p.x + 0.29) / 0.6, 0.0, 1.0);
+  vec3 q = p;
+  q.z -= 0.035 * t * t;
+  q.y -= 0.012 * t * t;
+  // Full at the shoulder, tapering faster toward the tip.
+  float r = 0.104 * pow(1.0 - t, 0.72) + 0.006 + s * (1.0 - 0.5 * t);
+  // A domed shoulder at the top.
+  float u = clamp((-0.245 - p.x) / 0.045, 0.0, 1.0);
+  r *= sqrt(1.0 - u * u);
+  // Not quite round: soft lobes that twist down the root.
+  float a = atan(q.z, q.y);
+  r *= 1.0 + 0.035 * sin(3.0 * a + t * 4.0) + 0.02 * noise2(vec2(a * 2.0, p.x * 18.0));
+  float d = (length(q.yz) - r) * 0.72;
+  d = max(d, max(-0.29 - p.x, p.x - 0.31));
+  // The scars cut into the skin.
+  d += 0.0025 * carrotGroove(p);
+  // A thin root tail past the tip.
+  d = smin(d, sdCap(q, vec3(0.28, 0.0, 0.0), vec3(0.37, 0.004, 0.01), 0.0035), 0.012);
+  // The tops: five tapered stalks fanned from the crown, each with a lobed leaf.
+  vec3 c = p - vec3(-0.285, 0.0, 0.0);
+  float l = 9.0;
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i) - 2.0, ang = fi * 0.34 + 0.05 * sin(fi * 3.7);
+    float len = 0.15 - 0.018 * abs(fi);
+    vec3 dir = normalize(vec3(-cos(ang), 0.16 + 0.04 * abs(fi), sin(ang)));
+    vec3 tip = dir * len;
+    l = min(l, sdRCone(c, vec3(0.0), tip, 0.011, 0.005));
+    // The leaf lies along the stalk past its end, flat, with a lobed edge.
+    vec3 lq = c - tip - dir * 0.045;
+    lq.xz = rot2(ang) * lq.xz;
+    float lobe = 0.006 * sin(atan(lq.z, lq.x) * 9.0 + fi);
+    l = smin(l, sdEll(lq, vec3(0.06, 0.009, 0.034)) + lobe, 0.012);
+  }
+  return d < l ? vec2(d, 0.0) : vec2(l, 1.0);
 }
 vec2 sdOnion(vec3 p, float s) {
   float d = sdEll(p, vec3(0.16, 0.14, 0.145) + s);
@@ -2227,8 +2258,25 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
   float wob = noise3(p * 40.0 + sd * 7.0);
   vec3 c;
   if (k == 0) {
-    c = m > 0.5 ? lch(0.52, 0.14, 135.0) : lch(0.66, 0.17, 48.0) * (0.93 + 0.07 * sin(p.x * 90.0)) * (0.95 + 0.1 * wob);
-    rough = m > 0.5 ? 0.5 : mix(0.3, 0.15, cook);
+    if (m > 0.5) {
+      // Leaves: deep green with a paler midrib; stalks paler still.
+      float rib = exp(-abs(p.z * cos(p.x * 3.0)) * 60.0);
+      c = mix(lch(0.48, 0.15, 138.0), lch(0.62, 0.14, 128.0), rib * 0.5 + 0.2 * wob);
+      c = mix(c, lch(0.66, 0.12, 120.0), smoothstep(-0.36, -0.3, p.x) * 0.6);
+      rough = 0.55;
+    } else {
+      // Orange skin with fine lengthwise streaks.
+      c = lch(0.66, 0.17, 48.0) * (0.92 + 0.1 * noise3(p * vec3(6.0, 44.0, 44.0)) + 0.05 * wob);
+      // Root scars: darker, browner grooves with pale pits along them.
+      float g = carrotGroove(p);
+      c = mix(c, lch(0.5, 0.13, 46.0), g * 0.45);
+      c = mix(c, lch(0.78, 0.09, 60.0), g * smoothstep(0.75, 0.95, noise3(p * 90.0)) * 0.6);
+      // The shoulder turns green-bronze round the crown.
+      c = mix(c, lch(0.5, 0.1, 100.0), smoothstep(-0.235, -0.285, p.x) * 0.8);
+      // The tip and its tail are paler and drier.
+      c = mix(c, lch(0.72, 0.1, 62.0), smoothstep(0.24, 0.33, p.x) * 0.6);
+      rough = mix(mix(0.34, 0.5, g), 0.15, cook);
+    }
   } else if (k == 1) {
     // Papery copper skin with dark lengthwise veins.
     float st = 0.5 + 0.5 * sin(atan(p.y, p.z) * 24.0 + wob * 3.0);
