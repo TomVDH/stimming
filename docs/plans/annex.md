@@ -9,6 +9,7 @@ Transition and title are two free choices on the tab: every title works under ev
 S · Switch off (Tom: keep it, 2026-11-29): the live picture squeezes to a bright line at mid height, the line shrinks to a dot, the dot runs to the place of the title's emblem and goes out; then the title lands in the flash beats. M · Monogram was tried and dropped the same day: too plain.
 W · Flash wave (Tom: keep it, 2026-11-29): square tiles cut the live picture to dark from the foot up, each white for two film frames first. The tiles under the toy's emblem go last and hold the toy's ink; then the title lands in the flash beats.
 Title 4 · Intro, again (Tom: keep it, 2026-11-29): the Signal intro's flash box lands at the column's centre with the dark emblem, drops away as the emblem takes the toy's ink, and the emblem steps to its place left of the name. The name is slab caps, as in the intro. 25 film frames.
+Title 5 · Cut-out (Tom: keep it, 2026-11-29): a white block across the column; the emblem and the name are cut out of it in dark slab caps, and the name is sized to span the block. It lands solid white and oversize, snaps to size, and the cut comes five frames later. A band, not a card: the 2026-11-16 ruling against a full white card still stands.
 In full screen the lab bar shows for 2.5 s, then leaves; the pointer at the top edge calls it back. Keys 1 to 4, R and Esc act while it is away.
 Bar v2 rule 4 now reads: the page scrolls past the stage only into the annex, never sideways (Tom, 2026-11-09).
 

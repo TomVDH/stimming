@@ -219,8 +219,8 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp[data-dir="g"]:not(.rm) .ax-lead { display: block; }
 .ax-vp[data-dir="g"]:not(.rm) .ax-title { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "names lead"; align-items: start; transform: none; }
 /* A wide title takes the full row; the lead figure goes under it. */
-.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"], [data-v="d"]) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "names" "lead"; }
-.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"], [data-v="d"]) .ax-lead { max-width: 720px; }
+.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"], [data-v="d"], [data-v="e"]) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "names" "lead"; }
+.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"], [data-v="d"], [data-v="e"]) .ax-lead { max-width: 720px; }
 
 /* ---------- S · Switch off ---------- */
 /* The picture dies as a tube does: to a line, to a dot, and the dot is the emblem. */
@@ -379,6 +379,25 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
   96%, 100% { opacity: 1; transform: none; }
 }
 @keyframes ax-d-emblem { 0% { background: var(--bg); } 60%, 100% { background: var(--ax-accent); } }
+/* 5 · Cut-out: a white block across the column; the emblem and the name are cut out of it. */
+.ax-vp[data-v="e"] .ax-badge { display: none; }
+.ax-vp[data-v="e"] .ax-title h1 {
+  display: flex; align-items: center; gap: 0.2em; box-sizing: border-box; width: 100%; padding: 0.14em 0.2em 0.18em;
+  background: #fff; color: var(--bg); font: 800 var(--cut, 96px)/0.95 var(--slab); letter-spacing: 0; text-transform: uppercase; white-space: nowrap; overflow: hidden;
+}
+.ax-vp[data-v="e"] .ax-title h1::before {
+  content: ""; flex: none; width: 0.8em; height: 0.8em; background: currentColor;
+  -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance;
+}
+.ax-vp[data-v="e"] .ax-nl { margin-top: clamp(18px, 2.4cqw, 28px); }
+/* The block lands whole and oversize; the cut comes five frames later. */
+@keyframes ax-e-name {
+  0% { opacity: 0; }
+  17.6% { opacity: 1; color: #fff; transform: scale(1.04); }
+  29.4% { opacity: 1; color: #fff; transform: none; }
+  58.8%, 100% { opacity: 1; color: var(--bg); transform: none; }
+}
+.ax-vp.h-play[data-v="e"] .ax-title h1 { animation: ax-e-name 0.567s steps(1, end) backwards; }
 .ax-vp.h-play[data-v="d"] .ax-badge { animation: ax-d-badge 0.833s steps(1, end) backwards; }
 .ax-vp.h-play[data-v="d"] .ax-emblem { animation: ax-d-emblem 0.833s steps(1, end) backwards; }
 .ax-vp.h-play[data-v="d"] .ax-title h1 { animation-delay: 0.633s; }
@@ -443,6 +462,7 @@ const LAYOUTS = /** @type {[string, string][]} */ ([
   ['b', '2 · Say it'],
   ['c', '3 · Your frames'],
   ['d', '4 · Intro, again'],
+  ['e', '5 · Cut-out'],
 ]);
 
 const TIER_LIB = /** @type {Record<string, [string, string, string][]>} */ ({
@@ -812,9 +832,25 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
   </div>`;
 }
 
+/** Cut-out: sizes the name so the block's content spans the column. */
+function fitCut() {
+  const h1 = /** @type {HTMLElement | null} */ (vp?.querySelector('.ax-title h1'));
+  if (!vp || !h1) return;
+  if (S.layout !== 'e') { vp.style.removeProperty('--cut'); return; }
+  // Width grows in step with the font size, so one probe at 100 px is enough.
+  vp.style.setProperty('--cut', '100px');
+  h1.style.width = 'max-content';
+  const k = h1.offsetWidth / 100;
+  h1.style.width = '';
+  const room = h1.parentElement?.clientWidth || 0;
+  if (!k || !room) return;
+  vp.style.setProperty('--cut', `${Math.max(28, Math.min(room / k, vp.clientHeight * 0.3, 240)).toFixed(1)}px`);
+}
+
 function measure() {
   if (!vp) return;
   queueMicrotask(waveInit);
+  fitCut();
   const vh = Math.max(240, vp.clientHeight);
   vp.style.setProperty('--vh', `${vh}px`);
   const lipPx = parseFloat(getComputedStyle(vp).getPropertyValue('--lip')) || 0;

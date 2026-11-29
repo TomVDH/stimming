@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-29T09:26:39Z
+updated_at: 2026-11-29T09:32:23Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -47,3 +47,5 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 - 2026-11-29: W · Flash wave transition (tiles flash and cut to dark from the foot up; the emblem's tiles hold the ink); Tom: keep it.
 
 - 2026-11-29: title 4 · Intro, again (flash box lands, emblem takes the ink and settles by the name); Tom: keep it. The full-screen lab bar hides after 2.5 s and returns at the top edge.
+
+- 2026-11-29: title 5 · Cut-out (white block, emblem and name cut out, name fitted to the column); Tom: keep it.
