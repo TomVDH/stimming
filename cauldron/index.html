@@ -1166,7 +1166,8 @@ void main() {
   vec4 near = (texture(uDye, su + o) + texture(uDye, su - o) + texture(uDye, su + o.yx) + texture(uDye, su - o.yx)) * 0.25;
   d = mix(d, near, k);
   // The marbling melts into the soup over time; thick soup holds it longer.
-  vec2 o2 = vec2(2.0 / float(textureSize(uDye, 0).x), 0.0);
+  // The blur step is fixed in the pot, so the melt time holds at every map size.
+  vec2 o2 = vec2(2.0 / 512.0, 0.0);
   vec4 nb = (texture(uDye, su + o2) + texture(uDye, su - o2) + texture(uDye, su + o2.yx) + texture(uDye, su - o2.yx)) * 0.25;
   float bk = clamp(uDt * uBlend * mix(1.0, 0.35, T) * (0.5 + uConv), 0.0, 0.5);
   d = mix(d, nb, bk);
@@ -3060,7 +3061,8 @@ function fit(w, h) {
 
 /* ---------- targets and sizes ---------- */
 const D = detail({ maxDpr: 2, budget: 2.2e6, onChange: () => resize() });
-const DN = [384, 512], RN = 256, FN = 64;
+// The dye map's side per level: Low, Standard, High.
+const DN = [384, 768, 1024], RN = 256, FN = 64;
 let size = { w: 1, h: 1, dpr: 1, W: 1, H: 1, aw: 1, ah: 1 }, dyeN = 0;
 let hdr = null, layer = null, hit = null;
 const dye = [null, null], rip = [null, null];
@@ -3080,7 +3082,7 @@ function frameTargets() {
 }
 // The dye map's size follows the detail level; a change keeps the colours.
 function dyeTargets() {
-  const n = DN[D.level > 0 ? 1 : 0];
+  const n = DN[D.level];
   if (n === dyeN) return;
   const old = dye[di];
   const made = [0, 1].map(() => { const tex = [texture(n, n, gl.RGBA16F, gl.RGBA), texture(n, n, gl.RGBA16F, gl.RGBA)]; return { tex, fb: target(tex) }; });
