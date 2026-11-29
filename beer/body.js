@@ -42,17 +42,27 @@ void main() {
   float c = max(dot(n, v), 0.0);
   float F = 0.02 + 0.98 * pow(1.0 - c, 5.0);
   vec3 d = refract(-v, n, 1.0 / 1.333);
-  // March out of the beer, then bisect to the wall.
+  // March out of the beer, then bisect to the wall, the floor or the surface.
+  // A ray that meets the surface from below too steeply reflects: the silver underside.
   float t = 0.0, st = 0.22;
-  for (int i = 0; i < 64; i++) { if (!inBeer(vW + d * (t + st))) break; t += st; }
-  float a = t, b = t + st;
-  for (int k = 0; k < 6; k++) { float m = 0.5 * (a + b); if (inBeer(vW + d * m)) a = m; else b = m; }
-  t = b;
-  vec3 X = vW + d * t;
-  vec4 P = gp(X.y);
-  vec3 nx = X.y <= uGYb + 0.02 ? vec3(0.0, -1.0, 0.0) : normalize(vec3(X.x, -P.w * length(X.xz), X.z));
-  vec3 d2 = refract(d, -nx, 1.333);
-  if (dot(d2, d2) < 1e-4) d2 = reflect(d, -nx);
+  vec3 X = vW, P0 = vW, dd = d, d2 = d, nx = n;
+  for (int bnc = 0; bnc < 2; bnc++) {
+    float tt = 0.0;
+    for (int i = 0; i < 64; i++) { if (!inBeer(P0 + dd * (tt + st))) break; tt += st; }
+    float a = tt, b = tt + st;
+    for (int k = 0; k < 6; k++) { float m = 0.5 * (a + b); if (inBeer(P0 + dd * m)) a = m; else b = m; }
+    t += b;
+    X = P0 + dd * b;
+    vec4 P = gp(X.y);
+    // The surface's normal at the top; the wall's or the floor's below it.
+    if (X.y >= LEV(X.xz) - 0.03) nx = normalize(vec3(-uSlope.x, 1.0, -uSlope.y));
+    else nx = X.y <= uGYb + 0.02 ? vec3(0.0, -1.0, 0.0) : normalize(vec3(X.x, -P.w * length(X.xz), X.z));
+    d2 = refract(dd, -nx, 1.333);
+    if (dot(d2, d2) > 1e-4) break;
+    dd = reflect(dd, -nx);
+    d2 = dd;
+    P0 = X - nx * 0.03;
+  }
   // The room behind, seen along the exit ray.
   vec4 clip = projectionMatrix * viewMatrix * vec4(X + d2 * 40.0, 1.0);
   vec2 uv = clamp(clip.xy / clip.w * 0.5 + 0.5, 0.001, 0.999);
