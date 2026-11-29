@@ -12,7 +12,7 @@ Copy this folder for another project. Change the config, keep the core.
 | File | Role | Project-specific |
 |---|---|---|
 | `index.html` | The page: chrome slots, the sprite, then `desk.js` | No |
-| `desk.js` | The core: items, strip, filter, tabs, YAML, keys | No |
+| `desk.js` | The core: items, the picker (find, filter, strip), tabs, YAML, keys | No |
 | `desk.css` | Tokens and Bar v3 words | Tokens only |
 | `yaml.js` | A small YAML writer for plain data | No |
 | `desk.config.js` | The items, the groups, the panels, the head line | Yes: the one file to replace |

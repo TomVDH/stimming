@@ -16,10 +16,10 @@
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
-body { font: 500 16px/1.3 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; padding: 24px 16px 96px; }
+body { font: 500 16px/1.3 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; padding: 0 clamp(16px, 2.5vw, 48px) 96px; }
 /* A grid track grows to its widest child; minmax(0, 1fr) keeps the strip inside. */
 /* Scoped to the desk: panels may hold a main of their own. */
-body > main { max-width: 1180px; margin-left: clamp(0px, 5vw, 64px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+body > main { max-width: 2400px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 body > main > * { min-width: 0; }
 
 /* ---------- Bar v3 words: no boxes, slab caps, a slash between groups ---------- */
@@ -36,34 +36,54 @@ body > main > * { min-width: 0; }
 .w:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .hd { margin: 0; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 
-/* ---------- top: title and the pages of this desk ---------- */
-.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
-.top h1 { margin: 0; font: 700 clamp(26px, 3.4vw, 36px)/1 "B612", var(--sans); letter-spacing: -0.02em; }
-
-/* ---------- the strip: every item's emblem ---------- */
-.strip { display: flex; gap: 2px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: thin; }
-.strip button { flex: none; width: 34px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; position: relative; }
-.strip i { width: 24px; height: 24px; background: var(--muted); -webkit-mask: var(--em) center / contain no-repeat; mask: var(--em) center / contain no-repeat; opacity: 0.55; }
-.strip button:hover i { opacity: 1; background: var(--fg); }
-.strip button[aria-current="true"] { background: #fff; }
-.strip button[aria-current="true"] i { background: var(--bg); opacity: 1; }
-.strip .nil { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
-.strip button.un i, .strip button.un .nil { outline: 1px dashed var(--muted); outline-offset: 2px; }
-/* A dot under an item that has work saved. */
-.strip button.touched::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--fg); }
-.strip .gap { flex: none; width: 1px; margin: 4px 8px; background: var(--line); }
-
-/* ---------- the item: head, tabs, panel ---------- */
-.head { display: grid; gap: 8px; padding-top: 6px; }
-.head .name { font: 800 clamp(34px, 5vw, 56px)/1 "B612", var(--sans); letter-spacing: -0.03em; }
-.head .nl { font-weight: 600; opacity: 0.86; }
-.head .nl .ipa { font-weight: 400; opacity: 0.6; }
-.head .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.head .facts .acc-i { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
-.head .facts .acc-i b { font-weight: 800; }
-.tabs { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--line); padding: 4px 0; }
+/* ---------- the bar: the toy and its steps, the tabs, More ---------- */
+.top { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; min-height: 52px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.who { display: flex; align-items: center; margin-left: -11px; font: 800 18px/1 var(--slab); }
+.toy { appearance: none; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: 800 20px/1 "B612", var(--sans); letter-spacing: -0.01em; cursor: pointer; }
+.toy:hover, .toy:focus-visible { background: var(--line); outline: none; }
+.toy i { width: 22px; height: 22px; background: var(--acc-ink); -webkit-mask: var(--em) center / contain no-repeat; mask: var(--em) center / contain no-repeat; }
+.toy small { font: 500 12px/1 var(--slab); letter-spacing: 0.04em; color: var(--muted); }
+.tabs { flex: 1; margin-left: 0; }
 .tabs .w small { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; opacity: 0.7; }
-.panel { min-height: 50vh; padding-top: 6px; }
+.top .more { font: 800 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; margin-right: -11px; }
+
+/* ---------- the facts line under the bar ---------- */
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 18px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.facts .nl { font: 600 14px/1 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); opacity: 0.86; }
+.facts .nl .ipa { font-weight: 400; opacity: 0.6; }
+.facts .acc-i { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
+.facts .acc-i b { font-weight: 800; }
+.panel { min-height: 50vh; }
+
+/* ---------- pop-overs: the toy picker and More ---------- */
+.pop { position: fixed; inset: 56px auto auto clamp(16px, 5vw, 64px); margin: 0; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); box-shadow: 0 12px 40px oklch(0 0 0 / 0.55); }
+.pop::backdrop { background: oklch(0 0 0 / 0.25); }
+.picker { width: min(760px, calc(100vw - 32px)); display: none; gap: 10px; }
+.picker:popover-open { display: grid; }
+.pop.more { inset: 56px clamp(16px, 2.5vw, 48px) auto auto; min-width: 220px; display: none; gap: 4px; }
+.pop.more:popover-open { display: grid; justify-items: start; }
+.more .list { display: grid; justify-items: start; font: 800 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; margin-left: -11px; }
+.more > .w { margin-left: -11px; border-top: 1px solid var(--line); font: 800 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+.find { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: oklch(0.11 0.01 275); color: var(--fg); font: 500 16px/1 var(--sans); }
+.find:focus-visible { outline: none; border-color: var(--focus); }
+
+/* ---------- the strip: every item's emblem, in the picker ---------- */
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px 8px; max-height: min(60vh, 560px); overflow: hidden auto; scrollbar-width: thin; align-content: start; }
+.strip .hd { grid-column: 1 / -1; padding: 10px 0 4px; }
+.strip .hd:first-child { padding-top: 2px; }
+.strip button { display: flex; align-items: center; gap: 10px; min-width: 0; height: 34px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--fg); font: 500 14px/1 var(--sans); text-align: left; cursor: pointer; position: relative; }
+.strip button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip i { flex: none; width: 20px; height: 20px; background: var(--muted); -webkit-mask: var(--em) center / contain no-repeat; mask: var(--em) center / contain no-repeat; }
+.strip button:hover, .strip button:focus-visible { background: var(--line); outline: none; }
+.strip button:hover i, .strip button:focus-visible i { background: var(--fg); }
+.strip button[aria-current="true"] { background: #fff; color: var(--bg); }
+.strip button[aria-current="true"] i { background: var(--bg); }
+.strip .nil { flex: none; width: 20px; display: grid; place-items: center; }
+.strip .nil::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.strip button.un span { font-style: italic; color: var(--muted); }
+/* A dot after a toy that has work saved. */
+.strip button.touched::after { content: ""; flex: none; width: 5px; height: 5px; margin-left: auto; border-radius: 50%; background: currentColor; }
+.strip .none { padding: 8px 0; color: var(--muted); }
 
 /* ---------- access glyphs and tech tags ---------- */
 .g { flex: none; width: 27px; height: 18px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink); }
@@ -83,23 +103,10 @@ body > main > * { min-width: 0; }
 /* ---------- YAML ---------- */
 .yaml { margin: 0; padding: 16px 18px; border-radius: 12px; background: oklch(0.11 0.01 275); font: 500 13px/1.55 var(--slab); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 70vh; overflow: auto; }
 
-/* ---------- the rail: inline below 1440 px ---------- */
-.rail { display: contents; }
-
-/* From 1440 px the rail holds the desk; the panel takes the rest. */
-@media (min-width: 1440px) {
-  body { padding: 24px clamp(24px, 2.5vw, 48px) 96px; }
-  body > main { max-width: 2400px; margin: 0 auto; grid-template-columns: clamp(320px, 22vw, 400px) minmax(0, 1fr); gap: 0 clamp(28px, 3vw, 56px); align-items: start; }
-  .rail { display: grid; gap: 16px; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 12px 12px 0; }
-  .rail .top { display: grid; gap: 6px; }
-  /* The strip wraps into a block that scrolls on its own. */
-  .strip { flex-wrap: wrap; max-height: 26vh; overflow: hidden auto; padding: 0 0 4px; }
-  .strip .gap { flex-basis: 100%; height: 1px; width: auto; margin: 6px 0; }
-  .head .name { font-size: clamp(34px, 2.6vw, 48px); }
-  /* The tabs stack as a list; the selected tab keeps its white box. */
-  .tabs { position: static; display: grid; justify-items: start; border-bottom: 0; border-top: 1px solid var(--line); padding: 8px 0 0; }
-  .tabs .sl { display: none; }
-  .panel { min-height: calc(100vh - 48px); padding-top: 0; }
+/* A narrow screen: the tabs take their own row and scroll across. */
+@media (max-width: 700px) {
+  .top { justify-content: space-between; }
+  .tabs { order: 3; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -11px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .w::before { transition: none; } }

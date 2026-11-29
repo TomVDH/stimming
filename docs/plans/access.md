@@ -23,7 +23,8 @@ The desk is that template: a project-free core (`desk.js`), one config (`desk.co
 | Share | The toy's 1200 x 630 share card (`accesslab/share-card.js`; spec `stimming-s4zf`, look from Tom, 2026-11-25): the still on the left, lightly blurred and dithered, its right edge a dithered arc; the emblem as a luminance mask in white, the title and the motto in B612, on one edge at x 640; the foot row holds the lab line at left, then the tech tags, small, beside the rainbow wordmark at right; a faint accent mesh in the bottom-right corner. `tools/sharecards.mjs` saves every main-shelf card to `shared/cards/<id>.jpg`. `tools/ogtags.mjs` points each main-shelf toy page at its card. | Nothing |
 | YAML | One document with every tab's work: Copy, Save `<id>.yaml`. Export all YAML writes every touched toy to one file. | Nothing |
 
-- The strip holds every toy: main shelf, Lab, and toy folders `toys.json` lacks yet (`accesslab/hub.json`). Filters: All, Main, Lab, Unlisted, Untouched. A dot marks a toy with work.
+- The picker holds every toy: main shelf, Lab, and toy folders `toys.json` lacks yet (`accesslab/hub.json`). The toy name in the bar opens it; so does `/`. Find by name, then Enter. Filters: All, Main, Lab, Unlisted, Untouched. A dot marks a toy with work.
+- One bar holds the toy with ‹ ›, the tabs, and More (the pages beside the desk, Export all YAML).
 - `node tools/hubdata.mjs` refreshes the unlisted list and the tech tags.
 - `?toy=<id>&tab=<tab>` opens a toy at a tab. Arrow keys step toys.
 - The icon-masks session owns `icons/`; the desk only reads it and keeps its vote keys.

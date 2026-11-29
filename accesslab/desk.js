@@ -99,9 +99,10 @@ addEventListener('storage', () => seen.clear());
 await Promise.all(panels.map(p => p.setup?.(desk)));
 
 /* ---------- chrome ---------- */
-$('title').textContent = config.title;
+const find = /** @type {HTMLInputElement} */ ($('find'));
+const picker = $('picker');
 document.title = config.title;
-$('links').innerHTML = config.links.map(([l, h], i) => `${i ? '<span class="sl">/</span>' : ''}<a class="w" href="${h}">${l}${h.startsWith('../') ? ' ↗' : ''}</a>`).join('');
+$('links').innerHTML = config.links.map(([l, h]) => `<a class="w" href="${h}">${l}${h.startsWith('../') ? ' ↗' : ''}</a>`).join('');
 
 function drawFilter() {
   const count = (/** @type {string} */ g) => items.filter(i => i.group === g).length;
@@ -109,8 +110,12 @@ function drawFilter() {
   $('filter').innerHTML = words(opts, 'data-f', v => v === state.filter);
 }
 function drawStrip() {
-  const list = items.filter(i => state.filter === 'all' || (state.filter === 'todo' ? !desk.touched(i.id) : i.group === state.filter));
-  $('strip').innerHTML = list.map((it, n) => `${n && list[n - 1].group !== it.group ? '<span class="gap"></span>' : ''}<button type="button" class="${it.group === 'unlisted' ? 'un' : ''}${desk.touched(it.id) ? ' touched' : ''}" data-id="${it.id}" title="${esc(it.name)}" aria-label="${esc(it.name)}" aria-current="${it.id === state.id}">${it.emblem ? `<i style="--em: url(${config.root}${it.emblem})"></i>` : '<span class="nil"></span>'}</button>`).join('');
+  const q = find.value.trim().toLowerCase();
+  const list = items.filter(i => (state.filter === 'all' || (state.filter === 'todo' ? !desk.touched(i.id) : i.group === state.filter))
+    && (!q || i.name.toLowerCase().includes(q) || i.id.includes(q)));
+  if (!list.length) { $('strip').innerHTML = '<span class="none">No toy matches</span>'; return; }
+  const label = Object.fromEntries(config.groups);
+  $('strip').innerHTML = list.map((it, n) => `${!n || list[n - 1].group !== it.group ? `<p class="hd">${label[it.group] || it.group}</p>` : ''}<button type="button" class="${it.group === 'unlisted' ? 'un' : ''}${desk.touched(it.id) ? ' touched' : ''}" data-id="${it.id}" aria-current="${it.id === state.id}">${it.emblem ? `<i style="--em: url(${config.root}${it.emblem})"></i>` : '<span class="nil"></span>'}<span>${esc(it.name)}</span></button>`).join('');
   centreStrip();
 }
 /** Sets the touched and current marks without a rebuild. */
@@ -123,9 +128,8 @@ function markStrip() {
 }
 /** Scrolls the current item to the middle of the strip. */
 function centreStrip() {
-  const cur = /** @type {HTMLElement | null} */ ($('strip').querySelector('[aria-current="true"]'));
-  // The rail strip scrolls down; the inline strip scrolls across.
-  if (cur) Object.assign($('strip'), { scrollLeft: cur.offsetLeft - $('strip').clientWidth / 2, scrollTop: cur.offsetTop - $('strip').offsetTop - $('strip').clientHeight / 2 });
+  const strip = $('strip'), cur = /** @type {HTMLElement | null} */ (strip.querySelector('[aria-current="true"]'));
+  if (cur) strip.scrollTop += cur.getBoundingClientRect().top - strip.getBoundingClientRect().top - strip.clientHeight / 2;
 }
 function drawTabs() {
   const tabs = [...panels.map(p => [p.id, p.label, p.status?.(desk.item, desk) || '']), ['yaml', 'YAML', '']];
@@ -134,9 +138,8 @@ function drawTabs() {
 function drawHead() {
   const it = desk.item, i = items.indexOf(it);
   document.documentElement.style.setProperty('--acc-ink', config.ink?.(it) || '#fff');
-  $('nav').innerHTML = `<button class="w" type="button" data-step="-1" aria-label="Previous">‹</button><span class="sl" style="padding:0 2px">${i + 1} of ${items.length}</span><button class="w" type="button" data-step="1" aria-label="Next">›</button>`
-    + '<span class="sl">/</span><button class="w" type="button" data-x="all">Export all YAML</button>';
-  $('head').innerHTML = `<div class="name">${esc(it.name)}</div>${it.sub ? `<div class="nl">${it.sub}</div>` : ''}<div class="facts">${config.facts?.(it) || ''}</div>`;
+  $('who').innerHTML = `${it.emblem ? `<i style="--em: url(${config.root}${it.emblem})"></i>` : ''}${esc(it.name)} <small>${i + 1} / ${items.length}</small>`;
+  $('head').innerHTML = `${it.sub ? `<span class="nl">${it.sub}</span>` : ''}${config.facts?.(it) || ''}`;
 }
 
 /** @type {Panel | null} */
@@ -175,7 +178,19 @@ function draw() {
 
 /* ---------- input ---------- */
 $('filter').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('[data-f]'); if (b) { state.filter = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.f); keep.set('filter', state.filter); drawFilter(); drawStrip(); } });
-$('strip').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('button'); if (b) desk.go(/** @type {string} */ (b.dataset.id)); });
+$('strip').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('button'); if (b) { picker.hidePopover(); desk.go(/** @type {string} */ (b.dataset.id)); } });
+// The picker opens on the find field, the current toy in view.
+picker.addEventListener('toggle', e => {
+  if (/** @type {ToggleEvent} */ (e).newState === 'open') { centreStrip(); find.focus(); return; }
+  if (find.value) { find.value = ''; drawStrip(); }
+});
+find.addEventListener('input', drawStrip);
+// Enter takes the first match; Down moves into the strip.
+find.addEventListener('keydown', e => {
+  const first = /** @type {HTMLElement | null} */ ($('strip').querySelector('button[data-id]'));
+  if (e.key === 'Enter' && first) { e.preventDefault(); first.click(); }
+  if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
+});
 $('tabs').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('[data-tab]'); if (b) { state.tab = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab); draw(); } });
 document.addEventListener('click', e => {
   const b = /** @type {HTMLElement} */ (e.target).closest('[data-step], [data-x]');
@@ -189,12 +204,14 @@ document.addEventListener('click', e => {
     const done = items.filter(i => desk.touched(i.id));
     download(`${config.project.toLowerCase()}-desk.yaml`, toYAML({ project: config.project, date: new Date().toISOString().slice(0, 10), items: done.map(i => desk.yamlOf(i.id)) }));
     toast(`${done.length} item${done.length === 1 ? '' : 's'} exported`);
+    $('more').hidePopover();
   }
 });
-// Arrow keys step items when no field has focus.
+// Arrow keys step items when no field has focus; / opens the picker.
 addEventListener('keydown', e => {
   const t = /** @type {HTMLElement} */ (e.target);
-  if (t.closest('input, textarea, select') || document.body.classList.contains('is-full')) return;
+  if (t.closest('input, textarea, select, .picker') || document.body.classList.contains('is-full')) return;
+  if (e.key === '/') { e.preventDefault(); picker.showPopover(); return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const i = items.indexOf(desk.item); desk.go(items[(i + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length].id); }
 });
 draw();
