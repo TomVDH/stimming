@@ -15,7 +15,7 @@ const toast = stage.querySelector('.toast');
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /* ---------- world ---------- */
-// Microns, y down. A round wafer of 15 by 15 dies, shot as 3 by 3 reticle fields, with a flat at the bottom.
+// Microns, y down. A round wafer of 15 by 15 dies, shot as 3 by 3 reticle fields.
 const P = 4600, D = 4400, R = 36000;
 const B = R * 1.05;
 const BAKE = 2048;
@@ -431,7 +431,8 @@ function layout() {
   const resized = W !== r.W || H !== r.H;
   cssW = r.w; cssH = r.h; dpr = r.dpr; W = r.W; H = r.H;
   if (gl && !gl.isContextLost() && (resized || !scene)) makeScene();
-  fit = Math.min(cssW, cssH) / (2 * B);
+  // The fit view leaves room for the title and the bar.
+  fit = Math.min(cssW, cssH) / (2 * R * 1.2);
   sMax = Math.max(fit * 600, 8);
   const first = cam.ls === Math.log(0.014);
   if (first) { cam.ls = tgt.ls = Math.log(fit); }

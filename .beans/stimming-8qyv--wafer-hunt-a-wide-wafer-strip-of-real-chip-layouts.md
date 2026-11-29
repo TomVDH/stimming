@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-27T19:51:16Z
-updated_at: 2026-11-29T21:34:42Z
+updated_at: 2026-11-29T22:41:19Z
 ---
 
 Tom (2026-11-27): improve on the agy and Kimi Doodle Hunt builds. A long, wide, expansive semiconductor field based on actual chips, with doodles hidden in it. Pick: a wafer strip with real-layout hero dies.
@@ -60,3 +60,5 @@ v4 (2026-11-29), checked side by side against a 130 nm die photo and wafer photo
 - Top-metal power grid: gold straps and a core ring per generated die.
 - Zoomed out: blocks average by type, the rainbow tints the dies, far speckle averages to one tone.
 - Optics: a dark line about 0.35 microns wide on every step edge past about 100x.
+
+- 2026-11-29 follow-up: the wafer is fully round (no flat) with a margin in the fit view; logic-block gaps are small and scattered, no navy blotches. Tom: keep both.

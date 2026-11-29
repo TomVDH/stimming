@@ -40,7 +40,7 @@ uniform vec4 uHero[2];
 uniform vec4 uDoo[15];
 out vec4 o;
 
-const float P = 4600.0, D = 4400.0, R = 36000.0, FLATY = 33600.0;
+const float P = 4600.0, D = 4400.0, R = 36000.0;
 const int FIELD[25] = int[25](3,1,2,1,3, 1,0,3,2,1, 2,3,0,3,2, 1,2,3,0,1, 3,1,2,1,3);
 float gEW = 1.0;
 
@@ -91,10 +91,13 @@ vec3 meanOf(Pal Q, float mf) {
 float islands(vec2 p, float seed, float fw) {
   float r = floor(p.y / 24.0);
   vec2 s = vec2(floor(p.x / 6.0) * 6.0 + 3.0, r * 24.0 + 12.0);
-  float n = 0.7 * vnoise(s * 0.006 + seed * 1.7) + 0.3 * vnoise(s * 0.021 + seed * 3.1);
+  float n = 0.6 * vnoise(s * 0.02 + seed * 1.7) + 0.4 * vnoise(s * 0.06 + seed * 3.1);
   n += 0.06 * (h1(r * 3.7 + seed) - 0.5);
   float e = 0.004 + 0.01 * clamp(fw / 6.0, 0.0, 1.0);
-  return smoothstep(0.45 - e, 0.45 + e, n);
+  // Placement fills about 85 percent; gaps are small and scattered.
+  float isl = smoothstep(0.3 - e, 0.3 + e, n);
+  // Far out the gaps blur into the cells instead of forming blobs.
+  return mix(isl, 0.85, smoothstep(1.5, 4.0, fw));
 }
 // Speckle: features below the optical limit break into a fixed rainbow of pixels.
 // The speckle grain follows the pixel size in steps of two, so it never shimmers.
@@ -430,7 +433,7 @@ void main() {
   vec2 w = vec2(uCam.x + (fc.x - uRes.x * 0.5) * fw, uCam.y + (uRes.y * 0.5 - fc.y) * fw);
   vec3 col = vec3(0.0018, 0.0018, 0.0026);
   float rr = length(w);
-  float dEdge = min(R - rr, FLATY - w.y);
+  float dEdge = R - rr;
   float cov = clamp(dEdge / fw + 0.5, 0.0, 1.0);
   if (dEdge > -2.0 * fw) {
     // Film thickness drifts with radius, as deposition does across a real wafer.
