@@ -1590,12 +1590,28 @@ vec2 sdPrism(vec3 p) {
 }
 // The spectrum: red to violet as h goes 0 to 1.
 vec3 spectrum(float h) { return clamp(abs(fract(0.83 * h + vec3(0.0, 0.333, 0.667)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
-// A pocket watch, flat: a gold case, a crown and a ring.
+// A pocket watch, flat: a gold case with a fluted band, a raised bezel,
+// a knurled crown and a flat bow ring. 12 o'clock faces the crown at +x.
 vec2 sdClock(vec3 p) {
+  float a = atan(p.z, p.x);
   float d = sdCyl(p, 0.062, 0.01) - 0.006;
-  d = smin(d, sdCyl((p - vec3(0.078, 0.0, 0.0)).yxz, 0.012, 0.012) - 0.003, 0.008);
-  d = min(d, sdTor((p - vec3(0.1, 0.0, 0.0)).yxz, 0.018, 0.005));
-  return vec2(d, 0.0);
+  // Fine flutes round the band.
+  d += 0.0005 * sin(a * 140.0) * smoothstep(0.006, 0.0, abs(p.y));
+  // The bezel stands a little proud round the face.
+  d = smin(d, sdTor(p - vec3(0.0, 0.0155, 0.0), 0.0585, 0.0032), 0.003);
+  vec3 c = (p - vec3(0.078, 0.0, 0.0)).yxz;
+  float cr = sdCyl(c, 0.011, 0.012) - 0.003 + 0.0006 * sin(atan(c.z, c.x) * 24.0);
+  d = smin(d, cr, 0.006);
+  vec2 r = vec2(d, 0.0);
+  float bow = sdTor(p - vec3(0.1, 0.0, 0.0), 0.016, 0.0042);
+  if (bow < r.x) r = vec2(bow, 0.0);
+  return r;
+}
+// A watch hand: a slender bar from tail to tip; w is its half-width.
+float watchHand(vec2 q, float ang, float tail, float tip, float w) {
+  q = rot2(ang) * q;
+  float t = clamp(q.x, tail, tip);
+  return length(vec2(q.x - t, q.y)) - w * (1.0 - 0.6 * smoothstep(tail, tip, q.x));
 }
 // A horseshoe magnet, flat, open at +x; m 1 marks the bare tips.
 vec2 sdMagnet(vec3 p) {
@@ -3457,17 +3473,34 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     emit += spectrum(h2) * smoothstep(0.0, 0.08, h2) * smoothstep(1.0, 0.92, h2) * smoothstep(0.08, 0.16, f.x) * 0.3;
     emit += mix(vec3(1.0), spectrum(fract(p.x * 4.0)), 0.35) * clamp(ed, 0.0, 1.0) * 0.6;
   } else if (k == 41) {
-    // The watch: gold case, cream face, hands that turn with the pot's own time.
+    // The watch: gold case, cream enamel face, blued hands that turn with the pot's time.
+    float r = length(p.xz), a = atan(p.z, p.x);
     c = lch(0.78, 0.13, 85.0);
-    rough = 0.22;
-    float r = length(p.xz);
+    rough = 0.2;
+    // The back: engraved wavy rings.
+    if (p.y < -0.008) c *= 0.88 + 0.12 * sin(r * 900.0 + 3.0 * sin(a * 8.0));
     if (p.y > 0.008 && r < 0.054) {
-      c = lch(0.95, 0.02, 90.0);
-      float a = atan(p.z, p.x);
-      float mh = abs(sin((a + uTime * 0.6) * 0.5)) * r, hh = abs(sin((a + uTime * 0.05) * 0.5)) * r;
-      c = mix(c, vec3(0.02), max(smoothstep(0.0035, 0.002, mh) * step(r, 0.046) * step(0.0, cos(a + uTime * 0.6)), smoothstep(0.005, 0.003, hh) * step(r, 0.03) * step(0.0, cos(a + uTime * 0.05))));
-      c = mix(c, lch(0.4, 0.02, 60.0), smoothstep(0.002, 0.0, abs(r - 0.05)) * step(0.85, fract(a / 6.2832 * 12.0 + 0.5) * 0.5 + 0.5));
-      rough = 0.08;
+      c = lch(0.94, 0.025, 85.0);
+      rough = 0.05;
+      // The minute track: two thin rings and sixty ticks.
+      float tr = min(abs(r - 0.0505), abs(r - 0.0525));
+      float tk = step(0.0505, r) * step(r, 0.0525) * smoothstep(0.08, 0.0, abs(fract(a / 6.2832 * 60.0) - 0.5) - 0.42);
+      c = mix(c, lch(0.25, 0.02, 60.0), max(smoothstep(0.0005, 0.0, tr), tk));
+      // Hour bars, bolder at 12, 3, 6 and 9.
+      float hf = fract(a / 6.2832 * 12.0 + 0.5) - 0.5, big = step(abs(fract(a / 6.2832 * 4.0 + 0.5) - 0.5), 0.03);
+      float bar = step(0.04, r) * step(r, 0.049) * smoothstep(0.03 + 0.03 * big, 0.015 + 0.03 * big, abs(hf));
+      c = mix(c, lch(0.2, 0.02, 60.0), bar);
+      // The small seconds dial at 6, ticking once a pot-second.
+      vec2 sd2 = p.xz - vec2(-0.027, 0.0);
+      c = mix(c, lch(0.3, 0.02, 60.0), smoothstep(0.0005, 0.0, abs(length(sd2) - 0.011)));
+      float sh = watchHand(sd2, -floor(uTime) * 0.10472, -0.002, 0.009, 0.0006);
+      // The hands: hour, minute, then a gold cap at the centre.
+      float hh = watchHand(p.xz, -uTime * 0.05, -0.006, 0.027, 0.0022);
+      hh = min(hh, length(rot2(-uTime * 0.05) * p.xz - vec2(0.021, 0.0)) - 0.0042);
+      float mh = watchHand(p.xz, -uTime * 0.6, -0.008, 0.045, 0.0014);
+      vec3 blue = lch(0.22, 0.09, 265.0);
+      c = mix(c, blue, smoothstep(0.0004, -0.0002, min(min(hh, mh), sh)));
+      c = mix(c, lch(0.78, 0.13, 85.0), smoothstep(0.0028, 0.002, r));
     }
   } else if (k == 42) {
     // Raven feather: near black, combed into fine barbs that lean to the tip.
