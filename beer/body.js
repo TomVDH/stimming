@@ -78,7 +78,7 @@ void main() {
   // The bubble cloud clears from the floor up.
   float sg = uSurge * smoothstep(uClear - 1.0, uClear + 1.0, 0.5 * (vW.y + X.y));
   // With the solver, the cloud's shape comes from its flow.
-  if (uCloudK.w > 0.5) sg = 0.9 * min(cloudAt(vW) + cloudAt(0.5 * (vW + X)) + cloudAt(X), 1.2) / 3.0;
+  if (uCloudK.w > 0.5) sg = 0.9 * min(max(cloudAt(vW) + cloudAt(0.5 * (vW + X)) + cloudAt(X) - 0.21, 0.0), 1.2) / 3.0;
   float ext = (uHaze * 0.5 + sg * 0.12) * t;
   col = col * exp(-ext) + uLamp * 0.45 * exp(-uSigma * (0.8 + 0.6 * t)) * (1.0 - exp(-ext));
   // Subsurface: haze and fine bubbles scatter the lamp through the body.
@@ -247,6 +247,9 @@ attribute vec4 aA;     // kind, seed, index, spare
 attribute vec4 aB;     // per-kind data
 uniform float uTime, uLevel, uSurge, uWall, uWallT, uFizz, uFocus, uCoc, uPx, uOn;
 uniform vec4 uSplash;   // landing point, strength
+uniform sampler2D uCloud;   // the plume's gas, in the jet's plane
+uniform vec4 uCloudK;       // half span in x, floor y, height, on
+uniform float uPlumeZ;      // the plume plane's z
 varying vec2 vQ;
 varying float vA, vKind, vR;
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
@@ -289,7 +292,12 @@ void main() {
       float rr = aB.z * (gp(y).y - 0.15);
       c = vec3(sin(ang) * rr, y, cos(ang) * rr);
       R = 0.005 + 0.009 * aB.y;
-      alpha = 0.45 * uSurge * smoothstep(0.0, 0.15, f) * smoothstep(1.0, 0.8, f) * step(h1(seed * 9.1), uSurge * 1.2);
+      // The cloud shows only where the plume has gas, near the jet's plane (Tom, 2026-11-29).
+      // So it is a column that billows with the flow, not a fill of the whole body.
+      float lg = clamp(texture2D(uCloud, vec2(c.x / (2.0 * uCloudK.x) + 0.5, (c.y - uCloudK.y) / uCloudK.z)).r * 1.7, 0.0, 1.0);
+      float dzp = (c.z - uPlumeZ) / 1.3;
+      lg *= exp(-dzp * dzp);
+      alpha = 0.45 * lg * smoothstep(0.0, 0.15, f) * smoothstep(1.0, 0.8, f) * step(h1(seed * 9.1), lg * 1.2);
     } else {
       // A burst at the top: a sparkle, then droplets thrown up.
       float rate = 0.6 + 1.2 * uFizz;
@@ -409,7 +417,8 @@ void main() {
   vec2 p = vP + wv * 0.12;
   // Golden smoke (Tom, 2026-11-29): the gas reads as a lit cloud, with no bubble cells.
   // Fine wisps break the cloud's body.
-  float g = cloudAt(p) * (0.7 + 0.6 * fbm(vP * 2.6 + vec2(0.0, -uTime * 0.35)));
+  // Thin gas does not draw, so the cloud stays a plume and does not veil the whole body.
+  float g = max(cloudAt(p) - 0.07, 0.0) * (0.7 + 0.6 * fbm(vP * 2.6 + vec2(0.0, -uTime * 0.35)));
   // Thick gas draws like thin gas (Tom, 2026-11-29): the settling haze is the look.
   // The cloud never goes opaque, so the beer's gold always shows through it.
   float dens = 0.34 * (1.0 - exp(-min(g, 0.45) * 2.2) ) / (1.0 - exp(-0.45 * 2.2));

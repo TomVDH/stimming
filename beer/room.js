@@ -113,14 +113,7 @@ export const PROF = `
 uniform sampler2D uGP;
 uniform float uGH, uGYb;
 uniform vec2 uSlope;   // the beer surface's tilt: rise per cm in x and z
-// Probe 2: the surface line across x from the slice solver; zero without it.
-uniform sampler2D uSurf;
-uniform vec4 uSurfK;   // half span in x, falloff in z, on, the jet's z
-float surfAt(vec2 xz) {
-  float f = (xz.y - uSurfK.w) / uSurfK.y;
-  return uSurfK.z * texture2D(uSurf, vec2(xz.x / (2.0 * uSurfK.x) + 0.5, 0.5)).r * exp(-f * f);
-}
-#define LEV(xz) (uLevel + dot(uSlope, (xz)) + surfAt(xz))
+#define LEV(xz) (uLevel + dot(uSlope, (xz)))
 const float GMAX = ${GMAX.toFixed(1)};
 vec4 gp(float y) { return texture2D(uGP, vec2(clamp(y / GMAX, 0.0, 1.0), 0.5)); }
 // Where a tilted level meets the inner wall in one direction: radius, height.

@@ -62,7 +62,8 @@ ${WET_GLASS}
 WgPane wgP;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 wgP = WgPane(vec2(0.0), 0.0, 0.0, 0.0, 0.0, 0.0);
-float wgWet = uCold * smoothstep(uLevel + 0.9, uLevel - 0.2, vL.y) * smoothstep(uGYb - 1.6, uGYb + 0.3, vL.y);
+// The beads stop at the beer line: over the white head a drop's dark rim reads as a black dot.
+float wgWet = uCold * smoothstep(uLevel + 0.1, uLevel - 0.35, vL.y) * smoothstep(uGYb - 1.6, uGYb + 0.3, vL.y);
 if (wgWet > 0.003) {
   float wgBeads = smoothstep(0.1, 0.6, uWetT), wgRuns = smoothstep(0.45, 1.0, uWetT);
   vec2 wgPw = vec2(atan(vL.x, vL.z) * max(length(vL.xz), 0.5), vL.y) * 0.01;
@@ -73,7 +74,9 @@ if (wgWet > 0.003) {
   vec3 wgT = normalize(cross(wgUp, normal)), wgB = cross(normal, wgT);
   normal = normalize(normal - (wgT * wgP.off.x + wgB * wgP.off.y) * 60.0);
   // Fog frosts the wall.
-  roughnessFactor = mix(roughnessFactor, 0.45, wgP.fog);
+  // A light frost only: a rough wall blurs wide, and smears any bright thing behind it
+  // (the bottle's white label) over the whole wet bowl.
+  roughnessFactor = mix(roughnessFactor, 0.1, wgP.fog);
 }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 // A drop is a thick lens.

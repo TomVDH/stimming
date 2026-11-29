@@ -21,7 +21,7 @@ Choice Beer (25 beers, a stepper). Actions Pour (P), Sip (S), Clear (C). Slider 
 
 ## How it works
 
-three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modules (`room.js`, `body.js`, `glass.js`, `vessel.js`, `util.js`); the pour model is `model.js`, the slice solver `fluid.js`, the plume `plume.js`; the scene is in `index.html`. The refactor of 2026-11-28 is bean `stimming-d4j8`. Three layers: the room behind (blurred), the inside of the glass (beer, fizz, head, stream), then the glass over it.
+three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modules (`room.js`, `body.js`, `glass.js`, `vessel.js`, `util.js`); the pour model is `model.js`, the plume `plume.js`; the scene is in `index.html`. The refactor of 2026-11-28 is bean `stimming-d4j8`. Three layers: the room behind (blurred), the inside of the glass (beer, fizz, head, stream), then the glass over it.
 
 | Part | Source | Method |
 |---|---|---|
@@ -31,7 +31,6 @@ three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modu
 | Stream | `updateStream()` | A tube swept along the jet's parabola each frame, with three's physical transmission material. Capillary ripples run down it and grow into beads as it falls. |
 | Glass | `glass.js`, `glassMaterials()` | three's physical transmission, after Snow globe's dome: IOR 1.5, dispersion 0.3, a thin bowl shell and a solid foot and stem. It reflects a studio of softboxes (`buildEnv()`). An additive Fresnel rim shell lights the silhouette. The print and the gold rim band are a layer on the outer wall; the lacing is a layer on the inner wall. The wet wall is injected into the material (`wetWall()`): drops bend the normal, fog raises the roughness. |
 | Plume | `plume.js`, `body.js` (`PLUME_FS`) | The pour under the surface, after Ink Water. A 2-D grid fluid on the GPU in the jet's plane (96 cells wide; the gas grid is twice as fine): gas as dye, buoyancy, a curl-noise seed, vorticity, a pressure solve bounded by the glass wall, the bowl floor and the tilted surface. The jet drives gas down; it billows, rises and leaves into the head. A tap or a swirl seeds gas through the body. The bubbles rise slowly on their own, so the cloud clears from the floor up. It runs at 60% pace (`PLUME_PACE`). A card in the jet's plane draws it as golden smoke with Fire's smoke shading (a marked `K3 lighting` section): never opaque, with a soft glow. An etched glass (Duvel, Gulden Draak) keeps a thin swaying column of gas rising from its dimple, fed by the beer's CO2. It runs while the jet is on and for 9 s after; its programs compile behind the intro. |
-| Surface line | `fluid.js` | A 2-D FLIP solver in the same slice (about 2,000 particles, 32 cells wide). It gives the beer's surface line across the glass, so the beer piles under the jet; the head's top rides it. It runs while something moves the beer and for 2.5 s after. |
 | Wet glass | `shared/glassrain.js`, `shared/wetglass.js` | The shared wet pane, wrapped round the outer wall in arc and height. Cold beer chills the wall below its level: fog first, then beads, then runs that slip down and wipe tracks (about 40 s). |
 | Table | `index.html` (`tableMaterial()`), `room.js` (`TABLE_HEAD`, `TABLE_TAIL`) | Raw oak, no varnish: a three.js standard material with Poly Haven's Oak Veneer 01 maps (colour, normal, roughness; `beer/tex/`, credit in `beer/CREDITS.md`). Injected on top: the lamp's falloff, the glass's shadow from the lamp and from the key softbox, the beer's amber caustic line (narrowest about 2R past the axis), the head's dim shadow, a contact shade and the soft horizon. |
 | Lacing | `glass.js`, `LACE` | A sip records the foam line. The glass draws a net of bubble walls there, with scallops and drips below; the films burst with age. Up to six rings. |
@@ -50,6 +49,15 @@ three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modu
 | Drifting (settling head) | 30 fps |
 | Asleep (60 s after input) | 0 frames |
 | Console | clean at load and in play |
+
+## Dev frame recorder
+
+Open the toy with `?rec`. In the console, `beerRec.start(0.5, 36)` records the glass every 0.5 s of the toy's own clock, so a slow or hidden tab still gives a true timeline. `beerRec.show(0)` lays the first sheet of twelve frames over the page; `beerRec.hide()` removes it. Use it to judge motion: a single still hid two faults for a whole evening (2026-11-29).
+
+Lessons from that review:
+- The plume card stays in its own plane after the pour. Tied to the jet's landing point, it jumped behind the glass when the bottle swung home, and the cloud was clipped away in one step.
+- Gas far from the jet fades within a few seconds, and thin gas does not draw. Otherwise the cloud spreads into an even veil over the whole body.
+- The particle solver for the surface line (`fluid.js`) cost about 9 ms of CPU a frame and is removed.
 
 ## QA captures
 

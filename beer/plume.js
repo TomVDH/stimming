@@ -38,7 +38,7 @@ void main() {
   float gas = texture2D(uDye, vUv).r;
   // Gas is light: it lifts the beer round it, gently.
   // The bubbles' own rise is in the gas pass; a strong lift here empties the cloud at once.
-  v.y += 45.0 * gas * uDt;
+  v.y += 16.0 * gas * uDt;
   // A faint curl of noise seeds the billows, where there is gas.
   float e = 0.35;
   vec2 q = p * 1.1 + vec2(0.0, -uTime * 0.6);
@@ -109,11 +109,15 @@ void main() {
   vec2 box = vec2(2.0 * uBox.x, uBox.z);
   vec2 v = texture2D(uVel, vUv).xy;
   // Fine bubbles rise slowly through the beer, so the cloud clears from the floor up.
-  float g = texture2D(uDye, vUv - (v + vec2(0.0, 1.3)) * uDt / box).r;
+  vec2 from = vUv - (v + vec2(0.0, 0.5)) * uDt / box;
+  // A trace that starts in the wall would bring in nothing: the gas would leak away there.
+  float g = texture2D(uDye, inside(from) > 0.5 ? from : vUv).r;
   vec2 p = pos(vUv);
   // Bubbles join the head at the surface, and the rest thin out slowly.
   float under = uSurf.x + uSurf.y * p.x - p.y;
-  g *= exp(-uDt * (0.2 + 1.4 * (1.0 - smoothstep(0.0, 0.6, under))));
+  // The cloud lingers after the pour (Tom, 2026-11-29): a slow fade, a slow loss at the surface.
+  // Gas far from the jet goes back into solution within a few seconds, so the cloud stays local.
+  g *= exp(-uDt * (0.42 + 0.16 * (1.0 - smoothstep(0.0, 0.5, under))));
   vec2 d = p - uJet.xy;
   d.y += clamp(-d.y, 0.0, uJetLen);
   g += uGas * uJet.w * exp(-dot(d, d) / (uJet.z * uJet.z)) * uDt + uStir;
