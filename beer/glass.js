@@ -33,15 +33,54 @@ export function rimMaterial(uLamp) {
     uniforms: { uCool: { value: new THREE.Vector3(0.55, 0.68, 0.9) }, uLamp, uKeyD: { value: new THREE.Vector3(-0.5, 0.5, 0.72).normalize() }, uK: { value: 0.28 } },
   });
 }
-export function glassMaterials(env) {
+export function glassMaterials(env, u) {
   const base = {
     color: 0xffffff, metalness: 0, roughness: 0.03, transmission: 1, ior: 1.5, dispersion: 0.3,
     specularIntensity: 1, envMap: env, envMapIntensity: 0.9,
     attenuationColor: new THREE.Color(0.9, 0.97, 0.94), attenuationDistance: 6,
   };
-  return {
-    shell: new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.35 }),
-    solid: new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.8 }),
+  const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.35 });
+  if (u) wetWall(shell, u);
+  return { shell, solid: new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.8 }) };
+}
+// The cold wall below the beer level: fog, beads and runs from the shared wet pane.
+// The drops bend the normal, so the real refraction and the studio show them.
+function wetWall(mat, u) {
+  mat.customProgramCacheKey = () => 'beer-wet-wall';
+  mat.onBeforeCompile = sh => {
+    for (const k of ['uCold', 'uLevel', 'uGYb', 'uFlow', 'uWetT', 'uLamp', 'uKey']) sh.uniforms[k] = u[k];
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vL;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vL;
+uniform float uCold, uLevel, uGYb, uFlow, uWetT;
+uniform vec3 uLamp, uKey;
+${GLASS_RAIN}
+${WET_GLASS}
+WgPane wgP;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+wgP = WgPane(vec2(0.0), 0.0, 0.0, 0.0, 0.0, 0.0);
+float wgWet = uCold * smoothstep(uLevel + 0.9, uLevel - 0.2, vL.y) * smoothstep(uGYb - 1.6, uGYb + 0.3, vL.y);
+if (wgWet > 0.003) {
+  float wgBeads = smoothstep(0.1, 0.6, uWetT), wgRuns = smoothstep(0.45, 1.0, uWetT);
+  vec2 wgPw = vec2(atan(vL.x, vL.z) * max(length(vL.xz), 0.5), vL.y) * 0.01;
+  wgP = wgPane(wgPw, 0.5, vec2(0.0, -1.0), uFlow, wgWet * wgBeads, 0.0, 0.55 + 0.45 * wgBeads, wgWet * (0.2 - 0.08 * wgRuns), 0.25 * wgBeads, -1.0);
+  if (wgRuns < 0.01) wgP.clear = 0.0;
+  // Bend the normal along the wall's arc and its height.
+  vec3 wgUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  vec3 wgT = normalize(cross(wgUp, normal)), wgB = cross(normal, wgT);
+  normal = normalize(normal - (wgT * wgP.off.x + wgB * wgP.off.y) * 60.0);
+  // Fog frosts the wall.
+  roughnessFactor = mix(roughnessFactor, 0.45, wgP.fog);
+}`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+// A drop is a thick lens.
+material.thickness += wgP.cover * 2.5;`)
+      .replace('#include <opaque_fragment>', `outgoingLight *= 1.0 - 0.7 * wgP.rim;
+outgoingLight += (uLamp * 0.05 + uKey * 0.015) * wgP.fog * 0.9 + (uKey * 2.4 + uLamp * 0.8) * wgP.spec;
+#include <opaque_fragment>`);
   };
 }
 

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T05:36:04Z
+updated_at: 2026-11-29T05:46:55Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -14,7 +14,7 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] 1. Glass: physical transmission shell, stem and foot, studio env (Tom: "Yes, next stage")
 - [x] 2. Rim shell (0.28, power 5); bloom unchanged (Tom: "Yes, next stage"). Tom asks for a before and after sheet per stage: docs/qa/beer/r15 onward.
 - [x] 3. Prints and lacing as decals; gold rim band restored, not yet checked on a beer that has one (Tom: "Yes, next stage"); sheet r16
-- [ ] 4. Wet glass on the new material
+- [x] 4. Wet glass on the new material: normal bend, fog as roughness, drops as thick lenses (Tom: "Yes, start probe 1"); sheet r17; late runs not watched
 - [ ] 5. Probe 1: formula pour model (conserved head, bubble cloud, glugs, tilt)
 - [ ] 6. Probe 2: live fluid solver behind ?model=fluid; Tom picks
 - [ ] 7. Docs, QA captures, summary
