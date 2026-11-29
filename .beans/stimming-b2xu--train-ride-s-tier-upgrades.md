@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T07:54:51Z
+updated_at: 2026-11-29T16:31:32Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -121,3 +121,9 @@ Cause: the near-shore blend in landO. Within 14 m of the lake outline it raises 
 From a close look (?x=470&fov=22): each window showed a hard, bright sky block over flat beige. Now: the saloon is dimmer by day (wall 0.32 of its lamp light, was 0.6); the far windows have soft edges (two panes) and show land low, sky high, at half strength; the seat backs have rounded tops in blue-grey cloth. Clean render; Tom judges.
 
 Tom, 2026-11-29, on the glass: "Keep it".
+
+## Double-decker polish 2: end windows (2026-11-29)
+
+Each car end over its bogie gets one mid-level window, 1.1 by 0.84 m, centred 1.45 m from the end, between the end and the door, with its gasket. Clean render at ?x=300; Tom judges.
+
+Tom: keep them (2026-11-29).

@@ -4158,6 +4158,9 @@ float tsBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(ma
 float tsSeg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
 // The side windows, relative to their centres: one row per deck, 1.7 m wide, round corners.
 float tsWin(float wd, float y) { return min(tsBox(vec2(wd, y + 0.85), vec2(0.85, 0.38), 0.14), tsBox(vec2(wd, y - 1.05), vec2(0.85, 0.36), 0.14)); }
+// Over each bogie, between the car's end and its door, one window at the middle level.
+// ue is the distance from the nearer car end.
+float tsEndWin(float ue, float y) { return tsBox(vec2(ue - 1.45, y - 0.15), vec2(0.55, 0.42), 0.14); }
 // Window centres repeat every 2.7 m from the car's middle; the doors keep the ends clear.
 float tsWd(float uc, float cl) { return mod(uc - cl * 0.5 + 1.35, 2.7) - 1.35; }
 bool tsWinOk(float uc, float wd, float cl) { float c = uc - wd; return c > 5.0 && c < cl - 5.0; }
@@ -4320,6 +4323,7 @@ vec4 trainSide(vec3 W, float u, float len, float s, float lit, float sunK) {
   // The rubber: window gaskets, door edges and the gangway bellows.
   float rub = 0.0;
   if (tsWinOk(uc, wd, cl)) rub = smoothstep(0.006 + e, 0.0, abs(tsWin(wd, y) - 0.016) - 0.01) * 0.85;
+  rub = max(rub, smoothstep(0.006 + e, 0.0, abs(tsEndWin(ue, y) - 0.016) - 0.01) * 0.85);
   bool door = abs(dd) < 0.78 && y < 0.83;
   if (door) {
     // The door leaves are red.
@@ -4350,6 +4354,7 @@ vec4 trainSide(vec3 W, float u, float len, float s, float lit, float sunK) {
   // Side windows; the door leaves each carry a tall pane.
   float win = 0.0;
   if (tsWinOk(uc, wd, cl)) win = clamp(0.5 - tsWin(wd, y) / (e + s * 0.6 + 0.004), 0.0, 1.0) * min(1.0, 1.8 / (s + 0.001));
+  win = max(win, clamp(0.5 - tsEndWin(ue, y) / (e + s * 0.6 + 0.004), 0.0, 1.0) * min(1.0, 1.1 / (s + 0.001)));
   float dwin = door ? tsCover(abs(dd) - 0.36, 0.5, s) * smoothstep(0.32, 0.28, abs(y - 0.25)) : 0.0;
     win = max(win, dwin);
   // The saloon's warm light shows by day too, a little softer.
