@@ -1085,6 +1085,8 @@ function liftOutline(g, lift) {
 }
 // The traced photo outline has small bumps; they crease the glass's reflections.
 // Resample every 0.5 mm and smooth with a Gaussian; the foot keeps a tighter one.
+// Height scale per glass: 1 keeps the traced outline.
+const GLASS_SY = { duvel: 0.93 };
 function smoothOutline(pts, step = 0.05) {
   const H = pts[pts.length - 1][0], n = Math.round(H / step) + 1, raw = [], out = [];
   for (let i = 0; i < n; i++) raw.push(outlineR(pts, H * i / (n - 1)));
@@ -1193,6 +1195,9 @@ function setBeer(id) {
   // A glass in a stand sits on the stand's base, not on the table.
   if (G.stand) G = liftOutline(G, STAND_LIFT);
   G = { ...G, outline: smoothOutline(G.outline) };
+  // Duvel's glass stands a little lower (Tom, 2026-11-29): a 33 cl bottle and its head fill it to the rim.
+  const sy = GLASS_SY[beer.id] ?? 1;
+  if (sy !== 1) G = { ...G, outline: G.outline.map(([y, r]) => [y * sy, r]), ybot: G.ybot * sy, h: (G.h ?? G.outline.at(-1)[0]) * sy };
   for (const st of stands) st.visible = !!G.stand;
   const mc = G.metal === 'gold' ? [1.0, 0.78, 0.36] : [0.86, 0.87, 0.9];
   glassU.uMetal.value.set(...mc, G.metal ? 1 : 0);
