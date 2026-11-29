@@ -47,7 +47,7 @@ export function glassMaterials(env, u) {
   const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.1, side: THREE.DoubleSide,
     attenuationColor: new THREE.Color(0.9, 0.95, 0.93), attenuationDistance: 10 });
   // The wall trace's controls, shared by the shell and the foot.
-  const trace = { uTrace: { value: 0.48 }, uBehind: { value: 9.1 }, uGtDs: { value: 0.14 } };
+  const trace = { uTrace: { value: 0.48 }, uBehind: { value: 9.1 }, uGtDs: { value: 0.14 }, uRimLoc: { value: 1 } };
   if (u) wetWall(shell, u);
   // The foot and the stem are solid, clear glass.
   const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 2, envMapIntensity: 1.02, attenuationDistance: 44 });
@@ -68,7 +68,7 @@ export function glassMaterials(env, u) {
 // The profile texture holds the outer and inner radius and their slopes.
 const TRACE = `
 uniform sampler2D uGP;
-uniform float uGH, uGtYb, uTrace, uBehind, uGtDs;
+uniform float uGH, uGtYb, uTrace, uBehind, uGtDs, uRimLoc;
 vec4 gtProf(float y) { return texture2D(uGP, vec2(y / 26.0, 0.5)); }
 // True where a point in the glass frame lies in the glass.
 bool gtIn(vec3 p) {
@@ -162,7 +162,17 @@ function traceWall(sh, u, trace) {
     .replace('vec3 getVolumeTransmissionRay(', 'vec3 getVolumeTransmissionRay0(')
     .replace('float applyIorToRoughness(', TRACE + '\nfloat applyIorToRoughness(')
     .replaceAll('volumeAttenuation( length( transmissionRay )', 'volumeAttenuation( gtAtt( transmissionRay )');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <transmission_pars_fragment>', chunk);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <transmission_pars_fragment>', chunk)
+    .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+// The edge reflects the studio only where a light faces it: a local rim, not a ring.
+{
+  vec3 rv = reflect(-geometryViewDir, geometryNormal);
+  vec3 kd = normalize((viewMatrix * vec4(-20.0, 18.0, 18.0, 0.0)).xyz);
+  vec3 ld = normalize((viewMatrix * vec4(4.0, 10.0, -30.0, 0.0)).xyz);
+  float lit = max(smoothstep(0.2, 0.85, dot(rv, kd)), smoothstep(0.2, 0.85, dot(rv, ld)));
+  float edge = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 2.0);
+  radiance *= mix(1.0, 0.2 + 0.8 * lit, edge * uRimLoc);
+}`);
 }
 // The cold wall below the beer level: fog, beads and runs from the shared wet pane.
 // The drops bend the normal, so the real refraction and the studio show them.

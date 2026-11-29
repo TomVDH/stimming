@@ -116,6 +116,7 @@ const GLASS_DEV = [
   ['trace', 'Real wall', 0, 1, 0.01, 0.48],
   ['behind', 'Depth behind', 0, 12, 0.1, 9.1],
   ['smooth', 'Wall smoothing', 0.02, 1, 0.01, 0.14],
+  ['rimLoc', 'Local rim', 0, 1, 0.01, 1],
   ['bump', 'Logo bump', 0, 0.1, 0.002, 0.008],
   ['edge', 'Logo border', 0, 0.2, 0.005, 0.05],
   ['edgeK', 'Border shade', 0, 1, 0.01, 0.12],
@@ -143,6 +144,7 @@ function glassTune(id, v) {
   glassMat.trace.uTrace.value = d.trace;
   glassMat.trace.uBehind.value = d.behind;
   glassMat.trace.uGtDs.value = d.smooth;
+  glassMat.trace.uRimLoc.value = d.rimLoc;
   if (glassBadge) {
     const bu = glassBadge.material.userData;
     bu.bump.value = d.bump;
