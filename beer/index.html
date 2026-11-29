@@ -246,8 +246,9 @@ function buildEnv() {
   // Flat panels reflect as hard white bars, like stickers on the glass.
   const N = 64, px = new Uint8Array(N * N * 4);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const ex = Math.min(i, N - 1 - i) / (N * 0.5), ey = Math.min(j, N - 1 - j) / (N * 0.5);
-    const m = Math.round(255 * smooth(0, 0.55, ex) * smooth(0, 0.35, ey));
+    // An oval, so its glow has no corners.
+    const ux = (i + 0.5) / N * 2 - 1, uy = (j + 0.5) / N * 2 - 1;
+    const m = Math.round(255 * smooth(1, 0.25, Math.hypot(ux, uy)));
     px.set([m, m, m, 255], (j * N + i) * 4);
   }
   const soft = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
@@ -575,6 +576,8 @@ function build() {
   }));
   glassBack.frustumCulled = false;
   glassBack.renderOrder = 0;
+  // Pure PBR glass (Tom, 2026-11-29): the painted far wall is off; the real one draws.
+  glassBack.visible = false;
   // The stream: a tube mesh with three's physical material.
   // Transmission bends the scene behind it; absorption colours it like the beer.
   liquid = new THREE.MeshPhysicalMaterial({
@@ -624,6 +627,8 @@ function build() {
   glassRim = new THREE.Mesh(new THREE.BufferGeometry(), rimMaterial(U.uLamp, U.uGYb));
   glassRim.scale.set(1.004, 1, 1.004);
   glassRim.renderOrder = 3;
+  // The painted Fresnel rim is off too: the material's own Fresnel and the studio do the edge.
+  glassRim.visible = false;
   top.add(glassRim);
   // The print sits on the outer wall; the lacing sits on the inner wall, behind the glass.
   const dm = decalMaterials(glassU);
@@ -653,7 +658,8 @@ function build() {
   // Four samples smooth the edges of the glass, the bottle and the jet.
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new StagePass());
-  bloom = new UnrealBloomPass(new THREE.Vector2(16, 9), 0.3, 0.65, 1.08);
+  // A light bloom: only the brightest glints glow, and not as blocks.
+  bloom = new UnrealBloomPass(new THREE.Vector2(16, 9), 0.13, 0.5, 1.4);
   composer.addPass(bloom);
   finalPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.55 }, uAsp: { value: 1.6 }, uLampF: { value: new THREE.Vector3() }, uLampC: { value: new THREE.Vector3(1, 0.8, 0.5) } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FINAL_FS });
   composer.addPass(finalPass);
@@ -1279,7 +1285,8 @@ function render() {
   // The lamp's spot on the frame, for the lens flare.
   const fp = finalPass.uniforms, lp = _v.set(-3, 3.5, -70).applyMatrix4(W2G).project(camera);
   fp.uAsp.value = camera.aspect;
-  fp.uLampF.value.set(lp.x * 0.5 + 0.5, lp.y * 0.5 + 0.5, lp.z < 1 ? 1 : 0);
+  // The lens flare is off (Tom, 2026-11-29: annoying).
+  fp.uLampF.value.set(lp.x * 0.5 + 0.5, lp.y * 0.5 + 0.5, 0);
   fp.uLampC.value.set(...lamp);
   composer.render();
   if (rec?.on) rec.tick();

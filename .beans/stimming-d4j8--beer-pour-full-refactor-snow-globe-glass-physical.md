@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T08:28:27Z
+updated_at: 2026-11-29T16:17:20Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -24,3 +24,5 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 
 - [x] Underwater pour (2026-11-29): tight plume while pouring, lingering golden smoke after. Tom: "Yes, that's it". Sheets r27 to r29.
 - [ ] Still open from Tom's scene list: the snack in the background (photo, CC0), scene position, glass and shading polish; further perf steps.
+
+- [x] Glass (2026-11-29): the bowl bends the room (shell thickness 1.5, two sides), rim shell and painted far wall off, lens flare off, light bloom, oval softboxes. Tom: "Yes, commit it". Sheets r34, r35.

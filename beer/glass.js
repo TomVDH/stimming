@@ -41,7 +41,10 @@ export function glassMaterials(env, u) {
     specularIntensity: 1, envMap: env, envMapIntensity: 0.9,
     attenuationColor: new THREE.Color(0.9, 0.97, 0.94), attenuationDistance: 6,
   };
-  const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.35 });
+  // Both faces draw: the far wall refracts and reflects for real, as the near wall does.
+  // The thickness is the bowl's lens strength, not the wall's: a bowl bends the room behind it,
+  // most at its edges. At the wall's own 0.35 cm the glass bent nothing and read as a flat film.
+  const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 1.5, ior: 1.52, envMapIntensity: 1.1, side: THREE.DoubleSide });
   if (u) wetWall(shell, u);
   // The foot and the stem are solid: thick glass takes light away along its path,
   // so the core reads darker than the bowl's thin wall and the edges stay crisp.
