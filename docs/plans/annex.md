@@ -127,7 +127,7 @@ One kit for every toy, in this order (Tom, 2026-11-16: making-of, idea, notes, a
 | Also try | Three toys by emblem. |
 
 A part has its heading in a left rail and its matter in a reading column of 66 characters. Under 900 px the rail goes on top.
-Picture blocks are empty slots: the project has no stills yet.
+The project has no stills yet, so the tab shows no picture blocks (Tom, 2026-11-29: the empty slots went).
 The Annex tab reads `toys.json` and `<id>/annex.json`: `idea` feeds The idea, `how` feeds Making of, `notes` feed Notes, `credits` head the Credits table. Pilot: Train Ride. Glass has no `annex.json`; its draft copy stays in the panel.
 
 ### Structures not built

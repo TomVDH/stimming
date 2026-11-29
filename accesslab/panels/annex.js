@@ -121,8 +121,6 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-fig { margin: 0; }
 .ax-fig img, .ax-fig svg { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--ax-surface); }
 .ax-fig figcaption { margin-top: 10px; font-size: 13px; line-height: 1.45; color: var(--muted); max-width: 60ch; }
-.ax-slot { display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 10px; background: var(--ax-surface); }
-.ax-slot span { font: 500 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .ax-fig--wide { grid-column: 1 / -1; }
 .ax-fig--pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .ax-fig--pair figcaption { grid-column: 1 / -1; margin-top: -6px; }
@@ -631,9 +629,6 @@ function makingHTML(/** @type {any} */ it, /** @type {any} */ ax, /** @type {str
   return `<section class="ax-sec" id="ax-making">
     <div><h2>Making of</h2></div>
     <div class="ax-matter">${prose}${flags || tech ? `<div class="ax-access-row">${flags || '<span>No access flags</span>'}${tech}</div>` : ''}</div>
-    <figure class="ax-fig ax-fig--wide"><div class="ax-slot" style="aspect-ratio: 21 / 9"><span>Wide still · to shoot</span></div><figcaption>The wide block: one picture across both columns.</figcaption></figure>
-    <div></div>
-    <figure class="ax-fig ax-fig--pair"><div class="ax-slot" style="aspect-ratio: 4 / 3"><span>Still · to shoot</span></div><div class="ax-slot" style="aspect-ratio: 4 / 3"><span>Still · to shoot</span></div><figcaption>The pair block: two pictures in the reading column.</figcaption></figure>
   </section>`;
 }
 
