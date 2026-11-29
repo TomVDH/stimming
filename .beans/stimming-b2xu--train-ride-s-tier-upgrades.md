@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T06:58:46Z
+updated_at: 2026-11-29T07:02:38Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -75,3 +75,9 @@ Tom, 2026-11-28, on the crown light: "Keep it".
 One mesh, four forms by a hash of the place: common 55 %, wide 15 % (1.3 across, 0.9 up), poplar 15 % (0.42 across, 1.65 up), birch 15 % (0.72 across, 1.15 up; light yellow leaves, pale trunk with dark marks). Poplar leaves a little darker and bluer. The crown stretches from 3 m up, so trunks keep their height. Shrubs and spruce unchanged. Clean console.
 
 Tom, 2026-11-28, on the four forms: "Keep them".
+
+## Trees, change 4: spruce branches (Tom: yes, 2026-11-29)
+
+Spruce: seven tiers, was four smooth cones. Each tier is a skirt of seven branches from its apex, tips drooping, notches between, closed below by an inset fan; each tier turns 0.9 rad from the last. A small tip cone on top. Same height and width as before. Clean console.
+
+Tom, 2026-11-29, on the spruce branches: "Keep them". Tree work done: ragged crowns, crown light, four forms, spruce branches.
