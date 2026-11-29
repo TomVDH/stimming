@@ -6875,20 +6875,21 @@ function passBy(ac, tMeet, dur) {
   knock(meet, 2.4, 0.5, chan(ac, 'thud'));
   knock(end, 1.1, 0.6, chan(ac, 'thud'));
 }
-// The oncoming train's horn (sound/horn.mp3: a two-tone Makrofon, CREDITS.md).
-// rate carries the Doppler shift; it nears, so it swells; our pane dulls its top.
-function horn(ac, rate) {
+// The horn (sound/horn.mp3: a two-tone Makrofon, CREDITS.md).
+// The oncoming train's: rate carries the Doppler shift; it nears, so it swells; our pane dulls its top.
+// Our own (own): it comes from our cab ahead, steady, softer and duller through the carriage.
+function horn(ac, rate, own = false) {
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), now = ac.currentTime;
   const dur = clips.horn.duration / rate;
   src.buffer = clips.horn; src.playbackRate.value = rate;
-  f.type = 'lowpass'; f.frequency.value = 3200; f.Q.value = 0.5;
-  g.gain.setValueAtTime(0.35, now);
-  g.gain.linearRampToValueAtTime(0.75, now + dur);
+  f.type = 'lowpass'; f.frequency.value = own ? 2400 : 3200; f.Q.value = 0.5;
+  g.gain.setValueAtTime(own ? 0.45 : 0.35, now);
+  g.gain.linearRampToValueAtTime(own ? 0.45 : 0.75, now + dur);
   src.connect(f).connect(g).connect(chan(ac, 'horn'));
   src.start(now);
 }
 // The running sound follows the speed at every instant; the events hang on what the train does.
-const REC = { dep: null, arr: null, depDone: false, prevSp: 0, stn: Infinity, nextJoint: 20, opp: false, horn: false, tun: 0 };
+const REC = { dep: null, arr: null, depDone: false, prevSp: 0, stn: Infinity, nextJoint: 20, opp: false, horn: false, own: null, tun: 0 };
 // In the arrival clip the last jolt falls 40.5 s in; the cut starts 5 s before it.
 const ARR0 = 35.5, ARR_JOLT = 40.5;
 function recorded(v, ac, now, sp, k) {
@@ -6936,6 +6937,13 @@ function recorded(v, ac, now, sp, k) {
   const dop = (343 + sp) / (343 - S.oppV);
   if (o > 0 && vr > 5 && o < vr * (clips.horn.duration / dop + 0.4) && !REC.horn) { horn(ac, dop); REC.horn = true; }
   if (o !== o) { REC.opp = false; REC.horn = false; }
+  // Our driver sounds the horn some 4 s before a station we run through without stopping.
+  if (sp > 12) {
+    const xm = ((S.camX % TILE) + TILE) % TILE;
+    let dA = Infinity, nA = null;
+    for (const [n, sv] of S.stations) { const d = (((sv - xm) % TILE) + TILE) % TILE; if (d < dA) { dA = d; nA = n; } }
+    if (dA < sp * 4 && Math.abs(S.toStop - dA) > 60 && REC.own !== nA) { horn(ac, 1, true); REC.own = nA; }
+  }
   // The air in the cabin knocks as the train enters a tunnel at speed, and softer as it leaves.
   if (sp > 12 && (REC.tun > 0) !== (S.tunnel > 0)) {
     const into = S.tunnel > 0, lv = (into ? 0.7 : 0.4) * k;

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T20:04:13Z
+updated_at: 2026-11-29T20:06:01Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -216,5 +216,9 @@ Tom: "sure" (keep, 2026-11-29).
 ## Sound 1: shut carriage, open door (2026-11-29)
 
 Tom: "standard train background is quieter and more muffled -- when the door opens we hear the fuller more wider stage". Door shut (most of the ride): the bus sits 30 % lower and its low-pass drops to 1.8 kHz (was 3 kHz), centred and narrow. Door open: full level plus 25 %, the low-pass opens to 16 kHz, and the stage spreads wide: the clips are mono, so a 15 ms copy above 300 Hz is added to the left and taken from the right, the bass staying centred. The door still opens at speed, away from stops, every 50 to 140 s for 3.5 to 8 s; the dev mixer's Door open/shut button toggles it by hand. Clean console; Tom judges by ear.
+
+Tom: keep it (2026-11-29).
+
+Tom, mid-turn: "If we express through a station that's played too". Our own driver now sounds the horn some 4 s before a station the train runs through without stopping (express, or a halt it skips), once per station, above 12 m/s. It comes from our cab ahead: no Doppler, a steady level a little under the oncoming horn's peak, duller through the carriage (low-pass 2.4 kHz), and it passes the door muffle like the rest of the ride. Clean console; Tom judges by ear.
 
 Tom: keep it (2026-11-29).
