@@ -27,8 +27,7 @@ export default {
     const my = ++gen;
     if (it.group === 'unlisted') { host.innerHTML = '<p class="sh-note">Not in toys.json yet, so no emblem and no card.</p>'; return; }
     host.innerHTML = `<div class="sh-wrap"><div class="bar"><a class="w" href="../docs/qa/share-cards/preview.html" target="_blank" rel="noopener">Sample page ↗</a></div>`
-      + '<div class="sh-frame"><div class="sh-host"></div></div>'
-      + '<p class="sh-note">1200 × 630, the og:image size. The icon is the emblem as a luminance mask in white; the still and the colours come from the toy.</p></div>';
+      + '<div class="sh-frame"><div class="sh-host"></div></div></div>';
     const frame = /** @type {HTMLElement} */ (host.querySelector('.sh-frame')), inner = /** @type {HTMLElement} */ (host.querySelector('.sh-host'));
     // The card draws at full size; the frame scales it to fit.
     ro = new ResizeObserver(() => { inner.style.transform = `scale(${frame.clientWidth / 1200})`; });

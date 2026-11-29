@@ -310,7 +310,7 @@ const INFO = {
 const infoOf = (/** @type {string} */ k) => INFO[k] || INFO[k.replace(/^three\/addons:/, '')] || '';
 
 // One hover box serves every item that carries data-info.
-const tip = Object.assign(document.createElement('div'), { id: 'tip', role: 'tooltip' });
+const tip = Object.assign(document.createElement('div'), { id: 'tip', role: 'tooltip', hidden: true });
 document.body.append(tip);
 addEventListener('pointerover', e => {
   const el = /** @type {HTMLElement} */ (e.target).closest?.('[data-info]');
