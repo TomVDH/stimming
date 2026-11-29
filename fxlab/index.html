@@ -22,6 +22,8 @@ body > .facts { padding-block: 10px; border-bottom: 1px solid var(--line); }
 .facts b { color: var(--fg); font-weight: 800; }
 .toy small { margin-left: 2px; }
 .who [data-step][hidden] { display: none; }
+/* More: the lab's other views, then the other benches. */
+.more .views { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .view { position: relative; overflow: hidden; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
 .side { position: absolute; top: 12px; padding: 4px 9px; border-radius: 999px; background: oklch(0.16 0.012 275 / 0.75); font-weight: 600; pointer-events: none; }
@@ -125,7 +127,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <button class="toy" type="button" id="who" popovertarget="picker" title="Pick a module (/)"></button>
     <button class="w" type="button" data-step="1" aria-label="Next module" title="Next module (→)">›</button>
   </div>
-  <nav class="bar tabs" id="mode" aria-label="Views"><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button><span class="sl">/</span><button class="w" type="button" data-v="stack">All effects</button><button class="w" type="button" data-v="check">Check a copy</button></nav>
+  <nav class="bar tabs" id="mode" aria-label="Views"><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button></nav>
   <button class="w more" type="button" popovertarget="more">More</button>
 </header>
 <div class="facts" id="head"></div>
@@ -133,6 +135,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
   <div class="strip" id="strip" aria-label="Modules"></div>
 </div>
 <div class="pop more" id="more" popover>
+  <div class="list views" id="views"><button class="w" type="button" data-v="stack">All together</button><button class="w" type="button" data-v="check">All checks</button></div>
   <nav class="list" aria-label="Pages">
     <a class="w" href="../accesslab/">Toy desk</a><a class="w" href="../glasslab/">Glass lab</a>
     <a class="w" href="../barlab/">Bar lab</a><a class="w" href="../introlab/">Intro lab</a>
@@ -146,7 +149,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 </div>
 <aside>
   <div id="pStack">
-    <p class="note">One window, every shared shader. Switch each on or off. Drag the light.</p>
+    <p class="note">Every shared module on one scene, as a toy runs them together. Switch each on or off; drag the light.</p>
     <!-- Controls: the desk's grid, one labelled row per concern. -->
     <div class="ctl">
     <div class="r"><span class="lab">Look</span><div><div class="seg" id="looks"></div><div class="seg"><button id="pause" aria-pressed="false">Pause</button></div></div></div>
@@ -1443,11 +1446,12 @@ function compare(id) {
   setMode('check', 'copies');
 }
 $('backCopies').addEventListener('click', () => setMode('bench', 'copies'));
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; compareFrom = null; $('more').hidePopover?.(); setMode(b.dataset.v); });
 function setMode(v, t = tab) {
   mode = v; tab = t;
   if (v !== 'check') compareFrom = null;
   $('backCopies').hidden = !compareFrom;
-  for (const x of $('mode').querySelectorAll('button')) {
+  for (const x of document.querySelectorAll('#mode button, #views button')) {
     const lit = compareFrom ? x.dataset.t === 'copies' : x.dataset.v === v && (v !== 'bench' || x.dataset.t === tab);
     x.setAttribute('aria-pressed', String(lit));
   }
@@ -1460,8 +1464,11 @@ function setMode(v, t = tab) {
 const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
 // The bar, the facts line and the picker follow the mode and module.
 function bar() {
-  const bench = mode === 'bench', i = ORDER.indexOf(benchId);
-  $('who').innerHTML = `${modName(benchId)} <small>${i + 1} / ${ORDER.length}</small>`;
+  const bench = mode === 'bench' || !!compareFrom, i = ORDER.indexOf(benchId);
+  $('who').innerHTML = bench ? `${modName(benchId)} <small>${i + 1} / ${ORDER.length}</small>` : `${mode === 'stack' ? 'All together' : 'All checks'} <small>▾ pick a module</small>`;
+  for (const b of document.querySelectorAll('[data-step]')) b.hidden = !bench;
+  // The module tabs show only while a module is open; the name opens the picker.
+  $('mode').hidden = !bench;
   let facts;
   if (mode === 'stack') {
     const toys = new Set(Object.values(DATA.files ?? {}).flatMap(f => f.users.map(u => u.id)));
