@@ -965,14 +965,45 @@ vec2 sdPotato(vec3 p, float s) {
   }
   return sp < d ? vec2(sp, 1.0) : vec2(d, 0.0);
 }
-// A leek: a white shaft that fans into two broad green leaves at +x.
+// A leek's leaf frame: three folded blades fan flat from the shaft's top.
+// Returns the point in the nearest blade's frame (x along it, z across).
+vec3 leekLeaf(vec3 p) {
+  vec3 best = vec3(9.0);
+  float bd = 9.0;
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i) - 1.0;
+    vec3 l = p - vec3(0.07, 0.006 * fi, 0.0);
+    l.xz = rot2(fi * 0.2) * l.xz;
+    l -= vec3(0.16, 0.0, 0.0);
+    float dd = length(l / vec3(0.16, 0.03, 0.045));
+    if (dd < bd) { bd = dd; best = l; }
+  }
+  return best;
+}
+// A leek: a white shaft with a root beard, then three folded blue-green blades.
 vec2 sdLeek(vec3 p, float s) {
-  float d = sdCap(p * vec3(1.0, 1.15, 1.0), vec3(-0.25, 0.0, 0.0), vec3(0.12, 0.0, 0.0), 0.055 + s);
-  vec3 a = p - vec3(0.22, 0.0, 0.035); a.xz = rot2(-0.25) * a.xz;
-  vec3 b = p - vec3(0.22, 0.0, -0.035); b.xz = rot2(0.25) * b.xz;
-  float l = min(sdEll(a, vec3(0.13, 0.022, 0.05)), sdEll(b, vec3(0.13, 0.022, 0.05)));
-  l = smin(l, d + 0.004, 0.04);
-  return l < d ? vec2(l, 1.0) : vec2(d, 0.0);
+  // The shaft tapers a little from the root to the leaves.
+  float r = mix(0.052, 0.044, clamp((p.x + 0.27) / 0.37, 0.0, 1.0)) + s;
+  float d = sdCap(p * vec3(1.0, 1.1, 1.0), vec3(-0.262, 0.0, 0.0), vec3(0.08, 0.0, 0.0), r);
+  // Fine lengthwise ribs.
+  d += 0.0006 * sin(atan(p.z, p.y) * 28.0);
+  // The root plate at the base.
+  d = smin(d, sdEll(p - vec3(-0.278, 0.0, 0.0), vec3(0.012, 0.042, 0.042)), 0.012);
+  // A cut beard of short roots round the plate.
+  float rt = 9.0;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.785 + 0.3 * sin(float(i) * 3.1);
+    vec3 o = vec3(-0.285, 0.028 * cos(a), 0.028 * sin(a));
+    rt = min(rt, sdCap(p, o, o + vec3(-0.022 - 0.006 * sin(float(i) * 5.3), 0.012 * cos(a), 0.012 * sin(a)), 0.0035));
+  }
+  // Each blade folds along its midrib into a shallow V.
+  vec3 l = leekLeaf(p);
+  float w = 0.03 * smoothstep(0.175, 0.12, l.x) + 0.012;
+  l.y -= 0.2 * abs(l.z);
+  float lf = sdEll(l, vec3(0.165, 0.005, w)) * 0.75;
+  lf = smin(lf, d + 0.004, 0.03);
+  if (rt < d && rt < lf) return vec2(rt, 2.0);
+  return lf < d ? vec2(lf, 1.0) : vec2(d, 0.0);
 }
 // A garlic bulb: a round base of cloves that tapers to a point at +x.
 vec2 sdGarlic(vec3 p, float s) {
@@ -2538,10 +2569,28 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     // Cooked, it turns pale and floury.
     c = mix(c, lch(0.84, 0.07, 88.0), smoothstep(0.3, 1.0, cook) * 0.6);
   } else if (k == 17) {
-    // Leek: white at the root, then green up the shaft and the leaves.
-    c = m > 0.5 ? lch(0.52, 0.12, 140.0) : mix(lch(0.92, 0.03, 105.0), lch(0.7, 0.12, 128.0), smoothstep(-0.05, 0.14, p.x));
-    c *= 0.95 + 0.06 * sin(atan(p.z, p.y) * 18.0);
-    rough = 0.3;
+    if (m > 1.5) {
+      // Roots: a dry, grey-tan beard.
+      c = lch(0.62, 0.04, 75.0) * (0.85 + 0.2 * wob);
+      rough = 0.7;
+    } else if (m > 0.5) {
+      // Blades: blue-green with fine ribs, paler where they leave the shaft.
+      vec3 l = leekLeaf(p);
+      c = lch(0.46, 0.09, 155.0) * (0.92 + 0.08 * sin(l.z * 420.0) + 0.06 * wob);
+      c = mix(c, lch(0.72, 0.11, 122.0), smoothstep(-0.06, -0.16, l.x));
+      // A faint waxy bloom on the blade.
+      c = mix(c, lch(0.62, 0.05, 170.0), smoothstep(0.55, 0.8, noise3(p * 12.0)) * 0.3);
+      rough = 0.32;
+    } else {
+      // The shaft: white at the root, blanching into pale green.
+      c = mix(lch(0.94, 0.025, 100.0), lch(0.78, 0.11, 122.0), smoothstep(-0.02, 0.09, p.x));
+      c *= 0.97 + 0.03 * sin(atan(p.z, p.y) * 28.0);
+      // Grit caught where the leaves part, and a brown root plate.
+      c = mix(c, lch(0.5, 0.05, 70.0), smoothstep(0.6, 0.8, noise3(p * 40.0)) * smoothstep(0.03, 0.08, p.x) * 0.5);
+      c = mix(c, lch(0.55, 0.06, 70.0), smoothstep(-0.265, -0.28, p.x));
+      rough = 0.24;
+    }
+    rough = mix(rough, 0.15, cook);
   } else if (k == 18) {
     // Garlic: papery white with faint violet streaks between the cloves.
     c = mix(lch(0.93, 0.02, 90.0), lch(0.72, 0.06, 330.0), smoothstep(0.7, 1.0, cos(6.0 * atan(p.z, p.y))) * 0.5);
