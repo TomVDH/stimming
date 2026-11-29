@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-29T04:51:41Z
-updated_at: 2026-11-29T04:59:28Z
+updated_at: 2026-11-29T05:04:29Z
 ---
 
 Redo credits/index.html: lighter, in the Signal language (--ink, --sheet, --slab caps labels, flash box on hover, ink bar for focus). Source of truth: CREDITS.md. Menu link stays.
@@ -25,5 +25,5 @@ Redo credits/index.html: lighter, in the Signal language (--ink, --sheet, --slab
 
 ## Open
 
-- Fog horn Vlootzak renders (Havoc bulk carrier, source licence unknown) are not on the page. Tom to decide.
+- Fog horn Vlootzak renders (Havoc bulk carrier, source licence unknown) stay off the page (Tom, 2026-11-28: "Leave them off").
 - The library Used-in lists are not re-verified: every toy carries the full importmap.
