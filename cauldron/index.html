@@ -1304,6 +1304,25 @@ vec2 sdToad(vec3 p, float s) {
   if (gl < r.x) r = vec2(gl, 2.0);
   return r;
 }
+// A spoonful of sun: a boiling ball, two loops of plasma arched off its edge.
+vec3 sunSpin(vec3 p) { p.xz = rot2(uTime * 0.25) * p.xz; return p; }
+float sunLoop(vec3 p, vec3 c, float tilt, float R) {
+  vec3 q = p - c * 0.046;
+  // Each loop stands on the surface, in a plane through the sun's axis.
+  vec3 up = c, side = normalize(cross(c, vec3(0.0, 1.0, 0.3)));
+  vec3 l = vec3(dot(q, side), dot(q, up), dot(q, cross(up, side)));
+  l.xz = rot2(tilt) * l.xz;
+  float d = length(vec2(length(l.xy) - R, l.z)) - 0.0022 - 0.0008 * sin(uTime * 3.0 + l.x * 300.0);
+  return max(d, -l.y);
+}
+vec2 sdSun(vec3 p) {
+  vec3 q = sunSpin(p);
+  float d = length(p) - 0.046 - 0.0012 * noise3(q * 90.0 + vec3(0.0, uTime * 0.8, 0.0));
+  vec2 r = vec2(d, 0.0);
+  float lp = min(sunLoop(q, normalize(vec3(0.8, 0.5, 0.3)), 0.3, 0.011), sunLoop(q, normalize(vec3(-0.5, -0.2, -0.85)), -0.5, 0.008));
+  if (lp < r.x) r = vec2(lp, 1.0);
+  return r;
+}
 // An absolute-zero cube: a slightly uneven ice block with a tray dimple on top,
 // and spiky frost fur on its edges. s melts it smaller.
 float iceFrost(vec3 p) {
@@ -1644,7 +1663,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 33: r = sdIce(p, s); break;
     case 34: r = sdBone(p); break;
     case 35: r = sdMandrake(p); break;
-    case 36: r = vec2(length(p) - 0.05 - 0.002 * sin(uTime * 7.0 + p.x * 90.0), 0.0); break;
+    case 36: r = sdSun(p); break;
     case 37: r = sdCloud(p); break;
     case 38: r = sdBat(p); break;
     case 39: r = sdNewt(p, s); break;
@@ -3328,10 +3347,30 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       rough = 0.5;
     }
   } else if (k == 36) {
-    // The sun: boiling gold, hotter in its cells.
+    // The sun: granules, bright cells split by darker lanes that boil slowly.
     c = vec3(0.0);
-    float g = noise3(p * 60.0 + vec3(0.0, uTime * 0.8, 0.0));
-    emit = mix(lch(0.72, 0.2, 48.0) * 2.0, lch(0.97, 0.12, 95.0) * 4.0, g);
+    vec3 q = sunSpin(p), n = normalize(q);
+    float g = noise3(q * 140.0 + vec3(0.0, uTime * 0.8, 0.0));
+    float lane = smoothstep(0.08, 0.22, abs(g - 0.5));
+    emit = mix(lch(0.55, 0.2, 38.0) * 0.45, lch(0.9, 0.15, 80.0) * 1.05, mix(g, lane, 0.75));
+    // Bright faculae in patches.
+    emit *= 1.0 + 0.4 * smoothstep(0.62, 0.8, noise3(n * 6.0 + 2.0));
+    // Two sunspots: a dark core and a ragged ring of streaks round it.
+    vec3 s1 = normalize(vec3(0.3, 0.6, 0.75)), s2 = normalize(vec3(0.55, 0.45, 0.7));
+    for (int i = 0; i < 2; i++) {
+      vec3 sc = i == 0 ? s1 : s2;
+      float sz = i == 0 ? 0.17 : 0.1;
+      float sd2 = length(n - sc) / sz;
+      vec3 tt = normalize(cross(sc, vec3(0.0, 1.0, 0.0)));
+      float an = atan(dot(n, cross(sc, tt)), dot(n, tt));
+      float fil = 0.6 + 0.4 * noise2(vec2(cos(an), sin(an)) * 6.0);
+      emit *= mix(1.0, 0.35 * fil, smoothstep(1.0, 0.75, sd2));
+      emit *= mix(1.0, 0.15, smoothstep(0.5, 0.35, sd2));
+    }
+    if (m > 0.5) {
+      // The loops: thin red-orange plasma, brighter at their feet.
+      emit = lch(0.72, 0.2, 38.0) * 1.4 * (0.8 + 0.3 * sin(uTime * 5.0 + length(p) * 400.0));
+    }
   } else if (k == 37) {
     // A rain cloud: pale on top, slate grey below.
     c = mix(lch(0.45, 0.015, 250.0), lch(0.9, 0.01, 250.0), smoothstep(-0.03, 0.06, p.y));
