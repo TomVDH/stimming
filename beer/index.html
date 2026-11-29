@@ -315,7 +315,8 @@ function streamGeometry() {
 // Directions are in the glass frame: the camera looks down -z.
 function buildBarEnv() {
   const sc = new THREE.Scene();
-  sc.background = new THREE.Color(0x000000);
+  // A very faint warm fill: a subtle Fresnel sheen at grazing angles.
+  sc.background = new THREE.Color(0.045, 0.034, 0.026);
   const panel = (w, h, hex, k, pos, rot) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
     m.position.set(...pos);
@@ -323,7 +324,10 @@ function buildBarEnv() {
     sc.add(m);
   };
   // The lamp behind the glass: a tall warm panel.
-  panel(5, 12, 0xffa850, 5, [3, 3, -12], [0, 0, 0]);
+  panel(6, 12, 0xffa850, 9, [3, 3, -12], [0, 0, 0]);
+  // Two narrow bright panels behind, left and right: each silhouette catches a crisp line.
+  panel(1.6, 14, 0xffc890, 14, [-9, 4, -9], [0, Math.PI * 0.2, 0]);
+  panel(1.6, 14, 0xffc890, 14, [9, 4, -9], [0, -Math.PI * 0.2, 0]);
   // The back wall's lights: a wide, dim warm band.
   panel(44, 5, 0xff8a3a, 0.5, [0, 2, -20], [0, 0, 0]);
   // A warm strip overhead: the lip catches it as a fine ring.
