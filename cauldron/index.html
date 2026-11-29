@@ -905,10 +905,34 @@ vec2 sdBones(vec3 p) {
   return vec2(d, 0.0);
 }
 // A potato: a lumpy egg with shallow eyes.
+// The potato's eyes: 1 in a pit, a raised brow round each.
+const vec3 POT_EYE[6] = vec3[6](vec3(0.92, 0.3, 0.25), vec3(0.2, 0.75, 0.62), vec3(-0.35, 0.55, -0.76),
+  vec3(-0.9, -0.2, 0.39), vec3(0.4, -0.6, -0.69), vec3(0.15, 0.95, -0.27));
+vec2 potatoEyes(vec3 p) {
+  vec3 nd = normalize(p / vec3(0.15, 0.1, 0.11));
+  float pit = 0.0, brow = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float a = dot(nd, normalize(POT_EYE[i]));
+    pit = max(pit, smoothstep(0.991, 0.999, a));
+    brow = max(brow, exp(-pow((a - 0.984) / 0.005, 2.0)));
+  }
+  return vec2(pit, brow);
+}
 vec2 sdPotato(vec3 p, float s) {
-  float d = sdEll(p, vec3(0.15, 0.1, 0.11) + s) * 0.9;
-  d += 0.006 * (noise3(p * 13.0) - 0.5);
-  return vec2(d, 0.0);
+  // Two lumps in one: a long body and a rounder end, slightly askew.
+  float d = smin(sdEll(p - vec3(0.02, 0.0, 0.0), vec3(0.13, 0.092, 0.1) + s), sdEll(p - vec3(-0.075, 0.006, 0.012), vec3(0.085, 0.084, 0.09) + s), 0.06) * 0.9;
+  // Broad knobs and fine bumps.
+  d += 0.012 * (noise3(p * 6.0 + 1.7) - 0.5) + 0.003 * (noise3(p * 22.0) - 0.5);
+  // Eyes sink into pits under a raised brow.
+  vec2 e = potatoEyes(p);
+  d += 0.005 * e.x - 0.002 * e.y;
+  // Two eyes have pushed out short pale sprouts.
+  float sp = 9.0;
+  for (int i = 0; i < 2; i++) {
+    vec3 n = normalize(POT_EYE[i]), o = n * vec3(0.15, 0.1, 0.11) * 0.92;
+    sp = min(sp, sdRCone(p, o, o + n * 0.014 + vec3(0.006, 0.004, 0.0), 0.009, 0.006));
+  }
+  return sp < d ? vec2(sp, 1.0) : vec2(d, 0.0);
 }
 // A leek: a white shaft that fans into two broad green leaves at +x.
 vec2 sdLeek(vec3 p, float s) {
@@ -2450,10 +2474,26 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     c = mix(lch(0.84, 0.03, 80.0), lch(0.55, 0.06, 62.0), smoothstep(-0.014, -0.004, sliceShape(p.xz)));
     rough = 0.3;
   } else if (k == 16) {
-    // Potato: dusty tan skin with darker eyes; cooked, it turns pale and floury.
-    c = lch(0.66, 0.06, 72.0) * (0.95 + 0.1 * wob) * (1.0 - 0.25 * smoothstep(0.62, 0.72, noise3(p * 13.0)));
+    if (m > 0.5) {
+      // Sprouts: pale green-white, blushed lilac at the tip.
+      c = mix(lch(0.86, 0.05, 120.0), lch(0.72, 0.08, 330.0), smoothstep(0.1, 0.16, length(p)));
+      rough = 0.35;
+    } else {
+      // Russet skin: a fine raised net of paler lines.
+      c = lch(0.72, 0.065, 80.0) * (0.92 + 0.12 * wob);
+      float net = pow(1.0 - abs(2.0 * noise3(p * 38.0) - 1.0), 10.0);
+      c = mix(c, lch(0.72, 0.06, 75.0), net * 0.5);
+      // Small pale pores and dark patches of dry earth.
+      c = mix(c, lch(0.8, 0.04, 80.0), smoothstep(0.78, 0.86, noise3(p * 110.0)) * 0.6);
+      float dirt = smoothstep(0.62, 0.78, noise3(p * 7.0 + 4.0));
+      c = mix(c, lch(0.45, 0.05, 62.0), dirt * 0.4);
+      // The pits are a little darker.
+      vec2 e = potatoEyes(p);
+      c = mix(c, lch(0.48, 0.06, 62.0), e.x * 0.8);
+      rough = mix(0.5, 0.75, dirt);
+    }
+    // Cooked, it turns pale and floury.
     c = mix(c, lch(0.84, 0.07, 88.0), smoothstep(0.3, 1.0, cook) * 0.6);
-    rough = 0.55;
   } else if (k == 17) {
     // Leek: white at the root, then green up the shaft and the leaves.
     c = m > 0.5 ? lch(0.52, 0.12, 140.0) : mix(lch(0.92, 0.03, 105.0), lch(0.7, 0.12, 128.0), smoothstep(-0.05, 0.14, p.x));
