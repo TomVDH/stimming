@@ -1379,6 +1379,15 @@ float moonH(vec3 n) {
   return h;
 }
 vec2 sdMoon(vec3 p) { return vec2((length(p) - 0.065 * (1.0 + moonH(normalize(p)))) * 0.85, 0.0); }
+// A carrot coin: a round cut, not quite circular, a little wider on one face,
+// with the carrot's shallow grooves round its edge.
+float coinR(vec3 p) {
+  float a = atan(p.z, p.x);
+  float r = 0.072 * (1.0 + 0.03 * sin(a * 3.0 + 1.0) + 0.015 * sin(a * 7.0 + 2.0));
+  r *= 1.0 - 0.06 * p.y / 0.016;
+  return r - 0.0018 * smoothstep(0.75, 0.95, sin(a * 9.0 + 0.4));
+}
+vec2 sdCoin(vec3 p) { return vec2(extrude(length(p.xz) - coinR(p), p.y, 0.017, 0.006), 0.0); }
 // A thigh bone: a bowed shaft, a ball head on an angled neck at +x,
 // a knob beside it, and two uneven knuckles with a notch at -x.
 vec2 sdBone(vec3 p) {
@@ -1706,7 +1715,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 7: r = sdStar(p, s); break;
     case 8: r = sdTomato(p, s); break;
     case 9: r = sdMush(p, s); break;
-    case 10: r = vec2(sdCyl(p, 0.075, 0.016) - 0.006, 0.0); break;
+    case 10: r = sdCoin(p); break;
     case 11: r = vec2(sdTor(p, 0.1, 0.017), 0.0); break;
     case 12: r = sdBones(p); break;
     case 13: r = vec2(sdRBox(p, vec3(0.042), 0.012), 0.0); break;
@@ -3135,8 +3144,16 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     }
     c *= 0.95 + 0.08 * wob;
   } else if (k == 10) {
-    c = mix(lch(0.8, 0.13, 64.0), lch(0.66, 0.17, 48.0), smoothstep(0.028, 0.045, length(p.xz)));
-    rough = 0.18;
+    // Carrot coin: a pale core with fine radial fibres, a darker ring round it,
+    // deep orange flesh, and the grooved skin round the edge.
+    float rr = length(p.xz) / coinR(p), a = atan(p.z, p.x);
+    c = mix(lch(0.82, 0.13, 70.0), lch(0.66, 0.18, 48.0), smoothstep(0.38, 0.5, rr));
+    c *= 0.95 + 0.06 * sin(a * 16.0 + rr * 4.0) * (1.0 - smoothstep(0.3, 0.45, rr));
+    c = mix(c, lch(0.58, 0.17, 44.0), exp(-pow((rr - 0.46) / 0.03, 2.0)) * 0.7);
+    float side = smoothstep(0.009, 0.013, abs(p.y)) < 0.5 ? smoothstep(0.93, 0.99, rr) : 0.0;
+    c = mix(c, lch(0.56, 0.17, 45.0) * (0.92 + 0.08 * sin(p.y * 900.0)), side);
+    // Cooked, it goes glossy and a little translucent.
+    rough = mix(0.2, 0.1, cook);
   } else if (k == 11) {
     c = lch(0.9, 0.035, 95.0);
     rough = 0.1;
