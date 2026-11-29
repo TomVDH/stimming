@@ -27,7 +27,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 ## Rules
 
 - Tom's choices, 2026-11-29: a real flow solve, statement piece; then a still view of one weir at higher fidelity.
-- The model views (mesh, depth, speed, Froude, tracers), the discharge and the camera rows show only under `?dev`.
+- The model views (mesh, depth, speed, Froude, tracers), the discharge and the camera rows sit in Dev, which is always on while the weir is remodelled.
 - One visual change at a time. Tom judges each one live, in motion.
 - No sound layer until Tom names one.
 
@@ -49,7 +49,7 @@ The page shows no controls but mute and Dev. Nothing on the page answers a click
 | Slot | Holds |
 |---|---|
 | Choice, actions, slider, key strip, Settings | None |
-| Dev (`?dev`) | Model: View (Scene, Depth, Speed, Froude), Mesh, Tracers, Discharge. Camera: eye and look xyz, lens, Copy of the `CAM` line for `src/setup.ts`. |
+| Dev (always on: the page adds `?dev` to its address; Tom, 2026-11-29) | Model: View (Scene, Depth, Speed, Froude), Mesh, Tracers, Discharge. Camera: eye and look xyz, lens, Copy of the `CAM` line for `src/setup.ts`. |
 
 A pointer move, a press or a key wakes a sleeping page; that is all input does.
 

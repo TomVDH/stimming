@@ -19,6 +19,14 @@ export const FLOW = 2.4;
 const camRow = (key: CamKey, label: string, min: number, max: number, step: number) =>
   ({ type: 'slider' as const, id: `cam-${key}`, group: 'Camera', label, min, max, step, value: CAM[key], onInput: (v: number) => camHooks.set?.(key, v) });
 
+// Dev is always on while the weir is remodelled.
+// Tom, 2026-11-29: "can we get dev mode always on here".
+// The shell reads ?dev from the address, so the page adds it first.
+{
+  const u = new URL(location.href);
+  if (!u.searchParams.has('dev')) { u.searchParams.set('dev', ''); history.replaceState(history.state, '', u); }
+}
+
 // A still view: no actions and no pieces; Dev holds the model views, the flow and the camera.
 export const ui = initPage({
   id: 'salmonrun',
