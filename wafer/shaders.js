@@ -139,11 +139,14 @@ vec3 logic(vec2 p, float fw, Pal Q, float seed) {
   float b2 = hm >= 0.75 ? 24.0 : 99.0;
   float cid = (lx > b1 ? 1.0 : 0.0) + (lx > b2 ? 1.0 : 0.0);
   float hc = h2(vec2(mx * 3.0 + cid, r * 5.0 + seed));
-  vec3 c = Q.sub * (0.92 + 0.16 * mix(0.5, hc, wd));
+  // The cells sit under the same deep navy stack as the gaps between them.
+  vec3 nv = film(0.0, 300.0) * vec3(0.6, 0.6, 0.5);
+  vec3 dif = mix(nv, Q.dif, 0.45), ply = mix(nv, Q.ply, 0.45);
+  vec3 c = nv * (0.92 + 0.16 * mix(0.5, hc, wd));
   float gap = 1.0 - ov(lx, b1, 1.0, fw) - ov(lx, b2, 1.0, fw);
-  lay(c, Q.dif, ov(ly, 6.5, 3.2, fw) * gap);
-  lay(c, Q.dif * vec3(1.05, 0.96, 1.04), ov(ly, 17.5, 3.2, fw) * gap);
-  lay(c, Q.ply, stripe(p.x - 0.9, 3.0, 1.2, fw) * ov(ly, 12.0, 9.4, fw) * mix(0.85, step(0.1, hc), wd));
+  lay(c, dif, ov(ly, 6.5, 3.2, fw) * gap);
+  lay(c, dif * vec3(1.05, 0.96, 1.04), ov(ly, 17.5, 3.2, fw) * gap);
+  lay(c, ply, stripe(p.x - 0.9, 3.0, 1.2, fw) * ov(ly, 12.0, 9.4, fw) * mix(0.85, step(0.1, hc), wd));
   // M1: horizontal tracks, 2 microns apart, cut into runs.
   float ty = floor(p.y / 2.0), cx = floor(p.x / 7.0);
   float pres1 = mix(0.62, step(0.34, h2(vec2(cx, ty + seed))), wd);
