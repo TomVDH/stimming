@@ -152,48 +152,22 @@ export const TABLE_HEAD = NOISE + ROOM + PROF + `
 uniform vec3 uSigma;
 uniform float uLevel, uTop, uFill;
 varying vec3 vTW;
-// The glass's shadow from a light along L (glass frame), with the beer's caustic.
-// A water cylinder focuses light about 2R past its axis, so the line narrows there.
-vec3 glassTint(vec3 p, vec3 L, float soft0) {
-  float s = dot(-p.xz, L.xz) / max(dot(L.xz, L.xz), 1e-4);
-  if (s <= 0.0) return vec3(1.0);
-  vec3 q = p + L * s;
-  if (q.y > uGH + 0.3 || q.y < 0.0) return vec3(1.0);
-  float hd = length(q.xz), D = s * length(L);
-  vec4 Pr = gp(q.y);
-  // A soft light: the shadow's edge widens with distance.
-  float soft = soft0 + 0.05 * D;
-  float inside = smoothstep(Pr.x + soft, Pr.x - soft, hd);
-  float R = max(Pr.y, 0.5), f = 2.0 * R;
-  // A dim amber shadow, and a bright line where the beer focuses the light.
-  float wl = 0.1 * R + 0.12 * abs(D - f) + 0.3 * soft;
-  float core = smoothstep(wl, wl * 0.3, hd) * min(R / (wl * 3.0), 3.0);
-  vec3 Tb = exp(-uSigma * 1.4 * R);
-  vec3 beer = Tb * (0.22 + 2.2 * core);
-  vec3 t2 = vec3(q.y < uGYb ? 0.4 : 0.82);
-  if (uFill > 0.0 && q.y > uGYb && q.y < uLevel) t2 = beer;
-  // The head blocks most light; a little creams through.
-  else if (uFill > 0.0 && q.y >= uLevel && q.y < uTop) t2 = vec3(0.22, 0.2, 0.17);
-  return mix(vec3(1.0), t2, inside);
-}
 `;
 export const TABLE_TAIL = `
 {
   vec3 p = vTW, pw = toW(p);
-  mat3 W2Gm = transpose(mat3(uG2W));
   vec3 Lw = vec3(LAMP.x * 0.5, 30.0, -40.0) - pw;
   float dist = length(Lw);
   // The lamp stands behind the glass: the table is brightest under it.
   float irr = max(Lw.y / dist, 0.0) * 1300.0 / (dist * dist);
   // A dark bar: the table takes a third of the studio's light.
   outgoingLight *= 0.34 * clamp(irr / 0.31, 0.22, 1.9);
-  vec3 tint = glassTint(p, W2Gm * Lw, 0.15);
-  vec3 kt = glassTint(p, W2Gm * normalize(KEY_DIR) * 40.0, 0.25);
-  outgoingLight *= mix(vec3(1.0), tint, 0.6) * mix(vec3(1.0), kt, 0.6);
-  // Contact shade: a dark line where the foot's rim meets the wood,
-  // a soft fall-off outside it, and light still through the clear foot.
+  // Ambient shade only (Tom, 2026-11-29): no cast shadows.
+  // A dark line where the foot's rim meets the wood, a soft fall-off outside it,
+  // light still through the clear foot, and a wide faint pool round the glass.
   float fd = length(p.xz) - gp(0.1).x;
   float ao = max(0.6 * exp(-pow(fd / 0.12, 2.0)), fd < 0.0 ? 0.22 : 0.4 * exp(-pow(fd / 0.9, 2.0)));
+  ao = max(ao, (0.32 + 0.12 * uFill) * exp(-pow(max(fd, 0.0) / 3.5, 2.0)));
   outgoingLight *= 1.0 - ao;
   // Far back the table meets the room: the lamp's glow carries on, so the horizon stays soft.
   outgoingLight = mix(outgoingLight, lampAt(vec2(p.x, 0.0)) + vec3(0.004, 0.003, 0.0028), smoothstep(-40.0, -69.0, p.z));

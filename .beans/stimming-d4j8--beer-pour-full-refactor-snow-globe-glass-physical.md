@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T21:02:30Z
+updated_at: 2026-11-29T21:17:21Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -65,3 +65,5 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] One lamp (LAMP_POS) for room, beer, bottle, table, rim light, reflections and flare line; behind-left, past the bowl's shoulder (backdrop option A). Sheet r68.
 
 - [x] Bloom input capped at 3: glows stay round, no squares. Sheet r69.
+
+- [x] Table: ambient shade only (no cast shadows), darker pool round the glass. Tom: darker pool. Sheets r70 (dropped), r71.
