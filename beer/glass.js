@@ -47,7 +47,7 @@ export function glassMaterials(env, u) {
   const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.1, side: THREE.DoubleSide,
     attenuationColor: new THREE.Color(0.9, 0.95, 0.93), attenuationDistance: 10 });
   // The wall trace's controls, shared by the shell and the foot.
-  const trace = { uTrace: { value: 0.48 }, uBehind: { value: 9.1 }, uGtDs: { value: 0.14 }, uRimLoc: { value: 1 } };
+  const trace = { uTrace: { value: 0.48 }, uBehind: { value: 9.1 }, uGtDs: { value: 0.14 }, uRimLoc: { value: 1 }, uEnvCut: { value: 0.6 } };
   if (u) wetWall(shell, u);
   // The foot and the stem are solid, clear glass.
   const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 2, envMapIntensity: 1.02, attenuationDistance: 44 });
@@ -68,7 +68,7 @@ export function glassMaterials(env, u) {
 // The profile texture holds the outer and inner radius and their slopes.
 const TRACE = `
 uniform sampler2D uGP;
-uniform float uGH, uGtYb, uTrace, uBehind, uGtDs, uRimLoc;
+uniform float uGH, uGtYb, uTrace, uBehind, uGtDs, uRimLoc, uEnvCut;
 vec4 gtProf(float y) { return texture2D(uGP, vec2(y / 26.0, 0.5)); }
 // True where a point in the glass frame lies in the glass.
 bool gtIn(vec3 p) {
@@ -172,6 +172,9 @@ function traceWall(sh, u, trace) {
   float lit = max(smoothstep(0.2, 0.85, dot(rv, kd)), smoothstep(0.2, 0.85, dot(rv, ld)));
   float edge = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 2.0);
   radiance *= mix(1.0, 0.2 + 0.8 * lit, edge * uRimLoc);
+  // A dark bar: only the studio's lights reflect; its grey walls do not.
+  float lum = dot(radiance, vec3(0.3, 0.59, 0.11));
+  radiance *= smoothstep(uEnvCut, uEnvCut * 3.0, lum);
 }`);
 }
 // The cold wall below the beer level: fog, beads and runs from the shared wet pane.

@@ -41,6 +41,8 @@ void main() {
   vec3 v = normalize(cameraPosition - vW), n = normalize(vN);
   float c = max(dot(n, v), 0.0);
   float F = 0.02 + 0.98 * pow(1.0 - c, 5.0);
+  // Against the glass, beer reflects almost nothing: only the open top is a mirror.
+  if (vW.y < LEV(vW.xz) - 0.03) F *= 0.04;
   vec3 d = refract(-v, n, 1.0 / 1.333);
   // March out of the beer, then bisect to the wall, the floor or the surface.
   // A ray that meets the surface from below too steeply reflects: the silver underside.
@@ -111,7 +113,7 @@ uniform float uLevel, uTop, uDome, uRock, uTime, uMound;
 uniform vec2 uSwirl;   // the swirl's share of the surface slope
 uniform vec3 uHit;     // jet landing x, z; strength 0..1
 varying vec3 vW, vN;
-varying float vS, vHit;
+varying float vS, vHit, vHang;
 ${NOISE}
 void main() {
   vec2 dir = normalize(position.xz + 1e-6);
@@ -122,6 +124,7 @@ void main() {
   // Foam is stiff: its top follows a swirl far less than the beer under it.
   #define TH(q) max(t0 * mix(1.0, 1.8 * exp(-dot((q) - uHit.xy, (q) - uHit.xy) / (Rw * Rw * 0.55)), uMound) - 0.65 * dot(uSwirl, (q)), 0.02)
   float thw = TH(dir * wb.x);
+  vHang = 0.3;
   vec3 pos;
   if (aTS.x > 0.999) {
     float rT = gp(min(wb.y + thw, uGH - 0.05)).y;
@@ -129,7 +132,10 @@ void main() {
     float k4 = aTS.y * aTS.y; k4 *= k4;
     pos = vec3(xz.x, mix(LEV(xz) + TH(xz), wb.y + thw, k4), xz.y);
   } else {
-    float y = wb.y - 0.05 + aTS.x * (thw + 0.05);
+    // The foot hangs into the beer, unevenly round the glass.
+    float hang = 0.1 + 0.3 * fbm(vec2(atan(dir.y, dir.x) * 2.5, 1.7));
+    vHang = hang;
+    float y = wb.y - 0.05 - hang + aTS.x * (thw + 0.05 + hang);
     float r = gp(min(y, uGH - 0.05)).y;
     pos = vec3(dir.x * r, y, dir.y * r);
   }
@@ -155,7 +161,7 @@ uniform vec3 uFoamCol, uSigma, uKey;
 uniform float uLevel, uTop, uCell, uCoarse, uDome;
 uniform vec2 uSwirl;
 varying vec3 vW, vN;
-varying float vS, vHit;
+varying float vS, vHit, vHang;
 // The head as a volume: foam extinction is high; bubble cells vary it.
 float foamD(vec3 p) {
   float lev = LEV(p.xz), R = max(gp(clamp(p.y, uGYb, uGH)).y, 0.1);
@@ -252,7 +258,14 @@ void main() {
   col *= mix(vec3(1.0, 0.93, 0.84), vec3(1.0, 1.0, 1.02), sf);
   // In the crater, golden beer shows between loose bubbles.
   col = mix(col, uLamp * exp(-uSigma * 1.5) * 0.7 * (0.7 + 0.6 * wall), smoothstep(0.25, 0.9, vHit) * 0.75);
-  gl_FragColor = vec4(safe(col), 1.0);
+  // Under the beer's level the foot thins: solid, then a net of bubble walls, then beer.
+  float alpha = 1.0, dl = LEV(vW.xz) - vW.y;
+  if (!isTop && dl > 0.0) {
+    float k = clamp(dl / max(vHang, 0.05), 0.0, 1.0);
+    alpha = max(1.0 - 1.3 * k, wall * (1.0 - k) * 0.9);
+    col = mix(col, uLamp * exp(-uSigma * 1.4) * 0.6 + uFoamCol * 0.2, 0.5 * k);
+  }
+  gl_FragColor = vec4(safe(col), alpha);
 }`;
 
 /* ---------- fizz ---------- */

@@ -117,6 +117,7 @@ const GLASS_DEV = [
   ['behind', 'Depth behind', 0, 12, 0.1, 9.1],
   ['smooth', 'Wall smoothing', 0.02, 1, 0.01, 0.14],
   ['rimLoc', 'Local rim', 0, 1, 0.01, 1],
+  ['envCut', 'Dark room', 0, 1.2, 0.01, 0.6],
   ['bump', 'Logo bump', 0, 0.1, 0.002, 0.008],
   ['edge', 'Logo border', 0, 0.2, 0.005, 0.05],
   ['edgeK', 'Border shade', 0, 1, 0.01, 0.12],
@@ -145,6 +146,7 @@ function glassTune(id, v) {
   glassMat.trace.uBehind.value = d.behind;
   glassMat.trace.uGtDs.value = d.smooth;
   glassMat.trace.uRimLoc.value = d.rimLoc;
+  glassMat.trace.uEnvCut.value = d.envCut;
   if (glassBadge) {
     const bu = glassBadge.material.userData;
     bu.bump.value = d.bump;
@@ -677,7 +679,7 @@ function build() {
   fizzMesh.frustumCulled = false;
   fizzMesh.renderOrder = 2;
   foamMesh = new THREE.Mesh(bodyGeometry(24, 128, 24), new THREE.ShaderMaterial({
-    vertexShader: FOAM_VS, fragmentShader: FOAM_FS,
+    vertexShader: FOAM_VS, fragmentShader: FOAM_FS, transparent: true,
     uniforms: { ...U, uFoamCol: { value: new THREE.Vector3(1, 1, 1) }, uMound: { value: 0 }, uSwirl: { value: new THREE.Vector2() }, uDome: { value: 0 }, uRock: { value: 0 }, uCell: { value: 0.15 }, uCoarse: { value: 0 }, uHit: { value: new THREE.Vector3() } },
   }));
   foamMesh.frustumCulled = false;
