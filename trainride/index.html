@@ -2361,6 +2361,84 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
   }`);
 }
 {
+  // Roadside: marker posts by the country roads, crash barriers by the motorway.
+  // An item is a road point and a side: x, z, the road's heading, kind times side.
+  // Kind 1 is a post every 48 m; kind 2 a barrier section every 4 m.
+  const it = [];
+  for (const { k, pts: q } of ROADS) {
+    const bar = k === 0 && q.length > 34;
+    if (k > 3 || (k === 0 && !bar)) continue;
+    for (let j = 0; j + 1 < q.length; j++) {
+      const [x0, z0] = q[j], [x1, z1] = q[j + 1], h = Math.atan2(z1 - z0, x1 - x0);
+      if (bar) for (let f = 0.5; f < 3; f++) it.push(x0 + (x1 - x0) * f / 3, z0 + (z1 - z0) * f / 3, h, 2, x0 + (x1 - x0) * f / 3, z0 + (z1 - z0) * f / 3, h, -2);
+      else if (j % 4 === 0) it.push(x0, z0, h, 1, x0, z0, h, -1);
+    }
+  }
+  if (it.length) {
+    const side = placer(new Float32Array(it), /* glsl */`
+    vec4 place(vec4 a) {
+      float x = uCamX + mod(a.x - uCamX + ${f8(TILE / 2)}, ${f8(TILE)}) - ${f8(TILE / 2)};
+      if (abs(x - uCamX) > 1500.0) return vec4(0.0);
+      // n points away from the road on this item's side.
+      vec2 c = vec2(x, a.y), n = vec2(-sin(a.z), cos(a.z)) * sign(a.w);
+      // Two steps along n find the painted edge, where roadD reads 0.5.
+      float s = 0.5 - roadD(c);
+      s += 0.5 - roadD(c + n * s);
+      bool bar = abs(a.w) > 1.5;
+      if (s < 0.6 || s > 14.0) return vec4(0.0);
+      vec2 xz = c + n * (s + (bar ? 0.6 : 0.9));
+      // Nothing stands on another road, at a station, in a yard or in water.
+      if (roadD(xz) < 0.4 || atStation(xz, 30.0) || inYard(xz, 6.0) || shore(xz) < 1.0) return vec4(0.0);
+      if (!bar && town(xz) > 0.25) return vec4(0.0);
+      return vec4(xz.x, land(xz), xz.y, atan(n.y, n.x) + (bar ? 30.0 : 10.0));
+    }`);
+    // Local x points away from the road, z runs along it.
+    // Part 0 is the marker post; 1 the rail, 2 its post, 3 the spacer.
+    const geo = joinParts([
+      [new THREE.BoxGeometry(0.1, 1.05, 0.12).translate(0, 0.475, 0), 0],
+      [new THREE.BoxGeometry(0.06, 0.32, 4.1).translate(-0.18, 0.6, 0), 1],
+      [new THREE.BoxGeometry(0.12, 0.85, 0.1).translate(0, 0.37, 0), 2],
+      [new THREE.BoxGeometry(0.12, 0.25, 0.1).translate(-0.09, 0.6, 0), 3],
+    ]);
+    propMesh(geo, side, /* glsl */`
+    varying vec3 vLo;
+    void main() {
+      vec4 q = inst();
+      if (q.w <= 0.0) { ${HIDE} }
+      bool bar = q.w > 20.0;
+      if (bar == (part < 0.5)) { ${HIDE} }
+      float a = q.w - (bar ? 30.0 : 10.0), c = cos(a), s = sin(a);
+      vec2 xz = q.xz + vec2(c * position.x - s * position.z, s * position.x + c * position.z);
+      // A rail's every vertex sits on the ground below it, so it follows the land.
+      vP = vec3(xz.x, (bar ? land(xz) : q.y) + position.y - 0.05, xz.y);
+      vN = vec3(c * normal.x - s * normal.z, normal.y, s * normal.x + c * normal.z);
+      vLo = position;
+      vPart = part;
+      gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+    }`, /* glsl */`
+    varying vec3 vLo;
+    void main() {
+      vec3 N = normalize(vN), V = normalize(cameraPosition - vP);
+      vec3 alb;
+      float sheen = 0.0;
+      if (vPart < 0.5) {
+        // A white post with a black band; its road side carries an amber reflector.
+        alb = vec3(0.78, 0.78, 0.75);
+        if (vLo.y > 0.7 && vLo.y < 0.88) alb = vLo.x < -0.045 && abs(vLo.z) < 0.035 && abs(vLo.y - 0.79) < 0.06 ? vec3(0.7, 0.35, 0.05) : vec3(0.03);
+      } else {
+        // Galvanised steel: dull grey with a soft sheen.
+        alb = vec3(0.42, 0.43, 0.44);
+        sheen = 0.25;
+        // The rail's W profile: two dark grooves along its length.
+        if (vPart < 1.5) alb *= 1.0 - 0.35 * smoothstep(0.03, 0.0, abs(abs(vLo.y - 0.6) - 0.08));
+      }
+      vec3 col = propLit(vP, N, alb, 1.0, 0.0);
+      col += sunC() * uDay * sheen * pow(max(dot(reflect(-uSun, N), V), 0.0), 16.0);
+      gl_FragColor = vec4(mix(col, hazeCol(-V, vP), hazeAmt(vP)), 1.0);
+    }`);
+  }
+}
+{
   // Round bales in white wrap, in loose groups on the flat meadow.
   const BP = 2000, n = PW * 16, d = new Float32Array(n * 4);
   for (let i = 0; i < n;) {

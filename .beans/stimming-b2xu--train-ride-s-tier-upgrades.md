@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T17:54:38Z
+updated_at: 2026-11-29T18:10:10Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -170,3 +170,9 @@ Tom: keep it (2026-11-29). The gable beams are pulled (Tom, 2026-11-29).
 Within 400 m of the eye the mapped roads get, per pixel: a soft mottle (2 m scale) and a fine grain near the eye; saw-cut patches in one 9 by 4 m cell in seven, fresh and dark or old and pale; worn wheel paths 0.9 m and 2.6 m in from each edge, 18 % darker. Each layer fades before a pixel can span it. A first try mottled at 0.6 m and read as hard horizontal stripes at a glancing view; the mottle is wider and softer now. Clean console at x=6250; Tom judges.
 
 Tom: keep it (2026-11-29).
+
+## Roads 3: marker posts and crash barriers (2026-11-29)
+
+From the car-path runs: a white marker post every 48 m on both sides of class 1 to 3 roads, out of town, 0.9 m past the painted edge, 1 m tall with a black band and an amber reflector on its road side. Along the motorway (long class 0 runs), a galvanised W-beam barrier on both sides of each carriageway: 4 m sections, the rail 0.6 m up on a post and spacer, every rail vertex on the ground below it. The GPU placer finds each edge from the road map in two steps, and drops any item on another road, at a station, in a yard or in water. Clean console at x=6250 (posts) and x=54740 near Bilten (barriers); Tom judges.
+
+Tom: keep them (2026-11-29).
