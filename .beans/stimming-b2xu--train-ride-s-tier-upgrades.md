@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T19:27:17Z
+updated_at: 2026-11-29T20:01:33Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -204,3 +204,11 @@ Tom, 2026-11-29: Walensee reflections "looking decent so far"; commit. (Two unas
 The far-shore lights were an even grey speckle. Now each light takes a strength from a hash: most are dim windows (0.45), one in six burns bright as a street lamp (up to 2.45); a dim light is a finer speck (down to 1.5 px, was 2.5), a bright one a little larger. Each lake streak keeps its own light's strength. A streak fragment that falls on land drops out, so a low bank no longer carries lines. Clean console at x=14420 by night; Tom judges.
 
 Tom: keep it (2026-11-29).
+
+## Window 1: sun on dirty glass (2026-11-29)
+
+When the sun stands on our side, the dirt on the pane lights up by forward scatter: a wide glow round the sun's direction and a bright core close to it. Dust everywhere a little, then the smudges, the dried rain tracks and any drops and runs. The sun's strength through the window (post shadows, drifting cloud) gates it, and the lit veil lowers the view's contrast near the sun. By night and with the sun behind, nothing changes. Clean console at x=14420 in the morning; Tom judges.
+
+Tom: "bit more random smudges". The sunlit dirt now leads with random smudges: ovals on two grids (palm size and fingertip size), about half the cells hold one, each of its own size, stretch, angle and strength, with a ragged fbm edge. The regular dried rain tracks drop to half weight. Clean console at x=14420 in the morning; Tom judges.
+
+Tom: "sure" (keep, 2026-11-29).

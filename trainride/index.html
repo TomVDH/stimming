@@ -5212,6 +5212,23 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
     // The pane's green tint and its loss sit between the face and the view.
     return mix(lining, v * 0.2 * vec3(0.8, 0.84, 0.81), open);
   }
+  // Random smudges on the pane, m in metres: ovals of many sizes and strengths, at any angle.
+  // Two grids, palm size and fingertip size; about half the cells hold one.
+  float blobs(vec2 m) {
+    float s = 0.0;
+    for (int o = 0; o < 2; o++) {
+      vec2 c = m * (o == 0 ? 4.0 : 11.0), ci = floor(c);
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 n = ci + vec2(i, j) + float(o) * 17.3;
+        if (hash1(n) > 0.5) continue;
+        vec2 d = c - (ci + vec2(i, j) + 0.5 + (vec2(hash1(n + 3.1), hash1(n + 5.7)) - 0.5) * 0.8);
+        float a = hash1(n + 1.3) * 6.283, ca = cos(a), sa = sin(a);
+        d = vec2(ca * d.x - sa * d.y, sa * d.x + ca * d.y) * vec2(0.6 + 0.8 * hash1(n + 7.7), 1.0);
+        s = max(s, smoothstep(1.0, 0.3, length(d) / (0.25 + 0.45 * hash1(n + 9.2))) * (0.3 + 0.7 * hash1(n + 2.2)));
+      }
+    }
+    return s;
+  }
   // Height of the wall's laminate: a fine orange peel, in metres.
   float peel(vec2 m) { return (gnoise(m * 260.0) + 0.5 * gnoise(m * 610.0 + 3.1)) * 0.00004; }
   void main() {
@@ -5369,6 +5386,19 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       // By day the outside light backlights the grime and the smudges.
       col += blur * (grime * 0.06 + smudge * 0.025) * uDay;
       col += warm * 0.002 * smudge * roomG * (1.0 - uDay);
+      // The sun near the view lights the dirt on the glass: dust, smudges, old rain, drops.
+      // Forward scatter: a wide glow round the sun, and a bright core close to it.
+      float cs = max(dot(V, uSunW), 0.0), sunG = sunAt(p.x) * uDay;
+      if (sunG > 0.0 && cs > 0.0) {
+        float fwd = pow(cs, 5.0) * 0.5 + pow(cs, 40.0) * 2.5;
+        // Random smudges lead; the regular rain tracks only follow.
+        float bl = blobs(pm) * (0.6 + 0.8 * fbm(pm * 25.0 + 2.0));
+        float dirt = 0.12 + smudge * 0.6 + bl * 1.3 + grime * 0.35 + (cover + rim) * 1.5;
+        vec3 sunL = uSunTint * vec3(1.0, 0.92, 0.8) * sunG;
+        col += sunL * fwd * dirt * 0.18 * (1.0 - 0.5 * fog);
+        // The lit veil lowers the view's contrast close to the sun.
+        col = mix(col, col * 0.8 + sunL * 0.06, clamp(fwd * 0.4, 0.0, 0.5));
+      }
       // Scratches, after Window seat: short hairlines that glint across the line to a light.
       vec3 scr = scratches(p, roomG, warm);
       col += scr;
