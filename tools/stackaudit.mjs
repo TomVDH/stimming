@@ -366,6 +366,15 @@ if (args.includes('--write') && !pick.length) {
   }]));
   lab.plainHand = handOf('gl.js');
   writeFileSync(join(ROOT, 'modlab/data.json'), JSON.stringify(lab, null, 1) + '\n');
+  // fxlab/: one record per card's module file: its toys, their read values, own copies.
+  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js'];
+  const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));
+  const fx = { date: out.date, files: Object.fromEntries(FX.map(f => [f, {
+    users: rows.filter(r => r.shared.modules.includes(f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
+    sites: rows.filter(r => r.shared.modules.includes(f)).flatMap(r => r.sites.filter(x => x.module === keyOf[f]).map(x => ({ id: r.id, ...x }))),
+    hand: rows.flatMap(r => r.handRolled.filter(h => h.module.split(/ \/ | /).includes(f)).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
+  }])) };
+  writeFileSync(join(ROOT, 'fxlab/data.json'), JSON.stringify(fx, null, 1) + '\n');
 }
 if (args.includes('--table')) {
   for (const r of [...rows].sort((a, b) => b.size.own - a.size.own))

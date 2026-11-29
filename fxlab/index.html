@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
 <style>
 /* FX lab: shared/environment.js runs every shared shader on one scene, each on a switch. A second mode checks a toy's copy against a module. */
-:root { --bg: oklch(0.13 0.01 260); --ink: oklch(0.93 0.01 260); --muted: oklch(0.66 0.015 260); --line: oklch(0.3 0.015 260); --acc: oklch(0.8 0.12 75); --bad: oklch(0.72 0.17 25); --good: oklch(0.8 0.14 150); }
+:root { --main: oklch(0.85 0.1 200); --bg: oklch(0.13 0.01 260); --ink: oklch(0.93 0.01 260); --muted: oklch(0.66 0.015 260); --line: oklch(0.3 0.015 260); --acc: oklch(0.8 0.12 75); --bad: oklch(0.72 0.17 25); --good: oklch(0.8 0.14 150); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.35 Gabarito, system-ui, sans-serif; }
 body { display: grid; grid-template-columns: 1fr 300px; grid-template-rows: 100%; }
@@ -41,6 +41,21 @@ pre { white-space: pre-wrap; font-size: 11px; color: var(--muted); background: o
 .card .head small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 11px; }
 .card.off .row { opacity: 0.35; }
 input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; margin: 0; }
+/* Each card's toys: who loads the module, what each passes, own copies. */
+.toys { margin: 6px 0 4px; border-top: 1px solid var(--line); padding-top: 4px; }
+.toys summary { cursor: pointer; color: var(--muted); font-size: 11px; list-style: none; padding: 2px 0; }
+.toys summary::-webkit-details-marker { display: none; }
+.toys summary::before { content: '▸ '; } .toys[open] summary::before { content: '▾ '; }
+.toys summary b { color: var(--ink); font-weight: 600; }
+.toys .u { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 3px 0; border-bottom: 1px solid oklch(0.22 0.012 260); }
+.toys .u a { color: var(--ink); text-decoration: none; } .toys .u a.main { color: var(--main); }
+.toys .u small { color: var(--muted); text-align: right; }
+.toys .v { grid-column: 1 / -1; font: 10.5px/1.4 "Iosevka Term Slab", ui-monospace, monospace; color: var(--muted); }
+.toys .v i { font-style: normal; color: var(--acc); }
+.toys h3 { margin: 8px 0 2px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.toys .cp { padding: 4px 0; border-bottom: 1px solid oklch(0.22 0.012 260); }
+.toys .cp small { color: var(--muted); font: 10.5px/1.2 "Iosevka Term Slab", ui-monospace, monospace; }
+.toys .cp pre { margin-top: 3px; font-size: 10.5px; }
 [hidden] { display: none !important; }
 @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
 </style>
@@ -1095,6 +1110,32 @@ const S = env.state, D = env.detail, motion = env.motion, DEF = ENV_DEFAULTS;
 S.light = src;
 S.look = 'Everything';
 
+// The audit's record per module file; tools/stackaudit.mjs --write makes it.
+const TOYS = await fetch('data.json').then(r => r.json()).then(d => d.files).catch(() => ({}));
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// A read value prints as is; a run-time one prints its expression in amber.
+const show = v => (v && typeof v === 'object' && !Array.isArray(v) ? (v.expr ? `<i>${esc(v.expr)}</i>` : Object.entries(v).map(([k, x]) => `${k} ${show(x)}`).join(', ')) : Array.isArray(v) ? `(${v.map(show).join(', ')})` : esc(typeof v === 'number' ? +v.toFixed(4) : v));
+// The fold under a card: toys first, main shelf on top, then own copies.
+function toysFold(file) {
+  const t = TOYS[file];
+  if (!t) return null;
+  const d = document.createElement('details');
+  d.className = 'toys';
+  const main = t.users.filter(u => u.shelf === 'main').length;
+  d.innerHTML = `<summary><b>${t.users.length}</b> toys · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
+    + t.users.map(u => {
+      const mine = t.sites.filter(x => x.id === u.id);
+      return `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
+        + mine.map(x => `<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${Object.entries(x.values).map(([k, v]) => `${k} ${show(v)}`).join(' · ')}</div>`).join('') + '</div>';
+    }).join('')
+    + (t.hand.length ? '<h3>Own copies</h3>' + t.hand.map(h => `<div class="cp"><a class="${h.shelf}" href="../${h.id}/" target="_blank">${esc(h.name)}</a> <small>${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('') : '');
+  // The open state stays across a rebuild.
+  d.open = !!openToys[file];
+  d.addEventListener('toggle', () => { openToys[file] = d.open; });
+  return d;
+}
+const openToys = {};
+
 // One card per effect: a switch and its sliders.
 const CARDS = [
   { id: 'glass', name: 'Wet glass', file: 'wetglass.js', knobs: [['wet', 'Rain', 0, 1.4, 0.05], ['wind', 'Wind', 0, 45, 0.5], ['zoom', 'Drop size', 0.4, 3, 0.05], ['fog', 'Fog', 0, 1, 0.05], ['patch', 'Fog patches', 0, 1, 0.05], ['defocus', 'Scatter', 0, 1, 0.05], ['rad', 'Disc size', 0.3, 2.5, 0.05]] },
@@ -1141,6 +1182,8 @@ function buildCards() {
       row.append(nm, inp, out);
       card.append(row);
     }
+    const fold = toysFold(c.file);
+    if (fold) card.append(fold);
     host.append(card);
   }
 }

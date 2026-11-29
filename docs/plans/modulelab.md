@@ -1,6 +1,6 @@
 # Module lab: tune each shared module against the toys that use it
 
-Status: phase 1 done · phase 2 proposed, waits for Tom · Beans: `stimming-eard` (phase 1), `stimming-ivjc` (phase 2)
+Status: phase 1 done · phase 2 stopped after R4 and Flare · phase 3 (merge into FX lab) in progress · Beans: `stimming-eard` (phase 1), `stimming-ivjc` (phase 2)
 Data: [inventory-stack.md](../inventory-stack.md).
 
 ## Goal
@@ -103,3 +103,23 @@ Tom looks at each step live on his 8000 tab before its commit.
 1. Link `desk.css` from accesslab, or copy its tokens into modlab?
 2. Card order: by users (flare and sky first), as proposed?
 3. Fire and rocket as rows only, or a three.js card each later?
+
+## Phase 3: one lab, FX lab
+
+Tom, 2026-11-29: "Yes, merge into FX lab". FX lab draws most modules already, and draws them better. Modlab's cards would repeat it.
+
+| From modlab | Goes to FX lab as |
+|---|---|
+| Toys, read values, own copies (`stackaudit.mjs`) | A Toys fold under each card; data in `fxlab/data.json` |
+| Ticks on the sliders, Load | Ticks on the FX knobs that are a module argument |
+| Daytime, Clouds, Smoke, Precipfield cards | New FX cards, one per step |
+| Plain rows (`gl.js`, `detail.js`, `loadwatch.js`) | A Plain section |
+| R1 to R4 desk chrome | Only if Tom asks: FX lab keeps its look |
+
+Build order, one visual change at a time, Tom looks live before each commit:
+
+1. In progress: the Toys fold under each FX card.
+2. Ticks and Load on matching knobs.
+3. Daytime, Clouds, Smoke, Precipfield: one card each.
+4. The Plain section.
+5. Modlab retires: its page points to FX lab; `tools/stackaudit.mjs` stops writing `modlab/data.json`.
