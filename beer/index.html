@@ -124,7 +124,26 @@ const GLASS_DEV = [
   ['edge', 'Logo border', 0, 0.2, 0.005, 0.05],
   ['edgeK', 'Border shade', 0, 1, 0.01, 0.12],
 ];
-const glassDev = Object.fromEntries(GLASS_DEV.map(r => [r[0], r[5]]));
+// Liquid dev rows: id, label, min, max, step, start value (1 keeps the tuned look).
+const LIQUID_DEV = [
+  ['depth', 'Colour depth', 0.3, 2.5, 0.01, 1],
+  ['haze', 'Haze', 0, 4, 0.01, 1],
+  ['back', 'Backlight', 0, 3, 0.01, 1],
+  ['shim', 'Shimmer', 0, 2, 0.01, 1],
+  ['cream', 'Creamy band', 0, 3, 0.01, 1],
+  ['side', 'Side darkening', 0, 1.5, 0.01, 1],
+];
+const glassDev = Object.fromEntries([...GLASS_DEV, ...LIQUID_DEV].map(r => [r[0], r[5]]));
+// One liquid dev value onto the beer.
+function liquidTune(id, v) {
+  glassDev[id] = v;
+  if (!beerMesh) return;
+  const d = glassDev;
+  beerMesh.material.uniforms.uLiq.value.set(d.back, d.shim, d.cream, d.side);
+  beerMesh.material.uniforms.uDepthK.value = lerp(1.6, 1.0, smooth(8, 30, beer.ebc ?? 8)) * d.depth;
+  U.uHaze.value = Math.max(beer.haze, 0.16 * smooth(12, 40, beer.ebc ?? 8)) * d.haze;
+  live();
+}
 let glassMat = null;
 // One dev value onto the shell and the solid foot.
 function glassTune(id, v) {
@@ -183,6 +202,7 @@ const ui = initPage({ id: 'beer', bar: {
   // Glass tuning rows; only ?dev shows them.
   dev: [
     ...GLASS_DEV.map(([id, label, min, max, step, value]) => ({ type: 'slider', id, group: 'Glass', label, min, max, step, value, onInput: v => glassTune(id, v) })),
+    ...LIQUID_DEV.map(([id, label, min, max, step, value]) => ({ type: 'slider', id, group: 'Liquid', label, min, max, step, value, onInput: v => liquidTune(id, v) })),
     { type: 'button', id: 'gcopy', group: 'Glass', label: 'Values', text: 'Copy', onClick: () => navigator.clipboard?.writeText(JSON.stringify(glassDev)) },
   ],
 } });
@@ -736,7 +756,7 @@ function build() {
   mid.add(fullQuad(showTex(rtBehind.texture), -10));
   // The beer refracts the room without the lifted bottle (rtBlur holds that picture).
   // The beer is a strong lens: it blew the bottle's white label up into a pale orb that filled the body.
-  beerMesh = new THREE.Mesh(bodyGeometry(), new THREE.ShaderMaterial({ vertexShader: BEER_VS, fragmentShader: BEER_FS, depthWrite: false, uniforms: { ...U, uBehind: { value: rtBlur.texture }, uDepthK: { value: 1 } } }));
+  beerMesh = new THREE.Mesh(bodyGeometry(), new THREE.ShaderMaterial({ vertexShader: BEER_VS, fragmentShader: BEER_FS, depthWrite: false, uniforms: { ...U, uBehind: { value: rtBlur.texture }, uDepthK: { value: 1 }, uLiq: { value: new THREE.Vector4(1, 1, 1, 1) } } }));
   beerMesh.frustumCulled = false;
   beerMesh.renderOrder = 1;
   fizzMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
@@ -1241,9 +1261,9 @@ function setBeer(id) {
   U.uGYb.value = glass.ybot;
   U.uSigma.value.set(...look.sigma);
   // Pale beers read flat by eye; their view path takes a depth gain.
-  beerMesh.material.uniforms.uDepthK.value = lerp(1.6, 1.0, smooth(8, 30, beer.ebc ?? 8));
+  beerMesh.material.uniforms.uDepthK.value = lerp(1.6, 1.0, smooth(8, 30, beer.ebc ?? 8)) * glassDev.depth;
   // Malt colour brings body: a little scatter keeps amber beer from reading as tinted glass.
-  U.uHaze.value = Math.max(beer.haze, 0.16 * smooth(12, 40, beer.ebc ?? 8));
+  U.uHaze.value = Math.max(beer.haze, 0.16 * smooth(12, 40, beer.ebc ?? 8)) * glassDev.haze;
   glassMesh.geometry.dispose();
   glassFoot.geometry.dispose();
   glassHull.dispose();

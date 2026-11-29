@@ -32,6 +32,7 @@ uniform sampler2D uBehind;
 uniform mat4 projectionMatrix;
 uniform vec3 uSigma, uKey;
 uniform float uLevel, uHaze, uSurge, uClear, uDepthK;
+uniform vec4 uLiq;     // dev: backlight, shimmer, creamy band, side darkening (1 each)
 uniform sampler2D uCloud;   // probe 2: the bubble cloud in the slice
 uniform vec4 uCloudK;       // half span in x, floor y, height, on
 float cloudAt(vec3 p) { return texture2D(uCloud, vec2(p.x / (2.0 * uCloudK.x) + 0.5, (p.y - uCloudK.y) / uCloudK.z)).r; }
@@ -73,7 +74,7 @@ void main() {
   // Rays the glass bends away from it read dark, so the edges deepen.
   vec3 Ld = normalize(vec3(LAMP.x * 0.4, LAMP.y + 4.0, BACK_Z) - toW(X));
   float k = max(dot(dirW(normalize(d2)), Ld), 0.0);
-  float panel = pow(k, 8.0) * 0.22 + pow(k, 24.0) * 1.2 + pow(k, 80.0) * 1.4;
+  float panel = (pow(k, 8.0) * 0.22 + pow(k, 24.0) * 1.2 + pow(k, 80.0) * 1.4) * uLiq.x;
   // The panel is brighter at its top; the beer is brightest high and darkens toward the floor.
   float lift = smoothstep(uGYb, LEV(X.xz) + 1.0, X.y);
   vec3 light = behind + uLamp * panel * (0.4 + 0.8 * lift);
@@ -81,7 +82,7 @@ void main() {
   // A cylinder bends light into near-vertical bands.
   float sh = noise(vec2(atan(X.x, X.z) * 4.0 + uTime * 0.1, X.y * 0.18 - uTime * 0.04)) * noise(vec2(atan(X.x, X.z) * 7.0 - uTime * 0.07, X.y * 0.3));
   // Sharpened: bright streaks and darker gaps give the body depth.
-  light *= 0.78 + 0.85 * smoothstep(0.12, 0.45, sh);
+  light *= mix(1.0, 0.78 + 0.85 * smoothstep(0.12, 0.45, sh), uLiq.y);
   // Beer-Lambert along the true path gives the gold its depth.
   // Pale beers take a depth gain: thin edges stay straw, the thick middle runs gold.
   vec3 T = exp(-uSigma * t * uDepthK);
@@ -98,10 +99,10 @@ void main() {
   float ss = (0.045 + uHaze * 1.5 + sg * 0.3) * (1.0 - exp(-0.35 * t));
   col += uLamp * exp(-uSigma * (0.5 + 0.7 * t)) * ss * (0.8 + 0.4 * lift);
   // Just under the head the beer is full of fine bubbles: a bright, creamy band.
-  col += uLamp * exp(-uSigma * 1.2) * 0.35 * smoothstep(LEV(vW.xz) - 0.7, LEV(vW.xz) - 0.02, vW.y);
+  col += uLamp * exp(-uSigma * 1.2) * 0.35 * uLiq.z * smoothstep(LEV(vW.xz) - 0.7, LEV(vW.xz) - 0.02, vW.y);
   // Toward the sides the bowl bends the view off the backlight: deeper, darker gold.
   float sideK = vW.y < LEV(vW.xz) - 0.05 ? smoothstep(0.1, 0.92, c) : 1.0;
-  col *= mix(vec3(0.52, 0.42, 0.24), vec3(1.0), sideK);
+  col *= mix(vec3(1.0), mix(vec3(0.52, 0.42, 0.24), vec3(1.0), sideK), uLiq.w);
   col = col * (1.0 - F) + studio(vW, reflect(-v, n)) * F;
   gl_FragColor = vec4(safe(col), 1.0);
 }`;

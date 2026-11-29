@@ -18,7 +18,7 @@ A macro shot of one glass on a dark bar, backlit by a warm lamp. The bottle stan
 
 ## Bar v3
 
-Choice Beer: Duvel only (Tom, 2026-11-29); the other 24 beers stay in `catalogue.js`. Actions Pour (P), Sip (S), Clear (C). Slider Fizz. Settings: Light (Warm, White, Neon), Foam time (Fast, Real), Cold glass (on by default), Quality, Reset. Dev (`?dev`): Glass rows for the shell and foot materials (bend, lens, see-through, frost, Fresnel, reflections, dispersion, tint, studio turn), and Copy for the values.
+Choice Beer: Duvel only (Tom, 2026-11-29); the other 24 beers stay in `catalogue.js`. Actions Pour (P), Sip (S), Clear (C). Slider Fizz. Settings: Light (Warm, White, Neon), Foam time (Fast, Real), Cold glass (on by default), Quality, Reset. Dev (`?dev`): Glass rows for the shell and foot materials (bend, lens, see-through, frost, Fresnel, reflections, dispersion, tint, studio turn), and Copy for the values. Liquid rows: colour depth, haze, backlight, shimmer, creamy band, side darkening (1 keeps the tuned look).
 
 ## How it works
 

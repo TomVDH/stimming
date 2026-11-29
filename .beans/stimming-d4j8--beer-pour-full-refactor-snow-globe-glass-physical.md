@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T22:07:07Z
+updated_at: 2026-11-29T23:05:35Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -79,3 +79,5 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [ ] Next: liquid Dev rows; foam and stream rework; more speed cuts.
 
 - [x] Speed A/B (2026-11-29): pixel count dominates; the wall trace costs ~0, the glass ~8 ms. Slow-frame step wired in (High to Standard, Standard to 1). Recorder exposes more parts for tests.
+
+- [x] Liquid Dev rows under ?dev: colour depth, haze, backlight, shimmer, creamy band, side darkening.
