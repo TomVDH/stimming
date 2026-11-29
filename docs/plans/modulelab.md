@@ -1,6 +1,6 @@
 # Module lab: tune each shared module against the toys that use it
 
-Status: done, every step built · Bean: `stimming-eard`
+Status: phase 1 done · phase 2 proposed, waits for Tom · Beans: `stimming-eard` (phase 1), `stimming-ivjc` (phase 2)
 Data: [inventory-stack.md](../inventory-stack.md).
 
 ## Goal
@@ -47,3 +47,59 @@ One step at a time, each shown to Tom before the next.
 1. Settled: a new `modlab/`.
 2. Built: `glow`, `grade`, `output`, `daytime`, `clouds`, `smoke`, `precipfield`, and the plain modules.
 3. A tweak in the lab is a lab value only. A new default in a module goes through its own bean and Tom's yes, per `shared/AGENTS.md`. Keep that rule?
+
+## Phase 2: every module, toy-desk chrome
+
+Tom, 2026-11-29: "keep impvoing mod lab to ensure we got all -- also match style with the rest of toy bench -- this is a serious development lab piece".
+
+### Gaps: shared modules with no tab or row
+
+Users from `docs/inventory-stack.json`.
+
+| Module | Users | What it draws | Proposed home |
+|---|---|---|---|
+| `flare.js` | 12 | Lens flare: veil, orb, streak, ghosts; `FLARE_BUOY` | Card (Post) |
+| `sky.js` | 12 | Sky by direction, stars, height haze; `skyAt(hour)` | Card (Sky) |
+| `glassrain.js` | 10 | Rain on a pane, pane fog | Card (Weather) |
+| `bokeh.js` | 7 | Disc bokeh, golden-angle taps | Card (Post) |
+| `water.js` | 7 | Swell, chop, Fresnel, glitter | Card (Matter) |
+| `wetglass.js` | 7 | Beads, runs, fog, scattered view | Card (Weather) |
+| `precip.js` | 5 | Screen rain and snow, three depths | Card (Weather) |
+| `environment.js` | 4 | The runner: every bundle in one frame | Card (Weather), last: it composes the others |
+| `weather.js` | 4 | One value `k` drives the bundles | A `k` slider on the Weather cards |
+| `air.js` | 1 | Single-scatter air in km, Earth shadow | Card (Sky) |
+| `fire.js` | 1 | three.js WebGPU fluid volume | Row only: it needs three.js; the row links Fire |
+| `rocket.js` | 2 | three.js model and flame | Row only, same reason |
+| `glsl-prune.js` | 5 | No picture | Row |
+| `stim.js`, `intro.js`, `signal.js`, `signal-tray.js`, `access.js`, `favicon.js` | 176 | The shell | Rows; each links its bench (`barlab/`, `introlab/`, `accesslab/access.html`) |
+
+Covered today: glow, grade, output, daytime, clouds, smoke, precipfield; rows for `gl.js`, `detail.js`, `loadwatch.js`.
+
+### Restyle: the toy desk's chrome
+
+The lab links `../accesslab/desk.css` for its tokens and Bar v3 words: no copy. Modlab keeps its own script.
+
+| Part | Today | After |
+|---|---|---|
+| Bar | Pill tabs in the side panel | One sticky bar, as the desk: ‹ module › (a picker, grouped Post, Sky, Weather, Matter, Plain), then More for links |
+| Facts line | None | Under the bar: file, users, copies, at run time |
+| Controls | 84 px label, slider, value | The desk's control grid: a 48 px slab-caps label column, one row per concern, Bar v3 words for choices |
+| Rows | Rounded boxes, Gabarito 13 px | Hairline rows, slab caps heads (`.hd`), Gabarito 16 px body, the desk's oklch 275 palette |
+| Picture | Canvas left, panel 340 px right | Same split; the canvas carries the desk's corner strip for its readouts |
+
+### Build order, one visual change at a time
+
+Tom looks at each step live on his 8000 tab before its commit.
+
+1. R1: tokens and type from `desk.css`.
+2. R2: the bar and the module picker.
+3. R3: the 48 px control grid.
+4. R4: users, copies and exports as hairline rows.
+5. Then one new card per step: flare, sky, bokeh, water, glassrain, wetglass, precip (with `weather` k), air, environment.
+6. Then the plain rows: `glsl-prune`, the shell six, `fire`, `rocket`.
+
+### Open for Tom
+
+1. Link `desk.css` from accesslab, or copy its tokens into modlab?
+2. Card order: by users (flare and sky first), as proposed?
+3. Fire and rocket as rows only, or a three.js card each later?
