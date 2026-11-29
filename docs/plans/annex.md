@@ -5,6 +5,8 @@ Status: active · Bean: `stimming-z0il`
 The annex is the page under a toy's stage. It replaces the parked `section.about`.
 Workbench: the toy desk's Annex tab, `accesslab/panels/annex.js` (<http://localhost:8000/accesslab/?tab=annex>). `annexlab/` is parked.
 Tom's pick: H · Flash cut (2026-11-16). Recede, Drum and Tide are scrapped (2026-11-27). Placard and Lead figure stay parked on the tab.
+Transition and title are two free choices on the tab: every title works under every transition (Tom, 2026-11-29). The full-screen Signal bar picks both.
+S · Switch off (Tom: keep it, 2026-11-29): the live picture squeezes to a bright line at mid height, the line shrinks to a dot, the dot runs to the place of the title's emblem and goes out; then the title lands in the flash beats. M · Monogram was tried and dropped the same day: too plain.
 Bar v2 rule 4 now reads: the page scrolls past the stage only into the annex, never sideways (Tom, 2026-11-09).
 
 ## Round 1 directions (closed)

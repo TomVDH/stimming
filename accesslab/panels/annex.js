@@ -71,7 +71,7 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp.read .ax-stage { visibility: hidden; }
 
 /* Sticky stage for fixed-stage transitions inside the scrollable viewport. */
-.ax-vp:is([data-dir="g"], [data-dir="h"]):not(.rm) .ax-scene { position: sticky; top: 0; z-index: 1; }
+.ax-vp:is([data-dir="g"], [data-dir="h"], [data-dir="s"]):not(.rm) .ax-scene { position: sticky; top: 0; z-index: 1; }
 
 /* ---------- the content zone ---------- */
 .ax-annex { position: relative; z-index: 2; margin-top: calc(var(--lip) * -1); }
@@ -218,45 +218,65 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"]) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "names" "lead"; }
 .ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"]) .ax-lead { max-width: 720px; }
 
+/* ---------- S · Switch off ---------- */
+/* The picture dies as a tube does: to a line, to a dot, and the dot is the emblem. */
+.ax-scan, .ax-glow, .ax-bloom { display: none; position: absolute; inset: 0; pointer-events: none; }
+.ax-vp[data-dir="s"] { --dim: 0; --lip: 0px; --sx: 1; --sy: 1; --glow: 0; --scan: 0; --bw: 0px; --bh: 0px; --bo: 0; --cx: 50%; --ty: 0px; }
+.ax-vp[data-dir="s"]:not(.rm) .ax-stage { transform-origin: var(--cx) 50%; transform: translateY(var(--ty)) scale(var(--sx), var(--sy)); will-change: transform; }
+.ax-vp[data-dir="s"]:not(.rm) :is(.ax-scan, .ax-glow, .ax-bloom) { display: block; }
+/* Scan lines show as the tube loses its drive. */
+.ax-scan { z-index: 2; opacity: var(--scan); background: repeating-linear-gradient(0deg, oklch(0.05 0.01 275 / 0.55) 0 1px, transparent 1px 3px); }
+.ax-glow { z-index: 3; background: #fff; opacity: var(--glow); }
+/* Halation round the line and the dot. */
+.ax-bloom {
+  z-index: 2; opacity: var(--bo); mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse calc(var(--bw) * 0.5) calc(var(--bh) * 0.5) at var(--cx) calc(50% + var(--ty)), oklch(1 0 0 / 0.9), oklch(0.9 0.06 240 / 0.35) 45%, transparent 100%),
+    radial-gradient(ellipse calc(var(--bw) * 0.9) calc(var(--bh) * 2.4) at var(--cx) calc(50% + var(--ty)), oklch(0.85 0.08 250 / 0.22), transparent 100%);
+}
+.ax-vp[data-dir="s"].read .ax-bloom { display: none; }
+.ax-vp[data-dir="s"]:not(.rm):not(.read) .ax-body { visibility: hidden; }
+.ax-vp[data-dir="s"]:not(.rm) .ax-body { border-radius: 0; }
+
 /* ---------- H · Flash cut (Tom's pick) ---------- */
 .ax-vp[data-dir="h"] { --dim: 0.62; --lip: 0px; }
-.ax-vp[data-dir="h"] .ax-title { transform: none; }
-.ax-vp[data-dir="h"] .ax-stage { border-radius: 18px; }
-.ax-vp[data-dir="h"] .ax-lip {
+.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-title { transform: none; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-stage { border-radius: 18px; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-lip {
   position: absolute; left: 50%; bottom: 100%; width: auto; height: 34px; padding: 0 16px; translate: -50% 0;
   gap: 8px; background: none; color: var(--fg); font-size: 11px;
   text-shadow: 0 0 2px oklch(0.1 0.012 275), 0 0 8px oklch(0.1 0.012 275);
   opacity: calc(0.78 - var(--p) * 5); transition: opacity 0.2s ease;
 }
-.ax-vp[data-dir="h"] .ax-lip:hover { opacity: 1; }
-.ax-vp[data-dir="h"].read .ax-lip { visibility: hidden; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-lip:hover { opacity: 1; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).read .ax-lip { visibility: hidden; }
 .ax-vp[data-dir="h"] .ax-body { border-radius: 18px 18px 0 0; }
-.ax-vp[data-dir="h"] .ax-lip .lip-word { display: inline; }
-.ax-vp[data-dir="h"] .ax-lip .lip-chev { display: block; width: 14px; height: 14px; }
-.ax-vp[data-dir="h"]:not(.rm) .ax-lip .lip-chev { animation: ax-lip-nod 2.4s ease-in-out 1.2s 3; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-lip .lip-word { display: inline; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-lip .lip-chev { display: block; width: 14px; height: 14px; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]):not(.rm) .ax-lip .lip-chev { animation: ax-lip-nod 2.4s ease-in-out 1.2s 3; }
 @keyframes ax-lip-nod { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
 
 .ax-badge { display: none; width: clamp(68px, 8cqw, 108px); aspect-ratio: 1; margin: 0 0 22px; }
 .ax-emblem { display: block; width: 100%; height: 100%; background: var(--ax-accent); -webkit-mask: var(--e, var(--ax-emblem)) center / contain no-repeat; mask: var(--e, var(--ax-emblem)) center / contain no-repeat; mask-mode: luminance; }
 .ax-vp .ax-badge { display: block; }
-.ax-vp[data-dir="h"] :is(.ax-title h1, .ax-nl, .ax-tag span, .ax-sec h2) { width: fit-content; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]) :is(.ax-title h1, .ax-nl, .ax-tag span, .ax-sec h2) { width: fit-content; }
 
 /* 30 fps Signal flash beats on arrival. */
-.ax-vp[data-dir="h"].h-arm :is(.ax-title > *, .ax-index) { visibility: hidden; }
-.ax-vp[data-dir="h"].h-play .ax-badge { animation: ax-h-badge 0.567s steps(1, end) backwards; }
-.ax-vp[data-dir="h"].h-play .ax-emblem { animation: ax-h-emblem 0.567s steps(1, end); }
-.ax-vp[data-dir="h"].h-play .ax-title h1 { animation: ax-h-name 0.567s steps(1, end) backwards; }
-.ax-vp[data-dir="h"].h-play :is(.ax-nl, .ax-tag span) { animation: ax-h-hide var(--d) steps(1, end), ax-h-wipe 0.067s var(--d) steps(1, end); }
-.ax-vp[data-dir="h"].h-play .ax-nl { --d: 0.7s; }
-.ax-vp[data-dir="h"].h-play .ax-tag span:first-child { --d: 0.833s; }
-.ax-vp[data-dir="h"].h-play .ax-tag span:last-child { --d: 0.967s; }
-.ax-vp[data-dir="h"].h-play :is(.ax-facts > div > *, .ax-index) { animation: ax-h-hide var(--d) steps(1, end); }
-.ax-vp[data-dir="h"].h-play .ax-facts > div:nth-child(1) > * { --d: 1.1s; }
-.ax-vp[data-dir="h"].h-play .ax-facts > div:nth-child(2) > * { --d: 1.167s; }
-.ax-vp[data-dir="h"].h-play .ax-facts > div:nth-child(3) > * { --d: 1.233s; }
-.ax-vp[data-dir="h"].h-play .ax-facts > div:nth-child(4) > * { --d: 1.3s; }
-.ax-vp[data-dir="h"].h-play .ax-index { --d: 1.4s; }
-.ax-vp[data-dir="h"]:not(.rm) .ax-sec h2.cut { animation: ax-h-wipe 0.1s steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-arm :is(.ax-title > *, .ax-index) { visibility: hidden; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-badge { animation: ax-h-badge 0.567s steps(1, end) backwards; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-emblem { animation: ax-h-emblem 0.567s steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-title h1 { animation: ax-h-name 0.567s steps(1, end) backwards; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play :is(.ax-nl, .ax-tag span) { animation: ax-h-hide var(--d) steps(1, end), ax-h-wipe 0.067s var(--d) steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-nl { --d: 0.7s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-tag span:first-child { --d: 0.833s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-tag span:last-child { --d: 0.967s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play :is(.ax-facts > div > *, .ax-index) { animation: ax-h-hide var(--d) steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-facts > div:nth-child(1) > * { --d: 1.1s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-facts > div:nth-child(2) > * { --d: 1.167s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-facts > div:nth-child(3) > * { --d: 1.233s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-facts > div:nth-child(4) > * { --d: 1.3s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-index { --d: 1.4s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"]):not(.rm) .ax-sec h2.cut { animation: ax-h-wipe 0.1s steps(1, end); }
 @keyframes ax-h-badge {
   0% { opacity: 0; }
   17.6% { opacity: 1; background: #fff; transform: scale(1.7); }
@@ -374,6 +394,7 @@ const DIRS = /** @type {[string, string][]} */ ([
   ['h', 'H · Flash cut ★'],
   ['e', 'E · Placard'],
   ['g', 'G · Lead figure'],
+  ['s', 'S · Switch off'],
 ]);
 
 const LAYOUTS = /** @type {[string, string][]} */ ([
@@ -414,6 +435,8 @@ let ticking = false;
 let travel = 1;
 let played = false;
 let lastP = -1;
+// Where the title's emblem rests, from the sheet's top; -1 without one.
+let restY = -1;
 let gen = 0;
 /** @type {'live' | 'sheet'} */
 let view = 'live';
@@ -452,7 +475,7 @@ function ctlHTML() {
   const stopBtn = (/** @type {string} */ y, /** @type {string} */ l) => `<button class="w" type="button" data-y="${y}">${l}</button>`;
   const dirRow = desk.words(DIRS, 'data-dir', (/** @type {string} */ v) => S.dir === v);
   const layRow = desk.words(LAYOUTS, 'data-lay', (/** @type {string} */ v) => S.layout === v)
-    + sl + `<button class="w" type="button" data-aa="replay"${S.dir === 'h' && !S.rm ? '' : ' disabled'} title="Key R">Replay beats</button>`;
+    + sl + `<button class="w" type="button" data-aa="replay"${['h', 's'].includes(S.dir) && !S.rm ? '' : ' disabled'} title="Key R">Replay beats</button>`;
   const scrollRow = stopBtn('0', 'Toy') + sl + stopBtn('0.5', 'Mid') + sl + stopBtn('1', 'Zone')
     + sl + lab('Stage') + desk.words([['live', 'Live toy'], ['still', 'Still']], 'data-st', (/** @type {string} */ v) => S.stage === v)
     + sl + `<button class="w" type="button" data-aa="rm" aria-pressed="${!!S.rm}">Reduced motion</button>`
@@ -476,7 +499,7 @@ function sgBarHTML() {
   return `<div class="sg-ui ax-sgbar" style="--acc-on: ${inkOn()}"><div class="sg-bar" role="toolbar" aria-label="Transition and title">`
     + `<div class="sg-grp">${seg(DIRS, 'data-dir', S.dir)}</div>`
     + `<div class="sg-grp">${seg(LAYOUTS, 'data-lay', S.layout)}</div>`
-    + `<div class="sg-grp">${btn(`data-aa="replay" title="Key R"${S.dir === 'h' && !S.rm ? '' : ' disabled data-disabled'}`, 'Replay')}</div>`
+    + `<div class="sg-grp">${btn(`data-aa="replay" title="Key R"${['h', 's'].includes(S.dir) && !S.rm ? '' : ' disabled data-disabled'}`, 'Replay')}</div>`
     + `</div><div class="sg-bar" role="toolbar" aria-label="Annex lab">`
     + `<div class="sg-grp">${btn('data-y="0"', 'Toy')}${btn('data-y="0.5"', 'Mid')}${btn('data-y="1"', 'Zone')}</div>`
     + `<div class="sg-grp"><div class="sg-seg">${stage('live', 'Live toy')}${stage('still', 'Still')}</div></div>`
@@ -677,7 +700,10 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
         <iframe class="ax-toy" title="${esc(it.name)}, the toy" hidden></iframe>
         <div class="ax-stage-empty" hidden>No still or live page for ${esc(it.name)}</div>
         <div class="ax-shade"></div>
+        <div class="ax-scan"></div>
+        <div class="ax-glow"></div>
       </div>
+      <div class="ax-bloom"></div>
     </div>
 
     <main class="ax-annex" aria-labelledby="ax-name">
@@ -753,6 +779,13 @@ function measure() {
   vp.style.setProperty('--ax-aspect', `${wide} / ${travel}`);
   vp.style.setProperty('--ax-ratio', (wide / travel).toFixed(4));
   const col = vp.querySelector('.ax-col'), body = vp.querySelector('.ax-body');
+  // Switch off sends its dot to the spot where the title's emblem rests.
+  const badge = /** @type {HTMLElement | null} */ (vp.querySelector('.ax-badge'));
+  if (badge && body && badge.offsetWidth) {
+    const b = badge.getBoundingClientRect(), o = body.getBoundingClientRect();
+    vp.style.setProperty('--cx', `${(b.left - o.left + b.width / 2).toFixed(1)}px`);
+    restY = b.top - o.top + b.height / 2;
+  } else { vp.style.removeProperty('--cx'); restY = -1; }
   if (col && body) {
     vp.style.setProperty('--win-x', `${(col.getBoundingClientRect().left - body.getBoundingClientRect().left).toFixed(1)}px`);
   }
@@ -760,14 +793,38 @@ function measure() {
 
 function beats(/** @type {number} */ p) {
   if (!vp) return;
-  if (S.dir !== 'h' || S.rm) { vp.classList.remove('h-arm', 'h-play'); played = false; return; }
-  if (!played && p >= 0.55) { played = true; vp.classList.add('h-play'); }
+  if (!['h', 's'].includes(S.dir) || S.rm) { vp.classList.remove('h-arm', 'h-play'); played = false; return; }
+  // Switch off lands its title when the dot is out.
+  if (!played && p >= (S.dir === 's' ? 1 : 0.55)) { played = true; vp.classList.add('h-play'); }
   else if (played && p < 0.15) { played = false; vp.classList.remove('h-play'); }
   vp.classList.toggle('h-arm', !played);
 }
 
+/** Switch off: the stage squeezes to a line, then a dot, on the scroll. */
+function tube(/** @type {number} */ p) {
+  if (!vp) return;
+  const w = vp.clientWidth || 1, h = travel;
+  const k = (/** @type {number} */ a, /** @type {number} */ b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
+  const t1 = k(0.04, 0.62), t2 = k(0.62, 0.9), t3 = k(0.9, 1);
+  // A power curve: each scroll step halves the height by the same share.
+  const sy = Math.pow(3 / h, t1) * (1 + t2);
+  const sx = (1 - 0.04 * t1) * Math.pow(6 / w, t2);
+  const glow = Math.min(1, t1 * 1.7);
+  const set = (/** @type {string} */ n, /** @type {string} */ v) => vp?.style.setProperty(n, v);
+  set('--sx', sx.toFixed(5));
+  set('--sy', sy.toFixed(5));
+  set('--glow', glow.toFixed(3));
+  set('--scan', (k(0, 0.1) * 0.32).toFixed(3));
+  set('--bw', `${(sx * w * 1.2 + 90 * glow).toFixed(1)}px`);
+  set('--bh', `${(sy * h * 1.4 + 70 * glow * (1 - t2 * 0.4)).toFixed(1)}px`);
+  set('--bo', (glow * (1 - t3)).toFixed(3));
+  // The line dies at mid height; the dot then runs to the emblem's place.
+  const e2 = t2 * t2 * (3 - 2 * t2);
+  set('--ty', `${(restY < 0 ? 0 : (restY - h / 2) * e2).toFixed(1)}px`);
+}
+
 function replayBeats() {
-  if (!vp || S.dir !== 'h' || S.rm) return;
+  if (!vp || !['h', 's'].includes(S.dir) || S.rm) return;
   if (vp.scrollTop / travel < 0.55) goStop(1);
   played = true;
   vp.classList.remove('h-arm', 'h-play');
@@ -881,6 +938,7 @@ function drive() {
   vp.classList.toggle('stuck', sy >= travel - 0.5);
   dock(p);
   beats(p);
+  if (S.dir === 's') tube(p);
   if (lastP >= 0 && lastP < 0.05 && p >= 0.05) grabFrame();
   // Lead figure and the Window hole keep the toy in view for one more screen.
   const seen = S.dir === 'g' || (S.dir === 'h' && S.layout === 'a');
@@ -1008,7 +1066,7 @@ export default {
     const osRm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     S = { dir: 'h', layout: 'a', stage: 'live', rm: osRm, ...desk.keep.get('annex', {}) };
     // Stored state may name a scrapped option.
-    if (!['h', 'e', 'g'].includes(S.dir)) S.dir = 'h';
+    if (!['h', 'e', 'g', 's'].includes(S.dir)) S.dir = 'h';
     if (!LAYOUTS.some(([k]) => k === S.layout)) S.layout = 'a';
 
     try {
@@ -1070,7 +1128,7 @@ export default {
       if (ds.use) {
         const q = new URLSearchParams(ds.use);
         const d = q.get('d') || 'h';
-        S.dir = ['h', 'e', 'g'].includes(d) ? d : 'h';
+        S.dir = ['h', 'e', 'g', 's'].includes(d) ? d : 'h';
         S.layout = 'a';
         keepS();
         setView('live');

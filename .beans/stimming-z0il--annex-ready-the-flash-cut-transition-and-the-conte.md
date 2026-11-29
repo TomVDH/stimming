@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-29T08:22:38Z
+updated_at: 2026-11-29T09:15:14Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -41,3 +41,5 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 - 2026-11-29: the Sheet view loses its prose; names and verdict tags stay.
 
 - 2026-11-29: the 'to shoot' picture stubs are out of Making of; docs/plans/annex.md says so.
+
+- 2026-11-29: S · Switch off transition (tube collapse to a line, a dot, the emblem); Tom: keep it. Monogram's fault was 'too plain'.
