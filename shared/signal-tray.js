@@ -25,6 +25,7 @@ let styled = false;
  * @property {string} label The name under the tile and in the heading.
  * @property {string} [group] The group name; a new value starts a new group.
  * @property {string | Element} [preview] The tile's picture: an SVG glyph, a webp flipbook or a canvas swatch.
+ * @property {string} [about] One line under the heading's name, such as what the tile does.
  * @property {string} [aria] The tile's spoken name; the label by default.
  * @property {number} [size] The picture's size, 0 to 1, in the well.
  * @property {string} [colour] The tile's own colour, as `--c`.
@@ -53,6 +54,9 @@ export function makeTray(o) {
   const info = h('div', 'sgt-info');
   info.setAttribute('aria-live', 'polite');
   hd.append(info);
+  // A tray whose tiles carry `about` shows it as a line under the name.
+  const about = o.items.some(s => s.about) ? h('div', 'sgt-about') : null;
+  if (about) { hd.classList.add('has-about'); hd.append(about); }
   const ribbon = h('div', 'sgt-ribbon');
   const ladder = h('div', 'sgt-ladder');
   // Page arrows at the ends; each shows only where more lies.
@@ -115,7 +119,9 @@ export function makeTray(o) {
   // The heading names the pointed, focused or current tile.
   function tell(/** @type {TrayItem} */ s = undefined) {
     const cur = s || byValue.get(o.get());
-    if (cur) info.textContent = cur.label;
+    if (!cur) return;
+    info.textContent = cur.label;
+    if (about) about.textContent = cur.about || '';
   }
   function sync() {
     for (const { b, s } of btns) b.setAttribute('aria-pressed', String(s.value === o.get()));

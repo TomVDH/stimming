@@ -93,18 +93,19 @@ A tray shows a toy's pieces as one ribbon of tiles, group by group. Star Chart's
 ```js
 actions: [{ verb: 'star', label, tray: {
   ribbon: true, title: 'Star', closeKey: 'S',
-  options: [{ value, label, group, preview, aria, size, colour }],
+  options: [{ value, label, group, preview, about, aria, size, colour }],
   get: () => current, onPick: v => pick(v), onOpen: on => {},
 } }]
+// The bar's choice opens the same tray: choice: { label, ribbon: true, options, onPick }.
 ```
 
 | Part | Rule |
 |---|---|
 | Glass | The soft glass covers only a band 70 px above the ribbon. Its top 70 px fade in. The stage stays in view above it. |
 | Place | Bottom `calc(var(--pad) + var(--barh) + 14px)`, as every sheet. Centred, 980 px wide at most. |
-| Heading | One line: the name of the pointed, focused or picked tile. |
+| Heading | The name of the pointed, focused or picked tile. An option's `about` adds one line under it. |
 | Tile | A preview slot over the name. The slot holds an SVG glyph, a webp flipbook or a canvas swatch. `size` (0 to 1) scales it in its well. |
-| Picked | The name wears `--acc-fill`, its text `--acc-on`, as a held pick does. Never a literal colour. |
+| Picked | The name is a full-width tab at the frame's foot: `--acc-fill`, its text `--acc-on`, as a held pick does (Tom, 2026-11-28). Never a literal colour. |
 | Hover | The flash box closes in from the sides in 3 frames. |
 | Focus | An ink bar at the name's foot. Never a ring, on a tile or on a page arrow. |
 | Groups | `group` on an option starts a stretch of the ribbon. Its name stands over its first tile, in B612 caps. A wider gap parts the groups. |
@@ -113,11 +114,12 @@ actions: [{ verb: 'star', label, tray: {
 | Keys | Caught at the window while the tray is open; the toy's keys wait. Left and right step, up and down jump a group, Home and End, a letter jumps to the next name, Enter picks, Escape or `closeKey` closes. |
 | Beats | Lands in 5 frames, leaves in 2. A pick holds 2 frames, then the tray leaves. Reduced motion shows and hides at once. |
 
-- The handle: `ui.action(verb).tray` gives `open(on)`, `toggle()`, `isOpen`, `sync()` and `order`. It comes with the Signal bar, so it is null before the bar mounts.
+- A choice with `ribbon: true` opens the tray from its button; a pick sets the choice. No toy catches the `.sg-pick` click.
+- The action's handle: `ui.action(verb).tray` gives `open(on)`, `toggle()`, `isOpen`, `sync()` and `order`. It comes with the Signal bar, so it is null before the bar mounts.
 - The tray is built once and outlives a bar draw: its scroll and open state hold.
 - A tray closed by any input returns focus to the stage.
 - The toy styles only its own preview, such as Star Chart's glyph colour. It never restyles the tray.
-- Star Chart is on it. Sorting, Cauldron, Fruit and Pop field still draw their own trays from a `.sg-pick` click hack. Each moves to the shared tray in its own change.
+- Star Chart and Sorting are on it. Cauldron, Fruit and Pop field still draw their own trays from a `.sg-pick` click hack. Each moves to the shared tray in its own change.
 
 ## Open
 

@@ -29,6 +29,10 @@
 
 /* The heading shows only the tile's name. */
 .sgt-hd { display: flex; justify-content: center; padding: 0 16px 16px; }
+/* With an about line the heading stacks; its height holds as the line changes. */
+.sgt-hd.has-about { flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-height: 72px; box-sizing: border-box; text-align: center; }
+.sgt-about { max-width: 640px; font: 500 14px/1.3 var(--sans, sans-serif); text-shadow: 0 1px 6px #000; }
+@media (max-width: 640px) { .sgt-about { font-size: 13px; } }
 .sgt-info { min-width: 0; max-width: 100%; font-size: clamp(24px, 3.5vw, 36px); line-height: 1.1; letter-spacing: 0.04em; text-align: center; overflow-wrap: anywhere; text-wrap: balance; }
 
 /* The ribbon: one row that scrolls; it never wraps or crowds. */
@@ -106,8 +110,15 @@
 }
 /* Keyboard focus: an ink bar at the name's foot, never a ring. */
 .sgt-tile:focus-visible .sgt-name { opacity: 1; box-shadow: inset 0 -3px 0 var(--fg); }
-/* The picked tile holds the toy's ink, as a held pick does. */
-.sgt-tile[aria-pressed="true"] .sgt-name { opacity: 1; color: var(--acc-on, var(--ink)); background: var(--acc-fill, var(--fg)); -webkit-text-stroke: 0; }
+/* The picked tile holds the toy's ink, as a held pick does.
+   Its name is a full-width tab at the frame's foot (Tom, 2026-11-28). */
+.sgt-tile[aria-pressed="true"] .sgt-name {
+  align-self: stretch; max-width: none; margin: 0 1px -2px; padding-bottom: 3px;
+  display: grid; place-items: center;
+  opacity: 1; color: var(--acc-on, var(--ink)); background: var(--acc-fill, var(--fg)); -webkit-text-stroke: 0;
+}
+/* Keyboard focus on the tab draws its bar in the tab's own ink. */
+.sgt-tile[aria-pressed="true"]:focus-visible .sgt-name { box-shadow: inset 0 -3px 0 var(--acc-on, var(--ink)); }
 
 @media (max-width: 640px) {
   .sgt-tile { --well: 80px; --small: 20px; }

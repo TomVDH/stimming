@@ -545,7 +545,7 @@ One ribbon of tiles, group by group, on a band of soft glass. Star Chart's star 
 - **Glass:** only a band 70 px above the ribbon; its top 70 px fade in. The stage stays in view.
 - **Place:** bottom `calc(var(--pad) + var(--barh) + 14px)`, centred, 980 px wide at most.
 - **Tile:** a preview slot (an SVG glyph, a webp flipbook or a canvas swatch) over the name in Iosevka caps. Group names in B612 caps.
-- **Picked:** the name on `--acc-fill`, text `--acc-on`. Never a literal colour.
+- **Picked:** the name is a full-width tab at the frame's foot, on `--acc-fill`, text `--acc-on` (Tom, 2026-11-28). Never a literal colour.
 - **Hover:** the flash box closes in from the sides. **Focus:** an ink bar at the name's foot, never a ring.
 - **Groups, ends:** a wider gap parts the groups. Page arrows and edge fades show only where more lies.
 - **Motion:** one spring for the wheel, a drag and its throw, touch, keys and arrows. Every move settles on a tile.

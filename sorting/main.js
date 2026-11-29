@@ -7,7 +7,7 @@ import { detail } from '../shared/detail.js';
 import { ALGOS, LIST, shuffled, isSorted } from './algos.js';
 import { makeRenderer, ROD_FLOATS } from './render.js';
 import { makeSound, noteOf } from './sound.js';
-import { makeAlgorithmTray } from './algorithm-tray.js';
+import { algorithmItems } from './algorithm-tray.js';
 mark('libs');
 
 const ID = 'sorting';
@@ -52,7 +52,9 @@ const ui = initPage({ id: ID, bar: {
   choice: {
     label: 'Algorithm',
     value: algo,
-    options: LIST.map(([value, label, group, key]) => ({ value, label, group, ...(key ? { key } : {}) })),
+    // The list opens the shared Bar v3 ribbon tray.
+    ribbon: true,
+    options: algorithmItems(LIST, ALGOS),
     onPick: v => pick(v),
   },
   actions: [
@@ -73,7 +75,6 @@ const ui = initPage({ id: ID, bar: {
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });
-makeAlgorithmTray(stage.closest('.stim-frame') || stage.parentElement, LIST, ALGOS, () => algo, value => ui.choice.set(value, true));
 const kit = audioKit({ keys: new Set([' ', 's', 'S', '1', '2', '3', '4', '5', '6']), sleepMs: 1500 });
 const snd = makeSound(kit);
 const sortBtn = () => document.querySelectorAll('.stim-ui [aria-keyshortcuts="Space"]');

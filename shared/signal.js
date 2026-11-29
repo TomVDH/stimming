@@ -223,19 +223,21 @@ export function mountSignal(id, spec, ui) {
     });
     return el;
   };
+  // A ribbon tray outlives a draw, so its scroll and its open state hold.
+  // Each draw hands it the new button.
+  const ribbonPart = (/** @type {string} */ key, /** @type {HTMLElement} */ b, /** @type {() => any} */ make) => {
+    let tray = ribbons.get(key);
+    if (!tray) { tray = makeTray({ layer, focusBack: stage, ...make() }); ribbons.set(key, tray); }
+    tray.attach(b);
+    b.addEventListener('click', () => tray.toggle());
+    return tray;
+  };
   const actionParts = sheetPart => (spec.actions || []).map(a => {
     const b = btn('sg-act', `<span>${actLabel(a)}</span>`);
     const handle = ui.action(a.verb);
     if (a.tray?.ribbon) {
-      // A ribbon tray outlives a draw, so its scroll and its open state hold.
-      let tray = ribbons.get(a.verb);
-      if (!tray) {
-        tray = makeTray({ layer, focusBack: stage, title: a.tray.title || actLabel(a).replace(/<[^>]+>/g, '').trim(),
-          items: a.tray.options, get: a.tray.get, onPick: a.tray.onPick, onOpen: a.tray.onOpen, closeKey: a.tray.closeKey });
-        ribbons.set(a.verb, tray);
-      }
-      tray.attach(b);
-      b.addEventListener('click', () => tray.toggle());
+      const tray = ribbonPart(`act:${a.verb}`, b, () => ({ title: a.tray.title || actLabel(a).replace(/<[^>]+>/g, '').trim(),
+        items: a.tray.options, get: a.tray.get, onPick: a.tray.onPick, onOpen: a.tray.onOpen, closeKey: a.tray.closeKey }));
       if (handle) handle.tray = tray;
     } else if (a.tray) {
       // A tray action opens its options in a sheet; a pick goes to the toy.
@@ -410,8 +412,15 @@ export function mountSignal(id, spec, ui) {
       // Four options or fewer show in a row; a narrow stage folds them into the list.
       const seg = options.length <= 4 ? segPart(options, () => ui.choice.value, v => ui.choice.set(v, true), 'sg-wide') : null;
       const pick = btn(seg ? 'sg-pick sg-narrow' : 'sg-pick', '', spec.choice.label);
-      const sheet = sheetPart('sg-sheet--pick', spec.choice.label || 'Pick', pick);
-      sheet.el.append(gridPart(() => sheet.open(false)));
+      // choice.ribbon opens the shared ribbon tray in place of the grid.
+      if (spec.choice.ribbon) {
+        const tray = ribbonPart('choice', pick, () => ({ title: spec.choice.label || 'Pick', items: options, closeKey: spec.choice.closeKey,
+          get: () => ui.choice.value, onPick: v => { ui.choice.set(v, true); sync(); } }));
+        syncers.push(() => { if (tray.isOpen) tray.sync(); });
+      } else {
+        const sheet = sheetPart('sg-sheet--pick', spec.choice.label || 'Pick', pick);
+        sheet.el.append(gridPart(() => sheet.open(false)));
+      }
       let last;
       syncers.push(() => {
         const o = cur();
