@@ -777,11 +777,38 @@ vec2 sdCarrot(vec3 p, float s) {
   }
   return d < l ? vec2(d, 0.0) : vec2(l, 1.0);
 }
+// Where the onion's outer skin has flaked off: 1 shows the flesh.
+float onionPeel(vec3 p) {
+  float n = noise3(p * vec3(9.0, 15.0, 15.0) + 3.0);
+  return smoothstep(0.6, 0.66, n) * smoothstep(0.11, 0.02, p.x) * smoothstep(-0.14, -0.07, p.x);
+}
 vec2 sdOnion(vec3 p, float s) {
-  float d = sdEll(p, vec3(0.16, 0.14, 0.145) + s);
-  d = smin(d, sdRCone(p, vec3(0.1, 0.0, 0.0), vec3(0.23, 0.01, 0.0), 0.055, 0.01), 0.05);
-  d = smin(d, sdEll(p - vec3(-0.16, 0.0, 0.0), vec3(0.02, 0.035, 0.035)), 0.02);
-  return vec2(d, 0.0);
+  // A squat bulb that draws to a point at the neck.
+  float tx = clamp(p.x / 0.16, -1.0, 1.0), rr = 1.0 - 0.2 * max(tx, 0.0) * max(tx, 0.0);
+  float d = sdEll(vec3(p.x, p.yz / rr), vec3(0.155, 0.135, 0.14) + s) * rr * 0.9;
+  // Soft ridges run pole to pole over the layers.
+  float a = atan(p.z, p.y);
+  d -= 0.0025 * cos(a * 7.0 + p.x * 6.0);
+  // The papery outer skin stands a little proud of the flesh.
+  d += 0.003 * onionPeel(p);
+  // The neck: a twisted, tapering stalk of dry skin.
+  d = smin(d, sdRCone(p, vec3(0.1, 0.0, 0.0), vec3(0.225, 0.012, 0.004), 0.05, 0.011), 0.045);
+  // Two dry flaps split at the neck's end.
+  vec3 f = p - vec3(0.24, 0.016, 0.0);
+  f.xy = rot2(-0.3) * f.xy;
+  d = min(d, sdEll(f - vec3(0.0, 0.0, 0.008), vec3(0.028, 0.004, 0.011)));
+  d = min(d, sdEll(f - vec3(0.004, -0.004, -0.009), vec3(0.024, 0.004, 0.01)));
+  // The root plate, a low disc at the base.
+  d = smin(d, sdEll(p - vec3(-0.148, 0.0, 0.0), vec3(0.014, 0.042, 0.042)), 0.02);
+  // A tuft of short, wiry roots.
+  float r = 9.0;
+  for (int i = 0; i < 6; i++) {
+    float ang = float(i) * 1.047 + 0.4 * sin(float(i) * 2.3);
+    vec3 o = vec3(-0.158, 0.018 * cos(ang), 0.018 * sin(ang));
+    vec3 e = o + vec3(-0.03 - 0.008 * sin(float(i) * 4.1), 0.022 * cos(ang + 0.5), 0.022 * sin(ang + 0.5));
+    r = min(r, sdCap(p, o, e, 0.0045));
+  }
+  return d < r ? vec2(d, 0.0) : vec2(r, 1.0);
 }
 vec2 sdFish(vec3 p, float s) {
   float d = smin(sdEll(p - vec3(0.05, 0.0, 0.0), vec3(0.25, 0.055 + s, 0.115 + s)), sdEll(p - vec3(-0.19, 0.0, 0.0), vec3(0.13, 0.028, 0.055)), 0.07);
@@ -2278,12 +2305,30 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       rough = mix(mix(0.34, 0.5, g), 0.15, cook);
     }
   } else if (k == 1) {
-    // Papery copper skin with dark lengthwise veins.
-    float st = 0.5 + 0.5 * sin(atan(p.y, p.z) * 24.0 + wob * 3.0);
-    c = mix(lch(0.66, 0.12, 72.0), lch(0.52, 0.12, 52.0), smoothstep(0.6, 1.0, st) * 0.7);
-    c *= 0.93 + 0.14 * noise3(p * vec3(5.0, 26.0, 26.0));
+    if (m > 0.5) {
+      // Roots: dry, grey-tan wire.
+      c = lch(0.6, 0.04, 78.0) * (0.85 + 0.2 * wob);
+      rough = 0.7;
+    } else {
+      // Papery copper skin with dark streaks that run pole to pole.
+      float st = 0.5 + 0.5 * sin(atan(p.y, p.z) * 26.0 + wob * 3.0 + p.x * 8.0);
+      c = mix(lch(0.64, 0.13, 68.0), lch(0.48, 0.12, 50.0), smoothstep(0.55, 1.0, st) * 0.75);
+      c *= 0.9 + 0.18 * noise3(p * vec3(5.0, 30.0, 30.0));
+      // The neck and the root plate are drier and browner.
+      c = mix(c, lch(0.5, 0.08, 62.0), smoothstep(0.1, 0.2, p.x) * 0.7);
+      c = mix(c, lch(0.42, 0.06, 60.0), smoothstep(-0.13, -0.155, p.x) * 0.8);
+      rough = 0.42;
+      // Where the skin has flaked off, the flesh shows: pale, glossy, a blush of yellow.
+      float pl = onionPeel(p);
+      vec3 flesh = lch(0.88, 0.06, 98.0) * (0.95 + 0.08 * sin(atan(p.y, p.z) * 7.0));
+      c = mix(c, flesh, pl);
+      rough = mix(rough, 0.18, pl);
+      // The torn edge of the skin is a thin, dark line.
+      c *= 1.0 - 0.4 * pl * (1.0 - pl) * 4.0;
+    }
+    // Cooked, it all turns soft, pale and glossy.
     c = mix(c, lch(0.86, 0.04, 95.0), smoothstep(0.25, 0.9, cook));
-    rough = mix(0.45, 0.14, cook);
+    rough = mix(rough, 0.14, cook);
   } else if (k == 2) {
     c = mix(lch(0.9, 0.012, 240.0), lch(0.44, 0.05, 235.0), smoothstep(-0.06, 0.08, p.z));
     c *= 0.95 + 0.06 * sin(p.x * 120.0 + p.z * 60.0) * smoothstep(-0.03, 0.05, p.z);
