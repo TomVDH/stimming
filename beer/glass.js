@@ -37,7 +37,7 @@ export function rimMaterial(uLamp, uGYb) {
 }
 export function glassMaterials(env, u) {
   const base = {
-    color: 0xffffff, metalness: 0, roughness: 0.055, transmission: 1, ior: 2, dispersion: 0.8,
+    color: 0xffffff, metalness: 0, roughness: 0.055, transmission: 1, ior: 2, dispersion: 0,
     specularIntensity: 0.36, envMap: env, envMapIntensity: 1.15,
     attenuationColor: new THREE.Color(0.9, 0.97, 0.94), attenuationDistance: 6,
   };
@@ -46,12 +46,121 @@ export function glassMaterials(env, u) {
   // Values from Tom's Dev tuning, 2026-11-29: a high IOR, a weak lens.
   const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.1, side: THREE.DoubleSide,
     attenuationColor: new THREE.Color(0.9, 0.95, 0.93), attenuationDistance: 10 });
+  // The wall trace's controls, shared by the shell and the foot.
+  const trace = { uTrace: { value: 0.48 }, uBehind: { value: 9.1 }, uGtDs: { value: 0.14 } };
   if (u) wetWall(shell, u);
   // The foot and the stem are solid, clear glass.
   const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 2, envMapIntensity: 1.02, attenuationDistance: 44 });
   // The studio turn sets where the softboxes lie on the bowl.
   for (const m of [shell, solid]) m.envMapRotation.y = -0.4;
-  return { shell, solid };
+  if (u) {
+    const wet = shell.onBeforeCompile;
+    shell.onBeforeCompile = sh => { wet(sh); traceWall(sh, u, trace); };
+    solid.customProgramCacheKey = () => 'beer-glass-solid';
+    solid.onBeforeCompile = sh => traceWall(sh, u, trace);
+  }
+  return { shell, solid, trace };
+}
+
+// The real wall: each view ray goes through the glass profile, face to face.
+// The ray bends where it enters, crosses the glass, and bends where it leaves.
+// Then it runs on through the air to the next glass or to uBehind cm.
+// The profile texture holds the outer and inner radius and their slopes.
+const TRACE = `
+uniform sampler2D uGP;
+uniform float uGH, uGtYb, uTrace, uBehind, uGtDs;
+vec4 gtProf(float y) { return texture2D(uGP, vec2(y / 26.0, 0.5)); }
+// True where a point in the glass frame lies in the glass.
+bool gtIn(vec3 p) {
+  if (p.y < 0.0 || p.y > uGH) return false;
+  vec4 g = gtProf(p.y);
+  float r = length(p.xz);
+  return r < g.x && r >= g.y;
+}
+// The glass's outward normal at a surface point.
+vec3 gtNormal(vec3 p) {
+  if (p.y < 0.03) return vec3(0.0, -1.0, 0.0);
+  vec4 g = gtProf(p.y);
+  float r = length(p.xz);
+  vec3 rh = vec3(p.x, 0.0, p.z) / max(r, 1e-4);
+  // Slopes over half a centimetre: the sampled outline has small bumps.
+  vec4 s = (gtProf(p.y + uGtDs) - gtProf(max(p.y - uGtDs, 0.0))) / (2.0 * uGtDs);
+  // The inner wall faces the bowl; the outer wall faces the room.
+  if (g.y > 0.0 && r < 0.5 * (g.x + g.y)) return normalize(-rh + vec3(0.0, s.y, 0.0));
+  return normalize(rh - vec3(0.0, s.x, 0.0));
+}
+bool gtDone = false;
+vec3 gtExit, gtDir, gtN;
+float gtLen = 0.0, gtAir = 0.0, gtIor = 1.5;
+void gtTrace(vec3 n, vec3 v, float ior, mat4 mm) {
+  gtDone = true;
+  gtIor = ior;
+  mat4 inv = inverse(mm);
+  vec3 p = (inv * vec4(vWorldPosition, 1.0)).xyz;
+  vec3 d = normalize(mat3(inv) * refract(-v, normalize(n), 1.0 / ior));
+  // Thin bowl glass takes fine steps; the solid stem takes coarse ones.
+  float h = p.y > uGtYb ? 0.02 : 0.05;
+  p += d * 0.004;
+  gtExit = p; gtDir = d; gtN = -d;
+  for (int b = 0; b < 3; b++) {
+    vec3 a = p, c = p;
+    bool left = false;
+    for (int k = 0; k < 160; k++) {
+      c = a + d * h;
+      if (!gtIn(c)) { left = true; break; }
+      a = c;
+      gtLen += h;
+    }
+    if (!left) break;
+    for (int k = 0; k < 6; k++) {
+      vec3 m = 0.5 * (a + c);
+      if (gtIn(m)) a = m; else c = m;
+    }
+    vec3 N = gtNormal(c);
+    gtExit = c; gtDir = d; gtN = N;
+    // Light leaves the glass, unless it meets the face too steeply.
+    if (dot(refract(d, N, ior), refract(d, N, ior)) > 0.0) break;
+    d = reflect(d, N);
+    p = a;
+  }
+  // Into the room, the ray runs uBehind cm.
+  // Into the bowl, it runs to the far wall or out of the mouth.
+  vec3 t = refract(gtDir, gtN, ior);
+  if (dot(t, t) < 1e-6) t = reflect(gtDir, gtN);
+  gtAir = uBehind;
+  vec4 ge = gtProf(gtExit.y);
+  if (ge.y > 0.0 && length(gtExit.xz) < 0.5 * (ge.x + ge.y)) {
+    vec3 q = gtExit;
+    for (int k = 1; k <= 80; k++) {
+      q += t * 0.15;
+      // A radius test cannot step over the thin far wall.
+      if (q.y > uGH || length(q.xz) >= gtProf(q.y).y) { gtAir = 0.15 * float(k); break; }
+    }
+  }
+}
+vec3 getVolumeTransmissionRay( const in vec3 n, const in vec3 v, const in float thickness, const in float ior, const in mat4 modelMatrix ) {
+  vec3 old = getVolumeTransmissionRay0(n, v, thickness, ior, modelMatrix);
+  if (uTrace < 0.001) return old;
+  if (!gtDone) gtTrace(n, v, ior, modelMatrix);
+  // All colours leave at one angle: the wall shows no colour fringes.
+  vec3 t = refract(gtDir, gtN, gtIor);
+  if (dot(t, t) < 1e-6) t = reflect(gtDir, gtN);
+  vec3 end = (modelMatrix * vec4(gtExit + normalize(t) * gtAir, 1.0)).xyz;
+  return mix(old, end - vWorldPosition, uTrace);
+}
+float gtAtt(vec3 ray) { return mix(length(ray), gtLen, uTrace); }
+`;
+// Puts the wall trace in place of three's one-step transmission ray.
+function traceWall(sh, u, trace) {
+  sh.uniforms.uGP = u.uGP;
+  sh.uniforms.uGH = u.uGH;
+  sh.uniforms.uGtYb = u.uGYb;
+  Object.assign(sh.uniforms, trace);
+  const chunk = THREE.ShaderChunk.transmission_pars_fragment
+    .replace('vec3 getVolumeTransmissionRay(', 'vec3 getVolumeTransmissionRay0(')
+    .replace('float applyIorToRoughness(', TRACE + '\nfloat applyIorToRoughness(')
+    .replaceAll('volumeAttenuation( length( transmissionRay )', 'volumeAttenuation( gtAtt( transmissionRay )');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <transmission_pars_fragment>', chunk);
 }
 // The cold wall below the beer level: fog, beads and runs from the shared wet pane.
 // The drops bend the normal, so the real refraction and the studio show them.
