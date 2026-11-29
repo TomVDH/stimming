@@ -1,11 +1,11 @@
 ---
 # stimming-8qyv
 title: 'Wafer hunt: a wide wafer strip of real chip layouts with hidden doodles (Lab)'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-27T19:51:16Z
-updated_at: 2026-11-29T21:33:27Z
+updated_at: 2026-11-29T21:34:42Z
 ---
 
 Tom (2026-11-27): improve on the agy and Kimi Doodle Hunt builds. A long, wide, expansive semiconductor field based on actual chips, with doodles hidden in it. Pick: a wafer strip with real-layout hero dies.
@@ -51,3 +51,12 @@ Tom (2026-11-27): improve on the agy and Kimi Doodle Hunt builds. A long, wide, 
 
   [x] v4: 2b. speckle islands step along the 24 micron cell rows; grain runs along the rows
   [x] v4: 6. one field colour inside cell runs and in the gaps at deep zoom
+
+## Summary of Changes
+
+v4 (2026-11-29), checked side by side against a 130 nm die photo and wafer photos; Tom: the look holds up.
+- Camera grade: less lamp correction, saturation, deep blacks, S curve, split tone (navy field, gold metal).
+- Logic: cell islands stepped along 24 micron rows, fixed rainbow speckle along the rows, navy field throughout.
+- Top-metal power grid: gold straps and a core ring per generated die.
+- Zoomed out: blocks average by type, the rainbow tints the dies, far speckle averages to one tone.
+- Optics: a dark line about 0.35 microns wide on every step edge past about 100x.
