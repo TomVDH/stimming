@@ -15,7 +15,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { padding: 0; font: 500 14px/1.35 var(--sans); }
-body { display: grid; grid-template-columns: 1fr 300px; grid-template-rows: auto auto minmax(0, 1fr); }
+body { display: grid; grid-template-columns: 1fr 360px; grid-template-rows: auto auto minmax(0, 1fr); }
 /* The desk's bar and facts line span both columns. */
 body > .top, body > .facts { grid-column: 1 / -1; padding-inline: clamp(16px, 2.5vw, 48px); }
 body > .facts { padding-block: 10px; border-bottom: 1px solid var(--line); }
@@ -28,7 +28,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .side.a { left: 12px; } .side.b { right: 12px; }
 .split { position: absolute; top: 0; bottom: 0; width: 22px; margin-left: -11px; cursor: ew-resize; touch-action: none; }
 .split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 10px; width: 2px; background: oklch(1 0 0 / 0.55); }
-aside { overflow: auto; border-left: 1px solid var(--line); padding: 12px 14px 24px; }
+aside { overflow: auto; border-left: 1px solid var(--line); padding: 8px 18px 24px; }
 h1 { margin: 0 0 8px; font: 800 20px/1 "B612", var(--sans); letter-spacing: -0.01em; }
 h2 { margin: 20px 0 8px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 p.note { color: var(--muted); margin: 0 0 6px; }
@@ -36,11 +36,25 @@ p.note { color: var(--muted); margin: 0 0 6px; }
 .row span { color: var(--muted); }
 .row output { text-align: right; font: 500 12px/1 var(--slab); }
 .row.wide { grid-template-columns: 78px 1fr; }
+.ctl select { margin: 4px 0; }
 input[type=range] { width: 100%; accent-color: var(--acc); }
 select { width: 100%; font: inherit; color: var(--fg); background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
-.seg { display: flex; gap: 4px; flex-wrap: wrap; }
-.seg button { font: inherit; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
-.seg button[aria-pressed=true] { color: var(--fg); border-color: var(--fg); }
+.seg { display: flex; flex-wrap: wrap; align-items: center; margin-left: -9px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+/* Choices are Bar v3 words: the flash box closes in on hover and on the pressed one. */
+.seg button { appearance: none; position: relative; isolation: isolate; height: 32px; padding: 0 9px; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
+.seg button::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+.seg button:hover::before, .seg button[aria-pressed=true]::before { clip-path: inset(0 0); }
+.seg button:hover, .seg button[aria-pressed=true] { color: var(--bg); }
+.seg button:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
+@media (prefers-reduced-motion: reduce) { .seg button::before { transition: none; } }
+/* The desk's control grid: a 48 px label column, a row per concern. */
+.ctl { display: grid; margin-bottom: 8px; }
+.ctl > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.ctl > .r[hidden] { display: none; }
+.ctl > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.ctl .row { margin: 6px 0; }
+.ctl .note { margin: 2px 0 6px; font-size: 12px; }
+.ctl .read { margin: 4px 0 6px; }
 pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted); background: var(--well); padding: 8px; border-radius: 6px; margin: 0; }
 .diff { margin-top: 8px; font: 500 12px/1.3 var(--slab); }
 .diff.ok { color: var(--good); } .diff.off { color: var(--warn); }
@@ -129,53 +143,45 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 <aside>
   <div id="pStack">
     <p class="note">One window, every shared shader. Switch each on or off. Drag the light.</p>
-    <h2>Look</h2>
-    <div class="seg" id="looks"></div>
-    <div class="seg" style="margin-top:6px"><button id="pause" aria-pressed="false">Pause</button></div>
-    <h2>Scene</h2>
-    <div class="seg" id="scene"><button data-v="harbour" aria-pressed="true">Harbour</button><button data-v="sea" aria-pressed="false">Open sea</button></div>
-    <h2>Weather</h2>
-    <label class="row"><span>Dry to storm</span><input type="range" id="wx" min="0" max="1" step="0.01" value="0.5"><output id="wxOut">0.5</output></label>
-    <h2>Quality</h2>
-    <div class="seg" id="qual"><button data-v="standard" aria-pressed="false">Standard</button><button data-v="high" aria-pressed="false">High</button></div>
-    <div class="seg" style="margin-top:6px"><button id="slow" aria-pressed="false">Act as a slow device</button></div>
-    <p class="note" id="perf" style="margin-top:6px"></p>
+    <!-- Controls: the desk's grid, one labelled row per concern. -->
+    <div class="ctl">
+    <div class="r"><span class="lab">Look</span><div><div class="seg" id="looks"></div><div class="seg"><button id="pause" aria-pressed="false">Pause</button></div></div></div>
+    <div class="r"><span class="lab">Scene</span><div class="seg" id="scene"><button data-v="harbour" aria-pressed="true">Harbour</button><button data-v="sea" aria-pressed="false">Open sea</button></div></div>
+    <div class="r"><span class="lab">Sky</span><label class="row"><span>Dry to storm</span><input type="range" id="wx" min="0" max="1" step="0.01" value="0.5"><output id="wxOut">0.5</output></label></div>
+    <div class="r"><span class="lab">GPU</span><div><div class="seg" id="qual"><button data-v="standard" aria-pressed="false">Standard</button><button data-v="high" aria-pressed="false">High</button></div><div class="seg"><button id="slow" aria-pressed="false">Act as a slow device</button></div><p class="note" id="perf"></p></div></div>
+    </div>
     <h2>Shaders</h2>
     <div id="cards"></div>
   </div>
   <div id="pBench" hidden>
     <p class="note">One module on its own test scene. The post chain runs at module defaults.</p>
-    <div id="benchDay">
-      <h2>Ease to a preset</h2>
+    <div class="ctl">
+    <div class="r" id="benchDay"><span class="lab">Ease</span><div>
       <div class="seg" id="presets"></div>
       <div class="read" id="dread"></div>
-    </div>
-    <div id="benchCloud" hidden>
-      <h2>Phase</h2>
-      <canvas id="plot" width="600" height="160" style="position:static;width:100%;height:80px;cursor:default"></canvas>
+    </div></div>
+    <div class="r" id="benchCloud" hidden><span class="lab">Phase</span><div>
+      <canvas id="plot" width="600" height="160" style="position:static;width:100%;height:80px;margin-top:8px;cursor:default"></canvas>
       <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Amber</span>: the lab phase. Grey: clPhase() as shipped. Log scale, 0° to 180°.</p>
       <div class="read" id="cread"></div>
-    </div>
-    <div id="benchPf" hidden>
-      <h2>Drops</h2>
+    </div></div>
+    <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
       <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
+    </div>
     </div>
     <div id="benchCard"></div>
   </div>
   <div id="pCheck" hidden>
   <p class="note">A is a toy's own copy. B is the shared module. Drag the light. Drag the line to move the split.</p>
-  <h2>Effect</h2>
-  <div class="row wide"><span>Effect</span><select id="fx"></select></div>
-  <div class="row wide"><span>Copy (A)</span><select id="preset"></select></div>
-  <div class="row wide"><span>Side B runs in</span><div class="seg" id="bmode"><button data-v="raw" aria-pressed="true">Raw WebGL2</button><button data-v="three" aria-pressed="false">three.js</button></div></div>
-  <div class="row wide"><span>View</span><div class="seg" id="vmode"><button data-v="0" aria-pressed="true">Split</button><button data-v="1" aria-pressed="false">Difference × 32</button></div></div>
-  <div class="diff" id="diff"></div>
-  <div class="err" id="err"></div>
-  <div class="seg" style="margin-top:8px"><button id="check">Check all copies</button></div>
-  <pre id="checkOut" hidden></pre>
-  <h2>Scene</h2>
-  <div class="row wide"><span>Backdrop</span><select id="back"></select></div>
-  <div class="row wide"><span>Light</span><select id="light"></select></div>
+  <div class="ctl">
+  <div class="r"><span class="lab">Effect</span><select id="fx"></select></div>
+  <div class="r"><span class="lab">A</span><select id="preset" title="The toy's own copy"></select></div>
+  <div class="r"><span class="lab">B</span><div class="seg" id="bmode"><button data-v="raw" aria-pressed="true">Raw WebGL2</button><button data-v="three" aria-pressed="false">three.js</button></div></div>
+  <div class="r"><span class="lab">View</span><div class="seg" id="vmode"><button data-v="0" aria-pressed="true">Split</button><button data-v="1" aria-pressed="false">Difference × 32</button></div></div>
+  <div class="r"><span class="lab">Back</span><select id="back"></select></div>
+  <div class="r"><span class="lab">Light</span><select id="light"></select></div>
+  <div class="r"><span class="lab">Check</span><div><div class="seg"><button id="check">Check all copies</button></div><div class="diff" id="diff"></div><div class="err" id="err"></div><pre id="checkOut" hidden></pre></div></div>
+  </div>
   <h2>Both sides</h2>
   <div id="knobs"></div>
   <h2 id="bOnlyH">Side B only</h2>
@@ -1421,6 +1427,7 @@ function setMode(v) {
   for (const x of $('mode').children) x.setAttribute('aria-pressed', String(x.dataset.v === v));
   $('pStack').hidden = v !== 'stack'; $('pCheck').hidden = v !== 'check'; $('pBench').hidden = v !== 'bench';
   localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId }));
+  history.replaceState(null, '', v === 'bench' ? `?m=${benchId}` : location.pathname);
   if (v === 'bench') benchPanel(); else bar();
   tags(); touch();
 }
@@ -1451,7 +1458,6 @@ function bar() {
 function go(k) {
   if (!ORDER.includes(k)) return;
   benchId = k;
-  history.replaceState(null, '', `?m=${k}`);
   $('picker').hidePopover?.();
   setMode('bench');
 }
@@ -1527,7 +1533,7 @@ function benchPanel() {
   // The post cards: which parts run, and the output curve.
   if (m.post) {
     const on = document.createElement('div');
-    on.className = 'seg'; on.style.margin = '2px 0 8px';
+    on.className = 'seg'; on.style.margin = '2px 0 8px -9px';
     on.replaceChildren(...['glow', 'grade', 'output'].map(k => {
       const b = document.createElement('button');
       b.textContent = BENCH[k].name; b.setAttribute('aria-pressed', String(postOn[k]));
@@ -1539,7 +1545,7 @@ function benchPanel() {
   // A module with two calls: the call picks which knobs show.
   if (m.calls) {
     const seg = document.createElement('div');
-    seg.className = 'seg'; seg.style.margin = '2px 0 8px';
+    seg.className = 'seg'; seg.style.margin = '2px 0 8px -9px';
     seg.replaceChildren(...m.calls.map(([k, l]) => {
       const b = document.createElement('button');
       b.textContent = l; b.setAttribute('aria-pressed', String(bval[benchId].call === k));
