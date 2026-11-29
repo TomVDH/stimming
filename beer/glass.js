@@ -421,8 +421,14 @@ void main() {
       a = texture2D(uLogoTex, q).a * 0.9;
       float diff = 0.3 + 0.7 * max(dot(n, k), 0.0);
       col = uLogoCol * (0.1 + 0.7 * diff) + uLamp * uLogoCol * 0.12;
+      // A z of 3 marks a full-colour print: the art's own colours.
+      if (uLogo.z > 2.5) {
+        vec4 t = texture2D(uLogoTex, q);
+        col = pow(t.rgb, vec3(2.2)) * (0.15 + 0.75 * diff) + uLamp * 0.04;
+        a = t.a * 0.95;
+      }
       // A z of 2 marks a metal print: the badge mesh draws it.
-      if (uLogo.z > 1.5) a = 0.0;
+      else if (uLogo.z > 1.5) a = 0.0;
     }
   }
   if (uMetal.a > 0.5) {

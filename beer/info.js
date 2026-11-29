@@ -35,6 +35,33 @@ const INFO = {
     sources: [['Duvel Moortgat Brewery', 'https://en.wikipedia.org/wiki/Duvel_Moortgat_Brewery'], ['Duvel (bier)', 'https://nl.wikipedia.org/wiki/Duvel_(bier)']],
     mark: 'Duvel is a trademark of Duvel Moortgat. A fan’s tribute, with love from Belgium.',
   },
+  'westmalle-tripel': {
+    // Westmalle's logo, in full colour.
+    logo: './tex/westmalle-logo.webp', pic: true, name: 'Westmalle',
+    red: '#c8202f', cream: '#fbf3dc', head: '#e9c547',
+    type: 'Trappist tripel',
+    rows: [['Strength', '9.5% vol'], ['Colour', 'Golden blond'], ['Brewery', 'Westmalle Abbey, Malle'], ['Since', '1934'], ['Bottle', '33 cl and 75 cl']],
+    sections: [
+      { head: ['The beer', 'Het bier'], text: [
+        'Westmalle Tripel is a strong golden ale of 9.5 percent. The monks first brewed it in 1934, and the recipe has stayed the same since 1956.',
+        'It is brewed from light pilsner malts and pale candy sugar, and hopped with Styrian Goldings, Saaz and German varieties.',
+        'It ferments a second time in the bottle, for about three weeks. The English article calls it the first golden strong pale ale to carry the name Tripel.',
+      ] },
+      { head: ['The pour', 'Het inschenken'], text: [
+        'Here the bottle comes in with its cream cap on. Lever it off, and the beer pours into a wide chalice under a head of about three centimetres.',
+        'Leave the last of the beer in the bottle: the yeast rests there.',
+      ] },
+      { head: ['The glass', 'Het glas'], text: [
+        'Here it is a chalice: a wide, round bowl on a stem, with the abbey’s red crest printed on the bowl.',
+      ] },
+      { head: ['The abbey', 'De abdij'], text: [
+        'The beer comes from the Trappist abbey of Our Lady of the Sacred Heart, at Westmalle in Malle, in the province of Antwerp. The community was founded on 6 June 1794.',
+        'The monks brewed their first beer in 1836 and began to sell it in 1856.',
+      ] },
+    ],
+    sources: [['Westmalle Brewery', 'https://en.wikipedia.org/wiki/Westmalle_Brewery'], ['Westmalle Tripel', 'https://nl.wikipedia.org/wiki/Westmalle_Tripel']],
+    mark: 'Westmalle is a trademark of the Westmalle Abbey brewery. A fan’s tribute, with love from Belgium.',
+  },
 };
 
 const CSS = `
@@ -43,12 +70,13 @@ const CSS = `
 .bi.art { top: 6%; bottom: 14%; pointer-events: auto; }
 .bi .col { max-height: 100%; overflow: auto; padding-right: 8px; scrollbar-width: thin; }
 .bi .logo { display: block; height: 52px; width: 172px; background: var(--bi-red); -webkit-mask: var(--bi-logo) left center / contain no-repeat; mask: var(--bi-logo) left center / contain no-repeat; }
+.bi .logo.pic { height: 88px; width: 150px; background: var(--bi-logo) left center / contain no-repeat; -webkit-mask: none; mask: none; }
 .bi .type { margin: 6px 0 12px; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; }
 .bi .nl { display: block; opacity: 0.6; letter-spacing: 0.08em; font-size: 11px; }
 .bi .row { display: flex; gap: 12px; padding: 3px 0; border-top: 1px solid rgba(251, 248, 239, 0.12); }
 .bi .row b { width: 84px; flex: none; font-weight: 600; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.62; padding-top: 2px; }
 /* Small type in Duvel red is hard to read on near-black: headings take a lifted red. */
-.bi h3 { margin: 20px 0 6px; font: 700 15px/1.2 Gabarito, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #f04a4f; }
+.bi h3 { margin: 20px 0 6px; font: 700 15px/1.2 Gabarito, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bi-head, #f04a4f); }
 .bi h3 .nl { color: var(--bi-cream); }
 .bi p { margin: 0 0 9px; }
 .bi .src, .bi .mark { font-size: 11px; opacity: 0.7; margin-top: 14px; }
@@ -103,13 +131,14 @@ export function makeInfo(stage) {
     box.style.setProperty('--bi-red', I.red);
     box.style.setProperty('--bi-cream', I.cream);
     box.style.setProperty('--bi-logo', `url("${I.logo}")`);
+    if (I.head) box.style.setProperty('--bi-head', I.head);
     box.setAttribute('role', art ? 'dialog' : 'status');
     box.setAttribute('aria-label', 'About the beer');
     const col = h('div', 'col'), lines = [];
     const add = el => { el.classList.add('ln'); lines.push(el); col.append(el); return el; };
-    const logo = add(h('span', 'logo'));
+    const logo = add(h('span', I.pic ? 'logo pic' : 'logo'));
     logo.setAttribute('role', 'img');
-    logo.setAttribute('aria-label', 'Duvel');
+    logo.setAttribute('aria-label', I.name || 'Duvel');
     add(both(h('div', 'type'), I.type));
     for (const [k, v] of I.rows) { const r = add(h('div', 'row')); r.append(h('b', null, k), h('span', null, v)); }
     if (art) {

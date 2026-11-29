@@ -94,6 +94,8 @@ import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
 // The three beers in work come first.
 const FIRST = ['duvel', 'kwak', 'averbode'];
 const BEERS = [...FIRST.map(id => ALL_BEERS.find(b => b.id === id)), ...ALL_BEERS.filter(b => !FIRST.includes(b.id))];
+// The tray holds the detailed beers; the list grows to five, one beer at a time.
+const FIVE = ['duvel', 'westmalle-tripel'];
 
 const stage = document.getElementById('stage');
 
@@ -179,7 +181,7 @@ function glassTune(id, v) {
 }
 const ui = initPage({ id: 'beer', bar: {
   // Duvel only for now (Tom, 2026-11-29); the other beers stay in the catalogue.
-  choice: { label: 'Beer', value: beer.id, options: BEERS.filter(b => b.id === 'duvel').map(b => ({ value: b.id, label: b.name })), onPick: v => { setBeer(v); live(); } },
+  choice: { label: 'Beer', value: beer.id, options: BEERS.filter(b => FIVE.includes(b.id)).map(b => ({ value: b.id, label: b.name })), onPick: v => { setBeer(v); info.set(v); live(); } },
   slider: { label: 'Fizz', min: 0, max: 1, step: 0.01, value: fizz, onInput: v => { fizz = v; live(); } },
   actions: [
     { verb: 'pour', label: 'Pour', key: 'P', onPress: () => act.pour() },
@@ -489,6 +491,8 @@ let logoTex = null;
 const LOGOS = {
   // Duvel's own wordmark (Duvel Moortgat), printed in rose gold.
   duvel: { col: '#E3A58C', metal: true, w: 5.0, at: 0.6, img: './tex/duvel-logo.png' },
+  // Westmalle's crest, printed in its own colours.
+  'westmalle-tripel': { col: '#FFFFFF', rgb: true, w: 8.5, at: 0.62, img: './tex/westmalle-crest.webp' },
   kwak: { col: '#F4F1EA', w: 6.2, at: 0.8, draw(c) {
     c.font = 'italic 700 150px "Snell Roundhand", "Brush Script MT", Georgia, serif'; c.fillText('Pauwel Kwak', 512, 235);
     c.lineWidth = 7; c.beginPath(); c.moveTo(150, 345); c.bezierCurveTo(380, 395, 640, 300, 880, 350); c.stroke();
@@ -510,10 +514,14 @@ function drawLogo(b, G) {
   if (L.img) {
     // The artwork loads once; the print draws again when it arrives.
     if (!L.pic) { L.pic = new Image(); L.pic.onload = () => { if (beer === b) drawLogo(b, G); }; L.pic.src = L.img; }
-    if (L.pic.complete && L.pic.naturalWidth) c.drawImage(L.pic, 0, 0, 1024, 512);
+    // The art fits the canvas and keeps its shape.
+    if (L.pic.complete && L.pic.naturalWidth) {
+      const k = Math.min(1024 / L.pic.naturalWidth, 512 / L.pic.naturalHeight), w = L.pic.naturalWidth * k, h = L.pic.naturalHeight * k;
+      c.drawImage(L.pic, 512 - w / 2, 256 - h / 2, w, h);
+    }
   } else L.draw(c);
   logoTex.needsUpdate = true;
-  u.uLogo.value.set(G.ybot + L.at * (G.h - G.ybot), L.w, L.metal ? 2 : 1);
+  u.uLogo.value.set(G.ybot + L.at * (G.h - G.ybot), L.w, L.metal ? 2 : L.rgb ? 3 : 1);
   if (glassBadge) glassBadge.visible = !!L.metal;
   u.uLogoCol.value.set(...hexLin(L.col));
 }
@@ -521,7 +529,11 @@ const labCanvas = document.createElement('canvas');
 labCanvas.width = 1024;
 labCanvas.height = 512;
 // Real label art per beer (Duvel Moortgat's labels, from Tom).
-const LABEL_ART = { duvel: { front: './tex/duvel-label-front.jpg', back: './tex/duvel-label-back.jpg' } };
+// Westmalle: the gold label from Tom's scan; no back label, no neck band.
+const LABEL_ART = {
+  duvel: { front: './tex/duvel-label-front.jpg', back: './tex/duvel-label-back.jpg' },
+  'westmalle-tripel': { front: './tex/westmalle-label-front.webp', neck: false },
+};
 function drawLabel(b) {
   const c = labCanvas.getContext('2d'), W = 1024, H = 512, L = b.label;
   const [bg, ink, acc = ink, acc2 = acc] = L.colours.length ? L.colours : ['#f2ece0', '#1a1a1a'];
@@ -542,7 +554,7 @@ function drawLabel(b) {
   if (art) {
     // The real labels: the front faces the camera (u 0.5), the back sits opposite.
     if (!art.pics) {
-      art.pics = [art.front, art.back].map(src => { const im = new Image(); im.onload = () => { if (beer === b) drawLabel(b); }; im.src = src; return im; });
+      art.pics = [art.front, art.back].map(src => { const im = new Image(); if (!src) return im; im.onload = () => { if (beer === b) drawLabel(b); }; im.src = src; return im; });
     }
     const [fr, bk] = art.pics;
     // Canvas px per cm: across, the bottle's circumference; down, the label band.
@@ -551,7 +563,7 @@ function drawLabel(b) {
     if (fr.complete && fr.naturalWidth) {
       const hh = bh * 0.94, ww = hh / ky * (fr.naturalWidth / fr.naturalHeight) * kx;
       c.drawImage(fr, W / 2 - ww / 2, top + (bh - hh) / 2, ww, hh);
-      if (bk.complete && bk.naturalWidth) {
+      if (bk.naturalWidth) {
         const bw = W - ww - 2 * gap, bhh = Math.min(bw / kx / (bk.naturalWidth / bk.naturalHeight) * ky, bh);
         // The back label wraps the seam at u 0: half at each end of the canvas.
         c.drawImage(bk, -bw / 2, top + (bh - bhh) / 2, bw, bhh);
@@ -601,6 +613,7 @@ function drawLabel(b) {
   c.restore();
   }
   // The neck band.
+  if (art?.neck === false) { uploadLabel(labCanvas); return; }
   c.fillStyle = L.shape === 'printed' ? acc : acc === ink ? bg : acc;
   c.fillRect(W * 0.28, 0, W * 0.44, H * 0.26);
   c.textBaseline = 'middle';
@@ -1924,6 +1937,7 @@ stage.addEventListener('keydown', e => {
 stage.addEventListener('keyup', e => { if (e.code === 'Space') { pour.on = false; opener.key = false; live(); } });
 // I: the beer's card, then its article (after Star Chart); Escape closes it.
 const info = makeInfo(stage);
+info.set(beer.id);
 // It listens on the document: the stage rarely holds focus.
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.target.closest?.('input, textarea, select')) return;
