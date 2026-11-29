@@ -87,7 +87,7 @@ import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
 import { FULL_VS, BACK_FS, TABLE_HEAD, TABLE_TAIL, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS } from './room.js';
 import { BEER_VS, BEER_FS, FOAM_VS, FOAM_FS, FIZZ_VS, FIZZ_FS, PLUME_VS, PLUME_FS } from './body.js';
-import { GLASS_VS, GLASS_BACK_FS, glassMaterials, rimMaterial, decalMaterials } from './glass.js';
+import { GLASS_VS, GLASS_BACK_FS, glassMaterials, rimMaterial, decalMaterials, badgeMaterial } from './glass.js';
 import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
 // The three beers in work come first.
 const FIRST = ['duvel', 'kwak', 'averbode'];
@@ -197,7 +197,7 @@ const U = {
   uLevel: { value: 0 }, uTop: { value: 0 }, uSlope: { value: new THREE.Vector2() }, uG2W: { value: new THREE.Matrix4() }, uHaze: { value: 0 }, uSurge: { value: 0 }, uClear: { value: 0 }, uCloud: { value: null }, uCloudK: { value: new THREE.Vector4(5, 0, 1, 0) }, uPlumeZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   uLace: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
 };
-let glassBack = null, glassMask = null, glassFoot = null, glassHull = null, glassRim = null, glassPrint = null, glassLace = null;
+let glassBadge = null, glassBack = null, glassMask = null, glassFoot = null, glassHull = null, glassRim = null, glassPrint = null, glassLace = null;
 // Uniforms for the prints, the lacing and the wet wall.
 let glassU = null;
 // Material flags: draw only inside the glass's silhouette.
@@ -419,7 +419,7 @@ const LOGOS = {
 function drawLogo(b, G) {
   const L = LOGOS[b.id], u = glassU, c = logoCanvas.getContext('2d');
   c.clearRect(0, 0, 1024, 512);
-  if (!L) { u.uLogo.value.set(0, 1, 0); logoTex.needsUpdate = true; return; }
+  if (!L) { u.uLogo.value.set(0, 1, 0); if (glassBadge) glassBadge.visible = false; logoTex.needsUpdate = true; return; }
   c.fillStyle = c.strokeStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
   if ('letterSpacing' in c) c.letterSpacing = b.id === 'averbode' ? '10px' : '0px';
   if (L.img) {
@@ -429,6 +429,7 @@ function drawLogo(b, G) {
   } else L.draw(c);
   logoTex.needsUpdate = true;
   u.uLogo.value.set(G.ybot + L.at * (G.h - G.ybot), L.w, L.metal ? 2 : 1);
+  if (glassBadge) glassBadge.visible = !!L.metal;
   u.uLogoCol.value.set(...hexLin(L.col));
 }
 const labCanvas = document.createElement('canvas');
@@ -717,6 +718,12 @@ function build() {
   glassPrint.scale.set(1.002, 1, 1.002);
   glassPrint.renderOrder = 2;
   top.add(glassPrint);
+  // A metal print draws as lacquered metal on its own mesh.
+  glassBadge = new THREE.Mesh(new THREE.BufferGeometry(), badgeMaterial(glassEnv ?? liquid.envMap, glassU));
+  glassBadge.scale.set(1.003, 1, 1.003);
+  glassBadge.renderOrder = 2.1;
+  glassBadge.visible = false;
+  top.add(glassBadge);
   glassLace = new THREE.Mesh(new THREE.BufferGeometry(), dm.lace);
   glassLace.frustumCulled = false;
   glassLace.renderOrder = 3.5;
@@ -1077,6 +1084,7 @@ function setBeer(id) {
   glassLace.geometry = new THREE.LatheGeometry(wallIn, 128);
   glassRim.geometry = new THREE.LatheGeometry(G.outline.map(([y, r]) => new THREE.Vector2(Math.max(r, 0.001), y)), 160);
   glassPrint.geometry = glassRim.geometry;
+  glassBadge.geometry = glassRim.geometry;
   glassMask.geometry = glassHull;
   // A finger of this beer, as light sees it.
   look.tint = look.sigma.map(x => Math.exp(-x * 3.5));

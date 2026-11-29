@@ -401,18 +401,8 @@ void main() {
       a = texture2D(uLogoTex, q).a * 0.9;
       float diff = 0.3 + 0.7 * max(dot(n, k), 0.0);
       col = uLogoCol * (0.1 + 0.7 * diff) + uLamp * uLogoCol * 0.12;
-      // A z of 2 marks a metal print: the colour tints its sheen and glints.
-      if (uLogo.z > 1.5) {
-        a = texture2D(uLogoTex, q).a;
-        float edge = 1.0 - max(dot(n, v), 0.0);
-        vec3 rf = reflect(-v, n);
-        float sheen = pow(max(dot(rf, k), 0.0), 5.0), glint = pow(max(dot(rf, k), 0.0), 40.0);
-        col = uLogoCol * (0.1 + 0.3 * max(dot(n, k), 0.0) + 0.8 * sheen + uLamp * 0.5 * edge * edge)
-          + uKey * mix(uLogoCol, vec3(1.0), 0.4) * 1.8 * glint;
-        // A clear lacquer coat: a sharp white highlight and a Fresnel gloss.
-        float coat = pow(max(dot(rf, k), 0.0), 160.0);
-        col += uKey * 2.6 * coat + (uKey * 0.12 + uLamp * 0.1) * (0.04 + 0.96 * pow(edge, 5.0));
-      }
+      // A z of 2 marks a metal print: the badge mesh draws it.
+      if (uLogo.z > 1.5) a = 0.0;
     }
   }
   if (uMetal.a > 0.5) {
@@ -442,6 +432,38 @@ void main() {
   vec3 lc = uFoamCol * (0.16 + 0.3 * max(dot(n, normalize(KEY)), 0.0)) + uLamp * uFoamCol * 0.22;
   gl_FragColor = vec4(lc, la);
 }`;
+// A metal print: lacquered metal, lit by the lights and the studio map.
+// Metal keeps its colour in its reflections; the clear coat adds the gloss.
+export function badgeMaterial(env, u) {
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.08,
+    envMap: env, envMapIntensity: 0.75, transparent: true, depthWrite: false });
+  m.envMapRotation.y = -0.4;
+  m.customProgramCacheKey = () => 'beer-badge';
+  m.onBeforeCompile = sh => {
+    for (const k of ['uLogoTex', 'uLogo', 'uLogoCol']) sh.uniforms[k] = u[k];
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vL;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uLogoTex;\nuniform vec3 uLogo, uLogoCol;\nvarying vec3 vL;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+// The print wraps the wall: u runs along the arc, v up the height.
+float lgA = 0.0;
+if (vL.z > 0.0) {
+  vec2 q = vec2(atan(vL.x, vL.z) * length(vL.xz) / uLogo.y + 0.5, (vL.y - uLogo.x) / (uLogo.y * 0.5) + 0.5);
+  if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) lgA = texture2D(uLogoTex, q).a;
+  // The box edges fade out, so no filter edge shows as a line.
+  lgA *= smoothstep(0.0, 0.04, q.y) * smoothstep(1.0, 0.96, q.y) * smoothstep(0.0, 0.02, q.x) * smoothstep(1.0, 0.98, q.x);
+}
+// Bright studio light keeps the metal's hue: the colour scales, it does not wash to white.
+if (lgA < 0.004) discard;
+diffuseColor = vec4(uLogoCol, lgA);`)
+      .replace('#include <opaque_fragment>', `float lgM = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b);
+if (lgM > 0.9) outgoingLight *= 0.9 / lgM;
+#include <opaque_fragment>`);
+  };
+  return m;
+}
 // u is the toy's glass uniform set.
 export function decalMaterials(u) {
   const base = { vertexShader: GLASS_VS, transparent: true, depthWrite: false, uniforms: u };

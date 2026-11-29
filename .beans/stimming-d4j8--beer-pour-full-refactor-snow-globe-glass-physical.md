@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T18:38:03Z
+updated_at: 2026-11-29T18:42:20Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -41,3 +41,6 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] Glass defaults from Tom's Dev tuning (2026-11-29): IOR 2, bowl lens 0.1, foot lens 2, frost 0.055, Fresnel 0.36, reflections 1.15, dispersion 0.8, tint 0.09, studio turn -0.4. The wet wall compiles with See-through at 0.
 
 - [x] Duvel's own wordmark on the glass in lacquered rose gold, 5 cm; motto 'Bier met liefde gebrouwen, drink je met verstand.' (Tom, 2026-11-29). Sheets r48, r49.
+
+- [x] Duvel print as PBR metal (physical material, clear coat, studio map), no white wash, no sliver. Tom: sliver gone. Sheet r50.
+- [ ] Next from Tom (2026-11-29), one at a time: logo bump; Duvel bubble column from the floor centre, side sources only low on the bell; bottle and its labels (front label art); first placement; objects feel not set down; glass rim light too strong; AO on the foot.
