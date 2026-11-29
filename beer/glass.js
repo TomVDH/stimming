@@ -212,3 +212,60 @@ void main() {
   col += (uLamp * 0.3 + uKey * 0.25) * rimFoot;
   gl_FragColor = vec4(safe(col), 1.0);
 }`;
+
+// The print and the metal rim band: ink on the outer wall, facing the viewer.
+const PRINT_FS = `
+uniform sampler2D uLogoTex;
+uniform vec3 uLogo, uLogoCol, uLamp, uKey;
+uniform vec4 uMetal;
+uniform float uGH;
+varying vec3 vW, vN, vL;
+const vec3 KEY = vec3(-0.5, 0.5, 0.72);
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW), k = normalize(KEY);
+  float a = 0.0;
+  vec3 col = vec3(0.0);
+  if (uLogo.z > 0.5 && vL.z > 0.0) {
+    float arc = atan(vL.x, vL.z) * length(vL.xz);
+    vec2 q = vec2(arc / uLogo.y + 0.5, (vL.y - uLogo.x) / (uLogo.y * 0.5) + 0.5);
+    if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+      a = texture2D(uLogoTex, q).a * 0.9;
+      float diff = 0.3 + 0.7 * max(dot(n, k), 0.0);
+      col = uLogoCol * (0.1 + 0.7 * diff) + uLamp * uLogoCol * 0.12;
+    }
+  }
+  if (uMetal.a > 0.5) {
+    float band = smoothstep(uGH - 0.42, uGH - 0.36, vL.y);
+    float edge = 1.0 - max(dot(n, v), 0.0);
+    float glint = pow(max(dot(reflect(-v, n), k), 0.0), 24.0);
+    vec3 mt = uMetal.rgb * (0.18 + 0.5 * max(dot(n, k), 0.0) + uKey * 1.6 * glint + uLamp * 0.25 * edge * edge);
+    col = mix(col, mt, band);
+    a = max(a, band);
+  }
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(col, a);
+}`;
+// Lacing: foam left on the inner wall above the beer.
+const LACE_FS = NOISE + LACE + `
+uniform vec3 uFoamCol, uLamp;
+uniform float uLevel;
+varying vec3 vW, vN, vL;
+const vec3 KEY = vec3(-0.5, 0.5, 0.72);
+void main() {
+  if (vL.y < uLevel + 0.05) discard;
+  float rr = length(vL.xz);
+  float la = laceAt(vec2(atan(vL.x, vL.z) * max(rr, 0.5), vL.y)) * 0.85;
+  if (la < 0.004) discard;
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+  if (dot(n, v) < 0.0) n = -n;
+  vec3 lc = uFoamCol * (0.16 + 0.3 * max(dot(n, normalize(KEY)), 0.0)) + uLamp * uFoamCol * 0.22;
+  gl_FragColor = vec4(lc, la);
+}`;
+// u is the toy's glass uniform set.
+export function decalMaterials(u) {
+  const base = { vertexShader: GLASS_VS, transparent: true, depthWrite: false, uniforms: u };
+  return {
+    print: new THREE.ShaderMaterial({ ...base, fragmentShader: PRINT_FS }),
+    lace: new THREE.ShaderMaterial({ ...base, fragmentShader: LACE_FS, side: THREE.DoubleSide }),
+  };
+}
