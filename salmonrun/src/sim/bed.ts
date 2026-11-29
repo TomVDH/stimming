@@ -19,7 +19,7 @@ export interface Bed {
   src: Float32Array;
   // How much of each cell is boulder, 0 to 1.
   rock: Float32Array;
-  // Spawning gravel: 1 where the keeper painted it.
+  // Spawning gravel: 1 where the keeper painted it, 0.75 where the creek has its own.
   gravel: Float32Array;
 }
 
@@ -39,6 +39,9 @@ const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
+// Patches of the creek's own spawning gravel.
+const NATURAL = 14;
 
 // The two log steps, in metres along the reach.
 export const STEPS = [18, 34];
@@ -123,5 +126,22 @@ export function buildBed(seed = 7): Bed {
   }
   const w = 1 / (srcCells * DX * DX);
   for (let k = 0; k < src.length; k++) src[k] *= w;
-  return { z, h0, src, rock, gravel: new Float32Array(NX * NY) };
+  // The creek's own spawning gravel: patches on the channel margins, clear of the steps.
+  // A female spawns here with no keeper work, so the story plays on its own.
+  const gravel = new Float32Array(NX * NY);
+  for (let p = 0; p < NATURAL; p++) {
+    const ys = 4 + (p + 0.5) * (LENGTH - 8) / NATURAL + (rnd() - 0.5) * 1.2;
+    if (STEPS.some(s => Math.abs(ys - s) < 1.8)) continue;
+    const side = p % 2 ? 1 : -1;
+    const xs = centre(ys) + side * halfWidth(ys) * (0.45 + 0.2 * rnd());
+    const r = 0.7 + 0.4 * rnd();
+    for (let j = Math.floor((ys - r) / DX); j <= Math.floor((ys + r) / DX); j++) {
+      for (let i = Math.floor((xs - r) / DX); i <= Math.floor((xs + r) / DX); i++) {
+        if (i < 0 || i >= NX || j < 0 || j >= NY) continue;
+        const k = j * NX + i;
+        if (h0[k] > 0 && Math.hypot((i + 0.5) * DX - xs, (j + 0.5) * DX - ys) <= r) gravel[k] = 0.75;
+      }
+    }
+  }
+  return { z, h0, src, rock, gravel };
 }

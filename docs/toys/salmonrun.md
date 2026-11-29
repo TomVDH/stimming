@@ -310,7 +310,9 @@ Each fish reads the solved flow (a readback every 0.2 s) and swims against it. `
 | Dead | A carcass on the bed, on its side; washes down in water over 1 m/s |
 | Flee | A touch within 2.5 m sends it away for 1.5 to 2.5 s |
 
-Redd rule: painted gravel, depth 15 to 50 cm, speed 0.3 to 0.8 m/s, no redd within 1 m. The fall rain pulses lift the flow to about 2.6 m³/s, so gravel must sit where the fall flow stays gentle.
+The creek has its own spawning gravel: 14 patches (0.7 to 1.1 m wide) on the channel margins, clear of the steps, marked 0.75 in `bed.gravel`. Floods never wash it; they wash painted gravel (1). A year with no input digs about 13 redds and returns about 53.
+
+Redd rule: gravel (the creek's own or painted), depth 15 to 50 cm, speed 0.3 to 0.8 m/s, no redd within 1 m. The fall rain pulses lift the flow to about 2.6 m³/s, so gravel must sit where the fall flow stays gentle.
 
 Checks on 2026-11-29 (fast-forward `__qa.advance`): with 20 gravel patches painted at mid-fall on suitable spots, 7 redds were dug by the end of fall, eggs in several, two digs finishing into winter. With gravel painted at early-fall flow, most patches turned too fast later and 1 to 2 redds were dug.
 

@@ -124,7 +124,8 @@ export function makeKeeper(bed: Bed) {
     },
     // A flood scours painted gravel from these cells and takes its lift back.
     wash(cells: number[]): Rect | null {
-      const hit = cells.filter(k => bed.gravel[k] > 0);
+      // Only painted gravel (1) washes; the creek's own (0.75) stays.
+      const hit = cells.filter(k => bed.gravel[k] === 1);
       if (!hit.length) return null;
       for (const k of hit) { bed.gravel[k] = 0; bed.z[k] -= GRAVEL_LIFT; }
       // Other pieces over washed cells now see a changed height and undo by subtraction.
