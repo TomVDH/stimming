@@ -85,10 +85,14 @@ function target(id: ShotId): Shot {
   return SHOTS[id];
 }
 
+// A later module may take the follow shot's aim: bear/walk while the bear wades.
+let focusOverride: (() => [number, number] | null) | null = null;
+export function setFocusOverride(fn: () => [number, number] | null): void { focusOverride = fn; }
+
 // dt: real seconds since the last frame.
 export function aimCamera(s: YearState, dt: number): void {
   if (editing) { setShot(SHOTS[editing]); return; }
-  const c = densest();
+  const c = focusOverride?.() ?? densest();
   if (c) {
     const e = Math.min(1, dt / FOLLOW_EASE);
     focus[0] += (c[0] - focus[0]) * e;

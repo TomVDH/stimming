@@ -43,8 +43,9 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 8 | Salmon look: four kinds, kype, hump, fins, spent look, backs in the shallows | Built |
 | 9 | Salmon behaviour: the run by season, groups, pairing, digging, spawning, spent, carcasses | Built |
 | 10 | Eggs, flood, fry and the tally card | Built |
-| 11 | Underwater shot | Built; awaits Tom's look |
-| 12 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
+| 11 | Underwater shot | Built |
+| 12 | Bear | Built; awaits Tom's look |
+| 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
 
@@ -116,6 +117,20 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 | Spring | 1.5, easing to 0.6 at the end | 8.5 h, weather 0.15 |
 
 Flood check, 2026-11-29: the solve peaked at 6.9 m³/s; the grid's side columns stayed dry; the widest wet row was 9.75 m.
+
+## Bear
+
+`bear/rig.ts` draws a black bear from simple solids (about 1.5 m long): barrel, shoulder hump, head with a tan muzzle and round ears, four legs with hip and knee joints. `bear/walk.ts` runs one visit a fall:
+
+| Phase | Does |
+|---|---|
+| Away | Waits until 12 s after the first carcass of the fall; never with reduced motion |
+| In | Leaves the trees 5 m past the bank on the carcass's side, at 0.9 m/s |
+| Wade | Walks the bed at 0.5 m/s; each footfall splashes the water and scatters fish within 2.5 m |
+| Take | Head down for 2.5 s; the carcass goes, a salmon shows in its jaws |
+| Out | Walks back into the trees |
+
+The gait swings each leg a quarter cycle after the last. While the bear wades or takes, the fall follow shot aims at it.
 
 ## Under the water
 
