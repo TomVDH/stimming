@@ -322,7 +322,7 @@ function judge(/** @type {boolean | null} */ ok, /** @type {string} [note] */ no
 function judgeHTML() {
   const a = readRec()?.areas?.intro, seen = desk.keep.get(`intro.${item.id}`, null);
   const ok = seen ? a?.ok !== false : null;
-  return `<div class="bar"><button class="w" type="button" data-j="ok" aria-pressed="${ok === true}">Intro OK</button><span class="sl">/</span><button class="w" type="button" data-j="bad" aria-pressed="${ok === false}">Needs work</button></div>`
+  return `<div class="bar"><button class="w" type="button" data-j="ok" aria-pressed="${ok === true}">Good</button><span class="sl">/</span><button class="w" type="button" data-j="bad" aria-pressed="${ok === false}">Fix</button></div>`
     + `<input type="text" data-jn placeholder="What to change in this intro" value="${String(a?.notes || '').replace(/"/g, '&quot;')}">`;
 }
 
@@ -818,7 +818,7 @@ export default {
     if (!seen) return '';
     let a = null;
     try { a = JSON.parse(localStorage.getItem(INV + it.id) || 'null')?.areas?.intro; } catch {}
-    return a?.ok === false ? 'needs work' : 'OK';
+    return a?.ok === false ? 'Fix' : 'Good';
   },
   yaml(/** @type {any} */ it) {
     const seen = desk.keep.get(`intro.${it.id}`, null);

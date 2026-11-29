@@ -179,6 +179,8 @@ const AREAS = ['icon', 'intro', 'bar', 'controls', 'graphics', 'sound', 'perf'];
 const FINDING_AREAS = ['meta', ...AREAS];
 const META = [['name', 'Name'], ['nl', 'Dutch'], ['ipa', 'IPA'], ['tag', 'Motto'], ['tagNl', 'Motto NL'], ['accent', 'Accent']];
 const VERDICTS = ['keep', 'polish', 'rework', 'cut'];
+// The desk's one verdict vocabulary; stored values keep their words.
+const VERDICT_WORD = /** @type {Record<string, string>} */ ({ keep: 'Good', polish: 'Fix (small)', rework: 'Fix (big)', cut: 'Cut' });
 const KINDS = ['bug', 'gaffe'];
 const SEVERITIES = ['blocker', 'major', 'minor', 'polish'];
 const SIZES = ['S', 'M', 'L'];
@@ -483,13 +485,13 @@ function showFrame() {
 
 // ---- Form parts. ----
 
-function seg(/** @type {string[]} */ words, /** @type {string} */ value, /** @type {(w: string) => void} */ pick, toggle = true) {
+function seg(/** @type {string[]} */ words, /** @type {string} */ value, /** @type {(w: string) => void} */ pick, toggle = true, /** @type {Record<string, string>} */ label = {}) {
   const host = document.createElement('div');
   host.className = 'seg';
   host.append(...words.map(w => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = w;
+    b.textContent = label[w] ?? w;
     b.setAttribute('aria-pressed', String(w === value));
     b.onclick = () => { pick(toggle && w === value ? '' : w); renderForm(); touch(); };
     return b;
@@ -539,8 +541,8 @@ function del(/** @type {() => void} */ fn) {
   return b;
 }
 
-function setSeg(/** @type {string} */ id, /** @type {string[]} */ words, /** @type {string} */ value, /** @type {(w: string) => void} */ pick) {
-  $(id).replaceWith(Object.assign(seg(words, value, pick), { id }));
+function setSeg(/** @type {string} */ id, /** @type {string[]} */ words, /** @type {string} */ value, /** @type {(w: string) => void} */ pick, /** @type {Record<string, string>} */ label = {}) {
+  $(id).replaceWith(Object.assign(seg(words, value, pick, true, label), { id }));
 }
 
 function item(/** @type {'bug'|'idea'} */ kind, /** @type {any} */ x, /** @type {any[]} */ list, /** @type {number} */ i) {
@@ -571,7 +573,7 @@ function addButton(/** @type {string} */ area, /** @type {string} */ label, /** 
 
 function renderForm() {
   const tr = rec.triage;
-  setSeg('verdict', VERDICTS, rec.verdict, w => { rec.verdict = w; });
+  setSeg('verdict', VERDICTS, rec.verdict, w => { rec.verdict = w; }, VERDICT_WORD);
   setSeg('priority', PRIORITIES, tr.priority, w => { tr.priority = w; });
   setSeg('effort', EFFORTS, tr.effort, w => { tr.effort = w; });
   setSeg('risk', RISKS, tr.risk, w => { tr.risk = w; });
@@ -591,10 +593,10 @@ function renderForm() {
     const flag = document.createElement('button');
     flag.type = 'button';
     flag.className = 'flag';
-    flag.textContent = a;
-    flag.dataset.ok = String(rec.areas[a].ok);
-    flag.title = 'Flag this area as needing work';
-    flag.onclick = () => { rec.areas[a].ok = !rec.areas[a].ok; flag.dataset.ok = String(rec.areas[a].ok); touch(); };
+    const mark = () => { flag.textContent = rec.areas[a].ok ? a : `${a} · Fix`; flag.dataset.ok = String(rec.areas[a].ok); };
+    mark();
+    flag.title = 'Mark this area Fix';
+    flag.onclick = () => { rec.areas[a].ok = !rec.areas[a].ok; mark(); touch(); };
     const add = document.createElement('div');
     add.className = 'add';
     add.append(
@@ -963,7 +965,7 @@ export default {
     if (!toys[it.id]) return '';
     const r = recordFor(it.id);
     const s = state[it.id] === 'saved' ? 'saved' : store.get(it.id) ? 'draft' : '';
-    return [r.verdict, s].filter(Boolean).join(' · ');
+    return [VERDICT_WORD[r.verdict], s].filter(Boolean).join(' · ');
   },
   yaml(/** @type {any} */ it) {
     if (!toys[it.id] || !store.get(it.id) && !saved[it.id]) return null;

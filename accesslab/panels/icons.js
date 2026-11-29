@@ -123,8 +123,8 @@ const actsHTML = key => {
   const st = stateOf(key);
   if (st === 'cut') return '<button class="w" type="button" data-act="restore">Restore</button>';
   const up = promos()[toyOfKey(key)] === key;
-  return `<button class="w" type="button" data-act="keep" aria-pressed="${st === 'keep'}">${st === 'keep' ? 'Kept' : 'Keep'}</button><span class="sl">/</span><button class="w" type="button" data-act="cut">Cut</button>`
-    + `<span class="sl">/</span><button class="w" type="button" data-act="promote" aria-pressed="${up}" title="This card becomes the toy's icon">${up ? 'Promoted' : 'Promote'}</button>`;
+  return `<button class="w" type="button" data-act="keep" aria-pressed="${st === 'keep'}">Good</button><span class="sl">/</span><button class="w" type="button" data-act="cut">Cut</button>`
+    + `<span class="sl">/</span><button class="w" type="button" data-act="promote" aria-pressed="${up}" title="This card becomes the toy's icon">Use as icon</button>`;
 };
 /** @param {string} key @param {string} st */
 function setVote(key, st) {
@@ -150,7 +150,7 @@ function onAct(/** @type {Event} */ e) {
     const p = promos(), id = toyOfKey(key);
     if (p[id] === key) delete p[id]; else p[id] = key;
     try { localStorage.setItem(PROMO, JSON.stringify(p)); } catch {}
-    desk.toast(p[id] ? `Promoted ${name}` : `Unpromoted ${name}`);
+    desk.toast(p[id] ? `${name} is the icon` : `${name} is no longer the icon`);
     paint();
   }
   if (act === 'restore') { setVote(key, ''); desk.toast(`Restored ${name}`); }
@@ -434,7 +434,7 @@ export default {
   },
   status(/** @type {any} */ it) {
     const k = [...load(KEEP)].filter(x => x.startsWith(`${it.id}-`)).length, c = countCut(it.id);
-    return [k && `${k} kept`, c && `${c} cut`].filter(Boolean).join(' · ');
+    return [k && `${k} good`, c && `${c} cut`].filter(Boolean).join(' · ');
   },
   yaml(/** @type {any} */ it) {
     const votes = /** @type {Record<string, string>} */ ({});
