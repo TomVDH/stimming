@@ -72,15 +72,36 @@ vec3 lampAt(vec2 x) {
   float dl = dot(ld, ld);
   return uLamp * (0.95 * exp(-pow(dl, 1.1) * 1.6) + 0.1 * exp(-sqrt(dl) * 1.8) + 0.025 * exp(-sqrt(dl) * 0.5));
 }
+// The back bar: rows of glasses on two shelves, right of the lamp, as soft glints.
+vec3 shelfGlints(vec2 x) {
+  vec3 c = vec3(0.0);
+  for (int row = 0; row < 2; row++) {
+    float y0 = row == 0 ? 15.0 : 25.0;
+    // A dim shelf edge under each row.
+    c += vec3(0.02, 0.011, 0.006) * exp(-pow((x.y - y0 + 2.4) / 0.7, 2.0)) * smoothstep(-2.0, 6.0, x.x) * smoothstep(62.0, 50.0, x.x);
+    float s = 3.4, i = floor((x.x - 4.0) / s);
+    for (int k = -1; k <= 1; k++) {
+      float j = i + float(k);
+      if (j < 0.0 || j > 14.0) continue;
+      float h = hash11(j * 3.7 + float(row) * 11.0);
+      vec2 p = vec2(4.0 + (j + 0.5) * s + (h - 0.5) * 1.2, y0 + (hash11(j * 5.1 + float(row)) - 0.5) * 0.8);
+      float r = 1.5 + 0.8 * h, d = length(x - p);
+      float disc = smoothstep(r, r * 0.84, d), rim = smoothstep(r * 0.5, r * 0.97, d) * disc;
+      vec3 tint = mix(vec3(1.0, 0.62, 0.26), vec3(1.0, 0.82, 0.55), hash11(j * 9.3 + float(row) * 2.0));
+      // Brighter toward the lamp; a few glasses catch nothing.
+      float g = (0.05 + 0.1 * h) * step(0.18, hash11(j * 1.9 + float(row) * 7.0)) * smoothstep(60.0, 8.0, x.x - LAMP.x);
+      c += tint * disc * (0.7 + 0.5 * rim) * g;
+    }
+  }
+  return c;
+}
 vec3 backdrop(vec2 x) {
-  vec3 c = mix(vec3(0.004, 0.003, 0.0028), vec3(0.02, 0.011, 0.007), smoothstep(-10.0, 45.0, x.y));
-  float b1 = (x.y - 26.0) / 11.0, b2 = (x.y - 42.0) / 7.0;
-  float band = exp(-b1 * b1) + 0.6 * exp(-b2 * b2);
-  c += vec3(0.075, 0.036, 0.014) * band * smoothstep(0.3, 0.85, fbm(vec2(x.x * 0.03, x.y * 0.05) + 3.0));
+  // The far wall: near black, a touch cooler away from the lamp.
+  vec3 c = mix(vec3(0.0035, 0.0032, 0.0034), vec3(0.016, 0.009, 0.006), smoothstep(-10.0, 45.0, x.y) * smoothstep(70.0, 10.0, abs(x.x - LAMP.x)));
   c += lampAt(x);
-  c += bokehTier(x, 10.0, 1.0, vec2(5.0, 9.0), 0.018);
-  c += bokehTier(x, 14.0, 2.0, vec2(1.8, 3.4), 0.03);
-  c += bokehTier(x, 14.0, 3.0, vec2(0.4, 0.8), 0.2);
+  c += shelfGlints(x);
+  // A few large, faint lights far off.
+  c += bokehTier(x, 6.0, 1.0, vec2(6.0, 10.0), 0.014);
   return c;
 }
 vec3 backdropRay(vec3 o, vec3 d) {
@@ -169,8 +190,10 @@ export const TABLE_TAIL = `
   float ao = max(0.6 * exp(-pow(fd / 0.12, 2.0)), fd < 0.0 ? 0.22 : 0.4 * exp(-pow(fd / 0.9, 2.0)));
   ao = max(ao, (0.32 + 0.12 * uFill) * exp(-pow(max(fd, 0.0) / 3.5, 2.0)));
   outgoingLight *= 1.0 - ao;
-  // Far back the table meets the room: the lamp's glow carries on, so the horizon stays soft.
-  outgoingLight = mix(outgoingLight, lampAt(vec2(p.x, 0.0)) + vec3(0.004, 0.003, 0.0028), smoothstep(-40.0, -69.0, p.z));
+  // The bar top ends in a lit edge, then drops away to the dark below the shelves.
+  float edge = exp(-pow((p.z + 58.0) / 0.7, 2.0));
+  outgoingLight += (lampAt(vec2(p.x, 2.0)) * 1.4 + vec3(0.01, 0.006, 0.003)) * edge;
+  outgoingLight = mix(outgoingLight, vec3(0.0025, 0.0022, 0.0022), smoothstep(-58.5, -60.0, p.z));
 }
 `;
 
