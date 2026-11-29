@@ -335,6 +335,26 @@ function cutMenu() {
 /** @param {string} key @param {string} inner @param {string} label @param {boolean} [picked] */
 const cell = (key, inner, label, picked) => `<div class="ic-cell" data-key="${key}"><span class="box">${inner}</span><span class="lab">${label}</span><div class="acts" data-key="${key}" data-name="${label.replace(/<[^>]+>/g, '')}"></div>${picked ? '<span class="pick">Pick</span>' : ''}</div>`;
 
+/** The intro logo cell of the Now row. @param {any} it */
+const logoHTML = it => it.emblem ? `<div class="ic-cell"><span class="box" style="background: #fff; display: grid; place-items: center"><i style="width: 72%; height: 72%; background: var(--bg); -webkit-mask: url(${IC}../${it.emblem}) center / contain no-repeat; mask: url(${IC}../${it.emblem}) center / contain no-repeat"></i></span><span class="lab"><b>Intro logo</b></span></div>` : '';
+
+/** Draws every row after Now, and starts its frames. @param {HTMLElement} host @param {any} it */
+function fill(host, it) {
+  const my = ++gen, id = it.id, pick = D.picks[id]?.pick || '';
+  frames.clear();
+  const rs = roundsOf(id), past = D.past[id] || [], early = D.early[id] || [];
+  const newestPick = (pick.match(/^[A-Ea-e]/) || [''])[0];
+  const now = /** @type {HTMLElement} */ (host.querySelector('.ic-now'));
+  while (now.nextElementSibling) now.nextElementSibling.remove();
+  now.insertAdjacentHTML('afterend', rs.map((r, i) => `<div class="ic-row"><p class="hd">Round ${rs.length - i} of ${rs.length} · ${/^\d+$/.test(r) ? `spike ${r}` : r}${i === 0 ? ' · newest' : ''}</p><div data-round="${r}"></div></div>`).join('')
+    + (past.length ? `<div class="ic-row"><p class="hd">Menu, earlier · ${past.length} tile${past.length > 1 ? 's' : ''}, newest first</p><div class="ic-cards">${past.map((/** @type {any} */ p, /** @type {number} */ i) => [p, i + 1]).reverse().map(([p, n]) => cell(`${id}-menu${n}@menu`, `<img src="${IC}${p.file}" alt="" loading="lazy">${p.page ? `<iframe class="ic-past" data-src="${IC}${p.page}?lab&tile=${encodeURIComponent(p.id || id)}" title="${it.name}, menu tile ${n}" tabindex="-1" scrolling="no"></iframe>` : ''}`, `<b>Menu ${n}</b> · ${day(p.from)}`)).join('')}</div></div>` : '')
+    + (early.length ? `<div class="ic-row"><p class="hd">Icon lab · the first directions</p><div class="ic-cards">${early.map((/** @type {any} */ e) => cell(`${id}-${e.set.toLowerCase().replace(/\W+/g, '-')}@lab`, e.svg, `<b>${e.set}</b>`)).join('')}</div></div>` : '')
+    + (rs.length || past.length || early.length ? '' : '<p class="hd">No icon rounds yet</p>'));
+  goPast(host, my);
+  host.querySelectorAll('[data-round]').forEach((h, i) => mountRound(/** @type {HTMLElement} */ (h), id, /** @type {string} */ (/** @type {HTMLElement} */ (h).dataset.round), my, i === 0 ? newestPick : ''));
+  paint();
+}
+
 export default {
   id: 'icons',
   label: 'Icon',
@@ -379,25 +399,33 @@ export default {
   },
   mount(/** @type {HTMLElement} */ host, /** @type {any} */ it) {
     item = it;
-    const my = ++gen, id = it.id, pick = D.picks[id]?.pick || '';
-    frames.clear();
-    const rs = roundsOf(id), past = D.past[id] || [], early = D.early[id] || [];
-    const newestPick = (pick.match(/^[A-Ea-e]/) || [''])[0];
+    const id = it.id, pick = D.picks[id]?.pick || '';
     host.classList.add('ic-host');
     host.innerHTML = `<div class="bar" style="margin-bottom:14px"><button class="w" type="button" data-showcut aria-pressed="${showCut}">Show cut</button><span class="sl">/</span><a class="w" href="${IC}sheet.html" target="_blank" rel="noopener">Full sheet ↗</a></div>`
-      + `<div class="ic-row"><p class="hd">Now</p><div class="ic-cards">`
+      + `<div class="ic-row ic-now"><p class="hd">Now</p><div class="ic-cards">`
       + (it.group === 'unlisted' ? '' : `<div class="ic-cell" data-key="${id}-current"><span class="box" id="ic-cur"></span><span class="lab"><b>Current</b> · menu</span><div class="acts" data-key="${id}-current" data-name="Current"></div>${pick === 'Current' ? '<span class="pick">Pick</span>' : ''}</div>`)
-      + (it.emblem ? `<div class="ic-cell"><span class="box" style="background: #fff; display: grid; place-items: center"><i style="width: 72%; height: 72%; background: var(--bg); -webkit-mask: url(${IC}../${it.emblem}) center / contain no-repeat; mask: url(${IC}../${it.emblem}) center / contain no-repeat"></i></span><span class="lab"><b>Intro logo</b></span></div>` : '')
-      + '</div></div>'
-      + rs.map((r, i) => `<div class="ic-row"><p class="hd">Round ${rs.length - i} of ${rs.length} · ${/^\d+$/.test(r) ? `spike ${r}` : r}${i === 0 ? ' · newest' : ''}</p><div data-round="${r}"></div></div>`).join('')
-      + (past.length ? `<div class="ic-row"><p class="hd">Menu, earlier · ${past.length} tile${past.length > 1 ? 's' : ''}, newest first</p><div class="ic-cards">${past.map((/** @type {any} */ p, /** @type {number} */ i) => [p, i + 1]).reverse().map(([p, n]) => cell(`${id}-menu${n}@menu`, `<img src="${IC}${p.file}" alt="" loading="lazy">${p.page ? `<iframe class="ic-past" data-src="${IC}${p.page}?lab&tile=${encodeURIComponent(p.id || id)}" title="${it.name}, menu tile ${n}" tabindex="-1" scrolling="no"></iframe>` : ''}`, `<b>Menu ${n}</b> · ${day(p.from)}`)).join('')}</div></div>` : '')
-      + (early.length ? `<div class="ic-row"><p class="hd">Icon lab · the first directions</p><div class="ic-cards">${early.map((/** @type {any} */ e) => cell(`${id}-${e.set.toLowerCase().replace(/\W+/g, '-')}@lab`, e.svg, `<b>${e.set}</b>`)).join('')}</div></div>` : '')
-      + (rs.length || past.length || early.length ? '' : '<p class="hd">No icon rounds yet</p>');
+      + logoHTML(it)
+      + '</div></div>';
     const cur = document.getElementById('ic-cur');
     if (cur) liveTile(cur);
-    goPast(host, my);
-    host.querySelectorAll('[data-round]').forEach((h, i) => mountRound(/** @type {HTMLElement} */ (h), id, /** @type {string} */ (/** @type {HTMLElement} */ (h).dataset.round), my, i === 0 ? newestPick : ''));
-    paint();
+    fill(host, it);
+  },
+  // A step keeps the Now cell, so the live menu tile does not reload.
+  step(/** @type {any} */ it) {
+    const host = /** @type {HTMLElement | null} */ (document.querySelector('.ic-host'));
+    const cell = document.getElementById('ic-cur')?.parentElement;
+    if (!host || !cell || it.group === 'unlisted' || !menuFrame?.isConnected) return false;
+    item = it;
+    const key = `${it.id}-current`, pick = D.picks[it.id]?.pick || '';
+    cell.dataset.key = key;
+    /** @type {HTMLElement} */ (cell.querySelector('.acts')).dataset.key = key;
+    cell.querySelector('.pick')?.remove();
+    if (pick === 'Current') cell.insertAdjacentHTML('beforeend', '<span class="pick">Pick</span>');
+    while (cell.nextElementSibling) cell.nextElementSibling.remove();
+    cell.insertAdjacentHTML('afterend', logoHTML(it));
+    cutMenu();
+    fill(host, it);
+    return true;
   },
   unmount() {
     gen++;

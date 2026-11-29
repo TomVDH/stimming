@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T07:36:50Z
-updated_at: 2026-11-29T07:41:31Z
+updated_at: 2026-11-29T07:43:18Z
 parent: stimming-0cau
 ---
 
@@ -37,3 +37,5 @@ Make the toy desk (accesslab/) faster with no visible change. Plan: ~/.claude/pl
 - Feedback steps in place: the menu frame stays; a step fetches 100 to 230 KB (was 1.5 MB). The remaining long tasks are the toy booting in its frame. The menu-frame race error is gone.
 
 - Intro: the menu frame (1.4 MB) loads only when OG is picked; it loaded on every Intro mount before.
+
+- Icon steps in place: the Now cell and its live menu tile stay; the 1.4 MB menu no longer reloads on each step. A step still fetches the toy's own rounds and past tiles.
