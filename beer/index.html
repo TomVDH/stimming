@@ -62,7 +62,7 @@ import { initPage, whenVisible, pixelRatio, onQuality, reduced, onReducedChange,
 import { intro as playIntro } from '../shared/intro.js';
 import { wetGlassMotion } from '../shared/wetglass.js';
 import { makeSound } from './sound.js';
-import { makeModel } from './model.js';
+import { makeModel, plumeDepth } from './model.js';
 import { makeSlice } from './fluid.js';
 import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
@@ -130,7 +130,7 @@ const back = new THREE.Scene(), mid = new THREE.Scene(), top = new THREE.Scene()
 const U = {
   uTime: { value: 0 }, uLamp: { value: new THREE.Vector3(1, 0.8, 0.5) }, uKey: { value: new THREE.Vector3(1, 0.95, 0.88) },
   uGP: { value: null }, uGH: { value: 16 }, uGYb: { value: 5 }, uSigma: { value: new THREE.Vector3() },
-  uLevel: { value: 0 }, uTop: { value: 0 }, uSlope: { value: new THREE.Vector2() }, uG2W: { value: new THREE.Matrix4() }, uHaze: { value: 0 }, uSurge: { value: 0 }, uClear: { value: 0 }, uSurf: { value: null }, uSurfK: { value: new THREE.Vector4(5, 3, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) },
+  uLevel: { value: 0 }, uTop: { value: 0 }, uSlope: { value: new THREE.Vector2() }, uG2W: { value: new THREE.Matrix4() }, uHaze: { value: 0 }, uSurge: { value: 0 }, uClear: { value: 0 }, uSurf: { value: null }, uSurfK: { value: new THREE.Vector4(5, 3, 0, 0) }, uCloud: { value: null }, uCloudK: { value: new THREE.Vector4(5, 0, 1, 0) }, uRes: { value: new THREE.Vector2(1, 1) },
   uLace: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
 };
 let glassBack = null, glassMask = null, glassFoot = null, glassHull = null, glassRim = null, glassPrint = null, glassLace = null;
@@ -464,6 +464,7 @@ function build() {
   U.uGP.value = gTex;
   // The surface line from the slice solver; all zero without it.
   surfTex = new THREE.DataTexture(new Float32Array(48), 48, 1, THREE.RedFormat, THREE.FloatType);
+  floatLinear = lin;
   surfTex.magFilter = surfTex.minFilter = lin ? THREE.LinearFilter : THREE.NearestFilter;
   surfTex.needsUpdate = true;
   U.uSurf.value = surfTex;
@@ -693,7 +694,7 @@ function syncFill() {
 // Probe 2, behind ?model=fluid: a live slice solver draws the surface line.
 const useFluid = new URLSearchParams(location.search).get('model') === 'fluid';
 const slice = makeSlice();
-let sliceAwake = 0, surfTex = null;
+let sliceAwake = 0, surfTex = null, cloudTex = null, floatLinear = false;
 function fluidStep(dt) {
   if (!useFluid) return;
   const jetOn = bot.q > 0.4 && bot.landed;
@@ -706,6 +707,12 @@ function fluidStep(dt) {
       jet: jetOn ? { x: bot.aimG.x, vx: _jv.x + GRAV.x * G * bot.T, vy: _jv.y + GRAV.y * G * bot.T } : null });
     // Churn knocks gas out of solution.
     model.agitate(clamp((slice.energy - 70) / 2000) * 0.02 * dt);
+    // The plunging jet seeds the cloud; a film down the canted wall seeds little.
+    if (jetOn) {
+      const sp = Math.hypot(_jv.x + GRAV.x * G * bot.T, _jv.y + GRAV.y * G * bot.T);
+      slice.addGas(bot.aimG.x, lv + 0.3, plumeDepth(sp, bot.w0), 3 * dt * (1 - 0.9 * clamp(pose.tilt / 0.45)));
+    }
+    cloudTex.needsUpdate = true;
   } else {
     const k = Math.exp(-dt / 0.3);
     for (let i = 0; i < slice.surface.length; i++) slice.surface[i] *= k;
@@ -713,7 +720,7 @@ function fluidStep(dt) {
   }
   surfTex.image.data.set(slice.surface);
   surfTex.needsUpdate = true;
-  U.uSurfK.value.set(slice.xmax, Math.max(glass.ri(fill.level), 1) * 0.9, 1, bot.aimG.z);
+  U.uSurfK.value.set(slice.xmax, Math.max(glass.ri(fill.level), 1) * 0.9, 1.5, bot.aimG.z);
 }
 const fx = { surge: 0, wall: 0, wallT: 0, chill: 0.55, cold: 0, mound: 0, wetT: 0 };
 // The runs on the wet glass: the shared pane's motion, with no wind.
@@ -862,7 +869,16 @@ function setBeer(id) {
   const B = beer.bottle.outline ? beer.bottle : { ...beer.bottle, outline: bottleFromSizes(beer.bottle) };
   const gv = vesselProfile(G.outline, GMAX, G.ybot, () => G.wall);
   glass.load(gv);
-  if (useFluid) slice.fit(glass);
+  if (useFluid) {
+    slice.fit(glass);
+    // The cloud texture has the solver grid's size.
+    cloudTex?.dispose();
+    cloudTex = new THREE.DataTexture(slice.cloud, slice.nx, slice.ny, THREE.RedFormat, THREE.FloatType);
+    cloudTex.magFilter = cloudTex.minFilter = floatLinear ? THREE.LinearFilter : THREE.NearestFilter;
+    cloudTex.needsUpdate = true;
+    U.uCloud.value = cloudTex;
+    U.uCloudK.value.set(slice.xmax, slice.y0, slice.height, 1);
+  }
   const bv = vesselProfile(B.outline, BMAX, B.kind === 'champ' ? 1.8 : 0.6, ro => (ro < 1.7 ? 0.42 : 0.3));
   bottleV.load(bv);
   // The measured colour, as in photos: Duvel reads pale straw gold.
@@ -1144,8 +1160,9 @@ function render() {
   const fu = foamMesh.material.uniforms;
   fu.uDome.value = Math.min(0.5, thick * 0.12) + fill.crown;
   // The jet lands at its parabola's end.
-  fu.uHit.value.set(bot.aimG.x, bot.aimG.z, clamp(bot.q / 30) * clamp(thick / 0.6));
-  fu.uMound.value = fx.mound;
+  // With the solver, its surface line shapes the head; the painted crater steps back.
+  fu.uHit.value.set(bot.aimG.x, bot.aimG.z, clamp(bot.q / 30) * clamp(thick / 0.6) * (useFluid ? 0.35 : 1));
+  fu.uMound.value = useFluid ? 0 : fx.mound;
   fu.uSwirl.value.set(swirl.sx, swirl.sz);
   fu.uRock.value = (beer.rock || 0.2) * clamp(thick / 2.5) * (0.5 + 0.5 * Math.exp(-fill.age / beer.half));
   fu.uCoarse.value = Math.sqrt(fill.age / beer.half) * 0.6;
@@ -1275,7 +1292,7 @@ function up(e) {
     // A tap on the glass rings it and frees a burst of bubbles.
     if (e && e.type === 'pointerup' && was.moved < 8 && performance.now() - was.t < 260) {
       snd.ring(clamp((fill.vol + fill.foam * 0.3) / Math.max(fill.cap, 1)));
-      model.agitate(0.012);
+      model.agitate(0.012); if (useFluid) { slice.seedGas(0.12); sliceAwake = 2.5; }
     }
     live(); return;
   }

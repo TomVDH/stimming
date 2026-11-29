@@ -32,6 +32,9 @@ uniform sampler2D uBehind;
 uniform mat4 projectionMatrix;
 uniform vec3 uSigma, uKey;
 uniform float uLevel, uHaze, uSurge, uClear, uDepthK;
+uniform sampler2D uCloud;   // probe 2: the bubble cloud in the slice
+uniform vec4 uCloudK;       // half span in x, floor y, height, on
+float cloudAt(vec3 p) { return texture2D(uCloud, vec2(p.x / (2.0 * uCloudK.x) + 0.5, (p.y - uCloudK.y) / uCloudK.z)).r; }
 varying vec3 vW, vN;
 bool inBeer(vec3 p) { return p.y > uGYb && p.y < LEV(p.xz) && length(p.xz) < gp(p.y).y; }
 void main() {
@@ -74,6 +77,8 @@ void main() {
   // Haze and the surge scatter a little light forward, tinted by the beer.
   // The bubble cloud clears from the floor up.
   float sg = uSurge * smoothstep(uClear - 1.0, uClear + 1.0, 0.5 * (vW.y + X.y));
+  // With the solver, the cloud's shape comes from its flow.
+  if (uCloudK.w > 0.5) sg = 2.2 * (cloudAt(vW) + cloudAt(0.5 * (vW + X)) + cloudAt(X)) / 3.0;
   float ext = (uHaze * 0.5 + sg * 0.12) * t;
   col = col * exp(-ext) + uLamp * 0.45 * exp(-uSigma * (0.8 + 0.6 * t)) * (1.0 - exp(-ext));
   // Subsurface: haze and fine bubbles scatter the lamp through the body.
