@@ -24,7 +24,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 
 ## Rules
 
-- Tom's choices, 2026-11-29: scenic river, bank view, mostly watched, a real flow solve, statement piece.
+- Tom's choices, 2026-11-29: scenic river, a real flow solve, statement piece. Later the same day: a stream keeper's year, with a camera that moves with the story (see the plans).
 - The model views (mesh, depth, speed, Froude, tracers) show only under `?dev`.
 - Each stage is one visual change. Tom judges each one live, in motion.
 - No sound layer until Tom names one.
@@ -36,10 +36,8 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 1 | Scaffold, bed, flow solve, Dev model views, camera rows | Built |
 | 2 | Water look: tannin depth, surface, foam, reflection | Built |
 | 3 | Fish: the school and its behaviour | Built |
-| 4 | Bank and forest | Built; awaits Tom's look |
-| 5 | Day and weather; rain raises the flow | |
-| 6 | Bear | |
-| 7 | Access fields, reduced motion, size check | |
+| 4 | Bank and forest; then the fine fluid and foam | Built |
+| 5 to 13 | The stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
 
