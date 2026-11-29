@@ -64,6 +64,7 @@ import { wetGlassMotion } from '../shared/wetglass.js';
 import { makeSound } from './sound.js';
 import { makeModel, plumeDepth } from './model.js';
 import { makeSlice } from './fluid.js';
+import { makePlume } from './plume.js';
 import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
 import { FULL_VS, BACK_FS, TABLE_VS, TABLE_FS, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS } from './room.js';
@@ -707,7 +708,9 @@ const useFluid = new URLSearchParams(location.search).get('model') === 'fluid';
 const slice = makeSlice();
 // A dev handle for the probe.
 if (useFluid) window.__beerFluid = { slice, model, get awake() { return sliceAwake; }, get bot() { return bot; }, get jv() { return _jv; } };
-let sliceAwake = 0, surfTex = null, cloudTex = null, floatLinear = false, plumeCard = null;
+let sliceAwake = 0, surfTex = null, floatLinear = false, plumeCard = null;
+// The plume: a grid fluid on the GPU, in the same slice.
+let plume = null, plumeAwake = 0, plumeStir = 0;
 function fluidStep(dt) {
   if (!useFluid) return;
   const jetOn = bot.q > 0.4 && bot.landed;
@@ -720,19 +723,21 @@ function fluidStep(dt) {
       jet: jetOn ? { x: bot.aimG.x, vx: _jv.x + GRAV.x * G * bot.T, vy: _jv.y + GRAV.y * G * bot.T } : null });
     // Churn knocks gas out of solution.
     model.agitate(clamp((slice.energy - 70) / 2000) * 0.02 * dt);
-    // The plunging jet seeds the cloud; a film down the canted wall seeds little.
-    if (jetOn) {
-      const sp = Math.hypot(_jv.x + GRAV.x * G * bot.T, _jv.y + GRAV.y * G * bot.T);
-      slice.addGas(bot.aimG.x, lv + 0.3, plumeDepth(sp, bot.w0), 6 * dt * (1 - 0.6 * clamp(pose.tilt / 0.45)));
-      // The churn frees a little gas all through the body.
-      slice.seedGas(0.25 * dt);
-    }
-    cloudTex.needsUpdate = true;
   } else {
     const k = Math.exp(-dt / 0.3);
     for (let i = 0; i < slice.surface.length; i++) slice.surface[i] *= k;
     if (fill.vol <= 0.5) slice.clear();
   }
+  // The plume runs on while its gas clears.
+  if (jetOn || swirlLively()) plumeAwake = 6;
+  plumeAwake -= dt;
+  if (plumeAwake > 0 && fill.vol > 0.5) {
+    const slope = fill.slope + swirl.sx, T = bot.T;
+    plume.step(dt, { level: fill.level, slope, floor: glass.ybot, time, gas: 1.5 * (1 - 0.6 * clamp(pose.tilt / 0.45)), stir: plumeStir,
+      jet: jetOn ? { x: bot.aimG.x, y: fill.level + slope * bot.aimG.x - 0.4, r: Math.max(bot.w0 * 0.9, 0.45), vx: (_jv.x + GRAV.x * G * T) * 0.5, vy: (_jv.y + GRAV.y * G * T) * 0.5 } : null });
+    plumeStir = 0;
+    U.uCloud.value = plume.texture;
+  } else if (fill.vol <= 0.5) plume.clear();
   surfTex.image.data.set(slice.surface);
   surfTex.needsUpdate = true;
   plumeCard.position.z = bot.aimG.z;
@@ -776,6 +781,7 @@ function freshGlass() {
   fillBottle();
   model.reset();
   slice.clear();
+  plume?.clear();
   Object.assign(fill, { vol: 0, foam: 0, age: 0, post: 0 });
   Object.assign(fx, { surge: 0, wall: 0, wallT: 0, chill: 0.32, cold: 0, wetT: 0 });
   laces.length = 0;
@@ -889,12 +895,9 @@ function setBeer(id) {
   glass.load(gv);
   if (useFluid) {
     slice.fit(glass);
-    // The cloud texture has the solver grid's size.
-    cloudTex?.dispose();
-    cloudTex = new THREE.DataTexture(slice.cloud, slice.nx, slice.ny, THREE.RedFormat, THREE.FloatType);
-    cloudTex.magFilter = cloudTex.minFilter = floatLinear ? THREE.LinearFilter : THREE.NearestFilter;
-    cloudTex.needsUpdate = true;
-    U.uCloud.value = cloudTex;
+    plume ??= makePlume(renderer, gTex, GMAX);
+    plume.fit(slice.xmax, slice.y0, slice.height);
+    U.uCloud.value = plume.texture;
     U.uCloudK.value.set(slice.xmax, slice.y0, slice.height, 1);
     plumeCard.geometry.dispose();
     plumeCard.geometry = new THREE.PlaneGeometry(2 * slice.xmax, slice.height);
@@ -1239,7 +1242,7 @@ function render() {
 let raf = 0, last = 0, lastDraw = 0, visible = true, lastInput = performance.now(), pace = 1, ready = false;
 const live = () => { lastInput = performance.now(); wake(); };
 function wake() { if (!raf && visible && ready) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-const lively = () => (useFluid && sliceAwake > 0) || pose.tilt > 1e-3 || swirlLively() || sip.beer > 0.05 || pour.on || pour.auto > 0 || pour.flow > 0.01 || fill.post > 0.02 || bot.lift > 0.001;
+const lively = () => (useFluid && (sliceAwake > 0 || plumeAwake > 0)) || pose.tilt > 1e-3 || swirlLively() || sip.beer > 0.05 || pour.on || pour.auto > 0 || pour.flow > 0.01 || fill.post > 0.02 || bot.lift > 0.001;
 function frame(now) {
   raf = 0;
   let again = true;
@@ -1314,7 +1317,7 @@ function up(e) {
     // A tap on the glass rings it and frees a burst of bubbles.
     if (e && e.type === 'pointerup' && was.moved < 8 && performance.now() - was.t < 260) {
       snd.ring(clamp((fill.vol + fill.foam * 0.3) / Math.max(fill.cap, 1)));
-      model.agitate(0.012); if (useFluid) { slice.seedGas(0.12); sliceAwake = 2.5; }
+      model.agitate(0.012); if (useFluid) { plumeStir = 0.12; plumeAwake = 6; }
     }
     live(); return;
   }
