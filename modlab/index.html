@@ -15,7 +15,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { padding: 0; font: 500 14px/1.35 var(--sans); }
-body { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto auto minmax(0, 1fr); }
+body { display: grid; grid-template-columns: 1fr 400px; grid-template-rows: auto auto minmax(0, 1fr); }
 /* The desk's bar and facts line span both columns. */
 body > .top, body > .facts { grid-column: 1 / -1; padding-inline: clamp(16px, 2.5vw, 48px); }
 body > .facts { padding-block: 10px; border-bottom: 1px solid var(--line); }
@@ -24,12 +24,17 @@ body > .facts { padding-block: 10px; border-bottom: 1px solid var(--line); }
 .view { position: relative; overflow: hidden; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
 .loaded { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; background: oklch(0.16 0.012 275 / 0.75); font-weight: 600; pointer-events: none; }
-aside { overflow: auto; border-left: 1px solid var(--line); padding: 12px 14px 24px; }
+aside { overflow: auto; border-left: 1px solid var(--line); padding: 8px 18px 24px; }
 h1 { margin: 0 0 8px; font: 800 20px/1 "B612", var(--sans); letter-spacing: -0.01em; }
 h2 { margin: 20px 0 8px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.seg { display: flex; gap: 4px; flex-wrap: wrap; }
-.seg button, .users button { font: inherit; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
-.seg button[aria-pressed=true] { color: var(--fg); border-color: var(--fg); }
+/* The desk's control grid: a 48 px label column, a row per concern. */
+.ctl { display: grid; gap: 4px; }
+.ctl > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.ctl > .r[hidden] { display: none; }
+.ctl > .r > .lab { padding-top: 12px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.ctl .bar .w { height: 34px; }
+.ctl .knob:first-child { margin-top: 4px; }
+.users button { font: inherit; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
 .knob { margin: 6px 0 10px; }
 .row { display: grid; grid-template-columns: 84px 1fr 52px; align-items: center; gap: 8px; }
 .row span { color: var(--muted); }
@@ -49,7 +54,7 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 .users small { color: var(--muted); }
 .users button { padding: 1px 8px; font-size: 11px; }
 .users button[disabled] { opacity: 0.35; cursor: default; }
-.key { color: var(--muted); font-size: 11px; margin: 4px 0; }
+.key { color: var(--muted); font-size: 11px; margin: 10px 0 4px; }
 .key i { display: inline-block; width: 3px; height: 9px; margin: 0 4px 0 8px; vertical-align: -1px; background: var(--muted); }
 .key i.main { background: var(--main); } .key i.out { background: var(--warn); } .key i.preset { background: var(--acc); }
 .err { color: var(--warn); white-space: pre-wrap; font-size: 11px; }
@@ -98,24 +103,27 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 </div>
 <div class="view"><canvas id="cv"></canvas><div class="loaded" id="loaded">Module defaults</div></div>
 <aside>
-  <h2>On the picture</h2>
-  <div class="seg" id="onoff"></div>
-  <h2 id="knobsH">Knobs</h2>
+  <!-- Controls: the desk's grid, one labelled row per concern. -->
+  <div class="ctl">
+  <div class="r"><span class="lab">Post</span><div class="bar" id="onoff"></div></div>
+  <div class="r"><span class="lab" id="knobsL">Knobs</span><div>
   <div class="key"><i class="main"></i>main shelf<i></i>Lab<i class="out"></i>past the slider<span id="keyPreset" hidden><i class="preset"></i>module preset</span></div>
   <div id="knobs"></div>
-  <div id="cloud" hidden>
+  </div></div>
+  <div class="r" id="cloud" hidden><span class="lab">Phase</span><div>
     <canvas id="plot" width="600" height="160" style="position:static;width:100%;height:80px;cursor:default"></canvas>
     <div class="key"><i class="preset"></i>lab phase<i></i>clPhase() as shipped; log scale, 0° to 180°</div>
     <div class="read" id="cread"></div>
+  </div></div>
+  <div class="r" id="pf" hidden><span class="lab">Drops</span>
+    <div class="bar" id="pfSeg"><button class="w" id="pfPlay">Play</button><button class="w" data-p="PF_SNOW">PF_SNOW</button><button class="w" data-p="PF_RAIN">PF_RAIN</button></div>
   </div>
-  <div id="pf" hidden>
-    <div class="seg" id="pfSeg"><button id="pfPlay">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
-  </div>
-  <div id="day" hidden>
-    <div class="seg" id="presets"></div>
+  <div class="r" id="day" hidden><span class="lab">Hour</span><div>
+    <div class="bar" id="presets"></div>
     <div class="read" id="read"></div>
+  </div></div>
+  <div class="r" id="resetR"><span class="lab">Reset</span><div class="bar"><button class="w" id="reset">Module defaults</button></div></div>
   </div>
-  <div class="seg"><button id="reset">Module defaults</button></div>
   <h2 id="usersH">Toys</h2>
   <div class="users" id="users"></div>
   <h2 id="copiesH">Own copies</h2>
@@ -568,14 +576,14 @@ function render() {
   const m = MODS[tab], mod = data?.modules[tab];
   bar();
   $('onoff').replaceChildren(...Object.entries(MODS).filter(([, x]) => x.post).map(([k, x]) => {
-    const b = document.createElement('button');
+    const b = document.createElement('button'); b.className = 'w';
     b.textContent = x.title; b.setAttribute('aria-pressed', String(on[k]));
     b.onclick = () => { on[k] = !on[k]; render(); ask(); };
     return b;
   }));
-  $('knobsH').textContent = m.plain ? 'Exports: who imports each' : `Knobs: shared/${mod?.file ?? ''}`;
+  $('knobsL').textContent = m.plain ? 'Uses' : 'Knobs';
   if (m.plain) return plainTab();
-  $('reset').hidden = false;
+  $('resetR').hidden = false;
   document.querySelector('.key').hidden = false;
   const sites = mod?.sites ?? [];
   const box = $('knobs');
@@ -719,7 +727,7 @@ function plainTab() {
   const P = data?.plain ?? {};
   for (const id of ['day', 'cloud', 'pf']) $(id).hidden = true;
   $('keyPreset').hidden = true;
-  $('reset').hidden = true;
+  $('resetR').hidden = true;
   document.querySelector('.key').hidden = true;
   $('knobs').replaceChildren(...Object.entries(P).map(([file, x]) => {
     const n = x.users.length, d = document.createElement('div');
@@ -761,7 +769,7 @@ function dayPanel() {
   $('day').hidden = !day; $('keyPreset').hidden = !day && tab !== 'precip';
   if (!day) return;
   $('presets').replaceChildren(...[...Object.keys(HOURS), 'now'].map(n => {
-    const b = document.createElement('button');
+    const b = document.createElement('button'); b.className = 'w';
     b.textContent = n === 'now' ? 'Now' : n;
     b.title = n === 'now' ? 'The device clock: localHour()' : `HOURS.${n} = ${HOURS[n]}`;
     b.onclick = () => ease(n === 'now' ? localHour() : n);
