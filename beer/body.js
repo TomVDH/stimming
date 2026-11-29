@@ -278,6 +278,9 @@ void main() {
       c = vec3(aB.x, y0 + A * age * age * age, aB.z);
       // Trains rise near straight; the big bubbles at the top sway a little.
       c.xz += 0.006 * age * age * vec2(sin(age * 9.0 + seed * 40.0), cos(age * 7.0 + seed * 20.0));
+      // A centre site twists: its train winds round the axis as it climbs.
+      float tw = 1.0 - smoothstep(0.25, 0.35, length(aB.xz));
+      c.xz += tw * min(0.05 + 0.16 * age, 0.4) * vec2(sin(age * 2.4 + seed * 31.0), cos(age * 2.4 + seed * 31.0));
       R = (0.008 + 0.04 * age / life) * (0.8 + 0.4 * uFizz);
       alpha = step(fract(seed * 7.3), 0.25 + 0.75 * uFizz);
     } else if (kind < 1.5) {
