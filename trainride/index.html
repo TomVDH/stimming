@@ -5292,6 +5292,9 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
   float hYb() { return (uHalf.y - FB) * 0.6 - BAR; }
   float sdO(vec2 q) { return max(sdRR(q, uHalf - FB, max(uRad - FB, 0.01)), hYb() + 0.12 * BAR - q.y); }
   float sdI(vec2 q) { return max(sdRR(q, uHalf - FB - TS, max(uRad - FB - TS, 0.004)), hYb() + BAR - q.y); }
+  // The main pane's glazing rail under the cross bar: the sash's profile, fixed in the frame.
+  float sdOL(vec2 q) { return max(sdRR(q, uHalf - FB, max(uRad - FB, 0.01)), q.y - hYb() + BAR); }
+  float sdIL(vec2 q) { return max(sdRR(q, uHalf - FB - TS, max(uRad - FB - TS, 0.004)), q.y - hYb() + BAR); }
   // Satin anodised metal at P (metres, z toward the cabin), facing N, brushed along T.
   // sun is the share of the sun that reaches the face.
   vec3 satin(vec3 P, vec3 N, vec3 T, float sun) {
@@ -5380,13 +5383,34 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
         sn = normalize(vec2(sdO(sq + vec2(e0, 0.0)) - sdO(sq - vec2(e0, 0.0)), sdO(sq + vec2(0.0, e0)) - sdO(sq - vec2(0.0, e0))) + 1e-6);
       }
     }
+    // The main pane under the bar: the same rails, fixed, so both panes' edges line up.
+    // low marks a hit on it; hV and hW are the axes of whichever part was hit.
+    bool low = false;
+    vec3 hV = eV, hW = eW;
+    if (sk == 0 && min(qf.y, q.y) < yb - BAR + 0.01) {
+      vec3 Lf = vec3(rel.x, rel.y, -rel.z), Df = vec3(dir.x, dir.y, -dir.z);
+      vec3 a0 = Lf + Df * (-Lf.z / Df.z), a1 = Lf + Df * ((dS - Lf.z) / Df.z);
+      vec2 q0 = sashQ(a0), q1 = sashQ(a1);
+      if (sdOL(q0) < 0.0) {
+        low = true; hV = vec3(0.0, 1.0, 0.0); hW = vec3(0.0, 0.0, -1.0);
+        if (sdIL(q0) >= 0.0) { sk = 1; sL = a0; sq = q0; }
+        else if (sdIL(q1) < 0.0) { sk = 3; sL = a1; sq = q1; }
+        else {
+          // Its rails' inner sides; the cross bar's underside is the top one.
+          float ta = 0.0, tb = 1.0;
+          for (int i = 0; i < 7; i++) { float m = 0.5 * (ta + tb); if (sdIL(sashQ(mix(a0, a1, m))) < 0.0) ta = m; else tb = m; }
+          sk = 2; sf = 0.5 * (ta + tb); sL = mix(a0, a1, sf); sq = sashQ(sL);
+          sn = -normalize(vec2(sdIL(sq + vec2(e0, 0.0)) - sdIL(sq - vec2(e0, 0.0)), sdIL(sq + vec2(0.0, e0)) - sdIL(sq - vec2(0.0, e0))) + 1e-6);
+        }
+      }
+    }
     // The hit in the world, in metres.
-    vec3 sP = hO + vec3(sL.x, 0.0, 0.0) + eV * sL.y + eW * sL.z;
+    vec3 sP = hO + vec3(sL.x, 0.0, 0.0) + hV * sL.y + hW * sL.z;
     // The glass the ray meets: the main pane, or the hopper's, which tips with its sash.
     vec2 gq = q, gH = H2;
     float gd = d, gdg = dg, gR = R2;
     vec3 gG = vec3(pg * wm, -0.99);
-    if (sk == 3) { gq = sq; gH = H2 - TS; gR = max(R2 - TS, 0.004); gd = sdI(sq); gdg = gd; gG = vec3(sP.xy, -0.99 + sP.z + REVEAL); }
+    if (sk == 3) { gq = sq; gH = H2 - TS; gR = max(R2 - TS, 0.004); gd = low ? sdIL(sq) : sdI(sq); gdg = gd; gG = vec3(sP.xy, -0.99 + sP.z + REVEAL); }
     float e = 0.0015;
     vec2 g = normalize(vec2(sdRR(q + vec2(e, 0.0), H2, R2) - sdRR(q - vec2(e, 0.0), H2, R2), sdRR(q + vec2(0.0, e), H2, R2) - sdRR(q - vec2(0.0, e), H2, R2)) + 1e-6);
     // The carriage glow: a warm source above and behind the viewer.
@@ -5414,21 +5438,23 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
     } else if (sk == 1 || sk == 2 || sk == 4) {
       /* ---- the hopper's sash: satin rails round its glass ---- */
       // A rail's face looks to the cabin; a side or the top end faces out of the outline.
-      vec3 N = sk == 1 ? -eW : vec3(sn.x, 0.0, 0.0) + eV * sn.y;
-      vec2 gr = normalize(vec2(sdO(sq + vec2(e0, 0.0)) - sdO(sq - vec2(e0, 0.0)), sdO(sq + vec2(0.0, e0)) - sdO(sq - vec2(0.0, e0))) + 1e-6);
+      vec3 N = sk == 1 ? -hW : vec3(sn.x, 0.0, 0.0) + hV * sn.y;
+      vec2 gr = low ? normalize(vec2(sdOL(sq + vec2(e0, 0.0)) - sdOL(sq - vec2(e0, 0.0)), sdOL(sq + vec2(0.0, e0)) - sdOL(sq - vec2(0.0, e0))) + 1e-6)
+                    : normalize(vec2(sdO(sq + vec2(e0, 0.0)) - sdO(sq - vec2(e0, 0.0)), sdO(sq + vec2(0.0, e0)) - sdO(sq - vec2(0.0, e0))) + 1e-6);
       vec2 tl = sk == 1 ? vec2(-gr.y, gr.x) : vec2(-sn.y, sn.x);
       // The brush runs along each rail.
-      vec3 T = vec3(tl.x, 0.0, 0.0) + eV * tl.y;
+      vec3 T = vec3(tl.x, 0.0, 0.0) + hV * tl.y;
       // The sun reaches a rail's inner side through the glass, and the top end over the frame's lip.
       float sun = sk == 4 ? sunAt(sP.x / wm) : 0.0;
       if (sk == 2) {
-        vec3 Sl = vec3(uSunW.x, dot(uSunW, eV), dot(uSunW, eW));
-        if (Sl.z > 0.01) sun = smoothstep(0.002, -0.002, sdI(sashQ(sL + Sl * (dS - sL.z) / Sl.z))) * sunAt(sP.x / wm);
+        vec3 Sl = vec3(uSunW.x, dot(uSunW, hV), dot(uSunW, hW));
+        vec2 sg = sashQ(sL + Sl * (dS - sL.z) / max(Sl.z, 0.01));
+        if (Sl.z > 0.01) sun = smoothstep(0.002, -0.002, low ? sdIL(sg) : sdI(sg)) * sunAt(sP.x / wm);
       }
       col = satin(sP, N, T, sun);
       if (sk == 1) {
         // u runs across the rail: 0 at its seam with the frame, 1 where it turns to its glass.
-        float u = clamp(-sdO(sq) / TS, 0.0, 1.0);
+        float u = clamp(-(low ? sdOL(sq) : sdO(sq)) / TS, 0.0, 1.0);
         col *= 1.0 - 0.6 * smoothstep(0.18, 0.0, u);
         col += vec3(0.64, 0.65, 0.67) * mix(CABN * 0.06, vec3(0.16), uDay) * smoothstep(0.8, 1.0, u);
       } else if (sk == 2) {
@@ -5462,16 +5488,31 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       col += alb * mix(CABN * 0.06, vec3(0.16), uDay) * smoothstep(0.82, 1.0, u);
       col += alb * STNC * uStnK * 0.25;
       for (int i = 0; i < 3; i++) col += vec3(1.0, 0.82, 0.6) * uLamp[i].z * 0.2 * exp(-length(uLamp[i].xy - pf) * 8.0);
-      // The hopper's latch, on the ring's top in the middle: a satin plate with a dark finger slot.
-      vec2 lq = vec2(qf.x, qf.y - (uHalf.y - FB * 0.5)) / vec2(0.045, 0.012);
-      if (abs(lq.x) < 1.0 && abs(lq.y) < 1.0) {
-        float slot = step(length(max(abs(lq - vec2(0.0, -0.15)) - vec2(0.55, 0.12), 0.0)), 0.18);
-        vec3 ll = mix(CABN * 0.13, vec3(0.24, 0.24, 0.25), uDay) * (0.7 + 0.3 * smoothstep(-1.0, 1.0, lq.y));
-        col = vec3(0.68, 0.69, 0.71) * ll * (1.0 - 0.85 * slot);
-        // Its rim catches a line of light along the top; its ends round off.
-        col += vec3(0.9, 0.88, 0.84) * smoothstep(0.75, 1.0, lq.y) * mix(0.03, 0.12, uDay);
-        col *= 1.0 - 0.6 * smoothstep(0.85, 1.0, abs(lq.x));
-        col += vec3(0.66, 0.67, 0.69) * STNC * uStnK * 0.25;
+      // The hopper's latch, on the ring's top in the middle: a pull handle on a plate, in metres.
+      // The grip stands 1.5 cm proud of the face, so it shifts against the ring as the head moves.
+      {
+        vec2 lc = vec2(uC0.x, uC0.y + uHalf.y - FB * 0.5) * wm, lp = pf * wm - lc;
+        vec2 lh = uEye.xy + dir.xy * (uEye.z + REVEAL * ZF - 0.015) * k0 - lc;
+        float fwl = max(fwidth(lp.x), 1e-6);
+        float dPl = sdRR(lp, vec2(0.038, 0.0095), 0.004), dGr = sdRR(lh - vec2(0.0, -0.001), vec2(0.03, 0.0045), 0.0045);
+        if (dPl < fwl) {
+          // The plate: the ring's own satin, a shade darker.
+          // Raised a little: its top edge lit, its bottom edge in shade.
+          float ed = smoothstep(-0.0015, 0.0, dPl) * clamp(lp.y / 0.0095, -1.0, 1.0);
+          vec3 pc = col * 0.92 * (1.0 + 0.5 * ed);
+          col = mix(col, pc, smoothstep(fwl, -fwl, dPl));
+        }
+        // The lamp above throws the grip's soft shadow a little below it.
+        col *= 1.0 - 0.35 * smoothstep(0.004, -0.003, sdRR(lp - vec2(0.0, -0.007), vec2(0.03, 0.0045), 0.0045));
+        if (dGr < fwl) {
+          // The grip: a round bar, lit along its top.
+          float v = clamp((lh.y + 0.001) / 0.0045, -1.0, 1.0);
+          vec3 gc = satin(vec3(lc + lh, -REVEAL * ZF + 0.015), normalize(vec3(0.0, v, sqrt(1.0 - v * v) + 0.15)), vec3(1.0, 0.0, 0.0), 0.0) * 1.7;
+          // A bright line along its top; its underside turns from the light.
+          gc += vec3(0.95, 0.94, 0.9) * mix(0.05, 0.2, uDay) * smoothstep(0.25, 0.85, v) * (1.0 - smoothstep(0.85, 1.0, v));
+          gc *= 0.55 + 0.45 * smoothstep(-1.0, 0.1, v);
+          col = mix(col, gc, smoothstep(fwl, -fwl, dGr));
+        }
       }
     } else if (sk == 5 || (sk == 0 && dW < 0.0 && d2f < 0.0 && abs(qf.y - yb) < BAR && qf.y < yH)) {
       /* ---- cross bar between the hopper and the main pane ---- */
@@ -5528,16 +5569,14 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       // t is where along its depth the ray meets it: 0 at its front, 1 at the glass.
       float t = clamp((yb + (top ? BAR : -BAR) - qf.y) / (q.y - qf.y + 1e-5), 0.0, 1.0);
       vec3 alb = vec3(0.62, 0.63, 0.65);
-      // Satin metal: each face mirrors what it looks at, softly: the sky above, the land below.
-      vec3 seen = texture2D(tBok, px + vec2(0.0, (top ? 1.0 : -1.0) * (0.03 + 0.08 * t))).rgb;
-      vec3 day = seen * (top ? 0.7 : 0.5) + (top ? uSunTint * vec3(1.0, 0.94, 0.86) * 0.6 * max(uSunW.y, 0.0) * sunAt(pg.x) : vec3(0.0));
-      col = alb * mix(CABN * (top ? 0.05 : 0.08) + seen * 0.15, day, uDay);
+      // Satin metal, as the frame and the sash: each face mirrors the live view, the sky above or the land below.
+      vec3 P = vec3((mix(qf, q, t) + uC0) * wm, -REVEAL * (ZF + (1.0 - ZF) * t));
+      col = satin(P, vec3(0.0, top ? 1.0 : -1.0, 0.0), vec3(1.0, 0.0, 0.0), top ? sunAt(P.x / wm) : 0.0);
       // The rounded front edge catches the cabin light; the face dims toward the glass.
       col += alb * mix(CABN * 0.08, vec3(0.14), uDay) * smoothstep(0.18, 0.0, t);
       col *= 1.0 - 0.25 * t;
       // A hairline seal where it meets the glass.
       col *= 1.0 - 0.7 * smoothstep(0.9, 1.0, t);
-      col += alb * STNC * uStnK * 0.15;
     } else if (sk == 0 && dW < 0.0 && d2f < 0.0 && d < -SEAL && q.y > yb) {
       /* ---- the open hopper: the view comes in unglazed over the tipped sash ---- */
       col = texture2D(tOut, px).rgb;
@@ -5578,7 +5617,7 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       vec3 V = normalize(dir);
       vec3 R = vec3(V.xy, -V.z);
       // The top hopper pane tilts in a little, so its reflection shifts.
-      if (sk == 3) R = normalize(reflect(V, -eW) + vec3(0.0, 0.035, 0.0));
+      if (sk == 3 && !low) R = normalize(reflect(V, -eW) + vec3(0.0, 0.035, 0.0));
       // Float glass is not quite flat: long, low waves from the draw bend the mirrored cabin.
       vec2 pm = p * wm;
       R = normalize(R + vec3(gnoise(pm * vec2(1.6, 7.0)), gnoise(pm * vec2(1.6, 7.0) + 5.3), 0.0) * 0.012);
@@ -5643,13 +5682,13 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       vec3 scr = scratches(p, roomG, warm);
       col += scr;
       // The maker's etching in the low corner: frosted marks.
-      vec2 st = (gq - vec2(-uHalf.x + 0.03, -uHalf.y + 0.02)) / vec2(0.15, 0.03);
+      vec2 st = (gq - vec2(-uHalf.x + 0.03 + TS, -uHalf.y + 0.02 + TS)) / vec2(0.15, 0.03);
       if (st.x > 0.0 && st.x < 1.0 && st.y > 0.0 && st.y < 1.0) {
         float et = texture2D(tStamp, vec2(st.x, 0.5 + st.y * 0.5)).r;
         col += et * (vec3(0.006, 0.0055, 0.005) * (1.0 - uDay) + blur * 0.12 * uDay + STNC * uStnK * 0.04);
       }
       // The railway's mark, etched in the other low corner.
-      vec2 st2 = (gq - vec2(uHalf.x - 0.18, -uHalf.y + 0.02)) / vec2(0.15, 0.03);
+      vec2 st2 = (gq - vec2(uHalf.x - 0.18 - TS, -uHalf.y + 0.02 + TS)) / vec2(0.15, 0.03);
       if (st2.x > 0.0 && st2.x < 1.0 && st2.y > 0.0 && st2.y < 1.0) {
         float et = texture2D(tStamp, vec2(st2.x, st2.y * 0.5)).r;
         col += et * (vec3(0.006, 0.0055, 0.005) * (1.0 - uDay) + blur * 0.12 * uDay + STNC * uStnK * 0.04);

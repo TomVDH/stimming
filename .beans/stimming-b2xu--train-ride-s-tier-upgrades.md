@@ -329,3 +329,17 @@ Tom: keep it (2026-11-29).
 ## Interior 4: the emergency hammer (2026-11-29)
 
 A red hammer in a grey bracket under the seat plate. Tom: "get rid of the emergency hammer". Pulled before commit; the wall keeps its seams, the hook and the seat plate.
+
+## Bug: the cross bar's underside drew black (2026-11-29)
+
+Tom, with a close-up from below: "clumsy geometry of the cross bar on the window". The bar's top and bottom faces mirrored the bokeh texture, which the page renders only while the pane holds fog; in clear weather it stayed black, so the underside drew as a solid black band. Both faces now use the satin shading of the frame and the sash, which mirrors the live view (the land below, the sky above) and takes the sun on the top face. Checked leaned close, looking up, clear afternoon: a dark satin underside with the land in it. Clean console; Tom judges.
+
+## Window: one rail line for both panes (2026-11-29)
+
+Tom: "the top half having an extra inset which actually breaks with the glass pane edge on the segment below". The hopper's sash set its glass 2 cm in from the frame, while the main pane ran to the frame's edge, so the glass edge jumped at the cross bar. The main pane now has a glazing rail of the sash's profile, fixed in the frame (the same ray test with no tip): a satin face, inner sides, a seal at the glass. Both panes' edges now line up through the bar; the cross bar's underside is that rail's top side. The pane's two etchings move in by the rail's width. Tom also asked about the slot in the frame's top middle: it is the hopper's latch plate, and reads as a vent. Clean console; Tom judges.
+
+## Window: the latch redrawn (2026-11-29)
+
+Tom: "Redraw as a latch". The old plate with a dark finger slot read as a vent. Now a raised plate in the ring's own satin, a shade darker, its top edge lit and its bottom edge shaded, carries a round grip bar 6 cm wide standing 1.5 cm proud of the face (it shifts against the ring as the head moves), lit along its top, its underside turned from the light, with a soft shadow under it. A first pass drew the grip uniformly dark and read as a slot again; lifted. Clean console; Tom judges.
+
+Tom: keep all three (the underside, the shared rail, the latch; 2026-11-29).
