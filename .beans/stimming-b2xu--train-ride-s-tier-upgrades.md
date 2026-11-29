@@ -151,9 +151,12 @@ Close out the outside geometry as far as possible, then the inside.
 - [x] Roads (fix, asphalt, posts and barriers; markings and town kerbs left open)
 - [x] Cars and vehicles, boats included (car shapes, boat hulls; more vehicle kinds left open)
 - [x] Faraway reflections (the far lights and their lake streaks; Tom: keep it, 2026-11-29)
-- [ ] Final pass: the window
-- [ ] Final pass: the train interior
-- [ ] Final pass: the soundscape
+- [x] Final pass: the window (rebuilt frame, sun on dirty glass, the opening hopper; glass by day, morning fog and the roller blind left open)
+- [x] Final pass: the train interior (panel seams, a coat hook, the seat-number plate; the hammer pulled; the table, the blind and a richer reflection left open)
+- [ ] Final pass: the soundscape; Tom (2026-11-29): "we need to redo the sound more"
+- [ ] Faraway haze (Tom, 2026-11-29)
+- [ ] Take in the shared shader modules once they are upgraded, for fidelity (Tom, 2026-11-29; the upgrade is its own work in shared/)
+- [ ] The roofs of the procedural buildings still look off; good enough for now (Tom, 2026-11-29)
 
 Tom, on the beams: "they look weird dude". They showed as bright tan chips on the roof edge: the sun lit them, the roof did not shade them. Now they take the roof's shade (alb x 0.4, as the eaves' underside) and read as dark beam ends. Tom judges again.
 
