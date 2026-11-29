@@ -128,6 +128,8 @@ void gtTrace(vec3 n, vec3 v, float ior, mat4 mm) {
   vec3 t = refract(gtDir, gtN, ior);
   if (dot(t, t) < 1e-6) t = reflect(gtDir, gtN);
   gtAir = uBehind;
+  // Out through the underside, the ray meets the table at once.
+  if (gtN.y < -0.5) gtAir = 0.02;
   vec4 ge = gtProf(gtExit.y);
   if (ge.y > 0.0 && length(gtExit.xz) < 0.5 * (ge.x + ge.y)) {
     vec3 q = gtExit;

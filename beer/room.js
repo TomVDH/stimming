@@ -186,8 +186,11 @@ export const TABLE_TAIL = `
   vec3 tint = glassTint(p, W2Gm * Lw, 0.15);
   vec3 kt = glassTint(p, W2Gm * normalize(KEY_DIR) * 40.0, 0.25);
   outgoingLight *= mix(vec3(1.0), tint, 0.6) * mix(vec3(1.0), kt, 0.6);
-  // Contact shade under the foot.
-  outgoingLight *= 1.0 - 0.65 * exp(-pow(max(length(p.xz) - gp(0.1).x, 0.0) / 0.7, 2.0));
+  // Contact shade: a dark line where the foot's rim meets the wood,
+  // a soft fall-off outside it, and light still through the clear foot.
+  float fd = length(p.xz) - gp(0.1).x;
+  float ao = max(0.6 * exp(-pow(fd / 0.12, 2.0)), fd < 0.0 ? 0.22 : 0.4 * exp(-pow(fd / 0.9, 2.0)));
+  outgoingLight *= 1.0 - ao;
   // Far back the table meets the room: the lamp's glow carries on, so the horizon stays soft.
   outgoingLight = mix(outgoingLight, lampAt(vec2(p.x, 0.0)) + vec3(0.004, 0.003, 0.0028), smoothstep(-40.0, -69.0, p.z));
 }
