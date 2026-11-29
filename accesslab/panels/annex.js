@@ -71,7 +71,7 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp.read .ax-stage { visibility: hidden; }
 
 /* Sticky stage for fixed-stage transitions inside the scrollable viewport. */
-.ax-vp:is([data-dir="g"], [data-dir="h"], [data-dir="s"]):not(.rm) .ax-scene { position: sticky; top: 0; z-index: 1; }
+.ax-vp:is([data-dir="g"], [data-dir="h"], [data-dir="s"], [data-dir="w"]):not(.rm) .ax-scene { position: sticky; top: 0; z-index: 1; }
 
 /* ---------- the content zone ---------- */
 .ax-annex { position: relative; z-index: 2; margin-top: calc(var(--lip) * -1); }
@@ -235,48 +235,55 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
     radial-gradient(ellipse calc(var(--bw) * 0.9) calc(var(--bh) * 2.4) at var(--cx) calc(50% + var(--ty)), oklch(0.85 0.08 250 / 0.22), transparent 100%);
 }
 .ax-vp[data-dir="s"].read .ax-bloom { display: none; }
-.ax-vp[data-dir="s"]:not(.rm):not(.read) .ax-body { visibility: hidden; }
-.ax-vp[data-dir="s"]:not(.rm) .ax-body { border-radius: 0; }
+.ax-vp:is([data-dir="s"], [data-dir="w"]):not(.rm):not(.read) .ax-body { visibility: hidden; }
+.ax-vp:is([data-dir="s"], [data-dir="w"]):not(.rm) .ax-body { border-radius: 0; }
+
+/* ---------- W · Flash wave ---------- */
+/* Tiles cut the picture to dark from the foot up; each flashes white first. */
+.ax-wave { display: none; position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+.ax-vp[data-dir="w"] { --dim: 0; --lip: 0px; }
+.ax-vp[data-dir="w"]:not(.rm) .ax-wave { display: block; }
+.ax-vp[data-dir="w"].read .ax-wave { display: none; }
 
 /* ---------- H · Flash cut (Tom's pick) ---------- */
 .ax-vp[data-dir="h"] { --dim: 0.62; --lip: 0px; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-title { transform: none; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-stage { border-radius: 18px; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-lip {
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) .ax-title { transform: none; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) .ax-stage { border-radius: 18px; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) .ax-lip {
   position: absolute; left: 50%; bottom: 100%; width: auto; height: 34px; padding: 0 16px; translate: -50% 0;
   gap: 8px; background: none; color: var(--fg); font-size: 11px;
   text-shadow: 0 0 2px oklch(0.1 0.012 275), 0 0 8px oklch(0.1 0.012 275);
   opacity: calc(0.78 - var(--p) * 5); transition: opacity 0.2s ease;
 }
-.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-lip:hover { opacity: 1; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).read .ax-lip { visibility: hidden; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) .ax-lip:hover { opacity: 1; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).read .ax-lip { visibility: hidden; }
 .ax-vp[data-dir="h"] .ax-body { border-radius: 18px 18px 0 0; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-lip .lip-word { display: inline; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]) .ax-lip .lip-chev { display: block; width: 14px; height: 14px; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]):not(.rm) .ax-lip .lip-chev { animation: ax-lip-nod 2.4s ease-in-out 1.2s 3; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) .ax-lip .lip-word { display: inline; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) .ax-lip .lip-chev { display: block; width: 14px; height: 14px; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]):not(.rm) .ax-lip .lip-chev { animation: ax-lip-nod 2.4s ease-in-out 1.2s 3; }
 @keyframes ax-lip-nod { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
 
 .ax-badge { display: none; width: clamp(68px, 8cqw, 108px); aspect-ratio: 1; margin: 0 0 22px; }
 .ax-emblem { display: block; width: 100%; height: 100%; background: var(--ax-accent); -webkit-mask: var(--e, var(--ax-emblem)) center / contain no-repeat; mask: var(--e, var(--ax-emblem)) center / contain no-repeat; mask-mode: luminance; }
 .ax-vp .ax-badge { display: block; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]) :is(.ax-title h1, .ax-nl, .ax-tag span, .ax-sec h2) { width: fit-content; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) :is(.ax-title h1, .ax-nl, .ax-tag span, .ax-sec h2) { width: fit-content; }
 
 /* 30 fps Signal flash beats on arrival. */
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-arm :is(.ax-title > *, .ax-index) { visibility: hidden; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-badge { animation: ax-h-badge 0.567s steps(1, end) backwards; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-emblem { animation: ax-h-emblem 0.567s steps(1, end); }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-title h1 { animation: ax-h-name 0.567s steps(1, end) backwards; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play :is(.ax-nl, .ax-tag span) { animation: ax-h-hide var(--d) steps(1, end), ax-h-wipe 0.067s var(--d) steps(1, end); }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-nl { --d: 0.7s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-tag span:first-child { --d: 0.833s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-tag span:last-child { --d: 0.967s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play :is(.ax-facts > div > *, .ax-index) { animation: ax-h-hide var(--d) steps(1, end); }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-facts > div:nth-child(1) > * { --d: 1.1s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-facts > div:nth-child(2) > * { --d: 1.167s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-facts > div:nth-child(3) > * { --d: 1.233s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-facts > div:nth-child(4) > * { --d: 1.3s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]).h-play .ax-index { --d: 1.4s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"]):not(.rm) .ax-sec h2.cut { animation: ax-h-wipe 0.1s steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-arm :is(.ax-title > *, .ax-index) { visibility: hidden; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-badge { animation: ax-h-badge 0.567s steps(1, end) backwards; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-emblem { animation: ax-h-emblem 0.567s steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-title h1 { animation: ax-h-name 0.567s steps(1, end) backwards; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play :is(.ax-nl, .ax-tag span) { animation: ax-h-hide var(--d) steps(1, end), ax-h-wipe 0.067s var(--d) steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-nl { --d: 0.7s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-tag span:first-child { --d: 0.833s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-tag span:last-child { --d: 0.967s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play :is(.ax-facts > div > *, .ax-index) { animation: ax-h-hide var(--d) steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-facts > div:nth-child(1) > * { --d: 1.1s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-facts > div:nth-child(2) > * { --d: 1.167s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-facts > div:nth-child(3) > * { --d: 1.233s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-facts > div:nth-child(4) > * { --d: 1.3s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-index { --d: 1.4s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]):not(.rm) .ax-sec h2.cut { animation: ax-h-wipe 0.1s steps(1, end); }
 @keyframes ax-h-badge {
   0% { opacity: 0; }
   17.6% { opacity: 1; background: #fff; transform: scale(1.7); }
@@ -395,7 +402,10 @@ const DIRS = /** @type {[string, string][]} */ ([
   ['e', 'E · Placard'],
   ['g', 'G · Lead figure'],
   ['s', 'S · Switch off'],
+  ['w', 'W · Flash wave'],
 ]);
+// These transitions land the title in the flash beats.
+const BEAT_DIRS = ['h', 's', 'w'];
 
 const LAYOUTS = /** @type {[string, string][]} */ ([
   ['a', '1 · Window'],
@@ -475,7 +485,7 @@ function ctlHTML() {
   const stopBtn = (/** @type {string} */ y, /** @type {string} */ l) => `<button class="w" type="button" data-y="${y}">${l}</button>`;
   const dirRow = desk.words(DIRS, 'data-dir', (/** @type {string} */ v) => S.dir === v);
   const layRow = desk.words(LAYOUTS, 'data-lay', (/** @type {string} */ v) => S.layout === v)
-    + sl + `<button class="w" type="button" data-aa="replay"${['h', 's'].includes(S.dir) && !S.rm ? '' : ' disabled'} title="Key R">Replay beats</button>`;
+    + sl + `<button class="w" type="button" data-aa="replay"${BEAT_DIRS.includes(S.dir) && !S.rm ? '' : ' disabled'} title="Key R">Replay beats</button>`;
   const scrollRow = stopBtn('0', 'Toy') + sl + stopBtn('0.5', 'Mid') + sl + stopBtn('1', 'Zone')
     + sl + lab('Stage') + desk.words([['live', 'Live toy'], ['still', 'Still']], 'data-st', (/** @type {string} */ v) => S.stage === v)
     + sl + `<button class="w" type="button" data-aa="rm" aria-pressed="${!!S.rm}">Reduced motion</button>`
@@ -499,7 +509,7 @@ function sgBarHTML() {
   return `<div class="sg-ui ax-sgbar" style="--acc-on: ${inkOn()}"><div class="sg-bar" role="toolbar" aria-label="Transition and title">`
     + `<div class="sg-grp">${seg(DIRS, 'data-dir', S.dir)}</div>`
     + `<div class="sg-grp">${seg(LAYOUTS, 'data-lay', S.layout)}</div>`
-    + `<div class="sg-grp">${btn(`data-aa="replay" title="Key R"${['h', 's'].includes(S.dir) && !S.rm ? '' : ' disabled data-disabled'}`, 'Replay')}</div>`
+    + `<div class="sg-grp">${btn(`data-aa="replay" title="Key R"${BEAT_DIRS.includes(S.dir) && !S.rm ? '' : ' disabled data-disabled'}`, 'Replay')}</div>`
     + `</div><div class="sg-bar" role="toolbar" aria-label="Annex lab">`
     + `<div class="sg-grp">${btn('data-y="0"', 'Toy')}${btn('data-y="0.5"', 'Mid')}${btn('data-y="1"', 'Zone')}</div>`
     + `<div class="sg-grp"><div class="sg-seg">${stage('live', 'Live toy')}${stage('still', 'Still')}</div></div>`
@@ -704,6 +714,7 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
         <div class="ax-glow"></div>
       </div>
       <div class="ax-bloom"></div>
+      <canvas class="ax-wave"></canvas>
     </div>
 
     <main class="ax-annex" aria-labelledby="ax-name">
@@ -771,6 +782,7 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
 
 function measure() {
   if (!vp) return;
+  queueMicrotask(waveInit);
   const vh = Math.max(240, vp.clientHeight);
   vp.style.setProperty('--vh', `${vh}px`);
   const lipPx = parseFloat(getComputedStyle(vp).getPropertyValue('--lip')) || 0;
@@ -793,9 +805,9 @@ function measure() {
 
 function beats(/** @type {number} */ p) {
   if (!vp) return;
-  if (!['h', 's'].includes(S.dir) || S.rm) { vp.classList.remove('h-arm', 'h-play'); played = false; return; }
-  // Switch off lands its title when the dot is out.
-  if (!played && p >= (S.dir === 's' ? 1 : 0.55)) { played = true; vp.classList.add('h-play'); }
+  if (!BEAT_DIRS.includes(S.dir) || S.rm) { vp.classList.remove('h-arm', 'h-play'); played = false; return; }
+  // Only Flash cut shows its title before the sheet is whole.
+  if (!played && p >= (S.dir === 'h' ? 0.55 : 1)) { played = true; vp.classList.add('h-play'); }
   else if (played && p < 0.15) { played = false; vp.classList.remove('h-play'); }
   vp.classList.toggle('h-arm', !played);
 }
@@ -823,8 +835,105 @@ function tube(/** @type {number} */ p) {
   set('--ty', `${(restY < 0 ? 0 : (restY - h / 2) * e2).toFixed(1)}px`);
 }
 
+/**
+ * Flash wave state: one threshold per tile, on the scroll's 0 to 1.
+ * @type {{ cols: number, rows: number, cell: number, w: number, h: number, th: Float32Array, cur: Uint8Array, em: Uint8Array, until: Float64Array, ctx: CanvasRenderingContext2D, ink: string, fresh: boolean } | null}
+ */
+let wave = null;
+let waveTimer = 0;
+let waveP = 0;
+/** @type {Map<string, HTMLImageElement>} */
+const emblemImgs = new Map();
+
+/** Builds the tile grid for the stage's size. */
+function waveInit() {
+  const cv = /** @type {HTMLCanvasElement | null} */ (vp?.querySelector('.ax-wave'));
+  if (!vp || !cv || S.dir !== 'w' || S.rm) { wave = null; return; }
+  const w = vp.clientWidth, h = travel;
+  const cell = Math.max(34, Math.min(64, Math.round(w / 22)));
+  const cols = Math.ceil(w / cell), rows = Math.ceil(h / cell), n = cols * rows;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const th = new Float32Array(n);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      // A fixed hash per tile makes the wave front ragged, the same each time.
+      const x = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
+      const jit = x - Math.floor(x);
+      th[r * cols + c] = 0.05 + ((rows - 1 - r) / Math.max(1, rows - 1)) * 0.58 + jit * 0.16;
+    }
+  }
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--acc-ink').trim() || '#fff';
+  wave = { cols, rows, cell, w, h, th, cur: new Uint8Array(n), em: new Uint8Array(n), until: new Float64Array(n), ctx, ink, fresh: true };
+  waveDraw(Math.max(0, lastP));
+  waveEmblem(wave);
+}
+
+/** Marks the tiles under the toy's emblem; they go last and hold the ink. */
+function waveEmblem(/** @type {NonNullable<typeof wave>} */ wv) {
+  const src = item?.emblem ? `${ROOT}${item.emblem}` : '';
+  if (!src) return;
+  const mark = (/** @type {HTMLImageElement} */ img) => {
+    if (wave !== wv) return;
+    const n = Math.max(5, Math.floor(Math.min(wv.cols, wv.rows) * 0.62));
+    const c0 = Math.floor((wv.cols - n) / 2), r0 = Math.floor((wv.rows - n) / 2);
+    const k = 4, oc = new OffscreenCanvas(n * k, n * k), o = /** @type {OffscreenCanvasRenderingContext2D} */ (oc.getContext('2d'));
+    o.drawImage(img, 0, 0, n * k, n * k);
+    const px = o.getImageData(0, 0, n * k, n * k).data;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        let sum = 0;
+        for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) {
+          const i = ((r * k + y) * n * k + c * k + x) * 4;
+          sum += ((px[i] * 0.2126 + px[i + 1] * 0.7152 + px[i + 2] * 0.0722) / 255) * (px[i + 3] / 255);
+        }
+        if (sum / (k * k) < 0.45) continue;
+        const t = (r0 + r) * wv.cols + c0 + c;
+        wv.em[t] = 1;
+        // Emblem tiles go after the wave has passed.
+        wv.th[t] = 0.86 + ((wv.th[t] * 7.13) % 1) * 0.08;
+      }
+    }
+    wv.fresh = true;
+    waveDraw(waveP);
+  };
+  const had = emblemImgs.get(src);
+  if (had) { if (had.complete) mark(had); else had.addEventListener('load', () => mark(had), { once: true }); return; }
+  const img = new Image();
+  emblemImgs.set(src, img);
+  img.addEventListener('load', () => mark(img), { once: true });
+  img.src = src;
+}
+
+/** Paints the tiles for scroll value p. A tile that changes is white for two frames. */
+function waveDraw(/** @type {number} */ p) {
+  const wv = wave;
+  if (!wv) return;
+  waveP = p;
+  const now = performance.now();
+  const { cols, cell, th, cur, em, until, ctx } = wv;
+  let next = Infinity;
+  ctx.clearRect(0, 0, wv.w, wv.h);
+  for (let i = 0; i < th.length; i++) {
+    const t = p >= th[i] ? 1 : 0;
+    if (t !== cur[i]) { cur[i] = t; if (!wv.fresh) until[i] = now + 66; }
+    const flash = until[i] > now;
+    if (flash) next = Math.min(next, until[i]);
+    if (!flash && !t) continue;
+    ctx.fillStyle = flash ? '#fff' : (em[i] ? wv.ink : 'oklch(0.16 0.012 275)');
+    // One pixel of overlap hides the seams between dark tiles.
+    ctx.fillRect((i % cols) * cell, Math.floor(i / cols) * cell, cell + 1, cell + 1);
+  }
+  wv.fresh = false;
+  clearTimeout(waveTimer);
+  if (next < Infinity) waveTimer = setTimeout(() => waveDraw(waveP), Math.max(16, next - now + 2));
+}
+
 function replayBeats() {
-  if (!vp || !['h', 's'].includes(S.dir) || S.rm) return;
+  if (!vp || !BEAT_DIRS.includes(S.dir) || S.rm) return;
   if (vp.scrollTop / travel < 0.55) goStop(1);
   played = true;
   vp.classList.remove('h-arm', 'h-play');
@@ -939,6 +1048,7 @@ function drive() {
   dock(p);
   beats(p);
   if (S.dir === 's') tube(p);
+  if (S.dir === 'w') waveDraw(p);
   if (lastP >= 0 && lastP < 0.05 && p >= 0.05) grabFrame();
   // Lead figure and the Window hole keep the toy in view for one more screen.
   const seen = S.dir === 'g' || (S.dir === 'h' && S.layout === 'a');
@@ -1066,7 +1176,7 @@ export default {
     const osRm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     S = { dir: 'h', layout: 'a', stage: 'live', rm: osRm, ...desk.keep.get('annex', {}) };
     // Stored state may name a scrapped option.
-    if (!['h', 'e', 'g', 's'].includes(S.dir)) S.dir = 'h';
+    if (!['h', 'e', 'g', 's', 'w'].includes(S.dir)) S.dir = 'h';
     if (!LAYOUTS.some(([k]) => k === S.layout)) S.layout = 'a';
 
     try {
@@ -1128,7 +1238,7 @@ export default {
       if (ds.use) {
         const q = new URLSearchParams(ds.use);
         const d = q.get('d') || 'h';
-        S.dir = ['h', 'e', 'g', 's'].includes(d) ? d : 'h';
+        S.dir = ['h', 'e', 'g', 's', 'w'].includes(d) ? d : 'h';
         S.layout = 'a';
         keepS();
         setView('live');
@@ -1251,6 +1361,8 @@ export default {
   unmount() {
     gen++;
     clearInterval(shotTimer);
+    clearTimeout(waveTimer);
+    wave = null;
     clearTimeout(loadTimer);
     document.body.classList.remove('ax-full');
     const iframe = /** @type {HTMLIFrameElement | null} */ (vp?.querySelector('.ax-toy'));
