@@ -1,6 +1,6 @@
 // Fine pass 8: the MacCormack correction, then new dye and foam.
 // The correction undoes most of the blur a plain backward look adds.
-// r: streak dye, 0 to 1. g: cream foam, 0 to 0.75.
+// r: streak dye, 0 to 1. g: cream foam, 0 to 1.
 uniform sampler2D uVel;
 uniform sampler2D uDye;
 uniform sampler2D uHat;
@@ -38,11 +38,10 @@ void main() {
   float inflow = 1.0 - smoothstep(1.0, 4.0, q.y);
   d.r = mix(d.r, src, clamp(uDt * (0.03 + 2.5 * shore + 4.0 * inflow), 0.0, 1.0));
 
-  // Foam: the solve's foam cover feeds it in clumps, never past the local supply.
+  // Foam: the solve's foam cover feeds it in full, never past the local supply.
   // The flow carries it off in trails that fade slowly.
   float cover = min(cBilinear(q, 3), 1.0);
-  float clump = smoothstep(0.45, 0.75, dn(x * 0.09 + vec2(uTime * 0.6, -uTime * 0.4)));
-  d.g = max(d.g * exp(-uDt / uFoamLife), cover * clump * 0.75);
+  d.g = max(d.g * exp(-uDt / uFoamLife), cover);
 
   if (h < EPS) d = vec4(0.5, 0.0, 0.0, 1.0);
   o = vec4(d.rg, 0.0, 1.0);
