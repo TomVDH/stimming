@@ -260,7 +260,7 @@
      "id": "cauldron",
      "module": "glow",
      "file": "cauldron/index.html",
-     "line": 5072,
+     "line": 5078,
      "values": {
       "threshold": 0.9,
       "cap": 8,
@@ -529,7 +529,7 @@
      "id": "gasgiant",
      "module": "glow",
      "file": "gasgiant/main.js",
-     "line": 767,
+     "line": 720,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -1077,7 +1077,7 @@
      "id": "cauldron",
      "module": "grade",
      "file": "cauldron/index.html",
-     "line": 2857,
+     "line": 2862,
      "values": {
       "tint": [
        0.0012,
@@ -1589,7 +1589,7 @@
      "id": "cauldron",
      "module": "output",
      "file": "cauldron/index.html",
-     "line": 2858,
+     "line": 2863,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -2358,7 +2358,7 @@
      "id": "gasgiant",
      "module": "clouds",
      "file": "gasgiant/clouds.js",
-     "line": 791,
+     "line": 748,
      "values": {
       "phase": true,
       "shafts": false
@@ -2382,6 +2382,256 @@
      "values": {
       "phase": true,
       "shafts": false
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "ink",
+     "name": "Ink Water",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "ink/index.html",
+     "line": 722,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]) => {\nconst g2 = g.mul(g);"
+    },
+    {
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "observatory/src/post/mist.ts",
+     "line": 39,
+     "code": "// Henyey-Greenstein phase, powder, two-lobe multiple scatter.\n// Short shadow taps toward the light, sky light dimmed by the gas above.\n// Three noise octaves erode the edges."
+    },
+    {
+     "id": "vortex",
+     "name": "Smoke ring cannon",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "vortex/index.html",
+     "line": 351,
+     "code": "// Henyey-Greenstein phase, normalized to 1 at g = 0.\nconst PHASE = `\nfloat hg(float c, float g) {"
+    },
+    {
+     "id": "cauldron",
+     "name": "Soup cauldron",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "cauldron/gpufire.js",
+     "line": 410,
+     "code": "const henyeyGreenstein = Fn(([cosTheta, g]) => {\nconst g2 = g.mul(g);\nconst denom = float(1.0).add(g2).sub(float(2.0).mul(g).mul(cosTheta));"
+    },
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "window/shader.js",
+     "line": 1347,
+     "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
+    },
+    {
+     "id": "deepvent",
+     "name": "Deep vent",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "deepvent/index.html",
+     "line": 278,
+     "code": "// Henyey-Greenstein: smoke scatters forward, so a light behind it rims the billows.\nfloat g = 0.45, c = dot(ln, rd);\nfloat ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);"
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "honey/index.html",
+     "line": 778,
+     "code": "// Henyey-Greenstein, without the four pi: forward scatter in honey.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n// The light map gives the honey between p and the key."
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "tornado/funnel.js",
+     "line": 377,
+     "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
+    },
+    {
+     "id": "washline",
+     "name": "Washing line",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "washline/places/cliff-air.js",
+     "line": 19,
+     "code": "float hgPhase(float c, float g) { float g2 = g * g; return (1.0 - g2) / (4.0 * PI_A * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\n// The fog top: long low swells that drift with the wind.\n// Far away the finest octave drops out, so the top does not shimmer."
+    }
+   ]
+  },
+  "smoke": {
+   "file": "smoke.js",
+   "users": [
+    {
+     "id": "cloudbottle",
+     "name": "Cloud in a bottle",
+     "shelf": "lab"
+    },
+    {
+     "id": "pickle",
+     "name": "Glowing pickle",
+     "shelf": "lab"
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab"
+    },
+    {
+     "id": "lavacoast",
+     "name": "Lava coast",
+     "shelf": "lab"
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab"
+    },
+    {
+     "id": "steelline",
+     "name": "Steel line",
+     "shelf": "lab"
+    },
+    {
+     "id": "supercon",
+     "name": "Superconductor track",
+     "shelf": "lab"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "cloudbottle",
+     "module": "smoke",
+     "file": "cloudbottle/scene.js",
+     "line": 156,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
+     }
+    },
+    {
+     "id": "hurricane",
+     "module": "smoke",
+     "file": "hurricane/scene.js",
+     "line": 109,
+     "values": {
+      "via": "SMOKE_LOOK",
+      "absorb": 1,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
+     }
+    },
+    {
+     "id": "lavacoast",
+     "module": "smoke",
+     "file": "lavacoast/shaders.js",
+     "line": 390,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.175,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 0.35
+     }
+    },
+    {
+     "id": "pickle",
+     "module": "smoke",
+     "file": "pickle/steam.js",
+     "line": 99,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
+     }
+    },
+    {
+     "id": "shiplaunch",
+     "module": "smoke",
+     "file": "shiplaunch/mist.js",
+     "line": 201,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.175,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 0.35
+     }
+    },
+    {
+     "id": "steelline",
+     "module": "smoke",
+     "file": "steelline/shaders.js",
+     "line": 498,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
+     }
+    },
+    {
+     "id": "whiteout",
+     "module": "smoke",
+     "file": "whiteout/shaders.js",
+     "line": 224,
+     "values": {
+      "via": "SMOKE_LOOK",
+      "absorb": 1.6,
+      "ambient": 0.12,
+      "powder": 0.5,
+      "multi": 1,
+      "g": 0.62,
+      "ambientScale": 1
+     }
+    },
+    {
+     "id": "supercon",
+     "module": "smoke",
+     "file": "supercon/vapour.js",
+     "line": 101,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
      }
     }
    ],

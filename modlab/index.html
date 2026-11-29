@@ -91,6 +91,7 @@ import { GRADE } from '../shared/grade.js';
 import { OUTPUT } from '../shared/output.js';
 import { HOURS, dayAt, dayClock, localHour, photocell } from '../shared/daytime.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
+import { SMOKE, SM_FIRE } from '../shared/smoke.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('cv');
@@ -121,6 +122,13 @@ MODS.clouds = { title: 'Clouds', knobs: {
   ext: ['Extinction', 1, 20, 0.1, 7], reach: ['Reach', 0.1, 3, 0.01, 0.8], base: ['Deck base', 0.5, 3, 0.01, 1.5], top: ['Deck top', 1, 5, 0.01, 2.7],
   cover: ['Cover', 0, 1, 0.01, 0.45, 'Lab only: the test deck\u2019s coverage.'],
   gF: ['Forward g', 0, 0.95, 0.01, 0.72], gB: ['Back g', -0.9, 0, 0.01, -0.2], lobe: ['Back share', 0, 1, 0.01, 0.35, 'Lobes: a lab copy of clPhase(). Module defaults give the shipped maths.'],
+} };
+// The Smoke tab: a plume lit with smLight() and smPhase(); the look knobs are SmLook's.
+MODS.smoke = { title: 'Smoke', knobs: {
+  absorb: ['Absorb', 0, 4, 0.01, SM_FIRE.absorb], ambient: ['Ambient', 0, 1, 0.01, SM_FIRE.ambient, 'Ticks show the floor a toy reaches, after its own scale.'],
+  powder: ['Powder', 0, 1, 0.01, SM_FIRE.powder], multi: ['Multi', 0, 1, 0.01, SM_FIRE.multi], g: ['Phase g', -0.9, 0.95, 0.01, SM_FIRE.g],
+  lightAz: ['Light around', -3.14, 3.14, 0.01, 2.6, 'Lab only: 0 lights the plume from the front; ±3.14 from behind.'],
+  lightEl: ['Light height', -0.2, 1.4, 0.01, 0.35], dens: ['Density', 0, 3, 0.01, 1, 'Lab only: the test plume.'],
 } };
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -158,6 +166,42 @@ float clDensity(vec3 p) {
 }
 ${CLOUDS}
 ${CLOUD_FIELD_SHAFTS}
+${SMOKE}
+uniform vec3 uSmL;
+uniform float uAbs, uAmbS, uPow, uMul, uG, uDens;
+// The test plume: a widening column with value-noise billows.
+float plume(vec3 p) {
+  float y = p.y + 1.0;
+  vec2 c = p.xz - vec2(0.18 * y * y * 0.3, 0.0);
+  float w = 0.16 + 0.22 * y, r = length(c);
+  float shape = smoothstep(w, w * 0.25, r) * smoothstep(0.0, 0.15, y) * smoothstep(2.6, 1.7, y);
+  return max(shape * (0.25 + 1.3 * fbm3(p * 5.0 + vec3(0.0, -1.3, 0.0))) - 0.5, 0.0) * uDens * 5.0;
+}
+// The toy's part: taps toward the light. The module's part: smLight and smPhase.
+vec3 smokeScene(float asp) {
+  vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
+  vec3 ro = vec3(0.0, 0.2, 3.2), rd = normalize(vec3(q * 0.42, -1.0));
+  vec3 bg = mix(vec3(0.004, 0.005, 0.008), vec3(0.02, 0.022, 0.03), vUv.y);
+  vec3 lc = vec3(1.0, 0.86, 0.7);
+  bg += lc * 0.06 * pow(max(dot(rd, uSmL), 0.0), 200.0);
+  float t0 = 2.0, t1 = 4.6, ds = (t1 - t0) / 48.0, T = 1.0;
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 L = vec3(0.0);
+  float ph = smPhase(dot(rd, uSmL), uG) * 12.56637;
+  for (int i = 0; i < 48; i++) {
+    vec3 p = ro + rd * (t0 + ds * (float(i) + jit));
+    float d = plume(p);
+    if (d < 0.002) continue;
+    float sum = 0.0;
+    for (int j = 0; j < 4; j++) sum += plume(p + uSmL * 0.15 * float(j + 1));
+    float Lt = smLight(sum * 0.5 * uAbs, uMul, uPow, uAmbS);
+    float a = 1.0 - exp(-d * ds * 1.5);
+    L += T * a * lc * Lt * ph * 0.08;
+    T *= 1.0 - a;
+    if (T < 0.01) break;
+  }
+  return bg * T + L;
+}
 float labPhase(float mu) { return mix(clHg(mu, uLob.x), clHg(mu, uLob.y), uLob.z); }
 // The cloud scene: sky, a sunlit deck marched in 12 steps, shafts from clShaftsField().
 vec3 cloudScene(float asp) {
@@ -232,6 +276,7 @@ void main() {
   vec2 p = vec2(vUv.x * asp, vUv.y);
   if (uMode == 1) { o = vec4(dayScene(p, asp), 1.0); return; }
   if (uMode == 2) { o = vec4(cloudScene(asp), 1.0); return; }
+  if (uMode == 3) { o = vec4(smokeScene(asp), 1.0); return; }
   vec3 c = mix(vec3(0.012, 0.014, 0.03), vec3(0.002, 0.002, 0.006), vUv.y);
   float lamp[5] = float[5](0.6, 1.2, 2.5, 6.0, 16.0);
   for (int i = 0; i < 5; i++) c += vec3(1.0, 0.62, 0.3) * lamp[i] * disc(p, vec2(asp * (0.18 + 0.16 * float(i)), 0.72), 0.018);
@@ -279,7 +324,7 @@ function size() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
   // The cloud march runs at half size; the final pass scales it up.
-  const k = tab === 'clouds' ? 0.5 : 1, sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k));
+  const k = tab === 'clouds' || tab === 'smoke' ? 0.5 : 1, sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k));
   if (cv.width === w && cv.height === h && sceneT && sceneT.w === sw && sceneT.h === sh) return;
   cv.width = w; cv.height = h;
   if (sceneT) free(gl, sceneT);
@@ -294,7 +339,12 @@ function draw() {
   gl.uniform2f(P.scene.u.uRes, W, H);
   gl.uniform2f(P.scene.u.uTorch, torch[0], torch[1]);
   const su = P.scene.u, day = tab === 'daytime';
-  gl.uniform1i(su.uMode, day ? 1 : tab === 'clouds' ? 2 : 0);
+  gl.uniform1i(su.uMode, day ? 1 : tab === 'clouds' ? 2 : tab === 'smoke' ? 3 : 0);
+  if (tab === 'smoke') {
+    const ce = Math.cos(val.lightEl);
+    gl.uniform3f(su.uSmL, Math.sin(val.lightAz) * ce, Math.sin(val.lightEl), Math.cos(val.lightAz) * ce);
+    for (const [u, k] of [['uAbs', 'absorb'], ['uAmbS', 'ambient'], ['uPow', 'powder'], ['uMul', 'multi'], ['uG', 'g'], ['uDens', 'dens']]) gl.uniform1f(su[u], val[k]);
+  }
   if (day || tab === 'clouds') {
     const d = dayAt(day ? val.hour : val.cHour);
     gl.uniform3fv(su.uGlowC, d.sky.band);

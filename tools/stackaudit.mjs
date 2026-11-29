@@ -185,10 +185,30 @@ function cloudSite(t) {
   if (g) v.gain = Number(g[2]);
   return v;
 }
+// smoke.js's preset, to read a look that spreads it.
+const SM_FIRE = { absorb: 2.0, ambient: 0.5, powder: 0.59, multi: 1.0, g: 0.55 };
+// One smoke site per smConsts() call: the look, and the ambient scale at smLight().
+function smokeSites(t) {
+  const out = [];
+  for (const m of t.matchAll(/\bsmConsts\(\s*([A-Za-z_]\w*)?\s*\)/g)) {
+    const name = m[1];
+    let look = { ...SM_FIRE }, via = name || 'SM_FIRE';
+    if (name && name !== 'SM_FIRE') {
+      const d = t.match(new RegExp(`\\b${name}\\s*=\\s*\\{([^}]*)\\}`));
+      if (d) look = { ...(/\.\.\.SM_FIRE/.test(d[1]) ? SM_FIRE : {}), ...objArgs(d[1].replace(/\.\.\.SM_FIRE\s*,?/, '')) };
+      else look = { look: { expr: name } };
+    }
+    const k = t.match(/smAmbient\s*\*\s*(\d*\.?\d+)/);
+    if (k && typeof look.ambient === 'number') look.ambient = +(look.ambient * Number(k[1])).toFixed(4);
+    out.push({ index: m.index, values: { via, ...look, ambientScale: k ? Number(k[1]) : 1 } });
+  }
+  return out;
+}
 function sites(files) {
   const out = [];
   for (const f of files) {
     const t = read(f);
+    for (const sm of smokeSites(t)) out.push({ module: 'smoke', file: f, line: t.slice(0, sm.index).split('\n').length, values: sm.values });
     const cs = cloudSite(t);
     if (cs) out.push({ module: 'clouds', file: f, line: t.slice(0, t.search(/\bcl(Phase|ShaftLook|ShaftsField|ShaftGate)\(/)).split('\n').length, values: cs });
     const ds = daySite(t);
@@ -290,7 +310,7 @@ const out = {
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
 // modlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
-const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' } };
+const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
   const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {

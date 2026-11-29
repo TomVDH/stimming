@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:51:03Z
-updated_at: 2026-11-29T05:21:07Z
+updated_at: 2026-11-29T05:38:14Z
 ---
 
 Audit for Stimming 1.2.
@@ -22,6 +22,7 @@ Audit for Stimming 1.2.
 - [x] Lab step 3: copies list
 - [x] Lab step 4: Daytime tab
 - [x] Lab step 5a: Clouds tab
-- [ ] Lab step 5b: smoke, precipfield tabs, plain modules
+- [x] Lab step 5b: Smoke tab
+- [ ] Lab step 5c: precipfield tab, plain modules
 
 Docs: docs/inventory-stack.md, docs/inventory-stack.json (tools/stackaudit.mjs), docs/plans/modulelab.md.

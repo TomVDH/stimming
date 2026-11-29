@@ -27,8 +27,8 @@
    "stim.js",
    "toys.json"
   ],
-  "bytes": 630108,
-  "gzip": 342478
+  "bytes": 630355,
+  "gzip": 342557
  },
  "totals": {
   "toys": 176,
@@ -119,8 +119,8 @@
   "addons": {
    "postprocessing/EffectComposer": 44,
    "postprocessing/UnrealBloomPass": 44,
-   "postprocessing/RenderPass": 41,
    "postprocessing/ShaderPass": 41,
+   "postprocessing/RenderPass": 40,
    "postprocessing/OutputPass": 39,
    "utils/BufferGeometryUtils": 22,
    "geometries/RoundedBoxGeometry": 17,
@@ -216,25 +216,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 117130,
-    "ownGzip": 39679,
+    "own": 112020,
+    "ownGzip": 37807,
     "sharedExtra": 7228,
-    "total": 124358,
+    "total": 119248,
     "band": "recommended",
     "legacy": 98488,
     "dev": 0,
     "top": [
      [
       "index.html",
-      111779
-     ],
-     [
-      "tray.js",
-      3762
-     ],
-     [
-      "tray.css",
-      1589
+      112020
      ]
     ]
    },
@@ -282,7 +274,7 @@
      "module": "precip.js / precipfield.js",
      "note": "draws its own rain or snow",
      "file": "pop/index.html",
-     "line": 1224,
+     "line": 1236,
      "code": "// A square tile, a four-point glint and a six-armed snowflake.\nconst SQ = shard([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]);\n// A paper scrap is a skewed quad."
     }
    ],
@@ -3207,10 +3199,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 7540186,
-    "ownGzip": 7273174,
+    "own": 7540771,
+    "ownGzip": 7273418,
     "sharedExtra": 15797,
-    "total": 7555983,
+    "total": 7556568,
     "band": "s-tier",
     "legacy": 0,
     "dev": 2810698,
@@ -3242,7 +3234,6 @@
     "postprocessing/EffectComposer",
     "postprocessing/OutputPass",
     "postprocessing/Pass",
-    "postprocessing/RenderPass",
     "postprocessing/ShaderPass"
    ],
    "offPin": [],
@@ -3291,17 +3282,17 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 299290,
-    "ownGzip": 95150,
+    "own": 299629,
+    "ownGzip": 95292,
     "sharedExtra": 16852,
-    "total": 316142,
+    "total": 316481,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      264708
+      265047
      ],
      [
       "gpufire.js",
@@ -3362,7 +3353,7 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "cauldron/index.html",
-     "line": 288,
+     "line": 290,
      "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
@@ -3385,7 +3376,7 @@
     {
      "module": "glow",
      "file": "cauldron/index.html",
-     "line": 5072,
+     "line": 5078,
      "values": {
       "threshold": 0.9,
       "cap": 8,
@@ -3397,7 +3388,7 @@
     {
      "module": "grade",
      "file": "cauldron/index.html",
-     "line": 2857,
+     "line": 2862,
      "values": {
       "tint": [
        0.0012,
@@ -3412,7 +3403,7 @@
     {
      "module": "output",
      "file": "cauldron/index.html",
-     "line": 2858,
+     "line": 2863,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -6298,10 +6289,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 1282749,
-    "ownGzip": 1130966,
+    "own": 1272037,
+    "ownGzip": 1127586,
     "sharedExtra": 6167,
-    "total": 1288916,
+    "total": 1278204,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -6668,10 +6659,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 395505,
-    "ownGzip": 93219,
+    "own": 401955,
+    "ownGzip": 94747,
     "sharedExtra": 27788,
-    "total": 423293,
+    "total": 429743,
     "band": "recommended",
     "legacy": 0,
     "dev": 93925,
@@ -6686,7 +6677,7 @@
      ],
      [
       "index.html",
-      65175
+      67675
      ],
      [
       "data/bottles.json",
@@ -9360,21 +9351,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 195114,
-    "ownGzip": 69388,
+    "own": 191149,
+    "ownGzip": 68241,
     "sharedExtra": 52076,
-    "total": 247190,
+    "total": 243225,
     "band": "recommended",
     "legacy": 0,
     "dev": 19755,
     "top": [
      [
       "clouds.js",
-      55111
+      53522
      ],
      [
       "main.js",
-      50889
+      48513
      ],
      [
       "twisters.js",
@@ -9443,7 +9434,7 @@
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
      "file": "gasgiant/main.js",
-     "line": 460,
+     "line": 423,
      "code": "const dpr = TUNE.pix === 'native' ? (window.devicePixelRatio || 1) : D.dpr(w, h);\nW = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));\ncanvas.width = W; canvas.height = H;"
     },
     {
@@ -9463,7 +9454,7 @@
     {
      "module": "clouds",
      "file": "gasgiant/clouds.js",
-     "line": 791,
+     "line": 748,
      "values": {
       "phase": true,
       "shafts": false
@@ -9472,7 +9463,7 @@
     {
      "module": "glow",
      "file": "gasgiant/main.js",
-     "line": 767,
+     "line": 720,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -10076,6 +10067,20 @@
    ],
    "sites": [
     {
+     "module": "smoke",
+     "file": "cloudbottle/scene.js",
+     "line": 156,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
+     }
+    },
+    {
      "module": "glow",
      "file": "cloudbottle/scene.js",
      "line": 511,
@@ -10448,6 +10453,20 @@
     "voices.js (synth voices)"
    ],
    "sites": [
+    {
+     "module": "smoke",
+     "file": "hurricane/scene.js",
+     "line": 109,
+     "values": {
+      "via": "SMOKE_LOOK",
+      "absorb": 1,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
+     }
+    },
     {
      "module": "clouds",
      "file": "hurricane/scene.js",
@@ -11183,6 +11202,20 @@
       "levels": {
        "expr": "s.bloomLevels"
       }
+     }
+    },
+    {
+     "module": "smoke",
+     "file": "lavacoast/shaders.js",
+     "line": 390,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.175,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 0.35
      }
     },
     {
@@ -12129,7 +12162,22 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [
+    {
+     "module": "smoke",
+     "file": "pickle/steam.js",
+     "line": 99,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
+     }
+    }
+   ]
   },
   {
    "id": "piwalk",
@@ -12769,6 +12817,20 @@
        "expr": "[1"
       }
      }
+    },
+    {
+     "module": "smoke",
+     "file": "shiplaunch/mist.js",
+     "line": 201,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.175,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 0.35
+     }
     }
    ]
   },
@@ -13209,6 +13271,20 @@
       "levels": {
        "expr": "s.bloomLevels"
       }
+     }
+    },
+    {
+     "module": "smoke",
+     "file": "steelline/shaders.js",
+     "line": 498,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
      }
     }
    ]
@@ -14860,6 +14936,20 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "smoke",
+     "file": "whiteout/shaders.js",
+     "line": 224,
+     "values": {
+      "via": "SMOKE_LOOK",
+      "absorb": 1.6,
+      "ambient": 0.12,
+      "powder": 0.5,
+      "multi": 1,
+      "g": 0.62,
+      "ambientScale": 1
+     }
     }
    ]
   },
@@ -15091,7 +15181,22 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [
+    {
+     "module": "smoke",
+     "file": "supercon/vapour.js",
+     "line": 101,
+     "values": {
+      "via": "SM_FIRE",
+      "absorb": 2,
+      "ambient": 0.5,
+      "powder": 0.59,
+      "multi": 1,
+      "g": 0.55,
+      "ambientScale": 1
+     }
+    }
+   ]
   },
   {
    "id": "wreckingball",
