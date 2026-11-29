@@ -107,7 +107,12 @@ const HAND = [
   { module: 'grade.js', use: /shared\/(grade|environment)\.js/, own: /float\s+(grain|vignette|vig)\w*\s*\(|vec3\s+grade\w*\s*\(/, note: 'grades or vignettes in its own shader', gl: true },
   { module: 'precip.js / precipfield.js', use: /shared\/(precip|precipfield|environment)\.js/, own: /rainStreak|snowflake|\bsnowFall|\bprecip\w*\s*[(=]/i, note: 'draws its own rain or snow' },
   { module: 'flare.js', use: /shared\/(flare|environment)\.js/, own: /\b(float|vec3)\s+(lens)?[Ff]lare\w*\s*\(|\b(float|vec3)\s+ghost\w*\s*\(/, note: 'draws its own lens flare' },
-  { module: 'water.js', use: /shared\/(water|environment)\.js/, own: /gerstner|float\s+swell\w*\s*\(/i, note: 'copies a swell or Gerstner wave' },
+  { module: 'water.js', use: /shared\/(water|environment)\.js/, own: /gerstner|(float|vec3)\s+swell\w*\s*\(/i, note: 'copies a swell or Gerstner wave' },
+  // Name matches from a scan of every toy's GLSL (2026-11-29). Confirm each in the toy.
+  { module: 'output.js', use: /shared\/(output|environment)\.js|OUTPUT/, own: /\b(vec3|float)\s+(film\w*|srgb\w*|toSrgb|linToSrgb|knee|softKnee)\s*\(\s*(in\s+)?(vec3|float)/, note: 'defines its own film curve, sRGB or knee' },
+  { module: 'sky.js', use: /shared\/(sky|daytime|environment)\.js/, own: /\b(vec3|float)\s+(sky|skyCol\w*|stars|starField|k2sky|k2haze\w*)\s*\(/, note: 'draws its own sky or stars' },
+  { module: 'smoke.js / fire.js', use: /shared\/(smoke|fire|clouds)\.js/, own: /\bfloat\s+hg\s*\(/, note: 'defines its own hg() phase' },
+  { module: 'bokeh.js', use: /shared\/bokeh\.js/, own: /\bfloat\s+coc\s*\(/, note: 'computes its own depth-of-field blur' },
 ];
 // Repeated code with no shared module yet.
 const GAPS = {
@@ -118,6 +123,10 @@ const GAPS = {
   'envmap (three.js room light)': /RoomEnvironment|PMREMGenerator/,
   'orbit rig (three.js camera)': /OrbitControls/,
   'composer (three.js post)': /EffectComposer|PostProcessing\(/,
+  'volume kit (fire and smoke volumes)': /\bfloat\s+lightT\s*\(|\bvec\d\s+tuv\s*\(|\bfloat\s+Pr\s*\(/,
+  'spark kit (spark tracer)': /\b(float|vec\d)\s+(bsw|bic)\s*\(/,
+  'sdf.js (shape helpers)': /\bfloat\s+(sdBox|smin|sdSeg|sdRBox|sdCapsule)\s*\(/,
+  'pbr (Fresnel, GGX)': /\b(float|vec3)\s+(fres\w*|ggx\w*|fresnel\w*)\s*\(/,
   'fluid.js (grid fluid solver)': /divergence|\bjacobi\b|advect/i,
   'dispose kit (three.js leave)': /\.dispose\(\)/,
   'sample loader (sound files)': /decodeAudioData|new Audio\(/,
@@ -383,7 +392,7 @@ if (args.includes('--write') && !pick.length) {
   lab.plainHand = handOf('gl.js');
   writeFileSync(join(ROOT, 'modlab/data.json'), JSON.stringify(lab, null, 1) + '\n');
   // fxlab/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js'];
+  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js'];
   const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));
   const fx = { date: out.date, files: Object.fromEntries(FX.map(f => [f, {
     users: rows.filter(r => r.shared.modules.includes(f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),

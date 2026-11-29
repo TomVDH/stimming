@@ -142,6 +142,10 @@ A toy matches the pattern and does not load the module. Confirm each in the toy 
 | `precip.js` / `precipfield.js` | 4 | pop, window, fireworks | Own rain or snow |
 | `water.js` | 2 | none (bismuth, meteor) | Gerstner or swell waves |
 | `flare.js` | 1 | window | Defines its own lens flare function in GLSL |
+| `output.js` (film, sRGB, knee) | 35 | kaleido, neon, chladni, pool, rain, lava, eyes, lichtenberg, marble, plasma, sorting, fakecash | Defines its own `film`, `srgb` or `knee` function; name match, confirm the maths |
+| `sky.js` (own sky) | 23 | pool, walker, window, fireworks, trainride, washer, oilslick, rupert, observatory | Defines its own `sky`, `skyCol`, `stars` or the old K2 `k2sky` and `k2haze` |
+| `smoke.js` (`hg()`) | 8 | window, vortex, observatory | Defines its own `hg()` phase function |
+| `bokeh.js` | 5 | observatory, nvg, fruit | Defines its own `coc()` depth-of-field blur |
 | `daytime.js` | 10 | walker, carwash, observatory, railgun | Own sun and time of day, or `skyAt()` with no `daytime.js` |
 
 ### Gaps: a new shared module would serve several toys
@@ -156,6 +160,10 @@ A toy matches the pattern and does not load the module. Confirm each in the toy 
 | `envmap` (three.js room light) | 31 | New | `RoomEnvironment` and `PMREMGenerator` |
 | `fluid.js` (grid fluid) | 31 | New; `cloudbottle/fluid.js` is a seed | Advect, divergence, Jacobi pressure on ping-pong targets |
 | Sample loader | 7 | New | `decodeAudioData` with a cancel on hide |
+| Volume kit (fire and smoke) | 15 | New | `lightT`, `tuv`, `Pr`: one volume renderer in Forge, Volcano, Steelworks, Ship launch, Star Chart and ten more |
+| Spark kit | 6 | New | `bsw`, `bic`: one spark tracer in Fireworks, Launch, Meteor, Railgun, Ice, Observatory |
+| `sdf.js` (shape helpers) | 34 | New | `sdBox`, `smin`, `sdSeg`, `sdRBox` |
+| PBR helpers | 18 | New | `fres`, `ggx`: Fresnel and GGX highlights |
 
 ## 3. Next
 

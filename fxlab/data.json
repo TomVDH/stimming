@@ -88,6 +88,15 @@
    "sites": [],
    "hand": [
     {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main",
+     "note": "copies a swell or Gerstner wave",
+     "file": "pool/index.html",
+     "line": 530,
+     "code": "vec3 swell(vec2 p) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 6; i++) {"
+    },
+    {
      "id": "bismuth",
      "name": "Bismuth crystals",
      "shelf": "lab",
@@ -104,6 +113,15 @@
      "file": "meteor/index.html",
      "line": 470,
      "code": "/* ---------- sea: Gerstner waves over the baked bed ---------- */\n// Four waves roll in toward the beach: dir xz, wavelength, height.\nconst WAVES = [[0.2, 1, 34, 0.28], [-0.55, 1, 21, 0.12], [0.85, 0.6, 11, 0.05], [-0.9, 0.45, 6.5, 0.03]];"
+    },
+    {
+     "id": "windfarm",
+     "name": "Wind farm",
+     "shelf": "lab",
+     "note": "copies a swell or Gerstner wave",
+     "file": "windfarm/index.html",
+     "line": 352,
+     "code": "vec3 swell(vec2 p, float fp, float amp) {\nvec3 g = vec3(0.0);\nconst vec3 W[5] = vec3[5](vec3(0.9, 0.42, 0.05), vec3(-0.5, 0.86, 0.08), vec3(0.2, 0.98, 0.13), vec3(0.95, -0.3, 0.21), vec3(-0.75, 0.66, 0."
     }
    ]
   },
@@ -417,6 +435,60 @@
      "code": "// Rayleigh tints it blue by day; the scale comes from how much it hides.\nfloat Eh = max(d.y, 0.0) / FH;\nfloat strata = 0.7 + 0.6 * fbm(vec2(atan(d.x, -d.z) / FH * 0.5 + uTime * 0.004, Eh * 16.0));"
     },
     {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "walker/index.html",
+     "line": 570,
+     "code": "vec3 sky(vec3 d, bool withSun) {\nfloat a = length(d - SD), r = uSunR;\nvec3 c = skyBase(d, a);"
+    },
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "pool/index.html",
+     "line": 953,
+     "code": "vec3 sky(vec3 d) {\nfloat up = pow(clamp(d.y, 0.0, 1.0), 0.55);\nvec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;"
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "fireworks/index.html",
+     "line": 341,
+     "code": "vec3 k2sky(vec3 dir) {\nfloat up = max(dir.y, 0.0);\nvec3 col = vec3(0.0016, 0.0021, 0.0045) + uCool * 0.016 * exp(-up * 9.0);"
+    },
+    {
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "observatory/src/sky/haze.ts",
+     "line": 89,
+     "code": "vec3 skyColor(vec3 d) {\nfloat up = max(d.y, 0.0);\nvec3 col = mix(uHor, uZen, pow(up, 0.45));"
+    },
+    {
+     "id": "oilslick",
+     "name": "Oil slick",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "oilslick/index.html",
+     "line": 361,
+     "code": "vec3 sky(vec2 h) {\nvec2 k = h - uKeyC;\nfloat key = exp(-dot(k, k) * uKeySize);"
+    },
+    {
+     "id": "washer",
+     "name": "Pressure washer",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "washer/index.html",
+     "line": 748,
+     "code": "vec3 sky(vec3 R) {\nfloat e = clamp(R.z, 0.0, 1.0);\nvec3 c = mix(uSky0, uSky1, pow(e, 0.55));"
+    },
+    {
      "id": "railgun",
      "name": "Railgun",
      "shelf": "main",
@@ -424,6 +496,24 @@
      "file": "railgun/src/play/ambient.ts",
      "line": 326,
      "code": "// It follows aerialFrom() in the AIR chunk: Rayleigh and the dusty Mie.\n// Additive glows scale by it, so they fade with distance like the ranges.\nfunction ambT(P: THREE.Vector3) {"
+    },
+    {
+     "id": "rupert",
+     "name": "Rupert's drop",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "rupert/index.html",
+     "line": 536,
+     "code": "vec3 sky(vec3 ro, vec3 rd) { return wall(ro, rd) * (1.0 - DARK * uPolar); }\n// Light along a ray that leaves the glass or the steel.\n// It sees the floor or the studio."
+    },
+    {
+     "id": "trainride",
+     "name": "Train Ride",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "trainride/index.html",
+     "line": 693,
+     "code": "vec3 skyCol(vec3 d) {\nfloat up = max(d.y, 0.0);\n// Night: deep blue, a glow round the moon, a far town low on the left."
     },
     {
      "id": "window",
@@ -435,6 +525,132 @@
      "code": "// Rayleigh, Mie and ozone; the Earth casts its shadow into the air.\n// The bake runs in JS, once per light change, into two float tables.\n// L holds the light scattered toward the eye along each view ray."
     },
     {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "window/shader.js",
+     "line": 2654,
+     "code": "vec3 stars(vec3 d) {\nvec2 sp = vec2(atan(d.x, d.z) * 160.0, d.y * 160.0);\nvec2 si = floor(sp), sf = fract(sp) - 0.5;"
+    },
+    {
+     "id": "ascent",
+     "name": "Ascent",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "ascent/space.js",
+     "line": 95,
+     "code": "vec3 stars(vec3 d, float px) {\nvec3 acc = vec3(0.0);\nfor (int l = 0; l < 2; l++) {"
+    },
+    {
+     "id": "canal",
+     "name": "Canal at dusk",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "canal/index.html",
+     "line": 288,
+     "code": "vec3 k2sky(vec3 dir) {\nfloat up = max(dir.y, 0.0);\nvec3 col = mix(uHor, uZen, smoothstep(0.0, 0.55, pow(up, 0.7)));"
+    },
+    {
+     "id": "meteor",
+     "name": "Coast and meteor",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "meteor/index.html",
+     "line": 233,
+     "code": "vec3 k2sky(vec3 dir) {\nvec3 col = duskGlow(dir);\ncol += vec3(0.85, 0.9, 1.0) * k2stars(dir) * 2.5 * uStars * (1.0 - uGlare) * smoothstep(0.03, 0.25, dir.y);"
+    },
+    {
+     "id": "eventhorizon",
+     "name": "Event horizon",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "eventhorizon/scene.js",
+     "line": 123,
+     "code": "vec3 stars(vec3 d, float fw) {\nvec3 g = d * 96.0;\nvec3 c0 = floor(g - 0.5);"
+    },
+    {
+     "id": "aurora",
+     "name": "Fjord aurora",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "aurora/shaders.js",
+     "line": 198,
+     "code": "vec3 stars(vec3 d) {\nvec3 s = vec3(0.0);\nfor (int k = 0; k < 2; k++) {"
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "gasgiant/sky.js",
+     "line": 11,
+     "code": "float stars(vec3 rd) {\nvec3 q = rd * 260.0, i = floor(q), f = fract(q) - 0.5;\nfloat h = skHash(i);"
+    },
+    {
+     "id": "tide",
+     "name": "Glowing tide",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "tide/scene.js",
+     "line": 68,
+     "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec3 c = mix(vec3(0.0075, 0.0108, 0.0195), vec3(0.002, 0.0031, 0.0078), pow(e, 0.45));"
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "hurricane/scene.js",
+     "line": 236,
+     "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec3 c = mix(vec3(0.42, 0.55, 0.76), vec3(0.02, 0.07, 0.32), pow(e, 0.4));"
+    },
+    {
+     "id": "icebreach",
+     "name": "Ice breach",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "icebreach/sky.js",
+     "line": 8,
+     "code": "vec3 skyCol(vec3 d) {\nfloat h = max(d.y, 0.0);\nfloat mu = max(dot(d, uMoon), 0.0);"
+    },
+    {
+     "id": "lavaskin",
+     "name": "Lava skin",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "lavaskin/index.html",
+     "line": 321,
+     "code": "vec3 sky(vec3 r) {\nfloat z = clamp(r.z, 0.0, 1.0);\nvec3 c = mix(vec3(0.05, 0.055, 0.07), vec3(0.012, 0.014, 0.024), z);"
+    },
+    {
+     "id": "flock",
+     "name": "Murmuration",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "flock/index.html",
+     "line": 741,
+     "code": "vec3 sky(vec2 q) {\nfloat t = clamp((q.y - YH) / (1.0 - YH), 0.0, 1.0);\nvec3 c = mix(uSky0, uSky1, smoothstep(0.0, 0.16, t));"
+    },
+    {
+     "id": "viaduct",
+     "name": "Night viaduct",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "viaduct/pass.js",
+     "line": 54,
+     "code": "float k2hazeAmount(vec3 P) {\nvec3 v = P - cameraPosition;\nfloat dist = length(v), k = 1.0 / uHazeH;"
+    },
+    {
+     "id": "launch",
+     "name": "Ten seconds",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "launch/index.html",
+     "line": 310,
+     "code": "vec3 k2sky(vec3 dir) {\nfloat t = uDawn, up = max(dir.y, 0.0);\nvec2 sh = normalize(uSun.xz), dh = normalize(dir.xz + vec2(1e-5));"
+    },
+    {
      "id": "washline",
      "name": "Washing line",
      "shelf": "lab",
@@ -442,6 +658,15 @@
      "file": "washline/places/atmo.js",
      "line": 1,
      "code": "// Atmosphere: single scattering with Rayleigh, Mie and ozone over a flat earth.\n// The Kasten-Young airmass dims the sunlight; the Earth's shadow rises after sunset.\n// cliff-air.js uses it for the sky, the fog light and the aerial perspective."
+    },
+    {
+     "id": "windfarm",
+     "name": "Wind farm",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "windfarm/index.html",
+     "line": 341,
+     "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec2 P = d.xz / (e + 0.03) * 600.0 - uDrift * 0.6;"
     }
    ]
   },
@@ -895,7 +1120,7 @@
      "id": "cauldron",
      "module": "glow",
      "file": "cauldron/index.html",
-     "line": 5920,
+     "line": 5984,
      "values": {
       "threshold": 0.9,
       "cap": 8,
@@ -1711,7 +1936,7 @@
      "id": "cauldron",
      "module": "grade",
      "file": "cauldron/index.html",
-     "line": 3702,
+     "line": 3766,
      "values": {
       "tint": [
        0.0012,
@@ -2222,7 +2447,7 @@
      "id": "cauldron",
      "module": "output",
      "file": "cauldron/index.html",
-     "line": 3703,
+     "line": 3767,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -2583,6 +2808,24 @@
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;\nconst HEAD = `#version 300 es"
     },
     {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "pool/index.html",
+     "line": 732,
+     "code": "vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;\nconst HEAD = `#version 300 es\nprecision highp float;"
+    },
+    {
+     "id": "chladni",
+     "name": "Chladni plate",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "chladni/index.html",
+     "line": 449,
+     "code": "vec3 knee(vec3 c) { return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) * 5.0)), step(0.8, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
+    },
+    {
      "id": "dichroic",
      "name": "Dichroic glass",
      "shelf": "main",
@@ -2590,6 +2833,33 @@
      "file": "dichroic/shaders.js",
      "line": 293,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
+    },
+    {
+     "id": "fakecash",
+     "name": "Fake Cash",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "fakecash/src/material.ts",
+     "line": 382,
+     "code": "vec3 srgbToLinear(vec3 c) {\nvec3 cc = max(c, vec3(0.0));\nvec3 lo = cc / 12.92;"
+    },
+    {
+     "id": "eyes",
+     "name": "Googly eyes",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "eyes/main.js",
+     "line": 682,
+     "code": "vec3 knee(vec3 c) { return mix(c, 0.82 + 0.18 * (1.0 - exp(-(c - 0.82) * 5.5)), step(0.82, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
+    },
+    {
+     "id": "kaleido",
+     "name": "Kaleidoscope",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "kaleido/index.html",
+     "line": 975,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     },
     {
      "id": "lava",
@@ -2601,6 +2871,15 @@
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvoid main() {"
     },
     {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "lava/index.html",
+     "line": 1373,
+     "code": "vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvoid main() {\nvec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / (0.5 * uRes.y);"
+    },
+    {
      "id": "lichtenberg",
      "name": "Lichtenberg burn",
      "shelf": "main",
@@ -2608,6 +2887,33 @@
      "file": "lichtenberg/index.html",
      "line": 571,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }"
+    },
+    {
+     "id": "lichtenberg",
+     "name": "Lichtenberg burn",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "lichtenberg/index.html",
+     "line": 572,
+     "code": "vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }\n// The burn's depth: the char core cuts deepest, the scorch a little."
+    },
+    {
+     "id": "marble",
+     "name": "Marbling",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "marble/index.html",
+     "line": 671,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "neon/index.html",
+     "line": 1136,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     },
     {
      "id": "opal",
@@ -2619,6 +2925,24 @@
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
+     "id": "plasma",
+     "name": "Plasma globe",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "plasma/index.html",
+     "line": 978,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "rain/main.js",
+     "line": 828,
+     "code": "vec3 knee(vec3 c) { return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) * 5.0)), step(0.8, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
+    },
+    {
      "id": "vortex",
      "name": "Smoke ring cannon",
      "shelf": "main",
@@ -2628,6 +2952,24 @@
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     },
     {
+     "id": "sorting",
+     "name": "Sorting sounds",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "sorting/render.js",
+     "line": 90,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
+    },
+    {
+     "id": "bench",
+     "name": "Bench",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "bench/index.html",
+     "line": 382,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
      "id": "bismuth",
      "name": "Bismuth crystals",
      "shelf": "lab",
@@ -2635,6 +2977,24 @@
      "file": "bismuth/index.html",
      "line": 519,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvoid main() {"
+    },
+    {
+     "id": "bismuth",
+     "name": "Bismuth crystals",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "bismuth/index.html",
+     "line": 182,
+     "code": "vec3 film(float d, float cosI) {\nfloat cosT = sqrt(1.0 - (1.0 - cosI * cosI) / (NF * NF));\nfloat r12 = (cosI - NF * cosT) / (cosI + NF * cosT);"
+    },
+    {
+     "id": "bz",
+     "name": "BZ reaction",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "bz/sim.js",
+     "line": 187,
+     "code": "vec3 film(vec3 x) {\nreturn clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);\n}"
     },
     {
      "id": "calmjar",
@@ -2655,6 +3015,24 @@
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n"
     },
     {
+     "id": "chocolate",
+     "name": "Chocolate tempering",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "chocolate/index.html",
+     "line": 268,
+     "code": "vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n\n// A dark studio: one softbox, one strip light and the heat lamp."
+    },
+    {
+     "id": "cloudbottle",
+     "name": "Cloud in a bottle",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "cloudbottle/scene.js",
+     "line": 411,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
+    },
+    {
      "id": "desirepaths",
      "name": "Desire paths",
      "shelf": "lab",
@@ -2662,6 +3040,33 @@
      "file": "desirepaths/shaders.js",
      "line": 293,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
+    },
+    {
+     "id": "doubleslit",
+     "name": "Double slit",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "doubleslit/plate.js",
+     "line": 107,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
+    },
+    {
+     "id": "epicycles",
+     "name": "Epicycles",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "epicycles/render.js",
+     "line": 78,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
+    },
+    {
+     "id": "eventhorizon",
+     "name": "Event horizon",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "eventhorizon/scene.js",
+     "line": 259,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
      "id": "flametest",
@@ -2673,6 +3078,33 @@
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     },
     {
+     "id": "frost",
+     "name": "Frost",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "frost/index.html",
+     "line": 576,
+     "code": "vec3 knee(vec3 c) { return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) * 5.0)), step(0.8, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
+    },
+    {
+     "id": "tide",
+     "name": "Glowing tide",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "tide/scene.js",
+     "line": 302,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
+    },
+    {
+     "id": "interchange",
+     "name": "Interchange trails",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "interchange/render.js",
+     "line": 130,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
+    },
+    {
      "id": "leafshadows",
      "name": "Leaf shadows",
      "shelf": "lab",
@@ -2680,6 +3112,42 @@
      "file": "leafshadows/shaders.js",
      "line": 222,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
+    },
+    {
+     "id": "milkcrown",
+     "name": "Milk crown",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "milkcrown/scene.js",
+     "line": 329,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\n// Four taps a quarter pixel out: a clean downsample of the larger frame."
+    },
+    {
+     "id": "flock",
+     "name": "Murmuration",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "flock/index.html",
+     "line": 832,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "orbits",
+     "name": "Orbits",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "orbits/index.html",
+     "line": 1343,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
+     "id": "piwalk",
+     "name": "Pi walk",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "piwalk/render.js",
+     "line": 64,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
     },
     {
      "id": "rainstick",
@@ -2709,6 +3177,42 @@
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n"
     },
     {
+     "id": "rubens",
+     "name": "Rubens tube",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "rubens/index.html",
+     "line": 232,
+     "code": "vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n\n// Steel lit from above by the flames: diffuse, a sharp top glint and a sheen."
+    },
+    {
+     "id": "spectrogram",
+     "name": "Spectrogram",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "spectrogram/render.js",
+     "line": 86,
+     "code": "vec3 film(vec3 x) {\nx *= 0.95;\nreturn clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);"
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "stirbar/scene.js",
+     "line": 676,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "traffic/render.js",
+     "line": 271,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
+    },
+    {
      "id": "turing",
      "name": "Turing skin",
      "shelf": "lab",
@@ -2718,6 +3222,42 @@
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 pc = gl_FragCoord.xy / uPx;"
     },
     {
+     "id": "wafer",
+     "name": "Wafer hunt",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "wafer/shaders.js",
+     "line": 19,
+     "code": "vec3 film(float row, float d) { return texture(uLut, vec2(clamp(d, 0.0, 1999.0) / 2000.0 * 0.998 + 0.001, (row + 0.5) * 0.25)).rgb; }\n// Aluminium: domains of different reflectance, a slow tint drift, fine grain, hillocks, rare voids.\nvec3 grain(vec3 c, vec2 p, float fw) {"
+    },
+    {
+     "id": "waterwheel",
+     "name": "Water wheel",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "waterwheel/shaders.js",
+     "line": 212,
+     "code": "vec3 film(vec3 x) {\nx *= uExpo;\nreturn clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "whiteout/shaders.js",
+     "line": 465,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 e = 0.25 / uRes;"
+    },
+    {
+     "id": "sand",
+     "name": "Zen sand",
+     "shelf": "lab",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "sand/index.html",
+     "line": 425,
+     "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
+    },
+    {
      "id": "drone",
      "name": "Zena",
      "shelf": "lab",
@@ -2725,6 +3265,213 @@
      "file": "drone/feed.js",
      "line": 19,
      "code": "vec3 aces(vec3 c) {\nconst mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));\nconst mat3 OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));"
+    }
+   ]
+  },
+  "daytime.js": {
+   "users": [
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "wires",
+     "module": "daytime",
+     "file": "wires/main.js",
+     "line": 9,
+     "values": {
+      "clock": true,
+      "tau": 0.6,
+      "wrap": {
+       "expr": "true"
+      },
+      "presets": [],
+      "local": true,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
+     "id": "foghorn",
+     "module": "daytime",
+     "file": "foghorn/main.js",
+     "line": 7,
+     "values": {
+      "clock": false,
+      "presets": [
+       "dawn",
+       "dusk",
+       "night"
+      ],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
+     "id": "jethover",
+     "module": "daytime",
+     "file": "jethover/main.js",
+     "line": 9,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "HOURS[time0]"
+      },
+      "tau": 0.6,
+      "presets": [
+       "dawn",
+       "day",
+       "dusk",
+       "night"
+      ],
+      "local": false,
+      "dayAt": false,
+      "photocell": false
+     }
+    },
+    {
+     "id": "jethover",
+     "module": "daytime",
+     "file": "jethover/scene.js",
+     "line": 5,
+     "values": {
+      "clock": false,
+      "presets": [
+       "dawn",
+       "day",
+       "dusk",
+       "night"
+      ],
+      "local": false,
+      "dayAt": false,
+      "photocell": false
+     }
+    },
+    {
+     "id": "rosewindow",
+     "module": "daytime",
+     "file": "rosewindow/main.js",
+     "line": 7,
+     "values": {
+      "clock": false,
+      "presets": [
+       "day"
+      ],
+      "local": true,
+      "dayAt": true,
+      "photocell": false
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "walker/index.html",
+     "line": 439,
+     "code": "const bandColour = k => skyAt((k + 0.5) / BANDS);\nfor (let k = 0; k < BANDS; k++) {\nconst y0 = Math.floor(horizonY * bandEdge(k)), y1 = Math.ceil(horizonY * bandEdge(k + 1));"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "carwash/index.html",
+     "line": 3192,
+     "code": "const sky = skyAt(1.5);\nfor (const k of ['zen', 'mid', 'band', 'anti']) sky[k] = sky[k].map(x => x * 1.0);\nconst noon = skyAt(12.5);"
+    },
+    {
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "observatory/src/core/opening.ts",
+     "line": 83,
+     "code": "sunAlt(): number;\n// 1 at the start, 0 at full night.\n// It is linear in the sun's altitude."
+    },
+    {
+     "id": "railgun",
+     "name": "Railgun",
+     "shelf": "main",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "railgun/src/play/reset.ts",
+     "line": 60,
+     "code": "skyAt(H + i * Math.PI * 2 / N);\nfor (const k of SHUT_V) m[k].addScaledVector(U[k].value as THREE.Vector3, 1 / N);\nfor (const k of SHUT_S) m[k] += U[k].value / N;"
+    },
+    {
+     "id": "breakers",
+     "name": "Breakers",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "breakers/index.html",
+     "line": 146,
+     "code": "let gl = null, set = null, vao = null, sky = skyAt(HOUR);\nconst rings = [];\nlet lastInput = 0, visible = true, raf = 0, clock = 0, ambFrozen = false, last = performance.now();"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "eastvan/index.html",
+     "line": 86,
+     "code": "function skyAt(v) {\nlet i = 1;\nwhile (i < SKY.length - 1 && SKY[i][0] < v) i++;"
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "gasgiant/post.js",
+     "line": 21,
+     "code": "vec3 sky = skyAt(uCam, rd, altOf(uCam));\no = vec4(sky * (1.0 - cl.a) + cl.rgb, 1.0);\n}`;"
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "shiplaunch/main.js",
+     "line": 37,
+     "code": "const PAL = skyAt(17.3);\n\n/* ---------- state ---------- */"
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "spillway/shaders.js",
+     "line": 251,
+     "code": "vec3 skyAt(vec3 d) {\nreturn skDusk(d, uSun, uSkyCol, uSkyCol * vec3(1.25, 1.12, 0.95), vec3(1.0, 0.78, 0.55), uSkyCol * vec3(1.05, 1.08, 1.1));\n}"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "tornado/main.js",
+     "line": 1934,
+     "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     }
    ]
   }
