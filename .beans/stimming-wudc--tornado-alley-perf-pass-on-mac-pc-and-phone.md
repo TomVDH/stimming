@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T07:06:47Z
+updated_at: 2026-11-29T07:25:56Z
 parent: stimming-dwwg
 ---
 
@@ -57,3 +57,9 @@ The farm and plain boxes (stimming-3p2g) stalled the live loop: the probe's read
 Tom's real setup differs from the QA runs: quality High, wet glass on, tube funnels, lens 50. There the toy runs at about 68 ms a frame (15 fps) at 1.8 MP on the M3 Pro. Tom, 2026-11-29: "Can we get a better deep assesment on how the performance, rendering and quality can be improved here".
 
 A far-bake slice every second frame was timed (mean of 16 frames, three rounds): every frame 55.2 / 58.1 / 56.0 ms, every second 47.9 / 61.5 / 50.5 ms, every fourth 52.0 / 49.7 / 49.8 ms. About 5 ms, noisy. Not kept; not judged.
+
+## Cheap faults (Tom, 2026-11-29: "fix the cheap Tornado faults now")
+
+The list is F1 to F8 in docs/plans/render-assessment.md. One commit a fault.
+
+- F2: the Shells funnel compiles again. `uGod` sat under `#ifdef TUBE`; the post step of both programs reads it. Seen live with `?funnel=shells`: two funnels draw.

@@ -75,7 +75,7 @@ Memory at 1.8 MP: about 270 MB (vehicles 144, layers 58, scene and pane 29). At 
 | # | Fault | Where | Effect |
 |---|---|---|---|
 | F1 | The sub-pixel jitter covers one diagonal: 0.618 + 0.382 = 1, so y is always minus x | `tornado/main.js`, `funnelPass` | Edges along that diagonal get no antialiasing; the history settles less |
-| F2 | The Shells funnel does not compile: `uGod` is declared under `TUBE` only | `tornado/funnel.js:203`, `:1114` | Dev, Funnel, Shells shows no tornado (seen live: "'uGod' : undeclared identifier") |
+| F2 | The Shells funnel does not compile: `uGod` is declared under `TUBE` only | `tornado/funnel.js:203`, `:1114` | Dev, Funnel, Shells showed no tornado ("'uGod' : undeclared identifier"). Fixed 2026-11-29: both programs declare it |
 | F3 | `passStorm` draws a full screen of nothing once the storm pass runs | `tornado/main.js:1272` | One wasted draw and target switch a frame |
 | F4 | Cars, debris and tree flights draw when none exist | 9 of the 35 object draws | About a quarter of the object cost on a tiled GPU |
 | F5 | Vehicle targets are allocated and cleared with no vehicle | `tornado/vdraw.js:414` | 144 MB held; 4 clears a frame |
