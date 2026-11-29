@@ -1,6 +1,6 @@
 # Module lab: tune each shared module against the toys that use it
 
-Status: phase 1 done · phase 2 stopped after R4 and Flare · phase 3 (merge into FX lab) in progress · Beans: `stimming-eard` (phase 1), `stimming-ivjc` (phase 2)
+Status: done; modlab retired into FX lab (phase 3) · Beans: `stimming-eard` (phase 1), `stimming-ivjc` (phase 2)
 Data: [inventory-stack.md](../inventory-stack.md).
 
 ## Goal
@@ -122,4 +122,6 @@ Build order, one visual change at a time, Tom looks live before each commit:
 2. Done: ticks and Load on the knobs that are a module argument.
 3. Done: a One module mode (`fxlab/bench.js`) with Daytime, Clouds, Smoke and Precip.
 4. Done: a Plain entry in One module: gl.js, detail.js, loadwatch.js, glsl-prune.js.
-5. Modlab retires: its page points to FX lab; `tools/stackaudit.mjs` stops writing `modlab/data.json`.
+5. Done: modlab retires. Its page points to FX lab; `tools/stackaudit.mjs` writes only `fxlab/data.json`.
+
+Open: modlab's fuller knobs for Glow (Cap, Levels), Grade (inner edge, RGB tint), Output (curve choice) and Flare (Veil, Streak, Ghosts, `flBuoy`) are not in FX lab yet. The last modlab is commit `94054a5b`: `git show 94054a5b:modlab/index.html`.

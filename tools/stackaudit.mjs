@@ -132,7 +132,7 @@ const GAPS = {
   'sample loader (sound files)': /decodeAudioData|new Audio\(/,
 };
 
-// Module call sites and the values a toy passes. modlab/ reads them.
+// Module call sites and the values a toy passes. fxlab/ reads them.
 // A literal becomes a number; anything else stays as its source text.
 const num = v => (/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/.test(v.trim()) ? Number(v) : { expr: v.trim() });
 // Splits a call's arguments at top-level commas.
@@ -374,7 +374,7 @@ const out = {
 };
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
-// modlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
+// fxlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
 const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' }, flare: { file: 'flare.js', hand: 'flare.js' }, sky: { file: 'sky.js', hand: 'sky.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
@@ -390,7 +390,6 @@ if (args.includes('--write') && !pick.length) {
     users: rows.filter(r => r.calls[m]).map(r => ({ id: r.id, name: r.name, shelf: r.shelf, calls: r.calls[m] })).sort(order),
   }]));
   lab.plainHand = handOf('gl.js');
-  writeFileSync(join(ROOT, 'modlab/data.json'), JSON.stringify(lab, null, 1) + '\n');
   // fxlab/: one record per card's module file: its toys, their read values, own copies.
   const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'precipfield.js'];
   const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));

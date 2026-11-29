@@ -1,5 +1,5 @@
 // FX lab's bench: one module at a time, on its own test scene.
-// The page draws it on a change only. Ported from modlab/.
+// The page draws it on a change only.
 import { TRI_VS, program, linked, target, bind, tri, free } from '../shared/gl.js';
 import { GLOW, bloomChain } from '../shared/glow.js';
 import { GRADE } from '../shared/grade.js';

@@ -7385,10 +7385,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 2516017,
-    "ownGzip": 2173566,
+    "own": 2516302,
+    "ownGzip": 2173682,
     "sharedExtra": 27946,
-    "total": 2543963,
+    "total": 2544248,
     "band": "recommended",
     "legacy": 0,
     "dev": 93925,
@@ -7471,7 +7471,7 @@
     {
      "module": "flare",
      "file": "beer/room.js",
-     "line": 250,
+     "line": 253,
      "values": {
       "mode": "buoy",
       "size": 2.2,

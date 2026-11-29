@@ -796,7 +796,7 @@
      "id": "beer",
      "module": "flare",
      "file": "beer/room.js",
-     "line": 250,
+     "line": 253,
      "values": {
       "mode": "buoy",
       "size": 2.2,
