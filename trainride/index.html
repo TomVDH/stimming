@@ -75,6 +75,11 @@
 .tr-line-track i { position: absolute; top: 18px; width: 2px; height: 8px; margin-left: -1px; border-radius: 1px; background: oklch(0.8 0.01 275); box-shadow: 0 0 0 1px oklch(0.05 0.01 275 / 0.6); }
 .tr-line-track i[data-k="1"] { top: 14px; height: 16px; background: oklch(0.94 0.008 275); }
 .tr-line-track i[data-k="2"] { top: 19px; height: 6px; background: oklch(0.62 0.01 275); }
+/* The line's character: blue by a lake, dark through a tunnel, bright on a bridge. */
+.tr-line-track span { position: absolute; top: 21px; height: 2px; border-radius: 1px; }
+.tr-line-track .tr-lake { background: oklch(0.72 0.12 230); }
+.tr-line-track .tr-tun { top: 20px; height: 4px; background: oklch(0.22 0.01 275); box-shadow: 0 0 0 1px oklch(0.94 0.008 275 / 0.55); }
+.tr-line-track .tr-bri { top: 20px; height: 4px; background: oklch(0.94 0.008 275); box-shadow: 0 0 0 1.5px oklch(0.05 0.01 275 / 0.7); }
 /* The train: a small side view in the toy's ink, with a dark edge. */
 .tr-line-track u { position: absolute; top: 13px; width: 26px; height: 14px; margin-left: -13px; color: var(--acc-ink, oklch(0.66 0.2 29)); }
 .tr-line-track u svg { display: block; overflow: visible; }
@@ -6367,6 +6372,21 @@ return {
   get length() { return TILE; },
   // For the line strip: each station's name and place; its kind is 1 for an end or a town, 2 for a halt, 0 otherwise.
   get stations() { return STN; },
+  // For the route strip: lake stretches, tunnels and the rail bridges of 40 m or more, as [from, to] in route metres.
+  lineInfo() {
+    const W = ROUTE.w, lake = [], j0 = Math.ceil(jOf(20)), j1 = Math.ceil(jOf(250));
+    let a = -1;
+    // A stretch counts as by a lake where water lies within 250 m of the line, for 400 m or more.
+    for (let x = 0; x <= TILE; x += 100) {
+      const i = Math.floor(x / TILE * W) % W;
+      let wet = false;
+      for (let j = j0; j < j1 && !wet; j++) wet = ROUTE.f[(j * W + i) * 2] === 255;
+      if (wet && a < 0) a = x;
+      else if (!wet && a >= 0) { if (x - a >= 400) lake.push([a, x]); a = -1; }
+    }
+    if (a >= 0) lake.push([a, TILE]);
+    return { lake, tun: TUNS.map(([p, q]) => [p, q]), bridge: LINE.rail.filter(([p, q]) => q - p >= 40).map(([p, q]) => [p, q]) };
+  },
   stationKind: n => (n === 'Zürich HB' || MAJOR.has(n) ? 1 : HALT.has(n) ? 2 : 0),
   stationNear(x) { let b = null, bd = Infinity; for (const [n, sv] of STN) { const d0 = Math.abs(sv - x), d = Math.min(d0, TILE - d0); if (d < bd) { bd = d; b = n; } } return [b, bd]; },
   set onArrive(f) { arrive = f; },
@@ -7231,6 +7251,13 @@ const lineUI = (() => {
     track.append(t);
   }
   // The train on the line, facing along it.
+  // The line's character: blue by a lake, dark through a tunnel, bright on a bridge.
+  // Each lies under the ticks and the train; a short one keeps 3 px.
+  const info = S.lineInfo();
+  const seg = (cls, [a, b]) => { const e = document.createElement('span'); e.className = cls; e.style.left = `${a / L * 100}%`; e.style.width = `max(3px, ${(b - a) / L * 100}%)`; track.prepend(e); };
+  for (const r of info.bridge) seg('tr-bri', r);
+  for (const r of info.tun) seg('tr-tun', r);
+  for (const r of info.lake) seg('tr-lake', r);
   const dot = document.createElement('u');
   dot.innerHTML = '<svg viewBox="0 0 26 14" width="26" height="14" aria-hidden="true"><path d="M2 3h15c4 0 7 3 7 7v1H2z" fill="currentColor" stroke="oklch(0.05 0.01 275)" stroke-width="2" paint-order="stroke" stroke-linejoin="round"/><path d="M5 5.5h3v2.5H5zM10 5.5h3v2.5h-3zM15 5.5h3v2.5h-3z" fill="oklch(0.05 0.01 275)"/></svg>';
   track.append(dot);

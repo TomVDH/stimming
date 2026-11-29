@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T21:40:31Z
+updated_at: 2026-11-29T21:45:09Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -266,5 +266,11 @@ Tom: "Clean, commit all" (2026-11-29): the frame's close-up fixes and the clippi
 
 Tom: "the route UI can benfit from a small update and touch up as well"; picked: next stop, line detail, look and fit.
 Look and fit: the strip drops its dark box for Bar v3's voice. The station in Iosevka Term Slab 800 caps with a 3 px dark edge; km and speed in slab 500, 11 px, with the halo; soft glass behind (blur, half brightness), faded out at its edges. The line is white with a dark edge; ticks with dark edges. The track is a 44 px drag target. The dot is a small train in side view, in the toy's ink, with a dark edge. Clean console at x=14420; Tom judges.
+
+Tom: keep it (2026-11-29).
+
+## Route strip 2: line detail (2026-11-29)
+
+The line shows its character: blue where water lies within 250 m of the line for 400 m or more (Lake Zurich, the Walensee); dark with a pale edge through each tunnel; a short bright mark on each rail bridge of 40 m or more (rivers and long spans; the 29 short road underpasses would read as a barcode). Each keeps 3 px; ticks and the train draw over them. Clean console; Tom judges.
 
 Tom: keep it (2026-11-29).
