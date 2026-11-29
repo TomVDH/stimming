@@ -1,7 +1,7 @@
 // Load order: input runs first.
 import './input.ts';
 import { buildSteps, idle, onQuality, pixelRatio, stage } from '../../shared/stim.js';
-import { bootFail, booted, renderer, stageEl } from './setup.ts';
+import { bootFail, booted, camHooks, fishHooks, renderer, stageEl } from './setup.ts';
 import { DT, field, flow, readBack, simTime, step, volume } from './sim/solve.ts';
 import { stepFine } from './sim/fine.ts';
 import { applyCamera } from './view/camera.ts';
@@ -26,7 +26,7 @@ onQuality(() => resize());
 
 // Test hooks for the solve's checks under ?dev.
 if (new URLSearchParams(location.search).has('dev')) {
-  Object.assign(window, { __qa: { readBack, volume, flow, field, fish, year, keeper, simTime: () => simTime } });
+  Object.assign(window, { __qa: { readBack, volume, flow, field, fish, year, keeper, camHooks, fishHooks, simTime: () => simTime } });
 }
 
 // The spin-up fills the creek before the first frame.

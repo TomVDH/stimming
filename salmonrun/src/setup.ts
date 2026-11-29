@@ -9,6 +9,9 @@ export type CamKey = keyof typeof CAM;
 
 // The Dev rows' hooks; view/camera, view/model and loop.ts fill them.
 export const camHooks: { set?(key: CamKey, v: number): void; copy?(): void; shot?(id: string): void } = {};
+// The Dev fish lineup; view/director fills it.
+export const fishHooks: { lineup?(on: boolean): void } = {};
+
 // The bar's piece choice; play/place.ts fills it.
 export const placeHooks: { pick?(v: string): void } = {};
 
@@ -41,6 +44,7 @@ export const ui = initPage({
         onPick: (v: string) => modelHooks.view?.(v) },
       { type: 'toggle', id: 'model-mesh', group: 'Model', label: 'Mesh', value: false, onToggle: (on: boolean) => modelHooks.mesh?.(on) },
       { type: 'toggle', id: 'model-tracers', group: 'Model', label: 'Tracers', value: false, onToggle: (on: boolean) => modelHooks.tracers?.(on) },
+      { type: 'toggle', id: 'fish-lineup', group: 'Fish', label: 'Fish look', hint: 'One fish of each kind, still, where the camera looks', value: false, onToggle: (on: boolean) => fishHooks.lineup?.(on) },
       { type: 'slider', id: 'model-flow', group: 'Model', label: 'Discharge (m³/s)', min: 0.25, max: 8, step: 0.25, value: FLOW, onInput: (v: number) => modelHooks.flow?.(v) },
       { type: 'choice', id: 'cam-shot', group: 'Camera', label: 'Shot', display: 'stepper', value: 'auto',
         options: ['auto', 'plan', 'follow', 'leap', 'wide', 'gravel', 'shallows'].map(v => ({ value: v, label: v })),

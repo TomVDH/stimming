@@ -4,14 +4,21 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { reduced } from '../../../shared/stim.js';
 import { DX, LENGTH, STEPS, WIDTH } from '../sim/bed.ts';
 import { bed, field, readBack, sample, touch } from '../sim/solve.ts';
-import { CHUM, PINK, shoals } from './body.ts';
+import { PER_SHOAL, SHOAL_IDS, shoals } from './body.ts';
 
 // Each fish swims against the solved flow, steered by depth and speed.
 // x runs downstream, z across; upstream is -x.
 type Mode = 'hold' | 'push' | 'flee' | 'jump';
 interface Fish {
+  // 0 chum, 1 pink.
   kind: number;
+  // 0 male, 1 female.
+  sex: number;
+  // The shoal index in SHOAL_IDS, and the fish's slot in it.
+  shoal: number;
   slot: number;
+  // How spent the fish is, 0 to 1.
+  spent: number;
   len: number;
   x: number; z: number; y: number;
   vx: number; vz: number; vy: number;
@@ -24,7 +31,7 @@ interface Fish {
   pitch: number;
 }
 
-const N = CHUM + PINK;
+const N = SHOAL_IDS.length * PER_SHOAL;
 // Cruise and burst speeds through the water, in metres per second.
 const CRUISE = 1.3;
 const BURST = 2.6;
@@ -69,10 +76,12 @@ function place(f: Fish, xMin: number, xMax: number): void {
 }
 
 for (let i = 0; i < N; i++) {
-  const kind = i < CHUM ? 0 : 1;
+  const shoal = Math.floor(i / PER_SHOAL), kind = shoal < 2 ? 0 : 1, sex = shoal % 2;
+  // Males run a little larger than females.
+  const size = sex === 0 ? 1.06 : 0.95;
   const f: Fish = {
-    kind, slot: kind === 0 ? i : i - CHUM,
-    len: kind === 0 ? 0.66 + Math.random() * 0.16 : 0.48 + Math.random() * 0.12,
+    kind, sex, shoal, slot: i % PER_SHOAL, spent: 0,
+    len: (kind === 0 ? 0.66 + Math.random() * 0.16 : 0.48 + Math.random() * 0.12) * size,
     x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, head: Math.PI, mode: 'hold', timer: 0,
     phase: Math.random() * 6.28, effort: 0, roll: 0, pitch: 0,
   };
@@ -154,6 +163,8 @@ function splash(x: number, z: number): void { touch(ci(z) - 0.5, cj(x) - 0.5, 0.
 // The swimming depth: under the surface, clear of the bed.
 function swimY(f: Fish): number {
   const b = bedAt(f.x, f.z), h = depthAt(f.x, f.z);
+  // Under 25 cm of water the back and dorsal fin break the surface.
+  if (h < 0.25) return Math.max(b + 0.05, b + h - 0.06);
   return Math.max(b + 0.05, b + h - Math.min(Math.max(0.25 * h, 0.07), 0.14));
 }
 
@@ -203,12 +214,12 @@ export function stepFish(dt: number): void {
     f.phase += dt * 6.2832 * (0.9 + 2.6 * f.effort);
   }
   separate(dt);
-  write();
+  if (lineup) holdLineup(dt); else write();
 }
 
 function write(): void {
   for (const f of fish) {
-    const s = shoals[f.kind];
+    const s = shoals[SHOAL_IDS[f.shoal]];
     // The body's +x is its head; head 0 points downstream.
     e.set(f.roll, -f.head, f.pitch);
     qt.setFromEuler(e);
@@ -218,11 +229,13 @@ function write(): void {
     s.mesh.setMatrixAt(f.slot, m);
     s.phase.setX(f.slot, f.phase);
     s.amp.setX(f.slot, 0.035 + 0.05 * f.effort);
+    s.spent.setX(f.slot, f.spent);
   }
-  for (const s of shoals) {
+  for (const s of Object.values(shoals)) {
     s.mesh.instanceMatrix.needsUpdate = true;
     s.phase.needsUpdate = true;
     s.amp.needsUpdate = true;
+    s.spent.needsUpdate = true;
   }
 }
 
@@ -241,3 +254,20 @@ export function startle(x: number, z: number): void {
 
 for (const f of fish) f.y = swimY(f);
 write();
+
+/* ---------- Dev: one fish of each kind, still, in a row ---------- */
+// The lineup holds the first fish of each shoal side by side, heads upstream.
+let lineup: [number, number] | null = null;
+export function showLineup(at: [number, number] | null): void { lineup = at; }
+export function holdLineup(dt: number): void {
+  if (!lineup) return;
+  SHOAL_IDS.forEach((_, k) => {
+    const f = fish.find(g => g.shoal === k && g.slot === 0)!;
+    f.x = lineup![0]; f.z = lineup![1] + (k - 1.5) * 0.45;
+    f.vx = f.vz = 0; f.head = Math.PI; f.mode = 'hold'; f.timer = 1e9; f.roll = 0; f.pitch = 0;
+    f.y = swimY(f);
+    f.phase += dt * 6.2832 * 0.8;
+    f.effort = 0.15;
+  });
+  write();
+}

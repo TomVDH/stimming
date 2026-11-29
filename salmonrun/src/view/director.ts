@@ -1,12 +1,12 @@
 // Load order: play/year runs first.
 import '../play/year.ts';
 import { reduced } from '../../../shared/stim.js';
-import { camHooks } from '../setup.ts';
+import { camHooks, fishHooks } from '../setup.ts';
 import type { CamKey } from '../setup.ts';
 import { SHOTS, blend, shotFor } from '../keeper/shots.ts';
 import type { Shot, ShotId } from '../keeper/shots.ts';
 import type { YearState } from '../keeper/year.ts';
-import { fish, onLeap } from '../fish/school.ts';
+import { fish, onLeap, showLineup } from '../fish/school.ts';
 import { year } from '../play/year.ts';
 import { setShot, viewHooks } from './camera.ts';
 
@@ -85,7 +85,10 @@ export function aimCamera(s: YearState, dt: number): void {
   }
   k = reduced() ? 1 : Math.min(1, k + dt / MOVE);
   cur = blend(from, target(want), k);
-  setShot(cur);
+  // The lineup stands where the camera looks now.
+fishHooks.lineup = (on: boolean) => { showLineup(on ? [cur.look[0], cur.look[2]] : null); viewHooks.draw?.(); };
+
+setShot(cur);
 }
 
 /* ---------- Dev: edit one shot at a time ---------- */
@@ -115,5 +118,8 @@ camHooks.copy = () => {
   void navigator.clipboard?.writeText(line).catch(() => {});
   console.info(line);
 };
+
+// The lineup stands where the camera looks now.
+fishHooks.lineup = (on: boolean) => { showLineup(on ? [cur.look[0], cur.look[2]] : null); viewHooks.draw?.(); };
 
 setShot(cur);

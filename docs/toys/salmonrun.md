@@ -39,8 +39,9 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 4 | Bank and forest; then the fine fluid and foam | Built |
 | 5 | Year clock: seasons, flow schedule, season light, Next season | Built |
 | 6 | Camera director: a shot per season, eased moves, a leap cut | Built |
-| 7 | Placing: logs, boulders, gravel in the live bed | Built; awaits Tom's look |
-| 8 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
+| 7 | Placing: logs, boulders, gravel in the live bed | Built |
+| 8 | Salmon look: four kinds, kype, hump, fins, spent look, backs in the shallows | Built; awaits Tom's look |
+| 9 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
 
@@ -51,7 +52,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | Bottom right (slider) | None |
 | Key strip | None |
 | Settings | None |
-| Dev (`?dev`) | Model: View (Scene, Depth, Speed, Froude), Mesh, Tracers, Discharge (holds until the next season). Camera: Shot (auto, or one shot to edit and hold), eye and look xyz, lens, Copy of the shot's line. |
+| Dev (`?dev`) | Model: View (Scene, Depth, Speed, Froude), Mesh, Tracers, Discharge (holds until the next season). Fish: Fish look (one of each kind, still, where the camera looks). Camera: Shot (auto, or one shot to edit and hold), eye and look xyz, lens, Copy of the shot's line. |
 
 | Gesture | Does |
 |---|---|
@@ -194,11 +195,11 @@ The first camera frames the lower log step.
 
 | | |
 |---|---|
-| Count | 120 chum (66 to 82 cm), 100 pink (48 to 60 cm) |
-| Body | One unit-long mesh per kind: 30 sections, 12 sides, a forked tail, dorsal, adipose and anal fins. The pink male has a hump. |
+| Count | Four shoals of 60: chum male, chum female, pink male, pink female. Chum 66 to 82 cm, pink 48 to 60 cm; males 6 % longer, females 5 % shorter. |
+| Body | One unit-long mesh per shoal: 34 sections, 14 sides, a deep forked tail, dorsal, adipose and anal fins, paired pectoral and pelvic fins. Males grow a hooked kype; the pink male a 7 % hump. |
 | Motion | A tail wave in the vertex shader; it beats faster and wider with effort |
-| Colour | Chum: olive with maroon and green bars. Pink: a dark spotted back, a rosy flank, a pale belly. |
-| Depth | 7 to 14 cm under the surface, clear of the bed |
+| Colour | Chum male: olive, bold maroon and green bars, a dark head, a pale jaw. Chum female: duller, a dark band along the side. Pink male: dark spotted back, rosy flank. Pink female: silver-olive, spotted. Fins dark; chum lower fins white-tipped. Spent (`aSpent`): grey, white fungus, a fraying tail. |
+| Depth | 7 to 14 cm under the surface, clear of the bed; under 25 cm of water the back and dorsal fin break the surface |
 
 Each fish reads the solved flow (a readback every 0.2 s) and swims against it.
 

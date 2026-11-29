@@ -183,6 +183,11 @@ Status: plan, awaiting Tom's review · Bean: `stimming-re1y`
 **Files:**
 - Modify: `toys.json` (access record, by hunk), `docs/toys/salmonrun.md`, `salmonrun/index.html` (aria-label)
 
+- [ ] **Step 0: Look debt** (Tom, 2026-11-29, after stage 7: "not very convincing"; keep building, polish here). Each item is one change, judged live:
+  - The water: flat paint, a grey stair-stepped rim, no reflection or sense of current from above.
+  - Flat light: no shadows, no canopy, no dappled light; everything floats.
+  - The pieces: iron-filing fish, a sausage log, confetti foam, smudge mist. After stage 8: the water's grey sky sheen washes the fish colours out; the kype is too small to read from the bank.
+  - The idea or the view: Tom says the top-down keeper view or the keeper game does not land yet. Settle what lands with Tom before the other debt items.
 - [ ] **Step 1:** Access record: motion `calm`, flash `none`; reduced motion as in Global Constraints.
 - [ ] **Step 2:** Phone layouts 375 x 812 and 812 x 375: each shot frames the creek; the card and the bar do not overlap.
 - [ ] **Step 3:** Size under 7.5 MB; frame rate 30 fps or better on a visible pane through a whole year.
