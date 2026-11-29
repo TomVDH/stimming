@@ -5127,7 +5127,9 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
   const vec3 CABN = vec3(0.6, 0.49, 0.37);
   // The glass sits back in a reveal; a rubber seal holds it.
   // The carriage wall is 13 cm deep, so the sun's slant shows on the reveal.
-  const float REVEAL = 0.13, SEAL = 0.004, BAR = 0.0095;
+  const float REVEAL = 0.13, SEAL = 0.004, BAR = 0.015;
+  // The frame: its face stands ZF of the reveal's depth back, a ring FB wide round the glass.
+  const float ZF = 0.7, FB = 0.04;
   ${NOISE}
   ${PBRL}
   float sdRR(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
@@ -5246,13 +5248,17 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
     vec2 p = (uEye.xy + dir.xy * uEye.z * k0) / (2.0 * uTan.y);
     vec2 pg = (uEye.xy + dir.xy * (uEye.z + REVEAL) * k0) / (2.0 * uTan.y);
     float dW = sdRR(p - uC0, uHalf, uRad);
+    // pf is where the ray meets the frame's face; the glass sits inside the frame's inner edge.
+    vec2 pf = (uEye.xy + dir.xy * (uEye.z + REVEAL * ZF) * k0) / (2.0 * uTan.y), qf = pf - uC0;
+    vec2 H2 = uHalf - FB;
+    float R2 = max(uRad - FB, 0.01), d1f = sdRR(qf, uHalf, uRad), d2f = sdRR(qf, H2, R2);
     vec2 q = pg - uC0;
-    float d = sdRR(q, uHalf, uRad);
-    // The cross bar sits a fifth down from the top; dg is the distance to any edge.
-    float yb = uHalf.y * 0.74;
+    float d = sdRR(q, H2, R2);
+    // The cross bar leaves the top fifth of the glass to the hopper; dg is the distance to any edge.
+    float yb = H2.y * 0.6 - BAR;
     float dg = max(d, BAR + 0.0015 - abs(q.y - yb));
     float e = 0.0015;
-    vec2 g = normalize(vec2(sdRR(q + vec2(e, 0.0), uHalf, uRad) - sdRR(q - vec2(e, 0.0), uHalf, uRad), sdRR(q + vec2(0.0, e), uHalf, uRad) - sdRR(q - vec2(0.0, e), uHalf, uRad)) + 1e-6);
+    vec2 g = normalize(vec2(sdRR(q + vec2(e, 0.0), H2, R2) - sdRR(q - vec2(e, 0.0), H2, R2), sdRR(q + vec2(0.0, e), H2, R2) - sdRR(q - vec2(0.0, e), H2, R2)) + 1e-6);
     // The carriage glow: a warm source above and behind the viewer.
     vec3 warm = mix(vec3(0.6, 0.5, 0.41), vec3(1.0, 0.88, 0.76), uDay);
     float roomG = 0.35 + 0.65 * smoothstep(-0.6, 0.6, p.y + 0.3 * p.x);
@@ -5275,14 +5281,46 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
         float tv = (cr.y - 0.034) / 0.018;
         col = mix(vec3(0.01), vec3(0.05), uDay) + mix(warm * 0.02, vec3(0.08), uDay) * smoothstep(0.4, 0.0, tv) + STNC * uStnK * 0.02;
       }
-    } else if (dW < 0.0 && d < -SEAL && abs(q.y - yb) < BAR + 0.0015) {
+    } else if (dW < 0.0 && d1f < 0.0 && d2f >= 0.0) {
+      /* ---- the frame's face: a brushed ring round the glass, toward the cabin ---- */
+      // u runs across the ring: 0 where the lining meets it, 1 at its inner lip.
+      float u = clamp(-d1f / FB, 0.0, 1.0);
+      vec2 gf = normalize(vec2(sdRR(qf + vec2(e, 0.0), uHalf, uRad) - sdRR(qf - vec2(e, 0.0), uHalf, uRad), sdRR(qf + vec2(0.0, e), uHalf, uRad) - sdRR(qf - vec2(0.0, e), uHalf, uRad)) + 1e-6);
+      // Brushed along the ring.
+      vec3 alb = vec3(0.64, 0.65, 0.67) * (0.95 + 0.05 * vnoise(vec2(dot(qf, vec2(-gf.y, gf.x)) * 700.0, u * 3.0)));
+      // Night: the lamp above lights the ring's top most. Day: soft cabin light; the view lights its inner lip.
+      vec3 night = CABN * 0.11 * (0.7 + 0.3 * smoothstep(-1.0, 1.0, qf.y / uHalf.y));
+      vec3 day = vec3(1.0, 0.97, 0.92) * 0.09 + vec3(0.95, 0.97, 1.0) * 0.12 * smoothstep(0.7, 1.0, u);
+      col = alb * mix(night, day, uDay);
+      // The face mirrors the cabin softly.
+      vec3 Vf = normalize(dir), Nf = vec3(0.0, 0.0, 1.0), Rf = reflect(Vf, Nf);
+      col += textureLod(tRoom, vec3(Rf.xy, -Rf.z), 4.5).rgb * alb * envF(Nf, -Vf, 0.4, 0.7) * 0.35;
+      // A dark joint at the lining; a lit lip where the ring turns back to the glass.
+      col *= 1.0 - 0.5 * smoothstep(0.12, 0.0, u);
+      col += alb * mix(CABN * 0.06, vec3(0.16), uDay) * smoothstep(0.82, 1.0, u);
+      col += alb * STNC * uStnK * 0.25;
+      for (int i = 0; i < 3; i++) col += vec3(1.0, 0.82, 0.6) * uLamp[i].z * 0.2 * exp(-length(uLamp[i].xy - pf) * 8.0);
+      // The hopper's latch, on the ring's top in the middle: a satin plate with a dark finger slot.
+      vec2 lq = vec2(qf.x, qf.y - (uHalf.y - FB * 0.5)) / vec2(0.045, 0.012);
+      if (abs(lq.x) < 1.0 && abs(lq.y) < 1.0) {
+        float slot = step(length(max(abs(lq - vec2(0.0, -0.15)) - vec2(0.55, 0.12), 0.0)), 0.18);
+        vec3 ll = mix(CABN * 0.13, vec3(0.24, 0.24, 0.25), uDay) * (0.7 + 0.3 * smoothstep(-1.0, 1.0, lq.y));
+        col = vec3(0.68, 0.69, 0.71) * ll * (1.0 - 0.85 * slot);
+        // Its rim catches a line of light along the top; its ends round off.
+        col += vec3(0.9, 0.88, 0.84) * smoothstep(0.75, 1.0, lq.y) * mix(0.03, 0.12, uDay);
+        col *= 1.0 - 0.6 * smoothstep(0.85, 1.0, abs(lq.x));
+        col += vec3(0.66, 0.67, 0.69) * STNC * uStnK * 0.25;
+      }
+    } else if (dW < 0.0 && d2f < 0.0 && abs(qf.y - yb) < BAR) {
       /* ---- cross bar between the hopper and the main pane ---- */
-      // A slim, flush mullion in the frame's satin finish; hairline seals each side.
+      // The transom, and the hopper's sash resting on it, in the frame's satin finish.
+      // Hairline seals each side; a seam a little above the middle splits sash from transom.
       // By day it stands against the bright view, dark but for a sunlit top edge.
       // At night the cabin lamp above lights its top face.
-      float by = (q.y - yb) / BAR;
+      // Its face stands flush with the frame's.
+      float by = (qf.y - yb) / BAR;
       float edge = smoothstep(1.0, 1.0 + SEAL / BAR, abs(by));
-      vec3 alb = vec3(0.62, 0.63, 0.65) * (0.96 + 0.04 * vnoise(vec2(q.x * 500.0, by)));
+      vec3 alb = vec3(0.62, 0.63, 0.65) * (0.96 + 0.04 * vnoise(vec2(qf.x * 500.0, by)));
       vec3 nightB = CABN * 0.1 * (0.55 + 0.45 * smoothstep(-1.0, 1.0, by));
       // Backlit: the bright view sits behind it, so its cabin face is in its own shadow.
       // Light wraps round its top and bottom edges from the glass; the sun lights the top lip.
@@ -5301,9 +5339,34 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
         vec3 cab = (textureLod(tRoom, Rb + vec3(0.12, 0.0, 0.0), 4.0).rgb + textureLod(tRoom, Rb, 4.0).rgb + textureLod(tRoom, Rb - vec3(0.12, 0.0, 0.0), 4.0).rgb) / 3.0;
         col += cab * alb * envF(Nb, -Vb, 0.32, 0.7) * 0.35 * (1.0 - edge);
       }
+      col *= 1.0 - 0.6 * smoothstep(0.09, 0.0, abs(by - 0.12)) * (1.0 - edge);
+      // The hopper's hinges: two barrels on the seam, three knuckles on one pin each.
+      float hx = abs(qf.x) - H2.x * 0.7, hy = (by - 0.12) / 0.8;
+      if (abs(hx) < 0.036 && abs(hy) < 1.0) {
+        // A cylinder: lit across its face, a thin glint along its upper side.
+        vec3 hl = mix(nightB * 1.6, vec3(0.2, 0.2, 0.21) + uSunTint * 0.25 * max(uSunW.y, 0.0) * sunAt(pg.x), uDay);
+        vec3 hc = vec3(0.7, 0.71, 0.73) * hl * (0.45 + 0.55 * sqrt(1.0 - hy * hy));
+        hc += vec3(0.9, 0.88, 0.84) * smoothstep(0.3, 0.0, abs(hy - 0.5)) * mix(0.04, 0.18, uDay);
+        // Dark joins between the knuckles, and at each end of the barrel.
+        hc *= 1.0 - 0.75 * smoothstep(0.0013, 0.0004, abs(fract(hx / 0.024) - 0.5) * 0.024);
+        hc *= 1.0 - 0.8 * smoothstep(0.033, 0.036, abs(hx));
+        col = hc + alb * STNC * uStnK * 0.25;
+      }
       for (int i = 0; i < 3; i++) col += vec3(1.0, 0.82, 0.6) * uLamp[i].z * 0.25 * exp(-length(uLamp[i].xy - pg) * 8.0);
       col = mix(col, col * 0.35, edge);
-    } else if (dW < 0.0 && d < -SEAL) {
+    } else if (dW < 0.0 && d2f < 0.0 && d < 0.0 && ((qf.y - yb) * (q.y - yb) < 0.0 || abs(q.y - yb) < BAR)) {
+      /* ---- the cross bar's top or bottom face, between its front and the glass ---- */
+      bool top = qf.y > yb;
+      // t is where along its depth the ray meets it: 0 at its front, 1 at the glass.
+      float t = clamp((yb + (top ? BAR : -BAR) - qf.y) / (q.y - qf.y + 1e-5), 0.0, 1.0);
+      vec3 alb = vec3(0.62, 0.63, 0.65);
+      // The top face looks up into the bright upper pane; the bottom face looks down at the view.
+      vec3 day = top ? vec3(0.28, 0.29, 0.31) + uSunTint * vec3(1.0, 0.94, 0.86) * 0.8 * max(uSunW.y, 0.0) * sunAt(pg.x) : vec3(0.09, 0.1, 0.1);
+      col = alb * mix(CABN * (top ? 0.045 : 0.07), day, uDay) * (1.0 - 0.3 * t);
+      // A hairline seal where it meets the glass.
+      col *= 1.0 - 0.7 * smoothstep(0.88, 1.0, t);
+      col += alb * STNC * uStnK * 0.15;
+    } else if (dW < 0.0 && d2f < 0.0 && d < -SEAL) {
       /* ---- glass ---- */
       // Drops and fog live on the glass, so they use its plane.
       p = pg;
@@ -5352,7 +5415,7 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       vec3 rb = (mix(vec3(-30.0, -1.1, -1.0), vec3(30.0, 1.2, 1.8), step(0.0, Rs)) - G) / Rs;
       R = G + Rs * min(min(rb.x, rb.y), rb.z);
       // Near its edges the pane mirrors the reveal, not the cabin.
-      float rv = smoothstep(0.0, 0.006, sdRR(q + Rs.xy / max(Rs.z, 0.05) * REVEAL / (2.0 * uTan.y), uHalf, uRad));
+      float rv = smoothstep(0.0, 0.006, sdRR(q + Rs.xy / max(Rs.z, 0.05) * REVEAL * (1.0 - ZF) / (2.0 * uTan.y), H2, R2));
       // The cabin shows only faintly and out of focus; the reveal's image stays sharp and always lies over it.
       vec3 room = textureLod(tRoom, R, mix(2.6, 5.0, smudge)).rgb * 0.06 * (1.0 - rv);
       // Fog scatters the room light, so its reflection blurs and grows.
@@ -5429,19 +5492,22 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
     } else if (dW < 0.0) {
       /* ---- seal and reveal ---- */
       vec3 lit = vec3(0.0);
-      if (d < 0.0) {
+      if (d2f < 0.0 && d < 0.0) {
         // The rubber seal: near black, with a soft sheen on its round edge.
         float r = 1.0 - abs(d / SEAL * 2.0 + 1.0);
         // A fine grain breaks its sheen.
         float grain = 0.75 + 0.5 * (gnoise(pg * wu() * 900.0) + 0.5) * (1.0 - smoothstep(0.0006, 0.0015, length(fwidth(pg * wu()))));
         col = mix(vec3(0.014), vec3(0.04), uDay) + mix(warm * 0.02 * roomG, vec3(0.06), uDay) * r * r * grain;
       } else {
-        // The ray strikes the reveal between the wall face and the glass.
-        float a = 0.0, b = 1.0;
-        for (int i = 0; i < 6; i++) { float m = 0.5 * (a + b); if (sdRR(mix(p, pg, m) - uC0, uHalf, uRad) < 0.0) a = m; else b = m; }
+        // The ray strikes the lining between the wall face and the frame's face,
+        // or the frame's inner side between its face and the glass.
+        bool lin = d1f >= 0.0;
+        vec2 HH = lin ? uHalf : H2;
+        float RR = lin ? uRad : R2, a = lin ? 0.0 : ZF, b = lin ? ZF : 1.0;
+        for (int i = 0; i < 6; i++) { float m = 0.5 * (a + b); if (sdRR(mix(p, pg, m) - uC0, HH, RR) < 0.0) a = m; else b = m; }
         float f = 0.5 * (a + b);
         vec2 h2 = mix(p, pg, f) - uC0;
-        vec2 n2 = -normalize(vec2(sdRR(h2 + vec2(e, 0.0), uHalf, uRad) - sdRR(h2 - vec2(e, 0.0), uHalf, uRad), sdRR(h2 + vec2(0.0, e), uHalf, uRad) - sdRR(h2 - vec2(0.0, e), uHalf, uRad)) + 1e-6);
+        vec2 n2 = -normalize(vec2(sdRR(h2 + vec2(e, 0.0), HH, RR) - sdRR(h2 - vec2(e, 0.0), HH, RR), sdRR(h2 + vec2(0.0, e), HH, RR) - sdRR(h2 - vec2(0.0, e), HH, RR)) + 1e-6);
         // A pale lining; the sill at the bottom is a slightly darker moulding.
         vec3 alb = mix(vec3(0.84, 0.83, 0.8), vec3(0.74, 0.74, 0.72), smoothstep(0.6, 0.8, n2.y));
         // The last part toward the glass is the anodised window frame.
@@ -5463,9 +5529,9 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
         // True shadow: from this point, step toward the sun to the glass plane.
         // The point is lit only if that ray passes through the opening.
         vec2 lat = uSunW.xy / max(-uSunW.z, 0.05) * (1.0 - f) * REVEAL / (2.0 * uTan.y);
-        float through = smoothstep(0.002, -0.002, sdRR(h2 + lat, uHalf, uRad));
+        float through = smoothstep(0.002, -0.002, sdRR(h2 + lat, H2, R2));
         // The transom blocks the sun too: its shadow crosses the lit jamb.
-        through *= smoothstep(BAR * 0.8, BAR * 1.4, abs(h2.y + lat.y - uHalf.y * 0.74));
+        through *= smoothstep(BAR * 0.8, BAR * 1.4, abs(h2.y + lat.y - yb));
         // Lambert: the face's normal lies in the wall plane.
         float face = max(dot(n2, uSunW.xy), 0.0);
         day += uSunTint * vec3(1.0, 0.94, 0.86) * 2.6 * face * through * sunAt(h2.x + uC0.x);

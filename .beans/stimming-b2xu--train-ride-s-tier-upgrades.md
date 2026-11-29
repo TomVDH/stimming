@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T20:38:54Z
+updated_at: 2026-11-29T20:41:21Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -234,3 +234,5 @@ Tom, on step 1: "let's redo better window altogether -- also if there's a hinge 
 Window rebuilt as a frame with depth. The lining runs from the wall face to the frame's face, 70 % of the reveal's depth back. There the frame's brushed ring faces the cabin, 0.04 view units wide; its inner side runs on to the glass, which now sits inside the ring's inner edge. The cross bar's face stands flush with the ring; between its face and the glass, its top or bottom face shows as the head moves. The hinges sit on the cross bar's cabin face; the latch on the ring's top, in the middle. The hopper now takes the top fifth of the glass (it was a sliver above a bar three quarters up). Lining, seal, sill, scratches, rain and fog unchanged. Clean console at x=14420; Tom judges.
 
 Bug, 2026-11-29: Tom: "toggling sound seems to crash the tab". The own-horn code (c445fe45) read TILE, which lives only in the scene's build scope; with sound on above 12 m/s the sound loop threw every frame and the ride stopped. It reads S.length now. Checked: sound on at speed, no errors; toggling on and off clean.
+
+Tom: "Keep it, open it" (the frame, 2026-11-29).
