@@ -280,3 +280,17 @@ Tom: keep it (2026-11-29).
 On the way, the strip's left reads NEXT · <stop> · <n> MIN (ARRIVING · <stop> in the last 20 s); at a platform, its name; in express, EXPRESS · <nearest station, km>. The minutes come from the ride's own braking run within 2.5 km of the stop, and from the cruise pace plus a stop's slowing beyond. Each lap draws its own stops, so a station this run passes without stopping draws a dim tick; in express all do. Right side unchanged (km, speed). Clean console; Tom judges.
 
 Tom: keep it (2026-11-29).
+
+## Bug: daylit ground and flashes in tunnels (2026-11-29)
+
+Tom: "daylit lit ground beside tracks when in long tunnels -- pixellation and black flashes on the tunnel sides". Causes: the land had no tunnel rule, so where it lay at bed height it showed through the tube's open floor in daylight and fought the bed; props (trees, posts, cars) could stand inside the tube; the bed's far verge and bank were grass in a tunnel too, and lit with full daylight near the mouths while the walls took only sky light. Fixes: no land inside the near tunnel's tube; no prop stands in it; both walls reach 1.4 m below the bed; no grass in a tunnel; past the first few metres the bed takes the walls' sky light. Checked at the Kerenzerberg tunnel's mouths and middle, outside view alone: no green strip, no blocks. Clean console; Tom judges.
+
+## Bug: the orb in the night sky (2026-11-29)
+
+Tom: "weird orb in sky when at night", with a still of a tall pale column. It is the lamp beam on the post beside the line: a flat additive panel 3.2 m wide that rain brightens. Stopped by a lamp, the panel stands some 3 m from the eye and fills the window as a pale column over the sky. The beam now fades out within 9 m of the eye; lamps further along keep their cones. Checked held at a lamp at night in rain: the post reads as a dark pole under its bar. Clean console; Tom judges.
+
+## Bloom calmer at night (2026-11-29)
+
+Tom: "bloom blooms are too intense esp when a roof reflects them". Night bloom strength 0.7 to 0.45, its threshold 0.8 to 1.0, radius 0.55 to 0.5 (day unchanged). A wet roof's glints of the moon and the town lights are capped under the glow's knee, so a glint stays a glint. Clean console; Tom judges.
+
+Tom: keep all three (the tunnel, the orb, the bloom; 2026-11-29).

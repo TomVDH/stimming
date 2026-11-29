@@ -953,6 +953,8 @@ const land = new THREE.Mesh(terrain, new THREE.ShaderMaterial({
   ${BRL}
   ${WATER}
   uniform float uScale, uCalm;
+  // The near tunnel's mouths in world x.
+  uniform vec2 uTun;
   // Terrain shadow: a short march toward the sun, soft-edged.
   // The march starts on the smooth map, a little up: small bumps must not shade themselves.
   float sunShadow(vec3 P) {
@@ -1099,6 +1101,8 @@ const land = new THREE.Mesh(terrain, new THREE.ShaderMaterial({
     return vec4(mix(col, hazeCol(-Vq, q), hazeAmt(q)), cover);
   }
   void main() {
+    // Inside a tunnel the tube holds the line: no land shows within its walls.
+    if (vP.x > uTun.x && vP.x < uTun.y && vP.z > -10.5) discard;
     // Under a rail bridge a road, a river or a dip passes below: the ground there is dug out.
     if (brIn(vP.x) > 0.0 && vP.z < -8.0 && vP.z > -42.0 && vP.y > brFloor(vP.z) - 0.05) discard;
     vec3 V = normalize(cameraPosition - vP);
@@ -1697,10 +1701,14 @@ function placer(data, body, R = 30) {
     ${PROPG}
     ${body}
     uniform mat4 uCullVP;
+    uniform vec2 uTun;
     void main() {
       vec4 r = place(texelFetch(tIn, ivec2(gl_FragCoord.xy), 0));
       if (r.w > 0.0) {
-        vec4 k = uCullVP * vec4(r.x, (r.y == 0.0 ? land(r.xz) : r.y) + 6.0, r.z, 1.0);
+        float y0 = r.y == 0.0 ? land(r.xz) : r.y;
+        // Nothing stands inside the near tunnel's tube.
+        if (r.x > uTun.x - 2.0 && r.x < uTun.y + 2.0 && r.z > -12.0 && y0 < 6.5) r = vec4(0.0);
+        vec4 k = uCullVP * vec4(r.x, y0 + 6.0, r.z, 1.0);
         if (k.w < -${R}.0 || abs(k.x) > k.w + ${(1.6 * R).toFixed(1)} || abs(k.y) > k.w + ${(1.6 * R).toFixed(1)}) r = vec4(0.0);
       }
       gl_FragColor = r;
@@ -2157,11 +2165,12 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
     sky = mix(mix(vec3(0.004), skyA(0.0) * 0.25, uDay), sky, smoothstep(-0.15, 0.1, R.y));
     c += sky * Fe * mix(0.6, 1.0, ao);
     c += sunC() * uDay * ggxSpec(N, V, uSun, rough, f0);
-    c += vec3(0.3, 0.34, 0.42) * 0.6 * (1.0 - uDay) * ggxSpec(N, V, uMoon, rough, f0);
+    // A wet roof's glint stays under the glow's knee, so it never blooms into a blot.
+    c += min(vec3(0.3, 0.34, 0.42) * 0.6 * (1.0 - uDay) * ggxSpec(N, V, uMoon, rough, f0), vec3(0.4));
     if (uDay < 0.99 && rough < 0.5) {
       vec3 g = vec3(0.0);
       for (int i = 0; i < ${NG}; i++) { vec3 L = uGP[i].xyz - P; float d2 = dot(L, L); g += uGC[i].rgb * uGP[i].w * 500.0 / (d2 + 2500.0) * ggxSpec(N, V, L * inversesqrt(d2), rough, f0); }
-      c += g * (1.0 - uDay) * 2.0;
+      c += min(g * (1.0 - uDay) * 2.0, vec3(0.6));
     }
     return c;
   }
@@ -2822,6 +2831,8 @@ void main() {
   float beam = exp(-vL.x * vL.x / sx2) * spread / sqrt(sx2);
   beam *= smoothstep(0.0, 0.08, y) / (1.0 + y * y * 0.6) * smoothstep(2.15, 1.7, y);
   beam *= smoothstep(1.6 + uSmear * 0.5, 1.1 + uSmear * 0.5, abs(vL.x));
+  // Close by, the flat beam would fill the window as a pale panel; it fades out.
+  beam *= smoothstep(4.0, 9.0, length(vW - cameraPosition));
   gl_FragColor = vec4(LAMPC * max(vK, 0.0) * (1.0 - uDay) * beam * (0.04 + 0.5 * uRain) * 0.5, 1.0);
 }`);
 strip(new THREE.PlaneGeometry(1, 1.0).translate(0, 0.1, -2.67), 1.6, 0.1, true, 4, /* glsl */`
@@ -3663,7 +3674,9 @@ const solid = (body, extra = '') => new THREE.ShaderMaterial({
     float ti = tunIn(vP.x);
     if (ti > 0.0) {
       vec3 inside = night * 0.3 + tunLamps(vP, N) + vec3(1.0, 0.66, 0.36) * trainLight(vP) * 0.25;
-      lit = mix(inside, lit, uDay * tunDay(vP.x));
+      // Past the first few metres only the sky's light reaches in, as on the tube's walls.
+      vec3 mouth = mix(skyA(N.y) * 0.8 + sunC() * 0.15, lit, pow(tunDay(vP.x), 6.0));
+      lit = mix(inside, mouth, uDay * tunDay(vP.x));
       glow *= mix(0.2, 1.0, tunDay(vP.x));
     }
     gl_FragColor = vec4(alb * lit + glow, 1.0);
@@ -4128,11 +4141,12 @@ out.add(bed);
     // A concrete cable trough runs along the bed between the tracks.
     alb = mix(alb, vec3(0.32, 0.31, 0.29), smoothstep(0.26, 0.2, abs(zc - 2.9)) * 0.8);
     // Weeds and grass take the far verge, so the bed melts into the slope.
-    float verge = smoothstep(-2.6, -4.0, zc + (vnoise(vec2(vP.x * 0.8, 1.0)) - 0.5) * 0.8) * step(brIn(vP.x), 0.0);
+    // A tunnel holds no grass.
+    float verge = smoothstep(-2.6, -4.0, zc + (vnoise(vec2(vP.x * 0.8, 1.0)) - 0.5) * 0.8) * step(brIn(vP.x), 0.0) * (1.0 - tunIn(vP.x));
     alb = mix(alb, vec3(0.08, 0.15, 0.04) * (0.8 + 0.4 * mix(vnoise(vP.xz * 3.0), 0.5, smoothstep(0.3, 0.8, (fwidth(vP.x) + s) * 3.0))), verge);
   } else {
     // The slope is grass, with a little stone near its top.
-    alb = mix(alb, vec3(0.08, 0.15, 0.04) * (0.85 + 0.3 * vnoise(vP.xz * 2.0)), smoothstep(-2.6, -3.4, vP.y));
+    alb = mix(alb, vec3(0.08, 0.15, 0.04) * (0.85 + 0.3 * vnoise(vP.xz * 2.0)), smoothstep(-2.6, -3.4, vP.y) * (1.0 - tunIn(vP.x)));
   }
   // Rain wets the bed: the stones darken and the sleepers take a sky sheen.
   alb *= 1.0 - 0.3 * uWet;
@@ -4182,8 +4196,10 @@ out.add(bed);
 const TUBE = [[4, -2.6], [4, 3.5], [1.5, 6.2], [-8, 6.2], [-10.5, 3.5], [-10.5, -2.6]];
 const tube = (() => {
   const pos = [], nrm = [];
-  for (let i = 0; i < TUBE.length - 1; i++) {
-    const [z0, y0] = TUBE[i], [z1, y1] = TUBE[i + 1];
+  // Both walls reach 1.4 m below the bed, so no gap shows at the far wall's foot.
+  const SEC = TUBE.map(([z, y], i) => [z, i === 0 || i === TUBE.length - 1 ? -4 : y]);
+  for (let i = 0; i < SEC.length - 1; i++) {
+    const [z0, y0] = SEC[i], [z1, y1] = SEC[i + 1];
     // The normal faces the tube's middle.
     let nz = -(y1 - y0), ny = z1 - z0;
     const l = Math.hypot(nz, ny), mz = (z0 + z1) / 2, my = (y0 + y1) / 2;
@@ -6456,7 +6472,7 @@ return {
   },
   setWet(k) { wetMul = k; mk = 0; },
   setExpress(on) { express = on; stopX = null; if (on) dwell = 0; },
-  post: { bloom: [0.7, 0.55, 0.8], tint: [0.0008, 0.0007, 0.0009], vig: 0.45, vigIn: 0.45, grain: 0.03 },
+  post: { bloom: [0.45, 0.5, 1.0], tint: [0.0008, 0.0007, 0.0009], vig: 0.45, vigIn: 0.45, grain: 0.03 },
 };
 }
 
