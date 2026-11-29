@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T07:02:38Z
+updated_at: 2026-11-29T07:08:04Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -81,3 +81,11 @@ Tom, 2026-11-28, on the four forms: "Keep them".
 Spruce: seven tiers, was four smooth cones. Each tier is a skirt of seven branches from its apex, tips drooping, notches between, closed below by an inset fan; each tier turns 0.9 rad from the last. A small tip cone on top. Same height and width as before. Clean console.
 
 Tom, 2026-11-29, on the spruce branches: "Keep them". Tree work done: ragged crowns, crown light, four forms, spruce branches.
+
+## Tom's asks, 2026-11-29
+
+- [x] Start in the tunnel right after Zurich HB: the ride starts at 27 m/s, 60 m into the tunnel before Zurich Enge, and holds still until the intro clears. ?x= still starts standing.
+- [ ] Strange hatching on the Lake Zurich banks
+- [ ] An authentic train horn, for example right before a train passes
+- [ ] Redo the train on the other track
+- [ ] Buildings: balconies (proposed; parked behind these)

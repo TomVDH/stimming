@@ -114,7 +114,9 @@ mark('libs');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const markReady = () => mark('first-frame');
 // The intro holds until the page, the font and the first frame are ready.
-playIntro({ ready: pageReady() });
+// The ride holds still until the intro clears, so it starts in the tunnel.
+let held = true;
+playIntro({ ready: pageReady() }).finally(() => { held = false; });
 mark('build');
 
 /* ---------- settings ---------- */
@@ -5403,9 +5405,11 @@ function frame(w, h, pr) {
 }
 
 /* ---------- motion ---------- */
-// The ride starts standing at Zurich Enge, the last stop before the lake opens up (Tom).
-// QA can start elsewhere with ?x=.
-let time = 0, camX = qs.has('x') ? +qs.get('x') : S0('Zürich Enge') - 1, speed = 0, target = 27;
+// The ride starts at speed in the first tunnel out of Zurich HB (Tom, 2026-11-29).
+// The tunnel ends 200 m before Zurich Enge.
+// QA can start elsewhere with ?x=; there the train starts standing.
+const START = 2380;
+let time = 0, camX = qs.has('x') ? +qs.get('x') : START, speed = qs.has('x') ? 0 : 27, target = 27;
 // Each weather sets the rain in the air, the water on the pane and the pane fog.
 // air above 1 only thickens the streaks; the sky and haze cap at 1.
 // mist lies on the lakes outside; cloud hangs low on the slopes.
@@ -6559,7 +6563,7 @@ function loop(now) {
   if (!lively && pace === 0) { S.update(0, 0); draw(); hush(); kit.rest(() => !raf); return; }
   if (lively || now - lastDraw >= 31) {
     // A drift frame covers the gap since the last draw, never more than 0.1 s.
-    const step = lively ? dt : Math.min(0.1, Math.max(dt, (now - lastDraw) / 1000));
+    const step = held ? 0 : lively ? dt : Math.min(0.1, Math.max(dt, (now - lastDraw) / 1000));
     S.update(step, pace);
     voice(step);
     draw();
