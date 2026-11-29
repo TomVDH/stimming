@@ -79,10 +79,11 @@ Pal palOf(float d, float shift) {
   Q.m2 = film(2.0, 380.0 + shift * 0.4) * vec3(0.8, 0.86, 0.94);
   return Q;
 }
-// From far away the metal and the field blur into one grey-blue.
-vec3 meanOf(Pal Q) {
-  vec3 c = Q.sub * 0.4 + Q.dif * 0.06 + Q.ply * 0.06 + Q.m1 * 0.3 + Q.m2 * 0.18;
-  return mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), 0.45);
+// From far away a block blurs to navy field, speckle and metal in its own mix.
+// mf is the metal share: memory is gold, logic is mostly navy.
+vec3 meanOf(Pal Q, float mf) {
+  vec3 field = film(0.0, 300.0) * vec3(0.6, 0.6, 0.5) * 0.7 + Q.sub * 0.3;
+  return mix(field, (Q.m1 + Q.m2) * 0.5, mf);
 }
 
 // Placed cells form islands; the gaps between them hold only field and rails.
@@ -116,8 +117,11 @@ vec3 speckle(vec3 c, vec2 p, float fw, Pal Q, float seed) {
   layM(gap, grain(Q.m1, p, fw), rails * 0.95 * uMetal);
   // Fully resolved under 0.25 microns a pixel; full speckle from 0.7 up.
   float sv = smoothstep(0.25, 0.7, fw);
-  float lv = log2(max(fw * 2.5, 0.9)), l0 = floor(lv);
+  float lv = min(log2(max(fw * 2.5, 0.9)), 3.0), l0 = floor(lv);
   vec3 sp = mix(speck1(p, exp2(l0), seed), speck1(p, exp2(l0 + 1.0), seed), lv - l0);
+  // Far out the grains average to one tone instead of growing into confetti.
+  vec3 spm = film(0.0, 300.0) * vec3(0.5, 0.5, 0.45) * 0.55 + vec3(0.8, 0.76, 0.72) * 0.45;
+  sp = mix(sp, spm, smoothstep(1.5, 5.0, fw));
   vec3 cell = mix(c, sp, sv * 0.9);
   return mix(gap, cell, isl);
 }
@@ -274,7 +278,8 @@ vec3 block(vec2 q, vec2 lo, vec2 hi, float id, float fw, float dF, float seed, f
   Pal Q = palOf(dF, shift);
   vec3 c;
   float lodm = smoothstep(7.0, 18.0, fw);
-  if (lodm >= 1.0) c = meanOf(Q);
+  float mf = (t < 0.30 ? 0.6 : t < 0.52 ? 0.3 : t < 0.66 ? 0.4 : t < 0.80 ? 0.5 : 0.3) * uMetal;
+  if (lodm >= 1.0) c = meanOf(Q, mf);
   else {
     if (t < 0.30) c = sram(p, bs, fw, Q, id, 0.0);
     else if (t < 0.52) c = logic(p, fw, Q, id);
@@ -282,7 +287,7 @@ vec3 block(vec2 q, vec2 lo, vec2 hi, float id, float fw, float dF, float seed, f
     else if (t < 0.80) c = sram(p, bs, fw, Q, id, 1.0);
     else if (t < 0.90) c = logic(p, fw, palOf(dF, 260.0), id + 3.0);
     else c = logic(p, fw, palOf(dF, 120.0), id + 9.0);
-    if (lodm > 0.0) c = mix(c, meanOf(Q), lodm);
+    if (lodm > 0.0) c = mix(c, meanOf(Q, mf), lodm);
   }
   float e = min(min(p.x, bs.x - p.x), min(p.y, bs.y - p.y));
   gEW = 1.0;
@@ -474,9 +479,8 @@ void main() {
       vec2 ld = w - lp;
       float t = dot(w, vec2(0.62, 0.78)) * 0.000052 + length(ld) * 0.000018;
       float band = 0.3 + 0.7 * smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(dot(w, vec2(-0.78, 0.62)) * 0.000045 + 0.8));
-      col *= mix(1.0, dieHere ? 0.62 : 1.0, lowz);
-      float lum = dot(col, vec3(0.3, 0.59, 0.11));
-      col = mix(col, vec3(lum) * (0.7 + 0.8 * rainbow(t)), lowz * 0.55 * band);
+      // The rainbow tints the dies; it does not wash out their floorplan.
+      col *= mix(vec3(1.0), 0.55 + 0.9 * rainbow(t), lowz * 0.45 * band);
       col *= mix(1.0, 0.7 + 0.65 * exp(-dot(ld, ld) / 9.0e8), lowz);
       // The edge bead is darker, and the bevel catches a thin line of light.
       col *= mix(0.62, 1.0, smoothstep(0.0, 1100.0, dEdge));
