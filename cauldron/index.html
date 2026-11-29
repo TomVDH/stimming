@@ -35,6 +35,18 @@
 .stage--cauldron { cursor: grab; }
 .stage--cauldron.is-stirring { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .stage--cauldron canvas { transition: none; } }
+/* Tray portraits: a strip of 49 frames; the middle frame faces front. It turns under the pointer. */
+.pot-portrait { display: grid; place-items: center; }
+.pot-portrait > svg { width: 100%; height: 100%; }
+.pot-portrait.baked { background-size: 4900% 100%; background-position: 50% 0; background-repeat: no-repeat; }
+.sgt-tile:is(:hover, :focus-visible) .pot-portrait.baked { animation: pot-portrait-turn 3.2s linear infinite; }
+@keyframes pot-portrait-turn {
+  0% { background-position: 50% 0; animation-timing-function: steps(24); }
+  25% { background-position: 100% 0; animation-timing-function: steps(48); }
+  75% { background-position: 0% 0; animation-timing-function: steps(24); }
+  100% { background-position: 50% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sgt-tile .pot-portrait { animation: none; } }
 </style>
 </head>
 <body>
@@ -205,6 +217,9 @@ const act = { add() {}, clear() {}, reset() {} };
 // The Dev rows exist without ?dev too, so the toy reads them everywhere.
 const devV = (id, d) => ui.setting(id)?.value ?? d;
 let refit = () => {};
+// The tray's portraits by pick, and the baker that fills them once GL is up.
+const portraits = new Map();
+let bakeTray = () => {};
 let setEngine = () => {};
 const ui = initPage({ id: 'cauldron', bar: {
   // The list opens the shared Bar v3 ribbon tray, one group at a time.
@@ -212,10 +227,15 @@ const ui = initPage({ id: 'cauldron', bar: {
     options: PICKS.map(([value, label, group]) => {
       const icon = pickIcon(value === 'chillioil' ? 'chilli_oil' : value);
       // The tray's copy of the icon takes its own gradient ids.
-      const preview = icon.replace(/\bid="([^"]+)"/g, 'id="tray-$1"').replace(/url\(#([^)]+)\)/g, 'url(#tray-$1)');
+      // The tile holds the SVG until the page bakes the thing's turning portrait.
+      const preview = document.createElement('span');
+      preview.className = 'pot-portrait';
+      preview.innerHTML = icon.replace(/\bid="([^"]+)"/g, 'id="tray-$1"').replace(/url\(#([^)]+)\)/g, 'url(#tray-$1)');
+      portraits.set(value, preview);
       return { value, label, group, icon, preview, size: 0.68 };
     }),
-    onPick: v => { pick = v; stage.focus?.({ preventScroll: true }); } },
+    onPick: v => { pick = v; stage.focus?.({ preventScroll: true }); },
+    onTrayOpen: on => { if (on) bakeTray(); } },
   actions: [
     // Tom's labels (2026-11-17): Ingredients for T, Throw out for C.
     { verb: 'add', noun: 'Ingredients', key: 'T', onPress: () => act.add() },
@@ -4034,6 +4054,77 @@ void main() {
 }`;
 
 /* ---------- GLSL: out to the screen ---------- */
+// The tray's portraits: one thing alone on a clear ground, seen from 30 degrees
+// above and turned uAng about the vertical, framed by its bound uR.
+const LOOK_SRC = SCENE_FS.slice(SCENE_FS.indexOf('vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, out vec3 emit) {'), SCENE_FS.indexOf("// PASS_T: a thing's normal"));
+const BAKE_FS = `#version 300 es
+precision highp float;
+precision highp int;
+uniform float uTime, uAng, uR, uEl;
+uniform int uK, uUp;
+in vec2 vUv;
+out vec4 o;
+${COMMON}
+${POT}
+${GRID}
+${SDF}
+${LOOK_SRC}
+// A long thing leans at 40 degrees, its long axis rising across the tile.
+vec3 bakeQ(vec3 p) { if (uUp > 0) p.xy = rot2(-0.7) * p.xy; return p; }
+vec2 sdBake(vec3 p) { return sdKind(uK, bakeQ(p), 0.0); }
+void main() {
+  vec3 fw = -normalize(vec3(sin(uAng) * cos(uEl), sin(uEl), cos(uAng) * cos(uEl)));
+  vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0))), up = cross(rt, fw);
+  vec2 q = (vUv * 2.0 - 1.0) * uR * 1.04;
+  // The eye stands outside the largest bound, so a zoomed frame clips nothing.
+  vec3 ro = -fw * 0.6 + rt * q.x + up * q.y;
+  float t = 0.0;
+  vec2 h;
+  for (int i = 0; i < 200; i++) {
+    h = sdBake(ro + fw * t);
+    if (h.x < 0.0004) break;
+    t += max(h.x * 0.9, 0.0004);
+    if (t > 1.25) break;
+  }
+  if (h.x >= 0.0004) { o = vec4(0.0); return; }
+  vec3 p = ro + fw * t;
+  const vec2 e = vec2(1.0, -1.0) * 0.0007;
+  vec3 n = normalize(e.xyy * sdBake(p + e.xyy).x + e.yyx * sdBake(p + e.yyx).x
+                   + e.yxy * sdBake(p + e.yxy).x + e.xxx * sdBake(p + e.xxx).x);
+  float rough;
+  vec3 emit;
+  vec3 alb = thingLook(uK, h.y, bakeQ(p), 0.0, 0.37, rough, emit);
+  // Studio light: a warm key from the upper left with a soft shadow,
+  // a cool sky fill, a warm bounce from below, and a bright rim.
+  vec3 L = normalize(vec3(-0.55, 0.8, 0.45));
+  float sh = 1.0, st = 0.004;
+  for (int i = 0; i < 32; i++) {
+    float dd = sdBake(p + n * 0.002 + L * st).x;
+    sh = min(sh, 10.0 * dd / st);
+    st += clamp(dd, 0.002, 0.03);
+    if (sh < 0.01 || st > 0.5) break;
+  }
+  sh = clamp(sh, 0.0, 1.0);
+  // Occlusion: how far the surface stays open along its normal.
+  float ao = 0.0;
+  for (int i = 1; i <= 5; i++) {
+    float hh = 0.006 * float(i);
+    ao += (hh - sdBake(p + n * hh).x) / hh;
+  }
+  ao = clamp(1.0 - ao * 0.2, 0.0, 1.0);
+  vec3 V = -fw, H = normalize(L + V);
+  float df = max(dot(n, L), 0.0) * sh;
+  float sky = 0.5 + 0.5 * n.y, bounce = 0.5 - 0.5 * n.y;
+  float fres = pow(1.0 - max(dot(n, V), 0.0), 4.0);
+  float sp = pow(max(dot(n, H), 0.0), mix(160.0, 8.0, rough)) * mix(1.2, 0.08, rough) * sh;
+  vec3 col = alb * (df * vec3(1.25, 1.1, 0.95) * 1.6 + ao * (sky * vec3(0.38, 0.45, 0.6) + bounce * vec3(0.4, 0.22, 0.12)));
+  col += sp * vec3(1.0, 0.95, 0.9) + fres * mix(0.5, 0.06, rough) * vec3(0.9, 0.95, 1.0) * ao;
+  col += emit;
+  // A filmic curve, a touch more colour, then the display's gamma.
+  col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
+  col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, 1.15);
+  o = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+}`;
 const OUT_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uHdr, uBloom, uFront;
@@ -6449,6 +6540,68 @@ act.reset = () => {
 /* ---------- ready ---------- */
 // The intro holds until the shaders compile and the first frame draws.
 await linked();
+// Bakes each thing's portrait strip the first time the tray opens: 49 frames
+// turning through 60 degrees, drawn at twice size and shrunk for soft edges.
+bakeTray = () => {
+  bakeTray = () => {};
+  const S = 192, OUT = 96, FR = 49, bp = program(BAKE_FS);
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const px = new Uint8Array(S * S * 4), tile = document.createElement('canvas'), strip = document.createElement('canvas');
+  tile.width = tile.height = S; strip.width = OUT * FR; strip.height = OUT;
+  const tc = tile.getContext('2d'), sc = strip.getContext('2d'), img = tc.createImageData(S, S);
+  // The hole has no surface and the liquids no shape: they keep their SVG.
+  const todo = [...portraits].filter(([v]) => KINDS[v] && v !== 'hole');
+  const one = () => {
+    const [v, el] = todo.shift() || [];
+    if (!el) { gl.deleteFramebuffer(fb); gl.deleteTexture(tex); return; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.viewport(0, 0, S, S);
+    gl.disable(gl.BLEND);
+    gl.useProgram(bp);
+    gl.bindVertexArray(vao);
+    gl.uniform1i(bp.u('uK'), KINDS[v].k);
+    gl.uniform1f(bp.u('uTime'), 1.0);
+    // Long things lean across the tile, so they fill it.
+    const up = KINDS[v].L > 1.8 * KINDS[v].W;
+    gl.uniform1i(bp.u('uUp'), up ? 1 : 0);
+    gl.uniform1f(bp.u('uEl'), up ? 0.35 : 0.5);
+    // Frame each thing by its real outline: measure how far it reaches from
+    // the middle at the turn's ends and middle, then fit that to the tile.
+    let R = KINDS[v].bound, reach = 0;
+    gl.uniform1f(bp.u('uR'), R);
+    for (const a of [0.6 - Math.PI / 6, 0.6, 0.6 + Math.PI / 6]) {
+      gl.uniform1f(bp.u('uAng'), a);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) {
+        if (px[(y * S + x) * 4 + 3]) reach = Math.max(reach, Math.hypot(x - S / 2, y - S / 2) / (S / 2));
+      }
+    }
+    if (reach > 0) R *= Math.min(1, reach * 1.04);
+    gl.uniform1f(bp.u('uR'), R);
+    sc.clearRect(0, 0, strip.width, strip.height);
+    for (let i = 0; i < FR; i++) {
+      gl.uniform1f(bp.u('uAng'), 0.6 + (i / (FR - 1) - 0.5) * Math.PI / 3);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      for (let y = 0; y < S; y++) img.data.set(px.subarray((S - 1 - y) * S * 4, (S - y) * S * 4), y * S * 4);
+      tc.putImageData(img, 0, 0);
+      sc.drawImage(tile, 0, 0, S, S, i * OUT, 0, OUT, OUT);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    el.innerHTML = '';
+    el.style.backgroundImage = `url(${strip.toDataURL('image/webp', 0.85)})`;
+    el.classList.add('baked');
+    setTimeout(one, 0);
+  };
+  one();
+};
 resize();
 starter();
 // A kept WebGPU pick loads after the first frame; the WebGL fire shows until then.
