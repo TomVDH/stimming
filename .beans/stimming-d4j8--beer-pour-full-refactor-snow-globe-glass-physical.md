@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T16:54:12Z
+updated_at: 2026-11-29T17:29:11Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -28,3 +28,7 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] Glass (2026-11-29): the bowl bends the room (shell thickness 1.5, two sides), rim shell and painted far wall off, lens flare off, light bloom, oval softboxes. Tom: "Yes, commit it". Sheets r34, r35.
 
 - [ ] Glass, more work later (Tom, 2026-11-29: "better but far off"). Now: lens strength 5.5 fading at the outline, rim lip, wall line, clear base, edge strips. Sheets r36 to r39. Next real step: own refraction through both walls.
+
+- [x] Glass on a real studio HDRI (Poly Haven Studio Small 09, CC0), clear bowl and foot; bottle grab reworked (slower, one arc, tips on arrival). Tom: "the glass looks better now". Sheets r40 to r43.
+- [ ] Next, one at a time (Tom, 2026-11-29): three-point cozy studio light; depth of field; the glow behind the glass; droplets outside the glass, not lensed by the beer.
+- [ ] Settings: Reset leaves Light, Foam time, Cold glass and Fizz; no Dev rows.

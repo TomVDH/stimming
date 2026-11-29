@@ -76,6 +76,7 @@ import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { initPage, whenVisible, pixelRatio, onQuality, reduced, onReducedChange, oklchLinear, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { wetGlassMotion } from '../shared/wetglass.js';
@@ -479,6 +480,13 @@ class StagePass extends Pass {
   }
 }
 
+// The glass reflects a real photo studio: Poly Haven's Studio Small 09 (CC0).
+// Hand-placed panels gave soft, waxy reflections with no dark gaps.
+let glassEnv = null, studioHdr = null;
+async function loadStudio() {
+  studioHdr = await new RGBELoader().loadAsync('./tex/studio_small_09_1k.hdr');
+  studioHdr.mapping = THREE.EquirectangularReflectionMapping;
+}
 // The table's wood maps load before the scene builds, behind the intro.
 let woodMaps = [];
 async function loadWood() {
@@ -542,6 +550,13 @@ function build() {
   back.add(fullQuad(bgMat, -10));
   back.userData.cam = camU;
   const studioEnv = buildEnv();
+  // The renderer exists only from here, so the studio map is prefiltered here.
+  if (studioHdr) {
+    const pm = new THREE.PMREMGenerator(renderer);
+    glassEnv = pm.fromEquirectangular(studioHdr).texture;
+    pm.dispose();
+    studioHdr.dispose();
+  }
   const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 106).rotateX(-Math.PI / 2).translate(0, 0, -16), tableMaterial(studioEnv));
   table.userData.fill = table.material.userData.fill;
   addLights(back);
@@ -623,7 +638,7 @@ function build() {
   glassU = { ...U, uMetal: { value: new THREE.Vector4() }, uLogoTex: { value: logoTex }, uLogo: { value: new THREE.Vector3() }, uLogoCol: { value: new THREE.Vector3(1, 1, 1) }, uCold: { value: 0 },
       uFlow: { value: 0 }, uCmUv: { value: 0.03 }, uWetT: { value: 0 }, uFoamCol: { value: new THREE.Vector3(1, 1, 1) } };
   // The glass: three's physical transmission, after Snow globe's dome.
-  const gm = glassMaterials(liquid.envMap, glassU);
+  const gm = glassMaterials(glassEnv ?? liquid.envMap, glassU);
   glassMesh = new THREE.Mesh(new THREE.BufferGeometry(), gm.shell);
   glassFoot = new THREE.Mesh(new THREE.BufferGeometry(), gm.solid);
   glassHull = new THREE.BufferGeometry();
@@ -753,10 +768,11 @@ function updatePose() {
 function poseStep(dt) {
   // The ritual angle, capped: a macro shot reads 45° as a lurch.
   const ritual = Math.min(beer.pour?.tilt ?? 45, 28) * Math.PI / 180;
-  const pouring = bot.lift > 0.3 && (pour.on || pour.auto > 0);
+  const pouring = bot.lift > 0.15 && (pour.on || pour.auto > 0);
   const frac = (fill.vol + fill.foam) / Math.max(fill.cap, 1);
   const target = pouring ? ritual * clamp(1 - frac / 0.55) : 0;
-  pose.tilt += (target - pose.tilt) * ease(dt, 0.3);
+  // The other hand cants the glass while the bottle is on its way: no lurch.
+  pose.tilt += (target - pose.tilt) * ease(dt, 0.65);
   if (Math.abs(pose.tilt) < 1e-4) pose.tilt = 0;
   updatePose();
 }
@@ -1037,13 +1053,15 @@ function setBeer(id) {
 /* ---------- the bottle and the pour ---------- */
 // Hold to pour: the bottle lifts, swings over the glass and tips.
 // Flow follows the beer's head over the bottle's lower lip.
-const G = 981, TH0 = 0.95, _aw = new THREE.Vector3(), _rw = new THREE.Vector3(), _jp = new THREE.Vector3(), _jv = new THREE.Vector3();
+const G = 981, TH0 = 1.3, _aw = new THREE.Vector3(), _rw = new THREE.Vector3(), _jp = new THREE.Vector3(), _jv = new THREE.Vector3();
 const pour = { on: false, auto: 0, flow: 0, hx: 0, hy: 0 };
 // lift: 0 at rest, 1 over the glass. th: tip (rad). Lw: beer level in bottle frame (cm).
 const bot = { lift: 0, th: 0, vol: 0, cap: 330, Lw: 0, head: -9, q: 0, focus: 0,
   pos: new THREE.Vector3(), tpos: new THREE.Vector3(), vel: new THREE.Vector3(), aimG: new THREE.Vector3(), jet: new THREE.Vector3(), lip: new THREE.Vector3(), v0: new THREE.Vector3(), T: 0.1, w0: 0.8 };
 function fillBottle() { bot.cap = beer.bottle.cl * 10; bot.vol = bot.cap; }
 const bottleLevel = (vol, th) => tiltLevel(bottleV, vol, th);
+// The tip (rad) at a place on the way to the glass.
+const tipAt = L => TH0 * smooth(0.45, 1, L);
 function bottleStep(dt) {
   const engaged = pour.on || pour.auto > 0;
   const full = fill.vol + fill.foam > fill.cap + fill.crownCap * 0.8;
@@ -1054,9 +1072,10 @@ function bottleStep(dt) {
     if (full || bot.vol < bot.cap * keep || pour.auto > 30) pour.auto = 0;
   }
   if (engaged) {
-    bot.lift = Math.min(1, bot.lift + dt * 1.8);
-    // It tips only once it is over the glass.
-    if (bot.lift < 1) bot.th += (smooth(0.1, 0.55, bot.lift) * TH0 - bot.th) * ease(dt, 0.1);
+    // A full bottle is heavy: the hand takes near two seconds to bring it over.
+    bot.lift = Math.min(1, bot.lift + dt * 0.55);
+    // It tips on the last half of the way, as the mouth nears the rim.
+    if (bot.lift < 1) bot.th += (tipAt(bot.lift) - bot.th) * ease(dt, 0.12);
     else {
       // Aim for a head over the lip; the drag sets it. A full glass tips back.
       const target = full ? -0.6 : 0.85;
@@ -1065,8 +1084,9 @@ function bottleStep(dt) {
       bot.th += clamp(err * (err > 0 ? 1.2 : 2.0), -1.6, err > 0 && bot.head > -0.4 ? 0.55 : 1.4) * dt;
     }
   } else {
-    bot.th = Math.max(0, bot.th - dt * 2.6);
-    if (bot.th < TH0 * smooth(0.1, 0.55, bot.lift) + 0.02) bot.lift = Math.max(0, bot.lift - dt * 1.6);
+    // It comes upright first, then goes home at the same calm pace.
+    bot.th = Math.max(0, bot.th - dt * 1.5);
+    if (bot.th < tipAt(bot.lift) + 0.02) bot.lift = Math.max(0, bot.lift - dt * 0.6);
   }
   bot.th = clamp(bot.th, 0, 2.55);
   const th = bot.th, c = Math.cos(th), sn = Math.sin(th), h = bottleV.h;
@@ -1110,16 +1130,20 @@ function bottleStep(dt) {
   const lipX = -rm * c - h * sn, lipYw = lipY;
   // Pour pose: the lip at (mx, mouthY). Rest pose: upright on the table.
   const px = mx - lipX, py = mouthY - lipYw, pz = aimW.z;
-  // Rise first, then slide in level from the right: no swoop past the lens.
-  // The path: up clear of the rim, across, then down into place.
-  // Rise and tip beside the glass, come forward, then bring the mouth over the rim.
-  // The bottle never crosses the bowl: it is tipped before it moves in.
-  const L = bot.lift, clear = 3;
-  const ty = lerp(0, py + clear, smooth(0, 0.4, L)) - clear * smooth(0.75, 1, L);
-  bot.tpos.set(lerp(rest.x, px, smooth(0.45, 0.95, L)), ty, lerp(rest.z, pz, smooth(0.1, 0.5, L)));
-  // A critically damped spring smooths every move.
+  // The hand holds the bottle at its middle; the bottle turns about that point.
+  // The grip goes up, across in one arc, and down to the pour: slow out, slow in.
+  const L = smooth(0, 1, bot.lift), grip = h * 0.45;
+  // On the way the grip aims at the pour pose for the first tip angle.
+  // Near the end it takes the true pose, so the lip arrives on its mark.
+  const cF = Math.cos(TH0), sF = Math.sin(TH0), near = smooth(0.8, 1, L);
+  const pgx = lerp(mx + rm * cF + h * sF - grip * sF, px - grip * sn, near);
+  const pgy = lerp(mouthY + rm * sF - h * cF + grip * cF, py + grip * c, near);
+  const gy = lerp(grip, pgy, smooth(0, 0.7, L)) + 3 * Math.sin(Math.PI * L);
+  const gx = lerp(rest.x, pgx, smooth(0.3, 1, L));
+  bot.tpos.set(gx + grip * sn, gy - grip * c, lerp(rest.z, pz, smooth(0.05, 0.55, L)));
+  // A critically damped spring smooths every move; a soft one gives the bottle weight.
   if (dt > 0) {
-    const w = 13;
+    const w = 9;
     bot.vel.addScaledVector(_aw.copy(bot.tpos).sub(bot.pos).multiplyScalar(w * w).addScaledVector(bot.vel, -2 * w), dt);
     bot.pos.addScaledVector(bot.vel, dt);
   } else { bot.pos.copy(bot.tpos); bot.vel.set(0, 0, 0); }
@@ -1399,7 +1423,7 @@ function up(e) {
 
 /* ---------- boot ---------- */
 try {
-  await loadWood();
+  await Promise.all([loadWood(), loadStudio()]);
   build();
   resize();
   setBeer(beer.id);
@@ -1437,8 +1461,8 @@ try {
 markReady();
 wake();
 // Dev, under ?rec: beerRec.start(step, count) records the glass by the toy's own clock,
-// twelve frames to a sheet; beerRec.show(page) lays a sheet over the page; beerRec.hide().
-rec = new URLSearchParams(location.search).has('rec') ? window.beerRec = { on: false, pages: [], n: 0, next: 0, t0: 0, step: 0.5, max: 48, start(step = 0.5, max = 48) { Object.assign(this, { on: true, pages: [], n: 0, next: 0, t0: time, step, max }); document.getElementById('beer-rec')?.remove(); }, tick() { const t = time - this.t0; if (t < this.next) return; this.next += this.step; const TW = 200, TH = 250, per = 12; if (this.n % per === 0) { const c = document.createElement('canvas'); c.width = TW * 4; c.height = TH * 3; this.pages.push(c); } const pg = this.pages[this.pages.length - 1], g = pg.getContext('2d'), k = this.n % per; const R = box.xmax + 0.8, a = new THREE.Vector3(-R, glass.h + 1.2, 0).project(camera), b = new THREE.Vector3(R, glass.ybot - 0.8, 0).project(camera); const W = canvas.width, H = canvas.height; let x0 = (Math.min(a.x, b.x) * 0.5 + 0.5) * W, x1 = (Math.max(a.x, b.x) * 0.5 + 0.5) * W, y0 = (0.5 - Math.max(a.y, b.y) * 0.5) * H, y1 = (0.5 - Math.min(a.y, b.y) * 0.5) * H; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = Math.max(y1 - y0, (x1 - x0) * TH / TW) * 0.56, hw = hh * TW / TH; g.drawImage(canvas, cx - hw, cy - hh, hw * 2, hh * 2, (k % 4) * TW, Math.floor(k / 4) * TH, TW, TH); g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(t.toFixed(2) + ' s', (k % 4) * TW + 6, Math.floor(k / 4) * TH + 16); this.n++; if (this.n >= this.max) this.on = false; }, show(i) { document.getElementById('beer-rec')?.remove(); const c = this.pages[i]; if (!c) return 'none'; c.id = 'beer-rec'; c.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:99999'; document.body.appendChild(c); return this.pages.length; }, hide() { document.getElementById('beer-rec')?.remove(); } } : null;
+// twelve frames to a sheet (wide: the whole frame, for the bottle); beerRec.show(page) lays a sheet over the page; beerRec.hide().
+rec = new URLSearchParams(location.search).has('rec') ? window.beerRec = { get mesh() { return { glassMesh, glassFoot, glassLip, render }; }, on: false, pages: [], n: 0, next: 0, t0: 0, step: 0.5, max: 48, start(step = 0.5, max = 48, wide = false) { Object.assign(this, { on: true, pages: [], n: 0, next: 0, t0: time, step, max, wide }); document.getElementById('beer-rec')?.remove(); }, tick() { const t = time - this.t0; if (t < this.next) return; this.next += this.step; const TW = 200, TH = 250, per = 12; if (this.n % per === 0) { const c = document.createElement('canvas'); c.width = TW * 4; c.height = TH * 3; this.pages.push(c); } const pg = this.pages[this.pages.length - 1], g = pg.getContext('2d'), k = this.n % per; const R = box.xmax + 0.8, a = new THREE.Vector3(-R, glass.h + 1.2, 0).project(camera), b = new THREE.Vector3(R, glass.ybot - 0.8, 0).project(camera); const W = canvas.width, H = canvas.height; let x0 = (Math.min(a.x, b.x) * 0.5 + 0.5) * W, x1 = (Math.max(a.x, b.x) * 0.5 + 0.5) * W, y0 = (0.5 - Math.max(a.y, b.y) * 0.5) * H, y1 = (0.5 - Math.min(a.y, b.y) * 0.5) * H; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = Math.max(y1 - y0, (x1 - x0) * TH / TW) * 0.56, hw = hh * TW / TH; if (this.wide) g.drawImage(canvas, 0, 0, W, H, (k % 4) * TW, Math.floor(k / 4) * TH, TW, Math.min(TH, TW * H / W)); else g.drawImage(canvas, cx - hw, cy - hh, hw * 2, hh * 2, (k % 4) * TW, Math.floor(k / 4) * TH, TW, TH); g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(t.toFixed(2) + ' s', (k % 4) * TW + 6, Math.floor(k / 4) * TH + 16); this.n++; if (this.n >= this.max) this.on = false; }, show(i) { document.getElementById('beer-rec')?.remove(); const c = this.pages[i]; if (!c) return 'none'; c.id = 'beer-rec'; c.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:99999'; document.body.appendChild(c); return this.pages.length; }, hide() { document.getElementById('beer-rec')?.remove(); } } : null;
 document.fonts.ready.then(() => { drawLabel(beer); uploadLabel(); if (logoG) drawLogo(beer, logoG); live(); });
 
 canvas.addEventListener('pointerdown', down);

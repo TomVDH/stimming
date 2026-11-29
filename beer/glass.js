@@ -43,16 +43,16 @@ export function glassMaterials(env, u) {
   };
   // Both faces draw: the far wall refracts and reflects for real, as the near wall does.
   // The thickness is the bowl's lens strength, not the wall's.
-  // Snow globe's ratio (0.55 on its ball) is 2.3 here, and shows nothing on a soft backdrop.
-  // 5.5 moves the lamp glow and the table line by a clear amount.
-  const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 5.5, ior: 1.52, envMapIntensity: 1.5, side: THREE.DoubleSide,
+  // Above about 1.5 it blows the lamp's glow over the whole bowl: a milky, waxy glass.
+  const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 1.0, ior: 1.52, envMapIntensity: 0.9, side: THREE.DoubleSide,
     attenuationColor: new THREE.Color(0.9, 0.95, 0.93), attenuationDistance: 9 });
   if (u) wetWall(shell, u);
-  // The foot and the stem are solid: thick glass takes light away along its path,
-  // so the core reads darker than the bowl's thin wall and the edges stay crisp.
-  const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 2.2, envMapIntensity: 1.3,
-    attenuationColor: new THREE.Color(0.8, 0.88, 0.85), attenuationDistance: 5 });
-  const lip = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.5, envMapIntensity: 1.8 });
+  // The foot and the stem are solid, clear glass.
+  // A high thickness here samples the dark table below the foot: a brown base.
+  const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.4, envMapIntensity: 0.8, attenuationDistance: 40 });
+  const lip = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.5, envMapIntensity: 1.1 });
+  // The studio turns so its softboxes lie along the bowl's left curve, not across the middle.
+  for (const m of [shell, solid, lip]) m.envMapRotation.y = 0.7;
   return { shell, solid, lip };
 }
 // The cold wall below the beer level: fog, beads and runs from the shared wet pane.
