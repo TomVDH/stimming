@@ -498,7 +498,7 @@ function inkOn() {
 function judgeHTML() {
   const j = readJudge(item.id);
   const ok = j ? j.ok : null;
-  return `<div class="bar"><button class="w" type="button" data-aj="ok" aria-pressed="${ok === true}">Annex OK</button><span class="sl">/</span><button class="w" type="button" data-aj="bad" aria-pressed="${ok === false}">Needs work</button></div>`
+  return `<div class="bar"><button class="w" type="button" data-aj="ok" aria-pressed="${ok === true}">Good</button><span class="sl">/</span><button class="w" type="button" data-aj="bad" aria-pressed="${ok === false}">Fix</button></div>`
     + `<input type="text" data-ajn placeholder="Notes on transition, seam, or title layout for ${esc(item.name)}" value="${esc(j?.note || '')}">`;
 }
 
@@ -1208,6 +1208,7 @@ export default {
     cutsIO?.disconnect(); cutsIO = null;
     spyIO?.disconnect(); spyIO = null;
     sheetIO?.disconnect(); sheetIO = null;
+    sheetRO?.disconnect(); sheetRO = null;
     fitRO?.disconnect(); fitRO = null;
     wrapEl = null;
     vp = null;
@@ -1217,7 +1218,7 @@ export default {
   status(/** @type {any} */ it) {
     const j = readJudge(it.id);
     if (!j) return '';
-    return j.ok === false ? 'needs work' : 'OK';
+    return j.ok === false ? 'Fix' : 'Good';
   },
 
   yaml(/** @type {any} */ it) {
