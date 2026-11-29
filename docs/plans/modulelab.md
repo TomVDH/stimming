@@ -120,6 +120,6 @@ Build order, one visual change at a time, Tom looks live before each commit:
 
 1. Done: the Toys fold under each FX card.
 2. Done: ticks and Load on the knobs that are a module argument.
-3. Daytime, Clouds, Smoke, Precipfield: one card each.
+3. In progress: a One module mode (`fxlab/bench.js`). Daytime done; Clouds, Smoke, Precipfield next, one each.
 4. The Plain section.
 5. Modlab retires: its page points to FX lab; `tools/stackaudit.mjs` stops writing `modlab/data.json`.
