@@ -136,7 +136,7 @@ const PICKS = [['mix', 'Any', ''],
   ['feather', 'Raven feather', 'Witchy'], ['stone', 'Moonstone', 'Witchy'], ['wolf', 'Wolfsbane', 'Witchy'], ['rune', 'Rune stone', 'Witchy'], ['snail', 'Snail', 'Witchy'],
   ['anti', 'Antimatter', 'Odd'], ['hole', 'Tiny black hole', 'Odd'], ['moon', 'Moon pebble', 'Odd'], ['ice', 'Absolute-zero cube', 'Odd'],
   ['sun', 'Spoonful of sun', 'Odd'], ['cloud', 'Rain cloud', 'Odd'], ['prism', 'Prism', 'Odd'], ['clock', 'Slow clock', 'Odd'],
-  ['magnet', 'Magnet', 'Odd'], ['quick', 'Quicksilver', 'Odd'], ['jar', 'Lightning jar', 'Odd'], ['lift', 'Anti-gravity drop', 'Odd'],
+  ['magnet', 'Magnet', 'Odd'], ['quick', 'Quicksilver', 'Odd'], ['jar', 'Lightning jar', 'Odd'], ['seed', 'Sprouting seed', 'Odd'], ['lift', 'Anti-gravity drop', 'Odd'],
   ['cream', 'Cream', 'Liquids'], ['ink', 'Squid ink', 'Liquids'], ['chillioil', 'Chilli oil', 'Liquids'], ['saffron', 'Saffron', 'Liquids']];
 let pick = 'mix';
 // Icon parts: a path and its gradient, top colour to bottom colour, in OKLCH.
@@ -203,6 +203,8 @@ const ART = {
   quick: [['M-14 3a14 9 0 1 0 28 0a14 9 0 1 0-28 0z', [0.95, 0.01, 250], [0.45, 0.015, 250]], ['M-8-1a6 2.5 0 1 0 12 0a6 2.5 0 1 0-12 0z', [0.99, 0, 0], [0.9, 0.01, 250]]],
   jar: [['M-9-6h18v18c0 2-1 3-3 3h-12c-2 0-3-1-3-3z', [0.85, 0.04, 230], [0.62, 0.06, 240]], ['M-7-13h14v7h-14z', [0.72, 0.07, 65], [0.55, 0.07, 55]],
     ['M1-4l-5 7h4l-3 8 7-10h-4l3-5z', [0.98, 0.06, 240], [0.85, 0.12, 250]]],
+  seed: [['M-7 11a7 4.5 0 1 0 14 0a7 4.5 0 1 0-14 0z', [0.62, 0.08, 65], [0.42, 0.07, 55]], ['M-1 9c-1-6 2-11 0-17l2 0c2 6-1 11 1 17z', ...GREEN],
+    ['M0-4c-6-1-10-5-11-9c5 0 9 3 11 9zM1-9c5-2 8-6 8-10c-4 1-7 4-8 10z', ...GREEN]],
   lift: [['M0 15C8 5 12-1 12-6A12 12 0 0 0-12-6C-12-1-8 5 0 15z', [0.9, 0.15, 165], [0.7, 0.16, 185]], [circ(-4, -7, 3), [0.99, 0.05, 160], [0.95, 0.08, 165]]],
   cream: [[DROP, [0.99, 0.015, 90], [0.84, 0.03, 80]]],
   ink: [[DROP, [0.34, 0.05, 290], [0.12, 0.03, 290]]],
@@ -1840,6 +1842,62 @@ float jarBoltD(vec3 p) {
   }
   return d;
 }
+// A sprouting seed: a split brown seed that drifts to the wall, then grows a
+// vine that climbs, arches out over the rim and hangs down outside the pot,
+// with broad pointed leaves along it; then it wilts and droops. Local +x
+// points at the wall. s carries the cooking: growth over the first 60 per
+// cent, wilting after. A leaf's m is 2 plus how far out from its midrib.
+const vec2 SEED_V[10] = vec2[10](vec2(0.0, 0.0), vec2(0.0, 0.08), vec2(0.03, 0.19), vec2(0.1, 0.28), vec2(0.2, 0.33),
+                                 vec2(0.31, 0.32), vec2(0.41, 0.26), vec2(0.47, 0.17), vec2(0.5, 0.08), vec2(0.51, -0.02));
+vec3 seedPt(int i, float w) {
+  vec2 v = SEED_V[i];
+  float f = float(i) / 9.0;
+  v.y -= w * 0.1 * f * f;
+  v.x += w * 0.03 * f;
+  return vec3(v.x, v.y, 0.014 * sin(float(i) * 1.9));
+}
+vec2 sdSeed(vec3 p, float s) {
+  float ck = clamp(s / 0.012, 0.0, 1.0);
+  float g = smoothstep(0.0, 0.6, ck), w = smoothstep(0.6, 1.0, ck), reach = g * 9.0;
+  float d = sdEll(p, vec3(0.032, 0.02, 0.024));
+  d = max(d, -max(abs(p.z) - 0.002, -p.y));
+  vec2 r = vec2(d, 0.0);
+  if (reach < 0.05) return r;
+  // Far from the plant, one ellipsoid round the arch is close enough.
+  float hull = sdEll(p - vec3(0.26, 0.13, 0.0), vec3(0.45, 0.35, 0.16)) * 0.8;
+  if (hull > 0.02) return vec2(min(d, hull), 0.0);
+  // The vine: thick at the seed, thin at the tip, revealed as it grows.
+  for (int i = 1; i < 10; i++) {
+    float fi = float(i);
+    if (fi - 1.0 > reach) break;
+    vec3 a = seedPt(i - 1, w), b = mix(a, seedPt(i, w), clamp(reach - fi + 1.0, 0.0, 1.0));
+    float v = sdRCone(p, a, b, mix(0.012, 0.004, (fi - 1.0) / 9.0), mix(0.012, 0.004, fi / 9.0));
+    if (v < r.x) r = vec2(v, 1.0);
+  }
+  // The leaves: six, on short stalks, alternating sides, opening as the vine
+  // passes them; over the rim they hang down.
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i), at = 1.2 + fi * 1.35;
+    float open = smoothstep(at, at + 0.8, reach);
+    if (open < 0.02) continue;
+    int j = int(at);
+    vec3 c = mix(seedPt(j, w), seedPt(min(j + 1, 9), w), fract(at));
+    float side = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0;
+    vec3 u = normalize(vec3(0.2, mix(0.5, -0.8, smoothstep(4.0, 7.0, at)) - w * 0.6, side));
+    vec3 sd = normalize(cross(u, vec3(0.0, 1.0, 0.0) + vec3(0.001))), nn = cross(sd, u);
+    vec3 q = p - c;
+    float L = 0.085 * open, lu = dot(q, u), ls = dot(q, sd), ln = dot(q, nn);
+    // The blade: broad near its base, a pointed tip, cupped a little.
+    float t = clamp(lu / max(L, 1e-3), 0.0, 1.0);
+    float W = 0.036 * open * sqrt(max(sin(3.1416 * sqrt(t)), 0.0));
+    float d2 = max(abs(ls) - W, max(-lu, lu - L));
+    float lf = extrude(d2 * 0.75, ln - 0.08 * ls * ls / max(open, 0.1), 0.0016, 0.001);
+    float st = sdCap(p, c, c + u * 0.006, 0.0025);
+    if (st < r.x) r = vec2(st, 1.0);
+    if (lf < r.x) r = vec2(lf, 2.0 + 0.49 * clamp(abs(ls) / max(W, 1e-3), 0.0, 1.0));
+  }
+  return r;
+}
 // A rain cloud: a heaped cumulus, billows on billows, with a flat dark base.
 // Its surface churns slowly.
 const vec4 CLOUD_B[9] = vec4[9](vec4(0.0, 0.04, 0.0, 0.07), vec4(0.07, 0.03, 0.03, 0.055), vec4(-0.075, 0.02, -0.01, 0.055),
@@ -1861,7 +1919,7 @@ vec2 sdCloud(vec3 p) {
 // 16 potato, 17 leek, 18 garlic, 19 chilli, 20 bay leaf, 21 noodles,
 // 25 frog, 26 lit candle, 27 antimatter, 28 black hole, 29 candle without its flame,
 // 30 eyeball, 31 toadstool, 32 moon pebble, 33 ice cube, 34 bone, 35 mandrake, 36 sun, 37 cloud,
-// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail, 49 quicksilver, 50 lightning jar,
+// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail, 49 quicksilver, 50 lightning jar, 51 sprouting seed,
 // pieces 22 potato cube, 23 leek ring, 24 garlic clove,
 // then the pieces: 10 carrot coin, 11 onion ring, 12 fish bones, 13 beet cube, 14 tomato chunk, 15 mushroom slice.
 // A pea: a slightly squashed ball with soft dents and the small scar where it held the pod.
@@ -1924,6 +1982,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 47: r = sdRune(p); break;
     case 48: r = sdSnail(p / 1.5); r.x *= 1.5; break;
     case 50: r = sdJar(p / 1.5); r.x *= 1.5; break;
+    case 51: r = sdSeed(p, s); break;
     // Quicksilver: a flattened bead of liquid metal that wobbles as it settles.
     case 49: r = vec2(sdEll(p, vec3(0.06, 0.038, 0.06) * (1.0 + 0.05 * vec3(1.0, -1.0, 1.0) * sin(uTime * 7.0 + p.x * 40.0))), 0.0); break;
     default: r = vec2(extrude(sliceShape(p.xz), p.y, 0.012, 0.008), 0.0);
@@ -3882,6 +3941,26 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       rough = 0.85;
       emit = vec3(0.0);
     }
+  } else if (k == 51) {
+    // Sprouting seed: a mottled brown seed split to show green; a fresh green
+    // vine; leaves dark green with a pale midrib and side veins, lighter at
+    // the edge. Wilting yellows and browns them.
+    float w = smoothstep(0.6, 1.0, cook);
+    c = lch(0.42, 0.06, 60.0) * (0.8 + 0.3 * noise3(p * 90.0));
+    c = mix(c, lch(0.6, 0.14, 130.0), smoothstep(0.004, 0.0, abs(p.z)) * step(0.0, p.y));
+    rough = 0.5;
+    if (m > 0.5) {
+      c = mix(lch(0.55, 0.15, 135.0), lch(0.45, 0.07, 75.0), w);
+      rough = 0.4;
+    }
+    if (m > 1.99) {
+      float sf = (m - 2.0) / 0.49;
+      vec3 lc = mix(lch(0.42, 0.15, 140.0), lch(0.55, 0.15, 128.0), sf);
+      float vein = smoothstep(0.75, 0.95, sin(sf * 6.0 - dot(p, vec3(40.0, 30.0, 40.0)) * 2.0)) * smoothstep(0.08, 0.2, sf);
+      lc = mix(lc, lch(0.66, 0.12, 120.0), max(smoothstep(0.08, 0.0, sf), vein * 0.5));
+      c = mix(lc, lch(0.58, 0.12, 80.0) * (0.85 + 0.2 * noise3(p * 50.0)), w);
+      rough = 0.35;
+    }
   } else if (k == 49) {
     // Quicksilver: a mirror; the shading reflects the room in it.
     c = vec3(0.05);
@@ -4383,7 +4462,8 @@ ${SDF}
 ${LOOK_SRC}
 // A long thing leans at 40 degrees, its long axis rising across the tile.
 vec3 bakeQ(vec3 p) { if (uUp > 0) p.xy = rot2(-0.7) * p.xy; return p; }
-vec2 sdBake(vec3 p) { return sdKind(uK, bakeQ(p), 0.0); }
+// The sprouting seed's portrait shows it fully grown, before it wilts.
+vec2 sdBake(vec3 p) { return sdKind(uK, bakeQ(p), uK == 51 ? 0.0072 : 0.0); }
 void main() {
   vec3 fw = -normalize(vec3(sin(uAng) * cos(uEl), sin(uEl), cos(uAng) * cos(uEl)));
   vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0))), up = cross(rt, fw);
@@ -4934,6 +5014,7 @@ const KINDS = {
   snail: { k: 48, bound: 0.18, float: 0.022, lag: 0.6, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.2, L: 0.15, W: 0.06 },
   quick: { k: 49, bound: 0.075, float: 0.016, lag: 0.25, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.3, L: 0.06, W: 0.06 },
   jar: { k: 50, bound: 0.125, float: 0.03, lag: 0.4, cook: 10, tint: null, mass: 0, into: null, n: 0, sq: 0.05, L: 0.075, W: 0.068 },
+  seed: { k: 51, bound: 0.64, float: 0.01, lag: 0.7, cook: 40, tint: null, mass: 0, into: 'melt', n: 0, sq: 0.1, L: 0.03, W: 0.03 },
   lift: { k: 45, bound: 0.08, float: 0.04, lag: 0.3, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.1, L: 0.04, W: 0.04 },
 };
 // A thing on the soup, not in the air, a leap or a lift.
@@ -5479,6 +5560,20 @@ const ACT = {
     flash(b.x * rs, b.y + 0.08, b.z * rs, 1.2, [0.7, 0.85, 1.3], 8, 1.1);
     imps.push([b.x, b.z, 0.12, -0.01]);
     storms.push({ x: b.x, z: b.z, t: 6, next: 0.1 });
+  },
+  // A sprouting seed drifts to a side wall and turns to face it, so its vine
+  // can climb out over the rim. It stays upright.
+  seed(b, dt) {
+    b.roll = 0; b.pitch = 0; b.rollV = 0; b.pitchV = 0; b.tumble = null;
+    if (b.cook < 0.03 || b.held) return;
+    // It heads for the nearer side wall, so the eye sees its arch side on.
+    b.side = b.side ?? (b.x >= 0 ? 1 : -1);
+    const tx = b.side * 0.74, tz = 0.12, k = Math.min(1, dt * 1.5);
+    b.vx += ((tx - b.x) * 1.2 - b.vx) * k;
+    b.vz += ((tz - b.z) * 1.2 - b.vz) * k;
+    const yaw = Math.atan2(-tz, tx);
+    b.yaw += Math.atan2(Math.sin(yaw - b.yaw), Math.cos(yaw - b.yaw)) * k;
+    b.yawV = 0;
   },
   lift(b, dt, rs) {
     if (b.age < 0.7 || b.used) return;
