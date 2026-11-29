@@ -401,6 +401,18 @@ void main() {
       a = texture2D(uLogoTex, q).a * 0.9;
       float diff = 0.3 + 0.7 * max(dot(n, k), 0.0);
       col = uLogoCol * (0.1 + 0.7 * diff) + uLamp * uLogoCol * 0.12;
+      // A z of 2 marks a metal print: the colour tints its sheen and glints.
+      if (uLogo.z > 1.5) {
+        a = texture2D(uLogoTex, q).a;
+        float edge = 1.0 - max(dot(n, v), 0.0);
+        vec3 rf = reflect(-v, n);
+        float sheen = pow(max(dot(rf, k), 0.0), 5.0), glint = pow(max(dot(rf, k), 0.0), 40.0);
+        col = uLogoCol * (0.1 + 0.3 * max(dot(n, k), 0.0) + 0.8 * sheen + uLamp * 0.5 * edge * edge)
+          + uKey * mix(uLogoCol, vec3(1.0), 0.4) * 1.8 * glint;
+        // A clear lacquer coat: a sharp white highlight and a Fresnel gloss.
+        float coat = pow(max(dot(rf, k), 0.0), 160.0);
+        col += uKey * 2.6 * coat + (uKey * 0.12 + uLamp * 0.1) * (0.04 + 0.96 * pow(edge, 5.0));
+      }
     }
   }
   if (uMetal.a > 0.5) {

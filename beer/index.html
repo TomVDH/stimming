@@ -402,7 +402,8 @@ logoCanvas.width = 1024; logoCanvas.height = 512;
 let logoTex = null;
 // The glass's print: a wordmark per beer; generated type stands in for the real artwork.
 const LOGOS = {
-  duvel: { col: '#C8102E', w: 5.6, at: 0.6, draw(c) { c.font = 'italic 900 250px Georgia, "Times New Roman", serif'; c.fillText('Duvel', 512, 270); } },
+  // Duvel's own wordmark (Duvel Moortgat), printed in rose gold.
+  duvel: { col: '#E3A58C', metal: true, w: 5.0, at: 0.6, img: './tex/duvel-logo.png' },
   kwak: { col: '#F4F1EA', w: 6.2, at: 0.8, draw(c) {
     c.font = 'italic 700 150px "Snell Roundhand", "Brush Script MT", Georgia, serif'; c.fillText('Pauwel Kwak', 512, 235);
     c.lineWidth = 7; c.beginPath(); c.moveTo(150, 345); c.bezierCurveTo(380, 395, 640, 300, 880, 350); c.stroke();
@@ -421,9 +422,13 @@ function drawLogo(b, G) {
   if (!L) { u.uLogo.value.set(0, 1, 0); logoTex.needsUpdate = true; return; }
   c.fillStyle = c.strokeStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
   if ('letterSpacing' in c) c.letterSpacing = b.id === 'averbode' ? '10px' : '0px';
-  L.draw(c);
+  if (L.img) {
+    // The artwork loads once; the print draws again when it arrives.
+    if (!L.pic) { L.pic = new Image(); L.pic.onload = () => { if (beer === b) drawLogo(b, G); }; L.pic.src = L.img; }
+    if (L.pic.complete && L.pic.naturalWidth) c.drawImage(L.pic, 0, 0, 1024, 512);
+  } else L.draw(c);
   logoTex.needsUpdate = true;
-  u.uLogo.value.set(G.ybot + L.at * (G.h - G.ybot), L.w, 1);
+  u.uLogo.value.set(G.ybot + L.at * (G.h - G.ybot), L.w, L.metal ? 2 : 1);
   u.uLogoCol.value.set(...hexLin(L.col));
 }
 const labCanvas = document.createElement('canvas');
