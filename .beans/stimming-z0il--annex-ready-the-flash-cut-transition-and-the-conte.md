@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-29T07:22:52Z
+updated_at: 2026-11-29T07:27:32Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -33,3 +33,5 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 - 2026-11-29: full-screen lab controls are a Signal bar at the top, on shared/signal.css; Tom: keep it.
 
 - 2026-11-29: Tom: the lab must mix transition and title. Every title layout now works under every transition (Flash cut, Placard, Lead figure); the full-screen Signal bar picks both. Say it and Your frames are lab options, not yet judged. Idle hide for the bar: stopped, not built.
+
+- 2026-11-29: M · Monogram transition (the Bar v3 monogram grows from the top left into the sheet): built, Tom: not it. Removed, not committed.
