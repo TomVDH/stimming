@@ -4116,5 +4116,1812 @@
     }
    ]
   }
- }
+ },
+ "plain": {
+  "gl.js": {
+   "exports": [
+    "TRI_VS",
+    "nextFrame",
+    "program",
+    "uniforms",
+    "linked",
+    "renderable",
+    "target",
+    "msTarget",
+    "free",
+    "bind",
+    "to",
+    "tri",
+    "onContextLoss"
+   ],
+   "users": [
+    {
+     "id": "contour",
+     "name": "Contour map",
+     "shelf": "main",
+     "calls": [
+      "onContextLoss",
+      "program",
+      "linked",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "dichroic",
+     "name": "Dichroic glass",
+     "shelf": "main",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "dijkstra",
+     "name": "Dijkstra",
+     "shelf": "main",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "to",
+      "tri",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main",
+     "calls": [
+      "program",
+      "linked",
+      "onContextLoss",
+      "nextFrame"
+     ]
+    },
+    {
+     "id": "kintsugi",
+     "name": "Kintsugi",
+     "shelf": "main",
+     "calls": [
+      "program",
+      "linked",
+      "target",
+      "free",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "shadyos",
+     "name": "ShadyOS",
+     "shelf": "main",
+     "calls": [
+      "program",
+      "uniforms"
+     ]
+    },
+    {
+     "id": "bowl",
+     "name": "Singing bowl",
+     "shelf": "main",
+     "calls": [
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "TRI_VS",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "sorting",
+     "name": "Sorting sounds",
+     "shelf": "main",
+     "calls": [
+      "onContextLoss",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "onContextLoss",
+      "linked",
+      "to",
+      "uniforms",
+      "nextFrame"
+     ]
+    },
+    {
+     "id": "bismuth",
+     "name": "Bismuth crystals",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "msTarget",
+      "free",
+      "bind",
+      "tri",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "breakers",
+     "name": "Breakers",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "tri",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "bz",
+     "name": "BZ reaction",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "calmjar",
+     "name": "Calm jar",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "to",
+      "tri",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "chromatography",
+     "name": "Chromatography",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "nextFrame",
+      "program",
+      "linked",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "cloudbottle",
+     "name": "Cloud in a bottle",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "onContextLoss",
+      "linked"
+     ]
+    },
+    {
+     "id": "deepvent",
+     "name": "Deep vent",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "eclipse",
+     "name": "Desert eclipse",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "desirepaths",
+     "name": "Desire paths",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "dieart",
+     "name": "Die art",
+     "shelf": "lab",
+     "calls": [
+      "bind",
+      "free",
+      "linked",
+      "onContextLoss",
+      "program",
+      "renderable",
+      "target",
+      "tri",
+      "TRI_VS",
+      "Prog",
+      "Target"
+     ]
+    },
+    {
+     "id": "doodlehunt-kimi",
+     "name": "Doodle Hunt KIMI",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "tri",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "doubleslit",
+     "name": "Double slit",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "epicycles",
+     "name": "Epicycles",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "eventhorizon",
+     "name": "Event horizon",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "aurora",
+     "name": "Fjord aurora",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "bind",
+      "tri",
+      "free",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "tide",
+     "name": "Glowing tide",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "glowworm",
+     "name": "Glowworm cave",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "hotice",
+     "name": "Hot ice",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "renderable",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "interchange",
+     "name": "Interchange trails",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "lavacoast",
+     "name": "Lava coast",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "milkcrown",
+     "name": "Milk crown",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "moire",
+     "name": "Moire veils",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "piwalk",
+     "name": "Pi walk",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "rainstick",
+     "name": "Rain stick",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "spectrogram",
+     "name": "Spectrogram",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "onContextLoss",
+      "nextFrame"
+     ]
+    },
+    {
+     "id": "steelline",
+     "name": "Steel line",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab",
+     "calls": [
+      "program",
+      "linked",
+      "target",
+      "free",
+      "tri",
+      "to",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "wafer",
+     "name": "Wafer hunt",
+     "shelf": "lab",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "renderable",
+      "free",
+      "onContextLoss"
+     ]
+    },
+    {
+     "id": "waterwheel",
+     "name": "Water wheel",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
+     "id": "wheat",
+     "name": "Wheat storm",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "msTarget",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "lab",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    }
+   ]
+  },
+  "detail.js": {
+   "exports": [
+    "LEVELS",
+    "detail"
+   ],
+   "users": [
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "contour",
+     "name": "Contour map",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "dichroic",
+     "name": "Dichroic glass",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "fruit",
+     "name": "Fruit slice",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "kintsugi",
+     "name": "Kintsugi",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "meshball",
+     "name": "Mesh ball",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "washer",
+     "name": "Pressure washer",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "rupert",
+     "name": "Rupert's drop",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "schlieren",
+     "name": "Schlieren candle",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "bowl",
+     "name": "Singing bowl",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "sorting",
+     "name": "Sorting sounds",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "cauldron",
+     "name": "Soup cauldron",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "steelwool",
+     "name": "Steel wool",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "subway",
+     "name": "Subway",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "windtunnel",
+     "name": "Wind tunnel",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "aquarium",
+     "name": "Aquarium",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "ascent",
+     "name": "Ascent",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "bz",
+     "name": "BZ reaction",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "calving",
+     "name": "Calving",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "chromatography",
+     "name": "Chromatography",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "cloudbottle",
+     "name": "Cloud in a bottle",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "crossing",
+     "name": "Crossing button",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "cuttle",
+     "name": "Cuttlefish skin",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "eclipse",
+     "name": "Desert eclipse",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "desirepaths",
+     "name": "Desire paths",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "doubleslit",
+     "name": "Double slit",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "epicycles",
+     "name": "Epicycles",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "eventhorizon",
+     "name": "Event horizon",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "fireflies",
+     "name": "Firefly sync",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "aurora",
+     "name": "Fjord aurora",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "forge",
+     "name": "Forge",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "tide",
+     "name": "Glowing tide",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "glowworm",
+     "name": "Glowworm cave",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "greenwave",
+     "name": "Green wave",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "hotice",
+     "name": "Hot ice",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "humpyard",
+     "name": "Hump yard",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "icebreach",
+     "name": "Ice breach",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "interchange",
+     "name": "Interchange trails",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "lavacoast",
+     "name": "Lava coast",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "lavaskin",
+     "name": "Lava skin",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "milkcrown",
+     "name": "Milk crown",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "piwalk",
+     "name": "Pi walk",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "purr",
+     "name": "Purr",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "spectrogram",
+     "name": "Spectrogram",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "steelline",
+     "name": "Steel line",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "steelworks",
+     "name": "Steelworks",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "turing",
+     "name": "Turing skin",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "washline",
+     "name": "Washing line",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "waterwheel",
+     "name": "Water wheel",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "wheat",
+     "name": "Wheat storm",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    }
+   ]
+  },
+  "loadwatch.js": {
+   "exports": [
+    "loadWatch"
+   ],
+   "users": [
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab",
+     "calls": [
+      "loadWatch"
+     ]
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab",
+     "calls": [
+      "loadWatch"
+     ]
+    }
+   ]
+  },
+  "glsl-prune.js": {
+   "exports": [
+    "pruneGLSL"
+   ],
+   "users": [
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab",
+     "calls": [
+      "pruneGLSL"
+     ]
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab",
+     "calls": [
+      "pruneGLSL"
+     ]
+    }
+   ]
+  }
+ },
+ "plainHand": [
+  {
+   "id": "carwash",
+   "name": "Car wash",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "carwash/index.html",
+   "line": 198,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "pool",
+   "name": "Caustic pool",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "pool/index.html",
+   "line": 1355,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "chladni",
+   "name": "Chladni plate",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "chladni/index.html",
+   "line": 751,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "chamber",
+   "name": "Cloud chamber",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "chamber/index.html",
+   "line": 280,
+   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "foil",
+   "name": "Crinkle foil",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "foil/index.html",
+   "line": 156,
+   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "eyes",
+   "name": "Googly eyes",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "eyes/main.js",
+   "line": 887,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "putty",
+   "name": "Heat putty",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "putty/index.html",
+   "line": 333,
+   "code": "const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "ladder",
+   "name": "Jacob's ladder",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "ladder/index.html",
+   "line": 170,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "kaleido",
+   "name": "Kaleidoscope",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "kaleido/index.html",
+   "line": 1022,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "lava",
+   "name": "Lava lamp",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "lava/index.html",
+   "line": 1481,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "lichtenberg",
+   "name": "Lichtenberg burn",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "lichtenberg/index.html",
+   "line": 689,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "marble",
+   "name": "Marbling",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "marble/index.html",
+   "line": 812,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "meshball",
+   "name": "Mesh ball",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "meshball/index.html",
+   "line": 158,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "neon",
+   "name": "Neon Hum",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "neon/index.html",
+   "line": 1370,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "observatory",
+   "name": "Observatory",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "observatory/src/sim/render.ts",
+   "line": 98,
+   "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "oilslick",
+   "name": "Oil slick",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "oilslick/index.html",
+   "line": 398,
+   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "scope",
+   "name": "Oscilloscope",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "scope/index.html",
+   "line": 2005,
+   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "plasma",
+   "name": "Plasma globe",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "plasma/index.html",
+   "line": 996,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "washer",
+   "name": "Pressure washer",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "washer/index.html",
+   "line": 150,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "rain",
+   "name": "Rain on glass",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "rain/main.js",
+   "line": 895,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "rupert",
+   "name": "Rupert's drop",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "rupert/index.html",
+   "line": 150,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "schlieren",
+   "name": "Schlieren candle",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "schlieren/index.html",
+   "line": 158,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, text);\ngl.compileShader(s);"
+  },
+  {
+   "id": "vortex",
+   "name": "Smoke ring cannon",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "vortex/index.html",
+   "line": 823,
+   "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
+  },
+  {
+   "id": "sonar",
+   "name": "Sonar",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "sonar/index.html",
+   "line": 484,
+   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "cauldron",
+   "name": "Soup cauldron",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "cauldron/index.html",
+   "line": 290,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "trails",
+   "name": "Star trails",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "trails/index.html",
+   "line": 299,
+   "code": "const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);\ngl.attachShader(p, s);\nreturn s;"
+  },
+  {
+   "id": "steelwool",
+   "name": "Steel wool",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "steelwool/index.html",
+   "line": 155,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "windmap",
+   "name": "Wind map",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "windmap/index.html",
+   "line": 262,
+   "code": "const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);\ngl.attachShader(p, s);\nreturn s;"
+  },
+  {
+   "id": "windtunnel",
+   "name": "Wind tunnel",
+   "shelf": "main",
+   "note": "compiles its own shaders",
+   "file": "windtunnel/index.html",
+   "line": 150,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "bench",
+   "name": "Bench",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "bench/index.html",
+   "line": 510,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "chocolate",
+   "name": "Chocolate tempering",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "chocolate/index.html",
+   "line": 526,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "cuttle",
+   "name": "Cuttlefish skin",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "cuttle/index.html",
+   "line": 129,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "fireflies",
+   "name": "Firefly sync",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "fireflies/index.html",
+   "line": 143,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "flametest",
+   "name": "Flame test",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "flametest/index.html",
+   "line": 468,
+   "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
+  },
+  {
+   "id": "frost",
+   "name": "Frost",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "frost/index.html",
+   "line": 666,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "glow",
+   "name": "Glow paper",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "glow/index.html",
+   "line": 214,
+   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "lavaskin",
+   "name": "Lava skin",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "lavaskin/index.html",
+   "line": 142,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "flock",
+   "name": "Murmuration",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "flock/index.html",
+   "line": 891,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "orbits",
+   "name": "Orbits",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "orbits/index.html",
+   "line": 1368,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "peel",
+   "name": "Peel",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "peel/index.html",
+   "line": 105,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "purr",
+   "name": "Purr",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "purr/index.html",
+   "line": 180,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "rubens",
+   "name": "Rubens tube",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "rubens/index.html",
+   "line": 331,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "sequin",
+   "name": "Sequin brush",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "sequin/index.html",
+   "line": 158,
+   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "slime",
+   "name": "Slime",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "slime/index.html",
+   "line": 1161,
+   "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);\nprog = gl.createProgram();"
+  },
+  {
+   "id": "turing",
+   "name": "Turing skin",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "turing/index.html",
+   "line": 199,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "stone",
+   "name": "Worry stone",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "stone/index.html",
+   "line": 101,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+  },
+  {
+   "id": "sand",
+   "name": "Zen sand",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "sand/index.html",
+   "line": 517,
+   "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);\nconst p = gl.createProgram();"
+  }
+ ]
 }

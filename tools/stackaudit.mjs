@@ -290,7 +290,7 @@ function where(files, re) {
 }
 
 // Modules with no picture: the lab lists each export and the toys that call it.
-const PLAIN = ['gl.js', 'detail.js', 'loadwatch.js'];
+const PLAIN = ['gl.js', 'detail.js', 'loadwatch.js', 'glsl-prune.js'];
 const EXPORTS = Object.fromEntries(PLAIN.map(m => [m, [...read(`shared/${m}`).matchAll(/^export (?:async )?(?:function\*?|const|let|class) ([A-Za-z0-9_]+)/gm)].map(x => x[1])]));
 
 // The names a toy imports from a shared module; an empty list means it comes through another module.
@@ -399,6 +399,7 @@ if (args.includes('--write') && !pick.length) {
     sites: rows.filter(r => r.shared.modules.includes(f)).flatMap(r => r.sites.filter(x => x.module === keyOf[f]).map(x => ({ id: r.id, ...x }))),
     hand: rows.flatMap(r => r.handRolled.filter(h => h.module.split(/ \/ | /).includes(f) || (f === 'clouds.js' && h.module === 'smoke.js / fire.js')).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
   }])) };
+  fx.plain = lab.plain; fx.plainHand = lab.plainHand;
   writeFileSync(join(ROOT, 'fxlab/data.json'), JSON.stringify(fx, null, 1) + '\n');
 }
 if (args.includes('--table')) {

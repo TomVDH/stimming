@@ -5383,6 +5383,47 @@
      ]
     }
    ]
+  },
+  "glsl-prune.js": {
+   "exports": [
+    "pruneGLSL"
+   ],
+   "users": [
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab",
+     "calls": [
+      "pruneGLSL"
+     ]
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab",
+     "calls": [
+      "pruneGLSL"
+     ]
+    }
+   ]
   }
  },
  "plainHand": [

@@ -3474,10 +3474,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 7609352,
-    "ownGzip": 7323075,
+    "own": 7608807,
+    "ownGzip": 7322899,
     "sharedExtra": 15797,
-    "total": 7625149,
+    "total": 7624604,
     "band": "s-tier",
     "legacy": 0,
     "dev": 2810698,
@@ -5808,6 +5808,9 @@
     "detail.js": [],
     "loadwatch.js": [
      "loadWatch"
+    ],
+    "glsl-prune.js": [
+     "pruneGLSL"
     ]
    }
   },
@@ -10275,7 +10278,8 @@
     }
    ],
    "calls": {
-    "detail.js": []
+    "detail.js": [],
+    "glsl-prune.js": []
    }
   },
   {
@@ -10650,6 +10654,9 @@
     ],
     "loadwatch.js": [
      "loadWatch"
+    ],
+    "glsl-prune.js": [
+     "pruneGLSL"
     ]
    }
   },
@@ -12500,7 +12507,8 @@
     }
    ],
    "calls": {
-    "detail.js": []
+    "detail.js": [],
+    "glsl-prune.js": []
    }
   },
   {
@@ -15678,7 +15686,8 @@
    ],
    "sites": [],
    "calls": {
-    "detail.js": []
+    "detail.js": [],
+    "glsl-prune.js": []
    }
   },
   {

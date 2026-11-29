@@ -68,6 +68,12 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; margin: 8px 0 0; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .read b { color: var(--ink); font-weight: 500; }
 .ticks i.preset { background: var(--acc); height: 5px; top: 4px; }
+.ex { display: grid; grid-template-columns: 110px 1fr 30px; gap: 8px; align-items: center; min-height: 22px; font-size: 11px; }
+.ex code { font: 10.5px/1.2 "Iosevka Term Slab", ui-monospace, monospace; }
+.ex .meter { height: 4px; background: var(--line); position: relative; }
+.ex .meter i { position: absolute; inset: 0 auto 0 0; background: var(--acc); }
+.ex output { text-align: right; color: var(--muted); }
+.skip { margin: 0 0 4px 118px; font-size: 10.5px; color: var(--bad); }
 [hidden] { display: none !important; }
 @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
 </style>
@@ -1148,7 +1154,8 @@ S.light = src;
 S.look = 'Everything';
 
 // The audit's record per module file; tools/stackaudit.mjs --write makes it.
-const TOYS = await fetch('data.json').then(r => r.json()).then(d => d.files).catch(() => ({}));
+const DATA = await fetch('data.json').then(r => r.json()).catch(() => ({}));
+const TOYS = DATA.files ?? {};
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // A read value prints as is; a run-time one prints its expression in amber.
 const show = v => (v && typeof v === 'object' && !Array.isArray(v) ? (v.expr ? `<i>${esc(v.expr)}</i>` : Object.entries(v).map(([k, x]) => `${k} ${show(x)}`).join(', ')) : Array.isArray(v) ? `(${v.map(show).join(', ')})` : esc(typeof v === 'number' ? +v.toFixed(4) : v));
@@ -1381,14 +1388,58 @@ const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Obje
 const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; benchPanel(); touch(); } });
 function drawBench() {
   dirty = false;
+  // Plain modules have no picture.
+  if (benchId === 'plain') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   B.draw(benchId, bval[benchId], w, h, pfT);
 }
+// Plain modules: each export, how many toys import it, and who skips a common one.
+function plainCard() {
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.innerHTML = '<div class="head"><span>Plain modules</span><small>no picture</small></div>';
+  for (const [file, x] of Object.entries(DATA.plain ?? {})) {
+    const n = x.users.length, via = x.users.filter(u => !u.calls.length), direct = n - via.length;
+    const h = document.createElement('h2');
+    h.textContent = `shared/${file} · ${n} toy${n === 1 ? '' : 's'}${via.length ? `, ${via.length} through another module` : ''}`;
+    card.append(h);
+    for (const e of x.exports) {
+      const by = x.users.filter(u => u.calls.includes(e)), row = document.createElement('div');
+      row.className = 'ex';
+      row.innerHTML = `<code>${esc(e)}</code><div class="meter"><i style="width:${direct ? (by.length / direct) * 100 : 0}%"></i></div><output>${by.length}</output>`;
+      row.title = by.map(u => u.name).join(', ') || 'No toy imports it.';
+      card.append(row);
+      // An export most toys import names the toys that skip it.
+      const skip = x.users.filter(u => u.calls.length && !u.calls.includes(e));
+      if (direct > 4 && by.length / direct >= 0.8 && skip.length) {
+        const k = document.createElement('div'); k.className = 'skip'; k.textContent = `Skipped by: ${skip.map(u => u.name).join(', ')}`; card.append(k);
+      }
+    }
+  }
+  const hand = DATA.plainHand ?? [];
+  if (hand.length) {
+    const d = document.createElement('details'); d.className = 'toys';
+    d.innerHTML = `<summary><b>${hand.length}</b> toys compile their own shaders (gl.js)</summary>` + hand.map(h => `<div class="cp"><a class="${h.shelf}" href="../${h.id}/" target="_blank">${esc(h.name)}</a> <small>${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('');
+    card.append(d);
+  }
+  return card;
+}
 function benchPanel() {
+  if (benchId === 'plain') {
+    $('benchMod').replaceChildren(...[...Object.entries(BENCH), ['plain', { name: 'Plain' }]].map(([id, x]) => {
+      const b = document.createElement('button');
+      b.textContent = x.name; b.setAttribute('aria-pressed', String(id === benchId));
+      b.addEventListener('click', () => { benchId = id; benchPanel(); touch(); });
+      return b;
+    }));
+    for (const id of ['benchDay', 'benchCloud', 'benchPf']) $(id).hidden = true;
+    $('benchCard').replaceChildren(plainCard());
+    return;
+  }
   const m = BENCH[benchId], ctx = benchCtx(benchId);
-  $('benchMod').replaceChildren(...Object.entries(BENCH).map(([id, x]) => {
+  $('benchMod').replaceChildren(...[...Object.entries(BENCH), ['plain', { name: 'Plain' }]].map(([id, x]) => {
     const b = document.createElement('button');
     b.textContent = x.name; b.setAttribute('aria-pressed', String(id === benchId));
     b.addEventListener('click', () => { benchId = id; benchPanel(); touch(); });

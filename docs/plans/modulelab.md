@@ -121,5 +121,5 @@ Build order, one visual change at a time, Tom looks live before each commit:
 1. Done: the Toys fold under each FX card.
 2. Done: ticks and Load on the knobs that are a module argument.
 3. Done: a One module mode (`fxlab/bench.js`) with Daytime, Clouds, Smoke and Precip.
-4. The Plain section.
+4. Done: a Plain entry in One module: gl.js, detail.js, loadwatch.js, glsl-prune.js.
 5. Modlab retires: its page points to FX lab; `tools/stackaudit.mjs` stops writing `modlab/data.json`.
