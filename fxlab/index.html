@@ -125,7 +125,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <button class="toy" type="button" id="who" popovertarget="picker" title="Pick a module (/)"></button>
     <button class="w" type="button" data-step="1" aria-label="Next module" title="Next module (→)">›</button>
   </div>
-  <nav class="bar tabs" id="mode" aria-label="Modes"><button class="w" type="button" data-v="stack" aria-pressed="true">All effects</button><button class="w" type="button" data-v="check" aria-pressed="false">Check a copy</button><button class="w" type="button" data-v="bench" aria-pressed="false">One module</button></nav>
+  <nav class="bar tabs" id="mode" aria-label="Views"><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button><span class="sl">/</span><button class="w" type="button" data-v="stack">All effects</button><button class="w" type="button" data-v="check">Check a copy</button></nav>
   <button class="w more" type="button" popovertarget="more">More</button>
 </header>
 <div class="facts" id="head"></div>
@@ -158,7 +158,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <div id="cards"></div>
   </div>
   <div id="pBench" hidden>
-    <p class="note">One module on its own test scene. The post chain runs at module defaults.</p>
+    <p class="note" id="benchNote"></p>
     <div class="ctl">
     <div class="r" id="benchDay"><span class="lab">Ease</span><div>
       <div class="seg" id="presets"></div>
@@ -1206,12 +1206,7 @@ function toysFold(file, ctx = STACK) {
   d.className = 'toys';
   const main = t.users.filter(u => u.shelf === 'main').length;
   d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
-    + t.users.map(u => {
-      const mine = t.sites.filter(x => x.id === u.id);
-      return `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
-        + mine.map(x => `${loadable(x, ctx.arg) ? `<button class="w" type="button" data-load="${t.sites.indexOf(x)}">Load</button>` : ''}<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${Object.entries(x.values).map(([k, v]) => `${k} ${show(v)}`).join(' · ')}</div>`).join('') + '</div>';
-    }).join('')
-    + (t.hand.length ? '<h3>Own copies</h3>' + t.hand.map(h => `<div class="cp"><a class="${h.shelf}" href="../${h.id}/" target="_blank">${esc(h.name)}</a> <small>${esc(h.note)} · ${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('') : '');
+    + toyHtml(t, ctx) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
   d.addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (b) ctx.load(t.sites[+b.dataset.load]); });
   // The open state stays across a rebuild.
   d.open = !!openToys[file];
@@ -1219,6 +1214,16 @@ function toysFold(file, ctx = STACK) {
   return d;
 }
 const openToys = {};
+// One row per toy: its calls, the values each passes, and Load.
+function toyHtml(t, ctx) {
+  return t.users.map(u => {
+    const mine = t.sites.filter(x => x.id === u.id);
+    return `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
+      + mine.map(x => `${loadable(x, ctx.arg) ? `<button class="w" type="button" data-load="${t.sites.indexOf(x)}">Load</button>` : ''}<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${Object.entries(x.values).map(([k, v]) => `${k} ${show(v)}`).join(' · ')}</div>`).join('') + '</div>';
+  }).join('');
+}
+// One row per own copy: the toy, where the copy sits, its code.
+const copyHtml = hand => hand.map(h => `<div class="cp"><a class="${h.shelf}" href="../${h.id}/" target="_blank">${esc(h.name)}</a> <small>${h.note ? esc(h.note) + ' · ' : ''}${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('');
 // An FX knob that is a module argument: the site key, and the scale from knob to argument.
 const ARG = { thr: ['threshold', 1], bloom: ['strength', 1], vig: ['vig', 1], grain: ['grain', 1], expo: ['exposure', 1], flSize: ['size', 1], hour: ['skHour', 1], clouds: ['skCover', 1], haze: ['hazeD', 0.0008] };
 const nameOf = (file, id) => TOYS[file]?.users.find(u => u.id === id)?.name ?? id;
@@ -1373,7 +1378,7 @@ function checkGlass() {
   touch();
   return { m, share: over / (640 * 360) * 100 };
 }
-seg('mode', v => setMode(v));
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v, b.dataset.t ?? tab); });
 seg('scene', v => { sceneId = v; });
 // weather.js: one value drives the glass and the water together.
 $('wx').addEventListener('input', () => {
@@ -1426,11 +1431,12 @@ const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare']], ['Sky', ['daytim
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
-function setMode(v) {
-  mode = v;
-  for (const x of $('mode').children) x.setAttribute('aria-pressed', String(x.dataset.v === v));
+let tab = ['tune', 'toys', 'copies'].includes(kept.t) ? kept.t : 'tune';
+function setMode(v, t = tab) {
+  mode = v; tab = t;
+  for (const x of $('mode').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x.dataset.v === v && (v !== 'bench' || x.dataset.t === tab)));
   $('pStack').hidden = v !== 'stack'; $('pCheck').hidden = v !== 'check'; $('pBench').hidden = v !== 'bench';
-  localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId }));
+  localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
   history.replaceState(null, '', v === 'bench' ? `?m=${benchId}` : location.pathname);
   if (v === 'bench') benchPanel(); else bar();
   tags(); touch();
@@ -1439,8 +1445,7 @@ const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
 // The bar, the facts line and the picker follow the mode and module.
 function bar() {
   const bench = mode === 'bench', i = ORDER.indexOf(benchId);
-  $('who').innerHTML = bench ? `${modName(benchId)} <small>${i + 1} / ${ORDER.length}</small>` : 'FX lab';
-  for (const b of document.querySelectorAll('[data-step]')) b.hidden = !bench;
+  $('who').innerHTML = `${modName(benchId)} <small>${i + 1} / ${ORDER.length}</small>`;
   let facts;
   if (mode === 'stack') {
     const toys = new Set(Object.values(DATA.files ?? {}).flatMap(f => f.users.map(u => u.id)));
@@ -1456,6 +1461,9 @@ function bar() {
     if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`, plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
   }
   $('head').innerHTML = facts.map(f => `<span>${f}</span>`).join('');
+  const plain = benchId === 'plain', file = plain ? null : TOYS[BENCH[benchId].file];
+  $('nToys').textContent = plain ? new Set(Object.values(DATA.plain ?? {}).flatMap(x => x.users.map(u => u.id))).size : file?.users.length ?? 0;
+  $('nCopies').textContent = plain ? (DATA.plainHand ?? []).length : file?.hand.length ?? 0;
   $('strip').innerHTML = GROUPS.map(([g, ks]) => `<p class="hd">${g}</p>` + ks.map(k => `<button type="button" data-id="${k}" aria-current="${bench && k === benchId}"><span class="nil"></span><span>${modName(k)}</span></button>`).join('')).join('');
 }
 // A picked module opens on the bench.
@@ -1515,16 +1523,37 @@ function plainCard() {
       }
     }
   }
-  const hand = DATA.plainHand ?? [];
-  if (hand.length) {
-    const d = document.createElement('details'); d.className = 'toys';
-    d.innerHTML = `<summary><b>${hand.length}</b> toys compile their own shaders (gl.js)</summary>` + hand.map(h => `<div class="cp"><a class="${h.shelf}" href="../${h.id}/" target="_blank">${esc(h.name)}</a> <small>${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('');
-    card.append(d);
-  }
   return card;
+}
+// Each tab asks one question of the module.
+const NOTES = {
+  tune: 'Move the knobs. A tick marks the value a toy passes; click it to load that toy.',
+  toys: 'Every toy that uses this module, with the values it passes. Load puts a toy\'s values on the picture.',
+  copies: 'Toys that carry their own copy of this code instead of the shared module.',
+};
+function benchList() {
+  const plain = benchId === 'plain', box = document.createElement('div');
+  box.className = 'toys';
+  if (tab === 'copies') {
+    const hand = plain ? DATA.plainHand ?? [] : TOYS[BENCH[benchId].file]?.hand ?? [];
+    box.innerHTML = hand.length ? copyHtml(hand) : '<p class="note">No toy has its own copy.</p>';
+  } else if (plain) {
+    box.innerHTML = Object.entries(DATA.plain ?? {}).map(([file, x]) => `<h3>shared/${esc(file)}</h3>` + x.users.map(u => `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${u.calls.length ? esc(u.calls.join(', ')) : 'through another module'}</small></div>`).join('')).join('');
+  } else {
+    const t = TOYS[BENCH[benchId].file], ctx = benchCtx(benchId);
+    box.innerHTML = t ? toyHtml(t, ctx) : '<p class="note">No toy uses it.</p>';
+    box.addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (b) ctx.load(t.sites[+b.dataset.load]); });
+  }
+  return box;
 }
 function benchPanel() {
   bar();
+  $('benchNote').textContent = NOTES[tab];
+  if (tab !== 'tune') {
+    for (const id of ['benchDay', 'benchCloud', 'benchPf']) $(id).hidden = true;
+    $('benchCard').replaceChildren(benchList());
+    return;
+  }
   if (benchId === 'plain') {
     for (const id of ['benchDay', 'benchCloud', 'benchPf']) $(id).hidden = true;
     $('benchCard').replaceChildren(plainCard());
@@ -1602,8 +1631,6 @@ function benchPanel() {
     card.append(row, ...extra);
     if (note) { const n = document.createElement('p'); n.className = 'note'; n.style.margin = '0 0 4px 86px'; n.style.fontSize = '10.5px'; n.textContent = note; card.append(n); }
   }
-  const fold = toysFold(m.file, ctx);
-  if (fold) card.append(fold);
   $('benchCard').replaceChildren(card);
   $('benchDay').hidden = benchId !== 'daytime';
   $('benchCloud').hidden = benchId !== 'clouds';
