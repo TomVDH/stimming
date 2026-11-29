@@ -83,13 +83,13 @@ void main() {
   col = col * exp(-ext) + uLamp * 0.45 * exp(-uSigma * (0.8 + 0.6 * t)) * (1.0 - exp(-ext));
   // Subsurface: haze and fine bubbles scatter the lamp through the body.
   // Thick paths glow deeper gold; thin ones stay pale.
-  float ss = (0.07 + uHaze * 1.5 + sg * 0.3) * (1.0 - exp(-0.35 * t));
+  float ss = (0.045 + uHaze * 1.5 + sg * 0.3) * (1.0 - exp(-0.35 * t));
   col += uLamp * exp(-uSigma * (0.5 + 0.7 * t)) * ss * (0.8 + 0.4 * lift);
   // Just under the head the beer is full of fine bubbles: a bright, creamy band.
   col += uLamp * exp(-uSigma * 1.2) * 0.35 * smoothstep(LEV(vW.xz) - 0.7, LEV(vW.xz) - 0.02, vW.y);
   // Toward the sides the bowl bends the view off the backlight: deeper, darker gold.
   float sideK = vW.y < LEV(vW.xz) - 0.05 ? smoothstep(0.1, 0.92, c) : 1.0;
-  col *= mix(vec3(0.6, 0.52, 0.4), vec3(1.0), sideK);
+  col *= mix(vec3(0.52, 0.42, 0.24), vec3(1.0), sideK);
   col = col * (1.0 - F) + studio(vW, reflect(-v, n)) * F;
   gl_FragColor = vec4(safe(col), 1.0);
 }`;

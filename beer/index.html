@@ -954,7 +954,7 @@ function setBeer(id) {
   U.uGYb.value = glass.ybot;
   U.uSigma.value.set(...look.sigma);
   // Pale beers read flat by eye; their view path takes a depth gain.
-  beerMesh.material.uniforms.uDepthK.value = lerp(1.15, 1.0, smooth(8, 30, beer.ebc ?? 8));
+  beerMesh.material.uniforms.uDepthK.value = lerp(1.6, 1.0, smooth(8, 30, beer.ebc ?? 8));
   // Malt colour brings body: a little scatter keeps amber beer from reading as tinted glass.
   U.uHaze.value = Math.max(beer.haze, 0.16 * smooth(12, 40, beer.ebc ?? 8));
   glassMesh.geometry.dispose();
