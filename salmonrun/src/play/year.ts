@@ -7,6 +7,7 @@ import { stepAt } from '../keeper/steps.ts';
 import type { YearState } from '../keeper/year.ts';
 import { flow, setFlow } from '../sim/solve.ts';
 import { HEMI, SUN } from '../world/ground.ts';
+import { setMist } from '../water/mist.ts';
 
 export const year = makeYear();
 
@@ -34,6 +35,7 @@ function light(s: YearState, dt = 0): void {
   SUN.intensity = 1.3 * d.level * (1 - 0.65 * cloud);
   HEMI.color.copy(tint.setRGB(d.ambient[0], d.ambient[1], d.ambient[2])).lerp(tint.setRGB(0.55, 0.6, 0.58), 0.5 + 0.4 * cloud);
   HEMI.intensity = 1.5 * (0.35 + 0.65 * d.day);
+  setMist(cloud);
 }
 
 // dt: the simulated seconds since the last call, so the year pauses asleep.

@@ -69,6 +69,8 @@ void main() {
 const FRAG = /* glsl */`
 #include <packing>
 uniform float uTime;
+// How much mist the step holds, 0 to 1.
+uniform float uMist;
 uniform sampler2D uSceneDepth;
 uniform vec2 uRes;
 uniform float uNear;
@@ -93,7 +95,7 @@ void main() {
   float n = mn(p + vec2(t, -t * 0.6)) * 0.55 + mn(p * 2.3 - vec2(t * 1.7, t)) * 0.3 + mn(p * 5.1 + t * 2.0) * 0.15;
   // Each card fades to nothing at its edges.
   float edge = (1.0 - smoothstep(0.25, 0.5, abs(vUv.x - 0.5))) * (1.0 - smoothstep(0.2, 0.5, abs(vUv.y - 0.5)));
-  float a = smoothstep(0.55, 0.92, n) * edge * vEdge * 0.22;
+  float a = uMist * smoothstep(0.55, 0.92, n) * edge * vEdge * 0.22;
   // Soft where the mist meets the bank or a log.
   float scene = perspectiveDepthToViewZ(texture(uSceneDepth, gl_FragCoord.xy / uRes).x, uNear, uFar);
   a *= smoothstep(0.0, 0.6, vViewZ - scene);
@@ -110,6 +112,7 @@ const mat = new ShaderMaterial({
   fragmentShader: FRAG,
   uniforms: {
     uTime: timeU,
+    uMist: { value: 0 },
     uSize: { value: [LENGTH, WIDTH] },
     uSpan: { value: SPAN },
     uSceneDepth: { value: under.depthTexture },
@@ -124,6 +127,8 @@ const mat = new ShaderMaterial({
   side: DoubleSide,
 });
 const mist = new Mesh(geo, mat);
+// The step's weather sets the mist: none on a clear summer day.
+export function setMist(k: number): void { mat.uniforms.uMist.value = k; }
 // The shader places every card, so the CPU bounds are wrong.
 mist.frustumCulled = false;
 mist.renderOrder = 3;

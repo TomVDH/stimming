@@ -262,16 +262,16 @@ The water shader (`surface.frag.glsl`) pastes `WATER` from `shared/water.js` and
 | Refraction | The bed read at a screen offset from the surface normal; a ray that lands above the water keeps the straight one |
 | Ripples | The dye's streaks as surface relief, carried by the fine flow, never reset; a fine chop on top stirs in time only. Faster water is rougher. |
 | Dye | New dye from time-varying noise at the shore, boulder tops and inflow; the fine flow's shear and eddies draw it into streaks, seams and curls |
-| Mirror | Dark forest at the horizon, overcast sky above; a soft sun glint |
+| Mirror | Dark forest at the horizon, overcast sky above, and overhead a canopy of dark crowns with bright gaps; the ripples carry it. The mirror never drops under 3.5 %, so the canopy shows from above; a soft sun glint |
 | Foam | Cream tannin foam in the dye's g channel: fed in clumps by the solve's foam cover, never past the local supply, carried off in trails that fade over about 25 s. Up to 9000 flecks (`water/foam.ts`) ride the readback flow on top. |
-| Mist | 14 soft cards (`water/mist.ts`) drift down the channel 0.2 to 0.9 m above the water; the shader moves them; soft where they meet the bank |
-| Shore | The last 2.5 cm of water fade into the wet bed |
+| Mist | 14 soft cards (`water/mist.ts`) drift down the channel 0.2 to 0.9 m above the water; the shader moves them; soft where they meet the bank. The step's weather sets how much: none in summer, most on the misty return. |
+| Shore | Water thinner than 3 cm along the view fades into the bed, per pixel from the depth texture, so the edge never steps with the grid |
 
 ## Bank and forest
 
 | Part | How |
 |---|---|
-| Ground | Vertex colours: gravel and mud under water; moss near the water, needle duff up the bank; a dark splash line; grey boulders with moss caps when dry. A fine colour grain and a bump in the shader. |
+| Ground | Vertex colours: gravel and mud below the waterline, moss near the water, needle duff up the bank, a dark splash line; bed and bank blend by height over 16 cm with a noisy edge. Grey boulders with moss caps when dry. A fine colour grain and a bump in the shader; grey (gravel) ground takes a pebble pattern and a pebble bump. |
 | Valley | A 120 m skirt at 1 m cells carries the banks past the grid; the sides climb steeply. Inside the grid it drops 3 m out of sight. |
 | Step logs | One across each step. Its top stands 22 cm above the still pool, so the running creek pours over its middle. |
 | Ferns, trees | Placed from a fixed seed, out of the water and clear of the bank under the camera |

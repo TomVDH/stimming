@@ -46,11 +46,15 @@ vec3 ramp(float t) {
   return mix(c3, c4, t * 4.0 - 3.0);
 }
 
-// The mirror: dark forest at the horizon, overcast sky above.
+// The mirror: dark forest at the horizon, overcast sky above,
+// and overhead the canopy: dark crowns of cedar and hemlock with bright gaps.
 vec3 sky(vec3 r) {
   vec3 forest = vec3(0.018, 0.026, 0.017);
-  vec3 cloud = vec3(0.42, 0.44, 0.41);
-  return mix(forest, cloud, smoothstep(0.08, 0.55, r.y));
+  vec3 cloud = vec3(0.5, 0.53, 0.5);
+  vec3 c = mix(forest, cloud, smoothstep(0.08, 0.55, r.y));
+  vec2 q = r.xz / max(r.y, 0.2) * 1.6;
+  float crowns = smoothstep(0.38, 0.62, wtNoised(q).x * 0.6 + wtNoised(q * 2.7 + 3.1).x * 0.4);
+  return mix(c, forest * 1.4, crowns * 0.85 * smoothstep(0.25, 0.7, r.y));
 }
 
 // The ray distance to the bed at a screen point.
@@ -60,7 +64,7 @@ float bedDist(vec2 uv, float cosView) {
 }
 
 void main() {
-  if (vH < 0.004) discard;
+  if (vH < 0.001) discard;
   vec3 toEye = cameraPosition - vWorld;
   float dist = length(toEye);
   vec3 d = -toEye / dist;
@@ -123,7 +127,8 @@ void main() {
     // The surface mirror and the sun's glint on it.
     vec3 r = reflect(d, n);
     r.y = abs(r.y);
-    float F = wtFresnel(d, n);
+    // Dark tannin water makes a strong mirror; a floor of 3.5 % keeps the canopy in it from above.
+    float F = max(wtFresnel(d, n), 0.035);
     c = mix(under, sky(r), F) + uSunColor * wtGlint(r, uSun, sig2, 0.06) * F * 1.2;
 
     // A faint film of bubbles marks the streaks and the seams between currents.
@@ -133,8 +138,9 @@ void main() {
     vec3 foamCol = vec3(0.5, 0.43, 0.3) * (0.55 + 0.45 * max(dot(n, uSun), 0.0));
     c = mix(c, foamCol, lace * 0.92);
 
-    // The shore: the last centimetres fade into the wet bed.
-    a = smoothstep(0.0, 0.025, vH);
+    // The shore: water thinner than 3 cm along the view fades into the wet bed.
+    // The depth texture gives this per pixel, so the edge never steps with the grid.
+    a = smoothstep(0.0, 0.03, path);
   } else {
     float t = uMode == 1 ? vH / 1.2 : uMode == 2 ? speed / 2.0 : speed / sqrt(9.81 * max(vH, 0.004)) / 1.6;
     c = ramp(t);

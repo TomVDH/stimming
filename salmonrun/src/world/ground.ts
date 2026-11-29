@@ -45,24 +45,25 @@ scene.add(HEMI, SUN);
 const noise = createNoise2D(() => 0.37);
 const gravel = new Color(0x7d7060), spawnGravel = new Color(0x8f826d), stone = new Color(0x5e5c54), mud = new Color(0x3a3024);
 const moss = new Color(0x4d6a26), deepMoss = new Color(0x34501c), duff = new Color(0x5a4532), litter = new Color(0x6b4e30);
-const c = new Color(), t = new Color();
+const c = new Color(), t = new Color(), w = new Color();
 
 // The ground colour at a point; xs, ys in grid metres, b the height.
 // sub: the first water depth there; rock: the boulder share.
 function groundColour(xs: number, ys: number, b: number, sub: number, rock: number): Color {
   const n = 0.5 + 0.5 * noise(xs * 0.35, ys * 0.35), m = 0.5 + 0.5 * noise(xs * 1.7 + 9, ys * 1.7);
   const above = b - (valley(ys) - 0.14);
-  if (sub > 0) {
-    // Gravel in the shallows; darker in the pools.
-    c.copy(gravel).lerp(mud, Math.min(1, sub * 1.2) * 0.6 + 0.2 * m);
-  } else {
-    // Moss near the water and in the hollows; needle duff up the bank.
-    c.copy(moss).lerp(deepMoss, m);
-    t.copy(duff).lerp(litter, m);
-    c.lerp(t, Math.min(1, Math.max(0, (above - 0.6) * 0.9 + (n - 0.5) * 1.2)));
-    // The splash line: dark wet mud just above the water.
-    c.lerp(mud, Math.max(0, 1 - above / 0.22) * 0.85);
-  }
+  // The bed: gravel in the shallows, darker mud in the pools.
+  w.copy(gravel).lerp(mud, Math.min(1, Math.max(0, -above) * 1.2) * 0.6 + 0.2 * m);
+  // The bank: moss near the water and in the hollows, needle duff up the slope.
+  c.copy(moss).lerp(deepMoss, m);
+  t.copy(duff).lerp(litter, m);
+  c.lerp(t, Math.min(1, Math.max(0, (above - 0.6) * 0.9 + (n - 0.5) * 1.2)));
+  // The splash line: dark wet mud just above the water.
+  c.lerp(mud, Math.max(0, 1 - (above - 0.05) / 0.25) * 0.7);
+  // Bed to bank by height, with a noisy edge, so no cell grid shows.
+  const j = (n - 0.5) * 0.12 + (m - 0.5) * 0.05;
+  const k = Math.min(1, Math.max(0, (above + 0.02 - j) / 0.16));
+  c.lerp(w, 1 - k * k * (3 - 2 * k));
   // Boulders are grey; dry ones carry a moss cap.
   if (rock > 0.05) {
     t.copy(stone).lerp(moss, sub > 0 ? 0 : 0.45 * m);
@@ -71,12 +72,18 @@ function groundColour(xs: number, ys: number, b: number, sub: number, rock: numb
   return c;
 }
 
+// Gravel and mud have little colour; moss and duff have more.
+// The grey parts of the ground take a pebble pattern and a pebble bump.
+const PEBBLE = 'smoothstep(0.09, 0.03, max(max(vColor.r, vColor.g), vColor.b) - min(min(vColor.r, vColor.g), vColor.b))';
 const GROUND_COLOUR = `
 float g = dFbm(P.xz * 2.2);
 diffuseColor.rgb *= 0.72 + 0.56 * g;
 // Fine moss and grit grain.
-diffuseColor.rgb *= 0.88 + 0.24 * dNoise(P.xz * 23.0);`;
-const GROUND_HEIGHT = '0.012 * dFbm(P.xz * 9.0) + 0.004 * dNoise(P.xz * 37.0)';
+diffuseColor.rgb *= 0.88 + 0.24 * dNoise(P.xz * 23.0);
+// Pebbles: light stones with dark gaps between them.
+float stones = smoothstep(0.35, 0.65, dNoise(P.xz * 26.0)) * 0.6 + smoothstep(0.4, 0.7, dNoise(P.xz * 61.0 + 7.0)) * 0.4;
+diffuseColor.rgb *= mix(1.0, 0.62 + 0.7 * stones, ${PEBBLE});`;
+const GROUND_HEIGHT = `0.012 * dFbm(P.xz * 9.0) + 0.004 * dNoise(P.xz * 37.0) + ${PEBBLE} * 0.012 * dNoise(P.xz * 26.0)`;
 
 // Redd ovals: the pale cleaned gravel a female digs, one byte per cell.
 // play/tally.ts writes it; the ground lightens where it is set.
