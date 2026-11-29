@@ -2,7 +2,7 @@
 
 Workbench for the shared modules against the toys that use them. `noindex`. Plan: `docs/plans/modulelab.md`. Bean: `stimming-eard`.
 
-- Glow, grade and output run on one test scene. A tab shows one module's knobs; each module switches on and off on the picture.
+- Glow, grade and output run on one test scene. The Daytime tab draws its own street scene from `dayAt()`, with the same post chain. A tab shows one module's knobs; each module switches on and off on the picture.
 - Each slider carries a tick per toy at the value that toy passes. Blue is the main shelf. Red runs past the slider. A click on a tick loads that toy's values.
 - Own copies list the toys that keep their own code for the module, with file, line and source.
 - `data.json` comes from `node tools/stackaudit.mjs --write`. Never edit it by hand.

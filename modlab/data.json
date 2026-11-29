@@ -2094,6 +2094,214 @@
      "code": "vec3 aces(vec3 c) {\nconst mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));\nconst mat3 OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));"
     }
    ]
+  },
+  "daytime": {
+   "file": "daytime.js",
+   "users": [
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "wires",
+     "module": "daytime",
+     "file": "wires/main.js",
+     "line": 9,
+     "values": {
+      "clock": true,
+      "tau": 0.6,
+      "wrap": {
+       "expr": "true"
+      },
+      "presets": [],
+      "local": true,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
+     "id": "foghorn",
+     "module": "daytime",
+     "file": "foghorn/main.js",
+     "line": 7,
+     "values": {
+      "clock": false,
+      "presets": [
+       "dawn",
+       "dusk",
+       "night"
+      ],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
+     "id": "jethover",
+     "module": "daytime",
+     "file": "jethover/main.js",
+     "line": 9,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "HOURS[time0]"
+      },
+      "tau": 0.6,
+      "presets": [
+       "dawn",
+       "day",
+       "dusk",
+       "night"
+      ],
+      "local": false,
+      "dayAt": false,
+      "photocell": false
+     }
+    },
+    {
+     "id": "jethover",
+     "module": "daytime",
+     "file": "jethover/scene.js",
+     "line": 5,
+     "values": {
+      "clock": false,
+      "presets": [
+       "dawn",
+       "day",
+       "dusk",
+       "night"
+      ],
+      "local": false,
+      "dayAt": false,
+      "photocell": false
+     }
+    },
+    {
+     "id": "rosewindow",
+     "module": "daytime",
+     "file": "rosewindow/main.js",
+     "line": 7,
+     "values": {
+      "clock": false,
+      "presets": [
+       "day"
+      ],
+      "local": true,
+      "dayAt": true,
+      "photocell": false
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "walker/index.html",
+     "line": 439,
+     "code": "const bandColour = k => skyAt((k + 0.5) / BANDS);\nfor (let k = 0; k < BANDS; k++) {\nconst y0 = Math.floor(horizonY * bandEdge(k)), y1 = Math.ceil(horizonY * bandEdge(k + 1));"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "carwash/index.html",
+     "line": 3192,
+     "code": "const sky = skyAt(1.5);\nfor (const k of ['zen', 'mid', 'band', 'anti']) sky[k] = sky[k].map(x => x * 1.0);\nconst noon = skyAt(12.5);"
+    },
+    {
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "observatory/src/core/opening.ts",
+     "line": 83,
+     "code": "sunAlt(): number;\n// 1 at the start, 0 at full night.\n// It is linear in the sun's altitude."
+    },
+    {
+     "id": "railgun",
+     "name": "Railgun",
+     "shelf": "main",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "railgun/src/play/reset.ts",
+     "line": 60,
+     "code": "skyAt(H + i * Math.PI * 2 / N);\nfor (const k of SHUT_V) m[k].addScaledVector(U[k].value as THREE.Vector3, 1 / N);\nfor (const k of SHUT_S) m[k] += U[k].value / N;"
+    },
+    {
+     "id": "breakers",
+     "name": "Breakers",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "breakers/index.html",
+     "line": 146,
+     "code": "let gl = null, set = null, vao = null, sky = skyAt(HOUR);\nconst rings = [];\nlet lastInput = 0, visible = true, raf = 0, clock = 0, ambFrozen = false, last = performance.now();"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "eastvan/index.html",
+     "line": 86,
+     "code": "function skyAt(v) {\nlet i = 1;\nwhile (i < SKY.length - 1 && SKY[i][0] < v) i++;"
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "gasgiant/post.js",
+     "line": 21,
+     "code": "vec3 sky = skyAt(uCam, rd, altOf(uCam));\no = vec4(sky * (1.0 - cl.a) + cl.rgb, 1.0);\n}`;"
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "shiplaunch/main.js",
+     "line": 37,
+     "code": "const PAL = skyAt(17.3);\n\n/* ---------- state ---------- */"
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "spillway/shaders.js",
+     "line": 251,
+     "code": "vec3 skyAt(vec3 d) {\nreturn skDusk(d, uSun, uSkyCol, uSkyCol * vec3(1.25, 1.12, 0.95), vec3(1.0, 0.78, 0.55), uSkyCol * vec3(1.05, 1.08, 1.1));\n}"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "tornado/main.js",
+     "line": 1910,
+     "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
+    }
+   ]
   }
  }
 }

@@ -1,6 +1,6 @@
 # Module lab: tune each shared module against the toys that use it
 
-Status: active, steps 1 to 3 built · Bean: `stimming-eard`
+Status: active, steps 1 to 4 built · Bean: `stimming-eard`
 Data: [inventory-stack.md](../inventory-stack.md).
 
 ## Goal
@@ -36,11 +36,11 @@ One step at a time, each shown to Tom before the next.
 1. Done: the value reader in `tools/stackaudit.mjs`, for `glow.js`, `grade.js` and `output.js`.
 2. Done: `modlab/` draws glow, grade and output on one test scene, with users and coverage ticks.
 3. Done: the copies list on those three tabs.
-4. The `daytime.js` card.
+4. Done: the Daytime tab. A street scene from `dayAt()`: sky, sun, moon, stars, key light, six lamps on `photocell()`. Preset buttons ease the hour with `dayClock()`; Now reads `localHour()`.
 5. The other new cards, then the plain-module rows.
 
 ## Open for Tom
 
 1. Settled: a new `modlab/`.
-2. First modules: `glow`, `grade`, `output` are built, with copies. Next: `daytime.js`?
+2. Built: `glow`, `grade`, `output`, `daytime`. Next: `clouds.js`, `smoke.js`, `precipfield.js`, then the plain-module rows.
 3. A tweak in the lab is a lab value only. A new default in a module goes through its own bean and Tom's yes, per `shared/AGENTS.md`. Keep that rule?

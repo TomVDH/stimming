@@ -102,7 +102,7 @@ const HAND = [
   { module: 'output.js', use: /shared\/(output|environment)\.js|OUTPUT/, own: /\bvec3\s+(aces|acesFilm|ACESFilm|tonemap|toneMap)\w*\s*\(/i, note: 'copies an ACES curve in GLSL' },
   { module: 'sky.js', use: /shared\/(sky|daytime|environment)\.js/, own: /rayleigh|\bmiePhase|\bbetaR\b|\bbetaM\b/i, note: 'copies Rayleigh or Mie sky maths' },
   { module: 'smoke.js / fire.js', use: /shared\/(smoke|fire|clouds)\.js/, own: /henyey|\bhgPhase|\bphaseHG|powder\s*\(/i, note: 'copies a Henyey-Greenstein or powder term' },
-  { module: 'daytime.js', use: /shared\/daytime\.js/, own: /sunElev|sunAlt|solarElev|\bhourOfDay\b|\bdayFrac\b|\btimeOfDay\b/, note: 'runs its own time of day or sun' },
+  { module: 'daytime.js', use: /shared\/daytime\.js/, own: /sunElev|sunAlt|solarElev|\bhourOfDay\b|\bdayFrac\b|\btimeOfDay\b|\bskyAt\(/, note: 'runs its own time of day, or skyAt() alone' },
   { module: 'glow.js bloomChain', use: /shared\/(glow|environment)\.js/, own: /(bloom|glow)\w*(Fbo|Fb|Target|Mips?|Chain|Blur|Down|Up)\w*\s*=|function\s+\w*(bloom|Bloom)\w*\s*\(/, note: 'builds its own bloom (raw WebGL2)', gl: true },
   { module: 'grade.js', use: /shared\/(grade|environment)\.js/, own: /float\s+(grain|vignette|vig)\w*\s*\(|vec3\s+grade\w*\s*\(/, note: 'grades or vignettes in its own shader', gl: true },
   { module: 'precip.js / precipfield.js', use: /shared\/(precip|precipfield|environment)\.js/, own: /rainStreak|snowflake|\bsnowFall|\bprecip\w*\s*[(=]/i, note: 'draws its own rain or snow' },
@@ -151,10 +151,24 @@ const SITES = [
     return a && a.length >= 3 ? { curve: m[1] ? 'ouFilmAces' : 'ouFilm', exposure: num(a[1]) } : null;
   } },
 ];
+// daytime.js presets, to read HOURS.name as a number.
+const HOURS = { dawn: 6.2, day: 12.5, afternoon: 16, golden: 18.3, dusk: 19.3, blue: 20.6, night: 23 };
+const hourOf = v => (typeof v === 'object' && /^HOURS\.(\w+)$/.test(v.expr) ? HOURS[v.expr.slice(6)] ?? v : v);
+// One daytime site per file: the clock's settings, the presets named, the local clock.
+function daySite(t) {
+  if (!/shared\/daytime\.js/.test(t)) return null;
+  const c = t.match(/\bdayClock\(\s*\{([^}]*)\}/);
+  const v = c ? objArgs(c[1]) : {};
+  if ('hour' in v) v.hour = hourOf(v.hour);
+  const presets = Object.keys(HOURS).filter(k => new RegExp(`HOURS\\.${k}\\b|['"]${k}['"]`).test(t));
+  return { clock: !!c, ...v, presets, local: /\blocalHour\(/.test(t), dayAt: /\bdayAt\(/.test(t), photocell: /\bphotocell\(/.test(t) };
+}
 function sites(files) {
   const out = [];
   for (const f of files) {
     const t = read(f);
+    const ds = daySite(t);
+    if (ds && (ds.clock || ds.presets.length || ds.local || ds.dayAt)) out.push({ module: 'daytime', file: f, line: (t.slice(0, t.search(/shared\/daytime\.js/)).split('\n').length), values: ds });
     for (const s of SITES) for (const m of t.matchAll(s.re)) {
       const v = s.read(m, t);
       if (v) out.push({ module: s.module, file: f, line: t.slice(0, m.index).split('\n').length, values: v });
@@ -252,7 +266,7 @@ const out = {
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
 // modlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
-const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' } };
+const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
   const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {

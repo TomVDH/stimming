@@ -27,8 +27,8 @@
    "stim.js",
    "toys.json"
   ],
-  "bytes": 627197,
-  "gzip": 341591
+  "bytes": 628624,
+  "gzip": 342045
  },
  "totals": {
   "toys": 176,
@@ -96,17 +96,17 @@
    "stim.js whenVisible()": 35,
    "output.js": 17,
    "stim.js fitCanvas()/pixelRatio()": 14,
+   "daytime.js": 10,
    "smoke.js / fire.js": 9,
    "glow.js bloomChain": 5,
    "precip.js / precipfield.js": 4,
    "sky.js": 4,
    "grade.js": 2,
-   "water.js": 2,
-   "daytime.js": 1
+   "water.js": 2
   },
   "gaps": {
    "voices.js (synth voices)": 125,
-   "pointer.js (tap, drag, hold)": 109,
+   "pointer.js (tap, drag, hold)": 108,
    "noise.js (GLSL noise)": 91,
    "dispose kit (three.js leave)": 62,
    "bloomPass (three.js bloom)": 50,
@@ -1599,6 +1599,13 @@
      "file": "walker/index.html",
      "line": 586,
      "code": "// Rayleigh tints it blue by day; the scale comes from how much it hides.\nfloat Eh = max(d.y, 0.0) / FH;\nfloat strata = 0.7 + 0.6 * fbm(vec2(atan(d.x, -d.z) / FH * 0.5 + uTime * 0.004, Eh * 16.0));"
+    },
+    {
+     "module": "daytime.js",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "walker/index.html",
+     "line": 439,
+     "code": "const bandColour = k => skyAt((k + 0.5) / BANDS);\nfor (let k = 0; k < BANDS; k++) {\nconst y0 = Math.floor(horizonY * bandEdge(k)), y1 = Math.ceil(horizonY * bandEdge(k + 1));"
     }
    ],
    "gaps": [
@@ -3161,6 +3168,13 @@
      "file": "railgun/src/play/ambient.ts",
      "line": 326,
      "code": "// It follows aerialFrom() in the AIR chunk: Rayleigh and the dusty Mie.\n// Additive glows scale by it, so they fade with distance like the ranges.\nfunction ambT(P: THREE.Vector3) {"
+    },
+    {
+     "module": "daytime.js",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "railgun/src/play/reset.ts",
+     "line": 60,
+     "code": "skyAt(H + i * Math.PI * 2 / N);\nfor (const k of SHUT_V) m[k].addScaledVector(U[k].value as THREE.Vector3, 1 / N);\nfor (const k of SHUT_S) m[k] += U[k].value / N;"
     }
    ],
    "gaps": [
@@ -4861,7 +4875,7 @@
     },
     {
      "module": "daytime.js",
-     "note": "runs its own time of day or sun",
+     "note": "runs its own time of day, or skyAt() alone",
      "file": "observatory/src/core/opening.ts",
      "line": 83,
      "code": "sunAlt(): number;\n// 1 at the start, 0 at full night.\n// It is linear in the sun's altitude."
@@ -5240,6 +5254,13 @@
      "file": "tornado/funnel.js",
      "line": 377,
      "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
+    },
+    {
+     "module": "daytime.js",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "tornado/main.js",
+     "line": 1910,
+     "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     }
    ],
    "gaps": [
@@ -5418,6 +5439,13 @@
      "file": "carwash/index.html",
      "line": 198,
      "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+    },
+    {
+     "module": "daytime.js",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "carwash/index.html",
+     "line": 3192,
+     "code": "const sky = skyAt(1.5);\nfor (const k of ['zen', 'mid', 'band', 'anti']) sky[k] = sky[k].map(x => x * 1.0);\nconst noon = skyAt(12.5);"
     }
    ],
    "gaps": [
@@ -5617,6 +5645,22 @@
    "gaps": [],
    "sites": [
     {
+     "module": "daytime",
+     "file": "wires/main.js",
+     "line": 9,
+     "values": {
+      "clock": true,
+      "tau": 0.6,
+      "wrap": {
+       "expr": "true"
+      },
+      "presets": [],
+      "local": true,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
      "module": "glow",
      "file": "wires/main.js",
      "line": 2161,
@@ -5739,29 +5783,29 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 73749,
-    "ownGzip": 25614,
+    "own": 59723,
+    "ownGzip": 21819,
     "sharedExtra": 22774,
-    "total": 96523,
+    "total": 82497,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "main.js",
-      18243
+      18112
      ],
      [
       "algos.js",
       16961
      ],
      [
-      "algorithm-tray.js",
-      12831
-     ],
-     [
       "sound.js",
       8312
+     ],
+     [
+      "render.js",
+      7524
      ]
     ]
    },
@@ -5801,9 +5845,7 @@
     "shell": true
    },
    "handRolled": [],
-   "gaps": [
-    "pointer.js (tap, drag, hold)"
-   ],
+   "gaps": [],
    "sites": [
     {
      "module": "glow",
@@ -6976,7 +7018,15 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "daytime.js",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "breakers/index.html",
+     "line": 146,
+     "code": "let gl = null, set = null, vao = null, sky = skyAt(HOUR);\nconst rings = [];\nlet lastInput = 0, visible = true, raf = 0, clock = 0, ambFrozen = false, last = performance.now();"
+    }
+   ],
    "gaps": [],
    "sites": []
   },
@@ -8678,6 +8728,13 @@
      "file": "eastvan/kit.js",
      "line": 8,
      "code": "export const lin = c => new THREE.Color().setRGB(...linFit(c[0], c[1], c[2]));\n\n// Paints a geometry: one colour on every vertex."
+    },
+    {
+     "module": "daytime.js",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "eastvan/index.html",
+     "line": 86,
+     "code": "function skyAt(v) {\nlet i = 1;\nwhile (i < SKY.length - 1 && SKY[i][0] < v) i++;"
     }
    ],
    "gaps": [
@@ -9086,7 +9143,24 @@
    "gaps": [
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [
+    {
+     "module": "daytime",
+     "file": "foghorn/main.js",
+     "line": 7,
+     "values": {
+      "clock": false,
+      "presets": [
+       "dawn",
+       "dusk",
+       "night"
+      ],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    }
+   ]
   },
   {
    "id": "forge",
@@ -9350,6 +9424,13 @@
      "file": "gasgiant/main.js",
      "line": 423,
      "code": "const dpr = TUNE.pix === 'native' ? (window.devicePixelRatio || 1) : D.dpr(w, h);\nW = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));\ncanvas.width = W; canvas.height = H;"
+    },
+    {
+     "module": "daytime.js",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "gasgiant/post.js",
+     "line": 21,
+     "code": "vec3 sky = skyAt(uCam, rd, altOf(uCam));\no = vec4(sky * (1.0 - cl.a) + cl.rgb, 1.0);\n}`;"
     }
    ],
    "gaps": [
@@ -10835,7 +10916,46 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [
+    {
+     "module": "daytime",
+     "file": "jethover/main.js",
+     "line": 9,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "HOURS[time0]"
+      },
+      "tau": 0.6,
+      "presets": [
+       "dawn",
+       "day",
+       "dusk",
+       "night"
+      ],
+      "local": false,
+      "dayAt": false,
+      "photocell": false
+     }
+    },
+    {
+     "module": "daytime",
+     "file": "jethover/scene.js",
+     "line": 5,
+     "values": {
+      "clock": false,
+      "presets": [
+       "dawn",
+       "day",
+       "dusk",
+       "night"
+      ],
+      "local": false,
+      "dayAt": false,
+      "photocell": false
+     }
+    }
+   ]
   },
   {
    "id": "lanterns",
@@ -12314,6 +12434,20 @@
    ],
    "sites": [
     {
+     "module": "daytime",
+     "file": "rosewindow/main.js",
+     "line": 7,
+     "values": {
+      "clock": false,
+      "presets": [
+       "day"
+      ],
+      "local": true,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
      "module": "glow",
      "file": "rosewindow/render.js",
      "line": 204,
@@ -12551,7 +12685,15 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "daytime.js",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "shiplaunch/main.js",
+     "line": 37,
+     "code": "const PAL = skyAt(17.3);\n\n/* ---------- state ---------- */"
+    }
+   ],
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
@@ -12743,7 +12885,15 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "daytime.js",
+     "note": "runs its own time of day, or skyAt() alone",
+     "file": "spillway/shaders.js",
+     "line": 251,
+     "code": "vec3 skyAt(vec3 d) {\nreturn skDusk(d, uSun, uSkyCol, uSkyCol * vec3(1.25, 1.12, 0.95), vec3(1.0, 0.78, 0.55), uSkyCol * vec3(1.05, 1.08, 1.1));\n}"
+    }
+   ],
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
