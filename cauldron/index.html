@@ -1277,7 +1277,15 @@ vec2 sdHole(vec3 p) {
   return ring < d ? vec2(ring, 1.0) : vec2(d, 0.0);
 }
 // An eyeball: it looks along +x, with a slight bulge for the cornea.
-vec2 sdEye(vec3 p) { return vec2(smin(length(p) - 0.065, length(p - vec3(0.032, 0.0, 0.0)) - 0.045, 0.012), 0.0); }
+// An eyeball looking along +x: a cornea bulge in front, an optic nerve and two torn muscle strands behind.
+vec2 sdEye(vec3 p) {
+  float d = smin(length(p) - 0.065, length(p - vec3(0.032, 0.0, 0.0)) - 0.045, 0.012);
+  float n = sdRCone(p, vec3(-0.055, 0.0, 0.0), vec3(-0.082, -0.006, 0.01), 0.016, 0.012);
+  n = min(n, sdRCone(p, vec3(-0.035, 0.05, 0.01), vec3(-0.07, 0.058, 0.03), 0.007, 0.004));
+  n = min(n, sdRCone(p, vec3(-0.03, -0.045, -0.035), vec3(-0.062, -0.06, -0.05), 0.006, 0.0035));
+  n = smin(n, d, 0.012);
+  return n < d - 0.001 ? vec2(n, 1.0) : vec2(d, 0.0);
+}
 // A toadstool, upright: a domed cap over gills, on a short stem. s swells the cap.
 vec2 sdToad(vec3 p, float s) {
   float cap = max(sdEll(p - vec3(0.0, 0.02, 0.0), vec3(0.13, 0.08, 0.13) + s * 1.5), -(p.y - 0.02));
@@ -3005,16 +3013,27 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
   } else if (k == 30) {
     // Eyeball: wet white, red veins at the back, a green iris and a black pupil.
     vec3 q = normalize(p);
-    float a = q.x;
-    c = lch(0.95, 0.02, 80.0);
-    float vn = abs(noise2(vec2(atan(q.z, q.y) * 5.0, a * 7.0) + sd) - 0.5);
-    c = mix(c, lch(0.55, 0.17, 25.0), smoothstep(0.05, 0.015, vn) * smoothstep(0.55, -0.2, a) * 0.85);
-    vec3 iris = lch(0.6, 0.13, 135.0) * (0.75 + 0.5 * noise2(vec2(atan(q.z, q.y) * 12.0, 0.0)));
+    float a = q.x, ang = atan(q.z, q.y);
+    // The white warms to a pink-yellow toward the back.
+    c = mix(lch(0.95, 0.02, 80.0), lch(0.85, 0.06, 40.0), smoothstep(0.2, -0.8, a));
+    // Branching veins that thin out toward the iris.
+    float vn = abs(noise2(vec2(ang * 5.0, a * 7.0) + sd) - 0.5), vf = abs(noise2(vec2(ang * 11.0, a * 15.0) + sd * 2.0) - 0.5);
+    c = mix(c, lch(0.5, 0.17, 25.0), smoothstep(0.05, 0.015, vn) * smoothstep(0.6, -0.2, a) * 0.85);
+    c = mix(c, lch(0.58, 0.14, 25.0), smoothstep(0.03, 0.01, vf) * smoothstep(0.75, 0.2, a) * 0.6);
+    // The iris: radial fibres, a pale ring round the pupil, a dark rim at its edge.
+    float fib = noise2(vec2(ang * 18.0, a * 40.0));
+    vec3 iris = lch(0.58, 0.13, 135.0) * (0.7 + 0.55 * fib);
+    iris = mix(iris, lch(0.72, 0.11, 95.0), smoothstep(0.955, 0.965, a) * smoothstep(0.978, 0.97, a) * 0.8);
     iris = mix(iris, lch(0.86, 0.02, 240.0), cook);
-    c = mix(c, iris, smoothstep(0.86, 0.88, a));
-    c = mix(c, lch(0.32, 0.08, 150.0), smoothstep(0.86, 0.88, a) * smoothstep(0.9, 0.87, a));
+    c = mix(c, iris, smoothstep(0.86, 0.875, a));
+    c = mix(c, lch(0.25, 0.07, 150.0), smoothstep(0.86, 0.875, a) * smoothstep(0.895, 0.875, a));
     c = mix(c, mix(vec3(0.003), lch(0.72, 0.01, 240.0), cook), smoothstep(0.975, 0.98, a));
-    rough = 0.05;
+    rough = 0.04;
+    if (m > 0.5) {
+      // Nerve and muscle: raw pink, darker at the torn ends.
+      c = mix(lch(0.62, 0.12, 20.0), lch(0.4, 0.12, 15.0), smoothstep(-0.06, -0.08, p.x));
+      rough = 0.25;
+    }
   } else if (k == 31) {
     // Toadstool: a red cap with white flecks, pale gills and stem.
     c = lch(0.55, 0.21, 29.0) * (0.94 + 0.1 * wob);
