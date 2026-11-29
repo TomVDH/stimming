@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:06:21Z
-updated_at: 2026-11-29T05:10:16Z
+updated_at: 2026-11-29T05:11:08Z
 parent: stimming-vxno
 ---
 
@@ -45,3 +45,9 @@ Before: 24 frames, median 52 ms, max 103 ms. After: 72 frames, median 37 ms, max
 3. The per-sample light (light taps, shafts) in the march.
 
 Tom, 2026-11-28: change 1 judged live, "Yes, commit it".
+
+## S tier (Tom, 2026-11-28)
+
+"this is also an S tier toy -- so it can have more usage of space". The budget is up to 10 MB; the toy is 232 KB now. Space buys bakes: shipped volumes and GPU-side caches that replace live noise.
+
+Each lit march sample reads the density 5 times: once, then 4 light taps (`lightOD`). A baked light volume round the eye, renewed in slices, makes the 4 taps one read.

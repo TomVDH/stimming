@@ -11,6 +11,7 @@
 | Sound | Yes |
 | Legacy build | No |
 | Signed off | No |
+| Size | S tier (Tom, 2026-11-28): up to 10 MB |
 
 ## Idea
 
