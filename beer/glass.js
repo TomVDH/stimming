@@ -47,12 +47,12 @@ export function glassMaterials(env, u) {
   const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.1, side: THREE.DoubleSide,
     attenuationColor: new THREE.Color(0.9, 0.95, 0.93), attenuationDistance: 10 });
   // The wall trace's controls, shared by the shell and the foot.
-  const trace = { uTrace: { value: 0.48 }, uBehind: { value: 9.1 }, uGtDs: { value: 0.14 }, uRimLoc: { value: 1 }, uEnvCut: { value: 0.6 } };
+  const trace = { uTrace: { value: 0.48 }, uBehind: { value: 9.1 }, uGtDs: { value: 0.14 }, uRimLoc: { value: 0 }, uEnvCut: { value: 0 }, uEnvSoft: { value: 0.04 } };
   if (u) wetWall(shell, u);
   // The foot and the stem are solid, clear glass.
   const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 2, envMapIntensity: 1.02, attenuationDistance: 44 });
   // The studio turn sets where the softboxes lie on the bowl.
-  for (const m of [shell, solid]) m.envMapRotation.y = -0.4;
+  for (const m of [shell, solid]) m.envMapRotation.y = 0;
   if (u) {
     const wet = shell.onBeforeCompile;
     shell.onBeforeCompile = sh => { wet(sh); traceWall(sh, u, trace); };
@@ -68,7 +68,7 @@ export function glassMaterials(env, u) {
 // The profile texture holds the outer and inner radius and their slopes.
 const TRACE = `
 uniform sampler2D uGP;
-uniform float uGH, uGtYb, uTrace, uBehind, uGtDs, uRimLoc, uEnvCut;
+uniform float uGH, uGtYb, uTrace, uBehind, uGtDs, uRimLoc, uEnvCut, uEnvSoft;
 vec4 gtProf(float y) { return texture2D(uGP, vec2(y / 26.0, 0.5)); }
 // True where a point in the glass frame lies in the glass.
 bool gtIn(vec3 p) {
@@ -166,6 +166,10 @@ function traceWall(sh, u, trace) {
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 // The edge reflects the studio only where a light faces it: a local rim, not a ring.
 {
+  // A softer read of the studio: its softboxes' honeycomb grids melt into soft panels.
+  #if defined( RE_IndirectSpecular ) && defined( USE_ENVMAP )
+  radiance = getIBLRadiance(geometryViewDir, geometryNormal, max(material.roughness, uEnvSoft));
+  #endif
   vec3 rv = reflect(-geometryViewDir, geometryNormal);
   vec3 kd = normalize((viewMatrix * vec4(-20.0, 18.0, 18.0, 0.0)).xyz);
   vec3 ld = normalize((viewMatrix * vec4(4.0, 10.0, -30.0, 0.0)).xyz);
@@ -174,7 +178,7 @@ function traceWall(sh, u, trace) {
   radiance *= mix(1.0, 0.2 + 0.8 * lit, edge * uRimLoc);
   // A dark bar: only the studio's lights reflect; its grey walls do not.
   float lum = dot(radiance, vec3(0.3, 0.59, 0.11));
-  radiance *= smoothstep(uEnvCut, uEnvCut * 3.0, lum);
+  if (uEnvCut > 0.001) radiance *= smoothstep(uEnvCut, uEnvCut * 3.0, lum);
 }`);
 }
 // The cold wall below the beer level: fog, beads and runs from the shared wet pane.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T19:27:53Z
+updated_at: 2026-11-29T20:02:13Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -48,3 +48,5 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] Beer surface: rays leaving through the top use the surface normal; steep ones reflect (the silver underside). Barely visible from the toy's camera. Tom: keep.
 
 - [x] Grey edges gone: the glass reflects only the studio's lights (Dark room 0.6); the beer's sides no longer mirror the room. Foam foot hangs into the beer and thins. Sheets r59, r60.
+
+- [x] Glass reflects a dark bar lit from behind (buildBarEnv), after Tom's two bar photos; outline smoothed. Tom: edges brighter next. Sheets r61, r62.

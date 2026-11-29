@@ -112,12 +112,13 @@ const GLASS_DEV = [
   ['refl', 'Reflections', 0, 3, 0.05, 1.15],
   ['disp', 'Dispersion', 0, 1, 0.01, 0],
   ['tint', 'Green tint', 0, 1, 0.01, 0.09],
-  ['turn', 'Studio turn', -3.14, 3.14, 0.02, -0.4],
+  ['turn', 'Studio turn', -3.14, 3.14, 0.02, 0],
   ['trace', 'Real wall', 0, 1, 0.01, 0.48],
   ['behind', 'Depth behind', 0, 12, 0.1, 9.1],
   ['smooth', 'Wall smoothing', 0.02, 1, 0.01, 0.14],
-  ['rimLoc', 'Local rim', 0, 1, 0.01, 1],
-  ['envCut', 'Dark room', 0, 1.2, 0.01, 0.6],
+  ['rimLoc', 'Local rim', 0, 1, 0.01, 0],
+  ['envCut', 'Dark room', 0, 1.2, 0.01, 0],
+  ['envSoft', 'Soft reflections', 0, 0.5, 0.01, 0.04],
   ['bump', 'Logo bump', 0, 0.1, 0.002, 0.008],
   ['edge', 'Logo border', 0, 0.2, 0.005, 0.05],
   ['edgeK', 'Border shade', 0, 1, 0.01, 0.12],
@@ -147,6 +148,7 @@ function glassTune(id, v) {
   glassMat.trace.uGtDs.value = d.smooth;
   glassMat.trace.uRimLoc.value = d.rimLoc;
   glassMat.trace.uEnvCut.value = d.envCut;
+  glassMat.trace.uEnvSoft.value = d.envSoft;
   if (glassBadge) {
     const bu = glassBadge.material.userData;
     bu.bump.value = d.bump;
@@ -308,6 +310,31 @@ function streamGeometry() {
   return g;
 }
 // The studio the glass and the liquid reflect: softboxes, the lamp, a ceiling.
+// The bar the glass reflects: black, lit from behind (dark-field, as in bar photos).
+// The glass faces stay clear; its edges, lip and foot catch the light behind.
+// Directions are in the glass frame: the camera looks down -z.
+function buildBarEnv() {
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color(0x000000);
+  const panel = (w, h, hex, k, pos, rot) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(...pos);
+    m.rotation.set(...rot);
+    sc.add(m);
+  };
+  // The lamp behind the glass: a tall warm panel.
+  panel(5, 12, 0xffa850, 5, [3, 3, -12], [0, 0, 0]);
+  // The back wall's lights: a wide, dim warm band.
+  panel(44, 5, 0xff8a3a, 0.5, [0, 2, -20], [0, 0, 0]);
+  // A warm strip overhead: the lip catches it as a fine ring.
+  panel(30, 3, 0xffd2a0, 1.1, [0, 14, -2], [Math.PI / 2, 0, 0]);
+  // A faint key, front left.
+  panel(3, 8, 0xffe2c4, 1.2, [-10, 5, 8], [0, -Math.PI * 0.25, 0]);
+  const pm = new THREE.PMREMGenerator(renderer);
+  const t = pm.fromScene(sc, 0.01).texture;
+  pm.dispose();
+  return t;
+}
 function buildEnv() {
   const sc = new THREE.Scene();
   sc.background = new THREE.Color(0.012, 0.009, 0.007);
@@ -733,7 +760,8 @@ function build() {
   glassU = { ...U, uMetal: { value: new THREE.Vector4() }, uLogoTex: { value: logoTex }, uLogo: { value: new THREE.Vector3() }, uLogoCol: { value: new THREE.Vector3(1, 1, 1) }, uCold: { value: 0 },
       uFlow: { value: 0 }, uCmUv: { value: 0.03 }, uWetT: { value: 0 }, uFoamCol: { value: new THREE.Vector3(1, 1, 1) } };
   // The glass: three's physical transmission, after Snow globe's dome.
-  const gm = glassMaterials(glassEnv ?? liquid.envMap, glassU);
+  // The glass reflects the dark bar; the metal print keeps the bright studio.
+  const gm = glassMaterials(buildBarEnv(), glassU);
   glassMat = gm;
   glassMesh = new THREE.Mesh(new THREE.BufferGeometry(), gm.shell);
   glassFoot = new THREE.Mesh(new THREE.BufferGeometry(), gm.solid);
@@ -980,6 +1008,23 @@ function liftOutline(g, lift) {
   }
   return { ...g, outline: pts, h: H, ybot: g.ybot + lift };
 }
+// The traced photo outline has small bumps; they crease the glass's reflections.
+// Resample every 0.5 mm and smooth with a Gaussian; the foot keeps a tighter one.
+function smoothOutline(pts, step = 0.05) {
+  const H = pts[pts.length - 1][0], n = Math.round(H / step) + 1, raw = [], out = [];
+  for (let i = 0; i < n; i++) raw.push(outlineR(pts, H * i / (n - 1)));
+  for (let i = 0; i < n; i++) {
+    const y = H * i / (n - 1), sg = y < 1.2 ? 0.1 : 0.3, k = Math.ceil(2.5 * sg / step);
+    let a = 0, w = 0;
+    for (let j = -k; j <= k; j++) {
+      const g = Math.exp(-0.5 * (j * step / sg) ** 2);
+      a += raw[clamp(i + j, 0, n - 1)] * g;
+      w += g;
+    }
+    out.push([y, a / w]);
+  }
+  return out;
+}
 function woodTexture() {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
@@ -1069,6 +1114,7 @@ function setBeer(id) {
   let G = beer.glass.outline ? beer.glass : { ...beer.glass, ...glassFromSizes(beer.glass) };
   // A glass in a stand sits on the stand's base, not on the table.
   if (G.stand) G = liftOutline(G, STAND_LIFT);
+  G = { ...G, outline: smoothOutline(G.outline) };
   for (const st of stands) st.visible = !!G.stand;
   const mc = G.metal === 'gold' ? [1.0, 0.78, 0.36] : [0.86, 0.87, 0.9];
   glassU.uMetal.value.set(...mc, G.metal ? 1 : 0);
