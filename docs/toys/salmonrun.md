@@ -46,7 +46,8 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 11 | Underwater shot | Built |
 | 12 | Bear | Built |
 | 13a | "for BYY" carved on the lower step log | Built |
-| 13b | Eight diorama steps: shot, light and weather per step | Built; awaits Tom's look |
+| 13b | Eight diorama steps: shot, light and weather per step | Built |
+| 13c | Field-guide cards: a card of salmon facts per step | Built; awaits Tom's look |
 | 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
@@ -189,6 +190,26 @@ Checks on 2026-11-29 (fast-forward): with 20 suitable gravel patches, 8 redds we
 | 6 | Eggs in the gravel | Winter | wide | 17.2 h, 0.85 |
 | 7 | Alevins and fry | Spring, to 50 % | gravel | 8.5 h, 0.2 |
 | 8 | Out to sea | Spring, last half | shallows | 10.5 h, 0.1 |
+
+## Field-guide cards
+
+`keeper/cards.ts` (tested in `tests/salmonrun-cards.test.mjs`) holds a card per step: the step's name and three or four facts of 80 characters at most. `play/guide.ts` shows it bottom left, above the bar, and fades it over 0.9 s at each new step (a cut with reduced motion). "In this creek" marks the toy's own rules.
+
+| Source key | Source |
+|---|---|
+| dfo-pink-2024 | DFO Canadian Science Advisory Secretariat, Fraser River pink salmon (2024): obligate 2-year cycle, even and odd cohorts, spawning mid-August to early October, about 18 months at sea, fry to the estuary soon after emergence. <https://waves-vagues.dfo-mpo.gc.ca/library-bibliotheque/4127622x.pdf> |
+| beacham-1982 | Beacham, fecundity of coho and chum in the northeast Pacific (Can. J. Zool. 1982): BC chum return mainly at 3 and 4 years, some at 5; about 3,200 to 3,450 eggs at 58 cm. <https://fisherybulletin.nmfs.noaa.gov/sites/default/files/pdf-content/1982/804/beacham.pdf> |
+| usgs-home | USGS FAQ, how salmon find their home stream (smell). <https://www.usgs.gov/faqs/how-do-salmon-know-where-their-home-when-they-return-ocean> |
+| usgs-die | USGS FAQ, why salmon change colour and die after they spawn (they stop eating in fresh water; Pacific salmon die after spawning). <https://www.usgs.gov/faqs/why-do-salmon-change-color-and-die-after-they-spawn> |
+| adfg-pink | Alaska Department of Fish and Game, pink salmon species profile (the male's hump). <https://www.adfg.alaska.gov/index.cfm?adfg=PinkSalmon.main> |
+| dfo-cycle | DFO Pacific, salmonid life cycle education sheet (redds, spawning). <https://www.pac.dfo-mpo.gc.ca/education/docs/salmonid-cycle-salmonide-eng.pdf> |
+| reimchen | Reimchen lab, University of Victoria, salmon and forest: bears carry carcasses into the forest; up to 75 % of nitrogen in trees with major carcass access from salmon (an upper bound). <https://web.uvic.ca/~reimlab/salmonforest.html> |
+| fws-stages | US Fish and Wildlife Service, salmon life stage sheet: chum and pink eggs hatch after 8 to 16 weeks, timing set by water temperature. <https://www.fws.gov/sites/default/files/documents/06_Life%20Stage%20Cheat%20Sheet.pdf> |
+| fws-alevin | US Fish and Wildlife Service, alevin fact card: yolk sac, about 8 weeks for chum. <https://www.fws.gov/sites/default/files/documents/09_Salmon%20Facts%20Cards-Alevin.pdf> |
+| nas-2005 | National Academies, Arctic-Yukon-Kuskokwim salmon, chapter 1: fry emerge in spring, mostly at night; most pink and chum start for the sea within a few days. <https://nap.nationalacademies.org/read/11080/chapter/4> |
+| toy | The toy's own rules, in this doc |
+
+The DFO life cycle sheet (dfo-cycle) was not read in full; its two facts (the redd, males fighting) are general salmon biology. The 75 % nitrogen figure is the Reimchen lab's upper bound.
 
 ## Camera
 

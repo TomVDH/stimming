@@ -1,5 +1,5 @@
-// Load order: play/tally runs first.
-import './tally.ts';
+// Load order: play/guide runs first.
+import './guide.ts';
 import { Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
 import { onLeave, scene } from '../setup.ts';
 import { DX, LENGTH, WIDTH } from '../sim/bed.ts';
