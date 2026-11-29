@@ -40,6 +40,10 @@ const STYLE = `
 .acts .w[data-act="yes"]:hover { color: var(--bg); }
 .acts .ask { padding: 0 2px 0 11px; }
 .acts .sl { padding: 0 2px; }
+/* A card shows its actions on hover or focus, or once it has a vote. */
+/* Opacity, not visibility: the keys can still reach them. */
+.ic-cell .acts { opacity: 0; }
+.ic-cell:is(:hover, :focus-within) .acts, .ic-cell .acts:is(:has([aria-pressed="true"]), :has(.ask)), .showcut .ic-cell .acts { opacity: 1; }
 `;
 
 // Inside a round's frame: only this toy's cards, in one row, on no ground.
@@ -67,6 +71,8 @@ body.every > :not(#every) { display: none !important; }
 .pick2.keep::after { content: ""; position: absolute; left: 0; top: 132px; width: 128px; height: 3px; background: var(--hub-ink, #fff); }
 .pick2.cut { display: none; }
 body.showcut .pick2.cut { display: grid; opacity: 0.35; }
+.pick2 .acts { opacity: 0; }
+.pick2:is(:hover, :focus-within) .acts, .pick2 .acts:is(:has([aria-pressed="true"]), :has(.ask)), body.showcut .pick2 .acts { opacity: 1; }
 .pick2 .pk { position: absolute; right: -2px; top: -2px; z-index: 3; padding: 4px 6px; background: var(--hub-ink, #fff); color: oklch(0.16 0.012 275); font: 800 10px/1 "Iosevka Term Slab", monospace; letter-spacing: 0.08em; text-transform: uppercase; }
 `;
 
