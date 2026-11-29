@@ -21,19 +21,19 @@ Choice Beer (25 beers, a stepper). Actions Pour (P), Sip (S), Clear (C). Slider 
 
 ## How it works
 
-three.js 0.170, WebGL2, custom shaders. Three layers: the room behind (blurred), the inside of the glass (beer, fizz, head, stream), then the glass over it.
+three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modules (`room.js`, `body.js`, `glass.js`, `vessel.js`, `util.js`); the scene and the pour model are in `index.html`. A full refactor is in work: bean `stimming-d4j8`. Three layers: the room behind (blurred), the inside of the glass (beer, fizz, head, stream), then the glass over it.
 
 | Part | Source | Method |
 |---|---|---|
-| Beer | `index.html`, `BEER_FS` | A lathe of the inner wall. Each pixel refracts in, marches to the wall, refracts out and reads the blurred room. Beer-Lambert along the true path, with a depth gain for pale beers; haze scatters the lamp forward. Soft caustic streaks run through the body, and the sides fall to a deeper gold where the bowl bends the view off the backlight. |
-| Head | `FOAM_FS` | Bubbles pressed on the glass: round grey faces with bright rims and a key glint, finer below. The lamp light through the head uses Fire's smoke shading, copied as a marked `K3 lighting` section from `cloudbottle/scene.js`. |
-| Fizz | `FIZZ_VS`, `FIZZ_FS` | Instanced sprites placed from time alone: nucleation trains (height grows as age cubed), wall bubbles, the surge, pops and spray. Each bubble is a gas lens: a dark rim, a bright core, a key glint. |
+| Beer | `body.js`, `BEER_FS` | A lathe of the inner wall. Each pixel refracts in, marches to the wall, refracts out and reads the blurred room. Beer-Lambert along the true path, with a depth gain for pale beers; haze scatters the lamp forward. Soft caustic streaks run through the body, and the sides fall to a deeper gold where the bowl bends the view off the backlight. |
+| Head | `body.js`, `FOAM_FS` | Bubbles pressed on the glass: round grey faces with bright rims and a key glint, finer below. The lamp light through the head uses Fire's smoke shading, copied as a marked `K3 lighting` section from `cloudbottle/scene.js`. |
+| Fizz | `body.js`, `FIZZ_VS`, `FIZZ_FS` | Instanced sprites placed from time alone: nucleation trains (height grows as age cubed), wall bubbles, the surge, pops and spray. Each bubble is a gas lens: a dark rim, a bright core, a key glint. |
 | Stream | `updateStream()` | A tube swept along the jet's parabola each frame, with three's physical transmission material. Capillary ripples run down it and grow into beads as it falls. |
 | Wet glass | `shared/glassrain.js`, `shared/wetglass.js` | The shared wet pane, wrapped round the outer wall in arc and height. Cold beer chills the wall below its level: fog first, then beads, then runs that slip down and wipe tracks (about 40 s). |
-| Table | `TABLE_FS` | Dark slate lit by the lamp behind and by a soft pool from the key softbox. Both cast the glass's shadow; the key's falls back and right, in frame. In it the beer focuses a bright amber line, narrowest about 2R past the axis; the head throws a dim shadow. |
-| Lacing | `LACE` in `index.html` | A sip records the foam line. The glass draws a net of bubble walls there, with scallops and drips below; the films burst with age. Up to six rings. |
+| Table | `room.js`, `TABLE_FS` | Dark slate lit by the lamp behind and by a soft pool from the key softbox. Both cast the glass's shadow; the key's falls back and right, in frame. In it the beer focuses a bright amber line, narrowest about 2R past the axis; the head throws a dim shadow. |
+| Lacing | `glass.js`, `LACE` | A sip records the foam line. The glass draws a net of bubble walls there, with scallops and drips below; the films burst with age. Up to six rings. |
 | Finish | `shared/output.js`, `shared/grade.js`, `shared/flare.js` | Bloom (three's UnrealBloomPass), a lens flare from the lamp (`flBuoy`, a soft orb and a thin streak), vignette, `ouAces`, an S-curve and grain from `gdHash`. |
-| Fill model | `index.html` | Beer and foam volumes in the tipped glass (circular segments per slice); weir flow from the tipped bottle; foam per pour from the drop, the fizz and the beer's power; drainage by the beer's half-life. |
+| Fill model | `index.html`, `vessel.js` | Beer and foam volumes in the tipped glass (circular segments per slice); weir flow from the tipped bottle; foam per pour from the drop, the fizz and the beer's power; drainage by the beer's half-life. |
 
 ## Sound
 

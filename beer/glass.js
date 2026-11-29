@@ -1,0 +1,172 @@
+// Shaders for the glass shell and the lacing.
+import { GLASS_RAIN } from '../shared/glassrain.js';
+import { WET_GLASS } from '../shared/wetglass.js';
+import { NOISE, ROOM, PROF } from './room.js';
+
+/* ---------- the glass ---------- */
+// The glass shell lies over the beer: thin walls bend the scene a little,
+// the studio reflects in it, and cold mist blurs it, after the Train ride pane.
+export const GLASS_VS = `
+varying vec3 vW, vN, vL;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz; vL = position; vN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+export const GLASS_BACK_FS = NOISE + ROOM + PROF + `
+uniform vec3 uKey;
+varying vec3 vW, vN, vL;
+void main() {
+  // Only the far half of the wall; the near half is the front pass's.
+  if (dot(vW.xz, cameraPosition.xz) > 0.0) discard;
+  vec3 v = normalize(cameraPosition - vW), n = -normalize(vN);
+  if (dot(n, v) < 0.0) n = -n;
+  float edge = 1.0 - max(dot(n, v), 0.0);
+  float F = 0.04 + 0.96 * pow(edge, 5.0);
+  vec3 col = studio(vW, reflect(-v, n)) * F * 0.35 + uLamp * pow(edge, 7.0) * 0.12;
+  // The far lip: a fine line across the back of the rim.
+  col += uKey * 0.18 * smoothstep(uGH - 0.2, uGH - 0.02, vL.y);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+// Lacing: foam left on the glass at each old foam line.
+// Each ring is a height (cm) and a strength that fades with age.
+export const LACE = `
+uniform vec4 uLace[6];   // height, strength, age (s), seed
+float laceAt(vec2 q) {
+  float s = 0.0;
+  for (int i = 0; i < 6; i++) {
+    vec4 L = uLace[i];
+    if (L.y < 0.01) continue;
+    float d = q.y - L.x;
+    if (d > 0.4 || d < -2.6) continue;
+    // The lower edge hangs in scallops; a few drips run further down.
+    float scal = 0.55 + 0.25 * abs(sin(q.x * 1.9 + L.w)) + 0.3 * noise(vec2(q.x * 0.5, L.w));
+    float drip = scal + 1.1 * smoothstep(0.72, 0.95, noise(vec2(q.x * 0.9, L.w + 9.0))) * smoothstep(0.0, 8.0, L.z);
+    float band = smoothstep(-drip - 0.08, -drip + 0.06, d) * smoothstep(0.14, 0.0, d - 0.1 * noise(vec2(q.x * 0.8, L.w + 3.0)));
+    // A net of bubble walls; the films between them burst with age.
+    vec2 x = q / (0.2 + 0.08 * noise(q * 0.7 + L.w)) + L.w * 7.0;
+    vec4 F = voro(x);
+    float net = 1.0 - smoothstep(0.05, 0.16, F.y - F.x);
+    float film = step(hash(floor(x + F.zw) + L.w), 0.7 - 0.45 * smoothstep(0.0, 30.0, L.z)) * smoothstep(0.75, 0.35, F.x);
+    // Large holes open where the sheet tore as the beer fell.
+    float holes = smoothstep(0.42, 0.62, fbm(q * vec2(0.55, 1.1) + L.w * 5.0));
+    s = max(s, band * L.y * max(net, film * 0.6) * (1.0 - 0.85 * holes));
+  }
+  return s;
+}
+`;
+export const GLASS_FS = NOISE + ROOM + PROF + GLASS_RAIN + WET_GLASS + LACE + `
+uniform sampler2D uScene;
+uniform vec2 uRes;
+uniform vec3 uKey, uSigma, uFoamCol;
+uniform float uLevel, uCold, uFlow, uCmUv, uWetT;
+uniform vec4 uMetal;
+uniform sampler2D uLogoTex;
+uniform vec3 uLogo;     // centre height (cm), width (cm), on or off
+uniform vec3 uLogoCol;
+varying vec3 vW, vN, vL;
+// The scene blurred in a disc: what fog on the glass shows.
+vec3 discBlur(vec2 at, float rr) {
+  vec3 b = vec3(0.0);
+  for (int i = 0; i < 12; i++) {
+    float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * rr;
+    b += texture2D(uScene, at + vec2(cos(a), sin(a) * uRes.x / uRes.y) * r).rgb;
+  }
+  return b / 12.0;
+}
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+  if (dot(n, v) < 0.0) n = -n;
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float c = max(dot(n, v), 0.0), edge = 1.0 - c;
+  // The foot, stem and base are solid glass; the bowl is a thin wall.
+  float solid = 1.0 - smoothstep(-0.05, 0.05, vW.y - uGYb);
+  // The thin wall shifts the view a little, most at the silhouette.
+  // Solid glass bends it hard; at the edges red and blue part a little.
+  vec2 nv = (viewMatrix * vec4(n, 0.0)).xy;
+  vec2 off = nv * (0.0015 + 0.014 * pow(edge, 3.0) + 0.06 * solid * (0.3 + edge));
+  // Condensation: the shared wet pane, wrapped round the outer wall.
+  // p runs along the wall's arc and up its height, in metres.
+  float rr = length(vL.xz);
+  vec2 pw = vec2(atan(vL.x, vL.z) * max(rr, 0.5), vL.y) * 0.01;
+  // Cold beer chills the wall below its level; the head chills it a little.
+  float wet = uCold * smoothstep(uLevel + 0.9, uLevel - 0.2, vL.y) * smoothstep(uGYb - 1.6, uGYb + 0.3, vL.y);
+  WgPane wg = WgPane(vec2(0.0), 0.0, 0.0, 0.0, 0.0, 0.0);
+  if (wet > 0.003) {
+    // Fog forms first; beads grow; then runs slip down and wipe tracks.
+    float beads = smoothstep(0.1, 0.6, uWetT), runs = smoothstep(0.45, 1.0, uWetT);
+    wg = wgPane(pw, 0.5, vec2(0.0, -1.0), uFlow, wet * beads, 0.0, 0.55 + 0.45 * beads, wet * (0.2 - 0.08 * runs), 0.25 * beads, -1.0);
+    if (runs < 0.01) wg.clear = 0.0;
+    // A drop displaces the view by about four of its radii.
+    off -= wg.off * 100.0 * uCmUv * vec2(uRes.y / uRes.x, 1.0);
+  }
+  float disp = 0.05 + 0.02 * solid;
+  vec3 through = vec3(texture2D(uScene, uv - off * (1.0 - disp)).r, texture2D(uScene, uv - off).g, texture2D(uScene, uv - off * (1.0 + disp)).b);
+  if (wet > 0.003) {
+    vec3 bok = wg.fog > 0.02 ? discBlur(uv - off, 0.014) : through;
+    vec3 veil = uLamp * 0.05 + uKey * 0.015;
+    vec3 glint = uKey * 2.4 + uLamp * 0.8;
+    through = wgView(wg, through, bok, 0.0, vec3(1.0), veil, glint);
+  }
+  // Seen edge-on the wall bends light away: a narrow dark band inside the silhouette.
+  through *= 1.0 - 0.15 * smoothstep(0.75, 0.94, edge) * (1.0 - smoothstep(0.95, 1.0, edge));
+  // Thick or grazing glass shows its faint green.
+  through *= mix(vec3(1.0), vec3(0.88, 0.95, 0.92), max(solid * 0.35, pow(edge, 4.0) * 0.4));
+  // Solid glass is darker at its edges, where light leaves it at a slant.
+  through *= 1.0 - 0.25 * solid * smoothstep(0.3, 0.9, edge);
+  // Light trapped in solid glass glows at its edges.
+  // Clear solid glass: a light lift, and the stem squeezes the lamp into a centre streak.
+  through += uLamp * solid * (0.03 + 0.04 * pow(edge, 3.0));
+  float stem = solid * step(1.2, vL.y) * pow(c, 5.0);
+  through += uLamp * stem * 0.3;
+  // The thick base pipes light down from the beer above it.
+  float piped = solid * step(uGYb + 0.3, uLevel) * smoothstep(uGYb - 2.0, uGYb, vW.y);
+  through += uLamp * exp(-uSigma * 2.5) * 0.35 * piped * (0.6 + 0.4 * c);
+  // Lacing on the inner wall, above the beer: lit foam, backlit by the lamp.
+  if ((1.0 - solid) > 0.5 && vL.y > uLevel + 0.05) {
+    float la = laceAt(vec2(atan(vL.x, vL.z) * max(rr, 0.5), vL.y));
+    vec3 lc = uFoamCol * (0.16 + 0.3 * max(dot(n, normalize(KEY_DIR)), 0.0)) + uLamp * uFoamCol * 0.22;
+    through = mix(through, lc, la * 0.85);
+  }
+  float F = 0.04 + 0.96 * pow(edge, 5.0);
+  vec3 col = through * (1.0 - F) + studio(vW, reflect(-v, n)) * F;
+  // The silhouette catches the backlight as a fine bright line.
+  col += uLamp * pow(edge, 7.0) * 0.22;
+  // A soft warm rim light wraps the bowl.
+  col += uLamp * 0.1 * pow(edge, 3.0) * (1.0 - solid);
+  // The inner wall shows as a second faint line inside the silhouette.
+  float inner = smoothstep(0.8, 0.85, edge) * (1.0 - smoothstep(0.87, 0.91, edge)) * (1.0 - solid);
+  col += (through * 0.5 + uLamp * 0.04) * inner;
+  // The lip is a rounded bead: a crisp highlight on top, a darker band just under it.
+  // The printed logo wraps the glass: u runs along the wall's arc, v up its height.
+  if (uLogo.z > 0.5 && vL.z > 0.0) {
+    float arc = atan(vL.x, vL.z) * length(vL.xz);
+    vec2 q = vec2(arc / uLogo.y + 0.5, (vL.y - uLogo.x) / (uLogo.y * 0.5) + 0.5);
+    if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+      float a = texture2D(uLogoTex, q).a;
+      // Ceramic print: matt ink, lit by the key, glowing a little with the lamp behind.
+      float diff = 0.3 + 0.7 * max(dot(n, normalize(KEY_DIR)), 0.0);
+      vec3 ink = uLogoCol * (0.1 + 0.7 * diff) + uLamp * uLogoCol * 0.12;
+      col = mix(col, ink, a * 0.9);
+    }
+  }
+  // A silver or gold rim: a band of metal, lit by the key and the lamp.
+  if (uMetal.a > 0.5) {
+    float band = smoothstep(uGH - 0.42, uGH - 0.36, vL.y);
+    vec3 mt = uMetal.rgb * (0.1 + studio(vW, reflect(-v, n)) * 0.7 + uLamp * 0.25 * pow(edge, 2.0) + uKey * 0.12);
+    col = mix(col, mt, band * 0.92);
+  }
+  float lipTop = smoothstep(uGH - 0.12, uGH - 0.02, vL.y);
+  float lipBand = smoothstep(uGH - 0.32, uGH - 0.2, vL.y) * (1.0 - smoothstep(uGH - 0.16, uGH - 0.1, vL.y));
+  col *= 1.0 - 0.25 * lipBand;
+  col += (uKey * 0.9 + uLamp * 0.3) * lipTop * (0.5 + 0.5 * edge);
+  // A faint stem-and-foot sparkle where the solid glass catches the key light.
+  col += uKey * 0.25 * solid * pow(max(dot(reflect(-v, n), normalize(KEY_DIR)), 0.0), 30.0);
+  // The foot's rounded rim catches the lamp as a soft line.
+  // The foot's outer edge: a bright ring where the disc ends.
+  float footR = max(gp(0.1).x, gp(0.4).x);
+  float fr = footR - length(vL.xz);
+  float rimFoot = solid * step(vL.y, 1.1) * smoothstep(0.16, 0.04, fr) * smoothstep(-0.02, 0.03, fr);
+  col += (uLamp * 0.3 + uKey * 0.25) * rimFoot;
+  gl_FragColor = vec4(safe(col), 1.0);
+}`;
