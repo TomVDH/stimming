@@ -76,13 +76,15 @@ export function makeTray(o) {
   /** @type {HTMLElement | null} */
   let row = null;
   let group = /** @type {string | undefined} */ (undefined), gi = -1;
+  const grouped = o.items.some(s => s.group);
   for (const s of o.items) {
     // A group is a stretch of the ribbon, its name over its first tile.
     if (!row || s.group !== group) {
       group = s.group;
       gi++;
       const seg = h('div', 'sgt-seg');
-      if (group) seg.append(h('div', 'sgt-seg-name', group));
+      // A stretch with no name keeps the name's row, so all tiles align.
+      if (grouped) seg.append(h('div', 'sgt-seg-name', group || ''));
       row = h('div', 'sgt-seg-row');
       seg.append(row);
       ladder.append(seg);

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-29T04:51:39Z
-updated_at: 2026-11-29T05:18:22Z
+updated_at: 2026-11-29T05:21:25Z
 parent: stimming-a5rs
 ---
 
@@ -16,7 +16,7 @@ Standardize tray menus in the Signal design language. Lift Star Chart's ribbon i
 - [x] Code: shared/signal-tray.js and shared/signal-tray.css; tray.ribbon in signal.js; Prism grid tray keeps working
 - [x] Port Star Chart, no visual change; Tom's look
 - [x] Port Sorting (drop focus ring on arrows); Tom's look
-- [ ] Port Cauldron (honour group); Tom's look
+- [x] Port Cauldron (honour group); Tom's look
 - [ ] Port Fruit (drop hardcoded picked colour, unused tray-glyphs.js); Tom's look
 - [ ] Port Pop field (drop opaque box, 1px borders, hardcoded picked colour); Tom's look
 - [ ] Remove the .sg-pick stopImmediatePropagation hack in all four

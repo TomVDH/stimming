@@ -101,7 +101,6 @@ import { bloomChain, glowDetail } from '../shared/glow.js';
 import { OUTPUT } from '../shared/output.js';
 import { GRADE } from '../shared/grade.js';
 import { intro as playIntro } from '../shared/intro.js';
-import { makeIngredientTray } from './tray.js';
 
 const stage = document.getElementById('stage');
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -208,8 +207,14 @@ const devV = (id, d) => ui.setting(id)?.value ?? d;
 let refit = () => {};
 let setEngine = () => {};
 const ui = initPage({ id: 'cauldron', bar: {
-  choice: { label: 'Ingredients', display: 'tray', value: 'mix',
-    options: PICKS.map(([value, label, group]) => ({ value, label, group, icon: pickIcon(value === 'chillioil' ? 'chilli_oil' : value) })),
+  // The list opens the shared Bar v3 ribbon tray, one group at a time.
+  choice: { label: 'Ingredients', display: 'tray', ribbon: true, value: 'mix',
+    options: PICKS.map(([value, label, group]) => {
+      const icon = pickIcon(value === 'chillioil' ? 'chilli_oil' : value);
+      // The tray's copy of the icon takes its own gradient ids.
+      const preview = icon.replace(/\bid="([^"]+)"/g, 'id="tray-$1"').replace(/url\(#([^)]+)\)/g, 'url(#tray-$1)');
+      return { value, label, group, icon, preview, size: 0.68 };
+    }),
     onPick: v => { pick = v; stage.focus?.({ preventScroll: true }); } },
   actions: [
     // Tom's labels (2026-11-17): Ingredients for T, Throw out for C.
@@ -267,9 +272,6 @@ const ui = initPage({ id: 'cauldron', bar: {
   help: [['click', 'Add an ingredient'], ['click', 'Push an ingredient down'], ['drag', 'Stir the soup'], ['drag', 'Move an ingredient'],
     ['drag', 'Pour the liquid'], ['← →', 'Stir the soup'], ['T', 'Add an ingredient'], ['C', 'Throw out the soup']],
 } });
-makeIngredientTray(stage.closest('.stim-frame') || stage.parentElement, PICKS,
-  id => pickIcon(id === 'chillioil' ? 'chilli_oil' : id), () => pick,
-  id => { pick = id; ui.choice?.set(id); });
 
 /* ---------- GL ---------- */
 const canvas = document.createElement('canvas');

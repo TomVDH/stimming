@@ -108,7 +108,7 @@ actions: [{ verb: 'star', label, tray: {
 | Picked | The name is a full-width tab at the frame's foot: `--acc-fill`, its text `--acc-on`, as a held pick does (Tom, 2026-11-28). Never a literal colour. |
 | Hover | The flash box closes in from the sides in 3 frames. |
 | Focus | An ink bar at the name's foot. Never a ring, on a tile or on a page arrow. |
-| Groups | `group` on an option starts a stretch of the ribbon. Its name stands over its first tile, in B612 caps. A wider gap parts the groups. |
+| Groups | `group` on an option starts a stretch of the ribbon. Its name stands over its first tile, in B612 caps. A stretch with no name keeps the row, so tiles align. A wider gap parts the groups. |
 | Ends | Page arrows show only where more lies. The ribbon's ends fade there. An arrow takes no focus. |
 | Motion | One critically damped spring (about 0.25 s, no overshoot) carries the wheel, a mouse drag and its throw, touch, the keys and the arrows. Every move settles on a tile. No CSS scroll snap. |
 | Keys | Caught at the window while the tray is open; the toy's keys wait. Left and right step, up and down jump a group, Home and End, a letter jumps to the next name, Enter picks, Escape or `closeKey` closes. |
@@ -119,7 +119,7 @@ actions: [{ verb: 'star', label, tray: {
 - The tray is built once and outlives a bar draw: its scroll and open state hold.
 - A tray closed by any input returns focus to the stage.
 - The toy styles only its own preview, such as Star Chart's glyph colour. It never restyles the tray.
-- Star Chart and Sorting are on it. Cauldron, Fruit and Pop field still draw their own trays from a `.sg-pick` click hack. Each moves to the shared tray in its own change.
+- Star Chart, Sorting and Cauldron are on it. Fruit and Pop field still draw their own trays from a `.sg-pick` click hack. Each moves to the shared tray in its own change.
 
 ## Open
 

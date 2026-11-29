@@ -1,11 +1,11 @@
 ---
 # stimming-4u89
 title: 'Cauldron: ingredient selection tray'
-status: in-progress
+status: scrapped
 type: task
 priority: normal
 created_at: 2026-11-27T22:56:59Z
-updated_at: 2026-11-27T23:11:32Z
+updated_at: 2026-11-29T05:21:25Z
 parent: stimming-fskg
 ---
 
@@ -18,3 +18,7 @@ Added the ingredient ribbon and category shortcuts. JavaScript syntax checks pas
 ## Tray correction
 
 Restored visible ingredient art by giving the tray SVG gradients unique IDs. Removed category buttons and added ribbon paging arrows and edge fades. All 41 icon definitions generate without error. Visual QA remains.
+
+## Reasons for Scrapping
+
+Superseded by stimming-vz5b: Cauldron now uses the shared Bar v3 ribbon tray (shared/signal-tray.js); cauldron/tray.js is gone. Tom approved, 2026-11-28.
