@@ -418,7 +418,7 @@ void main() {
   // Golden smoke (Tom, 2026-11-29): the gas reads as a lit cloud, with no bubble cells.
   // Fine wisps break the cloud's body.
   // Thin gas does not draw, so the cloud stays a plume and does not veil the whole body.
-  float g = max(cloudAt(p) - 0.11, 0.0) * (0.7 + 0.6 * fbm(vP * 2.6 + vec2(0.0, -uTime * 0.35)));
+  float g = max(cloudAt(p) - 0.04, 0.0) * (0.7 + 0.6 * fbm(vP * 2.6 + vec2(0.0, -uTime * 0.35)));
   // Thick gas draws like thin gas (Tom, 2026-11-29): the settling haze is the look.
   // The cloud never goes opaque, so the beer's gold always shows through it.
   float dens = 0.34 * (1.0 - exp(-min(g, 0.45) * 2.2) ) / (1.0 - exp(-0.45 * 2.2));

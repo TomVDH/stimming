@@ -118,7 +118,10 @@ void main() {
   // The cloud lingers after the pour (Tom, 2026-11-29): a slow fade, a slow loss at the surface.
   // Gas far from the jet goes back into solution within a few seconds, so the cloud stays local.
   // Thin gas goes fastest: the cloud keeps a dense core near the jet and loses its outskirts.
-  g *= exp(-uDt * (0.3 + 1.1 * (1.0 - smoothstep(0.0, 0.3, g)) + 0.16 * (1.0 - smoothstep(0.0, 0.5, under))));
+  // While the jet pours, thin gas goes fast, so the cloud is a tight plume.
+  // Once it stops, what is left fades slowly: a faint golden smoke that lingers and settles.
+  float fade = mix(0.09, 0.3 + 1.1 * (1.0 - smoothstep(0.0, 0.3, g)), uJet.w);
+  g *= exp(-uDt * (fade + 0.16 * (1.0 - smoothstep(0.0, 0.5, under))));
   vec2 d = p - uJet.xy;
   d.y += clamp(-d.y, 0.0, uJetLen);
   g += uGas * uJet.w * exp(-dot(d, d) / (uJet.z * uJet.z)) * uDt + uStir;
