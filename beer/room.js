@@ -68,9 +68,13 @@ vec3 bokehTier(vec2 x, float n, float seed, vec2 rr, float gain) {
   return c;
 }
 vec3 lampAt(vec2 x) {
+  // A frosted globe: a hot core with no hard edge; only the core blooms.
+  float d = length(x - LAMP);
+  float core = 1.4 * exp(-d * d / 7.0);
+  // The broad glow round it: the beer's lens needs it to glow across.
   vec2 ld = (x - LAMP) / vec2(11.0, 7.0);
   float dl = dot(ld, ld);
-  return uLamp * (0.95 * exp(-pow(dl, 1.1) * 1.6) + 0.1 * exp(-sqrt(dl) * 1.8) + 0.025 * exp(-sqrt(dl) * 0.5));
+  return uLamp * (core + 0.95 * exp(-pow(dl, 1.1) * 1.6) + 0.1 * exp(-sqrt(dl) * 1.8) + 0.025 * exp(-sqrt(dl) * 0.5));
 }
 // The back bar: rows of glasses on two shelves, right of the lamp, as soft glints.
 vec3 shelfGlints(vec2 x) {
