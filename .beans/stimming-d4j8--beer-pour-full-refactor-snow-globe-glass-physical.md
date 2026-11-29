@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T20:23:51Z
+updated_at: 2026-11-29T20:25:56Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -56,3 +56,6 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] Back to the r62 glass (Tom, 2026-11-29: 'the version right after the two photographic references'): r63's edge panels and fill rolled back; the live scene reflections were tried and dropped (patch kept in the session scratchpad).
 
 - [x] Far lip and far wall drawn again (glassBack on). Tom: looks good, better later. Sheet r64.
+
+- [x] Soft-edged key panel: its streak fades cleanly. Tom: yes. Sheet r65.
+- [ ] Next from Tom (2026-11-29): Duvel only in the tray; flare, glow and bloom; redo the bottle; redo the pour effect; an info mode like Star Chart, on Duvel's brand, a small beer showcase.
