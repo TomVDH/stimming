@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T18:10:10Z
+updated_at: 2026-11-29T18:20:53Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -174,5 +174,11 @@ Tom: keep it (2026-11-29).
 ## Roads 3: marker posts and crash barriers (2026-11-29)
 
 From the car-path runs: a white marker post every 48 m on both sides of class 1 to 3 roads, out of town, 0.9 m past the painted edge, 1 m tall with a black band and an amber reflector on its road side. Along the motorway (long class 0 runs), a galvanised W-beam barrier on both sides of each carriageway: 4 m sections, the rail 0.6 m up on a post and spacer, every rail vertex on the ground below it. The GPU placer finds each edge from the road map in two steps, and drops any item on another road, at a station, in a yard or in water. Clean console at x=6250 (posts) and x=54740 near Bilten (barriers); Tom judges.
+
+Tom: keep them (2026-11-29).
+
+## Vehicles 1: car shapes (2026-11-29)
+
+The two-box cars become five side profiles pushed out to width with soft edges: hatchback, saloon, estate, SUV and van (one in eight, as before). Four wheels, 0.64 m, dark tyres round grey rims. Glass above each form's belt line but not the roof, split by the middle pillar; a van has glass only in its cab. Dark bumpers, sills and wheel arches; pale lamps at the nose, red at the tail. The paint and glass throw back the sky, most at a glancing view, and the paint takes a small sun glint. Same six paints. Night lights unchanged. Clean console near Bilten (x=54740), where the motorway carries most cars; Tom judges.
 
 Tom: keep them (2026-11-29).

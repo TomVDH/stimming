@@ -3229,41 +3229,85 @@ if (ROADS.length) {
     g.instanceCount = A.length / 4;
     return g;
   };
-  // The body: a low box and a cabin, in one of six paints.
-  const body = new THREE.Mesh(inst(joinParts([[new THREE.BoxGeometry(4.3, 0.75, 1.76).translate(0, 0.62, 0), 0], [new THREE.BoxGeometry(2.3, 0.55, 1.6).translate(-0.25, 1.27, 0), 1]])), new THREE.ShaderMaterial({
+  // The body: five side profiles, each pushed out to its width with soft edges.
+  // x runs forward, y up, in metres; parts 0 to 4 are hatchback, saloon, estate, SUV, van.
+  const PROF = [
+    [1.62, [[-2.0, 0.3], [2.0, 0.3], [2.05, 0.6], [1.95, 0.78], [0.8, 0.92], [0.05, 1.38], [-1.35, 1.4], [-1.95, 1.02], [-2.05, 0.62]]],
+    [1.68, [[-2.25, 0.3], [2.25, 0.3], [2.3, 0.6], [2.2, 0.77], [0.95, 0.92], [0.2, 1.38], [-0.95, 1.4], [-1.6, 0.98], [-2.25, 0.95], [-2.3, 0.6]]],
+    [1.68, [[-2.3, 0.3], [2.3, 0.3], [2.35, 0.6], [2.25, 0.78], [1.0, 0.93], [0.25, 1.42], [-2.15, 1.42], [-2.3, 1.0], [-2.35, 0.62]]],
+    [1.76, [[-2.25, 0.38], [2.25, 0.38], [2.3, 0.75], [2.2, 0.98], [1.05, 1.08], [0.35, 1.68], [-2.05, 1.7], [-2.25, 1.2], [-2.3, 0.75]]],
+    [1.82, [[-2.55, 0.35], [2.55, 0.35], [2.6, 0.7], [2.45, 1.0], [1.85, 1.2], [1.35, 2.05], [-2.5, 2.1], [-2.6, 0.7]]],
+  ];
+  const shell = ([w, pts]) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))),
+    { depth: w, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 2, curveSegments: 1 }).translate(0, 0, -w / 2);
+  // Part 5: four wheels, 0.64 m across, their axles along z.
+  const wheels = [-1.35, 1.35].flatMap(x => [-0.8, 0.8].map(z => [new THREE.CylinderGeometry(0.32, 0.32, 0.22, 14).rotateX(Math.PI / 2).translate(x, 0.32, z), 5]));
+  const body = new THREE.Mesh(inst(joinParts([...PROF.map((q, k) => [shell(q), k]), ...wheels])), new THREE.ShaderMaterial({
     uniforms: U,
     vertexShader: /* glsl */`
     ${CAR}
-    varying vec3 vP, vN;
-    varying float vPart, vY;
-    flat varying float vSd;
+    varying vec3 vP, vN, vL, vNl;
+    varying float vPart;
+    flat varying float vSd, vK;
     void main() {
       vec3 c, dir, rt;
       float ends;
       if (!carAt(700.0, c, dir, rt, ends)) { ${HIDE} }
+      // The seed picks the form: a van one in eight, as carSize has it.
+      float sd = aCar2.y, k = sd > 0.875 ? 4.0 : sd < 0.35 ? 0.0 : sd < 0.6 ? 1.0 : sd < 0.75 ? 2.0 : 3.0;
+      if (part < 4.5 && abs(part - k) > 0.5) { ${HIDE} }
+      vec3 p = position;
+      // A van's wheels sit farther apart, under its longer body.
+      if (part > 4.5 && k > 3.5) p.x *= 1.3;
       // At a run's end the body shrinks to nothing, as its lights fade.
-      vec3 l = position * vec3(carSize(), 1.05) * smoothstep(0.0, 0.4, ends);
+      vec3 l = p * smoothstep(0.0, 0.4, ends);
       vP = c + dir * l.x + vec3(0.0, l.y, 0.0) + rt * l.z;
       vN = dir * normal.x + vec3(0.0, normal.y, 0.0) + rt * normal.z;
-      vPart = part; vY = position.y; vSd = aCar2.y;
+      vL = p; vNl = normal;
+      vPart = part; vSd = sd; vK = k;
       gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
     }`,
     fragmentShader: /* glsl */`
-    varying vec3 vP, vN;
-    varying float vPart, vY;
-    flat varying float vSd;
+    varying vec3 vP, vN, vL, vNl;
+    varying float vPart;
+    flat varying float vSd, vK;
     ${NOISE}
     ${HAZE}
     ${PROPL}
     void main() {
-      vec3 N = normalize(vN), V = normalize(cameraPosition - vP);
+      vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Nl = normalize(vNl);
       float pc = fract(vSd * 7.3);
       vec3 paint = pc < 0.24 ? vec3(0.55, 0.56, 0.58) : pc < 0.44 ? vec3(0.8, 0.8, 0.78) : pc < 0.62 ? vec3(0.05, 0.05, 0.06) : pc < 0.76 ? vec3(0.25, 0.26, 0.28) : pc < 0.88 ? vec3(0.08, 0.14, 0.32) : vec3(0.5, 0.07, 0.05);
-      // The cabin's sides are glass; its roof is paint. A van's cabin is all paint.
-      bool glass = vPart > 0.5 && N.y < 0.5 && vSd < 0.875;
-      vec3 c = propLit(vP, N, glass ? vec3(0.04, 0.05, 0.06) : paint, smoothstep(0.2, 0.6, vY), 0.0);
-      // The glass throws back a little sky.
-      if (glass) c += skyCol(reflect(-V, N)) * 0.2 * pow(1.0 - max(dot(N, V), 0.0), 2.0);
+      vec3 alb = paint;
+      // 0 paint, 1 glass, 2 rubber and trim.
+      int m = 0;
+      if (vPart > 4.5) {
+        // A wheel: a dark tyre round a grey rim.
+        float r = length(vL.xy - vec2(sign(vL.x) * (vK > 3.5 ? 1.755 : 1.35), 0.32));
+        alb = r < 0.2 && abs(Nl.z) > 0.5 ? vec3(0.4, 0.41, 0.42) : vec3(0.03);
+        m = 2;
+      } else {
+        // Glass above the belt line, but not the roof; a van has glass only in its cab.
+        float belt = vK < 0.5 ? 0.95 : vK < 1.5 ? 1.0 : vK < 2.5 ? 0.96 : vK < 3.5 ? 1.12 : 1.25;
+        bool side = abs(Nl.z) > 0.6;
+        if (vL.y > belt && Nl.y < 0.85 && (vK < 3.5 || vL.x > 0.9)) m = 1;
+        // The middle pillar splits the side glass.
+        if (m == 1 && side && abs(vL.x + 0.2) < 0.05 && vK < 3.5) m = 0;
+        // Dark bumpers and sills, and a dark arch round each wheel.
+        float wx = vK > 3.5 ? 1.755 : 1.35;
+        if (vL.y < 0.42 || (side && length(vec2(abs(vL.x) - wx, vL.y - 0.32)) < 0.42)) m = 2;
+        // Lamps: pale glass at the nose, red at the tail.
+        if (Nl.x > 0.5 && abs(vL.y - 0.68) < 0.07 && abs(vL.z) > 0.45) alb = vec3(0.75, 0.76, 0.78);
+        if (Nl.x < -0.5 && abs(vL.y - 0.8) < 0.08 && abs(vL.z) > 0.45) alb = vec3(0.45, 0.03, 0.02);
+        if (m == 1) alb = vec3(0.04, 0.05, 0.06);
+        if (m == 2) alb = vec3(0.035);
+      }
+      vec3 c = propLit(vP, N, alb, smoothstep(0.15, 0.6, vL.y), 0.0);
+      // Glass and clear coat throw back the sky, most at a glancing view.
+      float fr = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+      vec3 R = reflect(-V, N);
+      if (m == 1) c += skyCol(R) * (0.08 + 0.4 * fr);
+      if (m == 0) c += skyCol(R) * (0.03 + 0.2 * fr) + sunC() * uDay * 0.4 * pow(max(dot(R, uSun), 0.0), 60.0);
       gl_FragColor = vec4(mix(c, hazeCol(-V, vP), hazeAmt(vP)), 1.0);
     }`,
   }));
