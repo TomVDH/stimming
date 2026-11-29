@@ -17,7 +17,7 @@ A macro shot of one glass on a dark bar, backlit by a warm lamp. The bottle stan
 
 ## Bar v3
 
-Choice Beer (25 beers, a stepper). Actions Pour (P), Sip (S), Clear (C). Slider Fizz. Settings: Light (Warm, White, Neon), Foam time (Fast, Real), Cold glass (on by default), Quality, Reset.
+Choice Beer (25 beers, a stepper). Actions Pour (P), Sip (S), Clear (C). Slider Fizz. Settings: Light (Warm, White, Neon), Foam time (Fast, Real), Cold glass (on by default), Quality, Reset. Dev (`?dev`): Glass rows for the shell and foot materials (bend, lens, see-through, frost, Fresnel, reflections, dispersion, tint, studio turn), and Copy for the values.
 
 ## How it works
 

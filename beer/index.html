@@ -101,6 +101,40 @@ const glass = new Vessel(GMAX), bottleV = new Vessel(BMAX);
 const LIGHTS = { warm: [0.93, 0.07, 72], white: [0.96, 0.012, 95], neon: [0.74, 0.21, 352] };
 let beer = BEERS[0], fizz = 0.65;
 const act = { pour() {}, sip() {}, clear() {}, reset() {} };
+// Glass dev rows: id, label, min, max, step, start value.
+const GLASS_DEV = [
+  ['ior', 'Bend (IOR)', 1, 2, 0.01, 1.52],
+  ['lens', 'Bowl lens', 0, 6, 0.05, 1.0],
+  ['footLens', 'Foot lens', 0, 3, 0.05, 0.4],
+  ['clear', 'See-through', 0, 1, 0.01, 1],
+  ['frost', 'Frost', 0, 0.4, 0.005, 0.03],
+  ['fresnel', 'Fresnel', 0, 2, 0.02, 1],
+  ['refl', 'Reflections', 0, 3, 0.05, 0.9],
+  ['disp', 'Dispersion', 0, 1, 0.01, 0.3],
+  ['tint', 'Green tint', 0, 1, 0.01, 0.1],
+  ['turn', 'Studio turn', -3.14, 3.14, 0.02, 0.7],
+];
+const glassDev = Object.fromEntries(GLASS_DEV.map(r => [r[0], r[5]]));
+let glassMat = null;
+// One dev value onto the shell and the solid foot.
+function glassTune(id, v) {
+  glassDev[id] = v;
+  if (!glassMat) return;
+  const { shell, solid } = glassMat, d = glassDev;
+  shell.ior = solid.ior = d.ior;
+  shell.thickness = d.lens;
+  solid.thickness = d.footLens;
+  shell.transmission = solid.transmission = d.clear;
+  shell.roughness = solid.roughness = d.frost;
+  shell.specularIntensity = solid.specularIntensity = d.fresnel;
+  shell.envMapIntensity = d.refl;
+  solid.envMapIntensity = d.refl * 0.89;
+  shell.dispersion = solid.dispersion = d.disp;
+  // Tint 0 is clear glass; tint 1 is a green bottle-glass cast.
+  shell.attenuationDistance = 0.9 / Math.max(d.tint, 0.01);
+  solid.attenuationDistance = 4 / Math.max(d.tint, 0.01);
+  shell.envMapRotation.y = solid.envMapRotation.y = d.turn;
+}
 const ui = initPage({ id: 'beer', bar: {
   choice: { label: 'Beer', value: beer.id, options: BEERS.map(b => ({ value: b.id, label: b.name })), onPick: v => { setBeer(v); live(); } },
   slider: { label: 'Fizz', min: 0, max: 1, step: 0.01, value: fizz, onInput: v => { fizz = v; live(); } },
@@ -123,6 +157,11 @@ const ui = initPage({ id: 'beer', bar: {
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['hold', 'Pour the beer'], ['hold + drag', 'Move the bottle'], ['drag', 'Swirl the glass'], ['move', 'Look around'],
     ['space', 'Pour the beer'], ['P', 'Pour the beer'], ['S', 'Take a sip'], ['C', 'Clear the glass']],
+  // Glass tuning rows; only ?dev shows them.
+  dev: [
+    ...GLASS_DEV.map(([id, label, min, max, step, value]) => ({ type: 'slider', id, group: 'Glass', label, min, max, step, value, onInput: v => glassTune(id, v) })),
+    { type: 'button', id: 'gcopy', group: 'Glass', label: 'Values', text: 'Copy', onClick: () => navigator.clipboard?.writeText(JSON.stringify(glassDev)) },
+  ],
 } });
 let light = ui.setting('light')?.value ?? 'warm';
 let foamTime = ui.setting('foamTime')?.value ?? 'fast';
@@ -649,6 +688,7 @@ function build() {
       uFlow: { value: 0 }, uCmUv: { value: 0.03 }, uWetT: { value: 0 }, uFoamCol: { value: new THREE.Vector3(1, 1, 1) } };
   // The glass: three's physical transmission, after Snow globe's dome.
   const gm = glassMaterials(glassEnv ?? liquid.envMap, glassU);
+  glassMat = gm;
   glassMesh = new THREE.Mesh(new THREE.BufferGeometry(), gm.shell);
   glassFoot = new THREE.Mesh(new THREE.BufferGeometry(), gm.solid);
   glassHull = new THREE.BufferGeometry();
