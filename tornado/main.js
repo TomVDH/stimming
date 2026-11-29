@@ -1959,7 +1959,9 @@ function funnelPass(w, h) {
   for (let k = 0; k < subs; k++) {
     if (k) { [fun.A, fun.B] = [fun.B, fun.A]; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, fun.A.tex); }
     const j = hist ? fr : k, on = hist || k > 0;
-    funU.uniform2f(u.uJit, on ? ((j * 0.618) % 1) - 0.5 : 0, on ? ((j * 0.382) % 1) - 0.5 : 0);
+    // The R2 sequence spreads the sub-pixel offsets over both axes.
+    // The old pair (0.618, 0.382) sums to 1: every offset lay on one diagonal.
+    funU.uniform2f(u.uJit, on ? ((j * 0.7548776662) % 1) - 0.5 : 0, on ? ((j * 0.5698402910) % 1) - 0.5 : 0);
     funU.uniform1f(u.uBlend, hist ? 0.35 : 1 / (k + 1));
     gl.bindFramebuffer(gl.FRAMEBUFFER, fun.B.fb);
     gl.viewport(0, 0, rw, rh);

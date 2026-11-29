@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T07:25:56Z
+updated_at: 2026-11-29T07:27:55Z
 parent: stimming-dwwg
 ---
 
@@ -63,3 +63,6 @@ A far-bake slice every second frame was timed (mean of 16 frames, three rounds):
 The list is F1 to F8 in docs/plans/render-assessment.md. One commit a fault.
 
 - F2: the Shells funnel compiles again. `uGod` sat under `#ifdef TUBE`; the post step of both programs reads it. Seen live with `?funnel=shells`: two funnels draw.
+
+- F1: the storm's sub-pixel jitter uses the R2 sequence. The old pair (0.618, 0.382) sums to 1, so every offset had y = -x. Checked by number: old max |x + y| is 0.000 over 16 frames, new 0.805. The picture draws as before; Tom judges the edges live.
+- Correction: the free-loop frame times of this night (68 to 82 ms) were read while the in-app pane was hidden. A hidden pane throttles the frame clock (bursts, gaps of about 1 s). Those readings are void. The box probe's stall stands: it was timed inside the call (20 to 470 ms per `getBufferSubData`).

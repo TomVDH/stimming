@@ -16,11 +16,7 @@ Status: assessment only (Tom asked, 2026-11-29: "a better deep assesment on how 
 - Counts hold on every machine: pixels, steps per ray, texture reads per step, draws per frame, bytes held. The ranking below uses counts first.
 - An Apple GPU and a phone GPU draw in tiles. A full-screen blended draw loads and stores its whole target there. The RTX 3070 does not pay that. So the object passes cost about 17 ms on the Mac and about 0 on the PC (`stimming-2ftc`).
 
-| Live, free-running loop, Tom's setup, M3 Pro | Canvas | Frame |
-|---|---|---|
-| Tornado alley, three F4.5 down | 1.8 MP (after one ladder step) | 68 to 82 ms |
-| Gas giant, hanging at -20 km | 3.4 MP | about 32 ms |
-| Gas giant, held dive from -20 km | 3.4 MP | about 100 ms |
+No live frame rate is given here. The free-loop readings of 2026-11-29 (68 to 82 ms for Tornado alley, 100 ms for a gas giant dive) were taken while the in-app pane was hidden. A hidden pane runs its page as a background page: frames come in bursts with gaps of about 1 s, so those readings are void. A later reading in the same state gave a median of 17 ms. Forced frames with a pixel read gave about 55 ms for Tornado alley at 1.8 MP with glass off; that method does not use the frame clock, but it still shares the GPU.
 
 ## Shared findings
 
@@ -74,7 +70,7 @@ Memory at 1.8 MP: about 270 MB (vehicles 144, layers 58, scene and pane 29). At 
 
 | # | Fault | Where | Effect |
 |---|---|---|---|
-| F1 | The sub-pixel jitter covers one diagonal: 0.618 + 0.382 = 1, so y is always minus x | `tornado/main.js`, `funnelPass` | Edges along that diagonal get no antialiasing; the history settles less |
+| F1 | The sub-pixel jitter covers one diagonal: 0.618 + 0.382 = 1, so y is always minus x | `tornado/main.js`, `funnelPass` | Edges along that diagonal got no antialiasing. Fixed 2026-11-29: the R2 sequence covers both axes |
 | F2 | The Shells funnel does not compile: `uGod` is declared under `TUBE` only | `tornado/funnel.js:203`, `:1114` | Dev, Funnel, Shells showed no tornado ("'uGod' : undeclared identifier"). Fixed 2026-11-29: both programs declare it |
 | F3 | `passStorm` draws a full screen of nothing once the storm pass runs | `tornado/main.js:1272` | One wasted draw and target switch a frame |
 | F4 | Cars, debris and tree flights draw when none exist | 9 of the 35 object draws | About a quarter of the object cost on a tiled GPU |
