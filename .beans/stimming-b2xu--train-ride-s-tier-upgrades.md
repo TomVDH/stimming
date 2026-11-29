@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T16:45:10Z
+updated_at: 2026-11-29T16:49:24Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -131,5 +131,11 @@ Tom: keep them (2026-11-29).
 ## Buildings 1: chalet balconies (2026-11-29)
 
 Four chalets in five with two floors (timber upper floor, eaves at 4.6 m or more) carry one balcony on the wall nearest the line, eaves side or gable end. A wooden slab 1.2 m deep with its top 2.7 m up, as long as the wall less 1.2 m, capped at 12 m; a 1 m railing of upright boards, 0.12 m wide with 0.05 m gaps, between a bottom and a top rail, on the front and both ends. The gaps close with distance. The wall darkens under the slab and where the deck meets it. Plaster houses, barns, blocks and churches get none. Clean console at x=8292 (Kilchberg); Tom judges.
+
+Tom: keep them (2026-11-29).
+
+## Buildings 2: chimneys (2026-11-29)
+
+Houses and pitched-roof city blocks carry one chimney (85 in 100); barns, churches, towers and flat roofs none. It stands on one slope, 0.16 of the width off the ridge, toward the middle of the ridge; its foot sinks into the roof, its top clears the ridge by 0.3 to 0.7 m. A house stack is 0.7 m square, a block's 0.9 m. Grey render, sooted toward the top, under a dark cap 0.08 m thick. First try was 0.55 m and taller: it read as a pipe, so it is stockier now. Clean console at x=8292 (Kilchberg); Tom judges.
 
 Tom: keep them (2026-11-29).
