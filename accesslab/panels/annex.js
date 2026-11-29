@@ -49,6 +49,9 @@ body.ax-full .ax-vp { height: 100svh; }
 body.ax-full .ax-ctl { position: fixed; left: 0; right: 0; top: 0; z-index: 210; display: block; padding: 0; border: 0; border-radius: 0; pointer-events: none; }
 .ax-ctl .ax-sgbar { position: relative; inset: auto; overflow: visible; border-radius: 0; z-index: auto; --acc-img: linear-gradient(var(--acc-ink), var(--acc-ink)); --acc-fill: var(--acc-img); }
 .ax-ctl .ax-sgbar .sg-bar { position: relative; left: auto; right: auto; bottom: auto; margin: var(--pad) auto 0; }
+.ax-ctl .ax-sgbar .sg-bar + .sg-bar { margin-top: 0; }
+/* The docked placard owns the top edge. */
+body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 
 .ax-vp ::selection { background: var(--ax-accent); color: var(--ax-ink); }
 .ax-page { position: relative; min-height: 100%; }
@@ -212,7 +215,10 @@ body.ax-full .ax-ctl { position: fixed; left: 0; right: 0; top: 0; z-index: 210;
 .ax-lead button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--fg); cursor: pointer; font: 600 12px/1 var(--sans); }
 .ax-lead button:hover { border-color: var(--ax-accent); color: var(--ax-accent); }
 .ax-vp[data-dir="g"]:not(.rm) .ax-lead { display: block; }
-.ax-vp[data-dir="g"]:not(.rm) .ax-title { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "names lead" "facts lead"; align-items: start; transform: none; }
+.ax-vp[data-dir="g"]:not(.rm) .ax-title { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "names lead"; align-items: start; transform: none; }
+/* A wide title takes the full row; the lead figure goes under it. */
+.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"]) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "names" "lead"; }
+.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"]) .ax-lead { max-width: 720px; }
 
 /* ---------- H · Flash cut (Tom's pick) ---------- */
 .ax-vp[data-dir="h"] { --dim: 0.62; --lip: 0px; }
@@ -234,7 +240,7 @@ body.ax-full .ax-ctl { position: fixed; left: 0; right: 0; top: 0; z-index: 210;
 
 .ax-badge { display: none; width: clamp(68px, 8cqw, 108px); aspect-ratio: 1; margin: 0 0 22px; }
 .ax-emblem { display: block; width: 100%; height: 100%; background: var(--ax-accent); -webkit-mask: var(--e, var(--ax-emblem)) center / contain no-repeat; mask: var(--e, var(--ax-emblem)) center / contain no-repeat; mask-mode: luminance; }
-.ax-vp[data-dir="h"] .ax-badge { display: block; }
+.ax-vp .ax-badge { display: block; }
 .ax-vp[data-dir="h"] :is(.ax-title h1, .ax-nl, .ax-tag span, .ax-sec h2) { width: fit-content; }
 
 /* 30 fps Signal flash beats on arrival. */
@@ -265,16 +271,16 @@ body.ax-full .ax-ctl { position: fixed; left: 0; right: 0; top: 0; z-index: 210;
 }
 @keyframes ax-h-hide { 0%, 100% { opacity: 0; } }
 @keyframes ax-h-wipe { 0%, 100% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.18em #fff; } }
-.ax-vp[data-dir="h"] .ax-title h1 { font-weight: 800; letter-spacing: -0.035em; line-height: 0.98; }
-.ax-vp[data-dir="h"] :is(.ax-nl, .ax-tag) { font-family: "B612", var(--sans); letter-spacing: 0.01em; }
-.ax-vp[data-dir="h"] .ax-nl { font-size: clamp(18px, 2cqw, 24px); }
-.ax-vp[data-dir="h"] .ax-tag { font-size: 16px; }
+.ax-vp .ax-title h1 { font-weight: 800; letter-spacing: -0.035em; line-height: 0.98; }
+.ax-vp :is(.ax-nl, .ax-tag) { font-family: "B612", var(--sans); letter-spacing: 0.01em; }
+.ax-vp .ax-nl { font-size: clamp(18px, 2cqw, 24px); }
+.ax-vp .ax-tag { font-size: 16px; }
 
-/* Flash cut title block: the Window layout. */
-.ax-vp[data-dir="h"] .ax-title { display: block; }
-.ax-vp[data-dir="h"] .ax-title .ax-facts { display: none; }
+/* The title block's voice, under every transition. */
+.ax-vp .ax-title { display: block; }
+.ax-vp .ax-title .ax-facts { display: none; }
 .ax-facts--credits { display: none; }
-.ax-vp[data-dir="h"] .ax-facts--credits { display: grid; max-width: 420px; }
+.ax-vp .ax-facts--credits { display: grid; max-width: 420px; }
 
 /* 1 · Window */
 .ax-vp[data-dir="h"][data-v="a"] { --dim: 0.1; --win: clamp(190px, 28cqw, 380px); }
@@ -293,7 +299,37 @@ body.ax-full .ax-ctl { position: fixed; left: 0; right: 0; top: 0; z-index: 210;
 }
 .ax-vp[data-dir="h"][data-v="a"]:not(.rm).read .ax-stage { visibility: visible; }
 .ax-vp[data-dir="h"][data-v="a"]:not(.rm) .ax-badge { visibility: hidden; width: var(--win); margin-bottom: 26px; }
-.ax-vp[data-dir="h"][data-v="a"] .ax-title h1 { font-size: clamp(48px, 7.6cqw, 108px); }
+.ax-vp[data-v="a"] .ax-title h1 { font-size: clamp(48px, 7.6cqw, 108px); }
+
+/* 2 · Say it: the Flemish name is the hero; English is the label above it. */
+.ax-say { display: none; }
+.ax-vp[data-v="b"] .ax-title > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; }
+.ax-vp[data-v="b"] .ax-badge { width: 52px; margin: 0; }
+.ax-vp[data-v="b"] .ax-title h1 { font-size: clamp(20px, 2.2cqw, 28px); letter-spacing: -0.01em; }
+.ax-vp[data-v="b"] .ax-nl { display: none; }
+.ax-vp[data-v="b"] :is(.ax-say, .ax-tag) { grid-column: 1 / -1; }
+.ax-vp[data-v="b"] .ax-say { display: block; margin-top: clamp(18px, 3cqw, 36px); }
+.say-nl { width: fit-content; margin: 0; font-size: clamp(72px, 15cqw, 210px); font-weight: 800; letter-spacing: -0.05em; line-height: 0.86; }
+.say-ipa { width: fit-content; margin: clamp(12px, 1.6cqw, 20px) 0 0; font: 400 clamp(22px, 3.2cqw, 44px)/1.1 "B612", var(--sans); letter-spacing: 0.04em; color: var(--muted); }
+.say-ipa b { display: inline-block; margin: 0 0.12em; font-weight: 700; color: var(--ax-accent); transform: scaleY(1.25); }
+.ax-vp[data-v="b"] .ax-tag { margin-top: clamp(22px, 3cqw, 36px); }
+.ax-vp.h-arm[data-v="b"] .ax-say { visibility: hidden; }
+.ax-vp.h-play[data-v="b"] .say-nl { animation: ax-h-name 0.567s steps(1, end) backwards; animation-delay: 0.2s; }
+.ax-vp.h-play[data-v="b"] .say-ipa { animation: ax-h-hide 0.833s steps(1, end), ax-h-wipe 0.067s 0.833s steps(1, end); }
+
+/* 3 · Your frames: three stills from this visit's play, then the name. */
+.ax-frames { display: none; }
+.ax-vp[data-v="c"] .ax-badge { display: none; }
+.ax-vp[data-v="c"] .ax-frames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.2cqw, 16px); margin-bottom: clamp(22px, 3cqw, 40px); }
+.yf { margin: 0; }
+.yf canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; background: var(--ax-surface) var(--ax-emblem) center / 34% no-repeat; }
+.yf canvas.blank { background-blend-mode: normal; }
+.yf figcaption { margin-top: 8px; font: 500 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.yf:last-child figcaption { color: var(--ax-accent); }
+.ax-vp[data-v="c"] .ax-title h1 { font-family: "B612", var(--sans); font-weight: 700; letter-spacing: -0.02em; }
+.ax-vp.h-arm[data-v="c"] .ax-frames { visibility: hidden; }
+.ax-vp.h-play[data-v="c"] .yf canvas { animation: ax-h-hide calc(var(--i) * 0.067s) steps(1, end), ax-yf-flash 0.067s calc(var(--i) * 0.067s) steps(1, end); }
+@keyframes ax-yf-flash { 0%, 100% { filter: brightness(0) invert(1); } }
 
 /* Reduced motion: a plain scroll. */
 .ax-vp.rm .ax-title { transform: none; }
@@ -346,6 +382,8 @@ const DIRS = /** @type {[string, string][]} */ ([
 
 const LAYOUTS = /** @type {[string, string][]} */ ([
   ['a', '1 · Window'],
+  ['b', '2 · Say it'],
+  ['c', '3 · Your frames'],
 ]);
 
 const TIER_LIB = /** @type {Record<string, [string, string, string][]>} */ ({
@@ -402,7 +440,7 @@ function writeJudge(/** @type {boolean | null} */ ok, /** @type {string | undefi
   const next = {
     ok: ok === null ? (prev.ok ?? true) : ok,
     note: note !== undefined ? note : (prev.note || ''),
-    seenWith: { dir: S.dir, layout: S.dir === 'h' ? S.layout : null, stage: S.stage, rm: !!S.rm },
+    seenWith: { dir: S.dir, layout: S.layout, stage: S.stage, rm: !!S.rm },
     date: new Date().toISOString().slice(0, 10),
   };
   desk.keep.set(`annex.${item.id}`, next);
@@ -417,7 +455,7 @@ function ctlHTML() {
   const row = (/** @type {string} */ cls, /** @type {string} */ l, /** @type {string} */ html) => `<div class="ax-row ${cls}"><span class="lab">${l}</span><div class="bar">${html}</div></div>`;
   const stopBtn = (/** @type {string} */ y, /** @type {string} */ l) => `<button class="w" type="button" data-y="${y}">${l}</button>`;
   const dirRow = desk.words(DIRS, 'data-dir', (/** @type {string} */ v) => S.dir === v);
-  const layRow = desk.words(LAYOUTS, 'data-lay', (/** @type {string} */ v) => S.dir === 'h' && S.layout === v)
+  const layRow = desk.words(LAYOUTS, 'data-lay', (/** @type {string} */ v) => S.layout === v)
     + sl + `<button class="w" type="button" data-aa="replay"${S.dir === 'h' && !S.rm ? '' : ' disabled'} title="Key R">Replay beats</button>`;
   const scrollRow = stopBtn('0', 'Toy') + sl + stopBtn('0.5', 'Mid') + sl + stopBtn('1', 'Zone')
     + sl + lab('Stage') + desk.words([['live', 'Live toy'], ['still', 'Still']], 'data-st', (/** @type {string} */ v) => S.stage === v)
@@ -436,7 +474,14 @@ function ctlHTML() {
 function sgBarHTML() {
   const btn = (/** @type {string} */ attrs, /** @type {string} */ l, cls = '') => `<button class="sg-btn${cls}" type="button" ${attrs}><span>${l}</span></button>`;
   const stage = (/** @type {string} */ v, /** @type {string} */ l) => btn(`data-st="${v}" aria-pressed="${S.stage === v}"`, l);
-  return `<div class="sg-ui ax-sgbar" style="--acc-on: ${inkOn()}"><div class="sg-bar" role="toolbar" aria-label="Annex lab">`
+  // A bar name drops the letter, the number and the star.
+  const short = (/** @type {string} */ l) => l.replace(/^\S+ · /, '').replace(' ★', '');
+  const seg = (/** @type {[string, string][]} */ list, /** @type {string} */ attr, /** @type {string} */ cur) => `<div class="sg-seg">${list.map(([v, l]) => btn(`${attr}="${v}" aria-pressed="${cur === v}"`, short(l))).join('')}</div>`;
+  return `<div class="sg-ui ax-sgbar" style="--acc-on: ${inkOn()}"><div class="sg-bar" role="toolbar" aria-label="Transition and title">`
+    + `<div class="sg-grp">${seg(DIRS, 'data-dir', S.dir)}</div>`
+    + `<div class="sg-grp">${seg(LAYOUTS, 'data-lay', S.layout)}</div>`
+    + `<div class="sg-grp">${btn(`data-aa="replay" title="Key R"${S.dir === 'h' && !S.rm ? '' : ' disabled data-disabled'}`, 'Replay')}</div>`
+    + `</div><div class="sg-bar" role="toolbar" aria-label="Annex lab">`
     + `<div class="sg-grp">${btn('data-y="0"', 'Toy')}${btn('data-y="0.5"', 'Mid')}${btn('data-y="1"', 'Zone')}</div>`
     + `<div class="sg-grp"><div class="sg-seg">${stage('live', 'Live toy')}${stage('still', 'Still')}</div></div>`
     + `<div class="sg-grp"><div class="sg-seg">${btn(`data-aa="rm" aria-pressed="${!!S.rm}"`, 'Reduced motion')}</div>${btn('data-aa="full" title="Esc"', 'Leave full screen')}</div>`
@@ -609,6 +654,13 @@ function creditsHTML(/** @type {any} */ it, /** @type {any} */ ax, /** @type {st
   </section>`;
 }
 
+/** Say it: the Flemish name leads; the IPA stress marks take the toy's ink. */
+function sayHTML(/** @type {any} */ it) {
+  const t = it.raw || {};
+  const ipa = t.ipa ? esc(t.ipa).replace(/[ˈˌ]/g, m => `<b>${m === 'ˈ' ? '|' : '¦'}</b>`) : '';
+  return `<p class="say-nl" lang="nl">${esc(t.nl || it.name)}</p>${ipa ? `<p class="say-ipa" aria-label="/${esc(t.ipa)}/">/${ipa}/</p>` : ''}`;
+}
+
 function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
   const t = it.raw || {};
   const ser = t.series ? seriesMap[t.series] : null;
@@ -657,6 +709,8 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
             <div>
               <span class="ax-badge" aria-hidden="true"><span class="ax-emblem" style="${embStyle}"></span></span>
               <h1 id="ax-name">${esc(it.name)}</h1>
+              <div class="ax-say">${sayHTML(it)}</div>
+              <div class="ax-frames" aria-hidden="true">${[0, 1, 2].map(i => `<figure class="yf" style="--i: ${i}"><canvas width="480" height="270"></canvas><figcaption>F${i + 1} · --:--</figcaption></figure>`).join('')}</div>
               ${t.nl ? `<p class="ax-nl"><span style="font-weight: 600; color: var(--fg)">${esc(t.nl)}</span>${t.ipa ? ` <span>/${esc(t.ipa)}/</span>` : ''}</p>` : ''}
               ${t.tag || t.tagNl ? `<p class="ax-tag">${t.tag ? `<span style="color: var(--fg)">${esc(t.tag)}</span>` : ''}${t.tagNl ? `<span>${esc(t.tagNl)}</span>` : ''}</p>` : ''}
             </div>
@@ -766,6 +820,62 @@ function liftKeys(/** @type {HTMLIFrameElement} */ iframe) {
   } catch {}
 }
 
+/** Your frames: stills grabbed from the live toy while the visitor plays. */
+/** @type {{ c: HTMLCanvasElement, t: number }[]} */
+let shots = [];
+let shotTimer = 0;
+let bootT = 0;
+
+function grabFrame() {
+  const iframe = /** @type {HTMLIFrameElement | null} */ (vp?.querySelector('.ax-toy'));
+  if (!iframe || iframe.hidden || S.layout !== 'c') return;
+  let win = null, doc = null;
+  try { win = iframe.contentWindow; doc = iframe.contentDocument; } catch { return; }
+  if (!win || !doc) return;
+  const cvs = /** @type {HTMLCanvasElement[]} */ ([...doc.querySelectorAll('canvas')]);
+  const src = cvs.sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  if (!src || !src.width) return;
+  // A WebGL buffer is readable only right after the toy draws, in the same frame.
+  win.requestAnimationFrame(() => {
+    const c = document.createElement('canvas');
+    c.width = 480;
+    c.height = Math.round(480 * src.height / src.width);
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) return;
+    try { g.drawImage(src, 0, 0, c.width, c.height); } catch { return; }
+    const px = g.getImageData(0, 0, c.width, c.height).data;
+    let lit = 0;
+    for (let i = 0; i < px.length; i += 4 * 97) lit += px[i] + px[i + 1] + px[i + 2];
+    if (lit < 50) return;
+    shots.push({ c, t: performance.now() - bootT });
+    if (shots.length > 3) shots.shift();
+    paintFrames();
+  });
+}
+
+function paintFrames() {
+  if (!vp) return;
+  const figs = vp.querySelectorAll('.yf');
+  shots.forEach((sh, i) => {
+    const fig = figs[i];
+    if (!fig) return;
+    const cv = /** @type {HTMLCanvasElement} */ (fig.querySelector('canvas'));
+    cv.width = sh.c.width; cv.height = sh.c.height;
+    cv.getContext('2d')?.drawImage(sh.c, 0, 0);
+    const sec = Math.round(sh.t / 1000);
+    const cap = fig.querySelector('figcaption');
+    if (cap) cap.textContent = `F${i + 1} · ${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  });
+}
+
+function startShots() {
+  clearInterval(shotTimer);
+  shots = [];
+  bootT = performance.now();
+  // One grab every four seconds while the toy is on screen.
+  shotTimer = setInterval(() => { if (lastP < 0.05 && !document.hidden) grabFrame(); }, 4000);
+}
+
 function drive() {
   ticking = false;
   if (!vp || !frameEl) return;
@@ -778,7 +888,10 @@ function drive() {
   vp.classList.toggle('stuck', sy >= travel - 0.5);
   dock(p);
   beats(p);
-  sleep(isRead && (S.layout !== 'a' || sy > travel * 2));
+  if (lastP >= 0 && lastP < 0.05 && p >= 0.05) grabFrame();
+  // Lead figure and the Window hole keep the toy in view for one more screen.
+  const seen = S.dir === 'g' || (S.dir === 'h' && S.layout === 'a');
+  sleep(isRead && (!seen || sy > travel * 2));
   if (p !== lastP) { fadeCorners(p); lastP = p; }
 }
 
@@ -832,7 +945,7 @@ function syncStage() {
 function applyMode() {
   if (!vp || !frameEl) return;
   vp.dataset.dir = S.dir;
-  vp.dataset.v = S.dir === 'h' ? S.layout : 'a';
+  vp.dataset.v = S.layout;
   vp.classList.toggle('rm', !!S.rm);
   frameEl.classList.toggle('no-back', S.dir === 'e');
   const lip = /** @type {HTMLElement | null} */ (vp.querySelector('.ax-lip'));
@@ -903,7 +1016,7 @@ export default {
     S = { dir: 'h', layout: 'a', stage: 'live', rm: osRm, ...desk.keep.get('annex', {}) };
     // Stored state may name a scrapped option.
     if (!['h', 'e', 'g'].includes(S.dir)) S.dir = 'h';
-    S.layout = 'a';
+    if (!LAYOUTS.some(([k]) => k === S.layout)) S.layout = 'a';
 
     try {
       seriesMap = await fetch(`${ROOT}series.json`, { cache: 'no-cache' }).then(r => r.json());
@@ -974,7 +1087,7 @@ export default {
         return;
       }
       if (ds.dir) { S.dir = ds.dir; keepS(); applyMode(); return; }
-      if (ds.lay) { S.dir = 'h'; S.layout = ds.lay; keepS(); applyMode(); replayBeats(); return; }
+      if (ds.lay) { S.layout = ds.lay; keepS(); applyMode(); replayBeats(); return; }
       if (ds.st) { S.stage = ds.st; keepS(); syncStage(); applyMode(); return; }
       if (ds.y !== undefined) { goStop(parseFloat(ds.y)); return; }
       if (ds.aa === 'top') { goStop(0); return; }
@@ -1015,7 +1128,7 @@ export default {
       if (e.key === 'r' || e.key === 'R') { replayBeats(); return; }
       const idx = Number(e.key) - 1;
       if (idx >= 0 && idx < LAYOUTS.length) {
-        S.dir = 'h'; S.layout = LAYOUTS[idx][0]; keepS(); applyMode(); replayBeats();
+        S.layout = LAYOUTS[idx][0]; keepS(); applyMode(); replayBeats();
       }
     });
   },
@@ -1053,7 +1166,7 @@ export default {
     if (it.emblem) vp.style.setProperty('--ax-emblem', `url(${ROOT}${it.emblem})`);
 
     const iframe = /** @type {HTMLIFrameElement} */ (vp.querySelector('.ax-toy'));
-    iframe.addEventListener('load', () => { liftKeys(iframe); lastP = -1; drive(); });
+    iframe.addEventListener('load', () => { liftKeys(iframe); startShots(); lastP = -1; drive(); });
 
     vp.addEventListener('scroll', () => {
       if (!ticking) { ticking = true; requestAnimationFrame(drive); }
@@ -1086,6 +1199,7 @@ export default {
 
   unmount() {
     gen++;
+    clearInterval(shotTimer);
     clearTimeout(loadTimer);
     document.body.classList.remove('ax-full');
     const iframe = /** @type {HTMLIFrameElement | null} */ (vp?.querySelector('.ax-toy'));
