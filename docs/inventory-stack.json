@@ -27,8 +27,8 @@
    "stim.js",
    "toys.json"
   ],
-  "bytes": 628624,
-  "gzip": 342045
+  "bytes": 630108,
+  "gzip": 342478
  },
  "totals": {
   "toys": 176,
@@ -3186,7 +3186,17 @@
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
    ],
-   "sites": []
+   "sites": [
+    {
+     "module": "clouds",
+     "file": "railgun/src/clouds/shafts.ts",
+     "line": 133,
+     "values": {
+      "phase": false,
+      "shafts": true
+     }
+    }
+   ]
   },
   {
    "id": "trainride",
@@ -3197,10 +3207,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 7540077,
-    "ownGzip": 7273130,
+    "own": 7540186,
+    "ownGzip": 7273174,
     "sharedExtra": 15797,
-    "total": 7555874,
+    "total": 7555983,
     "band": "s-tier",
     "legacy": 0,
     "dev": 2810698,
@@ -3281,29 +3291,25 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 308821,
-    "ownGzip": 98032,
+    "own": 299290,
+    "ownGzip": 95150,
     "sharedExtra": 16852,
-    "total": 325673,
+    "total": 316142,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      264623
+      264708
      ],
      [
       "gpufire.js",
       34412
      ],
      [
-      "tray.js",
-      5699
-     ],
-     [
       "tray.css",
-      4087
+      170
      ]
     ]
    },
@@ -3356,7 +3362,7 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "cauldron/index.html",
-     "line": 286,
+     "line": 288,
      "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
@@ -3379,7 +3385,7 @@
     {
      "module": "glow",
      "file": "cauldron/index.html",
-     "line": 5070,
+     "line": 5072,
      "values": {
       "threshold": 0.9,
       "cap": 8,
@@ -3391,7 +3397,7 @@
     {
      "module": "grade",
      "file": "cauldron/index.html",
-     "line": 2855,
+     "line": 2857,
      "values": {
       "tint": [
        0.0012,
@@ -3406,7 +3412,7 @@
     {
      "module": "output",
      "file": "cauldron/index.html",
-     "line": 2856,
+     "line": 2858,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -5645,6 +5651,21 @@
    "gaps": [],
    "sites": [
     {
+     "module": "clouds",
+     "file": "wires/main.js",
+     "line": 671,
+     "values": {
+      "phase": false,
+      "shafts": true,
+      "tMax": 20,
+      "base": 1.5,
+      "top": 2.7,
+      "ext": 7,
+      "reach": 0.8,
+      "gain": 1.6
+     }
+    },
+    {
      "module": "daytime",
      "file": "wires/main.js",
      "line": 9,
@@ -6647,10 +6668,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 394762,
-    "ownGzip": 90960,
+    "own": 395505,
+    "ownGzip": 93219,
     "sharedExtra": 27788,
-    "total": 422550,
+    "total": 423293,
     "band": "recommended",
     "legacy": 0,
     "dev": 93925,
@@ -6660,12 +6681,12 @@
       169284
      ],
      [
-      "index.html",
-      109897
-     ],
-     [
       "data/research.json",
       68790
+     ],
+     [
+      "index.html",
+      65175
      ],
      [
       "data/bottles.json",
@@ -6690,12 +6711,12 @@
    "extensions": [],
    "shared": {
     "direct": [
+     "glassrain.js",
+     "wetglass.js",
      "stim.css",
      "intro.css",
      "stim.js",
      "intro.js",
-     "glassrain.js",
-     "wetglass.js",
      "output.js",
      "grade.js",
      "flare.js"
@@ -6729,7 +6750,7 @@
    "sites": [
     {
      "module": "output",
-     "file": "beer/index.html",
+     "file": "beer/room.js",
      "line": 0,
      "values": {
       "curve": "parts",
@@ -9339,21 +9360,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 191149,
-    "ownGzip": 68241,
+    "own": 195114,
+    "ownGzip": 69388,
     "sharedExtra": 52076,
-    "total": 243225,
+    "total": 247190,
     "band": "recommended",
     "legacy": 0,
     "dev": 19755,
     "top": [
      [
       "clouds.js",
-      53522
+      55111
      ],
      [
       "main.js",
-      48513
+      50889
      ],
      [
       "twisters.js",
@@ -9422,7 +9443,7 @@
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
      "file": "gasgiant/main.js",
-     "line": 423,
+     "line": 460,
      "code": "const dpr = TUNE.pix === 'native' ? (window.devicePixelRatio || 1) : D.dpr(w, h);\nW = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));\ncanvas.width = W; canvas.height = H;"
     },
     {
@@ -9440,9 +9461,18 @@
    ],
    "sites": [
     {
+     "module": "clouds",
+     "file": "gasgiant/clouds.js",
+     "line": 791,
+     "values": {
+      "phase": true,
+      "shafts": false
+     }
+    },
+    {
      "module": "glow",
      "file": "gasgiant/main.js",
-     "line": 720,
+     "line": 767,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -9473,6 +9503,15 @@
      "values": {
       "curve": "ouFilmAces",
       "exposure": 1
+     }
+    },
+    {
+     "module": "clouds",
+     "file": "gasgiant/twisters.js",
+     "line": 198,
+     "values": {
+      "phase": true,
+      "shafts": false
      }
     }
    ]
@@ -10409,6 +10448,15 @@
     "voices.js (synth voices)"
    ],
    "sites": [
+    {
+     "module": "clouds",
+     "file": "hurricane/scene.js",
+     "line": 170,
+     "values": {
+      "phase": true,
+      "shafts": false
+     }
+    },
     {
      "module": "glow",
      "file": "hurricane/scene.js",

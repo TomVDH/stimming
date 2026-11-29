@@ -68,6 +68,11 @@ select { width: 100%; font: inherit; color: var(--ink); background: oklch(0.18 0
   <h2 id="knobsH">Knobs</h2>
   <div class="key"><i class="main"></i>main shelf<i></i>Lab<i class="out"></i>past the slider<span id="keyPreset" hidden><i class="preset"></i>module preset</span></div>
   <div id="knobs"></div>
+  <div id="cloud" hidden>
+    <canvas id="plot" width="600" height="160" style="position:static;width:100%;height:80px;cursor:default"></canvas>
+    <div class="key"><i class="preset"></i>lab phase<i></i>clPhase() as shipped; log scale, 0° to 180°</div>
+    <div class="read" id="cread"></div>
+  </div>
   <div id="day" hidden>
     <div class="seg" id="presets"></div>
     <div class="read" id="read"></div>
@@ -85,6 +90,7 @@ import { GLOW, bloomChain } from '../shared/glow.js';
 import { GRADE } from '../shared/grade.js';
 import { OUTPUT } from '../shared/output.js';
 import { HOURS, dayAt, dayClock, localHour, photocell } from '../shared/daytime.js';
+import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('cv');
@@ -108,6 +114,14 @@ const MODS = {
     cell: ['Lamp switch', 0.005, 0.2, 0.001, 0.025, 'photocell() width: how fast each lamp comes on.'],
   } },
 };
+// The Clouds tab: a deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
+MODS.clouds = { title: 'Clouds', knobs: {
+  cHour: ['Hour', 4, 21, 0.01, 6.7], yaw: ['Look', -1.5, 1.5, 0.01, 0, 'Turns the view off the sun.'],
+  gain: ['Ray gain', 0, 3, 0.05, 1.6, 'The toy\u2019s gain; k = gain × clShaftGate().'],
+  ext: ['Extinction', 1, 20, 0.1, 7], reach: ['Reach', 0.1, 3, 0.01, 0.8], base: ['Deck base', 0.5, 3, 0.01, 1.5], top: ['Deck top', 1, 5, 0.01, 2.7],
+  cover: ['Cover', 0, 1, 0.01, 0.45, 'Lab only: the test deck\u2019s coverage.'],
+  gF: ['Forward g', 0, 0.95, 0.01, 0.72], gB: ['Back g', -0.9, 0, 0.01, -0.2], lobe: ['Back share', 0, 1, 0.01, 0.35, 'Lobes: a lab copy of clPhase(). Module defaults give the shipped maths.'],
+} };
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 let clock = dayClock({ hour: HOURS.night }), clockTau = 0.6;
@@ -126,6 +140,62 @@ uniform int uMode;
 uniform vec3 uZen, uMid, uBand, uSunD, uMoonD, uKey, uAmb;
 uniform float uStars, uSunUp, uMoonUp;
 uniform float uLamp[6];
+uniform vec3 uGlowC, uLob;
+uniform float uK, uExt, uReach, uBase, uTop, uCover, uYaw;
+float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float fbm3(vec3 p) { return 0.55 * vn(p) + 0.3 * vn(p * 2.03 + 7.1) + 0.15 * vn(p * 4.01 + 3.7); }
+// The test deck: value noise between base and top, thinned by cover.
+float clDensity(vec3 p) {
+  float h = (p.y - uBase) / (uTop - uBase);
+  if (h <= 0.0 || h >= 1.0) return 0.0;
+  float prof = smoothstep(0.0, 0.2, h) * smoothstep(1.0, 0.55, h);
+  return max(fbm3(p * vec3(0.8, 1.4, 0.8)) - (1.0 - uCover), 0.0) * prof * 4.0;
+}
+${CLOUDS}
+${CLOUD_FIELD_SHAFTS}
+float labPhase(float mu) { return mix(clHg(mu, uLob.x), clHg(mu, uLob.y), uLob.z); }
+// The cloud scene: sky, a sunlit deck marched in 12 steps, shafts from clShaftsField().
+vec3 cloudScene(float asp) {
+  float az = atan(uSunD.x, -uSunD.z) + uYaw;
+  vec3 fw = normalize(vec3(sin(az), 0.2, -cos(az))), rt = normalize(cross(fw, vec3(0, 1, 0))), up = cross(rt, fw);
+  vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
+  vec3 rd = normalize(fw + (q.x * rt + q.y * up) * 0.75);
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float t = clamp(rd.y, 0.0, 1.0), mu = dot(rd, uSunD);
+  vec3 c = mix(uBand, uMid, smoothstep(0.0, 0.15, t));
+  c = mix(c, uZen, smoothstep(0.1, 0.7, t));
+  c += uKey * uSunUp * (40.0 * smoothstep(0.9996, 0.9998, mu) + 0.3 * pow(max(mu, 0.0), 48.0));
+  if (rd.y < 0.0) c = vec3(0.07, 0.08, 0.06) * (uKey * max(uSunD.y, 0.0) * 3.0 + uAmb * 3.0);
+  if (rd.y > 0.02) {
+    float t0 = uBase / rd.y, t1 = min(uTop / rd.y, 30.0), ds = (t1 - t0) / 12.0, T = 1.0;
+    vec3 L = vec3(0.0);
+    float ph = labPhase(mu);
+    for (int i = 0; i < 12; i++) {
+      vec3 p = rd * (t0 + ds * (float(i) + jit));
+      float den = clDensity(p);
+      if (den < 0.001) continue;
+      float od = 0.0;
+      for (int j = 0; j < 3; j++) od += clDensity(p + uSunD * 0.12 * float(j + 1));
+      float tl = exp(-od * 0.12 * uExt);
+      vec3 e = uKey * tl * (ph * 0.3 + 0.1) + uAmb * 0.9;
+      float a = 1.0 - exp(-den * uExt * ds);
+      L += T * a * e;
+      T *= 1.0 - a;
+    }
+    float fade = exp(-t0 / 14.0);
+    c = mix(c, c * T + L, fade);
+  }
+  if (uK > 0.001) {
+    vec2 sh = clShaftsField(vec3(0.0), rd, 20.0, uBase, uTop, uSunD, uExt, uReach, jit);
+    c = clShaftLook(c, rd, vec2(sh.x, sh.y * 1000.0), uSunD, uGlowC, uK);
+  }
+  return c;
+}
 float disc(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // The daytime scene: sky, sun, moon, stars, a lit field and six street lamps.
@@ -161,6 +231,7 @@ void main() {
   float asp = uRes.x / uRes.y;
   vec2 p = vec2(vUv.x * asp, vUv.y);
   if (uMode == 1) { o = vec4(dayScene(p, asp), 1.0); return; }
+  if (uMode == 2) { o = vec4(cloudScene(asp), 1.0); return; }
   vec3 c = mix(vec3(0.012, 0.014, 0.03), vec3(0.002, 0.002, 0.006), vUv.y);
   float lamp[5] = float[5](0.6, 1.2, 2.5, 6.0, 16.0);
   for (int i = 0; i < 5; i++) c += vec3(1.0, 0.62, 0.3) * lamp[i] * disc(p, vec2(asp * (0.18 + 0.16 * float(i)), 0.72), 0.018);
@@ -207,10 +278,12 @@ try {
 function size() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
-  if (cv.width === w && cv.height === h && sceneT) return;
+  // The cloud march runs at half size; the final pass scales it up.
+  const k = tab === 'clouds' ? 0.5 : 1, sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k));
+  if (cv.width === w && cv.height === h && sceneT && sceneT.w === sw && sceneT.h === sh) return;
   cv.width = w; cv.height = h;
   if (sceneT) free(gl, sceneT);
-  sceneT = target(gl, w, h);
+  sceneT = target(gl, sw, sh);
 }
 // The lab draws on a change only; an idle page does no frame work.
 function draw() {
@@ -221,9 +294,13 @@ function draw() {
   gl.uniform2f(P.scene.u.uRes, W, H);
   gl.uniform2f(P.scene.u.uTorch, torch[0], torch[1]);
   const su = P.scene.u, day = tab === 'daytime';
-  gl.uniform1i(su.uMode, day ? 1 : 0);
-  if (day) {
-    const d = dayAt(val.hour);
+  gl.uniform1i(su.uMode, day ? 1 : tab === 'clouds' ? 2 : 0);
+  if (day || tab === 'clouds') {
+    const d = dayAt(day ? val.hour : val.cHour);
+    gl.uniform3fv(su.uGlowC, d.sky.band);
+    gl.uniform1f(su.uK, val.gain * clShaftGate(d.sun[1], 1 - d.day));
+    for (const [u, k] of [['uExt', 'ext'], ['uReach', 'reach'], ['uBase', 'base'], ['uTop', 'top'], ['uCover', 'cover'], ['uYaw', 'yaw']]) gl.uniform1f(su[u], val[k]);
+    gl.uniform3f(su.uLob, val.gF, val.gB, val.lobe);
     gl.uniform3fv(su.uZen, d.sky.zen); gl.uniform3fv(su.uMid, d.sky.mid); gl.uniform3fv(su.uBand, d.sky.band);
     gl.uniform3fv(su.uSunD, d.sun); gl.uniform3fv(su.uMoonD, d.moon);
     gl.uniform3fv(su.uKey, d.light.map(x => x * d.level)); gl.uniform3fv(su.uAmb, d.ambient);
@@ -231,7 +308,7 @@ function draw() {
     gl.uniform1fv(su.uLamp, MARKS.map(m => photocell(d.lamps, m, val.cell)));
   }
   tri(gl, sceneT, vao);
-  const bt = on.glow ? bloom.render(sceneT.tex, W, H, { threshold: val.threshold, cap: val.cap, levels: val.levels }) : sceneT.tex;
+  const bt = on.glow ? bloom.render(sceneT.tex, sceneT.w, sceneT.h, { threshold: val.threshold, cap: val.cap, levels: val.levels }) : sceneT.tex;
   gl.bindVertexArray(vao);
   gl.useProgram(P.final.p);
   bind(gl, P.final, 'uScene', 0, sceneT);
@@ -309,6 +386,7 @@ function render() {
     inp.oninput = () => {
       val[k] = Number(inp.value); out.textContent = fmt(val[k], step);
       if (k === 'hour') readout();
+      if (tab === 'clouds') cloudPanel();
       ask();
     };
     const ticks = d.querySelector('.ticks'), run = [];
@@ -355,6 +433,7 @@ function render() {
   }));
   copies();
   dayPanel();
+  cloudPanel();
 }
 
 // The Daytime tab: preset buttons ease the hour; Now reads the device clock.
@@ -388,6 +467,28 @@ function readout() {
   const f = x => x.toFixed(2);
   $('read').innerHTML = [['day', f(d.day)], ['stars', f(d.stars)], ['lamps', f(d.lamps)], ['level', f(d.level)], ['sunUp', f(d.sunUp)], ['moonUp', f(d.moonUp)], ['elevation', deg(d.elevation)], ['light', d.light.map(f).join(' ')], ['ambient', d.ambient.map(x => x.toFixed(3)).join(' ')]]
     .map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('');
+}
+// The Clouds tab's readout and phase plot.
+const hg = (mu, g) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * mu, 1.5);
+function cloudPanel() {
+  $('cloud').hidden = tab !== 'clouds';
+  if (tab !== 'clouds') return;
+  const d = dayAt(val.cHour), gate = clShaftGate(d.sun[1], 1 - d.day);
+  $('cread').innerHTML = [['sun y', d.sun[1].toFixed(2)], ['gate', gate.toFixed(2)], ['k', (gate * val.gain).toFixed(2)], ['clPhase(1)', hg(1, 0.72) * 0.65 + hg(1, -0.2) * 0.35], ['lab (1)', hg(1, val.gF) * (1 - val.lobe) + hg(1, val.gB) * val.lobe]]
+    .map(([n, v]) => `<span>${n} <b>${typeof v === 'number' ? v.toFixed(1) : v}</b></span>`).join('');
+  const c = $('plot'), x = c.getContext('2d'), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H);
+  // A log scale from 0.1 to 100 fits both lobes.
+  const y = v => H - (Math.log10(Math.max(v, 0.1)) + 1) / 3 * H;
+  x.strokeStyle = 'oklch(0.3 0.015 260)'; x.lineWidth = 1;
+  for (const v of [0.1, 1, 10, 100]) { x.beginPath(); x.moveTo(0, y(v)); x.lineTo(W, y(v)); x.stroke(); }
+  const line = (f, col) => {
+    x.strokeStyle = col; x.lineWidth = 3; x.beginPath();
+    for (let i = 0; i <= 180; i++) { const mu = Math.cos(i * Math.PI / 180), px = i / 180 * W; i ? x.lineTo(px, y(f(mu))) : x.moveTo(px, y(f(mu))); }
+    x.stroke();
+  };
+  line(mu => hg(mu, 0.72) * 0.65 + hg(mu, -0.2) * 0.35, 'oklch(0.66 0.015 260)');
+  line(mu => hg(mu, val.gF) * (1 - val.lobe) + hg(mu, val.gB) * val.lobe, 'oklch(0.8 0.12 75)');
 }
 function dayPanel() {
   const day = tab === 'daytime';

@@ -163,10 +163,34 @@ function daySite(t) {
   const presets = Object.keys(HOURS).filter(k => new RegExp(`HOURS\\.${k}\\b|['"]${k}['"]`).test(t));
   return { clock: !!c, ...v, presets, local: /\blocalHour\(/.test(t), dayAt: /\bdayAt\(/.test(t), photocell: /\bphotocell\(/.test(t) };
 }
+// A bare name resolves to its literal in the same file: const float BASE = 1.5.
+const resolve = (v, t) => {
+  if (typeof v !== 'object' || !/^[A-Za-z_]\w*$/.test(v.expr)) return v;
+  const all = [...t.matchAll(new RegExp(`\\b${v.expr}\\s*=\\s*(-?[\\d.]+)\\b`, 'g'))];
+  // A GLSL constant wins over a JS one of the same name.
+  const glsl = all.find(m => /\bfloat\b/.test(t.slice(t.lastIndexOf('\n', m.index), m.index)));
+  const m = glsl || all[0];
+  return m ? Number(m[1]) : v;
+};
+// One clouds site per file: the field's arguments, the toy's ray gain, the phase.
+function cloudSite(t) {
+  if (!/\bcl(Phase|ShaftLook|ShaftsField|ShaftGate)\(/.test(t)) return null;
+  const v = { phase: /\bclPhase\(/.test(t), shafts: /\bclShaftLook\(/.test(t) };
+  const f = t.match(/\bclShaftsField\(/g) && [...t.matchAll(/\bclShaftsField\(/g)].find(m => !/vec2\s+$/.test(t.slice(m.index - 6, m.index)));
+  if (f) {
+    const a = callArgs(t, f.index + f[0].length - 1);
+    if (a && a.length >= 9) Object.assign(v, { tMax: resolve(num(a[2]), t), base: resolve(num(a[3]), t), top: resolve(num(a[4]), t), ext: resolve(num(a[6]), t), reach: resolve(num(a[7]), t) });
+  }
+  const g = t.match(/\b(shaftGain|shafts)\s*[:=]\s*(\d+\.?\d*)\b/);
+  if (g) v.gain = Number(g[2]);
+  return v;
+}
 function sites(files) {
   const out = [];
   for (const f of files) {
     const t = read(f);
+    const cs = cloudSite(t);
+    if (cs) out.push({ module: 'clouds', file: f, line: t.slice(0, t.search(/\bcl(Phase|ShaftLook|ShaftsField|ShaftGate)\(/)).split('\n').length, values: cs });
     const ds = daySite(t);
     if (ds && (ds.clock || ds.presets.length || ds.local || ds.dayAt)) out.push({ module: 'daytime', file: f, line: (t.slice(0, t.search(/shared\/daytime\.js/)).split('\n').length), values: ds });
     for (const s of SITES) for (const m of t.matchAll(s.re)) {
@@ -266,7 +290,7 @@ const out = {
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
 // modlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
-const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' } };
+const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
   const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {
