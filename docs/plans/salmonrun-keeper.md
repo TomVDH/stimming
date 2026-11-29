@@ -197,3 +197,41 @@ The builder's calls (Claude), open to Tom's correction:
 | Do pieces stay over the years? | Logs and boulders stay. Gravel that winter floods scour away is gone, with its redds. Caps on the whole creek: 9 logs, 18 boulders. | Floods then keep gravel work worth redoing, and the bed cannot fill up. |
 | Day clock | The year's own clock, not the device clock. Each season holds one light: late summer afternoon, fall overcast morning, winter rain at dusk, spring morning. | Every shot reads at any office hour. |
 | Flood peak | Start at 7 m³/s. If the water reaches the grid's side walls or the ferns, lower the peak until it stays in the banks. The banks do not change. | The approved bank look stays as it is. |
+
+## Amendment: salmon dioramas, for BYY
+
+Tom, 2026-11-29, before stage 13: "It's information about the salmon -- and every step should be an atmospheric diorama for it -- this is dedicated to BYY."
+
+| Point | Tom's choice |
+|---|---|
+| Purpose | Information about the salmon; every step an atmospheric diorama |
+| Information | A field-guide card per step |
+| Keeper game | Kept as it is: the year, placing, the tally |
+| Dedication | "a small carved line on the step log, for BYY" |
+
+### Steps
+
+The year holds eight steps. Each step is a held diorama: its own shot, light and weather, and its own field-guide card. The seasons, the flow, the run and the keeper game run as built.
+
+| # | Step | When | Shot |
+|---|---|---|---|
+| 1 | The creek in summer | Summer | Plan view (the keeper's work season) |
+| 2 | Home from the sea | Fall, first quarter | Low at the foot of the reach, the run coming in |
+| 3 | The run | Fall, to half | Bank follow; the leap cut |
+| 4 | Spawning | Fall, to 85 % | Close on a digging female and her males |
+| 5 | Death feeds the forest | Fall, last 15 % | Bank, the carcasses and the bear |
+| 6 | Eggs in the gravel | Winter | High wide over the flood |
+| 7 | Alevins and fry | Spring, first half | Under the water at a live redd |
+| 8 | Out to sea | Spring, second half | Low over the shallows, smolts drifting down |
+
+### The field-guide card
+
+Bottom left, above the bar, in the tally card's style. A step name and three or four short facts with numbers. It fades in at each step and stays while the step lasts. The facts are true for BC chum and pink salmon; each fact carries its source in the toy doc.
+
+### The carved line
+
+"for BYY", cut into the bark on the top of the lower step log, near its bank end, out of the water. Small letters, about 6 cm high, as a knife would cut them: pale wood in the cut, a dark edge. It shows in the plan view and up close; nothing points to it.
+
+### Order
+
+Each is one visual change, judged live: the carved line; the steps and their shots; the field-guide card; then the look debt (water, light, pieces).
