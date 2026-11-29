@@ -78,6 +78,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeInfo } from './info.js';
 import { initPage, whenVisible, pixelRatio, onQuality, reduced, onReducedChange, oklchLinear, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { wetGlassMotion } from '../shared/wetglass.js';
@@ -198,7 +199,7 @@ const ui = initPage({ id: 'beer', bar: {
   keys: [['hold', 'pour the beer'], ['drag glass', 'swirl the glass'], ['s', 'take a sip'], ['c', 'clear the glass']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['hold + drag up', 'Pop the cap'], ['hold', 'Pour the beer'], ['hold + drag', 'Move the bottle'], ['drag', 'Swirl the glass'], ['move', 'Look around'],
-    ['space', 'Pour the beer'], ['P', 'Pour the beer'], ['S', 'Take a sip'], ['C', 'Clear the glass']],
+    ['space', 'Pour the beer'], ['P', 'Pour the beer'], ['S', 'Take a sip'], ['C', 'Clear the glass'], ['I', 'About the beer']],
   // Glass tuning rows; only ?dev shows them.
   dev: [
     ...GLASS_DEV.map(([id, label, min, max, step, value]) => ({ type: 'slider', id, group: 'Glass', label, min, max, step, value, onInput: v => glassTune(id, v) })),
@@ -1921,6 +1922,14 @@ stage.addEventListener('keydown', e => {
   live();
 });
 stage.addEventListener('keyup', e => { if (e.code === 'Space') { pour.on = false; opener.key = false; live(); } });
+// I: the beer's card, then its article (after Star Chart); Escape closes it.
+const info = makeInfo(stage);
+// It listens on the document: the stage rarely holds focus.
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.target.closest?.('input, textarea, select')) return;
+  if (e.key === 'i' || e.key === 'I') { e.preventDefault(); info.key(); }
+  else if (e.key === 'Escape' && info.close()) e.preventDefault();
+});
 
 new ResizeObserver(() => { resize(); render(); wake(); }).observe(stage);
 onQuality(() => { resize(); render(); });
