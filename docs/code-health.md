@@ -11,6 +11,7 @@ The detail lives in the plans; this page links them and does not repeat them.
 | TypeScript | How do we get type checks? | [typescript.md](plans/typescript.md) |
 | Port list | Which toys get ported, and what each one needs? Main shelf toys start at v1.5 | [ports.md](plans/ports.md) |
 | Release readiness | What must a toy pass before Tom gives it the approved label? | [release-ready.md](plans/release-ready.md) |
+| Inventory | How big is each toy, and which libraries, extensions and shared modules does it use? | [inventory-stack.md](inventory-stack.md), [modulelab.md](plans/modulelab.md) |
 
 ## The site today
 

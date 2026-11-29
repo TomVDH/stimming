@@ -1,0 +1,23 @@
+---
+# stimming-eard
+title: 'Audit: toy sizes, library and shared-module inventory, module lab plan (1.2)'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-11-29T04:51:03Z
+updated_at: 2026-11-29T04:58:02Z
+---
+
+Audit for Stimming 1.2.
+
+- [x] Measure each toy's shipped size with the shared assets it loads
+- [x] Size table and outliers; propose limit changes (no standard change)
+- [x] Inventory libraries, WebGL extensions, shared modules per toy
+- [x] Hand-rolled code a shared module already does; gaps for new modules
+- [x] Write docs/inventory-stack.md and JSON
+- [x] Plan the module and shader lab; show Tom before building
+
+- [ ] Tom picks: extend fxlab or a new lab, and the first modules
+- [ ] Build the lab, one step at a time
+
+Docs: docs/inventory-stack.md, docs/inventory-stack.json (tools/stackaudit.mjs), docs/plans/modulelab.md.

@@ -1,0 +1,200 @@
+// Audits each toy: shipped size, libraries, WebGL extensions, shared modules.
+// It also flags hand-rolled code that a shared module already does.
+// Usage: node tools/stackaudit.mjs [--write] [--table] [id ...]
+// --write puts the result in docs/inventory-stack.json.
+// Doc: docs/inventory-stack.md. Bean stimming-eard.
+import { readFileSync, existsSync, statSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, extname, dirname, normalize } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { gzipSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const toys = JSON.parse(readFileSync(join(ROOT, 'toys.json'), 'utf8'));
+const args = process.argv.slice(2);
+const pick = args.filter(a => !a.startsWith('--'));
+const MB = 1024 * 1024;
+
+// Budget bands from AGENTS.md rule 12 (Tom, 2026-11-27).
+const BANDS = [[2.5, 'recommended'], [5, 'comfortable'], [10, 's-tier'], [Infinity, 'over']];
+const band = b => BANDS.find(([cap]) => b / MB <= cap)[1];
+
+const TEXT = new Set(['.html', '.js', '.mjs', '.ts', '.css', '.json', '.glsl', '.wgsl', '.svg', '.txt', '.yaml', '.yml', '.csv']);
+const CODE = new Set(['.html', '.js', '.mjs', '.ts']);
+
+// Tracked files are what Pages ships; dist/ is built, so read it from disk.
+const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
+const byTop = new Map();
+for (const f of tracked) {
+  const top = f.split('/')[0];
+  if (!byTop.has(top)) byTop.set(top, []);
+  byTop.get(top).push(f);
+}
+function walk(dir) {
+  if (!existsSync(join(ROOT, dir))) return [];
+  return readdirSync(join(ROOT, dir)).flatMap(n => {
+    const p = `${dir}/${n}`;
+    return statSync(join(ROOT, p)).isDirectory() ? walk(p) : [p];
+  });
+}
+
+// Pages skips these; the audit skips them too.
+const unshipped = f => f.endsWith('.md') || /\/src\//.test(f) || f.endsWith('tsconfig.json');
+// Dev files ship today but no player loads them (bean stimming-z9je).
+// A subfolder with its own index.html is a side page, not the toy.
+const sidePages = tracked.filter(f => /^[^/]+\/.+\/index\.html$/.test(f)).map(f => f.replace(/index\.html$/, ''));
+const devFile = f => /\/(qa|captures?|spikes?|probes?|tests?|tools?|dev|archive|protos|bake)\//.test(f)
+  || /\/(spike|probe|qa)[^/]*$/.test(f) || /\.(py|DS_Store)$/.test(f)
+  || (/\.html$/.test(f) && !/^[^/]+\/(index|legacy)\.html$/.test(f))
+  || sidePages.some(d => f.startsWith(d));
+// A dev build of dist/ carries an inline source map; Pages builds without one.
+const size = f => {
+  try {
+    if (/\/dist\/.+\.js$/.test(f)) { const t = readFileSync(join(ROOT, f)); const i = t.lastIndexOf('//# sourceMappingURL=data'); return i > 0 ? i : t.length; }
+    return statSync(join(ROOT, f)).size;
+  } catch { return 0; }
+};
+const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return ''; } };
+const gz = f => TEXT.has(extname(f)) ? gzipSync(readFileSync(join(ROOT, f)).subarray(0, size(f))).length : size(f);
+
+// The shared module graph: static imports, dynamic imports, new URL() and CSS links.
+const sharedRefs = text => [...text.matchAll(/(?:\.\.\/)+shared\/([A-Za-z0-9_./-]+\.(?:js|css|json|svg|png|jpg|webp|webm|mp4|woff2|mp3))/g)].map(m => 'shared/' + m[1]);
+function sharedClosure(start) {
+  const seen = new Set();
+  const stack = [...start];
+  while (stack.length) {
+    const f = stack.pop();
+    if (seen.has(f) || !existsSync(join(ROOT, f))) continue;
+    seen.add(f);
+    const t = read(f);
+    const rel = [...t.matchAll(/(?:from\s*|import\(\s*|new URL\(\s*|url\()['"]?(\.{1,2}\/[A-Za-z0-9_./-]+|[A-Za-z0-9_/-]+\.(?:css|woff2))['"]?/g)].map(m => m[1]);
+    for (const r of rel) stack.push(normalize(join(dirname(f), r)));
+  }
+  return [...seen].sort();
+}
+
+// The shell every toy loads: stim.js and its graph, the Signal bar, the CSS and its fonts.
+// Fonts count at full weight; a page downloads only the faces it draws.
+const SHELL = sharedClosure(['shared/stim.js', 'shared/stim.css', 'shared/intro.css', 'shared/signal.js', 'shared/signal.css']);
+const sum = (list, fn = size) => list.reduce((a, f) => a + fn(f), 0);
+
+// Pinned set: docs/standards/code.md.
+const PINNED = { three: ['0.170.0', '0.186.1'], culori: ['4.0.1'], tone: ['15.0.4'], gsap: ['3.13.0'], 'simplex-noise': ['4.0.3'], 'js-yaml': ['4.1.0'], zzfx: ['1.3.2'] };
+const LIBS = {
+  three: /from\s*['"]three['"]|import\(\s*['"]three['"]|from\s*['"]three\/addons/,
+  'three/webgpu': /['"]three\/webgpu['"]/,
+  'three/tsl': /['"]three\/tsl['"]/,
+  culori: /from\s*['"]culori['"]|import\(\s*['"]culori['"]|npm\/culori@/,
+  tone: /from\s*['"]tone['"]|import\(\s*['"]tone['"]|\.tone\(\)/,
+  gsap: /from\s*['"]gsap['"]|import\(\s*['"]gsap['"]|gsap@[\d.]+\/dist/,
+  'simplex-noise': /from\s*['"]simplex-noise['"]|import\(\s*['"]simplex-noise['"]/,
+  'js-yaml': /js-yaml@/,
+  zzfx: /zzfx@/,
+};
+
+// A toy that matches `own` and does not use `module` hand-rolls the module.
+const HAND = [
+  { module: 'gl.js', use: /shared\/(gl|environment)\.js/, own: /\.createShader\(/, note: 'compiles its own shaders' },
+  { module: 'stim.js audioKit()', use: /audioKit\(/, own: /new\s*\(?\s*(window\.)?(AudioContext|webkitAudioContext)/, note: 'makes its own AudioContext' },
+  { module: 'stim.js fitCanvas()/pixelRatio()', use: /fitCanvas\(|pixelRatio\(|fitRenderer\(/, own: /devicePixelRatio/, note: 'reads devicePixelRatio itself' },
+  { module: 'stim.js whenVisible()', use: /whenVisible\(/, own: /visibilitychange|document\.hidden/, note: 'watches visibility itself' },
+  { module: 'stim.js oklchLinear()', use: /oklchLinear\(|oklchRgb\(/, own: /(function\s+lin\s*\(|const\s+lin\s*=)/, note: 'copies the sRGB to linear lin()' },
+  { module: 'output.js', use: /shared\/(output|environment)\.js|OUTPUT/, own: /\b(aces|acesFilm|ACESFilm)\w*\s*\(/, note: 'copies an ACES curve in GLSL' },
+  { module: 'sky.js', use: /shared\/(sky|daytime|environment)\.js/, own: /rayleigh|\bmiePhase|\bbetaR\b|\bbetaM\b/i, note: 'copies Rayleigh or Mie sky maths' },
+  { module: 'smoke.js / fire.js', use: /shared\/(smoke|fire|clouds)\.js/, own: /henyey|\bhgPhase|\bphaseHG|powder\s*\(/i, note: 'copies a Henyey-Greenstein or powder term' },
+  { module: 'daytime.js', use: /shared\/daytime\.js/, own: /sunElev|sunAlt|solarElev|\bhourOfDay\b|\bdayFrac\b|\btimeOfDay\b/, note: 'runs its own time of day or sun' },
+  { module: 'glow.js bloomChain', use: /shared\/(glow|environment)\.js/, own: /uBloom|bloomTex|bloomFbo|bloomTarget|bloomBlur|bloomMip/i, note: 'builds its own bloom (raw WebGL2)', gl: true },
+  { module: 'grade.js', use: /shared\/(grade|environment)\.js/, own: /\bvignette\b[^\n]*=|\bgrain\s*\(/i, note: 'grades or vignettes in its own shader', gl: true },
+  { module: 'precip.js / precipfield.js', use: /shared\/(precip|precipfield|environment)\.js/, own: /rainStreak|snowflake|\bsnowFall|\bprecip\w*\s*[(=]/i, note: 'draws its own rain or snow' },
+  { module: 'water.js', use: /shared\/(water|environment)\.js/, own: /gerstner|float\s+swell\w*\s*\(/i, note: 'copies a swell or Gerstner wave' },
+];
+// Repeated code with no shared module yet.
+const GAPS = {
+  'noise.js (GLSL noise)': /\bfbm\s*\(|\bsnoise\s*\(|\bhash1[123]\s*\(|\bvnoise\s*\(|\bvalueNoise\s*\(/,
+  'pointer.js (tap, drag, hold)': /setPointerCapture[\s\S]*?(260|\b8\s*\*\s*8|> ?8\b|>= ?8\b)/,
+  'voices.js (synth voices)': /createOscillator\(/,
+  'bloomPass (three.js bloom)': /UnrealBloomPass|BloomNode|bloom\(\s*/,
+  'envmap (three.js room light)': /RoomEnvironment|PMREMGenerator/,
+  'orbit rig (three.js camera)': /OrbitControls/,
+  'composer (three.js post)': /EffectComposer|PostProcessing\(/,
+  'fluid.js (grid fluid solver)': /divergence|\bjacobi\b|advect/i,
+  'dispose kit (three.js leave)': /\.dispose\(\)/,
+  'sample loader (sound files)': /decodeAudioData|new Audio\(/,
+};
+
+function audit(id) {
+  const top = byTop.get(id) || [];
+  const dist = walk(`${id}/dist`).filter(f => !f.endsWith('.DS_Store'));
+  const all = [...top.filter(f => !unshipped(f)), ...dist];
+  const legacy = all.filter(f => /\/legacy\.html$/.test(f));
+  const dev = all.filter(f => devFile(f));
+  const payload = all.filter(f => !dev.includes(f) && !legacy.includes(f));
+  // The TypeScript source holds the imports; dist/ is minified.
+  const src = top.filter(f => /\/src\//.test(f) && CODE.has(extname(f)));
+  const codeFiles = [...payload.filter(f => CODE.has(extname(f)) && !f.includes('/dist/')), ...src];
+  const text = codeFiles.map(read).join('\n');
+  if (!text) return null;
+  const html = read(`${id}/index.html`);
+
+  const libs = Object.entries(LIBS).filter(([, re]) => re.test(text)).map(([k]) => k);
+  const addons = [...new Set([...text.matchAll(/['"]three\/addons\/([A-Za-z0-9_/.-]+?)(?:\.js)?['"]/g)].map(m => m[1]))].sort();
+  const pins = [...html.matchAll(/npm\/(three|culori|tone|gsap|simplex-noise|js-yaml|zzfx)@([\d.]+)/g)].map(m => [m[1], m[2]]);
+  const offPin = [...new Set(pins.filter(([k, v]) => !PINNED[k].includes(v)).map(([k, v]) => `${k}@${v}`))];
+  const otherCdn = [...new Set([...text.matchAll(/https:\/\/(?:cdn\.jsdelivr\.net\/npm|cdnjs\.cloudflare\.com\/ajax\/libs)\/([@A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?)/g)]
+    .map(m => m[1].replace(/@[\d.]+.*/, '')).filter(n => !Object.keys(PINNED).some(p => n.startsWith(p))))];
+  const three = (html.match(/three@([\d.]+)/) || [])[1] || null;
+  const ext = [...new Set([...text.matchAll(/getExtension\(\s*['"`]([A-Za-z0-9_]+)['"`]/g)].map(m => m[1]))].sort();
+
+  const direct = [...new Set(sharedRefs(text))].filter(f => existsSync(join(ROOT, f)));
+  const closure = sharedClosure(direct);
+  const modules = closure.filter(f => /\.js$/.test(f)).map(f => f.replace('shared/', ''));
+  const extra = closure.filter(f => !SHELL.includes(f));
+  const assets = direct.filter(f => !/\.(js|css)$/.test(f));
+
+  const raw = /getContext\(\s*['"]webgl2['"]|shared\/(gl|environment)\.js/.test(text);
+  const hand = HAND.filter(h => (!h.gl || raw) && h.own.test(text) && !h.use.test(text)).map(h => ({ module: h.module, note: h.note }));
+  const gaps = Object.entries(GAPS).filter(([, re]) => re.test(text)).map(([k]) => k);
+
+  const own = sum(payload);
+  const shared = sum(extra);
+  const t = toys[id];
+  return {
+    id, name: t.name, shelf: t.sub ? 'lab' : 'main', number: t.number ?? null,
+    renderer: t.tech?.tier ?? null, webgpu: !!t.tech?.webgpu, typescript: src.length > 0,
+    size: {
+      own, ownGzip: sum(payload, gz), sharedExtra: shared, total: own + shared,
+      band: band(own), legacy: sum(legacy), dev: sum(dev),
+      top: payload.map(f => [f.slice(id.length + 1), size(f)]).sort((a, b) => b[1] - a[1]).slice(0, 4),
+    },
+    libraries: libs, three, addons, offPin, otherCdn, extensions: ext,
+    shared: { direct: direct.map(f => f.replace('shared/', '')), modules, assets: assets.map(f => f.replace('shared/', '')), shell: direct.includes('shared/stim.js') },
+    handRolled: hand, gaps,
+  };
+}
+
+const ids = (pick.length ? pick : Object.keys(toys)).filter(id => existsSync(join(ROOT, id)));
+const rows = ids.map(audit).filter(Boolean);
+
+const count = (fn) => { const m = {}; for (const r of rows) for (const k of fn(r)) m[k] = (m[k] || 0) + 1; return Object.fromEntries(Object.entries(m).sort((a, b) => b[1] - a[1])); };
+const out = {
+  date: new Date().toISOString().slice(0, 10),
+  bands: { recommendedMB: 2.5, comfortableMB: 5, sTierMB: 10 },
+  shell: { files: SHELL.map(f => f.replace('shared/', '')), bytes: sum(SHELL), gzip: sum(SHELL, gz) },
+  totals: {
+    toys: rows.length,
+    bands: count(r => [r.size.band]),
+    libraries: count(r => r.libraries),
+    extensions: count(r => r.extensions),
+    modules: count(r => r.shared.modules),
+    handRolled: count(r => r.handRolled.map(h => h.module)),
+    gaps: count(r => r.gaps),
+    addons: count(r => r.addons),
+  },
+  toys: rows,
+};
+
+if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
+if (args.includes('--table')) {
+  for (const r of [...rows].sort((a, b) => b.size.own - a.size.own))
+    console.log([r.id, r.shelf, (r.size.own / MB).toFixed(2), (r.size.sharedExtra / 1024).toFixed(0) + 'K', r.size.band, (r.size.dev / MB).toFixed(1), r.size.top.map(([f, b]) => `${f}:${(b / MB).toFixed(1)}`).join(' ')].join('\t'));
+} else if (!args.includes('--write')) console.log(JSON.stringify(out.totals, null, 1));
