@@ -85,6 +85,35 @@ vec3 meanOf(Pal Q) {
   return mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), 0.45);
 }
 
+// Placed cells form islands; the gaps between them hold only field and rails.
+float islands(vec2 p, float seed) {
+  float n = 0.7 * vnoise(p * 0.006 + seed * 1.7) + 0.3 * vnoise(p * 0.021 + seed * 3.1);
+  return smoothstep(0.4, 0.5, n);
+}
+// Speckle: features below the optical limit break into a fixed rainbow of pixels.
+// The speckle grain follows the pixel size in steps of two, so it never shimmers.
+vec3 speck1(vec2 p, float cell, float seed) {
+  vec2 k = floor(p / cell);
+  float t = h2(k + seed * 13.0), b = h2(k + seed * 13.0 + 71.0);
+  vec3 f = film(step(0.5, fract(t * 7.0)), 150.0 + 1100.0 * t);
+  float l = dot(f, vec3(0.3, 0.59, 0.11));
+  f = max(mix(vec3(l), f, 3.0), 0.0) * (1.2 + 1.8 * b) / max(l, 0.05) * 0.3;
+  // About half the grains show the deep navy stack between features.
+  return mix(film(0.0, 300.0) * vec3(0.5, 0.5, 0.45), f, step(0.55, b));
+}
+vec3 speckle(vec3 c, vec2 p, float fw, Pal Q, float seed) {
+  float isl = islands(p, seed);
+  float rails = ov(mod(p.y, 24.0), 1.2, 1.2, fw) + ov(mod(p.y, 24.0), 22.8, 1.2, fw);
+  // The gaps show the deep oxide stack: navy on every block.
+  vec3 gap = film(0.0, 300.0) * vec3(0.6, 0.6, 0.5);
+  layM(gap, grain(Q.m1, p, fw), rails * 0.95 * uMetal);
+  // Fully resolved under 0.25 microns a pixel; full speckle from 0.7 up.
+  float sv = smoothstep(0.25, 0.7, fw);
+  float lv = log2(max(fw * 2.5, 0.9)), l0 = floor(lv);
+  vec3 sp = mix(speck1(p, exp2(l0), seed), speck1(p, exp2(l0 + 1.0), seed), lv - l0);
+  vec3 cell = mix(c, sp, sv * 0.9);
+  return mix(gap, cell, isl);
+}
 // Standard-cell rows: dim gates and diffusion under a dense mass of M1 and M2 routing.
 vec3 logic(vec2 p, float fw, Pal Q, float seed) {
   const float RH = 24.0;
@@ -118,7 +147,7 @@ vec3 logic(vec2 p, float fw, Pal Q, float seed) {
   // Vias where a vertical track crosses a horizontal one: small dark dimples.
   float via = stripe(p.x - 0.2, 2.4, 0.7, fw) * stripe(p.y - 0.65, 2.0, 0.7, fw) * step(0.45, h2(vec2(kx, ty) + seed + 5.0)) * m1 * m2;
   c *= 1.0 - 0.5 * via * wd;
-  return c;
+  return speckle(c, p, fw, Q, seed);
 }
 
 // A bit-cell array: a fine lattice of bit lines and word lines; ROM drops some contacts.
