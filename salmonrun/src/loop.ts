@@ -8,6 +8,7 @@ import { holdFlow, nextSeason, stepYear } from './play/year.ts';
 import { aimCamera } from './view/director.ts';
 import { drawScene } from './water/surface.ts';
 import { stepFish } from './fish/school.ts';
+import { stepPlume } from './fish/plume.ts';
 import { stepFoam } from './water/foam.ts';
 import { stepTracers } from './view/tracers.ts';
 import { viewHooks } from './view/camera.ts';
@@ -63,12 +64,30 @@ function frame(t: number): void {
     const ys = stepYear(n * DT);
     // The camera moves in real time, even while the flow eases to sleep.
     aimCamera(ys, dt);
-    stepFish(n * DT);
+    stepFish(n * DT, ys);
+    stepPlume(n * DT);
     stepFoam(n * DT);
     stepTracers(n * DT);
   } finally {
     draw();
   }
+}
+
+// Dev: runs the creek forward by sec simulated seconds, with no frames between.
+// QA uses it where the pane is hidden and the page would sleep.
+export function advance(sec: number): void {
+  const frames = Math.round(sec * 30);
+  for (let f = 0; f < frames; f++) {
+    const n = Math.round(1 / 30 / DT);
+    step(n);
+    stepFine(n * DT);
+    const ys = stepYear(n * DT);
+    aimCamera(ys, 1 / 30);
+    stepFish(n * DT, ys);
+    stepPlume(n * DT);
+    stepFoam(n * DT);
+  }
+  draw();
 }
 
 export function wake(): void {

@@ -33,7 +33,7 @@ const focus: [number, number, number] = [...SHOTS.follow.look];
 function densest(): [number, number] | null {
   const bins = new Map<string, { n: number; x: number; z: number }>();
   for (const f of fish) {
-    if (f.mode === 'jump') continue;
+    if (f.mode === 'jump' || f.mode === 'off' || f.mode === 'dead') continue;
     const key = `${Math.floor(f.x / BIN)},${Math.floor(f.z / BIN)}`;
     const b = bins.get(key) ?? { n: 0, x: 0, z: 0 };
     b.n++; b.x += f.x; b.z += f.z;

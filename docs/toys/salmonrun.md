@@ -40,8 +40,9 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 5 | Year clock: seasons, flow schedule, season light, Next season | Built |
 | 6 | Camera director: a shot per season, eased moves, a leap cut | Built |
 | 7 | Placing: logs, boulders, gravel in the live bed | Built |
-| 8 | Salmon look: four kinds, kype, hump, fins, spent look, backs in the shallows | Built; awaits Tom's look |
-| 9 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
+| 8 | Salmon look: four kinds, kype, hump, fins, spent look, backs in the shallows | Built |
+| 9 | Salmon behaviour: the run by season, groups, pairing, digging, spawning, spent, carcasses | Built; awaits Tom's look |
+| 10 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
 
@@ -201,18 +202,30 @@ The first camera frames the lower log step.
 | Colour | Chum male: olive, bold maroon and green bars, a dark head, a pale jaw. Chum female: duller, a dark band along the side. Pink male: dark spotted back, rosy flank. Pink female: silver-olive, spotted. Fins dark; chum lower fins white-tipped. Spent (`aSpent`): grey, white fungus, a fraying tail. |
 | Depth | 7 to 14 cm under the surface, clear of the bed; under 25 cm of water the back and dorsal fin break the surface |
 
-Each fish reads the solved flow (a readback every 0.2 s) and swims against it.
+Each fish reads the solved flow (a readback every 0.2 s) and swims against it. `fish/school.ts` runs them; `keeper/redds.ts` (tested in `tests/salmonrun-redds.test.mjs`) holds the redd rule.
+
+| Season | The run |
+|---|---|
+| Summer | 8 early fish hold in the pools |
+| Fall | The run (90 in year one; later the tally's Next) arrives from downstream over the first 60 % of fall: chum 55 %, half of each sex |
+| Winter | Every live fish goes spent; one mid-leap or mid-dig finishes first |
+| Spring | Carcasses and the spent are gone |
 
 | Mode | Does |
 |---|---|
-| Hold | Keeps station; slides across to slow, deep water; 6 to 36 s |
+| Hold | Keeps station in slow, deep water; sways (yaw ±6°, nose ±4°); drifts into loose groups within 2 m; jostles under 0.5 m |
 | Push | Moves upstream at up to 0.3 m/s; bursts to 2.6 m/s through water over 1.1 m/s |
-| Leap | Below a log step, about one push in 25 s leaps; a ballistic arc with a splash at each end. Off with reduced motion. |
+| Leap | Below a log step, about one push in 25 s; off with reduced motion |
+| Pair | A ripe female (fall, past 15 % and 15 s in the reach) swims to the nearest painted gravel within 10 m that suits a redd now, and claims a site within 3 m. One or two males of her species attend just downstream; the larger chases the other off now and then. |
+| Dig | 20 to 40 s: bouts on her side (70°) with fast tail beats; each beat lifts a puff of gravel (`fish/plume.ts`); the redd's `dug` grows |
+| Spawn | 3 s side by side, shivering; the redd gets 2500 eggs |
+| Spent | Fades over 30 s, drifts to slack water, dies |
+| Dead | A carcass on the bed, on its side; washes down in water over 1 m/s |
 | Flee | A touch within 2.5 m sends it away for 1.5 to 2.5 s |
 
-A fish faces upstream and ferries across at a slant. It keeps 55 cm from the next fish and never swims into water under 12 cm. A fish that leaves the top of the reach comes back in at the bottom.
+Redd rule: painted gravel, depth 15 to 50 cm, speed 0.3 to 0.8 m/s, no redd within 1 m. The fall rain pulses lift the flow to about 2.6 m³/s, so gravel must sit where the fall flow stays gentle.
 
-Checks on 2026-11-29: holding fish drift 3.6 cm/s; pushing fish gain upstream; 6 of 20 fish set under the lower step leapt it in 10 s.
+Checks on 2026-11-29 (fast-forward `__qa.advance`): with 20 gravel patches painted at mid-fall on suitable spots, 7 redds were dug by the end of fall, eggs in several, two digs finishing into winter. With gravel painted at early-fall flow, most patches turned too fast later and 1 to 2 redds were dug.
 
 ## Quality and performance
 
