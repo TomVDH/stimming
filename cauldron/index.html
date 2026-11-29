@@ -133,7 +133,7 @@ const PICKS = [['mix', 'Any', ''],
   ['fish', 'Fish', 'Solids'], ['star', 'Star', 'Solids'], ['duck', 'Duck', 'Solids'], ['boot', 'Boot', 'Solids'],
   ['frog', 'Frog', 'Witchy'], ['candle', 'Candle stub', 'Witchy'], ['eye', 'Eyeball', 'Witchy'], ['toad', 'Toadstool', 'Witchy'],
   ['bone', 'Bone', 'Witchy'], ['mandrake', 'Mandrake root', 'Witchy'], ['bat', 'Bat wing', 'Witchy'], ['newt', 'Newt', 'Witchy'],
-  ['feather', 'Raven feather', 'Witchy'], ['stone', 'Moonstone', 'Witchy'], ['wolf', 'Wolfsbane', 'Witchy'],
+  ['feather', 'Raven feather', 'Witchy'], ['stone', 'Moonstone', 'Witchy'], ['wolf', 'Wolfsbane', 'Witchy'], ['rune', 'Rune stone', 'Witchy'],
   ['anti', 'Antimatter', 'Odd'], ['hole', 'Tiny black hole', 'Odd'], ['moon', 'Moon pebble', 'Odd'], ['ice', 'Absolute-zero cube', 'Odd'],
   ['sun', 'Spoonful of sun', 'Odd'], ['cloud', 'Rain cloud', 'Odd'], ['prism', 'Prism', 'Odd'], ['clock', 'Slow clock', 'Odd'],
   ['magnet', 'Magnet', 'Odd'], ['lift', 'Anti-gravity drop', 'Odd'],
@@ -196,6 +196,8 @@ const ART = {
   magnet: [['M-12-14v12a12 12 0 0 0 24 0v-12h-7v12a5 5 0 0 1-10 0v-12z', [0.62, 0.21, 28], [0.46, 0.2, 25]], ['M-12-14h7v5h-7zM5-14h7v5h-7z', [0.92, 0.01, 250], [0.7, 0.01, 250]]],
   wolf: [['M-1 15h2v-27h-2z', ...GREEN], ['M0 9c-6-3-11-1-13 3c5 1 9 0 13-3zM0 9c6-3 11-1 13 3c-5 1-9 0-13-3z', ...GREEN],
     [circ(-4.5, -9, 4) + circ(4.5, -3.5, 4) + circ(-4.5, 2, 3.6) + circ(3, -14, 3.2), [0.62, 0.17, 295], [0.36, 0.16, 290]]],
+  rune: [['M-14 2a14 10 0 1 0 28 0a14 10 0 1 0-28 0z', [0.5, 0.015, 250], [0.3, 0.015, 250]],
+    ['M-0.9-7h1.8v13h-1.8zM0-1l-6-5 1.2-1.4 4.8 4zM0-1l6-5-1.2-1.4-4.8 4z', [0.92, 0.15, 75], [0.75, 0.18, 55]]],
   lift: [['M0 15C8 5 12-1 12-6A12 12 0 0 0-12-6C-12-1-8 5 0 15z', [0.9, 0.15, 165], [0.7, 0.16, 185]], [circ(-4, -7, 3), [0.99, 0.05, 160], [0.95, 0.08, 165]]],
   cream: [[DROP, [0.99, 0.015, 90], [0.84, 0.03, 80]]],
   ink: [[DROP, [0.34, 0.05, 290], [0.12, 0.03, 290]]],
@@ -1757,6 +1759,24 @@ vec2 sdWolf(vec3 p, float s) {
   }
   return vec2(r.x * 0.9, r.y);
 }
+// A rune stone: a flat, worn pebble with a rune cut into its top face:
+// a stave with two arms raised from its middle.
+float runeD(vec2 q) {
+  vec2 a = vec2(0.0, -0.034), b = vec2(0.0, 0.034), c = vec2(0.0, 0.0);
+  vec2 l = vec2(-0.026, 0.03), r = vec2(0.026, 0.03);
+  vec2 pa = q - a, ba = b - a;
+  float d = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+  pa = q - c; ba = l - c;
+  d = min(d, length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)));
+  ba = r - c;
+  return min(d, length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)));
+}
+vec2 sdRune(vec3 p) {
+  float d = sdEll(p, vec3(0.07, 0.024, 0.056)) + 0.002 * noise3(p * 30.0) - 0.001;
+  // The cut: a groove a third of the stone deep.
+  d = max(d, -max(runeD(p.xz) - 0.0038, -(p.y - 0.013)));
+  return vec2(d * 0.9, 0.0);
+}
 // A rain cloud: a heaped cumulus, billows on billows, with a flat dark base.
 // Its surface churns slowly.
 const vec4 CLOUD_B[9] = vec4[9](vec4(0.0, 0.04, 0.0, 0.07), vec4(0.07, 0.03, 0.03, 0.055), vec4(-0.075, 0.02, -0.01, 0.055),
@@ -1778,7 +1798,7 @@ vec2 sdCloud(vec3 p) {
 // 16 potato, 17 leek, 18 garlic, 19 chilli, 20 bay leaf, 21 noodles,
 // 25 frog, 26 lit candle, 27 antimatter, 28 black hole, 29 candle without its flame,
 // 30 eyeball, 31 toadstool, 32 moon pebble, 33 ice cube, 34 bone, 35 mandrake, 36 sun, 37 cloud,
-// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane,
+// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone,
 // pieces 22 potato cube, 23 leek ring, 24 garlic clove,
 // then the pieces: 10 carrot coin, 11 onion ring, 12 fish bones, 13 beet cube, 14 tomato chunk, 15 mushroom slice.
 // A pea: a slightly squashed ball with soft dents and the small scar where it held the pod.
@@ -1838,6 +1858,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 44: r = sdMagnet(p); break;
     case 45: r = sdLift(p); break;
     case 46: r = sdWolf(p / 1.4, s); r.x *= 1.4; break;
+    case 47: r = sdRune(p); break;
     default: r = vec2(extrude(sliceShape(p.xz), p.y, 0.012, 0.008), 0.0);
   }
   return r;
@@ -3753,6 +3774,15 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       rough = 0.3;
     }
     c = mix(c, c * vec3(0.8, 0.75, 0.85), cook * 0.5);
+  } else if (k == 47) {
+    // Rune stone: dark slate with pale lichen, worn smooth on top;
+    // the cut rune glows amber and breathes slowly.
+    c = lch(0.36, 0.015, 250.0) * (0.85 + 0.25 * noise3(p * 40.0));
+    c = mix(c, lch(0.7, 0.07, 110.0), smoothstep(0.66, 0.74, noise3(p * 25.0 + 4.0)) * step(p.y, 0.01) * 0.8);
+    rough = mix(0.7, 0.4, smoothstep(0.0, 0.02, p.y));
+    float g = smoothstep(0.006, 0.002, runeD(p.xz)) * smoothstep(0.004, 0.012, p.y);
+    c = mix(c, lch(0.3, 0.06, 60.0), g);
+    emit = lch(0.8, 0.17, 68.0) * g * (1.4 + 0.8 * sin(uTime * 2.0 + sd * 6.0));
   } else if (k == 45) {
     // The drop: green light, brightest low down, with bright strands and
     // specks rising through it.
@@ -4771,6 +4801,7 @@ const KINDS = {
   stone: { k: 43, bound: 0.075, float: -0.07, lag: 1, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.15, L: 0.06, W: 0.05 },
   magnet: { k: 44, bound: 0.135, float: 0.015, lag: 0.7, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.3, L: 0.09, W: 0.09 },
   wolf: { k: 46, bound: 0.28, float: 0.02, lag: 0.45, cook: 30, tint: [0.42, 0.16, 300], mass: 0.5, into: null, n: 0, sq: 0.2, L: 0.25, W: 0.08 },
+  rune: { k: 47, bound: 0.08, float: 0.018, lag: 0.6, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.2, L: 0.07, W: 0.056 },
   lift: { k: 45, bound: 0.08, float: 0.04, lag: 0.3, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.1, L: 0.04, W: 0.04 },
 };
 // A thing on the soup, not in the air, a leap or a lift.
@@ -5228,6 +5259,18 @@ const ACT = {
       b.hoods = n;
       emit(b.x + rand(-0.06, 0.06), b.z + rand(-0.06, 0.06), 0.07, 0.25, [0.45, 0.17, 298], 0);
       emit(b.x, b.z, 0.05, 0.3, null, 2);
+    }
+  },
+  // A rune stone draws its rune large in glitter round itself, now and then.
+  rune(b, dt, rs) {
+    b.rt = (b.rt ?? rand(1, 2)) - dt;
+    if (b.rt > 0 || reduced()) return;
+    b.rt = rand(3, 5);
+    const c = Math.cos(b.yaw), s = Math.sin(b.yaw), k = 4.5 / rs;
+    const strokes = [[0, -0.034, 0, 0.034], [0, 0, -0.026, 0.03], [0, 0, 0.026, 0.03]];
+    for (const [ax, az, bx, bz] of strokes) for (let i = 0; i <= 8; i++) {
+      const t = i / 8, x = (ax + (bx - ax) * t) * k, z = (az + (bz - az) * t) * k;
+      emit(b.x + x * c + z * s, b.z - x * s + z * c, 0.025, 0.2, null, 2);
     }
   },
   lift(b, dt, rs) {

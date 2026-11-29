@@ -276,6 +276,7 @@ None in `tests/`. Checked on 2026-11-15 in the built-in browser pane: a clean co
 | Raven feather | Never sinks and rides the swirl. Near black, with a blue-violet sheen at a slant |
 | Moonstone | Sinks and lies under the soup. The soup above it glows cold blue and breathes slowly |
 | Wolfsbane | New 2026-11-29 (Tom: good), kind 46. A stem flushed purple toward the tip, two clumps of cut leaves, and a spike of six blue-violet hoods that lean out on short stalks; 1.4 times its model size. It stains the soup violet as it cooks (30 s at full heat), and drops its lowest hood each sixth of the way with a violet bloom and a little glitter |
+| Rune stone | New 2026-11-29 (Tom: good), kind 47. A flat worn slate pebble with pale lichen; a rune (a stave with two raised arms) cut a third deep into its top glows amber and breathes. It floats, and every 3 to 5 s draws its rune large in glitter on the soup, turned with the stone; none with reduced motion |
 | Spoonful of sun | The fire goes to full for 8 s and the pot glows orange for about 12 s; then the slider's fire comes back. Taking it out early gives the fire back too |
 | Rain cloud | Hangs 0.5 above the soup and drifts. It rains drops that ring the surface, with a soft patter, for 25 s |
 | Prism | A glass bar with rainbow edges. The light patterns in the soup turn to colours and grow stronger, and a spectrum falls on the soup away from the lamp |
