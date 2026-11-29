@@ -2995,6 +2995,387 @@
      "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
     }
    ]
+  },
+  "sky": {
+   "file": "sky.js",
+   "users": [
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "breakers",
+     "name": "Breakers",
+     "shelf": "lab"
+    },
+    {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "lab"
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab"
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "walker",
+     "module": "sky",
+     "file": "walker/index.html",
+     "line": 439,
+     "values": {
+      "skHour": {
+       "expr": "(k + 0.5) / BANDS"
+      }
+     }
+    },
+    {
+     "id": "railgun",
+     "module": "sky",
+     "file": "railgun/src/play/reset.ts",
+     "line": 60,
+     "values": {
+      "skHour": {
+       "expr": "H + i * Math.PI * 2 / N"
+      }
+     }
+    },
+    {
+     "id": "railgun",
+     "module": "sky",
+     "file": "railgun/src/play/reset.ts",
+     "line": 65,
+     "values": {
+      "skHour": {
+       "expr": "H"
+      }
+     }
+    },
+    {
+     "id": "railgun",
+     "module": "sky",
+     "file": "railgun/src/play/reset.ts",
+     "line": 128,
+     "values": {
+      "skHour": {
+       "expr": "spin.H"
+      }
+     }
+    },
+    {
+     "id": "railgun",
+     "module": "sky",
+     "file": "railgun/src/sky/sun.ts",
+     "line": 71,
+     "values": {
+      "skHour": {
+       "expr": "hourOf(deg)"
+      }
+     }
+    },
+    {
+     "id": "observatory",
+     "module": "sky",
+     "file": "observatory/src/loop.ts",
+     "line": 154,
+     "values": {
+      "skHour": {
+       "expr": "clock.skyMs()"
+      }
+     }
+    },
+    {
+     "id": "observatory",
+     "module": "sky",
+     "file": "observatory/src/sky/stars.ts",
+     "line": 19,
+     "values": {
+      "skHour": {
+       "expr": "lastMs"
+      }
+     }
+    },
+    {
+     "id": "observatory",
+     "module": "sky",
+     "file": "observatory/src/sky/stars.ts",
+     "line": 259,
+     "values": {
+      "skHour": {
+       "expr": "lastMs"
+      }
+     }
+    },
+    {
+     "id": "tornado",
+     "module": "sky",
+     "file": "tornado/main.js",
+     "line": 1934,
+     "values": {
+      "skHour": {
+       "expr": "S.hour"
+      }
+     }
+    },
+    {
+     "id": "tornado",
+     "module": "sky",
+     "file": "tornado/vdraw.js",
+     "line": 346,
+     "values": {
+      "skHour": {
+       "expr": "hour()"
+      }
+     }
+    },
+    {
+     "id": "carwash",
+     "module": "sky",
+     "file": "carwash/index.html",
+     "line": 3192,
+     "values": {
+      "skHour": 1.5
+     }
+    },
+    {
+     "id": "carwash",
+     "module": "sky",
+     "file": "carwash/index.html",
+     "line": 3194,
+     "values": {
+      "skHour": 12.5
+     }
+    },
+    {
+     "id": "breakers",
+     "module": "sky",
+     "file": "breakers/index.html",
+     "line": 146,
+     "values": {
+      "skHour": {
+       "expr": "HOUR"
+      }
+     }
+    },
+    {
+     "id": "calaeno",
+     "module": "sky",
+     "file": "calaeno/air.js",
+     "line": 38,
+     "values": {
+      "hazeD": {
+       "expr": "uHaze"
+      },
+      "hazeH": {
+       "expr": "uHazeH"
+      }
+     }
+    },
+    {
+     "id": "eastvan",
+     "module": "sky",
+     "file": "eastvan/index.html",
+     "line": 86,
+     "values": {
+      "skHour": {
+       "expr": "v"
+      }
+     }
+    },
+    {
+     "id": "eastvan",
+     "module": "sky",
+     "file": "eastvan/index.html",
+     "line": 96,
+     "values": {
+      "skHour": {
+       "expr": "lerp(v0, v1, i / 24)"
+      }
+     }
+    },
+    {
+     "id": "foghorn",
+     "module": "sky",
+     "file": "foghorn/main.js",
+     "line": 73,
+     "values": {
+      "skCover": {
+       "expr": "uCloud"
+      },
+      "octaves": 3
+     }
+    },
+    {
+     "id": "foghorn",
+     "module": "sky",
+     "file": "foghorn/main.js",
+     "line": 64,
+     "values": {
+      "hazeD": {
+       "expr": "uHazeD * uThick"
+      },
+      "hazeH": 150
+     }
+    },
+    {
+     "id": "lanterns",
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 169,
+     "values": {
+      "skCover": {
+       "expr": "uCloud"
+      },
+      "octaves": {
+       "expr": "uCloudOct"
+      }
+     }
+    },
+    {
+     "id": "lanterns",
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 164,
+     "values": {
+      "hazeD": {
+       "expr": "uMist * drift"
+      },
+      "hazeH": 8
+     }
+    },
+    {
+     "id": "lanterns",
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 183,
+     "values": {
+      "hazeD": {
+       "expr": "uMist * 0.08"
+      },
+      "hazeH": 220
+     }
+    },
+    {
+     "id": "lanterns",
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 289,
+     "values": {
+      "hazeD": {
+       "expr": "uMist * 0.08"
+      },
+      "hazeH": 220
+     }
+    },
+    {
+     "id": "shiplaunch",
+     "module": "sky",
+     "file": "shiplaunch/main.js",
+     "line": 37,
+     "values": {
+      "skHour": 17.3
+     }
+    },
+    {
+     "id": "shiplaunch",
+     "module": "sky",
+     "file": "shiplaunch/main.js",
+     "line": 86,
+     "values": {
+      "skCover": 0.32
+     }
+    },
+    {
+     "id": "spillway",
+     "module": "sky",
+     "file": "spillway/shaders.js",
+     "line": 478,
+     "values": {
+      "skCover": 0.32
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main",
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "walker/index.html",
+     "line": 586,
+     "code": "// Rayleigh tints it blue by day; the scale comes from how much it hides.\nfloat Eh = max(d.y, 0.0) / FH;\nfloat strata = 0.7 + 0.6 * fbm(vec2(atan(d.x, -d.z) / FH * 0.5 + uTime * 0.004, Eh * 16.0));"
+    },
+    {
+     "id": "railgun",
+     "name": "Railgun",
+     "shelf": "main",
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "railgun/src/play/ambient.ts",
+     "line": 326,
+     "code": "// It follows aerialFrom() in the AIR chunk: Rayleigh and the dusty Mie.\n// Additive glows scale by it, so they fade with distance like the ranges.\nfunction ambT(P: THREE.Vector3) {"
+    },
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main",
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "window/sky.js",
+     "line": 2,
+     "code": "// Rayleigh, Mie and ozone; the Earth casts its shadow into the air.\n// The bake runs in JS, once per light change, into two float tables.\n// L holds the light scattered toward the eye along each view ray."
+    },
+    {
+     "id": "washline",
+     "name": "Washing line",
+     "shelf": "lab",
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "washline/places/atmo.js",
+     "line": 1,
+     "code": "// Atmosphere: single scattering with Rayleigh, Mie and ozone over a flat earth.\n// The Kasten-Young airmass dims the sunlight; the Earth's shadow rises after sunset.\n// cliff-air.js uses it for the sky, the fog light and the aerial perspective."
+    }
+   ]
   }
  },
  "plain": {

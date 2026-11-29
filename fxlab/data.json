@@ -65,6 +65,11 @@
      "shelf": "lab"
     },
     {
+     "id": "salmonrun",
+     "name": "Salmon run",
+     "shelf": "lab"
+    },
+    {
      "id": "shiplaunch",
      "name": "Ship launch",
      "shelf": "lab"
@@ -233,7 +238,174 @@
      "shelf": "lab"
     }
    ],
-   "sites": [],
+   "sites": [
+    {
+     "id": "tornado",
+     "module": "sky",
+     "file": "tornado/main.js",
+     "line": 1934,
+     "values": {
+      "skHour": {
+       "expr": "S.hour"
+      }
+     }
+    },
+    {
+     "id": "tornado",
+     "module": "sky",
+     "file": "tornado/vdraw.js",
+     "line": 346,
+     "values": {
+      "skHour": {
+       "expr": "hour()"
+      }
+     }
+    },
+    {
+     "id": "carwash",
+     "module": "sky",
+     "file": "carwash/index.html",
+     "line": 3192,
+     "values": {
+      "skHour": 1.5
+     }
+    },
+    {
+     "id": "carwash",
+     "module": "sky",
+     "file": "carwash/index.html",
+     "line": 3194,
+     "values": {
+      "skHour": 12.5
+     }
+    },
+    {
+     "id": "breakers",
+     "module": "sky",
+     "file": "breakers/index.html",
+     "line": 146,
+     "values": {
+      "skHour": {
+       "expr": "HOUR"
+      }
+     }
+    },
+    {
+     "id": "calaeno",
+     "module": "sky",
+     "file": "calaeno/air.js",
+     "line": 38,
+     "values": {
+      "hazeD": {
+       "expr": "uHaze"
+      },
+      "hazeH": {
+       "expr": "uHazeH"
+      }
+     }
+    },
+    {
+     "id": "foghorn",
+     "module": "sky",
+     "file": "foghorn/main.js",
+     "line": 73,
+     "values": {
+      "skCover": {
+       "expr": "uCloud"
+      },
+      "octaves": 3
+     }
+    },
+    {
+     "id": "foghorn",
+     "module": "sky",
+     "file": "foghorn/main.js",
+     "line": 64,
+     "values": {
+      "hazeD": {
+       "expr": "uHazeD * uThick"
+      },
+      "hazeH": 150
+     }
+    },
+    {
+     "id": "lanterns",
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 169,
+     "values": {
+      "skCover": {
+       "expr": "uCloud"
+      },
+      "octaves": {
+       "expr": "uCloudOct"
+      }
+     }
+    },
+    {
+     "id": "lanterns",
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 164,
+     "values": {
+      "hazeD": {
+       "expr": "uMist * drift"
+      },
+      "hazeH": 8
+     }
+    },
+    {
+     "id": "lanterns",
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 183,
+     "values": {
+      "hazeD": {
+       "expr": "uMist * 0.08"
+      },
+      "hazeH": 220
+     }
+    },
+    {
+     "id": "lanterns",
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 289,
+     "values": {
+      "hazeD": {
+       "expr": "uMist * 0.08"
+      },
+      "hazeH": 220
+     }
+    },
+    {
+     "id": "shiplaunch",
+     "module": "sky",
+     "file": "shiplaunch/main.js",
+     "line": 37,
+     "values": {
+      "skHour": 17.3
+     }
+    },
+    {
+     "id": "shiplaunch",
+     "module": "sky",
+     "file": "shiplaunch/main.js",
+     "line": 86,
+     "values": {
+      "skCover": 0.32
+     }
+    },
+    {
+     "id": "spillway",
+     "module": "sky",
+     "file": "spillway/shaders.js",
+     "line": 478,
+     "values": {
+      "skCover": 0.32
+     }
+    }
+   ],
    "hand": [
     {
      "id": "walker",

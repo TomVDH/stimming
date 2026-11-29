@@ -74,9 +74,9 @@
    "flare.js": 12,
    "sky.js": 12,
    "glassrain.js": 10,
+   "water.js": 8,
    "smoke.js": 8,
    "bokeh.js": 7,
-   "water.js": 7,
    "wetglass.js": 7,
    "glsl-prune.js": 5,
    "precip.js": 5,
@@ -1625,7 +1625,18 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "sky",
+     "file": "walker/index.html",
+     "line": 439,
+     "values": {
+      "skHour": {
+       "expr": "(k + 0.5) / BANDS"
+      }
+     }
+    }
+   ],
    "calls": {}
   },
   {
@@ -3252,6 +3263,36 @@
      }
     },
     {
+     "module": "sky",
+     "file": "railgun/src/play/reset.ts",
+     "line": 60,
+     "values": {
+      "skHour": {
+       "expr": "H + i * Math.PI * 2 / N"
+      }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "railgun/src/play/reset.ts",
+     "line": 65,
+     "values": {
+      "skHour": {
+       "expr": "H"
+      }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "railgun/src/play/reset.ts",
+     "line": 128,
+     "values": {
+      "skHour": {
+       "expr": "spin.H"
+      }
+     }
+    },
+    {
      "module": "flare",
      "file": "railgun/src/post/grade.ts",
      "line": 177,
@@ -3292,6 +3333,16 @@
        "expr": "0.9 * uGhost"
       }
      }
+    },
+    {
+     "module": "sky",
+     "file": "railgun/src/sky/sun.ts",
+     "line": 71,
+     "values": {
+      "skHour": {
+       "expr": "hourOf(deg)"
+      }
+     }
     }
    ],
    "calls": {}
@@ -3305,10 +3356,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 7596287,
-    "ownGzip": 7318884,
+    "own": 7595069,
+    "ownGzip": 7318495,
     "sharedExtra": 15797,
-    "total": 7612084,
+    "total": 7610866,
     "band": "s-tier",
     "legacy": 0,
     "dev": 2810698,
@@ -5074,7 +5125,38 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "sky",
+     "file": "observatory/src/loop.ts",
+     "line": 154,
+     "values": {
+      "skHour": {
+       "expr": "clock.skyMs()"
+      }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "observatory/src/sky/stars.ts",
+     "line": 19,
+     "values": {
+      "skHour": {
+       "expr": "lastMs"
+      }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "observatory/src/sky/stars.ts",
+     "line": 259,
+     "values": {
+      "skHour": {
+       "expr": "lastMs"
+      }
+     }
+    }
+   ],
    "calls": {}
   },
   {
@@ -5473,6 +5555,26 @@
       "curve": "ouFilm",
       "exposure": 1
      }
+    },
+    {
+     "module": "sky",
+     "file": "tornado/main.js",
+     "line": 1934,
+     "values": {
+      "skHour": {
+       "expr": "S.hour"
+      }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "tornado/vdraw.js",
+     "line": 346,
+     "values": {
+      "skHour": {
+       "expr": "hour()"
+      }
+     }
     }
    ],
    "calls": {
@@ -5681,6 +5783,22 @@
       "grain": {
        "expr": "uGrain"
       }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "carwash/index.html",
+     "line": 3192,
+     "values": {
+      "skHour": 1.5
+     }
+    },
+    {
+     "module": "sky",
+     "file": "carwash/index.html",
+     "line": 3194,
+     "values": {
+      "skHour": 12.5
      }
     },
     {
@@ -7422,7 +7540,18 @@
     }
    ],
    "gaps": [],
-   "sites": [],
+   "sites": [
+    {
+     "module": "sky",
+     "file": "breakers/index.html",
+     "line": 146,
+     "values": {
+      "skHour": {
+       "expr": "HOUR"
+      }
+     }
+    }
+   ],
    "calls": {
     "gl.js": [
      "TRI_VS",
@@ -7525,6 +7654,19 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [
+    {
+     "module": "sky",
+     "file": "calaeno/air.js",
+     "line": 38,
+     "values": {
+      "hazeD": {
+       "expr": "uHaze"
+      },
+      "hazeH": {
+       "expr": "uHazeH"
+      }
+     }
+    },
     {
      "module": "grade",
      "file": "calaeno/index.html",
@@ -9299,6 +9441,26 @@
    ],
    "sites": [
     {
+     "module": "sky",
+     "file": "eastvan/index.html",
+     "line": 86,
+     "values": {
+      "skHour": {
+       "expr": "v"
+      }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "eastvan/index.html",
+     "line": 96,
+     "values": {
+      "skHour": {
+       "expr": "lerp(v0, v1, i / 24)"
+      }
+     }
+    },
+    {
      "module": "grade",
      "file": "eastvan/lens.js",
      "line": 109,
@@ -9737,6 +9899,28 @@
       "local": false,
       "dayAt": true,
       "photocell": false
+     }
+    },
+    {
+     "module": "sky",
+     "file": "foghorn/main.js",
+     "line": 73,
+     "values": {
+      "skCover": {
+       "expr": "uCloud"
+      },
+      "octaves": 3
+     }
+    },
+    {
+     "module": "sky",
+     "file": "foghorn/main.js",
+     "line": 64,
+     "values": {
+      "hazeD": {
+       "expr": "uHazeD * uThick"
+      },
+      "hazeH": 150
      }
     }
    ],
@@ -11838,7 +12022,54 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 169,
+     "values": {
+      "skCover": {
+       "expr": "uCloud"
+      },
+      "octaves": {
+       "expr": "uCloudOct"
+      }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 164,
+     "values": {
+      "hazeD": {
+       "expr": "uMist * drift"
+      },
+      "hazeH": 8
+     }
+    },
+    {
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 183,
+     "values": {
+      "hazeD": {
+       "expr": "uMist * 0.08"
+      },
+      "hazeH": 220
+     }
+    },
+    {
+     "module": "sky",
+     "file": "lanterns/main.js",
+     "line": 289,
+     "values": {
+      "hazeD": {
+       "expr": "uMist * 0.08"
+      },
+      "hazeH": 220
+     }
+    }
+   ],
    "calls": {
     "detail.js": []
    }
@@ -13482,17 +13713,17 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 30885,
-    "ownGzip": 11026,
-    "sharedExtra": 0,
-    "total": 30885,
+    "own": 36292,
+    "ownGzip": 12939,
+    "sharedExtra": 8037,
+    "total": 44329,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "dist/main.js",
-      28588
+      33995
      ],
      [
       "index.html",
@@ -13515,7 +13746,8 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "water.js"
     ],
     "modules": [
      "access.js",
@@ -13523,7 +13755,8 @@
      "intro.js",
      "signal-tray.js",
      "signal.js",
-     "stim.js"
+     "stim.js",
+     "water.js"
     ],
     "assets": [],
     "shell": true
@@ -13719,6 +13952,22 @@
       "res": {
        "expr": "[1"
       }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "shiplaunch/main.js",
+     "line": 37,
+     "values": {
+      "skHour": 17.3
+     }
+    },
+    {
+     "module": "sky",
+     "file": "shiplaunch/main.js",
+     "line": 86,
+     "values": {
+      "skCover": 0.32
      }
     },
     {
@@ -13967,6 +14216,14 @@
       "exposure": {
        "expr": "uExpo"
       }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "spillway/shaders.js",
+     "line": 478,
+     "values": {
+      "skCover": 0.32
      }
     }
    ],

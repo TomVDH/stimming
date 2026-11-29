@@ -165,6 +165,22 @@ const SITES = [
     const k = vec3(a[5]);
     return { mode: 'buoy', size: num(a[4]), ...(Array.isArray(k) ? { orb: k[0], streak: k[1], ghost: k[2] } : { k }), look: num(a[6]), warmth: num(a[7]) };
   } },
+  // skyAt(hour) in JS. A file with its own GLSL skyAt(vec3) is not a site.
+  { module: 'sky', re: /\bskyAt\(/g, read: (m, t) => {
+    if (/vec3\s+skyAt\s*\(/.test(t)) return null;
+    const a = callArgs(t, m.index + m[0].length - 1);
+    return a && a.length === 1 && !/:/.test(a[0]) ? { skHour: num(a[0]) } : null;
+  } },
+  // skClouds(dir, sun, t, cover, lit, shade) and skCloudsN(..., octaves).
+  { module: 'sky', re: /\bskClouds(N)?\(/g, read: (m, t) => {
+    const a = callArgs(t, m.index + m[0].length - 1);
+    return a && a.length >= 6 && !/vec3 dir/.test(a[0]) ? { skCover: num(a[3]), ...(m[1] ? { octaves: num(a[6]) } : {}) } : null;
+  } },
+  // skHaze(cam, P, density, height).
+  { module: 'sky', re: /\bskHaze\(/g, read: (m, t) => {
+    const a = callArgs(t, m.index + m[0].length - 1);
+    return a && a.length === 4 && !/vec3 cam/.test(a[0]) ? { hazeD: num(a[2]), hazeH: num(a[3]) } : null;
+  } },
   // A JS toy that takes a FLARE_BUOY lamp takes its numbers.
   { module: 'flare', re: /\bFLARE_BUOY\.(sun|searchlight|nav|buoy)\b/g, read: m => ({ mode: 'buoy', via: `FLARE_BUOY.${m[1]}`, ...FLARE_BUOY[m[1]] }) },
 ];
@@ -350,7 +366,7 @@ const out = {
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
 // modlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
-const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' }, flare: { file: 'flare.js', hand: 'flare.js' } };
+const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' }, flare: { file: 'flare.js', hand: 'flare.js' }, sky: { file: 'sky.js', hand: 'sky.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
   const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {
