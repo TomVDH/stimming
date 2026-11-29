@@ -12,7 +12,7 @@ const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /**
- * @typedef {{ fizz: number, power: number, half: number }} Beer
+ * @typedef {{ fizz: number, power: number, half: number, headK?: number }} Beer
  * fizz: carbonation, 1 is 4.25 volumes of CO2. power: foam stability. half: head half-life (s).
  */
 
@@ -80,7 +80,8 @@ export function makeModel() {
       const plunge = 1 - 0.9 * clamp(o.film);
       const ratio = entrainment(o.speed, o.width, o.drop) * plunge;
       // Turbulence knocks CO2 out of solution: the main source of the head.
-      const loss = (0.03 + 0.14 * clamp(ratio / 0.3)) * (0.4 + 0.9 * o.fizz);
+      // headK: a beer's own head strength; Duvel's proteins and high CO2 throw a big head.
+      const loss = (0.03 + 0.14 * clamp(ratio / 0.3)) * (0.4 + 0.9 * o.fizz) * (o.beer.headK ?? 1);
       const freed = Math.min(dv * co2Volumes(o.beer) * loss, m.diss);
       m.diss -= freed;
       m.deposit(dv * ratio + freed, plumeDepth(o.speed, o.width) / Math.max(o.depth, 0.5));
