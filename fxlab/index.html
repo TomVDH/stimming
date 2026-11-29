@@ -176,21 +176,22 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <div id="benchCard"></div>
   </div>
   <div id="pCheck" hidden>
-  <p class="note">A is a toy's own copy. B is the shared module. Drag the light. Drag the line to move the split.</p>
+  <div class="seg" id="backCopies" hidden><button type="button">‹ Copies</button></div>
+  <p class="note">Left: the toy's own code. Right: the shared module, fed the same inputs. Drag the line to move the split; drag the picture to move the light.</p>
   <div class="ctl">
   <div class="r"><span class="lab">Effect</span><select id="fx"></select></div>
-  <div class="r"><span class="lab">A</span><select id="preset" title="The toy's own copy"></select></div>
-  <div class="r"><span class="lab">B</span><div class="seg" id="bmode"><button data-v="raw" aria-pressed="true">Raw WebGL2</button><button data-v="three" aria-pressed="false">three.js</button></div></div>
-  <div class="r"><span class="lab">View</span><div class="seg" id="vmode"><button data-v="0" aria-pressed="true">Split</button><button data-v="1" aria-pressed="false">Difference × 32</button></div></div>
+  <div class="r"><span class="lab">Toy</span><select id="preset" title="The toy's own copy, on the left"></select></div>
+  <div class="r"><span class="lab">Shared</span><div class="seg" id="bmode" title="What the shared module, on the right, runs in"><button data-v="raw" aria-pressed="true">Raw WebGL2</button><button data-v="three" aria-pressed="false">three.js</button></div></div>
+  <div class="r"><span class="lab">View</span><div class="seg" id="vmode"><button data-v="0" aria-pressed="true">Side by side</button><button data-v="1" aria-pressed="false" title="Each pixel's difference, 32 times brighter">Show differences</button></div></div>
   <div class="r"><span class="lab">Back</span><select id="back"></select></div>
   <div class="r"><span class="lab">Light</span><select id="light"></select></div>
-  <div class="r"><span class="lab">Check</span><div><div class="seg"><button id="check">Check all copies</button></div><div class="diff" id="diff"></div><div class="err" id="err"></div><pre id="checkOut" hidden></pre></div></div>
+  <div class="r"><span class="lab">Check</span><div><div class="seg"><button id="check">Run every check</button></div><div class="diff" id="diff"></div><div class="err" id="err"></div><pre id="checkOut" hidden></pre></div></div>
   </div>
   <h2>Both sides</h2>
   <div id="knobs"></div>
-  <h2 id="bOnlyH">Side B only</h2>
+  <h2 id="bOnlyH">Shared module only</h2>
   <div id="knobsB"></div>
-  <h2>Side B source</h2>
+  <h2>Shared module code</h2>
   <pre id="code"></pre>
   </div>
 </aside>
@@ -970,8 +971,8 @@ function usePreset(p) {
   touch();
 }
 function tags() {
-  $('tagA').textContent = 'A · ' + preset.a;
-  $('tagB').textContent = 'B · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
+  $('tagA').textContent = 'Toy · ' + preset.a;
+  $('tagB').textContent = 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
   $('split').style.left = split * 100 + '%';
   const off = vMode !== 0 || mode !== 'check';
   $('split').hidden = $('tagA').hidden = $('tagB').hidden = off;
@@ -1378,7 +1379,7 @@ function checkGlass() {
   touch();
   return { m, share: over / (640 * 360) * 100 };
 }
-$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v, b.dataset.t ?? tab); });
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; compareFrom = null; setMode(b.dataset.v, b.dataset.t ?? tab); });
 seg('scene', v => { sceneId = v; });
 // weather.js: one value drives the glass and the water together.
 $('wx').addEventListener('input', () => {
@@ -1432,9 +1433,24 @@ const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
 let tab = ['tune', 'toys', 'copies'].includes(kept.t) ? kept.t : 'tune';
+// A check opened from Copies keeps the Copies tab lit and offers a way back.
+let compareFrom = null;
+function compare(id) {
+  const p = PRESETS.find(x => x.id === id), fx = p.fx || 'flare';
+  $('fx').value = fx; useFx(fx);
+  $('preset').value = id; usePreset(p);
+  compareFrom = benchId;
+  setMode('check', 'copies');
+}
+$('backCopies').addEventListener('click', () => setMode('bench', 'copies'));
 function setMode(v, t = tab) {
   mode = v; tab = t;
-  for (const x of $('mode').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x.dataset.v === v && (v !== 'bench' || x.dataset.t === tab)));
+  if (v !== 'check') compareFrom = null;
+  $('backCopies').hidden = !compareFrom;
+  for (const x of $('mode').querySelectorAll('button')) {
+    const lit = compareFrom ? x.dataset.t === 'copies' : x.dataset.v === v && (v !== 'bench' || x.dataset.t === tab);
+    x.setAttribute('aria-pressed', String(lit));
+  }
   $('pStack').hidden = v !== 'stack'; $('pCheck').hidden = v !== 'check'; $('pBench').hidden = v !== 'bench';
   localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
   history.replaceState(null, '', v === 'bench' ? `?m=${benchId}` : location.pathname);
@@ -1450,7 +1466,7 @@ function bar() {
   if (mode === 'stack') {
     const toys = new Set(Object.values(DATA.files ?? {}).flatMap(f => f.users.map(u => u.id)));
     facts = ['shared/environment.js', plural(Object.keys(DATA.files ?? {}).length, 'module'), plural(toys.size, 'toy')];
-  } else if (mode === 'check') {
+  } else if (mode === 'check' && !compareFrom) {
     facts = [plural(PRESETS.length, 'copy').replace('copys', 'copies'), plural(new Set(PRESETS.map(p => p.fx || 'flare')).size, 'effect')];
   } else if (benchId === 'plain') {
     const p = DATA.plain ?? {};
@@ -1529,14 +1545,18 @@ function plainCard() {
 const NOTES = {
   tune: 'Move the knobs. A tick marks the value a toy passes; click it to load that toy.',
   toys: 'Every toy that uses this module, with the values it passes. Load puts a toy\'s values on the picture.',
-  copies: 'Toys that carry their own copy of this code instead of the shared module.',
+  copies: 'Toys that carry their own copy of this code instead of the shared module. Compare runs a copy beside the module.',
 };
 function benchList() {
   const plain = benchId === 'plain', box = document.createElement('div');
   box.className = 'toys';
   if (tab === 'copies') {
     const hand = plain ? DATA.plainHand ?? [] : TOYS[BENCH[benchId].file]?.hand ?? [];
-    box.innerHTML = hand.length ? copyHtml(hand) : '<p class="note">No toy has its own copy.</p>';
+    // A check runs a toy's copy beside the shared module.
+    const checks = PRESETS.filter(p => (p.fx || 'flare') === benchId);
+    box.innerHTML = (checks.length ? '<h3>Side-by-side checks</h3>' + checks.map(p => `<div class="u"><span>${esc(p.name)}</span><small>${esc(p.a)}</small><button class="w" type="button" data-cmp="${p.id}">Compare</button></div>`).join('') + '<h3>Own copies in toys</h3>' : '')
+      + (hand.length ? copyHtml(hand) : '<p class="note">No toy has its own copy.</p>');
+    box.addEventListener('click', e => { const b = e.target.closest('[data-cmp]'); if (b) compare(b.dataset.cmp); });
   } else if (plain) {
     box.innerHTML = Object.entries(DATA.plain ?? {}).map(([file, x]) => `<h3>shared/${esc(file)}</h3>` + x.users.map(u => `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${u.calls.length ? esc(u.calls.join(', ')) : 'through another module'}</small></div>`).join('')).join('');
   } else {
