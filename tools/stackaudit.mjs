@@ -99,12 +99,12 @@ const HAND = [
   { module: 'stim.js fitCanvas()/pixelRatio()', use: /fitCanvas\(|pixelRatio\(|fitRenderer\(/, own: /devicePixelRatio/, note: 'reads devicePixelRatio itself' },
   { module: 'stim.js whenVisible()', use: /whenVisible\(/, own: /visibilitychange|document\.hidden/, note: 'watches visibility itself' },
   { module: 'stim.js oklchLinear()', use: /oklchLinear\(|oklchRgb\(/, own: /(function\s+lin\s*\(|const\s+lin\s*=)/, note: 'copies the sRGB to linear lin()' },
-  { module: 'output.js', use: /shared\/(output|environment)\.js|OUTPUT/, own: /\b(aces|acesFilm|ACESFilm)\w*\s*\(/, note: 'copies an ACES curve in GLSL' },
+  { module: 'output.js', use: /shared\/(output|environment)\.js|OUTPUT/, own: /\bvec3\s+(aces|acesFilm|ACESFilm|tonemap|toneMap)\w*\s*\(/i, note: 'copies an ACES curve in GLSL' },
   { module: 'sky.js', use: /shared\/(sky|daytime|environment)\.js/, own: /rayleigh|\bmiePhase|\bbetaR\b|\bbetaM\b/i, note: 'copies Rayleigh or Mie sky maths' },
   { module: 'smoke.js / fire.js', use: /shared\/(smoke|fire|clouds)\.js/, own: /henyey|\bhgPhase|\bphaseHG|powder\s*\(/i, note: 'copies a Henyey-Greenstein or powder term' },
   { module: 'daytime.js', use: /shared\/daytime\.js/, own: /sunElev|sunAlt|solarElev|\bhourOfDay\b|\bdayFrac\b|\btimeOfDay\b/, note: 'runs its own time of day or sun' },
-  { module: 'glow.js bloomChain', use: /shared\/(glow|environment)\.js/, own: /uBloom|bloomTex|bloomFbo|bloomTarget|bloomBlur|bloomMip/i, note: 'builds its own bloom (raw WebGL2)', gl: true },
-  { module: 'grade.js', use: /shared\/(grade|environment)\.js/, own: /\bvignette\b[^\n]*=|\bgrain\s*\(/i, note: 'grades or vignettes in its own shader', gl: true },
+  { module: 'glow.js bloomChain', use: /shared\/(glow|environment)\.js/, own: /(bloom|glow)\w*(Fbo|Fb|Target|Mips?|Chain|Blur|Down|Up)\w*\s*=|function\s+\w*(bloom|Bloom)\w*\s*\(/, note: 'builds its own bloom (raw WebGL2)', gl: true },
+  { module: 'grade.js', use: /shared\/(grade|environment)\.js/, own: /float\s+(grain|vignette|vig)\w*\s*\(|vec3\s+grade\w*\s*\(/, note: 'grades or vignettes in its own shader', gl: true },
   { module: 'precip.js / precipfield.js', use: /shared\/(precip|precipfield|environment)\.js/, own: /rainStreak|snowflake|\bsnowFall|\bprecip\w*\s*[(=]/i, note: 'draws its own rain or snow' },
   { module: 'water.js', use: /shared\/(water|environment)\.js/, own: /gerstner|float\s+swell\w*\s*\(/i, note: 'copies a swell or Gerstner wave' },
 ];
@@ -166,6 +166,18 @@ function sites(files) {
   return out;
 }
 
+// The first place a pattern matches: file, line and three lines of source.
+function where(files, re) {
+  for (const f of files) {
+    const t = read(f), m = t.match(re);
+    if (!m) continue;
+    const line = t.slice(0, m.index).split('\n').length;
+    const code = t.split('\n').slice(line - 1, line + 2).map(l => l.trim().slice(0, 140)).join('\n');
+    return { file: f, line, code };
+  }
+  return {};
+}
+
 function audit(id) {
   const top = byTop.get(id) || [];
   const dist = walk(`${id}/dist`).filter(f => !f.endsWith('.DS_Store'));
@@ -196,7 +208,7 @@ function audit(id) {
   const assets = direct.filter(f => !/\.(js|css)$/.test(f));
 
   const raw = /getContext\(\s*['"]webgl2['"]|shared\/(gl|environment)\.js/.test(text);
-  const hand = HAND.filter(h => (!h.gl || raw) && h.own.test(text) && !h.use.test(text)).map(h => ({ module: h.module, note: h.note }));
+  const hand = HAND.filter(h => (!h.gl || raw) && h.own.test(text) && !h.use.test(text)).map(h => ({ module: h.module, note: h.note, ...where(codeFiles, h.own) }));
   const gaps = Object.entries(GAPS).filter(([, re]) => re.test(text)).map(([k]) => k);
 
   const own = sum(payload);
@@ -247,7 +259,7 @@ if (args.includes('--write') && !pick.length) {
     file: m.file,
     users: rows.filter(r => r.shared.modules.includes(m.file)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
     sites: rows.flatMap(r => r.sites.filter(x => x.module === k).map(x => ({ id: r.id, ...x }))),
-    hand: rows.filter(r => r.handRolled.some(h => h.module === m.hand)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
+    hand: rows.flatMap(r => r.handRolled.filter(h => h.module === m.hand).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
   }])) };
   writeFileSync(join(ROOT, 'modlab/data.json'), JSON.stringify(lab, null, 1) + '\n');
 }

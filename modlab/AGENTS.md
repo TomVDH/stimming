@@ -4,6 +4,7 @@ Workbench for the shared modules against the toys that use them. `noindex`. Plan
 
 - Glow, grade and output run on one test scene. A tab shows one module's knobs; each module switches on and off on the picture.
 - Each slider carries a tick per toy at the value that toy passes. Blue is the main shelf. Red runs past the slider. A click on a tick loads that toy's values.
+- Own copies list the toys that keep their own code for the module, with file, line and source.
 - `data.json` comes from `node tools/stackaudit.mjs --write`. Never edit it by hand.
 - The lab draws on a change only. It changes no file in `shared/`.
 - A toy adopts a module in its own chat, never from here.

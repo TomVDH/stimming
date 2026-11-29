@@ -45,6 +45,14 @@ select { width: 100%; font: inherit; color: var(--ink); background: oklch(0.18 0
 .key i { display: inline-block; width: 3px; height: 9px; margin: 0 4px 0 8px; vertical-align: -1px; background: var(--muted); }
 .key i.main { background: var(--main); } .key i.out { background: var(--bad); }
 .err { color: var(--bad); white-space: pre-wrap; font-size: 11px; }
+.copy { border-top: 1px solid var(--line); padding: 6px 0; }
+.copy .head { display: flex; gap: 8px; align-items: baseline; }
+.copy .head a { color: var(--ink); text-decoration: none; }
+.copy .head a.main { color: var(--main); }
+.copy .head small { margin-left: auto; color: var(--muted); }
+.copy small a { color: var(--muted); }
+.copy pre { white-space: pre-wrap; font-size: 11px; color: var(--muted); background: oklch(0.17 0.01 260); padding: 6px 8px; border-radius: 6px; margin: 4px 0 0; }
+.copy .same { color: var(--acc); font-size: 11px; margin-top: 3px; }
 </style>
 </head>
 <body>
@@ -60,6 +68,8 @@ select { width: 100%; font: inherit; color: var(--ink); background: oklch(0.18 0
   <div class="seg"><button id="reset">Module defaults</button></div>
   <h2 id="usersH">Toys</h2>
   <div class="users" id="users"></div>
+  <h2 id="copiesH">Own copies</h2>
+  <div id="copies"></div>
   <div class="err" id="err"></div>
 </aside>
 <script type="module">
@@ -270,6 +280,30 @@ function render() {
     const b = document.createElement('button'); b.textContent = 'Load'; b.disabled = !mine.length;
     b.onclick = () => load(mine[0]);
     return [a, sm, b];
+  }));
+  copies();
+}
+
+// fxlab's "Check a copy" holds these toys' copies; the key is the toy id.
+const FXLAB = { lava: 'Film curve and sRGB', rain: 'Soft knee and dither', fireworks: 'Night scene kit' };
+// The ouAces numbers, with spaces and brackets dropped.
+const ACES = 'x*2.51*x+0.03/x*2.43*x+0.59+0.14';
+const sameAces = code => code.replace(/[\s()]/g, '').includes(ACES);
+function copies() {
+  const list = data?.modules[tab].hand ?? [];
+  $('copiesH').textContent = `Own copies: ${list.length}`;
+  $('copies').replaceChildren(...list.map(h => {
+    const d = document.createElement('div'); d.className = 'copy';
+    const where = `${h.file.slice(h.id.length + 1)}:${h.line}`;
+    d.innerHTML = `<div class="head"><a class="${h.shelf}" href="../${h.id}/" target="_blank"></a><small><a href="../${h.file}" target="_blank"></a></small></div><pre></pre>`;
+    d.querySelector('.head a').textContent = h.name;
+    d.querySelector('small a').textContent = where;
+    d.querySelector('pre').textContent = h.code;
+    const notes = [];
+    if (tab === 'output' && sameAces(h.code)) notes.push('Same maths as ouAces().');
+    if (FXLAB[h.id]) notes.push(`fxlab checks it: Check a copy, "${FXLAB[h.id]}".`);
+    if (notes.length) { const n = document.createElement('div'); n.className = 'same'; n.textContent = notes.join(' '); d.append(n); }
+    return d;
   }));
 }
 

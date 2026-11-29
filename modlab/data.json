@@ -529,7 +529,7 @@
      "id": "gasgiant",
      "module": "glow",
      "file": "gasgiant/main.js",
-     "line": 719,
+     "line": 720,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -847,74 +847,49 @@
    ],
    "hand": [
     {
-     "id": "foil",
-     "name": "Crinkle foil",
-     "shelf": "main"
-    },
-    {
      "id": "dijkstra",
      "name": "Dijkstra",
-     "shelf": "main"
+     "shelf": "main",
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "dijkstra/main.js",
+     "line": 1525,
+     "code": "function bloomPass() {\nconst d = P.down;\ngl.useProgram(d.p);"
     },
     {
      "id": "lichtenberg",
      "name": "Lichtenberg burn",
-     "shelf": "main"
+     "shelf": "main",
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "lichtenberg/index.html",
+     "line": 1003,
+     "code": "function bloomPass() {\nconst d = P.down;\ngl.useProgram(d.p);"
     },
     {
-     "id": "neon",
-     "name": "Neon Hum",
-     "shelf": "main"
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main",
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "observatory/src/post/bloom.ts",
+     "line": 44,
+     "code": "export function makeBloom(strength: number, radius: number, threshold: number): Bloom {\nconst bloom = new UnrealBloomPass(new Vector2(256, 256), strength, radius, threshold) as Bloom;\nconst full = bloom.setSize.bind(bloom);"
     },
     {
-     "id": "scope",
-     "name": "Oscilloscope",
-     "shelf": "main"
+     "id": "trails",
+     "name": "Star trails",
+     "shelf": "main",
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "trails/index.html",
+     "line": 642,
+     "code": "function bloomPass(seed) {\nconst [h1, h2, q1, q2] = bloom;\ngl.bindVertexArray(quadVao);"
     },
     {
-     "id": "plasma",
-     "name": "Plasma globe",
-     "shelf": "main"
-    },
-    {
-     "id": "vortex",
-     "name": "Smoke ring cannon",
-     "shelf": "main"
-    },
-    {
-     "id": "sonar",
-     "name": "Sonar",
-     "shelf": "main"
-    },
-    {
-     "id": "deepvent",
-     "name": "Deep vent",
-     "shelf": "lab"
-    },
-    {
-     "id": "flametest",
-     "name": "Flame test",
-     "shelf": "lab"
-    },
-    {
-     "id": "glow",
-     "name": "Glow paper",
-     "shelf": "lab"
-    },
-    {
-     "id": "rainstick",
-     "name": "Rain stick",
-     "shelf": "lab"
-    },
-    {
-     "id": "sequin",
-     "name": "Sequin brush",
-     "shelf": "lab"
-    },
-    {
-     "id": "stone",
-     "name": "Worry stone",
-     "shelf": "lab"
+     "id": "windmap",
+     "name": "Wind map",
+     "shelf": "main",
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "windmap/index.html",
+     "line": 1213,
+     "code": "function bloomPass() {\nconst [h1, h2, q1, q2] = bloom;\ngl.bindVertexArray(quadVao);"
     }
    ]
   },
@@ -1408,29 +1383,22 @@
    ],
    "hand": [
     {
-     "id": "kaleido",
-     "name": "Kaleidoscope",
-     "shelf": "main"
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main",
+     "note": "grades or vignettes in its own shader",
+     "file": "starchart/render.js",
+     "line": 2391,
+     "code": "vec3 grade(vec2 s) {\nfloat I = s.x + s.y;\n// The full view shows the whole bright disk, so it takes less exposure."
     },
     {
      "id": "windtunnel",
      "name": "Wind tunnel",
-     "shelf": "main"
-    },
-    {
-     "id": "dieart",
-     "name": "Die art",
-     "shelf": "lab"
-    },
-    {
-     "id": "peapod",
-     "name": "Pea pod",
-     "shelf": "lab"
-    },
-    {
-     "id": "wafer",
-     "name": "Wafer hunt",
-     "shelf": "lab"
+     "shelf": "main",
+     "note": "grades or vignettes in its own shader",
+     "file": "windtunnel/index.html",
+     "line": 549,
+     "code": "float grain(vec2 p) {\nuvec2 q = uvec2(p);\nuint n = (q.x * 1597334677u) ^ (q.y * 3812015801u) ^ (uint(uFrame) * 2654435769u);"
     }
    ]
   },
@@ -1975,92 +1943,155 @@
     {
      "id": "pool",
      "name": "Caustic pool",
-     "shelf": "main"
+     "shelf": "main",
+     "note": "copies an ACES curve in GLSL",
+     "file": "pool/index.html",
+     "line": 731,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;\nconst HEAD = `#version 300 es"
     },
     {
      "id": "dichroic",
      "name": "Dichroic glass",
-     "shelf": "main"
-    },
-    {
-     "id": "fruit",
-     "name": "Fruit slice",
-     "shelf": "main"
+     "shelf": "main",
+     "note": "copies an ACES curve in GLSL",
+     "file": "dichroic/shaders.js",
+     "line": 293,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
      "id": "lava",
      "name": "Lava lamp",
-     "shelf": "main"
+     "shelf": "main",
+     "note": "copies an ACES curve in GLSL",
+     "file": "lava/index.html",
+     "line": 1372,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvoid main() {"
     },
     {
      "id": "lichtenberg",
      "name": "Lichtenberg burn",
-     "shelf": "main"
+     "shelf": "main",
+     "note": "copies an ACES curve in GLSL",
+     "file": "lichtenberg/index.html",
+     "line": 571,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }"
     },
     {
      "id": "opal",
      "name": "Opal turn",
-     "shelf": "main"
+     "shelf": "main",
+     "note": "copies an ACES curve in GLSL",
+     "file": "opal/shaders.js",
+     "line": 223,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
      "id": "vortex",
      "name": "Smoke ring cannon",
-     "shelf": "main"
+     "shelf": "main",
+     "note": "copies an ACES curve in GLSL",
+     "file": "vortex/index.html",
+     "line": 804,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     },
     {
      "id": "bismuth",
      "name": "Bismuth crystals",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "bismuth/index.html",
+     "line": 519,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvoid main() {"
     },
     {
      "id": "calmjar",
      "name": "Calm jar",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "calmjar/main.js",
+     "line": 522,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec2 jar(vec2 uv) {\nvec2 p = (uv - 0.5) * vec2(uA, 1.0);"
     },
     {
      "id": "chocolate",
      "name": "Chocolate tempering",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "chocolate/index.html",
+     "line": 267,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n"
     },
     {
      "id": "desirepaths",
      "name": "Desire paths",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "desirepaths/shaders.js",
+     "line": 293,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
      "id": "flametest",
      "name": "Flame test",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "flametest/index.html",
+     "line": 430,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     },
     {
      "id": "leafshadows",
      "name": "Leaf shadows",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "leafshadows/shaders.js",
+     "line": 222,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
      "id": "rainstick",
      "name": "Rain stick",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "rainstick/draw.js",
+     "line": 266,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nvoid main() {"
     },
     {
      "id": "rosewindow",
      "name": "Rose window",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "rosewindow/shaders.js",
+     "line": 519,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
      "id": "rubens",
      "name": "Rubens tube",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "rubens/index.html",
+     "line": 231,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n"
     },
     {
      "id": "turing",
      "name": "Turing skin",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "turing/index.html",
+     "line": 452,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 pc = gl_FragCoord.xy / uPx;"
     },
     {
      "id": "drone",
      "name": "Zena",
-     "shelf": "lab"
+     "shelf": "lab",
+     "note": "copies an ACES curve in GLSL",
+     "file": "drone/feed.js",
+     "line": 19,
+     "code": "vec3 aces(vec3 c) {\nconst mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));\nconst mat3 OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));"
     }
    ]
   }

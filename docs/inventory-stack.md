@@ -133,11 +133,11 @@ A toy matches the pattern and does not load the module. Confirm each in the toy 
 | `gl.js` | 47 | kaleido, neon, chladni, pool, putty, scope, rain, lava, eyes, sonar, trails, chamber, windmap, vortex, cauldron, meshball, washer, oilslick, ladder, windtunnel, schlieren, lichtenberg, steelwool, foil, marble, rupert, observatory, plasma, carwash | Compiles its own shaders |
 | `oklchLinear()` | 39 | fidget, domino, kaleido, soap, glass, chladni, pendulum, tvtree, balloons, eyes, dijkstra, ladder, steelwool, kintsugi, marble, plasma, snow, harmono, opal | Copies the sRGB to linear `lin()` |
 | `whenVisible()` | 35 | fidget, pins, galaxy, prism, kaleido, ferro, neon, magnet, soap, glass, chladni, pool, rain, tvtree, balloons, bubbles, lava, eyes, marble, plasma, snow, harmono | Watches `visibilitychange` itself |
-| `output.js` | 18 | pool, lava, vortex, lichtenberg, dichroic, fruit, opal | Copies an ACES curve in GLSL |
+| `output.js` | 17 | pool, lava, vortex, lichtenberg, dichroic, opal | Defines its own ACES curve in GLSL; 16 are the same maths as `ouAces()` |
 | `fitCanvas()` / `pixelRatio()` | 14 | washer, marble, plasma, harmono | Reads `devicePixelRatio` itself |
-| `glow.js` `bloomChain` | 14 | neon, scope, sonar, vortex, dijkstra, lichtenberg, foil, plasma | Builds its own bloom in raw WebGL2 |
+| `glow.js` `bloomChain` | 5 | trails, windmap, dijkstra, lichtenberg, observatory | Defines its own bloom function |
 | `smoke.js` / `fire.js` | 9 | ink, window, vortex, cauldron, observatory | Copies a phase or powder term |
-| `grade.js` | 5 | kaleido, windtunnel | Vignette or grain in its own shader |
+| `grade.js` | 2 | windtunnel, starchart | Defines its own grain or grade function in GLSL |
 | `sky.js` | 4 | walker, window, railgun | Rayleigh or Mie maths |
 | `precip.js` / `precipfield.js` | 4 | pop, window, fireworks | Own rain or snow |
 | `water.js` | 2 | none (bismuth, meteor) | Gerstner or swell waves |

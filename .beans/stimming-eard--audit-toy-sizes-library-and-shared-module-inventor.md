@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:51:03Z
-updated_at: 2026-11-29T05:08:53Z
+updated_at: 2026-11-29T05:11:12Z
 ---
 
 Audit for Stimming 1.2.
@@ -19,7 +19,7 @@ Audit for Stimming 1.2.
 
 - [x] Tom picks: a new modlab (2026-11-28)
 - [x] Lab steps 1 and 2: value reader, glow, grade, output with coverage
-- [ ] Lab step 3: copies list
+- [x] Lab step 3: copies list
 - [ ] Lab steps 4 and 5: daytime card, other cards, plain modules
 
 Docs: docs/inventory-stack.md, docs/inventory-stack.json (tools/stackaudit.mjs), docs/plans/modulelab.md.

@@ -94,13 +94,13 @@
    "gl.js": 47,
    "stim.js oklchLinear()": 39,
    "stim.js whenVisible()": 35,
-   "output.js": 18,
-   "glow.js bloomChain": 14,
+   "output.js": 17,
    "stim.js fitCanvas()/pixelRatio()": 14,
    "smoke.js / fire.js": 9,
-   "grade.js": 5,
+   "glow.js bloomChain": 5,
    "precip.js / precipfield.js": 4,
    "sky.js": 4,
+   "grade.js": 2,
    "water.js": 2,
    "daytime.js": 1
   },
@@ -280,7 +280,10 @@
    "handRolled": [
     {
      "module": "precip.js / precipfield.js",
-     "note": "draws its own rain or snow"
+     "note": "draws its own rain or snow",
+     "file": "pop/index.html",
+     "line": 1224,
+     "code": "// A square tile, a four-point glint and a six-armed snowflake.\nconst SQ = shard([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]);\n// A paper scrap is a skewed quad."
     }
    ],
    "gaps": [
@@ -358,11 +361,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "fidget/index.html",
+     "line": 221,
+     "code": "document.addEventListener('visibilitychange', () => { if (document.hidden) snd.hush(); });\n</script>\n</body>"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "fidget/kit.js",
+     "line": 20,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -430,7 +439,10 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "domino/index.html",
+     "line": 140,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -498,7 +510,10 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "pins/index.html",
+     "line": 981,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     }
    ],
    "gaps": [
@@ -569,7 +584,10 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "galaxy/index.html",
+     "line": 2072,
+     "code": "const run = onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     }
    ],
    "gaps": [
@@ -637,7 +655,10 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "prism/index.html",
+     "line": 2381,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\n// Long gaps between close frames drop the pixel ratio."
     }
    ],
    "gaps": [
@@ -703,19 +724,24 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "kaleido/index.html",
+     "line": 1022,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "kaleido/index.html",
+     "line": 1157,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(now) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
-    },
-    {
-     "module": "grade.js",
-     "note": "grades or vignettes in its own shader"
+     "note": "copies the sRGB to linear lin()",
+     "file": "kaleido/index.html",
+     "line": 122,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -782,7 +808,10 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "ferro/index.html",
+     "line": 1169,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     }
    ],
    "gaps": [
@@ -852,15 +881,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "neon/index.html",
+     "line": 1370,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "watches visibility itself",
+     "file": "neon/index.html",
+     "line": 1840,
+     "code": "const v = ready && onScreen && !document.hidden;\nif (v === visible) return;\nvisible = v;"
     }
    ],
    "gaps": [
@@ -927,7 +958,10 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "magnet/index.html",
+     "line": 1114,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     }
    ],
    "gaps": [
@@ -995,11 +1029,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "soap/index.html",
+     "line": 2583,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "soap/index.html",
+     "line": 75,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -1081,11 +1121,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "glass/index.html",
+     "line": 2529,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\n// Use sets the city drifting for a while."
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "glass/index.html",
+     "line": 1634,
+     "code": "const lin = (L, C, h, k = 1) => linFit(L, C, h).map(v => v * k);\nlet cseed = 11;\nconst crand = () => (cseed = (cseed * 16807) % 2147483647) / 2147483647;"
     }
    ],
    "gaps": [
@@ -1156,15 +1202,24 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "chladni/index.html",
+     "line": 751,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "chladni/index.html",
+     "line": 1042,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(now) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "chladni/index.html",
+     "line": 170,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -1230,7 +1285,10 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "pendulum/index.html",
+     "line": 429,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos((h * Math.PI) / 180), b = C * Math.sin((h * Math.PI) / 180);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -1301,15 +1359,24 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "pool/index.html",
+     "line": 1355,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "pool/index.html",
+     "line": 2341,
+     "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "pool/index.html",
+     "line": 731,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;\nconst HEAD = `#version 300 es"
     }
    ],
    "gaps": [
@@ -1376,7 +1443,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "putty/index.html",
+     "line": 333,
+     "code": "const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -1454,11 +1524,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "compiles its own shaders",
+     "file": "scope/index.html",
+     "line": 2005,
+     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -1526,7 +1595,10 @@
    "handRolled": [
     {
      "module": "sky.js",
-     "note": "copies Rayleigh or Mie sky maths"
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "walker/index.html",
+     "line": 586,
+     "code": "// Rayleigh tints it blue by day; the scale comes from how much it hides.\nfloat Eh = max(d.y, 0.0) / FH;\nfloat strata = 0.7 + 0.6 * fbm(vec2(atan(d.x, -d.z) / FH * 0.5 + uTime * 0.004, Eh * 16.0));"
     }
    ],
    "gaps": [
@@ -1672,11 +1744,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "rain/main.js",
+     "line": 895,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "rain/main.js",
+     "line": 1189,
+     "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     }
    ],
    "gaps": [
@@ -1753,11 +1831,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "tvtree/index.html",
+     "line": 2145,
+     "code": "const v = ready && onScreen && !document.hidden;\nif (v === visible) return;\nvisible = v;"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "tvtree/index.html",
+     "line": 117,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -1826,11 +1910,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "balloons/index.html",
+     "line": 1790,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "balloons/index.html",
+     "line": 109,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -1898,7 +1988,10 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "bubbles/index.html",
+     "line": 1065,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction still() {"
     }
    ],
    "gaps": [
@@ -1968,15 +2061,24 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "lava/index.html",
+     "line": 1481,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "lava/index.html",
+     "line": 1699,
+     "code": "const run = ready && onScreen && !document.hidden && !resting;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "lava/index.html",
+     "line": 1372,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvoid main() {"
     }
    ],
    "gaps": [
@@ -2046,15 +2148,24 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "eyes/main.js",
+     "line": 887,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "eyes/main.js",
+     "line": 648,
+     "code": "if (!ready || !onScreen || document.hidden || dz || ptr || !eyes.length || shutAll) return;\nconst t = clock();\nlet act = false;"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "eyes/main.js",
+     "line": 40,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -2121,11 +2232,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "compiles its own shaders",
+     "file": "sonar/index.html",
+     "line": 484,
+     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -2193,7 +2303,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "trails/index.html",
+     "line": 299,
+     "code": "const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);\ngl.attachShader(p, s);\nreturn s;"
+    },
+    {
+     "module": "glow.js bloomChain",
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "trails/index.html",
+     "line": 642,
+     "code": "function bloomPass(seed) {\nconst [h1, h2, q1, q2] = bloom;\ngl.bindVertexArray(quadVao);"
     }
    ],
    "gaps": [
@@ -2326,7 +2446,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "chamber/index.html",
+     "line": 280,
+     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -2393,7 +2516,10 @@
    "handRolled": [
     {
      "module": "smoke.js / fire.js",
-     "note": "copies a Henyey-Greenstein or powder term"
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "ink/index.html",
+     "line": 722,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]) => {\nconst g2 = g.mul(g);"
     }
    ],
    "gaps": [
@@ -2477,15 +2603,24 @@
    "handRolled": [
     {
      "module": "sky.js",
-     "note": "copies Rayleigh or Mie sky maths"
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "window/sky.js",
+     "line": 2,
+     "code": "// Rayleigh, Mie and ozone; the Earth casts its shadow into the air.\n// The bake runs in JS, once per light change, into two float tables.\n// L holds the light scattered toward the eye along each view ray."
     },
     {
      "module": "smoke.js / fire.js",
-     "note": "copies a Henyey-Greenstein or powder term"
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "window/shader.js",
+     "line": 1347,
+     "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
     },
     {
      "module": "precip.js / precipfield.js",
-     "note": "draws its own rain or snow"
+     "note": "draws its own rain or snow",
+     "file": "window/shader.js",
+     "line": 2766,
+     "code": "float rainStreaks(vec2 px, float amt) {\nif (amt <= 0.05) return 0.0;\nvec2 q = px / uDpr;"
     }
    ],
    "gaps": [
@@ -2556,7 +2691,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "windmap/index.html",
+     "line": 262,
+     "code": "const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);\ngl.attachShader(p, s);\nreturn s;"
+    },
+    {
+     "module": "glow.js bloomChain",
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "windmap/index.html",
+     "line": 1213,
+     "code": "function bloomPass() {\nconst [h1, h2, q1, q2] = bloom;\ngl.bindVertexArray(quadVao);"
     }
    ],
    "gaps": [
@@ -2624,19 +2769,24 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "vortex/index.html",
+     "line": 823,
+     "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "vortex/index.html",
+     "line": 804,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     },
     {
      "module": "smoke.js / fire.js",
-     "note": "copies a Henyey-Greenstein or powder term"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "vortex/index.html",
+     "line": 351,
+     "code": "// Henyey-Greenstein phase, normalized to 1 at g = 0.\nconst PHASE = `\nfloat hg(float c, float g) {"
     }
    ],
    "gaps": [
@@ -2719,11 +2869,17 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "dijkstra/main.js",
+     "line": 1446,
+     "code": "const lin = v => linFit(v[0], v[1], v[2]);\nCOLD = lin(look.cold).map(v => v * look.cold[3]);\nSOIL = lin(look.soil);"
     },
     {
      "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "dijkstra/main.js",
+     "line": 1525,
+     "code": "function bloomPass() {\nconst d = P.down;\ngl.useProgram(d.p);"
     }
    ],
    "gaps": [
@@ -2822,7 +2978,10 @@
    "handRolled": [
     {
      "module": "precip.js / precipfield.js",
-     "note": "draws its own rain or snow"
+     "note": "draws its own rain or snow",
+     "file": "fireworks/index.html",
+     "line": 207,
+     "code": "// Snowfall follows the cloud: none under a clear sky.\nconst snowAmt = { value: 0 };\n// The island's night is colder and brighter: moonlight on snow."
     }
    ],
    "gaps": [
@@ -2998,7 +3157,10 @@
    "handRolled": [
     {
      "module": "sky.js",
-     "note": "copies Rayleigh or Mie sky maths"
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "railgun/src/play/ambient.ts",
+     "line": 326,
+     "code": "// It follows aerialFrom() in the AIR chunk: Rayleigh and the dusty Mie.\n// Additive glows scale by it, so they fade with distance like the ranges.\nfunction ambT(P: THREE.Vector3) {"
     }
    ],
    "gaps": [
@@ -3178,11 +3340,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "cauldron/index.html",
+     "line": 286,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "smoke.js / fire.js",
-     "note": "copies a Henyey-Greenstein or powder term"
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "cauldron/gpufire.js",
+     "line": 410,
+     "code": "const henyeyGreenstein = Fn(([cosTheta, g]) => {\nconst g2 = g.mul(g);\nconst denom = float(1.0).add(g2).sub(float(2.0).mul(g).mul(cosTheta));"
     }
    ],
    "gaps": [
@@ -3296,7 +3464,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "meshball/index.html",
+     "line": 158,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -3408,11 +3579,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "washer/index.html",
+     "line": 150,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "washer/index.html",
+     "line": 1313,
+     "code": "const sk = Math.min(cap, window.devicePixelRatio || 1, Math.sqrt(budget / (W * H)));\nconst sw = Math.max(16, Math.round(W * sk)), sh = Math.max(16, Math.round(H * sk));\nconst same = sim && sim.w === sw && sim.h === sh && old.every((v, i) => Math.abs(v - world[i]) < 1e-6);"
     }
    ],
    "gaps": [
@@ -3568,7 +3745,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "oilslick/index.html",
+     "line": 398,
+     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -3639,11 +3819,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "ladder/index.html",
+     "line": 170,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "ladder/index.html",
+     "line": 231,
+     "code": "const lin = t => linFit(t[0], t[1], t[2]);\nconst C = Object.fromEntries(Object.entries(TOK).filter(([k]) => k !== 'hot').map(([k, v]) => [k, lin(v)]));\nconst HOT = new Float32Array(TOK.hot.flatMap(lin));"
     }
    ],
    "gaps": [
@@ -3748,11 +3934,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "windtunnel/index.html",
+     "line": 150,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "grade.js",
-     "note": "grades or vignettes in its own shader"
+     "note": "grades or vignettes in its own shader",
+     "file": "windtunnel/index.html",
+     "line": 549,
+     "code": "float grain(vec2 p) {\nuvec2 q = uvec2(p);\nuint n = (q.x * 1597334677u) ^ (q.y * 3812015801u) ^ (uint(uFrame) * 2654435769u);"
     }
    ],
    "gaps": [
@@ -3829,7 +4021,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "schlieren/index.html",
+     "line": 158,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, text);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -3908,15 +4103,24 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "lichtenberg/index.html",
+     "line": 689,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "lichtenberg/index.html",
+     "line": 571,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }"
     },
     {
      "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "lichtenberg/index.html",
+     "line": 1003,
+     "code": "function bloomPass() {\nconst d = P.down;\ngl.useProgram(d.p);"
     }
    ],
    "gaps": [
@@ -3987,11 +4191,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "steelwool/index.html",
+     "line": 155,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "steelwool/index.html",
+     "line": 204,
+     "code": "const lin = t => linFit(t[0], t[1], t[2]);\nconst flat = list => new Float32Array(list.flatMap(lin));\n"
     }
    ],
    "gaps": [
@@ -4162,11 +4372,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "compiles its own shaders",
+     "file": "foil/index.html",
+     "line": 156,
+     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -4234,7 +4443,10 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "kintsugi/index.html",
+     "line": 119,
+     "code": "const lin = c => linFit(c[0], c[1], c[2]);\n// The uniform set of a glaze, ready to blend into another.\nconst glazeVals = id => {"
     }
    ],
    "gaps": [
@@ -4312,19 +4524,31 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "marble/index.html",
+     "line": 812,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "marble/index.html",
+     "line": 1369,
+     "code": "const p = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1.4e6 / (w * h))) * QS[quality];\nconst cw = Math.round(w * p), ch = Math.round(h * p);\nif (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "marble/index.html",
+     "line": 1351,
+     "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "marble/index.html",
+     "line": 85,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -4396,7 +4620,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "rupert/index.html",
+     "line": 150,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -4620,15 +4847,31 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "observatory/src/sim/render.ts",
+     "line": 98,
+     "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "smoke.js / fire.js",
-     "note": "copies a Henyey-Greenstein or powder term"
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "observatory/src/post/mist.ts",
+     "line": 39,
+     "code": "// Henyey-Greenstein phase, powder, two-lobe multiple scatter.\n// Short shadow taps toward the light, sky light dimmed by the gas above.\n// Three noise octaves erode the edges."
     },
     {
      "module": "daytime.js",
-     "note": "runs its own time of day or sun"
+     "note": "runs its own time of day or sun",
+     "file": "observatory/src/core/opening.ts",
+     "line": 83,
+     "code": "sunAlt(): number;\n// 1 at the start, 0 at full night.\n// It is linear in the sun's altitude."
+    },
+    {
+     "module": "glow.js bloomChain",
+     "note": "builds its own bloom (raw WebGL2)",
+     "file": "observatory/src/post/bloom.ts",
+     "line": 44,
+     "code": "export function makeBloom(strength: number, radius: number, threshold: number): Bloom {\nconst bloom = new UnrealBloomPass(new Vector2(256, 256), strength, radius, threshold) as Bloom;\nconst full = bloom.setSize.bind(bloom);"
     }
    ],
    "gaps": [
@@ -4773,23 +5016,31 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "plasma/index.html",
+     "line": 996,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "plasma/index.html",
+     "line": 1109,
+     "code": "const p = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (w * h)));\nconst nw = Math.round(w * p), nh = Math.round(h * p);\nW = w;"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "plasma/index.html",
+     "line": 1226,
+     "code": "const v = ready && onScreen && !document.hidden;\nif (v === visible) return;\nvisible = v;"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "copies the sRGB to linear lin()",
+     "file": "plasma/index.html",
+     "line": 80,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -4856,11 +5107,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "snow/index.html",
+     "line": 1076,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "snow/index.html",
+     "line": 99,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -4972,11 +5229,17 @@
    "handRolled": [
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "tornado/lab.js",
+     "line": 1097,
+     "code": "const dpr = Math.min(devicePixelRatio || 1, 2);\nconst cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);\nif (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }"
     },
     {
      "module": "smoke.js / fire.js",
-     "note": "copies a Henyey-Greenstein or powder term"
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "tornado/funnel.js",
+     "line": 377,
+     "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
     }
    ],
    "gaps": [
@@ -5151,7 +5414,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "carwash/index.html",
+     "line": 198,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -5251,15 +5517,24 @@
    "handRolled": [
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "harmono/index.html",
+     "line": 1010,
+     "code": "const npr = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (w * h)));\nif (w === W && h === H && npr === pr && bgC) return true;\nW = w;"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "harmono/index.html",
+     "line": 857,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "harmono/index.html",
+     "line": 67,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -5621,7 +5896,15 @@
     ],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "grade.js",
+     "note": "grades or vignettes in its own shader",
+     "file": "starchart/render.js",
+     "line": 2391,
+     "code": "vec3 grade(vec2 s) {\nfloat I = s.x + s.y;\n// The full view shows the whole bright disk, so it takes less exposure."
+    }
+   ],
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
@@ -5792,7 +6075,10 @@
    "handRolled": [
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "dichroic/shaders.js",
+     "line": 293,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     }
    ],
    "gaps": [
@@ -5874,12 +6160,7 @@
     ],
     "shell": true
    },
-   "handRolled": [
-    {
-     "module": "grade.js",
-     "note": "grades or vignettes in its own shader"
-    }
-   ],
+   "handRolled": [],
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
@@ -6018,12 +6299,7 @@
     ],
     "shell": true
    },
-   "handRolled": [
-    {
-     "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
-    }
-   ],
+   "handRolled": [],
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
@@ -6107,11 +6383,17 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "opal/domains.js",
+     "line": 87,
+     "code": "const lin = refract([-light[0], -light[1], -light[2]], N, 1 / N_OPAL);\nconst h = norm([-din[0] - lin[0], -din[1] - lin[1], -din[2] - lin[2]]);\nconst se = c.sig * c.sig + BOX_SIGMA * BOX_SIGMA;"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "opal/shaders.js",
+     "line": 223,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     }
    ],
    "gaps": [
@@ -6472,7 +6754,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "bench/index.html",
+     "line": 510,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -6540,11 +6825,17 @@
    "handRolled": [
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "bismuth/index.html",
+     "line": 519,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvoid main() {"
     },
     {
      "module": "water.js",
-     "note": "copies a swell or Gerstner wave"
+     "note": "copies a swell or Gerstner wave",
+     "file": "bismuth/index.html",
+     "line": 396,
+     "code": "float swell(vec2 p) {\nfloat t = uTime * uSwell;\nfloat h = vnoise(p * 0.55 + vec2(t * 0.11, -t * 0.07)) * 0.6;"
     }
    ],
    "gaps": [
@@ -6616,7 +6907,10 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "bread/index.html",
+     "line": 125,
+     "code": "const lin = (L, C, h, k = 1) => new THREE.Color(...linFit(L, C, h).map(c => c * k));\n\n/* ---------- colours ---------- */"
     }
    ],
    "gaps": [
@@ -6766,7 +7060,10 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "calaeno/air.js",
+     "line": 6,
+     "code": "const lin = (r, g, b) => ({ value: new THREE.Vector3(r, g, b) });\nexport const AIR_U = {\nuSun: lin(0, 0.5, -0.86),"
     }
    ],
    "gaps": [
@@ -6857,11 +7154,17 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "calmjar/main.js",
+     "line": 771,
+     "code": "const lin = c => linFit(c[0], c[1], c[2]);\nfunction render() {\nconst pal = PALETTES[opts.glitter], L = LIGHTS[opts.light];"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "calmjar/main.js",
+     "line": 522,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec2 jar(vec2 uv) {\nvec2 p = (uv - 0.5) * vec2(uA, 1.0);"
     }
    ],
    "gaps": [
@@ -7124,7 +7427,10 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "chemgarden/scene.js",
+     "line": 15,
+     "code": "const lin = (L, C, h) => new THREE.Vector3(...linFit(L, C, h));\n\n// Salt colours, in SALTS order: wall, dense rim, fresh gel, crystal."
     }
    ],
    "gaps": [
@@ -7194,11 +7500,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "chocolate/index.html",
+     "line": 526,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "chocolate/index.html",
+     "line": 267,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n"
     }
    ],
    "gaps": [
@@ -7279,7 +7591,10 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "chromatography/render.js",
+     "line": 205,
+     "code": "const lin = !!gl.getExtension('OES_texture_float_linear');\nconst P = await linked(gl, { view: program(gl, TRI_VS, VIEW_FS) });\nconst vao = gl.createVertexArray();"
     }
    ],
    "gaps": [
@@ -7350,7 +7665,10 @@
    "handRolled": [
     {
      "module": "water.js",
-     "note": "copies a swell or Gerstner wave"
+     "note": "copies a swell or Gerstner wave",
+     "file": "meteor/index.html",
+     "line": 470,
+     "code": "/* ---------- sea: Gerstner waves over the baked bed ---------- */\n// Four waves roll in toward the beach: dir xz, wavelength, height.\nconst WAVES = [[0.2, 1, 34, 0.28], [-0.55, 1, 21, 0.12], [0.85, 0.6, 11, 0.05], [-0.9, 0.45, 6.5, 0.03]];"
     }
    ],
    "gaps": [
@@ -7418,11 +7736,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "coil/index.html",
+     "line": 862,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "coil/index.html",
+     "line": 585,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -7549,7 +7873,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "cuttle/index.html",
+     "line": 129,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -7628,11 +7955,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "dandelion/index.html",
+     "line": 1041,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "dandelion/index.html",
+     "line": 81,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -7703,11 +8036,10 @@
    "handRolled": [
     {
      "module": "smoke.js / fire.js",
-     "note": "copies a Henyey-Greenstein or powder term"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "deepvent/index.html",
+     "line": 278,
+     "code": "// Henyey-Greenstein: smoke scatters forward, so a light behind it rims the billows.\nfloat g = 0.45, c = dot(ln, rd);\nfloat ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);"
     }
    ],
    "gaps": [
@@ -7898,7 +8230,10 @@
    "handRolled": [
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "desirepaths/shaders.js",
+     "line": 293,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     }
    ],
    "gaps": [
@@ -8339,7 +8674,10 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "eastvan/kit.js",
+     "line": 8,
+     "code": "export const lin = c => new THREE.Color().setRGB(...linFit(c[0], c[1], c[2]));\n\n// Paints a geometry: one colour on every vertex."
     }
    ],
    "gaps": [
@@ -8426,7 +8764,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "fireflies/index.html",
+     "line": 143,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -8631,15 +8972,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "flametest/index.html",
+     "line": 468,
+     "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "copies an ACES curve in GLSL",
+     "file": "flametest/index.html",
+     "line": 430,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     }
    ],
    "gaps": [
@@ -8880,19 +9223,31 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "frost/index.html",
+     "line": 666,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "frost/index.html",
+     "line": 1108,
+     "code": "const p = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (w * h)));\nconst cw = Math.round(w * p), ch = Math.round(h * p);\nif (w !== W || h !== H) {"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "frost/index.html",
+     "line": 1156,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\n// Any touch of the glass keeps the frost growing for a while."
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "frost/index.html",
+     "line": 67,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -8910,10 +9265,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 191082,
-    "ownGzip": 68213,
+    "own": 191149,
+    "ownGzip": 68241,
     "sharedExtra": 52076,
-    "total": 243158,
+    "total": 243225,
     "band": "recommended",
     "legacy": 0,
     "dev": 19755,
@@ -8924,7 +9279,7 @@
      ],
      [
       "main.js",
-      48446
+      48513
      ],
      [
       "twisters.js",
@@ -8991,7 +9346,10 @@
    "handRolled": [
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "gasgiant/main.js",
+     "line": 423,
+     "code": "const dpr = TUNE.pix === 'native' ? (window.devicePixelRatio || 1) : D.dpr(w, h);\nW = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));\ncanvas.width = W; canvas.height = H;"
     }
    ],
    "gaps": [
@@ -9003,7 +9361,7 @@
     {
      "module": "glow",
      "file": "gasgiant/main.js",
-     "line": 719,
+     "line": 720,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -9229,11 +9587,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "compiles its own shaders",
+     "file": "glow/index.html",
+     "line": 214,
+     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -9676,7 +10033,10 @@
    "handRolled": [
     {
      "module": "smoke.js / fire.js",
-     "note": "copies a Henyey-Greenstein or powder term"
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "honey/index.html",
+     "line": 778,
+     "code": "// Henyey-Greenstein, without the four pi: forward scatter in honey.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n// The light map gives the honey between p and the key."
     }
    ],
    "gaps": [
@@ -10205,11 +10565,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "cube/index.html",
+     "line": 281,
+     "code": "const running = () => ready && onScreen && !document.hidden;\nfunction wake() {\nclearTimeout(wakeT);"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "cube/index.html",
+     "line": 75,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -10726,7 +11092,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "lavaskin/index.html",
+     "line": 142,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -10847,7 +11216,10 @@
    "handRolled": [
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "leafshadows/shaders.js",
+     "line": 222,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     }
    ],
    "gaps": [
@@ -11013,19 +11385,31 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "flock/index.html",
+     "line": 891,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "flock/index.html",
+     "line": 1344,
+     "code": "const p = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (w * h)));\nconst cw = Math.round(w * p), ch = Math.round(h * p);\nW = w;"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "flock/index.html",
+     "line": 1328,
+     "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "flock/index.html",
+     "line": 74,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -11085,15 +11469,24 @@
    "handRolled": [
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "musicbox/index.html",
+     "line": 1187,
+     "code": "dpr = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (W * H)));\ncv.width = Math.round(W * dpr);\ncv.height = Math.round(H * dpr);"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "musicbox/index.html",
+     "line": 935,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "musicbox/index.html",
+     "line": 68,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -11174,7 +11567,10 @@
    "handRolled": [
     {
      "module": "precip.js / precipfield.js",
-     "note": "draws its own rain or snow"
+     "note": "draws its own rain or snow",
+     "file": "viaduct/pass.js",
+     "line": 1088,
+     "code": "knob('Snow', 'snowK', 'Snowfall', 0, 3, 0.01, uni(S.uSnowK));\nknob('Snow', 'curtK', 'Far curtains', 0, 3, 0.01, { get: () => curtK, set: v => { curtK = v; U.uCurtK.value = v; } });\nknob('Snow', 'sprayK', 'Plough spray', 0, 3, 0.01, uni(S.uSprayK));"
     }
    ],
    "gaps": [
@@ -11240,19 +11636,31 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "orbits/index.html",
+     "line": 1368,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "orbits/index.html",
+     "line": 1701,
+     "code": "const p = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (w * h)));\nconst cw = Math.round(w * p), ch = Math.round(h * p);\nSW = w;"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "orbits/index.html",
+     "line": 1722,
+     "code": "const visible = () => onScreen && !document.hidden;\nfunction wake() {\nif (!raf && ready && visible()) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "orbits/index.html",
+     "line": 68,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -11329,12 +11737,7 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [
-    {
-     "module": "grade.js",
-     "note": "grades or vignettes in its own shader"
-    }
-   ],
+   "handRolled": [],
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
@@ -11396,7 +11799,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "peel/index.html",
+     "line": 105,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -11708,7 +12114,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "purr/index.html",
+     "line": 180,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -11807,11 +12216,10 @@
    "handRolled": [
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "copies an ACES curve in GLSL",
+     "file": "rainstick/draw.js",
+     "line": 266,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nvoid main() {"
     }
    ],
    "gaps": [
@@ -11894,7 +12302,10 @@
    "handRolled": [
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "rosewindow/shaders.js",
+     "line": 519,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     }
    ],
    "gaps": [
@@ -11973,11 +12384,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "rubens/index.html",
+     "line": 331,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "rubens/index.html",
+     "line": 231,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n"
     }
    ],
    "gaps": [
@@ -12041,11 +12458,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "compiles its own shaders",
+     "file": "sequin/index.html",
+     "line": 158,
+     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -12218,19 +12634,31 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "slime/index.html",
+     "line": 1161,
+     "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);\nprog = gl.createProgram();"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "slime/index.html",
+     "line": 1150,
+     "code": "dpr = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (w * h)));\ncv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);\n}"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "slime/index.html",
+     "line": 1248,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "slime/index.html",
+     "line": 981,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -12415,11 +12843,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "top/index.html",
+     "line": 651,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction wander(dt) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "top/index.html",
+     "line": 75,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos((h * Math.PI) / 180), b = C * Math.sin((h * Math.PI) / 180);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -12480,7 +12914,10 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "flap/index.html",
+     "line": 550,
+     "code": "if (!raf && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     }
    ],
    "gaps": [],
@@ -12803,15 +13240,24 @@
    "handRolled": [
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "harp/index.html",
+     "line": 472,
+     "code": "const d = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(3.4e6 / (w * h)));\nif (w === W && h === H && d === dpr) return;\nW = w;"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "harp/index.html",
+     "line": 684,
+     "code": "if (!raf && onScreen && !document.hidden && W) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame() {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "harp/index.html",
+     "line": 73,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [],
@@ -13234,11 +13680,17 @@
    "handRolled": [
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "tesseract/index.html",
+     "line": 930,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "tesseract/index.html",
+     "line": 111,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -13394,11 +13846,17 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "turing/index.html",
+     "line": 199,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "turing/index.html",
+     "line": 452,
+     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 pc = gl_FragCoord.xy / uPx;"
     }
    ],
    "gaps": [
@@ -13628,11 +14086,17 @@
    "handRolled": [
     {
      "module": "sky.js",
-     "note": "copies Rayleigh or Mie sky maths"
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "washline/places/atmo.js",
+     "line": 1,
+     "code": "// Atmosphere: single scattering with Rayleigh, Mie and ozone over a flat earth.\n// The Kasten-Young airmass dims the sunlight; the Earth's shadow rises after sunset.\n// cliff-air.js uses it for the sky, the fog light and the aerial perspective."
     },
     {
      "module": "smoke.js / fire.js",
-     "note": "copies a Henyey-Greenstein or powder term"
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "washline/places/cliff-air.js",
+     "line": 19,
+     "code": "float hgPhase(float c, float g) { float g2 = g * g; return (1.0 - g2) / (4.0 * PI_A * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\n// The fog top: long low swells that drift with the wind.\n// Far away the finest octave drops out, so the top does not shimmer."
     }
    ],
    "gaps": [
@@ -14322,11 +14786,10 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
-    },
-    {
-     "module": "glow.js bloomChain",
-     "note": "builds its own bloom (raw WebGL2)"
+     "note": "compiles its own shaders",
+     "file": "stone/index.html",
+     "line": 101,
+     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -14566,15 +15029,24 @@
    "handRolled": [
     {
      "module": "gl.js",
-     "note": "compiles its own shaders"
+     "note": "compiles its own shaders",
+     "file": "sand/index.html",
+     "line": 517,
+     "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);\nconst p = gl.createProgram();"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "sand/index.html",
+     "line": 672,
+     "code": "const dpr = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 1.5, Math.sqrt(1.4e6 / (w * ht)));\nrect = null;\nsizeTools(ht);"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "sand/index.html",
+     "line": 71,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -14647,7 +15119,10 @@
    "handRolled": [
     {
      "module": "output.js",
-     "note": "copies an ACES curve in GLSL"
+     "note": "copies an ACES curve in GLSL",
+     "file": "drone/feed.js",
+     "line": 19,
+     "code": "vec3 aces(vec3 c) {\nconst mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));\nconst mat3 OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));"
     }
    ],
    "gaps": [
@@ -14727,11 +15202,10 @@
    "handRolled": [
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
-    },
-    {
-     "module": "grade.js",
-     "note": "grades or vignettes in its own shader"
+     "note": "copies the sRGB to linear lin()",
+     "file": "wafer/optics.js",
+     "line": 33,
+     "code": "const lin = ([X, Y, Z]) => [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.2040 * Y + 1.0570 * \n\nconst LAMS = Array.from({ length: 31 }, (_, i) => 400 + i * 10);"
     }
    ],
    "gaps": [
@@ -14790,15 +15264,24 @@
    "handRolled": [
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
-     "note": "reads devicePixelRatio itself"
+     "note": "reads devicePixelRatio itself",
+     "file": "zipper/index.html",
+     "line": 495,
+     "code": "const d = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(3e6 / (w * h)));\nif (ready && w === W && h === H && d === dpr) return;\nconst frac = travel > 0 ? clamp((s - sMin) / travel) : f0;"
     },
     {
      "module": "stim.js whenVisible()",
-     "note": "watches visibility itself"
+     "note": "watches visibility itself",
+     "file": "zipper/index.html",
+     "line": 853,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction busy() {"
     },
     {
      "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()"
+     "note": "copies the sRGB to linear lin()",
+     "file": "zipper/index.html",
+     "line": 62,
+     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
