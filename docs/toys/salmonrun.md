@@ -44,7 +44,8 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 9 | Salmon behaviour: the run by season, groups, pairing, digging, spawning, spent, carcasses | Built |
 | 10 | Eggs, flood, fry and the tally card | Built |
 | 11 | Underwater shot | Built |
-| 12 | Bear | Built; awaits Tom's look |
+| 12 | Bear | Built |
+| 13a | "for BYY" carved on the lower step log | Built; awaits Tom's look |
 | 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
@@ -117,6 +118,10 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 | Spring | 1.5, easing to 0.6 at the end | 8.5 h, weather 0.15 |
 
 Flood check, 2026-11-29: the solve peaked at 6.9 m³/s; the grid's side columns stayed dry; the widest wet row was 9.75 m.
+
+## For BYY
+
+Tom, 2026-11-29: "a small carved line on the step log, for BYY". `world/logs.ts` cuts "for BYY" into the top of the lower step log, 40 cm in from the first dry point at its near-bank end. A strip follows the bark 1.2 cm proud; its canvas draws each letter dark, then pale wood shifted down-right inside it, so the inner wall toward the light falls in shadow. Letters stand about 5 cm tall. Nothing on the page points to it.
 
 ## Bear
 

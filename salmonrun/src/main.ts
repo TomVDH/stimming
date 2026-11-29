@@ -11,6 +11,7 @@ import { fish, redds } from './fish/school.ts';
 import { year } from './play/year.ts';
 import { tally } from './play/tally.ts';
 import { bearState } from './bear/walk.ts';
+import { carvedAt } from './world/logs.ts';
 import { keeper } from './play/place.ts';
 
 // Keep the canvas the size of the stage.
@@ -28,7 +29,7 @@ onQuality(() => resize());
 
 // Test hooks for the solve's checks under ?dev.
 if (new URLSearchParams(location.search).has('dev')) {
-  Object.assign(window, { __qa: { advance, tally, water, bearState, readBack, volume, flow, field, fish, redds, year, keeper, camHooks, fishHooks, simTime: () => simTime } });
+  Object.assign(window, { __qa: { advance, tally, water, bearState, carvedAt, readBack, volume, flow, field, fish, redds, year, keeper, camHooks, fishHooks, simTime: () => simTime } });
 }
 
 // The spin-up fills the creek before the first frame.
