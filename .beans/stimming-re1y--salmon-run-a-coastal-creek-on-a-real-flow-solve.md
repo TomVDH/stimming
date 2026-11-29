@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-29T17:29:35Z
-updated_at: 2026-11-29T17:47:10Z
+updated_at: 2026-11-29T17:56:54Z
 ---
 
 A statement toy for the Lab, series Vistas. Id `salmonrun`, Dutch name Zalmtrek. Stack type: Scene (three.js 0.170, TypeScript).
@@ -16,7 +16,7 @@ Each stage is one visual change. Tom judges each one live.
 
 - [x] 1. Scaffold, bed, flow solve, Dev model views and camera rows
 - [x] 2. Water look: tannin depth, surface, foam, reflection
-- [ ] 3. Fish: the school and its behaviour
+- [x] 3. Fish: the school and its behaviour
 - [ ] 4. Bank and forest
 - [ ] 5. Day and weather; rain raises the flow
 - [ ] 6. Bear

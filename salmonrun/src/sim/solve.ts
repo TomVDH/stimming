@@ -127,6 +127,14 @@ export function readBack(): void {
   }).catch(() => {}).finally(() => { reading = false; });
 }
 
+// A cell-centre array read at a grid point in cell units.
+// Cell k's centre sits at k + 0.5.
+export function sample(a: Float32Array, ci: number, cj: number): number {
+  const x = Math.min(NX - 1.001, Math.max(0, ci - 0.5)), y = Math.min(NY - 1.001, Math.max(0, cj - 0.5));
+  const i0 = Math.floor(x), j0 = Math.floor(y), tx = x - i0, ty = y - j0, k = j0 * NX + i0;
+  return (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - ty) + (a[k + NX] * (1 - tx) + a[k + NX + 1] * tx) * ty;
+}
+
 // The stored water volume in cubic metres, from the last readback.
 export function volume(): number {
   let s = 0;

@@ -4,6 +4,7 @@ import { reduced, whenVisible } from '../../shared/stim.js';
 import { modelHooks, stageEl } from './setup.ts';
 import { DT, setFlow, simTime, step } from './sim/solve.ts';
 import { drawScene } from './water/surface.ts';
+import { stepFish } from './fish/school.ts';
 import { stepTracers } from './view/tracers.ts';
 import { viewHooks } from './view/camera.ts';
 
@@ -54,6 +55,7 @@ function frame(t: number): void {
     const n = Math.min(MAX_STEPS, Math.floor(carry));
     carry = Math.min(carry - n, 1);
     step(n);
+    stepFish(n * DT);
     stepTracers(n * DT);
   } finally {
     draw();

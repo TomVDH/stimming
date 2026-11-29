@@ -26,7 +26,7 @@ out vec4 o;
 
 // Tannin absorbs blue first: tea in the shallows, black in the pools.
 // Per metre of path, in linear red, green, blue.
-const vec3 SIGMA = vec3(1.9, 3.8, 6.8);
+const vec3 SIGMA = vec3(1.2, 2.4, 4.6);
 // The little light the brown water scatters back.
 const vec3 SCATTER = vec3(0.016, 0.008, 0.003);
 // One flow-map cycle in seconds.

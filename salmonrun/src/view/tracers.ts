@@ -1,5 +1,5 @@
-// Load order: water/surface runs first.
-import '../water/surface.ts';
+// Load order: fish/school runs first.
+import '../fish/school.ts';
 import { BufferAttribute, BufferGeometry, Points, PointsMaterial } from 'three';
 import { modelHooks, onLeave, scene } from '../setup.ts';
 import { DX, NX, NY } from '../sim/bed.ts';

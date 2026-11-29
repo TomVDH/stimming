@@ -6,6 +6,7 @@ import { field, flow, readBack, simTime, step, volume } from './sim/solve.ts';
 import { applyCamera } from './view/camera.ts';
 import { resizeWater } from './water/surface.ts';
 import { draw, wake } from './loop.ts';
+import { fish } from './fish/school.ts';
 
 // Keep the canvas the size of the stage.
 function resize(): void {
@@ -22,7 +23,7 @@ onQuality(() => resize());
 
 // Test hooks for the solve's checks under ?dev.
 if (new URLSearchParams(location.search).has('dev')) {
-  Object.assign(window, { __qa: { readBack, volume, flow, field, simTime: () => simTime } });
+  Object.assign(window, { __qa: { readBack, volume, flow, field, fish, simTime: () => simTime } });
 }
 
 // The spin-up fills the creek before the first frame.

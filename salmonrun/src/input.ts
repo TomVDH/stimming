@@ -4,6 +4,7 @@ import { Raycaster, Vector2 } from 'three';
 import { camera, renderer, stageEl } from './setup.ts';
 import { touch } from './sim/solve.ts';
 import { cellAt, ground } from './world/ground.ts';
+import { startle } from './fish/school.ts';
 import { wake } from './loop.ts';
 
 const ray = new Raycaster();
@@ -28,7 +29,7 @@ canvas.addEventListener('pointerup', (e) => {
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObject(ground, false)[0];
   const cell = hit && cellAt(hit.point.x, hit.point.z);
-  if (cell) touch(cell[0], cell[1]);
+  if (cell) { touch(cell[0], cell[1]); startle(hit.point.x, hit.point.z); }
   wake();
 });
 const end = (): void => { down = null; };

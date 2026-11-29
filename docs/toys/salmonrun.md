@@ -34,8 +34,8 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | Stage | Holds | State |
 |---|---|---|
 | 1 | Scaffold, bed, flow solve, Dev model views, camera rows | Built |
-| 2 | Water look: tannin depth, surface, foam, reflection | Built; awaits Tom's look |
-| 3 | Fish: the school and its behaviour | |
+| 2 | Water look: tannin depth, surface, foam, reflection | Built |
+| 3 | Fish: the school and its behaviour | Built; awaits Tom's look |
 | 4 | Bank and forest | |
 | 5 | Day and weather; rain raises the flow | |
 | 6 | Bear | |
@@ -54,7 +54,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 
 | Gesture | Does |
 |---|---|
-| Click or tap | Lifts the water 5 cm at that point; a ripple runs out |
+| Click or tap | Lifts the water 5 cm at that point; a ripple runs out; fish within 2.5 m burst away |
 | Drag | Nothing |
 | Keys | Any key wakes the page |
 | Wheel, pinch, tilt | Nothing |
@@ -68,7 +68,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | Libraries | three, simplex-noise |
 | Importmap | Word for word |
 
-TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order runs `setup`, `sim/solve`, `world/ground`, `water/surface`, `view/tracers`, `view/camera`, `loop`, `input`, `main`.
+TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order runs `setup`, `sim/solve`, `world/ground`, `water/surface`, `fish/body`, `fish/school`, `view/tracers`, `view/camera`, `loop`, `input`, `main`.
 
 ## Shared modules
 
@@ -88,6 +88,8 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 | `src/sim/*.glsl` | The two solver passes and their shared header |
 | `src/world/ground.ts` | Lights, fog, the bed mesh, world and cell mapping |
 | `src/water/surface.*` | The water mesh and the two-pass draw; its vertices read the solve; the Dev model views |
+| `src/fish/body.ts` | Procedural chum and pink bodies, the tail wave and the spawning colours |
+| `src/fish/school.ts` | The fish agents: holding, pushing, fleeing, leaping |
 | `src/view/tracers.ts` | Dev tracers that ride the solved flow |
 | `src/view/camera.ts` | Camera from `CAM`, the Dev camera rows' handlers |
 | `src/loop.ts`, `src/input.ts`, `src/main.ts` | Frame loop and sleep, touch, resize and spin-up |
@@ -113,19 +115,42 @@ Checks on 2026-11-29, at 2 m³/s: stored volume steady at 108.6 m³; no NaN; wet
 | Pass | Target | Does |
 |---|---|---|
 | Solve | Two float targets, 192 x 384 | Pass 1 velocities, pass 2 depth and foam |
-| Under | Half-float target with a depth texture | The bed and banks without water or tracers |
+| Under | Half-float target with a depth texture | The bed, banks and fish, without water or tracers |
 | Scene | Canvas | The bed and banks, then the water |
 
 The water shader (`surface.frag.glsl`) pastes `WATER` from `shared/water.js` and uses `wtChopN`, `wtNoised`, `wtFoot`, `wtFresnel` and `wtGlint`.
 
 | Part | How |
 |---|---|
-| Absorption | The ray's path to the bed from the depth texture; tannin absorbs per metre (1.9, 3.8, 6.8) in red, green, blue |
+| Absorption | The ray's path to the bed or a fish from the depth texture; tannin absorbs per metre (1.2, 2.4, 4.6) in red, green, blue |
 | Refraction | The bed read at a screen offset from the surface normal; a ray that lands above the water keeps the straight one |
 | Ripples | Two layers of chop carried by the solved velocity, reset 0.3 s apart; faster water is rougher |
 | Mirror | Dark forest at the horizon, overcast sky above; a soft sun glint |
 | Foam | Lace noise carried by the flow, cut by the solve's foam cover |
 | Shore | The last 2.5 cm of water fade into the wet bed |
+
+## Fish
+
+| | |
+|---|---|
+| Count | 120 chum (66 to 82 cm), 100 pink (48 to 60 cm) |
+| Body | One unit-long mesh per kind: 30 sections, 12 sides, a forked tail, dorsal, adipose and anal fins. The pink male has a hump. |
+| Motion | A tail wave in the vertex shader; it beats faster and wider with effort |
+| Colour | Chum: olive with maroon and green bars. Pink: a dark spotted back, a rosy flank, a pale belly. |
+| Depth | 7 to 14 cm under the surface, clear of the bed |
+
+Each fish reads the solved flow (a readback every 0.2 s) and swims against it.
+
+| Mode | Does |
+|---|---|
+| Hold | Keeps station; slides across to slow, deep water; 6 to 36 s |
+| Push | Moves upstream at up to 0.3 m/s; bursts to 2.6 m/s through water over 1.1 m/s |
+| Leap | Below a log step, about one push in 25 s leaps; a ballistic arc with a splash at each end. Off with reduced motion. |
+| Flee | A touch within 2.5 m sends it away for 1.5 to 2.5 s |
+
+A fish faces upstream and ferries across at a slant. It keeps 55 cm from the next fish and never swims into water under 12 cm. A fish that leaves the top of the reach comes back in at the bottom.
+
+Checks on 2026-11-29: holding fish drift 3.6 cm/s; pushing fish gain upstream; 6 of 20 fish set under the lower step leapt it in 10 s.
 
 ## Quality and performance
 
