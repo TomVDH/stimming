@@ -3223,8 +3223,8 @@ const setSmoke = v => { opts.smoke = v; save('smoke', v); SU.uSmokeK.value = v =
 const setBill = v => { save('bill', v); billEl.hidden = v !== 'on'; shown = spent; billEl.textContent = money(spent); };
 const setWater = v => { water.material.uniforms.uRipple.value = v === 'ripple' ? 2 : 1; draw(); };
 const ui = initPage({ id: 'fireworks', bar: {
-  choice: { label: 'Shell', display: 'tray', value: opts.shell,
-    options: SHELL_LIST.map(([value, label]) => ({ value, label, icon: shellIcon(value) })),
+  choice: { label: 'Shell', display: 'tray', ribbon: true, value: opts.shell,
+    options: SHELL_LIST.map(([value, label]) => ({ value, label, icon: shellIcon(value), preview: shellIcon(value), size: 0.68 })),
     onPick: v => { setShell(v); stage.focus({ preventScroll: true }); } },
   slider: { label: 'Distance', min: 0, max: 1, step: 0.01, value: opts.dist, onInput: setDist },
   actions: [{ verb: 'showtime', label: 'Showtime', key: 'S', onPress: () => showtime() }],
