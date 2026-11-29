@@ -928,11 +928,24 @@ vec2 sdTomato(vec3 p, float s) {
   cal = smin(cal, min(sdRCone(p, vec3(0.0, 0.095, 0.0), vec3(0.006, 0.135, 0.0), 0.012, 0.01), sdRCone(p, vec3(0.006, 0.135, 0.0), vec3(0.03, 0.158, 0.005), 0.012, 0.009)), 0.01);
   return cal < d ? vec2(cal, 1.0) : vec2(d, 0.0);
 }
+// A brown cap mushroom, cap toward +x: a dome with an in-rolled rim, gills under it,
+// and a fibrous stem with a torn ring.
 vec2 sdMush(vec3 p, float s) {
   p = vec3(p.y, p.x, p.z);
-  float cap = max(sdEll(p - vec3(0.0, 0.02, 0.0), vec3(0.155, 0.1, 0.155) + s), -(p.y - 0.015));
-  cap = smin(cap, sdTor(p - vec3(0.0, 0.022, 0.0), 0.125, 0.024), 0.025);
-  float stem = sdCap(p, vec3(0.0, -0.15, 0.0), vec3(0.0, 0.02, 0.0), 0.05 + s);
+  float a = atan(p.z, p.x);
+  // The cap: a dome, a little out of round, with its rim rolled under.
+  float wob = 0.006 * noise2(vec2(a * 1.6, 2.0));
+  float cap = max(sdEll(p - vec3(0.0, 0.015, 0.0), vec3(0.15 + wob, 0.1, 0.15 + wob) + s), -p.y + 0.002);
+  cap = smin(cap, sdTor(p - vec3(0.0, 0.01, 0.0), 0.128 + wob, 0.022), 0.022);
+  // Fine cracks across the crown.
+  cap += 0.0015 * smoothstep(0.75, 0.95, noise3(p * 45.0)) * smoothstep(0.04, 0.1, p.y);
+  // Gills: thin radial blades under the cap, set back from the rim.
+  float gl = sdCyl(p, 0.118, 0.007) + 0.0025 * abs(sin(a * 38.0));
+  // The stem: thicker at the base, with a torn ring just under the cap.
+  float stem = sdRCone(p, vec3(0.0, -0.15, 0.0), vec3(0.0, -0.005, 0.0), 0.056 + s, 0.046 + s);
+  stem = smin(stem, sdTor(p - vec3(0.0, -0.028, 0.0), 0.049, 0.006 + 0.002 * sin(a * 7.0)), 0.008);
+  stem += 0.0004 * sin(a * 40.0);
+  if (gl < cap && gl < stem) return vec2(gl, 2.0);
   return stem < cap ? vec2(stem, 1.0) : vec2(cap, 0.0);
 }
 vec2 sdBones(vec3 p) {
@@ -2586,10 +2599,26 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     c *= 1.0 - 0.6 * cook * smoothstep(0.82, 0.92, noise3(p * 25.0));
     rough = mix(rough, 0.25, cook);
   } else if (k == 9) {
-    // The cap points along x: pale stem, brown cap, darker at its crown.
-    c = m > 0.5 ? lch(0.88, 0.025, 85.0) : mix(lch(0.6, 0.06, 66.0), lch(0.42, 0.055, 52.0), smoothstep(0.05, 0.12, p.x));
+    // The cap points along x.
+    vec3 q = vec3(p.y, p.x, p.z);
+    float a = atan(q.z, q.x);
+    if (m > 1.5) {
+      // Gills: dusky pink-brown, darker in the gaps.
+      c = lch(0.56, 0.05, 42.0) * (0.85 + 0.2 * abs(sin(a * 38.0)));
+      rough = 0.6;
+    } else if (m > 0.5) {
+      // Stem: cream with fine fibres, earthy at the cut base.
+      c = lch(0.88, 0.03, 82.0) * (0.97 + 0.03 * sin(a * 40.0 + wob * 3.0));
+      c = mix(c, lch(0.55, 0.05, 65.0), smoothstep(-0.12, -0.15, q.y) * 0.8);
+      rough = 0.5;
+    } else {
+      // Cap: warm brown, darker at the crown, with radial fibres and pale cracks.
+      c = mix(lch(0.6, 0.06, 66.0), lch(0.4, 0.055, 52.0), smoothstep(0.05, 0.12, q.y));
+      c *= 0.92 + 0.08 * sin(a * 90.0 + noise2(q.xz * 30.0) * 4.0);
+      c = mix(c, lch(0.78, 0.04, 75.0), smoothstep(0.75, 0.95, noise3(q * 45.0)) * smoothstep(0.04, 0.1, q.y) * 0.6);
+      rough = 0.45;
+    }
     c *= 0.95 + 0.08 * wob;
-    rough = 0.42;
   } else if (k == 10) {
     c = mix(lch(0.8, 0.13, 64.0), lch(0.66, 0.17, 48.0), smoothstep(0.028, 0.045, length(p.xz)));
     rough = 0.18;
