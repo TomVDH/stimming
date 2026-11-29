@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T16:49:24Z
+updated_at: 2026-11-29T17:48:24Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -139,3 +139,28 @@ Tom: keep them (2026-11-29).
 Houses and pitched-roof city blocks carry one chimney (85 in 100); barns, churches, towers and flat roofs none. It stands on one slope, 0.16 of the width off the ridge, toward the middle of the ridge; its foot sinks into the roof, its top clears the ridge by 0.3 to 0.7 m. A house stack is 0.7 m square, a block's 0.9 m. Grey render, sooted toward the top, under a dark cap 0.08 m thick. First try was 0.55 m and taller: it read as a pipe, so it is stockier now. Clean console at x=8292 (Kilchberg); Tom judges.
 
 Tom: keep them (2026-11-29).
+
+## Buildings 3: gable beams (2026-11-29)
+
+Gable roofs on houses and barns show five purlin ends under the end eaves: one at the ridge, two midway down, two near the walls. Each purlin is one box through the house, its top just under the slope, so only the ends show past the gable wall. House purlins 0.2 by 0.26 m, barn 0.26 by 0.34 m. Dark aged timber; the cut end is darker still, the underside in shade. Hips, tents, blocks and churches get none. Hidden past 400 m. Clean console at x=8292 (Kilchberg); Tom judges.
+
+## Tom's roadmap, 2026-11-29
+
+Close out the outside geometry as far as possible, then the inside.
+
+- [ ] Roads
+- [ ] Cars and vehicles, boats included
+- [ ] Faraway reflections
+- [ ] Final pass: the window
+- [ ] Final pass: the train interior
+- [ ] Final pass: the soundscape
+
+Tom, on the beams: "they look weird dude". They showed as bright tan chips on the roof edge: the sun lit them, the roof did not shade them. Now they take the roof's shade (alb x 0.4, as the eaves' underside) and read as dark beam ends. Tom judges again.
+
+Tom: pull them (2026-11-29). The beams are out; the file matches 2f7df63e.
+
+## Roads 1: mapped roads show again (2026-11-29)
+
+Near the line the cars drove on grass: the land bake painted the mapped roads, then the aerial photo painted over them. The road paint now goes on after the photo. At x=6250 (Wollishofen) the shore road shows as grey asphalt with pale verges, its car on it. Clean console; Tom judges.
+
+Tom: keep it (2026-11-29). The gable beams are pulled (Tom, 2026-11-29).

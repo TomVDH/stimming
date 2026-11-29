@@ -498,16 +498,6 @@ void landMat(vec2 xz, out vec3 albO, out vec3 NO, out float aoO, out float glowO
   float sl = mix(1450.0, 1080.0, sg.z);
   float snow = smoothstep(sl, sl + 200.0, hh + (n1 - 0.5) * 600.0) * smoothstep(0.65, 0.4, slope);
   alb = mix(alb, vec3(0.85, 0.88, 0.93), snow);
-  // Mapped roads: grey asphalt with pale verges, on dry ground beside the line.
-  float rD = roadD(xz);
-  if (rD < 2.0 && wd > 2.0) {
-    float fr = fwidth(rD) + 0.05, rw = smoothstep(500.0, 430.0, -xz.y) * (1.0 - snow);
-    // The map rounds a narrow lane's middle, so the edge sits a little out.
-    float verge = 1.0 - smoothstep(1.2 - fr, 1.2 + fr, rD);
-    float road = 1.0 - smoothstep(0.5 - fr, 0.5 + fr, rD);
-    alb = mix(alb, vec3(0.3, 0.29, 0.25), verge * rw);
-    alb = mix(alb, vec3(0.17, 0.17, 0.17), road * rw);
-  }
   // Hedges ring some clusters; they fade where a texel is wider than a hedge.
   alb = mix(alb, vec3(0.03, 0.05, 0.02), rimH * flatL * 0.6 * smoothstep(150.0, 400.0, dist) * (1.0 - smoothstep(3.0, 7.0, fwidth(xz.x))));
   // Valleys and the feet of slopes see less sky.
@@ -543,6 +533,17 @@ void landMat(vec2 xz, out vec3 albO, out vec3 NO, out float aoO, out float glowO
     // The mapped woods keep their own colour.
     pc = mix(pc, wood * (0.92 + 0.16 * crown), forest * (1.0 - grey));
     alb = mix(alb, pc, aK);
+  }
+  // Mapped roads: grey asphalt with pale verges, on dry ground beside the line.
+  // They go on after the photo, which would paint them over.
+  float rD = roadD(xz);
+  if (rD < 2.0 && wd > 2.0) {
+    float fr = fwidth(rD) + 0.05, rw = smoothstep(500.0, 430.0, -xz.y) * (1.0 - snow);
+    // The map rounds a narrow lane's middle, so the edge sits a little out.
+    float verge = 1.0 - smoothstep(1.2 - fr, 1.2 + fr, rD);
+    float road = 1.0 - smoothstep(0.5 - fr, 0.5 + fr, rD);
+    alb = mix(alb, vec3(0.3, 0.29, 0.25), verge * rw);
+    alb = mix(alb, vec3(0.17, 0.17, 0.17), road * rw);
   }
   albO = alb; NO = N; aoO = ao; wdO = wd;
   // How much the ground glows against the sun: grass and leaves do, rock does not.
