@@ -66,7 +66,7 @@ import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
 import { FULL_VS, BACK_FS, TABLE_VS, TABLE_FS, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS } from './room.js';
 import { BEER_VS, BEER_FS, FOAM_VS, FOAM_FS, FIZZ_VS, FIZZ_FS } from './body.js';
-import { GLASS_VS, GLASS_BACK_FS, GLASS_FS } from './glass.js';
+import { GLASS_VS, GLASS_BACK_FS, glassMaterials } from './glass.js';
 import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
 // The three beers in work come first.
 const FIRST = ['duvel', 'kwak', 'averbode'];
@@ -131,7 +131,9 @@ const U = {
   uLevel: { value: 0 }, uTop: { value: 0 }, uSlope: { value: new THREE.Vector2() }, uG2W: { value: new THREE.Matrix4() }, uHaze: { value: 0 }, uSurge: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   uLace: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
 };
-let glassBack = null, glassMask = null;
+let glassBack = null, glassMask = null, glassFoot = null, glassHull = null;
+// Uniforms for the prints, the lacing and the wet wall.
+let glassU = null;
 // Material flags: draw only inside the glass's silhouette.
 const INSIDE = { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc,
   stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp };
@@ -159,6 +161,25 @@ function glassGeometry(pts, prof) {
     if (ri <= 0) break;
     P.push(new THREE.Vector2(ri, y));
   }
+  P.push(new THREE.Vector2(0.001, glass.ybot));
+  return new THREE.LatheGeometry(P, 160);
+}
+// The bowl as a thin shell: up the outer wall from the bowl floor, down the inner wall.
+function shellGeometry(pts, prof) {
+  const P = [], H = pts[pts.length - 1][0], dy = GMAX / NP;
+  for (const [y, r] of pts) if (y >= glass.ybot) P.push(new THREE.Vector2(Math.max(r, 0.001), y));
+  for (let i = Math.floor(H / dy) - 1; i > 0; i -= 2) {
+    const y = (i + 0.5) * dy, ri = prof[i * 4 + 1];
+    if (ri <= 0) break;
+    P.push(new THREE.Vector2(ri, y));
+  }
+  P.push(new THREE.Vector2(0.001, glass.ybot));
+  return new THREE.LatheGeometry(P, 160);
+}
+// The foot, the stem and the bowl's base: solid glass below the bowl floor.
+function footGeometry(pts) {
+  const P = [];
+  for (const [y, r] of pts) if (y <= glass.ybot) P.push(new THREE.Vector2(Math.max(r, 0.001), y));
   P.push(new THREE.Vector2(0.001, glass.ybot));
   return new THREE.LatheGeometry(P, 160);
 }
@@ -196,7 +217,7 @@ function streamGeometry() {
   g.setIndex(idx);
   return g;
 }
-// The lights the liquid reflects: the key softbox, the lamp behind, the warm strip.
+// The studio the glass and the liquid reflect: softboxes, the lamp, a ceiling.
 function buildEnv() {
   const sc = new THREE.Scene();
   sc.background = new THREE.Color(0.012, 0.009, 0.007);
@@ -207,6 +228,9 @@ function buildEnv() {
   panel(4, 11, [5, 4.7, 4.3], [-5, 5, 7.2]);
   panel(9, 6, [2.2, 1.5, 0.75], [-2, 2, -10]);
   panel(1.2, 12, [1.6, 1.1, 0.6], [9.2, 1.2, 2.5]);
+  // A dim ceiling and a cool strip, after Snow globe's studio.
+  panel(14, 14, [0.5, 0.46, 0.42], [0, 14, 0]);
+  panel(0.8, 12, [0.7, 0.9, 1.5], [8, 4, -6.5]);
   const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(sc, 0.01).texture;
   pm.dispose();
   return tex;
@@ -297,7 +321,7 @@ const LOGOS = {
   } },
 };
 function drawLogo(b, G) {
-  const L = LOGOS[b.id], u = glassMesh.material.uniforms, c = logoCanvas.getContext('2d');
+  const L = LOGOS[b.id], u = glassU, c = logoCanvas.getContext('2d');
   c.clearRect(0, 0, 1024, 512);
   if (!L) { u.uLogo.value.set(0, 1, 0); logoTex.needsUpdate = true; return; }
   c.fillStyle = c.strokeStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -512,11 +536,14 @@ function build() {
 
   // Top: the middle as seen, and the glass over it.
   top.add(fullQuad(showTex(rtScene.texture), -10));
-  glassMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
-    vertexShader: GLASS_VS, fragmentShader: GLASS_FS, depthWrite: true, side: THREE.DoubleSide,
-    uniforms: { ...U, uScene: { value: rtScene.texture }, uMetal: { value: new THREE.Vector4() }, uLogoTex: { value: logoTex }, uLogo: { value: new THREE.Vector3() }, uLogoCol: { value: new THREE.Vector3(1, 1, 1) }, uCold: { value: 0 },
-      uFlow: { value: 0 }, uCmUv: { value: 0.03 }, uWetT: { value: 0 }, uFoamCol: { value: new THREE.Vector3(1, 1, 1) } },
-  }));
+  glassU = { ...U, uMetal: { value: new THREE.Vector4() }, uLogoTex: { value: logoTex }, uLogo: { value: new THREE.Vector3() }, uLogoCol: { value: new THREE.Vector3(1, 1, 1) }, uCold: { value: 0 },
+      uFlow: { value: 0 }, uCmUv: { value: 0.03 }, uWetT: { value: 0 }, uFoamCol: { value: new THREE.Vector3(1, 1, 1) } };
+  // The glass: three's physical transmission, after Snow globe's dome.
+  const gm = glassMaterials(liquid.envMap);
+  glassMesh = new THREE.Mesh(new THREE.BufferGeometry(), gm.shell);
+  glassFoot = new THREE.Mesh(new THREE.BufferGeometry(), gm.solid);
+  glassHull = new THREE.BufferGeometry();
+  top.add(glassFoot);
   top.add(glassMesh);
   // The lifted bottle and the jet draw again after the glass, depth-tested:
   // what is in front of the glass shows; what is behind stays refracted.
@@ -771,7 +798,7 @@ function setBeer(id) {
   if (G.stand) G = liftOutline(G, STAND_LIFT);
   for (const st of stands) st.visible = !!G.stand;
   const mc = G.metal === 'gold' ? [1.0, 0.78, 0.36] : [0.86, 0.87, 0.9];
-  glassMesh.material.uniforms.uMetal.value.set(...mc, G.metal ? 1 : 0);
+  glassU.uMetal.value.set(...mc, G.metal ? 1 : 0);
   drawLogo(beer, G);
   logoG = G;
   const B = beer.bottle.outline ? beer.bottle : { ...beer.bottle, outline: bottleFromSizes(beer.bottle) };
@@ -794,9 +821,13 @@ function setBeer(id) {
   // Malt colour brings body: a little scatter keeps amber beer from reading as tinted glass.
   U.uHaze.value = Math.max(beer.haze, 0.16 * smooth(12, 40, beer.ebc ?? 8));
   glassMesh.geometry.dispose();
-  glassMesh.geometry = glassGeometry(G.outline, glass.prof);
-  glassBack.geometry = glassMesh.geometry;
-  glassMask.geometry = glassMesh.geometry;
+  glassFoot.geometry.dispose();
+  glassHull.dispose();
+  glassMesh.geometry = shellGeometry(G.outline, glass.prof);
+  glassFoot.geometry = footGeometry(G.outline);
+  glassHull = glassGeometry(G.outline, glass.prof);
+  glassBack.geometry = glassHull;
+  glassMask.geometry = glassHull;
   // A finger of this beer, as light sees it.
   look.tint = look.sigma.map(x => Math.exp(-x * 3.5));
   liquid.attenuationColor.setRGB(...look.tint);
@@ -813,7 +844,7 @@ function setBeer(id) {
   bu.uBeerCol.value.set(...look.sigma.map(s => Math.exp(-s * 3)));
   const fu = foamMesh.material.uniforms;
   fu.uFoamCol.value.set(...look.foam);
-  glassMesh.material.uniforms.uFoamCol.value.set(...look.foam);
+  glassU.uFoamCol.value.set(...look.foam);
   fu.uCell.value = beer.cell;
   drawLabel(beer);
   uploadLabel();
@@ -1071,7 +1102,7 @@ function render() {
   zu.uFocus.value = camera.position.distanceTo(new THREE.Vector3(0, glass.h * 0.55, 3));
   zu.uCoc.value = 0.35;
   zu.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(U.uRes.value.y, 1);
-  const gu = glassMesh.material.uniforms;
+  const gu = glassU;
   gu.uCold.value = coldGlass ? fx.cold : 0;
   gu.uWetT.value = fx.wetT;
   gu.uFlow.value = wetMove.flow;

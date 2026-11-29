@@ -1,7 +1,22 @@
-// Shaders for the glass shell and the lacing.
+// The glass: physical materials, and the older shell and lacing shaders.
+import * as THREE from 'three';
 import { GLASS_RAIN } from '../shared/glassrain.js';
 import { WET_GLASS } from '../shared/wetglass.js';
 import { NOISE, ROOM, PROF } from './room.js';
+
+// Snow globe's recipe: clear transmission, a thick wall, colour dispersion.
+// The bowl is a thin shell; the foot and the stem are solid.
+export function glassMaterials(env) {
+  const base = {
+    color: 0xffffff, metalness: 0, roughness: 0.03, transmission: 1, ior: 1.5, dispersion: 0.3,
+    specularIntensity: 1, envMap: env, envMapIntensity: 0.9,
+    attenuationColor: new THREE.Color(0.9, 0.97, 0.94), attenuationDistance: 6,
+  };
+  return {
+    shell: new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.35 }),
+    solid: new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.8 }),
+  };
+}
 
 /* ---------- the glass ---------- */
 // The glass shell lies over the beer: thin walls bend the scene a little,
