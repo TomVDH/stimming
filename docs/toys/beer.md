@@ -54,7 +54,7 @@ three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modu
 
 ## Speed
 
-The scene is bound by its pixel count: about a dozen full-screen passes (the room, its blurs and depth of field, two 4x anti-aliased layers, the glass's transmission, bloom). An A/B test on 2026-11-29 (a pour running, each part off and on three times) found the wall trace costs almost nothing, the whole glass about 8 ms, and pixel ratio 2 against 1.3 about doubles the frame. On High quality the shell gives the screen's own ratio with no budget. The slow-frame step (`slowStep()`) drops one rung after 4 s if moving frames stay slower than 1/38 s for 2 s; it never steps up and never writes the Quality setting.
+The scene is bound by its pixel count: about a dozen full-screen passes (the room, its blurs and depth of field, two 4x anti-aliased layers, the glass's transmission, bloom). An A/B test on 2026-11-29 (a pour running, each part off and on three times) found the wall trace costs almost nothing, the whole glass about 8 ms, and pixel ratio 2 against 1.3 about doubles the frame. On High quality the shell gives the screen's own ratio with no budget. The room layer draws at a pixel ratio of 1.25 at most (`roomDpr`): on High it costs about 39% of what it did. The slow-frame step (`slowStep()`) drops one rung after 4 s if moving frames stay slower than 1/38 s for 2 s; it never steps up and never writes the Quality setting.
 
 ## Dev frame recorder
 

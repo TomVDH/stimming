@@ -615,7 +615,7 @@ class StagePass extends Pass {
     r.clear();
     r.render(back, camera);
     // Blur across, then down, into the blur target.
-    const px = 1.35 * dpr;
+    const px = 1.35 * roomDpr;
     blurMat.uniforms.t.value = rtSharp.texture;
     blurMat.uniforms.uStep.value.set(px / rtBlur.width, 0);
     r.setRenderTarget(rtBehind);
@@ -904,7 +904,7 @@ function build() {
 
 /* ---------- camera ---------- */
 // A macro shot: the glass fills most of the frame; the bottle rests out of focus at the right.
-let narrow = false, dpr = 1;
+let narrow = false, dpr = 1, roomDpr = 1;
 const rest = { x: 9.5, z: -7 };
 // The camera orbits the glass's axis: a slow drift, plus a lean toward the pointer.
 const camBase = { at: new THREE.Vector3(), dist: 34, lift: 3.4 };
@@ -969,10 +969,12 @@ function resize() {
   renderer.setSize(w, h, false);
   composer.setPixelRatio(dpr);
   composer.setSize(w, h);
-  rtBehind.setSize(Math.round(w * dpr), Math.round(h * dpr));
+  // The room is mostly blurred: it draws at a ratio of 1.25 at most.
+  roomDpr = Math.min(dpr, 1.25);
+  rtBehind.setSize(Math.round(w * roomDpr), Math.round(h * roomDpr));
   rtScene.setSize(Math.round(w * dpr), Math.round(h * dpr));
-  rtBlur.setSize(Math.round(w * dpr), Math.round(h * dpr));
-  rtSharp.setSize(Math.round(w * dpr), Math.round(h * dpr));
+  rtBlur.setSize(Math.round(w * roomDpr), Math.round(h * roomDpr));
+  rtSharp.setSize(Math.round(w * roomDpr), Math.round(h * roomDpr));
   bloom.resolution.set(w, h);
   U.uRes.value.set(Math.round(w * dpr), Math.round(h * dpr));
   frameCamera(w, h);
