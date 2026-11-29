@@ -9,7 +9,7 @@ import { detail } from '../shared/detail.js';
 import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.js';
 import { makeRender } from './render.js';
 import { makeSound } from './sound.js';
-import { makeChart } from './chart.js';
+import { chartItems } from './chart.js';
 import { glyph } from './glyphs.js';
 import { HOLD, CUE, RARE, EGGS, makeCarrington, carrington, CARR_END, makeDimming, dimming, DIM_END, SOUTH, makeVoice, stepVoice, makeSunshine, sunshine, SHIP_END, makeBlueDot, blueDot, DOT_END, DOT_FAR, makePrimes, primes, PULSES, PRIME_END, makeProbe, probe, stepProbe, PROBE_END, makeNotYet, notYet, stepNotYet, NY_PEAK, NY_END } from './eggs.js';
 import { makeRail } from './rail.js';
@@ -345,7 +345,7 @@ const LEAD = 0.75;
 const stick = { at: null, dir: 0, armed: false, push: 0, last: 0 };
 let settle = 0;
 function zoomBy(dz) {
-  if (chart?.isOpen || !dz) return;
+  if (starTray()?.isOpen || !dz) return;
   const now = performance.now(), fresh = now - stick.last > GAP, dir = Math.sign(dz);
   stick.last = now;
   if (stick.at === cam.to && stick.dir === dir) {
@@ -585,6 +585,13 @@ const PICKS = [
   ['sgra', 'Sagittarius A*', 'oklch(0.75 0.15 60)'], ['qso', '3C 273', 'oklch(0.86 0.06 260)'],
 ].map(([value, name, colour]) => ({ value, name, colour, rsun: STARS[value].rsun }));
 const DIGITS = '1234567890';
+// The star tray's tiles; [ and ] step in their order.
+const TRAY = chartItems(PICKS);
+const ORDER = TRAY.map(x => x.value);
+// The tray's handle comes with the Signal bar; before then there is none.
+function starTray() {
+  try { return ui.action('star')?.tray ?? null; } catch { return null; }
+}
 // The bar's label: the star with its swatch.
 // The star button: the star's own tray icon in its colour, then its name (Tom, 2026-11-24: no square).
 const starLabel = () => {
@@ -632,7 +639,7 @@ function pickStar(v) {
   applyView();
   setLabel(labels.star, starLabel());
   barTint();
-  chart?.sync();
+  starTray()?.sync();
   poke();
 }
 // The bar's accent follows the picked star, lifted so dark text on it keeps 4.5:1.
@@ -652,7 +659,11 @@ const ui = initPage({ id: ID, bar: {
   // The bar holds only the star (Tom, 2026-11-24); Space and L stay as keys.
   // The bar holds the star, the turn and the info card (Tom, 2026-11-24).
   actions: [
-    { verb: 'star', label: starLabel(), onPress: () => chart?.toggle() },
+    // The star tray is the shared Bar v3 ribbon (shared/signal-tray.js).
+    { verb: 'star', label: starLabel(), onPress: () => starTray()?.toggle(), tray: {
+      ribbon: true, title: 'Star', options: TRAY, closeKey: 'S', get: () => st.star, onPick: pickStar,
+      onOpen: on => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
+    } },
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => infoPress() },
   ],
@@ -722,15 +733,6 @@ function cycleRate() {
   poke();
 }
 function setLabel(el, html) { if (el && el.innerHTML !== html) el.innerHTML = html; }
-const chart = makeChart({
-  frame: stage.closest('.stim-frame') || stage.parentElement,
-  focusBack: stage,
-  stars: PICKS,
-  get: () => st.star,
-  onPick: pickStar,
-  cover: () => ui.cover?.() || { top: 58, bottom: 56 },
-  onOpen: on => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
-});
 // Each bar draw sets the toy's accent again, so the star's colour follows it.
 (stage.closest('.stim-frame') || stage.parentElement).addEventListener('stim:bar', barTint);
 // The time clock: the star's own period, rate and elapsed time, for a while (Tom, 2026-11-24).
@@ -832,21 +834,21 @@ function replayCard() {
   arrive();
 }
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented || chart.isOpen) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented || starTray()?.isOpen) return;
   if (e.target.closest?.('input, textarea, select, .s2-sheet, .sg-sheet')) return;
   const i = DIGITS.indexOf(e.key);
   // Left and Right step the star while its chip has focus.
   const onChip = labels.star && e.target === labels.star.closest('button');
   const step = e.key === ']' || (onChip && e.key === 'ArrowRight') ? 1 : e.key === '[' || (onChip && e.key === 'ArrowLeft') ? -1 : 0;
   if (i >= 0) pickStar(PICKS[i].value);
-  else if (e.key === 's' || e.key === 'S') chart.open(true);
+  else if (e.key === 's' || e.key === 'S') starTray()?.open(true);
   else if (e.key === ' ') flareNext();
   else if (e.key === 'l' || e.key === 'L') toggleLens();
   // i shows the card in any view; again, while the card stands, the article; again, it shuts.
   else if (e.key === 'i' || e.key === 'I') infoPress();
   else if (e.key === 'Escape' && article.isOpen()) article.close();
   else if (step) {
-    const order = chart.order;
+    const order = ORDER;
     const at = order.indexOf(st.star);
     pickStar(order[(at + step + order.length) % order.length]);
   } else return;
@@ -1859,8 +1861,8 @@ try {
   setTimeout(glideIn, 400);
   // The other stars' disk passes compile in idle time, nearest in the list first.
   // They start after the glide in and wait while the star moves, so no compile hitches it.
-  const at = chart.order.indexOf(st.star);
-  const order = chart.order.map((v, i) => [v, Math.min(Math.abs(i - at), chart.order.length - Math.abs(i - at))]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const at = ORDER.indexOf(st.star);
+  const order = ORDER.map((v, i) => [v, Math.min(Math.abs(i - at), ORDER.length - Math.abs(i - at))]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   setTimeout(() => ren?.warm?.(order, () => busy || !visible), 400 + GLIDE_MS);
 } catch (err) {
   console.error(err);

@@ -67,6 +67,10 @@ _Avoid_: v1, skeleton v1
 A Bar v2 panel that opens on click: Settings, Dev or a tray.
 _Avoid_: sheet (for the icon sheet)
 
+**Tray**:
+A Bar v3 sheet that shows a toy's pieces as one ribbon of tiles, group by group (`shared/signal-tray.js`). Star Chart's star tray is the reference.
+_Avoid_: picker, carousel
+
 **Settings**:
 The sheet for anyone who plays the toy: comfort, controls, performance.
 

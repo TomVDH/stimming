@@ -7,6 +7,7 @@
 // So the spec, the keys, the stored values and the toy's code stay as they are.
 // Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings), barlab/AGENTS.md.
 import { sound, quality, setQuality, keyWord, onTouch } from './stim.js';
+import { makeTray } from './signal-tray.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const COARSE = matchMedia('(pointer: coarse)');
@@ -156,6 +157,9 @@ export function mountSignal(id, spec, ui) {
   /** @type {any} */
   let open = null;
   let run = 0;
+  // Ribbon trays by action verb; each is built once.
+  /** @type {Map<string, ReturnType<typeof makeTray>>} */
+  const ribbons = new Map();
   const sync = () => syncers.forEach(fn => fn());
   const touch = () => COARSE.matches;
   const options = spec.choice?.options?.length ? spec.choice.options : [];
@@ -222,7 +226,18 @@ export function mountSignal(id, spec, ui) {
   const actionParts = sheetPart => (spec.actions || []).map(a => {
     const b = btn('sg-act', `<span>${actLabel(a)}</span>`);
     const handle = ui.action(a.verb);
-    if (a.tray) {
+    if (a.tray?.ribbon) {
+      // A ribbon tray outlives a draw, so its scroll and its open state hold.
+      let tray = ribbons.get(a.verb);
+      if (!tray) {
+        tray = makeTray({ layer, focusBack: stage, title: a.tray.title || actLabel(a).replace(/<[^>]+>/g, '').trim(),
+          items: a.tray.options, get: a.tray.get, onPick: a.tray.onPick, onOpen: a.tray.onOpen, closeKey: a.tray.closeKey });
+        ribbons.set(a.verb, tray);
+      }
+      tray.attach(b);
+      b.addEventListener('click', () => tray.toggle());
+      if (handle) handle.tray = tray;
+    } else if (a.tray) {
       // A tray action opens its options in a sheet; a pick goes to the toy.
       const sheet = sheetPart('sg-sheet--pick sg-tray', a.tray.title || actLabel(a), b);
       const hint = touch() ? a.tray.touchHint || a.tray.hint : a.tray.hint;

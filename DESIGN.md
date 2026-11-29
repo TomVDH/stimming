@@ -371,7 +371,7 @@ Square slab on dark glass. A box always means a control.
 
 - **Segments** (five options or fewer): one joined block, 1 px hairlines between options; the picked option is the flash box with no shadow (`shared/stim.css:400-404`).
 - **Stepper** (more than five): `‹ Name ›` in one block; the name area is 96 px wide at least.
-- **Tray:** a chip opens a grid sheet of icon chips below the top-left corner.
+- **Tray:** Bar v3 draws one shared ribbon tray. See Tray (Bar v3) below.
 
 ### Slider
 
@@ -531,8 +531,22 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-17 | Tom on Bubble wand's copy: "Go". Pop all for Clear; five help rows; a drawing for a pointer move. | 19 |
 | 2026-11-17 | Tom on Frietkot: "Yes, both". Weather goes on the bar as the toy's list (Changing, Dry, Drizzle, Rain, Fog); Neon colour; Settings in two groups (Place, Lens); two help rows. | 19 |
 | 2026-11-17 | Tom: "SIGNAL IS THE NEW DEFAULT AND WILL NOT BE A SWITCH -- afer we're done we're pulling out ALL legacy bars". Bar v3 is the one bar; no toy sets a flag; Bar v2 and the Classic pages' bar go when the rollout is done. | 19 |
+| 2026-11-28 | Tom says yes to one shared tray in the Signal language, lifted from Star Chart's star tray. The four toy trays move to it one at a time, each after his look. | 2 |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.
 - Rows 6, 17 and 20 become requirements of the redo: a keyboard focus mark, 34 px touch targets, 4.5:1 text.
 - No bar value (chip height, label sizes, the 2 px slab radius, corner insets) becomes a scale token before the redo.
+
+### Tray (Bar v3)
+
+One ribbon of tiles, group by group, on a band of soft glass. Star Chart's star tray is the reference. Code: `shared/signal-tray.js`, `shared/signal-tray.css`. Full contract: `docs/plans/bar-v3.md`, Tray.
+
+- **Glass:** only a band 70 px above the ribbon; its top 70 px fade in. The stage stays in view.
+- **Place:** bottom `calc(var(--pad) + var(--barh) + 14px)`, centred, 980 px wide at most.
+- **Tile:** a preview slot (an SVG glyph, a webp flipbook or a canvas swatch) over the name in Iosevka caps. Group names in B612 caps.
+- **Picked:** the name on `--acc-fill`, text `--acc-on`. Never a literal colour.
+- **Hover:** the flash box closes in from the sides. **Focus:** an ink bar at the name's foot, never a ring.
+- **Groups, ends:** a wider gap parts the groups. Page arrows and edge fades show only where more lies.
+- **Motion:** one spring for the wheel, a drag and its throw, touch, keys and arrows. Every move settles on a tile.
+- **Keys:** caught at the window while open. **Beats:** lands in 5 frames, leaves in 2.
