@@ -1040,20 +1040,41 @@ vec2 sdMush(vec3 p, float s) {
   if (gl < cap && gl < stem) return vec2(gl, 2.0);
   return stem < cap ? vec2(stem, 1.0) : vec2(cap, 0.0);
 }
+// Fish bones: a beaded spine, thin ribs that curve back along both sides,
+// a skull with an eye hole and an open jaw, and a fan of tail rays.
 vec2 sdBones(vec3 p) {
-  float d = sdCap(p, vec3(-0.27, 0.0, 0.0), vec3(0.17, 0.0, 0.0), 0.011);
-  vec3 q = p;
-  float k = clamp(floor(q.x / 0.05 + 0.5), -4.0, 2.0);
-  q.x -= k * 0.05;
-  float len = 0.1 - abs(k + 1.0) * 0.012;
-  d = min(d, sdCap(q, vec3(0.0), vec3(-0.035, 0.0, len), 0.0065));
-  d = min(d, sdCap(q, vec3(0.0), vec3(-0.035, 0.0, -len * 0.9), 0.0065));
-  float sk = sdEll(p - vec3(0.23, 0.0, 0.0), vec3(0.08, 0.032, 0.068));
-  sk = max(sk, -(length(p - vec3(0.255, 0.0, 0.022)) - 0.02));
-  d = min(d, sk);
-  vec3 t = p - vec3(-0.27, 0.0, 0.0);
-  d = min(d, min(sdCap(t, vec3(0.0), vec3(-0.11, 0.0, 0.065), 0.006), sdCap(t, vec3(0.0), vec3(-0.11, 0.0, -0.065), 0.006)));
-  d = min(d, sdCap(t, vec3(0.0), vec3(-0.12, 0.0, 0.0), 0.005));
+  // The spine: a rod with a bead at each vertebra.
+  float d = sdCap(p, vec3(-0.25, 0.0, 0.0), vec3(0.16, 0.0, 0.0), 0.0045);
+  vec3 v = p;
+  v.x -= clamp(floor(v.x / 0.021 + 0.5), -12.0, 7.0) * 0.021;
+  d = smin(d, sdEll(v, vec3(0.0075, 0.0085, 0.0085)), 0.004);
+  // The ribs: longest mid-body, shorter toward the tail; each bends back.
+  // A rib bends back past its own cell, so each point checks the next rib too.
+  vec3 qa = vec3(p.x, p.y, abs(p.z));
+  float k0 = floor(qa.x / 0.026 + 0.5);
+  for (int j = 0; j < 2; j++) {
+    float k = clamp(k0 + float(j), -8.0, 4.0);
+    vec3 q = qa - vec3(k * 0.026, 0.0, 0.0);
+    float len = mix(0.035, 0.095, smoothstep(-8.0, 1.0, k)) * (1.0 - 0.25 * smoothstep(2.0, 4.0, k));
+    vec3 mid = vec3(-0.006, -0.004, len * 0.55), tip = vec3(-0.03, -0.01, len);
+    d = min(d, min(sdRCone(q, vec3(0.0), mid, 0.0034, 0.0028), sdRCone(q, mid, tip, 0.0028, 0.0012)));
+  }
+  // The skull: a wedge of bone with an eye hole and an open jaw.
+  float sk = smin(sdEll(p - vec3(0.195, 0.004, 0.0), vec3(0.05, 0.03, 0.05)), sdEll(p - vec3(0.255, -0.002, 0.0), vec3(0.055, 0.017, 0.028)), 0.02);
+  // A ridge along the crown, deep eye sockets that open upward, a gaping jaw.
+  sk = smin(sk, sdCap(p, vec3(0.16, 0.03, 0.0), vec3(0.27, 0.012, 0.0), 0.004), 0.01);
+  sk = max(sk, -(length(vec3(p.x - 0.222, p.y - 0.024, abs(p.z) - 0.028)) - 0.015));
+  sk = max(sk, -sdEll(p - vec3(0.3, -0.004, 0.0), vec3(0.04, 0.008, 0.018)));
+  // The gill cover: a thin arc behind the eye.
+  float gc = max(abs(length(p.xz - vec2(0.2, 0.0)) - 0.05) - 0.002, abs(p.y) - 0.012);
+  gc = max(gc, p.x - 0.19);
+  d = min(d, min(sk, gc));
+  // The tail: five thin rays in a fan.
+  vec3 t = p - vec3(-0.25, 0.0, 0.0);
+  for (int i = 0; i < 5; i++) {
+    float a = 3.1416 + (float(i) - 2.0) * 0.32;
+    d = min(d, sdRCone(t, vec3(0.0), vec3(cos(a), 0.0, sin(a)) * 0.1, 0.004, 0.0015));
+  }
   return vec2(d, 0.0);
 }
 // A potato: a lumpy egg with shallow eyes.
@@ -3175,8 +3196,15 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     rough = mix(0.22, 0.06, cook);
     emit = lch(0.85, 0.06, 85.0) * 0.06 * cook;
   } else if (k == 12) {
-    c = lch(0.9, 0.02, 85.0) * (0.93 + 0.1 * wob);
-    rough = 0.3;
+    // Fish bones: ivory, a little see-through, darker at the joints of the spine.
+    c = lch(0.92, 0.025, 85.0) * (0.94 + 0.08 * wob);
+    float vb = abs(fract(p.x / 0.021 + 0.5) - 0.5);
+    c *= 1.0 - 0.12 * smoothstep(0.15, 0.3, vb) * smoothstep(0.012, 0.0, length(p.yz));
+    c = mix(c, lch(0.85, 0.04, 75.0), smoothstep(0.14, 0.18, p.x));
+    // The eye sockets are dark inside.
+    c *= 1.0 - 0.7 * smoothstep(0.018, 0.01, length(vec3(p.x - 0.222, p.y - 0.024, abs(p.z) - 0.028)));
+    rough = 0.28;
+    emit = lch(0.9, 0.03, 85.0) * 0.04;
   } else if (k == 13) {
     c = lch(0.38, 0.17, 0.0) * (0.95 + 0.1 * wob);
     rough = 0.2;
