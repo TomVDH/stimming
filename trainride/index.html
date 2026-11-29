@@ -51,24 +51,33 @@
 :root { --stage: oklch(0.1 0.01 260); }
 .stage--trainride { cursor: grab; touch-action: none; }
 .stage--trainride.dragging { cursor: grabbing; }
-/* The line: a slim strip that shows the route and scrubs along it. */
+/* The line: the route under the window, in Bar v3's voice: no box, slab caps with a dark edge. */
 .tr-line {
   position: absolute; left: 50%; bottom: 58px; z-index: 6; transform: translateX(-50%);
-  width: min(620px, calc(100% - 32px)); padding: 8px 14px 10px; border-radius: 12px;
-  background: oklch(0.16 0.01 260 / 0.82); backdrop-filter: blur(10px);
-  color: oklch(0.92 0.01 260); font: 500 12px/1.3 Gabarito, system-ui, sans-serif;
+  width: min(640px, calc(100% - 32px)); padding: 14px 16px 4px; isolation: isolate;
+  color: oklch(0.94 0.008 275); font: 800 13px/1 "Iosevka Term Slab Nerd Font", "Iosevka Term Slab", ui-monospace, monospace;
+  letter-spacing: 0.06em; text-transform: uppercase;
   cursor: default; touch-action: none; user-select: none; -webkit-user-select: none;
 }
+/* Soft glass behind it, faded out at its edges, so no box shows on the stage. */
+.tr-line::before {
+  content: ''; position: absolute; inset: -10px -40px -8px; z-index: -1;
+  -webkit-backdrop-filter: blur(14px) brightness(0.55); backdrop-filter: blur(14px) brightness(0.55);
+  -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent); mask-image: radial-gradient(closest-side, #000 60%, transparent);
+}
 .tr-line[hidden] { display: none; }
-.tr-line-top { display: flex; justify-content: space-between; gap: 12px; }
-.tr-line-top b { font-weight: 600; }
-.tr-line-top span { opacity: 0.7; font-variant-numeric: tabular-nums; }
-.tr-line-track { position: relative; height: 26px; margin-top: 4px; cursor: ew-resize; }
-.tr-line-track::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 2px; border-radius: 1px; background: oklch(0.55 0.01 260); }
-.tr-line-track i { position: absolute; top: 9px; width: 2px; height: 8px; margin-left: -1px; border-radius: 1px; background: oklch(0.7 0.01 260); }
-.tr-line-track i[data-k="1"] { top: 6px; height: 14px; background: oklch(0.92 0.01 260); }
-.tr-line-track i[data-k="2"] { top: 10px; height: 6px; background: oklch(0.55 0.01 260); }
-.tr-line-track u { position: absolute; top: 5px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: oklch(0.86 0.13 85); box-shadow: 0 0 0 3px oklch(0.16 0.01 260); }
+.tr-line-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tr-line-top b { font-size: 15px; font-weight: 800; -webkit-text-stroke: 3px oklch(0.05 0.01 275); paint-order: stroke fill; }
+.tr-line-top span { font-size: 11px; font-weight: 500; letter-spacing: 0.07em; font-variant-numeric: tabular-nums; color: oklch(0.86 0.01 275); text-shadow: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9); }
+/* The track is a 44 px target; its line sits in the middle. */
+.tr-line-track { position: relative; height: 44px; margin-top: 2px; cursor: ew-resize; }
+.tr-line-track::before { content: ''; position: absolute; left: 0; right: 0; top: 21px; height: 2px; border-radius: 1px; background: oklch(0.94 0.008 275 / 0.75); box-shadow: 0 0 0 1.5px oklch(0.05 0.01 275 / 0.7); }
+.tr-line-track i { position: absolute; top: 18px; width: 2px; height: 8px; margin-left: -1px; border-radius: 1px; background: oklch(0.8 0.01 275); box-shadow: 0 0 0 1px oklch(0.05 0.01 275 / 0.6); }
+.tr-line-track i[data-k="1"] { top: 14px; height: 16px; background: oklch(0.94 0.008 275); }
+.tr-line-track i[data-k="2"] { top: 19px; height: 6px; background: oklch(0.62 0.01 275); }
+/* The train: a small side view in the toy's ink, with a dark edge. */
+.tr-line-track u { position: absolute; top: 13px; width: 26px; height: 14px; margin-left: -13px; color: var(--acc-ink, oklch(0.66 0.2 29)); }
+.tr-line-track u svg { display: block; overflow: visible; }
 .tr-line-dev { display: flex; align-items: center; gap: 8px; margin-top: 6px; opacity: 0.85; }
 .tr-line-dev input[type="range"] { flex: 1; }
 .stage--trainride canvas {
@@ -7221,7 +7230,9 @@ const lineUI = (() => {
     t.dataset.k = S.stationKind(n);
     track.append(t);
   }
+  // The train on the line, facing along it.
   const dot = document.createElement('u');
+  dot.innerHTML = '<svg viewBox="0 0 26 14" width="26" height="14" aria-hidden="true"><path d="M2 3h15c4 0 7 3 7 7v1H2z" fill="currentColor" stroke="oklch(0.05 0.01 275)" stroke-width="2" paint-order="stroke" stroke-linejoin="round"/><path d="M5 5.5h3v2.5H5zM10 5.5h3v2.5h-3zM15 5.5h3v2.5h-3z" fill="oklch(0.05 0.01 275)"/></svg>';
   track.append(dot);
   let held = false;
   const lap = () => Math.floor(S.camX / L) * L;
