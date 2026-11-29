@@ -86,15 +86,22 @@ vec3 meanOf(Pal Q) {
 }
 
 // Placed cells form islands; the gaps between them hold only field and rails.
-float islands(vec2 p, float seed) {
-  float n = 0.7 * vnoise(p * 0.006 + seed * 1.7) + 0.3 * vnoise(p * 0.021 + seed * 3.1);
-  return smoothstep(0.4, 0.5, n);
+// Each 24 micron row starts and ends its run of cells on a cell boundary.
+float islands(vec2 p, float seed, float fw) {
+  float r = floor(p.y / 24.0);
+  vec2 s = vec2(floor(p.x / 6.0) * 6.0 + 3.0, r * 24.0 + 12.0);
+  float n = 0.7 * vnoise(s * 0.006 + seed * 1.7) + 0.3 * vnoise(s * 0.021 + seed * 3.1);
+  n += 0.06 * (h1(r * 3.7 + seed) - 0.5);
+  float e = 0.004 + 0.01 * clamp(fw / 6.0, 0.0, 1.0);
+  return smoothstep(0.45 - e, 0.45 + e, n);
 }
 // Speckle: features below the optical limit break into a fixed rainbow of pixels.
 // The speckle grain follows the pixel size in steps of two, so it never shimmers.
+// Grains run long along the rows; each row carries its own brightness.
 vec3 speck1(vec2 p, float cell, float seed) {
-  vec2 k = floor(p / cell);
+  vec2 k = floor(p / vec2(cell * 2.5, cell));
   float t = h2(k + seed * 13.0), b = h2(k + seed * 13.0 + 71.0);
+  b = clamp(b + 0.25 * (h1(floor(p.y / 24.0) * 5.1 + seed) - 0.5), 0.0, 1.0);
   vec3 f = film(step(0.5, fract(t * 7.0)), 150.0 + 1100.0 * t);
   float l = dot(f, vec3(0.3, 0.59, 0.11));
   f = max(mix(vec3(l), f, 3.0), 0.0) * (1.2 + 1.8 * b) / max(l, 0.05) * 0.3;
@@ -102,7 +109,7 @@ vec3 speck1(vec2 p, float cell, float seed) {
   return mix(film(0.0, 300.0) * vec3(0.5, 0.5, 0.45), f, step(0.55, b));
 }
 vec3 speckle(vec3 c, vec2 p, float fw, Pal Q, float seed) {
-  float isl = islands(p, seed);
+  float isl = islands(p, seed, fw);
   float rails = ov(mod(p.y, 24.0), 1.2, 1.2, fw) + ov(mod(p.y, 24.0), 22.8, 1.2, fw);
   // The gaps show the deep oxide stack: navy on every block.
   vec3 gap = film(0.0, 300.0) * vec3(0.6, 0.6, 0.5);
@@ -283,6 +290,20 @@ vec3 block(vec2 q, vec2 lo, vec2 hi, float id, float fw, float dF, float seed, f
   return c;
 }
 
+// Power grid on the top metal: wide gold straps over the whole core, and a core ring.
+vec3 straps(vec2 q, float fw, float seed, vec3 c) {
+  gEW = 1.0 - smoothstep(0.3, 0.9, fw / 6.0);
+  vec3 tm = film(2.0, 700.0);
+  float pv = 280.0 + 100.0 * floor(h1(seed * 5.3) * 3.0), wv = 20.0 + 16.0 * h1(seed * 2.9);
+  float ph = pv * 2.0, wh = wv * 0.6;
+  float v = stripe(q.x + 1860.0 - 40.0, pv, wv, fw);
+  float h = stripe(q.y + 1860.0 - 90.0, ph, wh, fw);
+  float e = 1860.0 - max(abs(q.x), abs(q.y));
+  float ring = ov(e, 22.0, 18.0, fw);
+  layM(c, grain(tm, q, fw), max(max(v, h), ring) * uMetal);
+  return c;
+}
+
 vec3 dieColor(vec2 q, float seed, float dF, float fw) {
   vec2 a = abs(q);
   float e = D * 0.5 - max(a.x, a.y);
@@ -330,7 +351,7 @@ vec3 dieColor(vec2 q, float seed, float dF, float fw) {
     float ch = 56.0 / float(d + 1);
     if (abs(pc - cut) < ch) {
       vec2 qq = vec2(q.x - (vsplit ? cut - ch : lo.x), q.y - (vsplit ? lo.y : cut - ch));
-      return bus(qq, fw, palOf(dF, 0.0), bid, vsplit);
+      return straps(q, fw, seed, bus(qq, fw, palOf(dF, 0.0), bid, vsplit));
     }
     bool second = pc > cut;
     if (vsplit) { if (second) lo.x = cut + ch; else hi.x = cut - ch; } else { if (second) lo.y = cut + ch; else hi.y = cut - ch; }
@@ -341,7 +362,8 @@ vec3 dieColor(vec2 q, float seed, float dF, float fw) {
   vec3 bc = block(q, lo, hi, bid * 100.0, fw, dF, seed, kind);
   // Film thickness drifts slowly across a die: a soft shift in hue and value.
   float mt = vnoise(q * 0.006 + seed) - 0.5;
-  return bc * (1.0 + vec3(0.18, 0.0, -0.18) * mt + 0.06 * (vnoise(q * 0.02) - 0.5));
+  bc *= 1.0 + vec3(0.18, 0.0, -0.18) * mt + 0.06 * (vnoise(q * 0.02) - 0.5);
+  return straps(q, fw, seed, bc);
 }
 
 // Scribe lane: bare silicon with monitor stripes, test pads, alignment marks and credits.
