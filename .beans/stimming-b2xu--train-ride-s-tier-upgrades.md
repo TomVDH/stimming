@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T07:08:04Z
+updated_at: 2026-11-29T07:19:30Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -89,3 +89,7 @@ Tom, 2026-11-29, on the spruce branches: "Keep them". Tree work done: ragged cro
 - [ ] An authentic train horn, for example right before a train passes
 - [ ] Redo the train on the other track
 - [ ] Buildings: balconies (proposed; parked behind these)
+
+### Hatching hunt, 2026-11-29 (open)
+
+At x=14200 the bank between the line and Lake Zurich shows dark patches with stair-stepped edges, the same at noon and in the afternoon. Ruled out, each by a probe: the aerial photo (?noaerial), the woods paint on the ground, the vineyard parcels, the terrain sun shadow (cubic march), the near embankment mesh. ?nowoods hides them, as trees then cover the bank. Waiting on Tom to point at the spot he means.
