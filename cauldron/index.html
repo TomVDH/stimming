@@ -1240,14 +1240,27 @@ vec2 sdFrog(vec3 p, float s) {
 }
 // The candle's top: s burns it down to about half.
 float candleTop(float s) { return -0.09 + 0.18 * (1.0 - 0.45 * clamp(s / 0.012, 0.0, 1.0)); }
-// A candle stub: wax with a dished top and two drips, a wick, and a flame when lit.
+// A candle stub: a hand-dipped, uneven stub with a melt pool, a crooked rim,
+// wax runs down its side, a curled wick, and a flame when lit.
 vec2 sdCandle(vec3 p, float s, float lit) {
   float top = candleTop(s), h = (top + 0.09) * 0.5;
-  float d = sdCyl(p - vec3(0.0, -0.09 + h, 0.0), 0.052, h - 0.008) - 0.008;
-  d = max(d, -sdEll(p - vec3(0.0, top + 0.01, 0.0), vec3(0.042, 0.018, 0.042)));
-  d = smin(d, sdCap(p, vec3(0.055, top - 0.004, 0.012), vec3(0.06, top - 0.055, 0.016), 0.011), 0.012);
-  d = smin(d, sdCap(p, vec3(-0.03, top - 0.004, -0.047), vec3(-0.033, top - 0.035, -0.052), 0.01), 0.012);
-  float w = sdCap(p, vec3(0.0, top - 0.01, 0.0), vec3(0.004, top + 0.032, 0.0), 0.006);
+  float a = atan(p.z, p.x);
+  float d = sdCyl(p - vec3(0.0, -0.09 + h, 0.0), 0.05, h - 0.008) - 0.008;
+  // Not quite round: soft swells from the dipping.
+  d += 0.004 * (noise2(vec2(a * 1.5, p.y * 14.0)) - 0.5);
+  // The melt pool, and a crooked rim round it that dips where wax spilled over.
+  d = max(d, -sdEll(p - vec3(0.0, top + 0.008, 0.0), vec3(0.04, 0.02, 0.04)));
+  float rimY = top + 0.004 * sin(a * 3.0 + 1.0) - 0.008 * exp(-pow(a - 0.4, 2.0) / 0.08);
+  d = smin(d, length(vec2(length(p.xz) - 0.047, p.y - rimY)) - 0.007, 0.008);
+  // Six runs of wax, each ending in a round bead.
+  for (int i = 0; i < 6; i++) {
+    float ai = 0.4 + float(i) * 1.05 + 0.3 * sin(float(i) * 2.9), li = 0.02 + 0.05 * fract(float(i) * 0.618 + 0.2);
+    vec3 o = vec3(cos(ai), 0.0, sin(ai));
+    vec3 a0 = o * 0.054 + vec3(0.0, rimY - 0.003, 0.0), a1 = o * 0.058 + vec3(0.0, top - li, 0.0);
+    d = smin(d, min(sdRCone(p, a0, a1, 0.007, 0.006), length(p - a1) - 0.009), 0.01);
+  }
+  // A charred wick that curls over at its tip.
+  float w = min(sdCap(p, vec3(0.0, top - 0.01, 0.0), vec3(0.002, top + 0.024, 0.0), 0.0048), sdCap(p, vec3(0.002, top + 0.024, 0.0), vec3(0.01, top + 0.034, 0.004), 0.0042));
   vec2 r = w < d ? vec2(w, 1.0) : vec2(d, 0.0);
   if (lit > 0.5) {
     vec3 f = p - vec3(0.004 * sin(uTime * 9.0), top + 0.058, 0.004 * cos(uTime * 7.0));
@@ -2974,6 +2987,13 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     float top = candleTop(0.012 * cook);
     c = lch(0.92, 0.035, 88.0) * (0.95 + 0.06 * wob);
     rough = 0.38;
+    // Fresh runs of wax are paler and glossier than the old stub.
+    float run = smoothstep(0.057, 0.062, length(p.xz)) * step(p.y, top);
+    c = mix(c, lch(0.95, 0.025, 92.0), run * 0.6);
+    rough = mix(rough, 0.22, run);
+    // The melt pool is clear, amber and glassy while it burns.
+    float pool = smoothstep(0.04, 0.032, length(p.xz)) * step(p.y, top + 0.004);
+    if (k == 26) { c = mix(c, lch(0.75, 0.08, 75.0), pool * 0.6); rough = mix(rough, 0.06, pool); }
     if (k == 26) emit = lch(0.8, 0.13, 70.0) * 0.35 * smoothstep(top - 0.06, top, p.y);
     if (m > 0.5) { c = lch(0.14, 0.01, 60.0); rough = 0.7; if (k == 26) emit = lch(0.7, 0.2, 40.0) * smoothstep(top + 0.015, top + 0.03, p.y); }
     if (m > 1.5) {
