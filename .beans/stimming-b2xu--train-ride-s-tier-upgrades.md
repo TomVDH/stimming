@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T07:31:21Z
+updated_at: 2026-11-29T07:47:35Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -85,9 +85,9 @@ Tom, 2026-11-29, on the spruce branches: "Keep them". Tree work done: ragged cro
 ## Tom's asks, 2026-11-29
 
 - [x] Start in the tunnel right after Zurich HB: the ride starts at 27 m/s, 60 m into the tunnel before Zurich Enge, and holds still until the intro clears. ?x= still starts standing.
-- [ ] Strange hatching on the Lake Zurich banks
-- [ ] An authentic train horn, for example right before a train passes
-- [ ] Redo the train on the other track
+- [x] Strange hatching on the Lake Zurich banks (Tom: keep it, 2026-11-29)
+- [x] An authentic train horn, for example right before a train passes
+- [x] Redo the train on the other track (S-Bahn double-decker)
 - [ ] Buildings: balconies (proposed; parked behind these)
 
 ### Hatching hunt, 2026-11-29 (open)
@@ -111,3 +111,7 @@ Tom, 2026-11-29, on the double-decker: "Keep it".
 trainride/sound/horn.mp3 (40 KB): the outside blast of Commons "Makrofon DB Baureihe 628.ogg" (© MdE, CC BY-SA 3.0), cut to 3.3 s, mono. The oncoming train's driver sounds it on every pass, timed to end 0.4 s before the fronts meet; Doppler from both speeds (about 1.18 at cruise); it swells as it nears; a 3.2 kHz low-pass for our pane. Dev mixer: a Horn level and a play button. Credited in CREDITS.md and credits/index.html. Plays only with sound on. Clean console; Tom listens.
 
 Tom, 2026-11-29, on the horn: "Keep it".
+
+### Hatching found and fixed (Tom: near bank, 2026-11-29)
+
+Cause: the near-shore blend in landO. Within 14 m of the lake outline it raises low ground to a floor at lake level; at 14 m it stopped dead. Where the 2 m height map lies below that floor, the cut left walls, stepped on the coarse shore map's cells: dark stair blocks in the bank's normals. Fix: the floor fades out from 14 to 30 m. Checked at x=14200 (bank smooth, no blocks or walls) and x=25000 (lake edge as before). Clean console. Tom judges live.

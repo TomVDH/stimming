@@ -272,9 +272,10 @@ float landO(vec2 xz, int oct) {
   float k = oct > 3 ? shoreK(-xz.y) : 0.0;
   if (k > 0.0) {
     float sd = shoreN(xz);
-    if (sd < 14.0) {
+    // The bank's floor fades out from 14 to 30 m: a hard edge left walls on the land.
+    if (sd < 30.0) {
       float lk = textureLod(tLk, vec2(xz.x / ${f8(TILE)}, 0.5), 0.0).r;
-      h = mix(h, mix(max(h, lk + clamp(sd, 0.0, 12.0) * 0.12), lk, smoothstep(2.0, 0.0, sd)), k);
+      h = mix(h, mix(max(h, lk + clamp(sd, 0.0, 12.0) * 0.12), lk, smoothstep(2.0, 0.0, sd)), k * smoothstep(30.0, 14.0, sd));
     }
   }
   return h;
