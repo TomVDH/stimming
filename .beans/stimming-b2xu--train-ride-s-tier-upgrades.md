@@ -154,7 +154,7 @@ Close out the outside geometry as far as possible, then the inside.
 - [x] Final pass: the window (rebuilt frame, sun on dirty glass, the opening hopper; glass by day, morning fog and the roller blind left open)
 - [x] Final pass: the train interior (panel seams, a coat hook, the seat-number plate; the hammer pulled; the table, the blind and a richer reflection left open)
 - [ ] Final pass: the soundscape; Tom (2026-11-29): "we need to redo the sound more"
-- [ ] Faraway haze (Tom, 2026-11-29)
+- [x] Faraway haze (Tom, 2026-11-29): a valley layer by day; Tom: keep it
 - [ ] Take in the shared shader modules once they are upgraded, for fidelity (Tom, 2026-11-29; the upgrade is its own work in shared/)
 - [ ] The roofs of the procedural buildings still look off; good enough for now (Tom, 2026-11-29)
 
@@ -343,3 +343,9 @@ Tom: "the top half having an extra inset which actually breaks with the glass pa
 Tom: "Redraw as a latch". The old plate with a dark finger slot read as a vent. Now a raised plate in the ring's own satin, a shade darker, its top edge lit and its bottom edge shaded, carries a round grip bar 6 cm wide standing 1.5 cm proud of the face (it shifts against the ring as the head moves), lit along its top, its underside turned from the light, with a soft shadow under it. A first pass drew the grip uniformly dark and read as a slot again; lifted. Clean console; Tom judges.
 
 Tom: keep all three (the underside, the shared rail, the latch; 2026-11-29).
+
+## Faraway haze: a valley layer (2026-11-29)
+
+Tom picked valley haze layers. By day a second haze now lies on the lake and the valley floor: a 130 m scale height from the lake's level, integrated along each sight line, over the thin blue air (1.5 km scale height) already there. Low far things sink into it (the Walensee's far water and the foot of its cliffs, Lake Zurich's far shore and the water before it), while ridges and hilltops stand clearer above it. Where the layer leads, the haze turns milky: paler and less blue. Night keeps its own 90 m valley haze; rain still thickens the air as before. Checked in the afternoon at the Walensee and at Oberrieden, outside view alone. Clean console; Tom judges.
+
+Tom: keep it (2026-11-29).
