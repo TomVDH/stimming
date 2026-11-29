@@ -719,7 +719,7 @@ function build() {
   glassBack.frustumCulled = false;
   glassBack.renderOrder = 0;
   // Pure PBR glass (Tom, 2026-11-29): the painted far wall is off; the real one draws.
-  glassBack.visible = false;
+  glassBack.visible = true;
   // The stream: a tube mesh with three's physical material.
   // Transmission bends the scene behind it; absorption colours it like the beer.
   liquid = new THREE.MeshPhysicalMaterial({
