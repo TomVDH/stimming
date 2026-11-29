@@ -136,7 +136,7 @@ const PICKS = [['mix', 'Any', ''],
   ['feather', 'Raven feather', 'Witchy'], ['stone', 'Moonstone', 'Witchy'], ['wolf', 'Wolfsbane', 'Witchy'], ['rune', 'Rune stone', 'Witchy'], ['snail', 'Snail', 'Witchy'],
   ['anti', 'Antimatter', 'Odd'], ['hole', 'Tiny black hole', 'Odd'], ['moon', 'Moon pebble', 'Odd'], ['ice', 'Absolute-zero cube', 'Odd'],
   ['sun', 'Spoonful of sun', 'Odd'], ['cloud', 'Rain cloud', 'Odd'], ['prism', 'Prism', 'Odd'], ['clock', 'Slow clock', 'Odd'],
-  ['magnet', 'Magnet', 'Odd'], ['quick', 'Quicksilver', 'Odd'], ['lift', 'Anti-gravity drop', 'Odd'],
+  ['magnet', 'Magnet', 'Odd'], ['quick', 'Quicksilver', 'Odd'], ['jar', 'Lightning jar', 'Odd'], ['lift', 'Anti-gravity drop', 'Odd'],
   ['cream', 'Cream', 'Liquids'], ['ink', 'Squid ink', 'Liquids'], ['chillioil', 'Chilli oil', 'Liquids'], ['saffron', 'Saffron', 'Liquids']];
 let pick = 'mix';
 // Icon parts: a path and its gradient, top colour to bottom colour, in OKLCH.
@@ -201,6 +201,8 @@ const ART = {
   snail: [['M-15 12c0-3 3-4 8-4h12c3 0 5-2 6-5l2-6 1 0-1 7c-1 5-4 8-9 8z', [0.78, 0.04, 75], [0.6, 0.05, 70]],
     [circ(-3, -1, 10), [0.62, 0.1, 55], [0.4, 0.09, 45]], ['M-3-1m-6 0a6 6 0 1 0 12 0a3.5 3.5 0 1 0-7 0', [0.82, 0.07, 75], [0.7, 0.08, 65]]],
   quick: [['M-14 3a14 9 0 1 0 28 0a14 9 0 1 0-28 0z', [0.95, 0.01, 250], [0.45, 0.015, 250]], ['M-8-1a6 2.5 0 1 0 12 0a6 2.5 0 1 0-12 0z', [0.99, 0, 0], [0.9, 0.01, 250]]],
+  jar: [['M-9-6h18v18c0 2-1 3-3 3h-12c-2 0-3-1-3-3z', [0.85, 0.04, 230], [0.62, 0.06, 240]], ['M-7-13h14v7h-14z', [0.72, 0.07, 65], [0.55, 0.07, 55]],
+    ['M1-4l-5 7h4l-3 8 7-10h-4l3-5z', [0.98, 0.06, 240], [0.85, 0.12, 250]]],
   lift: [['M0 15C8 5 12-1 12-6A12 12 0 0 0-12-6C-12-1-8 5 0 15z', [0.9, 0.15, 165], [0.7, 0.16, 185]], [circ(-4, -7, 3), [0.99, 0.05, 160], [0.95, 0.08, 165]]],
   cream: [[DROP, [0.99, 0.015, 90], [0.84, 0.03, 80]]],
   ink: [[DROP, [0.34, 0.05, 290], [0.12, 0.03, 290]]],
@@ -224,9 +226,8 @@ const act = { add() {}, clear() {}, reset() {} };
 // The Dev rows exist without ?dev too, so the toy reads them everywhere.
 const devV = (id, d) => ui.setting(id)?.value ?? d;
 let refit = () => {};
-// The tray's portraits by pick, and the baker that fills them once GL is up.
+// The tray's portraits by pick; ?bake renders their strips for previews/.
 const portraits = new Map();
-let bakeTray = () => {};
 let setEngine = () => {};
 const ui = initPage({ id: 'cauldron', bar: {
   // The list opens the shared Bar v3 ribbon tray, one group at a time.
@@ -234,15 +235,20 @@ const ui = initPage({ id: 'cauldron', bar: {
     options: PICKS.map(([value, label, group]) => {
       const icon = pickIcon(value === 'chillioil' ? 'chilli_oil' : value);
       // The tray's copy of the icon takes its own gradient ids.
-      // The tile holds the SVG until the page bakes the thing's turning portrait.
+      // The tile holds the SVG until its prebaked turning strip has loaded.
       const preview = document.createElement('span');
       preview.className = 'pot-portrait';
       preview.innerHTML = icon.replace(/\bid="([^"]+)"/g, 'id="tray-$1"').replace(/url\(#([^)]+)\)/g, 'url(#tray-$1)');
       portraits.set(value, preview);
+      if (group !== 'Liquids' && value !== 'hole' && value !== 'mix') {
+        const url = new URL(`previews/${value}.webp`, location.href).href, img = new Image();
+        img.onload = () => { preview.innerHTML = ''; preview.style.backgroundImage = `url(${url})`; preview.classList.add('baked'); };
+        img.src = url;
+      }
       return { value, label, group, icon, preview, size: 0.68 };
     }),
     onPick: v => { pick = v; stage.focus?.({ preventScroll: true }); },
-    onTrayOpen: on => { if (on) bakeTray(); } },
+  },
   actions: [
     // Tom's labels (2026-11-17): Ingredients for T, Throw out for C.
     { verb: 'add', noun: 'Ingredients', key: 'T', onPress: () => act.add() },
@@ -1808,6 +1814,32 @@ vec2 sdSnail(vec3 p) {
   if (sh < r.x) r = vec2(sh, 1.0);
   return r;
 }
+// Lightning in a jar: a round-shouldered glass jar, its axis along y, with a
+// cork in the neck. m 1 marks the cork.
+vec2 sdJar(vec3 p) {
+  float body = sdRCone(p, vec3(0.0, -0.04, 0.0), vec3(0.0, 0.03, 0.0), 0.04, 0.04) ;
+  body = smin(body, sdRCone(p, vec3(0.0, 0.03, 0.0), vec3(0.0, 0.05, 0.0), 0.04, 0.026), 0.012);
+  float rim = sdTor(p - vec3(0.0, 0.052, 0.0), 0.027, 0.004);
+  vec2 r = vec2(min(body, rim), 0.0);
+  float cork = sdCyl(p - vec3(0.0, 0.062, 0.0), 0.024, 0.012) - 0.002;
+  if (cork < r.x) r = vec2(cork, 1.0);
+  return r;
+}
+// The bolt inside the jar, in the jar's own frame: a jagged line from the
+// cork down to the floor that jumps to a new shape nine times a second.
+float jarBoltD(vec3 p) {
+  float t = floor(uTime * 9.0), d = 1e9;
+  vec3 a = vec3(0.0, 0.045, 0.0);
+  for (int i = 1; i <= 6; i++) {
+    float fi = float(i);
+    vec3 b = vec3(0.019 * sin(fi * 2.1 + t * 1.7), 0.045 - fi * 0.0145, 0.019 * cos(fi * 1.3 + t * 2.3));
+    if (i == 6) b.xz *= 0.3;
+    vec3 pa = p - a, ba = b - a;
+    d = min(d, length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)));
+    a = b;
+  }
+  return d;
+}
 // A rain cloud: a heaped cumulus, billows on billows, with a flat dark base.
 // Its surface churns slowly.
 const vec4 CLOUD_B[9] = vec4[9](vec4(0.0, 0.04, 0.0, 0.07), vec4(0.07, 0.03, 0.03, 0.055), vec4(-0.075, 0.02, -0.01, 0.055),
@@ -1829,7 +1861,7 @@ vec2 sdCloud(vec3 p) {
 // 16 potato, 17 leek, 18 garlic, 19 chilli, 20 bay leaf, 21 noodles,
 // 25 frog, 26 lit candle, 27 antimatter, 28 black hole, 29 candle without its flame,
 // 30 eyeball, 31 toadstool, 32 moon pebble, 33 ice cube, 34 bone, 35 mandrake, 36 sun, 37 cloud,
-// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail, 49 quicksilver,
+// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail, 49 quicksilver, 50 lightning jar,
 // pieces 22 potato cube, 23 leek ring, 24 garlic clove,
 // then the pieces: 10 carrot coin, 11 onion ring, 12 fish bones, 13 beet cube, 14 tomato chunk, 15 mushroom slice.
 // A pea: a slightly squashed ball with soft dents and the small scar where it held the pod.
@@ -1891,6 +1923,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 46: r = sdWolf(p / 1.4, s); r.x *= 1.4; break;
     case 47: r = sdRune(p); break;
     case 48: r = sdSnail(p / 1.5); r.x *= 1.5; break;
+    case 50: r = sdJar(p / 1.5); r.x *= 1.5; break;
     // Quicksilver: a flattened bead of liquid metal that wobbles as it settles.
     case 49: r = vec2(sdEll(p, vec3(0.06, 0.038, 0.06) * (1.0 + 0.05 * vec3(1.0, -1.0, 1.0) * sin(uTime * 7.0 + p.x * 40.0))), 0.0); break;
     default: r = vec2(extrude(sliceShape(p.xz), p.y, 0.012, 0.008), 0.0);
@@ -2329,7 +2362,9 @@ void main() {
     float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-3), 0.0, 1.0);
     float d = length(pa - ba * h) / s2.y;
     float f = max(1.0 - d, 0.0);
-    fl += sparkC * (s2.z * 7.0 + 1.0) * s2.x * 0.3 * f * f * (1.0 - 0.7 * h);
+    // A bolt (w 1) is blue-white and even along its length.
+    vec3 sc = mix(sparkC * (s2.z * 7.0 + 1.0) * (1.0 - 0.7 * h), lch(0.95, 0.07, 245.0) * 4.0, s2.w);
+    fl += sc * s2.x * 0.3 * f * f;
   }
   // Steam: march the column over the soup, up to the pot.
   vec3 acc = vec3(0.0);
@@ -3834,6 +3869,19 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       c *= 0.92 + 0.1 * sin(atan(p.y - SHELL_C.y, p.x - SHELL_C.x) * 40.0);
       rough = 0.3;
     }
+  } else if (k == 50) {
+    p /= 1.5;
+    // Lightning jar: dark clear glass with a blue-white bolt crackling inside,
+    // a faint blue glow all through, and a tan cork.
+    c = lch(0.75, 0.03, 230.0) * 0.3;
+    rough = 0.03;
+    float fl = 0.7 + 0.3 * step(0.5, fract(sin(floor(uTime * 13.0)) * 43758.5));
+    emit = lch(0.7, 0.12, 245.0) * 0.08 * fl;
+    if (m > 0.5) {
+      c = lch(0.62, 0.07, 65.0) * (0.85 + 0.25 * noise3(p * 200.0));
+      rough = 0.85;
+      emit = vec3(0.0);
+    }
   } else if (k == 49) {
     // Quicksilver: a mirror; the shading reflects the room in it.
     c = vec3(0.05);
@@ -3937,6 +3985,17 @@ vec3 shadeThing(int i, float m, vec3 p, vec3 rd) {
   if (k == 42 && m < 0.5) col += mix(lch(0.5, 0.16, 255.0), lch(0.45, 0.2, 305.0), max(dot(n, v), 0.0)) * 0.35 * pow(om(max(dot(n, v), 0.0)), 2.0);
   // Glass passes the soup's light: a bright, clear sheen over it.
   if (k == 40) col += soup * 0.5 + env(reflect(rd, n), 0.03) * 0.5;
+  // The lightning jar's glass is clear: march the ray on through the jar and
+  // light it where it passes the bolt inside, with a soft glow round it.
+  if (k == 50 && m < 0.5) {
+    vec3 lr = normalize(qrot(vec4(-Q.xyz, qw(Q)), rd)), q = lp / 1.5;
+    float dm = 1e9;
+    for (int j = 0; j < 24; j++) dm = min(dm, jarBoltD(q + lr * (float(j) * 0.0045)));
+    float fl = 0.7 + 0.3 * step(0.5, fract(sin(floor(uTime * 13.0)) * 43758.5));
+    vec3 bc = lch(0.96, 0.08, 240.0);
+    col = col * 0.55 + soup * 0.2 + env(reflect(rd, n), 0.03) * 0.45;
+    col += bc * (exp(-pow(dm / 0.0025, 2.0)) * 3.0 + exp(-dm / 0.01) * 0.5) * fl;
+  }
   // Quicksilver is a mirror: the room in it, a hard lamp spot, the soup below.
   if (k == 49) {
     vec3 rr = reflect(rd, n);
@@ -4373,6 +4432,12 @@ void main() {
   vec3 col = alb * (df * vec3(1.25, 1.1, 0.95) * 1.6 + ao * (sky * vec3(0.38, 0.45, 0.6) + bounce * vec3(0.4, 0.22, 0.12)));
   col += sp * vec3(1.0, 0.95, 0.9) + fres * mix(0.5, 0.06, rough) * vec3(0.9, 0.95, 1.0) * ao;
   col += emit;
+  // The lightning jar shows its bolt through the glass, as in the pot.
+  if (uK == 50 && h.y < 0.5) {
+    float dm = 1e9;
+    for (int j = 0; j < 24; j++) dm = min(dm, jarBoltD((p + fw * (float(j) * 0.0068)) / 1.5));
+    col = col * 0.55 + lch(0.96, 0.08, 240.0) * (exp(-pow(dm / 0.0025, 2.0)) * 3.0 + exp(-dm / 0.01) * 0.5);
+  }
   // A filmic curve, a touch more colour, then the display's gamma.
   col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
   col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, 1.15);
@@ -4868,6 +4933,7 @@ const KINDS = {
   rune: { k: 47, bound: 0.08, float: 0.018, lag: 0.6, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.2, L: 0.07, W: 0.056 },
   snail: { k: 48, bound: 0.18, float: 0.022, lag: 0.6, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.2, L: 0.15, W: 0.06 },
   quick: { k: 49, bound: 0.075, float: 0.016, lag: 0.25, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.3, L: 0.06, W: 0.06 },
+  jar: { k: 50, bound: 0.125, float: 0.03, lag: 0.4, cook: 10, tint: null, mass: 0, into: null, n: 0, sq: 0.05, L: 0.075, W: 0.068 },
   lift: { k: 45, bound: 0.08, float: 0.04, lag: 0.3, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.1, L: 0.04, W: 0.04 },
 };
 // A thing on the soup, not in the air, a leap or a lift.
@@ -5195,6 +5261,24 @@ function stepPuffs(dt) {
   for (let i = puffs.length - 1; i >= 0; i--) { puffs[i].age += dt / puffs[i].life; if (puffs[i].age >= 1) puffs.splice(i, 1); }
 }
 let sparkAcc = 0;
+// Loose lightning from broken jars: where it got out and how long it lasts.
+const storms = [];
+// One bolt from the soup at (x, z) to a point on the rim: a jagged chain of sparks.
+function bolt(x, z) {
+  const rs = soupR(level), a = rand(0, TAU);
+  const p0 = [x * rs, surfY(x * rs, z * rs), z * rs], p1 = [Math.cos(a) * RR, RY + 0.02, Math.sin(a) * RR];
+  // The bolt takes the first slots; fire sparks give way.
+  sparks.splice(0, Math.max(0, sparks.length + 7 - NS));
+  let prev = p0;
+  for (let i = 1; i <= 7; i++) {
+    const t = i / 7, j = i < 7 ? 0.07 : 0;
+    const q = [p0[0] + (p1[0] - p0[0]) * t + rand(-j, j), p0[1] + (p1[1] - p0[1]) * t + 0.12 * Math.sin(t * Math.PI) + rand(-j, j), p0[2] + (p1[2] - p0[2]) * t + rand(-j, j)];
+    sparks.push({ x: q[0], y: q[1], z: q[2], ex: prev[0], ey: prev[1], ez: prev[2], vx: 0, vy: 0, vz: 0, age: 0, life: 0.22, b: 7, bolt: 1 });
+    prev = q;
+  }
+  flash(p0[0], p0[1] + 0.05, p0[2], 0.6, [0.7, 0.85, 1.3], 4, 0.7);
+  imps.push([x, z, 0.06, -0.006]);
+}
 function stepSparks(dt) {
   sparkAcc += (fire < 0.08 ? 0 : 1.5 + 9 * fire * fire) * dt;
   while (sparkAcc >= 1 && !reduced()) {
@@ -5204,9 +5288,16 @@ function stepSparks(dt) {
     sparks.push({ x: Math.cos(a) * r, y: rand(-1.75, -1.3), z: Math.sin(a) * r * 0.8 + 0.25, vx: rand(-0.2, 0.2), vy: rand(0.7, 1.6), vz: rand(-0.1, 0.2), age: 0, life: rand(0.9, 2.2), b: rand(1.5, 4) });
   }
   if (reduced()) sparkAcc = 0;
+  for (let i = storms.length - 1; i >= 0; i--) {
+    const st = storms[i];
+    st.t -= dt; st.next -= dt;
+    if (st.next <= 0 && !reduced()) { st.next = rand(0.4, 0.7); bolt(st.x + rand(-0.25, 0.25), st.z + rand(-0.25, 0.25)); }
+    if (st.t <= 0) storms.splice(i, 1);
+  }
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i];
     s.age += dt;
+    if (s.bolt) { if (s.age > s.life) sparks.splice(i, 1); continue; }
     // Sparks ride a slow swirl, as Fire's embers follow the flow.
     s.vx += (1.4 * Math.sin(s.y * 3.1 + time * 1.7 + s.z * 2) + rand(-0.6, 0.6)) * dt;
     s.vz += 1.4 * Math.cos(s.y * 2.7 - time * 1.3 + s.x * 2) * dt;
@@ -5377,6 +5468,17 @@ const ACT = {
         return;
       }
     }
+  },
+  // The jar cracks when heated through or struck hard by the paddle; the bolt
+  // gets out, and for six seconds small bolts leap from the soup to the rim.
+  jar(b, dt, rs) {
+    const sp = Math.hypot(spoon.vx, spoon.vz);
+    const hit = spoon.on && sp > 1.4 && Math.hypot(b.x - spoon.x, b.z - spoon.z) < 0.14;
+    if (b.cook < 1 && !hit) return;
+    b.gone = 1e-3;
+    flash(b.x * rs, b.y + 0.08, b.z * rs, 1.2, [0.7, 0.85, 1.3], 8, 1.1);
+    imps.push([b.x, b.z, 0.12, -0.01]);
+    storms.push({ x: b.x, z: b.z, t: 6, next: 0.1 });
   },
   lift(b, dt, rs) {
     if (b.age < 0.7 || b.used) return;
@@ -6559,9 +6661,9 @@ function layerPass() {
   gl.uniform1i(layerP.u('uNP'), puffs.length);
   gl.uniform4fv(layerP.u('uPuff'), puffU);
   sparks.forEach((s, i) => {
-    const a = project([s.x, s.y, s.z]), b = project([s.x - s.vx * 0.05, s.y - s.vy * 0.05, s.z - s.vz * 0.05]);
-    const fade = clamp(1 - s.age / s.life) * clamp(s.age * 6);
-    sparkU.set([a[0] * k, layer.h - a[1] * k, (b[0] - a[0]) * k, -(b[1] - a[1]) * k, s.b * fade, Math.max(1.0, 2.2 * k), 1 - s.age / s.life, 0], i * 8);
+    const a = project([s.x, s.y, s.z]), b = project(s.bolt ? [s.ex, s.ey, s.ez] : [s.x - s.vx * 0.05, s.y - s.vy * 0.05, s.z - s.vz * 0.05]);
+    const fade = s.bolt ? clamp(1 - s.age / s.life) : clamp(1 - s.age / s.life) * clamp(s.age * 6);
+    sparkU.set([a[0] * k, layer.h - a[1] * k, (b[0] - a[0]) * k, -(b[1] - a[1]) * k, s.b * fade, Math.max(1.0, (s.bolt ? 1.6 : 2.2) * k), 1 - s.age / s.life, s.bolt ? 1 : 0], i * 8);
   });
   gl.uniform1i(layerP.u('uNS'), sparks.length);
   gl.uniform4fv(layerP.u('uSpark'), sparkU);
@@ -6857,10 +6959,10 @@ act.reset = () => {
 /* ---------- ready ---------- */
 // The intro holds until the shaders compile and the first frame draws.
 await linked();
-// Bakes each thing's portrait strip the first time the tray opens: 49 frames
-// turning through 60 degrees, drawn at twice size and shrunk for soft edges.
-bakeTray = () => {
-  bakeTray = () => {};
+// ?bake renders each thing's portrait strip and downloads it as <id>.webp,
+// for cauldron/previews/: 49 frames turning through 60 degrees, drawn at
+// twice size and shrunk for soft edges. The tray only loads those files.
+if (new URLSearchParams(location.search).has('bake')) {
   const S = 192, OUT = 96, FR = 49, bp = program(BAKE_FS);
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -6873,7 +6975,9 @@ bakeTray = () => {
   tile.width = tile.height = S; strip.width = OUT * FR; strip.height = OUT;
   const tc = tile.getContext('2d'), sc = strip.getContext('2d'), img = tc.createImageData(S, S);
   // The hole has no surface and the liquids no shape: they keep their SVG.
-  const todo = [...portraits].filter(([v]) => KINDS[v] && v !== 'hole');
+  // ?bake=<id> bakes just that one.
+  const only = new URLSearchParams(location.search).get('bake');
+  const todo = [...portraits].filter(([v]) => KINDS[v] && v !== 'hole' && (!only || v === only));
   const one = () => {
     const [v, el] = todo.shift() || [];
     if (!el) { gl.deleteFramebuffer(fb); gl.deleteTexture(tex); return; }
@@ -6912,13 +7016,14 @@ bakeTray = () => {
       sc.drawImage(tile, 0, 0, S, S, i * OUT, 0, OUT, OUT);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    el.innerHTML = '';
-    el.style.backgroundImage = `url(${strip.toDataURL('image/webp', 0.85)})`;
-    el.classList.add('baked');
-    setTimeout(one, 0);
+    const a = document.createElement('a');
+    a.href = strip.toDataURL('image/webp', 0.85);
+    a.download = `${v}.webp`;
+    a.click();
+    setTimeout(one, 400);
   };
   one();
-};
+}
 resize();
 starter();
 // A kept WebGPU pick loads after the first frame; the WebGL fire shows until then.
