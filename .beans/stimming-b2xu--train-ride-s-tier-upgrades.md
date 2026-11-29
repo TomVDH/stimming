@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T21:45:09Z
+updated_at: 2026-11-29T21:47:31Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -272,5 +272,11 @@ Tom: keep it (2026-11-29).
 ## Route strip 2: line detail (2026-11-29)
 
 The line shows its character: blue where water lies within 250 m of the line for 400 m or more (Lake Zurich, the Walensee); dark with a pale edge through each tunnel; a short bright mark on each rail bridge of 40 m or more (rivers and long spans; the 29 short road underpasses would read as a barcode). Each keeps 3 px; ticks and the train draw over them. Clean console; Tom judges.
+
+Tom: keep it (2026-11-29).
+
+## Route strip 3: next stop (2026-11-29)
+
+On the way, the strip's left reads NEXT · <stop> · <n> MIN (ARRIVING · <stop> in the last 20 s); at a platform, its name; in express, EXPRESS · <nearest station, km>. The minutes come from the ride's own braking run within 2.5 km of the stop, and from the cruise pace plus a stop's slowing beyond. Each lap draws its own stops, so a station this run passes without stopping draws a dim tick; in express all do. Right side unchanged (km, speed). Clean console; Tom judges.
 
 Tom: keep it (2026-11-29).

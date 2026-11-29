@@ -75,6 +75,8 @@
 .tr-line-track i { position: absolute; top: 18px; width: 2px; height: 8px; margin-left: -1px; border-radius: 1px; background: oklch(0.8 0.01 275); box-shadow: 0 0 0 1px oklch(0.05 0.01 275 / 0.6); }
 .tr-line-track i[data-k="1"] { top: 14px; height: 16px; background: oklch(0.94 0.008 275); }
 .tr-line-track i[data-k="2"] { top: 19px; height: 6px; background: oklch(0.62 0.01 275); }
+/* A station this run passes without a stop: a dim tick. */
+.tr-line-track i[data-skip="1"] { background: oklch(0.45 0.01 275); }
 /* The line's character: blue by a lake, dark through a tunnel, bright on a bridge. */
 .tr-line-track span { position: absolute; top: 21px; height: 2px; border-radius: 1px; }
 .tr-line-track .tr-lake { background: oklch(0.72 0.12 230); }
@@ -6372,6 +6374,18 @@ return {
   get length() { return TILE; },
   // For the line strip: each station's name and place; its kind is 1 for an end or a town, 2 for a halt, 0 otherwise.
   get stations() { return STN; },
+  // For the route strip: the next stop's name, metres to it and seconds to it; null in express.
+  nextStopInfo() {
+    if (express || stopX === null || dwell > 0) return null;
+    const m = ((stopX + 1) % TILE + TILE) % TILE, s = STN.find(([, sv]) => Math.abs(sv - m) < 3);
+    if (!s) return null;
+    const d = stopX - camX, t = eta();
+    // Past the simulated 2.5 km, the run at the line's pace and a stop's slowing guess the rest.
+    return { name: s[0], d, t: Number.isFinite(t) ? t : (d - 2500) / Math.max(target, 15) + 110 };
+  },
+  // True when this lap's run stops at station i.
+  stopsAt: i => !express && stopsHere(Math.floor(camX / TILE), i),
+  get express() { return express; },
   // For the route strip: lake stretches, tunnels and the rail bridges of 40 m or more, as [from, to] in route metres.
   lineInfo() {
     const W = ROUTE.w, lake = [], j0 = Math.ceil(jOf(20)), j1 = Math.ceil(jOf(250));
@@ -7244,12 +7258,13 @@ const lineUI = (() => {
   el.innerHTML = '<div class="tr-line-top"><b data-s></b><span data-k></span></div><div class="tr-line-track" role="slider" aria-label="Place on the route" tabindex="0"></div>';
   const track = el.querySelector('.tr-line-track'), name = el.querySelector('[data-s]'), km = el.querySelector('[data-k]');
   // Ticks: tall for the ends and the towns, short for the halts.
-  for (const [n, sv] of S.stations) {
+  const ticks = S.stations.map(([n, sv]) => {
     const t = document.createElement('i');
     t.style.left = `${sv / L * 100}%`;
     t.dataset.k = S.stationKind(n);
     track.append(t);
-  }
+    return t;
+  });
   // The train on the line, facing along it.
   // The line's character: blue by a lake, dark through a tunnel, bright on a bridge.
   // Each lies under the ticks and the train; a short one keeps 3 px.
@@ -7278,9 +7293,13 @@ const lineUI = (() => {
   });
   function show() {
     if (el.hidden) return;
-    const x = ((S.camX % L) + L) % L, [n, d] = S.stationNear(x);
+    const x = ((S.camX % L) + L) % L, [n, d] = S.stationNear(x), nx = S.nextStopInfo();
     dot.style.left = `${x / L * 100}%`;
-    name.textContent = d < 60 ? n : `${n}, ${(d / 1000).toFixed(1)} km`;
+    // At a platform, its name; on the way, the next stop and the minutes to it; in express, where we are.
+    const here = d < 60 ? n : `${n}, ${(d / 1000).toFixed(1)} km`;
+    name.textContent = S.express ? `Express · ${here}` : nx && d >= 60 ? (nx.t < 20 ? `Arriving · ${nx.name}` : `Next · ${nx.name} · ${Math.max(1, Math.round(nx.t / 60))} min`) : here;
+    // A station this run passes without a stop shows dim.
+    ticks.forEach((t, i) => { t.dataset.skip = S.stopsAt(i) ? '' : '1'; });
     km.textContent = `${(x / 1000).toFixed(1)} km · ${Math.round(S.speed * 3.6)} km/h`;
     track.setAttribute('aria-valuetext', name.textContent);
   }
