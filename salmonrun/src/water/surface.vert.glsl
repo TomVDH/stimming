@@ -15,6 +15,8 @@ out vec3 vWorld;
 out vec2 vCell;
 // Painted spawning gravel under this vertex, 0 or 1.
 out float vGravel;
+// The solve's foam cover, 0 to 1.5: made at drops and fast shallows, carried downstream.
+out float vFoam;
 
 const float EPS = 0.002;
 ivec2 inGrid(ivec2 p) { return clamp(p, ivec2(0), textureSize(uState, 0) - 1); }
@@ -53,6 +55,7 @@ void main() {
   vVel = vec2(0.5 * (s.z + S(p - ey).z), 0.5 * (s.y + S(p - ex).y));
   vCell = position.xy;
   vGravel = texelFetch(uBed, inGrid(p), 0).z;
+  vFoam = s.w;
   vec3 w = vec3((position.y + 0.5) * uDx - 0.5 * uSize.x, e, (position.x + 0.5) * uDx - 0.5 * uSize.y);
   vWorld = w;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);

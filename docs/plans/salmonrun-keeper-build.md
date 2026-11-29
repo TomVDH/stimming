@@ -187,6 +187,7 @@ Status: plan, awaiting Tom's review · Bean: `stimming-re1y`
   - The water: flat paint, a grey stair-stepped rim, no reflection or sense of current from above. Done 2026-11-29: canopy mirror, per-pixel shore, pebbled bars, mist by weather; awaits Tom's look.
   - Flat light: no shadows, no canopy, no dappled light; everything floats.
   - The pieces: iron-filing fish, a sausage log, confetti foam, smudge mist. After stage 8: the water's grey sky sheen washes the fish colours out; the kype is too small to read from the bank.
+  - Scan of 2026-11-29 (Tom: "whitewater and flow" first). Done: step logs are weirs in the solve; the fine fluid, cream blobs and fleck dots are gone; whitewater and standing waves come from the Froude number and the surface's fall; ripples run downstream; the summer leap no longer kills. Open: the story does not run hands-off (no gravel, no redds, four empty steps); the sleep rule cuts an 8-minute story at 60 s.
   - The idea or the view: Tom says the top-down keeper view or the keeper game does not land yet. Settle what lands with Tom before the other debt items.
 - [ ] **Step 1:** Access record: motion `calm`, flash `none`; reduced motion as in Global Constraints.
 - [ ] **Step 2:** Phone layouts 375 x 812 and 812 x 375: each shot frames the creek; the card and the bar do not overlap.

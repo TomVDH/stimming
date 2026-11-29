@@ -34,14 +34,15 @@ if (new URLSearchParams(location.search).has('dev')) {
 
 // The spin-up fills the creek before the first frame.
 // Each chunk runs in idle time, so the intro keeps moving.
-const CHUNKS = 3;
+// The weirs back the pools up, so the creek gets 38 s to settle.
+const CHUNKS = 4;
 const CHUNK_STEPS = 1200;
-// Then the fine flow runs in: eddies form and foam gathers.
-const FINE_CHUNKS = 3;
-const FINE_STEPS = 150;
+// Then the dye runs in: the flow draws its streaks.
+const FINE_CHUNKS = 2;
+const FINE_STEPS = 60;
 async function boot(): Promise<void> {
   stage('build');
-  const done = buildSteps(CHUNKS + FINE_CHUNKS, ['Filling the creek', 'Settling the pools', 'Finding the riffles', 'Shedding the eddies', 'Gathering the foam', 'Letting it run']);
+  const done = buildSteps(CHUNKS + FINE_CHUNKS, ['Filling the creek', 'Settling the pools', 'Pouring over the logs', 'Finding the riffles', 'Drawing the streaks', 'Letting it run']);
   for (let k = 0; k < CHUNKS; k++) {
     await idle();
     step(CHUNK_STEPS);

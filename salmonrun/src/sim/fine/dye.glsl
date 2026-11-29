@@ -1,12 +1,9 @@
-// Fine pass 8: the MacCormack correction, then new dye and foam.
+// Dye pass 2: the MacCormack correction, then new dye.
 // The correction undoes most of the blur a plain backward look adds.
-// r: streak dye, 0 to 1. g: cream foam, 0 to 0.75.
-uniform sampler2D uVel;
+// r: streak dye, 0 to 1.
 uniform sampler2D uDye;
 uniform sampler2D uHat;
 uniform float uTime;
-// Foam lasts about this many seconds; tannin foam lingers.
-uniform float uFoamLife;
 
 float dh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float dn(vec2 p) {
@@ -17,7 +14,7 @@ float dn(vec2 p) {
 
 void main() {
   vec2 fs = fineSize(), x = gl_FragCoord.xy, q = coarseAt(x);
-  vec2 v = texelFetch(uVel, ivec2(x), 0).xy;
+  vec2 v = coarseVel(q);
   vec4 hat = texelFetch(uHat, ivec2(x), 0);
   // Look forward from the carried value to see how much it blurred.
   vec4 back = texture(uHat, (x + uDt * v / uDxF) / fs);
@@ -38,12 +35,6 @@ void main() {
   float inflow = 1.0 - smoothstep(1.0, 4.0, q.y);
   d.r = mix(d.r, src, clamp(uDt * (0.03 + 2.5 * shore + 4.0 * inflow), 0.0, 1.0));
 
-  // Foam: the solve's foam cover feeds it in clumps, never past the local supply.
-  // The flow carries it off in trails that fade slowly.
-  float cover = min(cBilinear(q, 3), 1.0);
-  float clump = smoothstep(0.45, 0.75, dn(x * 0.09 + vec2(uTime * 0.6, -uTime * 0.4)));
-  d.g = max(d.g * exp(-uDt / uFoamLife), cover * clump * 0.75);
-
   if (h < EPS) d = vec4(0.5, 0.0, 0.0, 1.0);
-  o = vec4(d.rg, 0.0, 1.0);
+  o = vec4(d.r, 0.0, 0.0, 1.0);
 }

@@ -240,7 +240,7 @@ Reduced motion: cuts instead of moves, and no leap cut.
 | Edges | Sides and upstream edge are walls. Inflow enters the wet cells of the first six rows. The downstream edge lets water leave at critical speed. |
 | Wet and dry | A cell under 2 mm is dry; a dry cell above the wet surface acts as a wall |
 | Foam | Carried by the cell-centre flow. Made where the Froude number passes 0.75 and where the surface falls. Lasts about 5 s. |
-| Spin-up | 3600 steps in three idle chunks, then 450 fine steps with the solve (15 s of creek) in three more. About 1.4 s on a desktop. |
+| Spin-up | 4800 steps in four idle chunks, then 120 dye steps with the solve in two more. First frame at 1.1 s on a desktop (it was 4.3 s with the fine fluid). |
 | CPU copy | `readRenderTargetPixelsAsync`; cell-centre depth and velocity in `field` |
 
 Checks on 2026-11-29, at 2 m³/s: stored volume steady at 108.6 m³; no NaN; wetted width 5 to 10 m; side edges dry; mean downstream speed 0.7 m/s; peak 3.1 m/s at the log steps.
@@ -250,7 +250,7 @@ Checks on 2026-11-29, at 2 m³/s: stored volume steady at 108.6 m³; no NaN; wet
 | Pass | Target | Does |
 |---|---|---|
 | Solve | Two float targets, 192 x 384 | Pass 1 velocities, pass 2 depth and foam |
-| Fine fluid | Half-float targets, 384 x 768 (`sim/fine.ts`) | Each frame: carry the velocity, pull it toward the solve's flow, vorticity confinement, 18 pressure sweeps, then carry the dye and foam with a MacCormack step |
+| Dye | Two passes on half-float targets, 384 x 768 (`sim/fine.ts`) | Streak dye rides the solve's own flow with a MacCormack step. No second fluid: a divergence-free flow fights depth-averaged water, which must speed up over shallows. |
 | Under | Half-float target with a depth texture | The bed, banks and fish, without water or tracers |
 | Scene | Canvas | The bed and banks, then the water, foam flecks and mist |
 
@@ -260,10 +260,11 @@ The water shader (`surface.frag.glsl`) pastes `WATER` from `shared/water.js` and
 |---|---|
 | Absorption | The ray's path to the bed or a fish from the depth texture; tannin absorbs per metre (1.2, 2.4, 4.6) in red, green, blue |
 | Refraction | The bed read at a screen offset from the surface normal; a ray that lands above the water keeps the straight one |
-| Ripples | The dye's streaks as surface relief, carried by the fine flow, never reset; a fine chop on top stirs in time only. Faster water is rougher. |
+| Ripples | The dye's streaks as surface relief, carried by the fine flow, never reset; a fine chop on top runs downstream with its crests across the flow. Faster water is rougher. |
 | Dye | New dye from time-varying noise at the shore, boulder tops and inflow; the fine flow's shear and eddies draw it into streaks, seams and curls |
 | Mirror | Dark forest at the horizon, overcast sky above, and overhead a canopy of dark crowns with bright gaps; the ripples carry it. The mirror never drops under 3.5 %, so the canopy shows from above; a soft sun glint |
-| Foam | Cream tannin foam in the dye's g channel: fed in clumps by the solve's foam cover, never past the local supply, carried off in trails that fade over about 25 s. Up to 9000 flecks (`water/foam.ts`) ride the readback flow on top. |
+| Whitewater | From what the solve knows: air goes in where the Froude number passes 0.85 or the surface falls along the flow, in water over 1.5 cm. Its texture is noise stretched along the flow, carried in two layers that each pixel resets at its own moment. The solve's foam cover leaves a thinning cream trail downstream. |
+| Standing waves | Where the Froude number passes 0.55: still waves of length 2 pi v² / g, crests across the flow, fixed in place |
 | Mist | 14 soft cards (`water/mist.ts`) drift down the channel 0.2 to 0.9 m above the water; the shader moves them; soft where they meet the bank. The step's weather sets how much: none in summer, most on the misty return. |
 | Shore | Water thinner than 3 cm along the view fades into the bed, per pixel from the depth texture, so the edge never steps with the grid |
 
@@ -273,7 +274,7 @@ The water shader (`surface.frag.glsl`) pastes `WATER` from `shared/water.js` and
 |---|---|
 | Ground | Vertex colours: gravel and mud below the waterline, moss near the water, needle duff up the bank, a dark splash line; bed and bank blend by height over 16 cm with a noisy edge. Grey boulders with moss caps when dry. A fine colour grain and a bump in the shader; grey (gravel) ground takes a pebble pattern and a pebble bump. |
 | Valley | A 120 m skirt at 1 m cells carries the banks past the grid; the sides climb steeply. Inside the grid it drops 3 m out of sight. |
-| Step logs | One across each step. Its top stands 22 cm above the still pool, so the running creek pours over its middle. |
+| Step logs | One across each step, and a weir in the solve's bed (`stepLog`, `logTop` in `sim/bed.ts`): its ends stand 30 cm above the still pool, its sagging middle level with it. Low water pours over the middle; a flood covers it. The ground mesh leaves the ridge out; the log mesh shows it. |
 | Ferns, trees | Placed from a fixed seed, out of the water and clear of the bank under the camera |
 | Haze | Fog from 14 m to 62 m, grey-green |
 
@@ -302,7 +303,7 @@ Each fish reads the solved flow (a readback every 0.2 s) and swims against it. `
 |---|---|
 | Hold | Keeps station in slow, deep water; sways (yaw ±6°, nose ±4°); drifts into loose groups within 2 m; jostles under 0.5 m |
 | Push | Moves upstream at up to 0.3 m/s; bursts to 2.6 m/s through water over 1.1 m/s |
-| Leap | Below a log step, about one push in 25 s; off with reduced motion |
+| Leap | 0.7 to 1.3 m below a log step, about one push in 12 s: 2.4 m long and 55 cm high, to clear the weir; off with reduced motion |
 | Pair | A ripe female (fall, past 15 % and 15 s in the reach) swims to the nearest painted gravel within 10 m that suits a redd now, and claims a site within 3 m. One or two males of her species attend just downstream; the larger chases the other off now and then. |
 | Dig | 20 to 40 s: bouts on her side (70°) with fast tail beats; each beat lifts a puff of gravel (`fish/plume.ts`); the redd's `dug` grows |
 | Spawn | 3 s side by side, shivering; the redd gets 2500 eggs |

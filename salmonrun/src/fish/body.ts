@@ -1,5 +1,5 @@
-// Load order: water/foam runs first.
-import '../water/foam.ts';
+// Load order: water/mist runs first.
+import '../water/mist.ts';
 import {
   BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh,
   MeshStandardMaterial,
