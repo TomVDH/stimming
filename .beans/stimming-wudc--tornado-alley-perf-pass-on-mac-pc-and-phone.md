@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T06:42:13Z
+updated_at: 2026-11-29T07:06:47Z
 parent: stimming-dwwg
 ---
 
@@ -49,3 +49,11 @@ Each draw's program tagged; one group's draws skipped at a time; wall clock with
 - The 18 object passes cost about 17 ms, about 38 % of the frame. No single one leads: each is about 1 ms, inside the noise alone.
 - Why: each object pass is a full-screen draw, run once per layer it fills (two for each object pass, 36 draws). Each run computes all four layer outputs and keeps one (`passFS` in `shared/environment.js`). On Apple's tiled GPU each blended full-screen draw also loads and stores its target.
 - Lever: one draw per pass that writes every layer it fills at once (multiple render targets). It halves the object draws and their shader work. Expected: about 8 ms. Look-neutral. Tornado alley is the only toy with layer passes. The change is in `shared/environment.js`: its own bean and Tom's yes first.
+
+## Fault and fix (2026-11-29)
+
+The farm and plain boxes (stimming-3p2g) stalled the live loop: the probe's read-back blocked 20 to 470 ms a time. Boxes are off again. Lesson: time the free loop, not only frames forced one by one.
+
+Tom's real setup differs from the QA runs: quality High, wet glass on, tube funnels, lens 50. There the toy runs at about 68 ms a frame (15 fps) at 1.8 MP on the M3 Pro. Tom, 2026-11-29: "Can we get a better deep assesment on how the performance, rendering and quality can be improved here".
+
+A far-bake slice every second frame was timed (mean of 16 frames, three rounds): every frame 55.2 / 58.1 / 56.0 ms, every second 47.9 / 61.5 / 50.5 ms, every fourth 52.0 / 49.7 / 49.8 ms. About 5 ms, noisy. Not kept; not judged.

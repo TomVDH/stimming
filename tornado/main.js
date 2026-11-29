@@ -1483,9 +1483,9 @@ stage.prepend(canvas);
 canvas.addEventListener('webglcontextlost', e => { watch.fail('the GPU reset (WebGL context lost)'); e.preventDefault(); });
 // An object pass fills the layers behind and in front of the funnels.
 const OBJ = fn => ({ fn, layers: ['tLayB', 'tLayF'] });
-// The farm and the plain stand still: each draws only over its measured box.
-// Cars, debris, trees, the line and the towers move or fall, so they draw whole.
-const BOX = fn => ({ ...OBJ(fn), box: true });
+// The farm and the plain stand still, so each could draw only over its measured box.
+// The boxes stay off: the runner's box read stalls the loop (stimming-3p2g).
+const BOX = OBJ;
 // The funnel pass: its program, the noise volume, two targets for the history, and its state.
 const fun = { n: 0, prog: null, progs: {}, mode: 'tube', noise: null, A: null, B: null, w: 0, h: 0, on: false, loopT: 0, frame: 0, fresh: true, farT: 0, farDur: 0 };
 // The load line: the scene link and the noise volume; the first frame ends it.
