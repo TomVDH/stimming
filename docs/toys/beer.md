@@ -34,7 +34,7 @@ three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modu
 | Table | `room.js`, `TABLE_FS` | Dark slate lit by the lamp behind and by a soft pool from the key softbox. Both cast the glass's shadow; the key's falls back and right, in frame. In it the beer focuses a bright amber line, narrowest about 2R past the axis; the head throws a dim shadow. |
 | Lacing | `glass.js`, `LACE` | A sip records the foam line. The glass draws a net of bubble walls there, with scallops and drips below; the films burst with age. Up to six rings. |
 | Finish | `shared/output.js`, `shared/grade.js`, `shared/flare.js` | Bloom (three's UnrealBloomPass), a lens flare from the lamp (`flBuoy`, a soft orb and a thin streak), vignette, `ouAces`, an S-curve and grain from `gdHash`. |
-| Fill model | `index.html`, `vessel.js` | Beer and foam volumes in the tipped glass (circular segments per slice); weir flow from the tipped bottle; foam per pour from the drop, the fizz and the beer's power; drainage by the beer's half-life. |
+| Fill model | `model.js`, `index.html`, `vessel.js` | `model.js` is the pour as formulas, and it conserves liquid. Foam comes from air the jet entrains (Biń) and from CO2 that turbulence frees; a film down the canted wall makes little. The freed gas is a cloud that rises and clears from the floor up. The head is gas plus liquid: it drains back into the beer and its gas halves each half-life. A CO2 store thins the bubble trains as the beer goes flat. A steep bottle glugs. `index.html` keeps the levels in the tipped glass (circular segments per slice) and the weir flow. Test: `node beer/model.test.mjs`. |
 
 ## Sound
 

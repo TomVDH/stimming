@@ -62,6 +62,7 @@ import { initPage, whenVisible, pixelRatio, onQuality, reduced, onReducedChange,
 import { intro as playIntro } from '../shared/intro.js';
 import { wetGlassMotion } from '../shared/wetglass.js';
 import { makeSound } from './sound.js';
+import { makeModel } from './model.js';
 import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
 import { FULL_VS, BACK_FS, TABLE_VS, TABLE_FS, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS } from './room.js';
@@ -128,7 +129,7 @@ const back = new THREE.Scene(), mid = new THREE.Scene(), top = new THREE.Scene()
 const U = {
   uTime: { value: 0 }, uLamp: { value: new THREE.Vector3(1, 0.8, 0.5) }, uKey: { value: new THREE.Vector3(1, 0.95, 0.88) },
   uGP: { value: null }, uGH: { value: 16 }, uGYb: { value: 5 }, uSigma: { value: new THREE.Vector3() },
-  uLevel: { value: 0 }, uTop: { value: 0 }, uSlope: { value: new THREE.Vector2() }, uG2W: { value: new THREE.Matrix4() }, uHaze: { value: 0 }, uSurge: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
+  uLevel: { value: 0 }, uTop: { value: 0 }, uSlope: { value: new THREE.Vector2() }, uG2W: { value: new THREE.Matrix4() }, uHaze: { value: 0 }, uSurge: { value: 0 }, uClear: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   uLace: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
 };
 let glassBack = null, glassMask = null, glassFoot = null, glassHull = null, glassRim = null, glassPrint = null, glassLace = null;
@@ -673,6 +674,16 @@ function poseStep(dt) {
 // vol: beer (cm³); foam: head (cm³); age: mean foam age (s).
 // crown: height of the head's dome above the rim (cm); crownCap: its most volume.
 const fill = { vol: 0, foam: 0, age: 0, level: 0, top: 0, post: 0, cap: 1, crown: 0, crownCap: 0, slope: 0 };
+// The pour model owns the volumes; fill mirrors them for the scene.
+const model = makeModel();
+const bodyDepth = () => Math.max(fill.level - glass.ybot, 0.5);
+const headHalf = () => beer.half * (foamTime === 'real' ? 3 : 1);
+function syncFill() {
+  fill.vol = model.body; fill.foam = model.foam; fill.age = model.foamAge;
+  // The rising cloud keeps the page awake and hazes the body.
+  fill.post = clamp(model.gas / 15);
+  fx.surge = clamp(model.gas / Math.max(model.liquid, 30) / 0.05);
+}
 const fx = { surge: 0, wall: 0, wallT: 0, chill: 0.55, cold: 0, mound: 0, wetT: 0 };
 // The runs on the wet glass: the shared pane's motion, with no wind.
 const wetMove = wetGlassMotion();
@@ -685,12 +696,12 @@ function addLace(h) {
 }
 function settleLevels() {
   fill.cap = glass.volBelow(glass.h - 0.05);
-  fill.vol = Math.min(fill.vol, fill.cap);
+  model.limit(fill.cap, Infinity); syncFill();
   fill.level = fill.vol > 0.5 ? glass.levelFor(fill.vol) : glass.ybot;
   // A stiff head stands as a dome over the rim; past that it spills.
   const rimR = glass.ri(glass.h - 0.1), disc = Math.PI * rimR * rimR;
   fill.crownCap = disc * (beer.rock || 0.2) * 1.6 / 2;
-  if (fill.vol + fill.foam > fill.cap + fill.crownCap) fill.foam = Math.max(fill.cap + fill.crownCap - fill.vol, 0);
+  model.limit(fill.cap, fill.cap + fill.crownCap); syncFill();
   fill.top = fill.foam > 0.5 ? glass.levelFor(Math.min(fill.vol + fill.foam, fill.cap)) : fill.level;
   fill.crown = Math.max(fill.vol + fill.foam - fill.cap, 0) * 2 / disc;
   // A canted glass: levels from the tipped volume; past the low lip it spills.
@@ -699,8 +710,7 @@ function settleLevels() {
   if (t > 0.01) {
     const c = Math.cos(t), low = glass.h * c - rimR * Math.sin(t);
     const capT = tiltVolBelow(glass, low, t);
-    if (fill.vol > capT) fill.vol = capT;
-    if (fill.vol + fill.foam > capT) fill.foam = Math.max(capT - fill.vol, 0);
+    model.limit(capT, capT); syncFill();
     fill.crown = 0;
     fill.level = fill.vol > 0.5 ? tiltLevel(glass, fill.vol, t) / c : glass.ybot;
     fill.top = fill.foam > 0.5 ? tiltLevel(glass, fill.vol + fill.foam, t) / c : fill.level;
@@ -708,6 +718,7 @@ function settleLevels() {
 }
 function freshGlass() {
   fillBottle();
+  model.reset();
   Object.assign(fill, { vol: 0, foam: 0, age: 0, post: 0 });
   Object.assign(fx, { surge: 0, wall: 0, wallT: 0, chill: 0.32, cold: 0, wetT: 0 });
   laces.length = 0;
@@ -896,7 +907,7 @@ function bottleStep(dt) {
     pour.auto += dt;
     // The pour per ritual leaves the yeast: it stops with a little beer left.
     const keep = beer.pour?.yeast ? 0.04 : 0.005;
-    if (full || bot.vol < bot.cap * keep || pour.auto > 30) { pour.auto = 0; fill.post = 1; }
+    if (full || bot.vol < bot.cap * keep || pour.auto > 30) pour.auto = 0;
   }
   if (engaged) {
     bot.lift = Math.min(1, bot.lift + dt * 1.8);
@@ -920,7 +931,10 @@ function bottleStep(dt) {
   const lipY = -rm * sn + h * c;
   bot.head = bot.vol > 0.5 ? bot.Lw - lipY : -9;
   // Flow over a weir: Q grows as head^1.5.
-  const q = bot.head > 0 ? 75 * Math.pow(Math.min(bot.head, 1.5), 1.5) : 0;
+  // A steep bottle chokes at the neck: air slugs make the flow pulse.
+  bot.glug = (bot.glug || 0) + dt * (4 + 3 * pour.flow);
+  const choke = smooth(1.1, 1.5, th) * clamp(bot.vol / bot.cap * 4);
+  const q = (bot.head > 0 ? 75 * Math.pow(Math.min(bot.head, 1.5), 1.5) : 0) * (1 + 0.35 * choke * Math.sin(bot.glug * Math.PI * 2));
   const dv = Math.min(q * dt, bot.vol);
   bot.vol -= dv;
   bot.q += ((dt > 0 ? dv / dt : 0) - bot.q) * ease(dt, 0.07);
@@ -985,36 +999,22 @@ function bottleStep(dt) {
   // The glass takes what the jet brings; a long drop whips up more head.
   if (dv > 0) {
     const drop = Math.max(bot.lip.y - yT, 0);
-    // A jet down the canted wall raises less head than one into the middle.
-    const fp = beer.power * (0.3 + 0.9 * fizz * beer.fizz) * (0.42 + 0.07 * drop) * (1 - 0.65 * tl);
-    fill.age = fill.age * fill.foam / (fill.foam + dv * fp + 1e-6);
-    fill.foam += dv * fp;
-    fill.vol += dv * (1 - 0.2 * Math.min(fp, 1));
+    // The jet speeds up as it falls and thins; a jet down the canted wall is a film.
+    const sp0 = bot.v0.length(), vHit = Math.sqrt(sp0 * sp0 + 2 * G * drop);
+    model.pourIn(dv, { speed: vHit, width: bot.w0 * Math.sqrt(sp0 / vHit), drop, film: tl, depth: bodyDepth(), fizz, beer });
+    syncFill();
     const f = bot.q / 40;
-    fx.surge = Math.min(fx.surge + f * dt * 0.5, 1);
     fx.wall = Math.min(fx.wall + f * dt * 0.25, 0.85);
   }
   pour.flow = bot.q / 40;
 }
 function foamStep(dt) {
-  if (fill.post > 0.001) {
-    const add = fill.post * 6 * beer.power * (0.3 + fizz) * dt;
-    fill.age = fill.age * fill.foam / (fill.foam + add + 1e-6);
-    fill.foam += add;
-    fill.post *= Math.exp(-dt / 2.2);
-  }
-  const half = beer.half * (foamTime === 'real' ? 3 : 1);
-  const lost = fill.foam * (1 - Math.exp(-dt * Math.LN2 / half));
-  fill.foam -= lost;
-  fill.vol += lost * 0.2;
-  if (fill.foam < 0.3 && bot.q < 0.5) fill.foam = 0;
-  fill.age += dt;
+  model.step(dt, { depth: bodyDepth(), fizz, half: headHalf(), beer });
+  syncFill();
   // The surge clears; wall bubbles let go over minutes; the cold glass fogs.
   const thickH = fill.top - fill.level;
   const moundT = (bot.q > 1 ? 1 : 0) * (1 - smooth(0.6, 2.2, thickH));
   fx.mound += (moundT - fx.mound) * ease(dt, moundT > fx.mound ? 0.3 : 1.5);
-  // The surge clears in a few seconds, so the beer's depth shows soon after a pour.
-  fx.surge *= Math.exp(-dt / 4.5);
   fx.wall *= Math.exp(-dt / 150);
   fx.wallT += dt;
   fx.chill = Math.max(fx.chill - dt * fx.chill / 150, 0.12);
@@ -1040,8 +1040,8 @@ function sipStep(dt) {
   const db = Math.min(sip.beer, fill.vol, dt * 45 * smooth(0, 0.35, sip.t) + 1e-3);
   // The foam goes in step with the beer.
   const df = sip.foam * db / sip.beer;
-  fill.vol -= db;
-  fill.foam *= 1 - df;
+  model.sip(db, df);
+  syncFill();
   sip.foam -= df;
   sip.beer = fill.vol > 0 ? sip.beer - db : 0;
 }
@@ -1073,13 +1073,13 @@ function swirlStep(dt) {
   const tilt = Math.hypot(swirl.sx, swirl.sz), rimR = glass.ri(glass.h - 0.1);
   // Swirling frees gas: the head swells a little.
   const stir = Math.hypot(swirl.wx, swirl.wz);
-  fill.post = Math.min(fill.post + stir * dt * 0.02, 1);
-  fx.surge = Math.min(fx.surge + stir * dt * 0.03, 1);
+  model.agitate(stir * dt * 0.004);
   // Spill past the rim.
   const overTop = fill.top + fill.crown + 0.35 * tilt * rimR - glass.h;
-  if (overTop > 0 && fill.foam > 0) { const d = Math.min(fill.foam, overTop * 90 * dt); fill.foam -= d; swirl.spilt += d; }
+  if (overTop > 0 && fill.foam > 0) { const d = Math.min(fill.foam, overTop * 90 * dt); model.sip(0, d / fill.foam); swirl.spilt += d; }
   const overBeer = fill.level + tilt * rimR - glass.h;
-  if (overBeer > 0) { const d = Math.min(fill.vol, overBeer * 140 * dt); fill.vol -= d; swirl.spilt += d; }
+  if (overBeer > 0) { const d = Math.min(fill.vol, overBeer * 140 * dt); model.sip(d, 0); swirl.spilt += d; }
+  syncFill();
 }
 const swirlLively = () => swirl.on || Math.abs(swirl.x) + Math.abs(swirl.z) + Math.abs(swirl.vx) + Math.abs(swirl.vz) > 0.01 || Math.abs(swirl.sx) + Math.abs(swirl.sz) + Math.abs(swirl.wx) + Math.abs(swirl.wz) > 0.002;
 act.clear = () => { snd.clink(); pour.auto = 0; pour.on = false; sip.beer = sip.foam = 0; Object.assign(swirl, { on: false, x: 0, z: 0, vx: 0, vz: 0, sx: 0, sz: 0, wx: 0, wz: 0 }); freshGlass(); Object.assign(bot, { lift: 0, th: 0 }); live(); };
@@ -1095,6 +1095,7 @@ function render() {
   U.uLevel.value = fill.vol > 0.5 ? fill.level : glass.ybot - 0.01;
   U.uTop.value = fill.top;
   U.uSurge.value = fx.surge;
+  U.uClear.value = glass.ybot + model.clearFront() * (fill.level - glass.ybot);
   const cu = back.userData.cam;
   const e = camera.matrixWorld.elements;
   cu.uCamPos.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(G2W);
@@ -1120,7 +1121,8 @@ function render() {
   zu.uWall.value = fx.wall;
   zu.uSplash.value.set(bot.aimG.x, bot.aimG.y, bot.aimG.z, clamp((bot.q - 2) / 20));
   zu.uWallT.value = fx.wallT;
-  zu.uFizz.value = fizz * beer.fizz;
+  // The trains thin out as the beer goes flat.
+  zu.uFizz.value = fizz * beer.fizz * (0.35 + 0.65 * model.saturation(beer));
   zu.uFocus.value = camera.position.distanceTo(new THREE.Vector3(0, glass.h * 0.55, 3));
   zu.uCoc.value = 0.35;
   zu.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(U.uRes.value.y, 1);
@@ -1239,12 +1241,11 @@ function up(e) {
     // A tap on the glass rings it and frees a burst of bubbles.
     if (e && e.type === 'pointerup' && was.moved < 8 && performance.now() - was.t < 260) {
       snd.ring(clamp((fill.vol + fill.foam * 0.3) / Math.max(fill.cap, 1)));
-      fx.surge = Math.min(fx.surge + 0.35, 1); fill.post = Math.min(fill.post + 0.15, 1);
+      model.agitate(0.012);
     }
     live(); return;
   }
   pour.on = false;
-  fill.post = Math.max(fill.post, 0.6);
   stage.classList.remove('pour');
   live();
 }
@@ -1309,7 +1310,7 @@ stage.addEventListener('keydown', e => {
   pour.on = true;
   live();
 });
-stage.addEventListener('keyup', e => { if (e.code === 'Space') { pour.on = false; fill.post = Math.max(fill.post, 0.6); live(); } });
+stage.addEventListener('keyup', e => { if (e.code === 'Space') { pour.on = false; live(); } });
 
 new ResizeObserver(() => { resize(); render(); wake(); }).observe(stage);
 onQuality(() => { resize(); render(); });

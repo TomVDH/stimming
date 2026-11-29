@@ -31,7 +31,7 @@ export const BEER_FS = NOISE + ROOM + PROF + `
 uniform sampler2D uBehind;
 uniform mat4 projectionMatrix;
 uniform vec3 uSigma, uKey;
-uniform float uLevel, uHaze, uSurge, uDepthK;
+uniform float uLevel, uHaze, uSurge, uClear, uDepthK;
 varying vec3 vW, vN;
 bool inBeer(vec3 p) { return p.y > uGYb && p.y < LEV(p.xz) && length(p.xz) < gp(p.y).y; }
 void main() {
@@ -72,11 +72,13 @@ void main() {
   vec3 T = exp(-uSigma * t * uDepthK);
   vec3 col = light * T;
   // Haze and the surge scatter a little light forward, tinted by the beer.
-  float ext = (uHaze * 0.5 + uSurge * 0.12) * t;
+  // The bubble cloud clears from the floor up.
+  float sg = uSurge * smoothstep(uClear - 1.0, uClear + 1.0, 0.5 * (vW.y + X.y));
+  float ext = (uHaze * 0.5 + sg * 0.12) * t;
   col = col * exp(-ext) + uLamp * 0.45 * exp(-uSigma * (0.8 + 0.6 * t)) * (1.0 - exp(-ext));
   // Subsurface: haze and fine bubbles scatter the lamp through the body.
   // Thick paths glow deeper gold; thin ones stay pale.
-  float ss = (0.07 + uHaze * 1.5 + uSurge * 0.3) * (1.0 - exp(-0.35 * t));
+  float ss = (0.07 + uHaze * 1.5 + sg * 0.3) * (1.0 - exp(-0.35 * t));
   col += uLamp * exp(-uSigma * (0.5 + 0.7 * t)) * ss * (0.8 + 0.4 * lift);
   // Just under the head the beer is full of fine bubbles: a bright, creamy band.
   col += uLamp * exp(-uSigma * 1.2) * 0.35 * smoothstep(LEV(vW.xz) - 0.7, LEV(vW.xz) - 0.02, vW.y);
