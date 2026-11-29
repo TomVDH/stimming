@@ -40,11 +40,22 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-strip .nx:disabled { opacity: 0.3; cursor: default; }
 .is-strip .sep { width: 8px; padding: 0; }
 /* Controls: one labelled row per concern. */
-.is-ctl { display: grid; grid-template-columns: max-content 1fr; align-items: start; column-gap: 14px; }
+.is-ctl { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; }
 /* A label sits on its row's first line, so a wrapped row reads under it. */
 .is-ctl > .lab { padding-top: 12px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .is-ctl > .bar .w { height: 34px; }
 .is-ctl .lab-i { padding: 0 4px 0 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; color: var(--muted); }
+/* Look, Align and Test fold into one row; its closed line names the picks. */
+/* A details box hides its content from subgrid, so both grids fix the label column. */
+.is-more { grid-column: 1 / -1; }
+.is-more > .in { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; }
+.is-more > summary { grid-column: 1 / -1; display: flex; gap: 14px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.is-more > summary::-webkit-details-marker { display: none; }
+.is-more > summary b { font-weight: 800; color: var(--fg); }
+.is-more > summary span { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; }
+.is-more > summary:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
+.is-more > .in > .lab { padding-top: 12px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.is-more > .in > .bar .w { height: 34px; }
 /* Load simulation: the shell's five stages, read out in the stage's top-right corner. */
 .is-load { position: absolute; right: 14px; top: 12px; z-index: 5; display: flex; gap: 2px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); filter: drop-shadow(0 0 2px var(--ink)); }
 .is-load span { padding: 5px 7px; }
@@ -283,11 +294,19 @@ function barHTML() {
   return row('r-play', 'Play', w('vprev', '‹', undefined, 'Previous effect') + `<button class="w" type="button" data-a="replay" title="${MADE.VARIETIES[S.variety].label}">${vName(S.variety)}${S.variety === 'strobe' ? glyph('flash') : ''}</button>` + w('vnext', '›', undefined, 'Next effect') + w('all', 'All effects', !!S.allEffects, 'Off: the arrows step through the starred effects only')
       + sl + w('replay', 'Replay', undefined, 'Space') + w('step', 'Step through', !!S.step, 'Stops at every step; Next or N goes on') + w('next', 'Next ›', undefined, 'N')
       + sl + w('knobs', 'Knobs', !$('.is-knobs')?.hidden) + w('full', full ? 'Leave full screen' : 'Full screen', undefined, full ? 'Escape' : ''))
-    + row('r-look', 'Look', lab('Row') + set('l', [['stack', 'List'], ['line', 'Line'], ['rail', 'Rail']], S.layout)
+    + moreHTML(row('r-look', 'Look', lab('Row') + set('l', [['stack', 'List'], ['line', 'Line'], ['rail', 'Rail']], S.layout)
       + sl + lab('Icon') + set('ic', [['og', 'OG'], ['mono', 'Mono'], ['gradient', 'Gradient'], ['flat', 'Flat']], S.ic || 'gradient'))
     + row('r-align', 'Align', set('al', [['centre', 'Centre'], ['bc', 'Bottom centre'], ['left', 'Centre, content left'], ['bl', 'Bottom left']], S.align || 'centre'))
     + row('r-test', 'Test', lab('Load') + set('slow', [[0, 'Now'], [3000, '3 s'], [8000, '8 s'], [20000, '20 s'], [-1, 'Hold']], S.slow || 0) + w('notes', 'Load notes', S.notes !== false, 'Step names over the load line')
-      + sl + w('gate', 'Strobe gate', !S.noGate, 'The Fast flashing light question before a strobe toy') + w('calm', 'Calm intro', !!S.calm, 'The intro under reduced motion: no flash, no steps'));
+      + sl + w('gate', 'Strobe gate', !S.noGate, 'The Fast flashing light question before a strobe toy') + w('calm', 'Calm intro', !!S.calm, 'The intro under reduced motion: no flash, no steps')));
+}
+/** The fold round Look, Align and Test. @param {string} rows */
+function moreHTML(rows) {
+  const pick = (/** @type {any[][]} */ o, /** @type {any} */ v) => (o.find(([k]) => k === v) || [, ''])[1];
+  const said = [`${pick([['stack', 'List'], ['line', 'Line'], ['rail', 'Rail']], S.layout)} row`, `${pick([['og', 'OG'], ['mono', 'Mono'], ['gradient', 'Gradient'], ['flat', 'Flat']], S.ic || 'gradient')} icon`,
+    pick([['centre', 'Centre'], ['bc', 'Bottom centre'], ['left', 'Centre, content left'], ['bl', 'Bottom left']], S.align || 'centre'),
+    `load ${pick([[0, 'now'], [3000, '3 s'], [8000, '8 s'], [20000, '20 s'], [-1, 'hold']], S.slow || 0)}`, S.calm && 'calm', S.noGate && 'no gate'];
+  return `<details class="is-more"${S.moreOpen ? ' open' : ''}><summary><b>${S.moreOpen ? '–' : '+'}</b>Look and test<span>${said.filter(Boolean).join(' · ')}</span></summary><div class="in">${rows}</div></details>`;
 }
 // Judging the intro writes the inventory record's intro area.
 /** The saved docs/inventory record of each toy, once read. @type {Record<string, any>} */
@@ -693,6 +712,14 @@ export default {
     desk = d;
     S = { variety: MADE.DEFAULT_VARIETY, layout: 'line', group: 'Layout', tune: {}, ...d.keep.get('intro', {}) };
     S.tune ||= {};
+    // The fold remembers open or shut.
+    addEventListener('toggle', e => {
+      const d = /** @type {HTMLDetailsElement} */ (e.target);
+      if (!d.matches?.('.is-more') || S.moreOpen === d.open) return;
+      S.moreOpen = d.open;
+      keepS();
+      /** @type {HTMLElement} */ (d.querySelector('summary > b')).textContent = d.open ? '–' : '+';
+    }, true);
     if (!MADE.VARIETIES[S.variety]) S.variety = MADE.DEFAULT_VARIETY;
     // Hold became a stop on Rest.
     if (S.hold) S.stopAt = 'hold';
