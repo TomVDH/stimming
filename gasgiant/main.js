@@ -215,7 +215,8 @@ const JIT = Array.from({ length: 8 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(
 // The far view's bake: a cube map round the eye, marched from the near reach out.
 // It builds in strips over a few frames once the eye hangs still, and again when the eye moves.
 // Each strip averages a few jittered passes, so the bake holds no grain.
-const BK_STRIP = 160, BK_PASS = 3, BK_DRAWS = 6;
+// Two draws a frame keep the build's frames near the dive's cost.
+const BK_STRIP = 160, BK_PASS = 3, BK_DRAWS = 2;
 // Cube faces as GL samples them: the major axis, then the s and t axes.
 const FACES = [
   [[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[-1, 0, 0], [0, 0, 1], [0, -1, 0]],
