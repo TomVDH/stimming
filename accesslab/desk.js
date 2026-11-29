@@ -70,6 +70,8 @@ const desk = {
   refresh(scope) {
     // A save marks only the open item; 'all' marks every item.
     if (scope === 'all') seen.clear(); else seen.delete(state.id);
+    // A setup can refresh before the first draw.
+    if (!$('strip').firstElementChild) return;
     drawTabs(); drawFilter();
     if (state.filter === 'todo') drawStrip(); else markStrip();
   },
@@ -92,7 +94,8 @@ const seen = new Map();
 addEventListener('storage', () => seen.clear());
 /** @typedef {typeof desk} Desk */
 
-for (const p of panels) await p.setup?.(desk);
+// Setups share no state, so they load side by side.
+await Promise.all(panels.map(p => p.setup?.(desk)));
 
 /* ---------- chrome ---------- */
 $('title').textContent = config.title;
@@ -189,3 +192,5 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const i = items.indexOf(desk.item); desk.go(items[(i + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length].id); }
 });
 draw();
+// The load check reads this mark.
+performance.mark('desk:first-draw');

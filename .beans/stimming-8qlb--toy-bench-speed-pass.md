@@ -3,16 +3,17 @@
 title: 'Toy bench: speed pass'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-11-29T07:36:50Z
-updated_at: 2026-11-29T07:36:50Z
+updated_at: 2026-11-29T07:39:03Z
 parent: stimming-0cau
 ---
 
 Make the toy desk (accesslab/) faster with no visible change. Plan: ~/.claude/plans/i-want-a-sensivle-glowing-hummingbird-of-1dc2cd4c-b44f-43a0-a21d-ca27f78cc2ec.md, part A.
 
 - [x] Cache the touched flag per toy; the strip marks instead of rebuilding
-- [ ] Debounce refresh while typing
-- [ ] Set up panels lazily
+- [x] Debounce refresh while typing: skipped; a keystroke costs 2 ms
+- [x] Set up panels side by side (lazy setup breaks the strip marks)
 - [ ] Load frames only when needed; fix the Feedback menu-frame race
 - [ ] Replace polls; stop idle loops
 - [ ] Fix Intro judge hiding the saved inventory record
@@ -30,3 +31,5 @@ Make the toy desk (accesslab/) faster with no visible change. Plan: ~/.claude/pl
 ## Results
 
 - Touched cache: a step on Share takes 1.2 to 1.8 ms (was 7 to 17); YAML 1.3 to 3 ms.
+
+- Side-by-side setups: first draw 125 to 211 ms (chain: 177 to 234 ms) on localhost. Mark: `desk:first-draw`.
