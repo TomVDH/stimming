@@ -50,6 +50,10 @@ body.ax-full .ax-ctl { position: fixed; left: 0; right: 0; top: 0; z-index: 210;
 .ax-ctl .ax-sgbar { position: relative; inset: auto; overflow: visible; border-radius: 0; z-index: auto; --acc-img: linear-gradient(var(--acc-ink), var(--acc-ink)); --acc-fill: var(--acc-img); }
 .ax-ctl .ax-sgbar .sg-bar { position: relative; left: auto; right: auto; bottom: auto; margin: var(--pad) auto 0; }
 .ax-ctl .ax-sgbar .sg-bar + .sg-bar { margin-top: 0; }
+/* A strip at the top edge calls the bar back, also over the toy's frame. */
+.ax-hot { position: fixed; left: 0; right: 0; top: 0; height: 14px; pointer-events: auto; }
+body.ax-full .ax-ctl.bar-off .ax-sgbar { visibility: hidden; }
+body.ax-full .ax-ctl:focus-within .ax-sgbar { visibility: visible; }
 /* The docked placard owns the top edge. */
 body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 
@@ -215,8 +219,8 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp[data-dir="g"]:not(.rm) .ax-lead { display: block; }
 .ax-vp[data-dir="g"]:not(.rm) .ax-title { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "names lead"; align-items: start; transform: none; }
 /* A wide title takes the full row; the lead figure goes under it. */
-.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"]) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "names" "lead"; }
-.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"]) .ax-lead { max-width: 720px; }
+.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"], [data-v="d"]) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "names" "lead"; }
+.ax-vp[data-dir="g"]:not(.rm):is([data-v="b"], [data-v="c"], [data-v="d"]) .ax-lead { max-width: 720px; }
 
 /* ---------- S · Switch off ---------- */
 /* The picture dies as a tube does: to a line, to a dot, and the dot is the emblem. */
@@ -355,6 +359,33 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp.h-arm[data-v="c"] .ax-frames { visibility: hidden; }
 .ax-vp.h-play[data-v="c"] .yf canvas { animation: ax-h-hide calc(var(--i) * 0.067s) steps(1, end), ax-yf-flash 0.067s calc(var(--i) * 0.067s) steps(1, end); }
 @keyframes ax-yf-flash { 0%, 100% { filter: brightness(0) invert(1); } }
+/* 4 · Intro, again: the Signal intro's flash box lands, takes the ink, and settles by the name. */
+.ax-vp[data-v="d"] .ax-title > div { container-type: inline-size; --ib: clamp(56px, 12cqw, 128px); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(14px, 2.6cqw, 32px); }
+.ax-vp[data-v="d"] .ax-badge { width: var(--ib); margin: 0; transform-origin: 50% 0; --mid: calc(50cqw - var(--ib) / 2); }
+.ax-vp[data-v="d"] .ax-title h1 { font: 800 clamp(30px, 9cqw, 84px)/1.05 var(--slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.ax-vp[data-v="d"] :is(.ax-nl, .ax-tag) { grid-column: 1 / -1; }
+.ax-vp[data-v="d"] .ax-nl { margin-top: clamp(20px, 3cqw, 34px); }
+/* 25 film frames: lead 4, pop 2, flash 9, ink 4, then six steps to its place. */
+@keyframes ax-d-badge {
+  0% { opacity: 0; }
+  16% { opacity: 1; background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.16) #fff; transform: translateX(var(--mid)) scale(3); }
+  24% { opacity: 1; background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.16) #fff; transform: translateX(var(--mid)) scale(2.2); }
+  60% { opacity: 1; background: transparent; box-shadow: none; transform: translateX(var(--mid)) scale(2.2); }
+  76% { opacity: 1; transform: translateX(calc(var(--mid) * 0.833)) scale(2); }
+  80% { opacity: 1; transform: translateX(calc(var(--mid) * 0.667)) scale(1.8); }
+  84% { opacity: 1; transform: translateX(calc(var(--mid) * 0.5)) scale(1.6); }
+  88% { opacity: 1; transform: translateX(calc(var(--mid) * 0.333)) scale(1.4); }
+  92% { opacity: 1; transform: translateX(calc(var(--mid) * 0.167)) scale(1.2); }
+  96%, 100% { opacity: 1; transform: none; }
+}
+@keyframes ax-d-emblem { 0% { background: var(--bg); } 60%, 100% { background: var(--ax-accent); } }
+.ax-vp.h-play[data-v="d"] .ax-badge { animation: ax-d-badge 0.833s steps(1, end) backwards; }
+.ax-vp.h-play[data-v="d"] .ax-emblem { animation: ax-d-emblem 0.833s steps(1, end) backwards; }
+.ax-vp.h-play[data-v="d"] .ax-title h1 { animation-delay: 0.633s; }
+.ax-vp.h-play[data-v="d"] .ax-nl { --d: 1.367s; }
+.ax-vp.h-play[data-v="d"] .ax-tag span:first-child { --d: 1.5s; }
+.ax-vp.h-play[data-v="d"] .ax-tag span:last-child { --d: 1.633s; }
+.ax-vp.h-play[data-v="d"] .ax-index { --d: 1.9s; }
 
 /* Reduced motion: a plain scroll. */
 .ax-vp.rm .ax-title { transform: none; }
@@ -411,6 +442,7 @@ const LAYOUTS = /** @type {[string, string][]} */ ([
   ['a', '1 · Window'],
   ['b', '2 · Say it'],
   ['c', '3 · Your frames'],
+  ['d', '4 · Intro, again'],
 ]);
 
 const TIER_LIB = /** @type {Record<string, [string, string, string][]>} */ ({
@@ -506,7 +538,7 @@ function sgBarHTML() {
   // A bar name drops the letter, the number and the star.
   const short = (/** @type {string} */ l) => l.replace(/^\S+ · /, '').replace(' ★', '');
   const seg = (/** @type {[string, string][]} */ list, /** @type {string} */ attr, /** @type {string} */ cur) => `<div class="sg-seg">${list.map(([v, l]) => btn(`${attr}="${v}" aria-pressed="${cur === v}"`, short(l))).join('')}</div>`;
-  return `<div class="sg-ui ax-sgbar" style="--acc-on: ${inkOn()}"><div class="sg-bar" role="toolbar" aria-label="Transition and title">`
+  return `<div class="ax-hot"></div><div class="sg-ui ax-sgbar" style="--acc-on: ${inkOn()}"><div class="sg-bar" role="toolbar" aria-label="Transition and title">`
     + `<div class="sg-grp">${seg(DIRS, 'data-dir', S.dir)}</div>`
     + `<div class="sg-grp">${seg(LAYOUTS, 'data-lay', S.layout)}</div>`
     + `<div class="sg-grp">${btn(`data-aa="replay" title="Key R"${BEAT_DIRS.includes(S.dir) && !S.rm ? '' : ' disabled data-disabled'}`, 'Replay')}</div>`
@@ -1150,10 +1182,23 @@ async function loadAnnex(/** @type {any} */ it, /** @type {number} */ my) {
   measure();
 }
 
+let barTimer = 0;
+/** Shows the full-screen lab bar, or hides it after a delay. */
+function barShow(/** @type {boolean} */ on, delay = 0) {
+  const ctl = document.querySelector('.ax-ctl');
+  if (!ctl) return;
+  if (on) { clearTimeout(barTimer); barTimer = 0; ctl.classList.remove('bar-off'); return; }
+  if (barTimer) return;
+  barTimer = setTimeout(() => { barTimer = 0; ctl.classList.add('bar-off'); }, delay);
+}
+
 function setFull(/** @type {boolean} */ on) {
   document.body.classList.toggle('ax-full', on);
   const ctl = document.querySelector('.ax-ctl');
   if (ctl) ctl.innerHTML = ctlHTML();
+  // The bar shows on entry, then leaves the title clear.
+  barShow(true);
+  if (on) barShow(false, 2500);
   measure();
   drive();
 }
@@ -1281,6 +1326,17 @@ export default {
       }
     });
 
+    // In full screen the lab bar shows only while the pointer is at the top.
+    addEventListener('pointermove', e => {
+      if (!document.body.classList.contains('ax-full')) return;
+      const bar = document.querySelector('.ax-ctl:not(.bar-off) .ax-sgbar');
+      const edge = bar ? bar.getBoundingClientRect().bottom + 24 : 14;
+      if (e.clientY < edge) barShow(true); else barShow(false, 700);
+    });
+    // The pointer leaves this document when it enters the toy's frame.
+    document.addEventListener('pointerout', e => {
+      if (!e.relatedTarget && document.body.classList.contains('ax-full')) barShow(false, 700);
+    });
     addEventListener('keydown', e => {
       if (!vp || !vp.isConnected) return;
       const t = /** @type {HTMLElement} */ (e.target);
