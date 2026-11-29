@@ -5262,6 +5262,11 @@ function frame(w, h, pr) {
   outCam.updateProjectionMatrix();
   const tanY = Math.tan(THREE.MathUtils.degToRad(outCam.fov) / 2);
   W.uTan.value.set(tanY * asp.v, tanY);
+  // Dense screens take 2 MSAA samples outside (Tom, 2026-11-28); 1x screens keep 4.
+  // QA can set the samples with ?aa=.
+  const aa = qs.has('aa') ? +qs.get('aa') : pr >= 1.5 ? 2 : 4;
+  // A new sample count needs a fresh target; the texture object stays.
+  if (outRT.samples !== aa) { outRT.dispose(); outRT.samples = aa; }
   outRT.setSize(Math.max(1, Math.round(w * pr)), Math.max(1, Math.round(h * pr)));
   const fw = Math.max(1, Math.round(w * pr)), fh = Math.max(1, Math.round(h * pr));
   ds4RT.setSize(Math.max(1, Math.round(fw / 4)), Math.max(1, Math.round(fh / 4)));

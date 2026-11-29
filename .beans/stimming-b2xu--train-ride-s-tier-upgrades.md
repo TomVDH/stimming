@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T05:38:59Z
+updated_at: 2026-11-29T06:03:30Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -41,3 +41,9 @@ Resolves 3 and 4 and clears 15 and 16 come from post passes that write into the 
 The scene pass renders into its own 4x MSAA target; the composer's ping-pong targets are plain. Both MSAA targets resolve colour only. Per frame: 2 resolves, was 4 with depth; 2 MSAA clears, was 4. Same view: 18 ms to about 13.6 ms per 2.6 Mpx (15.8 ms at 3.0 Mpx). Clean console. Tom judges the look live.
 
 Tom, 2026-11-28, on fix 1: "Looks the same".
+
+## Fix 2 trial, 2026-11-28
+
+Outside view MSAA samples, set by the new QA flag ?aa=. Same view, 2.6 Mpx, median of 40 frames: 4 samples 13.4 ms; 2 samples 11.9 ms; 0 samples 11.0 ms. Tom judges the edges live.
+
+Tom, 2026-11-28: "2 samples". Default: 2 samples at a pixel ratio of 1.5 and up; 4 below.
