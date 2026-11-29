@@ -2038,8 +2038,9 @@ vec3 soupBody(Soup s, vec3 p, float tu, vec3 uAlb) {
   if (uFire > 0.05) body += risers(p, s.rr, s.sig, min(hot * uFire, 1.0) * 0.6);
   // A set skin is paler and duller than the broth under it.
   body = mix(body, body * 1.18 + alb * 0.03, skin * 0.6);
-  // As its own layer, the skin is a yellowed, matte film lit from above.
-  vec3 skinC = mix(alb, lch(0.86, 0.07, 88.0), 0.55);
+  // As its own layer, the skin is a matte film lit from above.
+  // It keeps the soup's own hue, a little paler and duller.
+  vec3 skinC = mix(alb, lch(0.86, 0.04, 80.0), 0.3);
   vec3 skinB = skinC * (uKeyCol * 0.55 * max(dot(n, uKeyDir), 0.0) + uSoupK * vec3(1.0, 0.85, 0.65) * 0.38 + skyAmb(n) * 2.0);
   return mix(body, skinB, skin * 0.9 * uSkinK);
 }

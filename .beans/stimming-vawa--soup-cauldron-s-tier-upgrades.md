@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:20:28Z
-updated_at: 2026-11-29T05:39:22Z
+updated_at: 2026-11-29T05:46:48Z
 parent: stimming-fskg
 ---
 
@@ -20,6 +20,6 @@ Tom, 2026-11-28: Soup cauldron is an S-tier toy. Its size budget is up to 10 MB 
 ## Build log
 
 - [x] Film timings (Tom, 2026-11-28: good): cream pours wet with no skin; the skin sets over about 25 s, a haze then folds; Dev row skinSet
-- [ ] Film colour
+- [x] Film colour (Tom, 2026-11-28: good): the skin keeps the soup's hue, a little paler, not a fixed yellow
 - [ ] Soup shader
 - [ ] Ingredient models, one at a time
