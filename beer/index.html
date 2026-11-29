@@ -769,7 +769,7 @@ function fluidStep(dt) {
     const slope = fill.slope + swirl.sx, T = bot.T;
     // The plume runs on a slow clock: it billows at an easy pace (Tom, 2026-11-29).
     plume.step(dt * PLUME_PACE, { level: fill.level, slope, floor: glass.ybot, time, gas: 0.9 / PLUME_PACE * (1 - 0.6 * clamp(pose.tilt / 0.45)), stir: plumeStir,
-      jet: jetOn ? { x: bot.aimG.x, y: fill.level + slope * bot.aimG.x - 0.4, r: Math.max(bot.w0 * 0.6, 0.32), len: 2.4, vx: (_jv.x + GRAV.x * G * T) * 0.22, vy: (_jv.y + GRAV.y * G * T) * 0.22 } : null, etch });
+      jet: jetOn ? { x: bot.aimG.x, y: fill.level + slope * bot.aimG.x - 0.4, r: Math.max(bot.w0 * 0.42, 0.26), len: 2.4, vx: (_jv.x + GRAV.x * G * T) * 0.22, vy: (_jv.y + GRAV.y * G * T) * 0.22 } : null, etch });
     plumeStir = 0;
     U.uCloud.value = plume.texture;
   } else if (fill.vol <= 0.5) plume.clear();
