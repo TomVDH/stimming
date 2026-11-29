@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T07:32:52Z
+updated_at: 2026-11-29T07:39:10Z
 parent: stimming-dwwg
 ---
 
@@ -73,3 +73,22 @@ The list is F1 to F8 in docs/plans/render-assessment.md. One commit a fault.
 - F7 (wires) is not cheap: the height test needs the sway's result. F6 (pane copy) is left: shared runner, glass is on in Tom's setup. F3 and F4 wait for Tom's yes on shared/environment.js.
 
 - F3, F4: fixed through `on` rules (stimming-oasg). Idle, 10 of the 37 layer draws skip.
+
+## The bench (Tom, 2026-11-29: "Yes, build it")
+
+`tornado/?bench` (bench.js, benchmode.js). Default settings: stored ones are neither read nor written. 1.5 MP, three F4.5 at 50 s, clock held, 30 forced frames a part with a one-pixel read. Parts switch through `benchOff` and `benchRes` in main.js. First run, M3 Pro, ms median:
+
+| Part | ms | vs base |
+|---|---|---|
+| All | 42.6 | |
+| No storm draw | 21.1 | -21.5 |
+| No far-bake slice | 32.0 | -10.6 |
+| No object passes | 28.1 | -14.5 |
+| No ground pass | 38.9 | -3.7 |
+| Storm at 0.25 / 0.50 | 26.8 / 56.5 | -15.8 / +13.9 |
+| Shells funnel | 39.8 | -2.8 |
+| Lens 50 mm | 52.4 | +9.8 |
+| Glass on | 42.5 | -0.1 |
+| All again | 50.6 | +8.0: the machine was busy |
+
+Still to do: run it on the PC and a phone.

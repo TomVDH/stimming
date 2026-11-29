@@ -1,5 +1,6 @@
 // Gas giant dive: the plunge. Hold to fall from over the cloud tops into the dark.
 // Raw WebGL2 in five passes, one output each: map, march, composite, bloom, final.
+import './benchmode.js';
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { detail } from '../shared/detail.js';
@@ -24,6 +25,9 @@ const fail = stage.querySelector('.fail');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const QS = new URLSearchParams(location.search);
+// ?bench: the timing run in bench.js. It uses the ?qa hooks, a fixed frame size and a held loop.
+const BENCH = QS.has('bench'), QA = QS.has('qa') || BENCH;
+let benchHold = false;
 let frozen = reduced();
 
 /* ---------- state ---------- */
@@ -39,7 +43,7 @@ const S = {
 const B = makeBolts();
 // The wet pane's runs: they flow, and the air slants them.
 const wgm = wetGlassMotion();
-if (QS.has('qa')) globalThis.__gg = { S, B };
+if (QA) globalThis.__gg = { S, B };
 // ?alt=-70 starts at that height, for checks.
 if (QS.has('alt')) S.alt = clamp(Number(QS.get('alt')) || ALT_TOP, ALT_DEEP, ALT_TOP);
 
@@ -320,15 +324,15 @@ async function setup() {
   const set = {};
   for (const [k, fs] of Object.entries(src)) set[k] = program(gl, TRI_VS, pruneGLSL(fs));
   // ?qa links one at a time, to time each pass.
-  if (QS.has('qa')) {
+  if (QA) {
     for (const [k, p] of Object.entries(set)) { const a = performance.now(); await linked(gl, { [k]: p }); link[k] = Math.round(performance.now() - a); }
     P = set;
   } else P = await linked(gl, set);
   link.all = Math.round(performance.now() - t0);
   // ?qa: the GL context, the swirl tile and the bake state, for checks.
-  if (QS.has('qa')) Object.assign(globalThis.__gg, { gl, tune, swirlTex: () => swirl, BK });
+  if (QA) Object.assign(globalThis.__gg, { gl, tune, swirlTex: () => swirl, BK });
   MZ[zone] = P.march;
-  if (QS.has('qa')) globalThis.__gg.link = link;
+  if (QA) globalThis.__gg.link = link;
   watch.step('bake');
   bakeVolume(64);
   bakeSwirl(1024);
@@ -354,7 +358,7 @@ function makeCards() {
     // The wall clouds widen with the cards, so the far view bakes again.
     BK.gen++;
     // ?qa: the cards' format, size and bake times.
-    if (QS.has('qa')) globalThis.__gg.cards = { fmt: r.fmt, mb: +(r.bytes / 1048576).toFixed(1), bakeMs: Math.round(r.bakeMs), encMs: Math.round(r.encMs) };
+    if (QA) globalThis.__gg.cards = { fmt: r.fmt, mb: +(r.bytes / 1048576).toFixed(1), bakeMs: Math.round(r.bakeMs), encMs: Math.round(r.encMs) };
     touch();
   })();
 }
@@ -420,7 +424,8 @@ function resize(force = false) {
   if (!force && w === cssW && h === cssH) return;
   cssW = w; cssH = h;
   // Native pixels skip the budget, for dev work.
-  const dpr = TUNE.pix === 'native' ? (window.devicePixelRatio || 1) : D.dpr(w, h);
+  // ?bench draws 1.5 MP on every screen.
+  const dpr = BENCH ? Math.sqrt(1.5e6 / (w * h)) : TUNE.pix === 'native' ? (window.devicePixelRatio || 1) : D.dpr(w, h);
   W = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));
   canvas.width = W; canvas.height = H;
   const m = marchCut();
@@ -572,7 +577,7 @@ const deckAt = h => Math.min(1, LAYERS.reduce((a, l) => a + (DECK_K[l.kind] || 0
 
 /* ---------- render ---------- */
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
-if (QS.has('qa')) globalThis.__gg.bench = n => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
+if (QA) globalThis.__gg.bench = n => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
 // Sets the sun on a program that reads it.
 const sunTo = pr => { if (pr.u.uSun) gl.uniform3fv(pr.u.uSun, sunV); };
 let frameNo = 0, mapAge = 1e9;
@@ -786,7 +791,7 @@ function render(dt) {
 let visible = true, raf = 0, timer = 0, last = 0;
 function frame(now) {
   raf = 0;
-  if (!visible || !P) return;
+  if (!visible || !P || benchHold) return;
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = Math.max(last, now);
   let again = true, lively = true;
@@ -922,7 +927,9 @@ try {
   mark('first-frame');
   watch.done();
   wake();
-  linkRest().catch(err => console.error(err));
+  const zones = linkRest().catch(err => console.error(err));
+  // ?bench: every zone links first; then the loop holds and the parts run.
+  if (BENCH) zones.then(() => { benchHold = true; halt(); return import('./bench.js'); }).then(m => m.run({ canvas, gl, S, BK, render, tune, flags: globalThis.__gg }));
 } catch (err) {
   console.error(err);
   watch.fail(err);

@@ -1,5 +1,6 @@
 // Tornado alley: the toy's module, loaded by index.html.
 // The shot, the bar, the supercell, and the lab's tornado (funnel.js) in its own pass.
+import './benchmode.js';
 import { initPage, whenVisible, reduced, stage as mark, pageReady, buildSteps, idle } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { environmentReady } from '../shared/environment.js';
@@ -20,6 +21,9 @@ import { INFRA_GLSL, infraState, infraStep, infraReset, infraUniforms } from './
 mark('libs');
 
 const stage = document.getElementById('stage');
+// ?bench: the timing run in bench.js. benchOff names the parts it switches off.
+const BENCH = new URLSearchParams(location.search).has('bench');
+const benchOff = new Set();
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 // The load watch shows each step, and the step a past load died in.
@@ -1486,14 +1490,14 @@ stage.prepend(canvas);
 // A GPU reset shows as a failure, during the compile or later.
 canvas.addEventListener('webglcontextlost', e => { watch.fail('the GPU reset (WebGL context lost)'); e.preventDefault(); });
 // An object pass fills the layers behind and in front of the funnels.
-const OBJ = fn => ({ fn, layers: ['tLayB', 'tLayF'] });
+const OBJ = fn => ({ fn, layers: ['tLayB', 'tLayF'], on: () => !benchOff.has('obj') });
 // The farm and the plain stand still, so each could draw only over its measured box.
 // The boxes stay off: the runner's box read stalls the loop (stimming-3p2g).
 const BOX = OBJ;
 // A pass that has nothing to draw skips its full-screen draws.
 // ?qa: __qa.passAll(true) draws every pass, to compare.
 let qaAll = false;
-const when = (pass, f) => ({ ...pass, on: () => qaAll || f() });
+const when = (pass, f) => ({ ...pass, on: () => (qaAll || f()) && (!pass.on || pass.on()) });
 const anyVeh = () => { for (let i = 0; i < traf.uB.length; i += 4) if (traf.uB[i] > 0) return true; return false; };
 // The funnel pass: its program, the noise volume, two targets for the history, and its state.
 const fun = { n: 0, prog: null, progs: {}, mode: 'tube', noise: null, A: null, B: null, w: 0, h: 0, on: false, loopT: 0, frame: 0, fresh: true, farT: 0, farDur: 0 };
@@ -1525,10 +1529,10 @@ try {
     // Each pass names the layers it fills: the runner draws it once for each.
     passes: [
       // The sky marches the storm in passStorm only until the storm pass runs.
-      { fn: 'passGround', layers: ['tLayX'] }, when({ fn: 'passStorm', layers: ['tLayX'] }, () => !fun.on),
+      { fn: 'passGround', layers: ['tLayX'], on: () => !benchOff.has('ground') }, when({ fn: 'passStorm', layers: ['tLayX'] }, () => !fun.on),
       ...['passFarmGround', 'passFarmHedge', 'passFarmYard', 'passFarmMill'].map(BOX), OBJ('passPoles'), OBJ('passWires'),
       ...['passPlainFence', 'passPlainBelts', 'passPlainFar', 'passPlainTrees', 'passPlainSteads'].map(BOX),
-      when({ fn: 'passCarLamps', layers: ['tLayG'] }, anyVeh), when(OBJ('passCarsFar'), anyVeh),
+      when({ fn: 'passCarLamps', layers: ['tLayG'], on: () => !benchOff.has('obj') }, anyVeh), when(OBJ('passCarsFar'), anyVeh),
       OBJ('passInfraTall'), OBJ('passInfraLow'),
       when(OBJ('passDebris'), () => dmg.deb.length > 0), when(OBJ('passTrees'), () => trees.fly.length > 0), when(OBJ('passCarsNear'), anyVeh),
     ],
@@ -1653,6 +1657,8 @@ function sunFlare() {
 // The tornadoes draw at this share of the frame's size, into their own target.
 // The history's jitter builds the detail back over a few frames.
 const FUN_RES = 0.35;
+// ?bench sets another share for one part; 0 gives FUN_RES back.
+let benchRes = 0;
 const gl = env.gl;
 vd = vehDraw(gl, { scene: SCENE, uniforms: envU, textures: { tTor: () => (fun.on ? fun.A.tex : null), tDmg: () => dmg.tex }, hour: () => S.hour });
 // The pane's drops, out of focus: the focus is on the far plain.
@@ -1864,6 +1870,7 @@ function bakeFar(u, rw, rh, n) {
   const whole = !fun.farReady || fun.farHold || (moved && !build);
   // A running page renews the far field strip by strip, so its breaks drift with the deck.
   if (!fun.farBusy) { if (fun.farHold) return; fun.farRow = 0; fun.farBusy = true; }
+  if (!whole && benchOff.has('bake')) return;
   // A bake keeps the lens it started with through all its strips.
   if (fun.farRow === 0) fun.farLens = [focal(), yaw()];
   funU.uniform1f(u.uFoc, fun.farLens[0]);
@@ -1904,7 +1911,7 @@ function funnelPass(w, h) {
   fun.on = false;
   if (!fun.prog || !visible) return;
   fun.noise ||= noiseVolume(gl);
-  const rw = Math.max(32, Math.round(w * FUN_RES)), rh = Math.max(32, Math.round(h * FUN_RES));
+  const rw = Math.max(32, Math.round(w * (benchRes || FUN_RES))), rh = Math.max(32, Math.round(h * (benchRes || FUN_RES)));
   if (rw !== fun.w || rh !== fun.h) {
     for (const k of ['A', 'B', 'farA', 'farB', 'farC']) free(gl, fun[k]);
     fun.A = glTarget(gl, rw, rh, { clear: true }); fun.B = glTarget(gl, rw, rh, { clear: true });
@@ -1976,7 +1983,7 @@ function funnelPass(w, h) {
     funU.uniform1f(u.uBlend, hist ? 0.35 : 1 / (k + 1));
     gl.bindFramebuffer(gl.FRAMEBUFFER, fun.B.fb);
     gl.viewport(0, 0, rw, rh);
-    funDraw(fun.B.fb);
+    if (!benchOff.has('storm')) funDraw(fun.B.fb);
   }
   // The runner wants the context in its default state.
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_3D, null);
@@ -2340,6 +2347,8 @@ if (qs0.has('storm')) act.storm(clamp(+qs0.get('storm'), 0, 1));
 act.sunAz(qs0.has('sunaz') ? +qs0.get('sunaz') : ui.setting('sunAz')?.value ?? 20);
 // QA can start with funnels down: ?tor=F3,F5 places them under the wall cloud.
 const qs = new URLSearchParams(location.search);
+// ?bench places three F4.5 and runs them 50 s on, unless the address says otherwise.
+if (BENCH && !qs.has('tor')) { qs.set('tor', 'F4.5,F4.5,F4.5'); if (!qs.has('age')) qs.set('age', '50'); }
 if (qs.has('tor')) for (const f of qs.get('tor').split(',')) { fLevel = clamp(parseFloat(f.replace(/[^\d.]/g, '')) || 0, 0, 5); act.add(); }
 // QA: ?near=8 puts the newest tornado 8 km out; ?age=20 runs every tornado 20 s on.
 if (qs.has('near') && tors.length) { const [x, z] = toWorld(-900, -1000 * +qs.get('near')); Object.assign(tors[tors.length - 1], { x, z }); }
@@ -2426,5 +2435,14 @@ env.draw();
 setTimeout(() => watch.done(), 4000);
 canvas.classList.add('on');
 mark('first-frame');
+// ?bench: hold the loop and the clock, then time the parts.
+if (BENCH) {
+  qaHold = true;
+  setTimeout(() => import('./bench.js').then(m => m.run({
+    canvas, gl: env.gl, off: benchOff, act,
+    frame: (w, h) => { fun.loopT = performance.now(); env.draw(w, h); },
+    res: v => { benchRes = v; }, stormSize: () => [fun.w, fun.h],
+  })), 2500);
+}
 // A hidden tab stops the loop and the clock.
 whenVisible(stage, v => { visible = v; if (v) env.touch(); });

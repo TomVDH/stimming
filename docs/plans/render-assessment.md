@@ -48,6 +48,10 @@ Fix: a temporal upsample. Each frame marches one pixel of each 2 x 2 block; the 
 
 ### S4. A bench comes first
 
+Built 2026-11-29: open `tornado/?bench` or `gasgiant/?bench`. It uses the default settings (stored ones are neither read nor written), draws 1.5 MP on every screen, holds the clock, forces each frame and waits it out with a one-pixel read, and prints a table to copy. A hidden tab and the screen's rate do not change it. First run on the M3 Pro: Tornado alley 42.6 ms, of which the storm draw 21.5, the object passes 14.5, the far-bake slice 10.6, the ground 3.7; the same run read 50.6 ms at its end, so that machine was busy. Gas giant: a dive at -20 km 22.7 ms, 17.2 without twisters; the full-size march 88.5.
+
+The first plan, kept for the record:
+
 One `?bench` mode per toy: a fixed scene, clock and seed; a fixed pixel count; stored Dev values ignored; each part switched by its own uniform, not by skipped draws; the free loop's frame interval over 5 s a part; a table on the page and on the clipboard. Tom runs it on the PC, the Mac and a phone. Each later lever then has a number on each machine.
 
 ## Tornado alley

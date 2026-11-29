@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:06:21Z
-updated_at: 2026-11-29T05:49:03Z
+updated_at: 2026-11-29T07:39:10Z
 parent: stimming-vxno
 ---
 
@@ -80,3 +80,9 @@ Tom: "Smaller march in dives". While the capsule moves, the march runs at 0.7 of
 | -400 | 16.6 | 12.0 |
 
 Tom, 2026-11-28: change 3 judged live, "Yes, commit it".
+
+## The bench (Tom, 2026-11-29: "Yes, build it")
+
+`gasgiant/?bench` (bench.js, benchmode.js). Default settings, 1.5 MP, every zone linked first, 30 forced frames a part. First run, M3 Pro, ms median: dive at -20 km 22.7; no twisters 17.2; no cabin 18.8; half-size march with no bake 30.9; full-size 88.5; still with the bake rolling 28.1, not rolling 20.8. Dives: 10 km 15.4, -57 km 23.2, -80 km 13.0, -120 km 16.4, -200 km 21.3, -300 km 21.8, -400 km 19.6, -520 km 13.5. The -20 km dive again: 17.2, so the first rows ran on a busy machine.
+
+Still to do: run it on the PC and a phone. The assessment is docs/plans/render-assessment.md.
