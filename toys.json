@@ -2253,36 +2253,6 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
-  "bench": {
-    "name": "Bench",
-    "nl": "Labotafel",
-    "ipa": "ˈlaːboˌtaːfəl",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": null,
-    "accent": "oklch(0.82 0.11 140)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "hint",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "webgl2",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
   "bismuth": {
     "name": "Bismuth crystals",
     "nl": "Bismutkristallen",
