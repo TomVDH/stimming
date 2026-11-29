@@ -1329,13 +1329,43 @@ vec2 sdBone(vec3 p) {
   d += 0.0015 * noise3(p * 90.0) * smoothstep(0.1, 0.14, abs(p.x));
   return vec2(d, 0.0);
 }
-// A mandrake: a fat root with a head at +x, two legs, a leafy tuft.
+// A mandrake: a gnarled forked root shaped like a little man, head at +x.
+// Face up: two deep eye pits and a wide-open mouth. A rosette of crinkled leaves.
+float mandrakeWrinkle(vec3 p) { return sin(p.x * 150.0 + 3.0 * noise3(p * 30.0)); }
 vec2 sdMandrake(vec3 p) {
   vec3 q = vec3(p.x, p.y, abs(p.z));
-  float d = smin(length(p - vec3(0.06, 0.0, 0.0)) - 0.065, sdRCone(p, vec3(-0.04, 0.0, 0.0), vec3(0.06, 0.0, 0.0), 0.055, 0.06), 0.03);
-  d = smin(d, sdCap(q, vec3(-0.05, 0.0, 0.025), vec3(-0.19, -0.01, 0.06), 0.02), 0.025);
-  float l = min(sdEll(q - vec3(0.17, 0.02, 0.03), vec3(0.06, 0.015, 0.03)), sdEll(p - vec3(0.18, 0.03, 0.0), vec3(0.07, 0.015, 0.025)));
-  return l < d ? vec2(l, 1.0) : vec2(d, 0.0);
+  float sg = sign(p.z);
+  // The body: a lumpy tuber, fat at the chest, with a knobbly head on top.
+  float d = sdRCone(p, vec3(-0.035, 0.0, 0.0), vec3(0.06, 0.002, 0.0), 0.042, 0.054);
+  d = smin(d, sdEll(p - vec3(0.105, 0.006, 0.0), vec3(0.048, 0.044, 0.046)), 0.025);
+  // Two legs fork from the crotch, bend at the knee and taper to hair roots.
+  vec3 hip = vec3(-0.035, 0.0, 0.018), knee = vec3(-0.12, 0.004 * sg, 0.046), foot = vec3(-0.19, -0.01 + 0.006 * sg, 0.032);
+  d = smin(d, sdRCone(q, hip, knee, 0.026, 0.016), 0.02);
+  d = smin(d, sdRCone(q, knee, foot, 0.016, 0.004), 0.01);
+  // Two stubby arms that reach out and down from the chest.
+  d = smin(d, sdRCone(q, vec3(0.04, 0.004, 0.04), vec3(0.0, -0.004 * sg, 0.088), 0.014, 0.004), 0.014);
+  // Ring creases across the root, and a few warty knots.
+  float rootT = smoothstep(0.13, 0.08, p.x);
+  d += 0.0018 * mandrakeWrinkle(p) * rootT;
+  d -= 0.004 * smoothstep(0.62, 0.8, noise3(p * 34.0));
+  // The face: eye pits and a screaming mouth, cut into the top of the head.
+  vec3 e = vec3(p.x - 0.118, p.y - 0.046, abs(p.z) - 0.019);
+  d = max(d, -(length(e) - 0.011));
+  d = max(d, -sdEll(p - vec3(0.083, 0.042, 0.0), vec3(0.014, 0.012, 0.01)));
+  vec2 r = vec2(d, 0.0);
+  // The leaves: five crinkled blades fanning out from the crown.
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float ang = -1.0 + fi * 0.5;
+    vec3 v = p - vec3(0.145, 0.01, 0.0);
+    v.xz = rot2(ang) * v.xz;
+    float len = 0.05 - 0.008 * abs(fi - 2.0);
+    v.y -= (0.18 + 0.06 * sin(fi * 2.3)) * v.x - 1.4 * v.x * v.x;
+    v.y -= 0.0035 * sin(v.x * 110.0 + v.z * 70.0 + fi);
+    float l = sdEll(v - vec3(len, 0.0, 0.0), vec3(len, 0.004, 0.019 - 0.002 * abs(fi - 2.0))) * 0.7;
+    if (l < r.x) r = vec2(l, 1.0);
+  }
+  return r;
 }
 // A bat wing, flat: a scalloped membrane on three finger bones.
 vec2 sdBat(vec3 p) {
@@ -3100,15 +3130,24 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     c *= 1.0 - 0.5 * smoothstep(0.004, 0.0, abs(p.z - 0.01 * sin(p.x * 60.0) - 0.004)) * step(p.y, 0.0) * step(abs(p.x + 0.03), 0.05);
     rough = mix(0.45, 0.7, ends);
   } else if (k == 35) {
-    // Mandrake: wrinkled tan root, green leaves, a little face on its head.
-    c = m > 0.5 ? lch(0.52, 0.13, 135.0) : lch(0.68, 0.07, 70.0) * (0.9 + 0.12 * sin(p.x * 140.0 + wob * 3.0));
-    if (m < 0.5) {
-      vec3 f = p - vec3(0.09, 0.045, 0.0);
-      float face = min(length(vec2(f.x, abs(f.z) - 0.022)), 1.0);
-      c = mix(c, vec3(0.02), smoothstep(0.011, 0.008, face) * step(0.0, p.y));
-      c = mix(c, lch(0.25, 0.06, 20.0), smoothstep(0.014, 0.01, length(vec2(f.x + 0.035, f.z) * vec2(1.0, 0.8))) * step(0.0, p.y));
+    // Mandrake: an earthy brown root, darker in its creases, with dirt clinging on.
+    float cr = mandrakeWrinkle(p) * smoothstep(0.13, 0.08, p.x);
+    c = lch(0.58, 0.07, 66.0) * (0.92 + 0.08 * cr) * (0.85 + 0.25 * noise3(p * 22.0));
+    c = mix(c, lch(0.36, 0.05, 55.0), smoothstep(0.55, 0.75, noise3(p * 12.0 + 7.0)) * 0.7);
+    // The eye pits are black; the mouth is a dark, raw red.
+    vec3 e = vec3(p.x - 0.118, p.y - 0.046, abs(p.z) - 0.019);
+    c = mix(c, vec3(0.015), smoothstep(0.014, 0.009, length(e)));
+    c = mix(c, lch(0.22, 0.08, 20.0), smoothstep(0.016, 0.01, length((p - vec3(0.083, 0.042, 0.0)) / vec3(1.0, 1.2, 1.4))));
+    rough = 0.75;
+    if (m > 0.5) {
+      // Leaves: dark green, a pale midrib, the crinkles caught by light.
+      vec3 v = p - vec3(0.145, 0.01, 0.0);
+      float ang = atan(v.z, v.x);
+      float rib = smoothstep(0.08, 0.0, abs(fract(ang / 0.5 + 0.5) - 0.5));
+      c = mix(lch(0.4, 0.12, 138.0), lch(0.62, 0.1, 120.0), rib * 0.6);
+      c *= 0.88 + 0.14 * sin(length(v.xz) * 110.0 + ang * 9.0);
+      rough = 0.5;
     }
-    rough = 0.6;
   } else if (k == 36) {
     // The sun: boiling gold, hotter in its cells.
     c = vec3(0.0);
