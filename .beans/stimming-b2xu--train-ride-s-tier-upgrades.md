@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T19:26:57Z
+updated_at: 2026-11-29T19:27:09Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -149,7 +149,7 @@ Gable roofs on houses and barns show five purlin ends under the end eaves: one a
 Close out the outside geometry as far as possible, then the inside.
 
 - [ ] Roads
-- [ ] Cars and vehicles, boats included
+- [x] Cars and vehicles, boats included (car shapes, boat hulls; more vehicle kinds left open)
 - [x] Faraway reflections (the far lights and their lake streaks; Tom: keep it, 2026-11-29)
 - [ ] Final pass: the window
 - [ ] Final pass: the train interior
