@@ -18,6 +18,8 @@ const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
 const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';
 const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg>';
 const CLOSE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+// Toys that pilot the refined bar: Bar v3 refinements land here first.
+const REFINED = new Set(['pins']);
 const DOWN_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 const INFO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.4v4"/><circle class="solid" cx="8" cy="4.8" r="0.7"/></svg>';
 
@@ -409,6 +411,7 @@ export function mountSignal(id, spec, ui) {
 
     /* the bar's three groups: play, the main slider, the system */
     const play = [];
+    let nChoice = 0;
     if (options.length) {
       // Four options or fewer show in a row; a narrow stage folds them into the list.
       const seg = options.length <= 4 ? segPart(options, () => ui.choice.value, v => ui.choice.set(v, true), 'sg-wide') : null;
@@ -432,6 +435,7 @@ export function mountSignal(id, spec, ui) {
         seg?.toggleAttribute('data-disabled', !!ui.choice.disabled);
       });
       play.push(seg, pick);
+      nChoice = 2;
     }
     play.push(...actionParts(sheetPart));
     const slider = spec.slider ? rangePart(spec.slider.label, spec.slider, ui.slider) : null;
@@ -577,7 +581,12 @@ export function mountSignal(id, spec, ui) {
 
     const grp = (cls, kids) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
     const flash = h('i', 'sg-box');
-    const bar = box('sg-bar', grp('sg-lead', lead), grp('', play), grp('sg-main', [slider]), grp('', sys), grp('', [end]), flash);
+    // Diamond separators (Tom, 2026-11-29): a dot parts each toy control, a diamond the system.
+    // Pilot toys only; the rest keep the slash.
+    const refined = REFINED.has(id);
+    layer.toggleAttribute('data-refined', refined);
+    const toyGroups = refined ? [grp('', play.slice(0, nChoice)), ...play.slice(nChoice).map(p => grp('', [p]))] : [grp('', play)];
+    const bar = box('sg-bar', grp('sg-lead', lead), ...toyGroups, grp('sg-main', [slider]), grp('sg-sys', sys), grp('sg-end', [end]), flash);
     const glass = h('div', 'sg-glass');
 
     layer.append(...(hasAnnex ? [] : [mono]), glass, bar, ...sheets.map(s => s.el));

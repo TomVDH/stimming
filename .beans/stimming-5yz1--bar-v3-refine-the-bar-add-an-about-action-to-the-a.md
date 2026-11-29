@@ -5,14 +5,14 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-29T05:13:22Z
-updated_at: 2026-11-29T23:51:54Z
+updated_at: 2026-11-29T23:56:59Z
 parent: stimming-a5rs
 ---
 
 Tom, 2026-11-28: toys with full-screen scroll, drag or wheel input need an explicit way into the annex. Bar v3 gets an About action, named as the annex cue in the toy desk. Change in shared/: needs Tom's yes before the edit (AGENTS.md rule 3).
 
 - [x] Tom's yes on the proposal
-- [ ] Separators: pipes between toy controls, another glyph before the general controls
+- [x] Separators: Diamond (Tom 2026-11-29), pilot Pin art
 - [ ] Even spacing
 - [x] About action in shared/signal.js and shared/signal.css (Bookends, Tom 2026-11-29)
 - [x] Pilot on one toy (Pin art)

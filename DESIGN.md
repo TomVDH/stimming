@@ -555,6 +555,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-29 | Tom: the annex lab must mix transition and title. Every title works under every transition. | |
 | 2026-11-29 | Tom keeps Switch off, Flash wave, Intro, again and Cut-out on the Annex tab. Monogram: "Too plain". | |
 | 2026-11-29 | Tom on the way into the annex: "bookend for now 1". On a page with an annex the monogram opens the bar and About closes it; other toys keep the monogram top left. Spec: `docs/plans/bar-v3.md`, About. | 2 |
+| 2026-11-29 | Tom on the bar's separators: "d · Diamond". A dot parts each toy control; a diamond in the toy's ink parts the system group; a slash parts the ends. Pilot: Pin art. Spec: `docs/plans/bar-v3.md`, Separators. | 2 |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.

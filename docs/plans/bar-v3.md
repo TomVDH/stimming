@@ -15,7 +15,7 @@ Bar v3 replaces Bar v2 (`docs/plans/bar-v2.md`) toy by toy. Bar v2 comes out whe
 
 | Part | Rule |
 |---|---|
-| Place | One bar at the foot of the stage, centred. Three groups, parted by a slash: play (choice, actions), the main slider, the system (Sound, Settings, Dev with `?dev`, How to play). A page with an annex adds two ends: see About below. |
+| Place | One bar at the foot of the stage, centred. Three groups, parted by a slash: play (choice, actions), the main slider, the system (Sound, Settings, Dev with `?dev`, How to play). A page with an annex adds two ends: see About below. On a pilot toy the separators differ: see Separators below. |
 | Surface | No boxes. Words and icons stand on the stage; each carries a dark edge. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |
@@ -132,6 +132,15 @@ Tom's pick, 2026-11-29: Bookends, "for now". Bean `stimming-5yz1`. Pilot: Pin ar
 - A toy hooks in by showing its annex. The annex page in `shared/` is not built yet (`docs/plans/annex.md`); the pilot shows its old `section.about`.
 - A page with no annex keeps the monogram top left, as before.
 - Open: the monogram in the bar leaves with the bar after 8 s; on the top left it always stays.
+
+## Separators
+
+Tom's pick, 2026-11-29: Diamond. Bean `stimming-5yz1`. Pilot: Pin art (`REFINED` in `shared/signal.js`); the other toys keep the slash until Tom rolls it out.
+
+- A dot parts each toy control. A choice's options stay together as one control.
+- A diamond in the toy's ink parts the toy's controls from the system group.
+- A slash parts the two ends: the monogram and About.
+- A bar on two rows drops its separators, as before.
 
 ## Open
 
