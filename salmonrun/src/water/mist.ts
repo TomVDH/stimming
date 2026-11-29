@@ -43,9 +43,9 @@ out float vViewZ;
 out float vEdge;
 const float TAU = 6.2831853;
 // The channel and the valley floor, as in sim/bed.ts.
-float centre(float y) { return uSize.y * 0.5 + 3.2 * sin(y * TAU / 34.0 + 0.6) + 0.8 * sin(y * TAU / 13.0); }
+float centre(float y) { return uSize.y * 0.5 + 2.4 * sin(y * TAU / 34.0 + 0.6) + 0.6 * sin(y * TAU / 13.0); }
 float valley(float y) {
-  float z = 1.0 - 0.012 * y;
+  float z = 1.0 - 0.008 * y;
   z -= 0.22 * smoothstep(17.6, 18.4, y);
   z -= 0.22 * smoothstep(33.6, 34.4, y);
   return z;

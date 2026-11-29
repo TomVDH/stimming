@@ -234,12 +234,14 @@ Reduced motion: cuts instead of moves, and no leap cut.
 | | |
 |---|---|
 | Grid | 192 x 384 cells of 12.5 cm: a reach 24 m wide and 48 m long |
+| Channel | 9 to 13 m wide, bends swinging 3 m; a broad U-shaped bed (flat bottom, steep sides); a 0.8 % fall; riffle bars 30 cm high back a slow pool up behind each. Pools sink 0.75 to 1.1 m under the bank foot. Widened 2026-11-29 (Tom: more room for the salmon). |
+| Wet water | Summer 364 m², 6.8 to 8.1 m wide; fall 403 m², 132 m² of it deeper than 40 cm; the flood 469 m² and still off the grid's side walls |
 | State | Half or full float target: depth, face velocity x, face velocity y, foam |
 | Scheme | Staggered grid. Pass 1: semi-Lagrangian advection of face velocities, surface-slope gravity, implicit Manning friction (n = 0.04), a velocity cap. Pass 2: upwind depth update, inflow, touch. |
 | Step | 8 ms; up to 6 steps a frame |
 | Edges | Sides and upstream edge are walls. Inflow enters the wet cells of the first six rows. The downstream edge lets water leave at critical speed. |
 | Wet and dry | A cell under 2 mm is dry; a dry cell above the wet surface acts as a wall |
-| Foam | Carried by the cell-centre flow. Made where the Froude number passes 0.55 and where the surface falls 1.5 cm a cell. Foam rises toward what the water makes there (at most 1) and never past it, so it cannot pile up; past the source it only decays. It lasts 18 s in still water and 4 s in water over 1.3 m/s, so fast water breaks it up. Checked 2026-11-29: summer 0.08 in the pool above the lower log, 0.33 below it; fall 0.19 and 0.38; the winter flood 0.40 and 0.47. No cover climbs over time. |
+| Foam | Carried by the cell-centre flow. Made where the Froude number passes 0.8 and where the surface falls 1.5 cm a cell. Foam rises toward what the water makes there (at most 1) and never past it, so it cannot pile up; past the source it only decays. It lasts 18 s in still water and 4 s in water over 1.3 m/s, so fast water breaks it up. Checked 2026-11-29: summer 0.08 in the pool above the lower log, 0.33 below it; fall 0.19 and 0.38; the winter flood 0.40 and 0.47. No cover climbs over time. |
 | Spin-up | 3600 steps in three idle chunks, then 450 fine steps with the solve (15 s of creek) in three more. About 1.4 s on a desktop. |
 | CPU copy | `readRenderTargetPixelsAsync`; cell-centre depth and velocity in `field` |
 

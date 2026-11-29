@@ -35,7 +35,7 @@ void main() {
   float foam = bilinear(vec2(p) + 0.5 - uDt * vc / uDx, 3);
   // Fast shallow water and a falling surface make new foam.
   float froude = length(vc) / sqrt(G * max(h, 0.01));
-  float make = smoothstep(0.55, 1.2, froude) * smoothstep(0.015, 0.06, h);
+  float make = smoothstep(0.8, 1.3, froude) * smoothstep(0.015, 0.06, h);
   float fall = (B(p - ey) + S(p - ey).x) - (B(p) + h);
   make = min(make + smoothstep(0.015, 0.08, fall), 1.0);
   float life = mix(FOAM_LIFE_SLOW, FOAM_LIFE_FAST, smoothstep(0.4, 1.3, length(vc)));

@@ -48,12 +48,14 @@ export const STEPS = [18, 34];
 const TAU = Math.PI * 2;
 
 // The channel's centre line and half width at y.
-export const centre = (y: number): number => WIDTH / 2 + 3.2 * Math.sin(y * TAU / 34 + 0.6) + 0.8 * Math.sin(y * TAU / 13);
-export const halfWidth = (y: number): number => 4.2 + 0.8 * Math.sin(y * TAU / 21 + 2);
+// The channel is 9 to 13 m wide; its bends swing 3 m, so the banks stay inside the grid.
+export const centre = (y: number): number => WIDTH / 2 + 2.4 * Math.sin(y * TAU / 34 + 0.6) + 0.6 * Math.sin(y * TAU / 13);
+export const halfWidth = (y: number): number => 5.6 + 1.0 * Math.sin(y * TAU / 21 + 2);
 
 // The valley line: the bank-foot height at y, without the channel.
 export function valley(y: number): number {
-  let z = 1 - 0.012 * y;
+  // A 0.8 % fall, so pools hold slow water between the riffles.
+  let z = 1 - 0.008 * y;
   for (const s of STEPS) z -= 0.22 * smooth(s - 0.4, s + 0.4, y);
   return z;
 }
@@ -89,8 +91,9 @@ export function buildBed(seed = 7): Bed {
     // The bend's turn moves the deep line to the outer bank.
     const turn = Math.cos(y * TAU / 34 + 0.6);
     // Pools sit at the bends; riffles sit between them.
-    const pool = 0.5 + 0.28 * Math.abs(turn);
-    const riffle = 0.16 * Math.max(0, Math.sin(y * TAU / 17 + 1.1));
+    const pool = 0.75 + 0.35 * Math.abs(turn);
+    // Riffle bars stand 30 cm and back a slow pool up behind each one.
+    const riffle = 0.3 * Math.max(0, Math.sin(y * TAU / 17 + 1.1));
     for (let i = 0; i < NX; i++) {
       const x = (i + 0.5) * DX;
       const d = (x - xc) / hw;
@@ -99,7 +102,8 @@ export function buildBed(seed = 7): Bed {
       if (a < 1) {
         // The deep line shifts by a third of the half width.
         const dd = Math.min(1, Math.abs(d - 0.33 * turn * (1 - a)));
-        b += (riffle - pool) * (1 - dd * dd) * (1 - a * a * a * a);
+        // A broad U: a flat bed and steep sides, so low water still spans the channel.
+        b += (riffle - pool) * (1 - dd * dd * dd * dd) * (1 - a ** 8);
       } else {
         b += 0.9 * smooth(1, 1.6, a) + 0.25 * (a - 1);
       }
