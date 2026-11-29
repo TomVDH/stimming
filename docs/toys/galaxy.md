@@ -26,7 +26,7 @@ Bar: v3, the Signal bar, over Bar v2 (`galaxy/index.html:89`, `signal: true`). G
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Objects`, tray, 17 icons, default `star`; the last is `Black hole` |
+| Top left (choice) | `Objects`, ribbon tray, 17 icons in four groups (Stars, Clouds, Blasts, Strange), default `star`; the last is `Black hole` |
 | Bottom left (actions) | `Clear` (C) |
 | Bottom right (slider) | `Speed`, 0.3 to 1.2, default 0.3: the sim pace |
 | Key strip (Bar v2) | click add an object; hold and drag throw a star cluster; drag move an object; scroll zoom the view |

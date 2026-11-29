@@ -119,7 +119,7 @@ actions: [{ verb: 'star', label, tray: {
 - The tray is built once and outlives a bar draw: its scroll and open state hold.
 - A tray closed by any input returns focus to the stage.
 - The toy styles only its own preview, such as Star Chart's glyph colour. It never restyles the tray.
-- Star Chart, Sorting, Cauldron, Fruit, Pop field and Fireworks are on it.
+- Star Chart, Sorting, Cauldron, Fruit, Pop field, Fireworks and Galaxy are on it.
 
 ## Open
 
