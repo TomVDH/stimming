@@ -1028,6 +1028,9 @@ float segD(vec2 p, vec2 a, vec2 b, out float u) {
 void nearEars(inout vec3 c, vec2 s, float px, float asp) {
   // The tallest ear, with its tuft, stays below this line.
   if (s.y > 0.0) return;
+  // An ear lies at most 1.283 x aspect metres to the side; the road's gap reaches 2.8 m.
+  // So under aspect 2.18 every ear falls in the gap, and none draws.
+  if (asp < 2.15) return;
   // The eye's shade is read once, at the first ear that covers this pixel.
   vec3 lit = vec3(-1.0);
   const int N = 56;
@@ -1039,6 +1042,8 @@ void nearEars(inout vec3 c, vec2 s, float px, float asp) {
     float hw = 0.5 * asp / uFoc * z;
     float x = (th(vec2(fi, 4.2)) - 0.5) * 2.2 * hw;
     float top = 0.98 + 0.12 * th(vec2(fi, 9.1));
+    // The tip's height on screen takes no lean: this test runs before the gust's noise.
+    if (s.y > (top - CAMH) / z * uFoc + 0.1 / z) continue;
     // The gust at this ear, from its place in the world.
     vec3 W = toWorld(vec3(x, 0.0, -z));
     // No ears on the road or its verges.
@@ -1048,7 +1053,6 @@ void nearEars(inout vec3 c, vec2 s, float px, float asp) {
     float lx = (lean.x * cos(uYaw) - lean.y * sin(uYaw)) / z * uFoc;
     vec2 tip = vec2(x / z * uFoc + lx, (top - CAMH) / z * uFoc);
     vec2 base = vec2(x / z * uFoc + lx * 0.55, (top - 0.11 - CAMH) / z * uFoc);
-    if (s.y > tip.y + 0.1 / z) continue;
     float w = 0.011 / z * uFoc;
     // Defocus: the nearer the ear, the softer its edge.
     float bl = 0.009 / z * uFoc + px;

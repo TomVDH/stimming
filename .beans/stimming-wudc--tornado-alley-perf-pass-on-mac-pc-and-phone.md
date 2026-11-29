@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T07:27:55Z
+updated_at: 2026-11-29T07:30:15Z
 parent: stimming-dwwg
 ---
 
@@ -66,3 +66,8 @@ The list is F1 to F8 in docs/plans/render-assessment.md. One commit a fault.
 
 - F1: the storm's sub-pixel jitter uses the R2 sequence. The old pair (0.618, 0.382) sums to 1, so every offset had y = -x. Checked by number: old max |x + y| is 0.000 over 16 frames, new 0.805. The picture draws as before; Tom judges the edges live.
 - Correction: the free-loop frame times of this night (68 to 82 ms) were read while the in-app pane was hidden. A hidden pane throttles the frame clock (bursts, gaps of about 1 s). Those readings are void. The box probe's stall stands: it was timed inside the call (20 to 470 ms per `getBufferSubData`).
+
+- F5: the vehicle renderer makes, clears and reads no target without a live vehicle (144 MB at 1.8 MP, 4 clears a frame). A group with no vehicle reads as the blank. Checked with the pickup run under a held clock: far at 247 m and 90 m, near at 36 m, past the eye, chasers out to 1.8 km; each draws, no picture stays behind, no GL error.
+
+- F8: the near ears' loop. An ear lies at most 1.283 x aspect metres to the side (1.056 from its spread, 0.227 from the yaw); the road's gap reaches 2.8 m. Under aspect 2.18 none can draw, so the loop returns at once (test at 2.15). Over it, the tip's screen test runs before the gust's noise; the tip's height takes no lean, so the picture is the same. At aspect 2.54 the scene compiles and draws. The ears show for almost no viewer; Tom decides if they come back.
+- F7 (wires) is not cheap: the height test needs the sway's result. F6 (pane copy) is left: shared runner, glass is on in Tom's setup. F3 and F4 wait for Tom's yes on shared/environment.js.
