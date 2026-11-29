@@ -35,7 +35,7 @@ const lin = ([X, Y, Z]) => [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 
 const LAMS = Array.from({ length: 31 }, (_, i) => 400 + i * 10);
 const siN = l => [4.0 - (l - 500) * 0.0007, 0.04];
 const AL = [1.0, 6.5];
-// The lamp is warm; the camera white balance removes about 85 percent of that.
+// The lamp is warm; the camera white balance removes about 80 percent of that.
 let WB = null;
 function toRgb(spec) {
   let X = 0, Y = 0, Z = 0;
@@ -46,7 +46,7 @@ function white() {
   if (WB) return WB;
   const one = LAMS.map(() => 1), xyzW = toRgb(one);
   const k = 1 / xyzW[1], rgb = lin(xyzW.map(v => v * k));
-  WB = rgb.map(v => 1 / Math.pow(Math.max(v, 1e-3), 0.85));
+  WB = rgb.map(v => 1 / Math.pow(Math.max(v, 1e-3), 0.8));
   const lum = 0.2126 * rgb[0] * WB[0] + 0.7152 * rgb[1] * WB[1] + 0.0722 * rgb[2] * WB[2];
   WB = WB.map(v => v / lum);
   WB.k = k;

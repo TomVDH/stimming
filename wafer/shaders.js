@@ -599,8 +599,16 @@ void main() {
   vec2 sd = fc - uSpec.xy;
   col += vec3(1.0, 0.95, 0.85) * uSpec.w * exp(-dot(sd, sd) / (uSpec.z * uSpec.z));
   col *= uExp;
+  // Camera grade, as die photographers process: strong saturation, deep blacks, firm contrast.
+  float gl = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = max(mix(vec3(gl), col, 2.1), 0.0);
   col = col / (1.0 + 0.2 * col);
   col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+  col = clamp((col - 0.06) / 0.94, 0.0, 1.0);
+  col = mix(col, col * col * (3.0 - 2.0 * col), 0.55);
+  // Split tone: the oxide field goes navy, bright aluminium goes gold.
+  float tl = smoothstep(0.3, 0.8, dot(col, vec3(0.2126, 0.7152, 0.0722)));
+  col = clamp(col * mix(vec3(0.72, 0.84, 1.18), vec3(1.1, 1.0, 0.7), tl), 0.0, 1.0);
   // Sensor noise: stronger in the dark, with a touch of colour.
   float n1 = hash(fc) - 0.5, n2 = hash(fc + 17.0) - 0.5, n3 = hash(fc + 31.0) - 0.5;
   float lum = dot(col, vec3(0.3, 0.59, 0.11));
