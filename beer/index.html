@@ -1384,14 +1384,27 @@ try {
   build();
   resize();
   setBeer(beer.id);
-  streamMesh.visible = streamTop.visible = true;
+  // Everything that starts hidden shows for the warm-up, so its program compiles now.
+  // A program first used mid-pour stalls the page for most of a second.
+  const warm = [beerMesh, foamMesh, fizzMesh, plumeCard, glassLace, glassPrint, bottleTop, streamMesh, streamTop, ...stands];
+  const was = warm.map(o => o.visible);
+  for (const o of warm) o.visible = true;
   await renderer.compileAsync(back, camera);
   await renderer.compileAsync(mid, camera);
   await renderer.compileAsync(top, camera);
+  // The lifted bottle draws in its own scene.
+  sharp.add(bottleMesh);
+  await renderer.compileAsync(sharp, camera);
+  back.add(bottleMesh);
   // The plume's programs compile here, behind the intro, not on the first pour.
   await plume.warm();
   plume.step(1 / 60, { level: glass.ybot, slope: 0, floor: glass.ybot, time: 0, gas: 0, stir: 0, jet: null, etch: null });
   plume.clear();
+  // One full draw with all of it on, the sharp bottle too: every pass runs once behind the intro.
+  bot.focus = 0.5;
+  composer.render();
+  bot.focus = 0;
+  warm.forEach((o, i) => { o.visible = was[i]; });
   streamMesh.visible = streamTop.visible = false;
   render();
   canvas.classList.add('on');
