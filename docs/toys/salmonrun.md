@@ -80,7 +80,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | Libraries | three, simplex-noise |
 | Importmap | Word for word |
 
-TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order runs `setup`, `sim/solve`, `sim/fine`, `world/ground`, `world/logs`, `world/ferns`, `world/trees`, `water/surface`, `water/mist`, `water/foam`, `fish/body`, `fish/school`, `view/tracers`, `view/camera`, `loop`, `input`, `main`.
+TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order runs `setup`, `sim/solve`, `sim/fine`, `world/ground`, `world/logs`, `world/ferns`, `world/trees`, `water/surface`, `water/mist`, `water/foam`, `water/pour`, `fish/body`, `fish/school`, `view/tracers`, `view/camera`, `loop`, `input`, `main`.
 
 ## Shared modules
 
@@ -105,6 +105,7 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 | `src/world/ferns.ts` | 240 sword ferns: arching fronds with cut-out leaflets |
 | `src/world/trees.ts` | 34 cedar and hemlock trunks with flared, fluted bases |
 | `src/water/surface.*` | The water mesh and the two-pass draw; its vertices read the solve; the Dev model views |
+| `src/water/pour.ts` | The pour over each step log, drawn as its own sheet |
 | `src/fish/body.ts` | Procedural chum and pink bodies, the tail wave and the spawning colours |
 | `src/fish/school.ts` | The fish agents: holding, pushing, fleeing, leaping |
 | `src/view/tracers.ts` | Dev tracers that ride the solved flow |
@@ -268,7 +269,8 @@ The water shader (`surface.frag.glsl`) pastes `WATER` from `shared/water.js` and
 | Ripples | The dye's streaks as surface relief, carried by the fine flow, never reset; a fine chop on top stirs in time only. Faster water is rougher. |
 | Dye | New dye from time-varying noise at the shore, boulder tops and inflow; the fine flow's shear and eddies draw it into streaks, seams and curls |
 | Mirror | Dark forest at the horizon, overcast sky above, and overhead a canopy of dark crowns with bright gaps; the ripples carry it. The mirror never drops under 3.5 %, so the canopy shows from above; a soft sun glint |
-| Foam | Cream tannin foam in the dye's g channel: fed in clumps by the solve's foam cover, never past the local supply, carried off in trails that fade over about 25 s. Up to 9000 flecks (`water/foam.ts`) ride the readback flow on top. |
+| Foam | Cream tannin foam in the dye's g channel: fed in full by the solve's foam cover; the lace starts at 0.08, never past the local supply, carried off in trails that fade over about 25 s. Up to 9000 flecks (`water/foam.ts`) ride the readback flow on top. |
+| Pour | The solve is a height field and cannot curl over, so `water/pour.ts` draws each step log's pour as a sheet: 64 columns along the crest. Each column takes the crest's depth and speed from the readback (at least critical speed), clings to the bark until gravity can no longer bend it round, then falls free to 5 cm under the pool's surface. Thin sheets show amber; streaks slide down at the fall's speed; air whitens it as it falls, and it tears into spray at the foot. |
 | Mist | 14 soft cards (`water/mist.ts`) drift down the channel 0.2 to 0.9 m above the water; the shader moves them; soft where they meet the bank. The step's weather sets how much: none in summer, most on the misty return. |
 | Shore | Water thinner than 3 cm along the view fades into the bed, per pixel from the depth texture, so the edge never steps with the grid |
 
