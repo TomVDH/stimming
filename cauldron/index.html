@@ -1027,12 +1027,29 @@ vec2 sdGarlic(vec3 p, float s) {
   }
   return r < d * 0.9 ? vec2(r, 1.0) : vec2(d * 0.9, 0.0);
 }
-// A chilli: a curved red horn with a green cap at -x.
+// A chilli: a creased red horn that hooks at the tip, a star-shaped green cap and a bent stem at -x.
 vec2 sdChilli(vec3 p, float s) {
-  vec3 q = p; q.z += 1.2 * q.x * q.x - 0.03;
-  float d = sdRCone(q, vec3(-0.18, 0.0, 0.0), vec3(0.2, 0.0, 0.0), 0.045 + s, 0.01);
-  float c = smin(sdEll(p - vec3(-0.19, 0.0, 0.01), vec3(0.03, 0.04, 0.045)), sdCap(p, vec3(-0.2, 0.0, 0.01), vec3(-0.27, 0.02, 0.0), 0.014), 0.02);
-  return c < d * 0.8 ? vec2(c, 1.0) : vec2(d * 0.8, 0.0);
+  float t = clamp((p.x + 0.18) / 0.4, 0.0, 1.0);
+  vec3 q = p;
+  // A long, easy curve, and a hook at the very tip.
+  q.z += 1.1 * p.x * p.x - 0.03 + 0.07 * pow(smoothstep(0.08, 0.22, p.x), 2.0);
+  float a = atan(q.z, q.y);
+  // Broad shoulders that taper to a fine point; three soft creases down the length.
+  float r = 0.047 * pow(1.0 - t, 0.62) + 0.003 + s * (1.0 - 0.6 * t);
+  r *= 1.0 + 0.07 * cos(3.0 * a + t * 3.0) * smoothstep(0.0, 0.15, t);
+  float u = clamp((-0.15 - p.x) / 0.035, 0.0, 1.0);
+  r *= sqrt(1.0 - u * u);
+  float d = (length(q.yz) - r) * 0.7;
+  d = max(d, max(-0.185 - p.x, p.x - 0.22));
+  // The cap: a cup round the shoulder whose rim ends in five points.
+  vec3 c = p - vec3(-0.183, 0.0, 0.03);
+  float ca = atan(c.z, c.y);
+  float cup = sdEll(c, vec3(0.02, 0.045, 0.045));
+  cup = max(cup, c.x - 0.004 - 0.018 * (0.5 + 0.5 * cos(5.0 * ca)));
+  // The stem: thick, bent, cut flat at the end.
+  float st = min(sdRCone(p, vec3(-0.19, 0.0, 0.03), vec3(-0.24, 0.012, 0.02), 0.012, 0.01), sdRCone(p, vec3(-0.24, 0.012, 0.02), vec3(-0.275, 0.03, 0.0), 0.01, 0.009));
+  cup = smin(cup, st, 0.012);
+  return cup < d ? vec2(cup, 1.0) : vec2(d, 0.0);
 }
 // A bay leaf: a long pointed blade, gently curled, with a raised midrib.
 vec2 sdBay(vec3 p, float s) {
@@ -2627,10 +2644,22 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     }
     rough = mix(rough, 0.2, cook);
   } else if (k == 19) {
-    // Chilli: glossy red with a green cap.
-    c = m > 0.5 ? lch(0.5, 0.13, 138.0) : lch(0.54, 0.22, 28.0);
+    if (m > 0.5) {
+      // Cap and stem: fresh green, browning at the cut end.
+      c = lch(0.5, 0.13, 135.0) * (0.9 + 0.15 * wob);
+      c = mix(c, lch(0.45, 0.07, 75.0), smoothstep(-0.25, -0.275, p.x));
+      rough = 0.4;
+    } else {
+      // Glossy, deep red, darker in the creases and toward the tip.
+      vec3 q = p;
+      q.z += 1.1 * p.x * p.x - 0.03 + 0.07 * pow(smoothstep(0.08, 0.22, p.x), 2.0);
+      float crease = 0.5 + 0.5 * cos(3.0 * atan(q.z, q.y) + (p.x + 0.18) * 7.5);
+      c = lch(0.5, 0.21, 27.0) * (0.92 + 0.08 * noise3(p * vec3(6.0, 30.0, 30.0)));
+      c *= 1.0 - 0.3 * (1.0 - crease);
+      c = mix(c, lch(0.32, 0.15, 22.0), smoothstep(0.12, 0.21, p.x) * 0.6);
+      rough = 0.09;
+    }
     c = mix(c, c * 0.8, cook * 0.5);
-    rough = m > 0.5 ? 0.4 : 0.1;
   } else if (k == 20) {
     // Bay leaf: dull olive with a paler midrib.
     c = mix(lch(0.56, 0.08, 122.0), lch(0.72, 0.06, 110.0), smoothstep(0.012, 0.0, abs(p.z)));
