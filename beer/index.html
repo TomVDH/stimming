@@ -923,12 +923,18 @@ function buildStand(wood) {
   return g;
 }
 // Lights for three's own materials: the key softbox, the lamp behind, a little fill.
+// Three-point studio light, warm and low, as in a bar at night.
 function addLights(scene) {
-  const key = new THREE.DirectionalLight(0xfff1e2, 2.2);
-  key.position.set(-15, 15, 21.6);
-  const rim = new THREE.DirectionalLight(0xffb060, 2.2);
-  rim.position.set(-3, 8, -30);
-  scene.add(key, rim, new THREE.AmbientLight(0x5a4636, 0.9));
+  // Key: a large warm softbox, front left and above.
+  const key = new THREE.DirectionalLight(0xffd6a8, 3.2);
+  key.position.set(-20, 18, 18);
+  // Fill: a dim, softer light from the front right; it keeps the shadows open.
+  const fill = new THREE.DirectionalLight(0xffe6cc, 0.7);
+  fill.position.set(22, 5, 16);
+  // Rim: the lamp behind the glass; it lights the edges and glows through the beer.
+  const rim = new THREE.DirectionalLight(0xffa850, 3.0);
+  rim.position.set(4, 10, -30);
+  scene.add(key, fill, rim, new THREE.HemisphereLight(0x4a3a2c, 0x1a120c, 0.6));
 }
 
 /* ---------- stand-in shapes ---------- */
