@@ -73,6 +73,9 @@ select { width: 100%; font: inherit; color: var(--ink); background: oklch(0.18 0
     <div class="key"><i class="preset"></i>lab phase<i></i>clPhase() as shipped; log scale, 0° to 180°</div>
     <div class="read" id="cread"></div>
   </div>
+  <div id="pf" hidden>
+    <div class="seg" id="pfSeg"><button id="pfPlay">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
+  </div>
   <div id="day" hidden>
     <div class="seg" id="presets"></div>
     <div class="read" id="read"></div>
@@ -92,6 +95,7 @@ import { OUTPUT } from '../shared/output.js';
 import { HOURS, dayAt, dayClock, localHour, photocell } from '../shared/daytime.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE, SM_FIRE } from '../shared/smoke.js';
+import { PRECIPFIELD, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('cv');
@@ -130,6 +134,13 @@ MODS.smoke = { title: 'Smoke', knobs: {
   lightAz: ['Light around', -3.14, 3.14, 0.01, 2.6, 'Lab only: 0 lights the plume from the front; ±3.14 from behind.'],
   lightEl: ['Light height', -0.2, 1.4, 0.01, 0.35], dens: ['Density', 0, 3, 0.01, 1, 'Lab only: the test plume.'],
 } };
+// The Precip tab: instanced drops cross one lamp's beam; the knobs are PfPreset's.
+MODS.precip = { title: 'Precip', file: 'precipfield.js', knobs: {
+  fall: ['Fall (m/s)', 0, 12, 0.01, PF_SNOW.fall], radius: ['Radius (m)', 0, 0.004, 0.0001, PF_SNOW.radius], radiusVar: ['Radius spread', 0, 0.004, 0.0001, PF_SNOW.radiusVar],
+  flutter: ['Flutter (m)', 0, 1, 0.01, PF_SNOW.flutter], rate: ['Rate (rad/s)', 0, 4, 0.01, PF_SNOW.rate], rateVar: ['Rate spread', 0, 4, 0.01, PF_SNOW.rateVar],
+  lobe: ['Lobe g', -0.5, 0.95, 0.01, PF_SNOW.lobe], expo: ['Exposure (s)', 0, 0.1, 0.001, PF_SNOW.expo, 'The streak: one exposure of travel.'],
+  count: ['Drops', 500, 20000, 100, 6000, 'Lab only, like the focus and the lens.'], focus: ['Focus (m)', 1, 12, 0.1, 4], aper: ['Lens blur', 0, 0.03, 0.0005, 0.008],
+} };
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 let clock = dayClock({ hour: HOURS.night }), clockTau = 0.6;
@@ -167,7 +178,19 @@ float clDensity(vec3 p) {
 ${CLOUDS}
 ${CLOUD_FIELD_SHAFTS}
 ${SMOKE}
+uniform vec2 uLampS;
 uniform vec3 uSmL;
+// The Precip backdrop: a night street, a lamp head and its cone of haze.
+vec3 pfScene(vec2 p, float asp) {
+  vec3 c = mix(vec3(0.004, 0.005, 0.009), vec3(0.001, 0.0015, 0.003), vUv.y);
+  if (vUv.y < 0.3) c = vec3(0.006, 0.006, 0.007) + vec3(0.12, 0.08, 0.04) * exp(-length((vUv - vec2(uLampS.x, 0.12)) * vec2(asp * 2.5, 7.0)) * 1.5);
+  vec2 d = vUv - uLampS;
+  float cone = smoothstep(0.0, 0.5, -d.y) * smoothstep(0.55, 0.0, abs(d.x * asp) / max(-d.y + 0.02, 0.02) * 0.6);
+  c += vec3(1.0, 0.7, 0.4) * 0.03 * cone * step(vUv.y, uLampS.y);
+  c += vec3(1.0, 0.7, 0.4) * 12.0 * smoothstep(0.008, 0.0048, length(p - vec2(uLampS.x * asp, uLampS.y)));
+  c = mix(c, vec3(0.008), smoothstep(0.004, 0.002, abs(vUv.x - uLampS.x - 0.004)) * step(vUv.y, uLampS.y - 0.01) * step(0.12, vUv.y));
+  return c;
+}
 uniform float uAbs, uAmbS, uPow, uMul, uG, uDens;
 // The test plume: a widening column with value-noise billows.
 float plume(vec3 p) {
@@ -277,6 +300,7 @@ void main() {
   if (uMode == 1) { o = vec4(dayScene(p, asp), 1.0); return; }
   if (uMode == 2) { o = vec4(cloudScene(asp), 1.0); return; }
   if (uMode == 3) { o = vec4(smokeScene(asp), 1.0); return; }
+  if (uMode == 4) { o = vec4(pfScene(p, asp), 1.0); return; }
   vec3 c = mix(vec3(0.012, 0.014, 0.03), vec3(0.002, 0.002, 0.006), vUv.y);
   float lamp[5] = float[5](0.6, 1.2, 2.5, 6.0, 16.0);
   for (int i = 0; i < 5; i++) c += vec3(1.0, 0.62, 0.3) * lamp[i] * disc(p, vec2(asp * (0.18 + 0.16 * float(i)), 0.72), 0.018);
@@ -312,11 +336,51 @@ void main() {
   o = vec4(r, 1.0);
 }`;
 
+// One drop per instance, drawn as a streak with the module's parts.
+const PF_VS = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uT, uF, uFall, uRadius, uRadVar, uFlutter, uRate, uRateVar, uLobe, uExpo, uFocus, uAper;
+uniform vec3 uLampP, uLampC, uSky;
+out vec3 vCol; out vec2 vQ; out float vLen, vW;
+${PRECIPFIELD}
+vec4 proj(vec3 p) { return vec4(p.x * uF * uRes.y / uRes.x, p.y * uF, 0.0, -p.z); }
+void main() {
+  float id = float(gl_InstanceID);
+  vec3 r = pfHash3(id * 1.37 + 0.5);
+  float rate = uRate + uRateVar * pfH1(id + 3.1), ph = 6.2832 * pfH1(id + 5.7);
+  vec3 p = pfPlace(r, vec3(-4.0, -2.2, -12.0), vec3(8.0, 6.0, 11.5), vec2(0.25 * uT, 0.0), uFall * uT, pfFlutter(uT, rate, ph, uFlutter));
+  vec3 vel = vec3(0.25, -uFall, 0.0) + pfFlutterVel(uT, rate, ph, uFlutter);
+  vec4 c1 = proj(p), c0 = proj(p - vel * uExpo);
+  if (c1.w < 0.2 || c0.w < 0.2) { gl_Position = pfOff; return; }
+  float rad = uRadius + uRadVar * pfH1(id + 9.3), pxm = uF * uRes.y * 0.5 / c1.w;
+  float w = pfWidth(rad * pxm, pfCoc(c1.w, uFocus, uAper, uRes.y), 26.0);
+  PfStreak s = pfStreak(pfPx(c0, uRes), pfPx(c1, uRes), w, pfCorner(gl_VertexID), uRes, 0.0);
+  vec3 dl = p - uLampP;
+  float d2 = dot(dl, dl);
+  vec3 l = dl / sqrt(d2), v = normalize(-p);
+  // The lamp's cone points down.
+  float beam = smoothstep(0.55, 0.85, -l.y);
+  vec3 lit = uLampC * pfPoint(beam, d2, 0.3, 0.02) * pfPhase(dot(l, v), uLobe) + uSky;
+  vCol = lit * pfSpread(rad * pxm, s.len, s.w);
+  vQ = s.q; vLen = s.len; vW = s.w;
+  gl_Position = s.pos;
+}`;
+const PF_FS = `#version 300 es
+precision highp float;
+in vec3 vCol; in vec2 vQ; in float vLen, vW;
+out vec4 o;
+${PRECIPFIELD}
+void main() { o = vec4(vCol * pfCover(vQ, vLen, vW), 1.0); }`;
+// The lamp, in metres; the view looks down -z with focal length F.
+const LAMP = [0.8, 2.0, -4.5], LAMP_C = [300, 210, 120], PF_F = 1.6;
+let pfT = 0, pfPlaying = false, pfLast = 0;
+
 let P, bloom, sceneT = null, torch = [0.82, 0.88];
 const vao = gl.createVertexArray();
 try {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('This lab needs EXT_color_buffer_float.');
-  P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS) });
+  P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), pf: program(gl, PF_VS, PF_FS) });
   bloom = bloomChain(gl);
 } catch (e) { $('err').textContent = String(e.message || e); throw e; }
 
@@ -339,7 +403,9 @@ function draw() {
   gl.uniform2f(P.scene.u.uRes, W, H);
   gl.uniform2f(P.scene.u.uTorch, torch[0], torch[1]);
   const su = P.scene.u, day = tab === 'daytime';
-  gl.uniform1i(su.uMode, day ? 1 : tab === 'clouds' ? 2 : tab === 'smoke' ? 3 : 0);
+  gl.uniform1i(su.uMode, day ? 1 : tab === 'clouds' ? 2 : tab === 'smoke' ? 3 : tab === 'precip' ? 4 : 0);
+  const lampS = [0.5 + LAMP[0] * PF_F * (H / W) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]];
+  gl.uniform2f(su.uLampS, lampS[0], lampS[1]);
   if (tab === 'smoke') {
     const ce = Math.cos(val.lightEl);
     gl.uniform3f(su.uSmL, Math.sin(val.lightAz) * ce, Math.sin(val.lightEl), Math.cos(val.lightAz) * ce);
@@ -358,6 +424,7 @@ function draw() {
     gl.uniform1fv(su.uLamp, MARKS.map(m => photocell(d.lamps, m, val.cell)));
   }
   tri(gl, sceneT, vao);
+  if (tab === 'precip') drops();
   const bt = on.glow ? bloom.render(sceneT.tex, sceneT.w, sceneT.h, { threshold: val.threshold, cap: val.cap, levels: val.levels }) : sceneT.tex;
   gl.bindVertexArray(vao);
   gl.useProgram(P.final.p);
@@ -373,6 +440,36 @@ function draw() {
   if (!on.output) gl.uniform1f(u.uExpo, 1);
   tri(gl, null);
 }
+// The drops add onto the scene target with additive blend.
+function drops() {
+  const q = P.pf, u = q.u;
+  gl.useProgram(q.p);
+  gl.uniform2f(u.uRes, sceneT.w, sceneT.h);
+  gl.uniform1f(u.uT, pfT); gl.uniform1f(u.uF, PF_F);
+  for (const [n, k] of [['uFall', 'fall'], ['uRadius', 'radius'], ['uRadVar', 'radiusVar'], ['uFlutter', 'flutter'], ['uRate', 'rate'], ['uRateVar', 'rateVar'], ['uLobe', 'lobe'], ['uExpo', 'expo'], ['uFocus', 'focus'], ['uAper', 'aper']]) gl.uniform1f(u[n], val[k]);
+  gl.uniform3fv(u.uLampP, LAMP); gl.uniform3fv(u.uLampC, LAMP_C); gl.uniform3f(u.uSky, 0.0004, 0.0005, 0.0008);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneT.fb);
+  gl.viewport(0, 0, sceneT.w, sceneT.h);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  gl.bindVertexArray(vao);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, val.count);
+  gl.disable(gl.BLEND);
+}
+// Play runs the drops; the loop stops on Pause, on another tab, or when hidden.
+function pfTick(now) {
+  if (!pfPlaying || tab !== 'precip' || document.hidden) { pfPlaying = false; pfButton(); return; }
+  pfT += Math.min(0.05, (now - pfLast) / 1000);
+  pfLast = now;
+  draw();
+  requestAnimationFrame(pfTick);
+}
+function pfButton() { $('pfPlay').textContent = pfPlaying ? 'Pause' : 'Play'; $('pfPlay').setAttribute('aria-pressed', String(pfPlaying)); }
+$('pfPlay').onclick = () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } };
+for (const b of document.querySelectorAll('#pfSeg [data-p]')) b.onclick = () => {
+  Object.assign(val, { PF_SNOW, PF_RAIN }[b.dataset.p]);
+  $('loaded').textContent = b.dataset.p;
+  render(); ask();
+};
 const ask = () => { if (!dirty) { dirty = true; requestAnimationFrame(draw); } };
 new ResizeObserver(ask).observe(cv);
 
@@ -440,6 +537,14 @@ function render() {
       ask();
     };
     const ticks = d.querySelector('.ticks'), run = [];
+    // The precip knobs mark PF_SNOW and PF_RAIN.
+    if (tab === 'precip' && k in PF_SNOW) for (const [n, pr] of [['PF_SNOW', PF_SNOW], ['PF_RAIN', PF_RAIN]]) {
+      const i = document.createElement('i');
+      const t = (pr[k] - lo) / (hi - lo);
+      i.className = `preset${t < 0 || t > 1 ? ' out' : ''}`; i.style.left = `${Math.min(1, Math.max(0, t)) * 100}%`; i.title = `${n}: ${pr[k]}`;
+      i.onclick = () => { Object.assign(val, pr); $('loaded').textContent = n; render(); ask(); };
+      ticks.append(i);
+    }
     // The hour knob also marks the module's own presets.
     if (k === 'hour') for (const [n, h] of Object.entries(HOURS)) {
       const i = document.createElement('i');
@@ -484,6 +589,7 @@ function render() {
   copies();
   dayPanel();
   cloudPanel();
+  $('pf').hidden = tab !== 'precip';
 }
 
 // The Daytime tab: preset buttons ease the hour; Now reads the device clock.
@@ -542,7 +648,7 @@ function cloudPanel() {
 }
 function dayPanel() {
   const day = tab === 'daytime';
-  $('day').hidden = !day; $('keyPreset').hidden = !day;
+  $('day').hidden = !day; $('keyPreset').hidden = !day && tab !== 'precip';
   if (!day) return;
   $('presets').replaceChildren(...[...Object.keys(HOURS), 'now'].map(n => {
     const b = document.createElement('button');

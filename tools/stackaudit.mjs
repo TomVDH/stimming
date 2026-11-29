@@ -204,11 +204,20 @@ function smokeSites(t) {
   }
   return out;
 }
+// precipfield.js presets: a toy that names one takes its numbers.
+const PF = {
+  PF_SNOW: { fall: 1.1, radius: 0.0018, radiusVar: 0.0016, flutter: 0.35, rate: 1.3, rateVar: 2.1, lobe: 0.55, expo: 1 / 60 },
+  PF_RAIN: { fall: 8.5, radius: 0.001, radiusVar: 0.001, flutter: 0, rate: 0, rateVar: 0, lobe: 0.8, expo: 1.6 / 30 },
+};
 function sites(files) {
   const out = [];
   for (const f of files) {
     const t = read(f);
     for (const sm of smokeSites(t)) out.push({ module: 'smoke', file: f, line: t.slice(0, sm.index).split('\n').length, values: sm.values });
+    // One precipfield site per preset a file imports.
+    for (const m of t.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"][./]*shared\/precipfield\.js['"]/g))
+      for (const n of Object.keys(PF).filter(n => new RegExp(`\\b${n}\\b`).test(m[1])))
+        out.push({ module: 'precip', file: f, line: t.slice(0, m.index).split('\n').length, values: { via: n, ...PF[n] } });
     const cs = cloudSite(t);
     if (cs) out.push({ module: 'clouds', file: f, line: t.slice(0, t.search(/\bcl(Phase|ShaftLook|ShaftsField|ShaftGate)\(/)).split('\n').length, values: cs });
     const ds = daySite(t);
@@ -310,7 +319,7 @@ const out = {
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
 // modlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
-const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' } };
+const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
   const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {

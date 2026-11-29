@@ -3199,10 +3199,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 7540771,
-    "ownGzip": 7273418,
+    "own": 7541018,
+    "ownGzip": 7273512,
     "sharedExtra": 15797,
-    "total": 7556568,
+    "total": 7556815,
     "band": "s-tier",
     "legacy": 0,
     "dev": 2810698,
@@ -6659,10 +6659,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 401955,
-    "ownGzip": 94747,
+    "own": 404171,
+    "ownGzip": 95406,
     "sharedExtra": 27788,
-    "total": 429743,
+    "total": 431959,
     "band": "recommended",
     "legacy": 0,
     "dev": 93925,
@@ -6677,7 +6677,7 @@
      ],
      [
       "index.html",
-      67675
+      67683
      ],
      [
       "data/bottles.json",
@@ -14926,6 +14926,22 @@
    ],
    "sites": [
     {
+     "module": "precip",
+     "file": "whiteout/main.js",
+     "line": 8,
+     "values": {
+      "via": "PF_SNOW",
+      "fall": 1.1,
+      "radius": 0.0018,
+      "radiusVar": 0.0016,
+      "flutter": 0.35,
+      "rate": 1.3,
+      "rateVar": 2.1,
+      "lobe": 0.55,
+      "expo": 0.016666666666666666
+     }
+    },
+    {
      "module": "glow",
      "file": "whiteout/scene.js",
      "line": 213,
@@ -14949,6 +14965,22 @@
       "multi": 1,
       "g": 0.62,
       "ambientScale": 1
+     }
+    },
+    {
+     "module": "precip",
+     "file": "whiteout/shaders.js",
+     "line": 6,
+     "values": {
+      "via": "PF_SNOW",
+      "fall": 1.1,
+      "radius": 0.0018,
+      "radiusVar": 0.0016,
+      "flutter": 0.35,
+      "rate": 1.3,
+      "rateVar": 2.1,
+      "lobe": 0.55,
+      "expo": 0.016666666666666666
      }
     }
    ]
