@@ -64,6 +64,8 @@ body.ax-full .ax-ctl > .ax-row.r-scroll > .lab { display: none; }
 .ax-still[hidden] { display: none; }
 .ax-stage iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: transparent; }
 .ax-stage iframe[hidden] { display: none; }
+/* A covered toy leaves the layout, so its frame stops drawing. */
+.ax-stage iframe.asleep { display: none; }
 .ax-stage-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font: 800 12px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; }
 .ax-stage-empty[hidden] { display: none; }
 .ax-shade { position: absolute; inset: 0; pointer-events: none; background: oklch(0.1 0.012 275); opacity: calc(var(--p) * var(--dim, 0.7)); }
@@ -761,7 +763,14 @@ function drive() {
   vp.classList.toggle('stuck', sy >= travel - 0.5);
   dock(p);
   beats(p);
+  sleep(isRead && (S.layout !== 'a' || sy > travel * 2));
   if (p !== lastP) { fadeCorners(p); lastP = p; }
+}
+
+/** Hides the live toy while the sheet covers it. @param {boolean} on */
+function sleep(on) {
+  const iframe = vp?.querySelector('.ax-toy');
+  if (iframe) iframe.classList.toggle('asleep', on);
 }
 
 function goStop(/** @type {number} */ y) {
