@@ -45,14 +45,10 @@ const STYLE = `
 body.ax-full { overflow: hidden; }
 body.ax-full .ax-frame { position: fixed; inset: 0; z-index: 90; border-radius: 0; box-shadow: none; width: auto; zoom: 1; }
 body.ax-full .ax-vp { height: 100svh; }
-body.ax-full .ax-ctl {
-  position: fixed; left: 50%; top: 8px; translate: -50% 0; z-index: 210;
-  display: flex; align-items: center; gap: 6px; padding: 0 12px; border: 0;
-  background: oklch(0.1 0.012 275 / 0.84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-}
-body.ax-full .ax-ctl > .ax-row:not(.r-scroll) { display: none; }
-body.ax-full .ax-ctl > .ax-row.r-scroll { display: flex; padding: 0; border: 0; }
-body.ax-full .ax-ctl > .ax-row.r-scroll > .lab { display: none; }
+/* Full screen: the lab controls are a Signal bar at the top (shared/signal.css). */
+body.ax-full .ax-ctl { position: fixed; left: 0; right: 0; top: 0; z-index: 210; display: block; padding: 0; border: 0; border-radius: 0; pointer-events: none; }
+.ax-ctl .ax-sgbar { position: relative; inset: auto; overflow: visible; border-radius: 0; z-index: auto; --acc-img: linear-gradient(var(--acc-ink), var(--acc-ink)); --acc-fill: var(--acc-img); }
+.ax-ctl .ax-sgbar .sg-bar { position: relative; left: auto; right: auto; bottom: auto; margin: var(--pad) auto 0; }
 
 .ax-vp ::selection { background: var(--ax-accent); color: var(--ax-ink); }
 .ax-page { position: relative; min-height: 100%; }
@@ -415,6 +411,7 @@ function writeJudge(/** @type {boolean | null} */ ok, /** @type {string | undefi
 
 function ctlHTML() {
   const full = document.body.classList.contains('ax-full');
+  if (full) return sgBarHTML();
   const sl = '<span class="sl">/</span>';
   const lab = (/** @type {string} */ l) => `<span class="lab-i">${l}</span>`;
   const row = (/** @type {string} */ cls, /** @type {string} */ l, /** @type {string} */ html) => `<div class="ax-row ${cls}"><span class="lab">${l}</span><div class="bar">${html}</div></div>`;
@@ -433,6 +430,24 @@ function ctlHTML() {
     + row('r-dir', 'Transition', dirRow)
     + row('r-lay', 'Title', layRow)
     + row('r-scroll', 'Scroll', scrollRow);
+}
+
+/** The full-screen lab bar, in Bar v3 parts and classes. */
+function sgBarHTML() {
+  const btn = (/** @type {string} */ attrs, /** @type {string} */ l, cls = '') => `<button class="sg-btn${cls}" type="button" ${attrs}><span>${l}</span></button>`;
+  const stage = (/** @type {string} */ v, /** @type {string} */ l) => btn(`data-st="${v}" aria-pressed="${S.stage === v}"`, l);
+  return `<div class="sg-ui ax-sgbar" style="--acc-on: ${inkOn()}"><div class="sg-bar" role="toolbar" aria-label="Annex lab">`
+    + `<div class="sg-grp">${btn('data-y="0"', 'Toy')}${btn('data-y="0.5"', 'Mid')}${btn('data-y="1"', 'Zone')}</div>`
+    + `<div class="sg-grp"><div class="sg-seg">${stage('live', 'Live toy')}${stage('still', 'Still')}</div></div>`
+    + `<div class="sg-grp"><div class="sg-seg">${btn(`data-aa="rm" aria-pressed="${!!S.rm}"`, 'Reduced motion')}</div>${btn('data-aa="full" title="Esc"', 'Leave full screen')}</div>`
+    + '</div></div>';
+}
+
+/** Text on the toy's ink: dark on a light ink, white on a dark one. */
+function inkOn() {
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--acc-ink');
+  const l = parseFloat(ink.match(/oklch\(\s*([\d.]+)/)?.[1] || '1');
+  return l >= 0.62 ? 'var(--bg)' : 'var(--fg)';
 }
 
 function judgeHTML() {
@@ -877,6 +892,12 @@ export default {
     const st = document.createElement('style');
     st.textContent = STYLE;
     document.head.append(st);
+    // The full-screen lab bar wears the Signal bar's own sheet.
+    if (!document.querySelector('link[data-ax-sg]')) {
+      const ln = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${ROOT}shared/signal.css` });
+      ln.dataset.axSg = '';
+      document.head.append(ln);
+    }
 
     const osRm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     S = { dir: 'h', layout: 'a', stage: 'live', rm: osRm, ...desk.keep.get('annex', {}) };

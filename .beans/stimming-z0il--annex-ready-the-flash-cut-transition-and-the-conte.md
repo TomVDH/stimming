@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-29T07:04:38Z
+updated_at: 2026-11-29T07:19:33Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -29,3 +29,5 @@ Title-block options to propose: Say it, Keys, Stamp, Ident.
 Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (2026-11-28). Fix: the No-still label no longer shows over the live toy.
 
 - 2026-11-29: the live toy leaves the layout (display: none) once the sheet covers it, so it stops drawing (Tom). Preview toy: Pop field.
+
+- 2026-11-29: full-screen lab controls are a Signal bar at the top, on shared/signal.css; Tom: keep it.
