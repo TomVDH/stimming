@@ -55,7 +55,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | Slot | Holds |
 |---|---|
 | Top left (choice) | Piece (segments): Touch, Log, Boulder, Gravel. Locked to Touch outside summer. |
-| Bottom left (actions) | Next season (`N`): the year jumps to the next season's start |
+| Bottom left (actions) | Next season (`N`): the year jumps to the next season's start. Free look (`F`): drag to turn, scroll to zoom, right-drag to pan; `F` again hands the camera back to the director, which eases from where it stands. |
 | Bottom right (slider) | None |
 | Key strip | None |
 | Settings | None |
@@ -234,8 +234,8 @@ Reduced motion: cuts instead of moves, and no leap cut.
 | | |
 |---|---|
 | Grid | 192 x 384 cells of 12.5 cm: a reach 24 m wide and 48 m long |
-| Channel | 9 to 13 m wide, bends swinging 3 m; a broad U-shaped bed (flat bottom, steep sides); a 0.8 % fall; riffle bars 30 cm high back a slow pool up behind each. Pools sink 0.75 to 1.1 m under the bank foot. Widened 2026-11-29 (Tom: more room for the salmon). |
-| Wet water | Summer 364 m², 6.8 to 8.1 m wide; fall 403 m², 132 m² of it deeper than 40 cm; the flood 469 m² and still off the grid's side walls |
+| Channel | 8 to 12 m wide (Tom: "a tiny amount smaller"), bends swinging 3 m; a broad U-shaped bed (flat bottom, steep sides); a 0.8 % fall; riffle bars 30 cm high back a slow pool up behind each. Pools sink 0.75 to 1.1 m under the bank foot. Widened 2026-11-29 (Tom: more room for the salmon). |
+| Wet water | Summer 322 m² at 8 to 12 m (364 m² at 9 to 13 m); fall 403 m², 132 m² of it deeper than 40 cm; the flood 469 m² and still off the grid's side walls |
 | State | Half or full float target: depth, face velocity x, face velocity y, foam |
 | Scheme | Staggered grid. Pass 1: semi-Lagrangian advection of face velocities, surface-slope gravity, implicit Manning friction (n = 0.04), a velocity cap. Pass 2: upwind depth update, inflow, touch. |
 | Step | 8 ms; up to 6 steps a frame |

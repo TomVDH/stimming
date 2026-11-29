@@ -48,9 +48,9 @@ export const STEPS = [18, 34];
 const TAU = Math.PI * 2;
 
 // The channel's centre line and half width at y.
-// The channel is 9 to 13 m wide; its bends swing 3 m, so the banks stay inside the grid.
+// The channel is 8 to 12 m wide; its bends swing 3 m, so the banks stay inside the grid.
 export const centre = (y: number): number => WIDTH / 2 + 2.4 * Math.sin(y * TAU / 34 + 0.6) + 0.6 * Math.sin(y * TAU / 13);
-export const halfWidth = (y: number): number => 5.6 + 1.0 * Math.sin(y * TAU / 21 + 2);
+export const halfWidth = (y: number): number => 5.0 + 0.9 * Math.sin(y * TAU / 21 + 2);
 
 // The valley line: the bank-foot height at y, without the channel.
 export function valley(y: number): number {
