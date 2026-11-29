@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T05:58:23Z
+updated_at: 2026-11-29T06:42:13Z
 parent: stimming-dwwg
 ---
 
@@ -34,3 +34,18 @@ The history's jitter builds the detail back over a few frames. Changes the look:
 At 0.76 MP: frame 41 to 30 ms, the pass 26 to 17 ms.
 
 Tom, 2026-11-28: change 1 judged live, "Yes, commit it".
+
+## Scene split (2026-11-28, M3 Pro, 1.8 MP, after change 1)
+
+Each draw's program tagged; one group's draws skipped at a time; wall clock with a pixel read.
+
+| Skipped | Frame ms |
+|---|---|
+| Nothing | 43 to 47 |
+| The 18 object passes (farm, line, plain, cars, infra, debris, trees) | 26.6 |
+| Ground and storm composite passes too | 26.6 |
+| Vehicle meshes | about 2 less |
+
+- The 18 object passes cost about 17 ms, about 38 % of the frame. No single one leads: each is about 1 ms, inside the noise alone.
+- Why: each object pass is a full-screen draw, run once per layer it fills (two for each object pass, 36 draws). Each run computes all four layer outputs and keeps one (`passFS` in `shared/environment.js`). On Apple's tiled GPU each blended full-screen draw also loads and stores its target.
+- Lever: one draw per pass that writes every layer it fills at once (multiple render targets). It halves the object draws and their shader work. Expected: about 8 ms. Look-neutral. Tornado alley is the only toy with layer passes. The change is in `shared/environment.js`: its own bean and Tom's yes first.

@@ -1483,6 +1483,9 @@ stage.prepend(canvas);
 canvas.addEventListener('webglcontextlost', e => { watch.fail('the GPU reset (WebGL context lost)'); e.preventDefault(); });
 // An object pass fills the layers behind and in front of the funnels.
 const OBJ = fn => ({ fn, layers: ['tLayB', 'tLayF'] });
+// The farm and the plain stand still: each draws only over its measured box.
+// Cars, debris, trees, the line and the towers move or fall, so they draw whole.
+const BOX = fn => ({ ...OBJ(fn), box: true });
 // The funnel pass: its program, the noise volume, two targets for the history, and its state.
 const fun = { n: 0, prog: null, progs: {}, mode: 'tube', noise: null, A: null, B: null, w: 0, h: 0, on: false, loopT: 0, frame: 0, fresh: true, farT: 0, farDur: 0 };
 // The load line: the scene link and the noise volume; the first frame ends it.
@@ -1513,14 +1516,16 @@ try {
     // Each pass names the layers it fills: the runner draws it once for each.
     passes: [
       { fn: 'passGround', layers: ['tLayX'] }, { fn: 'passStorm', layers: ['tLayX'] },
-      ...['passFarmGround', 'passFarmHedge', 'passFarmYard', 'passFarmMill', 'passPoles', 'passWires',
-        'passPlainFence', 'passPlainBelts', 'passPlainFar', 'passPlainTrees', 'passPlainSteads'].map(OBJ),
+      ...['passFarmGround', 'passFarmHedge', 'passFarmYard', 'passFarmMill'].map(BOX), OBJ('passPoles'), OBJ('passWires'),
+      ...['passPlainFence', 'passPlainBelts', 'passPlainFar', 'passPlainTrees', 'passPlainSteads'].map(BOX),
       { fn: 'passCarLamps', layers: ['tLayG'] }, OBJ('passCarsFar'),
       ...['passInfraTall', 'passInfraLow', 'passDebris', 'passTrees', 'passCarsNear'].map(OBJ),
     ],
     glass: GLASS_STEP,
     pane: { head: PANE_HEAD, uniforms: { uNearBlur: () => (S.on.glass && drops?.ready ? nearBlur : 0) }, textures: { tDrops: () => drops?.tex() ?? null } },
     animated: true,
+    // The camera: a new view clears the measured boxes.
+    boxKey: () => [camH, focal(), yaw(), horizon()].map(v => v.toFixed(5)).join(),
     // After a load that died, the first try draws a third of the pixels.
     budget: watch.crashed ? 0.6e6 : 1.8e6,
     active: () => booted && visible && !qaHold,
