@@ -103,16 +103,16 @@ let beer = BEERS[0], fizz = 0.65;
 const act = { pour() {}, sip() {}, clear() {}, reset() {} };
 // Glass dev rows: id, label, min, max, step, start value.
 const GLASS_DEV = [
-  ['ior', 'Bend (IOR)', 1, 2, 0.01, 1.52],
-  ['lens', 'Bowl lens', 0, 6, 0.05, 1.0],
-  ['footLens', 'Foot lens', 0, 3, 0.05, 0.4],
+  ['ior', 'Bend (IOR)', 1, 2.5, 0.01, 2],
+  ['lens', 'Bowl lens', 0, 6, 0.05, 0.1],
+  ['footLens', 'Foot lens', 0, 4, 0.05, 2],
   ['clear', 'See-through', 0, 1, 0.01, 1],
-  ['frost', 'Frost', 0, 0.4, 0.005, 0.03],
-  ['fresnel', 'Fresnel', 0, 2, 0.02, 1],
-  ['refl', 'Reflections', 0, 3, 0.05, 0.9],
-  ['disp', 'Dispersion', 0, 1, 0.01, 0.3],
-  ['tint', 'Green tint', 0, 1, 0.01, 0.1],
-  ['turn', 'Studio turn', -3.14, 3.14, 0.02, 0.7],
+  ['frost', 'Frost', 0, 0.4, 0.005, 0.055],
+  ['fresnel', 'Fresnel', 0, 2, 0.02, 0.36],
+  ['refl', 'Reflections', 0, 3, 0.05, 1.15],
+  ['disp', 'Dispersion', 0, 1, 0.01, 0.8],
+  ['tint', 'Green tint', 0, 1, 0.01, 0.09],
+  ['turn', 'Studio turn', -3.14, 3.14, 0.02, -0.4],
 ];
 const glassDev = Object.fromEntries(GLASS_DEV.map(r => [r[0], r[5]]));
 let glassMat = null;

@@ -37,21 +37,20 @@ export function rimMaterial(uLamp, uGYb) {
 }
 export function glassMaterials(env, u) {
   const base = {
-    color: 0xffffff, metalness: 0, roughness: 0.03, transmission: 1, ior: 1.5, dispersion: 0.3,
-    specularIntensity: 1, envMap: env, envMapIntensity: 0.9,
+    color: 0xffffff, metalness: 0, roughness: 0.055, transmission: 1, ior: 2, dispersion: 0.8,
+    specularIntensity: 0.36, envMap: env, envMapIntensity: 1.15,
     attenuationColor: new THREE.Color(0.9, 0.97, 0.94), attenuationDistance: 6,
   };
   // Both faces draw: the far wall refracts and reflects for real, as the near wall does.
   // The thickness is the bowl's lens strength, not the wall's.
-  // Above about 1.5 it blows the lamp's glow over the whole bowl: a milky, waxy glass.
-  const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 1.0, ior: 1.52, envMapIntensity: 0.9, side: THREE.DoubleSide,
-    attenuationColor: new THREE.Color(0.9, 0.95, 0.93), attenuationDistance: 9 });
+  // Values from Tom's Dev tuning, 2026-11-29: a high IOR, a weak lens.
+  const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.1, side: THREE.DoubleSide,
+    attenuationColor: new THREE.Color(0.9, 0.95, 0.93), attenuationDistance: 10 });
   if (u) wetWall(shell, u);
   // The foot and the stem are solid, clear glass.
-  // A high thickness here samples the dark table below the foot: a brown base.
-  const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.4, envMapIntensity: 0.8, attenuationDistance: 40 });
-  // The studio turns so its softboxes lie along the bowl's left curve, not across the middle.
-  for (const m of [shell, solid]) m.envMapRotation.y = 0.7;
+  const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 2, envMapIntensity: 1.02, attenuationDistance: 44 });
+  // The studio turn sets where the softboxes lie on the bowl.
+  for (const m of [shell, solid]) m.envMapRotation.y = -0.4;
   return { shell, solid };
 }
 // The cold wall below the beer level: fog, beads and runs from the shared wet pane.
@@ -92,9 +91,12 @@ if (wgWet > 0.003) {
 // The bowl is a lens, as Snow globe's dome is: it bends the room across its whole body.
 // The bend fades at the silhouette, where a flat-screen lens smears the picture.
 float wgNdv = abs(dot(normal, normalize(vViewPosition)));
+// With no transmission the material has no thickness field.
+#ifdef USE_TRANSMISSION
 material.thickness *= pow(wgNdv, 0.6);
 // A drop is a thick lens.
-material.thickness += wgP.cover * 2.5;`)
+material.thickness += wgP.cover * 2.5;
+#endif`)
       .replace('#include <opaque_fragment>', `outgoingLight *= 1.0 - 0.7 * wgP.rim;
 // The wall seen edge-on is dark: a line inside the bright outline.
 outgoingLight *= 1.0 - 0.3 * smoothstep(0.5, 0.25, wgNdv) * smoothstep(0.06, 0.2, wgNdv);
