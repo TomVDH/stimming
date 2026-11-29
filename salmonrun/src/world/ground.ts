@@ -42,7 +42,7 @@ SUN.position.set(-8, 14, -6);
 scene.add(HEMI, SUN);
 
 const noise = createNoise2D(() => 0.37);
-const gravel = new Color(0x7d7060), stone = new Color(0x5e5c54), mud = new Color(0x3a3024);
+const gravel = new Color(0x7d7060), spawnGravel = new Color(0x8f826d), stone = new Color(0x5e5c54), mud = new Color(0x3a3024);
 const moss = new Color(0x4d6a26), deepMoss = new Color(0x34501c), duff = new Color(0x5a4532), litter = new Color(0x6b4e30);
 const c = new Color(), t = new Color();
 
@@ -148,4 +148,24 @@ export function wetAt(x: number, z: number): number {
   const xs = z + WIDTH / 2, ys = x + LENGTH / 2;
   if (xs < 0 || xs > WIDTH || ys < 0 || ys > LENGTH) return 0;
   return bed.h0[Math.min(NY - 1, Math.floor(ys / DX)) * NX + Math.min(NX - 1, Math.floor(xs / DX))];
+}
+
+// Redraws the bed in a rect after a keeper's edit, with a two-cell margin.
+// Painted spawning gravel shows paler than the creek's own bed.
+export function refreshGround(rect: { i0: number; j0: number; i1: number; j1: number }): void {
+  const i0 = Math.max(0, rect.i0 - 2), i1 = Math.min(NX - 1, rect.i1 + 2);
+  const j0 = Math.max(0, rect.j0 - 2), j1 = Math.min(NY - 1, rect.j1 + 2);
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const k = j * NX + i;
+      pos[k * 3 + 1] = bed.z[k];
+      const g = groundColour((i + 0.5) * DX, (j + 0.5) * DX, bed.z[k], bed.h0[k], bed.rock[k]);
+      if (bed.gravel[k] > 0) g.lerp(spawnGravel, 0.85);
+      col.set([g.r, g.g, g.b], k * 3);
+    }
+  }
+  geo.attributes.position.needsUpdate = true;
+  geo.attributes.color.needsUpdate = true;
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
 }

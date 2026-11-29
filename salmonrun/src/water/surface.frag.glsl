@@ -24,6 +24,7 @@ in vec2 vVel;
 in vec3 vN;
 in vec3 vWorld;
 in vec2 vCell;
+in float vGravel;
 out vec4 o;
 
 // Tannin absorbs blue first: tea in the shallows, black in the pools.
@@ -95,6 +96,8 @@ void main() {
     vec3 bed = texture(uScene, uvR).rgb * 0.6;
     vec3 T = exp(-SIGMA * path);
     vec3 under = bed * T + SCATTER * (1.0 - T);
+    // Clean spawning gravel shows pale even through the tea.
+    under = mix(under, under * 1.9 + vec3(0.03, 0.025, 0.015), vGravel * 0.7);
 
     // The surface mirror and the sun's glint on it.
     vec3 r = reflect(d, n);

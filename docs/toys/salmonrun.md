@@ -38,14 +38,15 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 3 | Fish: the school and its behaviour | Built |
 | 4 | Bank and forest; then the fine fluid and foam | Built |
 | 5 | Year clock: seasons, flow schedule, season light, Next season | Built |
-| 6 | Camera director: a shot per season, eased moves, a leap cut | Built; awaits Tom's look |
-| 7 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
+| 6 | Camera director: a shot per season, eased moves, a leap cut | Built |
+| 7 | Placing: logs, boulders, gravel in the live bed | Built; awaits Tom's look |
+| 8 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | None |
+| Top left (choice) | Piece (segments): Touch, Log, Boulder, Gravel. Locked to Touch outside summer. |
 | Bottom left (actions) | Next season (`N`): the year jumps to the next season's start |
 | Bottom right (slider) | None |
 | Key strip | None |
@@ -54,8 +55,8 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 
 | Gesture | Does |
 |---|---|
-| Click or tap | Lifts the water 5 cm at that point; a ripple runs out; fish within 2.5 m burst away |
-| Drag | Nothing |
+| Click or tap | Touch: lifts the water 5 cm, fish within 2.5 m burst away. Summer with a piece: places a boulder, gravel, or a 3 m log across the flow; on a piece placed this summer, picks it up. |
+| Drag | Summer: Log lays a log from start to end (2 to 6 m); Gravel paints as it goes |
 | Keys | `N` next season; any key wakes the page |
 | Wheel, pinch, tilt | Nothing |
 
@@ -111,6 +112,18 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 | Spring | 1.5, easing to 0.6 at the end | 8.5 h, weather 0.15 |
 
 Flood check, 2026-11-29: the solve peaked at 6.9 m³/s; the grid's side columns stayed dry; the widest wet row was 9.75 m.
+
+## Placing
+
+`keeper/edits.ts` (tested in `tests/salmonrun-edits.test.mjs`) writes pieces into the bed's height and gravel arrays; `play/place.ts` turns presses into pieces and refreshes the bed texture and the ground mesh. The solve and the fine fluid answer on their own.
+
+| Piece | Budget a year | Creek cap | In the bed |
+|---|---|---|---|
+| Log | 3 | 9 | A 0.36 m band, 0.3 m wide, along the log; a bark mesh lies on it |
+| Boulder | 6 | 18 | A 0.45 m bump, radius 0.6 m; grey stone in the ground colours |
+| Gravel | 20 m² | none | A 0.5 m disc, lifted 3 cm, marked as gravel; shows pale through the water |
+
+Refused: within 1 m of the grid edge or a step log, a boulder or gravel on dry bank, past the budget or the cap. Only this summer's pieces can be picked up. Winter floods wash painted gravel away (stage 10).
 
 ## Camera
 

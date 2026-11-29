@@ -19,6 +19,8 @@ export interface Bed {
   src: Float32Array;
   // How much of each cell is boulder, 0 to 1.
   rock: Float32Array;
+  // Spawning gravel: 1 where the keeper painted it.
+  gravel: Float32Array;
 }
 
 // A small seeded generator, so each load builds the same creek.
@@ -121,5 +123,5 @@ export function buildBed(seed = 7): Bed {
   }
   const w = 1 / (srcCells * DX * DX);
   for (let k = 0; k < src.length; k++) src[k] *= w;
-  return { z, h0, src, rock };
+  return { z, h0, src, rock, gravel: new Float32Array(NX * NY) };
 }

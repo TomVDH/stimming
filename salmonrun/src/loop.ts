@@ -1,5 +1,5 @@
-// Load order: view/director runs first.
-import './view/director.ts';
+// Load order: play/place runs first.
+import './play/place.ts';
 import { reduced, whenVisible } from '../../shared/stim.js';
 import { modelHooks, stageEl, yearHooks } from './setup.ts';
 import { DT, simTime, step } from './sim/solve.ts';

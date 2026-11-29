@@ -9,6 +9,9 @@ export type CamKey = keyof typeof CAM;
 
 // The Dev rows' hooks; view/camera, view/model and loop.ts fill them.
 export const camHooks: { set?(key: CamKey, v: number): void; copy?(): void; shot?(id: string): void } = {};
+// The bar's piece choice; play/place.ts fills it.
+export const placeHooks: { pick?(v: string): void } = {};
+
 // The bar's way into the year; loop.ts fills it.
 export const yearHooks: { next?(): void } = {};
 export const modelHooks: { view?(v: string): void; mesh?(on: boolean): void; tracers?(on: boolean): void; flow?(q: number): void } = {};
@@ -23,6 +26,12 @@ const camRow = (key: CamKey, label: string, min: number, max: number, step: numb
 export const ui = initPage({
   id: 'salmonrun',
   bar: {
+    // Piece: Touch the water, or place a log, a boulder or gravel (summer only).
+    choice: {
+      label: 'Piece', value: 'touch', display: 'segments',
+      options: [{ value: 'touch', label: 'Touch' }, { value: 'log', label: 'Log' }, { value: 'boulder', label: 'Boulder' }, { value: 'gravel', label: 'Gravel' }],
+      onPick: (v: string) => placeHooks.pick?.(v),
+    },
     // Next season: the year jumps to the start of the next one.
     actions: [{ verb: 'skip', label: 'Next season', key: 'N', onPress: () => yearHooks.next?.() }],
     // Dev: the flow model's own views, and the camera, with ?dev.
@@ -46,7 +55,9 @@ export const ui = initPage({
       { type: 'button', id: 'cam-copy', group: 'Camera', label: 'Shot line', text: 'Copy', onClick: () => camHooks.copy?.() },
     ],
     help: [
-      ['click', 'Touch the water'],
+      ['click', 'Touch the water, or place the chosen piece'],
+      ['drag', 'Lay a log, or paint gravel'],
+      ['click', 'Pick up a piece placed this summer'],
       ['n', 'Next season'],
     ],
   },

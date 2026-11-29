@@ -11,7 +11,7 @@ import { detailed } from './detail.ts';
 const noise = createNoise2D(() => 0.61);
 
 // A log along local x: length len, radius r, a little lumpy and bowed.
-function logGeometry(len: number, r: number, seed: number): BufferGeometry {
+export function logGeometry(len: number, r: number, seed: number): BufferGeometry {
   const g = new CylinderGeometry(r, r * 0.92, len, 28, Math.max(8, Math.round(len * 4)), false);
   g.rotateZ(Math.PI / 2);
   const p = g.attributes.position;
@@ -37,7 +37,7 @@ vec3 moss = mix(vec3(0.07, 0.12, 0.03), vec3(0.14, 0.2, 0.05), dNoise(P.xz * 18.
 diffuseColor.rgb = mix(bark, moss, m * MOSS);`;
 const BARK_H = '0.012 * dNoise(vec2(P.x * 1.4, atan(P.z, P.y) * 9.0)) + 0.006 * dNoise(P.xz * 20.0)';
 
-function barkMaterial(moss: number): MeshStandardMaterial {
+export function barkMaterial(moss: number): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
   m.defines = { MOSS: moss.toFixed(2) };
   detailed(m, 'local', BARK, BARK_H);
