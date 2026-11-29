@@ -1411,6 +1411,12 @@ vec2 sdRing(vec3 p) {
   float d = ringBand(p, 0.1, 0.3);
   return vec2(min(d, ringBand(p - vec3(0.008, 0.0, -0.005), 0.078, 2.1)), 0.0);
 }
+// A beet cube: a hand-cut dice, not quite square, its faces a little skewed
+// and its edges softened by the cooking.
+vec2 sdBeetCube(vec3 p) {
+  vec3 q = p + vec3(0.07 * p.y, 0.05 * p.z, -0.06 * p.x);
+  return vec2(sdRBox(q, vec3(0.041, 0.038, 0.044), 0.009) - 0.0008 * noise3(p * 60.0), 0.0);
+}
 // A carrot coin: a round cut, not quite circular, a little wider on one face,
 // with the carrot's shallow grooves round its edge.
 float coinR(vec3 p) {
@@ -1750,7 +1756,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 10: r = sdCoin(p); break;
     case 11: r = sdRing(p); break;
     case 12: r = sdBones(p); break;
-    case 13: r = vec2(sdRBox(p, vec3(0.042), 0.012), 0.0); break;
+    case 13: r = sdBeetCube(p); break;
     case 14: r = vec2(max(length(p) - 0.07, p.y - 0.018), 0.0); break;
     case 16: r = sdPotato(p, s); break;
     case 17: r = sdLeek(p, s); break;
@@ -3206,8 +3212,13 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     rough = 0.28;
     emit = lch(0.9, 0.03, 85.0) * 0.04;
   } else if (k == 13) {
-    c = lch(0.38, 0.17, 0.0) * (0.95 + 0.1 * wob);
-    rough = 0.2;
+    // Beet cube: the root's growth rings run across the cut faces, deep
+    // magenta and paler pink; one face keeps a strip of the rough skin.
+    float rg = sin(length(p.xz - vec2(0.13, 0.06)) * 240.0 + noise3(p * 30.0) * 2.0);
+    c = mix(lch(0.34, 0.17, 0.0), lch(0.5, 0.17, 355.0), smoothstep(0.3, 0.9, rg) * 0.7);
+    float skin = smoothstep(0.036, 0.042, p.z + 0.004 * noise3(p * 40.0));
+    c = mix(c, lch(0.25, 0.06, 15.0) * (0.85 + 0.25 * noise3(p * 120.0)), skin);
+    rough = mix(mix(0.16, 0.08, cook), 0.6, skin);
   } else if (k == 14) {
     c = p.y > 0.012 ? mix(lch(0.63, 0.17, 35.0), lch(0.84, 0.12, 95.0), smoothstep(0.62, 0.78, noise3(p * 60.0))) : lch(0.57, 0.21, 30.0);
     rough = 0.14;
@@ -4634,7 +4645,7 @@ const KINDS = {
   coin: { k: 10, bound: 0.09, float: 0.008, lag: 0.25, cook: 26, tint: [0.62, 0.16, 52], mass: 0.06, into: 'melt', n: 0, sq: 0.05, L: 0.08, W: 0.08 },
   ring: { k: 11, bound: 0.12, float: 0.006, lag: 0.25, cook: 30, tint: [0.76, 0.085, 90], mass: 0.06, into: 'melt', n: 0, sq: 0.05, L: 0.12, W: 0.12 },
   bones: { k: 12, bound: 0.42, float: 0.012, lag: 0.5, cook: 60, tint: [0.8, 0.02, 85], mass: 0.1, into: 'melt', n: 0, sq: 0.2, L: 0.4, W: 0.11 },
-  cube: { k: 13, bound: 0.065, float: 0.012, lag: 0.25, cook: 24, tint: [0.42, 0.19, 358], mass: 0.12, into: 'melt', n: 0, sq: 0.06, L: 0.06, W: 0.06 },
+  cube: { k: 13, bound: 0.075, float: 0.012, lag: 0.25, cook: 24, tint: [0.42, 0.19, 358], mass: 0.12, into: 'melt', n: 0, sq: 0.06, L: 0.06, W: 0.06 },
   chunk: { k: 14, bound: 0.08, float: 0.02, lag: 0.25, cook: 13, tint: [0.56, 0.19, 32], mass: 0.12, into: 'melt', n: 0, sq: 0.06, L: 0.075, W: 0.075 },
   slice: { k: 15, bound: 0.15, float: 0.008, lag: 0.3, cook: 22, tint: [0.47, 0.045, 62], mass: 0.06, into: 'melt', n: 0, sq: 0.06, L: 0.12, W: 0.12 },
   potato: { k: 16, bound: 0.2, float: 0.01, lag: 0.5, cook: 20, tint: [0.8, 0.05, 85], mass: 0.6, into: 'pcube', n: 4, sq: 0.35, L: 0.15, W: 0.11 },
