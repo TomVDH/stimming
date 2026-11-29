@@ -1379,6 +1379,17 @@ float moonH(vec3 n) {
   return h;
 }
 vec2 sdMoon(vec3 p) { return vec2((length(p) - 0.065 * (1.0 + moonH(normalize(p)))) * 0.85, 0.0); }
+// An onion ring: two thin layers of a sliced onion, one inside the other,
+// each a flat band, not quite round; the inner one sits a little off-centre.
+float ringBand(vec3 p, float R, float ph) {
+  float a = atan(p.z, p.x);
+  float r = R * (1.0 + 0.05 * sin(a * 2.0 + ph) + 0.02 * sin(a * 5.0 + ph * 2.0));
+  return extrude(abs(length(p.xz) - r) - 0.0045, p.y, 0.011, 0.003);
+}
+vec2 sdRing(vec3 p) {
+  float d = ringBand(p, 0.1, 0.3);
+  return vec2(min(d, ringBand(p - vec3(0.008, 0.0, -0.005), 0.078, 2.1)), 0.0);
+}
 // A carrot coin: a round cut, not quite circular, a little wider on one face,
 // with the carrot's shallow grooves round its edge.
 float coinR(vec3 p) {
@@ -1716,7 +1727,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 8: r = sdTomato(p, s); break;
     case 9: r = sdMush(p, s); break;
     case 10: r = sdCoin(p); break;
-    case 11: r = vec2(sdTor(p, 0.1, 0.017), 0.0); break;
+    case 11: r = sdRing(p); break;
     case 12: r = sdBones(p); break;
     case 13: r = vec2(sdRBox(p, vec3(0.042), 0.012), 0.0); break;
     case 14: r = vec2(max(length(p) - 0.07, p.y - 0.018), 0.0); break;
@@ -3155,8 +3166,14 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     // Cooked, it goes glossy and a little translucent.
     rough = mix(0.2, 0.1, cook);
   } else if (k == 11) {
-    c = lch(0.9, 0.035, 95.0);
-    rough = 0.1;
+    // Onion ring: pale cream with fine fibres across the band, brighter on
+    // the cut faces; cooked, it turns golden, glossy and see-through.
+    float a = atan(p.z, p.x);
+    c = lch(0.9, 0.035, 95.0) * (0.94 + 0.06 * sin(a * 90.0 + noise3(p * 40.0) * 3.0));
+    c = mix(c, lch(0.95, 0.02, 95.0), smoothstep(0.006, 0.01, abs(p.y)));
+    c = mix(c, lch(0.78, 0.09, 80.0), cook * 0.7);
+    rough = mix(0.22, 0.06, cook);
+    emit = lch(0.85, 0.06, 85.0) * 0.06 * cook;
   } else if (k == 12) {
     c = lch(0.9, 0.02, 85.0) * (0.93 + 0.1 * wob);
     rough = 0.3;
