@@ -316,3 +316,9 @@ Tom: keep them (2026-11-29).
 On the left pier panel, 10 cm out from the window and 6.5 cm under its top: a satin plate (2.2 by 4.4 cm), a peg that rises out from it, and a round knob 3.2 cm out from the wall. The ray meets the knob and the peg at their own depth, so the hook shifts against the wall as the head moves. The lamp above throws a soft shadow of it down the wall. A first peg of 4.5 cm read as a long stick from the seat's angle; now shorter and stouter. From the seat it sits at the left edge of a wide screen; dragging the view or leaning shows it whole. Clean console; Tom judges.
 
 Tom: keep it (2026-11-29).
+
+## Interior 3: the seat-number plate (2026-11-29)
+
+Beside the window's top-left corner, on the window's own panel (the pier sat at the screen's edge on narrow screens): a dark anodised plate 4.4 by 2.2 cm, white numerals 45 and 46 either side of a thin rule, a bevelled edge lit along its top, and a soft contact shadow under it. The lettering is a small canvas in Gabarito, the page's font. Clean console; Tom judges.
+
+Tom: keep it (2026-11-29).

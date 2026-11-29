@@ -5137,6 +5137,8 @@ const W = {
   uLamp: { value: Array.from({ length: 3 }, () => new THREE.Vector3()) },
   tPid: { value: null },
   tStamp: { value: null },
+  // The seat-number plate's lettering.
+  tSeat: { value: null },
   // tBok is the outside, gathered into bokeh discs at half resolution.
   tBok: { value: null },
   uStnK: { value: 0 },
@@ -5166,7 +5168,7 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
   uniform vec3 uEye;
   uniform vec2 uHalf;
   uniform vec3 uLamp[3];
-  uniform sampler2D tPid, tStamp, tBok;
+  uniform sampler2D tPid, tStamp, tBok, tSeat;
   uniform float uStnK, uOppL;
   uniform vec3 uPost[3], uSunW, uSunTint;
   uniform vec2 uPh;
@@ -5851,6 +5853,22 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
         }
         if (hk.x >= 0.0) col = hk;
       }
+      // The seat-number plate beside the window's top corner: dark anodised, white numerals.
+      {
+        vec2 pw = p * wm, sc = vec2(uC0.x - uHalf.x - 0.047, uC0.y + uHalf.y - 0.1) * wm;
+        float ds = sdRR(pw - sc, vec2(0.022, 0.011), 0.002), fws = max(fwidth(pw.x), 1e-6);
+        // A soft contact shadow under its lower edge.
+        col *= 1.0 - 0.25 * smoothstep(0.004, 0.0, sdRR(pw - sc + vec2(0.0, 0.0015), vec2(0.022, 0.011), 0.002));
+        if (ds < fws) {
+          vec3 pl = vec3(0.16, 0.165, 0.17) * light * 1.2;
+          // Its edge is bevelled: the top lip catches the light, the bottom one falls away.
+          float bev = smoothstep(-0.0012, 0.0, ds);
+          pl *= 1.0 + 0.6 * bev * clamp((pw.y - sc.y) / 0.011, -1.0, 1.0);
+          float ink = texture2D(tSeat, (pw - sc) / vec2(0.044, 0.022) + 0.5).a;
+          pl = mix(pl, vec3(0.88, 0.88, 0.86) * light, ink * (1.0 - bev));
+          col = mix(col, pl, smoothstep(fws, -fws, ds));
+        }
+      }
       // The stop line: flat type straight on the wall over the window, no screen.
       float top = uC0.y + uHalf.y;
       vec2 ph = uPh, pc = vec2(uC0.x, top + 0.02 + ph.y);
@@ -5924,6 +5942,26 @@ uniform vec2 uRad;
 varying vec2 vUv;
 ${BOKEH}
 void main() { gl_FragColor = vec4(bokeh(tSrc, vUv, uRad, 0.0, 0.015, 500.0, 0.3), 1.0); }`);
+// The seat-number plate: two seat numbers either side of a thin rule.
+{
+  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 128 });
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 4;
+  W.tSeat.value = t;
+  const draw = () => {
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 128);
+    g.fillStyle = '#fff';
+    g.font = '700 70px Gabarito, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('45', 66, 68);
+    g.fillText('46', 190, 68);
+    g.fillRect(126, 30, 4, 68);
+    t.needsUpdate = true;
+  };
+  draw();
+  document.fonts?.ready.then(draw);
+}
 // The maker's etching: small frosted marks in the low corner of the pane.
 {
   // Top half: the maker's stamp. Bottom half: the railway's double arrow and cross.
