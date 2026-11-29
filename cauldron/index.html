@@ -1190,19 +1190,52 @@ vec2 sdNoodles(vec3 p, float s) {
   }
   return vec2(d * 0.75, 0.0);
 }
-// A frog: head at +x, two bulging eyes, folded hind legs.
+// A frog: head at +x, two bulging eyes, folded hind legs with webbed feet.
 // s pushes the hind legs out: 0 sits, 0.012 kicks.
 vec2 sdFrog(vec3 p, float s) {
   float e = clamp(s / 0.012, 0.0, 1.0);
   vec3 q = vec3(p.x, p.y, abs(p.z));
-  float d = sdEll(p - vec3(0.0, 0.01, 0.0), vec3(0.13, 0.08, 0.105));
-  d = smin(d, sdEll(p - vec3(0.1, 0.03, 0.0), vec3(0.08, 0.055, 0.085)), 0.04);
-  vec3 kn = vec3(-0.11 - 0.06 * e, -0.005, 0.11 - 0.03 * e), ft = vec3(-0.02 - 0.2 * e, -0.02, 0.13 - 0.06 * e);
-  float lg = min(sdCap(q, vec3(-0.04, 0.0, 0.08), kn, 0.03), sdCap(q, kn, ft, 0.018));
-  lg = smin(lg, sdEll(q - ft, vec3(0.045, 0.01, 0.035)), 0.015);
-  lg = min(lg, sdCap(q, vec3(0.07, -0.01, 0.07), vec3(0.11, -0.03, 0.11), 0.014));
+  // A pear of a body, wide at the hips, and a broad head with a blunt snout.
+  float d = sdEll(p - vec3(-0.015, 0.01, 0.0), vec3(0.13, 0.06, 0.092));
+  d = smin(d, sdEll(p - vec3(-0.075, 0.006, 0.0), vec3(0.065, 0.052, 0.1)), 0.05);
+  // A wedge of a head that narrows to the snout.
+  d = smin(d, sdEll(p - vec3(0.1, 0.022, 0.0), vec3(0.075, 0.04, 0.08)), 0.04);
+  d = smin(d, sdEll(p - vec3(0.16, 0.016, 0.0), vec3(0.035, 0.024, 0.04)), 0.035);
+  // Two raised folds run down the back.
+  d = smin(d, sdCap(q, vec3(-0.08, 0.055, 0.045), vec3(0.08, 0.058, 0.04), 0.006), 0.014);
+  // A wide mouth line round the snout.
+  d += 0.0025 * exp(-pow((p.y - 0.012) / 0.003, 2.0)) * smoothstep(0.06, 0.11, p.x);
+  // Hind legs: thigh, shin, then a long foot that ends in four webbed toes.
+  // Sitting, the leg folds in a Z: the knee forward, the heel back by the hip, the foot forward.
+  vec3 hip = vec3(-0.075, 0.0, 0.065);
+  vec3 kn = mix(vec3(0.0, -0.008, 0.125), vec3(-0.17, -0.005, 0.1), e);
+  vec3 hl = mix(vec3(-0.1, -0.014, 0.13), vec3(-0.26, -0.01, 0.075), e);
+  vec3 tb = mix(vec3(-0.02, -0.02, 0.155), vec3(-0.32, -0.015, 0.065), e);
+  float lg = min(sdRCone(q, hip, kn, 0.028, 0.017), sdRCone(q, kn, hl, 0.016, 0.01));
+  lg = smin(lg, sdRCone(q, hl, tb, 0.009, 0.006), 0.008);
+  vec3 fd = normalize(tb - hl);
+  vec3 sdv = normalize(cross(fd, vec3(0.0, 1.0, 0.0)));
+  float toes = 9.0;
+  for (int i = 0; i < 4; i++) {
+    float a = (float(i) - 1.5) * 0.32;
+    vec3 tip = tb + (fd * cos(a) + sdv * sin(a)) * (0.035 + 0.01 * float(i == 2));
+    toes = min(toes, min(sdCap(q, tb, tip, 0.004), length(q - tip) - 0.0065));
+  }
+  // The webbing: a thin sheet between the toes.
+  vec3 w = q - tb - fd * 0.02;
+  float web = sdEll(vec3(dot(w, fd), w.y, dot(w, sdv)), vec3(0.022, 0.003, 0.028));
+  lg = smin(lg, min(toes, web), 0.006);
+  // Front legs with three short fingers.
+  vec3 sh = vec3(0.07, -0.01, 0.07), el = vec3(0.1, -0.03, 0.1), hd = vec3(0.14, -0.035, 0.095);
+  lg = min(lg, min(sdCap(q, sh, el, 0.014), sdCap(q, el, hd, 0.011)));
+  for (int i = 0; i < 3; i++) {
+    vec3 ft = hd + vec3(0.022 * cos((float(i) - 1.0) * 0.5), 0.0, 0.022 * sin((float(i) - 1.0) * 0.5));
+    lg = min(lg, min(sdCap(q, hd, ft, 0.0035), length(q - ft) - 0.0055));
+  }
   d = smin(d, lg, 0.02);
-  float ey = length(q - vec3(0.115, 0.085, 0.048)) - 0.036;
+  // Lids hood the eyes from above.
+  d = smin(d, sdEll(q - vec3(0.112, 0.062, 0.046), vec3(0.032, 0.02, 0.028)), 0.012);
+  float ey = length(q - vec3(0.118, 0.06, 0.05)) - 0.024;
   return ey < d ? vec2(ey, 1.0) : vec2(d, 0.0);
 }
 // The candle's top: s burns it down to about half.
@@ -2909,13 +2942,26 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     rough = 0.2;
   } else if (k == 25) {
     // Frog: wet green skin with dark spots, a pale belly, gold eyes.
+    vec3 fq = vec3(p.x, p.y, abs(p.z));
     c = lch(0.55, 0.16, 140.0) * (0.92 + 0.12 * wob);
-    c = mix(c, lch(0.34, 0.1, 152.0), smoothstep(0.55, 0.6, noise3(p * 34.0 + sd)) * 0.85);
+    // Irregular dark blotches with paler rims, and a pale stripe down the spine.
+    float bl = noise3(p * vec3(22.0, 30.0, 26.0) + sd);
+    c = mix(c, lch(0.66, 0.14, 128.0), smoothstep(0.5, 0.55, bl) * 0.5);
+    c = mix(c, lch(0.3, 0.09, 152.0), smoothstep(0.58, 0.63, bl) * 0.9);
+    c = mix(c, lch(0.72, 0.12, 120.0), smoothstep(0.008, 0.0, abs(p.z)) * step(0.03, p.y) * 0.6);
+    // The back folds are a paler gold-green.
+    c = mix(c, lch(0.7, 0.13, 115.0), smoothstep(0.011, 0.004, length(vec2(fq.z - 0.043, fq.y - 0.057))) * step(abs(p.x), 0.09));
+    // Dark bands across the legs.
+    float leg = smoothstep(0.09, 0.105, fq.z) * step(fq.y, 0.015);
+    c = mix(c, lch(0.3, 0.08, 150.0), leg * smoothstep(0.5, 0.85, sin((fq.x * 1.3 + fq.z) * 110.0)) * 0.7);
+    // A brown ear disc behind each eye, and a dark mouth line.
+    c = mix(c, lch(0.42, 0.07, 60.0), smoothstep(0.015, 0.011, length(fq - vec3(0.075, 0.045, 0.072))));
+    c *= 1.0 - 0.5 * exp(-pow((p.y - 0.012) / 0.003, 2.0)) * smoothstep(0.06, 0.11, p.x);
     c = mix(c, lch(0.86, 0.07, 105.0), smoothstep(-0.01, -0.04, p.y));
     rough = 0.16;
     if (m > 0.5) {
       // A gold eye with a wide black slit that looks up and forward.
-      vec3 q = normalize(vec3(p.x, p.y, abs(p.z)) - vec3(0.115, 0.085, 0.048));
+      vec3 q = normalize(vec3(p.x, p.y, abs(p.z)) - vec3(0.118, 0.06, 0.05));
       vec3 lk = normalize(vec3(0.75, 0.6, 0.28));
       float a = dot(q, lk);
       vec3 sd2 = normalize(cross(lk, vec3(0.0, 1.0, 0.0)));
