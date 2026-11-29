@@ -15,7 +15,7 @@ import { LIGHT } from './glsl.js';
 import { fruitSound } from './sound.js';
 import { gestureLimits, isFlick } from './gesture.js';
 import { resolveCompoundPair } from './piece-physics.js';
-import { makeFruitTray } from './tray.js';
+import { fruitPreview } from './tray.js';
 mark('libs');
 
 const ID = 'fruit';
@@ -70,7 +70,10 @@ const st = {
 const ui = initPage({ id: ID, bar: {
   choice: {
     label: 'Fruit', value: F.id,
-    options: FRUITS.map((f, i) => ({ value: f.id, label: f.label, ...(i < 10 ? { key: String((i + 1) % 10) } : {}) })),
+    // The list opens the shared Bar v3 ribbon tray; each fruit turns in its tile.
+    ribbon: true,
+    options: FRUITS.map((f, i) => ({ value: f.id, label: f.label, ...(i < 10 ? { key: String((i + 1) % 10) } : {}),
+      size: 1, preview: fruitPreview(f.id), aria: i < 10 ? `${f.label}, key ${(i + 1) % 10}` : f.label })),
     onPick: v => { swap(v); touch(); },
   },
   actions: [
@@ -99,7 +102,6 @@ const ui = initPage({ id: ID, bar: {
     ['space', 'Space slices or joins cleanly; F tosses the last-touched open piece; 1 to 0 pick a fruit'],
   ],
 } });
-const fruitTray = makeFruitTray(stage.closest('.stim-frame') || stage.parentElement, FRUITS, () => st.swapTo ?? F.id, id => { swap(id); touch(); });
 const flickAction = ui.action('flick');
 const sliceChip = document.querySelector('.s2-chip[aria-keyshortcuts="Space"]');
 function syncActions() {
@@ -318,7 +320,6 @@ function swap(id) {
   st.swapTo = id;
   save('pick', id);
   ui.choice?.set(id);
-  fruitTray.sync();
   if (frozen || !started) { build(FRUITS.find(f => f.id === id)); st.swapTo = null; st.rollX = st.rollV = 0; return; }
   st.rollV = Math.min(st.rollV, -2);
 }

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-29T04:51:39Z
-updated_at: 2026-11-29T05:21:25Z
+updated_at: 2026-11-29T05:31:45Z
 parent: stimming-a5rs
 ---
 
@@ -17,7 +17,7 @@ Standardize tray menus in the Signal design language. Lift Star Chart's ribbon i
 - [x] Port Star Chart, no visual change; Tom's look
 - [x] Port Sorting (drop focus ring on arrows); Tom's look
 - [x] Port Cauldron (honour group); Tom's look
-- [ ] Port Fruit (drop hardcoded picked colour, unused tray-glyphs.js); Tom's look
+- [x] Port Fruit (drop hardcoded picked colour, unused tray-glyphs.js); Tom's look
 - [ ] Port Pop field (drop opaque box, 1px borders, hardcoded picked colour); Tom's look
 - [ ] Remove the .sg-pick stopImmediatePropagation hack in all four
 

@@ -119,7 +119,7 @@ actions: [{ verb: 'star', label, tray: {
 - The tray is built once and outlives a bar draw: its scroll and open state hold.
 - A tray closed by any input returns focus to the stage.
 - The toy styles only its own preview, such as Star Chart's glyph colour. It never restyles the tray.
-- Star Chart, Sorting and Cauldron are on it. Fruit and Pop field still draw their own trays from a `.sg-pick` click hack. Each moves to the shared tray in its own change.
+- Star Chart, Sorting, Cauldron and Fruit are on it. Pop field still draws its own tray from a `.sg-pick` click hack; it moves in its own change.
 
 ## Open
 
