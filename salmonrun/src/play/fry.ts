@@ -27,6 +27,11 @@ mesh.frustumCulled = false;
 scene.add(mesh);
 const tint = new Color();
 for (let k = 0; k < MAX; k++) mesh.setColorAt(k, tint.setScalar(0.8 + Math.random() * 0.4));
+// Every fry starts hidden; a fresh instance would be a 1 m sphere at the origin.
+{
+  const hide = new Matrix4().makeScale(0, 0, 0);
+  for (let k = 0; k < MAX; k++) mesh.setMatrixAt(k, hide);
+}
 
 const ci = (z: number): number => (z + WIDTH / 2) / DX;
 const cj = (x: number): number => (x + LENGTH / 2) / DX;
