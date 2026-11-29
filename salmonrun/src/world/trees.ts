@@ -1,7 +1,7 @@
 // Load order: world/ferns runs first.
 import './ferns.ts';
 import { Color, CylinderGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
-import { onLeave, scene } from '../setup.ts';
+import { DECOR, onLeave, scene } from '../setup.ts';
 import { mulberry } from '../sim/bed.ts';
 import { groundAt, wetAt } from './ground.ts';
 import { detailed } from './detail.ts';
@@ -60,6 +60,6 @@ SPOTS.forEach(([x, z, r], k) => {
   trunks.setMatrixAt(k, m);
   trunks.setColorAt(k, c.copy(rnd() < 0.6 ? cedar : hemlock).multiplyScalar(0.85 + rnd() * 0.3));
 });
-scene.add(trunks);
+if (DECOR) scene.add(trunks);
 
 onLeave(() => { geo.dispose(); mat.dispose(); trunks.dispose(); });

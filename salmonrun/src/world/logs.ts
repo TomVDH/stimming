@@ -4,7 +4,7 @@ import {
   BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3,
 } from 'three';
 import { createNoise2D } from 'simplex-noise';
-import { onLeave, scene } from '../setup.ts';
+import { DECOR, onLeave, scene } from '../setup.ts';
 import { DX, LENGTH, NX, STEP_LOGS, WIDTH, logSag } from '../sim/bed.ts';
 import { bed } from '../sim/solve.ts';
 import { groundAt } from './ground.ts';
@@ -157,7 +157,7 @@ const NURSE: [number, number, number, number, number][] = [
   [12, -13, -0.4, 9, 0.6],
   [-17, 7.5, 0.9, 7, 0.45],
 ];
-NURSE.forEach(([x, z, yaw, len, r], n) => {
+if (DECOR) NURSE.forEach(([x, z, yaw, len, r], n) => {
   const log = new Mesh(logGeometry(len, r, 40 + n * 10), nurseMat);
   log.position.set(x, groundAt(x, z) + r * 0.45, z);
   log.rotation.y = yaw;

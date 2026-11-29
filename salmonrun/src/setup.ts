@@ -21,6 +21,9 @@ export const modelHooks: { view?(v: string): void; mesh?(on: boolean): void; tra
 
 // The first discharge in cubic metres per second.
 export const FLOW = 2;
+// Trees, ferns, nurse logs and the bear stay off while the creek's look is worked on.
+// Tom, 2026-11-29: "take off decor -- lets just keep the creek".
+export const DECOR = false;
 
 // One Dev slider for the camera.
 const camRow = (key: CamKey, label: string, min: number, max: number, step: number) =>

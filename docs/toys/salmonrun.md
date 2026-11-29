@@ -22,6 +22,9 @@ Chum and pink salmon hold and push upstream. A bear walks in, rarely.
 The light moves through the day; mist and rain come and go.
 A 2D shallow-water solve, as in a river model, drives the water and the fish.
 
+> [!note] Decor is off
+> Tom, 2026-11-29: "take off decor -- lets just keep the creek". `DECOR` in `src/setup.ts` is false: no trees, ferns, nurse logs or bear until the water looks right. The vision gets redone after that.
+
 ## Rules
 
 - Tom's choices, 2026-11-29: scenic river, a real flow solve, statement piece. Later the same day: a stream keeper's year, with a camera that moves with the story (see the plans).

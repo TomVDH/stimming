@@ -3,7 +3,7 @@ import './logs.ts';
 import {
   BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3,
 } from 'three';
-import { onLeave, scene } from '../setup.ts';
+import { DECOR, onLeave, scene } from '../setup.ts';
 import { mulberry } from '../sim/bed.ts';
 import { groundAt, wetAt } from './ground.ts';
 
@@ -89,6 +89,6 @@ for (let t = 0; t < 4000 && n < COUNT; t++) {
   n++;
 }
 ferns.count = n;
-scene.add(ferns);
+if (DECOR) scene.add(ferns);
 
 onLeave(() => { ferns.geometry.dispose(); mat.dispose(); ferns.dispose(); });

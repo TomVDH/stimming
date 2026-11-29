@@ -1,6 +1,7 @@
 // Load order: bear/rig runs first.
 import './rig.ts';
 import { reduced } from '../../../shared/stim.js';
+import { DECOR } from '../setup.ts';
 import { DX, LENGTH, WIDTH } from '../sim/bed.ts';
 import { bed, field, sample, touch } from '../sim/solve.ts';
 import type { YearState } from '../keeper/year.ts';
@@ -60,7 +61,7 @@ export function stepBear(dt: number, s: YearState): void {
   if (s.season !== 'fall') { visited = false; since = -1; if (phase !== 'away' && phase !== 'out') phase = 'out'; }
   if (phase === 'away') {
     rig.root.visible = false;
-    if (visited || reduced() || s.season !== 'fall') return;
+    if (!DECOR || visited || reduced() || s.season !== 'fall') return;
     const dead = fish.find(f => f.mode === 'dead');
     if (!dead) return;
     since = since < 0 ? 0 : since + dt;
