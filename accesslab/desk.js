@@ -65,9 +65,14 @@ const desk = {
   config, items, byId, keep, words, toast, esc, download, $,
   /** @returns {any} */ get item() { return byId[state.id]; },
   /** Opens an item, and a tab when given. @param {string} id @param {string} [tab] */
-  go(id, tab) { if (!byId[id]) return; state.id = id; if (tab) state.tab = tab; draw(); },
-  /** Redraws the tab words and the strip dots, after a panel saves. */
-  refresh() { drawTabs(); drawStrip(); },
+  go(id, tab) { if (!byId[id]) return; seen.delete(state.id); state.id = id; if (tab) state.tab = tab; draw(); },
+  /** Redraws the tab words and the strip dots, after a panel saves. @param {'all'} [scope] */
+  refresh(scope) {
+    // A save marks only the open item; 'all' marks every item.
+    if (scope === 'all') seen.clear(); else seen.delete(state.id);
+    drawTabs(); drawFilter();
+    if (state.filter === 'todo') drawStrip(); else markStrip();
+  },
   /** The YAML of one item: every panel's part. @param {string} id */
   yamlOf(id) {
     const item = byId[id], out = /** @type {any} */ ({ id, name: item.name, group: item.group });
@@ -75,8 +80,16 @@ const desk = {
     return out;
   },
   /** True when any panel holds work for the item. @param {string} id */
-  touched(id) { const y = desk.yamlOf(id); return panels.some(p => y[p.id]); },
+  touched(id) {
+    let t = seen.get(id);
+    if (t === undefined) { const y = desk.yamlOf(id); t = panels.some(p => y[p.id]); seen.set(id, t); }
+    return t;
+  },
 };
+/** The touched flag per item; refresh() clears it. @type {Map<string, boolean>} */
+const seen = new Map();
+// Another tab can change any item.
+addEventListener('storage', () => seen.clear());
 /** @typedef {typeof desk} Desk */
 
 for (const p of panels) await p.setup?.(desk);
@@ -94,6 +107,18 @@ function drawFilter() {
 function drawStrip() {
   const list = items.filter(i => state.filter === 'all' || (state.filter === 'todo' ? !desk.touched(i.id) : i.group === state.filter));
   $('strip').innerHTML = list.map((it, n) => `${n && list[n - 1].group !== it.group ? '<span class="gap"></span>' : ''}<button type="button" class="${it.group === 'unlisted' ? 'un' : ''}${desk.touched(it.id) ? ' touched' : ''}" data-id="${it.id}" title="${esc(it.name)}" aria-label="${esc(it.name)}" aria-current="${it.id === state.id}">${it.emblem ? `<i style="--em: url(${config.root}${it.emblem})"></i>` : '<span class="nil"></span>'}</button>`).join('');
+  centreStrip();
+}
+/** Sets the touched and current marks without a rebuild. */
+function markStrip() {
+  for (const b of /** @type {NodeListOf<HTMLElement>} */ ($('strip').querySelectorAll('button[data-id]'))) {
+    const id = /** @type {string} */ (b.dataset.id);
+    b.classList.toggle('touched', desk.touched(id));
+    b.setAttribute('aria-current', String(id === state.id));
+  }
+}
+/** Scrolls the current item to the middle of the strip. */
+function centreStrip() {
   const cur = /** @type {HTMLElement | null} */ ($('strip').querySelector('[aria-current="true"]'));
   // The rail strip scrolls down; the inline strip scrolls across.
   if (cur) Object.assign($('strip'), { scrollLeft: cur.offsetLeft - $('strip').clientWidth / 2, scrollTop: cur.offsetTop - $('strip').offsetTop - $('strip').clientHeight / 2 });
@@ -133,7 +158,10 @@ function draw() {
   u.searchParams.set('toy', state.id);
   u.searchParams.set('tab', state.tab);
   history.replaceState(null, '', u);
-  drawFilter(); drawStrip(); drawHead(); drawTabs(); drawPanel();
+  drawFilter();
+  // The strip rebuilds only when its list changes.
+  if (state.filter === 'todo' || !$('strip').firstElementChild) drawStrip(); else { markStrip(); centreStrip(); }
+  drawHead(); drawTabs(); drawPanel();
 }
 
 /* ---------- input ---------- */

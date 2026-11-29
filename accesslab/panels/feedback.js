@@ -446,7 +446,8 @@ async function probeSaved() {
   const found = [...listing.matchAll(/href="([\w-]+)\.json"/g)].map(m => m[1]).filter(id => toys[id]);
   await Promise.all(found.map(async id => { const r = await load(`../docs/inventory/${id}.json`, 'json'); if (r) saved[id] = r; }));
   for (const id of ids) state[id] = store.get(id) && !isSame(id) ? 'draft' : saved[id] ? 'saved' : undefined;
-  renderList();
+  // The saved files change many items at once.
+  desk?.refresh('all');
 }
 
 // ---- List. ----
