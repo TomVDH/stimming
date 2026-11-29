@@ -152,7 +152,7 @@ const U = {
   uLevel: { value: 0 }, uTop: { value: 0 }, uSlope: { value: new THREE.Vector2() }, uG2W: { value: new THREE.Matrix4() }, uHaze: { value: 0 }, uSurge: { value: 0 }, uClear: { value: 0 }, uCloud: { value: null }, uCloudK: { value: new THREE.Vector4(5, 0, 1, 0) }, uPlumeZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   uLace: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
 };
-let glassLip = null, glassBack = null, glassMask = null, glassFoot = null, glassHull = null, glassRim = null, glassPrint = null, glassLace = null;
+let glassBack = null, glassMask = null, glassFoot = null, glassHull = null, glassRim = null, glassPrint = null, glassLace = null;
 // Uniforms for the prints, the lacing and the wet wall.
 let glassU = null;
 // Material flags: draw only inside the glass's silhouette.
@@ -185,24 +185,34 @@ function glassGeometry(pts, prof) {
   P.push(new THREE.Vector2(0.001, glass.ybot));
   return new THREE.LatheGeometry(P, 160);
 }
-// The bowl as a thin shell: up the outer wall from the bowl floor, down the inner wall.
+// The glass is one closed solid, cut in two at the bowl floor's height.
+// The bowl: up the outer wall, over a round rim, down the inner wall to the axis.
 function shellGeometry(pts, prof) {
-  const P = [], H = pts[pts.length - 1][0], dy = GMAX / NP;
-  for (const [y, r] of pts) if (y >= glass.ybot) P.push(new THREE.Vector2(Math.max(r, 0.001), y));
-  for (let i = Math.floor(H / dy) - 1; i > 0; i -= 2) {
-    const y = (i + 0.5) * dy, ri = prof[i * 4 + 1];
-    if (ri <= 0) break;
-    P.push(new THREE.Vector2(ri, y));
+  const P = [], H = pts[pts.length - 1][0], dy = GMAX / NP, yb = glass.ybot;
+  // The rim is a half circle as wide as the wall.
+  const w0 = outlineR(pts, H) - glass.ri(H - 0.1);
+  const yc = H - w0 / 2, ro = outlineR(pts, yc), ri = glass.ri(yc);
+  const cx = (ro + ri) / 2, rr = (ro - ri) / 2;
+  P.push(new THREE.Vector2(outlineR(pts, yb), yb));
+  for (const [y, r] of pts) if (y > yb && y < yc) P.push(new THREE.Vector2(Math.max(r, 0.001), y));
+  for (let k = 0; k <= 12; k++) {
+    const a = k / 12 * Math.PI;
+    P.push(new THREE.Vector2(cx + rr * Math.cos(a), yc + rr * Math.sin(a)));
   }
-  P.push(new THREE.Vector2(0.001, glass.ybot));
+  for (let i = Math.floor(yc / dy) - 1; i > 0; i -= 2) {
+    const y = (i + 0.5) * dy, r = prof[i * 4 + 1];
+    if (r <= 0) break;
+    P.push(new THREE.Vector2(r, y));
+  }
+  P.push(new THREE.Vector2(0.001, yb));
   return new THREE.LatheGeometry(P, 160);
 }
 // The foot, the stem and the bowl's base: solid glass below the bowl floor.
+// It closes under the foot and meets the bowl's first ring with no gap.
 function footGeometry(pts) {
-  const P = [];
-  // It stops a little under the bowl floor and stays open on top.
-  // A cap here lies in the shell's floor and fights it for depth.
-  for (const [y, r] of pts) if (y <= glass.ybot - 0.04) P.push(new THREE.Vector2(Math.max(r, 0.001), y));
+  const P = [new THREE.Vector2(0.001, 0)], yb = glass.ybot;
+  for (const [y, r] of pts) if (y < yb) P.push(new THREE.Vector2(Math.max(r, 0.001), y));
+  P.push(new THREE.Vector2(outlineR(pts, yb), yb));
   return new THREE.LatheGeometry(P, 160);
 }
 // A unit beer or foam body: wall rings by height fraction, and a cap by radial fraction.
@@ -643,10 +653,6 @@ function build() {
   glassFoot = new THREE.Mesh(new THREE.BufferGeometry(), gm.solid);
   glassHull = new THREE.BufferGeometry();
   top.add(glassFoot);
-  // The lip: a round bead of solid glass on the rim.
-  glassLip = new THREE.Mesh(new THREE.BufferGeometry(), gm.lip);
-  glassLip.rotation.x = Math.PI / 2;
-  top.add(glassLip);
   // The rim shell: the outer wall again, a little larger, drawn additively.
   glassRim = new THREE.Mesh(new THREE.BufferGeometry(), rimMaterial(U.uLamp, U.uGYb));
   glassRim.scale.set(1.004, 1, 1.004);
@@ -1011,12 +1017,6 @@ function setBeer(id) {
   glassHull.dispose();
   glassMesh.geometry = shellGeometry(G.outline, glass.prof);
   glassFoot.geometry = footGeometry(G.outline);
-  {
-    const ro = G.outline[G.outline.length - 1][1], ri = glass.ri(glass.h - 0.1);
-    glassLip.geometry.dispose();
-    glassLip.geometry = new THREE.TorusGeometry((ro + ri) / 2, Math.max((ro - ri) * 0.62, 0.07), 12, 160);
-    glassLip.position.y = glass.h;
-  }
   glassHull = glassGeometry(G.outline, glass.prof);
   glassBack.geometry = glassHull;
   glassRim.geometry.dispose();
@@ -1468,7 +1468,7 @@ markReady();
 wake();
 // Dev, under ?rec: beerRec.start(step, count) records the glass by the toy's own clock,
 // twelve frames to a sheet (wide: the whole frame, for the bottle); beerRec.show(page) lays a sheet over the page; beerRec.hide().
-rec = new URLSearchParams(location.search).has('rec') ? window.beerRec = { get mesh() { return { glassMesh, glassFoot, glassLip, render }; }, on: false, pages: [], n: 0, next: 0, t0: 0, step: 0.5, max: 48, start(step = 0.5, max = 48, wide = false) { Object.assign(this, { on: true, pages: [], n: 0, next: 0, t0: time, step, max, wide }); document.getElementById('beer-rec')?.remove(); }, tick() { const t = time - this.t0; if (t < this.next) return; this.next += this.step; const TW = 200, TH = 250, per = 12; if (this.n % per === 0) { const c = document.createElement('canvas'); c.width = TW * 4; c.height = TH * 3; this.pages.push(c); } const pg = this.pages[this.pages.length - 1], g = pg.getContext('2d'), k = this.n % per; const R = box.xmax + 0.8, a = new THREE.Vector3(-R, glass.h + 1.2, 0).project(camera), b = new THREE.Vector3(R, glass.ybot - 0.8, 0).project(camera); const W = canvas.width, H = canvas.height; let x0 = (Math.min(a.x, b.x) * 0.5 + 0.5) * W, x1 = (Math.max(a.x, b.x) * 0.5 + 0.5) * W, y0 = (0.5 - Math.max(a.y, b.y) * 0.5) * H, y1 = (0.5 - Math.min(a.y, b.y) * 0.5) * H; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = Math.max(y1 - y0, (x1 - x0) * TH / TW) * 0.56, hw = hh * TW / TH; if (this.wide) g.drawImage(canvas, 0, 0, W, H, (k % 4) * TW, Math.floor(k / 4) * TH, TW, Math.min(TH, TW * H / W)); else g.drawImage(canvas, cx - hw, cy - hh, hw * 2, hh * 2, (k % 4) * TW, Math.floor(k / 4) * TH, TW, TH); g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(t.toFixed(2) + ' s', (k % 4) * TW + 6, Math.floor(k / 4) * TH + 16); this.n++; if (this.n >= this.max) this.on = false; }, show(i) { document.getElementById('beer-rec')?.remove(); const c = this.pages[i]; if (!c) return 'none'; c.id = 'beer-rec'; c.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:99999'; document.body.appendChild(c); return this.pages.length; }, hide() { document.getElementById('beer-rec')?.remove(); } } : null;
+rec = new URLSearchParams(location.search).has('rec') ? window.beerRec = { get mesh() { return { glassMesh, glassFoot, render }; }, on: false, pages: [], n: 0, next: 0, t0: 0, step: 0.5, max: 48, start(step = 0.5, max = 48, wide = false) { Object.assign(this, { on: true, pages: [], n: 0, next: 0, t0: time, step, max, wide }); document.getElementById('beer-rec')?.remove(); }, tick() { const t = time - this.t0; if (t < this.next) return; this.next += this.step; const TW = 200, TH = 250, per = 12; if (this.n % per === 0) { const c = document.createElement('canvas'); c.width = TW * 4; c.height = TH * 3; this.pages.push(c); } const pg = this.pages[this.pages.length - 1], g = pg.getContext('2d'), k = this.n % per; const R = box.xmax + 0.8, a = new THREE.Vector3(-R, glass.h + 1.2, 0).project(camera), b = new THREE.Vector3(R, glass.ybot - 0.8, 0).project(camera); const W = canvas.width, H = canvas.height; let x0 = (Math.min(a.x, b.x) * 0.5 + 0.5) * W, x1 = (Math.max(a.x, b.x) * 0.5 + 0.5) * W, y0 = (0.5 - Math.max(a.y, b.y) * 0.5) * H, y1 = (0.5 - Math.min(a.y, b.y) * 0.5) * H; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = Math.max(y1 - y0, (x1 - x0) * TH / TW) * 0.56, hw = hh * TW / TH; if (this.wide) g.drawImage(canvas, 0, 0, W, H, (k % 4) * TW, Math.floor(k / 4) * TH, TW, Math.min(TH, TW * H / W)); else g.drawImage(canvas, cx - hw, cy - hh, hw * 2, hh * 2, (k % 4) * TW, Math.floor(k / 4) * TH, TW, TH); g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(t.toFixed(2) + ' s', (k % 4) * TW + 6, Math.floor(k / 4) * TH + 16); this.n++; if (this.n >= this.max) this.on = false; }, show(i) { document.getElementById('beer-rec')?.remove(); const c = this.pages[i]; if (!c) return 'none'; c.id = 'beer-rec'; c.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:99999'; document.body.appendChild(c); return this.pages.length; }, hide() { document.getElementById('beer-rec')?.remove(); } } : null;
 document.fonts.ready.then(() => { drawLabel(beer); uploadLabel(); if (logoG) drawLogo(beer, logoG); live(); });
 
 canvas.addEventListener('pointerdown', down);

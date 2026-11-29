@@ -50,10 +50,9 @@ export function glassMaterials(env, u) {
   // The foot and the stem are solid, clear glass.
   // A high thickness here samples the dark table below the foot: a brown base.
   const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.4, envMapIntensity: 0.8, attenuationDistance: 40 });
-  const lip = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.5, envMapIntensity: 1.1 });
   // The studio turns so its softboxes lie along the bowl's left curve, not across the middle.
-  for (const m of [shell, solid, lip]) m.envMapRotation.y = 0.7;
-  return { shell, solid, lip };
+  for (const m of [shell, solid]) m.envMapRotation.y = 0.7;
+  return { shell, solid };
 }
 // The cold wall below the beer level: fog, beads and runs from the shared wet pane.
 // The drops bend the normal, so the real refraction and the studio show them.
