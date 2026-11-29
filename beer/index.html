@@ -493,6 +493,8 @@ function drawLogo(b, G) {
 const labCanvas = document.createElement('canvas');
 labCanvas.width = 1024;
 labCanvas.height = 512;
+// Real label art per beer (Duvel Moortgat's labels, from Tom).
+const LABEL_ART = { duvel: { front: './tex/duvel-label-front.jpg', back: './tex/duvel-label-back.jpg' } };
 function drawLabel(b) {
   const c = labCanvas.getContext('2d'), W = 1024, H = 512, L = b.label;
   const [bg, ink, acc = ink, acc2 = acc] = L.colours.length ? L.colours : ['#f2ece0', '#1a1a1a'];
@@ -509,6 +511,27 @@ function drawLabel(b) {
   };
   c.textAlign = 'center';
   c.textBaseline = 'middle';
+  const art = LABEL_ART[b.id];
+  if (art) {
+    // The real labels: the front faces the camera (u 0.5), the back sits opposite.
+    if (!art.pics) {
+      art.pics = [art.front, art.back].map(src => { const im = new Image(); im.onload = () => { if (beer === b) drawLabel(b); }; im.src = src; return im; });
+    }
+    const [fr, bk] = art.pics;
+    // Canvas px per cm: across, the bottle's circumference; down, the label band.
+    const circ = 2 * Math.PI * (b.bottle.r || 3.4), labH = b.bottle.lab[1] - b.bottle.lab[0];
+    const kx = W / circ, ky = bh / labH, gap = 16;
+    if (fr.complete && fr.naturalWidth) {
+      const hh = bh * 0.94, ww = hh / ky * (fr.naturalWidth / fr.naturalHeight) * kx;
+      c.drawImage(fr, W / 2 - ww / 2, top + (bh - hh) / 2, ww, hh);
+      if (bk.complete && bk.naturalWidth) {
+        const bw = W - ww - 2 * gap, bhh = Math.min(bw / kx / (bk.naturalWidth / bk.naturalHeight) * ky, bh);
+        // The back label wraps the seam at u 0: half at each end of the canvas.
+        c.drawImage(bk, -bw / 2, top + (bh - bhh) / 2, bw, bhh);
+        c.drawImage(bk, W - bw / 2, top + (bh - bhh) / 2, bw, bhh);
+      }
+    }
+  } else {
   c.save();
   c.beginPath();
   const x0 = W * 0.22, x1 = W * 0.78;
@@ -549,6 +572,7 @@ function drawLabel(b) {
   text(b.style.toUpperCase(), W / 2, ty + bh * 0.24, tw * 0.9, 22, 600, small);
   text(`${b.abv}% VOL`, W / 2, ty + bh * 0.33, tw * 0.6, 20, 600, small);
   c.restore();
+  }
   // The neck band.
   c.fillStyle = L.shape === 'printed' ? acc : acc === ink ? bg : acc;
   c.fillRect(W * 0.28, 0, W * 0.44, H * 0.26);
