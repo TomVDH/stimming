@@ -6690,11 +6690,12 @@ function loadClips(ac) {
   return clipLoad;
 }
 // The recording bus: background level and a warm tilt.
-// Last comes the compartment door: shut, it muffles the ride; open, the sound clears and lifts.
-const DOOR_SHUT = 3000, DOOR_OPEN = 16000;
+// Last comes the compartment door: shut, the ride sits low, muffled and narrow.
+// Open, the sound clears, lifts and spreads wide.
+const DOOR_SHUT = 1800, DOOR_OPEN = 16000;
 // The bus level: a little under the first mix.
 const BUS = 0.32;
-let recBus = null, doorF = null, doorG = null, subBus = null;
+let recBus = null, doorF = null, doorG = null, subBus = null, sideG = null;
 // The mix: each layer's level as a multiple of its set level; 1 leaves it as set.
 // door is the muffle's depth: 0 leaves the sound open, 1 is the full muffle.
 const MIX = { master: 1, bed: 1, whine: 1, depart: 1, arrive: 1, points: 1, joints: 1, pass: 1, horn: 1, knock: 1, thud: 1, latch: 1, door: 1 };
@@ -6719,7 +6720,8 @@ function doorSet(ac, tau) {
   if (!doorF) return;
   const now = ac.currentTime, shut = DOOR_OPEN * (DOOR_SHUT / DOOR_OPEN) ** MIX.door;
   doorF.frequency.setTargetAtTime(DOOR.open ? DOOR_OPEN : shut, now, tau);
-  doorG.gain.setTargetAtTime(DOOR.open ? 1 + 0.3 * MIX.door : 1, now, 0.4);
+  doorG.gain.setTargetAtTime(DOOR.open ? 1 + 0.25 * MIX.door : 1 - 0.3 * MIX.door, now, 0.4);
+  sideG.gain.setTargetAtTime(DOOR.open ? 0.55 * MIX.door : 0, now, 0.4);
 }
 // Dev: push the mix to the live nodes.
 function applyMix() {
@@ -6736,9 +6738,20 @@ function bus(ac) {
   const hi = ac.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 4200; hi.gain.value = -4;
   const air = ac.createBiquadFilter(); air.type = 'peaking'; air.frequency.value = 2800; air.Q.value = 0.9; air.gain.value = -3;
   doorF = ac.createBiquadFilter(); doorF.type = 'lowpass'; doorF.frequency.value = DOOR_OPEN * (DOOR_SHUT / DOOR_OPEN) ** MIX.door; doorF.Q.value = 0.6;
-  doorG = ac.createGain();
+  doorG = ac.createGain(); doorG.gain.value = 1 - 0.3 * MIX.door;
   recBus = ac.createGain(); recBus.gain.value = BUS * MIX.master;
   recBus.connect(lo).connect(hi).connect(air).connect(doorF).connect(doorG).connect(kit.out);
+  // The open door's width: a 15 ms copy, above 300 Hz, added to the left and taken from the right.
+  // The recordings are mono, so this side signal is the whole stage; the bass stays centred.
+  const sHP = ac.createBiquadFilter(); sHP.type = 'highpass'; sHP.frequency.value = 300;
+  const sD = ac.createDelay(0.05); sD.delayTime.value = 0.015;
+  const inv = ac.createGain(); inv.gain.value = -1;
+  const lr = ac.createChannelMerger(2);
+  sideG = ac.createGain(); sideG.gain.value = 0;
+  doorG.connect(sHP).connect(sD).connect(sideG);
+  sideG.connect(lr, 0, 0);
+  sideG.connect(inv).connect(lr, 0, 1);
+  lr.connect(kit.out);
   // The sub bus carries only the low thud of a passing train.
   const sub = ac.createBiquadFilter(); sub.type = 'lowpass'; sub.frequency.value = 130; sub.Q.value = 0.7;
   subBus = ac.createGain(); subBus.gain.value = 0.9;
