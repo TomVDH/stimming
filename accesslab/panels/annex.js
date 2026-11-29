@@ -9,7 +9,7 @@ const STYLE = `
 .ax-wrap { display: grid; gap: 10px; }
 /* Controls: one group; each row is a label column and a Bar v3 word row. */
 .ax-wrap { --ax-chrome: 220px; --ax-h: max(480px, calc(100svh - 48px - var(--ax-chrome))); }
-.ax-ctl { display: grid; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+.ax-ctl { display: grid; }
 .ax-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: start; column-gap: 12px; padding: 3px 0; }
 .ax-row + .ax-row { border-top: 1px solid var(--line); }
 .ax-row > .lab { padding-top: 12px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
