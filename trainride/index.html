@@ -1722,6 +1722,8 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
   varying vec3 vCd;
   // The point in the crown's own space: 1 at its outer surface.
   varying vec3 vLc;
+  // The broadleaf form: 0 common, 1 wide, 2 poplar, 3 birch.
+  varying float vVar;
   void main() {
     vec4 q = inst();
     if (q.w <= 0.0) { ${HIDE} }
@@ -1730,10 +1732,18 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
     float yaw = hash1(q.xz * 0.013) * 6.283, c = cos(yaw), s = sin(yaw);
     mat2 R = mat2(c, -s, s, c);
     vec3 p = position * sc;
+    vVar = 0.0;
+    vec2 S = vec2(1.0);
+    ${kind === 0 && !shrub ? `
+    // Four forms share one mesh: the crown stretches from its base, 3 m up.
+    float fv = hash1(q.xz * 0.31 + 2.7);
+    vVar = fv < 0.55 ? 0.0 : fv < 0.7 ? 1.0 : fv < 0.85 ? 2.0 : 3.0;
+    S = vVar == 1.0 ? vec2(1.3, 0.9) : vVar == 2.0 ? vec2(0.42, 1.65) : vVar == 3.0 ? vec2(0.72, 1.15) : vec2(1.0);
+    if (part > 0.5) { p.xz *= S.x; p.y = 3.0 * sc + (p.y - 3.0 * sc) * S.y; }` : ''}
     // Shrubs grow wide and low.
     ${shrub ? 'p.xz *= 1.5;' : ''}
     p.xz = R * p.xz;
-    vec3 n = normal;
+    vec3 n = part > 0.5 ? normalize(normal / vec3(S.x, S.y, S.x)) : normal;
     n.xz = R * n.xz;
     vP = q.xyz + p - vec3(0.0, 0.4 * sc, 0.0);
     vCd = vec3(0.0, 0.0, -1.0);
@@ -1756,6 +1766,7 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
   const treeFS = (kind) => /* glsl */`
   varying float vTint, vY;
   varying vec3 vCd, vLc;
+  varying float vVar;
   void main() {
     if (vCd.z >= 0.0) {
       // A card shows a clump of leaves: five discs with a ragged rim.
@@ -1776,6 +1787,10 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
       float cl = vnoise(vP.xz * 1.3 + vP.y * 0.9);
       alb *= 0.9 + 0.2 * mix(cl, 0.5, smoothstep(0.3, 0.9, length(fwidth(vP.xz * 1.3))));
     }
+    ${kind === 1 ? '' : `
+    // Birch leaves are light and yellow; poplar leaves dark and a little blue.
+    if (vVar > 2.5) alb = vPart > 0.5 ? alb * vec3(1.15, 1.12, 1.0) + vec3(0.02, 0.025, 0.0) : vec3(0.46, 0.45, 0.42) * (0.55 + 0.45 * step(0.3, vnoise(vec2(vP.y * 7.0, vP.x * 3.0 + vP.z * 3.0))));
+    else if (vVar > 1.5 && vPart > 0.5) alb *= vec3(0.8, 0.9, 1.0);`}
     // The lower crown and the trunk see less sky.
     float ao = smoothstep(0.0, 0.8, vY);
     ${kind === 1 ? '' : `
