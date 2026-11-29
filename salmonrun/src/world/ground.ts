@@ -1,5 +1,5 @@
-// Load order: sim/solve runs first.
-import '../sim/solve.ts';
+// Load order: sim/fine runs first.
+import '../sim/fine.ts';
 import {
   BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshStandardMaterial,
 } from 'three';

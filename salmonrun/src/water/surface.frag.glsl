@@ -104,8 +104,10 @@ void main() {
 
     // A faint film of bubbles marks the streaks and the seams between currents.
     c *= 0.9 + 0.22 * dye.r;
-    // A pale bubble haze under the foam flecks; water/foam.ts draws the flecks.
-    c = mix(c, vec3(0.2, 0.19, 0.17), smoothstep(0.3, 1.0, dye.g) * smoothstep(0.35, 0.75, dye.r) * 0.25);
+    // Cream tannin foam: thick rafts where the fine flow gathered it, lace at the edges.
+    float lace = smoothstep(0.22, 0.5, dye.g * (0.4 + 0.9 * dye.r));
+    vec3 foamCol = vec3(0.5, 0.43, 0.3) * (0.55 + 0.45 * max(dot(n, uSun), 0.0));
+    c = mix(c, foamCol, lace * 0.92);
 
     // The shore: the last centimetres fade into the wet bed.
     a = smoothstep(0.0, 0.025, vH);

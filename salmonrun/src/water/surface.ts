@@ -7,7 +7,8 @@ import {
 import { WATER } from '../../../shared/water.js';
 import { camera, modelHooks, onLeave, renderer, scene } from '../setup.ts';
 import { DX, LENGTH, NX, NY, WIDTH } from '../sim/bed.ts';
-import { bedTex, dyeTex, stateTex } from '../sim/solve.ts';
+import { bedTex, stateTex } from '../sim/solve.ts';
+import { dyeTex } from '../sim/fine.ts';
 import { SUN, gridIndex } from '../world/ground.ts';
 import vert from './surface.vert.glsl';
 import frag from './surface.frag.glsl';

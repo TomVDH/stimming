@@ -1,6 +1,6 @@
 // Load order: setup runs first.
 import {
-  DataTexture, DataUtils, FloatType, GLSL3, HalfFloatType, LinearFilter, Mesh, NearestFilter, OrthographicCamera,
+  DataTexture, DataUtils, FloatType, GLSL3, HalfFloatType, Mesh, NearestFilter, OrthographicCamera,
   PlaneGeometry, RawShaderMaterial, RGBAFormat, Scene, WebGLRenderTarget,
 } from 'three';
 import type { Texture } from 'three';
@@ -9,7 +9,6 @@ import { DX, NX, NY, buildBed } from './bed.ts';
 import common from './common.glsl';
 import velocitySrc from './velocity.glsl';
 import depthSrc from './depth.glsl';
-import dyeSrc from './dye.glsl';
 
 // One solver step in seconds.
 // Gravity waves cross a cell in about 5 steps at 1 m depth.
@@ -52,21 +51,6 @@ const initMat = pass('out vec4 o;\nvoid main() { o = vec4(texelFetch(uBed, ivec2
 const velMat = pass(velocitySrc, { uManning: { value: MANNING } });
 const depMat = pass(depthSrc, { uFlow: { value: FLOW }, uPoke: { value: [0, 0, 1, 0] } });
 
-/* ---------- the dye field ---------- */
-// Twice the solve's grid: about 6 cm a texel.
-export const DYE_X = NX * 2, DYE_Y = NY * 2;
-const makeDye = (): WebGLRenderTarget => new WebGLRenderTarget(DYE_X, DYE_Y, {
-  type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false,
-});
-let dyeA = makeDye(), dyeB = makeDye();
-const dyeInit = pass('out vec4 o;\nvoid main() { vec2 p = gl_FragCoord.xy; o = vec4(fract(sin(dot(floor(p / 9.0), vec2(12.9898, 78.233))) * 43758.5453), 0.0, 0.0, 1.0); }');
-const dyeMat = pass(dyeSrc, { uDye: { value: null }, uDyeSize: { value: [DYE_X, DYE_Y] }, uTime: { value: 0 } });
-// The dye moves once every DYE_DT simulated seconds.
-const DYE_DT = 0.032;
-let dyeCarry = 0;
-// The dye texture the water reads: streaks in r, fine foam in g.
-export const dyeTex = (): Texture => dyeA.texture;
-
 const quad = new Mesh(new PlaneGeometry(2, 2), initMat);
 const quadScene = new Scene();
 quadScene.add(quad);
@@ -87,7 +71,6 @@ export let simTime = 0;
 
 export function reset(): void {
   run(initMat, null, a);
-  run(dyeInit, null, dyeA);
   renderer.setRenderTarget(null);
   simTime = 0;
 }
@@ -109,15 +92,6 @@ export function step(n: number): void {
     poke = null;
     run(depMat, b.texture, a);
     simTime += DT;
-    dyeCarry += DT;
-    if (dyeCarry >= DYE_DT) {
-      dyeMat.uniforms.uDye.value = dyeA.texture;
-      dyeMat.uniforms.uDt.value = dyeCarry;
-      dyeMat.uniforms.uTime.value = simTime;
-      run(dyeMat, a.texture, dyeB);
-      [dyeA, dyeB] = [dyeB, dyeA];
-      dyeCarry = 0;
-    }
   }
   renderer.setRenderTarget(prev);
 }
@@ -169,7 +143,7 @@ export function volume(): number {
 }
 
 onLeave(() => {
-  a.dispose(); b.dispose(); bedTex.dispose(); dyeA.dispose(); dyeB.dispose(); dyeInit.dispose(); dyeMat.dispose();
+  a.dispose(); b.dispose(); bedTex.dispose();
   initMat.dispose(); velMat.dispose(); depMat.dispose(); quad.geometry.dispose();
 });
 

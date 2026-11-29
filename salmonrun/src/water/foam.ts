@@ -11,7 +11,7 @@ import { bed, field, readBack, sample } from '../sim/solve.ts';
 // Each fleck lives a few seconds; new ones start where the solve makes foam.
 const N = 9000;
 // New flecks per second at full foam cover over the whole reach.
-const BIRTHS = 2200;
+const BIRTHS = 1400;
 // Long lives let the flow gather flecks into rafts along the seams.
 const LIFE = 16;
 // Seconds between readbacks of the flow.

@@ -2,7 +2,8 @@
 import './input.ts';
 import { buildSteps, idle, onQuality, pixelRatio, stage } from '../../shared/stim.js';
 import { bootFail, booted, renderer, stageEl } from './setup.ts';
-import { field, flow, readBack, simTime, step, volume } from './sim/solve.ts';
+import { DT, field, flow, readBack, simTime, step, volume } from './sim/solve.ts';
+import { stepFine } from './sim/fine.ts';
 import { applyCamera } from './view/camera.ts';
 import { resizeWater } from './water/surface.ts';
 import { draw, wake } from './loop.ts';
@@ -28,14 +29,22 @@ if (new URLSearchParams(location.search).has('dev')) {
 
 // The spin-up fills the creek before the first frame.
 // Each chunk runs in idle time, so the intro keeps moving.
-const CHUNKS = 4;
-const CHUNK_STEPS = 900;
+const CHUNKS = 3;
+const CHUNK_STEPS = 1200;
+// Then the fine flow runs in: eddies form and foam gathers.
+const FINE_CHUNKS = 3;
+const FINE_STEPS = 150;
 async function boot(): Promise<void> {
   stage('build');
-  const done = buildSteps(CHUNKS, ['Filling the creek', 'Settling the pools', 'Finding the riffles', 'Letting it run']);
+  const done = buildSteps(CHUNKS + FINE_CHUNKS, ['Filling the creek', 'Settling the pools', 'Finding the riffles', 'Shedding the eddies', 'Gathering the foam', 'Letting it run']);
   for (let k = 0; k < CHUNKS; k++) {
     await idle();
     step(CHUNK_STEPS);
+    done(k);
+  }
+  for (let k = 0; k < FINE_CHUNKS; k++) {
+    await idle();
+    for (let s = 0; s < FINE_STEPS; s++) { step(4); stepFine(4 * DT); }
     done(k);
   }
   resize();
