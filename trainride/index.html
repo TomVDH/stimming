@@ -6939,9 +6939,9 @@ function recorded(v, ac, now, sp, k) {
   if (o !== o) { REC.opp = false; REC.horn = false; }
   // Our driver sounds the horn some 4 s before a station we run through without stopping.
   if (sp > 12) {
-    const xm = ((S.camX % TILE) + TILE) % TILE;
+    const L = S.length, xm = ((S.camX % L) + L) % L;
     let dA = Infinity, nA = null;
-    for (const [n, sv] of S.stations) { const d = (((sv - xm) % TILE) + TILE) % TILE; if (d < dA) { dA = d; nA = n; } }
+    for (const [n, sv] of S.stations) { const d = (((sv - xm) % L) + L) % L; if (d < dA) { dA = d; nA = n; } }
     if (dA < sp * 4 && Math.abs(S.toStop - dA) > 60 && REC.own !== nA) { horn(ac, 1, true); REC.own = nA; }
   }
   // The air in the cabin knocks as the train enters a tunnel at speed, and softer as it leaves.

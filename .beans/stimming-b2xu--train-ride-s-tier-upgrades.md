@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T20:06:01Z
+updated_at: 2026-11-29T20:38:54Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -222,3 +222,15 @@ Tom: keep it (2026-11-29).
 Tom, mid-turn: "If we express through a station that's played too". Our own driver now sounds the horn some 4 s before a station the train runs through without stopping (express, or a halt it skips), once per station, above 12 m/s. It comes from our cab ahead: no Doppler, a steady level a little under the oncoming horn's peak, duller through the carriage (low-pass 2.4 kHz), and it passes the door muffle like the rest of the ride. Clean console; Tom judges by ear.
 
 Tom: keep it (2026-11-29).
+
+## Window 2: hopper, step 1: the cross bar redone (2026-11-29)
+
+Tom: "Let's redo the cross bar on the window -- lets add a hinge to open up the window who get ithe sound to respond". Plan in three steps: the cross bar with hinges; the hopper tilts open; the sound opens up with it.
+
+Step 1: the cross bar is a deeper transom (half depth 0.015 view units, was 0.0095) with the hopper's sash resting on it; a dark seam a little above its middle splits the two. Two hinge barrels on the seam at 70 % of the half width, each three knuckles on one pin, shaded as cylinders with a glint along the top and dark joins. A latch on the hopper's top rail, in the middle: a satin plate with a dark finger slot. Not yet seen: the pane was hidden; Tom judges.
+
+Tom, on step 1: "let's redo better window altogether -- also if there's a hinge then it should be visible inside too -- currently looks like all is stuck on outer edge of glass".
+
+Window rebuilt as a frame with depth. The lining runs from the wall face to the frame's face, 70 % of the reveal's depth back. There the frame's brushed ring faces the cabin, 0.04 view units wide; its inner side runs on to the glass, which now sits inside the ring's inner edge. The cross bar's face stands flush with the ring; between its face and the glass, its top or bottom face shows as the head moves. The hinges sit on the cross bar's cabin face; the latch on the ring's top, in the middle. The hopper now takes the top fifth of the glass (it was a sliver above a bar three quarters up). Lining, seal, sill, scratches, rain and fog unchanged. Clean console at x=14420; Tom judges.
+
+Bug, 2026-11-29: Tom: "toggling sound seems to crash the tab". The own-horn code (c445fe45) read TILE, which lives only in the scene's build scope; with sound on above 12 m/s the sound loop threw every frame and the ride stopped. It reads S.length now. Checked: sound on at speed, no errors; toggling on and off clean.
