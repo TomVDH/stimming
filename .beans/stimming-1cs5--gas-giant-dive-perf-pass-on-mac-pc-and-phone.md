@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:06:21Z
-updated_at: 2026-11-29T05:11:08Z
+updated_at: 2026-11-29T05:49:03Z
 parent: stimming-vxno
 ---
 
@@ -51,3 +51,32 @@ Tom, 2026-11-28: change 1 judged live, "Yes, commit it".
 "this is also an S tier toy -- so it can have more usage of space". The budget is up to 10 MB; the toy is 232 KB now. Space buys bakes: shipped volumes and GPU-side caches that replace live noise.
 
 Each lit march sample reads the density 5 times: once, then 4 light taps (`lightOD`). A baked light volume round the eye, renewed in slices, makes the 4 taps one read.
+
+## Change 2 tried: a baked light volume (2026-11-28, not kept)
+
+The march's last three light taps baked into two R16F volumes round the eye (320 x 320 x 96 km, 2 km by 1 km a texel, 9.8 MB), renewed 2 to 6 layers a frame. Diving frame, bake off, ms, live taps / volume / volume with its bake:
+
+| km | Live | Volume | With bake |
+|---|---|---|---|
+| 10 | 29.0 | 30.0 | 24.7 |
+| -20 | 31.8 | 33.2 | 34.5 |
+| -57 | 37.8 | 34.4 | 36.2 |
+| -80 | 13.6 | 11.3 | 10.4 |
+| -120 | 18.8 | 17.4 | 20.0 |
+| -200 | 32.7 | 30.4 | 30.3 |
+
+At most 10 to 15 % in the decks, nothing in the voids, and the bake eats it back. The light taps are not the main cost. Reverted. The march's cost follows its pixels; the clear-gas steps (haze, god rays) are the next suspect.
+
+## Change 3: a smaller march in dives (2026-11-28)
+
+Tom: "Smaller march in dives". While the capsule moves, the march runs at 0.7 of its half size (0.35 of the screen, about half the pixels); still, it returns to half size and the history sharpens it. Dev "Full size" and the slow-frame rungs keep their own size. Same build, bake off, ms, still size / dive size:
+
+| km | Half | Dive |
+|---|---|---|
+| 10 | 12.9 | 9.2 |
+| -20 | 23.0 | 14.8 |
+| -57 | 22.4 | 13.6 |
+| -200 | 20.5 | 13.9 |
+| -400 | 16.6 | 12.0 |
+
+Tom, 2026-11-28: change 3 judged live, "Yes, commit it".

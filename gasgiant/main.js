@@ -424,10 +424,13 @@ function resize(force = false) {
   W = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));
   canvas.width = W; canvas.height = H;
   const m = marchCut();
+  if (T.marchS && T.marchS !== T.march) free(gl, T.marchS);
   free(gl, T.march); free(gl, T.scene); free(gl, T.cabin); free(gl, T.bok);
   for (const h of T.hist || []) free(gl, h);
   const mw = Math.max(1, Math.round(W * m.scale)), mh = Math.max(1, Math.round(H * m.scale));
   T.march = target(gl, mw, mh);
+  // A dive marches at 0.7 of that size; the history sharpens it once the capsule stops.
+  T.marchS = m.scale === 0.5 ? target(gl, Math.max(1, Math.round(mw * 0.7)), Math.max(1, Math.round(mh * 0.7))) : T.march;
   T.hist = [target(gl, W, H), target(gl, W, H)];
   lastView.fresh = true;
   T.scene = target(gl, W, H);
@@ -635,7 +638,8 @@ function render(dt) {
   }
   gl.uniform3fv(u.uCam, cam);
   gl.uniform3fv(u.uFwd, b.fwd); gl.uniform3fv(u.uRight, b.right); gl.uniform3fv(u.uUp, b.up);
-  gl.uniform1f(u.uPixA, 2 * Math.hypot(...b.up) / Math.hypot(...b.fwd) / T.march.h);
+  const TM = S.diving || Math.abs(S.v) >= 0.05 || S.slideTo != null ? T.marchS : T.march;
+  gl.uniform1f(u.uPixA, 2 * Math.hypot(...b.up) / Math.hypot(...b.fwd) / TM.h);
   gl.uniform1f(u.uT, S.tC);
   gl.uniform1f(u.uTMap, S.tMap);
   gl.uniform1f(u.uSteps, Math.min(400, Math.round(m.steps * (1 + 0.3 * voidAt(S.alt)))));
@@ -646,8 +650,8 @@ function render(dt) {
   gl.uniform1f(u.uWin, 220 + 1380 * Math.max(vk, smooth(14, 30, S.alt)));
   gl.uniform1f(u.uSeed, frameNo % 64);
   // The sub-pixel shift; none when the march runs at full size.
-  const js = T.march.w < W ? JIT[frameNo % 8] : [0, 0];
-  const jit = [js[0] / T.march.w, js[1] / T.march.h];
+  const js = TM.w < W ? JIT[frameNo % 8] : [0, 0];
+  const jit = [js[0] / TM.w, js[1] / TM.h];
   gl.uniform2fv(u.uJit, jit);
   flashUniform(B, flash);
   // Deep down the eye opens wider; the flashes dim to match, as they show at the water deck.
@@ -689,7 +693,7 @@ function render(dt) {
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, fading ? BK.bTexD : BK.dummy || null);
   gl.uniform1i(u.uFarDO, 10);
   M.u._steps = Math.min(400, Math.round(m.steps * (1 + 0.3 * voidAt(S.alt))));
-  tri(gl, T.march, vao);
+  tri(gl, TM, vao);
   if (BK.job) bakeStrips(M);
   // Pass 3b: blend into the last frame. A turn, a fast fall or a flash takes more of the new frame.
   const fwl = Math.hypot(...b.fwd), fw = b.fwd.map(x => x / fwl);
@@ -698,7 +702,7 @@ function render(dt) {
   const hk = lastView.fresh ? 1 : Math.min(1, Math.max(0.15 + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
   lastView.fwd = fw; lastView.alt = S.alt; lastView.fresh = false;
   gl.useProgram(P.hist.p);
-  bind(gl, P.hist, 'uCur', 0, T.march);
+  bind(gl, P.hist, 'uCur', 0, TM);
   bind(gl, P.hist, 'uPrev', 1, T.hist[1]);
   gl.uniform1f(P.hist.u.uK, hk);
   gl.uniform2fv(P.hist.u.uJit, jit);
