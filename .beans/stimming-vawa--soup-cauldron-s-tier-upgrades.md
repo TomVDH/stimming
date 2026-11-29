@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:20:28Z
-updated_at: 2026-11-29T21:50:11Z
+updated_at: 2026-11-29T21:55:11Z
 parent: stimming-fskg
 ---
 
@@ -64,6 +64,6 @@ Tom, 2026-11-28: Soup cauldron is an S-tier toy. Its size budget is up to 10 MB 
 
 ## Queued (Tom, 2026-11-29)
 
-- [ ] Ladle: a new model, new collision, and stirring that reacts to the soup's thickness
-- [ ] Tray icons: the real 3D objects, turning on hover
+- [x] Ladle: a new model, new collision, and stirring that reacts to the soup's thickness (the wooden paddle, Tom's pick; 2026-11-29: good)
+- [ ] Tray icons: 3D cut-out renders (alpha mask) of each object, like the other trays, turning on hover
 - [ ] Environment, a last wave: more detail on the cauldron and the floor, contact shade under the legs

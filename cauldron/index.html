@@ -3710,7 +3710,8 @@ void toolFrame(out vec3 u, out vec3 h, out vec3 s) {
   h = normalize(vec3(u.x, 0.0, u.z) + vec3(1e-4, 0.0, 0.0));
   s = normalize(cross(vec3(0.0, 1.0, 0.0), h));
 }
-// The paddle: a flat blade along the handle, then a thick round shaft.
+// The paddle: a carved blade, round at the tip and narrowing into the neck,
+// thin at its edges; then a round shaft that tapers away up the handle.
 // part: 0 shaft, 1 blade.
 float sdTool(vec3 p, out float part) {
   vec3 u, h, s;
@@ -3718,10 +3719,16 @@ float sdTool(vec3 p, out float part) {
   vec3 q = p - uSpA.xyz;
   vec3 f = normalize(cross(u, s));
   vec3 b = q - u * 0.085;
-  float blade = sdRBox(vec3(dot(b, s), dot(b, u), dot(b, f)), vec3(0.085, 0.205, 0.013), 0.012);
-  float han = sdCap(p, uSpA.xyz + u * 0.27, uSpA.xyz + u * 3.0, 0.031);
+  float ls = dot(b, s), lu = dot(b, u), lf = dot(b, f);
+  float w = 0.085 * mix(0.55, 1.0, smoothstep(0.205, 0.06, lu));
+  vec2 e = vec2(abs(ls) - w + 0.045, abs(lu) - 0.205 + 0.045);
+  float d2 = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 0.045;
+  // A lens section: full at the middle, thin at the edges.
+  float th = 0.013 * (1.0 - 0.5 * clamp(ls * ls / (w * w), 0.0, 1.0));
+  float blade = extrude(d2, lf, th, 0.004);
+  float han = sdRCone(p, uSpA.xyz + u * 0.27, uSpA.xyz + u * 3.0, 0.033, 0.025);
   part = blade < han ? 1.0 : 0.0;
-  return smin(blade, han, 0.048);
+  return smin(blade, han, 0.04);
 }
 vec3 toolN(vec3 p) {
   const vec2 e = vec2(1.0, -1.0) * 0.0015;
@@ -3741,6 +3748,9 @@ vec3 shadeTool(vec3 p, vec3 n, vec3 rd, float part) {
   // The blade's tip is scorched dark from the fire.
   alb = mix(alb, vec3(0.03, 0.025, 0.02), smoothstep(0.02, -0.1, sAx) * 0.9 * part);
   alb = mix(alb, alb * 0.5 + soup * 0.28, wet);
+  // Knife facets round the shaft, and a dark tide line where the soup reaches.
+  alb *= 1.0 - 0.06 * (1.0 - part) * step(0.5, fract(atan(around, dot(n, vec3(0.0, 1.0, 0.0))) * 1.27));
+  alb *= 1.0 - 0.35 * exp(-pow((sAx - 0.31) / 0.012, 2.0));
   float rough = clamp(0.45 + 0.22 * (fine - 0.5) + 0.12 * (grain - 0.5), 0.25, 0.75);
   return litSurf(n, v, alb, mix(rough, 0.12, wet), 0.04);
 }
@@ -4413,7 +4423,7 @@ function projectFlow(iters) {
 }
 // The spoon drags nearby soup toward its own speed; thick soup resists more.
 function stirForce(ax, az, bx, bz, vx, vz, dt) {
-  const R = 0.15, K = 9 / (1 + 1.2 * thick());
+  const T = thick(), R = 0.13 + 0.07 * T, K = 10 / (1 + 2 * T);
   const i0 = Math.max(1, Math.floor((Math.min(ax, bx) - 2 * R + FE) / FC)), i1 = Math.min(FN - 2, Math.ceil((Math.max(ax, bx) + 2 * R + FE) / FC));
   const j0 = Math.max(1, Math.floor((Math.min(az, bz) - 2 * R + FE) / FC)), j1 = Math.min(FN - 2, Math.ceil((Math.max(az, bz) + 2 * R + FE) / FC));
   const abx = bx - ax, abz = bz - az, ab2 = Math.max(abx * abx + abz * abz, 1e-8);
@@ -5487,7 +5497,8 @@ function stepSpoon(dt) {
   if (!spoon.on && spoon.lift >= 1) { spoon.vx = spoon.vz = 0; return; }
   // Resting, it leans further out over the rim.
   spoon.lean = (spoon.lean || 0) + ((spoon.rest ? 1 : 0) - (spoon.lean || 0)) * (1 - Math.exp(-dt * 5));
-  const k = 1 - Math.exp(-dt / (0.05 + 0.1 * thick()));
+  // Thick soup holds the paddle back: it lags the hand.
+  const k = 1 - Math.exp(-dt / (0.04 + 0.22 * thick()));
   const ox = spoon.x, oz = spoon.z;
   spoon.x += (spoon.tx - spoon.x) * k;
   spoon.z += (spoon.tz - spoon.z) * k;
@@ -5498,8 +5509,18 @@ function stepSpoon(dt) {
   if (spoon.on) {
     stirForce(ox, oz, spoon.x, spoon.z, spoon.vx, spoon.vz, dt);
     const sp = Math.hypot(spoon.vx, spoon.vz);
-    // A wake: the bowl pushes a low bow wave.
-    if (sp > 0.05) imps.push([spoon.x, spoon.z, 0.07, -0.0035 * Math.min(sp, 3)]);
+    // A wake: the blade pushes a bow wave and leaves a trough behind it.
+    // Thick soup heaps up wider and slower; thin broth splashes on a fast stir.
+    const T = thick();
+    if (sp > 0.05) {
+      const ux = spoon.vx / sp, uz = spoon.vz / sp;
+      imps.push([spoon.x + ux * 0.05, spoon.z + uz * 0.05, 0.07 + 0.04 * T, 0.002 * Math.min(sp, 3) * (1 + T)]);
+      imps.push([spoon.x - ux * 0.07, spoon.z - uz * 0.07, 0.08 + 0.05 * T, -0.0035 * Math.min(sp, 3) * (1 + 0.8 * T)]);
+      if (sp > 1.6 && T < 0.4 && !reduced() && Math.random() < dt * 6 * (sp - 1.6)) {
+        const rs = soupR(level);
+        addDrop(spoon.x * rs + ux * 0.06, surfY(spoon.x * rs, spoon.z * rs) + 0.02, spoon.z * rs + uz * 0.06, ux * rand(0.2, 0.6), rand(0.6, 1.1), uz * rand(0.2, 0.6), rand(0.008, 0.013));
+      }
+    }
     stirSound(sp, Math.hypot(spoon.x, spoon.z));
     // A hard stir knocks the spoon on the iron: a clink and a shiver of rings.
     const rr = Math.hypot(spoon.x, spoon.z), out = (spoon.x * spoon.vx + spoon.z * spoon.vz) / Math.max(rr, 1e-3);
@@ -5508,11 +5529,23 @@ function stepSpoon(dt) {
       clinkSound(Math.min(out, 3), spoon.x);
       imps.push([spoon.x, spoon.z, 0.12, -0.008]);
     }
-    // Things in the spoon's way get shoved.
+    // Things meet the blade as a flat bar across the handle: they are pushed out
+    // of it, take its speed along the push, drag a little along it, and spin.
+    const hx0 = spoon.x * 0.7 + 0.22, hz0 = -0.32 - spoon.z * 0.25, hl = Math.hypot(hx0, hz0) || 1;
+    const sx = -hz0 / hl, sz = hx0 / hl, half = 0.11;
     for (const b of bodies) {
       if (b.fly) continue;
-      const d = Math.hypot(b.x - spoon.x, b.z - spoon.z);
-      if (d < 0.12 + b.rad) { const a = 1 - d / (0.12 + b.rad); b.vx += (spoon.vx - b.vx) * a * 0.4; b.vz += (spoon.vz - b.vz) * a * 0.4; }
+      const rx = b.x - spoon.x, rz = b.z - spoon.z;
+      const t = clamp((rx * sx + rz * sz) / half, -1, 1) * half;
+      const dx = rx - sx * t, dz = rz - sz * t, d = Math.hypot(dx, dz) + 1e-4, reach = 0.035 + b.rad;
+      if (d >= reach) continue;
+      const nx = dx / d, nz = dz / d, push = reach - d;
+      b.x += nx * push * 0.6; b.z += nz * push * 0.6;
+      const vn = spoon.vx * nx + spoon.vz * nz, bn = b.vx * nx + b.vz * nz;
+      if (vn > bn) { b.vx += (vn - bn) * nx; b.vz += (vn - bn) * nz; }
+      b.vx += (spoon.vx - b.vx) * 0.15 * (1 - d / reach);
+      b.vz += (spoon.vz - b.vz) * 0.15 * (1 - d / reach);
+      if (!reduced()) b.yawV += (spoon.vx * nz - spoon.vz * nx) * 3 * (1 - d / reach);
     }
   }
 }
