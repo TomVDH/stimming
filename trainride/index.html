@@ -1720,6 +1720,8 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
   varying float vTint, vY;
   // A card's corner, and its seed; the seed is below zero off the cards.
   varying vec3 vCd;
+  // The point in the crown's own space: 1 at its outer surface.
+  varying vec3 vLc;
   void main() {
     vec4 q = inst();
     if (q.w <= 0.0) { ${HIDE} }
@@ -1743,6 +1745,8 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
       vP += (rt * corner.x + up * corner.y) * hs;
       vCd = vec3(corner.xy, fract(sin(dot(position, vec3(12.99, 78.23, 37.72)) + q.x * 0.37) * 43758.55));
     }
+    vLc = (position - vec3(0.0, ${shrub ? '3.6' : '4.8'}, 0.0)) / 3.6;
+    vLc.xz = R * vLc.xz;
     vN = n;
     vPart = part;
     vTint = hash1(q.xz * 0.071);
@@ -1751,7 +1755,7 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
   }`;
   const treeFS = (kind) => /* glsl */`
   varying float vTint, vY;
-  varying vec3 vCd;
+  varying vec3 vCd, vLc;
   void main() {
     if (vCd.z >= 0.0) {
       // A card shows a clump of leaves: five discs with a ragged rim.
@@ -1774,7 +1778,15 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
     }
     // The lower crown and the trunk see less sky.
     float ao = smoothstep(0.0, 0.8, vY);
+    ${kind === 1 ? '' : `
+    // Leaves deep in the crown see little sky.
+    float rr = length(vLc), cav = smoothstep(0.3, 0.95, rr) * step(0.5, vPart) + step(vPart, 0.5);
+    ao *= mix(0.4, 1.0, cav);`}
     vec3 c = propLit(vP, N, alb, ao, vPart * 0.6);
+    ${kind === 1 ? '' : `
+    // The crown shades its own far side; the sunward edge keeps full light.
+    float sunSide = smoothstep(-0.5, 0.6, dot(vLc / max(rr, 1e-3), uSun));
+    c *= mix(1.0, mix(0.5, 1.0, sunSide) * mix(0.7, 1.0, cav), uDay * step(0.5, vPart));`}
     gl_FragColor = vec4(mix(c, hazeCol(normalize(vP - cameraPosition), vP), hazeAmt(vP)), 1.0);
   }`;
   propMesh(leafy, trees, treeVS(0, false), treeFS(0), { keep: w => w < 10 });

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T06:53:14Z
+updated_at: 2026-11-29T06:56:15Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -63,3 +63,9 @@ The frame's reflection now smears across the grooves, as brushed metal does; it 
 Tom: "more roughness". Frame roughness 0.32 to 0.46; smear across 0.42 to 0.7 rad; along 0.06 to 0.1 of that.
 
 Tom, 2026-11-28, on the brushed rim: "Keep it".
+
+## Trees, change 2: crown light (Tom: yes, 2026-11-28)
+
+Broadleaf crowns and shrubs: leaves deep in the crown lose sky light (ao down to 0.4); by day the crown's far side from the sun drops to half, the sunward edge keeps full light. Spruce unchanged. Clean console. Tom judges live.
+
+Tom, 2026-11-28, on the crown light: "Keep it".
