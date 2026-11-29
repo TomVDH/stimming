@@ -169,12 +169,12 @@ Tom's taste line governs every surface: "Daring, zany and original. Never skeuom
 Two voices share the screen. Gabarito speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (every Bar v2 control, keycaps). Iosevka Term Slab also sets the Stimming wordmark (Tom, 2026-11-25). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Term Slab, as the wordmark.
 One device ties the intro, the controls and the build link together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A picked control inverts into it.
 
-A toy page puts play first. The stage fills the first screen. The controls sit in its four corners. Writing lives under the stage, and that zone is hidden today.
+A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; the toy's monogram sits top left. Writing lives under the stage, and that zone is hidden today.
 
 **Key Characteristics:**
 - Dark only. Every colour is OKLCH.
 - The shell has no accent colour of its own. Each toy brings one (`accent` in `toys.json`).
-- Square slab controls on dark glass. An offset ring marks hover, press, pick and open. No hard shadows anywhere.
+- One bar at the foot of the stage (Bar v3, the Signal bar). No boxes: words and icons stand on the stage with a dark edge. White is a flash; the toy's ink is a state that holds. No hard shadows anywhere.
 - The flash box: white fill, dark ink, used for the intro logo and for every picked control.
 - Motion in the shell runs in steps at 30 fps, not in smooth curves.
 - No tap flash and no selection. Keyboard focus shows a ring in `--focus` on `:focus-visible` only (bean `stimming-knup`).
@@ -353,7 +353,22 @@ Two shape families exist, and they do not mix.
 
 ## Components
 
+### Bar (Bar v3, the Signal bar)
+
+The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the code is `shared/signal.js` and `shared/signal.css`.
+
+- **Place:** one bar at the foot, centred. Groups are parted by a slash.
+- **Type:** Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch.
+- **Hover:** the white flash box closes in from the sides, in three frames.
+- **Held pick:** the toy's ink as fill; its text reaches 4.5:1.
+- **Focus:** an ink bar at the control's foot. Never a ring.
+- **Presence:** the bar leaves after 8 s with no input and returns on the next one.
+
+**The Lab Voice Rule.** A workbench control that sits over a stage or a preview uses the Signal bar's own parts and sheet (`shared/signal.css`). It never gets its own box, backing or blur. It stands at the top, because the toy's bar holds the foot. A held pick wears the toy's ink. It leaves so the thing under judgement is clear, and the pointer at the top edge calls it back. Control rows on a desk page are slab caps with hairlines between rows and no box round them. First use: the Annex tab's full-screen bar (`accesslab/panels/annex.js`).
+
 ### Chip (Bar v2)
+
+Bar v2 only; kept until Bar v2 is pulled out.
 
 Square slab on dark glass. A box always means a control.
 
@@ -375,6 +390,8 @@ Square slab on dark glass. A box always means a control.
 
 ### Slider
 
+Bar v2 only; kept until Bar v2 is pulled out.
+
 One box 26 px tall on `--glass`: a word label, then a 96 px track. The filled part is `--fg`, the rest `--line` (`shared/stim.css:437-448`). No number shows.
 
 ### Sheet (Settings, Dev, tray)
@@ -387,6 +404,8 @@ Bar v2 only. Bar v3 sheets and the Dev popover: `docs/plans/bar-v3.md`.
 - **Behaviour:** drops below its corner; on a narrow stage the left sheet rises from the bottom. A short stage scrolls the sheet inside its own box. Opens on click, never on hover.
 
 ### Key strip
+
+Bar v2 only; kept until Bar v2 is pulled out.
 
 Keycap, then a verb in lower case: `[CLICK] place`. No backing. Verbs at 62% `--fg` with the halo; keycaps on `--glass` with a border at 45% `--fg` (`shared/stim.css:462-480`). It fades over 0.6 s after three gestures or 8 s. (i) brings it back.
 
@@ -446,7 +465,7 @@ Round pills in Gabarito 13 px: transparent, `--line` border, 999 px radius, `6px
 - **Do** set control text in Iosevka Term Slab caps (500, 11 px, 0.07em) and writing in Gabarito.
 - **Do** box a thing only when it is a control. Leave the logo and the toy name unboxed; they share the stage-text halo.
 - **Do** show a pick as the flash box: `--fg` fill, `--bg` text.
-- **Do** build a new toy page on Bar v2: one `bar` spec to `initPage`, five visible controls at most, the rest in Settings.
+- **Do** build a toy page on Bar v3: one `bar` spec to `initPage`. Bar v2 is legacy.
 - **Do** keep the intro logo's centre on `--origin`. Nothing moves it.
 - **Do** draw a menu icon as one bold object: one gradient body, `lit`, then a `rim` line 2 wide.
 - **Do** give every series the same thin ring in its own colour.
@@ -532,6 +551,9 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-17 | Tom on Frietkot: "Yes, both". Weather goes on the bar as the toy's list (Changing, Dry, Drizzle, Rain, Fog); Neon colour; Settings in two groups (Place, Lens); two help rows. | 19 |
 | 2026-11-17 | Tom: "SIGNAL IS THE NEW DEFAULT AND WILL NOT BE A SWITCH -- afer we're done we're pulling out ALL legacy bars". Bar v3 is the one bar; no toy sets a flag; Bar v2 and the Classic pages' bar go when the rollout is done. | 19 |
 | 2026-11-28 | Tom says yes to one shared tray in the Signal language, lifted from Star Chart's star tray. The four toy trays move to it one at a time, each after his look. | 2 |
+| 2026-11-29 | Tom on the Annex tab's full-screen controls as a Signal bar at the top: "Keep it". Lab controls take the Signal bar's voice (the Lab Voice Rule). | |
+| 2026-11-29 | Tom: the annex lab must mix transition and title. Every title works under every transition. | |
+| 2026-11-29 | Tom keeps Switch off, Flash wave, Intro, again and Cut-out on the Annex tab. Monogram: "Too plain". | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.
