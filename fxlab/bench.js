@@ -13,7 +13,21 @@ import { PRECIPFIELD, PF_SNOW } from '../shared/precipfield.js';
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 
 // Each bench module: its file, and knobs as key, label, low, high, step, default, note.
+// The output curves: the select's value, then its label.
+export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)']];
+// The post chain's module defaults, for every scene but the post cards.
+export const POST = { threshold: 0.8, cap: 6, levels: 5, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
 export const BENCH = {
+  // Glow, grade and output share one test card and one post chain.
+  glow: { name: 'Glow', file: 'glow.js', post: true, knobs: [
+    ['threshold', 'Threshold', 0, 2, 0.01, 0.8], ['cap', 'Cap', 1, 24, 0.1, 6], ['levels', 'Levels', 2, 5, 1, 5],
+    ['strength', 'Strength', 0, 2, 0.01, 0.6, 'The toy adds bloom × strength itself.'],
+  ] },
+  grade: { name: 'Grade', file: 'grade.js', post: true, knobs: [
+    ['tintR', 'Tint R', 0, 0.01, 0.0001, 0], ['tintG', 'Tint G', 0, 0.01, 0.0001, 0], ['tintB', 'Tint B', 0, 0.01, 0.0001, 0],
+    ['vig', 'Vignette', 0, 1, 0.01, 0.5], ['vigIn', 'Inner edge', 0, 1, 0.01, 0.4], ['grain', 'Grain', 0, 0.3, 0.001, 0.03],
+  ] },
+  output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: [['exposure', 'Exposure', 0.2, 3, 0.01, 1]] },
   daytime: { name: 'Daytime', file: 'daytime.js', knobs: [
     ['hour', 'Hour', 0, 24, 0.01, HOURS.night],
     ['tau', 'Ease (tau)', 0.1, 3, 0.01, 0.6, 'dayClock() eases the hour; press a preset to see it.'],
@@ -51,6 +65,7 @@ uniform vec3 uZen, uMid, uBand, uSunD, uMoonD, uKey, uAmb;
 uniform float uStars, uSunUp, uMoonUp;
 uniform float uLamp[6];
 uniform int uMode;
+uniform vec2 uTorch;
 uniform vec3 uGlowC, uLob;
 uniform float uK, uExt, uReach, uBase, uTop, uCover, uYaw;
 float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -190,6 +205,19 @@ void main() {
   float asp = uRes.x / uRes.y;
   vec2 p = vec2(vUv.x * asp, vUv.y);
   if (uMode == 3) { o = vec4(pfScene(p, asp), 1.0); return; }
+  // The test card, in linear light: lamps from dim to hot, a neon line, colour patches, a grey ramp to 4.
+  if (uMode == 4) {
+    vec3 c = mix(vec3(0.012, 0.014, 0.03), vec3(0.002, 0.002, 0.006), vUv.y);
+    float lamp[5] = float[5](0.6, 1.2, 2.5, 6.0, 16.0);
+    for (int i = 0; i < 5; i++) c += vec3(1.0, 0.62, 0.3) * lamp[i] * disc(p, vec2(asp * (0.18 + 0.16 * float(i)), 0.72), 0.018);
+    c += vec3(1.0, 0.15, 0.6) * 3.0 * smoothstep(0.006, 0.002, abs(vUv.y - 0.5)) * step(0.15, vUv.x) * step(vUv.x, 0.85);
+    vec3 hue[6] = vec3[6](vec3(0.8, 0.05, 0.04), vec3(0.8, 0.35, 0.02), vec3(0.6, 0.7, 0.03), vec3(0.05, 0.6, 0.15), vec3(0.03, 0.2, 0.8), vec3(0.45, 0.05, 0.7));
+    if (vUv.y > 0.22 && vUv.y < 0.36) { float x = (vUv.x - 0.1) / 0.8; int k = int(floor(x * 6.0)); if (x > 0.0 && x < 1.0 && fract(x * 6.0) > 0.08) c = hue[k] * 0.35; }
+    if (vUv.y < 0.1) c = vec3(pow(vUv.x, 2.0) * 4.0);
+    if (vUv.y > 0.1 && vUv.y < 0.115) c = vec3(0.0);
+    c += vec3(1.0, 0.95, 0.9) * 8.0 * disc(p, vec2(uTorch.x * asp, uTorch.y), 0.012);
+    o = vec4(c, 1.0); return;
+  }
   o = vec4(uMode == 2 ? smokeScene(asp) : uMode == 1 ? cloudScene(asp) : dayScene(vec2(vUv.x * asp, vUv.y), asp), 1.0);
 }`;
 
@@ -232,19 +260,29 @@ void main() { o = vec4(vCol * pfCover(vQ, vLen, vW), 1.0); }`;
 // The lamp, in metres; the view looks down -z with focal length F.
 const LAMP = [0.8, 2.0, -4.5], LAMP_C = [300, 210, 120], PF_F = 1.6;
 
-// The post chain at module defaults: bloom, grade, film curve.
+// The post chain: bloom, grade, then one output curve; each part can switch off.
 const FINAL_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uScene, uBloom;
 uniform vec2 uRes;
+uniform float uStrength, uVig, uVigIn, uGrain, uExpo, uGlow, uGrade;
+uniform vec3 uTint;
+uniform int uCurve;
 ${GLOW}
 ${GRADE}
 ${OUTPUT}
 void main() {
-  vec3 c = texture(uScene, vUv).rgb + texture(uBloom, vUv).rgb * 0.6;
-  c = gdGrade(c, vUv, uRes.x / uRes.y, gl_FragCoord.xy, vec3(0.0), 0.5, 0.4, 0.03);
-  o = vec4(ouFilm(c, 1.0, gl_FragCoord.xy), 1.0);
+  vec3 c = texture(uScene, vUv).rgb;
+  if (uGlow > 0.5) c += texture(uBloom, vUv).rgb * uStrength;
+  if (uGrade > 0.5) c = gdGrade(c, vUv, uRes.x / uRes.y, gl_FragCoord.xy, uTint, uVig, uVigIn, uGrain);
+  vec2 px = gl_FragCoord.xy;
+  vec3 r;
+  if (uCurve == 0) r = ouFilm(c, uExpo, px);
+  else if (uCurve == 1) r = ouFilmAces(c, uExpo, px);
+  else if (uCurve == 2) r = ouDither(ouSrgb(clamp(ouKnee(c * uExpo), 0.0, 1.0)), px);
+  else r = ouDither(ouSrgb(clamp(c * uExpo, 0.0, 1.0)), px);
+  o = vec4(r, 1.0);
 }`;
 
 /**
@@ -261,8 +299,10 @@ export async function bench(gl) {
      * Draws one module's scene to the canvas.
      * @param {string} id @param {Record<string, number>} v @param {number} W @param {number} H
      * @param {number} [t] The drops' clock, in seconds.
+     * @param {Record<string, any>} [post] The post chain's values; module defaults when left out.
+     * @param {number[]} [torch] The test card's light, 0 to 1 on the frame.
      */
-    draw(id, v, W, H, t = 0) {
+    draw(id, v, W, H, t = 0, post = POST, torch = [0.82, 0.88]) {
       // The cloud march runs at half size; the final pass scales it up.
       const k = BENCH[id].half ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
@@ -270,7 +310,8 @@ export async function bench(gl) {
       gl.useProgram(P.scene.p);
       const cl = id === 'clouds', u = P.scene.u, d = dayAt(cl ? v.cHour : v.hour);
       gl.uniform2f(u.uRes, sw, sh);
-      gl.uniform1i(u.uMode, id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
+      gl.uniform2f(u.uTorch, torch[0], torch[1]);
+      gl.uniform1i(u.uMode, BENCH[id].post ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
       gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
       if (id === 'smoke') {
         const ce = Math.cos(v.lightEl);
@@ -304,12 +345,19 @@ export async function bench(gl) {
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, v.count);
         gl.disable(gl.BLEND);
       }
-      const bt = bloom.render(sceneT.tex, sw, sh, { threshold: 0.8, cap: 6, levels: 5 });
+      const q = post, bt = q.glow ? bloom.render(sceneT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels }) : sceneT.tex;
       gl.bindVertexArray(vao);
       gl.useProgram(P.final.p);
       bind(gl, P.final, 'uScene', 0, sceneT);
       bind(gl, P.final, 'uBloom', 1, bt);
-      gl.uniform2f(P.final.u.uRes, W, H);
+      const f = P.final.u;
+      gl.uniform2f(f.uRes, W, H);
+      gl.uniform1f(f.uStrength, q.strength); gl.uniform1f(f.uGlow, q.glow ? 1 : 0); gl.uniform1f(f.uGrade, q.grade ? 1 : 0);
+      gl.uniform3f(f.uTint, q.tintR, q.tintG, q.tintB);
+      gl.uniform1f(f.uVig, q.vig); gl.uniform1f(f.uVigIn, q.vigIn); gl.uniform1f(f.uGrain, q.grain);
+      // With output off, the frame shows linear light clipped to sRGB.
+      gl.uniform1f(f.uExpo, q.output ? q.exposure : 1);
+      gl.uniform1i(f.uCurve, q.output ? Math.max(0, CURVES.findIndex(c => c[0] === q.curve)) : 3);
       tri(gl, null);
     },
   };

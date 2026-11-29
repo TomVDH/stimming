@@ -175,7 +175,7 @@ import { PRECIP } from '../shared/precip.js';
 import { GLOW } from '../shared/glow.js';
 import { environment, ENV_DEFAULTS } from '../shared/environment.js';
 import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
-import { BENCH, bench as makeBench } from './bench.js';
+import { BENCH, CURVES, POST, bench as makeBench } from './bench.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 
@@ -1156,6 +1156,8 @@ S.look = 'Everything';
 // The audit's record per module file; tools/stackaudit.mjs --write makes it.
 const DATA = await fetch('data.json').then(r => r.json()).catch(() => ({}));
 const TOYS = DATA.files ?? {};
+// A grade site's tint is three numbers; the knobs take them one by one.
+for (const x of TOYS['grade.js']?.sites ?? []) if (Array.isArray(x.values.tint)) ['tintR', 'tintG', 'tintB'].forEach((n, i) => { x.values[n] = x.values.tint[i]; });
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // A read value prints as is; a run-time one prints its expression in amber.
 const show = v => (v && typeof v === 'object' && !Array.isArray(v) ? (v.expr ? `<i>${esc(v.expr)}</i>` : Object.entries(v).map(([k, x]) => `${k} ${show(x)}`).join(', ')) : Array.isArray(v) ? `(${v.map(show).join(', ')})` : esc(typeof v === 'number' ? +v.toFixed(4) : v));
@@ -1384,8 +1386,12 @@ const B = await makeBench(gl);
 let benchId = 'daytime';
 // Each module keeps its own values, so two modules may share a knob name.
 const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Object.fromEntries(m.knobs.map(([k, , , , , d]) => [k, d]))]));
+bval.output.curve = 'ouFilm';
+// The post cards switch each part of the chain on the picture.
+const postOn = { glow: true, grade: true, output: true };
+const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : POST);
 // A bench knob carries the toys' value under its own name.
-const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; benchPanel(); touch(); } });
+const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; if (id === 'output' && typeof site.values.curve === 'string' && site.values.curve !== 'parts') bval.output.curve = site.values.curve; benchPanel(); touch(); } });
 function drawBench() {
   dirty = false;
   // Plain modules have no picture.
@@ -1393,7 +1399,7 @@ function drawBench() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  B.draw(benchId, bval[benchId], w, h, pfT);
+  B.draw(benchId, bval[benchId], w, h, pfT, postNow(), src);
 }
 // Plain modules: each export, how many toys import it, and who skips a common one.
 function plainCard() {
@@ -1448,6 +1454,35 @@ function benchPanel() {
   const card = document.createElement('section');
   card.className = 'card';
   card.innerHTML = `<div class="head"><span>${m.name}</span><small>shared/${m.file}</small></div>`;
+  // The post cards: which parts run, and the output curve.
+  if (m.post) {
+    const on = document.createElement('div');
+    on.className = 'seg'; on.style.margin = '2px 0 8px';
+    on.replaceChildren(...['glow', 'grade', 'output'].map(k => {
+      const b = document.createElement('button');
+      b.textContent = BENCH[k].name; b.setAttribute('aria-pressed', String(postOn[k]));
+      b.addEventListener('click', () => { postOn[k] = !postOn[k]; benchPanel(); touch(); });
+      return b;
+    }));
+    card.append(on);
+  }
+  if (m.curve) {
+    const row = document.createElement('label');
+    row.className = 'row wide';
+    row.innerHTML = `<span>Curve</span><select>${CURVES.map(([k, l]) => `<option value="${k}"${k === bval.output.curve ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    row.querySelector('select').addEventListener('change', e => { bval.output.curve = e.target.value; touch(); });
+    card.append(row);
+    // Toys that call the parts in their own order share one count.
+    const count = {};
+    for (const x of TOYS['output.js']?.sites ?? []) {
+      const own = x.values.curve === 'parts';
+      (count[own ? 'own order' : x.values.curve] ||= []).push(own ? `${nameOf('output.js', x.id)}: ${x.values.parts.join(', ')}` : nameOf('output.js', x.id));
+    }
+    const r = document.createElement('div');
+    r.className = 'run';
+    r.innerHTML = Object.entries(count).map(([c, ids]) => `${esc(c)}: <b title="${esc(ids.join('\n'))}">${ids.length}</b>`).join(' · ');
+    card.append(r);
+  }
   for (const [k, label, lo, hi, step, , note] of m.knobs) {
     const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
     row.className = 'row';
