@@ -847,14 +847,45 @@ vec2 sdFish(vec3 p, float s) {
   fin = min(fin, sdEll(pf, vec3(0.045, 0.004, 0.016)));
   return fin < d ? vec2(fin * 0.9, 1.0) : vec2(d, 0.0);
 }
+// A beet leaf's frame: the stalk runs from the crown, the leaf lies past its end.
+// Returns the point in the nearest leaf's frame (x along it, z across), and its index.
+vec4 beetLeaf(vec3 p) {
+  vec3 q = p - vec3(0.105, 0.0, 0.0), best = vec3(9.0);
+  float bi = 0.0, bd = 9.0;
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i) - 1.0, ang = fi * 0.55 + 0.08;
+    vec3 l = q - vec3(0.27 * cos(ang), 0.06 - 0.01 * abs(fi), 0.27 * sin(ang));
+    l.xz = rot2(ang) * l.xz;
+    float dd = length(l / vec3(0.11, 0.03, 0.06));
+    if (dd < bd) { bd = dd; best = l; bi = float(i); }
+  }
+  return vec4(best, bi);
+}
 vec2 sdBeet(vec3 p, float s) {
-  float d = sdEll(p, vec3(0.13, 0.12, 0.125) + s);
-  d = smin(d, sdRCone(p, vec3(-0.08, 0.0, 0.0), vec3(-0.3, 0.0, 0.03), 0.05, 0.004), 0.04);
-  vec3 q = p - vec3(0.1, 0.0, 0.0);
-  float st = min(sdCap(q, vec3(0.0), vec3(0.2, 0.045, 0.07), 0.017), sdCap(q, vec3(0.0), vec3(0.18, 0.04, -0.08), 0.017));
-  vec3 la = q - vec3(0.29, 0.05, 0.11); la.xz = rot2(0.35) * la.xz;
-  vec3 lb = q - vec3(0.27, 0.045, -0.12); lb.xz = rot2(-0.42) * lb.xz;
-  float lf = min(sdEll(la, vec3(0.12, 0.018, 0.065)), sdEll(lb, vec3(0.11, 0.018, 0.06)));
+  // A globe, a little flat at the crown, that draws down into a taproot.
+  float d = sdEll(p - vec3(0.01, 0.0, 0.0), vec3(0.125, 0.12, 0.128) + s);
+  d = smin(d, sdRCone(p, vec3(-0.06, 0.0, 0.0), vec3(-0.31, -0.01, 0.035), 0.06, 0.003), 0.05);
+  d = max(d, p.x - 0.115);
+  // Faint growth rings and small bumps on the skin.
+  d += 0.0018 * sin(p.x * 160.0 + 3.0 * noise2(p.yz * 20.0)) * smoothstep(0.0, -0.12, p.x);
+  d += 0.004 * (noise3(p * 14.0) - 0.5);
+  // Two fine rootlets off the taproot.
+  d = min(d, sdCap(p, vec3(-0.16, -0.012, 0.03), vec3(-0.2, -0.03, 0.08), 0.0035));
+  d = min(d, sdCap(p, vec3(-0.22, -0.01, 0.025), vec3(-0.25, -0.02, -0.03), 0.003));
+  // Three stalks fan from the crown, tapering as they curve away.
+  vec3 q = p - vec3(0.105, 0.0, 0.0);
+  float st = 9.0, lf = 9.0;
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i) - 1.0, ang = fi * 0.55 + 0.08;
+    vec3 a1 = vec3(0.08 * cos(ang * 0.7), 0.035, 0.08 * sin(ang * 0.7)), a2 = vec3(0.17 * cos(ang), 0.055 - 0.01 * abs(fi), 0.17 * sin(ang));
+    st = min(st, min(sdRCone(q, vec3(0.0, 0.01, 0.0), a1, 0.016, 0.012), sdRCone(q, a1, a2, 0.012, 0.007)));
+  }
+  // Three broad leaves, crinkled across their width.
+  vec4 lq = beetLeaf(p);
+  vec3 l = lq.xyz;
+  l.y -= 0.008 * sin(l.x * 55.0 + l.z * 40.0) * smoothstep(0.0, 0.05, abs(l.z));
+  l.y += 0.01 * abs(l.z) / 0.065;
+  lf = sdEll(l, vec3(0.11, 0.007, 0.06)) * 0.8;
   if (st < d && st < lf) return vec2(st, 1.0);
   return lf < d ? vec2(lf, 2.0) : vec2(d, 0.0);
 }
@@ -2414,18 +2445,30 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     c = mix(c, lch(0.84, 0.02, 80.0), smoothstep(0.4, 1.0, cook) * 0.7);
     rough = mix(rough, 0.4, smoothstep(0.4, 1.0, cook));
   } else if (k == 3) {
-    c = m > 0.5 ? lch(0.46, 0.17, 12.0) : lch(0.36, 0.16, 358.0) * (0.93 + 0.12 * wob);
     if (m > 1.5) {
-      // A leaf: dark green, with a red midrib and paler veins.
-      vec3 q = p - vec3(0.1, 0.0, 0.0);
-      vec3 la = q - vec3(0.29, 0.05, 0.11); la.xz = rot2(0.35) * la.xz;
-      vec3 lb = q - vec3(0.27, 0.045, -0.12); lb.xz = rot2(-0.42) * lb.xz;
-      vec3 l = length(la) < length(lb) ? la : lb;
-      c = lch(0.4, 0.12, 142.0) * (0.85 + 0.3 * wob);
-      c = mix(c, lch(0.55, 0.1, 128.0), smoothstep(0.75, 0.95, sin(l.x * 70.0 + abs(l.z) * 90.0)) * 0.5);
-      c = mix(c, lch(0.48, 0.17, 12.0), smoothstep(0.008, 0.003, abs(l.z)));
+      // A leaf: dark, crinkled green with a red midrib and red veins.
+      vec3 l = beetLeaf(p).xyz;
+      c = lch(0.38, 0.11, 140.0) * (0.85 + 0.3 * wob);
+      c *= 0.92 + 0.1 * (0.5 + 0.5 * sin(l.x * 55.0 + l.z * 40.0)) + 0.1 * noise2(l.xz * 40.0);
+      float vein = smoothstep(0.93, 0.99, sin(l.x * 70.0 + abs(l.z) * 90.0 + 2.0 * noise2(l.xz * 25.0)));
+      c = mix(c, lch(0.42, 0.15, 10.0), vein * 0.35);
+      c = mix(c, lch(0.45, 0.17, 10.0), smoothstep(0.006, 0.002, abs(l.z)));
+      rough = 0.45;
+    } else if (m > 0.5) {
+      // Stalks: magenta with fine lengthwise lines.
+      c = lch(0.46, 0.18, 8.0) * (0.9 + 0.12 * sin(atan(p.y, p.z) * 30.0 + p.x * 200.0));
+      rough = 0.3;
+    } else {
+      // Deep purple-red skin with a dusty bloom, browner toward the root.
+      c = lch(0.33, 0.15, 358.0) * (0.9 + 0.15 * wob);
+      float ring = 0.5 + 0.5 * sin(p.x * 160.0 + 3.0 * noise2(p.yz * 20.0));
+      c *= 1.0 - 0.18 * ring * smoothstep(0.0, -0.12, p.x);
+      c = mix(c, lch(0.42, 0.07, 30.0), smoothstep(-0.14, -0.28, p.x) * 0.7);
+      // A rough, woody scar at the crown.
+      c = mix(c, lch(0.38, 0.06, 40.0), smoothstep(0.085, 0.112, p.x) * (0.6 + 0.4 * noise3(p * 60.0)));
+      rough = mix(0.32, 0.55, smoothstep(0.6, 0.8, noise3(p * 9.0)));
     }
-    rough = m > 1.5 ? 0.5 : 0.22;
+    rough = mix(rough, 0.2, cook);
   } else if (k == 4) {
     c = m > 0.5 ? lch(0.7, 0.18, 48.0) : lch(0.88, 0.17, 96.0);
     vec3 ey = vec3(0.12, 0.19, 0.05);
