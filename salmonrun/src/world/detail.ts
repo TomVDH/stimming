@@ -23,8 +23,13 @@ vec3 dBump(vec3 pos, vec3 n, float h, float face) {
 // space: 'world' or 'local' position for the pattern.
 // colour: GLSL that edits diffuseColor.rgb, given vec3 P.
 // height: a GLSL expression in P for the bump, in metres.
-export function detailed(m: MeshStandardMaterial, space: 'world' | 'local', colour: string, height: string, extra = ''): void {
+// uniforms: extra uniforms the colour step reads; extra declares them.
+export function detailed(m: MeshStandardMaterial, space: 'world' | 'local', colour: string, height: string, extra = '', uniforms: Record<string, { value: unknown }> = {}): void {
+  // three caches programs by the hook's text, which is the same for every caller.
+  // The key keeps each caller's shader apart.
+  m.customProgramCacheKey = () => `${space}|${colour}|${height}|${extra}`;
   m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
     const pos = space === 'world' ? '(modelMatrix * vec4(transformed, 1.0)).xyz' : 'position';
     const inst = space === 'world' ? '(modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz' : 'position';
     shader.vertexShader = shader.vertexShader

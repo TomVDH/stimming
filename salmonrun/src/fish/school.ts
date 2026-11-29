@@ -311,7 +311,8 @@ function steer(f: Fish, dt: number, s: YearState): void {
   const [gx, gz] = wanted(f, s);
   // The swim through the water makes that ground speed, within the fish's power.
   let sx = gx - wu, sz = gz - ww;
-  const fast = f.mode === 'flee' || (f.mode === 'push' && wspeed > 1.1);
+  // Any fish working upstream bursts through fast water, as a pushing one does.
+  const fast = f.mode === 'flee' || (wspeed > 1.1 && (f.mode === 'push' || gx < -0.05));
   const cap = (fast ? BURST : CRUISE) * (1 - 0.65 * f.spent);
   const sp = Math.hypot(sx, sz);
   if (sp > cap) { sx *= cap / sp; sz *= cap / sp; }

@@ -1,5 +1,5 @@
-// Load order: play/place runs first.
-import './play/place.ts';
+// Load order: play/fry runs first.
+import './play/fry.ts';
 import { reduced, whenVisible } from '../../shared/stim.js';
 import { modelHooks, stageEl, yearHooks } from './setup.ts';
 import { DT, simTime, step } from './sim/solve.ts';
@@ -9,6 +9,8 @@ import { aimCamera } from './view/director.ts';
 import { drawScene } from './water/surface.ts';
 import { stepFish } from './fish/school.ts';
 import { stepPlume } from './fish/plume.ts';
+import { stepTally } from './play/tally.ts';
+import { stepFry } from './play/fry.ts';
 import { stepFoam } from './water/foam.ts';
 import { stepTracers } from './view/tracers.ts';
 import { viewHooks } from './view/camera.ts';
@@ -66,6 +68,8 @@ function frame(t: number): void {
     aimCamera(ys, dt);
     stepFish(n * DT, ys);
     stepPlume(n * DT);
+    stepTally(n * DT, ys);
+    stepFry(n * DT, ys);
     stepFoam(n * DT);
     stepTracers(n * DT);
   } finally {
@@ -85,6 +89,8 @@ export function advance(sec: number): void {
     aimCamera(ys, 1 / 30);
     stepFish(n * DT, ys);
     stepPlume(n * DT);
+    stepTally(n * DT, ys);
+    stepFry(n * DT, ys);
     stepFoam(n * DT);
   }
   draw();

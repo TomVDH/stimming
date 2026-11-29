@@ -41,8 +41,9 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 6 | Camera director: a shot per season, eased moves, a leap cut | Built |
 | 7 | Placing: logs, boulders, gravel in the live bed | Built |
 | 8 | Salmon look: four kinds, kype, hump, fins, spent look, backs in the shallows | Built |
-| 9 | Salmon behaviour: the run by season, groups, pairing, digging, spawning, spent, carcasses | Built; awaits Tom's look |
-| 10 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
+| 9 | Salmon behaviour: the run by season, groups, pairing, digging, spawning, spent, carcasses | Built |
+| 10 | Eggs, flood, fry and the tally card | Built; awaits Tom's look |
+| 11 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
 
@@ -126,6 +127,20 @@ Flood check, 2026-11-29: the solve peaked at 6.9 m³/s; the grid's side columns 
 | Gravel | 20 m² | none | A 0.5 m disc, lifted 3 cm, marked as gravel; shows pale through the water |
 
 Refused: within 1 m of the grid edge or a step log, a boulder or gravel on dry bank, past the budget or the cap. Only this summer's pieces can be picked up. Winter floods wash painted gravel away (stage 10).
+
+## Eggs, flood, fry, tally
+
+`keeper/tally.ts` (tested in `tests/salmonrun-tally.test.mjs`) holds the maths; `play/tally.ts` runs the seasons, the flood and the card; `play/fry.ts` the fry.
+
+| Part | How |
+|---|---|
+| Redd ovals | A byte per cell (`reddTex`) lightens the ground: a 1.2 by 0.8 m oval that grows as she digs; a lost redd's oval washes out over 3 s |
+| Winter scour | Water over 1.5 m/s for 4 s on end takes a redd, and washes a gravel patch bare |
+| Fry | 30 visible fry for each redd that lived, 400 at most; they come up over the first 15 % of spring, hold in water under 20 cm and 0.3 m/s, dart now and then, and leave downstream as smolts after two thirds of spring |
+| Next | Surviving redds x 500 fry (20 % of 2500 eggs) x 1.5 % back from the sea, clamped to 40 to 160 |
+| Card | Top right: the year, then Run, Redds, Winter, Fry, Next. Each number fills in at its season's end; a new summer clears the year and keeps Next. |
+
+Checks on 2026-11-29 (fast-forward): with 20 suitable gravel patches, 8 redds were dug, the flood took 2, and 1500 fry came up at the old 250 a redd; at 500 a redd that year returns 45. A year with no gravel digs no redds and returns the floor of 40.
 
 ## Camera
 

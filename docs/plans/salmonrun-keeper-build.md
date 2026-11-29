@@ -146,7 +146,7 @@ Status: plan, awaiting Tom's review · Bean: `stimming-re1y`
 - Modify: `salmonrun/src/world/ground.ts` (redd ovals through a small overlay texture in the ground shader), `salmonrun/src/play/place.ts` (calls `wash` on scoured gravel)
 
 **Interfaces:**
-- Produces in `keeper/tally.ts`: `interface Tally { year: number; run: number; redds: number; winter: number; fry: number; next: number }`; `FRY_PER_REDD = 250`; `MARINE = 0.015`; `nextRun(fry: number): number` = `clamp(round(fry * MARINE), 40, 160)`; `scourStep(redd: Redd, speed: number, dt: number): void` (loses the redd after 4 s over 1.5 m/s).
+- Produces in `keeper/tally.ts`: `interface Tally { year: number; run: number; redds: number; winter: number; fry: number; next: number }`; `FRY_PER_REDD = 500`; `MARINE = 0.015`; `nextRun(fry: number): number` = `clamp(round(fry * MARINE), 40, 160)`; `scourStep(redd: Redd, speed: number, dt: number): void` (loses the redd after 4 s over 1.5 m/s).
 - `card.ts`: a DOM card in the stage corner, five rows `Run`, `Redds`, `Winter`, `Fry`, `Next`, and the year; numbers only change at their season's end. Styled from `DESIGN.md` tokens.
 - `fry.ts`: in spring, 30 visible fry per surviving redd at most 400 in all; they hold in water under 20 cm and speed under 0.3 m/s, then drift downstream as smolts in the last third of spring.
 

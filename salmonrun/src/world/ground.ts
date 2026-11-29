@@ -1,7 +1,8 @@
 // Load order: sim/fine runs first.
 import '../sim/fine.ts';
 import {
-  BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshStandardMaterial,
+  BufferAttribute, BufferGeometry, Color, DataTexture, DirectionalLight, Fog, HemisphereLight, LinearFilter, Mesh,
+  MeshStandardMaterial, RedFormat, UnsignedByteType,
 } from 'three';
 import { onLeave, scene } from '../setup.ts';
 import { createNoise2D } from 'simplex-noise';
@@ -77,9 +78,21 @@ diffuseColor.rgb *= 0.72 + 0.56 * g;
 diffuseColor.rgb *= 0.88 + 0.24 * dNoise(P.xz * 23.0);`;
 const GROUND_HEIGHT = '0.012 * dFbm(P.xz * 9.0) + 0.004 * dNoise(P.xz * 37.0)';
 
+// Redd ovals: the pale cleaned gravel a female digs, one byte per cell.
+// play/tally.ts writes it; the ground lightens where it is set.
+export const reddData = new Uint8Array(NX * NY);
+export const reddTex = new DataTexture(reddData, NX, NY, RedFormat, UnsignedByteType);
+reddTex.minFilter = reddTex.magFilter = LinearFilter;
+reddTex.needsUpdate = true;
+const REDD_COLOUR = `
+vec2 ruv = vec2((P.z + uReach.y * 0.5) / uReach.y, (P.x + uReach.x * 0.5) / uReach.x);
+float oval = all(greaterThan(ruv, vec2(0.0))) && all(lessThan(ruv, vec2(1.0))) ? texture(uRedd, ruv).r : 0.0;
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.8 + vec3(0.05, 0.045, 0.03), oval * 0.75);`;
+
 export function groundMaterial(): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-  detailed(m, 'world', GROUND_COLOUR, GROUND_HEIGHT);
+  detailed(m, 'world', GROUND_COLOUR + REDD_COLOUR, GROUND_HEIGHT, 'uniform sampler2D uRedd;\nuniform vec2 uReach;',
+    { uRedd: { value: reddTex }, uReach: { value: [LENGTH, WIDTH] } });
   return m;
 }
 

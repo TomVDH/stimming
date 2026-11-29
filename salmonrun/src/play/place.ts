@@ -117,4 +117,16 @@ export function dragEnd(x: number, z: number): void {
   start = null;
 }
 
+// The winter flood scours a gravel patch: its cells wash bare.
+export function washGravel(xs: number, ys: number, r = 0.5): void {
+  const cells: number[] = [];
+  for (let j = Math.floor((ys - r) / DX); j <= Math.floor((ys + r) / DX); j++) {
+    for (let i = Math.floor((xs - r) / DX); i <= Math.floor((xs + r) / DX); i++) {
+      if (i < 0 || i >= NX || j < 0 || j * NX + i >= bed.gravel.length) continue;
+      if (Math.hypot((i + 0.5) * DX - xs, (j + 0.5) * DX - ys) <= r) cells.push(j * NX + i);
+    }
+  }
+  changed(keeper.wash(cells));
+}
+
 onLeave(() => { for (const m of logMeshes.values()) m.geometry.dispose(); logMat.dispose(); });
