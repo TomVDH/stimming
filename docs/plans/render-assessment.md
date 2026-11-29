@@ -72,14 +72,14 @@ Memory at 1.8 MP: about 270 MB (vehicles 144, layers 58, scene and pane 29). At 
 |---|---|---|---|
 | F1 | The sub-pixel jitter covers one diagonal: 0.618 + 0.382 = 1, so y is always minus x | `tornado/main.js`, `funnelPass` | Edges along that diagonal got no antialiasing. Fixed 2026-11-29: the R2 sequence covers both axes |
 | F2 | The Shells funnel does not compile: `uGod` is declared under `TUBE` only | `tornado/funnel.js:203`, `:1114` | Dev, Funnel, Shells showed no tornado ("'uGod' : undeclared identifier"). Fixed 2026-11-29: both programs declare it |
-| F3 | `passStorm` draws a full screen of nothing once the storm pass runs | `tornado/main.js:1272` | One wasted draw and target switch a frame |
-| F4 | Cars, debris and tree flights draw when none exist | 9 of the 35 object draws | About a quarter of the object cost on a tiled GPU |
+| F3 | `passStorm` draws a full screen of nothing once the storm pass runs | `tornado/main.js:1272` | One wasted draw and target switch a frame. Fixed 2026-11-29: the pass skips while the storm pass runs |
+| F4 | Cars, debris and tree flights draw when none exist | 9 of the 35 object draws | About a quarter of the object cost on a tiled GPU. Fixed 2026-11-29: each pass skips with no car, no throw, no flight |
 | F5 | Vehicle targets are allocated and cleared with no vehicle | `tornado/vdraw.js:414` | 144 MB held; 4 clears a frame. Fixed 2026-11-29: no target, clear or read without a live vehicle; an empty group reads as the blank |
 | F6 | The pane pass copies the frame when glass is off | `shared/environment.js` | One full-screen copy a frame. Left: the runner serves other toys, and Tom's setup has glass on |
 | F7 | The wires' sway noise runs before the height test | `tornado/line.js:364` | About 24 noise reads a pixel in each column over the line, twice. Not cheap: the height test needs the sway's own result, and a bound must cover fallen poles. Left for the bench |
 | F8 | The near ears' gust runs before the screen test; under aspect 2.18 the loop draws nothing (proved from the ears' reach) | `tornado/main.js:1028` | Up to 56 gusts on each ground pixel. Fixed 2026-11-29: under aspect 2.18 no ear can clear the road's gap, so the loop returns at once; over it the screen test runs first. The ears draw for almost no viewer: a question for Tom |
 
-F1 and F2 change the picture a little (cleaner edges; Shells works again). F3 to F8 do not. F3 and F4 need a change in `shared/environment.js` (a pass says when it draws nothing): they wait for Tom's yes.
+F1 and F2 change the picture a little (cleaner edges; Shells works again). F3 to F8 do not. F3 and F4 use a new `on` rule in `shared/environment.js` (`stimming-oasg`): skips on and off match pixel for pixel.
 
 ### Levers, ranked by work saved
 

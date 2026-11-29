@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T07:30:15Z
+updated_at: 2026-11-29T07:32:52Z
 parent: stimming-dwwg
 ---
 
@@ -71,3 +71,5 @@ The list is F1 to F8 in docs/plans/render-assessment.md. One commit a fault.
 
 - F8: the near ears' loop. An ear lies at most 1.283 x aspect metres to the side (1.056 from its spread, 0.227 from the yaw); the road's gap reaches 2.8 m. Under aspect 2.18 none can draw, so the loop returns at once (test at 2.15). Over it, the tip's screen test runs before the gust's noise; the tip's height takes no lean, so the picture is the same. At aspect 2.54 the scene compiles and draws. The ears show for almost no viewer; Tom decides if they come back.
 - F7 (wires) is not cheap: the height test needs the sway's result. F6 (pane copy) is left: shared runner, glass is on in Tom's setup. F3 and F4 wait for Tom's yes on shared/environment.js.
+
+- F3, F4: fixed through `on` rules (stimming-oasg). Idle, 10 of the 37 layer draws skip.

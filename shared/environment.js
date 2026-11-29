@@ -78,8 +78,8 @@ void main() { vec4 ${vars.join(', ')}; ${fn}(gl_FragCoord.xy / uRes, ${vars.join
 // A pass that names its layers skips the draws for the others.
 /** @param {string | { fn: string, layers?: string[] }} pass @param {string[]} layers */
 const passOf = (pass, layers) => {
-  const { fn, layers: own = layers, box = false } = typeof pass === 'string' ? { fn: pass } : pass;
-  return { fn, box, ks: own.map(name => layers.indexOf(name)).filter(k => k >= 0) };
+  const { fn, layers: own = layers, box = false, on = null } = typeof pass === 'string' ? { fn: pass } : pass;
+  return { fn, box, on, ks: own.map(name => layers.indexOf(name)).filter(k => k >= 0) };
 };
 // The scene pass: the toy's scene, then rain or snow in the air.
 const sceneFS = scene => HEAD + ENV_UNIFORMS + BUNDLES + `
@@ -196,6 +196,8 @@ void main() {
 //             Each pass is its own program, so a large scene compiles in parts.
 //             With passes, each program keeps only the functions it calls.
 //             A pass may be { fn, layers: ['tLayA'] }: it then draws only those layers.
+//             A pass with on: () => boolean skips its draws while on() is false.
+//             Give on to a pass that draws nothing at times: no cars, no debris.
 //             A pass with box: true draws only over the box it covers on screen.
 //             The runner measures each box at a quarter size, one pass a frame.
 //             Give box only to a pass whose shapes stay still for the camera.
@@ -217,7 +219,7 @@ void main() {
  * @property {number} [maxDpr]
  * @property {number} [budget]
  * @property {string[]} [layers] Sampler names for the passes' layers.
- * @property {(string | { fn: string, layers?: string[], box?: boolean })[]} [passes] Scene functions that fill the layers, in draw order.
+ * @property {(string | { fn: string, layers?: string[], box?: boolean, on?: () => boolean })[]} [passes] Scene functions that fill the layers, in draw order.
  * @property {(() => string) | null} [boxKey] The camera: a new key clears every pass's box.
  */
 /**
@@ -534,8 +536,8 @@ function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, ac
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (probe) boxRead();
       // Each pass draws once per layer it fills; each layer takes the passes in order.
-      for (const { pr, ks, rect } of passList) {
-        if (rect && !rect.length) continue;
+      for (const { pr, ks, rect, on } of passList) {
+        if ((rect && !rect.length) || (on && !on())) continue;
         sceneParts(pr);
         if (rect) {
           gl.enable(gl.SCISSOR_TEST);

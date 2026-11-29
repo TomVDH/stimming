@@ -1490,6 +1490,11 @@ const OBJ = fn => ({ fn, layers: ['tLayB', 'tLayF'] });
 // The farm and the plain stand still, so each could draw only over its measured box.
 // The boxes stay off: the runner's box read stalls the loop (stimming-3p2g).
 const BOX = OBJ;
+// A pass that has nothing to draw skips its full-screen draws.
+// ?qa: __qa.passAll(true) draws every pass, to compare.
+let qaAll = false;
+const when = (pass, f) => ({ ...pass, on: () => qaAll || f() });
+const anyVeh = () => { for (let i = 0; i < traf.uB.length; i += 4) if (traf.uB[i] > 0) return true; return false; };
 // The funnel pass: its program, the noise volume, two targets for the history, and its state.
 const fun = { n: 0, prog: null, progs: {}, mode: 'tube', noise: null, A: null, B: null, w: 0, h: 0, on: false, loopT: 0, frame: 0, fresh: true, farT: 0, farDur: 0 };
 // The load line: the scene link and the noise volume; the first frame ends it.
@@ -1519,11 +1524,13 @@ try {
     layers: ['tLayB', 'tLayF', 'tLayG', 'tLayX'],
     // Each pass names the layers it fills: the runner draws it once for each.
     passes: [
-      { fn: 'passGround', layers: ['tLayX'] }, { fn: 'passStorm', layers: ['tLayX'] },
+      // The sky marches the storm in passStorm only until the storm pass runs.
+      { fn: 'passGround', layers: ['tLayX'] }, when({ fn: 'passStorm', layers: ['tLayX'] }, () => !fun.on),
       ...['passFarmGround', 'passFarmHedge', 'passFarmYard', 'passFarmMill'].map(BOX), OBJ('passPoles'), OBJ('passWires'),
       ...['passPlainFence', 'passPlainBelts', 'passPlainFar', 'passPlainTrees', 'passPlainSteads'].map(BOX),
-      { fn: 'passCarLamps', layers: ['tLayG'] }, OBJ('passCarsFar'),
-      ...['passInfraTall', 'passInfraLow', 'passDebris', 'passTrees', 'passCarsNear'].map(OBJ),
+      when({ fn: 'passCarLamps', layers: ['tLayG'] }, anyVeh), when(OBJ('passCarsFar'), anyVeh),
+      OBJ('passInfraTall'), OBJ('passInfraLow'),
+      when(OBJ('passDebris'), () => dmg.deb.length > 0), when(OBJ('passTrees'), () => trees.fly.length > 0), when(OBJ('passCarsNear'), anyVeh),
     ],
     glass: GLASS_STEP,
     pane: { head: PANE_HEAD, uniforms: { uNearBlur: () => (S.on.glass && drops?.ready ? nearBlur : 0) }, textures: { tDrops: () => drops?.tex() ?? null } },
@@ -2410,7 +2417,7 @@ async function syncTime(n = 20, part = 'frame', px = 1.8e6) {
   ms.sort((p, q) => p - q);
   return { median: +ms[n >> 1].toFixed(2), min: +ms[0].toFixed(2), size: [fw, fh, fun.w, fun.h] };
 }
-if (qs.has('qa')) window.__qa = { vd, tod: act.tod, bolt, preset: act.preset, traf, trees, trafficRun, line, lineReset, dmg, farmS, inf, hold: v => { qaHold = !!v; }, syncTime, tors, live, ropeOut, setF, step, gpuTime, fun, env, canvas, funnel: act.funnel, pass: funnelPass };
+if (qs.has('qa')) window.__qa = { vd, tod: act.tod, bolt, preset: act.preset, traf, trees, trafficRun, line, lineReset, dmg, farmS, inf, hold: v => { qaHold = !!v; }, passAll: v => { qaAll = !!v; }, syncTime, tors, live, ropeOut, setF, step, gpuTime, fun, env, canvas, funnel: act.funnel, pass: funnelPass };
 lastInput = performance.now();
 booted = true;
 watch.step('Drawing the first frames', true);
