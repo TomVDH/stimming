@@ -46,13 +46,13 @@ void main() {
   vec3 d = refract(-v, n, 1.0 / 1.333);
   // March out of the beer, then bisect to the wall, the floor or the surface.
   // A ray that meets the surface from below too steeply reflects: the silver underside.
-  float t = 0.0, st = 0.22;
+  float t = 0.0, st = 0.4;
   vec3 X = vW, P0 = vW, dd = d, d2 = d, nx = n;
   for (int bnc = 0; bnc < 2; bnc++) {
     float tt = 0.0;
-    for (int i = 0; i < 64; i++) { if (!inBeer(P0 + dd * (tt + st))) break; tt += st; }
+    for (int i = 0; i < 36; i++) { if (!inBeer(P0 + dd * (tt + st))) break; tt += st; }
     float a = tt, b = tt + st;
-    for (int k = 0; k < 6; k++) { float m = 0.5 * (a + b); if (inBeer(P0 + dd * m)) a = m; else b = m; }
+    for (int k = 0; k < 8; k++) { float m = 0.5 * (a + b); if (inBeer(P0 + dd * m)) a = m; else b = m; }
     t += b;
     X = P0 + dd * b;
     vec4 P = gp(X.y);

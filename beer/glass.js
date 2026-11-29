@@ -100,20 +100,20 @@ void gtTrace(vec3 n, vec3 v, float ior, mat4 mm) {
   vec3 p = (inv * vec4(vWorldPosition, 1.0)).xyz;
   vec3 d = normalize(mat3(inv) * refract(-v, normalize(n), 1.0 / ior));
   // Thin bowl glass takes fine steps; the solid stem takes coarse ones.
-  float h = p.y > uGtYb ? 0.02 : 0.05;
+  float h = p.y > uGtYb ? 0.05 : 0.1;
   p += d * 0.004;
   gtExit = p; gtDir = d; gtN = -d;
   for (int b = 0; b < 3; b++) {
     vec3 a = p, c = p;
     bool left = false;
-    for (int k = 0; k < 160; k++) {
+    for (int k = 0; k < 80; k++) {
       c = a + d * h;
       if (!gtIn(c)) { left = true; break; }
       a = c;
       gtLen += h;
     }
     if (!left) break;
-    for (int k = 0; k < 6; k++) {
+    for (int k = 0; k < 8; k++) {
       vec3 m = 0.5 * (a + c);
       if (gtIn(m)) a = m; else c = m;
     }
@@ -134,10 +134,10 @@ void gtTrace(vec3 n, vec3 v, float ior, mat4 mm) {
   vec4 ge = gtProf(gtExit.y);
   if (ge.y > 0.0 && length(gtExit.xz) < 0.5 * (ge.x + ge.y)) {
     vec3 q = gtExit;
-    for (int k = 1; k <= 80; k++) {
-      q += t * 0.15;
+    for (int k = 1; k <= 40; k++) {
+      q += t * 0.3;
       // A radius test cannot step over the thin far wall.
-      if (q.y > uGH || length(q.xz) >= gtProf(q.y).y) { gtAir = 0.15 * float(k); break; }
+      if (q.y > uGH || length(q.xz) >= gtProf(q.y).y) { gtAir = 0.3 * float(k); break; }
     }
   }
 }
