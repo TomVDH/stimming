@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-29T08:21:03Z
+updated_at: 2026-11-29T08:21:56Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -37,3 +37,5 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 - 2026-11-29: M · Monogram transition (the Bar v3 monogram grows from the top left into the sheet): built, Tom: not it. Removed, not committed.
 
 - 2026-11-29: the Annex control box loses its border (Tom, via the Toy bench session: 'Yes, send it'). Next, same yes: the Sheet prose, the 'to shoot' stubs.
+
+- 2026-11-29: the Sheet view loses its prose; names and verdict tags stay.

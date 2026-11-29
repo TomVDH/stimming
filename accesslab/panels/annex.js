@@ -339,15 +339,13 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 
 /* Sheet view: the lab's test sheet, live frames that load only while in view. */
 .ax-sheet { height: var(--ax-h); overflow-y: auto; padding: 4px 4px 24px 0; scrollbar-color: var(--line) var(--bg); }
-.ax-sheet h2 { margin: 28px 0 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; }
+.ax-sheet h2 { margin: 28px 0 14px; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; }
 .ax-sheet h2:first-child { margin-top: 4px; }
-.ax-sheet h2 + p { margin: 0 0 16px; max-width: 70ch; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .ax-sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 24px 20px; }
-.ax-sh-card h3 { margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 700; }
+.ax-sh-card h3 { margin: 0 0 10px; display: flex; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 700; }
 .ax-sh-card h3 em { font: 500 11px/1 var(--slab); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .ax-sh-card h3 em[data-k="pick"] { color: oklch(0.86 0.15 150); }
 .ax-sh-card h3 em[data-k="no"] { color: oklch(0.74 0.16 28); }
-.ax-sh-card p { margin: 6px 0 10px; min-height: 3em; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .ax-sh-frame { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: var(--ax-surface, oklch(0.2 0.014 275)); }
 /* The lab lays out at desktop size, then scales down to the card. */
 .ax-sh-frame iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; transform: scale(var(--k, 0.35)); }
@@ -502,30 +500,30 @@ function judgeHTML() {
     + `<input type="text" data-ajn placeholder="Notes on transition, seam, or title layout for ${esc(item.name)}" value="${esc(j?.note || '')}">`;
 }
 
-// Sheet view: one row per card. Lab query, name, verdict kind, verdict, what it is.
-const SHEET_DIRS = /** @type {[string, string, string, string, string][]} */ ([
-  ['d=h&v=a', 'H · Flash cut', 'pick', "Tom's pick", "The dark sheet rises over the dimmed toy. The title lands in the intro's beats. At rest: the full toy, and one About hint bottom centre."],
-  ['d=e', 'E · Placard', '', 'Parked', "A bar in the toy's accent rides up and docks as the header."],
-  ['d=g', 'G · Lead figure', '', 'Parked', "The stage shrinks into the article's first picture and stays live."],
+// Sheet view: one row per card. Lab query, name, verdict kind, verdict.
+const SHEET_DIRS = /** @type {[string, string, string, string][]} */ ([
+  ['d=h&v=a', 'H · Flash cut', 'pick', "Tom's pick"],
+  ['d=e', 'E · Placard', '', 'Parked'],
+  ['d=g', 'G · Lead figure', '', 'Parked'],
 ]);
-const SHEET_LAYS = /** @type {[string, string, string, string, string][]} */ ([
-  ['d=h&v=a', '1 · Window', 'no', 'Rejected: trite', 'The emblem is a hole in the sheet; the toy plays on behind it.'],
+const SHEET_LAYS = /** @type {[string, string, string, string][]} */ ([
+  ['d=h&v=a', '1 · Window', 'no', 'Rejected: trite'],
 ]);
 const SHEET_STOPS = /** @type {[string, number][]} */ ([['Toy', 0], ['Mid', 0.5], ['Zone', 1]]);
 
 const sheetUrl = (/** @type {HTMLElement} */ f) => `${ROOT}annexlab/round2.html?${f.dataset.q}&y=${f.dataset.y}`;
 
-function sheetCard(/** @type {[string, string, string, string, string]} */ [query, name, kind, verdict, text], /** @type {number} */ startAt) {
+function sheetCard(/** @type {[string, string, string, string]} */ [query, name, kind, verdict], /** @type {number} */ startAt) {
   const stops = SHEET_STOPS.map(([w, y]) => `<button type="button" data-sy="${y}" aria-pressed="${y === startAt}">${w}</button>`).join('');
-  return `<article class="ax-sh-card"><h3>${esc(name)}<em data-k="${kind}">${esc(verdict)}</em></h3><p>${esc(text)}</p>`
+  return `<article class="ax-sh-card"><h3>${esc(name)}<em data-k="${kind}">${esc(verdict)}</em></h3>`
     + `<div class="ax-sh-frame"><iframe title="${esc(name)}" data-q="${query}" data-y="${startAt}"></iframe></div>`
     + `<div class="ax-sh-bar">${stops}<span></span><button type="button" data-use="${query}">Use</button><a href="${ROOT}annexlab/round2.html?${query}" target="_blank" rel="noopener">Open</a></div></article>`;
 }
 
 function sheetHTML() {
-  return `<h2>Transition</h2><p>How the visitor gets from the toy to the content zone. The frames are the lab on Glass; Use applies a pick to ${esc(item?.name || 'the toy')} in the Live view.</p>`
+  return '<h2>Transition</h2>'
     + `<div class="ax-sh-grid">${SHEET_DIRS.map(r => sheetCard(r, 0.5)).join('')}</div>`
-    + `<h2>Flash cut: title block layouts</h2><p>The block the flash lands on. Tom rejected every other layout (Stack, Poster, Ledger, Centre, Side, Giant, Echo, Orbit).</p>`
+    + '<h2>Title</h2>'
     + `<div class="ax-sh-grid">${SHEET_LAYS.map(r => sheetCard(r, 1)).join('')}</div>`;
 }
 
