@@ -1080,14 +1080,27 @@ vec2 sdChilli(vec3 p, float s) {
   cup = smin(cup, st, 0.012);
   return cup < d ? vec2(cup, 1.0) : vec2(d, 0.0);
 }
-// A bay leaf: a long pointed blade, gently curled, with a raised midrib.
+// A dried bay leaf: a lance-shaped blade with a wavy edge, a raised midrib and a short stalk.
+// Its half-width at x, with a small nick torn from one edge.
+float bayW(float x, float z) {
+  float u = clamp((x + 0.15) / 0.32, 0.0, 1.0);
+  float w = 0.058 * pow(sin(3.1416 * pow(u, 0.8)), 0.9);
+  return w - 0.012 * exp(-pow(x - 0.05, 2.0) / 0.00015) * step(0.0, z);
+}
 vec2 sdBay(vec3 p, float s) {
-  vec3 q = p; q.y -= 1.2 * q.z * q.z - 0.004;
-  float w = 0.055 * (1.0 - pow(abs(q.x) / 0.17, 1.6));
-  float d2 = max(abs(q.z) - max(w, 0.0), abs(q.x) - 0.17);
-  float d = extrude(d2, q.y, 0.009 + s, 0.006);
-  d = min(d, sdCap(q, vec3(-0.2, 0.0, 0.0), vec3(0.15, 0.0, 0.0), 0.009));
-  return vec2(d, 0.0);
+  vec3 q = p;
+  // A slow twist down its length, a curl across it, and a fold at the midrib.
+  q.yz = rot2(0.9 * p.x) * q.yz;
+  q.y -= 0.9 * q.z * q.z + 0.12 * abs(q.z) - 0.004;
+  // The dry edge rises and falls.
+  q.y -= 0.005 * sin(p.x * 48.0 + 1.0) * smoothstep(0.02, 0.05, abs(q.z));
+  float d2 = max(abs(q.z) - max(bayW(p.x, q.z), 0.0), max(-0.15 - p.x, p.x - 0.17));
+  float d = extrude(d2, q.y, 0.0035 + s, 0.003);
+  // The midrib stands proud underneath, tapering to the tip.
+  d = min(d, sdRCone(q, vec3(-0.15, -0.002, 0.0), vec3(0.15, -0.002, 0.0), 0.0055, 0.0015));
+  // A short, woody stalk.
+  d = min(d, sdRCone(q, vec3(-0.19, -0.004, 0.004), vec3(-0.148, -0.002, 0.0), 0.0045, 0.0055));
+  return vec2(d * 0.85, 0.0);
 }
 // A nest of noodles: two wavy loops of thick strand.
 vec2 sdNoodles(vec3 p, float s) {
@@ -2719,10 +2732,20 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     }
     c = mix(c, c * 0.8, cook * 0.5);
   } else if (k == 20) {
-    // Bay leaf: dull olive with a paler midrib.
-    c = mix(lch(0.56, 0.08, 122.0), lch(0.72, 0.06, 110.0), smoothstep(0.012, 0.0, abs(p.z)));
+    // Dry sage-olive, matte, with a pale midrib and fine side veins.
+    vec3 q = p;
+    q.yz = rot2(0.9 * p.x) * q.yz;
+    c = lch(0.56, 0.07, 118.0) * (0.9 + 0.15 * wob);
+    float vein = smoothstep(0.88, 0.98, sin(p.x * 120.0 - abs(q.z) * 160.0)) * smoothstep(0.005, 0.012, abs(q.z));
+    c = mix(c, lch(0.68, 0.05, 108.0), vein * 0.4);
+    c = mix(c, lch(0.74, 0.05, 105.0), smoothstep(0.008, 0.002, abs(q.z)));
+    // Browned edges, a brown stalk and a few dry spots.
+    float edge = smoothstep(0.75, 1.0, abs(q.z) / max(bayW(p.x, q.z), 0.005));
+    c = mix(c, lch(0.48, 0.07, 78.0), edge * 0.6);
+    c = mix(c, lch(0.45, 0.06, 70.0), smoothstep(-0.14, -0.16, p.x));
+    c = mix(c, lch(0.42, 0.06, 70.0), smoothstep(0.78, 0.9, noise3(p * 35.0)) * 0.6);
     c = mix(c, lch(0.42, 0.06, 95.0), cook * 0.5);
-    rough = 0.5;
+    rough = 0.6;
   } else if (k == 21) {
     // Noodles: pale yellow strands, glossy once soft.
     c = lch(0.86, 0.08, 88.0) * (0.96 + 0.05 * sin(atan(p.z, p.x) * 40.0));
