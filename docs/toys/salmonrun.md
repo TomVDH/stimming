@@ -68,7 +68,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | Libraries | three, simplex-noise |
 | Importmap | Word for word |
 
-TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order runs `setup`, `sim/solve`, `world/ground`, `world/logs`, `world/ferns`, `world/trees`, `water/surface`, `fish/body`, `fish/school`, `view/tracers`, `view/camera`, `loop`, `input`, `main`.
+TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order runs `setup`, `sim/solve`, `world/ground`, `world/logs`, `world/ferns`, `world/trees`, `water/surface`, `water/mist`, `water/foam`, `fish/body`, `fish/school`, `view/tracers`, `view/camera`, `loop`, `input`, `main`.
 
 ## Shared modules
 
@@ -119,18 +119,21 @@ Checks on 2026-11-29, at 2 m³/s: stored volume steady at 108.6 m³; no NaN; wet
 | Pass | Target | Does |
 |---|---|---|
 | Solve | Two float targets, 192 x 384 | Pass 1 velocities, pass 2 depth and foam |
+| Dye | Two half-float targets, 384 x 768 | Streak dye and bubble cover ride the flow; every 32 ms of sim time |
 | Under | Half-float target with a depth texture | The bed, banks and fish, without water or tracers |
-| Scene | Canvas | The bed and banks, then the water |
+| Scene | Canvas | The bed and banks, then the water, foam flecks and mist |
 
-The water shader (`surface.frag.glsl`) pastes `WATER` from `shared/water.js` and uses `wtChopN`, `wtNoised`, `wtFoot`, `wtFresnel` and `wtGlint`.
+The water shader (`surface.frag.glsl`) pastes `WATER` from `shared/water.js` and uses `wtChopN`, `wtFoot`, `wtFresnel` and `wtGlint`.
 
 | Part | How |
 |---|---|
 | Absorption | The ray's path to the bed or a fish from the depth texture; tannin absorbs per metre (1.2, 2.4, 4.6) in red, green, blue |
 | Refraction | The bed read at a screen offset from the surface normal; a ray that lands above the water keeps the straight one |
-| Ripples | Two layers of chop carried by the solved velocity, reset 0.3 s apart; faster water is rougher |
+| Ripples | The dye's streaks as surface relief, carried by the flow, never reset; a fine chop on top stirs in time only. Faster water is rougher. |
+| Dye | New dye from time-varying noise at the shore, boulder tops and inflow; the shear draws it into streaks, seams and eddy curls |
 | Mirror | Dark forest at the horizon, overcast sky above; a soft sun glint |
-| Foam | Lace noise carried by the flow, cut by the solve's foam cover |
+| Foam | Up to 9000 flecks (`water/foam.ts`) born where the solve's foam cover is thick, in clusters; they ride the readback flow for up to 24 s and gather into rafts. A faint bubble haze from the dye sits under them. |
+| Mist | 14 soft cards (`water/mist.ts`) drift down the channel 0.2 to 0.9 m above the water; the shader moves them; soft where they meet the bank |
 | Shore | The last 2.5 cm of water fade into the wet bed |
 
 ## Bank and forest

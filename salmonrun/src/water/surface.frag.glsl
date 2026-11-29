@@ -16,12 +16,14 @@ uniform float uNear;
 uniform float uFar;
 // The focal length in pixels.
 uniform float uFocal;
+// The dye field and the solve's grid size in cells.
+uniform sampler2D uDye;
+uniform vec2 uGrid;
 in float vH;
 in vec2 vVel;
 in vec3 vN;
 in vec3 vWorld;
 in vec2 vCell;
-in float vFoam;
 out vec4 o;
 
 // Tannin absorbs blue first: tea in the shallows, black in the pools.
@@ -29,10 +31,6 @@ out vec4 o;
 const vec3 SIGMA = vec3(1.2, 2.4, 4.6);
 // The little light the brown water scatters back.
 const vec3 SCATTER = vec3(0.016, 0.008, 0.003);
-// One flow-map cycle in seconds.
-const float CYCLE = 0.6;
-// Foam resets faster, so its flecks do not stretch into streaks.
-const float FOAM_CYCLE = 0.7;
 
 // A model ramp: deep blue, cyan, green, yellow, red.
 vec3 ramp(float t) {
@@ -68,19 +66,20 @@ void main() {
   float a = 1.0;
 
   if (uMode == 0) {
-    // Ripples ride the flow: two noise layers, each reset half a cycle apart.
+    // Ripples: the dye's streaks raise and lower the surface, carried by the flow.
+    // A fine chop on top only stirs in time; nothing resets, so nothing pulses.
+    vec2 duv = (vCell + 0.5) / uGrid;
+    vec2 tx = 1.0 / (uGrid * 2.0);
+    vec4 dye = texture(uDye, duv);
+    float dA = texture(uDye, duv + vec2(tx.x, 0.0)).r - texture(uDye, duv - vec2(tx.x, 0.0)).r;
+    float dL = texture(uDye, duv + vec2(0.0, tx.y)).r - texture(uDye, duv - vec2(0.0, tx.y)).r;
+    // One texel is 6.25 cm; streak relief grows with the speed.
+    float relief = 0.004 + 0.012 * smoothstep(0.1, 1.4, speed);
+    vec2 slope = vec2(dL, dA) * relief / 0.125;
     float foot = wtFoot(dist, max(-d.y, 0.0), uFocal);
-    float ph = fract(uTime / CYCLE);
-    float ph2 = fract(ph + 0.5);
-    float w = abs(1.0 - 2.0 * ph);
-    vec2 p = vWorld.xz;
-    // Faster water is rougher.
-    float chop = 0.05 + 0.32 * smoothstep(0.1, 1.6, speed);
-    float sigA = 0.0, sigB = 0.0;
-    vec2 gA = wtChopN((p - vVel * ph * CYCLE) * 4.0, uTime * 0.6, foot * 4.0, chop, 5, sigA);
-    vec2 gB = wtChopN((p - vVel * ph2 * CYCLE) * 4.0 + 13.7, uTime * 0.6, foot * 4.0, chop, 5, sigB);
-    vec2 slope = mix(gB, gA, w);
-    float sig2 = 0.0006 + mix(sigB, sigA, w);
+    float sig2 = 0.0006;
+    float chop = 0.03 + 0.12 * smoothstep(0.2, 1.6, speed);
+    slope += wtChopN(vWorld.xz * 4.0, uTime * 0.8, foot * 4.0, chop, 4, sig2);
     vec3 n = normalize(normalize(vN) + vec3(-slope.x, 0.0, -slope.y));
 
     // The bed through the water, bent by the surface.
@@ -103,14 +102,10 @@ void main() {
     float F = wtFresnel(d, n);
     c = mix(under, sky(r), F) + uSunColor * wtGlint(r, uSun, sig2, 0.06) * F * 1.2;
 
-    // Foam: lace that the flow carries, thicker where the solve made more.
-    float fp = fract(uTime / FOAM_CYCLE), fp2 = fract(fp + 0.5), fw = abs(1.0 - 2.0 * fp);
-    vec2 q = (p - vVel * fp * FOAM_CYCLE) * 11.0, q2 = (p - vVel * fp2 * FOAM_CYCLE) * 11.0 + 5.3;
-    float lace = mix(wtNoised(q2).x * 0.55 + wtNoised(q2 * 2.7).x * 0.45, wtNoised(q).x * 0.55 + wtNoised(q * 2.7).x * 0.45, fw);
-    float cover = clamp(vFoam, 0.0, 1.0);
-    float foam = smoothstep(lace - 0.05, lace + 0.05, cover * 1.0 - 0.12) * smoothstep(0.02, 0.12, cover);
-    vec3 foamCol = vec3(0.4, 0.39, 0.35) * (0.6 + 0.4 * max(dot(n, uSun), 0.0));
-    c = mix(c, foamCol, foam * 0.85);
+    // A faint film of bubbles marks the streaks and the seams between currents.
+    c *= 0.9 + 0.22 * dye.r;
+    // A pale bubble haze under the foam flecks; water/foam.ts draws the flecks.
+    c = mix(c, vec3(0.2, 0.19, 0.17), smoothstep(0.3, 1.0, dye.g) * smoothstep(0.35, 0.75, dye.r) * 0.25);
 
     // The shore: the last centimetres fade into the wet bed.
     a = smoothstep(0.0, 0.025, vH);

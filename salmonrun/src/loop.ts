@@ -5,6 +5,7 @@ import { modelHooks, stageEl } from './setup.ts';
 import { DT, setFlow, simTime, step } from './sim/solve.ts';
 import { drawScene } from './water/surface.ts';
 import { stepFish } from './fish/school.ts';
+import { stepFoam } from './water/foam.ts';
 import { stepTracers } from './view/tracers.ts';
 import { viewHooks } from './view/camera.ts';
 
@@ -56,6 +57,7 @@ function frame(t: number): void {
     carry = Math.min(carry - n, 1);
     step(n);
     stepFish(n * DT);
+    stepFoam(n * DT);
     stepTracers(n * DT);
   } finally {
     draw();

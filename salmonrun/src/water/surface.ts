@@ -7,7 +7,7 @@ import {
 import { WATER } from '../../../shared/water.js';
 import { camera, modelHooks, onLeave, renderer, scene } from '../setup.ts';
 import { DX, LENGTH, NX, NY, WIDTH } from '../sim/bed.ts';
-import { bedTex, stateTex } from '../sim/solve.ts';
+import { bedTex, dyeTex, stateTex } from '../sim/solve.ts';
 import { SUN, gridIndex } from '../world/ground.ts';
 import vert from './surface.vert.glsl';
 import frag from './surface.frag.glsl';
@@ -22,11 +22,13 @@ geo.setAttribute('position', new BufferAttribute(cells, 3));
 geo.setIndex(gridIndex());
 
 // The scene without water: the water reads the bed's colour and depth from it.
-const under = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: true });
+export const under = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: true });
 under.depthTexture = new DepthTexture(1, 1, UnsignedIntType);
 
 const fog = scene.fog as Fog;
-const res = new Vector2(1, 1);
+export const res = new Vector2(1, 1);
+// The simulated time, shared with the mist.
+export const timeU = { value: 0 };
 const mat = new ShaderMaterial({
   glslVersion: GLSL3,
   vertexShader: vert,
@@ -38,7 +40,7 @@ const mat = new ShaderMaterial({
     uSize: { value: [LENGTH, WIDTH] },
     uMode: { value: 0 },
     uMesh: { value: 0 },
-    uTime: { value: 0 },
+    uTime: timeU,
     uSun: { value: new Vector3().copy(SUN.position).normalize() },
     uSunColor: { value: new Color().copy(SUN.color).multiplyScalar(SUN.intensity) },
     uFogColor: { value: fog.color },
@@ -49,6 +51,8 @@ const mat = new ShaderMaterial({
     uNear: { value: camera.near },
     uFar: { value: camera.far },
     uFocal: { value: 1 },
+    uDye: { value: dyeTex() },
+    uGrid: { value: [NX, NY] },
   },
   transparent: true,
   depthWrite: false,
@@ -72,7 +76,9 @@ export function resizeWater(): void {
 // Draws the frame: the bed alone into the target, then the whole scene.
 // time: simulated seconds, so the ripples stop when the flow stops.
 export function drawScene(time: number): void {
-  mat.uniforms.uTime.value = time;
+  timeU.value = time;
+  // The dye swaps targets each move; read the newest.
+  mat.uniforms.uDye.value = dyeTex();
   mat.uniforms.uFocal.value = res.y / 2 / Math.tan((camera.fov * Math.PI) / 360);
   const shown = scene.children.filter(o => o.visible && o.renderOrder > 0);
   for (const o of shown) o.visible = false;

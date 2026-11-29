@@ -13,8 +13,6 @@ out vec2 vVel;
 out vec3 vN;
 out vec3 vWorld;
 out vec2 vCell;
-// Foam cover, 0 to 1.5.
-out float vFoam;
 
 const float EPS = 0.002;
 ivec2 inGrid(ivec2 p) { return clamp(p, ivec2(0), textureSize(uState, 0) - 1); }
@@ -49,7 +47,6 @@ void main() {
   float dEz = (surf(p + ex, e) - surf(p - ex, e)) / (2.0 * uDx);
   vN = normalize(vec3(-dEx, 1.0, -dEz));
   vH = s.x;
-  vFoam = s.w;
   // The cell-centre velocity, in world x and z.
   vVel = vec2(0.5 * (s.z + S(p - ey).z), 0.5 * (s.y + S(p - ex).y));
   vCell = position.xy;
