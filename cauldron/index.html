@@ -746,11 +746,13 @@ float sdStar5(vec2 p, float r, float rf) {
 }
 // A flat 2D shape made solid along y, with round edges.
 float extrude(float d2, float y, float h, float r) { vec2 w = vec2(d2 + r, abs(y) - h + r); return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - r; }
-// The mushroom slice outline: the cap dome above the stem.
+// The mushroom slice outline: the cap dome, its lip reaching down past the
+// gills, over a stem that flares where it meets the cap and swells at its foot.
 float sliceShape(vec2 q) {
-  float cap = max((length(q / vec2(0.12, 0.075)) - 1.0) * 0.07, -q.y);
-  vec2 s = abs(q - vec2(0.0, -0.065)) - vec2(0.035, 0.065);
-  return min(cap, length(max(s, 0.0)) + min(max(s.x, s.y), 0.0));
+  float cap = max((length(q / vec2(0.12, 0.075)) - 1.0) * 0.07, -(q.y + 0.014));
+  float w = 0.029 + 0.01 * smoothstep(-0.03, 0.0, q.y) + 0.005 * smoothstep(-0.1, -0.128, q.y);
+  float stem = max(abs(q.x) - w, abs(q.y + 0.065) - 0.065);
+  return smin(cap, stem, 0.008);
 }
 
 // The carrot's root scars: short, uneven rings that wrap part of the way round.
@@ -1417,6 +1419,18 @@ vec2 sdBeetCube(vec3 p) {
   vec3 q = p + vec3(0.07 * p.y, 0.05 * p.z, -0.06 * p.x);
   return vec2(sdRBox(q, vec3(0.041, 0.038, 0.044), 0.009) - 0.0008 * noise3(p * 60.0), 0.0);
 }
+// A tomato chunk: a wedge cut from a whole tomato, its skin on the curve, two flat
+// cut faces meeting at the core. The tomato's axis runs along z.
+const vec3 CHUNK_C = vec3(0.0, -0.035, 0.0);
+// The wedge lies on its side, so one cut face, with its seeds, looks up.
+vec3 chunkQ(vec3 p) { p.xy = rot2(-2.13) * p.xy; return p - CHUNK_C; }
+vec2 sdChunk(vec3 p) {
+  vec3 q = chunkQ(p);
+  float d = length(q * vec3(1.0, 1.0, 1.08)) - 0.072;
+  vec2 qa = vec2(abs(q.x), q.y);
+  d = max(d, dot(qa, vec2(0.85, -0.53)) - 0.002);
+  return vec2(d, 0.0);
+}
 // A carrot coin: a round cut, not quite circular, a little wider on one face,
 // with the carrot's shallow grooves round its edge.
 float coinR(vec3 p) {
@@ -1757,7 +1771,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 11: r = sdRing(p); break;
     case 12: r = sdBones(p); break;
     case 13: r = sdBeetCube(p); break;
-    case 14: r = vec2(max(length(p) - 0.07, p.y - 0.018), 0.0); break;
+    case 14: r = sdChunk(p); break;
     case 16: r = sdPotato(p, s); break;
     case 17: r = sdLeek(p, s); break;
     case 18: r = sdGarlic(p, s); break;
@@ -3220,11 +3234,32 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     c = mix(c, lch(0.25, 0.06, 15.0) * (0.85 + 0.25 * noise3(p * 120.0)), skin);
     rough = mix(mix(0.16, 0.08, cook), 0.6, skin);
   } else if (k == 14) {
-    c = p.y > 0.012 ? mix(lch(0.63, 0.17, 35.0), lch(0.84, 0.12, 95.0), smoothstep(0.62, 0.78, noise3(p * 60.0))) : lch(0.57, 0.21, 30.0);
-    rough = 0.14;
+    // Tomato chunk: glossy red skin; inside, a thick red wall, a seed pocket
+    // of yellow-green jelly flecked with pale seeds, and a pale core.
+    vec3 q = chunkQ(p);
+    float rr = length(q.xy) / 0.072, a = atan(q.x, q.y);
+    float skin = smoothstep(0.93, 0.99, length(q * vec3(1.0, 1.0, 1.08)) / 0.072);
+    c = lch(0.5, 0.19, 30.0);
+    // The seed pocket sits between the wall and the core, split by a septum.
+    float pocket = smoothstep(0.28, 0.34, rr) * smoothstep(0.78, 0.7, rr) * smoothstep(0.05, 0.14, abs(a));
+    c = mix(c, lch(0.72, 0.12, 95.0), pocket * 0.85);
+    float seed = smoothstep(0.62, 0.72, noise3(p * 140.0)) * pocket;
+    c = mix(c, lch(0.9, 0.06, 90.0), seed);
+    c = mix(c, lch(0.78, 0.07, 60.0), smoothstep(0.3, 0.18, rr));
+    c = mix(c, lch(0.52, 0.2, 32.0) * (0.95 + 0.08 * noise3(p * 50.0)), skin);
+    rough = mix(mix(0.2, 0.08, pocket), 0.12, skin);
+    rough = mix(rough, 0.06, cook);
   } else if (k == 15) {
-    c = mix(lch(0.84, 0.03, 80.0), lch(0.55, 0.06, 62.0), smoothstep(-0.014, -0.004, sliceShape(p.xz)));
-    rough = 0.3;
+    // Mushroom slice: cream flesh with fibres along the stem, a thin brown
+    // skin round the outline, and a dark band of gills under the cap.
+    float sh = sliceShape(p.xz);
+    c = lch(0.86, 0.03, 80.0) * (0.95 + 0.05 * sin(p.x * 400.0 + noise3(p * 30.0) * 3.0));
+    float gill = smoothstep(0.036, 0.044, abs(p.x)) * smoothstep(0.02, 0.012, p.z);
+    c = mix(c, lch(0.32, 0.04, 55.0) * (0.7 + 0.4 * abs(sin(p.x * 320.0))), gill);
+    c = mix(c, lch(0.5, 0.07, 60.0), smoothstep(-0.008, -0.003, sh) * step(-0.014, p.z));
+    // Cooked, it darkens to tan and turns glossy.
+    c = mix(c, c * vec3(0.78, 0.68, 0.55), cook * 0.7);
+    rough = mix(0.32, 0.12, cook);
   } else if (k == 16) {
     if (m > 0.5) {
       // Sprouts: pale green-white, blushed lilac at the tip.

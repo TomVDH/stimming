@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:20:28Z
-updated_at: 2026-11-29T22:38:32Z
+updated_at: 2026-11-29T23:00:15Z
 parent: stimming-fskg
 ---
 
@@ -65,9 +65,29 @@ Tom, 2026-11-28: Soup cauldron is an S-tier toy. Its size budget is up to 10 MB 
   - [x] Onion ring (Tom, 2026-11-29: good)
   - [x] Fish bones (Tom, 2026-11-29: good)
   - [x] Beet cube (Tom, 2026-11-29: good)
+  - [x] Tomato chunk (checked live; Tom asked to finish the pieces on my own)
+  - [x] Mushroom slice (checked live; same)
 
 ## Queued (Tom, 2026-11-29)
 
 - [x] Ladle: a new model, new collision, and stirring that reacts to the soup's thickness (the wooden paddle, Tom's pick; 2026-11-29: good)
 - [x] Tray icons: 3D cut-out renders (alpha mask) of each object, like the other trays, turning on hover (2026-11-29: good)
+- [ ] Tray: the first open lags while it bakes every icon; bake in the background before the tray opens (Tom, 2026-11-29)
+- [ ] Tray: redo most icon poses so each reads (Tom: after all else is done)
 - [ ] Environment, a last wave: more detail on the cauldron and the floor, contact shade under the legs
+
+## New ingredients to 60 (Tom, 2026-11-29)
+
+Tom picked: wolfsbane flower, rune stone, snail (Witchy); quicksilver bead, lightning in a jar, sprouting seed (Odd). Target 60 in the tray. Proposed fill, waiting on Tom:
+
+- [ ] Solids +4: egg, shrimp, dumpling, corn cob
+- [ ] Witchy +8: wolfsbane, rune stone, snail, dragon scale, rusty key, sage bundle, wishbone, cobweb
+- [ ] Odd +8: quicksilver bead, lightning jar, sprouting seed, jellyfish, paper boat, snow globe, tiny planet, loaded die
+
+## Trinkets, a new tray group (Tom, 2026-11-29)
+
+Up to 15; each reacts with the soup, the fire or other things. List approved (Tom, 2026-11-29). Open: move paper boat, snow globe and loaded die here from Odd; new sounds need Tom's yes; total size.
+
+- [ ] crayon, tin soldier, bath bomb, sparkler, firecracker
+- [ ] marble, wind-up mouse, chocolate coin, glow stick, bouncy ball
+- [ ] thimble, pinwheel, paper crane, matchbox, spinning top
