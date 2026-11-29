@@ -56,7 +56,7 @@ Open the toy with `?rec`. In the console, `beerRec.start(0.5, 36)` records the g
 
 Lessons from that review:
 - The plume card stays in its own plane after the pour. Tied to the jet's landing point, it jumped behind the glass when the bottle swung home, and the cloud was clipped away in one step.
-- Gas far from the jet fades within a few seconds, and thin gas does not draw. Otherwise the cloud spreads into an even veil over the whole body.
+- While the jet pours, thin gas fades fast, so the cloud is a tight plume and not a veil over the whole body. Once the jet stops, what is left fades slowly: the golden smoke that lingers for 15 s and more. Tom approved this on 2026-11-29 ("Yes, that's it"); keep it.
 - The particle solver for the surface line (`fluid.js`) cost about 9 ms of CPU a frame and is removed.
 
 ## QA captures
