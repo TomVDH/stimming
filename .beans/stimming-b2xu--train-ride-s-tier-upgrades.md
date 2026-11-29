@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T06:33:22Z
+updated_at: 2026-11-29T06:53:14Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -55,3 +55,11 @@ Broadleaf crowns and shrubs get leaf cards: 16 per blob, turned to the eye, cut 
 Queued next (Tom, 2026-11-28): the inner metal rim of the window takes brushed-metal reflections.
 
 Tom, 2026-11-28, on the ragged crowns: "Keep them".
+
+## Brushed-metal rim (Tom, 2026-11-28)
+
+The frame's reflection now smears across the grooves, as brushed metal does; it smeared along them before. Spread 0.42 rad across, 0.06 of that along; 12 taps, was 8. Grooves now run with the depth of the face, so they show; they fade where finer than a pixel. Clean console. Tom judges live.
+
+Tom: "more roughness". Frame roughness 0.32 to 0.46; smear across 0.42 to 0.7 rad; along 0.06 to 0.1 of that.
+
+Tom, 2026-11-28, on the brushed rim: "Keep it".
