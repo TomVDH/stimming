@@ -92,6 +92,7 @@ const STYLE = `
 .inv details[open] > summary::before { content: "–"; }
 .inv details > summary .sum { color: var(--muted); font: 500 11px/1.3 var(--slab); }
 .inv details > .body { display: grid; gap: 8px; padding: 4px 0 14px; }
+.inv details > .body.quick { display: flex; }
 .inv .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; position: sticky; bottom: 0; z-index: 2; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--line); }
 .inv .actions button { color: var(--fg); }
 .inv .status, .inv .keys { font: 500 10px/1.3 var(--slab); color: var(--muted); }
@@ -145,12 +146,15 @@ const MARKUP = `<div class="inv" id="inv">
   <form id="form" autocomplete="off">
     <section class="quick" aria-label="Verdict and triage">
       <div class="grp"><span class="label">Verdict</span><div class="seg" id="verdict"></div></div>
-      <div class="grp"><span class="label">Priority</span><div class="seg" id="priority"></div></div>
-      <div class="grp"><span class="label">Effort</span><div class="seg" id="effort"></div></div>
-      <div class="grp"><span class="label">Risk</span><div class="seg" id="risk"></div></div>
-      <div class="grp"><span class="label">GPU</span><div class="seg" id="heavy"></div></div>
       <div class="grp wide"><span class="label">Summary</span><input type="text" id="summary" placeholder="One line on the toy"></div>
     </section>
+    <details id="triBox" data-key="triage"><summary><span class="label">Triage</span><span class="sum" id="triSum"></span></summary>
+      <div class="body quick">
+        <div class="grp"><span class="label">Priority</span><div class="seg" id="priority"></div></div>
+        <div class="grp"><span class="label">Effort</span><div class="seg" id="effort"></div></div>
+        <div class="grp"><span class="label">Risk</span><div class="seg" id="risk"></div></div>
+        <div class="grp"><span class="label">GPU</span><div class="seg" id="heavy"></div></div>
+      </div></details>
     <div class="cols">
       <section aria-label="Notes by area">
         <span class="label">Notes by area · click a name to flag it</span>
@@ -819,6 +823,8 @@ function summaries() {
     rec.shelfMove !== 'none' && rec.shelfMove].filter(Boolean).join(' · ');
   const moves = [md.toTypeScript && 'to TS', md.bar === 'to-signal' && 'to Signal bar', md.dropLegacy && 'drop Classic', ...md.adopt];
   $('modSum').textContent = moves.filter(Boolean).join(' · ') || 'nothing';
+  const t = rec.triage;
+  $('triSum').textContent = [t.priority, t.effort, t.risk && `${t.risk} risk`, t.heavy && 'big GPU'].filter(Boolean).join(' · ') || 'not set';
 }
 
 // Every edit writes the draft to localStorage.

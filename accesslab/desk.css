@@ -104,7 +104,7 @@ body > main > * { min-width: 0; }
 .yaml { margin: 0; padding: 16px 18px; border-radius: 12px; background: oklch(0.11 0.01 275); font: 500 13px/1.55 var(--slab); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 70vh; overflow: auto; }
 
 /* A narrow screen: the tabs take their own row and scroll across. */
-@media (max-width: 700px) {
+@media (max-width: 960px) {
   .top { justify-content: space-between; }
   .tabs { order: 3; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -11px; }
 }
