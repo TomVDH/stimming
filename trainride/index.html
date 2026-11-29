@@ -5816,6 +5816,41 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       col += alb * vec3(1.0, 0.86, 0.68) * uOppL * (0.02 + 0.07 * exp(-max(dW, 0.0) * 3.0));
       // Spill: a little lamp light reaches the wall beside the window.
       for (int i = 0; i < 3; i++) col += vec3(1.0, 0.72, 0.42) * uLamp[i].z * 0.012 * exp(-dW * 18.0) * exp(-length(uLamp[i].xy - p) * 3.0);
+      // A coat hook on the left pier: a satin plate, a short peg out from the wall, a round knob.
+      // Sizes are in metres; the knob stands 3.2 cm out, so it shifts as the head moves.
+      {
+        vec2 pw = p * wm, hc = vec2(uC0.x - uHalf.x - 0.125, uC0.y + uHalf.y - 0.08) * wm;
+        const float HZ = 0.032, RK = 0.0095, RP = 0.0045;
+        // Where this ray crosses the knob's plane, and the peg from the plate up and out to the knob.
+        vec2 pk = uEye.xy + dir.xy * (uEye.z - HZ) * k0, ka = hc - vec2(0.0, 0.006), kc = hc + vec2(0.0, 0.005);
+        vec2 fa = pw - ka, fb = pk - kc;
+        float tp = clamp(-dot(fa, fb - fa) / max(dot(fb - fa, fb - fa), 1e-12), 0.0, 1.0);
+        vec2 fp = mix(fa, fb, tp);
+        float dk = length(fb) - RK, dpg = length(fp) - RP;
+        float dpl = sdRR(pw - hc, vec2(0.011, 0.022), 0.006);
+        float fwm = max(fwidth(pw.x), 1e-6);
+        // The lamp above throws the peg and the knob down onto the wall as a soft shadow.
+        vec2 so = pw - (kc - vec2(0.0, HZ * 0.8));
+        col *= 1.0 - 0.3 * exp(-dot(so * vec2(1.0, 0.6), so * vec2(1.0, 0.6)) / (0.011 * 0.011));
+        vec3 hk = vec3(-1.0);
+        if (dk < fwm) {
+          // The knob: a dome facing the cabin.
+          vec2 o = fb / RK;
+          hk = satin(vec3(pk, HZ), normalize(vec3(o, sqrt(max(1.0 - dot(o, o), 0.0)) + 0.2)), vec3(0.0, 1.0, 0.0), 0.0);
+          hk = mix(col, hk, smoothstep(fwm, -fwm, dk));
+        } else if (dpg < fwm) {
+          // The peg: a round rod, lit on the side that faces the lamp.
+          hk = satin(vec3(mix(ka, kc, tp), HZ * tp), normalize(vec3(fp / RP, 0.25)), vec3(0.0, 0.0, 1.0), 0.0) * 0.85;
+          hk = mix(col, hk, smoothstep(fwm, -fwm, dpg));
+        } else if (dpl < fwm) {
+          // The plate: flat, with a rounded edge that turns away from the eye.
+          float rim = smoothstep(-0.003, 0.0, dpl);
+          hk = satin(vec3(pw, 0.002), normalize(vec3(0.0, 0.0, 1.0) + vec3(normalize(pw - hc + 1e-6), 0.0) * rim * 0.8), vec3(0.0, 1.0, 0.0), 0.0);
+          hk *= 1.0 - 0.3 * smoothstep(-0.0015, 0.0, dpl);
+          hk = mix(col, hk, smoothstep(fwm, -fwm, dpl));
+        }
+        if (hk.x >= 0.0) col = hk;
+      }
       // The stop line: flat type straight on the wall over the window, no screen.
       float top = uC0.y + uHalf.y;
       vec2 ph = uPh, pc = vec2(uC0.x, top + 0.02 + ph.y);

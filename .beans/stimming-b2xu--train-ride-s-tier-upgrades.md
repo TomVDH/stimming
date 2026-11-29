@@ -310,3 +310,9 @@ Tom: "the stationary sound of the train is the sound of it on cruise speed". Fir
 Tom picked wall details; one at a time: seams, then a coat hook, a seat-number plate, an emergency hammer. The wall round the window is now three panels: the window's moulded panel, a pier panel each side 9 cm out from the reveal (a shade darker), and a lower panel 7 cm under the sill. Each seam is a fine V-groove, about 3 mm, with a lit lip on its lower or outer edge; it holds at least a pixel and never crawls. From the seat the wall shows as a narrow strip, so the seams sit where it shows. Clean console; Tom judges.
 
 Tom: keep them (2026-11-29).
+
+## Interior 2: a coat hook (2026-11-29)
+
+On the left pier panel, 10 cm out from the window and 6.5 cm under its top: a satin plate (2.2 by 4.4 cm), a peg that rises out from it, and a round knob 3.2 cm out from the wall. The ray meets the knob and the peg at their own depth, so the hook shifts against the wall as the head moves. The lamp above throws a soft shadow of it down the wall. A first peg of 4.5 cm read as a long stick from the seat's angle; now shorter and stouter. From the seat it sits at the left edge of a wide screen; dragging the view or leaning shows it whole. Clean console; Tom judges.
+
+Tom: keep it (2026-11-29).
