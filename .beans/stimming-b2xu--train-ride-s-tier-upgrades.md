@@ -295,6 +295,12 @@ Tom: "bloom blooms are too intense esp when a roof reflects them". Night bloom s
 
 Tom: keep all three (the tunnel, the orb, the bloom; 2026-11-29).
 
+## Window 3: the hopper opens, on the new frame (2026-11-29)
+
+The hopper is now a real sash: satin rails 2 cm wide round its glass, as deep as the frame's inner side (3.9 cm), hung on the hinge barrels at the seam in the cross bar. Shut, it shows as a slim rail inside the frame's ring, with a dark seam between them. A click on the top pane, or O, tips its top in by 26° over 0.8 s (reduced motion: at once). The shader casts each ray into the sash's own frame, so the rails, their inner sides, the top end, the bottom rail (drawn by the cross bar) and the glass all tip together. Drops, smudges and fog stay on the glass as it tips, and its mirror image tilts toward the cabin floor. Over the sash, the view comes in unglazed; from the seat the tipped sash hides that gap, as a real one does. The sound: an open hopper lets in part of what the open door does (the low-pass opens 60 % of the way, the stage widens a little). Also fixed: the stage's pointer capture sent every release to the stage, so a plain click never leaned to the glass; the press now notes where it began. Clean console; Tom judges.
+
+Tom: keep it (the opening hopper, 2026-11-29). How to play lists the click on the top pane and O.
+
 ## Sound: a real standstill (2026-11-29)
 
 Tom: "the stationary sound of the train is the sound of it on cruise speed". First try: the recording's standstill tail (sound/idle.mp3, 6.8 s) as a loop. Tom: it has "a high pitched whine sound to it that's emblematic of a train running at speed", and "a constant repeat of hissing": the clip holds a 4 to 8 kHz hump, and at 5 s its loop repeats plainly. Pulled; idle.mp3 stays unused. Tom's lead: the running sound without its whine. At rest the cruise loop now passes a 450 Hz low-pass, under the motors' whine tones the loop carries (735, 797 and 1600 Hz) and its rush; the low-pass opens to 20 kHz between 0.5 and 8 m/s. The cruise loop runs 35 s, so no repeat shows. Tom judges by ear.

@@ -5110,8 +5110,12 @@ void main() {
 /* ---------- inside: the window, its frame and the glass ---------- */
 const scene = new THREE.Scene();
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+// The window's depths and widths, shared by the shader and the click test.
+const WIN = { REVEAL: 0.13, ZF: 0.7, FB: 0.04, BAR: 0.015 };
 const W = {
   tOut: { value: outRT.texture },
+  // The hopper's opening, eased: 0 shut, 1 tipped fully in.
+  uHop: { value: 0 },
   uRes: { value: new THREE.Vector2(1, 1) },
   uTime: { value: 0 },
   uTan: { value: new THREE.Vector2(1, 1) },
@@ -5152,7 +5156,7 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
   fragmentShader: /* glsl */`
   uniform sampler2D tOut;
   uniform vec2 uRes;
-  uniform float uTime, uRad, uRain, uFog, uSpeed, uPatch, uDay;
+  uniform float uTime, uRad, uRain, uFog, uSpeed, uPatch, uDay, uHop;
   uniform vec2 uRunM;
   uniform float uFlow;
   uniform samplerCube tRoom;
@@ -5173,9 +5177,11 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
   const vec3 CABN = vec3(0.6, 0.49, 0.37);
   // The glass sits back in a reveal; a rubber seal holds it.
   // The carriage wall is 13 cm deep, so the sun's slant shows on the reveal.
-  const float REVEAL = 0.13, SEAL = 0.004, BAR = 0.015;
+  const float REVEAL = ${WIN.REVEAL}, SEAL = 0.004, BAR = ${WIN.BAR};
   // The frame: its face stands ZF of the reveal's depth back, a ring FB wide round the glass.
-  const float ZF = 0.7, FB = 0.04;
+  const float ZF = ${WIN.ZF}, FB = ${WIN.FB};
+  // The hopper's sash: rails TS wide round its glass; it tips in up to HOPA radians.
+  const float TS = 0.018, HOPA = 0.45;
   ${NOISE}
   ${PBRL}
   float sdRR(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
@@ -5279,6 +5285,39 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
   }
   // Height of the wall's laminate: a fine orange peel, in metres.
   float peel(vec2 m) { return (gnoise(m * 260.0) + 0.5 * gnoise(m * 610.0 + 3.1)) * 0.00004; }
+  // The hopper's outlines in window units, the window's centre at 0; below zero is inside.
+  // The sash stands on the seam in the cross bar; its glass starts at the bar's top.
+  float hYb() { return (uHalf.y - FB) * 0.6 - BAR; }
+  float sdO(vec2 q) { return max(sdRR(q, uHalf - FB, max(uRad - FB, 0.01)), hYb() + 0.12 * BAR - q.y); }
+  float sdI(vec2 q) { return max(sdRR(q, uHalf - FB - TS, max(uRad - FB - TS, 0.004)), hYb() + BAR - q.y); }
+  // Satin anodised metal at P (metres, z toward the cabin), facing N, brushed along T.
+  // sun is the share of the sun that reaches the face.
+  vec3 satin(vec3 P, vec3 N, vec3 T, float sun) {
+    vec3 V = normalize(uEye - P), B = cross(N, T);
+    // Fine grooves along T; finer than a pixel, they fade to their mean.
+    vec2 gb = vec2(dot(P, T) * 6.0, dot(P, B) * 4000.0);
+    float brush = (gnoise(gb) + 0.6 * gnoise(gb * vec2(0.5, 2.3) + 5.1)) * 0.6 * (1.0 - smoothstep(0.4, 1.0, fwidth(gb.y)));
+    vec3 alb = vec3(0.64, 0.65, 0.67) * (0.95 + 0.05 * brush);
+    float rough = clamp(0.46 + brush * 0.12, 0.1, 0.9), f0 = 0.35;
+    // Night: the lamp above lights faces that look up. Day: soft cabin light, and the sun where it reaches.
+    vec3 night = CABN * 0.1 * (0.78 + 0.22 * N.y);
+    vec3 day = vec3(1.0, 0.97, 0.92) * 0.07 + uSunTint * vec3(1.0, 0.94, 0.86) * 2.6 * max(dot(N, uSunW), 0.0) * sun;
+    vec3 col = alb * mix(night, day, uDay);
+    // Toward the cabin it mirrors the room; toward the outside, the view.
+    vec3 R = reflect(-V, N);
+    vec3 view = seeOut(P, R, 1.1 * (1.0 + brush), T, 0.1, alb * mix(CABN * 0.08, vec3(0.06), uDay));
+    view = mix(view * 0.5 + CABN * 0.012, view, uDay);
+    vec3 env = mix(view, textureLod(tRoom, vec3(R.xy, -R.z), 4.5).rgb * 0.35, smoothstep(-0.1, 0.1, R.z));
+    float Fe = envF(N, V, rough, f0);
+    col = col * (1.0 - Fe * 0.3) + env * Fe * alb * 0.6 * (1.0 + brush * 1.1);
+    col += uSunTint * vec3(1.0, 0.94, 0.86) * 2.6 * uDay * sun * ggxSpec(N, V, uSunW, rough, f0) * alb;
+    // The night lamp above the window glints on faces that turn up to it.
+    vec3 Ll = vec3(uC0.x * wu(), (uC0.y + uHalf.y) * wu() + 0.3, 0.4) - P;
+    col += CABN * (1.0 - uDay) * 0.25 * ggxSpec(N, V, normalize(Ll), rough, f0) / (1.0 + dot(Ll, Ll) * 2.0) * alb;
+    return col + alb * (STNC * uStnK * 0.25 + vec3(1.0, 0.86, 0.68) * uOppL * 0.2);
+  }
+  // A point in the hopper sash's frame (metres), put back where it sits when shut, in window units.
+  vec2 sashQ(vec3 a) { return vec2(a.x / wu() - uC0.x, hYb() + 0.12 * BAR + a.y / wu()); }
   void main() {
     vec2 px = gl_FragCoord.xy / uRes;
     if (uTop > 0.5) { gl_FragColor = vec4(texture2D(tOut, px).rgb, 1.0); return; }
@@ -5303,6 +5342,49 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
     // The cross bar leaves the top fifth of the glass to the hopper; dg is the distance to any edge.
     float yb = H2.y * 0.6 - BAR;
     float dg = max(d, BAR + 0.0015 - abs(q.y - yb));
+    /* ---- the hopper: a sash hung on the seam; its top tips in toward the cabin ---- */
+    // Its frame: x across, v up from the hinge, w back from its face, in metres.
+    // eV and eW are those axes in the world, where z points to the cabin.
+    float th = uHop * HOPA, cT = cos(th), sT = sin(th), wm = wu();
+    float yH = yb + 0.12 * BAR, yP = yb + BAR, dS = REVEAL * (1.0 - ZF);
+    vec3 hO = vec3(0.0, (uC0.y + yH) * wm, -REVEAL * ZF), eV = vec3(0.0, cT, sT), eW = vec3(0.0, sT, -cT);
+    vec3 rel = uEye - hO, Lo = vec3(rel.x, dot(rel, eV), dot(rel, eW)), Ld = vec3(dir.x, dot(dir, eV), dot(dir, eW));
+    // sk names the part the ray meets: 0 none, 1 a rail's face, 2 a rail's inner side,
+    // 3 the glass, 4 the top end, 5 the bottom rail's face, which the cross bar draws.
+    int sk = 0;
+    vec3 sL = vec3(0.0);
+    vec2 sq = vec2(0.0), sn = vec2(0.0, 1.0);
+    float sf = 0.0, e0 = 0.0015;
+    // The sash lies between the wall face and the glass, never below the seam.
+    if (max(p.y - uC0.y, q.y) > yH - 0.01) {
+      vec3 a0 = Lo + Ld * (-Lo.z / Ld.z), a1 = Lo + Ld * ((dS - Lo.z) / Ld.z);
+      vec2 q0 = sashQ(a0), q1 = sashQ(a1);
+      if (sdO(q0) < 0.0) {
+        if (q0.y < yP) { sk = 5; sL = a0; sq = q0; }
+        else if (sdI(q0) >= 0.0) { sk = 1; sL = a0; sq = q0; }
+        else if (sdI(q1) < 0.0) { sk = 3; sL = a1; sq = q1; }
+        else {
+          // The ray leaves the glass's edge before the glass: it meets a rail's inner side.
+          float ta = 0.0, tb = 1.0;
+          for (int i = 0; i < 7; i++) { float m = 0.5 * (ta + tb); if (sdI(sashQ(mix(a0, a1, m))) < 0.0) ta = m; else tb = m; }
+          sk = 2; sf = 0.5 * (ta + tb); sL = mix(a0, a1, sf); sq = sashQ(sL);
+          sn = -normalize(vec2(sdI(sq + vec2(e0, 0.0)) - sdI(sq - vec2(e0, 0.0)), sdI(sq + vec2(0.0, e0)) - sdI(sq - vec2(0.0, e0))) + 1e-6);
+        }
+      } else if (q0.y > yP && sdO(q1) < 0.0) {
+        // Tipped in, the sash shows its top end over the frame's lip.
+        float ta = 0.0, tb = 1.0;
+        for (int i = 0; i < 7; i++) { float m = 0.5 * (ta + tb); if (sdO(sashQ(mix(a0, a1, m))) < 0.0) tb = m; else ta = m; }
+        sk = 4; sf = 0.5 * (ta + tb); sL = mix(a0, a1, sf); sq = sashQ(sL);
+        sn = normalize(vec2(sdO(sq + vec2(e0, 0.0)) - sdO(sq - vec2(e0, 0.0)), sdO(sq + vec2(0.0, e0)) - sdO(sq - vec2(0.0, e0))) + 1e-6);
+      }
+    }
+    // The hit in the world, in metres.
+    vec3 sP = hO + vec3(sL.x, 0.0, 0.0) + eV * sL.y + eW * sL.z;
+    // The glass the ray meets: the main pane, or the hopper's, which tips with its sash.
+    vec2 gq = q, gH = H2;
+    float gd = d, gdg = dg, gR = R2;
+    vec3 gG = vec3(pg * wm, -0.99);
+    if (sk == 3) { gq = sq; gH = H2 - TS; gR = max(R2 - TS, 0.004); gd = sdI(sq); gdg = gd; gG = vec3(sP.xy, -0.99 + sP.z + REVEAL); }
     float e = 0.0015;
     vec2 g = normalize(vec2(sdRR(q + vec2(e, 0.0), H2, R2) - sdRR(q - vec2(e, 0.0), H2, R2), sdRR(q + vec2(0.0, e), H2, R2) - sdRR(q - vec2(0.0, e), H2, R2)) + 1e-6);
     // The carriage glow: a warm source above and behind the viewer.
@@ -5327,7 +5409,39 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
         float tv = (cr.y - 0.034) / 0.018;
         col = mix(vec3(0.01), vec3(0.05), uDay) + mix(warm * 0.02, vec3(0.08), uDay) * smoothstep(0.4, 0.0, tv) + STNC * uStnK * 0.02;
       }
-    } else if (dW < 0.0 && d1f < 0.0 && d2f >= 0.0) {
+    } else if (sk == 1 || sk == 2 || sk == 4) {
+      /* ---- the hopper's sash: satin rails round its glass ---- */
+      // A rail's face looks to the cabin; a side or the top end faces out of the outline.
+      vec3 N = sk == 1 ? -eW : vec3(sn.x, 0.0, 0.0) + eV * sn.y;
+      vec2 gr = normalize(vec2(sdO(sq + vec2(e0, 0.0)) - sdO(sq - vec2(e0, 0.0)), sdO(sq + vec2(0.0, e0)) - sdO(sq - vec2(0.0, e0))) + 1e-6);
+      vec2 tl = sk == 1 ? vec2(-gr.y, gr.x) : vec2(-sn.y, sn.x);
+      // The brush runs along each rail.
+      vec3 T = vec3(tl.x, 0.0, 0.0) + eV * tl.y;
+      // The sun reaches a rail's inner side through the glass, and the top end over the frame's lip.
+      float sun = sk == 4 ? sunAt(sP.x / wm) : 0.0;
+      if (sk == 2) {
+        vec3 Sl = vec3(uSunW.x, dot(uSunW, eV), dot(uSunW, eW));
+        if (Sl.z > 0.01) sun = smoothstep(0.002, -0.002, sdI(sashQ(sL + Sl * (dS - sL.z) / Sl.z))) * sunAt(sP.x / wm);
+      }
+      col = satin(sP, N, T, sun);
+      if (sk == 1) {
+        // u runs across the rail: 0 at its seam with the frame, 1 where it turns to its glass.
+        float u = clamp(-sdO(sq) / TS, 0.0, 1.0);
+        col *= 1.0 - 0.6 * smoothstep(0.18, 0.0, u);
+        col += vec3(0.64, 0.65, 0.67) * mix(CABN * 0.06, vec3(0.16), uDay) * smoothstep(0.8, 1.0, u);
+      } else if (sk == 2) {
+        // The side dims toward the glass and meets it at a hairline seal.
+        col *= (1.0 - 0.25 * sf) * (1.0 - 0.7 * smoothstep(0.9, 1.0, sf));
+      } else {
+        // The top end catches a lit edge where it turns from the rail's face.
+        col += vec3(0.64, 0.65, 0.67) * mix(CABN * 0.08, vec3(0.18), uDay) * smoothstep(0.15, 0.0, sf);
+      }
+      for (int i = 0; i < 3; i++) col += vec3(1.0, 0.82, 0.6) * uLamp[i].z * 0.2 * exp(-length(uLamp[i].xy - (sq + uC0)) * 8.0);
+    } else if (sk == 3 && gd > -SEAL) {
+      /* ---- the rubber seal round the hopper's glass ---- */
+      float r = 1.0 - abs(gd / SEAL * 2.0 + 1.0);
+      col = mix(vec3(0.014), vec3(0.04), uDay) + mix(warm * 0.02 * roomG, vec3(0.06), uDay) * r * r;
+    } else if (sk == 0 && dW < 0.0 && d1f < 0.0 && d2f >= 0.0) {
       /* ---- the frame's face: a brushed ring round the glass, toward the cabin ---- */
       // u runs across the ring: 0 where the lining meets it, 1 at its inner lip.
       float u = clamp(-d1f / FB, 0.0, 1.0);
@@ -5357,14 +5471,15 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
         col *= 1.0 - 0.6 * smoothstep(0.85, 1.0, abs(lq.x));
         col += vec3(0.66, 0.67, 0.69) * STNC * uStnK * 0.25;
       }
-    } else if (dW < 0.0 && d2f < 0.0 && abs(qf.y - yb) < BAR) {
+    } else if (sk == 5 || (sk == 0 && dW < 0.0 && d2f < 0.0 && abs(qf.y - yb) < BAR && qf.y < yH)) {
       /* ---- cross bar between the hopper and the main pane ---- */
       // The transom, and the hopper's sash resting on it, in the frame's satin finish.
       // Hairline seals each side; a seam a little above the middle splits sash from transom.
       // By day it stands against the bright view, dark but for a sunlit top edge.
       // At night the cabin lamp above lights its top face.
       // Its face stands flush with the frame's.
-      float by = (qf.y - yb) / BAR;
+      // Above the seam the bar is the hopper's bottom rail, and tips with it.
+      float by = ((sk == 5 ? sq.y : qf.y) - yb) / BAR;
       float edge = smoothstep(1.0, 1.0 + SEAL / BAR, abs(by));
       vec3 alb = vec3(0.62, 0.63, 0.65) * (0.96 + 0.04 * vnoise(vec2(qf.x * 500.0, by)));
       vec3 nightB = CABN * 0.1 * (0.55 + 0.45 * smoothstep(-1.0, 1.0, by));
@@ -5380,6 +5495,7 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       {
         // Its face is rounded: the normal tips up and down across it.
         vec3 Vb = normalize(dir), Nb = normalize(vec3(0.0, clamp(by, -1.0, 1.0) * 0.7, 1.0));
+        if (sk == 5) Nb = vec3(0.0, Nb.y * cT - Nb.z * sT, Nb.y * sT + Nb.z * cT);
         vec3 Rb = reflect(Vb, Nb);
         Rb = vec3(Rb.xy, -Rb.z);
         vec3 cab = (textureLod(tRoom, Rb + vec3(0.12, 0.0, 0.0), 4.0).rgb + textureLod(tRoom, Rb, 4.0).rgb + textureLod(tRoom, Rb - vec3(0.12, 0.0, 0.0), 4.0).rgb) / 3.0;
@@ -5404,7 +5520,7 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       }
       for (int i = 0; i < 3; i++) col += vec3(1.0, 0.82, 0.6) * uLamp[i].z * 0.25 * exp(-length(uLamp[i].xy - pg) * 8.0);
       col = mix(col, col * 0.35, edge);
-    } else if (dW < 0.0 && d2f < 0.0 && d < 0.0 && ((qf.y - yb) * (q.y - yb) < 0.0 || abs(q.y - yb) < BAR)) {
+    } else if (sk == 0 && dW < 0.0 && d2f < 0.0 && d < 0.0 && ((qf.y - yb) * (q.y - yb) < 0.0 || abs(q.y - yb) < BAR)) {
       /* ---- the cross bar's top or bottom face, between its front and the glass ---- */
       bool top = qf.y > yb;
       // t is where along its depth the ray meets it: 0 at its front, 1 at the glass.
@@ -5420,10 +5536,15 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       // A hairline seal where it meets the glass.
       col *= 1.0 - 0.7 * smoothstep(0.9, 1.0, t);
       col += alb * STNC * uStnK * 0.15;
-    } else if (dW < 0.0 && d2f < 0.0 && d < -SEAL) {
+    } else if (sk == 0 && dW < 0.0 && d2f < 0.0 && d < -SEAL && q.y > yb) {
+      /* ---- the open hopper: the view comes in unglazed over the tipped sash ---- */
+      col = texture2D(tOut, px).rgb;
+      // The frame's rebate, where the sash closes, darkens the opening's edge.
+      col *= 1.0 - 0.5 * smoothstep(0.012, 0.0, -d);
+    } else if (sk == 3 || (sk == 0 && dW < 0.0 && d2f < 0.0 && d < -SEAL)) {
       /* ---- glass ---- */
-      // Drops and fog live on the glass, so they use its plane.
-      p = pg;
+      // Drops and fog live on the glass, so they use its plane; the hopper's pane tips with its sash.
+      p = gq + uC0;
       vec2 off = vec2(0.0);
       float cover = 0.0, rim = 0.0, spec = 0.0, clear = 0.0;
       // Shared pane rain: the wind strips the larger beads at speed.
@@ -5436,9 +5557,9 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       // Slow or still, drops hold and slip; by 18 m/s the air drives them freely.
       grRuns(pr, uRunM, uFlow, uRain, 1.0 + uSpeed / 18.0, 1.0 - smoothstep(4.0, 18.0, uSpeed), Ls, off, rim, spec, cover, clear);
       off /= 0.45;
-      float fog = grFog(p, uFog, dg, uPatch);
+      float fog = grFog(p, uFog, gdg, uPatch);
       // The deep frame shades the glass right next to it.
-      float contact = smoothstep(-0.035, 0.0, dg);
+      float contact = smoothstep(-0.035, 0.0, gdg);
       fog = clamp(fog * (1.0 - clear * 0.95) * (1.0 - cover * 0.8), 0.0, 1.0);
       // Close to the glass, each drop covers more of the view.
       vec2 uv = px + off / vec2(asp, 1.0) / uEye.z;
@@ -5455,21 +5576,21 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       vec3 V = normalize(dir);
       vec3 R = vec3(V.xy, -V.z);
       // The top hopper pane tilts in a little, so its reflection shifts.
-      if (q.y > yb) R = normalize(R + vec3(0.0, 0.035, 0.0));
+      if (sk == 3) R = normalize(reflect(V, -eW) + vec3(0.0, 0.035, 0.0));
       // Float glass is not quite flat: long, low waves from the draw bend the mirrored cabin.
-      vec2 pm = pg * wu();
+      vec2 pm = p * wm;
       R = normalize(R + vec3(gnoise(pm * vec2(1.6, 7.0)), gnoise(pm * vec2(1.6, 7.0) + 5.3), 0.0) * 0.012);
       // Smudges and wipe marks make the glass rougher in patches; a hand's height gets the most.
       float smudge = smoothstep(0.5, 0.8, fbm(pm * 9.0 + 11.0)) * (0.5 + 0.5 * smoothstep(0.2, -0.3, pm.y)) + smoothstep(0.62, 0.85, fbm(pm * 30.0)) * 0.35;
       float F = 0.04 + 0.96 * pow(1.0 - max(-V.z, 0.0), 5.0);
       // The mirror ray starts at the pane and ends on the cabin's walls.
       // That end point aims the cube map, so the cabin shifts as the head moves.
-      vec3 G = vec3(pg * 2.0 * uTan.y, -0.99);
+      vec3 G = gG;
       vec3 Rs = R + (1.0 - abs(sign(R))) * 1e-5;
       vec3 rb = (mix(vec3(-30.0, -1.1, -1.0), vec3(30.0, 1.2, 1.8), step(0.0, Rs)) - G) / Rs;
       R = G + Rs * min(min(rb.x, rb.y), rb.z);
       // Near its edges the pane mirrors the reveal, not the cabin.
-      float rv = smoothstep(0.0, 0.006, sdRR(q + Rs.xy / max(Rs.z, 0.05) * REVEAL * (1.0 - ZF) / (2.0 * uTan.y), H2, R2));
+      float rv = smoothstep(0.0, 0.006, sdRR(gq + Rs.xy / max(Rs.z, 0.05) * REVEAL * (1.0 - ZF) / (2.0 * uTan.y), gH, gR));
       // The cabin shows only faintly and out of focus; the reveal's image stays sharp and always lies over it.
       vec3 room = textureLod(tRoom, R, mix(2.6, 5.0, smudge)).rgb * 0.06 * (1.0 - rv);
       // Fog scatters the room light, so its reflection blurs and grows.
@@ -5520,19 +5641,19 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       vec3 scr = scratches(p, roomG, warm);
       col += scr;
       // The maker's etching in the low corner: frosted marks.
-      vec2 st = (q - vec2(-uHalf.x + 0.03, -uHalf.y + 0.02)) / vec2(0.15, 0.03);
+      vec2 st = (gq - vec2(-uHalf.x + 0.03, -uHalf.y + 0.02)) / vec2(0.15, 0.03);
       if (st.x > 0.0 && st.x < 1.0 && st.y > 0.0 && st.y < 1.0) {
         float et = texture2D(tStamp, vec2(st.x, 0.5 + st.y * 0.5)).r;
         col += et * (vec3(0.006, 0.0055, 0.005) * (1.0 - uDay) + blur * 0.12 * uDay + STNC * uStnK * 0.04);
       }
       // The railway's mark, etched in the other low corner.
-      vec2 st2 = (q - vec2(uHalf.x - 0.18, -uHalf.y + 0.02)) / vec2(0.15, 0.03);
+      vec2 st2 = (gq - vec2(uHalf.x - 0.18, -uHalf.y + 0.02)) / vec2(0.15, 0.03);
       if (st2.x > 0.0 && st2.x < 1.0 && st2.y > 0.0 && st2.y < 1.0) {
         float et = texture2D(tStamp, vec2(st2.x, st2.y * 0.5)).r;
         col += et * (vec3(0.006, 0.0055, 0.005) * (1.0 - uDay) + blur * 0.12 * uDay + STNC * uStnK * 0.04);
       }
       // The glass edge shows green where it meets the seal.
-      float ge = smoothstep(-SEAL - 0.004, -SEAL - 0.001, dg);
+      float ge = smoothstep(-SEAL - 0.004, -SEAL - 0.001, gdg);
       col = mix(col, col * vec3(0.6, 0.8, 0.7) + vec3(0.002, 0.005, 0.004) * (1.0 + 6.0 * uStnK), ge * 0.5);
       for (int i = 0; i < 3; i++) {
         float k = uLamp[i].z;
@@ -6019,6 +6140,9 @@ function place(dt = 0) {
   W.uEye.value.z += sway;
   W.uEye.value.y += j * 0.004 + Math.sin(time * 1.3) * 0.0012 * k;
   W.uEye.value.x += Math.sin(time * 0.71 + 1.0) * 0.0015 * k + nod;
+  // A hand tips the hopper in about 0.8 s; reduced motion sets it at once.
+  hop = reduced() ? hopT : hop + Math.sign(hopT - hop) * Math.min(Math.abs(hopT - hop), dt / 0.8);
+  W.uHop.value = hop * hop * (3 - 2 * hop);
   // The wall sits 1 m out; the jolt and the roll move only the world outside.
   outCam.position.set(camX + eye.x + nod, eye.y + j * 0.006, eye.z - 1 + sway);
   // Under the Churfirsten the eye lifts to the summits.
@@ -6190,6 +6314,8 @@ const A_DN = 0.9, DWELL = 18;
 // It also builds over about a second, so the start has no jerk.
 const A0 = 1.25, V1 = 13;
 let nod = 0, nodV = 0, pull = 0;
+// The hopper's opening and where it is going: 0 shut, 1 open.
+let hop = 0, hopT = 0;
 let stopX = qs.has('x') ? null : -1, dwell = qs.has('x') ? 0 : 8, arrive = () => {};
 // Each lap draws its own stops: Zurich HB and Murg always, a town often, a village less, a halt least.
 const runSeed = Math.random() * 1000;
@@ -6458,13 +6584,26 @@ return {
     eyeT.z = THREE.MathUtils.clamp(eyeT.z / k, REACH.near, REACH.far);
     eyeT.x = THREE.MathUtils.clamp(eyeT.x, -reachX(eyeT.z), reachX(eyeT.z));
   },
+  // True when client point (cx, cy) lands on the hopper or the cross bar; the test follows the shader's ray.
+  hopAt(cx, cy) {
+    const r = canvas.getBoundingClientRect(), t = W.uTan.value, e = W.uEye.value, c = W.uC0.value, hh = W.uHalf.value;
+    const x0 = ((cx - r.left) / r.width * 2 - 1) * t.x, y0 = ((1 - (cy - r.top) / r.height) * 2 - 1) * t.y;
+    const cy0 = Math.cos(W.uYaw.value), sy0 = Math.sin(W.uYaw.value);
+    const dx = cy0 * x0 - sy0, dz = -sy0 * x0 - cy0, k0 = 1 / Math.max(-dz, 0.05), zf = e.z + WIN.REVEAL * WIN.ZF;
+    const qx = (e.x + dx * zf * k0) / (2 * t.y) - c.x, qy = (e.y + y0 * zf * k0) / (2 * t.y) - c.y;
+    const yb = (hh.y - WIN.FB) * 0.6 - WIN.BAR;
+    return qy > yb - WIN.BAR && qy < hh.y && Math.abs(qx) < hh.x - WIN.FB;
+  },
+  // The hopper tips open, or closes.
+  toggleHop() { hopT = hopT > 0.5 ? 0 : 1; },
+  get hopOpen() { return hopT > 0.5; },
   // A click: lean to the glass, or sit back in the seat.
   zoom() {
     eyeT.z = eyeT.z > 0.7 ? 0.42 : REACH.far;
     eyeT.x = THREE.MathUtils.clamp(eyeT.x, -reachX(eyeT.z), reachX(eyeT.z));
   },
   // A moving train draws at full rate; the sleep still stops it.
-  lively: () => drag || speed > 0.5 || eye.distanceTo(eyeT) > 0.0005 || mk < 1 || dayV !== dayT || OUTU.uSun.value.distanceTo(sunT) > 0.001 || Math.abs(nod) + Math.abs(nodV) > 0.0004,
+  lively: () => drag || speed > 0.5 || hop !== hopT || eye.distanceTo(eyeT) > 0.0005 || mk < 1 || dayV !== dayT || OUTU.uSun.value.distanceTo(sunT) > 0.001 || Math.abs(nod) + Math.abs(nodV) > 0.0004,
   setMode(v, now) {
     mode = MODES[v] || MODES.rain;
     mk = now ? 1 : 0;
@@ -6867,9 +7006,11 @@ function chan(ac, name) {
 function doorSet(ac, tau) {
   if (!doorF) return;
   const now = ac.currentTime, shut = DOOR_OPEN * (DOOR_SHUT / DOOR_OPEN) ** MIX.door;
-  doorF.frequency.setTargetAtTime(DOOR.open ? DOOR_OPEN : shut, now, tau);
-  doorG.gain.setTargetAtTime(DOOR.open ? 1 + 0.25 * MIX.door : 1 - 0.3 * MIX.door, now, 0.4);
-  sideG.gain.setTargetAtTime(DOOR.open ? 0.55 * MIX.door : 0, now, 0.4);
+  // The open hopper lets in part of what the open door does.
+  const h = DOOR.open ? 1 : S.hopOpen ? 0.6 : 0;
+  doorF.frequency.setTargetAtTime(shut * (DOOR_OPEN / shut) ** h, now, tau);
+  doorG.gain.setTargetAtTime(1 - 0.3 * MIX.door + 0.55 * MIX.door * h, now, 0.4);
+  sideG.gain.setTargetAtTime(0.55 * MIX.door * h, now, 0.4);
 }
 // Dev: push the mix to the live nodes.
 function applyMix() {
@@ -7040,7 +7181,7 @@ function horn(ac, rate, own = false) {
   src.start(now);
 }
 // The running sound follows the speed at every instant; the events hang on what the train does.
-const REC = { dep: null, arr: null, depDone: false, prevSp: 0, stn: Infinity, nextJoint: 20, opp: false, horn: false, own: null, tun: 0 };
+const REC = { dep: null, arr: null, depDone: false, prevSp: 0, stn: Infinity, nextJoint: 20, opp: false, horn: false, own: null, hop: false, tun: 0 };
 // In the arrival clip the last jolt falls 40.5 s in; the cut starts 5 s before it.
 const ARR0 = 35.5, ARR_JOLT = 40.5;
 function recorded(v, ac, now, sp, k) {
@@ -7091,6 +7232,8 @@ function recorded(v, ac, now, sp, k) {
   const dop = (343 + sp) / (343 - S.oppV);
   if (o > 0 && vr > 5 && o < vr * (clips.horn.duration / dop + 0.4) && !REC.horn) { horn(ac, dop); REC.horn = true; }
   if (o !== o) { REC.opp = false; REC.horn = false; }
+  // The hopper opens or shuts: the ride's sound follows.
+  if (REC.hop !== S.hopOpen) { REC.hop = S.hopOpen; doorSet(ac, 0.3); }
   // Our driver sounds the horn some 4 s before a station we run through without stopping.
   if (sp > 12) {
     const L = S.length, xm = ((S.camX % L) + L) % L;
@@ -7175,7 +7318,8 @@ stage.addEventListener('pointerdown', e => {
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (touches.size === 2) { pinch = spread(); if (press?.moved) S.drag(0, 0, false); press = null; }
-  else if (touches.size === 1) press = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+  // The capture sends the release to the stage, so the press notes whether it began on the view.
+  else if (touches.size === 1) press = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, view: e.target === canvas };
   wake();
 });
 stage.addEventListener('pointermove', e => {
@@ -7198,8 +7342,8 @@ function endPress(e) {
   if (touches.size < 2) pinch = 0;
   if (!press || e.pointerId !== press.id) return;
   if (press.moved) S.drag(0, 0, false);
-  // A plain click on the view leans to the glass, or sits back.
-  else if (e.type === 'pointerup' && e.target === canvas) S.zoom();
+  // A plain click on the top pane tips it open or shut; elsewhere it leans to the glass, or sits back.
+  else if (e.type === 'pointerup' && press.view) { if (S.hopAt(e.clientX, e.clientY)) S.toggleHop(); else S.zoom(); }
   stage.classList.remove('dragging');
   press = null;
   wake();
@@ -7235,9 +7379,9 @@ const ui = initPage({
     // The line: a strip that shows where the train is and jumps along the route.
     actions: [{ verb: 'line', label: 'Route', key: 'L', onPress: () => lineUI.toggle() }],
     quality: true,
-    keys: [['click', 'lean to the glass'], ['drag', 'look along the valley'], ['W', 'change the weather'], ['E', 'switch express on and off']],
+    keys: [['click', 'lean to the glass'], ['drag', 'look along the valley'], ['O', 'open the top pane'], ['W', 'change the weather'], ['E', 'switch express on and off']],
     // Bar v3 lists every input in How to play: one instruction per row.
-    help: [['click', 'Lean to the glass'], ['click again', 'Sit back'], ['pinch', 'Lean to the glass'], ['drag', 'Look along the valley'],
+    help: [['click', 'Lean to the glass'], ['click again', 'Sit back'], ['click the top pane', 'Open or close it'], ['O', 'Open or close the top pane'], ['pinch', 'Lean to the glass'], ['drag', 'Look along the valley'],
       ['W', 'Change the weather'], ['T', 'Change the time of day'], ['E', 'Switch express on and off'], ['L', 'Show and hide the route']],
   },
 });
@@ -7266,6 +7410,7 @@ addEventListener('keydown', e => {
     ui.choice?.set(v);
     setWeather(v);
   }
+  if (e.code === 'KeyO') { S.toggleHop(); wake(); }
   if (e.code === 'KeyE') { const on = !opts.express; opts.express = on; save('express', on ? '1' : '0'); ui.setting('express')?.set(on); S.setExpress(on); wake(); }
   if (e.code === 'KeyT') { const v = HOUR_KEYS[(HOUR_KEYS.indexOf(opts.time) + 1) % HOUR_KEYS.length]; ui.setting('time')?.set(v); setTime(v); }
 });
