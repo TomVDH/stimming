@@ -1,6 +1,6 @@
 # Peel (`peel`) implementation plan
 
-Status: active · Bean: `stimming-9lbt`
+Status: cut (Tom, 2026-11-29); the toy is removed · Bean: `stimming-9lbt`
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. One fresh session builds this toy, task by task. Steps use checkbox (`- [ ]`) syntax.
 

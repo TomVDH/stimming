@@ -50,11 +50,6 @@
      "shelf": "main"
     },
     {
-     "id": "breakers",
-     "name": "Breakers",
-     "shelf": "lab"
-    },
-    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab"
@@ -206,11 +201,6 @@
      "shelf": "main"
     },
     {
-     "id": "breakers",
-     "name": "Breakers",
-     "shelf": "lab"
-    },
-    {
      "id": "calaeno",
      "name": "Calaeno",
      "shelf": "lab"
@@ -295,17 +285,6 @@
      "line": 3194,
      "values": {
       "skHour": 12.5
-     }
-    },
-    {
-     "id": "breakers",
-     "module": "sky",
-     "file": "breakers/index.html",
-     "line": 146,
-     "values": {
-      "skHour": {
-       "expr": "HOUR"
-      }
      }
     },
     {
@@ -570,15 +549,6 @@
      "code": "vec3 stars(vec3 d, float fw) {\nvec3 g = d * 96.0;\nvec3 c0 = floor(g - 0.5);"
     },
     {
-     "id": "aurora",
-     "name": "Fjord aurora",
-     "shelf": "lab",
-     "note": "draws its own sky or stars",
-     "file": "aurora/shaders.js",
-     "line": 198,
-     "code": "vec3 stars(vec3 d) {\nvec3 s = vec3(0.0);\nfor (int k = 0; k < 2; k++) {"
-    },
-    {
      "id": "gasgiant",
      "name": "Gas giant dive",
      "shelf": "lab",
@@ -613,15 +583,6 @@
      "file": "icebreach/sky.js",
      "line": 8,
      "code": "vec3 skyCol(vec3 d) {\nfloat h = max(d.y, 0.0);\nfloat mu = max(dot(d, uMoon), 0.0);"
-    },
-    {
-     "id": "lavaskin",
-     "name": "Lava skin",
-     "shelf": "lab",
-     "note": "draws its own sky or stars",
-     "file": "lavaskin/index.html",
-     "line": 321,
-     "code": "vec3 sky(vec3 r) {\nfloat z = clamp(r.z, 0.0, 1.0);\nvec3 c = mix(vec3(0.05, 0.055, 0.07), vec3(0.012, 0.014, 0.024), z);"
     },
     {
      "id": "flock",
@@ -935,11 +896,6 @@
      "shelf": "lab"
     },
     {
-     "id": "calmjar",
-     "name": "Calm jar",
-     "shelf": "lab"
-    },
-    {
      "id": "cloudbottle",
      "name": "Cloud in a bottle",
      "shelf": "lab"
@@ -975,11 +931,6 @@
      "shelf": "lab"
     },
     {
-     "id": "aurora",
-     "name": "Fjord aurora",
-     "shelf": "lab"
-    },
-    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab"
@@ -1005,11 +956,6 @@
      "shelf": "lab"
     },
     {
-     "id": "hotice",
-     "name": "Hot ice",
-     "shelf": "lab"
-    },
-    {
      "id": "hurricane",
      "name": "Hurricane eye",
      "shelf": "lab"
@@ -1027,11 +973,6 @@
     {
      "id": "lavacoast",
      "name": "Lava coast",
-     "shelf": "lab"
-    },
-    {
-     "id": "lavaskin",
-     "name": "Lava skin",
      "shelf": "lab"
     },
     {
@@ -1281,19 +1222,6 @@
      }
     },
     {
-     "id": "calmjar",
-     "module": "glow",
-     "file": "calmjar/main.js",
-     "line": 810,
-     "values": {
-      "threshold": 1.1,
-      "cap": 8,
-      "levels": {
-       "expr": "rung >= 2 ? 3 : 5"
-      }
-     }
-    },
-    {
      "id": "eclipse",
      "module": "glow",
      "file": "eclipse/render.js",
@@ -1373,19 +1301,6 @@
      }
     },
     {
-     "id": "aurora",
-     "module": "glow",
-     "file": "aurora/render.js",
-     "line": 68,
-     "values": {
-      "threshold": 0.5,
-      "cap": 6,
-      "levels": {
-       "expr": "s.bloomLevels"
-      }
-     }
-    },
-    {
      "id": "gasgiant",
      "module": "glow",
      "file": "gasgiant/main.js",
@@ -1450,19 +1365,6 @@
      }
     },
     {
-     "id": "hotice",
-     "module": "glow",
-     "file": "hotice/index.html",
-     "line": 1277,
-     "values": {
-      "threshold": 2.2,
-      "cap": 8,
-      "levels": {
-       "expr": "glowDetail(D.level).levels"
-      }
-     }
-    },
-    {
      "id": "hurricane",
      "module": "glow",
      "file": "hurricane/scene.js",
@@ -1498,18 +1400,6 @@
       "cap": 40,
       "levels": {
        "expr": "s.bloomLevels"
-      }
-     }
-    },
-    {
-     "id": "lavaskin",
-     "module": "glow",
-     "file": "lavaskin/index.html",
-     "line": 900,
-     "values": {
-      "threshold": 0.9,
-      "levels": {
-       "expr": "glowDetail(D.level).levels"
       }
      }
     },
@@ -1816,11 +1706,6 @@
      "shelf": "lab"
     },
     {
-     "id": "calmjar",
-     "name": "Calm jar",
-     "shelf": "lab"
-    },
-    {
      "id": "cloudbottle",
      "name": "Cloud in a bottle",
      "shelf": "lab"
@@ -1861,11 +1746,6 @@
      "shelf": "lab"
     },
     {
-     "id": "hotice",
-     "name": "Hot ice",
-     "shelf": "lab"
-    },
-    {
      "id": "hurricane",
      "name": "Hurricane eye",
      "shelf": "lab"
@@ -1873,11 +1753,6 @@
     {
      "id": "lanterns",
      "name": "Lantern lake",
-     "shelf": "lab"
-    },
-    {
-     "id": "lavaskin",
-     "name": "Lava skin",
      "shelf": "lab"
     },
     {
@@ -2099,22 +1974,6 @@
      }
     },
     {
-     "id": "calmjar",
-     "module": "grade",
-     "file": "calmjar/main.js",
-     "line": 550,
-     "values": {
-      "tint": [
-       0,
-       0,
-       0
-      ],
-      "vig": 0.32,
-      "vigIn": 0.45,
-      "grain": 0.035
-     }
-    },
-    {
      "id": "eastvan",
      "module": "grade",
      "file": "eastvan/lens.js",
@@ -2160,24 +2019,6 @@
       "vig": 0.42,
       "vigIn": 0.45,
       "grain": 0.035
-     }
-    },
-    {
-     "id": "lavaskin",
-     "module": "grade",
-     "file": "lavaskin/index.html",
-     "line": 497,
-     "values": {
-      "tint": [
-       0,
-       0,
-       0
-      ],
-      "vig": 0.38,
-      "vigIn": 0.42,
-      "grain": {
-       "expr": "uGrainK"
-      }
      }
     },
     {
@@ -2349,11 +2190,6 @@
      "shelf": "lab"
     },
     {
-     "id": "aurora",
-     "name": "Fjord aurora",
-     "shelf": "lab"
-    },
-    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab"
@@ -2374,11 +2210,6 @@
      "shelf": "lab"
     },
     {
-     "id": "hotice",
-     "name": "Hot ice",
-     "shelf": "lab"
-    },
-    {
      "id": "hurricane",
      "name": "Hurricane eye",
      "shelf": "lab"
@@ -2391,11 +2222,6 @@
     {
      "id": "lavacoast",
      "name": "Lava coast",
-     "shelf": "lab"
-    },
-    {
-     "id": "lavaskin",
-     "name": "Lava skin",
      "shelf": "lab"
     },
     {
@@ -2653,18 +2479,6 @@
      }
     },
     {
-     "id": "aurora",
-     "module": "output",
-     "file": "aurora/shaders.js",
-     "line": 284,
-     "values": {
-      "curve": "ouFilm",
-      "exposure": {
-       "expr": "uExpo"
-      }
-     }
-    },
-    {
      "id": "gasgiant",
      "module": "output",
      "file": "gasgiant/post.js",
@@ -2699,20 +2513,6 @@
      }
     },
     {
-     "id": "hotice",
-     "module": "output",
-     "file": "hotice/index.html",
-     "line": 0,
-     "values": {
-      "curve": "parts",
-      "parts": [
-       "ouSrgb",
-       "ouAces",
-       "ouDither"
-      ]
-     }
-    },
-    {
      "id": "hurricane",
      "module": "output",
      "file": "hurricane/scene.js",
@@ -2736,16 +2536,6 @@
       "exposure": {
        "expr": "uExpo"
       }
-     }
-    },
-    {
-     "id": "lavaskin",
-     "module": "output",
-     "file": "lavaskin/index.html",
-     "line": 498,
-     "values": {
-      "curve": "ouFilm",
-      "exposure": 1
      }
     },
     {
@@ -2995,15 +2785,6 @@
      "file": "bz/sim.js",
      "line": 187,
      "code": "vec3 film(vec3 x) {\nreturn clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);\n}"
-    },
-    {
-     "id": "calmjar",
-     "name": "Calm jar",
-     "shelf": "lab",
-     "note": "copies an ACES curve in GLSL",
-     "file": "calmjar/main.js",
-     "line": 522,
-     "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec2 jar(vec2 uv) {\nvec2 p = (uv - 0.5) * vec2(uA, 1.0);"
     },
     {
      "id": "chocolate",
@@ -3418,15 +3199,6 @@
      "file": "railgun/src/play/reset.ts",
      "line": 60,
      "code": "skyAt(H + i * Math.PI * 2 / N);\nfor (const k of SHUT_V) m[k].addScaledVector(U[k].value as THREE.Vector3, 1 / N);\nfor (const k of SHUT_S) m[k] += U[k].value / N;"
-    },
-    {
-     "id": "breakers",
-     "name": "Breakers",
-     "shelf": "lab",
-     "note": "runs its own time of day, or skyAt() alone",
-     "file": "breakers/index.html",
-     "line": 146,
-     "code": "let gl = null, set = null, vao = null, sky = skyAt(HOUR);\nconst rings = [];\nlet lastInput = 0, visible = true, raf = 0, clock = 0, ambFrozen = false, last = performance.now();"
     },
     {
      "id": "eastvan",
@@ -4289,18 +4061,6 @@
      ]
     },
     {
-     "id": "breakers",
-     "name": "Breakers",
-     "shelf": "lab",
-     "calls": [
-      "TRI_VS",
-      "program",
-      "linked",
-      "tri",
-      "onContextLoss"
-     ]
-    },
-    {
      "id": "bz",
      "name": "BZ reaction",
      "shelf": "lab",
@@ -4313,22 +4073,6 @@
       "free",
       "bind",
       "tri"
-     ]
-    },
-    {
-     "id": "calmjar",
-     "name": "Calm jar",
-     "shelf": "lab",
-     "calls": [
-      "TRI_VS",
-      "program",
-      "linked",
-      "target",
-      "free",
-      "bind",
-      "to",
-      "tri",
-      "onContextLoss"
      ]
     },
     {
@@ -4407,36 +4151,6 @@
      ]
     },
     {
-     "id": "dieart",
-     "name": "Die art",
-     "shelf": "lab",
-     "calls": [
-      "bind",
-      "free",
-      "linked",
-      "onContextLoss",
-      "program",
-      "renderable",
-      "target",
-      "tri",
-      "TRI_VS",
-      "Prog",
-      "Target"
-     ]
-    },
-    {
-     "id": "doodlehunt-kimi",
-     "name": "Doodle Hunt KIMI",
-     "shelf": "lab",
-     "calls": [
-      "TRI_VS",
-      "program",
-      "linked",
-      "tri",
-      "onContextLoss"
-     ]
-    },
-    {
      "id": "doubleslit",
      "name": "Double slit",
      "shelf": "lab",
@@ -4469,21 +4183,6 @@
     {
      "id": "eventhorizon",
      "name": "Event horizon",
-     "shelf": "lab",
-     "calls": [
-      "onContextLoss",
-      "TRI_VS",
-      "program",
-      "linked",
-      "target",
-      "free",
-      "bind",
-      "tri"
-     ]
-    },
-    {
-     "id": "aurora",
-     "name": "Fjord aurora",
      "shelf": "lab",
      "calls": [
       "onContextLoss",
@@ -4554,22 +4253,6 @@
       "free",
       "bind",
       "tri",
-      "onContextLoss"
-     ]
-    },
-    {
-     "id": "hotice",
-     "name": "Hot ice",
-     "shelf": "lab",
-     "calls": [
-      "TRI_VS",
-      "program",
-      "linked",
-      "target",
-      "free",
-      "bind",
-      "tri",
-      "renderable",
       "onContextLoss"
      ]
     },
@@ -5145,14 +4828,6 @@
      ]
     },
     {
-     "id": "aurora",
-     "name": "Fjord aurora",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab",
@@ -5207,14 +4882,6 @@
      ]
     },
     {
-     "id": "hotice",
-     "name": "Hot ice",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
      "id": "humpyard",
      "name": "Hump yard",
      "shelf": "lab",
@@ -5263,14 +4930,6 @@
     {
      "id": "lavacoast",
      "name": "Lava coast",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
-     "id": "lavaskin",
-     "name": "Lava skin",
      "shelf": "lab",
      "calls": [
       "detail"
@@ -5825,15 +5484,6 @@
    "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
   },
   {
-   "id": "lavaskin",
-   "name": "Lava skin",
-   "shelf": "lab",
-   "note": "compiles its own shaders",
-   "file": "lavaskin/index.html",
-   "line": 142,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
-  },
-  {
    "id": "flock",
    "name": "Murmuration",
    "shelf": "lab",
@@ -5849,15 +5499,6 @@
    "note": "compiles its own shaders",
    "file": "orbits/index.html",
    "line": 1368,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
-  },
-  {
-   "id": "peel",
-   "name": "Peel",
-   "shelf": "lab",
-   "note": "compiles its own shaders",
-   "file": "peel/index.html",
-   "line": 105,
    "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
@@ -5886,15 +5527,6 @@
    "file": "sequin/index.html",
    "line": 158,
    "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
-  },
-  {
-   "id": "slime",
-   "name": "Slime",
-   "shelf": "lab",
-   "note": "compiles its own shaders",
-   "file": "slime/index.html",
-   "line": 1161,
-   "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);\nprog = gl.createProgram();"
   },
   {
    "id": "turing",
