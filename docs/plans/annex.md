@@ -1,13 +1,13 @@
 # Toy annex
 
-Status: active · Bean: `stimming-465y`
+Status: active · Bean: `stimming-z0il`
 
 The annex is the page under a toy's stage. It replaces the parked `section.about`.
-Lab: `annexlab/` (noindex). `?d=a|b|c` picks a direction. `?rm=1` shows reduced motion. `?js=1` forces the fallback driver.
-Bean: `stimming-465y`. Status: Tom picked A · Recede (2026-11-09). The lip is the stage cue. Round 2 is open (2026-11-16, below).
+Workbench: the toy desk's Annex tab, `accesslab/panels/annex.js` (<http://localhost:8000/accesslab/?tab=annex>). `annexlab/` is parked.
+Tom's pick: H · Flash cut (2026-11-16). Recede, Drum and Tide are scrapped (2026-11-27). Placard and Lead figure stay parked on the tab.
 Bar v2 rule 4 now reads: the page scrolls past the stage only into the annex, never sideways (Tom, 2026-11-09).
 
-## Directions
+## Round 1 directions (closed)
 
 | | Transition | Annex layout | Cost |
 |---|---|---|---|
@@ -38,16 +38,17 @@ Notes show the last three, with "Show all N notes".
 | `emblem` | `toys.json` | Related tiles |
 | `related` (new, optional) | `toys.json` | Also try. Without it, take the shelf neighbours. |
 | Controls | The `bar` spec given to `initPage` | Controls recap. No second copy of the data. |
-| `how`, `tech`, `credits`, `notes` | `<id>/annex.json` (new) | How it works, made with, credits, notes |
+| `idea`, `how`, `tech`, `credits`, `notes` | `<id>/annex.json` | The idea, making of, made with, credits, notes |
 
 `<id>/annex.json`, one file per toy:
 
 ```json
 {
+  "idea": ["Why the toy exists, in one paragraph."],
   "how": ["Paragraph one.", "Paragraph two."],
   "tech": ["three", "tone", "gsap", "culori"],
   "credits": [
-    { "what": "Breaking glass", "kind": "sound", "who": "Recorded shot", "source": "", "licence": "", "url": "" }
+    { "label": "Breaking glass", "text": "Recorded shot", "licence": "" }
   ],
   "notes": [
     { "date": "2026-11-09", "kind": "change", "title": "Moved to the corners bar", "text": "The pane choice sits top left." }
@@ -56,14 +57,14 @@ Notes show the last three, with "Show all N notes".
 ```
 
 - `tech` holds library keys. `shared/credits.json` (new) holds each library's name, version, licence and URL once. Fonts are in it too.
-- `credits` holds the toy's own sources: recorded sounds, data, images. Examples: Glass's recorded shot, Window seat's NASA Black Marble lights.
+- `credits` holds the toy's own sources (`label`, `text`, optional `licence`); the table adds the library rows after them: recorded sounds, data, images. Examples: Glass's recorded shot, Window seat's NASA Black Marble lights.
 - `notes.kind` is `change` or `version`. Sign-offs stay off the page (Tom, 2026-11-09); `data-done` stays internal.
 - With no `annex.json`, the annex shows the title block, controls and footer only.
 - The shell fetches `annex.json` once the visitor scrolls near the annex, not at load.
 
 ## Round 2 (2026-11-16)
 
-Tom asked for more iterations and an Awwwards-level transition. Status: open, Tom picks.
+Tom asked for more iterations and an Awwwards-level transition. Status: closed; Tom picked H · Flash cut.
 Lab: `annexlab/round2.html` (noindex). `?d=a|d|e|f` picks a direction; keys 1 to 4 switch. `?rm=1` shows reduced motion. `?y=0.5` scrolls half the travel.
 Round 2 has the shell's own look and the live Glass toy in a frame. Round 1 was a grayscale wireframe.
 
@@ -106,7 +107,7 @@ Second set, `?v=a..d`, keys 1 to 4. The emblem leads in each. The block holds th
 | 3 · Echo | The emblem repeats four times at falling sizes and strengths. On landing the flash runs down the row. |
 | 4 · Orbit | Both names run in a ring round the emblem, in the slab face. The ring turns with the scroll. All centred. |
 
-Tom rejected this set too (2026-11-16): "all are so trite". The title block is open. Bean `stimming-465y` holds the handoff: every ruling, every verdict and the advice for the next try.
+Tom rejected this set too (2026-11-16): "all are so trite". Giant, Echo and Orbit are scrapped (2026-11-27); Window stays on the tab only as the rejected baseline. The title block is open. The closed bean `stimming-465y` holds the old handoff: every ruling, every verdict and the advice for the next try.
 
 Test sheet: `annexlab/sheet.html` shows every transition and layout live, one card each, with Tom's verdict.
 
@@ -126,8 +127,8 @@ One kit for every toy, in this order (Tom, 2026-11-16: making-of, idea, notes, a
 | Also try | Three toys by emblem. |
 
 A part has its heading in a left rail and its matter in a reading column of 66 characters. Under 900 px the rail goes on top.
-Picture blocks are empty slots in the lab: the project has no stills yet.
-The Glass copy is a draft. Its notes come from the Git log of `glass/index.html`.
+Picture blocks are empty slots: the project has no stills yet.
+The Annex tab reads `toys.json` and `<id>/annex.json`: `idea` feeds The idea, `how` feeds Making of, `notes` feed Notes, `credits` head the Credits table. Pilot: Train Ride. Glass has no `annex.json`; its draft copy stays in the panel.
 
 ### Structures not built
 

@@ -109,10 +109,11 @@ body.ax-full .ax-ctl > .ax-row.r-scroll > .lab { display: none; }
 .ax-index a:hover { color: var(--ax-accent); }
 
 /* Sections. */
-.ax-sec { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px 56px; padding: clamp(48px, 7cqw, 88px) 0 0; scroll-margin-top: 56px; }
+/* A heading rail, then a reading column of 66 characters. */
+.ax-sec { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 66ch); gap: 20px 56px; padding: clamp(48px, 7cqw, 88px) 0 0; scroll-margin-top: 56px; }
 .ax-sec h2 { margin: 0; font-size: clamp(24px, 3cqw, 36px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance; }
 .ax-sec h2 + p { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); max-width: 30ch; }
-.ax-prose p { margin: 0; max-width: 66ch; font-size: 16px; line-height: 1.65; color: var(--ax-read); text-wrap: pretty; }
+.ax-prose p { margin: 0; font-size: 16px; line-height: 1.65; color: var(--ax-read); text-wrap: pretty; }
 .ax-prose p + p { margin-top: 14px; }
 .ax-matter > * + * { margin-top: 30px; }
 .ax-fig { margin: 0; }
@@ -127,7 +128,7 @@ body.ax-full .ax-ctl > .ax-row.r-scroll > .lab { display: none; }
 .ax-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
 .ax-table th, .ax-table td { padding: 9px 16px 9px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
 .ax-table thead th { border-top: 0; padding-top: 0; font: 500 11px/20px var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.ax-table td:first-child { white-space: nowrap; font-weight: 600; }
+.ax-table td:first-child { width: 34%; font-weight: 600; }
 .ax-table td { color: var(--ax-read); }
 .ax-access-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .ax-access-row .acc-i { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
@@ -136,7 +137,8 @@ body.ax-full .ax-ctl > .ax-row.r-scroll > .lab { display: none; }
 .ax-log { margin: 0; padding: 0; list-style: none; }
 .ax-log li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 18px; padding: 12px 0; border-top: 1px solid var(--line); }
 .ax-log time { font: 500 11px/22px var(--slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
-.ax-log p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ax-read); max-width: 60ch; }
+.ax-log p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ax-read); }
+.ax-log b { color: var(--fg); font-weight: 600; }
 .ax-log li[hidden] { display: none; }
 .ax-more { margin-top: 12px; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--fg); cursor: pointer; font: 600 13px/1 var(--sans); transition: border-color 0.2s ease, color 0.2s ease; }
 .ax-more:hover { border-color: var(--ax-accent); color: var(--ax-accent); }
@@ -515,7 +517,7 @@ function siblingsOf(/** @type {any} */ it) {
   return [...same, ...rest].slice(0, 3);
 }
 
-function ideaHTML(/** @type {any} */ it) {
+function ideaHTML(/** @type {any} */ it, /** @type {any} */ ax) {
   if (it.id === 'glass') {
     return `<section class="ax-sec" id="ax-idea"><div><h2>Why glass breaks in stars</h2></div><div class="ax-matter"><div class="ax-prose">
       <p>A hit bends the pane away from the blow. The far side stretches, and glass is weak when it stretches. Cracks start there and run out from the hit like spokes.</p>
@@ -526,14 +528,70 @@ function ideaHTML(/** @type {any} */ it) {
       <g fill="none" stroke="var(--ax-accent)" stroke-width="1.6" stroke-linejoin="round"><path d="M199 84L232 110 236 142 214 166 182 172 152 160 140 135 156 104Z"/><path d="M204 40L300 86 322 150 268 232 180 258 86 218 58 136 100 54Z"/></g>
       <circle cx="186" cy="132" r="4.5" fill="var(--ax-accent)"/></svg><figcaption>The spokes come first. The rings join them after.</figcaption></figure></div></section>`;
   }
+  if (ax?.idea?.length) {
+    return `<section class="ax-sec" id="ax-idea"><div><h2>The idea</h2></div><div class="ax-matter">${proseHTML(ax.idea)}</div></section>`;
+  }
   const tag = it.raw?.tag ? `“${esc(it.raw.tag)}”` : 'Draft idea copy.';
-  return `<section class="ax-sec" id="ax-idea"><div><h2>The idea</h2><p>Draft copy until ${esc(it.id)}/annex.json exists.</p></div><div class="ax-matter"><div class="ax-prose">
+  return `<section class="ax-sec" id="ax-idea"><div><h2>The idea</h2><p>Draft copy until ${esc(it.id)}/annex.json has an idea.</p></div><div class="ax-matter"><div class="ax-prose">
     <p>${esc(it.name)} ${it.raw?.nl ? `(${esc(it.raw.nl)}) ` : ''}uses the shared annex layout so every toy can be judged in the same scroll transition. ${tag}</p>
-    <p>Scroll between the live stage and this reading column to check how the seam, backdrop dim, emblem scale, and contrast hold up against ${esc(it.name)}'s palette.</p>
     </div></div></section>`;
 }
 
-function annexBodyHTML(/** @type {any} */ it) {
+const proseHTML = (/** @type {string[]} */ ps) => `<div class="ax-prose">${ps.map(p => `<p>${esc(p)}</p>`).join('')}</div>`;
+
+/** Notes: newest first; three show, a button opens the rest. */
+function notesHTML(/** @type {any} */ it, /** @type {any} */ ax) {
+  const fmt = (/** @type {string} */ d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const notes = ax?.notes?.length
+    ? [...ax.notes].sort((a, b) => String(b.date).localeCompare(String(a.date)))
+      .map(n => ({ date: n.date, label: fmt(n.date), title: n.title, text: n.text }))
+    : it.id === 'glass' ? GLASS_NOTES : [];
+  const lis = notes.map((n, i) => `<li${i > 2 ? ' hidden' : ''}><time datetime="${esc(n.date)}">${esc(n.label)}</time><p>${n.title ? `<b>${esc(n.title)}.</b> ` : ''}${esc(n.text)}</p></li>`).join('')
+    || `<li><time>Draft</time><p>The changelog comes from ${esc(it.id)}/annex.json.</p></li>`;
+  const more = notes.length > 3 ? `<button class="ax-more" type="button" data-aa="more">Show all ${notes.length} notes</button>` : '';
+  return `<section class="ax-sec" id="ax-notes"><div><h2>Notes</h2><p>What changed, newest first.</p></div><div><ol class="ax-log">${lis}</ol>${more}</div></section>`;
+}
+
+const GLASS_NOTES = [
+  ['2026-11-09', 'Glass moves to the corners bar. The first shot no longer stalls.'],
+  ['2026-11-09', 'The frame fits between the corner rows at every size.'],
+  ['2026-11-04', 'Settings gets a Quality choice. High renders at the full resolution of the screen.'],
+  ['2026-11-04', 'The stepper arrows hide on phones, so the bar keeps two rows.'],
+  ['2026-11-03', 'Glass moves to the shared library set, with a Tone.js shot and room.'],
+].map(([date, text]) => ({ date, label: new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), title: '', text }));
+
+/** Making of: the toy's own prose from annex.json `how`, then the picture blocks. */
+function makingHTML(/** @type {any} */ it, /** @type {any} */ ax, /** @type {string} */ tier) {
+  const t = it.raw || {};
+  const flags = it.group === 'unlisted' ? '' : (REC[/** @type {keyof typeof REC} */ (it.id)] ? flagsHTML(it.id, t) : '');
+  const tech = techHTML(it.id);
+  const prose = ax?.how?.length ? proseHTML(ax.how)
+    : `<div class="ax-prose"><p>${esc(it.name)} runs on the ${esc(tier)} stack inside Stimming's shared shell. Making-of notes slot here once authored.</p></div>`;
+  return `<section class="ax-sec" id="ax-making">
+    <div><h2>Making of</h2></div>
+    <div class="ax-matter">${prose}${flags || tech ? `<div class="ax-access-row">${flags || '<span>No access flags</span>'}${tech}</div>` : ''}</div>
+    <figure class="ax-fig ax-fig--wide"><div class="ax-slot" style="aspect-ratio: 21 / 9"><span>Wide still · to shoot</span></div><figcaption>The wide block: one picture across both columns.</figcaption></figure>
+    <div></div>
+    <figure class="ax-fig ax-fig--pair"><div class="ax-slot" style="aspect-ratio: 4 / 3"><span>Still · to shoot</span></div><div class="ax-slot" style="aspect-ratio: 4 / 3"><span>Still · to shoot</span></div><figcaption>The pair block: two pictures in the reading column.</figcaption></figure>
+  </section>`;
+}
+
+/** Credits: the toy's own sources from annex.json, then the library set. */
+function creditsHTML(/** @type {any} */ it, /** @type {any} */ ax, /** @type {string[][]} */ libs, /** @type {string} */ factsInner) {
+  const own = (ax?.credits || []).map((/** @type {any} */ c) => [c.label || c.what || '', c.text || c.who || '', c.licence || '']);
+  const rows = [...own, ...libs];
+  return `<section class="ax-sec" id="ax-credits">
+    <div><h2>Credits</h2><p>What ${esc(it.name)} stands on.</p></div>
+    <div class="ax-matter">
+      <table class="ax-table"><thead><tr><th scope="col">Part</th><th scope="col">Source</th><th scope="col">Licence</th></tr></thead>
+        <tbody>${rows.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody>
+      </table>
+      <dl class="ax-facts ax-facts--credits">${factsInner}</dl>
+    </div>
+  </section>`;
+}
+
+function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
   const t = it.raw || {};
   const ser = t.series ? seriesMap[t.series] : null;
   const serIcon = ser && shotIconFn ? shotIconFn(t.series, ser.icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: ser.color }) : '';
@@ -548,18 +606,7 @@ function annexBodyHTML(/** @type {any} */ it) {
   const embStyle = it.emblem ? `--e: url(${ROOT}${esc(it.emblem)})` : '';
   const tier = t.tech?.webgpu ? 'webgpu' : (t.tech?.tier || 'canvas');
   const libs = [...(TIER_LIB[tier] || TIER_LIB.canvas), ...(t.sound ? [['Sound', 'Tone.js 15.0.4, synthesized', 'MIT']] : []), ['Type', 'Gabarito, B612, Iosevka Term Slab', 'SIL OFL']];
-  const flags = it.group === 'unlisted' ? '' : (REC[/** @type {keyof typeof REC} */ (it.id)] ? flagsHTML(it.id, t) : '');
-  const tech = techHTML(it.id);
   const sibs = siblingsOf(it);
-  const notesHTML = it.id === 'glass'
-    ? `<li><time datetime="2026-11-09">9 Nov 2026</time><p>Glass moves to the corners bar. The first shot no longer stalls.</p></li>
-       <li><time datetime="2026-11-09">9 Nov 2026</time><p>The frame fits between the corner rows at every size.</p></li>
-       <li><time datetime="2026-11-04">4 Nov 2026</time><p>Settings gets a Quality choice. High renders at the full resolution of the screen.</p></li>
-       <li hidden><time datetime="2026-11-04">4 Nov 2026</time><p>The stepper arrows hide on phones, so the bar keeps two rows.</p></li>
-       <li hidden><time datetime="2026-11-03">3 Nov 2026</time><p>Glass moves to the shared library set, with a Tone.js shot and room.</p></li>`
-    : `<li><time datetime="2026-11-27">Draft</time><p>Per-toy changelog entries come from ${esc(it.id)}/annex.json once the annex format ships.</p></li>`;
-  const moreBtn = it.id === 'glass' ? '<button class="ax-more" type="button" data-aa="more">Show all 5 notes</button>' : '';
-
   return `<div class="ax-page">
     <div class="ax-scene">
       <div class="ax-stage">
@@ -606,33 +653,13 @@ function annexBodyHTML(/** @type {any} */ it) {
             <a href="#ax-idea">The idea</a><a href="#ax-making">Making of</a><a href="#ax-notes">Notes</a><a href="#ax-credits">Credits</a>
           </nav>
 
-          ${ideaHTML(it)}
+          ${ideaHTML(it, ax)}
 
-          <section class="ax-sec" id="ax-making">
-            <div><h2>Making of</h2><p>Stack, access notes, and stills.</p></div>
-            <div class="ax-matter">
-              ${flags || tech ? `<div class="ax-access-row">${flags || '<span>No access flags</span>'}${tech}</div>` : ''}
-              <div class="ax-prose"><p>${esc(it.name)} runs on the ${esc(tier)} stack inside Stimming's shared shell. Stills and making-of notes slot here once authored.</p></div>
-            </div>
-            <figure class="ax-fig ax-fig--wide"><div class="ax-slot" style="aspect-ratio: 21 / 9"><span>Wide still · to shoot</span></div><figcaption>The wide block: one picture across both columns.</figcaption></figure>
-            <div></div>
-            <figure class="ax-fig ax-fig--pair"><div class="ax-slot" style="aspect-ratio: 4 / 3"><span>Still · to shoot</span></div><div class="ax-slot" style="aspect-ratio: 4 / 3"><span>Still · to shoot</span></div><figcaption>The pair block: two pictures in the reading column.</figcaption></figure>
-          </section>
+          ${makingHTML(it, ax, tier)}
 
-          <section class="ax-sec" id="ax-notes">
-            <div><h2>Notes</h2><p>What changed, newest first.</p></div>
-            <div><ol class="ax-log">${notesHTML}</ol>${moreBtn}</div>
-          </section>
+          ${notesHTML(it, ax)}
 
-          <section class="ax-sec" id="ax-credits">
-            <div><h2>Credits</h2><p>What ${esc(it.name)} stands on.</p></div>
-            <div class="ax-matter">
-              <table class="ax-table"><thead><tr><th scope="col">Part</th><th scope="col">Source</th><th scope="col">Licence</th></tr></thead>
-                <tbody>${libs.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody>
-              </table>
-              <dl class="ax-facts ax-facts--credits">${factsInner}</dl>
-            </div>
-          </section>
+          ${creditsHTML(it, ax, libs, factsInner)}
 
           <section class="ax-sec" id="ax-try">
             <div><h2>Also try</h2></div>
@@ -796,6 +823,32 @@ function applyMode() {
   measure();
   lastP = -1;
   drive();
+}
+
+/** @type {Map<string, any>} */
+const annexCache = new Map();
+
+/** Fetches `<id>/annex.json` once, then swaps in the four content parts. */
+async function loadAnnex(/** @type {any} */ it, /** @type {number} */ my) {
+  let ax = annexCache.get(it.id);
+  if (ax === undefined) {
+    try {
+      const r = await fetch(`${ROOT}${it.id}/annex.json`, { cache: 'no-cache' });
+      ax = r.ok ? await r.json() : null;
+    } catch { ax = null; }
+    annexCache.set(it.id, ax);
+  }
+  if (!ax || my !== gen || !vp) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = annexBodyHTML(it, ax);
+  for (const id of ['ax-idea', 'ax-making', 'ax-notes', 'ax-credits']) {
+    const old = vp.querySelector(`#${id}`), next = tmp.querySelector(`#${id}`);
+    if (!old || !next) continue;
+    old.replaceWith(next);
+    next.querySelectorAll('h2').forEach(h => cutsIO?.observe(h));
+    spyIO?.observe(next);
+  }
+  measure();
 }
 
 function setFull(/** @type {boolean} */ on) {
@@ -997,6 +1050,7 @@ export default {
 
     applyMode();
     syncStage();
+    loadAnnex(it, gen);
   },
 
   unmount() {

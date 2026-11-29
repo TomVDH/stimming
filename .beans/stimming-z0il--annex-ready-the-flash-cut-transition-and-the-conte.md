@@ -1,0 +1,27 @@
+---
+# stimming-z0il
+title: 'Annex: ready the flash-cut transition and the content kit'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-11-29T04:50:38Z
+updated_at: 2026-11-29T05:07:02Z
+---
+
+Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
+
+- [ ] Transition: tune the flash cut, one visual change at a time, each shown to Tom live
+- [x] Content kit order: title block, the idea, making of, notes (three, then a button), credits table, also try
+- [x] Heading rail left, reading column 66ch, rail on top under 900 px
+- [x] Data from toys.json plus <id>/annex.json; pilot on trainride
+- [ ] Title block: propose options to Tom (Window was trite)
+- [x] Docs: docs/plans/annex.md drops stimming-465y and Recede; overview/index.html Toy annex line
+
+## Progress (2026-11-28)
+
+- annex.js reads <id>/annex.json: idea, how (Making of), notes (three, then Show all), credits (own rows, then libraries).
+- Sections: heading rail, then a 66ch reading column.
+- trainride/annex.json gets a draft idea paragraph.
+- Checked live on Train Ride at full width and 768 px. Credits Part column wraps (34%).
+
+Title-block options to propose: Say it, Keys, Stamp, Ident.
