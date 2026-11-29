@@ -3,7 +3,8 @@ import '../play/year.ts';
 import { reduced } from '../../../shared/stim.js';
 import { camHooks, fishHooks } from '../setup.ts';
 import type { CamKey } from '../setup.ts';
-import { SHOTS, blend, shotFor } from '../keeper/shots.ts';
+import { SHOTS, blend } from '../keeper/shots.ts';
+import { stepAt } from '../keeper/steps.ts';
 import type { Shot, ShotId } from '../keeper/shots.ts';
 import type { YearState } from '../keeper/year.ts';
 import { fish, onLeap, redds, showLineup } from '../fish/school.ts';
@@ -24,7 +25,7 @@ const FOLLOW_EASE = 2;
 const BIN = 3;
 
 const copy = (s: Shot): Shot => ({ eye: [...s.eye], look: [...s.look], fov: s.fov });
-let want: ShotId = shotFor(year.at());
+let want: ShotId = stepAt(year.at()).shot;
 let from = copy(SHOTS[want]);
 let cur = copy(SHOTS[want]);
 let k = 1;
@@ -81,6 +82,18 @@ function gravelShot(): Shot {
 function target(id: ShotId): Shot {
   if (id === 'follow') return offset(SHOTS.follow, focus);
   if (id === 'gravel') return gravelShot();
+  if (id === 'redd') {
+    // Close on a digging female, or one pairing, or the run.
+    const f = fish.find(g => g.mode === 'dig') ?? fish.find(g => g.mode === 'pair' && g.sex === 1);
+    return f ? offset(SHOTS.redd, [f.x, f.y, f.z]) : offset(SHOTS.follow, focus);
+  }
+  if (id === 'forest') {
+    // The bear when it comes; else the nearest carcass; else the run.
+    const b = focusOverride?.();
+    if (b) return offset(SHOTS.forest, [b[0], 0.4, b[1]]);
+    const c = fish.find(g => g.mode === 'dead');
+    return c ? offset(SHOTS.forest, [c.x, c.y, c.z]) : offset(SHOTS.follow, focus);
+  }
   if (id === 'leap' && leapAt) return offset(SHOTS.leap, leapAt);
   return SHOTS[id];
 }
@@ -98,7 +111,7 @@ export function aimCamera(s: YearState, dt: number): void {
     focus[0] += (c[0] - focus[0]) * e;
     focus[2] += (c[1] - focus[2]) * e;
   }
-  const id: ShotId = performance.now() < leapUntil ? 'leap' : shotFor(s);
+  const id: ShotId = performance.now() < leapUntil ? 'leap' : stepAt(s).shot;
   if (id !== want) {
     from = copy(cur);
     // A leap cuts in; every other change moves.

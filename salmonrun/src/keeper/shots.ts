@@ -2,7 +2,7 @@
 // Pure logic with no three.js, so node tests can run it.
 import type { YearState } from './year.ts';
 
-export type ShotId = 'plan' | 'follow' | 'leap' | 'wide' | 'gravel' | 'shallows';
+export type ShotId = 'plan' | 'return' | 'follow' | 'leap' | 'redd' | 'forest' | 'wide' | 'gravel' | 'shallows';
 // World metres: x downstream, y up, z toward the near bank.
 export interface Shot { eye: [number, number, number]; look: [number, number, number]; fov: number }
 
@@ -10,10 +10,16 @@ export interface Shot { eye: [number, number, number]; look: [number, number, nu
 export const SHOTS: Record<ShotId, Shot> = {
   // Summer: high over the lower step, for placing.
   plan: { eye: [-4, 16, 2], look: [-4, 0, -0.5], fov: 50 },
+  // Fall, first quarter: low at the foot of the reach, the run coming upstream toward the lens.
+  return: { eye: [13, 1.5, 3.5], look: [19, 0.3, 0], fov: 46 },
   // Fall: on the bank; the director moves it with the run.
   follow: { eye: [-4.5, 6.5, 8.5], look: [-4, 0.3, -1.5], fov: 50 },
   // Fall: low beside a leaping fish; the director aims it.
   leap: { eye: [-9, 1.4, 3.5], look: [-6.4, 0.6, 0], fov: 40 },
+  // Fall, spawning: low and close on a digging female; the director aims it.
+  redd: { eye: [1.6, 1.3, 1.6], look: [0, 0.1, 0], fov: 40 },
+  // Fall, last: on the bank over the carcasses and the bear; the director aims it.
+  forest: { eye: [3, 4.5, 6.5], look: [0, 0.3, 0], fov: 48 },
   // Winter: high and wide over the flood.
   wide: { eye: [-14, 9, 13], look: [2, 0, -1], fov: 55 },
   // Spring: under the water at a live redd; view/director places it, this is the lens.

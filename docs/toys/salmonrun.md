@@ -45,7 +45,8 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 10 | Eggs, flood, fry and the tally card | Built |
 | 11 | Underwater shot | Built |
 | 12 | Bear | Built |
-| 13a | "for BYY" carved on the lower step log | Built; awaits Tom's look |
+| 13a | "for BYY" carved on the lower step log | Built |
+| 13b | Eight diorama steps: shot, light and weather per step | Built; awaits Tom's look |
 | 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
@@ -174,13 +175,31 @@ Refused: within 1 m of the grid edge or a step log, a boulder or gravel on dry b
 
 Checks on 2026-11-29 (fast-forward): with 20 suitable gravel patches, 8 redds were dug, the flood took 2, and 1500 fry came up at the old 250 a redd; at 500 a redd that year returns 45. A year with no gravel digs no redds and returns the floor of 40.
 
+## Steps
+
+`keeper/steps.ts` (tested in `tests/salmonrun-steps.test.mjs`) splits the year into eight diorama steps. Each holds a shot, an hour and a weather; `play/year.ts` eases the light to the step over about 5 s.
+
+| # | Step | When | Shot | Light |
+|---|---|---|---|---|
+| 1 | The creek in summer | Summer | plan | 15.5 h, clear |
+| 2 | Home from the sea | Fall, to 25 % | return | 7.6 h, mist 0.6 |
+| 3 | The run | Fall, to 50 % | follow | 10 h, 0.4 |
+| 4 | Spawning | Fall, to 85 % | redd | 12.5 h, 0.3 |
+| 5 | Death feeds the forest | Fall, last 15 % | forest | 17.6 h, rain 0.7 |
+| 6 | Eggs in the gravel | Winter | wide | 17.2 h, 0.85 |
+| 7 | Alevins and fry | Spring, to 50 % | gravel | 8.5 h, 0.2 |
+| 8 | Out to sea | Spring, last half | shallows | 10.5 h, 0.1 |
+
 ## Camera
 
-`keeper/shots.ts` (tested in `tests/salmonrun-shots.test.mjs`) holds six shots and picks one per moment; `view/director.ts` eases between them over 3.5 s.
+`keeper/shots.ts` (tested in `tests/salmonrun-shots.test.mjs`) holds the shots; the step picks one; `view/director.ts` eases between them over 3.5 s.
 
 | Shot | When | Aim |
 |---|---|---|
 | plan | Summer | High over the lower step, near top-down |
+| return | Fall, Home from the sea | Low at the foot of the reach, the run coming up toward the lens |
+| redd | Fall, Spawning | Low and close on a digging female; a pairing female, or the run, when none digs |
+| forest | Fall, Death feeds the forest | On the bank over the bear, or the nearest carcass |
 | follow | Fall | On the bank; follows the densest 3 m square of fish, settling over 2 s |
 | leap | Fall, when a fish leaps; at most once a minute, for 4 s | Low beside the fish; cuts in, eases out |
 | wide | Winter | High and wide over the flood and the forest |
