@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T17:48:24Z
+updated_at: 2026-11-29T17:54:38Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -164,3 +164,9 @@ Tom: pull them (2026-11-29). The beams are out; the file matches 2f7df63e.
 Near the line the cars drove on grass: the land bake painted the mapped roads, then the aerial photo painted over them. The road paint now goes on after the photo. At x=6250 (Wollishofen) the shore road shows as grey asphalt with pale verges, its car on it. Clean console; Tom judges.
 
 Tom: keep it (2026-11-29). The gable beams are pulled (Tom, 2026-11-29).
+
+## Roads 2: asphalt surface (2026-11-29)
+
+Within 400 m of the eye the mapped roads get, per pixel: a soft mottle (2 m scale) and a fine grain near the eye; saw-cut patches in one 9 by 4 m cell in seven, fresh and dark or old and pale; worn wheel paths 0.9 m and 2.6 m in from each edge, 18 % darker. Each layer fades before a pixel can span it. A first try mottled at 0.6 m and read as hard horizontal stripes at a glancing view; the mottle is wider and softer now. Clean console at x=6250; Tom judges.
+
+Tom: keep it (2026-11-29).

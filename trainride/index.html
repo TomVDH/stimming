@@ -1106,6 +1106,32 @@ const land = new THREE.Mesh(terrain, new THREE.ShaderMaterial({
       float cf = wq.x * canopySide(vec2(vP.z, vP.y)) + wq.y * canopySide(vec2(vP.x, vP.y));
       alb *= mix(1.0, cf, woodK);
     }
+    // Asphalt beside the line: grain, saw-cut patches and worn wheel paths.
+    if (dist < 400.0 && wd > 2.0) {
+      float rp = roadD(vP.xz);
+      if (rp < 0.7) {
+        // The painted road ends 0.5 m out from the map's edge.
+        float onR = 1.0 - smoothstep(0.4, 0.6, rp);
+        vec2 fwA = fwidth(vP.xz);
+        float px = max(fwA.x, fwA.y);
+        // Each layer fades before a pixel can span it.
+        float gq = 1.0 - smoothstep(0.04, 0.12, px), mq = 1.0 - smoothstep(0.4, 1.2, px);
+        float grain = (vnoise(vP.xz * 7.0) - 0.5) * 0.14 * gq + (vnoise(vP.xz * 0.45 + 5.3) - 0.5) * 0.16 * mq;
+        // One cell in seven holds a patch: fresh and dark, or old and pale.
+        vec2 cs = vec2(9.0, 4.0), ci = floor(vP.xz / cs), cf = fract(vP.xz / cs);
+        float hp = hash1(ci + 17.3), patchK = 0.0;
+        if (hp < 0.14) {
+          vec2 lo = vec2(0.1, 0.15) + 0.25 * vec2(hash1(ci + 3.1), hash1(ci + 7.7));
+          vec2 hi = lo + vec2(0.35, 0.4) + 0.2 * vec2(hash1(ci + 9.2), hash1(ci + 1.4));
+          vec2 e = min(cf - lo, hi - cf) * cs;
+          patchK = smoothstep(-px, px, min(e.x, e.y)) * mq;
+        }
+        // Wheel paths run 0.9 m and 2.6 m in from each edge.
+        float tr = (smoothstep(0.3, 0.0, abs(rp + 0.4)) + smoothstep(0.3, 0.0, abs(rp + 2.1))) * mq;
+        float k = (1.0 + grain) * (1.0 - 0.18 * tr) * mix(1.0, hp < 0.07 ? 0.7 : 1.25, patchK);
+        alb = mix(alb, alb * k, onR);
+      }
+    }
     // Terrain shadow: a short march toward the sun at each pixel.
     float vSh = 1.0;
     if (uDay > 0.01 && dist > 60.0) vSh = sunShadow(vP);
