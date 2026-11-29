@@ -5,9 +5,9 @@ uniform vec4 uPoke;
 out vec4 o;
 
 // Foam lasts this long in still water and in fast water, in seconds.
-// In a slow pool it drifts on; in a riffle it breaks up.
+// In a slow pool it drifts on; in fast water the bubbles break up.
 const float FOAM_LIFE_SLOW = 18.0;
-const float FOAM_LIFE_FAST = 6.0;
+const float FOAM_LIFE_FAST = 4.0;
 
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
@@ -37,9 +37,12 @@ void main() {
   float froude = length(vc) / sqrt(G * max(h, 0.01));
   float make = smoothstep(0.55, 1.2, froude) * smoothstep(0.015, 0.06, h);
   float fall = (B(p - ey) + S(p - ey).x) - (B(p) + h);
-  make += smoothstep(0.015, 0.08, fall) * 2.0;
-  float life = mix(FOAM_LIFE_SLOW, FOAM_LIFE_FAST, smoothstep(0.15, 0.9, length(vc)));
-  foam = foam * exp(-uDt / life) + make * uDt * 1.0;
-  foam = hNew > EPS ? min(foam, 1.5) : 0.0;
+  make = min(make + smoothstep(0.015, 0.08, fall), 1.0);
+  float life = mix(FOAM_LIFE_SLOW, FOAM_LIFE_FAST, smoothstep(0.4, 1.3, length(vc)));
+  // Foam rises toward what the water makes here, never past it, so it cannot pile up.
+  // Downstream of the source it only decays: a thinning trail.
+  foam *= exp(-uDt / life);
+  if (make > foam) foam += (make - foam) * min(1.0, uDt * 3.0);
+  foam = hNew > EPS ? foam : 0.0;
   o = vec4(max(hNew, 0.0), s.y, s.z, foam);
 }
