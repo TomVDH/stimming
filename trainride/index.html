@@ -4370,15 +4370,22 @@ vec4 trainSide(vec3 W, float u, float len, float s, float lit, float sunK) {
     } else {
       // The far windows show the day beyond, or the dark.
       float fu = mod(u + h.x - W.x, cl);
-      float fw = clamp(0.5 - tsWin(tsWd(fu, cl), h.y) / (e * 2.0 + s * 0.6 + 0.01), 0.0, 1.0) * float(tsWinOk(fu, tsWd(fu, cl), cl));
+      // Two panes of tinted glass soften the far windows' edges.
+      float fw = clamp(0.5 - tsWin(tsWd(fu, cl), h.y) / (e * 2.0 + s * 0.6 + 0.06), 0.0, 1.0) * float(tsWinOk(fu, tsWd(fu, cl), cl));
+      // Through them: land low in each window, sky high, at half strength.
+      float ly = h.y - (h.y > 0.1 ? 1.05 : -0.85);
+      vec3 view = mix(vec3(0.05, 0.06, 0.045), skyCol(vec3(0.0, 0.2, -1.0)) * 0.9, smoothstep(-0.25, 0.3, ly)) * 0.5;
       // Under a roof the far windows show the dim hall, not the sky.
-      vec3 beyond = mix(vec3(0.02, 0.025, 0.035), mix(vec3(0.07, 0.07, 0.075), skyCol(vec3(0.0, 0.2, -1.0)) * 0.9, sunK), uDay);
-      inside = mix(roomLit * 0.6, beyond, fw);
+      vec3 beyond = mix(vec3(0.02, 0.025, 0.035), mix(vec3(0.035, 0.035, 0.04), view, sunK), uDay);
+      // By day the saloon is dim against the bright outside.
+      inside = mix(roomLit * mix(0.6, 0.32, uDay), beyond, fw);
     }
-    // Seat backs at mid depth, rows every 1.9 m, below the sill.
+    // Seat backs at mid depth, rows every 1.9 m, below the sill; each has a rounded top.
     vec3 m = W + V * (1.0 / max(-V.z, 0.05));
-    float seat = step(m.y, floorY + 0.75) * step(floorY, m.y) * step(fract((u + m.x - W.x) / 1.9), 0.42);
-    inside = mix(inside, roomLit * 0.25, seat);
+    float sr = fract((u + m.x - W.x) / 1.9) - 0.21;
+    float stop = floorY + 0.62 + 0.12 * sqrt(max(1.0 - sr * sr / 0.044, 0.0));
+    float seat = smoothstep(stop + 0.02, stop - 0.02, m.y) * step(floorY, m.y) * smoothstep(0.21, 0.18, abs(sr));
+    inside = mix(inside, roomLit * vec3(0.2, 0.21, 0.25), seat);
     // At speed the saloon blurs to its average.
     inside = mix(inside, roomLit * 0.5, smoothstep(0.3, 2.0, s));
   }

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T07:47:35Z
+updated_at: 2026-11-29T07:54:51Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -115,3 +115,9 @@ Tom, 2026-11-29, on the horn: "Keep it".
 ### Hatching found and fixed (Tom: near bank, 2026-11-29)
 
 Cause: the near-shore blend in landO. Within 14 m of the lake outline it raises low ground to a floor at lake level; at 14 m it stopped dead. Where the 2 m height map lies below that floor, the cut left walls, stepped on the coarse shore map's cells: dark stair blocks in the bank's normals. Fix: the floor fades out from 14 to 30 m. Checked at x=14200 (bank smooth, no blocks or walls) and x=25000 (lake edge as before). Clean console. Tom judges live.
+
+## Double-decker polish 1: the glass (2026-11-29)
+
+From a close look (?x=470&fov=22): each window showed a hard, bright sky block over flat beige. Now: the saloon is dimmer by day (wall 0.32 of its lamp light, was 0.6); the far windows have soft edges (two panes) and show land low, sky high, at half strength; the seat backs have rounded tops in blue-grey cloth. Clean render; Tom judges.
+
+Tom, 2026-11-29, on the glass: "Keep it".
