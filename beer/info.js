@@ -116,6 +116,32 @@ const INFO = {
     sources: [['Bosteels Brewery', 'https://en.wikipedia.org/wiki/Bosteels_Brewery'], ['Pauwel Kwak', 'https://nl.wikipedia.org/wiki/Pauwel_Kwak'], ['Brouwerij Bosteels', 'https://nl.wikipedia.org/wiki/Brouwerij_Bosteels']],
     mark: 'Pauwel Kwak is a trademark of Brouwerij Bosteels (AB InBev). A fan’s tribute, with love from Belgium.',
   },
+  'lindemans-kriek': {
+    // The white wordmark, as a mask in cream.
+    logo: './tex/kriek-wordmark.webp', name: 'Lindemans',
+    red: '#f4ece0', cream: '#f7eee6', head: '#e8606a',
+    type: ['Cherry lambic', 'Kriekenlambiek'],
+    rows: [['Strength', '3.5% vol'], ['Colour', 'Cherry red'], ['Brewery', 'Lindemans, Vlezenbeek'], ['Since', '1822'], ['Bottle', '37.5 cl']],
+    sections: [
+      { head: ['The beer', 'Het bier'], text: [
+        'Lindemans Kriek is a cherry lambic of 3.5 percent. Kriek is the Flemish word for the sour cherry.',
+        'Lambic ferments spontaneously: wild yeasts and bacteria from the air of the region start it, with no yeast added by the brewer. Lindemans uses its lambic as the base for all its fruit beers.',
+        'Sour cherries from Schaerbeek were the traditional fruit, but they have become rare. Lindemans adds cherry juice to a blend of lambics of different ages; the English article calls the result less sour and more fruity.',
+      ] },
+      { head: ['The pour', 'Het inschenken'], text: [
+        'Here the bottle comes in under its red foil. Lever the cap off and pour into the tall tulip glass, under a pink head of about two centimetres.',
+      ] },
+      { head: ['The glass', 'Het glas'], text: [
+        'Here it is a tall tulip on a stem, with the Lindemans name printed in white.',
+      ] },
+      { head: ['The brewery', 'De brouwerij'], text: [
+        'The farm Hof ter Kwadewegen in Vlezenbeek, south-west of Brussels, was brewing by 1704. In 1822 Joos Frans Lindemans married Francisca Josina Vandermissen, the brewer’s daughter who owned the farm brewery. That is where Lindemans begins.',
+        'In 1930 the family stopped farming to brew only gueuze and kriek. It is still a family brewery, the largest independent family lambic brewery in Belgium.',
+      ] },
+    ],
+    sources: [['Lindemans Brewery', 'https://en.wikipedia.org/wiki/Lindemans_Brewery'], ['Brouwerij Lindemans', 'https://nl.wikipedia.org/wiki/Brouwerij_Lindemans'], ['Kriek (bier)', 'https://nl.wikipedia.org/wiki/Kriek_(bier)']],
+    mark: 'Lindemans is a trademark of Brouwerij Lindemans. A fan’s tribute, with love from Belgium.',
+  },
 };
 
 const CSS = `

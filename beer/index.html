@@ -95,7 +95,7 @@ import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
 const FIRST = ['duvel', 'kwak', 'averbode'];
 const BEERS = [...FIRST.map(id => ALL_BEERS.find(b => b.id === id)), ...ALL_BEERS.filter(b => !FIRST.includes(b.id))];
 // The tray holds the detailed beers; the list grows to five, one beer at a time.
-const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak'];
+const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
 
 const stage = document.getElementById('stage');
 
@@ -497,6 +497,8 @@ const LOGOS = {
   'chimay-blue': { col: '#FFFFFF', rgb: true, w: 10, at: 0.6, img: './tex/chimay-crest.webp' },
   // Kwak: the real Pauwel Kwak signature, cut from the label.
   kwak: { col: '#F4F1EA', w: 6.2, at: 0.8, img: './tex/kwak-signature.webp' },
+  // Lindemans: the white wordmark, cut from the Kriek label.
+  'lindemans-kriek': { col: '#F4F1EA', w: 5.4, at: 0.55, img: './tex/kriek-wordmark.webp' },
   averbode: { col: '#565C62', w: 5.2, at: 0.66, draw(c) {
     // A four-point compass star over the name.
     c.save(); c.translate(512, 120); c.lineWidth = 8;
@@ -537,6 +539,8 @@ const LABEL_ART = {
   'chimay-blue': { front: './tex/chimay-label-front.webp', neck: false },
   // Kwak: two Commons photos joined; the neck label is its own picture.
   kwak: { front: './tex/kwak-label-front.webp', neck: './tex/kwak-label-neck.webp', neckU: 0.415, bg: '#3a0c0c' },
+  // Lindemans Kriek: red to black all round; red foil covers the neck.
+  'lindemans-kriek': { front: './tex/kriek-label-front.webp', bg: ['#7a2018', '#1e1812'], foil: '#a8141c' },
 };
 function drawLabel(b) {
   const c = labCanvas.getContext('2d'), W = 1024, H = 512, L = b.label;
@@ -565,7 +569,11 @@ function drawLabel(b) {
     const circ = 2 * Math.PI * (b.bottle.r || 3.4), labH = b.bottle.lab[1] - b.bottle.lab[0];
     const kx = W / circ, ky = bh / labH, gap = 16;
     // A wrap-around label paints its ground colour all round first.
-    if (art.bg) { c.fillStyle = art.bg; c.fillRect(0, top, W, bh); }
+    if (art.bg) {
+      // Two colours make a top-to-bottom fade.
+      if (Array.isArray(art.bg)) { const g = c.createLinearGradient(0, top, 0, H); g.addColorStop(0, art.bg[0]); g.addColorStop(1, art.bg[1]); c.fillStyle = g; } else c.fillStyle = art.bg;
+      c.fillRect(0, top, W, bh);
+    }
     if (fr.complete && fr.naturalWidth) {
       const hh = bh * 0.94, ww = hh / ky * (fr.naturalWidth / fr.naturalHeight) * kx;
       c.drawImage(fr, W / 2 - ww / 2, top + (bh - hh) / 2, ww, hh);
@@ -620,6 +628,8 @@ function drawLabel(b) {
   }
   // The neck band.
   if (art?.neck === false) { uploadLabel(labCanvas); return; }
+  // Foil wraps the whole neck band in one colour.
+  if (art?.foil) { c.fillStyle = art.foil; c.fillRect(0, 0, W, H * 0.26); uploadLabel(labCanvas); return; }
   // A neck label picture fills the neck band across neckU of the turn.
   if (art && typeof art.neck === 'string') {
     const nk = art.pics[2];
