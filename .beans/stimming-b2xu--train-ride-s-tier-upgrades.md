@@ -3,8 +3,9 @@
 title: 'Train Ride: S tier upgrades'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T05:22:20Z
+updated_at: 2026-11-29T05:37:32Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -14,3 +15,27 @@ Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
 - [x] Measure what ships; write the S tier in docs/toys/trainride.md
 - [ ] Report the state and S-tier options to Tom; Tom picks
 - [ ] Build Tom's pick, one visual change at a time, judged live
+
+## State, 2026-11-28
+
+Live on port 8000: intro ends about 15 s after open, no console errors. Night view shows lit block buildings, dark round trees, the moon and clouds. The toy has a lake, boats, masts, roofs, tunnels and bridges in code; no people on platforms.
+
+## Far-building cards, measured 2026-11-28
+
+Houses: 12,951 from OSM, placed on the GPU each frame, frustum-culled, up to 6 km out. Each is 20 triangles (box, roof, gables). At Zürich Enge, noon, 1866x1392: 3,019 drawn; a frame takes about 10.4 ms at best, 9.3 ms with the houses skipped. Pane hidden, so the numbers are rough. Past the houses, the land shader paints far towns as a roof tint.
+
+## Frame profile, 2026-11-28
+
+GPU timer query around one forced frame, median of 25, Zürich Enge, noon, 1866x1392, pane hidden. Frame: 18 ms.
+
+| Part | Cost |
+|---|---|
+| All scene draws | about 6 ms (land 1.6, glass composite 2.4, placers 0.8, houses 0.6, trees 0.2) |
+| 18 clears, four on full-size 4x MSAA targets | about 5.5 ms |
+| Four MSAA resolves, colour and depth | about 6 ms |
+
+Resolves 3 and 4 and clears 15 and 16 come from post passes that write into the composer's MSAA ping-pong targets. A full-screen pass gains nothing from MSAA. Simulated: dropping those two resolves and the depth resolve takes the frame to 15 ms.
+
+## Fix 1, 2026-11-28 (Tom: yes)
+
+The scene pass renders into its own 4x MSAA target; the composer's ping-pong targets are plain. Both MSAA targets resolve colour only. Per frame: 2 resolves, was 4 with depth; 2 MSAA clears, was 4. Same view: 18 ms to about 13.6 ms per 2.6 Mpx (15.8 ms at 3.0 Mpx). Clean console. Tom judges the look live.
