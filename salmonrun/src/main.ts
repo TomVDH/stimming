@@ -4,6 +4,7 @@ import { buildSteps, idle, onQuality, pixelRatio, stage } from '../../shared/sti
 import { bootFail, booted, renderer, stageEl } from './setup.ts';
 import { field, flow, readBack, simTime, step, volume } from './sim/solve.ts';
 import { applyCamera } from './view/camera.ts';
+import { resizeWater } from './water/surface.ts';
 import { draw, wake } from './loop.ts';
 
 // Keep the canvas the size of the stage.
@@ -13,6 +14,7 @@ function resize(): void {
   renderer.setPixelRatio(pixelRatio(w, h));
   renderer.setSize(w, h, false);
   applyCamera(w / h);
+  resizeWater();
   draw();
 }
 new ResizeObserver(resize).observe(stageEl);

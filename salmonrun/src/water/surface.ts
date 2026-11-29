@@ -1,10 +1,14 @@
 // Load order: world/ground runs first.
 import '../world/ground.ts';
-import { BufferAttribute, BufferGeometry, Fog, GLSL3, Mesh, ShaderMaterial, Vector3 } from 'three';
-import { modelHooks, onLeave, scene } from '../setup.ts';
+import {
+  BufferAttribute, BufferGeometry, Color, DepthTexture, Fog, GLSL3, HalfFloatType, Mesh, ShaderMaterial,
+  UnsignedIntType, Vector2, Vector3, WebGLRenderTarget,
+} from 'three';
+import { WATER } from '../../../shared/water.js';
+import { camera, modelHooks, onLeave, renderer, scene } from '../setup.ts';
 import { DX, LENGTH, NX, NY, WIDTH } from '../sim/bed.ts';
 import { bedTex, stateTex } from '../sim/solve.ts';
-import { gridIndex } from '../world/ground.ts';
+import { SUN, gridIndex } from '../world/ground.ts';
 import vert from './surface.vert.glsl';
 import frag from './surface.frag.glsl';
 
@@ -17,11 +21,16 @@ const geo = new BufferGeometry();
 geo.setAttribute('position', new BufferAttribute(cells, 3));
 geo.setIndex(gridIndex());
 
+// The scene without water: the water reads the bed's colour and depth from it.
+const under = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: true });
+under.depthTexture = new DepthTexture(1, 1, UnsignedIntType);
+
 const fog = scene.fog as Fog;
+const res = new Vector2(1, 1);
 const mat = new ShaderMaterial({
   glslVersion: GLSL3,
   vertexShader: vert,
-  fragmentShader: frag,
+  fragmentShader: frag.replace('#include <packing>', `#include <packing>\n${WATER}`),
   uniforms: {
     uState: { value: stateTex() },
     uBed: { value: bedTex },
@@ -29,9 +38,17 @@ const mat = new ShaderMaterial({
     uSize: { value: [LENGTH, WIDTH] },
     uMode: { value: 0 },
     uMesh: { value: 0 },
-    uSun: { value: new Vector3(-8, 14, -6).normalize() },
+    uTime: { value: 0 },
+    uSun: { value: new Vector3().copy(SUN.position).normalize() },
+    uSunColor: { value: new Color().copy(SUN.color).multiplyScalar(SUN.intensity) },
     uFogColor: { value: fog.color },
     uFog: { value: [fog.near, fog.far] },
+    uScene: { value: under.texture },
+    uSceneDepth: { value: under.depthTexture },
+    uRes: { value: res },
+    uNear: { value: camera.near },
+    uFar: { value: camera.far },
+    uFocal: { value: 1 },
   },
   transparent: true,
   depthWrite: false,
@@ -42,11 +59,28 @@ water.frustumCulled = false;
 water.renderOrder = 1;
 scene.add(water);
 
-export let modelView = 'scene';
-modelHooks.view = (v: string) => { modelView = v; mat.uniforms.uMode.value = MODES[v] ?? 0; };
+modelHooks.view = (v: string) => { mat.uniforms.uMode.value = MODES[v] ?? 0; };
 modelHooks.mesh = (on: boolean) => { mat.uniforms.uMesh.value = on ? 1 : 0; };
 
-// The solve swaps nothing, but a reset may rebuild its target.
-export function syncWater(): void { mat.uniforms.uState.value = stateTex(); }
+// The drawing buffer size in pixels; main.ts calls it on resize.
+export function resizeWater(): void {
+  renderer.getDrawingBufferSize(res);
+  under.setSize(res.x, res.y);
+  mat.uniforms.uFocal.value = res.y / 2 / Math.tan((camera.fov * Math.PI) / 360);
+}
 
-onLeave(() => { geo.dispose(); mat.dispose(); });
+// Draws the frame: the bed alone into the target, then the whole scene.
+// time: simulated seconds, so the ripples stop when the flow stops.
+export function drawScene(time: number): void {
+  mat.uniforms.uTime.value = time;
+  mat.uniforms.uFocal.value = res.y / 2 / Math.tan((camera.fov * Math.PI) / 360);
+  const shown = scene.children.filter(o => o.visible && o.renderOrder > 0);
+  for (const o of shown) o.visible = false;
+  renderer.setRenderTarget(under);
+  renderer.render(scene, camera);
+  for (const o of shown) o.visible = true;
+  renderer.setRenderTarget(null);
+  renderer.render(scene, camera);
+}
+
+onLeave(() => { geo.dispose(); mat.dispose(); under.depthTexture?.dispose(); under.dispose(); });

@@ -1,8 +1,11 @@
-// Pass 2: the new depth from the face flows; velocities pass through.
+// Pass 2: the new depth and foam; velocities pass through.
 uniform float uFlow;
 // A touch: xy in cells, z the radius in cells, w the height in metres.
 uniform vec4 uPoke;
 out vec4 o;
+
+// Foam lasts about this many seconds.
+const float FOAM_LIFE = 5.0;
 
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
@@ -18,11 +21,22 @@ void main() {
   float fL = uL * (uL > 0.0 ? S(p - ex).x : h);
   float fT = vT * (vT > 0.0 || p.y == n.y - 1 ? h : S(p + ey).x);
   float fB = vB * (vB > 0.0 ? S(p - ey).x : h);
-  h -= uDt / uDx * (fR - fL + fT - fB);
+  float hNew = h - uDt / uDx * (fR - fL + fT - fB);
   // The inflow enters at the upstream cells.
-  h += uDt * uFlow * texelFetch(uBed, p, 0).w;
+  hNew += uDt * uFlow * texelFetch(uBed, p, 0).w;
   // A touch lifts wet water only.
   vec2 d = (vec2(p) + 0.5 - uPoke.xy) / uPoke.z;
-  if (h > EPS) h += uPoke.w * exp(-dot(d, d));
-  o = vec4(max(h, 0.0), s.y, s.z, 0.0);
+  if (hNew > EPS) hNew += uPoke.w * exp(-dot(d, d));
+
+  // Foam rides the cell-centre flow from where it was one step before.
+  vec2 vc = 0.5 * vec2(uR + uL, vT + vB);
+  float foam = bilinear(vec2(p) + 0.5 - uDt * vc / uDx, 3);
+  // Fast shallow water and a falling surface make new foam.
+  float froude = length(vc) / sqrt(G * max(h, 0.01));
+  float make = smoothstep(0.75, 1.4, froude) * smoothstep(0.015, 0.06, h);
+  float fall = (B(p - ey) + S(p - ey).x) - (B(p) + h);
+  make += smoothstep(0.03, 0.12, fall) * 2.0;
+  foam = foam * exp(-uDt / FOAM_LIFE) + make * uDt * 1.0;
+  foam = hNew > EPS ? min(foam, 1.5) : 0.0;
+  o = vec4(max(hNew, 0.0), s.y, s.z, foam);
 }

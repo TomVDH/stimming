@@ -1,8 +1,9 @@
 // Load order: view/camera runs first.
 import './view/camera.ts';
 import { reduced, whenVisible } from '../../shared/stim.js';
-import { camera, modelHooks, renderer, scene, stageEl } from './setup.ts';
-import { DT, setFlow, step } from './sim/solve.ts';
+import { modelHooks, stageEl } from './setup.ts';
+import { DT, setFlow, simTime, step } from './sim/solve.ts';
+import { drawScene } from './water/surface.ts';
 import { stepTracers } from './view/tracers.ts';
 import { viewHooks } from './view/camera.ts';
 
@@ -24,8 +25,7 @@ let lastInput = performance.now();
 let carry = 0;
 
 export function draw(): void {
-  renderer.setRenderTarget(null);
-  renderer.render(scene, camera);
+  drawScene(simTime);
 }
 viewHooks.draw = () => { if (!raf) draw(); };
 

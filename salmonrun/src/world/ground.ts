@@ -34,9 +34,9 @@ scene.fog = new Fog(0x2a332c, 30, 70);
 
 // Overcast coastal light: a soft sky and a weak sun.
 const hemi = new HemisphereLight(0xb9c6c0, 0x2c3324, 1.6);
-const sun = new DirectionalLight(0xfff1dc, 1.4);
-sun.position.set(-8, 14, -6);
-scene.add(hemi, sun);
+export const SUN = new DirectionalLight(0xfff1dc, 1.4);
+SUN.position.set(-8, 14, -6);
+scene.add(hemi, SUN);
 
 /* ---------- the bed: gravel in the channel, moss on the banks ---------- */
 const pos = new Float32Array(NX * NY * 3);

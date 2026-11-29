@@ -1,16 +1,6 @@
-// Pass 1: the new face velocities; the depth passes through.
+// Pass 1: the new face velocities; depth and foam pass through.
 uniform float uManning;
 out vec4 o;
-
-// The state's channel c at grid point q, in cell units.
-float bilinear(vec2 q, int c) {
-  vec2 f = q - 0.5;
-  ivec2 i = ivec2(floor(f));
-  vec2 t = fract(f);
-  float a = S(i)[c], b = S(i + ivec2(1, 0))[c];
-  float d = S(i + ivec2(0, 1))[c], e = S(i + ivec2(1, 1))[c];
-  return mix(mix(a, b, t.x), mix(d, e, t.x), t.y);
-}
 
 // One face: this cell (h0, b0) and its next cell (h1, b1).
 // along is the face's own velocity; cross is the other part there.
@@ -53,5 +43,5 @@ void main() {
   if (p.x == n.x - 1) u = 0.0;
   // The far edge lets the water leave at critical speed.
   if (p.y == n.y - 1) v = h0 > EPS ? sqrt(G * h0) : 0.0;
-  o = vec4(h0, u, v, 0.0);
+  o = vec4(h0, u, v, s.w);
 }
