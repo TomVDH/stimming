@@ -1386,12 +1386,12 @@ const B = await makeBench(gl);
 let benchId = 'daytime';
 // Each module keeps its own values, so two modules may share a knob name.
 const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Object.fromEntries(m.knobs.map(([k, , , , , d]) => [k, d]))]));
-bval.output.curve = 'ouFilm';
+bval.output.curve = 'ouFilm'; bval.flare.call = 'flare';
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
 const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : POST);
 // A bench knob carries the toys' value under its own name.
-const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; if (id === 'output' && typeof site.values.curve === 'string' && site.values.curve !== 'parts') bval.output.curve = site.values.curve; benchPanel(); touch(); } });
+const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; if (id === 'output' && typeof site.values.curve === 'string' && site.values.curve !== 'parts') bval.output.curve = site.values.curve; if (id === 'flare' && site.values.mode) bval.flare.call = site.values.mode; benchPanel(); touch(); } });
 function drawBench() {
   dirty = false;
   // Plain modules have no picture.
@@ -1466,6 +1466,18 @@ function benchPanel() {
     }));
     card.append(on);
   }
+  // A module with two calls: the call picks which knobs show.
+  if (m.calls) {
+    const seg = document.createElement('div');
+    seg.className = 'seg'; seg.style.margin = '2px 0 8px';
+    seg.replaceChildren(...m.calls.map(([k, l]) => {
+      const b = document.createElement('button');
+      b.textContent = l; b.setAttribute('aria-pressed', String(bval[benchId].call === k));
+      b.addEventListener('click', () => { bval[benchId].call = k; benchPanel(); touch(); });
+      return b;
+    }));
+    card.append(seg);
+  }
   if (m.curve) {
     const row = document.createElement('label');
     row.className = 'row wide';
@@ -1483,7 +1495,8 @@ function benchPanel() {
     r.innerHTML = Object.entries(count).map(([c, ids]) => `${esc(c)}: <b title="${esc(ids.join('\n'))}">${ids.length}</b>`).join(' · ');
     card.append(r);
   }
-  for (const [k, label, lo, hi, step, , note] of m.knobs) {
+  for (const [k, label, lo, hi, step, , note, only] of m.knobs) {
+    if (only && only !== bval[benchId].call) continue;
     const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
     row.className = 'row';
     nm.textContent = label;

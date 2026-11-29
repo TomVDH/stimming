@@ -8,6 +8,7 @@ import { HOURS, dayAt, photocell } from '../shared/daytime.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE, SM_FIRE } from '../shared/smoke.js';
 import { PRECIPFIELD, PF_SNOW } from '../shared/precipfield.js';
+import { FLARE } from '../shared/flare.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -28,6 +29,15 @@ export const BENCH = {
     ['vig', 'Vignette', 0, 1, 0.01, 0.5], ['vigIn', 'Inner edge', 0, 1, 0.01, 0.4], ['grain', 'Grain', 0, 0.3, 0.001, 0.03],
   ] },
   output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: [['exposure', 'Exposure', 0.2, 3, 0.01, 1]] },
+  // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
+  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: [
+    ['size', 'Size', 0.1, 3, 0.01, 1, 'flFlare: the whole flare. flBuoy: the orb only.'],
+    ['veil', 'Veil', 0, 2, 0.01, 0.4, 'The gains have no module default; the lab starts at a toy\u2019s middle.', 'flare'],
+    ['orb', 'Orb', 0, 3, 0.01, 0.5, '', 'buoy'], ['streak', 'Streak', 0, 2, 0.01, 0.6], ['ghost', 'Ghosts', 0, 1.5, 0.01, 0.4],
+    ['warmth', 'Warmth', -1, 1, 0.01, 0, 'Above 0 pulls to orange; below 0, to cream.', 'buoy'],
+    ['thin', 'Thinness', 20, 400, 1, 209, 'FL_BB.x: the streak line.', 'buoy'], ['len', 'Length', 0.05, 1, 0.01, 0.22, 'FL_BB.y', 'buoy'],
+    ['orbFall', 'Orb fall', 2, 60, 0.1, 20, 'FL_BB.z: low is a wide orb.', 'buoy'], ['spread', 'Spread', 0, 2, 0.01, 1, 'FL_BB.w: ghosts along the line.', 'buoy'],
+  ] },
   daytime: { name: 'Daytime', file: 'daytime.js', knobs: [
     ['hour', 'Hour', 0, 24, 0.01, HOURS.night],
     ['tau', 'Ease (tau)', 0.1, 3, 0.01, 0.6, 'dayClock() eases the hour; press a preset to see it.'],
@@ -158,6 +168,23 @@ vec3 smokeScene(float asp) {
   }
   return bg * T + L;
 }
+${FLARE}
+uniform vec4 uFl, uFlLook;
+uniform int uFlMode;
+uniform float uFlWarm;
+float flDot(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
+// The Flare backdrop: dusk over dark hills, a few far lamps, the light at the torch.
+vec3 flScene(vec2 p, float asp) {
+  vec3 c = mix(vec3(0.05, 0.03, 0.05), vec3(0.004, 0.006, 0.02), smoothstep(0.25, 1.0, vUv.y));
+  float hill = 0.24 + 0.03 * sin(vUv.x * 7.0) + 0.015 * sin(vUv.x * 23.0 + 1.0);
+  if (vUv.y < hill) c = vec3(0.002, 0.002, 0.003);
+  for (int i = 0; i < 4; i++) c += vec3(1.0, 0.7, 0.4) * 0.8 * flDot(p, vec2(asp * (0.12 + 0.21 * float(i)), hill - 0.02), 0.003);
+  vec3 col = vec3(1.0, 0.86, 0.66);
+  c += col * 12.0 * flDot(p, vec2(uTorch.x * asp, uTorch.y), 0.008);
+  // flFlare screens its light on; flBuoy adds it before bloom, as each toy does.
+  if (uFlMode == 0) return flScreen(c, flFlare(vUv, uTorch, asp, col, uFl.x, uFl.yzw));
+  return c + flBuoy(vUv, uTorch, asp, col, uFl.x, uFl.yzw, uFlLook, uFlWarm);
+}
 uniform vec2 uLampS;
 // The Precip backdrop: a night street, a lamp head and its cone of haze.
 vec3 pfScene(vec2 p, float asp) {
@@ -205,6 +232,7 @@ void main() {
   float asp = uRes.x / uRes.y;
   vec2 p = vec2(vUv.x * asp, vUv.y);
   if (uMode == 3) { o = vec4(pfScene(p, asp), 1.0); return; }
+  if (uMode == 5) { o = vec4(flScene(p, asp), 1.0); return; }
   // The test card, in linear light: lamps from dim to hot, a neon line, colour patches, a grey ramp to 4.
   if (uMode == 4) {
     vec3 c = mix(vec3(0.012, 0.014, 0.03), vec3(0.002, 0.002, 0.006), vUv.y);
@@ -311,7 +339,14 @@ export async function bench(gl) {
       const cl = id === 'clouds', u = P.scene.u, d = dayAt(cl ? v.cHour : v.hour);
       gl.uniform2f(u.uRes, sw, sh);
       gl.uniform2f(u.uTorch, torch[0], torch[1]);
-      gl.uniform1i(u.uMode, BENCH[id].post ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
+      if (id === 'flare') {
+        const buoy = v.call === 'buoy';
+        gl.uniform1i(u.uFlMode, buoy ? 1 : 0);
+        gl.uniform4f(u.uFl, v.size, buoy ? v.orb : v.veil, v.streak, v.ghost);
+        gl.uniform4f(u.uFlLook, v.thin, v.len, v.orbFall, v.spread);
+        gl.uniform1f(u.uFlWarm, v.warmth);
+      }
+      gl.uniform1i(u.uMode, id === 'flare' ? 5 : BENCH[id].post ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
       gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
       if (id === 'smoke') {
         const ce = Math.cos(v.lightEl);

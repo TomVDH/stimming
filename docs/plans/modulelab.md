@@ -124,4 +124,4 @@ Build order, one visual change at a time, Tom looks live before each commit:
 4. Done: a Plain entry in One module: gl.js, detail.js, loadwatch.js, glsl-prune.js.
 5. Done: modlab retires. Its page points to FX lab; `tools/stackaudit.mjs` writes only `fxlab/data.json`.
 
-Open: modlab's fuller knobs for Glow (Cap, Levels), Grade (inner edge, RGB tint), Output (curve choice) and Flare (Veil, Streak, Ghosts, `flBuoy`) are not in FX lab yet. The last modlab is commit `94054a5b`: `git show 94054a5b:modlab/index.html`.
+Done: modlab's fuller knobs are in One module: Glow (Cap, Levels), Grade (inner edge, RGB tint), Output (curve choice), Flare (Veil, Streak, Ghosts, `flBuoy`).
