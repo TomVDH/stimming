@@ -190,22 +190,30 @@ void main() {
   // Pressed on the glass, a bubble is a round grey face with a bright rim.
   // Light from the key lights its lower inner edge, as a lens does.
   float tex;
-  if (isTop) tex = 0.86 + 0.1 * dome + 0.06 * wall;
+  if (isTop) tex = 0.8 + 0.14 * dome + 0.1 * wall;
   else {
     float r1 = 0.3 + 0.2 * id, r2 = 0.3 + 0.2 * id2;
     float in1 = smoothstep(r1, r1 - 0.07, F.x) * step(0.3 - 0.2 * sf, id);
     float in2 = smoothstep(r2, r2 - 0.07, F2.x) * step(0.25, id2);
-    float rim1 = exp(-pow((F.x - r1 + 0.04) / 0.035, 2.0));
+    // A square, not pow(): pow() of a negative base is undefined, and some GPUs return NaN.
+    // That NaN drew every bubble face black.
+    float rq = (F.x - r1 + 0.04) / 0.035;
+    float rim1 = exp(-rq * rq);
     // A small key glint sits up left in each face.
     float spot = exp(-dot(F.zw - vec2(0.12, -0.12) * r1 * 2.0, F.zw - vec2(0.12, -0.12) * r1 * 2.0) / (r1 * r1 * 0.04));
-    float face1 = 0.7 + 0.08 * smoothstep(0.0, r1, F.x) + 0.25 * spot;
+    // Faces sit well under the white between them, so the bubbles read at a glance.
+    float face1 = 0.56 + 0.1 * smoothstep(0.0, r1, F.x) + 0.3 * spot;
     tex = mix(0.97, face1, in1 * (0.7 + 0.3 * sf));
-    tex = mix(tex, 0.86, in2 * (1.0 - in1) * 0.6);
-    tex += 0.12 * rim1 * step(0.35 - 0.25 * sf, id);
+    tex = mix(tex, 0.8, in2 * (1.0 - in1) * 0.7);
+    tex += 0.16 * rim1 * step(0.35 - 0.25 * sf, id);
     tex *= 0.95 + 0.06 * id;
   }
   // Kept under white, so the bubbles survive the film curve.
   vec3 col = uFoamCol * (0.25 + 0.5 * key) * side * tex * mix(0.86, 1.0, sf);
+  // The glass shades the head where they meet: round the top's edge, and just under it on the side.
+  float wallR = max(gp(clamp(vW.y, uGYb, uGH)).y, 0.1);
+  float occ = isTop ? smoothstep(wallR * 0.72, wallR, r) : smoothstep(0.82, 1.0, sf);
+  col *= 1.0 - 0.22 * occ;
   // Each cell catches a small glint of the key on its dome.
   float gl = exp(-dot(F.zw - vec2(-0.18, 0.2), F.zw - vec2(-0.18, 0.2)) * 60.0) * step(0.45, id);
   col += uKey * 0.28 * gl * key * (isTop ? 0.5 : 1.0);
@@ -225,7 +233,8 @@ void main() {
   // Thin foam at the rim of the silhouette lets the most light through.
   float thin = pow(1.0 - abs(dot(n, v)), 2.0);
   vec3 through = uLamp * mix(exp(-uSigma * 1.6), vec3(1.0), 0.35 + 0.65 * sf) * lit * ph;
-  col += through * uFoamCol * (0.12 + 0.3 * thin);
+  // The lamp through the head stays under white, or it washes the bubbles out.
+  col += min(through, vec3(1.6)) * uFoamCol * (0.06 + 0.2 * thin);
   // The head's foot: wet, dense and golden, blending softly into the beer.
   vec3 wet = uLamp * exp(-uSigma * 2.2) * 0.6 + uFoamCol * 0.24;
   col = mix(col, wet, pow(1.0 - smoothstep(0.0, 0.28, sf), 1.6) * 0.8);
@@ -365,7 +374,8 @@ void main() {
     float ring = smoothstep(0.5, 0.9, d) * smoothstep(1.0, 0.92, d);
     float core = smoothstep(0.62, 0.15, length(vQ - vec2(0.05, -0.12)));
     float glint = exp(-dot(vQ - vec2(-0.32, 0.38), vQ - vec2(-0.32, 0.38)) * 70.0);
-    float lip = exp(-pow((d - 0.78) / 0.07, 2.0)) * smoothstep(-0.2, -0.7, vQ.y);
+    float lq = (d - 0.78) / 0.07;
+    float lip = exp(-lq * lq) * smoothstep(-0.2, -0.7, vQ.y);
     col = lit * (1.1 * core + 0.6 * lip) + uKey * 2.4 * glint;
     a = 0.55 * ring * smoothstep(1.0, 0.85, d) + 0.08 * (1.0 - ring);
     if (vKind > 3.5) { col = (uKey * 0.6 + lit) * exp(-d * d * 5.0); a = 0.0; }
