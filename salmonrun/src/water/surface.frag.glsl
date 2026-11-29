@@ -17,6 +17,8 @@ uniform float uFar;
 // The focal length in pixels.
 uniform float uFocal;
 // The dye field and the solve's grid size in cells.
+// 1 while the camera is under the water.
+uniform float uUnder;
 uniform sampler2D uDye;
 uniform vec2 uGrid;
 in float vH;
@@ -82,6 +84,25 @@ void main() {
     float chop = 0.03 + 0.12 * smoothstep(0.2, 1.6, speed);
     slope += wtChopN(vWorld.xz * 4.0, uTime * 0.8, foot * 4.0, chop, 4, sig2);
     vec3 n = normalize(normalize(vN) + vec3(-slope.x, 0.0, -slope.y));
+
+    if (uUnder > 0.5) {
+      // From below: Snell's window shows the sky and the forest through a cone.
+      // Outside the cone the surface mirrors the dark water.
+      vec3 t = refract(d, -n, 1.33);
+      // The mirror glows warmer toward the window, where light pours in.
+      vec3 mirror = mix(vec3(0.028, 0.018, 0.007), vec3(0.07, 0.045, 0.018), smoothstep(0.15, 0.66, d.y));
+      vec3 win = sky(vec3(t.x, abs(t.y), t.z)) * 0.7;
+      float inside = dot(t, t) > 0.0 ? 1.0 : 0.0;
+      // The window's rim is brightest, where the sky comes in low.
+      float rim = inside * smoothstep(0.2, 0.0, t.y) * 0.5;
+      c = mix(mirror, win * (1.0 + rim), inside);
+      // Foam shades the window from below.
+      float shade = smoothstep(0.22, 0.5, dye.g * (0.4 + 0.9 * dye.r));
+      c *= 1.0 - shade * 0.7;
+      float fogU = smoothstep(uFog.x, uFog.y, dist);
+      o = linearToOutputTexel(vec4(mix(c, uFogColor, fogU), 1.0));
+      return;
+    }
 
     // The bed through the water, bent by the surface.
     vec2 uv = gl_FragCoord.xy / uRes;

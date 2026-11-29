@@ -127,6 +127,8 @@ const mist = new Mesh(geo, mat);
 // The shader places every card, so the CPU bounds are wrong.
 mist.frustumCulled = false;
 mist.renderOrder = 3;
+// Mist hides under the water.
+mist.userData.above = true;
 scene.add(mist);
 
 onLeave(() => { geo.dispose(); mat.dispose(); });

@@ -5,7 +5,7 @@ import { bootFail, booted, camHooks, fishHooks, renderer, stageEl } from './setu
 import { DT, field, flow, readBack, simTime, step, volume } from './sim/solve.ts';
 import { stepFine } from './sim/fine.ts';
 import { applyCamera } from './view/camera.ts';
-import { resizeWater } from './water/surface.ts';
+import { resizeWater, water } from './water/surface.ts';
 import { advance, draw, wake } from './loop.ts';
 import { fish, redds } from './fish/school.ts';
 import { year } from './play/year.ts';
@@ -27,7 +27,7 @@ onQuality(() => resize());
 
 // Test hooks for the solve's checks under ?dev.
 if (new URLSearchParams(location.search).has('dev')) {
-  Object.assign(window, { __qa: { advance, tally, readBack, volume, flow, field, fish, redds, year, keeper, camHooks, fishHooks, simTime: () => simTime } });
+  Object.assign(window, { __qa: { advance, tally, water, readBack, volume, flow, field, fish, redds, year, keeper, camHooks, fishHooks, simTime: () => simTime } });
 }
 
 // The spin-up fills the creek before the first frame.

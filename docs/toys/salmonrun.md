@@ -42,8 +42,9 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 7 | Placing: logs, boulders, gravel in the live bed | Built |
 | 8 | Salmon look: four kinds, kype, hump, fins, spent look, backs in the shallows | Built |
 | 9 | Salmon behaviour: the run by season, groups, pairing, digging, spawning, spent, carcasses | Built |
-| 10 | Eggs, flood, fry and the tally card | Built; awaits Tom's look |
-| 11 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
+| 10 | Eggs, flood, fry and the tally card | Built |
+| 11 | Underwater shot | Built; awaits Tom's look |
+| 12 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
 
@@ -116,6 +117,17 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 
 Flood check, 2026-11-29: the solve peaked at 6.9 m³/s; the grid's side columns stayed dry; the widest wet row was 9.75 m.
 
+## Under the water
+
+When the camera's eye is under the surface at its spot (`surfaceAt` in `water/surface.ts`):
+
+| Part | How |
+|---|---|
+| Fog | Tannin brown, 0.1 to 2.8 m; the clear colour matches it |
+| Light | The sun at 30 % and the sky at 35 %, both tinted amber, for the frame only |
+| Surface | Drawn from below (the water mesh is double-sided): Snell's window shows the sky through a 97° cone with a brighter rim; outside it the underside mirrors dark water and warms toward the window; foam shades it |
+| Hidden | Mist and foam flecks (`userData.above`) |
+
 ## Placing
 
 `keeper/edits.ts` (tested in `tests/salmonrun-edits.test.mjs`) writes pieces into the bed's height and gravel arrays; `play/place.ts` turns presses into pieces and refreshes the bed texture and the ground mesh. The solve and the fine fluid answer on their own.
@@ -152,7 +164,7 @@ Checks on 2026-11-29 (fast-forward): with 20 suitable gravel patches, 8 redds we
 | follow | Fall | On the bank; follows the densest 3 m square of fish, settling over 2 s |
 | leap | Fall, when a fish leaps; at most once a minute, for 4 s | Low beside the fish; cuts in, eases out |
 | wide | Winter | High and wide over the flood and the forest |
-| gravel | Spring, first half | Close at the gravel (stage 11 takes it under water) |
+| gravel | Spring, first half | Under the water, 15 cm off the bed, 1.1 m below a live redd, tilted up toward the surface; falls back to shallows with no live redd |
 | shallows | Spring, second half | Low over the shallows |
 
 Reduced motion: cuts instead of moves, and no leap cut.

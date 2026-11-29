@@ -6,7 +6,10 @@ import type { CamKey } from '../setup.ts';
 import { SHOTS, blend, shotFor } from '../keeper/shots.ts';
 import type { Shot, ShotId } from '../keeper/shots.ts';
 import type { YearState } from '../keeper/year.ts';
-import { fish, onLeap, showLineup } from '../fish/school.ts';
+import { fish, onLeap, redds, showLineup } from '../fish/school.ts';
+import { DX, LENGTH, WIDTH } from '../sim/bed.ts';
+import { bed, sample } from '../sim/solve.ts';
+import { surfaceAt } from '../water/surface.ts';
 import { year } from '../play/year.ts';
 import { setShot, viewHooks } from './camera.ts';
 
@@ -61,8 +64,23 @@ const offset = (s: Shot, at: number[]): Shot => ({
   look: [at[0], at[1], at[2]],
   fov: s.fov,
 });
+// The gravel shot: under the water, 15 cm off the bed, a metre below a live redd, looking upstream at it.
+// With no live redd it falls back to the shallows shot.
+function gravelShot(): Shot {
+  const r = redds.all().find(q => q.alive && q.eggs > 0);
+  if (!r) return SHOTS.shallows;
+  const x = r.ys - LENGTH / 2, z = r.xs - WIDTH / 2;
+  const ci = (z + 0.2 + WIDTH / 2) / DX, cj = (x + 1.1 + LENGTH / 2) / DX;
+  const top = surfaceAt(x + 1.1, z + 0.2);
+  // 15 cm off the bed, but always under the surface.
+  const eyeY = Math.min(sample(bed.z, ci, cj) + 0.15, top - 0.06);
+  // A slight upward tilt puts the surface and its bright window in the top of the frame.
+  return { eye: [x + 1.1, eyeY, z + 0.2], look: [x - 0.5, eyeY + 0.4, z], fov: SHOTS.gravel.fov };
+}
+
 function target(id: ShotId): Shot {
   if (id === 'follow') return offset(SHOTS.follow, focus);
+  if (id === 'gravel') return gravelShot();
   if (id === 'leap' && leapAt) return offset(SHOTS.leap, leapAt);
   return SHOTS[id];
 }

@@ -50,6 +50,8 @@ mat.onBeforeCompile = (shader) => {
 const points = new Points(geo, mat);
 points.frustumCulled = false;
 points.renderOrder = 2;
+// Flecks hide under the water.
+points.userData.above = true;
 scene.add(points);
 
 let sinceRead = 0;

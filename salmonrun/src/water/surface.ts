@@ -1,15 +1,15 @@
 // Load order: world/trees runs first.
 import '../world/trees.ts';
 import {
-  BufferAttribute, BufferGeometry, Color, DepthTexture, Fog, GLSL3, HalfFloatType, Mesh, ShaderMaterial,
+  BufferAttribute, BufferGeometry, Color, DepthTexture, DoubleSide, Fog, GLSL3, HalfFloatType, Mesh, ShaderMaterial,
   UnsignedIntType, Vector2, Vector3, WebGLRenderTarget,
 } from 'three';
 import { WATER } from '../../../shared/water.js';
 import { camera, modelHooks, onLeave, renderer, scene } from '../setup.ts';
 import { DX, LENGTH, NX, NY, WIDTH } from '../sim/bed.ts';
-import { bedTex, stateTex } from '../sim/solve.ts';
+import { bed, bedTex, field, sample, stateTex } from '../sim/solve.ts';
 import { dyeTex } from '../sim/fine.ts';
-import { SUN, gridIndex } from '../world/ground.ts';
+import { HEMI, SUN, gridIndex } from '../world/ground.ts';
 import vert from './surface.vert.glsl';
 import frag from './surface.frag.glsl';
 
@@ -27,6 +27,8 @@ export const under = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuf
 under.depthTexture = new DepthTexture(1, 1, UnsignedIntType);
 
 const fog = scene.fog as Fog;
+// Under the surface: brown tannin water closes in within three metres.
+const UNDER_FOG = new Fog(0x1c1208, 0.1, 2.8);
 export const res = new Vector2(1, 1);
 // The simulated time, shared with the mist.
 export const timeU = { value: 0 };
@@ -54,9 +56,12 @@ const mat = new ShaderMaterial({
     uFocal: { value: 1 },
     uDye: { value: dyeTex() },
     uGrid: { value: [NX, NY] },
+    uUnder: { value: 0 },
   },
   transparent: true,
   depthWrite: false,
+  // From under the water the camera sees the mesh's back faces.
+  side: DoubleSide,
 });
 export const water = new Mesh(geo, mat);
 // The shader moves every vertex, so the CPU bounds are wrong.
@@ -74,6 +79,27 @@ export function resizeWater(): void {
   mat.uniforms.uFocal.value = res.y / 2 / Math.tan((camera.fov * Math.PI) / 360);
 }
 
+// The water surface at a world point: bed plus depth, from the last readback.
+export function surfaceAt(x: number, z: number): number {
+  const ci = (z + WIDTH / 2) / DX, cj = (x + LENGTH / 2) / DX;
+  return sample(bed.z, ci, cj) + sample(field.at >= 0 ? field.h : bed.h0, ci, cj);
+}
+
+// Above or under the water: fog, clear colour and what shows change with it.
+// Objects with userData.above (mist, foam flecks) hide under the water.
+let wasUnder = false;
+const clearAbove = new Color(0x1b2420);
+function setUnder(on: boolean): void {
+  if (on === wasUnder) return;
+  wasUnder = on;
+  scene.fog = on ? UNDER_FOG : fog;
+  renderer.setClearColor(on ? UNDER_FOG.color : clearAbove, 1);
+  mat.uniforms.uFogColor.value = on ? UNDER_FOG.color : fog.color;
+  mat.uniforms.uFog.value = on ? [UNDER_FOG.near, UNDER_FOG.far] : [fog.near, fog.far];
+  mat.uniforms.uUnder.value = on ? 1 : 0;
+  scene.traverse(o => { if (o.userData.above) o.visible = !on; });
+}
+
 // Draws the frame: the bed alone into the target, then the whole scene.
 // time: simulated seconds, so the ripples stop when the flow stops.
 export function drawScene(time: number): void {
@@ -84,6 +110,14 @@ export function drawScene(time: number): void {
   // The dye swaps targets each move; read the newest.
   mat.uniforms.uDye.value = dyeTex();
   mat.uniforms.uFocal.value = res.y / 2 / Math.tan((camera.fov * Math.PI) / 360);
+  setUnder(camera.position.y < surfaceAt(camera.position.x, camera.position.z) - 0.01);
+  // Under tannin water the light from above arrives dim and amber.
+  const sunI = SUN.intensity, hemiI = HEMI.intensity;
+  const sunC = SUN.color.clone(), hemiC = HEMI.color.clone();
+  if (wasUnder) {
+    SUN.intensity *= 0.3; SUN.color.multiply(AMBER);
+    HEMI.intensity *= 0.35; HEMI.color.multiply(AMBER);
+  }
   const shown = scene.children.filter(o => o.visible && o.renderOrder > 0);
   for (const o of shown) o.visible = false;
   renderer.setRenderTarget(under);
@@ -91,6 +125,10 @@ export function drawScene(time: number): void {
   for (const o of shown) o.visible = true;
   renderer.setRenderTarget(null);
   renderer.render(scene, camera);
+  SUN.intensity = sunI; HEMI.intensity = hemiI;
+  SUN.color.copy(sunC); HEMI.color.copy(hemiC);
 }
+// The tint tannin water gives the light that reaches the bed.
+const AMBER = new Color(1, 0.62, 0.3);
 
 onLeave(() => { geo.dispose(); mat.dispose(); under.depthTexture?.dispose(); under.dispose(); });

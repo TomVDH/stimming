@@ -16,8 +16,8 @@ export const SHOTS: Record<ShotId, Shot> = {
   leap: { eye: [-9, 1.4, 3.5], look: [-6.4, 0.6, 0], fov: 40 },
   // Winter: high and wide over the flood.
   wide: { eye: [-14, 9, 13], look: [2, 0, -1], fov: 55 },
-  // Spring: close at the gravel; stage 11 takes it under the water.
-  gravel: { eye: [-2, 1.2, 3], look: [0, 0.2, 0], fov: 45 },
+  // Spring: under the water at a live redd; view/director places it, this is the lens.
+  gravel: { eye: [-2, 1.2, 3], look: [0, 0.2, 0], fov: 62 },
   // Spring: low over the shallows, where the fry hold.
   shallows: { eye: [2, 2.2, 6], look: [5, 0.2, 1], fov: 45 },
 };

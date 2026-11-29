@@ -59,6 +59,8 @@ year.onSeason((s, y) => {
     tally.redds = withEggs().length;
     known.add('run'); known.add('redds');
   } else if (s === 'spring') {
+    // A female who finished her dig after fall still counts in Redds.
+    tally.redds = Math.max(tally.redds, withEggs().length);
     tally.winter = withEggs().filter(r => r.alive).length;
     tally.fry = tally.winter * FRY_PER_REDD;
     known.add('winter'); known.add('fry');
