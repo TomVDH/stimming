@@ -849,6 +849,11 @@ function build() {
   composer.addPass(new StagePass());
   // A light bloom: only the brightest glints glow, and not as blocks.
   bloom = new UnrealBloomPass(new THREE.Vector2(16, 9), 0.13, 0.5, 1.4);
+  // A very hot pixel lights the blur kernels to their cut-off: a square glow.
+  // Capped at the bloom's input, each glow stays round; the image keeps its highlights.
+  const hp = bloom.materialHighPassFilter;
+  hp.fragmentShader = hp.fragmentShader.replace('gl_FragColor = mix( outputColor, texel, alpha );', 'gl_FragColor = mix( outputColor, min( texel, vec4( 3.0 ) ), alpha );');
+  hp.needsUpdate = true;
   composer.addPass(bloom);
   finalPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.55 }, uAsp: { value: 1.6 }, uLampF: { value: new THREE.Vector3() }, uLampC: { value: new THREE.Vector3(1, 0.8, 0.5) } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FINAL_FS });
   composer.addPass(finalPass);
