@@ -187,6 +187,7 @@ uniform sampler2D uLabel;
 uniform vec4 uLab;     // body label v0, v1; neck label v0, v1 (bottle cm)
 uniform float uBH, uBLevel, uPainted, uAlpha;
 uniform vec3 uTintB, uPaint, uBeerCol, uCap;
+uniform float uCapOn;
 varying vec3 vW, vN;
 varying vec2 vUv;
 void main() {
@@ -210,7 +211,8 @@ void main() {
     c = pow(lab.rgb, vec3(2.2)) * (0.03 + 0.55 * diff) + uLamp * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.3 + studio(vW, reflect(-v, n)) * 0.04;
   }
   // The crown cap: lacquered metal.
-  if (y > uBH - 0.62) {
+  // The painted cap shows only on a capped bottle at rest.
+  if (uCapOn > 0.5 && y > uBH - 0.62) {
     float diff = max(dot(n, normalize(KEY_DIR)), 0.0);
     c = uCap * (0.06 + 0.5 * diff) + studio(vW, reflect(-v, n)) * (0.15 + 0.6 * F) * mix(vec3(1.0), uCap, 0.6);
   }

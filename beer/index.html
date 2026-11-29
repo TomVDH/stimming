@@ -77,6 +77,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { initPage, whenVisible, pixelRatio, onQuality, reduced, onReducedChange, oklchLinear, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { wetGlassMotion } from '../shared/wetglass.js';
@@ -85,7 +86,7 @@ import { makeModel, plumeDepth } from './model.js';
 import { makePlume } from './plume.js';
 import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
-import { FULL_VS, BACK_FS, TABLE_HEAD, TABLE_TAIL, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS, DOF_FS, LAMP_POS } from './room.js';
+import { FULL_VS, BACK_FS, TABLE_HEAD, TABLE_TAIL, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS, DOF_FS, LAMP_POS, NOISE } from './room.js';
 import { BEER_VS, BEER_FS, FOAM_VS, FOAM_FS, FIZZ_VS, FIZZ_FS, PLUME_VS, PLUME_FS } from './body.js';
 import { GLASS_VS, GLASS_BACK_FS, glassMaterials, rimMaterial, decalMaterials, badgeMaterial } from './glass.js';
 import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
@@ -177,7 +178,7 @@ const ui = initPage({ id: 'beer', bar: {
   quality: true,
   keys: [['hold', 'pour the beer'], ['drag glass', 'swirl the glass'], ['s', 'take a sip'], ['c', 'clear the glass']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['hold', 'Pour the beer'], ['hold + drag', 'Move the bottle'], ['drag', 'Swirl the glass'], ['move', 'Look around'],
+  help: [['hold + drag up', 'Pop the cap'], ['hold', 'Pour the beer'], ['hold + drag', 'Move the bottle'], ['drag', 'Swirl the glass'], ['move', 'Look around'],
     ['space', 'Pour the beer'], ['P', 'Pour the beer'], ['S', 'Take a sip'], ['C', 'Clear the glass']],
   // Glass tuning rows; only ?dev shows them.
   dev: [
@@ -220,6 +221,7 @@ let glassU = null;
 const INSIDE = { stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc,
   stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp };
 let bottleTop = null, streamTop = null, liquid = null, liquidTop = null;
+let capHinge = null, capMesh = null, openerMesh = null, flyCap = null, mistMesh = null;
 let gTex = null, glassMesh = null, beerMesh = null, foamMesh = null, bottleMesh = null, fizzMesh = null, labTex = null, streamMesh = null;
 const quadGeo = new THREE.PlaneGeometry(2, 2);
 function fullQuad(mat, order) {
@@ -725,7 +727,7 @@ function build() {
   back.userData.table = table;
   bottleMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
     vertexShader: BOTTLE_VS, fragmentShader: BOTTLE_FS, side: THREE.DoubleSide, transparent: true,
-    uniforms: { ...U, uLabel: { value: labTex }, uLab: { value: new THREE.Vector4() }, uBH: { value: 20 }, uBLevel: { value: 0 }, uPainted: { value: 0 }, uAlpha: { value: 1 }, uCap: { value: new THREE.Vector3(0.5, 0.5, 0.5) },
+    uniforms: { ...U, uLabel: { value: labTex }, uLab: { value: new THREE.Vector4() }, uBH: { value: 20 }, uBLevel: { value: 0 }, uPainted: { value: 0 }, uAlpha: { value: 1 }, uCap: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uCapOn: { value: 1 },
       uTintB: { value: new THREE.Vector3() }, uPaint: { value: new THREE.Vector3() }, uBeerCol: { value: new THREE.Vector3() } },
   }));
   back.add(bottleMesh);
@@ -842,6 +844,27 @@ function build() {
   streamTop.frustumCulled = false;
   streamTop.renderOrder = 6;
   top.add(bottleTop, streamTop, stands[1]);
+  // The crown cap and the opener ride on the sharp bottle, in front of the glass.
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xc8102e, metalness: 0.7, roughness: 0.3, envMap: glassEnv ?? liquid.envMap, envMapIntensity: 1.1 });
+  capHinge = new THREE.Group();
+  capMesh = new THREE.Mesh(new THREE.BufferGeometry(), capMat);
+  capHinge.add(capMesh);
+  openerMesh = new THREE.Mesh(openerGeometry(), new THREE.MeshStandardMaterial({ color: 0x8f959d, metalness: 1, roughness: 0.34, envMap: glassEnv ?? liquid.envMap, envMapIntensity: 0.8 }));
+  bottleTop.add(capHinge, openerMesh);
+  // The cap in flight and on the bar: its own matrix, in the room.
+  flyCap = new THREE.Mesh(capMesh.geometry, capMat);
+  flyCap.matrixAutoUpdate = false;
+  flyCap.visible = false;
+  flyCap.frustumCulled = false;
+  // A puff of cold mist from the neck as the cap gives.
+  mistMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: NOISE + MIST_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uA: { value: 0 }, uT: { value: 0 } },
+  }));
+  mistMesh.visible = false;
+  mistMesh.frustumCulled = false;
+  top.add(flyCap, mistMesh);
   addLights(top);
 
   // Four samples smooth the edges of the glass, the bottle and the jet.
@@ -867,18 +890,24 @@ const rest = { x: 9.5, z: -7 };
 const camBase = { at: new THREE.Vector3(), dist: 34, lift: 3.4 };
 const orbit = { yaw: 0, pitch: 0, hx: 0, hy: 0 };
 const camW = new THREE.Vector3(), _t = new THREE.Vector3();
+const _ca = new THREE.Vector3(), _cb = new THREE.Vector3();
+// Where the bottle stands to be opened: in front of the glass, by the camera.
+const OPEN_AT = { x: 0.4, z: 0.6 };
 function aimCamera() {
   const drift = reduced() ? 0 : 1;
   const yaw = drift * (0.24 * Math.sin(time * 0.11) + 0.09 * Math.sin(time * 0.23 + 1.0)) + orbit.yaw;
   const pitch = drift * 0.05 * Math.sin(time * 0.17 + 0.4) + orbit.pitch;
-  const { at, dist, lift } = camBase;
+  // While the cap comes off, the camera rises and moves in on the bottle's neck.
+  const k = smooth(0, 1, opener.hold);
+  const at = _ca.copy(camBase.at).lerp(_cb.set(OPEN_AT.x, bottleV.h - 3, OPEN_AT.z), k);
+  const dist = camBase.dist - 6 * k, lift = camBase.lift + 5 * k;
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const ex = at.x * 0.3, ez = dist;
   // The room-frame camera, moved into the glass frame.
-  camW.set(c * ex + s * ez, at.y + lift + dist * Math.sin(pitch), -s * ex + c * ez);
+  camW.set(c * ex + s * ez, at.y + lift + dist * Math.sin(pitch), -s * ex + c * ez + at.z);
   camera.position.copy(camW).applyMatrix4(W2G);
   camera.up.set(0, 1, 0).applyMatrix3(R_W2G);
-  camera.lookAt(_t.set(c * at.x, at.y + dist * Math.sin(pitch) * 0.3, -s * at.x).applyMatrix4(W2G));
+  camera.lookAt(_t.set(c * at.x, at.y + dist * Math.sin(pitch) * 0.3, -s * at.x + at.z).applyMatrix4(W2G));
   camera.updateMatrixWorld();
 }
 function frameCamera(w, h) {
@@ -922,14 +951,15 @@ function resize() {
 /* ---------- the glass's pose ---------- */
 // The glass frame keeps the glass upright at the origin; the room turns round it.
 // tilt leans the rim toward the bottle (+x); the pivot is the bowl's middle.
-const pose = { tilt: 0 };
+// dx, dz: where the glass stands on the bar (cm); it moves aside while the cap comes off.
+const pose = { tilt: 0, dx: 0, dz: 0 };
 const G2W = new THREE.Matrix4(), W2G = new THREE.Matrix4(), _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 const R_W2G = new THREE.Matrix3(), GRAV = new THREE.Vector3();
 function updatePose() {
   // The glass tips on the edge of its foot, as a hand would tip it.
   // The hand also draws it back, so the bowl stays where it was.
   const px = glass.ro(0.2), back = Math.sin(pose.tilt) * glass.h * 0.5;
-  G2W.makeTranslation(swirl.x + px - back, 0, swirl.z).multiply(_m1.makeRotationZ(-pose.tilt)).multiply(_m2.makeTranslation(-px, 0, 0));
+  G2W.makeTranslation(swirl.x + px - back + pose.dx, 0, swirl.z + pose.dz).multiply(_m1.makeRotationZ(-pose.tilt)).multiply(_m2.makeTranslation(-px, 0, 0));
   W2G.copy(G2W).invert();
   R_W2G.setFromMatrix4(W2G);
   GRAV.set(0, -1, 0).applyMatrix3(R_W2G);
@@ -939,7 +969,8 @@ function updatePose() {
 function poseStep(dt) {
   // The ritual angle, capped: a macro shot reads 45° as a lurch.
   const ritual = Math.min(beer.pour?.tilt ?? 45, 28) * Math.PI / 180;
-  const pouring = bot.lift > 0.15 && (pour.on || pour.auto > 0);
+  // The glass waits upright while the bottle is still capped.
+  const pouring = !opener.capped && opener.swap < 0.02 && bot.lift > 0.15 && (pour.on || pour.auto > 0);
   const frac = (fill.vol + fill.foam) / Math.max(fill.cap, 1);
   const target = pouring ? ritual * clamp(1 - frac / 0.55) : 0;
   // The other hand cants the glass while the bottle is on its way: no lurch.
@@ -1226,6 +1257,12 @@ function setBeer(id) {
   bu.uTintB.value.set(...hexLin(B.glass).map(c => Math.min(c * 5, 1)));
   bu.uPainted.value = B.paint ? 1 : 0;
   bu.uCap.value.set(...hexLin(B.cap || '#8A8F94'));
+  // The crown cap sized to the bottle's mouth, in the beer's cap colour.
+  const capR = bottleV.ro(bottleV.h - 0.3) + 0.12;
+  capMesh.geometry.dispose();
+  capMesh.geometry = flyCap.geometry = capGeometry(capR);
+  capMesh.userData.r = capR;
+  capMesh.material.color.setRGB(...hexLin(B.cap || '#8A8F94'));
   if (B.paint) bu.uPaint.value.set(...hexLin(B.paint));
   bu.uBeerCol.value.set(...look.sigma.map(s => Math.exp(-s * 3)));
   const fu = foamMesh.material.uniforms;
@@ -1251,7 +1288,133 @@ const pour = { on: false, auto: 0, flow: 0, hx: 0, hy: 0 };
 // lift: 0 at rest, 1 over the glass. th: tip (rad). Lw: beer level in bottle frame (cm).
 const bot = { lift: 0, th: 0, vol: 0, cap: 330, Lw: 0, head: -9, q: 0, focus: 0,
   pos: new THREE.Vector3(), tpos: new THREE.Vector3(), vel: new THREE.Vector3(), aimG: new THREE.Vector3(), jet: new THREE.Vector3(), lip: new THREE.Vector3(), v0: new THREE.Vector3(), T: 0.1, w0: 0.8 };
-function fillBottle() { bot.cap = beer.bottle.cl * 10; bot.vol = bot.cap; }
+function fillBottle() { bot.cap = beer.bottle.cl * 10; bot.vol = bot.cap; recap(); }
+
+/* ---------- the cap ---------- */
+// A new bottle is capped. Hold: it lifts into view and waits; drag up: the opener levers the cap.
+// Past the end of the drag the cap gives: it flies off, a cold mist puffs, and the pour goes on.
+const PRESENT = 0.42;
+// swap: 0 glass in front, 1 bottle in front; beat: a pause after the pop before they swap back.
+const opener = { capped: true, pry: 0, target: 0, key: false, hold: 0, swap: 0, beat: 0, fly: null, mist: 0, mistP: new THREE.Vector3() };
+const MIST_FS = `
+uniform float uA, uT;
+varying vec2 vUv;
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float n = noise(p * 2.6 + vec2(0.0, -uT * 1.8)) * 0.6 + noise(p * 5.3 + vec2(1.7, -uT * 2.6)) * 0.4;
+  float a = smoothstep(1.0, 0.15, length(p * vec2(1.25, 0.9))) * smoothstep(0.25, 0.75, n) * uA;
+  gl_FragColor = vec4(vec3(0.62, 0.64, 0.66) * a, 1.0);
+}`;
+// A crown cap: a shallow cup, its skirt crimped into 21 flutes.
+function capGeometry(r) {
+  const g = new THREE.CylinderGeometry(r * 0.9, r * 1.06, 0.6, 42, 1);
+  const P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    if (P.getY(i) > 0) continue;
+    const a = Math.atan2(P.getZ(i), P.getX(i)), k = 1 - 0.06 * (0.5 + 0.5 * Math.cos(a * 21));
+    P.setXYZ(i, P.getX(i) * k, P.getY(i), P.getZ(i) * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+// A flat bar opener: the hook at the cap, the handle out to the right, seen side on.
+function openerGeometry() {
+  const bar = new THREE.BoxGeometry(7.5, 0.14, 0.95).translate(3.75, 0, 0);
+  const hook = new THREE.BoxGeometry(0.16, 0.55, 0.95).translate(-0.05, -0.22, 0);
+  return mergeGeometries([bar, hook]);
+}
+function recap() {
+  Object.assign(opener, { capped: true, pry: 0, target: 0, key: false, fly: null, mist: 0 });
+  if (flyCap) flyCap.visible = false;
+  if (mistMesh) mistMesh.visible = false;
+}
+const _cq = new THREE.Quaternion(), _cs = new THREE.Vector3(), _cm = new THREE.Matrix4();
+function popCap() {
+  const o = opener;
+  o.capped = false;
+  o.pry = o.target = 0;
+  o.key = false;
+  o.beat = 0.9;
+  // The cap leaves from where it sits, in room space.
+  capMesh.updateWorldMatrix(true, false);
+  _cm.copy(G2W).multiply(capMesh.matrixWorld).decompose(_cs.set(0, 0, 0), _cq, new THREE.Vector3());
+  const p = new THREE.Vector3().setFromMatrixPosition(_cm);
+  // It flies up and off to the right, away from the lens.
+  o.fly = { p, v: new THREE.Vector3(55 + 15 * Math.random(), 150 + 30 * Math.random(), -25), q: _cq.clone(), w: new THREE.Vector3(9, 4, 14), hits: 0, rest: false };
+  o.mist = 1;
+  o.mistP.copy(p);
+  snd.pop();
+  // A drag that goes on now moves the bottle, from here.
+  if (ptr && ptr.cy !== undefined) { ptr.x = ptr.cx; ptr.y = ptr.cy; }
+  live();
+}
+const _qd = new THREE.Quaternion(), _wv = new THREE.Vector3(), _flat = new THREE.Quaternion();
+function openerStep(dt) {
+  const o = opener, engaged = pour.on || pour.auto > 0;
+  const at = o.capped && engaged && o.swap > 0.97;
+  if (o.capped) {
+    if (!engaged) o.target = 0;
+    // P and Space lever it open by themselves.
+    if (at && (pour.auto > 0 || o.key)) o.target = Math.min(1, o.target + dt * 1.3);
+    o.pry += ((at ? o.target : 0) - o.pry) * ease(dt, 0.05);
+    if (o.pry > 0.96) popCap();
+  }
+  // Held in view while capped; once open, the pour's own focus takes over.
+  // The swap: they trade places while capped and engaged, and for a beat after the pop.
+  o.beat = Math.max(0, o.beat - dt);
+  const want = (o.capped && engaged) || o.beat > 0 ? 1 : 0;
+  o.swap = clamp(o.swap + (want ? 1 : -1) * dt / 1.3);
+  const sw = smooth(0, 1, o.swap), arc = Math.sin(Math.PI * sw);
+  // The glass goes to the bottle's place by the back; the bottle comes round the front.
+  pose.dx = rest.x * sw;
+  pose.dz = rest.z * sw - 4 * arc;
+  o.hold = sw;
+  const f = o.fly;
+  if (f && !f.rest) {
+    f.v.y -= G * dt;
+    f.p.addScaledVector(f.v, dt);
+    _wv.copy(f.w).multiplyScalar(dt);
+    _qd.setFromAxisAngle(_wv.clone().normalize(), _wv.length());
+    if (_wv.lengthSq() > 0) f.q.premultiply(_qd);
+    // The bar top: it bounces, softer each time, then lies flat.
+    if (f.p.y < 0.3 && f.v.y < 0) {
+      f.p.y = 0.3;
+      snd.tink(Math.abs(f.v.y) / 160);
+      f.v.y *= -0.32; f.v.x *= 0.55; f.v.z *= 0.55; f.w.multiplyScalar(0.45);
+      if (++f.hits > 3 || Math.abs(f.v.y) < 18) {
+        f.rest = true;
+        _flat.setFromEuler(new THREE.Euler(Math.PI, Math.random() * 6.28, 0));
+      }
+    }
+  }
+  if (f && f.rest) f.q.slerp(_flat, ease(dt, 0.08));
+  if (o.mist > 0) o.mist = Math.max(0, o.mist - dt / 1.6);
+}
+function placeCap() {
+  const o = opener, h = bottleV.h, r = capMesh.userData.r || 1.5;
+  // The cap tilts about its left edge as the opener lifts its right.
+  const showCap = o.capped && bottleTop.visible && o.swap > 0.5;
+  capHinge.visible = showCap;
+  capHinge.position.set(-r, h - 0.6, 0);
+  capMesh.position.set(r, 0.3, 0);
+  capHinge.rotation.z = o.pry * 0.5;
+  openerMesh.visible = showCap;
+  openerMesh.position.set(r * 0.35, h + 0.05, 0);
+  openerMesh.rotation.z = -0.38 + 0.7 * o.pry;
+  bottleMesh.material.uniforms.uCapOn.value = o.capped && !showCap ? 1 : 0;
+  const f = o.fly;
+  flyCap.visible = !!f;
+  if (f) { flyCap.matrix.copy(W2G).multiply(_cm.compose(f.p, f.q, _cs.set(1, 1, 1))); flyCap.matrixWorldNeedsUpdate = true; }
+  mistMesh.visible = o.mist > 0;
+  if (o.mist > 0) {
+    const k = 1 - o.mist;
+    mistMesh.position.copy(o.mistP).add(_wv.set(0, 1.5 + 7 * k, 0)).applyMatrix4(W2G);
+    mistMesh.quaternion.copy(camera.quaternion);
+    mistMesh.scale.setScalar(2.2 + 6 * k);
+    mistMesh.material.uniforms.uA.value = o.mist * o.mist * 0.5;
+    mistMesh.material.uniforms.uT.value = time;
+  }
+}
 const bottleLevel = (vol, th) => tiltLevel(bottleV, vol, th);
 // The tip (rad) at a place on the way to the glass.
 const tipAt = L => TH0 * smooth(0.45, 1, L);
@@ -1266,7 +1429,8 @@ function bottleStep(dt) {
   }
   if (engaged) {
     // A full bottle is heavy: the hand takes near two seconds to bring it over.
-    bot.lift = Math.min(1, bot.lift + dt * 0.55);
+    // A capped bottle stops in view, upright, until the cap is off.
+    bot.lift = Math.min(opener.capped || opener.swap > 0.02 ? PRESENT : 1, bot.lift + dt * 0.55);
     // It tips on the last half of the way, as the mouth nears the rim.
     if (bot.lift < 1) bot.th += (tipAt(bot.lift) - bot.th) * ease(dt, 0.12);
     else {
@@ -1334,6 +1498,12 @@ function bottleStep(dt) {
   const gy = lerp(grip, pgy, smooth(0, 0.7, L)) + 3 * Math.sin(Math.PI * L);
   const gx = lerp(rest.x, pgx, smooth(0.3, 1, L));
   bot.tpos.set(gx + grip * sn, gy - grip * c, lerp(rest.z, pz, smooth(0.05, 0.55, L)));
+  // While they swap, the bottle stands where the glass stood, by a path round the front.
+  if (opener.swap > 0) {
+    const sw = smooth(0, 1, opener.swap), arc = Math.sin(Math.PI * sw);
+    _aw.set(lerp(rest.x, OPEN_AT.x, sw), 0.3 * sw, lerp(rest.z, OPEN_AT.z, sw) + 8 * arc);
+    bot.tpos.lerp(_aw, opener.capped ? 1 : sw);
+  }
   // A critically damped spring smooths every move; a soft one gives the bottle weight.
   if (dt > 0) {
     const w = 9;
@@ -1341,7 +1511,7 @@ function bottleStep(dt) {
     bot.pos.addScaledVector(bot.vel, dt);
   } else { bot.pos.copy(bot.tpos); bot.vel.set(0, 0, 0); }
   bot.lip.set(bot.pos.x + lipX, bot.pos.y + lipYw, bot.pos.z);
-  bot.focus = smooth(0.25, 0.75, bot.lift);
+  bot.focus = Math.max(smooth(0.25, 0.75, bot.lift), opener.hold);
   bot.landed = false;
   // The jet rests on the lower lip: its centre is one radius in from it.
   bot.jet.set(bot.lip.x + c * bot.w0 * 0.42, bot.lip.y + sn * bot.w0 * 0.42, bot.lip.z);
@@ -1501,6 +1671,7 @@ function render() {
   bottleTop.matrix.copy(bottleMesh.matrix);
   bottleTop.matrixWorldNeedsUpdate = true;
   bottleTop.visible = bot.focus > 0.001;
+  placeCap();
   const tb = back.userData.table;
   tb.matrixAutoUpdate = false;
   tb.matrix.copy(W2G);
@@ -1530,7 +1701,7 @@ function render() {
 let raf = 0, last = 0, lastDraw = 0, visible = true, lastInput = performance.now(), pace = 1, ready = false;
 const live = () => { lastInput = performance.now(); wake(); };
 function wake() { if (!raf && visible && ready) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-const lively = () => plumeAwake > 0 || pose.tilt > 1e-3 || swirlLively() || sip.beer > 0.05 || pour.on || pour.auto > 0 || pour.flow > 0.01 || fill.post > 0.02 || bot.lift > 0.001;
+const lively = () => opener.swap > 0 || opener.beat > 0 || opener.pry > 0.01 || opener.mist > 0 || (opener.fly && !opener.fly.rest) || plumeAwake > 0 || pose.tilt > 1e-3 || swirlLively() || sip.beer > 0.05 || pour.on || pour.auto > 0 || pour.flow > 0.01 || fill.post > 0.02 || bot.lift > 0.001;
 function frame(now) {
   raf = 0;
   let again = true;
@@ -1543,6 +1714,7 @@ function frame(now) {
     pace += ((idle ? 0 : 1) - pace) * ease(dt, 0.6);
     poseStep(dt);
     bottleStep(dt);
+    openerStep(dt);
     sipStep(dt);
     swirlStep(dt);
     foamStep(dt * pace);
@@ -1622,7 +1794,7 @@ try {
   setBeer(beer.id);
   // Everything that starts hidden shows for the warm-up, so its program compiles now.
   // A program first used mid-pour stalls the page for most of a second.
-  const warm = [beerMesh, foamMesh, fizzMesh, plumeCard, glassLace, glassPrint, bottleTop, streamMesh, streamTop, ...stands];
+  const warm = [beerMesh, foamMesh, fizzMesh, plumeCard, glassLace, glassPrint, bottleTop, streamMesh, streamTop, flyCap, mistMesh, ...stands];
   const was = warm.map(o => o.visible);
   for (const o of warm) o.visible = true;
   await renderer.compileAsync(back, camera);
@@ -1670,6 +1842,11 @@ canvas.addEventListener('pointermove', e => {
       const m = Math.hypot(dx, dz), f = m > REACH ? REACH / m : 1;
       swirl.tx = dx * f; swirl.tz = dz * f;
       live();
+    } else if (opener.capped) {
+      // While capped, a drag up levers the opener.
+      ptr.cx = e.clientX; ptr.cy = e.clientY;
+      if (bot.lift >= PRESENT - 0.02) opener.target = clamp((ptr.y - e.clientY) / 110, 0, 1);
+      live();
     } else {
       // Dragging moves the bottle: sideways along the rim, up for a longer drop.
       const cm = 2 * camBase.dist * Math.tan(camera.fov * Math.PI / 360) / Math.max(canvas.clientHeight, 1);
@@ -1693,9 +1870,10 @@ stage.addEventListener('keydown', e => {
   readyPour();
   pour.hx = pour.hy = 0;
   pour.on = true;
+  if (opener.capped) opener.key = true;
   live();
 });
-stage.addEventListener('keyup', e => { if (e.code === 'Space') { pour.on = false; live(); } });
+stage.addEventListener('keyup', e => { if (e.code === 'Space') { pour.on = false; opener.key = false; live(); } });
 
 new ResizeObserver(() => { resize(); render(); wake(); }).observe(stage);
 onQuality(() => { resize(); render(); });

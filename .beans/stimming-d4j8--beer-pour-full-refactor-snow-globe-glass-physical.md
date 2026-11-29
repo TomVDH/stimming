@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T21:37:45Z
+updated_at: 2026-11-29T21:44:08Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -71,3 +71,6 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] A subtle warm top light over the bar (addLights). Measured 33 ms idle, 40 ms pouring at 2x (a second test tab was running too); speed pass queued after foam and pour.
 
 - [x] Speed: coarser wall-trace and beer-march steps with more bisection (glass 160 to 80 steps, bowl crossing 80 to 40, beer 64 to 36); look unchanged. Benchmarks unreliable on a loaded Mac (2026-11-29).
+
+- [x] Cap game: bottle and glass swap places, the camera rises, drag up to lever the opener, pop and hiss, cap flies and lands, mist; a beat, swap back, then the pour. Tom: keep. Sheets r72 to r74.
+- [ ] Next: a slightly shorter glass sized to a 33 cl pour plus head; liquid Dev rows; foam and stream rework; more speed cuts.
