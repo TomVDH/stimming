@@ -606,6 +606,7 @@ uniform vec2 uRes;
 uniform float uDof;
 uniform float uExp;
 uniform vec4 uSpec;
+uniform float uEdge;
 out vec4 o;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // Distance in pixels to a bowed hair from a to b.
@@ -639,6 +640,17 @@ void main() {
     acc += vec3(texture(uScene, uv + d + oR).r, texture(uScene, uv + d).g, texture(uScene, uv + d + oB).b);
   }
   vec3 col = acc / 8.0;
+  // Every step edge scatters the lamp light, so it shows as a dark line.
+  // The line is about 0.35 microns wide; uEdge gives that width in pixels.
+  float er = min(uEdge, 5.0);
+  if (er > 0.4) {
+    vec2 ex = vec2(er, 0.0) / uRes, ey = vec2(0.0, er) / uRes;
+    vec3 lw = vec3(0.2126, 0.7152, 0.0722);
+    float lr = dot(texture(uScene, uv + ex).rgb, lw), ll = dot(texture(uScene, uv - ex).rgb, lw);
+    float lu = dot(texture(uScene, uv + ey).rgb, lw), ld = dot(texture(uScene, uv - ey).rgb, lw);
+    float g = (abs(lr - ll) + abs(lu - ld)) / (max(max(lr, ll), max(lu, ld)) + 0.02);
+    col *= 1.0 - smoothstep(0.4, 1.6, er) * clamp(g * 0.9, 0.0, 0.7);
+  }
   // Koehler illumination is never quite even: a warm hot spot, falling off to the corners.
   float vig = 1.0 - 0.5 * smoothstep(0.15, 1.1, sqrt(r2)) + 0.1 * exp(-r2 * 7.0);
   col *= vig * vec3(1.0, 0.975, 0.92);

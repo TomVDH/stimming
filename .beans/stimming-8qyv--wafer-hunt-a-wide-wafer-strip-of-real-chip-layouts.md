@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-27T19:51:16Z
-updated_at: 2026-11-29T21:28:26Z
+updated_at: 2026-11-29T21:29:58Z
 ---
 
 Tom (2026-11-27): improve on the agy and Kimi Doodle Hunt builds. A long, wide, expansive semiconductor field based on actual chips, with doodles hidden in it. Pick: a wafer strip with real-layout hero dies.
@@ -47,7 +47,7 @@ Tom (2026-11-27): improve on the agy and Kimi Doodle Hunt builds. A long, wide, 
   [x] v4: 2. logic at mid zoom: sub-resolution rainbow speckle, not a grey glyph grid
   [x] v4: 3. wide top-metal power straps and a power grid across the core
   [x] v4: 4. wafer at 1x: every die shows its floorplan; hero dies match the others in tone
-  [ ] v4: 5. metal edges: a dark outline on every wire at deep zoom
+  [x] v4: 5. metal edges: a dark outline on every wire at deep zoom
 
   [x] v4: 2b. speckle islands step along the 24 micron cell rows; grain runs along the rows
   [ ] v4: 6. one field colour inside cell runs and in the gaps at deep zoom

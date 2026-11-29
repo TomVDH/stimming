@@ -388,6 +388,7 @@ function render(now = performance.now()) {
   gl.uniform1f(pp.u.uExp, 0.8);
   // The lamp sits up and left of the wafer centre.
   const sc = sOf(cam.ls) * dpr;
+  gl.uniform1f(pp.u.uEdge, 0.35 * sc);
   gl.uniform4f(pp.u.uSpec, W / 2 + (-9000 - cam.x) * sc, H / 2 - (-14000 - cam.y) * sc, 24500 * sc, 0.04 * (1 - clamp((sOf(cam.ls) - 0.03) / 0.2, 0, 1)));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
