@@ -51,6 +51,25 @@
   }
 }
 </script>
+<!-- Every module the toy needs loads at once, not one after another. -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="../shared/intro.js">
+<link rel="modulepreload" href="./catalogue.js?v=3">
+<link rel="modulepreload" href="./util.js">
+<link rel="modulepreload" href="./vessel.js">
+<link rel="modulepreload" href="./room.js">
+<link rel="modulepreload" href="./body.js">
+<link rel="modulepreload" href="./glass.js">
+<link rel="modulepreload" href="./model.js">
+<link rel="modulepreload" href="./fluid.js">
+<link rel="modulepreload" href="./plume.js">
+<link rel="modulepreload" href="./sound.js">
+<link rel="modulepreload" href="../shared/glassrain.js">
+<link rel="modulepreload" href="../shared/wetglass.js">
+<link rel="modulepreload" href="../shared/output.js">
+<link rel="modulepreload" href="../shared/grade.js">
+<link rel="modulepreload" href="../shared/flare.js">
 <script type="module">
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -182,8 +201,9 @@ function shellGeometry(pts, prof) {
 // The foot, the stem and the bowl's base: solid glass below the bowl floor.
 function footGeometry(pts) {
   const P = [];
-  for (const [y, r] of pts) if (y <= glass.ybot) P.push(new THREE.Vector2(Math.max(r, 0.001), y));
-  P.push(new THREE.Vector2(0.001, glass.ybot));
+  // It stops a little under the bowl floor and stays open on top.
+  // A cap here lies in the shell's floor and fights it for depth.
+  for (const [y, r] of pts) if (y <= glass.ybot - 0.04) P.push(new THREE.Vector2(Math.max(r, 0.001), y));
   return new THREE.LatheGeometry(P, 160);
 }
 // A unit beer or foam body: wall rings by height fraction, and a cap by radial fraction.
@@ -706,6 +726,7 @@ const slice = makeSlice();
 let sliceAwake = 0, surfTex = null, floatLinear = false, plumeCard = null;
 // The plume: a grid fluid on the GPU, in the same slice.
 let plume = null, plumeAwake = 0, plumeStir = 0;
+const PLUME_PACE = 0.6;
 function fluidStep(dt) {
   const jetOn = bot.q > 0.4 && bot.landed;
   // The solver runs while something moves the beer, and a little after.
@@ -723,12 +744,18 @@ function fluidStep(dt) {
     if (fill.vol <= 0.5) slice.clear();
   }
   // The plume runs on while its gas clears.
-  if (jetOn || swirlLively()) plumeAwake = 6;
+  if (jetOn || swirlLively()) plumeAwake = 9;
   plumeAwake -= dt;
-  if (plumeAwake > 0 && fill.vol > 0.5) {
+  // An etched glass keeps a thin column of bubbles rising from its dimple.
+  // It sways, so the column winds like a small tornado. It does not keep the page awake.
+  const sat = model.saturation(beer);
+  const etch = beer.glass.etch && fill.vol > 20 && sat > 0.05
+    ? { x: 0.16 * Math.sin(time * 1.7) + 0.07 * Math.sin(time * 4.3), y: glass.ybot + 0.3, r: 0.13, rate: 1.3 * sat * (0.4 + fizz) / PLUME_PACE } : null;
+  if ((plumeAwake > 0 || etch) && fill.vol > 0.5) {
     const slope = fill.slope + swirl.sx, T = bot.T;
-    plume.step(dt, { level: fill.level, slope, floor: glass.ybot, time, gas: 1.5 * (1 - 0.6 * clamp(pose.tilt / 0.45)), stir: plumeStir,
-      jet: jetOn ? { x: bot.aimG.x, y: fill.level + slope * bot.aimG.x - 0.4, r: Math.max(bot.w0 * 0.9, 0.45), vx: (_jv.x + GRAV.x * G * T) * 0.5, vy: (_jv.y + GRAV.y * G * T) * 0.5 } : null });
+    // The plume runs on a slow clock: it billows at an easy pace (Tom, 2026-11-29).
+    plume.step(dt * PLUME_PACE, { level: fill.level, slope, floor: glass.ybot, time, gas: 0.9 / PLUME_PACE * (1 - 0.6 * clamp(pose.tilt / 0.45)), stir: plumeStir,
+      jet: jetOn ? { x: bot.aimG.x, y: fill.level + slope * bot.aimG.x - 0.4, r: Math.max(bot.w0 * 0.6, 0.32), len: 2.4, vx: (_jv.x + GRAV.x * G * T) * 0.22, vy: (_jv.y + GRAV.y * G * T) * 0.22 } : null, etch });
     plumeStir = 0;
     U.uCloud.value = plume.texture;
   } else if (fill.vol <= 0.5) plume.clear();
@@ -1309,7 +1336,7 @@ function up(e) {
     // A tap on the glass rings it and frees a burst of bubbles.
     if (e && e.type === 'pointerup' && was.moved < 8 && performance.now() - was.t < 260) {
       snd.ring(clamp((fill.vol + fill.foam * 0.3) / Math.max(fill.cap, 1)));
-      model.agitate(0.012); plumeStir = 0.12; plumeAwake = 6;
+      model.agitate(0.012); plumeStir = 0.12; plumeAwake = 9;
     }
     live(); return;
   }
@@ -1327,6 +1354,10 @@ try {
   await renderer.compileAsync(back, camera);
   await renderer.compileAsync(mid, camera);
   await renderer.compileAsync(top, camera);
+  // The plume's programs compile here, behind the intro, not on the first pour.
+  await plume.warm();
+  plume.step(1 / 60, { level: glass.ybot, slope: 0, floor: glass.ybot, time: 0, gas: 0, stir: 0, jet: null, etch: null });
+  plume.clear();
   streamMesh.visible = streamTop.visible = false;
   render();
   canvas.classList.add('on');

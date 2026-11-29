@@ -25,6 +25,7 @@ const ADVECT_VEL = HEAD + `
 uniform sampler2D uVel, uDye;
 uniform float uDt, uTime, uSeed;
 uniform vec4 uJet;       // x, y, radius, strength
+uniform float uJetLen;   // the jet reaches this far down from its landing point
 uniform vec2 uJetV;      // the jet's velocity
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -35,8 +36,9 @@ void main() {
   v = texture2D(uVel, vUv - v * uDt / box).xy * exp(-uDt * 0.35);
   vec2 p = pos(vUv);
   float gas = texture2D(uDye, vUv).r;
-  // Gas is light: it lifts the beer round it.
-  v.y += 520.0 * gas * uDt;
+  // Gas is light: it lifts the beer round it, gently.
+  // The bubbles' own rise is in the gas pass; a strong lift here empties the cloud at once.
+  v.y += 45.0 * gas * uDt;
   // A faint curl of noise seeds the billows, where there is gas.
   float e = 0.35;
   vec2 q = p * 1.1 + vec2(0.0, -uTime * 0.6);
@@ -44,8 +46,9 @@ void main() {
   v += curl * (140.0 * gas + uSeed) * uDt;
   // The jet drives the beer under its landing point.
   vec2 d = p - uJet.xy;
+  d.y += clamp(-d.y, 0.0, uJetLen);
   float k = uJet.w * exp(-dot(d, d) / (uJet.z * uJet.z));
-  v = mix(v, uJetV, clamp(k * uDt * 14.0, 0.0, 1.0));
+  v = mix(v, uJetV, clamp(k * uDt * 9.0, 0.0, 1.0));
   gl_FragColor = vec4(v * inside(vUv), 0.0, 1.0);
 }`;
 const CURL = HEAD + `
@@ -100,17 +103,23 @@ void main() {
 const ADVECT_DYE = HEAD + `
 uniform sampler2D uVel, uDye;
 uniform float uDt, uGas, uStir;
-uniform vec4 uJet;
+uniform vec4 uJet, uEtch;   // uEtch: x, y, radius, rate
+uniform float uJetLen;
 void main() {
   vec2 box = vec2(2.0 * uBox.x, uBox.z);
   vec2 v = texture2D(uVel, vUv).xy;
-  float g = texture2D(uDye, vUv - v * uDt / box).r;
+  // Fine bubbles rise slowly through the beer, so the cloud clears from the floor up.
+  float g = texture2D(uDye, vUv - (v + vec2(0.0, 1.3)) * uDt / box).r;
   vec2 p = pos(vUv);
   // Bubbles join the head at the surface, and the rest thin out slowly.
   float under = uSurf.x + uSurf.y * p.x - p.y;
-  g *= exp(-uDt * (0.25 + 5.0 * (1.0 - smoothstep(0.0, 0.5, under))));
+  g *= exp(-uDt * (0.2 + 1.4 * (1.0 - smoothstep(0.0, 0.6, under))));
   vec2 d = p - uJet.xy;
+  d.y += clamp(-d.y, 0.0, uJetLen);
   g += uGas * uJet.w * exp(-dot(d, d) / (uJet.z * uJet.z)) * uDt + uStir;
+  // The etched dimple in the bowl floor makes bubbles for as long as the beer holds gas.
+  vec2 de = p - uEtch.xy;
+  g += uEtch.w * exp(-dot(de, de) / (uEtch.z * uEtch.z)) * uDt;
   gl_FragColor = vec4(min(g, 1.5) * inside(vUv), 0.0, 0.0, 1.0);
 }`;
 
@@ -122,7 +131,7 @@ export function makePlume(renderer, profTex, GMAX) {
   let vel = [rt(2, 2), rt(2, 2)], dye = [rt(2, 2), rt(2, 2)], pr = [rt(2, 2), rt(2, 2)], div = rt(2, 2), curl = rt(2, 2);
   const U = {
     uBox: { value: new THREE.Vector4(5, 0, 10, GMAX) }, uGP: { value: profTex }, uSurf: { value: new THREE.Vector3() }, uTexel: { value: new THREE.Vector2() },
-    uDt: { value: 0.016 }, uTime: { value: 0 }, uSeed: { value: 0 }, uJet: { value: new THREE.Vector4() }, uJetV: { value: new THREE.Vector2() },
+    uDt: { value: 0.016 }, uTime: { value: 0 }, uSeed: { value: 0 }, uJet: { value: new THREE.Vector4() }, uJetLen: { value: 0 }, uEtch: { value: new THREE.Vector4(0, 0, 1, 0) }, uJetV: { value: new THREE.Vector2() },
     uGas: { value: 0 }, uStir: { value: 0 },
     uVel: { value: null }, uDye: { value: null }, uP: { value: null }, uDiv: { value: null }, uCurl: { value: null },
   };
@@ -154,10 +163,17 @@ export function makePlume(renderer, profTex, GMAX) {
       clearAll();
     },
     clear() { if (built) clearAll(); },
+    // Compile every pass now, off the main thread where the browser can.
+    async warm() {
+      const sc = new THREE.Scene();
+      for (const m of Object.values(M)) { const q = new THREE.Mesh(quad.geometry, m); q.frustumCulled = false; sc.add(q); }
+      await renderer.compileAsync(sc, cam);
+    },
     /**
      * @param {number} dt
      * @param {{ level: number, slope: number, floor: number, time: number, gas: number, stir: number,
-     *   jet: null | { x: number, y: number, r: number, vx: number, vy: number } }} o
+     *   jet: null | { x: number, y: number, r: number, len: number, vx: number, vy: number },
+     *   etch: null | { x: number, y: number, r: number, rate: number } }} o
      */
     step(dt, o) {
       if (!built) return;
@@ -168,7 +184,8 @@ export function makePlume(renderer, profTex, GMAX) {
       U.uSeed.value = o.stir * 400;
       U.uStir.value = o.stir;
       U.uGas.value = o.gas;
-      if (o.jet) { U.uJet.value.set(o.jet.x, o.jet.y, o.jet.r, 1); U.uJetV.value.set(o.jet.vx, o.jet.vy); } else U.uJet.value.w = 0;
+      if (o.jet) { U.uJet.value.set(o.jet.x, o.jet.y, o.jet.r, 1); U.uJetV.value.set(o.jet.vx, o.jet.vy); U.uJetLen.value = o.jet.len; } else U.uJet.value.w = 0;
+      if (o.etch) U.uEtch.value.set(o.etch.x, o.etch.y, o.etch.r, o.etch.rate); else U.uEtch.value.w = 0;
       U.uDye.value = dye[0].texture;
       U.uVel.value = vel[0].texture; pass(M.av, vel[1]);
       U.uVel.value = vel[1].texture; pass(M.curl, curl);

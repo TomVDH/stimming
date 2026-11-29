@@ -78,7 +78,7 @@ void main() {
   // The bubble cloud clears from the floor up.
   float sg = uSurge * smoothstep(uClear - 1.0, uClear + 1.0, 0.5 * (vW.y + X.y));
   // With the solver, the cloud's shape comes from its flow.
-  if (uCloudK.w > 0.5) sg = 2.2 * (cloudAt(vW) + cloudAt(0.5 * (vW + X)) + cloudAt(X)) / 3.0;
+  if (uCloudK.w > 0.5) sg = 0.9 * min(cloudAt(vW) + cloudAt(0.5 * (vW + X)) + cloudAt(X), 1.2) / 3.0;
   float ext = (uHaze * 0.5 + sg * 0.12) * t;
   col = col * exp(-ext) + uLamp * 0.45 * exp(-uSigma * (0.8 + 0.6 * t)) * (1.0 - exp(-ext));
   // Subsurface: haze and fine bubbles scatter the lamp through the body.
@@ -388,26 +388,41 @@ uniform float uTime;
 varying vec3 vW;
 varying vec2 vP;
 float cloudAt(vec2 p) { return texture2D(uCloud, vec2(p.x / (2.0 * uCloudK.x) + 0.5, (p.y - uCloudK.y) / uCloudK.z)).r; }
+/* ---------- K3 lighting: Fire's smoke shading (shared/fire.js, volume()), in the card's plane ---------- */
+const float ABSORB = 2.0, AMBIENT = 0.5, POWDER = 0.59, MULTI = 1.0;
+float smokeT(vec2 p, vec2 Lg) {
+  // Three taps toward the lamp; the far tap stands for the rest of the cloud.
+  float sum = cloudAt(p + Lg * 0.2) * 0.2 + cloudAt(p + Lg * 0.55) * 0.35 + cloudAt(p + Lg * 1.2) * 0.65;
+  float tau = sum * ABSORB * 2.2;
+  float beer = exp(-tau);
+  float ms = exp(-tau * 0.25) * 0.5;
+  float base = mix(beer, beer + ms, MULTI);
+  float powder = 1.0 - exp(-tau * 2.0);
+  return clamp(mix(base, base * powder, POWDER) + AMBIENT, 0.0, 1.0);
+}
+/* ---------- end K3 lighting ---------- */
 void main() {
   float wall = gp(vW.y).y, rr = length(vW.xz);
   if (vW.y > LEV(vW.xz) - 0.03 || rr > wall - 0.05) discard;
   // The billows come from the grid fluid; a small waver hides its cells.
-  vec2 wv = vec2(noise(vP * 2.3 + vec2(0.0, -uTime * 1.4)), noise(vP * 2.3 + vec2(5.2, -uTime * 1.1))) - 0.5;
-  float g = cloudAt(vP + wv * 0.12);
-  float milk = smoothstep(0.01, 0.9, g);
-  // A billow is brightest where it is thin: the lamp shines through its edge.
-  float rim = smoothstep(0.02, 0.18, g) * (1.0 - smoothstep(0.25, 0.8, g));
-  // Fizz: fine bubbles in cells that rise; denser gas fills more cells.
-  vec2 q = vP * 9.0 + vec2(wv.x * 0.6, -uTime * 34.0);
-  vec4 F = voro(q);
-  float seed = hash(floor(q + F.zw));
-  float bub = smoothstep(0.22, 0.06 + 0.08 * seed, F.x) * step(seed, g * 1.8);
-  vec2 q2 = vP * 19.0 + vec2(3.1 + wv.y * 0.8, -uTime * 50.0);
-  vec4 F2 = voro(q2);
-  bub += 0.6 * smoothstep(0.22, 0.1, F2.x) * step(hash(floor(q2 + F2.zw)), g * 1.5);
-  vec3 tint = exp(-uSigma * 0.7);
-  vec3 col = uLamp * tint * (0.42 * milk + 0.7 * rim + 2.2 * bub);
-  float a = clamp(0.45 * milk + 0.3 * rim + 0.7 * bub, 0.0, 1.0) * (1.0 - smoothstep(wall * 0.85, wall - 0.05, rr));
-  gl_FragColor = vec4(col * a, a * 0.65);
+  vec2 wv = vec2(noise(vP * 2.3 + vec2(0.0, -uTime * 0.8)), noise(vP * 2.3 + vec2(5.2, -uTime * 0.6))) - 0.5;
+  vec2 p = vP + wv * 0.12;
+  // Golden smoke (Tom, 2026-11-29): the gas reads as a lit cloud, with no bubble cells.
+  // Fine wisps break the cloud's body.
+  float g = cloudAt(p) * (0.7 + 0.6 * fbm(vP * 2.6 + vec2(0.0, -uTime * 0.35)));
+  // Thick gas draws like thin gas (Tom, 2026-11-29): the settling haze is the look.
+  // The cloud never goes opaque, so the beer's gold always shows through it.
+  float dens = 0.34 * (1.0 - exp(-min(g, 0.45) * 2.2) ) / (1.0 - exp(-0.45 * 2.2));
+  // The lamp stands behind and above, a little left.
+  float lit = smokeT(p, normalize(vec2(-0.45, 0.9)));
+  // The beer's own colour, deepened: the smoke is gold, not white.
+  vec3 gold = uLamp * exp(-uSigma * 3.2);
+  vec3 col = gold * (0.26 + 0.78 * lit);
+  float edge = 1.0 - smoothstep(wall * 0.85, wall - 0.05, rr);
+  float a = dens * edge;
+  // A soft glow round the cloud: light the gas scatters into the beer near it.
+  float halo = 0.25 * (cloudAt(p + vec2(0.4, 0.0)) + cloudAt(p - vec2(0.4, 0.0)) + cloudAt(p + vec2(0.0, 0.4)) + cloudAt(p - vec2(0.0, 0.4)));
+  vec3 glow = gold * 0.2 * (1.0 - exp(-halo * 2.5)) * edge;
+  gl_FragColor = vec4(col * a + glow, a * 0.8);
 }`;
 
