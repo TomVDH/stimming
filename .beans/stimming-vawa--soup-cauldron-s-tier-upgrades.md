@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:20:28Z
-updated_at: 2026-11-29T23:14:54Z
+updated_at: 2026-11-29T23:19:48Z
 parent: stimming-fskg
 ---
 
@@ -82,7 +82,7 @@ Tom picked: wolfsbane flower, rune stone, snail (Witchy); quicksilver bead, ligh
 
 - [ ] Solids +4: egg, shrimp, dumpling, corn cob
 - [ ] Witchy +8 (wolfsbane, rune stone, snail done 2026-11-29: good): wolfsbane, rune stone, snail, dragon scale, rusty key, sage bundle, wishbone, cobweb
-- [ ] Odd +8: quicksilver bead, lightning jar, sprouting seed, jellyfish, paper boat, snow globe, tiny planet, loaded die
+- [ ] Odd +8 (quicksilver done 2026-11-29: good): quicksilver bead, lightning jar, sprouting seed, jellyfish, paper boat, snow globe, tiny planet, loaded die
 
 ## Trinkets, a new tray group (Tom, 2026-11-29)
 

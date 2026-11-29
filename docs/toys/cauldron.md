@@ -283,6 +283,7 @@ None in `tests/`. Checked on 2026-11-15 in the built-in browser pane: a clean co
 | Prism | A glass bar with rainbow edges. The light patterns in the soup turn to colours and grow stronger, and a spectrum falls on the soup away from the lamp |
 | Slow clock | A gold pocket watch whose hands turn with the pot's time. While it floats, everything in the pot runs at half speed: bubbles, ripples, swirl, flames. It ticks once a pot-second |
 | Magnet | A red horseshoe magnet. It draws the other things in to cluster round it |
+| Quicksilver | New 2026-11-29 (Tom: good), kind 49. A flattened bead of liquid metal that wobbles; a mirror lit by a soft studio sky, a hard lamp spot, the soup round its rim. A hard stir (speed over 1.2) through a bead splits it in two, down to about half size; beads that touch merge back, up to 1.4 times |
 | Anti-gravity drop | A glowing green drop that falls up. After 0.7 s every thing on the soup lifts 22 to 42 cm, turns slowly in the air and drips, then falls back with a splash |
 | Thing lights | Up to six small lights (`uGlow`): flames, beads, the hole's disk and flashes. They light the soup, the things and the iron, glint in the soup and bloom where the ray passes them. High, a full pot of 16 plus the four: 20.2 to 21.1 ms a frame |
 | Spoon | Rests on the rim at the back when let go; taps the iron as it settles; clinks on a hard stir |

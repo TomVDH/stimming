@@ -136,7 +136,7 @@ const PICKS = [['mix', 'Any', ''],
   ['feather', 'Raven feather', 'Witchy'], ['stone', 'Moonstone', 'Witchy'], ['wolf', 'Wolfsbane', 'Witchy'], ['rune', 'Rune stone', 'Witchy'], ['snail', 'Snail', 'Witchy'],
   ['anti', 'Antimatter', 'Odd'], ['hole', 'Tiny black hole', 'Odd'], ['moon', 'Moon pebble', 'Odd'], ['ice', 'Absolute-zero cube', 'Odd'],
   ['sun', 'Spoonful of sun', 'Odd'], ['cloud', 'Rain cloud', 'Odd'], ['prism', 'Prism', 'Odd'], ['clock', 'Slow clock', 'Odd'],
-  ['magnet', 'Magnet', 'Odd'], ['lift', 'Anti-gravity drop', 'Odd'],
+  ['magnet', 'Magnet', 'Odd'], ['quick', 'Quicksilver', 'Odd'], ['lift', 'Anti-gravity drop', 'Odd'],
   ['cream', 'Cream', 'Liquids'], ['ink', 'Squid ink', 'Liquids'], ['chillioil', 'Chilli oil', 'Liquids'], ['saffron', 'Saffron', 'Liquids']];
 let pick = 'mix';
 // Icon parts: a path and its gradient, top colour to bottom colour, in OKLCH.
@@ -200,6 +200,7 @@ const ART = {
     ['M-0.9-7h1.8v13h-1.8zM0-1l-6-5 1.2-1.4 4.8 4zM0-1l6-5-1.2-1.4-4.8 4z', [0.92, 0.15, 75], [0.75, 0.18, 55]]],
   snail: [['M-15 12c0-3 3-4 8-4h12c3 0 5-2 6-5l2-6 1 0-1 7c-1 5-4 8-9 8z', [0.78, 0.04, 75], [0.6, 0.05, 70]],
     [circ(-3, -1, 10), [0.62, 0.1, 55], [0.4, 0.09, 45]], ['M-3-1m-6 0a6 6 0 1 0 12 0a3.5 3.5 0 1 0-7 0', [0.82, 0.07, 75], [0.7, 0.08, 65]]],
+  quick: [['M-14 3a14 9 0 1 0 28 0a14 9 0 1 0-28 0z', [0.95, 0.01, 250], [0.45, 0.015, 250]], ['M-8-1a6 2.5 0 1 0 12 0a6 2.5 0 1 0-12 0z', [0.99, 0, 0], [0.9, 0.01, 250]]],
   lift: [['M0 15C8 5 12-1 12-6A12 12 0 0 0-12-6C-12-1-8 5 0 15z', [0.9, 0.15, 165], [0.7, 0.16, 185]], [circ(-4, -7, 3), [0.99, 0.05, 160], [0.95, 0.08, 165]]],
   cream: [[DROP, [0.99, 0.015, 90], [0.84, 0.03, 80]]],
   ink: [[DROP, [0.34, 0.05, 290], [0.12, 0.03, 290]]],
@@ -1828,7 +1829,7 @@ vec2 sdCloud(vec3 p) {
 // 16 potato, 17 leek, 18 garlic, 19 chilli, 20 bay leaf, 21 noodles,
 // 25 frog, 26 lit candle, 27 antimatter, 28 black hole, 29 candle without its flame,
 // 30 eyeball, 31 toadstool, 32 moon pebble, 33 ice cube, 34 bone, 35 mandrake, 36 sun, 37 cloud,
-// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail,
+// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail, 49 quicksilver,
 // pieces 22 potato cube, 23 leek ring, 24 garlic clove,
 // then the pieces: 10 carrot coin, 11 onion ring, 12 fish bones, 13 beet cube, 14 tomato chunk, 15 mushroom slice.
 // A pea: a slightly squashed ball with soft dents and the small scar where it held the pod.
@@ -1890,6 +1891,8 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 46: r = sdWolf(p / 1.4, s); r.x *= 1.4; break;
     case 47: r = sdRune(p); break;
     case 48: r = sdSnail(p / 1.5); r.x *= 1.5; break;
+    // Quicksilver: a flattened bead of liquid metal that wobbles as it settles.
+    case 49: r = vec2(sdEll(p, vec3(0.06, 0.038, 0.06) * (1.0 + 0.05 * vec3(1.0, -1.0, 1.0) * sin(uTime * 7.0 + p.x * 40.0))), 0.0); break;
     default: r = vec2(extrude(sliceShape(p.xz), p.y, 0.012, 0.008), 0.0);
   }
   return r;
@@ -3831,6 +3834,10 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       c *= 0.92 + 0.1 * sin(atan(p.y - SHELL_C.y, p.x - SHELL_C.x) * 40.0);
       rough = 0.3;
     }
+  } else if (k == 49) {
+    // Quicksilver: a mirror; the shading reflects the room in it.
+    c = vec3(0.05);
+    rough = 0.02;
   } else if (k == 45) {
     // The drop: green light, brightest low down, with bright strands and
     // specks rising through it.
@@ -3930,6 +3937,15 @@ vec3 shadeThing(int i, float m, vec3 p, vec3 rd) {
   if (k == 42 && m < 0.5) col += mix(lch(0.5, 0.16, 255.0), lch(0.45, 0.2, 305.0), max(dot(n, v), 0.0)) * 0.35 * pow(om(max(dot(n, v), 0.0)), 2.0);
   // Glass passes the soup's light: a bright, clear sheen over it.
   if (k == 40) col += soup * 0.5 + env(reflect(rd, n), 0.03) * 0.5;
+  // Quicksilver is a mirror: the room in it, a hard lamp spot, the soup below.
+  if (k == 49) {
+    vec3 rr = reflect(rd, n);
+    // A soft studio sky so it reads as bright metal, the soup round its rim.
+    float rim = pow(1.0 - max(dot(n, v), 0.0), 2.0);
+    col = env(rr, 0.02) * vec3(0.9, 0.92, 0.96) + vec3(0.42, 0.44, 0.48) * (0.35 + 0.65 * smoothstep(-0.2, 0.9, rr.y));
+    col = mix(col, soup * 0.9 + 0.1, rim * 0.6);
+    col += uKeyCol * pow(max(dot(rr, uKeyDir), 0.0), 300.0) * 2.0;
+  }
   return col + emit;
 }
 vec3 shadeDrop(vec3 p, vec3 n, vec3 rd, vec4 own) {
@@ -4851,6 +4867,7 @@ const KINDS = {
   wolf: { k: 46, bound: 0.28, float: 0.02, lag: 0.45, cook: 30, tint: [0.42, 0.16, 300], mass: 0.5, into: null, n: 0, sq: 0.2, L: 0.25, W: 0.08 },
   rune: { k: 47, bound: 0.08, float: 0.018, lag: 0.6, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.2, L: 0.07, W: 0.056 },
   snail: { k: 48, bound: 0.18, float: 0.022, lag: 0.6, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.2, L: 0.15, W: 0.06 },
+  quick: { k: 49, bound: 0.075, float: 0.016, lag: 0.25, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.3, L: 0.06, W: 0.06 },
   lift: { k: 45, bound: 0.08, float: 0.04, lag: 0.3, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.1, L: 0.04, W: 0.04 },
 };
 // A thing on the soup, not in the air, a leap or a lift.
@@ -5334,6 +5351,32 @@ const ACT = {
     b.yaw += Math.atan2(Math.sin(b.hd - b.yaw), Math.cos(b.hd - b.yaw)) * Math.min(1, dt * 3);
     b.st = (b.st ?? 0) - dt;
     if (b.st < 0) { b.st = 0.35; emit(b.x - Math.cos(b.yaw) * 0.09, b.z + Math.sin(b.yaw) * 0.09, 0.035, 0.08, null, 1); }
+  },
+  // Quicksilver splits into two beads on a hard stir, and beads that touch merge.
+  quick(b, dt, rs) {
+    b.qt = Math.max(0, (b.qt || 0) - dt);
+    const sp = Math.hypot(spoon.vx, spoon.vz);
+    if (spoon.on && sp > 1.2 && b.scale > 0.45 && !b.qt && Math.hypot(b.x - spoon.x, b.z - spoon.z) < 0.14) {
+      b.scale *= 0.79; b.rad = b.K.W * b.scale; b.qt = 0.6;
+      const p = makeBody('quick', b.x, b.z, { scale: b.scale });
+      const nx = -spoon.vz / sp, nz = spoon.vx / sp;
+      p.vx = b.vx + nx * 0.25 + spoon.vx * 0.2; p.vz = b.vz + nz * 0.25 + spoon.vz * 0.2;
+      b.vx -= nx * 0.25; b.vz -= nz * 0.25;
+      p.qt = 0.6; p.age = 0;
+      bodies.push(p);
+      trim();
+      return;
+    }
+    if (b.qt) return;
+    for (const o of bodies) {
+      if (o === b || o.kind !== 'quick' || o.gone || o.qt || o.fly) continue;
+      if (Math.hypot(o.x - b.x, o.z - b.z) * rs < (o.rad + b.rad) * 0.8) {
+        b.scale = Math.min(1.4, Math.cbrt(b.scale ** 3 + o.scale ** 3)); b.rad = b.K.W * b.scale;
+        b.vx = (b.vx + o.vx) / 2; b.vz = (b.vz + o.vz) / 2;
+        o.gone = 0.9;
+        return;
+      }
+    }
   },
   lift(b, dt, rs) {
     if (b.age < 0.7 || b.used) return;
