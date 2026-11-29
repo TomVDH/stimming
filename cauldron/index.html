@@ -1311,11 +1311,23 @@ vec2 sdToad(vec3 p, float s) {
 }
 // A moon pebble: a small grey ball with shallow craters.
 vec2 sdMoon(vec3 p) { return vec2(length(p) - 0.065 + 0.004 * smoothstep(0.58, 0.72, noise3(p * 28.0)), 0.0); }
-// A cartoon bone: a shaft with two knobs at each end.
+// A thigh bone: a bowed shaft, a ball head on an angled neck at +x,
+// a knob beside it, and two uneven knuckles with a notch at -x.
 vec2 sdBone(vec3 p) {
-  vec3 q = vec3(abs(p.x), p.y, abs(p.z));
-  float d = sdCap(p, vec3(-0.12, 0.0, 0.0), vec3(0.12, 0.0, 0.0), 0.024);
-  return vec2(smin(d, length(q - vec3(0.13, 0.0, 0.03)) - 0.035, 0.02), 0.0);
+  vec3 b = p - vec3(0.0, -0.006 * (1.0 - p.x * p.x / 0.017), 0.0);
+  float d = sdRCone(b, vec3(0.0), vec3(0.12, 0.0, 0.0), 0.016, 0.024);
+  d = smin(d, sdRCone(b, vec3(0.0), vec3(-0.115, 0.0, 0.0), 0.016, 0.026), 0.01);
+  // The head end: a neck that leans out to a smooth ball, and a rough knob.
+  d = smin(d, sdCap(p, vec3(0.11, 0.0, 0.0), vec3(0.14, 0.004, 0.03), 0.017), 0.015);
+  d = smin(d, length(p - vec3(0.148, 0.006, 0.038)) - 0.03, 0.012);
+  d = smin(d, sdEll(p - vec3(0.135, 0.002, -0.014), vec3(0.03, 0.026, 0.024)), 0.018);
+  // The knee end: two knuckles of unequal size, split by a notch.
+  d = smin(d, sdEll(p - vec3(-0.14, -0.004, 0.022), vec3(0.03, 0.03, 0.026)), 0.02);
+  d = smin(d, sdEll(p - vec3(-0.138, -0.002, -0.022), vec3(0.028, 0.026, 0.024)), 0.02);
+  d = max(d, -sdEll(p - vec3(-0.17, -0.02, 0.0), vec3(0.03, 0.02, 0.007)));
+  // Fine pits on the ends, where the bone is spongy.
+  d += 0.0015 * noise3(p * 90.0) * smoothstep(0.1, 0.14, abs(p.x));
+  return vec2(d, 0.0);
 }
 // A mandrake: a fat root with a head at +x, two legs, a leafy tuft.
 vec2 sdMandrake(vec3 p) {
@@ -3079,8 +3091,14 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     rough = mix(0.06, 0.5, ed);
     emit = lch(0.75, 0.1, 225.0) * 0.12;
   } else if (k == 34) {
-    c = lch(0.9, 0.03, 85.0) * (0.94 + 0.08 * wob);
-    rough = 0.45;
+    // Bone: old ivory with a fine grain along it, yellower and pitted at the ends.
+    float ends = smoothstep(0.09, 0.15, abs(p.x));
+    c = lch(0.88, 0.035, 85.0) * (0.95 + 0.05 * sin(p.z * 300.0 + noise3(p * 40.0) * 4.0));
+    c = mix(c, lch(0.74, 0.06, 78.0), ends * (0.4 + 0.4 * noise3(p * 60.0)));
+    // A few brown stains and one hairline crack on the shaft.
+    c = mix(c, lch(0.6, 0.06, 65.0), smoothstep(0.62, 0.75, noise3(p * 14.0 + 3.0)) * 0.5);
+    c *= 1.0 - 0.5 * smoothstep(0.004, 0.0, abs(p.z - 0.01 * sin(p.x * 60.0) - 0.004)) * step(p.y, 0.0) * step(abs(p.x + 0.03), 0.05);
+    rough = mix(0.45, 0.7, ends);
   } else if (k == 35) {
     // Mandrake: wrinkled tan root, green leaves, a little face on its head.
     c = m > 0.5 ? lch(0.52, 0.13, 135.0) : lch(0.68, 0.07, 70.0) * (0.9 + 0.12 * sin(p.x * 140.0 + wob * 3.0));
