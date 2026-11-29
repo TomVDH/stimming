@@ -86,7 +86,7 @@ import { makeSlice } from './fluid.js';
 import { makePlume } from './plume.js';
 import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
-import { FULL_VS, BACK_FS, TABLE_VS, TABLE_FS, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS } from './room.js';
+import { FULL_VS, BACK_FS, TABLE_HEAD, TABLE_TAIL, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS } from './room.js';
 import { BEER_VS, BEER_FS, FOAM_VS, FOAM_FS, FIZZ_VS, FIZZ_FS, PLUME_VS, PLUME_FS } from './body.js';
 import { GLASS_VS, GLASS_BACK_FS, glassMaterials, rimMaterial, decalMaterials } from './glass.js';
 import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
@@ -463,6 +463,36 @@ class StagePass extends Pass {
   }
 }
 
+// The table's wood maps load before the scene builds, behind the intro.
+let woodMaps = [];
+async function loadWood() {
+  const ld = new THREE.TextureLoader();
+  woodMaps = await Promise.all(['diff', 'nor', 'rough'].map(n => ld.loadAsync(`./tex/oak_${n}.jpg`)));
+  for (const t of woodMaps) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    // The grain runs along the bar, left to right; one tile spans 60 cm.
+    t.center.set(0.5, 0.5);
+    t.rotation = Math.PI / 2;
+    t.repeat.set(106 / 60, 200 / 60);
+  }
+  woodMaps[0].colorSpace = THREE.SRGBColorSpace;
+}
+// The table: oak as a PBR material, plus the glass's shadow and caustic.
+function tableMaterial(env) {
+  const m = new THREE.MeshStandardMaterial({ map: woodMaps[0], normalMap: woodMaps[1], roughnessMap: woodMaps[2], roughness: 1, metalness: 0, envMap: env, envMapIntensity: 0.12 });
+  // Raw oak, no varnish (Tom, 2026-11-29): fully matte, with the grain's relief at full strength.
+  m.normalScale.set(1, 1);
+  m.userData.fill = { value: 0 };
+  m.customProgramCacheKey = () => 'beer-table';
+  m.onBeforeCompile = sh => {
+    for (const k of ['uLamp', 'uG2W', 'uTime', 'uGP', 'uGH', 'uGYb', 'uSlope', 'uSurf', 'uSurfK', 'uSigma', 'uLevel', 'uTop']) sh.uniforms[k] = U[k];
+    sh.uniforms.uFill = m.userData.fill;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTW = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TABLE_HEAD).replace('#include <opaque_fragment>', TABLE_TAIL + '#include <opaque_fragment>');
+  };
+  return m;
+}
 function build() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   if (!renderer.capabilities.isWebGL2) throw new Error('WebGL 2 unavailable');
@@ -501,8 +531,10 @@ function build() {
   const bgMat = new THREE.ShaderMaterial({ vertexShader: FULL_VS, fragmentShader: BACK_FS, depthTest: false, depthWrite: false, uniforms: { ...U, ...camU } });
   back.add(fullQuad(bgMat, -10));
   back.userData.cam = camU;
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 106).rotateX(-Math.PI / 2).translate(0, 0, -16), new THREE.ShaderMaterial({ vertexShader: TABLE_VS, fragmentShader: TABLE_FS, uniforms: { ...U, uFill: { value: 0 } } }));
-  table.userData.fill = table.material.uniforms.uFill;
+  const studioEnv = buildEnv();
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 106).rotateX(-Math.PI / 2).translate(0, 0, -16), tableMaterial(studioEnv));
+  table.userData.fill = table.material.userData.fill;
+  addLights(back);
   back.add(table);
   back.userData.table = table;
   bottleMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
@@ -542,7 +574,7 @@ function build() {
   liquid = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, roughness: 0.03, metalness: 0, transmission: 1, ior: 1.33, thickness: 1.3,
     attenuationColor: new THREE.Color(1, 0.7, 0.2), attenuationDistance: 0.7,
-    envMap: buildEnv(), envMapIntensity: 1.3, side: THREE.FrontSide,
+    envMap: studioEnv, envMapIntensity: 1.3, side: THREE.FrontSide,
   });
   streamMesh = new THREE.Mesh(streamGeometry(), liquid);
   streamMesh.frustumCulled = false;
@@ -660,8 +692,9 @@ function frameCamera(w, h) {
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   // At rest the bottle stands clear of the glass's outline, so its rise never crosses it.
-  rest.x = narrow ? 10 : 16;
-  rest.z = narrow ? -12 : -10;
+  // The bottle stands close by the glass, a little behind it.
+  rest.x = narrow ? 8.6 : 11.5;
+  rest.z = narrow ? -9 : -6;
 }
 function resize() {
   const rc = stage.getBoundingClientRect();
@@ -1347,6 +1380,7 @@ function up(e) {
 
 /* ---------- boot ---------- */
 try {
+  await loadWood();
   build();
   resize();
   setBeer(beer.id);

@@ -149,13 +149,12 @@ void main() {
 }`;
 
 /* The table: dark slate with a satin streak of the lamp and the glass's shadow. */
-export const TABLE_VS = `
-varying vec3 vW;
-void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-export const TABLE_FS = NOISE + ROOM + PROF + `
+// The table is a PBR material (index.html); this part adds what three cannot know:
+// the glass's shadow, the beer's caustic, the lamp's falloff and the soft horizon.
+export const TABLE_HEAD = NOISE + ROOM + PROF + `
 uniform vec3 uSigma;
 uniform float uLevel, uTop, uFill;
-varying vec3 vW;
+varying vec3 vTW;
 // The glass's shadow from a light along L (glass frame), with the beer's caustic.
 // A water cylinder focuses light about 2R past its axis, so the line narrows there.
 vec3 glassTint(vec3 p, vec3 L, float soft0) {
@@ -180,34 +179,27 @@ vec3 glassTint(vec3 p, vec3 L, float soft0) {
   else if (uFill > 0.0 && q.y >= uLevel && q.y < uTop) t2 = vec3(0.22, 0.2, 0.17);
   return mix(vec3(1.0), t2, inside);
 }
-void main() {
-  vec3 pw = toW(vW);
+`;
+export const TABLE_TAIL = `
+{
+  vec3 p = vTW, pw = toW(p);
+  mat3 W2Gm = transpose(mat3(uG2W));
   vec3 Lw = vec3(LAMP.x * 0.5, 30.0, -40.0) - pw;
   float dist = length(Lw);
+  // The lamp stands behind the glass: the table is brightest under it.
   float irr = max(Lw.y / dist, 0.0) * 1300.0 / (dist * dist);
-  // Shadows are found in the glass frame.
-  vec3 p = vW;
-  mat3 W2Gm = transpose(mat3(uG2W));
-  vec3 L = W2Gm * Lw;
-  vec3 l = L / dist;
-  vec3 tint = glassTint(p, L, 0.15);
-  vec3 v = normalize(cameraPosition - p), h = normalize(l + v);
-  vec3 c = vec3(0.05, 0.043, 0.038) * uLamp * irr * tint;
-  c += uLamp * pow(max(h.y, 0.0), 160.0) * irr * 0.5 * tint;
-  // The key softbox, front left, lights a soft pool on the table.
-  // Its shadow of the glass falls back and right, with the beer's amber line in it.
-  vec3 kd = normalize(KEY_DIR);
-  vec2 kc = pw.xz - vec2(5.0, -7.0);
-  float pool = exp(-dot(kc, kc) / 420.0) * smoothstep(-30.0, -4.0, -length(pw.xz) * 0.6 - 2.0);
-  vec3 kt = glassTint(p, W2Gm * kd * 40.0, 0.25);
-  c += vec3(1.0, 0.9, 0.76) * 0.13 * kd.y * pool * kt;
-  c *= 1.0 - 0.65 * exp(-pow(max(length(p.xz) - gp(0.1).x, 0.0) / 0.7, 2.0));
+  // A dark bar: the table takes a third of the studio's light.
+  outgoingLight *= 0.34 * clamp(irr / 0.31, 0.22, 1.9);
+  vec3 tint = glassTint(p, W2Gm * Lw, 0.15);
+  vec3 kt = glassTint(p, W2Gm * normalize(KEY_DIR) * 40.0, 0.25);
+  outgoingLight *= mix(vec3(1.0), tint, 0.6) * mix(vec3(1.0), kt, 0.6);
+  // Contact shade under the foot.
+  outgoingLight *= 1.0 - 0.65 * exp(-pow(max(length(p.xz) - gp(0.1).x, 0.0) / 0.7, 2.0));
   // Far back the table meets the room: the lamp's glow carries on, so the horizon stays soft.
-  c = mix(c, lampAt(vec2(p.x, 0.0)) + vec3(0.004, 0.003, 0.0028), smoothstep(-40.0, -69.0, p.z));
-  gl_FragColor = vec4(c, 1.0);
-}`;
+  outgoingLight = mix(outgoingLight, lampAt(vec2(p.x, 0.0)) + vec3(0.004, 0.003, 0.0028), smoothstep(-40.0, -69.0, p.z));
+}
+`;
 
-/* The bottle: brown glass, a glow where its beer is, and its label. */
 export const BOTTLE_VS = `
 varying vec3 vW, vN;
 varying vec2 vUv;

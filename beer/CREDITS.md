@@ -1,0 +1,5 @@
+# Beer pour: credits
+
+| What | Where | Source | Licence |
+|---|---|---|---|
+| Oak for the table: colour, normal and roughness maps at 1k, saved again as smaller JPEGs (`beer/tex/oak_diff.jpg`, `oak_nor.jpg`, `oak_rough.jpg`) | The table | Poly Haven, "Oak Veneer 01": <https://polyhaven.com/a/oak_veneer_01> | CC0 |
