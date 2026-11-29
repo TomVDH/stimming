@@ -27,7 +27,6 @@ in vec3 vN;
 in vec3 vWorld;
 in vec2 vCell;
 in float vGravel;
-in float vFoam;
 out vec4 o;
 
 // Tannin absorbs blue first: tea in the shallows, black in the pools.
@@ -35,14 +34,6 @@ out vec4 o;
 const vec3 SIGMA = vec3(1.2, 2.4, 4.6);
 // The little light the brown water scatters back.
 const vec3 SCATTER = vec3(0.016, 0.008, 0.003);
-
-// One whitewater cycle in seconds.
-const float FOAM_CYCLE = 0.9;
-// Whitewater texture: noise stretched along the flow direction vd, so it streaks.
-float streaks(vec2 q, vec2 vd) {
-  vec2 s = vec2(dot(q, vd) * 3.0, dot(q, vec2(-vd.y, vd.x)) * 13.0);
-  return wtNoised(s).x * 0.5 + wtNoised(s * 2.1 + 4.7).x * 0.3 + wtNoised(s * 4.3 + 1.3).x * 0.2;
-}
 
 // A model ramp: deep blue, cyan, green, yellow, red.
 vec3 ramp(float t) {
@@ -92,35 +83,10 @@ void main() {
     // One texel is 6.25 cm; streak relief grows with the speed.
     float relief = 0.004 + 0.012 * smoothstep(0.1, 1.4, speed);
     vec2 slope = vec2(dL, dA) * relief / 0.125;
-    vec2 p = vWorld.xz;
     float foot = wtFoot(dist, max(-d.y, 0.0), uFocal);
     float sig2 = 0.0006;
     float chop = 0.03 + 0.12 * smoothstep(0.2, 1.6, speed);
-    // Small ripples run downstream with their crests across the flow.
-    // The chop's own axes: long in its x, drifting toward its -y.
-    vec2 cs = wtChopN(vec2(vWorld.z, -vWorld.x) * 4.0, uTime * 0.8, foot * 4.0, chop, 4, sig2);
-    slope += vec2(-cs.y, cs.x);
-
-    // What the solve knows here: flow direction, Froude number, the surface's fall along the flow.
-    vec2 vdir = speed > 0.02 ? vVel / speed : vec2(1.0, 0.0);
-    float Fr = speed / sqrt(9.81 * max(vH, 0.01));
-    vec3 vn = normalize(vN);
-    float fall = max(dot(vn.xz / max(vn.y, 0.2), vdir), 0.0);
-
-    // Standing waves: fast shallow water throws waves that stay in place.
-    // A still wave on water of speed v is 2 pi v^2 / g long; three fixed lengths share the weight.
-    float sw = smoothstep(0.55, 1.1, Fr) * smoothstep(0.03, 0.12, vH);
-    if (sw > 0.0) {
-      float kw = 9.81 / max(speed * speed, 0.3);
-      float along = vWorld.x + 0.35 * wtNoised(vWorld.xz * 0.7).x;
-      float wave = 0.0;
-      for (int i = 0; i < 3; i++) {
-        float ki = 5.2 * exp2(float(i));
-        float wi = exp(-2.0 * pow(log(kw / ki), 2.0));
-        wave += wi * cos(ki * along + float(i) * 1.7) * (1.0 - smoothstep(0.15, 0.5, foot * ki));
-      }
-      slope += vdir * 0.3 * sw * wave;
-    }
+    slope += wtChopN(vWorld.xz * 4.0, uTime * 0.8, foot * 4.0, chop, 4, sig2);
     vec3 n = normalize(normalize(vN) + vec3(-slope.x, 0.0, -slope.y));
 
     if (uUnder > 0.5) {
@@ -135,7 +101,7 @@ void main() {
       float rim = inside * smoothstep(0.2, 0.0, t.y) * 0.5;
       c = mix(mirror, win * (1.0 + rim), inside);
       // Foam shades the window from below.
-      float shade = clamp(vFoam, 0.0, 1.0);
+      float shade = smoothstep(0.22, 0.5, dye.g * (0.4 + 0.9 * dye.r));
       c *= 1.0 - shade * 0.7;
       float fogU = smoothstep(uFog.x, uFog.y, dist);
       o = linearToOutputTexel(vec4(mix(c, uFogColor, fogU), 1.0));
@@ -167,23 +133,10 @@ void main() {
 
     // A faint film of bubbles marks the streaks and the seams between currents.
     c *= 0.9 + 0.22 * dye.r;
-    // Whitewater. Air goes in where the flow runs supercritical or the surface falls;
-    // the solve's foam cover carries a thinning trail of it downstream.
-    float aer = clamp((smoothstep(0.85, 1.5, Fr) + smoothstep(0.1, 0.35, fall)) * smoothstep(0.015, 0.06, vH), 0.0, 1.0);
-    float trail = clamp(vFoam, 0.0, 1.0);
-    if (aer + trail > 0.02) {
-      // The texture rides the flow in two layers; each pixel resets at its own moment,
-      // so the water boils and never pulses as a whole.
-      float c1 = fract(uTime / FOAM_CYCLE + wtNoised(p * 0.6).x * 2.0), c2 = fract(c1 + 0.5);
-      float tex = mix(streaks(p - vVel * c2 * FOAM_CYCLE + 7.3, vdir), streaks(p - vVel * c1 * FOAM_CYCLE, vdir), abs(1.0 - 2.0 * c1));
-      float white = smoothstep(0.64 - 0.4 * aer, 0.78 - 0.4 * aer, tex) * smoothstep(0.0, 0.15, aer);
-      float lace = smoothstep(0.78 - 0.4 * trail, 0.84 - 0.4 * trail, tex) * smoothstep(0.04, 0.2, trail);
-      float lit = 0.5 + 0.5 * max(dot(n, uSun), 0.0);
-      // Fresh whitewater is near white; the trail is the cream of tannin foam.
-      c = mix(c, vec3(0.5, 0.44, 0.32) * lit, lace * 0.85);
-      // Thin froth lets the brown water through; thick froth is bright.
-      c = mix(c, vec3(0.66, 0.64, 0.58) * lit * (0.55 + 0.6 * tex), white * 0.92);
-    }
+    // Cream tannin foam: thick rafts where the fine flow gathered it, lace at the edges.
+    float lace = smoothstep(0.22, 0.5, dye.g * (0.4 + 0.9 * dye.r));
+    vec3 foamCol = vec3(0.5, 0.43, 0.3) * (0.55 + 0.45 * max(dot(n, uSun), 0.0));
+    c = mix(c, foamCol, lace * 0.92);
 
     // The shore: water thinner than 3 cm along the view fades into the wet bed.
     // The depth texture gives this per pixel, so the edge never steps with the grid.

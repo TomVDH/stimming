@@ -109,9 +109,8 @@ const col = new Float32Array(NX * NY * 3);
 for (let j = 0; j < NY; j++) {
   for (let i = 0; i < NX; i++) {
     const k = j * NX + i;
-    // The step logs' ridges stay out of the ground; the log meshes show them.
-    pos.set([worldX(j), bed.z[k] - bed.ridge[k], worldZ(i)], k * 3);
-    const g = groundColour((i + 0.5) * DX, (j + 0.5) * DX, bed.z[k] - bed.ridge[k], bed.h0[k], bed.rock[k]);
+    pos.set([worldX(j), bed.z[k], worldZ(i)], k * 3);
+    const g = groundColour((i + 0.5) * DX, (j + 0.5) * DX, bed.z[k], bed.h0[k], bed.rock[k]);
     col.set([g.r, g.g, g.b], k * 3);
   }
 }
@@ -179,8 +178,8 @@ export function refreshGround(rect: { i0: number; j0: number; i1: number; j1: nu
   for (let j = j0; j <= j1; j++) {
     for (let i = i0; i <= i1; i++) {
       const k = j * NX + i;
-      pos[k * 3 + 1] = bed.z[k] - bed.ridge[k];
-      const g = groundColour((i + 0.5) * DX, (j + 0.5) * DX, bed.z[k] - bed.ridge[k], bed.h0[k], bed.rock[k]);
+      pos[k * 3 + 1] = bed.z[k];
+      const g = groundColour((i + 0.5) * DX, (j + 0.5) * DX, bed.z[k], bed.h0[k], bed.rock[k]);
       if (bed.gravel[k] > 0) g.lerp(spawnGravel, 0.85);
       col.set([g.r, g.g, g.b], k * 3);
     }

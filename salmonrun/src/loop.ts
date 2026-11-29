@@ -13,6 +13,7 @@ import { stepTally } from './play/tally.ts';
 import { stepFry } from './play/fry.ts';
 import { stepBear } from './bear/walk.ts';
 import { stepGuide } from './play/guide.ts';
+import { stepFoam } from './water/foam.ts';
 import { stepTracers } from './view/tracers.ts';
 import { viewHooks } from './view/camera.ts';
 
@@ -73,6 +74,7 @@ function frame(t: number): void {
     stepFry(n * DT, ys);
     stepBear(n * DT, ys);
     stepGuide(ys);
+    stepFoam(n * DT);
     stepTracers(n * DT);
   } finally {
     draw();
@@ -95,6 +97,7 @@ export function advance(sec: number): void {
     stepFry(n * DT, ys);
     stepBear(n * DT, ys);
     stepGuide(ys);
+    stepFoam(n * DT);
   }
   draw();
 }

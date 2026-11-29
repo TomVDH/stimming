@@ -1,8 +1,8 @@
 precision highp float;
 precision highp sampler2D;
 
-// The dye grid: twice the solve's grid, about 6 cm a cell.
-// Dye rides the solve's own depth-averaged flow; no second fluid.
+// The fine fluid: twice the solve's grid, about 6 cm a cell.
+// It rides the solve's depth-averaged flow and adds eddies the solve cannot hold.
 // uCoarse: the solve state (depth, face u, face v, foam). Nearest filter.
 uniform sampler2D uCoarse;
 uniform float uDt;

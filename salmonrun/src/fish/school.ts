@@ -331,11 +331,10 @@ function steer(f: Fish, dt: number, s: YearState): void {
   if (f.mode === 'push' && !reduced()) {
     for (const x0 of STEP_X) {
       const d = f.x - x0;
-      // The log is a real weir now, so the leap must clear it: 2.4 m, 55 cm high.
-      if (d > 0.7 && d < 1.3 && Math.random() < dt / 12) {
+      if (d > 0.6 && d < 1.8 && Math.random() < dt / 25) {
         f.mode = 'jump';
         for (const fn of leapFns) fn(f.x, f.y, f.z);
-        f.vx = -3.6; f.vz *= 0.3; f.vy = 3.1 + Math.random() * 0.4;
+        f.vx = -1.7; f.vz *= 0.3; f.vy = 2.4 + Math.random() * 0.6;
         splash(f.x, f.z);
       }
     }
@@ -420,12 +419,7 @@ export function stepFish(dt: number, s: YearState): void {
       f.x += f.vx * dt; f.z += f.vz * dt; f.y += f.vy * dt;
       f.pitch = Math.atan2(f.vy, Math.hypot(f.vx, f.vz));
       f.effort = 1;
-      if (f.vy < 0 && f.y < swimY(f)) {
-        // A fish that lands on the log slips on upstream into the pool.
-        for (let k = 0; k < 12 && depthAt(f.x, f.z) < 0.15; k++) f.x -= 0.1;
-        // Only winter ends a leaper; a summer or fall fish swims on.
-        f.mode = s.season === 'winter' ? 'spent' : 'push'; f.timer = 5; f.vy = 0; f.pitch = 0; splash(f.x, f.z);
-      }
+      if (f.vy < 0 && f.y < swimY(f)) { f.mode = s.season === 'winter' ? 'spent' : 'push'; f.timer = 5; f.vy = 0; f.pitch = 0; splash(f.x, f.z); }
     } else if (f.mode === 'dead') {
       // A carcass washes down when the water runs fast.
       const [u, w] = flowAt(f.x, f.z);
