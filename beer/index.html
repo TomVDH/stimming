@@ -157,7 +157,8 @@ function glassTune(id, v) {
   }
 }
 const ui = initPage({ id: 'beer', bar: {
-  choice: { label: 'Beer', value: beer.id, options: BEERS.map(b => ({ value: b.id, label: b.name })), onPick: v => { setBeer(v); live(); } },
+  // Duvel only for now (Tom, 2026-11-29); the other beers stay in the catalogue.
+  choice: { label: 'Beer', value: beer.id, options: BEERS.filter(b => b.id === 'duvel').map(b => ({ value: b.id, label: b.name })), onPick: v => { setBeer(v); live(); } },
   slider: { label: 'Fizz', min: 0, max: 1, step: 0.01, value: fizz, onInput: v => { fizz = v; live(); } },
   actions: [
     { verb: 'pour', label: 'Pour', key: 'P', onPress: () => act.pour() },
