@@ -249,6 +249,8 @@ const ui = initPage({ id: 'cauldron', bar: {
     { type: 'slider', id: 'soupGlow', group: 'Soup', label: 'Glow', min: 0, max: 3, step: 0.01, value: 1 },
     // Skin look: 1, Tom's pick, is a yellowed matte layer with torn edges; 0 the old glossy skin.
     { type: 'slider', id: 'skinLook', group: 'Soup', label: 'Skin look', min: 0, max: 1, step: 0.01, value: 1 },
+    // Skin set: seconds for calm, thick soup to grow a full skin.
+    { type: 'slider', id: 'skinSet', group: 'Soup', label: 'Skin set (s)', min: 5, max: 60, step: 1, value: 25 },
     { type: 'slider', id: 'blend', group: 'Soup', label: 'Marble blend', min: 0, max: 20, step: 0.5, value: 5 },
     { type: 'slider', id: 'oilFilm', group: 'Soup', label: 'Oil film', min: 0, max: 1, step: 0.05, value: 1 },
     { type: 'slider', id: 'stiff', group: 'Soup', label: 'Stiffness', min: 0, max: 1, step: 0.05, value: 1 },
@@ -1084,7 +1086,7 @@ const DYE_FS = `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uDye, uAux, uVel;
-uniform float uDt, uExt, uTime, uConv, uRelax, uStir, uBlend;
+uniform float uDt, uExt, uTime, uConv, uRelax, uStir, uBlend, uSkinRate;
 uniform vec4 uMean;
 uniform vec4 uPlume[4];
 uniform int uNE;
@@ -1176,7 +1178,8 @@ void main() {
   a.g *= 1.0 - 1.5 * k;
   a.r *= 1.0 - 0.3 * k;
   // Skin: a thin film that sets on calm, thick soup; the stir and the boil tear it.
-  a.b += uDt * 0.04 * T * (1.0 - uStir) * (1.0 - clamp(up * uConv, 0.0, 1.0));
+  // It sets slowly: first a haze, then a full wrinkled skin.
+  a.b += uDt * uSkinRate * T * (1.0 - uStir) * (1.0 - clamp(up * uConv, 0.0, 1.0));
   // The stir tears it along cracks first, so it breaks into rafts.
   float ck = uStir > 0.01 ? crack(p * 14.0 + vec2(uTime * 0.03, 0.0)) : 0.0;
   a.b *= max(1.0 - uDt * (0.9 * uStir * mix(0.15, 8.0, ck) + 1.2 * up * uConv), 0.0);
@@ -1962,7 +1965,8 @@ Soup soupSurface(vec3 p, vec3 rd) {
   float relief = mix(0.1, 1.0, smoothstep(0.05, 0.5, ax.a));
   n = normalize(n - (vec3(wx, 0.0, wz) * 0.05 + vec3(lx, 0.0, lz) * (0.03 + 0.05 * T)) * relief);
   // The skin wrinkles as the soup under it moves.
-  float skin = smoothstep(mix(0.15, 0.3, uSkinK), mix(0.6, 0.42, uSkinK), ax.b);
+  // A wide ramp, so the skin fades in as it sets.
+  float skin = smoothstep(0.15, mix(0.6, 0.45, uSkinK), ax.b);
   s.skin = skin;
   // A raft's torn edge stands up as a low lip.
   vec4 axp = texture(uAux, uv + vec2(e2, 0.0)), axm = texture(uAux, uv - vec2(e2, 0.0));
@@ -1974,7 +1978,8 @@ Soup soupSurface(vec3 p, vec3 rd) {
   if (skin > 0.01) {
     vec2 wq = mat2(0.87, 0.5, -0.5, 0.87) * p.xz * 20.0;
     float w0 = wrinkle(wq), wxk = wrinkle(wq + vec2(0.12, 0.0)) - w0, wzk = wrinkle(wq + vec2(0.0, 0.12)) - w0;
-    n = normalize(n - vec3(wxk, 0.0, wzk) * mix(0.3, 0.5, uSkinK) * skin);
+    // The folds come last, once the skin has set.
+    n = normalize(n - vec3(wxk, 0.0, wzk) * mix(0.3, 0.5, uSkinK) * skin * skin);
   }
   s.n = n;
   s.v = -rd;
@@ -3408,7 +3413,7 @@ function emit(x, z, r, mass, tint, type) {
 // Each liquid tints the soup; some add fat that floats, or glitter.
 // r is the size of each lump in the stream; mass is the whole pour's colour.
 const LIQ = {
-  cream: { tint: [0.95, 0.02, 88], mass: 0.9, r: 0.07, fat: 0.7, glit: 0, skin: 0.5 },
+  cream: { tint: [0.95, 0.02, 88], mass: 0.9, r: 0.07, fat: 0.7, glit: 0 },
   ink: { tint: [0.16, 0.03, 290], mass: 0.85, r: 0.05, fat: 0, glit: 0 },
   chillioil: { tint: [0.55, 0.2, 33], mass: 0.35, r: 0.045, fat: 1, glit: 0 },
   saffron: { tint: [0.82, 0.17, 84], mass: 0.45, r: 0.06, fat: 0, glit: 0.6 },
@@ -3447,7 +3452,6 @@ function stepPours(dt) {
       emit(x, z, L.r * rand(0.7, 1.3), L.mass / 36, L.tint, 0);
       if (L.fat && Math.random() < 0.5) emit(x + rand(-0.06, 0.06), z + rand(-0.06, 0.06), rand(0.02, 0.045), rand(0.5, 0.9) * L.fat, null, 1);
       if (L.glit && Math.random() < 0.5) emit(x, z, rand(0.04, 0.08), rand(0.4, 0.8) * L.glit, null, 2);
-      if (L.skin && Math.random() < 0.4) emit(x + rand(-0.05, 0.05), z + rand(-0.05, 0.05), rand(0.05, 0.1), rand(0.3, 0.6) * L.skin, null, 3);
       // The stream digs a small dent and sends out rings.
       imps.push([x, z, 0.05, -0.014]);
       if (Math.random() < 0.15) imps.push([x, z, 0.1, -0.02]);
@@ -4812,6 +4816,8 @@ function runDye(dt, src, dst, n = dyeN) {
   if (draining && draining.phase === 'down') relax = Math.max(relax, dt * 2.5);
   gl.uniform1f(dyeP.u('uRelax'), relax);
   gl.uniform1f(dyeP.u('uBlend'), devV('blend', 5));
+  // A full skin is 0.45 in aux b; it takes skinSet seconds at full thickness.
+  gl.uniform1f(dyeP.u('uSkinRate'), 0.45 / devV('skinSet', 25));
   const m = draining ? [BROTH[0], BROTH[1], BROTH[2], 1] : [mean[0], mean[1], mean[2], mean[3]];
   gl.uniform4f(dyeP.u('uMean'), ...m);
   const pl = new Float32Array(16);

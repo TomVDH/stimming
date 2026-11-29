@@ -3,8 +3,9 @@
 title: 'Soup cauldron: S-tier upgrades'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-11-29T05:20:28Z
-updated_at: 2026-11-29T05:20:28Z
+updated_at: 2026-11-29T05:39:22Z
 parent: stimming-fskg
 ---
 
@@ -13,5 +14,12 @@ Tom, 2026-11-28: Soup cauldron is an S-tier toy. Its size budget is up to 10 MB 
 ## Checklist
 
 - [x] Record the S tier in docs/toys/cauldron.md
-- [ ] State report and 3 to 5 upgrade options to Tom
+- [x] State report and 3 to 5 upgrade options to Tom
 - [ ] Build Tom's pick, one visual change at a time, judged live
+
+## Build log
+
+- [x] Film timings (Tom, 2026-11-28: good): cream pours wet with no skin; the skin sets over about 25 s, a haze then folds; Dev row skinSet
+- [ ] Film colour
+- [ ] Soup shader
+- [ ] Ingredient models, one at a time
