@@ -13,6 +13,7 @@ uniform vec4 uBox;       // half span in x, floor y, height, GMAX
 uniform sampler2D uGP;   // the glass profile: inner radius in g
 uniform vec3 uSurf;      // level at the axis, slope in x, the bowl floor
 uniform vec2 uTexel;
+uniform vec2 uUp;        // true up in the slice: the glass can lean
 vec2 pos(vec2 uv) { return vec2((uv.x - 0.5) * 2.0 * uBox.x, uBox.y + uv.y * uBox.z); }
 // 1 inside the beer: within the wall, above the floor, below the surface.
 float inside(vec2 uv) {
@@ -38,7 +39,8 @@ void main() {
   float gas = texture2D(uDye, vUv).r;
   // Gas is light: it lifts the beer round it, gently.
   // The bubbles' own rise is in the gas pass; a strong lift here empties the cloud at once.
-  v.y += 16.0 * gas * uDt;
+  // It rises along true up, not the glass's axis: a leaning glass has no side wind.
+  v += uUp * 16.0 * gas * uDt;
   // A faint curl of noise seeds the billows, where there is gas.
   float e = 0.35;
   vec2 q = p * 1.1 + vec2(0.0, -uTime * 0.6);
@@ -109,7 +111,7 @@ void main() {
   vec2 box = vec2(2.0 * uBox.x, uBox.z);
   vec2 v = texture2D(uVel, vUv).xy;
   // Fine bubbles rise slowly through the beer, so the cloud clears from the floor up.
-  vec2 from = vUv - (v + vec2(0.0, 0.5)) * uDt / box;
+  vec2 from = vUv - (v + uUp * 0.5) * uDt / box;
   // A trace that starts in the wall would bring in nothing: the gas would leak away there.
   float g = texture2D(uDye, inside(from) > 0.5 ? from : vUv).r;
   vec2 p = pos(vUv);
@@ -138,7 +140,7 @@ export function makePlume(renderer, profTex, GMAX) {
   const rt = (w, h) => new THREE.WebGLRenderTarget(w, h, opt);
   let vel = [rt(2, 2), rt(2, 2)], dye = [rt(2, 2), rt(2, 2)], pr = [rt(2, 2), rt(2, 2)], div = rt(2, 2), curl = rt(2, 2);
   const U = {
-    uBox: { value: new THREE.Vector4(5, 0, 10, GMAX) }, uGP: { value: profTex }, uSurf: { value: new THREE.Vector3() }, uTexel: { value: new THREE.Vector2() },
+    uBox: { value: new THREE.Vector4(5, 0, 10, GMAX) }, uGP: { value: profTex }, uSurf: { value: new THREE.Vector3() }, uTexel: { value: new THREE.Vector2() }, uUp: { value: new THREE.Vector2(0, 1) },
     uDt: { value: 0.016 }, uTime: { value: 0 }, uSeed: { value: 0 }, uJet: { value: new THREE.Vector4() }, uJetLen: { value: 0 }, uEtch: { value: new THREE.Vector4(0, 0, 1, 0) }, uJetV: { value: new THREE.Vector2() },
     uGas: { value: 0 }, uStir: { value: 0 },
     uVel: { value: null }, uDye: { value: null }, uP: { value: null }, uDiv: { value: null }, uCurl: { value: null },
@@ -179,7 +181,7 @@ export function makePlume(renderer, profTex, GMAX) {
     },
     /**
      * @param {number} dt
-     * @param {{ level: number, slope: number, floor: number, time: number, gas: number, stir: number,
+     * @param {{ level: number, slope: number, floor: number, time: number, gas: number, stir: number, up?: { x: number, y: number },
      *   jet: null | { x: number, y: number, r: number, len: number, vx: number, vy: number },
      *   etch: null | { x: number, y: number, r: number, rate: number } }} o
      */
@@ -191,6 +193,7 @@ export function makePlume(renderer, profTex, GMAX) {
       U.uSurf.value.set(o.level, o.slope, o.floor);
       U.uSeed.value = o.stir * 400;
       U.uStir.value = o.stir;
+      if (o.up) U.uUp.value.set(o.up.x, o.up.y).normalize();
       U.uGas.value = o.gas;
       if (o.jet) { U.uJet.value.set(o.jet.x, o.jet.y, o.jet.r, 1); U.uJetV.value.set(o.jet.vx, o.jet.vy); U.uJetLen.value = o.jet.len; } else U.uJet.value.w = 0;
       if (o.etch) U.uEtch.value.set(o.etch.x, o.etch.y, o.etch.r, o.etch.rate); else U.uEtch.value.w = 0;
