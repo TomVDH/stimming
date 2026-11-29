@@ -65,12 +65,12 @@ export function makeSlice() {
         if (Math.abs(dx) > 0.8) continue;
         for (let j = 1; j < ny - 1; j++) {
           const y = y0 + (j + 0.5) * h, c = i * ny + j;
-          if (type[c] === FLUID && y < top && y > top - depth) gas[c] = Math.min(gas[c] + amount * (1 - Math.abs(dx) / 0.8), 1);
+          if (wet(c) && y < top && y > top - depth) gas[c] = Math.min(gas[c] + amount * (1 - Math.abs(dx) / 0.8), 1);
         }
       }
     },
     // Stirring frees gas all through the beer.
-    seedGas(amount) { for (let c = 0; c < gas.length; c++) if (type[c] === FLUID) gas[c] = Math.min(gas[c] + amount, 1); },
+    seedGas(amount) { for (let c = 0; c < gas.length; c++) if (wet(c)) gas[c] = Math.min(gas[c] + amount, 1); },
     // The slice's area below a level: the particle count aims for it.
     areaBelow(level) {
       if (!wall) return 0;
@@ -96,7 +96,7 @@ export function makeSlice() {
         const y = Math.max(o.level, wall.ybot + 0.2) + rnd() * 0.6;
         const r = Math.max(wall.ri(Math.min(y, wall.h - 0.1)) - 0.15, 0.1);
         px[np] = clamp(jx + (rnd() - 0.5) * 0.5, -r, r); py[np] = y;
-        vx[np] = o.jet ? o.jet.vx * 0.5 : 0; vy[np] = o.jet ? o.jet.vy * 0.5 : 0;
+        vx[np] = o.jet ? o.jet.vx * 0.9 : 0; vy[np] = o.jet ? o.jet.vy * 0.9 : 0;
         np++;
       }
       if (np === 0) { sl.surface.fill(0); sl.energy = 0; return; }
@@ -107,7 +107,7 @@ export function makeSlice() {
         collide();
         toGrid();
         solve(30);
-        fromGrid(0.6);
+        fromGrid(0.92);
       }
       advectGas(dt);
       readSurface(dt);
@@ -117,10 +117,10 @@ export function makeSlice() {
   function integrate(dt, gx, gy) {
     const w = /** @type {Wall} */ (wall);
     let e = 0;
-    const drag = Math.exp(-dt * 1.5);
+    const drag = Math.exp(-dt * 0.25);
     for (let k = 0; k < np; k++) {
       e += vx[k] * vx[k] + vy[k] * vy[k];
-      // Beer is not inviscid at this scale: a light drag calms the churn.
+      // A light drag stands in for the walls' friction.
       vx[k] = vx[k] * drag + gx * dt; vy[k] = vy[k] * drag + gy * dt;
       // A speed cap keeps a particle from crossing the wall in one step.
       const sp = Math.hypot(vx[k], vy[k]);
@@ -246,6 +246,9 @@ export function makeSlice() {
     }
   }
 
+  // Beer fills a cell by its density; a cell with no particle this step can still be wet.
+  const wet = c => s[c] !== 0 && dens[c] > 1;
+
   // Carry the cloud with the flow, plus its own rise; it leaves at the surface.
   function advectGas(dt) {
     const at = (fx, fy) => {
@@ -256,10 +259,10 @@ export function makeSlice() {
     const out = Math.exp(-dt * 6);
     for (let i = 1; i < nx - 1; i++) for (let j = 1; j < ny - 1; j++) {
       const c = i * ny + j;
-      if (type[c] !== FLUID) { gas2[c] = 0; continue; }
+      if (!wet(c)) { gas2[c] = 0; continue; }
       const ux = 0.5 * (u[c] + u[c + ny]), uy = 0.5 * (v[c] + v[c + 1]) + RISE;
       let g = at(i - ux * dt / h, j - uy * dt / h);
-      if (type[c + 1] === AIR) g *= out;
+      if (dens[c + 1] < 0.5 && s[c + 1] !== 0) g *= out;
       gas2[c] = g;
     }
     const t = gas; gas = gas2; gas2 = t;

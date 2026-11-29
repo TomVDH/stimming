@@ -364,3 +364,49 @@ void main() {
   }
   gl_FragColor = vec4(col * vA, a * vA);
 }`;
+
+// Probe 2: a card in the jet's plane shows the pour under the surface.
+// The solver's cloud gives the plume; cells of bubbles rise through it.
+export const PLUME_VS = `
+varying vec3 vW;
+varying vec2 vP;
+uniform float uCardY;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  // The card's own plane maps to the slice: x across, y up.
+  vP = vec2(position.x, position.y + uCardY);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+export const PLUME_FS = NOISE + `
+uniform float uLevel;
+` + PROF + `
+uniform sampler2D uCloud;
+uniform vec4 uCloudK;
+uniform vec3 uLamp, uSigma;
+uniform float uTime;
+varying vec3 vW;
+varying vec2 vP;
+float cloudAt(vec2 p) { return texture2D(uCloud, vec2(p.x / (2.0 * uCloudK.x) + 0.5, (p.y - uCloudK.y) / uCloudK.z)).r; }
+void main() {
+  float wall = gp(vW.y).y, rr = length(vW.xz);
+  if (vW.y > LEV(vW.xz) - 0.03 || rr > wall - 0.05) discard;
+  // Undulations: the plume's edge wavers as eddies pass.
+  vec2 wv = vec2(noise(vP * 1.4 + vec2(0.0, -uTime * 2.2)), noise(vP * 1.4 + vec2(5.2, -uTime * 1.7))) - 0.5;
+  float g = cloudAt(vP + wv * 0.5);
+  float milk = smoothstep(0.02, 0.45, g);
+  // Fizz: bubbles in cells that rise; a denser cloud fills more cells.
+  vec2 q = vP * 7.0 + vec2(wv.x * 0.6, -uTime * 30.0);
+  vec4 F = voro(q);
+  float seed = hash(floor(q + F.zw));
+  float bub = smoothstep(0.26, 0.08 + 0.1 * seed, F.x) * step(seed, g * 2.2);
+  vec2 q2 = vP * 15.0 + vec2(3.1 + wv.y * 0.8, -uTime * 42.0);
+  vec4 F2 = voro(q2);
+  bub += 0.6 * smoothstep(0.24, 0.1, F2.x) * step(hash(floor(q2 + F2.zw)), g * 1.8);
+  vec3 tint = exp(-uSigma * 0.8);
+  // The plume glows: the lamp behind lights the bubbles from inside.
+  vec3 col = uLamp * tint * (1.5 * milk + 3.2 * bub);
+  float a = clamp(0.45 * milk + 0.8 * bub, 0.0, 1.0) * (1.0 - smoothstep(wall * 0.8, wall - 0.05, rr));
+  gl_FragColor = vec4(col * a, a * 0.5);
+}`;
+

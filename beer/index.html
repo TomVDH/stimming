@@ -67,7 +67,7 @@ import { makeSlice } from './fluid.js';
 import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
 import { FULL_VS, BACK_FS, TABLE_VS, TABLE_FS, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS } from './room.js';
-import { BEER_VS, BEER_FS, FOAM_VS, FOAM_FS, FIZZ_VS, FIZZ_FS } from './body.js';
+import { BEER_VS, BEER_FS, FOAM_VS, FOAM_FS, FIZZ_VS, FIZZ_FS, PLUME_VS, PLUME_FS } from './body.js';
 import { GLASS_VS, GLASS_BACK_FS, glassMaterials, rimMaterial, decalMaterials } from './glass.js';
 import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
 // The three beers in work come first.
@@ -534,6 +534,17 @@ function build() {
   glassMask.frustumCulled = false;
   glassMask.renderOrder = -5;
   mid.add(glassMask, glassBack, beerMesh, fizzMesh, foamMesh, streamMesh);
+  if (useFluid) {
+    // The plume card stands in the jet's plane and turns to the camera.
+    plumeCard = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+      vertexShader: PLUME_VS, fragmentShader: PLUME_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...INSIDE,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      uniforms: { ...U, uCardY: { value: 0 } },
+    }));
+    plumeCard.frustumCulled = false;
+    plumeCard.renderOrder = 2.5;
+    mid.add(plumeCard);
+  }
   // The stand draws in the middle layer (seen through the glass) and again in front of it.
   const wood = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.82, metalness: 0, envMap: liquid.envMap, envMapIntensity: 0.25 });
   stands.push(buildStand(wood), buildStand(wood));
@@ -694,7 +705,9 @@ function syncFill() {
 // Probe 2, behind ?model=fluid: a live slice solver draws the surface line.
 const useFluid = new URLSearchParams(location.search).get('model') === 'fluid';
 const slice = makeSlice();
-let sliceAwake = 0, surfTex = null, cloudTex = null, floatLinear = false;
+// A dev handle for the probe.
+if (useFluid) window.__beerFluid = { slice, model, get awake() { return sliceAwake; }, get bot() { return bot; }, get jv() { return _jv; } };
+let sliceAwake = 0, surfTex = null, cloudTex = null, floatLinear = false, plumeCard = null;
 function fluidStep(dt) {
   if (!useFluid) return;
   const jetOn = bot.q > 0.4 && bot.landed;
@@ -710,7 +723,9 @@ function fluidStep(dt) {
     // The plunging jet seeds the cloud; a film down the canted wall seeds little.
     if (jetOn) {
       const sp = Math.hypot(_jv.x + GRAV.x * G * bot.T, _jv.y + GRAV.y * G * bot.T);
-      slice.addGas(bot.aimG.x, lv + 0.3, plumeDepth(sp, bot.w0), 3 * dt * (1 - 0.9 * clamp(pose.tilt / 0.45)));
+      slice.addGas(bot.aimG.x, lv + 0.3, plumeDepth(sp, bot.w0), 6 * dt * (1 - 0.6 * clamp(pose.tilt / 0.45)));
+      // The churn frees a little gas all through the body.
+      slice.seedGas(0.25 * dt);
     }
     cloudTex.needsUpdate = true;
   } else {
@@ -720,6 +735,9 @@ function fluidStep(dt) {
   }
   surfTex.image.data.set(slice.surface);
   surfTex.needsUpdate = true;
+  plumeCard.position.z = bot.aimG.z;
+  plumeCard.rotation.y = Math.atan2(camera.position.x, camera.position.z) * 0.6;
+  plumeCard.visible = fill.vol > 0.5;
   U.uSurfK.value.set(slice.xmax, Math.max(glass.ri(fill.level), 1) * 0.9, 1.5, bot.aimG.z);
 }
 const fx = { surge: 0, wall: 0, wallT: 0, chill: 0.55, cold: 0, mound: 0, wetT: 0 };
@@ -878,6 +896,10 @@ function setBeer(id) {
     cloudTex.needsUpdate = true;
     U.uCloud.value = cloudTex;
     U.uCloudK.value.set(slice.xmax, slice.y0, slice.height, 1);
+    plumeCard.geometry.dispose();
+    plumeCard.geometry = new THREE.PlaneGeometry(2 * slice.xmax, slice.height);
+    plumeCard.material.uniforms.uCardY.value = slice.y0 + slice.height / 2;
+    plumeCard.position.y = slice.y0 + slice.height / 2;
   }
   const bv = vesselProfile(B.outline, BMAX, B.kind === 'champ' ? 1.8 : 0.6, ro => (ro < 1.7 ? 0.42 : 0.3));
   bottleV.load(bv);
