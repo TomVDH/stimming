@@ -971,7 +971,12 @@ vec2 sdBoot(vec3 p, float s) {
   if (la < r.x) r = vec2(la, 3.0);
   return r;
 }
-vec2 sdStar(vec3 p, float s) { return vec2(extrude(sdStar5(p.xz, 0.2, 0.48), p.y, 0.045 + s, 0.035), 0.0); }
+// A faceted star: each arm rises to a sharp ridge along its middle, like cut glass.
+vec2 sdStar(vec3 p, float s) {
+  float d2 = sdStar5(p.xz, 0.2, 0.48);
+  float h = min(0.01 + 0.62 * max(-d2, 0.0), 0.058) + s;
+  return vec2(max(d2, abs(p.y) - h) * 0.82, 0.0);
+}
 // A tomato, stem up: an oblate fruit with ribbed shoulders, six curled sepals and a knuckled stem.
 vec2 sdTomato(vec3 p, float s) {
   float a = atan(p.z, p.x);
@@ -2728,9 +2733,14 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     c = mix(c, c * 0.6, cook);
     rough = mix(rough, rough * 0.65, cook);
   } else if (k == 7) {
-    c = lch(0.86, 0.15, 92.0);
-    rough = 0.18;
-    emit = lch(0.85, 0.16, 85.0) * (0.3 + 0.6 * cook);
+    // Warm gold glass: brighter on the ridges, with sparks caught inside.
+    float d2 = sdStar5(p.xz, 0.2, 0.48);
+    c = lch(0.84, 0.15, 80.0);
+    float ridge = smoothstep(0.03, 0.0, abs(abs(p.y) - min(0.01 + 0.62 * max(-d2, 0.0), 0.058)));
+    c = mix(c, lch(0.95, 0.1, 95.0), ridge * 0.3);
+    float spark = smoothstep(0.9, 0.97, noise3(p * 90.0 + sd * 3.0));
+    rough = 0.1;
+    emit = lch(0.85, 0.16, 85.0) * (0.3 + 0.6 * cook) + lch(0.97, 0.08, 95.0) * spark * 0.8;
   } else if (k == 8) {
     if (m > 0.5) {
       // Sepals and stem: green, a little downy, so dull.
