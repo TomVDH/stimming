@@ -95,6 +95,8 @@ const STYLE = `
 .inv details > .body.quick { display: flex; }
 .inv .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; position: sticky; bottom: 0; z-index: 2; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--line); }
 .inv .actions button { color: var(--fg); }
+.inv .actions button.ask { color: var(--warn); }
+.inv .actions button.ask:hover { color: var(--bg); }
 .inv .status, .inv .keys { font: 500 10px/1.3 var(--slab); color: var(--muted); }
 .inv .keys { margin-left: auto; color: var(--dim); }
 .inv button[aria-pressed="true"]::before { clip-path: inset(0 0); }
@@ -902,13 +904,26 @@ function wire() {
     download('inventory-export.json', all);
     status(`Exported ${all.length} records`);
   };
-  $('clear').onclick = () => {
-    if (!confirm(`Clear the draft for ${toys[current].name}? A saved file stays.`)) return;
-    store.drop(current);
-    rec = saved[current] ? upgrade(structuredClone(saved[current]), current) : blank(current);
-    state[current] = saved[current] ? 'saved' : undefined;
+  // Clear asks in place; a second click within 4 s clears, with Undo.
+  let asking = 0;
+  const clear = $('clear');
+  const unask = () => { clearTimeout(asking); asking = 0; clear.textContent = 'Clear'; clear.classList.remove('ask'); };
+  clear.onclick = () => {
+    if (!asking) { clear.textContent = 'Clear draft? Yes'; clear.classList.add('ask'); asking = setTimeout(unask, 4000); return; }
+    unask();
+    const id = current, prev = store.get(id), was = state[id];
+    store.drop(id);
+    rec = saved[id] ? upgrade(structuredClone(saved[id]), id) : blank(id);
+    state[id] = saved[id] ? 'saved' : undefined;
     renderForm();
     renderList();
+    if (!prev) return;
+    desk?.toast(`Draft cleared · ${toys[id].name}`, () => {
+      store.set(id, prev);
+      state[id] = was;
+      if (current === id && $('inv')) { rec = recordFor(id); rec.snapshot = snapshot(id); renderForm(); }
+      renderList();
+    });
   };
   $('ovBtn').onclick = () => { if ($('inv').classList.contains('ov')) select(current); else overview(); };
   $('form').addEventListener('submit', e => e.preventDefault());
