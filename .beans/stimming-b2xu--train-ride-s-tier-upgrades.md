@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T16:31:32Z
+updated_at: 2026-11-29T16:45:10Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -88,7 +88,7 @@ Tom, 2026-11-29, on the spruce branches: "Keep them". Tree work done: ragged cro
 - [x] Strange hatching on the Lake Zurich banks (Tom: keep it, 2026-11-29)
 - [x] An authentic train horn, for example right before a train passes
 - [x] Redo the train on the other track (S-Bahn double-decker)
-- [ ] Buildings: balconies (proposed; parked behind these)
+- [x] Buildings: balconies (Tom: keep them, 2026-11-29)
 
 ### Hatching hunt, 2026-11-29 (open)
 
@@ -125,5 +125,11 @@ Tom, 2026-11-29, on the glass: "Keep it".
 ## Double-decker polish 2: end windows (2026-11-29)
 
 Each car end over its bogie gets one mid-level window, 1.1 by 0.84 m, centred 1.45 m from the end, between the end and the door, with its gasket. Clean render at ?x=300; Tom judges.
+
+Tom: keep them (2026-11-29).
+
+## Buildings 1: chalet balconies (2026-11-29)
+
+Four chalets in five with two floors (timber upper floor, eaves at 4.6 m or more) carry one balcony on the wall nearest the line, eaves side or gable end. A wooden slab 1.2 m deep with its top 2.7 m up, as long as the wall less 1.2 m, capped at 12 m; a 1 m railing of upright boards, 0.12 m wide with 0.05 m gaps, between a bottom and a top rail, on the front and both ends. The gaps close with distance. The wall darkens under the slab and where the deck meets it. Plaster houses, barns, blocks and churches get none. Clean console at x=8292 (Kilchberg); Tom judges.
 
 Tom: keep them (2026-11-29).
