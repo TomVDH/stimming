@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:20:28Z
-updated_at: 2026-11-29T20:01:13Z
+updated_at: 2026-11-29T20:03:14Z
 parent: stimming-fskg
 ---
 
@@ -51,3 +51,4 @@ Tom, 2026-11-28: Soup cauldron is an S-tier toy. Its size budget is up to 10 MB 
   - [x] Newt (Tom, 2026-11-29: good)
   - [x] Raven feather (Tom, 2026-11-29: good)
   - [x] Moonstone (Tom, 2026-11-29: good)
+  - [x] Antimatter (Tom, 2026-11-29: good)

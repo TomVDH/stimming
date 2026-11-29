@@ -1463,6 +1463,26 @@ vec2 sdNewt(vec3 p, float s) {
   if (ey < r.x) r = vec2(ey, 1.0);
   return r;
 }
+// Antimatter: a fizzing bead held in three thin loops of force that spin round it.
+vec3 antiRing(vec3 p, float spin, float tilt, int ax) {
+  vec3 q = p;
+  if (ax == 0) { q.yz = rot2(tilt) * q.yz; q.xz = rot2(spin) * q.xz; }
+  else if (ax == 1) { q.xy = rot2(tilt) * q.xy; q.xz = rot2(spin) * q.xz; }
+  else { q.yz = rot2(-tilt) * q.yz; q.xy = rot2(0.7) * q.xy; q.xz = rot2(spin) * q.xz; }
+  return q;
+}
+vec2 sdAnti(vec3 p) {
+  float t = uTime;
+  // The bead: its skin boils and fizzes.
+  float d = length(p) - 0.017 - 0.0025 * noise3(p * 120.0 + vec3(0.0, t * 6.0, 0.0));
+  vec2 r = vec2(d, 0.0);
+  // The loops tumble about three axes, each at its own rate.
+  float rg = sdTor(antiRing(p, t * 2.3, 1.1 + 0.4 * sin(t * 0.9), 0), 0.035, 0.0018);
+  rg = min(rg, sdTor(antiRing(p, -t * 1.7, 1.2 + 0.3 * sin(t * 0.7), 1), 0.038, 0.0018));
+  rg = min(rg, sdTor(antiRing(p, t * 2.9, 0.5, 2), 0.041, 0.0016));
+  if (rg < r.x) r = vec2(rg, 1.0);
+  return r;
+}
 // A moonstone: a lumpy oval with a polished dome on top and a chipped base.
 vec2 sdMoonstone(vec3 p) {
   float d = sdEll(p, vec3(0.066, p.y > 0.0 ? 0.04 : 0.024, 0.047));
@@ -1586,7 +1606,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 24: r = vec2(smin(sdEll(p, vec3(0.05, 0.03, 0.034)), sdRCone(p, vec3(0.02, 0.0, 0.0), vec3(0.065, 0.0, 0.0), 0.02, 0.004), 0.02), 0.0); break;
     case 25: r = sdFrog(p, s); break;
     case 26: r = sdCandle(p, s, 1.0); break;
-    case 27: r = vec2(length(p) - 0.034 * (1.0 + 0.06 * sin(uTime * 31.0)), 0.0); break;
+    case 27: r = sdAnti(p); break;
     case 28: r = sdHole(p); break;
     case 29: r = sdCandle(p, s, 0.0); break;
     case 30: r = sdEye(p); break;
@@ -3367,9 +3387,15 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     c = vec3(0.0);
     emit = mix(lch(0.92, 0.14, 165.0) * 1.6, lch(0.75, 0.15, 185.0), smoothstep(0.0, 0.05, p.y));
   } else if (k == 27) {
-    // Antimatter: a white-violet core, hotter at its edge, never still.
+    // Antimatter: a white-hot bead, violet where its skin fizzes, never still.
     c = vec3(0.0);
-    emit = mix(lch(0.98, 0.04, 290.0), lch(0.72, 0.22, 300.0), smoothstep(0.02, 0.034, length(p))) * (2.2 + 0.6 * sin(uTime * 47.0 + sd));
+    float fz = noise3(p * 120.0 + vec3(0.0, uTime * 6.0, 0.0));
+    emit = mix(lch(0.99, 0.03, 290.0), lch(0.7, 0.22, 300.0), smoothstep(0.3, 0.8, fz)) * (2.2 + 0.6 * sin(uTime * 47.0 + sd));
+    if (m > 0.5) {
+      // The loops: thin magenta light, pulses racing round them.
+      float pu = 0.5 + 0.5 * sin(atan(p.z, p.x) * 3.0 - uTime * 12.0);
+      emit = lch(0.72, 0.2, 315.0) * (0.9 + 1.4 * pu * pu);
+    }
   } else if (k == 28) {
     c = vec3(0.0);
     rough = 0.05;
