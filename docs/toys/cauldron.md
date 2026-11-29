@@ -84,11 +84,11 @@ Local copies: the full-screen triangle and target helpers (the same as `stone/`)
 
 ## Render pipeline
 
-The CPU runs first each frame: the stir field (stable fluids, 64 × 64, `:1352`), the things (`:1660`), bubbles (`:1578`), droplets, puffs and sparks.
+The CPU runs first each frame: the stir field (stable fluids, 128 × 128, 18 warm-started pressure sweeps, about 3.3 ms; Tom, 2026-11-28, was 64 × 64), the things (`:1660`), bubbles (`:1578`), droplets, puffs and sparks.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| 1. Velocity | `velTex`, RG16F, 64² | `texSubImage2D` | Uploads the stir field |
+| 1. Velocity | `velTex`, RG16F, 128² | `texSubImage2D` | Uploads the stir field |
 | 2. Dye | Two RGBA16F maps (MRT), 1024² on High, 768² on Standard, 384² on Low (Tom, 2026-11-28; was 512²) | `DYE_FS` (`:439`) | Carries the colour (OKLab times weight), fat and glitter; the plumes mix in the pot's mean; the things add their tint |
 | 3. Ripples | RG16F, 256² | `RIP_FS` (`:493`) | A wave field, two steps a frame at 60 fps; splashes, pops and the spoon push it |
 | 4. Fire | Five RGBA16F atlases, 384 × 336: a 48 × 56 × 48 grid of 0.08 cells cut into z slices | `SOLID_FS` (once), `CURL_FS`, `VEL_FS`, `DIV_FS`, `JAC_FS` (12 sweeps), `PROJ_FS`, `FDYE_FS` | Fire's solver (`fire/index.html`), one or two steps a frame: buoyancy, curl-noise turbulence, vorticity confinement, a gas-expansion source, wind at high fire, a coal bed that feeds heat and smoke. The belly (up to the rim) and the legs are solids, baked once into an R16F mask; hot gas clings to the iron and climbs it. After 20 s at Fire 0 the solver rests |

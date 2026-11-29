@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:20:28Z
-updated_at: 2026-11-29T05:54:18Z
+updated_at: 2026-11-29T06:23:17Z
 parent: stimming-fskg
 ---
 
@@ -22,5 +22,6 @@ Tom, 2026-11-28: Soup cauldron is an S-tier toy. Its size budget is up to 10 MB 
 - [x] Film timings (Tom, 2026-11-28: good): cream pours wet with no skin; the skin sets over about 25 s, a haze then folds; Dev row skinSet
 - [x] Film colour (Tom, 2026-11-28: good): the skin keeps the soup's hue, a little paler, not a fixed yellow
 - [x] Soup shader, crisper marbling (Tom, 2026-11-28: good): dye map 1024² High, 768² Standard; blur step fixed in the pot. Standard, keyboard stir: rAF 86 fps, gap p95 25 ms (no before figure)
-- [ ] Soup shader, more (finer swirls, wet surface detail: Tom picks)
+- [x] Finer swirls (Tom, 2026-11-28: good): stir grid 128² on the CPU, 18 warm-started sweeps, about 3.3 ms a step (was 0.9 ms at 64²); spin decay matches
+- [ ] Soup shader, more (wet surface detail: Tom picks)
 - [ ] Ingredient models, one at a time

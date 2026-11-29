@@ -3062,7 +3062,7 @@ function fit(w, h) {
 /* ---------- targets and sizes ---------- */
 const D = detail({ maxDpr: 2, budget: 2.2e6, onChange: () => resize() });
 // The dye map's side per level: Low, Standard, High.
-const DN = [384, 768, 1024], RN = 256, FN = 64;
+const DN = [384, 768, 1024], RN = 256, FN = 128;
 let size = { w: 1, h: 1, dpr: 1, W: 1, H: 1, aw: 1, ah: 1 }, dyeN = 0;
 let hdr = null, layer = null, hit = null;
 const dye = [null, null], rip = [null, null];
@@ -3134,7 +3134,7 @@ resetMean();
 // The pot's thickness: 0 for broth, 1 for stew.
 const thick = () => clamp((mean[3] - 1) * 0.32);
 
-/* ---------- fluid: the soup's flow, 64 x 64 on the CPU ---------- */
+/* ---------- fluid: the soup's flow, 128 x 128 on the CPU ---------- */
 // Stable fluids on a collocated grid over the soup disc; the wall is solid.
 const FE = 1.04, FC = 2 * FE / FN, FA = FN * FN;
 const fu = new Float32Array(FA), fv = new Float32Array(FA), fu0 = new Float32Array(FA), fv0 = new Float32Array(FA);
@@ -3188,6 +3188,7 @@ function stepFluid(dt) {
   // Thick soup slows faster; the iron drags at the edge.
   const damp = Math.exp(-dt * (0.07 + 0.55 * T)), dampEdge = Math.exp(-dt * (0.6 + 1.2 * T));
   for (let k = 0; k < FA; k++) { const d = edge[k] ? dampEdge : damp; fu[k] *= d; fv[k] *= d; }
+  // The pressure warm-starts from the last frame, so 18 sweeps hold at 128².
   projectFlow(18);
   // The pot's spin: angular momentum over inertia.
   let L = 0, I = 0, E = 0, n = 0;
