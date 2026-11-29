@@ -4,10 +4,9 @@ import {
   BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3,
 } from 'three';
 import { createNoise2D } from 'simplex-noise';
-import { DECOR, onLeave, scene } from '../setup.ts';
+import { onLeave, scene } from '../setup.ts';
 import { DX, LENGTH, NX, STEP_LOGS, WIDTH, logSag } from '../sim/bed.ts';
 import { bed } from '../sim/solve.ts';
-import { groundAt } from './ground.ts';
 import { detailed } from './detail.ts';
 
 const noise = createNoise2D(() => 0.61);
@@ -52,7 +51,6 @@ export function barkMaterial(moss: number): MeshStandardMaterial {
 }
 
 const stepMat = barkMaterial(0.7);
-const nurseMat = barkMaterial(1);
 const logs: Mesh[] = [];
 
 // The step logs stand where the bed's weirs are.
@@ -150,20 +148,6 @@ export const carvedAt = new Vector3();
   low.localToWorld(carvedAt.set(x0, r, 0));
 }
 
-// Old nurse logs on the banks, deep in moss.
-const NURSE: [number, number, number, number, number][] = [
-  // x, z, yaw, length, radius
-  [-6, -9.5, 0.25, 11, 0.55],
-  [12, -13, -0.4, 9, 0.6],
-  [-17, 7.5, 0.9, 7, 0.45],
-];
-if (DECOR) NURSE.forEach(([x, z, yaw, len, r], n) => {
-  const log = new Mesh(logGeometry(len, r, 40 + n * 10), nurseMat);
-  log.position.set(x, groundAt(x, z) + r * 0.45, z);
-  log.rotation.y = yaw;
-  logs.push(log);
-});
-
 for (const l of logs) scene.add(l);
 
 onLeave(() => {
@@ -172,5 +156,5 @@ onLeave(() => {
     // The carving is the lower step log's child.
     for (const c of l.children) if (c instanceof Mesh) { c.geometry.dispose(); (c.material as MeshStandardMaterial).map?.dispose(); (c.material as MeshStandardMaterial).dispose(); }
   }
-  stepMat.dispose(); nurseMat.dispose();
+  stepMat.dispose();
 });

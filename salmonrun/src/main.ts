@@ -1,18 +1,14 @@
-// Load order: input runs first.
-import './input.ts';
+// Load order: loop runs first.
+import './loop.ts';
 import { buildSteps, idle, onQuality, pixelRatio, stage } from '../../shared/stim.js';
-import { bootFail, booted, camHooks, fishHooks, renderer, stageEl } from './setup.ts';
+import { CAM, bootFail, booted, camHooks, renderer, stageEl } from './setup.ts';
 import { DT, field, flow, readBack, simTime, step, volume } from './sim/solve.ts';
 import { stepFine } from './sim/fine.ts';
 import { applyCamera } from './view/camera.ts';
 import { resizeWater, water } from './water/surface.ts';
 import { advance, draw, wake } from './loop.ts';
-import { fish, redds } from './fish/school.ts';
-import { year } from './play/year.ts';
-import { tally } from './play/tally.ts';
-import { bearState } from './bear/walk.ts';
+import { fish } from './fish/school.ts';
 import { carvedAt } from './world/logs.ts';
-import { keeper } from './play/place.ts';
 
 // Keep the canvas the size of the stage.
 function resize(): void {
@@ -29,7 +25,7 @@ onQuality(() => resize());
 
 // Test hooks for the solve's checks under ?dev.
 if (new URLSearchParams(location.search).has('dev')) {
-  Object.assign(window, { __qa: { advance, tally, water, bearState, carvedAt, readBack, volume, flow, field, fish, redds, year, keeper, camHooks, fishHooks, simTime: () => simTime } });
+  Object.assign(window, { __qa: { advance, water, carvedAt, readBack, volume, flow, field, fish, camHooks, cam: CAM, simTime: () => simTime } });
 }
 
 // The spin-up fills the creek before the first frame.

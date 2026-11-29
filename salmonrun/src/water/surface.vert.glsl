@@ -13,7 +13,7 @@ out vec2 vVel;
 out vec3 vN;
 out vec3 vWorld;
 out vec2 vCell;
-// Painted spawning gravel under this vertex, 0 or 1.
+// Clean gravel under this vertex, 0 to 1.
 out float vGravel;
 
 const float EPS = 0.002;

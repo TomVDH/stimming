@@ -63,18 +63,6 @@ function run(mat: RawShaderMaterial, from: Texture | null, to: WebGLRenderTarget
   renderer.render(quadScene, quadCam);
 }
 
-// Rewrites the bed texture after a keeper's edit: height in x, gravel in z.
-export function refreshBed(rect: { i0: number; j0: number; i1: number; j1: number }): void {
-  for (let j = rect.j0; j <= rect.j1; j++) {
-    for (let i = rect.i0; i <= rect.i1; i++) {
-      const k = j * NX + i;
-      bedData[k * 4] = bed.z[k];
-      bedData[k * 4 + 2] = bed.gravel[k];
-    }
-  }
-  bedTex.needsUpdate = true;
-}
-
 // The state texture the scene reads: depth, face velocity x, face velocity y.
 export const stateTex = (): Texture => a.texture;
 

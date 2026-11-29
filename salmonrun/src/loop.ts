@@ -1,18 +1,11 @@
-// Load order: bear/walk runs first.
-import './bear/walk.ts';
+// Load order: view/light runs first.
+import './view/light.ts';
 import { reduced, whenVisible } from '../../shared/stim.js';
-import { modelHooks, stageEl, yearHooks } from './setup.ts';
-import { DT, simTime, step } from './sim/solve.ts';
+import { modelHooks, renderer, stageEl } from './setup.ts';
+import { DT, setFlow, simTime, step } from './sim/solve.ts';
 import { stepFine } from './sim/fine.ts';
-import { holdFlow, nextSeason, stepYear } from './play/year.ts';
-import { aimCamera } from './view/director.ts';
 import { drawScene } from './water/surface.ts';
 import { stepFish } from './fish/school.ts';
-import { stepPlume } from './fish/plume.ts';
-import { stepTally } from './play/tally.ts';
-import { stepFry } from './play/fry.ts';
-import { stepBear } from './bear/walk.ts';
-import { stepGuide } from './play/guide.ts';
 import { stepFoam } from './water/foam.ts';
 import { stepPour } from './water/pour.ts';
 import { stepTracers } from './view/tracers.ts';
@@ -66,15 +59,7 @@ function frame(t: number): void {
     carry = Math.min(carry - n, 1);
     step(n);
     stepFine(n * DT);
-    const ys = stepYear(n * DT);
-    // The camera moves in real time, even while the flow eases to sleep.
-    aimCamera(ys, dt);
-    stepFish(n * DT, ys);
-    stepPlume(n * DT);
-    stepTally(n * DT, ys);
-    stepFry(n * DT, ys);
-    stepBear(n * DT, ys);
-    stepGuide(ys);
+    stepFish(n * DT);
     stepFoam(n * DT);
     stepPour(n * DT);
     stepTracers(n * DT);
@@ -91,14 +76,7 @@ export function advance(sec: number): void {
     const n = Math.round(1 / 30 / DT);
     step(n);
     stepFine(n * DT);
-    const ys = stepYear(n * DT);
-    aimCamera(ys, 1 / 30);
-    stepFish(n * DT, ys);
-    stepPlume(n * DT);
-    stepTally(n * DT, ys);
-    stepFry(n * DT, ys);
-    stepBear(n * DT, ys);
-    stepGuide(ys);
+    stepFish(n * DT);
     stepFoam(n * DT);
     stepPour(n * DT);
   }
@@ -110,8 +88,13 @@ export function wake(): void {
   if (!raf && visible) raf = requestAnimationFrame(frame);
 }
 
-modelHooks.flow = (q: number) => { holdFlow(q); wake(); };
-yearHooks.next = () => { nextSeason(); wake(); };
+modelHooks.flow = (q: number) => { setFlow(q); wake(); };
+
+// A pointer or a key over the page keeps it awake; nothing else answers.
+const canvas = renderer.domElement;
+canvas.addEventListener('pointermove', () => wake(), { passive: true });
+canvas.addEventListener('pointerdown', () => wake(), { passive: true });
+stageEl.addEventListener('keydown', () => wake());
 
 // A hidden page stops the loop and the flow at once.
 whenVisible(stageEl, (vis: boolean) => {

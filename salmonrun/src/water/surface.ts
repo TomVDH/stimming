@@ -1,5 +1,5 @@
-// Load order: world/trees runs first.
-import '../world/trees.ts';
+// Load order: world/logs runs first.
+import '../world/logs.ts';
 import {
   BufferAttribute, BufferGeometry, Color, DepthTexture, DoubleSide, Fog, GLSL3, HalfFloatType, Mesh, ShaderMaterial,
   UnsignedIntType, Vector2, Vector3, WebGLRenderTarget,

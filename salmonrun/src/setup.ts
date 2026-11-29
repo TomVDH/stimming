@@ -2,75 +2,42 @@ import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { initPage, pageReady, stage } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 
-// The Dev camera rows edit one shot of keeper/shots.ts at a time.
+// The one view: side-on to the lower step log, from its near bank.
 // eye and look are world metres; x runs downstream, y up, z to the viewer.
-const CAM = { ex: -4.5, ey: 6.5, ez: 8.5, lx: -4, ly: 0.3, lz: -1.5, fov: 50 };
+// The Dev camera rows move it; Copy prints its line for here.
+export const CAM = { ex: -5.2, ey: 2.3, ez: 8.5, lx: -6.4, ly: 0.6, lz: -1, fov: 38 };
 export type CamKey = keyof typeof CAM;
 
-// The Dev rows' hooks; view/camera, view/model and loop.ts fill them.
-export const camHooks: { set?(key: CamKey, v: number): void; copy?(): void; shot?(id: string): void } = {};
-// The Dev fish lineup; view/director fills it.
-export const fishHooks: { lineup?(on: boolean): void } = {};
-
-// The bar's piece choice; play/place.ts fills it.
-export const placeHooks: { pick?(v: string): void } = {};
-
-// The bar's way into the year; loop.ts fills it.
-export const yearHooks: { next?(): void; look?(): void } = {};
+// The Dev rows' hooks; view/camera, view/tracers, water/surface and loop.ts fill them.
+export const camHooks: { set?(key: CamKey, v: number): void; copy?(): void } = {};
 export const modelHooks: { view?(v: string): void; mesh?(on: boolean): void; tracers?(on: boolean): void; flow?(q: number): void } = {};
 
-// The first discharge in cubic metres per second.
-export const FLOW = 2;
-// Trees, ferns, nurse logs and the bear stay off while the creek's look is worked on.
-// Tom, 2026-11-29: "take off decor -- lets just keep the creek".
-export const DECOR = false;
+// The discharge in cubic metres per second: a fall flow.
+export const FLOW = 2.4;
 
 // One Dev slider for the camera.
 const camRow = (key: CamKey, label: string, min: number, max: number, step: number) =>
   ({ type: 'slider' as const, id: `cam-${key}`, group: 'Camera', label, min, max, step, value: CAM[key], onInput: (v: number) => camHooks.set?.(key, v) });
 
+// A still view: no actions and no pieces; Dev holds the model views, the flow and the camera.
 export const ui = initPage({
   id: 'salmonrun',
   bar: {
-    // Piece: Touch the water, or place a log, a boulder or gravel (summer only).
-    choice: {
-      label: 'Piece', value: 'touch', display: 'segments',
-      options: [{ value: 'touch', label: 'Touch' }, { value: 'log', label: 'Log' }, { value: 'boulder', label: 'Boulder' }, { value: 'gravel', label: 'Gravel' }],
-      onPick: (v: string) => placeHooks.pick?.(v),
-    },
-    // Next season: the year jumps to the start of the next one.
-    // Free look: the camera is yours until you press it again.
-    actions: [
-      { verb: 'skip', label: 'Next season', key: 'N', onPress: () => yearHooks.next?.() },
-      { verb: 'look', label: 'Free look', key: 'F', onPress: () => yearHooks.look?.() },
-    ],
-    // Dev: the flow model's own views, and the camera, with ?dev.
     dev: [
       { type: 'choice', id: 'model-view', group: 'Model', label: 'View', display: 'segments', value: 'scene',
         options: [{ value: 'scene', label: 'Scene' }, { value: 'depth', label: 'Depth' }, { value: 'speed', label: 'Speed' }, { value: 'froude', label: 'Froude' }],
         onPick: (v: string) => modelHooks.view?.(v) },
       { type: 'toggle', id: 'model-mesh', group: 'Model', label: 'Mesh', value: false, onToggle: (on: boolean) => modelHooks.mesh?.(on) },
       { type: 'toggle', id: 'model-tracers', group: 'Model', label: 'Tracers', value: false, onToggle: (on: boolean) => modelHooks.tracers?.(on) },
-      { type: 'toggle', id: 'fish-lineup', group: 'Fish', label: 'Fish look', hint: 'One fish of each kind, still, where the camera looks', value: false, onToggle: (on: boolean) => fishHooks.lineup?.(on) },
       { type: 'slider', id: 'model-flow', group: 'Model', label: 'Discharge (m³/s)', min: 0.25, max: 8, step: 0.25, value: FLOW, onInput: (v: number) => modelHooks.flow?.(v) },
-      { type: 'choice', id: 'cam-shot', group: 'Camera', label: 'Shot', display: 'stepper', value: 'auto',
-        options: ['auto', 'plan', 'follow', 'leap', 'wide', 'gravel', 'shallows'].map(v => ({ value: v, label: v })),
-        onPick: (v: string) => camHooks.shot?.(v) },
       camRow('ex', 'Eye downstream', -24, 24, 0.1),
-      camRow('ey', 'Eye up', 0.3, 12, 0.05),
+      camRow('ey', 'Eye up', 0.1, 12, 0.05),
       camRow('ez', 'Eye toward you', -12, 16, 0.1),
       camRow('lx', 'Look downstream', -24, 24, 0.1),
       camRow('ly', 'Look up', -2, 4, 0.05),
       camRow('lz', 'Look toward you', -12, 12, 0.1),
       camRow('fov', 'Lens (fov)', 15, 80, 0.5),
-      { type: 'button', id: 'cam-copy', group: 'Camera', label: 'Shot line', text: 'Copy', onClick: () => camHooks.copy?.() },
-    ],
-    help: [
-      ['click', 'Touch the water, or place the chosen piece'],
-      ['drag', 'Lay a log, or paint gravel'],
-      ['click', 'Pick up a piece placed this summer'],
-      ['n', 'Next season'],
-      ['f', 'Free look: drag to turn, scroll to zoom, right-drag to pan; F again to let go'],
+      { type: 'button', id: 'cam-copy', group: 'Camera', label: 'Camera line', text: 'Copy', onClick: () => camHooks.copy?.() },
     ],
   },
 });

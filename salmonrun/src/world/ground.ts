@@ -43,7 +43,7 @@ SUN.position.set(-8, 14, -6);
 scene.add(HEMI, SUN);
 
 const noise = createNoise2D(() => 0.37);
-const gravel = new Color(0x7d7060), spawnGravel = new Color(0x8f826d), stone = new Color(0x5e5c54), mud = new Color(0x3a3024);
+const gravel = new Color(0x7d7060), stone = new Color(0x5e5c54), mud = new Color(0x3a3024);
 const moss = new Color(0x4d6a26), deepMoss = new Color(0x34501c), duff = new Color(0x5a4532), litter = new Color(0x6b4e30);
 const c = new Color(), t = new Color(), w = new Color();
 
@@ -85,21 +85,9 @@ float stones = smoothstep(0.35, 0.65, dNoise(P.xz * 26.0)) * 0.6 + smoothstep(0.
 diffuseColor.rgb *= mix(1.0, 0.62 + 0.7 * stones, ${PEBBLE});`;
 const GROUND_HEIGHT = `0.012 * dFbm(P.xz * 9.0) + 0.004 * dNoise(P.xz * 37.0) + ${PEBBLE} * 0.012 * dNoise(P.xz * 26.0)`;
 
-// Redd ovals: the pale cleaned gravel a female digs, one byte per cell.
-// play/tally.ts writes it; the ground lightens where it is set.
-export const reddData = new Uint8Array(NX * NY);
-export const reddTex = new DataTexture(reddData, NX, NY, RedFormat, UnsignedByteType);
-reddTex.minFilter = reddTex.magFilter = LinearFilter;
-reddTex.needsUpdate = true;
-const REDD_COLOUR = `
-vec2 ruv = vec2((P.z + uReach.y * 0.5) / uReach.y, (P.x + uReach.x * 0.5) / uReach.x);
-float oval = all(greaterThan(ruv, vec2(0.0))) && all(lessThan(ruv, vec2(1.0))) ? texture(uRedd, ruv).r : 0.0;
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.8 + vec3(0.05, 0.045, 0.03), oval * 0.75);`;
-
 export function groundMaterial(): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-  detailed(m, 'world', GROUND_COLOUR + REDD_COLOUR, GROUND_HEIGHT, 'uniform sampler2D uRedd;\nuniform vec2 uReach;',
-    { uRedd: { value: reddTex }, uReach: { value: [LENGTH, WIDTH] } });
+  detailed(m, 'world', GROUND_COLOUR, GROUND_HEIGHT);
   return m;
 }
 
@@ -170,24 +158,4 @@ export function wetAt(x: number, z: number): number {
   const xs = z + WIDTH / 2, ys = x + LENGTH / 2;
   if (xs < 0 || xs > WIDTH || ys < 0 || ys > LENGTH) return 0;
   return bed.h0[Math.min(NY - 1, Math.floor(ys / DX)) * NX + Math.min(NX - 1, Math.floor(xs / DX))];
-}
-
-// Redraws the bed in a rect after a keeper's edit, with a two-cell margin.
-// Painted spawning gravel shows paler than the creek's own bed.
-export function refreshGround(rect: { i0: number; j0: number; i1: number; j1: number }): void {
-  const i0 = Math.max(0, rect.i0 - 2), i1 = Math.min(NX - 1, rect.i1 + 2);
-  const j0 = Math.max(0, rect.j0 - 2), j1 = Math.min(NY - 1, rect.j1 + 2);
-  for (let j = j0; j <= j1; j++) {
-    for (let i = i0; i <= i1; i++) {
-      const k = j * NX + i;
-      pos[k * 3 + 1] = floor(k);
-      const g = groundColour((i + 0.5) * DX, (j + 0.5) * DX, floor(k), bed.h0[k], bed.rock[k]);
-      if (bed.gravel[k] > 0) g.lerp(spawnGravel, 0.85);
-      col.set([g.r, g.g, g.b], k * 3);
-    }
-  }
-  geo.attributes.position.needsUpdate = true;
-  geo.attributes.color.needsUpdate = true;
-  geo.computeVertexNormals();
-  geo.computeBoundingSphere();
 }

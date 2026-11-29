@@ -1,6 +1,6 @@
 # Salmon run: a stream keeper's year
 
-Status: design, awaiting Tom's approval of this document · Bean: `stimming-re1y` · Toy doc: [salmonrun.md](../toys/salmonrun.md)
+Status: superseded on 2026-11-29 by the still weir view (bean `stimming-3ueq`); the keeper game was built, then deleted · Bean: `stimming-re1y` · Toy doc: [salmonrun.md](../toys/salmonrun.md)
 
 ## Intent
 

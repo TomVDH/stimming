@@ -1,6 +1,6 @@
 # Salmon run, stream keeper: build plan
 
-Status: plan, awaiting Tom's review · Bean: `stimming-re1y`
+Status: superseded on 2026-11-29 by the still weir view (bean `stimming-3ueq`); the keeper game was built, then deleted · Bean: `stimming-re1y`
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

@@ -19,7 +19,7 @@ export interface Bed {
   src: Float32Array;
   // How much of each cell is boulder, 0 to 1.
   rock: Float32Array;
-  // Spawning gravel: 1 where the keeper painted it, 0.75 where the creek has its own.
+  // The creek's own clean gravel, 0.75 on its patches.
   gravel: Float32Array;
   // How far a step log lifts each cell over the ground, in metres.
   log: Float32Array;
@@ -168,7 +168,6 @@ export function buildBed(seed = 7): Bed {
   const w = 1 / (srcCells * DX * DX);
   for (let k = 0; k < src.length; k++) src[k] *= w;
   // The creek's own spawning gravel: patches on the channel margins, clear of the steps.
-  // A female spawns here with no keeper work, so the story plays on its own.
   const gravel = new Float32Array(NX * NY);
   for (let p = 0; p < NATURAL; p++) {
     const ys = 4 + (p + 0.5) * (LENGTH - 8) / NATURAL + (rnd() - 0.5) * 1.2;
