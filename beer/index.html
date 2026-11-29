@@ -85,7 +85,7 @@ import { makeModel, plumeDepth } from './model.js';
 import { makePlume } from './plume.js';
 import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
-import { FULL_VS, BACK_FS, TABLE_HEAD, TABLE_TAIL, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS } from './room.js';
+import { FULL_VS, BACK_FS, TABLE_HEAD, TABLE_TAIL, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS, DOF_FS } from './room.js';
 import { BEER_VS, BEER_FS, FOAM_VS, FOAM_FS, FIZZ_VS, FIZZ_FS, PLUME_VS, PLUME_FS } from './body.js';
 import { GLASS_VS, GLASS_BACK_FS, glassMaterials, rimMaterial, decalMaterials, badgeMaterial } from './glass.js';
 import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
@@ -513,18 +513,18 @@ function drawLabel(b) {
 }
 function uploadLabel() { if (labTex) labTex.needsUpdate = true; }
 
-let rtBlur, blurScene, blurMat;
+let rtBlur, rtSharp, blurScene, blurMat, dofScene, dofMat;
 class StagePass extends Pass {
   render(r, writeBuffer) {
     const bu = bottleMesh.material.uniforms, k = bot.focus;
     bottleMesh.visible = k < 0.999;
     bu.uAlpha.value = 1 - k;
-    r.setRenderTarget(rtBlur);
+    r.setRenderTarget(rtSharp);
     r.clear();
     r.render(back, camera);
-    // Blur across, then down, back into the behind target.
+    // Blur across, then down, into the blur target.
     const px = 1.35 * dpr;
-    blurMat.uniforms.t.value = rtBlur.texture;
+    blurMat.uniforms.t.value = rtSharp.texture;
     blurMat.uniforms.uStep.value.set(px / rtBlur.width, 0);
     r.setRenderTarget(rtBehind);
     r.render(blurScene, camera);
@@ -532,9 +532,19 @@ class StagePass extends Pass {
     blurMat.uniforms.uStep.value.set(0, px / rtBlur.height);
     r.setRenderTarget(rtBlur);
     r.render(blurScene, camera);
-    blurMat.uniforms.t.value = rtBlur.texture;
-    blurMat.uniforms.uStep.value.set(0, 0);
+    // Depth of field: the sharp and the blurred room, mixed by table depth.
+    const du = dofMat.uniforms;
+    du.uInvProj.value.copy(camera.projectionMatrixInverse);
+    du.uCamW.value.copy(camera.matrixWorld);
+    du.uP0.value.setFromMatrixPosition(W2G);
+    du.uN.value.set(0, 1, 0).applyMatrix3(R_W2G);
+    du.uFoc.value.x = camera.position.distanceTo(du.uP0.value);
     r.setRenderTarget(rtBehind);
+    r.render(dofScene, camera);
+    // The beer refracts this picture too.
+    blurMat.uniforms.t.value = rtBehind.texture;
+    blurMat.uniforms.uStep.value.set(0, 0);
+    r.setRenderTarget(rtBlur);
     r.render(blurScene, camera);
     // The lifted bottle is near the focal plane, so it draws sharp.
     if (k > 0.001) {
@@ -606,6 +616,13 @@ function build() {
   blurMat = new THREE.ShaderMaterial({ vertexShader: FULL_VS, fragmentShader: BLUR_FS, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, uStep: { value: new THREE.Vector2() } } });
   blurScene = new THREE.Scene();
   blurScene.add(fullQuad(blurMat, 0));
+  rtSharp = new THREE.WebGLRenderTarget(4, 4, rtOpt);
+  // Focus: sharp within 2 cm of the glass's distance, fully soft past 12 cm.
+  dofMat = new THREE.ShaderMaterial({ vertexShader: FULL_VS, fragmentShader: DOF_FS, depthTest: false, depthWrite: false,
+    uniforms: { tS: { value: rtSharp.texture }, tB: { value: rtBlur.texture }, uInvProj: { value: new THREE.Matrix4() }, uCamW: { value: new THREE.Matrix4() },
+      uP0: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3(0, 1, 0) }, uFoc: { value: new THREE.Vector3(34, 2, 12) } } });
+  dofScene = new THREE.Scene();
+  dofScene.add(fullQuad(dofMat, 0));
   gTex = new THREE.DataTexture(new Float32Array(NP * 4), NP, 1, THREE.RGBAFormat, THREE.FloatType);
   // Linear filtering keeps the wall radius smooth as the level moves.
   const lin = renderer.extensions.has('OES_texture_float_linear');
@@ -820,6 +837,7 @@ function resize() {
   rtBehind.setSize(Math.round(w * dpr), Math.round(h * dpr));
   rtScene.setSize(Math.round(w * dpr), Math.round(h * dpr));
   rtBlur.setSize(Math.round(w * dpr), Math.round(h * dpr));
+  rtSharp.setSize(Math.round(w * dpr), Math.round(h * dpr));
   bloom.resolution.set(w, h);
   U.uRes.value.set(Math.round(w * dpr), Math.round(h * dpr));
   frameCamera(w, h);

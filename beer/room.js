@@ -268,6 +268,26 @@ void main() {
 
 /* ---------- the custom render: behind, then beer and fizz, then the glass ---------- */
 // A two-pass blur: everything behind the glass is out of focus in a macro shot.
+// Depth of field for the room: sharp where the table meets the glass.
+// Each pixel finds its point on the table plane by a ray hit.
+// The blur grows with that point's distance from the focus distance.
+export const DOF_FS = `
+uniform sampler2D tS, tB;
+uniform mat4 uInvProj, uCamW;
+uniform vec3 uP0, uN;
+uniform vec3 uFoc;     // focus distance (cm), sharp half-width (cm), full-blur half-width (cm)
+varying vec2 vUv;
+void main() {
+  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+  vec3 dir = normalize(mat3(uCamW) * (v.xyz / v.w)), o = uCamW[3].xyz;
+  float dn = dot(dir, uN), coc = 1.0;
+  // Above the horizon the ray misses the table: the room stays soft.
+  if (dn < -1e-4) {
+    float t = dot(uP0 - o, uN) / dn;
+    coc = smoothstep(uFoc.y, uFoc.z, abs(t - uFoc.x));
+  }
+  gl_FragColor = vec4(mix(texture2D(tS, vUv).rgb, texture2D(tB, vUv).rgb, coc), 1.0);
+}`;
 export const BLUR_FS = `
 uniform sampler2D t;
 uniform vec2 uStep;
