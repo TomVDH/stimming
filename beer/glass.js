@@ -42,15 +42,18 @@ export function glassMaterials(env, u) {
     attenuationColor: new THREE.Color(0.9, 0.97, 0.94), attenuationDistance: 6,
   };
   // Both faces draw: the far wall refracts and reflects for real, as the near wall does.
-  // The thickness is the bowl's lens strength, not the wall's: a bowl bends the room behind it,
-  // most at its edges. At the wall's own 0.35 cm the glass bent nothing and read as a flat film.
-  const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 1.5, ior: 1.52, envMapIntensity: 1.1, side: THREE.DoubleSide });
+  // The thickness is the bowl's lens strength, not the wall's.
+  // Snow globe's ratio (0.55 on its ball) is 2.3 here, and shows nothing on a soft backdrop.
+  // 5.5 moves the lamp glow and the table line by a clear amount.
+  const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 5.5, ior: 1.52, envMapIntensity: 1.5, side: THREE.DoubleSide,
+    attenuationColor: new THREE.Color(0.9, 0.95, 0.93), attenuationDistance: 9 });
   if (u) wetWall(shell, u);
   // The foot and the stem are solid: thick glass takes light away along its path,
   // so the core reads darker than the bowl's thin wall and the edges stay crisp.
-  const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 1.1, envMapIntensity: 0.7,
-    attenuationColor: new THREE.Color(0.74, 0.82, 0.79), attenuationDistance: 2.6 });
-  return { shell, solid };
+  const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 2.2, envMapIntensity: 1.3,
+    attenuationColor: new THREE.Color(0.8, 0.88, 0.85), attenuationDistance: 5 });
+  const lip = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.5, envMapIntensity: 1.8 });
+  return { shell, solid, lip };
 }
 // The cold wall below the beer level: fog, beads and runs from the shared wet pane.
 // The drops bend the normal, so the real refraction and the studio show them.
@@ -87,9 +90,15 @@ if (wgWet > 0.003) {
   roughnessFactor = mix(roughnessFactor, 0.1, wgP.fog);
 }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+// The bowl is a lens, as Snow globe's dome is: it bends the room across its whole body.
+// The bend fades at the silhouette, where a flat-screen lens smears the picture.
+float wgNdv = abs(dot(normal, normalize(vViewPosition)));
+material.thickness *= pow(wgNdv, 0.6);
 // A drop is a thick lens.
 material.thickness += wgP.cover * 2.5;`)
       .replace('#include <opaque_fragment>', `outgoingLight *= 1.0 - 0.7 * wgP.rim;
+// The wall seen edge-on is dark: a line inside the bright outline.
+outgoingLight *= 1.0 - 0.3 * smoothstep(0.5, 0.25, wgNdv) * smoothstep(0.06, 0.2, wgNdv);
 outgoingLight += (uLamp * 0.05 + uKey * 0.015) * wgP.fog * 0.9 + (uKey * 2.4 + uLamp * 0.8) * wgP.spec;
 #include <opaque_fragment>`);
   };

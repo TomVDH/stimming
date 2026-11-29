@@ -151,7 +151,7 @@ const U = {
   uLevel: { value: 0 }, uTop: { value: 0 }, uSlope: { value: new THREE.Vector2() }, uG2W: { value: new THREE.Matrix4() }, uHaze: { value: 0 }, uSurge: { value: 0 }, uClear: { value: 0 }, uCloud: { value: null }, uCloudK: { value: new THREE.Vector4(5, 0, 1, 0) }, uPlumeZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   uLace: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
 };
-let glassBack = null, glassMask = null, glassFoot = null, glassHull = null, glassRim = null, glassPrint = null, glassLace = null;
+let glassLip = null, glassBack = null, glassMask = null, glassFoot = null, glassHull = null, glassRim = null, glassPrint = null, glassLace = null;
 // Uniforms for the prints, the lacing and the wet wall.
 let glassU = null;
 // Material flags: draw only inside the glass's silhouette.
@@ -264,6 +264,11 @@ function buildEnv() {
   // A dim ceiling and a cool strip, after Snow globe's studio.
   panel(14, 14, [0.5, 0.46, 0.42], [0, 14, 0]);
   panel(0.8, 12, [0.7, 0.9, 1.5], [8, 4, -6.5]);
+  // Two tall strips behind the glass, left and right.
+  // The wall mirrors them at a grazing angle: a bright line along each silhouette.
+  // They stand about 20 degrees off the view line: there the wall's mirror is strong.
+  panel(2.4, 18, [6.5, 6.1, 5.6], [-4, 4, -10]);
+  panel(2.4, 18, [5.5, 5.3, 5.0], [4.2, 4, -10]);
   const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(sc, 0.038).texture;
   pm.dispose();
   soft.dispose();
@@ -623,6 +628,10 @@ function build() {
   glassFoot = new THREE.Mesh(new THREE.BufferGeometry(), gm.solid);
   glassHull = new THREE.BufferGeometry();
   top.add(glassFoot);
+  // The lip: a round bead of solid glass on the rim.
+  glassLip = new THREE.Mesh(new THREE.BufferGeometry(), gm.lip);
+  glassLip.rotation.x = Math.PI / 2;
+  top.add(glassLip);
   // The rim shell: the outer wall again, a little larger, drawn additively.
   glassRim = new THREE.Mesh(new THREE.BufferGeometry(), rimMaterial(U.uLamp, U.uGYb));
   glassRim.scale.set(1.004, 1, 1.004);
@@ -980,6 +989,12 @@ function setBeer(id) {
   glassHull.dispose();
   glassMesh.geometry = shellGeometry(G.outline, glass.prof);
   glassFoot.geometry = footGeometry(G.outline);
+  {
+    const ro = G.outline[G.outline.length - 1][1], ri = glass.ri(glass.h - 0.1);
+    glassLip.geometry.dispose();
+    glassLip.geometry = new THREE.TorusGeometry((ro + ri) / 2, Math.max((ro - ri) * 0.62, 0.07), 12, 160);
+    glassLip.position.y = glass.h;
+  }
   glassHull = glassGeometry(G.outline, glass.prof);
   glassBack.geometry = glassHull;
   glassRim.geometry.dispose();
