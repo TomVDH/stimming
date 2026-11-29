@@ -85,7 +85,7 @@ import { makeModel, plumeDepth } from './model.js';
 import { makePlume } from './plume.js';
 import { clamp, lerp, smooth, ease } from './util.js';
 import { NP, GMAX, BMAX, outlineR, vesselProfile, hexLin, sigmaFor, Vessel, tiltVolBelow, tiltLevel } from './vessel.js';
-import { FULL_VS, BACK_FS, TABLE_HEAD, TABLE_TAIL, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS, DOF_FS } from './room.js';
+import { FULL_VS, BACK_FS, TABLE_HEAD, TABLE_TAIL, BOTTLE_VS, BOTTLE_FS, FINAL_FS, BLUR_FS, DOF_FS, LAMP_POS } from './room.js';
 import { BEER_VS, BEER_FS, FOAM_VS, FOAM_FS, FIZZ_VS, FIZZ_FS, PLUME_VS, PLUME_FS } from './body.js';
 import { GLASS_VS, GLASS_BACK_FS, glassMaterials, rimMaterial, decalMaterials, badgeMaterial } from './glass.js';
 import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
@@ -336,8 +336,9 @@ function buildBarEnv() {
     m.rotation.set(...rot);
     sc.add(m);
   };
-  // The lamp behind the glass: a tall warm panel.
-  panel(5, 12, 0xffa850, 5, [3, 3, -12], [0, 0, 0]);
+  // The lamp behind the glass: a tall warm panel, in the lamp's true direction from the bowl.
+  const ld = new THREE.Vector3(LAMP_POS[0], LAMP_POS[1] - 9, -70).normalize();
+  panel(5, 12, 0xffa850, 5, [ld.x * 12, ld.y * 12, ld.z * 12], [0, Math.atan2(-ld.x, -ld.z), 0]);
   // The back wall's lights: a wide, dim warm band.
   panel(44, 5, 0xff8a3a, 0.5, [0, 2, -20], [0, 0, 0]);
   // A warm strip overhead: the lip catches it as a fine ring.
@@ -1115,7 +1116,7 @@ function addLights(scene) {
   fill.position.set(22, 5, 16);
   // Rim: the lamp behind the glass; it lights the edges and glows through the beer.
   const rim = new THREE.DirectionalLight(0xffa850, 3.0);
-  rim.position.set(4, 10, -30);
+  rim.position.set(LAMP_POS[0], LAMP_POS[1], -70);
   scene.add(key, fill, rim, new THREE.HemisphereLight(0x4a3a2c, 0x1a120c, 0.6));
 }
 
@@ -1506,7 +1507,7 @@ function render() {
   }
   finalPass.uniforms.uTime.value = time;
   // The lamp's spot on the frame, for the lens flare.
-  const fp = finalPass.uniforms, lp = _v.set(-3, 3.5, -70).applyMatrix4(W2G).project(camera);
+  const fp = finalPass.uniforms, lp = _v.set(LAMP_POS[0], LAMP_POS[1], -70).applyMatrix4(W2G).project(camera);
   fp.uAsp.value = camera.aspect;
   // The lens flare is off (Tom, 2026-11-29: annoying).
   fp.uLampF.value.set(lp.x * 0.5 + 0.5, lp.y * 0.5 + 0.5, 0);

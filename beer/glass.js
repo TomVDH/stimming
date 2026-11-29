@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLASS_RAIN } from '../shared/glassrain.js';
 import { WET_GLASS } from '../shared/wetglass.js';
-import { NOISE, ROOM, PROF } from './room.js';
+import { NOISE, ROOM, PROF, LAMP_POS } from './room.js';
 
 // Snow globe's recipe: clear transmission, a thick wall, colour dispersion.
 // The bowl is a thin shell; the foot and the stem are solid.
@@ -67,6 +67,7 @@ export function glassMaterials(env, u) {
 // Then it runs on through the air to the next glass or to uBehind cm.
 // The profile texture holds the outer and inner radius and their slopes.
 const TRACE = `
+const vec2 LAMP_P = vec2(${LAMP_POS[0].toFixed(2)}, ${LAMP_POS[1].toFixed(2)});
 uniform sampler2D uGP;
 uniform float uGH, uGtYb, uTrace, uBehind, uGtDs, uRimLoc, uEnvCut, uEnvSoft;
 vec4 gtProf(float y) { return texture2D(uGP, vec2(y / 26.0, 0.5)); }
@@ -172,7 +173,7 @@ function traceWall(sh, u, trace) {
   #endif
   vec3 rv = reflect(-geometryViewDir, geometryNormal);
   vec3 kd = normalize((viewMatrix * vec4(-20.0, 18.0, 18.0, 0.0)).xyz);
-  vec3 ld = normalize((viewMatrix * vec4(4.0, 10.0, -30.0, 0.0)).xyz);
+  vec3 ld = normalize((viewMatrix * vec4(LAMP_P.x, LAMP_P.y, -70.0, 0.0)).xyz);
   float lit = max(smoothstep(0.2, 0.85, dot(rv, kd)), smoothstep(0.2, 0.85, dot(rv, ld)));
   float edge = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 2.0);
   radiance *= mix(1.0, 0.2 + 0.8 * lit, edge * uRimLoc);

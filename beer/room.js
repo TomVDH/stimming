@@ -37,6 +37,10 @@ vec4 voro(vec2 x) {
 }
 `;
 // The room: a warm dark bar far behind, the lamp, and out-of-focus lights in three sizes.
+// The one lamp: a point on the back wall (x, height; the wall is z -70).
+// Behind the glass and left, at two thirds of the bowl: it peeks past the left shoulder.
+// The room, the beer, the bottle, the table, the rim light and the reflections all read it.
+export const LAMP_POS = [-26, 12];
 export const ROOM = `
 uniform vec3 uLamp;
 // The glass frame to the room: the glass stays upright; the room turns.
@@ -45,7 +49,7 @@ vec3 toW(vec3 p) { return (uG2W * vec4(p, 1.0)).xyz; }
 vec3 dirW(vec3 d) { return mat3(uG2W) * d; }
 uniform float uTime;
 const float BACK_Z = -70.0;
-const vec2 LAMP = vec2(-3.0, 3.5);
+const vec2 LAMP = vec2(${LAMP_POS[0].toFixed(2)}, ${LAMP_POS[1].toFixed(2)});
 vec3 bokehTier(vec2 x, float n, float seed, vec2 rr, float gain) {
   vec3 c = vec3(0.0);
   for (int i = 0; i < 16; i++) {
