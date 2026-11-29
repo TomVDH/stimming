@@ -439,25 +439,44 @@ export function badgeMaterial(env, u) {
     envMap: env, envMapIntensity: 0.75, transparent: true, depthWrite: false });
   m.envMapRotation.y = -0.4;
   m.customProgramCacheKey = () => 'beer-badge';
+  // Bump height: the raised print's strength, in cm.
+  m.userData.bump = { value: 0.02 };
   m.onBeforeCompile = sh => {
     for (const k of ['uLogoTex', 'uLogo', 'uLogoCol']) sh.uniforms[k] = u[k];
+    sh.uniforms.uLogoBump = m.userData.bump;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vL;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uLogoTex;\nuniform vec3 uLogo, uLogoCol;\nvarying vec3 vL;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uLogoTex;\nuniform vec3 uLogo, uLogoCol;\nuniform float uLogoBump;\nvarying vec3 vL;')
       .replace('#include <color_fragment>', `#include <color_fragment>
 // The print wraps the wall: u runs along the arc, v up the height.
-float lgA = 0.0;
+float lgA = 0.0, lgH = 0.0;
 if (vL.z > 0.0) {
   vec2 q = vec2(atan(vL.x, vL.z) * length(vL.xz) / uLogo.y + 0.5, (vL.y - uLogo.x) / (uLogo.y * 0.5) + 0.5);
-  if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) lgA = texture2D(uLogoTex, q).a;
+  if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+    lgA = texture2D(uLogoTex, q).a;
+    // A blurred read is the print's height: a soft raised edge.
+    lgH = texture2D(uLogoTex, q, 1.5).a;
+  }
   // The box edges fade out, so no filter edge shows as a line.
   lgA *= smoothstep(0.0, 0.04, q.y) * smoothstep(1.0, 0.96, q.y) * smoothstep(0.0, 0.02, q.x) * smoothstep(1.0, 0.98, q.x);
 }
 // Bright studio light keeps the metal's hue: the colour scales, it does not wash to white.
 if (lgA < 0.004) discard;
 diffuseColor = vec4(uLogoCol, lgA);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+// The print stands a little proud of the glass: its edges bend the normal.
+{
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+  vec2 dh = vec2(dFdx(lgH), dFdy(lgH)) * uLogoBump;
+  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+  float det = dot(sx, r1);
+  normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2));
+}`)
+      .replace('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
+// The lacquer follows the raised print.
+clearcoatNormal = normal;`)
       .replace('#include <opaque_fragment>', `float lgM = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b);
 if (lgM > 0.9) outgoingLight *= 0.9 / lgM;
 #include <opaque_fragment>`);
