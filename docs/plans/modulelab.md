@@ -114,7 +114,7 @@ Tom, 2026-11-29: "Yes, merge into FX lab". FX lab draws most modules already, an
 | Ticks on the sliders, Load | Ticks on the FX knobs that are a module argument |
 | Daytime, Clouds, Smoke, Precipfield cards | New FX cards, one per step |
 | Plain rows (`gl.js`, `detail.js`, `loadwatch.js`) | A Plain section |
-| R1 to R4 desk chrome | Only if Tom asks: FX lab keeps its look |
+| R1 to R4 desk chrome | Done in FX lab (`stimming-nxz0`): desk.css tokens, the bar with modes as tabs, the control grid, hairline rows |
 
 Build order, one visual change at a time, Tom looks live before each commit:
 
