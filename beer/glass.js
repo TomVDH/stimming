@@ -440,31 +440,54 @@ export function badgeMaterial(env, u) {
   m.envMapRotation.y = -0.4;
   m.customProgramCacheKey = () => 'beer-badge';
   // Bump height: the raised print's strength, in cm.
-  m.userData.bump = { value: 0.02 };
+  m.userData.bump = { value: 0.008 };
+  // The dark border: its width in cm, and its colour against the letters.
+  m.userData.edge = { value: 0.05 };
+  m.userData.edgeK = { value: 0.12 };
   m.onBeforeCompile = sh => {
     for (const k of ['uLogoTex', 'uLogo', 'uLogoCol']) sh.uniforms[k] = u[k];
     sh.uniforms.uLogoBump = m.userData.bump;
+    sh.uniforms.uLogoEdge = m.userData.edge;
+    sh.uniforms.uLogoEdgeK = m.userData.edgeK;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vL;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uLogoTex;\nuniform vec3 uLogo, uLogoCol;\nuniform float uLogoBump;\nvarying vec3 vL;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uLogoTex;\nuniform vec3 uLogo, uLogoCol;\nuniform float uLogoBump, uLogoEdge, uLogoEdgeK;\nvarying vec3 vL;')
       .replace('#include <color_fragment>', `#include <color_fragment>
 // The print wraps the wall: u runs along the arc, v up the height.
-float lgA = 0.0, lgH = 0.0;
+float lgA = 0.0, lgH = 0.0, lgB = 0.0;
 if (vL.z > 0.0) {
   vec2 q = vec2(atan(vL.x, vL.z) * length(vL.xz) / uLogo.y + 0.5, (vL.y - uLogo.x) / (uLogo.y * 0.5) + 0.5);
   if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
     lgA = texture2D(uLogoTex, q).a;
     // A blurred read is the print's height: a soft raised edge.
-    lgH = texture2D(uLogoTex, q, 1.5).a;
+    lgH = texture2D(uLogoTex, q, 2.5).a;
+    // The border: the mask grown by uLogoEdge cm, less the letters.
+    float grown = 0.0;
+    vec2 e = uLogoEdge * vec2(1.0, 2.0) / uLogo.y;
+    for (int i = 0; i < 12; i++) {
+      float t = float(i) * 0.5236;
+      grown = max(grown, texture2D(uLogoTex, q + vec2(cos(t), sin(t)) * e).a);
+    }
+    lgB = clamp(grown - lgA, 0.0, 1.0);
+    lgH = max(lgH, grown * 0.6);
   }
   // The box edges fade out, so no filter edge shows as a line.
-  lgA *= smoothstep(0.0, 0.04, q.y) * smoothstep(1.0, 0.96, q.y) * smoothstep(0.0, 0.02, q.x) * smoothstep(1.0, 0.98, q.x);
+  float box = smoothstep(0.0, 0.04, q.y) * smoothstep(1.0, 0.96, q.y) * smoothstep(0.0, 0.02, q.x) * smoothstep(1.0, 0.98, q.x);
+  lgA *= box;
+  lgB *= box;
 }
-// Bright studio light keeps the metal's hue: the colour scales, it does not wash to white.
-if (lgA < 0.004) discard;
-diffuseColor = vec4(uLogoCol, lgA);`)
+float lgT = max(lgA, lgA + lgB);
+if (lgT < 0.004) discard;
+float lgBf = lgB / lgT;
+// The border is a darker, rougher metal.
+diffuseColor = vec4(mix(uLogoCol, uLogoCol * uLogoEdgeK, lgBf), lgT);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, 0.55, lgBf);`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+// The border has no lacquer: its reflections stay dark.
+material.clearcoat *= 1.0 - lgBf;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 // The print stands a little proud of the glass: its edges bend the normal.
 {
@@ -477,7 +500,8 @@ diffuseColor = vec4(uLogoCol, lgA);`)
       .replace('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
 // The lacquer follows the raised print.
 clearcoatNormal = normal;`)
-      .replace('#include <opaque_fragment>', `float lgM = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b);
+      .replace('#include <opaque_fragment>', `// Bright studio light keeps the metal's hue: the colour scales, not to white.
+float lgM = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b);
 if (lgM > 0.9) outgoingLight *= 0.9 / lgM;
 #include <opaque_fragment>`);
   };

@@ -116,7 +116,9 @@ const GLASS_DEV = [
   ['trace', 'Real wall', 0, 1, 0.01, 0.48],
   ['behind', 'Depth behind', 0, 12, 0.1, 9.1],
   ['smooth', 'Wall smoothing', 0.02, 1, 0.01, 0.14],
-  ['bump', 'Logo bump', 0, 0.1, 0.002, 0.02],
+  ['bump', 'Logo bump', 0, 0.1, 0.002, 0.008],
+  ['edge', 'Logo border', 0, 0.2, 0.005, 0.05],
+  ['edgeK', 'Border shade', 0, 1, 0.01, 0.12],
 ];
 const glassDev = Object.fromEntries(GLASS_DEV.map(r => [r[0], r[5]]));
 let glassMat = null;
@@ -141,7 +143,12 @@ function glassTune(id, v) {
   glassMat.trace.uTrace.value = d.trace;
   glassMat.trace.uBehind.value = d.behind;
   glassMat.trace.uGtDs.value = d.smooth;
-  if (glassBadge) glassBadge.material.userData.bump.value = d.bump;
+  if (glassBadge) {
+    const bu = glassBadge.material.userData;
+    bu.bump.value = d.bump;
+    bu.edge.value = d.edge;
+    bu.edgeK.value = d.edgeK;
+  }
 }
 const ui = initPage({ id: 'beer', bar: {
   choice: { label: 'Beer', value: beer.id, options: BEERS.map(b => ({ value: b.id, label: b.name })), onPick: v => { setBeer(v); live(); } },
