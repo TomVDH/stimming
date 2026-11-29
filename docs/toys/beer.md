@@ -21,7 +21,7 @@ Choice Beer (25 beers, a stepper). Actions Pour (P), Sip (S), Clear (C). Slider 
 
 ## How it works
 
-three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modules (`room.js`, `body.js`, `glass.js`, `vessel.js`, `util.js`); the scene and the pour model are in `index.html`. A full refactor is in work: bean `stimming-d4j8`. Three layers: the room behind (blurred), the inside of the glass (beer, fizz, head, stream), then the glass over it.
+three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modules (`room.js`, `body.js`, `glass.js`, `vessel.js`, `util.js`); the pour model is `model.js`, the slice solver `fluid.js`, the plume `plume.js`; the scene is in `index.html`. The refactor of 2026-11-28 is bean `stimming-d4j8`. Three layers: the room behind (blurred), the inside of the glass (beer, fizz, head, stream), then the glass over it.
 
 | Part | Source | Method |
 |---|---|---|
@@ -30,6 +30,8 @@ three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modu
 | Fizz | `body.js`, `FIZZ_VS`, `FIZZ_FS` | Instanced sprites placed from time alone: nucleation trains (height grows as age cubed), wall bubbles, the surge, pops and spray. Each bubble is a gas lens: a dark rim, a bright core, a key glint. |
 | Stream | `updateStream()` | A tube swept along the jet's parabola each frame, with three's physical transmission material. Capillary ripples run down it and grow into beads as it falls. |
 | Glass | `glass.js`, `glassMaterials()` | three's physical transmission, after Snow globe's dome: IOR 1.5, dispersion 0.3, a thin bowl shell and a solid foot and stem. It reflects a studio of softboxes (`buildEnv()`). An additive Fresnel rim shell lights the silhouette. The print and the gold rim band are a layer on the outer wall; the lacing is a layer on the inner wall. The wet wall is injected into the material (`wetWall()`): drops bend the normal, fog raises the roughness. |
+| Plume | `plume.js`, `body.js` (`PLUME_FS`) | The pour under the surface, after Ink Water. A 2-D grid fluid on the GPU in the jet's plane (96 cells wide; the gas grid is twice as fine): gas as dye, buoyancy, a curl-noise seed, vorticity, a pressure solve bounded by the glass wall, the bowl floor and the tilted surface. The jet drives gas down; it billows, rises and leaves into the head. A tap or a swirl seeds gas through the body. A card in the jet's plane draws it: milky billows with bright thin edges, and bubble cells that rise. It runs while the jet is on and for 6 s after. |
+| Surface line | `fluid.js` | A 2-D FLIP solver in the same slice (about 2,000 particles, 32 cells wide). It gives the beer's surface line across the glass, so the beer piles under the jet; the head's top rides it. It runs while something moves the beer and for 2.5 s after. |
 | Wet glass | `shared/glassrain.js`, `shared/wetglass.js` | The shared wet pane, wrapped round the outer wall in arc and height. Cold beer chills the wall below its level: fog first, then beads, then runs that slip down and wipe tracks (about 40 s). |
 | Table | `room.js`, `TABLE_FS` | Dark slate lit by the lamp behind and by a soft pool from the key softbox. Both cast the glass's shadow; the key's falls back and right, in frame. In it the beer focuses a bright amber line, narrowest about 2R past the axis; the head throws a dim shadow. |
 | Lacing | `glass.js`, `LACE` | A sip records the foam line. The glass draws a net of bubble walls there, with scallops and drips below; the films burst with age. Up to six rings. |
@@ -53,8 +55,13 @@ three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modu
 
 `docs/qa/beer/`: r00 before the pass; r01 mid-pour; r02 the full head; r03 wet glass and lacing after a sip; r04 375 x 812; r05 812 x 375; r06 reduced motion; r07 Kwak in its stand. Depth and table pass: r08 beer depth before and after; r09 the full glass with the table caustic; r10 after a sip; r11 375 x 812; r12 812 x 375; r13 reduced motion; r14 Kwak.
 
+Refactor (2026-11-28), before and after sheets: r15 rim shell; r16 print and lacing; r17 wet glass; r18 the pour model; r19 to r22 the slice solver and the plume; r23 pour, r24 after a sip, r25 375 x 812.
+
 ## Open
 
 - Brand names: Tom keeps the real beer names, prints and labels (2026-11-23).
 - The menu icon is thin: for the icon pass.
 - Not checked: a real phone, real touch, the sound by ear.
+- Not checked since the refactor: frame time (the table above is from before it), reduced motion, 812 x 375, idle sleep, beers other than Duvel, the gold rim band, the late runs on the wet glass.
+- The glass tilt is capped at 28°; the ritual angle is 45°. For Tom.
+- `beer/tracer.html`, the old ray tracer, is linked from nowhere. Delete it on Tom's word.

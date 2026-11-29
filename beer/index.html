@@ -535,17 +535,15 @@ function build() {
   glassMask.frustumCulled = false;
   glassMask.renderOrder = -5;
   mid.add(glassMask, glassBack, beerMesh, fizzMesh, foamMesh, streamMesh);
-  if (useFluid) {
-    // The plume card stands in the jet's plane and turns to the camera.
-    plumeCard = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-      vertexShader: PLUME_VS, fragmentShader: PLUME_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...INSIDE,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { ...U, uCardY: { value: 0 } },
-    }));
-    plumeCard.frustumCulled = false;
-    plumeCard.renderOrder = 2.5;
-    mid.add(plumeCard);
-  }
+  // The plume card stands in the jet's plane and turns to the camera.
+  plumeCard = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    vertexShader: PLUME_VS, fragmentShader: PLUME_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...INSIDE,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    uniforms: { ...U, uCardY: { value: 0 } },
+  }));
+  plumeCard.frustumCulled = false;
+  plumeCard.renderOrder = 2.5;
+  mid.add(plumeCard);
   // The stand draws in the middle layer (seen through the glass) and again in front of it.
   const wood = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.82, metalness: 0, envMap: liquid.envMap, envMapIntensity: 0.25 });
   stands.push(buildStand(wood), buildStand(wood));
@@ -703,16 +701,12 @@ function syncFill() {
   fill.post = clamp(model.gas / 15);
   fx.surge = clamp(model.gas / Math.max(model.liquid, 30) / 0.05);
 }
-// Probe 2, behind ?model=fluid: a live slice solver draws the surface line.
-const useFluid = new URLSearchParams(location.search).get('model') === 'fluid';
+// A slice solver draws the surface line; a grid fluid draws the plume under the jet.
 const slice = makeSlice();
-// A dev handle for the probe.
-if (useFluid) window.__beerFluid = { slice, model, get awake() { return sliceAwake; }, get bot() { return bot; }, get jv() { return _jv; } };
 let sliceAwake = 0, surfTex = null, floatLinear = false, plumeCard = null;
 // The plume: a grid fluid on the GPU, in the same slice.
 let plume = null, plumeAwake = 0, plumeStir = 0;
 function fluidStep(dt) {
-  if (!useFluid) return;
   const jetOn = bot.q > 0.4 && bot.landed;
   // The solver runs while something moves the beer, and a little after.
   if (jetOn || sip.beer > 0.05 || swirlLively() || pose.tilt > 0.01) sliceAwake = 2.5;
@@ -893,17 +887,15 @@ function setBeer(id) {
   const B = beer.bottle.outline ? beer.bottle : { ...beer.bottle, outline: bottleFromSizes(beer.bottle) };
   const gv = vesselProfile(G.outline, GMAX, G.ybot, () => G.wall);
   glass.load(gv);
-  if (useFluid) {
-    slice.fit(glass);
-    plume ??= makePlume(renderer, gTex, GMAX);
-    plume.fit(slice.xmax, slice.y0, slice.height);
-    U.uCloud.value = plume.texture;
-    U.uCloudK.value.set(slice.xmax, slice.y0, slice.height, 1);
-    plumeCard.geometry.dispose();
-    plumeCard.geometry = new THREE.PlaneGeometry(2 * slice.xmax, slice.height);
-    plumeCard.material.uniforms.uCardY.value = slice.y0 + slice.height / 2;
-    plumeCard.position.y = slice.y0 + slice.height / 2;
-  }
+  slice.fit(glass);
+  plume ??= makePlume(renderer, gTex, GMAX);
+  plume.fit(slice.xmax, slice.y0, slice.height);
+  U.uCloud.value = plume.texture;
+  U.uCloudK.value.set(slice.xmax, slice.y0, slice.height, 1);
+  plumeCard.geometry.dispose();
+  plumeCard.geometry = new THREE.PlaneGeometry(2 * slice.xmax, slice.height);
+  plumeCard.material.uniforms.uCardY.value = slice.y0 + slice.height / 2;
+  plumeCard.position.y = slice.y0 + slice.height / 2;
   const bv = vesselProfile(B.outline, BMAX, B.kind === 'champ' ? 1.8 : 0.6, ro => (ro < 1.7 ? 0.42 : 0.3));
   bottleV.load(bv);
   // The measured colour, as in photos: Duvel reads pale straw gold.
@@ -1186,8 +1178,8 @@ function render() {
   fu.uDome.value = Math.min(0.5, thick * 0.12) + fill.crown;
   // The jet lands at its parabola's end.
   // With the solver, its surface line shapes the head; the painted crater steps back.
-  fu.uHit.value.set(bot.aimG.x, bot.aimG.z, clamp(bot.q / 30) * clamp(thick / 0.6) * (useFluid ? 0.35 : 1));
-  fu.uMound.value = useFluid ? 0 : fx.mound;
+  fu.uHit.value.set(bot.aimG.x, bot.aimG.z, clamp(bot.q / 30) * clamp(thick / 0.6)  * 0.35);
+  fu.uMound.value = 0;
   fu.uSwirl.value.set(swirl.sx, swirl.sz);
   fu.uRock.value = (beer.rock || 0.2) * clamp(thick / 2.5) * (0.5 + 0.5 * Math.exp(-fill.age / beer.half));
   fu.uCoarse.value = Math.sqrt(fill.age / beer.half) * 0.6;
@@ -1242,7 +1234,7 @@ function render() {
 let raf = 0, last = 0, lastDraw = 0, visible = true, lastInput = performance.now(), pace = 1, ready = false;
 const live = () => { lastInput = performance.now(); wake(); };
 function wake() { if (!raf && visible && ready) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-const lively = () => (useFluid && (sliceAwake > 0 || plumeAwake > 0)) || pose.tilt > 1e-3 || swirlLively() || sip.beer > 0.05 || pour.on || pour.auto > 0 || pour.flow > 0.01 || fill.post > 0.02 || bot.lift > 0.001;
+const lively = () => sliceAwake > 0 || plumeAwake > 0 || pose.tilt > 1e-3 || swirlLively() || sip.beer > 0.05 || pour.on || pour.auto > 0 || pour.flow > 0.01 || fill.post > 0.02 || bot.lift > 0.001;
 function frame(now) {
   raf = 0;
   let again = true;
@@ -1317,7 +1309,7 @@ function up(e) {
     // A tap on the glass rings it and frees a burst of bubbles.
     if (e && e.type === 'pointerup' && was.moved < 8 && performance.now() - was.t < 260) {
       snd.ring(clamp((fill.vol + fill.foam * 0.3) / Math.max(fill.cap, 1)));
-      model.agitate(0.012); if (useFluid) { plumeStir = 0.12; plumeAwake = 6; }
+      model.agitate(0.012); plumeStir = 0.12; plumeAwake = 6;
     }
     live(); return;
   }

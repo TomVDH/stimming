@@ -1,14 +1,12 @@
 // @ts-check
-// Probe 2: a live 2-D FLIP solver in the vertical slice through the jet.
+// A live 2-D FLIP solver in the vertical slice through the jet.
 // Lengths in cm, time in s. The slice is the glass's x-y plane.
 // It gives the beer's surface line across the glass and a measure of churn.
-// The volumes stay with the pour model (model.js).
+// The volumes stay with the pour model (model.js); the plume is plume.js.
 
 const SOLID = 0, AIR = 1, FLUID = 2;
 // Particles per cell at rest, and the surface samples across the glass.
 const PPC = 4, NS = 48;
-// A mean bubble's rise speed through the beer (cm/s).
-const RISE = 5;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /** @typedef {{ ri: (y: number) => number, h: number, ybot: number }} Wall */
@@ -17,8 +15,6 @@ export function makeSlice() {
   let nx = 0, ny = 0, h = 0.25, x0 = 0, y0 = 0, np = 0, cap = 0;
   let u = new Float32Array(0), v = u, du = u, dv = u, pu = u, pv = u, s = u, dens = u;
   let type = new Uint8Array(0);
-  // The bubble cloud: gas share per cell, carried by the flow.
-  let gas = u, gas2 = u;
   let px = u, py = u, vx = u, vy = u;
   /** @type {Wall | null} */
   let wall = null;
@@ -28,7 +24,6 @@ export function makeSlice() {
     surface: new Float32Array(NS),   // height above the flat level (cm), across x
     xmax: 5,                         // the samples span -xmax to xmax
     energy: 0,                       // mean particle speed squared
-    cloud: new Float32Array(0),      // the bubble cloud, row by row, for a texture
     nx: 0, ny: 0, y0: 0, height: 1,
     get count() { return np; },
     // Build the grid for a glass.
@@ -45,8 +40,6 @@ export function makeSlice() {
       u = new Float32Array(n); v = new Float32Array(n); du = new Float32Array(n); dv = new Float32Array(n);
       pu = new Float32Array(n); pv = new Float32Array(n); s = new Float32Array(n); dens = new Float32Array(n);
       type = new Uint8Array(n);
-      gas = new Float32Array(n); gas2 = new Float32Array(n);
-      sl.cloud = new Float32Array(n);
       sl.nx = nx; sl.ny = ny; sl.y0 = y0; sl.height = ny * h;
       for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
         const x = x0 + (i + 0.5) * h, y = y0 + (j + 0.5) * h;
@@ -57,20 +50,7 @@ export function makeSlice() {
       px = new Float32Array(cap); py = new Float32Array(cap); vx = new Float32Array(cap); vy = new Float32Array(cap);
       sl.clear();
     },
-    clear() { np = 0; sl.surface.fill(0); sl.energy = 0; gas.fill(0); sl.cloud.fill(0); },
-    // The jet drives gas under the surface: at x, from top down by depth.
-    addGas(x, top, depth, amount) {
-      for (let i = 1; i < nx - 1; i++) {
-        const dx = x0 + (i + 0.5) * h - x;
-        if (Math.abs(dx) > 0.8) continue;
-        for (let j = 1; j < ny - 1; j++) {
-          const y = y0 + (j + 0.5) * h, c = i * ny + j;
-          if (wet(c) && y < top && y > top - depth) gas[c] = Math.min(gas[c] + amount * (1 - Math.abs(dx) / 0.8), 1);
-        }
-      }
-    },
-    // Stirring frees gas all through the beer.
-    seedGas(amount) { for (let c = 0; c < gas.length; c++) if (wet(c)) gas[c] = Math.min(gas[c] + amount, 1); },
+    clear() { np = 0; sl.surface.fill(0); sl.energy = 0; },
     // The slice's area below a level: the particle count aims for it.
     areaBelow(level) {
       if (!wall) return 0;
@@ -109,7 +89,6 @@ export function makeSlice() {
         solve(30);
         fromGrid(0.92);
       }
-      advectGas(dt);
       readSurface(dt);
     },
   };
@@ -244,29 +223,6 @@ export function makeSlice() {
         if (d > 0) pvel[k] = (1 - flip) * pic / d + flip * (pvel[k] + corr / d);
       }
     }
-  }
-
-  // Beer fills a cell by its density; a cell with no particle this step can still be wet.
-  const wet = c => s[c] !== 0 && dens[c] > 1;
-
-  // Carry the cloud with the flow, plus its own rise; it leaves at the surface.
-  function advectGas(dt) {
-    const at = (fx, fy) => {
-      const i0 = clamp(Math.floor(fx), 0, nx - 2), j0 = clamp(Math.floor(fy), 0, ny - 2), tx = clamp(fx - i0, 0, 1), ty = clamp(fy - j0, 0, 1);
-      const c = i0 * ny + j0;
-      return (gas[c] * (1 - tx) + gas[c + ny] * tx) * (1 - ty) + (gas[c + 1] * (1 - tx) + gas[c + ny + 1] * tx) * ty;
-    };
-    const out = Math.exp(-dt * 6);
-    for (let i = 1; i < nx - 1; i++) for (let j = 1; j < ny - 1; j++) {
-      const c = i * ny + j;
-      if (!wet(c)) { gas2[c] = 0; continue; }
-      const ux = 0.5 * (u[c] + u[c + ny]), uy = 0.5 * (v[c] + v[c + 1]) + RISE;
-      let g = at(i - ux * dt / h, j - uy * dt / h);
-      if (dens[c + 1] < 0.5 && s[c + 1] !== 0) g *= out;
-      gas2[c] = g;
-    }
-    const t = gas; gas = gas2; gas2 = t;
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) sl.cloud[j * nx + i] = gas[i * ny + j];
   }
 
   // The top of the fluid in each column, less the best straight line through it.

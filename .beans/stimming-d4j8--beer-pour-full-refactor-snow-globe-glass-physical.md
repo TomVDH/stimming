@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T05:55:17Z
+updated_at: 2026-11-29T06:34:57Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -16,5 +16,6 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] 3. Prints and lacing as decals; gold rim band restored, not yet checked on a beer that has one (Tom: "Yes, next stage"); sheet r16
 - [x] 4. Wet glass on the new material: normal bend, fog as roughness, drops as thick lenses (Tom: "Yes, start probe 1"); sheet r17; late runs not watched
 - [x] 5. Probe 1: formula pour model in beer/model.js (entrainment, CO2 store, bubble cloud, wet head with drainage, glugs); node test beer/model.test.mjs (Tom: "Yes, build probe 2"); sheet r18. Open: the 28 degree tilt cap, for Tom.
-- [ ] 6. Probe 2: live fluid solver behind ?model=fluid; Tom picks
-- [ ] 7. Docs, QA captures, summary
+- [x] 6. Probe 2: FLIP slice solver (surface line) plus a grid-fluid plume on the GPU after Ink Water (Tom: viscous first; then "take a cue from the ink drops"; then "Yes, make it default"). The flag is gone; sheets r19 to r25.
+- [x] 7. Toy doc, plan section, captures
+- [ ] Open, for Tom: frame time, reduced motion, 812 x 375, idle sleep, other beers, the gold rim band, late wet-glass runs; the 28 degree tilt cap; delete beer/tracer.html?
