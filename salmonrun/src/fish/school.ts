@@ -42,6 +42,10 @@ const cj = (x: number): number => (x + LENGTH / 2) / DX;
 const depthAt = (x: number, z: number): number => sample(field.at >= 0 ? field.h : bed.h0, ci(z), cj(x));
 const bedAt = (x: number, z: number): number => sample(bed.z, ci(z), cj(x));
 
+// Leap listeners; view/director cuts to a leap.
+const leapFns: ((x: number, y: number, z: number) => void)[] = [];
+export const onLeap = (fn: (x: number, y: number, z: number) => void): void => { leapFns.push(fn); };
+
 // Every fish; main.ts hands it to the Dev test hooks.
 export const fish: Fish[] = [];
 
@@ -137,6 +141,7 @@ function steer(f: Fish, dt: number): void {
       const d = f.x - sx0;
       if (d > 0.6 && d < 1.8 && Math.random() < dt / 25) {
         f.mode = 'jump';
+        for (const fn of leapFns) fn(f.x, f.y, f.z);
         f.vx = -1.7; f.vz *= 0.3; f.vy = 2.4 + Math.random() * 0.6;
         splash(f.x, f.z);
       }

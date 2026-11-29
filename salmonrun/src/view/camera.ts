@@ -1,27 +1,20 @@
 // Load order: view/tracers runs first.
 import './tracers.ts';
-import { CAM, camHooks, camera } from '../setup.ts';
-import type { CamKey } from '../setup.ts';
+import { camera } from '../setup.ts';
+import type { Shot } from '../keeper/shots.ts';
 
-let aspect = 1;
+// The camera at one shot; view/director picks the shot.
+export function setShot(s: Shot): void {
+  camera.position.set(s.eye[0], s.eye[1], s.eye[2]);
+  camera.lookAt(s.look[0], s.look[1], s.look[2]);
+  if (camera.fov !== s.fov) { camera.fov = s.fov; camera.updateProjectionMatrix(); }
+}
 
-export function applyCamera(a = aspect): void {
-  aspect = a;
-  camera.position.set(CAM.ex, CAM.ey, CAM.ez);
-  camera.lookAt(CAM.lx, CAM.ly, CAM.lz);
-  camera.fov = CAM.fov;
-  camera.aspect = aspect;
+// The canvas's aspect; main.ts calls it on resize.
+export function applyCamera(a: number): void {
+  camera.aspect = a;
   camera.updateProjectionMatrix();
 }
 
 // A redraw hook; loop.ts sets it.
 export const viewHooks: { draw?(): void } = {};
-
-camHooks.set = (key: CamKey, v: number) => { CAM[key] = v; applyCamera(); viewHooks.draw?.(); };
-// Copy gives the CAM line for setup.ts.
-camHooks.copy = () => {
-  const r = (v: number) => Math.round(v * 100) / 100;
-  const line = `export const CAM = { ${Object.entries(CAM).map(([k, v]) => `${k}: ${r(v)}`).join(', ')} };`;
-  void navigator.clipboard?.writeText(line).catch(() => {});
-  console.info(line);
-};

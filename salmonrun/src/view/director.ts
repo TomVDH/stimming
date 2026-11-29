@@ -1,0 +1,119 @@
+// Load order: play/year runs first.
+import '../play/year.ts';
+import { reduced } from '../../../shared/stim.js';
+import { camHooks } from '../setup.ts';
+import type { CamKey } from '../setup.ts';
+import { SHOTS, blend, shotFor } from '../keeper/shots.ts';
+import type { Shot, ShotId } from '../keeper/shots.ts';
+import type { YearState } from '../keeper/year.ts';
+import { fish, onLeap } from '../fish/school.ts';
+import { year } from '../play/year.ts';
+import { setShot, viewHooks } from './camera.ts';
+
+// A move between shots lasts this many seconds.
+const MOVE = 3.5;
+// A leap cut holds this long, at most once a minute.
+const LEAP_HOLD = 4000;
+const LEAP_GAP = 60000;
+// The follow shot's aim settles over about this many seconds.
+const FOLLOW_EASE = 2;
+// Fish are counted in squares this many metres wide to find the densest group.
+const BIN = 3;
+
+const copy = (s: Shot): Shot => ({ eye: [...s.eye], look: [...s.look], fov: s.fov });
+let want: ShotId = shotFor(year.at());
+let from = copy(SHOTS[want]);
+let cur = copy(SHOTS[want]);
+let k = 1;
+// The Dev rows edit this shot and hold the camera on it; null runs the director.
+let editing: ShotId | null = null;
+
+// The follow shot aims at the densest group of fish.
+const focus: [number, number, number] = [...SHOTS.follow.look];
+function densest(): [number, number] | null {
+  const bins = new Map<string, { n: number; x: number; z: number }>();
+  for (const f of fish) {
+    if (f.mode === 'jump') continue;
+    const key = `${Math.floor(f.x / BIN)},${Math.floor(f.z / BIN)}`;
+    const b = bins.get(key) ?? { n: 0, x: 0, z: 0 };
+    b.n++; b.x += f.x; b.z += f.z;
+    bins.set(key, b);
+  }
+  let best: { n: number; x: number; z: number } | null = null;
+  for (const b of bins.values()) if (!best || b.n > best.n) best = b;
+  return best ? [best.x / best.n, best.z / best.n] : null;
+}
+
+// A leap cut: aimed at the fish as it leaves the water.
+let leapAt: [number, number, number] | null = null;
+let leapUntil = 0, lastLeap = -Infinity;
+onLeap((x, y, z) => {
+  const now = performance.now();
+  if (reduced() || now - lastLeap < LEAP_GAP || want === 'plan') return;
+  lastLeap = now;
+  leapUntil = now + LEAP_HOLD;
+  leapAt = [x, y, z];
+});
+
+// The shot an id asks for now; follow and leap move with the fish.
+const offset = (s: Shot, at: number[]): Shot => ({
+  eye: [at[0] + s.eye[0] - s.look[0], at[1] + s.eye[1] - s.look[1], at[2] + s.eye[2] - s.look[2]],
+  look: [at[0], at[1], at[2]],
+  fov: s.fov,
+});
+function target(id: ShotId): Shot {
+  if (id === 'follow') return offset(SHOTS.follow, focus);
+  if (id === 'leap' && leapAt) return offset(SHOTS.leap, leapAt);
+  return SHOTS[id];
+}
+
+// dt: real seconds since the last frame.
+export function aimCamera(s: YearState, dt: number): void {
+  if (editing) { setShot(SHOTS[editing]); return; }
+  const c = densest();
+  if (c) {
+    const e = Math.min(1, dt / FOLLOW_EASE);
+    focus[0] += (c[0] - focus[0]) * e;
+    focus[2] += (c[1] - focus[2]) * e;
+  }
+  const id: ShotId = performance.now() < leapUntil ? 'leap' : shotFor(s);
+  if (id !== want) {
+    from = copy(cur);
+    // A leap cuts in; every other change moves.
+    k = id === 'leap' ? 1 : 0;
+    want = id;
+  }
+  k = reduced() ? 1 : Math.min(1, k + dt / MOVE);
+  cur = blend(from, target(want), k);
+  setShot(cur);
+}
+
+/* ---------- Dev: edit one shot at a time ---------- */
+const AXES: Record<CamKey, (s: Shot, v: number) => void> = {
+  ex: (s, v) => { s.eye[0] = v; }, ey: (s, v) => { s.eye[1] = v; }, ez: (s, v) => { s.eye[2] = v; },
+  lx: (s, v) => { s.look[0] = v; }, ly: (s, v) => { s.look[1] = v; }, lz: (s, v) => { s.look[2] = v; },
+  fov: (s, v) => { s.fov = v; },
+};
+camHooks.shot = (id: string) => {
+  editing = id === 'auto' ? null : (id as ShotId);
+  if (editing) setShot(SHOTS[editing]);
+  viewHooks.draw?.();
+};
+camHooks.set = (key: CamKey, v: number) => {
+  const id = editing ?? want;
+  AXES[key](SHOTS[id], v);
+  editing = id;
+  setShot(SHOTS[id]);
+  viewHooks.draw?.();
+};
+// Copy gives the shot's line for keeper/shots.ts.
+camHooks.copy = () => {
+  const id = editing ?? want;
+  const s = SHOTS[id];
+  const r = (v: number) => Math.round(v * 100) / 100;
+  const line = `${id}: { eye: [${s.eye.map(r).join(', ')}], look: [${s.look.map(r).join(', ')}], fov: ${r(s.fov)} },`;
+  void navigator.clipboard?.writeText(line).catch(() => {});
+  console.info(line);
+};
+
+setShot(cur);

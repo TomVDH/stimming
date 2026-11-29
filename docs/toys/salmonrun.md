@@ -37,8 +37,9 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | 2 | Water look: tannin depth, surface, foam, reflection | Built |
 | 3 | Fish: the school and its behaviour | Built |
 | 4 | Bank and forest; then the fine fluid and foam | Built |
-| 5 | Year clock: seasons, flow schedule, season light, Next season | Built; awaits Tom's look |
-| 6 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
+| 5 | Year clock: seasons, flow schedule, season light, Next season | Built |
+| 6 | Camera director: a shot per season, eased moves, a leap cut | Built; awaits Tom's look |
+| 7 to 13 | The rest of the stream keeper's year | Planned: [salmonrun-keeper.md](../plans/salmonrun-keeper.md), build plan [salmonrun-keeper-build.md](../plans/salmonrun-keeper-build.md) |
 
 ## Controls
 
@@ -49,7 +50,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | Bottom right (slider) | None |
 | Key strip | None |
 | Settings | None |
-| Dev (`?dev`) | Model: View (Scene, Depth, Speed, Froude), Mesh, Tracers, Discharge (holds until the next season). Camera: eye and look xyz, lens, Copy. |
+| Dev (`?dev`) | Model: View (Scene, Depth, Speed, Froude), Mesh, Tracers, Discharge (holds until the next season). Camera: Shot (auto, or one shot to edit and hold), eye and look xyz, lens, Copy of the shot's line. |
 
 | Gesture | Does |
 |---|---|
@@ -110,6 +111,21 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 | Spring | 1.5, easing to 0.6 at the end | 8.5 h, weather 0.15 |
 
 Flood check, 2026-11-29: the solve peaked at 6.9 m³/s; the grid's side columns stayed dry; the widest wet row was 9.75 m.
+
+## Camera
+
+`keeper/shots.ts` (tested in `tests/salmonrun-shots.test.mjs`) holds six shots and picks one per moment; `view/director.ts` eases between them over 3.5 s.
+
+| Shot | When | Aim |
+|---|---|---|
+| plan | Summer | High over the lower step, near top-down |
+| follow | Fall | On the bank; follows the densest 3 m square of fish, settling over 2 s |
+| leap | Fall, when a fish leaps; at most once a minute, for 4 s | Low beside the fish; cuts in, eases out |
+| wide | Winter | High and wide over the flood and the forest |
+| gravel | Spring, first half | Close at the gravel (stage 11 takes it under water) |
+| shallows | Spring, second half | Low over the shallows |
+
+Reduced motion: cuts instead of moves, and no leap cut.
 
 ## Flow solve
 

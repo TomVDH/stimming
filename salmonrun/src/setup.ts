@@ -2,13 +2,13 @@ import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { initPage, pageReady, stage } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 
-// The first camera: on the near bank, above the water.
+// The Dev camera rows edit one shot of keeper/shots.ts at a time.
 // eye and look are world metres; x runs downstream, y up, z to the viewer.
-export const CAM = { ex: -4.5, ey: 6.5, ez: 8.5, lx: -4, ly: 0.3, lz: -1.5, fov: 50 };
+const CAM = { ex: -4.5, ey: 6.5, ez: 8.5, lx: -4, ly: 0.3, lz: -1.5, fov: 50 };
 export type CamKey = keyof typeof CAM;
 
 // The Dev rows' hooks; view/camera, view/model and loop.ts fill them.
-export const camHooks: { set?(key: CamKey, v: number): void; copy?(): void } = {};
+export const camHooks: { set?(key: CamKey, v: number): void; copy?(): void; shot?(id: string): void } = {};
 // The bar's way into the year; loop.ts fills it.
 export const yearHooks: { next?(): void } = {};
 export const modelHooks: { view?(v: string): void; mesh?(on: boolean): void; tracers?(on: boolean): void; flow?(q: number): void } = {};
@@ -33,6 +33,9 @@ export const ui = initPage({
       { type: 'toggle', id: 'model-mesh', group: 'Model', label: 'Mesh', value: false, onToggle: (on: boolean) => modelHooks.mesh?.(on) },
       { type: 'toggle', id: 'model-tracers', group: 'Model', label: 'Tracers', value: false, onToggle: (on: boolean) => modelHooks.tracers?.(on) },
       { type: 'slider', id: 'model-flow', group: 'Model', label: 'Discharge (m³/s)', min: 0.25, max: 8, step: 0.25, value: FLOW, onInput: (v: number) => modelHooks.flow?.(v) },
+      { type: 'choice', id: 'cam-shot', group: 'Camera', label: 'Shot', display: 'stepper', value: 'auto',
+        options: ['auto', 'plan', 'follow', 'leap', 'wide', 'gravel', 'shallows'].map(v => ({ value: v, label: v })),
+        onPick: (v: string) => camHooks.shot?.(v) },
       camRow('ex', 'Eye downstream', -24, 24, 0.1),
       camRow('ey', 'Eye up', 0.3, 12, 0.05),
       camRow('ez', 'Eye toward you', -12, 16, 0.1),
@@ -40,7 +43,7 @@ export const ui = initPage({
       camRow('ly', 'Look up', -2, 4, 0.05),
       camRow('lz', 'Look toward you', -12, 12, 0.1),
       camRow('fov', 'Lens (fov)', 15, 80, 0.5),
-      { type: 'button', id: 'cam-copy', group: 'Camera', label: 'Camera line', text: 'Copy', onClick: () => camHooks.copy?.() },
+      { type: 'button', id: 'cam-copy', group: 'Camera', label: 'Shot line', text: 'Copy', onClick: () => camHooks.copy?.() },
     ],
     help: [
       ['click', 'Touch the water'],

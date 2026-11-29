@@ -1,10 +1,11 @@
-// Load order: play/year runs first.
-import './play/year.ts';
+// Load order: view/director runs first.
+import './view/director.ts';
 import { reduced, whenVisible } from '../../shared/stim.js';
 import { modelHooks, stageEl, yearHooks } from './setup.ts';
 import { DT, simTime, step } from './sim/solve.ts';
 import { stepFine } from './sim/fine.ts';
 import { holdFlow, nextSeason, stepYear } from './play/year.ts';
+import { aimCamera } from './view/director.ts';
 import { drawScene } from './water/surface.ts';
 import { stepFish } from './fish/school.ts';
 import { stepFoam } from './water/foam.ts';
@@ -59,7 +60,9 @@ function frame(t: number): void {
     carry = Math.min(carry - n, 1);
     step(n);
     stepFine(n * DT);
-    stepYear(n * DT);
+    const ys = stepYear(n * DT);
+    // The camera moves in real time, even while the flow eases to sleep.
+    aimCamera(ys, dt);
     stepFish(n * DT);
     stepFoam(n * DT);
     stepTracers(n * DT);
