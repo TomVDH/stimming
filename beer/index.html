@@ -95,7 +95,7 @@ import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
 const FIRST = ['duvel', 'kwak', 'averbode'];
 const BEERS = [...FIRST.map(id => ALL_BEERS.find(b => b.id === id)), ...ALL_BEERS.filter(b => !FIRST.includes(b.id))];
 // The tray holds the detailed beers; the list grows to five, one beer at a time.
-const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue'];
+const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak'];
 
 const stage = document.getElementById('stage');
 
@@ -495,10 +495,8 @@ const LOGOS = {
   'westmalle-tripel': { col: '#FFFFFF', rgb: true, w: 8.5, at: 0.62, img: './tex/westmalle-crest.webp' },
   // Chimay's gold shield, cut from its label.
   'chimay-blue': { col: '#FFFFFF', rgb: true, w: 10, at: 0.6, img: './tex/chimay-crest.webp' },
-  kwak: { col: '#F4F1EA', w: 6.2, at: 0.8, draw(c) {
-    c.font = 'italic 700 150px "Snell Roundhand", "Brush Script MT", Georgia, serif'; c.fillText('Pauwel Kwak', 512, 235);
-    c.lineWidth = 7; c.beginPath(); c.moveTo(150, 345); c.bezierCurveTo(380, 395, 640, 300, 880, 350); c.stroke();
-  } },
+  // Kwak: the real Pauwel Kwak signature, cut from the label.
+  kwak: { col: '#F4F1EA', w: 6.2, at: 0.8, img: './tex/kwak-signature.webp' },
   averbode: { col: '#565C62', w: 5.2, at: 0.66, draw(c) {
     // A four-point compass star over the name.
     c.save(); c.translate(512, 120); c.lineWidth = 8;
@@ -537,6 +535,8 @@ const LABEL_ART = {
   'westmalle-tripel': { front: './tex/westmalle-label-front.webp', neck: false },
   // Chimay Blue: the arched blue label, unrolled from a Commons photo.
   'chimay-blue': { front: './tex/chimay-label-front.webp', neck: false },
+  // Kwak: two Commons photos joined; the neck label is its own picture.
+  kwak: { front: './tex/kwak-label-front.webp', neck: './tex/kwak-label-neck.webp', neckU: 0.415, bg: '#3a0c0c' },
 };
 function drawLabel(b) {
   const c = labCanvas.getContext('2d'), W = 1024, H = 512, L = b.label;
@@ -558,12 +558,14 @@ function drawLabel(b) {
   if (art) {
     // The real labels: the front faces the camera (u 0.5), the back sits opposite.
     if (!art.pics) {
-      art.pics = [art.front, art.back].map(src => { const im = new Image(); if (!src) return im; im.onload = () => { if (beer === b) drawLabel(b); }; im.src = src; return im; });
+      art.pics = [art.front, art.back, typeof art.neck === 'string' ? art.neck : null].map(src => { const im = new Image(); if (!src) return im; im.onload = () => { if (beer === b) drawLabel(b); }; im.src = src; return im; });
     }
-    const [fr, bk] = art.pics;
+    const [fr, bk, nk] = art.pics;
     // Canvas px per cm: across, the bottle's circumference; down, the label band.
     const circ = 2 * Math.PI * (b.bottle.r || 3.4), labH = b.bottle.lab[1] - b.bottle.lab[0];
     const kx = W / circ, ky = bh / labH, gap = 16;
+    // A wrap-around label paints its ground colour all round first.
+    if (art.bg) { c.fillStyle = art.bg; c.fillRect(0, top, W, bh); }
     if (fr.complete && fr.naturalWidth) {
       const hh = bh * 0.94, ww = hh / ky * (fr.naturalWidth / fr.naturalHeight) * kx;
       c.drawImage(fr, W / 2 - ww / 2, top + (bh - hh) / 2, ww, hh);
@@ -618,6 +620,13 @@ function drawLabel(b) {
   }
   // The neck band.
   if (art?.neck === false) { uploadLabel(labCanvas); return; }
+  // A neck label picture fills the neck band across neckU of the turn.
+  if (art && typeof art.neck === 'string') {
+    const nk = art.pics[2];
+    if (nk.naturalWidth) c.drawImage(nk, W / 2 - art.neckU * W / 2, H * 0.01, art.neckU * W, H * 0.24);
+    uploadLabel(labCanvas);
+    return;
+  }
   c.fillStyle = L.shape === 'printed' ? acc : acc === ink ? bg : acc;
   c.fillRect(W * 0.28, 0, W * 0.44, H * 0.26);
   c.textBaseline = 'middle';

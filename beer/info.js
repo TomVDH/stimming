@@ -90,6 +90,32 @@ const INFO = {
     sources: [['Chimay Brewery', 'https://en.wikipedia.org/wiki/Chimay_Brewery'], ['Chimay (bier)', 'https://nl.wikipedia.org/wiki/Chimay_(bier)']],
     mark: 'Chimay is a trademark of Bières de Chimay. A fan’s tribute, with love from Belgium.',
   },
+  kwak: {
+    logo: './tex/kwak-band.webp', pic: true, name: 'Pauwel Kwak',
+    red: '#b3191e', cream: '#f6ecd6', head: '#e0b45a',
+    type: ['Belgian strong amber ale', 'Amber speciaalbier'],
+    rows: [['Strength', '8.4% vol'], ['Colour', 'Amber'], ['Brewery', 'Bosteels, Buggenhout'], ['Brand', 'Registered 1980'], ['Glass', 'The coachman’s glass']],
+    sections: [
+      { head: ['The beer', 'Het bier'], text: [
+        'Pauwel Kwak is a strong amber ale of 8.4 percent, top-fermented, with a light malty aroma and a fruity finish. It is filtered before it is bottled.',
+        'The brand was registered in 1980 and came on the market soon after. It is said to be named after Pauwel Kwak, an innkeeper and brewer of long ago.',
+      ] },
+      { head: ['The pour', 'Het inschenken'], text: [
+        'Here the bottle comes in with its gold cap on. Lever it off and pour straight down into the tall glass in its wooden stand, under a head of about two and a half centimetres.',
+      ] },
+      { head: ['The glass', 'Het glas'], text: [
+        'The story goes that Pauwel Kwak kept the coaching inn De Hoorn in Dendermonde, and made a glass that coachmen could hang in a clamp on the coach. The round, heavy bulb kept it upright.',
+        'In truth the beer and the glass came out together in the 1980s. Glasses like it are older: the yard glass of 17th or 18th century Britain, passed from hand to hand in drinking games. When air reaches the bulb, the beer rushes out all at once.',
+        'The glass mattered so much to the brand that Bosteels took a small Walloon brewer to court over another glass in a wooden stand.',
+      ] },
+      { head: ['The brewery', 'De brouwerij'], text: [
+        'Evarist Bosteels founded the brewery in Buggenhout, East Flanders, in 1791, and seven generations of the family ran it. AB InBev bought it in 2016; the brewing stayed in Buggenhout.',
+        'It also brews Tripel Karmeliet and DeuS.',
+      ] },
+    ],
+    sources: [['Bosteels Brewery', 'https://en.wikipedia.org/wiki/Bosteels_Brewery'], ['Pauwel Kwak', 'https://nl.wikipedia.org/wiki/Pauwel_Kwak'], ['Brouwerij Bosteels', 'https://nl.wikipedia.org/wiki/Brouwerij_Bosteels']],
+    mark: 'Pauwel Kwak is a trademark of Brouwerij Bosteels (AB InBev). A fan’s tribute, with love from Belgium.',
+  },
 };
 
 const CSS = `
