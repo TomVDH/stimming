@@ -44,6 +44,7 @@ const STYLE = `
 /* Opacity, not visibility: the keys can still reach them. */
 .ic-cell .acts { opacity: 0; }
 .ic-cell:is(:hover, :focus-within) .acts, .ic-cell .acts:is(:has([aria-pressed="true"]), :has(.ask)), .showcut .ic-cell .acts { opacity: 1; }
+@media (hover: none) { .ic-cell .acts { opacity: 1; } }
 `;
 
 // Inside a round's frame: only this toy's cards, in one row, on no ground.
@@ -73,6 +74,7 @@ body.every > :not(#every) { display: none !important; }
 body.showcut .pick2.cut { display: grid; opacity: 0.35; }
 .pick2 .acts { opacity: 0; }
 .pick2:is(:hover, :focus-within) .acts, .pick2 .acts:is(:has([aria-pressed="true"]), :has(.ask)), body.showcut .pick2 .acts { opacity: 1; }
+@media (hover: none) { .pick2 .acts { opacity: 1; } }
 .pick2 .pk { position: absolute; right: -2px; top: -2px; z-index: 3; padding: 4px 6px; background: var(--hub-ink, #fff); color: oklch(0.16 0.012 275); font: 800 10px/1 "Iosevka Term Slab", monospace; letter-spacing: 0.08em; text-transform: uppercase; }
 `;
 

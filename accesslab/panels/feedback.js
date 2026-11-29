@@ -80,6 +80,10 @@ const STYLE = `
 .inv .area > .flag { justify-self: start; }
 .inv .area > .flag[data-ok="false"] { color: var(--flag); }
 .inv .area > .add { display: flex; gap: 2px; }
+/* + Bug and + Idea show on hover or focus; a touch screen shows them always. */
+.inv .area > .add { opacity: 0; }
+.inv .area:is(:hover, :focus-within) > .add { opacity: 1; }
+@media (hover: none) { .inv .area > .add { opacity: 1; } }
 .inv .area > .items { grid-column: 2 / -1; display: grid; gap: 6px; }
 .inv .area > .items:empty { display: none; }
 .inv .item { display: grid; grid-template-columns: 70px 84px minmax(0, 1fr) 30px; gap: 6px; }
@@ -612,7 +616,7 @@ function renderForm() {
     items.className = 'items';
     rec.findings.forEach((/** @type {any} */ f, /** @type {number} */ i) => { if (f.area === a) items.append(item('bug', f, rec.findings, i)); });
     rec.expansions.forEach((/** @type {any} */ x, /** @type {number} */ i) => { if (x.area === a) items.append(item('idea', x, rec.expansions, i)); });
-    box.append(flag, text(rec.areas[a].notes, `${a} notes`, v => { rec.areas[a].notes = v; }), add, items);
+    box.append(flag, text(rec.areas[a].notes, '', v => { rec.areas[a].notes = v; }), add, items);
     return box;
   }));
 
