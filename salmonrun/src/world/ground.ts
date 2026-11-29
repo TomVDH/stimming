@@ -4,7 +4,9 @@ import {
   BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshStandardMaterial,
 } from 'three';
 import { onLeave, scene } from '../setup.ts';
-import { DX, LENGTH, NX, NY, WIDTH, valley } from '../sim/bed.ts';
+import { createNoise2D } from 'simplex-noise';
+import { DX, LENGTH, NX, NY, WIDTH, outerHeight, valley } from '../sim/bed.ts';
+import { detailed } from './detail.ts';
 import { bed } from '../sim/solve.ts';
 
 // World axes: x runs downstream, y up, z toward the near bank.
@@ -30,29 +32,66 @@ export function gridIndex(): BufferAttribute {
   return new BufferAttribute(idx, 1);
 }
 
-scene.fog = new Fog(0x2a332c, 30, 70);
+// A grey-green forest haze.
+scene.fog = new Fog(0x36413a, 14, 62);
 
-// Overcast coastal light: a soft sky and a weak sun.
-const hemi = new HemisphereLight(0xb9c6c0, 0x2c3324, 1.6);
-export const SUN = new DirectionalLight(0xfff1dc, 1.4);
+// Overcast coastal light under a high canopy: a soft sky and a weak sun.
+const hemi = new HemisphereLight(0xb4c2b8, 0x2a3122, 1.5);
+export const SUN = new DirectionalLight(0xfff1dc, 1.2);
 SUN.position.set(-8, 14, -6);
 scene.add(hemi, SUN);
+
+const noise = createNoise2D(() => 0.37);
+const gravel = new Color(0x7d7060), stone = new Color(0x5e5c54), mud = new Color(0x3a3024);
+const moss = new Color(0x4d6a26), deepMoss = new Color(0x34501c), duff = new Color(0x5a4532), litter = new Color(0x6b4e30);
+const c = new Color(), t = new Color();
+
+// The ground colour at a point; xs, ys in grid metres, b the height.
+// sub: the first water depth there; rock: the boulder share.
+function groundColour(xs: number, ys: number, b: number, sub: number, rock: number): Color {
+  const n = 0.5 + 0.5 * noise(xs * 0.35, ys * 0.35), m = 0.5 + 0.5 * noise(xs * 1.7 + 9, ys * 1.7);
+  const above = b - (valley(ys) - 0.14);
+  if (sub > 0) {
+    // Gravel in the shallows; darker in the pools.
+    c.copy(gravel).lerp(mud, Math.min(1, sub * 1.2) * 0.6 + 0.2 * m);
+  } else {
+    // Moss near the water and in the hollows; needle duff up the bank.
+    c.copy(moss).lerp(deepMoss, m);
+    t.copy(duff).lerp(litter, m);
+    c.lerp(t, Math.min(1, Math.max(0, (above - 0.6) * 0.9 + (n - 0.5) * 1.2)));
+    // The splash line: dark wet mud just above the water.
+    c.lerp(mud, Math.max(0, 1 - above / 0.22) * 0.85);
+  }
+  // Boulders are grey; dry ones carry a moss cap.
+  if (rock > 0.05) {
+    t.copy(stone).lerp(moss, sub > 0 ? 0 : 0.45 * m);
+    c.lerp(t, Math.min(1, rock * 1.4));
+  }
+  return c;
+}
+
+const GROUND_COLOUR = `
+float g = dFbm(P.xz * 2.2);
+diffuseColor.rgb *= 0.72 + 0.56 * g;
+// Fine moss and grit grain.
+diffuseColor.rgb *= 0.88 + 0.24 * dNoise(P.xz * 23.0);`;
+const GROUND_HEIGHT = '0.012 * dFbm(P.xz * 9.0) + 0.004 * dNoise(P.xz * 37.0)';
+
+export function groundMaterial(): MeshStandardMaterial {
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  detailed(m, 'world', GROUND_COLOUR, GROUND_HEIGHT);
+  return m;
+}
 
 /* ---------- the bed: gravel in the channel, moss on the banks ---------- */
 const pos = new Float32Array(NX * NY * 3);
 const col = new Float32Array(NX * NY * 3);
-const gravel = new Color(0x8a7b66), wetRock = new Color(0x4a4136), moss = new Color(0x5f7040), duff = new Color(0x55493a);
-const c = new Color();
 for (let j = 0; j < NY; j++) {
   for (let i = 0; i < NX; i++) {
     const k = j * NX + i;
     pos.set([worldX(j), bed.z[k], worldZ(i)], k * 3);
-    // Wet cells and the splash line are gravel; the bank above is moss.
-    const wet = bed.h0[k];
-    if (wet > 0) c.copy(gravel).lerp(wetRock, Math.min(1, wet * 1.5));
-    // Low bank is moss; the higher bank turns to dry duff.
-    else c.copy(moss).lerp(duff, Math.min(1, Math.max(0, (bed.z[k] - valley((j + 0.5) * DX) - 0.5) * 1.2)));
-    col.set([c.r, c.g, c.b], k * 3);
+    const g = groundColour((i + 0.5) * DX, (j + 0.5) * DX, bed.z[k], bed.h0[k], bed.rock[k]);
+    col.set([g.r, g.g, g.b], k * 3);
   }
 }
 const geo = new BufferGeometry();
@@ -60,7 +99,53 @@ geo.setAttribute('position', new BufferAttribute(pos, 3));
 geo.setAttribute('color', new BufferAttribute(col, 3));
 geo.setIndex(gridIndex());
 geo.computeVertexNormals();
-export const ground = new Mesh(geo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }));
+export const ground = new Mesh(geo, groundMaterial());
 scene.add(ground);
 
-onLeave(() => { geo.dispose(); (ground.material as MeshStandardMaterial).dispose(); });
+/* ---------- the valley past the grid ---------- */
+// A coarse skirt carries the valley sides and the reach beyond into the haze.
+// Inside the grid it drops 3 m, so it never covers the bed or the water.
+const SKIRT = 120, CELL = 1;
+const sn = SKIRT / CELL + 1;
+const spos = new Float32Array(sn * sn * 3), scol = new Float32Array(sn * sn * 3);
+const sidx: number[] = [];
+for (let r = 0; r < sn; r++) {
+  for (let q = 0; q < sn; q++) {
+    const x = -SKIRT / 2 + q * CELL, z = -SKIRT / 2 + r * CELL;
+    const xs = z + WIDTH / 2, ys = x + LENGTH / 2;
+    const inside = Math.min(xs, WIDTH - xs, ys, LENGTH - ys);
+    const b = outerHeight(xs, ys) - 3 * Math.min(1, Math.max(0, inside - 0.6));
+    const k = r * sn + q;
+    spos.set([x, b, z], k * 3);
+    const g = groundColour(xs, ys, b + 1, 0, 0);
+    scol.set([g.r, g.g, g.b], k * 3);
+    if (r < sn - 1 && q < sn - 1) sidx.push(k, k + sn, k + 1, k + 1, k + sn, k + sn + 1);
+  }
+}
+const sgeo = new BufferGeometry();
+sgeo.setAttribute('position', new BufferAttribute(spos, 3));
+sgeo.setAttribute('color', new BufferAttribute(scol, 3));
+sgeo.setIndex(sidx);
+sgeo.computeVertexNormals();
+export const skirt = new Mesh(sgeo, groundMaterial());
+scene.add(skirt);
+
+onLeave(() => {
+  geo.dispose(); (ground.material as MeshStandardMaterial).dispose();
+  sgeo.dispose(); (skirt.material as MeshStandardMaterial).dispose();
+});
+
+// The ground height at a world point: the bed inside the grid, the skirt past it.
+export function groundAt(x: number, z: number): number {
+  const xs = z + WIDTH / 2, ys = x + LENGTH / 2;
+  if (xs < 0 || xs > WIDTH || ys < 0 || ys > LENGTH) return outerHeight(xs, ys);
+  const i = Math.min(NX - 1, Math.floor(xs / DX)), j = Math.min(NY - 1, Math.floor(ys / DX));
+  return bed.z[j * NX + i];
+}
+
+// The first water depth at a world point; zero past the grid.
+export function wetAt(x: number, z: number): number {
+  const xs = z + WIDTH / 2, ys = x + LENGTH / 2;
+  if (xs < 0 || xs > WIDTH || ys < 0 || ys > LENGTH) return 0;
+  return bed.h0[Math.min(NY - 1, Math.floor(ys / DX)) * NX + Math.min(NX - 1, Math.floor(xs / DX))];
+}

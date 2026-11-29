@@ -17,10 +17,12 @@ export interface Bed {
   h0: Float32Array;
   // The inflow weight per cell; its sum times DX squared is 1.
   src: Float32Array;
+  // How much of each cell is boulder, 0 to 1.
+  rock: Float32Array;
 }
 
 // A small seeded generator, so each load builds the same creek.
-function mulberry(seed: number): () => number {
+export function mulberry(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -51,6 +53,14 @@ export function valley(y: number): number {
   return z;
 }
 
+// The bank and valley side at a point in grid metres, without the channel.
+// Past the grid's side edges the valley wall climbs steeply.
+export function outerHeight(xs: number, ys: number): number {
+  const a = Math.abs(xs - centre(ys)) / halfWidth(ys);
+  const out = Math.max(0, Math.abs(xs - WIDTH / 2) - WIDTH / 2);
+  return valley(ys) + 0.9 * smooth(1, 1.6, a) + 0.25 * Math.max(0, a - 1) + 0.45 * Math.pow(out, 1.25);
+}
+
 export function buildBed(seed = 7): Bed {
   const rnd = mulberry(seed);
   const noise = createNoise2D(rnd);
@@ -65,6 +75,7 @@ export function buildBed(seed = 7): Bed {
   const z = new Float32Array(NX * NY);
   const h0 = new Float32Array(NX * NY);
   const src = new Float32Array(NX * NY);
+  const rock = new Float32Array(NX * NY);
   let srcCells = 0;
   for (let j = 0; j < NY; j++) {
     const y = (j + 0.5) * DX;
@@ -93,13 +104,15 @@ export function buildBed(seed = 7): Bed {
         // A plunge pool lies below each step.
         b -= 0.25 * Math.exp(-((y - s - 1.4) ** 2) / 1.2) * Math.max(0, 1 - a * a);
       }
+      let stone = 0;
       for (const r of rocks) {
         const q = ((x - r.x) ** 2 + (y - r.y) ** 2) / (r.r * r.r);
-        if (q < 6) b += r.h * Math.exp(-q * 1.6);
+        if (q < 6) { b += r.h * Math.exp(-q * 1.6); stone = Math.max(stone, Math.exp(-q * 0.9)); }
       }
       b += 0.05 * noise(x * 0.8, y * 0.8) + 0.018 * noise(x * 3.1, y * 3.1);
       const k = j * NX + i;
       z[k] = b;
+      rock[k] = stone;
       // The first water surface lies below the bank foot.
       h0[k] = a < 1.25 ? Math.max(0, base - 0.14 - b) : 0;
       // The inflow enters the wet cells of the first rows.
@@ -108,5 +121,5 @@ export function buildBed(seed = 7): Bed {
   }
   const w = 1 / (srcCells * DX * DX);
   for (let k = 0; k < src.length; k++) src[k] *= w;
-  return { z, h0, src };
+  return { z, h0, src, rock };
 }

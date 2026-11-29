@@ -35,8 +35,8 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 |---|---|---|
 | 1 | Scaffold, bed, flow solve, Dev model views, camera rows | Built |
 | 2 | Water look: tannin depth, surface, foam, reflection | Built |
-| 3 | Fish: the school and its behaviour | Built; awaits Tom's look |
-| 4 | Bank and forest | |
+| 3 | Fish: the school and its behaviour | Built |
+| 4 | Bank and forest | Built; awaits Tom's look |
 | 5 | Day and weather; rain raises the flow | |
 | 6 | Bear | |
 | 7 | Access fields, reduced motion, size check | |
@@ -68,7 +68,7 @@ A 2D shallow-water solve, as in a river model, drives the water and the fish.
 | Libraries | three, simplex-noise |
 | Importmap | Word for word |
 
-TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order runs `setup`, `sim/solve`, `world/ground`, `water/surface`, `fish/body`, `fish/school`, `view/tracers`, `view/camera`, `loop`, `input`, `main`.
+TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order runs `setup`, `sim/solve`, `world/ground`, `world/logs`, `world/ferns`, `world/trees`, `water/surface`, `fish/body`, `fish/school`, `view/tracers`, `view/camera`, `loop`, `input`, `main`.
 
 ## Shared modules
 
@@ -86,7 +86,11 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 | `src/sim/bed.ts` | The grid and the procedural bed: meanders, pools, riffles, log steps, boulders |
 | `src/sim/solve.ts` | The solve's targets and passes, inflow, touch, readback to the CPU |
 | `src/sim/*.glsl` | The two solver passes and their shared header |
-| `src/world/ground.ts` | Lights, fog, the bed mesh, world and cell mapping |
+| `src/world/ground.ts` | Lights, fog, the bed mesh, the valley skirt, world and cell mapping |
+| `src/world/detail.ts` | GLSL noise and bump for ground and bark; the `detailed()` material hook |
+| `src/world/logs.ts` | A log across each step; three nurse logs on the banks |
+| `src/world/ferns.ts` | 240 sword ferns: arching fronds with cut-out leaflets |
+| `src/world/trees.ts` | 34 cedar and hemlock trunks with flared, fluted bases |
 | `src/water/surface.*` | The water mesh and the two-pass draw; its vertices read the solve; the Dev model views |
 | `src/fish/body.ts` | Procedural chum and pink bodies, the tail wave and the spawning colours |
 | `src/fish/school.ts` | The fish agents: holding, pushing, fleeing, leaping |
@@ -128,6 +132,18 @@ The water shader (`surface.frag.glsl`) pastes `WATER` from `shared/water.js` and
 | Mirror | Dark forest at the horizon, overcast sky above; a soft sun glint |
 | Foam | Lace noise carried by the flow, cut by the solve's foam cover |
 | Shore | The last 2.5 cm of water fade into the wet bed |
+
+## Bank and forest
+
+| Part | How |
+|---|---|
+| Ground | Vertex colours: gravel and mud under water; moss near the water, needle duff up the bank; a dark splash line; grey boulders with moss caps when dry. A fine colour grain and a bump in the shader. |
+| Valley | A 120 m skirt at 1 m cells carries the banks past the grid; the sides climb steeply. Inside the grid it drops 3 m out of sight. |
+| Step logs | One across each step. Its top stands 22 cm above the still pool, so the running creek pours over its middle. |
+| Ferns, trees | Placed from a fixed seed, out of the water and clear of the bank under the camera |
+| Haze | Fog from 14 m to 62 m, grey-green |
+
+The first camera frames the lower log step.
 
 ## Fish
 

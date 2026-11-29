@@ -4,7 +4,7 @@ import { intro as playIntro } from '../../shared/intro.js';
 
 // The first camera: on the near bank, above the water.
 // eye and look are world metres; x runs downstream, y up, z to the viewer.
-export const CAM = { ex: 0, ey: 6.5, ez: 8.5, lx: 0.5, ly: 0.3, lz: -1.5, fov: 50 };
+export const CAM = { ex: -4.5, ey: 6.5, ez: 8.5, lx: -4, ly: 0.3, lz: -1.5, fov: 50 };
 export type CamKey = keyof typeof CAM;
 
 // The Dev rows' hooks; view/camera, view/model and loop.ts fill them.
