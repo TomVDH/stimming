@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T07:36:50Z
-updated_at: 2026-11-29T07:40:56Z
+updated_at: 2026-11-29T07:41:31Z
 parent: stimming-0cau
 ---
 
@@ -35,3 +35,5 @@ Make the toy desk (accesslab/) faster with no visible change. Plan: ~/.claude/pl
 - Side-by-side setups: first draw 125 to 211 ms (chain: 177 to 234 ms) on localhost. Mark: `desk:first-draw`.
 
 - Feedback steps in place: the menu frame stays; a step fetches 100 to 230 KB (was 1.5 MB). The remaining long tasks are the toy booting in its frame. The menu-frame race error is gone.
+
+- Intro: the menu frame (1.4 MB) loads only when OG is picked; it loaded on every Intro mount before.
