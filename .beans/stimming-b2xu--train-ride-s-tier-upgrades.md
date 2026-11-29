@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T07:19:30Z
+updated_at: 2026-11-29T07:24:27Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -93,3 +93,9 @@ Tom, 2026-11-29, on the spruce branches: "Keep them". Tree work done: ragged cro
 ### Hatching hunt, 2026-11-29 (open)
 
 At x=14200 the bank between the line and Lake Zurich shows dark patches with stair-stepped edges, the same at noon and in the afternoon. Ruled out, each by a probe: the aerial photo (?noaerial), the woods paint on the ground, the vineyard parcels, the terrain sun shadow (cubic march), the near embankment mesh. ?nowoods hides them, as trees then cover the bank. Waiting on Tom to point at the spot he means.
+
+## Other-track train, change 1: S-Bahn double-decker (Tom, 2026-11-29)
+
+The shared train side becomes a double-deck commuter train: eaves at 4.6 m over the rails, was 4.05; two window rows; white paint, a dark band along each deck's windows, red doors, a grey band under the roof. Roof gear and the saloon march follow the new height; each deck has its own ceiling, floor and seats. The quads grow to 6.2 m. The trains standing at Zurich HB share the look. No logos. Clean console.
+
+Tom, 2026-11-29, on the double-decker: "Keep it".
