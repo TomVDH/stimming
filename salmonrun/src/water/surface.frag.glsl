@@ -101,7 +101,7 @@ void main() {
       float rim = inside * smoothstep(0.2, 0.0, t.y) * 0.5;
       c = mix(mirror, win * (1.0 + rim), inside);
       // Foam shades the window from below.
-      float shade = smoothstep(0.08, 0.4, dye.g) * (0.7 + 0.3 * dye.r);
+      float shade = smoothstep(0.25, 0.6, dye.g) * (0.7 + 0.3 * dye.r);
       c *= 1.0 - shade * 0.7;
       float fogU = smoothstep(uFog.x, uFog.y, dist);
       o = linearToOutputTexel(vec4(mix(c, uFogColor, fogU), 1.0));
@@ -133,9 +133,9 @@ void main() {
 
     // A faint film of bubbles marks the streaks and the seams between currents.
     c *= 0.9 + 0.22 * dye.r;
-    // Cream tannin foam: thick rafts where the fine flow gathered it, lace at the edges.
-    float lace = smoothstep(0.08, 0.4, dye.g) * (0.7 + 0.3 * dye.r);
-    vec3 foamCol = vec3(0.5, 0.43, 0.3) * (0.55 + 0.45 * max(dot(n, uSun), 0.0));
+    // White foam, as the pour's: thick rafts where the fine flow gathered it, lace at the edges.
+    float lace = smoothstep(0.25, 0.6, dye.g) * (0.7 + 0.3 * dye.r);
+    vec3 foamCol = vec3(0.6, 0.58, 0.54) * (0.55 + 0.45 * max(dot(n, uSun), 0.0));
     c = mix(c, foamCol, lace * 0.92);
 
     // The shore: water thinner than 3 cm along the view fades into the wet bed.
