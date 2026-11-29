@@ -609,7 +609,7 @@ function build() {
   glassHull = new THREE.BufferGeometry();
   top.add(glassFoot);
   // The rim shell: the outer wall again, a little larger, drawn additively.
-  glassRim = new THREE.Mesh(new THREE.BufferGeometry(), rimMaterial(U.uLamp));
+  glassRim = new THREE.Mesh(new THREE.BufferGeometry(), rimMaterial(U.uLamp, U.uGYb));
   glassRim.scale.set(1.004, 1, 1.004);
   glassRim.renderOrder = 3;
   top.add(glassRim);

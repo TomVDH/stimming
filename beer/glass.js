@@ -18,19 +18,21 @@ void main() {
 }`;
 const RIM_FS = `
 uniform vec3 uCool, uLamp, uKeyD;
-uniform float uK;
+uniform float uK, uGYb;
 varying vec3 vN, vW;
 void main() {
   vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
   float f = pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 5.0);
+  // The rim light belongs to the bowl: on the thin stem it fills the whole width and reads as a glow.
+  f *= smoothstep(uGYb - 0.6, uGYb + 0.6, vW.y);
   vec3 c = mix(uCool, uLamp, smoothstep(-0.3, 0.6, dot(N, uKeyD))) * f * uK;
   gl_FragColor = vec4(c, 1.0);
 }`;
 // uLamp is the toy's shared lamp uniform.
-export function rimMaterial(uLamp) {
+export function rimMaterial(uLamp, uGYb) {
   return new THREE.ShaderMaterial({
     vertexShader: RIM_VS, fragmentShader: RIM_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uCool: { value: new THREE.Vector3(0.55, 0.68, 0.9) }, uLamp, uKeyD: { value: new THREE.Vector3(-0.5, 0.5, 0.72).normalize() }, uK: { value: 0.28 } },
+    uniforms: { uCool: { value: new THREE.Vector3(0.55, 0.68, 0.9) }, uLamp, uKeyD: { value: new THREE.Vector3(-0.5, 0.5, 0.72).normalize() }, uK: { value: 0.28 }, uGYb },
   });
 }
 export function glassMaterials(env, u) {
@@ -41,7 +43,11 @@ export function glassMaterials(env, u) {
   };
   const shell = new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.35 });
   if (u) wetWall(shell, u);
-  return { shell, solid: new THREE.MeshPhysicalMaterial({ ...base, thickness: 0.8 }) };
+  // The foot and the stem are solid: thick glass takes light away along its path,
+  // so the core reads darker than the bowl's thin wall and the edges stay crisp.
+  const solid = new THREE.MeshPhysicalMaterial({ ...base, thickness: 1.1, envMapIntensity: 0.7,
+    attenuationColor: new THREE.Color(0.74, 0.82, 0.79), attenuationDistance: 2.6 });
+  return { shell, solid };
 }
 // The cold wall below the beer level: fog, beads and runs from the shared wet pane.
 // The drops bend the normal, so the real refraction and the studio show them.
