@@ -1292,7 +1292,7 @@ vec3 envScene(vec2 uv) {
   ivec2 ip = ivec2(gl_FragCoord.xy);
   vec4 gOB = texelFetch(tLayB, ip, 0), gOF = texelFetch(tLayF, ip, 0), back = texelFetch(tLayX, ip, 0);
   vec3 gVehGlow = texelFetch(tLayG, ip, 0).rgb;
-  // The storm pass: the whole deck and every funnel, at half size. Until it builds, the sky marches here.
+  // The storm pass: the whole deck and every funnel, at 0.35 size. Until it builds, the sky marches here.
   vec4 tv = uStormOn > 0.5 ? texture(tTor, uv) : vec4(0.0);
   if (rd.y < -1e-4) {
     c = back.rgb;
@@ -1635,7 +1635,8 @@ function sunFlare() {
 
 /* ---------- the funnel pass ---------- */
 // The tornadoes draw at this share of the frame's size, into their own target.
-const FUN_RES = 0.5;
+// The history's jitter builds the detail back over a few frames.
+const FUN_RES = 0.35;
 const gl = env.gl;
 vd = vehDraw(gl, { scene: SCENE, uniforms: envU, textures: { tTor: () => (fun.on ? fun.A.tex : null), tDmg: () => dmg.tex }, hour: () => S.hour });
 // The pane's drops, out of focus: the focus is on the far plain.
