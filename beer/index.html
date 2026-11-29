@@ -1122,7 +1122,10 @@ function addLights(scene) {
   // Rim: the lamp behind the glass; it lights the edges and glows through the beer.
   const rim = new THREE.DirectionalLight(0xffa850, 3.0);
   rim.position.set(LAMP_POS[0], LAMP_POS[1], -70);
-  scene.add(key, fill, rim, new THREE.HemisphereLight(0x4a3a2c, 0x1a120c, 0.6));
+  // Top: a subtle warm light from above the bar; the pool round the foot is its soft shade.
+  const top = new THREE.DirectionalLight(0xffe4c4, 0.9);
+  top.position.set(0, 30, 3);
+  scene.add(key, fill, rim, top, new THREE.HemisphereLight(0x4a3a2c, 0x1a120c, 0.6));
 }
 
 /* ---------- stand-in shapes ---------- */
