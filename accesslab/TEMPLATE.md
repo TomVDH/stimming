@@ -60,6 +60,7 @@ export default {
   async setup(desk) {},   // once: load data, add its CSS, attach listeners to desk.$('panel')
   mount(host, item, desk) {}, // draw for one item
   unmount() {},           // stop work before the next item or tab
+  step(item, desk) {},    // optional: switch to the next item in place; false asks for a full mount
   status(item, desk) {},  // a short word on the tab, or ''
   yaml(item, desk) {},    // this panel's part of the item's YAML; null when untouched
 };

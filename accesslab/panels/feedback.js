@@ -787,10 +787,13 @@ function showIcon() {
 }
 
 async function loadMenu() {
-  menuFrame.src = '../index.html?raw';
-  await new Promise(r => { menuFrame.addEventListener('load', r, { once: true }); setTimeout(r, 6000); });
+  const f = menuFrame;
+  f.src = '../index.html?raw';
+  await new Promise(r => { f.addEventListener('load', r, { once: true }); setTimeout(r, 6000); });
   // The menu's script fits each icon at full width first.
   await new Promise(r => setTimeout(r, 900));
+  // The panel can close while the menu loads.
+  if (f !== menuFrame || !f.isConnected) return;
   menuDoc = menuFrame.contentDocument;
   if (!menuDoc) { $('iconNone').textContent = 'Menu did not load'; return; }
   const css = menuDoc.createElement('style');
@@ -906,6 +909,8 @@ function wire() {
 
 /** @type {Promise<void> | null} */
 let saving = null;
+// Saved files arrive once; then the record reads them too.
+const reread = (/** @type {string} */ id) => saving?.then(() => { if (current === id && $('inv')) { rec = recordFor(current); rec.snapshot = snapshot(current); renderForm(); } });
 
 export default {
   id: 'feedback',
@@ -938,8 +943,15 @@ export default {
     wire();
     select(it.id);
     loadMenu();
-    // Saved files arrive once; then the record reads them too.
-    saving?.then(() => { if (current === it.id && $('inv')) { rec = recordFor(current); rec.snapshot = snapshot(current); renderForm(); } });
+    reread(it.id);
+  },
+  // A step keeps the menu frame, so the 1.4 MB menu loads once.
+  step(/** @type {any} */ it) {
+    if (!toys[it.id] || !$('inv')) return false;
+    ovRun++;
+    select(it.id);
+    reread(it.id);
+    return true;
   },
   unmount() {
     // A toy left running does per-frame work; the blank page stops it.

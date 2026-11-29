@@ -12,6 +12,7 @@ import { toYAML } from './yaml.js';
  * @property {(desk: Desk) => Promise<void> | void} [setup]  Runs once: load data, add CSS.
  * @property {(host: HTMLElement, item: any, desk: Desk) => void} mount  Draws the panel for one item.
  * @property {() => void} [unmount]  Stops work before the next item or tab.
+ * @property {(item: any, desk: Desk) => boolean} [step]  Switches item in place, so live frames stay; false asks for a mount.
  * @property {(item: any, desk: Desk) => string} [status]  A short word for the tab.
  * @property {(item: any, desk: Desk) => any} [yaml]  This panel's part of the item's YAML; null when untouched.
  */
@@ -140,7 +141,12 @@ function drawHead() {
 
 /** @type {Panel | null} */
 let live = null;
+/** The item the live panel shows. */
+let liveId = '';
 function drawPanel() {
+  // A new item on the same tab steps in place when the panel can.
+  if (live && live.id === state.tab && liveId !== state.id && live.step?.(desk.item, desk)) { liveId = state.id; return; }
+  liveId = state.id;
   live?.unmount?.();
   live = null;
   const host = $('panel');
