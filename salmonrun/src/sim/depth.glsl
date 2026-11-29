@@ -4,8 +4,10 @@ uniform float uFlow;
 uniform vec4 uPoke;
 out vec4 o;
 
-// Foam lasts about this many seconds.
-const float FOAM_LIFE = 5.0;
+// Foam lasts this long in still water and in fast water, in seconds.
+// In a slow pool it drifts on; in a riffle it breaks up.
+const float FOAM_LIFE_SLOW = 18.0;
+const float FOAM_LIFE_FAST = 6.0;
 
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
@@ -33,10 +35,11 @@ void main() {
   float foam = bilinear(vec2(p) + 0.5 - uDt * vc / uDx, 3);
   // Fast shallow water and a falling surface make new foam.
   float froude = length(vc) / sqrt(G * max(h, 0.01));
-  float make = smoothstep(0.75, 1.4, froude) * smoothstep(0.015, 0.06, h);
+  float make = smoothstep(0.55, 1.2, froude) * smoothstep(0.015, 0.06, h);
   float fall = (B(p - ey) + S(p - ey).x) - (B(p) + h);
-  make += smoothstep(0.03, 0.12, fall) * 2.0;
-  foam = foam * exp(-uDt / FOAM_LIFE) + make * uDt * 1.0;
+  make += smoothstep(0.015, 0.08, fall) * 2.0;
+  float life = mix(FOAM_LIFE_SLOW, FOAM_LIFE_FAST, smoothstep(0.15, 0.9, length(vc)));
+  foam = foam * exp(-uDt / life) + make * uDt * 1.0;
   foam = hNew > EPS ? min(foam, 1.5) : 0.0;
   o = vec4(max(hNew, 0.0), s.y, s.z, foam);
 }

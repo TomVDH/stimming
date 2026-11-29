@@ -239,7 +239,7 @@ Reduced motion: cuts instead of moves, and no leap cut.
 | Step | 8 ms; up to 6 steps a frame |
 | Edges | Sides and upstream edge are walls. Inflow enters the wet cells of the first six rows. The downstream edge lets water leave at critical speed. |
 | Wet and dry | A cell under 2 mm is dry; a dry cell above the wet surface acts as a wall |
-| Foam | Carried by the cell-centre flow. Made where the Froude number passes 0.75 and where the surface falls. Lasts about 5 s. |
+| Foam | Carried by the cell-centre flow. Made where the Froude number passes 0.55 and where the surface falls 1.5 cm a cell. Lasts 18 s in still water and 6 s in fast water, so riffle foam drifts through the pools. Checked 2026-11-29 at summer flow: the pool above the lower log holds 0.12 cover (was 0.012); below it, 0.46 (was 0.16). |
 | Spin-up | 3600 steps in three idle chunks, then 450 fine steps with the solve (15 s of creek) in three more. About 1.4 s on a desktop. |
 | CPU copy | `readRenderTargetPixelsAsync`; cell-centre depth and velocity in `field` |
 
