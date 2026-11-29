@@ -5771,6 +5771,21 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       // A groove where the lining meets the wall, and a soft shadow round it.
       alb *= 1.0 - 0.3 * smoothstep(0.005, 0.0, abs(dW - 0.004));
       alb *= 0.9 + 0.1 * smoothstep(0.0, 0.05, dW);
+      // Panel seams: the window's moulded panel meets a pier panel each side and the lower panel under the sill.
+      // Each seam is a fine V-groove; its lower or outer lip catches the lamp above.
+      {
+        vec2 q2 = p - uC0;
+        float fw = max(fwidth(p.x), 1e-5), gw = 0.0011;
+        float ax = abs(q2.x) - (uHalf.x + 0.09), ay = q2.y + uHalf.y + 0.07;
+        float gv = (1.0 - smoothstep(gw - fw * 0.5, gw + fw, abs(ax))) * step(0.0, ay);
+        float gh = 1.0 - smoothstep(gw - fw * 0.5, gw + fw, abs(ay));
+        float lipV = (1.0 - smoothstep(0.0, fw * 1.5, abs(ax - gw - fw))) * step(0.0, ay);
+        float lipH = 1.0 - smoothstep(0.0, fw * 1.5, abs(ay + gw + fw));
+        // The pier panels sit a shade darker than the window's panel.
+        alb *= ax > 0.0 && ay > 0.0 ? 0.985 : 1.0;
+        alb *= 1.0 - 0.45 * max(gv, gh);
+        alb *= 1.0 + 0.12 * max(lipV, lipH);
+      }
       col = alb * light;
       // Fake bounce: the sunlit faces of the recess spill warm light onto the wall beside them,
       // and the sunlit floor below fills the lower wall.

@@ -304,3 +304,9 @@ Tom: keep it (the opening hopper, 2026-11-29). How to play lists the click on th
 ## Sound: a real standstill (2026-11-29)
 
 Tom: "the stationary sound of the train is the sound of it on cruise speed". First try: the recording's standstill tail (sound/idle.mp3, 6.8 s) as a loop. Tom: it has "a high pitched whine sound to it that's emblematic of a train running at speed", and "a constant repeat of hissing": the clip holds a 4 to 8 kHz hump, and at 5 s its loop repeats plainly. Pulled; idle.mp3 stays unused. Tom's lead: the running sound without its whine. At rest the cruise loop now passes a 450 Hz low-pass, under the motors' whine tones the loop carries (735, 797 and 1600 Hz) and its rush; the low-pass opens to 20 kHz between 0.5 and 8 m/s. The cruise loop runs 35 s, so no repeat shows. Tom judges by ear.
+
+## Interior 1: panel seams (2026-11-29)
+
+Tom picked wall details; one at a time: seams, then a coat hook, a seat-number plate, an emergency hammer. The wall round the window is now three panels: the window's moulded panel, a pier panel each side 9 cm out from the reveal (a shade darker), and a lower panel 7 cm under the sill. Each seam is a fine V-groove, about 3 mm, with a lit lip on its lower or outer edge; it holds at least a pixel and never crawls. From the seat the wall shows as a narrow strip, so the seams sit where it shows. Clean console; Tom judges.
+
+Tom: keep them (2026-11-29).
