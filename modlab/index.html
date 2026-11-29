@@ -7,64 +7,67 @@
 <meta name="robots" content="noindex">
 <title>Module lab</title>
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../accesslab/desk.css">
 <style>
 /* Module lab: glow, grade and output on one test scene, with each toy's values on the sliders. */
-:root { --bg: oklch(0.13 0.01 260); --ink: oklch(0.93 0.01 260); --muted: oklch(0.66 0.015 260); --line: oklch(0.3 0.015 260); --acc: oklch(0.8 0.12 75); --bad: oklch(0.72 0.17 25); --main: oklch(0.85 0.1 200); }
+/* Palette and type come from the toy desk's desk.css. */
+:root { --acc: oklch(0.8 0.12 75); --main: oklch(0.85 0.1 200); --well: oklch(0.11 0.01 275); }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.35 Gabarito, system-ui, sans-serif; }
+html, body { margin: 0; height: 100%; }
+body { padding: 0; font: 500 14px/1.35 var(--sans); }
 body { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: 100%; }
 .view { position: relative; overflow: hidden; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
-.loaded { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; background: oklch(0.13 0.01 260 / 0.75); font-weight: 600; pointer-events: none; }
+.loaded { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; background: oklch(0.16 0.012 275 / 0.75); font-weight: 600; pointer-events: none; }
 aside { overflow: auto; border-left: 1px solid var(--line); padding: 12px 14px 24px; }
-h1 { font-size: 16px; margin: 0 0 8px; }
-h2 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 18px 0 6px; }
+h1 { margin: 0 0 8px; font: 800 20px/1 "B612", var(--sans); letter-spacing: -0.01em; }
+h2 { margin: 20px 0 8px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .seg { display: flex; gap: 4px; flex-wrap: wrap; }
 .seg button, .users button { font: inherit; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
-.seg button[aria-pressed=true] { color: var(--ink); border-color: var(--ink); }
+.seg button[aria-pressed=true] { color: var(--fg); border-color: var(--fg); }
 .knob { margin: 6px 0 10px; }
 .row { display: grid; grid-template-columns: 84px 1fr 52px; align-items: center; gap: 8px; }
 .row span { color: var(--muted); }
-.row output { text-align: right; font-variant-numeric: tabular-nums; }
+.row output { text-align: right; font: 500 12px/1 var(--slab); }
 input[type=range] { width: 100%; margin: 0; accent-color: var(--acc); }
-select { width: 100%; font: inherit; color: var(--ink); background: oklch(0.18 0.01 260); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+select { width: 100%; font: inherit; color: var(--fg); background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
 .ticks { position: relative; height: 12px; margin: 2px 0 0 92px; width: calc(100% - 152px); }
 .ticks i { position: absolute; top: 0; width: 3px; height: 10px; margin-left: -1.5px; border-radius: 1px; background: var(--muted); cursor: pointer; }
 .ticks i.main { background: var(--main); }
-.ticks i.out { background: var(--bad); height: 12px; }
-.ticks i:hover { outline: 1px solid var(--ink); }
+.ticks i.out { background: var(--warn); height: 12px; }
+.ticks i:hover { outline: 1px solid var(--fg); }
 .run { margin: 2px 0 0 92px; color: var(--muted); font-size: 11px; }
-.run b { font-weight: 500; color: var(--ink); cursor: help; }
+.run b { font-weight: 500; color: var(--fg); cursor: help; }
 .users { display: grid; grid-template-columns: 1fr auto auto; gap: 3px 8px; align-items: center; }
-.users a { color: var(--ink); text-decoration: none; }
+.users a { color: var(--fg); text-decoration: none; }
 .users a.main { color: var(--main); }
 .users small { color: var(--muted); }
 .users button { padding: 1px 8px; font-size: 11px; }
 .users button[disabled] { opacity: 0.35; cursor: default; }
 .key { color: var(--muted); font-size: 11px; margin: 4px 0; }
 .key i { display: inline-block; width: 3px; height: 9px; margin: 0 4px 0 8px; vertical-align: -1px; background: var(--muted); }
-.key i.main { background: var(--main); } .key i.out { background: var(--bad); } .key i.preset { background: var(--acc); }
-.err { color: var(--bad); white-space: pre-wrap; font-size: 11px; }
+.key i.main { background: var(--main); } .key i.out { background: var(--warn); } .key i.preset { background: var(--acc); }
+.err { color: var(--warn); white-space: pre-wrap; font-size: 11px; }
 .copy { border-top: 1px solid var(--line); padding: 6px 0; }
 .copy .head { display: flex; gap: 8px; align-items: baseline; }
-.copy .head a { color: var(--ink); text-decoration: none; }
+.copy .head a { color: var(--fg); text-decoration: none; }
 .copy .head a.main { color: var(--main); }
 .copy .head small { margin-left: auto; color: var(--muted); }
 .copy small a { color: var(--muted); }
-.copy pre { white-space: pre-wrap; font-size: 11px; color: var(--muted); background: oklch(0.17 0.01 260); padding: 6px 8px; border-radius: 6px; margin: 4px 0 0; }
+.copy pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted); background: var(--well); padding: 6px 8px; border-radius: 6px; margin: 4px 0 0; }
 .copy .same { color: var(--acc); font-size: 11px; margin-top: 3px; }
 .ticks i.preset { background: var(--acc); height: 6px; top: 4px; }
 .read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 6px 0; }
-.read b { color: var(--ink); font-weight: 500; }
+.read b { color: var(--fg); font-weight: 500; }
 .plainmod { margin: 4px 0 14px; }
 .plainmod h3 { font-size: 13px; margin: 0 0 4px; font-weight: 600; }
 .plainmod h3 small { color: var(--muted); font-weight: 400; }
 .ex { display: grid; grid-template-columns: 110px 1fr 30px; gap: 8px; align-items: center; font-size: 12px; margin: 2px 0; }
-.ex code { font: 11px/1.2 "Iosevka Term Slab", ui-monospace, monospace; }
-.ex .bar { height: 6px; border-radius: 3px; background: var(--line); position: relative; }
-.ex .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--acc); }
+.ex code { font: 500 12px/1.2 var(--slab); }
+.ex .meter { height: 6px; border-radius: 3px; background: var(--line); position: relative; }
+.ex .meter i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--acc); }
 .ex output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-.skip { margin: 0 0 4px 118px; font-size: 11px; color: var(--bad); }
+.skip { margin: 0 0 4px 118px; font-size: 11px; color: var(--warn); }
 </style>
 </head>
 <body>
@@ -650,14 +653,14 @@ function cloudPanel() {
   x.clearRect(0, 0, W, H);
   // A log scale from 0.1 to 100 fits both lobes.
   const y = v => H - (Math.log10(Math.max(v, 0.1)) + 1) / 3 * H;
-  x.strokeStyle = 'oklch(0.3 0.015 260)'; x.lineWidth = 1;
+  x.strokeStyle = 'oklch(0.29 0.016 275)'; x.lineWidth = 1;
   for (const v of [0.1, 1, 10, 100]) { x.beginPath(); x.moveTo(0, y(v)); x.lineTo(W, y(v)); x.stroke(); }
   const line = (f, col) => {
     x.strokeStyle = col; x.lineWidth = 3; x.beginPath();
     for (let i = 0; i <= 180; i++) { const mu = Math.cos(i * Math.PI / 180), px = i / 180 * W; i ? x.lineTo(px, y(f(mu))) : x.moveTo(px, y(f(mu))); }
     x.stroke();
   };
-  line(mu => hg(mu, 0.72) * 0.65 + hg(mu, -0.2) * 0.35, 'oklch(0.66 0.015 260)');
+  line(mu => hg(mu, 0.72) * 0.65 + hg(mu, -0.2) * 0.35, 'oklch(0.64 0.02 275)');
   line(mu => hg(mu, val.gF) * (1 - val.lobe) + hg(mu, val.gB) * val.lobe, 'oklch(0.8 0.12 75)');
 }
 // One block per plain module. An export most toys import lists the toys that skip it.
@@ -675,7 +678,7 @@ function plainTab() {
     for (const e of x.exports) {
       const by = x.users.filter(u => u.calls.includes(e)), direct = n - via.length;
       const row = document.createElement('div'); row.className = 'ex';
-      row.innerHTML = `<code></code><div class="bar"><i style="width:${direct ? (by.length / direct) * 100 : 0}%"></i></div><output>${by.length}</output>`;
+      row.innerHTML = `<code></code><div class="meter"><i style="width:${direct ? (by.length / direct) * 100 : 0}%"></i></div><output>${by.length}</output>`;
       row.querySelector('code').textContent = e;
       row.title = by.map(u => u.name).join(', ') || 'No toy imports it.';
       d.append(row);
