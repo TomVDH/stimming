@@ -122,6 +122,50 @@ const GAPS = {
   'sample loader (sound files)': /decodeAudioData|new Audio\(/,
 };
 
+// Module call sites and the values a toy passes. modlab/ reads them.
+// A literal becomes a number; anything else stays as its source text.
+const num = v => (/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/.test(v.trim()) ? Number(v) : { expr: v.trim() });
+// Splits a call's arguments at top-level commas.
+function callArgs(t, open) {
+  const out = []; let depth = 0, cur = '';
+  for (let i = open; i < t.length; i++) {
+    const c = t[i];
+    if (c === '(' || c === '[' || c === '{') { depth++; if (depth === 1) continue; }
+    if (c === ')' || c === ']' || c === '}') { depth--; if (depth === 0) { out.push(cur); return out; } }
+    if (c === ',' && depth === 1) { out.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  return null;
+}
+const objArgs = body => Object.fromEntries([...body.matchAll(/(\w+)\s*:\s*([^,}]+(?:\([^)]*\))?)/g)].map(m => [m[1], num(m[2])]));
+const vec3 = v => { const m = v.match(/^\s*vec3\(([^)]*)\)\s*$/); if (!m) return num(v); const a = m[1].split(',').map(x => num(x)); return a.length === 1 ? [a[0], a[0], a[0]] : a; };
+const SITES = [
+  { module: 'glow', re: /\.render\(([^;]*?)\{([^}]*threshold[^}]*)\}/g, read: m => objArgs(m[2]) },
+  { module: 'grade', re: /\bgdGrade\(/g, read: (m, t) => {
+    const a = callArgs(t, m.index + m[0].length - 1);
+    return a && a.length >= 8 ? { tint: vec3(a[4]), vig: num(a[5]), vigIn: num(a[6]), grain: num(a[7]) } : null;
+  } },
+  { module: 'grade', re: /\bgradePass\(\s*(\{[^}]*\})?\s*\)/g, read: m => ({ via: 'gradePass', ...(m[1] ? objArgs(m[1]) : {}) }) },
+  { module: 'output', re: /\bouFilm(Aces)?\(/g, read: (m, t) => {
+    const a = callArgs(t, m.index + m[0].length - 1);
+    return a && a.length >= 3 ? { curve: m[1] ? 'ouFilmAces' : 'ouFilm', exposure: num(a[1]) } : null;
+  } },
+];
+function sites(files) {
+  const out = [];
+  for (const f of files) {
+    const t = read(f);
+    for (const s of SITES) for (const m of t.matchAll(s.re)) {
+      const v = s.read(m, t);
+      if (v) out.push({ module: s.module, file: f, line: t.slice(0, m.index).split('\n').length, values: v });
+    }
+    // Output parts a toy calls in its own order.
+    const parts = [...new Set([...t.matchAll(/\b(ouAcesFit|ouAces|ouKnee|ouSrgb|ouDither)\(/g)].map(m => m[1]))];
+    if (parts.length && !/\bouFilm/.test(t)) out.push({ module: 'output', file: f, line: 0, values: { curve: 'parts', parts } });
+  }
+  return out;
+}
+
 function audit(id) {
   const top = byTop.get(id) || [];
   const dist = walk(`${id}/dist`).filter(f => !f.endsWith('.DS_Store'));
@@ -169,6 +213,7 @@ function audit(id) {
     libraries: libs, three, addons, offPin, otherCdn, extensions: ext,
     shared: { direct: direct.map(f => f.replace('shared/', '')), modules, assets: assets.map(f => f.replace('shared/', '')), shell: direct.includes('shared/stim.js') },
     handRolled: hand, gaps,
+    sites: sites(codeFiles),
   };
 }
 
@@ -194,6 +239,18 @@ const out = {
 };
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
+// modlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
+const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' } };
+if (args.includes('--write') && !pick.length) {
+  const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
+  const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {
+    file: m.file,
+    users: rows.filter(r => r.shared.modules.includes(m.file)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
+    sites: rows.flatMap(r => r.sites.filter(x => x.module === k).map(x => ({ id: r.id, ...x }))),
+    hand: rows.filter(r => r.handRolled.some(h => h.module === m.hand)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
+  }])) };
+  writeFileSync(join(ROOT, 'modlab/data.json'), JSON.stringify(lab, null, 1) + '\n');
+}
 if (args.includes('--table')) {
   for (const r of [...rows].sort((a, b) => b.size.own - a.size.own))
     console.log([r.id, r.shelf, (r.size.own / MB).toFixed(2), (r.size.sharedExtra / 1024).toFixed(0) + 'K', r.size.band, (r.size.dev / MB).toFixed(1), r.size.top.map(([f, b]) => `${f}:${(b / MB).toFixed(1)}`).join(' ')].join('\t'));

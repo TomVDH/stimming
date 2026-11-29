@@ -158,6 +158,6 @@ A toy matches the pattern and does not load the module. Confirm each in the toy 
 
 ## 3. Next
 
-- The module and shader lab plan: `docs/plans/modulelab.md`.
+- The module lab: `modlab/`. Its plan: `docs/plans/modulelab.md`.
 - `inventorylab/` entry 0 can read `docs/inventory-stack.json` for its overview.
 - Each adoption runs in that toy's own chat, one module at a time (`docs/code-health.md`).

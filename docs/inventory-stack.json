@@ -204,7 +204,8 @@
    "handRolled": [],
    "gaps": [
     "pointer.js (tap, drag, hold)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "pop",
@@ -287,7 +288,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "fidget",
@@ -366,7 +368,8 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "domino",
@@ -434,7 +437,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "pins",
@@ -500,7 +504,8 @@
    "gaps": [
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "galaxy",
@@ -572,7 +577,8 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "prism",
@@ -637,7 +643,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "kaleido",
@@ -714,7 +721,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "ferro",
@@ -781,7 +789,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "neon",
@@ -857,7 +866,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "magnet",
@@ -924,7 +934,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "soap",
@@ -995,7 +1006,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "glass",
@@ -1083,7 +1095,8 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "chladni",
@@ -1158,7 +1171,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "pendulum",
@@ -1223,7 +1237,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "pool",
@@ -1299,7 +1314,8 @@
    ],
    "gaps": [
     "noise.js (GLSL noise)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "putty",
@@ -1366,7 +1382,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "fluid.js (grid fluid solver)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "scope",
@@ -1448,7 +1465,8 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)",
     "sample loader (sound files)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "walker",
@@ -1515,7 +1533,8 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "fire",
@@ -1587,7 +1606,8 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "rain",
@@ -1662,7 +1682,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "tvtree",
@@ -1746,7 +1767,8 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "balloons",
@@ -1815,7 +1837,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "bubbles",
@@ -1883,7 +1906,8 @@
     "envmap (three.js room light)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "lava",
@@ -1958,7 +1982,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "fluid.js (grid fluid solver)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "eyes",
@@ -2034,7 +2059,8 @@
    ],
    "gaps": [
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "sonar",
@@ -2105,7 +2131,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "sample loader (sound files)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "trails",
@@ -2171,7 +2198,8 @@
    ],
    "gaps": [
     "noise.js (GLSL noise)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "shadyos",
@@ -2241,7 +2269,8 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "chamber",
@@ -2305,7 +2334,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "ink",
@@ -2370,7 +2400,8 @@
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "window",
@@ -2463,7 +2494,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "windmap",
@@ -2531,7 +2563,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "fluid.js (grid fluid solver)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "vortex",
@@ -2611,7 +2644,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "dijkstra",
@@ -2695,6 +2729,20 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
+   ],
+   "sites": [
+    {
+     "module": "output",
+     "file": "dijkstra/main.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAces"
+      ]
+     }
+    }
    ]
   },
   {
@@ -2784,7 +2832,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "sample loader (sound files)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "frietkot",
@@ -2861,7 +2910,8 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "railgun",
@@ -2959,7 +3009,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "trainride",
@@ -3042,7 +3093,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "cauldron",
@@ -3140,6 +3192,46 @@
     "bloomPass (three.js bloom)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "cauldron/index.html",
+     "line": 5070,
+     "values": {
+      "threshold": 0.9,
+      "cap": 8,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "cauldron/index.html",
+     "line": 2855,
+     "values": {
+      "tint": [
+       0.0012,
+       0.0008,
+       0.0006
+      ],
+      "vig": 0.5,
+      "vigIn": 0.42,
+      "grain": 0.035
+     }
+    },
+    {
+     "module": "output",
+     "file": "cauldron/index.html",
+     "line": 2856,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExposure"
+      }
+     }
+    }
    ]
   },
   {
@@ -3209,6 +3301,49 @@
    ],
    "gaps": [
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "meshball/index.html",
+     "line": 962,
+     "values": {
+      "threshold": {
+       "expr": "hdrOK ? 1.0 : 0.8"
+      },
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "meshball/index.html",
+     "line": 518,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.5,
+      "vigIn": 0.5,
+      "grain": 0.02
+     }
+    },
+    {
+     "module": "output",
+     "file": "meshball/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces",
+       "ouDither",
+       "ouSrgb"
+      ]
+     }
+    }
    ]
   },
   {
@@ -3284,6 +3419,31 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "washer/index.html",
+     "line": 1550,
+     "values": {
+      "threshold": 0.95,
+      "cap": 8,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "washer/index.html",
+     "line": 919,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -3349,7 +3509,8 @@
     "envmap (three.js room light)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "oilslick",
@@ -3413,7 +3574,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "fluid.js (grid fluid solver)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "ladder",
@@ -3488,6 +3650,44 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "ladder/index.html",
+     "line": 1329,
+     "values": {
+      "threshold": 2.2,
+      "cap": 30,
+      "levels": {
+       "expr": "Math.min(4"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "ladder/index.html",
+     "line": 1080,
+     "values": {
+      "tint": {
+       "expr": "uTint"
+      },
+      "vig": 0.55,
+      "vigIn": 0.42,
+      "grain": 0.03
+     }
+    },
+    {
+     "module": "output",
+     "file": "ladder/index.html",
+     "line": 1081,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -3558,6 +3758,17 @@
    "gaps": [
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
+   ],
+   "sites": [
+    {
+     "module": "output",
+     "file": "windtunnel/index.html",
+     "line": 601,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": 1
+     }
+    }
    ]
   },
   {
@@ -3624,6 +3835,21 @@
    "gaps": [
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
+   ],
+   "sites": [
+    {
+     "module": "output",
+     "file": "schlieren/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouDither",
+       "ouSrgb",
+       "ouKnee"
+      ]
+     }
+    }
    ]
   },
   {
@@ -3696,7 +3922,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "steelwool",
@@ -3771,6 +3998,44 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "steelwool/index.html",
+     "line": 1016,
+     "values": {
+      "threshold": 1,
+      "cap": 16,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "steelwool/index.html",
+     "line": 686,
+     "values": {
+      "tint": {
+       "expr": "uTint"
+      },
+      "vig": 0.6,
+      "vigIn": 0.45,
+      "grain": 0.035
+     }
+    },
+    {
+     "module": "output",
+     "file": "steelwool/index.html",
+     "line": 687,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -3840,7 +4105,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "composer (three.js post)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "foil",
@@ -3905,7 +4171,8 @@
    ],
    "gaps": [
     "noise.js (GLSL noise)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "kintsugi",
@@ -3973,6 +4240,21 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "output",
+     "file": "kintsugi/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAces",
+       "ouDither"
+      ]
+     }
+    }
    ]
   },
   {
@@ -4049,7 +4331,8 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "rupert",
@@ -4119,6 +4402,49 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "rupert/index.html",
+     "line": 1835,
+     "values": {
+      "threshold": 1,
+      "levels": {
+       "expr": "glowDetail(lvl).levels"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "rupert/index.html",
+     "line": 1151,
+     "values": {
+      "tint": [
+       0.0012,
+       0.001,
+       0.0025
+      ],
+      "vig": {
+       "expr": "0.5 + 0.3 * uSlow"
+      },
+      "vigIn": {
+       "expr": "0.45 - 0.1 * uSlow"
+      },
+      "grain": 0.03
+     }
+    },
+    {
+     "module": "output",
+     "file": "rupert/index.html",
+     "line": 1152,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExposure"
+      }
+     }
+    }
    ]
   },
   {
@@ -4187,6 +4513,30 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "bowl/index.html",
+     "line": 1134,
+     "values": {
+      "threshold": 1.1,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "bowl/index.html",
+     "line": 734,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -4289,7 +4639,8 @@
     "orbit rig (three.js camera)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "nvg",
@@ -4366,7 +4717,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "plasma",
@@ -4443,7 +4795,8 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "snow",
@@ -4517,7 +4870,8 @@
     "composer (three.js post)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "tornado",
@@ -4628,6 +4982,32 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
+   ],
+   "sites": [
+    {
+     "module": "grade",
+     "file": "tornado/lab.js",
+     "line": 974,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.35,
+      "vigIn": 0.4,
+      "grain": 0.035
+     }
+    },
+    {
+     "module": "output",
+     "file": "tornado/lab.js",
+     "line": 975,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": 1
+     }
+    }
    ]
   },
   {
@@ -4695,7 +5075,8 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "carwash",
@@ -4776,6 +5157,48 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "carwash/index.html",
+     "line": 3313,
+     "values": {
+      "threshold": 0,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "carwash/index.html",
+     "line": 2579,
+     "values": {
+      "tint": {
+       "expr": "uTint"
+      },
+      "vig": {
+       "expr": "uVig"
+      },
+      "vigIn": 0.4,
+      "grain": {
+       "expr": "uGrain"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "carwash/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAces"
+      ]
+     }
+    }
    ]
   },
   {
@@ -4843,7 +5266,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "wires",
@@ -4915,7 +5339,48 @@
     "shell": true
    },
    "handRolled": [],
-   "gaps": []
+   "gaps": [],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "wires/main.js",
+     "line": 2161,
+     "values": {
+      "threshold": 0.001,
+      "cap": 64
+     }
+    },
+    {
+     "module": "grade",
+     "file": "wires/main.js",
+     "line": 1561,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": {
+       "expr": "uVig"
+      },
+      "vigIn": 0.45,
+      "grain": {
+       "expr": "uPost.w"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "wires/main.js",
+     "line": 1562,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
+   ]
   },
   {
    "id": "contour",
@@ -4987,7 +5452,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "sorting",
@@ -5062,6 +5528,20 @@
    "handRolled": [],
    "gaps": [
     "pointer.js (tap, drag, hold)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "sorting/render.js",
+     "line": 174,
+     "values": {
+      "threshold": 0.5,
+      "cap": 10,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -5148,6 +5628,20 @@
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "starchart/render.js",
+     "line": 3668,
+     "values": {
+      "threshold": 0.9,
+      "cap": 6,
+      "levels": {
+       "expr": "v.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -5220,7 +5714,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "dichroic",
@@ -5303,6 +5798,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "dichroic/render.js",
+     "line": 102,
+     "values": {
+      "threshold": 1.2,
+      "cap": 12,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -5375,7 +5884,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "doodlehunt-kimi",
@@ -5432,7 +5942,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "fruit",
@@ -5518,7 +6029,8 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "opal",
@@ -5605,6 +6117,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "opal/render.js",
+     "line": 65,
+     "values": {
+      "threshold": 1.1,
+      "cap": 14,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -5684,7 +6210,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "ascent",
@@ -5768,6 +6295,23 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "grade",
+     "file": "ascent/index.html",
+     "line": 200,
+     "values": {
+      "tint": [
+       0.002,
+       0.002,
+       0.004
+      ],
+      "vig": 0.35,
+      "vigIn": 0.5,
+      "grain": 0.05
+     }
+    }
    ]
   },
   {
@@ -5857,6 +6401,19 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "output",
+     "file": "beer/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces"
+      ]
+     }
+    }
    ]
   },
   {
@@ -5922,7 +6479,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "bismuth",
@@ -5992,7 +6550,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "bread",
@@ -6065,7 +6624,8 @@
     "pointer.js (tap, drag, hold)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "breakers",
@@ -6123,7 +6683,8 @@
     "shell": true
    },
    "handRolled": [],
-   "gaps": []
+   "gaps": [],
+   "sites": []
   },
   {
    "id": "calaeno",
@@ -6212,6 +6773,23 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "grade",
+     "file": "calaeno/index.html",
+     "line": 394,
+     "values": {
+      "tint": [
+       0.001,
+       0.001,
+       0.003
+      ],
+      "vig": 0.42,
+      "vigIn": 0.45,
+      "grain": 0.03
+     }
+    }
    ]
   },
   {
@@ -6290,6 +6868,35 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "calmjar/main.js",
+     "line": 810,
+     "values": {
+      "threshold": 1.1,
+      "cap": 8,
+      "levels": {
+       "expr": "rung >= 2 ? 3 : 5"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "calmjar/main.js",
+     "line": 550,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.32,
+      "vigIn": 0.45,
+      "grain": 0.035
+     }
+    }
    ]
   },
   {
@@ -6371,7 +6978,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "canal",
@@ -6442,7 +7050,8 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "chemgarden",
@@ -6525,7 +7134,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "chocolate",
@@ -6595,7 +7205,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "chromatography",
@@ -6675,7 +7286,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "meteor",
@@ -6748,7 +7360,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "coil",
@@ -6816,7 +7429,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "crossing",
@@ -6872,7 +7486,8 @@
    "handRolled": [],
    "gaps": [
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "cuttle",
@@ -6941,6 +7556,19 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "output",
+     "file": "cuttle/index.html",
+     "line": 644,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -7013,7 +7641,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "deepvent",
@@ -7085,7 +7714,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "eclipse",
@@ -7163,6 +7793,37 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "eclipse/render.js",
+     "line": 98,
+     "values": {
+      "threshold": {
+       "expr": "1.2 / s.expo"
+      },
+      "cap": {
+       "expr": "40 / s.expo"
+      },
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "eclipse/shaders.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAcesFit",
+       "ouSrgb",
+       "ouDither"
+      ]
+     }
+    }
    ]
   },
   {
@@ -7242,6 +7903,20 @@
    ],
    "gaps": [
     "pointer.js (tap, drag, hold)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "desirepaths/render.js",
+     "line": 108,
+     "values": {
+      "threshold": 1.4,
+      "cap": 12,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -7318,6 +7993,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "doubleslit/plate.js",
+     "line": 218,
+     "values": {
+      "threshold": 0.55,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -7396,7 +8085,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "epicycles",
@@ -7472,6 +8162,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "epicycles/render.js",
+     "line": 187,
+     "values": {
+      "threshold": 0.35,
+      "cap": 10,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -7551,6 +8255,20 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "eventhorizon/scene.js",
+     "line": 402,
+     "values": {
+      "threshold": 0.7,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -7626,6 +8344,23 @@
    ],
    "gaps": [
     "pointer.js (tap, drag, hold)"
+   ],
+   "sites": [
+    {
+     "module": "grade",
+     "file": "eastvan/lens.js",
+     "line": 109,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.22,
+      "vigIn": 0.55,
+      "grain": 0.03
+     }
+    }
    ]
   },
   {
@@ -7697,6 +8432,43 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "fireflies/index.html",
+     "line": 1052,
+     "values": {
+      "threshold": 0.9,
+      "cap": 24
+     }
+    },
+    {
+     "module": "grade",
+     "file": "fireflies/index.html",
+     "line": 519,
+     "values": {
+      "tint": {
+       "expr": "uTint"
+      },
+      "vig": 0.5,
+      "vigIn": 0.42,
+      "grain": {
+       "expr": "uGrainK"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "fireflies/index.html",
+     "line": 520,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -7775,6 +8547,31 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "aurora/render.js",
+     "line": 68,
+     "values": {
+      "threshold": 0.5,
+      "cap": 6,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "aurora/shaders.js",
+     "line": 284,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -7849,7 +8646,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "foghorn",
@@ -7944,7 +8742,8 @@
    "handRolled": [],
    "gaps": [
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "forge",
@@ -8025,7 +8824,8 @@
     "composer (three.js post)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "frost",
@@ -8098,7 +8898,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "gasgiant",
@@ -8197,6 +8998,44 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "gasgiant/main.js",
+     "line": 719,
+     "values": {
+      "threshold": 1.1,
+      "cap": 8,
+      "levels": {
+       "expr": "D.level > 0 ? 5 : 3"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "gasgiant/post.js",
+     "line": 39,
+     "values": {
+      "tint": [
+       0.0005,
+       0.0004,
+       0.0006
+      ],
+      "vig": 0.42,
+      "vigIn": 0.45,
+      "grain": 0.035
+     }
+    },
+    {
+     "module": "output",
+     "file": "gasgiant/post.js",
+     "line": 40,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": 1
+     }
+    }
    ]
   },
   {
@@ -8249,7 +9088,8 @@
    "handRolled": [],
    "gaps": [
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "geoboard",
@@ -8331,7 +9171,8 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "glow",
@@ -8398,7 +9239,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "tide",
@@ -8475,6 +9317,20 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "tide/scene.js",
+     "line": 392,
+     "values": {
+      "threshold": 0.45,
+      "cap": 6,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -8553,6 +9409,31 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "glowworm/render.js",
+     "line": 131,
+     "values": {
+      "threshold": 0.35,
+      "cap": 8,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "glowworm/shaders.js",
+     "line": 325,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -8633,7 +9514,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "cloudbottle",
@@ -8714,6 +9596,20 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "cloudbottle/scene.js",
+     "line": 511,
+     "values": {
+      "threshold": 0.7,
+      "cap": 6,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -8785,6 +9681,30 @@
    ],
    "gaps": [
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "honey/index.html",
+     "line": 1490,
+     "values": {
+      "threshold": 1.4,
+      "levels": {
+       "expr": "lvl > 1 ? 5 : 4"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "honey/index.html",
+     "line": 1189,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExp"
+      }
+     }
+    }
    ]
   },
   {
@@ -8852,6 +9772,33 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "hotice/index.html",
+     "line": 1277,
+     "values": {
+      "threshold": 2.2,
+      "cap": 8,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "hotice/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAces",
+       "ouDither"
+      ]
+     }
+    }
    ]
   },
   {
@@ -8931,7 +9878,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "hurricane",
@@ -9018,6 +9966,33 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "hurricane/scene.js",
+     "line": 633,
+     "values": {
+      "threshold": 1.2,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "hurricane/scene.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAcesFit",
+       "ouDither",
+       "ouSrgb"
+      ]
+     }
+    }
    ]
   },
   {
@@ -9102,7 +10077,8 @@
     "composer (three.js post)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "ice",
@@ -9171,7 +10147,8 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "cube",
@@ -9238,7 +10215,8 @@
    "gaps": [
     "voices.js (synth voices)",
     "envmap (three.js room light)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "interchange",
@@ -9314,6 +10292,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "interchange/render.js",
+     "line": 287,
+     "values": {
+      "threshold": 0.9,
+      "cap": 8,
+      "levels": {
+       "expr": "o.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -9393,7 +10385,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "jethover",
@@ -9475,7 +10468,8 @@
     "bloomPass (three.js bloom)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "lanterns",
@@ -9562,7 +10556,8 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "lavacoast",
@@ -9642,6 +10637,31 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "lavacoast/render.js",
+     "line": 252,
+     "values": {
+      "threshold": 1.1,
+      "cap": 40,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "lavacoast/shaders.js",
+     "line": 570,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -9714,6 +10734,45 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "lavaskin/index.html",
+     "line": 900,
+     "values": {
+      "threshold": 0.9,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "lavaskin/index.html",
+     "line": 497,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.38,
+      "vigIn": 0.42,
+      "grain": {
+       "expr": "uGrainK"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "lavaskin/index.html",
+     "line": 498,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": 1
+     }
+    }
    ]
   },
   {
@@ -9793,6 +10852,20 @@
    ],
    "gaps": [
     "pointer.js (tap, drag, hold)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "leafshadows/render.js",
+     "line": 128,
+     "values": {
+      "threshold": 1.6,
+      "cap": 20,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -9871,6 +10944,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "milkcrown/scene.js",
+     "line": 384,
+     "values": {
+      "threshold": 1.1,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -9945,7 +11032,8 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "musicbox",
@@ -10010,7 +11098,8 @@
    ],
    "gaps": [
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "viaduct",
@@ -10094,7 +11183,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "orbits",
@@ -10168,7 +11258,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "peapod",
@@ -10250,7 +11341,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "peel",
@@ -10309,7 +11401,8 @@
    ],
    "gaps": [
     "noise.js (GLSL noise)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "phaeton",
@@ -10377,7 +11470,8 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "pickle",
@@ -10460,7 +11554,8 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "piwalk",
@@ -10535,6 +11630,20 @@
    "handRolled": [],
    "gaps": [
     "pointer.js (tap, drag, hold)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "piwalk/render.js",
+     "line": 167,
+     "values": {
+      "threshold": 0.6,
+      "cap": 6,
+      "levels": {
+       "expr": "o.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -10604,6 +11713,30 @@
    ],
    "gaps": [
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "purr/index.html",
+     "line": 833,
+     "values": {
+      "threshold": 0.85,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "purr/index.html",
+     "line": 586,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExposure"
+      }
+     }
+    }
    ]
   },
   {
@@ -10683,7 +11816,8 @@
    ],
    "gaps": [
     "pointer.js (tap, drag, hold)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "rosewindow",
@@ -10766,6 +11900,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "rosewindow/render.js",
+     "line": 204,
+     "values": {
+      "threshold": 1.1,
+      "cap": 24,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -10835,7 +11983,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "sequin",
@@ -10902,7 +12051,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "shiplaunch",
@@ -10995,6 +12145,25 @@
     "composer (three.js post)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "grade",
+     "file": "shiplaunch/main.js",
+     "line": 228,
+     "values": {
+      "via": "gradePass",
+      "tint": {
+       "expr": "[0.006"
+      },
+      "vig": 0.42,
+      "vigIn": 0.5,
+      "grain": 0.022,
+      "res": {
+       "expr": "[1"
+      }
+     }
+    }
    ]
   },
   {
@@ -11067,7 +12236,8 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "spillway",
@@ -11149,6 +12319,46 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "spillway/main.js",
+     "line": 278,
+     "values": {
+      "threshold": 1.1,
+      "cap": 8,
+      "levels": {
+       "expr": "D.rung >= 2 ? 3 : 5"
+      }
+     }
+    },
+    {
+     "module": "grade",
+     "file": "spillway/shaders.js",
+     "line": 573,
+     "values": {
+      "tint": [
+       0.004,
+       0.006,
+       0.008
+      ],
+      "vig": 0.55,
+      "vigIn": 0.4,
+      "grain": 0.035
+     }
+    },
+    {
+     "module": "output",
+     "file": "spillway/shaders.js",
+     "line": 574,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -11217,7 +12427,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "flap",
@@ -11272,7 +12483,8 @@
      "note": "watches visibility itself"
     }
    ],
-   "gaps": []
+   "gaps": [],
+   "sites": []
   },
   {
    "id": "steelline",
@@ -11350,6 +12562,20 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "steelline/render.js",
+     "line": 124,
+     "values": {
+      "threshold": 1,
+      "cap": 14,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -11431,7 +12657,8 @@
     "composer (three.js post)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "stirbar",
@@ -11510,6 +12737,20 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "stirbar/scene.js",
+     "line": 779,
+     "values": {
+      "threshold": 0.75,
+      "cap": 6,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -11573,7 +12814,8 @@
      "note": "copies the sRGB to linear lin()"
     }
    ],
-   "gaps": []
+   "gaps": [],
+   "sites": []
   },
   {
    "id": "moire",
@@ -11645,6 +12887,32 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "moire/main.js",
+     "line": 172,
+     "values": {
+      "threshold": 1,
+      "cap": 8
+     }
+    },
+    {
+     "module": "grade",
+     "file": "moire/veil.js",
+     "line": 202,
+     "values": {
+      "tint": [
+       0.004,
+       0.003,
+       0.006
+      ],
+      "vig": 0.5,
+      "vigIn": 0.38,
+      "grain": 0.035
+     }
+    }
    ]
   },
   {
@@ -11728,7 +12996,8 @@
     "composer (three.js post)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "launch",
@@ -11809,7 +13078,8 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "terrarium",
@@ -11906,7 +13176,8 @@
     "pointer.js (tap, drag, hold)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "tesseract",
@@ -11972,7 +13243,8 @@
    ],
    "gaps": [
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "traffic",
@@ -12049,6 +13321,20 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "traffic/render.js",
+     "line": 384,
+     "values": {
+      "threshold": 1,
+      "cap": 8,
+      "levels": {
+       "expr": "o.bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -12118,7 +13404,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "ulam",
@@ -12180,7 +13467,8 @@
     "pointer.js (tap, drag, hold)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "volcano",
@@ -12261,7 +13549,8 @@
     "composer (three.js post)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "washline",
@@ -12351,6 +13640,16 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "grade",
+     "file": "washline/index.html",
+     "line": 146,
+     "values": {
+      "via": "gradePass"
+     }
+    }
    ]
   },
   {
@@ -12426,6 +13725,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "waterwheel/render.js",
+     "line": 305,
+     "values": {
+      "threshold": 1,
+      "cap": 10,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -12506,7 +13819,8 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "spectrogram",
@@ -12581,6 +13895,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "spectrogram/render.js",
+     "line": 170,
+     "values": {
+      "threshold": 0.32,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -12657,6 +13985,20 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "bz/sim.js",
+     "line": 296,
+     "values": {
+      "threshold": 0.9,
+      "cap": 6,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -12734,6 +14076,31 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "wheat/render.js",
+     "line": 245,
+     "values": {
+      "threshold": 1.4,
+      "cap": 60,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "module": "output",
+     "file": "wheat/shaders.js",
+     "line": 453,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    }
    ]
   },
   {
@@ -12818,6 +14185,20 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "glow",
+     "file": "whiteout/scene.js",
+     "line": 213,
+     "values": {
+      "threshold": 0.9,
+      "cap": 10,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
    ]
   },
   {
@@ -12882,7 +14263,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "stone",
@@ -12951,6 +14333,19 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "output",
+     "file": "stone/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces"
+      ]
+     }
+    }
    ]
   },
   {
@@ -13034,7 +14429,8 @@
     "envmap (three.js room light)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "wreckingball",
@@ -13114,7 +14510,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "sand",
@@ -13182,7 +14579,8 @@
    ],
    "gaps": [
     "noise.js (GLSL noise)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "drone",
@@ -13258,7 +14656,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "wafer",
@@ -13338,7 +14737,8 @@
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
-   ]
+   ],
+   "sites": []
   },
   {
    "id": "zipper",
@@ -13403,7 +14803,8 @@
    ],
    "gaps": [
     "voices.js (synth voices)"
-   ]
+   ],
+   "sites": []
   }
  ]
 }

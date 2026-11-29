@@ -1,0 +1,2068 @@
+{
+ "date": "2026-11-29",
+ "modules": {
+  "glow": {
+   "file": "glow.js",
+   "users": [
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "dichroic",
+     "name": "Dichroic glass",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "main"
+    },
+    {
+     "id": "meshball",
+     "name": "Mesh ball",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "washer",
+     "name": "Pressure washer",
+     "shelf": "main"
+    },
+    {
+     "id": "rupert",
+     "name": "Rupert's drop",
+     "shelf": "main"
+    },
+    {
+     "id": "bowl",
+     "name": "Singing bowl",
+     "shelf": "main"
+    },
+    {
+     "id": "sorting",
+     "name": "Sorting sounds",
+     "shelf": "main"
+    },
+    {
+     "id": "cauldron",
+     "name": "Soup cauldron",
+     "shelf": "main"
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main"
+    },
+    {
+     "id": "steelwool",
+     "name": "Steel wool",
+     "shelf": "main"
+    },
+    {
+     "id": "bz",
+     "name": "BZ reaction",
+     "shelf": "lab"
+    },
+    {
+     "id": "calmjar",
+     "name": "Calm jar",
+     "shelf": "lab"
+    },
+    {
+     "id": "cloudbottle",
+     "name": "Cloud in a bottle",
+     "shelf": "lab"
+    },
+    {
+     "id": "eclipse",
+     "name": "Desert eclipse",
+     "shelf": "lab"
+    },
+    {
+     "id": "desirepaths",
+     "name": "Desire paths",
+     "shelf": "lab"
+    },
+    {
+     "id": "doubleslit",
+     "name": "Double slit",
+     "shelf": "lab"
+    },
+    {
+     "id": "epicycles",
+     "name": "Epicycles",
+     "shelf": "lab"
+    },
+    {
+     "id": "eventhorizon",
+     "name": "Event horizon",
+     "shelf": "lab"
+    },
+    {
+     "id": "fireflies",
+     "name": "Firefly sync",
+     "shelf": "lab"
+    },
+    {
+     "id": "aurora",
+     "name": "Fjord aurora",
+     "shelf": "lab"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab"
+    },
+    {
+     "id": "tide",
+     "name": "Glowing tide",
+     "shelf": "lab"
+    },
+    {
+     "id": "glowworm",
+     "name": "Glowworm cave",
+     "shelf": "lab"
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab"
+    },
+    {
+     "id": "hotice",
+     "name": "Hot ice",
+     "shelf": "lab"
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab"
+    },
+    {
+     "id": "interchange",
+     "name": "Interchange trails",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "lavacoast",
+     "name": "Lava coast",
+     "shelf": "lab"
+    },
+    {
+     "id": "lavaskin",
+     "name": "Lava skin",
+     "shelf": "lab"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "lab"
+    },
+    {
+     "id": "milkcrown",
+     "name": "Milk crown",
+     "shelf": "lab"
+    },
+    {
+     "id": "moire",
+     "name": "Moire veils",
+     "shelf": "lab"
+    },
+    {
+     "id": "piwalk",
+     "name": "Pi walk",
+     "shelf": "lab"
+    },
+    {
+     "id": "purr",
+     "name": "Purr",
+     "shelf": "lab"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "lab"
+    },
+    {
+     "id": "spectrogram",
+     "name": "Spectrogram",
+     "shelf": "lab"
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab"
+    },
+    {
+     "id": "steelline",
+     "name": "Steel line",
+     "shelf": "lab"
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab"
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "lab"
+    },
+    {
+     "id": "waterwheel",
+     "name": "Water wheel",
+     "shelf": "lab"
+    },
+    {
+     "id": "wheat",
+     "name": "Wheat storm",
+     "shelf": "lab"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "cauldron",
+     "module": "glow",
+     "file": "cauldron/index.html",
+     "line": 5070,
+     "values": {
+      "threshold": 0.9,
+      "cap": 8,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "id": "meshball",
+     "module": "glow",
+     "file": "meshball/index.html",
+     "line": 962,
+     "values": {
+      "threshold": {
+       "expr": "hdrOK ? 1.0 : 0.8"
+      },
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "id": "washer",
+     "module": "glow",
+     "file": "washer/index.html",
+     "line": 1550,
+     "values": {
+      "threshold": 0.95,
+      "cap": 8,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "id": "ladder",
+     "module": "glow",
+     "file": "ladder/index.html",
+     "line": 1329,
+     "values": {
+      "threshold": 2.2,
+      "cap": 30,
+      "levels": {
+       "expr": "Math.min(4"
+      }
+     }
+    },
+    {
+     "id": "steelwool",
+     "module": "glow",
+     "file": "steelwool/index.html",
+     "line": 1016,
+     "values": {
+      "threshold": 1,
+      "cap": 16,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "id": "rupert",
+     "module": "glow",
+     "file": "rupert/index.html",
+     "line": 1835,
+     "values": {
+      "threshold": 1,
+      "levels": {
+       "expr": "glowDetail(lvl).levels"
+      }
+     }
+    },
+    {
+     "id": "bowl",
+     "module": "glow",
+     "file": "bowl/index.html",
+     "line": 1134,
+     "values": {
+      "threshold": 1.1,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "id": "carwash",
+     "module": "glow",
+     "file": "carwash/index.html",
+     "line": 3313,
+     "values": {
+      "threshold": 0,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "id": "wires",
+     "module": "glow",
+     "file": "wires/main.js",
+     "line": 2161,
+     "values": {
+      "threshold": 0.001,
+      "cap": 64
+     }
+    },
+    {
+     "id": "sorting",
+     "module": "glow",
+     "file": "sorting/render.js",
+     "line": 174,
+     "values": {
+      "threshold": 0.5,
+      "cap": 10,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "starchart",
+     "module": "glow",
+     "file": "starchart/render.js",
+     "line": 3668,
+     "values": {
+      "threshold": 0.9,
+      "cap": 6,
+      "levels": {
+       "expr": "v.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "dichroic",
+     "module": "glow",
+     "file": "dichroic/render.js",
+     "line": 102,
+     "values": {
+      "threshold": 1.2,
+      "cap": 12,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "opal",
+     "module": "glow",
+     "file": "opal/render.js",
+     "line": 65,
+     "values": {
+      "threshold": 1.1,
+      "cap": 14,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "calmjar",
+     "module": "glow",
+     "file": "calmjar/main.js",
+     "line": 810,
+     "values": {
+      "threshold": 1.1,
+      "cap": 8,
+      "levels": {
+       "expr": "rung >= 2 ? 3 : 5"
+      }
+     }
+    },
+    {
+     "id": "eclipse",
+     "module": "glow",
+     "file": "eclipse/render.js",
+     "line": 98,
+     "values": {
+      "threshold": {
+       "expr": "1.2 / s.expo"
+      },
+      "cap": {
+       "expr": "40 / s.expo"
+      },
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "desirepaths",
+     "module": "glow",
+     "file": "desirepaths/render.js",
+     "line": 108,
+     "values": {
+      "threshold": 1.4,
+      "cap": 12,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "doubleslit",
+     "module": "glow",
+     "file": "doubleslit/plate.js",
+     "line": 218,
+     "values": {
+      "threshold": 0.55,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "epicycles",
+     "module": "glow",
+     "file": "epicycles/render.js",
+     "line": 187,
+     "values": {
+      "threshold": 0.35,
+      "cap": 10,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "eventhorizon",
+     "module": "glow",
+     "file": "eventhorizon/scene.js",
+     "line": 402,
+     "values": {
+      "threshold": 0.7,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "fireflies",
+     "module": "glow",
+     "file": "fireflies/index.html",
+     "line": 1052,
+     "values": {
+      "threshold": 0.9,
+      "cap": 24
+     }
+    },
+    {
+     "id": "aurora",
+     "module": "glow",
+     "file": "aurora/render.js",
+     "line": 68,
+     "values": {
+      "threshold": 0.5,
+      "cap": 6,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "gasgiant",
+     "module": "glow",
+     "file": "gasgiant/main.js",
+     "line": 719,
+     "values": {
+      "threshold": 1.1,
+      "cap": 8,
+      "levels": {
+       "expr": "D.level > 0 ? 5 : 3"
+      }
+     }
+    },
+    {
+     "id": "tide",
+     "module": "glow",
+     "file": "tide/scene.js",
+     "line": 392,
+     "values": {
+      "threshold": 0.45,
+      "cap": 6,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "glowworm",
+     "module": "glow",
+     "file": "glowworm/render.js",
+     "line": 131,
+     "values": {
+      "threshold": 0.35,
+      "cap": 8,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "cloudbottle",
+     "module": "glow",
+     "file": "cloudbottle/scene.js",
+     "line": 511,
+     "values": {
+      "threshold": 0.7,
+      "cap": 6,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "honey",
+     "module": "glow",
+     "file": "honey/index.html",
+     "line": 1490,
+     "values": {
+      "threshold": 1.4,
+      "levels": {
+       "expr": "lvl > 1 ? 5 : 4"
+      }
+     }
+    },
+    {
+     "id": "hotice",
+     "module": "glow",
+     "file": "hotice/index.html",
+     "line": 1277,
+     "values": {
+      "threshold": 2.2,
+      "cap": 8,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "id": "hurricane",
+     "module": "glow",
+     "file": "hurricane/scene.js",
+     "line": 633,
+     "values": {
+      "threshold": 1.2,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "interchange",
+     "module": "glow",
+     "file": "interchange/render.js",
+     "line": 287,
+     "values": {
+      "threshold": 0.9,
+      "cap": 8,
+      "levels": {
+       "expr": "o.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "lavacoast",
+     "module": "glow",
+     "file": "lavacoast/render.js",
+     "line": 252,
+     "values": {
+      "threshold": 1.1,
+      "cap": 40,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "lavaskin",
+     "module": "glow",
+     "file": "lavaskin/index.html",
+     "line": 900,
+     "values": {
+      "threshold": 0.9,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "id": "leafshadows",
+     "module": "glow",
+     "file": "leafshadows/render.js",
+     "line": 128,
+     "values": {
+      "threshold": 1.6,
+      "cap": 20,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "milkcrown",
+     "module": "glow",
+     "file": "milkcrown/scene.js",
+     "line": 384,
+     "values": {
+      "threshold": 1.1,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "piwalk",
+     "module": "glow",
+     "file": "piwalk/render.js",
+     "line": 167,
+     "values": {
+      "threshold": 0.6,
+      "cap": 6,
+      "levels": {
+       "expr": "o.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "purr",
+     "module": "glow",
+     "file": "purr/index.html",
+     "line": 833,
+     "values": {
+      "threshold": 0.85,
+      "levels": {
+       "expr": "glowDetail(D.level).levels"
+      }
+     }
+    },
+    {
+     "id": "rosewindow",
+     "module": "glow",
+     "file": "rosewindow/render.js",
+     "line": 204,
+     "values": {
+      "threshold": 1.1,
+      "cap": 24,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "spillway",
+     "module": "glow",
+     "file": "spillway/main.js",
+     "line": 278,
+     "values": {
+      "threshold": 1.1,
+      "cap": 8,
+      "levels": {
+       "expr": "D.rung >= 2 ? 3 : 5"
+      }
+     }
+    },
+    {
+     "id": "steelline",
+     "module": "glow",
+     "file": "steelline/render.js",
+     "line": 124,
+     "values": {
+      "threshold": 1,
+      "cap": 14,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "stirbar",
+     "module": "glow",
+     "file": "stirbar/scene.js",
+     "line": 779,
+     "values": {
+      "threshold": 0.75,
+      "cap": 6,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "moire",
+     "module": "glow",
+     "file": "moire/main.js",
+     "line": 172,
+     "values": {
+      "threshold": 1,
+      "cap": 8
+     }
+    },
+    {
+     "id": "traffic",
+     "module": "glow",
+     "file": "traffic/render.js",
+     "line": 384,
+     "values": {
+      "threshold": 1,
+      "cap": 8,
+      "levels": {
+       "expr": "o.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "waterwheel",
+     "module": "glow",
+     "file": "waterwheel/render.js",
+     "line": 305,
+     "values": {
+      "threshold": 1,
+      "cap": 10,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "spectrogram",
+     "module": "glow",
+     "file": "spectrogram/render.js",
+     "line": 170,
+     "values": {
+      "threshold": 0.32,
+      "cap": 8,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "bz",
+     "module": "glow",
+     "file": "bz/sim.js",
+     "line": 296,
+     "values": {
+      "threshold": 0.9,
+      "cap": 6,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "wheat",
+     "module": "glow",
+     "file": "wheat/render.js",
+     "line": 245,
+     "values": {
+      "threshold": 1.4,
+      "cap": 60,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "whiteout",
+     "module": "glow",
+     "file": "whiteout/scene.js",
+     "line": 213,
+     "values": {
+      "threshold": 0.9,
+      "cap": 10,
+      "levels": {
+       "expr": "bloomLevels"
+      }
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "foil",
+     "name": "Crinkle foil",
+     "shelf": "main"
+    },
+    {
+     "id": "dijkstra",
+     "name": "Dijkstra",
+     "shelf": "main"
+    },
+    {
+     "id": "lichtenberg",
+     "name": "Lichtenberg burn",
+     "shelf": "main"
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main"
+    },
+    {
+     "id": "scope",
+     "name": "Oscilloscope",
+     "shelf": "main"
+    },
+    {
+     "id": "plasma",
+     "name": "Plasma globe",
+     "shelf": "main"
+    },
+    {
+     "id": "vortex",
+     "name": "Smoke ring cannon",
+     "shelf": "main"
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
+     "shelf": "main"
+    },
+    {
+     "id": "deepvent",
+     "name": "Deep vent",
+     "shelf": "lab"
+    },
+    {
+     "id": "flametest",
+     "name": "Flame test",
+     "shelf": "lab"
+    },
+    {
+     "id": "glow",
+     "name": "Glow paper",
+     "shelf": "lab"
+    },
+    {
+     "id": "rainstick",
+     "name": "Rain stick",
+     "shelf": "lab"
+    },
+    {
+     "id": "sequin",
+     "name": "Sequin brush",
+     "shelf": "lab"
+    },
+    {
+     "id": "stone",
+     "name": "Worry stone",
+     "shelf": "lab"
+    }
+   ]
+  },
+  "grade": {
+   "file": "grade.js",
+   "users": [
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "main"
+    },
+    {
+     "id": "meshball",
+     "name": "Mesh ball",
+     "shelf": "main"
+    },
+    {
+     "id": "washer",
+     "name": "Pressure washer",
+     "shelf": "main"
+    },
+    {
+     "id": "rupert",
+     "name": "Rupert's drop",
+     "shelf": "main"
+    },
+    {
+     "id": "bowl",
+     "name": "Singing bowl",
+     "shelf": "main"
+    },
+    {
+     "id": "cauldron",
+     "name": "Soup cauldron",
+     "shelf": "main"
+    },
+    {
+     "id": "steelwool",
+     "name": "Steel wool",
+     "shelf": "main"
+    },
+    {
+     "id": "ascent",
+     "name": "Ascent",
+     "shelf": "lab"
+    },
+    {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "lab"
+    },
+    {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab"
+    },
+    {
+     "id": "calmjar",
+     "name": "Calm jar",
+     "shelf": "lab"
+    },
+    {
+     "id": "cloudbottle",
+     "name": "Cloud in a bottle",
+     "shelf": "lab"
+    },
+    {
+     "id": "cuttle",
+     "name": "Cuttlefish skin",
+     "shelf": "lab"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    },
+    {
+     "id": "eventhorizon",
+     "name": "Event horizon",
+     "shelf": "lab"
+    },
+    {
+     "id": "fireflies",
+     "name": "Firefly sync",
+     "shelf": "lab"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab"
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab"
+    },
+    {
+     "id": "hotice",
+     "name": "Hot ice",
+     "shelf": "lab"
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "lavaskin",
+     "name": "Lava skin",
+     "shelf": "lab"
+    },
+    {
+     "id": "milkcrown",
+     "name": "Milk crown",
+     "shelf": "lab"
+    },
+    {
+     "id": "moire",
+     "name": "Moire veils",
+     "shelf": "lab"
+    },
+    {
+     "id": "purr",
+     "name": "Purr",
+     "shelf": "lab"
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab"
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab"
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab"
+    },
+    {
+     "id": "washline",
+     "name": "Washing line",
+     "shelf": "lab"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "cauldron",
+     "module": "grade",
+     "file": "cauldron/index.html",
+     "line": 2855,
+     "values": {
+      "tint": [
+       0.0012,
+       0.0008,
+       0.0006
+      ],
+      "vig": 0.5,
+      "vigIn": 0.42,
+      "grain": 0.035
+     }
+    },
+    {
+     "id": "meshball",
+     "module": "grade",
+     "file": "meshball/index.html",
+     "line": 518,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.5,
+      "vigIn": 0.5,
+      "grain": 0.02
+     }
+    },
+    {
+     "id": "ladder",
+     "module": "grade",
+     "file": "ladder/index.html",
+     "line": 1080,
+     "values": {
+      "tint": {
+       "expr": "uTint"
+      },
+      "vig": 0.55,
+      "vigIn": 0.42,
+      "grain": 0.03
+     }
+    },
+    {
+     "id": "steelwool",
+     "module": "grade",
+     "file": "steelwool/index.html",
+     "line": 686,
+     "values": {
+      "tint": {
+       "expr": "uTint"
+      },
+      "vig": 0.6,
+      "vigIn": 0.45,
+      "grain": 0.035
+     }
+    },
+    {
+     "id": "rupert",
+     "module": "grade",
+     "file": "rupert/index.html",
+     "line": 1151,
+     "values": {
+      "tint": [
+       0.0012,
+       0.001,
+       0.0025
+      ],
+      "vig": {
+       "expr": "0.5 + 0.3 * uSlow"
+      },
+      "vigIn": {
+       "expr": "0.45 - 0.1 * uSlow"
+      },
+      "grain": 0.03
+     }
+    },
+    {
+     "id": "tornado",
+     "module": "grade",
+     "file": "tornado/lab.js",
+     "line": 974,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.35,
+      "vigIn": 0.4,
+      "grain": 0.035
+     }
+    },
+    {
+     "id": "carwash",
+     "module": "grade",
+     "file": "carwash/index.html",
+     "line": 2579,
+     "values": {
+      "tint": {
+       "expr": "uTint"
+      },
+      "vig": {
+       "expr": "uVig"
+      },
+      "vigIn": 0.4,
+      "grain": {
+       "expr": "uGrain"
+      }
+     }
+    },
+    {
+     "id": "wires",
+     "module": "grade",
+     "file": "wires/main.js",
+     "line": 1561,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": {
+       "expr": "uVig"
+      },
+      "vigIn": 0.45,
+      "grain": {
+       "expr": "uPost.w"
+      }
+     }
+    },
+    {
+     "id": "ascent",
+     "module": "grade",
+     "file": "ascent/index.html",
+     "line": 200,
+     "values": {
+      "tint": [
+       0.002,
+       0.002,
+       0.004
+      ],
+      "vig": 0.35,
+      "vigIn": 0.5,
+      "grain": 0.05
+     }
+    },
+    {
+     "id": "calaeno",
+     "module": "grade",
+     "file": "calaeno/index.html",
+     "line": 394,
+     "values": {
+      "tint": [
+       0.001,
+       0.001,
+       0.003
+      ],
+      "vig": 0.42,
+      "vigIn": 0.45,
+      "grain": 0.03
+     }
+    },
+    {
+     "id": "calmjar",
+     "module": "grade",
+     "file": "calmjar/main.js",
+     "line": 550,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.32,
+      "vigIn": 0.45,
+      "grain": 0.035
+     }
+    },
+    {
+     "id": "eastvan",
+     "module": "grade",
+     "file": "eastvan/lens.js",
+     "line": 109,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.22,
+      "vigIn": 0.55,
+      "grain": 0.03
+     }
+    },
+    {
+     "id": "fireflies",
+     "module": "grade",
+     "file": "fireflies/index.html",
+     "line": 519,
+     "values": {
+      "tint": {
+       "expr": "uTint"
+      },
+      "vig": 0.5,
+      "vigIn": 0.42,
+      "grain": {
+       "expr": "uGrainK"
+      }
+     }
+    },
+    {
+     "id": "gasgiant",
+     "module": "grade",
+     "file": "gasgiant/post.js",
+     "line": 39,
+     "values": {
+      "tint": [
+       0.0005,
+       0.0004,
+       0.0006
+      ],
+      "vig": 0.42,
+      "vigIn": 0.45,
+      "grain": 0.035
+     }
+    },
+    {
+     "id": "lavaskin",
+     "module": "grade",
+     "file": "lavaskin/index.html",
+     "line": 497,
+     "values": {
+      "tint": [
+       0,
+       0,
+       0
+      ],
+      "vig": 0.38,
+      "vigIn": 0.42,
+      "grain": {
+       "expr": "uGrainK"
+      }
+     }
+    },
+    {
+     "id": "shiplaunch",
+     "module": "grade",
+     "file": "shiplaunch/main.js",
+     "line": 228,
+     "values": {
+      "via": "gradePass",
+      "tint": {
+       "expr": "[0.006"
+      },
+      "vig": 0.42,
+      "vigIn": 0.5,
+      "grain": 0.022,
+      "res": {
+       "expr": "[1"
+      }
+     }
+    },
+    {
+     "id": "spillway",
+     "module": "grade",
+     "file": "spillway/shaders.js",
+     "line": 573,
+     "values": {
+      "tint": [
+       0.004,
+       0.006,
+       0.008
+      ],
+      "vig": 0.55,
+      "vigIn": 0.4,
+      "grain": 0.035
+     }
+    },
+    {
+     "id": "moire",
+     "module": "grade",
+     "file": "moire/veil.js",
+     "line": 202,
+     "values": {
+      "tint": [
+       0.004,
+       0.003,
+       0.006
+      ],
+      "vig": 0.5,
+      "vigIn": 0.38,
+      "grain": 0.035
+     }
+    },
+    {
+     "id": "washline",
+     "module": "grade",
+     "file": "washline/index.html",
+     "line": 146,
+     "values": {
+      "via": "gradePass"
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "kaleido",
+     "name": "Kaleidoscope",
+     "shelf": "main"
+    },
+    {
+     "id": "windtunnel",
+     "name": "Wind tunnel",
+     "shelf": "main"
+    },
+    {
+     "id": "dieart",
+     "name": "Die art",
+     "shelf": "lab"
+    },
+    {
+     "id": "peapod",
+     "name": "Pea pod",
+     "shelf": "lab"
+    },
+    {
+     "id": "wafer",
+     "name": "Wafer hunt",
+     "shelf": "lab"
+    }
+   ]
+  },
+  "output": {
+   "file": "output.js",
+   "users": [
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "dijkstra",
+     "name": "Dijkstra",
+     "shelf": "main"
+    },
+    {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "main"
+    },
+    {
+     "id": "kintsugi",
+     "name": "Kintsugi",
+     "shelf": "main"
+    },
+    {
+     "id": "meshball",
+     "name": "Mesh ball",
+     "shelf": "main"
+    },
+    {
+     "id": "washer",
+     "name": "Pressure washer",
+     "shelf": "main"
+    },
+    {
+     "id": "rupert",
+     "name": "Rupert's drop",
+     "shelf": "main"
+    },
+    {
+     "id": "schlieren",
+     "name": "Schlieren candle",
+     "shelf": "main"
+    },
+    {
+     "id": "bowl",
+     "name": "Singing bowl",
+     "shelf": "main"
+    },
+    {
+     "id": "cauldron",
+     "name": "Soup cauldron",
+     "shelf": "main"
+    },
+    {
+     "id": "steelwool",
+     "name": "Steel wool",
+     "shelf": "main"
+    },
+    {
+     "id": "windtunnel",
+     "name": "Wind tunnel",
+     "shelf": "main"
+    },
+    {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "lab"
+    },
+    {
+     "id": "cuttle",
+     "name": "Cuttlefish skin",
+     "shelf": "lab"
+    },
+    {
+     "id": "eclipse",
+     "name": "Desert eclipse",
+     "shelf": "lab"
+    },
+    {
+     "id": "fireflies",
+     "name": "Firefly sync",
+     "shelf": "lab"
+    },
+    {
+     "id": "aurora",
+     "name": "Fjord aurora",
+     "shelf": "lab"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "lab"
+    },
+    {
+     "id": "glowworm",
+     "name": "Glowworm cave",
+     "shelf": "lab"
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab"
+    },
+    {
+     "id": "hotice",
+     "name": "Hot ice",
+     "shelf": "lab"
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "lavacoast",
+     "name": "Lava coast",
+     "shelf": "lab"
+    },
+    {
+     "id": "lavaskin",
+     "name": "Lava skin",
+     "shelf": "lab"
+    },
+    {
+     "id": "purr",
+     "name": "Purr",
+     "shelf": "lab"
+    },
+    {
+     "id": "spillway",
+     "name": "Spillway",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab"
+    },
+    {
+     "id": "wheat",
+     "name": "Wheat storm",
+     "shelf": "lab"
+    },
+    {
+     "id": "stone",
+     "name": "Worry stone",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "dijkstra",
+     "module": "output",
+     "file": "dijkstra/main.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAces"
+      ]
+     }
+    },
+    {
+     "id": "cauldron",
+     "module": "output",
+     "file": "cauldron/index.html",
+     "line": 2856,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExposure"
+      }
+     }
+    },
+    {
+     "id": "meshball",
+     "module": "output",
+     "file": "meshball/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces",
+       "ouDither",
+       "ouSrgb"
+      ]
+     }
+    },
+    {
+     "id": "washer",
+     "module": "output",
+     "file": "washer/index.html",
+     "line": 919,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "ladder",
+     "module": "output",
+     "file": "ladder/index.html",
+     "line": 1081,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "windtunnel",
+     "module": "output",
+     "file": "windtunnel/index.html",
+     "line": 601,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": 1
+     }
+    },
+    {
+     "id": "schlieren",
+     "module": "output",
+     "file": "schlieren/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouDither",
+       "ouSrgb",
+       "ouKnee"
+      ]
+     }
+    },
+    {
+     "id": "steelwool",
+     "module": "output",
+     "file": "steelwool/index.html",
+     "line": 687,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "kintsugi",
+     "module": "output",
+     "file": "kintsugi/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAces",
+       "ouDither"
+      ]
+     }
+    },
+    {
+     "id": "rupert",
+     "module": "output",
+     "file": "rupert/index.html",
+     "line": 1152,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExposure"
+      }
+     }
+    },
+    {
+     "id": "bowl",
+     "module": "output",
+     "file": "bowl/index.html",
+     "line": 734,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "tornado",
+     "module": "output",
+     "file": "tornado/lab.js",
+     "line": 975,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": 1
+     }
+    },
+    {
+     "id": "carwash",
+     "module": "output",
+     "file": "carwash/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAces"
+      ]
+     }
+    },
+    {
+     "id": "wires",
+     "module": "output",
+     "file": "wires/main.js",
+     "line": 1562,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "beer",
+     "module": "output",
+     "file": "beer/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces"
+      ]
+     }
+    },
+    {
+     "id": "cuttle",
+     "module": "output",
+     "file": "cuttle/index.html",
+     "line": 644,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "eclipse",
+     "module": "output",
+     "file": "eclipse/shaders.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAcesFit",
+       "ouSrgb",
+       "ouDither"
+      ]
+     }
+    },
+    {
+     "id": "fireflies",
+     "module": "output",
+     "file": "fireflies/index.html",
+     "line": 520,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "aurora",
+     "module": "output",
+     "file": "aurora/shaders.js",
+     "line": 284,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "gasgiant",
+     "module": "output",
+     "file": "gasgiant/post.js",
+     "line": 40,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": 1
+     }
+    },
+    {
+     "id": "glowworm",
+     "module": "output",
+     "file": "glowworm/shaders.js",
+     "line": 325,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "honey",
+     "module": "output",
+     "file": "honey/index.html",
+     "line": 1189,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExp"
+      }
+     }
+    },
+    {
+     "id": "hotice",
+     "module": "output",
+     "file": "hotice/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouSrgb",
+       "ouAces",
+       "ouDither"
+      ]
+     }
+    },
+    {
+     "id": "hurricane",
+     "module": "output",
+     "file": "hurricane/scene.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAcesFit",
+       "ouDither",
+       "ouSrgb"
+      ]
+     }
+    },
+    {
+     "id": "lavacoast",
+     "module": "output",
+     "file": "lavacoast/shaders.js",
+     "line": 570,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "lavaskin",
+     "module": "output",
+     "file": "lavaskin/index.html",
+     "line": 498,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": 1
+     }
+    },
+    {
+     "id": "purr",
+     "module": "output",
+     "file": "purr/index.html",
+     "line": 586,
+     "values": {
+      "curve": "ouFilm",
+      "exposure": {
+       "expr": "uExposure"
+      }
+     }
+    },
+    {
+     "id": "spillway",
+     "module": "output",
+     "file": "spillway/shaders.js",
+     "line": 574,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "wheat",
+     "module": "output",
+     "file": "wheat/shaders.js",
+     "line": 453,
+     "values": {
+      "curve": "ouFilmAces",
+      "exposure": {
+       "expr": "uExpo"
+      }
+     }
+    },
+    {
+     "id": "stone",
+     "module": "output",
+     "file": "stone/index.html",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces"
+      ]
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
+    },
+    {
+     "id": "dichroic",
+     "name": "Dichroic glass",
+     "shelf": "main"
+    },
+    {
+     "id": "fruit",
+     "name": "Fruit slice",
+     "shelf": "main"
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main"
+    },
+    {
+     "id": "lichtenberg",
+     "name": "Lichtenberg burn",
+     "shelf": "main"
+    },
+    {
+     "id": "opal",
+     "name": "Opal turn",
+     "shelf": "main"
+    },
+    {
+     "id": "vortex",
+     "name": "Smoke ring cannon",
+     "shelf": "main"
+    },
+    {
+     "id": "bismuth",
+     "name": "Bismuth crystals",
+     "shelf": "lab"
+    },
+    {
+     "id": "calmjar",
+     "name": "Calm jar",
+     "shelf": "lab"
+    },
+    {
+     "id": "chocolate",
+     "name": "Chocolate tempering",
+     "shelf": "lab"
+    },
+    {
+     "id": "desirepaths",
+     "name": "Desire paths",
+     "shelf": "lab"
+    },
+    {
+     "id": "flametest",
+     "name": "Flame test",
+     "shelf": "lab"
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "lab"
+    },
+    {
+     "id": "rainstick",
+     "name": "Rain stick",
+     "shelf": "lab"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "lab"
+    },
+    {
+     "id": "rubens",
+     "name": "Rubens tube",
+     "shelf": "lab"
+    },
+    {
+     "id": "turing",
+     "name": "Turing skin",
+     "shelf": "lab"
+    },
+    {
+     "id": "drone",
+     "name": "Zena",
+     "shelf": "lab"
+    }
+   ]
+  }
+ }
+}
