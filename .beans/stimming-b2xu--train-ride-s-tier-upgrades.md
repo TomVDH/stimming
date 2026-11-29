@@ -322,3 +322,7 @@ Tom: keep it (2026-11-29).
 Beside the window's top-left corner, on the window's own panel (the pier sat at the screen's edge on narrow screens): a dark anodised plate 4.4 by 2.2 cm, white numerals 45 and 46 either side of a thin rule, a bevelled edge lit along its top, and a soft contact shadow under it. The lettering is a small canvas in Gabarito, the page's font. Clean console; Tom judges.
 
 Tom: keep it (2026-11-29).
+
+## Interior 4: the emergency hammer (2026-11-29)
+
+A red hammer in a grey bracket under the seat plate. Tom: "get rid of the emergency hammer". Pulled before commit; the wall keeps its seams, the hook and the seat plate.
