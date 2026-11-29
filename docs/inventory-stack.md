@@ -160,8 +160,8 @@ A toy matches the pattern and does not load the module. Confirm each in the toy 
 | `envmap` (three.js room light) | 31 | New | `RoomEnvironment` and `PMREMGenerator` |
 | `fluid.js` (grid fluid) | 31 | New; `cloudbottle/fluid.js` is a seed | Advect, divergence, Jacobi pressure on ping-pong targets |
 | Sample loader | 7 | New | `decodeAudioData` with a cancel on hide |
-| Volume kit (fire and smoke) | 15 | New | `lightT`, `tuv`, `Pr`: one volume renderer in Forge, Volcano, Steelworks, Ship launch, Star Chart and ten more |
-| Spark kit | 6 | New | `bsw`, `bic`: one spark tracer in Fireworks, Launch, Meteor, Railgun, Ice, Observatory |
+| Volume kit (3D grid fluid) | 15 | New | `tuv`, `S`, `Pr`, `lightT`: a 3D grid fluid on a texture atlas (trilinear taps, pressure, light march) in Forge, Volcano, Steelworks, Ship launch, Star Chart and ten more |
+| Bicubic bloom | 6 | New | `bsw`, `bic`: a B-spline bicubic upsample patched into the bloom in Fireworks, Launch, Meteor, Railgun, Ice, Observatory |
 | `sdf.js` (shape helpers) | 34 | New | `sdBox`, `smin`, `sdSeg`, `sdRBox` |
 | PBR helpers | 18 | New | `fres`, `ggx`: Fresnel and GGX highlights |
 

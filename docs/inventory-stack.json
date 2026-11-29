@@ -117,9 +117,9 @@
    "fluid.js (grid fluid solver)": 33,
    "envmap (three.js room light)": 31,
    "pbr (Fresnel, GGX)": 18,
-   "volume kit (fire and smoke volumes)": 15,
+   "volume kit (3D grid fluid on an atlas)": 15,
    "sample loader (sound files)": 7,
-   "spark kit (spark tracer)": 6,
+   "bicubic bloom (B-spline upsample)": 6,
    "orbit rig (three.js camera)": 1
   },
   "addons": {
@@ -3175,7 +3175,7 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
-    "spark kit (spark tracer)",
+    "bicubic bloom (B-spline upsample)",
     "sample loader (sound files)"
    ],
    "sites": [],
@@ -3365,7 +3365,7 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
-    "spark kit (spark tracer)",
+    "bicubic bloom (B-spline upsample)",
     "sdf.js (shape helpers)",
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
@@ -3474,10 +3474,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 7608807,
-    "ownGzip": 7322899,
+    "own": 7609441,
+    "ownGzip": 7323131,
     "sharedExtra": 15797,
-    "total": 7624604,
+    "total": 7625238,
     "band": "s-tier",
     "legacy": 0,
     "dev": 2810698,
@@ -5316,7 +5316,7 @@
     "envmap (three.js room light)",
     "orbit rig (three.js camera)",
     "composer (three.js post)",
-    "spark kit (spark tracer)",
+    "bicubic bloom (B-spline upsample)",
     "dispose kit (three.js leave)"
    ],
    "sites": [
@@ -6560,7 +6560,7 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "sdf.js (shape helpers)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
@@ -7385,10 +7385,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 2516302,
-    "ownGzip": 2173682,
+    "own": 2518369,
+    "ownGzip": 2174284,
     "sharedExtra": 27946,
-    "total": 2544248,
+    "total": 2546315,
     "band": "recommended",
     "legacy": 0,
     "dev": 93925,
@@ -7463,7 +7463,7 @@
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
@@ -8626,7 +8626,7 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
-    "spark kit (spark tracer)",
+    "bicubic bloom (B-spline upsample)",
     "dispose kit (three.js leave)"
    ],
    "sites": [],
@@ -10359,7 +10359,7 @@
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
@@ -11279,7 +11279,7 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "sdf.js (shape helpers)",
     "pbr (Fresnel, GGX)",
     "fluid.js (grid fluid solver)"
@@ -11892,7 +11892,7 @@
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
@@ -11969,7 +11969,7 @@
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
     "composer (three.js post)",
-    "spark kit (spark tracer)",
+    "bicubic bloom (B-spline upsample)",
     "dispose kit (three.js leave)"
    ],
    "sites": [],
@@ -12589,7 +12589,7 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
-    "volume kit (fire and smoke volumes)"
+    "volume kit (3D grid fluid on an atlas)"
    ],
    "sites": [
     {
@@ -13665,7 +13665,7 @@
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "dispose kit (three.js leave)"
    ],
    "sites": [
@@ -14441,7 +14441,7 @@
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "sdf.js (shape helpers)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
@@ -15090,7 +15090,7 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
@@ -15482,7 +15482,7 @@
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
@@ -15580,7 +15580,7 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
-    "spark kit (spark tracer)",
+    "bicubic bloom (B-spline upsample)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
@@ -16102,7 +16102,7 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
@@ -16718,7 +16718,7 @@
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
-    "volume kit (fire and smoke volumes)"
+    "volume kit (3D grid fluid on an atlas)"
    ],
    "sites": [
     {
@@ -16853,7 +16853,7 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "sdf.js (shape helpers)"
    ],
    "sites": [
@@ -17196,7 +17196,7 @@
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "dispose kit (three.js leave)"
    ],
    "sites": [
@@ -17294,7 +17294,7 @@
     "pointer.js (tap, drag, hold)",
     "bloomPass (three.js bloom)",
     "composer (three.js post)",
-    "volume kit (fire and smoke volumes)",
+    "volume kit (3D grid fluid on an atlas)",
     "dispose kit (three.js leave)"
    ],
    "sites": [],
