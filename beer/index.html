@@ -432,6 +432,9 @@ function updateStream() {
     // Capillary ripples run down the jet and grow into beads as it falls.
     const bead = 0.2 * smooth(0.03, 0.16, tf) * Math.sin(tf * 260 - time * 38 + 0.6 * Math.sin(time * 3.1));
     r *= 1 + bead + 0.04 * smooth(0.02, 0.08, tf) * Math.sin(tf * 610 - time * 70);
+    // Each glug sends a bulge down the stream: it left the neck as air gulped in.
+    const gp = Math.sin(Math.PI * 2 * ((bot.glug || 0) - tf * (4 + 3 * pour.flow)));
+    r *= 1 + (0.08 + 0.3 * (bot.choke || 0)) * Math.max(gp, 0) ** 2;
     const a = r * (1 + e), b = r / (1 + e);
     for (let j = 0; j <= SR; j++) {
       const th = j / SR * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th);
@@ -785,7 +788,7 @@ function build() {
   // Transmission bends the scene behind it; absorption colours it like the beer.
   liquid = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, roughness: 0.03, metalness: 0, transmission: 1, ior: 1.33, thickness: 1.3,
-    attenuationColor: new THREE.Color(1, 0.7, 0.2), attenuationDistance: 0.7,
+    attenuationColor: new THREE.Color(1, 0.7, 0.2), attenuationDistance: 0.9,
     envMap: studioEnv, envMapIntensity: 1.3, side: THREE.FrontSide,
   });
   streamMesh = new THREE.Mesh(streamGeometry(), liquid);
@@ -822,7 +825,12 @@ function build() {
       uFlow: { value: 0 }, uCmUv: { value: 0.03 }, uWetT: { value: 0 }, uFoamCol: { value: new THREE.Vector3(1, 1, 1) } };
   // The glass: three's physical transmission, after Snow globe's dome.
   // The glass reflects the dark bar; the metal print keeps the bright studio.
-  const gm = glassMaterials(buildBarEnv(), glassU);
+  const barEnv = buildBarEnv();
+  const gm = glassMaterials(barEnv, glassU);
+  // The stream reflects the same dark bar: thin bright edges, a clear body.
+  // liquidTop clones it below, so both take the bar.
+  liquid.envMap = barEnv;
+  liquid.envMapIntensity = 1.6;
   glassMat = gm;
   glassMesh = new THREE.Mesh(new THREE.BufferGeometry(), gm.shell);
   glassFoot = new THREE.Mesh(new THREE.BufferGeometry(), gm.solid);
@@ -1492,6 +1500,7 @@ function bottleStep(dt) {
   // A steep bottle chokes at the neck: air slugs make the flow pulse.
   bot.glug = (bot.glug || 0) + dt * (4 + 3 * pour.flow);
   const choke = smooth(1.1, 1.5, th) * clamp(bot.vol / bot.cap * 4);
+  bot.choke = choke;
   const q = (bot.head > 0 ? 75 * Math.pow(Math.min(bot.head, 1.5), 1.5) : 0) * (1 + 0.35 * choke * Math.sin(bot.glug * Math.PI * 2));
   const dv = Math.min(q * dt, bot.vol);
   bot.vol -= dv;
