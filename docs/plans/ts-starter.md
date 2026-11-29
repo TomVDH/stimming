@@ -10,7 +10,7 @@ Data: [inventory-stack.md](../inventory-stack.md).
 | TypeScript toys | 4 of about 176: Railgun (pilot), Observatory, Die art, Fake cash |
 | Rule | "Moving to TypeScript one toy at a time" (Tom, 2026-11-16). No rule for new toys. |
 | Build | `tools/build.mjs` finds every `<id>/src/main.ts` by itself. |
-| Type check | `npm run check` names each toy by hand. It checks Railgun and Observatory only. Die art and Fake cash pass `tsc` with 0 errors, but no check runs them. |
+| Type check | `npm run check` runs `tools/check.mjs`: the site, then each `<id>/tsconfig.json`, found by itself. All four toys pass. The site fails on `shared/flare.js` (`stimming-5vem`). |
 | Starter | None. Each new toy copies its setup from an older toy. |
 
 ## Proposal
@@ -46,14 +46,14 @@ Each type adds its own part:
 | Change | Where | Needs |
 |---|---|---|
 | A rule line: "A new toy starts in TypeScript from `tools/newtoy.mjs`." | `docs/standards/code.md`, `AGENTS.md` intro line | Tom's own words (rule 9) |
-| `npm run check` finds toys by itself | `package.json`, a small `tools/check.mjs` | A chore bean |
+| `npm run check` finds toys by itself | `package.json`, `tools/check.mjs` | Done: `stimming-0gt1` |
 | `tools/newtoy.mjs` and its templates | `tools/` | A feature bean. No `shared/` file changes. |
 
 ## Build order
 
 One step at a time, each shown to Tom.
 
-1. The check finds every TypeScript toy. Die art and Fake cash join it.
+1. Done: the check finds every TypeScript toy. Die art and Fake cash join it.
 2. The Raw WebGL2 starter: the most common type. Make a throwaway toy from it, check it in the pane, then delete it.
 3. Canvas 2D, Scene, Compute and DOM starters, one at a time.
 4. The rule line, in Tom's words.
