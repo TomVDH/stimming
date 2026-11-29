@@ -1,11 +1,11 @@
 ---
 # stimming-8qlb
 title: 'Toy bench: speed pass'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-29T07:36:50Z
-updated_at: 2026-11-29T07:43:18Z
+updated_at: 2026-11-29T07:44:46Z
 parent: stimming-0cau
 ---
 
@@ -14,9 +14,9 @@ Make the toy desk (accesslab/) faster with no visible change. Plan: ~/.claude/pl
 - [x] Cache the touched flag per toy; the strip marks instead of rebuilding
 - [x] Debounce refresh while typing: skipped; a keystroke costs 2 ms
 - [x] Set up panels side by side (lazy setup breaks the strip marks)
-- [ ] Load frames only when needed; fix the Feedback menu-frame race
-- [ ] Replace polls; stop idle loops
-- [ ] Fix Intro judge hiding the saved inventory record
+- [x] Load frames only when needed; fix the Feedback menu-frame race
+- [x] Replace polls; stop idle loops: none idle outside Annex; Annex timers go with the Annex step
+- [x] Fix Intro judge hiding the saved inventory record
 
 ## Baseline (in-app pane, hidden, so sync time and long tasks only)
 
@@ -39,3 +39,10 @@ Make the toy desk (accesslab/) faster with no visible change. Plan: ~/.claude/pl
 - Intro: the menu frame (1.4 MB) loads only when OG is picked; it loaded on every Intro mount before.
 
 - Icon steps in place: the Now cell and its live menu tile stay; the 1.4 MB menu no longer reloads on each step. A step still fetches the toy's own rounds and past tiles.
+
+- Intro judge builds on the newer of the draft and the saved file; the verdict and summary stay.
+- Feedback and Intro read the dev server folder listing (full-path hrefs); Feedback found no saved files before.
+
+## Summary of Changes
+
+The desk caches the touched flag per toy and marks the strip in place. Panel setups run side by side. A panel can step to the next toy in place; Feedback and Icon keep their live menu frame, so the 1.4 MB menu loads once. Intro loads the menu frame only for OG. Intro judging keeps the saved record. Both panels find saved files on the dev server. No visible change.

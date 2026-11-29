@@ -290,7 +290,23 @@ function barHTML() {
       + sl + w('gate', 'Strobe gate', !S.noGate, 'The Fast flashing light question before a strobe toy') + w('calm', 'Calm intro', !!S.calm, 'The intro under reduced motion: no flash, no steps'));
 }
 // Judging the intro writes the inventory record's intro area.
-function readRec() { try { return JSON.parse(localStorage.getItem(INV + item.id) || 'null'); } catch { return null; } }
+/** The saved docs/inventory record of each toy, once read. @type {Record<string, any>} */
+const savedRec = {};
+/** @type {Promise<Set<string>> | null} */
+let listing = null;
+// The folder listing names the saved files, so no fetch 404s.
+async function readSaved(/** @type {string} */ id) {
+  listing ??= fetch(`${ROOT}docs/inventory/`).then(x => (x.ok ? x.text() : '')).catch(() => '').then(t => new Set([...t.matchAll(/href="(?:[^"]*\/)?([\w-]+)\.json"/g)].map(m => m[1])));
+  if (id in savedRec || !(await listing).has(id)) return;
+  savedRec[id] = await fetch(`${ROOT}docs/inventory/${id}.json`).then(x => (x.ok ? x.json() : null)).catch(() => null);
+}
+// The newer of the draft and the saved file, as Feedback reads it.
+function readRec() {
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(INV + item.id) || 'null'); } catch {}
+  const file = savedRec[item.id];
+  return local && (!file || (local.edited || 0) > (file.edited || 0)) ? local : file ? structuredClone(file) : null;
+}
 function judge(/** @type {boolean | null} */ ok, /** @type {string} [note] */ note) {
   const r = readRec() || { schema: 2, id: item.id, areas: {} };
   r.areas ||= {};
@@ -775,6 +791,7 @@ export default {
   },
   mount(/** @type {HTMLElement} */ host, /** @type {any} */ it) {
     item = it;
+    readSaved(it.id).then(() => { const j = /** @type {HTMLElement | null} */ (document.querySelector('.is-judge')); if (item === it && j) j.innerHTML = judgeHTML(); });
     try { S.always = localStorage.getItem('stimming.accesslab.calm') === '1'; } catch { S.always = false; }
     host.innerHTML = '<div class="is-wrap">'
       + `<div class="is-stage"><img alt=""><div class="is-strip"></div><div class="is-load" aria-live="polite"></div><div class="is-og" hidden><iframe title="Menu tile" scrolling="no" data-src="${ROOT}index.html?raw"></iframe></div>`

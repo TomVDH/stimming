@@ -443,7 +443,7 @@ const isSame = (/** @type {string} */ id) => !!saved[id] && !!store.get(id) && s
 // The local server lists the folder, so only existing files are fetched.
 async function probeSaved() {
   const listing = (await load('../docs/inventory/', 'text')) || '';
-  const found = [...listing.matchAll(/href="([\w-]+)\.json"/g)].map(m => m[1]).filter(id => toys[id]);
+  const found = [...listing.matchAll(/href="(?:[^"]*\/)?([\w-]+)\.json"/g)].map(m => m[1]).filter(id => toys[id]);
   await Promise.all(found.map(async id => { const r = await load(`../docs/inventory/${id}.json`, 'json'); if (r) saved[id] = r; }));
   for (const id of ids) state[id] = store.get(id) && !isSame(id) ? 'draft' : saved[id] ? 'saved' : undefined;
   // The saved files change many items at once.
