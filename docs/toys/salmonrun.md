@@ -92,7 +92,7 @@ TypeScript: `src/` builds to `dist/main.js` (`tools/build.mjs`). The load order 
 |---|---|
 | `index.html` | The page |
 | `src/setup.ts` | Bar spec, renderer, scene, camera, fail line, the first camera `CAM` |
-| `src/sim/bed.ts` | The grid and the procedural bed: meanders, pools, riffles, log steps, boulders |
+| `src/sim/bed.ts` | The grid and the procedural bed: meanders, pools, riffles, log steps, boulders. Each step log is in the bed as a weir, so the creek backs up and pours over it. |
 | `src/sim/solve.ts` | The solve's targets and passes, inflow, touch, readback to the CPU |
 | `src/sim/*.glsl` | The two solver passes and their shared header |
 | `src/sim/fine.ts`, `src/sim/fine/*.glsl` | The fine fluid: eddies over the solve's flow; carries streak dye and foam |

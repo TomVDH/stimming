@@ -5,7 +5,7 @@ import {
 } from 'three';
 import { createNoise2D } from 'simplex-noise';
 import { onLeave, scene } from '../setup.ts';
-import { DX, LENGTH, NX, STEPS, WIDTH, centre, halfWidth } from '../sim/bed.ts';
+import { DX, LENGTH, NX, STEP_LOGS, WIDTH, logSag } from '../sim/bed.ts';
 import { bed } from '../sim/solve.ts';
 import { groundAt } from './ground.ts';
 import { detailed } from './detail.ts';
@@ -15,8 +15,8 @@ const noise = createNoise2D(() => 0.61);
 // A log along local x: length len, radius r, a little lumpy and bowed.
 // The bark's radius scale at a point: x along the log, a round it (0 on top).
 const lump = (x: number, a: number, seed: number): number => 1 + 0.07 * noise(x * 0.9 + seed, a * 1.3) + 0.03 * noise(x * 4 + seed, a * 4);
-// The log's sag at x, as logGeometry bends it.
-const sag = (x: number, len: number): number => 0.04 * len * (1 - (2 * x / len) ** 2) * 0.3;
+// The log's sag at x, as logGeometry bends it; the bed's weir uses the same.
+const sag = logSag;
 
 export function logGeometry(len: number, r: number, seed: number): BufferGeometry {
   const g = new CylinderGeometry(r, r * 0.92, len, 28, Math.max(8, Math.round(len * 4)), false);
@@ -55,20 +55,11 @@ const stepMat = barkMaterial(0.7);
 const nurseMat = barkMaterial(1);
 const logs: Mesh[] = [];
 
-// One log across each step, on the sill, its ends buried in the banks.
-STEPS.forEach((s, n) => {
-  const ys = s - 0.45;
-  const xc = centre(ys), hw = halfWidth(ys);
-  const r = 0.34 + 0.06 * n;
-  const len = 2 * hw + 4;
-  // The log's top stands a little above the still pool.
-  // The running creek rises 10 to 20 cm, so water pours over its low middle.
-  const j = Math.round(ys / DX);
-  let surface = -Infinity;
-  for (let i = 0; i < NX; i++) if (bed.h0[j * NX + i] > 0) surface = Math.max(surface, bed.z[j * NX + i] + bed.h0[j * NX + i]);
+// The step logs stand where the bed's weirs are.
+STEP_LOGS.forEach(({ ys, xc, yaw, r, len, y0 }, n) => {
   const log = new Mesh(logGeometry(len, r, n * 10), stepMat);
-  log.position.set(ys - LENGTH / 2, surface - r + 0.22, xc - WIDTH / 2);
-  log.rotation.y = Math.PI / 2 + (n ? -0.12 : 0.09);
+  log.position.set(ys - LENGTH / 2, y0, xc - WIDTH / 2);
+  log.rotation.y = Math.PI / 2 + yaw;
   logs.push(log);
 });
 
@@ -143,7 +134,7 @@ function dryTop(log: Mesh, len: number, r: number): number {
     const i = Math.floor((p.z + WIDTH / 2) / DX), j = Math.floor((p.x + LENGTH / 2) / DX);
     const k = j * NX + i;
     if (k < 0 || k >= bed.h0.length || bed.h0[k] > 0) continue;
-    if (p.y > bed.z[k] + 0.08) return x;
+    if (p.y > bed.z[k] - bed.log[k] + 0.08) return x;
   }
   return -len / 2 + 1.2;
 }
@@ -152,11 +143,11 @@ function dryTop(log: Mesh, len: number, r: number): number {
 export const carvedAt = new Vector3();
 {
   const [low] = logs;
-  const len = 2 * halfWidth(STEPS[0] - 0.45) + 4;
+  const { len, r } = STEP_LOGS[0];
   // 40 cm in from the first dry point, clear of the log's rounded end.
-  const x0 = dryTop(low, len, 0.34) + 0.4;
-  carveOn(low, len, 0.34, 0, x0);
-  low.localToWorld(carvedAt.set(x0, 0.34, 0));
+  const x0 = dryTop(low, len, r) + 0.4;
+  carveOn(low, len, r, 0, x0);
+  low.localToWorld(carvedAt.set(x0, r, 0));
 }
 
 // Old nurse logs on the banks, deep in moss.

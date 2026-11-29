@@ -21,6 +21,8 @@ export interface Bed {
   rock: Float32Array;
   // Spawning gravel: 1 where the keeper painted it, 0.75 where the creek has its own.
   gravel: Float32Array;
+  // How far a step log lifts each cell over the ground, in metres.
+  log: Float32Array;
 }
 
 // A small seeded generator, so each load builds the same creek.
@@ -60,6 +62,31 @@ export function valley(y: number): number {
   return z;
 }
 
+// One log across each step, on the sill, its ends buried in the banks.
+// ys and xc: its centre in grid metres; yaw: its turn off square; y0: its axis height.
+export interface StepLog { ys: number; xc: number; yaw: number; r: number; len: number; y0: number }
+export const STEP_LOGS: StepLog[] = STEPS.map((s, n) => {
+  const ys = s - 0.45;
+  const r = 0.34 + 0.06 * n;
+  // The still pool lies 14 cm under the bank foot; the log's top stands 22 cm over it.
+  return { ys, xc: centre(ys), yaw: n ? -0.12 : 0.09, r, len: 2 * halfWidth(ys) + 4, y0: valley(ys) - 0.14 - r + 0.22 };
+});
+// The log's sag at x along it, from its centre.
+export const logSag = (x: number, len: number): number => 0.04 * len * (1 - (2 * x / len) ** 2) * 0.3;
+// The log's top at a point in grid metres, or -Infinity off the log.
+// The creek pours over this crest: the solver sees each log as a weir.
+function logTop(l: StepLog, x: number, y: number): number {
+  const dy = y - l.ys, dx = x - l.xc;
+  const c = Math.cos(l.yaw), s = Math.sin(l.yaw);
+  // t runs along the log; d runs across it.
+  const t = -dy * s - dx * c, d = dy * c - dx * s;
+  if (Math.abs(t) > l.len / 2) return -Infinity;
+  // The log tapers 8 % from end to end.
+  const R = l.r * (0.96 - 0.08 * t / l.len);
+  if (Math.abs(d) >= R) return -Infinity;
+  return l.y0 - logSag(t, l.len) + Math.sqrt(R * R - d * d);
+}
+
 // The bank and valley side at a point in grid metres, without the channel.
 // Past the grid's side edges the valley wall climbs steeply.
 export function outerHeight(xs: number, ys: number): number {
@@ -83,6 +110,7 @@ export function buildBed(seed = 7): Bed {
   const h0 = new Float32Array(NX * NY);
   const src = new Float32Array(NX * NY);
   const rock = new Float32Array(NX * NY);
+  const log = new Float32Array(NX * NY);
   let srcCells = 0;
   for (let j = 0; j < NY; j++) {
     const y = (j + 0.5) * DX;
@@ -119,11 +147,20 @@ export function buildBed(seed = 7): Bed {
         if (q < 6) { b += r.h * Math.exp(-q * 1.6); stone = Math.max(stone, Math.exp(-q * 0.9)); }
       }
       b += 0.05 * noise(x * 0.8, y * 0.8) + 0.018 * noise(x * 3.1, y * 3.1);
+      // No water runs under or through a step log.
+      const ground = b;
+      for (const l of STEP_LOGS) b = Math.max(b, logTop(l, x, y));
       const k = j * NX + i;
+      log[k] = b - ground;
       z[k] = b;
       rock[k] = stone;
       // The first water surface lies below the bank foot.
       h0[k] = a < 1.25 ? Math.max(0, base - 0.14 - b) : 0;
+      // The pool behind each log starts full to the log's low middle.
+      for (const l of STEP_LOGS) {
+        const crest = l.y0 + l.r * 0.96 - logSag(0, l.len);
+        if (a < 1.25 && y > l.ys - 4 && y < l.ys) h0[k] = Math.max(h0[k], crest - b);
+      }
       // The inflow enters the wet cells of the first rows.
       if (j < 6 && h0[k] > 0.05) { src[k] = 1; srcCells++; }
     }
@@ -147,5 +184,5 @@ export function buildBed(seed = 7): Bed {
       }
     }
   }
-  return { z, h0, src, rock, gravel };
+  return { z, h0, src, rock, gravel, log };
 }
