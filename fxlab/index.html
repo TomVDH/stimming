@@ -125,6 +125,10 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Amber</span>: the lab phase. Grey: clPhase() as shipped. Log scale, 0° to 180°.</p>
       <div class="read" id="cread"></div>
     </div>
+    <div id="benchPf" hidden>
+      <h2>Drops</h2>
+      <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
+    </div>
     <div id="benchCard"></div>
   </div>
   <div id="pCheck" hidden>
@@ -167,6 +171,7 @@ import { environment, ENV_DEFAULTS } from '../shared/environment.js';
 import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
 import { BENCH, bench as makeBench } from './bench.js';
 import { clShaftGate } from '../shared/clouds.js';
+import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), view = $('view');
@@ -1156,7 +1161,7 @@ function toysFold(file, ctx = STACK) {
   const d = document.createElement('details');
   d.className = 'toys';
   const main = t.users.filter(u => u.shelf === 'main').length;
-  d.innerHTML = `<summary><b>${t.users.length}</b> toys · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
+  d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
     + t.users.map(u => {
       const mine = t.sites.filter(x => x.id === u.id);
       return `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
@@ -1370,15 +1375,16 @@ Object.assign(window.fxlab, { state: S, env, checkGlass, bench, shot });
 /* ---------- bench: one module on its own scene ---------- */
 const B = await makeBench(gl);
 let benchId = 'daytime';
-const bval = Object.fromEntries(Object.values(BENCH).flatMap(m => m.knobs.map(([k, , , , , d]) => [k, d])));
+// Each module keeps its own values, so two modules may share a knob name.
+const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Object.fromEntries(m.knobs.map(([k, , , , , d]) => [k, d]))]));
 // A bench knob carries the toys' value under its own name.
-const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[k] = site.values[k]; benchPanel(); touch(); } });
+const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; benchPanel(); touch(); } });
 function drawBench() {
   dirty = false;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  B.draw(benchId, bval, w, h);
+  B.draw(benchId, bval[benchId], w, h, pfT);
 }
 function benchPanel() {
   const m = BENCH[benchId], ctx = benchCtx(benchId);
@@ -1395,10 +1401,12 @@ function benchPanel() {
     const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
     row.className = 'row';
     nm.textContent = label;
-    Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: bval[k] });
+    Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: bval[benchId][k] });
     inp.dataset.k = k;
-    out.textContent = bval[k];
-    inp.addEventListener('input', () => { bval[k] = +inp.value; out.textContent = inp.value; if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
+    // A value shows as many places as its step.
+    const fmt = x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
+    out.textContent = fmt(bval[benchId][k]);
+    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
     row.append(nm, inp, out);
     const extra = ticksFor(m.file, k, lo, hi, ctx);
     // The hour knob also marks the module's own presets.
@@ -1406,6 +1414,11 @@ function benchPanel() {
       const box = extra[0]?.classList.contains('ticks') ? extra[0] : Object.assign(document.createElement('div'), { className: 'ticks' });
       if (!extra.includes(box)) extra.unshift(box);
       for (const [n, h] of Object.entries(HOURS)) { const i = document.createElement('i'); i.className = 'preset'; i.style.left = `${(h - lo) / (hi - lo) * 100}%`; i.title = `HOURS.${n} = ${h}`; box.append(i); }
+    }
+    if (benchId === 'precip' && k in PF_SNOW) {
+      const box = extra[0]?.classList.contains('ticks') ? extra[0] : Object.assign(document.createElement('div'), { className: 'ticks' });
+      if (!extra.includes(box)) extra.unshift(box);
+      for (const [n, pr] of Object.entries(PF)) { const i = document.createElement('i'); i.className = 'preset'; i.style.left = `${Math.min(1, Math.max(0, (pr[k] - lo) / (hi - lo))) * 100}%`; i.title = `${n}.${k} = ${+pr[k].toFixed(4)}`; box.append(i); }
     }
     card.append(row, ...extra);
     if (note) { const n = document.createElement('p'); n.className = 'note'; n.style.margin = '0 0 4px 86px'; n.style.fontSize = '10.5px'; n.textContent = note; card.append(n); }
@@ -1415,6 +1428,7 @@ function benchPanel() {
   $('benchCard').replaceChildren(card);
   $('benchDay').hidden = benchId !== 'daytime';
   $('benchCloud').hidden = benchId !== 'clouds';
+  $('benchPf').hidden = benchId !== 'precip';
   if (benchId === 'clouds') cloudPanel();
   if (benchId === 'daytime') {
     $('presets').replaceChildren(...[...Object.keys(HOURS), 'now'].map(n => {
@@ -1429,10 +1443,10 @@ function benchPanel() {
 }
 // dayClock() eases the hour; the loop runs only while the hour moves.
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let clock = dayClock({ hour: bval.hour, tau: bval.tau }), clockTau = bval.tau, easing = false, last = 0;
+let clock = dayClock({ hour: bval.daytime.hour, tau: bval.daytime.tau }), clockTau = bval.daytime.tau, easing = false, last = 0;
 function ease(to) {
-  if (clockTau !== bval.tau) { clock = dayClock({ hour: bval.hour, tau: bval.tau }); clockTau = bval.tau; }
-  if (!easing) { clock.to(bval.hour); clock.snap(); }
+  if (clockTau !== bval.daytime.tau) { clock = dayClock({ hour: bval.daytime.hour, tau: bval.daytime.tau }); clockTau = bval.daytime.tau; }
+  if (!easing) { clock.to(bval.daytime.hour); clock.snap(); }
   clock.to(to);
   if (reducedMotion.matches) clock.snap();
   if (!easing) { easing = true; last = performance.now(); requestAnimationFrame(tick); }
@@ -1440,16 +1454,30 @@ function ease(to) {
 function tick(now) {
   const moving = clock.step(Math.min(0.1, (now - last) / 1000)) && mode === 'bench' && !document.hidden;
   last = now;
-  bval.hour = clock.hour;
+  bval.daytime.hour = clock.hour;
   const inp = document.querySelector('#benchCard [data-k="hour"]');
-  if (inp) { inp.value = bval.hour; inp.nextElementSibling.textContent = bval.hour.toFixed(2); }
+  if (inp) { inp.value = bval.daytime.hour; inp.nextElementSibling.textContent = bval.daytime.hour.toFixed(2); }
   readout(); touch();
   if (moving) requestAnimationFrame(tick); else easing = false;
 }
+// Play runs the drops; the loop stops on Pause, another module or mode, or a hidden page.
+let pfT = 0, pfPlaying = false, pfLast = 0;
+function pfTick(now) {
+  if (!pfPlaying || mode !== 'bench' || benchId !== 'precip' || document.hidden) { pfPlaying = false; pfButton(); return; }
+  pfT += Math.min(0.05, (now - pfLast) / 1000);
+  pfLast = now;
+  drawBench();
+  requestAnimationFrame(pfTick);
+}
+function pfButton() { $('pfPlay').textContent = pfPlaying ? 'Pause' : 'Play'; $('pfPlay').setAttribute('aria-pressed', String(pfPlaying)); }
+$('pfPlay').addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
+// The module's presets also mark the knobs.
+const PF = { PF_SNOW, PF_RAIN };
+for (const b of $('pfSeg').querySelectorAll('[data-p]')) b.addEventListener('click', () => { Object.assign(bval.precip, PF[b.dataset.p]); benchPanel(); touch(); });
 // The Clouds readout, and the lab's phase lobes against the shipped curve.
 const hgJs = (mu, g) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * mu, 1.5);
 function cloudPanel() {
-  const v = bval, d = dayAt(v.cHour), gate = clShaftGate(d.sun[1], 1 - d.day);
+  const v = bval.clouds, d = dayAt(v.cHour), gate = clShaftGate(d.sun[1], 1 - d.day);
   const ship = mu => hgJs(mu, 0.72) * 0.65 + hgJs(mu, -0.2) * 0.35, lab = mu => hgJs(mu, v.gF) * (1 - v.lobe) + hgJs(mu, v.gB) * v.lobe;
   $('cread').innerHTML = [['sun y', d.sun[1].toFixed(2)], ['gate', gate.toFixed(2)], ['k', (gate * v.gain).toFixed(2)], ['clPhase(1)', ship(1).toFixed(1)], ['lab (1)', lab(1).toFixed(1)]]
     .map(([n, x]) => `<span>${n} <b>${x}</b></span>`).join('');
@@ -1466,7 +1494,7 @@ function cloudPanel() {
   }
 }
 function readout() {
-  const d = dayAt(bval.hour), f = x => x.toFixed(2), deg = x => `${(x * 180 / Math.PI).toFixed(1)}°`;
+  const d = dayAt(bval.daytime.hour), f = x => x.toFixed(2), deg = x => `${(x * 180 / Math.PI).toFixed(1)}°`;
   $('dread').innerHTML = [['day', f(d.day)], ['stars', f(d.stars)], ['lamps', f(d.lamps)], ['level', f(d.level)], ['sunUp', f(d.sunUp)], ['moonUp', f(d.moonUp)], ['elevation', deg(d.elevation)], ['light', d.light.map(f).join(' ')], ['ambient', d.ambient.map(x => x.toFixed(3)).join(' ')]]
     .map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('');
 }

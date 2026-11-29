@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-29T17:25:40Z
-updated_at: 2026-11-29T17:48:58Z
+updated_at: 2026-11-29T18:56:30Z
 ---
 
 Tom (via the archive session, 2026-11-29): "keep impvoing mod lab to ensure we got all -- also match style with the rest of toy bench -- this is a serious development lab piece". Plan: docs/plans/modulelab.md, Phase 2.
@@ -20,6 +20,6 @@ Tom (via the archive session, 2026-11-29): "keep impvoing mod lab to ensure we g
 
 - [x] Step 1: Toys fold under each FX card
 - [x] Step 2: ticks and Load on matching knobs
-- [ ] Step 3: Daytime, Clouds, Smoke, Precipfield cards
+- [x] Step 3: Daytime, Clouds, Smoke, Precipfield cards
 - [ ] Step 4: Plain section
 - [ ] Step 5: modlab retires

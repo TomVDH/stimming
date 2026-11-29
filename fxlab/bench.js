@@ -7,6 +7,7 @@ import { OUTPUT } from '../shared/output.js';
 import { HOURS, dayAt, photocell } from '../shared/daytime.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE, SM_FIRE } from '../shared/smoke.js';
+import { PRECIPFIELD, PF_SNOW } from '../shared/precipfield.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -32,6 +33,13 @@ export const BENCH = {
     ['powder', 'Powder', 0, 1, 0.01, SM_FIRE.powder], ['multi', 'Multi', 0, 1, 0.01, SM_FIRE.multi], ['g', 'Phase g', -0.9, 0.95, 0.01, SM_FIRE.g],
     ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6, 'Lab only: 0 lights the plume from the front; ±3.14 from behind.'],
     ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1, 'Lab only: the test plume.'],
+  ] },
+  // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
+  precip: { name: 'Precip', file: 'precipfield.js', knobs: [
+    ['fall', 'Fall (m/s)', 0, 12, 0.01, PF_SNOW.fall], ['radius', 'Radius (m)', 0, 0.004, 0.0001, PF_SNOW.radius], ['radiusVar', 'Radius spread', 0, 0.004, 0.0001, PF_SNOW.radiusVar],
+    ['flutter', 'Flutter (m)', 0, 1, 0.01, PF_SNOW.flutter], ['rate', 'Rate (rad/s)', 0, 4, 0.01, PF_SNOW.rate], ['rateVar', 'Rate spread', 0, 4, 0.01, PF_SNOW.rateVar],
+    ['lobe', 'Lobe g', -0.5, 0.95, 0.01, PF_SNOW.lobe], ['expo', 'Exposure (s)', 0, 0.1, 0.001, PF_SNOW.expo, 'The streak: one exposure of travel.'],
+    ['count', 'Drops', 500, 20000, 100, 6000, 'Lab only, like the focus and the lens.'], ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
   ] },
 };
 
@@ -135,6 +143,18 @@ vec3 smokeScene(float asp) {
   }
   return bg * T + L;
 }
+uniform vec2 uLampS;
+// The Precip backdrop: a night street, a lamp head and its cone of haze.
+vec3 pfScene(vec2 p, float asp) {
+  vec3 c = mix(vec3(0.004, 0.005, 0.009), vec3(0.001, 0.0015, 0.003), vUv.y);
+  if (vUv.y < 0.3) c = vec3(0.006, 0.006, 0.007) + vec3(0.12, 0.08, 0.04) * exp(-length((vUv - vec2(uLampS.x, 0.12)) * vec2(asp * 2.5, 7.0)) * 1.5);
+  vec2 d = vUv - uLampS;
+  float cone = smoothstep(0.0, 0.5, -d.y) * smoothstep(0.55, 0.0, abs(d.x * asp) / max(-d.y + 0.02, 0.02) * 0.6);
+  c += vec3(1.0, 0.7, 0.4) * 0.03 * cone * step(vUv.y, uLampS.y);
+  c += vec3(1.0, 0.7, 0.4) * 12.0 * smoothstep(0.008, 0.0048, length(p - vec2(uLampS.x * asp, uLampS.y)));
+  c = mix(c, vec3(0.008), smoothstep(0.004, 0.002, abs(vUv.x - uLampS.x - 0.004)) * step(vUv.y, uLampS.y - 0.01) * step(0.12, vUv.y));
+  return c;
+}
 float disc(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // The daytime scene: sky, sun, moon, stars, a lit field and six street lamps.
@@ -168,8 +188,49 @@ vec3 dayScene(vec2 p, float asp) {
 }
 void main() {
   float asp = uRes.x / uRes.y;
+  vec2 p = vec2(vUv.x * asp, vUv.y);
+  if (uMode == 3) { o = vec4(pfScene(p, asp), 1.0); return; }
   o = vec4(uMode == 2 ? smokeScene(asp) : uMode == 1 ? cloudScene(asp) : dayScene(vec2(vUv.x * asp, vUv.y), asp), 1.0);
 }`;
+
+// One drop per instance, drawn as a streak with the module's parts.
+const PF_VS = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uT, uF, uFall, uRadius, uRadVar, uFlutter, uRate, uRateVar, uLobe, uExpo, uFocus, uAper;
+uniform vec3 uLampP, uLampC, uSky;
+out vec3 vCol; out vec2 vQ; out float vLen, vW;
+${PRECIPFIELD}
+vec4 proj(vec3 p) { return vec4(p.x * uF * uRes.y / uRes.x, p.y * uF, 0.0, -p.z); }
+void main() {
+  float id = float(gl_InstanceID);
+  vec3 r = pfHash3(id * 1.37 + 0.5);
+  float rate = uRate + uRateVar * pfH1(id + 3.1), ph = 6.2832 * pfH1(id + 5.7);
+  vec3 p = pfPlace(r, vec3(-4.0, -2.2, -12.0), vec3(8.0, 6.0, 11.5), vec2(0.25 * uT, 0.0), uFall * uT, pfFlutter(uT, rate, ph, uFlutter));
+  vec3 vel = vec3(0.25, -uFall, 0.0) + pfFlutterVel(uT, rate, ph, uFlutter);
+  vec4 c1 = proj(p), c0 = proj(p - vel * uExpo);
+  if (c1.w < 0.2 || c0.w < 0.2) { gl_Position = pfOff; return; }
+  float rad = uRadius + uRadVar * pfH1(id + 9.3), pxm = uF * uRes.y * 0.5 / c1.w;
+  float w = pfWidth(rad * pxm, pfCoc(c1.w, uFocus, uAper, uRes.y), 26.0);
+  PfStreak s = pfStreak(pfPx(c0, uRes), pfPx(c1, uRes), w, pfCorner(gl_VertexID), uRes, 0.0);
+  vec3 dl = p - uLampP;
+  float d2 = dot(dl, dl);
+  vec3 l = dl / sqrt(d2), v = normalize(-p);
+  // The lamp's cone points down.
+  float beam = smoothstep(0.55, 0.85, -l.y);
+  vec3 lit = uLampC * pfPoint(beam, d2, 0.3, 0.02) * pfPhase(dot(l, v), uLobe) + uSky;
+  vCol = lit * pfSpread(rad * pxm, s.len, s.w);
+  vQ = s.q; vLen = s.len; vW = s.w;
+  gl_Position = s.pos;
+}`;
+const PF_FS = `#version 300 es
+precision highp float;
+in vec3 vCol; in vec2 vQ; in float vLen, vW;
+out vec4 o;
+${PRECIPFIELD}
+void main() { o = vec4(vCol * pfCover(vQ, vLen, vW), 1.0); }`;
+// The lamp, in metres; the view looks down -z with focal length F.
+const LAMP = [0.8, 2.0, -4.5], LAMP_C = [300, 210, 120], PF_F = 1.6;
 
 // The post chain at module defaults: bloom, grade, film curve.
 const FINAL_FS = `#version 300 es
@@ -191,7 +252,7 @@ void main() {
  * @param {WebGL2RenderingContext} gl
  */
 export async function bench(gl) {
-  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS) });
+  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), pf: program(gl, PF_VS, PF_FS) });
   const bloom = bloomChain(gl), vao = gl.createVertexArray();
   /** @type {ReturnType<typeof target> | null} */
   let sceneT = null;
@@ -199,8 +260,9 @@ export async function bench(gl) {
     /**
      * Draws one module's scene to the canvas.
      * @param {string} id @param {Record<string, number>} v @param {number} W @param {number} H
+     * @param {number} [t] The drops' clock, in seconds.
      */
-    draw(id, v, W, H) {
+    draw(id, v, W, H, t = 0) {
       // The cloud march runs at half size; the final pass scales it up.
       const k = BENCH[id].half ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
@@ -208,7 +270,8 @@ export async function bench(gl) {
       gl.useProgram(P.scene.p);
       const cl = id === 'clouds', u = P.scene.u, d = dayAt(cl ? v.cHour : v.hour);
       gl.uniform2f(u.uRes, sw, sh);
-      gl.uniform1i(u.uMode, id === 'smoke' ? 2 : cl ? 1 : 0);
+      gl.uniform1i(u.uMode, id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
+      gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
       if (id === 'smoke') {
         const ce = Math.cos(v.lightEl);
         gl.uniform3f(u.uSmL, Math.sin(v.lightAz) * ce, Math.sin(v.lightEl), Math.cos(v.lightAz) * ce);
@@ -226,6 +289,21 @@ export async function bench(gl) {
       gl.uniform1f(u.uStars, d.stars); gl.uniform1f(u.uSunUp, d.sunUp); gl.uniform1f(u.uMoonUp, d.moonUp);
       gl.uniform1fv(u.uLamp, MARKS.map(m => photocell(d.lamps, m, v.cell)));
       tri(gl, sceneT, vao);
+      // The drops add onto the scene target.
+      if (id === 'precip') {
+        const q = P.pf, w = q.u;
+        gl.useProgram(q.p);
+        gl.uniform2f(w.uRes, sw, sh);
+        gl.uniform1f(w.uT, t); gl.uniform1f(w.uF, PF_F);
+        for (const [n, key] of [['uFall', 'fall'], ['uRadius', 'radius'], ['uRadVar', 'radiusVar'], ['uFlutter', 'flutter'], ['uRate', 'rate'], ['uRateVar', 'rateVar'], ['uLobe', 'lobe'], ['uExpo', 'expo'], ['uFocus', 'focus'], ['uAper', 'aper']]) gl.uniform1f(w[n], v[key]);
+        gl.uniform3fv(w.uLampP, LAMP); gl.uniform3fv(w.uLampC, LAMP_C); gl.uniform3f(w.uSky, 0.0004, 0.0005, 0.0008);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, sceneT.fb);
+        gl.viewport(0, 0, sw, sh);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+        gl.bindVertexArray(vao);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, v.count);
+        gl.disable(gl.BLEND);
+      }
       const bt = bloom.render(sceneT.tex, sw, sh, { threshold: 0.8, cap: 6, levels: 5 });
       gl.bindVertexArray(vao);
       gl.useProgram(P.final.p);
