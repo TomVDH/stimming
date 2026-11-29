@@ -1,11 +1,11 @@
 ---
 # stimming-vz5b
 title: 'Signal: one shared ribbon tray (Bar v3 Tray)'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-11-29T04:51:39Z
-updated_at: 2026-11-29T05:31:45Z
+updated_at: 2026-11-29T05:35:44Z
 parent: stimming-a5rs
 ---
 
@@ -18,9 +18,13 @@ Standardize tray menus in the Signal design language. Lift Star Chart's ribbon i
 - [x] Port Sorting (drop focus ring on arrows); Tom's look
 - [x] Port Cauldron (honour group); Tom's look
 - [x] Port Fruit (drop hardcoded picked colour, unused tray-glyphs.js); Tom's look
-- [ ] Port Pop field (drop opaque box, 1px borders, hardcoded picked colour); Tom's look
-- [ ] Remove the .sg-pick stopImmediatePropagation hack in all four
+- [x] Port Pop field (drop opaque box, 1px borders, hardcoded picked colour); Tom's look
+- [x] Remove the .sg-pick stopImmediatePropagation hack in all four
 
 ## Notes
 
 - 2026-11-28: Star Chart port checked live in the pane: open by button and S, keys, Escape, a pick, the rail hides, no console errors. Prism's grid tray still opens. Waits for Tom's look before commit.
+
+## Summary of Changes
+
+One shared Bar v3 tray: shared/signal-tray.js and .css, lifted from Star Chart's ribbon. An action's tray: { ribbon: true } or a choice's ribbon: true draws it; Prism's grid tray stays. Optional item fields: group, preview, about, aria, size, colour. Choice hooks: onTrayOpen, onTrayPick. The picked name is a full-width accent tab (Tom's pick). Star Chart, Sorting, Cauldron, Fruit and Pop field are ported, each after Tom's look; every .sg-pick hack is gone. Contract: docs/plans/bar-v3.md Tray, DESIGN.md Tray (Bar v3), GLOSSARY.md Tray. Follow-up: stimming-cb9s (animated algorithm icons).

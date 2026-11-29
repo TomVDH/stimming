@@ -96,7 +96,7 @@ actions: [{ verb: 'star', label, tray: {
   options: [{ value, label, group, preview, about, aria, size, colour }],
   get: () => current, onPick: v => pick(v), onOpen: on => {},
 } }]
-// The bar's choice opens the same tray: choice: { label, ribbon: true, options, onPick }.
+// The bar's choice opens the same tray: choice: { label, ribbon: true, options, onPick, onTrayOpen, onTrayPick }.
 ```
 
 | Part | Rule |
@@ -114,12 +114,12 @@ actions: [{ verb: 'star', label, tray: {
 | Keys | Caught at the window while the tray is open; the toy's keys wait. Left and right step, up and down jump a group, Home and End, a letter jumps to the next name, Enter picks, Escape or `closeKey` closes. |
 | Beats | Lands in 5 frames, leaves in 2. A pick holds 2 frames, then the tray leaves. Reduced motion shows and hides at once. |
 
-- A choice with `ribbon: true` opens the tray from its button; a pick sets the choice. No toy catches the `.sg-pick` click.
+- A choice with `ribbon: true` opens the tray from its button; a pick sets the choice. `onTrayPick(value, tile)` takes the pick instead, with its tile. `onTrayOpen(on)` hears it open and close, so a toy can draw its swatches then. No toy catches the `.sg-pick` click.
 - The action's handle: `ui.action(verb).tray` gives `open(on)`, `toggle()`, `isOpen`, `sync()` and `order`. It comes with the Signal bar, so it is null before the bar mounts.
 - The tray is built once and outlives a bar draw: its scroll and open state hold.
 - A tray closed by any input returns focus to the stage.
 - The toy styles only its own preview, such as Star Chart's glyph colour. It never restyles the tray.
-- Star Chart, Sorting, Cauldron and Fruit are on it. Pop field still draws its own tray from a `.sg-pick` click hack; it moves in its own change.
+- Star Chart, Sorting, Cauldron, Fruit and Pop field are on it.
 
 ## Open
 

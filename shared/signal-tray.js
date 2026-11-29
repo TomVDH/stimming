@@ -34,7 +34,7 @@ let styled = false;
 /**
  * Builds a ribbon tray. It mounts in the bar's layer when it opens.
  * @param {{ layer: HTMLElement, focusBack: HTMLElement, title: string, items: TrayItem[],
- *   get: () => string, onPick: (v: string) => void, onOpen?: (on: boolean) => void, closeKey?: string }} o
+ *   get: () => string, onPick: (v: string, tile: HTMLElement) => void, onOpen?: (on: boolean) => void, closeKey?: string }} o
  */
 export function makeTray(o) {
   if (!styled) {
@@ -103,7 +103,7 @@ export function makeTray(o) {
     b.addEventListener('click', async e => {
       // A drag that ends on a tile is not a pick.
       if (dragged) { e.preventDefault(); return; }
-      o.onPick(s.value);
+      o.onPick(s.value, b);
       sync();
       if (!RM.matches) await fr(2);
       open(false);

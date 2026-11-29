@@ -414,8 +414,10 @@ export function mountSignal(id, spec, ui) {
       const pick = btn(seg ? 'sg-pick sg-narrow' : 'sg-pick', '', spec.choice.label);
       // choice.ribbon opens the shared ribbon tray in place of the grid.
       if (spec.choice.ribbon) {
+        // onTrayPick takes the pick in place of the choice, with its tile; onTrayOpen hears open and close.
         const tray = ribbonPart('choice', pick, () => ({ title: spec.choice.label || 'Pick', items: options, closeKey: spec.choice.closeKey,
-          get: () => ui.choice.value, onPick: v => { ui.choice.set(v, true); sync(); } }));
+          get: () => ui.choice.value, onOpen: spec.choice.onTrayOpen,
+          onPick: (v, tile) => { if (spec.choice.onTrayPick) spec.choice.onTrayPick(v, tile); else ui.choice.set(v, true); sync(); } }));
         syncers.push(() => { if (tray.isOpen) tray.sync(); });
       } else {
         const sheet = sheetPart('sg-sheet--pick', spec.choice.label || 'Pick', pick);
