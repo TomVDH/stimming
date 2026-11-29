@@ -224,9 +224,11 @@ void main() {
     tex = mix(tex, 0.8, in2 * (1.0 - in1) * 0.7);
     tex += 0.16 * rim1 * step(0.35 - 0.25 * sf, id);
     tex *= 0.95 + 0.06 * id;
+    // Fine foam reads as cream: the smaller the bubbles, the gentler their pattern.
+    tex = mix(mix(0.94, 1.0, tex), tex, smoothstep(0.03, 0.14, uCell));
   }
   // Kept under white, so the bubbles survive the film curve.
-  vec3 col = uFoamCol * (0.25 + 0.5 * key) * side * tex * mix(0.86, 1.0, sf);
+  vec3 col = uFoamCol * (0.3 + 0.56 * key) * side * tex * mix(0.86, 1.0, sf);
   // The glass shades the head where they meet: round the top's edge, and just under it on the side.
   float wallR = max(gp(clamp(vW.y, uGYb, uGH)).y, 0.1);
   float occ = isTop ? smoothstep(wallR * 0.72, wallR, r) : smoothstep(0.82, 1.0, sf);
@@ -251,7 +253,8 @@ void main() {
   float thin = pow(1.0 - abs(dot(n, v)), 2.0);
   vec3 through = uLamp * mix(exp(-uSigma * 1.6), vec3(1.0), 0.35 + 0.65 * sf) * lit * ph;
   // The lamp through the head stays under white, or it washes the bubbles out.
-  col += min(through, vec3(1.6)) * uFoamCol * (0.06 + 0.2 * thin);
+  // Lit from behind, the translucent head glows.
+  col += min(through, vec3(1.6)) * uFoamCol * (0.1 + 0.3 * thin);
   // The head's foot: wet, dense and golden, blending softly into the beer.
   vec3 wet = uLamp * exp(-uSigma * 2.2) * 0.6 + uFoamCol * 0.24;
   col = mix(col, wet, pow(1.0 - smoothstep(0.0, 0.28, sf), 1.6) * 0.8);
