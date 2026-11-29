@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:20:28Z
-updated_at: 2026-11-29T21:24:25Z
+updated_at: 2026-11-29T21:27:30Z
 parent: stimming-fskg
 ---
 
@@ -53,3 +53,9 @@ Tom, 2026-11-28: Soup cauldron is an S-tier toy. Its size budget is up to 10 MB 
   - [x] Moonstone (Tom, 2026-11-29: good)
   - [x] Antimatter (Tom, 2026-11-29: good)
   - [x] Tiny black hole (Tom, 2026-11-29: good; lensing, after the Galaxy emblem)
+  - [x] Moon pebble (Tom, 2026-11-29: good)
+
+## Queued (Tom, 2026-11-29)
+
+- [ ] Ladle: a new model, new collision, and stirring that reacts to the soup's thickness
+- [ ] Tray icons: the real 3D objects, turning on hover

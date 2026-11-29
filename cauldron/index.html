@@ -1304,8 +1304,27 @@ vec2 sdToad(vec3 p, float s) {
   if (gl < r.x) r = vec2(gl, 2.0);
   return r;
 }
-// A moon pebble: a small grey ball with shallow craters.
-vec2 sdMoon(vec3 p) { return vec2(length(p) - 0.065 + 0.004 * smoothstep(0.58, 0.72, noise3(p * 28.0)), 0.0); }
+// A moon pebble: a small grey ball with craters. Each crater is a bowl with a
+// raised rim; the big ones have a peak in the middle. Crater 0 is young and rayed.
+const vec4 MOON_C[7] = vec4[7](vec4(0.35, 0.8, 0.49, 0.36), vec4(-0.7, 0.45, 0.55, 0.5), vec4(0.6, -0.2, -0.77, 0.42),
+                               vec4(-0.3, -0.85, 0.43, 0.3), vec4(0.9, 0.3, 0.3, 0.22), vec4(-0.2, 0.3, -0.93, 0.26),
+                               vec4(-0.85, -0.3, -0.43, 0.18));
+float moonH(vec3 n) {
+  float h = 0.0;
+  for (int i = 0; i < 7; i++) {
+    vec3 c = normalize(MOON_C[i].xyz);
+    float x = length(n - c) / MOON_C[i].w;
+    float bowl = x < 1.0 ? (x * x - 1.0) : 0.0;
+    float rim = exp(-pow((x - 1.0) / 0.22, 2.0)) * 0.35;
+    float peak = MOON_C[i].w > 0.35 ? exp(-x * x / 0.02) * 0.4 : 0.0;
+    h += (bowl + rim + peak) * MOON_C[i].w * 0.14;
+  }
+  // Small pits everywhere, and a slightly lumpy shape.
+  h -= 0.012 * smoothstep(0.6, 0.74, noise3(n * 9.0));
+  h += 0.02 * (noise3(n * 2.5) - 0.5);
+  return h;
+}
+vec2 sdMoon(vec3 p) { return vec2((length(p) - 0.065 * (1.0 + moonH(normalize(p)))) * 0.85, 0.0); }
 // A thigh bone: a bowed shaft, a ball head on an angled neck at +x,
 // a knob beside it, and two uneven knuckles with a notch at -x.
 vec2 sdBone(vec3 p) {
@@ -3231,10 +3250,21 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       rough = 0.5;
     }
   } else if (k == 32) {
-    // Moon pebble: pale grey with darker seas, and a faint glow of its own.
-    c = mix(lch(0.82, 0.01, 250.0), lch(0.55, 0.012, 250.0), smoothstep(0.5, 0.7, noise3(p * 9.0 + sd)));
-    c *= 1.0 - 0.25 * smoothstep(0.58, 0.72, noise3(p * 28.0));
-    rough = 0.8;
+    // Moon pebble: pale grey highlands, darker smooth seas, a faint glow of its own.
+    vec3 nn = normalize(p);
+    float sea = smoothstep(0.5, 0.68, noise3(nn * 3.0 + 4.0));
+    c = mix(lch(0.8, 0.006, 80.0), lch(0.45, 0.008, 80.0), sea);
+    c *= 0.9 + 0.12 * noise3(nn * 30.0);
+    // Crater floors sit a little darker; rims catch a little more light.
+    float hh = moonH(nn);
+    c *= 1.0 + 4.0 * clamp(hh, -0.08, 0.04);
+    // Bright rays splash out from the young crater.
+    vec3 c0 = normalize(MOON_C[0].xyz);
+    vec3 t0 = normalize(cross(c0, vec3(0.0, 0.0, 1.0))), b0 = cross(c0, t0);
+    float ang = atan(dot(nn, b0), dot(nn, t0)), dist = length(nn - c0);
+    float ray = pow(noise2(vec2(cos(ang), sin(ang)) * 5.0 + 1.3), 4.0) * 3.0 * smoothstep(1.4, 0.4, dist) * smoothstep(0.3, 0.45, dist);
+    c = mix(c, lch(0.93, 0.01, 250.0), clamp(ray, 0.0, 0.8) + 0.5 * smoothstep(0.42, 0.3, dist));
+    rough = 0.85;
     emit = lch(0.9, 0.02, 240.0) * 0.08;
   } else if (k == 33) {
     // Ice: pale blue, glassy, frosted white at the edges, cold inside.
