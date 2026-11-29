@@ -294,3 +294,7 @@ Tom: "weird orb in sky when at night", with a still of a tall pale column. It is
 Tom: "bloom blooms are too intense esp when a roof reflects them". Night bloom strength 0.7 to 0.45, its threshold 0.8 to 1.0, radius 0.55 to 0.5 (day unchanged). A wet roof's glints of the moon and the town lights are capped under the glow's knee, so a glint stays a glint. Clean console; Tom judges.
 
 Tom: keep all three (the tunnel, the orb, the bloom; 2026-11-29).
+
+## Sound: a real standstill (2026-11-29)
+
+Tom: "the stationary sound of the train is the sound of it on cruise speed". First try: the recording's standstill tail (sound/idle.mp3, 6.8 s) as a loop. Tom: it has "a high pitched whine sound to it that's emblematic of a train running at speed", and "a constant repeat of hissing": the clip holds a 4 to 8 kHz hump, and at 5 s its loop repeats plainly. Pulled; idle.mp3 stays unused. Tom's lead: the running sound without its whine. At rest the cruise loop now passes a 450 Hz low-pass, under the motors' whine tones the loop carries (735, 797 and 1600 Hz) and its rush; the low-pass opens to 20 kHz between 0.5 and 8 m/s. The cruise loop runs 35 s, so no repeat shows. Tom judges by ear.

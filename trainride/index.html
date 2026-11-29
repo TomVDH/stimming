@@ -6948,6 +6948,8 @@ function eqAt(u, a) {
   const c = row('coast'), o = row(a > 0 ? 'power' : 'brake'), w = Math.abs(a);
   return c.map((v, j) => v + (o[j] - v) * w);
 }
+// The standstill low-pass on the cruise loop, in Hz: under the motors' whine tones at 735, 797 and 1600 Hz.
+const LP_REST = 450;
 let V = null;
 function voices() {
   const ac = kit.live();
@@ -6957,14 +6959,15 @@ function voices() {
   else if (!V.bed) {
     // The running sound: the cruise loop through a gain and three filters that the speed drives.
     const src = ac.createBufferSource(), g = ac.createGain();
-    const sub = ac.createBiquadFilter(), ls = ac.createBiquadFilter(), pk = ac.createBiquadFilter();
+    const sub = ac.createBiquadFilter(), ls = ac.createBiquadFilter(), pk = ac.createBiquadFilter(), lp = ac.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = LP_REST; lp.Q.value = 0.5;
     sub.type = 'lowshelf'; sub.frequency.value = 75;
     ls.type = 'lowshelf'; ls.frequency.value = EQ.fls;
     pk.type = 'peaking'; pk.frequency.value = EQ.fpk; pk.Q.value = EQ.qpk;
     src.buffer = clips.bed; src.loop = true; g.gain.value = 0;
-    src.connect(g).connect(sub).connect(ls).connect(pk).connect(chan(ac, 'bed'));
+    src.connect(g).connect(lp).connect(sub).connect(ls).connect(pk).connect(chan(ac, 'bed'));
     src.start(0, Math.random() * clips.bed.duration);
-    V.bed = { src, g, sub, ls, pk };
+    V.bed = { src, g, sub, ls, pk, lp };
     // The motor band: a low, wide band of the same loop that climbs with the speed, heard under power or brake.
     const wf = ac.createBiquadFilter(), wg = ac.createGain();
     wf.type = 'bandpass'; wf.frequency.value = 140; wf.Q.value = 3.5; wg.gain.value = 0;
@@ -7048,6 +7051,9 @@ function recorded(v, ac, now, sp, k) {
   // A bridge rings hollow and a little louder; a road deck overhead throws back a short rush.
   const bk = S.bridge * Math.min(1, sp / 8), ok = S.under * Math.min(1, sp / 8);
   v.bed.g.gain.setTargetAtTime(1.1 * 10 ** ((g + 6 * tk + 2.5 * bk + 4 * ok) / 20), now, ok > 0 ? 0.06 : 0.25);
+  // At rest the loop keeps only its low hum: the motors' whine and the rush close off below 8 m/s.
+  const op = Math.min(1, Math.max(0, (sp - 0.5) / 7.5)), opk = op * op * (3 - 2 * op);
+  v.bed.lp.frequency.setTargetAtTime(LP_REST * (20000 / LP_REST) ** opk, now, 0.3);
   v.bed.ls.gain.setTargetAtTime(ls + 4 * tk + 3 * bk, now, 0.25);
   v.bed.pk.gain.setTargetAtTime(pk, now, 0.25);
   v.bed.sub.gain.setTargetAtTime(sub, now, 0.25);
@@ -7101,7 +7107,7 @@ function recorded(v, ac, now, sp, k) {
   REC.tun = S.tunnel;
   REC.prevSp = sp;
   // Dev: the layer state, for QA.
-  if (window.__train) window.__rec = `${Math.round(sp * 3.6)} km/h · drive ${drive.toFixed(2)} · EQ ${g.toFixed(0)} / ${ls.toFixed(0)} / ${pk.toFixed(0)} dB · whine ${v.whine.g.gain.value.toFixed(1)}${REC.dep && now < REC.dep.end ? ' · departure' : ''}${REC.arr ? ' · arrival' : ''} · door ${DOOR.open ? 'open' : 'shut'}`;
+  if (window.__train) window.__rec = `${Math.round(sp * 3.6)} km/h · drive ${drive.toFixed(2)} · EQ ${g.toFixed(0)} / ${ls.toFixed(0)} / ${pk.toFixed(0)} dB · low-pass ${Math.round(v.bed.lp.frequency.value)} Hz · whine ${v.whine.g.gain.value.toFixed(1)}${REC.dep && now < REC.dep.end ? ' · departure' : ''}${REC.arr ? ' · arrival' : ''} · door ${DOOR.open ? 'open' : 'shut'}`;
 }
 function hush() {
   if (!V || !kit.ac) return;
