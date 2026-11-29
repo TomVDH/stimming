@@ -56,6 +56,15 @@ select { width: 100%; font: inherit; color: var(--ink); background: oklch(0.18 0
 .ticks i.preset { background: var(--acc); height: 6px; top: 4px; }
 .read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 6px 0; }
 .read b { color: var(--ink); font-weight: 500; }
+.plainmod { margin: 4px 0 14px; }
+.plainmod h3 { font-size: 13px; margin: 0 0 4px; font-weight: 600; }
+.plainmod h3 small { color: var(--muted); font-weight: 400; }
+.ex { display: grid; grid-template-columns: 110px 1fr 30px; gap: 8px; align-items: center; font-size: 12px; margin: 2px 0; }
+.ex code { font: 11px/1.2 "Iosevka Term Slab", ui-monospace, monospace; }
+.ex .bar { height: 6px; border-radius: 3px; background: var(--line); position: relative; }
+.ex .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--acc); }
+.ex output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.skip { margin: 0 0 4px 118px; font-size: 11px; color: var(--bad); }
 </style>
 </head>
 <body>
@@ -141,6 +150,8 @@ MODS.precip = { title: 'Precip', file: 'precipfield.js', knobs: {
   lobe: ['Lobe g', -0.5, 0.95, 0.01, PF_SNOW.lobe], expo: ['Exposure (s)', 0, 0.1, 0.001, PF_SNOW.expo, 'The streak: one exposure of travel.'],
   count: ['Drops', 500, 20000, 100, 6000, 'Lab only, like the focus and the lens.'], focus: ['Focus (m)', 1, 12, 0.1, 4], aper: ['Lens blur', 0, 0.03, 0.0005, 0.008],
 } };
+// The Plain tab: modules with no picture, each export and the toys that import it.
+MODS.plain = { title: 'Plain', plain: true, knobs: {} };
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 let clock = dayClock({ hour: HOURS.night }), clockTau = 0.6;
@@ -508,7 +519,10 @@ function render() {
     b.onclick = () => { on[k] = !on[k]; render(); ask(); };
     return b;
   }));
-  $('knobsH').textContent = `Knobs: shared/${mod?.file ?? ''}`;
+  $('knobsH').textContent = m.plain ? 'Exports: who imports each' : `Knobs: shared/${mod?.file ?? ''}`;
+  if (m.plain) return plainTab();
+  $('reset').hidden = false;
+  document.querySelector('.key').hidden = false;
   const sites = mod?.sites ?? [];
   const box = $('knobs');
   box.replaceChildren();
@@ -646,6 +660,48 @@ function cloudPanel() {
   line(mu => hg(mu, 0.72) * 0.65 + hg(mu, -0.2) * 0.35, 'oklch(0.66 0.015 260)');
   line(mu => hg(mu, val.gF) * (1 - val.lobe) + hg(mu, val.gB) * val.lobe, 'oklch(0.8 0.12 75)');
 }
+// One block per plain module. An export most toys import lists the toys that skip it.
+function plainTab() {
+  const P = data?.plain ?? {};
+  for (const id of ['day', 'cloud', 'pf']) $(id).hidden = true;
+  $('keyPreset').hidden = true;
+  $('reset').hidden = true;
+  document.querySelector('.key').hidden = true;
+  $('knobs').replaceChildren(...Object.entries(P).map(([file, x]) => {
+    const n = x.users.length, d = document.createElement('div');
+    d.className = 'plainmod';
+    const via = x.users.filter(u => !u.calls.length);
+    d.innerHTML = `<h3>shared/${file} <small>${n} toys${via.length ? `, ${via.length} through another module` : ''}</small></h3>`;
+    for (const e of x.exports) {
+      const by = x.users.filter(u => u.calls.includes(e)), direct = n - via.length;
+      const row = document.createElement('div'); row.className = 'ex';
+      row.innerHTML = `<code></code><div class="bar"><i style="width:${direct ? (by.length / direct) * 100 : 0}%"></i></div><output>${by.length}</output>`;
+      row.querySelector('code').textContent = e;
+      row.title = by.map(u => u.name).join(', ') || 'No toy imports it.';
+      d.append(row);
+      const skip = x.users.filter(u => u.calls.length && !u.calls.includes(e));
+      if (direct > 4 && by.length / direct >= 0.8 && skip.length) {
+        const k = document.createElement('div'); k.className = 'skip';
+        k.textContent = `Skipped by: ${skip.map(u => u.name).join(', ')}`;
+        d.append(k);
+      }
+    }
+    return d;
+  }));
+  const users = Object.values(P).flatMap(x => x.users);
+  const seen = new Map();
+  for (const u of users) seen.set(u.id, u);
+  const list = [...seen.values()].sort((a, b) => (a.shelf === b.shelf ? a.name.localeCompare(b.name) : a.shelf === 'main' ? -1 : 1));
+  $('usersH').textContent = `Toys that load one: ${list.length}`;
+  $('users').replaceChildren(...list.flatMap(u => {
+    const a = document.createElement('a');
+    a.href = `../${u.id}/`; a.target = '_blank'; a.textContent = u.name; a.className = u.shelf;
+    const files = Object.entries(P).filter(([, x]) => x.users.some(v => v.id === u.id)).map(([f]) => f.replace('.js', ''));
+    const sm = document.createElement('small'); sm.textContent = files.join(', ');
+    return [a, sm, document.createElement('span')];
+  }));
+  copies(data?.plainHand ?? [], 'Own shader plumbing (gl.js)');
+}
 function dayPanel() {
   const day = tab === 'daytime';
   $('day').hidden = !day; $('keyPreset').hidden = !day && tab !== 'precip';
@@ -665,9 +721,8 @@ const FXLAB = { lava: 'Film curve and sRGB', rain: 'Soft knee and dither', firew
 // The ouAces numbers, with spaces and brackets dropped.
 const ACES = 'x*2.51*x+0.03/x*2.43*x+0.59+0.14';
 const sameAces = code => code.replace(/[\s()]/g, '').includes(ACES);
-function copies() {
-  const list = data?.modules[tab].hand ?? [];
-  $('copiesH').textContent = `Own copies: ${list.length}`;
+function copies(list = data?.modules[tab]?.hand ?? [], head = 'Own copies') {
+  $('copiesH').textContent = `${head}: ${list.length}`;
   $('copies').replaceChildren(...list.map(h => {
     const d = document.createElement('div'); d.className = 'copy';
     const where = `${h.file.slice(h.id.length + 1)}:${h.line}`;

@@ -245,6 +245,17 @@ function where(files, re) {
   return {};
 }
 
+// Modules with no picture: the lab lists each export and the toys that call it.
+const PLAIN = ['gl.js', 'detail.js', 'loadwatch.js'];
+const EXPORTS = Object.fromEntries(PLAIN.map(m => [m, [...read(`shared/${m}`).matchAll(/^export (?:async )?(?:function\*?|const|let|class) ([A-Za-z0-9_]+)/gm)].map(x => x[1])]));
+
+// The names a toy imports from a shared module; an empty list means it comes through another module.
+function imported(text, m) {
+  const names = [...text.matchAll(new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*['"][./]*shared/${m.replace('.', '\\.')}['"]`, 'g'))]
+    .flatMap(x => x[1].split(',').map(n => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]).filter(Boolean));
+  return [...new Set(names)];
+}
+
 function audit(id) {
   const top = byTop.get(id) || [];
   const dist = walk(`${id}/dist`).filter(f => !f.endsWith('.DS_Store'));
@@ -293,6 +304,7 @@ function audit(id) {
     shared: { direct: direct.map(f => f.replace('shared/', '')), modules, assets: assets.map(f => f.replace('shared/', '')), shell: direct.includes('shared/stim.js') },
     handRolled: hand, gaps,
     sites: sites(codeFiles),
+    calls: Object.fromEntries(PLAIN.filter(m => modules.includes(m)).map(m => [m, imported(text, m)])),
   };
 }
 
@@ -328,6 +340,12 @@ if (args.includes('--write') && !pick.length) {
     sites: rows.flatMap(r => r.sites.filter(x => x.module === k).map(x => ({ id: r.id, ...x }))),
     hand: rows.flatMap(r => r.handRolled.filter(h => h.module === m.hand).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
   }])) };
+  const handOf = key => rows.flatMap(r => r.handRolled.filter(h => h.module === key).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order);
+  lab.plain = Object.fromEntries(PLAIN.map(m => [m, {
+    exports: EXPORTS[m],
+    users: rows.filter(r => r.calls[m]).map(r => ({ id: r.id, name: r.name, shelf: r.shelf, calls: r.calls[m] })).sort(order),
+  }]));
+  lab.plainHand = handOf('gl.js');
   writeFileSync(join(ROOT, 'modlab/data.json'), JSON.stringify(lab, null, 1) + '\n');
 }
 if (args.includes('--table')) {

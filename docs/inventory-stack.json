@@ -205,7 +205,8 @@
    "gaps": [
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "pop",
@@ -284,7 +285,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "fidget",
@@ -370,7 +372,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "domino",
@@ -442,7 +445,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "pins",
@@ -512,7 +516,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "galaxy",
@@ -588,7 +593,8 @@
     "bloomPass (three.js bloom)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "prism",
@@ -657,7 +663,8 @@
     "noise.js (GLSL noise)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "kaleido",
@@ -740,7 +747,8 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "ferro",
@@ -811,7 +819,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "neon",
@@ -890,7 +899,8 @@
     "noise.js (GLSL noise)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "magnet",
@@ -961,7 +971,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "soap",
@@ -1039,7 +1050,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "glass",
@@ -1134,7 +1146,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "chladni",
@@ -1219,7 +1232,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "pendulum",
@@ -1288,7 +1302,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "pool",
@@ -1374,7 +1389,8 @@
    "gaps": [
     "noise.js (GLSL noise)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "putty",
@@ -1445,7 +1461,8 @@
     "noise.js (GLSL noise)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "scope",
@@ -1527,7 +1544,8 @@
     "voices.js (synth voices)",
     "sample loader (sound files)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "walker",
@@ -1605,7 +1623,8 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "fire",
@@ -1678,7 +1697,8 @@
     "bloomPass (three.js bloom)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "rain",
@@ -1760,7 +1780,8 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "tvtree",
@@ -1851,7 +1872,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "balloons",
@@ -1927,7 +1949,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "bubbles",
@@ -1999,7 +2022,8 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "lava",
@@ -2084,7 +2108,8 @@
     "noise.js (GLSL noise)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "eyes",
@@ -2170,7 +2195,8 @@
    "gaps": [
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "sonar",
@@ -2241,7 +2267,8 @@
     "noise.js (GLSL noise)",
     "sample loader (sound files)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "trails",
@@ -2318,7 +2345,8 @@
    "gaps": [
     "noise.js (GLSL noise)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "shadyos",
@@ -2389,7 +2417,13 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "program",
+     "uniforms"
+    ]
+   }
   },
   {
    "id": "chamber",
@@ -2457,7 +2491,8 @@
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "ink",
@@ -2526,7 +2561,8 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "window",
@@ -2629,7 +2665,8 @@
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "windmap",
@@ -2708,7 +2745,8 @@
     "pointer.js (tap, drag, hold)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "vortex",
@@ -2794,7 +2832,8 @@
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "dijkstra",
@@ -2898,7 +2937,20 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "to",
+     "tri",
+     "onContextLoss"
+    ]
+   }
   },
   {
    "id": "fireworks",
@@ -2991,7 +3043,8 @@
     "composer (three.js post)",
     "sample loader (sound files)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "frietkot",
@@ -3069,7 +3122,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "railgun",
@@ -3188,7 +3242,8 @@
       "shafts": true
      }
     }
-   ]
+   ],
+   "calls": {}
   },
   {
    "id": "trainride",
@@ -3271,7 +3326,8 @@
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "cauldron",
@@ -3282,17 +3338,17 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 299629,
-    "ownGzip": 95292,
+    "own": 299857,
+    "ownGzip": 95391,
     "sharedExtra": 16852,
-    "total": 316481,
+    "total": 316709,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      265047
+      265275
      ],
      [
       "gpufire.js",
@@ -3376,7 +3432,7 @@
     {
      "module": "glow",
      "file": "cauldron/index.html",
-     "line": 5078,
+     "line": 5082,
      "values": {
       "threshold": 0.9,
       "cap": 8,
@@ -3388,7 +3444,7 @@
     {
      "module": "grade",
      "file": "cauldron/index.html",
-     "line": 2862,
+     "line": 2864,
      "values": {
       "tint": [
        0.0012,
@@ -3403,7 +3459,7 @@
     {
      "module": "output",
      "file": "cauldron/index.html",
-     "line": 2863,
+     "line": 2865,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -3411,7 +3467,12 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "meshball",
@@ -3526,7 +3587,12 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "washer",
@@ -3632,7 +3698,12 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "spark",
@@ -3698,7 +3769,8 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "oilslick",
@@ -3766,7 +3838,8 @@
     "noise.js (GLSL noise)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "ladder",
@@ -3885,7 +3958,12 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "windtunnel",
@@ -3972,7 +4050,12 @@
       "exposure": 1
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "schlieren",
@@ -4056,7 +4139,12 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "lichtenberg",
@@ -4138,7 +4226,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "steelwool",
@@ -4257,7 +4346,12 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "motorway",
@@ -4327,7 +4421,8 @@
     "voices.js (synth voices)",
     "composer (three.js post)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "foil",
@@ -4392,7 +4487,8 @@
    "gaps": [
     "noise.js (GLSL noise)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "kintsugi",
@@ -4478,7 +4574,19 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "program",
+     "linked",
+     "target",
+     "free",
+     "TRI_VS"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "marble",
@@ -4567,7 +4675,8 @@
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "rupert",
@@ -4683,7 +4792,12 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "bowl",
@@ -4775,7 +4889,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "TRI_VS",
+     "onContextLoss"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "observatory",
@@ -4894,7 +5023,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "nvg",
@@ -4972,7 +5102,8 @@
     "voices.js (synth voices)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "plasma",
@@ -5058,7 +5189,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "snow",
@@ -5139,7 +5271,8 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "tornado",
@@ -5150,10 +5283,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 4656193,
-    "ownGzip": 4338054,
+    "own": 4656260,
+    "ownGzip": 4338083,
     "sharedExtra": 111644,
-    "total": 4767837,
+    "total": 4767904,
     "band": "comfortable",
     "legacy": 0,
     "dev": 211611,
@@ -5256,7 +5389,7 @@
      "module": "daytime.js",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "tornado/main.js",
-     "line": 1910,
+     "line": 1911,
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     }
    ],
@@ -5289,7 +5422,22 @@
       "exposure": 1
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "program",
+     "linked",
+     "target",
+     "free",
+     "tri",
+     "to",
+     "TRI_VS"
+    ],
+    "detail.js": [],
+    "loadwatch.js": [
+     "loadWatch"
+    ]
+   }
   },
   {
    "id": "subway",
@@ -5357,7 +5505,12 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "carwash",
@@ -5490,7 +5643,12 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "harmono",
@@ -5567,7 +5725,8 @@
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "wires",
@@ -5711,7 +5870,18 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "program",
+     "linked",
+     "onContextLoss",
+     "nextFrame"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "contour",
@@ -5784,7 +5954,18 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "program",
+     "linked",
+     "TRI_VS"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "sorting",
@@ -5871,7 +6052,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "TRI_VS"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "starchart",
@@ -5979,7 +6175,25 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "onContextLoss",
+     "linked",
+     "to",
+     "uniforms",
+     "nextFrame"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "fakecash",
@@ -6052,7 +6266,8 @@
     "pointer.js (tap, drag, hold)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "dichroic",
@@ -6152,7 +6367,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "dieart",
@@ -6220,7 +6450,22 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "bind",
+     "free",
+     "linked",
+     "onContextLoss",
+     "program",
+     "renderable",
+     "target",
+     "tri",
+     "TRI_VS",
+     "Prog",
+     "Target"
+    ]
+   }
   },
   {
    "id": "doodlehunt-kimi",
@@ -6278,7 +6523,16 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "tri",
+     "onContextLoss"
+    ]
+   }
   },
   {
    "id": "fruit",
@@ -6360,7 +6614,12 @@
     "bloomPass (three.js bloom)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "opal",
@@ -6467,7 +6726,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "aquarium",
@@ -6547,7 +6821,12 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "ascent",
@@ -6648,7 +6927,12 @@
       "grain": 0.05
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "beer",
@@ -6659,10 +6943,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 404171,
-    "ownGzip": 95406,
+    "own": 413376,
+    "ownGzip": 99202,
     "sharedExtra": 27788,
-    "total": 431959,
+    "total": 441164,
     "band": "recommended",
     "legacy": 0,
     "dev": 93925,
@@ -6677,7 +6961,7 @@
      ],
      [
       "index.html",
-      67683
+      67771
      ],
      [
       "data/bottles.json",
@@ -6750,7 +7034,8 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {}
   },
   {
    "id": "bench",
@@ -6819,7 +7104,8 @@
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "bismuth",
@@ -6896,7 +7182,20 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "msTarget",
+     "free",
+     "bind",
+     "tri",
+     "onContextLoss"
+    ]
+   }
   },
   {
    "id": "bread",
@@ -6973,7 +7272,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "breakers",
@@ -7040,7 +7340,16 @@
     }
    ],
    "gaps": [],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "tri",
+     "onContextLoss"
+    ]
+   }
   },
   {
    "id": "calaeno",
@@ -7149,7 +7458,12 @@
       "grain": 0.03
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "calmjar",
@@ -7262,7 +7576,20 @@
       "grain": 0.035
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "to",
+     "tri",
+     "onContextLoss"
+    ]
+   }
   },
   {
    "id": "calving",
@@ -7344,7 +7671,12 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "canal",
@@ -7416,7 +7748,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "chemgarden",
@@ -7503,7 +7836,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "chocolate",
@@ -7580,7 +7914,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "chromatography",
@@ -7664,7 +7999,19 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "nextFrame",
+     "program",
+     "linked",
+     "TRI_VS"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "meteor",
@@ -7741,7 +8088,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "coil",
@@ -7816,7 +8164,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "crossing",
@@ -7873,7 +8222,12 @@
    "gaps": [
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "cuttle",
@@ -7958,7 +8312,12 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "dandelion",
@@ -8037,7 +8396,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "deepvent",
@@ -8109,7 +8469,20 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to",
+     "onContextLoss"
+    ]
+   }
   },
   {
    "id": "eclipse",
@@ -8218,7 +8591,23 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "desirepaths",
@@ -8314,7 +8703,23 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "doubleslit",
@@ -8404,7 +8809,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "hookloop",
@@ -8483,7 +8903,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "epicycles",
@@ -8573,7 +8994,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "TRI_VS"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "eventhorizon",
@@ -8666,7 +9102,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "eastvan",
@@ -8768,7 +9219,8 @@
       "grain": 0.03
      }
     }
-   ]
+   ],
+   "calls": {}
   },
   {
    "id": "fireflies",
@@ -8879,7 +9331,12 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "aurora",
@@ -8982,7 +9439,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "flametest",
@@ -9059,7 +9531,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "foghorn",
@@ -9172,7 +9645,10 @@
       "photocell": false
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": []
+   }
   },
   {
    "id": "forge",
@@ -9254,7 +9730,12 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "frost",
@@ -9340,7 +9821,8 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "gasgiant",
@@ -9351,10 +9833,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 191149,
-    "ownGzip": 68241,
+    "own": 191481,
+    "ownGzip": 68353,
     "sharedExtra": 52076,
-    "total": 243225,
+    "total": 243557,
     "band": "recommended",
     "legacy": 0,
     "dev": 19755,
@@ -9365,7 +9847,7 @@
      ],
      [
       "main.js",
-      48513
+      48845
      ],
      [
       "twisters.js",
@@ -9463,7 +9945,7 @@
     {
      "module": "glow",
      "file": "gasgiant/main.js",
-     "line": 720,
+     "line": 724,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -9505,7 +9987,25 @@
       "shafts": false
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "bind",
+     "tri",
+     "free",
+     "onContextLoss"
+    ],
+    "detail.js": [
+     "detail"
+    ],
+    "loadwatch.js": [
+     "loadWatch"
+    ]
+   }
   },
   {
    "id": "gears",
@@ -9558,7 +10058,8 @@
    "gaps": [
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "geoboard",
@@ -9641,7 +10142,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "glow",
@@ -9708,7 +10210,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "tide",
@@ -9799,7 +10302,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "glowworm",
@@ -9902,7 +10420,23 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "greenwave",
@@ -9983,7 +10517,12 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "cloudbottle",
@@ -10092,7 +10631,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "onContextLoss",
+     "linked"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "honey",
@@ -10190,7 +10744,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "onContextLoss"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "hotice",
@@ -10284,7 +10853,23 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "renderable",
+     "onContextLoss"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "humpyard",
@@ -10364,7 +10949,12 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "hurricane",
@@ -10501,7 +11091,22 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "icebreach",
@@ -10586,7 +11191,12 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "ice",
@@ -10656,7 +11266,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "cube",
@@ -10730,7 +11341,8 @@
     "voices.js (synth voices)",
     "envmap (three.js room light)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "interchange",
@@ -10820,7 +11432,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "TRI_VS"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "jellyfish",
@@ -10900,7 +11527,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "jethover",
@@ -11022,7 +11650,12 @@
       "photocell": false
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "lanterns",
@@ -11110,7 +11743,10 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": []
+   }
   },
   {
    "id": "lavacoast",
@@ -11229,7 +11865,23 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "lavaskin",
@@ -11343,7 +11995,12 @@
       "exposure": 1
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "leafshadows",
@@ -11439,7 +12096,23 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "milkcrown",
@@ -11531,7 +12204,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "flock",
@@ -11618,7 +12306,8 @@
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "musicbox",
@@ -11693,7 +12382,8 @@
    "gaps": [
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "viaduct",
@@ -11781,7 +12471,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "orbits",
@@ -11868,7 +12559,8 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "peapod",
@@ -11946,7 +12638,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "peel",
@@ -12009,7 +12702,8 @@
    "gaps": [
     "noise.js (GLSL noise)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "phaeton",
@@ -12078,7 +12772,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "pickle",
@@ -12177,7 +12872,8 @@
       "ambientScale": 1
      }
     }
-   ]
+   ],
+   "calls": {}
   },
   {
    "id": "piwalk",
@@ -12266,7 +12962,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "TRI_VS"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "purr",
@@ -12362,7 +13073,12 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "rainstick",
@@ -12441,7 +13157,19 @@
    "gaps": [
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "onContextLoss"
+    ]
+   }
   },
   {
    "id": "rosewindow",
@@ -12555,7 +13283,23 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "rubens",
@@ -12631,7 +13375,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "sequin",
@@ -12698,7 +13443,8 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "shiplaunch",
@@ -12832,7 +13578,12 @@
       "ambientScale": 0.35
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "slime",
@@ -12917,7 +13668,8 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "spillway",
@@ -13047,7 +13799,23 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "onContextLoss",
+     "nextFrame"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "top",
@@ -13122,7 +13890,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "flap",
@@ -13181,7 +13950,8 @@
     }
    ],
    "gaps": [],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "steelline",
@@ -13287,7 +14057,23 @@
       "ambientScale": 1
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "steelworks",
@@ -13369,7 +14155,12 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "stirbar",
@@ -13462,7 +14253,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "harp",
@@ -13535,7 +14341,8 @@
     }
    ],
    "gaps": [],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "moire",
@@ -13633,7 +14440,19 @@
       "grain": 0.035
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "onContextLoss"
+    ]
+   }
   },
   {
    "id": "tablecloth",
@@ -13717,7 +14536,8 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "launch",
@@ -13799,7 +14619,8 @@
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "terrarium",
@@ -13897,7 +14718,10 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": []
+   }
   },
   {
    "id": "tesseract",
@@ -13970,7 +14794,8 @@
    "gaps": [
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "traffic",
@@ -14061,7 +14886,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "TRI_VS"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "turing",
@@ -14137,7 +14977,12 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "ulam",
@@ -14200,7 +15045,8 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "volcano",
@@ -14282,7 +15128,12 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "washline",
@@ -14388,7 +15239,12 @@
       "via": "gradePass"
      }
     }
-   ]
+   ],
+   "calls": {
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "waterwheel",
@@ -14477,7 +15333,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "wavemachine",
@@ -14558,7 +15429,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "spectrogram",
@@ -14647,7 +15519,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "bz",
@@ -14737,7 +15624,22 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "wheat",
@@ -14839,7 +15741,24 @@
       }
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "msTarget",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "whiteout",
@@ -14983,7 +15902,23 @@
       "expo": 0.016666666666666666
      }
     }
-   ]
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
   },
   {
    "id": "windfarm",
@@ -15048,7 +15983,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "stone",
@@ -15129,7 +16065,8 @@
       ]
      }
     }
-   ]
+   ],
+   "calls": {}
   },
   {
    "id": "supercon",
@@ -15228,7 +16165,8 @@
       "ambientScale": 1
      }
     }
-   ]
+   ],
+   "calls": {}
   },
   {
    "id": "wreckingball",
@@ -15309,7 +16247,8 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "sand",
@@ -15387,7 +16326,8 @@
    "gaps": [
     "noise.js (GLSL noise)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "drone",
@@ -15467,7 +16407,8 @@
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   },
   {
    "id": "wafer",
@@ -15547,7 +16488,18 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {
+    "gl.js": [
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "renderable",
+     "free",
+     "onContextLoss"
+    ]
+   }
   },
   {
    "id": "zipper",
@@ -15622,7 +16574,8 @@
    "gaps": [
     "voices.js (synth voices)"
    ],
-   "sites": []
+   "sites": [],
+   "calls": {}
   }
  ]
 }

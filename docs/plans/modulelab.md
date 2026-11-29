@@ -1,6 +1,6 @@
 # Module lab: tune each shared module against the toys that use it
 
-Status: active, steps 1 to 4, Clouds, Smoke and Precip built · Bean: `stimming-eard`
+Status: done, every step built · Bean: `stimming-eard`
 Data: [inventory-stack.md](../inventory-stack.md).
 
 ## Goal
@@ -40,10 +40,10 @@ One step at a time, each shown to Tom before the next.
 5. Done: the Clouds tab. A deck in km, as in East Van Alley, marched with the lab's phase; shafts from `clShaftsField()` and `clShaftLook()`, gated by `clShaftGate()`. The phase lobes run a lab copy of `clPhase()`, plotted against the shipped curve.
 6. Done: the Smoke tab. A test plume lit with `smLight()` and `smPhase()`; the knobs are `SmLook`'s, and each toy's look shows as ticks (ambient after the toy's own scale).
 7. Done: the Precip tab. Instanced drops cross one lamp's cone, drawn with the module's parts; the knobs are `PfPreset`'s, with `PF_SNOW` and `PF_RAIN` as ticks and buttons. Play runs the drops; the loop stops on Pause, on another tab, or when the page hides.
-8. Next: the plain-module rows.
+8. Done: the Plain tab. `gl.js`, `detail.js` and `loadwatch.js`: each export, how many toys import it, and the toys that skip an export most others import.
 
 ## Open for Tom
 
 1. Settled: a new `modlab/`.
-2. Built: `glow`, `grade`, `output`, `daytime`, `clouds`, `smoke`, `precipfield`. Next: the plain-module rows.
+2. Built: `glow`, `grade`, `output`, `daytime`, `clouds`, `smoke`, `precipfield`, and the plain modules.
 3. A tweak in the lab is a lab value only. A new default in a module goes through its own bean and Tom's yes, per `shared/AGENTS.md`. Keep that rule?
