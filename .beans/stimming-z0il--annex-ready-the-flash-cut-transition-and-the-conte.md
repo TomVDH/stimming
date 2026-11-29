@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-29T05:07:02Z
+updated_at: 2026-11-29T05:12:52Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -25,3 +25,5 @@ Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Sta
 - Checked live on Train Ride at full width and 768 px. Credits Part column wraps (34%).
 
 Title-block options to propose: Say it, Keys, Stamp, Ident.
+
+Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (2026-11-28). Fix: the No-still label no longer shows over the live toy.

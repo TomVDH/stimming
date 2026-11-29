@@ -65,6 +65,7 @@ body.ax-full .ax-ctl > .ax-row.r-scroll > .lab { display: none; }
 .ax-stage iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: transparent; }
 .ax-stage iframe[hidden] { display: none; }
 .ax-stage-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font: 800 12px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; }
+.ax-stage-empty[hidden] { display: none; }
 .ax-shade { position: absolute; inset: 0; pointer-events: none; background: oklch(0.1 0.012 275); opacity: calc(var(--p) * var(--dim, 0.7)); }
 .ax-vp.read .ax-stage { visibility: hidden; }
 
