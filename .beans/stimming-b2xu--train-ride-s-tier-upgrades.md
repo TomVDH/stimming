@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T19:17:45Z
+updated_at: 2026-11-29T19:26:57Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -150,7 +150,7 @@ Close out the outside geometry as far as possible, then the inside.
 
 - [ ] Roads
 - [ ] Cars and vehicles, boats included
-- [ ] Faraway reflections
+- [x] Faraway reflections (the far lights and their lake streaks; Tom: keep it, 2026-11-29)
 - [ ] Final pass: the window
 - [ ] Final pass: the train interior
 - [ ] Final pass: the soundscape
@@ -198,3 +198,9 @@ Tom: "they need to be washed horizontally -- its way toooooo clear -- especially
 Far lights 1b: three lights in five lay a soft wash, 12 to 24 px wide (narrower on calm water), broken by drifting level bars, its start staggered so a lamp row has no hard top. Each light is dimmed by its crowd (the lights within some 150 m, counted once on load): one in a crowd of 60 lays a seventh of a lone light's line, so a town reads as a soft glow. One light in five is a small 2 px glint somewhere down its path, coming and going slowly. Clean console at x=14420 by night; Tom judges.
 
 Tom, 2026-11-29: Walensee reflections "looking decent so far"; commit. (Two unasked filters, no lines from lights high on a slope or hidden by ground, were tried and taken out.)
+
+## Far lights 2: a brightness mix (2026-11-29)
+
+The far-shore lights were an even grey speckle. Now each light takes a strength from a hash: most are dim windows (0.45), one in six burns bright as a street lamp (up to 2.45); a dim light is a finer speck (down to 1.5 px, was 2.5), a bright one a little larger. Each lake streak keeps its own light's strength. A streak fragment that falls on land drops out, so a low bank no longer carries lines. Clean console at x=14420 by night; Tom judges.
+
+Tom: keep it (2026-11-29).

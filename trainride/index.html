@@ -1427,9 +1427,12 @@ const glints = [];
       // Distant lights flicker a little in the valley air, each at its own pace.
       float fh = hash1(position.xz * 0.37);
       float tw = sin(uTime * (2.2 + 3.6 * fh) + fh * 60.0) * sin(uTime * (0.6 + 1.1 * fract(fh * 7.3)) + fh * 17.0);
-      vC = color * (1.0 - uDay) * (0.9 + 0.1 * tw);
+      // Most lights are dim windows; one in six burns bright, as a street lamp does.
+      float hb = hash1(position.xz * 0.53 + 7.1), b = 0.45 + 2.0 * hb * hb * hb * hb;
+      vC = color * b * (1.0 - uDay) * (0.9 + 0.1 * tw);
       vec4 mv = viewMatrix * vec4(w, 1.0);
-      gl_PointSize = clamp(abs(size) * 7.0 * uScale / -mv.z, 2.5, 28.0);
+      // A dim light is a fine speck; a bright one a little larger.
+      gl_PointSize = clamp(abs(size) * 7.0 * uScale / -mv.z * (0.6 + 0.4 * sqrt(b)), 1.5, 28.0);
       gl_Position = projectionMatrix * mv;
     }`,
     fragmentShader: /* glsl */`
@@ -1473,6 +1476,7 @@ const glints = [];
     varying vec3 vC, vP;
     varying vec2 vU;
     varying float vSd;
+    varying vec2 vW;
     flat varying vec2 vDL;
     ${NOISE}
     ${LAND}
@@ -1512,8 +1516,11 @@ const glints = [];
       float hw = (glint ? 1.2 : clamp(iSize * 0.3, 6.0, 12.0) * mix(1.0, 0.6, uCalm)) * dd / focal;
       vec2 xz = R.xz + toE * sv * lw + vec2(-toE.y, toE.x) * position.x * hw;
       vU = vec2(position.x, sv);
+      vW = xz;
       // A light in a crowd of 60 lays a seventh of a lone one's line.
-      vC = iCol * (1.0 - uDay) / (1.0 + iDen / 10.0);
+      // Each keeps its own light's strength, as the point layer sets it.
+      float hb = hash1(iPos.xz * 0.53 + 7.1);
+      vC = iCol * (0.45 + 2.0 * hb * hb * hb * hb) * (1.0 - uDay) / (1.0 + iDen / 10.0);
       vP = R; vSd = hf; vDL = vec2(dR, lw);
       // A lift of 2 mm a metre keeps it over the far water; near banks still stand above it.
       gl_Position = projectionMatrix * viewMatrix * vec4(xz.x, lk + 0.05 + dd * 0.002, xz.y, 1.0);
@@ -1523,10 +1530,14 @@ const glints = [];
     varying vec3 vC, vP;
     varying vec2 vU;
     varying float vSd;
+    varying vec2 vW;
     flat varying vec2 vDL;
     ${NOISE}
+    ${LAND}
     ${HAZE}
     void main() {
+      // A line ends where the water does: a low bank must not carry it.
+      if (shore(vW) > -0.5) discard;
       // t runs 0 to 1 down the screen: far water crowds into few pixels, so metres would bunch the light.
       float dd = vDL.x - vU.y * vDL.y, t = (1.0 / dd - 1.0 / vDL.x) / (1.0 / (vDL.x - vDL.y) - 1.0 / vDL.x);
       bool glint = vSd > 0.6;
