@@ -931,10 +931,20 @@ function frameCamera(w, h) {
   rest.x = narrow ? 8.6 : 11.5;
   rest.z = narrow ? -9 : -6;
 }
+// The slow-frame step (docs/standards/code.md): the scene is bound by its pixel count.
+// After 4 s, frames slower than 1/38 s for 2 s drop one rung: High to Standard, Standard to 1.
+// Only moving frames count; it never steps back up, and it never writes the Quality setting.
+const slow = { low: false, avg: 1 / 60, over: 0, t0: performance.now() };
+function slowStep(now, dt) {
+  if (slow.low || !lively() || now - slow.t0 < 4000) return;
+  slow.avg += (dt - slow.avg) * 0.1;
+  slow.over = slow.avg > 1 / 38 ? slow.over + dt : 0;
+  if (slow.over > 2) { slow.low = true; resize(); render(); }
+}
 function resize() {
   const rc = stage.getBoundingClientRect();
   const w = Math.max(1, rc.width), h = Math.max(1, rc.height);
-  dpr = pixelRatio(w, h, { maxDpr: 2, budget: 1.4e6 });
+  dpr = pixelRatio(w, h, { maxDpr: 2, budget: 1.4e6, low: slow.low });
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
   composer.setPixelRatio(dpr);
@@ -1713,6 +1723,7 @@ function frame(now) {
   try {
     if (!lively() && now - lastDraw < 31) return;
     const dt = Math.min(0.05, (now - last) / 1000);
+    slowStep(now, dt);
     last = now;
     lastDraw = now;
     const idle = now - lastInput > 60000 && !lively();
@@ -1832,7 +1843,7 @@ markReady();
 wake();
 // Dev, under ?rec: beerRec.start(step, count) records the glass by the toy's own clock,
 // twelve frames to a sheet (wide: the whole frame, for the bottle); beerRec.show(page) lays a sheet over the page; beerRec.hide().
-rec = new URLSearchParams(location.search).has('rec') ? window.beerRec = { get mesh() { return { glassMesh, glassFoot, render }; }, on: false, pages: [], n: 0, next: 0, t0: 0, step: 0.5, max: 48, start(step = 0.5, max = 48, wide = false) { Object.assign(this, { on: true, pages: [], n: 0, next: 0, t0: time, step, max, wide }); document.getElementById('beer-rec')?.remove(); }, tick() { const t = time - this.t0; if (t < this.next) return; this.next += this.step; const TW = 200, TH = 250, per = 12; if (this.n % per === 0) { const c = document.createElement('canvas'); c.width = TW * 4; c.height = TH * 3; this.pages.push(c); } const pg = this.pages[this.pages.length - 1], g = pg.getContext('2d'), k = this.n % per; const R = box.xmax + 0.8, a = new THREE.Vector3(-R, glass.h + 1.2, 0).project(camera), b = new THREE.Vector3(R, glass.ybot - 0.8, 0).project(camera); const W = canvas.width, H = canvas.height; let x0 = (Math.min(a.x, b.x) * 0.5 + 0.5) * W, x1 = (Math.max(a.x, b.x) * 0.5 + 0.5) * W, y0 = (0.5 - Math.max(a.y, b.y) * 0.5) * H, y1 = (0.5 - Math.min(a.y, b.y) * 0.5) * H; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = Math.max(y1 - y0, (x1 - x0) * TH / TW) * 0.56, hw = hh * TW / TH; if (this.wide) g.drawImage(canvas, 0, 0, W, H, (k % 4) * TW, Math.floor(k / 4) * TH, TW, Math.min(TH, TW * H / W)); else g.drawImage(canvas, cx - hw, cy - hh, hw * 2, hh * 2, (k % 4) * TW, Math.floor(k / 4) * TH, TW, TH); g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(t.toFixed(2) + ' s', (k % 4) * TW + 6, Math.floor(k / 4) * TH + 16); this.n++; if (this.n >= this.max) this.on = false; }, show(i) { document.getElementById('beer-rec')?.remove(); const c = this.pages[i]; if (!c) return 'none'; c.id = 'beer-rec'; c.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:99999'; document.body.appendChild(c); return this.pages.length; }, hide() { document.getElementById('beer-rec')?.remove(); } } : null;
+rec = new URLSearchParams(location.search).has('rec') ? window.beerRec = { get mesh() { return { glassMesh, glassFoot, glassBack, glassBadge, beerMesh, foamMesh, fizzMesh, plumeCard, bloom, renderer, composer, rtScene, rtBehind, rtBlur, rtSharp, resize, render, slow }; }, on: false, pages: [], n: 0, next: 0, t0: 0, step: 0.5, max: 48, start(step = 0.5, max = 48, wide = false) { Object.assign(this, { on: true, pages: [], n: 0, next: 0, t0: time, step, max, wide }); document.getElementById('beer-rec')?.remove(); }, tick() { const t = time - this.t0; if (t < this.next) return; this.next += this.step; const TW = 200, TH = 250, per = 12; if (this.n % per === 0) { const c = document.createElement('canvas'); c.width = TW * 4; c.height = TH * 3; this.pages.push(c); } const pg = this.pages[this.pages.length - 1], g = pg.getContext('2d'), k = this.n % per; const R = box.xmax + 0.8, a = new THREE.Vector3(-R, glass.h + 1.2, 0).project(camera), b = new THREE.Vector3(R, glass.ybot - 0.8, 0).project(camera); const W = canvas.width, H = canvas.height; let x0 = (Math.min(a.x, b.x) * 0.5 + 0.5) * W, x1 = (Math.max(a.x, b.x) * 0.5 + 0.5) * W, y0 = (0.5 - Math.max(a.y, b.y) * 0.5) * H, y1 = (0.5 - Math.min(a.y, b.y) * 0.5) * H; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = Math.max(y1 - y0, (x1 - x0) * TH / TW) * 0.56, hw = hh * TW / TH; if (this.wide) g.drawImage(canvas, 0, 0, W, H, (k % 4) * TW, Math.floor(k / 4) * TH, TW, Math.min(TH, TW * H / W)); else g.drawImage(canvas, cx - hw, cy - hh, hw * 2, hh * 2, (k % 4) * TW, Math.floor(k / 4) * TH, TW, TH); g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(t.toFixed(2) + ' s', (k % 4) * TW + 6, Math.floor(k / 4) * TH + 16); this.n++; if (this.n >= this.max) this.on = false; }, show(i) { document.getElementById('beer-rec')?.remove(); const c = this.pages[i]; if (!c) return 'none'; c.id = 'beer-rec'; c.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:99999'; document.body.appendChild(c); return this.pages.length; }, hide() { document.getElementById('beer-rec')?.remove(); } } : null;
 document.fonts.ready.then(() => { drawLabel(beer); uploadLabel(); if (logoG) drawLogo(beer, logoG); live(); });
 
 canvas.addEventListener('pointerdown', down);

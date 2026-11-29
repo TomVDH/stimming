@@ -52,6 +52,10 @@ three.js 0.170, WebGL2, custom shaders. Shader strings and vessel maths are modu
 | Asleep (60 s after input) | 0 frames |
 | Console | clean at load and in play |
 
+## Speed
+
+The scene is bound by its pixel count: about a dozen full-screen passes (the room, its blurs and depth of field, two 4x anti-aliased layers, the glass's transmission, bloom). An A/B test on 2026-11-29 (a pour running, each part off and on three times) found the wall trace costs almost nothing, the whole glass about 8 ms, and pixel ratio 2 against 1.3 about doubles the frame. On High quality the shell gives the screen's own ratio with no budget. The slow-frame step (`slowStep()`) drops one rung after 4 s if moving frames stay slower than 1/38 s for 2 s; it never steps up and never writes the Quality setting.
+
 ## Dev frame recorder
 
 Open the toy with `?rec`. In the console, `beerRec.start(0.5, 36)` records the glass every 0.5 s of the toy's own clock, so a slow or hidden tab still gives a true timeline. `beerRec.show(0)` lays the first sheet of twelve frames over the page; `beerRec.hide()` removes it. Use it to judge motion: a single still hid two faults for a whole evening (2026-11-29).
