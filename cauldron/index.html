@@ -1102,14 +1102,21 @@ vec2 sdBay(vec3 p, float s) {
   d = min(d, sdRCone(q, vec3(-0.19, -0.004, 0.004), vec3(-0.148, -0.002, 0.0), 0.0045, 0.0055));
   return vec2(d * 0.85, 0.0);
 }
-// A nest of noodles: two wavy loops of thick strand.
+// A nest of egg noodles: six thin, wavy strands wound round a hollow middle.
 vec2 sdNoodles(vec3 p, float s) {
-  float a = atan(p.z, p.x);
-  float d = sdTor(p - vec3(0.0, 0.01 * sin(a * 3.0), 0.0), 0.095 + 0.014 * sin(a * 7.0), 0.02 + s);
-  vec3 q = p; q.xy = rot2(0.5) * q.xy;
-  float b = atan(q.z, q.x);
-  d = min(d, sdTor(q - vec3(0.02, 0.012, 0.0), 0.075 + 0.012 * sin(b * 6.0 + 1.0), 0.019 + s));
-  return vec2(d, 0.0);
+  float d = 9.0;
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i), h = fract(fi * 0.618);
+    // Each loop tilts its own way and wanders in and out and up and down.
+    vec3 q = p;
+    q.xz = rot2(fi * 1.1) * q.xz;
+    q.xy = rot2(0.22 * sin(fi * 2.7)) * q.xy;
+    float a = atan(q.z, q.x), k = 5.0 + mod(fi, 3.0);
+    float R = 0.065 + 0.03 * h + 0.009 * sin(a * (k + 2.0) + fi);
+    q.y -= 0.014 * sin(a * k + fi * 1.9) + 0.006 * (h - 0.5);
+    d = min(d, sdTor(q, R, 0.0085 + s));
+  }
+  return vec2(d * 0.75, 0.0);
 }
 // A frog: head at +x, two bulging eyes, folded hind legs.
 // s pushes the hind legs out: 0 sits, 0.012 kicks.
@@ -2747,9 +2754,13 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
     c = mix(c, lch(0.42, 0.06, 95.0), cook * 0.5);
     rough = 0.6;
   } else if (k == 21) {
-    // Noodles: pale yellow strands, glossy once soft.
-    c = lch(0.86, 0.08, 88.0) * (0.96 + 0.05 * sin(atan(p.z, p.x) * 40.0));
-    rough = mix(0.35, 0.15, cook);
+    // Noodles: dry golden egg strands, matte with fine specks; soft, they pale and gloss.
+    c = lch(0.83, 0.11, 86.0) * (0.94 + 0.06 * wob);
+    c = mix(c, lch(0.7, 0.1, 75.0), smoothstep(0.82, 0.92, noise3(p * 120.0)) * 0.4);
+    // The strands in the hollow middle sit in their own shade.
+    c *= 0.78 + 0.22 * smoothstep(0.045, 0.09, length(p.xz));
+    c = mix(c, lch(0.88, 0.07, 92.0), cook * 0.5);
+    rough = mix(0.45, 0.14, cook);
   } else if (k == 22) {
     c = lch(0.86, 0.06, 88.0);
     rough = 0.4;
