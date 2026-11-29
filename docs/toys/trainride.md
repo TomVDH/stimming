@@ -25,7 +25,7 @@
 | `index.html` | 0.37 MB | Always |
 | Maps: `woods.png`, `sat-far.webp`, `fields.png`, `route.png`, `sat-near.webp`, `near.png`, `roads.png`, `shore.png` | 5.66 MB | Always |
 | Data: `buildings.bin`, `paths.bin`, `line.json`, `route.json`, `tunnels.json`, `annex.json` | 0.15 MB | Always |
-| `sound/*.mp3`, seven clips | 1.36 MB | Only when sound is on |
+| `sound/*.mp3`, eight clips, the horn among them | 1.40 MB | Only when sound is on |
 | Shared modules (`stim`, `intro`, `signal`, `glassrain`, `water`, `bokeh`, `access`, `favicon`) | 0.27 MB | Always |
 | Total | 7.8 MB; 6.5 MB muted | |
 

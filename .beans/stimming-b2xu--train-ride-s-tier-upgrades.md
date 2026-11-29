@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T07:24:27Z
+updated_at: 2026-11-29T07:31:21Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -99,3 +99,15 @@ At x=14200 the bank between the line and Lake Zurich shows dark patches with sta
 The shared train side becomes a double-deck commuter train: eaves at 4.6 m over the rails, was 4.05; two window rows; white paint, a dark band along each deck's windows, red doors, a grey band under the roof. Roof gear and the saloon march follow the new height; each deck has its own ceiling, floor and seats. The quads grow to 6.2 m. The trains standing at Zurich HB share the look. No logos. Clean console.
 
 Tom, 2026-11-29, on the double-decker: "Keep it".
+
+### Horn search, 2026-11-29
+
+- Freesound 20065 "Trainwhistle SBB Re 420" (CC0): Tom: "that's not a modern train horn". Dropped; nothing added to the repo.
+- No modern Swiss horn under a free licence on Freesound, Wikimedia Commons or Pixabay. Nearest: Commons "Makrofon DB Baureihe 628.ogg" (German DMU, CC BY-SA 3.0).
+- Skipped: the Commons clip of the Chur horns, a memorial for fire victims.
+
+## The horn (Tom picked the German Makrofon, 2026-11-29)
+
+trainride/sound/horn.mp3 (40 KB): the outside blast of Commons "Makrofon DB Baureihe 628.ogg" (© MdE, CC BY-SA 3.0), cut to 3.3 s, mono. The oncoming train's driver sounds it on every pass, timed to end 0.4 s before the fronts meet; Doppler from both speeds (about 1.18 at cruise); it swells as it nears; a 3.2 kHz low-pass for our pane. Dev mixer: a Horn level and a play button. Credited in CREDITS.md and credits/index.html. Plays only with sound on. Clean console; Tom listens.
+
+Tom, 2026-11-29, on the horn: "Keep it".
