@@ -95,7 +95,7 @@ import { BEERS as ALL_BEERS } from './catalogue.js?v=3';
 const FIRST = ['duvel', 'kwak', 'averbode'];
 const BEERS = [...FIRST.map(id => ALL_BEERS.find(b => b.id === id)), ...ALL_BEERS.filter(b => !FIRST.includes(b.id))];
 // The tray holds the detailed beers; the list grows to five, one beer at a time.
-const FIVE = ['duvel', 'westmalle-tripel'];
+const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue'];
 
 const stage = document.getElementById('stage');
 
@@ -493,6 +493,8 @@ const LOGOS = {
   duvel: { col: '#E3A58C', metal: true, w: 5.0, at: 0.6, img: './tex/duvel-logo.png' },
   // Westmalle's crest, printed in its own colours.
   'westmalle-tripel': { col: '#FFFFFF', rgb: true, w: 8.5, at: 0.62, img: './tex/westmalle-crest.webp' },
+  // Chimay's gold shield, cut from its label.
+  'chimay-blue': { col: '#FFFFFF', rgb: true, w: 10, at: 0.6, img: './tex/chimay-crest.webp' },
   kwak: { col: '#F4F1EA', w: 6.2, at: 0.8, draw(c) {
     c.font = 'italic 700 150px "Snell Roundhand", "Brush Script MT", Georgia, serif'; c.fillText('Pauwel Kwak', 512, 235);
     c.lineWidth = 7; c.beginPath(); c.moveTo(150, 345); c.bezierCurveTo(380, 395, 640, 300, 880, 350); c.stroke();
@@ -533,6 +535,8 @@ labCanvas.height = 512;
 const LABEL_ART = {
   duvel: { front: './tex/duvel-label-front.jpg', back: './tex/duvel-label-back.jpg' },
   'westmalle-tripel': { front: './tex/westmalle-label-front.webp', neck: false },
+  // Chimay Blue: the arched blue label, unrolled from a Commons photo.
+  'chimay-blue': { front: './tex/chimay-label-front.webp', neck: false },
 };
 function drawLabel(b) {
   const c = labCanvas.getContext('2d'), W = 1024, H = 512, L = b.label;

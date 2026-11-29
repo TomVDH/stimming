@@ -62,6 +62,34 @@ const INFO = {
     sources: [['Westmalle Brewery', 'https://en.wikipedia.org/wiki/Westmalle_Brewery'], ['Westmalle Tripel', 'https://nl.wikipedia.org/wiki/Westmalle_Tripel']],
     mark: 'Westmalle is a trademark of the Westmalle Abbey brewery. A fan’s tribute, with love from Belgium.',
   },
+  'chimay-blue': {
+    logo: './tex/chimay-crest.webp', pic: true, name: 'Chimay',
+    red: '#1e3c8c', cream: '#f4f1ea', head: '#d9b866',
+    type: ['Trappist dark strong ale', 'Donker trappistenbier'],
+    rows: [['Strength', '9% vol'], ['Colour', 'Copper brown'], ['Serve at', '10 to 12 °C'], ['Brewery', 'Scourmont Abbey, Chimay'], ['Since', '1948']],
+    sections: [
+      { head: ['The beer', 'Het bier'], text: [
+        'Chimay Blue is a dark Trappist ale of 9 percent: copper brown, with a light, creamy head and a slightly bitter finish. The English article calls it the classic Chimay, fruity and peppery.',
+        'The monks first brewed it in 1948 as a Christmas beer. It sold so well that it has been brewed all year since 1954.',
+        'It is brewed from water, malted barley, wheat starch, sugar, hop extract and yeast; a little malt extract gives the colour. It referments in the bottle for three weeks, and its taste goes on developing for some years.',
+        'In the 75 cl bottle it is called Grande Réserve, for how well it keeps.',
+      ] },
+      { head: ['The pour', 'Het inschenken'], text: [
+        'Here the bottle comes in with its blue cap on. Lever it off, and the beer pours into a wide chalice under a head of about two and a half centimetres.',
+        'Leave the last of the beer in the bottle: the yeast rests there.',
+      ] },
+      { head: ['The glass', 'Het glas'], text: [
+        'Here it is a chalice: a wide, round bowl on a stem, with the gold shield of Chimay printed on the bowl.',
+      ] },
+      { head: ['The abbey', 'De abdij'], text: [
+        'The brewery was founded in 1862 inside the abbey of Notre-Dame de Scourmont, near Chimay in Hainaut. The first beer was a Bavarian-style dark lager; the monks soon chose a strong, top-fermented dark ale instead.',
+        'After the Second World War Father Théodore rebuilt the brewery. He isolated the yeast strain that still ferments every Chimay beer.',
+        'The water comes from a well inside the abbey walls. Chimay was the first brewery to put the words Trappist Ale on its labels.',
+      ] },
+    ],
+    sources: [['Chimay Brewery', 'https://en.wikipedia.org/wiki/Chimay_Brewery'], ['Chimay (bier)', 'https://nl.wikipedia.org/wiki/Chimay_(bier)']],
+    mark: 'Chimay is a trademark of Bières de Chimay. A fan’s tribute, with love from Belgium.',
+  },
 };
 
 const CSS = `

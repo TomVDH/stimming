@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T23:37:26Z
+updated_at: 2026-11-29T23:46:35Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -95,4 +95,5 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] Lamp: a frosted globe, a hot core inside the broad glow; only the core blooms. A narrow glow made the beer show a disc (dropped). Sheet r83.
 
 - [x] Westmalle Tripel, second of the five: Tom's gold label on the bottle, the red crest in full colour on the chalice, its card and article (EN and NL Wikipedia). The choice shows the detailed beers. Sheets r81, r82.
-- [ ] Next of the five: Chimay Blue, Pauwel Kwak, Lindemans Kriek; then the tray with flipbook previews.
+- [x] Chimay Blue, third of the five: the blue label unrolled from a CC0 Commons photo, the gold shield on the chalice, its card and article (EN and NL Wikipedia). Sheet r84.
+- [ ] Next of the five: Pauwel Kwak, Lindemans Kriek; then the tray with flipbook previews.
