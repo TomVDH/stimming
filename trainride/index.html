@@ -5340,16 +5340,20 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
         col += cab * alb * envF(Nb, -Vb, 0.32, 0.7) * 0.35 * (1.0 - edge);
       }
       col *= 1.0 - 0.6 * smoothstep(0.09, 0.0, abs(by - 0.12)) * (1.0 - edge);
-      // The hopper's hinges: two barrels on the seam, three knuckles on one pin each.
-      float hx = abs(qf.x) - H2.x * 0.7, hy = (by - 0.12) / 0.8;
-      if (abs(hx) < 0.036 && abs(hy) < 1.0) {
-        // A cylinder: lit across its face, a thin glint along its upper side.
-        vec3 hl = mix(nightB * 1.6, vec3(0.2, 0.2, 0.21) + uSunTint * 0.25 * max(uSunW.y, 0.0) * sunAt(pg.x), uDay);
-        vec3 hc = vec3(0.7, 0.71, 0.73) * hl * (0.45 + 0.55 * sqrt(1.0 - hy * hy));
-        hc += vec3(0.9, 0.88, 0.84) * smoothstep(0.3, 0.0, abs(hy - 0.5)) * mix(0.04, 0.18, uDay);
-        // Dark joins between the knuckles, and at each end of the barrel.
-        hc *= 1.0 - 0.75 * smoothstep(0.0013, 0.0004, abs(fract(hx / 0.024) - 0.5) * 0.024);
-        hc *= 1.0 - 0.8 * smoothstep(0.033, 0.036, abs(hx));
+      // The hopper's hinges: two small barrels let into the bar on the seam, in the bar's own finish.
+      float hx = abs(qf.x) - H2.x * 0.7, hy = (by - 0.12) / 0.4;
+      // A soft shade beneath each barrel seats it on the bar.
+      col *= 1.0 - 0.3 * smoothstep(0.026, 0.02, abs(hx)) * smoothstep(-2.2, -1.0, hy) * step(hy, -1.0);
+      if (abs(hx) < 0.02 && abs(hy) < 1.0) {
+        // Round, its axis along the bar: lit from above, its underside dark.
+        vec3 Nh = vec3(0.0, hy, sqrt(1.0 - hy * hy)), Rh = reflect(normalize(dir), Nh);
+        float lam = 0.2 + 0.8 * max(dot(Nh, normalize(vec3(0.0, 0.8, 0.6))), 0.0);
+        vec3 hc = alb * lam * mix(nightB * 1.8, vec3(0.3, 0.3, 0.32) + uSunTint * 0.3 * max(uSunW.y, 0.0) * sunAt(pg.x), uDay);
+        // A soft sheen along its top.
+        hc += vec3(1.0, 0.97, 0.92) * pow(max(dot(Rh, normalize(vec3(0.0, 0.7, -0.7))), 0.0), 12.0) * mix(0.06, 0.22, uDay);
+        // A fine join splits the sash's knuckle from the bar's two; its ends round off.
+        hc *= 1.0 - 0.6 * smoothstep(0.0011, 0.0003, abs(abs(hx) - 0.0067));
+        hc *= 1.0 - 0.6 * smoothstep(0.016, 0.02, abs(hx));
         col = hc + alb * STNC * uStnK * 0.25;
       }
       for (int i = 0; i < 3; i++) col += vec3(1.0, 0.82, 0.6) * uLamp[i].z * 0.25 * exp(-length(uLamp[i].xy - pg) * 8.0);
@@ -5360,11 +5364,15 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
       // t is where along its depth the ray meets it: 0 at its front, 1 at the glass.
       float t = clamp((yb + (top ? BAR : -BAR) - qf.y) / (q.y - qf.y + 1e-5), 0.0, 1.0);
       vec3 alb = vec3(0.62, 0.63, 0.65);
-      // The top face looks up into the bright upper pane; the bottom face looks down at the view.
-      vec3 day = top ? vec3(0.28, 0.29, 0.31) + uSunTint * vec3(1.0, 0.94, 0.86) * 0.8 * max(uSunW.y, 0.0) * sunAt(pg.x) : vec3(0.09, 0.1, 0.1);
-      col = alb * mix(CABN * (top ? 0.045 : 0.07), day, uDay) * (1.0 - 0.3 * t);
+      // Satin metal: each face mirrors what it looks at, softly: the sky above, the land below.
+      vec3 seen = texture2D(tBok, px + vec2(0.0, (top ? 1.0 : -1.0) * (0.03 + 0.08 * t))).rgb;
+      vec3 day = seen * (top ? 0.7 : 0.5) + (top ? uSunTint * vec3(1.0, 0.94, 0.86) * 0.6 * max(uSunW.y, 0.0) * sunAt(pg.x) : vec3(0.0));
+      col = alb * mix(CABN * (top ? 0.05 : 0.08) + seen * 0.15, day, uDay);
+      // The rounded front edge catches the cabin light; the face dims toward the glass.
+      col += alb * mix(CABN * 0.08, vec3(0.14), uDay) * smoothstep(0.18, 0.0, t);
+      col *= 1.0 - 0.25 * t;
       // A hairline seal where it meets the glass.
-      col *= 1.0 - 0.7 * smoothstep(0.88, 1.0, t);
+      col *= 1.0 - 0.7 * smoothstep(0.9, 1.0, t);
       col += alb * STNC * uStnK * 0.15;
     } else if (dW < 0.0 && d2f < 0.0 && d < -SEAL) {
       /* ---- glass ---- */
@@ -5555,16 +5563,17 @@ const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
           // Grooves finer than a pixel fade to their mean, so none crawl.
           float brush = al * (gnoise(gb) + 0.6 * gnoise(gb * vec2(0.5, 2.3) + 5.1)) * 0.6 * (1.0 - smoothstep(0.4, 1.0, fwidth(gb.y)));
           rough = clamp(rough + brush * 0.12, 0.1, 0.9);
-          float f0 = mix(0.04, 0.7, al);
+          // The frame is satin anodised: a soft, weak mirror, not a polished one.
+          float f0 = mix(0.04, 0.35, al);
           vec3 R = reflect(-V, N);
           vec3 lining = alb * mix(CABN * 0.08, vec3(0.06), uDay);
           // Brushed metal throws a long smear across the grooves and a thin one along them.
-          vec3 env = seeOut(P, R, mix(rough * rough * 1.4, 0.7 * (1.0 + brush), al), T, mix(1.0, 0.1, al), lining);
+          vec3 env = seeOut(P, R, mix(rough * rough * 1.4, 1.1 * (1.0 + brush), al), T, mix(1.0, 0.1, al), lining);
           // At night the dark view mirrors dimmer; the cabin's warm light lifts it a little.
           env = mix(env * 0.5 + CABN * 0.012, env, uDay);
           float Fe = envF(N, V, rough, f0);
           // Metal tints its image and loses its own shade; the laminate keeps its colour under a faint mirror.
-          col = col * (1.0 - Fe * 0.6 * al) + env * Fe * mix(vec3(0.45), alb * 1.3, al) * (1.0 + brush * 1.1);
+          col = col * (1.0 - Fe * 0.3 * al) + env * Fe * mix(vec3(0.45), alb * 0.6, al) * (1.0 + brush * 1.1);
           // The sun's highlight where it reaches the face.
           col += uSunTint * vec3(1.0, 0.94, 0.86) * 2.6 * uDay * through * sunAt(h2.x + uC0.x) * ggxSpec(N, V, normalize(uSunW), rough, f0) * mix(vec3(1.0), alb, al);
           // The night lamp above the window glints on the sill and the frame's lower rail.
