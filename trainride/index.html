@@ -1675,16 +1675,51 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
     return vec4(xz.x, land(xz), xz.y, 0.18 + 0.18 * hash1(vec2(a.z, wk.y + 9.0)));
   }`);
   const crown = [[2.6, 0, 4.7, 0], [2.0, 1.3, 4.0, 0.6], [1.9, -1.1, 4.2, -0.7], [1.6, 0.2, 6.2, 0.2]];
-  const leafy = joinParts([
+  // Leaf cards: quads on the crown that turn to the eye and break its outline.
+  // Each vertex keeps the card's centre; corner holds the offset and the half size.
+  // A local seed keeps the shared rnd() sequence, so the houses do not change.
+  const withCards = (g, blobs, softC) => {
+    let sd = 7;
+    const r1 = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const n0 = g.attributes.position.count, P = [], N = [], T = [], C = [];
+    for (const [r, x, y, z] of blobs) {
+      for (let k = 0; k < 16; k++) {
+        const u = r1() * 2 - 1, a = r1() * 6.283, s = Math.sqrt(1 - u * u);
+        const d = [s * Math.cos(a), u, s * Math.sin(a)];
+        if (d[1] < -0.6) continue;
+        const p = [x + d[0] * r * 0.8, y + d[1] * r * 0.8, z + d[2] * r * 0.8];
+        // A card deep inside a neighbour blob never shows.
+        if (blobs.some(b => b !== null && (b[1] !== x || b[2] !== y) && Math.hypot(p[0] - b[1], p[1] - b[2], p[2] - b[3]) < b[0] * 0.75)) continue;
+        // The card's normal leans from its blob toward the crown's centre.
+        const o = [p[0] - softC[0], p[1] - softC[1], p[2] - softC[2]], ol = Math.hypot(...o) || 1;
+        const n = d.map((v, i) => v * 0.5 + o[i] / ol * 0.5), nl = Math.hypot(...n);
+        const hs = r * (0.38 + 0.16 * r1());
+        for (const [cx, cy] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+          P.push(...p); N.push(...n.map(v => v / nl)); T.push(1); C.push(cx, cy, hs);
+        }
+      }
+    }
+    const cat = (name, add, sz) => new THREE.Float32BufferAttribute([...g.attributes[name].array, ...add], sz);
+    const out = new THREE.InstancedBufferGeometry();
+    out.setAttribute('position', cat('position', P, 3));
+    out.setAttribute('normal', cat('normal', N, 3));
+    out.setAttribute('part', cat('part', T, 1));
+    out.setAttribute('corner', new THREE.Float32BufferAttribute([...new Array(n0 * 3).fill(0), ...C], 3));
+    return out;
+  };
+  const leafy = withCards(joinParts([
     [new THREE.CylinderGeometry(0.18, 0.28, 3.4, 6).translate(0, 1.5, 0), 0],
     ...crown.map(([r, x, y, z]) => [new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 1, [0, 4.8, 0]]),
-  ], 0.55);
+  ], 0.55), crown, [0, 4.8, 0]);
   const spruce = joinParts([
     [new THREE.CylinderGeometry(0.15, 0.25, 2.2, 6).translate(0, 1.0, 0), 0],
     ...[[2.3, 4.2, 3.3], [1.8, 3.6, 5.6], [1.25, 3.2, 7.7], [0.7, 2.4, 9.4]].map(([r, hh, y]) => [new THREE.ConeGeometry(r, hh, 9).translate(0, y, 0), 1, [0, 5.5, 0]]),
   ], 0.35);
   const treeVS = (kind, shrub) => /* glsl */`
+  attribute vec3 corner;
   varying float vTint, vY;
+  // A card's corner, and its seed; the seed is below zero off the cards.
+  varying vec3 vCd;
   void main() {
     vec4 q = inst();
     if (q.w <= 0.0) { ${HIDE} }
@@ -1699,6 +1734,15 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
     vec3 n = normal;
     n.xz = R * n.xz;
     vP = q.xyz + p - vec3(0.0, 0.4 * sc, 0.0);
+    vCd = vec3(0.0, 0.0, -1.0);
+    if (corner.z > 0.0) {
+      // Cards shrink away past 120 m, before their cut edges can shimmer.
+      float hs = corner.z * sc * smoothstep(220.0, 120.0, length(vP - cameraPosition));
+      vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+      vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+      vP += (rt * corner.x + up * corner.y) * hs;
+      vCd = vec3(corner.xy, fract(sin(dot(position, vec3(12.99, 78.23, 37.72)) + q.x * 0.37) * 43758.55));
+    }
     vN = n;
     vPart = part;
     vTint = hash1(q.xz * 0.071);
@@ -1707,7 +1751,19 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
   }`;
   const treeFS = (kind) => /* glsl */`
   varying float vTint, vY;
+  varying vec3 vCd;
   void main() {
+    if (vCd.z >= 0.0) {
+      // A card shows a clump of leaves: five discs with a ragged rim.
+      float m = -1.0;
+      for (int i = 0; i < 5; i++) {
+        float fi = float(i);
+        vec2 c = (vec2(hash1(vec2(vCd.z * 91.0 + fi, 3.1)), hash1(vec2(vCd.z * 37.0 + fi, 7.7))) - 0.5) * 0.9;
+        m = max(m, 1.0 - length(vCd.xy - c) / (0.35 + 0.2 * hash1(vec2(vCd.z * 13.0 + fi, 1.3))));
+      }
+      m += (vnoise(vCd.xy * 5.0 + vCd.z * 50.0) - 0.5) * 0.5 + (vnoise(vCd.xy * 13.0 + vCd.z * 20.0) - 0.5) * 0.3;
+      if (m < 0.0) discard;
+    }
     vec3 N = normalize(vN);
     vec3 alb = vec3(0.12, 0.085, 0.055);
     if (vPart > 0.5) {
@@ -1723,7 +1779,8 @@ const HIDE = 'gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;';
   }`;
   propMesh(leafy, trees, treeVS(0, false), treeFS(0), { keep: w => w < 10 });
   propMesh(spruce, trees, treeVS(1, false), treeFS(1), { keep: w => w >= 10 });
-  propMesh(joinParts([...crown.map(([r, x, y, z]) => [new THREE.IcosahedronGeometry(r, 1).translate(x, y - 1.2, z), 1, [0, 3.6, 0]])], 0.6), shrubs, treeVS(0, true), treeFS(0));
+  const bush = crown.map(([r, x, y, z]) => [r, x, y - 1.2, z]);
+  propMesh(withCards(joinParts(bush.map(([r, x, y, z]) => [new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 1, [0, 3.6, 0]]), 0.6), bush, [0, 3.6, 0]), shrubs, treeVS(0, true), treeFS(0));
 }
 {
   // Houses from OSM footprints (tools/buildings.py): Zurich's blocks, the shore villages, the farms.

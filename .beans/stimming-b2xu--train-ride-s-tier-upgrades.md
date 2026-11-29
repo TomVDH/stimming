@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T06:03:30Z
+updated_at: 2026-11-29T06:33:22Z
 ---
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
@@ -47,3 +47,11 @@ Tom, 2026-11-28, on fix 1: "Looks the same".
 Outside view MSAA samples, set by the new QA flag ?aa=. Same view, 2.6 Mpx, median of 40 frames: 4 samples 13.4 ms; 2 samples 11.9 ms; 0 samples 11.0 ms. Tom judges the edges live.
 
 Tom, 2026-11-28: "2 samples". Default: 2 samples at a pixel ratio of 1.5 and up; 4 below.
+
+## Trees, change 1: ragged crowns (Tom: yes, 2026-11-28)
+
+Broadleaf crowns and shrubs get leaf cards: 16 per blob, turned to the eye, cut to a clump of five discs with a noisy rim. Cards shrink away past 120 m. Local seed, so the shared rnd() and the houses do not change. Clean console. Tom judges live.
+
+Queued next (Tom, 2026-11-28): the inner metal rim of the window takes brushed-metal reflections.
+
+Tom, 2026-11-28, on the ragged crowns: "Keep them".
