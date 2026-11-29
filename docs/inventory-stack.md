@@ -141,6 +141,7 @@ A toy matches the pattern and does not load the module. Confirm each in the toy 
 | `sky.js` | 4 | walker, window, railgun | Rayleigh or Mie maths |
 | `precip.js` / `precipfield.js` | 4 | pop, window, fireworks | Own rain or snow |
 | `water.js` | 2 | none (bismuth, meteor) | Gerstner or swell waves |
+| `flare.js` | 1 | window | Defines its own lens flare function in GLSL |
 | `daytime.js` | 10 | walker, carwash, observatory, railgun | Own sun and time of day, or `skyAt()` with no `daytime.js` |
 
 ### Gaps: a new shared module would serve several toys

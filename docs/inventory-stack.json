@@ -27,22 +27,22 @@
    "stim.js",
    "toys.json"
   ],
-  "bytes": 630355,
-  "gzip": 342557
+  "bytes": 631000,
+  "gzip": 342611
  },
  "totals": {
-  "toys": 176,
+  "toys": 177,
   "bands": {
-   "recommended": 169,
+   "recommended": 170,
    "comfortable": 3,
    "over": 2,
    "s-tier": 2
   },
   "libraries": {
-   "culori": 154,
-   "three": 67,
+   "culori": 155,
+   "three": 68,
    "tone": 16,
-   "simplex-noise": 10,
+   "simplex-noise": 11,
    "gsap": 6,
    "three/webgpu": 6,
    "three/tsl": 6,
@@ -55,17 +55,17 @@
    "KHR_parallel_shader_compile": 25,
    "OES_texture_float_linear": 14,
    "WEBGL_lose_context": 9,
+   "WEBGL_debug_renderer_info": 3,
    "EXT_disjoint_timer_query_webgl2": 2,
-   "WEBGL_debug_renderer_info": 1,
    "EXT_texture_compression_rgtc": 1
   },
   "modules": {
-   "access.js": 176,
-   "favicon.js": 176,
-   "intro.js": 176,
-   "signal-tray.js": 176,
-   "signal.js": 176,
-   "stim.js": 176,
+   "access.js": 177,
+   "favicon.js": 177,
+   "intro.js": 177,
+   "signal-tray.js": 177,
+   "signal.js": 177,
+   "stim.js": 177,
    "detail.js": 71,
    "glow.js": 50,
    "gl.js": 49,
@@ -102,17 +102,18 @@
    "precip.js / precipfield.js": 4,
    "sky.js": 4,
    "grade.js": 2,
-   "water.js": 2
+   "water.js": 2,
+   "flare.js": 1
   },
   "gaps": {
    "voices.js (synth voices)": 125,
    "pointer.js (tap, drag, hold)": 108,
    "noise.js (GLSL noise)": 91,
-   "dispose kit (three.js leave)": 62,
+   "dispose kit (three.js leave)": 63,
    "bloomPass (three.js bloom)": 50,
    "composer (three.js post)": 44,
+   "fluid.js (grid fluid solver)": 32,
    "envmap (three.js room light)": 31,
-   "fluid.js (grid fluid solver)": 31,
    "sample loader (sound files)": 7,
    "orbit rig (three.js camera)": 1
   },
@@ -144,6 +145,7 @@
    "lines/LineMaterial": 1,
    "shaders/FXAAShader": 1,
    "controls/OrbitControls": 1,
+   "loaders/RGBELoader": 1,
    "shaders/BokehShader2": 1
   }
  },
@@ -457,17 +459,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 64245,
-    "ownGzip": 22972,
+    "own": 64354,
+    "ownGzip": 23024,
     "sharedExtra": 21142,
-    "total": 85387,
+    "total": 85496,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      64245
+      64354
      ]
     ]
    },
@@ -508,7 +510,7 @@
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "pins/index.html",
-     "line": 981,
+     "line": 983,
      "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
     }
    ],
@@ -2656,6 +2658,13 @@
      "file": "window/shader.js",
      "line": 2766,
      "code": "float rainStreaks(vec2 px, float amt) {\nif (amt <= 0.05) return 0.0;\nvec2 q = px / uDpr;"
+    },
+    {
+     "module": "flare.js",
+     "note": "draws its own lens flare",
+     "file": "window/shader.js",
+     "line": 3016,
+     "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
     }
    ],
    "gaps": [
@@ -2961,17 +2970,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 655672,
-    "ownGzip": 531292,
+    "own": 655725,
+    "ownGzip": 531312,
     "sharedExtra": 12684,
-    "total": 668356,
+    "total": 668409,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      184993
+      185046
      ],
      [
       "sfx/cake.mp3",
@@ -3136,8 +3145,8 @@
    "size": {
     "own": 2014822,
     "ownGzip": 1542009,
-    "sharedExtra": 20329,
-    "total": 2035151,
+    "sharedExtra": 20487,
+    "total": 2035309,
     "band": "recommended",
     "legacy": 0,
     "dev": 98446,
@@ -3241,6 +3250,48 @@
       "phase": false,
       "shafts": true
      }
+    },
+    {
+     "module": "flare",
+     "file": "railgun/src/post/grade.ts",
+     "line": 177,
+     "values": {
+      "mode": "flare",
+      "size": 0.8,
+      "veil": 0.3,
+      "streak": 1.8,
+      "ghost": {
+       "expr": "0.5 * uGhost"
+      }
+     }
+    },
+    {
+     "module": "flare",
+     "file": "railgun/src/post/grade.ts",
+     "line": 179,
+     "values": {
+      "mode": "flare",
+      "size": 1.1,
+      "veil": 1.2,
+      "streak": 0.9,
+      "ghost": {
+       "expr": "0.6 * uGhost"
+      }
+     }
+    },
+    {
+     "module": "flare",
+     "file": "railgun/src/post/grade.ts",
+     "line": 181,
+     "values": {
+      "mode": "flare",
+      "size": 1.25,
+      "veil": 1.7,
+      "streak": 0.7,
+      "ghost": {
+       "expr": "0.9 * uGhost"
+      }
+     }
     }
    ],
    "calls": {}
@@ -3254,10 +3305,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 7541018,
-    "ownGzip": 7273512,
+    "own": 7596287,
+    "ownGzip": 7318884,
     "sharedExtra": 15797,
-    "total": 7556815,
+    "total": 7612084,
     "band": "s-tier",
     "legacy": 0,
     "dev": 2810698,
@@ -3338,17 +3389,17 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 299857,
-    "ownGzip": 95391,
+    "own": 344205,
+    "ownGzip": 109379,
     "sharedExtra": 16852,
-    "total": 316709,
+    "total": 361057,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      265275
+      309623
      ],
      [
       "gpufire.js",
@@ -3432,7 +3483,7 @@
     {
      "module": "glow",
      "file": "cauldron/index.html",
-     "line": 5082,
+     "line": 5920,
      "values": {
       "threshold": 0.9,
       "cap": 8,
@@ -3444,7 +3495,7 @@
     {
      "module": "grade",
      "file": "cauldron/index.html",
-     "line": 2864,
+     "line": 3702,
      "values": {
       "tint": [
        0.0012,
@@ -3459,7 +3510,7 @@
     {
      "module": "output",
      "file": "cauldron/index.html",
-     "line": 2865,
+     "line": 3703,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -5283,10 +5334,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 4656260,
-    "ownGzip": 4338083,
-    "sharedExtra": 111644,
-    "total": 4767904,
+    "own": 4663780,
+    "ownGzip": 4341532,
+    "sharedExtra": 116149,
+    "total": 4779929,
     "band": "comfortable",
     "legacy": 0,
     "dev": 211611,
@@ -5318,7 +5369,8 @@
    "otherCdn": [],
    "extensions": [
     "EXT_color_buffer_float",
-    "EXT_disjoint_timer_query_webgl2"
+    "EXT_disjoint_timer_query_webgl2",
+    "WEBGL_debug_renderer_info"
    ],
    "shared": {
     "direct": [
@@ -5374,22 +5426,22 @@
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
-     "file": "tornado/lab.js",
-     "line": 1097,
-     "code": "const dpr = Math.min(devicePixelRatio || 1, 2);\nconst cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);\nif (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }"
+     "file": "tornado/bench.js",
+     "line": 28,
+     "code": "`Frame: ${W} x ${H} (${(W * H / 1e6).toFixed(2)} MP), screen ratio ${devicePixelRatio}`,\n'Three F4.5 down, clock held, default settings. ' + FRAMES + ' forced frames a part.',\n];"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "tornado/funnel.js",
-     "line": 377,
+     "line": 378,
      "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
     },
     {
      "module": "daytime.js",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "tornado/main.js",
-     "line": 1911,
+     "line": 1934,
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     }
    ],
@@ -6080,8 +6132,8 @@
    "size": {
     "own": 1954780,
     "ownGzip": 1421881,
-    "sharedExtra": 34754,
-    "total": 1989534,
+    "sharedExtra": 34912,
+    "total": 1989692,
     "band": "recommended",
     "legacy": 0,
     "dev": 74269,
@@ -6839,8 +6891,8 @@
    "size": {
     "own": 49672,
     "ownGzip": 19037,
-    "sharedExtra": 41093,
-    "total": 90765,
+    "sharedExtra": 41251,
+    "total": 90923,
     "band": "recommended",
     "legacy": 0,
     "dev": 116573,
@@ -6926,6 +6978,18 @@
       "vigIn": 0.5,
       "grain": 0.05
      }
+    },
+    {
+     "module": "flare",
+     "file": "ascent/index.html",
+     "line": 199,
+     "values": {
+      "mode": "flare",
+      "size": 1,
+      "veil": 0.6,
+      "streak": 0.55,
+      "ghost": 0.35
+     }
     }
    ],
    "calls": {
@@ -6943,29 +7007,29 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 413376,
-    "ownGzip": 99202,
-    "sharedExtra": 27788,
-    "total": 441164,
+    "own": 2468872,
+    "ownGzip": 2134605,
+    "sharedExtra": 27946,
+    "total": 2496818,
     "band": "recommended",
     "legacy": 0,
     "dev": 93925,
     "top": [
      [
+      "tex/studio_small_09_1k.hdr",
+      1615248
+     ],
+     [
+      "tex/oak_rough.jpg",
+      224997
+     ],
+     [
       "catalogue.js",
       169284
      ],
      [
-      "data/research.json",
-      68790
-     ],
-     [
-      "index.html",
-      67771
-     ],
-     [
-      "data/bottles.json",
-      22842
+      "tex/oak_diff.jpg",
+      138637
      ]
     ]
    },
@@ -6976,6 +7040,7 @@
    "three": "0.170.0",
    "addons": [
     "geometries/RoundedBoxGeometry",
+    "loaders/RGBELoader",
     "postprocessing/EffectComposer",
     "postprocessing/Pass",
     "postprocessing/ShaderPass",
@@ -7020,9 +7085,26 @@
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
     "composer (three.js post)",
+    "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
    "sites": [
+    {
+     "module": "flare",
+     "file": "beer/room.js",
+     "line": 250,
+     "values": {
+      "mode": "buoy",
+      "size": 2.2,
+      "orb": 0.05,
+      "streak": 0.05,
+      "ghost": 0.02,
+      "look": {
+       "expr": "FL_BB"
+      },
+      "warmth": 0.4
+     }
+    },
     {
      "module": "output",
      "file": "beer/room.js",
@@ -7362,8 +7444,8 @@
    "size": {
     "own": 57836,
     "ownGzip": 21779,
-    "sharedExtra": 27367,
-    "total": 85203,
+    "sharedExtra": 27525,
+    "total": 85361,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7456,6 +7538,18 @@
       "vig": 0.42,
       "vigIn": 0.45,
       "grain": 0.03
+     }
+    },
+    {
+     "module": "flare",
+     "file": "calaeno/index.html",
+     "line": 390,
+     "values": {
+      "mode": "flare",
+      "size": 1,
+      "veil": 0.2,
+      "streak": 0.55,
+      "ghost": 0.4
      }
     }
    ],
@@ -9545,8 +9639,8 @@
    "size": {
     "own": 68021,
     "ownGzip": 50147,
-    "sharedExtra": 103150,
-    "total": 171171,
+    "sharedExtra": 107655,
+    "total": 175676,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9833,10 +9927,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 191481,
-    "ownGzip": 68353,
+    "own": 197429,
+    "ownGzip": 71268,
     "sharedExtra": 52076,
-    "total": 243557,
+    "total": 249505,
     "band": "recommended",
     "legacy": 0,
     "dev": 19755,
@@ -9847,7 +9941,7 @@
      ],
      [
       "main.js",
-      48845
+      49341
      ],
      [
       "twisters.js",
@@ -9869,7 +9963,8 @@
    "extensions": [
     "EXT_color_buffer_float",
     "EXT_texture_compression_rgtc",
-    "OES_texture_float_linear"
+    "OES_texture_float_linear",
+    "WEBGL_debug_renderer_info"
    ],
    "shared": {
     "direct": [
@@ -9915,9 +10010,9 @@
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
-     "file": "gasgiant/main.js",
-     "line": 423,
-     "code": "const dpr = TUNE.pix === 'native' ? (window.devicePixelRatio || 1) : D.dpr(w, h);\nW = Math.max(1, Math.round(w * dpr)); H = Math.max(1, Math.round(h * dpr));\ncanvas.width = W; canvas.height = H;"
+     "file": "gasgiant/bench.js",
+     "line": 25,
+     "code": "`Frame: ${canvas.width} x ${canvas.height} (${(canvas.width * canvas.height / 1e6).toFixed(2)} MP), screen ratio ${devicePixelRatio}`,\n'Default settings. ' + FRAMES + ' forced frames a part. Dive: the capsule moves. Still: it hangs.',\n];"
     },
     {
      "module": "daytime.js",
@@ -9945,7 +10040,7 @@
     {
      "module": "glow",
      "file": "gasgiant/main.js",
-     "line": 724,
+     "line": 729,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -11668,8 +11763,8 @@
    "size": {
     "own": 49247,
     "ownGzip": 17771,
-    "sharedExtra": 95541,
-    "total": 144788,
+    "sharedExtra": 100046,
+    "total": 149293,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13379,6 +13474,68 @@
    "calls": {}
   },
   {
+   "id": "salmonrun",
+   "name": "Salmon run",
+   "shelf": "lab",
+   "number": null,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 30885,
+    "ownGzip": 11026,
+    "sharedExtra": 0,
+    "total": 30885,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      28588
+     ],
+     [
+      "index.html",
+      2297
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori",
+    "simplex-noise"
+   ],
+   "three": "0.170.0",
+   "addons": [],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "favicon.js",
+     "intro.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [],
+   "calls": {}
+  },
+  {
    "id": "sequin",
    "name": "Sequin brush",
    "shelf": "lab",
@@ -13457,8 +13614,8 @@
    "size": {
     "own": 138912,
     "ownGzip": 51269,
-    "sharedExtra": 38169,
-    "total": 177081,
+    "sharedExtra": 38327,
+    "total": 177239,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13562,6 +13719,19 @@
       "res": {
        "expr": "[1"
       }
+     }
+    },
+    {
+     "module": "flare",
+     "file": "shiplaunch/main.js",
+     "line": 476,
+     "values": {
+      "mode": "buoy",
+      "via": "FLARE_BUOY.sun",
+      "orb": 0.5,
+      "streak": 0.4,
+      "ghost": 0.3,
+      "size": 2.5
      }
     },
     {
@@ -14550,8 +14720,8 @@
    "size": {
     "own": 257296,
     "ownGzip": 166939,
-    "sharedExtra": 34458,
-    "total": 291754,
+    "sharedExtra": 34616,
+    "total": 291912,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14633,8 +14803,8 @@
    "size": {
     "own": 90394,
     "ownGzip": 30490,
-    "sharedExtra": 95541,
-    "total": 185935,
+    "sharedExtra": 100046,
+    "total": 190440,
     "band": "recommended",
     "legacy": 0,
     "dev": 29035,
@@ -15771,8 +15941,8 @@
    "size": {
     "own": 59799,
     "ownGzip": 22193,
-    "sharedExtra": 47288,
-    "total": 107087,
+    "sharedExtra": 47446,
+    "total": 107245,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15900,6 +16070,18 @@
       "rateVar": 2.1,
       "lobe": 0.55,
       "expo": 0.016666666666666666
+     }
+    },
+    {
+     "module": "flare",
+     "file": "whiteout/shaders.js",
+     "line": 473,
+     "values": {
+      "mode": "flare",
+      "size": 0.32,
+      "k": {
+       "expr": "uFlare"
+      }
      }
     }
    ],

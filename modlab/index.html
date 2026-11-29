@@ -107,6 +107,7 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
   <!-- Controls: the desk's grid, one labelled row per concern. -->
   <div class="ctl">
   <div class="r"><span class="lab">Post</span><div class="bar" id="onoff"></div></div>
+  <div class="r" id="flr" hidden><span class="lab">Call</span><div class="bar" id="flSeg"></div></div>
   <div class="r"><span class="lab" id="knobsL">Knobs</span><div>
   <div class="key"><i class="main"></i>main shelf<i></i>Lab<i class="out"></i>past the slider<span id="keyPreset" hidden><i class="preset"></i>module preset</span></div>
   <div id="knobs"></div>
@@ -140,6 +141,7 @@ import { HOURS, dayAt, dayClock, localHour, photocell } from '../shared/daytime.
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE, SM_FIRE } from '../shared/smoke.js';
 import { PRECIPFIELD, PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
+import { FLARE } from '../shared/flare.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('cv');
@@ -185,6 +187,15 @@ MODS.precip = { title: 'Precip', file: 'precipfield.js', knobs: {
   lobe: ['Lobe g', -0.5, 0.95, 0.01, PF_SNOW.lobe], expo: ['Exposure (s)', 0, 0.1, 0.001, PF_SNOW.expo, 'The streak: one exposure of travel.'],
   count: ['Drops', 500, 20000, 100, 6000, 'Lab only, like the focus and the lens.'], focus: ['Focus (m)', 1, 12, 0.1, 4], aper: ['Lens blur', 0, 0.03, 0.0005, 0.008],
 } };
+// The Flare tab: one light on a dusk frame; the call picks the knobs.
+// flFlare screens its light on; flBuoy adds it before bloom, as each toy does.
+const FL_ONLY = { veil: 'flare', orb: 'buoy', warmth: 'buoy', thin: 'buoy', len: 'buoy', orbFall: 'buoy', spread: 'buoy' };
+MODS.flare = { title: 'Flare', when: k => !FL_ONLY[k] || FL_ONLY[k] === val.flMode, knobs: {
+  size: ['Size', 0.1, 3, 0.01, 1, 'flFlare: the whole flare. flBuoy: the orb only.'], veil: ['Veil', 0, 2, 0.01, 0.4, 'The gains have no module default; the lab starts at a toy\u2019s middle.'], orb: ['Orb', 0, 3, 0.01, 0.5],
+  streak: ['Streak', 0, 2, 0.01, 0.6], ghost: ['Ghosts', 0, 1.5, 0.01, 0.4], warmth: ['Warmth', -1, 1, 0.01, 0, 'Above 0 pulls to orange; below 0, to cream.'],
+  thin: ['Thinness', 20, 400, 1, 209, 'FL_BB.x: the streak line.'], len: ['Length', 0.05, 1, 0.01, 0.22, 'FL_BB.y'],
+  orbFall: ['Orb fall', 2, 60, 0.1, 20, 'FL_BB.z: low is a wide orb.'], spread: ['Spread', 0, 2, 0.01, 1, 'FL_BB.w: ghosts along the line.'],
+} };
 // The Plain tab: modules with no picture, each export and the toys that import it.
 MODS.plain = { title: 'Plain', plain: true, knobs: {} };
 // Six lamps, each with its own photocell mark, for a staggered switch.
@@ -193,12 +204,12 @@ let clock = dayClock({ hour: HOURS.night }), clockTau = 0.6;
 const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)']];
 const val = {}, on = { glow: true, grade: true, output: true };
 for (const m of Object.values(MODS)) for (const [k, d] of Object.entries(m.knobs)) val[k] = d[4];
-val.curve = 'ouFilm';
+val.curve = 'ouFilm'; val.flMode = 'flare';
 // ?m= opens a module; the last one opened stays across loads.
 const KEEP = 'stimming.modlab.tab';
 let tab = new URLSearchParams(location.search).get('m') ?? localStorage.getItem(KEEP) ?? 'glow', data = null, dirty = false;
 // The picker's groups, in bar order.
-const GROUPS = [['Post', ['glow', 'grade', 'output']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Matter', ['smoke']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Matter', ['smoke']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 
 // The test scene, in linear light: lamps from dim to hot, a neon line, colour patches, a grey ramp to 4.
@@ -229,6 +240,24 @@ float clDensity(vec3 p) {
 ${CLOUDS}
 ${CLOUD_FIELD_SHAFTS}
 ${SMOKE}
+${FLARE}
+uniform vec4 uFl, uFlLook;
+uniform int uFlMode;
+uniform float uFlWarm;
+// disc() comes later in this shader, so the backdrop keeps its own.
+float flDot(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
+// The Flare backdrop: dusk over dark hills, a few far lamps, the light at the torch.
+vec3 flScene(vec2 p, float asp) {
+  vec3 c = mix(vec3(0.05, 0.03, 0.05), vec3(0.004, 0.006, 0.02), smoothstep(0.25, 1.0, vUv.y));
+  float hill = 0.24 + 0.03 * sin(vUv.x * 7.0) + 0.015 * sin(vUv.x * 23.0 + 1.0);
+  if (vUv.y < hill) c = vec3(0.002, 0.002, 0.003);
+  for (int i = 0; i < 4; i++) c += vec3(1.0, 0.7, 0.4) * 0.8 * flDot(p, vec2(asp * (0.12 + 0.21 * float(i)), hill - 0.02), 0.003);
+  vec3 col = vec3(1.0, 0.86, 0.66);
+  vec2 src = uTorch;
+  c += col * 12.0 * flDot(p, vec2(src.x * asp, src.y), 0.008);
+  if (uFlMode == 0) return flScreen(c, flFlare(vUv, src, asp, col, uFl.x, uFl.yzw));
+  return c + flBuoy(vUv, src, asp, col, uFl.x, uFl.yzw, uFlLook, uFlWarm);
+}
 uniform vec2 uLampS;
 uniform vec3 uSmL;
 // The Precip backdrop: a night street, a lamp head and its cone of haze.
@@ -352,6 +381,7 @@ void main() {
   if (uMode == 2) { o = vec4(cloudScene(asp), 1.0); return; }
   if (uMode == 3) { o = vec4(smokeScene(asp), 1.0); return; }
   if (uMode == 4) { o = vec4(pfScene(p, asp), 1.0); return; }
+  if (uMode == 5) { o = vec4(flScene(p, asp), 1.0); return; }
   vec3 c = mix(vec3(0.012, 0.014, 0.03), vec3(0.002, 0.002, 0.006), vUv.y);
   float lamp[5] = float[5](0.6, 1.2, 2.5, 6.0, 16.0);
   for (int i = 0; i < 5; i++) c += vec3(1.0, 0.62, 0.3) * lamp[i] * disc(p, vec2(asp * (0.18 + 0.16 * float(i)), 0.72), 0.018);
@@ -454,9 +484,16 @@ function draw() {
   gl.uniform2f(P.scene.u.uRes, W, H);
   gl.uniform2f(P.scene.u.uTorch, torch[0], torch[1]);
   const su = P.scene.u, day = tab === 'daytime';
-  gl.uniform1i(su.uMode, day ? 1 : tab === 'clouds' ? 2 : tab === 'smoke' ? 3 : tab === 'precip' ? 4 : 0);
+  gl.uniform1i(su.uMode, day ? 1 : tab === 'clouds' ? 2 : tab === 'smoke' ? 3 : tab === 'precip' ? 4 : tab === 'flare' ? 5 : 0);
   const lampS = [0.5 + LAMP[0] * PF_F * (H / W) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]];
   gl.uniform2f(su.uLampS, lampS[0], lampS[1]);
+  if (tab === 'flare') {
+    const buoy = val.flMode === 'buoy';
+    gl.uniform1i(su.uFlMode, buoy ? 1 : 0);
+    gl.uniform4f(su.uFl, val.size, buoy ? val.orb : val.veil, val.streak, val.ghost);
+    gl.uniform4f(su.uFlLook, val.thin, val.len, val.orbFall, val.spread);
+    gl.uniform1f(su.uFlWarm, val.warmth);
+  }
   if (tab === 'smoke') {
     const ce = Math.cos(val.lightEl);
     gl.uniform3f(su.uSmL, Math.sin(val.lightAz) * ce, Math.sin(val.lightEl), Math.cos(val.lightAz) * ce);
@@ -541,6 +578,7 @@ function load(site) {
   const f = flat(site.values);
   for (const [k, v] of Object.entries(f)) if (typeof v === 'number' && k in val) val[k] = v;
   if (site.values.curve && site.values.curve !== 'parts') val.curve = site.values.curve;
+  if (site.values.mode) val.flMode = site.values.mode;
   $('loaded').textContent = `${nameOf(site.id)}: ${site.file.slice(site.id.length + 1)}${site.line ? ':' + site.line : ''}`;
   render(); ask();
 }
@@ -604,6 +642,7 @@ function render() {
     d.append(r); box.append(d);
   }
   for (const [k, [label, lo, hi, step, , note]] of Object.entries(m.knobs)) {
+    if (m.when && !m.when(k)) continue;
     const d = document.createElement('div'); d.className = 'knob';
     d.innerHTML = `<div class="row"><span>${label}</span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${step}" value="${val[k]}"><output>${fmt(val[k], step)}</output></div><div class="ticks"></div>`;
     const inp = d.querySelector('input'), out = d.querySelector('output');
@@ -667,6 +706,13 @@ function render() {
   dayPanel();
   cloudPanel();
   $('pf').hidden = tab !== 'precip';
+  $('flr').hidden = tab !== 'flare';
+  if (tab === 'flare') $('flSeg').replaceChildren(...[['flare', 'flFlare'], ['buoy', 'flBuoy']].map(([k, l]) => {
+    const b = document.createElement('button'); b.className = 'w'; b.textContent = l;
+    b.setAttribute('aria-pressed', String(val.flMode === k));
+    b.onclick = () => { val.flMode = k; render(); ask(); };
+    return b;
+  }));
 }
 
 // The Daytime tab: preset buttons ease the hour; Now reads the device clock.
@@ -726,7 +772,7 @@ function cloudPanel() {
 // One block per plain module. An export most toys import lists the toys that skip it.
 function plainTab() {
   const P = data?.plain ?? {};
-  for (const id of ['day', 'cloud', 'pf']) $(id).hidden = true;
+  for (const id of ['day', 'cloud', 'pf', 'flr']) $(id).hidden = true;
   $('keyPreset').hidden = true;
   $('resetR').hidden = true;
   document.querySelector('.key').hidden = true;

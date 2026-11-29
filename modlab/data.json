@@ -260,7 +260,7 @@
      "id": "cauldron",
      "module": "glow",
      "file": "cauldron/index.html",
-     "line": 5082,
+     "line": 5920,
      "values": {
       "threshold": 0.9,
       "cap": 8,
@@ -529,7 +529,7 @@
      "id": "gasgiant",
      "module": "glow",
      "file": "gasgiant/main.js",
-     "line": 724,
+     "line": 729,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -1077,7 +1077,7 @@
      "id": "cauldron",
      "module": "grade",
      "file": "cauldron/index.html",
-     "line": 2864,
+     "line": 3702,
      "values": {
       "tint": [
        0.0012,
@@ -1589,7 +1589,7 @@
      "id": "cauldron",
      "module": "output",
      "file": "cauldron/index.html",
-     "line": 2865,
+     "line": 3703,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -2298,7 +2298,7 @@
      "shelf": "lab",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "tornado/main.js",
-     "line": 1911,
+     "line": 1934,
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     }
    ]
@@ -2455,7 +2455,7 @@
      "shelf": "lab",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "tornado/funnel.js",
-     "line": 377,
+     "line": 378,
      "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
     },
     {
@@ -2705,7 +2705,7 @@
      "shelf": "lab",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "tornado/funnel.js",
-     "line": 377,
+     "line": 378,
      "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
     },
     {
@@ -2800,6 +2800,199 @@
      "file": "viaduct/pass.js",
      "line": 1088,
      "code": "knob('Snow', 'snowK', 'Snowfall', 0, 3, 0.01, uni(S.uSnowK));\nknob('Snow', 'curtK', 'Far curtains', 0, 3, 0.01, { get: () => curtK, set: v => { curtK = v; U.uCurtK.value = v; } });\nknob('Snow', 'sprayK', 'Plough spray', 0, 3, 0.01, uni(S.uSprayK));"
+    }
+   ]
+  },
+  "flare": {
+   "file": "flare.js",
+   "users": [
+    {
+     "id": "railgun",
+     "name": "Railgun",
+     "shelf": "main"
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main"
+    },
+    {
+     "id": "ascent",
+     "name": "Ascent",
+     "shelf": "lab"
+    },
+    {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "lab"
+    },
+    {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab"
+    },
+    {
+     "id": "launch",
+     "name": "Ten seconds",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "lab"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [
+    {
+     "id": "railgun",
+     "module": "flare",
+     "file": "railgun/src/post/grade.ts",
+     "line": 177,
+     "values": {
+      "mode": "flare",
+      "size": 0.8,
+      "veil": 0.3,
+      "streak": 1.8,
+      "ghost": {
+       "expr": "0.5 * uGhost"
+      }
+     }
+    },
+    {
+     "id": "railgun",
+     "module": "flare",
+     "file": "railgun/src/post/grade.ts",
+     "line": 179,
+     "values": {
+      "mode": "flare",
+      "size": 1.1,
+      "veil": 1.2,
+      "streak": 0.9,
+      "ghost": {
+       "expr": "0.6 * uGhost"
+      }
+     }
+    },
+    {
+     "id": "railgun",
+     "module": "flare",
+     "file": "railgun/src/post/grade.ts",
+     "line": 181,
+     "values": {
+      "mode": "flare",
+      "size": 1.25,
+      "veil": 1.7,
+      "streak": 0.7,
+      "ghost": {
+       "expr": "0.9 * uGhost"
+      }
+     }
+    },
+    {
+     "id": "ascent",
+     "module": "flare",
+     "file": "ascent/index.html",
+     "line": 199,
+     "values": {
+      "mode": "flare",
+      "size": 1,
+      "veil": 0.6,
+      "streak": 0.55,
+      "ghost": 0.35
+     }
+    },
+    {
+     "id": "beer",
+     "module": "flare",
+     "file": "beer/room.js",
+     "line": 250,
+     "values": {
+      "mode": "buoy",
+      "size": 2.2,
+      "orb": 0.05,
+      "streak": 0.05,
+      "ghost": 0.02,
+      "look": {
+       "expr": "FL_BB"
+      },
+      "warmth": 0.4
+     }
+    },
+    {
+     "id": "calaeno",
+     "module": "flare",
+     "file": "calaeno/index.html",
+     "line": 390,
+     "values": {
+      "mode": "flare",
+      "size": 1,
+      "veil": 0.2,
+      "streak": 0.55,
+      "ghost": 0.4
+     }
+    },
+    {
+     "id": "shiplaunch",
+     "module": "flare",
+     "file": "shiplaunch/main.js",
+     "line": 476,
+     "values": {
+      "mode": "buoy",
+      "via": "FLARE_BUOY.sun",
+      "orb": 0.5,
+      "streak": 0.4,
+      "ghost": 0.3,
+      "size": 2.5
+     }
+    },
+    {
+     "id": "whiteout",
+     "module": "flare",
+     "file": "whiteout/shaders.js",
+     "line": 473,
+     "values": {
+      "mode": "flare",
+      "size": 0.32,
+      "k": {
+       "expr": "uFlare"
+      }
+     }
+    }
+   ],
+   "hand": [
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main",
+     "note": "draws its own lens flare",
+     "file": "window/shader.js",
+     "line": 3016,
+     "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
     }
    ]
   }

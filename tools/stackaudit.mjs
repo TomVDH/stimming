@@ -106,6 +106,7 @@ const HAND = [
   { module: 'glow.js bloomChain', use: /shared\/(glow|environment)\.js/, own: /(bloom|glow)\w*(Fbo|Fb|Target|Mips?|Chain|Blur|Down|Up)\w*\s*=|function\s+\w*(bloom|Bloom)\w*\s*\(/, note: 'builds its own bloom (raw WebGL2)', gl: true },
   { module: 'grade.js', use: /shared\/(grade|environment)\.js/, own: /float\s+(grain|vignette|vig)\w*\s*\(|vec3\s+grade\w*\s*\(/, note: 'grades or vignettes in its own shader', gl: true },
   { module: 'precip.js / precipfield.js', use: /shared\/(precip|precipfield|environment)\.js/, own: /rainStreak|snowflake|\bsnowFall|\bprecip\w*\s*[(=]/i, note: 'draws its own rain or snow' },
+  { module: 'flare.js', use: /shared\/(flare|environment)\.js/, own: /\b(float|vec3)\s+(lens)?[Ff]lare\w*\s*\(|\b(float|vec3)\s+ghost\w*\s*\(/, note: 'draws its own lens flare' },
   { module: 'water.js', use: /shared\/(water|environment)\.js/, own: /gerstner|float\s+swell\w*\s*\(/i, note: 'copies a swell or Gerstner wave' },
 ];
 // Repeated code with no shared module yet.
@@ -150,7 +151,25 @@ const SITES = [
     const a = callArgs(t, m.index + m[0].length - 1);
     return a && a.length >= 3 ? { curve: m[1] ? 'ouFilmAces' : 'ouFilm', exposure: num(a[1]) } : null;
   } },
+  // flFlare(uv, src, asp, col, size, k): k holds veil, streak, ghost.
+  { module: 'flare', re: /\bflFlare\(/g, read: (m, t) => {
+    const a = callArgs(t, m.index + m[0].length - 1);
+    if (!a || a.length < 6 || /vec3 k\)|float size/.test(a.join())) return null;
+    const k = vec3(a[5]);
+    return { mode: 'flare', size: num(a[4]), ...(Array.isArray(k) ? { veil: k[0], streak: k[1], ghost: k[2] } : { k }) };
+  } },
+  // flBuoy(uv, src, asp, col, size, k, look, warmth): k holds orb, streak, ghost.
+  { module: 'flare', re: /\bflBuoy\(/g, read: (m, t) => {
+    const a = callArgs(t, m.index + m[0].length - 1);
+    if (!a || a.length < 8 || /vec4 look/.test(a.join())) return null;
+    const k = vec3(a[5]);
+    return { mode: 'buoy', size: num(a[4]), ...(Array.isArray(k) ? { orb: k[0], streak: k[1], ghost: k[2] } : { k }), look: num(a[6]), warmth: num(a[7]) };
+  } },
+  // A JS toy that takes a FLARE_BUOY lamp takes its numbers.
+  { module: 'flare', re: /\bFLARE_BUOY\.(sun|searchlight|nav|buoy)\b/g, read: m => ({ mode: 'buoy', via: `FLARE_BUOY.${m[1]}`, ...FLARE_BUOY[m[1]] }) },
 ];
+// flare.js lamps, for a toy that names one.
+const FLARE_BUOY = { searchlight: { orb: 2, streak: 0.69, ghost: 0.81 }, nav: { orb: 0.37, streak: 0, ghost: 0 }, buoy: { orb: 0.4, streak: 0.06, ghost: 0 }, sun: { orb: 0.5, streak: 0.4, ghost: 0.3, size: 2.5 } };
 // daytime.js presets, to read HOURS.name as a number.
 const HOURS = { dawn: 6.2, day: 12.5, afternoon: 16, golden: 18.3, dusk: 19.3, blue: 20.6, night: 23 };
 const hourOf = v => (typeof v === 'object' && /^HOURS\.(\w+)$/.test(v.expr) ? HOURS[v.expr.slice(6)] ?? v : v);
@@ -331,7 +350,7 @@ const out = {
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
 // modlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
-const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' } };
+const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' }, flare: { file: 'flare.js', hand: 'flare.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
   const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {

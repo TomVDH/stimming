@@ -95,7 +95,7 @@ Tom looks at each step live on his 8000 tab before its commit.
 2. R2: the bar and the module picker.
 3. R3: the 48 px control grid.
 4. R4: users, copies and exports as hairline rows.
-5. Then one new card per step: flare, sky, bokeh, water, glassrain, wetglass, precip (with `weather` k), air, environment.
+5. Then one new card per step: flare (done), sky, bokeh, water, glassrain, wetglass, precip (with `weather` k), air, environment.
 6. Then the plain rows: `glsl-prune`, the shell six, `fire`, `rocket`.
 
 ### Open for Tom
