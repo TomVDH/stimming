@@ -64,3 +64,5 @@ const end = (): void => { down = null; };
 canvas.addEventListener('pointercancel', end);
 canvas.addEventListener('lostpointercapture', end);
 stageEl.addEventListener('keydown', () => wake());
+// A wheel zoom in free look wakes the page too.
+canvas.addEventListener('wheel', () => wake(), { passive: true });

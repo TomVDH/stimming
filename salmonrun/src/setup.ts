@@ -16,7 +16,7 @@ export const fishHooks: { lineup?(on: boolean): void } = {};
 export const placeHooks: { pick?(v: string): void } = {};
 
 // The bar's way into the year; loop.ts fills it.
-export const yearHooks: { next?(): void } = {};
+export const yearHooks: { next?(): void; look?(): void } = {};
 export const modelHooks: { view?(v: string): void; mesh?(on: boolean): void; tracers?(on: boolean): void; flow?(q: number): void } = {};
 
 // The first discharge in cubic metres per second.
@@ -36,7 +36,11 @@ export const ui = initPage({
       onPick: (v: string) => placeHooks.pick?.(v),
     },
     // Next season: the year jumps to the start of the next one.
-    actions: [{ verb: 'skip', label: 'Next season', key: 'N', onPress: () => yearHooks.next?.() }],
+    // Free look: the camera is yours until you press it again.
+    actions: [
+      { verb: 'skip', label: 'Next season', key: 'N', onPress: () => yearHooks.next?.() },
+      { verb: 'look', label: 'Free look', key: 'F', onPress: () => yearHooks.look?.() },
+    ],
     // Dev: the flow model's own views, and the camera, with ?dev.
     dev: [
       { type: 'choice', id: 'model-view', group: 'Model', label: 'View', display: 'segments', value: 'scene',
@@ -63,6 +67,7 @@ export const ui = initPage({
       ['drag', 'Lay a log, or paint gravel'],
       ['click', 'Pick up a piece placed this summer'],
       ['n', 'Next season'],
+      ['f', 'Free look: drag to turn, scroll to zoom, right-drag to pan; F again to let go'],
     ],
   },
 });

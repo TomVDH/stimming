@@ -12,6 +12,8 @@ import { DX, LENGTH, WIDTH } from '../sim/bed.ts';
 import { bed, sample } from '../sim/solve.ts';
 import { surfaceAt } from '../water/surface.ts';
 import { year } from '../play/year.ts';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { camera, renderer, yearHooks } from '../setup.ts';
 import { setShot, viewHooks } from './camera.ts';
 
 // A move between shots lasts this many seconds.
@@ -104,6 +106,7 @@ export function setFocusOverride(fn: () => [number, number] | null): void { focu
 
 // dt: real seconds since the last frame.
 export function aimCamera(s: YearState, dt: number): void {
+  if (orbit.enabled) { orbit.update(); return; }
   if (editing) { setShot(SHOTS[editing]); return; }
   const c = focusOverride?.() ?? densest();
   if (c) {
@@ -120,10 +123,7 @@ export function aimCamera(s: YearState, dt: number): void {
   }
   k = reduced() ? 1 : Math.min(1, k + dt / MOVE);
   cur = blend(from, target(want), k);
-  // The lineup stands where the camera looks now.
-fishHooks.lineup = (on: boolean) => { showLineup(on ? [cur.look[0], cur.look[2]] : null); viewHooks.draw?.(); };
-
-setShot(cur);
+  setShot(cur);
 }
 
 /* ---------- Dev: edit one shot at a time ---------- */
@@ -156,5 +156,29 @@ camHooks.copy = () => {
 
 // The lineup stands where the camera looks now.
 fishHooks.lineup = (on: boolean) => { showLineup(on ? [cur.look[0], cur.look[2]] : null); viewHooks.draw?.(); };
+
+/* ---------- free look ---------- */
+// The viewer turns, zooms and pans; the director waits, then eases back from wherever the camera is.
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enabled = false;
+orbit.enableDamping = true;
+orbit.dampingFactor = 0.08;
+orbit.minDistance = 0.5;
+orbit.maxDistance = 40;
+// Never under the bed: the camera stays above the horizon of its target.
+orbit.maxPolarAngle = Math.PI * 0.49;
+orbit.addEventListener('change', () => viewHooks.draw?.());
+export const freeLook = (): boolean => orbit.enabled;
+yearHooks.look = () => {
+  orbit.enabled = !orbit.enabled;
+  if (orbit.enabled) {
+    orbit.target.set(cur.look[0], cur.look[1], cur.look[2]);
+    orbit.update();
+  } else {
+    // Hand back: ease from the camera as it stands.
+    from = { eye: [camera.position.x, camera.position.y, camera.position.z], look: [orbit.target.x, orbit.target.y, orbit.target.z], fov: camera.fov };
+    k = 0;
+  }
+};
 
 setShot(cur);
