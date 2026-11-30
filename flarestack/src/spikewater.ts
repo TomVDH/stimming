@@ -98,7 +98,7 @@ precision highp float;
 uniform sampler2D uD0, uD1, uD2, uD3;
 uniform vec4 uSizes4, uVar;
 uniform vec3 uSun, uSunE, uSkyE, uReflect, uAbsorb;
-uniform float uVarFine, uHs, uFoam, uSight, uTime, uFold, uFoldW;
+uniform float uVarFine, uHs, uFoam, uSight, uTime, uFold, uFoldW, uBreakup;
 varying vec3 vW;
 varying vec2 vP;
 const float PI = 3.14159265;
@@ -177,10 +177,14 @@ void main() {
   // Foam erodes: thick foam is a sheet, and old foam thins to the walls between bubbles.
   // The pattern uses the water's own coordinates, so it rides with the surface.
   vec2 q = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP * vec2(0.7, 1.0);
-  float wear = clamp(cells(q * 3.0) * 1.1 + cells(q * 9.0 + 7.3) * 0.5 + (vn(q * 0.5) - 0.5) * 0.5, 0.0, 1.0);
-  float lace = smoothstep(wear * 0.9 - 0.05, wear * 0.9 + 0.2, amount);
+  float wear = cells(q * 3.0) * 1.1 + cells(q * 9.0 + 7.3) * 0.5 + (vn(q * 0.5) - 0.5) * 0.5;
+  // Long gaps along the wind tear a sheet of foam into streaks.
+  wear = clamp(wear + (vn(q * vec2(0.09, 0.6)) - 0.5) * 0.7, 0.0, 1.0);
+  // Breakup sets how deep the holes bite: at 0 thick foam is a sheet, higher leaves lace.
+  float bite = wear * (0.6 + 0.7 * uBreakup);
+  float lace = smoothstep(bite - 0.05, bite + 0.2, amount);
   // Far away the bubbles are smaller than a pixel: only the mean cover stays.
-  float foam = mix(amount * 0.7, lace, smoothstep(160.0, 40.0, dist));
+  float foam = mix(amount * 0.7 / (1.0 + 0.5 * uBreakup), lace, smoothstep(160.0, 40.0, dist));
   vec3 Nf = normalize(N + vec3(0.0, 1.0, 0.0));
   col = mix(col, mix(0.45, 0.8, amount) * (uSunE * max(dot(Nf, uSun), 0.0) + uSkyE) / PI, foam);
   // 5. The air between the eye and the sea.
@@ -198,7 +202,7 @@ const U = {
   uSizes: v3(SPIKE_CASCADES[0].size, SPIKE_CASCADES[1].size, SPIKE_CASCADES[2].size),
   uD0: tex(), uD1: tex(), uD2: tex(), uD3: tex(),
   uSizes4: { value: new Vector4(...SPIKE_CASCADES.map(c => c.size)) },
-  uChopK: { value: 1 }, uHs: { value: 1 }, uFoam: { value: 1 }, uTime: { value: 0 }, uFold: { value: 0.7 }, uFoldW: { value: 0.1 },
+  uChopK: { value: 1 }, uHs: { value: 1 }, uFoam: { value: 1 }, uTime: { value: 0 }, uFold: { value: 0.7 }, uFoldW: { value: 0.1 }, uBreakup: { value: 1.4 },
   uSun: { value: sun }, uSunE: { value: sunE }, uSkyE: { value: skyE },
   uReflect: v3(), uAbsorb: v3(), uVar: { value: new Vector4() }, uVarFine: { value: 0.01 }, uSight: { value: 30000 },
 };
@@ -285,6 +289,7 @@ $('elev').addEventListener('input', setSun);
 $('azim').addEventListener('input', setSun);
 $('wind').addEventListener('input', e => setWeather(+(e.target as HTMLInputElement).value));
 $('water').addEventListener('change', e => setWater((e.target as HTMLSelectElement).value));
+$('breakup').addEventListener('input', e => { U.uBreakup.value = +(e.target as HTMLInputElement).value; });
 $('foam').addEventListener('change', e => { U.uFoam.value = (e.target as HTMLInputElement).checked ? 1 : 0; });
 const setEV = () => { renderer.toneMappingExposure = 2 ** +$<HTMLInputElement>('ev').value; };
 $('ev').addEventListener('input', setEV);
