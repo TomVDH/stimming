@@ -13962,17 +13962,22 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
     };
     // A tomato lobs in from below the tile and lands with a splash, then rides low.
     const toss = () => {
-      const land = [C[0] - RX * 0.2, C[1] + RY * 0.25];
+      const land = [C[0] - RX * 0.2, C[1] + RY * 0.25], from = [land[0] - 34, land[1] + 60], H = 50;
+      // One arc: a straight run across, a parabola up and down; the tomato turns about its own middle.
+      const fly = { u: 0, v: 0 };
+      const place = (u, sink) => {
+        const x = from[0] + (land[0] - from[0]) * u, y = from[1] + (land[1] - from[1]) * u - H * 4 * u * (1 - u) + sink;
+        tom.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(-40 + 60 * u).toFixed(1)})`);
+      };
       fx?.kill();
+      place(0, 0);
       fx = gsap.timeline()
-        .set(tom, { opacity: 1, x: land[0] - 34, y: land[1] + 70, rotation: -40, transformOrigin: '50% 50%' })
-        .to(tom, { x: land[0], duration: 0.55, ease: 'none' }, 0)
-        .to(tom, { y: land[1] - 34, duration: 0.28, ease: 'power2.out' }, 0)
-        .to(tom, { y: land[1], duration: 0.27, ease: 'power2.in' }, 0.28)
-        .to(tom, { rotation: 20, duration: 0.55, ease: 'none' }, 0)
-        .set(splash, { attr: { cx: land[0], cy: land[1] + 2 } }, 0.55)
-        .fromTo(splash, { scale: 0.4, opacity: 1, transformOrigin: '50% 50%' }, { scale: 2.6, opacity: 0, duration: 0.5, ease: 'power2.out' }, 0.55)
-        .to(tom, { y: land[1] + 2, duration: 0.25, ease: 'sine.out' }, 0.55)
+        .fromTo(tom, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: 'none' }, 0)
+        .to(fly, { u: 1, duration: 0.6, ease: 'none', onUpdate: () => place(fly.u, 0) }, 0)
+        .set(splash, { attr: { cx: land[0], cy: land[1] + 2 } }, 0.6)
+        .fromTo(splash, { scale: 0.4, opacity: 1, transformOrigin: '50% 50%' }, { scale: 2.6, opacity: 0, duration: 0.5, ease: 'power2.out' }, 0.6)
+        // It dips in, then rides back up a little.
+        .to(fly, { v: 1, duration: 0.5, ease: 'none', onUpdate() { const p = this.progress(); place(1, 3 * Math.sin(Math.PI * p) * (1 - p * 0.5) + 1.5 * p); } }, 0.6)
         .fromTo(puffs, { y: 0, opacity: 0 }, { keyframes: { y: [0, -8, -20], opacity: [0, 0.4, 0] }, duration: 1.6, ease: 'none', stagger: { each: 0.5, repeat: -1 } }, 0.3);
     };
     const ctl = {
@@ -13991,7 +13996,7 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
       leave() {
         on = false; st.last = null; st.tx = FOOT[0]; st.ty = FOOT[1];
         fx?.kill(); fx = null;
-        gsap.to(tom, { opacity: 0, y: '+=3', duration: 0.5, overwrite: true });
+        gsap.to(tom, { opacity: 0, duration: 0.5, overwrite: true });
         gsap.to(puffs, { opacity: 0, duration: 0.4, overwrite: true });
         gsap.ticker.remove(tick);
         gsap.ticker.add(tick);
