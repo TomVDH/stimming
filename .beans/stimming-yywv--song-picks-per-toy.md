@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T21:37:46Z
+updated_at: 2026-11-30T21:39:27Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -45,3 +45,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom's pick for Kaleidoscope: Cacao ("by martino"). On Apple it is ASA MOTO, from the Martino EP.
 
 2026-11-30: Tom's pick for Rain on glass: Billabong (Bob Barnard).
+
+2026-11-30: Rain on glass takes Tom's link: Billabong from Ned Kelly Jazz Suite (1976).
