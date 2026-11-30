@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T06:08:31Z
+updated_at: 2026-11-30T06:11:30Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -64,4 +64,12 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [ ] Open: rain and the road are built for a low camera; a high camera shows their limits
 
 - [x] Dev rows for every live setting: camera, storm, block, sky, city, post (Tom, 2026-11-29: "dev mode control for all things relevant")
-- [ ] Skyline restart (Tom, 2026-11-29: "not far enough ... redo the skyline and start anew and first get a couple of procedurals done ... refine the style of the cranes"): awaits Tom's picks
+## Skyline restart (Tom, 2026-11-29: "redo the skyline and start anew and first get a couple of procedurals done ... refine the style of the cranes"; "Yes, bench first")
+
+- [x] Bench page tarpwrap/lab.html
+- [x] Procedural 1: tower crane (lattice mast, climbing frame, truss jib, counter-jib and weights, tower head and tie bars, cab, trolley and hook, lamps)
+- [ ] Tom: verdict on the crane (style, paint)
+- [ ] Procedural 2: a tower under construction
+- [ ] Procedural 3: a giant
+- [ ] Compose the far skyline from the passed models; choose live geometry or baked cards
+- [ ] Open question to Tom: the yellow glow, fix or keep
