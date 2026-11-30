@@ -22,9 +22,10 @@ export function createBottle() {
     const vW = positionWorld;
     // The geometry's normal, not turned for the back face, as in the GLSL.
     const n = normalWorldGeometry, v = normalize(cameraPosition.sub(vW));
-    const y = uv().y.mul(u.bh), uu = fract(uv().x.add(0.5));
+    // Shared values are variables before any branch: a branch must not own them.
+    const y = uv().y.mul(u.bh).toVar(), uu = fract(uv().x.add(0.5)).toVar();
     const nv = max(dot(n, v), 0);
-    const F = pow(float(1).sub(nv), 5).mul(0.96).add(0.04);
+    const F = pow(float(1).sub(nv), 5).mul(0.96).add(0.04).toVar();
     const bw = toW(vW);
     const back = lampAt(vec2(bw.x.mul(1.8).sub(6), bw.y.mul(1.6)));
     // Light through brown glass, warmer and brighter where beer fills it.
@@ -33,7 +34,7 @@ export function createBottle() {
     // Subsurface: the beer in the bottle glows where the lamp soaks through it.
     body.addAssign(room.lamp.mul(u.tintB).mul(u.beerCol).mul(0.1).mul(inBeer).mul(nv.mul(0.5).add(0.5)));
     If(u.painted.greaterThan(0.5), () => { body.assign(u.paint.mul(max(dot(n, normalize(KEY_DIR)), 0).mul(0.5).add(0.05))); });
-    const rv = reflect(v.negate(), n);
+    const rv = reflect(v.negate(), n).toVar();
     const c = body.add(studio(vW, rv).mul(F)).toVar();
     const lab = vec4(0).toVar();
     If(y.greaterThan(u.lab.x).and(y.lessThan(u.lab.y)), () => { lab.assign(texture(labTex, vec2(uu, y.sub(u.lab.x).div(u.lab.y.sub(u.lab.x)).mul(0.7)))); });

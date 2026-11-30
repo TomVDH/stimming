@@ -62,6 +62,9 @@ const headShape = Fn(() => {
   return vec4(pos, hitW);
 });
 const shape = headShape();
+// The shaped point, passed on: positionWorld would give the unit lathe here.
+// The glass frame is the world: the mesh has no transform.
+const vPos = varying(shape.xyz, 'vFoamPos');
 const vHit = varying(shape.w, 'vFoamHit');
 const vS = varying(attribute('aTS', 'vec2').x, 'vFoamS');
 const vHang = varying(Fn(() => {
@@ -97,25 +100,26 @@ export function createHead() {
   const m = new MeshBasicNodeMaterial({ transparent: true });
   m.positionNode = shape.xyz;
   m.colorNode = Fn(() => {
-    const vW = positionWorld;
+    const vW = vPos;
     const v = normalize(cameraPosition.sub(vW));
     const n0 = normalize(cross(dFdx(vW), dFdy(vW)));
     const n = select(dot(n0, v).lessThan(0), n0.negate(), n0);
-    const sf = clamp(vW.y.sub(LEV(vW.xz)).div(max(head.top.sub(body.level), 0.05)), 0, 1);
-    const r = length(vW.xz);
+    // Shared values are variables before any branch: a branch must not own them.
+    const sf = clamp(vW.y.sub(LEV(vW.xz)).div(max(head.top.sub(body.level), 0.05)), 0, 1).toVar();
+    const r = length(vW.xz).toVar();
     const isTop = vS.greaterThan(0.999);
     // Wrap light from the key: foam scatters, so no face goes dark.
-    const key = clamp(dot(n, normalize(KEY_DIR)).add(0.6).div(1.6), 0, 1);
+    const key = clamp(dot(n, normalize(KEY_DIR)).add(0.6).div(1.6), 0, 1).toVar();
     const side = select(isTop, float(1), pow(max(dot(normalize(vec3(vW.x, 0, vW.z)), v), 0), 0.8).mul(0.38).add(0.62));
     const q = select(isTop, vW.xz, vec2(atan(vW.x, vW.z).mul(max(r, 1)), vW.y));
     // Bubbles grow with height and age; the jet's churn makes them loose and big.
     // The cell size must not vary with height, or the grid stretches.
     const cs = head.cell.mul(1.9).mul(head.coarse.add(1)).mul(vHit.mul(2.5).add(1));
-    const F = voro(q.div(cs));
-    const F2 = voro(q.div(cs.mul(0.45)).add(7.3));
-    const wall = float(1).sub(smoothstep(0.03, 0.12, F.y.sub(F.x)));
+    const F = voro(q.div(cs)).toVar();
+    const F2 = voro(q.div(cs.mul(0.45)).add(7.3)).toVar();
+    const wall = float(1).sub(smoothstep(0.03, 0.12, F.y.sub(F.x))).toVar();
     const domeK = clamp(dot(F.zw, vec2(0.6, -0.5)).mul(1.3).add(0.5), 0, 1);
-    const id = hash(floor(q.div(cs).add(F.zw))), id2 = hash(floor(q.div(cs.mul(0.45)).add(7.3).add(F2.zw)));
+    const id = hash(floor(q.div(cs).add(F.zw))).toVar(), id2 = hash(floor(q.div(cs.mul(0.45)).add(7.3).add(F2.zw))).toVar();
     // Pressed on the glass, a bubble is a round grey face with a bright rim.
     const tex = float(0).toVar();
     If(isTop, () => { tex.assign(domeK.mul(0.14).add(0.8).add(wall.mul(0.1))); }).Else(() => {
@@ -129,7 +133,7 @@ export function createHead() {
       const so = F.zw.sub(vec2(0.12, -0.12).mul(r1).mul(2));
       const spot = exp(dot(so, so).negate().div(r1.mul(r1).mul(0.04)));
       // Faces sit well under the white between them, so the bubbles read at a glance.
-      const face1 = smoothstep(0, r1, F.x).mul(0.1).add(0.56).add(spot.mul(0.3));
+      const face1 = smoothstep(float(0), r1, F.x).mul(0.1).add(0.56).add(spot.mul(0.3));
       tex.assign(mix(float(0.97), face1, in1.mul(sf.mul(0.3).add(0.7))));
       tex.assign(mix(tex, float(0.8), in2.mul(float(1).sub(in1)).mul(0.7)));
       tex.addAssign(rim1.mul(0.16).mul(step(float(0.35).sub(sf.mul(0.25)), id)));
@@ -166,7 +170,7 @@ export function createHead() {
     col = col.add(min(through, vec3(1.6)).mul(head.foamCol).mul(thin.mul(0.3).add(0.1)));
     // The head's foot: wet, dense and golden, blending softly into the beer.
     const wetC = room.lamp.mul(exp(body.sigma.mul(-2.2))).mul(0.6).add(head.foamCol.mul(0.24));
-    col = mix(col, wetC, pow(float(1).sub(smoothstep(0, 0.28, sf)), 1.6).mul(0.8));
+    col = mix(col, wetC, pow(float(1).sub(smoothstep(float(0), 0.28, sf)), 1.6).mul(0.8));
     // Warm cream low, cool white high.
     col = col.mul(mix(vec3(1, 0.93, 0.84), vec3(1, 1, 1.02), sf));
     // In the crater, golden beer shows between loose bubbles.

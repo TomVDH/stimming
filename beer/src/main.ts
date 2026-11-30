@@ -216,8 +216,16 @@ function resize() {
   view.resize(w, h, dpr);
   frameCamera(w, h);
 }
+// A check can pin the camera to another page's pose.
+const camLock: { pos?: number[]; quat?: number[]; fov?: number } = {};
 function render() {
   aimCamera();
+  if (camLock.pos && camLock.quat) {
+    camera.position.fromArray(camLock.pos);
+    camera.quaternion.fromArray(camLock.quat);
+    if (camLock.fov) { camera.fov = camLock.fov; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld();
+  }
   room.lamp.value.fromArray(oklchLinear(...LIGHTS[light]));
   room.time.value = time;
   grade.time.value = time;
@@ -341,7 +349,7 @@ async function boot() {
   whenVisible(stage, (on: boolean) => { visible = on; if (on) wake(); });
   wake();
   // A console hook for checks, as the cauldron's __cauldron.
-  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, wetClock, fillState, wet, wetView, traceView, body, head, coldGlass: (v: boolean) => { coldGlass = v; } } });
+  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, wetClock, fillState, wet, wetView, traceView, body, head, camLock, coldGlass: (v: boolean) => { coldGlass = v; } } });
 }
 try {
   await boot();

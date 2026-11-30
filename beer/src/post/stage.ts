@@ -83,7 +83,7 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); quad.render(renderer); };
   let roomDpr = 1;
   return {
-    back, mid, top, behind, blur, cam, prepasses,
+    back, mid, top, behind, blur, cam, prepasses, midRT, topRT,
     resize(w: number, h: number, dpr: number) {
       // The room is mostly blurred: it draws at a ratio of 1.25 at most.
       roomDpr = Math.min(dpr, 1.25);

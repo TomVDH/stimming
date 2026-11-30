@@ -71,7 +71,7 @@ function grRun(p, m, flow, Wc, keep, seed, tl0, stick) {
     }).Else(() => {
       const tl = h.mul(0.12).add(0.1).mul(tl0);
       If(dv.lessThan(0).and(dv.greaterThan(tl.mul(-2))), () => {
-        trail.assign(smoothstep(1, 0.5, abs(fu).div(hr)).mul(float(1).add(dv.div(tl.mul(2)))));
+        trail.assign(smoothstep(float(1), 0.5, abs(fu).div(hr)).mul(float(1).add(dv.div(tl.mul(2)))));
       });
       // Behind the head, a thin thread breaks into small beads.
       If(dv.lessThan(0).and(dv.greaterThan(tl.negate())), () => {

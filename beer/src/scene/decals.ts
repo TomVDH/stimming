@@ -115,7 +115,7 @@ export function createDecals(studioEnv: Texture | null) {
         H.assign(max(H, grown.mul(0.6)));
       });
       // The box edges fade out, so no filter edge shows as a line.
-      const box = smoothstep(0, 0.04, q.y).mul(smoothstep(1, 0.96, q.y)).mul(smoothstep(0, 0.02, q.x)).mul(smoothstep(1, 0.98, q.x));
+      const box = smoothstep(float(0), 0.04, q.y).mul(smoothstep(float(1), 0.96, q.y)).mul(smoothstep(float(0), 0.02, q.x)).mul(smoothstep(float(1), 0.98, q.x));
       A.mulAssign(box);
       B.mulAssign(box);
     });
@@ -159,13 +159,13 @@ export function createDecals(studioEnv: Texture | null) {
       If(L.y.greaterThanEqual(0.01).and(d.lessThanEqual(0.4)).and(d.greaterThanEqual(-2.6)), () => {
         // The lower edge hangs in scallops; a few drips run further down.
         const scal = abs(sin(q.x.mul(1.9).add(L.w))).mul(0.25).add(0.55).add(noise(vec2(q.x.mul(0.5), L.w)).mul(0.3));
-        const drip = scal.add(smoothstep(0.72, 0.95, noise(vec2(q.x.mul(0.9), L.w.add(9)))).mul(smoothstep(0, 8, L.z)).mul(1.1));
+        const drip = scal.add(smoothstep(0.72, 0.95, noise(vec2(q.x.mul(0.9), L.w.add(9)))).mul(smoothstep(float(0), 8, L.z)).mul(1.1));
         const band = smoothstep(drip.negate().sub(0.08), drip.negate().add(0.06), d).mul(smoothstep(0.14, 0, d.sub(noise(vec2(q.x.mul(0.8), L.w.add(3))).mul(0.1))));
         // A net of bubble walls; the films between them burst with age.
         const x = q.div(noise(q.mul(0.7).add(L.w)).mul(0.08).add(0.2)).add(L.w.mul(7));
         const F = voro(x);
         const net = float(1).sub(smoothstep(0.05, 0.16, F.y.sub(F.x)));
-        const film = step(hash(floor(x.add(F.zw)).add(L.w)), float(0.7).sub(smoothstep(0, 30, L.z).mul(0.45))).mul(smoothstep(0.75, 0.35, F.x));
+        const film = step(hash(floor(x.add(F.zw)).add(L.w)), float(0.7).sub(smoothstep(float(0), 30, L.z).mul(0.45))).mul(smoothstep(0.75, 0.35, F.x));
         // Large holes open where the sheet tore as the beer fell.
         const holes = smoothstep(0.42, 0.62, fbm(q.mul(vec2(0.55, 1.1)).add(L.w.mul(5))));
         s.assign(max(s, band.mul(L.y).mul(max(net, film.mul(0.6))).mul(float(1).sub(holes.mul(0.85)))));

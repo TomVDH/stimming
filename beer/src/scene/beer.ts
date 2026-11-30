@@ -59,10 +59,13 @@ const bodyShape = (part: 0 | 1) => Fn(() => {
 })();
 const bodyPosition = bodyShape(0);
 const vN = varying(bodyShape(1), 'vBeerN');
+// The shaped point, passed on: positionWorld would give the unit lathe here.
+// The glass frame is the world: the mesh has no transform.
+const vPos = varying(bodyPosition, 'vBeerPos');
 
 // The march: exit point and path length (A), exit direction (B).
 const marchNode = (part: 0 | 1) => Fn(() => {
-  const vW = positionWorld;
+  const vW = vPos;
   const v = normalize(cameraPosition.sub(vW)), n = normalize(vN);
   const d = refract(v.negate(), n, 1 / 1.333);
   // March out of the beer, then bisect to the wall, the floor or the surface.
@@ -130,7 +133,7 @@ export function createBeer(renderer: WebGPURenderer, behind: Texture) {
   const mat = new MeshBasicNodeMaterial({ depthWrite: false });
   mat.positionNode = bodyPosition;
   mat.colorNode = Fn(() => {
-    const vW = positionWorld;
+    const vW = vPos;
     const v = normalize(cameraPosition.sub(vW)), n = normalize(vN);
     const c = max(dot(n, v), 0);
     // Against the glass, beer reflects almost nothing: only the open top is a mirror.

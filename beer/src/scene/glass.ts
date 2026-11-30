@@ -129,7 +129,7 @@ class WallLighting extends PhysicalLightingModel {
     const ctx = builder.context;
     ctx.backdrop = wallRefraction(this.traceF, this.traceB)(normalWorld, v, roughness, diffuseContribution, specularColorBlended, specularF90, positionWorld, ior, thickness, attenuationColor, attenuationDistance);
     ctx.backdropAlpha = transmission;
-    diffuseColor.a.mulAssign(mix(1, ctx.backdrop.a, transmission));
+    diffuseColor.a.mulAssign(mix(float(1), ctx.backdrop.a, transmission));
   }
 }
 class WallGlass extends MeshPhysicalNodeMaterial {
