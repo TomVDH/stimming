@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T01:58:11Z
-updated_at: 2026-11-30T07:10:24Z
+updated_at: 2026-11-30T07:13:44Z
 ---
 
 Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (Tom approved 2026-11-29): it no longer loads on Windows, and Tom wants it scalable, modular and on every platform.
@@ -56,3 +56,5 @@ Fresh review: two Important fixed (the solver compiles before the first frame; a
 - [x] The ladle rests on the rim: grab it to stir; a click throws; the + Ingredients button is gone, T stays (Tom, 2026-11-29)
 
 - [x] Signed off by Tom (2026-11-30); the menu step is stimming-pizz
+
+- [x] Soup of the Night text: bare words, no box (Tom, 2026-11-30)

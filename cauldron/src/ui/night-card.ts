@@ -1,43 +1,64 @@
-// The Soup of the Night card: a small chalk slate in the stage's top-left corner.
-// It names tonight's soup and gives a hint; a tap folds it; a made soup stamps it Served.
+// Soup of the Night: tonight's soup named in the stage's top-left corner.
+// No box: bare words with the Signal bar's dark edge (DESIGN.md: a box means a control).
+// The hint shows for 8 s, then fades; a tap on the name brings it back.
+// A made soup turns the name the toy's ink, after a white flash.
 import type { Recipe } from '../sim/night.ts';
 
 const CSS = `
-.night-card { position: absolute; top: 14px; left: 14px; z-index: 3; max-width: min(46vw, 260px);
-  padding: 10px 12px 11px; border-radius: 6px; cursor: pointer; user-select: none;
-  background: oklch(0.17 0.012 250 / 0.82); border: 1px solid oklch(0.92 0.01 90 / 0.16);
-  box-shadow: 0 6px 22px oklch(0 0 0 / 0.45); color: oklch(0.93 0.015 90);
-  font-family: "B612", system-ui, sans-serif; transition: opacity 0.4s ease, transform 0.4s ease; }
-.night-card .nc-kicker { font: 700 10px/1 "Gabarito", system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.6; }
-.night-card .nc-name { margin-top: 5px; font: 800 17px/1.1 "Gabarito", system-ui, sans-serif; }
-.night-card .nc-hint { margin-top: 6px; font-size: 12px; line-height: 1.35; opacity: 0.78; }
-.night-card.folded .nc-hint { display: none; }
-.night-card .nc-stamp { position: absolute; right: 8px; bottom: 6px; padding: 2px 6px; border: 2px solid oklch(0.72 0.17 30);
-  border-radius: 3px; color: oklch(0.72 0.17 30); font: 800 12px/1 "Gabarito", system-ui, sans-serif; letter-spacing: 0.12em;
-  text-transform: uppercase; transform: rotate(-9deg) scale(1.6); opacity: 0; transition: opacity 0.35s ease, transform 0.35s ease; }
-.night-card.served .nc-stamp { opacity: 0.92; transform: rotate(-9deg) scale(1); }
-@media (prefers-reduced-motion: reduce) { .night-card, .night-card .nc-stamp { transition: none; } }
+.night { position: absolute; top: 16px; left: 18px; z-index: 3; max-width: min(52vw, 300px);
+  color: oklch(0.96 0.008 275); user-select: none; pointer-events: none;
+  --nt-ink: oklch(0.05 0.01 275); --nt-acc: oklch(0.62 0.2 35); }
+.night :is(.nt-kick, .nt-name) { -webkit-text-stroke: 3.5px var(--nt-ink); paint-order: stroke fill; }
+.night .nt-kick { font: 800 11px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.72; }
+.night .nt-kick b { font-weight: 800; color: var(--nt-acc); }
+.night .nt-name { margin-top: 6px; font: 800 22px/1.05 "Gabarito", system-ui, sans-serif; pointer-events: auto; cursor: pointer; transition: color 0.5s ease; }
+.night .nt-hint { margin-top: 6px; font: 400 12px/1.35 "B612", system-ui, sans-serif; opacity: 0.8;
+  text-shadow: 0 0 3px var(--nt-ink), 0 1px 2px oklch(0.05 0.01 275 / 0.9); transition: opacity 0.6s ease; }
+.night.quiet .nt-hint { opacity: 0; }
+.night.served .nt-name { color: var(--nt-acc); }
+.night.flash .nt-name { color: oklch(1 0 0); transition: none; }
+@media (prefers-reduced-motion: reduce) { .night .nt-name, .night .nt-hint { transition: none; } }
 `;
 
 export function createNightCard(stage: HTMLElement, recipe: Recipe, served: boolean) {
-  if (!document.getElementById('night-card-css')) {
+  if (!document.getElementById('night-css')) {
     const st = document.createElement('style');
-    st.id = 'night-card-css';
+    st.id = 'night-css';
     st.textContent = CSS;
     document.head.append(st);
   }
   const el = document.createElement('div');
-  el.className = 'night-card' + (served ? ' served' : '');
+  el.className = 'night' + (served ? ' served' : '');
   el.setAttribute('role', 'note');
   el.setAttribute('aria-label', `Soup of the Night: ${recipe.name}. ${recipe.hint}`);
-  el.innerHTML = '<div class="nc-kicker">Soup of the Night</div><div class="nc-name"></div><div class="nc-hint"></div><div class="nc-stamp">Served</div>';
-  (el.querySelector('.nc-name') as HTMLElement).textContent = recipe.name;
-  (el.querySelector('.nc-hint') as HTMLElement).textContent = recipe.hint;
-  // A tap folds it to its name; another opens it again.
-  el.addEventListener('pointerdown', e => e.stopPropagation());
-  el.addEventListener('click', e => { e.stopPropagation(); el.classList.toggle('folded'); });
+  el.innerHTML = '<div class="nt-kick">Tonight</div><div class="nt-name"></div><div class="nt-hint"></div>';
+  const kick = el.querySelector('.nt-kick') as HTMLElement;
+  (el.querySelector('.nt-name') as HTMLElement).textContent = recipe.name;
+  (el.querySelector('.nt-hint') as HTMLElement).textContent = recipe.hint;
+  const mark = () => { kick.innerHTML = 'Tonight · <b>served</b>'; };
+  if (served) mark();
+  // The toy's ink comes from the Signal bar, once it stands.
+  const ink = () => {
+    const v = getComputedStyle(document.querySelector('.sg-ui') ?? document.documentElement).getPropertyValue('--acc-ink').trim();
+    if (v) el.style.setProperty('--nt-acc', v);
+  };
+  requestAnimationFrame(ink);
+  // The hint rests after 8 s; a tap on the name shows it again.
+  let quietAt = 0;
+  const show = () => { el.classList.remove('quiet'); clearTimeout(quietAt); quietAt = setTimeout(() => el.classList.add('quiet'), 8000) as unknown as number; };
+  const name = el.querySelector('.nt-name') as HTMLElement;
+  name.addEventListener('pointerdown', e => e.stopPropagation());
+  name.addEventListener('click', e => { e.stopPropagation(); show(); });
   stage.append(el);
+  show();
   return {
-    stamp() { el.classList.add('served'); },
+    // The soup is made: a white flash, then the name holds the toy's ink.
+    stamp() {
+      ink();
+      mark();
+      el.classList.add('flash', 'served');
+      setTimeout(() => el.classList.remove('flash'), 180);
+      show();
+    },
   };
 }
