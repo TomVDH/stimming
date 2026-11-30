@@ -5,7 +5,29 @@
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const root = document.documentElement;
 const esc = (/** @type {unknown} */ s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] || c);
-const LINE = 'Musings are always around the corner somewhere....';
+// A toy with no copy shows one of these; a new one each time the annex opens.
+const LINES = [
+  'Musings are always around the corner somewhere....',
+  'A little backstory is on its way. It took the scenic route.',
+  'Words will live here. Sometimes soon. But not yet.',
+  'The musings are still putting their shoes on.',
+  'There is a story behind this one. It is behind schedule too.',
+  'Musings arrive when they arrive. Today they did not.',
+  'A backstory was seen in the area. It did not stop.',
+  'This space is saved for a thought that is not finished.',
+  'Soon, a few lines about how this came to be. Soon is a wide word.',
+  'The musings are in the post.',
+  'Somebody meant to write something here. Somebody still means to.',
+  'A small history will turn up here, unannounced, one of these days.',
+  'Nothing to read yet. Plenty to press, up there.',
+  'The backstory is being remembered as we speak.',
+  'Musings pending. Do not hold your breath; do go and play.',
+  'One day this page will say how it all started. Not this day.',
+  'The story is short. Writing it down takes longer.',
+  'Thoughts were had. They have not been written down.',
+  'A few words are due here. They are fashionably late.',
+  'Come back sometime. The musings may have landed. Or not.',
+];
 // One film frame at 30 frames a second.
 const FRAME = 1000 / 30;
 
@@ -48,6 +70,7 @@ export function mountAnnex(id, toy, home) {
   const emblem = toy.emblem ? new URL(`../${toy.emblem}`, import.meta.url).href : '';
   const name = toy.name || id;
 
+  let at = Math.floor(Math.random() * LINES.length);
   about.innerHTML = `<div class="ax-col">
     <header class="ax-title">
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
@@ -58,7 +81,7 @@ export function mountAnnex(id, toy, home) {
         ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
       </div>
     </header>
-    <section class="ax-empty"><p>${LINE}</p></section>
+    <section class="ax-empty"><p>${LINES[at]}</p></section>
     <footer class="ax-foot">
       <button class="ax-play" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>Back to ${esc(name)}</button>
       <div class="ax-credit">
@@ -305,6 +328,12 @@ export function mountAnnex(id, toy, home) {
   /** Shows the annex. With `play`, the emblem sharpens first and the title lands. @param {boolean} play */
   const open = play => {
     read = true;
+    if (play) {
+      // A new line each time the annex opens, never the same twice in a row.
+      at = (at + 1 + Math.floor(Math.random() * (LINES.length - 1))) % LINES.length;
+      const line = about.querySelector('.ax-empty p');
+      if (line) line.textContent = LINES[at];
+    }
     const show = () => {
       root.classList.add('ax-read');
       root.classList.toggle('ax-play', play);
