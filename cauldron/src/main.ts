@@ -19,6 +19,12 @@ import { createDrain } from './sim/drain.ts';
 import { createInput } from './input.ts';
 import { labLin } from './color.ts';
 
+import { runGallery } from './gallery.ts';
+
+if (new URLSearchParams(location.search).has('things')) await runGallery(document.getElementById('view') as HTMLCanvasElement);
+else await runToy();
+
+async function runToy() {
 // The bar's handlers bind once the scene stands.
 const H = { add() {}, clear() {}, reset() {}, onHeat(_v: number) {}, pick: 'mix', heat: HEAT0 };
 const ui = createBar({ add: () => H.add(), clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; H.onHeat(v); } });
@@ -121,4 +127,5 @@ try {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.
   console.error(err);
   document.querySelector<HTMLElement>('.stage--cauldron .fail')?.removeAttribute('hidden');
+}
 }
