@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T06:48:58Z
+updated_at: 2026-11-30T06:52:53Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -99,3 +99,8 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [ ] Low-rises: 0 of 15
 - [ ] Works: 0 of 15
 - [x] Tom: yes on the model list (2026-11-29: "Yes, build the list"); one kind a turn
+
+## Split (Tom, 2026-11-29: "stream off the geometry making (cityscape etc) to a subsession -- and keep this chat focused on the tarp wrap shader and look -- from up close -- and LOD for distant -- or potentially HUGE facades of buildings covered")
+
+- [x] Session tarpwrap-city owns models.js, rigs.js, lab.html, city.js: the model set (mid-rises, giants, low-rises, works still to reach 15) and the new skyline
+- [ ] This bean keeps: the tarp close up (shader, cloth detail), a distant LOD of the tarp, a tarp on huge facades
