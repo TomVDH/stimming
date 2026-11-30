@@ -4,6 +4,14 @@
 // Full URLs match the shared importmap, so each library loads once.
 // The visitor's reduced motion choice applies before any other module reads motion.
 import './motion.js';
+// Every audio context the page makes is kept in a list, so the annex can silence the toy.
+{
+  const w = /** @type {any} */ (window), AC = w.AudioContext;
+  if (AC && !w.__stimAudio) {
+    w.__stimAudio = new Set();
+    w.AudioContext = class extends AC { constructor(/** @type {any[]} */ ...a) { super(...a); w.__stimAudio.add(this); } };
+  }
+}
 import { converter, toGamut, formatRgb } from 'https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm';
 // The intro shows the load; stage() reports it. A page imports the intro by this same address.
 import { progress, loadNote } from './intro.js';

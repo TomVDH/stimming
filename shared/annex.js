@@ -5,6 +5,9 @@
 import { motionToggle } from './motion.js';
 import { techHTML, TAG_NAME } from './access.js';
 
+// The annex keeps the browser's own frame calls: while the toy is held, the page's are stopped.
+const raf = window.requestAnimationFrame.bind(window);
+const caf = window.cancelAnimationFrame.bind(window);
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const root = document.documentElement;
 const esc = (/** @type {unknown} */ s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] || c);
@@ -341,7 +344,7 @@ export function mountAnnex(id, toy, home) {
     const morph = (/** @type {typeof marks[number]} */ m, delay = 0) => {
       m.at = (m.at + 1 + Math.floor(Math.random() * (SHAPES.length - 2))) % SHAPES.length;
       const from = m.now.slice(), to = SHAPES[m.at];
-      cancelAnimationFrame(m.raf);
+      caf(m.raf);
       if (RM.matches) { m.now = to.slice(); m.p.setAttribute('d', path(m.now)); return; }
       const t0 = performance.now() + delay;
       const step = (/** @type {number} */ t) => {
@@ -349,9 +352,9 @@ export function mountAnnex(id, toy, home) {
         m.now = from.map((q, i) => q + (to[i] - q) * e);
         m.p.setAttribute('d', path(m.now));
         // The loop stops when the shape has arrived: no work at rest.
-        if (k < 1) m.raf = requestAnimationFrame(step);
+        if (k < 1) m.raf = raf(step);
       };
-      m.raf = requestAnimationFrame(step);
+      m.raf = raf(step);
     };
     // It morphs when the pointer comes, and again every 0.9 s while the pointer stays.
     let turn = 0;
@@ -631,13 +634,13 @@ export function mountAnnex(id, toy, home) {
         ptr.y += (want.y - ptr.y) * (1 - Math.exp(-dt * 4));
         paint();
         // The loop stops when the field rests, the annex closes or the tab hides.
-        if ((awake || stir > 0.01) && read && !gone && !document.hidden) requestAnimationFrame(step);
+        if ((awake || stir > 0.01) && read && !gone && !document.hidden) raf(step);
         else running = false;
       };
       const wake = () => {
         if (gone || RM.matches || !read) return;
         until = performance.now() + TAIL;
-        if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+        if (!running) { running = true; last = performance.now(); raf(step); }
       };
       about.addEventListener('pointermove', e => {
         const r = canvas.getBoundingClientRect();
@@ -665,6 +668,7 @@ export function mountAnnex(id, toy, home) {
       if (line) line.textContent = LINES[at];
     }
     const show = () => {
+      hold();
       root.classList.add('ax-read');
       root.classList.toggle('ax-play', play);
       startCloud();
@@ -683,6 +687,32 @@ export function mountAnnex(id, toy, home) {
     ];
   };
 
+  // The toy is held while the annex is open: its frames stop, its sound stops, and a blur covers the stage.
+  // A click on the stage loads the toy again, at the top, with no intro (Tom, 2026-11-30).
+  const stage = /** @type {HTMLElement | null} */ (document.querySelector('.stage'));
+  let held = false;
+  const hold = () => {
+    if (held || !stage) return;
+    held = true;
+    // A frame the toy asks for from now on waits; nothing resumes it, as the wake is a reload.
+    window.requestAnimationFrame = () => 0;
+    /** @type {any} */ (window).__stimAudio?.forEach((/** @type {AudioContext} */ c) => c.suspend?.().catch?.(() => {}));
+    document.querySelectorAll('audio, video').forEach(m => /** @type {HTMLMediaElement} */ (m).pause());
+    const veil = document.createElement('button');
+    veil.type = 'button';
+    veil.className = 'ax-veil';
+    veil.setAttribute('aria-label', `Play ${name} again`);
+    veil.innerHTML = '<span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span>';
+    veil.addEventListener('click', () => {
+      try { sessionStorage.setItem('stimming.wake', location.pathname); } catch { /* storage is optional */ }
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      scrollTo(0, 0);
+      location.reload();
+    });
+    stage.append(veil);
+    root.classList.add('ax-held');
+  };
+
   const close = () => {
     read = false;
     once = false;
@@ -695,7 +725,8 @@ export function mountAnnex(id, toy, home) {
   const drive = () => {
     ticking = false;
     const p = Math.min(1, Math.max(0, scrollY / travel));
-    if (RM.matches) { lastP = p; return; }
+    // With reduced motion there is no wave; the toy is held once its stage has left the screen.
+    if (RM.matches) { lastP = p; if (p >= 1) hold(); return; }
     if (p >= 1 && !read) open(lastP >= 0 && lastP < 1);
     // The transition plays once for each page load; after that the page scrolls plainly both ways (Tom, 2026-11-30).
     else if (p < 1 && read && !once) close();
@@ -705,7 +736,7 @@ export function mountAnnex(id, toy, home) {
   };
 
   addEventListener('scroll', () => {
-    if (!ticking) { ticking = true; requestAnimationFrame(drive); }
+    if (!ticking) { ticking = true; raf(drive); }
   }, { passive: true });
 
   // The bar's About key walks the page down at a steady pace, so the wave runs its full course (Tom, 2026-11-30).
@@ -721,20 +752,20 @@ export function mountAnnex(id, toy, home) {
       const head = /** @type {HTMLElement | null} */ (about.querySelector('h1'));
       if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
     };
-    cancelAnimationFrame(walk);
+    caf(walk);
     if (RM.matches || from >= end) { scrollTo(0, Math.max(from, end)); land(); return; }
     // About 1.4 s for a full screen of travel, eased at both ends.
     const ms = 1400 * Math.min(1, (end - from) / Math.max(1, travel)), t0 = performance.now();
     const step = (/** @type {number} */ t) => {
       const k = Math.min(1, (t - t0) / ms), e2 = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       scrollTo(0, from + (end - from) * e2);
-      if (k < 1) walk = requestAnimationFrame(step);
+      if (k < 1) walk = raf(step);
       else land();
     };
-    walk = requestAnimationFrame(step);
+    walk = raf(step);
   }, true);
   // A wheel or a touch during the walk hands the page back to the visitor.
-  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, () => cancelAnimationFrame(walk), { passive: true });
+  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, () => caf(walk), { passive: true });
   let sizeTimer = 0;
   const resize = () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => { measure(); drive(); }, 120); };
   addEventListener('resize', resize);

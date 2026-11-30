@@ -21,6 +21,15 @@
 /* The stage holds its place while the wave runs over it. */
 .stim-annex:not(.ax-rm, .ax-read) main { position: sticky; top: var(--ax-top, 8px); }
 
+/* The held toy: a blur over the stage, no darkening, and one Play control in the bar's voice. */
+.ax-veil { appearance: none; position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ax-veil span { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 13px; font: 800 14px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg); -webkit-text-stroke: 3.5px oklch(0.1 0.012 275); paint-order: stroke fill; }
+.ax-veil svg { width: 10px; height: 10px; fill: currentColor; }
+.ax-veil:is(:hover, :focus-visible) span { background: linear-gradient(#fff, #fff) 0 50% / 100% calc(100% - 12px) no-repeat; color: var(--bg); -webkit-text-stroke: 0; }
+.ax-veil:focus-visible { outline: none; }
+/* Over the held stage the bar has nothing to drive. */
+.ax-held .stage .sg-ui { visibility: hidden; }
+
 /* Flash wave: square tiles over the whole window. */
 .ax-wave { position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; pointer-events: none; }
 :is(.ax-rm, .ax-read) .ax-wave { display: none; }
