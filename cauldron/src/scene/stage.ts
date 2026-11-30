@@ -73,3 +73,16 @@ export function fitCamera(w: number, h: number, el = 50): Fit {
 }
 
 export const TARGET = TGT;
+
+// The tip turns the pot about the line through its two front feet.
+export const PIVOT: Vec3 = [0, POT.GROUND + 0.04 - POT.LEG_R, 0.97 * Math.sin(0.5236)];
+// A pot point tipped by angle a toward the viewer (+z).
+export function tipPoint(p: Vec3, a: number): Vec3 {
+  const y = p[1] - PIVOT[1], z = p[2] - PIVOT[2], c = Math.cos(a), s = Math.sin(a);
+  return [p[0], PIVOT[1] + y * c - z * s, PIVOT[2] + y * s + z * c];
+}
+// The tipped pot: how far the belly's centre moved, and the front lip, where the soup leaves.
+export function tipFrame(a: number) {
+  const c = tipPoint([0, POT.BCY, 0], a);
+  return { shift: [c[0], c[1] - POT.BCY, c[2]] as Vec3, lip: tipPoint([0, POT.RY + POT.RT * 0.6, POT.RR], a) };
+}

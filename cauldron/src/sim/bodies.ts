@@ -26,7 +26,7 @@ export type Body = {
   x: number; z: number; y: number; vx: number; vz: number; vy: number; bob: number;
   yaw: number; yawV: number; pitch: number; pitchV: number; roll: number; rollV: number;
   scale: number; cook: number; seed: number; pend: number; gone: number; sink: number; rad: number; age: number;
-  fly: { t: number; dur: number; start: number[]; end: number[]; ax: number[]; spin: number; arc?: number } | null;
+  fly: { t: number; dur: number; start: number[]; end: number[]; ax: number[]; spin: number; arc?: number; spill?: boolean } | null;
   tumble: Quat | null; grow?: number; split?: boolean; dunk?: number; wx?: number; wz?: number;
   // Free fields for a kind's own behaviour.
   [k: string]: unknown;
@@ -85,6 +85,12 @@ export function createBodies(acts: Record<string, Act> = {}) {
       list.push(b);
       api.trim();
       return b;
+    },
+    // The tip spills a thing over the front lip: it tumbles down to end, in soup-frame world units.
+    spill(b: Body, end: number[]) {
+      const a = [rand(-1, 1), rand(-1, 1), rand(-1, 1)], l = Math.hypot(a[0], a[1], a[2]) || 1;
+      b.fly = { t: 0, dur: 0.7, start: [b.wx ?? 0, b.y, b.wz ?? 0], end, ax: a.map(v => v / l), spin: rand(3, 6), arc: 0.2, spill: true };
+      b.held = null;
     },
     // A spot clear of other things.
     freeSpot(): [number, number] {
@@ -145,12 +151,13 @@ export function createBodies(acts: Record<string, Act> = {}) {
           f.t += dt / f.dur;
           if (f.t < 0) continue;
           const t = Math.min(1, f.t);
-          const end = [b.x * rs, w.surfY(b.x * rs, b.z * rs) + K.float, b.z * rs];
+          // A spilled thing falls to its own end; a thrown one lands on the soup.
+          const end = f.spill ? f.end : [b.x * rs, w.surfY(b.x * rs, b.z * rs) + K.float, b.z * rs];
           b.wx = lerp(f.start[0], end[0], t);
           b.wz = lerp(f.start[2], end[2], t);
           b.y = lerp(f.start[1], end[1], t) + (f.arc ?? 1.1) * t * (1 - t);
           b.tumble = qaxis(f.ax[0], f.ax[1], f.ax[2], f.spin * (1 - t) * (1 - t));
-          if (t >= 1) { b.fly = null; b.tumble = null; if (!K.air) api.splash(b, w); }
+          if (t >= 1) { const sp = f.spill; b.fly = null; b.tumble = null; if (sp) { list.splice(i, 1); continue; } if (!K.air) api.splash(b, w); }
           continue;
         }
         // A hopping or lifted thing takes its own step, not the float.

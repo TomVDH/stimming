@@ -11,7 +11,7 @@ import { createPours, LIQ } from './sim/pour.ts';
 import { makeBody, type Body } from './sim/bodies.ts';
 import { KIND } from './things/kinds.ts';
 import { lab as labOf } from './sim/tint.ts';
-import { Color, LinearSRGBColorSpace, Vector3 } from 'three/webgpu';
+import { Color, Group, LinearSRGBColorSpace, Vector3 } from 'three/webgpu';
 import { createFx } from './scene/fx.ts';
 import { createSpatter } from './scene/spatter.ts';
 import { createShadows } from './scene/shadows.ts';
@@ -21,7 +21,7 @@ import { createNightCard } from './ui/night-card.ts';
 import { createSteam } from './scene/steam.ts';
 import { createBoil, burst } from './sim/boil.ts';
 import { createBubbles } from './scene/bubbles.ts';
-import { soupR } from './scene/stage.ts';
+import { soupR, tipFrame, POT } from './scene/stage.ts';
 import { createView } from './view.ts';
 import { createPot } from './scene/pot.ts';
 import { createRoom } from './scene/room.ts';
@@ -32,6 +32,8 @@ import { createRipples, type Imp } from './scene/ripples.ts';
 import { createFluid } from './sim/fluid.ts';
 import { createTint, BROTH } from './sim/tint.ts';
 import { createDrain } from './sim/drain.ts';
+import { createTip, TIP } from './sim/tip.ts';
+import { createStream } from './scene/stream.ts';
 import { createInput } from './input.ts';
 import { labLin } from './color.ts';
 
@@ -52,14 +54,24 @@ const ui = createBar({ down: () => H.down(), up: () => H.up(), clear: () => H.cl
 try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement);
   const pot = createPot();
-  const room = createRoom(view.scene); view.scene.add(room, pot.group);
+  const room = createRoom(view.scene);
+  // The tip turns the pot about its front feet; the soup and its things move with the belly's centre.
+  const potPivot = new Group(), soupFrame = new Group();
+  potPivot.position.set(0, POT.GROUND + 0.04 - POT.LEG_R, 0.97 * Math.sin(0.5236));
+  pot.group.position.copy(potPivot.position).negate();
+  potPivot.add(pot.group);
+  view.scene.add(room, potPivot, soupFrame);
   // PBR surfaces mirror today's room.
   await bakeEnv(view.renderer, view.scene);
   const fire = createFire(view.renderer);
   pot.setFire(fire.solver.dye(), fire.light().r, H.heat);
   view.scene.add(fire.mesh);
   const fireLight = view.scene.getObjectByName('fireLight') as import('three/webgpu').PointLight;
-  const fluid = createFluid(), tint = createTint(), drain = createDrain();
+  const fluid = createFluid(), tint = createTint(), drain = createDrain(), tip = createTip(), stream = createStream();
+  view.scene.add(stream.mesh);
+  let tipMin = 0, douse = 0;
+  // The pot is busy throwing out: drained or tipped.
+  const out = () => drain.active || tip.active;
   const dye = createDye(view.renderer), ripples = createRipples(view.renderer);
   await fire.compile();
   await dye.compile();
@@ -67,7 +79,7 @@ try {
   dye.fill();
   ripples.clear();
   const soup = createSoup(dye, ripples);
-  view.scene.add(soup.mesh);
+  soupFrame.add(soup.mesh);
 
   // The soup each frame: the hand stirs, the flow moves, the colour and the waves follow.
   const imps: Imp[] = [];
@@ -102,7 +114,7 @@ try {
     camPos: () => [view.camera.position.x, view.camera.position.y, view.camera.position.z],
     grid: () => ({ u: fluid.fu, v: fluid.fv, mask: fluid.mask }),
   });
-  const bodies = createBodies(acts), views = createThingViews(view.scene);
+  const bodies = createBodies(acts), views = createThingViews(soupFrame);
   // The surface under a world point, as surfY in index.html: the level, the stir's dip and funnel,
   // the moons' tilt and the hole's dip. The soup's mesh uses the same terms.
   const surfAt = (x: number, z: number) => {
@@ -135,7 +147,7 @@ try {
   };
   const TOSS = { dur: 0.95, arc: 1.7 };
   const throwAt = (x: number, z: number, toss = false) => {
-    if (drain.active) return;
+    if (out()) return;
     if (LIQ[H.pick]) { pours.start(H.pick, x, z, null, pourWorld()); wake(); return; }
     const kind = H.pick === 'mix' ? ORDER[next] : H.pick;
     if (H.pick === 'mix') next = (next + 1) % ORDER.length;
@@ -173,7 +185,7 @@ try {
     sound?.plopSound(b);
   };
   input = createInput(view.renderer.domElement, view.camera, {
-    fluid, tint, imps, level: () => level, draining: () => drain.active, reduced, thingAt, tap, throwAt,
+    fluid, tint, imps, level: () => level, draining: () => out(), reduced, thingAt, tap, throwAt,
     pour: (x, z, held) => (LIQ[H.pick] ? pours.start(H.pick, x, z, held, pourWorld()) : null),
     drop: (x, y, z, vx, vy, vz, r) => fx.drop(x, y, z, vx, vy, vz, r),
     clink: (f, x) => sound?.clinkSound(f, x),
@@ -188,7 +200,13 @@ try {
     tint.emit({ x: -0.3, z: 0.12, r: 0.3, mass: 0.12, tint: KIND.carrot.tint, type: 0 });
     tint.emit({ x: 0.32, z: -0.22, r: 0.3, mass: 0.08, tint: KIND.onion.tint, type: 0 });
   };
-  const throwOut = () => { if (!drain.active) { input?.lift(); drain.start(); fluid.spinUp(2.2); sound?.drainSound(); } };
+  // Throw out tips the pot; reduced motion keeps the quiet drain.
+  const throwOut = () => {
+    if (out()) return;
+    input?.lift();
+    if (reduced()) { drain.start(); fluid.spinUp(2.2); sound?.drainSound(); return; }
+    tipMin = 0; tip.start(); sound?.tipSound();
+  };
   // Ingredients: a press tosses one; held, one more every quarter second.
   const toss = () => { const [x, z] = bodies.freeSpot(); throwAt(x, z, true); };
   let tossTimer = 0;
@@ -197,7 +215,7 @@ try {
   H.clear = throwOut;
   // Reset: the opening pot, fresh broth, the heat at its start, Any picked, the odd things undone.
   H.reset = () => {
-    drain.cancel();
+    drain.cancel(); tip.cancel(); tipMin = 0; douse = 0;
     level = 0;
     fluid.clear(); dye.fill(); ripples.clear(); tint.reset(); pours.clear(); fx.clear(); spatter.clear(); boil.clear();
     acts.reset();
@@ -215,7 +233,8 @@ try {
   // The boil: plumes that wander, bubbles that rise and burst; and the steam over it all.
   const boil = createBoil(), bubbles = createBubbles(), steam = createSteam();
   const shadows = createShadows();
-  view.scene.add(bubbles.mesh, steam.mesh, shadows.mesh);
+  view.scene.add(steam.mesh);
+  soupFrame.add(bubbles.mesh, shadows.mesh);
   world.plumes = boil.plumes;
   // Soup of the Night: tonight's recipe, its card, and whether it is made already.
   const today = dayKey(new Date()), NIGHT_KEY = 'cauldron.night';
@@ -231,7 +250,7 @@ try {
   // A hidden page rests its sound.
   view.onShow(on => { if (!on) sound?.kit?.rest?.(() => true); });
   // Busy: a hand at work, a drain, a recent splash, a pour, a thing in the air, a hole, a flash, a spin.
-  const busy = () => !!input?.busy || drain.active || time - splashAt < 1.5 || pours.list.length > 0 || fx.busy
+  const busy = () => !!input?.busy || out() || time - splashAt < 1.5 || pours.list.length > 0 || fx.busy
     || bodies.list.some(b => b.fly || b.hop || b.lev || b.K.air || b.kind === 'hole') || !!odd.frost || Math.abs(fluid.omega) > 0.08 || fluid.energy > 0.004;
   view.setGate(busy);
 
@@ -239,15 +258,33 @@ try {
     // A slow clock slows the whole pot.
     const dt = dt0 * odd.pace;
     time += dt;
-    fire.setHeat(H.heat);
+    // Soup on the coals damps the flames for a moment.
+    fire.setHeat(H.heat * (1 - 0.65 * douse));
     fire.step(dt);
     fireLight.color.copy(fire.light());
     view.post?.setFlick(fire.light().r);
     pot.setFire(fire.solver.dye(), fire.light().r, H.heat);
     room.setFire(fire.solver.dye(), fire.light().r);
     // The drain runs the level down, refills fresh broth, and runs it back up.
-    const d = drain.step(dt);
-    level = d.level;
+    const ts = tip.step(dt), dr = drain.step(dt), tf = tipFrame(ts.angle);
+    potPivot.rotation.x = ts.angle;
+    soupFrame.position.set(...tf.shift);
+    let d = dr;
+    if (ts.active) {
+      // Tipped, the soup stands no higher than the front lip; the rest pours out.
+      if (ts.angle === 0 && ts.down === 0) level = ts.level;
+      else { tipMin = Math.min(tipMin, ts.level, tf.lip[1] - 0.03 - tf.shift[1]); level = tipMin; }
+      d = { level, refill: ts.refill, active: true, down: 0 };
+      // Things slide to the front and go over the lip with the soup.
+      const lean = ts.angle / TIP.angle;
+      for (const b of bodies.list) {
+        if (b.fly || b.hop || b.lev) continue;
+        b.vz += dt * 3 * lean;
+        if (lean > 0.6 && b.z > 0.7 && ts.pour > 0.2) bodies.spill(b, [(b.wx ?? 0) * 0.6, POT.GROUND + 0.15 - tf.shift[1], tf.lip[2] + 0.8 + rand(0, 0.4) - tf.shift[2]]);
+      }
+      if (ts.clank) { sound?.clankSound(); imps.push([0, 0.6, 0.3, -0.01]); }
+    } else level = dr.level;
+    douse = Math.max(douse - dt * 0.5, ts.pour);
     if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); pours.clear(); boil.clear(); bodies.list.length = 0; sound?.fillSound(); }
     // Things sink and fade while the soup runs out.
     if (d.down > 0) for (const b of bodies.list) if (!b.fly) { b.sink += dt * 0.12 * d.down; b.gone = Math.max(b.gone, Math.min(1, Math.max(0, (d.down - 0.5) * 2)) * 0.99 + 1e-3); }
@@ -337,10 +374,17 @@ try {
     });
     spatter.step(dt);
     pot.setSpats(spatter.list);
-    pot.setSoup(level, soupLin);
+    pot.setSoup(level + tf.shift[1], soupLin);
+    stream.update(tf.lip, ts.pour, time, soupLin);
+    // The pour hits the coals: splashes and steam.
+    if (ts.pour > 0.2 && !reduced()) {
+      const e = stream.end;
+      if (Math.random() < dt * 40) fx.drop(e[0] + rand(-0.1, 0.1), e[1] + 0.05, e[2] + rand(-0.1, 0.1), rand(-0.7, 0.7), rand(0.8, 2), rand(-0.2, 0.8), rand(0.012, 0.022));
+      if (Math.random() < dt * 10) steam.puff(rand(-0.4, 0.4), rand(0.55, 0.9), 0.45);
+    }
   });
   // The QA hook: the console reads the view, the fire and the soup from here.
-  (window as unknown as { __cauldron: unknown }).__cauldron = { ...view, fire, soup: { fluid, tint, dye, ripples, drain, throwOut }, bodies, views, throwAt, reset: () => H.reset(),
+  (window as unknown as { __cauldron: unknown }).__cauldron = { ...view, fire, soup: { fluid, tint, dye, ripples, drain, tip, throwOut }, bodies, views, throwAt, reset: () => H.reset(),
     // QA: tonight's recipe, and the reveal played without saving.
     night, playReveal: () => { reveal = 0; card.stamp(); } };
   let shown = false;

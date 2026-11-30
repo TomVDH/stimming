@@ -1,7 +1,7 @@
 // The things on screen: one model per body, loaded the first time its kind is needed.
 // Each frame a body's pose, size and cooking go onto its model.
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
-import { Group, Vector3, type Object3D, type Scene } from 'three/webgpu';
+import { Group, Vector3, type Object3D } from 'three/webgpu';
 import { uniform, positionWorld, materialColor, materialRoughness, mix, max, exp, smoothstep } from 'three/tsl';
 import type { Bodies } from '../sim/bodies.ts';
 import type { Model, ThingModule } from '../things/types.ts';
@@ -32,7 +32,7 @@ function coat(root: Object3D, k: number) {
   });
 }
 
-export function createThingViews(scene: Scene) {
+export function createThingViews(scene: Object3D) {
   const mods = new Map<string, Promise<ThingModule | null>>();
   const views = new Map<number, { holder: Group; model: Model | null }>();
   const kindOf = (kind: string) => {

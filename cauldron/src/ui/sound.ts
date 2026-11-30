@@ -341,6 +341,24 @@ export function createSound(ctx) {
     for (let i = 0; i < 9; i++) blop(ac, at + i * 0.14 + Math.random() * 0.04, { f: 320 - i * 22, rise: 1.4, dur: 0.12, level: 0.16, pan: rand(-0.2, 0.2) });
     burst(ac, at + 1.25, { f: 900, q: 1.5, dur: 0.35, level: 0.1 });
   }
+  // The tip: the soup slops out and hits the coals: a heavy pour under a long hiss.
+  function tipSound() {
+    const ac = kit.live();
+    if (!ac || !kit.noise) return;
+    const at = ac.currentTime + 0.35;
+    burst(ac, at, { f: 420, type: 'lowpass', q: 0.7, dur: 1.5, level: 0.12 });
+    for (let i = 0; i < 5; i++) blop(ac, at + i * 0.2 * jit(0.2), { f: 150, rise: 1.5, dur: 0.16, level: 0.1, pan: rand(-0.2, 0.2) });
+    burst(ac, at + 0.15, { f: 4200, q: 0.5, dur: 1.9, level: 0.06 });
+  }
+  // The pot lands back on its leg: a deep iron thud with a short ring.
+  function clankSound() {
+    const ac = kit.live();
+    if (!ac || !kit.noise) return;
+    const at = ac.currentTime + 0.004;
+    blop(ac, at, { f: 95, rise: 0.8, dur: 0.25, level: 0.2 });
+    blop(ac, at, { f: 410 * jit(0.04), rise: 1.01, dur: 0.6, level: 0.05, type: 'triangle' });
+    burst(ac, at, { f: 1400, q: 3, dur: 0.12, level: 0.06 });
+  }
   function fillSound() {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
@@ -375,6 +393,8 @@ export function createSound(ctx) {
     croak,
     rimSound,
     hissSound,
+    tipSound,
+    clankSound,
     zapSound,
     shriek,
     rainSound,
