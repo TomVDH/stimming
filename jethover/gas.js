@@ -250,6 +250,9 @@ export function createFire({
     coreHeat: uniform(0.0),
     // Jet hover: how fast the jet widens, in metres per metre.
     jetSpread: uniform(0.1),
+    // Jet hover: the box slides by this, so a tight box can follow its jet.
+    // The caller moves the volume meshes by the same amount.
+    origin: uniform(new THREE.Vector3()),
     // Jet hover: where coreSoot forms across the jet, in nozzle radii: full, gone.
     sootR: uniform(new THREE.Vector2(1.2, 2.6)),
     // Jet hover: where coreSoot forms, in metres down the jet: start, end.
@@ -302,7 +305,7 @@ export function createFire({
 
   const getVoxelCoord = id => uvec3(id.mod(GX), id.div(GX).mod(GY), id.div(GX * GY));
   const coordToUVW = coord => vec3(coord).add(0.5).div(vec3(GX, GY, GZ));
-  const toUVW = p => p.sub(vec3(CX, CY, CZ)).div(u.size).add(0.5);
+  const toUVW = p => p.sub(vec3(CX, CY, CZ)).sub(u.origin).div(u.size).add(0.5);
 
   /* ---------- fluid kernels ---------- */
   // Curl noise is computed once into a 3D texture.
@@ -395,7 +398,7 @@ export function createFire({
     newVel.addAssign(N.cross(wC.xyz).mul(u.vorticity.mul(CELL)).mul(where).mul(u.dt));
 
     // A moving source pushes wind through a sphere around it.
-    const worldPos = uvw.sub(0.5).mul(u.size).add(vec3(CX, CY, CZ));
+    const worldPos = uvw.sub(0.5).mul(u.size).add(vec3(CX, CY, CZ)).add(u.origin);
     const dist = worldPos.distance(u.sourcePosition);
     const blockRadius = float(sourceRadius);
     If(dist.lessThan(blockRadius), () => {
@@ -526,7 +529,7 @@ export function createFire({
     const nearestUVW = floor(prevPos.mul(gridDims)).add(0.5).div(gridDims);
     const age = dyeTexNode.sample(nearestUVW).level(0).b.add(u.dt).toVar();
     // Jet hover: hot jets heat their cores and smoke the floor; steam flashes off it.
-    const wp = uvw.sub(0.5).mul(u.size).add(vec3(CX, CY, CZ));
+    const wp = uvw.sub(0.5).mul(u.size).add(vec3(CX, CY, CZ)).add(u.origin);
     const floorY = float(CY - SY / 2);
     for (let j = 0; j < 3; j++) {
       const P = u.jetP[j], A = u.jetA[j].xyz, L = u.jetA[j].w, K = u.jetK[j];

@@ -164,10 +164,10 @@ scene.add(cone);
 const heatScene = new THREE.Scene();
 
 /* ---------- flame and soot from Fire's fluid ---------- */
-// One copy of Fire's gas round the jet: 12 x 11 x 6 m.
-// The drag keeps the nozzle 4 m from the box sides.
+// One copy of Fire's gas, tight round the jet: 5 x 11 x 5 m.
+// The box follows the nozzle sideways, so its cells stay small.
 // Resolution: cell size in metres and the volume's march steps.
-const RES = { low: [0.25, 32], med: [0.15, 44], high: [0.1, 56] };
+const RES = { low: [0.15, 36], med: [0.1, 48], high: [0.075, 60] };
 const volScene = new THREE.Scene();
 const sootLamp = new THREE.PointLight(0xff7a30, 6, 30, 2);
 volScene.add(sootLamp);
@@ -179,7 +179,7 @@ async function buildSoot(level) {
   const [cell, steps] = RES[level] || RES.med;
   building = true;
   if (gas) { volScene.remove(vol.mesh); heatScene.remove(vol.heatMesh); gas.dispose(); }
-  const size = [12, 11, 6];
+  const size = [5, 11, 5];
   gas = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: size.map(m => Math.round(m / cell)), size, center: [0, 5.5, 0], pressure: 8, emitMax: 1 });
   gu = gas.u;
   // No point emitter: its gas piles up at the nozzle.
@@ -224,6 +224,8 @@ function stepSoot(dt) {
   const n = U.noz.value, L = U.len.value, thr = U.thr.value;
   // The nozzle drives the jet through most of the flame; momentum carries it on.
   gu.jetP[0].value.copy(n);
+  gu.origin.value.set(n.x, 0, 0);
+  vol.mesh.position.x = vol.heatMesh.position.x = n.x;
   gu.jetA[0].value.set(0, -1, 0, Math.min(L * 0.8, n.y));
   // The Cone rows shape the gas: length, radius, spread, feather, stir, speed.
   // Past 24 m/s the gas skips cells in one step and breaks into puffs.

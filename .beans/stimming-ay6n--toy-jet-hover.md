@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-30T07:58:18Z
+updated_at: 2026-11-30T08:03:03Z
 parent: stimming-oh7b
 ---
 
@@ -91,3 +91,8 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 - [x] Bench: the Cone rows shape the fluid: Length, Nozzle radius, Spread, Tail feather, Brightness, Turbulence, Flow speed, Motion (Tom, 2026-11-30: "can we have the fluid shader follow the cone settings"). Diamonds acts on the drawn cone only.
 
 - [x] Bench: a Stage chooser, top right: 1 Wide soot, 4 Fire sim, 5 Fire sim + Cone rows (Tom, 2026-11-30: "allow me to select from them", "1 4 and 5"). Stages 1 and 4 are copies from git in jethover/stages/; remove them when Tom picks one.
+
+- [x] Bench: better resolution. A tight gas box (5 x 11 x 5 m) follows the nozzle sideways; cells 0.15, 0.1, 0.075 m (Tom, 2026-11-30: "can we get better resolution")
+- [ ] Bench: shock diamonds in the fluid flame (Tom, 2026-11-30: "also diamonds")
+- [ ] Bench: better translucency (Tom, 2026-11-30)
+- [ ] Toy: the stage 5 exhaust on the jet (Tom, 2026-11-30: "can we integrate it with the jet")
