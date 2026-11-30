@@ -122,7 +122,7 @@ With Camera cuts off, or reduced motion, the loaf hops in as before.
 | Stare-down | While the lever comes down, before the blades bite | The shot cuts back and forth each half second: the blade bank from below (`low`), and the loaf seen through the blades (`face`) |
 | Sliced card | After the slices fall open, 1.6 s | The same freeze: パン切断, "Bread sliced" |
 
-The card is a DOM element over the canvas. The Japanese uses system faces only (a heavy mincho where the device has one); no font is downloaded.
+The card is a DOM element over the canvas. Its slam moves in six steps at 24 a second, as the picture does (Tom: "on screen text is also at 24fps"). The Japanese uses system faces only (a heavy mincho where the device has one); no font is downloaded.
 The freeze grade is `uMono` in `film.js`. A bread asks for the cards with `cards`, and for the stare-down with `stare`, in `BREADS`.
 
 ### The film finish
