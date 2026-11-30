@@ -2,7 +2,7 @@
 import { onQuality, pixelRatio } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
-import { sea, seaU } from './sea/sea.ts';
+import { rollerHeight, sea, seaU } from './sea/sea.ts';
 
 // The point of view: bearing in degrees, distance, eye height, look-at height, lens.
 // The Dev sheet (?dev) edits these.
@@ -11,10 +11,13 @@ export type CamKey = keyof typeof CAM;
 // A narrow stage widens the lens, so the close rig still fits.
 const H_MIN = 40 * Math.PI / 180;
 let sway = 0;
+const BOB = 0.7;
 
 export function aim() {
   const a = (CAM.az + sway) * Math.PI / 180;
-  camera.position.set(Math.sin(a) * CAM.dist, CAM.y, Math.cos(a) * CAM.dist);
+  const x = Math.sin(a) * CAM.dist, z = Math.cos(a) * CAM.dist;
+  // The eye rides the rollers at part of their height, so the bob stays gentle.
+  camera.position.set(x, CAM.y + BOB * rollerHeight(x, z), z);
   camera.lookAt(0, CAM.ly, 0);
   // The ring mesh stays under the camera.
   sea.position.set(camera.position.x, 0, camera.position.z);

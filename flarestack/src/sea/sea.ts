@@ -40,6 +40,8 @@ vec3 disp(vec2 p, float f1, float f2) {
 }`;
 // Hero rollers: a few long-crested waves in one direction carry the sea's weight.
 // The FFT stays as surface detail on top.
+// Each roller: direction x and z, length in metres, relative height.
+const ROLLERS = [[0.939, 0.343, 260, 1], [0.892, 0.453, 190, 0.6], [0.982, 0.189, 140, 0.4], [0.825, 0.565, 95, 0.25]];
 const HERO = /* glsl */`
 uniform float uTime, uHero, uFft;
 // One roller: xy is its direction, z its length, w its relative height.
@@ -57,8 +59,7 @@ vec3 roller(vec2 p, vec4 w, float r) {
 }
 vec3 wave(vec2 p, float f1, float f2, float r) {
   return disp(p, f1, f2) * uFft
-    + roller(p, vec4(0.939, 0.343, 260.0, 1.0), r) + roller(p, vec4(0.892, 0.453, 190.0, 0.6), r)
-    + roller(p, vec4(0.982, 0.189, 140.0, 0.4), r) + roller(p, vec4(0.825, 0.565, 95.0, 0.25), r);
+    + ${ROLLERS.map(w => `roller(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
 }`;
 const VS = /* glsl */`
 varying vec3 vW;
@@ -160,6 +161,19 @@ export function setWeather(k: number) { weather = k; stale = true; }
 // Heavy water moves slower than real waves of the same size.
 const SLOW = 0.6;
 export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; }
+
+// The rollers' height at a point, for the camera; it matches roller() in the shader.
+export function rollerHeight(x: number, z: number) {
+  const t = seaU.uTime.value;
+  let h = 0;
+  for (const [dx, dz, len, rel] of ROLLERS) {
+    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
+    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
+    const along = 0.75 + 0.25 * Math.sin(k * 0.21 * (dx * z - dz * x) + len * 1.7);
+    h += seaU.uHero.value * rel * grp * along * Math.cos(k * run - om * t);
+  }
+  return h;
+}
 
 let fft: ReturnType<typeof createFFT> | null = null;
 // Runs the wave transform for this frame; call it before the scene draws.
