@@ -1,4 +1,5 @@
-// Tarp wrap: atmospheric props for the far city.
+// @ts-check
+// Megacity: atmospheric props for the far city.
 // Each one puts light or vapour into the air: beams, strobes, flames, steam.
 // A prop has a still body and a live part; `update(t)` moves the live part.
 import { Group, Mesh, CylinderGeometry, SphereGeometry, BoxGeometry, PlaneGeometry, ShaderMaterial, MeshBasicMaterial, Color, AdditiveBlending, DoubleSide } from 'three';
@@ -115,7 +116,7 @@ export function makeAtmos(keep, { kind = 'searchlights', paint = 0xc9c6bb, seed 
     mast(0, 0, 36, 1.1); drk.add(0, 37, 0, 3.4, 2, 3.4); con.add(0, 0.5, 0, 5, 1, 5);
     const p = pivot(0, 39, 0);
     lamp(p, 1.6, WHITE, 6, 0, 0, 0);
-    for (const [s, c] of [[1, WHITE], [-1, GREEN]]) { const q = pivot(0, 0, 0, p); q.rotation.z = s * (Math.PI / 2 - 0.06); beam(q, 900, 0.8, 32, c, 0.45); }
+    for (const [s, c] of /** @type {[number, number[]][]} */ ([[1, WHITE], [-1, GREEN]])) { const q = pivot(0, 0, 0, p); q.rotation.z = s * (Math.PI / 2 - 0.06); beam(q, 900, 0.8, 32, c, 0.45); }
     ticks.push(t => { p.rotation.y = t * 0.45; });
     H = 60; rad = 40; note = 'a rotating beacon · white and green · one turn in 14 s';
   } else if (kind === 'strobes') {

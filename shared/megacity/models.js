@@ -1,4 +1,5 @@
-// Tarp wrap: procedural models for the far city, at full detail.
+// @ts-check
+// Megacity: procedural models for the far city, at full detail.
 // The bench (lab.html) shows each one alone. Units are metres.
 import {
   Group, Mesh, InstancedMesh, CylinderGeometry, BoxGeometry, SphereGeometry, TorusGeometry,
@@ -7,7 +8,7 @@ import {
 
 const UP = new Vector3(0, 1, 0);
 
-// Collects round struts, then draws them as one instanced mesh.
+/** Collects round struts, then draws them as one instanced mesh. @param {(o: any) => any} keep */
 export function struts(keep) {
   const list = [];
   const add = (a, b, r) => list.push([a, b, r]);
@@ -17,7 +18,7 @@ export function struts(keep) {
     const im = new InstancedMesh(keep(new CylinderGeometry(1, 1, 1, 6, 1, false)), mat, list.length);
     const M = new Matrix4(), Q = new Quaternion(), A = new Vector3(), B = new Vector3(), D = new Vector3(), S = new Vector3();
     list.forEach(([a, b, r], i) => {
-      A.set(...a); B.set(...b);
+      A.fromArray(a); B.fromArray(b);
       D.subVectors(B, A);
       const len = D.length();
       Q.setFromUnitVectors(UP, D.normalize());
@@ -34,7 +35,7 @@ export function struts(keep) {
  * A saddle-jib tower crane.
  * `top` is the part that slews; turn it about y.
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.
- * @param {{ mast?: number, jib?: number, paint?: number, type?: string }} [o] Mast height, jib length, paint colour, and 'saddle' or 'luffing'.
+ * @param {{ mast?: number, jib?: number, paint?: number, type?: string, climbing?: boolean }} [o] Mast height, jib length, paint colour, the type ('saddle', 'luffing' or 'flattop'), and true for a crane in mid-climb.
  */
 export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb, type = 'saddle', climbing = false } = {}) {
   // A flat-top crane has no tower head: a deeper jib carries itself.
@@ -249,8 +250,13 @@ export const CRANES = {
   short: { label: 'Short', mast: 24, jib: 40 },
 };
 
-// Cranes round a block: up to three, each on its own side.
-// It returns the cranes; tie(c, f) gives a tie's two ends.
+/**
+ * Cranes round a block: up to three, each on its own side.
+ * @param {(o: any) => any} keep @param {import('three').Group} group The group that takes them.
+ * @param {number} n The count, 0 to 3. @param {number} W @param {number} D @param {number} H The block's width, depth and height.
+ * @param {{ paint?: number, luff?: boolean | number[], jib?: number, clear?: number }} [o] `luff` is true, or the cranes that luff; `clear` is the mast's height above the block.
+ * @returns {any[]} The cranes, each with its side and its place.
+ */
 export function siteCranes(keep, group, n, W, D, H, { paint, luff = false, jib = 62, clear = 24 } = {}) {
   const spots = [[-1, 0, -(W / 2 + 4), D / 2 - 7], [1, 0, W / 2 + 4, -(D / 2 - 7)], [0, -1, W * 0.18, -(D / 2 + 4)]];
   const out = [];
@@ -265,10 +271,10 @@ export function siteCranes(keep, group, n, W, D, H, { paint, luff = false, jib =
   }
   return out;
 }
-// One value turns every crane, each by its own share.
+/** One value turns every crane, each by its own share. @param {any[]} cranes */
 export const turnAll = cranes => ({ rotation: { set y(v) { cranes.forEach((c, i) => { c.top.rotation.y = v * (1 - i * 0.2) + i * 1.3; }); } } });
 
-// Collects boxes by centre and size, then draws them as one instanced mesh.
+/** Collects boxes by centre and size, then draws them as one instanced mesh. @param {(o: any) => any} keep */
 export function boxes(keep) {
   const list = [];
   const add = (x, y, z, w, h, d) => list.push([x, y, z, w, h, d]);
@@ -282,13 +288,17 @@ export function boxes(keep) {
   return { add, mesh, get count() { return list.length; } };
 }
 
-// A seeded generator keeps a model the same on each load.
+/** A seeded generator keeps a model the same on each load. @param {number} seed */
 export function rng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-// A curtain wall as two canvases: the glass, and the light in it.
+/**
+ * A curtain wall as two canvases: the glass, and the light in it.
+ * @param {(o: any) => any} keep @param {number} cols @param {number} rows @param {() => number} r A seeded generator.
+ * @param {{ lit?: number, busyFloors?: number }} [o] The share of lit bays, and the count of floors at fit-out.
+ */
 export function curtainWall(keep, cols, rows, r, { lit = 0.07, busyFloors = 2 } = {}) {
   const cw = 20, ch = 30, cv = document.createElement('canvas'), em = document.createElement('canvas');
   cv.width = em.width = cols * cw; cv.height = em.height = rows * ch;
@@ -341,14 +351,10 @@ export const TOWERS = {
  * A tower under construction, with its cranes.
  * `top` turns every crane.
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
- * @param {object} [o]
- * @param {number} [o.floors] @param {number} [o.wide] @param {number} [o.deep]
- * @param {number} [o.done] The share of floors behind glass, 0 to 1.
- * @param {number[][]} [o.steps] Setbacks, each [share of height, scale of plan].
- * @param {number} [o.wraps] Bands of sheeted floors.
- * @param {number} [o.cranes] 1 or 2.
- * @param {boolean} [o.screens] @param {boolean} [o.hoist] @param {boolean} [o.podium]
- * @param {number} [o.paint] @param {number} [o.seed]
+ * @param {Record<string, any>} [o] One entry of `TOWERS`, or its fields: `floors`, `wide`, `deep`;
+ * `done`, the share of floors behind glass; `steps`, setbacks as [share of height, scale of plan];
+ * `wraps`, bands of sheeted floors; `cranes`, 0 to 3; `luff`; `paint`; `seed`; and the state flags
+ * `finished`, `fitout`, `stalled`, `diagrid`, `belts`, `overhang`, `sheeted`, `stages`, `twin`.
  */
 export function makeTower(keep, o = {}) {
   if (o.twin) return twinTower(keep, o);
@@ -539,11 +545,11 @@ export function makeTower(keep, o = {}) {
   return { group, top: turnAll(cranes), steel: { color: paints }, parts, h: H + (cranes.length ? 46 + cranes.length * 12 : finished ? H * 0.2 + 20 : 16), note: `${N} floors · ${Math.round(H)} m · ${stalled ? 'stalled' : sheeted ? 're-clad' : fitout ? 'fit-out' : `glass to floor ${done}`} · ${cranes.length} crane${cranes.length === 1 ? '' : 's'}` };
 }
 
-// Two or three towers on one podium, joined by bridges.
+/** Two or three towers on one podium, joined by bridges. @param {(o: any) => any} keep @param {Record<string, any>} o */
 function twinTower(keep, o) {
   const { floors: N = 46, wide: W = 24, deep: D = 24, paint = 0xc9c6bb, seed = 606, cranes: n = 2 } = o;
   const count = o.twin === 3 ? 3 : 2, group = new Group(), gap = W + 14, F = 3.6;
-  const SH = [[1, 0.62, false], [0.76, 0.38, true], [0.55, 0.16, false]];
+  const SH = /** @type {[number, number, boolean][]} */ ([[1, 0.62, false], [0.76, 0.38, true], [0.55, 0.16, false]]);
   const shafts = [];
   for (let i = 0; i < count; i++) {
     const t = makeTower(keep, { ...o, twin: false, floors: Math.round(N * SH[i][0]), wide: W, deep: D, seed: seed + i, podium: false, cranes: i < n ? 1 : 0, done: SH[i][1], luff: SH[i][2] });
@@ -573,7 +579,7 @@ export { makeMidrise, MIDRISES } from './midrises.js';
  * A giant: a shaft on four lattice legs, ringed with crane decks, unfinished at the top.
  * `top` turns every crane at once.
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
- * @param {{ paint?: number, seed?: number }} [o]
+ * @param {{ kind?: string, paint?: number, seed?: number }} [o]
  */
 export function makeGiant(keep, { kind = 'legged', paint = 0xc9c6bb, seed = 7723 } = {}) {
   if (kind !== 'legged') return otherGiant(keep, { kind, paint, seed });

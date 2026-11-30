@@ -1,4 +1,5 @@
-// Tarp wrap: civil works for the far city, at full detail.
+// @ts-check
+// Megacity: civil works for the far city, at full detail.
 // The bench (lab.html) lists them under Works. Units are metres.
 import { Mesh, CylinderGeometry } from 'three';
 import { makeCrane } from './models.js';

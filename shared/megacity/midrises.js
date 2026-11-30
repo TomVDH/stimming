@@ -1,4 +1,5 @@
-// Tarp wrap: mid-rise blocks for the far city, at full detail.
+// @ts-check
+// Megacity: mid-rise blocks for the far city, at full detail.
 // The bench (lab.html) lists them under Mid-rises. Units are metres.
 import { Mesh, CylinderGeometry } from 'three';
 import { curtainWall, siteCranes, turnAll, makeTower } from './models.js';
@@ -34,7 +35,7 @@ export function makeMidrise(keep, { kind = 'scaffold', tower = null, paint = 0xc
   const K = makeKit(keep, paint, seed);
   const { r, group, one, sheeting, concrete, steel, brickMat, con, drk, stl, sheet, lampW, lampC, lampR, brick, blk, wood, clad, ins, pane, tube, dtube, bars, woodT, scaf, ring, mast, pierced, starters } = K;
   // plan is the block's footprint; the cranes stand round it.
-  let note = '', H = 0, plan = [30, 19], def = 0, copt = { jib: 44, clear: 16 };
+  let note = '', H = 0, plan = [30, 19], def = 0, copt = /** @type {Record<string, any>} */ ({ jib: 44, clear: 16 });
 
   if (kind === 'scaffold') {
     // A lived-in block, wrapped in scaffold and sheeting for repair.

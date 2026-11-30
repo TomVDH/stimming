@@ -1,4 +1,5 @@
-// Tarp wrap: low-rise sites for the far city's near streets, at full detail.
+// @ts-check
+// Megacity: low-rise sites for the far city's near streets, at full detail.
 // The bench (lab.html) lists them under Low-rises. Units are metres.
 import { boxes } from './models.js';
 import { makeKit, result } from './parts.js';

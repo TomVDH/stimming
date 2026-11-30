@@ -1,4 +1,5 @@
-// Tarp wrap: city prototypes.
+// @ts-check
+// Megacity: city prototypes.
 // A bench model has thousands of parts in many meshes. The merger folds one
 // model into one lean geometry, so the city draws each kind in one call.
 import { BufferGeometry, BufferAttribute, Matrix4, Matrix3, Vector3, ShaderMaterial, DoubleSide } from 'three';
@@ -94,7 +95,7 @@ export function builder() {
     const seen = new Map();
     let seed = 0.13;
     root.updateMatrixWorld(true);
-    root.traverse(o => {
+    root.traverse(/** @param {any} o */ o => {
       // A shader of its own, such as a beam, has no place in the fold.
       if (!o.isMesh || !o.material || !o.material.color) return;
       if (!seen.has(o.material)) { seed = (seed * 7.31 + 0.17) % 1; seen.set(o.material, classify(o.material, seed)); }

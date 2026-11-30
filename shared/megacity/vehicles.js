@@ -1,4 +1,5 @@
-// Tarp wrap: vehicles for the far city's streets and sites, at full detail.
+// @ts-check
+// Megacity: vehicles for the far city's streets and sites, at full detail.
 // The bench (lab.html) lists three kinds of ten. Units are metres.
 // Each vehicle faces +x and stands on y = 0.
 import { Group } from 'three';

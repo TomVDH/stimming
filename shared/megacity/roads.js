@@ -1,4 +1,5 @@
-// Tarp wrap: the city's street grid.
+// @ts-check
+// Megacity: the city's street grid.
 // The grid comes first: it gives the blocks and the streets between them.
 // A building claims one block or a square of blocks; a street runs on every
 // block edge that no single building covers. Units are metres.

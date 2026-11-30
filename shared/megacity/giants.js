@@ -1,4 +1,5 @@
-// Tarp wrap: giants for the far city, at full detail.
+// @ts-check
+// Megacity: giants for the far city, at full detail.
 // The bench (lab.html) lists them under Giants. Units are metres.
 import { Group, Mesh, BoxGeometry, CylinderGeometry, SphereGeometry, LatheGeometry, Vector2, Vector3, Quaternion, MeshStandardMaterial, MeshBasicMaterial, Color, DoubleSide } from 'three';
 import { struts, boxes, rng, curtainWall, makeCrane, makeGiant as firstGiant, GIANTS as FIRST } from './models.js';
@@ -171,7 +172,7 @@ export function makeGiant(keep, { kind = 'legged', paint = 0xc9c6bb, seed = 7723
     skin.position.y = RS;
     hub.add(skin);
     const feed = new Mesh(keep(new BoxGeometry(26, 20, 26)), dark), tipLamp = new Mesh(keep(new BoxGeometry(4, 4, 4)), red);
-    feed.position.set(...focus); tipLamp.position.set(0, focus[1] + 14, 0);
+    feed.position.fromArray(focus); tipLamp.position.set(0, focus[1] + 14, 0);
     hub.add(feed, tipLamp);
     loose += 3;
     craneAt(70, PH + 2, 70, 2, 30); craneAt(-70, PH + 2, -70, 2, 30, 'luffing'); craneAt(300, 1, -260, 3, 60, 'luffing');

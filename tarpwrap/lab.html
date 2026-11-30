@@ -47,15 +47,15 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 // Tarp wrap bench: one procedural model at a time, on a turntable.
 import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Group, Mesh, Vector3, CircleGeometry, BoxGeometry, MeshStandardMaterial, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeTower, CRANES, TOWERS } from './models.js';
-import { makeMidrise, MIDRISES } from './midrises.js';
-import { makeGiant, GIANTS } from './giants.js';
-import { makeLowrise, LOWRISES } from './lowrises.js';
-import { makeWorks, WORKS } from './works.js';
-import { makeVehicle, STREET, TRUCKS, PLANT } from './vehicles.js';
-import { builder, cityMaterial, lodOf } from './protos.js';
-import { makeAtmos, ATMOS } from './atmos.js';
-import { makeRig, RIGS } from './rigs.js';
+import { makeTower, CRANES, TOWERS } from '../shared/megacity/models.js';
+import { makeMidrise, MIDRISES } from '../shared/megacity/midrises.js';
+import { makeGiant, GIANTS } from '../shared/megacity/giants.js';
+import { makeLowrise, LOWRISES } from '../shared/megacity/lowrises.js';
+import { makeWorks, WORKS } from '../shared/megacity/works.js';
+import { makeVehicle, STREET, TRUCKS, PLANT } from '../shared/megacity/vehicles.js';
+import { builder, cityMaterial, lodOf } from '../shared/megacity/protos.js';
+import { makeAtmos, ATMOS } from '../shared/megacity/atmos.js';
+import { makeRig, RIGS } from '../shared/megacity/rigs.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };

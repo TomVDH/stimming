@@ -1,4 +1,5 @@
-// Tarp wrap: site machines for the far city, at full detail.
+// @ts-check
+// Megacity: site machines for the far city, at full detail.
 // The bench (lab.html) lists them under Cranes. Units are metres.
 import { Group, Mesh, BoxGeometry, CylinderGeometry, SphereGeometry, MeshStandardMaterial, MeshBasicMaterial, Vector3, Quaternion, Color } from 'three';
 import { struts, makeCrane } from './models.js';

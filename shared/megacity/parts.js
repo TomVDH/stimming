@@ -1,4 +1,5 @@
-// Tarp wrap: the shared kit for the far city's smaller models.
+// @ts-check
+// Megacity: the shared kit for the far city's smaller models.
 // Mid-rises, low-rises and works build from it. Units are metres.
 import { Group, Mesh, BoxGeometry, CylinderGeometry, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, Color, Vector3, Quaternion, DoubleSide } from 'three';
 import { struts, boxes, rng } from './models.js';
