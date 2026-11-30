@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T06:12:03Z
+updated_at: 2026-11-30T06:17:57Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -63,7 +63,7 @@ The engine shows the window left of travel; southbound that looks east. The firs
 - E19 detail: carriageways at lane width (done); noise walls (97 fetched), gantries and stations to draw.
 - Stations and landmarks: Antwerpen-Centraal and station footprints; Wikidata heights.
 - Look: far water reads green (lake colour keyed to Zürich stretch kinds).
-- Name and Lab entry: Tom named it Border Run (Grensrit), 2026-11-29. toys.json Lab entry in Vistas; the menu card waits for Tom's yes (rule 3).
+- Name and Lab entry: Tom named it Border Run (Grensrit), 2026-11-29. toys.json Lab entry in Vistas; Tom: "Yes, add the card"; the Lab card is in (stimming-mfiw).
 
 ## E19 walls and gantries, 2026-11-29 (Tom: walls and gantries first)
 
