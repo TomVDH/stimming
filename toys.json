@@ -2283,6 +2283,36 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
+  "benelux": {
+    "name": "Border Run",
+    "nl": "Grensrit",
+    "ipa": "ˈɣrɛnsˌrɪt",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "vistas",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(100deg, oklch(0.86 0.16 90), oklch(0.56 0.15 255))",
+    "sound": true,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
   "bismuth": {
     "name": "Bismuth crystals",
     "nl": "Bismutkristallen",

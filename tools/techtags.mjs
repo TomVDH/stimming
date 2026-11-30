@@ -35,7 +35,10 @@ function files(dir, depth = 0) {
 }
 
 function tags(id) {
-  const text = files(join(ROOT, id)).map(f => readFileSync(f, 'utf8')).join('\n');
+  // A page that runs another toy's bundle takes that toy's code too.
+  const page = join(ROOT, id, 'index.html');
+  const lent = existsSync(page) ? [...readFileSync(page, 'utf8').matchAll(/src="\.\.\/([\w-]+)\/dist\//g)].map(m => m[1]) : [];
+  const text = [id, ...lent].flatMap(d => files(join(ROOT, d))).map(f => readFileSync(f, 'utf8')).join('\n');
   if (!text) return null;
   const has = Object.fromEntries(Object.entries(TESTS).map(([k, re]) => [k, re.test(text)]));
   // The tier is the heaviest renderer the code reaches.
