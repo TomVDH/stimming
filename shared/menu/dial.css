@@ -613,16 +613,20 @@
   text-shadow: none;
 }
 .sm-acc:empty { display: none; }
-/* The sound note stands at the foot of the dial's middle, under Play. */
+/* The access flags and the sound note stand at the dial's foot, under Play. */
 .sm-acc-foot {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 9%;
   z-index: 1;
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(6px, 1cqw, 9px);
   transition: opacity 0.55s ease;
 }
+.sm-acc-foot > .sm-acc { margin: 0; }
 .sm-app[data-standby] .sm-acc-foot { opacity: 0; }
 .sm-acc-flags { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 12px; }
 .sm-acc .acc-i { display: inline-flex; align-items: center; gap: 0.55em; white-space: nowrap; }

@@ -1250,10 +1250,12 @@ async function boot() {
           <div class="sm-copy" id="sm-copy">
             <div class="sm-title-box"><h1 class="sm-title" id="sm-title"></h1></div>
             <p class="sm-motto" id="sm-motto"></p>
-            <div class="sm-acc" id="sm-acc"></div>
             <div class="bar sm-gate"><a class="w" data-open>Play</a></div>
           </div>
-          <div class="sm-acc sm-acc-foot" id="sm-snd"></div>
+          <div class="sm-acc-foot">
+            <div class="sm-acc" id="sm-acc"></div>
+            <div class="sm-acc" id="sm-snd"></div>
+          </div>
         </div>
         <div class="sm-deck" id="sm-deck"></div>
       </div>
@@ -1557,7 +1559,7 @@ async function boot() {
       mottoEl.textContent = toy.tag || '';
       const fl = flagsHTML(toy.access);
       accEl.innerHTML = fl ? `<div class="sm-acc-flags">${fl}</div>` : '';
-      // The sound note stands alone at the foot of the dial's middle.
+      // The access flags stand over the sound note at the dial's foot (Tom, 2026-11-30).
       sndEl.innerHTML = toy.sound ? `<span class="acc-i acc-snd${immediate ? '' : ' is-flash'}">${glyph('sound')}<b>Best with sound</b></span>` : '';
       openLink.href = rootUrl(toy.href);
       const stillUrl = rootUrl(`shared/stills/${toy.id}.webp`);
