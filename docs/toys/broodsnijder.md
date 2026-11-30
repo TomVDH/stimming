@@ -454,7 +454,22 @@ Bar: v3 over v2, from one `bar` spec.
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
 | Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, seventeen cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Motion blur (stored). Camera cuts (stored), Quality, Reset |
-| Dev (`?dev`) | Camera: turn, height, distance, lens |
+| Dev (`?dev`) | Cuts: one row per stage of the loop, each Auto or one named cut, and a Play button. Camera: turn, height, distance, lens. |
+
+Tom, 2026-11-30: "can we get dev mode here to test all cuts -- spawn cut, put on bread cut, cutting cut, after cut cut, before bag cut, and put in bag cut". The picks are not stored; a reload sets them to Auto.
+
+| Dev row | Stage | Choices |
+|---|---|---|
+| Spawn cut | The loaf comes to its mark on the board | Auto, or one of the 30 arrivals |
+| Put on bread cut | The loaf gets from the board to the cradle | Auto, Plain hop, or one of the 10 special arrivals |
+| Cutting cut | The shot while the lever moves | Auto, Low, Face, Macro, Push, Side |
+| After cut cut | What the slices do once they are through | Auto, or one of the 27 finishes (17 regular, 10 special) |
+| Before bag cut | The loaf slides to the bag | Auto, or one of the 5 to-bag shots |
+| Put in bag cut | The loaf fills the bag | Auto, or one of the 4 in-bag shots |
+| Play the loop | | A new loaf, then every stage by itself, with the picks above. It switches the machine on. Reset or a second Play ends the run. |
+
+A special arrival brings its own look (the 8-bit pixels, the western sepia). If After cut names a special's finish, that special takes over once the loaf is in the cradle; if it names a regular cut, the look goes back to plain there.
+
 
 | Gesture | Does |
 |---|---|
@@ -499,7 +514,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 2623 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 2671 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |

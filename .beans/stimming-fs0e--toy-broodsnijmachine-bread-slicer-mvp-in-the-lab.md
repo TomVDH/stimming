@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T09:31:27Z
+updated_at: 2026-11-30T17:58:46Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -162,3 +162,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 
 - [x] The toy's name: Bread Machine in English, Broodmachien in Dutch (Tom, 2026-11-30); the id stays `broodsnijder`
 - [x] Dynamic font sizing: Tom's picture showed the annex title; done in the shared annex under bean stimming-n4qf
+
+- [x] Dev mode for cuts: six Dev rows, one per stage (spawn, put on, cutting, after cut, before bag, in bag), and a Play button (Tom: "can we get dev mode here to test all cuts")

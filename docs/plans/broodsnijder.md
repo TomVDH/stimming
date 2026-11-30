@@ -29,7 +29,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 2623 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 2671 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
@@ -97,6 +97,8 @@ JSON.stringify({ out, errs });
 Pass: every value is `'ok'`, `errs` is empty, and after a real-time wait `__slicer.raf === 0` and `__slicer.tweens === 0`.
 Add the new special, cut or bread to the loops when the package adds one. Run in batches of about ten loops; the pane throttles long scripts.
 State on 2026-11-30: 22 combinations run, all `ok`.
+
+By hand: open the toy with `?dev`, open Dev, set one row per stage (`DEV` in `main.js`), and press Play. Under `?qa` the same picks are `__slicer.dev` and `__slicer.devPlay()`.
 
 Then look: take stills of each new beat with `__slicer.run()`; say in the report which beats were seen and which were not.
 

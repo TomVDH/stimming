@@ -53,6 +53,10 @@ const ANIMS = [
   ['special:bit', 'Special · 8-bit'], ['special:claw', 'Special · Claw'], ['special:risen', 'Special · Risen'], ['special:magic', 'Special · Magic'], ['special:ring', 'Special · Ring'], ['special:pigeons', 'Special · Pigeons'],
 ];
 // The arrival of a new loaf: random, or one of the thirty by index.
+// Dev mode (?dev): one pick per stage of the loop, so every cut can be seen by itself. '' means Auto.
+// spawn: the loaf arrival. putOn: how the loaf gets to the cradle. lever: the shot while the lever moves.
+// after: the finish. The two bag picks live in bagCut.
+const DEV = { spawn: '', putOn: '', lever: '', after: '', run: 0 };
 let arrivePick = 'random';
 try { const v = localStorage.getItem(`stimming.${ID}.arrive`); if (v === 'random' || ARRIVALS[+v]) arrivePick = v ?? 'random'; } catch {}
 let animPick = 'auto';
@@ -144,7 +148,7 @@ let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
 // A cut trait for the loaf in play: the special's, or else the bread's own.
-const trait = k => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : k === 'finish' && animPick.startsWith('cut:') ? animPick.slice(4) : k === 'finish' && S.finish ? S.finish : BREAD[k]);
+const trait = k => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : k === 'finish' && DEV.after ? DEV.after : k === 'finish' && animPick.startsWith('cut:') ? animPick.slice(4) : k === 'finish' && S.finish ? S.finish : BREAD[k]);
 let lastFinish = '';
 // Draws one special by weight.
 function drawSpecial() {
@@ -154,6 +158,17 @@ function drawSpecial() {
   for (const id of ids) { r -= SPECIALS[id].weight; if (r <= 0) return id; }
   return ids[0];
 }
+
+// The bag cuts: one to-bag shot and one in-bag shot per loaf, never the same twice in a row.
+const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail'];
+const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop'];
+const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
+// Names for the dev rows: each special, and every finish with the bread or special it belongs to.
+const SPECIAL_NAME = Object.fromEntries(ANIMS.filter(([v]) => v.startsWith('special:')).map(([v, label]) => [v.slice(8), label.replace('Special · ', '')]));
+const FINISH_LIST = [
+  ...ANIMS.filter(([v]) => v.startsWith('cut:')).map(([v, label]) => [v.slice(4), label.replace('Cut · ', '')]),
+  ...Object.keys(SPECIALS).map(id => [SPECIALS[id].finish, `${SPECIAL_NAME[id] || id} finish`]),
+];
 
 /* ---------- shots ---------- */
 // Each shot drifts from one eye point to another, as a slow dolly.
@@ -275,6 +290,13 @@ const ui = initPage({ id: ID, silent: true, bar: {
   quality: true,
   reset: () => reset(),
   dev: [
+    { id: 'd-spawn', label: 'Spawn cut', type: 'choice', display: 'stepper', value: '', group: 'Cuts', hint: 'How the loaf comes to its mark on the board', options: [{ value: '', label: 'Auto' }, ...ARRIVALS.map(([name], i) => ({ value: String(i), label: `${i + 1} · ${name}` }))], onPick: v => { DEV.spawn = v; } },
+    { id: 'd-put', label: 'Put on bread cut', type: 'choice', display: 'stepper', value: '', hint: 'How the loaf gets from the board to the cradle', options: [{ value: '', label: 'Auto' }, { value: 'plain', label: 'Plain hop' }, ...Object.keys(SPECIALS).map(id => ({ value: id, label: SPECIAL_NAME[id] || id }))], onPick: v => { DEV.putOn = v; } },
+    { id: 'd-lever', label: 'Cutting cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot while the lever moves', options: [{ value: '', label: 'Auto' }, ...['low', 'face', 'macro', 'push', 'side'].map(v => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))], onPick: v => { DEV.lever = v; } },
+    { id: 'd-after', label: 'After cut cut', type: 'choice', display: 'stepper', value: '', hint: 'What the slices do once they are through the blades', options: [{ value: '', label: 'Auto' }, ...FINISH_LIST.map(([value, label]) => ({ value, label }))], onPick: v => { DEV.after = v; } },
+    { id: 'd-tobag', label: 'Before bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf slides to the bag', options: [{ value: '', label: 'Auto' }, ...TO_BAG.map(v => ({ value: v, label: v }))], onPick: v => { bagCut.forceTo = v; } },
+    { id: 'd-inbag', label: 'Put in bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf fills the bag', options: [{ value: '', label: 'Auto' }, ...IN_BAG.map(v => ({ value: v, label: v }))], onPick: v => { bagCut.forceIn = v; } },
+    { id: 'd-play', label: 'Play the loop', type: 'button', text: 'Play', hint: 'A new loaf, then every stage by itself, with the picks above', onClick: () => devPlay() },
     { id: 'az', label: 'Camera turn', type: 'slider', min: -80, max: 80, step: 1, value: CAM.az, group: 'Camera', onInput: v => { CAM.az = v; aim(); } },
     { id: 'el', label: 'Camera height', type: 'slider', min: 2, max: 70, step: 1, value: CAM.el, onInput: v => { CAM.el = v; aim(); } },
     { id: 'dist', label: 'Camera distance', type: 'slider', min: 1.5, max: 8, step: 0.05, value: CAM.dist, onInput: v => { CAM.dist = v; aim(); } },
@@ -578,9 +600,10 @@ const MID_H = 0.118;
 async function arrive(ep) {
   const g = loaf.group;
   g.rotation.order = 'ZYX';
-  let n = arrivePick === 'random' ? Math.floor(Math.random() * ARRIVALS.length) : +arrivePick;
+  const pickA = DEV.spawn !== '' ? DEV.spawn : arrivePick;
+  let n = pickA === 'random' ? Math.floor(Math.random() * ARRIVALS.length) : +pickA;
   // Never the same one twice in a row; reduced motion gets the plain slide.
-  if (arrivePick === 'random' && n === lastArrival) n = (n + 1) % ARRIVALS.length;
+  if (pickA === 'random' && n === lastArrival) n = (n + 1) % ARRIVALS.length;
   if (frozen) n = 0;
   lastArrival = n;
   const [, sec, play] = ARRIVALS[n], fired = new Set();
@@ -1100,7 +1123,7 @@ function wantShot() {
   if (!cuts || frozen) return 'wide';
   if (S.take) return S.take;
   if (S.fx) return S.fx;
-  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return S.p < BREAD.cutsAt[0] ? (trait('stare') && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? 'macro' : S.p < BREAD.cutsAt[2] ? 'push' : 'side';
+  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return DEV.lever ? DEV.lever : S.p < BREAD.cutsAt[0] ? (trait('stare') && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? 'macro' : S.p < BREAD.cutsAt[2] ? 'push' : 'side';
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
@@ -1788,11 +1811,7 @@ function drawFx(now) {
   }
 }
 
-// The bag cuts: one to-bag shot and one in-bag shot per loaf, never the same twice in a row.
 const PAIRS = Math.ceil(SLICES / 2), MIDF = Math.floor(SLICES / 2);
-const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail'];
-const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop'];
-const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
 function drawCut(list, last, force) {
   if (list.includes(force)) return force;
   let v = last;
@@ -2259,13 +2278,23 @@ async function ringIn() {
   S.mode = 'loaded';
   hover();
 }
+// Lays the loaf in. In dev mode the Put on row picks how, and the After cut row picks the finish that follows.
 async function layIn() {
+  const ep = epoch;
+  await layInBy();
+  if (ep !== epoch || !DEV.after) return;
+  // The finish may belong to a special: that special takes the loaf from here, with its look.
+  S.special = Object.keys(SPECIALS).find(id => SPECIALS[id].finish === DEV.after) || '';
+}
+async function layInBy() {
   // The roll: this loaf gets a special if the knock armed one, or by chance.
   S.special = '';
   // The Animation row comes first: it can force one special, or one cut with no special.
   if (cuts && !frozen && animPick.startsWith('special:')) S.special = animPick.slice(8);
   else if (cuts && !frozen && animPick === 'auto' && specialMode !== 'never' && (S.armed || forcedSpecial || specialMode === 'always' || (specialMode === 'chance' && Math.random() < SPECIAL_RATE))) S.special = drawSpecial();
   S.armed = false;
+  // Dev mode: the Put on row names the way in. Plain is the hop; a special's name is its arrival.
+  if (DEV.putOn && cuts && !frozen) S.special = DEV.putOn === 'plain' ? '' : DEV.putOn;
   // A bread with several cuts draws one for this loaf, never the last one again.
   if (BREAD.finishes) { let f = lastFinish; while (f === lastFinish) f = BREAD.finishes[Math.floor(Math.random() * BREAD.finishes.length)]; S.finish = lastFinish = f; } else S.finish = '';
   if (trait('flyIn') && cuts && !frozen) return flyIn();
@@ -2373,6 +2402,25 @@ function pickBread(id) {
   arrive(ep).then(ok => { if (ok) { S.mode = 'rest'; hover(); } });
   wake();
 }
+// Dev mode: plays one whole loop without a hand: a new loaf, the way in, the cut, the finish, the bag.
+async function devPlay() {
+  pickBread(ORDER[breadAt]);
+  const run = ++DEV.run;
+  setPower(true);
+  // Each stage starts when the one before it has come to rest. A reset or a second Play ends this run.
+  const until = async test => { while (run === DEV.run && !test()) await tween(0.15, () => {}); return run === DEV.run; };
+  if (!await until(() => S.mode === 'rest')) return;
+  layIn();
+  for (;;) {
+    if (!await until(() => S.mode !== 'placing' && !S.auto && !S.kick)) return;
+    if (S.mode !== 'loaded') break;
+    S.stop = false;
+    autoPull();
+    if (!await until(() => S.auto || S.mode !== 'loaded')) return;
+  }
+  if (!await until(() => S.mode === 'fanned' && S.hold === 0)) return;
+  bagIt();
+}
 // Space: the next step of the loop.
 function next() {
   if (!started) return;
@@ -2383,7 +2431,7 @@ function next() {
   wake();
 }
 function reset() {
-  epoch++; trayEpoch++;
+  epoch++; trayEpoch++; DEV.run++;
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
@@ -2600,7 +2648,7 @@ const run = sec => {
   if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), dev: DEV, devPlay: () => devPlay(), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {
