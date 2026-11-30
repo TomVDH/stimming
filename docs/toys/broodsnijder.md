@@ -102,17 +102,21 @@ The loaf stands whole for a long beat under speed lines. Then the slices drop on
 
 ### The fly-in (tin loaf)
 
-When the tin loaf is laid in, it does not hop: it flies. The machine, counter and bag hide, and the loaf holds one spot in a void while a flat coloured ground streaks past behind it.
+Tom, 2026-11-29: "the bread is lateral with the vector of the anime lines in the first 2 -- and in the third it spins -- before it flies up in the sky -- where it disapears with a twinkle -- then a cut of the blades spinning up -- with somehow another twinkle and the bread flying in place from that".
+
+When the tin loaf is laid in, the machine, counter and bag hide, and the loaf holds one spot in a void while a flat coloured ground streaks past behind it.
 
 | Take | Time | Shows |
 |---|---|---|
-| `fly1` | 0.6 s | Side-on; the loaf rolls; a red ground, streaks level |
-| `fly2` | 0.75 s | From ahead, low; the loaf comes at the lens; a blue ground, streaks slanted, radial lines on top |
-| `fly3` | 0.6 s | From above; the loaf spins flat; a yellow ground, streaks upright |
-| `slam` | 0.95 s | Back at the machine, from behind the cradle: the loaf drops in fast, the frame jolts, crumbs fly |
+| `fly1` | 0.7 s | Side-on, red ground, level streaks. The loaf lies along the streaks and rolls on its long axis. |
+| `fly2` | 0.7 s | Side-on from below, blue ground, slanted streaks. The loaf tilts to lie along them. |
+| `fly3` | 0.75 s | From above, yellow ground. The loaf spins flat. |
+| `fly4` | 0.6 s, then 0.45 s | From below, a dusk-blue sky. The loaf tumbles up, shrinks to a point, and is gone; a four-point twinkle opens and shuts where it went. |
+| `rev` | 0.9 s, then 0.45 s | Back at the machine, close under the blade bank. The blades wake and shake by themselves. A second twinkle shows in the dark, upper right. |
+| `slam` | 0.26 s, then the card | From behind the cradle: the loaf comes down out of the twinkle's corner, fast, and lands. The frame jolts, crumbs fly. |
 
-The ground is one plane fixed to the camera, with a streak texture that scrolls. A bread asks for the fly-in with `flyIn` in `BREADS`.
-With Camera cuts off, or reduced motion, the loaf hops in as before.
+The ground is one plane fixed to the camera, with a streak texture that scrolls. The twinkle is drawn on the flat effects canvas, inside the film bars.
+A bread asks for the fly-in with `flyIn` in `BREADS`. With Camera cuts off, or reduced motion, the loaf hops in as before.
 
 ### The brawler takes (tin loaf)
 
@@ -230,7 +234,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 115 | The page |
-| `main.js` | 1224 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 1280 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 150 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |

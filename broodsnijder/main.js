@@ -33,7 +33,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5 };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -80,9 +80,14 @@ const SHOTS = {
   eyes: { from: [0.1, TOP + 0.95, 1.0], to: [0.06, TOP + 0.82, 0.88], at: [0, TOP + 0.1, 0.28], fov: 34, roll: 0, shake: 0 },
   // The fly-in takes. Their points are measured from the loaf, out in the void.
   // ground: the flat colour behind the loaf. streak: the angle of the speed lines.
-  fly1: { rel: true, from: [0.25, 0.14, 1.55], to: [-0.1, 0.1, 1.38], at: [0, 0.1, 0], fov: 50, roll: -0.12, shake: 0, ground: [0.66, 0.23, 32], streak: 0 },
-  fly2: { rel: true, from: [1.55, -0.22, 0.55], to: [1.02, -0.18, 0.36], at: [0, 0.12, 0], fov: 64, roll: 0.22, shake: 0, ground: [0.56, 0.21, 262], streak: 0.5 },
-  fly3: { rel: true, from: [0.05, 1.6, 0.3], to: [0.02, 1.2, 0.22], at: [0, 0.1, 0], fov: 46, roll: 0.5, shake: 0, ground: [0.88, 0.19, 96], streak: 1.57 },
+  // In the first two the camera is side-on, so the loaf lies along the streaks.
+  fly1: { rel: true, from: [0.3, 0.14, 1.55], to: [-0.1, 0.1, 1.4], at: [0, 0.1, 0], fov: 50, roll: 0, shake: 0, ground: [0.66, 0.23, 32], streak: 0 },
+  fly2: { rel: true, from: [-0.35, -0.2, 1.3], to: [0.05, -0.16, 1.08], at: [0, 0.1, 0], fov: 56, roll: 0, shake: 0, ground: [0.56, 0.21, 262], streak: 0.5 },
+  fly3: { rel: true, from: [0.05, 1.6, 0.3], to: [0.02, 1.25, 0.22], at: [0, 0.1, 0], fov: 46, roll: 0.5, shake: 0, ground: [0.88, 0.19, 96], streak: 1.57 },
+  // The launch: from below, the loaf leaves up a dusk sky.
+  fly4: { rel: true, from: [0.5, -1.0, 1.7], to: [0.46, -1.0, 1.64], at: [0, 2.3, 0], fov: 62, roll: -0.1, shake: 0, ground: [0.4, 0.15, 272], streak: 1.57 },
+  // The blades wake: close on the bank, dark above it for the twinkle.
+  rev: { from: [-0.62, TOP + 0.2, 0.95], to: [-0.5, TOP + 0.2, 0.82], at: [0.02, TOP + 0.5, 0], fov: 52, roll: 0.08, shake: 1 },
   // The stare-down: the loaf, seen through the blades.
   face: { from: [0.1, TOP + 0.17, 0.5], to: [0.06, TOP + 0.16, 0.38], at: [0, TOP + 0.13, -0.22], fov: 30, roll: 0.06, shake: 0.2 },
   slam: { from: [-1.0, TOP + 0.3, -1.0], to: [-0.92, TOP + 0.26, -0.92], at: [0, TOP + 0.12, -0.2], fov: 50, roll: -0.08, shake: 0 },
@@ -557,19 +562,28 @@ function place() {
   bankA.position.y = y; bankB.position.y = -y;
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
+  let size = 1;
   if (S.take.startsWith('fly')) {
     // In the void the loaf holds one spot; the backdrop gives the speed.
     const t = cam.t;
     g.position.copy(VOID);
     g.position.y += Math.sin(t * 9) * 0.012;
-    if (S.take === 'fly1') g.rotation.set(t * 2.2, 0, 0.16);
-    else if (S.take === 'fly2') g.rotation.set(0.3 + t * 1.4, 0.35, -0.12);
-    else g.rotation.set(0, t * 10, 0.08);
+    // It rolls on its long axis, which lies along the streaks.
+    if (S.take === 'fly1') g.rotation.set(t * 2.8, 0, 0);
+    else if (S.take === 'fly2') g.rotation.set(t * 2.8, 0, 0.5);
+    else if (S.take === 'fly3') g.rotation.set(0, t * 11, 0.08);
+    else {
+      // The launch: it tumbles, climbs faster and faster, and shrinks to a point.
+      const u = S.up * S.up * S.up;
+      g.rotation.set(t * 9, t * 13, 0.3);
+      g.position.y += 3.6 * u;
+      size = 1 - 0.8 * S.up;
+    }
   }
   g.visible = S.loafOn > 0;
   // A live loaf squirms while the blades are in it.
   const sq = BREAD.alive ? S.buzz : 0;
-  g.scale.set(1, 1 + 0.06 * sq * Math.sin(S.phase * 0.6), 1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1));
+  g.scale.set(size, size * (1 + 0.06 * sq * Math.sin(S.phase * 0.6)), size * (1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1)));
   // The fan runs along the row: each slice tips after the one before.
   for (let i = 0; i < SLICES; i++) {
     const s = loaf.slices[i];
@@ -673,7 +687,8 @@ function step(dt) {
     if (S.p >= 0.9) fanOut();
   }
   const inLoaf = S.mode === 'loaded' && S.p > BREAD.bite[0] && S.p < BREAD.bite[1];
-  const want = v > 0.02 ? Math.min(1, v * 1.4) * (inLoaf ? 1 : 0.4) : 0;
+  // rev: the blades wake on their own, before the loaf lands.
+  const want = Math.max(S.rev, v > 0.02 ? Math.min(1, v * 1.4) * (inLoaf ? 1 : 0.4) : 0);
   S.buzz += (want - S.buzz) * Math.min(1, dt * (want > S.buzz ? 30 : 7));
   if (S.buzz < 0.004) S.buzz = 0;
   S.phase += dt * Math.PI * 2 * (frozen ? 6 : 13);
@@ -872,7 +887,7 @@ async function fanOut() {
 // Speed lines hold for a few frames, as drawn animation does.
 let fxDirty = false;
 function drawFx(now) {
-  const on = S.lines > 0.01 || S.dark > 0.01 || S.slash > 0;
+  const on = S.lines > 0.01 || S.dark > 0.01 || S.slash > 0 || S.tw > 0;
   if (!on && !fxDirty) return;
   const w = fxCanvas.width, h = fxCanvas.height, g = fxCtx;
   g.clearRect(0, 0, w, h);
@@ -896,6 +911,22 @@ function drawFx(now) {
       g.lineTo(cx + Math.cos(a + width) * far, cy + Math.sin(a + width) * far);
       g.fill();
     }
+  }
+  if (S.tw > 0) {
+    // The twinkle: a four-point star that opens and shuts, with a hot core.
+    const k = Math.sin(clamp01(S.tw) * Math.PI), x = S.twX * w, y = S.twY * h, len = h * 0.16 * k, thin = Math.max(1, h * 0.006 * k);
+    g.save();
+    g.translate(x, y); g.rotate(0.2 + S.tw * 0.9);
+    g.fillStyle = `rgba(255, 252, 240, ${0.95 * k})`;
+    for (let q = 0; q < 4; q++) {
+      const far = q % 2 ? len * 0.55 : len;
+      g.beginPath(); g.moveTo(0, -thin); g.lineTo(far, 0); g.lineTo(0, thin); g.fill();
+      g.rotate(Math.PI / 2);
+    }
+    g.rotate(Math.PI / 4);
+    for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(0, -thin * 0.7); g.lineTo(len * 0.28, 0); g.lineTo(0, thin * 0.7); g.fill(); g.rotate(Math.PI / 2); }
+    g.beginPath(); g.arc(0, 0, thin * 2.2, 0, 6.3); g.fill();
+    g.restore();
   }
   if (S.slash > 0) {
     // One tapered stroke, corner to corner of the film frame; it thins as it fades.
@@ -958,31 +989,56 @@ async function bagIt() {
 }
 
 // The loaf hops from where it is into the cradle.
-// The fly-in: three takes in the void, then the loaf slams into the cradle.
+// Where the loaf is on the film frame, 0 to 1 each way: the twinkle sits there.
+function markTwinkle(point) {
+  V.copy(point).project(camera);
+  // The film bars crop the frame, so the mark stays inside them.
+  const band = 0.5 * Math.min(1, (W / 2.39) / H) - 0.04;
+  S.twX = THREE.MathUtils.clamp(V.x * 0.5 + 0.5, 0.06, 0.94);
+  S.twY = THREE.MathUtils.clamp(0.5 - V.y * 0.5, 0.5 - band, 0.5 + band);
+}
+// The fly-in (Tom, 2026-11-29): the loaf flies along the lines, spins, leaves up the sky in a twinkle;
+// the blades wake; a second twinkle, and the loaf comes down from it into the cradle.
 async function flyIn() {
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group;
+  g.rotation.order = 'ZYX';
   setVoid(true);
-  for (const take of ['fly1', 'fly2', 'fly3']) {
+  for (const [take, sec] of [['fly1', 0.7], ['fly2', 0.7], ['fly3', 0.75]]) {
     S.take = take;
-    // The head-on take gets the radial lines too.
-    S.lines = take === 'fly2' ? 0.8 : 0;
-    await tween(take === 'fly2' ? 0.75 : 0.6, () => {});
+    await tween(sec, () => {});
     if (ep !== epoch) return;
   }
-  S.lines = 0;
+  // The launch, then the twinkle where the loaf went.
+  S.take = 'fly4'; S.up = 0;
+  await tween(0.6, k => { S.up = k; }, v => v);
+  if (ep !== epoch) return;
+  markTwinkle(g.position);
+  S.loafOn = 0;
+  await tween(0.45, k => { S.tw = k; }, v => v);
+  if (ep !== epoch) return;
+  S.tw = 0; S.up = 0;
+  // The blades wake.
   setVoid(false);
   g.rotation.set(0, 0, 0);
-  S.take = 'slam';
-  const to = new THREE.Vector3(0, TOP, loafZ(0));
-  // The drop is fast and gains speed; the landing jolts the frame and throws crumbs.
-  await tween(0.2, k => { g.position.set(to.x + 0.25 * (1 - k), to.y + 1.3 * (1 - k * k), to.z - 0.15 * (1 - k)); g.rotation.z = 0.5 * (1 - k); }, v => v);
+  S.take = 'rev';
+  await tween(0.9, k => { S.rev = k; });
   if (ep !== epoch) return;
-  g.position.copy(to); g.rotation.z = 0;
-  S.jolt = 1;
+  // The second twinkle, high in the dark over the machine.
+  S.twX = 0.74; S.twY = 0.5 - 0.3 * Math.min(1, (W / 2.39) / H);
+  await tween(0.45, k => { S.tw = k; }, v => v);
+  if (ep !== epoch) return;
+  S.tw = 0;
+  // The loaf comes down out of it, fast, into the cradle.
+  S.take = 'slam'; S.loafOn = 1;
+  const to = new THREE.Vector3(0, TOP, loafZ(0));
+  await tween(0.26, k => { const far = 1 - k * k; g.position.set(to.x + 1.0 * far, to.y + 2.2 * far, to.z - 0.5 * far); g.rotation.set(0, 0, 1.2 * far); }, v => v);
+  if (ep !== epoch) return;
+  g.position.copy(to); g.rotation.set(0, 0, 0);
+  S.jolt = 1; S.rev = 0;
   for (let i = 0; i < 26; i++) spawnCrumb(to.z, 1.4);
-  // Two beats of impact, then the freeze and the title card.
+  // Two beats of impact, then the freeze and the card.
   await tween(0.16, () => {});
   if (ep !== epoch) return;
   if (BREAD.cards && !(await freezeCard(CARD_PLACED, 1.7, ep))) return;
@@ -1053,7 +1109,7 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0 });
   hideCard();
   setVoid(false);
   loaf.group.rotation.set(0, 0, 0);
