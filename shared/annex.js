@@ -83,6 +83,10 @@ export function mountAnnex(id, toy, home) {
       </div>
     </header>
     <section class="ax-empty"><p>${LINES[at]}</p></section>
+    <section class="ax-attr" aria-labelledby="ax-attr-h" hidden>
+      <h2 id="ax-attr-h">Attributions</h2>
+      <ul></ul>
+    </section>
     <footer class="ax-foot">
       <div class="ax-credit">
         <div class="ax-meta-foot">
@@ -123,6 +127,43 @@ export function mountAnnex(id, toy, home) {
     const mark = new DOMParser().parseFromString(html, 'text/html').querySelector('footer.credit .onno');
     if (mark) about.querySelector('.ax-sig')?.append(document.importNode(mark, true));
   }).catch(() => {});
+
+  // The toy's own attributions come from the public credits page, so the two never differ.
+  // A row counts when its "Used in" list names this toy.
+  const creditsUrl = new URL('credits/', menu);
+  let attrAsked = false;
+  const loadAttr = () => {
+    if (attrAsked) return;
+    attrAsked = true;
+    fetch(creditsUrl).then(r => r.text()).then(html => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const mine = String(name).toLowerCase();
+      const rows = [...doc.querySelectorAll('article.cr')].filter(cr => {
+        const used = [...cr.querySelectorAll('dl.meta dt')].find(dt => dt.textContent?.trim() === 'Used in')?.nextElementSibling?.textContent || '';
+        return used.split(',').some(u => { const t = u.trim().toLowerCase(); return t === mine || t.startsWith(`${mine} (`); });
+      });
+      if (!rows.length) return;
+      const box = /** @type {HTMLElement} */ (about.querySelector('.ax-attr'));
+      const list = /** @type {HTMLElement} */ (box.querySelector('ul'));
+      for (const cr of rows) {
+        const link = cr.querySelector('h3 a'), lic = [...cr.querySelectorAll('dl.meta dt')].find(dt => dt.textContent?.trim() === 'Licence')?.nextElementSibling;
+        const li = document.createElement('li');
+        const what = document.createElement(link ? 'a' : 'span');
+        what.className = 'ax-attr-what';
+        what.textContent = cr.querySelector('h3')?.textContent?.trim() || '';
+        if (link) /** @type {HTMLAnchorElement} */ (what).href = new URL(link.getAttribute('href') || '', creditsUrl).href;
+        const by = document.createElement('span');
+        by.className = 'ax-attr-by';
+        by.textContent = cr.querySelector('.by')?.textContent?.trim() || '';
+        const licence = document.createElement('span');
+        licence.className = 'ax-attr-lic';
+        licence.textContent = lic?.textContent?.trim() || '';
+        li.append(what, by, licence);
+        list.append(li);
+      }
+      box.hidden = false;
+    }).catch(() => {});
+  };
 
   const badge = /** @type {HTMLElement} */ (about.querySelector('.ax-badge'));
   about.querySelector('.ax-play')?.addEventListener('click', () => {
@@ -364,6 +405,7 @@ export function mountAnnex(id, toy, home) {
       root.classList.add('ax-read');
       root.classList.toggle('ax-play', play);
       startCloud();
+      loadAttr();
     };
     if (!play || !wave || !img) { show(); return; }
     clearTimeout(waveTimer);

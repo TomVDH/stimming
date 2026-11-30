@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T09:31:48Z
+updated_at: 2026-11-30T09:38:29Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -31,3 +31,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30, four more notes from Tom, all done: the way back stands above the title and reads Back to toy, its arrow in the toy's ink; no scroll to the annex until the intro has gone; gutter alignment (every row starts at the left gutter, the series and the chip end at the right one); the foot is laid out as on the main page. Checked on Pop field: the page does not scroll during the intro; left edges all at one x and right edges all at one x; the rest state by eye.
 
 2026-11-30: Tom: "made with the help of ai does not appear on the annex pages". The note is out of the annex's foot.
+
+2026-11-30: Tom asks for attribution lists per toy. Built: the annex lists the credits page's rows that name the toy under Used in (what, by, licence), read at first open; no second copy of the data. Checked on Pop field: four rows (GSAP, culori, simplex-noise, webgl-noise). Not done: the credits page's statement on AI and its general section; they wait for Tom's words.
