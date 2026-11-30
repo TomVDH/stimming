@@ -174,7 +174,7 @@ A toy page puts play first. The stage fills the first screen. The controls sit i
 **Key Characteristics:**
 - Dark only. Every colour is OKLCH.
 - The shell has no accent colour of its own. Each toy brings one (`accent` in `toys.json`).
-- One bar at the foot of the stage (Bar v3, the Signal bar). No boxes: words and icons stand on the stage with a dark edge. White is a flash; the toy's ink is a state that holds. No hard shadows anywhere.
+- One bar at the foot of the stage (Bar v3, the Signal bar). No boxes: words and icons stand on the stage, the words with a dark edge. White is a flash; the toy's ink is a state that holds. No hard shadows anywhere.
 - The flash box: white fill, dark ink, used for the intro logo and for every picked control.
 - Motion in the shell runs in steps at 30 fps, not in smooth curves.
 - No tap flash and no selection. Keyboard focus shows a ring in `--focus` on `:focus-visible` only (bean `stimming-knup`).

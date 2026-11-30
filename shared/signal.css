@@ -109,15 +109,14 @@
 .sg-ui .sg-sys .sg-btn svg { padding: 4px; }
 .sg-ui .sg-cap { display: inline-grid; place-items: center; font: 800 14px/1 var(--slab); color: var(--acc-ink); }
 /* A text keycap wears the icons' soft shadow, not the words' stroke, so all caps match. */
-.sg-ui .sg-bar .sg-cap { -webkit-text-stroke: 0; filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1.5px var(--ink)) drop-shadow(0 0 2px var(--ink)); }
+/* The bar's icons carry no drop shadow (Tom, 2026-11-30): the blur behind the bar keeps them legible. */
+.sg-ui .sg-bar .sg-cap { -webkit-text-stroke: 0; }
 /* How to play flows into columns, so a long list stays short. */
 .sg-ui .sg-sheet--how { width: min(860px, calc(100% - 2 * var(--pad))); }
 .sg-ui .sg-how { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); column-gap: 28px; }
 .sg-ui .sg-how-row { grid-column: auto; grid-template-columns: minmax(84px, max-content) 1fr; column-gap: 12px; }
 /* Each word carries a dark edge, so it reads on any scene. */
 .sg-bar :is(.sg-btn > span, .sg-slider > span) { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
-.sg-bar .sg-btn svg:not(.sg-art) { filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1.5px var(--ink)) drop-shadow(0 0 2px var(--ink)); }
-.sg-bar .sg-caret { filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1.5px var(--ink)); }
 .sg-seg { display: inline-flex; gap: 2px; }
 .sg-seg .sg-btn { height: calc(var(--h) - 10px); min-width: 36px; padding: 0 10px; }
 .sg-bar .sg-seg .sg-btn { height: calc(var(--h) - 8px); }
