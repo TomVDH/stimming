@@ -111,7 +111,11 @@ export function builder() {
           // A lamp ball becomes a lamp box of the same width.
           const d = g.parameters.radius * 2;
           box(W.multiply(S.makeScale(d, d, d)), c, kind, { lamp: true });
-        } else if (t !== 'TorusGeometry') loose(g, W, c, kind);
+        } else if (t !== 'TorusGeometry') {
+          // A loose part obeys the size limit too: a wheel goes at the far LOD.
+          if (!g.boundingSphere) g.computeBoundingSphere();
+          if (g.boundingSphere.radius * 2 * Math.max(sx, sy, sz) >= sMin) loose(g, W, c, kind);
+        }
       }
     });
   }
@@ -131,8 +135,9 @@ export function builder() {
 const VS = /* glsl */`
 attribute vec4 aCol;
 attribute vec3 aInfo;
+attribute vec4 aRun;
 uniform vec3 uCam;
-uniform float uPx;
+uniform float uPx, uT;
 varying vec3 vP;
 varying vec3 vN;
 varying float vUp;
@@ -146,6 +151,9 @@ void main() {
 #endif
   mat4 mm = modelMatrix * im;
   vec4 w = mm * vec4(position, 1.0);
+  // A vehicle drives along its own nose: aRun is speed, run length, start.
+  // A part with no aRun reads zero speed, and stays put.
+  w.xyz += mat3(modelMatrix) * (normalize(im[0].xyz) * mod(aRun.z + uT * aRun.x, max(aRun.y, 1.0)));
   vec3 n = normalize(mat3(mm) * normal);
   float size = length(im[0].xyz), cover = 1.0;
   // A strut or a lamp thinner than a pixel swells to one, and dims to match.

@@ -1,12 +1,13 @@
 // Tarp wrap: the far city, as real 3D buildings on a street grid.
 // The grid (roads.js) gives lots and roads. Each lot takes a bench model,
 // folded to one lean geometry (protos.js) and drawn by instance.
-import { Group, Mesh, InstancedMesh, Matrix4, Quaternion, Vector3, Vector2 } from 'three';
+import { Group, Mesh, InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Vector3, Vector2 } from 'three';
 import { makeTower, TOWERS } from './models.js';
 import { makeMidrise, MIDRISES } from './midrises.js';
 import { makeGiant, GIANTS } from './giants.js';
 import { makeLowrise, LOWRISES } from './lowrises.js';
 import { makeWorks, WORKS } from './works.js';
+import { makeVehicle, STREET, TRUCKS } from './vehicles.js';
 import { builder, cityMaterial, lodOf, WALL } from './protos.js';
 import { makeGrid, drawRoads, GRID_YAW } from './roads.js';
 
@@ -29,7 +30,7 @@ function rng(seed) {
 
 /**
  * Builds the city, all at once: about a fifth of a second.
- * `update` is kept for the page; nothing in the far city moves.
+ * `update(t)` passes the page's clock on: it drives the traffic.
  * @param {Record<string, { value: any }>} U The scene's shared uniforms.
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.
  */
@@ -37,7 +38,7 @@ export function makeCity(U, keep) {
   const r = rng(90210), group = new Group(), grid = makeGrid();
   const u = {
     uFogC: U.uFogC, uSky: U.uSky, uCam: U.uCam, uKeyD: U.uKeyD ?? { value: new Vector3(0, 1, 0) }, uKeyC: U.uKeyC ?? { value: new Vector3() },
-    uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1300 }, uPx: { value: 0.001 },
+    uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1300 }, uPx: { value: 0.001 }, uT: { value: 0 },
   };
   const mat = cityMaterial(u, keep);
   const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(), UP = new Vector3(0, 1, 0), size = new Vector2();
@@ -124,5 +125,43 @@ export function makeCity(U, keep) {
     p.trash.forEach(o => o.dispose());
     p.m = p.trash = null;
   }
-  return { group, u, update() {}, get count() { return count; }, get tris() { return tris; }, lods };
+
+  /* ---------- the traffic ---------- */
+  // Each street run carries vehicles in both lanes; the shader drives them.
+  // A vehicle keeps to the right, loops its run, and never stops at a crossing.
+  const KINDS = [...Object.keys(STREET), ...Object.keys(STREET), ...Object.keys(TRUCKS), 'dumper', 'loader', 'roller'];
+  // Metres of street to each vehicle, by district; the giants' streets stay empty.
+  const GAP = { near: 55, mid: 95, tower: 150, down: 240 }, fleet = new Map();
+  let cars = 0;
+  for (const road of grid.roads()) {
+    const gap = GAP[road.d.id];
+    if (!gap) continue;
+    const [ax, az] = grid.xz(road.u0, road.v0), [bx, bz] = grid.xz(road.u1, road.v1), len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len, k = road.d.road / 12;
+    for (let i = 0, n = Math.floor(len / gap * (0.5 + r())); i < n; i++) {
+      const fwd = r() < 0.5, parked = r() < (road.d.id === 'near' ? 0.5 : 0.12), s = fwd ? 1 : -1, id = KINDS[Math.floor(r() * KINDS.length)], near = road.d.id === 'near';
+      // A parked one stands at the kerb; a moving one keeps to its lane.
+      const off = (parked ? road.width / 2 - 1.3 * k : road.width / 4) * s, key = id + (near ? 1 : 2);
+      M.compose(P.set((fwd ? ax : bx) - dz * off, 0.34, (fwd ? az : bz) + dx * off), Q.setFromAxisAngle(UP, Math.atan2(-dz * s, dx * s)), S.set(k, k, k));
+      if (!fleet.has(key)) fleet.set(key, { id, level: near ? 1 : 2, mats: [], runs: [] });
+      const f = fleet.get(key);
+      f.mats.push(...M.elements);
+      // Big things move slowly: 6 to 14 m/s, a truck slower than a car.
+      f.runs.push(parked ? 0 : (id in STREET ? 9 + r() * 5 : 6 + r() * 4), len, r() * len, 0);
+      cars++;
+    }
+  }
+  for (const f of fleet.values()) {
+    const trash = [], b = builder(), m = makeVehicle(o => { trash.push(o); return o; }, { kind: f.id });
+    b.model(m.group, lodOf('near', f.level));
+    trash.forEach(o => o.dispose());
+    const g = b.finish(keep), mesh = new InstancedMesh(g.geometry, mat, f.mats.length / 16);
+    mesh.instanceMatrix.array.set(f.mats);
+    g.geometry.setAttribute('aRun', new InstancedBufferAttribute(new Float32Array(f.runs), 4));
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    tris += g.tris * mesh.count;
+  }
+  count += cars;
+  // The page's clock drives the traffic; a stopped clock stops it.
+  return { group, u, update(t) { u.uT.value = t; }, get count() { return count; }, get tris() { return tris; }, lods, cars };
 }

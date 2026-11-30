@@ -104,7 +104,7 @@ person.position.set(6, 0.9, 6);
 scene.add(person);
 
 // The LOD row shows a model as the city draws it: folded, in the city's shader.
-const BU = { uFogC: { value: new Vector3() }, uSky: { value: new Vector3() }, uCam: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 1, 0) }, uKeyC: { value: new Vector3() }, uCityFog: { value: 0 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1e9 }, uPx: { value: 0.001 } };
+const BU = { uFogC: { value: new Vector3() }, uSky: { value: new Vector3() }, uCam: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 1, 0) }, uKeyC: { value: new Vector3() }, uCityFog: { value: 0 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1e9 }, uPx: { value: 0.001 }, uT: { value: 0 } };
 const cityMat = cityMaterial(BU, o => o);
 let model = null, beside = null, far = 400;
 function build() {
