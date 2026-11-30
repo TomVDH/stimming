@@ -3,6 +3,7 @@
 import { BackSide, HalfFloatType, LinearFilter, Mesh, RGBAFormat, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderTarget } from 'three';
 import type { Camera, Texture, WebGLRenderer } from 'three';
 import { SKY } from '../../../shared/sky.js';
+import { volTex } from './volnoise.ts';
 
 const v3 = () => ({ value: new Vector3() });
 // uSFlamePos and uSFlameCol: the two flare flames, for their light on the clouds.
@@ -58,33 +59,33 @@ vec3 skyColor(vec3 dir, int octaves) {
 // A slab of cloud, marched along each view ray. rgb is the light; a is what passes through.
 const CLOUD_FS = /* glsl */`
 precision highp float;
+precision highp sampler3D;
 varying vec3 vDir;
 uniform int uSteps;
+uniform sampler3D uVol;
 ${SKYFN}
-float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float n3(vec3 p) {
-  vec3 i = floor(p), u = fract(p);
-  u = u * u * (3.0 - 2.0 * u);
-  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), u.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), u.x), u.y),
-             mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), u.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), u.x), u.y), u.z);
-}
-// The cloud's density at a point, 0 to 1. fine adds the small billows.
+// The cloud's density at a point, 0 to 1. fine carves the small billows.
+// The shape comes from the baked Perlin-Worley volume, so every cloud has round, hard heads.
 float cloud(vec3 p, bool fine) {
   float h = (p.y - ${f(BASE)}) / ${f(TOP - BASE)};
   if (h < 0.0 || h > 1.0) return 0.0;
-  // The wind carries the layer; cover sets how much sky the cloud takes.
-  vec2 q = p.xz * 0.00022 + vec2(uST * 0.0014, uST * 0.0005);
-  float cov = skFbm(q, 3) / 0.875;
-  float body = cov - mix(0.62, 0.18, uSCover);
-  if (body <= 0.0) return 0.0;
-  // Thick cloud stands tall; thin cloud stays a low sheet.
-  float top = mix(0.25, 1.0, clamp(body * 2.5 * (0.5 + uSCover), 0.0, 1.0));
-  float d = body * 4.0 * smoothstep(0.0, 0.1, h) * smoothstep(top, top * 0.55, h);
+  // The wind carries the layer.
+  vec3 w = (p + vec3(uST * 7.0, 0.0, uST * 2.5)) / 5200.0;
+  // A slow, wide map makes some sky thick and some thin.
+  float wide = skFbm(p.xz * 0.00007 + vec2(uST * 0.0004, 0.0), 2) / 0.75;
+  float cov = clamp(uSCover * 1.05 + (wide - 0.5) * 0.5, 0.0, 1.0);
+  // Thick cloud stands tall; thin cloud stays a low sheet. The base is flat.
+  float top = mix(0.3, 1.0, clamp(cov * 1.2 - 0.2 + (wide - 0.5), 0.0, 1.0));
+  float prof = smoothstep(0.0, 0.07, h) * smoothstep(top, top * 0.45, h);
+  // The noise sits high, so the cut runs from 0.85 for thin sky to 0.35 for a full deck.
+  float cut = mix(0.85, 0.35, cov);
+  float d = clamp((texture(uVol, w).r * prof - cut) / (1.0 - cut) * 2.2, 0.0, 1.0);
   if (fine && d > 0.0) {
-    vec3 w = p * 0.0016 + vec3(uST * 0.004, 0.0, 0.0);
-    d -= (n3(w) * 0.5 + n3(w * 2.7) * 0.3 + n3(w * 7.1) * 0.2) * 0.85 * (0.35 + 0.65 * h);
+    // Fine Worley cells eat the edges, most of all near the top.
+    float e = (1.0 - texture(uVol, w * 5.3 + vec3(uST * 0.0015, 0.0, 0.0)).g) * mix(0.25, 0.5, h);
+    d = clamp((d - e) / (1.0 - e), 0.0, 1.0);
   }
-  return clamp(d, 0.0, 1.0);
+  return d;
 }
 float dither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main() {
@@ -106,7 +107,9 @@ void main() {
       float sh = cloud(p + uSSun * 120.0, false) + cloud(p + uSSun * 320.0, false) * 1.5 + cloud(p + uSSun * 700.0, false) * 2.0;
       float h = (p.y - ${f(BASE)}) / ${f(TOP - BASE)};
       float beer = exp(-sh * 1.3) * (1.0 - exp(-dn * 4.0 - 0.3));
-      vec3 c = mix(shade * (0.25 + 0.6 * h), lit * lining, beer);
+      // Thin cloud overhead lets the sky's light down: the base is bright there, dark under thick cloud.
+      float leak = exp(-cloud(p + vec3(0.0, 260.0, 0.0), false) * 2.4);
+      vec3 c = mix(shade * (0.18 + 0.5 * h + 0.55 * leak), lit * lining, beer);
       // A flame lights the cloud from below; the base takes most of it.
       for (int k = 0; k < 2; k++) {
         vec3 q = p - uSFlamePos[k];
@@ -115,7 +118,7 @@ void main() {
       }
       // Far cloud fades into the air.
       c = mix(uSHor, c, exp(-t * 0.00007));
-      float a = 1.0 - exp(-dn * dt * 0.012);
+      float a = 1.0 - exp(-dn * dt * 0.02);
       col += T * a * c;
       T *= 1.0 - a;
     }
@@ -146,7 +149,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 const domeU = { ...skyU, uCloudTex: { value: null as Texture | null }, uRes: { value: new Vector2(1, 1) } };
-const cloudU = { ...skyU, uSteps: { value: 32 } };
+const cloudU = { ...skyU, uSteps: { value: 40 }, uVol: { value: null as Texture | null } };
 const dome = new SphereGeometry(20000, 48, 24);
 // The dome draws first and writes no depth, so everything else covers it.
 export const sky = new Mesh(dome, new ShaderMaterial({
@@ -155,7 +158,7 @@ export const sky = new Mesh(dome, new ShaderMaterial({
 sky.frustumCulled = false;
 sky.renderOrder = -10;
 
-// The march runs at half size in its own target; the dome reads it back.
+// The march runs in its own target; the dome reads it back.
 const cloudMesh = new Mesh(dome, new ShaderMaterial({
   vertexShader: VS, fragmentShader: CLOUD_FS, uniforms: cloudU, side: BackSide, depthTest: false, depthWrite: false,
 }));
@@ -167,7 +170,9 @@ const size = new Vector2();
 // Draws the cloud volume for this frame; call it before the scene draws.
 export function renderClouds(renderer: WebGLRenderer, camera: Camera) {
   renderer.getDrawingBufferSize(size);
-  const w = Math.max(1, Math.round(size.x / 2)), h = Math.max(1, Math.round(size.y / 2));
+  // The march draws at two thirds of the frame, so the billows keep their edges.
+  if (!cloudU.uVol.value) cloudU.uVol.value = volTex(renderer);
+  const w = Math.max(1, Math.round(size.x * 0.66)), h = Math.max(1, Math.round(size.y * 0.66));
   if (!target || target.width !== w || target.height !== h) {
     target?.dispose();
     target = new WebGLRenderTarget(w, h, { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });

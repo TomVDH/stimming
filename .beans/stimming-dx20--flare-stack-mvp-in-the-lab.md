@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T07:52:32Z
+updated_at: 2026-11-30T08:30:44Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -66,3 +66,5 @@ Flame light (Tom: 'we want the flaems to light hte clouds realsitically'): apply
 Far rig distance (Tom: 'the distant one can be furhter too -- an we have three settings dor stiance'): 4.5, 7 and 10 km on one bearing, default 7 km, a Settings row; the fog now ends at 15 km. Open, not started: volumetric clouds with room for storms (mine, needs a plan and Tom's go); the far rig's explosion (own piece, the rig session proposes it).
 
 Volumetric clouds, first pass (Tom: 'volumetric layer would be cool -- with the potential for true storms'; 'Yes, build it'): a marched slab in `scene/sky.ts`, half size, 32 steps, called from draw() in loop.ts. Open: soft detail, weak flame light inside the volume at night, faint bands at night, frame rate and shader compile time not measured; storm towers, rain shafts and lightning are later steps.
+
+Sharper clouds (Tom: 'better cloud definition is appreciated'; 'Sharper clouds'): the cloud density now reads the baked Perlin-Worley volume (`scene/volnoise.ts`, shared with the blast), with fine Worley erosion, a recalibrated cover cut, a light-leak term for the base, 40 steps at two thirds size. Open: far lightning, extreme weather; frame rate not measured.

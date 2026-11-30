@@ -95,7 +95,8 @@ Local copies of shared code: none.
 | `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on a baked 3D Worley noise (recipe after Railgun's blast), a fire that cools over a minute, a flash; it also gives the blast's light and the rig's sink |
 | `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
-| `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 32 steps at half size in its own target; three light steps toward the key; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
+| `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 40 steps at two thirds size in its own target; the shape comes from the baked Perlin-Worley volume with fine Worley erosion; three light steps toward the key and one upward for light that leaks through thin cloud; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
+| `src/scene/volnoise.ts` | The baked 3D billow noise (64 cubed) that the clouds and the blast share; GLSL copied from `railgun/storms.js` |
 | `src/scene/world.ts` | Scene, lights, clock |
 | `src/sea/sea.ts` | The sea's ring mesh and its shader |
 | `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |
