@@ -8,6 +8,7 @@ import { lattice, tower } from './lattice.ts';
 import { BAY, LIFT, disposeTarp, tarpGlow, tarpMesh } from './tarp.ts';
 import { disposeLamps, haloLevel, lampSet } from './lamps.ts';
 import type { LampSet } from './lamps.ts';
+import { addFlame, disposeFlames } from './flame.ts';
 
 // Each instance carries its own colour, so the materials stay white.
 // Wet steel: smooth, for the structure.
@@ -32,7 +33,7 @@ export function lampLevel(k: number) {
 }
 // Sodium orange for every work lamp; red marks the high points (Tom, 2026-11-30).
 const WARM = 0xff9a3c, RED = 0xff1c0c, ROOM = 0x7a5226;
-export function disposeRigs() { lamp.dispose(); disposeLamps(); lights.length = 0; steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); disposeTarp(); }
+export function disposeRigs() { lamp.dispose(); disposeLamps(); disposeFlames(); lights.length = 0; steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); disposeTarp(); }
 
 const DARK = 0x2b2f33, RUST = 0x5b3b27, WHITE = 0xd6d4ca, YELLOW = 0xc2961f, ORANGE = 0xb9521d;
 const GREY = 0x6b7073, GREEN = 0x4b584f, GLASS = 0x0e1318, PALE = 0x9a9b94;
@@ -388,6 +389,8 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
   flareTip.name = 'flareTip';
   flareTip.position.set(...on(1, 5.5));
   group.add(flareTip);
+  // The flare burns at all hours; only the close flame lights the steel.
+  addFlame(flareTip, fine);
   spot(group, 'flareFoot', ...on(0.04, 2));
 
   /* ---------- derrick ---------- */

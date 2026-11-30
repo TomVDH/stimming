@@ -101,6 +101,7 @@ Local copies of shared code: none.
 | `src/scene/rig.ts` | One rig: `buildRig({ far })` returns `{ group, parts }` |
 | `src/scene/struts.ts` | Instanced tubes and boxes, a colour per instance; a seeded generator |
 | `src/scene/lattice.ts` | A lattice box boom and a square lattice tower |
+| `src/scene/flame.ts` | The flare flame and its soot: one camera-facing quad for each rig; exports `flames` |
 | `src/scene/lamps.ts` | Lamp halos; the random floodlights and the blinking top lights |
 | `src/scene/tarp.ts` | The scaffold tarp: a Verlet sheet, ported from `tarpwrap/sim.js`, and its mesh |
 | `src/ui/bar.ts` | Bar spec |
@@ -129,7 +130,8 @@ The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has 
 - Counts at the first pass, before the pillars, the tarp and the lamps: close rig 2,990 instances and 11 draw calls, far rig 804 instances. Not counted again since. Far rig (`far: true`): struts are 1.6 times thicker, 0.55 m at least; no fine braces, no handrails.
 - The tarp steps its sheet in `onBeforeRender`, at 120 Hz, 4 steps a frame at most. It rests when no frame draws and under reduced motion. Both rigs show the one sheet. `level` is 0.6; the Weather slider does not drive it yet.
 - Lamps (Tom, 2026-11-30: fewer, dimmer, sodium; lamps through the tarp; floodlights not always on; top lights blink; better lamp quality): each lamp is a halo (`src/scene/lamps.ts`): a hot core, a tight glow and a weak veil, additive, a few pixels at least. Sodium orange floodlights hold on or off for 25 to 70 s, seven in ten on; they warm up over 4 s. Red top lights flash together each 2.6 s. Reduced motion holds every lamp steady. Four work lamps glow through the tarp, in the sheet's material. A few cabin windows are lit; three point lights stand on the close rig. `lampLevel(k)` sets them all; the hour does not drive it yet, so they are still on by day.
-- No textures, flame or shadows yet. `disposeRigs()` frees the shared shapes and materials; no caller yet.
+- Flame (first pass; Tom, 2026-11-30: fire from the arms, and in the distance): a quad of 40 by 52 m at each burner; warped noise draws a jet flame about 25 m long and soot above it; the wind bends it towards +x. It is not a fluid sim: `shared/fire.js` is WebGPU only. The close flame carries one point light for the steel. `flames` holds each flame's world place, live `level` (about 0.7 to 1.1) and colour, for the sky and the sea. It burns at every hour; reduced motion holds it still.
+- No textures or shadows yet. `disposeRigs()` frees the shared shapes and materials; no caller yet.
 
 ## Render pipeline
 
