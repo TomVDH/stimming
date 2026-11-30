@@ -1,10 +1,12 @@
 // The bar: the Hour choice, the Cut action, the Weather slider, Settings, and the camera rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
 import { HOURS } from '../../../shared/daytime.js';
-import { save, TOY } from '../setup.ts';
-import { far0, FAR_KM, hour0, setFar, setHour } from '../scene/world.ts';
+import { renderer, save, TOY } from '../setup.ts';
+import { TUNE } from '../tune.ts';
+import type { TuneKey } from '../tune.ts';
+import { clock, far0, FAR_KM, hour0, setFar, setHour } from '../scene/world.ts';
 import type { FarKey, HourKey } from '../scene/world.ts';
-import { setWeather, WEATHER0 } from '../sea/sea.ts';
+import { retune, setWeather, WEATHER0 } from '../sea/sea.ts';
 import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { setFps, wake } from '../loop.ts';
@@ -18,6 +20,10 @@ const camRow = (id: CamKey, label: string, min: number, max: number, step: numbe
   onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
 });
 
+const tuneRow = (id: TuneKey, label: string, min: number, max: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step: 0.01, value: TUNE[id], persist: true, group,
+  onInput: (v: number) => { TUNE[id] = v; retune(); wake(); },
+});
 // A cut loads its point of view, and the Dev rows follow it.
 // The shell may fire a stored pick before ui exists; ready guards that.
 let ready = false;
@@ -51,6 +57,17 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   quality: true,
   reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },
   dev: [
+    // The Hour row sets any hour; the bar's Hour choice takes over again on a pick.
+    { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: 12, group: 'Time',
+      onInput: (v: number) => { clock.follow(false); clock.to(v); wake(); } },
+    tuneRow('clear', 'Clear sky', 0, 1, 'Sky'),
+    tuneRow('cloudLight', 'Cloud light', 0, 3),
+    tuneRow('cloudSpeed', 'Cloud speed', 0, 4),
+    tuneRow('waves', 'Wave height', 0, 2, 'Weather'),
+    tuneRow('foam', 'Foam', 0, 2),
+    tuneRow('haze', 'Haze', 0.2, 3),
+    { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
+      onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
     camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
     camRow('dist', 'Camera distance', 80, 5000, 1),
     camRow('y', 'Camera height', 2, 320, 0.5),
@@ -58,7 +75,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('fov', 'Lens', 12, 70, 1),
     camRow('pan', 'Pan', -30, 30, 0.5),
     camRow('roll', 'Roll', -15, 15, 0.5),
-    { id: 'grain', label: 'Grain', type: 'slider' as const, min: 0, max: 0.12, step: 0.005, value: grainU.uGrain.value, persist: true, group: 'Look',
+    { id: 'grain', label: 'Grain', type: 'slider' as const, min: 0, max: 0.12, step: 0.005, value: grainU.uGrain.value, persist: true,
       onInput: (v: number) => { grainU.uGrain.value = v; wake(); } },
     { id: 'fps', label: 'FPS', type: 'choice' as const, display: 'segments' as const, value: '30', persist: true, group: 'Performance',
       options: [{ value: '24', label: '24' }, { value: '30', label: '30' }, { value: '75', label: '75' }],

@@ -8,7 +8,7 @@ const v3 = () => ({ value: new Vector3() });
 // uSFlamePos and uSFlameCol: the two flare flames, for their light on the clouds.
 export const skyU = {
   uSSun: v3(), uSZen: v3(), uSMid: v3(), uSBand: v3(), uSAnti: v3(), uSLit: v3(), uSShade: v3(), uSHor: v3(),
-  uSStars: { value: 0 }, uSCover: { value: 0.7 }, uST: { value: 0 },
+  uSStars: { value: 0 }, uSCover: { value: 0.7 }, uST: { value: 0 }, uSLight: { value: 1 },
   uSFlamePos: { value: [new Vector3(), new Vector3()] }, uSFlameCol: { value: [new Vector3(), new Vector3()] },
 };
 // The cloud layer's base and top, in metres.
@@ -17,7 +17,7 @@ const f = (n: number) => n.toFixed(1);
 // skyColor(dir, octaves) is the sky along a ray from the camera, with a flat cloud sheet.
 export const SKYFN = /* glsl */`
 uniform vec3 uSSun, uSZen, uSMid, uSBand, uSAnti, uSLit, uSShade, uSHor;
-uniform float uSStars, uSCover, uST;
+uniform float uSStars, uSCover, uST, uSLight;
 uniform vec3 uSFlamePos[2], uSFlameCol[2];
 ${SKY}
 // The sky behind the clouds.
@@ -41,7 +41,7 @@ vec3 skyColor(vec3 dir, int octaves) {
   vec3 c = skyBase(d);
   vec4 cl = skCloudsN(d, uSSun, uST, uSCover, uSLit, uSShade, octaves);
   // A thick deck is dark underneath.
-  cl.rgb *= mix(1.0, 0.5, uSCover);
+  cl.rgb *= mix(1.0, 0.5, uSCover) * uSLight;
   // A flame lights the cloud base above it; the light stays in a patch over the flare.
   vec3 P = cameraPosition + d * (${f(BASE)} - cameraPosition.y) / max(d.y, 0.03);
   for (int i = 0; i < 2; i++) {
@@ -94,7 +94,7 @@ void main() {
   float dt = (t1 - t0) / float(uSteps), t = t0 + dt * dither(gl_FragCoord.xy);
   // More light comes through toward the sun: the silver lining.
   float toSun = max(dot(d, uSSun), 0.0), lining = 1.0 + 2.5 * pow(toSun, 8.0);
-  vec3 lit = uSLit * mix(1.0, 0.6, uSCover), shade = uSShade * mix(1.0, 0.45, uSCover);
+  vec3 lit = uSLit * mix(1.0, 0.6, uSCover) * uSLight, shade = uSShade * mix(1.0, 0.45, uSCover) * uSLight;
   vec3 col = vec3(0.0);
   float T = 1.0;
   for (int i = 0; i < 40; i++) {

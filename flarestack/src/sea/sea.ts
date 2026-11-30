@@ -6,6 +6,7 @@ import { WATER } from '../../../shared/water.js';
 import { createFFT } from './fft.ts';
 import { createFoamFluid, FLUID_L } from './foamfluid.ts';
 import { SKYFN, skyU } from '../scene/sky.ts';
+import { TUNE } from '../tune.ts';
 import { CASCADES, fillH0, seaAt } from './spectrum.ts';
 
 // Rings grow by GROW per step, so triangles stay about one size on screen.
@@ -213,6 +214,8 @@ sea.frustumCulled = false;
 export const WEATHER0 = 0.35;
 let weather = WEATHER0, stale = true, foamLife = 3, lastT = 0;
 export function setWeather(k: number) { weather = k; stale = true; }
+// A Dev row changed: the next frame works the sea state out again.
+export function retune() { stale = true; }
 // Heavy water moves slower than real waves of the same size.
 const SLOW = 0.6;
 export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; }
@@ -220,7 +223,8 @@ export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; }
 // The rollers' height at a point, for the camera; it matches roller() in the shader.
 export function rollerHeight(x: number, z: number) {
   const t = seaU.uTime.value;
-  skyU.uST.value = t;
+  // The clouds keep their own clock, so their speed can change with no jump.
+  skyU.uST.value += Math.max(0, t - lastT) * TUNE.cloudSpeed;
   let h = 0;
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
@@ -249,22 +253,23 @@ export function runSea(renderer: WebGLRenderer) {
     seaU.uChopK.value = s.chop;
     // Heavy weather: the rollers grow and the FFT drops to detail.
     const sm = Math.min(1, Math.max(0, (weather - 0.3) / 0.7)), ease = sm * sm * (3 - 2 * sm);
-    seaU.uHero.value = 4.5 * weather ** 1.4;
+    seaU.uHero.value = 4.5 * weather ** 1.4 * TUNE.waves;
     seaU.uFft.value = 1 - 0.5 * ease;
     seaU.uHs.value = s.hs * seaU.uFft.value + seaU.uHero.value * 1.2;
     // Rollers start to break in a strong wind; the small whitecaps follow the FFT's share.
     const br = Math.min(1, Math.max(0, (weather - 0.3) / 0.5));
-    seaU.uBreak.value = br * br * (3 - 2 * br);
-    seaU.uFoam.value = 0.8 * seaU.uFft.value;
+    seaU.uBreak.value = br * br * (3 - 2 * br) * TUNE.foam;
+    seaU.uFoam.value = 0.8 * seaU.uFft.value * TUNE.foam;
     foamLife = s.foamLife;
     seaU.uChop.value = 0.03 + 0.08 * weather;
     // The sky is never clear here: broken cloud in a breeze, a full deck in a storm.
-    skyU.uSCover.value = 0.55 + 0.45 * weather;
+    skyU.uSCover.value = (0.55 + 0.45 * weather) * (1 - TUNE.clear);
     stale = false;
   }
   // The foam fades by sea time, so a sleeping sea keeps its foam.
   const t = seaU.uTime.value;
-  skyU.uST.value = t;
+  // The clouds keep their own clock, so their speed can change with no jump.
+  skyU.uST.value += Math.max(0, t - lastT) * TUNE.cloudSpeed;
   const lastT0 = lastT;
   fft.run(t, Math.max(0, t - lastT), seaU.uChopK.value, foamLife);
   lastT = t;

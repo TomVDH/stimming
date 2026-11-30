@@ -45,7 +45,7 @@ Bar: v2.
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
 | Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Quality, Reset |
-| Dev (`?dev`) | Camera bearing, Camera distance, Camera height, Look at height, Lens, Pan, Roll (a cut loads its values into these rows); Grain; FPS: 24, 30 or 75; the flame mode and the flame's fluid rows |
+| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze. Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -92,6 +92,7 @@ Local copies of shared code: none.
 | `src/state.ts` | Frame loop state |
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
+| `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
 | `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 32 steps at half size in its own target; three light steps toward the key; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
 | `src/scene/world.ts` | Scene, lights, clock |

@@ -7,6 +7,7 @@ import { sea, seaU } from '../sea/sea.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
+import { TUNE } from '../tune.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);
@@ -68,6 +69,9 @@ export function applyDay() {
   const cover = skyU.uSCover.value, grey = (0.2126 * s.band[0] + 0.7152 * s.band[1] + 0.0722 * s.band[2]) * 0.6;
   const hor = skyU.uSHor.value.fromArray(s.band).lerp(GREY.setScalar(grey), cover * 0.7);
   fog.color.setRGB(hor.x, hor.y, hor.z);
+  // The Dev haze row pulls the fog's end in or out.
+  fog.far = seaU.uFogFar.value = 15000 / Math.max(0.2, TUNE.haze);
+  skyU.uSLight.value = TUNE.cloudLight;
   // Cloud takes most of the direct light.
   const veil = 1 - 0.65 * cover;
   // The sun is the key by day; the moon takes over at night.
