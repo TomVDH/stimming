@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T08:18:27Z
+updated_at: 2026-11-30T08:21:30Z
 parent: stimming-w7to
 ---
 
@@ -51,3 +51,6 @@ Tom, by way of the Tarp wrap session: "ok lets instance all buildings in three d
 
 - [x] Vehicles on the streets (Tom, 2026-11-30: "Vehicles on streets"): about 3,000, driven by the shader from the page's clock; some parked
 - [ ] Tom's verdict on the traffic
+
+- [x] Front row (Tom, 2026-11-30: "can we have a couple of buildings the detail level of the buildings up front to accompany the street so we can do an epic and cinematic pan up?"): Slab tower, Roof extension, Steel frame as full models beside the hero block; their cranes swing
+- [ ] Tom's verdict on the front row
