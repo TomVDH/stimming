@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T04:29:46Z
+updated_at: 2026-11-30T04:34:43Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -25,3 +25,8 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 
 - [x] Sky: a cloud deck and torn scud, city-lit, with clPhase from shared/clouds.js
 - [x] Fix: a narrow stage no longer pulls the camera under the road
+
+## Haze (Tom, 2026-11-29: "Yes, add haze")
+
+- [x] Haze: lamp light scattered in the air, one additive pass, smPhase from shared/smoke.js, a Dev row
+- [ ] Tom: judge the haze level live (Dev row Haze)

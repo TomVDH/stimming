@@ -37,7 +37,7 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 | Bottom right (slider) | None |
 | Key strip | `[DRAG] gust` |
 | Settings | Quality |
-| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens. Storm: wind, rain light, bloom. All persist. |
+| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens. Storm: wind, rain light, haze, bloom. All persist. |
 
 | Gesture | Does |
 |---|---|
@@ -64,6 +64,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `shared/stim.js` | `initPage`, `whenVisible`, `pageReady`, `stage`, `pixelRatio`, `onQuality`, `linFit`, `reduced`, `onReducedChange` |
 | `shared/intro.js` | `intro` |
 | `shared/precipfield.js` | `PRECIPFIELD`, `PF_RAIN`, `pfFloat` |
+| `shared/smoke.js` | `SMOKE` (the phase `smPhase`, for the haze) |
 | `shared/clouds.js` | `CLOUDS` (the phase `clPhase` only; the sun shafts do not apply at night) |
 
 ## Files
@@ -82,6 +83,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 - **Tarp light.** One `ShaderMaterial`. Each lamp lights the sheet from behind with an inverse-square core. The decks keep a lamp's light in its own lift. The tubes cast bars that blur as the sheet lifts off them. The street lamp rakes the outside, so the folds read in the dark parts.
 - **Rain.** `shared/precipfield.js` streaks, one instance per drop, lit by the lamps through the tarp and by the street lamp. The rain leans with a live gust.
 - **Sky.** A high cloud deck and low torn scud, lit from below by the city. The scud crosses at the wind's real speed for 300 m up. `clPhase` gives the downtown glow behind the block. The horizon goes to the fog colour.
+- **Haze.** One additive pass over the frame. For each lamp it adds the light that even haze scatters along the view ray, in closed form. The road and the block's box end each ray. A lamp behind the tarp counts as a wide soft patch on the sheet.
 - **Ground.** A mirror copy of the tarp shows through the wet road.
 
 ## Frame loop
@@ -103,4 +105,4 @@ Not yet checked: live frame rate on a real display, reduced motion in a browser 
 
 ## Left out of the MVP
 
-Street life, sound, time of day, haze in the lamp light, face braces, a share card, a favicon, a designed menu icon.
+Street life, sound, time of day, face braces, a share card, a favicon, a designed menu icon.

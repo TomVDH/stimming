@@ -15,6 +15,7 @@ import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality,
 import { intro as playIntro } from '../shared/intro.js';
 import { PRECIPFIELD, PF_RAIN, pfFloat as pf } from '../shared/precipfield.js';
 import { CLOUDS } from '../shared/clouds.js';
+import { SMOKE } from '../shared/smoke.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -30,7 +31,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // The outer tubes and the tarp stand at z = 0; the wall is behind.
 const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
 const CAM = { x: -12.5, y: 1.7, z: 22.5, lx: 0, ly: 5.5, fov: 34 };
-const LOOK = { wind: 1, bloom: 0.35, rain: 1 };
+const LOOK = { wind: 1, bloom: 0.35, rain: 1, haze: 1 };
 // Work lamps on the decks: place, colour, strength.
 // The last one stands in the open bottom lift.
 const WARM = col(0.86, 0.11, 72), COLD = col(0.9, 0.05, 235);
@@ -61,13 +62,14 @@ const ui = initPage({ id: ID, silent: true, bar: {
     camRow('fov', 'Lens', 15, 70, 1),
     { id: 'wind', label: 'Wind', type: 'slider', min: 0.2, max: 1.5, step: 0.01, value: LOOK.wind, persist: true, group: 'Storm', onInput: v => { LOOK.wind = v; wake(); } },
     { id: 'rain', label: 'Rain light', type: 'slider', min: 0, max: 3, step: 0.01, value: LOOK.rain, persist: true, onInput: v => { LOOK.rain = v; wake(); } },
+    { id: 'haze', label: 'Haze', type: 'slider', min: 0, max: 3, step: 0.01, value: LOOK.haze, persist: true, onInput: v => { LOOK.haze = v; wake(); } },
     { id: 'bloom', label: 'Bloom', type: 'slider', min: 0, max: 1.5, step: 0.01, value: LOOK.bloom, persist: true, onInput: v => { LOOK.bloom = v; wake(); } },
   ],
   keys: [['drag', 'gust']],
   help: [['drag', 'Send a gust']],
 } });
 for (const k of ['x', 'y', 'z', 'lx', 'ly', 'fov']) CAM[k] = ui.setting?.(k)?.value ?? CAM[k];
-for (const k of ['wind', 'rain', 'bloom']) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
+for (const k of ['wind', 'rain', 'haze', 'bloom']) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- shaders ---------- */
@@ -194,6 +196,55 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+// Haze: lamp light that the wet air scatters toward the eye.
+// One additive pass over the frame; the scene's big shapes end each ray.
+const HAZE_VS = /* glsl */`
+uniform mat4 uInvPV;
+varying vec3 vRay;
+void main() {
+  vec4 far = uInvPV * vec4(position.xy, 1.0, 1.0);
+  vRay = far.xyz / far.w - cameraPosition;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+const HAZE_FS = /* glsl */`
+#define LAMPS ${LAMPS.length}
+${SMOKE}
+uniform vec3 uLampP[LAMPS];
+uniform vec3 uLampC[LAMPS];
+uniform vec3 uStreetP, uStreetC;
+uniform float uHaze;
+varying vec3 vRay;
+// The light a point lamp leaves in even haze, along the ray to T.
+// r0 is the lamp's size; it keeps the core soft.
+float air(vec3 o, vec3 d, float T, vec3 S, float r0) {
+  vec3 q = S - o;
+  float tc = dot(q, d);
+  float h = sqrt(max(dot(q, q) - tc * tc, 0.0) + r0 * r0);
+  float line = (atan((T - tc) / h) - atan(-tc / h)) / h;
+  // Most of the light scatters forward, from a point before the lamp.
+  vec3 P = o + d * clamp(tc - h, 0.0, T);
+  return line * smPhase(dot(normalize(P - S), -d), 0.55) * 12.566;
+}
+void main() {
+  vec3 o = cameraPosition, d = normalize(vRay);
+  // The ray ends at the road, or at the block and its scaffold.
+  float T = d.y < -1e-4 ? -o.y / d.y : 400.0;
+  vec3 lo = vec3(${pf(-WIDE / 2 - 0.4)}, 0.0, ${pf(WALL - 13)}), hi = vec3(${pf(WIDE / 2 + 0.4)}, 11.8, 0.05);
+  vec3 ta = (lo - o) / d, tb = (hi - o) / d;
+  vec3 t0 = min(ta, tb), t1 = max(ta, tb);
+  float tn = max(max(t0.x, t0.y), t0.z), tf = min(min(t1.x, t1.y), t1.z);
+  if (tn < tf && tn > 0.0) T = min(T, tn);
+  vec3 c = vec3(0.0);
+  for (int i = 0; i < LAMPS; i++) {
+    // A lamp behind the tarp shines as a wide soft patch on it.
+    bool bare = i == LAMPS - 1;
+    vec3 S = vec3(uLampP[i].xy, bare ? uLampP[i].z + 0.75 : 0.25);
+    c += uLampC[i] * (bare ? 1.6 : 1.1) * air(o, d, T, S, bare ? 0.3 : 0.7);
+  }
+  c += uStreetC * 16.0 * air(o, d, T, uStreetP, 0.5);
+  gl_FragColor = vec4(c * uHaze, 1.0);
+}`;
+
 const R = PF_RAIN;
 const RAIN_VS = /* glsl */`
 #define LAMPS ${LAMPS.length}
@@ -255,7 +306,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null;
 const trash = [];
 const keep = o => { trash.push(o); return o; };
 const U = {
@@ -407,6 +458,14 @@ function build() {
   rain.renderOrder = 3;
   scene.add(rain);
 
+  haze = new Mesh(keep(new PlaneGeometry(2, 2)), keep(new ShaderMaterial({
+    vertexShader: HAZE_VS, fragmentShader: HAZE_FS, transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false,
+    uniforms: { ...U, uInvPV: { value: new Matrix4() }, uHaze: { value: 0 } },
+  })));
+  haze.frustumCulled = false;
+  haze.renderOrder = 2;
+  scene.add(haze);
+
   composer = new EffectComposer(renderer);
   composer.renderTarget1.texture.type = composer.renderTarget2.texture.type = HalfFloatType;
   composer.addPass(new RenderPass(scene, camera));
@@ -440,6 +499,7 @@ function aim() {
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   U.uCam.value.copy(eye);
+  haze.material.uniforms.uInvPV.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
   wake();
 }
 function resize() {
@@ -479,6 +539,7 @@ function step(dt) {
 function render() {
   rain.material.uniforms.uGain.value = 2600 * LOOK.rain;
   sky.material.uniforms.uT.value = clock;
+  haze.material.uniforms.uHaze.value = 0.008 * LOOK.haze;
   bloom.strength = LOOK.bloom;
   writeTarp();
   composer.render();
