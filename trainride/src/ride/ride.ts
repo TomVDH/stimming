@@ -145,6 +145,9 @@ const HALT = new Set(ROUTE.ride.halts);
 const HB = ROUTE.ride.terminus, END = ROUTE.ride.end;
 // Stations under a train shed (ride.json): the town platform without its canopy.
 const SHEDS = new Set(ROUTE.ride.sheds ?? []);
+// Under a shed the eye lifts to the vault, easing in and out over some 1.5 s.
+const SHED_LIFT = 0.15;
+let lift = 0, liftT = 0;
 // Stop chances by station kind (ride.json); absent, a town often, a village less, a halt least.
 const STOP = ROUTE.ride.stops ?? { major: 0.4, halt: 0.12, other: 0.2 };
 // dt eases the roll and the swing; 0 snaps them, for a jump or the first frame.
@@ -183,7 +186,8 @@ function place(dt = 0) {
   outCam.position.set(camX + eye.x + nod, eye.y + j * 0.006, eye.z - 1 + state.sway);
   // Under the Churfirsten the eye lifts to the summits.
   const sg = seg(camX);
-  outCam.rotation.set(pitch0 + 0.03 * sg.l + 0.12 * sg.w + j * 0.0016 - state.cant, yaw + swing + Math.sin(time * 0.31) * 0.002 * k, Math.sin(time * 0.9) * 0.0022 * k, 'YXZ');
+  lift += (liftT - lift) * (dt > 0 ? 1 - Math.exp(-dt / 1.5) : 1);
+  outCam.rotation.set(pitch0 + 0.03 * sg.l + 0.12 * sg.w + j * 0.0016 - state.cant + lift, yaw + swing + Math.sin(time * 0.31) * 0.002 * k, Math.sin(time * 0.9) * 0.0022 * k, 'YXZ');
   parapet.position.x = camX;
   bed.position.x = camX;
   // The nearest station within a kilometre gets the platform.
@@ -206,6 +210,7 @@ function place(dt = 0) {
   platform.position.z = pz;
   OUTU.uPz.value = pz;
   const sh = SHEDS.has(sn);
+  liftT = sh && Math.abs(camX - sx) < 110 ? SHED_LIFT : 0;
   hall.visible = hb;
   shed.visible = sh;
   house.visible = town && !sh;
