@@ -32,12 +32,14 @@ const REST = new THREE.Vector3(0.62, 0, 1.0);
 // The loaf centre travels this far through the blades.
 const Z0 = -0.22, TRAVEL = 0.44;
 const BAG_X = -0.98, BAG_Z = 0.25;
+// The loaf's length: the slices and the two round heels.
+const LOAF_LEN = SLICES * T + 0.068;
 const LEVER = { rest: -0.6, full: 1.25, len: 0.52 };
 const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
@@ -458,7 +460,7 @@ function build() {
 }
 
 // The mouth folds shut as the bag closes.
-function shapeBag() { bagKit.shape(S.pinch); }
+function shapeBag() { bagKit.shape(S.pinch, S.lead, LOAF_LEN); }
 
 /* ---------- cards ---------- */
 // The two cards, in Japanese with the English under it (Tom, 2026-11-29).
@@ -1697,7 +1699,8 @@ async function bagIt() {
   const eyes0 = S.eyes;
   await tween(0.35, k => { S.fan = 1 - k; S.split = split0 * (1 - k); S.eyes = eyes0 * (1 - k); });
   if (ep !== epoch) return;
-  const slideTo = k => { g.position.x = from.x + (BAG_X - 0.06 - from.x) * k; g.position.z = from.z + (BAG_Z - from.z) * k; };
+  // S.lead: the loaf's front end, in the bag's own x. The paper follows it.
+  const slideTo = k => { g.position.x = from.x + (BAG_X - 0.06 - from.x) * k; g.position.z = from.z + (BAG_Z - from.z) * k; S.lead = g.position.x - LOAF_LEN / 2 - BAG_X; shapeBag(); };
   if (!cuts || frozen) {
     // The plain bagging: one wide shot.
     await tween(0.8, slideTo);
@@ -1747,7 +1750,7 @@ async function bagIt() {
   // The bag lifts off the shelf and leaves, as if carried.
   await tween(0.8, k => { S.bagY = 0.9 * k * k; S.bagX = -2.4 * k * k * k; crumbs.sweep = 1 - k; }, v => v);
   if (ep !== epoch) return;
-  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.special = '';
+  S.pinch = 0; S.clip = 0; S.lead = Infinity; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.special = '';
   // The next bread type takes its turn.
   breadAt = (breadAt + 1) % ORDER.length;
   BREAD = BREADS[ORDER[breadAt]];
@@ -2233,7 +2236,7 @@ function reset() {
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   hideCard();
   setVoid(false);

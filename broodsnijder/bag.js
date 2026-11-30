@@ -36,7 +36,9 @@ function paperTexture() {
 }
 
 /**
- * Builds the bag. shape(k) folds the mouth shut as k goes from 0 to 1.
+ * Builds the bag. shape(k, lead, len) folds the mouth shut as k goes from 0 to 1.
+ * lead is the bag-local x of the loaf's front end; len is the loaf's length.
+ * An empty bag takes lead = Infinity.
  * @param {(L: number, C: number, h: number) => THREE.Color} col OKLCH to a linear colour.
  */
 export function makeBag(col) {
@@ -57,16 +59,26 @@ export function makeBag(col) {
   const rnd = rng(907), jit = new Float32Array(R * P);
   for (let i = 0; i < jit.length; i++) jit[i] = rnd() - 0.5;
 
-  function shape(k) {
+  const sstep = THREE.MathUtils.smoothstep;
+  function shape(k, lead = Infinity, len = 0.67) {
+    const inBag = Number.isFinite(lead);
+    // The crinkle near the loaf's front changes as the loaf moves.
+    const roll = inBag ? Math.abs(Math.floor(lead * 45)) * 13 : 0;
     for (let r = 0; r < R; r++) {
       const s = r / (R - 1), x = X0 + (X1 - X0) * s;
+      // taut: 1 where the loaf fills the bag, 0 where the bag is empty.
+      const taut = inBag ? sstep(x, lead - 0.15, lead - 0.03) * (1 - sstep(x, lead + len - 0.02, lead + len + 0.05)) : 0;
+      // bump: the paper rides up over the loaf's front end.
+      const bump = inBag ? Math.exp(-(((x - lead + 0.04) / 0.07) ** 2)) : 0;
       // The fold starts at the neck and is full at the mouth.
       const m = THREE.MathUtils.clamp((x - NECK) / (X1 - NECK), 0, 1), fold = k * m;
-      const hz = HZ * (1 - 0.66 * fold), h = HH * (1 - 0.56 * fold);
+      // An empty length hangs low; a full length stands at full height and bulges.
+      const hz = HZ * (1 - 0.66 * fold) * (0.95 + 0.07 * taut), h = (HH * (0.84 + 0.2 * taut) + 0.02 * bump) * (1 - 0.56 * fold);
       // The gussets fold in deeper as the mouth shuts.
-      const gus = 0.03 + 0.012 * tri(s * 3) + 0.05 * fold;
+      // The loaf pushes the gussets out flat.
+      const gus = (0.03 + 0.012 * tri(s * 3)) * (1 - 0.8 * taut) + 0.05 * fold;
       // The paper sags between its edges, more toward the open mouth.
-      const sag = (0.012 + 0.02 * s) * (1 - fold);
+      const sag = (0.012 + 0.02 * s + 0.03 * (1 - taut)) * (1 - fold) * (1 - 0.8 * taut);
       for (let p = 0; p < P; p++) {
         const i = r * P + p;
         let y, z;
@@ -88,7 +100,7 @@ export function makeBag(col) {
           z = hz * (0.9 + 0.1 * t) - gus * tri(t); y = h * (1 - t);
         }
         const free = p >= 5;
-        const j = free ? jit[i] * 0.009 : 0;
+        const j = free ? jit[(i + (bump > 0.05 ? roll : 0)) % jit.length] * 0.009 * (1 + 2.5 * bump) : 0;
         // The cut edge of the mouth is pinked: a small zigzag.
         const zig = r === R - 1 ? (p % 2 ? 0.012 : -0.004) : 0;
         pos[i * 3] = x + zig + (free ? jit[(i * 7) % jit.length] * 0.006 : 0);

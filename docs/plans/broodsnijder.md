@@ -34,7 +34,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
 | `broodsnijder/tray.js` | 150 | Crumb drawer, grain shader, spill |
-| `broodsnijder/bag.js` | 123 | Paper bag mesh; `shape(k)` folds the mouth |
+| `broodsnijder/bag.js` | 135 | Paper bag mesh; `shape(k, lead, len)` folds the mouth and follows the loaf |
 | `broodsnijder/arrivals.js` | 71 | Thirty loaf arrivals, one row each |
 | `broodsnijder/index.html` | 146 | Page, CSS for the cards and the film bars |
 
@@ -162,17 +162,19 @@ Order matters: WP0 first, because the other packages touch the same file.
 
 Done when: the section 4 check passes for all six breads and all nine specials; a still of each special's arrival matches a still taken before the split; `main.js` is under 1300 lines. Move one special per commit.
 
-### WP1. The bag crinkles with the loaf
+### WP1. The bag crinkles with the loaf (built 2026-11-30; Tom judges it)
 
 Tom: "can the bag crinkle pls follow the collision of the bread going in".
 
-- [ ] `bag.js`: `shape(k, lead)`. `lead` is the bag-local x of the loaf's leading end; pass `Infinity` for an empty bag.
-- [ ] Per ring at x: `taut = smoothstep(lead - 0.06, lead + 0.02, x) * (1 - smoothstep(lead + 0.66, lead + 0.71, x))`. Empty ring: height `HH * 0.78`, sag `0.045`. Taut ring: height `HH`, sag `0.004`. Blend by `taut`.
-- [ ] A wave at the leading end: `bump = exp(-((x - lead) / 0.05) ** 2)`; add `0.02 * bump` to the height and multiply the jitter by `1 + 2.5 * bump`.
-- [ ] Re-roll the crinkle as the loaf passes: for rings within 0.12 of `lead`, offset the jitter index by `Math.floor(lead * 60)`.
-- [ ] `main.js`: `shapeBag()` passes the lead. While `S.mode === 'bagging'` and the loaf is in sight: `lead = g.position.x - 0.334 - (BAG_X + S.bagX)`. Keep the last value in a new `S.lead` once the loaf is hidden; set `S.lead = Infinity` when the new bag drops. Call `shapeBag()` from `place()` while bagging.
+- [x] `bag.js`: `shape(k, lead)`. `lead` is the bag-local x of the loaf's leading end; pass `Infinity` for an empty bag.
+- [x] Per ring at x: `taut = smoothstep(lead - 0.06, lead + 0.02, x) * (1 - smoothstep(lead + 0.66, lead + 0.71, x))`. Empty ring: height `HH * 0.78`, sag `0.045`. Taut ring: height `HH`, sag `0.004`. Blend by `taut`.
+- [x] A wave at the leading end: `bump = exp(-((x - lead) / 0.05) ** 2)`; add `0.02 * bump` to the height and multiply the jitter by `1 + 2.5 * bump`.
+- [x] Re-roll the crinkle as the loaf passes: for rings within 0.12 of `lead`, offset the jitter index by `Math.floor(lead * 60)`.
+- [x] `main.js`: `shapeBag()` passes the lead. While `S.mode === 'bagging'` and the loaf is in sight: `lead = g.position.x - 0.334 - (BAG_X + S.bagX)`. Keep the last value in a new `S.lead` once the loaf is hidden; set `S.lead = Infinity` when the new bag drops. Call `shapeBag()` from `place()` while bagging.
 
 Done when: the empty bag sits slack; the bag fills and tightens from the mouth inward as the loaf enters; a ripple runs ahead of the loaf; the closed bag stays taut round the loaf; section 4 passes.
+
+As built: the values differ a little from the lines above (the rise starts 0.15 before the loaf's front; the gussets flatten where the bag is full, or the crust shows through). `slideTo()` in `bagIt()` sets `S.lead` and calls `shapeBag()`.
 
 ### WP2. A variety of to-bag cuts and in-bag cuts
 
