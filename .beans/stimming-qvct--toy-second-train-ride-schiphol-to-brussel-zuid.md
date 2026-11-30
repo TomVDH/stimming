@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T04:43:47Z
+updated_at: 2026-11-30T04:51:24Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -83,3 +83,5 @@ Tom, 2026-11-29, on the walls and gantries: "Keep them".
 Tom, 2026-11-29: "can't quite discern it - or see it." From the window only the vault's foot showed, upright, like a glass wall; the waiting train hid the rest. Second take: the vault springs from a 9.5 m stone arcade, the eye lifts 0.15 rad under a shed, no waiting train, brighter glass, deeper ribs.
 
 Tom, 2026-11-29: "Change the look": truer to the real shed, then a busier platform (one at a time). Truer take: the arch springs from platform level (Van Bogaert's section), open lattice trusses, oxblood red ironwork as restored 1993-2009, clear glass; the stone arcade goes.
+
+Tom, 2026-11-29: "Keep, do the platform", then "lets use silhouettes from frietkot etc". Busy platform under the shed: Frietkot's figures (frietkot/figures.js, loaded only for a line with a shed) in its ink style, rimmed by the hall's light; builds and waiting poses vary; suitcases, benches every 24 m, four lit departure boards, a train on the far track. Half the groups stand within 25 m of the stop, in the window's view.

@@ -61,7 +61,8 @@ Code that one toy owns and another imports or copies. Each is a question for Tom
 
 | Code | Owner | Used by | Note |
 |---|---|---|---|
-| `nvg/tube.js` (`Tube`, the image intensifier) | `nvg` | `railgun` imports it | The only cross-toy import. A move to `shared/` makes the dependency plain |
+| `nvg/tube.js` (`Tube`, the image intensifier) | `nvg` | `railgun` imports it | A cross-toy import. A move to `shared/` makes the dependency plain |
+| `frietkot/figures.js` (`FIG_GLSL`, flat figures) | `frietkot` | `trainride` loads it for a line with a train shed (Tom, 2026-11-29: "use silhouettes from frietkot") | A cross-toy import, by dynamic import |
 | K3 volume fluid, now `shared/fire.js` (`createFire`, `volume`) | `fire` (reference port, 2026-11-16, `stimming-oeym`) | `ink` (a fork, not a copy: MacCormack dye, mass buoyancy, sphere emitters, its own grid; it does not adopt yet) | TSL on three.js 0.186 WebGPU. Tom, 2026-11-16: fire and smoke are a key module. The module imports nothing: the toy passes `THREE`, `TSL` and the curl noise addon. The WebGL toys and the reach: `docs/plans/fire-smoke.md` |
 | `spectral()` | `prism` | `flametest` (copy) | |
 | `smin`, `smax` | `window` | `frietkot/figures.js` | |
