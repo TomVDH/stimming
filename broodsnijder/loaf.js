@@ -41,6 +41,30 @@ function texture(c, colour) {
   return tex;
 }
 
+/* ---------- looks ---------- */
+// One look per bread type: the palette, the hole count, the dome height.
+const LOOKS = {
+  tin: {
+    stops: [[0, [0.73, 0.12, 76]], [0.2, [0.7, 0.125, 72]], [0.26, [0.6, 0.13, 60]], [0.3, [0.5, 0.125, 52]], [0.4, [0.56, 0.135, 58]], [0.5, [0.6, 0.135, 62]]],
+    split: [[0.4, 0.105, 46], [0.66, 0.13, 68], [0.76, 0.11, 78]],
+    patch: [[0.36, 0.1, 45], [0.78, 0.13, 78]], pore: [0.66, 0.12, 70], blister: [0.72, 0.13, 70],
+    flour: 5200, flourA: 1, flourSpread: 0.22,
+    crumb: [0.925, 0.042, 88], core: [0.95, 0.035, 90], edge: [0.86, 0.06, 80], hole: [0.62, 0.085, 66], holeRim: [0.8, 0.07, 76],
+    rim: [[0.84, 0.08, 78], [0.72, 0.11, 68], [0.5, 0.125, 55]], skin: [0.56, 0.115, 60],
+    holes: 1100, holeK: 1, seeds: 0, dome: [0.93, 0.08], bump: 2.2,
+  },
+  // Stone rye: a near-black crust under thick flour, a dense grey crumb with seeds.
+  rye: {
+    stops: [[0, [0.36, 0.07, 55]], [0.2, [0.33, 0.07, 52]], [0.26, [0.26, 0.06, 45]], [0.3, [0.21, 0.05, 40]], [0.4, [0.26, 0.06, 48]], [0.5, [0.29, 0.06, 50]]],
+    split: [[0.13, 0.03, 40], [0.4, 0.07, 55], [0.48, 0.07, 60]],
+    patch: [[0.14, 0.04, 40], [0.42, 0.08, 60]], pore: [0.26, 0.05, 45], blister: [0.36, 0.07, 55],
+    flour: 9000, flourA: 1.3, flourSpread: 0.42,
+    crumb: [0.5, 0.055, 62], core: [0.55, 0.05, 66], edge: [0.42, 0.06, 55], hole: [0.3, 0.05, 50], holeRim: [0.42, 0.055, 58],
+    rim: [[0.44, 0.06, 58], [0.34, 0.06, 50], [0.18, 0.045, 40]], skin: [0.2, 0.05, 42],
+    holes: 520, holeK: 0.6, seeds: 240, dome: [0.8, 0.05], bump: 3.4,
+  },
+};
+
 /* ---------- crumb ---------- */
 // The cut face fills a frame 0.3 units square, the base at v = 0.02.
 const SPAN = 0.3;
@@ -51,39 +75,47 @@ function traceFace(ctx, n) {
   ctx.closePath();
 }
 // One cut face: cream crumb, uneven air holes, a baked rim. It returns colour and height.
-function crumbMaps(seed) {
+function crumbMaps(seed, L) {
   const n = 512, r = rng(seed);
   const c = canvas(n, n), b = canvas(n, n);
   const ctx = c.getContext('2d'), btx = b.getContext('2d');
-  ctx.fillStyle = css([0.56, 0.115, 60]); ctx.fillRect(0, 0, n, n);
+  ctx.fillStyle = css(L.skin); ctx.fillRect(0, 0, n, n);
   btx.fillStyle = '#b0b0b0'; btx.fillRect(0, 0, n, n);
   for (const g of [ctx, btx]) { g.save(); traceFace(g, n); g.clip(); }
-  ctx.fillStyle = css([0.925, 0.042, 88]); ctx.fillRect(0, 0, n, n);
+  ctx.fillStyle = css(L.crumb); ctx.fillRect(0, 0, n, n);
   // The crumb is denser and darker toward the crust.
   const glow = ctx.createRadialGradient(n / 2, n * 0.58, n * 0.08, n / 2, n * 0.58, n * 0.46);
-  glow.addColorStop(0, css([0.95, 0.035, 90], 0.6)); glow.addColorStop(1, css([0.86, 0.06, 80], 0.45));
+  glow.addColorStop(0, css(L.core, 0.6)); glow.addColorStop(1, css(L.edge, 0.45));
   ctx.fillStyle = glow; ctx.fillRect(0, 0, n, n);
   for (let i = 0; i < 320; i++) {
-    ctx.fillStyle = css([0.84 + r() * 0.1, 0.05, 82], 0.16);
+    ctx.fillStyle = css([L.crumb[0] - 0.085 + r() * 0.1, 0.05, 82], 0.16);
     ctx.beginPath(); ctx.ellipse(r() * n, r() * n, 8 + r() * 26, 5 + r() * 14, r() * 3.14, 0, 6.3); ctx.fill();
   }
   // Air holes: most are fine, a few are large; they lean upward, as proofed dough does.
-  for (let i = 0; i < 1100; i++) {
+  for (let i = 0; i < L.holes; i++) {
     const q = r(), big = q < 0.035, mid = q < 0.22;
-    const a = big ? 7 + r() * 8 : mid ? 3 + r() * 3.5 : 1.2 + r() * 1.8;
+    const a = (big ? 7 + r() * 8 : mid ? 3 + r() * 3.5 : 1.2 + r() * 1.8) * L.holeK;
     const bb = a * (0.5 + r() * 0.45), x = r() * n, y = r() * n, rot = Math.PI / 2 + (r() - 0.5) * 1.5;
     const hole = ctx.createRadialGradient(x, y - bb * 0.2, 0, x, y, a);
-    hole.addColorStop(0, css([0.62 - r() * 0.1, 0.085, 66], 0.9)); hole.addColorStop(1, css([0.8, 0.07, 76], 0.5));
+    hole.addColorStop(0, css([L.hole[0] - r() * 0.1, L.hole[1], L.hole[2]], 0.9)); hole.addColorStop(1, css(L.holeRim, 0.5));
     ctx.fillStyle = hole;
     ctx.beginPath(); ctx.ellipse(x, y, a, bb, rot, 0, 6.3); ctx.fill();
     btx.fillStyle = `rgba(20, 20, 20, ${big ? 0.95 : mid ? 0.7 : 0.4})`;
     btx.beginPath(); btx.ellipse(x, y, a, bb, rot, 0, 6.3); btx.fill();
   }
+  // Seeds: pale ovals pressed into the crumb.
+  for (let i = 0; i < L.seeds; i++) {
+    const x = r() * n, y = r() * n, rot = r() * 3.14;
+    ctx.fillStyle = css([0.74 + r() * 0.1, 0.07, 84]);
+    ctx.beginPath(); ctx.ellipse(x, y, 4.5, 2.2, rot, 0, 6.3); ctx.fill();
+    btx.fillStyle = '#e0e0e0';
+    btx.beginPath(); btx.ellipse(x, y, 4.5, 2.2, rot, 0, 6.3); btx.fill();
+  }
   // The rim: a soft baked band, then the dark skin.
   traceFace(ctx, n);
-  ctx.lineWidth = 36; ctx.strokeStyle = css([0.84, 0.08, 78], 0.28); ctx.stroke();
-  ctx.lineWidth = 18; ctx.strokeStyle = css([0.72, 0.11, 68], 0.5); ctx.stroke();
-  ctx.lineWidth = 7; ctx.strokeStyle = css([0.5, 0.125, 55]); ctx.stroke();
+  ctx.lineWidth = 36; ctx.strokeStyle = css(L.rim[0], 0.28); ctx.stroke();
+  ctx.lineWidth = 18; ctx.strokeStyle = css(L.rim[1], 0.5); ctx.stroke();
+  ctx.lineWidth = 7; ctx.strokeStyle = css(L.rim[2]); ctx.stroke();
   traceFace(btx, n);
   btx.lineWidth = 8; btx.strokeStyle = '#e8e8e8'; btx.stroke();
   ctx.restore(); btx.restore();
@@ -92,20 +124,19 @@ function crumbMaps(seed) {
 
 /* ---------- crust ---------- */
 // The skin unrolled: u along the loaf, v across it; v = 0.5 is the top ridge.
-function crustMaps() {
+function crustMaps(L) {
   const w = 1024, h = 512, r = rng(77);
   const c = canvas(w, h), b = canvas(w, h);
   const ctx = c.getContext('2d'), btx = b.getContext('2d');
   // Bake tone across the loaf: pale tin sides, a dark shoulder, a deep golden dome.
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  const stops = [[0, [0.73, 0.12, 76]], [0.2, [0.7, 0.125, 72]], [0.26, [0.6, 0.13, 60]], [0.3, [0.5, 0.125, 52]], [0.4, [0.56, 0.135, 58]], [0.5, [0.6, 0.135, 62]]];
-  for (const [t, lch] of stops) { g.addColorStop(t, css(lch)); if (t < 0.5) g.addColorStop(1 - t, css(lch)); }
+  for (const [t, lch] of L.stops) { g.addColorStop(t, css(lch)); if (t < 0.5) g.addColorStop(1 - t, css(lch)); }
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   btx.fillStyle = '#808080'; btx.fillRect(0, 0, w, h);
   // Uneven baking: soft dark and light patches, stretched along the loaf.
   for (let i = 0; i < 900; i++) {
     const x = r() * w, y = h * (0.22 + r() * 0.56), a = 10 + r() * 46, bb = 5 + r() * 16, dark = r() < 0.55;
-    ctx.fillStyle = dark ? css([0.36, 0.1, 45], 0.05 + r() * 0.07) : css([0.78, 0.13, 78], 0.04 + r() * 0.07);
+    ctx.fillStyle = dark ? css(L.patch[0], 0.05 + r() * 0.07) : css(L.patch[1], 0.04 + r() * 0.07);
     ctx.beginPath(); ctx.ellipse(x, y, a, bb, (r() - 0.5) * 0.5, 0, 6.3); ctx.fill();
     btx.fillStyle = dark ? 'rgba(60, 60, 60, 0.08)' : 'rgba(210, 210, 210, 0.08)';
     btx.beginPath(); btx.ellipse(x, y, a, bb, 0, 0, 6.3); btx.fill();
@@ -113,12 +144,12 @@ function crustMaps() {
   // The tin sides keep a faint sheen of fine pores.
   for (let i = 0; i < 2600; i++) {
     const top = r() < 0.5, y = top ? r() * h * 0.2 : h - r() * h * 0.2;
-    ctx.fillStyle = css([0.66, 0.12, 70], 0.1 + r() * 0.14);
+    ctx.fillStyle = css(L.pore, 0.1 + r() * 0.14);
     ctx.fillRect(r() * w, y, 1 + r() * 2.5, 1 + r() * 1.5);
   }
   // The split: the dome tears along the ridge and shows paler crumb.
   const wave = x => h * 0.5 + Math.sin(x * 0.009) * 7 + Math.sin(x * 0.031 + 2) * 3;
-  for (const [lw, style, bump] of [[24, css([0.4, 0.105, 46], 0.5), '#a8a8a8'], [14, css([0.66, 0.13, 68]), '#4a4a4a'], [6, css([0.76, 0.11, 78], 0.85), '#303030']]) {
+  for (const [lw, style, bump] of [[24, css(L.split[0], 0.5), '#a8a8a8'], [14, css(L.split[1]), '#4a4a4a'], [6, css(L.split[2], 0.85), '#303030']]) {
     for (const [gg, st] of [[ctx, style], [btx, bump]]) {
       gg.strokeStyle = st; gg.lineCap = 'round'; gg.lineJoin = 'round';
       gg.beginPath();
@@ -133,14 +164,14 @@ function crustMaps() {
   // Blisters: small raised bubbles on the dome.
   for (let i = 0; i < 260; i++) {
     const x = r() * w, y = h * (0.28 + r() * 0.44), a = 1.5 + r() * 3.5;
-    ctx.fillStyle = css([0.72, 0.13, 70], 0.5); ctx.beginPath(); ctx.arc(x, y, a, 0, 6.3); ctx.fill();
-    ctx.fillStyle = css([0.4, 0.1, 45], 0.35); ctx.beginPath(); ctx.arc(x + a * 0.3, y + a * 0.35, a * 0.8, 0, 6.3); ctx.fill();
+    ctx.fillStyle = css(L.blister, 0.5); ctx.beginPath(); ctx.arc(x, y, a, 0, 6.3); ctx.fill();
+    ctx.fillStyle = css(L.patch[0], 0.35); ctx.beginPath(); ctx.arc(x + a * 0.3, y + a * 0.35, a * 0.8, 0, 6.3); ctx.fill();
     btx.fillStyle = 'rgba(245, 245, 245, 0.8)'; btx.beginPath(); btx.arc(x, y, a, 0, 6.3); btx.fill();
   }
   // Flour dust: thick by the ridge, thin on the shoulders.
-  for (let i = 0; i < 5200; i++) {
-    const off = (r() + r() + r() - 1.5) * 0.22, y = h * (0.5 + off), a = 0.5 + r() * 1.3;
-    ctx.fillStyle = css([0.96, 0.02, 90], 0.06 + r() * 0.2);
+  for (let i = 0; i < L.flour; i++) {
+    const off = (r() + r() + r() - 1.5) * L.flourSpread, y = h * (0.5 + off), a = 0.5 + r() * 1.3;
+    ctx.fillStyle = css([0.96, 0.02, 90], Math.min(0.9, (0.06 + r() * 0.2) * L.flourA));
     ctx.beginPath(); ctx.arc(r() * w, y, a, 0, 6.3); ctx.fill();
   }
   return { map: texture(c, true), bumpMap: texture(b, false) };
@@ -235,14 +266,16 @@ function sliceGeo(x0, hfA, hfB, end) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
+ * @param {'tin' | 'rye'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[] }}
  */
-export function makeLoaf() {
-  const crust = new THREE.MeshStandardMaterial({ ...crustMaps(), bumpScale: 2.2, roughness: 0.74 });
-  const crumbs = [11, 29, 53].map(seed => new THREE.MeshStandardMaterial({ ...crumbMaps(seed), bumpScale: 1.6, roughness: 0.96 }));
+export function makeLoaf(kind = 'tin') {
+  const L = LOOKS[kind];
+  const crust = new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, roughness: 0.74 });
+  const crumbs = [11, 29, 53].map(seed => new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 1.6, roughness: 0.96 }));
   // The dome rises toward the middle of the loaf, a little unevenly.
   const r = rng(5), hf = [];
-  for (let b = 0; b <= SLICES; b++) hf.push(0.93 + 0.08 * Math.sin((b / SLICES) * Math.PI) + (r() - 0.5) * 0.012);
+  for (let b = 0; b <= SLICES; b++) hf.push(L.dome[0] + L.dome[1] * Math.sin((b / SLICES) * Math.PI) + (r() - 0.5) * 0.012);
   const group = new THREE.Group(), slices = [];
   for (let i = 0; i < SLICES; i++) {
     const x0 = (i - (SLICES - 1) / 2) * T;

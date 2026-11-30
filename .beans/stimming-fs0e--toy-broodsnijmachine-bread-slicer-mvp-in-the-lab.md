@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T05:49:43Z
+updated_at: 2026-11-30T05:53:13Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -50,3 +50,6 @@ Tom: "we will significantly model out this machine nad have insanely cinemattic 
 - [x] Long, dramatic bread cuts, anime inspired: the slash finish
 - [ ] Tom judges the slash finish
 - [ ] More bread types, each with its own cut (Tom, 2026-11-29: "depending on the type of bread -- the cut changes"); Tom picks the breads
+
+- [x] Stone rye, the second bread: three pulls, sparks, the slab finish (Tom: "You pick one")
+- [ ] Tom judges the rye

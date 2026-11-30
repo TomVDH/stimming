@@ -32,7 +32,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -41,9 +41,15 @@ try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
 
 /* ---------- breads ---------- */
 // Each bread type picks the finish its cut ends with (Tom, 2026-11-29).
-// One bread for now: the tin loaf, with the long slash finish.
-const BREADS = { tin: { finish: 'slash' } };
-const BREAD = BREADS.tin;
+// gates: where a hard loaf jams the blades; each pull goes one gate further.
+const BREADS = {
+  tin: { finish: 'slash' },
+  rye: { finish: 'slabs', gates: [0.34, 0.58] },
+};
+// The loaves come in this order, round and round.
+const ORDER = ['tin', 'rye'];
+let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
+let BREAD = BREADS[ORDER[breadAt]];
 
 /* ---------- shots ---------- */
 // Each shot drifts from one eye point to another, as a slow dolly.
@@ -88,7 +94,7 @@ const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
-let machine = null, loaf = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
+let machine = null, loaf = null, loaves = null, sparks = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
 let bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
@@ -140,8 +146,16 @@ function build() {
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
 
-  loaf = makeLoaf();
-  scene.add(loaf.group);
+  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye') };
+  for (const id of ORDER) { loaves[id].group.visible = false; scene.add(loaves[id].group); }
+  loaf = loaves[ORDER[breadAt]];
+  // Sparks: small bright chips that fly when a hard loaf jams the blades.
+  const SN = 90;
+  const sm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: col(0.82, 0.19, 62), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }), SN);
+  sm.frustumCulled = false;
+  sparks = { im: sm, n: SN, head: 0, live: 0, p: new Float32Array(SN * 3), v: new Float32Array(SN * 3), life: new Float32Array(SN) };
+  scene.add(sm);
+  writeSparks();
 
   bagKit = makeBag(col);
   bag = bagKit.group; clip = bagKit.clip;
@@ -187,6 +201,11 @@ function setCam() {
     // The bars crop top and bottom, so the lens is set across the frame.
     camera.fov = 2 * Math.atan(Math.tan(sh.fov * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
   }
+  // A jam or a slab landing jolts the whole frame.
+  if (S.jolt > 0) {
+    camera.position.x += Math.sin(S.phase * 3.1) * 0.014 * S.jolt;
+    camera.position.y += Math.sin(S.phase * 4.3 + 1) * 0.02 * S.jolt;
+  }
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }
@@ -200,7 +219,7 @@ function wantShot() {
   if (lockShot && SHOTS[lockShot]) return lockShot;
   if (!cuts || frozen) return 'wide';
   if (S.fx) return S.fx;
-  if (S.mode === 'loaded' && (grab.lever || S.auto) && S.a > 0.04) return S.p < 0.19 ? 'low' : S.p < 0.45 ? 'macro' : S.p < 0.68 ? 'push' : 'side';
+  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return S.p < 0.19 ? 'low' : S.p < 0.45 ? 'macro' : S.p < 0.68 ? 'push' : 'side';
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
@@ -274,6 +293,48 @@ function stepCrumbs(dt) {
 }
 function clearCrumbs() { crumbs.on.fill(0); crumbs.air = 0; crumbs.sweep = 1; }
 
+/* ---------- sparks ---------- */
+function writeSparks() {
+  const k = sparks;
+  for (let i = 0; i < k.n; i++) {
+    const sz = k.life[i] > 0 ? 0.0036 * Math.min(1, k.life[i] * 2.5) : 0;
+    M4.compose(V.set(k.p[i * 3], k.p[i * 3 + 1], k.p[i * 3 + 2]), Q.identity(), SC.set(sz, sz, sz));
+    k.im.setMatrixAt(i, M4);
+  }
+  k.im.instanceMatrix.needsUpdate = true;
+}
+// The sparks leave the blade line, at the top of the loaf.
+function spawnSparks(count) {
+  const k = sparks;
+  for (let c = 0; c < count; c++) {
+    const i = k.head;
+    k.head = (k.head + 1) % k.n;
+    if (k.life[i] <= 0) k.live++;
+    k.life[i] = 0.5 + Math.random() * 0.6;
+    k.p.set([(Math.random() - 0.5) * SLICES * T, TOP + LOAF_H * (0.55 + Math.random() * 0.4), 0.01], i * 3);
+    k.v.set([(Math.random() - 0.5) * 1.6, 0.6 + Math.random() * 1.8, 0.3 + Math.random() * 1.6], i * 3);
+  }
+}
+function stepSparks(dt) {
+  const k = sparks;
+  if (!k.live) return;
+  for (let i = 0; i < k.n; i++) {
+    if (k.life[i] <= 0) continue;
+    const j = i * 3;
+    k.v[j + 1] -= 5 * dt;
+    k.p[j] += k.v[j] * dt; k.p[j + 1] += k.v[j + 1] * dt; k.p[j + 2] += k.v[j + 2] * dt;
+    k.life[i] -= dt;
+    if (k.life[i] <= 0 || k.p[j + 1] < TOP) { k.life[i] = 0; k.live--; }
+  }
+  writeSparks();
+}
+// The loaf stops the blades dead: sparks, a jolt, and the lever kicks back.
+function jam() {
+  S.gate++; S.kick = true; S.jolt = 1; S.pull++;
+  spawnSparks(frozen ? 14 : 46);
+  if (grab.lever) endGrab();
+}
+
 /* ---------- pose ---------- */
 function place() {
   lever.rotation.x = LEVER.rest + (LEVER.full - LEVER.rest) * S.a;
@@ -286,7 +347,10 @@ function place() {
   g.visible = S.loafOn > 0;
   // The fan runs along the row: each slice tips after the one before.
   for (let i = 0; i < SLICES; i++) {
-    const s = loaf.slices[i], f = smooth(clamp01(S.fan * 1.7 - (1 - i / (SLICES - 1)) * 0.7));
+    const s = loaf.slices[i];
+    // A hard loaf falls one slab at a time, each faster as it drops.
+    const hardF = clamp01(S.fan * (SLICES + 1) - (SLICES - 1 - i));
+    const f = S.hard ? hardF * hardF * hardF : smooth(clamp01(S.fan * 1.7 - (1 - i / (SLICES - 1)) * 0.7));
     // The tops tip away from the lever, so the cut faces show.
     const lean = 0.66 * f;
     s.position.x = s.userData.x0 * (1 + 0.18 * f) + 0.13 * f;
@@ -321,16 +385,19 @@ function step(dt) {
   }
   // A free lever springs back up.
   const a0 = step.a ?? S.a;
-  if (!grab.lever && !S.auto && S.a > 0) {
+  if (((!grab.lever && !S.auto) || S.kick) && S.a > 0) {
     S.a += (0 - S.a) * Math.min(1, dt * 7);
     if (S.a < 0.002) S.a = 0;
     lively = true;
   }
   const v = dt > 0 ? (S.a - a0) / dt : 0;
   step.a = S.a;
-  if (S.mode === 'loaded' && S.a > S.p) {
-    const dp = S.a - S.p;
-    S.p = S.a;
+  // The kick ends when the lever is back up.
+  if (S.kick && S.a < 0.03) S.kick = false;
+  if (S.mode === 'loaded' && S.a > S.p && !S.kick) {
+    const cap = BREAD.gates?.[S.gate] ?? 1, np = Math.min(S.a, cap), dp = np - S.p;
+    S.p = np;
+    if (np >= cap && cap < 0.9) jam();
     // The loaf meets the blades for this part of the travel.
     if (S.p > 0.19 && S.p < 0.86) {
       step.owed = (step.owed || 0) + dp * (frozen ? 70 : 230);
@@ -346,6 +413,16 @@ function step(dt) {
   S.phase += dt * Math.PI * 2 * (frozen ? 6 : 13);
   // Crumbs fall in slow motion in the cut shots.
   stepCrumbs(cam.shot === 'wide' ? dt : dt * 0.3);
+  stepSparks(cam.shot === 'wide' ? dt : dt * 0.45);
+  if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
+  // Each slab that lands jolts the frame and throws a few crumbs.
+  if (S.hard && S.mode === 'cut') {
+    const landed = Math.floor(clamp01(S.fan) * (SLICES + 1));
+    if (landed > S.landed) {
+      S.landed = landed; S.jolt = Math.max(S.jolt, 0.6);
+      for (let i = 0; i < 4; i++) spawnCrumb(loaf.group.position.z, 1.3);
+    }
+  }
   writeCrumbs();
   const shot = wantShot();
   cam.t += dt;
@@ -354,12 +431,13 @@ function step(dt) {
     lively = true;
   }
   if (cam.shot !== 'wide' && cam.t < DRIFT) lively = true;
-  return lively || S.buzz > 0 || crumbs.air > 0 || !!grab.kind;
+  return lively || S.buzz > 0 || crumbs.air > 0 || sparks.live > 0 || S.kick || !!grab.kind;
 }
 
 async function fanOut() {
   const ep = epoch;
   S.mode = 'cut';
+  S.hard = false;
   const g = loaf.group, z0 = g.position.z;
   g.position.set(0, TOP, z0);
   const z1 = Z0 + TRAVEL + 0.04;
@@ -395,6 +473,18 @@ async function fanOut() {
     await tween(2.1, k => { S.fan = k; S.slip = 1 - smooth(clamp01(k * 2)); }, v => v);
     if (ep !== epoch) return;
     S.fx = ''; S.seam = 0;
+  } else if (finish === 'slabs') {
+    // The slab finish. Beat 1: the loaf stands whole, a long beat.
+    S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(1.0, k => { S.lines = 1 - k * k; });
+    if (ep !== epoch) return;
+    // Beat 2: the slices drop one by one, like stone; each landing jolts the frame.
+    S.fx = 'fan';
+    await tween(3.2, k => { S.fan = k; }, v => v);
+    if (ep !== epoch) return;
+    S.fx = '';
   }
   S.p = 1;
   S.mode = 'fanned';
@@ -472,14 +562,19 @@ async function bagIt() {
   // The bag lifts off the shelf and leaves, as if carried.
   await tween(0.8, k => { S.bagY = 0.9 * k * k; S.bagX = -2.4 * k * k * k; crumbs.sweep = 1 - k; }, v => v);
   if (ep !== epoch) return;
-  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0;
+  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false;
+  // The next bread type takes its turn.
+  breadAt = (breadAt + 1) % ORDER.length;
+  BREAD = BREADS[ORDER[breadAt]];
+  loaf.group.visible = false;
+  loaf = loaves[ORDER[breadAt]];
   clearCrumbs();
   shapeBag();
   // A new bag drops onto the shelf, then a fresh loaf slides in.
   await tween(0.5, k => { S.bagY = 1.6 * (1 - k); }, out);
   if (ep !== epoch) return;
   S.loafOn = 1;
-  await tween(0.7, k => { g.position.set(REST.x + 3 * (1 - k), 0, REST.z); }, out);
+  await tween(0.7, k => { loaf.group.position.set(REST.x + 3 * (1 - k), 0, REST.z); }, out);
   if (ep !== epoch) return;
   S.mode = 'rest';
   hover();
@@ -511,9 +606,11 @@ async function autoPull() {
   if (S.auto) return;
   const ep = epoch;
   S.auto = true;
-  const a0 = S.a;
-  // A slow, even pull gives each shot its beat.
-  await tween(2.9 * (1 - a0) + 0.1, k => { S.a = a0 + (1 - a0) * k; }, v => v);
+  const a0 = S.a, id = S.pull;
+  // A hard loaf lets the pull go only to its next gate.
+  const cap = BREAD.gates?.[S.gate], to = cap ? Math.min(1, cap + 0.04) : 1;
+  // A slow, even pull gives each shot its beat. A jam ends the pull.
+  await tween(2.9 * Math.max(0, to - a0) + 0.1, k => { if (id === S.pull) S.a = a0 + (to - a0) * k; }, v => v);
   if (ep === epoch) await tween(0.2, () => {});
   S.auto = false;
   wake();
@@ -530,7 +627,7 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0 });
   step.a = 0;
   clearCrumbs();
   shapeBag();
@@ -593,7 +690,7 @@ stage.addEventListener('pointermove', e => {
   grab.moved = true;
   if (grab.kind === 'lever') {
     // A pull down the screen drives the lever; a camera cut cannot break it.
-    if (!S.auto) S.a = clamp01(grab.a0 + (e.clientY - grab.y) / (H * 0.3));
+    if (!S.auto && !S.kick) S.a = clamp01(grab.a0 + (e.clientY - grab.y) / (H * 0.3));
   } else if (grab.kind === 'loaf') {
     stage.classList.add('drag');
     cast(e);

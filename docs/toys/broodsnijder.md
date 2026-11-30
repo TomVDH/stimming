@@ -23,7 +23,7 @@ The pleasure is the lever, the shake of the blades and the fan of slices.
 
 ## Rules
 
-- One loaf type, one loop.
+- A new bread is one entry in `BREADS`, one in `LOOKS`, and its id in `ORDER`. Its finish is a branch in `fanOut()`.
 - The machine keeps its working layout: the deck height, the blade plane at z = 0, the lever pivot. `main.js` reads them.
 - No words on the stage.
 - No sound layer until Tom names one.
@@ -47,11 +47,22 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 4 | The bag creased: a kraft bag with gussets and folds (`bag.js`). Tom: "let's crease the bag" | Built; Tom judges it |
 | 5 | The bread model tuned: smooth skin, round heels, a baked crust with a split and flour, finer crumb with relief | Built; Tom judges it |
 | 6 | Long, dramatic bread cuts, anime inspired: the slash finish. Tom: "really length and dramatic bread cuts -- some anime inspired" | Built; Tom judges it |
-| 7 | More bread types, each with its own cut | Next; Tom picks the breads |
+| 7 | Stone rye, the second bread: three pulls, sparks, the slab finish. Tom: "You pick one" | Built; Tom judges it |
+| 8 | More bread types, each with its own cut | Next |
 
 > [!note] Breads and cuts
 > Tom, 2026-11-29: "Every time we do bread (we will have different special types of bread, including zany, dangerous en very strange ones) -- depending on the type of bread -- the cut changes".
-> The code holds this as `BREADS` in `main.js`: each bread names its finish. One bread exists: the tin loaf, with the `slash` finish.
+> The code holds this as `BREADS` in `main.js`: each bread names its finish and its gates. `LOOKS` in `loaf.js` holds each bread's palette, holes and dome.
+> The loaves come in turn (`ORDER`): tin, rye, tin. `?bread=rye` starts on the rye.
+
+| Bread | Look | Cut | Finish |
+|---|---|---|---|
+| `tin` | Golden tin loaf, a split along the ridge, open cream crumb | One pull | `slash` |
+| `rye` | Stone rye: near-black crust under flour, a low dome, dense grey crumb with seeds | Three pulls: the loaf jams the blades at 0.34 and 0.58 of the travel; sparks fly, the frame jolts, the lever kicks back | `slabs` |
+
+### The slab finish
+
+The loaf stands whole for a long beat under speed lines. Then the slices drop one by one, each faster as it falls; each landing jolts the frame and throws crumbs. It takes about 5 s.
 
 ### The slash finish
 
@@ -135,10 +146,10 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 68 | The page |
-| `main.js` | 686 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 783 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
-| `loaf.js` | 270 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
+| `loaf.js` | 303 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline
 
