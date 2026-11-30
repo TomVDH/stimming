@@ -76,6 +76,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `tarpwrap/wall.js` | The side wall: a painted canvas and its sills, balconies, downpipe and vents. |
 | `tarpwrap/city.js` | The far city: houses, towers, giants and cranes as instanced boxes, with their shader. |
 | `tarpwrap/models.js` | Full-detail procedural models for the far city. Cranes (`makeCrane`, `CRANES`): saddle jib, luffing, tall, short. Towers (`makeTower`, `TOWERS`), fifteen: slab, stepped, needle, early, glazed, tapered, core first, twin, fit-out, megatall, diagrid, overhang, stalled, trio, re-clad; each takes 0 to 3 cranes. Every model is in some state of construction (Tom, 2026-11-29). The bench has six kinds; the aim is fifteen variants in each. Mid-rises (`makeMidrise`, `MIDRISES`): frame, scaffold, steel, lived-in, car park, precast. Giants (`makeGiant`, `GIANTS`): legged, gate, bundle, ziggurat. The toy does not load this file yet. |
+| `tarpwrap/rigs.js` | Site machines (`makeRig`, `RIGS`): flat-top and climbing tower cranes, hammerhead, guy derrick, crawler, mobile, gantry, piling rig, concrete pump, hoist mast, and a tower crane coming down. With the four in `CRANES` they make the bench's fifteen cranes. |
 | `tarpwrap/lab.html` | The bench (`noindex`): one model on a turntable, with rows for model, variant, crane count, night or studio light, paint, turn and swing. |
 | `tarpwrap/main.js` | The scene, the tarp and rain shaders, the loop, the pointer. |
 

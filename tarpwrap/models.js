@@ -8,7 +8,7 @@ import {
 const UP = new Vector3(0, 1, 0);
 
 // Collects round struts, then draws them as one instanced mesh.
-function struts(keep) {
+export function struts(keep) {
   const list = [];
   const add = (a, b, r) => list.push([a, b, r]);
   // A chord in straight pieces through a row of points.
@@ -36,7 +36,9 @@ function struts(keep) {
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.
  * @param {{ mast?: number, jib?: number, paint?: number, type?: string }} [o] Mast height, jib length, paint colour, and 'saddle' or 'luffing'.
  */
-export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb, type = 'saddle' } = {}) {
+export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb, type = 'saddle', climbing = false } = {}) {
+  // A flat-top crane has no tower head: a deeper jib carries itself.
+  const flat = type === 'flattop';
   const group = new Group(), top = new Group();
   const steel = keep(new MeshStandardMaterial({ color: paint, roughness: 0.55, metalness: 0.35 }));
   const dark = keep(new MeshStandardMaterial({ color: 0x23262a, roughness: 0.7, metalness: 0.4 }));
@@ -152,7 +154,7 @@ export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb, t
   } else {
   // The jib: two bottom chords and one top chord, laced as a Warren truss.
   const jw = 0.75, n = Math.round((L - 1.5) / 2.4), x0 = 1.5, dx = (L - x0) / n;
-  const jh = x => 1.7 - 0.75 * (x - x0) / (L - x0);
+  const jh = x => (flat ? 2.9 : 1.7) - (flat ? 2 : 0.75) * (x - x0) / (L - x0);
   const topPts = [];
   for (const z of [-jw, jw]) tx.add([x0, jy, z], [L, jy, z], 0.07);
   for (let i = 0; i < n; i++) {
@@ -188,7 +190,9 @@ export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb, t
   // Concrete slabs hang in a row at the counter-jib's end.
   for (let i = 0; i < 5; i++) box(top, concrete, 0.5, 2.9, 2.1, -CJ + 0.5 + i * 0.62, jy - 0.95, 0);
   // The tower head: four legs to a peak, and the tie bars that hang from it.
-  const py = jy + 9.5, px = -0.7;
+  const py = flat ? jy + 3 : jy + 9.5, px = flat ? 0 : -0.7;
+  if (flat) { for (const z of [-cz, cz]) tx.add([x0, jy + jh(x0), 0], [-CJ * 0.55, jy + 0.1, z], 0.06); }
+  else {
   for (const [x, z] of [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.9, 0.9]]) tx.add([x, 0.9, z], [px, py, z * 0.2], 0.07);
   for (const t of [0.3, 0.6]) {
     const pts = [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.9, 0.9], [-0.9, -0.9]].map(([x, z]) => [x + (px - x) * t, 0.9 + (py - 0.9) * t, z + (z * 0.2 - z) * t]);
@@ -201,6 +205,7 @@ export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb, t
     td.add([px, py, z], [tieAt(0.76)[0], tieAt(0.76)[1], z], 0.035);
   }
   for (const z of [-cz, cz]) td.add([px, py, z * 0.2], [-CJ + 1.5, jy + 0.2, z], 0.04);
+  }
   // The cab hangs beside the mast, under the jib's root.
   box(top, steel, 1.7, 2.1, 1.9, 1.5, 0.15, 1.95);
   box(top, glass, 0.04, 1.2, 1.6, 2.37, 0.35, 1.95);
@@ -220,10 +225,20 @@ export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb, t
   lamp(top, red, 0.2, L, jy + 0.5, 0);
   lamp(top, red, 0.2, -CJ, jy + 1.4, 0);
   for (const k of [0.22, 0.5, 0.8]) box(top, flood, 0.5, 0.16, 0.34, x0 + (L - x0) * k, jy - 0.22, jw + 0.2);
+  // Mid-climb: the hook holds the next mast section; one more waits on the frame.
+  if (climbing) for (const [sx, sy] of [[T, jy - drop - 7.6], [3.4, cy0 - H + 0.2]]) {
+    const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (let j = 0; j < 4; j++) {
+      const a = q[j], b = q[(j + 1) % 4];
+      tx.add([sx + a[0], sy, a[1]], [sx + a[0], sy + 6, a[1]], 0.085);
+      for (const y of [0, 3, 6]) tx.add([sx + a[0], sy + y, a[1]], [sx + b[0], sy + y, b[1]], 0.045);
+      for (const y of [0, 3]) tx.add([sx + a[0], sy + y, a[1]], [sx + b[0], sy + y + 3, b[1]], 0.04);
+    }
+  }
   }
   top.add(tx.mesh(steel), td.mesh(dark));
 
-  return { group, top, steel, parts: fx.count + fd.count + tx.count + td.count, h: H + (type === 'luffing' ? L * 0.9 : 12), note: `${type === 'luffing' ? 'luffing' : 'saddle jib'} · mast ${H} m · ${type === 'luffing' ? 'boom' : 'jib'} ${L} m` };
+  return { group, top, steel, parts: fx.count + fd.count + tx.count + td.count, h: H + (type === 'luffing' ? L * 0.9 : 12), note: `${type === 'luffing' ? 'luffing' : flat ? 'flat-top' : climbing ? 'climbing' : 'saddle jib'} · mast ${H} m · ${type === 'luffing' ? 'boom' : 'jib'} ${L} m` };
 }
 
 /** Crane variants. */
@@ -254,7 +269,7 @@ function siteCranes(keep, group, n, W, D, H, { paint, luff = false, jib = 62, cl
 const turnAll = cranes => ({ rotation: { set y(v) { cranes.forEach((c, i) => { c.top.rotation.y = v * (1 - i * 0.2) + i * 1.3; }); } } });
 
 // Collects boxes by centre and size, then draws them as one instanced mesh.
-function boxes(keep) {
+export function boxes(keep) {
   const list = [];
   const add = (x, y, z, w, h, d) => list.push([x, y, z, w, h, d]);
   function mesh(mat) {

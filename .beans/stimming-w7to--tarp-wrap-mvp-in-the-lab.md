@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T06:44:38Z
+updated_at: 2026-11-30T06:48:58Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -92,9 +92,10 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 
 - [x] Bench: six kinds (Cranes, Towers, Mid-rises, Giants, Low-rises, Works), each with its count
 - [x] Towers: 15 of 15 (Finished became Fit-out; new: megatall, diagrid, overhang, stalled, trio, re-clad)
-- [ ] Cranes: 4 of 15
+- [x] Cranes: 15 of 15 (rigs.js: flat-top, climbing, hammerhead, derrick, crawler, mobile, gantry, piling rig, concrete pump, hoist mast, dismantling; Hammerhead took Twin-jib's place)
+- [ ] Tom: verdict on the cranes
 - [ ] Mid-rises: 6 of 15 (Lived-in needs a construction state)
 - [ ] Giants: 4 of 15
 - [ ] Low-rises: 0 of 15
 - [ ] Works: 0 of 15
-- [ ] Tom: yes on the model list before the other five kinds are built
+- [x] Tom: yes on the model list (2026-11-29: "Yes, build the list"); one kind a turn
