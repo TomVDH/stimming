@@ -7,3 +7,22 @@ export function forceGL(search: string, ua: string): boolean {
   if (q.has('gl')) return true;
   return /\bFirefox\//.test(ua);
 }
+
+// A start deadline that runs only on drawn frames.
+// A hidden tab or pane draws none, so its start can wait.
+// next: requestAnimationFrame, or a stand-in for tests.
+export function visibleDeadline(ms: number, next: (cb: (t: number) => void) => unknown) {
+  let left = ms, last = -1, on = true;
+  const promise = new Promise<never>((_, no) => {
+    const step = (t: number) => {
+      if (!on) return;
+      // A long gap is a pause, not time in view.
+      if (last >= 0) left -= Math.min(t - last, 100);
+      last = t;
+      if (left <= 0) { on = false; no(new Error('The renderer did not start.')); return; }
+      next(step);
+    };
+    next(step);
+  });
+  return { promise, stop: () => { on = false; } };
+}

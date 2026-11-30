@@ -1,7 +1,7 @@
 // The view: the renderer, the camera on its orbit, and the frame loop.
 import { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 import { ok } from './color.ts';
-import { forceGL } from './backend.ts';
+import { forceGL, visibleDeadline } from './backend.ts';
 import { whenVisible, reduced, onReducedChange } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { aim, fitCamera, TARGET, type Fit } from './scene/stage.ts';
@@ -25,8 +25,9 @@ const SWAY_YAW = 0.07, SWAY_PITCH = 0.04;
 
 export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: forceGL(location.search, navigator.userAgent) });
-  // With no usable context, init() can hang, not throw: it gets eight seconds.
-  await Promise.race([renderer.init(), new Promise((_, no) => setTimeout(() => no(new Error('The renderer did not start.')), 8000))]);
+  // With no usable context, init() can hang, not throw: it gets eight seconds in view.
+  const dl = visibleDeadline(8000, cb => requestAnimationFrame(cb));
+  try { await Promise.race([renderer.init(), dl.promise]); } finally { dl.stop(); }
   const scene = new Scene();
   scene.background = ok(0.07, 0.01, 40);
   const camera = new PerspectiveCamera(20, 1, 0.1, 60);
