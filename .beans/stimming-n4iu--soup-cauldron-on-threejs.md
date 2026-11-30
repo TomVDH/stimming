@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T01:58:11Z
-updated_at: 2026-11-30T02:07:26Z
+updated_at: 2026-11-30T02:32:49Z
 ---
 
 Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (Tom approved 2026-11-29): it no longer loads on Windows, and Tom wants it scalable, modular and on every platform.
@@ -15,7 +15,7 @@ Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (
 - [x] Task 2: the TypeScript toy and next.html
 - [x] Task 3: stage maths with tests
 - [x] Task 4: renderer, camera and loop
-- [ ] Task 5: room, pot and still soup (Tom judges the pot) (WIP committed 2026-11-29: base look built, waiting for Tom's verdict)
-- [ ] Task 6: Windows check, base (Tom)
+- [x] Task 5: room, pot and still soup (Tom: good, 2026-11-29)
+- [x] Task 6: Windows check, base (Tom: Chromium loads; Zen froze on WebGPU, loads on WebGL2, now its default)
 - [ ] Task 7: the fire (Tom judges)
 - [ ] Task 8: Windows check, fire; docs

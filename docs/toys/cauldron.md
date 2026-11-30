@@ -136,6 +136,8 @@ The star field had a second cause: `pow(1.0 - x, n)` with x a hair over 1 is NaN
 `shadeSoup` runs in four stages on one `Soup` record: `soupSurface` (colour, films, normal, depth), `soupBody` (light through the soup), `soupGloss` (mirror, fat, film, glitter) and `soupDetail` (beads, rings, meniscus, foam, frost, prism, moonstone, thing lights).
 The fire volume reads its atlas with `textureLod`: the old gradient read in the march loop was undefined, and on some drivers it dimmed the flames.
 
+
+**three.js build, base (2026-11-29, `stimming-n4iu`).** Tom on Windows: `cauldron/next.html` (pot, still broth, room) loads in Chromium on WebGPU. Zen (Firefox) froze on WebGPU and loads with `?gl`. Firefox-based browsers now take WebGL2 by default (`cauldron/src/backend.ts`); `?gpu` forces WebGPU, `?gl` forces WebGL2.
 ### Performance pass (2026-11-16, `stimming-mbpi`)
 
 Apple M3 Pro laptop, Chrome, 1280 × 720 at device ratio 2, 22 things (peas count one by one), Fire 1.

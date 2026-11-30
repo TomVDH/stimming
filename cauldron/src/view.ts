@@ -1,6 +1,7 @@
 // The view: the renderer, the camera on its orbit, and the frame loop.
 import { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 import { ok } from './color.ts';
+import { forceGL } from './backend.ts';
 import { whenVisible, reduced, onReducedChange } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { aim, fitCamera, TARGET, type Fit } from './scene/stage.ts';
@@ -19,8 +20,7 @@ export type View = {
 const SWAY_YAW = 0.07, SWAY_PITCH = 0.04;
 
 export async function createView(canvas: HTMLCanvasElement): Promise<View> {
-  // ?gl forces the WebGL2 backend, for the fallback check.
-  const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: new URLSearchParams(location.search).has('gl') });
+  const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: forceGL(location.search, navigator.userAgent) });
   await renderer.init();
   const scene = new Scene();
   scene.background = ok(0.07, 0.01, 40);
