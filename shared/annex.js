@@ -33,6 +33,8 @@ const LINES = [
 ];
 // The white flash boxes in the title's entrance are off for now (Tom, 2026-11-30). True brings them back.
 const FLASH = false;
+// The tech tag at the head of the tech line is off for now (Tom, 2026-11-30). True shows it again.
+const SHOW_TAG = false;
 // The per-toy attribution list is on trial (Tom, 2026-11-30). False hides it again.
 const SHOW_ATTR = true;
 // The label over a toy's song: one of these, picked at random (Tom, 2026-11-30). The first three are his.
@@ -301,7 +303,7 @@ export function mountAnnex(id, toy, home) {
   const techEl = /** @type {HTMLElement} */ (about.querySelector('.ax-tech'));
   const built = [TAG_NAME[toy.tech?.tier] || '', toy.sound ? 'Tone.js' : ''].filter(Boolean);
   const showTech = () => {
-    const tag = techHTML(toy.tech);
+    const tag = SHOW_TAG ? techHTML(toy.tech) : '';
     if (!tag && !built.length) return;
     techEl.innerHTML = `${tag}${[...new Set(built)].map(n => `<span>${esc(n)}</span>`).join('<i>/</i>')}`;
     techEl.hidden = false;
