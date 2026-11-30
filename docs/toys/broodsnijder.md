@@ -554,6 +554,20 @@ None.
 
 None. The page passes `silent: true`.
 
+## Access
+
+The record in `toys.json` (`access`), checked from the code on 2026-11-30 (Tom: "yes", to bring it up to date). The 2026-11-29 record was from the MVP.
+
+| Field | Value | Why |
+|---|---|---|
+| `flash` | `soft` | Large flashes exist: the white flash at each third of the bite in Manga panels and Side scroll, the impact frame, the freeze-frame grades. A cut makes at most three bite flashes, so never more than three in a second. The Ring's camera flashes are small. |
+| `flashOn` | `input` | Every flash follows a press: the lay-in, the lever, Next. |
+| `motor` | none | Next (Space) or the green button does every step; the drags (loaf, lever, tray) are loose and optional. |
+| `colour` | `none` | Nothing depends on telling hues apart. |
+| `sound` | `none` | The toy has no sound. |
+| `motion` | `strong` | Hard cuts, camera shake, whip pans, a circling camera, a dolly zoom, fisheye. |
+| `calm` | `false` | The site's Calm setting is not built yet (`docs/plans/access.md`). Reduced motion turns the cuts, specials and effects off. |
+
 ## Quality and performance
 
 | | |

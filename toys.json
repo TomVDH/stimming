@@ -4555,14 +4555,12 @@
     "access": {
       "flash": "soft",
       "flashOn": "input",
-      "motor": [
-        "drag"
-      ],
+      "motor": [],
       "colour": "none",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-29 code"
+      "sound": "none",
+      "motion": "strong",
+      "calm": false,
+      "checked": "2026-11-30 code"
     },
     "tech": {
       "tier": "three",
