@@ -171,6 +171,60 @@ float fbm(vec2 p) {
   for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(13.1, 7.7); a *= 0.5; }
   return s;
 }
+float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+// One far row of towers under construction.
+// It returns the lamp light in rgb and the cover in a.
+// s: towers per radian. hLo, hHi: tower heights, as a slope.
+vec4 towers(float az, float e, float s, float seed, float hLo, float hHi) {
+  float x = az * s + seed * 17.0, id = floor(x), fx = fract(x) - 0.5;
+  float wx = fwidth(az) * s, we = fwidth(e);
+  float r1 = h1(id + seed * 31.0), r2 = h1(id * 1.7 + seed * 11.0), r3 = h1(id * 2.3 + seed * 5.0), r4 = h1(id * 3.1 + seed * 2.0), r5 = h1(id * 4.7 + seed);
+  // Low blocks fill the row between the towers.
+  float low = hLo * (0.25 + 0.5 * h1(floor(x * 3.0) + seed * 3.0));
+  float cover = 1.0 - smoothstep(low - we, low + we, e);
+  vec3 lamp = vec3(0.0);
+  if (r1 < 0.2) return vec4(lamp, cover);
+  float w = 0.17 + 0.17 * r2, H = mix(hLo, hHi, r3 * r3), fh = hHi / 44.0;
+  // The frame is closed up to here; above it, slabs and columns stand open.
+  float done = H * (0.35 + 0.45 * r4);
+  float body = 1.0 - smoothstep(w - wx, w + wx, abs(fx));
+  float under = 1.0 - smoothstep(H - we, H + we, e);
+  float fy = fract(e / fh), fi = floor(e / fh);
+  float bay = (fx / w * 0.5 + 0.5) * 5.0, bi = floor(bay);
+  float slab = 1.0 - smoothstep(0.2, 0.2 + we / fh, fy);
+  float post = smoothstep(0.82 - wx / w * 2.5, 0.82, fract(bay));
+  float core = 1.0 - smoothstep(w * 0.22, w * 0.22 + wx, abs(fx + w * 0.3 * (r5 - 0.5)));
+  // A far row cannot resolve its floors: it goes to an even screen.
+  float fine = clamp(fh / we * 0.5 - 0.5, 0.0, 1.0);
+  float open = mix(0.55, max(slab, max(post, core)), fine);
+  float closed = 1.0 - smoothstep(done - we, done + we, e);
+  // Some floors of the open frame are wrapped in tarp and lit inside.
+  float wrapId = floor(fi / 3.0), wrap = step(0.7, h1(wrapId * 5.3 + id * 7.1 + seed)) * (1.0 - closed);
+  cover = max(cover, body * under * max(closed, max(open, wrap)));
+  vec3 warm = vec3(1.0, 0.62, 0.3), cold = vec3(0.6, 0.78, 1.0);
+  vec3 tint = h1(wrapId * 1.9 + id) > 0.7 ? cold : warm;
+  float lit = body * under;
+  lamp += tint * 0.11 * wrap * lit * (0.55 + 0.45 * h1(bi + wrapId * 3.0 + id)) * (1.0 - 0.6 * slab * fine);
+  // Work lamps hang under some open slabs.
+  float bulb = step(0.55, h1(fi * 3.1 + id * 7.7 + seed)) * step(0.5, h1(bi * 5.0 + fi + id));
+  lamp += warm * 0.26 * step(0.3, fract(bay)) * step(fract(bay), 0.62) * bulb * lit * (1.0 - closed) * (1.0 - wrap) * fine * smoothstep(0.2, 0.26, fy) * (1.0 - smoothstep(0.3, 0.42, fy));
+  // A few windows are lit in the closed part.
+  lamp += warm * 0.1 * lit * closed * step(0.94, h1(bi * 9.0 + fi * 2.3 + id)) * step(0.35, fy) * step(fy, 0.8) * fine;
+  // A tower crane stands on most towers: a mast and a jib.
+  if (r5 > 0.3) {
+    float cx = w * 0.55 * (r2 - 0.5), ch = hHi * 0.2, top = H + ch, side = r4 > 0.5 ? 1.0 : -1.0;
+    float u = (fx - cx) * side;
+    float mast = (1.0 - smoothstep(0.0, max(wx, 0.012), abs(fx - cx))) * step(done, e) * step(e, top);
+    float jy = top - ch * 0.12;
+    float jib = (1.0 - smoothstep(0.0, max(we, fh * 0.1), abs(e - jy))) * step(-0.14, u) * step(u, 0.4);
+    cover = max(cover, max(mast, jib));
+    // A red lamp marks the mast top and the jib tip.
+    float rad = max(we * 1.6, 0.0011);
+    vec2 a = vec2((fx - cx) / s, e - top), b = vec2((u - 0.4) / s, e - jy);
+    lamp += vec3(1.0, 0.07, 0.03) * 2.2 * (exp(-dot(a, a) / (rad * rad)) + exp(-dot(b, b) / (rad * rad)));
+  }
+  return vec4(lamp, cover);
+}
 void main() {
   vec3 d = normalize(vD);
   float up = max(d.y, 0.0);
@@ -193,6 +247,17 @@ void main() {
   c += uLow * 0.05 * clPhase(dot(d, normalize(vec3(0.75, 0.1, -0.65)))) * (0.4 + deck);
   // The horizon goes to the fog, so the road meets the sky.
   c = mix(uFogC, c, smoothstep(-0.02, 0.12, d.y));
+  // Three rows of towers stand far off; haze takes the far ones.
+  // The rows stop at the horizon; under it the road shows only fog.
+  float az = atan(d.x, -d.z), e = d.y / max(length(d.xz), 1e-3);
+  float wet = step(0.0, d.y);
+  vec3 dark = uLow * 0.035;
+  vec4 t3 = towers(az, e, 24.0, 3.0, 0.03, 0.08) * wet;
+  c = mix(c, mix(dark, uFogC, 0.84), t3.a) + t3.rgb * 0.3;
+  vec4 t2 = towers(az, e, 15.0, 2.0, 0.04, 0.12) * wet;
+  c = mix(c, mix(dark, uFogC, 0.68), t2.a) + t2.rgb * 0.55;
+  vec4 t1 = towers(az, e, 9.0, 1.0, 0.05, 0.17) * wet;
+  c = mix(c, mix(dark, uFogC, 0.5), t1.a) + t1.rgb;
   gl_FragColor = vec4(c, 1.0);
 }`;
 

@@ -83,6 +83,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 - **Tarp light.** One `ShaderMaterial`. Each lamp lights the sheet from behind with an inverse-square core. The decks keep a lamp's light in its own lift. The tubes cast bars that blur as the sheet lifts off them. The street lamp rakes the outside, so the folds read in the dark parts.
 - **Rain.** `shared/precipfield.js` streaks, one instance per drop, lit by the lamps through the tarp and by the street lamp. The rain leans with a live gust.
 - **Sky.** A high cloud deck and low torn scud, lit from below by the city. The scud crosses at the wind's real speed for 300 m up. `clPhase` gives the downtown glow behind the block. The horizon goes to the fog colour.
+- **Skyline.** Three far rows of towers under construction, drawn in the sky shader by bearing and slope. A tower has a closed part, an open frame of slabs and columns, floors wrapped in lit tarp, work lamps, and a crane with red lamps. Haze takes the far rows. The rows are at infinity: they do not shift when the camera moves.
 - **Haze.** One additive pass over the frame. For each lamp it adds the light that even haze scatters along the view ray, in closed form. The road and the block's box end each ray. A lamp behind the tarp counts as a wide soft patch on the sheet.
 - **Ground.** A mirror copy of the tarp shows through the wet road.
 
