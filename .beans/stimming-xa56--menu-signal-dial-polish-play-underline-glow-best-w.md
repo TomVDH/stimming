@@ -1,0 +1,32 @@
+---
+# stimming-xa56
+title: 'Menu: Signal Dial polish: play underline glow, Best with sound at the bottom, even shell edges'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-11-30T09:54:08Z
+updated_at: 2026-11-30T09:58:56Z
+---
+
+Tom, 2026-11-30, three visual changes to the Signal Dial. One at a time: one change, a look in the pane, Tom's verdict, then the next.
+
+- [x] 1. Play underline (result: no line and no glow; Tom: "NO underline", "No glow either"). Tom: "the coloured underline on main dial for the 'play button' does not sit well with me -- expand the radius of the blur effect and have it grow in a bit more gradually"
+- [ ] 2. Best with sound. Tom: "move the best with sound to the bottom of the main dial for emphasis"
+- [ ] 3. Shell edges. Tom: "ensure top edge of stimmings wordmark and top edge of right top menu is equal -- same for bottom -- ensure we have neat outer gutter for our viewport for the UI shell"
+- [ ] docs/menu.md is true again
+- [ ] Committed through tools/commit.sh (own hunks) and pushed
+
+Files: shared/menu/dial.css, shared/menu/dial.js, index.html (own hunks only). Do not rename FOOT_MESH_FS. Keep the reduced motion toggle.
+
+## Before (1440 x 900, getBoundingClientRect)
+
+| Element | top | bottom | left | right |
+|---|---|---|---|---|
+| .sm-brand .title | 45.0 | 96.8 | 43.2 | 276.5 |
+| .sm-top-actions | 28.8 | 70.8 | 1203.8 | 1407.8 |
+| .sm-foot-meta | 846.2 | 880.2 | 33.2 | 559.8 |
+| .sm-sig | 840.6 | 880.2 | 1211.4 | 1396.8 |
+
+## Log
+
+- 02:57 Change 1 built, uncommitted: the hard 2 px line under Play is gone (Tom, mid-build: "NO underline"). A soft glow in the toy's ink (blur 14 px, wider than the word) lies under Play. It grows in over 1.4 s when the readout wakes; the colour fades over 0.7 s between toys. Waits for Tom's verdict.

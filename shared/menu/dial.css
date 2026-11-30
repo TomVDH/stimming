@@ -643,12 +643,11 @@
   padding: 0 clamp(14px, 2.4cqw, 20px);
   color: #fff;
   text-shadow: none;
-  box-shadow: inset 0 -2px 0 color-mix(in oklch, var(--acc-ink, #fff) 85%, transparent);
   transition: transform 140ms var(--ease), color 100ms steps(2, end), box-shadow 120ms steps(3, end);
 }
 .sm-gate .w::before { inset: 4px 0; clip-path: inset(0 50%); background: #fff; transition: clip-path 0.1s steps(3, end); }
 @media (hover: hover) and (pointer: fine) {
-  .sm-gate .w:hover { color: var(--bg); box-shadow: none; }
+  .sm-gate .w:hover { color: var(--bg); }
   .sm-gate .w:hover::before { clip-path: inset(0 0); }
 }
 .sm-gate .w:focus-visible { box-shadow: inset 0 -3px 0 var(--focus); }
