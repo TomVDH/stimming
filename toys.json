@@ -2253,6 +2253,36 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
+  "beiaard": {
+    "name": "Carillon",
+    "nl": "Beiaard",
+    "ipa": "bɛiˈjaːrt",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "belgian",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.76 0.12 75)",
+    "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
   "bismuth": {
     "name": "Bismuth crystals",
     "nl": "Bismutkristallen",
