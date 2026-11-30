@@ -5,7 +5,7 @@ status: draft
 type: epic
 priority: low
 created_at: 2026-11-30T19:03:46Z
-updated_at: 2026-11-30T19:14:21Z
+updated_at: 2026-11-30T21:40:00Z
 ---
 
 Tom, 2026-11-30: "the trainline crosses over the E19 in holland somewhere until it's on the side where it cruises thru into and through belgium -- also the infrastructure beside the E19 towards antwerp is in a recess -- kind of a tunnel with openings -- also -- the train tracks are elevated by luchtbal -- and there's the river scheldt- the ring- sportpaleis etc etc -- the track is just completely straight -- think we can have it follow the actual curve of what the real train line does? this will be an epic bean -- not for immediate or direct implementation now"
@@ -61,3 +61,14 @@ DHMV 1 m surface and terrain models, 500 m squares along the track, 144.3 to 147
 
 Result: the two models give the raise of a bridge and an embankment to the metre, and the ramp into the tunnel. OSM flags the bridges and some embankments, not all, and gives no height. In a tunnel only OSM's layer helps. The engine today puts the eye 6 m over the lowest ground near the line, so this whole stretch rides at street level, not 4 to 9 m up.
 Probe script: scratchpad trackheight.py (not in the repo); a bake step would sample the same way along the whole line.
+
+## Decision: tile along the real bend (Tom, 2026-11-30)
+
+Tom: "we will then just tile along the accurate bend" (after: "what if we bend the train track"). The world is no longer laid along a straight line: its tiles follow the real line's curve, and the camera rides the real heading, so the sun, the light and the scenery turn with it.
+
+Two ways to build it, for the spike to settle:
+- A. Keep the route-strip maps; lay each tile's vertices along the real centreline (route metre and offset to real position). Less rebake. On the inside of a tight curve the strip overlaps itself past the radius (574 m at its tightest, Luchtbal to Centraal), so the inside reach is cut there.
+- B. Bake the land as real geographic tiles along the corridor and place them where they are. A larger rebake and a new terrain layer, but no overlap, both windows from one set of tiles, and the real E19 and the Scheldt in place.
+Either way every placed thing (houses, trees, walls, gantries, lamps, bridges, piers, trench walls, stations) moves from route coordinates to real ones, and Train Ride keeps its straight line unless Tom asks.
+
+- [ ] Spike: one Antwerp stretch (140 to 150 km) tiled along the real bend behind a dev toggle; A or B
