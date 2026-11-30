@@ -39,3 +39,14 @@ export const voro = Fn(([x]) => {
   }
   return vec4(sqrt(F1), sqrt(F2), v1);
 });
+// 3D value noise for the head's volume.
+export const h3 = Fn(([p0]) => {
+  const p = fract(p0.mul(0.3183099).add(0.1)).mul(17).toVar();
+  return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z)));
+});
+export const vn = Fn(([x]) => {
+  const i = floor(x), f0 = fract(x), f = f0.mul(f0).mul(vec3(3).sub(f0.mul(2)));
+  const c = (a, b, c2) => h3(i.add(vec3(a, b, c2)));
+  return mix(mix(mix(c(0, 0, 0), c(1, 0, 0), f.x), mix(c(0, 1, 0), c(1, 1, 0), f.x), f.y),
+    mix(mix(c(0, 0, 1), c(1, 0, 1), f.x), mix(c(0, 1, 1), c(1, 1, 1), f.x), f.y), f.z);
+});

@@ -22,11 +22,11 @@ export const body = {
 };
 
 // The profile at a height, read at level 0: loops and the vertex stage need it.
-const gp = (y) => texture(profTex, vec2(clamp(y.div(GMAX), 0, 1), 0.5)).level(0);
+export const gp = (y) => texture(profTex, vec2(clamp(y.div(GMAX), 0, 1), 0.5)).level(0);
 // The level over a point: the surface tilts with the swirl and the pour.
-const LEV = (xz) => body.level.add(dot(body.slope, xz));
+export const LEV = (xz) => body.level.add(dot(body.slope, xz));
 // Where a tilted level meets the inner wall in one direction: radius, height.
-const wallHit = Fn(([dir, lev]) => {
+export const wallHit = Fn(([dir, lev]) => {
   const y = clamp(lev, trace.gyb.add(0.02), trace.gh).toVar();
   const r = gp(y).y.toVar();
   Loop({ start: 0, end: body.hits, type: 'int' }, () => {

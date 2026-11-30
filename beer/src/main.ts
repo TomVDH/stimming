@@ -25,6 +25,7 @@ import { createDecals } from './scene/decals.ts';
 import { createWetPass, wet } from './scene/wetpass.ts';
 import { createWetClock } from './sim/wetclock.ts';
 import { createBeer, body } from './scene/beer.ts';
+import { createHead, head } from './scene/head.ts';
 
 type BeerRow = (typeof ALL_BEERS)[number];
 const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
@@ -129,6 +130,8 @@ function setBeer(id: string) {
   if (Bs.paint) bu.paint.value.fromArray(hexLin(Bs.paint));
   bu.cap.value.fromArray(hexLin(Bs.cap || '#8A8F94'));
   bu.beerCol.value.fromArray(look.sigma.map(s => Math.exp(-s * 3)));
+  head.foamCol.value.fromArray(hexLin(beer.foam));
+  head.cell.value = beer.cell;
   drawLabel(beer as unknown as LabelBeer, () => { bottle.labTex.needsUpdate = true; }, () => beer.id);
   // A full bottle, capped.
   bot.cap = Bs.cl * 10;
@@ -201,7 +204,8 @@ let wetView: ReturnType<typeof createWetPass> | null = null;
 let beerView: ReturnType<typeof createBeer> | null = null;
 const wetClock = createWetClock();
 // Until the pour is ported, a check can fill the glass by hand.
-const fillState: { filled: boolean; level?: number } = { filled: false };
+const fillState: { filled: boolean; level?: number; top?: number; age?: number } = { filled: false };
+const headView = createHead();
 let dpr = 1;
 function resize() {
   const rc = stage.getBoundingClientRect();
@@ -226,6 +230,14 @@ function render() {
   body.level.value = level;
   body.clear.value = level;
   if (beerView) beerView.mesh.visible = fillState.filled;
+  // The head at a hand-set top until the pour model is ported.
+  const thick = fillState.filled && fillState.top ? fillState.top - level : 0;
+  headView.mesh.visible = thick > 0.05;
+  head.top.value = level + thick;
+  head.dome.value = Math.min(0.5, thick * 0.12);
+  const age = fillState.age ?? 0;
+  head.rock.value = ((beer.rock as unknown as number) || 0.2) * clamp(thick / 2.5) * (0.5 + 0.5 * Math.exp(-age / beer.half));
+  head.coarse.value = Math.sqrt(age / beer.half) * 0.6;
   table.fill.value = fillState.filled ? 1 : 0;
   if (decals) decals.u.level.value = level;
   // The table and the bottle live in the room; the glass frame sees them moved.
@@ -302,7 +314,7 @@ async function boot() {
   printLogo();
   beerView = createBeer(renderer, view.behind.texture);
   view.prepasses.push(beerView);
-  view.mid.add(glassBack, beerView.mesh, glassLace);
+  view.mid.add(glassBack, beerView.mesh, headView.mesh, glassLace);
   view.top.add(glassFoot, glassMesh, glassPrint, glassBadge);
   addLights(view.top);
   const wood = await woodLoad;
@@ -329,7 +341,7 @@ async function boot() {
   whenVisible(stage, (on: boolean) => { visible = on; if (on) wake(); });
   wake();
   // A console hook for checks, as the cauldron's __cauldron.
-  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, wetClock, fillState, wet, wetView, traceView, body, coldGlass: (v: boolean) => { coldGlass = v; } } });
+  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, wetClock, fillState, wet, wetView, traceView, body, head, coldGlass: (v: boolean) => { coldGlass = v; } } });
 }
 try {
   await boot();
