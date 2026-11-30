@@ -45,6 +45,8 @@ export function createThingViews(scene: Scene) {
         v.holder.quaternion.set(p.q[0], p.q[1], p.q[2], p.q[3]);
         v.holder.scale.setScalar(p.scale);
         v.model?.cook(p.cook);
+        // A snuffed candle hides its flame.
+        if (b.kind === 'candle' && v.model) { const f = v.model.root.getObjectByName('flame'); if (f) f.visible = !b.out; }
       }
       // A body that left the pot takes its model with it.
       for (const [id, v] of views) {
