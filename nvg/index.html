@@ -109,9 +109,8 @@ st.persist = ui.setting('persist').value;
 st.grain = ui.setting('grain').value;
 st.place = ui.setting('place').value;
 
-// Action chips show their on state.
-const chip = verb => [...document.querySelectorAll('.stim-ui .s2-chip')].find(b => b.textContent.trim().toLowerCase().startsWith(verb));
-const press = (verb, on) => chip(verb)?.setAttribute('aria-pressed', String(on));
+// Actions show their on state.
+const press = (verb, on) => { const a = ui.action(verb); if (a) a.pressed = on; };
 
 /* ---------- renderer ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
@@ -268,7 +267,7 @@ function setFormat(v) {
 /* ---------- illuminator and camera ---------- */
 function toggleIr() {
   st.ir = !st.ir;
-  press('infrared', st.ir);
+  press('ir', st.ir);
   sfx.click();
 }
 

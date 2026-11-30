@@ -113,9 +113,9 @@ const ui = initPage({ id: 'pool', bar: {
     ['1 2 3', 'Select an object'], ['X', 'Select the Cut tool'], ['C', 'Clear the pool'], ['R', 'Switch the rain on and off'],
     ['N', 'Change the time of day'], ['P', 'Select the next pool']],
 } });
-// Rain is a switch: its chip stays pressed while it rains.
-const rainB = document.querySelector('.stim-ui [aria-keyshortcuts="R"]');
-rainB?.setAttribute('aria-pressed', 'false');
+// Rain is a switch: its action stays pressed while it rains.
+const rainB = ui.action('rain');
+rainB.pressed = false;
 const panel = document.getElementById('stage'), canvas = panel.querySelector('canvas');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
@@ -1929,7 +1929,7 @@ function stepSpin(dt) {
 }
 function setRain(v) {
   raining = v;
-  rainB?.setAttribute('aria-pressed', String(v));
+  rainB.pressed = v;
   if (v) wake();
 }
 

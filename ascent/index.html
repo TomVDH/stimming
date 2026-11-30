@@ -93,9 +93,7 @@ const ui = initPage({ id: 'ascent', silent: true, bar: {
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['space', 'Pause and play the flight'], ['← →', 'Skip 5 seconds'], ['1-8', 'Choose a camera']],
 } });
-// The shell gives no label setter; the chip's label span holds the verb.
-const pauseLabel = [...document.querySelectorAll('.s2-chip .s2-label')].find(l => l.textContent === 'Pause');
-function syncPlay() { if (pauseLabel) pauseLabel.textContent = state.playing ? 'Pause' : 'Play'; }
+function syncPlay() { const a = ui.action('pause'); if (a) a.label = state.playing ? 'Pause' : 'Play'; }
 
 const stage = document.getElementById('stage');
 const clock = stage.querySelector('.clock');

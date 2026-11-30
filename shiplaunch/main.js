@@ -61,8 +61,7 @@ const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ sleepMs: 1500 });
 const snd = launchSound(kit);
 // The action reads Launch before the cut and Again after it.
-const launchLabel = () => [...document.querySelectorAll('.s2-label')].find(e => /^(Launch|Again)$/.test(e.textContent));
-function setLabel(t) { const el = launchLabel(); if (el && el.textContent !== t) el.textContent = t; }
+function setLabel(t) { const a = ui.action('launch'); if (a) a.label = t; }
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null, flarePassS = null, grade = null;

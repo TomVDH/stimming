@@ -1961,11 +1961,11 @@ const ui = initPage({ id: 'walker', bar: {
 } });
 
 // Wide stands the walker far off; Close is the near view.
-const closeBtn = document.querySelector('.stim-ui button[aria-keyshortcuts="V"]');
 function setWide(on, ease = true) {
   viewTo = on ? 1 : 0;
   if (!ease) { viewK = viewTo; lens(); }
-  closeBtn?.setAttribute('aria-pressed', String(!on));
+  const close = ui.action('close');
+  if (close) close.pressed = !on;
   if (ease) store.set(VIEW_KEY, on ? 'wide' : 'close');
   wake();
 }
