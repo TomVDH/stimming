@@ -123,7 +123,7 @@ void main() {
   // The sun or the moon lights the face it can see.
   // uFaceN turns the key light into the face's own frame.
   vec3 keyL = vec3(dot(uKeyD, uFaceX), uKeyD.y, dot(uKeyD, uFaceN));
-  vec3 outside = (uSky * (1.1 + 0.9 * N.y + 5.0 * rake * rake) + uKeyC * max(dot(N, keyL), 0.0)) * (0.78 - 0.2 * grime);
+  vec3 outside = (uSky * (0.55 + 0.45 * N.y + 1.6 * rake * rake) + uKeyC * max(dot(N, keyL), 0.0)) * (0.78 - 0.2 * grime);
   // Each ledger draws a thin dark line where the sheet laps over it.
   outside *= 1.0 - 0.1 * fine * smoothstep(0.1, 0.0, abs(fract(p.y / ${f(LIFT)} + 0.5) - 0.5) * ${f(LIFT)});
   vec3 c = through + outside;

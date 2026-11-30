@@ -26,6 +26,7 @@ import { daysEvents, PLACES } from '../shared/sunmoon.js';
 import { sideWall, ROOF, DEEP } from './wall.js';
 import { makeCity } from './city.js';
 import { makeFacade } from './facade.js';
+import { makeBlock } from './block.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -170,12 +171,13 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const TARP_FS = /* glsl */`
-#define LAMPS ${LAMPS.length}
+// n: how many lamps the sheet takes. The hero has five; a neighbour has eight.
+const tarpFS = n => /* glsl */`
+#define LAMPS ${n}
 uniform vec3 uLampP[LAMPS];
 uniform vec3 uLampC[LAMPS];
 uniform vec3 uStreetP, uStreetC, uSky, uFogC, uCam, uKeyD, uKeyC;
-uniform float uFogD, uDim, uFlip;
+uniform float uFogD, uDim, uFlip, uHalfW;
 varying vec3 vP;
 varying vec3 vN;
 varying vec2 vUv;
@@ -188,7 +190,7 @@ float tubes(vec3 P, vec3 L) {
   // The bar blurs and fades as the sheet lifts off the tube.
   float w = 0.012 + gap * 0.5;
   float deep = ${pf(TUBE_R * 2)} / (${pf(TUBE_R * 2)} + w);
-  float dx = abs(mod(q.x + ${pf(WIDE / 2 + BAY / 2)}, ${pf(BAY)}) - ${pf(BAY / 2)});
+  float dx = abs(mod(q.x + uHalfW + ${pf(BAY / 2)}, ${pf(BAY)}) - ${pf(BAY / 2)});
   float dy = abs(mod(q.y + ${pf(LIFT / 2)}, ${pf(LIFT)}) - ${pf(LIFT / 2)});
   float sx = smoothstep(${pf(TUBE_R)}, ${pf(TUBE_R)} + w, dx);
   float sy = smoothstep(${pf(TUBE_R)}, ${pf(TUBE_R)} + w, dy);
@@ -407,7 +409,7 @@ void main() {
   vec3 r = pfHash3(id * 1.37 + 0.5);
   vec3 r2 = pfHash3(id * 2.91 + 7.0);
   // The rain box stands in front of the tarp.
-  vec3 lo = vec3(-16.0, 0.0, 0.35), size = vec3(30.0, 13.5, 15.0);
+  vec3 lo = vec3(-46.0, 0.0, 0.35), size = vec3(100.0, 44.0, 16.0);
   float spd = 0.8 + 0.4 * r2.x;
   float w1 = uKind2.z * (0.6 + 0.8 * r2.z), ph = r2.x * 6.283;
   vec3 p = pfPlace(r, lo, size, uDrift * spd, uFall * spd, pfFlutter(uT, w1, ph, uKind2.y));
@@ -451,7 +453,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
 const points = [], bake = { rt: null, parts: [], scene: new Scene(), cam: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 // Each program keeps only the functions it calls: the D3D11 compiler pays for all it is given.
 const P = pruneGLSL;
@@ -470,7 +472,7 @@ const U = {
   uCam: { value: new Vector3() },
 };
 const sim = makeTarp();
-const RAIN_N = 9000;
+const RAIN_N = 48000;
 
 function build() {
   renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -538,6 +540,18 @@ function build() {
   scene.add(road);
 
   // The city stands behind the block, out to the giants in the cloud.
+  // Neighbours along the street, built as the hero is: walls, tubes, decks, lamps, tarp.
+  // They are taller than the hero, so a pan up has something to climb.
+  const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8);
+  for (const b of [
+    { x: 20.4, z: 0, bays: 6, lifts: 9, deep: 14, seed: 3 },
+    { x: 42.2, z: -2.5, bays: 9, lifts: 15, deep: 17, seed: 7 },
+    { x: -32.5, z: -1, bays: 7, lifts: 12, deep: 15, seed: 5 },
+  ]) {
+    const blk = makeBlock(U, keep, { ...b, fs: nfs, aniso, warm: WARM, cold: COLD });
+    scene.add(blk.group, blk.tarp);
+    blocks.push(blk);
+  }
   // A tower wrapped from road to roof stands 330 m off, behind the block.
   big = makeFacade(U, keep);
   big.group.position.set(136, 0, -301);
@@ -626,8 +640,8 @@ function build() {
   tarpGeo.setAttribute('uv', new BufferAttribute(uv, 2));
   tarpGeo.setIndex(new BufferAttribute(sim.tris, 1));
   const sheet = (dim, flip) => keep(new ShaderMaterial({
-    vertexShader: TARP_VS, fragmentShader: P(TARP_FS), side: DoubleSide,
-    uniforms: { ...U, uDim: { value: dim }, uFlip: { value: flip } },
+    vertexShader: TARP_VS, fragmentShader: P(tarpFS(LAMPS.length)), side: DoubleSide,
+    uniforms: { ...U, uDim: { value: dim }, uFlip: { value: flip }, uHalfW: { value: WIDE / 2 } },
   }));
   tarp = new Mesh(tarpGeo, sheet(1, 1));
   tarp.frustumCulled = false;
@@ -872,6 +886,7 @@ function render() {
   big.u.uBack.value = LOOK.bigBack;
   big.u.uFog.value = 0.0011 * LOOK.cityHaze;
   big.u.uCloud.value = LOOK.cityCloud;
+  for (const b of blocks) b.update(clock, LOOK.wind, Math.abs(sim.lean) * 0.5, LOOK.lamps * k);
   city.update(clock);
   city.group.scale.set(LOOK.cityFar, LOOK.cityFar * LOOK.cityTall, LOOK.cityFar);
   city.group.rotation.y = -LOOK.cityTurn * Math.PI / 180;
@@ -1083,7 +1098,7 @@ try {
   const watch = loadWatch(ID, renderer.domElement);
   // A load that died last time starts lighter.
   if (watch.crashed) { rung = 1; resize(); }
-  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
+  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', blocks.flatMap(b => [b.group, b.tarp])], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
   const stepDone = buildSteps(PARTS.length + 1, [...PARTS.map(p => p[0]), 'The picture']);
   for (const [note, objs] of PARTS) {
     watch.step(note);

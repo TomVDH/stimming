@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T07:43:51Z
+updated_at: 2026-11-30T08:32:59Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -157,3 +157,10 @@ Known weak points:
 - Favicon and share card are missing (their tools need Playwright).
 
 NEXT, when Tom picks the scene up again: judge it live on a visible display, on Windows too; then choose between the tarp close-up, stars and a real clock for the time-of-day test bed, or moving daytime.js onto the new modules (stimming-zpn8 step 4).
+
+## After the wrap: neighbours (Tom to the far-city session, 2026-11-30: "a couple of buildings the detail level of the buildings up front to accompany the street so we can do an epic and cinematic pan up"; "buildings the SAME fidelity as the very first building this ALL started with")
+
+- [x] block.js: three neighbours on the hero's street at the hero's fidelity (walls, tubes, decks, lamps, a tarp on the hero's shader), 20, 32 and 26 m to the tarp top
+- [x] wall.js takes floors, depth, seed and a facing side; the hero's wall is unchanged
+- [x] The rain box is wider and taller; the huge tower's sky-lit sheet is dimmer (it showed as a flat pale slab)
+- [ ] Tom: judge the street and a pan up live; the far-city session was asked to clear its three bench models from the same street
