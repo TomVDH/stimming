@@ -59,6 +59,11 @@ try { const v = localStorage.getItem(`stimming.${ID}.anim`); if (ANIMS.some(([id
 // Special cuts: chance, always or never. The stored row wins.
 let specialMode = 'chance';
 try { const v = localStorage.getItem(`stimming.${ID}.special`); if (v === 'always' || v === 'never' || v === 'chance') specialMode = v; } catch {}
+// Motion blur in the cut shots is on unless the stored row says off.
+let blur = true;
+try { blur = localStorage.getItem(`stimming.${ID}.blur`) !== '0'; } catch {}
+// The sub-steps drawn while the shutter is open, per screen frame.
+const BLUR_SUBS = 4;
 // Camera cuts are on unless the stored row says off.
 let cuts = true;
 try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
@@ -241,7 +246,8 @@ const ui = initPage({ id: ID, silent: true, bar: {
     onPick: v => pickBread(v),
   },
   actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }, { verb: 'tray', label: 'Tray', key: 't', onPress: () => toggleTray() }],
-  settings: [{ id: 'arrive', label: 'Loaf arrival', type: 'choice', display: 'stepper', value: arrivePick, persist: true, hint: 'How a new loaf comes to its mark on the counter', options: [{ value: 'random', label: 'Random' }, ...ARRIVALS.map(([name], i) => ({ value: String(i), label: `${i + 1} · ${name}` }))], onPick: v => { arrivePick = v; } }, { id: 'anim', label: 'Animation', type: 'choice', display: 'stepper', value: animPick, persist: true, hint: 'The animation every loaf gets. Auto: the loaf’s own cut, and a special now and then.', options: ANIMS.map(([value, label]) => ({ value, label })), onPick: v => { animPick = v; } }, { id: 'special', label: 'Special cuts', type: 'choice', value: specialMode, persist: true, hint: 'How often a loaf gets a special cut', options: [{ value: 'chance', label: 'Sometimes' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], onPick: v => { specialMode = v; } }, { id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
+  settings: [{ id: 'arrive', label: 'Loaf arrival', type: 'choice', display: 'stepper', value: arrivePick, persist: true, hint: 'How a new loaf comes to its mark on the counter', options: [{ value: 'random', label: 'Random' }, ...ARRIVALS.map(([name], i) => ({ value: String(i), label: `${i + 1} · ${name}` }))], onPick: v => { arrivePick = v; } }, { id: 'anim', label: 'Animation', type: 'choice', display: 'stepper', value: animPick, persist: true, hint: 'The animation every loaf gets. Auto: the loaf’s own cut, and a special now and then.', options: ANIMS.map(([value, label]) => ({ value, label })), onPick: v => { animPick = v; } }, { id: 'special', label: 'Special cuts', type: 'choice', value: specialMode, persist: true, hint: 'How often a loaf gets a special cut', options: [{ value: 'chance', label: 'Sometimes' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], onPick: v => { specialMode = v; } }, { id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } },
+    { id: 'blur', label: 'Motion blur', type: 'toggle', value: true, persist: true, hint: 'Fast moves smear in the close shots, as on film', onToggle: on => { blur = on; wake(); } }],
   quality: true,
   reset: () => reset(),
   dev: [
@@ -2718,16 +2724,24 @@ function frame(now) {
   last = now;
   let again = false;
   try {
-    again = step(dt);
-    place();
+    // A cut shot is film: 24 pictures a second, with no blend between them (Tom, 2026-11-29).
+    // The 8-bit special plays at half the rate.
+    const rate = trait('pixel') ? FPS / 2 : FPS, span = 1 / rate;
+    // Motion blur (Tom, 2026-11-30): the shutter is open for the last half of each picture.
+    // The move in that time is drawn in sub-steps, and the picture is their mean.
+    const subs = cam.shot !== 'wide' && blur && !frozen && !trait('pixel') && !S.freeze ? BLUR_SUBS : 1;
+    for (let i = 0; i < subs; i++) {
+      again = step(dt / subs);
+      place();
+      if (subs === 1) break;
+      filmClock += dt / subs;
+      if (cam.shot !== 'wide' && filmClock >= span * 0.5) film.add(scene, camera);
+    }
     if (cam.shot === 'wide') { render(); drawFx(now); }
     else {
-      // A cut shot is film: 24 sharp pictures a second, with no blend between them (Tom, 2026-11-29).
-      filmClock += dt;
+      if (subs === 1) filmClock += dt;
       // The last picture of a run shows at once.
-      // The 8-bit special plays at half the rate.
-      const rate = trait('pixel') ? FPS / 2 : FPS;
-      if (filmClock >= 1 / rate || !again) { filmClock %= 1 / rate; film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
+      if (filmClock >= span || !again) { filmClock %= span; if (subs === 1) film.reset(); if (subs === 1 || !film.count()) film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -2758,7 +2772,7 @@ const run = sec => {
   if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {

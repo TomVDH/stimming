@@ -1,5 +1,6 @@
-// The film finish for the cut shots: 24 sharp pictures a second, ACES output, grain.
-// The sum and the keep can blend frames; both are off (Tom, 2026-11-29: "take off the frame blending").
+// The film finish for the cut shots: 24 pictures a second, ACES output, grain.
+// The sum holds the sub-frames of one picture: that is the motion blur (Tom, 2026-11-30).
+// The keep can blend one picture into the next; it is off (Tom, 2026-11-29: "take off the frame blending").
 import * as THREE from 'three';
 
 const VERT = /* glsl */`
@@ -99,7 +100,7 @@ const GRAIN = 0.0162;
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void, sepia: (v: number) => void, pixel: (size: number) => void, tint: (r: number, g: number, b: number, k: number) => void }}
+ * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, count: () => number, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void, sepia: (v: number) => void, pixel: (size: number) => void, tint: (r: number, g: number, b: number, k: number) => void }}
  */
 export function makeFilm(renderer) {
   const opts = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -172,6 +173,8 @@ export function makeFilm(renderer) {
       fresh = true; cut = false; n = 0;
       return true;
     },
+    // How many sub-frames the sum holds.
+    count() { return fresh ? 0 : n; },
     // Drops the sum and the last picture: a hard cut must not blend two shots.
     reset() { fresh = true; cut = true; n = 0; },
     // mono: 0 for the plain picture, 1 for the freeze-frame grade.

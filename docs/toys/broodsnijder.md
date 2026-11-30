@@ -158,6 +158,22 @@ The pick is random, never the same twice in a row. Settings has a Loaf arrival r
 
 Each is one row in `arrivals.js`: a name, a time and a function that poses the loaf for a moment in time through a small stage hand (place, turn, size, stretch, show, per-slice offsets, one-time effects). A new arrival is one more row.
 
+### All cuts, in one list
+
+State on 2026-11-30. "Cut" here means every piece of cut film the toy has. Tom asked for this list.
+
+| Group | Count | Members |
+|---|---|---|
+| Lever shots (every loaf, while the lever moves) | 3 | macro, push, side |
+| Regular cuts (the finish a bread ends with) | 8 | Classic `plain` (tin), Toaster `toast` (tin), Stack `stack` (tin), Slabs `slabs` (rye), Katana `katana` (baguette), Eruption `erupt` (lava), Stare `stare` (quiet loaf), Wave `party` (party loaf) |
+| Specials (own arrival and own finish) | 10 | Anime, Orbit, Western, Saucer, 8-bit, Claw, Risen, Magic, Ring, Pigeons |
+| Special finishes | 10 | `slash` (anime), `drift` (orbit), `draw` (western), `abduct` (saucer), `coins` (8-bit), `grab` (claw), `climb` (risen), `sawn` (magic), `pin` (ring), `peck` (pigeons) |
+| To-bag shots | 5 | `slide`, `slideTop`, `slideBack`, `slideMouth`, `slideRail` |
+| In-bag shots | 4 | `inbag`, `mouth`, `bulge`, `seamTop` |
+| Wrap and clip | 2 | `clip`, `clip2` |
+| Loaf arrivals (wide shot, not film) | 30 | `arrivals.js` |
+| Planned, not built | 10 | Regular cuts: Quarry, Anvil (rye); Rounds, Accordion (baguette); Flow, Cool (lava); Blink, Hide (quiet loaf); Conga, Cannon (party loaf) |
+
 ### Regular cuts and specials
 
 Tom, 2026-11-30: "More cuts per bread". A bread can hold several cuts of its own (`finishes` in `BREADS`); each loaf draws one in `layIn()`, never the last one again (`S.finish`). The tin loaf is the first, with three. The plan lists two more per bread (`docs/plans/broodsnijder.md`, WP4); one is built per commit.
@@ -374,8 +390,9 @@ Every cut shot plays as film. The wide shot stays a plain render.
 
 | | |
 |---|---|
-| Rate | 24 sharp pictures a second |
-| Blend | None. Tom, 2026-11-29: "take off the frame blending -- it's looking kind of weird". The sum and keep code stays in `film.js`, switched off. |
+| Rate | 24 pictures a second |
+| Motion blur | On by default; a Settings row turns it off (stored). The shutter is open for the last half of each picture: the move in that time is drawn in sub-steps (four per screen frame) and the picture is their mean, so fast things smear and still things stay sharp. Off in the 8-bit special, in a freeze frame and with reduced motion. Tom, 2026-11-30: "lets have motion blur in the cuts as well". Built; Tom judges it. |
+| Blend | None between pictures. Tom, 2026-11-29: "take off the frame blending -- it's looking kind of weird". The keep code stays in `film.js`, switched off; the sum now carries the motion blur. |
 | Motion blur | None, since it came from the blend. A blur with no ghost images needs its own step. |
 | Output | Vignette, the ACES tone map, display colour, grain |
 | Grain | Star Chart's (Tom: "same as in star chart grain"): even gaussian noise, one CSS pixel per grain, a new field 24 times a second, strength 0.0162. A local copy of the shader lines from `starchart/render.js`. |
@@ -423,7 +440,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Bottom left (actions) | Next (Space): does the next step of the loop. Tray (T): opens or shuts the crumb drawer. |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
-| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, eight cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Camera cuts (stored), Quality, Reset |
+| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, eight cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Motion blur (stored). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Camera: turn, height, distance, lens |
 
 | Gesture | Does |
@@ -507,6 +524,7 @@ None. The page passes `silent: true`.
 | Key | Holds |
 |---|---|
 | `stimming.broodsnijder.cuts` | Camera cuts on or off |
+| `stimming.broodsnijder.blur` | Motion blur in the cut shots, on or off |
 | `stimming.broodsnijder.special` | Special cuts: `chance`, `always` or `never` |
 | `stimming.broodsnijder.arrive` | Loaf arrival: `random` or an index 0 to 29 |
 | `stimming.broodsnijder.anim` | Animation: `auto`, `cut:<finish>` or `special:<id>` |
