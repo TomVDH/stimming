@@ -581,13 +581,14 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
       vec3 scr = scratches(p, roomG, warm);
       col += scr;
       // The maker's etching in the low corner: frosted marks.
-      vec2 st = (gq - vec2(-uHalf.x + 0.03 + TS, -uHalf.y + 0.02 + TS)) / vec2(0.15, 0.03);
+      // The glass edge stands FB and the rail TS inside the opening.
+      vec2 st = (gq - vec2(-uHalf.x + FB + TS + 0.03, -uHalf.y + FB + TS + 0.02)) / vec2(0.15, 0.03);
       if (st.x > 0.0 && st.x < 1.0 && st.y > 0.0 && st.y < 1.0) {
         float et = texture2D(tStamp, vec2(st.x, 0.5 + st.y * 0.5)).r;
         col += et * (vec3(0.006, 0.0055, 0.005) * (1.0 - uDay) + blur * 0.12 * uDay + STNC * uStnK * 0.04);
       }
       // The railway's mark, etched in the other low corner.
-      vec2 st2 = (gq - vec2(uHalf.x - 0.18 - TS, -uHalf.y + 0.02 + TS)) / vec2(0.15, 0.03);
+      vec2 st2 = (gq - vec2(uHalf.x - FB - TS - 0.18, -uHalf.y + FB + TS + 0.02)) / vec2(0.15, 0.03);
       if (st2.x > 0.0 && st2.x < 1.0 && st2.y > 0.0 && st2.y < 1.0) {
         float et = texture2D(tStamp, vec2(st2.x, st2.y * 0.5)).r;
         col += et * (vec3(0.006, 0.0055, 0.005) * (1.0 - uDay) + blur * 0.12 * uDay + STNC * uStnK * 0.04);
