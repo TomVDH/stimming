@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T09:49:58Z
+updated_at: 2026-11-30T09:55:48Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -198,3 +198,11 @@ Tom: 'change class to vista', 'have a user control for precipitation -- the defa
 - [x] Tom, said to the far-city session: 'the evil sigil on the massive tarp is just a simple Z'. Read as a spec, because the banner showed the ring of teeth. facade.js logo() draws one heavy Z; the bars below stay.
 
 - [x] Tom, to the far-city session: 'make it a sigil Z'. logo() now draws a blade-cut Z that breaks a ring, with a red stroke. One still checked.
+
+## Icon round 1 and names (2026-11-30)
+
+Tom: 'do we have some other names for this toy we can come up with -- lets try and redo the icon'.
+
+- [x] icons/spike-tarpwrap-1.html: Current, A (shaded object), D (isometric block); both react to the pointer as a gust. Emblems in icons/spike/emblems/. Sheet GALLERY entry.
+- [ ] Tom picks A or D (or neither); only then the menu tile, shared/tiles and the favicon change.
+- [ ] Tom picks a name; names proposed in the chat.
