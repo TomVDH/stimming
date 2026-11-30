@@ -1091,7 +1091,7 @@ addEventListener('pointerup', () => { if (!raf) kit.rest(() => !raf && !ptr); })
 // Keys 1 to 4 pick a coat, with the shell's key rules.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const id = COAT_IDS['1234'.indexOf(e.key)];
   if (!e.key || !id) return;
   e.preventDefault();

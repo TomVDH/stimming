@@ -1311,7 +1311,7 @@ const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowR
 // The shell binds R, H and S; F and the arrows stay here.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
   if (k === 'f' || k === 'F') {
     if (e.repeat) return;

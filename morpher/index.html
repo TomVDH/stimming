@@ -572,7 +572,7 @@ const ARROWS = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowR
 // Space and the arrows scroll the page while the stage is out of view.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || !toyOn) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
   if (k === ' ') {
     if (e.target.closest?.('button, a')) return;

@@ -1259,7 +1259,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
   const t = e.target;
   // Keys inside a shell sheet belong to the sheet.
-  if (t.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (t.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
   if (k === 'Escape') {
     if (!e.repeat) shake();

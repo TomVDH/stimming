@@ -1243,7 +1243,7 @@ const nextWeather = () => {
 };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-  if (/** @type {Element} */ (e.target).closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (/** @type {Element} */ (e.target).closest?.('input, textarea, select, [contenteditable]')) return;
   if (e.key.startsWith('Arrow')) {
     e.preventDefault();
     if (ready) sweep(e.key);
