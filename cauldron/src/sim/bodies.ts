@@ -26,7 +26,7 @@ export type Body = {
   x: number; z: number; y: number; vx: number; vz: number; vy: number; bob: number;
   yaw: number; yawV: number; pitch: number; pitchV: number; roll: number; rollV: number;
   scale: number; cook: number; seed: number; pend: number; gone: number; sink: number; rad: number; age: number;
-  fly: { t: number; dur: number; start: number[]; end: number[]; ax: number[]; spin: number } | null;
+  fly: { t: number; dur: number; start: number[]; end: number[]; ax: number[]; spin: number; arc?: number } | null;
   tumble: Quat | null; grow?: number; split?: boolean; dunk?: number; wx?: number; wz?: number;
   // Free fields for a kind's own behaviour.
   [k: string]: unknown;
@@ -74,12 +74,13 @@ export function createBodies(acts: Record<string, Act> = {}) {
       }
     },
     // One throw: from above the near rim, in an arc, into the soup at (x, z).
-    throwIn(kind: string, x: number, z: number, w: World, delay = 0) {
+    // o: a start point in world units, the flight time and the arc's height; a toss sets them.
+    throwIn(kind: string, x: number, z: number, w: World, delay = 0, o: { start?: number[]; dur?: number; arc?: number } = {}) {
       const b = makeBody(kind, x, z);
       const end = [x * w.rs, w.surfY(x * w.rs, z * w.rs) + b.K.float, z * w.rs];
-      const start = [x * w.rs * 0.4 + rand(-0.4, 0.4), 2.4, 1.9 + rand(-0.2, 0.2)];
-      const a = [rand(-1, 1), rand(-1, 1), rand(-1, 1)], l = Math.hypot(a[0], a[1], a[2]) || 1;
-      b.fly = { t: -delay / 0.72, dur: 0.72, start, end, ax: a.map(v => v / l), spin: rand(5, 9) * (Math.random() < 0.5 ? -1 : 1) };
+      const start = o.start ?? [x * w.rs * 0.4 + rand(-0.4, 0.4), 2.4, 1.9 + rand(-0.2, 0.2)];
+      const a = [rand(-1, 1), rand(-1, 1), rand(-1, 1)], l = Math.hypot(a[0], a[1], a[2]) || 1, dur = o.dur ?? 0.72;
+      b.fly = { t: -delay / dur, dur, start, end, ax: a.map(v => v / l), spin: rand(5, 9) * (Math.random() < 0.5 ? -1 : 1), arc: o.arc };
       b.y = start[1];
       list.push(b);
       api.trim();
@@ -147,7 +148,7 @@ export function createBodies(acts: Record<string, Act> = {}) {
           const end = [b.x * rs, w.surfY(b.x * rs, b.z * rs) + K.float, b.z * rs];
           b.wx = lerp(f.start[0], end[0], t);
           b.wz = lerp(f.start[2], end[2], t);
-          b.y = lerp(f.start[1], end[1], t) + 1.1 * t * (1 - t);
+          b.y = lerp(f.start[1], end[1], t) + (f.arc ?? 1.1) * t * (1 - t);
           b.tumble = qaxis(f.ax[0], f.ax[1], f.ax[2], f.spin * (1 - t) * (1 - t));
           if (t >= 1) { b.fly = null; b.tumble = null; if (!K.air) api.splash(b, w); }
           continue;

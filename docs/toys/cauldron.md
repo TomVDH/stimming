@@ -28,9 +28,9 @@ Bar: v3, the Signal bar, over Bar v2 (`signal: true` in `cauldron/index.html`). 
 | Slot | Holds |
 |---|---|
 | Choice | `Ingredients` tray: Any, Solids, Witchy, Odd and Liquids in a scrollable ribbon |
-| Actions | `+ Ingredients` (T), `Throw out` (C) |
+| Actions | `+ Ingredients` (T): a press tosses the pick from below the screen on a high arc with a whoosh, a shadow growing where it lands; held, one more every 0.25 s (Tom, 2026-11-29). `Throw out` (C) |
 | Slider | `Heat`, 0 to 1, default 0.5: flame height, heat, bubbles, steam, the simmer's sound |
-| How to play | Click: add an ingredient, push an ingredient down. Drag: stir the soup, move an ingredient, pour the liquid. ← →: stir the soup. T: add an ingredient. C: throw out the soup |
+| How to play | Click: add an ingredient, push an ingredient down. Drag: stir the soup, move an ingredient, pour the liquid. ← →: stir the soup. T: add an ingredient; hold for more. C: throw out the soup |
 | Settings | Simmer sound (toggle); Quality; Reset in the footer |
 | Dev (`?dev`) | Look: Exposure, Bloom, Blur. Camera: Height, Turn (near 0 is a side view). Fire: X, Z, Height, Size, Power, Spread. The camera and fire rows keep no value |
 <!-- /gen:bar -->

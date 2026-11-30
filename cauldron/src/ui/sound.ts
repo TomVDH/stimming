@@ -268,11 +268,26 @@ export function createSound(ctx) {
     for (let i = 0; i < 5; i++) blop(ac, at + 0.04 + i * 0.05, { f: rand(2000, 3800), rise: 1.02, dur: 0.4, level: 0.03, pan: rand(-0.5, 0.5), type: 'triangle' });
   }
   // A soft whoosh as a thing leaves the hand.
-  function throwSound() {
+  // A throw: air past the thing. A long toss sweeps up and falls away: a whoosh.
+  function throwSound(dur = 0.3) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     const at = ac.currentTime + 0.01;
-    burst(ac, at, { f: 700, q: 0.6, dur: 0.3, level: 0.05 });
+    if (dur <= 0.3) { burst(ac, at, { f: 700, q: 0.6, dur: 0.3, level: 0.05 }); return; }
+    const src = ac.createBufferSource();
+    src.buffer = kit.noise;
+    const flt = ac.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.Q.value = 0.9;
+    flt.frequency.setValueAtTime(380, at);
+    flt.frequency.exponentialRampToValueAtTime(1500 * jit(0.1), at + dur * 0.45);
+    flt.frequency.exponentialRampToValueAtTime(520, at + dur);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.045 * jit(0.15), at + dur * 0.45);
+    g.gain.exponentialRampToValueAtTime(1e-4, at + dur);
+    src.connect(flt).connect(g).connect(kit.out);
+    src.start(at, Math.random() * Math.max(0.01, kit.noise.duration - dur - 0.05), dur + 0.03);
   }
   // A pour: a run of low glugs over a thin drizzle.
   function pourSound(kind, x) {

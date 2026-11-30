@@ -11,9 +11,10 @@ import { createPours, LIQ } from './sim/pour.ts';
 import { makeBody, type Body } from './sim/bodies.ts';
 import { KIND } from './things/kinds.ts';
 import { lab as labOf } from './sim/tint.ts';
-import { Color, LinearSRGBColorSpace } from 'three/webgpu';
+import { Color, LinearSRGBColorSpace, Vector3 } from 'three/webgpu';
 import { createFx } from './scene/fx.ts';
 import { createSpatter } from './scene/spatter.ts';
+import { createShadows } from './scene/shadows.ts';
 import { bakeEnv } from './scene/env.ts';
 import { createNight, recipeFor, dayKey } from './sim/night.ts';
 import { createNightCard } from './ui/night-card.ts';
@@ -45,8 +46,8 @@ else await runToy();
 
 async function runToy() {
 // The bar's handlers bind once the scene stands.
-const H = { add() {}, clear() {}, reset() {}, onHeat(_v: number) {}, pick: 'mix', heat: HEAT0 };
-const ui = createBar({ add: () => H.add(), clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; H.onHeat(v); } });
+const H = { down() {}, up() {}, clear() {}, reset() {}, onHeat(_v: number) {}, pick: 'mix', heat: HEAT0 };
+const ui = createBar({ down: () => H.down(), up: () => H.up(), clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; H.onHeat(v); } });
 
 try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement);
@@ -125,15 +126,24 @@ try {
   // Any throws the old round in turn; the rest throw the one picked; a liquid pours.
   const ORDER = ['fish', 'potato', 'beet', 'leek', 'duck', 'pea', 'garlic', 'boot', 'chilli', 'star', 'tomato', 'noodles', 'mushroom', 'bay', 'carrot', 'onion'];
   let next = 0;
-  const throwAt = (x: number, z: number) => {
+  // A toss starts below the screen's bottom edge and lobs up high.
+  const ray = new Vector3();
+  const tossFrom = () => {
+    const c = view.camera.position;
+    ray.set(rand(-0.3, 0.3), -1.15, 0.5).unproject(view.camera).sub(c).normalize();
+    return [c.x + ray.x * 4.6, c.y + ray.y * 4.6, c.z + ray.z * 4.6];
+  };
+  const TOSS = { dur: 0.95, arc: 1.7 };
+  const throwAt = (x: number, z: number, toss = false) => {
     if (drain.active) return;
     if (LIQ[H.pick]) { pours.start(H.pick, x, z, null, pourWorld()); wake(); return; }
     const kind = H.pick === 'mix' ? ORDER[next] : H.pick;
     if (H.pick === 'mix') next = (next + 1) % ORDER.length;
+    const o = toss ? { ...TOSS, start: tossFrom() } : {};
     // A handful: seven peas land in a small scatter.
-    if (kind === 'pea') for (let i = 0; i < 7; i++) bodies.throwIn('pea', x + rand(-0.12, 0.12), z + rand(-0.12, 0.12), world, i * 0.035);
-    else bodies.throwIn(kind, x, z, world);
-    sound?.throwSound();
+    if (kind === 'pea') for (let i = 0; i < 7; i++) bodies.throwIn('pea', x + rand(-0.12, 0.12), z + rand(-0.12, 0.12), world, i * 0.035, o);
+    else bodies.throwIn(kind, x, z, world, 0, o);
+    sound?.throwSound(toss ? TOSS.dur : 0.3);
     wake();
   };
   // The thing under a soup point: the nearest one whose outline holds it.
@@ -179,7 +189,11 @@ try {
     tint.emit({ x: 0.32, z: -0.22, r: 0.3, mass: 0.08, tint: KIND.onion.tint, type: 0 });
   };
   const throwOut = () => { if (!drain.active) { input?.lift(); drain.start(); fluid.spinUp(2.2); sound?.drainSound(); } };
-  H.add = () => { const [x, z] = bodies.freeSpot(); throwAt(x, z); };
+  // Ingredients: a press tosses one; held, one more every quarter second.
+  const toss = () => { const [x, z] = bodies.freeSpot(); throwAt(x, z, true); };
+  let tossTimer = 0;
+  H.down = () => { toss(); clearInterval(tossTimer); if (!LIQ[H.pick]) tossTimer = setInterval(toss, 250) as unknown as number; };
+  H.up = () => { clearInterval(tossTimer); tossTimer = 0; };
   H.clear = throwOut;
   // Reset: the opening pot, fresh broth, the heat at its start, Any picked, the odd things undone.
   H.reset = () => {
@@ -200,7 +214,8 @@ try {
   H.onHeat = v => { sound?.fireSound(v); wake(); };
   // The boil: plumes that wander, bubbles that rise and burst; and the steam over it all.
   const boil = createBoil(), bubbles = createBubbles(), steam = createSteam();
-  view.scene.add(bubbles.mesh, steam.mesh);
+  const shadows = createShadows();
+  view.scene.add(bubbles.mesh, steam.mesh, shadows.mesh);
   world.plumes = boil.plumes;
   // Soup of the Night: tonight's recipe, its card, and whether it is made already.
   const today = dayKey(new Date()), NIGHT_KEY = 'cauldron.night';
@@ -301,6 +316,7 @@ try {
     fx.step(dt, level, (x, z) => [x / world.rs, z / world.rs], imps, new Color().setRGB(soupLin[0], soupLin[1], soupLin[2], LinearSRGBColorSpace));
     dye.step(dt, time, { conv, stir, relax, mean, lumps: tint.take(16), fluid, plumes: boil.plumes, heat });
     ripples.step(dt, time, conv, imps, dye.dye(), boil.plumes);
+    shadows.update(bodies.list.filter(b => b.fly && !b.K.air).map(b => ({ x: b.fly!.end[0], y: world.surfY(b.fly!.end[0], b.fly!.end[2]), z: b.fly!.end[2], r: b.rad * 0.9, t: b.fly!.t })));
     bubbles.update(boil.bubbles, world.rs, surfAt, new Color().setRGB(soupLin[0], soupLin[1], soupLin[2], LinearSRGBColorSpace), fire.light().r);
     // Wind rises with the fire past 0.55: slow swings and short gusts lean the steam.
     const gk = reduced() ? 0 : Math.min(1, Math.max(0, (heat - 0.55) / 0.45)) ** 2 * 2.4;

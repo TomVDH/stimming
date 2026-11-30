@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T01:58:11Z
-updated_at: 2026-11-30T05:49:45Z
+updated_at: 2026-11-30T05:55:25Z
 ---
 
 Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (Tom approved 2026-11-29): it no longer loads on Windows, and Tom wants it scalable, modular and on every platform.
@@ -48,3 +48,6 @@ Fresh review: two Important fixed (the solver compiles before the first frame; a
 - [x] Tray strips: each thing's top to the tile's upper left, face to the viewer; egg, shrimp and dumpling baked (Tom, 2026-11-29)
 
 - [x] Tray strips for the liquids: a corked glass vial of each (Tom, 2026-11-29)
+
+- [x] Toss: + Ingredients lobs from below the screen with a whoosh and a landing shadow; hold for more (Tom, 2026-11-29)
+- [ ] Tip: Throw out tips the pot and pours the soup onto the fire

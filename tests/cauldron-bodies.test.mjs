@@ -41,3 +41,14 @@ test('more than 24 things melt the oldest', () => {
   for (let i = 0; i < 30; i++) B.throwIn('pea', 0, 0, w);
   assert.ok(B.list.filter(b => !b.gone).length <= 24);
 });
+
+test('a toss starts where it is told and lobs higher than a throw', () => {
+  const B = createBodies(), w = world();
+  const a = B.throwIn('potato', 0, 0, w), b = B.throwIn('potato', 0.3, 0, w, 0, { start: [0, -2, 6], dur: 0.95, arc: 1.7 });
+  assert.deepEqual(b.fly.start, [0, -2, 6]);
+  // Halfway through each flight, the toss stands higher above its line.
+  for (let i = 0; i < 29; i++) B.step(1 / 60, w);
+  const lineB = (-2 + b.fly.end[1]) / 2;
+  assert.ok(b.y - lineB > 0.4, `${b.y - lineB}`);
+  assert.ok(a.fly === null || a.y < 3);
+});
