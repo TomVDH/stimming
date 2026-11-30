@@ -152,8 +152,8 @@ const VARIANTS = [
     float t1, t2;
     grLens(grBead(p + 0.37, 160.0, 0.2 * bead, 2.0), 1.0, L, off, rim, spec, cover);
     grLens(grBead(p + 0.71, 380.0, 0.35 * bead, 3.0), 1.0, L, off, rim, spec, cover);
-    grLens(grRun(p, uM, uFlow, 0.01, 0.8 * uWet, 4.0, 1.0, t1), 1.0, L, off, rim, spec, cover);
-    grLens(grRun(p * 1.3 + 0.2, uM, uFlow, 0.01, 0.7 * uWet, 5.0, 1.0, t2), 1.0, L, off, rim, spec, cover);
+    grLens(grRun(p, uM, uFlow, 0.01, 0.8 * uWet, 4.0, 1.0, 0.0, t1), 1.0, L, off, rim, spec, cover);
+    grLens(grRun(p * 1.3 + 0.2, uM, uFlow, 0.01, 0.7 * uWet, 5.0, 1.0, 0.0, t2), 1.0, L, off, rim, spec, cover);
     clear = max(t1, t2) * uWet;`,
   },
   {
