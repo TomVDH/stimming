@@ -6,12 +6,12 @@
 | Dutch | Treinrit /ˈtrɛinˌrɪt/ |
 | Motto | Nowhere to be, moving anyway |
 | Shelf | Main, number 41 |
-| Stage | Beta |
+| Stage | None (Tom, 2026-11-30: no longer beta) |
 | Series | Vistas (`vistas`, Vergezichten) |
 | Accent | `oklch(0.52 0.21 29)` |
 | Sound | Yes |
 | Legacy build | No |
-| Signed off | No |
+| Signed off | Yes (Tom, 2026-11-30) |
 <!-- /gen:identity -->
 
 | | |
