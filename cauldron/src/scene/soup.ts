@@ -5,12 +5,13 @@
 import {
   Fn, float, vec2, vec3, vec4, uniform, texture, positionLocal, positionWorld, positionView, cameraPosition, screenUV,
   viewportSharedTexture, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar,
-  clamp, mix, smoothstep, max, min, exp, pow, log, dot, normalize, length, reflect, floor, fract, sin, cos, abs, mat2,
+  clamp, mix, smoothstep, max, min, exp, pow, log, dot, normalize, length, reflect, refract, floor, fract, sin, cos, abs, mat2, sqrt, step,
+  reflector,
 } from 'three/tsl';
 import { linFit } from '../../../shared/stim.js';
 import { hash12, noise2 } from './tsl-common.ts';
-import { Mesh, MeshBasicNodeMaterial, RingGeometry, Vector3, Vector4, type Texture } from 'three/webgpu';
-import { soupR } from './stage.ts';
+import { Color, Mesh, MeshBasicNodeMaterial, RingGeometry, Vector3, Vector4, type Texture } from 'three/webgpu';
+import { soupR, POT } from './stage.ts';
 import { FE } from '../sim/fluid.ts';
 import type { Dye } from './dye.ts';
 import type { Ripples } from './ripples.ts';
@@ -42,6 +43,18 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     level: uniform(0), rs: uniform(soupR(0)), dip: uniform(0), funnel: uniform(0),
     keyDir: uniform(KEY), keyCol: uniform(new Vector3(1.2, 1.02, 0.82).multiplyScalar(0.8)),
     soupK: uniform(0.75 + 0.35 * 0.5), fire: uniform(new Vector3(1, 0.42, 0.12)), spin: uniform(0), time: uniform(0), tide: uniform(new Vector3()), hole: uniform(new Vector4(0, 0, 0, 1)),
+    heat: uniform(0.5), bg: uniform(new Color(0, 0, 0)),
+  };
+  // The mirror: a planar reflection of the scene at the soup's level.
+  // Half resolution; the soup's own material hides while it renders.
+  const R = reflector({ resolutionScale: 0.5, bounces: false });
+  R.target.rotateX(-Math.PI / 2);
+  // The far side of the pot's inner ellipsoid along a ray from inside it.
+  const RIv = vec3(...POT.RI), BC = vec3(0, POT.BCY, 0);
+  const ellFar = (o, d) => {
+    const oc = o.sub(BC).div(RIv), dd = d.div(RIv);
+    const a = dot(dd, dd), b = dot(oc, dd), c = dot(oc, oc).sub(1);
+    return b.negate().add(sqrt(max(b.mul(b).sub(a.mul(c)), 0))).div(a);
   };
   const tR = texture(ripples.tex()), tD = texture(dye.dye()), tA = texture(dye.aux()), tV = texture(dye.vel);
   const soupUV = (xz) => xz.div(U.rs).div(FE).mul(0.5).add(0.5);
@@ -61,6 +74,18 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     c.assign(mix(c, U.fire.mul(0.15), smoothstep(0, -0.4, r.y)));
     const k = max(dot(r, U.keyDir), 0), sh = mix(400, 20, clamp(rough.mul(3), 0, 1));
     return c.add(U.keyCol.mul(pow(k, sh).mul(sh).mul(0.06).add(pow(k, 16).mul(0.04))));
+  };
+  // What the soup mirrors: the wall, the rim, the things and the paddle; else the room.
+  // The ripple normal shifts the image; roughness blurs it over five taps.
+  const mirror = (p, r, n, rough) => {
+    const uv0 = R.uvNode.add(vec2(n.x, n.z).mul(0.25)), bl = rough.mul(0.06).add(0.002);
+    const m = R.sample(uv0).rgb.mul(0.4).toVar();
+    for (const [i, j] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) m.addAssign(R.sample(uv0.add(vec2(i, j).mul(bl))).rgb.mul(0.15));
+    // A ray that leaves the pot over the rim sees the room, unless something stands there.
+    const top = POT.RY + POT.RT, qy = p.y.add(r.y.mul(ellFar(p, r)));
+    const inPot = smoothstep(top + 0.03, top - 0.03, qy);
+    const seen = smoothstep(0.003, 0.015, length(m.sub(U.bg)));
+    return mix(env(r, rough), m, max(inPot, seen));
   };
 
   const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
@@ -111,7 +136,43 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     const rough = mix(mix(0.045, 0.09, T).mul(float(1).sub(fat.mul(0.45))), 0.34, skin.mul(float(1).sub(fat)));
     // The body: lit from above and warm from its own heat.
     const body = alb.mul(U.keyCol.mul(0.4).mul(max(dot(n, U.keyDir), 0)).add(vec3(1, 0.82, 0.62).mul(U.soupK.mul(0.42))).add(vec3(0.02, 0.022, 0.03))).toVar();
-    body.assign(body.mul(vec3(1).sub(Tr)).add(below.mul(Tr)));
+    // Light through the moving surface gathers into bright, wavy lines below it.
+    // Things under thin broth catch them; the iron takes them under the point.
+    const qu = p.add(rd.mul(tu)), onThing = step(tu, ellFar(p, rd).sub(0.02));
+    const cq = mix(p.xz, qu.xz, onThing).add(vec2(U.keyDir.x, U.keyDir.z).mul(0.08)), ce = 0.012;
+    const lap = surfH(cq.add(vec2(ce, 0))).add(surfH(cq.sub(vec2(ce, 0)))).add(surfH(cq.add(vec2(0, ce)))).add(surfH(cq.sub(vec2(0, ce)))).sub(surfH(cq).mul(4));
+    const foc = clamp(lap.mul(-900), -0.5, 1.5);
+    // A slow net of ridges keeps a calm pot alive.
+    const r1 = float(1).sub(abs(noise2(cq.mul(11).add(vec2(U.time.mul(0.21), U.time.mul(0.13)))).mul(2).sub(1)));
+    const r2 = float(1).sub(abs(noise2(cq.mul(13).sub(vec2(U.time.mul(0.17), U.time.mul(-0.19)))).mul(2).sub(1)));
+    const cz = foc.add(pow(r1.mul(r2), 4).mul(1.4)).mul(0.6).mul(float(1).sub(T));
+    body.mulAssign(cz.mul(0.3).mul(float(1).sub(skin)).add(1));
+    body.assign(body.mul(vec3(1).sub(Tr)).add(below.mul(cz.add(1)).mul(Tr)));
+    // The fire glows up through the soup over the hot base.
+    // The soup's hue filters the glow; thick soup hides it.
+    const hot = exp(dot(p.xz, p.xz).div(-0.3)).mul(0.35);
+    body.addAssign(U.fire.mul(mix(vec3(1), alb.div(mx), 0.6)).mul(hot).mul(exp(dens.mul(-0.05))).mul(0.22));
+    // Small bubbles rise through thin broth: three depth slices, a bubble in some cells.
+    // Each slice turns, scales and shifts its own grid, so no lattice shows.
+    const rr = refract(rd, n, 0.75), hr = min(hot.mul(U.heat), 1).mul(0.6).mul(step(0.05, U.heat));
+    for (const k of [0, 1, 2]) {
+      const ds = 0.03 + 0.05 * k, an = 0.7 + 2.1 * k, ca = Math.cos(an), sa = Math.sin(an);
+      const q = p.add(rr.mul(float(ds).div(max(rr.y.negate(), 0.2)))).xz.mul(11 + 3 * k);
+      const g = vec2(q.x.mul(ca).sub(q.y.mul(sa)), q.x.mul(sa).add(q.y.mul(ca))).add(vec2(0.37 * k, 0.71 * k));
+      const c = floor(g), f = fract(g).sub(0.5), h = hash12(c.add(31.7 * k));
+      // The heat sets how many cells carry a bubble.
+      const dep = float(1).sub(fract(U.time.mul(h.mul(0.6).add(0.5)).add(h.mul(7)))).mul(0.16);
+      const on = exp(pow(dep.sub(ds).div(0.025), 2).negate()).mul(step(h, hr));
+      // A bubble sits anywhere in its cell, clear of the cell's edge.
+      const o = vec2(hash12(c.add(3.3)), hash12(c.add(9.1))).sub(0.5).mul(0.6);
+      const rb = hash12(c.add(5.5)).mul(0.05).add(0.06), d = length(f.sub(o)).div(rb);
+      // A soft disc, a faint rim and a soft sheen on the upper side.
+      // Deeper bubbles blur more.
+      const bb = exp(d.mul(d).mul(-2.2));
+      const rim = smoothstep(1.35 + 0.15 * k, 0.8 - 0.15 * k, d).mul(smoothstep(0.3, 0.95, d));
+      const gl = exp(pow(length(f.sub(o).sub(vec2(-0.3, 0.3).mul(rb))).div(rb), 2).mul(-6));
+      body.addAssign(U.keyCol.mul(bb.mul(0.12).add(rim.mul(0.22)).add(gl.mul(0.3))).mul(on).mul(exp(sig.mul(-ds * 2))));
+    }
     // A set skin is a matte film, paler and duller than the broth under it.
     body.assign(mix(body, body.mul(1.18).add(alb.mul(0.03)), skin.mul(0.6)));
     const skinC = mix(alb, lin(0.86, 0.04, 80), 0.3);
@@ -119,8 +180,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     const skinB = skinC.mul(U.keyCol.mul(0.55).mul(max(dot(n, U.keyDir), 0)).add(vec3(1, 0.85, 0.65).mul(U.soupK.mul(0.38))).add(amb.mul(2)));
     const col = mix(body, skinB, skin.mul(0.9)).toVar();
     // The gloss reads a touch stronger than true Fresnel, so the surface looks wet.
-    const refl = env(reflect(rd, n), rough);
-    col.addAssign(refl.mul(F.add(0.065)).mul(float(1).sub(skin.mul(0.85))));
+    const refl = mirror(p, reflect(rd, n), n, rough);
+    col.addAssign(refl.mul(F.add(0.025 + 0.04)).mul(float(1).sub(skin.mul(0.85))));
     // Fat floats in golden, glassy pools; thin oil shows a faint rainbow at a glance.
     const film = vec3(0.5).add(cos(vec3(0, 2.1, 4.2).add(ax.y.mul(2.2).add(float(1).sub(nv).mul(1.4)).mul(6.2832))).mul(0.5));
     col.addAssign(fat.mul(refl.mul(F.add(0.2)).mul(mix(vec3(1), film, 0.35)).add(alb.mul(vec3(1, 0.85, 0.4)).mul(0.05))));
@@ -161,6 +222,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
       }
     }
     col.assign(mix(col, bc.add(col.mul(0.55)), bw.mul(0.85)));
+    // The meniscus darkens the soup at the iron wall.
+    col.mulAssign(float(1).sub(smoothstep(0.9, 1, length(p.xz).div(U.rs)).mul(0.6)));
     return col;
   })();
 
@@ -168,10 +231,15 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   geo.rotateX(-Math.PI / 2);
   const mesh = new Mesh(geo, mat);
   mesh.frustumCulled = false;
+  mesh.add(R.target);
+  // The mirror tells the room from the things by the scene's background colour.
+  mesh.onBeforeRender = (_r, scene) => { if (scene.background?.isColor) U.bg.value.copy(scene.background); };
   return {
     mesh,
     // Each frame: this step's fields, the level and the stir's dip.
-    update(level: number, omega: number, flick: number, spin: number, time: number, tide: [number, number] = [0, 0], hole: [number, number, number, number] = [0, 0, 0, 1]) {
+    update(level: number, omega: number, flick: number, spin: number, time: number, tide: [number, number] = [0, 0], hole: [number, number, number, number] = [0, 0, 0, 1], heat = 0.5) {
+      U.heat.value = heat;
+      R.target.position.y = level;
       U.tide.value.set(tide[0], 0, tide[1]);
       U.hole.value.set(hole[0], hole[1], hole[2], hole[3]);
       U.spin.value = spin; U.time.value = time;
