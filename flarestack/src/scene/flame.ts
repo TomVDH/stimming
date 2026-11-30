@@ -10,6 +10,7 @@ import {
 } from 'three';
 import type { Object3D, Texture, WebGLRenderer } from 'three';
 import { reduced } from '../../../shared/stim.js';
+import { disposeSheets, sheetFlame } from './flamesheet.ts';
 
 // Grid size in cells, and tiles per atlas row.
 const NX = 32, NY = 48, NZ = 32, TC = 8;
@@ -19,8 +20,24 @@ const CELL = 0.8;
 const BMIN = [-8, -3.2, -NZ * CELL / 2], SIZE = [NX * CELL, NY * CELL, NZ * CELL];
 // An even count leaves the pressure in slot 0.
 const JACOBI = 16;
-// The wind in the rig's own axes, in m/s: towards the flare side.
-const WIND = new Vector3(6.5, 0, -1.5);
+// Every live setting of the flame; each one has a Dev row.
+// gas: the fluid sim. sheet: the noise quad.
+export const FLAME = {
+  mode: 'gas' as 'gas' | 'sheet',
+  // Lift per unit of heat, and pull per unit of soot.
+  buoyancy: 16, weight: 0.6,
+  turbulence: 34, turbFrequency: 0.33, vorticity: 3.5, velDamping: 0.08,
+  // The wind in the rig's own axes, in m/s, and how hard it drags the gas.
+  windX: 6.5, windZ: -1.5, windDrag: 0.55,
+  // The burner: gas speed in m/s, and heat per second of burn.
+  jet: 19, emit: 1.3,
+  // Heat loss per second, soot per unit of lost heat, soot loss per second.
+  cooling: 0.8, sootYield: 0.55, dissipation: 0.22,
+  // The draw: flame brightness and soot density.
+  intensity: 5.5, density: 0.34,
+};
+export type FlameKey = Exclude<keyof typeof FLAME, 'mode'>;
+const WIND = new Vector3(FLAME.windX, 0, FLAME.windZ);
 export const FLAME_COLOR = new Color(1, 0.42, 0.1);
 
 // One entry for each flame: its world place and its strength now.
@@ -80,7 +97,7 @@ void main() {
 // Velocity in metres per second.
 const ADVECT_VEL = `${HEAD}
 uniform sampler2D tVel, tDye, tCurl;
-uniform float uDt, uTime, uJet;
+uniform float uDt, uTime, uJet, uBuoy, uWeight, uTurb, uTurbF, uVort, uDrag, uDamp;
 uniform vec3 uWind;
 void main() {
   ivec3 c = cellOf(gl_FragCoord.xy);
@@ -89,20 +106,20 @@ void main() {
   vec4 dye = F(tDye, c);
   float soot = dye.r, heat = dye.g;
   // Hot gas rises hard; soot weighs it down a little.
-  v.y += (heat * 16.0 - soot * 0.6) * uDt;
+  v.y += (heat * uBuoy - soot * uWeight) * uDt;
   // A drifting noise field tears the flame.
-  vec3 q = P * 0.33 + vec3(uTime * 0.2, -uTime * 0.9, uTime * 0.13);
+  vec3 q = P * uTurbF + vec3(uTime * 0.2, -uTime * 0.9, uTime * 0.13);
   vec3 n = vec3(vn3(q), vn3(q + 17.1), vn3(q + 41.7)) - 0.5;
-  v += n * 34.0 * (0.15 + heat) * uDt;
+  v += n * uTurb * (0.15 + heat) * uDt;
   // Vorticity confinement spins small curls back up into rolls.
   vec4 wC = F(tCurl, c);
   vec3 eta = vec3(F(tCurl, c + ivec3(1, 0, 0)).w - F(tCurl, c - ivec3(1, 0, 0)).w,
                   F(tCurl, c + ivec3(0, 1, 0)).w - F(tCurl, c - ivec3(0, 1, 0)).w,
                   F(tCurl, c + ivec3(0, 0, 1)).w - F(tCurl, c - ivec3(0, 0, 1)).w);
-  v += cross(eta / (length(eta) + 1e-5), wC.xyz) * 3.5 * CELL * uDt;
+  v += cross(eta / (length(eta) + 1e-5), wC.xyz) * uVort * CELL * uDt;
   // The wind drags the gas along; the drag grows as the gas slows.
-  v.xz += (uWind.xz - v.xz) * 0.55 * uDt;
-  v *= max(1.0 - 0.08 * uDt, 0.0);
+  v.xz += (uWind.xz - v.xz) * uDrag * uDt;
+  v *= max(1.0 - uDamp * uDt, 0.0);
   // The burner blows gas straight up.
   v = mix(v, vec3(0.0, uJet, 0.0), mouth(P) * 0.9);
   gl_FragColor = vec4(v, 0.0);
@@ -149,7 +166,7 @@ void main() {
 // Dye: r the soot, g the heat.
 const ADVECT_DYE = `${HEAD}
 uniform sampler2D tVel, tDye;
-uniform float uDt, uEmit;
+uniform float uDt, uEmit, uCool, uSoot, uFade;
 void main() {
   ivec3 c = cellOf(gl_FragCoord.xy);
   vec3 pc = vec3(c) + 0.5, P = BMIN + pc * CELL;
@@ -159,9 +176,9 @@ void main() {
   if (any(lessThan(back, vec3(0.0))) || any(greaterThan(back, NF))) d = vec4(0.0);
   float soot = d.r, heat = d.g;
   // The gas burns out in about a second; the burnt gas leaves soot.
-  float lost = heat * min(0.8 * uDt, 1.0);
+  float lost = heat * min(uCool * uDt, 1.0);
   heat -= lost;
-  soot = soot * max(1.0 - 0.22 * uDt, 0.0) + lost * 0.55;
+  soot = soot * max(1.0 - uFade * uDt, 0.0) + lost * uSoot;
   heat = max(heat, mouth(P) * uEmit);
   gl_FragColor = vec4(soot, heat, 0.0, 0.0);
 }`;
@@ -178,7 +195,7 @@ void main() {
 }`;
 const DRAW_FS = `${HEAD}
 uniform sampler2D tDye;
-uniform float uTime, uLevel;
+uniform float uTime, uLevel, uGain, uDens;
 in vec3 vP;
 in vec3 vCam;
 const vec3 BMAX = BMIN + NF * CELL;
@@ -206,11 +223,11 @@ void main() {
     heat *= 0.7 + 0.6 * grain;
     vec3 col = mix(vec3(1.0, 0.14, 0.02), vec3(1.0, 0.46, 0.09), smoothstep(0.04, 0.32, heat));
     col = mix(col, vec3(1.0, 0.86, 0.56), smoothstep(0.4, 1.0, heat));
-    vec3 emis = col * pow(heat, 1.4) * 5.5 * uLevel;
+    vec3 emis = col * pow(heat, 1.4) * uGain * uLevel;
     // The flame below lights the soot; the rest of the soot is near black.
     float under = S(tDye, pc - vec3(0.0, 4.0, 0.0)).g;
     vec3 sootCol = vec3(0.014, 0.012, 0.011) + vec3(1.0, 0.42, 0.1) * under * 0.22 * uLevel;
-    float sigma = soot * (0.55 + 0.5 * grain) * 0.34 + heat * 0.1;
+    float sigma = soot * (0.55 + 0.5 * grain) * uDens + heat * 0.1;
     float A = 1.0 - exp(-sigma * ds);
     C += T * (emis * ds * 0.3 + sootCol * A);
     T *= 1.0 - A;
@@ -222,12 +239,18 @@ void main() {
 }`;
 
 /* ---------- one shared sim ---------- */
+// Each burner holds both flames; the mode shows one of them.
+const pairs: { gas: Mesh; sheet: Mesh }[] = [];
+export function setFlameMode(mode: 'gas' | 'sheet') {
+  FLAME.mode = mode;
+  for (const p of pairs) { p.gas.visible = mode === 'gas'; p.sheet.visible = mode === 'sheet'; }
+}
 type Pair = [WebGLRenderTarget, WebGLRenderTarget];
 interface Fluid { step(renderer: WebGLRenderer, dt: number, t: number, level: number): void; dye(): Texture; free(): void }
 let fluid: Fluid | null = null;
 let draw: ShaderMaterial | null = null;
 const box = new BoxGeometry(SIZE[0], SIZE[1], SIZE[2]).translate(BMIN[0] + SIZE[0] / 2, BMIN[1] + SIZE[1] / 2, BMIN[2] + SIZE[2] / 2);
-export function disposeFlames() { box.dispose(); fluid?.free(); fluid = null; draw?.dispose(); draw = null; flames.length = 0; }
+export function disposeFlames() { disposeSheets(); pairs.length = 0; box.dispose(); fluid?.free(); fluid = null; draw?.dispose(); draw = null; flames.length = 0; }
 
 function makeFluid(): Fluid {
   const grid = () => new WebGLRenderTarget(AW, AH, { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, stencilBuffer: false });
@@ -236,6 +259,8 @@ function makeFluid(): Fluid {
     tVel: { value: null as Texture | null }, tDye: { value: null as Texture | null }, tCurl: { value: null as Texture | null },
     tP: { value: null as Texture | null }, tDiv: { value: null as Texture | null },
     uDt: { value: 0 }, uTime: { value: 0 }, uJet: { value: 15 }, uEmit: { value: 1 }, uWind: { value: WIND },
+    uBuoy: { value: 0 }, uWeight: { value: 0 }, uTurb: { value: 0 }, uTurbF: { value: 0 }, uVort: { value: 0 }, uDrag: { value: 0 }, uDamp: { value: 0 },
+    uCool: { value: 0 }, uSoot: { value: 0 }, uFade: { value: 0 },
   };
   const pass = (fs: string) => new ShaderMaterial({ uniforms: U, vertexShader: PASS_VS, fragmentShader: fs, depthTest: false, depthWrite: false });
   const M = { curl: pass(CURL), vel: pass(ADVECT_VEL), div: pass(DIVERGE), jac: pass(JACOBI_FS), proj: pass(PROJECT), dye: pass(ADVECT_DYE) };
@@ -248,7 +273,11 @@ function makeFluid(): Fluid {
     const keep = renderer.getRenderTarget(), xr = renderer.xr.enabled;
     renderer.xr.enabled = false;
     const run = (m: ShaderMaterial, to: WebGLRenderTarget) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(scene, cam); };
-    U.uDt.value = dt; U.uTime.value = t; U.uEmit.value = 1.3 * level; U.uJet.value = 19 + 5 * level;
+    U.uDt.value = dt; U.uTime.value = t; U.uEmit.value = FLAME.emit * level; U.uJet.value = FLAME.jet * (0.8 + 0.25 * level);
+    U.uBuoy.value = FLAME.buoyancy; U.uWeight.value = FLAME.weight; U.uTurb.value = FLAME.turbulence; U.uTurbF.value = FLAME.turbFrequency;
+    U.uVort.value = FLAME.vorticity; U.uDrag.value = FLAME.windDrag; U.uDamp.value = FLAME.velDamping;
+    U.uCool.value = FLAME.cooling; U.uSoot.value = FLAME.sootYield; U.uFade.value = FLAME.dissipation;
+    WIND.set(FLAME.windX, 0, FLAME.windZ);
     U.tVel.value = vel[0].texture; U.tDye.value = dye[0].texture;
     run(M.curl, curl);
     U.tCurl.value = curl.texture;
@@ -283,7 +312,7 @@ const strength = (t: number, seed: number) => 0.9 + 0.13 * Math.sin(t * 0.9 + se
 export function addFlame(tip: Object3D, live: boolean) {
   if (!draw) {
     draw = new ShaderMaterial({
-      uniforms: { tDye: { value: null }, uTime: { value: 0 }, uLevel: { value: 1 } },
+      uniforms: { tDye: { value: null }, uTime: { value: 0 }, uLevel: { value: 1 }, uGain: { value: FLAME.intensity }, uDens: { value: FLAME.density } },
       vertexShader: DRAW_VS, fragmentShader: DRAW_FS,
       // Premultiplied: the flame adds light, the soot covers the sky.
       transparent: true, depthWrite: false, blending: NormalBlending, premultipliedAlpha: true,
@@ -320,7 +349,57 @@ export function addFlame(tip: Object3D, live: boolean) {
     mat.uniforms.tDye.value = fluid.dye();
     mat.uniforms.uTime.value = time;
     mat.uniforms.uLevel.value = state.level;
+    mat.uniforms.uGain.value = FLAME.intensity;
+    mat.uniforms.uDens.value = FLAME.density;
     if (glow) glow.intensity = 16000 * state.level;
   };
+  // The sheet flame keeps its own clock and its own strength.
+  const seed = pairs.length * 2.7, sheet = sheetFlame(seed);
+  let lastS = 0;
+  sheet.mesh.onBeforeRender = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - lastS) / 1000);
+    lastS = now;
+    if (!reduced()) sheet.U.uTime.value += dt;
+    state.level = strength(sheet.U.uTime.value, seed);
+    sheet.U.uLevel.value = state.level;
+    tip.getWorldPosition(state.pos);
+    state.pos.y += 9;
+    if (glow) glow.intensity = 16000 * state.level;
+  };
+  tip.add(sheet.mesh);
+  pairs.push({ gas: mesh, sheet: sheet.mesh });
+  setFlameMode(FLAME.mode);
   return mesh;
+}
+
+/* ---------- Dev rows ---------- */
+// The rows for the bar's Dev sheet; wake starts the frame loop again.
+export function flameDev(wake: () => void) {
+  const row = (id: FlameKey, label: string, min: number, max: number, step: number, group?: string) => ({
+    id: `flame.${id}`, label, type: 'slider' as const, min, max, step, value: FLAME[id], group,
+    onInput: (v: number) => { FLAME[id] = v; wake(); },
+  });
+  return [
+    {
+      id: 'flame.mode', label: 'Flame', type: 'choice' as const, value: FLAME.mode as string, persist: true, group: 'Flame',
+      options: [{ value: 'gas', label: 'Gas sim' }, { value: 'sheet', label: 'Noise sheet' }],
+      onPick: (v: string) => { setFlameMode(v === 'sheet' ? 'sheet' : 'gas'); wake(); },
+    },
+    row('buoyancy', 'Buoyancy', 0, 40, 0.5),
+    row('weight', 'Soot weight', 0, 4, 0.05),
+    row('turbulence', 'Turbulence', 0, 90, 1),
+    row('turbFrequency', 'Turbulence size', 0.05, 1.5, 0.01),
+    row('vorticity', 'Vorticity', 0, 12, 0.1),
+    row('velDamping', 'Velocity damping', 0, 1, 0.01),
+    row('windX', 'Wind along', -20, 20, 0.5),
+    row('windZ', 'Wind across', -20, 20, 0.5),
+    row('windDrag', 'Wind drag', 0, 3, 0.05),
+    row('jet', 'Jet speed', 2, 45, 0.5),
+    row('emit', 'Emit heat', 0, 3, 0.05),
+    row('cooling', 'Cooling', 0.1, 4, 0.05),
+    row('sootYield', 'Soot yield', 0, 2, 0.05),
+    row('dissipation', 'Soot loss', 0, 2, 0.01),
+    row('intensity', 'Intensity', 0, 20, 0.1),
+    row('density', 'Soot density', 0, 1.5, 0.01),
+  ];
 }
