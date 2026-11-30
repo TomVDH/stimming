@@ -1524,7 +1524,11 @@ volPass.setResolutionScale(0.5);
 // A light blur hides the half-size pixels and the jitter.
 const vol = gaussianBlur(volPass, 0.75, 1);
 const withSmoke = vec4(scenePass.rgb.mul(vol.a.oneMinus()).add(vol.rgb), 1);
-const bloomPass = bloom(withSmoke, ...POST.bloom);
+// The guard keeps broken light out of the bloom.
+const fgCh = (x) => TSL.select(TSL.floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),
+  TSL.float(0), TSL.clamp(x, 0, 60000));
+const fgSafe = (c) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));
+const bloomPass = bloom(vec4(fgSafe(withSmoke.rgb), 1), ...POST.bloom);
 // Half size on High, 0.35 on Standard, a quarter on the ladder's rung 2.
 const bloomScale = () => 0.5 * (rung >= 2 ? 0.5 : quality() === 'high' ? 1 : 0.7);
 const uAsp = uniform(1);

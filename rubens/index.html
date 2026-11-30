@@ -54,6 +54,7 @@
 <script type="module">
 import { initPage, whenVisible, fitCanvas, onQuality, reduced, onReducedChange, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 const stage = document.getElementById('stage');
 const TAU = Math.PI * 2;
@@ -194,11 +195,14 @@ void main() {
 const DOWN_FS = HEAD + `
 uniform sampler2D uSrc;
 uniform vec2 uTexel;
+${FLASHGUARD}
+// The guard keeps broken light out of the glow.
+vec4 tap(vec2 uv) { vec4 t = texture(uSrc, uv); return vec4(fgSafe(t.rgb), t.a); }
 void main() {
   vec2 d = uTexel;
-  vec4 c = texture(uSrc, vUv) * 4.0;
-  c += texture(uSrc, vUv + vec2(-d.x, -d.y)) + texture(uSrc, vUv + vec2(d.x, -d.y));
-  c += texture(uSrc, vUv + vec2(-d.x, d.y)) + texture(uSrc, vUv + vec2(d.x, d.y));
+  vec4 c = tap(vUv) * 4.0;
+  c += tap(vUv + vec2(-d.x, -d.y)) + tap(vUv + vec2(d.x, -d.y));
+  c += tap(vUv + vec2(-d.x, d.y)) + tap(vUv + vec2(d.x, d.y));
   o = c / 8.0;
 }`;
 

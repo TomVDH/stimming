@@ -64,6 +64,7 @@ pre { white-space: pre-wrap; font-size: 11px; color: var(--muted); background: o
 <script type="module">
 import { GLASS_RAIN } from '../shared/glassrain.js';
 import { BOKEH } from '../shared/bokeh.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 const NOISE = `
 float hash1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -343,12 +344,15 @@ ${NOISE}
 ${BD}
 void main() { outC = vec4(backdrop(gl_FragCoord.xy / uSize2), 1.0); }`;
 const FS_DOWN = `${HEAD}
+${FLASHGUARD}
 uniform sampler2D tSrc;
 uniform vec2 uTx, uDst;
+// The guard keeps broken light out of the bokeh blur.
+vec3 tap(vec2 uv, vec2 d) { return fgSafe(texture(tSrc, uv + uTx * d).rgb); }
 void main() {
   vec2 uv = gl_FragCoord.xy / uDst;
-  outC = vec4(0.25 * (texture(tSrc, uv + uTx * vec2(-1.0, -1.0)).rgb + texture(tSrc, uv + uTx * vec2(1.0, -1.0)).rgb
-    + texture(tSrc, uv + uTx * vec2(-1.0, 1.0)).rgb + texture(tSrc, uv + uTx * vec2(1.0, 1.0)).rgb), 1.0);
+  outC = vec4(0.25 * (tap(uv, vec2(-1.0, -1.0)) + tap(uv, vec2(1.0, -1.0))
+    + tap(uv, vec2(-1.0, 1.0)) + tap(uv, vec2(1.0, 1.0))), 1.0);
 }`;
 const FS_BOK = `${HEAD}
 uniform sampler2D tSrc;

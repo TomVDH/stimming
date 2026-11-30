@@ -72,6 +72,7 @@
 <script type="module">
 import { initPage, audioKit, fitCanvas, whenVisible, reduced, onReducedChange, linFit, css, quality, onQuality, stage as mark, pageReady } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 mark('libs');
 // The intro holds until the page, the font and the first frame are ready.
@@ -242,6 +243,7 @@ void main() {
 const SEG_FS = `#version 300 es
 precision highp float;
 in vec2 vP; flat in vec4 vSeg; flat in vec4 vCol; out vec4 o;
+${FLASHGUARD}
 void main() {
   vec2 a = vSeg.xy, b = vSeg.zw; float w = vCol.a;
   vec2 d = b - a; float L = length(d);
@@ -252,7 +254,7 @@ void main() {
     float h = w * 1.2;
     k = exp(-q * q) * clamp((s + h) / (2.0 * h), 0.0, 1.0) * clamp((L + h - s) / (2.0 * h), 0.0, 1.0);
   }
-  o = vec4(vCol.rgb * k, 1.0);
+  o = vec4(fgSafe(vCol.rgb * k), 1.0);
 }`;
 
 // The status queries wait in programs(), so the driver compiles in parallel.
@@ -639,8 +641,10 @@ void main() {
 const BRIGHT_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uSrc; in vec2 vUv; out vec4 o;
+${FLASHGUARD}
 void main() {
-  vec3 c = texture(uSrc, vUv).rgb;
+  // The guard keeps broken light out of the bloom.
+  vec3 c = fgSafe(texture(uSrc, vUv).rgb);
   o = vec4(c * smoothstep(0.45, 0.9, max(c.r, max(c.g, c.b))), 1.0);
 }`;
 // A nine-tap Gaussian in five reads, along one axis.

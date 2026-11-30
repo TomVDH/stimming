@@ -69,6 +69,7 @@
 <script type="module">
 import { initPage, whenVisible, fitCanvas, onQuality, oklchLinear, reduced, onReducedChange, audioKit, stage as mark, pageReady } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 mark('libs');
 
 const stage = document.getElementById('stage');
@@ -757,13 +758,15 @@ void main() {
 const BRIGHT_FS = HEAD + `
 in vec2 vUv;
 out vec4 o;
+${FLASHGUARD}
 uniform sampler2D uSrc;
 uniform vec2 uTexel;
 void main() {
   vec3 c = vec3(0.0);
   for (int i = 0; i < 4; i++) {
     vec2 off = vec2((i & 1) == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * uTexel;
-    c += texture(uSrc, vUv + off).rgb;
+    // The guard keeps broken light out of the bloom.
+    c += fgSafe(texture(uSrc, vUv + off).rgb);
   }
   c *= 0.25;
   float l = max(c.r, max(c.g, c.b));

@@ -54,6 +54,7 @@
 import { initPage, whenVisible, pixelRatio, onQuality, reduced, onReducedChange, audioKit, stage as mark, pageReady } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { OUTPUT } from '../shared/output.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 const stage = document.getElementById('stage');
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -508,10 +509,13 @@ in vec2 vUv;
 uniform sampler2D uSrc;
 uniform vec2 uTexel;
 out vec4 o;
+${FLASHGUARD}
+// The guard keeps broken light out of the bloom.
+vec3 tap(vec2 d) { return fgSafe(texture(uSrc, vUv + uTexel * d).rgb); }
 void main() {
   // Four bilinear taps average a 4 x 4 block of the source.
-  vec3 c = 0.25 * (texture(uSrc, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture(uSrc, vUv + uTexel * vec2(1.0, -1.0)).rgb
-    + texture(uSrc, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture(uSrc, vUv + uTexel * vec2(1.0, 1.0)).rgb);
+  vec3 c = 0.25 * (tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0))
+    + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0)));
   float l = max(c.r, max(c.g, c.b));
   // A soft knee keeps the threshold from drawing hard edges.
   float k = clamp(l - 0.6, 0.0, 0.8);

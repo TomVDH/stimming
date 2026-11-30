@@ -66,6 +66,7 @@
 <script type="module">
 import { initPage, fitCanvas, whenVisible, reduced, onReducedChange, linFit, quality, onQuality, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let markReady;
@@ -415,7 +416,9 @@ void main() {
 const BRIGHT_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uSrc; in vec2 vUv; out vec4 o;
-void main() { vec3 c = texture(uSrc, vUv).rgb; float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(0.5, 2.5, l), 1.0); }`;
+${FLASHGUARD}
+// The guard keeps broken light out of the bloom.
+void main() { vec3 c = fgSafe(texture(uSrc, vUv).rgb); float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(0.5, 2.5, l), 1.0); }`;
 // A nine-tap blur runs once per axis.
 const BLUR_FS = `#version 300 es
 precision highp float;

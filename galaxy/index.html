@@ -1174,7 +1174,11 @@ async function start() {
   const uDampStars = uniform(0);
   const starExposure = TSL.nodeObject(new Exposure(sceneColor, uDampStars));
   const lit = starExposure.add(vec4(exposure.rgb, 0));
-  const glow = bloom(lit, 0.45, 0.35, 0.4);
+  // The guard keeps broken light out of the bloom.
+  const fgCh = (x) => TSL.select(TSL.floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),
+    TSL.float(0), TSL.clamp(x, 0, 60000));
+  const fgSafe = (c) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));
+  const glow = bloom(vec4(fgSafe(lit.rgb), lit.a), 0.45, 0.35, 0.4);
   renderPipeline.outputNode = lit.add(glow);
 
   /* ---------- camera: tilted toward the plane, drifting slowly ---------- */

@@ -127,6 +127,7 @@ import * as THREE from 'three';
 import { initPage, sound, audioKit, oklchRgb, css as okCss, onQuality, pixelRatio, stage, pageReady } from '../shared/stim.js';
 stage('libs');
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 // The intro holds until the page, its font and the first frame are in.
 playIntro({ ready: pageReady() });
 // Each pick in the Piece tray adds one piece.
@@ -1104,10 +1105,13 @@ in vec2 vUv;
 uniform sampler2D uT;
 uniform vec2 uTx;
 out vec4 o;
+${FLASHGUARD}
+// The guard keeps broken light out of the bloom.
+vec3 tap(vec2 uv) { return fgSafe(texture(uT, uv).rgb); }
 void main() {
-  vec3 s = texture(uT, vUv).rgb * 4.0;
-  s += texture(uT, vUv - uTx).rgb + texture(uT, vUv + uTx).rgb;
-  s += texture(uT, vUv + vec2(uTx.x, -uTx.y)).rgb + texture(uT, vUv - vec2(uTx.x, -uTx.y)).rgb;
+  vec3 s = tap(vUv) * 4.0;
+  s += tap(vUv - uTx) + tap(vUv + uTx);
+  s += tap(vUv + vec2(uTx.x, -uTx.y)) + tap(vUv - vec2(uTx.x, -uTx.y));
   o = vec4(s / 8.0, 0.0);
 }`;
 // A tent filter folds each small mip back into the next.

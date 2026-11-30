@@ -55,6 +55,7 @@
 <script type="module">
 import { initPage, whenVisible, fitCanvas, onQuality, linFit, css, reduced, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 const stage = document.getElementById('stage');
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -389,13 +390,14 @@ void main() {
   o = vec4(c, 1.0);
 }`;
 // Bloom: a soft threshold, then a mip chain down and up.
-const PRE_FS = HEAD + `
+const PRE_FS = HEAD + FLASHGUARD + `
 uniform sampler2D uSrc;
 uniform vec2 uTex;
 uniform float uThr;
+// The guard keeps broken light out of the bloom.
+vec3 tap(vec2 d) { return fgSafe(texture(uSrc, vUv + uTex * d).rgb); }
 void main() {
-  vec3 c = 0.25 * (texture(uSrc, vUv + uTex * vec2(-1, -1)).rgb + texture(uSrc, vUv + uTex * vec2(1, -1)).rgb
-    + texture(uSrc, vUv + uTex * vec2(-1, 1)).rgb + texture(uSrc, vUv + uTex * vec2(1, 1)).rgb);
+  vec3 c = 0.25 * (tap(vec2(-1, -1)) + tap(vec2(1, -1)) + tap(vec2(-1, 1)) + tap(vec2(1, 1)));
   float b = max(max(c.r, c.g), c.b), knee = uThr * 0.5;
   float s = clamp(b - uThr + knee, 0.0, 2.0 * knee);
   s = s * s / (4.0 * knee + 1e-4);

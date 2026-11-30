@@ -51,6 +51,7 @@
 
 <script type="module">
 import { initPage, sound } from '../shared/stim.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 // The palette is declared below; the bar calls setPal on input.
 const ui = initPage({ id: 'plasma', bar: {
   choice: {
@@ -945,10 +946,13 @@ precision highp float;
 uniform sampler2D uSrc;
 uniform vec2 uTx, uDst;
 out vec4 o;
+${FLASHGUARD}
+// The guard keeps broken light out of the bloom.
+vec3 tap(vec2 uv) { return fgSafe(texture(uSrc, uv).rgb); }
 void main() {
   vec2 uv = gl_FragCoord.xy / uDst;
-  vec3 c = texture(uSrc, uv).rgb * 4.0 + texture(uSrc, uv - uTx).rgb + texture(uSrc, uv + uTx).rgb
-    + texture(uSrc, uv + vec2(uTx.x, -uTx.y)).rgb + texture(uSrc, uv + vec2(-uTx.x, uTx.y)).rgb;
+  vec3 c = tap(uv) * 4.0 + tap(uv - uTx) + tap(uv + uTx)
+    + tap(uv + vec2(uTx.x, -uTx.y)) + tap(uv + vec2(-uTx.x, uTx.y));
   o = vec4(c / 8.0, 1.0);
 }`;
 const UP_FS = `#version 300 es

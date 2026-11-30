@@ -70,6 +70,7 @@
 import { initPage, audioKit, sound, fitCanvas, whenVisible, reduced, onReducedChange, linFit, onQuality, stage as setStage, pageReady, later as extras } from '../shared/stim.js';
 setStage('libs');
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 // The intro holds until the page, the font and the first frame are ready.
 playIntro({ ready: pageReady() });
@@ -178,7 +179,8 @@ const DECAY = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uSrc; uniform vec2 uDecay; uniform float uEps;
-void main() { o = vec4(max(texture(uSrc, vUv).rg * uDecay - uEps, 0.0), 0.0, 1.0); }`;
+${FLASHGUARD}
+void main() { o = vec4(fgSafe(vec3(max(texture(uSrc, vUv).rg * uDecay - uEps, 0.0), 0.0)).xy, 0.0, 1.0); }`;
 /* ---------- end K1 ---------- */
 
 // The ping front paints the ring it swept since the last frame.
@@ -342,9 +344,12 @@ const DOWN = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uSrc; uniform vec2 uTexel;
+${FLASHGUARD}
+// The guard keeps broken light out of the bloom.
+vec2 tap(vec2 d) { return fgSafe(vec3(texture(uSrc, vUv + uTexel * d).rg, 0.0)).xy; }
 void main() {
-  vec2 s = texture(uSrc, vUv + uTexel * vec2(-1.0, -1.0)).rg + texture(uSrc, vUv + uTexel * vec2(1.0, -1.0)).rg
-         + texture(uSrc, vUv + uTexel * vec2(-1.0, 1.0)).rg + texture(uSrc, vUv + uTexel * vec2(1.0, 1.0)).rg;
+  vec2 s = tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0))
+         + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0));
   o = vec4(s * 0.25, 0.0, 1.0);
 }`;
 const BLUR = `#version 300 es
@@ -473,7 +478,8 @@ const GHOST = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uSrc, uOld; uniform float uK;
-void main() { o = vec4(max(texture(uSrc, vUv).rg, texture(uOld, vUv).rg * uK), 0.0, 1.0); }`;
+${FLASHGUARD}
+void main() { o = vec4(fgSafe(vec3(max(texture(uSrc, vUv).rg, texture(uOld, vUv).rg * uK), 0.0)).xy, 0.0, 1.0); }`;
 const SCREEN_VS = `#version 300 es
 in vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;

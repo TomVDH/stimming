@@ -132,6 +132,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { initPage, whenVisible, pixelRatio, onQuality, linFit, reduced, onReducedChange, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 const stage = document.getElementById('stage');
 // Bar handlers bind once the scene exists.
@@ -2017,17 +2018,20 @@ const tilt0 = new ShaderPass({
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uMax, uBand;
     varying vec2 vUv;
+    ${FLASHGUARD}
+    // The guard keeps broken light out of the bloom.
+    vec4 tap(vec2 uv) { vec4 t = texture2D(tDiffuse, uv); return vec4(fgSafe(t.rgb), t.a); }
     void main() {
       float r = uMax * smoothstep(uBand, uBand + 0.42, abs(vUv.y - 0.5));
       // A clamp keeps hot cores from blowing the bloom into boxes.
-      vec4 c = min(texture2D(tDiffuse, vUv), vec4(5.0));
+      vec4 c = min(tap(vUv), vec4(5.0));
       if (r < 0.3) { gl_FragColor = c; return; }
       vec4 acc = c; float wsum = 1.0;
       // A Vogel spiral of 48 taps gives round bokeh; a per-pixel turn hides its pattern.
       float spin = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
       for (int i = 1; i < 48; i++) {
         float fi = float(i), rr = sqrt((fi - 0.5) / 47.0), a = fi * 2.39996 + spin;
-        acc += min(texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * rr * r * uPx), vec4(5.0));
+        acc += min(tap(vUv + vec2(cos(a), sin(a)) * rr * r * uPx), vec4(5.0));
         wsum += 1.0;
       }
       gl_FragColor = acc / wsum;

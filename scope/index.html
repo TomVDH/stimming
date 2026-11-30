@@ -85,6 +85,7 @@ playIntro({ ready: pageReady() });
 </script>
 <script type="module">
 import { initPage, sound, audioKit, whenVisible, reduced, onReducedChange, fitCanvas, onQuality, oklchLinear, stage as mark } from '../shared/stim.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 mark('libs');
 // The Pitch slider is logarithmic: 0 is 40 hertz, 1000 is 400 hertz.
 const toHz = v => 40 * 10 ** (v / 1000);
@@ -1798,14 +1799,16 @@ const DECAY = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uSrc; uniform vec2 uDecay; uniform float uEps;
-void main() { o = vec4(max(texture(uSrc, vUv).rg * uDecay - uEps, 0.0), 0.0, 1.0); }`;
+${FLASHGUARD}
+void main() { o = vec4(fgSafe(vec3(max(texture(uSrc, vUv).rg * uDecay - uEps, 0.0), 0.0)).xy, 0.0, 1.0); }`;
 // Ghosting, after Sonar: the face keeps the brighter of now and a fading past.
 // It leaves a soft trail and evens out flicker between frames.
 const GHOST = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uSrc, uOld; uniform float uK;
-void main() { o = vec4(max(texture(uSrc, vUv).rg, texture(uOld, vUv).rg * uK), 0.0, 1.0); }`;
+${FLASHGUARD}
+void main() { o = vec4(fgSafe(vec3(max(texture(uSrc, vUv).rg, texture(uOld, vUv).rg * uK), 0.0)).xy, 0.0, 1.0); }`;
 // One quad per sample step; it covers the segment plus the beam's spread.
 const BEAM_VS = `#version 300 es
 in vec2 aCorner; in vec4 aSeg; in float aE;
@@ -1853,10 +1856,13 @@ const DOWN = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uSrc; uniform vec2 uTexel, uGain;
+${FLASHGUARD}
 vec2 knee(vec2 x) { vec2 q = x * uGain / 6.0; q *= q; return x * inversesqrt(sqrt(1.0 + q * q)); }
+// The guard keeps broken light out of the bloom.
+vec2 tap(vec2 d) { return knee(fgSafe(vec3(texture(uSrc, vUv + uTexel * d).rg, 0.0)).xy); }
 void main() {
-  vec2 s = knee(texture(uSrc, vUv + uTexel * vec2(-1.0, -1.0)).rg) + knee(texture(uSrc, vUv + uTexel * vec2(1.0, -1.0)).rg)
-         + knee(texture(uSrc, vUv + uTexel * vec2(-1.0, 1.0)).rg) + knee(texture(uSrc, vUv + uTexel * vec2(1.0, 1.0)).rg);
+  vec2 s = tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0))
+         + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0));
   o = vec4(s * 0.25, 0.0, 1.0);
 }`;
 // A true gaussian, one axis per pass, so a halo is round at any brightness.
