@@ -142,6 +142,16 @@ const LOOKS = {
     rim: [[0.86, 0.14, 94], [0.78, 0.155, 86], [0.68, 0.15, 80]], skin: [0.72, 0.15, 82],
     holes: 0, holeK: 0.4, seeds: 0, dome: [0.84, 0.01], bump: 1.4, form: 'tin', plain: true, stamp: true, metal: [1, 0.3], seam: 0xfff2b0,
   },
+  // Clockwork loaf: riveted brass plates in the shape of a loaf, with a wind-up key in one end.
+  clock: {
+    stops: [[0, [0.7, 0.11, 86]], [0.2, [0.66, 0.115, 84]], [0.3, [0.58, 0.11, 80]], [0.4, [0.63, 0.115, 83]], [0.5, [0.72, 0.105, 88]]],
+    split: [[0.4, 0.09, 70], [0.62, 0.11, 82], [0.72, 0.1, 88]],
+    patch: [[0.48, 0.1, 74], [0.76, 0.1, 90]], pore: [0.62, 0.11, 82], blister: [0.78, 0.09, 92],
+    flour: 0, flourA: 0, flourSpread: 0.2,
+    crumb: [0.42, 0.08, 78], core: [0.5, 0.09, 82], edge: [0.32, 0.07, 72], hole: [0.16, 0.03, 70], holeRim: [0.62, 0.11, 84],
+    rim: [[0.68, 0.11, 86], [0.58, 0.11, 80], [0.44, 0.09, 74]], skin: [0.58, 0.11, 80],
+    holes: 150, holeK: 1.6, seeds: 0, dome: [0.92, 0.04], bump: 2.2, form: 'tin', plain: true, plates: true, key: true, metal: [1, 0.36], seam: 0xffe2a0,
+  },
   // Jelly loaf: a clear red jelly from a mould, smooth and wet, with fruit set inside.
   jelly: {
     stops: [[0, [0.56, 0.21, 22]], [0.2, [0.54, 0.22, 20]], [0.3, [0.5, 0.21, 18]], [0.4, [0.52, 0.22, 20]], [0.5, [0.6, 0.2, 24]]],
@@ -410,6 +420,18 @@ function crustMaps(L) {
       gg.fillText('999.9  ·  1 LOAF', sx + sw / 2, sy + sh * 0.72);
     }
   }
+  if (L.plates) {
+    // Plates: a seam every fifth of the loaf and one along each flank, with a row of rivets beside each seam.
+    const seamX = [0.2, 0.4, 0.6, 0.8].map(u => u * w), seamY = [0.27, 0.73].map(v => v * h);
+    for (const [gg, line, dot, hi] of [[ctx, css([0.3, 0.07, 70], 0.85), css([0.8, 0.1, 92]), css([0.4, 0.08, 72])], [btx, '#2a2a2a', '#f4f4f4', '#555555']]) {
+      gg.strokeStyle = line; gg.lineWidth = 3;
+      for (const x of seamX) { gg.beginPath(); gg.moveTo(x, 0); gg.lineTo(x, h); gg.stroke(); }
+      for (const y of seamY) { gg.beginPath(); gg.moveTo(0, y); gg.lineTo(w, y); gg.stroke(); }
+      const rivet = (x, y) => { gg.fillStyle = hi; gg.beginPath(); gg.arc(x + 1, y + 1.5, 4.6, 0, 6.3); gg.fill(); gg.fillStyle = dot; gg.beginPath(); gg.arc(x, y, 4, 0, 6.3); gg.fill(); };
+      for (const x of seamX) for (let y = h * 0.04; y < h; y += h * 0.075) for (const d of [-13, 13]) rivet(x + d, y);
+      for (const y of seamY) for (let x = w * 0.02; x < w; x += w * 0.036) for (const d of [-12, 12]) rivet(x, y + d);
+    }
+  }
   if (L.ice) {
     // A fish hangs in the ice, seen through each long side.
     for (const fy of [0.2, 0.8]) {
@@ -547,7 +569,7 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
@@ -583,6 +605,19 @@ export function makeLoaf(kind = 'tin') {
     lip.castShadow = tail.castShadow = true;
     slices[SLICES - 1].add(lip, tail);
   }
+  let key = null;
+  if (L.key) {
+    // The key: a shaft out of the last slice, and two loops to wind it by.
+    key = new THREE.Group();
+    const steel = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 1, roughness: 0.3 });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.07, 10), steel);
+    shaft.rotation.z = Math.PI / 2; shaft.position.x = 0.035;
+    key.add(shaft);
+    for (const sy of [-1, 1]) { const loop = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 8, 20), steel); loop.position.set(0.07, sy * 0.024, 0); key.add(loop); }
+    key.traverse(o => { o.castShadow = true; });
+    key.position.set(T / 2, 0.11, 0);
+    slices[SLICES - 1].add(key);
+  }
   // Seam lights: a thin bright outline at each cut, just proud of the crust.
   const rim = new THREE.ShapeGeometry(new THREE.Shape(RING.map(p => new THREE.Vector2(p.x * 1.04, TIN + (p.y - TIN) * 1.04))));
   rim.rotateY(Math.PI / 2);
@@ -597,5 +632,5 @@ export function makeLoaf(kind = 'tin') {
   }
   // half: the half depth of the loaf, front to back.
   // glow: the materials that give off light, and their rest strength.
-  return { group, slices, seams, half: Math.max(...RING.map(p => p.x)), glow: L.glow ? [crust, ...crumbs] : [], glowBase: L.glow || 0 };
+  return { group, slices, seams, half: Math.max(...RING.map(p => p.x)), key, glow: L.glow ? [crust, ...crumbs] : [], glowBase: L.glow || 0 };
 }
