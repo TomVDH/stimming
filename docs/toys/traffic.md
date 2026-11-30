@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Dutch | Spookfile /ˈspoːkˌfilə/ (draft) |
-| Motto | None |
-| Shelf | Lab, tag "Stimming Lab" |
+| Motto | Nobody braked, and yet |
+| Shelf | Main, number 80, series Science fair (Tom, 2026-11-30) |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.68 0.21 27)`, brake-light red |

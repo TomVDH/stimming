@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Dutch | Golfmachine /ˈɣɔlfmɑˌʃinə/ (draft) |
-| Motto | None |
-| Shelf | Lab, tag "Stimming Lab" |
+| Motto | A wave with nowhere to be |
+| Shelf | Main, number 85, series Science fair (Tom, 2026-11-30) |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.78 0.13 78)` |

@@ -1,6 +1,6 @@
 # Whiteout (`whiteout`)
 
-Lab toy, idea 209. Bean `stimming-dl2w`. Plan: `docs/plans/whiteout.md`.
+Main shelf, number 84, series Wild (Tom, 2026-11-30). Motto: "The hut is still there, probably". Idea 209. Bean `stimming-dl2w`. Plan: `docs/plans/whiteout.md`.
 
 A small orange hut stands on an ice field at night, in a blizzard. A mast with three guy wires stands behind it. The storm comes in gusts: a front arrives from the right, the haze thickens, the horizon and then the hut fade to grey, and the gust passes. Tap and the lamp over the door switches on. Its filament catches with two flickers, and a warm cone pours down into the driving snow. Every flake streaks through it, the halo glows in the haze, and the gusts swallow the cone and give it back.
 

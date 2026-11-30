@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Dutch | Bladerschaduw /ˈblaːdərˌsxaːdyʋ/ (draft) |
-| Motto | None |
-| Shelf | Lab, tag "Stimming Lab" |
+| Motto | The afternoon, slowed down |
+| Shelf | Main, number 83, series Light & glass (Tom, 2026-11-30) |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.84 0.13 85)` |

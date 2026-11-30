@@ -45,9 +45,10 @@ export async function playwright(script) {
 }
 
 // The capture hides the shell and every control; layout stays as it is.
+// .sg-ui is Bar v3's layer: the bar, the notch and the sheets.
 // A still uses visibility; a loop uses opacity, so buttons still take clicks.
 export const hideCss = how => `
-  .stim-ui, .intro, header, .bar, .about, dl.how, .how, .stim-set, .stim-sets, .stim-edge,
+  .stim-ui, .sg-ui, .stim-phone, .intro, header, .bar, .about, dl.how, .how, .stim-set, .stim-sets, .stim-edge,
   footer, [data-shell] { ${how} !important; }
   .stage, .stage * { cursor: none !important; }
 `;
@@ -159,6 +160,8 @@ export const SETUP = {
   // With ?x= the train does not wait at a station first.
   trainride: { query: '?time=noon&x=21050' },
   // The opening glides in from far out for 6.5 s; the card, rail and clock stay off the still.
+  // The ring road is the subject; the strip under it stays out of the circle.
+  traffic: { crop: 0.62, at: [0.5, 0.29] },
   starchart: { store: { 'stimming.starchart.star': 'sun' }, first: [['wait', 7000]], css: '.sl-card, .sl-rail, .sl-clock, .sg-emblem { display: none !important; }' },
 };
 

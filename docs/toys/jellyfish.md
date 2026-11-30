@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Dutch | Kwallentank /ˈkʋɑlənˌtɛŋk/ (draft) |
-| Motto | None |
-| Shelf | Lab, tag "Stimming Lab" |
+| Motto | No brain, no hurry |
+| Shelf | Main, number 81, series Wild (Tom, 2026-11-30) |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.72 0.13 245)` |

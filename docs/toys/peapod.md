@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Dutch | Peul /pøːl/ (draft) |
-| Motto | None |
-| Shelf | Lab, tag "Stimming Lab" |
+| Motto | Pressure, then peas |
+| Shelf | Main, number 82, series Poke & pop (Tom, 2026-11-30) |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.82 0.17 132)` |

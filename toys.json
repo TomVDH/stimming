@@ -3528,12 +3528,12 @@
     "name": "Jellyfish tank",
     "nl": "Kwallentank",
     "ipa": "ˈkʋɑlənˌtɛŋk",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
+    "tag": "No brain, no hurry",
+    "tagNl": "Geen brein, geen haast",
+    "number": 81,
+    "series": "wild",
     "stage": null,
-    "version": null,
+    "version": "1.5",
     "emblem": "shared/emblems/jellyfish.svg",
     "accent": "oklch(0.72 0.13 245)",
     "sound": false,
@@ -3552,8 +3552,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "jethover": {
     "name": "Jet hover",
@@ -3679,12 +3678,12 @@
     "name": "Leaf shadows",
     "nl": "Bladerschaduw",
     "ipa": "ˈblaːdərˌsxaːdyʋ",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
+    "tag": "The afternoon, slowed down",
+    "tagNl": "De namiddag, vertraagd",
+    "number": 83,
+    "series": "light",
     "stage": null,
-    "version": null,
+    "version": "1.5",
     "emblem": "shared/emblems/leafshadows.svg",
     "accent": "oklch(0.84 0.13 85)",
     "sound": false,
@@ -3703,8 +3702,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "milkcrown": {
     "name": "Milk crown",
@@ -3860,12 +3858,12 @@
     "name": "Pea pod",
     "nl": "Peul",
     "ipa": "pøːl",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
+    "tag": "Pressure, then peas",
+    "tagNl": "Eerst druk, dan erwten",
+    "number": 82,
+    "series": "poke",
     "stage": null,
-    "version": null,
+    "version": "1.5",
     "emblem": "shared/emblems/peapod.svg",
     "accent": "oklch(0.82 0.17 132)",
     "sound": false,
@@ -3886,8 +3884,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "phaeton": {
     "name": "Phaeton",
@@ -4523,7 +4520,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "launch": {
     "name": "Ten seconds",
@@ -4619,12 +4617,12 @@
     "name": "Traffic wave",
     "nl": "Spookfile",
     "ipa": "ˈspoːkˌfilə",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
+    "tag": "Nobody braked, and yet",
+    "tagNl": "Niemand remde, en toch",
+    "number": 80,
+    "series": "science",
     "stage": null,
-    "version": null,
+    "version": "1.5",
     "emblem": "shared/emblems/traffic.svg",
     "accent": "oklch(0.68 0.21 27)",
     "sound": false,
@@ -4643,8 +4641,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "turing": {
     "name": "Turing skin",
@@ -4770,12 +4767,12 @@
     "name": "Wave machine",
     "nl": "Golfmachine",
     "ipa": "ˈɣɔlfmɑˌʃinə",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
+    "tag": "A wave with nowhere to be",
+    "tagNl": "Een golf zonder afspraak",
+    "number": 85,
+    "series": "science",
     "stage": null,
-    "version": null,
+    "version": "1.5",
     "emblem": "shared/emblems/wavemachine.svg",
     "accent": "oklch(0.78 0.13 78)",
     "sound": false,
@@ -4794,8 +4791,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "spectrogram": {
     "name": "Spectrogram",
@@ -4891,12 +4887,12 @@
     "name": "Whiteout",
     "nl": "Sneeuwjacht",
     "ipa": "ˈsneːuʋjɑxt",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
+    "tag": "The hut is still there, probably",
+    "tagNl": "De hut staat er nog, waarschijnlijk",
+    "number": 84,
+    "series": "wild",
     "stage": null,
-    "version": null,
+    "version": "1.5",
     "emblem": "shared/emblems/whiteout.svg",
     "accent": "oklch(0.78 0.13 70)",
     "sound": false,
@@ -4915,8 +4911,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "windfarm": {
     "name": "Wind farm",
