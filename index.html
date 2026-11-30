@@ -6309,7 +6309,7 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
 
   // Each title letter rests askew and has its own fidget.
   const letters = [...document.querySelectorAll('#title .l')];
-  const REST = [[-8, 2], [6, -4], [-3, 3], [4, -2], [-5, 4], [7, -5], [-4, 1], [3, -3]];
+  const REST = [[-8, 2], [6, -4], [-3, 3], [4, -2], [-5, 4], [7, -5], [-4, 1], [3, -3], [-6, 2]];
   const weights = letters.map(l => +l.style.getPropertyValue('--w'));
   letters.forEach((l, i) => gsap.set(l, { rotation: REST[i][0], y: REST[i][1], transformOrigin: '50% 70%', '--p': 0 }));
   const hop = (l, [r, y], h) => gsap.timeline()
@@ -6338,6 +6338,8 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
     (l, [r, y]) => gsap.timeline()
       .to(l, { y: y - 14, rotation: r - 12, duration: 0.2, ease: 'power2.out' })
       .to(l, { y, rotation: r, duration: 0.8, ease: 'elastic.out(1, 0.35)' }),
+    // The last s takes a low hop.
+    (l, rest) => hop(l, rest, 16),
   ];
   const busy = [];
   function fidget(i) {
