@@ -31,7 +31,7 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 </head>
 <body>
 <div class="bar">
-  <div class="row" data-set="model"><span>Model</span><button data-v="crane">Crane</button><button data-v="tower" aria-pressed="true">Tower</button></div>
+  <div class="row" data-set="model"><span>Model</span><button data-v="crane">Crane</button><button data-v="tower">Tower</button><button data-v="giant" aria-pressed="true">Giant</button></div>
   <div class="row" data-set="light"><span>Light</span><button data-v="night" aria-pressed="true">Night</button><button data-v="studio">Studio</button></div>
   <div class="row" data-set="paint"><span>Paint</span><button data-v="c9c6bb" aria-pressed="true">White</button><button data-v="c79a1e">Yellow</button><button data-v="a3321f">Red</button><button data-v="4d6272">Blue</button><button data-v="3f5a3c">Green</button></div>
   <div class="row" data-set="turn"><span>Turn</span><button data-v="on" aria-pressed="true">On</button><button data-v="off">Off</button></div>
@@ -42,29 +42,31 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 // Tarp wrap bench: one procedural model at a time, on a turntable.
 import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Mesh, CircleGeometry, BoxGeometry, MeshStandardMaterial, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeCrane, makeTower } from './models.js';
+import { makeCrane, makeTower, makeGiant } from './models.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { model: 'tower', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
+const state = { model: 'giant', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
 const renderer = new WebGLRenderer({ antialias: true });
 renderer.toneMapping = ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
 const scene = new Scene();
-const camera = new PerspectiveCamera(32, 1, 0.5, 6000);
+const camera = new PerspectiveCamera(32, 1, 1, 30000);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
-orbit.maxDistance = 2500;
+orbit.maxDistance = 12000;
 // Each model: its maker, where the camera stands, where it looks.
 const MODELS = {
   crane: { make: makeCrane, eye: [70, 34, 96], at: [8, 27, 0], fog: [120, 520] },
   tower: { make: makeTower, eye: [230, 70, 360], at: [0, 88, 0], fog: [300, 1500] },
+  // The giant stands next to the 151 m tower, for scale.
+  giant: { make: makeGiant, eye: [1500, 300, 2500], at: [60, 560, 0], fog: [2000, 14000], pad: 5, beside: makeTower },
 };
 
 const trash = [];
 const keep = o => { trash.push(o); return o; };
 const key = new DirectionalLight(0xffffff, 1), sky = new HemisphereLight(0xffffff, 0x000000, 1);
 scene.add(key, sky);
-const pad = new Mesh(new CircleGeometry(160, 64), new MeshStandardMaterial({ color: 0x2a2826, roughness: 0.9 }));
+const pad = new Mesh(new CircleGeometry(160, 96), new MeshStandardMaterial({ color: 0x2a2826, roughness: 0.9 }));
 pad.rotation.x = -Math.PI / 2;
 scene.add(pad);
 // A post the height of a person, for scale.
@@ -72,16 +74,24 @@ const person = new Mesh(new BoxGeometry(0.5, 1.8, 0.3), new MeshStandardMaterial
 person.position.set(6, 0.9, 6);
 scene.add(person);
 
-let model = null;
+let model = null, beside = null;
 function build() {
   if (model) scene.remove(model.group);
+  if (beside) scene.remove(beside.group);
+  beside = null;
   trash.splice(0).forEach(o => o.dispose());
   const m = MODELS[state.model];
   model = m.make(keep, { paint: parseInt(state.paint, 16) });
   scene.add(model.group);
+  if (m.beside) {
+    beside = m.beside(keep, { paint: parseInt(state.paint, 16) });
+    beside.group.position.set(430, 0, 120);
+    scene.add(beside.group);
+  }
+  pad.scale.setScalar(m.pad || 1);
   camera.position.set(...m.eye);
   orbit.target.set(...m.at);
-  document.getElementById('note').textContent = `${model.parts} parts · ${model.note}`;
+  document.getElementById('note').textContent = `${model.parts} parts · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
 }
 function light() {
   const night = state.light === 'night';
@@ -102,7 +112,7 @@ for (const row of document.querySelectorAll('.row')) row.addEventListener('click
   if (!b) return;
   state[row.dataset.set] = b.dataset.v;
   for (const o of row.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b));
-  if (row.dataset.set === 'paint') model.steel.color.set(parseInt(state.paint, 16));
+  if (row.dataset.set === 'paint') { model.steel.color.set(parseInt(state.paint, 16)); beside?.steel.color.set(parseInt(state.paint, 16)); }
   if (row.dataset.set === 'model') { build(); light(); }
   if (row.dataset.set === 'light') light();
   kick();

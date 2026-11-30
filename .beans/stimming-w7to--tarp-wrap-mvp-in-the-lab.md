@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T06:22:36Z
+updated_at: 2026-11-30T06:29:22Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -70,8 +70,9 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [x] Procedural 1: tower crane (lattice mast, climbing frame, truss jib, counter-jib and weights, tower head and tie bars, cab, trolley and hook, lamps)
 - [x] Tom: the crane passes (2026-11-29: "Pass, build tower")
 - [x] Procedural 2: a tower under construction (curtain wall with lit bays, glazing front, open frame, wrapped floors, climbing screens, core with jump form and starter bars, hoist, tied crane, site fence and cabins)
-- [ ] Tom: verdict on the tower
-- [ ] Procedural 3: a giant
+- [x] Tom: the tower passes (2026-11-29: "Pass, build giant")
+- [x] Procedural 3: a giant (closed shaft to 800 m with megabraces and corner megacolumns, six crane decks, four lattice legs with tie beams, an open megaframe to 1,200 m, a leading core with a jump form, hoists, 16 cranes, red lamp strings); the bench shows it beside the 151 m tower
+- [ ] Tom: verdict on the giant
 - [ ] Compose the far skyline from the passed models; choose live geometry or baked cards
 - [ ] Open question to Tom: the yellow glow, fix or keep
 

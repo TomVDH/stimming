@@ -349,3 +349,153 @@ export function makeTower(keep, { floors: N = 42, wide: W = 30, deep: D = 26, pa
   const paints = { set color(c) { steel.color.set(c); crane.steel.color.set(c); } };
   return { group, top: crane.top, steel: { color: { set: c => { paints.color = c; } } }, parts, note: `${N} floors · ${Math.round(H)} m · glass to floor ${done}` };
 }
+
+/**
+ * A giant: a shaft on four lattice legs, ringed with crane decks, unfinished at the top.
+ * `top` turns every crane at once.
+ * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
+ * @param {{ paint?: number, seed?: number }} [o]
+ */
+export function makeGiant(keep, { paint = 0xc9c6bb, seed = 7723 } = {}) {
+  const r = rng(seed), group = new Group();
+  // The shaft is closed to SET; an open megaframe goes on to H.
+  const A = 35, SET = 800, B = 22, H = 1200, JOIN = 420, FOOT = 260;
+  const concrete = keep(new MeshStandardMaterial({ color: 0x5f5e59, roughness: 0.95 }));
+  const steel = keep(new MeshStandardMaterial({ color: paint, roughness: 0.55, metalness: 0.35 }));
+  const dark = keep(new MeshStandardMaterial({ color: 0x1d2024, roughness: 0.7, metalness: 0.4 }));
+  const wrapMat = keep(new MeshStandardMaterial({ color: 0x8d877b, roughness: 0.9, emissive: new Color(1, 0.62, 0.3), emissiveIntensity: 0.08 }));
+  const warm = keep(new MeshBasicMaterial({ color: new Color(1, 0.66, 0.34).multiplyScalar(3.2) }));
+  const cold = keep(new MeshBasicMaterial({ color: new Color(0.8, 0.9, 1).multiplyScalar(4) }));
+  const red = keep(new MeshBasicMaterial({ color: new Color(1, 0.07, 0.03).multiplyScalar(5) }));
+  const one = (mat, w, h, d, x, y, z) => { const m = new Mesh(keep(new BoxGeometry(w, h, d)), mat); m.position.set(x, y, z); group.add(m); return m; };
+  const mass = boxes(keep), deck = boxes(keep), stl = boxes(keep), wrap = boxes(keep), lampW = boxes(keep), lampC = boxes(keep), lampR = boxes(keep);
+  const frame = struts(keep), fine = struts(keep), bars = struts(keep);
+  const cranes = [];
+  const craneAt = (x, y, z, k, mast) => {
+    const c = makeCrane(keep, { mast, jib: 70, paint });
+    c.group.position.set(x, y, z);
+    c.group.scale.setScalar(k);
+    c.group.rotation.y = r() * 6.283;
+    group.add(c.group);
+    cranes.push(c);
+  };
+
+  /* ---------- the ground ---------- */
+  mass.add(0, 6, 0, A * 2 + 70, 12, A * 2 + 70);
+  one(concrete, FOOT * 2 + 120, 1, FOOT * 2 + 120, 0, 0.5, 0);
+
+  /* ---------- the closed shaft ---------- */
+  one(curtainWall(keep, 14, 100, r), A * 2, SET, A * 2, 0, SET / 2, 0);
+  // A megacolumn stands proud of each corner, with a red lamp string.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    mass.add(sx * A, SET / 2, sz * A, 13, SET, 13);
+    for (let y = 45; y < SET; y += 45) lampR.add(sx * (A + 7.5), y, sz * (A + 7.5), 2.6, 2.6, 2.6);
+  }
+  // Megabraces cross each face between the decks.
+  const LEVELS = [150, 300, JOIN, 570, 720, SET];
+  for (let i = 0; i < LEVELS.length; i++) {
+    const y0 = i ? LEVELS[i - 1] + 4 : 14, y1 = LEVELS[i] - 4, o = A + 2.2;
+    for (const s of [-1, 1]) {
+      frame.add([-A, y0, s * o], [A, y1, s * o], 2.1); frame.add([A, y0, s * o], [-A, y1, s * o], 2.1);
+      frame.add([s * o, y0, -A], [s * o, y1, A], 2.1); frame.add([s * o, y0, A], [s * o, y1, -A], 2.1);
+    }
+  }
+
+  /* ---------- the crane decks ---------- */
+  LEVELS.forEach((y, i) => {
+    const e = y === JOIN ? 48 : 26 + (i % 2) * 6, w = A * 2 + e * 2, h = w / 2;
+    deck.add(0, y, 0, w, 3, w);
+    // A rim beam, and brackets from the shaft down under the deck.
+    for (const s of [-1, 1]) { stl.add(0, y + 2.6, s * h, w, 2.2, 0.6); stl.add(s * h, y + 2.6, 0, 0.6, 2.2, w); }
+    for (let t = -A; t <= A; t += A / 2) for (const s of [-1, 1]) {
+      frame.add([t, y - 30, s * (A + 1)], [t * (h / A) * 0.9, y - 1.5, s * (h - 3)], 0.9);
+      frame.add([s * (A + 1), y - 30, t], [s * (h - 3), y - 1.5, t * (h / A) * 0.9], 0.9);
+    }
+    // Floods along the rim; cabins and stacked steel on the deck.
+    for (let k = 0; k < 14; k++) {
+      const t = (r() - 0.5) * w * 0.94, s = r() < 0.5 ? -1 : 1, onX = r() < 0.5;
+      (r() < 0.6 ? lampC : lampW).add(onX ? t : s * (h - 1), y + 4.6, onX ? s * (h - 1) : t, 2, 0.9, 2);
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = r() * 6.283, d = A + 8 + r() * (e - 14);
+      stl.add(Math.cos(a) * d, y + 3.2, Math.sin(a) * d, 6 + r() * 8, 3.2, 3);
+    }
+    const n = y === JOIN ? 4 : 2;
+    for (let k = 0; k < n; k++) {
+      const sx = k % 2 ? 1 : -1, sz = (k < 2 ? 1 : -1) * (n === 2 ? -sx : 1);
+      craneAt(sx * (h - 9), y + 1.5, sz * (h - 9), 1.7, 26);
+    }
+  });
+
+  /* ---------- the legs ---------- */
+  // Each leg is a lattice box that leans in to the shaft's corner.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const dx = sx * Math.SQRT1_2, dz = sz * Math.SQRT1_2;
+    const F = new Vector3(dx * FOOT, 10, dz * FOOT), T = new Vector3(dx * A * 1.5, JOIN, dz * A * 1.5);
+    const u = T.clone().sub(F), len = u.length();
+    u.normalize();
+    const p1 = new Vector3(-dz, 0, dx), p2 = new Vector3().crossVectors(u, p1).normalize();
+    const corner = (k, j) => { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]][j], hw = 11 - 3 * (k / 14); return F.clone().addScaledVector(u, len * k / 14).addScaledVector(p1, q[0] * hw).addScaledVector(p2, q[1] * hw).toArray(); };
+    for (let j = 0; j < 4; j++) for (let k = 0; k < 14; k++) {
+      frame.add(corner(k, j), corner(k + 1, j), 1.7);
+      frame.add(corner(k + 1, j), corner(k + 1, (j + 1) % 4), 0.75);
+      frame.add(corner(k, (k + j) % 2 ? j : (j + 1) % 4), corner(k + 1, (k + j) % 2 ? (j + 1) % 4 : j), 0.65);
+    }
+    mass.add(F.x, 6, F.z, 46, 12, 46);
+    for (let k = 2; k < 14; k += 2) { const c = F.clone().addScaledVector(u, len * k / 14); lampR.add(c.x, c.y + 13, c.z, 2.6, 2.6, 2.6); }
+    // A tie beam runs from the leg's middle back to the shaft.
+    const mid = F.clone().addScaledVector(u, len * 0.5);
+    for (const o of [-5, 5]) frame.add([mid.x + p1.x * o, mid.y, mid.z + p1.z * o], [sx * A + p1.x * o, mid.y, sz * A + p1.z * o], 1.3);
+  }
+
+  /* ---------- the open megaframe ---------- */
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    mass.add(sx * B, (SET + H) / 2, sz * B, 8, H - SET, 8);
+    for (let y = SET + 45; y <= H; y += 45) lampR.add(sx * (B + 5), y, sz * (B + 5), 2.4, 2.4, 2.4);
+    // Starter bars stand up from each megacolumn.
+    for (const [ax, az] of [[-3, -3], [3, -3], [3, 3], [-3, 3], [0, -3], [0, 3], [-3, 0], [3, 0]]) bars.add([sx * B + ax, H, sz * B + az], [sx * B + ax, H + 9, sz * B + az], 0.22);
+  }
+  for (let y = SET + 30, i = 0; y <= H; y += 30, i++) {
+    frame.run([[-B, y, -B], [B, y, -B], [B, y, B], [-B, y, B], [-B, y, -B]], 1.4);
+    if (i % 2 === 0 && y + 30 <= H) for (const s of [-1, 1]) {
+      frame.add([-B, y, s * B], [B, y + 30, s * B], 0.9);
+      frame.add([s * B, y, B], [s * B, y + 30, -B], 0.9);
+    }
+    // Floors go in from the bottom; the top bays are still bare.
+    if (y < SET + 240) deck.add(0, y, 0, B * 2 + 2, 1.2, B * 2 + 2);
+    for (let k = 0; k < 3; k++) (r() < 0.7 ? lampW : lampC).add((r() - 0.5) * B * 1.8, y - 2, (r() < 0.5 ? -1 : 1) * (B - 1), 1.8, 0.8, 1.8);
+  }
+  wrap.add(0, SET + 75, 0, B * 2 + 3, 56, B * 2 + 3);
+  wrap.add(0, SET + 195, 0, B * 2 + 3, 26, B * 2 + 3);
+  // The core leads the frame; a jump form crowns it.
+  const cw = 20, coreTop = H + 34;
+  mass.add(0, (SET + coreTop) / 2, 0, cw, coreTop - SET, cw);
+  for (const s of [-1, 1]) { stl.add(s * (cw / 2 + 0.8), coreTop - 5, 0, 0.5, 12, cw + 2.4); stl.add(0, coreTop - 5, s * (cw / 2 + 0.8), cw + 2.4, 12, 0.5); }
+  deck.add(0, coreTop - 11.5, 0, cw + 12, 0.6, cw + 12);
+  for (let t = -cw / 2; t <= cw / 2; t += 2) for (const s of [-1, 1]) { bars.add([t, coreTop, s * (cw / 2 - 0.5)], [t, coreTop + 7, s * (cw / 2 - 0.5)], 0.16); bars.add([s * (cw / 2 - 0.5), coreTop, t], [s * (cw / 2 - 0.5), coreTop + 7, t], 0.16); }
+  lampR.add(0, coreTop + 9, 0, 3, 3, 3);
+  // The top deck sits on the frame's last ring, with two big cranes.
+  deck.add(0, H, 0, B * 2 + 30, 2, B * 2 + 30);
+  craneAt(B + 9, H + 1, B + 9, 2.1, 24);
+  craneAt(-B - 9, H + 1, -B - 9, 2.1, 24);
+
+  /* ---------- the hoists ---------- */
+  // Two lattice masts climb one face of the shaft; a lit car rides each.
+  for (const hx of [-12, 12]) {
+    const z0 = A + 9, hw = 2.4;
+    for (const [ax, az] of [[-hw, -hw], [hw, -hw], [hw, hw], [-hw, hw]]) fine.add([hx + ax, 12, z0 + az], [hx + ax, SET + 20, z0 + az], 0.35);
+    for (let y = 12, i = 0; y < SET; y += 16, i++) {
+      fine.add([hx - hw, y, z0 + (i % 2 ? hw : -hw)], [hx + hw, y + 16, z0 + (i % 2 ? hw : -hw)], 0.2);
+      fine.add([hx + (i % 2 ? hw : -hw), y, z0 - hw], [hx + (i % 2 ? hw : -hw), y + 16, z0 + hw], 0.2);
+      if (i % 3 === 2) fine.add([hx, y, z0 - hw], [hx, y, A], 0.3);
+    }
+  }
+  for (const [hx, y] of [[-12, 236], [12, 655]]) { stl.add(hx, y, A + 15, 8, 10, 7); lampW.add(hx, y + 1.5, A + 18.6, 5.5, 2, 0.2); }
+
+  group.add(mass.mesh(concrete), deck.mesh(dark), stl.mesh(steel), wrap.mesh(wrapMat), lampW.mesh(warm), lampC.mesh(cold), lampR.mesh(red), frame.mesh(steel), fine.mesh(steel), bars.mesh(keep(new MeshStandardMaterial({ color: 0x4a2c1e, roughness: 0.9 }))));
+  const parts = mass.count + deck.count + stl.count + wrap.count + lampW.count + lampC.count + lampR.count + frame.count + fine.count + bars.count + cranes.reduce((n, c) => n + c.parts, 0);
+  // One value turns every crane, each by its own share.
+  const top = { rotation: { set y(v) { cranes.forEach((c, i) => { c.top.rotation.y = v * (0.6 + 0.4 * ((i * 0.37) % 1)) + i; }); } } };
+  const paints = { set: c => { steel.color.set(c); cranes.forEach(k => k.steel.color.set(c)); } };
+  return { group, top, steel: { color: paints }, parts, note: `${H} m frame · shaft closed to ${SET} m · ${cranes.length} cranes` };
+}
