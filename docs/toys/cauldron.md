@@ -164,6 +164,20 @@ Frame rate is real rAF in headed Chrome on the 120 Hz screen.
 The fire is chaotic: a 0.01% nudge to the buoyancy moves the picture more (mean difference 10.2 of 255) than this whole pass (8.0). Soup, things, iron and floor match.
 
 
+## three.js build (`stimming-n4iu`)
+
+The cauldron is being rebuilt on three.js 0.186.1 (Tom, 2026-11-29): the one-shader ray march no longer loads on Windows. Design: `docs/plans/cauldron-three.md`. Plan 1: `docs/plans/cauldron-three-base.md`.
+
+| | |
+|---|---|
+| Page | `cauldron/next.html` (`noindex`) until it replaces `index.html` |
+| Source | TypeScript in `cauldron/src/`, built to `cauldron/dist/main.js` |
+| Backend | WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`); `?gl` and `?gpu` force one |
+| Plan 1 has | The pot, a still broth, the room and its lights, the fire (today's solver as render-target passes and its flame volume) |
+| Reference stills | `docs/qa/cauldron-three/`: every kind and piece, raw and cooked, and the opening pot |
+
+Modules: `view.ts` (renderer, camera fit and sway, a loop that idles when hidden), `scene/stage.ts` (measures and fit), `scene/pot.ts`, `scene/room.ts`, `scene/soup.ts`, `scene/fire-solver.ts`, `scene/fire.ts`, `color.ts`.
+
 ## State and storage
 
 | Key | Holds |
@@ -175,7 +189,9 @@ The fire is chaotic: a 0.01% nudge to the buoyancy moves the picture more (mean 
 
 ## Tests and QA
 
-None in `tests/`. Checked on 2026-11-15 in the built-in browser pane: a clean console, the stir, a throw of each kind, Clear, Reset, the Fire slider at 0 and 1, the arrow-key stir, sound start after a click, and the layout at 1280 × 720, 375 × 812 and 812 × 375.
+The three.js build: `tests/cauldron-stage.test.mjs` (the camera fit against today's numbers, the pot's measures) and `tests/cauldron-backend.test.mjs` (which browsers take WebGL2). Run `node --test tests/cauldron-*.test.mjs`. On the page, `__cauldron.fire.solver.probe()` checks the grid atlas round trip and `stats()` reads back the most smoke and heat.
+
+The current build: checked on 2026-11-15 in the built-in browser pane: a clean console, the stir, a throw of each kind, Clear, Reset, the Fire slider at 0 and 1, the arrow-key stir, sound start after a click, and the layout at 1280 × 720, 375 × 812 and 812 × 375.
 
 ## Look (round 2)
 
