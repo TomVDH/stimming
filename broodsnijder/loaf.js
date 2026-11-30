@@ -132,6 +132,16 @@ const LOOKS = {
     rim: [[0.96, 0.015, 240], [0.92, 0.03, 244], [0.86, 0.045, 250]], skin: [0.9, 0.035, 245],
     holes: 90, holeK: 0.5, seeds: 0, dome: [1.0, 0.04], bump: 0, form: 'tin', plain: true, face: true, gloss: [0.55, 0.5, 0], aura: 0.35, seam: 0xdfe8ff,
   },
+  // Gold bar loaf: a cast ingot in the shape of a loaf, polished, with a stamp along its top.
+  gold: {
+    stops: [[0, [0.84, 0.15, 92]], [0.2, [0.8, 0.155, 88]], [0.3, [0.72, 0.15, 82]], [0.4, [0.78, 0.155, 86]], [0.5, [0.88, 0.14, 95]]],
+    split: [[0.6, 0.14, 75], [0.8, 0.155, 88], [0.9, 0.12, 96]],
+    patch: [[0.66, 0.15, 78], [0.9, 0.12, 96]], pore: [0.8, 0.155, 88], blister: [0.92, 0.1, 98],
+    flour: 0, flourA: 0, flourSpread: 0.2,
+    crumb: [0.82, 0.15, 90], core: [0.88, 0.13, 95], edge: [0.72, 0.15, 82], hole: [0.6, 0.14, 75], holeRim: [0.76, 0.15, 84],
+    rim: [[0.86, 0.14, 94], [0.78, 0.155, 86], [0.68, 0.15, 80]], skin: [0.72, 0.15, 82],
+    holes: 0, holeK: 0.4, seeds: 0, dome: [0.84, 0.01], bump: 1.4, form: 'tin', plain: true, stamp: true, metal: [1, 0.3], seam: 0xfff2b0,
+  },
   // Jelly loaf: a clear red jelly from a mould, smooth and wet, with fruit set inside.
   jelly: {
     stops: [[0, [0.56, 0.21, 22]], [0.2, [0.54, 0.22, 20]], [0.3, [0.5, 0.21, 18]], [0.4, [0.52, 0.22, 20]], [0.5, [0.6, 0.2, 24]]],
@@ -388,6 +398,18 @@ function crustMaps(L) {
       ctx.beginPath(); ctx.ellipse(w * 0.5, h * fy - up * e * 1.5, e * 0.9, e * 1.5, 0, 0, 6.3); ctx.fill();
     }
   }
+  if (L.stamp) {
+    // The stamp along the ridge: a sunk frame, a mark and a fineness, as on an ingot.
+    const sx = w * 0.3, sw = w * 0.4, sy = h * 0.455, sh = h * 0.09;
+    for (const [gg, edge, ink] of [[ctx, css([0.62, 0.14, 76], 0.9), css([0.6, 0.14, 74])], [btx, '#3a3a3a', '#303030']]) {
+      gg.strokeStyle = edge; gg.lineWidth = 3; gg.strokeRect(sx, sy, sw, sh);
+      gg.fillStyle = ink; gg.textAlign = 'center'; gg.textBaseline = 'middle';
+      gg.font = `700 ${Math.round(sh * 0.42)}px Georgia, serif`;
+      gg.fillText('FINE BREAD', sx + sw / 2, sy + sh * 0.3);
+      gg.font = `700 ${Math.round(sh * 0.36)}px Georgia, serif`;
+      gg.fillText('999.9  ·  1 LOAF', sx + sw / 2, sy + sh * 0.72);
+    }
+  }
   if (L.ice) {
     // A fish hangs in the ice, seen through each long side.
     for (const fy of [0.2, 0.8]) {
@@ -525,7 +547,7 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
@@ -533,8 +555,10 @@ export function makeLoaf(kind = 'tin') {
   setForm(L.form);
   // Ice and jelly are glossy and a little see-through (gloss: roughness, opacity, clear coat; aura: its own light); bread is matt.
   const wet = L.gloss ? { roughness: L.gloss[0], clearcoat: L.gloss[2] ?? 1, clearcoatRoughness: 0.08, transparent: true, opacity: L.gloss[1], envMapIntensity: 1.5, ...(L.aura ? { emissive: new THREE.Color(0.75, 0.82, 1), emissiveIntensity: L.aura } : {}) } : null;
-  const crust = wet ? new THREE.MeshPhysicalMaterial({ ...crustMaps(L), bumpScale: L.bump, ...wet }) : new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, roughness: 0.74 });
-  const crumbs = [11, 29, 53].map(seed => (wet ? new THREE.MeshPhysicalMaterial({ ...crumbMaps(seed, L), bumpScale: 0.6, ...wet }) : new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 1.6, roughness: 0.96 })));
+  // A metal loaf: metalness and roughness.
+  const hard = L.metal ? { metalness: L.metal[0], roughness: L.metal[1], envMapIntensity: 1.4 } : null;
+  const crust = hard ? new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, ...hard }) : wet ? new THREE.MeshPhysicalMaterial({ ...crustMaps(L), bumpScale: L.bump, ...wet }) : new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, roughness: 0.74 });
+  const crumbs = [11, 29, 53].map(seed => (hard ? new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 0.3, ...hard, roughness: 0.22 }) : wet ? new THREE.MeshPhysicalMaterial({ ...crumbMaps(seed, L), bumpScale: 0.6, ...wet }) : new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 1.6, roughness: 0.96 })));
   // The dome rises toward the middle of the loaf, a little unevenly.
   const r = rng(5), hf = [];
   for (let b = 0; b <= SLICES; b++) hf.push(L.dome[0] + L.dome[1] * Math.sin((b / SLICES) * Math.PI) + (r() - 0.5) * 0.012);

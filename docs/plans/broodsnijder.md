@@ -263,7 +263,7 @@ One item per commit; Tom judges each.
 
 ### WP8. Fifteen breads (Tom, 2026-11-30)
 
-Ten are built; `ghost` is the newest. The five proposals are in `docs/toys/broodsnijder.md`, "Fifteen breads". One bread per commit, by recipe 5f, each with its own cut by recipe 5d. A glossy, see-through bread sets `gloss: [roughness, opacity]` in `LOOKS` (as `ice` and `jelly` do) and `makeLoaf()` builds its material from it.
+Eleven are built; `gold` is the newest. The four proposals are in `docs/toys/broodsnijder.md`, "Fifteen breads". One bread per commit, by recipe 5f, each with its own cut by recipe 5d. A glossy, see-through bread sets `gloss: [roughness, opacity]` in `LOOKS` (as `ice` and `jelly` do) and `makeLoaf()` builds its material from it. A metal bread sets `metal: [metalness, roughness]` (as `gold` does).
 
 ## 7. Out of scope
 
