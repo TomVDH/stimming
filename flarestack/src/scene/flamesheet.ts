@@ -6,7 +6,9 @@ import { Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3 } from 'th
 // The quad's size in metres; the flame fills about half its height.
 const W = 40, H = 52;
 // The wind blows from the quarters towards the flare side.
-const WIND = new Vector3(1, 0, -0.3).normalize();
+// The caller writes the live wind here; 1 is a fresh breeze of 8 m/s.
+export const sheetWind = new Vector3(1, 0, -0.3).normalize();
+const WIND = sheetWind;
 
 const quad = new PlaneGeometry(1, 1);
 const made: ShaderMaterial[] = [];

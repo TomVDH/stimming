@@ -10,14 +10,17 @@ import {
 } from 'three';
 import type { Object3D, Texture, WebGLRenderer } from 'three';
 import { reduced } from '../../../shared/stim.js';
-import { disposeSheets, sheetFlame } from './flamesheet.ts';
+import { disposeSheets, sheetFlame, sheetWind } from './flamesheet.ts';
+import { flareLit, windAt } from './wind.ts';
+import { seaWeather } from '../sea/sea.ts';
 
 // Grid size in cells, and tiles per atlas row.
 const NX = 48, NY = 64, NZ = 48, TC = 8;
 const AW = NX * TC, AH = NZ * Math.ceil(NY / TC);
 // Cells are 0.55 m cubes. The burner is the origin; the box reaches downwind.
 const CELL = 0.55;
-const BMIN = [-8, -3.3, -NZ * CELL / 2], SIZE = [NX * CELL, NY * CELL, NZ * CELL];
+// The weather's wind blows towards +x and +z, so the box sits that way.
+const BMIN = [-8, -3.3, -NZ * CELL / 2 + 4], SIZE = [NX * CELL, NY * CELL, NZ * CELL];
 // An even count leaves the pressure in slot 0.
 const JACOBI = 16;
 // Every live setting of the flame; each one has a Dev row.
@@ -27,8 +30,8 @@ export const FLAME = {
   // Lift per unit of heat, and pull per unit of soot.
   buoyancy: 16, weight: 0.6,
   turbulence: 58, turbFrequency: 0.42, vorticity: 7, velDamping: 0.08,
-  // The wind in the rig's own axes, in m/s, and how hard it drags the gas.
-  windX: 6.5, windZ: -1.5, windDrag: 0.55,
+  // The weather's wind, as a gain; an added wind in m/s; how hard wind drags the gas.
+  weatherWind: 1, windX: 0, windZ: 0, windDrag: 0.55,
   // The burner: gas speed in m/s, and heat per second of burn.
   jet: 22, emit: 1.9,
   // Heat loss per second, soot per unit of lost heat, soot loss per second.
@@ -278,12 +281,13 @@ function makeFluid(): Fluid {
     renderer.xr.enabled = false;
     const run = (m: ShaderMaterial, to: WebGLRenderTarget) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(scene, cam); };
     U.uDt.value = dt; U.uTime.value = t; U.uEmit.value = FLAME.emit * level; U.uJet.value = FLAME.jet * (0.55 + 0.5 * level);
-    U.uBuoy.value = FLAME.buoyancy; U.uWeight.value = FLAME.weight; U.uTurb.value = FLAME.turbulence; U.uTurbF.value = FLAME.turbFrequency;
+    // A storm tears the flame harder.
+    U.uBuoy.value = FLAME.buoyancy; U.uWeight.value = FLAME.weight; U.uTurb.value = FLAME.turbulence * (1 + 1.2 * seaWeather()); U.uTurbF.value = FLAME.turbFrequency;
     U.uVort.value = FLAME.vorticity; U.uDrag.value = FLAME.windDrag; U.uDamp.value = FLAME.velDamping;
     U.uCool.value = FLAME.cooling; U.uSoot.value = FLAME.sootYield; U.uFade.value = FLAME.dissipation;
-    // The wind gusts: it swells and veers a little.
-    const gust = 1 + 0.4 * Math.sin(t * 0.47) * Math.sin(t * 0.19 + 1.3);
-    WIND.set(FLAME.windX * gust, 0, FLAME.windZ + 2.5 * Math.sin(t * 0.31 + 0.8));
+    // The same wind moves the rain.
+    windAt(t, WIND, FLAME.weatherWind);
+    WIND.x += FLAME.windX; WIND.z += FLAME.windZ;
     U.tVel.value = vel[0].texture; U.tDye.value = dye[0].texture;
     run(M.curl, curl);
     U.tCurl.value = curl.texture;
@@ -353,7 +357,8 @@ export function addFlame(tip: Object3D, live: boolean) {
       primed = true;
     } else if (!reduced() && dt > 0) {
       time += dt;
-      state.level = strength(time, 0);
+      // A blown-out flare gives no gas light; the gas left in the air burns off.
+      state.level = strength(time, 0) * flareLit(time);
       fluid.step(renderer, dt, time, state.level);
     }
     mat.uniforms.tDye.value = fluid.dye();
@@ -370,7 +375,8 @@ export function addFlame(tip: Object3D, live: boolean) {
     const now = performance.now(), dt = Math.min(0.05, (now - lastS) / 1000);
     lastS = now;
     if (!reduced()) sheet.U.uTime.value += dt;
-    state.level = strength(sheet.U.uTime.value, seed);
+    state.level = strength(sheet.U.uTime.value, seed) * flareLit(sheet.U.uTime.value);
+    windAt(sheet.U.uTime.value, sheetWind, FLAME.weatherWind / 8);
     sheet.U.uLevel.value = state.level;
     tip.getWorldPosition(state.pos);
     state.pos.y += 9;
@@ -402,8 +408,9 @@ export function flameDev(wake: () => void) {
     row('turbFrequency', 'Turbulence size', 0.05, 1.5, 0.01),
     row('vorticity', 'Vorticity', 0, 12, 0.1),
     row('velDamping', 'Velocity damping', 0, 1, 0.01),
-    row('windX', 'Wind along', -20, 20, 0.5),
-    row('windZ', 'Wind across', -20, 20, 0.5),
+    row('weatherWind', 'Weather wind', 0, 2, 0.05),
+    row('windX', 'Added wind along', -20, 20, 0.5),
+    row('windZ', 'Added wind across', -20, 20, 0.5),
     row('windDrag', 'Wind drag', 0, 3, 0.05),
     row('jet', 'Jet speed', 2, 45, 0.5),
     row('emit', 'Emit heat', 0, 3, 0.05),
