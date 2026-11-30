@@ -41,7 +41,7 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   const U = {
     level: uniform(0), rs: uniform(soupR(0)), dip: uniform(0), funnel: uniform(0),
     keyDir: uniform(KEY), keyCol: uniform(new Vector3(1.2, 1.02, 0.82).multiplyScalar(0.8)),
-    soupK: uniform(0.75 + 0.35 * 0.5), fire: uniform(new Vector3(1, 0.42, 0.12)), spin: uniform(0), time: uniform(0),
+    soupK: uniform(0.75 + 0.35 * 0.5), fire: uniform(new Vector3(1, 0.42, 0.12)), spin: uniform(0), time: uniform(0), tide: uniform(new Vector3()),
   };
   const tR = texture(ripples.tex()), tD = texture(dye.dye()), tA = texture(dye.aux()), tV = texture(dye.vel);
   const soupUV = (xz) => xz.div(U.rs).div(FE).mul(0.5).add(0.5);
@@ -49,7 +49,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   const dipAt = (r) => U.dip.mul(r.mul(r).sub(0.5)).sub(U.funnel.mul(float(1).div(r.mul(r).mul(14).add(1)).sub(0.19)));
   const surfH = (xz) => {
     const r = tR.sample(soupUV(xz)).level(0);
-    return U.level.add(dipAt(min(length(xz).div(U.rs), 1))).add(r.x).add(r.z);
+    // The moons tilt the surface.
+    return U.level.add(dipAt(min(length(xz).div(U.rs), 1))).add(r.x).add(r.z).add(dot(U.tide.xz, xz));
   };
   // The room in the soup's mirror: a dark sky, the fire low down, the lamp.
   const env = (r, rough) => {
@@ -168,7 +169,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   return {
     mesh,
     // Each frame: this step's fields, the level and the stir's dip.
-    update(level: number, omega: number, flick: number, spin: number, time: number) {
+    update(level: number, omega: number, flick: number, spin: number, time: number, tide: [number, number] = [0, 0]) {
+      U.tide.value.set(tide[0], 0, tide[1]);
       U.spin.value = spin; U.time.value = time;
       U.level.value = level;
       U.rs.value = soupR(level);

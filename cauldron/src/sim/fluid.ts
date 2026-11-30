@@ -56,6 +56,8 @@ export function createFluid() {
 
   const F = {
     fu, fv,
+    // 1 where the grid lies inside the soup.
+    mask: fluid,
     // The pot's spin, angular momentum over inertia; and the mean squared speed.
     omega: 0, energy: 0,
     // thick: 0 for broth, 1 for stew.

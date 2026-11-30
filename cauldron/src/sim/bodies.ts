@@ -148,6 +148,8 @@ export function createBodies(acts: Record<string, Act> = {}) {
           if (t >= 1) { b.fly = null; b.tumble = null; if (!K.air) api.splash(b, w); }
           continue;
         }
+        // A hopping or lifted thing takes its own step, not the float.
+        if (b.hop || b.lev) { acts.__step?.(b, dt, w, api); continue; }
         // It rides the flow, with a lag.
         const [ux, uz] = w.flow(b.x, b.z), k = 1 - Math.exp(-dt / K.lag);
         b.vx += (ux - b.vx) * k;
@@ -213,7 +215,7 @@ export function createBodies(acts: Record<string, Act> = {}) {
       // Things nudge each other apart.
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
         const a = list[i], b = list[j];
-        if (a.fly || b.fly || a.split || b.split || a.K.air || b.K.air || a.kind === 'hole' || b.kind === 'hole') continue;
+        if (a.fly || b.fly || a.split || b.split || a.hop || b.hop || a.lev || b.lev || a.K.air || b.K.air || a.kind === 'hole' || b.kind === 'hole') continue;
         const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) + 1e-4, min = (a.rad + b.rad) / rs * 0.85;
         if (d < min) {
           const push = (min - d) * 0.5, nx = dx / d, nz = dz / d;
