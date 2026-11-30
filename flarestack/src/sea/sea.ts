@@ -5,6 +5,7 @@ import type { Texture, WebGLRenderer } from 'three';
 import { WATER } from '../../../shared/water.js';
 import { createFFT } from './fft.ts';
 import { createFoamFluid, FLUID_L } from './foamfluid.ts';
+import { SKYFN, skyU } from '../scene/sky.ts';
 import { CASCADES, fillH0, seaAt } from './spectrum.ts';
 
 // Rings grow by GROW per step, so triangles stay about one size on screen.
@@ -106,10 +107,7 @@ varying vec2 vP;
 ${WATER}
 ${DISP}
 ${HERO}
-// The mirrored sky: the horizon band, then the palette up to the zenith.
-vec3 skyAt(vec3 r) {
-  return mix(uBand, mix(uMid, uZen, smoothstep(0.05, 0.6, r.y)), smoothstep(0.0, 0.07, r.y));
-}
+${SKYFN}
 ${SPILL}
 float fbm(vec2 p) {
   float s = 0.0, a = 0.5;
@@ -173,8 +171,8 @@ void main() {
   float F = (0.02 + 0.98 * pow(1.0 - max(dot(-d, n), 0.0), 5.0)) * mix(1.0, 0.55, rough);
   vec3 r = reflect(d, n);
   r.y = abs(r.y);
-  vec3 sk = mix(skyAt(r), mix(uMid, uZen, 0.4), rough * 0.7);
-  sk = mix(sk, vec3(dot(sk, vec3(0.2126, 0.7152, 0.0722))), 0.65) * 0.5;
+  // The mirror shows the same sky as the dome, clouds and all; ruffled water blurs it.
+  vec3 sk = mix(skyColor(r, 3), skyColor(vec3(r.x, 0.5, r.z), 2), rough * 0.7) * 0.7;
   // Relief: troughs darken and crests brighten, so height reads from far away.
   float hk = smoothstep(-0.4 * uHs, 0.4 * uHs, c.y);
   vec3 body = uDeep * (0.5 + 0.5 * hk);
@@ -205,6 +203,7 @@ export const seaU = {
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
   uFogNear: { value: 300 }, uFogFar: { value: 9000 },
+  ...skyU,
   uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
 };
 export const sea = new Mesh(ringMesh(), new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: seaU }));
@@ -221,6 +220,7 @@ export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; }
 // The rollers' height at a point, for the camera; it matches roller() in the shader.
 export function rollerHeight(x: number, z: number) {
   const t = seaU.uTime.value;
+  skyU.uST.value = t;
   let h = 0;
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
@@ -258,10 +258,13 @@ export function runSea(renderer: WebGLRenderer) {
     seaU.uFoam.value = 0.8 * seaU.uFft.value;
     foamLife = s.foamLife;
     seaU.uChop.value = 0.03 + 0.08 * weather;
+    // The sky is never clear here: broken cloud in a breeze, a full deck in a storm.
+    skyU.uSCover.value = 0.55 + 0.45 * weather;
     stale = false;
   }
   // The foam fades by sea time, so a sleeping sea keeps its foam.
   const t = seaU.uTime.value;
+  skyU.uST.value = t;
   const lastT0 = lastT;
   fft.run(t, Math.max(0, t - lastT), seaU.uChopK.value, foamLife);
   lastT = t;

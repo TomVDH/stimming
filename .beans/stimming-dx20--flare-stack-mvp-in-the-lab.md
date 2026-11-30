@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T07:31:01Z
+updated_at: 2026-11-30T07:34:46Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -58,3 +58,5 @@ Pass 8 (Tom: 'the salmon run one had a good implementation of this'): the foam f
 Camera (Tom, via the rig session: 'we want a more villeneuvian framing of the camera'): 620 m back on a 20 degree lens, bearing 34, eye at 6 m, look-at at 78 m: the rig sits small and centred under a wide sky, the horizon low, the far rig just left of it.
 
 Camera cuts (Tom, via the rig session: wide angles, the far rig visible, the close rig clear and foreboding; '4 villeneuve one -- 4 coen -- a total of 10 ... incl kojima'): ten cuts in `CUTS` in `flarestack/src/view.ts`; the Cut action (key C) steps through them; a Settings stepper picks one. The far rig stands 4.5 km out (Tom: 'DISTANT -- always -- 4-5km away at least'); never move it closer.
+
+Sky first pass (Tom, via the rig session: 'we also want clouds -- and we want the flaems to light hte clouds realsitically'): `flarestack/src/scene/sky.ts`, a dome with the hour palette and the shared cloud deck; cover follows Weather; the sea mirrors the same function; two flame slots light the cloud base at 900 m, empty until the rig session exports the flames. Step 3 stays open until Tom judges it.

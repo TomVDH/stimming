@@ -1,10 +1,10 @@
-// The scene: the two rigs, the sea, the key light and the clock.
-// Step 3 of the plan replaces the plain sky.
-import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene } from 'three';
+// The scene: the two rigs, the sea, the sky, the key light and the clock.
+import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { dayClock, HOURS } from '../../../shared/daytime.js';
 import { qs, saved } from '../setup.ts';
 import { buildRig } from './rig.ts';
 import { sea, seaU } from '../sea/sea.ts';
+import { sky, skyU } from './sky.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);
@@ -17,7 +17,7 @@ farRig.group.position.set(-2912, 0, -3432);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea);
+scene.add(sea, sky);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
@@ -25,6 +25,7 @@ const key = new DirectionalLight(0xffffff, 1);
 const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
 scene.add(key, key.target, fill);
 const back = new Color();
+const GREY = new Vector3();
 scene.background = back;
 // The fog carries the horizon colour, so the far rig sits in the air.
 const fog = new Fog(0x000000, 300, 9000);
@@ -48,22 +49,36 @@ setHour(hour0, true);
 export function applyDay() {
   const d = clock.at(), s = d.sky;
   back.setRGB(s.mid[0], s.mid[1], s.mid[2]);
-  fog.color.setRGB(s.band[0], s.band[1], s.band[2]);
+  // The horizon: the palette's band, greyed by the cloud cover. Fog, sky and sea share it.
+  const cover = skyU.uSCover.value, grey = (0.2126 * s.band[0] + 0.7152 * s.band[1] + 0.0722 * s.band[2]) * 0.6;
+  const hor = skyU.uSHor.value.fromArray(s.band).lerp(GREY.setScalar(grey), cover * 0.7);
+  fog.color.setRGB(hor.x, hor.y, hor.z);
+  // Cloud takes most of the direct light.
+  const veil = 1 - 0.65 * cover;
   // The sun is the key by day; the moon takes over at night.
   const from = d.sunUp >= d.moonUp ? d.sun : d.moon;
   key.position.set(from[0], Math.max(0.05, from[1]), from[2]).multiplyScalar(1000);
   key.color.setRGB(d.light[0], d.light[1], d.light[2]);
-  key.intensity = 3 * d.level;
+  key.intensity = 3 * d.level * veil;
   fill.color.setRGB(d.ambient[0], d.ambient[1], d.ambient[2]);
   fill.intensity = 1.2;
   // The sea mirrors the same palette and the same key light.
   seaU.uZen.value.fromArray(s.zen);
   seaU.uMid.value.fromArray(s.mid);
-  seaU.uBand.value.fromArray(s.band);
+  seaU.uBand.value.copy(hor);
   seaU.uKeyDir.value.set(from[0], from[1], from[2]).normalize();
-  seaU.uKey.value.fromArray(d.light).multiplyScalar(KEY_GAIN * d.level);
+  seaU.uKey.value.fromArray(d.light).multiplyScalar(KEY_GAIN * d.level * veil);
   // Foam is matt white: it takes the sky's light and the key light.
   seaU.uFoamCol.value.fromArray(d.ambient).multiplyScalar(0.9).addScaledVector(seaU.uKey.value, 1.6 / KEY_GAIN);
   // The water body: near black, with a cold green cast.
   seaU.uDeep.value.set(0.005, 0.012, 0.014).multiplyScalar(0.25 + d.level).addScaledVector(seaU.uZen.value, 0.015);
+  // The sky dome: the same palette, and clouds lit from the key's side.
+  skyU.uSSun.value.copy(seaU.uKeyDir.value);
+  skyU.uSZen.value.fromArray(s.zen);
+  skyU.uSMid.value.fromArray(s.mid);
+  skyU.uSBand.value.fromArray(s.band);
+  skyU.uSAnti.value.fromArray(s.anti);
+  skyU.uSLit.value.fromArray(s.cloudLit);
+  skyU.uSShade.value.fromArray(s.cloudShade);
+  skyU.uSStars.value = s.stars;
 }

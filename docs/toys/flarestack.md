@@ -92,6 +92,7 @@ Local copies of shared code: none.
 | `src/state.ts` | Frame loop state |
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
+| `src/scene/sky.ts` | The sky dome: the hour's palette and a drifting cloud deck from `shared/sky.js`; `skyColor()` also feeds the sea's mirror; two flame slots light the cloud base |
 | `src/scene/world.ts` | Scene, lights, clock |
 | `src/sea/sea.ts` | The sea's ring mesh and its shader |
 | `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |
@@ -192,7 +193,7 @@ None.
 
 - Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the surface look is redone: a broad normal for a soft mirror, slick and ruffled patches, a wide sheen and a green crest glow. The foam is redone too: roller crests break in pieces, with smeared trails and a milky veil. The sky waits for its own pass.
 - The device must draw to float or half-float targets.
-- The sea mirrors the sky palette's horizon band; the plain sky does not show that band until step 3.
+- The cloud cover follows the Weather slider (0.55 to 1); the sky is never clear. The flame slots for cloud light are empty until the flames exist.
 - No favicon until the toy has a menu icon: the page logs one 404.
 - Phone sizes show the shell's phone block.
 
