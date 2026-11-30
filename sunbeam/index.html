@@ -19,25 +19,6 @@
 }
 .stage--sunbeam canvas.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .stage--sunbeam canvas { transition: none; } }
-/* Settings opens a column of tweaks at the right edge. */
-.adder { position: relative; }
-.add {
-  position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 20;
-  display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px;
-  background: oklch(0.19 0.012 70 / 0.94); border: 1px solid var(--line); border-radius: 14px;
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  opacity: 0; visibility: hidden; transform: translateY(4px);
-  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s linear 0.14s;
-}
-.adder.is-open .add { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-@media (hover: hover) { .adder:hover .add { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; } }
-.sets .group { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 13px; color: var(--muted); }
-.sets .group .choices { gap: 4px; flex-wrap: nowrap; }
-.sets .group .chip { padding: 4px 9px; }
-#setBtn svg { stroke-linecap: round; }
-/* Settings and the (i) sit together at the right edge. */
-.edge { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 </style>
 </head>
 <body>
@@ -46,39 +27,9 @@
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--sunbeam" id="stage" tabindex="0" role="application" aria-label="A shaft of light crosses a dark room. Dust motes drift and glint inside it.">
       <p class="fail" hidden>Sunbeam dust needs WebGL2 with float targets, which this browser does not have.</p>
-    </div>
-    <div class="bar">
-      <div class="choices" id="rig" role="group" aria-label="Light">
-        <button class="chip" type="button" data-value="morning" aria-pressed="true"><span class="dot" style="background:oklch(0.9 0.09 70)"></span>Morning</button>
-        <button class="chip" type="button" data-value="noon" aria-pressed="false"><span class="dot" style="background:oklch(0.96 0.03 95)"></span>Noon</button>
-        <button class="chip" type="button" data-value="golden" aria-pressed="false"><span class="dot" style="background:oklch(0.8 0.14 55)"></span>Golden</button>
-        <button class="chip" type="button" data-value="moon" aria-pressed="false"><span class="dot" style="background:oklch(0.7 0.04 250)"></span>Moon</button>
-      </div>
-      <label class="slider"><span>Dust</span><input type="range" id="dust" min="0.1" max="1" step="0.01" value="0.6" aria-label="Dust: how many motes"></label>
-      <div class="edge">
-        <div class="adder" id="setter">
-          <button class="chip icon" id="setBtn" type="button" aria-expanded="false" aria-controls="sets" aria-label="Settings" title="Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.5" cy="11.5" r="1.5"/></svg></button>
-          <div class="add sets" id="sets" role="group" aria-label="Settings">
-            <div class="group"><span>Window</span><div class="choices" id="win" role="group" aria-label="Window">
-              <button class="chip" type="button" data-value="open" aria-pressed="false">Open</button>
-              <button class="chip" type="button" data-value="panes" aria-pressed="true">Panes</button>
-            </div></div>
-            <div class="group"><span>Focus</span><div class="choices" id="focus" role="group" aria-label="Focus">
-              <button class="chip" type="button" data-value="near" aria-pressed="false">Near</button>
-              <button class="chip" type="button" data-value="beam" aria-pressed="true">Beam</button>
-              <button class="chip" type="button" data-value="far" aria-pressed="false">Far</button>
-            </div></div>
-          </div>
-        </div>
-        <dl class="how" aria-label="How to play">
-          <div><dt>Light</dt><dd>pick the hour</dd></div>
-          <div><dt>Dust</dt><dd>more or fewer motes</dd></div>
-        </dl>
-      </div>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -100,7 +51,7 @@
 }
 </script>
 <script type="module">
-import { initPage, choices, fitCanvas, whenVisible, reduced, onReducedChange, linFit, quality, qualitySetting, onQuality } from '../shared/stim.js';
+import { initPage, fitCanvas, whenVisible, reduced, onReducedChange, linFit, quality, onQuality } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
 
@@ -110,10 +61,6 @@ const firstFrame = new Promise(r => (markReady = r));
 // The intro holds until the page, the font and the first frame are ready.
 const loaded = new Promise(r => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
 playIntro({ ready: Promise.all([loaded, document.fonts.ready, Promise.race([firstFrame, wait(6000)])]) });
-// Sound arrives in a later task; the toggle stays hidden until then.
-initPage({ id: 'sunbeam', silent: true });
-// Settings holds the site-wide Quality choice.
-qualitySetting(document.getElementById('sets'));
 
 const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -132,6 +79,27 @@ const opts = {
 };
 let reduce = reduced();
 onReducedChange(v => { reduce = v; poke(); });
+// Sound arrives in a later task; the toggle stays hidden until then.
+// Settings holds Window, Focus and Quality.
+initPage({ id: 'sunbeam', silent: true, bar: {
+  choice: {
+    label: 'Light', value: opts.rig,
+    options: [
+      { value: 'morning', label: 'Morning', dot: 'oklch(0.9 0.09 70)' },
+      { value: 'noon', label: 'Noon', dot: 'oklch(0.96 0.03 95)' },
+      { value: 'golden', label: 'Golden', dot: 'oklch(0.8 0.14 55)' },
+      { value: 'moon', label: 'Moon', dot: 'oklch(0.7 0.04 250)' },
+    ],
+    onPick: v => setRig(v),
+  },
+  slider: { label: 'Dust', min: 0.1, max: 1, step: 0.01, value: opts.dust, onInput: v => { opts.dust = v; save('dust', v); render(); poke(); } },
+  settings: [
+    { type: 'choice', id: 'win', label: 'Window', value: opts.win, options: [{ value: 'open', label: 'Open' }, { value: 'panes', label: 'Panes' }], onPick: v => { opts.win = v; save('win', v); poke(); } },
+    { type: 'choice', id: 'focus', label: 'Focus', value: opts.focus, options: [{ value: 'near', label: 'Near' }, { value: 'beam', label: 'Beam' }, { value: 'far', label: 'Far' }], onPick: v => { opts.focus = v; save('focus', v); render(); poke(); } },
+  ],
+  // The toy takes no input, so How to play has no rows.
+  quality: true,
+} });
 
 /* ---------- the light rigs ---------- */
 // Elevation and azimuth place the sun; azimuth turns the beam toward the lens.
@@ -579,27 +547,15 @@ function resize(force = false) {
   wake();
 }
 
-/* ---------- bar ---------- */
-function popover(box, btn) {
-  const set = on => { box.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', String(on)); };
-  btn.addEventListener('click', () => set(!box.classList.contains('is-open')));
-  document.addEventListener('pointerdown', e => { if (!box.contains(e.target)) set(false); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
-}
-popover(document.getElementById('setter'), document.getElementById('setBtn'));
-const dustEl = document.getElementById('dust');
-dustEl.value = String(opts.dust);
-dustEl.addEventListener('input', () => { opts.dust = +dustEl.value; save('dust', opts.dust); render(); poke(); });
-choices(document.getElementById('rig'), v => {
+/* ---------- the light choice ---------- */
+function setRig(v) {
   if (v === opts.rig) return;
   opts.rig = v; save('rig', v);
   // The light eases from where it is now to the new rig.
   rigFrom = { d: live.d.slice(), col: live.col.slice(), grade: live.grade.slice(), glare: live.glare, dust: live.dust };
   rigTo = rigOf(v); rigT = 0;
   poke();
-}).set(opts.rig);
-choices(document.getElementById('win'), v => { opts.win = v; save('win', v); poke(); }).set(opts.win);
-choices(document.getElementById('focus'), v => { opts.focus = v; save('focus', v); render(); poke(); }).set(opts.focus);
+}
 
 /* ---------- start ---------- */
 new ResizeObserver(() => resize()).observe(stage);
