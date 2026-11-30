@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T08:31:46Z
-updated_at: 2026-11-30T08:44:51Z
+updated_at: 2026-11-30T08:47:14Z
 ---
 
 Tom, 2026-11-30: "for our modules -- ensure that their implementation in toys come with standardized, neatly grouped and cleanly mapped controls for the dev mode".
@@ -23,6 +23,6 @@ Proposal:
 - [x] shared/devrows.js and the shared range table; bench.js reads it (Glow, Grade, Output first)
 - [x] Pilot toy: Wires (Light, Film, then Glow, Grade, Output)
 - [ ] Rule line in docs/standards/code.md (Tom's words)
-- [ ] Per-toy beans for the rest
+- [x] Per-toy beans for the rest: 64 children (18 main shelf at normal, 46 Lab at low)
 
 Table: Flare (flFlare and flBuoy keys, by call), Daytime and Clouds added 2026-11-30. Smoke, Precip, Sky and Water added the same day: the table covers every module.
