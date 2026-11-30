@@ -1,6 +1,7 @@
 // One rig: a fixed jacket platform, in metres. The sea surface is y = 0.
 // +x is the flare side, -x the quarters side; the camera looks at the +z face.
-import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from 'three';
+import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PointLight } from 'three';
+import type { Boxes } from './struts.ts';
 import { boxes, disposeShapes, rng, struts } from './struts.ts';
 import type { P3 } from './struts.ts';
 import { lattice, tower } from './lattice.ts';
@@ -14,7 +15,18 @@ const paint = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metaln
 const pad = new MeshStandardMaterial({ color: 0x2f3d36, roughness: 0.85, metalness: 0.05 });
 const padGeo = new CylinderGeometry(11.9, 11.9, 0.5, 8);
 const pillarGeo = new CylinderGeometry(1, 1, 1, 28);
-export function disposeRigs() { steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); disposeTarp(); }
+// Lamp glass: unlit, and brighter than white, for the tone map and a later bloom.
+const LAMP_GAIN = 2.5;
+const lamp = new MeshBasicMaterial({ color: 0xffffff });
+lamp.color.setScalar(LAMP_GAIN);
+const lights: { light: PointLight; full: number }[] = [];
+// Sets every rig lamp: 0 is off, 1 is full night strength.
+export function lampLevel(k: number) {
+  lamp.color.setScalar(LAMP_GAIN * k);
+  for (const l of lights) l.light.intensity = l.full * k;
+}
+const WARM = 0xffad5c, COOL = 0xcfe2ff, RED = 0xff1c0c, HELI = 0x3dff8a, ROOM = 0x9a7440;
+export function disposeRigs() { lamp.dispose(); lights.length = 0; steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); disposeTarp(); }
 
 const DARK = 0x2b2f33, RUST = 0x5b3b27, WHITE = 0xd6d4ca, YELLOW = 0xc2961f, ORANGE = 0xb9521d;
 const GREY = 0x6b7073, GREEN = 0x4b584f, GLASS = 0x0e1318, PALE = 0x9a9b94;
@@ -30,7 +42,7 @@ export interface RigParts {
   helideck: Mesh;
   // The scaffold sheet; userData.sim holds its wind and gusts.
   tarp: Mesh;
-  // Empty points; step 6 puts the lamps here.
+  // Named points; each one carries a lamp head.
   floodlights: Object3D[];
 }
 export interface Rig {
@@ -41,7 +53,7 @@ export interface Rig {
 // far: thick struts, no fine braces and no handrails, for the rig in the distance.
 export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
   const fine = !far, thick = far ? 1.6 : 1, floor = far ? 0.55 : 0;
-  const group = new Group(), r = rng(239);
+  const group = new Group(), r = rng(239), lit = rng(41);
   const floodlights: Object3D[] = [];
   const spot = (parent: Object3D, name: string, x: number, y: number, z: number) => {
     const o = new Object3D();
@@ -49,8 +61,16 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
     o.position.set(x, y, z);
     parent.add(o);
     floodlights.push(o);
+    // Each point carries a lamp head; the name picks its colour.
+    const red = name === 'crown' || name.endsWith('Tip'), heli = name.startsWith('helideck');
+    const c = red ? RED : heli ? HELI : name.startsWith('derrick') || name.endsWith('Cab') ? COOL : WARM;
+    const size = (red || heli ? 0.45 : 0.7) * (far ? 2.6 : 1);
+    glow(parent).add(x, y, z, size, size * 0.6, size, c);
     return o;
   };
+  // One lamp mesh for each parent, so a lamp moves with its crane.
+  const glows = new Map<Object3D, Boxes>();
+  const glow = (parent: Object3D) => { let b = glows.get(parent); if (!b) { b = boxes(WARM); glows.set(parent, b); } return b; };
   // ss: steel struts. ps: painted struts. sb, pb: the same for boxes.
   const ss = struts(DARK, thick, floor), ps = struts(RUST, thick, floor), sb = boxes(DARK), pb = boxes(GREY);
 
@@ -249,6 +269,9 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
     const y = 36.12 + f * FL + 1.9;
     for (const s of [-1, 1]) for (const x of [-35.4, -30, -24.6]) pb.add(x, y, s * (QD / 2 + 0.03), 3.6, 0.95, 0.1, GLASS);
     for (const z of [-9, -3, 3, 9]) pb.add(QX + QW / 2 + 0.03, y, z, 0.1, 0.95, 3.8, GLASS);
+    // Some cabins have the light on.
+    for (const z of [-9, -3, 3, 9]) if (lit() < 0.4) glow(group).add(QX + QW / 2 + 0.06, y, z, 0.1, 0.8, 3.5, ROOM);
+    for (const x of [-35.4, -30, -24.6]) if (lit() < 0.4) glow(group).add(x, y, -(QD / 2 + 0.06), 3.3, 0.8, 0.1, ROOM);
   }
   // The roof carries plant, a mast and aerials.
   pb.add(-26, QT + 1.2, -8, 6, 2.4, 5, PALE);
@@ -326,6 +349,15 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
     spot(group, `mast${floodlights.length}`, x, 44.3, z);
   }
   for (const [x, z] of [[-HX, HZ], [HX, HZ], [HX, -HZ], [-HX, -HZ], [0, HZ], [0, -HZ]]) for (const y of [20, 28]) spot(group, `deck${floodlights.length}`, x, y + 6.5, z);
+  // Work lamps hang under the deck edges, between the columns.
+  for (const y of [20, 28]) for (const z of [-HZ + 0.6, HZ - 0.6]) for (let x = -HX + 5.8; x < HX; x += 11.67) spot(group, `under${floodlights.length}`, x, y + 6.7, z);
+  // A few point lights put the lamps' light on the steel of the close rig.
+  if (fine) for (const [x, y, z, c, full] of [[-14, 33.5, 22, WARM, 420], [16, 25.5, 22, WARM, 420], [-16, 25.5, -22, WARM, 300], [CX + 4, 46, 5, COOL, 380], [-18, 41, 24, WARM, 260]]) {
+    const light = new PointLight(c, full, 70, 2);
+    light.position.set(x, y, z);
+    group.add(light);
+    lights.push({ light, full });
+  }
 
   /* ---------- flare boom ---------- */
   // The boom leans out over the sea, away from the quarters.
@@ -432,5 +464,6 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
   const cranes = [crane('craneA', 27, 23.5, -0.45, 1.02, 40, 14), crane('craneB', 9, -24, 2.55, 0.3, 34, 5)];
 
   group.add(ss.mesh(steel), ps.mesh(paint), sb.mesh(steel), pb.mesh(paint));
+  for (const [parent, b] of glows) parent.add(b.mesh(lamp));
   return { group, parts: { derrick, flareTip, cranes, helideck, tarp, floodlights } };
 }

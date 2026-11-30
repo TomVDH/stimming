@@ -122,11 +122,12 @@ The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has 
 | Cranes | Two pedestal cranes with lattice booms: one high, one low |
 | Scaffold and tarp | A scaffold of 7 bays by 8 lifts stands on the top deck, against the quarters' +z wall; a grey-white sheet of 16.8 by 14 m with a loose hem; the bottom lift is open (Tom, 2026-11-30: on the side of the house, not hanging off the rig) |
 
-- `parts`: `derrick` (a group), `flareTip` (a point at the burner), `cranes` (two groups that turn about y), `helideck` (a mesh), `tarp` (a mesh; `userData.sim` holds `wind`, `level` and `gusts`), `floodlights` (33 empty named points).
+- `parts`: `derrick` (a group), `flareTip` (a point at the burner), `cranes` (two groups that turn about y), `helideck` (a mesh), `tarp` (a mesh; `userData.sim` holds `wind`, `level` and `gusts`), `floodlights` (named points; each carries a lamp head).
 - Two materials, white; each instance carries its colour. `steel` is smooth; `paint` is matt. The helideck has its own.
 - Close rig: 2,990 instances, 11 draw calls. Far rig (`far: true`): 804 instances; struts are 1.6 times thicker, 0.55 m at least; no fine braces, no handrails.
 - The tarp steps its sheet in `onBeforeRender`, at 120 Hz, 4 steps a frame at most. It rests when no frame draws and under reduced motion. Both rigs show the one sheet. `level` is 0.6; the Weather slider does not drive it yet.
-- No textures, lamps, flame or shadows yet. `disposeRigs()` frees the shared shapes and materials; no caller yet.
+- Lamps (first pass): a lamp head at each `floodlights` point (warm on the decks, cool on the derrick and crane cabs, red on the crown and boom tips, green on the helideck), work lamps under the deck edges, some lit cabin windows, and five point lights on the close rig. One unlit material, 2.5 times white. `lampLevel(k)` sets them all; no caller yet, so they are on at every hour.
+- No textures, flame or shadows yet. `disposeRigs()` frees the shared shapes and materials; no caller yet.
 
 ## Render pipeline
 
