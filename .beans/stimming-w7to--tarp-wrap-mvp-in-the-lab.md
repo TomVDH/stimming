@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T09:39:14Z
+updated_at: 2026-11-30T09:45:46Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -192,3 +192,7 @@ Tom: 'change class to vista', 'have a user control for precipitation -- the defa
 - [x] toys.json: series vistas (was eastvan). My reading of 'class'.
 - [x] Settings row Precipitation: None, Light 0.3, Steady 0.55 (default), Heavy 1.
 - Checked as stills and by the row's buttons; not judged in motion.
+
+## Banner sigil: a plain Z (2026-11-30)
+
+- [x] Tom, said to the far-city session: 'the evil sigil on the massive tarp is just a simple Z'. Read as a spec, because the banner showed the ring of teeth. facade.js logo() draws one heavy Z; the bars below stay.

@@ -179,26 +179,15 @@ function logo(keep, W, H) {
   g.fillRect(0, 0, w, h);
   g.fillStyle = oxide;
   g.fillRect(0, 0, w, 26);
-  const cx = w / 2, cy = h * 0.31, R = 168;
-  // A maw: nine teeth point in from a ring toward a void.
-  g.strokeStyle = bone; g.lineWidth = 20;
-  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+  // The sigil: one plain Z, heavy and square-cut.
+  const cx = w / 2, cy = h * 0.31, hw = 150, hh = 190, bar = 64, cut = 96;
   g.fillStyle = bone;
-  for (let i = 0; i < 9; i++) {
-    const a = -Math.PI / 2 + i * Math.PI * 2 / 9, d = 0.1;
-    g.beginPath();
-    g.moveTo(cx + Math.cos(a - d) * (R - 6), cy + Math.sin(a - d) * (R - 6));
-    g.lineTo(cx + Math.cos(a + d) * (R - 6), cy + Math.sin(a + d) * (R - 6));
-    g.lineTo(cx + Math.cos(a) * R * 0.5, cy + Math.sin(a) * R * 0.5);
-    g.closePath(); g.fill();
-  }
-  // In the void, one small red mark.
-  g.fillStyle = oxide;
-  g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();
-  // A plumb line drops from the ring to a weight far below.
-  g.fillStyle = bone;
-  g.fillRect(cx - 4, cy + R, 8, h * 0.3);
-  g.beginPath(); g.moveTo(cx - 26, cy + R + h * 0.3); g.lineTo(cx + 26, cy + R + h * 0.3); g.lineTo(cx, cy + R + h * 0.3 + 64); g.closePath(); g.fill();
+  g.beginPath();
+  g.moveTo(cx - hw, cy - hh); g.lineTo(cx + hw, cy - hh); g.lineTo(cx + hw, cy - hh + bar);
+  g.lineTo(cx - hw + cut, cy + hh - bar); g.lineTo(cx + hw, cy + hh - bar); g.lineTo(cx + hw, cy + hh);
+  g.lineTo(cx - hw, cy + hh); g.lineTo(cx - hw, cy + hh - bar);
+  g.lineTo(cx + hw - cut, cy - hh + bar); g.lineTo(cx - hw, cy - hh + bar);
+  g.closePath(); g.fill();
   // Low on the sheet: two heavy bars, and a row of marks where a name would stand.
   g.fillStyle = oxide;
   g.fillRect(60, h * 0.8, w - 120, 14);
