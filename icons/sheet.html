@@ -173,12 +173,15 @@ const GALLERY = {
   chladni: [1, 'chladni-1'], walker: 1, fire: 1, rain: 2, tvtree: 2, balloons: 2, morpher: [3, 'morpher-1'], pop: [3, 'pop-1'], neon: 4, glass: [4, 'glass-1'],
   fidget: 5, pendulum: [5, 'pendulum-1'], ferro: [6, 'ferro-1'], pool: 6, kaleido: [7, 'kaleido-1'], soap: [7, 'soap-1'], prism: 8, domino: [8, 'domino-1'], magnet: [9, 'magnet-1'], putty: 9,
   pins: [10, 'pins-1'], scope: 10, galaxy: [11, 'galaxy-1'], bubbles: 12, trails: 13, oilslick: 'oilslick-1', foil: 15, fireworks: 17, sonar: 18,
-  windmap: 19, window: 20, vortex: 24, launch: 31, dijkstra: 'dijkstra-1', spark: 'spark-16', washline: 'washline-1', cauldron: 'cauldron-1',
+  windmap: 19, window: 20, vortex: 24, launch: 31, dijkstra: 'dijkstra-1', spark: 'spark-16', washline: 'washline-1', cauldron: 'cauldron-3',
   meshball: 'meshball-1', washer: 'washer-2', ladder: 'ladder-1', windtunnel: 'windtunnel-1', schlieren: 'schlieren-1',
   lichtenberg: 'lichtenberg-2', steelwool: 'steelwool-1', lanterns: 'lanterns-1', tornado: 'tornado-3', drone: 'drone-1',
   terrarium: 'terrarium-1', wires: 'wires-1', subway: 'subway-1', bowl: 'bowl-1', marble: 'marble-1', plasma: 'plasma-1', snow: 'snow-1', postcard: 'postcard-2', rupert: 'rupert-2',
   windfarm: 'windfarm-1', harmono: 'harmono-1', carwash: 'carwash-2', rainstick: 'rainstick-1',
   calmjar: 'calmjar-1',
+  beer: 'beer-1',
+  broodsnijder: 'broodsnijder-1',
+  flarestack: ['flarestack-1', 'flarestack-2', 'flarestack-3'],
   deepvent: 'vent-1',
   spillway: 'spillway-1',
   aquarium: 'aquarium-1',
@@ -242,8 +245,8 @@ const GALLERY = {
   eventhorizon: 'eventhorizon-1',
   dichroic: 'dichroic-1',
   rosewindow: 'rosewindow-1',
-  solarloop: 'solarloop-1',
-  fruit: 'kiwi-1',
+  starchart: ['solarloop-1', 'solarloop-2', 'solarloop-3', 'solarloop-4'],
+  fruit: ['kiwi-1', 'fruit-1'],
   icebreach: 'icebreach-1',
   interchange: 'interchange-1',
   humpyard: 'humpyard-1',
@@ -364,7 +367,7 @@ const slug = s => s.toLowerCase().replace(/\W+/g, '-');
 
 // The menu gives the toy list and the Current icons.
 // It loads off screen at full width first, because its script fits each icon.
-const menuFrame = Object.assign(document.createElement('iframe'), { src: '../index.html?lab', title: 'Current menu icons', id: 'live' });
+const menuFrame = Object.assign(document.createElement('iframe'), { src: '../index.html?raw', title: 'Current menu icons', id: 'live' });
 $('rows').append(menuFrame);
 await new Promise(r => { menuFrame.addEventListener('load', r, { once: true }); setTimeout(r, 6000); });
 // A slow server can hold the menu past that wait; the sheet waits for its tiles.
@@ -410,7 +413,7 @@ const hist = id => (past[id]?.length ? `<section class="row old" data-toy="${id}
     <div class="none"></div>
     <p class="rl"><b>Menu, earlier</b> · ${past[id].length} tile${past[id].length > 1 ? 's' : ''} the menu had, newest first</p>
     <div class="alts"><div class="past">${past[id].map((t, i) => [t, i + 1]).reverse().map(([t, n]) => `<div data-key="${id}-menu${n}@menu" tabindex="0" role="button" aria-label="${nameOf(id)}, menu tile ${n}, ${span(t)}">
-      <span class="still"><img src="${t.file}" alt="" width="128" height="128" loading="lazy" decoding="async">${t.page ? `<iframe src="${t.page}?lab#${t.id || id}" title="${nameOf(id)}, menu tile ${n}" loading="lazy" tabindex="-1" scrolling="no"></iframe>` : ''}</span>
+      <span class="still"><img src="${t.file}" alt="" width="128" height="128" loading="lazy" decoding="async">${t.page ? `<iframe data-src="${t.page}?lab&tile=${encodeURIComponent(t.id || id)}" title="${nameOf(id)}, menu tile ${n}" tabindex="-1" scrolling="no"></iframe>` : ''}</span>
       <p><b>Menu ${n}</b> · ${span(t)}</p>
     </div>`).join('')}</div></div>
   </section>` : '');
@@ -807,6 +810,7 @@ async function mountAll(sec) {
   frame.classList.remove('wait');
   fitAll();
   place();
+  galFar.observe(sec);
 }
 // Two galleries load at a time; the local server drops large bursts.
 const queue = [];
@@ -817,6 +821,22 @@ const pump = async () => {
   while (queue.length) await mount(queue.shift()).catch(() => {});
   busy--;
 };
+// Far off, a gallery frame goes back to its slot; near again, it mounts again.
+// Its box keeps its height, so the page does not jump.
+const galFar = new IntersectionObserver(es => {
+  for (const e of es) {
+    if (e.isIntersecting) continue;
+    const sec = e.target, alts = sec.querySelector('.alts'), f = alts.querySelector(':scope > iframe:not(.wait)');
+    if (!f) continue;
+    galFar.unobserve(sec);
+    alts.style.minHeight = `${f.offsetHeight}px`;
+    const i = docs.indexOf(f.contentDocument);
+    if (i >= 0) docs.splice(i, 1);
+    f.remove();
+    alts.insertAdjacentHTML('afterbegin', `<div class="slot load">${sec.dataset.round}</div>`);
+    near.observe(sec);
+  }
+}, { rootMargin: '2400px 0px' });
 const near = new IntersectionObserver(es => {
   for (const e of es) {
     if (!e.isIntersecting) continue;
@@ -844,7 +864,43 @@ const wirePast = f => {
     f.dataset.ready = '1';
   }, 100);
 };
-for (const f of document.querySelectorAll('.past iframe')) f.addEventListener('load', () => wirePast(f), { once: true });
+// Earlier menu tiles load near the view, three at a time, and unload far off.
+// All of them at once ran the browser out of resources.
+const loads = [];
+let loading = 0;
+const nextLoad = () => {
+  while (loading < 3 && loads.length) {
+    const f = loads.shift();
+    if (!f.isConnected || f.getAttribute('src')) continue;
+    loading++;
+    let done = false;
+    const free = () => { if (done) return; done = true; loading--; nextLoad(); };
+    f.addEventListener('load', () => { free(); wirePast(f); }, { once: true });
+    setTimeout(free, 8000);
+    f.src = f.dataset.src;
+  }
+};
+const pastNear = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting && !e.target.getAttribute('src') && !loads.includes(e.target)) loads.push(e.target);
+  nextLoad();
+}, { rootMargin: '800px 0px' });
+// Far off, a tile goes back to its still.
+const pastFar = new IntersectionObserver(es => {
+  for (const e of es) {
+    if (e.isIntersecting) continue;
+    const f = e.target, i = loads.indexOf(f);
+    if (i >= 0) loads.splice(i, 1);
+    if (!f.getAttribute('src')) continue;
+    const fresh = f.cloneNode(false);
+    fresh.removeAttribute('src');
+    delete fresh.dataset.ready;
+    f.parentElement.classList.remove('live');
+    f.replaceWith(fresh);
+    watchPast(fresh);
+  }
+}, { rootMargin: '2400px 0px' });
+const watchPast = f => { pastNear.observe(f); pastFar.observe(f); };
+document.querySelectorAll('.past iframe').forEach(watchPast);
 goLive();
 layout();
 paint();

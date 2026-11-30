@@ -20,13 +20,20 @@ Code every toy uses. A change here reaches every page.
 | `fire.js` | Fire and smoke (three.js 0.186.1, WebGPU, TSL). It imports nothing; the toy passes the namespaces. Fire is the reference. |
 | `wetglass.js`, `water.js`, `precip.js`, `sky.js`, `flare.js`, `glow.js`, `grade.js`, `output.js`, `weather.js`, `detail.js` | Shader bundles. Each has a card in `fxlab/`. Glass effects stay one group. |
 | `precipfield.js` | Rain and snow as particles in the world, lit by lamps: streaks, blur discs, the forward lobe. Each toy keeps its crowds, lights and depth test. Whiteout is the reference; no `fxlab/` card. |
+| `sunmoon.js` | Where the sun and the moon stand for a date and a place: directions, the moon's phase, lit share, distance and tilt, risings and settings. It imports nothing. `tests/sunmoon.test.mjs` checks it against almanac values. Tarp wrap is the test bed; no toy uses it yet. |
+| `atmosphere.js` | The sky from the ground by physics, on `air.js`: Rayleigh, Mie and ozone, lit by the sun and by the moon at its phase; the two discs; a city-glow term; the same sky on the CPU for lights and exposure. Paste `AIR` before `ATMOSPHERE`. `tests/atmosphere.test.mjs` checks the CPU side. Tarp wrap is the test bed; no toy uses it yet. |
+| `tarp.js` | A site tarp on a scaffold in GLSL: `TARP_WIND` (the wall wind, a bay's belly; vertex-safe) and `TARP` (lamp light through the sheet, tube bars, grime, seams, scrim, the outside light). It declares no uniforms. Each toy keeps its sim, lamps and geometry. Tarp wrap is the reference; no `fxlab/` card. |
 | `clouds.js` | Cloud light: the two-lobe phase and light shafts under clouds. The look is common; each toy gives its occlusion source. Railgun is the reference; no `fxlab/` card. |
-| `intro.js`, `intro.css` | The intro. Signal ships (`DEFAULT_VARIETY`). |
+| `megacity/` | Megacity Procedural (three.js 0.170): a city of real 3D buildings on a street grid, built from code. `city.js` is the door: `makeMegacity(U, keep, options)` returns a group, its uniforms and `update(t)`. Under it: the model kinds (`models.js` cranes and towers, `midrises.js`, `giants.js`, `lowrises.js`, `works.js`, `rigs.js`, `vehicles.js`, `atmos.js`), their kit (`parts.js`), the merger, the three LODs and the city shader (`protos.js`), the street grid (`roads.js`). Every model is under construction, repair or demolition. Tarp wrap is the reference: its bench is `tarpwrap/lab.html`, its own choices are in `tarpwrap/city.js`. The prop emitters in `atmos.js` are low quality and off in Tarp wrap. No `fxlab/` card. |
+| `devrows.js` | Dev rows for shared modules: one group per module (Glow, Grade, Output, Flare, Daytime, Clouds, Smoke, Precip, Sky, Water), the same ids, labels and ranges in every toy. `moduleRows()` builds them, `readRows()` reads restored values. `fxlab/bench.js` reads the same table. Wires is the reference. |
+| `intro.js`, `intro.css` | The intro. Signal ships (`DEFAULT_VARIETY`); Punch, in Signal's look, plays one time in ten (`RARE`); `?intro=<variety>` forces one. It shows the toy's access flags and Best with sound (`access.js`), tech tags in the bottom-left corner, and places the block with `placeBlock()`. It is also the preloader: the load line, and the load note above it (`loadNote`, fed by `buildSteps(n, notes)`). |
+| `access.js` | Access glyphs, flags and tech tags, from each toy's `access` and `tech` in `toys.json`. The intro and the workbenches use it. |
 | `loadwatch.js` | Load watch for heavy toys: a visible, stored load step. A load that died shows on the next open. Opt-in per toy. |
-| `menu/` | The Clock. Rules: `docs/menu.md`. |
+| `menu/` | Signal Dial (`dial.js`, `dial.css`), the live main menu. Legacy Clock files (`clock.js`, `clock.css`, `tube.js`, `mesh.js`) are parked. Rules: `docs/menu.md`. |
 | `series/shots.js` | Series shots and `shotIcon()`. |
 | `fonts/` | Gabarito, B612, Iosevka Term Slab. A page off the shell links `fonts/fonts.css`. |
 | `stills/`, `loops/` | Tube pictures. Rules: `docs/menu.md`. |
+| `cards/` | Share cards, one og:image per main-shelf toy, 1200 x 630 JPEG. `tools/sharecards.mjs` writes them from `accesslab/share-card.js`; never edit one by hand. Each toy page points at its card through `tools/ogtags.mjs`. |
 
 ## Code
 

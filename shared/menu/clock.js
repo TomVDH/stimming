@@ -40,7 +40,7 @@ function start() {
   <p class="clock-tag"></p>
 </div>`;
   shelf.after(face);
-  // The Re-roll stands in the clock, low in the middle.
+  // The Re-roll stands under the clock, in the middle.
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'clock-roll', title: 'Re-roll (R)' });
   button.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.8" y="1.8" width="12.4" height="12.4" rx="3"/><circle cx="5.4" cy="5.4" r="1.1"/><circle cx="10.6" cy="10.6" r="1.1"/><circle cx="8" cy="8" r="1.1"/></svg>Re-roll';
   face.append(button);
@@ -340,7 +340,11 @@ function start() {
     const notes = Object.assign(document.createElement('span'), { className: 'clock-notes' });
     const quip = (/** @type {string} */ text) => Object.assign(document.createElement('span'), { className: 'clock-note', textContent: text });
     notes.append(quip('some of these are very wonky and may suffer from *ss performance'));
-    if (note) notes.append(Object.assign(document.createElement('span'), { className: 'clock-dash', textContent: '\u2014', ariaHidden: 'true' }), quip(note.toLowerCase()));
+    const dash = () => Object.assign(document.createElement('span'), { className: 'clock-dash', textContent: '\u2014', ariaHidden: 'true' });
+    if (note) notes.append(dash(), quip(note.toLowerCase()));
+    // The Credits link ends the row; the Clock shows no other links.
+    const credits = credit.querySelector('.credits-link');
+    if (credits) { credits.className = 'clock-note clock-credits'; notes.append(dash(), credits); }
     sig.after(notes);
     credit.setAttribute('data-inline', '');
     // The glow is a small shader; without WebGL2 the footer keeps its CSS glow.

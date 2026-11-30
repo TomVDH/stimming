@@ -1,0 +1,89 @@
+{
+  "names": {
+    "Bruxelles-Nord - Brussel-Noord": "Brussel-Noord",
+    "Bruxelles-Central - Brussel-Centraal": "Brussel-Centraal",
+    "Bruxelles-Midi - Brussel-Zuid": "Brussel-Zuid"
+  },
+  "terminus": "Schiphol Airport",
+  "end": "Brussel-Zuid",
+  "start": 2200,
+  "major": [
+    "Rotterdam Centraal",
+    "Antwerpen-Centraal",
+    "Brussel-Noord",
+    "Brussel-Centraal"
+  ],
+  "halts": [
+    "Noorderkempen"
+  ],
+  "stops": {
+    "major": 1,
+    "halt": 0,
+    "other": 0
+  },
+  "stretches": [
+    [
+      "Schiphol Airport",
+      -2000
+    ],
+    [
+      "Schiphol Airport",
+      -1000
+    ],
+    [
+      "Bruxelles-Midi - Brussel-Zuid",
+      5000
+    ],
+    [
+      "Bruxelles-Midi - Brussel-Zuid",
+      6000
+    ]
+  ],
+  "city": {
+    "from": -2000,
+    "to": 3000,
+    "lights": 3000,
+    "reach": 2500
+  },
+  "sectors": [
+    [
+      null,
+      0.6,
+      "warm",
+      0.2
+    ]
+  ],
+  "motorway": [
+    105000,
+    140000
+  ],
+  "motorwayLit": [
+    [
+      12500,
+      25000
+    ],
+    [
+      97500,
+      105000
+    ]
+  ],
+  "ferry": null,
+  "farLights": null,
+  "sound": "../trainride/sound/",
+  "walls": true,
+  "gantries": true,
+  "sheds": [
+    "Antwerpen-Centraal"
+  ],
+  "liveries": [
+    [
+      0,
+      "ns"
+    ],
+    [
+      107500,
+      "sncb"
+    ]
+  ],
+  "train": "ns"
+}

@@ -10,14 +10,20 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
 
   | Address | `data-view` | Shows |
   |---|---|---|
-  | `./` | `clock` | The Clock: twelve main-shelf toys on a dial. The default. |
-  | `./?all` | `all` | The whole main shelf. Only this view shows the Series switch, the Lab link and a Clock link. |
-  | `./?lab` | `lab` | The Lab. `lab/` redirects here. |
+  | `./` | `dial` | Signal Dial: twelve main-shelf toys on a dial over an unblurred WebGL2 CRT, with top-left fidget wordmark + OKLCH mesh, top-right Re-roll `[R]` / All Toys, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
+  | `./?all` | `all` | Opens directly into the full-viewport All Toys page (floating dark blurred transparent-gradient header, `All`, horizontal `Series coming soon`, `Lab`, and `×` close). |
+  | `./?lab` | `lab` | Opens directly into the Lab password gate (`celestible`, bare monochrome Signal flashes over crusty CRT grain). `lab/` redirects here. |
+  | `./?raw` | `raw` | Leaves the fallback HTML shelf for local workbenches (`menulab/`). |
 
 - `toys.json` is the list of toys. The menu shows English names only.
-- No JS, a failed load, an error or a script that stalls for 8 s leaves the whole shelf.
+- No JS, a failed load, an error or a script that stalls for 8 s leaves the fallback shelf.
 
-## Clock
+## Signal Dial (live, v1.0)
+
+Files: `shared/menu/dial.css`, `shared/menu/dial.js`. Legacy Clock files (`shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`) are parked and no longer linked from `index.html`.
+When nothing is selected (after load, on Re-roll, after the pointer leaves the dial, or after 15 s of inactivity), the readout and picture smoothly fade to black while gentle CRT grain stays softly alive in the center of the dial.
+
+### Legacy Clock notes (parked)
 
 Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`. `index.html` links only the first two.
 
@@ -25,7 +31,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 - The Clock deals twelve toys from a shuffled line. No toy comes back before every other toy had a turn.
 - The last three hands are kept in `stimming.seen`, across loads. A new line puts their toys last.
 - Trial (Tom, 2026-11-23): `?dial=24` shows a 24-hour face. 24 toys stand at 15° steps, even hours on an outer ring (42%), odd hours on an inner ring (30%). The toys are 14% wide and the middle is smaller. The comet runs between the rings. The phone grid keeps twelve. Capture: `docs/qa/clock/01-dial24.jpg`.
-- Re-roll (key R) shows after 5 s, inside the clock: low in the middle, under the motto, over the six o'clock toy. It scales with the clock. It sends the old dozen back into blur in the comet's order, then runs the comet.
+- Re-roll (key R) shows after 5 s, under the clock, in the middle (Tom, 2026-11-25); the clock leaves room for it. It keeps its font and scales with the clock. It sends the old dozen back into blur in the comet's order, then runs the comet.
 - The Clock has no link to `?all` or `?lab`. Both are flags.
 
 ### Middle
@@ -66,7 +72,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 
 ### Fit
 - In the Clock view the wordmark, tagline, gaps and clock scale with the window height (`--pad`, `--gap`, `--title`, `--tag`, `--clk` in `clock.css`).
-- The clock takes the height that is left after the blocks above and the footer below: at least 200 px, at most 92% of the width and 1200 px. The footer's margin, chip and foot scale with the window height too, so the whole page fits the window. Below 200 px the page scrolls.
+- The Clock row takes `1fr` (`grid-template-rows: auto auto 1fr auto`), so the dial sits vertically centred in the viewport and maximizes the free height between the header and footer: at least 200 px, at most 90% of the width and 1080 px. Below 200 px the page scrolls.
 - The page fills the window: the footer and its glow stand on the bottom edge, with no band under them.
 - A phone in portrait (640 px wide at most) shows the dozen as a grid of three with names, like the whole shelf: no dial, comet, tube or wait dot. A tap opens the toy. The Re-roll stands under the grid and shows at once. On load and on a Re-roll the dozen comes in out of a grainy blur, one toy after another, as the old menu did.
 - Phones, portrait up to 640 px: the dial keeps 24 px clear of each edge. The page never pans sideways.
@@ -75,7 +81,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 ### Footer
 - The glow is `mesh.js` (raw WebGL2 on `shared/gl.js`, 0.4 of its CSS size): slow noise picks from six hues (magenta, violet, cyan, green, amber, red) mixed in OKLab, rising as a low horizon (340 px at most), dimmer at the foot.
 - The pointer stirs and brightens it. It moves for 2.6 s after the last pointer move, then rests on one frame. Reduced motion draws one frame. Without WebGL2 the CSS glow stays.
-- The credit chip sits in the middle. On hover or focus its bands light and "onnøzelaer" rises in under it, letter by letter, out of a blur, in a kept place. Under that, one row of quips in lower-case mono: "some of these are very wonky and may suffer from *ss performance", a faded dash, "made with the help of ai". A phone stacks them and drops the dash.
+- The credit chip sits in the middle. On hover or focus its bands light and "onnøzelaer" rises in under it, letter by letter, out of a blur, in a kept place. Under that, one row of quips in lower-case mono: "some of these are very wonky and may suffer from *ss performance", a faded dash, "made with the help of ai", a faded dash, and a "credits" link to `credits/`. A phone stacks them and drops the dash.
 - The Clock shows no site version. `?all` keeps it.
 - `clock.js` builds the footer from its own markup.
 - Never clip on the root: the body then clips at its 8 px margin and boxes the glow.
@@ -83,7 +89,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 ## Wordmark
 
 - The letters flash the footer's hues left to right: `mark-1` to `mark-8` in `DESIGN.md`. The menu title and `MARK` in `shared/stim.js` hold the same eight values.
-- The wordmark and every heading are B612.
+- The wordmark and the name in the middle of the clock are Iosevka Term Slab (Tom, 2026-11-25); every heading, the tagline, the toy titles and the motto under the name are B612.
 
 ## Loading
 
@@ -100,6 +106,7 @@ Numbers: `docs/plans/loading.md`. The menu opens in stages and never holds for a
 
 ## Stills and loops
 
+- Every promoted icon (Icon tab, 2026-11-25) has a static copy in `shared/tiles/<id>.svg`, for phones and other still uses (Tom). The tile itself shows the live card; until a card is ported, the static copy stands in (the swap bean).
 - Every main-shelf toy has one 512 px WebP still in `shared/stills/`. `tools/stills.mjs` captures them; its header holds the command and the poke per toy.
 - Renew a still when the toy's look changes. A toy that joins the main shelf needs one.
 - A toy listed in `shared/loops/index.json` plays `shared/loops/<id>.mp4` in the tube, only while in hand.

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.14 0.02 50); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarp wrap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<!-- Staged loading: the importmap comes first, then every module downloads in parallel. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="../shared/intro.js">
+<link rel="modulepreload" href="../shared/precipfield.js">
+<link rel="modulepreload" href="../shared/clouds.js">
+<link rel="modulepreload" href="../shared/tarp.js">
+<link rel="modulepreload" href="../shared/smoke.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="./sim.js">
+<link rel="modulepreload" href="./wall.js">
+<link rel="modulepreload" href="./city.js">
+<link rel="modulepreload" href="./facade.js">
+<link rel="modulepreload" href="./block.js">
+<link rel="modulepreload" href="./street.js">
+<style>
+/* Tarp wrap: a condo block in scaffold and tarp, in a night storm. */
+:root { --stage: oklch(0.14 0.02 50); }
+.stage--tarpwrap { background: var(--stage); cursor: grab; }
+.stage--tarpwrap.drag { cursor: grabbing; }
+.stage--tarpwrap canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.9s ease; touch-action: none;
+}
+.stage--tarpwrap canvas.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stage--tarpwrap canvas { transition: none; } }
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Tarp wrap</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--tarpwrap" id="stage" tabindex="0" role="application" aria-label="A condo block at night, wrapped in scaffold and white tarp, in a wind storm. Work lamps glow through the tarp and rain falls through their light. Drag across the tarp to send a gust over it. The arrow keys send a gust too.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Tarp wrap</h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

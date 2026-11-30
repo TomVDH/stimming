@@ -1,0 +1,111 @@
+/* Star catalog: the article, in the star card's language (Tom, 2026-11-24).
+   No box and no edge: white type on the stage, a soft shade behind it, standing in the view's open sky.
+   Two faces (Tom, 2026-11-24): the heading is Iosevka, as in the bar; the body is B612, the Airbus face. */
+.sl-art {
+  --ink: oklch(0.12 0.01 275); --fg: #fff;
+  position: absolute; z-index: 5; left: 6%; top: 50%; width: min(44ch, 88%); max-height: 74%; transform: translateY(-50%);
+  display: flex; flex-direction: column; color: var(--fg);
+  font-family: "B612", sans-serif; line-height: 1.3;
+  /* One fluid base, as the card's: 12 px on a phone, 14 px at 1280, 17 px on a large screen. */
+  font-size: clamp(12px, 0.5rem + 0.36vw + 0.2vh, 17px);
+  text-shadow: 0 1px 2px oklch(0 0 0 / 0.55), 0 0 18px oklch(0 0 0 / 0.4);
+}
+/* The shade: a feathered dark field behind the text, with no edge. */
+.sl-art::before {
+  content: ""; position: absolute; inset: -4em -4.5em; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, oklch(0.06 0.01 275 / 0.62), oklch(0.06 0.01 275 / 0.38) 62%, transparent);
+}
+/* It stands where the view leaves sky (Tom, 2026-11-24). */
+/* The long lens: the open corner under the limb, at the bottom right. */
+.sl-art[data-view="long"] { left: auto; right: 5%; top: auto; bottom: 16%; transform: none; }
+/* The wide view: the sky to the right of the upright limb. */
+.sl-art[data-view="wide"] { left: auto; right: 5%; }
+.sl-art.out { opacity: 0; transition: opacity 0.1s steps(3, end); }
+.sl-art p, .sl-art h2, .sl-art .a-photo { margin: 0; }
+
+.sl-art .a-photo { margin-bottom: 1em; }
+.sl-art .a-photo img { display: block; width: min(17em, 100%, 48vh); aspect-ratio: 16 / 10; object-fit: cover; }
+/* The name takes the star's colour, as the bar's accent (Tom, 2026-11-25). */
+/* !important overrides shared/stim.css's global heading B612 rule. */
+.sl-art .a-name { color: var(--sc-acc, var(--fg)); font-family: "Iosevka Term Slab Nerd Font", "Iosevka Term Slab", ui-monospace, monospace !important; font-size: clamp(24px, min(0.75rem + 2.1vw, 7vh), 52px); font-weight: 800; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; }
+/* The type: wide-tracked B612 capitals. */
+.sl-art .a-type { margin-top: 0.7em; font-size: 0.86em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+/* The Latin name, as the card's. */
+.sl-art .a-latin { margin-top: 0.35em; font-size: 1.07em; font-weight: 400; opacity: 0.86; }
+/* Every fact: a label column in B612 capitals, then the values, as the card's rows. */
+.sl-art .a-facts { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.1em; row-gap: 0.2em; margin-top: 0.6em; }
+.sl-art .a-row { display: contents; }
+.sl-art .a-facts .a-k { align-self: baseline; }
+.sl-art .a-v { font-size: 1em; align-self: baseline; }
+/* The text column scrolls inside itself; its top and foot fade only where more text lies. */
+.sl-art .a-body {
+  --fade-top: 14px; --fade-end: 22px;
+  min-height: 0; overflow-y: auto; margin-top: 4px; padding: 14px 6px 32px 0; scrollbar-width: none; overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-end)), transparent);
+}
+.sl-art .a-body.is-top { --fade-top: 0px; }
+.sl-art .a-body.is-end { --fade-end: 0px; }
+.sl-art .a-body::-webkit-scrollbar { display: none; }
+.sl-art .a-text { margin-top: 0.8em; font-size: max(13px, 1em); font-weight: 400; line-height: 1.6; text-wrap: pretty; }
+/* An inline photo: the column's width, dithered in white until a pointer or focus reaches it (Tom, 2026-11-24). */
+/* A photo always fits the column: it takes the column's width and never more. */
+.sl-art .a-inline { width: 100%; max-width: 100%; box-sizing: border-box; margin: 1em 0 0.2em; outline: none; cursor: zoom-in; }
+.sl-art .a-frame { position: relative; width: 100%; overflow: hidden; }
+.sl-art .a-inline img { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; opacity: 0; transition: opacity 0.1s steps(3, end); }
+/* The page hides every stage canvas until it is on; the dots are on from the start. */
+.sl-art .a-dots { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; image-rendering: pixelated; transition: opacity 0.1s steps(3, end); }
+.sl-art .a-inline:is(:hover, :focus-visible, .is-open) img { opacity: 1; }
+.sl-art .a-inline:is(:hover, :focus-visible, .is-open) .a-dots { opacity: 0; }
+/* Keyboard focus: an ink bar under the photo, never a ring. */
+.sl-art .a-inline:focus-visible .a-frame { box-shadow: 0 3px 0 var(--fg); }
+.sl-art .a-inline figcaption { margin-top: 0.45em; }
+/* B612 labels, as the card's fact labels. */
+.sl-art :is(.a-k, .a-photo figcaption, .a-inline figcaption, .a-hint) { font-family: "B612", sans-serif; font-size: 0.79em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+/* The photo's credit: a faint, quiet note under it (Tom, 2026-11-24). */
+.sl-art :is(.a-photo, .a-inline) figcaption { font-size: max(9px, 0.64em); font-weight: 400; letter-spacing: 0.03em; text-transform: none; opacity: 0.42; }
+.sl-art .a-photo figcaption { margin-top: 0.45em; }
+.sl-art .a-src { display: flex; align-items: baseline; gap: 1.1em; margin-top: 1.1em; font-size: 1em; font-weight: 400; }
+.sl-art .a-k { opacity: 0.62; }
+/* The eggs' section (Tom, 2026-11-25): Iosevka headings, as the name. */
+.sl-art :is(.a-eggs, .a-egg) { margin: 0; font-family: "Iosevka Term Slab Nerd Font", "Iosevka Term Slab", ui-monospace, monospace !important; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
+.sl-art .a-eggs { margin-top: 1.8em; font-size: 1.35em; letter-spacing: 0.02em; color: var(--sc-acc, var(--fg)); }
+.sl-art .a-egg { margin-top: 1.1em; font-size: 1.05em; letter-spacing: 0.04em; }
+/* Each egg: what to do, then what it is, as label and value rows. */
+.sl-art .a-egg-rows { display: grid; grid-template-columns: auto 1fr; gap: 0.35em 1em; margin: 0.7em 0 0; font-size: max(13px, 1em); line-height: 1.5; }
+.sl-art .a-egg-rows dt { padding-top: 0.15em; }
+.sl-art .a-egg-rows dd { margin: 0; }
+.sl-art .a-src a { display: inline-block; position: relative; z-index: 1; padding: 0.15em 0.25em; margin: -0.15em -0.25em; color: inherit; cursor: pointer; text-underline-offset: 3px; }
+.sl-art .a-src a:hover, .sl-art .a-src a:focus-visible { outline: none; color: var(--ink); background: var(--fg); text-decoration: none; text-shadow: none; }
+/* The close hint, as the card's i hint; it is a button. */
+.sl-art .a-hint {
+  align-self: flex-start; margin-top: 1.1em; padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+  opacity: 0.7; text-shadow: inherit;
+}
+.sl-art .a-hint:hover, .sl-art .a-hint:focus-visible { outline: none; opacity: 1; }
+/* The keycap: small and outlined, its letter in white (Tom, 2026-11-25). */
+.sl-art .a-hint kbd {
+  display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin-right: 0.6em; vertical-align: middle;
+  font-family: "Iosevka Term Slab", ui-monospace, monospace; font-weight: 800; font-size: 0.95em; letter-spacing: 0;
+  color: var(--fg); background: none; border: 1px solid currentColor; border-radius: 3px; box-sizing: border-box;
+}
+
+/* A line opens in three film frames, as the card's lines do. */
+.sl-art :is(.a-name, .a-type, .a-latin, .a-facts, .a-text, .a-eggs, .a-egg, .a-egg-rows, .a-src, .a-hint, .a-photo, .a-inline) { clip-path: inset(-0.3em -0.3em -0.3em -0.3em); transition: clip-path 0.1s steps(3, end); }
+.sl-art .is-shut { clip-path: inset(0 100% 0 0); transition: none; }
+/* The flash: the name in a white box with its text cut out, like the intro's title. */
+.sl-art .a-name.is-flash { width: fit-content; padding: 0.06em 0.22em 0.2em; margin: -0.06em -0.22em -0.2em; color: var(--ink); background: var(--fg); text-shadow: none; }
+/* The wipe: a line shows as a white bar for a beat before its text. */
+.sl-art .is-wipe { color: var(--ink); background: var(--fg); box-shadow: 0 0 0 0.18em var(--fg); text-shadow: none; opacity: 1; }
+
+/* A phone: the article stands over the foot of the stage, the full width, above the bar and the time clock. */
+@media (max-width: 640px) {
+  .sl-art, .sl-art[data-view] { left: 7%; right: 7%; top: auto; bottom: 164px; width: auto; max-height: 58%; transform: none; }
+}
+/* A short screen: the article fills the height between the top and the time clock, clear of the monogram. */
+@media (max-height: 480px) {
+  .sl-art { left: max(6%, 84px); }
+  .sl-art, .sl-art[data-view] { top: 12px; bottom: 110px; max-height: none; transform: none; }
+  .sl-art .a-photo img { width: min(17em, 100%, 30vh); }
+}
+@media (prefers-reduced-motion: reduce) { .sl-art, .sl-art * { transition: none; } }

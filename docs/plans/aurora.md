@@ -1,6 +1,6 @@
 # Fjord aurora (`aurora`)
 
-Status: built as a Lab toy, 2026-11-22; waits on Tom's look. Bean: `stimming-fzek`. Idea 18, group C.
+Status: cut (Tom, 2026-11-29); the toy is removed · Bean: `stimming-fzek`
 
 Tom's brief: "MVP at high fidelity, with icons for the lab and intro as well, bar v3". Idea: "A slider sets the solar wind; curtains ripple and reflect in still water."
 

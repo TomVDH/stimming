@@ -18,6 +18,8 @@
 
 A honeycomb sheet of bubble-wrap domes fills the stage. A tap pops one cell, a sweep pops a path, and a held squeeze charges a jumbo cell of seven and bursts it.
 Eighteen materials change the light, the burst, the sound and the feel. Popped cells fill again after a time.
+Each material picks a random colour range suited to its surface.
+Material changes and Shuffle pick a new range; `?kind=` overrides the initial field.
 
 ## Controls
 
@@ -26,7 +28,7 @@ Bar: v3, the Signal bar, over Bar v2 (`pop/index.html:90`, `signal: true`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Material`, stepper, 18 options, default `gloss`; `holo` shows as `Hologram`, `topo` as `Contours` |
+| Top left (choice) | `Material`, 18 options, default `gloss`; Signal opens a hex preview tray; `holo` shows as `Hologram`, `topo` as `Contours` |
 | Bottom left (actions) | `Shuffle` (S) |
 | Bottom right (slider) | None |
 | Key strip (Bar v2) | click pop a bubble; drag pop a line of bubbles; hold burst a big bubble; arrows select a bubble |
@@ -36,6 +38,8 @@ Bar: v3, the Signal bar, over Bar v2 (`pop/index.html:90`, `signal: true`).
 
 The sheet keeps clear of both bars: `bands` (`:771`) reads `ui.cover()`, and `ui.onCover` fits the sheet again.
 A new sheet grows out from the Bar v3 Shuffle button, or from the Bar v2 die and stepper under `?bar=v2`. The rolling die is on the Bar v2 chip only.
+The Signal material tray scrolls horizontally. Arrow keys move between previews; Escape closes it.
+Previews use the dome shader and the palette that the selection will use.
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -76,8 +80,9 @@ Drift: none. Pop field is the reference port for the library set (`AGENTS.md`): 
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 2067 | The page: CSS, markup, one module script |
+| `index.html` | 2204 | The page: CSS, markup, one module script |
 | `legacy.html` | 1944 | The CPU-lit build |
+| `tray.js`, `tray.css` | 81, 27 | Signal material tray and previews |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -86,11 +91,15 @@ Drift: none. Pop field is the reference port for the library set (`AGENTS.md`): 
 |---|---|---|---|
 | 1. Domes | Composer | `domeMat` ×2 (small, jumbo): four instanced layers, flat and swollen | Lights each dome per material |
 | 2. Films | Composer | `filmMat` ×2: one textured quad per popped cell, from a sprite atlas | Draws the popped skin |
-| 3. Bloom | Composer | `UnrealBloomPass` (strength 0.14, radius 0.35, threshold 0.96) | Glow on the hot highlights |
+| 3. Bloom | Composer | `UnrealBloomPass` (strength 0.04, radius 0.35, threshold 0.96) | Faint glow on the hot highlights |
 | 4. Copy | Screen | `ShaderPass(CopyShader)` | Puts the frame on the canvas |
 | 5. 2D layer | 2D canvas | Canvas 2D | Wipe, bits, focus ring |
 
 The camera is orthographic in CSS pixels, y down. Blending is premultiplied over.
+Each material sets its roughness, metalness and reflection strengths in `PBR`.
+The `MAT_COLOURS` table sets the available hue and chroma pairs.
+The dome shader uses GGX, Smith masking and Schlick Fresnel for direct reflections.
+The material patterns, colour ramps and thin-film effects remain stylized.
 
 ### Uniforms: `domeMat` (`:1811`)
 
@@ -99,6 +108,7 @@ The camera is orthographic in CSS pixels, y down. Blending is premultiplied over
 | `uMap` | `sampler2D` | Shape map: hex or flower | `hexTex`, `flowerTex` |
 | `uMat` | `int` | Material index into `MAT_DEFS` | 0 to 17 |
 | `uLight` | `vec3` | The point light; it follows the pointer | |
+| `uPbr` | `vec4` | Roughness, metalness, direct and softbox strengths | Per material |
 | `uR` | `float` | Cell radius, px | From the layout |
 | `uBox` | `float` | Quad box size | |
 | `uBlocks` | `float` | Block size | 15 for disco, else 12 |

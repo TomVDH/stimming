@@ -4,6 +4,7 @@
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
 import { COMMON } from './world.js';
 import { CLOUDS } from '../shared/clouds.js';
+import { TW_DECL, TW_MARCH, CARD_GL } from './twisters.js';
 
 /* ---------- K: Railgun's tiled 3D billow noise (copied from volcano/clouds.js) ---------- */
 const VOL_NOISE = /* glsl */`
@@ -99,13 +100,26 @@ const MARCH_SRC = /* glsl */`#version 300 es
 precision highp float;
 precision highp sampler3D;
 in vec2 vUv;
-out vec4 o;
+layout(location = 0) out vec4 o;
+// The far view's first cloud depth, for the bake.
+layout(location = 1) out vec4 oD;
 uniform sampler2D uMap, uLut;
 uniform sampler3D uVol;
 // The top deck's baked swirls: SWIRL_FS.
 uniform sampler2D uSwirl;
 uniform vec3 uCam, uFwd, uRight, uUp;
 uniform float uT, uTMap, uSteps, uFine, uWin, uSeed;
+// A sub-pixel shift each frame; the history pass builds full detail from it.
+uniform vec2 uJit;
+// The twisters this pass draws, by index: from uTwLo up to uTwHi.
+uniform float uTwLo, uTwHi;
+// uMode 0 marches the whole ray. 1 marches to uNear and reads the baked far view past it.
+// 2 bakes the far view: it marches from uNear on.
+uniform float uMode, uNear;
+uniform samplerCube uFar, uFarD;
+// The old bake and how far the view has faded to the new one: 1 is all new.
+uniform samplerCube uFarO, uFarDO;
+uniform float uFarMix;
 uniform vec4 uFlash[4];
 // Dev tuning: multiple scatter, ambient, bounce, haze reach.
 uniform vec4 uTune;
@@ -169,7 +183,16 @@ float tower(vec3 p, float h, float flo, float cei, float seed, float nb, float c
   float e = r2.y < 0.34 ? abs(2.0 * g - 1.0) : g;
   float rad = k * (1.6 + 2.4 * r.y) * (0.45 + 1.5 * e * e * e) * (0.75 + 0.5 * nb);
   rad *= r2.y < 0.34 ? 1.0 : r2.y < 0.67 ? 1.0 - smoothstep(0.88, 1.0, g) * 0.8 : smoothstep(0.0, 0.15, g);
-  return on * inside * smoothstep(0.0, 1.6 * k, rad - length(p.xz - c));
+  float dl = rad - length(p.xz - c);
+  // The upper void's towers fray at the rim and fade at each end (Tom, 2026-11-24).
+  // The density climbs over most of the radius, so the rim shows no hard edge.
+  if (seed == 3.1) {
+    float g0 = r2.y < 0.67 ? f / len : (f - 1.0 + len) / len;
+    float ends = smoothstep(-0.06, 0.04, g0) * (1.0 - smoothstep(0.86, 1.0, g0));
+    float rim = smoothstep(-0.2 * rad, 0.9 * rad + 1.6 * k, dl + (nb - 0.5) * rad * 0.8);
+    return on * ends * rim * rim;
+  }
+  return on * inside * smoothstep(0.0, 1.6 * k, dl);
 }
 // Thin sheets stacked from bot up, one in each gap km.
 // Each sheet has its own height, thickness and cover; id names it.
@@ -190,11 +213,22 @@ float gyreEye(vec2 xz) { return 1.0 - smoothstep(110.0, 135.0, length(xz - GY_C)
 // soft widens the edge: light through a thick deck spreads into a penumbra.
 float breakAt(vec2 xz, float seed, float soft) {
   vec4 v = textureLod(uVol, vec3(xz / 260.0 + vec2(uT * 0.00004, fract(seed * 0.71)), fract(seed * 0.37)), 0.0);
-  return smoothstep(0.64 - soft, 0.72 + 0.3 * soft, v.a + 0.1 * (v.r - 0.5));
+  // The brown deck under the upper void stays mostly closed (Tom, 2026-11-24).
+  float th = seed == 7.7 ? 0.08 : 0.0;
+  float b = smoothstep(0.64 + th - soft, 0.72 + th + 0.3 * soft, v.a + 0.1 * (v.r - 0.5));
+  // Under the top deck, narrow rifts 2 to 8 km across let shafts in close by.
+  // Two crossed scales hide the noise tile's repeat.
+  if (seed == 3.1) {
+    vec2 xr = vec2(0.8 * xz.x - 0.6 * xz.y, 0.6 * xz.x + 0.8 * xz.y);
+    float w1 = textureLod(uVol, vec3(xz / 37.0 + vec2(uT * 0.0001, 0.29), 0.83), 0.0).a;
+    float w2 = textureLod(uVol, vec3(xr / 53.0 + vec2(0.61, uT * 0.00007), 0.17), 0.0).g;
+    b = max(b, smoothstep(0.74 - soft, 0.8 + 0.3 * soft, w1 * 0.65 + w2 * 0.45));
+  }
+  return b;
 }
 // The void round a height, floor included: its ceiling and its seed. x under -1000 means none.
 vec2 voidOver(float h) {
-  return h > -30.0 && h < 0.0 ? vec2(2.0, 3.1) : h > -70.0 && h < -38.0 ? vec2(-38.0, 7.7)
+  return h > -46.0 && h < 0.0 ? vec2(2.0, 3.1) : h > -70.0 && h < -50.0 ? vec2(-50.0, 7.7)
     : h > -236.0 && h < -158.0 ? vec2(-158.0, 11.3) : h > -366.0 && h < -262.0 ? vec2(-262.0, 5.9)
     : h > -431.0 && h < -385.0 ? vec2(-385.0, 9.4) : vec2(-1e4, 0.0);
 }
@@ -225,6 +259,9 @@ float gyre(vec3 p, float f) {
   return res;
 }
 vec3 deepLight(vec3 upv) { return normalize(upv * 0.75 + normalize(SUN - upv * dot(SUN, upv)) * 0.66); }
+// @seg upper
+${TW_DECL}
+// @end
 // Storm curtains and rare twisters in a void from flo to cei.
 // cu is the share of storm cells with a curtain; tw the share of curtains with a twister.
 // Storms gather where convection does, as the towers do.
@@ -249,7 +286,7 @@ float stormsIn(vec3 p, float h, float flo, float cei, float seed, float cs, floa
     }
     // A twister drops from the rain-free base at the curtain's edge.
     // ?qa view 9 drops a twister at every curtain.
-    if (r2.z > 1.0 - (uDbg > 8.5 ? 1.0 : tw)) {
+    if (r2.z > 1.0 - (uDbg > 8.5 && tw > 0.0 ? 1.0 : tw)) {
       float an = r2.x * 6.2832;
       vec2 tc = c + vec2(cos(an), sin(an) / 1.7) * rc * 1.05;
       // It wanders slowly; the foot trails the top; the rope sways.
@@ -372,17 +409,28 @@ float dens(vec3 p, float lod, float fine, float full) {
       gOpen = clamp(1.0 - (top - h) / 6.0, 0.0, 1.0) * ao;
       // Folds and troughs between the arms go dark; the crests keep the light.
       gFold = clamp(smoothstep(1.5, -6.0, big + 0.6 * rel) * 0.6 + 0.6 * (1.0 - smoothstep(0.2, 0.9, gFace)), 0.0, 1.0);
-      // Thunderheads: a few 90 km cells in the zones punch up to 30 to 38 km.
-      // Cauliflower sides widen upward; the anvil spreads in the top fifth.
+      // Thunderheads: one 90 km cell in fifteen in the zones punches up to 32 to 40 km.
+      // A lumpy tower with a domed top; a thin anvil spreads downwind in the top fifth.
       vec2 tc = floor(p.xz / 90.0);
       vec3 tr = th3(tc + 71.0);
-      if (tr.z > 0.985 - 0.05 * m.r) {
-        float H = 30.0 + 8.0 * tr.x;
+      if (tr.z > 0.965 - 0.05 * m.r) {
+        float H = 32.0 + 8.0 * tr.x;
         float g = clamp(h / H, 0.0, 1.0);
-        float rad = (6.0 + 6.0 * tr.y) * (0.75 + 0.35 * g) * (1.0 + 1.1 * smoothstep(0.82, 0.97, g));
-        float edge = rad * (0.7 + 0.6 * n2.b) - length(p.xz - (tc + 0.2 + 0.6 * tr.xy) * 90.0);
-        float cap = H + 2.0 * (n2.b - 0.5) - h;
+        vec2 tq = p.xz - (tc + 0.2 + 0.6 * tr.xy) * 90.0;
+        float rc = (5.0 + 5.0 * tr.y) * (0.6 + 0.5 * g);
+        float dist = length(tq);
+        // Cauliflower sides: two sizes of lumps bite the tower's edge.
+        float edge = rc * (0.6 + 0.7 * n2.b) + rc * 0.5 * (n1.r - 0.5) - dist;
+        // The overshooting dome: the top falls away from the axis.
+        float kd = dist / (rc * 1.4);
+        float cap = H - 5.0 * kd * kd + 3.0 * (n2.b - 0.5) - h;
         float th = smoothstep(0.0, 0.8 + lod, min(edge, cap * 2.0)) * (0.7 + 0.3 * n1.b);
+        // The anvil: a thin sheet three to five times the tower's width, pushed downwind, ragged at its rim.
+        float ra = rc * (3.0 + 2.0 * tr.x);
+        float ae = ra * (0.55 + 0.7 * n2.r) - length(tq - vec2(0.6, 0.2) * ra * 0.7);
+        float at = min(h - (H * 0.84 - 1.0 * n1.r), H + 1.5 * (n2.b - 0.5) - h);
+        // The anvil's rim frays over several km, so it never reads as a hard disc.
+        th = max(th, smoothstep(0.0, 4.0 + lod, min(ae * 0.5, at * 2.0)) * 0.4 * smoothstep(0.35, 0.75, n2.r + 0.3 * (n1.b - 0.5)));
         if (th > d) {
           d = th;
           gAlb = mix(vec3(0.9, 0.94, 0.92), pal(m.g + 0.1 * (n1.a - 0.5)), 0.45);
@@ -394,35 +442,46 @@ float dens(vec3 p, float lod, float fine, float full) {
       if (full > 0.5 && h > 20.0) {
         vec3 hid;
         // Near the eye the sheets read as veils; far off they stay faint, so the horizon stays clear.
-        float hz = sheets(h, 22.0, 5.5, 0.6, nb, nc.a - 0.05, lod, hid) * mix(0.07, 0.012, smoothstep(0.1, 1.5, lod)) * band(h, 22.0, 40.0, 2.0);
+        float hz = sheets(h, 22.0, 5.5, 0.6, nb, nc.a - 0.05, lod, hid) * mix(0.07, 0.0, smoothstep(0.1, 2.0, lod)) * band(h, 22.0, 40.0, 2.0);
+        // The wind combs each sheet into thin streaks, 60 km long and 3 km wide.
+        hz *= smoothstep(0.45, 0.8, textureLod(uVol, vec3(qr.x / 60.0, h / 9.0, qr.z / 3.0) + vec3(0.13, 0.0, 0.41), 0.0).a);
         if (hz > d) { d = hz; gAlb = mix(pal(0.45), vec3(0.9), 0.5); gOpen = 1.0; }
       }
     } else
     // @end
     // @seg upper
-    if (h > -24.0) {
+    if (h > -40.0) {
       // The upper void: towers stand between the brown floor and the white ceiling.
-      d = tower(p, h, -24.0, 2.0, 3.1, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
+      // It is 42 km tall, the tallest void under the tops (Tom, 2026-11-24).
+      d = tower(p, h, -40.0, 2.0, 3.1, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
       gAlb = mix(pal(0.5 + 0.3 * n1.a), pal(0.1), f);
       gOpen = f;
-      vd = vec4(-24.0, 2.0, 3.1, 0.5);
-      vk = vec4(70.0, 0.12, 0.35, 0.05);
+      // Dust heaps round the twisters' feet, ragged and torn by the noise.
+      if (full > 0.5 && h < -34.0) {
+        // Over a hole in the deck no dust rises.
+        float dh = twDust(p.xz);
+        if (dh > 0.05) dh *= twGround(p.xz);
+        float du = smoothstep(0.0, 1.2, -40.0 + dh * (0.5 + 0.7 * n1.b) - h) * smoothstep(0.3, 0.6, n2.r + 0.25) * 0.8;
+        if (du > d) { d = du; gAlb = mix(pal(0.34), pal(0.6), n1.a); gOpen = 0.4; }
+      }
+      vd = vec4(-40.0, 2.0, 3.1, 0.5);
+      vk = vec4(70.0, 0.0, 0.35, 0.05);
     } else
     // @end
     // @seg brown
-    if (h > -38.0) {
+    if (h > -50.0) {
       // The brown deck: a floor above, a ceiling below, a few breaks.
-      float cov = smoothstep(0.3, 0.48, 1.0 - nc.a + 0.08 * (nb - 0.5));
-      float sh = min(-24.0 + 4.0 * (nb - 0.5) - h, (h + 40.0) * 0.8);
+      float cov = smoothstep(0.18, 0.36, 1.0 - nc.a + 0.08 * (nb - 0.5));
+      float sh = min(-40.0 + 3.0 * (nb - 0.5) - h, (h + 52.0) * 0.8);
       d = smoothstep(0.0, 1.6 + lod, sh) * cov * 0.85 * (1.0 - breakAt(p.xz, 7.7, 0.0));
       gAlb = mix(pal(0.34), pal(0.6), n1.a);
-      gOpen = clamp(1.0 - (-24.0 - h) / 6.0, 0.0, 1.0);
+      gOpen = clamp(1.0 - (-40.0 - h) / 5.0, 0.0, 1.0);
     } else
     // @end
     // @seg mushball
     if (h > -64.0) {
       // The mushball fall: darker towers, and slush hail falling in streaks.
-      d = tower(p, h, -64.0, -38.0, 7.7, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
+      d = tower(p, h, -64.0, -50.0, 7.7, nb, 48.0, 0.5, f) * (0.6 + 0.4 * n1.b);
       gAlb = mix(pal(0.95 + 0.15 * n1.a), pal(0.45), f);
       gOpen = f;
       // The hail falls in patches 50 to 100 km across, at 0.6 km/s.
@@ -432,7 +491,7 @@ float dens(vec3 p, float lod, float fine, float full) {
         float mb = 0.18 * mp * smoothstep(0.62, 0.85, st);
         if (mb > d) { d = mb; gAlb = vec3(0.85, 0.9, 0.95); gOpen = 0.6; }
       }
-      vd = vec4(-64.0, -38.0, 7.7, 0.95);
+      vd = vec4(-64.0, -50.0, 7.7, 0.95);
       vk = vec4(60.0, 0.15, 0.4, 0.45);
     } else
     // @end
@@ -550,6 +609,10 @@ float dens(vec3 p, float lod, float fine, float full) {
       // broad rolls, billows on the skin, ragged scud under it.
       // The lumps come from flat maps, so each keeps its shape through its depth.
       float cb = vd.y - 1.0;
+      // @seg upper
+      // The base sags into a wall cloud round each twister's top, so the flare grows out of it.
+      if (vd.z == 3.1) cb -= twSag(p.xz);
+      // @end
       float sc = 0.0, ex = 0.0;
       if (h > cb - 9.0) {
         vec3 lq = vec3(p.x, 0.0, p.z);
@@ -577,6 +640,19 @@ float dens(vec3 p, float lod, float fine, float full) {
         gBounceC = pal(vd.w);
       }
       float sd = stormsIn(p, h, vd.x, vd.y, vd.z, vk.x, vk.y, vk.z);
+      // @seg upper
+      // Dev mode 3: the upper void's twisters are the ceiling's own cloud, pulled down.
+      if (vd.z == 3.1 && uTwCard > 2.5) {
+        vec4 tw2;
+        float fd2 = ceilFunnel(p, h, n1, n2, tw2);
+        if (fd2 > sd) {
+          sd = fd2; gTw = tw2;
+          // Its own light terms, so none of the ceiling's switch on or off with height.
+          // The floor's light reaches up under the flare, as under the ceiling.
+          gUnder = 0.35 * smoothstep(0.55, 0.95, tw2.z); gDeep = -1.0; gFold = 0.0; gFace = 1.0;
+        }
+      }
+      // @end
       if (sd <= d) gTw = vec4(0.0);
       if (sd > d) {
         d = sd;
@@ -597,17 +673,20 @@ float topDens(vec3 q) {
   float d = smoothstep(0.0, 1.5, top - h) * 0.8;
   vec2 tc = floor(q.xz / 90.0);
   vec3 tr = th3(tc + 71.0);
-  if (tr.z > 0.985 - 0.05 * m.r) {
-    float H = 30.0 + 8.0 * tr.x, g = clamp(h / H, 0.0, 1.0);
-    float rad = (6.0 + 6.0 * tr.y) * (0.75 + 0.35 * g) * (1.0 + 1.1 * smoothstep(0.82, 0.97, g));
-    d = max(d, smoothstep(0.0, 1.5, min(rad - length(q.xz - (tc + 0.2 + 0.6 * tr.xy) * 90.0), (H - h) * 2.0)) * 0.8);
+  if (tr.z > 0.965 - 0.05 * m.r) {
+    float H = 32.0 + 8.0 * tr.x, g = clamp(h / H, 0.0, 1.0);
+    vec2 tq = q.xz - (tc + 0.2 + 0.6 * tr.xy) * 90.0;
+    float rc = (5.0 + 5.0 * tr.y) * (0.6 + 0.5 * g) * 0.95, ra = rc * (3.0 + 2.0 * tr.x);
+    d = max(d, smoothstep(0.0, 1.5, min(rc - length(tq), (H - h) * 2.0)) * 0.8);
+    d = max(d, smoothstep(0.0, 1.5, min(ra * 0.9 - length(tq - vec2(0.6, 0.2) * ra * 0.7), min(h - H * 0.84, H - h) * 2.0)) * 0.45);
   }
   return d;
 }
 // Optical depth toward the light over four growing taps, to 33 km.
 // A low sun needs the reach: a 6 km head throws a 34 km shadow.
-float lightOD(vec3 p, vec3 ld, float lod) {
-  float od = 0.0, st = 1.2;
+// j shifts the taps along the light by up to one step; 0 keeps them fixed.
+float lightOD(vec3 p, vec3 ld, float lod, float j) {
+  float od = 0.0, st = 1.2 * (1.0 + j);
   bool cheap = lod > 0.8 && altOf(p) > 0.0;
   for (int j = 0; j < 4; j++) {
     p += ld * st;
@@ -616,9 +695,25 @@ float lightOD(vec3 p, vec3 ld, float lod) {
   }
   return od;
 }
+// @seg upper
+// The upper void's twisters: baked walls, lit live (twisters.js).
+${CARD_GL}
+${TW_MARCH}
+// A twister layer over the baked far view. fd is the depth where the bake's clouds reach half cover.
+// The twister stays opaque (Tom, 2026-11-24): the haze in front tints it toward the horizon's colour,
+// and behind the bake's clouds only what shows through counts.
+vec4 twFar(vec4 f, float fd, vec4 L, float tL, vec3 hz) {
+  if (tL <= 0.0 || L.a < 1e-3) return f;
+  // The glow of the lit haze in front counts as haze too, so the fade runs faster than the gas alone.
+  float th = exp(-max(tL - uNear, 0.0) * 2.5 / (690.0 * uTune.w));
+  // A twister that enters a cloud fades into it over a few km.
+  float k = L.a * mix(1.0, 1.0 - f.a, smoothstep(fd - 4.0, fd + 4.0, tL));
+  return vec4(mix(f.rgb, mix(hz, L.rgb / L.a, th), k), mix(f.a, 1.0, k));
+}
+// @end
 void main() {
   vec3 ro = uCam;
-  vec2 c = vUv * 2.0 - 1.0;
+  vec2 c = (vUv + uJit) * 2.0 - 1.0;
   vec3 rd = normalize(uFwd + c.x * uRight + c.y * uUp);
   float camH = altOf(ro);
   // The slab of cloud between the top shell and the bottom shell.
@@ -634,19 +729,48 @@ void main() {
   // A ray that the window cuts ends in fog; one that leaves through the top sees the sky.
   bool winEnd = inWin && uWin < t1;
   if (inWin) t1 = min(t1, uWin);
+  float t0a = t0;
+  bool nearOnly = uMode > 0.5 && uMode < 1.5;
+  // @seg upper
+  // The twisters stay live in every mode but the bake, to the ray's full length.
+  float twT = -1.0, twT2 = -1.0;
+  vec4 twC = vec4(0.0), twC2 = vec4(0.0);
+  if (t1 > t0) twC = twisters(ro, rd, t0, t1, twT, twC2, twT2);
+  // @end
+  if (uMode > 1.5) t0 = max(t0, uNear);
+  if (nearOnly && t1 > uNear) { t1 = uNear; winEnd = false; }
+  // The window fog, the deck's far haze and the aerial perspective belong to the far view.
+  bool tail = !nearOnly;
   vec4 res = vec4(0.0);
+  float hitD = 1e4;
   if (t1 > t0) {
     float mu = dot(rd, SUN);
     float ph = clPhase(mu);
-    float t = t0 + (0.3 + 0.006 * t0) * fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5453);
+    // Interleaved gradient noise: an even spread that the history pass settles fast.
+    float t = t0 + (0.3 + 0.006 * t0) * fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 5.588, vec2(0.06711056, 0.00583715))));
     vec3 col = vec3(0.0);
     float T = 1.0, tHit = -1.0;
+    // The bake's depth is where the clouds alone reach half cover, so a thin wisp does not hide a twister.
+    float Tc = 1.0, tHalf = -1.0;
+    // @seg upper
+    // @end
+    // The fog at the window's end, as winEnd adds it.
+    vec4 Lw = lut(camH - 0.15 * min(uWin, 220.0));
+    vec3 fogC = vec3(0.74, 0.8, 0.82) * Lw.rgb * (0.5 + 0.5 * (1.0 - Lw.a));
+    // In a void, what lies near the window's end melts into that fog (Tom, 2026-11-24).
+    // So the far floor draws no hard line against the fog.
+    float fogA = inWin ? 0.4 * uWin : 1e9, fogB = inWin ? uWin : 2e9;
     // sk shrinks the steps after the first hit, so a crisp skin is not stepped over.
     float sk = 1.0;
     bool refined = false;
     int n = int(uSteps);
     for (int i = 0; i < 400; i++) {
       if (i >= n || t > t1 || T < 0.02) break;
+      // @seg upper
+      // The march reaches a twister: it covers what lies behind it.
+      if (twT > 0.0 && t >= twT) { col += T * twC.rgb; T *= 1.0 - twC.a; twT = -1.0; }
+      if (twT2 > 0.0 && t >= twT2) { col += T * twC2.rgb; T *= 1.0 - twC2.a; twT2 = -1.0; }
+      // @end
       vec3 p = ro + rd * t;
       float ds = min(inWin ? 0.3 + grow * t : 0.3 + 0.0075 * t, cap + (0.004 + 0.006 * vw) * t) * sk;
       sk = min(1.0, sk * 1.3);
@@ -679,7 +803,10 @@ void main() {
         if (deep > 0.0) ld = normalize(mix(ld, upv, smoothstep(1.5, 4.0, deep)));
         // Fire's smoke: Beer, multiple scatter, powder, a shadow ambient.
         // Far clouds in the decks take a mean depth; far ones seen from above take none.
-        float tau = SIG * (lod < 2.5 ? lightOD(p, ld, lod) : inWin ? 3.0 : 0.0);
+        // A funnel's smooth wall shows the taps as bands where the ceiling enters each one.
+        // Its taps shift per pixel, and the frame history blends them smooth.
+        float lj = tw.w > 0.5 ? fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 7.31, vec2(0.06711056, 0.00583715)))) : 0.0;
+        float tau = SIG * (lod < 2.5 ? lightOD(p, ld, lod, lj) : inWin ? 3.0 : 0.0);
         float beer = exp(-tau);
         // The multiple-scatter term carries the light into the cloud, so thin parts glow.
         float lit = beer + uTune.x * exp(-0.22 * tau);
@@ -718,6 +845,20 @@ void main() {
           float tl = (exp(-tod) + 0.3 * exp(-tod * 0.4) + 0.05 * exp(-tod * 0.16)) / 1.35;
           vec3 amb = (sky + bounce + diffuse * 0.3) * vec3(0.7, 0.85, 1.2) * (0.3 + 0.55 * tw.z) * exp(-max(0.0, 1.0 - tw.y) * 1.6);
           Lc = alb * ((sun + diffuse) * tl * 1.8 + amb * 1.5);
+          // @seg upper
+          // Ceiling funnels are backlit and side-lit (Tom, 2026-11-24): the thin outer wall glows
+          // toward the light behind them, the side to the light lifts, and the body is brighter.
+          if (tw.w > 1.5) {
+            vec3 lb = normalize(normalize(vec3(rd.x, 0.0, rd.z) + 1e-5) + vec3(0.0, 0.35, 0.0));
+            float back = min(clPhase(dot(rd, lb)), 4.0);
+            // The rim is where the view grazes the wall: the silhouette, not the face.
+            float fa = (tw.w - 2.0) * 6.2831853;
+            float graze = 1.0 - abs(dot(vec2(cos(fa), sin(fa)), normalize(rd.xz + 1e-5)));
+            float rim = smoothstep(0.4, 1.0, tw.y) * graze * graze;
+            vec3 lv = L.rgb * mix(1.0, 0.85, L.a) * uTune.y;
+            Lc = Lc * mix(1.0, 1.2, uRimK) + alb * lv * (rim * back * 1.6 + rim * (0.5 + 0.5 * tw.x) * 0.6 + 0.15 * (0.5 + 0.5 * tw.x)) * uRimK;
+          }
+          // @end
         }
         // Shade in the folds takes a bruised violet, never a grey wash.
         Lc *= mix(vec3(1.0), vec3(0.88, 0.8, 1.1), fold * (1.0 - clamp(lit, 0.0, 1.0)) * 0.8);
@@ -732,22 +873,32 @@ void main() {
           float d2 = dot(fq, fq);
           Lc += FLASH_C * f.w * (1.8 * exp(-d2 / 60.0) + 0.5 * exp(-sqrt(d2) / 14.0));
         }
+        Lc = mix(Lc, fogC, smoothstep(fogA, fogB, t) * vw);
         float di = min(ds, 4.0 + 0.004 * t);
         float a = 1.0 - exp(-SIG * dn * di);
         col += T * Lc * a;
         T *= 1.0 - a;
+        Tc *= 1.0 - a;
+        if (tHalf < 0.0 && Tc < 0.5) tHalf = t;
       }
       // Clear gas between the clouds: a thin haze that thickens with depth.
       if (inWin && dn <= 0.003) {
         float hg = altOf(p);
         // The voids stay clear to the horizon; the gaps between sheets stay fairly clear.
         // Over the tops the air clears, so the deck runs to its far horizon.
-        float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 300.0 * band(hg, -24.0, 0.0, 3.0) + 300.0 * band(hg, -64.0, -38.0, 3.0)
+        float mfp = mix(45.0, 170.0, smoothstep(-90.0, 0.0, hg)) + 700.0 * smoothstep(16.0, 34.0, hg) + 520.0 * band(hg, -40.0, 0.0, 3.0) + 300.0 * band(hg, -64.0, -50.0, 3.0)
           + 500.0 * band(hg, -230.0, -158.0, 6.0) + 700.0 * band(hg, -360.0, -262.0, 6.0)
           + 60.0 * band(hg, -140.0, -92.0, 6.0) + 60.0 * band(hg, -470.0, -425.0, 6.0) + 300.0 * band(hg, -425.0, -385.0, 3.0) + 40.0 * step(hg, -500.0);
         float sg = 1.0 / (mfp * uTune.w);
-        float ag = 1.0 - exp(-sg * ds * 1.6);
         vec3 gs = lut(hg).rgb * vec3(0.38, 0.42, 0.44);
+        // Under the top deck: white haze near the eye, the void's green bleeding in far off.
+        float nearK = 1.0 - smoothstep(8.0, 110.0, t);
+        if (hg > -42.0 && hg < 0.0) {
+          float lw = dot(lut(hg).rgb, vec3(0.3, 0.5, 0.2));
+          sg += nearK * nearK / (420.0 * uTune.w);
+          gs = mix(lut(hg).rgb * vec3(0.36, 0.72, 0.5), vec3(lw * 0.66), nearK * nearK);
+        }
+        float ag = 1.0 - exp(-sg * ds * 1.6);
         // God rays: in a void the gas glows where light falls through a break.
         // The shafts glow most when the eye looks toward the light.
         vec2 vo = voidOver(hg);
@@ -755,9 +906,25 @@ void main() {
           vec3 upg = normalize(p - PC);
           vec3 lg = deepLight(upg);
           float sh = shaftAt(p, hg, lg, upg, vo);
-          gs = gs * 0.55 + lut(vo.x + 6.0).rgb * sh * mix(1.0, clPhase(dot(rd, lg)), 0.8) * 4.0 * uRays;
+          float phS = mix(1.0, clPhase(dot(rd, lg)), 0.8);
+          if (vo.y != 3.1) gs = gs * 0.55 + lut(vo.x + 6.0).rgb * sh * phS * 4.0 * uRays;
+          else {
+            // Under the top deck the shafts stand out on their own, near and far.
+            // Each tapers as it falls: its soft edge tightens and it fades toward the floor.
+            float fall = clamp((vo.x - hg) / 42.0, 0.0, 1.0);
+            float shT = pow(sh, 1.0 + 3.0 * fall);
+            // Not the void's green: pearl under the ceiling, then rose-violet or ice blue by place.
+            float hue = textureLod(uVol, vec3(p.xz / 340.0, 0.47), 0.0).b;
+            vec3 rc = mix(vec3(1.0, 0.88, 0.72), mix(vec3(0.86, 0.62, 1.0), vec3(0.55, 0.84, 1.0), smoothstep(0.35, 0.65, hue)), smoothstep(0.05, 0.7, fall));
+            float lum = dot(lut(vo.x + 6.0).rgb, vec3(0.3, 0.5, 0.2));
+            // Far off, the shafts take the void's green too.
+            rc = mix(rc, normalize(lut(hg).rgb * vec3(0.36, 0.72, 0.5)) * 1.5, smoothstep(60.0, 420.0, t) * 0.75);
+            col += T * rc * lum * shT * phS * min(ds, 6.0) * 0.02 * uRays * (1.0 - 0.7 * fall);
+            // The haze glows in the light: pale near the eye, green far off.
+            gs = gs * 0.55 + mix(lut(vo.x + 6.0).rgb, vec3(lum * 1.3), 0.1 + 0.6 * nearK) * sh * phS * 4.0 * uRays;
+          }
         }
-        col += T * gs * ag;
+        col += T * mix(gs, fogC, smoothstep(fogA, fogB, t) * vw) * ag;
         // @seg nest
         // In the lightning nest the bolts show: a jagged channel floor to ceiling, and its glow.
         float nk = band(hg, -425.0, -385.0, 2.0);
@@ -774,6 +941,14 @@ void main() {
       }
       t += ds * (dn > 0.003 ? 1.0 : 1.6);
     }
+    // @seg upper
+    // Layers past the march's end go on in depth order; past the near reach they go over the bake.
+    if (!nearOnly) {
+      if (twT2 > 0.0 && twT2 < twT) { col += T * twC2.rgb; T *= 1.0 - twC2.a; twT2 = -1.0; }
+      if (twT > 0.0) { col += T * twC.rgb; T *= 1.0 - twC.a; twT = -1.0; }
+      if (twT2 > 0.0) { col += T * twC2.rgb; T *= 1.0 - twC2.a; twT2 = -1.0; }
+    }
+    // @end
     // Inside the decks, the medium past the window is fog of the same light.
     if (winEnd && t >= t1 - 0.01 && T > 0.02) {
       vec4 L = lut(camH - 0.15 * min(uWin, 220.0));
@@ -785,20 +960,42 @@ void main() {
     vec3 oc = ro - PC;
     float bq = dot(oc, rd);
     float hMin = (bq < 0.0 ? length(oc - rd * bq) : length(oc)) - R;
-    if (!inWin && T > 0.02 && hMin < 22.0 && ((hB.x < hB.y && hB.x > 0.0) || t < t1 - 1.0)) {
+    if (tail && !inWin && T > 0.02 && hMin < 22.0 && ((hB.x < hB.y && hB.x > 0.0) || t < t1 - 1.0)) {
       if (tHit < 0.0) tHit = t1;
       col += T * vec3(0.34, 0.58, 0.6) * 0.62;
       T = 0.0;
     }
     float al = 1.0 - T;
-    // Haze over the deck seen from above.
-    if (!inWin && tHit > 0.0) {
-      float hz = 1.0 - exp(-(tHit - t0) / 2600.0);
-      col = mix(col, vec3(0.3, 0.55, 0.6) * 0.6 * al, hz * 0.45);
+    // Aerial perspective over the deck: far bands fade into the limb's teal, brightest toward the sun.
+    // The colour matches the sky's limb haze in sky.js, so the far deck melts into the horizon.
+    if (tail && !inWin && tHit > 0.0) {
+      float hz = 1.0 - exp(-(tHit - t0a) / 1100.0);
+      vec3 hzC = vec3(0.38, 0.66, 0.68) * 0.5 * (0.7 + 0.5 * min(clPhase(dot(rd, SUN)), 3.0));
+      col = mix(col, hzC * al, hz * 0.85);
     }
     res = vec4(col, al);
+    if (tHit > 0.0) hitD = tHit;
+    if (uMode > 1.5) hitD = tHalf > 0.0 ? tHalf : 1e4;
+    // ?qa view 6: red the cover, green a hit, blue what passes.
+    if (uDbg > 5.5 && uDbg < 6.5) res = vec4(al * 0.3, tHit > 0.0 ? 0.3 : 0.0, T * 0.3, 1.0);
+  }
+  // Past the near reach, the baked far view.
+  if (nearOnly) {
+    vec4 far = texture(uFar, rd);
+    if (uFarMix < 0.999) far = mix(texture(uFarO, rd), far, uFarMix);
+    // @seg upper
+    // Twisters past the near reach go over the bake, the farther first.
+    float fd = texture(uFarD, rd).r;
+    if (uFarMix < 0.999) fd = mix(texture(uFarDO, rd).r, fd, uFarMix);
+    // The horizon's colour in this bearing: what the haze turns a far twister to.
+    vec3 hz = texture(uFar, normalize(vec3(rd.x, 0.02, rd.z))).rgb;
+    far = twFar(far, fd, twC2, twT2, hz);
+    far = twFar(far, fd, twC, twT, hz);
+    // @end
+    res = vec4(res.rgb + (1.0 - res.a) * far.rgb, res.a + (1.0 - res.a) * far.a);
   }
   o = res;
+  oD = vec4(hitD, 0.0, 0.0, 1.0);
 }`;
 
 // The march in four zone programs, so each links fast and the others link in the background.

@@ -1,0 +1,11 @@
+/* Sorting: the algorithm previews on the shared Bar v3 tray (shared/signal-tray.css).
+   Each preview is a flipbook of seven frames; it plays under the pointer or in focus. */
+.sort-algo-well { position: relative; }
+.sort-algo-frame { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.sort-algo-frame:first-child { opacity: 1; }
+.sgt-tile:is(:hover, :focus-visible) .sort-algo-frame {
+  animation: sort-algo-frames 4.2s steps(1, end) infinite;
+  animation-delay: calc(var(--frame) * -.6s);
+}
+@keyframes sort-algo-frames { 0% { opacity: 1; } 14.2857%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sgt-tile .sort-algo-frame { animation: none !important; } }

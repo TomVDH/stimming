@@ -317,6 +317,8 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   // The groups' pictures: far and near, each behind and in front.
   const out = { far: [null, null], near: [null, null] };
+  // A group with no vehicle this frame reads as the blank: no clear, no target.
+  const has = { far: false, near: false };
   let ms = null, w0 = 0, h0 = 0;
   const blank = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, blank);
@@ -411,6 +413,8 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
     if (!st.ready) return;
     const n = traf.u.length / 4, kinds = Array.from({ length: n }, (_, i) => Math.round(traf.u[i * 4 + 3]));
     const live = kinds.map((_, i) => traf.uB[i * 4] > 0);
+    // With no live vehicle the targets are not made, cleared or read.
+    if (!live.some(Boolean)) { has.far = has.near = false; return; }
     const spin = seed => simT * 9 + seed * 6;
     if (w !== w0 || h !== h0) {
       free(gl, ms); for (const g of ['far', 'near']) out[g].forEach(t => free(gl, t));
@@ -446,13 +450,11 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
     sceneUniforms(set.body, w, h);
     sceneUniforms(set.gnd, w, h);
     gl.viewport(0, 0, w, h);
-    // Each live vehicle's group, as inGroup() decides it; a group with none only clears.
+    // Each live vehicle's group, as inGroup() decides it; a group with none reads as the blank.
     const yaw = uniforms.uYaw(), zs = kinds.map((_, i) => -(traf.u[i * 4] * Math.sin(yaw) + traf.u[i * 4 + 1] * Math.cos(yaw)));
     for (const [g, far] of [['far', true], ['near', false]]) {
-      if (!zs.some((z, i) => live[i] && z >= 0.3 && (z > 60) === far)) {
-        for (const t of out[g]) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
-        continue;
-      }
+      has[g] = zs.some((z, i) => live[i] && z >= 0.3 && (z > 60) === far);
+      if (!has[g]) continue;
       for (let share = 0; share < 2; share++) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, ms.fb);
         gl.clearColor(0, 0, 0, 0);
@@ -523,8 +525,8 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
   return {
     st, draw,
     /** The group's picture: far or near, behind (0) or in front (1). @param {'far' | 'near'} g @param {0 | 1} share */
-    // Until the first draw, a clear picture.
+    // With no vehicle in the group, a clear picture.
     // An unbound texture reads as opaque black.
-    tex: (g, share) => (out[g][share] ? out[g][share].tex : blank),
+    tex: (g, share) => (has[g] && out[g][share] ? out[g][share].tex : blank),
   };
 }

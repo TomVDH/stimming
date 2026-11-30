@@ -203,9 +203,10 @@ uniform float uRim;
 #ifdef TUBE
 // The tube's own knobs: band strength, band count, and the stretch up the tube.
 uniform float uTbBands, uTbCount, uTbStretch;
-// Dev's God rays: the strength of the sun's shafts in the haze, 0 to 1.
-uniform float uGod;
 #endif
+// Dev's God rays: the strength of the sun's shafts in the haze, 0 to 1.
+// Both funnels' post step reads it.
+uniform float uGod;
 // The scene's own uniforms, the same values as the scene pass.
 uniform vec3 uSun, uSunCol, uAmb, uZen, uMid, uBand, uAnti;
 uniform float uFoc, uHz, uYaw, uStorm, uT;

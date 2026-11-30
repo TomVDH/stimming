@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<style>html { background: oklch(0.07 0.01 40); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Soup cauldron (three.js build)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="./tray.css">
+<style>
+/* The three.js build of Soup cauldron, grown here until it replaces index.html. */
+:root { --stage: oklch(0.07 0.01 40); }
+.stage--cauldron canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.stage--cauldron { cursor: grab; }
+/* Tray portraits: a strip of 49 frames; the middle frame faces front. It turns under the pointer. */
+.pot-portrait { display: grid; place-items: center; }
+.pot-portrait > svg { width: 100%; height: 100%; }
+.pot-portrait.baked { background-size: 4900% 100%; background-position: 50% 0; background-repeat: no-repeat; }
+.sgt-tile:is(:hover, :focus-visible) .pot-portrait.baked { animation: pot-portrait-turn 3.2s linear infinite; }
+@keyframes pot-portrait-turn {
+  0% { background-position: 50% 0; animation-timing-function: steps(24); }
+  25% { background-position: 100% 0; animation-timing-function: steps(48); }
+  75% { background-position: 0% 0; animation-timing-function: steps(24); }
+  100% { background-position: 50% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sgt-tile .pot-portrait { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <div class="stage stage--cauldron" id="stage" tabindex="0" role="application" aria-label="A pot of soup on a fire.">
+      <canvas id="view"></canvas>
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGPU or WebGL 2 with float targets.</p>
+    </div>
+  </main>
+</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<script type="module" src="./dist/main.js"></script>
+</body>
+</html>

@@ -1,13 +1,24 @@
 # Toy annex
 
-Status: active · Bean: `stimming-465y`
+Status: active · Bean: `stimming-z0il`
 
 The annex is the page under a toy's stage. It replaces the parked `section.about`.
-Lab: `annexlab/` (noindex). `?d=a|b|c` picks a direction. `?rm=1` shows reduced motion. `?js=1` forces the fallback driver.
-Bean: `stimming-465y`. Status: Tom picked A · Recede (2026-11-09). The lip is the stage cue. Round 2 is open (2026-11-16, below).
+Workbench: the toy desk's Annex tab, `accesslab/panels/annex.js` (<http://localhost:8000/accesslab/?tab=annex>). `annexlab/` is parked.
+Tom's pick: H · Flash cut (2026-11-16). Recede, Drum and Tide are scrapped (2026-11-27). Placard and Lead figure stay parked on the tab.
+Transition and title are two free choices on the tab: every title works under every transition (Tom, 2026-11-29). The full-screen Signal bar picks both.
+S · Switch off (Tom: keep it, 2026-11-29): the live picture squeezes to a bright line at mid height, the line shrinks to a dot, the dot runs to the place of the title's emblem and goes out; then the title lands in the flash beats. M · Monogram was tried and dropped the same day: too plain.
+W · Flash wave (Tom: keep it, 2026-11-29): square tiles cut the live picture to dark from the foot up, each white for two film frames first. The tiles under the toy's emblem go last and hold the toy's ink; then the title lands in the flash beats.
+Title 4 · Intro, again (Tom: keep it, 2026-11-29): the Signal intro's flash box lands at the column's centre with the dark emblem, drops away as the emblem takes the toy's ink, and the emblem steps to its place left of the name. The name is slab caps, as in the intro. 25 film frames.
+Title 5 · Cut-out (Tom: keep it, 2026-11-29): a white block across the column; the emblem and the name are cut out of it in dark slab caps, and the name is sized to span the block. It lands solid white and oversize, snaps to size, and the cut comes five frames later. A band, not a card: the 2026-11-16 ruling against a full white card still stands.
+Tom's title pick: Intro, again (2026-11-30). The part index under the title is gone: Tom called it trite. Five layouts of the annex page itself are next.
+Page is a third free pick on the tab: how the parts under the title are laid out. 0 · Rail is the old one (a heading rail and a reading column). 1 · Reel (Tom: keep, 2026-11-30): one part per screen, each a numbered film frame (F1 to F5) with a very large heading that lands in the flash box. Plate (facts and parts on a four-column spec grid) was tried and dropped the same day; Tom: generic, not personable. Broadside, Margin and Log were of the same family and are not built. Lead lines (each part opens with its first sentence, large) was tried and dropped too; Tom: generic and not very personable. The page layouts stop here: Rail and Reel stay on the tab.
+The series spot (Tom, 2026-11-30): the series icon and the series name in slab caps are the last line of every title, under the motto, and cut in last in the title's beats (Tom: "this goes below").
+The testing ground (Tom, 2026-11-30): Pop field. `pop/annex.json` is a full dummy annex: two idea paragraphs, four making-of paragraphs, three credit rows and six notes. It is test copy; Tom has approved no word of it, and its `dummy` field says so.
+Open (Tom, 2026-11-30): the lab needs a real clean-up later, possibly outside the toy desk.
+In full screen the lab bar shows for 2.5 s, then leaves; the pointer at the top edge calls it back. Keys 1 to 4, R and Esc act while it is away.
 Bar v2 rule 4 now reads: the page scrolls past the stage only into the annex, never sideways (Tom, 2026-11-09).
 
-## Directions
+## Round 1 directions (closed)
 
 | | Transition | Annex layout | Cost |
 |---|---|---|---|
@@ -38,16 +49,17 @@ Notes show the last three, with "Show all N notes".
 | `emblem` | `toys.json` | Related tiles |
 | `related` (new, optional) | `toys.json` | Also try. Without it, take the shelf neighbours. |
 | Controls | The `bar` spec given to `initPage` | Controls recap. No second copy of the data. |
-| `how`, `tech`, `credits`, `notes` | `<id>/annex.json` (new) | How it works, made with, credits, notes |
+| `idea`, `how`, `tech`, `credits`, `notes` | `<id>/annex.json` | The idea, making of, made with, credits, notes |
 
 `<id>/annex.json`, one file per toy:
 
 ```json
 {
+  "idea": ["Why the toy exists, in one paragraph."],
   "how": ["Paragraph one.", "Paragraph two."],
   "tech": ["three", "tone", "gsap", "culori"],
   "credits": [
-    { "what": "Breaking glass", "kind": "sound", "who": "Recorded shot", "source": "", "licence": "", "url": "" }
+    { "label": "Breaking glass", "text": "Recorded shot", "licence": "" }
   ],
   "notes": [
     { "date": "2026-11-09", "kind": "change", "title": "Moved to the corners bar", "text": "The pane choice sits top left." }
@@ -56,14 +68,14 @@ Notes show the last three, with "Show all N notes".
 ```
 
 - `tech` holds library keys. `shared/credits.json` (new) holds each library's name, version, licence and URL once. Fonts are in it too.
-- `credits` holds the toy's own sources: recorded sounds, data, images. Examples: Glass's recorded shot, Window seat's NASA Black Marble lights.
+- `credits` holds the toy's own sources (`label`, `text`, optional `licence`); the table adds the library rows after them: recorded sounds, data, images. Examples: Glass's recorded shot, Window seat's NASA Black Marble lights.
 - `notes.kind` is `change` or `version`. Sign-offs stay off the page (Tom, 2026-11-09); `data-done` stays internal.
 - With no `annex.json`, the annex shows the title block, controls and footer only.
 - The shell fetches `annex.json` once the visitor scrolls near the annex, not at load.
 
 ## Round 2 (2026-11-16)
 
-Tom asked for more iterations and an Awwwards-level transition. Status: open, Tom picks.
+Tom asked for more iterations and an Awwwards-level transition. Status: closed; Tom picked H · Flash cut.
 Lab: `annexlab/round2.html` (noindex). `?d=a|d|e|f` picks a direction; keys 1 to 4 switch. `?rm=1` shows reduced motion. `?y=0.5` scrolls half the travel.
 Round 2 has the shell's own look and the live Glass toy in a frame. Round 1 was a grayscale wireframe.
 
@@ -106,7 +118,7 @@ Second set, `?v=a..d`, keys 1 to 4. The emblem leads in each. The block holds th
 | 3 · Echo | The emblem repeats four times at falling sizes and strengths. On landing the flash runs down the row. |
 | 4 · Orbit | Both names run in a ring round the emblem, in the slab face. The ring turns with the scroll. All centred. |
 
-Tom rejected this set too (2026-11-16): "all are so trite". The title block is open. Bean `stimming-465y` holds the handoff: every ruling, every verdict and the advice for the next try.
+Tom rejected this set too (2026-11-16): "all are so trite". Giant, Echo and Orbit are scrapped (2026-11-27); Window stays on the tab only as the rejected baseline. The title block is open. The closed bean `stimming-465y` holds the old handoff: every ruling, every verdict and the advice for the next try.
 
 Test sheet: `annexlab/sheet.html` shows every transition and layout live, one card each, with Tom's verdict.
 
@@ -126,8 +138,8 @@ One kit for every toy, in this order (Tom, 2026-11-16: making-of, idea, notes, a
 | Also try | Three toys by emblem. |
 
 A part has its heading in a left rail and its matter in a reading column of 66 characters. Under 900 px the rail goes on top.
-Picture blocks are empty slots in the lab: the project has no stills yet.
-The Glass copy is a draft. Its notes come from the Git log of `glass/index.html`.
+The project has no stills yet, so the tab shows no picture blocks (Tom, 2026-11-29: the empty slots went).
+The Annex tab reads `toys.json` and `<id>/annex.json`: `idea` feeds The idea, `how` feeds Making of, `notes` feed Notes, `credits` head the Credits table. Pilot: Train Ride; test copy: Pop field. Glass has no `annex.json`; its draft copy stays in the panel.
 
 ### Structures not built
 

@@ -33,7 +33,7 @@ Tom picked one set. Add no other library, and bump no version, without Tom.
 
 | Role | Library |
 |---|---|
-| Rendering | Raw WebGL2; three.js 0.170.0 (Galaxy, Fire, Ink Water, Spark wheel and Cauldron use 0.186.1 WebGPU) |
+| Rendering | Raw WebGL2; three.js 0.170.0 (Galaxy, Fire, Ink Water, Spark wheel, Cauldron and Beer pour use 0.186.1 WebGPU) |
 | Colour | culori 4.0.1 |
 | Sound | Tone.js 15.0.4 |
 | Motion | GSAP 3.13.0 (the menu uses the cdnjs UMD build) |
@@ -75,11 +75,11 @@ Every toy page that uses them carries this importmap, word for word:
 
 - Controls: Bar v2. The toy passes one `bar` spec to `initPage`; the shell builds every control. Spec and limits: `docs/plans/bar-v2.md`.
 - Never build a new page on the old bar. Never restyle the shared bar from a toy.
-- A heavy toy reports load progress: `stage(name)` and `buildSteps(n)` in `shared/stim.js`.
+- A heavy toy reports load progress: `stage(name)` and `buildSteps(n, notes)` in `shared/stim.js`. Notes name each step in plain words; the intro shows them above the load line.
 - Settings persist under `stimming.<id>.<key>`.
 - Never build a toy's own Quality chips. Size canvases with `fitCanvas()` or `pixelRatio()`; call `onQuality(resize)`.
 - A toy may keep its own Low tier in front of Standard.
-- Sound: Web Audio, muted by default, starts after a gesture, remembered in `stimming.<id>.sound`. Tone.js comes from `audioKit()`: `await kit.tone()`, connect to `kit.out`.
+- Sound: Web Audio, muted by default (Star Chart plays by default: Tom, 2026-11-25), starts after a gesture, remembered in `stimming.<id>.sound`. Tone.js comes from `audioKit()`: `await kit.tone()`, connect to `kit.out`.
 - Delayed sound runs on the audio clock (`ac.currentTime + delay`), keeps a handle per node, and cancels when the tab hides.
 - Pointer: a press becomes a drag after 8 px or a hold after 260 ms; otherwise a tap. Capture on press; `pointercancel` and `lostpointercapture` end every gesture.
 
@@ -91,8 +91,9 @@ Every toy page that uses them carries this importmap, word for word:
 
 ## `toys.json`
 
-- The one source for each toy's name, Dutch name, IPA, motto, number, series, release stage, toy version, emblem, accent, sound, legacy and lab tag. Add a new toy here.
-- One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `legacy`, `sub`. Use null, not a missing key.
+- The one source for each toy's name, Dutch name, IPA, motto, number, series, release stage, toy version, emblem, accent, sound, access record, tech tags, legacy and lab tag. Add a new toy here.
+- One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `tech`, `legacy`, `sub`. Use null, not a missing key.
+- `access` is the toy's access record (`docs/plans/access.md`, section 2); the intro shows its flags. `tech` comes from `node tools/techtags.mjs --write`; never edit it by hand.
 - Main shelf first by number, then the Lab by name.
 - `version` is a string. Main shelf toys start at `"1.5"`; Lab toys hold null.
 - Docs carry no counts or lists of toys. `toys.json` is the list.
@@ -107,8 +108,8 @@ Every toy page that uses them carries this importmap, word for word:
 | Hidden | The loop and the sim clock stop at once (`whenVisible`) |
 | Reduced motion | No ambient drift; gestures still answer, more softly |
 
-- Budgets: 30 fps or better. First frame under 3 s on a cold load (`tools/loadtime.mjs`). The toy's own files under 1 MB; more needs Tom's yes. Idle: no rAF loop and no running audio nodes.
-- Slow-frame step: after 4 s, a frame-time average above 1/38 s for 2 s steps down one rung (pixel ratio, then effect buffers, then counts). It never steps up and never writes `stimming.quality`. On High it falls back to Standard.
+- Budgets: 30 fps or better. First frame under 3 s on a cold load (`tools/loadtime.mjs`). Toy's own files (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces (replaces the 1 MB cap). Idle: no rAF loop and no running audio nodes.
+- Slow-frame step: after 4 s, a frame-time average above 1/38 s for 2 s steps down one rung (pixel ratio, then effect buffers, then counts). It never steps up live and never writes `stimming.quality`. A toy may remember its rung per device and lower it after sustained fast frames, for the next visit only (Tom, 2026-11-25). On High it falls back to Standard.
 - Same frame: a shift of 1/255 on a few pixels. A larger change needs Tom's look.
 
 ## Errors

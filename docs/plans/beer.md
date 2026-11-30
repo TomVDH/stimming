@@ -208,3 +208,18 @@ Tom, 2026-11-23: "Table and beer depth".
 - [x] Checked at 1280 x 800, 375 x 812, 812 x 375, reduced motion and Kwak; console clean; pour median 7.8 ms.
 - [x] Tom's look at r08 to r14: "Yes, push it".
 
+
+## Refactor pass (2026-11-28)
+
+Status: done, open points in the toy doc · Bean: `stimming-d4j8` (task)
+
+Tom: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader".
+
+| Stage | Result |
+|---|---|
+| 0 | Shader strings, vessel maths and helpers are modules. |
+| 1 to 4 | The glass is three's physical transmission, after Snow globe: a thin bowl shell, a solid foot, a rim shell. Print, lacing and the wet wall sit on it. |
+| 5 | `model.js`: the pour as formulas that conserve liquid. Test: `node beer/model.test.mjs`. |
+| 6 | The live solver. Tom found the first build viscous and asked for an underwater pour after Ink Water. `plume.js` is that: a grid fluid on the GPU. Tom: "Yes, make it default". `fluid.js` stays for the surface line. |
+
+Physics notes and sources: the toy doc's table, and the comments in `model.js`.

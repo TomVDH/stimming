@@ -6,6 +6,18 @@
 <style>html { background: oklch(0.16 0.012 275); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Galaxy</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimming">
+<meta property="og:title" content="Galaxy">
+<meta property="og:description" content="And off we fly at critical speed">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/galaxy/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/galaxy.jpg?v=15e436e3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Galaxy: the Stimming share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
@@ -39,6 +51,9 @@
 .space.grab canvas { cursor: grab; }
 .space.held canvas { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .space canvas { transition: none; } }
+/* The tray draws each object as a thin line icon. */
+.sgt-tray .sgt-well > svg { fill: none; stroke: currentColor; stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink, var(--fg)); }
+.sgt-tray .sgt-well > svg .solid { fill: currentColor; stroke: none; }
 </style>
 </head>
 <body>
@@ -84,10 +99,17 @@ const KINDS = [
   { value: 'well', label: 'Dark well', icon: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="3.2"/><circle class="solid" cx="8" cy="8" r="1"/></svg>' },
   { value: 'super', label: 'Black hole', icon: '<svg viewBox="0 0 16 16"><circle class="solid" cx="8" cy="8" r="3"/><ellipse cx="8" cy="8" rx="7" ry="2.4" transform="rotate(-18 8 8)"/></svg>' },
 ];
+// The tray shows the objects in four groups; Black hole stays last.
+const GROUPS = [['Stars', 'star binary giant globe pulsar magnetar'], ['Clouds', 'nebula dark comet'],
+  ['Blasts', 'nova kilo grb'], ['Strange', 'white worm string well super']];
+const TRAY_KINDS = GROUPS.flatMap(([group, ids]) => ids.split(' ').map(id => {
+  const k = KINDS.find(o => o.value === id);
+  return { ...k, group, preview: k.icon, size: 0.5 };
+}));
 // Clear and Reset bind once the sim exists.
 const act = { clear() {}, reset() {} };
 const ui = initPage({ id: 'galaxy', bar: {
-  choice: { label: 'Objects', display: 'tray', value: 'star', options: KINDS,
+  choice: { label: 'Objects', display: 'tray', ribbon: true, value: 'star', options: TRAY_KINDS,
     onPick: v => { pick = v; panel.focus({ preventScroll: true }); } },
   // Speed sets the pace of every orbit.
   slider: { label: 'Speed', min: 0.3, max: 1.2, step: 0.05, value: 0.3, onInput: v => { pace = v; } },

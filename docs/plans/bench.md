@@ -1,6 +1,6 @@
 # Bench (`bench`) implementation plan
 
-Status: active · Bean: `stimming-yaug`
+Status: cut (Tom, 2026-11-29); the toy is removed · Bean: `stimming-yaug`
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. One fresh session builds this toy, task by task. Steps use checkbox (`- [ ]`) syntax.
 

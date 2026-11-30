@@ -12,6 +12,20 @@
     "emblem": "shared/emblems/morpher.svg",
     "accent": "linear-gradient(100deg, oklch(0.84 0.17 340), oklch(0.84 0.14 250))",
     "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -27,7 +41,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/pop.svg",
     "accent": "oklch(0.9 0.2 128)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": false,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": true,
     "sub": null
   },
@@ -43,7 +71,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/fidget.svg",
     "accent": "oklch(0.83 0.17 62)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "dom",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -59,7 +101,23 @@
     "version": "1.5",
     "emblem": "shared/emblems/domino.svg",
     "accent": "linear-gradient(100deg, oklch(0.74 0.2 28), oklch(0.9 0.18 100))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "drag"
+      ],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -75,7 +133,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/pins.svg",
     "accent": "oklch(0.89 0.06 240)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -91,7 +163,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/galaxy.svg",
     "accent": "linear-gradient(100deg, oklch(0.8 0.16 305), oklch(0.87 0.13 200))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
     "legacy": false,
     "sub": null
   },
@@ -107,7 +193,23 @@
     "version": "1.5",
     "emblem": "shared/emblems/prism.svg",
     "accent": "linear-gradient(100deg, oklch(0.74 0.2 28), oklch(0.9 0.18 100), oklch(0.86 0.2 145), oklch(0.84 0.13 215), oklch(0.74 0.17 300))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "drag"
+      ],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": true,
     "sub": null
   },
@@ -123,7 +225,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/kaleido.svg",
     "accent": "linear-gradient(100deg, oklch(0.8 0.18 350), oklch(0.88 0.16 85), oklch(0.86 0.13 190))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -139,7 +255,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/ferro.svg",
     "accent": "oklch(0.85 0.07 255)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -156,6 +286,20 @@
     "emblem": "shared/emblems/neon.svg",
     "accent": "linear-gradient(100deg, oklch(0.76 0.24 350), oklch(0.86 0.14 200))",
     "sound": true,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": true,
     "sub": null
   },
@@ -171,7 +315,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/magnet.svg",
     "accent": "oklch(0.72 0.2 25)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -187,7 +345,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/soap.svg",
     "accent": "oklch(0.88 0.1 340)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -203,7 +375,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/glass.svg",
     "accent": "oklch(0.9 0.07 200)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": true,
     "sub": null
   },
@@ -220,6 +406,20 @@
     "emblem": "shared/emblems/chladni.svg",
     "accent": "oklch(0.9 0.1 85)",
     "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -236,6 +436,20 @@
     "emblem": "shared/emblems/pendulum.svg",
     "accent": "linear-gradient(100deg, oklch(0.86 0.17 60), oklch(0.8 0.17 320))",
     "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -251,7 +465,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/pool.svg",
     "accent": "oklch(0.87 0.13 200)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": true,
     "sub": null
   },
@@ -267,7 +495,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/putty.svg",
     "accent": "linear-gradient(100deg, oklch(0.76 0.17 300), oklch(0.84 0.17 45))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": true,
     "sub": null
   },
@@ -284,6 +526,20 @@
     "emblem": "shared/emblems/scope.svg",
     "accent": "oklch(0.88 0.22 145)",
     "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -299,7 +555,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/walker.svg",
     "accent": "oklch(0.88 0.1 80)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -315,7 +585,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/fire.svg",
     "accent": "linear-gradient(100deg, oklch(0.72 0.21 30), oklch(0.9 0.18 90))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
     "legacy": false,
     "sub": null
   },
@@ -331,7 +615,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/rain.svg",
     "accent": "oklch(0.82 0.1 245)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -347,7 +645,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/tvtree.svg",
     "accent": "linear-gradient(100deg, oklch(0.9 0.18 100), oklch(0.86 0.13 195), oklch(0.76 0.2 330))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -363,7 +675,23 @@
     "version": "1.5",
     "emblem": "shared/emblems/balloons.svg",
     "accent": "oklch(0.8 0.18 0)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [
+        "keys"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -379,7 +707,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/bubbles.svg",
     "accent": "linear-gradient(100deg, oklch(0.86 0.14 320), oklch(0.88 0.12 190))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -395,7 +737,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/lava.svg",
     "accent": "linear-gradient(100deg, oklch(0.8 0.19 45), oklch(0.72 0.21 340))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": true,
     "sub": null
   },
@@ -411,7 +767,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/eyes.svg",
     "accent": "oklch(0.9 0.17 100)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -419,7 +789,7 @@
     "name": "Sonar",
     "nl": "Sonar",
     "ipa": "ˈsoːnɑr",
-    "tag": null,
+    "tag": "Something down there answered.",
     "tagNl": null,
     "number": 28,
     "series": "dark",
@@ -428,6 +798,20 @@
     "emblem": "shared/emblems/sonar.svg",
     "accent": "oklch(0.85 0.2 150)",
     "sound": true,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -435,7 +819,7 @@
     "name": "Star trails",
     "nl": "Sterrensporen",
     "ipa": "ˈstɛrənˌspoːrən",
-    "tag": null,
+    "tag": "The sky turns whether you watch or not",
     "tagNl": null,
     "number": 29,
     "series": "dark",
@@ -443,7 +827,23 @@
     "version": "1.5",
     "emblem": "shared/emblems/trails.svg",
     "accent": "oklch(0.86 0.09 250)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "hold"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -451,7 +851,7 @@
     "name": "ShadyOS",
     "nl": "LoucheOS",
     "ipa": "ˈluʃəˌoːˌɛs",
-    "tag": null,
+    "tag": "Definitely not running anything in the background",
     "tagNl": null,
     "number": 30,
     "series": "odd",
@@ -459,7 +859,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/shadyos.svg",
     "accent": "linear-gradient(100deg, oklch(0.76 0.17 280), oklch(0.87 0.13 180))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -467,7 +881,7 @@
     "name": "Cloud chamber",
     "nl": "Nevelkamer",
     "ipa": "ˈneːvəlˌkaːmər",
-    "tag": null,
+    "tag": "The universe leaves tracks on the way through",
     "tagNl": null,
     "number": 31,
     "series": "science",
@@ -475,7 +889,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/chamber.svg",
     "accent": "oklch(0.9 0.06 220)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -483,7 +911,7 @@
     "name": "Ink Water",
     "nl": "Inktwater",
     "ipa": "ˈɪŋktˌʋaːtər",
-    "tag": null,
+    "tag": "One drop and the whole glass changes its mind",
     "tagNl": null,
     "number": 32,
     "series": "goo",
@@ -491,7 +919,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/ink.svg",
     "accent": "linear-gradient(100deg, oklch(0.74 0.16 265), oklch(0.76 0.19 335))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
     "legacy": false,
     "sub": null
   },
@@ -499,7 +941,7 @@
     "name": "Window seat",
     "nl": "Vensterplaats",
     "ipa": "ˈvɛnstərˌplaːts",
-    "tag": null,
+    "tag": "Always worth the extra climb over two strangers",
     "tagNl": null,
     "number": 33,
     "series": "vistas",
@@ -508,6 +950,20 @@
     "emblem": "shared/emblems/window.svg",
     "accent": "oklch(0.86 0.13 70)",
     "sound": true,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": true,
     "sub": null
   },
@@ -515,7 +971,7 @@
     "name": "Wind map",
     "nl": "Windkaart",
     "ipa": "ˈʋɪntˌkaːrt",
-    "tag": null,
+    "tag": "The air is never actually still",
     "tagNl": null,
     "number": 34,
     "series": "science",
@@ -523,7 +979,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/windmap.svg",
     "accent": "linear-gradient(100deg, oklch(0.8 0.13 225), oklch(0.88 0.15 160))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -531,7 +1001,7 @@
     "name": "Smoke ring cannon",
     "nl": "Rookringkanon",
     "ipa": "ˈroːkrɪŋkaˌnɔn",
-    "tag": null,
+    "tag": "Air, briefly convinced it has a shape",
     "tagNl": null,
     "number": 35,
     "series": "science",
@@ -539,7 +1009,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/vortex.svg",
     "accent": "oklch(0.87 0.06 280)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -547,7 +1031,7 @@
     "name": "Dijkstra",
     "nl": "Lichtvloed",
     "ipa": "ˈlɪxtˌvlut",
-    "tag": null,
+    "tag": "The shortest way is rarely the scenic one",
     "tagNl": null,
     "number": 36,
     "series": "maths",
@@ -556,6 +1040,20 @@
     "emblem": "shared/emblems/dijkstra.svg",
     "accent": "oklch(0.86 0.17 80)",
     "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -563,7 +1061,7 @@
     "name": "Fireworks",
     "nl": "Vuurwerk",
     "ipa": "ˈvyːrˌʋɛrk",
-    "tag": null,
+    "tag": "Expensive noise that justifies itself in two seconds",
     "tagNl": null,
     "number": 37,
     "series": "dark",
@@ -572,22 +1070,20 @@
     "emblem": "shared/emblems/fireworks.svg",
     "accent": "linear-gradient(100deg, oklch(0.74 0.21 20), oklch(0.9 0.18 90), oklch(0.76 0.18 300))",
     "sound": true,
-    "legacy": false,
-    "sub": null
-  },
-  "launch": {
-    "name": "Ten seconds",
-    "nl": "Hemelvaart",
-    "ipa": "ˈɦeːməlˌvaːrt",
-    "tag": null,
-    "tagNl": null,
-    "number": 38,
-    "series": "vistas",
-    "stage": null,
-    "version": "1.5",
-    "emblem": "shared/emblems/launch.svg",
-    "accent": "linear-gradient(100deg, oklch(0.78 0.19 40), oklch(0.9 0.17 95))",
-    "sound": true,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": false,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -595,7 +1091,7 @@
     "name": "Frietkot",
     "nl": "Frietkot",
     "ipa": "ˈfritkɔt",
-    "tag": null,
+    "tag": "Twice fried, non-negotiable.",
     "tagNl": null,
     "number": 39,
     "series": "belgian",
@@ -603,7 +1099,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/frietkot.svg",
     "accent": "oklch(0.88 0.17 95)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -611,7 +1121,7 @@
     "name": "Railgun",
     "nl": "Spoorkanon",
     "ipa": "ˈspoːrkaˌnɔn",
-    "tag": null,
+    "tag": "Point, hold, reconsider your life choices.",
     "tagNl": null,
     "number": 40,
     "series": "vistas",
@@ -620,6 +1130,22 @@
     "emblem": "shared/emblems/railgun.svg",
     "accent": "linear-gradient(100deg, oklch(0.76 0.08 320), oklch(0.86 0.16 68))",
     "sound": true,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [
+        "hold"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -627,7 +1153,7 @@
     "name": "Train Ride",
     "nl": "Treinrit",
     "ipa": "ˈtrɛinˌrɪt",
-    "tag": null,
+    "tag": "Nowhere to be, moving anyway",
     "tagNl": null,
     "number": 41,
     "series": "vistas",
@@ -636,22 +1162,20 @@
     "emblem": "shared/emblems/trainride.svg",
     "accent": "oklch(0.52 0.21 29)",
     "sound": true,
-    "legacy": false,
-    "sub": null
-  },
-  "washline": {
-    "name": "Washing line",
-    "nl": "Wasdraad",
-    "ipa": "ˈʋɑzˌdraːt",
-    "tag": null,
-    "tagNl": null,
-    "number": 43,
-    "series": "vistas",
-    "stage": null,
-    "version": "1.5",
-    "emblem": "shared/emblems/washline.svg",
-    "accent": "oklch(0.9 0.08 210)",
-    "sound": true,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -659,7 +1183,7 @@
     "name": "Soup cauldron",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Toss it in and see what floats",
     "tagNl": null,
     "number": 44,
     "series": "goo",
@@ -667,23 +1191,53 @@
     "version": "1.5",
     "emblem": "shared/emblems/cauldron.svg",
     "accent": "linear-gradient(100deg, oklch(0.62 0.2 35), oklch(0.82 0.14 80))",
-    "sound": true,
-    "legacy": false,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "legacy": true,
     "sub": null
   },
   "meshball": {
     "name": "Mesh ball",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "The math holds together better than most things",
     "tagNl": null,
     "number": 45,
     "series": "poke",
     "stage": null,
     "version": "1.5",
-    "emblem": null,
+    "emblem": "shared/emblems/meshball.svg",
     "accent": "oklch(0.58 0.25 318)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "hold"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -691,7 +1245,7 @@
     "name": "Pressure washer",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Years of grime, gone in one straight line",
     "tagNl": null,
     "number": 46,
     "series": "poke",
@@ -699,7 +1253,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/washer.svg",
     "accent": "linear-gradient(100deg, oklch(0.7 0.13 135), oklch(0.78 0.15 48))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -707,7 +1275,7 @@
     "name": "Spark wheel",
     "nl": "Vonkwieltje",
     "ipa": "ˈvɔŋkˌʋiltjə",
-    "tag": null,
+    "tag": "Hot steel doing its best firework impression",
     "tagNl": null,
     "number": 47,
     "series": "poke",
@@ -715,7 +1283,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/spark.svg",
     "accent": "oklch(0.85 0.15 70)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
     "legacy": true,
     "sub": null
   },
@@ -723,7 +1305,7 @@
     "name": "Oil slick",
     "nl": "Olievlek",
     "ipa": "ˈoːliˌvlɛk",
-    "tag": null,
+    "tag": "A parking-lot puddle with museum ambitions",
     "tagNl": null,
     "number": 48,
     "series": "goo",
@@ -731,7 +1313,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/oilslick.svg",
     "accent": "linear-gradient(100deg, oklch(0.78 0.17 320), oklch(0.86 0.13 200), oklch(0.89 0.17 110))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -739,7 +1335,7 @@
     "name": "Jacob's ladder",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "High voltage climbing its own stairs",
     "tagNl": null,
     "number": 49,
     "series": "science",
@@ -747,7 +1343,21 @@
     "version": "1.5",
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.74 0.13 52), oklch(0.78 0.15 300))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -755,7 +1365,7 @@
     "name": "Wind tunnel",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Every shape has an opinion about air",
     "tagNl": null,
     "number": 50,
     "series": "science",
@@ -763,7 +1373,21 @@
     "version": "1.5",
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.96 0.02 85), oklch(0.8 0.1 220))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -771,7 +1395,7 @@
     "name": "Schlieren candle",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Heat you were never supposed to see",
     "tagNl": null,
     "number": 51,
     "series": "science",
@@ -779,7 +1403,21 @@
     "version": "1.5",
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.62 0.012 255), oklch(0.95 0.04 85))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -787,7 +1425,7 @@
     "name": "Lichtenberg burn",
     "nl": "Bliksemhout",
     "ipa": "ˈblɪksəmˌɦʌut",
-    "tag": null,
+    "tag": "Lightning taking the path of least patience",
     "tagNl": null,
     "number": 52,
     "series": "science",
@@ -795,7 +1433,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/lichtenberg.svg",
     "accent": "oklch(0.8 0.15 55)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -803,7 +1455,7 @@
     "name": "Steel wool",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Do not try this in a dry apartment",
     "tagNl": null,
     "number": 53,
     "series": "dark",
@@ -811,7 +1463,21 @@
     "version": "1.5",
     "emblem": null,
     "accent": "oklch(0.79 0.17 62)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -819,7 +1485,7 @@
     "name": "East Van postcards",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Wish you were here, bring an umbrella",
     "tagNl": null,
     "number": 54,
     "series": "eastvan",
@@ -828,6 +1494,11 @@
     "emblem": "shared/emblems/postcard.svg",
     "accent": "oklch(0.72 0.1 255)",
     "sound": false,
+    "access": null,
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -835,7 +1506,7 @@
     "name": "Lit motorway",
     "nl": "Verlichte snelweg",
     "ipa": "vərˈlɪxtə ˈsnɛlʋɛx",
-    "tag": null,
+    "tag": "Sodium orange all the way around Brussels",
     "tagNl": null,
     "number": 55,
     "series": "belgian",
@@ -843,7 +1514,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/motorway.svg",
     "accent": "oklch(0.82 0.17 60)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -851,7 +1536,7 @@
     "name": "Crinkle foil",
     "nl": "Kreukelfolie",
     "ipa": "ˈkrøːkəlˌfoːli",
-    "tag": null,
+    "tag": "Loudest material in any kitchen drawer",
     "tagNl": null,
     "number": 56,
     "series": "poke",
@@ -859,7 +1544,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/foil.svg",
     "accent": "oklch(0.9 0.04 250)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -867,7 +1566,7 @@
     "name": "Kintsugi",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Broken once, louder about it ever since",
     "tagNl": null,
     "number": 57,
     "series": "poke",
@@ -875,23 +1574,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/kintsugi.svg",
     "accent": "linear-gradient(100deg, oklch(0.72 0.055 172), oklch(0.84 0.13 85))",
-    "sound": true,
-    "legacy": false,
-    "sub": null
-  },
-  "crossing": {
-    "name": "Crossing button",
-    "nl": null,
-    "ipa": null,
-    "tag": null,
-    "tagNl": null,
-    "number": 58,
-    "series": "poke",
-    "stage": "alpha",
-    "version": "1.5",
-    "emblem": "shared/emblems/crossing.svg",
-    "accent": "oklch(0.84 0.16 85)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -899,7 +1596,7 @@
     "name": "Marbling",
     "nl": "Marmeren",
     "ipa": "ˈmɑrmərə",
-    "tag": null,
+    "tag": "Combed water pretending to be stone",
     "tagNl": null,
     "number": 59,
     "series": "goo",
@@ -907,7 +1604,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/marble.svg",
     "accent": "linear-gradient(100deg, oklch(0.76 0.19 15), oklch(0.82 0.13 250))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -915,7 +1626,7 @@
     "name": "Rupert's drop",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Hammer-proof head, catastrophic tail.",
     "tagNl": null,
     "number": 60,
     "series": "science",
@@ -923,7 +1634,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/rupert.svg",
     "accent": "linear-gradient(90deg, oklch(0.86 0.15 95), oklch(0.62 0.24 330), oklch(0.6 0.17 255), oklch(0.8 0.17 160))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -931,7 +1656,7 @@
     "name": "Singing bowl",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Go slow or it refuses to sing",
     "tagNl": null,
     "number": 61,
     "series": "science",
@@ -939,7 +1664,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/bowl.svg",
     "accent": "oklch(0.78 0.12 76)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -947,7 +1686,7 @@
     "name": "Observatory",
     "nl": "Sterrenwacht",
     "ipa": "ˈstɛrənˌʋɑxt",
-    "tag": null,
+    "tag": "Pointing glass at very old news",
     "tagNl": null,
     "number": 62,
     "series": "dark",
@@ -955,7 +1694,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/observatory.svg",
     "accent": "oklch(0.86 0.09 250)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -963,7 +1716,7 @@
     "name": "Night vision",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Everything looks suspicious in phosphor green",
     "tagNl": null,
     "number": 63,
     "series": "dark",
@@ -971,7 +1724,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/nvg.svg",
     "accent": "oklch(0.88 0.24 142)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -979,7 +1746,7 @@
     "name": "Plasma globe",
     "nl": "Plasmabol",
     "ipa": "ˈplɑsmaˌbɔl",
-    "tag": null,
+    "tag": "Lightning that actually comes when called",
     "tagNl": null,
     "number": 64,
     "series": "dark",
@@ -987,23 +1754,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/plasma.svg",
     "accent": "linear-gradient(100deg, oklch(0.76 0.22 335), oklch(0.74 0.17 275))",
-    "sound": true,
-    "legacy": false,
-    "sub": null
-  },
-  "drone": {
-    "name": "Zena",
-    "nl": "Zena",
-    "ipa": "ˈzeːna",
-    "tag": null,
-    "tagNl": null,
-    "number": 65,
-    "series": null,
-    "stage": "alpha",
-    "version": "1.5",
-    "emblem": "shared/emblems/drone.svg",
-    "accent": "oklch(0.72 0.14 275)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": false,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -1011,7 +1776,7 @@
     "name": "Snow globe",
     "nl": "Sneeuwbol",
     "ipa": "ˈsneːuˌbɔl",
-    "tag": null,
+    "tag": "Shake violently for thirty seconds of peace",
     "tagNl": null,
     "number": 66,
     "series": "wild",
@@ -1019,7 +1784,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/snow.svg",
     "accent": "oklch(0.93 0.04 230)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -1027,39 +1806,38 @@
     "name": "Tornado alley",
     "nl": "Tornadosteeg",
     "ipa": "tɔrˈnaːdoːˌsteːx",
-    "tag": null,
+    "tag": "Good weather for staying indoors",
     "tagNl": null,
-    "number": 67,
+    "number": null,
     "series": "vistas",
     "stage": "beta",
-    "version": "1.5",
+    "version": null,
     "emblem": "shared/emblems/tornado.svg",
     "accent": "oklch(0.8 0.13 80)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
-    "sub": null
-  },
-  "windfarm": {
-    "name": "Wind farm",
-    "nl": "Windpark",
-    "ipa": "ˈʋɪntˌpɑrk",
-    "tag": null,
-    "tagNl": null,
-    "number": 68,
-    "series": "vistas",
-    "stage": "alpha",
-    "version": "1.5",
-    "emblem": "shared/emblems/windfarm.svg",
-    "accent": "oklch(0.9 0.07 190)",
-    "sound": true,
-    "legacy": false,
-    "sub": null
+    "sub": "Stimming Lab",
+    "slate": true
   },
   "subway": {
     "name": "Subway",
     "nl": "Metro",
     "ipa": "ˈmeːtroː",
-    "tag": null,
+    "tag": "Mind the gap, enjoy the fluorescent flicker",
     "tagNl": null,
     "number": 69,
     "series": "vistas",
@@ -1067,7 +1845,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/subway.svg",
     "accent": "oklch(0.8 0.17 35)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -1075,7 +1867,7 @@
     "name": "Car wash",
     "nl": null,
     "ipa": null,
-    "tag": null,
+    "tag": "Ten minutes of neon foam therapy",
     "tagNl": null,
     "number": 70,
     "series": "vistas",
@@ -1083,7 +1875,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/carwash.svg",
     "accent": "linear-gradient(100deg, oklch(0.62 0.25 28), oklch(0.68 0.15 248), oklch(0.78 0.15 62))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -1091,7 +1897,7 @@
     "name": "Harmonograph",
     "nl": "Harmonograaf",
     "ipa": "hɑrˌmoːnoˈɣraːf",
-    "tag": null,
+    "tag": "Two pendulums arguing politely in ink",
     "tagNl": null,
     "number": 71,
     "series": "maths",
@@ -1099,7 +1905,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/harmono.svg",
     "accent": "oklch(0.84 0.13 300)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -1107,7 +1927,7 @@
     "name": "East Van Alley",
     "nl": "Kraaiendraden",
     "ipa": "ˈkraːjəˌdraːdə",
-    "tag": null,
+    "tag": "Crows own the top line",
     "tagNl": null,
     "number": 72,
     "series": "eastvan",
@@ -1116,6 +1936,20 @@
     "emblem": "shared/emblems/wires.svg",
     "accent": "oklch(0.78 0.13 40)",
     "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -1123,7 +1957,7 @@
     "name": "Contour map",
     "nl": "Hoogtekaart",
     "ipa": "ˈɦoːxtəˌkaːrt",
-    "tag": null,
+    "tag": "Every hill is just stacked rings",
     "tagNl": null,
     "number": 73,
     "series": "science",
@@ -1131,7 +1965,21 @@
     "version": "1.5",
     "emblem": "shared/emblems/contour.svg",
     "accent": "oklch(0.76 0.12 70)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -1139,7 +1987,7 @@
     "name": "Sorting sounds",
     "nl": "Sorteerklanken",
     "ipa": "sɔrˈteːrˌklɑŋkə(n)",
-    "tag": null,
+    "tag": "Algorithms sound better than they read",
     "tagNl": null,
     "number": 74,
     "series": "maths",
@@ -1148,6 +1996,170 @@
     "emblem": "shared/emblems/sorting.svg",
     "accent": "oklch(0.78 0.15 20)",
     "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "starchart": {
+    "name": "Star Chart",
+    "nl": "Sterrenkaart",
+    "ipa": "ˈstɛrəkaːrt",
+    "tag": "Everything up there is further than it looks",
+    "tagNl": null,
+    "number": 75,
+    "series": "vistas",
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": "shared/emblems/starchart.svg",
+    "accent": "oklch(0.8 0.15 80)",
+    "sound": true,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "fakecash": {
+    "name": "Fake Cash",
+    "nl": "Vals geld",
+    "ipa": "ˈvɑls ɣɛlt",
+    "tag": "Printed to order.",
+    "tagNl": "Op bestelling gedrukt.",
+    "number": 76,
+    "series": "odd",
+    "stage": null,
+    "version": "1.5",
+    "emblem": "shared/emblems/fakecash.svg",
+    "accent": "linear-gradient(100deg, oklch(0.84 0.14 148), oklch(0.86 0.14 90))",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "dichroic": {
+    "name": "Dichroic glass",
+    "nl": "Dichroïsch glas",
+    "ipa": "diˈxroːis ɣlɑs",
+    "tag": "Two colours, depending on how you stand",
+    "tagNl": null,
+    "number": 77,
+    "series": "light",
+    "stage": null,
+    "version": "1.5",
+    "emblem": "shared/emblems/dichroic.svg",
+    "accent": "oklch(0.8 0.15 80)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "needed",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "fruit": {
+    "name": "Fruit slice",
+    "nl": "Fruitsnee",
+    "ipa": "ˈfrœytsneː",
+    "tag": "Sharp knife, zero dishes after",
+    "tagNl": null,
+    "number": 78,
+    "series": "poke",
+    "stage": null,
+    "version": "1.5",
+    "emblem": "shared/emblems/fruit.svg",
+    "accent": "oklch(0.8 0.19 130)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "opal": {
+    "name": "Opal turn",
+    "nl": "Opaal",
+    "ipa": "oːˈpaːl",
+    "tag": "Fire trapped in a very patient stone",
+    "tagNl": null,
+    "number": 79,
+    "series": "light",
+    "stage": null,
+    "version": "1.5",
+    "emblem": "shared/emblems/opal.svg",
+    "accent": "oklch(0.8 0.17 160)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": null
   },
@@ -1163,7 +2175,21 @@
     "version": null,
     "emblem": "shared/emblems/aquarium.svg",
     "accent": "oklch(0.8 0.11 195)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1180,6 +2206,20 @@
     "emblem": null,
     "accent": "oklch(0.86 0.12 75)",
     "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1187,6 +2227,36 @@
     "name": "Beer pour",
     "nl": "Schuimkraag",
     "ipa": "ˈsxœymkraːx",
+    "tag": "Beer brewed with love, drink it with sense.",
+    "tagNl": "Bier met liefde gebrouwen, drink je met verstand.",
+    "number": null,
+    "series": "belgian",
+    "stage": "beta",
+    "version": null,
+    "emblem": "shared/emblems/beer.svg",
+    "accent": "oklch(0.87 0.16 85)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "legacy": true,
+    "sub": "Stimming Lab"
+  },
+  "beiaard": {
+    "name": "Carillon",
+    "nl": "Beiaard",
+    "ipa": "bɛiˈjaːrt",
     "tag": null,
     "tagNl": null,
     "number": null,
@@ -1194,26 +2264,55 @@
     "stage": null,
     "version": null,
     "emblem": null,
-    "accent": "oklch(0.87 0.16 85)",
+    "accent": "oklch(0.76 0.12 75)",
     "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
-  "bench": {
-    "name": "Bench",
-    "nl": "Labotafel",
-    "ipa": "ˈlaːboˌtaːfəl",
+  "benelux": {
+    "name": "Border Run",
+    "nl": "Grensrit",
+    "ipa": "ˈɣrɛnsˌrɪt",
     "tag": null,
     "tagNl": null,
     "number": null,
-    "series": null,
-    "stage": null,
+    "series": "vistas",
+    "stage": "beta",
     "version": null,
     "emblem": null,
-    "accent": "oklch(0.82 0.11 140)",
+    "accent": "linear-gradient(100deg, oklch(0.86 0.16 90), oklch(0.56 0.15 255))",
     "sound": true,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimming Lab",
+    "slate": true
   },
   "bismuth": {
     "name": "Bismuth crystals",
@@ -1227,7 +2326,21 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.8 0.17 330), oklch(0.89 0.16 90), oklch(0.86 0.13 200))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1243,23 +2356,53 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.85 0.12 70)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
-  "breakers": {
-    "name": "Breakers",
-    "nl": "Branding",
-    "ipa": "ˈbrɑndɪŋ",
+  "broodsnijder": {
+    "name": "Broodsnijmachine",
+    "nl": "Broodsnijmachine",
+    "ipa": "ˈbroːt.snɛi̯.maːˌʃi.nə",
     "tag": null,
     "tagNl": null,
     "number": null,
-    "series": null,
+    "series": "belgian",
     "stage": null,
     "version": null,
-    "emblem": "shared/emblems/breakers.svg",
-    "accent": "oklch(0.7 0.1 190)",
+    "emblem": "shared/emblems/broodsnijder.svg",
+    "accent": "oklch(0.84 0.1 80)",
     "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [
+        "drag"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1276,22 +2419,20 @@
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.95 0.03 90), oklch(0.55 0.2 264))",
     "sound": false,
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
-  "calmjar": {
-    "name": "Calm jar",
-    "nl": "Glitterpot",
-    "ipa": "ˈɡlɪtərˌpɔt",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/calmjar.svg",
-    "accent": "oklch(0.74 0.14 318)",
-    "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1307,7 +2448,21 @@
     "version": null,
     "emblem": "shared/emblems/calving.svg",
     "accent": "oklch(0.8 0.09 220)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1323,7 +2478,21 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.84 0.17 55), oklch(0.74 0.15 300))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1339,7 +2508,21 @@
     "version": null,
     "emblem": "shared/emblems/chemgarden.svg",
     "accent": "oklch(0.8 0.1 215)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1355,7 +2538,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.74 0.11 55)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1371,7 +2568,21 @@
     "version": null,
     "emblem": "shared/emblems/chromatography.svg",
     "accent": "oklch(0.74 0.15 325)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1387,7 +2598,21 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.8 0.12 250), oklch(0.88 0.13 170))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1403,7 +2628,51 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.76 0.2 30), oklch(0.87 0.19 150), oklch(0.76 0.16 280))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "crossing": {
+    "name": "Crossing button",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "poke",
+    "stage": "alpha",
+    "version": null,
+    "emblem": "shared/emblems/crossing.svg",
+    "accent": "oklch(0.84 0.16 85)",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1419,7 +2688,21 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.84 0.13 85), oklch(0.64 0.17 40), oklch(0.74 0.1 200))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1435,7 +2718,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.92 0.08 105)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1451,7 +2748,21 @@
     "version": null,
     "emblem": "shared/emblems/deepvent.svg",
     "accent": "oklch(0.86 0.13 205)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1467,7 +2778,21 @@
     "version": null,
     "emblem": "shared/emblems/eclipse.svg",
     "accent": "oklch(0.76 0.15 48)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1483,26 +2808,23 @@
     "version": null,
     "emblem": "shared/emblems/desirepaths.svg",
     "accent": "oklch(0.82 0.09 75)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
-  },
-  "dichroic": {
-    "name": "Dichroic glass",
-    "nl": "Dichroïsch glas",
-    "ipa": "diˈxroːis ɣlɑs",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/dichroic.svg",
-    "accent": "oklch(0.8 0.15 80)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab",
-    "slate": true
   },
   "doubleslit": {
     "name": "Double slit",
@@ -1516,7 +2838,23 @@
     "version": null,
     "emblem": "shared/emblems/doubleslit.svg",
     "accent": "oklch(0.7 0.17 258)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "hold"
+      ],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1532,7 +2870,21 @@
     "version": null,
     "emblem": "shared/emblems/hookloop.svg",
     "accent": "oklch(0.66 0.21 31)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1548,7 +2900,21 @@
     "version": null,
     "emblem": "shared/emblems/epicycles.svg",
     "accent": "oklch(0.8 0.15 70)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1564,7 +2930,21 @@
     "version": null,
     "emblem": "shared/emblems/eventhorizon.svg",
     "accent": "oklch(0.78 0.15 62)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1581,6 +2961,20 @@
     "emblem": null,
     "accent": "oklch(0.78 0.11 30)",
     "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1596,23 +2990,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.9 0.19 112)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
-  "aurora": {
-    "name": "Fjord aurora",
-    "nl": "Noorderlicht",
-    "ipa": "ˈnoːrdərˌlɪxt",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/aurora.svg",
-    "accent": "oklch(0.82 0.19 158)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1628,7 +3020,21 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.72 0.21 15), oklch(0.87 0.2 140), oklch(0.76 0.16 270))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "needed",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": false,
+      "checked": "2026-11-24 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1644,7 +3050,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.78 0.07 225)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1660,26 +3080,23 @@
     "version": null,
     "emblem": "shared/emblems/forge.svg",
     "accent": "oklch(0.74 0.17 55)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
-  },
-  "fruit": {
-    "name": "Fruit slice",
-    "nl": "Fruitsnee",
-    "ipa": "ˈfrœytsneː",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/fruit.svg",
-    "accent": "oklch(0.8 0.19 130)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab",
-    "slate": true
   },
   "frost": {
     "name": "Frost",
@@ -1693,7 +3110,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.92 0.06 220)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1709,26 +3140,24 @@
     "version": null,
     "emblem": "shared/emblems/gasgiant.svg",
     "accent": "oklch(0.74 0.12 185)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab",
     "slate": true
-  },
-  "gears": {
-    "name": "Gear train",
-    "nl": "Tandwielen",
-    "ipa": "ˈtɑntˌʋilə",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "poke",
-    "stage": null,
-    "version": null,
-    "emblem": null,
-    "accent": "oklch(0.82 0.12 75)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab"
   },
   "geoboard": {
     "name": "Geoboard",
@@ -1742,7 +3171,23 @@
     "version": null,
     "emblem": "shared/emblems/geoboard.svg",
     "accent": "oklch(0.78 0.16 62)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "drag"
+      ],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1758,7 +3203,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.9 0.22 135)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1774,7 +3233,21 @@
     "version": null,
     "emblem": "shared/emblems/tide.svg",
     "accent": "oklch(0.74 0.15 228)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1790,7 +3263,21 @@
     "version": null,
     "emblem": "shared/emblems/glowworm.svg",
     "accent": "oklch(0.82 0.13 205)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1806,7 +3293,21 @@
     "version": null,
     "emblem": "shared/emblems/greenwave.svg",
     "accent": "oklch(0.8 0.2 150)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1822,7 +3323,21 @@
     "version": null,
     "emblem": "shared/emblems/cloudbottle.svg",
     "accent": "oklch(0.86 0.03 230)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1838,23 +3353,23 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.86 0.15 82), oklch(0.7 0.17 58), oklch(0.42 0.11 40))",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
-  "hotice": {
-    "name": "Hot ice",
-    "nl": null,
-    "ipa": null,
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "science",
-    "stage": null,
-    "version": null,
-    "emblem": null,
-    "accent": "linear-gradient(90deg, oklch(0.96 0.02 230), oklch(0.84 0.08 72))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "hold"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1870,7 +3385,21 @@
     "version": null,
     "emblem": "shared/emblems/humpyard.svg",
     "accent": "oklch(0.78 0.14 65)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "needed",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1886,7 +3415,21 @@
     "version": null,
     "emblem": "shared/emblems/hurricane.svg",
     "accent": "oklch(0.8 0.08 235)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1902,7 +3445,21 @@
     "version": null,
     "emblem": "shared/emblems/icebreach.svg",
     "accent": "oklch(0.72 0.08 230)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1918,23 +3475,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.88 0.06 220)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
-  "cube": {
-    "name": "Infinity cube",
-    "nl": "Oneindige kubus",
-    "ipa": "oːnˈɛindəɣə ˈkybʏs",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "poke",
-    "stage": null,
-    "version": null,
-    "emblem": null,
-    "accent": "linear-gradient(100deg, oklch(0.86 0.13 200), oklch(0.76 0.16 300))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1950,7 +3505,21 @@
     "version": null,
     "emblem": "shared/emblems/interchange.svg",
     "accent": "oklch(0.8 0.13 70)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1966,7 +3535,21 @@
     "version": null,
     "emblem": "shared/emblems/jellyfish.svg",
     "accent": "oklch(0.72 0.13 245)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1982,7 +3565,51 @@
     "version": null,
     "emblem": "shared/emblems/jethover.svg",
     "accent": "oklch(0.72 0.13 285)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "koterij": {
+    "name": "Koterij",
+    "nl": "Koterij",
+    "ipa": "koːtəˈrɛi",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "belgian",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.7 0.12 45)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -1998,7 +3625,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.8 0.14 62)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2014,23 +3655,21 @@
     "version": null,
     "emblem": "shared/emblems/lavacoast.svg",
     "accent": "oklch(0.74 0.17 50)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
-  "lavaskin": {
-    "name": "Lava skin",
-    "nl": null,
-    "ipa": null,
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "goo",
-    "stage": null,
-    "version": null,
-    "emblem": null,
-    "accent": "linear-gradient(100deg, oklch(0.6 0.2 33), oklch(0.86 0.15 80))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2046,7 +3685,21 @@
     "version": null,
     "emblem": "shared/emblems/leafshadows.svg",
     "accent": "oklch(0.84 0.13 85)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2062,7 +3715,21 @@
     "version": null,
     "emblem": "shared/emblems/milkcrown.svg",
     "accent": "oklch(0.72 0.12 252)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2078,7 +3745,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.84 0.1 280)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2094,7 +3775,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.87 0.13 90)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2110,7 +3805,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.84 0.15 75)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2126,26 +3835,23 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.82 0.14 265)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
-  },
-  "opal": {
-    "name": "Opal turn",
-    "nl": "Opaal",
-    "ipa": "oːˈpaːl",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/opal.svg",
-    "accent": "oklch(0.8 0.17 160)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab",
-    "slate": true
   },
   "peapod": {
     "name": "Pea pod",
@@ -2159,23 +3865,23 @@
     "version": null,
     "emblem": "shared/emblems/peapod.svg",
     "accent": "oklch(0.82 0.17 132)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
-  "peel": {
-    "name": "Peel",
-    "nl": "Aftrekfolie",
-    "ipa": "ˈɑftrɛkˌfoːli",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "poke",
-    "stage": null,
-    "version": null,
-    "emblem": null,
-    "accent": "linear-gradient(135deg, oklch(0.72 0.14 195), oklch(0.74 0.17 345))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "hold"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2191,7 +3897,21 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.8 0.14 55), oklch(0.6 0.11 268))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2207,7 +3927,21 @@
     "version": null,
     "emblem": "shared/emblems/pickle.svg",
     "accent": "oklch(0.8 0.16 70)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2223,7 +3957,21 @@
     "version": null,
     "emblem": "shared/emblems/piwalk.svg",
     "accent": "oklch(0.76 0.15 42)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2239,7 +3987,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.66 0.2 338)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2255,7 +4017,21 @@
     "version": null,
     "emblem": "shared/emblems/rainstick.svg",
     "accent": "oklch(0.84 0.13 78)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2271,7 +4047,21 @@
     "version": null,
     "emblem": "shared/emblems/rosewindow.svg",
     "accent": "oklch(0.66 0.16 262)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2287,7 +4077,52 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.8 0.14 250), oklch(0.82 0.18 50))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "salmonrun": {
+    "name": "Salmon run",
+    "nl": "Zalmtrek",
+    "ipa": "ˈzɑlmˌtrɛk",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "vistas",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.58 0.16 28)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false,
+      "also": []
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2303,7 +4138,21 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.78 0.19 350), oklch(0.88 0.16 85))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2319,39 +4168,21 @@
     "version": null,
     "emblem": "shared/emblems/shiplaunch.svg",
     "accent": "oklch(0.7 0.13 152)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
-  "slime": {
-    "name": "Slime",
-    "nl": "Slijm",
-    "ipa": "slɛim",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "goo",
-    "stage": null,
-    "version": null,
-    "emblem": null,
-    "accent": "oklch(0.88 0.2 150)",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
-  "solarloop": {
-    "name": "Solar loop",
-    "nl": "Zonnelus",
-    "ipa": "ˈzɔnəlʏs",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/solarloop.svg",
-    "accent": "oklch(0.8 0.15 80)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2367,7 +4198,21 @@
     "version": null,
     "emblem": "shared/emblems/spillway.svg",
     "accent": "oklch(0.84 0.08 215)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2383,7 +4228,21 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.74 0.2 25), oklch(0.8 0.14 260))",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2399,7 +4258,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.9 0.15 95)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2415,7 +4288,21 @@
     "version": null,
     "emblem": "shared/emblems/steelline.svg",
     "accent": "oklch(0.74 0.17 48)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2431,7 +4318,23 @@
     "version": null,
     "emblem": "shared/emblems/steelworks.svg",
     "accent": "oklch(0.76 0.17 62)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "hold"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2447,7 +4350,21 @@
     "version": null,
     "emblem": "shared/emblems/stirbar.svg",
     "accent": "oklch(0.7 0.14 258)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2463,7 +4380,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.88 0.12 85)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2479,7 +4410,21 @@
     "version": null,
     "emblem": "shared/emblems/moire.svg",
     "accent": "oklch(0.8 0.13 68)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2495,7 +4440,114 @@
     "version": null,
     "emblem": "shared/emblems/tablecloth.svg",
     "accent": "oklch(0.6 0.17 22)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "tarpwrap": {
+    "name": "Tarp wrap",
+    "nl": "Steigerzeil",
+    "ipa": "ˈstɛiɣərˌzɛil",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "eastvan",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.86 0.1 78)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "drag"
+      ],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab",
+    "slate": true
+  },
+  "flarestack": {
+    "name": "Flare stack",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.8 0.16 60)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "launch": {
+    "name": "Ten seconds",
+    "nl": "Hemelvaart",
+    "ipa": "ˈɦeːməlˌvaːrt",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "vistas",
+    "stage": null,
+    "version": null,
+    "emblem": "shared/emblems/launch.svg",
+    "accent": "linear-gradient(100deg, oklch(0.78 0.19 40), oklch(0.9 0.17 95))",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2511,7 +4563,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.74 0.15 140)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2527,7 +4593,21 @@
     "version": null,
     "emblem": "shared/emblems/tesseract.svg",
     "accent": "oklch(0.84 0.14 195)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2543,7 +4623,21 @@
     "version": null,
     "emblem": "shared/emblems/traffic.svg",
     "accent": "oklch(0.68 0.21 27)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2559,23 +4653,21 @@
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(135deg, oklch(0.78 0.14 75), oklch(0.5 0.115 56))",
-    "sound": true,
-    "legacy": false,
-    "sub": "Stimming Lab"
-  },
-  "ulam": {
-    "name": "Ulam spiral",
-    "nl": "Ulamspiraal",
-    "ipa": "ˈylɑmˌspiˌraːl",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "maths",
-    "stage": null,
-    "version": null,
-    "emblem": null,
-    "accent": "oklch(0.84 0.14 250)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2591,7 +4683,51 @@
     "version": null,
     "emblem": "shared/emblems/volcano.svg",
     "accent": "oklch(0.72 0.17 45)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "washline": {
+    "name": "Washing line",
+    "nl": "Wasdraad",
+    "ipa": "ˈʋɑzˌdraːt",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "vistas",
+    "stage": null,
+    "version": null,
+    "emblem": "shared/emblems/washline.svg",
+    "accent": "oklch(0.9 0.08 210)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2607,7 +4743,21 @@
     "version": null,
     "emblem": "shared/emblems/waterwheel.svg",
     "accent": "oklch(0.8 0.11 70)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2623,7 +4773,21 @@
     "version": null,
     "emblem": "shared/emblems/wavemachine.svg",
     "accent": "oklch(0.78 0.13 78)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2640,6 +4804,20 @@
     "emblem": "shared/emblems/spectrogram.svg",
     "accent": "oklch(0.78 0.13 300)",
     "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2655,7 +4833,21 @@
     "version": null,
     "emblem": "shared/emblems/bz.svg",
     "accent": "oklch(0.7 0.19 33)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "hint",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2671,7 +4863,21 @@
     "version": null,
     "emblem": "shared/emblems/wheat.svg",
     "accent": "oklch(0.8 0.14 80)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2687,9 +4893,54 @@
     "version": null,
     "emblem": "shared/emblems/whiteout.svg",
     "accent": "oklch(0.78 0.13 70)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
+  },
+  "windfarm": {
+    "name": "Wind farm",
+    "nl": "Windpark",
+    "ipa": "ˈʋɪntˌpɑrk",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "vistas",
+    "stage": "alpha",
+    "version": null,
+    "emblem": "shared/emblems/windfarm.svg",
+    "accent": "oklch(0.9 0.07 190)",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab",
+    "slate": true
   },
   "stone": {
     "name": "Worry stone",
@@ -2703,7 +4954,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.7 0.14 245)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2719,7 +4984,21 @@
     "version": null,
     "emblem": "shared/emblems/supercon.svg",
     "accent": "oklch(0.8 0.1 220)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2735,7 +5014,21 @@
     "version": null,
     "emblem": "shared/emblems/wreckingball.svg",
     "accent": "oklch(0.68 0.15 38)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2752,6 +5045,80 @@
     "emblem": null,
     "accent": "oklch(0.9 0.07 85)",
     "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "drone": {
+    "name": "Zena",
+    "nl": "Zena",
+    "ipa": "ˈzeːna",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": null,
+    "stage": "alpha",
+    "version": null,
+    "emblem": "shared/emblems/drone.svg",
+    "accent": "oklch(0.72 0.14 275)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
+  "wafer": {
+    "name": "Wafer hunt",
+    "nl": "Wafeljacht",
+    "ipa": "ˈʋaːfəlˌjɑxt",
+    "tag": "Fifteen doodles hide in the silicon",
+    "tagNl": null,
+    "number": null,
+    "series": "poke",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(115deg, oklch(0.55 0.1 285), oklch(0.78 0.1 85), oklch(0.62 0.09 200))",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-27 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   },
@@ -2767,7 +5134,21 @@
     "version": null,
     "emblem": null,
     "accent": "oklch(0.86 0.15 88)",
-    "sound": true,
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
     "legacy": false,
     "sub": "Stimming Lab"
   }

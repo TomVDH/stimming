@@ -140,6 +140,41 @@ export function makeSound(kit) {
       env(r, t, 0.025, 0.002, 0.5);
       osc(ac, 'sine', 2150 * jit(0.03), t, 0.6).connect(r);
     },
+    // The cap gives: a metal snap, a soft thump in the neck, then the CO2's hiss.
+    pop() {
+      const ac = kit.live();
+      if (!ac) return;
+      const t = ac.currentTime + 0.003;
+      const s = voice(ac, 0.35);
+      env(s, t, 0.12, 0.001, 0.05);
+      noise(ac, t, 0.08, 1.2).connect(filt(ac, 'bandpass', 3400 * jit(0.08), 1.6)).connect(s);
+      const k = voice(ac, 0.35);
+      env(k, t, 0.1, 0.002, 0.09);
+      const o = osc(ac, 'sine', 210 * jit(0.05), t, 0.14);
+      o.frequency.exponentialRampToValueAtTime(95, t + 0.1);
+      o.connect(k);
+      // The hiss: high noise that swells a moment and dies away.
+      const h = voice(ac, 0.35);
+      h.gain.setValueAtTime(0, t + 0.02);
+      h.gain.linearRampToValueAtTime(0.06, t + 0.07);
+      h.gain.exponentialRampToValueAtTime(0.0002, t + 0.75);
+      const hp = filt(ac, 'highpass', 2600, 0.7);
+      hp.frequency.setValueAtTime(2600, t);
+      hp.frequency.linearRampToValueAtTime(4200, t + 0.6);
+      noise(ac, t + 0.02, 0.8, 1.1).connect(hp).connect(h);
+    },
+    // The cap lands on the bar: a small tin tick, softer each bounce.
+    tink(amt) {
+      const ac = kit.live();
+      if (!ac) return;
+      const t = ac.currentTime + 0.002;
+      const g = voice(ac, 0.4);
+      env(g, t, 0.05 * clamp(amt, 0.1, 1), 0.001, 0.06);
+      noise(ac, t, 0.07).connect(filt(ac, 'bandpass', 4600 * jit(0.1), 3)).connect(g);
+      const r = voice(ac, 0.4);
+      env(r, t, 0.02 * clamp(amt, 0.1, 1), 0.001, 0.12);
+      osc(ac, 'sine', 3100 * jit(0.05), t, 0.15).connect(r);
+    },
     // A hidden tab stops every voice at once.
     stop() {
       streamOff(true);

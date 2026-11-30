@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'">
+<title>Credits · Stimming</title>
+<meta name="description" content="The outside work Stimming stands on: code, type, data, models, pictures and music, with authors and licences.">
+<link rel="stylesheet" href="../shared/stim.css">
+<style>
+/* Credits page.
+   CREDITS.md is the record; this page shows each of its rows in public.
+   A new row in CREDITS.md comes here in the same commit. */
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
+/* The Signal tokens, as in shared/signal.css. */
+:root { --ink: oklch(0.05 0.01 275); --sheet: oklch(0.12 0.012 275 / 0.98); --slab: "Iosevka Term Slab", ui-monospace, monospace; }
+/* A label: Signal slab caps. */
+.cap, .toc a, h2, .meta dt { font: 800 11px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
+
+@property --split { syntax: "<percentage>"; inherits: true; initial-value: 52%; }
+
+/* Credits are for copying: text selection comes back here. */
+main, main * { -webkit-user-select: text !important; user-select: text !important; }
+main ::selection { background: oklch(0.84 0.13 205 / 0.35); }
+/* Keyboard focus: an ink bar at the link foot. Never a ring. */
+a:focus-visible { outline: none !important; box-shadow: 0 3px 0 var(--focus), 0 5px 0 var(--ink); }
+
+.page { max-width: 880px; margin: 0 auto; padding-block: 28px 72px; }
+/* The shell's header is a flex row; this one stacks. */
+.page > header { display: block; margin-bottom: clamp(24px, 4vw, 40px); }
+
+h1 { font: 700 clamp(32px, 5vw, 48px)/1 "B612", var(--sans); letter-spacing: -0.02em; margin: 0 0 12px; }
+.lead { font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 58ch; margin: 0; }
+.lead em { font-style: normal; color: var(--fg); }
+
+/* Contents: one slab-caps row of section links. */
+.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 28px 0 0; padding: 0; list-style: none; }
+.toc a { padding-block: 6px; }
+
+section { margin-top: clamp(40px, 6vw, 64px); scroll-margin-top: 24px; }
+h2 { font-size: 12px; margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--fg); }
+.sub { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 10px 0; max-width: 64ch; }
+
+/* One entry: what and who on the left, licence and use on the right. */
+.cr { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 4px 32px; padding: 12px 0; }
+.cr + .cr, .sub + .cr { border-top: 1px solid oklch(0.24 0.014 275); }
+.cr h3 { font: 500 15px/1.3 var(--sans); letter-spacing: -0.01em; margin: 0; }
+/* The flash box, as in shared/signal.css: white sides close on the middle.
+   Difference blending turns the words under it dark. */
+.cr h3 a, .toc a { position: relative; isolation: isolate; color: var(--fg); text-decoration: none; --split: 52%; transition: --split 0.1s steps(3, end); }
+.toc a { color: var(--muted); }
+:is(.cr h3, .toc) a::after { content: ""; position: absolute; inset: 0 -5px; pointer-events: none; mix-blend-mode: difference;
+  background: linear-gradient(90deg, #fff calc(50% - var(--split)), transparent 0 calc(50% + var(--split)), #fff 0); }
+@media (hover: hover) and (pointer: fine) {
+  :is(.cr h3, .toc) a:hover { --split: 0%; color: var(--fg); }
+}
+.by { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.note { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+/* A long list spans the entry, in columns. */
+.list { grid-column: 1 / -1; columns: 2 300px; column-gap: 32px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.list li { break-inside: avoid; margin-bottom: 6px; }
+.list a { color: var(--fg); text-decoration: none; }
+.list a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.note code { font: 500 12px var(--slab); color: oklch(0.78 0.015 275); }
+.meta { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; align-content: start; }
+.meta dt { line-height: 1.75; color: var(--muted); }
+.meta dd { margin: 0; font-size: 13px; line-height: 1.35; }
+.meta a, .by a, .note a, .lead a, .foot a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.meta a:hover, .by a:hover, .note a:hover, .lead a:hover, .foot a:hover { text-decoration-color: currentColor; }
+
+.foot { margin-top: clamp(48px, 8vw, 88px); padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: var(--muted); max-width: 64ch; }
+
+/* Reduced motion: the box lands at once. */
+@media (prefers-reduced-motion: reduce) { :is(.cr h3, .toc) a { transition: none; } }
+
+@media (max-width: 640px) {
+  .cr { grid-template-columns: 1fr; }
+  .meta { margin-top: 8px; }
+}
+</style>
+
+<div class="page">
+<header>
+  <p style="margin: 0 0 clamp(28px, 5vw, 48px)"><a class="brand" href="../" aria-label="Back to Stimming"><svg class="back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg><span class="mark" aria-hidden="true"><span style="--i: 0; --c: oklch(0.72 0.22 328); --w: 800; --r: -8deg; --y: 0.02em">S</span><span style="--i: 1; --c: oklch(0.68 0.2 300); --w: 500; --r: 6deg; --y: -0.04em">t</span><span style="--i: 2; --c: oklch(0.74 0.16 250); --w: 900; --r: -3deg; --y: 0.03em">i</span><span style="--i: 3; --c: oklch(0.82 0.13 205); --w: 600; --r: 4deg; --y: -0.02em">m</span><span style="--i: 4; --c: oklch(0.84 0.16 150); --w: 700; --r: -5deg; --y: 0.04em">m</span><span style="--i: 5; --c: oklch(0.88 0.16 110); --w: 400; --r: 7deg; --y: -0.05em">i</span><span style="--i: 6; --c: oklch(0.86 0.16 84); --w: 800; --r: -4deg; --y: 0.01em">n</span><span style="--i: 7; --c: oklch(0.74 0.2 28); --w: 600; --r: 3deg; --y: -0.03em">g</span></span></a></p>
+  <h1>Credits</h1>
+  <p class="lead">The outside work in Stimming: who made it, its licence, and the toys that use it.</p>
+  <ul class="toc">
+    <li><a href="#code">Code</a></li>
+    <li><a href="#ported">Ported code</a></li>
+    <li><a href="#type">Type</a></li>
+    <li><a href="#access">Access</a></li>
+    <li><a href="#data">Data</a></li>
+    <li><a href="#images">Models and images</a></li>
+    <li><a href="#music">Sound and music</a></li>
+  </ul>
+</header>
+
+<main>
+<section id="code" aria-labelledby="h-code">
+  <h2 id="h-code">Code libraries</h2>
+  <p class="sub">Loaded from jsDelivr and cdnjs at fixed versions.</p>
+
+  <article class="cr">
+    <div><h3><a href="https://threejs.org/">three.js</a></h3><p class="by">by the three.js authors</p><p class="note">0.170.0 for WebGL scenes, 0.186.1 for WebGPU.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/mrdoob/three.js/blob/dev/LICENSE">MIT</a></dd><dt>Used in</dt><dd>Most 3D toys</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://gsap.com/">GSAP</a></h3><p class="by">by GreenSock, now part of Webflow</p><p class="note">3.13.0.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://gsap.com/standard-license/">GSAP Standard License</a></dd><dt>Used in</dt><dd>The menu, Morpher, East Van, Ten seconds, Lava lamp, Coast and meteor, Phaeton, Pop field</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://tonejs.github.io/">Tone.js</a></h3><p class="by">by Yotam Mann and contributors</p><p class="note">15.0.4.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/Tonejs/Tone.js/blob/main/LICENSE.md">MIT</a></dd><dt>Used in</dt><dd>Toys with sound</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://culorijs.org/">culori</a></h3><p class="by">by Dan Burzo and contributors</p><p class="note">4.0.1.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/Evercoder/culori/blob/main/LICENSE">MIT</a></dd><dt>Used in</dt><dd>The shared shell, Pop field</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://github.com/jwagner/simplex-noise.js">simplex-noise</a></h3><p class="by">by Jonas Wagner</p><p class="note">4.0.3.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/jwagner/simplex-noise.js/blob/main/LICENSE">MIT</a></dd><dt>Used in</dt><dd>Calving, Fireworks, Fruit slice, Lantern lake, Ten seconds, Coast and meteor, Neon Hum, Night vision, Pop field, Railgun, Washing line</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://github.com/KilledByAPixel/ZzFX">ZzFX</a></h3><p class="by">by Frank Force</p><p class="note">1.3.2.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/KilledByAPixel/ZzFX/blob/master/LICENSE">MIT</a></dd><dt>Used in</dt><dd>Fireworks</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://github.com/nodeca/js-yaml">js-yaml</a></h3><p class="by">by Vitaly Puzrin and contributors</p><p class="note">4.1.0.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/nodeca/js-yaml/blob/master/LICENSE">MIT</a></dd><dt>Used in</dt><dd>ShadyOS</dd></dl>
+  </article>
+</section>
+
+<section id="ported" aria-labelledby="h-ported">
+  <h2 id="h-ported">Ported and adapted code</h2>
+
+  <article class="cr">
+    <div><h3><a href="https://github.com/pbakaus/radiant">Rain on Glass, from Radiant</a></h3><p class="by">by Paul Bakaus, a rewrite of <a href="https://github.com/codrops/RainEffect">RainEffect</a> by Lucas Bebber on Codrops</p><p class="note">The rainfall and the drop bitmap follow it.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/pbakaus/radiant/blob/main/LICENSE">MIT</a>, © 2025 Paul Bakaus. RainEffect: not stated</dd><dt>Used in</dt><dd>Rain on glass</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://github.com/HuberyLL/ponlai">Foam pattern, from Ponlai</a></h3><p class="by">Ponlai's <code>FoamPattern.ts</code>, which adapts <a href="https://github.com/dgreenheck/tidewater">tidewater</a> by Daniel Greenheck</p><p class="note">Ported to GLSL.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>MIT, © 2026 DRG Software Solutions LLC</dd><dt>Used in</dt><dd>Ship launch</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://threejs.org/examples/#webgpu_volume_fire">Volume fire, from the three.js examples</a></h3><p class="by">by the three.js authors</p><p class="note">The fire and smoke shading starts from this example.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/mrdoob/three.js/blob/dev/LICENSE">MIT</a></dd><dt>Used in</dt><dd>Fire, Soup cauldron, Jet hover, smoke in other toys</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://github.com/ashima/webgl-noise">webgl-noise</a></h3><p class="by">by Ian McEwan and Stefan Gustavson, Ashima Arts</p><p class="note">Simplex noise in GLSL.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/ashima/webgl-noise/blob/master/LICENSE">MIT</a>, © 2011 Ashima Arts</dd><dt>Used in</dt><dd>Wind map, Soup cauldron, Pop field</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://www.shadertoy.com/view/4djSRW">Hash without Sine</a></h3><p class="by">by Dave Hoskins</p><p class="note">Small random-number functions for shaders.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>MIT, © 2014 David Hoskins</dd><dt>Used in</dt><dd>Many toys</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://github.com/TheRealMJP/BakingLab">ACES fit, from BakingLab</a></h3><p class="by">by Stephen Hill, in MJP's BakingLab</p><p class="note">A film-like tone curve for bright light.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/TheRealMJP/BakingLab/blob/master/LICENSE">MIT</a></dd><dt>Used in</dt><dd>The shared output pass, Zena, Wind farm</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://iquilezles.org/articles/">Shape and blend formulas</a></h3><p class="by">after Inigo Quilez</p><p class="note">Ray tests for capsules and cones, and the smooth minimum.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>Published formulas</dd><dt>Used in</dt><dd>Honey coil, Jacob's ladder, East Van Alley, Frietkot</dd></dl>
+  </article>
+</section>
+
+<section id="type" aria-labelledby="h-type">
+  <h2 id="h-type">Type</h2>
+
+  <article class="cr">
+    <div><h3><a href="https://github.com/naipefoundry/gabarito">Gabarito</a></h3><p class="by">by Naipe Foundry, © 2023 The Gabarito Project Authors</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://openfontlicense.org/">SIL Open Font License 1.1</a></dd><dt>Used in</dt><dd>Every page</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://github.com/polarsys/b612">B612</a></h3><p class="by">by Intactile Design for Airbus, © 2012 The B612 Project Authors</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://openfontlicense.org/">SIL Open Font License 1.1</a></dd><dt>Used in</dt><dd>Every page</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://github.com/be5invis/Iosevka">Iosevka Term Slab</a></h3><p class="by">by Renzhi Li (Belleve Invis), © 2015–2023</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://openfontlicense.org/">SIL Open Font License 1.1</a></dd><dt>Used in</dt><dd>Every page</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://fonts.google.com/specimen/Tilt+Neon">Tilt Neon</a> and <a href="https://fonts.google.com/specimen/Courgette">Courgette</a></h3><p class="by">by Andy Clymer, and by Karolina Lach</p><p class="note">Served by Google Fonts.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://openfontlicense.org/">SIL Open Font License 1.1</a></dd><dt>Used in</dt><dd>Frietkot</dd></dl>
+  </article>
+</section>
+
+<section id="access" aria-labelledby="h-access">
+  <h2 id="h-access">Access</h2>
+
+  <article class="cr">
+    <div><h3><a href="https://colorsym.com/">ColorSym</a></h3><p class="by">by Chris Eastridge and Luis Francisco</p><p class="note">Symbols that name colours without colour. Source: <a href="https://github.com/luisfrancisco/colorsym">github.com/luisfrancisco/colorsym</a>.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>Symbols: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Font: <a href="https://openfontlicense.org/">SIL OFL 1.1</a>.</dd><dt>Used in</dt><dd>The toy desk, redrawn</dd></dl>
+  </article>
+</section>
+
+<section id="data" aria-labelledby="h-data">
+  <h2 id="h-data">Data</h2>
+
+  <article class="cr">
+    <div><h3><a href="https://codeberg.org/astronexus/hyg">HYG star database v4.4</a></h3><p class="by">by David Nash (astronexus)</p><p class="note">Cut down to the stars the sky needs. The cut carries the same licence.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></dd><dt>Used in</dt><dd>Observatory</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://opendata.vancouver.ca/">City of Vancouver Open Data</a></h3><p class="by">by the City of Vancouver</p><p class="note">Contains information licensed under the Open Government Licence – Vancouver. Building footprints, parcels, public trees, street-lighting poles, storefronts, heritage sites, property tax build years and 2022 LiDAR, round Commercial Drive and East 4th Avenue. Shop signs show business names on record; the names belong to their businesses. The toy is not endorsed by the City of Vancouver.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://opendata.vancouver.ca/pages/licence/">Open Government Licence – Vancouver 1.0</a></dd><dt>Used in</dt><dd>East Van</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></h3><p class="by">© OpenStreetMap contributors</p><p class="note">Streets, buildings, water, rail and place names, through the Overpass API.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></dd><dt>Used in</dt><dd>East Van, Canal at dusk, Dijkstra, Lit motorway, Train Ride, Border Run</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://www.swisstopo.admin.ch/en/geodata-free">swisstopo SWISSIMAGE and swissALTI3D</a></h3><p class="by">© swisstopo</p><p class="note">The aerial photo along the line, recoloured in the land's own palette, and the ground height beside it.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices">swisstopo open data</a></dd><dt>Used in</dt><dd>Train Ride</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3>Swiss land use and forest data</h3><p class="by">Federal Office for Agriculture (BLW), via <a href="https://geodienste.ch/">geodienste.ch</a>; Federal Office for the Environment (BAFU), via swisstopo</p><p class="note">Farmland use, and the National Forest Inventory's forest mix and tree heights.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>Swiss federal open data</dd><dt>Used in</dt><dd>Train Ride</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://www.pdok.nl/">Dutch open geodata via PDOK</a></h3><p class="by">AHN (Rijkswaterstaat); Luchtfoto, Beeldmateriaal Nederland; Basisregistratie Gewaspercelen (RVO)</p><p class="note">Ground and roof heights, the aerial photo and the farm parcels along the line from Schiphol.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> (AHN, BRP); <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (Luchtfoto)</dd><dt>Used in</dt><dd>Border Run</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://www.vlaanderen.be/digitaal-vlaanderen">Flemish open geodata</a></h3><p class="by">Bron: Digitaal Vlaanderen (Digitaal Hoogtemodel Vlaanderen II, Orthofotomozaïek zomer 2024); Bron: Agentschap Landbouw en Zeevisserij (Landbouwgebruikspercelen)</p><p class="note">Ground and roof heights, the aerial photo and the farm parcels along the line in Flanders.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://www.vlaanderen.be/digitaal-vlaanderen/onze-oplossingen/open-data/modellicenties-voor-open-data">Modellicentie voor gratis hergebruik</a></dd><dt>Used in</dt><dd>Border Run</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://datastore.brussels/">Brussels open geodata</a></h3><p class="by">UrbIS, Brussels Region (UrbIS DTM)</p><p class="note">Ground heights along the line in the Brussels Region.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></dd><dt>Used in</dt><dd>Border Run</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://esa-worldcover.org/">ESA WorldCover 2021</a></h3><p class="by">© ESA WorldCover project 2021; contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium</p><p class="note">Tree cover along the line, both sides of the border.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd><dt>Used in</dt><dd>Border Run</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://commons.wikimedia.org/wiki/File:Makrofon_DB_Baureihe_628.ogg">Makrofon DB Baureihe 628.ogg</a></h3><p class="by">© <a href="https://commons.wikimedia.org/wiki/User:MdE">MdE</a> at Wikimedia Commons, CC-BY-SA 3.0</p><p class="note">The oncoming train's horn: the outside blast, cut to 3.3 s and mixed to mono.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></dd><dt>Used in</dt><dd>Train Ride</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a></h3><p class="by">by Mapzen, on the AWS Open Data registry</p><p class="note">Ground height for the map out of the window, and far from the line in Train Ride. Canada's land comes from the NRCan Canadian Digital Elevation Model: contains information licensed under the Open Government Licence – Canada. Full source list: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Tilezen attribution</a>.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>Per source; <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a> for CDEM</dd><dt>Used in</dt><dd>Window seat, Train Ride</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://github.com/trebonian/visual6502">Visual 6502 chip layouts</a></h3><p class="by">MOS 6502 by Greg James, Brian Silverman and Barry Silverman; Motorola 6800 by Ijor</p><p class="note">Drawn as vectors; the contacts are derived.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a></dd><dt>Used in</dt><dd>Wafer hunt</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://esa-worldcover.org/">ESA WorldCover 2021 v200</a></h3><p class="by">© ESA WorldCover project 2021</p><p class="note">Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium. Land cover for the map out of the window.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd><dt>Used in</dt><dd>Window seat</dd></dl>
+  </article>
+</section>
+
+<section id="images" aria-labelledby="h-images">
+  <h2 id="h-images">Models and images</h2>
+
+  <!-- star-catalog-photos -->
+  <article class="cr">
+    <div><h3>Star catalog article photos</h3><p class="by">from Wikimedia Commons</p><p class="note">Each cropped to 16:10, resized and dithered in code.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>Each file's own: public domain, CC0, CC BY or CC BY-SA</dd><dt>Used in</dt><dd>Star catalog</dd></dl>
+    <ul class="list">
+      <li><a href="https://commons.wikimedia.org/wiki/File:Best_image_of_bright_quasar_3C_273_(10953173335).jpg">3C 273</a>, by ESA/Hubble &amp; NASA, CC BY 2.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Quasar_3C_273.jpg">3C 273</a>, by NASA, ESA, A. Martel (JHU), H. Ford (JHU), M. Clampin (STScI), G. Hartig (STScI), G. Illingworth (UCO/Lick Observatory), the ACS Science Team, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Arcturus_(optical).png">Arcturus</a>, by Mikulski Archive for Space Telescopes (MAST), STScI, NASA, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:High_resolution_spectrum_of_Arcturus_(noao-arct).jpg">Arcturus</a>, by N.A. Sharp/NOIRLab/NSF/AURA, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Artist%E2%80%99s_impression_of_a_vampire_star_and_its_victim.jpg">Beta Lyrae</a>, by ESO/M. Kornmesser/S.E. de Mink, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Goodricke_John.jpg">Beta Lyrae</a>, by James Scouler, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:ESO-Betelgeuse.jpg">Betelgeuse</a>, by ESO/P. Kervella, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:A_bubbling_Betelgeuse_(potw2634a).jpg">Betelgeuse</a>, by ESO/W. Dent et al., CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:M1rosse.jpg">Crab Nebula</a>, by William Parsons, 3rd Earl of Rosse, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg">Crab Nebula</a>, by NASA, ESA, J. Hester and A. Loll (Arizona State University), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Chandra_image_of_Cygnus_X-1.jpg">Cygnus X-1</a>, by NASA/CXC (Chandra X-ray Observatory), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Noao-cyg_x1.jpg">Cygnus X-1 (bow shock)</a>, by T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA), CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Westerbork_Synthese_Radio_Telescoop.JPG">Cygnus X-1 (Westerbork)</a>, by Onderwijsgek, CC BY-SA 2.5 NL</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Earendel_and_the_Sunrise_Arc_in_the_galaxy_cluster_WHL0137-08_(sunrisearc2).jpg">Earendel</a>, by NASA, ESA, CSA, D. Coe (AURA/STScI for ESA), Z. Levay, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:NASA-Star-Earendel-HubbleST-20220330.png">Earendel</a>, by NASA, ESA, Brian Welch (JHU), Dan Coe (STScI); image processing: NASA, ESA, Alyssa Pagan (STScI), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:UZC_J224030.2%2B032131.jpg">Einstein Cross</a>, by ESA/Hubble &amp; NASA, CC BY 3.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Einstein_cross.jpg">Einstein Cross</a>, by NASA, ESA, and STScI, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Epsilon_Aurigae.jpg">Epsilon Aurigae</a>, by NASA/JPL-Caltech, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Epsilon_Aurigae_eclipse_light_curve.png">Epsilon Aurigae</a>, by Lithopsian, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Epsilon_Eridani_ALMA_Image.png">Epsilon Eridani</a>, by Mark Booth (ALMA data), CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:GBTatelDrake.jpg">Epsilon Eridani</a>, by NRAO/AUI/NSF, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Historical_visual_lightcurve_for_Eta_Carinae_(1686_-_2014).png">Eta Carinae</a>, by AAVSO, CC BY 2.5</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Eta_Carinae.jpg">Eta Carinae</a>, by Jon Morse (University of Colorado) &amp; NASA Hubble Space Telescope, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Fomalhaut_B_entire-Hubble_Telescope.jpg">Fomalhaut</a>, by NASA/Hubble, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Fomalhaut_Dusty_Debris_Disk_(MIRI_Image).png">Fomalhaut</a>, by NASA, ESA, CSA; image processing András Gáspár (University of Arizona), Alyssa Pagan (STScI), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Gaia_BH1_PanSTARRS.jpg">Gaia BH1</a>, by PanSTARRS &amp; Melina Thévenot, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Artist%27s_impression_of_the_closest_black_hole_to_Earth_and_its_Sun-like_companion_star.jpg">Gaia BH1</a>, by International Gemini Observatory/NOIRLab/NSF/AURA/J. da Silva/Spaceengine/M. Zamani, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:BH-JPL-A%26A1979.jpg">Gargantua</a>, by Jean-Pierre Luminet, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Interstellar_black_hole_(no_lens_flare).jpg">Gargantua</a>, by Oliver James, Eugénie von Tunzelmann, Paul Franklin and Kip S Thorne, CC BY 3.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Hubble%E2%80%99s_cepheid_in_the_Andromeda_Galaxy_(ann1110a).jpg">Hubble V1</a>, by NASA, ESA and the Hubble Heritage Team (STScI/AURA), CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Hubble_views_the_star_that_changed_the_Universe_(opo1115a).jpg">Hubble V1</a>, by NASA, ESA and the Hubble Heritage Team (STScI/AURA), CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Exo-ring_systems.png">J1407b (exoring scale)</a>, by Melina Thévenot (Saturn: NASA/JPL/SSI), CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:V1400CenLightCurve.png">J1407b (2007 light curve)</a>, by PopePompus, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:V1400_Cen_J1407b_ALMA.png">J1407b (ALMA)</a>, by Matthew Kenworthy / ALMA (ESO/NAOJ/NRAO), CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:V1400_Cen_DES.png">J1407b (V1400 Centauri, DES)</a>, by Legacy Surveys / DES / NOIRLab / NSF / Nrco0e, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Two_Brown_Dwarfs_in_Our_Backyard.jpg">Luhman 16</a>, by NASA/JPL/Gemini Observatory/AURA/NSF, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Surface_map_of_Luhman_16B_recreated_from_VLT_observations.jpg">Luhman 16</a>, by ESO/I. Crossfield, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Mira_the_star-by_Nasa_alt_crop.jpg">Mira</a>, by NASA/JPL-Caltech/C. Martin (Caltech)/M. Seibert (OCIW), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Mira_1997.jpg">Mira</a>, by Margarita Karovska (Harvard-Smithsonian Center for Astrophysics) and NASA, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:MoM-z14_in_the_COSMOS_Legacy_Field_as_seen_by_the_NIRCam_instrument_aboard_the_JWST.png">MoM-z14</a>, by JWST, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:COSMOS_Field_MoM-z14_Galaxy_(NIRCam_compass_image)_(weic2603b).jpg">MoM-z14</a>, by NASA, ESA, CSA, STScI, R. Naidu (MIT), Image Processing: J. DePasquale (STScI), CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Galaxy_cluster_MACS0416_with_Mothra_pullout_(heic2310b).jpg">Mothra</a>, by NASA, ESA, CSA, STScI, J. Diego, J. D&#x27;Silva, A. Koekemoer, J. Summers, R. Windhorst and H. Yan, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:MACS_0416_(Hubble_and_Webb_Compared)_(2023-146).png">Mothra</a>, by NASA, ESA, CSA, STScI, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Polaris_surface_image.png">Polaris</a>, by Evans et al. 2024 (doi:10.3847/1538-4357/ad5e7a), CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Polaris_alpha_ursae_minoris.jpg">Polaris</a>, by NASA/HST, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Black_hole_-_Messier_87_crop_max_res.jpg">Pōwehi</a>, by Event Horizon Telescope, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:M87_jet.jpg">Pōwehi</a>, by NASA and The Hubble Heritage Team (STScI/AURA), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Procyon_A_and_Procyon_B_(29468251154).jpg">Procyon</a>, by Giuseppe Donatiello, CC0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Hubble_heic0206j.jpg">Procyon</a>, by Akira Fujii, for ESA/Hubble, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:New_shot_of_Proxima_Centauri,_our_nearest_neighbour.jpg">Proxima Centauri</a>, by ESA/Hubble &amp; NASA, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Alpha,_Beta_and_Proxima_Centauri_(1).jpg">Proxima Centauri</a>, by Skatebiker, CC BY-SA 3.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:V816CenLightCurve.png">Przybylski&#x27;s star</a>, by PopePompus, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Przybylski%27s_Star.jpg">Przybylski&#x27;s star</a>, by Vizzualizer, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:An_artist%E2%80%99s_impression_of_a_black-hole_star.jpg">Quasi-star</a>, by MPIA/HdA/T. Müller/A. de Graaff, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Little_Red_Dots_(NIRCam_Image)_(2025-101).png">Quasi-star</a>, by NASA, ESA, CSA, STScI, Dale Kocevski (Colby College), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:John_Russell_Hind._Photograph_by_Maull_%26_Polyblank._Wellcome_V0026558.jpg">R Leporis</a>, by Maull &amp; Polyblank (Wellcome Collection), CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:R_Leporis_as_imaged_by_ALMA.tif">R Leporis</a>, by ALMA (ESO/NAOJ/NRAO)/Y. Asaki et al., CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Regulus_1.JPG">Regulus</a>, by Drew Farwell, CC BY-SA 3.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:LeoCC.jpg">Regulus</a>, by Till Credner (AlltheSky.com), CC BY-SA 3.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:RigelAandB.jpg">Rigel</a>, by NVN271, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Treasures3.jpg">Rigel</a>, by Robert Gendler, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:The_Ring_Nebula_M57_Goran_Nilsson_%26_The_Liverpool_Telescope.jpg">Ring Nebula</a>, by Göran Nilsson &amp; The Liverpool Telescope, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Webb_captures_detailed_beauty_of_Ring_Nebula_(NIRCam_image)_(weic2320b).jpg">Ring Nebula</a>, by ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Runaway_Stars_Reveal_Hidden_Black_Hole_In_Milky_Way%E2%80%99s_Nearest_Neighbor_(Artist%27s_impression).jpg">S5-HVS1</a>, by CfA/Melissa Weiss, CC0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Anglo-Australian_Telescope_lower_deck.jpg">S5-HVS1</a>, by Diceman Stephen West, CC BY-SA 3.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:EHT_Sagittarius_A_black_hole.tif">Sagittarius A*</a>, by EHT Collaboration, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:SgrA2018.gif">Sagittarius A*</a>, by ESO/MPE, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:SGR_1806-20_108530main_cloudballPrint.jpg">SGR 1806-20</a>, by NASA (Commons Artist field: U Harvard), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:1806-20_cluster.jpg">SGR 1806-20</a>, by Lithopsian, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Sirius_A_and_B_Hubble_photo.jpg">Sirius</a>, by NASA, ESA, H. Bond (STScI) and M. Barstow (University of Leicester), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Sirius_A_%26_B_X-ray.jpg">Sirius</a>, by NASA/SAO/CXC (Chandra X-ray Observatory), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Sirius_A_and_B_Hubble_photo.jpg">Sirius B</a>, by NASA, ESA, H. Bond (STScI) and M. Barstow (University of Leicester), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Artist%27s_impression_of_the_sizes_of_Sirius_B_and_the_Earth.jpg">Sirius B</a>, by NASA/ESA, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Stephenson_2-18_zoomed_in,_2MASS_survey,_2003.png">Stephenson 2-18</a>, by 2MASS (Two Micron All Sky Survey), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:ALMA_CO_line_emission_of_Stephenson_2_DFK_1.png">Stephenson 2-18</a>, by Mark A. Siebert, Elvire De Beck, Guillermo Quintana-Lacaci, Theo Khouri, Maryam Saberi, Matthias Maercker, Wouter H. T. Vlemmings, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:T_Tauri_Hubble_UV.jpg">T Tauri</a>, by NASA/ESA Hubble ACS; Alexander Brown et al.; processed by Melina Thévenot, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:N1555s.jpg">T Tauri</a>, by Adam Block/Mount Lemmon SkyCenter/University of Arizona, CC BY-SA 3.0 US</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:The_Sun_in_white_light.jpg">The Sun</a>, by Matúš Motlo, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Highest_resolution_photo_of_Sun_(NSF)_as_of_January_20,_2020.jpg">The Sun</a>, by NSO/AURA/NSF (Daniel K. Inouye Solar Telescope), CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Vela_Pulsar_jet.jpg">The Vela pulsar</a>, by NASA/CXC/PSU/G. Pavlov et al., Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Vela_supernova_-_VST_-_Eso2214a.jpg">The Vela pulsar</a>, by ESO/TIMER survey, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:HV-2112.jpg">Thorne–Żytkow object</a>, by ESA/Hubble and Digitized Sky Survey 2, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Kip_S._Thorne,_1972.jpg">Thorne–Żytkow object</a>, by A. T. Service, CC BY-SA 3.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Black_Hole_Desktop_%26_Phone_Wallpapers_(SVS14146_-_uhz1_comp_desktop).png">UHZ1</a>, by NASA&#x27;s Scientific Visualization Studio - KBR Wyle Services, LLC/Scott Wiessinger, University of Maryland College Park/Barb Mattson, University of Maryland Colle, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:NASA_Telescopes_Discover_Record-Breaking_Black_Hole_(pandora-cluster-nircam-image).jpg">UHZ1</a>, by X-ray: NASA/CXC/SAO/Ákos Bogdán; Infrared: NASA/ESA/CSA/STScI; Image Processing: NASA/CXC/SAO/L. Frattare &amp; K. Arcand, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:V838Mon2002LightCurve.png">V838 Monocerotis</a>, by PopePompus, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:V838_Monocerotis_light_echo_(HST,_September_2006).jpg">V838 Monocerotis</a>, by NASA, ESA and H. Bond (STScI), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Hubble_and_Webb_Observations_of_Vega_Circumstellar_Disk_(2024-030).jpg">Vega</a>, by NASA, ESA, CSA, STScI, S. Wolff, K. Su, A. Gáspár (University of Arizona), Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:The_first_image_of_Vega.jpg">Vega</a>, by John Adams Whipple (with William Cranch Bond), Harvard College Observatory, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Location_of_VFTS_352_in_the_Large_Magellanic_Cloud_(eso1540b).tiff">VFTS 352</a>, by ESO/M.-R. Cioni/VISTA Magellanic Cloud survey; acknowledgment: Cambridge Astronomical Survey Unit, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:An_artist%E2%80%99s_impression_of_the_hottest_and_most_massive_touching_double_star.jpg">VFTS 352</a>, by ESO/L. Calçada, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:VY_Canis_Majoris_Ejecta_Shell.jpg">VY Canis Majoris</a>, by Judy Schmidt (from Hubble Space Telescope data), CC BY 2.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:VLT_image_of_the_surroundings_of_VY_Canis_Majoris_seen_with_SPHERE.jpg">VY Canis Majoris</a>, by ESO, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:WISE_0855-0714_NIRCam_Movement.jpg">WISE 0855−0714</a>, by NASA/ESA/CSA JWST NIRCam; Alves de Oliveira et al.; processed by Melina Thévenot, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:WISE_0855_(gemini1605a).jpg">WISE 0855−0714</a>, by International Gemini Observatory/Joy Pollard, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:WOH_G64_VLTI.jpg">WOH G64</a>, by ESO/K. Ohnaka et al., CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Magellanic_Cloud.jpg">WOH G64</a>, by NASA/JPL-Caltech/M. Meixner (STScI) &amp; the SAGE Legacy Team, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Wolf-Rayet_124_(NIRCam_and_MIRI_composite_image).tif">WR 124</a>, by NASA, ESA, CSA, STScI, Webb ERO Production Team, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:M1-67_%26_WR124.png">WR 124</a>, by Judy Schmidt (Hubble Legacy Archive data), CC0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:WR140.png">WR 140</a>, by NASA, ESA, CSA, JWST MIRI and Ryan Lau et al.; processed by Meli thev, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Observations_of_Wolf-Rayet_140_(MIRI_Images,_clean)_(weic2501b).jpg">WR 140</a>, by NASA, ESA, CSA, STScI, E. Lieb (University of Denver), R. Lau (NSF NOIRLab), J. Hoffman (University of Denver), CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:12545_b.jpg">XX Trianguli</a>, by K. Strassmeier, Vienna, NOAO/AURA/NSF, CC BY 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:XXTriLightCurve.png">XX Trianguli</a>, by PopePompus, CC BY-SA 4.0</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Sig12-014.png">Zeta Ophiuchi</a>, by NASA/JPL-Caltech, Public domain</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Zeta_Ophiuchi_Star_from_the_Observatorio_El_Sauce_Harris_Telescope_courtesy_Adam_Block.jpg">Zeta Ophiuchi</a>, by Adam Block, CC BY-SA 4.0</li>
+    </ul>
+  </article>
+  <!-- /star-catalog-photos -->
+
+  <article class="cr">
+    <div><h3><a href="https://sketchfab.com/3d-models/pine-tree-ps1-low-poly-d71ceeb303644e649d09fe8038aa5e47">Pine Tree – PS1 Low Poly</a></h3><p class="by">by Wersaus33</p><p class="note">Changed in code: the bark is recoloured, the texture filtered smooth, and flat stand-in cards are baked from it.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd><dt>Used in</dt><dd>Observatory</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://commons.wikimedia.org/wiki/File:Cadiz_Wilderness_(26961228066).jpg">Cadiz Wilderness</a></h3><p class="by">by Bob Wick, Bureau of Land Management California, 2014</p><p class="note">Cropped to the range, the sky masked out, and graded in code for each time of day.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>Public domain, a work of a US federal agency</dd><dt>Used in</dt><dd>Jet hover</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://polyhaven.com/">Poly Haven textures</a></h3><p class="by">by Rob Tuytel (Asphalt 02, White Planks Clean, Concrete Floor 02, Bark Brown 02) and Charlotte Baglioni (Leafy Grass); Lichen Rock, Seaside Rock, Rough Wood and Grass Ground</p><p class="note">Ground, wood, stone and bark, recompressed for the web.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></dd><dt>Used in</dt><dd>East Van, Washing line</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3>Akula-class submarine, low poly</h3><p class="by">from Buoy Business</p><p class="note">Used with permission.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>Used with permission</dd><dt>Used in</dt><dd>Ice breach</dd></dl>
+  </article>
+</section>
+
+<section id="music" aria-labelledby="h-music">
+  <h2 id="h-music">Sound and music</h2>
+
+  <article class="cr">
+    <div><h3><a href="https://onlinesequencer.net/">Song arrangements from Online Sequencer</a></h3><p class="by">by Online Sequencer users</p><p class="note">Fan arrangements of songs that belong to their writers and labels. Each shows its title and artist on screen while it plays. Ask and a song comes down.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>Not stated; the songs are under copyright</dd><dt>Used in</dt><dd>Oscilloscope</dd></dl>
+  </article>
+  <article class="cr">
+    <div><h3><a href="https://onlinesequencer.net/app/instruments/">Online Sequencer instrument samples</a></h3><p class="by">from Online Sequencer</p><p class="note">Cut to the notes each song uses, for the Oscilloscope's full mix.</p></div>
+    <dl class="meta"><dt>Licence</dt><dd>Not stated</dd><dt>Used in</dt><dd>Oscilloscope</dd></dl>
+  </article>
+</section>
+</main>
+
+<p class="foot">Something missing, wrong, or yours and you want it down? Open an issue on <a href="https://github.com/TomVDH/stimming/issues">GitHub</a>.</p>
+</div>

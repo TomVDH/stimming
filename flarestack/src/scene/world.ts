@@ -1,0 +1,152 @@
+// The scene: the two rigs, the sea, the sky, the key light and the clock.
+import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { dayClock, HOURS, photocell } from '../../../shared/daytime.js';
+import { qs, saved } from '../setup.ts';
+import { buildRig, lampLevel } from './rig.ts';
+import { sea, seaU, seaWeather } from '../sea/sea.ts';
+import { sky, skyU } from './sky.ts';
+import { flames } from './flame.ts';
+import { grain } from '../post/grain.ts';
+import { TUNE } from '../tune.ts';
+import { boltMesh, boltU, strike } from './lightning.ts';
+import { BLAST_END, ballHeight, blast, blastLight, blastMesh, blastU, poolFire, sink } from './blast.ts';
+
+export const scene = new Scene();
+export const camera = new PerspectiveCamera(38, 1, 1, 30000);
+
+export const rig = buildRig();
+scene.add(rig.group);
+// The far rig is always distant: 4.5 km at least (Tom, 2026-11-30).
+export const farRig = buildRig({ far: true });
+// Three distances in km, on one bearing; the Settings sheet picks one.
+export const FAR_KM = { near: 4.5, mid: 7, far: 10 };
+export type FarKey = keyof typeof FAR_KM;
+const isFar = (v: string | null): v is FarKey => v != null && v in FAR_KM;
+const keptFar = saved('far');
+export const far0: FarKey = isFar(keptFar) ? keptFar : 'mid';
+export function setFar(v: FarKey) {
+  const m = FAR_KM[v] * 1000;
+  farRig.group.position.set(-0.6471 * m, 0, -0.7626 * m);
+}
+setFar(far0);
+farRig.group.rotation.y = 0.7;
+scene.add(farRig.group);
+
+scene.add(sea, sky, blastMesh, boltMesh, grain);
+
+// How bright the sun or the moon stands in the sea's mirror.
+const KEY_GAIN = 6;
+// How bright a flare stands on the cloud base right above it.
+const FLAME_GLOW = 0.22;
+const key = new DirectionalLight(0xffffff, 1);
+const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
+scene.add(key, key.target, fill);
+const back = new Color();
+const GREY = new Vector3();
+const WARM = new Color(1, 0.5, 0.18);
+const COLD = new Color(0.74, 0.82, 1);
+scene.background = back;
+// The fog carries the horizon colour, so the far rig sits in the air.
+// The fog ends past the farthest rig, so that rig never vanishes.
+const fog = new Fog(0x000000, 300, 15000);
+scene.fog = fog;
+
+/* ---------- hour ---------- */
+// 'now' follows the device clock; every other value is a preset in HOURS.
+export type HourKey = 'now' | keyof typeof HOURS;
+const isHour = (v: string | null): v is HourKey => v === 'now' || (v != null && v in HOURS);
+const asked = qs.get('hour'), kept = saved('hour');
+export const hour0: HourKey = isHour(asked) ? asked : isHour(kept) ? kept : 'now';
+export const clock = dayClock({ hour: hour0 === 'now' ? HOURS.day : HOURS[hour0], tau: 0.6 });
+export function setHour(v: HourKey, snap = false) {
+  clock.follow(v === 'now');
+  if (v !== 'now') clock.to(v);
+  if (snap) { clock.step(0); clock.snap(); }
+}
+setHour(hour0, true);
+
+// Sets the sky colour and the lights from the clock's hour.
+export function applyDay() {
+  const d = clock.at(), s = d.sky;
+  back.setRGB(s.mid[0], s.mid[1], s.mid[2]);
+  // The horizon: the palette's band, greyed by the cloud cover. Fog, sky and sea share it.
+  const cover = skyU.uSCover.value, grey = (0.2126 * s.band[0] + 0.7152 * s.band[1] + 0.0722 * s.band[2]) * 0.6;
+  const hor = skyU.uSHor.value.fromArray(s.band).lerp(GREY.setScalar(grey), cover * 0.7);
+  fog.color.setRGB(hor.x, hor.y, hor.z);
+  // The Dev haze row pulls the fog's end in or out.
+  fog.far = seaU.uFogFar.value = 15000 / Math.max(0.2, TUNE.haze);
+  skyU.uSLight.value = TUNE.cloudLight;
+  // Cloud takes most of the direct light.
+  const veil = 1 - 0.65 * cover;
+  // The sun is the key by day; the moon takes over at night.
+  const from = d.sunUp >= d.moonUp ? d.sun : d.moon;
+  key.position.set(from[0], Math.max(0.05, from[1]), from[2]).multiplyScalar(1000);
+  key.color.setRGB(d.light[0], d.light[1], d.light[2]);
+  key.intensity = 3 * d.level * veil;
+  fill.color.setRGB(d.ambient[0], d.ambient[1], d.ambient[2]);
+  fill.intensity = 1.2;
+  // The sea mirrors the same palette and the same key light.
+  seaU.uZen.value.fromArray(s.zen);
+  seaU.uMid.value.fromArray(s.mid);
+  seaU.uBand.value.copy(hor);
+  seaU.uKeyDir.value.set(from[0], from[1], from[2]).normalize();
+  seaU.uKey.value.fromArray(d.light).multiplyScalar(KEY_GAIN * d.level * veil);
+  // Foam is matt white: it takes the sky's light and the key light.
+  seaU.uFoamCol.value.fromArray(d.ambient).multiplyScalar(0.9).addScaledVector(seaU.uKey.value, 1.6 / KEY_GAIN);
+  // The water body: near black, with a cold green cast.
+  seaU.uDeep.value.set(0.005, 0.012, 0.014).multiplyScalar(0.25 + d.level).addScaledVector(seaU.uZen.value, 0.015);
+  // The sky dome: the same palette, and clouds lit from the key's side.
+  skyU.uSSun.value.copy(seaU.uKeyDir.value);
+  skyU.uSZen.value.fromArray(s.zen);
+  skyU.uSMid.value.fromArray(s.mid);
+  skyU.uSBand.value.fromArray(s.band);
+  skyU.uSAnti.value.fromArray(s.anti);
+  skyU.uSLit.value.fromArray(s.cloudLit);
+  skyU.uSShade.value.fromArray(s.cloudShade);
+  skyU.uSStars.value = s.stars;
+  // Each flare lights the cloud base and the air round it.
+  flames.forEach((f, i) => {
+    if (i > 1) return;
+    skyU.uSFlamePos.value[i].copy(f.pos);
+    skyU.uSFlameCol.value[i].set(f.color.r, f.color.g, f.color.b).multiplyScalar(FLAME_GLOW * f.level);
+  });
+  // The blast: the far rig lists and sinks, and the fireball takes its light slot.
+  const bt = blast.t, gone = sink(bt), far = farRig.group;
+  far.position.y = -130 * gone;
+  far.rotation.z = 0.35 * gone;
+  far.rotation.x = 0.12 * gone;
+  blastMesh.visible = bt >= 0 && bt < BLAST_END;
+  // The far rig's own flare dies in the flash.
+  farRig.parts.flareTip.visible = bt < 0.3;
+  if (bt >= 0) {
+    blastU.uBT.value = bt;
+    blastU.uBAt.value.set(far.position.x, 0, far.position.z);
+    blastU.uBHaze.value.copy(hor);
+    blastU.uBFog.value = Math.min(1, far.position.length() / fog.far);
+    blastU.uBCover.value = cover;
+    blastU.uBKey.value.copy(seaU.uKey.value).multiplyScalar(1 / KEY_GAIN);
+    blastU.uBKeyDir.value.copy(seaU.uKeyDir.value);
+    // The smoke follows the weather's wind, along the waves.
+    const wind = 4 + 16 * seaWeather();
+    blastU.uBWind.value.set(0.939 * wind, 0.343 * wind);
+    // The light sits at the fire ball's own height: low at the rig, then it climbs with the fire.
+    // Later only the burning water is left, so the light comes down to the sea.
+    const fireY = Math.min(700, 40 + 16 * bt / 2.5 + 0.3 * ballHeight(bt));
+    skyU.uSFlamePos.value[1].set(far.position.x, bt < 60 ? fireY : Math.max(20, fireY * (1 - (bt - 60) / 40)), far.position.z);
+    skyU.uSFlameCol.value[1].set(1, 0.45, 0.12).multiplyScalar(FLAME_GLOW * 6 * blastLight(bt));
+    // The fire warms the fill light on both rigs.
+    fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));
+    fill.intensity = 1.2 + Math.min(1.5, blastLight(bt) * 0.08);
+  }
+  // Lightning: the flash lights the cloud, and a little of it reaches the rigs.
+  skyU.uSBoltPos.value.copy(strike.at);
+  skyU.uSBoltCol.value.set(0.74, 0.82, 1).multiplyScalar(2.2 * strike.level);
+  boltMesh.visible = strike.bolt && strike.level > 0;
+  boltU.uLLevel.value = strike.level;
+  if (strike.level > 0) {
+    fill.color.lerp(COLD, Math.min(0.5, strike.level * 0.5));
+    fill.intensity += strike.level * 0.7;
+  }
+  // The rig lamps stay off by day and come on through dusk.
+  lampLevel(photocell(d.lamps, 0.35, 0.3));
+}

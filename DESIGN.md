@@ -36,7 +36,7 @@ colors:
   series-odd: "oklch(0.76 0.19 322)"
 typography:
   wordmark:
-    fontFamily: "B612, Gabarito, Avenir Next, Segoe UI, system-ui, sans-serif"
+    fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
     fontSize: "clamp(48px, 9vw, 104px)"
     lineHeight: 1
     letterSpacing: "-0.02em"
@@ -81,7 +81,7 @@ typography:
     lineHeight: 1
     letterSpacing: "0.07em"
   toy-label:
-    fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
+    fontFamily: "B612, Gabarito, system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 500
     letterSpacing: "0.06em"
@@ -100,7 +100,7 @@ spacing:
   control-gap: "6px"
   corner: "12px"
   sheet-pad: "12px"
-  gutter: "16px"
+  gutter: "8px"
   chip: "26px"
   chip-touch: "36px"
 components:
@@ -166,15 +166,15 @@ Where the code and a ruling disagree, see "Drift and gaps" at the end.
 Stimming is a dark shelf of toys. The page itself stays quiet: near-black violet ground, white type, hairlines. The colour belongs to the toys, to their icons and to the eight letters of the wordmark.
 Tom's taste line governs every surface: "Daring, zany and original. Never skeuomorphic or fussy." Harmonograph and Music box were "way too involved". Bare-minimal is "too minimal". A menu concept must stay usable first.
 
-Two voices share the screen. Gabarito speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (toy labels, every Bar v2 control, keycaps). B612 carries the Stimming wordmark and every heading: the Clock name, the menu headings and the toy-page headings.
+Two voices share the screen. Gabarito speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (every Bar v2 control, keycaps). Iosevka Term Slab also sets the Stimming wordmark (Tom, 2026-11-25). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Term Slab, as the wordmark.
 One device ties the intro, the controls and the build link together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A picked control inverts into it.
 
-A toy page puts play first. The stage fills the first screen. The controls sit in its four corners. Writing lives under the stage, and that zone is hidden today.
+A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; a notch at its top edge leads back to Stimming. Writing lives under the stage, and that zone is hidden today.
 
 **Key Characteristics:**
 - Dark only. Every colour is OKLCH.
 - The shell has no accent colour of its own. Each toy brings one (`accent` in `toys.json`).
-- Square slab controls on dark glass. An offset ring marks hover, press, pick and open. No hard shadows anywhere.
+- One bar at the foot of the stage (Bar v3, the Signal bar). No boxes: words and icons stand on the stage with a dark edge. White is a flash; the toy's ink is a state that holds. No hard shadows anywhere.
 - The flash box: white fill, dark ink, used for the intro logo and for every picked control.
 - Motion in the shell runs in steps at 30 fps, not in smooth curves.
 - No tap flash and no selection. Keyboard focus shows a ring in `--focus` on `:focus-visible` only (bean `stimming-knup`).
@@ -256,8 +256,9 @@ Tokens on `:root` in `shared/stim.css:13-24`. The Bar v2 tokens sit on `.stim2` 
 
 **Display Font:** Gabarito (with "Avenir Next", "Segoe UI", system-ui, sans-serif). Variable, 400 to 900. Self-hosted in `shared/fonts/`.
 **Body Font:** Gabarito (same stack, token `--sans`).
-**Label/Mono Font:** Iosevka Term Slab (with ui-monospace, monospace). Self-hosted in `shared/fonts/`, weights 500 and 700 (`shared/stim.css:307-308`). Token `--slab` on `.stim2`.
-**Wordmark and Heading Font:** B612 (with `--sans`). Self-hosted in `shared/fonts/`, weights 400 and 700. It sets the wordmark and every heading.
+**Label/Mono Font:** Iosevka Term Slab (with ui-monospace, monospace). Self-hosted in `shared/fonts/`, weights 400, 500, 700 and 800 (`shared/stim.css:307-308`). Token `--slab` on `.stim2`.
+**Wordmark Font:** Iosevka Term Slab (Tom, 2026-11-25), the label face, at the wordmark's per-letter weights.
+**Heading Font:** B612 (with `--sans`). Self-hosted in `shared/fonts/`, weights 400 and 700. It sets every heading.
 
 **Character:** A round, friendly sans for the page, set tight and heavy at size. A slab monospace in caps for anything that acts like a machine label.
 
@@ -267,7 +268,7 @@ No type scale exists as tokens. Each size is a literal in its rule. These are th
 
 - **Wordmark** (B612, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the toy header it is 22 px (`shared/stim.css:97`); in Bar v2 it is 70% of the chip height (`:380`). Each letter rests white, tilted and lifted by its own amount.
 - **Display** (Gabarito 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:144`). Hidden today with its section.
-- **Intro name** (Gabarito 800, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, -0.035em): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
+- **Intro name** (Iosevka Term Slab 800, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, 0): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
 - **Headline** (Gabarito 800, `clamp(17px, 2.4vw, 22px)`, 1, -0.01em): the series name in a Wave divider (`index.html:190`), in the series colour.
 - **Title** (Gabarito 600, `clamp(18px, 1.8vw, 22px)`, 1.2, -0.015em): the vignette heading (`shared/stim.css:279`).
 - **Body** (Gabarito 500, 14 px, 1.35): the toy page default (`shared/stim.css:27`). The menu sets 16 px / 1.3 (`index.html:24`).
@@ -276,11 +277,11 @@ No type scale exists as tokens. Each size is a literal in its rule. These are th
 - **Toy label** (Iosevka Term Slab 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:144`). The Series switch and the Lab link use 12 px at 0.12em.
 - **Keycap** (Iosevka Term Slab 700, 9 to 10 px, 0.06em): keys in the strip, on actions and in sheet headers (`shared/stim.css:426`, `:479`).
 
-Intro copy in the Signal look: the Flemish name, the motto and its translation are set in B612 (`shared/intro.css:179-181`). Their size is `--copy`, `clamp(13px, min(3.6cqw, 1.9cqh), 18px)`.
+Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its translation are set in B612 (`shared/intro.css:179-181`). Their size is `--copy`, `clamp(13px, min(3.6cqw, 1.9cqh), 18px)`.
 
 ### Named Rules
 
-**The Two Voices Rule.** Gabarito is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round Gabarito pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2).
+**The Two Voices Rule.** Gabarito is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round Gabarito pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in mixed case (Tom, 2026-11-24).
 
 **The Askew Mark Rule.** The wordmark's letters never sit straight. Each has its own weight, tilt (-8 to 7 degrees) and lift (-0.05 to 0.04 em), from `MARK`.
 
@@ -301,10 +302,10 @@ Intro copy in the Signal look: the Flemish name, the motto and its translation a
 - The shelf is a grid of square tiles, each `clamp(96px, 26vw, 150px)` wide, centred. The main shelf holds six a row at most; the Lab holds five. Gaps are `clamp(16px, 2.6vw, 28px)` by `clamp(12px, 2.4vw, 28px)`.
 - A tile is an icon, then its label 10 px below. The icon SVG takes 70% of the tile and may overflow it.
 - With the Series switch on, each series is its own grid under a Wave divider. Sections sit `clamp(20px, 3.4vw, 40px)` apart.
-- The footer sits `clamp(48px, 9vh, 120px)` below the shelf: credit line, the onnozelaer mark (34 px high), the version on hover, the Lab link and a Clock link. The Clock view shows neither link.
+- The footer sits `clamp(48px, 9vh, 120px)` below the shelf: credit line, the onnozelaer mark (34 px high), the version on hover, the Lab link, a Clock link and a Credits link. The Clock view shows neither of the first two; it puts Credits at the end of its quips row.
 
 **A toy page** (`shared/stim.css:47`, `:134`, `:148-153`)
-- `.wrap` is a grid with `clamp(20px, 3.4vw, 40px)` gaps and 28 px above. Body gutters are 16 px or the safe-area inset, whichever is larger.
+- `.wrap` is a grid with `clamp(20px, 3.4vw, 40px)` gaps and 8 px above and below the first screen. Body gutters are 8 px or the safe-area inset, whichever is larger.
 - The stage fills the first screen: `max(280px, calc(100svh - var(--chrome, 176px)))`. `stim.js` measures `--chrome`.
 - Bar v2 (the standard, Tom, 2026-11-09) lays controls over the stage in four corners, each 12 px from the edge, with 6 px between controls (`shared/stim.css:326-338`). The key strip sits bottom centre. The slot table and limits are in `AGENTS.md` and `docs/plans/bar-v2.md`.
 - Under the stage: `section.about`, 1160 px at most. The vignette is two equal columns that become one at 760 px (`shared/stim.css:274-286`).
@@ -352,7 +353,22 @@ Two shape families exist, and they do not mix.
 
 ## Components
 
+### Bar (Bar v3, the Signal bar)
+
+The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the code is `shared/signal.js` and `shared/signal.css`.
+
+- **Place:** one bar at the foot, centred. Groups are parted by a slash.
+- **Type:** Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch.
+- **Hover:** the white flash box closes in from the sides, in three frames.
+- **Held pick:** the toy's ink as fill; its text reaches 4.5:1.
+- **Focus:** an ink bar at the control's foot. Never a ring.
+- **Presence:** the bar leaves after 8 s with no input and returns on the next one.
+
+**The Lab Voice Rule.** A workbench control that sits over a stage or a preview uses the Signal bar's own parts and sheet (`shared/signal.css`). It never gets its own box, backing or blur. It stands at the top, because the toy's bar holds the foot. A held pick wears the toy's ink. It leaves so the thing under judgement is clear, and the pointer at the top edge calls it back. Control rows on a desk page are slab caps with hairlines between rows and no box round them. First use: the Annex tab's full-screen bar (`accesslab/panels/annex.js`).
+
 ### Chip (Bar v2)
+
+Bar v2 only; kept until Bar v2 is pulled out.
 
 Square slab on dark glass. A box always means a control.
 
@@ -370,19 +386,26 @@ Square slab on dark glass. A box always means a control.
 
 - **Segments** (five options or fewer): one joined block, 1 px hairlines between options; the picked option is the flash box with no shadow (`shared/stim.css:400-404`).
 - **Stepper** (more than five): `‹ Name ›` in one block; the name area is 96 px wide at least.
-- **Tray:** a chip opens a grid sheet of icon chips below the top-left corner.
+- **Tray:** Bar v3 draws one shared ribbon tray. See Tray (Bar v3) below.
 
 ### Slider
+
+Bar v2 only; kept until Bar v2 is pulled out.
 
 One box 26 px tall on `--glass`: a word label, then a 96 px track. The filled part is `--fg`, the rest `--line` (`shared/stim.css:437-448`). No number shows.
 
 ### Sheet (Settings, Dev, tray)
+
+Bar v2 only. Bar v3 sheets and the Dev popover: `docs/plans/bar-v3.md`.
+
 
 - **Shape:** 280 px wide, no radius, 1 px `--fg` border, a `--ring` outline 3 px off, near-opaque backing (`shared/stim.css:413-419`).
 - **Anatomy:** header row in bold caps at 0.14em with an `esc` keycap; sections of rows split by hairlines; a section label at 9.5 px; a Reset footer (`:424`, `:451-459`).
 - **Behaviour:** drops below its corner; on a narrow stage the left sheet rises from the bottom. A short stage scrolls the sheet inside its own box. Opens on click, never on hover.
 
 ### Key strip
+
+Bar v2 only; kept until Bar v2 is pulled out.
 
 Keycap, then a verb in lower case: `[CLICK] place`. No backing. Verbs at 62% `--fg` with the halo; keycaps on `--glass` with a border at 45% `--fg` (`shared/stim.css:462-480`). It fades over 0.6 s after three gestures or 8 s. (i) brings it back.
 
@@ -391,7 +414,7 @@ Keycap, then a verb in lower case: `[CLICK] place`. No backing. Verbs at 62% `--
 - **Bar v2:** the wordmark, unboxed, top left. Then `/ TOY NAME` in bold slab caps at 0.1em; the slash is `--muted` (`shared/stim.css:374-392`). Hover, focus or a tap waves the mark into colour and slides in a `‹`. A Lab toy adds a small boxed tag.
 - **v1 header:** a back arrow, the mark at 22 px, the sound button at the right (`shared/stim.css:84-98`).
 - **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:103-132`).
-- **Menu:** no nav bar. The Clock has no links; the whole shelf (`?all`) holds a Lab link and a Clock link in its footer.
+- **Menu:** no nav bar. The Clock's only link is Credits, in its footer quips; the whole shelf (`?all`) holds a Lab link, a Clock link and a Credits link in its footer.
 
 ### Stage
 
@@ -442,7 +465,7 @@ Round pills in Gabarito 13 px: transparent, `--line` border, 999 px radius, `6px
 - **Do** set control text in Iosevka Term Slab caps (500, 11 px, 0.07em) and writing in Gabarito.
 - **Do** box a thing only when it is a control. Leave the logo and the toy name unboxed; they share the stage-text halo.
 - **Do** show a pick as the flash box: `--fg` fill, `--bg` text.
-- **Do** build a new toy page on Bar v2: one `bar` spec to `initPage`, five visible controls at most, the rest in Settings.
+- **Do** build a toy page on Bar v3: one `bar` spec to `initPage`. Bar v2 is legacy.
 - **Do** keep the intro logo's centre on `--origin`. Nothing moves it.
 - **Do** draw a menu icon as one bold object: one gradient body, `lit`, then a `rim` line 2 wide.
 - **Do** give every series the same thin ring in its own colour.
@@ -480,9 +503,9 @@ Recorded as found. Nothing here is fixed.
 | 6 | Focus outlines are removed for every element with `!important`. The new rule is a `:focus-visible` ring in `--focus` (bean `stimming-knup`). | `shared/stim.css:40`; `index.html:37` |
 | 7 | `--focus` is defined twice. Its one shell use, the Series switch outline, loses to the rule in item 6. | `index.html:187` |
 | 8 | `--pick` and `--surface` are defined, and the shell uses neither. Only Fidget parts, lab pages and Viaduct read them. | `shared/stim.css:15`, `:20` |
-| 9 | B612 is now the wordmark and heading font. The trial notes in `clock.css`, `stim.css` and `tube.js` go with bean `stimming-im51`. | `shared/stim.css:1`, `:97` |
-| 10 | The wordmark asks for weights 400 to 900 per letter. B612 loads at 400 and 700 only, so the browser shows two weights. | `shared/stim.js:46-50` |
-| 11 | Iosevka has three `@font-face` blocks under two family names. `bar-v2.md` section 2 says they move into `stim.css`; the other two remain. The menu tagline asks first for a family that the menu does not declare. | `shared/stim.css:307-308`; `index.html:139-143`; `shared/intro.css:5-8` |
+| 9 | B612 is now the heading font; the wordmark moved to Iosevka Term Slab on 2026-11-25. The trial notes in `clock.css`, `stim.css` and `tube.js` go with bean `stimming-im51`. | `shared/stim.css:1`, `:97` |
+| 10 | The wordmark asks for weights 400 to 900 per letter. Iosevka Term Slab loads at 400, 500, 700 and 800, so 600 and 900 take the nearest. | `shared/stim.js:46-50` |
+| 11 | Iosevka has three `@font-face` blocks under two family names. `bar-v2.md` section 2 says they move into `stim.css`; the other two remain. The menu tagline is B612 since 2026-11-25. | `shared/stim.css:307-308`; `index.html:139-143`; `shared/intro.css:5-8` |
 | 12 | Literal colours stand in for tokens: `#fff` for the flash, `--intro-bg` repeats `--bg`, each page repeats `oklch(0.16 0.012 275)` in a `<style>` tag, `.fail` repeats `--muted`, and three backings are literals. | `shared/intro.css:11`; `shared/stim.css:83`, `:157`, `:170`, `:240`, `:416` |
 | 13 | Some menu icon gradients are hex, not OKLCH. | `index.html:212-217` |
 | 14 | `--stage` sits at hue 270; the other neutrals sit at 275. | `shared/stim.css:21` |
@@ -527,8 +550,31 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-17 | Tom on Bubble wand's copy: "Go". Pop all for Clear; five help rows; a drawing for a pointer move. | 19 |
 | 2026-11-17 | Tom on Frietkot: "Yes, both". Weather goes on the bar as the toy's list (Changing, Dry, Drizzle, Rain, Fog); Neon colour; Settings in two groups (Place, Lens); two help rows. | 19 |
 | 2026-11-17 | Tom: "SIGNAL IS THE NEW DEFAULT AND WILL NOT BE A SWITCH -- afer we're done we're pulling out ALL legacy bars". Bar v3 is the one bar; no toy sets a flag; Bar v2 and the Classic pages' bar go when the rollout is done. | 19 |
+| 2026-11-28 | Tom says yes to one shared tray in the Signal language, lifted from Star Chart's star tray. The four toy trays move to it one at a time, each after his look. | 2 |
+| 2026-11-29 | Tom on the Annex tab's full-screen controls as a Signal bar at the top: "Keep it". Lab controls take the Signal bar's voice (the Lab Voice Rule). | |
+| 2026-11-29 | Tom: the annex lab must mix transition and title. Every title works under every transition. | |
+| 2026-11-29 | Tom keeps Switch off, Flash wave, Intro, again and Cut-out on the Annex tab. Monogram: "Too plain". | |
+| 2026-11-29 | Tom on the way into the annex: "bookend for now 1". On a page with an annex the monogram opens the bar and About closes it; other toys keep the monogram top left. Spec: `docs/plans/bar-v3.md`, About. | 2 |
+| 2026-11-29 | Tom on the bar's separators: "d · Diamond". A dot parts each toy control; a diamond in the toy's ink parts the system group; a slash parts the ends. Pilot: Pin art. Spec: `docs/plans/bar-v3.md`, Separators. | 2 |
+| 2026-11-29 | Tom replaces the diamond: "/ and a // for the main controls". The main controls become hairline keycaps; About becomes an `i` keycap, in the order i, ?, Settings, Sound. How to play flows into columns. The monogram keeps its size when pointed. Pilot: Pin art. Spec: `docs/plans/bar-v3.md`, The refined bar. | 2 |
+| 2026-11-29 | Tom: "Go for all toys -- 4 by 4". The refined bar reaches all 150 bar toys and becomes the bar itself. | 2 |
+| 2026-11-29 | Tom picks the way back: a notch cut into the stage's top edge, with ears ("keep wit ears"). The monogram leaves the toy page. New key order: Settings, Sound, i, ?. | 2 |
+| 2026-11-29 | Tom: "a project wide block for mobile screen devices on all toys -- saying that mobile optimizations are under way and are expected for Stimming 1.3". A phone (touch, short side under 600 px) gets a block from `initPage` in `shared/stim.js`; `?phone` shows it anywhere. | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.
 - Rows 6, 17 and 20 become requirements of the redo: a keyboard focus mark, 34 px touch targets, 4.5:1 text.
 - No bar value (chip height, label sizes, the 2 px slab radius, corner insets) becomes a scale token before the redo.
+
+### Tray (Bar v3)
+
+One ribbon of tiles, group by group, on a band of soft glass. Star Chart's star tray is the reference. Code: `shared/signal-tray.js`, `shared/signal-tray.css`. Full contract: `docs/plans/bar-v3.md`, Tray.
+
+- **Glass:** only a band 70 px above the ribbon; its top 70 px fade in. The stage stays in view.
+- **Place:** bottom `calc(var(--pad) + var(--barh) + 14px)`, centred, 980 px wide at most.
+- **Tile:** a preview slot (an SVG glyph, a webp flipbook or a canvas swatch) over the name in Iosevka caps. Group names in B612 caps.
+- **Picked:** the name is a full-width tab at the frame's foot, on `--acc-fill`, text `--acc-on` (Tom, 2026-11-28). Never a literal colour.
+- **Hover:** the flash box closes in from the sides. **Focus:** an ink bar at the name's foot, never a ring.
+- **Groups, ends:** a wider gap parts the groups. Page arrows and edge fades show only where more lies.
+- **Motion:** one spring for the wheel, a drag and its throw, touch, keys and arrows. Every move settles on a tile.
+- **Keys:** caught at the window while open. **Beats:** lands in 5 frames, leaves in 2.

@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<style>html { background: oklch(0.13 0.01 260); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Chart choir lab</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* Solar loop choir lab: hear each star as in the toy, then shape its song and save it. */
+:root {
+  --ink: oklch(0.95 0.01 260);
+  --dim: oklch(0.76 0.02 260);
+  --mute: oklch(0.6 0.02 260);
+  --bg: oklch(0.13 0.01 260);
+  --panel: oklch(0.17 0.015 260);
+  --well: oklch(0.12 0.01 260);
+  --hover: oklch(0.22 0.015 260);
+  --on: oklch(0.28 0.05 80);
+  --line: oklch(0.36 0.02 260 / 0.7);
+  --accent: oklch(0.82 0.13 80);
+  --cool: oklch(0.78 0.09 220);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 Gabarito, system-ui, sans-serif; }
+button, select, input[type=number] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+input[type=number] { width: 72px; cursor: text; }
+button:hover, select:hover { background: var(--hover); }
+button.go { border-color: var(--accent); }
+button.go.on { background: var(--on); }
+button.sm { padding: 3px 8px; font-size: 12px; }
+input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+h2 { font-size: 15px; font-weight: 500; margin: 0; }
+p { margin: 0; }
+.mute { color: var(--mute); }
+
+/* The pinned bar: what plays now, and every action a toy visitor has. */
+.top { position: sticky; top: 0; z-index: 10; background: oklch(0.15 0.012 260 / 0.97); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+.top .in { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: grid; gap: 8px; }
+.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.now b { font-weight: 500; font-size: 16px; }
+.now span { color: var(--dim); font-size: 13px; }
+.now span i { font-style: normal; color: var(--ink); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.acts .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
+.zoom { display: flex; align-items: center; gap: 6px; min-width: 260px; flex: 1; font-size: 13px; color: var(--dim); }
+.zoom input { flex: 1; min-width: 100px; }
+.sw { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); padding: 4px 6px; border-radius: 8px; cursor: pointer; }
+.sw:hover { background: var(--hover); }
+#busy { color: var(--accent); font-size: 12px; visibility: hidden; }
+
+/* Two columns: pick on the left, shape on the right. */
+.page { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.card + .card { margin-top: 12px; }
+.step { font-size: 11px; color: var(--accent); letter-spacing: 0.04em; margin-bottom: 2px; }
+.intro { color: var(--dim); font-size: 13px; margin: 4px 0 10px; }
+.grp { font-size: 12px; color: var(--mute); margin: 12px 0 4px; }
+.star { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; text-align: left; padding: 7px 10px; margin-bottom: 4px; }
+.star small { color: var(--mute); font-size: 12px; }
+.star .k { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 12px; text-align: right; }
+.star.on { background: var(--on); border-color: var(--accent); }
+.mixrow { display: grid; grid-template-columns: 110px minmax(0, 1fr) 44px; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); margin: 6px 0; }
+.mixrow b { font-weight: 500; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The shaping sections. */
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: start; }
+.sum { font-size: 13px; color: var(--dim); margin-top: 4px; }
+.tag { display: inline-block; font-size: 11px; color: var(--accent); border: 1px solid oklch(0.82 0.13 80 / 0.5); border-radius: 6px; padding: 0 6px; margin-left: 6px; vertical-align: 2px; }
+.sec { border-top: 1px solid var(--line); padding: 12px 0 4px; }
+.sec:first-of-type { border-top: 0; }
+.row { display: grid; grid-template-columns: 190px minmax(0, 1fr) 124px; align-items: center; gap: 6px 14px; padding: 6px 8px; border-radius: 8px; }
+.row:hover { background: var(--hover); }
+.row .l { font-size: 13px; }
+.row .l small { display: block; color: var(--mute); font-size: 12px; line-height: 1.35; }
+.row .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--mute); margin-top: 2px; }
+.row .v { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; background: none; border: 0; padding: 2px 0; cursor: default; color: var(--ink); }
+.row .v.mod { color: var(--accent); cursor: pointer; }
+.row .v.mod::after { content: ' ↺'; }
+.row.off .c { opacity: 0.35; }
+.row select { width: 100%; }
+.chip { font-size: 10px; color: var(--mute); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+details.sec > summary { cursor: pointer; list-style: none; }
+details.sec > summary::before { content: '▸ '; color: var(--mute); }
+details.sec[open] > summary::before { content: '▾ '; }
+.prog { display: grid; gap: 4px; margin: 6px 8px; }
+.prog .ch { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 84px auto; gap: 6px; align-items: center; font-size: 13px; }
+.prog .ch.now { outline: 1px solid var(--accent); border-radius: 8px; }
+.prog .ch b { font-weight: 500; color: var(--mute); text-align: center; }
+canvas { width: 100%; height: 240px; display: block; background: var(--well); border-radius: 8px; touch-action: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.legend button.on { border-color: var(--accent); background: var(--on); }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+table.cmp th, table.cmp td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+table.cmp th { color: var(--mute); font-weight: 400; }
+table.cmp td.diff { color: var(--accent); }
+.cmpwrap { overflow-x: auto; }
+/* The tap bench. */
+.bench { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) 46px minmax(60px, 1fr) 44px auto; gap: 6px; align-items: center; font-size: 12px; padding: 3px 4px; border-radius: 6px; }
+.vrow:hover { background: var(--hover); }
+.vrow b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.vrow .nt { color: var(--dim); font-variant-numeric: tabular-nums; }
+.vrow button.on { border-color: var(--accent); background: var(--on); }
+.vrow.quiet { opacity: 0.4; }
+.meters { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--dim); margin: 6px 0; }
+.meters i { font-style: normal; color: var(--ink); font-variant-numeric: tabular-nums; }
+canvas.small { height: 170px; }
+@media (max-width: 860px) { .bench { grid-template-columns: 1fr; } }
+textarea { width: 100%; min-height: 160px; margin-top: 8px; font: 12px/1.4 ui-monospace, monospace; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+@media (max-width: 860px) {
+  .page { grid-template-columns: 1fr; }
+  .row { grid-template-columns: minmax(0, 1fr) 104px; }
+  .row .c { grid-column: 1 / -1; grid-row: 2; }
+  .prog .ch { grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 64px; }
+  .prog .ch .mv { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="now">
+    <b id="n_star">Select a star</b>
+    <span>Key <i id="n_key">–</i></span>
+    <span>Scale now <i id="n_scale">–</i></span>
+    <span>Chord <i id="n_chord">–</i></span>
+    <span>Melody note <i id="n_lead">–</i></span>
+    <span>Choir voices <i id="n_voices">–</i></span>
+    <span id="busy">Restarting</span>
+  </div>
+  <div class="acts">
+    <button class="go" id="play" title="Starts and stops the choir and the space rumble of this star.">▶ Play</button>
+    <button class="go" id="tap" title="Plays a flare: a brass blast on the chord root, then the glow. New voices join the choir in its chord.">Tap (flare)</button>
+    <button id="lift" title="Plays a prominence that lifts off: the brass blast only, longer.">Lift</button>
+    <label class="sw" title="Plays a tap again and again, so you hear each tap change at once."><input type="checkbox" id="rep"> Repeat every</label>
+    <select id="repGap" title="Time between repeated taps."><option value="3">3 s</option><option value="5" selected>5 s</option><option value="8">8 s</option><option value="12">12 s</option></select>
+    <span class="sep"></span>
+    <label class="sw" title="The scale of the selected star: the notes its chords and melody use. Same as Scale in the Song section.">Scale <select id="harm"></select></label>
+    <span class="sep"></span>
+    <label class="sw" title="Turns the choir on or off, as the Sound settings of the toy do."><input type="checkbox" id="humOn" checked> Choir</label>
+    <label class="sw" title="Turns the space rumble on or off, as the Sound settings of the toy do."><input type="checkbox" id="rumOn" checked> Rumble</label>
+    <button id="dim" title="Plays the Great Dimming of Betelgeuse: a chord that falls.">Dimming</button>
+  </div>
+  <div class="acts">
+    <label class="zoom" title="Sets the zoom of the toy. The zoom mix below sets what each stop sounds like.">Zoom <input type="range" id="zoom" min="-1.75" max="1" step="0.01" value="0"><b id="o_zoom" style="font-weight:500;min-width:78px">full star</b></label>
+    <span id="stops" class="acts"></span>
+    <label class="sw" title="The toy's Turn speed: how fast every star turns. A swell set to follow the turn keeps pace with it.">Turn <select id="turn"><option value="1">Real time</option><option value="5000">×5k</option><option value="10000" selected>×10k</option></select></label>
+  </div>
+</div></header>
+
+<div class="page">
+  <aside>
+    <div class="card">
+      <div class="step">STEP 1</div>
+      <h2>Star</h2>
+      <p class="intro">The size of a star sets its key. A large star sings low. The tag shows the song and the type of sound.</p>
+      <div id="list"></div>
+    </div>
+    <div class="card">
+      <h2>Lab only</h2>
+      <p class="intro">These settings change the lab sound only. A preset does not keep them.</p>
+      <div class="mixrow" title="Sets the lab volume. 1 is the toy volume.">Volume <input type="range" id="vol" min="0" max="1.5" step="0.05" value="1"><b id="o_vol">1.00</b></div>
+      <div class="mixrow" title="Raises or lowers the rumble on top of the zoom mix. 1 is the toy level.">Rumble level <input type="range" id="rum" min="0" max="2.5" step="0.05" value="1"><b id="o_rum">1.00</b></div>
+      <div class="mixrow" title="Sends rumble into the choir echo. Both then sound in one room. The toy uses 0.3.">Rumble in echo <input type="range" id="glue" min="0" max="1" step="0.05" value="0.3"><b id="o_glue">0.30</b></div>
+      <label class="sw" title="Off: all stars play the Sun sound in their own key."><input type="checkbox" id="chr" checked> Own sound per star</label>
+      <label class="sw" title="Plays the preset in choir.js. Your changes stay."><input type="checkbox" id="orig"> Saved preset, not my changes</label>
+      <label class="sw" title="The 3-cent pitch drift of every choir. Off: dead steady pitch."><input type="checkbox" id="drift" checked> Pitch drift</label>
+      <label class="sw" title="The slow volume swell of every choir. Off: steady volume."><input type="checkbox" id="swell" checked> Swell</label>
+    </div>
+  </aside>
+
+  <main>
+    <div class="card">
+      <div class="step">STEP 2</div>
+      <div class="head">
+        <div>
+          <h2 id="t_name">Sound</h2>
+          <p class="sum" id="t_sum">Select a star. Its settings show here.</p>
+        </div>
+        <div class="acts">
+          <label class="sw" title="Loads an older sound of this star as normal settings. You can then change it.">Load <select id="ver"><option value="">Version…</option><option value="now">Now: choir.js</option></select></label>
+          <button id="reset" title="Sets all settings of this star back to the saved preset.">Reset this star</button>
+        </div>
+      </div>
+      <p class="sum" id="verNote" style="color:var(--accent)"></p>
+      <div id="secs"></div>
+    </div>
+
+    <div class="card">
+      <h2>Tap bench</h2>
+      <p class="intro">Every voice of the tap on the selected star. A voice level saves in the preset. Mute and solo change only what you hear here. The graph shows the last tap; the meters show the level now.</p>
+      <div class="acts">
+        <button class="go" id="bTap" title="Plays a flare: the blast, then the glow.">Tap</button>
+        <button id="bLift" title="Plays a prominence lift: the blast only, longer.">Lift</button>
+        <button id="bBurst" title="Plays 10 taps, 2.5 s apart. The level must stay near one tap.">Burst of 10</button>
+        <label class="sw" title="The tap strength. The toy uses 1 for a tap, 0.7 under reduced motion.">Strength <input type="range" id="bK" min="0.3" max="1" step="0.05" value="1" style="width:110px"> <i id="o_bK" style="font-style:normal;color:var(--ink)">1.00</i></label>
+        <button id="bClear" title="Takes every mute and solo off.">Clear mute and solo</button>
+      </div>
+      <div class="bench">
+        <div><div class="grp" style="margin-top:4px">Blast voices <span class="mute">(the brass hit)</span></div><div id="bvB"></div></div>
+        <div><div class="grp" style="margin-top:4px">Glow voices <span class="mute" id="glowWhat">(the chord after)</span></div><div id="bvG"></div></div>
+      </div>
+      <div class="grp">Last tap: level and filter over time</div>
+      <canvas id="eg" class="small"></canvas>
+      <div class="grp">Level now</div>
+      <div class="meters"><span>Choir <i id="mC">–</i></span><span>Taps <i id="mT">–</i></span><span>Total <i id="mM">–</i></span><span>Last tap peak <i id="mP">–</i></span><span id="mBurst"></span></div>
+      <canvas id="mg" class="small"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Zoom mix <span class="chip">All stars</span></h2>
+      <p class="intro">Each zoom stop sets the choir level, the rumble level and which singers sound. Select a line, then drag its points. The bar shows the zoom now.</p>
+      <div class="legend" id="zleg"></div>
+      <canvas id="zg"></canvas>
+      <div class="acts" style="margin-top:8px">
+        <button id="zreset" title="Sets the zoom mix back to the values in choir.js.">Reset zoom mix</button>
+        <button id="zcopy" title="Copies the zoom mix as the ZOOM lines for choir.js.">Copy zoom mix</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Compare versions</h2>
+      <p class="intro">All settings of the selected star in each version. A marked value differs from Now.</p>
+      <div class="cmpwrap"><table class="cmp" id="cmp"></table></div>
+    </div>
+
+    <div class="card">
+      <div class="step">STEP 3</div>
+      <h2>Save</h2>
+      <p class="intro">Copy your changes. Paste them into VOICES in starchart/choir.js, or give them to Claude.</p>
+      <div class="acts">
+        <button id="copy" title="Copies all changed stars as preset lines for choir.js.">Copy changed stars</button>
+        <button id="json" title="Shows all settings of the selected star as JSON.">This star as JSON</button>
+      </div>
+      <textarea id="out" readonly placeholder="Output shows here."></textarea>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { choir, tapBus, NORM, seeded, BLAST_VOICES, CHORDS, structural, keyed, chordLabel, chordOf, scaleOf, degrees, zoomAt, VOICES, SUN, FX, WAVES, TAP_WAVES, HARMONIES, VOICINGS, MELODIES, ECHOES, MOVES, KINDS, PROGRESSIONS, ZOOM, ZOOM_KEYS, renderBed, LOOP } from './choir.js';
+import { VERSIONS } from './legacy.js';
+import { ROOT, makeSound, nearOf } from './sound.js';
+import { CHART } from './chart.js';
+
+const NAMES = { zetaoph: 'Zeta Ophiuchi', regulus: 'Regulus', vega: 'Vega', sirius: 'Sirius', procyon: 'Procyon', przyb: "Przybylski's star", sun: 'Sun', epseri: 'Epsilon Eridani', proxima: 'Proxima Centauri', luhman: 'Luhman 16', wise: 'WISE 0855', ttauri: 'T Tauri', arcturus: 'Arcturus', polaris: 'Polaris (Cepheid)', hubblev1: 'Hubble V1 (Cepheid)', rigel: 'Rigel', mira: 'Mira (bow tail)', betelgeuse: 'Betelgeuse', rlep: 'R Leporis (carbon)', vycma: 'VY Canis Majoris', siriusb: 'Sirius B', neutron: 'Neutron star', magnetar: 'SGR 1806-20 (magnetar)', crab: 'Crab Nebula', ring: 'Ring Nebula', cygx1: 'Cygnus X-1', sgra: 'Sagittarius A*', powehi: 'Powehi (M87*)', gargantua: 'Gargantua', qso: '3C 273 (quasar)', wr124: 'WR 124 (Wolf-Rayet)', tzo: 'Thorne–Żytkow object', fomalhaut: 'Fomalhaut (dust belt)', j1407: 'J1407b (giant rings)', st218: 'Stephenson 2-18', wohg64: 'WOH G64', quasi: 'Quasi-star (model)', wr140: 'WR 140 (dust shells)', vfts352: 'VFTS 352 (contact binary)', xxtri: 'XX Trianguli (spots)', epsaur: 'Epsilon Aurigae (eclipse)', etacar: 'Eta Carinae (Homunculus)', gaiabh1: 'Gaia BH1 (dormant hole)', v838: 'V838 Monocerotis (echo)', mothra: 'Mothra (lensed pair)', earendel: 'Earendel (lensed)', uhz1: 'UHZ1 (lensed galaxy)', momz14: 'MoM-z14 (distant galaxy)', eincross: 'Einstein Cross', betalyr: 'Beta Lyrae (binary)', s5hvs1: 'S5-HVS1 (hypervelocity)' };
+const GROUPS = [['Main sequence', ['zetaoph', 'regulus', 'vega', 's5hvs1', 'sirius', 'fomalhaut', 'j1407', 'procyon', 'przyb', 'sun', 'epseri', 'proxima']], ['Brown dwarfs and young', ['luhman', 'wise', 'ttauri']], ['Giants', ['arcturus', 'polaris', 'hubblev1', 'xxtri', 'betalyr', 'vfts352', 'rigel', 'mira', 'epsaur', 'betelgeuse', 'rlep', 'vycma', 'wohg64', 'st218', 'wr124', 'wr140', 'etacar', 'gaiabh1']], ['Remnants and models', ['siriusb', 'neutron', 'magnetar', 'crab', 'ring', 'tzo', 'quasi']], ['Black holes and quasars', ['cygx1', 'sgra', 'powehi', 'gargantua', 'qso']], ['Far and strange', ['v838', 'mothra', 'earendel', 'uhz1', 'momz14', 'eincross']]];
+const $ = id => document.getElementById(id);
+const NN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const note = f => { const n = Math.round(12 * Math.log2(f / 440) + 69); return NN[n % 12] + (Math.floor(n / 12) - 1); };
+const pct = v => Math.round(v * 100) + '%';
+const db = v => v <= 0 ? 'off' : (v >= 1 ? '+' : '') + (20 * Math.log10(v)).toFixed(1) + ' dB';
+const sec = v => v.toFixed(1) + ' s';
+const clone = p => JSON.parse(JSON.stringify(p));
+const harmV = v => v === 'cross' ? 'cross' : +v;
+const opts = o => Object.entries(o);
+
+// Every control: its words, range and how its value reads.
+// `restart` rows rebuild the choir; `tap` rows change the sounding tap.
+const SECS = [
+  { title: 'Song', intro: 'The notes the star uses, the chords it plays in order, and how the melody moves.', summary: 1, rows: [
+    { k: 'harmony', label: 'Scale', help: 'The notes this star uses. Chords and melody come from it.', scale: 1, restart: 1 },
+    { k: 'progName', label: 'Progression', help: 'A named chord list to start from. Some set the scale too.', song: 1 },
+    { k: 'prog', label: 'Chords', help: 'Each chord, its kind and how long it holds.', editor: 1 },
+    { k: 'melody', label: 'Melody', help: 'How the top voice moves.', restart: 1, options: opts(MELODIES) },
+    { k: 'voicing', label: 'Voicing', help: 'How the chord notes spread.', restart: 1, options: opts(VOICINGS) },
+    { k: 'move', label: 'Chord change', help: 'How changed notes reach the next chord.', restart: 1, options: opts(MOVES) },
+    { k: 'leadOct', label: 'Melody octave', help: 'Moves the melody up or down.', restart: 1, options: [['-1', 'One octave down'], ['0', 'Home'], ['1', 'One octave up']], num: 1 },
+  ] },
+  { title: 'Key and voices', intro: 'Sets the key and the number of singers.', rows: [
+    { k: 'key', label: 'Key', help: 'Moves choir, tap and rumble up or down.', min: -12, max: 12, step: 1, ends: ['lower', 'higher'], restart: 1, show: (v, id) => `${note(rootOf(id))}  ${v ? (v > 0 ? '+' : '') + v : 'home'}` },
+    { k: 'oct0', label: 'High singers', help: 'The top octave.', min: 0, max: 1.2, step: 0.05, ends: ['off', 'full'], show: pct },
+    { k: 'oct1', label: 'Middle singers', help: 'One octave down.', min: 0, max: 1.2, step: 0.05, ends: ['off', 'full'], show: pct },
+    { k: 'oct2', label: 'Low singers', help: 'Two octaves down. Gives weight.', min: 0, max: 1.2, step: 0.05, ends: ['off', 'full'], show: pct },
+    { k: 'uni', label: 'Singers per note', help: 'Three voices per note make a thicker sound.', restart: 1, options: [['1', '1: clean'], ['3', '3: thick']] },
+    { k: 'det', label: 'Spread', help: 'Distance between the three voices.', min: 1, max: 30, step: 1, ends: ['tight', 'wide, beating'], show: v => v + ' cents', need: p => p.det > 0 },
+    { k: 'slowed', label: 'Slowed choir', help: 'A second, darker choir an octave down.', restart: 1, check: 1 },
+  ] },
+  { title: 'Tone', intro: 'Sets the instrument and its colour.', rows: [
+    { k: 'wave', label: 'Instrument', help: 'Source sound of the choir.', restart: 1, options: opts(WAVES) },
+    { k: 'voice', label: 'Singing', help: 'How much vowel shape the sound has.', min: 0, max: 1, step: 0.05, ends: ['instrument', 'choir'], show: v => v >= 1 ? 'choir' : v <= 0 ? 'instrument' : pct(v) + ' choir' },
+    { k: 'vowel', label: 'Vowel', help: 'Shape of the vowel.', min: 0.55, max: 1.6, step: 0.05, ends: ['dark "oo"', 'bright "ee"'], show: v => (v < 0.85 ? '"oo"' : v < 1.15 ? '"ah"' : '"ee"') + '  ' + v.toFixed(2), need: p => p.voice > 0 },
+    { k: 'bright', label: 'Brightness', help: 'Amount of treble.', min: 0.3, max: 3, step: 0.05, ends: ['dull', 'bright'], show: v => '×' + v.toFixed(2) },
+  ] },
+  { title: 'Analog pad', intro: 'The raw synth sound: a filter that opens on each chord, a chorus and a slow drift per voice. Use it with the Analog pad instrument.', rows: [
+    { k: 'swellAmt', label: 'Filter swell', help: 'How far the filter closes before each chord.', min: 0, max: 1, step: 0.05, ends: ['none', 'deep'], show: v => v ? pct(v) : 'off' },
+    { k: 'swellA', label: 'Swell time', help: 'Time for the filter to open.', min: 0.3, max: 8, step: 0.1, ends: ['fast', 'slow'], show: sec, need: p => p.swellAmt > 0 },
+    { k: 'chorus', label: 'Chorus', help: 'Two voices that sway apart in stereo.', min: 0, max: 1, step: 0.05, ends: ['none', 'wide'], show: v => v ? pct(v) : 'off' },
+    { k: 'aDrift', label: 'Voice drift', help: 'Each voice drifts in pitch on its own.', min: 0, max: 20, step: 1, ends: ['steady', 'loose'], show: v => v ? v + ' cents' : 'off' },
+  ] },
+  { title: 'Space', intro: 'Sets the distance of the star and the size of its room.', rows: [
+    { k: 'echo', label: 'Echo type', help: 'The room the choir sings in.', restart: 1, options: opts(ECHOES) },
+    { k: 'dist', label: 'Distance', help: 'Far: quieter, duller, more echo.', min: 0, max: 1, step: 0.05, ends: ['near', 'far'], show: v => v < 0.2 ? 'near' : v < 0.6 ? 'middle' : 'far' },
+    { k: 'rev', label: 'Room size', help: 'Length of the reverb.', min: 3, max: 14, step: 0.5, ends: ['small', 'large'], restart: 1, show: sec, need: p => p.echo !== 'hall' },
+    { k: 'mix', label: 'Echo level', help: 'Echo against direct sound.', min: 0.3, max: 2, step: 0.05, ends: ['dry', 'wet'], show: v => '×' + v.toFixed(2) },
+    { k: 'width', label: 'Width', help: 'Stereo width.', min: 0.5, max: 2, step: 0.05, ends: ['narrow', 'wide'], show: v => '×' + v.toFixed(2) },
+  ] },
+  { title: 'Movement', intro: 'Sets the speed of the melody and the swell.', rows: [
+    { k: 'step', label: 'Melody speed', help: 'Time between melody notes.', min: 3, max: 16, step: 0.5, ends: ['fast', 'slow'], show: v => 'every ' + v.toFixed(1) + ' s' },
+    { k: 'swD', label: 'Swell depth', help: 'Size of the volume change.', min: 0, max: 0.5, step: 0.01, ends: ['none', 'large'], show: pct },
+    { k: 'swTurn', label: 'Swell follows the turn', help: 'On: the swell keeps pace with the Turn speed, as an orbit does. Its speed is the speed at ×10k.', check: 1 },
+    { k: 'swR', label: 'Swell speed', help: 'Time for one swell. Slow ones can follow an orbit or a pulse.', min: 0.005, max: 0.6, step: 0.001, ends: ['slow', 'fast'], show: v => 'every ' + (1 / v).toFixed(1) + ' s' },
+  ] },
+  { title: 'Tap sound', intro: 'A tap plays a brass blast on the chord root, then a glow. Both are new voices on top of the choir. Changes reach the tap that sounds now.', rows: [
+    { k: 'blastWave', label: 'Blast instrument', help: 'Source sound of the blast.', tap: 1, options: opts(TAP_WAVES) },
+    { k: 'blastLvl', label: 'Blast level', help: 'Level against the Sun blast.', tap: 1, min: 0, max: 2, step: 0.05, ends: ['off', 'double'], show: db },
+    { k: 'glowWave', label: 'Glow instrument', help: 'Source sound of the glow.', tap: 1, options: opts(TAP_WAVES) },
+    { k: 'chord', label: 'Glow notes', help: 'Which notes the glow plays.', tap: 1, options: [['current', 'The chord the choir sings now'], ['major', 'Major: bright'], ['minor', 'Minor: dark'], ['overtone', 'Overtones: not tempered']] },
+    { k: 'glowStyle', label: 'Glow style', help: 'All notes at once, or one by one.', tap: 1, options: [['chord', 'Chord: all at once'], ['arp', 'Arpeggio: one by one']] },
+    { k: 'arpGap', label: 'Arpeggio gap', help: 'Time between arpeggio notes.', tap: 1, min: 0.1, max: 2, step: 0.05, ends: ['fast', 'slow'], show: sec, need: p => p.glowStyle === 'arp' },
+    { k: 'glowLvl', label: 'Glow level', help: 'Level against the Sun glow.', tap: 1, min: 0, max: 2, step: 0.05, ends: ['off', 'double'], show: db },
+    { k: 'glowRise', label: 'Glow rise', help: 'Time for the glow to reach full level.', tap: 1, min: 0.5, max: 12, step: 0.5, ends: ['fast', 'slow'], show: sec },
+    { k: 'glowHold', label: 'Glow hold', help: 'Time at full level.', tap: 1, min: 0, max: 16, step: 0.5, ends: ['short', 'long'], show: sec },
+    { k: 'glowFade', label: 'Glow fade', help: 'Time to fade away.', tap: 1, min: 2, max: 40, step: 1, ends: ['short', 'long'], show: sec },
+    { k: 'stack', label: 'Stack taps', help: 'On: every tap adds up, with no limit, as before 24 November.', tap: 1, check: 1 },
+  ] },
+  { title: 'Pulsar', intro: 'A beam star has no separate flash sound. Each flash is a soft highlight inside its own choir: it bends, opens, dips and shimmers for about 0.3 s. When the spin runs fast, the highlights fuse into a vibrato. The toy plays this on the neutron star.', rows: [
+    { k: 'pulsarCtl', label: 'Try it', help: 'Lab only: flashes at a spin rate, as in the toy.', pulsarCtl: 1 },
+    { k: 'wob', label: 'Highlight', help: 'How strong each flash is in the choir. 0 is none.', min: 0, max: 1.5, step: 0.05, ends: ['none', 'strong'], show: v => v ? pct(v) : 'off' },
+    { k: 'wobOpen', label: 'Open', help: 'How far the filter and vowel open on a flash.', min: 0, max: 2, step: 0.05, ends: ['closed', 'bright'], show: v => v.toFixed(2), need: p => p.wob > 0 },
+    { k: 'wobBend', label: 'Bend', help: 'How far the pitch dips and comes back, in cents.', min: 0, max: 30, step: 1, ends: ['none', 'wide'], show: v => v + ' cents', need: p => p.wob > 0 },
+    { k: 'wobTail', label: 'Shimmer', help: 'How much a flash lifts the reverb, fading after.', min: 0, max: 2, step: 0.05, ends: ['none', 'long'], show: v => v.toFixed(2), need: p => p.wob > 0 },
+  ] },
+  { title: 'Level', intro: 'Two parts. Normalization makes every star as loud as the Sun, measured. Your level sits on top: 0 dB keeps the star level with all the others.', rows: [
+    { k: 'norm', label: 'Normalization', help: 'Measured against the Sun. Measure again after a big change of sound.', normRow: 1 },
+    { k: 'gain', label: 'Your level', help: 'Your setting for this star, on top of normalization.', min: 0.25, max: 4, step: 0.01, ends: ['-12 dB', '+12 dB'], show: db },
+  ] },
+  { title: 'Effects', intro: 'Adds colour to strange and far stars. The Sun has none.', fold: 1, rows: [
+    { k: 'metal', label: 'Metal', help: 'Adds a ringing, metallic copy.', min: 0, max: 1, step: 0.05, ends: ['off', 'full'], show: v => v ? pct(v) : 'off' },
+    { k: 'res', label: 'Resonance', help: 'Adds a sharp peak to the filter.', min: 0.5, max: 12, step: 0.5, ends: ['smooth', 'sharp'], show: v => v <= 0.5 ? 'off' : v.toFixed(1) },
+    { k: 'fmot', label: 'Filter sweep', help: 'The filter opens and closes every 20 s.', min: 0, max: 1, step: 0.05, ends: ['still', 'deep'], show: v => v ? pct(v) : 'off' },
+    ...FX.map(([k, n]) => ({ k: 'fx.' + k, label: n, help: { machine: 'A metal pipe or robot ring.', sweep: 'A slow phaser sweep.', screech: 'A thin high whistle that moves.', dark: 'Removes the treble.', radio: 'A narrow band, like a far radio.', echo: 'Long repeats that fade.' }[k], min: 0.05, max: 1, step: 0.05, ends: ['light', 'strong'], restart: 1, fx: 1, show: v => pct(v) })),
+  ] },
+];
+
+const tuned = {}, normLab = {};
+// A fresh normalization from the lab wins over NORM in choir.js.
+const withNorm = (id, p) => normLab[id] && !tuned[id] ? { ...p, norm: normLab[id] } : p;
+const P0 = id => $('orig').checked ? VOICES[id] : tuned[id] || ($('chr').checked ? VOICES[id] : { ...SUN });
+const P = id => withNorm(id, P0(id));
+const base = id => $('chr').checked ? VOICES[id] : { ...SUN };
+const rootOf = id => keyed(ROOT[id], P(id));
+const motion = () => ({ drift: $('drift').checked, swell: $('swell').checked });
+const progName = p => {
+  if (!p.prog) return 'sun';
+  const hit = Object.entries(PROGRESSIONS).find(([, v]) => v.chords && JSON.stringify(v.chords) === JSON.stringify(p.prog) && (v.harmony ?? 0) === p.harmony);
+  return hit ? hit[0] : 'custom';
+};
+const kind = p => {
+  const synth = p.wave === 'analog' || p.det > 0 || p.res > 2 || p.wave === 'pulse' || p.wave === 'fm';
+  const nm = progName(p);
+  return (nm === 'custom' ? 'custom song' : PROGRESSIONS[nm].name) + ' · ' + (synth ? 'synth' : WAVES[p.wave].split(' ')[0].toLowerCase()) + (p.dist >= 0.5 ? ', far' : '');
+};
+const getV = (p, r) => r.k.startsWith('oct') ? p.oct[+r.k[3]] : r.fx ? p.fx[r.k.slice(3)].amt : r.k === 'uni' ? (p.det > 0 ? '3' : '1') : p[r.k];
+function setV(p, r, v) {
+  if (r.k.startsWith('oct')) p.oct[+r.k[3]] = v;
+  else if (r.fx) { p.fx[r.k.slice(3)].amt = v; p.fx[r.k.slice(3)].on = true; }
+  else if (r.k === 'uni') p.det = v === '3' ? (base(sel).det || 10) : 0;
+  else p[r.k] = v;
+}
+
+// The star list.
+for (const [g, ids] of GROUPS) {
+  const h = document.createElement('div');
+  h.className = 'grp'; h.textContent = g;
+  $('list').append(h);
+  for (const id of ids) {
+    // A body that the chart does not list yet stays out of the lab.
+    if (!CHART[id]) { delete NAMES[id]; continue; }
+    const b = document.createElement('button');
+    b.className = 'star'; b.id = 'r_' + id;
+    b.innerHTML = `<span>${NAMES[id]}</span><span class="k" id="w_${id}"></span><small>${CHART[id].cls}</small><small class="k" id="t_${id}" style="grid-column:1/-1;text-align:left"></small>`;
+    b.onclick = () => pick(id);
+    $('list').append(b);
+  }
+}
+function listLabels() {
+  for (const id of Object.keys(NAMES)) { $('w_' + id).textContent = note(rootOf(id)); $('t_' + id).textContent = kind(P(id)) + (tuned[id] ? ' · changed' : ''); }
+}
+for (const [v, t] of HARMONIES) $('harm').add(new Option(t, v));
+for (const [k, v] of Object.entries(VERSIONS)) $('ver').add(new Option(v.name, k));
+
+// The sections, built from SECS.
+const rows = {};
+for (const s of SECS) {
+  const el = document.createElement(s.fold ? 'details' : 'div');
+  el.className = 'sec';
+  el.innerHTML = (s.fold ? `<summary><h2 style="display:inline">${s.title}</h2></summary><p class="intro">${s.intro}</p>` : `<h2>${s.title}</h2><p class="intro">${s.intro}</p>`) + (s.summary ? '<p class="sum" id="songSum" style="margin:0 8px 8px;color:var(--ink)"></p>' : '');
+  for (const r of s.rows) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const chips = r.restart ? '<span class="chip" title="A change restarts the choir.">↻</span>' : '';
+    let c;
+    if (r.editor) { c = '<div class="prog" id="prog"></div><div class="acts" style="margin:4px 8px"><button class="sm" id="addCh">Add chord</button></div>'; row.style.gridTemplateColumns = '1fr'; }
+    else if (r.pulsarCtl) c = `<div class="acts"><button class="sm" id="pPing" title="Plays one flash in the choir.">Flash</button><label class="sw" title="Flashes on every turn, at the spin rate."><input type="checkbox" id="pOn"> Flashes</label><label class="sw" style="flex:1;min-width:180px" title="Flashes a second. The toy turns once each 1.6 s (0.63). The voice egg spins up to Vela's 11.2.">Spin <input type="range" id="pRate" min="0.3" max="11.2" step="0.05" value="0.63" style="flex:1"> <i id="o_pRate" style="font-style:normal;color:var(--ink);min-width:70px">0.63 a s</i></label></div>`;
+    else if (r.normRow) c = `<span class="acts"><button id="match" title="Measures this star against the Sun and sets its normalization.">Measure this star again</button><button id="normAll" title="Measures every star against the Sun, about 2 minutes, and writes the NORM table for choir.js.">Normalize every star</button></span>`;
+    else if (r.scale) c = `<select>${HARMONIES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><small class="mute" id="scaleNotes" style="display:block;margin-top:4px;font-size:12px"></small>`;
+    else if (r.song) c = `<select>${Object.entries(PROGRESSIONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}<option value="custom" disabled>Custom</option></select><small class="mute" id="progDesc" style="display:block;margin-top:4px;font-size:12px"></small>`;
+    else if (r.options) c = `<select>${r.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+    else if (r.check) c = `<label class="sw"><input type="checkbox"> on</label>`;
+    else c = `<input type="range" min="${r.min}" max="${r.max}" step="${r.step}"><div class="ends"><span>${r.ends[0]}</span><span>${r.ends[1]}</span></div>`;
+    if (r.fx) c = `<label class="sw" style="padding:0 0 4px"><input type="checkbox" class="fxon"> on</label>` + c;
+    if (r.button) c += `<button id="${r.button[0]}" style="margin-top:6px">${r.button[1]}</button>`;
+    row.innerHTML = r.editor ? `<div class="l">${r.label}<small>${r.help}</small></div><div class="c">${c}</div>` : `<div class="l">${r.label}${chips}<small>${r.help}</small></div><div class="c">${c}</div><button class="v" title="Changed. Click to undo."></button>`;
+    el.append(row);
+    rows[r.k] = { r, row, input: row.querySelector('input:not(.fxon), select'), on: row.querySelector('.fxon'), v: row.querySelector('.v') };
+  }
+  $('secs').append(el);
+}
+
+let ac, out, hallIn, taps, toy, choirBus, tapOut, an = {}, cur = null, sel = null, rum = null, events = [], mode = '', lead = '', chordNow = null, near = 0, repT = 0;
+// The toy's output chain: a 0.55 gain into a gentle compressor.
+function init() {
+  if (ac) return;
+  ac = new AudioContext();
+  const c = ac.createDynamicsCompressor();
+  c.threshold.value = -12; c.attack.value = 0.002; c.release.value = 0.12;
+  out = ac.createGain();
+  out.gain.value = 0.55 * +$('vol').value;
+  out.connect(c).connect(ac.destination);
+  // Meters: the choir, the taps and the total, each through an analyser.
+  choirBus = ac.createGain(); choirBus.connect(out);
+  tapOut = ac.createGain(); tapOut.connect(out);
+  for (const [k, node] of [['C', choirBus], ['T', tapOut], ['M', c]]) { an[k] = ac.createAnalyser(); an[k].fftSize = 2048; node.connect(an[k]); }
+  setInterval(meter, 100);
+  // The toy's wide hall: three long echoes, low passed.
+  hallIn = ac.createGain();
+  const lp = ac.createBiquadFilter();
+  lp.frequency.value = 3200;
+  hallIn.connect(lp);
+  for (const [d, g, p] of [[0.11, 0.3, -0.6], [0.23, 0.22, 0.6], [0.41, 0.15, 0]]) {
+    const dl = ac.createDelay(1); dl.delayTime.value = d;
+    const gn = ac.createGain(); gn.gain.value = g;
+    const pn = ac.createStereoPanner(); pn.pan.value = p;
+    lp.connect(dl).connect(gn).connect(pn).connect(out);
+  }
+  taps = tapBus(ac, { out: tapOut, hall: hallIn });
+  // The toy's own sound for the Dimming.
+  const noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  noise.getChannelData(0).forEach((_, i, a) => { a[i] = Math.random() * 2 - 1; });
+  toy = makeSound({ live: () => ac, out, noise });
+  setInterval(tick, 200);
+}
+// The zoom mix of the lab: a copy of ZOOM that the graph edits.
+let ZK = clone(ZOOM);
+const dB = x => 10 ** (x / 20);
+// A new choir fades in; `quick` is a restart after a change.
+function build(id, quick) {
+  const t = ac.currentTime + 0.03, g = ac.createGain(), hum = ac.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(1, t + (quick ? 0.5 : 2));
+  g.connect(hum).connect(choirBus);
+  events = [];
+  const os = [], p = clone(P(id));
+  const v = choir(ac, { t, base: rootOf(id) * 2, p, out: g, hall: hallIn, os, motion: motion(), live: true, onEvent: e => events.push(e) });
+  v.sing(t + 4);
+  v.setTurn(+$('turn').value / 1e4);
+  const c = { id, v, g, hum, os, p };
+  mix(c);
+  return c;
+}
+// Applies the zoom mix at the current zoom: choir level, rumble level and layers.
+function mix(c = cur) {
+  const z = zoomAt(nearOf(near, c?.id), ZK);
+  if (c) { c.hum.gain.setTargetAtTime($('humOn').checked ? dB(z.choir) : 0, ac.currentTime, 0.1); c.v.setLayers(z); }
+  rum?.g.gain.setTargetAtTime(rumLvl(z), ac.currentTime, 0.1);
+  drawZoom();
+}
+const rumLvl = (z = zoomAt(nearOf(near, cur?.id), ZK)) => $('rumOn').checked ? 0.12 * dB(z.rumble) * +$('rum').value : 0;
+const beds = {};
+async function rumbleFor(id) {
+  const root = rootOf(id) / 2;
+  if (rum && rum.root === root) return glue();
+  const b = beds[root] || (beds[root] = await renderBed(ac, root));
+  if (!cur || cur.id !== id) return;
+  const t = ac.currentTime;
+  if (rum) { rum.g.gain.setTargetAtTime(0, t, 1); rum.src.stop(t + 5); }
+  const src = ac.createBufferSource();
+  src.buffer = b; src.loop = true;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(rumLvl(), t + 3);
+  src.connect(g);
+  g.connect(out);
+  const hs = ac.createGain(); hs.gain.value = 0.8;
+  g.connect(hs).connect(hallIn);
+  src.start(t, Math.random() * LOOP);
+  rum = { src, g, root };
+  glue();
+}
+// The rumble feeds the playing choir's echo.
+function glue() {
+  if (!rum || !cur) return;
+  rum.gl?.disconnect();
+  rum.gl = ac.createGain();
+  rum.gl.gain.value = 2 * +$('glue').value;
+  rum.g.connect(rum.gl).connect(cur.v.cv);
+}
+function kill(c, len = 1.2) {
+  if (!c) return;
+  const t = ac.currentTime;
+  c.g.gain.cancelScheduledValues(t);
+  c.g.gain.setValueAtTime(c.g.gain.value, t);
+  c.g.gain.linearRampToValueAtTime(0, t + len);
+  for (const o of c.os) { try { o.stop(t + len + 0.1); } catch { /* stopped */ } }
+  setTimeout(() => c.g.disconnect(), (len + 1) * 1000);
+}
+function start(id, quick = false) {
+  init();
+  ac.resume();
+  // A new star: the last star's taps taper out, as in the toy.
+  if (cur && cur.id !== id) taps.fadeAll(ac.currentTime, 1.5);
+  kill(cur, quick ? 0.5 : 1.2);
+  cur = build(id, quick);
+  rumbleFor(id);
+  $('busy').style.visibility = 'hidden';
+  $('play').textContent = '■ Stop';
+  $('play').classList.add('on');
+  tick();
+}
+function stop() {
+  if (ac) { kill(cur); if (rum) { rum.g.gain.setTargetAtTime(0, ac.currentTime, 0.6); rum.src.stop(ac.currentTime + 4); rum = null; } }
+  cur = null;
+  $('play').textContent = '▶ Play';
+  $('play').classList.remove('on');
+  $('n_chord').textContent = $('n_lead').textContent = $('n_voices').textContent = '–';
+}
+function pick(id) {
+  sel = id;
+  $('ver').value = '';
+  $('verNote').textContent = '';
+  for (const b of document.querySelectorAll('.star')) b.classList.toggle('on', b.id === 'r_' + id);
+  start(id);
+  show();
+}
+function tick() {
+  if (!cur) return;
+  const now = ac.currentTime;
+  cur.v.sing(now + 4);
+  events.sort((a, b) => a.t - b.t);
+  while (events.length && events[0].t <= now) {
+    const e = events.shift();
+    if (e.mode) mode = e.mode;
+    if (e.lead) lead = note(e.lead);
+    if (e.chord) chordNow = { label: e.chord, t: e.t, len: e.len };
+  }
+  $('n_scale').textContent = mode;
+  $('n_lead').textContent = cur.p.melody === 'off' ? 'off' : lead;
+  $('n_voices').textContent = cur.v.voices();
+  if (chordNow) $('n_chord').textContent = chordNow.label + (Number.isFinite(chordNow.len) ? `, ${Math.max(0, Math.ceil(chordNow.t + chordNow.len - now))} s left` : '');
+  // The step editor marks the chord that sounds now.
+  const p = cur.p;
+  if (p.prog) {
+    const tl = cur.v.chordAt(now), idx = p.prog.findIndex(c => chordLabel(c, p.harmony) === tl.label);
+    document.querySelectorAll('.prog .ch').forEach((r, i) => r.classList.toggle('now', i === idx));
+  }
+}
+// Shows the selected star's settings, value words and change marks.
+function show() {
+  if (!sel) return;
+  const p = P(sel), b = base(sel);
+  $('n_star').textContent = NAMES[sel];
+  $('n_key').textContent = note(rootOf(sel));
+  $('harm').value = String(p.harmony);
+  $('t_name').innerHTML = `${NAMES[sel]} <span class="mute" style="font-weight:400">${CHART[sel].cls}</span>` + (tuned[sel] ? '<span class="tag">changed</span>' : '');
+  const fxOn = FX.filter(([k]) => p.fx[k].on).map(([, n]) => n.toLowerCase());
+  $('t_sum').textContent = `${kind(p)}. ${WAVES[p.wave]}. ${p.det > 0 ? '3 singers' : '1 singer'} per note.` + (fxOn.length ? ` Effects: ${fxOn.join(', ')}.` : '') + ` Home key ${note(ROOT[sel])}.`;
+  for (const { r, row, input, on, v } of Object.values(rows)) {
+    if (r.editor) continue;
+    if (r.song) {
+      const nm = progName(p), pr = PROGRESSIONS[nm];
+      input.value = nm;
+      const sets = pr && pr.harmony !== undefined && pr.chords ? ` It sets the scale to ${harmName(pr.harmony)}.` : '';
+      $('progDesc').textContent = nm === 'custom' ? 'Your own chords.' : nm === 'sun' && p.harmony !== 'cross' ? `No chord list: one chord, held in ${harmName(p.harmony)}.` : pr.desc + sets;
+      continue;
+    }
+    if (r.pulsarCtl) { v.textContent = ''; continue; }
+    if (r.normRow) {
+      const nv = p.norm ?? 1, fresh = normLab[sel];
+      v.textContent = (nv === 1 ? '0 dB' : db(nv)) + (fresh ? ' (new)' : '');
+      v.classList.toggle('mod', JSON.stringify(nv) !== JSON.stringify(base(sel).norm ?? 1));
+      continue;
+    }
+    if (r.scale) {
+      input.value = String(p.harmony);
+      $('scaleNotes').textContent = scaleText(p);
+      v.textContent = '';
+      continue;
+    }
+    const val = getV(p, r);
+    if (r.check) input.checked = !!val;
+    else if (document.activeElement !== input) input.value = r.k === 'det' ? Math.max(1, val) : String(val);
+    if (on) on.checked = p.fx[r.k.slice(3)].on;
+    const off = (r.need && !r.need(p)) || (on && !on.checked);
+    row.classList.toggle('off', !!off);
+    const ref = getV(b, r);
+    const mod = JSON.stringify(val) !== JSON.stringify(ref) || (on && on.checked !== b.fx[r.k.slice(3)].on);
+    v.classList.toggle('mod', !!mod && !!tuned[sel]);
+    v.textContent = r.options || r.check ? '' : r.show ? r.show(+val, sel) : String(val);
+    if (r.fx && on && !on.checked) v.textContent = 'off';
+  }
+  drawProg(p);
+  $('songSum').textContent = songText(p);
+  listLabels();
+  drawCompare();
+  benchShow();
+}
+// Plain words for the song: the scale's notes, each chord's notes, one summary sentence.
+const NAME = f => NN[((Math.round(12 * Math.log2(f / 440) + 69)) % 12 + 12) % 12];
+const HNAME = { cross: 'Ionian and pentatonic', 0: 'Ionian', 1: 'pentatonic', 2: 'harmonic minor', 3: 'harmonic series' };
+const harmName = h => HNAME[h] ?? String(h);
+const baseOf = () => rootOf(sel) * 2;
+function scaleText(p) {
+  const b = baseOf(), sc = scaleOf(p.harmony), names = r => r.map(x => NAME(b * x)).join(' ');
+  if (p.harmony === 'cross') return `Notes: Ionian ${names(scaleOf(0).melody)}, then pentatonic ${names(scaleOf(1).melody)}, in turn.`;
+  let t = `Notes: ${names(sc.melody)}.`;
+  if (p.harmony === 1 && p.prog) t += ' Pentatonic has no thirds to stack, so chords use Ionian; the melody stays pentatonic.';
+  if (p.harmony === 3) t += ' Overtones of one note: not tempered, a little off the piano.';
+  return t;
+}
+function chordNotes(c, p) {
+  const ch = chordOf(c, p.harmony), b = baseOf();
+  return ch.tones.map(t => NAME(b * ch.root * t)).join(' ') + (c.shift ? '  (outside the scale)' : '');
+}
+function songText(p) {
+  const key = NAME(baseOf()), mel = { step: 'steps from note to note', glide: 'slides from note to note', arp: 'walks up and down the chord', off: 'is off' }[p.melody];
+  if (!p.prog) {
+    if (p.harmony === 'cross') return `One chord on ${key}. Every 10 to 12 s the scale changes between Ionian and pentatonic. The melody ${mel} on the scale.`;
+    return `One chord on ${key}, held, in ${harmName(p.harmony)}. The melody ${mel} on the scale.`;
+  }
+  const list = p.prog.map(c => chordLabel(c, p.harmony)).join(' → ');
+  const lens = [...new Set(p.prog.map(c => c.len))];
+  return `${harmName(p.harmony)[0].toUpperCase() + harmName(p.harmony).slice(1)} on ${key}. Chords: ${list}, ${lens.length === 1 ? lens[0] + ' s each' : 'lengths ' + p.prog.map(c => c.len + ' s').join(', ')}, then round again. The melody ${mel} on each chord's notes${p.melody === 'arp' ? '' : ', with scale notes between'}.`;
+}
+// The step editor: one row per chord, with its degree, kind and length.
+function drawProg(p) {
+  const box = $('prog');
+  box.innerHTML = '';
+  if (!p.prog) { box.innerHTML = '<p class="mute" style="font-size:13px">The Sun blend has no chord list: one chord, and the scale alternates. Pick a progression, or add a chord to start one.</p>'; return; }
+  const degs = degrees(p.harmony);
+  p.prog.forEach((c, i) => {
+    const r = document.createElement('div');
+    r.className = 'ch';
+    r.innerHTML = `<b>${i + 1}</b>
+      <select data-f="deg">${degs.map(d => `<option value="${d.deg}">${d.label}</option>`).join('')}</select>
+      <select data-f="kind">${Object.entries(KINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+      <label class="mute" style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="number" data-f="len" min="2" max="60" step="1" value="${c.len}"> s</label>
+      <span class="mv acts"><button class="sm" data-a="up" title="Moves the chord earlier.">↑</button><button class="sm" data-a="down" title="Moves the chord later.">↓</button><button class="sm" data-a="del" title="Removes the chord.">✕</button></span>
+      <small class="mute cn" style="grid-column:2/-1;margin-top:-2px">Notes: ${chordNotes(c, p)}</small>`;
+    r.querySelector('[data-f=deg]').value = c.deg;
+    r.querySelector('[data-f=kind]').value = c.kind;
+    r.title = chordLabel(c, p.harmony) + (c.shift ? ` (root moved ${c.shift} semitones)` : '');
+    for (const sl of r.querySelectorAll('[data-f]')) sl.addEventListener('change', () => edit(q => { const f = sl.dataset.f; q.prog[i][f] = f === 'kind' ? sl.value : +sl.value; if (f === 'deg') delete q.prog[i].shift; }));
+    for (const bt of r.querySelectorAll('[data-a]')) bt.addEventListener('click', () => edit(q => {
+      const a = bt.dataset.a;
+      if (a === 'del') { q.prog.splice(i, 1); if (!q.prog.length) q.prog = null; }
+      else { const j = a === 'up' ? i - 1 : i + 1; if (j >= 0 && j < q.prog.length) [q.prog[i], q.prog[j]] = [q.prog[j], q.prog[i]]; }
+    }));
+    box.append(r);
+  });
+}
+$('addCh').onclick = () => edit(q => { if (q.harmony === 'cross') q.harmony = 0; (q.prog ||= []).push({ deg: 0, kind: 'triad', len: 10 }); });
+let deb;
+// A change: live settings apply at once; structural ones restart the choir; tap settings reach the sounding tap.
+function edit(fn, tapEdit = false) {
+  if (!sel) return;
+  if ($('orig').checked) $('orig').checked = false;
+  const p = clone(tuned[sel] || base(sel));
+  fn(p);
+  tuned[sel] = p;
+  show();
+  if (!cur || cur.id !== sel) return;
+  if (tapEdit) { taps.set(heard(p), cur.v.chordAt(ac.currentTime).tones); cur.p = clone(p); return; }
+  if (structural(cur.p, p)) {
+    $('busy').style.visibility = 'visible';
+    clearTimeout(deb);
+    deb = setTimeout(() => start(sel, true), 200);
+  } else {
+    cur.p = clone(p);
+    cur.v.set(p);
+  }
+}
+for (const { r, input, on, v } of Object.values(rows)) {
+  if (r.editor) continue;
+  if (r.normRow || r.pulsarCtl) continue;
+  if (r.scale) { input.addEventListener('change', () => edit(q => { q.harmony = harmV(input.value); })); continue; }
+  if (r.song) {
+    input.addEventListener('change', () => edit(q => {
+      const pr = PROGRESSIONS[input.value];
+      q.prog = pr.chords ? clone(pr.chords) : null;
+      if (pr.harmony !== undefined) q.harmony = pr.harmony;
+    }));
+    continue;
+  }
+  const val = () => r.check ? input.checked : r.num ? +input.value : r.options ? input.value : +input.value;
+  input.addEventListener(r.options || r.check ? 'change' : 'input', () => edit(p => setV(p, r, val()), !!r.tap));
+  on?.addEventListener('change', () => edit(p => { p.fx[r.k.slice(3)].on = on.checked; }));
+  // Click a changed value to put it back.
+  v?.addEventListener('click', () => {
+    if (!v.classList.contains('mod')) return;
+    const b = base(sel);
+    edit(p => {
+      if (r.fx) p.fx[r.k.slice(3)] = { ...b.fx[r.k.slice(3)] };
+      else if (r.k === 'uni') p.det = b.det;
+      else setV(p, r, clone(getV(b, r)));
+    }, !!r.tap);
+  });
+}
+$('harm').onchange = () => edit(q => { q.harmony = harmV($('harm').value); });
+
+// The pinned bar: the toy's actions.
+$('play').onclick = () => { if (!sel) pick('sun'); else if (cur) stop(); else start(sel); };
+// A tap lands somewhere on the visible surface, so it pans like in the toy.
+function fire(len, K, withGlow) {
+  if (!sel) pick('sun');
+  if (!cur) start(sel);
+  const t = ac.currentTime + 0.01, p = heard(P(cur.id)), room = cur.v.cv, pan = (Math.random() * 2 - 1) * 0.7, ch = cur.v.chordAt(t);
+  K *= +$('bK').value;
+  taps.blast({ t, root: rootOf(cur.id) / 4, K: K * (withGlow ? 0.7 : 1), len, p, pan, room, chordRoot: ch.root });
+  if (withGlow) taps.glow({ t, root: rootOf(cur.id) / 2, K, p, pan, room, chordRoot: ch.root, notes: ch.tones });
+  lastTap = { t, p, glow: withGlow, len, peak: -Infinity };
+  benchNotes();
+}
+$('tap').onclick = () => fire(6, 1, true);
+$('lift').onclick = () => fire(9, 1, false);
+function repeat() { clearInterval(repT); if ($('rep').checked) { fire(6, 1, true); repT = setInterval(() => fire(6, 1, true), +$('repGap').value * 1000); } }
+$('rep').onchange = repeat;
+$('repGap').onchange = repeat;
+$('dim').onclick = () => { init(); ac.resume(); toy.dim(sel || 'betelgeuse'); };
+const STOP_NAMES = { far: 'Far ×32', out: 'Out ×4', full: 'Full star', wide: 'Wide view', long: 'Long lens' };
+const zname = v => { let best = ZK[0]; for (const s of ZK) if (Math.abs(s.near - v) < Math.abs(best.near - v)) best = s; return Math.abs(best.near - v) < 0.04 ? STOP_NAMES[best.stop].toLowerCase() : 'between stops'; };
+for (const s of ZK) {
+  const b = document.createElement('button');
+  b.className = 'sm'; b.textContent = STOP_NAMES[s.stop]; b.title = 'Jumps the zoom to this stop.';
+  b.onclick = () => setZoom(s.near);
+  $('stops').append(b);
+}
+function setZoom(v) { near = v; $('zoom').value = v; $('o_zoom').textContent = zname(v); if (ac) mix(); else drawZoom(); }
+$('turn').onchange = () => cur?.v.setTurn(+$('turn').value / 1e4);
+$('zoom').oninput = e => setZoom(+e.target.value);
+$('rumOn').onchange = () => ac && mix();
+$('humOn').onchange = () => ac && mix();
+
+// Lab only.
+$('vol').oninput = e => { $('o_vol').textContent = (+e.target.value).toFixed(2); out?.gain.setTargetAtTime(0.55 * +e.target.value, ac.currentTime, 0.05); };
+$('rum').oninput = e => { $('o_rum').textContent = (+e.target.value).toFixed(2); if (ac) mix(); };
+$('glue').oninput = e => { $('o_glue').textContent = (+e.target.value).toFixed(2); rum?.gl?.gain.setTargetAtTime(2 * +e.target.value, ac.currentTime, 0.05); };
+for (const id of ['chr', 'orig', 'drift', 'swell']) $(id).addEventListener('change', () => { show(); if (cur) start(cur.id, true); });
+$('reset').onclick = () => { if (!sel) return; delete tuned[sel]; show(); if (cur) start(sel, true); };
+$('ver').onchange = () => {
+  if (!sel || !$('ver').value) return;
+  const k = $('ver').value, p = k === 'now' ? VOICES[sel] : VERSIONS[k].of(sel);
+  if (!p) { $('verNote').textContent = `${NAMES[sel]} has no ${VERSIONS[k].name} version.`; $('ver').value = ''; return; }
+  tuned[sel] = clone(p);
+  $('verNote').textContent = k === 'now' ? 'Loaded: the preset in choir.js.' : `Loaded: ${VERSIONS[k].name}. ${VERSIONS[k].desc}`;
+  show();
+  if (cur) start(sel, true);
+};
+
+// The zoom graph: one column per stop, a line per value; drag the selected line's points.
+const SERIES = [
+  ['choir', 'Choir dB', -18, 6, 'oklch(0.82 0.13 80)'], ['rumble', 'Rumble dB', -18, 6, 'oklch(0.7 0.12 30)'],
+  ['low', 'Low singers', 0, 1.5, 'oklch(0.7 0.1 150)'], ['mid', 'Middle singers', 0, 1.5, 'oklch(0.75 0.1 190)'], ['high', 'High singers', 0, 1.5, 'oklch(0.8 0.08 230)'],
+  ['melody', 'Melody', 0, 1.5, 'oklch(0.78 0.12 300)'], ['fx', 'Effects', 0, 1.5, 'oklch(0.75 0.1 340)'],
+];
+let zSel = 'choir', drag = -1;
+for (const [k, n, , , col] of SERIES) {
+  const b = document.createElement('button');
+  b.className = 'sm'; b.dataset.k = k; b.innerHTML = `<span style="color:${col}">●</span> ${n}`;
+  b.onclick = () => { zSel = k; drawZoom(); };
+  $('zleg').append(b);
+}
+const cv = $('zg'), cx = cv.getContext('2d');
+const geo = () => { const w = cv.clientWidth, h = cv.clientHeight, pad = 34; return { w, h, pad, x: i => pad + i * (w - 2 * pad) / (ZK.length - 1) }; };
+const yOf = (s, v, h) => 14 + (1 - (v - s[2]) / (s[3] - s[2])) * (h - 44);
+const vOf = (s, y, h) => s[2] + (1 - (y - 14) / (h - 44)) * (s[3] - s[2]);
+function drawZoom() {
+  const dpr = devicePixelRatio || 1, { w, h, pad, x } = geo();
+  cv.width = w * dpr; cv.height = h * dpr;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.clearRect(0, 0, w, h);
+  cx.font = '11px Gabarito, system-ui';
+  // Stop columns and their names.
+  ZK.forEach((s, i) => {
+    cx.strokeStyle = 'oklch(0.36 0.02 260 / 0.6)'; cx.beginPath(); cx.moveTo(x(i), 10); cx.lineTo(x(i), h - 28); cx.stroke();
+    cx.fillStyle = 'oklch(0.6 0.02 260)'; cx.textAlign = 'center'; cx.fillText(STOP_NAMES[s.stop], x(i), h - 10);
+  });
+  // The zoom now: a line between the stops.
+  let i = 1; while (i < ZK.length - 1 && near > ZK[i].near) i++;
+  const a = ZK[i - 1], b2 = ZK[i], k = Math.max(0, Math.min(1, (near - a.near) / (b2.near - a.near))), px = x(i - 1) + k * (x(i) - x(i - 1));
+  cx.strokeStyle = 'oklch(0.95 0.01 260 / 0.7)'; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(px, 10); cx.lineTo(px, h - 28); cx.stroke(); cx.setLineDash([]);
+  for (const s of SERIES) {
+    const on = s[0] === zSel;
+    cx.strokeStyle = s[4]; cx.globalAlpha = on ? 1 : 0.35; cx.lineWidth = on ? 2.5 : 1.5;
+    cx.beginPath();
+    ZK.forEach((st, j) => { const yy = yOf(s, st[s[0]], h); j ? cx.lineTo(x(j), yy) : cx.moveTo(x(j), yy); });
+    cx.stroke();
+    if (on) ZK.forEach((st, j) => {
+      const yy = yOf(s, st[s[0]], h);
+      cx.fillStyle = s[4]; cx.beginPath(); cx.arc(x(j), yy, 6, 0, 7); cx.fill();
+      cx.fillStyle = 'oklch(0.95 0.01 260)'; cx.textAlign = 'left';
+      cx.fillText(s[2] < 0 ? `${st[s[0]].toFixed(1)} dB` : st[s[0]].toFixed(2), x(j) + 9, yy - 8);
+    });
+  }
+  cx.globalAlpha = 1; cx.lineWidth = 1;
+  for (const bt of $('zleg').children) bt.classList.toggle('on', bt.dataset.k === zSel);
+}
+const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => {
+  const [mx] = pt(e), { x } = geo();
+  drag = ZK.findIndex((_, j) => Math.abs(x(j) - mx) < 22);
+  if (drag >= 0) { cv.setPointerCapture(e.pointerId); move(e); }
+});
+function move(e) {
+  if (drag < 0) return;
+  const [, my] = pt(e), { h } = geo(), s = SERIES.find(q => q[0] === zSel);
+  const v = Math.max(s[2], Math.min(s[3], vOf(s, my, h)));
+  ZK[drag][zSel] = Math.round(v * (s[2] < 0 ? 10 : 100)) / (s[2] < 0 ? 10 : 100);
+  if (ac) mix(); else drawZoom();
+}
+cv.addEventListener('pointermove', move);
+cv.addEventListener('pointerup', () => { drag = -1; });
+addEventListener('resize', drawZoom);
+$('zreset').onclick = () => { ZK = clone(ZOOM); if (ac) mix(); else drawZoom(); };
+$('zcopy').onclick = () => {
+  $('out').value = 'export const ZOOM = [\n' + ZK.map(s => `  { ${['stop', 'near', ...ZOOM_KEYS].map(k => `${k}: ${typeof s[k] === 'string' ? `'${s[k]}'` : s[k]}`).join(', ')} },`).join('\n') + '\n];';
+  navigator.clipboard?.writeText($('out').value).catch(() => {});
+};
+
+// The compare table: every setting of the star in each version.
+const CMP = [['Song', p => p.prog ? (progName(p) === 'custom' ? 'custom' : PROGRESSIONS[progName(p)].name) : 'Sun blend'], ['Harmony', p => (HARMONIES.find(h => h[0] === String(p.harmony)) || [, '–'])[1].split(':')[0]],
+  ['Melody', p => p.melody], ['Voicing', p => p.voicing], ['Echo', p => p.echo], ['Instrument', p => WAVES[p.wave].split(' (')[0]], ['Singers per note', p => p.det > 0 ? `3, ${p.det} cents` : '1'],
+  ['Octaves', p => p.oct.join(' / ')], ['Slowed choir', p => p.slowed ? 'on' : 'off'], ['Singing', p => p.voice], ['Vowel', p => p.vowel], ['Brightness', p => p.bright], ['Resonance', p => p.res], ['Filter sweep', p => p.fmot],
+  ['Analog swell', p => p.swellAmt], ['Chorus', p => p.chorus], ['Voice drift', p => p.aDrift], ['Metal', p => p.metal], ['Distance', p => p.dist], ['Room', p => p.rev], ['Echo level', p => p.mix], ['Width', p => p.width],
+  ['Melody speed', p => p.step], ['Swell', p => `${p.swD} at ${p.swR} Hz${p.swTurn ? ', follows the turn' : ''}`], ['Level', p => `norm ${(p.norm ?? 1) === 1 ? '0 dB' : db(p.norm ?? 1)}, yours ${db(p.gain)}`], ['Effects', p => FX.filter(([k]) => p.fx[k].on).map(([k, n]) => `${n} ${p.fx[k].amt}`).join(', ') || 'none'],
+  ['Blast', p => `${p.blastWave}, ${p.blastLvl}`], ['Glow', p => `${p.glowWave}, ${p.chord}, ${p.glowStyle}, ${p.glowLvl}`], ['Glow shape', p => `${p.glowRise} / ${p.glowHold} / ${p.glowFade} s`], ['Stack taps', p => p.stack ? 'on' : 'off'], ['Pulsar', p => p.wob ? `highlight ${p.wob}, open ${p.wobOpen}, bend ${p.wobBend} c, shimmer ${p.wobTail}` : 'none'], ['Blast voices', p => (p.blastMix || SUN.blastMix).join(' / ')], ['Glow voices', p => (p.glowMix || SUN.glowMix).join(' / ')]];
+function drawCompare() {
+  if (!sel) return;
+  const cols = [['Now', VOICES[sel]], ...(tuned[sel] ? [['Yours', tuned[sel]]] : []), ...Object.values(VERSIONS).map(v => [v.name, v.of(sel)]).filter(c => c[1])];
+  $('cmp').innerHTML = `<tr><th></th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr>` + CMP.map(([n, f]) => {
+    const now = String(f(cols[0][1]));
+    return `<tr><th>${n}</th>${cols.map(([, p], i) => { const v = String(f(p)); return `<td class="${i && v !== now ? 'diff' : ''}">${v}</td>`; }).join('')}</tr>`;
+  }).join('');
+}
+
+// The pulsar: a highlight in the choir per flash below 2.5 flashes a second, a vibrato above.
+let pT = 0;
+const pRate = () => +$('pRate').value;
+function flashNow() {
+  if (!sel) pick('neutron');
+  if (!cur) start(sel);
+  cur.v.pulse(ac.currentTime + 0.005);
+}
+function pulsar() {
+  clearTimeout(pT);
+  if (!$('pOn').checked || !ac || !cur) { cur?.v.spin(0); return; }
+  const r = pRate();
+  cur.v.spin(r > 1.2 ? r : 0);
+  if (r <= 2.5) flashNow();
+  pT = setTimeout(pulsar, 1000 / r);
+}
+$('pPing').onclick = () => flashNow();
+$('pOn').onchange = () => { if ($('pOn').checked && !cur) { if (!sel) pick('neutron'); else start(sel); } pulsar(); };
+$('pRate').oninput = e => { $('o_pRate').textContent = (+e.target.value).toFixed(2) + ' a s'; if ($('pOn').checked) cur?.v.spin(pRate() > 1.2 ? pRate() : 0); };
+
+// The tap bench: a level per voice (saved), and mute and solo (heard only).
+const mute = { blastMix: Array(6).fill(false), glowMix: Array(5).fill(false) };
+const solo = { blastMix: Array(6).fill(false), glowMix: Array(5).fill(false) };
+let lastTap = null, burstT = 0;
+// The preset as heard: each voice level times its mute and solo.
+function heard(p) {
+  const q = clone(p);
+  for (const k of ['blastMix', 'glowMix']) {
+    const base = q[k] || SUN[k], anySolo = solo[k].some(Boolean);
+    q[k] = base.map((v, i) => (anySolo ? (solo[k][i] ? v : 0) : (mute[k][i] ? 0 : v)));
+  }
+  return q;
+}
+const fold = r => { while (r >= 2) r /= 2; while (r < 1) r *= 2; return r; };
+// The glow's notes now: the star's chord, or the chord the choir sings.
+function glowNotes(p) {
+  if (!cur) return [];
+  const ch = cur.v.chordAt(ac.currentTime), root = rootOf(cur.id) / 2 * fold(ch.root);
+  const ns = p.chord === 'current' ? ch.tones : CHORDS[p.chord] || CHORDS.major;
+  return ns.slice(0, 5).map(m => root * m);
+}
+function benchRows() {
+  for (const [box, k, n] of [['bvB', 'blastMix', 6], ['bvG', 'glowMix', 5]]) {
+    const el = $(box);
+    el.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      const r = document.createElement('div');
+      r.className = 'vrow'; r.dataset.k = k; r.dataset.i = i;
+      r.innerHTML = `<span>${k === 'blastMix' ? BLAST_VOICES[i][1] : 'Glow note ' + (i + 1)}</span><span class="nt"></span><input type="range" min="0" max="1.5" step="0.05"><b></b><span class="acts"><button class="sm" data-m title="Mutes this voice here only.">M</button><button class="sm" data-s title="Plays only the soloed voices here only.">S</button></span>`;
+      const inp = r.querySelector('input');
+      inp.addEventListener('input', () => edit(q => { q[k] = [...(q[k] || SUN[k])]; q[k][i] = +inp.value; }, true));
+      r.querySelector('[data-m]').onclick = () => { mute[k][i] = !mute[k][i]; benchApply(); };
+      r.querySelector('[data-s]').onclick = () => { solo[k][i] = !solo[k][i]; benchApply(); };
+      el.append(r);
+    }
+  }
+}
+function benchShow() {
+  if (!sel) return;
+  const p = P(sel);
+  for (const r of document.querySelectorAll('.vrow')) {
+    const k = r.dataset.k, i = +r.dataset.i, v = (p[k] || SUN[k])[i] ?? 1, h = heard(p)[k][i];
+    r.querySelector('input').value = v;
+    r.querySelector('b').textContent = v ? (20 * Math.log10(v)).toFixed(1) + ' dB' : 'off';
+    r.querySelector('[data-m]').classList.toggle('on', mute[k][i]);
+    r.querySelector('[data-s]').classList.toggle('on', solo[k][i]);
+    r.classList.toggle('quiet', !h);
+  }
+  benchNotes();
+}
+function benchNotes() {
+  if (!sel) return;
+  const p = P(sel), blastRoot = cur ? rootOf(cur.id) / 4 * fold(cur.v.chordAt(ac.currentTime).root) : rootOf(sel) / 4;
+  const gn = glowNotes(p);
+  document.querySelectorAll('#bvB .vrow').forEach((r, i) => { r.querySelector('.nt').textContent = note(blastRoot * BLAST_VOICES[i][0]); });
+  document.querySelectorAll('#bvG .vrow').forEach((r, i) => { r.querySelector('.nt').textContent = gn[i] ? note(gn[i]) : '–'; r.style.display = gn.length && !gn[i] ? 'none' : ''; });
+  $('glowWhat').textContent = p.chord === 'current' ? '(the chord the choir sings now)' : `(${p.chord} chord)`;
+}
+// Applies mute and solo to the taps that sound now.
+function benchApply() { benchShow(); if (cur) taps.set(heard(P(cur.id)), cur.v.chordAt(ac.currentTime).tones); }
+$('bClear').onclick = () => { for (const o of [mute, solo]) for (const k in o) o[k].fill(false); benchApply(); };
+$('bTap').onclick = () => fire(6, 1, true);
+$('bLift').onclick = () => fire(9, 1, false);
+$('bK').oninput = e => { $('o_bK').textContent = (+e.target.value).toFixed(2); };
+$('bBurst').onclick = () => {
+  clearTimeout(burstT);
+  let n = 0;
+  const go = () => { fire(6, 1, true); n++; $('mBurst').textContent = `Burst ${n} of 10`; if (n < 10) burstT = setTimeout(go, 2500); else setTimeout(() => { $('mBurst').textContent = ''; }, 3000); };
+  go();
+};
+benchRows();
+// The last tap's shape: blast level, glow level and the blast filter, over 35 s.
+function envAt(lt, x) {
+  const p = lt.p, K = +$('bK').value, len = lt.len;
+  const b = x < 0 ? 0 : x < 0.22 ? x / 0.22 : x < 1.1 ? 1 : Math.exp(-(x - 1.1) / (len / 4));
+  const bp = 0.2 * K * (lt.glow ? 0.7 : 1) * p.blastLvl;
+  const t0 = 1.5, rise = t0 + p.glowRise, hold = rise + p.glowHold;
+  const g = !lt.glow || x < t0 ? 0 : x < rise ? (x - t0) / p.glowRise : x < hold ? 1 : Math.exp(-(x - hold) / (p.glowFade / 4.6));
+  const gp = 0.05 * K * p.glowLvl;
+  const top = 260 + 700 * K * (lt.glow ? 0.7 : 1);
+  const f = x < 0.45 ? 110 * (top / 110) ** (x / 0.45) : x < len ? top * (140 / top) ** ((x - 0.45) / (len - 0.45)) : 140;
+  return { b: b * bp, g: g * gp, f };
+}
+function drawEnv() {
+  const cv = $('eg'), cx = cv.getContext('2d'), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+  cx.font = '11px Gabarito, system-ui'; cx.fillStyle = 'oklch(0.6 0.02 260)';
+  const T = 35, X = s => 30 + s / T * (w - 60), Y = v => h - 22 - v * (h - 36);
+  for (let s = 0; s <= T; s += 5) { cx.fillText(s + ' s', X(s) - 6, h - 6); cx.strokeStyle = 'oklch(0.36 0.02 260 / 0.4)'; cx.beginPath(); cx.moveTo(X(s), 8); cx.lineTo(X(s), h - 22); cx.stroke(); }
+  if (!lastTap) { cx.fillText('Tap to see its shape.', 40, 24); return; }
+  const lt = { ...lastTap, p: P(cur?.id || sel) };
+  let mx = 1e-9;
+  for (let s = 0; s < T; s += 0.1) { const e = envAt(lt, s); mx = Math.max(mx, e.b, e.g); }
+  const line = (fn, col, dash) => { cx.strokeStyle = col; cx.setLineDash(dash || []); cx.lineWidth = 2; cx.beginPath(); for (let s = 0; s <= T; s += 0.05) { const y = fn(envAt(lt, s)); s ? cx.lineTo(X(s), y) : cx.moveTo(X(s), y); } cx.stroke(); cx.setLineDash([]); cx.lineWidth = 1; };
+  line(e => Y(e.b / mx), 'oklch(0.82 0.13 80)');
+  line(e => Y(e.g / mx), 'oklch(0.78 0.09 220)');
+  line(e => Y(Math.log(e.f / 100) / Math.log(12)), 'oklch(0.7 0.12 30)', [4, 4]);
+  // The arpeggio: a tick where each glow note enters.
+  if (lt.glow && lt.p.glowStyle === 'arp') for (let i = 0; i < 5; i++) { const s = 1.5 + i * lt.p.arpGap; cx.fillStyle = 'oklch(0.78 0.09 220)'; cx.fillRect(X(s) - 1, h - 26, 2, 6); }
+  const now = ac.currentTime - lastTap.t;
+  if (now < T) { cx.strokeStyle = 'oklch(0.95 0.01 260 / 0.8)'; cx.setLineDash([3, 3]); cx.beginPath(); cx.moveTo(X(now), 8); cx.lineTo(X(now), h - 22); cx.stroke(); cx.setLineDash([]); }
+  cx.fillStyle = 'oklch(0.82 0.13 80)'; cx.fillText('● Blast', w - 210, 16);
+  cx.fillStyle = 'oklch(0.78 0.09 220)'; cx.fillText('● Glow', w - 150, 16);
+  cx.fillStyle = 'oklch(0.7 0.12 30)'; cx.fillText('- - Blast filter', w - 95, 16);
+}
+// The meters: RMS in dB every 0.1 s, 30 s of history.
+const hist = { C: [], T: [], M: [] };
+function rmsOf(a) { const d = new Float32Array(a.fftSize); a.getFloatTimeDomainData(d); let s = 0; for (const x of d) s += x * x; return 10 * Math.log10(s / d.length + 1e-12); }
+function meter() {
+  for (const k of ['C', 'T', 'M']) { const v = rmsOf(an[k]); hist[k].push(v); if (hist[k].length > 300) hist[k].shift(); $('m' + k).textContent = v < -90 ? 'silent' : v.toFixed(1) + ' dB'; }
+  if (lastTap && ac.currentTime - lastTap.t < 8) { lastTap.peak = Math.max(lastTap.peak, hist.T.at(-1)); $('mP').textContent = lastTap.peak.toFixed(1) + ' dB'; }
+  drawMeter();
+  drawEnv();
+}
+function drawMeter() {
+  const cv = $('mg'), cx = cv.getContext('2d'), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+  cx.font = '11px Gabarito, system-ui';
+  const Y = v => 8 + (1 - (Math.max(-60, Math.min(0, v)) + 60) / 60) * (h - 24);
+  for (const d of [0, -12, -24, -36, -48, -60]) { cx.fillStyle = 'oklch(0.6 0.02 260)'; cx.fillText(d + ' dB', 2, Y(d) + 4); cx.strokeStyle = 'oklch(0.36 0.02 260 / 0.4)'; cx.beginPath(); cx.moveTo(44, Y(d)); cx.lineTo(w, Y(d)); cx.stroke(); }
+  for (const [k, col] of [['M', 'oklch(0.95 0.01 260 / 0.6)'], ['C', 'oklch(0.78 0.09 220)'], ['T', 'oklch(0.82 0.13 80)']]) {
+    const a = hist[k]; cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath();
+    a.forEach((v, i) => { const x = 44 + (i + 300 - a.length) / 300 * (w - 48); i ? cx.lineTo(x, Y(v)) : cx.moveTo(x, Y(v)); });
+    cx.stroke(); cx.lineWidth = 1;
+  }
+  cx.fillStyle = 'oklch(0.78 0.09 220)'; cx.fillText('● Choir', w - 200, 14);
+  cx.fillStyle = 'oklch(0.82 0.13 80)'; cx.fillText('● Taps', w - 140, 14);
+  cx.fillStyle = 'oklch(0.95 0.01 260)'; cx.fillText('● Total', w - 84, 14);
+}
+
+// Loudness: an offline render, K-weighted, after the fade-in.
+async function loudness(id, p) {
+  const sr = 44100, dur = 18, c = new OfflineAudioContext(2, sr * dur, sr);
+  // K-weighting, as in ITU-R BS.1770: a 38 Hz high pass and a +4 dB shelf from 1.68 kHz.
+  const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; hp.Q.value = 0.5;
+  const hs = c.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 1681; hs.gain.value = 4;
+  hp.connect(hs).connect(c.destination);
+  // A fixed seed plays the same notes each time, so a measurement repeats.
+  choir(c, { t: 0, base: keyed(ROOT[id], p) * 2, p: { ...p, gain: 1, norm: 1 }, out: hp, hall: hp, motion: { drift: true, swell: false }, rand: seeded(7) }).sing(dur);
+  const b = await c.startRendering();
+  let s = 0, n = 0;
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = sr * 5; i < d.length; i++) { s += d[i] * d[i]; n++; } }
+  return Math.sqrt(s / n);
+}
+$('match').onclick = async () => {
+  if (!sel) return;
+  $('match').textContent = 'Measuring…';
+  const [sun, me] = await Promise.all([loudness('sun', VOICES.sun), loudness(sel, P(sel))]);
+  $('match').textContent = 'Measure this star again';
+  edit(p => { p.norm = Math.round(100 * sun / me) / 100; });
+};
+// Normalize every star: one measurement each, then the NORM table for choir.js.
+$('normAll').onclick = async () => {
+  const b = $('normAll'), ids = Object.keys(NAMES).filter(id => VOICES[id]);
+  const sun = await loudness('sun', VOICES.sun);
+  for (const [i, id] of ids.entries()) {
+    b.textContent = `Measuring ${i + 1} of ${ids.length}…`;
+    normLab[id] = id === 'sun' ? 1 : Math.round(100 * sun / await loudness(id, P(id))) / 100;
+    if (tuned[id]) tuned[id].norm = normLab[id];
+  }
+  b.textContent = 'Normalize every star';
+  $('out').value = '// Measured in the choir lab, ' + new Date().toISOString().slice(0, 10) + '.\nexport const NORM = {\n' + ids.map(id => `  ${id}: ${normLab[id]},`).join('\n') + '\n};';
+  navigator.clipboard?.writeText($('out').value).catch(() => {});
+  show();
+  if (cur) start(cur.id, true);
+};
+
+// Save.
+const r2 = x => Math.round(x * 100) / 100;
+$('json').onclick = () => {
+  if (!sel) { $('out').value = 'Select a star first.'; return; }
+  $('out').value = JSON.stringify({ star: sel, name: NAMES[sel], homeKey: note(ROOT[sel]), key: note(rootOf(sel)), changed: !!tuned[sel], motion: motion(), preset: P(sel) }, (k, v) => typeof v === 'number' ? r2(v) : v, 2);
+};
+const lit = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1: ').replace(/"/g, "'").replace(/,(?=\S)/g, ', ');
+$('copy').onclick = () => {
+  const ids = Object.keys(tuned);
+  if (!ids.length) { $('out').value = 'No star has changes.'; return; }
+  $('out').value = ids.map(id => {
+    const p = tuned[id], o = {};
+    // Normalization lives in NORM, not in the preset line.
+    for (const k of Object.keys(SUN)) if (k !== 'fx' && k !== 'oct' && !/^(norm|tapNorm|glowNorm)$/.test(k) && JSON.stringify(p[k]) !== JSON.stringify(SUN[k])) o[k] = typeof p[k] === 'number' ? r2(p[k]) : p[k];
+    if (p.oct.some((v, i) => v !== SUN.oct[i])) o.oct = p.oct.map(r2);
+    const f = Object.fromEntries(FX.filter(([k]) => p.fx[k].on).map(([k]) => [k, r2(p.fx[k].amt)]));
+    if (Object.keys(f).length) o.fx = f;
+    return `  ${id}: P(${lit(o)}),`;
+  }).join('\n');
+  const nl = ids.filter(id => tuned[id].norm !== undefined && tuned[id].norm !== (NORM[id] ?? 1)).map(id => `  ${id}: ${r2(tuned[id].norm)},`);
+  if (nl.length) $('out').value += '\n// NORM changes:\n' + nl.join('\n');
+  navigator.clipboard?.writeText($('out').value).catch(() => {});
+};
+listLabels();
+drawZoom();
+</script>
+</body>
+</html>

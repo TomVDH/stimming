@@ -4,7 +4,7 @@
 // Full URLs match the shared importmap, so each library loads once.
 import { converter, toGamut, formatRgb } from 'https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm';
 // The intro shows the load; stage() reports it. A page imports the intro by this same address.
-import { progress } from './intro.js';
+import { progress, loadNote } from './intro.js';
 // Every toy page gets the S favicon.
 import { toyFavicon } from './favicon.js';
 const TONE_URL = 'https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm';
@@ -157,7 +157,7 @@ function fitStage() {
     }
     const s = stage.getBoundingClientRect();
     const below = bar ? bar.getBoundingClientRect().bottom - s.bottom : 0;
-    document.documentElement.style.setProperty('--chrome', `${Math.ceil(s.top + scrollY + below + 20)}px`);
+    document.documentElement.style.setProperty('--chrome', `${Math.ceil(s.top + scrollY + below + 8)}px`);
   };
   const ro = new ResizeObserver(fit);
   [document.querySelector('header'), bar].forEach(el => el && ro.observe(el));
@@ -180,6 +180,7 @@ function fitStage() {
  */
 /** @param {InitOptions} options */
 export function initPage({ id, silent = false, home = '../index.html', bar = null }) {
+  phoneBlock(home);
   const stage = bar && /** @type {HTMLElement | null} */ (document.querySelector('.stage'));
   const ui = stage ? buildBar(stage, bar, { id, home }) : null;
   const shell = document.querySelector('header[data-shell]');
@@ -295,6 +296,7 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
  * @property {string} label
  * @property {boolean} [persist] Stores the value and restores it on load.
  * @property {string} [group] A sheet heading; a new value starts a new section.
+ * @property {string} [hint] One line on what the row does; the row shows it as its tooltip.
  */
 /**
  * @typedef {RowBase & { type: 'slider', value: number, min?: number, max?: number, step?: number, onInput?: (value: number) => void }} SliderRow
@@ -593,6 +595,17 @@ function restore(row, key) {
  * @returns {{ el: HTMLElement, handle: ControlHandle }}
  */
 function makeRow(row, key, layer) {
+  const r = buildRow(row, key, layer);
+  if (row.hint) r.el.title = row.hint;
+  return r;
+}
+/**
+ * @param {SettingRow} row
+ * @param {string} key
+ * @param {HTMLElement} layer
+ * @returns {{ el: HTMLElement, handle: ControlHandle }}
+ */
+function buildRow(row, key, layer) {
   const save = v => { if (row.persist) store.set(key, row.type === 'toggle' ? (v ? '1' : '0') : String(v)); };
   // A link row opens another page; it holds no value.
   if (row.type === 'link') {
@@ -659,6 +672,29 @@ export function keyWord(word, touch) {
   return w.toUpperCase();
 }
 const COARSE = matchMedia('(pointer: coarse)');
+
+/* ---------- phones: a block until the mobile pass (Tom, 2026-11-29) ---------- */
+// A phone is a touch screen whose short side is under 600 px. Tablets play.
+// ?phone shows the block on any screen, for a check.
+const isPhone = () => new URLSearchParams(location.search).has('phone')
+  || (COARSE.matches && Math.min(screen.width, screen.height) < 600);
+/** @param {string} home */
+function phoneBlock(home) {
+  if (!isPhone()) return;
+  const el = document.createElement('div');
+  el.className = 'stim-phone';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-labelledby', 'stim-phone-h');
+  el.innerHTML = '<div class="stim-phone-card">'
+    + '<h2 id="stim-phone-h">Not on phones yet</h2>'
+    + '<p>Mobile optimizations are under way. They are expected for Stimming 1.3.</p>'
+    + `<a href="${home}">‹ Back to Stimming</a></div>`;
+  document.body.append(el);
+  // The toy stays behind the block and takes no input.
+  for (const kid of document.body.children) if (kid !== el) /** @type {HTMLElement} */ (kid).inert = true;
+  document.documentElement.classList.add('stim-phone-on');
+}
 // A word that starts with a pointer verb stays on touch.
 // Every other word is a keyboard key.
 const POINTER_WORD = /^(right-drag|right-click|two-finger|long-press|double-click|double-tap|click|tap|drag|hold|release|scroll|pinch|press|swipe|circle|move)\b/i;
@@ -928,10 +964,10 @@ export function buildBar(stage, spec = {}, { id, home = '../index.html', keyDela
   for (const el of [frame, tl, tr]) ro.observe(el);
 
   /* cover: where the bar stands on the stage, for a toy that keeps its picture clear */
-  // The parts are Bar v3's monogram and bar, or Bar v2's corner rows and key strip.
+  // The parts are Bar v3's notch and bar, or Bar v2's corner rows and key strip.
   const coverParts = () => {
     const sg = frame.querySelector(':scope > .sg-ui');
-    const parts = sg ? sg.querySelectorAll(':scope > .sg-mono, :scope > .sg-bar')
+    const parts = sg ? sg.querySelectorAll(':scope > .sg-notch, :scope > .sg-bar')
       : layer.querySelectorAll(':scope > :is(.s2-tl, .s2-tr, .s2-bl, .s2-br, .s2-keys)');
     return /** @type {HTMLElement[]} */ ([...parts]).filter(el => el.offsetWidth && el.offsetHeight);
   };
@@ -1278,12 +1314,16 @@ let framed = false;
 /**
  * A build in n steps, for the intro's load line. Call the returned function once per finished step.
  * It returns its argument, so it fits a promise chain: bake().then(step).
+ * With notes, the intro names each step above the line as it starts: 'Baking the haze   3 / 6'.
  * @param {number} n The steps from stage('build') to the first frame.
+ * @param {string[]} [notes] Each step in plain words, in order; a toy without notes shows the line alone.
  */
-export function buildSteps(n) {
+export function buildSteps(n, notes = []) {
   let k = 0;
+  const say = () => { if (notes[k]) loadNote(notes[k], k + 1, n); };
+  say();
   // A step that ends after the first frame reports nothing.
-  return value => { if (!framed) stage('build', Math.min(1, ++k / n)); return value; };
+  return value => { if (!framed) { stage('build', Math.min(1, ++k / n)); say(); } return value; };
 }
 // Resolves when the main thread is free, so a build step cannot stall the intro.
 export const idle = (timeout = 800) => new Promise(r => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout }) : setTimeout(r, 50)));

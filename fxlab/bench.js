@@ -1,0 +1,388 @@
+// FX lab's bench: one module at a time, on its own test scene.
+// The page draws it on a change only.
+import { TRI_VS, program, linked, target, bind, tri, free } from '../shared/gl.js';
+import { GLOW, bloomChain } from '../shared/glow.js';
+import { GRADE } from '../shared/grade.js';
+import { OUTPUT } from '../shared/output.js';
+import { dayAt, photocell } from '../shared/daytime.js';
+import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
+import { SMOKE } from '../shared/smoke.js';
+import { PRECIPFIELD } from '../shared/precipfield.js';
+import { FLARE } from '../shared/flare.js';
+import { DEV_ROWS } from '../shared/devrows.js';
+
+// Six lamps, each with its own photocell mark, for a staggered switch.
+const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
+
+// Each bench module: its file, and knobs as key, label, low, high, step, default, note.
+// The output curves: the select's value, then its label.
+export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)']];
+// The post chain's module defaults, for every scene but the post cards.
+export const POST = { threshold: 0.8, cap: 6, levels: 5, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
+// A module's Dev rows as bench knobs; the bench shows only the notes it names.
+// A knob keeps its call at index 7, so the call switch still works.
+const bare = (mod, notes = {}) => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, notes[k] ?? '', c] : notes[k] ? [k, l, lo, hi, st, d, notes[k]] : [k, l, lo, hi, st, d]));
+const row = (mod, key, note) => bare(mod, note ? { [key]: note } : {}).find(([k]) => k === key);
+export const BENCH = {
+  // Glow, grade and output share one test card and one post chain.
+  // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
+  glow: { name: 'Glow', file: 'glow.js', post: true, knobs: bare('glow', { strength: 'The toy adds bloom × strength itself.' }) },
+  grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
+  output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
+  // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
+  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: bare('flare', {
+    size: 'flFlare: the whole flare. flBuoy: the orb only.', veil: 'The gains have no module default; the lab starts at a toy\u2019s middle.',
+    warmth: 'Above 0 pulls to orange; below 0, to cream.', thin: 'FL_BB.x: the streak line.', len: 'FL_BB.y', orbFall: 'FL_BB.z: low is a wide orb.', spread: 'FL_BB.w: ghosts along the line.',
+  }) },
+  daytime: { name: 'Daytime', file: 'daytime.js', knobs: bare('daytime', { tau: 'dayClock() eases the hour; press a preset to see it.', cell: 'photocell() width: how fast each lamp comes on.' }) },
+  // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
+  clouds: { name: 'Clouds', file: 'clouds.js', half: true, knobs: [
+    ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0, 'Turns the view off the sun.'],
+    // The module's own knobs come from the toys' Dev rows.
+    row('clouds', 'gain', 'The toy\u2019s gain; k = gain × clShaftGate().'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'),
+    ['cover', 'Cover', 0, 1, 0.01, 0.45, 'Lab only: the test deck\u2019s coverage.'],
+    ['gF', 'Forward g', 0, 0.95, 0.01, 0.72], ['gB', 'Back g', -0.9, 0, 0.01, -0.2], ['lobe', 'Back share', 0, 1, 0.01, 0.35, 'Lobes: a lab copy of clPhase(). Module defaults give the shipped maths.'],
+  ] },
+  // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
+  smoke: { name: 'Smoke', file: 'smoke.js', half: true, knobs: [
+    ...bare('smoke', { ambient: 'Ticks show the floor a toy reaches, after its own scale.' }),
+    ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6, 'Lab only: 0 lights the plume from the front; ±3.14 from behind.'],
+    ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1, 'Lab only: the test plume.'],
+  ] },
+  // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
+  precip: { name: 'Precip', file: 'precipfield.js', knobs: [
+    ...bare('precip', { expo: 'The streak: one exposure of travel.' }),
+    ['count', 'Drops', 500, 20000, 100, 6000, 'Lab only, like the focus and the lens.'], ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
+  ] },
+};
+
+const SCENE_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform vec2 uRes;
+uniform vec3 uZen, uMid, uBand, uSunD, uMoonD, uKey, uAmb;
+uniform float uStars, uSunUp, uMoonUp;
+uniform float uLamp[6];
+uniform int uMode;
+uniform vec2 uTorch;
+uniform vec3 uGlowC, uLob;
+uniform float uK, uExt, uReach, uBase, uTop, uCover, uYaw;
+float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float fbm3(vec3 p) { return 0.55 * vn(p) + 0.3 * vn(p * 2.03 + 7.1) + 0.15 * vn(p * 4.01 + 3.7); }
+// The test deck: value noise between base and top, thinned by cover.
+float clDensity(vec3 p) {
+  float h = (p.y - uBase) / (uTop - uBase);
+  if (h <= 0.0 || h >= 1.0) return 0.0;
+  float prof = smoothstep(0.0, 0.2, h) * smoothstep(1.0, 0.55, h);
+  return max(fbm3(p * vec3(0.8, 1.4, 0.8)) - (1.0 - uCover), 0.0) * prof * 4.0;
+}
+${CLOUDS}
+${CLOUD_FIELD_SHAFTS}
+float labPhase(float mu) { return mix(clHg(mu, uLob.x), clHg(mu, uLob.y), uLob.z); }
+// The cloud scene: sky, a sunlit deck marched in 12 steps, shafts from clShaftsField().
+vec3 cloudScene(float asp) {
+  float az = atan(uSunD.x, -uSunD.z) + uYaw;
+  vec3 fw = normalize(vec3(sin(az), 0.2, -cos(az))), rt = normalize(cross(fw, vec3(0, 1, 0))), up = cross(rt, fw);
+  vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
+  vec3 rd = normalize(fw + (q.x * rt + q.y * up) * 0.75);
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float t = clamp(rd.y, 0.0, 1.0), mu = dot(rd, uSunD);
+  vec3 c = mix(uBand, uMid, smoothstep(0.0, 0.15, t));
+  c = mix(c, uZen, smoothstep(0.1, 0.7, t));
+  c += uKey * uSunUp * (40.0 * smoothstep(0.9996, 0.9998, mu) + 0.3 * pow(max(mu, 0.0), 48.0));
+  if (rd.y < 0.0) c = vec3(0.07, 0.08, 0.06) * (uKey * max(uSunD.y, 0.0) * 3.0 + uAmb * 3.0);
+  if (rd.y > 0.02) {
+    float t0 = uBase / rd.y, t1 = min(uTop / rd.y, 30.0), ds = (t1 - t0) / 12.0, T = 1.0;
+    vec3 L = vec3(0.0);
+    float ph = labPhase(mu);
+    for (int i = 0; i < 12; i++) {
+      vec3 p = rd * (t0 + ds * (float(i) + jit));
+      float den = clDensity(p);
+      if (den < 0.001) continue;
+      float od = 0.0;
+      for (int j = 0; j < 3; j++) od += clDensity(p + uSunD * 0.12 * float(j + 1));
+      float tl = exp(-od * 0.12 * uExt);
+      vec3 e = uKey * tl * (ph * 0.3 + 0.1) + uAmb * 0.9;
+      float a = 1.0 - exp(-den * uExt * ds);
+      L += T * a * e;
+      T *= 1.0 - a;
+    }
+    float fade = exp(-t0 / 14.0);
+    c = mix(c, c * T + L, fade);
+  }
+  if (uK > 0.001) {
+    vec2 sh = clShaftsField(vec3(0.0), rd, 20.0, uBase, uTop, uSunD, uExt, uReach, jit);
+    c = clShaftLook(c, rd, vec2(sh.x, sh.y * 1000.0), uSunD, uGlowC, uK);
+  }
+  return c;
+}
+${SMOKE}
+uniform vec3 uSmL;
+uniform float uAbs, uAmbS, uPow, uMul, uG, uDens;
+// The test plume: a widening column with value-noise billows.
+float plume(vec3 p) {
+  float y = p.y + 1.0;
+  vec2 c = p.xz - vec2(0.18 * y * y * 0.3, 0.0);
+  float w = 0.16 + 0.22 * y, r = length(c);
+  float shape = smoothstep(w, w * 0.25, r) * smoothstep(0.0, 0.15, y) * smoothstep(2.6, 1.7, y);
+  return max(shape * (0.25 + 1.3 * fbm3(p * 5.0 + vec3(0.0, -1.3, 0.0))) - 0.5, 0.0) * uDens * 5.0;
+}
+// The toy's part: taps toward the light. The module's part: smLight and smPhase.
+vec3 smokeScene(float asp) {
+  vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
+  vec3 ro = vec3(0.0, 0.2, 3.2), rd = normalize(vec3(q * 0.42, -1.0));
+  vec3 bg = mix(vec3(0.004, 0.005, 0.008), vec3(0.02, 0.022, 0.03), vUv.y);
+  vec3 lc = vec3(1.0, 0.86, 0.7);
+  bg += lc * 0.06 * pow(max(dot(rd, uSmL), 0.0), 200.0);
+  float t0 = 2.0, t1 = 4.6, ds = (t1 - t0) / 48.0, T = 1.0;
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 L = vec3(0.0);
+  float ph = smPhase(dot(rd, uSmL), uG) * 12.56637;
+  for (int i = 0; i < 48; i++) {
+    vec3 p = ro + rd * (t0 + ds * (float(i) + jit));
+    float d = plume(p);
+    if (d < 0.002) continue;
+    float sum = 0.0;
+    for (int j = 0; j < 4; j++) sum += plume(p + uSmL * 0.15 * float(j + 1));
+    float Lt = smLight(sum * 0.5 * uAbs, uMul, uPow, uAmbS);
+    float a = 1.0 - exp(-d * ds * 1.5);
+    L += T * a * lc * Lt * ph * 0.08;
+    T *= 1.0 - a;
+    if (T < 0.01) break;
+  }
+  return bg * T + L;
+}
+${FLARE}
+uniform vec4 uFl, uFlLook;
+uniform int uFlMode;
+uniform float uFlWarm;
+float flDot(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
+// The Flare backdrop: dusk over dark hills, a few far lamps, the light at the torch.
+vec3 flScene(vec2 p, float asp) {
+  vec3 c = mix(vec3(0.05, 0.03, 0.05), vec3(0.004, 0.006, 0.02), smoothstep(0.25, 1.0, vUv.y));
+  float hill = 0.24 + 0.03 * sin(vUv.x * 7.0) + 0.015 * sin(vUv.x * 23.0 + 1.0);
+  if (vUv.y < hill) c = vec3(0.002, 0.002, 0.003);
+  for (int i = 0; i < 4; i++) c += vec3(1.0, 0.7, 0.4) * 0.8 * flDot(p, vec2(asp * (0.12 + 0.21 * float(i)), hill - 0.02), 0.003);
+  vec3 col = vec3(1.0, 0.86, 0.66);
+  c += col * 12.0 * flDot(p, vec2(uTorch.x * asp, uTorch.y), 0.008);
+  // flFlare screens its light on; flBuoy adds it before bloom, as each toy does.
+  if (uFlMode == 0) return flScreen(c, flFlare(vUv, uTorch, asp, col, uFl.x, uFl.yzw));
+  return c + flBuoy(vUv, uTorch, asp, col, uFl.x, uFl.yzw, uFlLook, uFlWarm);
+}
+uniform vec2 uLampS;
+// The Precip backdrop: a night street, a lamp head and its cone of haze.
+vec3 pfScene(vec2 p, float asp) {
+  vec3 c = mix(vec3(0.004, 0.005, 0.009), vec3(0.001, 0.0015, 0.003), vUv.y);
+  if (vUv.y < 0.3) c = vec3(0.006, 0.006, 0.007) + vec3(0.12, 0.08, 0.04) * exp(-length((vUv - vec2(uLampS.x, 0.12)) * vec2(asp * 2.5, 7.0)) * 1.5);
+  vec2 d = vUv - uLampS;
+  float cone = smoothstep(0.0, 0.5, -d.y) * smoothstep(0.55, 0.0, abs(d.x * asp) / max(-d.y + 0.02, 0.02) * 0.6);
+  c += vec3(1.0, 0.7, 0.4) * 0.03 * cone * step(vUv.y, uLampS.y);
+  c += vec3(1.0, 0.7, 0.4) * 12.0 * smoothstep(0.008, 0.0048, length(p - vec2(uLampS.x * asp, uLampS.y)));
+  c = mix(c, vec3(0.008), smoothstep(0.004, 0.002, abs(vUv.x - uLampS.x - 0.004)) * step(vUv.y, uLampS.y - 0.01) * step(0.12, vUv.y));
+  return c;
+}
+float disc(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// The daytime scene: sky, sun, moon, stars, a lit field and six street lamps.
+vec3 dayScene(vec2 p, float asp) {
+  const float HZ = 0.38;
+  vec2 sp = vec2(asp * (0.5 + 0.42 * uSunD.x), HZ + 0.55 * uSunD.y);
+  vec2 mp = vec2(asp * (0.5 + 0.42 * uMoonD.x), HZ + 0.55 * uMoonD.y);
+  vec3 c;
+  if (vUv.y > HZ) {
+    float t = (vUv.y - HZ) / (1.0 - HZ);
+    c = mix(uBand, uMid, smoothstep(0.0, 0.3, t));
+    c = mix(c, uZen, smoothstep(0.25, 1.0, t));
+    c += uKey * uSunUp * 0.35 * exp(-length(p - sp) * 6.0);
+    // One star in a few cells, a point at the cell's centre.
+    vec2 q = vUv * vec2(asp, 1.0) * 90.0, g = floor(q), f = fract(q) - 0.5;
+    c += vec3(0.9, 0.95, 1.0) * uStars * step(0.97, h21(g)) * h21(g + 3.1) * exp(-dot(f, f) * 60.0) * 0.6 * t;
+    c += uKey * 40.0 * uSunUp * disc(p, sp, 0.022);
+    c += vec3(0.75, 0.8, 0.9) * 0.9 * uMoonUp * disc(p, mp, 0.016);
+  } else {
+    vec3 alb = vec3(0.09, 0.11, 0.07);
+    c = alb * (uKey * max(uSunD.y, 0.0) * 3.0 + uAmb * 3.0 + uKey * uMoonUp * max(uMoonD.y, 0.0) * 0.5);
+  }
+  for (int i = 0; i < 6; i++) {
+    float x = 0.15 + 0.14 * float(i);
+    vec3 warm = vec3(1.0, 0.6, 0.28);
+    c = mix(c, vec3(0.01), smoothstep(0.003, 0.0015, abs(vUv.x - x)) * step(0.1, vUv.y) * step(vUv.y, 0.26));
+    c += warm * 6.0 * uLamp[i] * disc(p, vec2(x * asp, 0.265), 0.009);
+    if (vUv.y < HZ) c += warm * 0.12 * uLamp[i] * exp(-length((vUv - vec2(x, 0.1)) * vec2(asp * 4.0, 9.0)) * 2.0);
+  }
+  return c;
+}
+void main() {
+  float asp = uRes.x / uRes.y;
+  vec2 p = vec2(vUv.x * asp, vUv.y);
+  if (uMode == 3) { o = vec4(pfScene(p, asp), 1.0); return; }
+  if (uMode == 5) { o = vec4(flScene(p, asp), 1.0); return; }
+  // The test card, in linear light: lamps from dim to hot, a neon line, colour patches, a grey ramp to 4.
+  if (uMode == 4) {
+    vec3 c = mix(vec3(0.012, 0.014, 0.03), vec3(0.002, 0.002, 0.006), vUv.y);
+    float lamp[5] = float[5](0.6, 1.2, 2.5, 6.0, 16.0);
+    for (int i = 0; i < 5; i++) c += vec3(1.0, 0.62, 0.3) * lamp[i] * disc(p, vec2(asp * (0.18 + 0.16 * float(i)), 0.72), 0.018);
+    c += vec3(1.0, 0.15, 0.6) * 3.0 * smoothstep(0.006, 0.002, abs(vUv.y - 0.5)) * step(0.15, vUv.x) * step(vUv.x, 0.85);
+    vec3 hue[6] = vec3[6](vec3(0.8, 0.05, 0.04), vec3(0.8, 0.35, 0.02), vec3(0.6, 0.7, 0.03), vec3(0.05, 0.6, 0.15), vec3(0.03, 0.2, 0.8), vec3(0.45, 0.05, 0.7));
+    if (vUv.y > 0.22 && vUv.y < 0.36) { float x = (vUv.x - 0.1) / 0.8; int k = int(floor(x * 6.0)); if (x > 0.0 && x < 1.0 && fract(x * 6.0) > 0.08) c = hue[k] * 0.35; }
+    if (vUv.y < 0.1) c = vec3(pow(vUv.x, 2.0) * 4.0);
+    if (vUv.y > 0.1 && vUv.y < 0.115) c = vec3(0.0);
+    c += vec3(1.0, 0.95, 0.9) * 8.0 * disc(p, vec2(uTorch.x * asp, uTorch.y), 0.012);
+    o = vec4(c, 1.0); return;
+  }
+  o = vec4(uMode == 2 ? smokeScene(asp) : uMode == 1 ? cloudScene(asp) : dayScene(vec2(vUv.x * asp, vUv.y), asp), 1.0);
+}`;
+
+// One drop per instance, drawn as a streak with the module's parts.
+const PF_VS = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uT, uF, uFall, uRadius, uRadVar, uFlutter, uRate, uRateVar, uLobe, uExpo, uFocus, uAper;
+uniform vec3 uLampP, uLampC, uSky;
+out vec3 vCol; out vec2 vQ; out float vLen, vW;
+${PRECIPFIELD}
+vec4 proj(vec3 p) { return vec4(p.x * uF * uRes.y / uRes.x, p.y * uF, 0.0, -p.z); }
+void main() {
+  float id = float(gl_InstanceID);
+  vec3 r = pfHash3(id * 1.37 + 0.5);
+  float rate = uRate + uRateVar * pfH1(id + 3.1), ph = 6.2832 * pfH1(id + 5.7);
+  vec3 p = pfPlace(r, vec3(-4.0, -2.2, -12.0), vec3(8.0, 6.0, 11.5), vec2(0.25 * uT, 0.0), uFall * uT, pfFlutter(uT, rate, ph, uFlutter));
+  vec3 vel = vec3(0.25, -uFall, 0.0) + pfFlutterVel(uT, rate, ph, uFlutter);
+  vec4 c1 = proj(p), c0 = proj(p - vel * uExpo);
+  if (c1.w < 0.2 || c0.w < 0.2) { gl_Position = pfOff; return; }
+  float rad = uRadius + uRadVar * pfH1(id + 9.3), pxm = uF * uRes.y * 0.5 / c1.w;
+  float w = pfWidth(rad * pxm, pfCoc(c1.w, uFocus, uAper, uRes.y), 26.0);
+  PfStreak s = pfStreak(pfPx(c0, uRes), pfPx(c1, uRes), w, pfCorner(gl_VertexID), uRes, 0.0);
+  vec3 dl = p - uLampP;
+  float d2 = dot(dl, dl);
+  vec3 l = dl / sqrt(d2), v = normalize(-p);
+  // The lamp's cone points down.
+  float beam = smoothstep(0.55, 0.85, -l.y);
+  vec3 lit = uLampC * pfPoint(beam, d2, 0.3, 0.02) * pfPhase(dot(l, v), uLobe) + uSky;
+  vCol = lit * pfSpread(rad * pxm, s.len, s.w);
+  vQ = s.q; vLen = s.len; vW = s.w;
+  gl_Position = s.pos;
+}`;
+const PF_FS = `#version 300 es
+precision highp float;
+in vec3 vCol; in vec2 vQ; in float vLen, vW;
+out vec4 o;
+${PRECIPFIELD}
+void main() { o = vec4(vCol * pfCover(vQ, vLen, vW), 1.0); }`;
+// The lamp, in metres; the view looks down -z with focal length F.
+const LAMP = [0.8, 2.0, -4.5], LAMP_C = [300, 210, 120], PF_F = 1.6;
+
+// The post chain: bloom, grade, then one output curve; each part can switch off.
+const FINAL_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uScene, uBloom;
+uniform vec2 uRes;
+uniform float uStrength, uVig, uVigIn, uGrain, uExpo, uGlow, uGrade;
+uniform vec3 uTint;
+uniform int uCurve;
+${GLOW}
+${GRADE}
+${OUTPUT}
+void main() {
+  vec3 c = texture(uScene, vUv).rgb;
+  if (uGlow > 0.5) c += texture(uBloom, vUv).rgb * uStrength;
+  if (uGrade > 0.5) c = gdGrade(c, vUv, uRes.x / uRes.y, gl_FragCoord.xy, uTint, uVig, uVigIn, uGrain);
+  vec2 px = gl_FragCoord.xy;
+  vec3 r;
+  if (uCurve == 0) r = ouFilm(c, uExpo, px);
+  else if (uCurve == 1) r = ouFilmAces(c, uExpo, px);
+  else if (uCurve == 2) r = ouDither(ouSrgb(clamp(ouKnee(c * uExpo), 0.0, 1.0)), px);
+  else r = ouDither(ouSrgb(clamp(c * uExpo, 0.0, 1.0)), px);
+  o = vec4(r, 1.0);
+}`;
+
+/**
+ * Builds the bench on the page's context.
+ * @param {WebGL2RenderingContext} gl
+ */
+export async function bench(gl) {
+  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), pf: program(gl, PF_VS, PF_FS) });
+  const bloom = bloomChain(gl), vao = gl.createVertexArray();
+  /** @type {ReturnType<typeof target> | null} */
+  let sceneT = null;
+  return {
+    /**
+     * Draws one module's scene to the canvas.
+     * @param {string} id @param {Record<string, number>} v @param {number} W @param {number} H
+     * @param {number} [t] The drops' clock, in seconds.
+     * @param {Record<string, any>} [post] The post chain's values; module defaults when left out.
+     * @param {number[]} [torch] The test card's light, 0 to 1 on the frame.
+     */
+    draw(id, v, W, H, t = 0, post = POST, torch = [0.82, 0.88]) {
+      // The cloud march runs at half size; the final pass scales it up.
+      const k = BENCH[id].half ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
+      if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
+      gl.bindVertexArray(vao);
+      gl.useProgram(P.scene.p);
+      const cl = id === 'clouds', u = P.scene.u, d = dayAt(cl ? v.cHour : v.hour);
+      gl.uniform2f(u.uRes, sw, sh);
+      gl.uniform2f(u.uTorch, torch[0], torch[1]);
+      if (id === 'flare') {
+        const buoy = v.call === 'buoy';
+        gl.uniform1i(u.uFlMode, buoy ? 1 : 0);
+        gl.uniform4f(u.uFl, v.size, buoy ? v.orb : v.veil, v.streak, v.ghost);
+        gl.uniform4f(u.uFlLook, v.thin, v.len, v.orbFall, v.spread);
+        gl.uniform1f(u.uFlWarm, v.warmth);
+      }
+      gl.uniform1i(u.uMode, id === 'flare' ? 5 : BENCH[id].post ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
+      gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
+      if (id === 'smoke') {
+        const ce = Math.cos(v.lightEl);
+        gl.uniform3f(u.uSmL, Math.sin(v.lightAz) * ce, Math.sin(v.lightEl), Math.cos(v.lightAz) * ce);
+        for (const [n, key] of [['uAbs', 'absorb'], ['uAmbS', 'ambient'], ['uPow', 'powder'], ['uMul', 'multi'], ['uG', 'g'], ['uDens', 'dens']]) gl.uniform1f(u[n], v[key]);
+      }
+      if (cl) {
+        gl.uniform3fv(u.uGlowC, d.sky.band);
+        gl.uniform1f(u.uK, v.gain * clShaftGate(d.sun[1], 1 - d.day));
+        for (const [n, key] of [['uExt', 'ext'], ['uReach', 'reach'], ['uBase', 'base'], ['uTop', 'top'], ['uCover', 'cover'], ['uYaw', 'yaw']]) gl.uniform1f(u[n], v[key]);
+        gl.uniform3f(u.uLob, v.gF, v.gB, v.lobe);
+      }
+      gl.uniform3fv(u.uZen, d.sky.zen); gl.uniform3fv(u.uMid, d.sky.mid); gl.uniform3fv(u.uBand, d.sky.band);
+      gl.uniform3fv(u.uSunD, d.sun); gl.uniform3fv(u.uMoonD, d.moon);
+      gl.uniform3fv(u.uKey, d.light.map(x => x * d.level)); gl.uniform3fv(u.uAmb, d.ambient);
+      gl.uniform1f(u.uStars, d.stars); gl.uniform1f(u.uSunUp, d.sunUp); gl.uniform1f(u.uMoonUp, d.moonUp);
+      gl.uniform1fv(u.uLamp, MARKS.map(m => photocell(d.lamps, m, v.cell)));
+      tri(gl, sceneT, vao);
+      // The drops add onto the scene target.
+      if (id === 'precip') {
+        const q = P.pf, w = q.u;
+        gl.useProgram(q.p);
+        gl.uniform2f(w.uRes, sw, sh);
+        gl.uniform1f(w.uT, t); gl.uniform1f(w.uF, PF_F);
+        for (const [n, key] of [['uFall', 'fall'], ['uRadius', 'radius'], ['uRadVar', 'radiusVar'], ['uFlutter', 'flutter'], ['uRate', 'rate'], ['uRateVar', 'rateVar'], ['uLobe', 'lobe'], ['uExpo', 'expo'], ['uFocus', 'focus'], ['uAper', 'aper']]) gl.uniform1f(w[n], v[key]);
+        gl.uniform3fv(w.uLampP, LAMP); gl.uniform3fv(w.uLampC, LAMP_C); gl.uniform3f(w.uSky, 0.0004, 0.0005, 0.0008);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, sceneT.fb);
+        gl.viewport(0, 0, sw, sh);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+        gl.bindVertexArray(vao);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, v.count);
+        gl.disable(gl.BLEND);
+      }
+      const q = post, bt = q.glow ? bloom.render(sceneT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels }) : sceneT.tex;
+      gl.bindVertexArray(vao);
+      gl.useProgram(P.final.p);
+      bind(gl, P.final, 'uScene', 0, sceneT);
+      bind(gl, P.final, 'uBloom', 1, bt);
+      const f = P.final.u;
+      gl.uniform2f(f.uRes, W, H);
+      gl.uniform1f(f.uStrength, q.strength); gl.uniform1f(f.uGlow, q.glow ? 1 : 0); gl.uniform1f(f.uGrade, q.grade ? 1 : 0);
+      gl.uniform3f(f.uTint, q.tintR, q.tintG, q.tintB);
+      gl.uniform1f(f.uVig, q.vig); gl.uniform1f(f.uVigIn, q.vigIn); gl.uniform1f(f.uGrain, q.grain);
+      // With output off, the frame shows linear light clipped to sRGB.
+      gl.uniform1f(f.uExpo, q.output ? q.exposure : 1);
+      gl.uniform1i(f.uCurve, q.output ? Math.max(0, CURVES.findIndex(c => c[0] === q.curve)) : 3);
+      tri(gl, null);
+    },
+  };
+}

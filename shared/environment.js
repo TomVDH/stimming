@@ -78,8 +78,8 @@ void main() { vec4 ${vars.join(', ')}; ${fn}(gl_FragCoord.xy / uRes, ${vars.join
 // A pass that names its layers skips the draws for the others.
 /** @param {string | { fn: string, layers?: string[] }} pass @param {string[]} layers */
 const passOf = (pass, layers) => {
-  const { fn, layers: own = layers } = typeof pass === 'string' ? { fn: pass } : pass;
-  return { fn, ks: own.map(name => layers.indexOf(name)).filter(k => k >= 0) };
+  const { fn, layers: own = layers, box = false, on = null } = typeof pass === 'string' ? { fn: pass } : pass;
+  return { fn, box, on, ks: own.map(name => layers.indexOf(name)).filter(k => k >= 0) };
 };
 // The scene pass: the toy's scene, then rain or snow in the air.
 const sceneFS = scene => HEAD + ENV_UNIFORMS + BUNDLES + `
@@ -196,6 +196,12 @@ void main() {
 //             Each pass is its own program, so a large scene compiles in parts.
 //             With passes, each program keeps only the functions it calls.
 //             A pass may be { fn, layers: ['tLayA'] }: it then draws only those layers.
+//             A pass with on: () => boolean skips its draws while on() is false.
+//             Give on to a pass that draws nothing at times: no cars, no debris.
+//             A pass with box: true draws only over the box it covers on screen.
+//             The runner measures each box at a quarter size, one pass a frame.
+//             Give box only to a pass whose shapes stay still for the camera.
+//   boxKey    () => string: the camera. A new key clears every box.
 /**
  * The options for environment(); the list above gives each meaning.
  * @typedef {object} EnvOptions
@@ -213,7 +219,8 @@ void main() {
  * @property {number} [maxDpr]
  * @property {number} [budget]
  * @property {string[]} [layers] Sampler names for the passes' layers.
- * @property {(string | { fn: string, layers?: string[] })[]} [passes] Scene functions that fill the layers, in draw order.
+ * @property {(string | { fn: string, layers?: string[], box?: boolean, on?: () => boolean })[]} [passes] Scene functions that fill the layers, in draw order.
+ * @property {(() => string) | null} [boxKey] The camera: a new key clears every pass's box.
  */
 /**
  * Runs one raw WebGL2 environment scene with every shared bundle wired in.
@@ -283,7 +290,7 @@ function finishProgram(gl, { p, sh }) {
  * @param {EnvOptions} options
  * @param {{ p: WebGLProgram, loc: (n: string) => WebGLUniformLocation | null }[]} progs
  */
-function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, active = () => true, onFrame = null, onLevel = null, pane = {}, before = null, share = null, maxDpr = 2, budget = 2.6e6, layers = [], passes = [] }, progs) {
+function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, active = () => true, onFrame = null, onLevel = null, pane = {}, before = null, share = null, maxDpr = 2, budget = 2.6e6, layers = [], passes = [], boxKey = null }, progs) {
   const hdr = !!gl.getExtension('EXT_color_buffer_float');
   // Half-float targets keep bright lights; without them the frame clips early.
   function target() {
@@ -306,7 +313,11 @@ function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, ac
   // The passes' layers: one texture and one framebuffer per layer.
   const lay = layers.length ? layerTargets() : null;
   // Each pass's program and the layers it fills.
-  const passList = passes.map((pass, i) => ({ ...passOf(pass, layers), pr: progPass[i] }));
+  // rect is the measured box in uv: null draws the whole frame, [] draws nothing.
+  const passList = passes.map((pass, i) => ({ ...passOf(pass, layers), pr: progPass[i], rect: null }));
+  // The box probe: one box pass a frame at a quarter size, read back with no stall.
+  const boxed = passList.filter(p => p.box);
+  const probe = boxed.length ? { rt: target(), pbo: gl.createBuffer(), fence: null, pass: null, gen: 0, at: 0, key: '', buf: null } : null;
   function layerTargets() {
     const fbos = [], texs = [];
     for (let k = 0; k < layers.length; k++) {
@@ -330,6 +341,61 @@ function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, ac
       }
     } };
     return t;
+  }
+  // Takes a finished probe's box; a new camera key clears every box first.
+  function boxRead() {
+    const key = boxKey ? boxKey() : '';
+    if (key !== probe.key) {
+      probe.key = key; probe.gen++;
+      for (const p of boxed) p.rect = null;
+    }
+    if (!probe.fence || gl.getSyncParameter(probe.fence, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    gl.deleteSync(probe.fence);
+    probe.fence = null;
+    const { w: pw, h: ph } = probe.rt, buf = probe.buf;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, probe.pbo);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, buf);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    if (probe.gen !== probe.at) return;
+    let x0 = pw, y0 = ph, x1 = -1, y1 = -1;
+    for (let y = 0, i = 0; y < ph; y++) for (let x = 0; x < pw; x++, i += 4) {
+      if (buf[i] > 0 || buf[i + 1] > 0 || buf[i + 2] > 0 || buf[i + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    const p = probe.pass;
+    if (x1 < 0) { p.rect ||= []; return; }
+    // The margin: three probe pixels and 1.5 % of the frame, for sway and slow change.
+    const mx = 3 / pw + 0.015, my = 3 / ph + 0.015;
+    const r = [Math.max(0, x0 / pw - mx), Math.max(0, y0 / ph - my), Math.min(1, (x1 + 1) / pw + mx), Math.min(1, (y1 + 1) / ph + my)];
+    // A box only grows until the camera moves: a shape that moves on stays inside it.
+    p.rect = p.rect && p.rect.length ? [Math.min(p.rect[0], r[0]), Math.min(p.rect[1], r[1]), Math.max(p.rect[2], r[2]), Math.max(p.rect[3], r[3])] : r;
+  }
+  // Draws the next box pass at a quarter size and starts its read.
+  function boxProbe(sceneParts, w, h) {
+    if (probe.fence) return;
+    const pw = Math.max(8, Math.ceil(w / 4)), ph = Math.max(8, Math.ceil(h / 4));
+    probe.rt.size(pw, ph);
+    const p = boxed[(boxed.indexOf(probe.pass) + 1) % boxed.length];
+    probe.pass = p; probe.at = probe.gen;
+    sceneParts(p.pr);
+    gl.uniform2f(p.pr.loc('uRes'), pw, ph);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, probe.rt.fbo);
+    gl.viewport(0, 0, pw, ph);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    // Every layer adds in: any pixel the pass touches shows.
+    gl.blendFunc(gl.ONE, gl.ONE);
+    for (const k of p.ks) { gl.uniform1i(p.pr.loc('uLay'), k); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const n = pw * ph * 4;
+    if (!probe.buf || probe.buf.length !== n) {
+      probe.buf = hdr ? new Float32Array(n) : new Uint8Array(n);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, probe.pbo);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, probe.buf.byteLength, gl.STREAM_READ);
+    } else gl.bindBuffer(gl.PIXEL_PACK_BUFFER, probe.pbo);
+    gl.readPixels(0, 0, pw, ph, gl.RGBA, hdr ? gl.FLOAT : gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    probe.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.viewport(0, 0, w, h);
   }
   const bloom = bloomChain(gl);
   // The scene's own pictures. Each loads once; until then it is one clear pixel.
@@ -468,15 +534,24 @@ function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, ac
       }
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      if (probe) boxRead();
       // Each pass draws once per layer it fills; each layer takes the passes in order.
-      for (const { pr, ks } of passList) {
+      for (const { pr, ks, rect, on } of passList) {
+        if ((rect && !rect.length) || (on && !on())) continue;
         sceneParts(pr);
+        if (rect) {
+          gl.enable(gl.SCISSOR_TEST);
+          const x0 = Math.floor(rect[0] * w), y0 = Math.floor(rect[1] * h);
+          gl.scissor(x0, y0, Math.ceil(rect[2] * w) - x0, Math.ceil(rect[3] * h) - y0);
+        }
         for (const k of ks) {
           gl.bindFramebuffer(gl.FRAMEBUFFER, lay.fbos[k]);
           gl.uniform1i(pr.loc('uLay'), k);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
+        gl.disable(gl.SCISSOR_TEST);
       }
+      if (probe) boxProbe(sceneParts, w, h);
       gl.disable(gl.BLEND);
     }
     sceneParts(progScene);

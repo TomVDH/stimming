@@ -1,5 +1,6 @@
 // Tornado alley: the toy's module, loaded by index.html.
 // The shot, the bar, the supercell, and the lab's tornado (funnel.js) in its own pass.
+import './benchmode.js';
 import { initPage, whenVisible, reduced, stage as mark, pageReady, buildSteps, idle } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { environmentReady } from '../shared/environment.js';
@@ -20,6 +21,9 @@ import { INFRA_GLSL, infraState, infraStep, infraReset, infraUniforms } from './
 mark('libs');
 
 const stage = document.getElementById('stage');
+// ?bench: the timing run in bench.js. benchOff names the parts it switches off.
+const BENCH = new URLSearchParams(location.search).has('bench');
+const benchOff = new Set();
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 // The load watch shows each step, and the step a past load died in.
@@ -1028,6 +1032,9 @@ float segD(vec2 p, vec2 a, vec2 b, out float u) {
 void nearEars(inout vec3 c, vec2 s, float px, float asp) {
   // The tallest ear, with its tuft, stays below this line.
   if (s.y > 0.0) return;
+  // An ear lies at most 1.283 x aspect metres to the side; the road's gap reaches 2.8 m.
+  // So under aspect 2.18 every ear falls in the gap, and none draws.
+  if (asp < 2.15) return;
   // The eye's shade is read once, at the first ear that covers this pixel.
   vec3 lit = vec3(-1.0);
   const int N = 56;
@@ -1039,6 +1046,8 @@ void nearEars(inout vec3 c, vec2 s, float px, float asp) {
     float hw = 0.5 * asp / uFoc * z;
     float x = (th(vec2(fi, 4.2)) - 0.5) * 2.2 * hw;
     float top = 0.98 + 0.12 * th(vec2(fi, 9.1));
+    // The tip's height on screen takes no lean: this test runs before the gust's noise.
+    if (s.y > (top - CAMH) / z * uFoc + 0.1 / z) continue;
     // The gust at this ear, from its place in the world.
     vec3 W = toWorld(vec3(x, 0.0, -z));
     // No ears on the road or its verges.
@@ -1048,7 +1057,6 @@ void nearEars(inout vec3 c, vec2 s, float px, float asp) {
     float lx = (lean.x * cos(uYaw) - lean.y * sin(uYaw)) / z * uFoc;
     vec2 tip = vec2(x / z * uFoc + lx, (top - CAMH) / z * uFoc);
     vec2 base = vec2(x / z * uFoc + lx * 0.55, (top - 0.11 - CAMH) / z * uFoc);
-    if (s.y > tip.y + 0.1 / z) continue;
     float w = 0.011 / z * uFoc;
     // Defocus: the nearer the ear, the softer its edge.
     float bl = 0.009 / z * uFoc + px;
@@ -1292,7 +1300,7 @@ vec3 envScene(vec2 uv) {
   ivec2 ip = ivec2(gl_FragCoord.xy);
   vec4 gOB = texelFetch(tLayB, ip, 0), gOF = texelFetch(tLayF, ip, 0), back = texelFetch(tLayX, ip, 0);
   vec3 gVehGlow = texelFetch(tLayG, ip, 0).rgb;
-  // The storm pass: the whole deck and every funnel, at half size. Until it builds, the sky marches here.
+  // The storm pass: the whole deck and every funnel, at 0.35 size. Until it builds, the sky marches here.
   vec4 tv = uStormOn > 0.5 ? texture(tTor, uv) : vec4(0.0);
   if (rd.y < -1e-4) {
     c = back.rgb;
@@ -1482,7 +1490,15 @@ stage.prepend(canvas);
 // A GPU reset shows as a failure, during the compile or later.
 canvas.addEventListener('webglcontextlost', e => { watch.fail('the GPU reset (WebGL context lost)'); e.preventDefault(); });
 // An object pass fills the layers behind and in front of the funnels.
-const OBJ = fn => ({ fn, layers: ['tLayB', 'tLayF'] });
+const OBJ = fn => ({ fn, layers: ['tLayB', 'tLayF'], on: () => !benchOff.has('obj') });
+// The farm and the plain stand still, so each could draw only over its measured box.
+// The boxes stay off: the runner's box read stalls the loop (stimming-3p2g).
+const BOX = OBJ;
+// A pass that has nothing to draw skips its full-screen draws.
+// ?qa: __qa.passAll(true) draws every pass, to compare.
+let qaAll = false;
+const when = (pass, f) => ({ ...pass, on: () => (qaAll || f()) && (!pass.on || pass.on()) });
+const anyVeh = () => { for (let i = 0; i < traf.uB.length; i += 4) if (traf.uB[i] > 0) return true; return false; };
 // The funnel pass: its program, the noise volume, two targets for the history, and its state.
 const fun = { n: 0, prog: null, progs: {}, mode: 'tube', noise: null, A: null, B: null, w: 0, h: 0, on: false, loopT: 0, frame: 0, fresh: true, farT: 0, farDur: 0 };
 // The load line: the scene link and the noise volume; the first frame ends it.
@@ -1512,15 +1528,19 @@ try {
     layers: ['tLayB', 'tLayF', 'tLayG', 'tLayX'],
     // Each pass names the layers it fills: the runner draws it once for each.
     passes: [
-      { fn: 'passGround', layers: ['tLayX'] }, { fn: 'passStorm', layers: ['tLayX'] },
-      ...['passFarmGround', 'passFarmHedge', 'passFarmYard', 'passFarmMill', 'passPoles', 'passWires',
-        'passPlainFence', 'passPlainBelts', 'passPlainFar', 'passPlainTrees', 'passPlainSteads'].map(OBJ),
-      { fn: 'passCarLamps', layers: ['tLayG'] }, OBJ('passCarsFar'),
-      ...['passInfraTall', 'passInfraLow', 'passDebris', 'passTrees', 'passCarsNear'].map(OBJ),
+      // The sky marches the storm in passStorm only until the storm pass runs.
+      { fn: 'passGround', layers: ['tLayX'], on: () => !benchOff.has('ground') }, when({ fn: 'passStorm', layers: ['tLayX'] }, () => !fun.on),
+      ...['passFarmGround', 'passFarmHedge', 'passFarmYard', 'passFarmMill'].map(BOX), OBJ('passPoles'), OBJ('passWires'),
+      ...['passPlainFence', 'passPlainBelts', 'passPlainFar', 'passPlainTrees', 'passPlainSteads'].map(BOX),
+      when({ fn: 'passCarLamps', layers: ['tLayG'], on: () => !benchOff.has('obj') }, anyVeh), when(OBJ('passCarsFar'), anyVeh),
+      OBJ('passInfraTall'), OBJ('passInfraLow'),
+      when(OBJ('passDebris'), () => dmg.deb.length > 0), when(OBJ('passTrees'), () => trees.fly.length > 0), when(OBJ('passCarsNear'), anyVeh),
     ],
     glass: GLASS_STEP,
     pane: { head: PANE_HEAD, uniforms: { uNearBlur: () => (S.on.glass && drops?.ready ? nearBlur : 0) }, textures: { tDrops: () => drops?.tex() ?? null } },
     animated: true,
+    // The camera: a new view clears the measured boxes.
+    boxKey: () => [camH, focal(), yaw(), horizon()].map(v => v.toFixed(5)).join(),
     // After a load that died, the first try draws a third of the pixels.
     budget: watch.crashed ? 0.6e6 : 1.8e6,
     active: () => booted && visible && !qaHold,
@@ -1635,7 +1655,10 @@ function sunFlare() {
 
 /* ---------- the funnel pass ---------- */
 // The tornadoes draw at this share of the frame's size, into their own target.
-const FUN_RES = 0.5;
+// The history's jitter builds the detail back over a few frames.
+const FUN_RES = 0.35;
+// ?bench sets another share for one part; 0 gives FUN_RES back.
+let benchRes = 0;
 const gl = env.gl;
 vd = vehDraw(gl, { scene: SCENE, uniforms: envU, textures: { tTor: () => (fun.on ? fun.A.tex : null), tDmg: () => dmg.tex }, hour: () => S.hour });
 // The pane's drops, out of focus: the focus is on the far plain.
@@ -1847,6 +1870,7 @@ function bakeFar(u, rw, rh, n) {
   const whole = !fun.farReady || fun.farHold || (moved && !build);
   // A running page renews the far field strip by strip, so its breaks drift with the deck.
   if (!fun.farBusy) { if (fun.farHold) return; fun.farRow = 0; fun.farBusy = true; }
+  if (!whole && benchOff.has('bake')) return;
   // A bake keeps the lens it started with through all its strips.
   if (fun.farRow === 0) fun.farLens = [focal(), yaw()];
   funU.uniform1f(u.uFoc, fun.farLens[0]);
@@ -1887,7 +1911,7 @@ function funnelPass(w, h) {
   fun.on = false;
   if (!fun.prog || !visible) return;
   fun.noise ||= noiseVolume(gl);
-  const rw = Math.max(32, Math.round(w * FUN_RES)), rh = Math.max(32, Math.round(h * FUN_RES));
+  const rw = Math.max(32, Math.round(w * (benchRes || FUN_RES))), rh = Math.max(32, Math.round(h * (benchRes || FUN_RES)));
   if (rw !== fun.w || rh !== fun.h) {
     for (const k of ['A', 'B', 'farA', 'farB', 'farC']) free(gl, fun[k]);
     fun.A = glTarget(gl, rw, rh, { clear: true }); fun.B = glTarget(gl, rw, rh, { clear: true });
@@ -1953,11 +1977,13 @@ function funnelPass(w, h) {
   for (let k = 0; k < subs; k++) {
     if (k) { [fun.A, fun.B] = [fun.B, fun.A]; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, fun.A.tex); }
     const j = hist ? fr : k, on = hist || k > 0;
-    funU.uniform2f(u.uJit, on ? ((j * 0.618) % 1) - 0.5 : 0, on ? ((j * 0.382) % 1) - 0.5 : 0);
+    // The R2 sequence spreads the sub-pixel offsets over both axes.
+    // The old pair (0.618, 0.382) sums to 1: every offset lay on one diagonal.
+    funU.uniform2f(u.uJit, on ? ((j * 0.7548776662) % 1) - 0.5 : 0, on ? ((j * 0.5698402910) % 1) - 0.5 : 0);
     funU.uniform1f(u.uBlend, hist ? 0.35 : 1 / (k + 1));
     gl.bindFramebuffer(gl.FRAMEBUFFER, fun.B.fb);
     gl.viewport(0, 0, rw, rh);
-    funDraw(fun.B.fb);
+    if (!benchOff.has('storm')) funDraw(fun.B.fb);
   }
   // The runner wants the context in its default state.
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_3D, null);
@@ -2321,6 +2347,8 @@ if (qs0.has('storm')) act.storm(clamp(+qs0.get('storm'), 0, 1));
 act.sunAz(qs0.has('sunaz') ? +qs0.get('sunaz') : ui.setting('sunAz')?.value ?? 20);
 // QA can start with funnels down: ?tor=F3,F5 places them under the wall cloud.
 const qs = new URLSearchParams(location.search);
+// ?bench places three F4.5 and runs them 50 s on, unless the address says otherwise.
+if (BENCH && !qs.has('tor')) { qs.set('tor', 'F4.5,F4.5,F4.5'); if (!qs.has('age')) qs.set('age', '50'); }
 if (qs.has('tor')) for (const f of qs.get('tor').split(',')) { fLevel = clamp(parseFloat(f.replace(/[^\d.]/g, '')) || 0, 0, 5); act.add(); }
 // QA: ?near=8 puts the newest tornado 8 km out; ?age=20 runs every tornado 20 s on.
 if (qs.has('near') && tors.length) { const [x, z] = toWorld(-900, -1000 * +qs.get('near')); Object.assign(tors[tors.length - 1], { x, z }); }
@@ -2398,7 +2426,7 @@ async function syncTime(n = 20, part = 'frame', px = 1.8e6) {
   ms.sort((p, q) => p - q);
   return { median: +ms[n >> 1].toFixed(2), min: +ms[0].toFixed(2), size: [fw, fh, fun.w, fun.h] };
 }
-if (qs.has('qa')) window.__qa = { vd, tod: act.tod, bolt, preset: act.preset, traf, trees, trafficRun, line, lineReset, dmg, farmS, inf, hold: v => { qaHold = !!v; }, syncTime, tors, live, ropeOut, setF, step, gpuTime, fun, env, canvas, funnel: act.funnel, pass: funnelPass };
+if (qs.has('qa')) window.__qa = { vd, tod: act.tod, bolt, preset: act.preset, traf, trees, trafficRun, line, lineReset, dmg, farmS, inf, hold: v => { qaHold = !!v; }, passAll: v => { qaAll = !!v; }, syncTime, tors, live, ropeOut, setF, step, gpuTime, fun, env, canvas, funnel: act.funnel, pass: funnelPass };
 lastInput = performance.now();
 booted = true;
 watch.step('Drawing the first frames', true);
@@ -2407,5 +2435,14 @@ env.draw();
 setTimeout(() => watch.done(), 4000);
 canvas.classList.add('on');
 mark('first-frame');
+// ?bench: hold the loop and the clock, then time the parts.
+if (BENCH) {
+  qaHold = true;
+  setTimeout(() => import('./bench.js').then(m => m.run({
+    canvas, gl: env.gl, off: benchOff, act,
+    frame: (w, h) => { fun.loopT = performance.now(); env.draw(w, h); },
+    res: v => { benchRes = v; }, stormSize: () => [fun.w, fun.h],
+  })), 2500);
+}
 // A hidden tab stops the loop and the clock.
 whenVisible(stage, v => { visible = v; if (v) env.touch(); });

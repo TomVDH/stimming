@@ -18,8 +18,9 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 7. Use only the library set, at its pinned versions. Copy the importmap word for word from `docs/standards/code.md`.
 8. Publishing is a push to `main` (GitHub Pages; the workflow runs `npm run build` first). The claude.ai Artifact is retired: never publish to it.
 9. A change that makes a doc line false fixes it in the same commit. A standard changes only from Tom's own words.
-10. Sound is muted by default. Idle pages do no per-frame work. Respect `prefers-reduced-motion`.
+10. Sound is muted by default (Star Chart plays by default: Tom, 2026-11-25). Idle pages do no per-frame work. Respect `prefers-reduced-motion`.
 11. Never use brand names for toys (exceptions: Domino Day, Strandbeest, and Zena for now).
+12. Toy size budget (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces.
 
 ## Read before work
 
@@ -49,6 +50,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | `icons/` | Icon workbench and the icon sheet |
 | `barlab/`, `fxlab/`, `introlab/`, `glasslab/`, `menulab/`, `serieslab/` | Workbenches (`noindex`) |
 | `inventorylab/`, `docs/inventory/` | Toy inventory: Tom's verdict per toy, one JSON record each. Format: `docs/inventory/schema.md` |
+| `accesslab/` | The toy desk: one toy at a time, its Icon, Feedback, Intro, Share and Annex tabs, a YAML per toy; the access kit and type trials. A template: `accesslab/TEMPLATE.md` |
 | `tools/` | `commit.sh`, capture scripts, checks |
 | `tests/` | `bar-v2.html` and node tests |
 | `docs/` | Standards, menu, toy docs, plans, QA captures |
@@ -63,6 +65,8 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | Bar v2 test | `tests/run.sh http://localhost:8000/tests/bar-v2.html` |
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" [--hunks <patch>] -- <paths>` |
 | Collate the toy inventory | `node tools/inventory.mjs` (writes `docs/inventory.json`) |
+| Share cards (og:image) | `npx -y -p playwright@1.63.0 node tools/sharecards.mjs [id ...]` with the dev server up (writes `shared/cards/<id>.jpg`) |
+| Share tags on toy pages | `node tools/ogtags.mjs [id ...]` after the cards (writes the og:* and twitter:card block after each toy's `<title>`) |
 | Work items | `beans prime` |
 
 ## Where things live

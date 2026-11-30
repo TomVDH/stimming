@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.1 0.01 260); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Border Run</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<!-- /share -->
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="../shared/intro.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="../shared/glassrain.js">
+<link rel="modulepreload" href="../shared/bokeh.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js">
+<style>
+/* Border Run: the low land from Schiphol to Brussel-Zuid through one carriage window. */
+:root { --stage: oklch(0.1 0.01 260); }
+.stage--benelux { cursor: grab; touch-action: none; }
+.stage--benelux.dragging { cursor: grabbing; }
+/* The line: the route under the window, in Bar v3's voice: no box, slab caps with a dark edge. */
+.tr-line {
+  position: absolute; left: 50%; bottom: 58px; z-index: 6; transform: translateX(-50%);
+  width: min(640px, calc(100% - 32px)); padding: 14px 16px 4px; isolation: isolate;
+  color: oklch(0.94 0.008 275); font: 800 13px/1 "Iosevka Term Slab Nerd Font", "Iosevka Term Slab", ui-monospace, monospace;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  cursor: default; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+/* Soft glass behind it, faded out at its edges, so no box shows on the stage. */
+.tr-line::before {
+  content: ''; position: absolute; inset: -10px -40px -8px; z-index: -1;
+  -webkit-backdrop-filter: blur(14px) brightness(0.55); backdrop-filter: blur(14px) brightness(0.55);
+  -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent); mask-image: radial-gradient(closest-side, #000 60%, transparent);
+}
+.tr-line[hidden] { display: none; }
+.tr-line-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tr-line-top b { font-size: 15px; font-weight: 800; -webkit-text-stroke: 3px oklch(0.05 0.01 275); paint-order: stroke fill; }
+.tr-line-top span { font-size: 11px; font-weight: 500; letter-spacing: 0.07em; font-variant-numeric: tabular-nums; color: oklch(0.86 0.01 275); text-shadow: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9); }
+/* The track is a 44 px target; its line sits in the middle. */
+.tr-line-track { position: relative; height: 44px; margin-top: 2px; cursor: ew-resize; }
+.tr-line-track::before { content: ''; position: absolute; left: 0; right: 0; top: 21px; height: 2px; border-radius: 1px; background: oklch(0.94 0.008 275 / 0.75); box-shadow: 0 0 0 1.5px oklch(0.05 0.01 275 / 0.7); }
+.tr-line-track i { position: absolute; top: 18px; width: 2px; height: 8px; margin-left: -1px; border-radius: 1px; background: oklch(0.8 0.01 275); box-shadow: 0 0 0 1px oklch(0.05 0.01 275 / 0.6); }
+.tr-line-track i[data-k="1"] { top: 14px; height: 16px; background: oklch(0.94 0.008 275); }
+.tr-line-track i[data-k="2"] { top: 19px; height: 6px; background: oklch(0.62 0.01 275); }
+/* A station this run passes without a stop: a dim tick. */
+.tr-line-track i[data-skip="1"] { background: oklch(0.45 0.01 275); }
+/* The line's character: blue by a lake, dark through a tunnel, bright on a bridge. */
+.tr-line-track span { position: absolute; top: 21px; height: 2px; border-radius: 1px; }
+.tr-line-track .tr-lake { background: oklch(0.72 0.12 230); }
+.tr-line-track .tr-tun { top: 20px; height: 4px; background: oklch(0.22 0.01 275); box-shadow: 0 0 0 1px oklch(0.94 0.008 275 / 0.55); }
+.tr-line-track .tr-bri { top: 20px; height: 4px; background: oklch(0.94 0.008 275); box-shadow: 0 0 0 1.5px oklch(0.05 0.01 275 / 0.7); }
+/* The train: a small side view in the toy's ink, with a dark edge. */
+.tr-line-track u { position: absolute; top: 13px; width: 26px; height: 14px; margin-left: -13px; color: var(--acc-ink, oklch(0.66 0.2 29)); }
+.tr-line-track u svg { display: block; overflow: visible; }
+.tr-line-dev { display: flex; align-items: center; gap: 8px; margin-top: 6px; opacity: 0.85; }
+.tr-line-dev input[type="range"] { flex: 1; }
+.stage--benelux canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.8s ease;
+}
+.stage--benelux canvas.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stage--benelux canvas { transition: none; } }
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Border Run</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--benelux" id="stage" tabindex="0" role="application" aria-label="Flat land, seen from a train window. Rain runs along the glass. Drag to look along the line. Click to lean to the glass.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Border Run</h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+
+<!-- The Train Ride engine; this folder holds only the line's data. -->
+<script type="module" src="../trainride/dist/main.js"></script>
+</body>
+</html>

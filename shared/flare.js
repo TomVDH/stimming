@@ -185,7 +185,9 @@ export function buoySlots(n) {
       const i = this.used++ * 4;
       pos[i] = u; pos[i + 1] = v; pos[i + 2] = size; pos[i + 3] = spread;
       k[i] = orb; k[i + 1] = streak; k[i + 2] = ghost; k[i + 3] = warmth;
-      col[i] = rgb.r ?? rgb[0]; col[i + 1] = rgb.g ?? rgb[1]; col[i + 2] = rgb.b ?? rgb[2]; col[i + 3] = 0;
+      // One view reads both shapes: Color fields first, then array slots.
+      const c = /** @type {{r?: number, g?: number, b?: number} & ArrayLike<number>} */ (rgb);
+      col[i] = c.r ?? c[0]; col[i + 1] = c.g ?? c[1]; col[i + 2] = c.b ?? c[2]; col[i + 3] = 0;
       return true;
     },
   };
