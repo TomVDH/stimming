@@ -39,6 +39,40 @@ Open (Tom, 2026-11-30): the lab needs a real clean-up later, possibly outside th
 In full screen the lab bar shows for 2.5 s, then leaves; the pointer at the top edge calls it back. Keys 1 to 4, R and Esc act while it is away.
 Bar v2 rule 4 now reads: the page scrolls past the stage only into the annex, never sideways (Tom, 2026-11-09).
 
+## Content standard (Tom: "Yes, write it", 2026-11-30)
+
+This section replaces the `idea`, `how` and `tech` fields in the Data section below. The shell does not read `intro` or `body` yet.
+
+Each toy keeps its content in `<id>/annex.json`.
+
+| Field | Holds | Rules |
+|---|---|---|
+| `intro` | One quip under the title block | One sentence, about 20 words or fewer, in Tom's voice. It is not the menu quip in `toys.json`. Open: a new line, or the menu quip again. |
+| `body` | Free-form blocks, in order | Block types: `p` (paragraph), `h` (small heading), `img` (`src`, `alt`, `caption`), `quote` (`text`, `by`). Open: a `loop` block (a short muted video). |
+| `pairing` | The song | As above. Tom's picks only. |
+| `notes` | The change log | Open: keep or drop. |
+| Credits | Not in this file | The credits page stays the one source. |
+
+```json
+{
+  "intro": "One sentence that sets the toy up.",
+  "body": [
+    { "p": "A paragraph." },
+    { "h": "A small heading" },
+    { "img": "annex/desk.webp", "alt": "What the picture shows.", "caption": "Optional." },
+    { "quote": "A line someone said.", "by": "Who said it" }
+  ],
+  "pairing": { "title": "", "artist": "", "apple": "" }
+}
+```
+
+Rules for the body:
+
+1. Images live in `<id>/annex/` as WebP, each under about 300 KB. They count toward the toy's size budget (AGENTS.md rule 12). Every image has `alt`; `caption` is optional.
+2. Length: about 150 to 400 words. An empty body keeps the random one line.
+3. Voice: plain, first person, no marketing. Only Tom's words go live. A draft carries `"dummy": true`, as on Pop field.
+4. Order on the page: title, intro, song, body, attributions, foot.
+
 ## Round 1 directions (closed)
 
 | | Transition | Annex layout | Cost |
@@ -60,6 +94,8 @@ The title block carries the most weight. Facts and credits are small type.
 Notes show the last three, with "Show all N notes".
 
 ## Data
+
+The content fields here (`idea`, `how`, `tech`) are replaced by the Content standard above.
 
 | Field | Source | Feeds |
 |---|---|---|

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-30T09:21:07Z
+updated_at: 2026-11-30T17:46:14Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -69,3 +69,5 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 2026-11-30: Tom picks W · Flash wave as the transition for now; it is the lab's default and carries the star. The bare annex is built on the tab: a toy with no annex.json shows the title, the line "Musings are always around the corner somewhere...." and the footer. Checked at rest on Pin art; Pop field still shows its full dummy annex. Not done: the port to the real toy pages (shared/, own bean, Tom's yes).
 
 2026-11-30: the shell port is bean stimming-1aqq.
+
+- [ ] Content standard: written in docs/plans/annex.md (Tom: 'Yes, write it', 2026-11-30). Open: intro vs menu quip, a loop block, notes kept or dropped. Next: the shell reads intro and body.
