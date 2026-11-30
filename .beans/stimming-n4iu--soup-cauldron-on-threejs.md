@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T01:58:11Z
-updated_at: 2026-11-30T06:08:53Z
+updated_at: 2026-11-30T07:09:19Z
 ---
 
 Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (Tom approved 2026-11-29): it no longer loads on Windows, and Tom wants it scalable, modular and on every platform.
@@ -27,8 +27,8 @@ Fresh review: two Important fixed (the solver compiles before the first frame; a
 - [x] Tint queue, flow, drain (tested)
 - [x] Dye field and ripples on the GPU (probed on WebGPU and WebGL2)
 - [x] Stand-in input: drag stirs, click splashes (Shift fat, Alt glitter)
-- [ ] Surface and core look (built; waiting for Tom)
-- [ ] Films: fat, glitter, skin
+- [x] Surface and core look (Tom: looks good, 2026-11-30)
+- [x] Films: fat, glitter, skin (Tom: looks good, 2026-11-30)
 - [ ] Drain wired; docs; review
 
 ## Rebuild while Tom was away (2026-11-29)
@@ -38,7 +38,8 @@ Fresh review: two Important fixed (the solver compiles before the first frame; a
 - [x] Every kind's behaviour (acts.ts, tested), taps, flashes, droplets
 - [x] fresh.html staged: today's full page running the new build
 - [x] Fresh review of the wiring; fixes (2 Critical and 8 Important fixed)
-- [ ] Tom: verdict on the looks; Windows timing
+- [x] Tom: verdict on the looks (good, ready: 2026-11-30)
+- [ ] Windows timing check
 - [x] The swap: fresh.html to index.html, index.html to legacy.html (Tom, 2026-11-29)
 
 ## Soup of the Night (Tom, 2026-11-29)
