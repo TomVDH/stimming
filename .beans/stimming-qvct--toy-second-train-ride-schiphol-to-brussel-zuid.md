@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T05:29:29Z
+updated_at: 2026-11-30T05:45:39Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -95,3 +95,5 @@ Tom, 2026-11-29, on the water: "Keep it".
 Tom, 2026-11-29: "Belgian trains", then "lets get some dutch ones in there too". ride.json liveries by route metre: NS from Schiphol (yellow, the blue top, dark window bands, yellow doors, after the VIRM), SNCB from 107.5 km (white, grey lower-deck band, blue skirt line, vermilion doors, yellow cab ends, after the M7). One uniform switches the train shader; a line without liveries keeps its shader text.
 
 Tom, 2026-11-29, on the NS and SNCB trains: "Keep them".
+
+Tom, 2026-11-29: "look up style of road signage in NL", "teh side profile is kind of x shaped", and a photo of a Dutch portal. Dutch gantries from the Schiphol end up to the SNCB livery mark: each end an A of two box legs under a V plate, an X seen side-on from the train; a deep box truss of tube chords and Warren zigzag webs; square matrix signs one lane apart under the truss, 100 in a red ring. Every third Dutch gantry carries the blue signs in front of the truss, with ribbed aluminium backs. The Belgian square lattice stays as it was.
