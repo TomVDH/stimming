@@ -29,9 +29,11 @@ export function setMotion(reduce) {
  */
 export function motionToggle(btn) {
   const sys = motionSystem(), on = sys || motionChosen();
-  // The access kit's motion glyph and one word; the pressed state says on.
+  // The access kit's motion glyph, one word and a 1/0 switch (Tom, 2026-11-30).
+  // The lit digit is the state; the other one is dim.
   injectSprite();
-  btn.innerHTML = `${glyph('motion')}<span>Calm</span>`;
+  const dim = '<span style="opacity: 0.35">', lit = '<span>';
+  btn.innerHTML = `${glyph('motion')}<span>Calm</span><span aria-hidden="true">${on ? lit : dim}1</span>/${on ? dim : lit}0</span></span>`;
   btn.querySelector('svg')?.setAttribute('style', 'width: 1.9em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;');
   btn.style.gap = '0.6em';
   btn.setAttribute('aria-pressed', String(on));
