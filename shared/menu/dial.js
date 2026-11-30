@@ -593,6 +593,29 @@ async function makeCRT(host) {
     im.src = url;
   }
 
+  // Loop videos held in memory as blob URLs, keyed by file URL.
+  /** @type {Map<string, string>} */ const loopCache = new Map();
+  /** @type {Set<string>} */ const loopWant = new Set();
+  /** @param {string} url */
+  function preloadLoop(url) {
+    if (loopCache.has(url) || loopWant.has(url)) return;
+    loopWant.add(url);
+    fetch(url, { priority: 'low' })
+      .then(r => (r.ok ? r.blob() : null))
+      .then(b => {
+        if (!b) return;
+        loopCache.set(url, URL.createObjectURL(b));
+        if (loopCache.size <= STILL_CACHE_MAX) return;
+        const [oldUrl, oldBlob] = loopCache.entries().next().value || [];
+        // Never free the blob that the video plays now.
+        if (!oldUrl || vid.getAttribute('src') === oldBlob) return;
+        loopCache.delete(oldUrl);
+        URL.revokeObjectURL(oldBlob);
+      })
+      .catch(() => {})
+      .finally(() => loopWant.delete(url));
+  }
+
   function applyBox() {
     boxSide = Math.max(64, Math.ceil(spotRad * 2.04));
     canvas.style.left = `${Math.round(spotCx - boxSide * 0.5)}px`;
@@ -729,7 +752,7 @@ async function makeCRT(host) {
           vid.play().catch(() => {});
           wake();
         };
-        vid.src = loopUrl;
+        vid.src = loopCache.get(loopUrl) || loopUrl;
         vid.load();
       }, VID_DWELL_MS);
     }
@@ -802,7 +825,7 @@ async function makeCRT(host) {
   applyBox();
   draw();
   if (!still.matches) wake();
-  return { show, preloadStill, setStandby, setPaused, setSleeping, setSpot, aim };
+  return { show, preloadStill, preloadLoop, setStandby, setPaused, setSleeping, setSpot, aim };
 }
 
 /** @param {HTMLElement} host */
@@ -1472,12 +1495,15 @@ async function boot() {
     if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
     const token = ++prefetchToken;
     const urls = toys.map(t => rootUrl(`shared/stills/${t.id}.webp`));
-    let idx = 0;
+    // The hand's loops come after its stills, in the same idle steps.
+    const loops = toys.filter(t => LOOPS.has(t.id)).map(t => rootUrl(`shared/loops/${t.id}.mp4`));
+    let idx = 0, lidx = 0;
     const schedule = /** @type {any} */ (window).requestIdleCallback || (fn => setTimeout(fn, 240));
     const step = () => {
       if (token !== prefetchToken || sheetOpen || document.hidden) return;
       for (let k = 0; k < 2 && idx < urls.length; k++, idx++) crt.preloadStill(urls[idx]);
-      if (idx < urls.length) schedule(step, { timeout: 1200 });
+      if (idx >= urls.length) for (let k = 0; k < 2 && lidx < loops.length; k++, lidx++) crt.preloadLoop(loops[lidx]);
+      if (idx < urls.length || lidx < loops.length) schedule(step, { timeout: 1200 });
     };
     schedule(step, { timeout: 1200 });
   }

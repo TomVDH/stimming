@@ -114,6 +114,7 @@ Numbers: `docs/plans/loading.md`. The menu opens in stages and never holds for a
 - Every main-shelf toy has one 512 px WebP still in `shared/stills/`. `tools/stills.mjs` captures them; its header holds the command and the poke per toy.
 - Renew a still when the toy's look changes. A toy that joins the main shelf needs one.
 - A toy listed in `shared/loops/index.json` plays `shared/loops/<id>.mp4` in the tube, only while in hand.
+- At idle after a deal, the dial loads the stills of the twelve toys, then their loops into memory. A hover then makes no request.
 - A loop is 5 s, 256 px, 24 fps, H.264, no sound. Its end cross-fades into its start. `tools/loops.mjs` captures them. A toy with no good loop keeps its still.
 
 ## Menu icons
