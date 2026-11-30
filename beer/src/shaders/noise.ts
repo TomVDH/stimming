@@ -1,6 +1,6 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // Hashes and noise, the same maths as NOISE in beer/room.js.
-import { Fn, float, vec2, vec3, fract, floor, sin, dot, mix, sqrt, pow, max, select } from 'three/tsl';
+import { Fn, If, float, vec2, vec3, vec4, fract, floor, sin, dot, mix, sqrt, pow, max, select } from 'three/tsl';
 
 // A NaN pixel would spread through the bloom as a black block.
 export const safe = Fn(([c]) => select(c.x.notEqual(c.x).or(c.y.notEqual(c.y)).or(c.z.notEqual(c.z)), vec3(0), c));
@@ -22,4 +22,20 @@ export const noise = Fn(([p]) => {
 export const hgPhase = Fn(([c, g]) => {
   const g2 = g.mul(g);
   return float(1).sub(g2).div(pow(max(float(1).add(g2).sub(g.mul(2).mul(c)), 1e-4), 1.5)).mul(0.0795775);
+});
+export const fbm = Fn(([p0]) => {
+  const p = vec2(p0).toVar(), s = float(0).toVar(), a = float(0.5).toVar();
+  for (let i = 0; i < 4; i++) { s.addAssign(a.mul(noise(p))); p.assign(p.mul(2.03).add(7.1)); a.mulAssign(0.5); }
+  return s.div(0.9375);
+});
+// Cell noise: the two nearest distances, and the offset to the nearest site.
+export const voro = Fn(([x]) => {
+  const n = floor(x), f = fract(x);
+  const F1 = float(8).toVar(), F2 = float(8).toVar(), v1 = vec2(0).toVar();
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const g = vec2(i, j), r = g.add(hash2(n.add(g)).mul(0.86)).add(0.07).sub(f);
+    const d = dot(r, r);
+    If(d.lessThan(F1), () => { F2.assign(F1); F1.assign(d); v1.assign(r); }).ElseIf(d.lessThan(F2), () => { F2.assign(d); });
+  }
+  return vec4(sqrt(F1), sqrt(F2), v1);
 });

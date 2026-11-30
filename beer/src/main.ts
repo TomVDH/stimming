@@ -19,7 +19,9 @@ import { createBottle } from './scene/bottle.ts';
 import { drawLabel, type LabelBeer } from './scene/label.ts';
 import { createTrace, trace } from './scene/trace.ts';
 import { buildBarEnv, farWallMaterial, footGeometry, glassMaterials, hullGeometry, shellGeometry } from './scene/glass.ts';
-import { BufferGeometry, Mesh } from 'three/webgpu';
+import { BufferGeometry, EquirectangularReflectionMapping, LatheGeometry, Mesh, PMREMGenerator, Vector2, type Texture } from 'three/webgpu';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { createDecals } from './scene/decals.ts';
 
 type BeerRow = (typeof ALL_BEERS)[number];
 const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
@@ -64,10 +66,21 @@ playIntro({ ready: Promise.all([loaded, document.fonts.ready, glReady]) });
 const canvas = document.createElement('canvas');
 stage.prepend(canvas);
 const glass = new Vessel(GMAX), bottleV = new Vessel(BMAX);
+// True once the renderer stands: a new beer then reframes the camera.
+let booted = false;
 const bottle = createBottle();
 // The glass: the bowl's shell and the solid foot on top, the far wall inside.
 const glassMesh = new Mesh(new BufferGeometry()), glassFoot = new Mesh(new BufferGeometry()), glassBack = new Mesh(new BufferGeometry(), farWallMaterial());
-for (const m of [glassMesh, glassFoot, glassBack]) m.frustumCulled = false;
+// The print and the metal badge sit on the outer wall; the lacing on the inner wall.
+const glassPrint = new Mesh(new BufferGeometry()), glassBadge = new Mesh(new BufferGeometry()), glassLace = new Mesh(new BufferGeometry());
+glassPrint.scale.set(1.002, 1, 1.002);
+glassPrint.renderOrder = 2;
+glassBadge.scale.set(1.003, 1, 1.003);
+glassBadge.renderOrder = 2.1;
+glassLace.renderOrder = 3.5;
+let decals: ReturnType<typeof createDecals> | null = null;
+let logoG: { ybot: number; h: number; metal?: string | null } | null = null;
+for (const m of [glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace]) m.frustumCulled = false;
 // The bottle at rest: upright on the bar, right of the glass and a little behind it.
 const rest = { x: 11.5, z: -6 };
 const bot = { pos: new Vector3(), vol: 0, cap: 330, Lw: -99 };
@@ -84,6 +97,13 @@ function setBeer(id: string) {
   glassFoot.geometry = footGeometry(G.outline, glass);
   glassBack.geometry = hullGeometry(G.outline, glass);
   traceView?.sync(glassMesh, glassFoot);
+  for (const m of [glassPrint, glassLace]) m.geometry.dispose();
+  glassPrint.geometry = glassBadge.geometry = new LatheGeometry(G.outline.map(([y, r]) => new Vector2(Math.max(r, 0.001), y)), 160);
+  const wallIn: Vector2[] = [];
+  for (let y = glass.ybot + 0.05; y < glass.h - 0.05; y += 0.1) wallIn.push(new Vector2(Math.max(glass.ri(y) * 0.995, 0.001), y));
+  glassLace.geometry = new LatheGeometry(wallIn, 128);
+  logoG = G;
+  printLogo();
   const Bs = beer.bottle as unknown as BottleSizes & { kind: string; lab?: number[]; glass: string; paint: string | null; cap: string | null; cl: number };
   const outline = Bs.outline ?? bottleFromSizes(Bs);
   bottleV.load(vesselProfile(outline, BMAX, Bs.kind === 'champ' ? 1.8 : 0.6, ro => (ro < 1.7 ? 0.42 : 0.3)));
@@ -105,6 +125,15 @@ function setBeer(id: string) {
   bot.vol = bot.cap;
   bot.Lw = tiltLevel(bottleV, bot.vol, 0);
   bottle.u.capOn.value = 1;
+  if (booted) { const rc = stage.getBoundingClientRect(); frameCamera(Math.max(rc.width, 1), Math.max(rc.height, 1)); }
+}
+// The glass's print for the beer on show.
+function printLogo() {
+  if (!decals || !logoG) return;
+  const r = decals.draw(beer, logoG, () => beer.id);
+  glassBadge.visible = r.metal;
+  decals.u.foamCol.value.fromArray(hexLin(beer.foam));
+  decals.u.level.value = glass.ybot - 0.01;
 }
 setBeer(beer.id);
 
@@ -221,6 +250,7 @@ canvas.addEventListener('pointerleave', () => { orbit.hx = orbit.hy = 0; live();
 
 // The wood maps load at once, behind the intro.
 const woodLoad = loadWood();
+const studioLoad = new RGBELoader().loadAsync('./tex/studio_small_09_1k.hdr').then(t => { t.mapping = EquirectangularReflectionMapping; return t; });
 async function boot() {
   renderer = new WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: forceGL(location.search, navigator.userAgent) });
   // With no usable context, init() can hang, not throw: it gets eight seconds.
@@ -234,8 +264,15 @@ async function boot() {
   glassMesh.material = gm.shell;
   glassFoot.material = gm.solid;
   traceView.use(glassMesh, glassFoot);
-  view.mid.add(glassBack);
-  view.top.add(glassFoot, glassMesh);
+  // The glass reflects the bar; the metal print reflects Poly Haven's Studio Small 09 (CC0).
+  const studioEnv = await studioLoad.then(hdr => { const pm = new PMREMGenerator(renderer) as unknown as { fromEquirectangular(t: Texture): { texture: Texture }; dispose(): void }; const t = pm.fromEquirectangular(hdr).texture; pm.dispose(); hdr.dispose(); return t as Texture; }).catch(() => null);
+  decals = createDecals(studioEnv);
+  glassPrint.material = decals.print;
+  glassBadge.material = decals.badge;
+  glassLace.material = decals.lace;
+  printLogo();
+  view.mid.add(glassBack, glassLace);
+  view.top.add(glassFoot, glassMesh, glassPrint, glassBadge);
   addLights(view.top);
   const wood = await woodLoad;
   table = createTable(wood, buildEnv(renderer));
@@ -251,16 +288,17 @@ async function boot() {
   if (log) console.info('beer compile (ms)', (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2', JSON.stringify(times), 'boot', Math.round(performance.now()));
   render();
   canvas.classList.add('on');
+  booted = true;
   ready = true;
   markReady();
   // The label's font may arrive after the first draw.
-  document.fonts.ready.then(() => { drawLabel(beer as unknown as LabelBeer, () => { bottle.labTex.needsUpdate = true; }, () => beer.id); live(); });
+  document.fonts.ready.then(() => { drawLabel(beer as unknown as LabelBeer, () => { bottle.labTex.needsUpdate = true; }, () => beer.id); printLogo(); live(); });
   new ResizeObserver(() => { resize(); render(); }).observe(stage);
   onQuality(() => { resize(); render(); });
   whenVisible(stage, (on: boolean) => { visible = on; if (on) wake(); });
   wake();
   // A console hook for checks, as the cauldron's __cauldron.
-  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, view, render, camera } });
+  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer } });
 }
 try {
   await boot();

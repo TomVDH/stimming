@@ -90,8 +90,8 @@ Beer pour is ported to TypeScript and three.js 0.186.1, so it runs on Windows an
 | Page | `beer/next.html` (`noindex`); `beer/index.html` stays until Tom swaps them |
 | Source | TypeScript in `beer/src/`, built to `beer/dist/main.js` |
 | Backend | WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`); `?gl` and `?gpu` force one |
-| Has | The room, its blur and depth of field, the grade (no bloom yet); the oak table; the bottle at rest with its labels; the glass (shell, foot, far wall) on three's physical node material |
-| Not yet | Bloom, prints and lacing, wet glass, the beer, head, fizz, stream, plume, the pour and every gesture, sound, info, Dev rows |
+| Has | The room, its blur and depth of field, the grade (no bloom yet); the oak table; the bottle at rest with its labels; the glass (shell, foot, far wall) on three's physical node material; the prints (ink, full colour, the lacquered metal badge with its border and raised edge), the rim band and the lacing |
+| Not yet | Bloom, the Kwak stand, wet glass, the beer, head, fizz, stream, plume, the pour and every gesture, sound, info, Dev rows |
 
 The glass's real wall is its own pass (`scene/trace.ts`): it draws the shell and the foot into two float targets (front faces, back faces) with the traced exit point and the length inside the glass. The glass material reads one texel; it has no loops. The loop ends are uniforms, so a compiler cannot unroll them. Three's refraction step is replaced in a subclass of its physical lighting model (`scene/glass.ts`).
 
