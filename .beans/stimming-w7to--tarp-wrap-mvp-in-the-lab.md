@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T07:40:17Z
+updated_at: 2026-11-30T07:43:51Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -128,3 +128,32 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [x] Twilight fix and Windows shader hardening (see stimming-zpn8)
 
 - [x] Camera rails (Tom to the far-city session, 2026-11-30: "the camera controls of the main tarp wrap are kind of rough -- pls allow for smooth vertical and yaw rails from the start so we can test"): a drag off the tarp turns (across) and raises to 220 m (down), both eased; W S A D ride the rails; Shift drag tilts and slides
+
+## State at wrap (2026-11-30)
+
+Tom, 2026-11-30, to the far-city session: "we need to wrap up the scene for now -- this is for now a shader expansion test bed before we expand further".
+
+Tarp wrap is a Lab toy and a shader test bed. It is not signed off. Nothing here is a finished look.
+
+What the scene has, all pushed to main:
+- The hero block: a Verlet tarp on a scaffold grid, lit from behind by work lamps; a drag on the tarp sends a gust (tarpwrap/sim.js, main.js). A painted side wall with balconies and a scaffold return (wall.js).
+- Weather: seven kinds of precipitation on shared/precipfield.js, a storm cloud deck, haze in the lamp light, Star Chart's grain.
+- A huge wrapped tower with no cloth sim: site sheeting on its side, a banner with a wordless mark on its front (facade.js).
+- Time of day from shared/sunmoon.js and shared/atmosphere.js (bean stimming-zpn8): hour and day rows drive the sun, moon, sky, lights, fog and lamp level.
+- Camera: eased turn and height rails by drag and W S A D; an optional crane shot.
+- Dev rows in nine groups under ?dev; a staged, pruned, split shader load for the Windows compiler.
+- The far city and the model bench belong to bean stimming-wcjr (session tarpwrap-city). Tom has not accepted the new skyline.
+
+Not checked by anyone:
+- Any motion on a visible display: the pane was hidden and throttled for the whole build. Every check was a still or a scripted step.
+- A Windows machine. Reduced motion with the browser setting. Phone sizes. Real frame rate.
+
+Known weak points:
+- The huge tower's scaffold bays still read as an even grid.
+- Default night is less orange than the look Tom approved, since moonlight now mixes in.
+- No stars; no real-clock mode; the far city takes only the fill light from the time of day.
+- The rain volume stays near the block; a high camera shows its edge.
+- The tarp up close (weave, grommets, seams, finer folds) is not started.
+- Favicon and share card are missing (their tools need Playwright).
+
+NEXT, when Tom picks the scene up again: judge it live on a visible display, on Windows too; then choose between the tarp close-up, stars and a real clock for the time-of-day test bed, or moving daytime.js onto the new modules (stimming-zpn8 step 4).
