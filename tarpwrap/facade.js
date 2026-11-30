@@ -3,7 +3,7 @@
 // a belly in each scaffold bay, pushed and pulled by the same wind.
 // A flat quad carries it, so one wrapped tower costs two triangles a face.
 // Far away the fine parts fade to their mean, so it does not shimmer.
-import { Group, Mesh, PlaneGeometry, BoxGeometry, ShaderMaterial, MeshBasicMaterial, Vector2, Vector4, Color } from 'three';
+import { Group, Mesh, PlaneGeometry, BoxGeometry, ShaderMaterial, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, Vector2, Vector4, Color } from 'three';
 
 const BAY = 2.4, LIFT = 2, GUSTS = 4;
 const f = x => (Number.isInteger(x) ? x.toFixed(1) : String(x));
@@ -25,7 +25,9 @@ uniform vec2 uSize;
 uniform vec3 uSky, uFogC, uCam;
 uniform vec4 uGust[${GUSTS}];
 uniform vec2 uGustT[${GUSTS}];
-uniform float uT, uWind, uLamps, uFog, uCloud, uSeed;
+uniform float uT, uWind, uLamps, uFog, uCloud, uSeed, uBanner, uBack, uFlood;
+uniform vec2 uPanel;
+uniform sampler2D tLogo;
 varying vec2 vL;
 varying vec3 vP;
 float h1(float n) { return fract(sin(n * 91.345 + uSeed) * 47453.5453); }
@@ -57,13 +59,15 @@ float wind(vec2 p) {
 }
 // The sheet's height off the tube plane, in metres.
 float sheet(vec2 p) {
-  vec2 q = fract(vec2(p.x / ${f(BAY)} + 0.5, p.y / ${f(LIFT)}));
-  // Ties hold it at the tubes; it bellies between them.
-  float belly = pow(sin(q.x * 3.14159) * sin(q.y * 3.14159), 0.75);
-  // No two bays hang alike: each sheet has its own slack.
-  belly *= 0.35 + 0.65 * h2(floor(vec2(p.x / ${f(BAY)} + 0.5, p.y / ${f(LIFT)})) + 9.0);
+  // A banner hangs in a few great panels; a site tarp, in one sheet a bay.
+  vec2 cs = mix(vec2(${f(BAY)}, ${f(LIFT)}), uPanel, uBanner);
+  vec2 g = vec2(p.x / cs.x + 0.5 * (1.0 - uBanner), p.y / cs.y), q = fract(g);
+  // Ties hold it at its edges; it bellies between them.
+  float belly = pow(sin(q.x * 3.14159) * sin(q.y * 3.14159), mix(0.75, 0.5, uBanner));
+  // No two sheets hang alike: each has its own slack.
+  belly *= 0.35 + 0.65 * h2(floor(g) + 9.0);
   float w = wind(p);
-  return belly * (clamp(w * 1.5, -0.42, 1.0) * 0.42 + 0.02 * sin(p.x * 2.7 + uT * 6.0 + p.y));
+  return belly * (clamp(w * 1.5, -0.42, 1.0) * mix(0.42, 1.7, uBanner) + mix(0.02, 0.08, uBanner) * sin(p.x * mix(2.7, 0.5, uBanner) + uT * mix(6.0, 2.2, uBanner) + p.y * 0.3));
 }
 // A tube between the lamp and the sheet casts a soft bar.
 float tubes(vec3 P, vec3 L) {
@@ -80,7 +84,7 @@ void main() {
   // How many pixels one bay covers; under about four, fine parts go to a mean.
   float px = fwidth(p.x) / ${f(BAY)};
   float fine = clamp(1.4 - px * 4.0, 0.0, 1.0);
-  float e = 0.12, h = sheet(p);
+  float e = mix(0.12, 0.6, uBanner), h = sheet(p);
   vec3 N = normalize(vec3((h - sheet(p + vec2(e, 0.0))) / e, (h - sheet(p + vec2(0.0, e))) / e, 1.0));
   // Far off, only the long waves tilt the sheet.
   N = normalize(mix(vec3(N.xy * 0.35, 1.0), N, fine));
@@ -124,9 +128,71 @@ void main() {
   // The tubes print through as faint lines where the sheet is sucked on.
   float fog = 0.93 * (1.0 - exp(-uFog * dist));
   c = mix(c, uFogC, fog * 0.92);
+  if (uBanner > 0.5) {
+    // The banner: a printed scrim, lit from the front by floods, top and bottom.
+    vec2 pg = vec2(p.x / uPanel.x, p.y / uPanel.y), pid = floor(pg), pq = fract(pg);
+    // Each panel is printed alone, so the print jumps a little at each seam.
+    vec2 uv = vec2(p.x / uSize.x + 0.5, p.y / uSize.y) + N.xy * 0.006 + (vec2(h2(pid + 2.0), h2(pid + 6.0)) - 0.5) * 0.004;
+    vec3 ink = texture2D(tLogo, uv).rgb * (0.9 - 0.25 * grime);
+    float fx = abs(fract(p.x / 15.3 + 0.5) - 0.5) * 15.3, top = uSize.y - p.y;
+    // Light from below shows each fold from underneath; light from the roof, from above.
+    float lo = 7.0 / (1.0 + p.y * p.y / 2600.0) * exp(-fx * fx / (24.0 + p.y * 1.6)) * max(dot(N, normalize(vec3(0.0, -0.78, 0.62))), 0.0);
+    float hi = 5.0 / (1.0 + top * top / 1800.0) * exp(-fx * fx / (24.0 + top * 1.6)) * max(dot(N, normalize(vec3(0.0, 0.78, 0.62))), 0.0);
+    vec3 front = vec3(0.86, 0.93, 1.0) * (lo + hi) * uFlood + outside * 1.4;
+    // The print is dull paint on mesh: it never burns out or blooms.
+    c = min(ink * front, vec3(0.42)) + through * uBack * (0.25 + 0.75 * ink);
+    // The panels are laced edge to edge; lamp light leaks through each seam.
+    vec2 edge = min(pq, 1.0 - pq) * uPanel;
+    float seamB = 1.0 - smoothstep(0.1, 0.32, min(edge.x, edge.y));
+    c = mix(c, c * 0.3 + through * uBack * 1.6, seamB * fine);
+    c = mix(c, uFogC, fog * 0.92);
+  }
   float a = 1.0 - smoothstep(uCloud, uCloud + 1100.0, vP.y);
   gl_FragColor = vec4(c, a);
 }`;
+
+// The print: a mark with no words, for a company that does not exist.
+// An eye in a broken ring, run through by a spike.
+function logo(keep, W, H) {
+  const cv = document.createElement('canvas'), w = 512, h = Math.round(512 * H / W);
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'), bone = '#85817a', oxide = '#5c2018';
+  const bg = g.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#202125'); bg.addColorStop(1, '#141518');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = oxide;
+  g.fillRect(0, 0, w, 26);
+  const cx = w / 2, cy = h * 0.33, R = 150;
+  // The ring is open at the bottom.
+  g.strokeStyle = bone; g.lineWidth = 34; g.lineCap = 'butt';
+  g.beginPath(); g.arc(cx, cy, R, Math.PI / 2 + 0.42, Math.PI / 2 - 0.42 + Math.PI * 2); g.stroke();
+  // The eye: two arcs that meet at each side.
+  g.lineWidth = 15;
+  g.beginPath(); g.moveTo(cx - 104, cy); g.quadraticCurveTo(cx, cy - 86, cx + 104, cy); g.quadraticCurveTo(cx, cy + 86, cx - 104, cy); g.closePath(); g.stroke();
+  // The spike runs down through the eye and out of the ring.
+  g.fillStyle = bg;
+  g.beginPath(); g.moveTo(cx - 40, cy - R - 60); g.lineTo(cx + 40, cy - R - 60); g.lineTo(cx + 8, cy + R * 2.9); g.lineTo(cx - 8, cy + R * 2.9); g.closePath(); g.fill();
+  g.fillStyle = bone;
+  g.beginPath(); g.moveTo(cx - 24, cy - R - 60); g.lineTo(cx + 24, cy - R - 60); g.lineTo(cx, cy + R * 2.9); g.closePath(); g.fill();
+  g.fillStyle = oxide;
+  g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.fill();
+  // Under the mark: three rules, then bars where a name would stand.
+  for (let i = 0; i < 3; i++) g.fillRect(70, h * 0.71 + i * 15, w - 140, 5);
+  g.fillStyle = bone;
+  let x = 86;
+  const r = (() => { let a = 77; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
+  while (x < w - 96) { const bw = 5 + Math.floor(r() * 4) * 7; g.fillRect(x, h * 0.76, bw, 70); x += bw + 8 + Math.floor(r() * 3) * 7; }
+  g.fillStyle = oxide;
+  g.fillRect(cx - 17, h * 0.88, 34, 34);
+  // Print bands: faint lines across the whole sheet.
+  g.fillStyle = 'rgba(0,0,0,0.05)';
+  for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 2);
+  const t = keep(new CanvasTexture(cv));
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
 
 /**
  * A tower wrapped in tarp on two faces.
@@ -142,17 +208,19 @@ export function makeFacade(U, keep, { wide: W = 92, deep: D = 44, tall: H = 236 
     uGust: { value: Array.from({ length: GUSTS }, () => new Vector4()) },
     uGustT: { value: Array.from({ length: GUSTS }, () => new Vector2()) },
     uT: { value: 0 }, uWind: { value: 1 }, uLamps: { value: 1 }, uFog: { value: 0.0011 }, uCloud: { value: 1300 },
+    uBack: { value: 0.25 }, uFlood: { value: 0.5 }, tLogo: { value: logo(keep, W, H) }, uPanel: { value: new Vector2(W / 8, H / 12) },
   };
   const face = (w, seed) => {
     const m = new Mesh(keep(new PlaneGeometry(w, H)), keep(new ShaderMaterial({
       vertexShader: VS, fragmentShader: FS, transparent: true,
-      uniforms: { ...shared, uSize: { value: new Vector2(w, H) }, uSeed: { value: seed } },
+      uniforms: { ...shared, uSize: { value: new Vector2(w, H) }, uSeed: { value: seed }, uBanner: { value: 0 } },
     })));
     m.frustumCulled = false;
     group.add(m);
     return m;
   };
-  face(W, 1.7).position.set(0, H / 2, D / 2 + 1.3);
+  const front = face(W, 1.7);
+  front.position.set(0, H / 2, D / 2 + 1.3);
   const side = face(D, 5.1);
   side.rotation.y = Math.PI / 2;
   side.position.set(W / 2 + 1.3, H / 2, 0);
@@ -184,5 +252,8 @@ export function makeFacade(U, keep, { wide: W = 92, deep: D = 44, tall: H = 236 
       else shared.uGustT.value[i].set(0, 0);
     }
   }
-  return { group, u: shared, gust, update, wide: W, tall: H, get busy() { return live.length > 0; } };
+  /** The front face as a printed banner, or as site sheeting. */
+  const banner = on => { front.material.uniforms.uBanner.value = on ? 1 : 0; };
+  banner(true);
+  return { group, u: shared, gust, update, banner, wide: W, tall: H, get busy() { return live.length > 0; } };
 }

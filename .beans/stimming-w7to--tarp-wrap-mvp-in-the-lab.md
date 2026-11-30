@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T06:58:30Z
+updated_at: 2026-11-30T07:03:00Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -107,3 +107,8 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [ ] Tom: judge the huge facade live (the bay grid still reads a little regular)
 - [ ] The tarp close up (shader, cloth detail)
 - [ ] The same shader as the distant LOD for wrapped buildings in the far city
+
+- [x] Banner (Tom, 2026-11-30: "a HUGE TARP WRAP (with an evil corporate logo on it) -- the panels would be much larger -- and not always necessarily backlit"): the tower's front face is a front-lit printed scrim in great panels, with a wordless mark; the side face keeps the site sheeting
+- [ ] Tom: verdict on the banner and the mark
+
+- [x] The mark is dull grey paint, capped so it never blooms; floods at half (Tom, 2026-11-30: "make the white logo not glow maybe -- little less gaudy")

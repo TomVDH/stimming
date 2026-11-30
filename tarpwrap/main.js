@@ -43,7 +43,7 @@ const LOOK = {
   lamps: 1, street: 1, mirror: 1,
   sky: 1, cloud: 1,
   cityFar: 1, cityTall: 1, cityTurn: 0, cityHaze: 1, cityCloud: 1300, cityLamps: 1, cityWin: 1, cityWrap: 1,
-  big: true, bigLamps: 1,
+  big: true, bigBanner: true, bigFlood: 0.5, bigBack: 0.25, bigLamps: 1,
   expo: 1, bloom: 0.35,
 };
 // The crane shot: seconds held low and at rest; LOOK holds the travel and the top hold.
@@ -102,6 +102,9 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('cityWin', 'Windows', 0, 4, 0.01),
     lookRow('cityWrap', 'Wrapped floors', 0, 4, 0.01),
     { id: 'big', label: 'Wrapped tower', type: 'toggle', value: LOOK.big, persist: true, group: 'Huge facade', onToggle: on => { LOOK.big = on; wake(); } },
+    { id: 'bigBanner', label: 'Banner on its front', type: 'toggle', value: LOOK.bigBanner, persist: true, onToggle: on => { LOOK.bigBanner = on; wake(); } },
+    lookRow('bigFlood', 'Banner floods', 0, 4, 0.01),
+    lookRow('bigBack', 'Banner backlight', 0, 2, 0.01),
     lookRow('bigLamps', 'Its lamps', 0, 4, 0.01),
     lookRow('expo', 'Exposure', 0.3, 3, 0.01, 'Post'),
     lookRow('bloom', 'Bloom', 0, 1.5, 0.01),
@@ -637,6 +640,9 @@ function render() {
   big.group.visible = LOOK.big;
   big.update(clock, LOOK.wind);
   big.u.uLamps.value = LOOK.bigLamps;
+  big.banner(LOOK.bigBanner);
+  big.u.uFlood.value = LOOK.bigFlood;
+  big.u.uBack.value = LOOK.bigBack;
   big.u.uFog.value = 0.0011 * LOOK.cityHaze;
   big.u.uCloud.value = LOOK.cityCloud;
   city.update(clock);
