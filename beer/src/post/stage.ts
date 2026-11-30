@@ -1,12 +1,24 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // The custom render: the room and the table sharp, blurred, mixed by depth, then the grade.
 // The same passes as StagePass in beer/index.html at c1e9e727.
-import { Fn, vec2, vec3, vec4, uv, uniform, texture, fract, sin, dot, float, normalize, abs, smoothstep, select, mix, screenCoordinate } from 'three/tsl';
-import { HalfFloatType, Matrix4, MeshBasicNodeMaterial, QuadMesh, RenderTarget, Scene, Vector2, Vector3, type WebGPURenderer, type PerspectiveCamera, type Texture } from 'three/webgpu';
+import { Fn, vec2, vec3, vec4, uv, uniform, texture, fract, sin, dot, float, normalize, abs, smoothstep, select, mix, screenCoordinate, positionGeometry } from 'three/tsl';
+import { HalfFloatType, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, QuadMesh, RenderTarget, Scene, Vector2, Vector3, type WebGPURenderer, type PerspectiveCamera, type Texture } from 'three/webgpu';
+import type { Trace } from '../scene/trace.ts';
 import { backdropRay } from '../shaders/room.ts';
 import { gradeNode } from './grade.ts';
 
-const rt = (depthBuffer = false) => new RenderTarget(4, 4, { type: HalfFloatType, depthBuffer });
+const rt = (depthBuffer = false, samples = 0) => new RenderTarget(4, 4, { type: HalfFloatType, depthBuffer, samples });
+// A picture drawn as the first thing in a scene: the glass's transmission sees it as the backdrop.
+// The plane's uv runs up the screen; the quad passes' uv runs down.
+function backdropQuad(src: Texture) {
+  const m = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+  m.vertexNode = vec4(positionGeometry.xy, 0, 1);
+  m.colorNode = texture(src, vec2(uv().x, uv().y.oneMinus()));
+  const q = new Mesh(new PlaneGeometry(2, 2), m);
+  q.frustumCulled = false;
+  q.renderOrder = -10;
+  return q;
+}
 // The quad's uv runs down the screen; GL's clip space runs up.
 const ndc = () => vec2(uv().x.mul(2).sub(1), float(1).sub(uv().y.mul(2)));
 
@@ -27,10 +39,16 @@ function blurMaterial(src: Texture, stepU) {
   return m;
 }
 
-export function createStage(renderer: WebGPURenderer) {
+export function createStage(renderer: WebGPURenderer, trace: Trace) {
   // sharp: the room as drawn; across: the half-way blur; blur: the soft room; behind: the room as seen.
   const sharp = rt(true), across = rt(), blur = rt(), behind = rt();
-  const back = new Scene();
+  // Four samples smooth the edges of the glass, the bottle and the jet.
+  // mid: the inside of the glass over the room; top: the glass over that.
+  const midRT = rt(true, 4), topRT = rt(true, 4);
+  const back = new Scene(), mid = new Scene(), top = new Scene();
+  const showBehind = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+  showBehind.colorNode = texture(behind.texture, uv());
+  top.add(backdropQuad(midRT.texture));
   const cam = { pos: uniform(new Vector3()), r: uniform(new Vector3()), u: uniform(new Vector3()), f: uniform(new Vector3()), tan: uniform(new Vector2(1, 1)) };
   const roomMat = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
   roomMat.colorNode = Fn(() => {
@@ -56,16 +74,18 @@ export function createStage(renderer: WebGPURenderer) {
     return vec4(mix(texture(sharp.texture, uv()).rgb, texture(blur.texture, uv()).rgb, coc), 1);
   })();
   const finalMat = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
-  finalMat.colorNode = gradeNode(behind.texture);
+  finalMat.colorNode = gradeNode(topRT.texture);
   const quad = new QuadMesh();
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); quad.render(renderer); };
   let roomDpr = 1;
   return {
-    back, behind, blur, cam,
+    back, mid, top, behind, blur, cam,
     resize(w: number, h: number, dpr: number) {
       // The room is mostly blurred: it draws at a ratio of 1.25 at most.
       roomDpr = Math.min(dpr, 1.25);
       for (const t of [sharp, across, blur, behind]) t.setSize(Math.round(w * roomDpr), Math.round(h * roomDpr));
+      for (const t of [midRT, topRT]) t.setSize(Math.round(w * dpr), Math.round(h * dpr));
+      trace.resize(Math.round(w * dpr), Math.round(h * dpr));
     },
     // The camera in the glass frame; g2w turns it into the room.
     // w2g places the table plane in the glass frame.
@@ -96,11 +116,24 @@ export function createStage(renderer: WebGPURenderer) {
       pass(blurB, blur);
       // Depth of field: the sharp and the blurred room, mixed by table depth.
       pass(dofMat, behind);
+      // The middle: the room as seen, then what is inside the glass.
+      renderer.setRenderTarget(midRT);
+      renderer.clear();
+      pass(showBehind, midRT);
+      renderer.render(mid, camera);
+      // The wall trace, then the glass over the middle.
+      trace.render(camera);
+      renderer.setRenderTarget(topRT);
+      renderer.clear();
+      renderer.render(top, camera);
       pass(finalMat, null);
     },
-    async compile(camera: PerspectiveCamera) {
-      for (const m of [roomMat, blurA, blurB, dofMat, finalMat]) { quad.material = m; await renderer.compileAsync(quad, quad.camera); }
-      await renderer.compileAsync(back, camera);
+    // time(name, job) runs one compile; ?compile logs each one's time.
+    async compile(camera: PerspectiveCamera, time: (name: string, job: () => Promise<unknown>) => Promise<void>) {
+      const named: [string, MeshBasicNodeMaterial][] = [['room', roomMat], ['blur', blurA], ['blur 2', blurB], ['depth of field', dofMat], ['middle', showBehind], ['grade', finalMat]];
+      for (const [name, m] of named) { quad.material = m; await time(name, () => renderer.compileAsync(quad, quad.camera)); }
+      await time('wall trace', () => trace.compile(camera));
+      for (const [name, sc] of [['back scene', back], ['middle scene', mid], ['top scene', top]] as const) await time(name, () => renderer.compileAsync(sc, camera));
     },
   };
 }

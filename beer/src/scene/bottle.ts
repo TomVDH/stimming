@@ -1,7 +1,7 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // The bottle: brown glass lit from behind, the beer inside, the labels, the painted cap.
 // The same as BOTTLE_FS in beer/room.js and the bottle in beer/index.html at c1e9e727.
-import { Fn, If, vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, normalWorld, cameraPosition, normalize, dot, max, pow, step, fract, reflect, mix } from 'three/tsl';
+import { Fn, If, vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, normalWorldGeometry, cameraPosition, normalize, dot, max, pow, step, fract, reflect, mix } from 'three/tsl';
 import { CanvasTexture, DoubleSide, LatheGeometry, Mesh, MeshBasicNodeMaterial, NoColorSpace, Vector2, Vector3, Vector4 } from 'three/webgpu';
 import { room, lampAt, studio, toW, KEY_DIR } from '../shaders/room.ts';
 import { labCanvas } from './label.ts';
@@ -21,7 +21,7 @@ export function createBottle() {
   m.colorNode = Fn(() => {
     const vW = positionWorld;
     // The geometry's normal, not turned for the back face, as in the GLSL.
-    const n = normalize(normalWorld), v = normalize(cameraPosition.sub(vW));
+    const n = normalWorldGeometry, v = normalize(cameraPosition.sub(vW));
     const y = uv().y.mul(u.bh), uu = fract(uv().x.add(0.5));
     const nv = max(dot(n, v), 0);
     const F = pow(float(1).sub(nv), 5).mul(0.96).add(0.04);

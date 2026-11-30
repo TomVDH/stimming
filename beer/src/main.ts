@@ -17,6 +17,9 @@ import { createTable, loadWood } from './scene/table.ts';
 import { addLights, buildEnv } from './scene/lights.ts';
 import { createBottle } from './scene/bottle.ts';
 import { drawLabel, type LabelBeer } from './scene/label.ts';
+import { createTrace, trace } from './scene/trace.ts';
+import { buildBarEnv, farWallMaterial, footGeometry, glassMaterials, hullGeometry, shellGeometry } from './scene/glass.ts';
+import { BufferGeometry, Mesh } from 'three/webgpu';
 
 type BeerRow = (typeof ALL_BEERS)[number];
 const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
@@ -62,6 +65,9 @@ const canvas = document.createElement('canvas');
 stage.prepend(canvas);
 const glass = new Vessel(GMAX), bottleV = new Vessel(BMAX);
 const bottle = createBottle();
+// The glass: the bowl's shell and the solid foot on top, the far wall inside.
+const glassMesh = new Mesh(new BufferGeometry()), glassFoot = new Mesh(new BufferGeometry()), glassBack = new Mesh(new BufferGeometry(), farWallMaterial());
+for (const m of [glassMesh, glassFoot, glassBack]) m.frustumCulled = false;
 // The bottle at rest: upright on the bar, right of the glass and a little behind it.
 const rest = { x: 11.5, z: -6 };
 const bot = { pos: new Vector3(), vol: 0, cap: 330, Lw: -99 };
@@ -71,6 +77,13 @@ function setBeer(id: string) {
   const G = glassFor(beer.id, beer.glass as unknown as GlassSizes);
   glass.load(vesselProfile(G.outline, GMAX, G.ybot, () => G.wall));
   loadProfile(glass);
+  trace.gh.value = glass.h;
+  trace.gyb.value = glass.ybot;
+  for (const m of [glassMesh, glassFoot, glassBack]) m.geometry.dispose();
+  glassMesh.geometry = shellGeometry(G.outline, glass);
+  glassFoot.geometry = footGeometry(G.outline, glass);
+  glassBack.geometry = hullGeometry(G.outline, glass);
+  traceView?.sync(glassMesh, glassFoot);
   const Bs = beer.bottle as unknown as BottleSizes & { kind: string; lab?: number[]; glass: string; paint: string | null; cap: string | null; cl: number };
   const outline = Bs.outline ?? bottleFromSizes(Bs);
   bottleV.load(vesselProfile(outline, BMAX, Bs.kind === 'champ' ? 1.8 : 0.6, ro => (ro < 1.7 ? 0.42 : 0.3)));
@@ -144,6 +157,7 @@ function frameCamera(w: number, h: number) {
 
 /* ---------- renderer ---------- */
 let renderer: WebGPURenderer, view: ReturnType<typeof createStage>, table: ReturnType<typeof createTable>;
+let traceView: ReturnType<typeof createTrace> | null = null;
 let dpr = 1;
 function resize() {
   const rc = stage.getBoundingClientRect();
@@ -214,13 +228,27 @@ async function boot() {
   renderer.autoClear = false;
   renderer.toneMapping = NoToneMapping;
   renderer.outputColorSpace = LinearSRGBColorSpace;
-  view = createStage(renderer);
+  traceView = createTrace(renderer);
+  view = createStage(renderer, traceView);
+  const gm = glassMaterials(buildBarEnv(renderer), traceView.front.texture, traceView.back.texture);
+  glassMesh.material = gm.shell;
+  glassFoot.material = gm.solid;
+  traceView.use(glassMesh, glassFoot);
+  view.mid.add(glassBack);
+  view.top.add(glassFoot, glassMesh);
+  addLights(view.top);
   const wood = await woodLoad;
   table = createTable(wood, buildEnv(renderer));
   view.back.add(table.mesh, bottle.mesh);
   addLights(view.back);
   resize();
-  await view.compile(camera);
+  // ?compile logs the time each program takes to build, for the Windows check.
+  const log = new URLSearchParams(location.search).has('compile');
+  const times: Record<string, number> = {};
+  if (log) Object.assign(window, { __beerTimes: times });
+  const time = async (name: string, job: () => Promise<unknown>) => { const t0 = performance.now(); times[name] = -1; await job(); times[name] = Math.round(performance.now() - t0); };
+  await view.compile(camera, time);
+  if (log) console.info('beer compile (ms)', (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2', JSON.stringify(times), 'boot', Math.round(performance.now()));
   render();
   canvas.classList.add('on');
   ready = true;
@@ -231,6 +259,8 @@ async function boot() {
   onQuality(() => { resize(); render(); });
   whenVisible(stage, (on: boolean) => { visible = on; if (on) wake(); });
   wake();
+  // A console hook for checks, as the cauldron's __cauldron.
+  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, view, render, camera } });
 }
 try {
   await boot();

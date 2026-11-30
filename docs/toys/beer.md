@@ -80,3 +80,19 @@ Refactor (2026-11-28), before and after sheets: r15 rim shell; r16 print and lac
 - Not checked since the refactor: frame time (the table above is from before it), reduced motion, 812 x 375, idle sleep, beers other than Duvel, the gold rim band, the late runs on the wet glass.
 - The glass tilt is capped at 28°; the ritual angle is 45°. For Tom.
 - `beer/tracer.html`, the old ray tracer, is linked from nowhere. Delete it on Tom's word.
+
+## TypeScript build (`stimming-gew1`)
+
+Beer pour is ported to TypeScript and three.js 0.186.1, so it runs on Windows and other platforms (Tom, 2026-11-29). Plan: `docs/plans/beer-ts.md`.
+
+| | |
+|---|---|
+| Page | `beer/next.html` (`noindex`); `beer/index.html` stays until Tom swaps them |
+| Source | TypeScript in `beer/src/`, built to `beer/dist/main.js` |
+| Backend | WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`); `?gl` and `?gpu` force one |
+| Has | The room, its blur and depth of field, the grade (no bloom yet); the oak table; the bottle at rest with its labels; the glass (shell, foot, far wall) on three's physical node material |
+| Not yet | Bloom, prints and lacing, wet glass, the beer, head, fizz, stream, plume, the pour and every gesture, sound, info, Dev rows |
+
+The glass's real wall is its own pass (`scene/trace.ts`): it draws the shell and the foot into two float targets (front faces, back faces) with the traced exit point and the length inside the glass. The glass material reads one texel; it has no loops. The loop ends are uniforms, so a compiler cannot unroll them. Three's refraction step is replaced in a subclass of its physical lighting model (`scene/glass.ts`).
+
+Checks: `?compile` logs each program's build time (`console.info`, and `window.__beerTimes`). `window.__beer` holds the renderer, the trace uniforms and the glass meshes. The WebGL2 backend waits for compiles on `requestAnimationFrame`, so a hidden tab stalls it: time it in a visible tab.
