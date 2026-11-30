@@ -6,7 +6,7 @@
 // The visitor's reduced motion choice applies before the menu reads motion.
 import { motionToggle } from '../motion.js';
 import { TRI_VS, program, linked, tri, target, free, bind, onContextLoss } from '../gl.js';
-import { injectSprite, flagsHTML, techHTML, glyph, inkOf } from '../access.js';
+import { injectSprite, flagsHTML, glyph, inkOf } from '../access.js';
 import { shotIcon } from '../series/shots.js';
 
 const SIZE = 12;
@@ -1223,7 +1223,6 @@ async function boot() {
         <div class="sm-dial-mid" id="sm-dial-mid">
           <div class="sm-dial-frost" aria-hidden="true"></div>
           <div class="sm-copy" id="sm-copy">
-            <div class="sm-dial-tech" id="sm-dial-tech"></div>
             <div class="sm-title-box"><h1 class="sm-title" id="sm-title"></h1></div>
             <p class="sm-motto" id="sm-motto"></p>
             <div class="sm-acc" id="sm-acc"></div>
@@ -1279,7 +1278,6 @@ async function boot() {
   const handNeedle = /** @type {HTMLElement} */ (document.getElementById('sm-hand'));
   const deckEl = /** @type {HTMLElement} */ (document.getElementById('sm-deck'));
   const rerollWrap = /** @type {HTMLElement} */ (document.getElementById('sm-reroll-wrap'));
-  const dialTechEl = /** @type {HTMLElement} */ (document.getElementById('sm-dial-tech'));
   const titleBoxEl = /** @type {HTMLElement} */ (app.querySelector('.sm-title-box'));
   const titleEl = /** @type {HTMLElement} */ (document.getElementById('sm-title'));
   const mottoEl = /** @type {HTMLElement} */ (document.getElementById('sm-motto'));
@@ -1523,7 +1521,6 @@ async function boot() {
       const fl = flagsHTML(toy.access);
       accEl.innerHTML = (fl ? `<div class="sm-acc-flags">${fl}</div>` : '')
         + (toy.sound ? `<span class="acc-i acc-snd${immediate ? '' : ' is-flash'}">${glyph('sound')}<b>Best with sound</b></span>` : '');
-      dialTechEl.innerHTML = techHTML(toy.tech);
       openLink.href = rootUrl(toy.href);
       const stillUrl = rootUrl(`shared/stills/${toy.id}.webp`);
       const loopUrl = LOOPS.has(toy.id) ? rootUrl(`shared/loops/${toy.id}.mp4`) : null;

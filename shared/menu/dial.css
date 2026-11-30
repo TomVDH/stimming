@@ -556,34 +556,6 @@
 .sm-app[data-standby] .sm-copy .sm-gate { pointer-events: none; }
 .sm-app[data-standby] .sm-dial-frost { opacity: 0; visibility: hidden; transition: opacity 0.65s ease, visibility 0s linear 0.65s; }
 .sm-app[data-standby] .sm-hand { opacity: 0; }
-.sm-dial-tech {
-  flex: none;
-  height: 1.65em;
-  min-height: 1.65em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: clamp(4px, 0.85cqw, 7px);
-  font: 700 clamp(8px, 1.08cqw, 9.5px)/1 var(--slab);
-  color: oklch(0.92 0.01 275);
-  opacity: 0.42;
-}
-.sm-dial-tech .tags { display: inline-flex; flex-wrap: nowrap; justify-content: center; gap: 3px; white-space: nowrap; }
-.sm-dial-tech .tag {
-  display: inline-flex;
-  align-items: center;
-  height: 1.65em;
-  padding: 0 0.45em;
-  border: 1px solid oklch(0.95 0.008 275 / 0.55);
-  border-radius: 2.5px;
-  font: 700 0.85em/1 var(--slab);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  background: transparent;
-}
-.sm-dial-tech .tag.now { background: oklch(0.92 0.008 275 / 0.85); border-color: transparent; color: var(--bg); }
-.sm-dial-tech .tag.off { opacity: 0.55; text-decoration: line-through; }
-
 .sm-title-box { height: auto; width: 100%; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: visible; }
 .sm-title {
   margin: 0;
