@@ -81,7 +81,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 38 | `launch` | Scene | | `detail()`; `bloomPass` waits | |
 | 39 | `frietkot` | Scene | | `detail()`; `bloomPass` waits | |
 | 40 | `railgun` | Scene | | `bloomPass` waits | |
-| 41 | `trainride` | Scene | | `detail()`; `pointer.js` waits | |
+| 41 | `trainride` | Scene | | `detail()`; `pointer.js` waits | TypeScript in `src/` since 2026-11-29 (`stimming-izlx`) |
 | 42 | `foghorn` | Environment | | `daytime.js` | Type check done (the pilot). Reference port for `daytime.js` (2026-11-16, `stimming-5dol`) |
 
 No. 14 is free. The module names come from the rows in [modularize.md](modularize.md) that name each toy. A toy's own chat checks its row before it starts.

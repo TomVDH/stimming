@@ -22,7 +22,7 @@
 
 | Part | Size | Loads |
 |---|---|---|
-| `index.html` | 0.37 MB | Always |
+| `index.html`, `dist/main.js` | 0.01 MB, 0.40 MB | Always |
 | Maps: `woods.png`, `sat-far.webp`, `fields.png`, `route.png`, `sat-near.webp`, `near.png`, `roads.png`, `shore.png` | 5.66 MB | Always |
 | Data: `buildings.bin`, `paths.bin`, `line.json`, `route.json`, `tunnels.json`, `annex.json` | 0.15 MB | Always |
 | `sound/*.mp3`, eight clips, the horn among them | 1.40 MB | Only when sound is on |
@@ -50,19 +50,46 @@ To write.
 
 ## Renderer and libraries
 
-To write.
+- Stack type: Scene. three.js 0.170 on WebGL2, from the importmap.
+- three.js addons: `EffectComposer`, `Pass`, `FullScreenQuad`, `ShaderPass`, `OutputPass`.
+- Strict TypeScript in `src/`, bundled by esbuild to `dist/main.js` (`tools/build.mjs`). The module map: `src/README.md`.
 
 ## Shared modules
 
-To write.
+| Module | Use |
+|---|---|
+| `stim.js` | The shell, staged loading, visibility, reduced motion, quality, pixel ratio, the audio kit |
+| `intro.js` | The intro |
+| `glassrain.js` | Drops and runs on the pane |
+| `water.js` | The lake surface |
+| `bokeh.js` | The fogged pane's bokeh |
 
 ## Files
 
-To write.
+| File | Role |
+|---|---|
+| `index.html` | The page: markup, styles, the importmap, and the bundle `dist/main.js` |
+| `src/` | The TypeScript source, 42 modules in load order: `src/README.md` |
+| `tsconfig.json` | Strict type check for `src/` |
+| `route.json`, `route.png` | The line, the stations, the places; heights, lakes and towns |
+| `near.png`, `shore.png`, `roads.png`, `fields.png`, `woods.png` | Fine heights, shore distance, roads, parcels, woods beside the line |
+| `sat-near.webp`, `sat-far.webp` | The aerial photo, near and far |
+| `buildings.bin`, `paths.bin`, `line.json`, `tunnels.json` | OSM houses, car paths, bridges and curvature, tunnels |
+| `annex.json` | The annex text and credits |
+| `sound/*.mp3` | The cabin recording, the pass-by, the horn |
+| `tools/` | The bake; never loaded |
+| `dev/` | QA stills and plans; never loaded |
 
 ## Render pipeline
 
-To write.
+| Pass | Target | Does |
+|---|---|---|
+| Outside | `outRT`, half float, 4x MSAA, colour only | The valley, the line, stations, life and rain in the air |
+| Bokeh | `ds4RT`, `ds8RT`, `bokRT` | Only while the pane holds fog: the outside at a quarter and an eighth, gathered into discs |
+| Cabin reflection | A cube target | Baked again when day and night move on |
+| Scene pass | Its own 4x MSAA target | The window, its frame and the glass shader, which samples the outside |
+| Glow | Quarter size | A bright pass, blurred twice, added back |
+| Grade, output | Plain composer targets | Tint, vignette, grain; ACES and sRGB |
 
 ## Sound
 

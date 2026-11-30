@@ -1,0 +1,47 @@
+---
+# stimming-qvct
+title: 'Toy: second train ride, Schiphol to Brussel Zuid'
+status: todo
+type: feature
+created_at: 2026-11-30T02:19:08Z
+updated_at: 2026-11-30T02:19:08Z
+---
+
+Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
+
+Stack type: Scene. Working id `benelux`; Tom picks the name (no brand names).
+
+Tom, 2026-11-29: "We should get the same package of land data we got for swiss -- let's try open sources or sources open to the public."
+
+## The land data package
+
+Survey of 2026-11-29: each endpoint answered a capabilities or sample request. "Unverified" items need a check at download time.
+
+| Layer | Swiss bake | NL | Flanders | Brussels |
+|---|---|---|---|---|
+| Rail, stations, roads, buildings, water, names | OSM (Overpass) | OSM | OSM | OSM |
+| Heights | swissALTI3D + Terrarium z13 | AHN4 DTM 0.5 m, PDOK WCS `service.pdok.nl/rws/ahn/wcs/v1_0` (`dtm_05m`), CC0 | DHMV II DTM 1 m, WCS `geo.api.vlaanderen.be/DHMV/wcs` (`DHMVII_DTM_1m`), Modellicentie gratis hergebruik | DHMV II covers Brussels; UrbIS DTM 2019 (CC0) as a check |
+| Aerial photo | SWISSIMAGE | PDOK Luchtfoto `Actueel_ortho25` or one fixed year, WMTS `service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0`, CC BY 4.0 | Summer mosaic `OMZRGB24VL`, `geo.api.vlaanderen.be/OMZ/wms` (the "meest recent" mosaic is winter, leaf-off) | UrbIS `Ortho2024Eo` (Sept 2024, CC0) if OMZ does not cover Brussels |
+| Fields | BLW parcels | BRP Gewaspercelen, OGC API `api.pdok.nl/rvo/gewaspercelen/ogc/v1`, CC0 | Landbouwgebruikspercelen, OGC API `geo.api.vlaanderen.be/Landbgebrperc/ogc/features/v1`, Modellicentie | none (little farmland) |
+| Woods | BAFU NFI | TOP10NL `terrein_vlak` forest classes (Kadaster, CC BY 4.0, unverified) or ESA WorldCover | Groenkaart 2024 / Boswijzer 2024, WCS `geo.api.vlaanderen.be/ANB/wcs` | ESA WorldCover 2021 tree class (CC BY 4.0) |
+| Buildings with heights (extra) | none | 3DBAG (CC BY 4.0, unverified) | footprints only (GRB) | footprints only (UrbIS) |
+
+Traps:
+- TAW (Belgium) sits about 2.3 m below NAP (unverified): correct the heights at the border, or the join steps.
+- AHN has NoData holes at water and buildings: fill them.
+- Leaf-on on both sides: PDOK summer flight and the Flemish summer series, never the Flemish winter mosaic.
+- EOX Sentinel-2 cloudless after 2016 is CC BY-NC-SA: do not use it on the public site.
+- The per-year Flemish parcel host `geoservices.landbouwvlaanderen.be` did not answer; the `geo.api.vlaanderen.be` collection did.
+
+Credits this set needs: OpenStreetMap contributors; AHN; Beeldmateriaal Nederland; RVO BRP; "Bron: Digitaal Vlaanderen"; "Bron: Agentschap Landbouw en Zeevisserij"; "Bron: ANB" if used; UrbIS if used; ESA WorldCover if used; Kadaster if TOP10NL is used.
+
+## Checklist
+
+- [ ] Phase 2 first: route-neutral bake tools in trainride/tools (proved by a Zürich re-bake)
+- [ ] Tom's yes on the source list before any download
+- [ ] Fetch the corridor: OSM, heights, aerial, fields, woods; licence checked at download
+- [ ] Bake the whole line at coarser map detail; size per file reported before the first commit
+- [ ] Route pack: stations, stops, start, stretches (polder, rivers, Kempen, city)
+- [ ] Page and src/main.ts on the engine; toys.json Lab entry; CREDITS.md rows
+- [ ] docs/toys/benelux.md
+- [ ] Tom rides it live
