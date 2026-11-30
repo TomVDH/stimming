@@ -70,15 +70,15 @@ const tune = {
   gasBlur: 1, gasK: 1, occK: 1, exSmoke: 1, exHeat: 1, speedK: 1,
   expo: 1, bloom: 1, grain: 1,
   reach: 3, feather: 0.5, fSwirl: 1, fLift: 1, fCool: 1, fDrag: 1, fJet: 1, fHeat: 1,
-  sLife: 1, sDark: 1, sGlow: 1, viewHeat: false,
-  // The bench's exhaust rows, at the look Tom approved on 2026-11-30.
-  xLen: V.len, xR: V.r, xSpread: 0, xFeather: 0.45, xBright: 1, xDia: 5, xTurb: 0.5, xSpeed: 3,
+  sLife: 1.5, sDark: 1, sGlow: 1, viewHeat: false,
+  // The bench's exhaust rows, at Tom's bench values (2026-11-30: "lab defaults").
+  xLen: V.len, xR: veh === 'carry' ? V.r : 0.8, xSpread: 0, xFeather: 0.45, xBright: 1, xDia: 5, xTurb: 0.5, xSpeed: 3,
   xSoot: 2.45, xSSpeed: 1, xLit: 1,
   // The first exhaust, the drawn plume, blended over the fluid flame.
   xRibbon: 0.5,
 };
 // The carryall's thrusters are filthy: more soot, darker, longer lived.
-if (veh === 'carry') Object.assign(tune, { xSoot: 4, sDark: 1.33, sLife: 1.6, xTurb: 0.8 });
+if (veh === 'carry') Object.assign(tune, { xSoot: 4, sDark: 1.33, sLife: 2.4, xTurb: 0.8 });
 const slider = (id, group, label, min, max, step) => ({
   type: 'slider', id, group, label, min, max, step, value: tune[id],
   onInput: v => { tune[id] = v; applyTune(); touch(); },
@@ -149,7 +149,8 @@ const ui = initPage({ id: ID, bar: {
 // The Dev panel shows only with ?dev; stored values replace the defaults.
 // A new key: values stored for the old exhaust recipe do not fit this one.
 // Each vehicle keeps its own values.
-Object.assign(tune, devPanel(DEV_ROWS, { key: veh === 'carry' ? 'dev2c' : 'dev2' }));
+// A new key, so the new defaults show over values stored before.
+Object.assign(tune, devPanel(DEV_ROWS, { key: veh === 'carry' ? 'dev3c' : 'dev3' }));
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ']), sleepMs: 1500 });
 const snd = jetSound(kit);
@@ -401,7 +402,8 @@ function applyTune() {
   // Soot: Fire's smoke in the exhaust gas, pale steam toward black.
   const sd = Math.min(1, 0.75 * tune.sDark);
   gasF.u.smokeTint.value.setRGB(0.9 + (0.05 - 0.9) * sd, 0.86 + (0.045 - 0.86) * sd, 0.8 + (0.04 - 0.8) * sd);
-  gasF.u.dissipation.value = 0.73 / tune.sLife;
+  // The same lifetime scale as the bench.
+  gasF.u.dissipation.value = 1.1 / tune.sLife;
   gasF.u.glowGain.value = tune.sGlow;
   // Thick soot darkens what lies behind it, as Fire's shadow pass does.
   gasF.u.occFloor.value = 1; gasF.u.occMin.value = 0.06; gasF.u.occGain.value = 7 * tune.sDark;

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-30T08:27:20Z
+updated_at: 2026-11-30T09:18:14Z
 parent: stimming-oh7b
 ---
 
@@ -105,3 +105,5 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 - [x] Second vehicle: a huge carryall with four big, filthy thrusters; Vehicle (V) on the Bar; four jet slots through gas, apron and lamps (Tom, 2026-11-30: "add new vehicle -- huge carryall with 4 filthy and big thrusters"). Tom's verdict is open.
 
 - [x] The first exhaust, the drawn plume ribbon, blended over the fluid flame; Dev: First plume (Tom, 2026-11-30: "can we get our very first jet exhaust effect in here too? can we blend that with what we currently have")
+
+- [x] The toy's Dev defaults are Tom's bench values (Tom, 2026-11-30: "lab defaults")
