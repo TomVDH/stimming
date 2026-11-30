@@ -461,7 +461,7 @@ export function placeBlock(root) {
     if (!probe) { probe = Object.assign(document.createElement('i'), { className: 'intro-probe' }); root.append(probe); }
     const origin = probe.offsetHeight;
     // The foot: the highest of the tech tags, the loader, the foot's lines and the number.
-    const foots = [...root.querySelectorAll('.intro-tech, .intro-loader, .intro-foot .intro-tag, .intro-foot .intro-num, .intro > .intro-num')]
+    const foots = [...root.querySelectorAll('.intro-tech, .intro-stage, .intro-loader, .intro-foot .intro-tag, .intro-foot .intro-num, .intro > .intro-num')]
       .map(el => el.getBoundingClientRect()).filter(r => r.height > 0).map(r => r.top - R.top);
     const floor = Math.min(H, ...foots) - gap, ceil = 0.06 * H;
     text.style.removeProperty('--copy-k');
@@ -581,6 +581,12 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     if (tech) root.append(Object.assign(document.createElement('div'), { className: 'intro-tech', innerHTML: tech }));
     loader = Object.assign(document.createElement('div'), { className: 'intro-loader' });
     root.append(loader);
+  }
+  // The stage line: alpha, beta or concept, over the loader at the foot's centre (Tom, 2026-11-30).
+  if (info?.stage) {
+    root.append(Object.assign(document.createElement('div'), { className: 'intro-stage', textContent: String(info.stage) }));
+  }
+  if (access && info) {
     // The intro is hidden from screen readers; the flags stay on the page for them.
     const said = flagsText(info.access);
     if (said && !document.getElementById('intro-access')) document.body.append(Object.assign(document.createElement('p'), { id: 'intro-access', className: 'intro-sr', textContent: `This toy has: ${said}.` }));
