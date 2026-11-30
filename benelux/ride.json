@@ -85,5 +85,6 @@
       "sncb"
     ]
   ],
-  "train": "ns"
+  "train": "ns",
+  "piers": true
 }

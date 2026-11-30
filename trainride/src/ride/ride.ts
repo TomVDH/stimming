@@ -17,7 +17,7 @@ import { LAMPS, lampAttrs, lampK, lampX, parapet } from '../line/train.ts';
 import { CAN, HALF_HALT, HALT_W, PL, apron, clocks, fence, haltParts, house, openParts, platform, slabHalf } from '../station/platform.ts';
 import { bed } from '../line/bed.ts';
 import { TUNS, mounds, portals, tube, tunNear } from '../line/tunnels.ts';
-import { LINE, brSpans, bridges, curveAt, ovGeo, ovSpans, overs } from '../line/bridges.ts';
+import { LINE, brSpans, bridges, curveAt, ovGeo, ovSpans, overs, pierXs } from '../line/bridges.ts';
 import { LIVERIES, oppMesh } from '../trains/sides.ts';
 import { hall, yard } from '../station/hall.ts';
 import { shed } from '../station/shed.ts';
@@ -81,6 +81,8 @@ export interface LineInfo {
 const START = ROUTE.ride.start;
 const FROM = qs.has('from') && Number.isFinite(+qs.get('from')!) ? +qs.get('from')! * 1000 : null;
 export let time = 0, camX = qs.has('x') ? +qs.get('x')! : FROM ?? START, speed = qs.has('x') ? 0 : 27, target = 27;
+// The span start each bridge's piers stand under, and a matrix to place them.
+const pierAt = [NaN, NaN], pierM = new THREE.Matrix4();
 // Each weather sets the rain in the air, the water on the pane and the pane fog.
 // air above 1 only thickens the streaks; the sky and haze cap at 1.
 // mist lies on the lakes outside; cloud hangs low on the slopes.
@@ -282,6 +284,17 @@ function place(dt = 0) {
     [p, q].forEach((b, i) => {
       const B = bridges[i];
       B.g.visible = b[3] < 500;
+      // Piers move only when the span they stand under changes.
+      if (B.piers) {
+        B.piers.visible = B.g.visible;
+        if (B.g.visible && pierAt[i] !== b[0]) {
+          pierAt[i] = b[0];
+          const xs = pierXs(b[1] - b[0]);
+          xs.forEach((px, k) => B.piers!.setMatrixAt(k, pierM.makeTranslation(b[0] + px, 0, 0)));
+          B.piers.count = xs.length;
+          B.piers.instanceMatrix.needsUpdate = true;
+        }
+      }
       if (!B.g.visible) return;
       B.g.position.x = b[0];
       B.g.scale.x = b[1] - b[0];

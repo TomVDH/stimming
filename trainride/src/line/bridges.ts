@@ -19,6 +19,21 @@ export type OvSpan = [xc: number, w: number, skew: number, cls: number, dist: nu
 export const brSpans = (x: number) => LINE.rail.map(([a, b, k]): BrSpan => { const x0 = x + ((((a - x + TILE / 2) % TILE) + TILE) % TILE) - TILE / 2; return [x0, x0 + b - a, k, Math.max(x0 - x, x - x0 - (b - a), 0)]; }).sort((p, q) => p[3] - q[3]);
 // Each road over the line as world centre x and width along the line, nearest x first.
 export const ovSpans = (x: number) => LINE.over.map(([c, w, sk, cl]): OvSpan => { const xc = x + ((((c - x + TILE / 2) % TILE) + TILE) % TILE) - TILE / 2; return [xc, w, sk, cl, Math.max(Math.abs(xc - x) - w / 2, 0)]; }).sort((p, q) => p[4] - q[4]);
+// The most piers one span draws.
+export const PIERS = 12;
+// Two boxes as one geometry, positions and normals only.
+const mergeBoxes = (gs: THREE.BufferGeometry[]) => {
+  const g = new THREE.BufferGeometry();
+  for (const k of ['position', 'normal']) {
+    const a = gs.map(x => x.attributes[k].array as Float32Array), out = new Float32Array(a.reduce((n, x) => n + x.length, 0));
+    let o = 0;
+    for (const x of a) { out.set(x, o); o += x.length; }
+    g.setAttribute(k, new THREE.BufferAttribute(out, 3));
+  }
+  return g;
+};
+// Pier places along a span of length L, from its start: none under 45 m, then about every 28 m.
+export const pierXs = (L: number) => { const n = L < 45 ? 0 : Math.min(PIERS + 1, Math.round(L / 28)); return Array.from({ length: Math.max(n - 1, 0) }, (_, i) => L * (i + 1) / n); };
 // One bridge is drawn at each of the two nearest spans: a floor and two abutments below, the deck edge and a railing.
 // The floor and walls read the land, so they show only where the dig cuts below it.
 export const bridges = [0, 1].map(() => {
@@ -132,7 +147,24 @@ export const bridges = [0, 1].map(() => {
   g.traverse(m => { m.frustumCulled = false; });
   g.visible = false;
   out.add(g);
-  return { g, deck, U };
+  // Piers under a long span (ride.json piers): concrete walls under both tracks, a cap under the deck.
+  // Each stands tall; below the land or the dug floor it is cut away, so it meets the ground wherever it lies.
+  let piers: THREE.InstancedMesh | null = null;
+  if (ROUTE.ride.piers) {
+    const pierM = solid(/* glsl */`
+      if (vP.y < min(land(vP.xz), brFloor(vP.z)) - 0.05) discard;
+      // Board-marked concrete; rain darkens it and runs down from the cap.
+      alb = vec3(0.34, 0.33, 0.31) * (0.86 + 0.18 * vnoise(vec2(vP.z * 0.35, vP.y * 1.5)));
+      alb *= 1.0 - 0.12 * step(0.86, fract(vP.y / 0.8));
+      alb *= 1.0 - 0.25 * uRain * smoothstep(-4.6, -8.0, vP.y);`, LAND);
+    const box = (w: number, h: number, d: number, y: number) => new THREE.BoxGeometry(w, h, d).translate(0, y, -3.0).toNonIndexed();
+    const geo = mergeBoxes([box(1.4, 36, 10.4, -3.9 - 18), box(2.0, 0.8, 11.2, -4.1)]);
+    piers = new THREE.InstancedMesh(geo, pierM, PIERS);
+    piers.count = 0;
+    piers.frustumCulled = false;
+    out.add(piers);
+  }
+  return { g, deck, U, piers };
 });
 // Roads over the line: a deck across both tracks on a far abutment, with wing walls that fall to the ground.
 // Each deck is built for its width when it comes near.

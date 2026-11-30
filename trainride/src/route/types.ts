@@ -83,4 +83,6 @@ export interface RidePack {
   liveries?: [number, string][];
   // The railway whose mark the pane carries: 'ns', 'nmbs'; absent, the Swiss one.
   train?: string;
+  // True for piers under the long rail bridges.
+  piers?: boolean;
 }
