@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T07:58:41Z
-updated_at: 2026-11-30T08:03:21Z
+updated_at: 2026-11-30T08:04:31Z
 ---
 
 Tom, 2026-11-30: 'Lets get an icon ready here'.
@@ -15,7 +15,7 @@ Tom, 2026-11-30: 'Lets get an icon ready here'.
 - [x] Tom picks A (2026-11-30)
 - [x] A is on the menu's Lab tile, live, by the menu's icon kit; `icons/picks.json` has the pick (Tom: 'A')
 - [ ] Not seen on the menu: the Lab view is behind its password. Tom looks.
-- [ ] Intro emblem (`shared/emblems/`, `toys.json`): not set; needs Tom's yes
+- [x] Intro emblem set from A: `shared/emblems/broodsnijder.svg`, `toys.json` (Tom: 'Yes, set emblem'); seen in the intro's flash box
 
 - [x] Tom picks A; 'the slicer itself can be better': the comb redrawn: five toothed blades, light and dark in turn, a narrow cream rail, a red knob. Tom judges it.
 

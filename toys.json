@@ -2383,7 +2383,7 @@
     "series": "belgian",
     "stage": null,
     "version": null,
-    "emblem": null,
+    "emblem": "shared/emblems/broodsnijder.svg",
     "accent": "oklch(0.84 0.1 80)",
     "sound": false,
     "access": {
