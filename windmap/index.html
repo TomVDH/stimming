@@ -1674,23 +1674,22 @@ function resize(force = false, keep = false) {
 
 /* ---------- bar ---------- */
 function setLook(v) { opts.look = v; save('look', v); bakeRamp(); wake(); }
-// Quick toggles keep their chip pressed while on, and persist.
-const chipFor = re => [...document.querySelectorAll('.stim-ui .s2-chip')].find(b => re.test(b.textContent));
-function setIso(on) { opts.iso = on; save('iso', on ? '1' : '0'); chipFor(/isobars/i)?.setAttribute('aria-pressed', String(on)); render(); wake(); }
-function setFronts(on) { opts.chart = on; save('chart', on ? '1' : '0'); chipFor(/fronts/i)?.setAttribute('aria-pressed', String(on)); render(); wake(); }
-// The chips show their saved state from the first frame.
-chipFor(/isobars/i)?.setAttribute('aria-pressed', String(opts.iso));
-chipFor(/fronts/i)?.setAttribute('aria-pressed', String(opts.chart));
+// Quick toggles keep their action pressed while on, and persist.
+const pressAct = (verb, on) => { const a = ui.action(verb); if (a) a.pressed = on; };
+function setIso(on) { opts.iso = on; save('iso', on ? '1' : '0'); pressAct('isobars', on); render(); wake(); }
+function setFronts(on) { opts.chart = on; save('chart', on ? '1' : '0'); pressAct('fronts', on); render(); wake(); }
+// The actions show their saved state from the first frame.
+pressAct('isobars', opts.iso);
+pressAct('fronts', opts.chart);
 function setWind(v) { opts.wind = v; save('wind', v); wake(); }
 function setCount(v) { opts.count = v; seedState(); clearAcc(); preroll(1); render(); wake(); }
 function clearAll() { vortices.forEach(v => { v.dying = true; v.held = false; }); gusts.length = 0; jets.length = 0; clearAcc(); wake(); }
 // + Cyclone arms placement: each tap on the map drops a storm there.
 // It stays armed until + Cyclone is pressed again or Escape.
 let placing = false, hoverW = null;
-const addChip = () => [...document.querySelectorAll('.stim-ui .s2-chip')].find(b => /cyclone/i.test(b.textContent));
 function setPlacing(on) {
   placing = on;
-  addChip()?.setAttribute('aria-pressed', String(on));
+  pressAct('add', on);
   stage.classList.toggle('placing', on);
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && placing) setPlacing(false); });

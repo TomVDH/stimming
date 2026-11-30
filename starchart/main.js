@@ -720,9 +720,8 @@ const ui = initPage({ id: ID, bar: {
 } });
 // Star Chart plays by default (Tom, 2026-11-25); a stored mute holds.
 try { if (localStorage.getItem(`stimming.${ID}.sound`) === null) sound.set(true); } catch (err) { /* storage is optional */ }
-// The Bar v2 chips hold the labels; Bar v3 follows them.
-const chipLabel = words => [...document.querySelectorAll('.s2-chip .s2-label')].find(l => l.textContent.trim() === words) || null;
-const labels = { star: chipLabel(PICKS.find(x => x.value === st.star).name), rate: chipLabel(rateText()) };
+// The action handles hold the labels; Bar v3 draws them.
+const labels = { star: ui.action('star'), rate: ui.action('turn') };
 // The turn button steps through the speeds; the star eases to the new one.
 function cycleRate() {
   const i = RATES.findIndex(r => r[0] === turn.pick);
@@ -732,7 +731,7 @@ function cycleRate() {
   showClock();
   poke();
 }
-function setLabel(el, html) { if (el && el.innerHTML !== html) el.innerHTML = html; }
+function setLabel(act, html) { if (act) act.label = html; }
 // Each bar draw sets the toy's accent again, so the star's colour follows it.
 (stage.closest('.stim-frame') || stage.parentElement).addEventListener('stim:bar', barTint);
 // The time clock: the star's own period, rate and elapsed time, for a while (Tom, 2026-11-24).
@@ -837,9 +836,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented || starTray()?.isOpen) return;
   if (e.target.closest?.('input, textarea, select, .s2-sheet, .sg-sheet')) return;
   const i = DIGITS.indexOf(e.key);
-  // Left and Right step the star while its chip has focus.
-  const onChip = labels.star && e.target === labels.star.closest('button');
-  const step = e.key === ']' || (onChip && e.key === 'ArrowRight') ? 1 : e.key === '[' || (onChip && e.key === 'ArrowLeft') ? -1 : 0;
+  const step = e.key === ']' ? 1 : e.key === '[' ? -1 : 0;
   if (i >= 0) pickStar(PICKS[i].value);
   else if (e.key === 's' || e.key === 'S') starTray()?.open(true);
   else if (e.key === ' ') flareNext();

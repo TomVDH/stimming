@@ -110,10 +110,7 @@ const ui = initPage({ id: 'pendulum', bar: {
   help: [['drag', 'Swing a ball'], ['drag', 'Lift balls by their strings'], ['hold', 'Rush time'], ['shift', 'Hold to rush time'],
     ['space', 'Release the row'], ['esc', 'Stop the row'], ['V', 'Switch the isometric view on and off']],
 } });
-const chipFor = key => document.querySelector(`.stim-ui .s2-chip[aria-keyshortcuts="${key}"]`);
-const relBtn = chipFor('Space'), stopBtn = chipFor('Escape'), viewBtn = chipFor('V');
-// The Stop chip prints the short key name.
-stopBtn.querySelector('.s2-kbd').textContent = 'Esc';
+const relBtn = ui.action('release'), viewBtn = ui.action('iso');
 ui.action('stop').disabled = true;
 const panel = document.getElementById('stage');
 let reduce = reduced();
@@ -223,8 +220,7 @@ function showPattern() {
     const v = f(i, 7), h = Math.max(1, Math.abs(v) * 5);
     bars += `<rect x="${i * 3}" y="${(v >= 0 ? 6 - h : 6).toFixed(2)}" width="2" height="${h.toFixed(2)}"/>`;
   }
-  relBtn.querySelector('.pat').innerHTML = bars;
-  relBtn.setAttribute('aria-label', `Release, ${name} pattern`);
+  relBtn.label = `<svg class="pat" viewBox="0 0 20 12" aria-hidden="true">${bars}</svg>Release`;
 }
 showPattern();
 
@@ -1146,12 +1142,12 @@ let isoOn = store.get(VIEW_KEY) === 'iso';
 function setView(on) {
   isoOn = on;
   store.set(VIEW_KEY, on ? 'iso' : 'persp');
-  viewBtn.setAttribute('aria-pressed', String(on));
+  viewBtn.pressed = on;
   if (!persp) return;
   camera = on ? iso : persp;
   if (ready) draw(false);
 }
-viewBtn.setAttribute('aria-pressed', String(isoOn));
+viewBtn.pressed = isoOn;
 nextN = savedN;
 whenVisible(panel, on => { onScreen = on; if (on) wake(); });
 

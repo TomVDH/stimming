@@ -152,7 +152,6 @@ const BIN_HZ = FMAX / NBIN;
 
 /* ---------- WebGL2 ---------- */
 const stage = document.getElementById('stage');
-const shell = stage.parentElement.querySelector('.stim-ui');
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
@@ -1880,10 +1879,7 @@ function step(dt) {
 }
 
 /* ---------- modes ---------- */
-// The shell owns the slider and the action; the toy renames them per display.
-const sliderLab = shell?.querySelector('.s2-slider > span'), sliderIn = shell?.querySelector('.s2-slider input');
-const pingLab = shell?.querySelector('.s2-chip[aria-keyshortcuts="P"] .s2-label');
-// Each display names its slider and its action.
+// Each display names its action.
 const MODES = ['active', 'sono', 'sounder'];
 const MODE = {
   active: { label: 'Range', aria: 'Range', key: 'range', btn: 'Ping' },
@@ -1892,10 +1888,8 @@ const MODE = {
 };
 function syncSlider() {
   const m = MODE[opts.mode];
-  if (sliderLab) sliderLab.textContent = m.label;
-  sliderIn?.setAttribute('aria-label', m.aria);
   ui.slider.set(opts[m.key]);
-  if (pingLab) pingLab.textContent = m.btn;
+  ui.action('ping').label = m.btn;
 }
 const act = () => (opts.mode === 'active' ? ping() : opts.mode === 'sounder' ? mark() : knock());
 function applyMode(m) {

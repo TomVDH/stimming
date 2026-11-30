@@ -95,8 +95,6 @@ const ui = initPage({ id: 'tvtree', bar: {
     ['S', 'Shuffle the channels'], ['E', 'Show the eyes'], ['O', 'Switch every TV on and off'], ['L', 'Switch the lantern on and off']],
 } });
 const panel = document.getElementById('stage');
-// The shell layer lies over the stage; it holds the old bar's chips.
-const layer = panel.parentElement?.querySelector(':scope > .stim-ui');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
 RM.addEventListener?.('change', e => { reduce = e.matches; wake(); });
@@ -2406,7 +2404,7 @@ function powerAll(on) {
 }
 // Eyes is disabled while it would do nothing.
 // Lights out reads Lights on while every set is dark.
-let actState = '', lightsLabel = null;
+let actState = '';
 function syncActs() {
   const calm = party.phase === 'idle' && !watch.on;
   const eyes = calm && sets.filter(s => s.power && s.lost === 0).length >= 3, any = sets.some(s => s.power);
@@ -2414,8 +2412,7 @@ function syncActs() {
   if (st === actState) return;
   actState = st;
   ui.action('eyes').disabled = !eyes;
-  lightsLabel ||= layer?.querySelector('.s2-chip[aria-keyshortcuts="O"] .s2-label');
-  if (lightsLabel) lightsLabel.textContent = any ? 'Lights out' : 'Lights on';
+  ui.action('lights').label = any ? 'Lights out' : 'Lights on';
 }
 // The shell binds S, E and O; T, P and L bind here.
 const ACT_KEYS = { t: 'tune', p: 'power', l: 'lantern' };
