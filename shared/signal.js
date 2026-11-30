@@ -411,7 +411,6 @@ export function mountSignal(id, spec, ui) {
 
     /* the bar's three groups: play, the main slider, the system */
     const play = [];
-    let nChoice = 0;
     if (options.length) {
       // Four options or fewer show in a row; a narrow stage folds them into the list.
       const seg = options.length <= 4 ? segPart(options, () => ui.choice.value, v => ui.choice.set(v, true), 'sg-wide') : null;
@@ -435,7 +434,6 @@ export function mountSignal(id, spec, ui) {
         seg?.toggleAttribute('data-disabled', !!ui.choice.disabled);
       });
       play.push(seg, pick);
-      nChoice = 2;
     }
     play.push(...actionParts(sheetPart));
     const slider = spec.slider ? rangePart(spec.slider.label, spec.slider, ui.slider) : null;
@@ -526,8 +524,9 @@ export function mountSignal(id, spec, ui) {
     }
     // (i) opens How to play: every gesture and every key. Keycaps show nowhere else.
     if (spec.help?.length || spec.keys?.length) {
-      const info = btn('sg-ico', INFO_SVG, 'How to play');
-      const sheet = sheetPart('sg-sheet--rows', 'How to play', info);
+      // The refined bar draws How to play as a keycap with a question mark.
+      const info = btn('sg-ico', REFINED.has(id) ? '<span class="sg-cap">?</span>' : INFO_SVG, 'How to play');
+      const sheet = sheetPart('sg-sheet--rows sg-sheet--how', 'How to play', info);
       const how = h('div', 'sg-how');
       // One row: the drawing of the input, then what it does. The words name it for a screen reader.
       const row = (word, verb) => {
@@ -555,8 +554,8 @@ export function mountSignal(id, spec, ui) {
     // It shows only while the page shows its annex.
     const annex = /** @type {HTMLElement | null} */ (document.querySelector('section.about'));
     const hasAnnex = !!annex && getComputedStyle(annex).display !== 'none';
-    const aboutPart = (cls, html) => {
-      const b = btn(`sg-about ${cls}`.trim(), html);
+    const aboutPart = (cls, html, label = '') => {
+      const b = btn(`sg-about ${cls}`.trim(), html, label);
       b.addEventListener('click', () => {
         annex.scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'start' });
         // Focus lands on the annex heading, so a reader starts there.
@@ -576,17 +575,20 @@ export function mountSignal(id, spec, ui) {
 
     // Bookends (Tom, 2026-11-29): the monogram opens the bar, About closes it.
     // A page with no annex keeps the monogram top left.
+    const refined = REFINED.has(id);
     const lead = hasAnnex ? [mono] : [];
-    const end = hasAnnex ? aboutPart('', `<span>About</span>${DOWN_SVG}`) : null;
+    // The refined bar puts About in the main controls as an i keycap.
+    const end = hasAnnex && !refined ? aboutPart('', `<span>About</span>${DOWN_SVG}`) : null;
+    if (hasAnnex && refined) sys.push(aboutPart('sg-ico', '<span class="sg-cap">i</span>', 'About'));
+    // The refined order of the main controls: About, How to play, Settings, Dev, Sound.
+    const RANK = ['About', 'How to play', 'Settings', 'Dev', 'Sound'];
+    if (refined) sys.sort((a, b) => RANK.indexOf(a.getAttribute('aria-label')) - RANK.indexOf(b.getAttribute('aria-label')));
 
     const grp = (cls, kids) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
     const flash = h('i', 'sg-box');
-    // Diamond separators (Tom, 2026-11-29): a dot parts each toy control, a diamond the system.
-    // Pilot toys only; the rest keep the slash.
-    const refined = REFINED.has(id);
+    // Pilot toys get the refined bar: slash separators, one even gap, keycaps.
     layer.toggleAttribute('data-refined', refined);
-    const toyGroups = refined ? [grp('', play.slice(0, nChoice)), ...play.slice(nChoice).map(p => grp('', [p]))] : [grp('', play)];
-    const bar = box('sg-bar', grp('sg-lead', lead), ...toyGroups, grp('sg-main', [slider]), grp('sg-sys', sys), grp('sg-end', [end]), flash);
+    const bar = box('sg-bar', grp('sg-lead', lead), grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), grp('sg-end', [end]), flash);
     const glass = h('div', 'sg-glass');
 
     layer.append(...(hasAnnex ? [] : [mono]), glass, bar, ...sheets.map(s => s.el));
