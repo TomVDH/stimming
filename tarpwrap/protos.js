@@ -43,7 +43,7 @@ export function builder() {
         const x = O.x + 0.5 * (s * AX[a].x + sb * AX[b].x + sd * AX[d].x), y = O.y + 0.5 * (s * AX[a].y + sb * AX[b].y + sd * AX[d].y), z = O.z + 0.5 * (s * AX[a].z + sb * AX[b].z + sd * AX[d].z);
         // A wall face knows where it is along the wall, and how high.
         let wu = 0, wv = 0;
-        if (road && a === 1) { wu = sd * L[0] / 2; wv = sb * L[2] / 2; } else if (!road && a !== 1) { wu = (b === 1 ? sd * L[d] : sb * L[b]) / 2; wv = y; }
+        if (road && a === 1) { wu = sd * L[0] / 2; wv = (sb * 0.5 + 0.5) * L[2]; } else if (!road && a !== 1) { wu = (b === 1 ? sd * L[d] : sb * L[b]) / 2; wv = y; }
         vert(x, y, z, s * AX[a].x / L[a], s * AX[a].y / L[a], s * AX[a].z / L[a], c, kind, thin, wu, wv);
       }
       idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -167,9 +167,11 @@ void main() {
   vec3 light = uSky * (0.5 + 0.9 * max(N.y, 0.0)) + uKeyC * max(dot(N, uKeyD), 0.0) * 0.25;
   vec3 c = vCol.rgb * light, em = vec3(0.0);
   if (kind > 3.5) {
-    // A road: wet asphalt, a dashed line down its middle.
-    float dash = step(abs(vInfo.y), 0.35) * step(fract(vInfo.z / 14.0), 0.4);
-    c = (vec3(0.07) + vec3(0.3) * dash) * light + uSky * 0.25;
+    // A street: asphalt, a dashed line, a pool of sodium light at each lamp.
+    float gap = vCol.r * 1000.0, off = (fract(vInfo.z / gap) - 0.5) * gap;
+    float dash = step(abs(vInfo.y), 0.3) * step(fract(vInfo.z / 14.0), 0.4);
+    c = (vec3(0.09) + vec3(0.3) * dash) * light + uSky * 0.2;
+    em = vec3(1.0, 0.5, 0.14) * uLampK * (0.012 + 0.07 * exp(-off * off / (gap * gap * 0.05)));
   } else if (kind > 2.5) {
     // A far lamp keeps a floor of light, so it reads as a point.
     em = vCol.rgb * 8.0 * uLampK * max(vInfo.x * vInfo.x, 0.22);

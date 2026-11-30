@@ -11,7 +11,7 @@ import { builder, cityMaterial, WALL } from './protos.js';
 import { makeGrid, drawRoads, GRID_YAW } from './roads.js';
 
 // A prototype: its district, its maker, and the parts too small to keep.
-const proto = (d, make, set, ids, lod) => ids.map(id => ({ d, id, make, opt: set[id], lod, lots: [] }));
+const proto = (d, make, set, ids, lod) => ids.map(id => ({ d, id, make, opt: set[id], lod }));
 const PROTOS = [
   ...proto('near', makeLowrise, LOWRISES, ['lifted', 'tarped', 'stick', 'laneway', 'walkup', 'basement', 'reroof', 'church', 'burnt', 'yard'], { rMin: 0.02, sMin: 0.12 }),
   ...proto('mid', makeMidrise, MIDRISES, ['scaffold', 'steel', 'carpark', 'precast', 'balcony', 'timber', 'slipform', 'gutted', 'topdown', 'mastclimb', 'modular', 'brick', 'roofext'], { rMin: 0.03, sMin: 0.3 }),
@@ -28,8 +28,8 @@ function rng(seed) {
 }
 
 /**
- * Builds the city.
- * The buildings arrive over the first frames: `update` adds one kind a call.
+ * Builds the city, all at once: about a fifth of a second.
+ * `update` is kept for the page; nothing in the far city moves.
  * @param {Record<string, { value: any }>} U The scene's shared uniforms.
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.
  */
@@ -42,54 +42,62 @@ export function makeCity(U, keep) {
   const mat = cityMaterial(u, keep);
   const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(), UP = new Vector3(0, 1, 0), size = new Vector2();
 
-  /* ---------- who gets which lot ---------- */
+  /* ---------- the models, each folded to one geometry ---------- */
+  for (const p of PROTOS) {
+    const trash = [], local = o => { trash.push(o); return o; }, m = p.make(local, { ...p.opt }), b = builder();
+    m.top.rotation.y = 0.7;
+    b.model(m.group, p.lod);
+    trash.forEach(o => o.dispose());
+    p.g = b.finish(keep);
+    p.plan = Math.max(p.g.foot[1] - p.g.foot[0], p.g.foot[3] - p.g.foot[2], 1);
+    p.at = [];
+  }
+
+  /* ---------- who gets which blocks ---------- */
   // The city leans to the right: it is tallest there, and thin on the left.
   const lean = b => 0.4 + 0.8 * Math.exp(-(((b - 0.22) / 0.34) ** 2)), share = b => (lean(b) - 0.4) / 0.8;
   const of = d => PROTOS.filter(p => p.d === d), pick = d => { const list = of(d); return list[Math.floor(r() * list.length)]; };
-  for (const p of PROTOS) p.lots = [];
-  const ground = builder(), fill = [];
-  let count = 0;
-  for (const lot of grid.lots) {
-    const b = lot.bearing;
-    // The wrapped tower in main.js stands here: its lots stay clear.
-    if (Math.hypot(lot.u - 322, lot.v + 72) < 95) continue;
-    if (lot.d === 'near') { if (r() < 0.7) pick('near').lots.push({ ...lot, tall: 0 }); }
-    else if (lot.d === 'mid') { if (r() < 0.3) pick('mid').lots.push({ ...lot, tall: -(1 + r() * 0.6) }); else if (r() < 0.45) fill.push([lot, 12 + r() * 40]); }
-    else if (lot.d === 'tower') { if (r() < 0.1 + 0.34 * share(b)) pick('tower').lots.push({ ...lot, tall: (380 + r() * 380) * lean(b) }); else if (r() < 0.35) fill.push([lot, 30 + r() * 80]); }
-    else if (lot.d === 'down') { if (r() < 0.16 + 0.55 * share(b)) pick('tower').lots.push({ ...lot, tall: (r() < 0.2 ? 1100 + r() * 500 : 520 + r() * r() * 700) * lean(b) }); else if (r() < 0.3) fill.push([lot, 70 + r() * 200]); }
-  }
-  // The giants take the far lots: the best-placed first, one kind each.
-  const far = grid.lots.filter(l => l.d === 'giant').map(l => [l, share(l.bearing) + r() * 0.7]).sort((a, b) => b[1] - a[1]);
-  of('giant').forEach((p, i) => { if (far[i]) p.lots.push({ ...far[i][0], tall: GIANT_TALL[p.id] }); });
+  // A model grows to the size it wants, but never past its lot.
+  const put = (p, lot, k) => p.at.push([lot, Math.min(k, lot.size * 0.94 / p.plan)]);
+  // A tall model takes a square of blocks when one block is too small.
+  const stand = (d, c, p, k, most) => {
+    const n = Math.max(1, Math.min(most, Math.ceil((p.plan * k + c.road) / c.cell))), half = Math.floor((n - 1) / 2);
+    const lot = grid.claim(d, c.j - half, c.k - half, n) ?? (most < 3 ? grid.claim(d, c.j, c.k, 1) : null);
+    if (lot) put(p, lot, k);
+    return lot;
+  };
+  // The giants go first: the best-placed blocks, one kind each.
+  const far = grid.blocks('giant').map(c => [c, share(c.bearing) + r() * 0.7]).sort((a, b) => b[1] - a[1]);
+  for (const p of of('giant')) for (const [c] of far) if (c.free && stand('giant', c, p, GIANT_TALL[p.id] / p.g.top, 3)) break;
+  for (const c of grid.blocks('down')) if (r() < 0.1 + 0.3 * share(c.bearing)) { const p = pick('tower'); stand('down', c, p, (r() < 0.2 ? 1100 + r() * 500 : 520 + r() * r() * 700) * lean(c.bearing) / p.g.top, 2); }
+  for (const c of grid.blocks('tower')) if (r() < 0.06 + 0.2 * share(c.bearing)) { const p = pick('tower'); stand('tower', c, p, (380 + r() * 380) * lean(c.bearing) / p.g.top, 2); }
+  for (const c of grid.blocks('mid')) if (r() < 0.3) stand('mid', c, pick('mid'), 1 + r() * 0.6, 1);
+  // The wrapped tower in main.js stands at (322, -72): its blocks stay clear.
+  for (const c of grid.blocks('near')) if (Math.hypot(c.u - 322, c.v + 72) > 95 && r() < 0.7) stand('near', c, pick('near'), 1, 1);
 
-  /* ---------- the ground: roads, lamps, plain blocks ---------- */
-  drawRoads(grid, ground);
-  // A lot with no model may hold a plain block with lit windows.
-  for (const [lot, tall] of fill) {
-    const [x, z] = grid.xz(lot.u, lot.v), w = lot.size * (0.5 + r() * 0.35), d = lot.size * (0.5 + r() * 0.35);
-    M.compose(P.set(x, tall / 2, z), Q.setFromAxisAngle(UP, GRID_YAW), S.set(w, tall, d));
+  /* ---------- the ground: streets, lamps, plain blocks ---------- */
+  const ground = builder();
+  let count = drawRoads(grid, ground);
+  // A free block may hold a plain building with lit windows.
+  for (const [d, chance, low, high] of [['mid', 0.45, 12, 52], ['tower', 0.55, 20, 90], ['down', 0.55, 30, 170], ['giant', 0.3, 40, 260]]) for (const c of grid.blocks(d)) {
+    if (!c.free || r() > chance) continue;
+    const [x, z] = grid.xz(c.u, c.v), lot = c.cell - c.road, w = lot * (0.45 + r() * 0.4), dp = lot * (0.45 + r() * 0.4), tall = low + r() * r() * (high - low);
+    M.compose(P.set(x, tall / 2, z), Q.setFromAxisAngle(UP, GRID_YAW), S.set(w, tall, dp));
     ground.box(M, [20, Math.floor(r() * 255), 0], WALL);
+    count++;
   }
   const base = ground.finish(keep), streets = new Mesh(base.geometry, mat);
   streets.frustumCulled = false;
   // The shader needs the size of a pixel; the draw call knows it.
   streets.onBeforeRender = (renderer, scene, camera) => { u.uPx.value = 2 / (camera.projectionMatrix.elements[5] * renderer.getDrawingBufferSize(size).y); };
   group.add(streets);
-  count += fill.length + grid.roads.length;
   let tris = base.tris;
 
-  /* ---------- the buildings, one kind a frame ---------- */
-  const queue = PROTOS.filter(p => p.lots.length);
-  function next() {
-    const p = queue.shift(), trash = [], local = o => { trash.push(o); return o; };
-    const m = p.make(local, { ...p.opt }), b = builder();
-    m.top.rotation.y = 0.7;
-    b.model(m.group, p.lod);
-    trash.forEach(o => o.dispose());
-    const g = b.finish(keep), [x0, x1, z0, z1] = g.foot, plan = Math.max(x1 - x0, z1 - z0, 1), mesh = new InstancedMesh(g.geometry, mat, p.lots.length);
-    p.lots.forEach((lot, i) => {
-      // A model grows to its height, but never past its lot.
-      const fit = lot.size * 0.94 / plan, k = lot.tall > 0 ? Math.min(lot.tall / g.top, fit) : Math.min(lot.tall < 0 ? -lot.tall : 1, fit);
+  /* ---------- the buildings, one draw call a kind ---------- */
+  for (const p of PROTOS) {
+    if (!p.at.length) { p.g.geometry.dispose(); continue; }
+    const [x0, x1, z0, z1] = p.g.foot, mesh = new InstancedMesh(p.g.geometry, mat, p.at.length);
+    p.at.forEach(([lot, k], i) => {
       const yaw = GRID_YAW + Math.floor(r() * 4) * Math.PI / 2, [x, z] = grid.xz(lot.u, lot.v), c = Math.cos(yaw), s = Math.sin(yaw), cx = (x0 + x1) / 2 * k, cz = (z0 + z1) / 2 * k;
       // The plan's own centre goes to the lot's centre.
       M.compose(P.set(x - (cx * c + cz * s), 0.2, z - (-cx * s + cz * c)), Q.setFromAxisAngle(UP, yaw), S.set(k, k, k));
@@ -97,8 +105,8 @@ export function makeCity(U, keep) {
     });
     mesh.frustumCulled = false;
     group.add(mesh);
-    count += p.lots.length;
-    tris += g.tris * p.lots.length;
+    count += p.at.length;
+    tris += p.g.tris * p.at.length;
   }
-  return { group, u, update() { if (queue.length) next(); }, get count() { return count; }, get tris() { return tris; }, get waiting() { return queue.length; } };
+  return { group, u, update() {}, get count() { return count; }, get tris() { return tris; } };
 }
