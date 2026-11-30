@@ -13,12 +13,13 @@ export function createBottle() {
   labTex.anisotropy = 8;
   const u = {
     // Body label v0, v1; neck label v0, v1 (bottle cm).
-    lab: uniform(new Vector4()), bh: uniform(20), bLevel: uniform(0), painted: uniform(0), alpha: uniform(1),
+    lab: uniform(new Vector4()), bh: uniform(20), bLevel: uniform(0), painted: uniform(0), alpha: uniform(1), alphaFront: uniform(0),
     cap: uniform(new Vector3(0.5, 0.5, 0.5)), capOn: uniform(1),
     tintB: uniform(new Vector3()), paint: uniform(new Vector3()), beerCol: uniform(new Vector3()),
   };
-  const m = new MeshBasicNodeMaterial({ side: DoubleSide, transparent: true });
-  m.colorNode = Fn(() => {
+  // alpha: the out-of-focus bottle fades as the sharp one comes in.
+  const makeMat = (alpha) => { const m = new MeshBasicNodeMaterial({ side: DoubleSide, transparent: true }); m.colorNode = colorFn(alpha); return m; };
+  const colorFn = (alpha) => Fn(() => {
     const vW = positionWorld;
     // The geometry's normal, not turned for the back face, as in the GLSL.
     const n = normalWorldGeometry, v = normalize(cameraPosition.sub(vW));
@@ -48,16 +49,26 @@ export function createBottle() {
       const diff = max(dot(n, normalize(KEY_DIR)), 0);
       c.assign(u.cap.mul(diff.mul(0.5).add(0.06)).add(studio(vW, rv).mul(F.mul(0.6).add(0.15)).mul(mix(vec3(1), u.cap, 0.6))));
     });
-    return vec4(c, u.alpha);
+    return vec4(c, alpha);
   })();
-  const mesh = new Mesh(new LatheGeometry([new Vector2(1, 0), new Vector2(1, 1)], 96), m);
+  const mesh = new Mesh(new LatheGeometry([new Vector2(1, 0), new Vector2(1, 1)], 96), makeMat(u.alpha));
   mesh.matrixAutoUpdate = false;
   mesh.frustumCulled = false;
+  // The lifted bottle near the focal plane draws sharp: over the room the beer refracts,
+  // and again after the glass, where no glass stands in front of it.
+  const sharpMat = makeMat(u.alphaFront);
+  const sharp = new Mesh(mesh.geometry, sharpMat);
+  const front = new Mesh(mesh.geometry, sharpMat);
+  for (const m of [sharp, front]) { m.matrixAutoUpdate = false; m.frustumCulled = false; }
+  front.renderOrder = 5;
   return {
-    mesh, u, labTex,
+    mesh, sharp, front, u, labTex,
     shape(outline: Outline) {
       mesh.geometry.dispose();
-      mesh.geometry = new LatheGeometry(outline.map(([y, r]) => new Vector2(Math.max(r, 0.001), y)), 96);
+      mesh.geometry = sharp.geometry = front.geometry = new LatheGeometry(outline.map(([y, r]) => new Vector2(Math.max(r, 0.001), y)), 96);
+    },
+    place(matrix: import('three/webgpu').Matrix4) {
+      for (const m of [mesh, sharp, front]) { m.matrix.copy(matrix); m.matrixWorldNeedsUpdate = true; }
     },
   };
 }

@@ -52,6 +52,10 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
   // The middle keeps a stencil: the glass's silhouette clips what is inside it.
   const midRT = rt(true, 4, true), topRT = rt(true, 4);
   const back = new Scene(), mid = new Scene(), top = new Scene();
+  // The lifted bottle, drawn sharp over the room the beer refracts.
+  const sharpScene = new Scene();
+  const copyMat = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+  copyMat.colorNode = texture(behind.texture, uv());
   top.add(backdropQuad(midRT.texture));
   // The stream's transmission sees the room as the middle's backdrop.
   mid.add(backdropQuad(behind.texture));
@@ -89,7 +93,7 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); quad.render(renderer); };
   let roomDpr = 1;
   return {
-    back, mid, top, behind, blur, cam, prepasses, midRT, topRT,
+    back, mid, top, sharp: sharpScene, behind, blur, cam, prepasses, midRT, topRT,
     resize(w: number, h: number, dpr: number) {
       // The room is mostly blurred: it draws at a ratio of 1.25 at most.
       roomDpr = Math.min(dpr, 1.25);
@@ -128,6 +132,9 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
       pass(blurB, blur);
       // Depth of field: the sharp and the blurred room, mixed by table depth.
       pass(dofMat, behind);
+      // The beer refracts this picture, with the lifted bottle drawn sharp in it.
+      pass(copyMat, blur);
+      if (sharpScene.children.some(o => o.visible)) { renderer.setRenderTarget(blur); renderer.render(sharpScene, camera); }
       for (const p of prepasses) p.render(camera);
       // The middle: the room as seen, then what is inside the glass.
       renderer.setRenderTarget(midRT);
@@ -143,12 +150,12 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
     },
     // time(name, job) runs one compile; ?compile logs each one's time.
     async compile(camera: PerspectiveCamera, time: (name: string, job: () => Promise<unknown>) => Promise<void>) {
-      const named: [string, MeshBasicNodeMaterial][] = [['room', roomMat], ['blur', blurA], ['blur 2', blurB], ['depth of field', dofMat], ['grade', finalMat]];
+      const named: [string, MeshBasicNodeMaterial][] = [['room', roomMat], ['blur', blurA], ['blur 2', blurB], ['depth of field', dofMat], ['copy', copyMat], ['grade', finalMat]];
       for (const [name, m] of named) { quad.material = m; await time(name, () => renderer.compileAsync(quad, quad.camera)); }
       await time('wet wall', () => wetPass.compile(camera));
       for (const p of prepasses) await time('beer march', () => p.compile(camera));
       await time('wall trace', () => trace.compile(camera));
-      for (const [name, sc] of [['back scene', back], ['middle scene', mid], ['top scene', top]] as const) await time(name, () => renderer.compileAsync(sc, camera));
+      for (const [name, sc] of [['back scene', back], ['middle scene', mid], ['top scene', top], ['sharp bottle', sharpScene]] as const) await time(name, () => renderer.compileAsync(sc, camera));
     },
   };
 }
