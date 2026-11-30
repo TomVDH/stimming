@@ -72,6 +72,7 @@ export function mountAnnex(id, toy, home) {
 
   let at = Math.floor(Math.random() * LINES.length);
   about.innerHTML = `<div class="ax-col">
+    <button class="ax-play" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>Back to toy</button>
     <header class="ax-title">
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
       <h1 id="toy-name">${esc(name)}</h1>
@@ -83,11 +84,12 @@ export function mountAnnex(id, toy, home) {
     </header>
     <section class="ax-empty"><p>${LINES[at]}</p></section>
     <footer class="ax-foot">
-      <button class="ax-play" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>Back to ${esc(name)}</button>
       <div class="ax-credit">
+        <div class="ax-meta-foot">
         <span><svg class="ax-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span><i>/</i>
         <span>Made with the help of AI</span><i>/</i>
         <a href="${esc(new URL('credits/', new URL(home, location.href)).href)}">Attributions</a>
+        </div>
         <span class="ax-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
           <span class="ax-sig-label" aria-hidden="true">
             <span class="ax-sig-pre">yet another...</span>
@@ -164,6 +166,22 @@ export function mountAnnex(id, toy, home) {
   };
 
   /** Measures the page and builds the tile grid. */
+  // The name sizes itself to its line (Tom, 2026-11-30: "dynamic font sizing here pls").
+  // It starts at the full size of the sheet and shrinks until it fits on one line.
+  // A name that is still too long at the smallest size wraps.
+  const NAME_MIN = 28;
+  const fitName = () => {
+    const h1 = /** @type {HTMLElement | null} */ (about.querySelector('.ax-title h1'));
+    if (!h1) return;
+    h1.style.fontSize = '';
+    h1.classList.add('ax-fit');
+    const room = /** @type {HTMLElement} */ (h1.parentElement).getBoundingClientRect().right - h1.getBoundingClientRect().left;
+    const wide = h1.scrollWidth, full = parseFloat(getComputedStyle(h1).fontSize);
+    if (room <= 0 || wide <= room) return;
+    const size = Math.floor(full * room / wide * 0.99);
+    if (size >= NAME_MIN) h1.style.fontSize = `${size}px`;
+    else { h1.style.fontSize = `${NAME_MIN}px`; h1.classList.remove('ax-fit'); }
+  };
   const measure = () => {
     clearTimeout(waveTimer);
     seq.forEach(clearTimeout);
@@ -172,6 +190,7 @@ export function mountAnnex(id, toy, home) {
     // The stage's own top is where it holds while the wave runs.
     const wasRead = root.classList.contains('ax-read');
     root.classList.add('ax-read');
+    fitName();
     const mainTop = main.getBoundingClientRect().top + scrollY;
     travel = Math.max(1, about.getBoundingClientRect().top + scrollY);
     root.classList.toggle('ax-read', wasRead);
@@ -385,6 +404,18 @@ export function mountAnnex(id, toy, home) {
   RM.addEventListener('change', () => { close(); measure(); drive(); });
 
   root.classList.add('stim-annex');
+  // The page cannot scroll to the annex until the intro has gone (Tom, 2026-11-30).
+  if (document.querySelector('.intro')) {
+    root.classList.add('ax-hold');
+    const mo = new MutationObserver(() => {
+      if (document.querySelector('.intro')) return;
+      mo.disconnect();
+      root.classList.remove('ax-hold');
+      measure();
+      drive();
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
   css.addEventListener('load', () => { measure(); drive(); }, { once: true });
   if (emblem) {
     const im = new Image();

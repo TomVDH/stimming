@@ -7,9 +7,11 @@
   --ib: clamp(56px, 11vw, 120px);
   display: block; position: relative; z-index: 2; box-sizing: border-box;
   width: 100%; max-width: none; min-height: 100svh; margin: 0; border: 0;
-  padding: clamp(44px, 7vw, 88px) clamp(12px, 5vw, 72px) 0;
+  padding: clamp(24px, 4vw, 48px) clamp(12px, 5vw, 72px) 0;
   background: var(--bg);
 }
+/* The intro owns the screen first: no annex, so no scroll, until it has gone. */
+.stim-annex.ax-hold .about { display: none; }
 /* The wave covers the stage first; the annex shows when the wave is whole. */
 .stim-annex:not(.ax-rm, .ax-read) .about { visibility: hidden; }
 
@@ -20,22 +22,24 @@
 .ax-wave { position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; pointer-events: none; }
 :is(.ax-rm, .ax-read) .ax-wave { display: none; }
 
-.about .ax-col { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100svh - clamp(44px, 7vw, 88px)); }
+.about .ax-col { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100svh - clamp(24px, 4vw, 48px)); }
 
-/* Title: Intro, again. The emblem has its own column; all text shares the name's left edge. */
+/* Title: Intro, again. Both rows run from the left gutter to the right gutter. */
 .about .ax-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(14px, 2.6vw, 32px); }
 .about .ax-badge { display: block; width: var(--ib); aspect-ratio: 1; transform-origin: 0 0; }
 .about .ax-emblem { display: block; width: 100%; height: 100%; background: var(--ax-ink); -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance; }
 /* The shell sets every heading in B612; the annex name is slab caps, as in the intro. */
 .about .ax-title h1 { font-family: var(--ax-slab) !important; }
 .about .ax-title h1 { margin: 0; width: fit-content; font: 800 clamp(30px, 8vw, 84px)/1.05 var(--ax-slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+/* annex.js sets the name's size so it fits on one line; .ax-fit holds it there. */
+.about .ax-title h1.ax-fit { white-space: nowrap; overflow-wrap: normal; }
 /* The series: its icon, then its name in slab caps. */
 .about .ax-series { display: flex; align-items: center; gap: 12px; flex: none; margin: 0 0 0 auto; font: 800 13px/1.2 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; }
 .about .ax-series[hidden] { display: none; }
 .about .ax-ser-icon { order: 2; flex: none; width: clamp(44px, 5vw, 64px); aspect-ratio: 1; }
 .about .ax-ser-icon svg { display: block; width: 100%; height: 100%; }
-/* Under the name, one row: the Flemish name, the motto, and the series at the right end. */
-.about .ax-meta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 14px clamp(20px, 3.4vw, 48px); margin-top: clamp(22px, 3vw, 36px); }
+/* Under the name, one row: the Flemish name, the motto, and the series at the right gutter. */
+.about .ax-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px clamp(20px, 3.4vw, 48px); margin-top: clamp(22px, 3vw, 36px); }
 .about :is(.ax-nl, .ax-tag) { margin: 0; font-family: "B612", var(--sans); letter-spacing: 0.01em; }
 .about .ax-nl { width: fit-content; font-size: clamp(18px, 2vw, 24px); font-weight: 400; line-height: 1.15; color: var(--muted); }
 .about .ax-nl b { font-weight: 700; color: var(--fg); }
@@ -47,23 +51,27 @@
 .about .ax-empty { flex: 1; display: grid; align-items: center; min-height: 34svh; }
 .about .ax-empty p { margin: 0; font-size: clamp(22px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--muted); text-wrap: balance; }
 
-/* The foot is one row: the way back left, the menu's footer right. */
-.about .ax-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; padding: 18px 0 28px; }
-/* The way back: slab caps, no box. A pointer turns it into the flash box. */
-.about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; margin-left: -8px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
+/* The foot is the menu's footer: the licence line at the left gutter, the maker's chip at the right. */
+.about .ax-foot { display: block; gap: 14px 32px; padding: 18px 0 28px; }
+/* The way back stands above the title: slab caps, no box, the arrow in the toy's ink. */
+/* A pointer turns it into the flash box. */
+.about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 44px; padding: 0 8px; margin: 0 0 clamp(14px, 2.4vw, 28px) -8px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
 .about .ax-play svg { width: 14px; height: 14px; fill: none; stroke: var(--ax-ink); stroke-width: 2; stroke-linecap: square; }
 .about .ax-play:hover { background: #fff; color: var(--bg); }
 .about .ax-play:hover svg { stroke: currentColor; }
 
 /* The menu's footer line, here for now (Tom, 2026-11-30): the licence, the note, the credits, the maker's mark. */
-.about .ax-credit { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; font: 700 11px/1 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: oklch(0.95 0.008 275 / 0.62); }
+.about .ax-credit { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; font: 700 clamp(9.5px, min(0.82vw, 1.3vh), 11px)/1 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: oklch(0.95 0.008 275 / 0.62); text-shadow: 0 1px 10px oklch(0.10 0.015 275 / 0.85); }
+.about .ax-meta-foot { display: flex; flex-wrap: wrap; align-items: center; margin-left: -10px; }
+.about .ax-meta-foot > span { padding: 0 10px; }
+.about .ax-meta-foot > i { padding: 0 3px; }
 .about .ax-credit span { display: inline-flex; align-items: center; gap: 5px; }
 .about .ax-credit i { font-style: normal; color: oklch(0.95 0.008 275 / 0.3); }
-.about .ax-credit a { display: inline-flex; align-items: center; height: 34px; padding: 0 6px; color: oklch(0.95 0.008 275 / 0.84); text-decoration: none; }
+.about .ax-credit a { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; color: oklch(0.95 0.008 275 / 0.84); text-decoration: none; }
 .about .ax-credit a:hover { background: #fff; color: var(--bg); }
 .about .ax-cl { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* The maker's chip, as on the menu's dial: outlined at rest; a pointer lights it and brings the words. */
-.about .ax-credit .ax-sig { display: inline-flex; align-items: center; gap: 12px; margin-left: 14px; cursor: default; text-transform: none; }
+.about .ax-credit .ax-sig { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; cursor: default; text-transform: none; text-shadow: none; }
 .about .ax-sig:focus-visible { outline: none; box-shadow: none; }
 .about .ax-sig .onno { display: inline-flex; line-height: 0; }
 .about .ax-sig .onno svg { height: clamp(36px, 4.4svh, 48px); width: auto; display: block; transition: translate 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -107,7 +115,7 @@
 .ax-play .about .ax-tag span:first-child { --d: 1.067s; }
 .ax-play .about .ax-tag span:last-child { --d: 1.2s; }
 .ax-play .about .ax-series { --d: 1.333s; }
-.ax-play .about :is(.ax-empty, .ax-foot) { animation: ax-hide 1.467s steps(1, end); }
+.ax-play .about :is(.ax-empty, .ax-foot, .ax-play) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
