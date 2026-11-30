@@ -8,10 +8,11 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export interface System { hs: number; tp: number; dir: number; gamma: number; spread: number; alpha: number; dnorm: number }
 // Each cascade tiles one square of sea and owns one wavelength band.
 export const M = 128, BITS = 7;
+// Each size divides the long tile, so the foam map tiles with all three.
 export const CASCADES = [
-  { size: 1300, kMin: 0, kMax: lam(45) },
+  { size: 1320, kMin: 0, kMax: lam(45) },
   { size: 220, kMin: lam(45), kMax: lam(7) },
-  { size: 43, kMin: lam(7), kMax: Infinity },
+  { size: 44, kMin: lam(7), kMax: Infinity },
 ];
 
 // JONSWAP shape in angular frequency, before scaling.
@@ -39,7 +40,8 @@ export function seaAt(k: number) {
     system(mix(0.6, 2.8, k), mix(10, 12, k), 1.55, 5, 22),
     system(mix(0.08, 1.0, k), 4, -0.6, 2, 3),
   ];
-  return { systems, chop: mix(0.9, 1.6, k), hs: Math.hypot(...systems.map(s => s.hs)) };
+  // Foam stays longer on a rough sea.
+  return { systems, chop: mix(0.9, 1.6, k), hs: Math.hypot(...systems.map(s => s.hs)), foamLife: mix(2, 6, k) };
 }
 // Variance density per unit kx kz area.
 function spectrum(kx: number, kz: number, systems: System[]) {

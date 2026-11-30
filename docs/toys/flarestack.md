@@ -106,6 +106,7 @@ Local copies of shared code: none.
 |---|---|---|---|
 | Waves, 3 cascades | 128 x 128 float target each | `WAVES_FS` | The wave amplitudes at this time |
 | FFT, 14 stages per cascade | Two 128 x 128 float targets, in turn | `STAGE_FS` | Turns amplitudes into shift and height |
+| Foam memory | Two 512 x 512 float targets, in turn | `FOAM_FS` | A fold lays foam; the foam fades over 2 to 6 s |
 | Scene | Screen | `MeshStandardMaterial`; the sea's `ShaderMaterial`; ACES tone map | Rigs, sea, fog |
 
 ### Uniforms
@@ -114,7 +115,7 @@ The sea (`src/scene/sea.ts`):
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
-| `uC0`, `uC1`, `uC2` | sampler2D | The cascades: R and G shift, B height | 1300 m, 220 m, 43 m tiles |
+| `uC0`, `uC1`, `uC2` | sampler2D | The cascades: R and G shift, B height | 1320 m, 220 m, 44 m tiles |
 | `uChopK` | float | Sideways shift gain | 0.9 to 1.6 |
 | `uHs` | float | Significant wave height in metres | From the weather |
 | `uKey`, `uKeyDir` | vec3 | The sun or moon in the mirror | `KEY_GAIN` 6 |
@@ -156,7 +157,7 @@ None.
 
 ## Known issues
 
-- Foam has no memory: a whitecap goes when its fold goes. Buoy Business bakes lingering foam.
+- Tom, 2026-11-29: the sea is not convincing yet. A spike for a new physically based water renderer comes first; no more tuning here.
 - The device must draw to float or half-float targets.
 - The sea mirrors the sky palette's horizon band; the plain sky does not show that band until step 3.
 - No favicon until the toy has a menu icon: the page logs one 404.

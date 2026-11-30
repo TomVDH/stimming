@@ -31,7 +31,7 @@ function ringMesh() {
 
 // The sea's shift at a point: x and z sideways, y up.
 const DISP = /* glsl */`
-uniform sampler2D uC0, uC1, uC2;
+uniform sampler2D uC0, uC1, uC2, uFoamMap;
 uniform vec3 uSizes;
 uniform float uChopK;
 vec3 disp(vec2 p, float f1, float f2) {
@@ -89,14 +89,21 @@ void main() {
   vec3 col = mix(uDeep * (0.55 + 0.75 * hk), skyAt(r), F) + uKey * wtGlint(r, uKeyDir, sig2, 0.03) * F;
   // Whitecaps, after Buoy Business: foam where the surface folds, on the upper wave.
   float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
-  float upper = smoothstep(0.0, 0.6, c.y / max(uHs * 0.3, 0.1));
-  float mask = clamp((0.72 - J) * 3.0, 0.0, 1.0) * mix(0.4, 1.0, upper) * uFoam;
+  float hRel = c.y / max(uHs * 0.3, 0.1);
+  float upper = smoothstep(0.0, 0.6, hRel), hollow = smoothstep(0.4, -0.6, hRel);
+  float fresh = clamp((0.72 - J) * 3.0, 0.0, 1.0) * mix(0.4, 1.0, upper);
+  // Old foam stays where a crest broke, and gathers in the hollows.
+  float old = texture2D(uFoamMap, vP / uSizes.x).r;
+  float mask = clamp(fresh + old * (mix(0.35, 1.0, upper) * 0.6 + hollow * 0.65), 0.0, 1.0) * uFoam;
   // Streaks run downwind; two noises multiplied cut holes, so foam reads as lace.
   vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   float streak = vn(wq * vec2(0.06, 0.4) + vec2(uTime * 0.12, 0.0)) * 0.65 + vn(wq * vec2(0.18, 1.2) + vec2(uTime * 0.3, 0.0)) * 0.35;
   float n1 = vn(vP * 0.5 + uTime * 0.08) * 2.0 - 1.0, n2 = vn(vP * 1.1 + 5.3 - uTime * 0.11) * 2.0 - 1.0;
   float cells = mix(0.55, smoothstep(0.02, 0.2, abs(n1 * n2)), far2);
-  float foam = smoothstep(0.05, 0.6, mask * (0.35 + streak) * cells) * 0.9;
+  float total = mask * (0.35 + streak) * cells;
+  // Thin streaks trail behind the whitecaps on a rough sea.
+  total += smoothstep(0.6, 0.85, streak) * clamp(old * 1.5, 0.0, 1.0) * 0.35 * cells * uFoam;
+  float foam = smoothstep(0.05, 0.6, total) * 0.9;
   col = mix(col, uFoamCol, foam);
   // The same fog as the scene, so the sea meets the sky at the horizon.
   col = mix(col, uBand, smoothstep(uFogNear, uFogFar, dist));
@@ -109,7 +116,7 @@ const v3 = () => ({ value: new Vector3() });
 const tex = () => ({ value: null as Texture | null });
 export const seaU = {
   uTime: { value: 0 }, uFocal: { value: 1000 },
-  uC0: tex(), uC1: tex(), uC2: tex(),
+  uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(),
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
   uFogNear: { value: 300 }, uFogFar: { value: 9000 },
@@ -120,7 +127,7 @@ sea.frustumCulled = false;
 
 // The Weather slider's start: a fresh breeze.
 export const WEATHER0 = 0.35;
-let weather = WEATHER0, stale = true;
+let weather = WEATHER0, stale = true, foamLife = 3, lastT = 0;
 export function setWeather(k: number) { weather = k; stale = true; }
 export function stepSea(dt: number) { seaU.uTime.value += dt; }
 
@@ -139,8 +146,13 @@ export function runSea(renderer: WebGLRenderer) {
     fft.cascades.forEach((c, i) => { fillH0(c.data, i, s.systems); c.h0.needsUpdate = true; });
     seaU.uChopK.value = s.chop;
     seaU.uHs.value = s.hs;
+    foamLife = s.foamLife;
     seaU.uChop.value = 0.03 + 0.08 * weather;
     stale = false;
   }
-  fft.run(seaU.uTime.value);
+  // The foam fades by sea time, so a sleeping sea keeps its foam.
+  const t = seaU.uTime.value;
+  fft.run(t, Math.max(0, t - lastT), seaU.uChopK.value, foamLife);
+  lastT = t;
+  seaU.uFoamMap.value = fft.foam();
 }

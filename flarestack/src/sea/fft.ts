@@ -1,8 +1,11 @@
 // The live wave transform: one inverse FFT per cascade, on the GPU.
 // Each output texel holds the sea's shift and height: R = dx, G = dz, B = height.
-import { ClampToEdgeWrapping, DataTexture, FloatType, GLSL3, HalfFloatType, LinearFilter, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, RawShaderMaterial, RepeatWrapping, RGBAFormat, Scene, WebGLRenderTarget } from 'three';
+import { ClampToEdgeWrapping, DataTexture, FloatType, GLSL3, HalfFloatType, LinearFilter, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, RawShaderMaterial, RepeatWrapping, RGBAFormat, Scene, Vector3, WebGLRenderTarget } from 'three';
 import type { Texture, WebGLRenderer } from 'three';
 import { BITS, CASCADES, M } from './spectrum.ts';
+
+// The foam map covers one long tile.
+const FOAM_N = 512;
 
 const VS = /* glsl */`
 in vec3 position;
@@ -52,11 +55,32 @@ void main() {
   vec4 tb = vec4(b.x * t.x - b.y * t.y, b.x * t.y + b.y * t.x, b.z * t.x - b.w * t.y, b.z * t.y + b.w * t.x);
   o = low ? a + tb : a - tb;
 }`;
+// Foam memory, after Buoy Business's bake: a fold lays foam, and the foam fades slowly.
+const FOAM_FS = /* glsl */`
+precision highp float;
+uniform sampler2D uC0, uC1, uC2, uPrev;
+uniform vec3 uSizes;
+uniform float uChopK, uKeep, uN;
+out vec4 o;
+vec3 disp(vec2 p) {
+  vec3 d = texture(uC0, p / uSizes.x).rgb + texture(uC1, p / uSizes.y).rgb + texture(uC2, p / uSizes.z).rgb;
+  return vec3(d.r * uChopK, d.b, d.g * uChopK);
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / uN, p = uv * uSizes.x;
+  float e = uSizes.x / uN;
+  vec3 c = disp(p);
+  vec3 px = vec3(e, 0.0, 0.0) + disp(p + vec2(e, 0.0)) - c, pz = vec3(0.0, 0.0, e) + disp(p + vec2(0.0, e)) - c;
+  // J under 1 means the surface is squeezed; a breaking crest folds it.
+  float J = (px.x * pz.z - px.z * pz.x) / (e * e);
+  float fresh = clamp((0.8 - J) * 3.0, 0.0, 1.0);
+  o = vec4(max(texture(uPrev, uv).r * uKeep, fresh), 0.0, 0.0, 1.0);
+}`;
 
 export function createFFT(renderer: WebGLRenderer) {
   // Full floats where the device can draw to them and filter them.
   const full = renderer.extensions.has('EXT_color_buffer_float') && renderer.extensions.has('OES_texture_float_linear');
-  const target = () => new WebGLRenderTarget(M, M, {
+  const target = (n = M) => new WebGLRenderTarget(n, n, {
     type: full ? FloatType : HalfFloatType, format: RGBAFormat, depthBuffer: false,
     minFilter: LinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, wrapT: RepeatWrapping, generateMipmaps: false,
   });
@@ -64,6 +88,10 @@ export function createFFT(renderer: WebGLRenderer) {
     uniforms: { uH0: { value: null as Texture | null }, uTime: { value: 0 }, uSize: { value: 1 }, uM: { value: M }, uBits: { value: BITS } } });
   const stage = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: STAGE_FS, depthTest: false, depthWrite: false,
     uniforms: { uSrc: { value: null as Texture | null }, uLen: { value: 2 }, uAlongX: { value: true } } });
+  const foam = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: FOAM_FS, depthTest: false, depthWrite: false,
+    uniforms: { uC0: { value: null as Texture | null }, uC1: { value: null as Texture | null }, uC2: { value: null as Texture | null }, uPrev: { value: null as Texture | null },
+      uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) }, uChopK: { value: 1 }, uKeep: { value: 1 }, uN: { value: FOAM_N } } });
+  let foamA = target(FOAM_N), foamB = target(FOAM_N);
   const quad = new Mesh(new PlaneGeometry(2, 2), waves);
   quad.frustumCulled = false;
   const scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -80,7 +108,10 @@ export function createFFT(renderer: WebGLRenderer) {
     cascades,
     // The texture that holds cascade i after run().
     out: (i: number) => cascades[i].a.texture,
-    run(time: number) {
+    // The texture that holds the foam memory after run().
+    foam: () => foamA.texture,
+    // dt and life are in seconds; chop is the sideways shift gain.
+    run(time: number, dt: number, chop: number, life: number) {
       const keep = renderer.getRenderTarget();
       for (const c of cascades) {
         quad.material = waves;
@@ -101,6 +132,17 @@ export function createFFT(renderer: WebGLRenderer) {
           [src, dst] = [dst, src];
         }
       }
+      quad.material = foam;
+      const u = foam.uniforms;
+      u.uC0.value = cascades[0].a.texture;
+      u.uC1.value = cascades[1].a.texture;
+      u.uC2.value = cascades[2].a.texture;
+      u.uPrev.value = foamA.texture;
+      u.uChopK.value = chop;
+      u.uKeep.value = Math.exp(-dt / life);
+      renderer.setRenderTarget(foamB);
+      renderer.render(scene, cam);
+      [foamA, foamB] = [foamB, foamA];
       renderer.setRenderTarget(keep);
     },
   };
