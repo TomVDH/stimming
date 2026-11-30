@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Split-flap: the board housing at full width under the shared header. */
+/* Split-flap: the board housing at full width. */
 /* The housing is matte dark, lit from above. */
 :root {
   --housing: oklch(0.19 0.034 258);
@@ -80,23 +80,11 @@
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--flap" id="stage" tabindex="0" role="application" aria-label="A split-flap departure board. Type to write at the cursor, with Enter for a new row, Backspace to erase and arrows to move; click or drag across flaps to flip them, Shift with an arrow flips as it moves, and Space shuffles to the next departures.">
       <div class="board" aria-hidden="true"></div>
       <div class="glare" aria-hidden="true"></div>
       <p class="fail" hidden>Split-flap needs CSS 3D transforms, which this browser lacks.</p>
-    </div>
-    <div class="bar">
-      <div class="actions">
-        <button class="chip" id="shuffle" type="button" aria-keyshortcuts="Space">Shuffle</button>
-      </div>
-      <dl class="how" aria-label="How to play">
-        <div><dt><span class="fine">Click</span><span class="touch">Tap</span> a flap</dt><dd>flip</dd></div>
-        <div><dt>Drag</dt><dd>cascade</dd></div>
-        <div class="fine"><dt>Type</dt><dd>write</dd></div>
-        <div class="fine"><dt><kbd>Space</kbd></dt><dd>shuffle</dd></div>
-      </dl>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Split-flap</h1><div class="vignette" hidden></div></section>
@@ -104,7 +92,11 @@
 
 <script type="module">
 import { initPage, sound } from '../shared/stim.js';
-initPage({ id: 'flap' });
+// The shell builds the bar from this spec; Shuffle runs shuffle below.
+initPage({ id: 'flap', bar: {
+  actions: [{ verb: 'shuffle', onPress: () => shuffle() }],
+  help: [['click a flap', 'Flip it'], ['drag', 'Cascade the flaps'], ['a-z', 'Write'], ['space', 'Shuffle']],
+} });
 const stage = document.getElementById('stage'), board = stage.querySelector('.board');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
@@ -678,7 +670,6 @@ addEventListener('keydown', e => {
     write(k.toUpperCase());
   }
 });
-document.getElementById('shuffle').addEventListener('click', shuffle);
 sound.onChange(on => {
   if (on) audio();
   else if (ac) ac.suspend()?.catch(() => {});

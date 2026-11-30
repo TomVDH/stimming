@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Murmuration: the dusk sky at full width under the shared header. */
+/* Murmuration: the dusk sky at full width. */
 :root {
   --dusk-top: oklch(0.29 0.08 288);
   --dusk-low: oklch(0.74 0.11 45);
@@ -35,22 +35,10 @@
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--flock" id="stage" tabindex="0" role="application" aria-label="A flock of starlings over a reedbed at dusk. Move the pointer, or drag, to hunt them as a hawk; click or tap to clap. Arrow keys move the hawk; Space claps.">
       <canvas aria-hidden="true"></canvas>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2 with float targets.</p>
-    </div>
-    <div class="bar">
-      <div class="actions">
-        <button class="chip" id="roost" type="button">Roost</button>
-      </div>
-      <dl class="how" aria-label="How to play">
-        <div><dt><span class="fine">Move</span><span class="touch">Drag</span></dt><dd>hawk</dd></div>
-        <div><dt><span class="fine">Click</span><span class="touch">Tap</span></dt><dd>clap</dd></div>
-        <div class="fine"><dt><kbd>Space</kbd></dt><dd>clap</dd></div>
-        <div class="fine"><dt><kbd>Arrows</kbd></dt><dd>move the hawk</dd></div>
-      </dl>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Murmuration</h1><div class="vignette" hidden></div></section>
@@ -58,7 +46,11 @@
 
 <script type="module">
 import { initPage, sound } from '../shared/stim.js';
-initPage({ id: 'flock' });
+// The shell builds the bar from this spec; Roost runs roost below.
+const ui = initPage({ id: 'flock', bar: {
+  actions: [{ verb: 'roost', label: 'Roost', onPress: () => roost() }],
+  help: [['move', 'Steer the hawk'], ['click', 'Clap'], ['space', 'Clap'], ['← → ↑ ↓', 'Move the hawk']],
+} });
 const panel = document.getElementById('stage'), canvas = panel.querySelector('canvas');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
@@ -1105,14 +1097,14 @@ function startRoost() {
   roostX = clamp(M[0], -A * 0.55, A * 0.55);
   wakeT = -1;
   hawk.on = false;
-  roostB.textContent = 'Rise';
+  ui.action('roost').label = 'Rise';
 }
 function wakeUp() {
   if (roostT < 0) return;
   const many = roostT > 4;
   roostT = -1;
   asleep = false;
-  roostB.textContent = 'Roost';
+  ui.action('roost').label = 'Roost';
   wakeT = 0;
   if (many) {
     origin = [roostX, -0.7];
@@ -1441,8 +1433,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.key));
 addEventListener('blur', () => keys.clear());
 
-const roostB = document.getElementById('roost');
-roostB.addEventListener('click', () => {
+function roost() {
   if (!ready) return;
   if (roostT >= 0) poke();
   else {
@@ -1450,7 +1441,7 @@ roostB.addEventListener('click', () => {
     startRoost();
     kick();
   }
-});
+}
 sound.onChange(on => {
   if (on) audio();
   else if (ac) ac.suspend()?.catch(() => {});
@@ -1463,7 +1454,7 @@ function failed() {
   canvas.hidden = true;
   panel.querySelector('.fail').hidden = false;
   panel.classList.remove('live');
-  roostB.disabled = true;
+  ui.action('roost').disabled = true;
 }
 async function prepare() {
   await initGL();

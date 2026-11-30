@@ -12,7 +12,7 @@ Tom, 2026-11-30: "Yes, clean them". Follows stimming-9x7u (a task, so it cannot 
 ## Checklist
 - [x] Workbenches: accesslab annex, feedback and intro panels, annexlab round2, inventorylab, overview, introlab Classic notice, ascent looks page
 - [ ] barlab: its shim mounts on Bar v2's shell, so it draws nothing; port or remove (needs a call)
-- [ ] v1 pages chunk 1
+- [x] v1 pages chunk 1: Spinning top, Zipper, Frost, Murmuration, Split-flap
 - [ ] v1 pages chunk 2
 - [ ] v1 pages chunk 3
 - [ ] v1 pages chunk 4

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Spinning top: the table at full width under the shared header. */
+/* Spinning top: the table at full width. */
 /* The table is dark in both themes. */
 :root { --stage: oklch(0.21 0.008 265); }
 .stage--top canvas {
@@ -34,18 +34,9 @@
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--top" id="table" tabindex="0" role="application" aria-keyshortcuts="Space ArrowUp ArrowDown ArrowLeft ArrowRight" aria-label="A spinning top on a table. Flick across the table to spin it; a click stands a fallen top back up. Space spins it, arrow keys nudge it.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL.</p>
-    </div>
-    <div class="bar">
-      <dl class="how" aria-label="How to play">
-        <div><dt>Flick</dt><dd>spin</dd></div>
-        <div><dt><span class="fine">Click</span><span class="touch">Tap</span></dt><dd>stand it up</dd></div>
-        <div class="fine"><dt><kbd>Space</kbd></dt><dd>spin</dd></div>
-        <div class="fine"><dt><kbd>Arrows</kbd></dt><dd>nudge</dd></div>
-      </dl>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Spinning top</h1><div class="vignette" hidden></div></section>
@@ -58,10 +49,12 @@
 } }
 </script>
 <script type="module">
-import { initPage, sound, qualitySetting, onQuality, pixelRatio } from '../shared/stim.js';
-initPage({ id: 'top' });
-// Settings holds the site-wide Quality choice.
-qualitySetting();
+import { initPage, sound, onQuality, pixelRatio } from '../shared/stim.js';
+// The shell builds the bar from this spec; Settings holds Quality.
+initPage({ id: 'top', bar: {
+  quality: true,
+  help: [['drag fast', 'Spin the top'], ['click', 'Stand it up'], ['space', 'Spin the top'], ['← → ↑ ↓', 'Nudge the top']],
+} });
 const panel = document.getElementById('table'), hint = panel.querySelector('.hint');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
