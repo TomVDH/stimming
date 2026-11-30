@@ -87,6 +87,8 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
   /* The bar is one blend group, so its flash box inverts only its own words. */
   isolation: isolate; transform-origin: 50% 50%;
+  /* The stage is blurred behind the bar, and not darkened (Tom, 2026-11-30). A hidden bar costs nothing. */
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
 .sg-bar[data-off] { visibility: hidden; pointer-events: none; }
 /* A group wider than the stage wraps its own parts, so no part leaves the stage. */

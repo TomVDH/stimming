@@ -16,6 +16,7 @@ Bar v3 replaces Bar v2 (`docs/plans/bar-v2.md`) toy by toy. Bar v2 comes out whe
 | Part | Rule |
 |---|---|
 | Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (Settings, Dev with `?dev`, Sound, About, How to play). The way back is a notch at the stage's top edge. Separators, gaps and the main controls: see The refined bar below. |
+| Behind it | The stage is blurred under the bar's own box (`backdrop-filter: blur(14px)`), with no darkening and no tint (Tom, 2026-11-30). The flash box still inverts only the bar's own words. |
 | Surface | No boxes. Words and icons stand on the stage; each carries a dark edge. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |

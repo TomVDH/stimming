@@ -363,8 +363,9 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 - **Held pick:** the toy's ink as fill; its text reaches 4.5:1.
 - **Focus:** an ink bar at the control's foot. Never a ring.
 - **Presence:** the bar leaves after 8 s with no input and returns on the next one.
+- **Behind it:** the stage is blurred under the bar's own box, 14 px, with no darkening and no tint (Tom, 2026-11-30). It is still no box: no fill, no border.
 
-**The Lab Voice Rule.** A workbench control that sits over a stage or a preview uses the Signal bar's own parts and sheet (`shared/signal.css`). It never gets its own box, backing or blur. It stands at the top, because the toy's bar holds the foot. A held pick wears the toy's ink. It leaves so the thing under judgement is clear, and the pointer at the top edge calls it back. Control rows on a desk page are slab caps with hairlines between rows and no box round them. First use: the Annex tab's full-screen bar (`accesslab/panels/annex.js`).
+**The Lab Voice Rule.** A workbench control that sits over a stage or a preview uses the Signal bar's own parts and sheet (`shared/signal.css`). It never gets its own box or backing; it has only the bar's own blur. It stands at the top, because the toy's bar holds the foot. A held pick wears the toy's ink. It leaves so the thing under judgement is clear, and the pointer at the top edge calls it back. Control rows on a desk page are slab caps with hairlines between rows and no box round them. First use: the Annex tab's full-screen bar (`accesslab/panels/annex.js`).
 
 ### Chip (Bar v2)
 
