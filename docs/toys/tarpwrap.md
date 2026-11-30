@@ -74,6 +74,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `tarpwrap/index.html` | The page. |
 | `tarpwrap/sim.js` | The tarp: a Verlet grid, the storm wind, the gust fronts. No imports. Test: `node --test tests/tarpwrap.test.mjs`. |
 | `tarpwrap/wall.js` | The side wall: a painted canvas and its sills, balconies, downpipe and vents. |
+| `tarpwrap/city.js` | The far city: houses, towers, giants and cranes as instanced boxes, with their shader. |
 | `tarpwrap/main.js` | The scene, the tarp and rain shaders, the loop, the pointer. |
 
 ## How it works
@@ -86,7 +87,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 - **Crane shot.** The camera rides a crane: 6 s low, a 38 s rise of 5.5 m, 30 s high, 38 s down, 12 s rest. At the top the far skyline stands over the roof. The move eases in and out. Reduced motion holds the low view. The Dev row Crane rise sets the height; 0 holds the camera still.
 - **Block.** The roof stands 0.6 m over the tarp's top edge. The side wall is one canvas, painted at load from a fixed seed: stucco, water streaks, joints, windows (three lit), and a patch where the stucco is off. Sills, three balconies, a downpipe and vents are real boxes. The scaffold turns the corner for two bays along the side wall, open and braced, with no tarp yet.
 - **Sky.** A high cloud deck and low torn scud, lit from below by the city. The scud crosses at the wind's real speed for 300 m up. `clPhase` gives the downtown glow behind the block. The horizon goes to the fog colour.
-- **Skyline.** Three far rows of towers under construction, drawn in the sky shader by bearing and slope. A tower has a closed part, an open frame of slabs and columns, floors wrapped in lit tarp, work lamps, and a crane with red lamps. Haze takes the far rows. Each crane's jib trails downwind and swings slowly and wide, at about 0.1 rad/s at most; some jibs pass end-on and come out on the other side. The rows are at infinity: they do not shift when the camera moves.
+- **City.** `city.js` builds the far city from real boxes: some thousands of instances of one unit box, drawn by one shader. The layers stand behind the block: the next streets (low houses, poles, sodium lamps), dark low blocks out to 1 km, towers under construction at 1.6 to 2.5 km, a downtown of towers up to 1.4 km tall at 2.2 to 3.9 km, and two giants at 5 and 8 km. A tower has a closed part with a window grid, an open frame of slabs and columns, a core that leads, lit wrapped floors, work lamps, a hoist and a crane. A giant is a shaft on four leaning legs, ringed with decks and red lamp strings; the cloud takes all above 1.3 to 2.4 km. The city is tallest right of centre and thin on the left. Distance haze parts the layers. Each crane's jib trails downwind and swings slowly and wide. The city shifts with the camera, so the crane shot shows its depth.
 - **Haze.** One additive pass over the frame. For each lamp it adds the light that even haze scatters along the view ray, in closed form. The road and the block's box end each ray. A lamp behind the tarp counts as a wide soft patch on the sheet.
 - **Ground.** A mirror copy of the tarp shows through the wet road.
 

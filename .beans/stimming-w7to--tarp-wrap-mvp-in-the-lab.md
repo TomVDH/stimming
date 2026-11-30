@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T05:55:17Z
+updated_at: 2026-11-30T06:05:21Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -51,3 +51,14 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 
 - [x] The camera rises 5.5 m on a slow loop; the far skyline stands over the roof at the top; a Dev row sets the height
 - [ ] Tom: judge the crane move live (speed, height, the loop)
+
+## 3D city (Tom, 2026-11-29: "massive and ominous looking skyline -- 3d buildings pls -- layers in between")
+
+- [x] city.js: real instanced boxes in four layers (streets, towers, downtown, giants); replaces the flat skyline in the sky shader
+- [x] Cranes keep the wide slow swing, now in 3D
+- [ ] Tom: judge the city live (scale, haze between layers, the giants)
+- [ ] Open: baked cards from higher-detail renders for the far layers, if the boxes are not enough
+
+- [x] City pushed far back, scaled up to loom, tallest right of centre (Tom, 2026-11-29: "far farther in the distance -- looming -- a little assymetrical")
+- [x] Dev camera limits raised: height, look-at height and crane rise to 150 m, distance to 120 m (Tom: "move the camera higher too")
+- [ ] Open: rain and the road are built for a low camera; a high camera shows their limits
