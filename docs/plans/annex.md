@@ -4,7 +4,7 @@ Status: active · Bean: `stimming-z0il`
 
 The annex is the page under a toy's stage. It replaces the parked `section.about`.
 Workbench: the toy desk's Annex tab, `accesslab/panels/annex.js` (<http://localhost:8000/accesslab/?tab=annex>). `annexlab/` is parked.
-Tom's pick: H · Flash cut (2026-11-16). Recede, Drum and Tide are scrapped (2026-11-27). Placard and Lead figure stay parked on the tab.
+Tom's transition pick, for now: W · Flash wave (2026-11-30). His first pick was H · Flash cut (2026-11-16). Recede, Drum and Tide are scrapped (2026-11-27). Placard and Lead figure stay parked on the tab.
 Transition and title are two free choices on the tab: every title works under every transition (Tom, 2026-11-29). The full-screen Signal bar picks both.
 S · Switch off (Tom: keep it, 2026-11-29): the live picture squeezes to a bright line at mid height, the line shrinks to a dot, the dot runs to the place of the title's emblem and goes out; then the title lands in the flash beats. M · Monogram was tried and dropped the same day: too plain.
 W · Flash wave (Tom: keep it, 2026-11-29): square tiles cut the live picture to dark from the foot up, each white for two film frames first. The tiles under the toy's emblem go last and hold the toy's ink; then the title lands in the flash beats.
@@ -14,6 +14,7 @@ Tom's title pick: Intro, again (2026-11-30). The part index under the title is g
 Page is a third free pick on the tab: how the parts under the title are laid out. 0 · Rail is the old one (a heading rail and a reading column). 1 · Reel (Tom: keep, 2026-11-30): one part per screen, each a numbered film frame (F1 to F5) with a very large heading that lands in the flash box. Plate (facts and parts on a four-column spec grid) was tried and dropped the same day; Tom: generic, not personable. Broadside, Margin and Log were of the same family and are not built. Lead lines (each part opens with its first sentence, large) was tried and dropped too; Tom: generic and not very personable. The page layouts stop here: Rail and Reel stay on the tab.
 The series spot (Tom, 2026-11-30): the series icon and the series name in slab caps are the last line of every title, under the motto, and cut in last in the title's beats (Tom: "this goes below").
 The testing ground (Tom, 2026-11-30): Pop field. `pop/annex.json` is a full dummy annex: two idea paragraphs, four making-of paragraphs, three credit rows and six notes. It is test copy; Tom has approved no word of it, and its `dummy` field says so.
+The bare annex (Tom, 2026-11-30): a toy with no `annex.json` shows the title, then one line, "Musings are always around the corner somewhere....", then the footer. No parts, no Also try. Every toy gets this page; the port to the real toy pages is a `shared/` change and needs its own bean.
 Open (Tom, 2026-11-30): the lab needs a real clean-up later, possibly outside the toy desk.
 In full screen the lab bar shows for 2.5 s, then leaves; the pointer at the top edge calls it back. Keys 1 to 4, R and Esc act while it is away.
 Bar v2 rule 4 now reads: the page scrolls past the stage only into the annex, never sideways (Tom, 2026-11-09).
@@ -70,7 +71,7 @@ Notes show the last three, with "Show all N notes".
 - `tech` holds library keys. `shared/credits.json` (new) holds each library's name, version, licence and URL once. Fonts are in it too.
 - `credits` holds the toy's own sources (`label`, `text`, optional `licence`); the table adds the library rows after them: recorded sounds, data, images. Examples: Glass's recorded shot, Window seat's NASA Black Marble lights.
 - `notes.kind` is `change` or `version`. Sign-offs stay off the page (Tom, 2026-11-09); `data-done` stays internal.
-- With no `annex.json`, the annex shows the title block, controls and footer only.
+- With no `annex.json`, the annex shows the title block, the one line and the footer only.
 - The shell fetches `annex.json` once the visitor scrolls near the annex, not at load.
 
 ## Round 2 (2026-11-16)

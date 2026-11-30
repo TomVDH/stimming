@@ -116,6 +116,12 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 /* The Placard's docked part links. */
 .ax-nav a { font: 500 12px/20px var(--slab); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; color: var(--muted); }
 
+/* The bare annex: a toy with no annex.json shows one line. */
+.ax-empty { display: none; }
+.ax-bare .ax-empty { display: grid; align-items: center; min-height: calc(var(--vh) * 0.4); }
+.ax-empty p { margin: 0; max-width: 22em; font-size: clamp(22px, 3cqw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--muted); text-wrap: balance; }
+:is(.ax-wait, .ax-bare) .ax-sec { display: none; }
+
 /* Sections. */
 /* A heading rail, then a reading column of 66 characters. */
 .ax-sec { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 66ch); gap: 20px 56px; padding: clamp(48px, 7cqw, 88px) 0 0; scroll-margin-top: 56px; }
@@ -250,7 +256,7 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp[data-dir="w"]:not(.rm) .ax-wave { display: block; }
 .ax-vp[data-dir="w"].read .ax-wave { display: none; }
 
-/* ---------- H · Flash cut (Tom's pick) ---------- */
+/* ---------- H · Flash cut (Tom's first pick, 2026-11-16) ---------- */
 .ax-vp[data-dir="h"] { --dim: 0.62; --lip: 0px; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) .ax-title { transform: none; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) .ax-stage { border-radius: 18px; }
@@ -464,11 +470,11 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 `;
 
 const DIRS = /** @type {[string, string][]} */ ([
-  ['h', 'H · Flash cut ★'],
+  ['h', 'H · Flash cut'],
   ['e', 'E · Placard'],
   ['g', 'G · Lead figure'],
   ['s', 'S · Switch off'],
-  ['w', 'W · Flash wave'],
+  ['w', 'W · Flash wave ★'],
 ]);
 // These transitions land the title in the flash beats.
 const BEAT_DIRS = ['h', 's', 'w'];
@@ -811,7 +817,7 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
       </div>
 
       <div class="ax-body">
-        <div class="ax-col">
+        <div class="ax-col${ax || it.id === 'glass' ? '' : ' ax-wait'}">
           <header class="ax-title">
             <div>
               <span class="ax-badge" aria-hidden="true"><span class="ax-emblem" style="${embStyle}"></span></span>
@@ -828,6 +834,8 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
               <figcaption>The toy, live. <button type="button" data-aa="top">Play</button></figcaption>
             </figure>
           </header>
+
+          <section class="ax-empty"><p>Musings are always around the corner somewhere....</p></section>
 
           ${ideaHTML(it, ax)}
 
@@ -1228,7 +1236,11 @@ async function loadAnnex(/** @type {any} */ it, /** @type {number} */ my) {
     } catch { ax = null; }
     annexCache.set(it.id, ax);
   }
-  if (!ax || my !== gen || !vp) return;
+  if (my !== gen || !vp) return;
+  const col = vp.querySelector('.ax-col');
+  col?.classList.remove('ax-wait');
+  col?.classList.toggle('ax-bare', !ax && it.id !== 'glass');
+  if (!ax) { measure(); return; }
   const tmp = document.createElement('div');
   tmp.innerHTML = annexBodyHTML(it, ax);
   for (const id of ['ax-idea', 'ax-making', 'ax-notes', 'ax-credits']) {
@@ -1278,9 +1290,9 @@ export default {
     }
 
     const osRm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    S = { dir: 'h', layout: 'd', page: 'r', stage: 'live', rm: osRm, ...desk.keep.get('annex', {}) };
+    S = { dir: 'w', layout: 'd', page: 'r', stage: 'live', rm: osRm, ...desk.keep.get('annex', {}) };
     // Stored state may name a scrapped option.
-    if (!['h', 'e', 'g', 's', 'w'].includes(S.dir)) S.dir = 'h';
+    if (!['h', 'e', 'g', 's', 'w'].includes(S.dir)) S.dir = 'w';
     if (!LAYOUTS.some(([k]) => k === S.layout)) S.layout = 'd';
     if (!PAGES.some(([k]) => k === S.page)) S.page = 'r';
 
