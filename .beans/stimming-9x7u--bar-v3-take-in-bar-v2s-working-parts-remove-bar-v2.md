@@ -14,8 +14,8 @@ Facts (2026-11-30): Bar v3 (shared/signal.js) is a skin over Bar v2's build (bui
 - [x] 1. A headless core in Bar v3 with the same handle API, no v2 markup
 - [x] 2. mountSignal builds on the core; initPage returns the core's handles
 - [x] 3. Remove buildBar's markup, the .stim-ui CSS and ?bar=v2
-- [ ] 4. Clear v2 class names from the 44 toy pages, where they are only for v2
-- [ ] 5. Check a spread of toys in the pane after each step: a choice toy, a slider toy, a settings-heavy toy, one using ui.cover, a Classic page
-- [ ] 7. Remove every Classic page (legacy.html), the legacy flag and its links (Tom, 2026-11-30: sunset ALL classic variations)
+- [x] 4. Clear v2 class names from the 44 toy pages, where they are only for v2
+- [x] 5. Check a spread of toys in the pane after each step: a choice toy, a slider toy, a settings-heavy toy, one using ui.cover, a Classic page
+- [x] 7. Remove every Classic page (legacy.html), the legacy flag and its links (Tom, 2026-11-30: sunset ALL classic variations)
 - [x] 8. Toys that set Bar v2 chips (label, aria-pressed, hidden) use the action handle's label, pressed, hidden
-- [ ] 6. docs/plans/bar-v3.md, DESIGN.md (the Bar v2 components), AGENTS.md lines that turn false
+- [x] 6. docs/plans/bar-v3.md, DESIGN.md (the Bar v2 components), AGENTS.md lines that turn false

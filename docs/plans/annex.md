@@ -101,7 +101,6 @@ The content fields here (`idea`, `how`, `tech`) are replaced by the Content stan
 |---|---|---|
 | `name`, `nl`, `ipa`, `tag`, `tagNl` | `toys.json` | Title block |
 | `number`, `sub` | `toys.json` | Facts: number, shelf |
-| `legacy` | `toys.json` | Facts and footer: the Classic link |
 | `sound` | `toys.json` | Facts: sound |
 | `emblem` | `toys.json` | Related tiles |
 | `related` (new, optional) | `toys.json` | Also try. Without it, take the shelf neighbours. |

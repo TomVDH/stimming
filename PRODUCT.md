@@ -23,7 +23,7 @@ A toy page has two parts:
 
 | Part | Job |
 |---|---|
-| Player | The toy itself on a full stage, with the Bar v2 controls. |
+| Player | The toy itself on a full stage, with the Bar v3 controls. |
 | Content zone | The page under the stage, in fixed short sections: idea, making-of, changes, credits. Nothing is written on the stage. |
 
 Success: the visitor plays first, with nothing in the way. A curious visitor finds the content zone and reads it with ease.
@@ -48,7 +48,7 @@ Success: the visitor plays first, with nothing in the way. A curious visitor fin
 - Libraries are one fixed set (`docs/standards/code.md`). Add no other library without Tom.
 - Hold 30 fps or better. An idle page does no per-frame work.
 - Sound is synthesized, muted by default (Star Chart plays by default), and starts after a gesture.
-- The page scrolls past the stage only into the content zone, never sideways (Bar v2 rule 4).
+- The page scrolls past the stage only into the content zone, never sideways.
 - The toy stops when its stage leaves view.
 
 Open decisions:

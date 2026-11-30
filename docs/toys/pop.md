@@ -10,7 +10,7 @@
 | Series | None |
 | Accent | `oklch(0.9 0.2 128)` |
 | Sound | Yes |
-| Legacy build | Yes (`legacy.html`) |
+| Legacy build | No (removed 2026-11-30) |
 | Signed off | Yes (`data-done` on the intro and the menu tile) |
 <!-- /gen:identity -->
 
@@ -81,7 +81,6 @@ Drift: none. Pop field is the reference port for the library set (`AGENTS.md`): 
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 2204 | The page: CSS, markup, one module script |
-| `legacy.html` | 1944 | The CPU-lit build |
 | `tray.js`, `tray.css` | 81, 27 | Signal material tray and previews |
 <!-- /gen:files -->
 
@@ -154,7 +153,7 @@ None for Pop field. `tests/bar-v2.html` tests the shell it uses.
 
 ## Legacy build
 
-`legacy.html` lights the domes on the CPU into a 2D sprite atlas and draws them with Canvas 2D. The header's Classic link reaches it.
+None. The Classic build `legacy.html` went on 2026-11-30 (Tom: "we will sunset and take off any of the classic variations -- ALL of them"); git keeps it. It lit the domes on the CPU into a 2D sprite atlas.
 
 ## History
 

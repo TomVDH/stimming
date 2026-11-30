@@ -1,15 +1,30 @@
 # Bar v3: the Signal bar
 
-Status: in progress. Bean: `stimming-hvtr`. Cauldron is the first toy on it; nine more are earmarked (epic `stimming-a5rs`).
+Status: active. Bean: `stimming-hvtr`; the pull-out of Bar v2: `stimming-9x7u`. Every toy with a bar spec is on it.
 Tom's rulings: `DESIGN.md`, Rulings, 2026-11-16 and 2026-11-17. Workbench: `barlab/`.
 
-Bar v3 replaces Bar v2 (`docs/plans/bar-v2.md`) toy by toy. Bar v2 comes out when Tom has signed off Bar v3 on every toy (Tom, 2026-11-17).
+Bar v3 replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Classic page went on 2026-11-30 (Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Bar v3"; bean `stimming-9x7u`).
 
 ## What a toy does
 
-- The `bar` spec does not change. A toy opts in: `initPage({ id, signal: true, bar })`.
-- `?bar=signal` and `?bar=v2` pick one on any Bar v2 toy, for a check.
-- Bar v2 still builds, hidden. Bar v3 draws from the same spec and acts through the same handles, so keys, stored values and the toy's code stay as they are.
+- The toy passes one `bar` spec: `initPage({ id, bar })`. It sets no flag.
+- `initPage` returns the handles from the core (below). Bar v3 draws from the same spec and acts through the same handles.
+
+## The core
+
+`shared/signal-core.js` holds the bar's state with no markup. `initPage` builds it at once, so a toy has its handles before the bar draws; `shared/signal.js` draws later and listens to it.
+
+| Handle | What it holds |
+|---|---|
+| `ui.choice` | `value`, `set(v, fire)`, `disabled`; option keys pick |
+| `ui.slider` | `value`, `set(v, fire)`, `disabled`; a value snaps to min, max and step |
+| `ui.action(verb)` | `set(null, true)` presses; `held`, `disabled`; `label` (HTML), `pressed` (true, false or null), `hidden`; `tray` once the bar draws |
+| `ui.setting(id)` | Settings and Dev rows: `value`, `set(v, fire)`, `disabled`; stored under `stimming.<id>.<row>` |
+| `ui.cover()`, `ui.onCover(fn)` | Where the bar stands (below) |
+| `ui.hideControls()`, `ui.showControls()` | Only the way back shows, then all controls again |
+| `ui.keys`, `ui.soundButton`, `ui.applyToy` | Kept for the old names; `soundButton.hidden` is the page's `silent` |
+
+- A toy sets an action's label, toggle state and presence through its handle, never through the bar's buttons.
 
 ## The bar
 
@@ -38,7 +53,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 
 - A sheet has no box. Its rows stand on a soft glass with no edge (Tom kept the glass).
 - The choice opens a list: every option as a tile; a `group` on an option puts a heading across the list.
-- Settings: the main slider on a narrow stage, the toy's rows, Quality, the build link, Reset. A `group` on a row opens a labelled section.
+- Settings: the main slider on a narrow stage, the toy's rows, Quality, Reset. A `group` on a row opens a labelled section.
 - A choice row with more than four options, or long names, steps one name at a time.
 - Dev (`?dev`) is a popover, not a sheet (Tom, 2026-11-23: the full sheet hid the toy). It docks at the right or left of the stage, below the notch's line, and stops above the bar. It lays no glass: the stage stays in view and live. A stage press does not close it.
 - Dev rows: label, control, value. A slider shows its value. Each `group` is one line that opens its rows, one group at a time. One group shows its rows at once.
@@ -54,18 +69,18 @@ A notch cut into the stage's top edge, centred, in the page's own dark, with con
 - Text on a held pick reaches 4.5:1: the fill and the text colour come from the accent's stops (`setAcc` in `shared/signal.js`).
 - Controls are 44 px or more. Keyboard focus always shows.
 - A disabled control shows at 40% and takes no input.
-- A toggle action shows its state: the toy sets `aria-pressed` on its Bar v2 chip, and the button holds the toy's ink.
+- A toggle action shows its state: the toy sets `ui.action(verb).pressed`, and the button holds the toy's ink.
 - While a sheet is open a key is the sheet's; the toy's own keys wait. Escape closes the sheet and does nothing else.
 - Dev takes a key only while focus is in it; otherwise the toy's keys act. Escape closes it. Dev rows are 32 px tall, 40 px under 640 px: builder tools only.
 - Only the pointer, keyboard focus or an open sheet keeps the bar. A mouse click does not.
-- If the module does not load or the draw fails, Bar v2 shows again.
+- If the module does not load, the console says so; the toy's keys still act through the core.
 - After a mouse or touch press on the bar, focus returns to the stage, so the toy's keys act. A sheet closed by key returns focus to its button.
-- An action button follows its Bar v2 chip: hidden, disabled, `aria-pressed`, and the HTML of its label when the toy rewrites it.
+- An action button follows its handle: `hidden`, `disabled`, `pressed`, and the HTML of its `label`.
 
 ## Signal is the default (Tom, 2026-11-17)
 
 Tom: "SIGNAL IS THE NEW DEFAULT AND WILL NOT BE A SWITCH -- afer we're done we're pulling out ALL legacy bars".
-A toy with a bar spec gets Bar v3; it sets no flag. `?bar=v2` is a test switch until the old bar is pulled out. The pull-out is the last stage of `docs/plans/bar-v3-rollout.md`.
+A toy with a bar spec gets Bar v3; it sets no flag. The old bar was pulled out on 2026-11-30, the last stage of `docs/plans/bar-v3-rollout.md`.
 
 ## Where the bar stands: `ui.cover()`
 
@@ -77,11 +92,11 @@ const stop = ui.onCover(fit);  // fit runs when the boxes change
 ```
 
 - `top` and `bottom` are the strips at the top and the foot that hold every bar part. `rects` has each part's box.
-- Under Bar v3 the parts are the notch and the bar. Under Bar v2 they are the corner rows and the key strip. One code path in the toy serves both.
+- The parts are the notch and the bar.
 - Bar v3 mounts after a toy's first fit. The first `cover()` can be all zero; `onCover` then fires.
 - The boxes are layout boxes: a bar in a beat, or a bar that has left, still counts.
 - `?qa` on a toy's address puts the bar's handles on `globalThis.__stimUI`, for a test script.
-- An action leaves the bar while the toy hides its Bar v2 chip, and returns with it. Railgun shows Reset only after a kill.
+- An action leaves the bar while the toy sets its handle's `hidden`, and returns with it. Railgun shows Reset only after a kill.
 - A group wider than the stage wraps its own parts. Window seat on a phone has three rows.
 - An action may open a tray: `tray: { title, hint, touchHint, options, onPick }`. Bar v3 draws it as a grid sheet; the action's handle gets `tray.open(on)` and `tray.isOpen`. Each option carries `data-value`, so the toy can start a drag from it. Prism's Pieces is the first.
 - `tray: { ribbon: true, ... }` draws the shared ribbon tray instead. See Tray below.

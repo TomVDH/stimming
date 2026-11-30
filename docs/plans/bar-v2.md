@@ -1,6 +1,8 @@
 # Bar v2: the Corners shell
 
-Status: done · Bean: `stimming-tbpn`
+Status: done, retired 2026-11-30 · Bean: `stimming-tbpn`
+
+Retired: Bar v3 replaced Bar v2, and Bar v2's code is gone (Tom, 2026-11-30: "strip out any old bar v2 code"; bean `stimming-9x7u`). The handles live on in `shared/signal-core.js`. This page is history.
 
 Spec. Tom approved the design on 2026-11-08. Bean: `stimming-tbpn`.
 It replaces the control bar standard of 2026-11-03 in `AGENTS.md` and bean `stimming-848s`.

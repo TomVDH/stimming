@@ -55,16 +55,16 @@ _Avoid_: stage (for the release stage, a load stage or an intro beat)
 **Release stage**:
 A toy's maturity mark in `toys.json`: alpha, beta or none.
 
-**Bar v2**:
-The control shell in the corners of the stage, built from the toy's `bar` spec.
-_Avoid_: v2 (alone)
+**Bar v3**:
+The control bar at the foot of the stage, built from the toy's `bar` spec (`shared/signal-core.js`, `shared/signal.js`). Bar v2, the corners shell before it, is gone (2026-11-30).
+_Avoid_: v3 (alone), Signal (for the bar, in prose to visitors)
 
 **Old bar**:
 The earlier control bar under the stage. Some pages still use it.
 _Avoid_: v1, skeleton v1
 
 **Sheet**:
-A Bar v2 panel that opens on click: Settings, Dev or a tray.
+A Bar v3 panel that opens on click: Settings, a choice list or How to play.
 _Avoid_: sheet (for the icon sheet)
 
 **Tray**:
@@ -75,7 +75,7 @@ _Avoid_: picker, carousel
 The sheet for anyone who plays the toy: comfort, controls, performance.
 
 **Dev**:
-The tuning popover for the people who build the toy, shown only with `?dev`. In Bar v2 it is a sheet.
+The tuning popover for the people who build the toy, shown only with `?dev`. In Bar v3 it is a popover at one side of the stage.
 
 **Content zone**:
 The writing under the stage: idea, making-of, changes and credits.
@@ -108,14 +108,10 @@ A toy's own colour. In the intro it is the logo's ink.
 ## Builds and versions
 
 **Fresh**:
-A toy's current build at `index.html`. The menu always opens it.
-
-**Classic**:
-A toy's older build at `legacy.html`, reached from Settings.
-_Avoid_: legacy (in prose to visitors)
+A toy's one build at `index.html`. Classic builds (`legacy.html`) are gone (Tom, 2026-11-30).
 
 **Port**:
-A toy moves to a new base (library set, renderer or Bar v2) and keeps a Classic build when it looks different.
+A toy moves to a new base (library set, renderer or bar). The old page does not stay.
 
 **Adopt**:
 A toy takes a shared module and gives the same frame as before.

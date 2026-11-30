@@ -42,18 +42,12 @@ Code every toy uses. A change here reaches every page.
 - `stim.js` imports culori by the importmap URL, so it loads once.
 - Quality: High renders at the screen's pixel ratio (up to 3) with no budget; Standard keeps each toy's caps. A new quality choice clears the slow-frame step.
 
-## Shell (Bar v2)
-
-- Spec and limits: `docs/plans/bar-v2.md`. The shell measures collisions; never rely on a breakpoint alone.
-- `tests/bar-v2.html` must pass. Check 1280 px, 375 x 812 and 812 x 375.
-- Settings holds what a player may want. Builder tuning goes in `dev: [...]` rows, shown with `?dev`.
-
 ## Shell (Bar v3, Signal)
 
-- Spec: `docs/plans/bar-v3.md`. `signal.js` and `signal.css` draw it; a toy opts in with `initPage({ signal: true })`.
-- Bar v2 still builds under it, hidden: the spec, the keys, the stored values and the handles are the same ones.
-- Bar v2 comes out when Tom has signed off Bar v3 on every toy (Tom, 2026-11-17). Until then both must work.
-- `?bar=signal` and `?bar=v2` pick one on any Bar v2 toy, for a side-by-side check.
+- Spec: `docs/plans/bar-v3.md`. Every page with a `bar` spec gets it; no toy sets a flag.
+- `signal-core.js` holds the bar's state with no markup: the handles `initPage` returns, the keys, the stored values. `signal.js` and `signal.css` draw it.
+- Bar v2 is gone (Tom, 2026-11-30). Check 1280 px, 375 x 812 and 812 x 375.
+- Settings holds what a player may want. Builder tuning goes in `dev: [...]` rows, shown with `?dev`.
 - `barlab/` is its workbench. A change of look starts there.
 
 ## Intro

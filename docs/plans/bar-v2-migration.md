@@ -1,6 +1,6 @@
 # Bar v2 migration: every toy
 
-Status: active · Bean: `stimming-80dc`
+Status: done, retired 2026-11-30 (Bar v2 is gone; bean `stimming-9x7u`) · Bean: `stimming-80dc`
 
 Tom, 2026-11-09: move every toy to Bar v2, five at a time. Be diligent, fix bugs, truly upgrade, and look for diegetic controls.
 Spec: [bar-v2.md](bar-v2.md). Standard: `AGENTS.md`, "Control bar standard". Reference port: `galaxy/index.html`.

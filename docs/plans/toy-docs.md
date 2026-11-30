@@ -39,7 +39,7 @@ One doc per toy, in one shape, answers "what is this toy now" in one screen.
 | 10b | Attributions | Every outside source, its licence, and whether credit must show (2026-11-16, `release-ready.md`) | The page, `tools/`, the asset folders | No |
 | 11 | Tests and QA | Files in `tests/`, QA notes | `tests/`, `docs/qa/` | Partly |
 | 12 | Known issues | One line each, with the bean | Open beans; the code | Beans: yes |
-| 13 | Legacy build | What `legacy.html` is | `legacy.html` | No |
+| 13 | Legacy build | "None.": Classic builds are gone (2026-11-30) | none | No |
 | 14 | History | Epic bean, plan docs, version codename | Beans, `docs/plans/`, the footer tag | Partly |
 
 ## Generated sections

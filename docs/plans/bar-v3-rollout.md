@@ -92,8 +92,8 @@ Order:
 ### The last stage: Signal by default, then the pull-out
 
 1. **The default.** A toy with a bar spec gets Bar v3 with no flag. The shell's default flips, and a script takes `signal: true` out of every toy. This is the end of lane 1.
-2. **The pull-out**, when lane 2 is done and Tom has looked. Bar v3 draws on the hidden parts of Bar v2 today and acts through its handles. So first Bar v3 takes over the handles, the key binding and the stored values; then the Bar v2 builder, its styles and its test page go, and with them the Classic pages' old bar. It is one piece of shell work, with its own bean and its own review.
-3. Until the pull-out, `?bar=v2` stays as a test switch only. A toy's code need not serve the old bar.
+2. **The pull-out** (done 2026-11-30, bean `stimming-9x7u`), when lane 2 is done and Tom has looked. Bar v3 draws on the hidden parts of Bar v2 today and acts through its handles. So first Bar v3 takes over the handles, the key binding and the stored values; then the Bar v2 builder, its styles and its test page go, and with them the Classic pages' old bar. It is one piece of shell work, with its own bean and its own review.
+3. `?bar=v2` went with the pull-out.
 
 ## Time and cost
 

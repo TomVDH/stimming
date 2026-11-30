@@ -10,7 +10,7 @@
 | Series | None |
 | Accent | `linear-gradient(100deg, oklch(0.62 0.2 35), oklch(0.82 0.14 80))` (proposal) |
 | Sound | Yes |
-| Legacy build | Yes |
+| Legacy build | No (removed 2026-11-30) |
 | Signed off | Yes (Tom, 2026-11-30) |
 | Size | S tier (Tom, 2026-11-28): up to 10 MB |
 <!-- /gen:identity -->
@@ -84,7 +84,7 @@ Local copies: the full-screen triangle and target helpers (the same as `stone/`)
 
 ## Render pipeline
 
-This section and the line numbers below describe the Classic build, `legacy.html`. The Fresh build: "three.js build" below.
+This section and the line numbers below describe the Classic build, `legacy.html`, removed on 2026-11-30. The live build: "three.js build" below.
 
 The CPU runs first each frame: the stir field (stable fluids, 128 × 128, 18 warm-started pressure sweeps, about 3.3 ms; Tom, 2026-11-28, was 64 × 64), the things (`:1660`), bubbles (`:1578`), droplets, puffs and sparks.
 
@@ -172,7 +172,7 @@ The cauldron is rebuilt on three.js 0.186.1 (Tom, 2026-11-29): the one-shader ra
 
 | | |
 |---|---|
-| Pages | `cauldron/index.html` (Fresh, live since 2026-11-29); `cauldron/next.html` (`noindex`, the build alone); `cauldron/legacy.html` (Classic) |
+| Pages | `cauldron/index.html` (Fresh, live since 2026-11-29); `cauldron/next.html` (`noindex`, the build alone) |
 | Source | TypeScript in `cauldron/src/`, built to `cauldron/dist/main.js` |
 | Backend | WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`); `?gl` and `?gpu` force one. The renderer gets 8 s of drawn frames to start, so a background tab waits until it shows |
 | Has | Pot, room, fire; soup (flow, colour field, films, ripples, wet gloss, see-through depth, drain and fill, tide line); the tray, Throw out, Heat; things thrown in, floating, cooking, breaking, melting, dragged by hand; liquids poured; the opening carrot and onion; all 53 kind models; every kind's behaviour; the paddle; today's sound, muted by default |
@@ -334,7 +334,7 @@ The current build: checked on 2026-11-15 in the built-in browser pane: a clean c
 
 ## Legacy build
 
-`cauldron/legacy.html` (`noindex`) is the Classic build: the one-shader WebGL2 ray march with `gpufire.js` (Tom, 2026-11-29). The Settings sheet links Classic and Fresh. It does not load on Windows.
+None. The Classic build `legacy.html` went on 2026-11-30 (Tom: "we will sunset and take off any of the classic variations -- ALL of them"); git keeps it. It was the one-shader WebGL2 ray march with `gpufire.js`, which went with it.
 
 ## History
 

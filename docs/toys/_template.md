@@ -18,7 +18,7 @@ A section with nothing to say keeps its heading and says "None."
 | Series | <series name> \| None |
 | Accent | `<accent>` |
 | Sound | Yes \| No |
-| Legacy build | Yes (`legacy.html`) \| No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
 | Signed off | Yes (`data-done`) \| No |
 <!-- /gen:identity -->
 
@@ -148,7 +148,7 @@ One line each. Link the bean.
 
 ## Legacy build
 
-What `legacy.html` is, its renderer, and why it stays. "None." if there is no legacy build.
+"None." Classic builds are gone (Tom, 2026-11-30).
 
 ## History
 
