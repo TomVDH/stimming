@@ -11,7 +11,7 @@ import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { setFps, wake } from '../loop.ts';
 import { flameDev } from '../scene/flame.ts';
-import { PRECIP, precipDev, setPrecip } from '../scene/precip.ts';
+import { precipDev, setPrecip } from '../scene/precip.ts';
 import type { FallKey } from '../scene/precip.ts';
 import { grainU } from '../post/grain.ts';
 import { blast, resetBlast, triggerBlast } from '../scene/blast.ts';
@@ -31,7 +31,6 @@ const tuneRow = (id: TuneKey, label: string, min: number, max: number, group?: s
 // A pick in the Dev sheet holds until the slider moves again.
 const rainAt = (k: number) => {
   const kind: FallKey = k < 0.45 ? 'none' : k < 0.6 ? 'drizzle' : k < 0.85 ? 'rain' : 'downpour';
-  PRECIP.wind = 0.5 + k;
   setPrecip(kind);
   if (ready) ui.setting?.('precip.kind')?.set(kind);
 };
