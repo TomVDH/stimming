@@ -149,4 +149,4 @@ Rules for drawing icons: `icons/AGENTS.md`.
 
 - The menu shows an S in a black circle; it moves one hue of twelve on each load (`shared/favicon.js`).
 - A toy page shows its full-colour menu icon, from `shared/favicons/<id>.png`.
-- After a menu icon changes, run `node tools/favicons.mjs <base-url> <id>` against a local server, and commit the PNG.
+- After a menu icon changes, run `npx -y -p playwright@1.63.0 node tools/favicons.mjs <base-url> <id>` against a local server, and commit the PNG. It launches a browser, so Tom runs it.

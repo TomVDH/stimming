@@ -1,12 +1,12 @@
 // Renders each menu icon at rest to shared/favicons/<id>.png for toy-page favicons.
-// Run after a menu icon changes: node tools/favicons.mjs [base-url] [ids...]
+// Run after a menu icon changes: npx -y -p playwright@1.63.0 node tools/favicons.mjs [base-url] [ids...]
 // The base URL serves this checkout, for example python -m http.server.
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+import { playwright } from './capture.mjs';
+// Playwright comes from the npx cache, as for the stills.
+const { chromium } = await playwright('favicons.mjs');
 const base = process.argv[2] || 'http://127.0.0.1:8000';
 const only = process.argv.slice(3);
 const out = new URL('../shared/favicons/', import.meta.url);
