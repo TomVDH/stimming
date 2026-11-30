@@ -8,6 +8,10 @@
 // GLSL: paste AIR (air.js) first, then ATMOSPHERE. It declares no uniforms.
 //   vec3 T;
 //   vec3 c = atSky(dir, eyeKm, sun, sunE, moon, moonE, T);   // dir: unit, y up
+// or, as small passes that add up (kinder to the Windows shader compiler):
+//   atOne(dir, eyeKm, light, lightE, T)       one light, one scatter
+//   atSecond(dir, eyeKm, light, lightE)       its second bounce
+// Prune each pass with pruneGLSL() from glsl-prune.js.
 //   c += atSun(dir, sun, 0.00465) * sunE * T;                 // the sun's disc
 //   c += atMoon(dir, moon, sun, moonSize) * moonDisc * T;     // the moon, lit as its phase says
 //   c += atCity(dir, glow, k);                                // light from a city under the sky
@@ -31,16 +35,46 @@ export const SUN_E = 20;
 export const MOON_RATIO = 2.5e-6;
 
 export const ATMOSPHERE = /* glsl */`
-// The sky along dir for an eye eyeKm above the ground. T is what the air lets through.
-vec3 atSky(vec3 dir, float eyeKm, vec3 sun, float sunE, vec3 moon, float moonE, out vec3 T) {
-  vec3 o = vec3(0.0, AR_R + max(eyeKm, 0.001), 0.0), L, L2, T2;
+// The second bounce reaches 20 km up for its light, and has this strength.
+const float AT_UP = 20.0, AT_MS = 1.5;
+// One light, scattered once, along dir for an eye eyeKm above the ground.
+// T is what the air lets through.
+vec3 atOne(vec3 dir, float eyeKm, vec3 light, float lightE, out vec3 T) {
+  vec3 o = vec3(0.0, AR_R + max(eyeKm, 0.001), 0.0), L;
   // A ray under the horizon stops at the ground.
   vec2 g = arSphere(o, dir, AR_R);
-  float tMax = g.x > 0.0 ? g.x : 1e9;
-  arScatter(o, dir, tMax, sun, sunE, L, T);
-  arScatter(o, dir, tMax, moon, moonE, L2, T2);
+  arScatter(o, dir, g.x > 0.0 ? g.x : 1e9, light, lightE, L, T);
   if (g.x > 0.0) T = vec3(0.0);
-  return L + L2;
+  return L;
+}
+// The same light after a second bounce, by a short cut.
+// The air glows with light from the sunlit layers above it.
+// It fills the day sky and keeps twilight blue: one bounce alone goes pink.
+vec3 atSecond(vec3 dir, float eyeKm, vec3 light, float lightE) {
+  vec3 o = vec3(0.0, AR_R + max(eyeKm, 0.001), 0.0);
+  vec2 g = arSphere(o, dir, AR_R), ta = arSphere(o, dir, AR_RA);
+  float t1 = g.x > 0.0 ? g.x : ta.y;
+  if (t1 <= 0.0) return vec3(0.0);
+  vec3 od = vec3(0.0), L = vec3(0.0);
+  const int N = 12;
+  for (int i = 0; i < N; i++) {
+    float s0 = float(i) / float(N), s1 = float(i + 1) / float(N);
+    float a = s0 * s0, b = s1 * s1, ds = (b - a) * t1;
+    vec3 p = o + dir * (0.5 * (a + b) * t1);
+    float r = length(p);
+    vec3 dn = arDensity(max(r - AR_R, 0.0));
+    vec3 tv = exp(-arExtinction(od) - arExtinction(dn) * ds * 0.5);
+    L += tv * arSunT(p * (1.0 + AT_UP / r), light) * AR_BR * dn.x * ds;
+    od += dn * ds;
+  }
+  return L * lightE * AT_MS / (4.0 * AR_PI);
+}
+// The whole sky in one call: both lights, both bounces.
+// This is a large shader. On Windows, bake atOne and atSecond in passes of their own.
+vec3 atSky(vec3 dir, float eyeKm, vec3 sun, float sunE, vec3 moon, float moonE, out vec3 T) {
+  vec3 T2;
+  vec3 L = atOne(dir, eyeKm, sun, sunE, T) + atOne(dir, eyeKm, moon, moonE, T2);
+  return L + atSecond(dir, eyeKm, sun, sunE) + atSecond(dir, eyeKm, moon, moonE);
 }
 // The sun's disc: 1 inside, with a darker limb. size is its radius in radians.
 float atSun(vec3 dir, vec3 sun, float size) {
@@ -70,10 +104,11 @@ vec3 atCity(vec3 dir, vec3 glow, float k) {
 }
 `;
 
+const AT_UP = 20, AT_MS = 1.5;
 const BR = [5.802e-3, 13.558e-3, 33.1e-3], BMS = 3.996e-3, BME = 4.44e-3, BO = [0.65e-3, 1.881e-3, 0.085e-3], G = 0.76;
 
 /**
- * The sky's light along one direction, on the CPU: arScatter in JS, for lights and exposure.
+ * The sky's light along one direction, on the CPU: atOne plus atSecond in JS, for lights and exposure.
  * @param {number[]} dir Unit vector, y up.
  * @param {number[]} sun Unit vector to the light.
  * @param {number} sunE The light's scale.
@@ -93,7 +128,7 @@ export function skyLight(dir, sun, sunE, eyeKm = 0.02, out = [0, 0, 0]) {
   const mu = dir[0] * sun[0] + dir[1] * sun[1] + dir[2] * sun[2];
   const pR = 3 / (16 * Math.PI) * (1 + mu * mu);
   const pM = 3 / (8 * Math.PI) * ((1 - G * G) * (1 + mu * mu)) / ((2 + G * G) * Math.pow(1 + G * G - 2 * G * mu, 1.5));
-  const N = 24, p = [0, 0, 0], lt = [0, 0, 0];
+  const N = 24, p = [0, 0, 0], lt = [0, 0, 0], hi = [0, 0, 0];
   let oR = 0, oM = 0, oO = 0;
   for (let i = 0; i < N; i++) {
     // Samples crowd near the eye, where the air changes fastest.
@@ -105,6 +140,14 @@ export function skyLight(dir, sun, sunE, eyeKm = 0.02, out = [0, 0, 0]) {
     for (let c = 0; c < 3; c++) {
       const tv = Math.exp(-(BR[c] * (oR + dR * ds * 0.5) + BME * (oM + dM * ds * 0.5) + BO[c] * (oO + dO * ds * 0.5)));
       out[c] += tv * lt[c] * (BR[c] * dR * pR + BMS * dM * pM) * ds * sunE;
+    }
+    // The second bounce: light from the sunlit layers 20 km above this point.
+    const r = Math.hypot(p[0], p[1], p[2]), up = 1 + AT_UP / r;
+    hi[0] = p[0] * up; hi[1] = p[1] * up; hi[2] = p[2] * up;
+    sunLight(hi, sun, lt);
+    for (let c = 0; c < 3; c++) {
+      const tv = Math.exp(-(BR[c] * (oR + dR * ds * 0.5) + BME * (oM + dM * ds * 0.5) + BO[c] * (oO + dO * ds * 0.5)));
+      out[c] += tv * lt[c] * BR[c] * dR * ds * sunE * AT_MS / (4 * Math.PI);
     }
     oR += dR * ds; oM += dM * ds; oO += dO * ds;
   }
@@ -131,7 +174,7 @@ export function moonBright(fraction) {
  * @property {number[]} sunLight Sunlight on the ground, linear RGB. Black with the sun down.
  * @property {number[]} moonLight Moonlight on the ground, linear RGB.
  * @property {number[]} zenith The sky straight up, linear RGB.
- * @property {number[]} ambient The mean of the sky, linear RGB: a fill light's colour and level.
+ * @property {number[]} ambient The sky's light on a surface that faces up, linear RGB: a fill light's colour and level.
  * @property {number} night 0 by day, 1 with the sun 18 degrees down.
  * @property {number} exposure A suggested exposure for the whole frame.
  */
@@ -155,10 +198,12 @@ export function atmosphereAt(date, lat, lon, { eyeKm = 0.02 } = {}) {
   const moonL = sunLight(eye, moon.dir).map(v => v * moonE);
   const a = [0, 0, 0], b = [0, 0, 0], ambient = [0, 0, 0];
   let zenith = [0, 0, 0];
+  // A surface that faces up takes more light from high in the sky than from its rim.
+  const total = DOME.reduce((s, d) => s + d[1], 0);
   DOME.forEach((d, i) => {
     skyLight(d, sun.dir, SUN_E, eyeKm, a);
     skyLight(d, moon.dir, moonE, eyeKm, b);
-    for (let c = 0; c < 3; c++) ambient[c] += (a[c] + b[c]) / DOME.length;
+    for (let c = 0; c < 3; c++) ambient[c] += (a[c] + b[c]) * d[1] / total;
     if (i === 0) zenith = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
   });
   const down = -sun.altitude * 180 / Math.PI;

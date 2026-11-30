@@ -13,7 +13,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../shared/stim.js';
+import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as rest, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../shared/stim.js';
+import { pruneGLSL } from '../shared/glsl-prune.js';
+import { loadWatch } from '../shared/loadwatch.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { PRECIPFIELD, PF_RAIN, PF_SNOW, pfFloat as pf } from '../shared/precipfield.js';
 import { CLOUDS } from '../shared/clouds.js';
@@ -95,32 +97,29 @@ const lookRow = (id, label, min, max, step, group, cam) => ({
 const TOD = { dirty: true, k: 1 };
 const ui = initPage({ id: ID, silent: true, bar: {
   quality: true,
+  // Dev rows, grouped: when, the sky, the weather, each lit thing, the camera, the picture.
   dev: [
-    camRow('x', 'Camera x', -24, 24, 0.1, 'Camera'),
-    camRow('y', 'Camera height', 0.3, 150, 0.1),
-    camRow('z', 'Camera distance', 6, 120, 0.1),
-    camRow('lx', 'Look at x', -10, 10, 0.1),
-    camRow('ly', 'Look at height', 0, 150, 0.1),
-    camRow('fov', 'Lens', 15, 70, 1),
-    lookRow('rise', 'Crane rise', 0, 150, 0.5, '', true),
-    lookRow('up', 'Crane travel time', 5, 120, 1),
-    lookRow('hold', 'Crane hold time', 0, 120, 1),
-    lookRow('wind', 'Wind', 0.2, 1.5, 0.01, 'Storm'),
-    pick('precip', 'Falling', [['rain', 'Rain'], ['drizzle', 'Drizzle'], ['downpour', 'Downpour'], ['sleet', 'Sleet'], ['snow', 'Snow'], ['hail', 'Hail'], ['none', 'None']]),
-    lookRow('gust', 'Gust power', 0.2, 2, 0.01),
-    lookRow('drops', 'Rain amount', 0, 3, 0.01),
-    lookRow('rain', 'Rain light', 0, 3, 0.01),
-    lookRow('haze', 'Haze', 0, 3, 0.01),
-    lookRow('lamps', 'Work lamps', 0, 3, 0.01, 'Block'),
-    lookRow('street', 'Street lamp', 0, 4, 0.01),
-    lookRow('mirror', 'Road reflection', 0, 1.1, 0.01),
-    lookRow('hour', 'Hour', 0, 24, 0.05, 'Sky'),
+    lookRow('hour', 'Hour', 0, 24, 0.05, 'Time'),
     lookRow('day', 'Day of the year', 1, 365, 1),
-    lookRow('clear', 'Clear sky', 0, 1, 0.01),
-    lookRow('glow', 'City glow', 0, 2, 0.01),
+    lookRow('clear', 'Clear sky', 0, 1, 0.01, 'Sky'),
     lookRow('sky', 'Cloud light', 0, 3, 0.01),
     lookRow('cloud', 'Cloud speed', 0, 4, 0.01),
-    lookRow('cityFar', 'Distance', 0.3, 3, 0.01, 'City'),
+    lookRow('glow', 'City glow', 0, 2, 0.01),
+    pick('precip', 'Falling', [['rain', 'Rain'], ['drizzle', 'Drizzle'], ['downpour', 'Downpour'], ['sleet', 'Sleet'], ['snow', 'Snow'], ['hail', 'Hail'], ['none', 'None']], 'Weather'),
+    lookRow('drops', 'Amount', 0, 3, 0.01),
+    lookRow('wind', 'Wind', 0.2, 1.5, 0.01),
+    lookRow('gust', 'Gust power', 0.2, 2, 0.01),
+    lookRow('haze', 'Haze', 0, 3, 0.01),
+    lookRow('lamps', 'Work lamps', 0, 3, 0.01, 'Block lights'),
+    lookRow('street', 'Street lamp', 0, 4, 0.01),
+    lookRow('rain', 'Light on the rain', 0, 3, 0.01),
+    lookRow('mirror', 'Road reflection', 0, 1.1, 0.01),
+    { id: 'big', label: 'Show it', type: 'toggle', value: LOOK.big, persist: true, group: 'Wrapped tower', onToggle: on => { LOOK.big = on; wake(); } },
+    { id: 'bigBanner', label: 'Banner on its front', type: 'toggle', value: LOOK.bigBanner, persist: true, onToggle: on => { LOOK.bigBanner = on; wake(); } },
+    lookRow('bigFlood', 'Banner floods', 0, 4, 0.01),
+    lookRow('bigBack', 'Banner backlight', 0, 2, 0.01),
+    lookRow('bigLamps', 'Lamps behind the sheet', 0, 4, 0.01),
+    lookRow('cityFar', 'Distance', 0.3, 3, 0.01, 'Far city'),
     lookRow('cityTall', 'Height', 0.3, 3, 0.01),
     lookRow('cityTurn', 'Turn', -60, 60, 0.5),
     lookRow('cityHaze', 'Haze', 0, 4, 0.01),
@@ -128,12 +127,16 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('cityLamps', 'Lamps', 0, 4, 0.01),
     lookRow('cityWin', 'Windows', 0, 4, 0.01),
     lookRow('cityWrap', 'Wrapped floors', 0, 4, 0.01),
-    { id: 'big', label: 'Wrapped tower', type: 'toggle', value: LOOK.big, persist: true, group: 'Huge facade', onToggle: on => { LOOK.big = on; wake(); } },
-    { id: 'bigBanner', label: 'Banner on its front', type: 'toggle', value: LOOK.bigBanner, persist: true, onToggle: on => { LOOK.bigBanner = on; wake(); } },
-    lookRow('bigFlood', 'Banner floods', 0, 4, 0.01),
-    lookRow('bigBack', 'Banner backlight', 0, 2, 0.01),
-    lookRow('bigLamps', 'Its lamps', 0, 4, 0.01),
-    lookRow('expo', 'Exposure', 0.3, 3, 0.01, 'Post'),
+    camRow('x', 'Position x', -24, 24, 0.1, 'Camera'),
+    camRow('y', 'Height', 0.3, 150, 0.1),
+    camRow('z', 'Distance', 6, 120, 0.1),
+    camRow('lx', 'Look at x', -10, 10, 0.1),
+    camRow('ly', 'Look at height', 0, 150, 0.1),
+    camRow('fov', 'Lens', 15, 70, 1),
+    lookRow('rise', 'Rise', 0, 150, 0.5, 'Crane shot', true),
+    lookRow('up', 'Travel time', 5, 120, 1),
+    lookRow('hold', 'Hold time', 0, 120, 1),
+    lookRow('expo', 'Exposure', 0.3, 3, 0.01, 'Picture'),
     lookRow('bloom', 'Bloom', 0, 1.5, 0.01),
     lookRow('grain', 'Grain', 0, 5, 0.05),
     pick('fps', 'Frame rate', [['auto', 'Auto'], ['24', '24'], ['30', '30'], ['max', 'Unlimited']]),
@@ -285,17 +288,22 @@ void main() {
 }`;
 // The clear sky, baked by direction into a small target when the hour moves.
 const BAKE_VS = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-const BAKE_FS = /* glsl */`
-uniform vec3 uSunD, uMoonD;
-uniform float uSunE, uMoonE, uNat;
+// Two small shaders, drawn once for each light and added up.
+// The Windows shader compiler chokes on the whole sky in one program.
+const BAKE_HEAD = /* glsl */`
+uniform vec3 uL;
+uniform float uE, uNat;
 varying vec2 vUv;
 ${AIR}
 ${ATMOSPHERE}
-void main() {
+vec3 bakeDir() {
   float az = (vUv.x - 0.5) * 6.2831853, el = (vUv.y - 0.5) * 3.14159265;
-  vec3 d = vec3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)), T;
-  gl_FragColor = vec4(atSky(d, 0.02, uSunD, uSunE, uMoonD, uMoonE, T) * uNat, 1.0);
+  return vec3(sin(az) * cos(el), sin(el), -cos(az) * cos(el));
 }`;
+const BAKE_ONE = /* glsl */`${BAKE_HEAD}
+void main() { vec3 T; gl_FragColor = vec4(atOne(bakeDir(), 0.02, uL, uE, T) * uNat, 1.0); }`;
+const BAKE_TWO = /* glsl */`${BAKE_HEAD}
+void main() { gl_FragColor = vec4(atSecond(bakeDir(), 0.02, uL, uE) * uNat, 1.0); }`;
 
 // Haze: lamp light that the wet air scatters toward the eye.
 // One additive pass over the frame; the scene's big shapes end each ray.
@@ -444,7 +452,9 @@ void main() {
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
 let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
-const points = [], bake = { rt: null, mat: null, scene: new Scene(), cam: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+const points = [], bake = { rt: null, parts: [], scene: new Scene(), cam: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+// Each program keeps only the functions it calls: the D3D11 compiler pays for all it is given.
+const P = pruneGLSL;
 const trash = [];
 const keep = o => { trash.push(o); return o; };
 const U = {
@@ -477,7 +487,7 @@ function build() {
   camera = new PerspectiveCamera(CAM.fov, 1, 0.3, 14000);
 
   sky = new Mesh(keep(new SphereGeometry(1, 24, 12)), keep(new ShaderMaterial({
-    vertexShader: SKY_VS, fragmentShader: SKY_FS, side: BackSide, depthWrite: false, depthTest: true,
+    vertexShader: SKY_VS, fragmentShader: P(SKY_FS), side: BackSide, depthWrite: false, depthTest: true,
     uniforms: {
       uLow: { value: v3(col(0.33, 0.05, 45)) }, uFogC: U.uFogC, uT: { value: 0 }, uBright: { value: 1 },
       uSunD: { value: new Vector3(0, -1, 0) }, uMoonD: { value: new Vector3(0, -1, 0) }, uSunC: { value: new Vector3() }, uMoonC: { value: new Vector3() },
@@ -492,8 +502,13 @@ function build() {
   // The clear sky bakes into a small target; the sky shader reads it by direction.
   bake.rt = keep(new WebGLRenderTarget(256, 128, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, generateMipmaps: false }));
   bake.rt.texture.wrapS = RepeatWrapping;
-  bake.mat = keep(new ShaderMaterial({ vertexShader: BAKE_VS, fragmentShader: BAKE_FS, depthTest: false, depthWrite: false, uniforms: { uSunD: { value: new Vector3() }, uMoonD: { value: new Vector3() }, uSunE: { value: SUN_E }, uMoonE: { value: 0 }, uNat: { value: 1 } } }));
-  bake.scene.add(new Mesh(keep(new PlaneGeometry(2, 2)), bake.mat));
+  const bakeQuad = keep(new PlaneGeometry(2, 2));
+  for (const fs of [BAKE_ONE, BAKE_TWO]) {
+    const m = new Mesh(bakeQuad, keep(new ShaderMaterial({ vertexShader: BAKE_VS, fragmentShader: P(fs), depthTest: false, depthWrite: false, blending: AdditiveBlending, uniforms: { uL: { value: new Vector3() }, uE: { value: 0 }, uNat: { value: 1 } } })));
+    m.frustumCulled = false;
+    bake.scene.add(m);
+    bake.parts.push(m);
+  }
   sky.material.uniforms.tAtm.value = bake.rt.texture;
   street = new DirectionalLight(STREET.c, 1.1);
   street.position.set(...STREET.p);
@@ -611,7 +626,7 @@ function build() {
   tarpGeo.setAttribute('uv', new BufferAttribute(uv, 2));
   tarpGeo.setIndex(new BufferAttribute(sim.tris, 1));
   const sheet = (dim, flip) => keep(new ShaderMaterial({
-    vertexShader: TARP_VS, fragmentShader: TARP_FS, side: DoubleSide,
+    vertexShader: TARP_VS, fragmentShader: P(TARP_FS), side: DoubleSide,
     uniforms: { ...U, uDim: { value: dim }, uFlip: { value: flip } },
   }));
   tarp = new Mesh(tarpGeo, sheet(1, 1));
@@ -629,7 +644,7 @@ function build() {
   rg.setAttribute('position', quad.attributes.position);
   rg.instanceCount = RAIN_N;
   rain = new Mesh(rg, keep(new ShaderMaterial({
-    vertexShader: RAIN_VS, fragmentShader: RAIN_FS, transparent: true, blending: AdditiveBlending, depthWrite: false,
+    vertexShader: P(RAIN_VS), fragmentShader: P(RAIN_FS), transparent: true, blending: AdditiveBlending, depthWrite: false,
     uniforms: { ...U, uVel: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) }, uDrift: { value: new Vector2() }, uFall: { value: 0 }, uGain: { value: 1 }, uT: { value: 0 }, uKind: { value: new Vector4() }, uKind2: { value: new Vector3() } },
   })));
   rain.frustumCulled = false;
@@ -637,7 +652,7 @@ function build() {
   scene.add(rain);
 
   haze = new Mesh(keep(new PlaneGeometry(2, 2)), keep(new ShaderMaterial({
-    vertexShader: HAZE_VS, fragmentShader: HAZE_FS, transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false,
+    vertexShader: HAZE_VS, fragmentShader: P(HAZE_FS), transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false,
     uniforms: { ...U, uInvPV: { value: new Matrix4() }, uHaze: { value: 0 } },
   })));
   haze.frustumCulled = false;
@@ -749,10 +764,11 @@ function step(dt) {
 // From there on into the night the eye stays on the lamps.
 const HOME = PLACES.vancouver;
 const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-// Single scatter leaves the sky darker than a real one; this lifts it.
-const SKY_LIFT = 2.5;
-// The exposure that puts a sunlit white sheet just under white.
-const expose = a => 0.75 / ((lum(a.sunLight) + lum(a.moonLight)) / Math.PI + lum(a.ambient) * SKY_LIFT);
+// The sky's own level against the lights; the second bounce now fills it.
+const SKY_LIFT = 1;
+// The exposure: a sunlit white sheet sits just under white.
+// With no sun, the sky itself sits at a dim grey, not at white.
+const expose = a => 1 / ((lum(a.sunLight) + lum(a.moonLight)) / Math.PI / 0.85 + lum(a.ambient) * SKY_LIFT / 0.2);
 const DUSK_E = (() => { const e = daysEvents(new Date(Date.UTC(2026, 2, 20, 20)), HOME[0], HOME[1]); return expose(atmosphereAt(e.dusk || new Date(Date.UTC(2026, 2, 21, 2, 50)), HOME[0], HOME[1])); })();
 // Night light is too dim to show at a lamp's exposure; this is the most it is lifted.
 const NIGHT_GAIN = 120;
@@ -796,11 +812,18 @@ function applySky() {
   su.uCloudSky.value.fromArray(a.ambient).multiplyScalar(amb).add(V3.fromArray(keyL).multiplyScalar(nat / Math.PI * 0.5));
   su.uClear.value = LOOK.clear;
   su.uGlow.value = town;
-  const bu = bake.mat.uniforms;
-  bu.uSunD.value.fromArray(sunD); bu.uMoonD.value.fromArray(moonD);
-  bu.uMoonE.value = a.moonE; bu.uNat.value = amb;
+  // Four small draws add up: each light, once and twice scattered.
+  const auto = renderer.autoClear;
   renderer.setRenderTarget(bake.rt);
-  renderer.render(bake.scene, bake.cam);
+  renderer.setClearColor(0x000000, 1);
+  renderer.clear();
+  renderer.autoClear = false;
+  for (const [d, e] of [[sunD, SUN_E], [moonD, a.moonE]]) for (const m of bake.parts) {
+    bake.parts.forEach(o => { o.visible = o === m; });
+    m.material.uniforms.uL.value.fromArray(d); m.material.uniforms.uE.value = e; m.material.uniforms.uNat.value = amb;
+    renderer.render(bake.scene, bake.cam);
+  }
+  renderer.autoClear = auto;
   renderer.setRenderTarget(null);
   TOD.at = a;
 }
@@ -1025,9 +1048,23 @@ try {
   clock = sim.t;
   resize();
   step(0);
+  // The load goes in steps: one group of programs at a time, with a breath between.
+  // A slow shader compiler then never holds the page for long, and the intro names the step.
+  const watch = loadWatch(ID, renderer.domElement);
+  // A load that died last time starts lighter.
+  if (watch.crashed) { rung = 1; resize(); }
+  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
+  const stepDone = buildSteps(PARTS.length + 1, [...PARTS.map(p => p[0]), 'The picture']);
+  for (const [note, objs] of PARTS) {
+    watch.step(note);
+    for (const o of objs) await renderer.compileAsync(o, o === bake.scene ? bake.cam : camera, o === bake.scene ? bake.scene : scene);
+    stepDone();
+    await rest();
+  }
+  watch.step('The picture');
   render();
-  await renderer.compileAsync(scene, camera);
-  render();
+  stepDone();
+  watch.done();
   renderer.domElement.classList.add('on');
   mark('first-frame');
   await introDone;

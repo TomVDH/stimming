@@ -37,7 +37,7 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 | Bottom right (slider) | None |
 | Key strip | `[DRAG] gust` |
 | Settings | Quality |
-| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens, crane rise, crane travel time, crane hold time. Storm: wind, falling (rain, drizzle, downpour, sleet, snow, hail, none), gust power, rain amount, rain light, haze. Block: work lamps, street lamp, road reflection. Sky: hour, day of the year, clear sky, city glow, cloud light, cloud speed. City: distance, height, turn, haze, cloud base, lamps, windows, wrapped floors. Huge facade: wrapped tower, banner on its front, banner floods, banner backlight, its lamps. Post: exposure, bloom, grain, frame rate (Auto, 24, 30, Unlimited). All persist. |
+| Dev (`?dev`) | Nine groups, all rows persist. Time: hour, day of the year. Sky: clear sky, cloud light, cloud speed, city glow. Weather: falling (rain, drizzle, downpour, sleet, snow, hail, none), amount, wind, gust power, haze. Block lights: work lamps, street lamp, light on the rain, road reflection. Wrapped tower: show it, banner on its front, banner floods, banner backlight, lamps behind the sheet. Far city: distance, height, turn, haze, cloud base, lamps, windows, wrapped floors. Camera: position x, height, distance, look-at x, look-at height, lens. Crane shot: rise, travel time, hold time. Picture: exposure, bloom, grain, frame rate (Auto, 24, 30, Unlimited). |
 
 | Gesture | Does |
 |---|---|
@@ -122,6 +122,16 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | Reduced motion | No loop. The sheet settles in a light wind and one frame holds. A drag or a key runs 110 steps unseen and draws one new frame. |
 | Slow frames | After 4 s, 2 s of slow frames drop the pixel ratio to 75 % and halve the rain, once. A held frame rate does not count as slow. |
 | Dev frame rate | Auto follows the rows above. 24 and 30 hold that rate always. Unlimited lifts the 30 fps hold on ambient motion. |
+
+## Load and the Windows shader compiler
+
+The D3D11 compiler on Windows is slow on large programs and pays for every function it is given. Three rules keep the load safe:
+
+- **Pruned.** Each program goes through `pruneGLSL()` (`shared/glsl-prune.js`), so it carries only the functions it calls.
+- **Split.** The clear sky bakes in four small draws that add up (each light, scattered once and twice), not in one program. The tower's lamp loop is 9 steps.
+- **Stepped.** The load compiles one group of programs at a time (sky, tarp, rain, haze, tower, city, block, picture) with `compileAsync` and a breath between. `buildSteps` names each step on the intro, and `loadWatch` stores it. A load that died starts lighter the next time.
+
+Not yet checked on a Windows machine.
 
 ## QA
 

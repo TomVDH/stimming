@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T07:29:58Z
+updated_at: 2026-11-30T07:36:23Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -123,3 +123,6 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 
 - [x] Time of day wired in (stimming-zpn8 step 3): hour and day rows drive the sun, moon, sky, fog and lamps (Tom, 2026-11-30: "Yes, wire it in")
 - [ ] Tom: judge day, dusk and moonlit night live
+
+- [x] Dev rows in nine groups: Time, Sky, Weather, Block lights, Wrapped tower, Far city, Camera, Crane shot, Picture (Tom, 2026-11-30: "logically group the dev settings")
+- [x] Twilight fix and Windows shader hardening (see stimming-zpn8)

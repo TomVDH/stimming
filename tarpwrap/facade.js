@@ -3,6 +3,7 @@
 // a belly in each scaffold bay, pushed and pulled by the same wind.
 // A flat quad carries it, so one wrapped tower costs two triangles a face.
 // Far away the fine parts fade to their mean, so it does not shimmer.
+import { pruneGLSL } from '../shared/glsl-prune.js';
 import { Group, Mesh, PlaneGeometry, BoxGeometry, ShaderMaterial, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, Vector2, Vector3, Vector4, Color } from 'three';
 
 const BAY = 2.4, LIFT = 2, GUSTS = 4;
@@ -94,7 +95,7 @@ void main() {
   // A lamp stands in some three-bay stretches of each lift.
   vec3 through = vec3(0.0);
   float core = 0.0;
-  for (int j = -1; j <= 1; j++) for (int i = -2; i <= 2; i++) {
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     float cell = floor(p.x / ${f(BAY * 3)}) + float(i), lf = lift + float(j);
     vec2 id = vec2(cell, lf);
     // Work goes on in patches: lamps cluster there, and are rare elsewhere.
@@ -216,7 +217,7 @@ export function makeFacade(U, keep, { wide: W = 92, deep: D = 44, tall: H = 236 
   };
   const face = (w, seed) => {
     const m = new Mesh(keep(new PlaneGeometry(w, H)), keep(new ShaderMaterial({
-      vertexShader: VS, fragmentShader: FS, transparent: true,
+      vertexShader: VS, fragmentShader: pruneGLSL(FS), transparent: true,
       uniforms: { ...shared, uSize: { value: new Vector2(w, H) }, uSeed: { value: seed }, uBanner: { value: 0 }, uFaceX: { value: new Vector3(1, 0, 0) }, uFaceN: { value: new Vector3(0, 0, 1) } },
     })));
     m.frustumCulled = false;
