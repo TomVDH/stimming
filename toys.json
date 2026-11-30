@@ -3942,37 +3942,6 @@
     "legacy": false,
     "sub": "Stimmings Lab"
   },
-  "rosewindow": {
-    "name": "Rose window",
-    "nl": "Roosvenster",
-    "ipa": "ˈroːsfɛnstər",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": "alpha",
-    "version": null,
-    "emblem": "shared/emblems/rosewindow.svg",
-    "accent": "oklch(0.66 0.16 262)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "webgl2",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
-  },
   "rubens": {
     "name": "Rubens tube",
     "nl": "Rubensbuis",
@@ -4366,70 +4335,6 @@
     "legacy": false,
     "sub": "Stimmings Lab"
   },
-  "tarpwrap": {
-    "name": "Leaky condo",
-    "nl": "Lekke flat",
-    "ipa": "ˈlɛkə ˈflɑt",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "vistas",
-    "stage": "alpha",
-    "version": null,
-    "emblem": "shared/emblems/tarpwrap.svg",
-    "accent": "oklch(0.86 0.1 78)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [
-        "drag"
-      ],
-      "colour": "none",
-      "sound": "none",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-29 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
-  },
-  "flarestack": {
-    "name": "Flare stack",
-    "nl": null,
-    "ipa": null,
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "vistas",
-    "stage": "alpha",
-    "version": null,
-    "emblem": null,
-    "accent": "oklch(0.8 0.16 60)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "none",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-29 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
-  },
   "launch": {
     "name": "Ten seconds",
     "nl": "Hemelvaart",
@@ -4781,6 +4686,98 @@
       ],
       "colour": "none",
       "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "rosewindow": {
+    "name": "Rose window",
+    "nl": "Roosvenster",
+    "ipa": "ˈroːsfɛnstər",
+    "tag": null,
+    "tagNl": null,
+    "number": 89,
+    "series": null,
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": "shared/emblems/rosewindow.svg",
+    "accent": "oklch(0.66 0.16 262)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "tarpwrap": {
+    "name": "Leaky condo",
+    "nl": "Lekke flat",
+    "ipa": "ˈlɛkə ˈflɑt",
+    "tag": null,
+    "tagNl": null,
+    "number": 90,
+    "series": "vistas",
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": "shared/emblems/tarpwrap.svg",
+    "accent": "oklch(0.86 0.1 78)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "drag"
+      ],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "flarestack": {
+    "name": "Flare stack",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "number": 91,
+    "series": "vistas",
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": null,
+    "accent": "oklch(0.8 0.16 60)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
       "motion": "calm",
       "calm": true,
       "checked": "2026-11-29 code"

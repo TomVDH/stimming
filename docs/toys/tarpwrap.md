@@ -7,7 +7,7 @@ Named Leaky condo by Tom, 2026-11-30; it was Tarp wrap. The id and the folder st
 |---|---|
 | Dutch | Lekke flat /ˈlɛkə ˈflɑt/ |
 | Motto | None |
-| Shelf | Lab, tag "Stimming Lab" |
+| Shelf | Main, number 90, alpha, toy version 1.5 (Tom, 2026-11-30) |
 | Stage | Alpha (Tom, 2026-11-30) |
 | Series | Vistas (Tom, 2026-11-30; was East Van) |
 | Accent | `oklch(0.86 0.1 78)` |
@@ -28,7 +28,7 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 - The tarp moves at real speed. A gust front crosses the face at 9 m/s. Do not speed it up.
 - Practical lamps only: work lamps and one sodium street lamp out of frame. No neon.
 - No sound layer without Tom's yes.
-- The toy is an MVP in the Lab. Add nothing Tom did not ask for.
+- The toy is an MVP on the main shelf in alpha. Add nothing Tom did not ask for.
 
 ## Controls
 

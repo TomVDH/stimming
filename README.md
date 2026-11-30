@@ -106,4 +106,10 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Leaf shadows](https://tomvdh.github.io/stimming/leafshadows/) | Bladerschaduw | The afternoon, slowed down |
 | [Whiteout](https://tomvdh.github.io/stimming/whiteout/) | Sneeuwjacht | The hut is still there, probably |
 | [Wave machine](https://tomvdh.github.io/stimming/wavemachine/) | Golfmachine | A wave with nowhere to be |
+| [Beer pour](https://tomvdh.github.io/stimming/beer/) | Schuimkraag | Beer brewed with love, drink it with sense. |
+| [Border Run](https://tomvdh.github.io/stimming/benelux/) | Grensrit |  |
+| [Bread Machine](https://tomvdh.github.io/stimming/broodsnijder/) | Broodmachien |  |
+| [Rose window](https://tomvdh.github.io/stimming/rosewindow/) | Roosvenster |  |
+| [Leaky condo](https://tomvdh.github.io/stimming/tarpwrap/) | Lekke flat |  |
+| [Flare stack](https://tomvdh.github.io/stimming/flarestack/) |  |  |
 <!-- /gen:toys -->
