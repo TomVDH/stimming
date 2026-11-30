@@ -4,8 +4,8 @@
 |---|---|
 | Dutch | Duik in een gasreus /dœyk ɪn ən ˈɣɑsˌrøːs/ (draft) |
 | Motto | There's a lot more down there. |
-| Shelf | Lab, tag "Stimming Lab" |
-| Stage | None |
+| Shelf | Main, number 93, alpha, toy version 1.5, rare on the Clock (Tom, 2026-11-30) |
+| Stage | Alpha (Tom, 2026-11-30) |
 | Series | None |
 | Accent | `oklch(0.74 0.12 185)` |
 | Sound | Yes |

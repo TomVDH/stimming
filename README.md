@@ -113,4 +113,5 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Leaky condo](https://tomvdh.github.io/stimming/tarpwrap/) | Lekke flat |  |
 | [Flare stack](https://tomvdh.github.io/stimming/flarestack/) |  |  |
 | [Tablecloth yank](https://tomvdh.github.io/stimming/tablecloth/) | Tafelkleedtruc | The dishes are feeling surprisingly optimistic. |
+| [Gas giant dive](https://tomvdh.github.io/stimming/gasgiant/) | Duik in een gasreus | There's a lot more down there. |
 <!-- /gen:toys -->

@@ -1214,6 +1214,8 @@ async function boot() {
     .sort((a, b) => a.number - b.number);
   if (ALL.length < SIZE) return fail();
   const byId = Object.fromEntries(ALL.map(t => [t.id, t]));
+  // The chance that a rare toy (toys.json "rare": true) is dealt when its turn comes (Tom, 2026-11-30).
+  const RARE_ODDS = 0.2;
 
   injectSprite(document);
   const liveTitleEl = document.getElementById('title');
@@ -1578,6 +1580,8 @@ async function boot() {
         ];
       }
       const pick = queue.shift();
+      // A rare toy is dealt one time in five; else it sits out this line.
+      if (pick?.rare && Math.random() > RARE_ODDS) continue;
       if (pick && !next.includes(pick)) next.push(pick);
     }
     hand = next;

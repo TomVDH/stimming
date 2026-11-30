@@ -2963,36 +2963,6 @@
     },
     "sub": "Stimmings Lab"
   },
-  "gasgiant": {
-    "name": "Gas giant dive",
-    "nl": "Duik in een gasreus",
-    "ipa": "dœyk ɪn ən ˈɣɑsˌrøːs",
-    "tag": "There's a lot more down there.",
-    "tagNl": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/gasgiant.svg",
-    "accent": "oklch(0.74 0.12 185)",
-    "sound": false,
-    "access": {
-      "flash": "soft",
-      "flashOn": "auto",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "strong",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "webgl2",
-      "webgpu": false
-    },
-    "sub": "Stimmings Lab",
-    "slate": true
-  },
   "geoboard": {
     "name": "Geoboard",
     "nl": "Spijkerbord",
@@ -4219,6 +4189,36 @@
       "webgpu": false
     },
     "sub": null
+  },
+  "gasgiant": {
+    "name": "Gas giant dive",
+    "nl": "Duik in een gasreus",
+    "ipa": "dœyk ɪn ən ˈɣɑsˌrøːs",
+    "tag": "There's a lot more down there.",
+    "tagNl": null,
+    "number": 93,
+    "series": null,
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": "shared/emblems/gasgiant.svg",
+    "accent": "oklch(0.74 0.12 185)",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "sub": null,
+    "rare": true
   },
   "launch": {
     "name": "Ten seconds",
