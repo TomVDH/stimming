@@ -1228,6 +1228,7 @@ async function boot() {
             <div class="sm-acc" id="sm-acc"></div>
             <div class="bar sm-gate"><a class="w" data-open>Play</a></div>
           </div>
+          <div class="sm-acc sm-acc-foot" id="sm-snd"></div>
         </div>
         <div class="sm-deck" id="sm-deck"></div>
       </div>
@@ -1282,6 +1283,7 @@ async function boot() {
   const titleEl = /** @type {HTMLElement} */ (document.getElementById('sm-title'));
   const mottoEl = /** @type {HTMLElement} */ (document.getElementById('sm-motto'));
   const accEl = /** @type {HTMLElement} */ (document.getElementById('sm-acc'));
+  const sndEl = /** @type {HTMLElement} */ (document.getElementById('sm-snd'));
   const openLink = /** @type {HTMLAnchorElement} */ (app.querySelector('[data-open]'));
   const sheetEl = /** @type {HTMLElement} */ (document.getElementById('sm-sheet'));
   const sheetHd = /** @type {HTMLElement} */ (document.getElementById('sm-sheet-hd'));
@@ -1519,8 +1521,9 @@ async function boot() {
       }
       mottoEl.textContent = toy.tag || '';
       const fl = flagsHTML(toy.access);
-      accEl.innerHTML = (fl ? `<div class="sm-acc-flags">${fl}</div>` : '')
-        + (toy.sound ? `<span class="acc-i acc-snd${immediate ? '' : ' is-flash'}">${glyph('sound')}<b>Best with sound</b></span>` : '');
+      accEl.innerHTML = fl ? `<div class="sm-acc-flags">${fl}</div>` : '';
+      // The sound note stands alone at the foot of the dial's middle.
+      sndEl.innerHTML = toy.sound ? `<span class="acc-i acc-snd${immediate ? '' : ' is-flash'}">${glyph('sound')}<b>Best with sound</b></span>` : '';
       openLink.href = rootUrl(toy.href);
       const stillUrl = rootUrl(`shared/stills/${toy.id}.webp`);
       const loopUrl = LOOPS.has(toy.id) ? rootUrl(`shared/loops/${toy.id}.mp4`) : null;

@@ -5,13 +5,13 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:54:08Z
-updated_at: 2026-11-30T09:58:56Z
+updated_at: 2026-11-30T10:00:57Z
 ---
 
 Tom, 2026-11-30, three visual changes to the Signal Dial. One at a time: one change, a look in the pane, Tom's verdict, then the next.
 
 - [x] 1. Play underline (result: no line and no glow; Tom: "NO underline", "No glow either"). Tom: "the coloured underline on main dial for the 'play button' does not sit well with me -- expand the radius of the blur effect and have it grow in a bit more gradually"
-- [ ] 2. Best with sound. Tom: "move the best with sound to the bottom of the main dial for emphasis"
+- [x] 2. Best with sound (Tom: "Keep it"). Tom: "move the best with sound to the bottom of the main dial for emphasis"
 - [ ] 3. Shell edges. Tom: "ensure top edge of stimmings wordmark and top edge of right top menu is equal -- same for bottom -- ensure we have neat outer gutter for our viewport for the UI shell"
 - [ ] docs/menu.md is true again
 - [ ] Committed through tools/commit.sh (own hunks) and pushed
@@ -30,3 +30,6 @@ Files: shared/menu/dial.css, shared/menu/dial.js, index.html (own hunks only). D
 ## Log
 
 - 02:57 Change 1 built, uncommitted: the hard 2 px line under Play is gone (Tom, mid-build: "NO underline"). A soft glow in the toy's ink (blur 14 px, wider than the word) lies under Play. It grows in over 1.4 s when the readout wakes; the colour fades over 0.7 s between toys. Waits for Tom's verdict.
+
+- 03:00 Change 1 committed: 70f5d6b6. Play is a plain word.
+- 03:01 Change 2 built, uncommitted: the sound note is its own element (#sm-snd, .sm-acc-foot) at the foot of .sm-dial-mid (bottom 9%), same type and same 0.65 opacity; it fades with standby. Waits for Tom's verdict.
