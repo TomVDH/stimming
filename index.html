@@ -15202,24 +15202,6 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
     }, { period: 3.2, at: a => [64 + 40 * Math.sin(a), 66] });
   }
 
-  // Die art: optical reticle glides across the silicon die and locks onto the etched doodle.
-  {
-    const tile = $('dieart');
-    if (tile) {
-      const ret = tile.querySelector('.da-ic-ret');
-      const duck = tile.querySelector('.da-ic-duck');
-      toys.dieart = hoverLoop(
-        () => loop({ repeatDelay: 0.6 })
-          .to(ret, { x: 26, y: -26, rotation: 35, svgOrigin: '48 76', duration: 0.9, ease: 'power2.inOut' })
-          .to(ret, { x: 0, y: 0, rotation: 90, svgOrigin: '48 76', duration: 0.95, ease: 'power2.inOut' })
-          .to(duck, { scale: 1.18, svgOrigin: '48 76', duration: 0.24, yoyo: true, repeat: 1, ease: 'power2.out' }),
-        () => {
-          gsap.to(ret, { x: 0, y: 0, rotation: 0, svgOrigin: '48 76', duration: 0.35, overwrite: true });
-          gsap.to(duck, { scale: 1, svgOrigin: '48 76', duration: 0.25, overwrite: true });
-        });
-    }
-  }
-
   // Brut style (?style=brut): grey shading, grain, one signal accent per icon.
   if (new URLSearchParams(location.search).get('style') === 'brut') {
     const ACCENT = 'oklch(0.7 0.21 35)';

@@ -7,7 +7,7 @@ Data: [inventory-stack.md](../inventory-stack.md).
 
 | | State |
 |---|---|
-| TypeScript toys | 4 of about 176: Railgun (pilot), Observatory, Die art, Fake cash |
+| TypeScript toys | 8 of 172: Railgun (pilot), Observatory, Fake cash, Beer pour, Soup cauldron, Flare stack, Salmon run, Train Ride. Die art left in the cuts of 2026-11-29. |
 | Rule | "Moving to TypeScript one toy at a time" (Tom, 2026-11-16). No rule for new toys. |
 | Build | `tools/build.mjs` finds every `<id>/src/main.ts` by itself. |
 | Type check | `npm run check` runs `tools/check.mjs`: the site, then each `<id>/tsconfig.json`, found by itself. All four toys pass. The site fails on `shared/flare.js` (`stimming-5vem`). |
