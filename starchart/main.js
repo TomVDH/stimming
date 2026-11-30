@@ -834,7 +834,7 @@ function replayCard() {
 }
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented || starTray()?.isOpen) return;
-  if (e.target.closest?.('input, textarea, select, .s2-sheet, .sg-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, .sg-sheet')) return;
   const i = DIGITS.indexOf(e.key);
   const step = e.key === ']' ? 1 : e.key === '[' ? -1 : 0;
   if (i >= 0) pickStar(PICKS[i].value);

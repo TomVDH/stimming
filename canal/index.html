@@ -23,7 +23,6 @@
 .stage--canal[data-letterbox] canvas { clip-path: inset(var(--box, 0px) 0); }
 @media (prefers-reduced-motion: reduce) { .stage--canal canvas { transition: none; } }
 /* The camera rocker: four places in one slab, on the right edge. */
-.stim-ui > .cn-rock { top: 50%; right: 12px; transform: translateY(-50%); perspective: 260px; }
 .cn-pad {
   display: flex; flex-direction: column; background: var(--glass); border: 1px solid var(--line); border-radius: 2px;
   box-shadow: var(--hard); transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -3320,12 +3319,6 @@ rock.addEventListener('keydown', e => {
   act.view(v);
   rock.querySelector(`[data-v="${v}"]`).focus();
 });
-{
-  const slot = document.createElement('div');
-  slot.className = 'cn-rock';
-  slot.append(rock);
-  document.querySelector('.stim-ui')?.append(slot);
-}
 /* ---------- end camera rocker ---------- */
 setDusk(ui.slider?.value ?? 0.35);
 // The saved weather applies at once on load, with no easing.

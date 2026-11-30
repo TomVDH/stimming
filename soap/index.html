@@ -141,10 +141,6 @@ const ui = initPage({ id: 'soap', bar: {
     ['ctrl + click', 'Pop the whole grid'], ['space', 'Make the next cut'], ['enter', 'Pop the whole grid'],
     ['B', 'Blow the small pieces off the mat'], ['N', 'Start a new bar'], ['1 2 3 4 5 6', 'Change the soap']],
 } });
-// A pointer pick on a corner control hands the keys back to the stage.
-document.querySelector('.stim-ui')?.addEventListener('click', e => {
-  if (e.detail && e.target.closest('.s2-tl, .s2-bl, .s2-br')) panel.focus({ preventScroll: true });
-});
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
 const MAXV = 16, LEAD = 0.004;
@@ -2709,7 +2705,7 @@ panel.addEventListener('blur', () => { kbFocus = false; wake(); });
 addEventListener('keydown', e => {
   if (!ready || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
   // Buttons, links and the Settings sheet keep their own keys.
-  if (e.target instanceof Element && e.target.closest('button, a, input, select, textarea, .s2-sheet')) return;
+  if (e.target instanceof Element && e.target.closest('button, a, input, select, textarea')) return;
   if (e.key === ' ') { e.preventDefault(); if (!e.repeat) nextCut(); }
   else if (e.key === 'Enter') {
     // Enter pops the whole grid from its middle.

@@ -48,7 +48,7 @@
 }
 .stage canvas.on { opacity: 1; }
 /* Each tool icon is a solid stencil. */
-.stim-ui svg.solid, .sg-ui .sg-btn svg.solid, .sg-ui .sg-opt svg.solid { fill: currentColor; stroke: none; }
+.sg-ui .sg-btn svg.solid, .sg-ui .sg-opt svg.solid { fill: currentColor; stroke: none; }
 /* Cut mode aims with a crosshair. */
 :root[data-mode="cut"] .stage { cursor: crosshair; }
 @media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }
@@ -2559,7 +2559,7 @@ syncClear();
 // The shell binds C, R and the tool keys; the pool keeps the rest.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
   if (k === 'n' || k === 'N') { if (!e.repeat) setNight(!nightT); }
   else if (k === 'p' || k === 'P') { if (!e.repeat) nextPool(); }

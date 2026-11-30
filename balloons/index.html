@@ -2016,7 +2016,7 @@ let bsT = 0;
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
   const t = e.target, own = t === keysIn;
-  if (!own && t.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (!own && t.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key || '', onButton = !own && t.closest?.('button, a');
   if (k === 'Enter') {
     if (onButton) return;
@@ -2047,12 +2047,6 @@ keysIn.addEventListener('input', e => {
   if (e.inputType?.startsWith('delete') || v.length < SENT.length) backspace();
   else for (const ch of v.slice(SENT.length)) typeChar(ch.toUpperCase());
   keysIn.value = SENT;
-});
-// A pointer click on a corner chip gives the keys back to the stage.
-// Sheets and the touch keyboard keep their focus.
-document.querySelector('.stim-ui')?.addEventListener('click', e => {
-  if (document.activeElement === keysIn) return;
-  if (e.detail > 0 && e.target.closest('.s2-chip, .snd') && !e.target.closest('.s2-sheet')) panel.focus({ preventScroll: true });
 });
 // Reset lets the word go, then inflates HI again.
 let resetT = 0;
