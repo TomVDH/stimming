@@ -81,8 +81,8 @@ export function mountAnnex(id, toy, home) {
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
       <h1 id="toy-name">${esc(name)}</h1>
       ${toy.nl ? `<p class="ax-nl" lang="nl"><b>${esc(toy.nl)}</b>${toy.ipa ? `<span>/${esc(toy.ipa)}/</span>` : ''}</p>` : ''}
-      <div class="ax-meta">
         ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
+      <div class="ax-meta">
         <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
         <div class="ax-pair" hidden></div>
       </div>

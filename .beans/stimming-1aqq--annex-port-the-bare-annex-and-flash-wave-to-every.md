@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:16:20Z
+updated_at: 2026-11-30T10:17:03Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -51,3 +51,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: be wiser with the English name's size; the emblem at its former size spans both names; less air between them. The names now take their size from the emblem (0.66 and 0.25 of its side). Found: fitName in shared/annex.js, written by another session on Tom's word (grow the name to fill its line), had been swept into commit d5bdc99d; it made the name very large. It now only shrinks a name that is too long. Checked on Pop field at 1057 px: the emblem is 95 px, the two names span 100 px.
 
 2026-11-30: Tom: less vertical padding, so the emblem can be larger. The emblem is now clamp(76px, 10.5vw, 124px); the names sit close together and are 0.54 and 0.2 of its side. Checked on Pop field at 1057 px: emblem 111 px, names 119 to 211.
+
+2026-11-30: Tom drew an arrow from the motto to the top right. The motto now stands at the right gutter, level with the two names; the series and the music sit under it. Checked on Pop field at 1057 px, at rest.
