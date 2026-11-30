@@ -125,8 +125,20 @@
 .about .ax-attr-lic { flex: 0 0 9em; text-align: right; font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 @media (max-width: 720px) { .about .ax-attr li { flex-wrap: wrap; } .about .ax-attr-by { flex-basis: 100%; justify-content: flex-start; text-align: left; } .about .ax-attr-by::before { display: none; } .about .ax-attr-lic { flex-basis: auto; text-align: left; } }
 
+/* The fleuron: one centred ornament between the last part and the foot (Tom, 2026-11-30). PREVIEW: three kinds, ?fleuron=1..3. */
+.about .ax-fleuron { display: flex; align-items: center; justify-content: center; gap: 18px; margin: clamp(40px, 7vw, 96px) 0 0; color: color-mix(in oklch, var(--fg) 46%, transparent); line-height: 1; }
+/* 1: an asterism, three small diamonds in a triangle, drawn with no font. */
+/* One turned square; its two shadows are the lower pair. */
+.about .ax-fleuron[data-k="1"] { padding-bottom: 16px; }
+.about .ax-fleuron[data-k="1"] span { width: 7px; height: 7px; background: currentColor; rotate: 45deg; box-shadow: 3.5px 19.1px 0 currentColor, 19.1px 3.5px 0 currentColor; }
+/* 2: the toy's own emblem, small, in its ink, between two short hairlines. */
+.about .ax-fleuron[data-k="2"]::before, .about .ax-fleuron[data-k="2"]::after { content: ""; width: clamp(40px, 8vw, 96px); height: 1px; background: currentColor; opacity: 0.5; }
+.about .ax-fleuron[data-k="2"] span { width: 30px; height: 30px; background: var(--ax-ink); -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance; }
+/* 3: a printer's fleuron, the floral heart, from the system's symbol face. */
+.about .ax-fleuron[data-k="3"] span::before { content: "\2767"; font: 400 34px/1 "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif; }
+
 /* The foot stands tall, with air above and under it, so nothing crowds it (Tom, 2026-11-30). */
-.about .ax-foot { display: block; padding: clamp(88px, 14vw, 180px) 0 clamp(40px, 5.5vw, 72px); }
+.about .ax-foot { display: block; padding: clamp(48px, 8vw, 110px) 0 clamp(40px, 5.5vw, 72px); }
 /* The way back stands above the title: slab caps, no box, the arrow in the toy's ink. */
 /* A pointer turns it into the flash box. */
 .about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 44px; padding: 0 8px; margin: 0 0 0 -8px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
@@ -206,7 +218,7 @@
 .ax-play .about .ax-series { --d: 1.067s; }
 .ax-play .about .ax-tag span:first-child { --d: 1.2s; }
 .ax-play .about .ax-tag span:last-child { --d: 1.333s; }
-.ax-play .about :is(.ax-empty, .ax-attr, .ax-foot, .ax-top, .ax-rule, .ax-pair, .ax-tech) { animation: ax-hide 1.467s steps(1, end); }
+.ax-play .about :is(.ax-empty, .ax-attr, .ax-foot, .ax-top, .ax-rule, .ax-pair, .ax-tech, .ax-fleuron) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }

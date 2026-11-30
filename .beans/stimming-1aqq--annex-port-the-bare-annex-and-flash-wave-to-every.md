@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:47:00Z
+updated_at: 2026-11-30T10:47:54Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -95,3 +95,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom picks list 3, the ledger: full width, with the owner, and the version right beside the name. Done; the other two kinds and the ?attr= switch are removed. Checked on Pop field: GSAP 3.13.0, culori 4.0.1, simplex-noise 4.0.3, webgl-noise (no version on the credits page), each with its owner and licence.
 
 2026-11-30: Tom: GSAP Standard License is GSAP SL; shorten things to keep the ledger tight. Done: a table of short licence names (the full name is the tooltip and stays on the credits page); the owner is cut to its first name, with et al. for and contributors. Checked on Pop field: GSAP 3.13.0 GreenSock GSAP SL; culori 4.0.1 Dan Burzo et al. MIT.
+
+2026-11-30: Tom: a centred fleuron between the last part and the foot, three varieties; and take off the tech badge or row. Done: three fleurons behind ?fleuron=1..3 (asterism, the toy's emblem between hairlines, a floral heart), captures in docs/qa/annex/; the tech line is off by a flag, SHOW_TECH. Open: Tom's fleuron pick.

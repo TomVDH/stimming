@@ -33,7 +33,9 @@ const LINES = [
 ];
 // The white flash boxes in the title's entrance are off for now (Tom, 2026-11-30). True brings them back.
 const FLASH = false;
-// The tech tag at the head of the tech line is off for now (Tom, 2026-11-30). True shows it again.
+// The tech line under the names is off (Tom, 2026-11-30: "take off the tech badge or row"). True shows it again.
+const SHOW_TECH = false;
+// The tech tag at the head of that line. True shows it with the line.
 const SHOW_TAG = false;
 // The per-toy attribution list is on trial (Tom, 2026-11-30). False hides it again.
 const SHOW_ATTR = true;
@@ -129,6 +131,8 @@ export function mountAnnex(id, toy, home) {
   const emblem = toy.emblem ? new URL(`../${toy.emblem}`, import.meta.url).href : '';
   const name = toy.name || id;
 
+  // PREVIEW ONLY: ?fleuron=1..3 shows one of three ornaments over the foot, for Tom's pick. The losers go after it.
+  const fleuronPick = new URLSearchParams(location.search).get('fleuron') || '1';
   let at = Math.floor(Math.random() * LINES.length);
   about.innerHTML = `<div class="ax-col">
     <div class="ax-top">
@@ -151,6 +155,7 @@ export function mountAnnex(id, toy, home) {
       <h2 id="ax-attr-h">Attributions</h2>
       <ul></ul>
     </section>
+    <div class="ax-fleuron" data-k="${esc(fleuronPick)}" aria-hidden="true"><span></span></div>
     <footer class="ax-foot">
       <div class="ax-credit">
         <div class="ax-foot-left">
@@ -317,6 +322,7 @@ export function mountAnnex(id, toy, home) {
   const techEl = /** @type {HTMLElement} */ (about.querySelector('.ax-tech'));
   const built = [TAG_NAME[toy.tech?.tier] || '', toy.sound ? 'Tone.js' : ''].filter(Boolean);
   const showTech = () => {
+    if (!SHOW_TECH) return;
     const tag = SHOW_TAG ? techHTML(toy.tech) : '';
     if (!tag && !built.length) return;
     techEl.innerHTML = `${tag}${[...new Set(built)].map(n => `<span>${esc(n)}</span>`).join('<i>/</i>')}`;
