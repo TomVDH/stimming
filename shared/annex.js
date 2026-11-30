@@ -134,9 +134,12 @@ export function mountAnnex(id, toy, home) {
     if (mark) about.querySelector('.ax-sig')?.append(document.importNode(mark, true));
   }).catch(() => {});
 
-  // The audio pairing: one piece of music to play beside the toy (Tom, 2026-11-30).
-  // It comes from the toy's annex.json: `pairing: { title, artist, spotify, apple, youtube, note }`.
+  // The music: one piece to play beside the toy (Tom, 2026-11-30).
+  // It comes from the toy's annex.json: `pairing: { title, artist, spotify, apple, youtube }`.
   // Only `title` and `artist` must be there; a missing link becomes a search for the piece.
+  // An Apple Music song link also brings the cover and a 30 second preview, played by the page's own control.
+  /** @type {HTMLAudioElement | null} */
+  let pairAudio = null;
   let pairAsked = false;
   const loadPair = () => {
     if (pairAsked) return;
@@ -151,24 +154,47 @@ export function mountAnnex(id, toy, home) {
         ['Apple Music', pr.apple || `https://music.apple.com/us/search?term=${q}`],
         ['YouTube', pr.youtube || `https://www.youtube.com/results?search_query=${q}`],
       ];
-      // Spotify's own player loads only when the visitor asks for it.
-      const sp = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/.exec(pr.spotify || '');
-      // A quiet note in the title block, under the series: the piece, then where to hear it.
-      box.innerHTML = `<p class="ax-pair-line">Pairs well with <b>${esc(pr.title)}</b> by ${esc(pr.artist)}</p>
-        <p class="ax-pair-links">${sp ? '<button type="button" class="ax-pair-play" title="Loads Spotify\'s player here">Listen here</button>' : ''}${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('')}</p>
-        <div class="ax-pair-frame" hidden></div>`;
-      box.querySelector('.ax-pair-play')?.addEventListener('click', e => {
-        const frame = /** @type {HTMLElement} */ (box.querySelector('.ax-pair-frame'));
-        const f = document.createElement('iframe');
-        f.src = `https://open.spotify.com/embed/${sp?.[1]}/${sp?.[2]}`;
-        f.title = `${pr.title}, ${pr.artist}: Spotify player`;
-        f.allow = 'encrypted-media; clipboard-write';
-        f.loading = 'lazy';
-        frame.append(f);
-        frame.hidden = false;
-        /** @type {HTMLElement} */ (e.currentTarget).remove();
-      });
+      box.innerHTML = `<div class="ax-pair-text">
+          <p class="ax-pair-line"><b>${esc(pr.title)}</b> ${esc(pr.artist)}</p>
+          <p class="ax-pair-links"><button type="button" class="ax-pair-play" aria-pressed="false" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg><span>Play</span></button>${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('')}</p>
+        </div>
+        <span class="ax-pair-cover" hidden></span>`;
       box.hidden = false;
+      // Apple's public lookup gives the cover and the preview for the song's id.
+      const song = /[?&]i=(\d+)/.exec(pr.apple || '')?.[1];
+      if (!song) return;
+      fetch(`https://itunes.apple.com/lookup?id=${song}`).then(r => r.json()).then(d => {
+        const hit = d?.results?.[0];
+        if (!hit) return;
+        const cover = /** @type {HTMLElement} */ (box.querySelector('.ax-pair-cover'));
+        if (hit.artworkUrl100) {
+          const im = new Image();
+          im.alt = '';
+          im.loading = 'lazy';
+          im.src = String(hit.artworkUrl100).replace('100x100bb', '300x300bb');
+          cover.append(im);
+          cover.hidden = false;
+        }
+        if (!hit.previewUrl) return;
+        const btn = /** @type {HTMLButtonElement} */ (box.querySelector('.ax-pair-play'));
+        const word = /** @type {HTMLElement} */ (btn.querySelector('span'));
+        const audio = new Audio();
+        audio.preload = 'none';
+        audio.src = hit.previewUrl;
+        pairAudio = audio;
+        const show = () => {
+          const on = !audio.paused && !audio.ended;
+          btn.setAttribute('aria-pressed', String(on));
+          word.textContent = on ? 'Pause' : 'Play';
+        };
+        // The cover's foot carries the progress, in the toy's ink.
+        audio.addEventListener('timeupdate', () => cover.style.setProperty('--pp', String(audio.duration ? audio.currentTime / audio.duration : 0)));
+        for (const ev of ['play', 'pause', 'ended']) audio.addEventListener(ev, show);
+        audio.addEventListener('ended', () => cover.style.setProperty('--pp', '0'));
+        btn.addEventListener('click', () => { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); });
+        btn.setAttribute('aria-label', `Play a preview of ${pr.title}`);
+        btn.hidden = false;
+      }).catch(() => {});
     }).catch(() => {});
   };
 
@@ -467,6 +493,7 @@ export function mountAnnex(id, toy, home) {
 
   const close = () => {
     read = false;
+    pairAudio?.pause();
     seq.forEach(clearTimeout);
     seq = [];
     root.classList.remove('ax-read', 'ax-play');

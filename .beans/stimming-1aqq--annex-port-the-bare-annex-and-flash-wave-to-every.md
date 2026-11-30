@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:08:35Z
+updated_at: 2026-11-30T10:10:29Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -43,3 +43,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom on the pairing block: far more understated and less flashy; the annex is also a bit of a personal blog. Now one small muted line with plain text links and a small player (80 px) on Listen here. Checked on Pop field at rest; the player after a click is not checked in this form.
 
 2026-11-30: Tom: the pairing "integrated here" (the title block), and the Flemish name, phonetic and motto layout done way better. Now two columns under the name: left the Flemish name (large) with its sound, then the motto on two lines; right the series with its icon, then the music note with plain links. Checked at rest on Pop field at 816 px wide; not checked wider, narrower, or on a toy with a long Flemish name.
+
+2026-11-30: Tom threw out the phrase "Pairs well with" and asked for an album cover and a preview player in the Signal style. Now: the piece and artist, a Play control (slab caps, toy ink, ink fill while playing), three plain links, and the cover at the right gutter with a progress bar at its foot. The cover and a 30 s preview come from Apple's public lookup by the song id in the apple link; Spotify's embedded player is gone. Checked on Pop field: the cover loads, Play starts the preview and the progress moves, Pause stops it.

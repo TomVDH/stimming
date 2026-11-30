@@ -5,6 +5,7 @@ A new download needs Tom's yes first (file, source, size, licence), then a row h
 This file is the record; `credits/index.html` is the public page.
 A new row here, or in a toy list below, also goes on that page in the same commit: what, by whom, licence, link, which toy.
 The page also lists the code libraries in `docs/standards/code.md`; a new library goes there too.
+A toy's annex may show one piece of music: its album cover and a 30 second preview come live from Apple's public lookup and are not kept in the repo (`docs/plans/annex.md`, The music).
 Each toy's annex shows the page's rows that name that toy under `Used in` (`shared/annex.js`), so write the toy's name there as it is in `toys.json`.
 
 | Asset | Used by | Source | Licence | Credit shown |
