@@ -56,5 +56,10 @@
       "title": "Shared glass rain",
       "text": "Drops on the pane now use the shared shader from Window seat: still beads and thin runs that slant with the train's speed."
     }
-  ]
+  ],
+  "pairing": {
+    "title": "Sadness Theme",
+    "artist": "Franco Micalizzi",
+    "apple": "https://music.apple.com/us/album/sadness-theme/1522924352?i=1522924447"
+  }
 }

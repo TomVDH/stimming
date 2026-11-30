@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T18:24:44Z
+updated_at: 2026-11-30T18:26:01Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -33,3 +33,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom: "Just keep em empty". The 142 toys get an empty annex.json ({}), ready for content.
 
 2026-11-30: Tom's own picks: Car wash, Rebel Rouser (Duane Eddy); Oscilloscope, Taschenrechner (Kraftwerk, the original on Computerwelt); Star Chart, Noveria (Sam Hulick); Border Run, België (Het Goede Doel). Checked on Car wash and Star Chart: cover and Play show. The original Taschenrechner is not in Apple's US store, so Oscilloscope shows no cover or preview; its Apple link opens the German store.
+
+2026-11-30: Tom's pick for Train Ride: Sadness Theme (Franco Micalizzi), from Stridulum. Checked: cover and Play show.
