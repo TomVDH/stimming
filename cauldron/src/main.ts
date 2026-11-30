@@ -9,6 +9,9 @@ import { createDye } from './scene/dye.ts';
 import { createRipples } from './scene/ripples.ts';
 import { createFluid } from './sim/fluid.ts';
 import { createTint } from './sim/tint.ts';
+import { createInput } from './input.ts';
+import { reduced } from '../../shared/stim.js';
+import type { Imp } from './scene/ripples.ts';
 
 initPage({ id: 'cauldron' });
 
@@ -27,6 +30,20 @@ try {
   await ripples.compile();
   dye.fill();
   ripples.clear();
+  // The soup each frame: the hand stirs, the flow moves, the colour and the waves follow.
+  const imps: Imp[] = [];
+  let level = 0, time = 0;
+  const input = createInput(view.renderer.domElement, view.camera, { fluid, tint, imps, level: () => level });
+  const heat = 0.5;
+  view.onFrame(dt => {
+    time += dt;
+    input.frame(dt);
+    const T = tint.thick();
+    if (input.stirring || fluid.energy > 1e-5 || fluid.omega !== 0) fluid.step(dt, T);
+    const stir = Math.min(1, Math.abs(fluid.omega) * 0.35 + (input.stirring ? 0.4 : 0));
+    dye.step(dt, time, { conv: reduced() ? 0 : heat, stir, relax: 0, mean: tint.mean(), lumps: tint.take(16), fluid });
+    ripples.step(dt, time, reduced() ? 0 : heat, imps, dye.dye());
+  });
   await view.start();
 } catch (err) {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.
