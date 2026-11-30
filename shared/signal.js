@@ -16,6 +16,8 @@ const fr = (n = 1) => new Promise(r => setTimeout(r, n * FRAME));
 const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
 const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';
 const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg>';
+// An open book: the way down to the annex.
+const BOOK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.6 3.4 4.6 3 2.5 3.2v8.6c2.1-.2 4.1.2 5.5 1.3 1.4-1.1 3.4-1.5 5.5-1.3V3.2C11.4 3 9.4 3.4 8 4.5zM8 4.5v8.6"/></svg>';
 const CLOSE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 
 // An accent is one colour or a gradient; a fill needs an image, line work one colour.
@@ -551,15 +553,15 @@ export function mountSignal(id, spec, ui, core) {
     notch.setAttribute('aria-label', `${toy.name}. Back to Stimmings`);
     notch.append(h('span', 'mark', markLetters()));
     notch.lastChild.setAttribute('aria-hidden', 'true');
-    // About is an i keycap in the main controls.
-    if (hasAnnex) sys.push(aboutPart('sg-ico', '<span class="sg-cap">i</span>', 'About'));
-    // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, About, How to play.
-    const RANK = ['Settings', 'Dev', 'Sound', 'About', 'How to play'];
+    // About is a book in a filled keycap, in its own group at the bar's end (Tom, 2026-11-30).
+    const about = hasAnnex ? aboutPart('sg-ico', BOOK_SVG, 'About') : null;
+    // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, How to play.
+    const RANK = ['Settings', 'Dev', 'Sound', 'How to play'];
     sys.sort((a, b) => RANK.indexOf(a.getAttribute('aria-label')) - RANK.indexOf(b.getAttribute('aria-label')));
 
     const grp = (cls, kids) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
     const flash = h('i', 'sg-box');
-    const bar = box('sg-bar', grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), flash);
+    const bar = box('sg-bar', grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), grp('sg-read', [about]), flash);
     const glass = h('div', 'sg-glass');
 
     layer.append(notch, glass, bar, ...sheets.map(s => s.el));

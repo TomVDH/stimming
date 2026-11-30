@@ -107,6 +107,8 @@
 /* The main controls are hairline keycaps, as in How to play. */
 .sg-ui .sg-sys .sg-btn svg, .sg-ui .sg-cap { box-sizing: border-box; width: 26px; height: 26px; border: 1.5px solid currentColor; border-radius: 4px; }
 .sg-ui .sg-sys .sg-btn svg { padding: 4px; }
+/* About stands apart: its own group at the bar's end, a book in a keycap filled with the toy's ink (Tom, 2026-11-30). */
+.sg-ui .sg-read .sg-btn svg { box-sizing: border-box; width: 26px; height: 26px; padding: 4px; border: 1.5px solid var(--acc-ink); border-radius: 4px; background: var(--acc-ink); color: var(--acc-on, var(--bg)); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .sg-ui .sg-cap { display: inline-grid; place-items: center; font: 800 14px/1 var(--slab); color: var(--acc-ink); }
 /* A text keycap wears the icons' soft shadow, not the words' stroke, so all caps match. */
 /* The bar's icons carry no drop shadow (Tom, 2026-11-30): the blur behind the bar keeps them legible. */

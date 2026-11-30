@@ -511,6 +511,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-29 | Tom picks the way back: a notch cut into the stage's top edge, with ears ("keep wit ears"). The monogram leaves the toy page. New key order: Settings, Sound, i, ?. | 2 |
 | 2026-11-29 | Tom: "a project wide block for mobile screen devices on all toys -- saying that mobile optimizations are under way and are expected for Stimming 1.3". A phone (touch, short side under 600 px) gets a block from `initPage` in `shared/stim.js`; `?phone` shows it anywhere. | |
 | 2026-11-30 | Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Bar v3", "we will sunset and take off any of the classic variations -- ALL of them". Bar v3 keeps the state in its own core (`shared/signal-core.js`); Bar v2 and every Classic page are gone. | 2 |
+| 2026-11-30 | Tom: "instead of i we'd want a book icon", laid out apart from the rest. About is a book in a keycap filled with the toy's ink, alone at the bar's end after a slash. | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.
