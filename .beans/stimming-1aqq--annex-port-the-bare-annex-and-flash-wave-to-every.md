@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:55:43Z
+updated_at: 2026-11-30T18:38:25Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -103,3 +103,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: the footer's white flash box was way too tall next to Bar v3's. The control stays 44 px, but its white box now sits 6 px in from the top and foot (32 px), as Bar v3's does. Same for Back to toy. The menu's footer already had the 6 px inset. Not hovered in the pane: Tom was using the tab.
 
 2026-11-30: Tom: get rid of the divider line for now. The dotted line is transparent; its space stays, so the song strip keeps its place.
+
+2026-11-30: Tom: the i key fast-tracked through the annex transition; and the emblem looked blurry as it took over from the pixel picture. Fixes: shared/annex.js catches the About click before the bar's own jump and scrolls down at a set pace (1.4 s, eased); the emblem's steps change its box size, not a scale (a scaled mask is drawn at the small size and blown up). Checked by freezing the entrance: the emblem's box is 376 px at the start, 322, 215, then 108 at rest, with no scale. The pace itself is not seen: the pane was hidden, so animation frames were throttled.

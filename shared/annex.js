@@ -719,6 +719,34 @@ export function mountAnnex(id, toy, home) {
   addEventListener('scroll', () => {
     if (!ticking) { ticking = true; requestAnimationFrame(drive); }
   }, { passive: true });
+
+  // The bar's About key walks the page down at a steady pace, so the wave runs its full course (Tom, 2026-11-30).
+  // It catches the click before the bar's own jump. Reduced motion goes straight down.
+  let walk = 0;
+  document.addEventListener('click', e => {
+    const key = /** @type {Element} */ (e.target).closest?.('.sg-about');
+    if (!key) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const end = Math.ceil(travel) + 2, from = scrollY;
+    const land = () => {
+      const head = /** @type {HTMLElement | null} */ (about.querySelector('h1'));
+      if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
+    };
+    cancelAnimationFrame(walk);
+    if (RM.matches || from >= end) { scrollTo(0, Math.max(from, end)); land(); return; }
+    // About 1.4 s for a full screen of travel, eased at both ends.
+    const ms = 1400 * Math.min(1, (end - from) / Math.max(1, travel)), t0 = performance.now();
+    const step = (/** @type {number} */ t) => {
+      const k = Math.min(1, (t - t0) / ms), e2 = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      scrollTo(0, from + (end - from) * e2);
+      if (k < 1) walk = requestAnimationFrame(step);
+      else land();
+    };
+    walk = requestAnimationFrame(step);
+  }, true);
+  // A wheel or a touch during the walk hands the page back to the visitor.
+  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, () => cancelAnimationFrame(walk), { passive: true });
   let sizeTimer = 0;
   const resize = () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => { measure(); drive(); }, 120); };
   addEventListener('resize', resize);
