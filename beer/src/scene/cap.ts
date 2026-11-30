@@ -2,8 +2,7 @@
 // The crown cap, the opener, the cap in flight and the cold mist.
 // The same as capGeometry(), openerGeometry(), placeCap() and MIST_FS at c1e9e727.
 import { Fn, vec2, vec3, vec4, float, uniform, uv, length, smoothstep } from 'three/tsl';
-import { AdditiveBlending, BoxGeometry, Group, LatheGeometry, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Vector2, Vector3, type BufferGeometry, type Texture } from 'three/webgpu';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { AdditiveBlending, ExtrudeGeometry, Group, LatheGeometry, Path, Shape, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Vector2, Vector3, type BufferGeometry, type Texture } from 'three/webgpu';
 import { noise } from '../shaders/noise.ts';
 
 // A crown cap, 0.6 cm tall about y = 0: a domed top, a round shoulder, a flared skirt.
@@ -26,11 +25,31 @@ export function capGeometry(r: number): BufferGeometry {
   g.computeVertexNormals();
   return g;
 }
-// A flat bar opener: the hook at the cap, the handle out to the right, seen side on.
-function openerGeometry(): BufferGeometry {
-  const bar = new BoxGeometry(7.5, 0.14, 0.95).translate(3.75, 0, 0);
-  const hook = new BoxGeometry(0.16, 0.55, 0.95).translate(-0.05, -0.22, 0);
-  return mergeGeometries([bar, hook]);
+// A bar blade: a flat steel blade with a round hole over the cap.
+// The origin is the hole's far edge, which hooks under the skirt; the handle runs out along +x.
+function openerGeometry(r: number): BufferGeometry {
+  const W = 1.35 * r, L = 9.5, rr = W * 0.9;
+  const s = new Shape();
+  s.moveTo(-0.45, -W + rr * 0.6);
+  s.quadraticCurveTo(-0.45, -W, -0.45 + rr * 0.6, -W);
+  s.lineTo(L - rr, -W);
+  s.quadraticCurveTo(L, -W, L, -W + rr);
+  s.lineTo(L, W - rr);
+  s.quadraticCurveTo(L, W, L - rr, W);
+  s.lineTo(-0.45 + rr * 0.6, W);
+  s.quadraticCurveTo(-0.45, W, -0.45, W - rr * 0.6);
+  s.closePath();
+  // The hole sits over the cap; its far edge catches under the skirt.
+  const hole = new Path();
+  hole.absarc(r * 0.95, 0, r * 0.88, 0, Math.PI * 2, true);
+  s.holes.push(hole);
+  // A thumb slot near the handle's end.
+  const slot = new Path();
+  slot.absellipse(L - 1.6, 0, 0.5, W * 0.45, 0, Math.PI * 2, true, 0);
+  s.holes.push(slot);
+  const g = new ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2, curveSegments: 40 });
+  // The blade lies flat: the shape's plane turns into x and z.
+  return g.translate(0, 0, -0.08).rotateX(Math.PI / 2);
 }
 
 export function createCap(env: Texture | null) {
@@ -39,7 +58,8 @@ export function createCap(env: Texture | null) {
   const hinge = new Group();
   const cap = new Mesh(capGeometry(1.5), capMat);
   hinge.add(cap);
-  const opener = new Mesh(openerGeometry(), new MeshStandardNodeMaterial({ color: 0x8f959d, metalness: 1, roughness: 0.34, envMap: env, envMapIntensity: 0.8 }));
+  // Brushed steel.
+  const opener = new Mesh(openerGeometry(1.5), new MeshStandardNodeMaterial({ color: 0xb4bac2, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 1.0 }));
   // The cap in flight and on the bar: its own matrix, in the room.
   const fly = new Mesh(cap.geometry, capMat);
   fly.matrixAutoUpdate = false;
@@ -66,17 +86,23 @@ export function createCap(env: Texture | null) {
       r = mouthR + 0.12;
       cap.geometry.dispose();
       cap.geometry = fly.geometry = capGeometry(r);
+      opener.geometry.dispose();
+      opener.geometry = openerGeometry(r);
       capMat.color.setRGB(rgb[0], rgb[1], rgb[2]);
     },
     // h: the bottle's height. show: the cap and opener ride on the sharp bottle.
-    place(o: { capped: boolean; pry: number; swap: number; mist: number; mistP: Vector3; fly: null | { p: Vector3; q: Quaternion } },
+    place(o: { capped: boolean; pry: number; swap: number; beat: number; mist: number; mistP: Vector3; fly: null | { p: Vector3; q: Quaternion } },
       h: number, show: boolean, w2g: Matrix4, camQ: Quaternion, time: number) {
-      hinge.visible = opener.visible = show;
+      // After the pop the opener holds its last angle for a moment, then hides.
+      const after = !o.capped && o.beat > 0.7 ? 0.9 - o.beat : -1;
+      hinge.visible = show;
+      opener.visible = show || after >= 0;
       hinge.position.set(-r, h - 0.6, 0);
       cap.position.set(r, 0.3, 0);
       hinge.rotation.z = o.pry * 0.5;
-      opener.position.set(r * 0.35, h + 0.05, 0);
-      opener.rotation.z = -0.38 + 0.7 * o.pry;
+      // The blade lies on the cap's top and turns about the far skirt with the cap.
+      opener.position.set(-r * 1.02, h + 0.1 + Math.max(after, 0) * 2, 0);
+      opener.rotation.z = after >= 0 ? 0.53 + after * 0.3 : 0.03 + 0.5 * o.pry;
       const f = o.fly;
       fly.visible = !!f;
       if (f) { fly.matrix.copy(w2g).multiply(_cm.compose(f.p, f.q, _cs)); fly.matrixWorldNeedsUpdate = true; }

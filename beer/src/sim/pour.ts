@@ -125,7 +125,8 @@ export function createPour(glass: Vessel, bottleV: Vessel, snd: Sounds) {
     o.pry = o.target = 0;
     o.key = false;
     o.beat = 0.9;
-    o.fly = { p: p.clone(), v: new Vector3(55 + 15 * Math.random(), 150 + 30 * Math.random(), -25), q: q.clone(), w: new Vector3(9, 4, 14), hits: 0, rest: false };
+    // A short hop, a few cm high: it lands on the bar in view.
+    o.fly = { p: p.clone(), v: new Vector3(30 + 10 * Math.random(), 90 + 15 * Math.random(), 4), q: q.clone(), w: new Vector3(9, 4, 14), hits: 0, rest: false };
     o.mist = 1;
     o.mistP.copy(p);
     snd.pop();
