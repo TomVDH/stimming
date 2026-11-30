@@ -1,6 +1,6 @@
 # Soup cauldron on three.js, plan 1: stills and base
 
-Status: active · Bean: `stimming-n4iu`
+Status: done 2026-11-29 (the timed Windows check with the fire moves to plan 2) · Bean: `stimming-n4iu`
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. One session builds this, task by task, in the shared checkout on `main`. Steps use checkbox (`- [ ]`) syntax.
 
