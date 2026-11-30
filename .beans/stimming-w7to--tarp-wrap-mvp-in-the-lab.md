@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T05:53:05Z
+updated_at: 2026-11-30T05:55:17Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -46,3 +46,8 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [ ] Tom: judge the side live
 
 - [x] Default camera moved left to show the side (Tom, 2026-11-29: "Yes, move camera"); the street lamp moved to stay out of frame
+
+## Crane shot (Tom, 2026-11-29: "a crane rise on the camera POV as well for the faraway skyline")
+
+- [x] The camera rises 5.5 m on a slow loop; the far skyline stands over the roof at the top; a Dev row sets the height
+- [ ] Tom: judge the crane move live (speed, height, the loop)

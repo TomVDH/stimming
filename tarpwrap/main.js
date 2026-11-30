@@ -34,7 +34,9 @@ const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
 // The side wall, and the scaffold that turns the corner along it.
 const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET_BAYS = 2;
 const CAM = { x: -17.5, y: 1.7, z: 21.5, lx: -1.2, ly: 5.4, fov: 34 };
-const LOOK = { wind: 1, bloom: 0.35, rain: 1, haze: 1 };
+const LOOK = { wind: 1, bloom: 0.35, rain: 1, haze: 1, rise: 5.5 };
+// The crane shot, in seconds: hold low, rise, hold high, come down, hold.
+const SHOT = { low: 6, up: 38, high: 30, down: 38, rest: 12, look: 0.7 };
 // Work lamps on the decks: place, colour, strength.
 // The last one stands in the open bottom lift.
 const WARM = col(0.86, 0.11, 72), COLD = col(0.9, 0.05, 235);
@@ -63,6 +65,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
     camRow('lx', 'Look at x', -10, 10, 0.1),
     camRow('ly', 'Look at height', 0, 12, 0.1),
     camRow('fov', 'Lens', 15, 70, 1),
+    { id: 'rise', label: 'Crane rise', type: 'slider', min: 0, max: 16, step: 0.1, value: LOOK.rise, persist: true, hint: 'How far the camera rises on its crane shot; 0 holds it still', onInput: v => { LOOK.rise = v; aim(); } },
     { id: 'wind', label: 'Wind', type: 'slider', min: 0.2, max: 1.5, step: 0.01, value: LOOK.wind, persist: true, group: 'Storm', onInput: v => { LOOK.wind = v; wake(); } },
     { id: 'rain', label: 'Rain light', type: 'slider', min: 0, max: 3, step: 0.01, value: LOOK.rain, persist: true, onInput: v => { LOOK.rain = v; wake(); } },
     { id: 'haze', label: 'Haze', type: 'slider', min: 0, max: 3, step: 0.01, value: LOOK.haze, persist: true, onInput: v => { LOOK.haze = v; wake(); } },
@@ -72,7 +75,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
   help: [['drag', 'Send a gust']],
 } });
 for (const k of ['x', 'y', 'z', 'lx', 'ly', 'fov']) CAM[k] = ui.setting?.(k)?.value ?? CAM[k];
-for (const k of ['wind', 'rain', 'haze', 'bloom']) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
+for (const k of ['wind', 'rain', 'haze', 'bloom', 'rise']) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- shaders ---------- */
@@ -574,14 +577,31 @@ function writeTarp() {
 /* ---------- camera ---------- */
 let W = 1, H = 1, rung = 0;
 const eye = new Vector3(), look = new Vector3();
+// The crane's place from 0 (low) to 1 (high), at a time in the shot.
+function craneAt(t) {
+  const loop = SHOT.low + SHOT.up + SHOT.high + SHOT.down + SHOT.rest;
+  let u = ((t % loop) + loop) % loop, k = 0;
+  if (u < SHOT.low) k = 0;
+  else if ((u -= SHOT.low) < SHOT.up) k = u / SHOT.up;
+  else if ((u -= SHOT.up) < SHOT.high) k = 1;
+  else if ((u -= SHOT.high) < SHOT.down) k = 1 - u / SHOT.down;
+  // A heavy arm starts and stops slowly.
+  return k * k * k * (k * (k * 6 - 15) + 10);
+}
+let crane = 0;
 function aim() {
+  pose();
+  wake();
+}
+function pose() {
   if (!camera) return;
   // A narrow stage pulls the camera back along its own line of sight.
   const fit = Math.max(1, 1.45 / camera.aspect);
   look.set(CAM.lx, CAM.ly, 0);
   eye.set(CAM.x, CAM.y, CAM.z).sub(look).multiplyScalar(fit).add(look);
   // The pull-back keeps the eye at its own height, above the road.
-  eye.y = CAM.y;
+  eye.y = CAM.y + LOOK.rise * crane;
+  look.y = CAM.ly + SHOT.look * crane;
   camera.fov = CAM.fov;
   camera.position.copy(eye);
   camera.lookAt(look);
@@ -589,7 +609,6 @@ function aim() {
   camera.updateMatrixWorld();
   U.uCam.value.copy(eye);
   haze.material.uniforms.uInvPV.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
-  wake();
 }
 function resize() {
   if (!renderer) return;
@@ -609,7 +628,7 @@ function resize() {
 
 /* ---------- storm ---------- */
 let frozen = reduced();
-let clock = 0, fall = 0;
+let clock = 0, fall = 0, shot = 0;
 const drift = new Vector2();
 function step(dt) {
   sim.level = LOOK.wind;
@@ -624,6 +643,10 @@ function step(dt) {
   u.uVel.value.set(wx, 0, wz);
   u.uDrift.value.copy(drift);
   u.uFall.value = fall;
+  // The camera rides its crane; reduced motion never runs this loop.
+  shot += dt;
+  const k = LOOK.rise > 0 ? craneAt(shot) : 0;
+  if (k !== crane) { crane = k; pose(); }
 }
 function render() {
   rain.material.uniforms.uGain.value = 2600 * LOOK.rain;
@@ -768,6 +791,7 @@ addEventListener('pagehide', () => {
 // ?qa: run(sec) steps the toy by hand, for a pane that throttles frames.
 if (qs.has('qa')) globalThis.__tarp = {
   sim, CAM, LOOK, still, gust: (...a) => gust(sim, ...a),
+  shot: t => { shot = t; },
   run: sec => { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); },
   get raf() { return raf; }, get started() { return started; }, get rung() { return rung; },
 };

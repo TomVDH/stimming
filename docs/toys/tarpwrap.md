@@ -37,7 +37,7 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 | Bottom right (slider) | None |
 | Key strip | `[DRAG] gust` |
 | Settings | Quality |
-| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens. Storm: wind, rain light, haze, bloom. All persist. |
+| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens, crane rise. Storm: wind, rain light, haze, bloom. All persist. |
 
 | Gesture | Does |
 |---|---|
@@ -83,6 +83,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 - **Gust.** A front carries pressure at its head and suction behind it. It lives 4.5 s. Four fronts at most are live.
 - **Tarp light.** One `ShaderMaterial`. Each lamp lights the sheet from behind with an inverse-square core. The decks keep a lamp's light in its own lift. The tubes cast bars that blur as the sheet lifts off them. The street lamp rakes the outside, so the folds read in the dark parts.
 - **Rain.** `shared/precipfield.js` streaks, one instance per drop, lit by the lamps through the tarp and by the street lamp. The rain leans with a live gust.
+- **Crane shot.** The camera rides a crane: 6 s low, a 38 s rise of 5.5 m, 30 s high, 38 s down, 12 s rest. At the top the far skyline stands over the roof. The move eases in and out. Reduced motion holds the low view. The Dev row Crane rise sets the height; 0 holds the camera still.
 - **Block.** The roof stands 0.6 m over the tarp's top edge. The side wall is one canvas, painted at load from a fixed seed: stucco, water streaks, joints, windows (three lit), and a patch where the stucco is off. Sills, three balconies, a downpipe and vents are real boxes. The scaffold turns the corner for two bays along the side wall, open and braced, with no tarp yet.
 - **Sky.** A high cloud deck and low torn scud, lit from below by the city. The scud crosses at the wind's real speed for 300 m up. `clPhase` gives the downtown glow behind the block. The horizon goes to the fog colour.
 - **Skyline.** Three far rows of towers under construction, drawn in the sky shader by bearing and slope. A tower has a closed part, an open frame of slabs and columns, floors wrapped in lit tarp, work lamps, and a crane with red lamps. Haze takes the far rows. Each crane's jib trails downwind and swings slowly and wide, at about 0.1 rad/s at most; some jibs pass end-on and come out on the other side. The rows are at infinity: they do not shift when the camera moves.
