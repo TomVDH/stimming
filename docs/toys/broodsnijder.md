@@ -100,6 +100,15 @@ The loaf stands whole for a long beat under speed lines. Then the slices drop on
 > [!note] The cuts get real work
 > Tom, 2026-11-29: "can we have the frame blended, motion blur -- 24 fps and ACES etc when they play -- we want a distinct cut per bread -- and all of them may be referential to the type of bread -- we'll like actually put work in there -- and not all cuts are simple the loaf going through the breadutter -- we will make alterations utlra fish eye things -- for instance -- the anime loaf must fly in into its spot -- with the classic coloured bg with lines flying everywhere (to convey speed) -- and then a couple of insnae YAKUZA inspired takes".
 
+### Bread and animation are separate
+
+Tom, 2026-11-30: "lets have bread and anims be completely separate -- all breads can take all anims -- for dev purposes".
+
+- **Bread** (the bar): which loaf. Its label is the loaf alone.
+- **Animation** (Settings, stored): what every loaf gets. Auto gives each loaf its own cut and a special now and then. "Cut · ..." forces one of the six regular finishes on any loaf, with no special. "Special · ..." forces one special on any loaf.
+- A loaf keeps its nature under any animation: the rye still jams, the lava loaf still burns, the baguette is still thin.
+- Known gap: the Stare cut on a loaf other than the quiet loaf has no eyes; only that loaf carries them.
+
 ### For later: the bag and the reset
 
 Tom, 2026-11-30: "the transport into the bag becomes a cut -- as well as the bag wrapping and clipping -- the reset -- has a loaf materializing in one of 30 new ways (for later)".
@@ -115,7 +124,7 @@ None of this is built. Tom marked it for later.
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Eight exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw`, `risen` and `magic` (below). `?special=<id>` gives every loaf that one.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Nine exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw`, `risen`, `magic` and `ring` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
@@ -145,9 +154,23 @@ The list is a proposal until Tom strikes or swaps entries.
 | 5 | Risen | A moonlit grave on the counter; the earth stirs and the loaf rises on end, as dough does, then glides to the cradle | None | Each slice stands up, sways and lies down open | Built |
 | 6 | Claw | An arcade claw carries the loaf over, swings, nearly drops it, drops it | None | The claw comes back for one slice and loses it | Built |
 | 7 | Magic trick | A top hat, a wand, two taps, a puff: the loaf is in the cradle. The slicer is the saw. | None | Sawn in fifteen, restored, then open in a flourish of cards | Built |
-| 8 | Ring entrance | Spotlights, pyro from the deck, the loaf dives from the top bar | Fight-night banner | A count of three; the slices stay down | Proposed |
+| 8 | Ring entrance | Spotlights, pyro from the deck, the loaf climbs the top bar and dives | The count: 1, 2, 3 | The slices go down hard; a count of three; the bell | Built |
 | 9 | 8-bit | The picture turns to fat pixels; the loaf hops in down a stair of blocks, under coins | Score screen | The slices pop up like coins | Built |
 | 10 | Pigeons | A flock carries the loaf in, badly, and lets go | Feather and scrawl | The flock comes back for the crumbs | Proposed |
+
+### The ring special
+
+The whole special is in a dark arena cast, with two spotlight cones that sweep round the loaf and small camera flashes in the dark.
+
+| Beat | Time | Shows |
+|---|---|---|
+| `ramp` | 2.75 s | The walk-on, low and wide: the loaf stands on end on its mark and bounces on the spot. Pyro goes off at both corners of the deck. Then one leap to the top bar. |
+| `topbar` | 1.7 s | From below: it stands on end on the bar and leans back, slowly, for the crowd. Flashes everywhere. |
+| `dive` | 2.0 s | Two full turns, and flat into the cradle. A hard jolt, crumbs, pyro. |
+| The cut | as usual | In the arena cast |
+| Pin finish | about 6 s | The slices go down hard, all at once. The count: a huge 1, 2, 3 punches in, and each slap of the deck makes the slices jump. They stay down. The bell: pyro from both corners, and every camera in the house. |
+
+The count is the only text: the numerals are the gag.
 
 ### The magic special
 
@@ -334,11 +357,11 @@ Bar: v3 over v2, from one `bar` spec.
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | Bread, each with its cut in the label (Tom: "allow me to see the cut type that comes per bread"): Tin loaf · Classic, Stone rye · Slabs, Baguette · Katana, Lava loaf · Eruption, Quiet loaf · Stare, Party loaf · Wave (keys 1 to 6). It sets a fresh loaf of that kind, so it picks the cut. Tom: "allow me a control to select between all the cuts we have". |
+| Top left (choice) | Bread: Tin loaf, Stone rye, Baguette, Lava loaf, Quiet loaf, Party loaf (keys 1 to 6). The cut is a separate pick: the Animation row in Settings. It sets a fresh loaf of that kind, so it picks the cut. Tom: "allow me a control to select between all the cuts we have". |
 | Bottom left (actions) | Next (Space): does the next step of the loop. Tray (T): opens or shuts the crumb drawer. |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
-| Settings | Special cuts: Sometimes, Always, Never (stored). Camera cuts (stored), Quality, Reset |
+| Settings | Animation: Auto, six cuts, nine specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Camera: turn, height, distance, lens |
 
 | Gesture | Does |
@@ -379,8 +402,8 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 139 | The page |
-| `main.js` | 2190 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 145 | The page |
+| `main.js` | 2326 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
@@ -421,6 +444,7 @@ None. The page passes `silent: true`.
 |---|---|
 | `stimming.broodsnijder.cuts` | Camera cuts on or off |
 | `stimming.broodsnijder.special` | Special cuts: `chance`, `always` or `never` |
+| `stimming.broodsnijder.anim` | Animation: `auto`, `cut:<finish>` or `special:<id>` |
 
 The shell stores Quality.
 

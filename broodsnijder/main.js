@@ -36,9 +36,19 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
 let frozen = reduced();
 let epoch = 0;
+// Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
+// Auto gives each loaf its own cut, and a special now and then. A cut: entry forces that finish; a special: entry forces that special.
+const ANIMS = [
+  ['auto', 'Auto'],
+  ['cut:plain', 'Cut · Classic'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
+  ['special:anime', 'Special · Anime'], ['special:orbit', 'Special · Orbit'], ['special:western', 'Special · Western'], ['special:ufo', 'Special · Saucer'],
+  ['special:bit', 'Special · 8-bit'], ['special:claw', 'Special · Claw'], ['special:risen', 'Special · Risen'], ['special:magic', 'Special · Magic'], ['special:ring', 'Special · Ring'],
+];
+let animPick = 'auto';
+try { const v = localStorage.getItem(`stimming.${ID}.anim`); if (ANIMS.some(([id]) => id === v)) animPick = v; } catch {}
 // Special cuts: chance, always or never. The stored row wins.
 let specialMode = 'chance';
 try { const v = localStorage.getItem(`stimming.${ID}.special`); if (v === 'always' || v === 'never' || v === 'chance') specialMode = v; } catch {}
@@ -75,6 +85,8 @@ const SPECIALS = {
   anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1 },
   // orbit: slow and grand. The loaf docks with the machine among the stars; the slices float.
   orbit: { weight: 1, finish: 'drift', orbitIn: true, move: 0.5 },
+  // ring: a fight-night entrance. Spotlights, pyro, a dive from the top bar.
+  ring: { weight: 1, finish: 'pin', ringIn: true, move: 0.6, arena: true },
   // magic: a top hat, a wand, a puff. The slicer is the saw.
   magic: { weight: 1, finish: 'sawn', magicIn: true, move: 0.2, limelight: true },
   // risen: a moonlit grave on the counter. The loaf rises, as dough does.
@@ -98,7 +110,7 @@ let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
 // A cut trait for the loaf in play: the special's, or else the bread's own.
-const trait = k => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : BREAD[k]);
+const trait = k => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : k === 'finish' && animPick.startsWith('cut:') ? animPick.slice(4) : BREAD[k]);
 // Draws one special by weight.
 function drawSpecial() {
   if (forcedSpecial) return forcedSpecial;
@@ -132,6 +144,10 @@ const SHOTS = {
   trail: { trail: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 70, roll: 0, shake: 0 },
   // The blades wake: close on the bank, dark above it for the twinkle.
   rev: { from: [-0.62, TOP + 0.2, 0.95], to: [-0.5, TOP + 0.2, 0.82], at: [0.02, TOP + 0.5, 0], fov: 52, roll: 0.08, shake: 1 },
+  // The ring takes: the walk-on, low and wide; up at the top bar; the dive, from behind the cradle.
+  ramp: { from: [-0.25, 0.14, 3.4], to: [-0.18, 0.14, 3.2], at: [0.55, 0.5, 0.3], fov: 80, roll: 0, shake: 0 },
+  topbar: { from: [-1.25, TOP + 0.08, 1.7], to: [-1.12, TOP + 0.08, 1.56], at: [0.05, TOP + 0.98, 0], fov: 62, roll: 0.09, shake: 0 },
+  dive: { from: [-1.95, TOP + 0.72, -1.55], to: [-1.8, TOP + 0.68, -1.42], at: [0, TOP + 0.5, -0.12], fov: 64, roll: -0.05, shake: 0 },
   // The magic takes: the hat on the counter; then the cradle, where the loaf appears.
   hat: { calm: true, from: [-1.1, 0.34, 2.4], to: [-1.02, 0.33, 2.28], at: [-0.42, 0.3, 1.25], fov: 38, roll: 0.03, shake: 0 },
   poof: { calm: true, from: [-1.75, TOP + 0.6, -1.4], to: [-1.6, TOP + 0.56, -1.28], at: [0, TOP + 0.25, -0.2], fov: 50, roll: -0.03, shake: 0 },
@@ -182,15 +198,13 @@ const ui = initPage({ id: ID, silent: true, bar: {
   choice: {
     label: 'Bread', value: ORDER[breadAt],
     options: [
-      // Each label names the loaf and its cut.
-      { value: 'tin', label: 'Tin loaf · Classic', key: '1' }, { value: 'rye', label: 'Stone rye · Slabs', key: '2' },
-      { value: 'baguette', label: 'Baguette · Katana', key: '3' }, { value: 'lava', label: 'Lava loaf · Eruption', key: '4' },
-      { value: 'eye', label: 'Quiet loaf · Stare', key: '5' }, { value: 'party', label: 'Party loaf · Wave', key: '6' },
+      { value: 'tin', label: 'Tin loaf', key: '1' }, { value: 'rye', label: 'Stone rye', key: '2' }, { value: 'baguette', label: 'Baguette', key: '3' },
+      { value: 'lava', label: 'Lava loaf', key: '4' }, { value: 'eye', label: 'Quiet loaf', key: '5' }, { value: 'party', label: 'Party loaf', key: '6' },
     ],
     onPick: v => pickBread(v),
   },
   actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }, { verb: 'tray', label: 'Tray', key: 't', onPress: () => toggleTray() }],
-  settings: [{ id: 'special', label: 'Special cuts', type: 'choice', value: specialMode, persist: true, hint: 'How often a loaf gets a special cut', options: [{ value: 'chance', label: 'Sometimes' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], onPick: v => { specialMode = v; } }, { id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
+  settings: [{ id: 'anim', label: 'Animation', type: 'choice', display: 'stepper', value: animPick, persist: true, hint: 'The animation every loaf gets. Auto: the loaf’s own cut, and a special now and then.', options: ANIMS.map(([value, label]) => ({ value, label })), onPick: v => { animPick = v; } }, { id: 'special', label: 'Special cuts', type: 'choice', value: specialMode, persist: true, hint: 'How often a loaf gets a special cut', options: [{ value: 'chance', label: 'Sometimes' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], onPick: v => { specialMode = v; } }, { id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
   quality: true,
   reset: () => reset(),
   dev: [
@@ -212,7 +226,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let hat = null, wandMesh = null, graveSet = null, claw = null, prongs = [], bitSet = null, bitCoins = [], ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let spots = [], hat = null, wandMesh = null, graveSet = null, claw = null, prongs = [], bitSet = null, bitCoins = [], ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -279,6 +293,16 @@ function build() {
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
+  // The spotlights: two soft cones from high up that sweep the machine.
+  for (const [x, tone] of [[-1.9, col(0.9, 0.08, 250)], [2.1, col(0.92, 0.1, 80)]]) {
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.6, 4.2, 28, 1, true), new THREE.MeshBasicMaterial({ color: tone, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    // The cone's tip is the lamp: it turns about that point.
+    cone.geometry.translate(0, -2.1, 0);
+    cone.position.set(x, TOP + 3.3, 1.3);
+    cone.visible = false;
+    scene.add(cone);
+    spots.push(cone);
+  }
   // The top hat: brim up, as a hat is held for a trick. And the wand.
   hat = new THREE.Group();
   const felt = new THREE.MeshStandardMaterial({ color: col(0.14, 0.01, 280), roughness: 0.55, side: THREE.DoubleSide });
@@ -490,6 +514,28 @@ function puffAt(x, y, z, count, kick, tint, spread = 0.4, big = 1) {
 }
 // Throws earth up from the mound.
 const puffSoil = (count, kick) => puffAt(GRAVE.x, 0.07, GRAVE.z, count, kick, SOIL, 0.45);
+
+/* ---------- the ring ---------- */
+const AIM = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
+// The loaf's mark for the walk-on, and its perch on the top bar. It stands on end at both.
+const RING_MARK = new THREE.Vector3(1.3 + 0.117, 0.33, 0.9), RING_PERCH = new THREE.Vector3(0.117, TOP + 0.71 + 0.33, 0);
+// A pyro jet: sparks shoot straight up from one spot.
+function jet(x, y, z, count) {
+  const k = sparks;
+  for (let c = 0; c < count; c++) {
+    const i = k.head;
+    spawnSparks(1);
+    k.life[i] = 0.5 + Math.random() * 0.7;
+    k.p.set([x + (Math.random() - 0.5) * 0.04, y, z + (Math.random() - 0.5) * 0.04], i * 3);
+    k.v.set([(Math.random() - 0.5) * 0.5, 1.8 + Math.random() * 1.6, (Math.random() - 0.5) * 0.5], i * 3);
+  }
+}
+// Both corners of the deck fire.
+const pyro = count => { jet(-0.46, TOP, 0.42, count); jet(0.46, TOP, 0.42, count); };
+// The count card: one huge numeral, with no freeze.
+function countCard(n) {
+  showCard([String(n), ''], 'count');
+}
 
 /* ---------- the magic trick ---------- */
 const SMOKE = col(0.94, 0.01, 90), CARD_WHITE = col(0.97, 0.01, 90), CARD_RED = col(0.52, 0.2, 27);
@@ -855,6 +901,14 @@ function place() {
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
   let size = 1, squash = 1;
+  // Each spotlight sweeps round the loaf.
+  spots.forEach((cone, n) => {
+    cone.visible = S.arena;
+    if (!S.arena) return;
+    AIM.copy(g.position);
+    AIM.x += Math.sin(S.phase * 0.035 + n * 2.4) * 0.7; AIM.z += Math.cos(S.phase * 0.045 + n) * 0.5; AIM.y += 0.15;
+    cone.quaternion.setFromUnitVectors(DOWN, AIM.sub(cone.position).normalize());
+  });
   // The wand hovers over the hat; a tap swings its tip down onto the brim.
   hat.visible = S.hatOn;
   wandMesh.visible = S.wandOn;
@@ -966,7 +1020,7 @@ function place() {
     const lean = 0.66 * f;
     // Sawn apart: the slices stand clear of each other, a little off the deck.
     s.position.x = s.userData.x0 * (1 + 0.18 * f + 0.72 * S.apart) + 0.13 * f;
-    s.position.y = T * 0.5 * Math.sin(lean) + 0.05 * S.apart;
+    s.position.y = T * 0.5 * Math.sin(lean) + 0.05 * S.apart + 0.03 * S.bounce * (0.5 + 0.5 * Math.sin(i * 2.3));
     s.rotation.z = lean;
     // The slip: each slice slides off its neighbour, one after the other.
     const sl = smooth(clamp01(S.slip * 1.8 - (i / (SLICES - 1)) * 0.8));
@@ -1448,6 +1502,33 @@ async function fanOut() {
     await tween(1.4, () => {});
     if (ep !== epoch) return;
     S.fx = '';
+  } else if (finish === 'pin') {
+    // The pin finish. Beat 1: the slices go down hard, all at once.
+    S.fx = 'fan'; S.arena = true; S.flashes = 0.6;
+    await tween(0.5, k => { S.fan = k * k; g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    S.jolt = 1;
+    for (let i = 0; i < 40; i++) spawnCrumb(g.position.z, 1.5);
+    await tween(0.8, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: the count. One. Two. Three. Each slap of the deck makes the slices jump; they stay down.
+    for (let n = 1; n <= 3; n++) {
+      countCard(n);
+      S.jolt = 0.55;
+      await tween(0.28, k => { S.bounce = Math.sin(k * Math.PI); }, v => v);
+      if (ep !== epoch) return;
+      S.bounce = 0;
+      await tween(0.5, () => {});
+      if (ep !== epoch) return;
+    }
+    hideCard();
+    // Beat 3: the bell. Pyro from both corners, and every camera in the house.
+    S.flashes = 1; S.jolt = 0.6;
+    pyro(34);
+    await tween(1.6, k => { if (Math.random() < 0.5 * (1 - k)) pyro(2); }, v => v);
+    if (ep !== epoch) return;
+    S.flashes = 0; S.arena = false;
+    S.fx = '';
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
     S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
@@ -1473,7 +1554,7 @@ async function fanOut() {
 // Speed lines hold for a few frames, as drawn animation does.
 let fxDirty = false;
 function drawFx(now) {
-  const on = S.lines > 0.01 || S.dark > 0.01 || S.slash > 0 || S.tw > 0;
+  const on = S.lines > 0.01 || S.dark > 0.01 || S.slash > 0 || S.tw > 0 || S.flashes > 0;
   if (!on && !fxDirty) return;
   const w = fxCanvas.width, h = fxCanvas.height, g = fxCtx;
   g.clearRect(0, 0, w, h);
@@ -1496,6 +1577,18 @@ function drawFx(now) {
       g.lineTo(cx + Math.cos(a - width) * far, cy + Math.sin(a - width) * far);
       g.lineTo(cx + Math.cos(a + width) * far, cy + Math.sin(a + width) * far);
       g.fill();
+    }
+  }
+  if (S.flashes > 0) {
+    // Cameras in the dark: a few small flashes, in new places every 90 ms.
+    let seed = 7 + Math.floor(now / 90) * 104729 % 2147483646;
+    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const box = Math.max(0, (h - w / 2.39) / 2), count = Math.round(5 * S.flashes);
+    g.fillStyle = 'rgba(255, 252, 240, 0.9)';
+    for (let i = 0; i < count; i++) {
+      const x = r() * w, y = box + r() * (h - 2 * box) * 0.55, a = h * (0.006 + r() * 0.012);
+      g.beginPath(); g.moveTo(x - a * 2.2, y); g.lineTo(x, y - a * 0.35); g.lineTo(x + a * 2.2, y); g.lineTo(x, y + a * 0.35); g.fill();
+      g.beginPath(); g.moveTo(x, y - a * 2.2); g.lineTo(x - a * 0.35, y); g.lineTo(x, y + a * 2.2); g.lineTo(x + a * 0.35, y); g.fill();
     }
   }
   if (S.tw > 0) {
@@ -1910,10 +2003,52 @@ async function magicIn() {
   S.mode = 'loaded';
   hover();
 }
+// The ring entrance: the walk-on under spotlights, the climb to the top bar, the pose, the dive.
+async function ringIn() {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group, z = loafZ(0);
+  g.rotation.order = 'ZYX';
+  const upright = Math.PI / 2;
+  // The walk-on: the loaf stands on end on its mark and bounces on the spot. Pyro goes off.
+  g.position.copy(RING_MARK); g.rotation.set(0, 0, upright);
+  S.take = 'ramp'; S.arena = true; S.flashes = 0.5;
+  pyro(26);
+  await tween(2.2, k => { g.position.y = RING_MARK.y + Math.abs(Math.sin(k * Math.PI * 4)) * 0.09; g.rotation.y = Math.sin(k * Math.PI * 4) * 0.25; if (Math.random() < 0.3) pyro(1); }, v => v);
+  if (ep !== epoch) return;
+  // The climb: one leap to the top bar. It lands on end.
+  const a = g.position.clone();
+  await tween(0.55, k => { g.position.lerpVectors(a, RING_PERCH, k); g.position.y += Math.sin(k * Math.PI) * 0.5; g.rotation.set(0, 0, upright + Math.sin(k * Math.PI) * 0.5); }, v => v);
+  if (ep !== epoch) return;
+  g.position.copy(RING_PERCH); g.rotation.set(0, 0, upright);
+  S.jolt = 0.4;
+  // The pose: seen from below, it leans back, slowly, for the crowd.
+  S.take = 'topbar'; S.flashes = 1;
+  await tween(1.7, k => { g.rotation.set(0.32 * Math.sin(k * Math.PI * 0.5), 0, upright); }, v => v);
+  if (ep !== epoch) return;
+  // The dive: two full turns, and flat into the cradle.
+  S.take = 'dive';
+  const to = new THREE.Vector3(0, TOP, z);
+  await tween(0.62, k => { g.position.lerpVectors(RING_PERCH, to, k); g.position.y += Math.sin(k * Math.PI) * 0.4; g.rotation.set(0.32 * (1 - k) + k * Math.PI * 4, 0, upright * (1 - k)); }, v => v * v);
+  if (ep !== epoch) return;
+  g.position.copy(to); g.rotation.set(0, 0, 0);
+  S.jolt = 1; S.flashes = 1;
+  for (let i = 0; i < 40; i++) spawnCrumb(z, 1.6);
+  pyro(30);
+  await tween(1.4, k => { S.flashes = 1 - k; }, v => v);
+  if (ep !== epoch) return;
+  S.arena = false; S.flashes = 0;
+  S.take = '';
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
 async function layIn() {
   // The roll: this loaf gets a special if the knock armed one, or by chance.
   S.special = '';
-  if (cuts && !frozen && specialMode !== 'never' && (S.armed || forcedSpecial || specialMode === 'always' || (specialMode === 'chance' && Math.random() < SPECIAL_RATE))) S.special = drawSpecial();
+  // The Animation row comes first: it can force one special, or one cut with no special.
+  if (cuts && !frozen && animPick.startsWith('special:')) S.special = animPick.slice(8);
+  else if (cuts && !frozen && animPick === 'auto' && specialMode !== 'never' && (S.armed || forcedSpecial || specialMode === 'always' || (specialMode === 'chance' && Math.random() < SPECIAL_RATE))) S.special = drawSpecial();
   S.armed = false;
   if (trait('flyIn') && cuts && !frozen) return flyIn();
   if (trait('orbitIn') && cuts && !frozen) return orbitIn();
@@ -1923,6 +2058,7 @@ async function layIn() {
   if (trait('clawIn') && cuts && !frozen) return clawIn();
   if (trait('risenIn') && cuts && !frozen) return risenIn();
   if (trait('magicIn') && cuts && !frozen) return magicIn();
+  if (trait('ringIn') && cuts && !frozen) return ringIn();
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -1994,7 +2130,7 @@ function reset() {
   epoch++; trayEpoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   hideCard();
   setVoid(false);
@@ -2136,7 +2272,7 @@ function frame(now) {
       // The last picture of a run shows at once.
       // The 8-bit special plays at half the rate.
       const rate = trait('pixel') ? FPS / 2 : FPS;
-      if (filmClock >= 1 / rate || !again) { filmClock %= 1 / rate; film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
+      if (filmClock >= 1 / rate || !again) { filmClock %= 1 / rate; film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -2164,10 +2300,10 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
+  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {

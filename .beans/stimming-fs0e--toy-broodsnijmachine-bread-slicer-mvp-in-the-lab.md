@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T07:27:23Z
+updated_at: 2026-11-30T07:31:00Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -107,5 +107,7 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] Special 7 built, risen: a moonlit grave, the loaf rises and glides home, the slices stand up one by one; no card (Tom: "Risen from grave")
 - [x] Cards removed from orbit, saucer and claw (Tom: "the generic text displays dont need to be repeated ALWAYS")
 - [x] Special 8 built, magic: hat, wand, puff, the loaf appears; sawn in fifteen, restored, a flourish of cards (Tom: "Magic trick")
-- [ ] Two specials left: Ring entrance, Pigeons (proposed)
+- [x] Special 9 built, ring: spotlights, pyro, the climb, the dive, a count of three (Tom: "Ring entrance")
+- [x] Bread and animation are separate picks: an Animation row gives any loaf any cut or special (Tom: "all breads can take all anims")
+- [ ] One special left: Pigeons (proposed)
 - [ ] For later (Tom, 2026-11-30): the transport into the bag becomes a cut; the bag wrap and clip become a cut; each new loaf materialises in one of 30 ways

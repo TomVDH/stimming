@@ -102,6 +102,12 @@
 .cutcard[data-style="pixel"] i { margin-top: 0.6em; color: oklch(0.97 0.01 100); font: 700 clamp(11px, 1.9vw, 22px)/1.2 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.22em; text-shadow: 0.1em 0.1em 0 oklch(0.25 0.12 290); }
 /* It flashes on and off twice, then stays. */
 @keyframes cutcard-blink { 0% { opacity: 1; } 20% { opacity: 0; } 40% { opacity: 1; } 60% { opacity: 0; } 80%, 100% { opacity: 1; } }
+/* The count: the ring special's numeral. One huge figure, mid-frame, that punches in. */
+.cutcard[data-style="count"] { left: 50%; bottom: 50%; transform: translate(-50%, 50%); color: oklch(0.98 0.01 90); text-shadow: 0.05em 0.05em 0 oklch(0.5 0.21 27); }
+.cutcard[data-style="count"].on { animation: cutcard-count 0.2s steps(5, jump-none) both; }
+.cutcard[data-style="count"] .slab, .cutcard[data-style="count"] i { display: none; }
+.cutcard[data-style="count"] b { font: 900 clamp(90px, 26vw, 300px)/0.8 "Gabarito", sans-serif; font-style: italic; -webkit-mask-image: none; mask-image: none; filter: none; }
+@keyframes cutcard-count { from { transform: translate(-50%, 50%) scale(2.6); opacity: 0; } to { transform: translate(-50%, 50%) scale(1); opacity: 1; } }
 @keyframes cutcard-slam {
   0% { transform: rotate(-4deg) scale(2.4); opacity: 0; animation-timing-function: steps(4, jump-none); }
   67% { transform: rotate(-4deg) scale(0.93); opacity: 1; animation-timing-function: steps(2, jump-none); }
