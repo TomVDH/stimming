@@ -50,7 +50,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },
   dev: [
     camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
-    camRow('dist', 'Camera distance', 80, 1400, 1),
+    camRow('dist', 'Camera distance', 80, 5000, 1),
     camRow('y', 'Camera height', 2, 320, 0.5),
     camRow('ly', 'Look at height', -80, 140, 0.5),
     camRow('fov', 'Lens', 12, 70, 1),
