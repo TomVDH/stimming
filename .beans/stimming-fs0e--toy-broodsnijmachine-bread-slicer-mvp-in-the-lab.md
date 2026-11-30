@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T18:47:38Z
+updated_at: 2026-11-30T19:10:24Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -168,3 +168,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] Baeksulgi as a bread look, plain cut (Tom: "wanna add baeksulgi as bread type too")
 - [x] Dev reel: every cut of one type in turn, with a label of the cut on stage (Tom: "ensure us being able to play all cuts per cut type")
 - Direction (Tom, 2026-11-30): cuts are not tied to breads for now; flesh out the cuts.
+
+- [ ] Plan WP9: 15 cuts per type, 35 new cuts planned in docs/plans/broodsnijder.md; Tom picks before any is built (Tom: "lets have 15 min for each", "just plan them out first")

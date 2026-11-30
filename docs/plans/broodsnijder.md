@@ -277,6 +277,76 @@ All fifteen are built; `magnet` is the last. The breads table in `docs/toys/broo
 
 "we're not yet tying cuts to breads YET -- we are mainly gonna flesh out the cuts now (that's the main draw of the toy)". New breads are looks only and take the plain cut. New work goes into the cuts of each stage. Every cut must be playable by type: the Dev reel (`devReel()`, `REELS`) plays them all.
 
+### WP9. Fifteen cuts per type (Tom, 2026-11-30: "lets have 15 min for each"; "just plan them out first maybe before making them")
+
+A plan only. Nothing here is built. Tom strikes, swaps or adds, then names the type to build first.
+Spawn (30) and After cut (27) already have 15 or more. Four types need 35 new cuts. Wrap and clip (2) have no Dev row; Tom decides if they count.
+
+Build rules: one type per commit; each new cut joins its type's list, so its Dev row and its reel pick it up; Auto draws from the whole list; each cut is framed on the tin loaf and the baguette before the commit.
+
+#### Cutting cuts: 5 to 15 (the shot while the lever moves)
+
+Have: Low, Face, Macro, Push, Side. Auto today always plays Macro, Push, Side; with 15 it draws three per loaf.
+
+| # | Name | What the camera does |
+|---|---|---|
+| 6 | Blade line | At wire height on the exit side, looking back through the wires; the slices come out at the lens |
+| 7 | Grip | Close on the red knob as it goes down; the aim follows the knob; the loaf soft behind |
+| 8 | Crumb rain | Low on the deck past the blades; the crumbs fall toward the lens |
+| 9 | Barcode | Straight down on the blade bank, frame turned a quarter; the loaf crosses the wires like a barcode |
+| 10 | Dutch | Three quarters from the front, the frame tilted hard |
+| 11 | Crane | One long rise from the counter to high over the machine, through the whole pull |
+| 12 | Nose ride | Rides just ahead of the loaf's front face, into the wires |
+| 13 | Rail | Low behind the pusher, along the line of travel; the blades loom ahead |
+| 14 | Wire macro | Very close on one wire where it bites the crust; shake and crumbs |
+| 15 | Circle | The camera circles the whole machine while the blades run |
+
+#### Before bag cuts: 5 to 15 (the slide down the chute)
+
+Have: Beside, Top, Chase, Mouth, Rail.
+
+| # | Name | What the camera does |
+|---|---|---|
+| 6 | Bag's eye | From just inside the bag's mouth, looking up the chute; the loaf comes at the lens |
+| 7 | Floor skid | Flat on the chute floor ahead; the loaf slides over the lens |
+| 8 | Train | Low and wide from the side; the loaf passes huge, like a train |
+| 9 | Whip pan | Starts on the machine and snaps along the chute to the bag as the loaf arrives |
+| 10 | High track | High over the chute, tracking with the loaf; the board's grain below |
+| 11 | Long lens | Far away on a long lens: loaf, chute and bag stacked flat |
+| 12 | Roll | The camera turns round the loaf's long axis as it slides |
+| 13 | Under chute | Below the chute among its struts, looking up at the loaf passing over |
+| 14 | Held frame | The slide stops in a grainy freeze for a beat, then goes on; no card |
+| 15 | Vertigo | A dolly zoom on the bag's mouth: the bag stays the same size, the room stretches, the loaf nears |
+
+#### Put in bag cuts: 4 to 15 (the loaf fills the bag)
+
+Have: Inside, Over the mouth, Side bulge, Top.
+
+| # | Name | What the camera does |
+|---|---|---|
+| 5 | Last light | Inside the bag: the mouth is a bright window, and it goes dark as the loaf fills it |
+| 6 | Crumbs first | Inside, low: crumbs tumble in ahead of the loaf in the dim light |
+| 7 | Heel goes | Low at the mouth: the loaf's heel slides away into the paper |
+| 8 | End swell | From beyond the bag's closed end: the paper swells toward the lens |
+| 9 | X-ray | From the side; the paper turns see-through for a beat and shows the loaf's shape inside |
+| 10 | Pull out | Starts close on the mouth and pulls back to the whole room |
+| 11 | Side track | Tracks along the bag as it fills, at paper height |
+| 12 | Crease macro | Very close on one crease as it stretches tight |
+| 13 | Breath | Side on: the bag puffs once as the air is pushed out |
+| 14 | Backlit | Low behind the bag, the lamp glowing through the paper; the loaf a dark shape |
+| 15 | Mouth spin | Looking straight into the mouth, the frame turning a slow half turn as the loaf goes in |
+
+#### Put on bread cuts: 11 to 15 (board to cradle)
+
+Have: Plain hop and the ten specials' arrivals. The four new ones are regular, with no special look.
+
+| # | Name | What happens |
+|---|---|---|
+| 12 | Toss | Thrown from the board in a high spinning arc; it lands in the cradle with a bounce |
+| 13 | Shove | Pushed in from the side across the deck; it skids and stops against the pusher |
+| 14 | Hook | A hook on a chain lowers it from above the frame and lets go |
+| 15 | Blink | It vanishes from the board and pops into the cradle with a twinkle |
+
 ## 7. Out of scope
 
 Anything in `shared/`, the menu `index.html` beyond the one Lab tile, `toys.json` beyond this toy's entry, `docs/toy-ideas.md`, any sound, any new library, any move out of the Lab, `data-done`.
