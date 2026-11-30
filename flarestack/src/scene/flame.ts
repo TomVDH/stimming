@@ -13,11 +13,11 @@ import { reduced } from '../../../shared/stim.js';
 import { disposeSheets, sheetFlame } from './flamesheet.ts';
 
 // Grid size in cells, and tiles per atlas row.
-const NX = 32, NY = 48, NZ = 32, TC = 8;
+const NX = 48, NY = 64, NZ = 48, TC = 8;
 const AW = NX * TC, AH = NZ * Math.ceil(NY / TC);
-// Cells are 0.8 m cubes. The burner is the origin; the box reaches downwind.
-const CELL = 0.8;
-const BMIN = [-8, -3.2, -NZ * CELL / 2], SIZE = [NX * CELL, NY * CELL, NZ * CELL];
+// Cells are 0.55 m cubes. The burner is the origin; the box reaches downwind.
+const CELL = 0.55;
+const BMIN = [-8, -3.3, -NZ * CELL / 2], SIZE = [NX * CELL, NY * CELL, NZ * CELL];
 // An even count leaves the pressure in slot 0.
 const JACOBI = 16;
 // Every live setting of the flame; each one has a Dev row.
@@ -26,22 +26,22 @@ export const FLAME = {
   mode: 'gas' as 'gas' | 'sheet',
   // Lift per unit of heat, and pull per unit of soot.
   buoyancy: 16, weight: 0.6,
-  turbulence: 34, turbFrequency: 0.33, vorticity: 3.5, velDamping: 0.08,
+  turbulence: 58, turbFrequency: 0.42, vorticity: 7, velDamping: 0.08,
   // The wind in the rig's own axes, in m/s, and how hard it drags the gas.
   windX: 6.5, windZ: -1.5, windDrag: 0.55,
   // The burner: gas speed in m/s, and heat per second of burn.
-  jet: 19, emit: 1.3,
+  jet: 22, emit: 1.9,
   // Heat loss per second, soot per unit of lost heat, soot loss per second.
-  cooling: 0.8, sootYield: 0.55, dissipation: 0.22,
+  cooling: 0.75, sootYield: 0.4, dissipation: 0.3,
   // The draw: flame brightness and soot density.
-  intensity: 5.5, density: 0.34,
+  intensity: 7, density: 0.3,
 };
 export type FlameKey = Exclude<keyof typeof FLAME, 'mode'>;
 const WIND = new Vector3(FLAME.windX, 0, FLAME.windZ);
 export const FLAME_COLOR = new Color(1, 0.42, 0.1);
 
 // One entry for each flame: its world place and its strength now.
-// level runs about 0.7 to 1.1; the sky and the sea can read it.
+// level runs about 0.6 to 1.5; the sky and the sea can read it.
 export interface FlameState { pos: Vector3; level: number; color: Color }
 export const flames: FlameState[] = [];
 
@@ -205,10 +205,11 @@ void main() {
   vec3 lo = min(a, b), hi = max(a, b);
   float t0 = max(max(lo.x, lo.y), max(lo.z, 0.0)), t1 = min(hi.x, min(hi.y, hi.z));
   if (t1 <= t0) discard;
-  const int STEPS = 56;
+  const int STEPS = 80;
   float ds = (t1 - t0) / float(STEPS);
   // A jitter per pixel hides the march's layers.
-  float t = t0 + ds * h31(vec3(gl_FragCoord.xy, uTime * 60.0));
+  // It holds still in time, so the flame's edge does not shimmer.
+  float t = t0 + ds * h31(vec3(gl_FragCoord.xy, 7.0));
   vec3 C = vec3(0.0);
   float T = 1.0;
   for (int i = 0; i < STEPS; i++) {
@@ -217,17 +218,20 @@ void main() {
     vec3 pc = (p - BMIN) / CELL;
     vec4 d = S(tDye, pc);
     float soot = d.r, heat = d.g;
-    if (soot + heat < 0.004) continue;
-    // Fine noise that climbs with the gas breaks the grid's soft edge.
-    float grain = vn3(p * 1.5 - vec3(0.0, uTime * 12.0, 0.0));
-    heat *= 0.7 + 0.6 * grain;
-    vec3 col = mix(vec3(1.0, 0.14, 0.02), vec3(1.0, 0.46, 0.09), smoothstep(0.04, 0.32, heat));
-    col = mix(col, vec3(1.0, 0.86, 0.56), smoothstep(0.4, 1.0, heat));
+    if (soot + heat < 0.02) continue;
+    // Two sizes of noise climb with the gas and bite into the flame's edge.
+    float grain = vn3(p * 1.3 - vec3(0.0, uTime * 13.0, 0.0)) * 0.65 + vn3(p * 3.4 - vec3(uTime * 2.0, uTime * 19.0, 0.0)) * 0.35;
+    heat -= (1.0 - grain) * 0.22;
+    // Gas under the burn point gives no light: no faint veil round the flame.
+    heat = heat * smoothstep(0.1, 0.24, heat);
+    soot *= smoothstep(0.05, 0.25, soot);
+    vec3 col = mix(vec3(1.0, 0.13, 0.015), vec3(1.0, 0.44, 0.08), smoothstep(0.1, 0.4, heat));
+    col = mix(col, vec3(1.0, 0.88, 0.6), smoothstep(0.5, 0.95, heat));
     vec3 emis = col * pow(heat, 1.4) * uGain * uLevel;
     // The flame below lights the soot; the rest of the soot is near black.
     float under = S(tDye, pc - vec3(0.0, 4.0, 0.0)).g;
-    vec3 sootCol = vec3(0.014, 0.012, 0.011) + vec3(1.0, 0.42, 0.1) * under * 0.22 * uLevel;
-    float sigma = soot * (0.55 + 0.5 * grain) * uDens + heat * 0.1;
+    vec3 sootCol = vec3(0.014, 0.012, 0.011) + vec3(1.0, 0.42, 0.1) * under * 0.12 * uLevel;
+    float sigma = soot * (0.55 + 0.5 * grain) * uDens + heat * 0.22;
     float A = 1.0 - exp(-sigma * ds);
     C += T * (emis * ds * 0.3 + sootCol * A);
     T *= 1.0 - A;
@@ -273,11 +277,13 @@ function makeFluid(): Fluid {
     const keep = renderer.getRenderTarget(), xr = renderer.xr.enabled;
     renderer.xr.enabled = false;
     const run = (m: ShaderMaterial, to: WebGLRenderTarget) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(scene, cam); };
-    U.uDt.value = dt; U.uTime.value = t; U.uEmit.value = FLAME.emit * level; U.uJet.value = FLAME.jet * (0.8 + 0.25 * level);
+    U.uDt.value = dt; U.uTime.value = t; U.uEmit.value = FLAME.emit * level; U.uJet.value = FLAME.jet * (0.55 + 0.5 * level);
     U.uBuoy.value = FLAME.buoyancy; U.uWeight.value = FLAME.weight; U.uTurb.value = FLAME.turbulence; U.uTurbF.value = FLAME.turbFrequency;
     U.uVort.value = FLAME.vorticity; U.uDrag.value = FLAME.windDrag; U.uDamp.value = FLAME.velDamping;
     U.uCool.value = FLAME.cooling; U.uSoot.value = FLAME.sootYield; U.uFade.value = FLAME.dissipation;
-    WIND.set(FLAME.windX, 0, FLAME.windZ);
+    // The wind gusts: it swells and veers a little.
+    const gust = 1 + 0.4 * Math.sin(t * 0.47) * Math.sin(t * 0.19 + 1.3);
+    WIND.set(FLAME.windX * gust, 0, FLAME.windZ + 2.5 * Math.sin(t * 0.31 + 0.8));
     U.tVel.value = vel[0].texture; U.tDye.value = dye[0].texture;
     run(M.curl, curl);
     U.tCurl.value = curl.texture;
@@ -304,7 +310,11 @@ function makeFluid(): Fluid {
 }
 
 // The flame's strength from the time alone: a slow swell and a fast flutter.
-const strength = (t: number, seed: number) => 0.9 + 0.13 * Math.sin(t * 0.9 + seed) * Math.sin(t * 0.37 + seed * 2.1) + 0.07 * Math.sin(t * 7.3 + seed) * Math.sin(t * 11.9 + seed * 0.7);
+// Now and then the burner surges, then drops back.
+const strength = (t: number, seed: number) => {
+  const surge = Math.pow(Math.max(0, Math.sin(t * 0.61 + seed) * Math.sin(t * 0.23 + seed * 1.7)), 3);
+  return 0.82 + 0.16 * Math.sin(t * 0.9 + seed) * Math.sin(t * 0.37 + seed * 2.1) + 0.09 * Math.sin(t * 7.3 + seed) * Math.sin(t * 11.9 + seed * 0.7) + 0.45 * surge;
+};
 
 // Puts a flame on the burner point.
 // live: this flame steps the gas and lights the rig's steel.
