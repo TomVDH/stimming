@@ -122,7 +122,25 @@ Tom, 2026-11-30: "the transport into the bag becomes a cut -- as well as the bag
 
 Then the wide shot: the bag lifts off and leaves. With Camera cuts off, or reduced motion, the bagging plays in one wide shot as before.
 
-Still for later, not built: each new loaf materialises in one of 30 ways.
+### Loaf arrivals
+
+A new loaf comes to its mark in one of thirty ways (Tom: "the reset -- has a loaf materializing in one of 30 new ways"). It plays in the wide shot after each bag, and when a loaf is picked in the Bread control.
+The pick is random, never the same twice in a row. Settings has a Loaf arrival row to fix one (stored). Reduced motion gets the plain slide.
+
+| # | Arrival | # | Arrival | # | Arrival |
+|---|---|---|---|---|---|
+| 1 | Slide in | 11 | Tumble | 21 | Snap |
+| 2 | Drop | 12 | Proof | 22 | Pancake flip |
+| 3 | Pop | 13 | Slice by slice | 23 | Conveyor |
+| 4 | Roll in | 14 | Zipper | 24 | Slingshot |
+| 5 | Spin down | 15 | Swing in | 25 | Orbit in |
+| 6 | Rise through | 16 | Boomerang | 26 | On end, then over |
+| 7 | Flour puff | 17 | Belly flop | 27 | Slice rain |
+| 8 | Falling star | 18 | Corkscrew | 28 | From a crumb |
+| 9 | Skid | 19 | Jelly | 29 | Lift down |
+| 10 | Three hops | 20 | Blink in | 30 | Flour burst |
+
+Each is one row in `arrivals.js`: a name, a time and a function that poses the loaf for a moment in time through a small stage hand (place, turn, size, stretch, show, per-slice offsets, one-time effects). A new arrival is one more row.
 
 ### Regular cuts and specials
 
@@ -366,7 +384,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Bottom left (actions) | Next (Space): does the next step of the loop. Tray (T): opens or shuts the crumb drawer. |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
-| Settings | Animation: Auto, six cuts, nine specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Camera cuts (stored), Quality, Reset |
+| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, six cuts, nine specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Camera: turn, height, distance, lens |
 
 | Gesture | Does |
@@ -407,10 +425,11 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 145 | The page |
-| `main.js` | 2371 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 146 | The page |
+| `main.js` | 2429 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
+| `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
@@ -449,6 +468,7 @@ None. The page passes `silent: true`.
 |---|---|
 | `stimming.broodsnijder.cuts` | Camera cuts on or off |
 | `stimming.broodsnijder.special` | Special cuts: `chance`, `always` or `never` |
+| `stimming.broodsnijder.arrive` | Loaf arrival: `random` or an index 0 to 29 |
 | `stimming.broodsnijder.anim` | Animation: `auto`, `cut:<finish>` or `special:<id>` |
 
 The shell stores Quality.

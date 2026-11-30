@@ -9,6 +9,7 @@ import { buildMachine } from './machine.js';
 import { makeBag } from './bag.js';
 import { makeFilm, FPS } from './film.js';
 import { makeTray } from './tray.js';
+import { ARRIVALS } from './arrivals.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 mark('libs');
 
@@ -47,6 +48,9 @@ const ANIMS = [
   ['special:anime', 'Special · Anime'], ['special:orbit', 'Special · Orbit'], ['special:western', 'Special · Western'], ['special:ufo', 'Special · Saucer'],
   ['special:bit', 'Special · 8-bit'], ['special:claw', 'Special · Claw'], ['special:risen', 'Special · Risen'], ['special:magic', 'Special · Magic'], ['special:ring', 'Special · Ring'],
 ];
+// The arrival of a new loaf: random, or one of the thirty by index.
+let arrivePick = 'random';
+try { const v = localStorage.getItem(`stimming.${ID}.arrive`); if (v === 'random' || ARRIVALS[+v]) arrivePick = v ?? 'random'; } catch {}
 let animPick = 'auto';
 try { const v = localStorage.getItem(`stimming.${ID}.anim`); if (ANIMS.some(([id]) => id === v)) animPick = v; } catch {}
 // Special cuts: chance, always or never. The stored row wins.
@@ -210,7 +214,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
     onPick: v => pickBread(v),
   },
   actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }, { verb: 'tray', label: 'Tray', key: 't', onPress: () => toggleTray() }],
-  settings: [{ id: 'anim', label: 'Animation', type: 'choice', display: 'stepper', value: animPick, persist: true, hint: 'The animation every loaf gets. Auto: the loaf’s own cut, and a special now and then.', options: ANIMS.map(([value, label]) => ({ value, label })), onPick: v => { animPick = v; } }, { id: 'special', label: 'Special cuts', type: 'choice', value: specialMode, persist: true, hint: 'How often a loaf gets a special cut', options: [{ value: 'chance', label: 'Sometimes' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], onPick: v => { specialMode = v; } }, { id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
+  settings: [{ id: 'arrive', label: 'Loaf arrival', type: 'choice', display: 'stepper', value: arrivePick, persist: true, hint: 'How a new loaf comes to its mark on the counter', options: [{ value: 'random', label: 'Random' }, ...ARRIVALS.map(([name], i) => ({ value: String(i), label: `${i + 1} · ${name}` }))], onPick: v => { arrivePick = v; } }, { id: 'anim', label: 'Animation', type: 'choice', display: 'stepper', value: animPick, persist: true, hint: 'The animation every loaf gets. Auto: the loaf’s own cut, and a special now and then.', options: ANIMS.map(([value, label]) => ({ value, label })), onPick: v => { animPick = v; } }, { id: 'special', label: 'Special cuts', type: 'choice', value: specialMode, persist: true, hint: 'How often a loaf gets a special cut', options: [{ value: 'chance', label: 'Sometimes' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], onPick: v => { specialMode = v; } }, { id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
   quality: true,
   reset: () => reset(),
   dev: [
@@ -500,6 +504,54 @@ const DOCK_A = new THREE.Vector3(-0.25, TOP + 1.0, -2.6), DOCK_DIR = new THREE.V
 // The loaf's stops, as x and the height it stands at: four blocks, then the cradle.
 const HOP_Z = -0.24;
 const HOPS = [[2.3, TOP - 0.02], [1.85, TOP + 0.2], [1.4, TOP + 0.42], [0.98, TOP + 0.3], [0, TOP]];
+
+/* ---------- arrivals ---------- */
+// What an arrival adds to the loaf's pose: a stretch, and an offset for each slice.
+const arr = { sx: 1, sy: 1, sz: 1, slice: null };
+let lastArrival = -1;
+// The loaf's centre is this far above its base; a turn about the centre must shift the base.
+const MID_H = 0.118;
+/** Plays one arrival for the loaf in play: a new loaf comes to its mark. */
+async function arrive(ep) {
+  const g = loaf.group;
+  g.rotation.order = 'ZYX';
+  let n = arrivePick === 'random' ? Math.floor(Math.random() * ARRIVALS.length) : +arrivePick;
+  // Never the same one twice in a row; reduced motion gets the plain slide.
+  if (arrivePick === 'random' && n === lastArrival) n = (n + 1) % ARRIVALS.length;
+  if (frozen) n = 0;
+  lastArrival = n;
+  const [, sec, play] = ARRIVALS[n], fired = new Set();
+  const c = {
+    at: (dx, dy, dz) => g.position.set(REST.x + dx, REST.y + dy, REST.z + dz),
+    rx: a => { g.rotation.x = a; g.position.y += MID_H * (1 - Math.cos(a)); g.position.z -= MID_H * Math.sin(a); },
+    ry: a => { g.rotation.y = a; },
+    rz: a => { g.rotation.z = a; g.position.x += MID_H * Math.sin(a); g.position.y += MID_H * (1 - Math.cos(a)); },
+    size: v => { S.grow = v; },
+    stretch: (x, y, z) => { arr.sx = x; arr.sy = y; arr.sz = z; },
+    show: on => { S.loafOn = on ? 1 : 0; },
+    slices: fn => { arr.slice = fn; },
+    once: (t, fn) => { if (!fired.has(t) && c.k >= t) { fired.add(t); fn(); } },
+    puff: (count, kick) => puffAt(REST.x, 0.05, REST.z, count, kick, SMOKE, 0.5, 1.5),
+    twinkle: dy => { markTwinkle(V.set(REST.x, REST.y + dy, REST.z)); tween(0.4, t => { S.tw = t; }, v => v).then(() => { S.tw = 0; }); },
+    jolt: v => { S.jolt = Math.max(S.jolt, v); },
+    crumbs: count => puffAt(REST.x, 0.03, REST.z, count, 0.9, null, 0.5, 1),
+    k: 0,
+  };
+  const pose = k => {
+    // Each frame starts from the loaf at rest; the arrival then moves it.
+    g.position.copy(REST); g.rotation.set(0, 0, 0);
+    S.grow = 1; S.loafOn = 1; arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
+    c.k = k;
+    play(k, c);
+  };
+  pose(0);
+  await tween(sec, pose, v => v);
+  // The loaf ends at rest, whole, whatever the arrival did.
+  if (ep !== epoch) return false;
+  g.position.copy(REST); g.rotation.set(0, 0, 0);
+  S.grow = 1; S.loafOn = 1; arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
+  return true;
+}
 
 /* ---------- the grave ---------- */
 // Where the grave lies on the counter: front left, clear of the loaf's mark.
@@ -1002,7 +1054,7 @@ function place() {
   // A live loaf squirms while the blades are in it.
   const sq = BREAD.alive ? S.buzz : 0;
   size *= S.grow;
-  g.scale.set(size * (squash === 1 ? 1 : 2 - squash), size * squash * (1 + 0.06 * sq * Math.sin(S.phase * 0.6)), size * (1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1)));
+  g.scale.set(arr.sx * size * (squash === 1 ? 1 : 2 - squash), arr.sy * size * squash * (1 + 0.06 * sq * Math.sin(S.phase * 0.6)), arr.sz * size * (1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1)));
   // The fan runs along the row: each slice tips after the one before.
   for (let i = 0; i < SLICES; i++) {
     const s = loaf.slices[i];
@@ -1034,6 +1086,8 @@ function place() {
     const sl = smooth(clamp01(S.slip * 1.8 - (i / (SLICES - 1)) * 0.8));
     s.position.z = 0.024 * sl * (i % 2 ? 1 : -1);
     s.position.y += 0.006 * sl * (i % 2 ? 0 : 1);
+    // An arrival can bring the slices in one by one.
+    if (arr.slice) { const o = arr.slice(i); s.position.y += o[0]; s.position.z += o[1]; }
   }
   // The blast: each slice hops and tumbles once.
   if (S.blast > 0 && S.blast < 1) {
@@ -1705,9 +1759,8 @@ async function bagIt() {
   // A new bag drops onto the shelf, then a fresh loaf slides in.
   await tween(0.5, k => { S.bagY = 1.6 * (1 - k); }, out);
   if (ep !== epoch) return;
-  S.loafOn = 1;
-  await tween(0.7, k => { loaf.group.position.set(REST.x + 3 * (1 - k), 0, REST.z); }, out);
-  if (ep !== epoch) return;
+  // The new loaf arrives in one of thirty ways.
+  if (!(await arrive(ep))) return;
   S.mode = 'rest';
   hover();
 }
@@ -2161,6 +2214,10 @@ function pickBread(id) {
   loaf = loaves[id];
   loaf.group.position.copy(REST);
   loaf.group.rotation.set(0, 0, 0);
+  // A picked loaf arrives too.
+  const ep = epoch;
+  S.mode = 'placing';
+  arrive(ep).then(ok => { if (ok) { S.mode = 'rest'; hover(); } });
   wake();
 }
 // Space: the next step of the loop.
@@ -2173,6 +2230,7 @@ function next() {
 }
 function reset() {
   epoch++; trayEpoch++;
+  arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
   Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
@@ -2348,7 +2406,7 @@ const run = sec => {
   if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {
