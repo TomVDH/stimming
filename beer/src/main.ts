@@ -599,8 +599,13 @@ const woodLoad = loadWood();
 const studioLoad = new RGBELoader().loadAsync('./tex/studio_small_09_1k.hdr').then(t => { t.mapping = EquirectangularReflectionMapping; return t; });
 async function boot() {
   renderer = new WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: forceGL(location.search, navigator.userAgent) });
-  // With no usable context, init() can hang, not throw: it gets eight seconds.
-  await Promise.race([renderer.init(), new Promise((_, no) => setTimeout(() => no(new Error('The renderer did not start.')), 8000))]);
+  // A reload must free the GPU at once: the next page's init waits for it.
+  addEventListener('pagehide', () => renderer.dispose(), { once: true });
+  // With no usable context, init() can hang, not throw: it gets 20 seconds.
+  // A GPU still held by the last page can take over 8 seconds to free.
+  const tInit = performance.now();
+  await Promise.race([renderer.init(), new Promise((_, no) => setTimeout(() => no(new Error('The renderer did not start.')), 20000))]);
+  const initMs = Math.round(performance.now() - tInit);
   renderer.autoClear = false;
   renderer.toneMapping = NoToneMapping;
   renderer.outputColorSpace = LinearSRGBColorSpace;
@@ -659,7 +664,7 @@ async function boot() {
   await view.compile(camera, timeIt);
   await timeIt('plume', () => plume!.compile());
   warm.forEach((o, i) => { o.visible = was[i]; });
-  if (log) console.info('beer compile (ms)', (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2', JSON.stringify(times), 'boot', Math.round(performance.now()));
+  if (log) console.info('beer compile (ms)', (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2', JSON.stringify(times), 'init', initMs, 'boot', Math.round(performance.now()));
   render();
   canvas.classList.add('on');
   booted = true;
