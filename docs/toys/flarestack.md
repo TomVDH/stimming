@@ -7,7 +7,7 @@
 | Motto | None |
 | Shelf | Lab, tag "Stimming Lab" (no menu tile yet) |
 | Stage | None |
-| Series | None |
+| Series | Vistas |
 | Accent | `oklch(0.8 0.16 60)` |
 | Sound | No |
 | Legacy build | No |
@@ -208,7 +208,7 @@ None.
 - Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the surface look is redone: a broad normal for a soft mirror, slick and ruffled patches, a wide sheen and a green crest glow. The foam is redone too: roller crests break in pieces, with smeared trails and a milky veil. The sky waits for its own pass.
 - The device must draw to float or half-float targets.
 - The cloud cover follows the Weather slider (0.55 to 1); the sky is never clear. Each flare lights the cloud base (900 m) and the wet air round it; the sea mirrors both.
-- No favicon until the toy has a menu icon: the page logs one 404.
+- The toy has a Lab tile and a menu icon (icon round 4, A). Its favicon is not made yet, so the page logs one 404; `tools/favicons.mjs` makes it and launches a browser.
 - Phone sizes show the shell's phone block.
 
 ## Legacy build
