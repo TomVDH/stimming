@@ -11,6 +11,7 @@ import { OUTPUT } from '../shared/output.js';
 import { GRADE } from '../shared/grade.js';
 import { bloomChain, glowDetail } from '../shared/glow.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
+import { moduleRows, readRows } from '../shared/devrows.js';
 
 const stage = document.getElementById('stage');
 const D2R = Math.PI / 180;
@@ -41,8 +42,12 @@ let liveBaked = false;
 const act = { hour() {}, now() {}, car() {}, scatter() {}, relight() {}, repaint() {}, nowDown() {}, nowUp() {} };
 // Dev tuning: the sun's bearing, the shadow darkness and the sun rays' gain.
 const look = { sunAz: 0, shade: 0.4, shafts: 1.6 };
-// Dev post: tone map (1 AgX, 0 ACES), film, contrast, exposure, grain, vignette, bloom.
-const grade = { tone: 0, film: 1, contrast: 0.55, expo: 1, grain: 0.045, vig: 0.28, bloom: 0.4 };
+// Dev film: tone map (1 AgX, 0 ACES), film look, contrast. The toy's own steps.
+const grade = { tone: 0, film: 1, contrast: 0.55 };
+// The shared modules' arguments; the Glow, Grade and Output Dev groups set them.
+// Strength is the bloom mix: 0.048 is 12 percent of the old 0.4.
+const mods = { threshold: 1e-3, cap: 64, strength: 0.048, vig: 0.28, vigIn: 0.45, grain: 0.045, exposure: 1 };
+const repaint = () => act.repaint();
 const ui = initPage({ id: 'wires', signal: true, bar: {
   slider: { label: 'Time', min: 0, max: 24, step: 0.05, value: hour, onInput: v => act.hour(v) },
   actions: [
@@ -59,15 +64,14 @@ const ui = initPage({ id: 'wires', signal: true, bar: {
     { type: 'slider', id: 'shade', group: 'Light', label: 'Shadow darkness', min: 0, max: 1, step: 0.01, value: 0.4, persist: true, onInput: v => { look.shade = v; act.relight(); } },
     // Cloud shadows in the low air at dawn and late day, as in Railgun.
     { type: 'slider', id: 'shafts', group: 'Light', label: 'Sun rays', min: 0, max: 3, step: 0.05, value: 1.6, persist: true, onInput: v => { look.shafts = v; act.relight(); } },
-    { type: 'choice', id: 'tone', group: 'Post', label: 'Tone map', display: 'stepper', value: 'aces', persist: true, options: [{ value: 'agx', label: 'AgX' }, { value: 'aces', label: 'ACES' }], onPick: v => { grade.tone = v === 'aces' ? 0 : 1; act.repaint(); } },
+    { type: 'choice', id: 'tone', group: 'Film', label: 'Tone map', display: 'stepper', value: 'aces', persist: true, options: [{ value: 'agx', label: 'AgX' }, { value: 'aces', label: 'ACES' }], onPick: v => { grade.tone = v === 'aces' ? 0 : 1; act.repaint(); } },
     // The film look: a Portra 400 grade over the tone map.
-    { type: 'slider', id: 'film', group: 'Post', label: 'Film look', min: 0, max: 1, step: 0.01, value: 1, persist: true, onInput: v => { grade.film = v; act.repaint(); } },
-    { type: 'slider', id: 'contrast', group: 'Post', label: 'Contrast', min: 0, max: 1, step: 0.01, value: 0.55, persist: true, onInput: v => { grade.contrast = v; act.repaint(); } },
-    { type: 'slider', id: 'expo', group: 'Post', label: 'Exposure', min: 0.4, max: 2.5, step: 0.01, value: 1, persist: true, onInput: v => { grade.expo = v; act.repaint(); } },
-    { type: 'slider', id: 'grain', group: 'Post', label: 'Grain', min: 0, max: 0.12, step: 0.005, value: 0.045, persist: true, onInput: v => { grade.grain = v; act.repaint(); } },
-    { type: 'slider', id: 'vig', group: 'Post', label: 'Vignette', min: 0, max: 0.6, step: 0.01, value: 0.28, persist: true, onInput: v => { grade.vig = v; act.repaint(); } },
-    // Bright light spills into a soft glow round the sun, the moon and the lamps.
-    { type: 'slider', id: 'bloom', group: 'Post', label: 'Bloom', min: 0, max: 1, step: 0.01, value: 0.4, persist: true, onInput: v => { grade.bloom = v; act.repaint(); } },
+    { type: 'slider', id: 'film', group: 'Film', label: 'Film look', min: 0, max: 1, step: 0.01, value: 1, persist: true, onInput: v => { grade.film = v; act.repaint(); } },
+    { type: 'slider', id: 'contrast', group: 'Film', label: 'Contrast', min: 0, max: 1, step: 0.01, value: 0.55, persist: true, onInput: v => { grade.contrast = v; act.repaint(); } },
+    // A tiny threshold with a cap of 64 keeps the sun disc tame.
+    ...moduleRows('glow', mods, repaint, { only: ['threshold', 'cap', 'strength'], range: { strength: [0, 0.24, 0.001] } }),
+    ...moduleRows('grade', mods, repaint, { only: ['vig', 'vigIn', 'grain'] }),
+    ...moduleRows('output', mods, repaint, { only: ['exposure'] }),
   ],
   help: [['hold N', 'Timelapse'], ['click', 'Startle the crows'], ['click', 'Pluck a wire'], ['click', 'Swing the sneakers'], ['scroll', 'Read about the crows']],
 } });
@@ -76,7 +80,8 @@ look.sunAz = +ui.setting('sunaz').value;
 look.shade = +ui.setting('shade').value;
 look.shafts = +ui.setting('shafts').value;
 grade.tone = ui.setting('tone').value === 'aces' ? 0 : 1;
-for (const k of ['film', 'contrast', 'expo', 'grain', 'vig', 'bloom']) grade[k] = +ui.setting(k).value;
+for (const k of ['film', 'contrast']) grade[k] = +ui.setting(k).value;
+for (const m of /** @type {const} */ (['glow', 'grade', 'output'])) readRows(ui, m, mods);
 
 /* ---------- the lane ---------- */
 // World metres: x east across the lane, y up, z north along it.
@@ -1520,7 +1525,7 @@ uniform sampler2D uHdr, uBloom;
 uniform float uExpo, uT, uBloomK, uBloomN;
 // Post: x tone map (1 AgX), y film look, z contrast, w grain.
 uniform vec4 uPost;
-uniform float uVig;
+uniform float uVig, uVigIn;
 ${GRADE}
 ${OUTPUT}
 out vec4 o;
@@ -1558,7 +1563,7 @@ void main() {
   vec3 col = texelFetch(uHdr, ivec2(gl_FragCoord.xy), 0).rgb;
   // The shared chain sums uBloomN levels, so the mix divides by that.
   if (uBloomK > 0.0) col = mix(col, texture(uBloom, uv).rgb / uBloomN, uBloomK);
-  col = gdGrade(col, uv, res.x / res.y, gl_FragCoord.xy + floor(fract(uT) * 97.0), vec3(0.0), uVig, 0.45, uPost.w);
+  col = gdGrade(col, uv, res.x / res.y, gl_FragCoord.xy + floor(fract(uT) * 97.0), vec3(0.0), uVig, uVigIn, uPost.w);
   if (uPost.x < 0.5) { o = vec4(ouFilmAces(col, uExpo, gl_FragCoord.xy), 1.0); return; }
   vec3 d = ouSrgb(agx(col * uExpo));
   o = vec4(ouDither(portra(d, uPost.y, uPost.z), gl_FragCoord.xy), 1.0);
@@ -2155,10 +2160,8 @@ function draw() {
     gl.uniform3fv(C.uGlowC, light.sunC.map(c => c * sstep(-0.174, 0, light.sun[1])));
   }
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  // The Bloom setting runs 0 to 1; 1 mixes in 12 percent.
-  // A tiny threshold turns on the chain's cap of 64: the sun disc stays tame.
-  const k = grade.bloom * 0.12, levels = glowDetail(D.level).levels;
-  const bloomTex = k > 0 ? glow.render(hdrT.tex, cw, ch, { threshold: 1e-3, cap: 64, levels }) : hdrT.tex;
+  const k = mods.strength, levels = glowDetail(D.level).levels;
+  const bloomTex = k > 0 ? glow.render(hdrT.tex, cw, ch, { threshold: mods.threshold, cap: mods.cap, levels }) : hdrT.tex;
   gl.bindVertexArray(vao);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, cw, ch);
@@ -2168,9 +2171,10 @@ function draw() {
   bindTex(13, bloomTex);
   gl.uniform1f(O.uBloomK, k);
   gl.uniform1f(O.uBloomN, levels);
-  gl.uniform1f(O.uExpo, light.expo * grade.expo);
-  gl.uniform4f(O.uPost, grade.tone, grade.film, grade.contrast, grade.grain);
-  gl.uniform1f(O.uVig, grade.vig);
+  gl.uniform1f(O.uExpo, light.expo * mods.exposure);
+  gl.uniform4f(O.uPost, grade.tone, grade.film, grade.contrast, mods.grain);
+  gl.uniform1f(O.uVig, mods.vig);
+  gl.uniform1f(O.uVigIn, mods.vigIn);
   gl.uniform1f(O.uT, simT);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }

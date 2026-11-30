@@ -9,6 +9,7 @@ import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE, SM_FIRE } from '../shared/smoke.js';
 import { PRECIPFIELD, PF_SNOW } from '../shared/precipfield.js';
 import { FLARE } from '../shared/flare.js';
+import { DEV_ROWS } from '../shared/devrows.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -18,17 +19,14 @@ const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)']];
 // The post chain's module defaults, for every scene but the post cards.
 export const POST = { threshold: 0.8, cap: 6, levels: 5, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
+// A module's Dev rows as bench knobs; the bench shows only the notes it names.
+const bare = (mod, notes = {}) => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d]) => (notes[k] ? [k, l, lo, hi, st, d, notes[k]] : [k, l, lo, hi, st, d]));
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
-  glow: { name: 'Glow', file: 'glow.js', post: true, knobs: [
-    ['threshold', 'Threshold', 0, 2, 0.01, 0.8], ['cap', 'Cap', 1, 24, 0.1, 6], ['levels', 'Levels', 2, 5, 1, 5],
-    ['strength', 'Strength', 0, 2, 0.01, 0.6, 'The toy adds bloom × strength itself.'],
-  ] },
-  grade: { name: 'Grade', file: 'grade.js', post: true, knobs: [
-    ['tintR', 'Tint R', 0, 0.01, 0.0001, 0], ['tintG', 'Tint G', 0, 0.01, 0.0001, 0], ['tintB', 'Tint B', 0, 0.01, 0.0001, 0],
-    ['vig', 'Vignette', 0, 1, 0.01, 0.5], ['vigIn', 'Inner edge', 0, 1, 0.01, 0.4], ['grain', 'Grain', 0, 0.3, 0.001, 0.03],
-  ] },
-  output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: [['exposure', 'Exposure', 0.2, 3, 0.01, 1]] },
+  // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
+  glow: { name: 'Glow', file: 'glow.js', post: true, knobs: bare('glow', { strength: 'The toy adds bloom × strength itself.' }) },
+  grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
+  output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
   flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: [
     ['size', 'Size', 0.1, 3, 0.01, 1, 'flFlare: the whole flare. flBuoy: the orb only.'],
