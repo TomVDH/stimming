@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T11:08:27Z
+updated_at: 2026-11-30T16:12:36Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -27,3 +27,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 - [x] Check in the pane
 
 2026-11-30: 144 annex.json files carry the pairing (142 new, Window seat and Train Ride added to). Pop field keeps its Javelin pairing. 140 have an Apple song id, so the cover and the 30 s preview show; Tornado alley, Milk crown, Rain stick, Sequin brush and Volcano have search links only. Checked on Morpher: cover, Play and the three links show.
+
+2026-11-30: Tom: "take off all songs except for the ones I suggested". The 142 new annex.json files are gone; Window seat and Train Ride are back as they were. Pop field and Tarp wrap keep Tom's own pairings. docs/toy-songs.md stays as a list.
