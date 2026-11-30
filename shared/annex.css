@@ -49,7 +49,7 @@
 /* The series is the page's rubric: its name in slab caps, then its icon, large. */
 .about .ax-series { display: flex; align-items: center; gap: 14px; margin: 0; width: fit-content; font: 800 clamp(13px, 1.4vw, 17px)/1.2 var(--ax-slab); letter-spacing: 0.14em; text-transform: uppercase; }
 .about .ax-series[hidden] { display: none; }
-.about .ax-ser-icon { order: 2; flex: none; width: clamp(44px, 5vw, 64px); aspect-ratio: 1; }
+.about .ax-ser-icon { order: 2; flex: none; width: clamp(36px, 4vw, 50px); aspect-ratio: 1; }
 .about .ax-ser-icon svg { display: block; width: 100%; height: 100%; }
 /* The divider between the title block and the content. PREVIEW: four kinds, picked by ?divider=1..4. */
 .about .ax-rule { height: 1px; margin: clamp(28px, 4.4vw, 60px) 0 0; border: 0; background: none; }
@@ -171,10 +171,11 @@
 .ax-play .about .ax-badge { animation: ax-badge 0.8s steps(1, end) backwards; }
 .ax-play .about .ax-emblem { animation: ax-emblem 0.8s steps(1, end) backwards; }
 .ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end), ax-name 0.2s 0.6s steps(1, end); }
-.ax-play .about :is(.ax-nl, .ax-tag span) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
+.ax-play .about :is(.ax-nl, .ax-series, .ax-tag span) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
 .ax-play .about .ax-nl { --d: 0.933s; }
-.ax-play .about .ax-tag span:first-child { --d: 1.067s; }
-.ax-play .about .ax-tag span:last-child { --d: 1.2s; }
+.ax-play .about .ax-series { --d: 1.067s; }
+.ax-play .about .ax-tag span:first-child { --d: 1.2s; }
+.ax-play .about .ax-tag span:last-child { --d: 1.333s; }
 .ax-play .about :is(.ax-empty, .ax-attr, .ax-foot, .ax-top, .ax-rule, .ax-pair) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }

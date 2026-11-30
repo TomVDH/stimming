@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:25:57Z
+updated_at: 2026-11-30T10:26:34Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -63,3 +63,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: the audio strip goes under the divider; show a couple of divider styles; the strip had mixed type sizes. Done: the strip is under the divider, all at 12 px; four dividers behind a preview switch, ?divider=1..4. Checked all four on Pop field. Open: Tom's pick; then remove the other three and the switch.
 
 2026-11-30: Tom: "the faucets are dripping for leaky condo"; no display when no song was picked; all of Claude's suggestions are off; "do soda popinski for pop field". Done: tarpwrap/annex.json carries The Faucets Are Dripping (Malvina Reynolds, her own 1960 recording); pop/annex.json carries Soda Popinski (Javelin, 2009) in place of the dummy. Claude chose the recording and the artist in both cases; Tom named only the titles. Checked: both strips show with cover and Play; Pin art, with no song, shows no strip.
+
+2026-11-30: Tom: the rubric showed ahead of the reveal; it now cuts in with the title's lines, after the Dutch name (checked by pausing the animations: hidden at 0.5 s, shown at 1.3 s). Tom: the rubric icon a little smaller; it is now clamp(36px, 4vw, 50px), was up to 64 px.
