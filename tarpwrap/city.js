@@ -1,14 +1,35 @@
-// Tarp wrap: the far city, as real 3D boxes.
-// Four layers: a near street, towers under construction, a downtown, giants.
-// Every part is one instance of a unit box; one shader draws them all.
-import { Group, InstancedMesh, BoxGeometry, ShaderMaterial, InstancedBufferAttribute, Matrix4, Quaternion, Vector3, Euler, DynamicDrawUsage } from 'three';
+// Tarp wrap: the far city.
+// The next streets are real boxes. Past them, every building is a card:
+// a picture of a full model from the bench, baked once at load.
+import {
+  Group, Mesh, InstancedMesh, BoxGeometry, PlaneGeometry, InstancedBufferGeometry, ShaderMaterial, MeshLambertMaterial, InstancedBufferAttribute,
+  Matrix4, Quaternion, Vector3, Euler, Box3, Scene, OrthographicCamera, HemisphereLight, DirectionalLight, WebGLRenderTarget, Color,
+  HalfFloatType, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, NoBlending, DynamicDrawUsage,
+} from 'three';
+import { makeTower, TOWERS } from './models.js';
+import { makeMidrise, MIDRISES } from './midrises.js';
+import { makeGiant, GIANTS } from './giants.js';
+import { makeWorks, WORKS } from './works.js';
 
 const FLOOR = 3.6;
 // The city fans out behind the block, round the camera's line of sight.
 const AHEAD = [0.6, -0.8], RIGHT = [0.8, 0.6];
 // Part kinds: 0 dark mass, 1 a wall with windows, 2 a lit wrap, 3 a lamp.
-const MASS = 0, WALLK = 1, WRAP = 2, LAMP = 3;
-const WARM = [1, 0.62, 0.3], COLD = [0.6, 0.78, 1], RED = [1, 0.07, 0.03], SODIUM = [1, 0.5, 0.14];
+const MASS = 0, WALLK = 1, LAMP = 3;
+const SODIUM = [1, 0.5, 0.14];
+// The atlas is 8 by 8 cells; a model takes one, two or four.
+const SIZE = 2048, CELL = 256, PAD = 5;
+// Each model to bake: its class, its cells, its maker, its yaw on the card.
+const T = (v, yaw) => ({ cls: 'tower', cw: 1, ch: 2, make: makeTower, opt: TOWERS[v], yaw });
+const G = (v, cw, ch, yaw, crop = 0) => ({ cls: v, cw, ch, make: makeGiant, opt: GIANTS[v], yaw, crop });
+const M = v => ({ cls: 'mid', cw: 1, ch: 1, make: makeMidrise, opt: MIDRISES[v], yaw: 0.5 });
+const W = v => ({ cls: 'mid', cw: 1, ch: 1, make: makeWorks, opt: WORKS[v], yaw: 0.4 });
+const ITEMS = [
+  M('slipform'), M('steel'), M('topdown'), M('modular'), M('frame'), W('chimney'), W('silo'), W('gasholder'), W('watertower'),
+  T('megatall', 0.5), T('stepped', -0.6), T('tapered', 0.7), T('needle', 0.4), T('diagrid', -0.5), T('core', 0.6), T('trio', 0.25), T('stalled', -0.7),
+  G('legged', 1, 2, 0.5), G('ziggurat', 2, 2, 0.6), G('helix', 1, 2, 0.3), G('stack', 2, 1, 0.3), G('wall', 2, 1, 0.25), G('ring', 2, 2, 0.4),
+  G('gate', 2, 2, 0.3), G('cube', 2, 2, 0.55), G('tripod', 2, 2, 0.2), G('spire', 1, 2, 0.3, 400), G('mastfarm', 2, 2, 0.4),
+];
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -70,115 +91,71 @@ void main() {
   gl_FragColor = vec4(col, a);
 }`;
 
+const CARD_VS = /* glsl */`
+attribute vec3 aPos;
+attribute vec4 aBox;
+attribute vec4 aUV;
+varying vec3 vP;
+varying vec2 vUv;
+void main() {
+  // aBox holds the card's right vector, then its width and height.
+  vec3 p = aPos + vec3(aBox.x, 0.0, aBox.y) * (position.x * aBox.z) + vec3(0.0, position.y * aBox.w, 0.0);
+  vec4 w = modelMatrix * vec4(p, 1.0);
+  vP = w.xyz;
+  vUv = aUV.xy + uv * aUV.zw;
+  gl_Position = projectionMatrix * viewMatrix * w;
+  // The Distance dial can push a card past the far plane; it must still draw.
+  gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99999);
+}`;
+
+const CARD_FS = /* glsl */`
+uniform sampler2D tBody, tEm;
+uniform vec3 uFogC, uSky, uCam;
+uniform float uCityFog, uLampK, uWinK, uWrapK, uCloud, uClip;
+varying vec3 vP;
+varying vec2 vUv;
+void main() {
+  // tBody: a clay shade and the coverage. tEm: the model's own light.
+  vec4 b = texture2D(tBody, vUv);
+  if (b.a < 0.004) discard;
+  vec3 e = texture2D(tEm, vUv).rgb;
+  vec3 body = uSky * (0.1 + 0.42 * b.r / b.a);
+  float m = max(e.r, max(e.g, e.b)) / b.a;
+  // Bright texels are lamps; faint ones are lit sheeting; the rest are windows.
+  float lamp = smoothstep(mix(1.3, 0.9, uClip), mix(2.6, 1.0, uClip), m), wrap = 1.0 - smoothstep(0.04, 0.12, m);
+  vec3 em = e * 2.0 * (lamp * uLampK * (1.0 + 3.0 * uClip) + (1.0 - lamp) * mix(uWinK, uWrapK, wrap));
+  float dist = length(vP - uCam);
+  // The cards stand far off; the haze is thinner for them, so they still show.
+  float fog = 0.9 * (1.0 - exp(-uCityFog * 0.42 * dist));
+  vec3 col = mix(body, uFogC, fog) * b.a + em * (1.0 - fog * 0.8);
+  // The cloud deck takes what stands above it.
+  float a = 1.0 - smoothstep(uCloud, uCloud + 1100.0, vP.y);
+  gl_FragColor = vec4(col * a, b.a * a);
+}`;
+
 /**
  * Builds the city.
+ * `update` is kept for the page; the cards do not move.
  * @param {Record<string, { value: any }>} U The scene's shared uniforms.
- * @param {(o: any) => any} keep Marks a geometry or material for disposal.
+ * @param {(o: any) => any} keep Marks a geometry, material or target for disposal.
  */
 export function makeCity(U, keep) {
   const r = rng(90210);
-  const mats = [], tints = [], cranes = [];
-  const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3();
-  const put = (list, tl, x, y, z, sx, sy, sz, tint, kind, yaw = 0, tx = 0, tz = 0) => {
-    Q.setFromEuler(E.set(tx, yaw, tz, 'YXZ'));
-    M.compose(P.set(x, y, z), Q, S.set(sx, sy, sz));
-    list.push(...M.elements);
-    tl.push(tint[0], tint[1], tint[2], kind);
-  };
+  const mats = [], tints = [];
+  const M4 = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3();
   // A box by its base centre.
-  const box = (x, y0, z, sx, sy, sz, tint, kind, yaw = 0) => put(mats, tints, x, y0 + sy / 2, z, sx, sy, sz, tint, kind, yaw);
+  const box = (x, y0, z, sx, sy, sz, tint, kind, yaw = 0) => {
+    Q.setFromEuler(E.set(0, yaw, 0, 'YXZ'));
+    M4.compose(P.set(x, y0 + sy / 2, z), Q, S.set(sx, sy, sz));
+    mats.push(...M4.elements);
+    tints.push(tint[0], tint[1], tint[2], kind);
+  };
   const at = (dist, bearing) => {
     const c = Math.cos(bearing), s = Math.sin(bearing);
     return [dist * (c * AHEAD[0] + s * RIGHT[0]), dist * (c * AHEAD[1] + s * RIGHT[1])];
   };
   const DARK = [0, 0, 0];
   const glow = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
-
-  // A tower crane on a deck: the mast stands; the jib is a moving part.
-  function crane(x, y, z, size) {
-    const ch = 22 * size, L = 46 * size, t = 1.5 * size;
-    box(x, y, z, t, ch, t, DARK, MASS);
-    box(x, y + ch, z, t * 2, t * 1.6, t * 2, DARK, MASS);
-    box(x, y + ch + t * 1.6, z, t * 0.5, t * 4, t * 0.5, DARK, MASS);
-    box(x, y + ch + t * 5.4, z, t * 0.7, t * 0.7, t * 0.7, glow(RED, 7), LAMP);
-    cranes.push({ x, y: y + ch + t * 1.2, z, L, t, a: r(), b: r(), c: r(), d: r() });
-  }
-
-  // A tower: a closed lower part, an open frame above, a core that leads.
-  function tower(x, z, w, d, H, q) {
-    const yaw = (r() - 0.5) * 0.9, c = Math.cos(yaw), s = Math.sin(yaw);
-    // A place in the tower's own frame.
-    const lx = (ax, az) => x + ax * c + az * s, lz = (ax, az) => z - ax * s + az * c;
-    const seed = () => [0.05 + r() * 0.12, r(), 0];
-    const done = Math.floor(H * (0.3 + 0.45 * r()) / FLOOR) * FLOOR;
-    box(x, 0, z, w * 1.5, FLOOR * 4, d * 1.4, seed(), WALLK, yaw);
-    // The closed part steps in once on the way up.
-    const step = done * (0.5 + 0.3 * r());
-    box(x, 0, z, w, step, d, seed(), WALLK, yaw);
-    box(x, step, z, w * 0.9, done - step, d * 0.9, seed(), WALLK, yaw);
-    const wf = w * 0.9, df = d * 0.9;
-    const cw = wf * 0.3, cd = df * 0.36, cx = wf * 0.12 * (r() - 0.5), top = H + FLOOR * 3;
-    box(lx(cx, 0), done, lz(cx, 0), cw, top - done, cd, DARK, MASS, yaw);
-    // Climbing formwork wraps the core's top; a lamp burns on it.
-    box(lx(cx, 0), top - 5, lz(cx, 0), cw + 1.6, 6.5, cd + 1.6, DARK, MASS, yaw);
-    box(lx(cx, 0), top + 1.5, lz(cx, 0), 1.2 * q.lamp, 0.8 * q.lamp, 1.2 * q.lamp, glow(WARM, 5), LAMP, yaw);
-    for (const ax of [-0.5, 0, 0.5]) for (const az of [-0.5, 0.5]) box(lx(ax * (wf - 1), az * (df - 1)), done, lz(ax * (wf - 1), az * (df - 1)), 0.9, H - done, 0.9, DARK, MASS, yaw);
-    for (const az of [-0.5, 0.5]) box(lx(az * (wf - 1), 0), done, lz(az * (wf - 1), 0), 0.9, H - done, 0.9, DARK, MASS, yaw);
-    const every = q.every;
-    let wrapLeft = 0, n = 0;
-    for (let y = done; y <= H + 0.1; y += FLOOR, n++) {
-      if (n % every === 0) box(x, y - q.thick, z, wf + 0.8, q.thick, df + 0.8, DARK, MASS, yaw);
-      // A band of floors behind lit sheeting.
-      if (wrapLeft <= 0 && y + FLOOR * 4 * q.wrap < H && r() < 0.16 / q.wrap) {
-        const k = (3 + Math.floor(r() * 4)) * q.wrap;
-        wrapLeft = k + 2 * q.wrap;
-        box(x, y, z, wf + 1.4, k * FLOOR, df + 1.4, glow(r() < 0.3 ? COLD : WARM, 0.03 + r() * 0.04), WRAP, yaw);
-      }
-      wrapLeft--;
-      // Work lamps under some open slabs.
-      if (wrapLeft < 0 && y < H && r() < 0.55 / q.every) for (let i = 0, m = 1 + Math.floor(r() * 3); i < m; i++) {
-        const ax = (r() - 0.5) * wf * 0.9, az = (r() < 0.5 ? -0.5 : 0.5) * (df - 0.6);
-        box(lx(ax, az), y + FLOOR - 1.1, lz(ax, az), 1.1 * q.lamp, 0.5 * q.lamp, 1.1 * q.lamp, glow(WARM, 2.2 + r() * 2.5), LAMP, yaw);
-      }
-    }
-    // A hoist mast climbs one side.
-    box(lx(wf / 2 + 2, df * 0.2), 0, lz(wf / 2 + 2, df * 0.2), 2.6, H + 4, 2.6, DARK, MASS, yaw);
-    if (r() < 0.8) crane(lx(-wf * 0.3, df * 0.25), H, lz(-wf * 0.3, df * 0.25), (1 + r() * 0.5) * q.crane);
-    if (H > 420 && r() < 0.5) crane(lx(wf * 0.3, -df * 0.25), H, lz(wf * 0.3, -df * 0.25), 1.2 * q.crane);
-  }
-
-  // A giant: a square shaft on leaning legs, ringed with decks, lost in cloud.
-  function giant(x, z, k) {
-    const H = 1150 * k, w = 64 * k, yaw = r() * 0.8, c = Math.cos(yaw), s = Math.sin(yaw);
-    const lx = (ax, az) => x + ax * c + az * s, lz = (ax, az) => z - ax * s + az * c;
-    box(x, 0, z, w * 0.5, H, w * 0.5, [0.025, r(), 0], WALLK, yaw);
-    for (const ax of [-0.5, 0.5]) for (const az of [-0.5, 0.5]) {
-      box(lx(ax * w, az * w), 0, lz(ax * w, az * w), 9 * k, H, 9 * k, DARK, MASS, yaw);
-      // Red lamps climb each corner.
-      for (let y = 40 * k; y < 2400; y += 46 * k) box(lx(ax * (w + 10 * k), az * (w + 10 * k)), y, lz(ax * (w + 10 * k), az * (w + 10 * k)), 4.2 * k, 4.2 * k, 4.2 * k, glow(RED, 6), LAMP, yaw);
-    }
-    let n = 0;
-    for (let y = 30 * k; y < 2400; y += 30 * k, n++) {
-      const wide = n % 5 === 4;
-      box(x, y, z, w * (wide ? 1.9 : 1.12), (wide ? 4 : 1.6) * k, w * (wide ? 1.9 : 1.12), DARK, MASS, yaw);
-      if (wide) {
-        for (const ax of [-0.8, 0.8]) crane(lx(ax * w, -ax * w * 0.8), y + 4 * k, lz(ax * w, -ax * w * 0.8), 2.6 * k);
-        for (let i = 0; i < 7; i++) {
-          const ax = (r() - 0.5) * w * 1.8, az = (r() < 0.5 ? -0.93 : 0.93) * w;
-          box(lx(ax, az), y - 3 * k, lz(ax, az), 2.6 * k, 1.4 * k, 2.6 * k, glow(WARM, 4), LAMP, yaw);
-        }
-      } else if (r() < 0.22) {
-        box(x, y, z, w * 1.16, 30 * k * (1 + Math.floor(r() * 2)), w * 1.16, glow(r() < 0.35 ? COLD : WARM, 0.05 + r() * 0.04), WRAP, yaw);
-      }
-    }
-    // Four legs lean in and meet the shaft a third of the way up.
-    const reach = 170 * k, rise = 400 * k, len = Math.hypot(reach, rise), tilt = Math.atan2(reach, rise);
-    for (let i = 0; i < 4; i++) {
-      const a = yaw + Math.PI / 4 + i * Math.PI / 2, dx = Math.sin(a), dz = Math.cos(a);
-      put(mats, tints, x + dx * (w * 0.6 + reach / 2), rise / 2, z + dz * (w * 0.6 + reach / 2), 15 * k, len, 15 * k, DARK, MASS, a, -tilt, 0);
-      for (let t = 0.15; t < 1; t += 0.2) box(x + dx * (w * 0.6 + reach * (1 - t)), rise * t + 9 * k, z + dz * (w * 0.6 + reach * (1 - t)), 3 * k, 3 * k, 3 * k, glow(RED, 6), LAMP);
-    }
-  }
 
   // Layer 0: the next streets. Low houses, poles, sodium lamps.
   for (let i = 0; i < 46; i++) {
@@ -192,68 +169,142 @@ export function makeCity(U, keep) {
     box(x, 8.6, z, 2.4, 0.16, 0.16, DARK, MASS, 0.93);
     if (i % 2) box(x + 1, 8.1, z, 0.7, 0.22, 0.4, glow(SODIUM, 5), LAMP, 0.93);
   }
-  // In between: dark low blocks and a few lamps, out to the towers.
-  for (let i = 0; i < 44; i++) {
-    const [x, z] = at(380 + r() * 620, (r() - 0.5) * 2.0);
-    box(x, 0, z, 22 + r() * 30, FLOOR * (3 + Math.floor(r() * 9)), 20 + r() * 24, [0.015 + r() * 0.04, r(), 0], WALLK, r() * 1.5);
-    if (i % 3 === 0) box(x + 20, 9, z + 14, 1.6, 0.6, 1.6, glow(SODIUM, 4), LAMP);
+  // In between: a few street lamps, out to the first cards.
+  for (let i = 0; i < 18; i++) {
+    const [x, z] = at(330 + r() * 620, (r() - 0.5) * 2.0);
+    box(x, 9, z, 1.6, 0.6, 1.6, glow(SODIUM, 4), LAMP);
   }
+  const shared = { uFogC: U.uFogC, uSky: U.uSky, uCam: U.uCam, uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1300 } };
+  const boxGeo = keep(new BoxGeometry(1, 1, 1));
+  boxGeo.setAttribute('aTint', new InstancedBufferAttribute(new Float32Array(tints), 4));
+  const near = new InstancedMesh(boxGeo, keep(new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, uniforms: shared })), mats.length / 16);
+  near.instanceMatrix.array.set(mats);
+  near.frustumCulled = false;
+
+  /* ---------- the cards ---------- */
+  // Each card: a place, a height, and the baked model it shows.
+  const cards = [];
+  const pick = cls => { const list = ITEMS.filter(it => it.cls === cls); return list[Math.floor(r() * list.length)]; };
+  const card = (it, dist, bearing, tall) => { const [x, z] = at(dist, bearing); cards.push({ it, x, z, dist, tall, flip: r() < 0.5 }); };
   // The city leans to the right: it is tallest there, and thin on the left.
   const lean = b => 0.4 + 0.8 * Math.exp(-(((b - 0.22) / 0.34) ** 2));
   const side = () => -0.9 + 1.8 * Math.pow(r(), 0.6);
-  // Layer 1: towers going up, two kilometres off.
-  for (let i = 0; i < 12; i++) {
-    const b = side(), [x, z] = at(1600 + r() * 900, b);
-    tower(x, z, 64 + r() * 30, 58 + r() * 26, (300 + r() * 330) * lean(b), { every: 4, thick: 1.8, lamp: 3.6, crane: 2.6, wrap: 3 });
-  }
-  // Layer 2: downtown, far off, tall and close-packed.
-  for (let i = 0; i < 40; i++) {
-    const b = side(), big = i % 8 === 3, [x, z] = at(big ? 3000 + r() * 900 : 2200 + r() * 1500, b);
-    const H = (big ? 1050 + r() * 350 : 420 + r() * r() * 560) * lean(b);
-    tower(x, z, H * (0.13 + r() * 0.07), H * (0.12 + r() * 0.06), H, { every: 8, thick: 3.6, lamp: 6, crane: 4, wrap: 6 });
-  }
-  // Layer 3: the giants. One looms right of centre; one stands far left.
-  giant(...at(5200, 0.2), 2.2);
-  giant(...at(7800, -0.58), 1.7);
+  // Mid-rises and works, from the next streets out to two kilometres.
+  for (let i = 0; i < 48; i++) { const d = 420 + r() * r() * 1700; card(pick('mid'), d, (r() - 0.5) * 2.1, 36 + r() * 44 + d * 0.045); }
+  // Towers going up, three kilometres off.
+  for (let i = 0; i < 14; i++) { const b = side(); card(pick('tower'), 2600 + r() * 1200, b, (380 + r() * 380) * lean(b)); }
+  // Downtown: far, tall and close-packed.
+  for (let i = 0; i < 36; i++) { const b = side(), big = i % 8 === 3; card(pick('tower'), big ? 5200 + r() * 1800 : 4200 + r() * 2600, b, (big ? 1100 + r() * 500 : 520 + r() * r() * 700) * lean(b)); }
+  // The giants: ghosts at the back, more of them to the right.
+  for (const [v, dist, b, tall] of [['legged', 9000, 0.2, 3400], ['ziggurat', 8200, 0.44, 2300], ['helix', 8800, 0.02, 2700], ['stack', 7600, -0.86, 1300], ['wall', 9800, -0.32, 1100], ['ring', 10500, -0.5, 2000], ['gate', 11000, 0.66, 2600], ['cube', 10800, 0.92, 1900], ['tripod', 11800, 0.3, 3000], ['spire', 12000, -0.1, 3800], ['mastfarm', 12500, 0.56, 3200]]) card(ITEMS.find(it => it.cls === v), dist, b, tall * 1.45);
+  // Far cards draw first, so near ones lie over them.
+  cards.sort((a, b) => b.dist - a.dist);
 
-  const geo = keep(new BoxGeometry(1, 1, 1));
-  const mat = keep(new ShaderMaterial({
-    vertexShader: VS, fragmentShader: FS, transparent: true,
-    uniforms: { uFogC: U.uFogC, uSky: U.uSky, uCam: U.uCam, uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1300 } },
+  const N = cards.length, aPos = new Float32Array(N * 3), aBox = new Float32Array(N * 4), aUV = new Float32Array(N * 4);
+  cards.forEach((c, i) => {
+    aPos.set([c.x, -2, c.z], i * 3);
+    // A card faces the block: its right vector is square to its bearing.
+    aBox.set([-c.z / c.dist, c.x / c.dist, 0, c.tall], i * 4);
+  });
+  const plane = new PlaneGeometry(1, 1).translate(0, 0.5, 0), geo = keep(new InstancedBufferGeometry());
+  geo.index = plane.index; geo.setAttribute('position', plane.getAttribute('position')); geo.setAttribute('uv', plane.getAttribute('uv'));
+  const boxAttr = new InstancedBufferAttribute(aBox, 4), uvAttr = new InstancedBufferAttribute(aUV, 4);
+  boxAttr.setUsage(DynamicDrawUsage); uvAttr.setUsage(DynamicDrawUsage);
+  geo.setAttribute('aPos', new InstancedBufferAttribute(aPos, 3)); geo.setAttribute('aBox', boxAttr); geo.setAttribute('aUV', uvAttr);
+  geo.instanceCount = N;
+
+  // Two atlases: the shaded clay with its coverage, and the light.
+  const target = type => { const t = keep(new WebGLRenderTarget(SIZE, SIZE, { type, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter })); t.scissorTest = true; return t; };
+  const body = target(UnsignedByteType);
+  let em = null, temp = null;
+  const cardMat = keep(new ShaderMaterial({
+    vertexShader: CARD_VS, fragmentShader: CARD_FS, transparent: true, premultipliedAlpha: true, depthWrite: false,
+    uniforms: { ...shared, tBody: { value: body.texture }, tEm: { value: null }, uClip: { value: 0 } },
   }));
-  const mesh = (m, t, n) => {
-    const g = keep(geo.clone());
-    g.setAttribute('aTint', new InstancedBufferAttribute(new Float32Array(t), 4));
-    const im = new InstancedMesh(g, mat, n);
-    im.instanceMatrix.array.set(m);
-    im.frustumCulled = false;
-    return im;
-  };
-  const still = mesh(mats, tints, mats.length / 16);
-  // Each crane's jib, counter-jib and tip lamp move; they get their own mesh.
-  const jt = [];
-  for (let i = 0; i < cranes.length; i++) jt.push(0, 0, 0, MASS, 0, 0, 0, MASS, RED[0] * 7, RED[1] * 7, RED[2] * 7, LAMP);
-  const jibs = mesh(new Array(cranes.length * 48).fill(0), jt, cranes.length * 3);
-  jibs.instanceMatrix.setUsage(DynamicDrawUsage);
+  const sheet = new Mesh(geo, cardMat);
+  sheet.frustumCulled = false;
+  sheet.renderOrder = -1;
 
-  // A parked crane slews free: the jib trails downwind and swings slowly.
-  function update(t) {
-    const arr = jibs.instanceMatrix.array;
-    cranes.forEach((k, i) => {
-      const th = (k.d - 0.5) * 1.3 + 0.95 * Math.sin(t * (0.06 + 0.06 * k.a) + k.c * 6.283) + 0.14 * Math.sin(t * 0.23 + k.b * 6.283);
-      const dx = Math.cos(th), dz = Math.sin(th);
-      Q.setFromEuler(E.set(0, -th, 0));
-      M.compose(P.set(k.x + dx * k.L * 0.5, k.y, k.z + dz * k.L * 0.5), Q, S.set(k.L, k.t, k.t));
-      M.toArray(arr, i * 48);
-      M.compose(P.set(k.x - dx * k.L * 0.16, k.y, k.z - dz * k.L * 0.16), Q, S.set(k.L * 0.32, k.t * 1.7, k.t * 1.5));
-      M.toArray(arr, i * 48 + 16);
-      M.compose(P.set(k.x + dx * k.L, k.y + k.t, k.z + dz * k.L), Q, S.set(k.t * 0.6, k.t * 0.6, k.t * 0.6));
-      M.toArray(arr, i * 48 + 32);
-    });
-    jibs.instanceMatrix.needsUpdate = true;
+  // The bake stage: one model, a flat camera, a clay light.
+  const stage = new Scene(), cam = new OrthographicCamera(), hemi = new HemisphereLight(0xffffff, 0x222222, 1), sun = new DirectionalLight(0xffffff, 1.2);
+  sun.position.set(-0.6, 0.8, 0.5);
+  stage.add(hemi, sun);
+  const clay = keep(new MeshLambertMaterial({ color: 0x999999 }));
+  // A second stage copies the oversized render down into its cell.
+  const copy = new Scene(), copyCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const copyMat = keep(new ShaderMaterial({ depthTest: false, depthWrite: false, blending: NoBlending, uniforms: { tMap: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D tMap; varying vec2 vUv; void main() { gl_FragColor = texture2D(tMap, vUv); }' }));
+  copy.add(new Mesh(keep(new PlaneGeometry(2, 2)), copyMat));
+  // Cells fill shelf by shelf; the tall ones go first.
+  let sx = 0, sy = 0, shelf = 0;
+  for (const it of [...ITEMS].sort((a, b) => b.ch - a.ch || b.cw - a.cw)) {
+    if (sx + it.cw > SIZE / CELL) { sx = 0; sy += shelf; shelf = 0; }
+    it.cx = sx; it.cy = sy; sx += it.cw; shelf = Math.max(shelf, it.ch);
   }
-  update(0);
+  const bounds = new Box3(), black = new Color(0, 0, 0), was = new Color();
+  let next = 0;
+
+  // Bakes one model into its cell, then gives its cards their size.
+  function bake(renderer, it) {
+    const trash = [], local = o => { trash.push(o); return o; };
+    const m = it.make(local, { ...it.opt });
+    m.top.rotation.y = 0.7;
+    m.group.rotation.y = it.yaw;
+    stage.add(m.group);
+    m.group.updateMatrixWorld(true);
+    bounds.setFromObject(m.group);
+    const x0 = it.crop ? Math.max(bounds.min.x, -it.crop) : bounds.min.x, x1 = it.crop ? Math.min(bounds.max.x, it.crop) : bounds.max.x, wide = x1 - x0, tall = bounds.max.y;
+    cam.left = x0; cam.right = x1; cam.bottom = 0; cam.top = tall; cam.near = 1; cam.far = bounds.max.z - bounds.min.z + 20;
+    cam.position.set(0, 0, bounds.max.z + 10);
+    cam.updateProjectionMatrix();
+    // The model keeps its shape inside the cell, and stands on its floor.
+    const cw = it.cw * CELL - PAD * 2, ch = it.ch * CELL - PAD * 2, k = Math.min(cw / wide, ch / tall), pw = Math.max(2, Math.round(wide * k)), ph = Math.max(2, Math.round(tall * k));
+    const px = it.cx * CELL + PAD + Math.floor((cw - pw) / 2), py = it.cy * CELL + PAD;
+    temp.setSize(pw * 2, ph * 2);
+    for (const [atlas, lit] of [[body, true], [em, false]]) {
+      // Lit and in clay for the shade; unlit and in its own materials for the light.
+      stage.overrideMaterial = lit ? clay : null;
+      hemi.visible = sun.visible = lit;
+      renderer.setRenderTarget(temp);
+      renderer.clear();
+      renderer.render(stage, cam);
+      copyMat.uniforms.tMap.value = temp.texture;
+      atlas.viewport.set(px, py, pw, ph); atlas.scissor.set(px, py, pw, ph);
+      renderer.setRenderTarget(atlas);
+      renderer.render(copy, copyCam);
+    }
+    stage.remove(m.group);
+    trash.forEach(o => o.dispose());
+    cards.forEach((c, i) => {
+      if (c.it !== it) return;
+      aBox[i * 4 + 2] = c.tall * wide / tall;
+      aUV.set(c.flip ? [(px + pw) / SIZE, py / SIZE, -pw / SIZE, ph / SIZE] : [px / SIZE, py / SIZE, pw / SIZE, ph / SIZE], i * 4);
+    });
+    boxAttr.needsUpdate = uvAttr.needsUpdate = true;
+  }
+
+  // The bake runs inside the page's own draw: one model each frame.
+  sheet.onBeforeRender = renderer => {
+    if (next >= ITEMS.length) return;
+    if (!em) {
+      // A float atlas holds the lamps at full strength; a byte atlas clips them.
+      const float = renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
+      em = target(float ? HalfFloatType : UnsignedByteType);
+      temp = keep(new WebGLRenderTarget(4, 4, { type: float ? HalfFloatType : UnsignedByteType, samples: 4 }));
+      cardMat.uniforms.tEm.value = em.texture;
+      cardMat.uniforms.uClip.value = float ? 0 : 1;
+    }
+    const rt = renderer.getRenderTarget(), auto = renderer.autoClear, alpha = renderer.getClearAlpha();
+    renderer.getClearColor(was);
+    renderer.setClearColor(black, 0);
+    renderer.autoClear = false;
+    bake(renderer, ITEMS[next++]);
+    renderer.setRenderTarget(rt);
+    renderer.setClearColor(was, alpha);
+    renderer.autoClear = auto;
+    if (next >= ITEMS.length) temp.dispose();
+  };
+
   const group = new Group();
-  group.add(still, jibs);
-  return { group, u: mat.uniforms, update, count: mats.length / 16 + cranes.length * 3 };
+  group.add(near, sheet);
+  return { group, u: shared, update() {}, count: mats.length / 16 + N };
 }
