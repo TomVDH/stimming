@@ -197,8 +197,9 @@ const SHOTS = {
   slideTop: { ride: [0, 1.1, 0.25, -0.2, 0, 0], calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 50, roll: 0.3, shake: 0 },
   slideBack: { ride: [0.8, 0.26, 0.14, -0.6, 0.08, 0], calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 60, roll: 0, shake: 0 },
   // watch: the eye stays; the aim follows the loaf.
-  slideMouth: { watch: true, calm: true, from: [-0.6, TOP + 0.5, 1.05], to: [-0.58, TOP + 0.46, 0.98], at: [0, 0, 0], fov: 56, roll: -0.03, shake: 0 },
-  slideRail: { watch: true, calm: true, from: [-0.5, TOP + 0.05, 1.15], to: [-0.54, TOP + 0.05, 1.1], at: [0, 0, 0], fov: 44, roll: 0.02, shake: 0 },
+  // slideMouth looks back from above the bag; slideRail stands clear of the bag, above the chute lip.
+  slideMouth: { watch: true, calm: true, from: [-1.2, TOP + 0.92, 0.82], to: [-1.12, TOP + 0.85, 0.76], at: [0, 0, 0], fov: 56, roll: -0.03, shake: 0 },
+  slideRail: { watch: true, calm: true, from: [-0.12, TOP + 0.15, 1.2], to: [-0.18, TOP + 0.14, 1.14], at: [0, 0, 0], fov: 44, roll: 0.02, shake: 0 },
   // More ways to see the loaf fill the bag.
   mouth: { calm: true, from: [0.0, TOP + 0.46, 0.72], to: [-0.06, TOP + 0.42, 0.66], at: [-0.9, TOP + 0.1, 0.25], fov: 52, roll: 0.03, shake: 0 },
   bulge: { calm: true, from: [-0.9, TOP + 0.55, 1.75], to: [-0.92, TOP + 0.5, 1.62], at: [-0.92, TOP + 0.12, 0.25], fov: 46, roll: 0, shake: 0 },
@@ -722,7 +723,8 @@ function setCam() {
     if (sh.trail) AT.copy(loaf.group.position).addScaledVector(TRAIL_DIR, 1.4);
     if (sh.follow) { AT.copy(loaf.group.position); AT.x -= 0.1; AT.y += 0.1; }
     if (sh.ride) { AT.copy(loaf.group.position); AT.x += sh.ride[3]; AT.y += sh.ride[4]; AT.z += sh.ride[5]; }
-    if (sh.watch) { AT.copy(loaf.group.position); AT.y += 0.1; }
+    // The aim leads the loaf's tail a little, so the bag never fills the frame.
+    if (sh.watch) { AT.copy(loaf.group.position); AT.x += 0.12; AT.y += 0.1; }
     if (sh.dock) AT.set(0, TOP + 0.2, -0.15);
     if (mv) {
       // The eye circles the subject, and sways as a held camera does.

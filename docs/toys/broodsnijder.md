@@ -127,8 +127,8 @@ Tom, 2026-11-30: "we need a variety of to bag cuts and in bag cuts". Each loaf d
 | To bag | `slide` | Beside the loaf, moving with it |
 | To bag | `slideTop` | Straight down on the loaf and the rails, moving with it, the frame turned |
 | To bag | `slideBack` | A chase from behind the loaf: the bag grows ahead |
-| To bag | `slideMouth` | A fixed eye near the bag mouth; the loaf comes toward it |
-| To bag | `slideRail` | A fixed eye at rail height; the loaf slides past |
+| To bag | `slideMouth` | A fixed eye high above the bag, looking back at the machine; the loaf comes toward it and goes in under the lens |
+| To bag | `slideRail` | A fixed eye just above the chute lip, clear of the bag; the loaf slides past and into the paper |
 | In bag | `inbag` | From the closed end, inside |
 | In bag | `mouth` | From outside, over the mouth: the loaf goes in |
 | In bag | `bulge` | Side-on, from outside: the paper fills and ripples along its length |
