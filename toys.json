@@ -2313,6 +2313,38 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
+  "broodsnijder": {
+    "name": "Broodsnijmachine",
+    "nl": "Broodsnijmachine",
+    "ipa": "ˈbroːt.snɛi̯.maːˌʃi.nə",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "belgian",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.84 0.1 80)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [
+        "drag"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
   "calaeno": {
     "name": "Calaeno",
     "nl": null,

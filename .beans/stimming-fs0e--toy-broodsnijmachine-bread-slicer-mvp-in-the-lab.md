@@ -1,0 +1,35 @@
+---
+# stimming-fs0e
+title: 'Toy: Broodsnijmachine (bread slicer) MVP in the Lab'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-11-30T03:52:00Z
+updated_at: 2026-11-30T04:02:33Z
+---
+
+Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
+
+## Checklist
+
+- [x] Scaffold: page, main.js, docs/toys/broodsnijder.md, toys.json Lab entry
+- [x] Scene and machine: enamel body, cradle, blade bank, lever, chute, bag
+- [x] Loaf: slice meshes, crust and crumb textures
+- [x] Drag the loaf into the cradle
+- [x] Lever drives the cut; blade shake; crumbs fall
+- [x] Slices slide out and fan on the chute
+- [x] Tap to bag; clip closes; fresh loaf
+- [x] Keys, reset, reduced motion, idle stop
+- [x] QA in the in-app pane
+- [x] Commit and push
+
+## Notes
+
+- `tools/new-toy.mjs` does not exist (`stimming-wrxq` is todo); the scaffold is by hand.
+- Reduced motion is not checked live; the pane cannot emulate it.
+
+## Open, for Tom
+
+- [ ] Tom judges the MVP
+- [ ] Lab tile in the menu `index.html` (a menu change; needs Tom`s yes)
+- [ ] Favicon `shared/favicons/broodsnijder.png` (the tool needs Playwright)
