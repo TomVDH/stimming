@@ -62,7 +62,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
 </head>
 <body>
 <h1>Icon spike: Broodsnijmachine 1</h1>
-<p class="lede">Broodsnijmachine, round 1. A: a tin loaf under five toothed blades on a rail with a red knob; the pointer brings the blades down and the loaf opens into slices. D: the same on a block of the machine's cream enamel.</p>
+<p class="lede">Broodsnijmachine, round 1. A: a tin loaf under five steel wires; the pointer runs the wires down through the loaf and it opens into slices. D: the same on a block of the machine's cream enamel.</p>
 <div id="out"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script>
@@ -107,51 +107,47 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   const SKEW = 'matrix(0.866 0.5 0 1 0 0)';
   // One slice of depth runs up and right on the page: DEP. Inside the skewed face that is (8, -8).
   const N = 6, DEP = [6.93, -4], OX = 42, OY = 88;
-  // Blade plates and their caps, face on; the caps join into one beam.
-  const DROP = 24;
-  // One blade plate: a toothed lower edge, as on a bread knife.
-  const PLATE = 'M-21 -47H21V-31L14 -22L7 -31L0 -22L-7 -31L-14 -22L-21 -31Z';
+  // One wire per cut: it stands above the loaf, then runs down through it.
+  const WIRE = [-68, -24], DROP = 40;
   const thick = (d, n, fill) => Array.from({ length: n }, (_, k) => `<path d="${d}" transform="translate(${f(8 - (8 * k) / (n - 1))} ${f(-8 + (8 * k) / (n - 1))})" fill="${fill}"/>`).join('');
-  // The rail the blades hang from: narrow, so each blade shows beside it.
-  const CAP = 'M-9 -54H9V-45H-9Z';
-  const STEEL_B = [[0, 'oklch(0.8 0.012 250)'], [0.5, 'oklch(0.62 0.016 250)'], [1, 'oklch(0.46 0.02 250)']];
-  const KNOB = [[0, 'oklch(0.7 0.2 30)'], [1, 'oklch(0.44 0.17 25)']];
-  // The loaf and the comb, drawn back to front. top: the front face takes the shared light.
+  // The loaf and the wires, drawn back to front. top: the front face takes the shared light.
   const slicer = u => {
-    let s = `<defs>${lg(`${u}crust`, CRUST)}${lg(`${u}side`, SIDE)}${lg(`${u}crumb`, CRUMB)}${lg(`${u}steel`, STEEL, 'x1="0" y1="0" x2="1" y2="1"')}${lg(`${u}enamel`, ENAMEL)}${lg(`${u}steelB`, STEEL_B, 'x1="0" y1="0" x2="1" y2="1"')}${lg(`${u}knob`, KNOB)}</defs>`;
+    let s = `<defs>${lg(`${u}crust`, CRUST)}${lg(`${u}side`, SIDE)}${lg(`${u}crumb`, CRUMB)}${lg(`${u}steel`, STEEL, `gradientUnits="userSpaceOnUse" x1="0" y1="${WIRE[0]}" x2="0" y2="${WIRE[1]}"`)}${lg(`${u}enamel`, ENAMEL)}</defs>`;
     for (let i = N - 1; i >= 0; i--) {
       s += `<g class="sl"><g transform="${SKEW}">${thick(FACE, 17, `url(#${u}side)`)}
         <path d="${FACE}" fill="url(#${u}crust)"/><path d="${INNER}" fill="url(#${u}crumb)"/>
         ${i === 0 ? `<path d="${FACE}" fill="url(#${u}lit)"/><path d="${FACE}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>` : ''}</g></g>`;
-      if (i > 0) s += `<g class="bl"><g transform="${SKEW}"><path d="${PLATE}" fill="url(#${u}${i % 2 ? 'steel' : 'steelB'})"/>
-        ${thick(CAP, 17, `url(#${u}enamel)`)}${i === 1 ? `<path d="${CAP}" fill="url(#${u}lit)"/><path d="${CAP}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>` : ''}</g>
-        ${i === 1 ? `<circle cx="0" cy="-60" r="7" fill="url(#${u}knob)"/><circle cx="0" cy="-60" r="7" fill="url(#${u}lit)"/><circle cx="0" cy="-60" r="6" fill="none" stroke="url(#${u}rim)" stroke-width="2"/>` : ''}</g>`;
+      if (i > 0) s += `<g class="bl"><path d="M0 ${WIRE[0]}V${WIRE[1]}" stroke="url(#${u}steel)" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>`;
     }
     return s;
   };
-  // The pointer comes near: the comb chops down and up, then the loaf opens into slices.
+  // The pointer comes near: the wires run down, then the loaf opens into slices.
   // Its side leans the slices, each a little after the one in front.
   const chop = svg => {
     const sl = [...svg.querySelectorAll('.sl')].reverse(), bl = [...svg.querySelectorAll('.bl')].reverse();
-    const st = { sp: 0, spTo: 0, spV: 0, c: 1, lean: 0, leanTo: 0, live: false };
+    const st = { sp: 0, spTo: 0, spV: 0, c: 0, lean: 0, leanTo: 0, live: false };
     const a = sl.map(() => ({ t: 0, v: 0 }));
     const draw = () => {
-      // The comb drops in the first half of the chop and rises in the second.
-      const drop = Math.sin(Math.PI * clamp(st.c)) ** 0.7 * DROP, buzz = Math.sin(st.c * 60) * 1.6 * Math.sin(Math.PI * clamp(st.c));
+      // The wires run down as c goes to 1, and shake on the way.
+      const e = st.c * st.c * (3 - 2 * st.c), drop = e * DROP, buzz = Math.sin(st.c * 50) * 1.4 * Math.sin(Math.PI * st.c);
       sl.forEach((g, i) => {
         const d = i * (1 + 0.5 * st.sp) - (N - 1) * 0.25 * st.sp;
         g.setAttribute('transform', `translate(${f(OX + d * DEP[0])} ${f(OY + d * DEP[1])}) rotate(${f(a[i].t)} 0 20)`);
       });
-      bl.forEach((g, i) => g.setAttribute('transform', `translate(${f(OX + (i + 0.5) * DEP[0] + (i % 2 ? buzz : -buzz))} ${f(OY + (i + 0.5) * DEP[1] + drop)})`));
+      // Each wire stays in its gap as the slices open.
+      bl.forEach((g, i) => {
+        const d = (i + 0.5) * (1 + 0.5 * st.sp) - (N - 1) * 0.25 * st.sp;
+        g.setAttribute('transform', `translate(${f(OX + d * DEP[0] + (i % 2 ? buzz : -buzz))} ${f(OY + d * DEP[1] + drop)})`);
+      });
     };
     const step = () => {
-      if (st.c < 1) st.c = Math.min(1, st.c + 1 / 16);
-      // The slices open only when the comb is on its way up.
-      const want = st.live && st.c > 0.55 ? 1 : st.live ? st.sp : 0;
+      st.c = clamp(st.c + (st.live ? 1 : -1) / 14);
+      // The slices open only when the wires are most of the way through.
+      const want = st.live && st.c > 0.7 ? 1 : st.live ? st.sp : 0;
       st.spV = (st.spV + (want - st.sp) * 0.14) * 0.74;
       st.sp += st.spV;
       st.lean += (st.leanTo - st.lean) * 0.2;
-      let busy = st.c < 1 || Math.abs(st.spV) > 0.003 || Math.abs(want - st.sp) > 0.005;
+      let busy = (st.live ? st.c < 1 : st.c > 0) || Math.abs(st.spV) > 0.003 || Math.abs(want - st.sp) > 0.005;
       a.forEach((s, i) => {
         const to = st.lean * st.sp * (1 + i * 0.12);
         s.v = (s.v + (to - s.t) * (0.16 - i * 0.012)) * 0.8;
@@ -164,18 +160,18 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
     const loop = clock(step);
     draw();
     return {
-      enter(p) { st.live = true; st.c = 0; loop.start(); if (p) this.move(p); },
+      enter(p) { st.live = true; loop.start(); if (p) this.move(p); },
       move(p) { if (!p) return; st.leanTo = clamp((p[0] - 64) / 40, -1, 1) * 9; loop.start(); },
       leave() { st.live = false; st.leanTo = 0; loop.start(); },
     };
   };
-  // The white shapes of the emblem: the slices a little apart, the comb in grey.
+  // The white shapes of the emblem: the slices a little apart, the wires in grey.
   const emb = () => {
     let s = '';
     for (let i = N - 1; i >= 0; i--) {
       const d = i * 1.3 - (N - 1) * 0.15;
       s += `<g transform="translate(${f(OX + d * DEP[0])} ${f(OY + d * DEP[1])}) ${SKEW}">${thick(FACE, 9, '#fff').replace(/translate\(([-\d.]+) ([-\d.]+)\)/g, (m, x, y) => `translate(${f(x * 0.55)} ${f(y * 0.55)})`)}</g>`;
-      if (i > 0) s += `<g transform="translate(${f(OX + (i + 0.5) * DEP[0])} ${f(OY + (i + 0.5) * DEP[1])}) ${SKEW}"><path d="${PLATE}" fill="${i % 2 ? '#9a9a9a' : '#6e6e6e'}"/>${thick(CAP, 9, '#c8c8c8')}</g>${i === 1 ? `<circle cx="${f(OX + 1.5 * DEP[0])}" cy="${f(OY + 1.5 * DEP[1] - 60)}" r="7" fill="#fff"/>` : ''}`;
+      if (i > 0) s += `<path d="M${f(OX + (i + 0.5) * 1.3 * DEP[0] - (N - 1) * 0.15 * DEP[0])} ${f(OY + (i + 0.5) * 1.3 * DEP[1] - (N - 1) * 0.15 * DEP[1] + WIRE[0] + 6)}v${WIRE[1] - WIRE[0]}" stroke="#bdbdbd" stroke-width="3" stroke-linecap="round" fill="none"/>`;
     }
     return s;
   };
@@ -195,11 +191,11 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
 
   /* ================= A: Shaded object ================= */
 
-  // The loaf under its comb of blades, free on the ground.
+  // The loaf under its wires, free on the ground.
   DIRS.push({
     l: 'A', name: 'Shaded object',
     box: [19.5, 4, 86.5, 110],
-    idea: 'A tin loaf under five toothed steel blades, light and dark in turn, on a narrow cream rail with a red knob. The pointer comes near: the comb chops down through the loaf and rises, and the loaf opens into six slices. Its side leans the slices, one after the other.',
+    idea: 'A tin loaf under five plain steel wires. The pointer comes near: the wires run down through the loaf, and the loaf opens into six slices with a wire in each gap. The pointer leaves: the wires rise and the loaf closes. Its side leans the slices, one after the other.',
     art(svg, u) {
       svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 2.6)}</defs>
         <path d="M24 112L62 134L104 110L66 88Z" fill="oklch(0.05 0.01 240)" opacity="0.5" filter="url(#${u}b)" transform="translate(4 -14)"/>
@@ -211,7 +207,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
 
   /* ================= D: Isometric block ================= */
 
-  // A block of the machine's cream enamel; the loaf and the comb stand on it.
+  // A block of the machine's cream enamel; the loaf and the wires stand on it.
   const CY = 88, HALF = 27, T = 15, GS = 0.64;
   const iso = (gx, gy) => [64 + (gx - gy) * 0.866, CY + (gx + gy) * 0.5];
   const D_TOP = [[-HALF, -HALF], [HALF, -HALF], [HALF, HALF], [-HALF, HALF]].map(([x, y]) => iso(x, y));
@@ -222,7 +218,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   DIRS.push({
     l: 'D', name: 'Isometric block',
     box: [15, 14, 98, 108],
-    idea: 'The block is the machine: cream enamel, a rim on its top edges. The loaf and the comb of blades stand on it. The pointer brings the comb down; the loaf opens into slices; its side leans them.',
+    idea: 'The block is the machine: cream enamel, a rim on its top edges. The loaf and its wires stand on it. The pointer runs the wires down; the loaf opens into slices; its side leans them.',
     art(svg, u) {
       const top = poly(D_TOP);
       svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 2.6)}

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T07:58:41Z
-updated_at: 2026-11-30T08:00:58Z
+updated_at: 2026-11-30T08:02:05Z
 ---
 
 Tom, 2026-11-30: 'Lets get an icon ready here'.
@@ -16,3 +16,5 @@ Tom, 2026-11-30: 'Lets get an icon ready here'.
 - [ ] The pick goes on the menu tile (a menu edit: needs Tom's yes)
 
 - [x] Tom picks A; 'the slicer itself can be better': the comb redrawn: five toothed blades, light and dark in turn, a narrow cream rail, a red knob. Tom judges it.
+
+- [x] Tom: 'just wires slicing through is good': the rail, plates and knob are gone; five plain steel wires run down through the loaf. Tom judges it.
