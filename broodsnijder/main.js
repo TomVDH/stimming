@@ -25,6 +25,8 @@ const smooth = v => v * v * (3 - 2 * v);
 const io = v => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
 const out = v => 1 - Math.pow(1 - v, 3);
 const inn = v => v * v * v;
+// Past the end and back: a small overshoot.
+const back = v => 1 + 2.7 * Math.pow(v - 1, 3) + 1.7 * Math.pow(v - 1, 2);
 
 /* ---------- layout ---------- */
 // The top of the body: the cradle, the chute and the bag shelf.
@@ -41,7 +43,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
+const S = { mode: 'rest', hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
@@ -174,6 +176,9 @@ function drawLevers() {
 }
 // The bag cuts: one to-bag shot and one in-bag shot per loaf, never the same twice in a row.
 const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail', 'bagEye', 'floorSkid', 'train', 'whip', 'highTrack', 'longLens', 'roll', 'overBag', 'held', 'vertigo'];
+// The regular ways onto the cradle (Tom, 2026-11-30: "lets have 15 min for each"). The specials' arrivals are the rest.
+const PUT_NAMES = { plain: 'Plain hop', toss: 'Toss', shove: 'Shove', hook: 'Hook', blink: 'Blink' };
+const PUT_WAYS = Object.keys(PUT_NAMES);
 // Their names in the Dev rows and the reel.
 const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin' };
 const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop', 'lastLight', 'crumbsFirst', 'heelGoes', 'endSwell', 'xray', 'pullOut', 'sideTrack', 'creaseMacro', 'breath', 'backlit', 'mouthSpin'];
@@ -219,6 +224,14 @@ const SHOTS = {
   stack: { calm: true, from: [-0.5, TOP + 0.3, 2.15], to: [-0.42, TOP + 0.3, 1.95], at: [0.12, TOP + 0.3, 0.26], fov: 46, roll: 0, shake: 0 },
   // The pop cut: the whole room, for a loaf that flies about in it.
   room: { calm: true, from: [0.4, TOP + 0.75, 3.9], to: [0.3, TOP + 0.7, 3.6], at: [0, TOP + 0.6, 0.1], fov: 62, roll: 0, shake: 0 },
+  // The regular ways in. tossCam: low by the cradle, looking up at the arc.
+  tossCam: { watch: true, calm: true, from: [0.95, TOP + 0.12, 1.15], to: [0.9, TOP + 0.12, 1.08], at: [0, 0, 0], fov: 52, roll: -0.04, shake: 0 },
+  // shoveCam: high behind the machine; the loaf skids in across the deck below.
+  shoveCam: { calm: true, from: [0.4, TOP + 0.55, -1.0], to: [0.37, TOP + 0.52, -0.94], at: [-0.12, TOP + 0.08, -0.22], fov: 48, roll: 0.03, shake: 0 },
+  // hookCam: in front and a little high; the loaf comes down on its chain.
+  hookCam: { watch: true, calm: true, from: [0.75, TOP + 0.55, 1.25], to: [0.7, TOP + 0.52, 1.18], at: [0, 0, 0], fov: 44, roll: 0, shake: 0 },
+  // blinkCam: close on the cradle from the front.
+  blinkCam: { calm: true, from: [0.38, TOP + 0.3, 0.78], to: [0.35, TOP + 0.29, 0.72], at: [0, TOP + 0.12, -0.22], fov: 42, roll: 0, shake: 0 },
   // The toaster cut: low and in front, with room above the loaf for the slices to jump.
   toast: { calm: true, from: [0.55, TOP + 0.05, 1.5], to: [0.46, TOP + 0.05, 1.36], at: [0.02, TOP + 0.24, 0.26], fov: 46, roll: 0, shake: 0 },
   still: { from: [0, TOP + 0.05, 1.5], to: [0, TOP + 0.05, 1.28], at: [0, TOP + 0.14, 0.26], fov: 44, roll: 0, shake: 0 },
@@ -371,7 +384,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
   reset: () => reset(),
   dev: [
     { id: 'd-spawn', label: 'Spawn cut', type: 'choice', display: 'stepper', value: '', group: 'Cuts', hint: 'How the loaf comes to its mark on the board', options: [{ value: '', label: 'Auto' }, ...ARRIVALS.map(([name], i) => ({ value: String(i), label: `${i + 1} · ${name}` }))], onPick: v => { DEV.spawn = v; } },
-    { id: 'd-put', label: 'Put on bread cut', type: 'choice', display: 'stepper', value: '', hint: 'How the loaf gets from the board to the cradle', options: [{ value: '', label: 'Auto' }, { value: 'plain', label: 'Plain hop' }, ...Object.keys(SPECIALS).map(id => ({ value: id, label: SPECIAL_NAME[id] || id }))], onPick: v => { DEV.putOn = v; } },
+    { id: 'd-put', label: 'Put on bread cut', type: 'choice', display: 'stepper', value: '', hint: 'How the loaf gets from the board to the cradle', options: [{ value: '', label: 'Auto' }, ...PUT_WAYS.map(v => ({ value: v, label: PUT_NAMES[v] })), ...Object.keys(SPECIALS).map(id => ({ value: id, label: SPECIAL_NAME[id] || id }))], onPick: v => { DEV.putOn = v; } },
     { id: 'd-lever', label: 'Cutting cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot while the lever moves', options: [{ value: '', label: 'Auto' }, ...LEVER_SHOTS.map(v => ({ value: v, label: LEVER_NAMES[v] }))], onPick: v => { DEV.lever = v; } },
     { id: 'd-after', label: 'After cut cut', type: 'choice', display: 'stepper', value: '', hint: 'What the slices do once they are through the blades', options: [{ value: '', label: 'Auto' }, ...FINISH_LIST.map(([value, label]) => ({ value, label }))], onPick: v => { DEV.after = v; } },
     { id: 'd-tobag', label: 'Before bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf slides to the bag', options: [{ value: '', label: 'Auto' }, ...TO_BAG.map(v => ({ value: v, label: BAG_NAMES[v] || v }))], onPick: v => { bagCut.forceTo = v; } },
@@ -582,6 +595,7 @@ function build() {
   scene.add(ufo, beamMesh);
   buildFlock();
   buildWorks();
+  buildHook();
   // The tumbleweed: a ball of dry twigs, for the western standoff.
   weed = new THREE.Group();
   const twig = new THREE.LineBasicMaterial({ color: col(0.5, 0.08, 70) });
@@ -771,6 +785,84 @@ const SMOKE = col(0.94, 0.01, 90), CARD_WHITE = col(0.97, 0.01, 90), CARD_RED = 
 const CLAW_AT = new THREE.Vector3();
 
 /* ---------- the saucer ---------- */
+/* ---------- the regular ways in ---------- */
+// The hook: a steel hook on a long chain, for the Hook way in.
+let hookSet = null;
+function buildHook() {
+  const steel = new THREE.MeshStandardMaterial({ color: col(0.6, 0.01, 250), metalness: 1, roughness: 0.35 });
+  hookSet = new THREE.Group();
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.009, 8, 20, Math.PI * 1.5), steel);
+  hook.rotation.set(0, 0, Math.PI * 0.75);
+  hook.position.y = 0.02;
+  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 3, 6), steel);
+  chain.position.y = 0.06 + 1.5;
+  hookSet.add(hook, chain);
+  hookSet.traverse(o => { o.castShadow = true; });
+  hookSet.visible = false;
+  scene.add(hookSet);
+}
+// The four regular ways in besides the hop. Each ends with the loaf in the cradle, square.
+async function putOnBy(way) {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
+  g.rotation.order = 'ZYX';
+  if (way === 'toss') {
+    // Thrown from the board in a high arc, turning twice end over end; it lands, bounces once, and sits.
+    S.take = 'tossCam';
+    await tween(1.05, k => { g.position.lerpVectors(from, to, k); g.position.y += Math.sin(k * Math.PI) * 1.0; g.rotation.set(0, 0, k * Math.PI * 4); }, v => v);
+    if (ep !== epoch) return;
+    S.jolt = 0.5;
+    for (let i = 0; i < 8; i++) spawnCrumb(to.z, 1);
+    await tween(0.3, k => { g.position.copy(to); g.position.y += Math.sin(k * Math.PI) * 0.07; g.rotation.set(0, 0, 0); }, v => v);
+  } else if (way === 'shove') {
+    // It hops to the far edge of the deck, then is shoved in across it, skids, and rocks to a stop.
+    S.take = 'shoveCam';
+    const edge = new THREE.Vector3(-0.44, TOP, to.z);
+    await tween(0.45, k => { g.position.lerpVectors(from, edge, k); g.position.y += Math.sin(k * Math.PI) * 0.6; }, io);
+    if (ep !== epoch) return;
+    await tween(0.2, () => {});
+    if (ep !== epoch) return;
+    S.jolt = 0.3;
+    await tween(0.5, k => { g.position.lerpVectors(edge, to, out(k)); g.rotation.set(0, 0, Math.sin(k * 14) * 0.06 * (1 - k)); }, v => v);
+  } else if (way === 'hook') {
+    // A hook on a chain lowers it from high over the frame, swaying, and lets go just above the cradle.
+    S.take = 'hookCam';
+    S.loafOn = 0;
+    const high = new THREE.Vector3(0, TOP + 1.5, to.z);
+    g.position.copy(high);
+    S.loafOn = 1; S.hookOn = 1;
+    await tween(1.6, k => { g.position.lerpVectors(high, new THREE.Vector3(0, TOP + 0.05, to.z), io(k)); g.position.x = Math.sin(k * 9) * 0.06 * (1 - k); g.rotation.set(0, 0, Math.sin(k * 9 + 0.5) * 0.08 * (1 - k)); }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.25, () => {});
+    if (ep !== epoch) return;
+    // It lets go: the loaf drops the last bit, and the hook goes back up.
+    S.hookOn = 0; S.jolt = 0.35;
+    g.position.copy(to); g.rotation.set(0, 0, 0);
+    await tween(0.35, () => {});
+  } else if (way === 'blink') {
+    // Gone from the board with a twinkle; a beat later it pops into the cradle with another.
+    markTwinkle(V.copy(from).setY(from.y + 0.15));
+    await tween(0.3, k => { S.tw = k; S.grow = 1 - k; }, v => v);
+    if (ep !== epoch) return;
+    S.tw = 0; S.loafOn = 0;
+    S.take = 'blinkCam';
+    await tween(0.45, () => {});
+    if (ep !== epoch) return;
+    g.position.copy(to); g.rotation.set(0, 0, 0); S.loafOn = 1;
+    markTwinkle(V.copy(to).setY(TOP + 0.2));
+    await tween(0.35, k => { S.tw = k; S.grow = back(k); }, v => v);
+    S.tw = 0; S.grow = 1;
+  }
+  if (ep !== epoch) return;
+  S.hookOn = 0; S.grow = 1; S.loafOn = 1;
+  g.position.copy(to); g.rotation.set(0, 0, 0);
+  S.take = '';
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
+
 /* ---------- the clockwork ---------- */
 // What a clockwork loaf is full of: gears and springs that fly out, and a cuckoo on a stick.
 const works = { bits: [], air: 0, bird: null };
@@ -1680,6 +1772,9 @@ function place() {
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
   poseFlock();
+  // The hook hangs over the loaf on its chain while the loaf comes down.
+  hookSet.visible = S.hookOn > 0;
+  if (hookSet.visible) hookSet.position.set(loaf.group.position.x, loaf.group.position.y + LOAF_H + 0.035 + S.hookOn * 0, loaf.group.position.z);
   // The mushrooms on the slices grow with S.sprout, one slice after the other.
   loaf.sprouts.forEach((m, i) => m.scale.setScalar(Math.max(0.001, m.userData.size * smooth(clamp01(S.sprout * 1.8 - (i / SLICES) * 0.8)))));
   // The key turns a quarter at each tick. The cuckoo rides its stick up out of the slices.
@@ -2406,7 +2501,7 @@ async function layInBy() {
   S.armed = false;
   drawLevers();
   // Dev mode: the Put on row names the way in. Plain is the hop; a special's name is its arrival.
-  if (DEV.putOn && cuts && !frozen) S.special = DEV.putOn === 'plain' ? '' : DEV.putOn;
+  if (DEV.putOn && cuts && !frozen) S.special = PUT_NAMES[DEV.putOn] ? '' : DEV.putOn;
   // A bread with several cuts draws one for this loaf, never the last one again.
   if (BREAD.finishes) { let f = lastFinish; while (f === lastFinish) f = BREAD.finishes[Math.floor(Math.random() * BREAD.finishes.length)]; S.finish = lastFinish = f; } else S.finish = '';
   if (trait('flyIn') && cuts && !frozen) return flyIn();
@@ -2419,6 +2514,9 @@ async function layInBy() {
   if (trait('risenIn') && cuts && !frozen) return risenIn();
   if (trait('magicIn') && cuts && !frozen) return magicIn();
   if (trait('ringIn') && cuts && !frozen) return ringIn();
+  // A loaf with no special comes on in one of the regular ways: the Dev pick, or one at random.
+  const way = PUT_NAMES[DEV.putOn] ? DEV.putOn : cuts && !frozen ? PUT_WAYS[Math.floor(Math.random() * PUT_WAYS.length)] : 'plain';
+  if (way !== 'plain') return putOnBy(way);
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -2546,7 +2644,7 @@ async function devPlay() { devTag(''); await devLoop('bagged', ++DEV.run); }
 // stop: how far each loop runs, so a reel shows its own stage and no more.
 const REELS = {
   spawn: { name: 'Spawn cut', stop: 'rest', list: () => ARRIVALS.map(([n], i) => [String(i), n]), set: v => { DEV.spawn = v; } },
-  put: { name: 'Put on bread cut', stop: 'loaded', list: () => [['plain', 'Plain hop'], ...Object.keys(SPECIALS).map(id => [id, SPECIAL_NAME[id] || id])], set: v => { DEV.putOn = v; } },
+  put: { name: 'Put on bread cut', stop: 'loaded', list: () => [...PUT_WAYS.map(v => [v, PUT_NAMES[v]]), ...Object.keys(SPECIALS).map(id => [id, SPECIAL_NAME[id] || id])], set: v => { DEV.putOn = v; } },
   lever: { name: 'Cutting cut', stop: 'cut', list: () => LEVER_SHOTS.map(v => [v, LEVER_NAMES[v]]), set: v => { DEV.lever = v; } },
   after: { name: 'After cut cut', stop: 'fanned', list: () => FINISH_LIST, set: v => { DEV.after = v; } },
   tobag: { name: 'Before bag cut', stop: 'bagged', list: () => TO_BAG.map(v => [v, BAG_NAMES[v] || v]), set: v => { bagCut.forceTo = v; } },
@@ -2593,7 +2691,7 @@ function reset() {
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
+  Object.assign(S, { mode: 'rest', hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   clearWorks();
   bagKit.see(0); bagKit.glow(0); bag.scale.set(1, 1, 1);

@@ -29,7 +29,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 2830 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 2928 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
@@ -343,6 +343,8 @@ Have: Inside, Over the mouth, Side bulge, Top.
 | 15 | Mouth spin | Looking straight into the mouth, the frame turning a slow half turn as the loaf goes in |
 
 #### Put on bread cuts: 11 to 15 (board to cradle)
+
+Built 2026-11-30 (Tom: "Yes, put on bread"); Tom judges it. All four as named below; `PUT_NAMES`, `PUT_WAYS` and `putOnBy()` in `main.js`, the hook in `buildHook()`. With no special, Auto draws one of the five regular ways. WP9 is done: every type with a Dev row has 15 or more.
 
 Have: Plain hop and the ten specials' arrivals. The four new ones are regular, with no special look.
 

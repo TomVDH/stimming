@@ -174,19 +174,19 @@ Tom, 2026-11-30: "I wanna come up with more strange bread types -- a total of 15
 
 ### All cuts, in one list
 
-State on 2026-11-30. "Cut" here means every piece of cut film the toy has. Tom asked for this list.
+State on 2026-11-30, after "lets have 15 min for each". Every type with a Dev row has 15 or more. Each row's reel plays them all.
 
-| Group | Count | Members |
+| Stage (Dev row) | Total | Cuts |
 |---|---|---|
-| Lever shots (every loaf, while the lever moves) | 3 | macro, push, side |
-| Regular cuts (the finish a bread ends with) | 17 | Snap `snap` (magnet), Wring `wring` (sponge), Sprout `sprout` (moss), Unwind `unwind` (clockwork), Mint `mint` (gold), Haunt `haunt` (ghost), Pop `pop` (balloon), Wobble `wobble` (jelly), Crack `crack` (ice), Classic `plain` (tin), Toaster `toast` (tin), Stack `stack` (tin), Slabs `slabs` (rye), Katana `katana` (baguette), Eruption `erupt` (lava), Stare `stare` (quiet loaf), Wave `party` (party loaf) |
-| Specials (own arrival and own finish) | 10 | Anime, Orbit, Western, Saucer, 8-bit, Claw, Risen, Magic, Ring, Pigeons |
-| Special finishes | 10 | `slash` (anime), `drift` (orbit), `draw` (western), `abduct` (saucer), `coins` (8-bit), `grab` (claw), `climb` (risen), `sawn` (magic), `pin` (ring), `peck` (pigeons) |
-| To-bag shots | 5 | `slide`, `slideTop`, `slideBack`, `slideMouth`, `slideRail` |
-| In-bag shots | 4 | `inbag`, `mouth`, `bulge`, `seamTop` |
-| Wrap and clip | 2 | `clip`, `clip2` |
-| Loaf arrivals (wide shot, not film) | 30 | `arrivals.js` |
-| Planned, not built | 10 | Regular cuts: Quarry, Anvil (rye); Rounds, Accordion (baguette); Flow, Cool (lava); Blink, Hide (quiet loaf); Conga, Cannon (party loaf) |
+| Spawn cut | 30 | The 30 arrivals in `arrivals.js` |
+| Put on bread cut | 15 | Plain hop, Toss, Shove, Hook, Blink; the arrivals of Anime, Orbit, Western, Saucer, 8-bit, Claw, Risen, Magic, Ring, Pigeons |
+| Cutting cut | 15 | Low, Face, Macro, Push, Side, Blade line, Grip, Crumb rain, Barcode, Dutch, Crane, Nose ride, Rail, Wire macro, Circle |
+| After cut cut | 27 | 17 regular: Classic, Toaster, Stack, Slabs, Katana, Eruption, Stare, Wave, Crack, Wobble, Pop, Haunt, Mint, Unwind, Sprout, Wring, Snap. 10 special: Slash, Drift, Draw, Abduct, Coins, Grab, Climb, Sawn, Pin, Peck |
+| Before bag cut | 15 | Beside, Top, Chase, Mouth, Rail, Bag's eye, Floor skid, Train, Whip pan, High track, Long lens, Roll, Over the bag, Held frame, Vertigo |
+| Put in bag cut | 15 | Inside, Over the mouth, Side bulge, Top, Last light, Crumbs first, Heel goes, End swell, X-ray, Pull out, Side track, Crease macro, Breath, Backlit, Mouth spin |
+| Wrap and clip (no Dev row) | 2 | The fold, the clip |
+
+Total: 119 cuts.
 
 ### Regular cuts and specials
 
@@ -462,7 +462,7 @@ Tom, 2026-11-30: "can we get dev mode here to test all cuts -- spawn cut, put on
 | Dev row | Stage | Choices |
 |---|---|---|
 | Spawn cut | The loaf comes to its mark on the board | Auto, or one of the 30 arrivals |
-| Put on bread cut | The loaf gets from the board to the cradle | Auto, Plain hop, or one of the 10 special arrivals |
+| Put on bread cut | The loaf gets from the board to the cradle | Auto, or one of 15: Plain hop, Toss, Shove, Hook, Blink, or one of the 10 special arrivals. With no special, Auto draws one of the five regular ways. |
 | Cutting cut | The shot while the lever moves | Auto, or one of 15: Low, Face, Macro, Push, Side, Blade line, Grip, Crumb rain, Barcode, Dutch, Crane, Nose ride, Rail, Wire macro, Circle. Auto opens with Low (or Face) and draws three others for each loaf. |
 | After cut cut | What the slices do once they are through | Auto, or one of the 27 finishes (17 regular, 10 special) |
 | Before bag cut | The loaf slides to the bag | Auto, or one of 15: Beside, Top, Chase, Mouth, Rail, Bag's eye, Floor skid, Train, Whip pan, High track, Long lens, Roll, Over the bag, Held frame, Vertigo |
@@ -517,7 +517,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 2830 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 2928 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |
