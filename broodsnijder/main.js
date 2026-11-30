@@ -261,7 +261,7 @@ function resize() {
   W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
   renderer.setPixelRatio(pixelRatio(W, H));
   renderer.setSize(W, H, false);
-  { const b = renderer.getDrawingBufferSize(new THREE.Vector2()); film.resize(b.x, b.y); }
+  { const b = renderer.getDrawingBufferSize(new THREE.Vector2()); film.resize(b.x, b.y, renderer.getPixelRatio()); }
   fxCanvas.width = Math.ceil(W / 2); fxCanvas.height = Math.ceil(H / 2);
   camera.aspect = W / H;
   // The bars crop the stage to 2.39 to 1.
@@ -979,18 +979,14 @@ function frame(now) {
   last = now;
   let again = false;
   try {
-    // A cut shot is film: two sub-frames a tick blend into each of 24 pictures a second.
-    const subs = cam.shot === 'wide' ? 1 : 2;
-    for (let i = 0; i < subs; i++) {
-      again = step(dt / subs) || again;
-      place();
-      if (cam.shot !== 'wide') film.add(scene, camera);
-    }
+    again = step(dt);
+    place();
     if (cam.shot === 'wide') { render(); drawFx(now); }
     else {
+      // A cut shot is film: 24 sharp pictures a second, with no blend between them (Tom, 2026-11-29).
       filmClock += dt;
-      // The last picture of a run shows at once, so no blend is left unseen.
-      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; if (film.show(now)) drawFx(now); }
+      // The last picture of a run shows at once.
+      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.show(); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -1018,7 +1014,7 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.show(runClock); }
+  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.show(); }
   drawFx(runClock);
 };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };

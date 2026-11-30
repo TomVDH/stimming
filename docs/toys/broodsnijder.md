@@ -52,7 +52,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 9 | Lava loaf, the fourth bread and the first dangerous one: embers, red-hot blades, the eruption finish. Tom: "Yes, a dangerous one" | Built; Tom judges it |
 | 10 | The quiet loaf, the fifth bread and the first strange one: it squirms, opens, and two eyes stare. Tom: "Yes, a strange one" | Built; Tom judges it |
 | 11 | The party loaf, the sixth bread and the zany one: confetti, a wave along the slices, a pop. Tom: "Another bread" | Built; Tom judges it |
-| 12 | Film finish for the cut shots: 24 fps, frame blend, motion blur, ACES output (`film.js`) | Built; Tom judges it |
+| 12 | Film finish for the cut shots: 24 fps, ACES output, Star Chart grain (`film.js`). Frame blend built, then taken off on Tom's word. | Built |
 | 13 | Tin loaf: it flies into its spot over a coloured ground with speed lines | Next |
 | 14 | Tin loaf: a few takes in the style of a yakuza brawler game; an ultra fisheye lens | After 13 |
 | 15 | A cut of its own for each bread, tied to what the bread is; not every cut is the loaf going through the blades | After 14, one bread at a time |
@@ -105,10 +105,11 @@ Every cut shot plays as film. The wide shot stays a plain render.
 
 | | |
 |---|---|
-| Rate | 24 pictures a second |
-| Blend | Each frame tick draws two sub-frames into a float sum; each picture is the mean of about five. Moving parts blur. |
-| Cut | A hard cut drops the sum, so two shots never blend |
-| Output | The mean goes through a vignette, the ACES tone map, display colour and grain |
+| Rate | 24 sharp pictures a second |
+| Blend | None. Tom, 2026-11-29: "take off the frame blending -- it's looking kind of weird". The sum and keep code stays in `film.js`, switched off. |
+| Motion blur | None, since it came from the blend. A blur with no ghost images needs its own step. |
+| Output | Vignette, the ACES tone map, display colour, grain |
+| Grain | Star Chart's (Tom: "same as in star chart grain"): even gaussian noise, one CSS pixel per grain, a new field 24 times a second, strength 0.0162. A local copy of the shader lines from `starchart/render.js`. |
 
 ### The slash finish
 
@@ -193,9 +194,9 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `main.js` | 1044 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 1040 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
-| `film.js` | 94 | The film finish for cut shots: sub-frame sum, 24 pictures a second, ACES output, vignette, grain |
+| `film.js` | 132 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
@@ -205,9 +206,8 @@ Local copies of shared code: none.
 |---|---|---|---|
 | Shadow | 2048 px map | Depth | One warm directional lamp, PCF soft |
 | Scene | Canvas | `MeshStandardMaterial`, ACES tone map | The wide shot: draws all; a `RoomEnvironment` map lights the steel |
-| Film: sub-frame | Half-float target, 4x MSAA | The scene materials | A cut shot: one sub-frame of the scene, linear |
-| Film: sum | Half-float target | Additive copy | Adds the sub-frame to the sum |
-| Film: show | Canvas | `film.js` OUT | 24 times a second: the mean, vignette, ACES, display colour, grain |
+| Film: picture | Half-float target, 4x MSAA | The scene materials | A cut shot, 24 times a second: the scene, linear |
+| Film: show | Canvas | `film.js` OUT | Vignette, ACES, display colour, grain |
 
 ### Uniforms
 

@@ -1,5 +1,5 @@
-// The film finish for the cut shots: 24 pictures a second, each one a blend of sub-frames.
-// Sub-frames add up in a float buffer; the blend is the motion blur.
+// The film finish for the cut shots: 24 sharp pictures a second, ACES output, grain.
+// The sum and the keep can blend frames; both are off (Tom, 2026-11-29: "take off the frame blending").
 import * as THREE from 'three';
 
 const VERT = /* glsl */`
@@ -12,83 +12,121 @@ uniform sampler2D tMap;
 varying vec2 vUv;
 void main() { gl_FragColor = vec4(texture2D(tMap, vUv).rgb, 1.0); }`;
 
-// Shows the mean of the sum: vignette, ACES tone map, display colour, grain.
+// Makes one picture, in linear light: the mean of the sum, with a part of the last picture.
+const BLEND = /* glsl */`
+uniform sampler2D tSum, tLast;
+uniform float uInv, uKeep;
+varying vec2 vUv;
+void main() { gl_FragColor = vec4(mix(texture2D(tSum, vUv).rgb * uInv, texture2D(tLast, vUv).rgb, uKeep), 1.0); }`;
+
+// Shows the picture: vignette, ACES tone map, display colour, grain.
+// The grain is Star Chart's (starchart/render.js): even gaussian noise, one CSS pixel per grain,
+// a new field 24 times a second.
 const OUT = /* glsl */`
 uniform sampler2D tMap;
-uniform float uInv, uVig, uGrain, uSeed;
+uniform float uVig, uGrain, uDpr, uTick;
 varying vec2 vUv;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
+uvec3 pcg3(uvec3 v) {
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  v ^= v >> 16u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  return v;
+}
 void main() {
-  vec3 c = texture2D(tMap, vUv).rgb * uInv;
+  vec3 c = texture2D(tMap, vUv).rgb;
   vec2 q = vUv - 0.5;
   c *= 1.0 - dot(q, q) * uVig;
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  gl_FragColor.rgb += (hash(gl_FragCoord.xy) - 0.5) * uGrain;
+  vec2 gi = floor(gl_FragCoord.xy / max(1.0, uDpr));
+  // An integer hash per grain and picture keeps full precision, so no pattern repeats.
+  uvec3 gh = pcg3(uvec3(uvec2(gi), uint(uTick)));
+  // Box-Muller turns two uniform draws into one true gaussian of unit spread.
+  vec2 gu = (vec2(gh.xy >> 8u) + 0.5) / 16777216.0;
+  float gr = clamp(sqrt(-2.0 * log(gu.x)) * cos(6.2831853 * gu.y), -4.0, 4.0);
+  gl_FragColor.rgb = clamp(gl_FragColor.rgb + gr * uGrain, 0.0, 1.0);
 }`;
 
 export const FPS = 24;
+// The part of the last picture each new one keeps. 0: no frame blend.
+const KEEP = 0;
+// Star Chart's grain strength: 0.018 by 0.9.
+const GRAIN = 0.0162;
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @returns {{ resize: (w: number, h: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: (seed: number) => boolean, reset: () => void, count: () => number }}
+ * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: () => boolean, reset: () => void }}
  */
 export function makeFilm(renderer) {
-  const opts = { type: THREE.HalfFloatType, depthBuffer: true };
-  // One buffer takes each sub-frame, with MSAA; one holds the sum.
-  const shot = new THREE.WebGLRenderTarget(4, 4, { ...opts, samples: 4 });
-  const sum = new THREE.WebGLRenderTarget(4, 4, { ...opts, depthBuffer: false });
+  const opts = { type: THREE.HalfFloatType, depthBuffer: false };
+  // One buffer takes each sub-frame, with MSAA; one holds the sum; two hold this picture and the last.
+  const shot = new THREE.WebGLRenderTarget(4, 4, { ...opts, depthBuffer: true, samples: 4 });
+  const sum = new THREE.WebGLRenderTarget(4, 4, opts);
+  let pic = new THREE.WebGLRenderTarget(4, 4, opts), last = new THREE.WebGLRenderTarget(4, 4, opts);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false;
   const stage = new THREE.Scene();
   stage.add(quad);
+  const flat = { vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false };
   const addMat = new THREE.ShaderMaterial({
-    vertexShader: VERT, fragmentShader: ADD, uniforms: { tMap: { value: shot.texture } },
-    depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
+    ...flat, fragmentShader: ADD, uniforms: { tMap: { value: shot.texture } }, transparent: true,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation,
   });
-  const outMat = new THREE.ShaderMaterial({
-    vertexShader: VERT, fragmentShader: OUT, depthTest: false, depthWrite: false,
-    uniforms: { tMap: { value: sum.texture }, uInv: { value: 1 }, uVig: { value: 0.55 }, uGrain: { value: 0.028 }, uSeed: { value: 0 } },
+  const blendMat = new THREE.ShaderMaterial({
+    ...flat, fragmentShader: BLEND, uniforms: { tSum: { value: sum.texture }, tLast: { value: null }, uInv: { value: 1 }, uKeep: { value: 0 } },
   });
-  let n = 0, fresh = true;
-  const wipe = () => {
-    renderer.setRenderTarget(sum);
-    renderer.setClearColor(0x000000, 1);
-    renderer.clear();
-    n = 0; fresh = false;
+  const outMat = new THREE.ShaderMaterial({
+    ...flat, toneMapped: true, fragmentShader: OUT,
+    uniforms: { tMap: { value: null }, uVig: { value: 0.55 }, uGrain: { value: GRAIN }, uDpr: { value: 1 }, uTick: { value: 0 } },
+  });
+  // n: sub-frames in the sum. fresh: the sum must clear. cut: the last picture is another shot.
+  let n = 0, fresh = true, cut = true, tick = 0;
+  const pass = (mat, target) => {
+    quad.material = mat;
+    renderer.setRenderTarget(target);
+    renderer.render(stage, cam);
   };
   return {
-    resize(w, h) { shot.setSize(w, h); sum.setSize(w, h); fresh = true; },
+    resize(w, h, dpr) {
+      for (const t of [shot, sum, pic, last]) t.setSize(w, h);
+      outMat.uniforms.uDpr.value = dpr;
+      fresh = true; cut = true; n = 0;
+    },
     // Draws the scene once and adds it to the sum.
     add(scene, camera) {
-      if (fresh) wipe();
+      if (fresh) {
+        renderer.setRenderTarget(sum);
+        renderer.setClearColor(0x000000, 1);
+        renderer.clear();
+        n = 0; fresh = false;
+      }
       renderer.setRenderTarget(shot);
       renderer.render(scene, camera);
       const auto = renderer.autoClear;
       renderer.autoClear = false;
-      quad.material = addMat;
-      renderer.setRenderTarget(sum);
-      renderer.render(stage, cam);
+      pass(addMat, sum);
       renderer.autoClear = auto;
       renderer.setRenderTarget(null);
       n++;
     },
-    // Shows the blend on the canvas and starts a new sum. False when the sum is empty.
-    show(seed) {
+    // Shows the next picture on the canvas and starts a new sum. False when the sum is empty.
+    show() {
       if (!n) return false;
-      outMat.uniforms.uInv.value = 1 / n;
-      outMat.uniforms.uSeed.value = seed % 97;
-      quad.material = outMat;
-      renderer.setRenderTarget(null);
-      renderer.render(stage, cam);
-      fresh = true; n = 0;
+      blendMat.uniforms.uInv.value = 1 / n;
+      blendMat.uniforms.tLast.value = last.texture;
+      blendMat.uniforms.uKeep.value = cut ? 0 : KEEP;
+      pass(blendMat, pic);
+      outMat.uniforms.tMap.value = pic.texture;
+      outMat.uniforms.uTick.value = ++tick % 100000;
+      pass(outMat, null);
+      [pic, last] = [last, pic];
+      fresh = true; cut = false; n = 0;
       return true;
     },
-    // Drops the sum: a hard cut must not blend two shots.
-    reset() { fresh = true; n = 0; },
-    count: () => n,
+    // Drops the sum and the last picture: a hard cut must not blend two shots.
+    reset() { fresh = true; cut = true; n = 0; },
   };
 }
