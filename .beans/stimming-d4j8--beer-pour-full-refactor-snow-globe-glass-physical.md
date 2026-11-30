@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-29T23:59:46Z
+updated_at: 2026-11-30T02:08:19Z
 ---
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
@@ -98,4 +98,6 @@ Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poure
 - [x] Chimay Blue, third of the five: the blue label unrolled from a CC0 Commons photo, the gold shield on the chalice, its card and article (EN and NL Wikipedia). Sheet r84.
 - [x] Pauwel Kwak, fourth of the five: the oval label joined from two Commons photos, the neck label, the real signature on the glass, its card and article. Sheet r85.
 - [x] Lindemans Kriek, fifth of the five: its label unrolled from a Commons photo on a red-to-black fade, red neck foil, the white wordmark on the tulip, its card and article. Sheet r86.
-- [ ] Next: the tray with flipbook previews for the five.
+- [ ] Next: the tray with flipbook previews for the five. Paused 2026-11-29: Tom rejected the first bake (low-res photo tiles). Uncommitted tray files in the checkout; hand-over note in the side-session notes (beer-tray-handoff.md).
+
+- [ ] WIP committed 2026-11-29 on Tom's yes: the tray and its first bake (look rejected). Rework the previews before calling it done.

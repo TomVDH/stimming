@@ -79,6 +79,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeInfo } from './info.js';
+import { beerPreview } from './tray.js';
 import { initPage, whenVisible, pixelRatio, onQuality, reduced, onReducedChange, oklchLinear, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { wetGlassMotion } from '../shared/wetglass.js';
@@ -181,7 +182,10 @@ function glassTune(id, v) {
 }
 const ui = initPage({ id: 'beer', bar: {
   // Duvel only for now (Tom, 2026-11-29); the other beers stay in the catalogue.
-  choice: { label: 'Beer', value: beer.id, options: BEERS.filter(b => FIVE.includes(b.id)).map(b => ({ value: b.id, label: b.name })), onPick: v => { setBeer(v); info.set(v); live(); } },
+  // The list opens the shared Bar v3 ribbon tray; each glass turns in its tile.
+  choice: { label: 'Beer', value: beer.id, ribbon: true,
+    options: FIVE.map(id => BEERS.find(b => b.id === id)).map(b => ({ value: b.id, label: b.name, size: 1, preview: beerPreview(b.id) })),
+    onPick: v => { setBeer(v); info.set(v); live(); } },
   slider: { label: 'Fizz', min: 0, max: 1, step: 0.01, value: fizz, onInput: v => { fizz = v; live(); } },
   actions: [
     { verb: 'pour', label: 'Pour', key: 'P', onPress: () => act.pour() },
@@ -1029,7 +1033,8 @@ function resize() {
 // The glass frame keeps the glass upright at the origin; the room turns round it.
 // tilt leans the rim toward the bottle (+x); the pivot is the bowl's middle.
 // dx, dz: where the glass stands on the bar (cm); it moves aside while the cap comes off.
-const pose = { tilt: 0, dx: 0, dz: 0 };
+// turn spins the glass on its own axis; only the tray bake uses it.
+const pose = { tilt: 0, dx: 0, dz: 0, turn: 0 };
 const G2W = new THREE.Matrix4(), W2G = new THREE.Matrix4(), _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 const R_W2G = new THREE.Matrix3(), GRAV = new THREE.Vector3();
 function updatePose() {
@@ -1037,6 +1042,7 @@ function updatePose() {
   // The hand also draws it back, so the bowl stays where it was.
   const px = glass.ro(0.2), back = Math.sin(pose.tilt) * glass.h * 0.5;
   G2W.makeTranslation(swirl.x + px - back + pose.dx, 0, swirl.z + pose.dz).multiply(_m1.makeRotationZ(-pose.tilt)).multiply(_m2.makeTranslation(-px, 0, 0));
+  if (pose.turn) G2W.multiply(_m1.makeRotationY(pose.turn));
   W2G.copy(G2W).invert();
   R_W2G.setFromMatrix4(W2G);
   GRAV.set(0, -1, 0).applyMatrix3(R_W2G);
@@ -1911,7 +1917,7 @@ markReady();
 wake();
 // Dev, under ?rec: beerRec.start(step, count) records the glass by the toy's own clock,
 // twelve frames to a sheet (wide: the whole frame, for the bottle); beerRec.show(page) lays a sheet over the page; beerRec.hide().
-rec = new URLSearchParams(location.search).has('rec') ? window.beerRec = { get mesh() { return { glassMesh, glassFoot, glassBack, glassBadge, beerMesh, foamMesh, fizzMesh, plumeCard, bloom, renderer, composer, rtScene, rtBehind, rtBlur, rtSharp, resize, render, slow }; }, on: false, pages: [], n: 0, next: 0, t0: 0, step: 0.5, max: 48, start(step = 0.5, max = 48, wide = false) { Object.assign(this, { on: true, pages: [], n: 0, next: 0, t0: time, step, max, wide }); document.getElementById('beer-rec')?.remove(); }, tick() { const t = time - this.t0; if (t < this.next) return; this.next += this.step; const TW = 200, TH = 250, per = 12; if (this.n % per === 0) { const c = document.createElement('canvas'); c.width = TW * 4; c.height = TH * 3; this.pages.push(c); } const pg = this.pages[this.pages.length - 1], g = pg.getContext('2d'), k = this.n % per; const R = box.xmax + 0.8, a = new THREE.Vector3(-R, glass.h + 1.2, 0).project(camera), b = new THREE.Vector3(R, glass.ybot - 0.8, 0).project(camera); const W = canvas.width, H = canvas.height; let x0 = (Math.min(a.x, b.x) * 0.5 + 0.5) * W, x1 = (Math.max(a.x, b.x) * 0.5 + 0.5) * W, y0 = (0.5 - Math.max(a.y, b.y) * 0.5) * H, y1 = (0.5 - Math.min(a.y, b.y) * 0.5) * H; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = Math.max(y1 - y0, (x1 - x0) * TH / TW) * 0.56, hw = hh * TW / TH; if (this.wide) g.drawImage(canvas, 0, 0, W, H, (k % 4) * TW, Math.floor(k / 4) * TH, TW, Math.min(TH, TW * H / W)); else g.drawImage(canvas, cx - hw, cy - hh, hw * 2, hh * 2, (k % 4) * TW, Math.floor(k / 4) * TH, TW, TH); g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(t.toFixed(2) + ' s', (k % 4) * TW + 6, Math.floor(k / 4) * TH + 16); this.n++; if (this.n >= this.max) this.on = false; }, show(i) { document.getElementById('beer-rec')?.remove(); const c = this.pages[i]; if (!c) return 'none'; c.id = 'beer-rec'; c.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:99999'; document.body.appendChild(c); return this.pages.length; }, hide() { document.getElementById('beer-rec')?.remove(); } } : null;
+rec = new URLSearchParams(location.search).has('rec') ? window.beerRec = { get mesh() { return { glassMesh, glassFoot, glassBack, glassBadge, beerMesh, foamMesh, fizzMesh, plumeCard, bloom, renderer, composer, rtScene, rtBehind, rtBlur, rtSharp, resize, render, slow }; }, on: false, pages: [], n: 0, next: 0, t0: 0, step: 0.5, max: 48, start(step = 0.5, max = 48, wide = false) { Object.assign(this, { on: true, pages: [], n: 0, next: 0, t0: time, step, max, wide }); document.getElementById('beer-rec')?.remove(); }, tick() { const t = time - this.t0; if (t < this.next) return; this.next += this.step; const TW = 200, TH = 250, per = 12; if (this.n % per === 0) { const c = document.createElement('canvas'); c.width = TW * 4; c.height = TH * 3; this.pages.push(c); } const pg = this.pages[this.pages.length - 1], g = pg.getContext('2d'), k = this.n % per; const R = box.xmax + 0.8, a = new THREE.Vector3(-R, glass.h + 1.2, 0).project(camera), b = new THREE.Vector3(R, glass.ybot - 0.8, 0).project(camera); const W = canvas.width, H = canvas.height; let x0 = (Math.min(a.x, b.x) * 0.5 + 0.5) * W, x1 = (Math.max(a.x, b.x) * 0.5 + 0.5) * W, y0 = (0.5 - Math.max(a.y, b.y) * 0.5) * H, y1 = (0.5 - Math.min(a.y, b.y) * 0.5) * H; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = Math.max(y1 - y0, (x1 - x0) * TH / TW) * 0.56, hw = hh * TW / TH; if (this.wide) g.drawImage(canvas, 0, 0, W, H, (k % 4) * TW, Math.floor(k / 4) * TH, TW, Math.min(TH, TW * H / W)); else g.drawImage(canvas, cx - hw, cy - hh, hw * 2, hh * 2, (k % 4) * TW, Math.floor(k / 4) * TH, TW, TH); g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(t.toFixed(2) + ' s', (k % 4) * TW + 6, Math.floor(k / 4) * TH + 16); this.n++; if (this.n >= this.max) this.on = false; }, get api() { return { pose, pour, bot, fill, act, setBeer, updatePose, render, canvas, camera, glass, box, get beer() { return beer; }, live, lively, hide: [bottleMesh, bottleTop, capMesh, openerMesh, flyCap, mistMesh, streamMesh, streamTop] }; }, show(i) { document.getElementById('beer-rec')?.remove(); const c = this.pages[i]; if (!c) return 'none'; c.id = 'beer-rec'; c.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:99999'; document.body.appendChild(c); return this.pages.length; }, hide() { document.getElementById('beer-rec')?.remove(); } } : null;
 document.fonts.ready.then(() => { drawLabel(beer); uploadLabel(); if (logoG) drawLogo(beer, logoG); live(); });
 
 canvas.addEventListener('pointerdown', down);

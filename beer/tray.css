@@ -1,0 +1,7 @@
+/* Beer pour: the flipbook previews on the shared Bar v3 tray (shared/signal-tray.css).
+   The webp is a strip of 24 frames: one turn of the full glass; frame 0 shows the print. */
+.beer-preview { background-size: 2400% 100%; background-position: 0 0; background-repeat: no-repeat; }
+/* The well's own breathe stays; the turn joins it. */
+.sgt-tile:is(:hover, :focus-visible) .sgt-well > .beer-preview { animation: beer-preview-turn 3.6s steps(24, jump-none) infinite, sgt-breathe 3.2s ease-in-out infinite alternate; }
+@keyframes beer-preview-turn { to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .sgt-tile .beer-preview { animation: none !important; } }
