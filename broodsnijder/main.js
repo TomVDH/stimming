@@ -107,8 +107,10 @@ const ui = initPage({ id: ID, silent: true, bar: {
   choice: {
     label: 'Bread', value: ORDER[breadAt],
     options: [
-      { value: 'tin', label: 'Tin loaf', key: '1' }, { value: 'rye', label: 'Stone rye', key: '2' }, { value: 'baguette', label: 'Baguette', key: '3' },
-      { value: 'lava', label: 'Lava loaf', key: '4' }, { value: 'eye', label: 'Quiet loaf', key: '5' }, { value: 'party', label: 'Party loaf', key: '6' },
+      // Each label names the loaf and its cut.
+      { value: 'tin', label: 'Tin loaf · Slash', key: '1' }, { value: 'rye', label: 'Stone rye · Slabs', key: '2' },
+      { value: 'baguette', label: 'Baguette · Katana', key: '3' }, { value: 'lava', label: 'Lava loaf · Eruption', key: '4' },
+      { value: 'eye', label: 'Quiet loaf · Stare', key: '5' }, { value: 'party', label: 'Party loaf · Wave', key: '6' },
     ],
     onPick: v => pickBread(v),
   },

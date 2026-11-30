@@ -192,7 +192,7 @@ Bar: v3 over v2, from one `bar` spec.
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | Bread: Tin loaf, Stone rye, Baguette, Lava loaf, Quiet loaf, Party loaf (keys 1 to 6). It sets a fresh loaf of that kind, so it picks the cut. Tom: "allow me a control to select between all the cuts we have". |
+| Top left (choice) | Bread, each with its cut in the label (Tom: "allow me to see the cut type that comes per bread"): Tin loaf · Slash, Stone rye · Slabs, Baguette · Katana, Lava loaf · Eruption, Quiet loaf · Stare, Party loaf · Wave (keys 1 to 6). It sets a fresh loaf of that kind, so it picks the cut. Tom: "allow me a control to select between all the cuts we have". |
 | Bottom left (actions) | Next (Space): does the next step of the loop |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
