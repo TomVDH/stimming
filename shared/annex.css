@@ -139,7 +139,8 @@
 .about .ax-credit a.ax-word { display: inline-flex; height: auto; padding: 0; text-transform: none; letter-spacing: 0; text-shadow: none; }
 .about .ax-credit a.ax-word:hover { background: none; color: inherit; }
 .about .ax-word[hidden] { display: none; }
-.about .ax-word .mark { font-size: clamp(22px, 2.4vw, 30px); }
+/* The footer's own span rule must not reach the mark: its letters sit as close as on the menu. */
+.about .ax-credit .ax-word .mark { gap: 0.01em; letter-spacing: -0.02em; font-size: clamp(22px, 2.4vw, 30px); }
 /* The letters keep the shell's own box, so each one's weight, tilt and lift are the menu's. */
 .about .ax-credit .ax-word .mark span { display: inline-block; padding: 0; }
 .about .ax-word:is(:hover, :focus-visible) .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
