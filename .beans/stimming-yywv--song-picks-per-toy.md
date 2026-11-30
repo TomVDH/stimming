@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T21:41:23Z
+updated_at: 2026-11-30T21:42:58Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -51,3 +51,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom's pick for Whiteout: Noveria (Sam Hulick). Star Chart has the same song.
 
 2026-11-30: Tom's pick for Traffic wave: Autobahn (Kraftwerk), the original album version.
+
+2026-11-30: Tom's pick for Frietkot: Saure Gurke (Aksak Maboul), from Onze Danses Pour Combattre La Migraine (1977).
