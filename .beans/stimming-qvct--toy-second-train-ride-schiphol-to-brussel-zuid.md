@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T04:58:38Z
+updated_at: 2026-11-30T05:02:35Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -91,3 +91,5 @@ Tom, 2026-11-29, on the shed and the busy platform: "Keep it".
 Green water fixed, 2026-11-29: the engine shades water only where it lies flat, and the bake gave water texels uneven heights (high banks lifted water near the bridge to +3.5 m NAP), so far water failed the flatness test and took the grass. route.py now sets each column's water to one level, the median within 1500 m, smoothed along the line: the engine's own model. No engine change.
 
 Tom, 2026-11-29, on the water: "Keep it".
+
+Tom, 2026-11-29: "Belgian trains", then "lets get some dutch ones in there too". ride.json liveries by route metre: NS from Schiphol (yellow, the blue top, dark window bands, yellow doors, after the VIRM), SNCB from 107.5 km (white, grey lower-deck band, blue skirt line, vermilion doors, yellow cab ends, after the M7). One uniform switches the train shader; a line without liveries keeps its shader text.

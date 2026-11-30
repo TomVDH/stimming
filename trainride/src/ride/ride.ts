@@ -18,7 +18,7 @@ import { CAN, HALF_HALT, HALT_W, PL, apron, clocks, fence, haltParts, house, ope
 import { bed } from '../line/bed.ts';
 import { TUNS, mounds, portals, tube, tunNear } from '../line/tunnels.ts';
 import { LINE, brSpans, bridges, curveAt, ovGeo, ovSpans, overs } from '../line/bridges.ts';
-import { oppMesh } from '../trains/sides.ts';
+import { LIVERIES, oppMesh } from '../trains/sides.ts';
 import { hall, yard } from '../station/hall.ts';
 import { shed } from '../station/shed.ts';
 import { drawSign } from '../station/signs.ts';
@@ -211,6 +211,8 @@ function place(dt = 0) {
   OUTU.uPz.value = pz;
   const sh = SHEDS.has(sn);
   liftT = sh && Math.abs(camX - sx) < 110 ? SHED_LIFT : 0;
+  // The trains in view take the livery of the country the line runs through here.
+  if (LIVERIES.length) { const m = ((camX % TILE) + TILE) % TILE; let v = LIVERIES[0][1]; for (const [at, k] of LIVERIES) if (m >= at) v = k; (OUTU as Record<string, THREE.IUniform>).uLivery.value = v; }
   hall.visible = hb;
   shed.visible = sh;
   house.visible = town && !sh;

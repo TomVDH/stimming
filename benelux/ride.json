@@ -58,5 +58,15 @@
   "gantries": true,
   "sheds": [
     "Antwerpen-Centraal"
+  ],
+  "liveries": [
+    [
+      0,
+      "ns"
+    ],
+    [
+      107500,
+      "sncb"
+    ]
   ]
 }
