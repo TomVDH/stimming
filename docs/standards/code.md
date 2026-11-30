@@ -85,14 +85,14 @@ Every toy page that uses them carries this importmap, word for word:
 
 ## Builds
 
-- Fresh is the standard: the menu always opens `index.html`.
-- A port keeps the old page as `<id>/legacy.html` (`noindex`) when it looks different, and sets `legacy: true` in `toys.json`. The Settings sheet then shows one Classic or Fresh link.
-- A Compute toy with no `navigator.gpu` goes to its `legacy.html` when one exists. Otherwise it shows its still and one line. `legacy.html` never redirects.
+- A toy has one page: `<id>/index.html`. There are no Classic builds (Tom, 2026-11-30: "we will sunset and take off any of the classic variations -- ALL of them").
+- A port replaces the old page; git keeps the history.
+- A Compute toy with no `navigator.gpu` shows its still and one line.
 
 ## `toys.json`
 
-- The one source for each toy's name, Dutch name, IPA, motto, number, series, release stage, toy version, emblem, accent, sound, access record, tech tags, legacy and lab tag. Add a new toy here.
-- One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `tech`, `legacy`, `sub`. Use null, not a missing key.
+- The one source for each toy's name, Dutch name, IPA, motto, number, series, release stage, toy version, emblem, accent, sound, access record, tech tags and lab tag. Add a new toy here.
+- One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `tech`, `sub`. Use null, not a missing key.
 - `access` is the toy's access record (`docs/plans/access.md`, section 2); the intro shows its flags. `tech` comes from `node tools/techtags.mjs --write`; never edit it by hand.
 - Main shelf first by number, then the Lab by name.
 - `version` is a string. Main shelf toys start at `"1.5"`; Lab toys hold null.

@@ -26,7 +26,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "pop": {
@@ -56,7 +55,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": true,
     "sub": null
   },
   "fidget": {
@@ -86,7 +84,6 @@
       "tier": "dom",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "domino": {
@@ -118,7 +115,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "pins": {
@@ -148,7 +144,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "galaxy": {
@@ -178,7 +173,6 @@
       "tier": "three",
       "webgpu": true
     },
-    "legacy": false,
     "sub": null
   },
   "prism": {
@@ -210,7 +204,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": true,
     "sub": null
   },
   "kaleido": {
@@ -240,7 +233,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "ferro": {
@@ -270,7 +262,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "neon": {
@@ -300,7 +291,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": true,
     "sub": null
   },
   "magnet": {
@@ -330,7 +320,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "soap": {
@@ -360,7 +349,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "glass": {
@@ -390,7 +378,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": true,
     "sub": null
   },
   "chladni": {
@@ -420,7 +407,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "pendulum": {
@@ -450,7 +436,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "pool": {
@@ -480,7 +465,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": true,
     "sub": null
   },
   "putty": {
@@ -510,7 +494,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": true,
     "sub": null
   },
   "scope": {
@@ -540,7 +523,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "walker": {
@@ -570,7 +552,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "fire": {
@@ -600,7 +581,6 @@
       "tier": "three",
       "webgpu": true
     },
-    "legacy": false,
     "sub": null
   },
   "rain": {
@@ -630,7 +610,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "tvtree": {
@@ -660,7 +639,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "balloons": {
@@ -692,7 +670,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "bubbles": {
@@ -722,7 +699,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "lava": {
@@ -752,7 +728,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": true,
     "sub": null
   },
   "eyes": {
@@ -782,7 +757,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "sonar": {
@@ -812,7 +786,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "trails": {
@@ -844,7 +817,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "shadyos": {
@@ -874,7 +846,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "chamber": {
@@ -904,7 +875,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "ink": {
@@ -934,7 +904,6 @@
       "tier": "three",
       "webgpu": true
     },
-    "legacy": false,
     "sub": null
   },
   "window": {
@@ -964,7 +933,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": true,
     "sub": null
   },
   "windmap": {
@@ -994,7 +962,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "vortex": {
@@ -1024,7 +991,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "dijkstra": {
@@ -1054,7 +1020,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "fireworks": {
@@ -1084,7 +1049,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "frietkot": {
@@ -1114,7 +1078,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "railgun": {
@@ -1146,7 +1109,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "trainride": {
@@ -1176,7 +1138,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "cauldron": {
@@ -1206,7 +1167,6 @@
       "tier": "three",
       "webgpu": true
     },
-    "legacy": true,
     "sub": null
   },
   "meshball": {
@@ -1238,7 +1198,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "washer": {
@@ -1268,7 +1227,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "spark": {
@@ -1298,7 +1256,6 @@
       "tier": "three",
       "webgpu": true
     },
-    "legacy": true,
     "sub": null
   },
   "oilslick": {
@@ -1328,7 +1285,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "ladder": {
@@ -1358,7 +1314,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "windtunnel": {
@@ -1388,7 +1343,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "schlieren": {
@@ -1418,7 +1372,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "lichtenberg": {
@@ -1448,7 +1401,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "steelwool": {
@@ -1478,7 +1430,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "postcard": {
@@ -1499,7 +1450,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "motorway": {
@@ -1529,7 +1479,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "foil": {
@@ -1559,7 +1508,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "kintsugi": {
@@ -1589,7 +1537,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "marble": {
@@ -1619,7 +1566,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "rupert": {
@@ -1649,7 +1595,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "bowl": {
@@ -1679,7 +1624,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "observatory": {
@@ -1709,7 +1653,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "nvg": {
@@ -1739,7 +1682,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "plasma": {
@@ -1769,7 +1711,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "snow": {
@@ -1799,7 +1740,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "tornado": {
@@ -1829,7 +1769,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab",
     "slate": true
   },
@@ -1860,7 +1799,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "carwash": {
@@ -1890,7 +1828,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "harmono": {
@@ -1920,7 +1857,6 @@
       "tier": "canvas2d",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "wires": {
@@ -1950,7 +1886,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "contour": {
@@ -1980,7 +1915,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "sorting": {
@@ -2010,7 +1944,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "starchart": {
@@ -2040,7 +1973,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "fakecash": {
@@ -2070,7 +2002,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "dichroic": {
@@ -2100,7 +2031,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "fruit": {
@@ -2130,7 +2060,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "opal": {
@@ -2160,7 +2089,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "aquarium": {
@@ -2190,7 +2118,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "ascent": {
@@ -2220,7 +2147,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "beiaard": {
@@ -2250,7 +2176,6 @@
       "tier": "canvas2d",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "bismuth": {
@@ -2280,7 +2205,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "bread": {
@@ -2310,7 +2234,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "calaeno": {
@@ -2340,7 +2263,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "calving": {
@@ -2370,7 +2292,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "canal": {
@@ -2400,7 +2321,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "chemgarden": {
@@ -2430,7 +2350,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "chocolate": {
@@ -2460,7 +2379,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "chromatography": {
@@ -2490,7 +2408,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "meteor": {
@@ -2520,7 +2437,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "coil": {
@@ -2550,7 +2466,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "crossing": {
@@ -2580,7 +2495,6 @@
       "tier": "canvas2d",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "cuttle": {
@@ -2610,7 +2524,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "dandelion": {
@@ -2640,7 +2553,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "deepvent": {
@@ -2670,7 +2582,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "eclipse": {
@@ -2700,7 +2611,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "desirepaths": {
@@ -2730,7 +2640,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "doubleslit": {
@@ -2762,7 +2671,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "hookloop": {
@@ -2792,7 +2700,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "epicycles": {
@@ -2822,7 +2729,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "eventhorizon": {
@@ -2852,7 +2758,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "eastvan": {
@@ -2882,7 +2787,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "fireflies": {
@@ -2912,7 +2816,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "flametest": {
@@ -2942,7 +2845,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "foghorn": {
@@ -2972,7 +2874,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "forge": {
@@ -3002,7 +2903,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "frost": {
@@ -3032,7 +2932,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "gasgiant": {
@@ -3062,7 +2961,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab",
     "slate": true
   },
@@ -3095,7 +2993,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "glow": {
@@ -3125,7 +3022,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "tide": {
@@ -3155,7 +3051,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "glowworm": {
@@ -3185,7 +3080,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "greenwave": {
@@ -3215,7 +3109,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "cloudbottle": {
@@ -3245,7 +3138,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "honey": {
@@ -3277,7 +3169,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "humpyard": {
@@ -3307,7 +3198,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "hurricane": {
@@ -3337,7 +3227,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "icebreach": {
@@ -3367,7 +3256,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "ice": {
@@ -3397,7 +3285,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "interchange": {
@@ -3427,7 +3314,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "jellyfish": {
@@ -3457,7 +3343,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "jethover": {
@@ -3487,7 +3372,6 @@
       "tier": "three",
       "webgpu": true
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "koterij": {
@@ -3517,7 +3401,6 @@
       "tier": "canvas2d",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "lanterns": {
@@ -3547,7 +3430,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "lavacoast": {
@@ -3577,7 +3459,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "leafshadows": {
@@ -3607,7 +3488,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "milkcrown": {
@@ -3637,7 +3517,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "flock": {
@@ -3667,7 +3546,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "musicbox": {
@@ -3697,7 +3575,6 @@
       "tier": "canvas2d",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "viaduct": {
@@ -3727,7 +3604,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "orbits": {
@@ -3757,7 +3633,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "peapod": {
@@ -3789,7 +3664,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "phaeton": {
@@ -3819,7 +3693,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "pickle": {
@@ -3849,7 +3722,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "piwalk": {
@@ -3879,7 +3751,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "purr": {
@@ -3909,7 +3780,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "rainstick": {
@@ -3939,7 +3809,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "rubens": {
@@ -3969,7 +3838,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "salmonrun": {
@@ -4000,7 +3868,6 @@
       "webgpu": false,
       "also": []
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "sequin": {
@@ -4030,7 +3897,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "shiplaunch": {
@@ -4060,7 +3926,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "spillway": {
@@ -4090,7 +3955,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "top": {
@@ -4120,7 +3984,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "flap": {
@@ -4150,7 +4013,6 @@
       "tier": "canvas2d",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "steelline": {
@@ -4180,7 +4042,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "steelworks": {
@@ -4212,7 +4073,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "stirbar": {
@@ -4242,7 +4102,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "harp": {
@@ -4272,7 +4131,6 @@
       "tier": "canvas2d",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "moire": {
@@ -4302,7 +4160,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "tablecloth": {
@@ -4332,7 +4189,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "launch": {
@@ -4362,7 +4218,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "terrarium": {
@@ -4392,7 +4247,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "tesseract": {
@@ -4422,7 +4276,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "traffic": {
@@ -4452,7 +4305,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "turing": {
@@ -4482,7 +4334,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "volcano": {
@@ -4512,7 +4363,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "washline": {
@@ -4542,7 +4392,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "waterwheel": {
@@ -4572,7 +4421,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "wavemachine": {
@@ -4602,7 +4450,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "beer": {
@@ -4632,7 +4479,6 @@
       "tier": "three",
       "webgpu": true
     },
-    "legacy": true,
     "sub": null
   },
   "benelux": {
@@ -4662,7 +4508,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "broodsnijder": {
@@ -4694,7 +4539,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "rosewindow": {
@@ -4724,7 +4568,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "tarpwrap": {
@@ -4756,7 +4599,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "flarestack": {
@@ -4786,7 +4628,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "spectrogram": {
@@ -4816,7 +4657,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "bz": {
@@ -4846,7 +4686,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "wheat": {
@@ -4876,7 +4715,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "whiteout": {
@@ -4906,7 +4744,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": null
   },
   "windfarm": {
@@ -4936,7 +4773,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab",
     "slate": true
   },
@@ -4967,7 +4803,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "supercon": {
@@ -4997,7 +4832,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "wreckingball": {
@@ -5027,7 +4861,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "sand": {
@@ -5057,7 +4890,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "drone": {
@@ -5087,7 +4919,6 @@
       "tier": "three",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "wafer": {
@@ -5117,7 +4948,6 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   },
   "zipper": {
@@ -5147,7 +4977,6 @@
       "tier": "canvas2d",
       "webgpu": false
     },
-    "legacy": false,
     "sub": "Stimmings Lab"
   }
 }

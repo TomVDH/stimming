@@ -431,10 +431,8 @@ export function mountSignal(id, spec, ui, core) {
       syncers.push(() => snd.setAttribute('aria-pressed', String(sound.on)));
       sys.push(snd);
     }
-    // Settings: the main slider on a narrow stage, the toy's rows, Quality, the build link, Reset.
-    const onLegacy = /\/legacy\.html$/.test(location.pathname);
-    const build = onLegacy || toy.legacy;
-    const hasRows = !!(spec.settings?.length || spec.quality || spec.reset || build);
+    // Settings: the main slider on a narrow stage, the toy's rows, Quality, Reset.
+    const hasRows = !!(spec.settings?.length || spec.quality || spec.reset);
     if (hasRows || slider) {
       const set = btn(hasRows ? 'sg-ico' : 'sg-ico sg-narrow', SLIDERS, 'Settings');
       const sheet = sheetPart('sg-sheet--rows', 'Settings', set);
@@ -443,11 +441,6 @@ export function mountSignal(id, spec, ui, core) {
       addRows(rows, spec.settings);
       if (spec.quality) rows.append(box('sg-row', text('span', '', 'Quality'),
         segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality)));
-      if (build) {
-        const a = text('a', 'sg-btn sg-word', onLegacy ? 'Fresh' : 'Classic');
-        a.href = onLegacy ? 'index.html' : 'legacy.html';
-        rows.append(box('sg-row', text('span', '', 'Version'), a));
-      }
       if (spec.reset) {
         const reset = btn('sg-word', 'Reset');
         reset.addEventListener('click', () => { spec.reset(); sync(); sheet.open(false); });
