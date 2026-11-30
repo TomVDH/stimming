@@ -4,7 +4,7 @@ import { TRI_VS, program, linked, target, bind, tri, free } from '../shared/gl.j
 import { GLOW, bloomChain } from '../shared/glow.js';
 import { GRADE } from '../shared/grade.js';
 import { OUTPUT } from '../shared/output.js';
-import { HOURS, dayAt, photocell } from '../shared/daytime.js';
+import { dayAt, photocell } from '../shared/daytime.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE, SM_FIRE } from '../shared/smoke.js';
 import { PRECIPFIELD, PF_SNOW } from '../shared/precipfield.js';
@@ -20,7 +20,9 @@ export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES 
 // The post chain's module defaults, for every scene but the post cards.
 export const POST = { threshold: 0.8, cap: 6, levels: 5, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
 // A module's Dev rows as bench knobs; the bench shows only the notes it names.
-const bare = (mod, notes = {}) => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d]) => (notes[k] ? [k, l, lo, hi, st, d, notes[k]] : [k, l, lo, hi, st, d]));
+// A knob keeps its call at index 7, so the call switch still works.
+const bare = (mod, notes = {}) => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, notes[k] ?? '', c] : notes[k] ? [k, l, lo, hi, st, d, notes[k]] : [k, l, lo, hi, st, d]));
+const row = (mod, key, note) => bare(mod, note ? { [key]: note } : {}).find(([k]) => k === key);
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
@@ -28,24 +30,16 @@ export const BENCH = {
   grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
   output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
-  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: [
-    ['size', 'Size', 0.1, 3, 0.01, 1, 'flFlare: the whole flare. flBuoy: the orb only.'],
-    ['veil', 'Veil', 0, 2, 0.01, 0.4, 'The gains have no module default; the lab starts at a toy\u2019s middle.', 'flare'],
-    ['orb', 'Orb', 0, 3, 0.01, 0.5, '', 'buoy'], ['streak', 'Streak', 0, 2, 0.01, 0.6], ['ghost', 'Ghosts', 0, 1.5, 0.01, 0.4],
-    ['warmth', 'Warmth', -1, 1, 0.01, 0, 'Above 0 pulls to orange; below 0, to cream.', 'buoy'],
-    ['thin', 'Thinness', 20, 400, 1, 209, 'FL_BB.x: the streak line.', 'buoy'], ['len', 'Length', 0.05, 1, 0.01, 0.22, 'FL_BB.y', 'buoy'],
-    ['orbFall', 'Orb fall', 2, 60, 0.1, 20, 'FL_BB.z: low is a wide orb.', 'buoy'], ['spread', 'Spread', 0, 2, 0.01, 1, 'FL_BB.w: ghosts along the line.', 'buoy'],
-  ] },
-  daytime: { name: 'Daytime', file: 'daytime.js', knobs: [
-    ['hour', 'Hour', 0, 24, 0.01, HOURS.night],
-    ['tau', 'Ease (tau)', 0.1, 3, 0.01, 0.6, 'dayClock() eases the hour; press a preset to see it.'],
-    ['cell', 'Lamp switch', 0.005, 0.2, 0.001, 0.025, 'photocell() width: how fast each lamp comes on.'],
-  ] },
+  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: bare('flare', {
+    size: 'flFlare: the whole flare. flBuoy: the orb only.', veil: 'The gains have no module default; the lab starts at a toy\u2019s middle.',
+    warmth: 'Above 0 pulls to orange; below 0, to cream.', thin: 'FL_BB.x: the streak line.', len: 'FL_BB.y', orbFall: 'FL_BB.z: low is a wide orb.', spread: 'FL_BB.w: ghosts along the line.',
+  }) },
+  daytime: { name: 'Daytime', file: 'daytime.js', knobs: bare('daytime', { tau: 'dayClock() eases the hour; press a preset to see it.', cell: 'photocell() width: how fast each lamp comes on.' }) },
   // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js', half: true, knobs: [
     ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0, 'Turns the view off the sun.'],
-    ['gain', 'Ray gain', 0, 3, 0.05, 1.6, 'The toy\u2019s gain; k = gain × clShaftGate().'],
-    ['ext', 'Extinction', 1, 20, 0.1, 7], ['reach', 'Reach', 0.1, 3, 0.01, 0.8], ['base', 'Deck base', 0.5, 3, 0.01, 1.5], ['top', 'Deck top', 1, 5, 0.01, 2.7],
+    // The module's own knobs come from the toys' Dev rows.
+    row('clouds', 'gain', 'The toy\u2019s gain; k = gain × clShaftGate().'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'),
     ['cover', 'Cover', 0, 1, 0.01, 0.45, 'Lab only: the test deck\u2019s coverage.'],
     ['gF', 'Forward g', 0, 0.95, 0.01, 0.72], ['gB', 'Back g', -0.9, 0, 0.01, -0.2], ['lobe', 'Back share', 0, 1, 0.01, 0.35, 'Lobes: a lab copy of clPhase(). Module defaults give the shipped maths.'],
   ] },

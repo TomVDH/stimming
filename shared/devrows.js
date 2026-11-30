@@ -1,6 +1,7 @@
 // @ts-check
 // Shared Dev rows: one group per shared module, the same in every toy.
 // Each row sets one module argument. fxlab/bench.js reads the same table.
+// Lab-only knobs stay in bench.js.
 // Wires is the reference.
 //
 // Use:
@@ -10,8 +11,9 @@
 // Toy rows come first, in groups named for the toy. Module groups follow.
 
 /**
- * One argument: key, label, low, high, step, module default, hint.
- * @typedef {[string, string, number, number, number, number, string?]} DevArg
+ * One argument: key, label, low, high, step, module default, hint, call.
+ * call names the one call a key belongs to, where a module has two.
+ * @typedef {[string, string, number, number, number, number, string?, string?]} DevArg
  */
 
 /** @type {Record<string, { group: string, rows: DevArg[] }>} */
@@ -33,20 +35,48 @@ export const DEV_ROWS = {
   output: { group: 'Output', rows: [
     ['exposure', 'Exposure', 0.2, 3, 0.01, 1, 'Scales the light before the tone curve.'],
   ] },
+  // flFlare(size, vec3(veil, streak, ghost)); flBuoy(size, vec3(orb, streak, ghost), vec4(thin, len, orbFall, spread), warmth).
+  flare: { group: 'Flare', rows: [
+    ['size', 'Size', 0.1, 3, 0.01, 1, 'flFlare: the whole flare. flBuoy: the orb only.'],
+    ['veil', 'Veil', 0, 2, 0.01, 0.4, 'The haze round the light.', 'flare'],
+    ['orb', 'Orb', 0, 3, 0.01, 0.5, 'The bright orb on the light.', 'buoy'],
+    ['streak', 'Streak', 0, 2, 0.01, 0.6, 'The flat line through the light.'],
+    ['ghost', 'Ghosts', 0, 1.5, 0.01, 0.4, 'The rings across the frame.'],
+    ['warmth', 'Warmth', -1, 1, 0.01, 0, 'Above 0 pulls to orange; below 0, to cream.', 'buoy'],
+    ['thin', 'Thinness', 20, 400, 1, 209, 'FL_BB.x: the streak line.', 'buoy'],
+    ['len', 'Length', 0.05, 1, 0.01, 0.22, 'FL_BB.y: the streak length.', 'buoy'],
+    ['orbFall', 'Orb fall', 2, 60, 0.1, 20, 'FL_BB.z: low is a wide orb.', 'buoy'],
+    ['spread', 'Spread', 0, 2, 0.01, 1, 'FL_BB.w: ghosts along the line.', 'buoy'],
+  ] },
+  // dayAt(hour), dayClock({ tau }), photocell(dark, mark, cell).
+  daytime: { group: 'Daytime', rows: [
+    ['hour', 'Hour', 0, 24, 0.01, 23, 'The time of day.'],
+    ['tau', 'Ease (tau)', 0.1, 3, 0.01, 0.6, 'dayClock() eases the hour; low is quick.'],
+    ['cell', 'Lamp switch', 0.005, 0.2, 0.001, 0.025, 'photocell() width: how fast each lamp comes on.'],
+  ] },
+  // clShaftLook k = clShaftGate() × gain; clShaftsField(base, top, ext, reach).
+  clouds: { group: 'Clouds', rows: [
+    ['gain', 'Ray gain', 0, 3, 0.05, 1.6, 'The toy\u2019s gain; k = gain × clShaftGate().'],
+    ['ext', 'Extinction', 1, 20, 0.1, 7, 'How fast the cloud shade darkens the veil.'],
+    ['reach', 'Reach', 0.1, 3, 0.01, 0.8, 'How far the shafts reach.'],
+    ['base', 'Deck base', 0.5, 3, 0.01, 1.5, 'The cloud deck floor, in the toy\u2019s units.'],
+    ['top', 'Deck top', 1, 5, 0.01, 2.7, 'The cloud deck roof, in the toy\u2019s units.'],
+  ] },
 };
 
 /**
  * Dev rows for one module, in the table's order.
- * @param {keyof typeof DEV_ROWS} mod The module: 'glow', 'grade' or 'output'.
+ * @param {keyof typeof DEV_ROWS} mod The module: a key of DEV_ROWS.
  * @param {Record<string, number>} values The toy's values; a row writes its key here.
  * @param {(key: string, value: number) => void} onChange Runs after a row writes.
- * @param {{ only?: string[], range?: Record<string, [number, number, number]>, persist?: boolean }} [opts]
- *   only: the keys the toy uses. range: low, high, step for a key in the toy's own scale.
+ * @param {{ only?: string[], call?: string, range?: Record<string, [number, number, number]>, persist?: boolean }} [opts]
+ *   only: the keys the toy uses. call: drops keys of the other call.
+ *   range: low, high, step for a key in the toy's own scale.
  * @returns {object[]} Slider rows for the shell's dev list.
  */
-export function moduleRows(mod, values, onChange, { only, range = {}, persist = true } = {}) {
+export function moduleRows(mod, values, onChange, { only, call, range = {}, persist = true } = {}) {
   const m = DEV_ROWS[mod];
-  return m.rows.filter(([k]) => !only || only.includes(k)).map(([k, label, lo, hi, step, def, hint]) => {
+  return m.rows.filter(([k, , , , , , , c]) => (!only || only.includes(k)) && (!call || !c || c === call)).map(([k, label, lo, hi, step, def, hint]) => {
     const [min, max, st] = range[k] ?? [lo, hi, step];
     return {
       type: 'slider', id: `${mod}.${k}`, group: m.group, label, hint, min, max, step: st, value: values[k] ?? def, persist,
