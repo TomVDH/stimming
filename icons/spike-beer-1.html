@@ -62,7 +62,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
 </head>
 <body>
 <h1>Icon spike: Beer pour 1</h1>
-<p class="lede">Beer pour, round 1. A: a tulip glass of golden ale, backlit; the pointer swells the head and leans the glass. D: the glass on a slab of the oak bar.</p>
+<p class="lede">Beer pour, round 1 (A refined 2026-11-30). A: a tulip glass of golden ale, backlit; the pointer swells the head and leans the glass. D: the glass on a slab of the oak bar.</p>
 <div id="out"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script>
@@ -111,20 +111,36 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   // A few bold bubbles: x, start depth, size.
   const BUBS = [[58, 0.1, 2.4], [64, 0.45, 2], [70, 0.75, 2.6], [61, 0.6, 1.8], [67, 0.25, 2.2]];
   const dome = k => `M44 ${HEAD}C45 ${f(HEAD - 9 - 10 * k)} 83 ${f(HEAD - 9 - 10 * k)} 84 ${HEAD}Z`;
-  const glass = u => `<defs>
+  // A's head: a cream crown in soft bumps that stands over the rim.
+  // Three wide lumps; shallow valleys keep the top soft.
+  const BUMP = [1.2, 2.4, 1];
+  const crownD = k => {
+    const xs = [44, 57, 71, 84], V = HEAD - 8 - 7 * k;
+    let d = `M44 ${HEAD}C43.5 ${f(HEAD - 5)} 44.5 ${f(V)} 46 ${f(V)}`;
+    for (let i = 0; i < 3; i++) {
+      const x0 = i ? xs[i] : 46, x1 = i === 2 ? 82 : xs[i + 1], top = V - 3 - 3 * k - BUMP[i];
+      d += `C${f(x0 + 1)} ${f(top)} ${f(x1 - 1)} ${f(top)} ${x1} ${f(V)}`;
+    }
+    return d + `C83.5 ${f(V)} 84.5 ${f(HEAD - 5)} 84 ${HEAD}Z`;
+  };
+  // ref: A's refined glass; D keeps round 1.
+  const glass = (u, ref = false) => `<defs>
       ${lg(`${u}beer`, BEER)}${lg(`${u}foam`, FOAM)}${lg(`${u}glass`, GLASS, 'x1="0" y1="0" x2="1" y2="0"')}${lg(`${u}solid`, SOLID)}
       ${rg(`${u}lamp`, [[0, LAMP, 0.55], [1, LAMP, 0]])}
+      ${rg(`${u}glow`, [[0, 'oklch(0.96 0.12 95)', 0.8], [1, 'oklch(0.9 0.14 85)', 0]])}
       <clipPath id="${u}in"><path d="${IN}"/></clipPath></defs>
     <circle class="lamp" cx="64" cy="44" r="46" fill="url(#${u}lamp)" opacity="0.5"/>
     <g class="glass">
-      <path d="${BOWL}" fill="oklch(0.2 0.03 60)" opacity="0.35"/>
+      ${ref ? '' : `<path d="${BOWL}" fill="oklch(0.2 0.03 60)" opacity="0.35"/>`}
       <g clip-path="url(#${u}in)"><g class="liquid">
         <rect x="20" y="${LEV}" width="88" height="50" fill="url(#${u}beer)"/>
+        ${ref ? `<circle class="glow" cx="57" cy="53" r="21" fill="url(#${u}glow)" opacity="0.6"/>` : ''}
         ${BUBS.map(([x, , r]) => `<circle class="bub" cx="${x}" cy="60" r="${r}" fill="oklch(0.97 0.07 95)" opacity="0"/>`).join('')}
         <rect x="20" y="${HEAD - 2}" width="88" height="${LEV - HEAD + 3}" fill="url(#${u}foam)"/>
         <rect x="20" y="${LEV - 1}" width="88" height="3" fill="oklch(0.94 0.08 90)"/>
+        ${ref ? `<g fill="oklch(0.87 0.04 85)" opacity="0.75"><circle cx="52" cy="27" r="2.2"/><circle cx="63" cy="31.5" r="1.8"/><circle cx="74" cy="26" r="2.4"/></g>` : ''}
       </g></g>
-      <g class="crown">${body(dome(0), u, 'foam', ' class="dome"')}</g>
+      <g class="crown">${body((ref ? crownD : dome)(0), u, 'foam', ' class="dome"')}</g>
       <path d="${BOWL}" fill="url(#${u}glass)"/>
       <path d="M46.5 27C43 37 42.5 47 46 57" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round"/>
       ${body(FOOT, u, 'solid')}
@@ -133,10 +149,10 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
 
   // Shared by A and D: the pointer swirls the beer, the head swells, bubbles rise.
   // ax, ay: the glass's foot, its pivot.
-  const pour = (svg, ax, ay) => {
+  const pour = (svg, ax, ay, shape = dome) => {
     const g = svg.querySelector('.glass'), liq = svg.querySelector('.liquid'), crown = svg.querySelector('.crown');
     const domes = [...svg.querySelectorAll('.crown path')], lamp = svg.querySelector('.lamp');
-    const bubs = [...svg.querySelectorAll('.bub')];
+    const bubs = [...svg.querySelectorAll('.bub')], glow = svg.querySelector('.glow');
     const B = BUBS.map(([x, d, r]) => ({ x, y: lerp(68, LEV + 2, d), r, a: 0 }));
     const st = { t: 0, to: 0, v: 0, k: 0, kTo: 0, live: false };
     const draw = () => {
@@ -144,8 +160,9 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
       // The surface stays level as the glass leans, and slops past it.
       liq.setAttribute('transform', `rotate(${f(-st.t * 0.35 - st.v * 6)} 64 ${LEV})`);
       crown.setAttribute('transform', `rotate(${f(-st.v * 3)} 64 ${HEAD})`);
-      domes.forEach(p => p.setAttribute('d', dome(st.k)));
+      domes.forEach(p => p.setAttribute('d', shape(st.k)));
       lamp.setAttribute('opacity', f(0.5 + 0.4 * st.k));
+      glow?.setAttribute('opacity', f(0.6 + 0.4 * st.k));
       bubs.forEach((el, i) => { el.setAttribute('cy', f(B[i].y)); el.setAttribute('opacity', f(B[i].a)); });
     };
     const step = () => {
@@ -217,14 +234,14 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   DIRS.push({
     l: 'A', name: 'Shaded object',
     box: [28, 4, 72, 104],
-    idea: 'A tulip glass of golden ale with a tall cream head, backlit by a warm lamp glow. The pointer comes near: the head swells over the rim, the lamp brightens and bubbles stream up. Its side leans the glass, and the beer slops after it.',
+    idea: 'A tulip glass of golden ale with a cream crown in soft lumps over the rim, backlit: the lamp glows through the ale. The pointer comes near: the head swells over the rim, the lamp brightens and bubbles stream up. Its side leans the glass, and the beer slops after it.',
     art(svg, u) {
       svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 2.6)}</defs>
         <ellipse cx="64" cy="104" rx="30" ry="3.5" fill="oklch(0.05 0.01 240)" opacity="0.6" filter="url(#${u}b)"/>
-        ${glass(u)}`;
-      return pour(svg, 64, 102);
+        ${glass(u, true)}`;
+      return pour(svg, 64, 102, crownD);
     },
-    emblem: `${EMB_HEAD}<path d="${OUT}" fill="#fff"/><path d="${dome(0.6)}" fill="#fff"/></svg>`,
+    emblem: `${EMB_HEAD}<path d="${OUT}" fill="#fff"/><path d="${crownD(0.6)}" fill="#fff"/></svg>`,
   });
 
   /* ================= D: Isometric block ================= */
