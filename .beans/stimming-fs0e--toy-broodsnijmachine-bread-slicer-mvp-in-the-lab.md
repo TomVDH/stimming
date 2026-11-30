@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T04:06:02Z
+updated_at: 2026-11-30T05:28:08Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -33,3 +33,11 @@ Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, 
 - [ ] Tom judges the MVP
 - [x] Lab tile in the menu `index.html` (Tom: yes; `stimming-l6lp`)
 - [ ] Favicon `shared/favicons/broodsnijder.png` (the tool needs Playwright)
+
+## After the MVP (Tom, 2026-11-29)
+
+Tom: "we will significantly model out this machine nad have insanely cinemattic cuts dramatic af -- for the bread". Cuts are camera cuts. The machine model comes first.
+
+- [x] The machine modelled in full (`machine.js`)
+- [ ] Tom judges the machine model
+- [ ] Camera cuts for the slicing

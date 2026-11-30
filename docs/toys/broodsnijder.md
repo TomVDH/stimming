@@ -23,7 +23,8 @@ The pleasure is the lever, the shake of the blades and the fan of slices.
 
 ## Rules
 
-- MVP: one loaf type, one loop. Tom judges it before more is built.
+- One loaf type, one loop.
+- The machine keeps its working layout: the deck height, the blade plane at z = 0, the lever pivot. `main.js` reads them.
 - No words on the stage.
 - No sound layer until Tom names one.
 - Broodautomaat (`bread/`) is a different toy. Do not change it from here.
@@ -31,8 +32,18 @@ The pleasure is the lever, the shake of the blades and the fan of slices.
 
 ## Direction
 
-None yet. Tom picked the idea on 2026-11-29: "Lay a loaf in the cradle, pull the lever, and the bank of blades shakes through the loaf. The slices slide out onto the chute; push them into the paper bag and close it with the clip. Then the next loaf."
+Tom picked the idea on 2026-11-29: "Lay a loaf in the cradle, pull the lever, and the bank of blades shakes through the loaf. The slices slide out onto the chute; push them into the paper bag and close it with the clip. Then the next loaf."
 The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs that fall.
+
+> [!note] After the MVP
+> Tom, 2026-11-29: "we will significantly model out this machine nad have insanely cinemattic cuts dramatic af -- for the bread".
+> His answers the same day: "cuts" are camera cuts, as in a film, while the lever moves. The machine model comes first; the camera cuts come next.
+
+| Stage | Holds | State |
+|---|---|---|
+| 1 | MVP: one loaf, the loop | Built |
+| 2 | The machine modelled in full (`machine.js`) | Built; Tom judges it |
+| 3 | Camera cuts for the slicing: macro on the blades, low angle on the slices, back to the wide shot | Next |
 
 ## Controls
 
@@ -82,8 +93,9 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 63 | The page |
-| `main.js` | 617 | Scene, machine, state, tweens, crumbs, pointer, frame loop |
+| `index.html` | 64 | The page |
+| `main.js` | 574 | Scene, state, tweens, crumbs, bag, pointer, frame loop |
+| `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `loaf.js` | 173 | The loaf as 15 slices; crust and crumb textures made on a canvas |
 
 ## Render pipeline

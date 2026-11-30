@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { makeLoaf, SLICES, T, LOAF_H } from './loaf.js';
+import { buildMachine } from './machine.js';
 mark('libs');
 
 const ID = 'broodsnijder';
@@ -22,7 +23,7 @@ const inn = v => v * v * v;
 
 /* ---------- layout ---------- */
 // The top of the body: the cradle, the chute and the bag shelf.
-const TOP = 0.262;
+const TOP = 0.34;
 const REST = new THREE.Vector3(-0.05, 0, 0.98);
 // The loaf centre travels this far through the blades.
 const Z0 = -0.22, TRAVEL = 0.44;
@@ -59,9 +60,9 @@ const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
-let loaf = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
+let machine = null, loaf = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
 let bag = null, bagGeo = null, clip = null, crumbs = null;
-const target = new THREE.Vector3(-0.42, 0.3, 0.12);
+const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function part(geo, mat, x, y, z, parent) {
   const m = new THREE.Mesh(geo, mat);
@@ -104,59 +105,14 @@ function build() {
   key.shadow.radius = 5;
   scene.add(key, key.target, new THREE.HemisphereLight(col(0.75, 0.04, 250), col(0.3, 0.03, 60), 0.5));
 
-  const enamel = new THREE.MeshStandardMaterial({ color: col(0.86, 0.035, 92), roughness: 0.32, metalness: 0.02 });
-  const steel = new THREE.MeshStandardMaterial({ color: col(0.78, 0.008, 250), roughness: 0.28, metalness: 0.95 });
-  const blade = new THREE.MeshStandardMaterial({ color: col(0.86, 0.006, 250), roughness: 0.16, metalness: 1 });
-  const dark = new THREE.MeshStandardMaterial({ color: col(0.22, 0.01, 260), roughness: 0.5, metalness: 0.3 });
-  const knobMat = new THREE.MeshStandardMaterial({ color: col(0.42, 0.16, 27), roughness: 0.18 });
   const wood = new THREE.MeshStandardMaterial({ color: col(0.3, 0.035, 62), roughness: 0.7 });
-
   const counter = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), wood);
   counter.rotation.x = -Math.PI / 2;
   counter.receiveShadow = true;
   scene.add(counter);
 
-  const m = new THREE.Group();
-  scene.add(m);
-  // The body, on four dark feet.
-  part(new RoundedBoxGeometry(1.06, 0.2, 1.0, 4, 0.04), enamel, 0, 0.15, 0, m);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(new THREE.CylinderGeometry(0.04, 0.045, 0.06, 16), dark, sx * 0.42, 0.03, sz * 0.4, m);
-  // The steel deck: the cradle behind the blades, the chute in front.
-  part(new THREE.BoxGeometry(0.98, 0.012, 0.94), steel, 0, TOP - 0.006, 0, m);
-  for (const sx of [-1, 1]) part(new THREE.BoxGeometry(0.014, 0.1, 0.44), steel, sx * 0.345, TOP + 0.05, -0.25, m);
-  part(new THREE.BoxGeometry(0.98, 0.03, 0.012), steel, 0, TOP + 0.012, 0.47, m);
-  // The blade frame: two posts and a top bar.
-  for (const sx of [-1, 1]) part(new RoundedBoxGeometry(0.07, 0.62, 0.1, 3, 0.02), enamel, sx * 0.43, TOP + 0.31, 0, m);
-  part(new RoundedBoxGeometry(0.93, 0.08, 0.11, 3, 0.02), enamel, 0, TOP + 0.62, 0, m);
-  // Two blade banks that move against each other.
-  bankA = new THREE.Group(); bankB = new THREE.Group();
-  m.add(bankA, bankB);
-  const bladeGeo = new THREE.BoxGeometry(0.004, 0.6, 0.022);
-  for (let i = 0; i < SLICES - 1; i++) part(bladeGeo, blade, (i - (SLICES - 2) / 2) * T, TOP + 0.3, 0, i % 2 ? bankA : bankB);
-  // The pusher: a comb, so its fingers pass between the blades.
-  pusher = new THREE.Group();
-  m.add(pusher);
-  part(new THREE.BoxGeometry(0.62, 0.17, 0.02), enamel, 0, TOP + 0.095, -0.11, pusher);
-  const finger = new THREE.BoxGeometry(T - 0.012, 0.15, 0.1);
-  for (let i = 0; i < SLICES; i++) part(finger, steel, (i - (SLICES - 1) / 2) * T, TOP + 0.09, -0.05, pusher);
-  // The lever: a steel arm on a boss, with a red knob.
-  const boss = part(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 24), dark, 0.55, 0.2, -0.1, m);
-  boss.rotation.z = Math.PI / 2;
-  lever = new THREE.Group();
-  lever.position.set(0.6, 0.2, -0.1);
-  m.add(lever);
-  part(new THREE.CylinderGeometry(0.014, 0.018, LEVER.len, 12), steel, 0, LEVER.len / 2, 0, lever);
-  part(new THREE.SphereGeometry(0.055, 24, 16), knobMat, 0, LEVER.len, 0, lever);
-  // A wide unseen ball makes the knob easy to grab.
-  knobHit = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
-  knobHit.position.y = LEVER.len - 0.03;
-  lever.add(knobHit);
-  // The bag shelf, on a bracket at the left.
-  part(new THREE.BoxGeometry(1.02, 0.012, 0.44), steel, -1.02, TOP - 0.006, BAG_Z, m);
-  part(new THREE.BoxGeometry(1.02, 0.03, 0.012), steel, -1.02, TOP + 0.012, BAG_Z + 0.22, m);
-  part(new THREE.BoxGeometry(0.05, 0.05, 0.4), enamel, -1.2, TOP - 0.04, BAG_Z, m);
-  part(new THREE.CylinderGeometry(0.022, 0.022, TOP - 0.04, 12), enamel, -1.2, (TOP - 0.04) / 2, BAG_Z, m);
-  part(new THREE.CylinderGeometry(0.09, 0.1, 0.02, 20), dark, -1.2, 0.01, BAG_Z, m);
+  machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
+  ({ bankA, bankB, pusher, lever, knobHit } = machine);
 
   loaf = makeLoaf(lin);
   scene.add(loaf.group);
@@ -289,6 +245,7 @@ function clearCrumbs() { crumbs.on.fill(0); crumbs.air = 0; crumbs.sweep = 1; }
 function place() {
   lever.rotation.x = LEVER.rest + (LEVER.full - LEVER.rest) * S.a;
   pusher.position.z = Z0 - 0.14 + TRAVEL * S.a;
+  machine.link(lever.rotation.x);
   const amp = (frozen ? 0.003 : 0.016) * S.buzz, y = Math.sin(S.phase) * amp;
   bankA.position.y = y; bankB.position.y = -y;
   const g = loaf.group;
