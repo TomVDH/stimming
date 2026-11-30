@@ -4,6 +4,7 @@ import { createBar, HEAT0 } from './ui/bar.ts';
 import { createBodies, type World } from './sim/bodies.ts';
 import { createThingViews } from './scene/things.ts';
 import { createPaddle } from './scene/paddle.ts';
+import { createSound } from './ui/sound.ts';
 import { soupR } from './scene/stage.ts';
 import { createView } from './view.ts';
 import { createPot } from './scene/pot.ts';
@@ -19,8 +20,8 @@ import { createInput } from './input.ts';
 import { labLin } from './color.ts';
 
 // The bar's handlers bind once the scene stands.
-const H = { add() {}, clear() {}, reset() {}, pick: 'mix', heat: HEAT0 };
-createBar({ add: () => H.add(), clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; } });
+const H = { add() {}, clear() {}, reset() {}, onHeat(_v: number) {}, pick: 'mix', heat: HEAT0 };
+const ui = createBar({ add: () => H.add(), clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; H.onHeat(v); } });
 
 try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement);
@@ -60,13 +61,18 @@ try {
     // A handful: seven peas land in a small scatter.
     if (kind === 'pea') for (let i = 0; i < 7; i++) bodies.throwIn('pea', x + Math.random() * 0.24 - 0.12, z + Math.random() * 0.24 - 0.12, world, i * 0.035);
     else bodies.throwIn(kind, x, z, world);
+    sound.throwSound();
   };
   const input = createInput(view.renderer.domElement, view.camera, { fluid, tint, imps, level: () => level, click: throwAt });
-  const throwOut = () => { if (!drain.active) { drain.start(); fluid.spinUp(2.2); } };
+  const throwOut = () => { if (!drain.active) { drain.start(); fluid.spinUp(2.2); sound.drainSound(); } };
   H.add = () => { const [x, z] = bodies.freeSpot(); throwAt(x, z); };
   H.clear = throwOut;
   H.reset = () => { bodies.list.length = 0; dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); H.pick = 'mix'; next = 0; };
   views.warm(ORDER);
+  const sound = createSound({ fire: () => H.heat, omega: () => fluid.omega, spoonX: () => input.spoon.x, simmer: () => ui?.setting?.('simmer')?.value ?? true });
+  bodies.onSplash = b => sound.plopSound(b);
+  bodies.onBreak = b => sound.breakSound(b);
+  H.onHeat = v => sound.fireSound(v);
   const paddle = createPaddle();
   view.scene.add(paddle.group);
 
@@ -78,7 +84,7 @@ try {
     // The drain runs the level down, refills fresh broth, and runs it back up.
     const d = drain.step(dt);
     level = d.level;
-    if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); bodies.list.length = 0; }
+    if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); bodies.list.length = 0; sound.fillSound(); }
     // Things sink and fade while the soup runs out.
     if (d.down > 0) for (const b of bodies.list) if (!b.fly) { b.sink += dt * 0.12 * d.down; b.gone = Math.max(b.gone, Math.min(1, Math.max(0, (d.down - 0.5) * 2)) * 0.99 + 1e-3); }
     if (d.active && !d.refill && d.down === 0 && Math.random() < dt * 30) imps.push([Math.random() * 0.6 - 0.3, Math.random() * 0.6 - 0.3, 0.06, -0.006]);
@@ -99,6 +105,9 @@ try {
     bodies.step(dt, world);
     views.update(bodies, world.rs);
     paddle.update(input.spoon, world.rs, () => level);
+    sound.sync();
+    sound.bedSound(dt);
+    if (input.stirring) sound.stirSound(Math.hypot(input.spoon.vx, input.spoon.vz), Math.hypot(input.spoon.x, input.spoon.z));
     dye.step(dt, time, { conv, stir, relax, mean, lumps: tint.take(16), fluid });
     ripples.step(dt, time, conv, imps, dye.dye());
     soup.update(level, fluid.omega, fire.light().r, spin, time);
