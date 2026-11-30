@@ -20,10 +20,12 @@ export const gdHash = Fn(([p]) => {
 
 export const grade = { time: uniform(0), vig: uniform(0.55) };
 
-export function gradeNode(src: Texture) {
+// glow: the bloom, added before the vignette and the film curve.
+export function gradeNode(src: Texture, glow?: any) {
   return Fn(() => {
     const t = uv();
     let c = texture(src, t).rgb;
+    if (glow) c = c.add(glow.rgb);
     const q = t.sub(0.5);
     c = c.mul(float(1).sub(grade.vig.mul(smoothstep(0.2, 0.75, length(q.mul(vec2(1.2, 1)))))));
     c = ouAces(c.mul(0.78));

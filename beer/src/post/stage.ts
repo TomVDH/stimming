@@ -1,12 +1,13 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // The custom render: the room and the table sharp, blurred, mixed by depth, then the grade.
 // The same passes as StagePass in beer/index.html at c1e9e727.
-import { Fn, vec2, vec3, vec4, uv, uniform, texture, fract, sin, dot, float, normalize, abs, smoothstep, select, mix, screenCoordinate, positionGeometry } from 'three/tsl';
+import { Fn, vec2, vec3, vec4, uv, uniform, texture, fract, sin, dot, float, normalize, abs, smoothstep, select, mix, min, screenCoordinate, positionGeometry } from 'three/tsl';
 import { HalfFloatType, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, QuadMesh, RenderTarget, Scene, Vector2, Vector3, type WebGPURenderer, type PerspectiveCamera, type Texture } from 'three/webgpu';
 import type { Trace } from '../scene/trace.ts';
 import type { WetPass } from '../scene/wetpass.ts';
 import { backdropRay } from '../shaders/room.ts';
 import { gradeNode } from './grade.ts';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
 const rt = (depthBuffer = false, samples = 0, stencilBuffer = false) => new RenderTarget(4, 4, { type: HalfFloatType, depthBuffer, samples, stencilBuffer });
 // A picture drawn as the first thing in a scene: the glass's transmission sees it as the backdrop.
@@ -79,7 +80,11 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
     return vec4(mix(texture(sharp.texture, uv()).rgb, texture(blur.texture, uv()).rgb, coc), 1);
   })();
   const finalMat = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
-  finalMat.colorNode = gradeNode(topRT.texture);
+  // A light bloom: only the brightest glints glow (strength 0.13, radius 0.5, threshold 1.4).
+  // A very hot pixel lights the blur kernels to their cut-off: a square glow.
+  // Capped at the bloom's input, each glow stays round; the image keeps its highlights.
+  const glow = bloom(min(texture(topRT.texture), vec4(3)), 0.13, 0.5, 1.4);
+  finalMat.colorNode = gradeNode(topRT.texture, glow);
   const quad = new QuadMesh();
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); quad.render(renderer); };
   let roomDpr = 1;
