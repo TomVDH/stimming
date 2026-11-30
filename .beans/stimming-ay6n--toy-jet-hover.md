@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-30T08:25:52Z
+updated_at: 2026-11-30T08:27:20Z
 parent: stimming-oh7b
 ---
 
@@ -103,3 +103,5 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 - [x] Craft model: detail on the drawn craft, first pass: two-tone paint with panel lines and wear, intake trunks, canopy sill and bow, dorsal spine, engine fairings and tail cones, pitot, gear with oleos, braces, hubs and doors, a landing light, wingtip rails and stores, wing tanks, nozzle rings, fan duct, formation strips, tail light (Tom, 2026-11-30: "spruce up the jet model", "Detail the drawn one"). Tom's verdict is open.
 
 - [x] Second vehicle: a huge carryall with four big, filthy thrusters; Vehicle (V) on the Bar; four jet slots through gas, apron and lamps (Tom, 2026-11-30: "add new vehicle -- huge carryall with 4 filthy and big thrusters"). Tom's verdict is open.
+
+- [x] The first exhaust, the drawn plume ribbon, blended over the fluid flame; Dev: First plume (Tom, 2026-11-30: "can we get our very first jet exhaust effect in here too? can we blend that with what we currently have")

@@ -74,6 +74,8 @@ const tune = {
   // The bench's exhaust rows, at the look Tom approved on 2026-11-30.
   xLen: V.len, xR: V.r, xSpread: 0, xFeather: 0.45, xBright: 1, xDia: 5, xTurb: 0.5, xSpeed: 3,
   xSoot: 2.45, xSSpeed: 1, xLit: 1,
+  // The first exhaust, the drawn plume, blended over the fluid flame.
+  xRibbon: 0.5,
 };
 // The carryall's thrusters are filthy: more soot, darker, longer lived.
 if (veh === 'carry') Object.assign(tune, { xSoot: 4, sDark: 1.33, sLife: 1.6, xTurb: 0.8 });
@@ -92,6 +94,7 @@ const DEV_ROWS = [
   slider('xTurb', 'Exhaust', 'Turbulence', 0, 6, 0.05),
   slider('xSpeed', 'Exhaust', 'Flow speed', 0, 6, 0.05),
   slider('exHeat', 'Exhaust', 'Heat', 0, 10, 0.05),
+  slider('xRibbon', 'Exhaust', 'First plume', 0, 3, 0.05),
   slider('xSoot', 'Soot', 'Amount', 0, 10, 0.05),
   slider('sDark', 'Soot', 'Darkness', 0, 4, 0.01),
   slider('sLife', 'Soot', 'Lifetime', 0.1, 10, 0.05),
@@ -184,12 +187,13 @@ async function setup() {
   camera = new THREE.PerspectiveCamera(9, 1.6, 2, 40000);
   S = buildScene(veh);
   // Three jets: two hot nozzles and the cold lift fan.
-  P = makePlumes(3);
-  P.forEach(p => S.scene.add(p.mesh));
-  P[2].U.cold.value = 1;
-  P[2].U.r.value = 0.6;
-  // The fluid makes the hot flames; only a lift fan keeps its drawn ribbon.
-  P.forEach((p, i) => { p.mesh.visible = SLOTS[i][1] === 'fan'; });
+  // One drawn plume per slot: the first exhaust, from the Lab build.
+  P = makePlumes(4);
+  P.forEach((p, i) => {
+    S.scene.add(p.mesh);
+    p.mesh.visible = !!SLOTS[i][1];
+    if (SLOTS[i][1] === 'fan') { p.U.cold.value = 1; p.U.r.value = 0.6; }
+  });
   // The gas and its heat each draw in a scene of their own, at half size.
   volScene = new THREE.Scene();
   heatScene = new THREE.Scene();
@@ -321,6 +325,8 @@ function resize(force = false) {
 }
 
 /* ---------- state ---------- */
+// The drawn plumes' gain for the hour.
+let plumeK = 1;
 let clock = 0, lastInput = performance.now(), timeK = 1, shake = 0, flick = 1;
 let visible = true, raf = 0, timer = 0, last = 0, frameNo = 0;
 let simAcc = 0;
@@ -392,7 +398,6 @@ function applyTune() {
   h2.flute.value = 0.12 * tune.flute; h2.fluteW.value = 0.14 * tune.fluteW;
   h2.shim.value = 0.6 * tune.shim; h2.shimSize.value = 0.25 * tune.shimSize; h2.shimSpeed.value = 9 * tune.hSpeed;
   U.viewHeat.value = tune.viewHeat ? 1 : 0;
-  for (const p of P) p.U.feather.value = tune.feather;
   // Soot: Fire's smoke in the exhaust gas, pale steam toward black.
   const sd = Math.min(1, 0.75 * tune.sDark);
   gasF.u.smokeTint.value.setRGB(0.9 + (0.05 - 0.9) * sd, 0.86 + (0.045 - 0.86) * sd, 0.8 + (0.04 - 0.8) * sd);
@@ -421,7 +426,7 @@ function applyTime() {
   gas.u.ambient.value.setRGB(...k.smoke);
   // The exhaust smoke takes more sky light, so its billows read against the plate.
   gasF.u.ambient.value.setRGB(...k.smoke).multiplyScalar(1.8);
-  for (const p of P) p.U.gain.value = k.plume;
+  plumeK = k.plume;
 }
 
 // Places the craft, then the jets, pools and lamps from its nozzles.
@@ -454,11 +459,13 @@ function pose() {
     // The pad gas reaches tune.reach metres; it touches the pad only when lower.
     const len = Math.min(lenG, tune.reach);
     const p = P[i];
-    if (p) {
-      p.U.thr.value = fan ? eng.rpm : thr;
-      p.U.time.value = clock;
-      p.lay(j.n, axis, len, camera.position);
-    }
+    // The first plume runs the fluid flame's length and width; First plume blends it in.
+    p.U.thr.value = fan ? eng.rpm : thr;
+    p.U.time.value = clock;
+    p.U.gain.value = plumeK * (fan ? 1 : tune.xRibbon);
+    p.mesh.visible = fan || tune.xRibbon > 0;
+    if (!fan) { p.U.r.value = JET_R; p.U.feather.value = tune.xFeather; p.U.spread.value = 0.11 + tune.xSpread; }
+    p.lay(j.n, axis, fan ? len : Math.min(lenG, FL), camera.position);
     // The gas: each jet drives its core down; the hot ones heat it.
     u.jetP[i].value.copy(j.n);
     u.jetA[i].value.set(axis.x, axis.y, axis.z, len);
