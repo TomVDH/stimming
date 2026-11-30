@@ -261,6 +261,10 @@ One item per commit; Tom judges each.
 - [x] Functions for the green and the red button. Tom picks from the proposals. Built as proposed: off locks the lever; green is auto-cut; red is an emergency stop.
 - [ ] More PBR on the machine. Tom picks from the proposals.
 
+### WP8. Fifteen breads (Tom, 2026-11-30)
+
+Seven are built; `ice` is the newest. The eight proposals are in `docs/toys/broodsnijder.md`, "Fifteen breads". One bread per commit, by recipe 5f, each with its own cut by recipe 5d. A bread with an odd material sets a flag in `LOOKS` (as `ice` does) and `makeLoaf()` picks the material from it.
+
 ## 7. Out of scope
 
 Anything in `shared/`, the menu `index.html` beyond the one Lab tile, `toys.json` beyond this toy's entry, `docs/toy-ideas.md`, any sound, any new library, any move out of the Lab, `data-done`.

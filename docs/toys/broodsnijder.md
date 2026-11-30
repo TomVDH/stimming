@@ -71,6 +71,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | `lava` | Lava loaf: a black basalt crust split by glowing cracks, a molten crumb that is white hot at the heart. It lights the machine round it. | One pull; it sheds embers in place of crumbs, and the blades glow red-hot, then cool | `erupt` |
 | `eye` | The quiet loaf: too pale, too smooth, no split; a pink-white crumb | One pull; the loaf squirms while the blades are in it | `stare` |
 | `party` | The party loaf: pink icing that drips down a golden loaf, sprinkles, a crumb in seven rainbow layers | One pull; confetti flies in place of crumbs | `party` |
+| `ice` | A block of clear blue ice under frost, white bubbles in its core, a fish frozen in its side; glossy and a little see-through | Two pulls (one jam); it sheds white chips | `crack`: one hard crack parts it into five clean blocks; they glide apart on the deck, then fall open. Tom, 2026-11-30: "more strange bread types -- a total of 15", "You pick one". Built; Tom judges it. |
 
 ### The party finish
 
@@ -158,6 +159,21 @@ The pick is random, never the same twice in a row. Settings has a Loaf arrival r
 
 Each is one row in `arrivals.js`: a name, a time and a function that poses the loaf for a moment in time through a small stage hand (place, turn, size, stretch, show, per-slice offsets, one-time effects). A new arrival is one more row.
 
+### Fifteen breads
+
+Tom, 2026-11-30: "I wanna come up with more strange bread types -- a total of 15". Seven are built: tin, stone rye, baguette, lava, quiet, party, ice. Eight are proposed, each with its own cut; Tom strikes or swaps them.
+
+| # | Bread | Look | Its own cut |
+|---|---|---|---|
+| 8 | Sponge loaf | Bright yellow, huge holes | It squashes flat under the blades and springs back whole; the second pull cuts it |
+| 9 | Jelly loaf | Wobbling, see-through red, fruit inside | The blades pass through and it closes up again; the slices part when the wobble stops |
+| 10 | Ghost loaf | Pale, half see-through, it floats above the cradle | The blades pass through; each slice drifts up and fades |
+| 11 | Magnet loaf | Dark iron crust, red and blue ends | Bolts and crumbs fly to it; the slices snap back together until one flips over |
+| 12 | Balloon loaf | Shiny, inflated, a knot at one end | The first blade pops it; it flies round the room and lands as flat slices |
+| 13 | Clockwork loaf | Brass crust, a key in its side, ticking | Slices fall out as gears and springs; the last one is a cuckoo |
+| 14 | Moss loaf | Green and furry, a mushroom on top | Spores puff at each blade; the slices sprout as they lie |
+| 15 | Gold bar loaf | A stamped ingot, heavy | The blades spark and bend; it cuts into coins, and the machine sags |
+
 ### All cuts, in one list
 
 State on 2026-11-30. "Cut" here means every piece of cut film the toy has. Tom asked for this list.
@@ -165,7 +181,7 @@ State on 2026-11-30. "Cut" here means every piece of cut film the toy has. Tom a
 | Group | Count | Members |
 |---|---|---|
 | Lever shots (every loaf, while the lever moves) | 3 | macro, push, side |
-| Regular cuts (the finish a bread ends with) | 8 | Classic `plain` (tin), Toaster `toast` (tin), Stack `stack` (tin), Slabs `slabs` (rye), Katana `katana` (baguette), Eruption `erupt` (lava), Stare `stare` (quiet loaf), Wave `party` (party loaf) |
+| Regular cuts (the finish a bread ends with) | 9 | Crack `crack` (ice), Classic `plain` (tin), Toaster `toast` (tin), Stack `stack` (tin), Slabs `slabs` (rye), Katana `katana` (baguette), Eruption `erupt` (lava), Stare `stare` (quiet loaf), Wave `party` (party loaf) |
 | Specials (own arrival and own finish) | 10 | Anime, Orbit, Western, Saucer, 8-bit, Claw, Risen, Magic, Ring, Pigeons |
 | Special finishes | 10 | `slash` (anime), `drift` (orbit), `draw` (western), `abduct` (saucer), `coins` (8-bit), `grab` (claw), `climb` (risen), `sawn` (magic), `pin` (ring), `peck` (pigeons) |
 | To-bag shots | 5 | `slide`, `slideTop`, `slideBack`, `slideMouth`, `slideRail` |
@@ -440,7 +456,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Bottom left (actions) | Next (Space): does the next step of the loop. Tray (T): opens or shuts the crumb drawer. |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
-| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, eight cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Motion blur (stored). Camera cuts (stored), Quality, Reset |
+| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, nine cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Motion blur (stored). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Camera: turn, height, distance, lens |
 
 | Gesture | Does |

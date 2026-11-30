@@ -102,6 +102,16 @@ const LOOKS = {
     rim: [[0.2, 0.07, 30], [0.13, 0.03, 30], [0.09, 0.015, 30]], skin: [0.11, 0.015, 30],
     holes: 700, holeK: 1, seeds: 0, dome: [0.9, 0.1], bump: 4, form: 'tin', glow: 1.7, seam: 0xff7a22, cracks: 46,
   },
+  // Ice loaf: a block of clear blue ice under frost, white bubbles in its core, a fish frozen in its side.
+  ice: {
+    stops: [[0, [0.93, 0.03, 230]], [0.2, [0.9, 0.045, 232]], [0.3, [0.84, 0.065, 235]], [0.4, [0.8, 0.075, 238]], [0.5, [0.86, 0.055, 234]]],
+    split: [[0.7, 0.07, 240], [0.9, 0.04, 232], [0.96, 0.02, 230]],
+    patch: [[0.72, 0.09, 242], [0.97, 0.015, 230]], pore: [0.95, 0.02, 230], blister: [0.98, 0.01, 230],
+    flour: 9000, flourA: 1.2, flourSpread: 0.36,
+    crumb: [0.86, 0.065, 234], core: [0.93, 0.035, 232], edge: [0.76, 0.085, 240], hole: [0.98, 0.008, 230], holeRim: [0.92, 0.035, 232],
+    rim: [[0.9, 0.04, 232], [0.82, 0.07, 236], [0.72, 0.09, 242]], skin: [0.8, 0.075, 238],
+    holes: 420, holeK: 0.5, seeds: 0, dome: [0.96, 0.03], bump: 0.8, form: 'tin', plain: true, ice: true, seam: 0xbfe6ff,
+  },
   // The quiet loaf: too pale, too smooth, no split. Something lives in it.
   eye: {
     stops: [[0, [0.86, 0.06, 80]], [0.2, [0.84, 0.07, 76]], [0.3, [0.8, 0.085, 70]], [0.4, [0.77, 0.095, 66]], [0.5, [0.76, 0.1, 64]]],
@@ -309,6 +319,32 @@ function crustMaps(L) {
     ctx.fillStyle = css(L.patch[0], 0.35); ctx.beginPath(); ctx.arc(x + a * 0.3, y + a * 0.35, a * 0.8, 0, 6.3); ctx.fill();
     btx.fillStyle = 'rgba(245, 245, 245, 0.8)'; btx.beginPath(); btx.arc(x, y, a, 0, 6.3); btx.fill();
   }
+  if (L.ice) {
+    // A fish hangs in the ice, seen through each long side.
+    for (const fy of [0.2, 0.8]) {
+      const fx = w * 0.5, fl = w * 0.13, fh = h * 0.045, dir = fy < 0.5 ? 1 : -1;
+      ctx.save();
+      ctx.translate(fx, h * fy); ctx.scale(dir, 1);
+      ctx.globalAlpha = 0.78;
+      ctx.fillStyle = css([0.72, 0.17, 50]);
+      ctx.beginPath(); ctx.ellipse(0, 0, fl, fh, 0, 0, 6.3); ctx.fill();
+      // The tail, a fin and an eye.
+      ctx.beginPath(); ctx.moveTo(-fl * 0.85, 0); ctx.lineTo(-fl * 1.5, -fh * 1.2); ctx.lineTo(-fl * 1.5, fh * 1.2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = css([0.62, 0.17, 42]);
+      ctx.beginPath(); ctx.moveTo(-fl * 0.2, -fh * 0.9); ctx.lineTo(fl * 0.25, -fh * 1.7); ctx.lineTo(fl * 0.35, -fh * 0.8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#10141c';
+      ctx.beginPath(); ctx.arc(fl * 0.62, -fh * 0.2, fh * 0.22, 0, 6.3); ctx.fill();
+      ctx.restore();
+    }
+    // Long pale cracks run through the block.
+    for (let i = 0; i < 26; i++) {
+      let x = r() * w, y = h * (0.1 + r() * 0.8);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.lineWidth = 1 + r() * 1.5;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 120; y += (r() - 0.5) * 60; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+  }
   if (L.icing) {
     // Icing: a pink coat over the dome that runs down in drips.
     const edge = x => 0.2 + 0.02 * Math.sin(x * 0.045) + 0.07 * Math.pow(Math.max(0, Math.sin(x * 0.021 + 1)), 6) + 0.05 * Math.pow(Math.max(0, Math.sin(x * 0.034 + 4)), 8);
@@ -420,14 +456,16 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
   const L = LOOKS[kind];
   setForm(L.form);
-  const crust = new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, roughness: 0.74 });
-  const crumbs = [11, 29, 53].map(seed => new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 1.6, roughness: 0.96 }));
+  // Ice is glossy and a little see-through; bread is matt.
+  const wet = L.ice ? { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08, transparent: true, opacity: 0.9, envMapIntensity: 1.5 } : null;
+  const crust = wet ? new THREE.MeshPhysicalMaterial({ ...crustMaps(L), bumpScale: L.bump, ...wet }) : new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, roughness: 0.74 });
+  const crumbs = [11, 29, 53].map(seed => (wet ? new THREE.MeshPhysicalMaterial({ ...crumbMaps(seed, L), bumpScale: 0.6, ...wet }) : new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 1.6, roughness: 0.96 })));
   // The dome rises toward the middle of the loaf, a little unevenly.
   const r = rng(5), hf = [];
   for (let b = 0; b <= SLICES; b++) hf.push(L.dome[0] + L.dome[1] * Math.sin((b / SLICES) * Math.PI) + (r() - 0.5) * 0.012);
