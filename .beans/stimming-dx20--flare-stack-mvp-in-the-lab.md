@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T07:17:27Z
+updated_at: 2026-11-30T07:18:45Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -52,3 +52,5 @@ Pass 7 (Tom: foam from the fire and smoke fluid): `flarestack/src/sea/foamfluid.
 ## Rig geometry, first pass (side session, 2026-11-30)
 
 Step 4 and the geometry of step 5 are built; Tom has not judged them. Files: flarestack/src/scene/rig.ts, struts.ts, lattice.ts. Close rig: 2,990 instances, 11 draw calls. Far rig: 804 instances. Details: docs/toys/flarestack.md, section Rig. Left out: textures, lamps, flame, shadows, part motion.
+
+Pass 8 (Tom: 'the salmon run one had a good implementation of this'): the foam fluid now follows Salmon run's fine fluid: vorticity confinement, MacCormack dye, a streak dye for the foam's grain, and its lace rule. Open: the foam amount is tuned from stills in a slow background tab; Tom judges it live.

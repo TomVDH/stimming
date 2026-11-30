@@ -147,8 +147,8 @@ void main() {
   // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
   vec2 fu = vP / ${FLUID_L.toFixed(1)} + 0.5;
   float inFluid = smoothstep(0.0, 0.06, 0.5 - max(abs(fu.x - 0.5), abs(fu.y - 0.5)));
-  float rollers = mix(uBreak * (sp.x * 0.9 + sp.y * 0.75), texture2D(uFluid, fu).r, inFluid);
-  float amount = clamp(rollers + caps * uFoam, 0.0, 1.05);
+  vec2 dye = texture2D(uFluid, fu).rg * inFluid;
+  float amount = clamp(uBreak * (sp.x * 0.9 + sp.y * 0.75) * (1.0 - inFluid) + caps * uFoam, 0.0, 1.05);
 
   /* ---- foam pattern ---- */
   // Long smears run along the wind; a warped fine noise breaks them softly.
@@ -157,7 +157,10 @@ void main() {
   float bub = fbm(vP * 0.8 + smear * 2.0 - uTime * 0.04);
   float pat = mix(0.5, mix(smear, bub, 0.45), 0.25 + 0.75 * far2);
   // A wide ramp: foam thins out as a smear, never as a hard edge.
-  float foam = smoothstep(1.3 - amount, 1.9 - amount, pat + 0.25) * 0.92;
+  float foam = smoothstep(1.3 - amount, 1.9 - amount, pat + 0.25);
+  // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
+  foam = max(foam, smoothstep(0.12, 0.55, dye.r) * (0.45 + 0.55 * dye.g)) * 0.92;
+  amount = max(amount, dye.r);
   // Air under the surface turns the water milky green round the foam.
   float veil = smoothstep(0.25, 1.0, amount);
 
