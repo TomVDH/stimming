@@ -8,7 +8,7 @@ Named Leaky condo by Tom, 2026-11-30; it was Tarp wrap. The id and the folder st
 | Dutch | Lekke flat /ˈlɛkə ˈflɑt/ |
 | Motto | None |
 | Shelf | Lab, tag "Stimming Lab" |
-| Stage | None |
+| Stage | Alpha (Tom, 2026-11-30) |
 | Series | Vistas (Tom, 2026-11-30; was East Van) |
 | Accent | `oklch(0.86 0.1 78)` |
 | Sound | No |

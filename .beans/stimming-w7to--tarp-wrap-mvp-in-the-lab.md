@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T10:15:26Z
+updated_at: 2026-11-30T10:23:34Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -217,3 +217,7 @@ Tom: 'do we have some other names for this toy we can come up with -- lets try a
 
 - [x] Tom: 'cant see logo or intro logo yet'. shared/emblems/tarpwrap.svg from icon A's emblem; toys.json emblem set. The dial menu and the intro both draw it.
 - [x] Tom: 'no automatic crane movement either -- static shot'. The crane rides only with ?dev.
+
+## Alpha (2026-11-30)
+
+- [x] Tom (via the archive chat): 'leaky condo as an alpha'. toys.json stage alpha; the Lab tile carries the Alpha tag. It stays in the Lab, with no number.

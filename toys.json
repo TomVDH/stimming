@@ -4374,7 +4374,7 @@
     "tagNl": null,
     "number": null,
     "series": "vistas",
-    "stage": null,
+    "stage": "alpha",
     "version": null,
     "emblem": "shared/emblems/tarpwrap.svg",
     "accent": "oklch(0.86 0.1 78)",
