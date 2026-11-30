@@ -4,7 +4,7 @@
 | | |
 |---|---|
 | Dutch | None yet (Tom sets it) |
-| Motto | None |
+| Motto | Up the stairs and straight back down. |
 | Shelf | Lab, for now (Tom, 2026-11-30); main shelf number 49 before |
 | Stage | None |
 | Series | None (proposal: `science`) |

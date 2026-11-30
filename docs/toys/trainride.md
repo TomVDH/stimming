@@ -4,7 +4,7 @@
 | | |
 |---|---|
 | Dutch | Treinrit /ˈtrɛinˌrɪt/ |
-| Motto | Nowhere to be, moving anyway |
+| Motto | Watching the world go by is the itinerary. |
 | Shelf | Main, number 41 |
 | Stage | None (Tom, 2026-11-30: no longer beta) |
 | Series | Vistas (`vistas`, Vergezichten) |
