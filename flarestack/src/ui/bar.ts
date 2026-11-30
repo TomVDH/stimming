@@ -4,7 +4,7 @@ import { HOURS } from '../../../shared/daytime.js';
 import { save, TOY } from '../setup.ts';
 import { hour0, setHour } from '../scene/world.ts';
 import type { HourKey } from '../scene/world.ts';
-import { setWeather, WEATHER0 } from '../scene/sea.ts';
+import { setWeather, WEATHER0 } from '../sea/sea.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { wake } from '../loop.ts';

@@ -2,7 +2,7 @@
 import { onQuality, pixelRatio } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
-import { sea, seaU } from './scene/sea.ts';
+import { sea, seaU } from './sea/sea.ts';
 
 // The point of view: bearing in degrees, distance, eye height, look-at height, lens.
 // The Dev sheet (?dev) edits these.

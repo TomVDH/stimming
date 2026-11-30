@@ -3,7 +3,7 @@ import { reduced } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { held, qs, renderer } from './setup.ts';
 import { applyDay, camera, clock, scene } from './scene/world.ts';
-import { stepSea } from './scene/sea.ts';
+import { runSea, stepSea } from './sea/sea.ts';
 import { drift } from './view.ts';
 
 // QA can shorten the sleep with ?sleep=<ms>.
@@ -11,7 +11,7 @@ const SLEEP = +qs.get('sleep')! || 60000;
 let lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
 
 export function draw() {
-  try { applyDay(); } finally { renderer.render(scene, camera); }
+  try { applyDay(); runSea(renderer); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;

@@ -4,7 +4,7 @@ import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene
 import { dayClock, HOURS } from '../../../shared/daytime.js';
 import { qs, saved } from '../setup.ts';
 import { buildRig } from './rig.ts';
-import { sea, seaU } from './sea.ts';
+import { sea, seaU } from '../sea/sea.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);

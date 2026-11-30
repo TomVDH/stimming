@@ -19,6 +19,7 @@
 An oil rig stands in the open sea, seen from near the water. A second rig stands far away for scale.
 The hand operates the close rig. The scene runs on the daytime clock.
 The build is at step 2 of `docs/plans/flarestack.md`: grey blocks, the sea, a plain sky.
+The sea is Buoy Business's FFT ocean, run live (Tom, 2026-11-29: "this is maybe where a cross over ought to happen").
 
 ## Rules
 
@@ -41,7 +42,7 @@ Bar: v2.
 |---|---|
 | Top left (choice) | Hour: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night |
 | Bottom left (actions) | None |
-| Bottom right (slider) | Weather: calm to storm; it sets the sea's swell, chop, wave sets and whitecaps |
+| Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
 | Settings | Quality, Reset |
 | Dev (`?dev`) | Camera bearing, Camera distance, Camera height, Look at height, Lens |
@@ -75,8 +76,7 @@ The camera looks at lit 3D rigs, and the shared GLSL bundles run in three.js 0.1
 | `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `pixelRatio`, `onQuality` |
 | `shared/intro.js` | `intro` |
 | `shared/daytime.js` | `dayClock`, `HOURS` |
-| `shared/water.js` | `WATER` |
-| `shared/weather.js` | `weather` |
+| `shared/water.js` | `WATER` (Fresnel, glint, fine chop) |
 <!-- /gen:shared -->
 
 Local copies of shared code: none.
@@ -93,7 +93,9 @@ Local copies of shared code: none.
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
 | `src/scene/world.ts` | Scene, lights, clock |
-| `src/scene/sea.ts` | The sea's ring mesh, lifted by the swell; its shader; the weather |
+| `src/sea/sea.ts` | The sea's ring mesh and its shader |
+| `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |
+| `src/sea/fft.ts` | The live inverse FFT on the GPU |
 | `src/scene/rig.ts` | One rig as blocks |
 | `src/ui/bar.ts` | Bar spec |
 <!-- /gen:files -->
@@ -102,7 +104,9 @@ Local copies of shared code: none.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Screen | `MeshStandardMaterial`; the sea's `ShaderMaterial` with `WATER`; ACES tone map | Rigs, sea, fog |
+| Waves, 3 cascades | 128 x 128 float target each | `WAVES_FS` | The wave amplitudes at this time |
+| FFT, 14 stages per cascade | Two 128 x 128 float targets, in turn | `STAGE_FS` | Turns amplitudes into shift and height |
+| Scene | Screen | `MeshStandardMaterial`; the sea's `ShaderMaterial`; ACES tone map | Rigs, sea, fog |
 
 ### Uniforms
 
@@ -110,10 +114,12 @@ The sea (`src/scene/sea.ts`):
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
-| `uSwell`, `uChop`, `uSets` | float | Slope gains and wave-set scatter from `weather(k)`; the swell takes the `OCEAN` gain | Weather 0.35 |
+| `uC0`, `uC1`, `uC2` | sampler2D | The cascades: R and G shift, B height | 1300 m, 220 m, 43 m tiles |
+| `uChopK` | float | Sideways shift gain | 0.9 to 1.6 |
+| `uHs` | float | Significant wave height in metres | From the weather |
 | `uKey`, `uKeyDir` | vec3 | The sun or moon in the mirror | `KEY_GAIN` 6 |
 | `uDeep` | vec3 | The water body colour | From the hour |
-| `uFoam`, `uFoamCol` | float, vec3 | Whitecap cover and colour; cover starts at Weather 0.3 | 0 to 1 |
+| `uFoam`, `uFoamCol` | float, vec3 | Whitecap gain and colour; foam shows where the surface folds | 1.3 |
 
 ## Sound
 
@@ -142,6 +148,7 @@ None.
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
 | three.js 0.170.0 | Library | MIT | `CREDITS.md` |
+| Buoy Business (Tom's Havoc project, `lab/ocean/oceanbake.mjs`, `ocean.js`) | Technique: the JONSWAP sea states, the cascades, the fold foam | Tom's own | None needed |
 
 ## Tests and QA
 
@@ -149,6 +156,8 @@ None.
 
 ## Known issues
 
+- Foam has no memory: a whitecap goes when its fold goes. Buoy Business bakes lingering foam.
+- The device must draw to float or half-float targets.
 - The sea mirrors the sky palette's horizon band; the plain sky does not show that band until step 3.
 - No favicon until the toy has a menu icon: the page logs one 404.
 - Phone sizes show the shell's phone block.

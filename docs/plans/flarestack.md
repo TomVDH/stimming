@@ -51,7 +51,8 @@ Also: `toys.json` entry (Lab shape, as `tarpwrap`), `docs/toys/flarestack.md` fr
 
 | Need | Take from |
 |---|---|
-| Sea surface, glints, rain rings, CPU heave | `shared/water.js` (`WATER`, `swellHeight`) |
+| Sea shape | Buoy Business's FFT ocean (Havoc `lab/ocean/oceanbake.mjs`), run live on the GPU: Tom's crossover, 2026-11-29 |
+| Sea mirror, glints, rain rings | `shared/water.js` (`WATER`) |
 | One weather value for sea, rain, fog, cloud | `shared/weather.js` `weather(k)` |
 | Sky by hour, stars, cloud layer, haze | `shared/sky.js` (`skSky`, `skCloudsN`, `skHaze`, `skyAt`) |
 | Silver lining, light shafts at low sun | `shared/clouds.js` (`clPhase`, `clShaftsField`, `clShaftGate`) |
@@ -69,7 +70,7 @@ Also: `toys.json` entry (Lab shape, as `tarpwrap`), `docs/toys/flarestack.md` fr
 ## Steps (Tom judges each one)
 
 1. **Scaffold.** Page, shell, bar, camera, Dev POV rows, grey block rigs, hour presets wired to `dayClock`. No look yet.
-2. **Sea.** `back.ts` with `WATER`, lit by `dayAt`. Weather slider drives swell and chop.
+2. **Sea.** A live FFT ocean after Buoy Business, lit by `dayAt`. The Weather slider sets the sea state.
 3. **Sky.** Hour palette, cloud deck and scud; the deck thickens with weather.
 4. **Close rig.** Legs, deck, derrick, crane, helideck, flare boom, quarters. Real materials: wet steel, rust, paint.
 5. **Far rig and air.** Small on the horizon, heaving haze and fog banks give the distance.
