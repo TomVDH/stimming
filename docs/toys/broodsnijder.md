@@ -141,6 +141,13 @@ Tom, 2026-11-29: "we want more latent and contnuous dramatic movement in the cam
 A bread with `move` in `BREADS` never holds a cut shot still: the push toward the subject goes on past the drift, the eye circles the subject and sways as a held camera does, the frame rolls slowly, and the lens creeps in.
 The fly takes get three times the amount. A freeze frame stops all of it.
 
+### The crumb tray
+
+Tom, 2026-11-29: "allow us to open the bread machine tray -- out of it come all sort of crumbs (look at chladni plate sand shader)".
+The drawer in the front of the cabinet slides out. In it lies a lumpy bed of grains from every bread: cream crumb, golden and dark crust, rye, seeds, pink icing, basalt, a few embers that glow, and sprinkles of any colour.
+The grains take the look of the Chladni plate's sand: tiny round points, a few tones with a brightness spread, lit by the lamp, each with one facet that can catch it. The shader is a local port in `tray.js`, as a three.js points material; the Chladni toy's own code is not shared.
+The loaf now waits front right, so the drawer is clear to tap.
+
 ### The film finish
 
 Every cut shot plays as film. The wide shot stays a plain render.
@@ -193,7 +200,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Slot | Holds |
 |---|---|
 | Top left (choice) | Bread, each with its cut in the label (Tom: "allow me to see the cut type that comes per bread"): Tin loaf · Slash, Stone rye · Slabs, Baguette · Katana, Lava loaf · Eruption, Quiet loaf · Stare, Party loaf · Wave (keys 1 to 6). It sets a fresh loaf of that kind, so it picks the cut. Tom: "allow me a control to select between all the cuts we have". |
-| Bottom left (actions) | Next (Space): does the next step of the loop |
+| Bottom left (actions) | Next (Space): does the next step of the loop. Tray (T): opens or shuts the crumb drawer. |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
 | Settings | Camera cuts (stored), Quality, Reset |
@@ -203,6 +210,7 @@ Bar: v3 over v2, from one `bar` spec.
 |---|---|
 | Drag the loaf | Moves it. A release near the cradle lays it in; elsewhere it goes back. |
 | Drag the lever | A pull down the screen drives the lever, so a camera cut cannot break the drag. The cut is the lowest point the lever reached. A free lever springs back. |
+| Tap the crumb drawer | Slides it out or in. Each opening throws about 500 crumbs over its front; they come to rest on the counter until Reset. |
 | Tap the slices | Bags them: the fan closes, the loaf slides into the bag, the clip snaps on, the bag leaves. A new bag and a fresh loaf arrive. |
 | Keys | Space: the next step. |
 | Move the pointer | The eyes of the quiet loaf follow it |
@@ -235,10 +243,11 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 115 | The page |
-| `main.js` | 1301 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
-| `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
+| `index.html` | 116 | The page |
+| `main.js` | 1335 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 162 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
+| `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 

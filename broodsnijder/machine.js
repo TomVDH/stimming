@@ -53,11 +53,8 @@ export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
   }
   // A bright band runs round the waist.
   part(new RoundedBoxGeometry(1.068, 0.014, 1.008, 2, 0.006), bright, 0, TOP - 0.05, 0);
-  // The crumb drawer: a steel face, a dark gap round it, a bar handle.
-  part(box(0.56, 0.12, 0.004), pit, -0.14, 0.05 + H * 0.46, 0.4995);
-  part(new RoundedBoxGeometry(0.54, 0.1, 0.014, 2, 0.005), steel, -0.14, 0.05 + H * 0.46, 0.503);
-  alongX(part(cyl(0.008, 0.2, 12), bright, -0.14, 0.05 + H * 0.46, 0.532));
-  for (const sx of [-1, 1]) alongZ(part(cyl(0.006, 0.026, 10), bright, -0.14 + sx * 0.09, 0.05 + H * 0.46, 0.52));
+  // The mouth of the crumb drawer: a dark opening. The drawer is in tray.js.
+  part(box(0.56, 0.12, 0.002), pit, -0.14, 0.05 + H * 0.46, 0.5008);
   // Two push buttons in steel collars, and a blank brass plate.
   for (const [x, mat] of [[0.3, lamp(0.62, 0.17, 150)], [0.39, lamp(0.5, 0.19, 27)]]) {
     alongZ(part(cyl(0.03, 0.012, 24), bright, x, 0.05 + H * 0.6, 0.503));
@@ -176,5 +173,5 @@ export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
   }
   part(box(0.03, 0.03, 0.34), enamel, -0.53 - run, TOP - 0.028, BAG_Z);
 
-  return { group: m, bankA, bankB, pusher, lever, knobHit, link, pivot: PIVOT, bladeMat: blade };
+  return { group: m, steel, bright, drawerY: 0.05 + H * 0.46, bankA, bankB, pusher, lever, knobHit, link, pivot: PIVOT, bladeMat: blade };
 }

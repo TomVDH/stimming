@@ -8,6 +8,7 @@ import { makeLoaf, SLICES, T, LOAF_H } from './loaf.js';
 import { buildMachine } from './machine.js';
 import { makeBag } from './bag.js';
 import { makeFilm, FPS } from './film.js';
+import { makeTray } from './tray.js';
 mark('libs');
 
 const ID = 'broodsnijder';
@@ -24,7 +25,8 @@ const inn = v => v * v * v;
 /* ---------- layout ---------- */
 // The top of the body: the cradle, the chute and the bag shelf.
 const TOP = 0.34;
-const REST = new THREE.Vector3(-0.05, 0, 0.98);
+// The loaf waits front right, clear of the crumb drawer.
+const REST = new THREE.Vector3(0.62, 0, 1.0);
 // The loaf centre travels this far through the blades.
 const Z0 = -0.22, TRAVEL = 0.44;
 const BAG_X = -0.98, BAG_Z = 0.25;
@@ -33,7 +35,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -114,7 +116,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
     ],
     onPick: v => pickBread(v),
   },
-  actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }],
+  actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }, { verb: 'tray', label: 'Tray', key: 't', onPress: () => toggleTray() }],
   settings: [{ id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
   quality: true,
   reset: () => reset(),
@@ -137,7 +139,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -203,6 +205,10 @@ function build() {
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
+  // The crumb tray: the drawer in the front of the cabinet.
+  tray = makeTray({ col, y: machine.drawerY, steel: machine.steel, bright: machine.bright });
+  machine.group.add(tray.group);
+  scene.add(tray.spill);
 
   loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party') };
   addEyes(loaves.eye);
@@ -294,7 +300,7 @@ function streakTexture() {
 // The void hides the machine, the counter, the bag and the crumbs.
 function setVoid(on) {
   if (!machine) return;
-  for (const o of [machine.group, counter, bag, crumbs.im, sparks.im]) o.visible = !on;
+  for (const o of [machine.group, counter, bag, crumbs.im, sparks.im, tray.spill]) o.visible = !on;
 }
 
 /* ---------- camera ---------- */
@@ -564,6 +570,7 @@ function jam() {
 }
 
 /* ---------- pose ---------- */
+const SIZE2 = new THREE.Vector2();
 // The cut that parts the loaf in two lies before this slice.
 const MID = 7;
 // The loaf centre for travel p. Its back stays on the pusher, whatever its depth.
@@ -663,7 +670,11 @@ function place() {
     seam.material.opacity = o;
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
+  // The drawer slides out toward the front.
+  tray.group.position.z = 0.503 + 0.33 * S.tray;
   setCam();
+  // A grain keeps its true size at any lens.
+  tray.uniforms.uScale.value = renderer.getDrawingBufferSize(SIZE2).y / (2 * Math.tan(camera.fov * Math.PI / 360));
   poseEyes();
   clip.scale.setScalar(Math.max(0.0001, S.clip));
   clip.visible = S.clip > 0.001;
@@ -717,6 +728,7 @@ function step(dt) {
   stepSparks((cam.shot === 'wide' ? dt : dt * 0.45) * slow);
   // The stare-down clock runs while the lever comes down toward the loaf.
   if (S.mode === 'loaded' && (grab.lever || S.auto) && S.a > 0.04 && S.p < BREAD.cutsAt[0]) S.stareT += dt; else if (S.a < 0.02) S.stareT = 0;
+  tray.step(dt);
   // The streaks rush past in a fly take.
   if (backdrop.visible) backdrop.material.map.offset.x -= dt * 3.2;
   if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
@@ -739,7 +751,7 @@ function step(dt) {
     lively = true;
   }
   if (cam.shot !== 'wide' && (cam.t < DRIFT || BREAD.move)) lively = true;
-  return lively || S.buzz > 0 || crumbs.air > 0 || sparks.live > 0 || S.kick || !!grab.kind;
+  return lively || tray.live() > 0 || S.buzz > 0 || crumbs.air > 0 || sparks.live > 0 || S.kick || !!grab.kind;
 }
 
 async function fanOut() {
@@ -1107,6 +1119,19 @@ async function autoPull() {
   S.auto = false;
   wake();
 }
+// The tray: a tap slides the drawer out or in. Each opening throws crumbs over its front.
+let trayEpoch = 0;
+async function toggleTray() {
+  if (!started || S.take) return;
+  const id = ++trayEpoch, from = S.tray, to = S.trayOpen ? 0 : 1;
+  S.trayOpen = !S.trayOpen;
+  // The drawer jerks open, and the crumbs fly as it stops.
+  await tween(to ? 0.32 : 0.4, k => { if (id === trayEpoch) S.tray = from + (to - from) * k; }, to ? out : io);
+  if (id !== trayEpoch || !to) return;
+  S.jolt = Math.max(S.jolt, 0.35);
+  tray.burst(frozen ? 120 : 520);
+  wake();
+}
 // The Bread control: a fresh loaf of the picked kind, at rest.
 function pickBread(id) {
   const at = ORDER.indexOf(id);
@@ -1129,10 +1154,11 @@ function next() {
   wake();
 }
 function reset() {
-  epoch++;
+  epoch++; trayEpoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false });
+  tray.clear();
   hideCard();
   setVoid(false);
   loaf.group.rotation.set(0, 0, 0);
@@ -1157,7 +1183,12 @@ function cast(e) {
 function pick(e) {
   cast(e);
   if (ray.intersectObject(knobHit, false).length) return 'lever';
-  if (S.loafOn && ray.intersectObject(loaf.group, true).length) return S.mode === 'rest' ? 'loaf' : S.mode === 'fanned' ? 'tap' : '';
+  // The loaf comes first: at rest it sits in front of the drawer.
+  if (S.loafOn && ray.intersectObject(loaf.group, true).length) {
+    const kind = S.mode === 'rest' ? 'loaf' : S.mode === 'fanned' ? 'tap' : '';
+    if (kind) return kind;
+  }
+  if (ray.intersectObject(tray.hit, false).length || (S.tray > 0.5 && ray.intersectObject(tray.hitBed, false).length)) return 'tray';
   return '';
 }
 let lastMove = null;
@@ -1165,7 +1196,7 @@ function hover(e = lastMove) {
   if (!camera || !e || grab.kind) return;
   const k = pick(e);
   stage.classList.toggle('grab', k === 'loaf' || k === 'lever');
-  stage.classList.toggle('tap', k === 'tap');
+  stage.classList.toggle('tap', k === 'tap' || k === 'tray');
 }
 function endGrab() {
   grab.kind = ''; grab.lever = false; grab.id = -1;
@@ -1225,6 +1256,7 @@ function release(e, cancel) {
     if (!cancel && moved && nearCradle()) layIn();
     else if (moved) goHome();
   } else if (k === 'tap' && !cancel && !moved) bagIt();
+  else if (k === 'tray' && !cancel && !moved) toggleTray();
   if (e) hover(e);
   wake();
 }

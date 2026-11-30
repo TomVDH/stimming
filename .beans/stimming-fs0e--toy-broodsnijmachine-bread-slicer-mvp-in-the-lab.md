@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T06:49:36Z
+updated_at: 2026-11-30T06:58:27Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -85,3 +85,7 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] Tin loaf shots: restless, continuous camera (Tom: "more latent and continuous dramatic movement in the camera for the anime cut")
 
 - [x] Fly-in reworked to Tom's sequence: loaf along the lines, spin, launch to the sky, twinkle, blades wake, second twinkle, fly into place
+
+- [x] The crumb tray opens: a bed of mixed crumbs in the Chladni sand look, a spill onto the counter (Tom: "allow us to open the bread machine tray")
+- [x] Fly-in comes from behind the machine (Tom)
+- [x] Bread control names each cut (Tom)
