@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:28:25Z
-updated_at: 2026-11-30T09:34:20Z
+updated_at: 2026-11-30T09:41:39Z
 ---
 
 Tom, 2026-11-30: 'ICON TIME PLS', after my offer to put Flare stack on the Lab shelf with icon round 3, A. A menu change: the Lab tile in index.html and the live icon in the menu script, from icons/spike-flarestack-3.html (A).
@@ -22,3 +22,6 @@ Tom, 2026-11-30: 'ICON TIME PLS', after my offer to put Flare stack on the Lab s
 - Favicon not made: tools/favicons.mjs launches a browser.
 
 - Tom, 2026-11-30: 'Yes, fix it'. The title letters get a ninth rest pose and a ninth move (a low hop for the last s), so the menu script runs to its end again. Checked on ?all and ?lab: the console is clean and the main shelf draws. The Lab is behind its password, so the Flare stack tile was not seen.
+
+- Tom, 2026-11-30: 'A for R4 yes -- and make ncier pls'. The Lab tile now carries round 4, A, refined: a brighter body, a truss derrick, a helideck, a wave behind the legs, the flare's light on the water. The menu script parses and ?all runs with a clean console; the Lab is behind its password, so the tile was not seen on the menu.
+- Tom: 'part of the vistas rupric this one'. toys.json: Flare stack's series is vistas.

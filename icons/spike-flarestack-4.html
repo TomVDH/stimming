@@ -94,7 +94,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   };
 
   // The toy's tokens: sea-blue steel, a hot flare, a dark wave.
-  const BODY = [[0, 'oklch(0.8 0.12 222)'], [0.55, 'oklch(0.55 0.14 242)'], [1, 'oklch(0.38 0.12 254)']];
+  const BODY = [[0, 'oklch(0.84 0.11 218)'], [0.5, 'oklch(0.63 0.15 238)'], [1, 'oklch(0.47 0.14 250)']];
   const FLAME = [[0, 'oklch(0.97 0.12 100)'], [0.45, 'oklch(0.85 0.18 78)'], [1, 'oklch(0.64 0.22 42)']];
   const WAVE = [[0, 'oklch(0.5 0.09 215)'], [1, 'oklch(0.2 0.06 240)']];
 
@@ -103,9 +103,13 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
     'M28 84H44V112Q36 116 28 112Z', 'M72 84H88V112Q80 116 72 112Z',
     'M12 72Q12 66 18 66H98Q104 66 104 72V82Q104 88 98 88H18Q12 88 12 82Z',
     'M16 68V50Q16 46 20 46H34Q38 46 38 50V68Z',
+    // The helideck hangs over the side.
+    'M3 45Q3 41.5 6.5 41.5H25V47.5H6.5Q3 47.5 3 45Z',
     'M42 68L51 20Q51.5 17 54.5 17H59.5Q62.5 17 63 20L72 68Z',
-    'M100.2 74.7L121.2 42.7L112.8 37.3L91.8 69.3Z',
+    'M101.1 75.2L122.1 43.2L112 36.6L91 68.6Z',
   ];
+  // Two openings make the derrick a truss; a dark band is the quarters' windows.
+  const HOLES = 'M50.9 61L51.9 55.5H62.1L63.1 61ZM52.7 51L54.2 43H59.8L61.3 51ZM54.9 39L55.9 33.5H58.1L59.1 39ZM20 53H34V58H20Z';
   // The flame, drawn round its base at the boom's tip; the wind lays it over the rig.
   const TIP = [117, 39], FS = 1.9, WIND = -32;
   const FIRE = 'M0 3C-10 3 -11 -9 -5 -17C-4 -12 0 -12 -1 -25C8 -17 11 -7 7 0C5 3 2 3 0 3Z';
@@ -113,25 +117,29 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   // The sea: one wave with a crest, in front of the legs.
   const SEA = 'M0 108C16 97 32 99 47 106S77 115 93 104C103 97 116 97 128 104V126H0Z';
   const CREST = 'M0 108C16 97 32 99 47 106S77 115 93 104C103 97 116 97 128 104';
+  // A second wave stands behind the legs, for depth.
+  const BACK = 'M0 101C14 94 30 104 48 99S80 90 98 98S118 104 128 98V126H0Z';
   // Gradients in the art's own units, so every part shades as one body.
   const abs = (id, stops, x1, y1, x2, y2) => lg(id, stops, `gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`);
   const rigArt = u => `<defs>${abs(`${u}body`, BODY, 0, 14, 0, 116)}${abs(`${u}edge`, [[0, '#fff', 0.7], [0.55, '#fff', 0]], 10, 14, 110, 110)}
       ${rg(`${u}shine`, [[0, '#fff', 0.26], [1, '#fff', 0]], 'gradientUnits="userSpaceOnUse" cx="38" cy="34" r="74"')}
-      ${rg(`${u}warm`, [[0, 'oklch(0.82 0.19 62)', 0.5], [0.45, 'oklch(0.7 0.2 48)', 0.18], [1, 'oklch(0.7 0.2 48)', 0]], `gradientUnits="userSpaceOnUse" cx="${TIP[0] - 6}" cy="${TIP[1] - 4}" r="58"`)}
+      ${rg(`${u}warm`, [[0, 'oklch(0.86 0.17 70)', 0.42], [0.45, 'oklch(0.72 0.2 50)', 0.14], [1, 'oklch(0.7 0.2 48)', 0]], `gradientUnits="userSpaceOnUse" cx="${TIP[0] - 6}" cy="${TIP[1] - 4}" r="58"`)}
       ${lg(`${u}flame`, FLAME, 'x1="0" y1="1" x2="0" y2="0"')}${rg(`${u}halo`, [[0, 'oklch(0.85 0.19 70)', 0.8], [1, 'oklch(0.7 0.2 50)', 0]])}
       ${abs(`${u}sea`, WAVE, 0, 98, 0, 126)}</defs>
+    <path d="${BACK}" fill="oklch(0.3 0.07 232)"/>
     <g transform="translate(-2 9) skewY(-5)">
-      ${PARTS.map(d => `<path d="${d}" fill="none" stroke="url(#${u}edge)" stroke-width="3.4" stroke-linejoin="round"/>`).join('')}
+      ${PARTS.map(d => `<path d="${d}" fill="none" stroke="url(#${u}edge)" stroke-width="3" stroke-linejoin="round"/>`).join('')}
       ${PARTS.map(d => `<path d="${d}" fill="url(#${u}body)"/>`).join('')}
       ${PARTS.map(d => `<path d="${d}" fill="url(#${u}shine)"/>`).join('')}
       ${PARTS.map(d => `<path d="${d}" fill="url(#${u}warm)"/>`).join('')}
-      <path d="M52.5 60L57 32L61.5 60Z" fill="oklch(0.2 0.05 252)"/>
-      <path d="M20 53H34V58H20Z" fill="oklch(0.2 0.05 252)"/>
+      <path d="${HOLES}" fill="oklch(0.22 0.06 252)"/>
+      <path d="M19 69.5H97" stroke="#fff" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round" fill="none"/>
       <g class="fl" transform="translate(${TIP[0]} ${TIP[1]}) rotate(${WIND})"><circle r="${f(20 * FS)}" cy="${f(-11 * FS)}" fill="url(#${u}halo)"/>
         <g transform="scale(${FS})"><path d="${FIRE}" fill="url(#${u}flame)"/><path d="${CORE}" fill="oklch(0.98 0.08 100)"/></g></g>
     </g>
     <g class="sea"><path d="${SEA}" fill="url(#${u}sea)"/><path d="${SEA}" fill="url(#${u}shine)" opacity="0.5"/>
-      <path d="${CREST}" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/></g>`;
+      <ellipse cx="103" cy="110" rx="17" ry="3.2" fill="oklch(0.84 0.17 70)" opacity="0.5"/>
+      <path d="${CREST}" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"/></g>`;
   // The pointer comes near: the flare roars and the wave rolls under the rig.
   // The pointer's side turns the flame, as a change of wind.
   const burn = svg => {
@@ -161,7 +169,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   };
   // The white shapes of the emblem: the rig and the flame in white, the wave in grey.
   const emb = () => `<g transform="translate(-2 9) skewY(-5)">${PARTS.map(d => `<path d="${d}" fill="#fff"/>`).join('')}
-    <path d="M52.5 60L57 32L61.5 60Z" fill="#000"/>
+    <path d="${HOLES}" fill="#000"/>
     <g transform="translate(${TIP[0]} ${TIP[1]}) rotate(${WIND}) scale(${FS})"><path d="${FIRE}" fill="#fff"/></g></g>
     <path d="${SEA}" fill="#8a8a8a"/>`;
 
@@ -184,7 +192,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   // The rig as one solid shape, with its flare, on a wave.
   DIRS.push({
     l: 'A', name: 'Shaded object',
-    box: [0, -4, 128, 130],
+    box: [-2, -4, 132, 130],
     idea: 'One solid shape: legs, deck, quarters, derrick and flare boom shade as a single body of sea-blue steel, a little askew. A large flare streams off the boom in the wind and warms the steel next to it. One wave with a white crest crosses the legs. The pointer comes near: the flare roars and the wave rolls; its side turns the flame.',
     art(svg, u) {
       svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 3)}</defs>${rigArt(u)}`;
@@ -204,7 +212,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   // The rig, scaled about the middle of its feet, stands in the middle of the top.
   const GT = `translate(64 ${CY + 2}) scale(${GS}) translate(-58 -120)`;
   // The block carries the sea, so the rig comes without its own wave.
-  const noSea = m => m.replace(/<g class="sea">[\s\S]*?<\/g>/, '<g class="sea"></g>').replace(/<path d="M0 108[^>]*\/>/g, '');
+  const noSea = m => m.replace(/<g class="sea">[\s\S]*?<\/g>/, '<g class="sea"></g>').replace(/<path d="M0 10[18][^>]*\/>/g, '');
   DIRS.push({
     l: 'D', name: 'Isometric block',
     box: [14, 6, 104, 124],
