@@ -17,9 +17,10 @@ import { devPanel } from './devpanel.js';
 
 /* ---------- controls ---------- */
 let ready = false;
-const tune = { thr: 0.5, motion: 'fast', len: 5, r0: 0.4, spread: 0.04, feather: 0.5, bright: 1, dia: 1, turb: 1, speed: 1, board: 'lines',
+// Defaults hold the look Tom approved on 2026-11-30.
+const tune = { thr: 1, motion: 'fast', len: 3.8, r0: 0.8, spread: 0, feather: 0.45, bright: 1, dia: 5, turb: 0.5, speed: 3, board: 'sky',
   bend: 1, flicker: 1, showHeat: false,
-  soot: true, res: 'med', sAmount: 1, sDark: 1, sLife: 1, sSpeed: 1, sLit: 1, drawn: false };
+  soot: true, res: 'high', sAmount: 2.45, sDark: 1, sLife: 1.5, sSpeed: 1, sLit: 1, drawn: false };
 // Motion presets: noise size (per metre), speed and strength.
 const MOTIONS = { fast: [3.5, 2.0, 1.0], slow: [1.0, 0.45, 1.3], steady: [1.5, 0.3, 0.2] };
 const slider = (id, group, label, min, max, step) => ({
@@ -43,7 +44,7 @@ const ROWS = [
   slider('flicker', 'Heat', 'Flicker', 0, 3, 0.05),
   { type: 'toggle', id: 'showHeat', group: 'Heat', label: 'Show heat', value: false, onToggle: v => { tune.showHeat = v; apply(); } },
   { type: 'toggle', id: 'soot', group: 'Soot', label: 'Soot', value: true, onToggle: v => { tune.soot = v; apply(); } },
-  { type: 'choice', id: 'res', group: 'Soot', label: 'Resolution', value: 'med', options: [
+  { type: 'choice', id: 'res', group: 'Soot', label: 'Resolution', value: 'high', options: [
     { value: 'low', label: 'Low' }, { value: 'med', label: 'Medium' }, { value: 'high', label: 'High' },
   ], onPick: async v => { tune.res = v; if (!ready) return; await buildSoot(v); apply(); } },
   slider('sAmount', 'Soot', 'Amount', 0, 3, 0.05),
@@ -51,7 +52,7 @@ const ROWS = [
   slider('sLife', 'Soot', 'Lifetime', 0.2, 4, 0.05),
   slider('sSpeed', 'Soot', 'Speed', 0.2, 2, 0.05),
   slider('sLit', 'Soot', 'Light', 0, 3, 0.05),
-  { type: 'choice', id: 'board', group: 'Board', label: 'Backdrop', value: 'lines', options: [
+  { type: 'choice', id: 'board', group: 'Board', label: 'Backdrop', value: 'sky', options: [
     { value: 'lines', label: 'Lines' }, { value: 'dark', label: 'Dark' }, { value: 'sky', label: 'Sky' },
   ], onPick: v => { tune.board = v; apply(); } },
 ];
