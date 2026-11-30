@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T07:43:19Z
+updated_at: 2026-11-30T07:52:22Z
 parent: stimming-w7to
 ---
 
@@ -33,3 +33,13 @@ Tom: "we need to wrap up the scene for now -- this is for now a shader expansion
 - The camera rails he asked for landed in `main.js` (commit 5198d0eb, bean stimming-w7to), so he can now test the skyline.
 - Open: no crane swings in the far city; near mid-rise cards are flat; low-rises and vehicles are not in the city.
 - NEXT: Tom judges the skyline with the rails at Distance near 1, then says what to change.
+
+## 3D city on a street grid, 2026-11-30
+
+Tom, by way of the Tarp wrap session: "ok lets instance all buildings in three d on the current skyline -- we want to have a system for a grid based road network that can slot in the interstices of the building".
+
+- [x] Merger and city shader (`tarpwrap/protos.js`)
+- [x] Street grid system (`tarpwrap/roads.js`)
+- [x] `city.js` on lots and roads; the cards are gone; makeCity contract kept
+- [ ] Tom's verdict on the 3D city and the roads
+- Open: nothing moves in the far city; vehicles are not on the roads; the frame cost is not measured on a slow machine.
