@@ -17,7 +17,7 @@ initPage({ id: 'cauldron' });
 
 try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement);
-  view.scene.add(createRoom(view.scene), createPot(), createSoup());
+  view.scene.add(createRoom(view.scene), createPot());
   const fire = createFire(view.renderer);
   view.scene.add(fire.mesh);
   const fireLight = view.scene.getObjectByName('fireLight') as import('three/webgpu').PointLight;
@@ -30,6 +30,8 @@ try {
   await ripples.compile();
   dye.fill();
   ripples.clear();
+  const soup = createSoup(dye, ripples);
+  view.scene.add(soup.mesh);
   // The soup each frame: the hand stirs, the flow moves, the colour and the waves follow.
   const imps: Imp[] = [];
   let level = 0, time = 0;
@@ -43,6 +45,7 @@ try {
     const stir = Math.min(1, Math.abs(fluid.omega) * 0.35 + (input.stirring ? 0.4 : 0));
     dye.step(dt, time, { conv: reduced() ? 0 : heat, stir, relax: 0, mean: tint.mean(), lumps: tint.take(16), fluid });
     ripples.step(dt, time, reduced() ? 0 : heat, imps, dye.dye());
+    soup.update(level, fluid.omega, fire.light().r);
   });
   await view.start();
 } catch (err) {

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T01:58:11Z
-updated_at: 2026-11-30T02:54:41Z
+updated_at: 2026-11-30T03:13:45Z
 ---
 
 Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (Tom approved 2026-11-29): it no longer loads on Windows, and Tom wants it scalable, modular and on every platform.
@@ -22,3 +22,11 @@ Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (
 
 ## Plan 1 review (2026-11-29)
 Fresh review: two Important fixed (the solver compiles before the first frame; a failed start shows a message). Deferred minors: fire fog off, one lamp direction, resize flash and DPR watch, If for the smoke taps, one step constant, probe() disposal, dispose on pagehide, a warning on the frame-clock cast.
+
+## Plan 2 progress (2026-11-29)
+- [x] Tint queue, flow, drain (tested)
+- [x] Dye field and ripples on the GPU (probed on WebGPU and WebGL2)
+- [x] Stand-in input: drag stirs, click splashes (Shift fat, Alt glitter)
+- [ ] Surface and core look (built; waiting for Tom)
+- [ ] Films: fat, glitter, skin
+- [ ] Drain wired; docs; review
