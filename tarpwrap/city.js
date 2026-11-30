@@ -8,6 +8,7 @@ import { makeGiant, GIANTS } from './giants.js';
 import { makeLowrise, LOWRISES } from './lowrises.js';
 import { makeWorks, WORKS } from './works.js';
 import { makeVehicle, STREET, TRUCKS } from './vehicles.js';
+import { makeAtmos } from './atmos.js';
 import { builder, cityMaterial, lodOf, WALL } from './protos.js';
 import { makeGrid, drawRoads, GRID_YAW } from './roads.js';
 
@@ -89,14 +90,17 @@ export function makeCity(U, keep) {
   for (const c of grid.blocks('near')) if (Math.hypot(c.u - 322, c.v + 72) > 95 && r() < 0.7) stand('near', c, pick('near'), 1, 1);
 
   /* ---------- the ground: streets, lamps, plain blocks ---------- */
-  const ground = builder();
+  const ground = builder(), bare = [], roofs = [];
   let count = drawRoads(grid, ground);
   // A free block may hold a plain building with lit windows.
   for (const [d, chance, low, high] of [['mid', 0.45, 12, 52], ['tower', 0.55, 20, 90], ['down', 0.55, 30, 170], ['giant', 0.3, 40, 260]]) for (const c of grid.blocks(d)) {
-    if (!c.free || r() > chance) continue;
+    if (!c.free) continue;
+    // A block that stays bare may take a prop that stands on the ground.
+    if (r() > chance) { bare.push([c, d]); continue; }
     const [x, z] = grid.xz(c.u, c.v), lot = c.cell - c.road, w = lot * (0.45 + r() * 0.4), dp = lot * (0.45 + r() * 0.4), tall = low + r() * r() * (high - low);
     M.compose(P.set(x, tall / 2, z), Q.setFromAxisAngle(UP, GRID_YAW), S.set(w, tall, dp));
     ground.box(M, [20, Math.floor(r() * 255), 0], WALL);
+    roofs.push([x, tall, z, d]);
     count++;
   }
   const base = ground.finish(keep), streets = new Mesh(base.geometry, mat);
@@ -172,6 +176,37 @@ export function makeCity(U, keep) {
   }
   count += cars;
 
+  /* ---------- the props for the air ---------- */
+  // Beams, strobes, flames and steam: on bare blocks and on plain roofs.
+  // A far prop is built bigger, so its light still reads.
+  const SIZE = { mid: 1.6, tower: 3, down: 5, giant: 8 }, props = [];
+  const prop = (kind, x, y, z, d) => {
+    const a = makeAtmos(keep, { kind, seed: props.length + 3 }, u), b = builder(), g = new Group();
+    // The still body folds into the city's own shader; the live part stays whole.
+    b.model(a.body, lodOf('mid', 1));
+    const body = new Mesh(b.finish(keep).geometry, mat);
+    body.frustumCulled = false;
+    a.live.traverse(o => { if (o.material) o.material.fog = false; });
+    g.add(body, a.live);
+    g.position.set(x, y, z);
+    g.rotation.y = GRID_YAW + r() * 6.283;
+    g.scale.setScalar(SIZE[d]);
+    group.add(g);
+    props.push(a);
+    count++;
+  };
+  const take = (list, ok) => { for (let n = 0; n < 60; n++) { const i = Math.floor(r() * list.length); if (list[i] && ok(list[i])) return list.splice(i, 1)[0]; } return null; };
+  // On the ground, three of each; the big beams stand in the middle distance.
+  for (const kind of ['searchlights', 'beacon', 'flare', 'floodtower', 'steam', 'welders', 'balloon', 'runway']) for (let n = 0; n < 3; n++) {
+    const far = kind === 'welders' || kind === 'runway' || kind === 'floodtower' ? 'mid' : n ? 'tower' : 'mid', hit = take(bare, ([, d]) => d === far);
+    if (hit) { const [x, z] = grid.xz(hit[0].u, hit[0].v); prop(kind, x, 0.2, z, hit[1]); }
+  }
+  // On plain roofs, three of each.
+  for (const kind of ['skylaser', 'strobes', 'helipad', 'screen']) for (let n = 0; n < 3; n++) {
+    const hit = take(roofs, ([, , , d]) => d === (n ? 'tower' : 'down'));
+    if (hit) prop(kind, hit[0], hit[1], hit[2], hit[3]);
+  }
+
   /* ---------- the front row ---------- */
   // Full models in their own materials, lit by the scene like the hero block.
   const front = new Group(), slew = [];
@@ -192,6 +227,6 @@ export function makeCity(U, keep) {
   // A parked crane slews free: slow, wide, with a small second sway.
   const swing = t => slew.forEach((top, i) => { top.rotation.y = 0.95 * Math.sin(t * 0.09 + i * 2.1) + 0.14 * Math.sin(t * 0.23 + 1 + i); });
   swing(0);
-  // The page's clock drives the traffic and the front cranes.
-  return { group, u, update(t) { u.uT.value = t; hold(); swing(t); }, get count() { return count; }, get tris() { return tris; }, lods, cars };
+  // The page's clock drives the traffic, the props and the front cranes.
+  return { group, u, update(t) { u.uT.value = t; hold(); swing(t); for (const a of props) a.update(t); }, get count() { return count; }, get tris() { return tris; }, lods, cars };
 }

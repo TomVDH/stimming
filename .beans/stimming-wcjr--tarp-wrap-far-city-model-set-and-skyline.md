@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T08:21:30Z
+updated_at: 2026-11-30T08:27:06Z
 parent: stimming-w7to
 ---
 
@@ -54,3 +54,8 @@ Tom, by way of the Tarp wrap session: "ok lets instance all buildings in three d
 
 - [x] Front row (Tom, 2026-11-30: "can we have a couple of buildings the detail level of the buildings up front to accompany the street so we can do an epic and cinematic pan up?"): Slab tower, Roof extension, Steel frame as full models beside the hero block; their cranes swing
 - [ ] Tom's verdict on the front row
+
+- [x] Twelve props for the air (Tom, 2026-11-30: "can we also get atmospheric props in the procedurals? skylights -- sky lasers -- emitters etc ... we want at least 10"): `tarpwrap/atmos.js`, an Atmos kind on the bench, 36 placed in the city
+- [ ] Tom's verdict on the props
+- Tom, 2026-11-30: "this is the final step for tonight before we commit to our proof of concept; this entire thing will be expanded later".
+- Tom asked why the sky is black. His stored Sky dial is 0 (main.js owns the sky); the city's cloud fade dissolves tower tops into that black.

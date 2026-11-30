@@ -54,6 +54,7 @@ import { makeLowrise, LOWRISES } from './lowrises.js';
 import { makeWorks, WORKS } from './works.js';
 import { makeVehicle, STREET, TRUCKS, PLANT } from './vehicles.js';
 import { builder, cityMaterial, lodOf } from './protos.js';
+import { makeAtmos, ATMOS } from './atmos.js';
 import { makeRig, RIGS } from './rigs.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -66,7 +67,7 @@ const camera = new PerspectiveCamera(32, 1, 1, 30000);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.maxDistance = 12000;
-// Six kinds of building, fifteen of each; three kinds of vehicle, ten of each.
+// Six kinds of building, fifteen of each; three kinds of vehicle, ten of each; twelve props for the air.
 const MODELS = {
   crane: { label: 'Cranes', cls: 'tower', make: makeRig, variants: { ...CRANES, ...RIGS } },
   tower: { label: 'Towers', cls: 'tower', make: makeTower, variants: TOWERS, cranes: true },
@@ -80,6 +81,8 @@ const MODELS = {
   street: { label: 'Street', cls: 'near', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'street' }, ...STREET }, high: true, close: true },
   trucks: { label: 'Trucks', cls: 'near', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'trucks' }, ...TRUCKS }, high: true, close: true },
   plant: { label: 'Plant', cls: 'near', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'plant' }, ...PLANT }, high: true, close: true },
+  // A prop for the air is live: the bench shows it whole, and runs its clock.
+  atmos: { label: 'Atmos', cls: 'mid', make: (k, o) => makeAtmos(k, o, BU), variants: ATMOS, live: true },
 };
 // The Kind row shows how many variants each kind has.
 for (const [k, m] of Object.entries(MODELS)) {
@@ -117,7 +120,7 @@ function build() {
   const n = m.cranes && state.cranes !== 'auto' ? { cranes: Number(state.cranes) } : {};
   model = m.make(keep, { ...v, ...n, paint: parseInt(state.paint, 16) });
   let lodNote = '';
-  if (state.lod !== 'full') {
+  if (state.lod !== 'full' && !m.live) {
     // Fold the model at this level; the cranes hold one slew.
     model.top.rotation.y = 0.7;
     const b = builder();
@@ -208,12 +211,13 @@ function frame(now) {
   t += dt;
   if (state.turn === 'on') model.group.rotation.y += dt * 0.12;
   // A parked crane slews free: slow, wide, with a small second sway.
+  model.update?.(t);
   if (state.swing === 'on') model.top.rotation.y = 0.95 * Math.sin(t * 0.09) + 0.14 * Math.sin(t * 0.23 + 1);
   const moved = orbit.update();
   BU.uCam.value.copy(camera.position);
   BU.uPx.value = 2 / (camera.projectionMatrix.elements[5] * renderer.domElement.height);
   renderer.render(scene, camera);
-  calm = moved || state.turn === 'on' || state.swing === 'on' ? 0 : calm + dt;
+  calm = moved || state.turn === 'on' || state.swing === 'on' || model.update ? 0 : calm + dt;
   busy = false;
   if (calm < 0.5 && !document.hidden) raf = requestAnimationFrame(frame);
 }

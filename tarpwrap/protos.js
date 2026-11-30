@@ -95,7 +95,8 @@ export function builder() {
     let seed = 0.13;
     root.updateMatrixWorld(true);
     root.traverse(o => {
-      if (!o.isMesh || !o.material) return;
+      // A shader of its own, such as a beam, has no place in the fold.
+      if (!o.isMesh || !o.material || !o.material.color) return;
       if (!seen.has(o.material)) { seed = (seed * 7.31 + 0.17) % 1; seen.set(o.material, classify(o.material, seed)); }
       const [kind, c] = seen.get(o.material), g = o.geometry, t = g.type, n = o.isInstancedMesh ? o.count : 1;
       for (let i = 0; i < n; i++) {
