@@ -596,8 +596,9 @@
   text-wrap: balance;
   color: oklch(0.95 0.008 275 / 0.86);
   text-shadow: none;
+  /* Two lines always, so Play holds one height (Tom, 2026-11-30). */
+  min-height: calc(2em * 1.34);
 }
-.sm-motto:empty { display: none; }
 
 .sm-acc {
   display: flex;
@@ -623,7 +624,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(6px, 1cqw, 9px);
+  /* Air over the sound note keeps its emphasis (Tom, 2026-11-30). */
+  gap: clamp(14px, 2.4cqw, 22px);
   transition: opacity 0.55s ease;
 }
 .sm-acc-foot > .sm-acc { margin: 0; }

@@ -23,8 +23,8 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
 Files: `shared/menu/dial.css`, `shared/menu/dial.js`. Legacy Clock files (`shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`) are parked and no longer linked from `index.html`.
 When nothing is selected (after load, on Re-roll, after the pointer leaves the dial, or after 15 s of inactivity), the readout and picture smoothly fade to black while gentle CRT grain stays softly alive in the center of the dial.
 
-- Readout: the name, the motto, the access flags, then Play. Play is a plain word: no line and no glow under it (Tom, 2026-11-30).
-- The access flags (`#sm-acc`) stand over "Best with sound" (`#sm-snd`) at the foot of the dial's middle (`.sm-acc-foot`), under Play (Tom, 2026-11-30).
+- Readout: the name, the motto, then Play. The motto always holds two lines, so Play keeps one height (Tom, 2026-11-30). Play is a plain word: no line and no glow under it (Tom, 2026-11-30).
+- The access flags (`#sm-acc`) stand over "Best with sound" (`#sm-snd`) at the foot of the dial's middle (`.sm-acc-foot`), under Play, with clear air between them so the sound note keeps its emphasis (Tom, 2026-11-30).
 - Shell gutter: `--pad` holds on all four sides. The wordmark's capitals and the top-right menu's capitals share the top line. The footer text's baseline and the chip's foot share the bottom line. The `em` offsets in `dial.css` come from the metrics of Iosevka Term Slab; a new face needs new offsets.
 
 ### Legacy Clock notes (parked)

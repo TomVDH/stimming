@@ -2,7 +2,6 @@
 // The system's setting always counts. This adds a visitor's own choice, kept in storage.
 // shared/motion-boot.js applies the choice: matchMedia, CSS and the shell's reduced() then all say "reduce".
 import './motion-boot.js';
-import { injectSprite, glyph } from './access.js';
 
 const KEY = 'stimming.motion';
 /** @type {(q: string) => MediaQueryList} */
@@ -29,12 +28,13 @@ export function setMotion(reduce) {
  */
 export function motionToggle(btn) {
   const sys = motionSystem(), on = sys || motionChosen();
-  // The access kit's motion glyph, one word and a 1/0 switch (Tom, 2026-11-30).
+  // A calm glyph, one word and a 1/0 switch (Tom, 2026-11-30).
   // The lit digit is the state; the other one is dim.
-  injectSprite();
   const dim = '<span style="opacity: 0.35">', lit = '<span>';
-  btn.innerHTML = `${glyph('motion')}<span>Calm</span><span aria-hidden="true">${on ? lit : dim}1</span>/${on ? dim : lit}0</span></span>`;
-  btn.querySelector('svg')?.setAttribute('style', 'width: 1.9em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;');
+  // The glyph: a wave that settles into a flat line.
+  const calm = '<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 8c1.6-5 3.4-5 5 0s3.4 5 5 0c.9-2.6 1.9-3 3-1.6M17.5 8H22"/></svg>';
+  btn.innerHTML = `${calm}<span>Calm</span><span aria-hidden="true">${on ? lit : dim}1</span>/${on ? dim : lit}0</span></span>`;
+  btn.querySelector('svg')?.setAttribute('style', 'width: 2.6em; height: 1.7em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;');
   btn.style.gap = '0.6em';
   btn.setAttribute('aria-pressed', String(on));
   btn.setAttribute('aria-label', 'Reduced motion');
