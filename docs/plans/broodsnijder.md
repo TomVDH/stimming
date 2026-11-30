@@ -280,7 +280,7 @@ All fifteen are built; `magnet` is the last. The breads table in `docs/toys/broo
 ### WP9. Fifteen cuts per type (Tom, 2026-11-30: "lets have 15 min for each"; "just plan them out first maybe before making them")
 
 A plan only. Nothing here is built. Tom strikes, swaps or adds, then names the type to build first.
-Spawn (30) and After cut (27) already have 15 or more. Four types need 35 new cuts. Wrap and clip (2) have no Dev row; Tom decides if they count.
+Spawn (30) and After cut (27) already have 15 or more. Four types need 35 new cuts. Wrap and clip (2) have no Dev row and stay at 2 (Tom, 2026-11-30: "No, leave them").
 
 Build rules: one type per commit; each new cut joins its type's list, so its Dev row and its reel pick it up; Auto draws from the whole list; each cut is framed on the tin loaf and the baguette before the commit.
 
