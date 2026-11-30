@@ -535,6 +535,7 @@ function actionLabel(a) {
 function makeAction(a, bindKey) {
   const b = make('button', 's2-chip', `${a.verb === 'shuffle' ? DIE : ''}<span class="s2-label">${actionLabel(a)}</span>`);
   b.type = 'button';
+  const lab = /** @type {HTMLElement} */ (b.querySelector('.s2-label'));
   let disabled = false, held = false;
   const press = () => { if (!disabled) a.onPress?.(); };
   // A held action runs onDown on press and onUp on release.
@@ -583,6 +584,16 @@ function makeAction(a, bindKey) {
     get held() { return held; },
     get disabled() { return disabled; },
     set disabled(d) { disabled = !!d; b.setAttribute('aria-disabled', String(disabled)); if (disabled) up(); },
+    // The label is HTML: a toy may rename the action or put a glyph in it.
+    get label() { return lab.innerHTML; },
+    set label(html) { if (lab.innerHTML !== html) lab.innerHTML = html; },
+    // A toggle action shows its state; null means the action is no toggle.
+    /** @type {boolean | null} */
+    get pressed() { const p = b.getAttribute('aria-pressed'); return p == null ? null : p === 'true'; },
+    set pressed(on) { if (on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(!!on)); },
+    // A hidden action leaves the bar until the toy shows it again.
+    get hidden() { return b.hidden; },
+    set hidden(h) { b.hidden = !!h; },
   };
   return { el: b, handle };
 }
@@ -1061,6 +1072,8 @@ export function buildBar(stage, spec = {}, { id, home = '../index.html', keyDela
     },
     // Only the back block and the name stay, for a toy that cannot run.
     hideControls() { layer.dataset.bare = ''; },
+    // The controls come back, for a toy that recovers.
+    showControls() { delete layer.dataset.bare; },
   };
   return ui;
 }
