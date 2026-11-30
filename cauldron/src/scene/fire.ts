@@ -3,10 +3,10 @@
 // The march ends at the scene's depth, so the pot, the legs and the floor hide what lies behind them.
 import {
   Fn, If, Loop, float, vec3, vec4, uniform, texture, screenCoordinate, positionWorld, positionView, cameraPosition,
-  cameraNear, cameraFar, viewportDepthTexture, perspectiveDepthToViewZ, clamp, mix, smoothstep, max, min, exp, pow, fract, dot, normalize, length,
+  cameraNear, cameraFar, screenUV, perspectiveDepthToViewZ, clamp, mix, smoothstep, max, min, exp, pow, fract, dot, normalize, length,
   mx_noise_float,
 } from 'three/tsl';
-import { BackSide, BoxGeometry, Color, CustomBlending, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, type WebGPURenderer } from 'three/webgpu';
+import { BackSide, BoxGeometry, Color, DepthTexture, CustomBlending, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, type WebGPURenderer } from 'three/webgpu';
 import { linFit, reduced } from '../../../shared/stim.js';
 import { FG, AW, AH, S3, gridOf, createFireSolver } from './fire-solver.ts';
 
@@ -34,6 +34,8 @@ export function createFire(renderer: WebGPURenderer): Fire {
     return vec3(max(D, 0), d.y, d.z);
   };
 
+  // The scene's depth, drawn before the fire: the post chain sets it.
+  const tSceneDepth = texture(new DepthTexture(1, 1));
   const mat = new MeshBasicNodeMaterial({ side: BackSide, transparent: true, depthTest: false, depthWrite: false, fog: false });
   mat.blending = CustomBlending;
   mat.blendSrc = OneFactor;
@@ -45,7 +47,7 @@ export function createFire(renderer: WebGPURenderer): Fire {
     const tn = min(ib, ob);
     const t0 = max(max(max(tn.x, tn.y), tn.z), 0);
     // The scene's depth ends the march: the pot's front, the soup, the floor.
-    const vz = perspectiveDepthToViewZ(viewportDepthTexture(), cameraNear, cameraFar);
+    const vz = perspectiveDepthToViewZ(tSceneDepth.sample(screenUV).x, cameraNear, cameraFar);
     const tScene = vz.div(normalize(positionView).z);
     const t1 = min(length(positionWorld.sub(ro)), tScene);
     const fl = vec3(0).toVar(), Tf = float(1).toVar();
@@ -80,6 +82,9 @@ export function createFire(renderer: WebGPURenderer): Fire {
   const mesh = new Mesh(new BoxGeometry(...size), mat);
   mesh.position.set(FG.min[0] + size[0] / 2, FG.min[1] + size[1] / 2, FG.min[2] + size[2] / 2);
   mesh.renderOrder = 10;
+  // The fire draws in its own pass, on layer 1, over the finished scene.
+  mesh.layers.set(1);
+  mesh.userData.setDepth = (t) => { tSceneDepth.value = t; };
   mesh.frustumCulled = false;
 
   let heat = 0.5, time = 0, acc = 0, flick = 1;

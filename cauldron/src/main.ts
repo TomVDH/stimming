@@ -203,6 +203,7 @@ try {
     fire.setHeat(H.heat);
     fire.step(dt);
     fireLight.color.copy(fire.light());
+    view.post?.setFlick(fire.light().r);
     pot.setFire(fire.solver.dye(), fire.light().r, H.heat);
     room.setFire(fire.solver.dye(), fire.light().r);
     // The drain runs the level down, refills fresh broth, and runs it back up.

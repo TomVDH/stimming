@@ -5,11 +5,13 @@ import { forceGL } from './backend.ts';
 import { whenVisible, reduced, onReducedChange } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { aim, fitCamera, TARGET, type Fit } from './scene/stage.ts';
+import { createPost, type Post } from './scene/post.ts';
 
 export type View = {
   renderer: WebGPURenderer;
   scene: Scene;
   camera: PerspectiveCamera;
+  post: Post;
   resize(): void;
   frame(dt: number): void;
   onFrame(fn: (dt: number) => void): void;
@@ -28,6 +30,8 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   const scene = new Scene();
   scene.background = ok(0.07, 0.01, 40);
   const camera = new PerspectiveCamera(20, 1, 0.1, 60);
+  // The final image: bloom, grade, film curve, shimmer and depth blur. Tone mapping stays off.
+  const post = createPost(renderer, scene, camera);
   const D = detail({ maxDpr: 2, budget: 2.2e6, onChange: () => view.resize() });
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
   const fns: ((dt: number) => void)[] = [];
@@ -43,10 +47,11 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   };
 
   const view: View = {
-    renderer, scene, camera,
+    renderer, scene, camera, post,
     resize() {
       const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
-      renderer.setPixelRatio(D.dpr(w, h));
+      const dpr = D.dpr(w, h);
+      renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       fit = fitCamera(w, h);
       // The lens: the vertical angle from the focal length, the centre shifted to the fit's point.
@@ -54,6 +59,7 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
       camera.aspect = w / h;
       camera.setViewOffset(w, h, w / 2 - fit.ppx, h / 2 - fit.ppy, w, h);
       camera.updateProjectionMatrix();
+      post.setSize(w, h, dpr);
       place();
     },
     frame(dt) {
@@ -64,7 +70,7 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
       place();
       for (const fn of fns) fn(dt);
       D.frame(dt);
-      renderer.render(scene, camera);
+      post.render();
     },
     onFrame(fn) { fns.push(fn); },
     // gate: true while the pot is busy, for 60 fps; else the simmer runs at 30.
@@ -73,7 +79,7 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
     // Shaders compile before the first frame; the loop runs only while the stage shows.
     async start() {
       view.resize();
-      await renderer.compileAsync(scene, camera);
+      await post.compile();
       let last = 0;
       // A pot at work draws at up to 60 fps; the simmer draws at 30.
       // A 2 ms slack absorbs timestamp jitter, so no frame is skipped.
