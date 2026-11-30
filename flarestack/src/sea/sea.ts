@@ -133,7 +133,9 @@ sea.frustumCulled = false;
 export const WEATHER0 = 0.35;
 let weather = WEATHER0, stale = true, foamLife = 3, lastT = 0;
 export function setWeather(k: number) { weather = k; stale = true; }
-export function stepSea(dt: number) { seaU.uTime.value += dt; }
+// Heavy water moves slower than real waves of the same size.
+const SLOW = 0.6;
+export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; }
 
 let fft: ReturnType<typeof createFFT> | null = null;
 // Runs the wave transform for this frame; call it before the scene draws.
