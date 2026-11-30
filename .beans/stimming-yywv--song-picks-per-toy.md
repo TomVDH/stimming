@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T18:27:13Z
+updated_at: 2026-11-30T18:29:03Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -37,3 +37,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom's pick for Train Ride: Sadness Theme (Franco Micalizzi), from Stridulum. Checked: cover and Play show.
 
 2026-11-30: Tom: "por que by sofi paez will be the one for train ride". Por qué (Sofi Paez) replaces Sadness Theme on Train Ride.
+
+2026-11-30: Tom's pick for East Van Alley: West Coast Blues (Yeek). Apple has no such Yeek song, so the pairing has no Apple link: search links only, no cover or preview.
