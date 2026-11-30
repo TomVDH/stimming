@@ -1,0 +1,62 @@
+// @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
+// The bottle: brown glass lit from behind, the beer inside, the labels, the painted cap.
+// The same as BOTTLE_FS in beer/room.js and the bottle in beer/index.html at c1e9e727.
+import { Fn, If, vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, normalWorld, cameraPosition, normalize, dot, max, pow, step, fract, reflect, mix } from 'three/tsl';
+import { CanvasTexture, DoubleSide, LatheGeometry, Mesh, MeshBasicNodeMaterial, NoColorSpace, Vector2, Vector3, Vector4 } from 'three/webgpu';
+import { room, lampAt, studio, toW, KEY_DIR } from '../shaders/room.ts';
+import { labCanvas } from './label.ts';
+import type { Outline } from '../sim/vessel.ts';
+
+export function createBottle() {
+  const labTex = new CanvasTexture(labCanvas);
+  labTex.colorSpace = NoColorSpace;
+  labTex.anisotropy = 8;
+  const u = {
+    // Body label v0, v1; neck label v0, v1 (bottle cm).
+    lab: uniform(new Vector4()), bh: uniform(20), bLevel: uniform(0), painted: uniform(0), alpha: uniform(1),
+    cap: uniform(new Vector3(0.5, 0.5, 0.5)), capOn: uniform(1),
+    tintB: uniform(new Vector3()), paint: uniform(new Vector3()), beerCol: uniform(new Vector3()),
+  };
+  const m = new MeshBasicNodeMaterial({ side: DoubleSide, transparent: true });
+  m.colorNode = Fn(() => {
+    const vW = positionWorld;
+    // The geometry's normal, not turned for the back face, as in the GLSL.
+    const n = normalize(normalWorld), v = normalize(cameraPosition.sub(vW));
+    const y = uv().y.mul(u.bh), uu = fract(uv().x.add(0.5));
+    const nv = max(dot(n, v), 0);
+    const F = pow(float(1).sub(nv), 5).mul(0.96).add(0.04);
+    const bw = toW(vW);
+    const back = lampAt(vec2(bw.x.mul(1.8).sub(6), bw.y.mul(1.6)));
+    // Light through brown glass, warmer and brighter where beer fills it.
+    const inBeer = step(bw.y, u.bLevel);
+    const body = back.mul(u.tintB).mul(mix(vec3(0.45), u.beerCol.mul(1.4), inBeer)).mul(float(1).sub(pow(float(1).sub(nv), 2).mul(0.7))).toVar();
+    // Subsurface: the beer in the bottle glows where the lamp soaks through it.
+    body.addAssign(room.lamp.mul(u.tintB).mul(u.beerCol).mul(0.1).mul(inBeer).mul(nv.mul(0.5).add(0.5)));
+    If(u.painted.greaterThan(0.5), () => { body.assign(u.paint.mul(max(dot(n, normalize(KEY_DIR)), 0).mul(0.5).add(0.05))); });
+    const rv = reflect(v.negate(), n);
+    const c = body.add(studio(vW, rv).mul(F)).toVar();
+    const lab = vec4(0).toVar();
+    If(y.greaterThan(u.lab.x).and(y.lessThan(u.lab.y)), () => { lab.assign(texture(labTex, vec2(uu, y.sub(u.lab.x).div(u.lab.y.sub(u.lab.x)).mul(0.7)))); });
+    If(y.greaterThan(u.lab.z).and(y.lessThan(u.lab.w)), () => { lab.assign(texture(labTex, vec2(uu, y.sub(u.lab.z).div(u.lab.w.sub(u.lab.z)).mul(0.26).add(0.74)))); });
+    If(lab.a.greaterThan(0.5), () => {
+      const diff = max(dot(n, normalize(KEY_DIR)), 0);
+      c.assign(pow(lab.rgb, vec3(2.2)).mul(diff.mul(0.55).add(0.03)).add(room.lamp.mul(pow(float(1).sub(nv), 3)).mul(0.3)).add(studio(vW, rv).mul(0.04)));
+    });
+    // The crown cap: lacquered metal. It shows only on a capped bottle at rest.
+    If(u.capOn.greaterThan(0.5).and(y.greaterThan(u.bh.sub(0.62))), () => {
+      const diff = max(dot(n, normalize(KEY_DIR)), 0);
+      c.assign(u.cap.mul(diff.mul(0.5).add(0.06)).add(studio(vW, rv).mul(F.mul(0.6).add(0.15)).mul(mix(vec3(1), u.cap, 0.6))));
+    });
+    return vec4(c, u.alpha);
+  })();
+  const mesh = new Mesh(new LatheGeometry([new Vector2(1, 0), new Vector2(1, 1)], 96), m);
+  mesh.matrixAutoUpdate = false;
+  mesh.frustumCulled = false;
+  return {
+    mesh, u, labTex,
+    shape(outline: Outline) {
+      mesh.geometry.dispose();
+      mesh.geometry = new LatheGeometry(outline.map(([y, r]) => new Vector2(Math.max(r, 0.001), y)), 96);
+    },
+  };
+}

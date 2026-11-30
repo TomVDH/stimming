@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T03:44:42Z
-updated_at: 2026-11-30T04:05:41Z
+updated_at: 2026-11-30T04:10:25Z
 ---
 
 Tom, 2026-11-29: port Beer pour to a TypeScript toy the way Soup cauldron went, so it runs on Windows and other platforms. Follows the refactor bean stimming-d4j8 (a task, so it cannot be the parent). Plan: docs/plans/beer-ts.md.
@@ -20,7 +20,8 @@ Tom, 2026-11-29: port Beer pour to a TypeScript toy the way Soup cauldron went, 
 - [ ] Tom checks the empty room on Windows
 - [ ] Each look in TSL, one at a time, against its still, with Tom's verdict
   - [ ] Room and lamp (no bloom yet)
-  - [ ] Table: oak PBR, lamp falloff, foot shade, bar edge, depth of field (ported; waits for Tom)
+  - [x] Table: oak PBR, lamp falloff, foot shade, bar edge, depth of field (Tom: "Yes, port bottle")
+  - [ ] Bottle at rest: brown glass, beer inside, the five labels, painted cap (ported; waits for Tom)
 - [ ] Split the glass wall trace into its own pass
 - [ ] Split the beer ray march
 - [ ] npm run check green; console clean

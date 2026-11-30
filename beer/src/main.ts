@@ -6,15 +6,17 @@ import { intro as playIntro } from '../../shared/intro.js';
 import { BEERS as ALL_BEERS } from '../catalogue.js';
 import { beerPreview } from '../tray.js';
 import { forceGL } from './backend.ts';
-import { Vessel, vesselProfile, GMAX } from './sim/vessel.ts';
-import { glassFor, type GlassSizes } from './sim/shape.ts';
-import { clamp, ease } from './util.ts';
+import { Vessel, vesselProfile, hexLin, sigmaFor, tiltLevel, GMAX, BMAX } from './sim/vessel.ts';
+import { glassFor, bottleFromSizes, type GlassSizes, type BottleSizes } from './sim/shape.ts';
+import { clamp, ease, smooth } from './util.ts';
 import { room } from './shaders/room.ts';
 import { grade } from './post/grade.ts';
 import { createStage } from './post/stage.ts';
 import { loadProfile } from './scene/profile.ts';
 import { createTable, loadWood } from './scene/table.ts';
 import { addLights, buildEnv } from './scene/lights.ts';
+import { createBottle } from './scene/bottle.ts';
+import { drawLabel, type LabelBeer } from './scene/label.ts';
 
 type BeerRow = (typeof ALL_BEERS)[number];
 const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
@@ -58,19 +60,45 @@ playIntro({ ready: Promise.all([loaded, document.fonts.ready, glReady]) });
 
 const canvas = document.createElement('canvas');
 stage.prepend(canvas);
-const glass = new Vessel(GMAX);
+const glass = new Vessel(GMAX), bottleV = new Vessel(BMAX);
+const bottle = createBottle();
+// The bottle at rest: upright on the bar, right of the glass and a little behind it.
+const rest = { x: 11.5, z: -6 };
+const bot = { pos: new Vector3(), vol: 0, cap: 330, Lw: -99 };
+const look = { sigma: [0, 0, 0] };
 function setBeer(id: string) {
   beer = byId(id) ?? byId('duvel');
   const G = glassFor(beer.id, beer.glass as unknown as GlassSizes);
   glass.load(vesselProfile(G.outline, GMAX, G.ybot, () => G.wall));
   loadProfile(glass);
+  const Bs = beer.bottle as unknown as BottleSizes & { kind: string; lab?: number[]; glass: string; paint: string | null; cap: string | null; cl: number };
+  const outline = Bs.outline ?? bottleFromSizes(Bs);
+  bottleV.load(vesselProfile(outline, BMAX, Bs.kind === 'champ' ? 1.8 : 0.6, ro => (ro < 1.7 ? 0.42 : 0.3)));
+  // Pale beers keep the measured colour; amber and dark ones run richer, as they read by eye.
+  const rich = 1.05 + 1.7 * smooth(8, 35, beer.ebc ?? 8);
+  look.sigma = sigmaFor(beer as { tint?: string; ebc: number }).map(x => x * rich);
+  bottle.shape(outline);
+  const bu = bottle.u;
+  bu.bh.value = bottleV.h;
+  bu.lab.value.fromArray(Bs.lab || [0, 0, 0, 0]);
+  bu.tintB.value.fromArray(hexLin(Bs.glass).map(c => Math.min(c * 5, 1)));
+  bu.painted.value = Bs.paint ? 1 : 0;
+  if (Bs.paint) bu.paint.value.fromArray(hexLin(Bs.paint));
+  bu.cap.value.fromArray(hexLin(Bs.cap || '#8A8F94'));
+  bu.beerCol.value.fromArray(look.sigma.map(s => Math.exp(-s * 3)));
+  drawLabel(beer as unknown as LabelBeer, () => { bottle.labTex.needsUpdate = true; }, () => beer.id);
+  // A full bottle, capped.
+  bot.cap = Bs.cl * 10;
+  bot.vol = bot.cap;
+  bot.Lw = tiltLevel(bottleV, bot.vol, 0);
+  bottle.u.capOn.value = 1;
 }
 setBeer(beer.id);
 
 /* ---------- the glass's pose ---------- */
 // The glass frame keeps the glass upright at the origin; the room turns round it.
 // At rest the two frames are one; the pour and the swirl move them apart.
-const G2W = new Matrix4(), W2G = new Matrix4(), R_W2G = new Matrix3(), UP = new Vector3(0, 1, 0);
+const G2W = new Matrix4(), W2G = new Matrix4(), _m1 = new Matrix4(), R_W2G = new Matrix3(), UP = new Vector3(0, 1, 0);
 function updatePose() {
   W2G.copy(G2W).invert();
   R_W2G.setFromMatrix4(W2G);
@@ -101,6 +129,9 @@ function aimCamera() {
 }
 function frameCamera(w: number, h: number) {
   const aspect = w / h, narrow = w < 640, gh = glass.h;
+  // The bottle stands close by the glass, a little behind it.
+  rest.x = narrow ? 8.6 : 11.5;
+  rest.z = narrow ? -9 : -6;
   camBase.at.set(narrow ? 0.6 : 2.6, gh * 0.55, 0);
   aimCamera();
   // The frame always keeps the glass's width, with room for the pour beside it.
@@ -128,9 +159,13 @@ function render() {
   room.lamp.value.fromArray(oklchLinear(...LIGHTS[light]));
   room.time.value = time;
   grade.time.value = time;
-  // The table lives in the room; the glass frame sees it moved.
+  // The table and the bottle live in the room; the glass frame sees them moved.
   table.mesh.matrix.copy(W2G);
   table.mesh.matrixWorldNeedsUpdate = true;
+  bot.pos.set(rest.x, 0, rest.z);
+  bottle.mesh.matrix.copy(W2G).multiply(_m1.makeTranslation(bot.pos.x, bot.pos.y, bot.pos.z));
+  bottle.mesh.matrixWorldNeedsUpdate = true;
+  bottle.u.bLevel.value = bot.vol > 0.5 ? bot.pos.y + bot.Lw : -99;
   view.aim(camera, W2G, UP.set(0, 1, 0).applyMatrix3(R_W2G));
   view.render(camera);
 }
@@ -182,7 +217,7 @@ async function boot() {
   view = createStage(renderer);
   const wood = await woodLoad;
   table = createTable(wood, buildEnv(renderer));
-  view.back.add(table.mesh);
+  view.back.add(table.mesh, bottle.mesh);
   addLights(view.back);
   resize();
   await view.compile(camera);
@@ -190,6 +225,8 @@ async function boot() {
   canvas.classList.add('on');
   ready = true;
   markReady();
+  // The label's font may arrive after the first draw.
+  document.fonts.ready.then(() => { drawLabel(beer as unknown as LabelBeer, () => { bottle.labTex.needsUpdate = true; }, () => beer.id); live(); });
   new ResizeObserver(() => { resize(); render(); }).observe(stage);
   onQuality(() => { resize(); render(); });
   whenVisible(stage, (on: boolean) => { visible = on; if (on) wake(); });

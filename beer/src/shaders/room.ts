@@ -1,7 +1,7 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // The room: a warm dark bar far behind, the lamp, glints and far lights.
 // The same maths as ROOM in beer/room.js at c1e9e727.
-import { Fn, float, vec2, vec3, vec4, uniform, exp, pow, sqrt, dot, length, mix, smoothstep, step, sign, sin, cos, floor, abs, min, max } from 'three/tsl';
+import { Fn, If, float, vec2, vec3, vec4, uniform, exp, pow, sqrt, dot, cross, normalize, length, mix, smoothstep, step, sign, sin, cos, floor, abs, min, max } from 'three/tsl';
 import { Matrix4, Vector3 } from 'three/webgpu';
 import { hash11 } from './noise.ts';
 
@@ -86,4 +86,30 @@ export const backdrop = Fn(([x]) => {
 export const backdropRay = Fn(([o, d]) => {
   const t = float(BACK_Z).sub(o.z).div(min(d.z, -1e-3));
   return backdrop(o.add(d.mul(t)).xy);
+});
+
+// The studio behind the camera: a key softbox up left and a warm strip on the right.
+export const KEY_DIR = vec3(-0.5, 0.5, 0.72);
+const box = (d, dir, upHint) => {
+  const u = normalize(cross(dir, upHint)), v = cross(u, dir);
+  const z = dot(d, dir);
+  return { a: vec2(dot(d, u), dot(d, v)).div(z), z };
+};
+export const studio = Fn(([o0, d0]) => {
+  const o = toW(o0), d = normalize(room.g2w.mul(vec4(d0, 0)).xyz);
+  const c = vec3(0.004, 0.0034, 0.003).toVar();
+  const K = box(d, normalize(KEY_DIR), vec3(0, 1, 0));
+  If(K.z.greaterThan(0.05), () => {
+    // A soft box: hot in the middle, soft at the sides, fading at the ends.
+    const bx = min(abs(K.a.x).div(0.075), 4), by = min(abs(K.a.y).div(0.44), 4);
+    c.addAssign(vec3(1, 0.95, 0.88).mul(smoothstep(1, 0.45, bx)).mul(smoothstep(1, 0.55, by)).mul(float(1).sub(bx.mul(bx)).mul(0.3).add(0.7)).mul(4.2));
+    const sx = min(abs(K.a.x.sub(0.16)).div(0.02), 4), sy = min(abs(K.a.y).div(0.38), 4);
+    c.addAssign(vec3(1, 0.95, 0.88).mul(smoothstep(1, 0.3, sx)).mul(smoothstep(1, 0.4, sy)).mul(2.2));
+  });
+  const S = box(d, normalize(vec3(0.92, 0.12, 0.25)), vec3(0, 1, 0));
+  If(S.z.greaterThan(0.05), () => {
+    c.addAssign(room.lamp.mul(1.8).mul(smoothstep(0.05, 0, max(abs(S.a.x).sub(0.04), abs(S.a.y).sub(0.7)))));
+  });
+  If(d.z.lessThan(-0.15), () => { c.addAssign(backdropRay(o, d).mul(0.9)); });
+  return c;
 });
