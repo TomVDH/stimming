@@ -689,28 +689,55 @@ export function mountAnnex(id, toy, home) {
     ];
   };
 
-  // The toy is held while the annex is open: its frames stop, its sound stops, and a blur covers the stage.
-  // A click on the stage loads the toy again, at the top, with no intro (Tom, 2026-11-30).
+  // The toy is held while the annex is open: its frames wait, its sound stops, and a blur covers the stage.
+  // A click on the stage resumes it where it stopped, with no reload, so the song preview plays on (Tom, 2026-11-30).
   const stage = /** @type {HTMLElement | null} */ (document.querySelector('.stage'));
+  const pageRaf = window.requestAnimationFrame;
   let held = false;
+  /** @type {FrameRequestCallback[]} */
+  let waiting = [];
+  /** @type {AudioContext[]} */
+  let hushed = [];
+  /** @type {HTMLMediaElement[]} */
+  let stopped = [];
+  /** @type {HTMLButtonElement | null} */
+  let veil = null;
+  const resume = () => {
+    if (!held) return;
+    held = false;
+    window.requestAnimationFrame = pageRaf;
+    // The frames the toy asked for while held run on the next frame.
+    const due = waiting;
+    waiting = [];
+    due.forEach(cb => raf(cb));
+    hushed.forEach(c => c.resume?.().catch?.(() => {}));
+    hushed = [];
+    stopped.forEach(m => m.play?.().catch?.(() => {}));
+    stopped = [];
+    veil?.remove();
+    veil = null;
+    root.classList.remove('ax-held');
+    stage?.focus({ preventScroll: true });
+  };
   const hold = () => {
     if (held || !stage) return;
     held = true;
-    // A frame the toy asks for from now on waits; nothing resumes it, as the wake is a reload.
-    window.requestAnimationFrame = () => 0;
-    /** @type {any} */ (window).__stimAudio?.forEach((/** @type {AudioContext} */ c) => c.suspend?.().catch?.(() => {}));
-    document.querySelectorAll('audio, video').forEach(m => /** @type {HTMLMediaElement} */ (m).pause());
-    const veil = document.createElement('button');
+    // A frame the toy asks for from now on waits in a list until the toy resumes.
+    window.requestAnimationFrame = cb => { waiting.push(cb); return 0; };
+    /** @type {any} */ (window).__stimAudio?.forEach((/** @type {AudioContext} */ c) => {
+      if (c.state === 'running') { hushed.push(c); c.suspend?.().catch?.(() => {}); }
+    });
+    // The page's own audio and video stop; the annex's song preview is not on the page, so it plays on.
+    document.querySelectorAll('audio, video').forEach(el => {
+      const m = /** @type {HTMLMediaElement} */ (el);
+      if (!m.paused) { stopped.push(m); m.pause(); }
+    });
+    veil = document.createElement('button');
     veil.type = 'button';
     veil.className = 'ax-veil';
     veil.setAttribute('aria-label', `Resume ${name}`);
     veil.innerHTML = '<span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Resume</span>';
-    veil.addEventListener('click', () => {
-      try { sessionStorage.setItem('stimming.wake', location.pathname); } catch { /* storage is optional */ }
-      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-      scrollTo(0, 0);
-      location.reload();
-    });
+    veil.addEventListener('click', resume);
     // The veil lies over the stage's frame, above the bar's layers, so nothing takes its click.
     (stage.closest('.stim-frame') || stage).append(veil);
     root.classList.add('ax-held');
@@ -731,6 +758,8 @@ export function mountAnnex(id, toy, home) {
     // With reduced motion there is no wave; the toy is held once its stage has left the screen.
     if (RM.matches) { lastP = p; if (p >= 1) hold(); return; }
     if (p >= 1 && !read) open(lastP >= 0 && lastP < 1);
+    // After a resume, the toy is held again each time the annex is reached.
+    else if (p >= 1 && read) hold();
     // The transition plays once for each page load; after that the page scrolls plainly both ways (Tom, 2026-11-30).
     else if (p < 1 && read && !once) close();
     const moved = p !== lastP;

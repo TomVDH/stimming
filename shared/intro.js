@@ -7,14 +7,6 @@ import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph } from './ac
 // The root toys.json holds each toy's name, subtitle, emblem, accent and Dutch name.
 // The page's own intro text stays when toys.json cannot load.
 
-// A toy woken from its annex comes back with no intro, once (shared/annex.js sets the flag).
-try {
-  if (sessionStorage.getItem('stimming.wake') === location.pathname) {
-    sessionStorage.removeItem('stimming.wake');
-    document.querySelector('.intro')?.remove();
-  }
-} catch { /* storage is optional */ }
-
 const TOYS = new URL('../toys.json', import.meta.url);
 // The toy's folder name, read from the page address.
 function toyId(path = location.pathname) {
