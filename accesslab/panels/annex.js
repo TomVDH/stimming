@@ -98,6 +98,10 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-title h1 { margin: 0; font-size: clamp(48px, 8cqw, 92px); font-weight: 700; letter-spacing: -0.04em; line-height: 0.92; }
 .ax-nl { margin: 16px 0 0; font-size: clamp(18px, 2.2cqw, 26px); font-weight: 600; letter-spacing: -0.015em; line-height: 1.15; }
 .ax-nl span { font-weight: 400; color: var(--muted); letter-spacing: 0; }
+/* The series spot: the series icon and name, under the toy's name. */
+.ax-series { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font: 800 13px/24px var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg); }
+.ax-series .fact-icon { display: inline-flex; }
+.ax-series svg { width: 24px; height: 24px; flex: none; }
 .ax-tag { margin: 22px 0 0; font-size: 17px; line-height: 1.4; }
 .ax-tag span { display: block; color: var(--muted); }
 .ax-facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 18px; }
@@ -267,14 +271,15 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-badge { display: none; width: clamp(68px, 8cqw, 108px); aspect-ratio: 1; margin: 0 0 22px; }
 .ax-emblem { display: block; width: 100%; height: 100%; background: var(--ax-accent); -webkit-mask: var(--e, var(--ax-emblem)) center / contain no-repeat; mask: var(--e, var(--ax-emblem)) center / contain no-repeat; mask-mode: luminance; }
 .ax-vp .ax-badge { display: block; }
-.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) :is(.ax-title h1, .ax-nl, .ax-tag span, .ax-sec h2) { width: fit-content; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) :is(.ax-title h1, .ax-series, .ax-nl, .ax-tag span, .ax-sec h2) { width: fit-content; }
 
 /* 30 fps Signal flash beats on arrival. */
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-arm .ax-title > * { visibility: hidden; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-badge { animation: ax-h-badge 0.567s steps(1, end) backwards; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-emblem { animation: ax-h-emblem 0.567s steps(1, end); }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-title h1 { animation: ax-h-name 0.567s steps(1, end) backwards; }
-.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play :is(.ax-nl, .ax-tag span) { animation: ax-h-hide var(--d) steps(1, end), ax-h-wipe 0.067s var(--d) steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play :is(.ax-series, .ax-nl, .ax-tag span) { animation: ax-h-hide var(--d) steps(1, end), ax-h-wipe 0.067s var(--d) steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-series { --d: 0.633s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-nl { --d: 0.7s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-tag span:first-child { --d: 0.833s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-tag span:last-child { --d: 0.967s; }
@@ -360,6 +365,7 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp[data-v="d"] .ax-badge { width: var(--ib); margin: 0; transform-origin: 50% 0; --mid: calc(50cqw - var(--ib) / 2); }
 .ax-vp[data-v="d"] .ax-title h1 { font: 800 clamp(30px, 9cqw, 84px)/1.05 var(--slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
 .ax-vp[data-v="d"] :is(.ax-nl, .ax-tag) { grid-column: 1 / -1; }
+.ax-vp[data-v="d"] .ax-series { grid-column: 2; margin-top: 6px; }
 .ax-vp[data-v="d"] .ax-nl { margin-top: clamp(20px, 3cqw, 34px); }
 /* 25 film frames: lead 4, pop 2, flash 9, ink 4, then six steps to its place. */
 @keyframes ax-d-badge {
@@ -397,6 +403,7 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp.h-play[data-v="d"] .ax-badge { animation: ax-d-badge 0.833s steps(1, end) backwards; }
 .ax-vp.h-play[data-v="d"] .ax-emblem { animation: ax-d-emblem 0.833s steps(1, end) backwards; }
 .ax-vp.h-play[data-v="d"] .ax-title h1 { animation-delay: 0.633s; }
+.ax-vp.h-play[data-v="d"] .ax-series { --d: 1.3s; }
 .ax-vp.h-play[data-v="d"] .ax-nl { --d: 1.367s; }
 .ax-vp.h-play[data-v="d"] .ax-tag span:first-child { --d: 1.5s; }
 .ax-vp.h-play[data-v="d"] .ax-tag span:last-child { --d: 1.633s; }
@@ -448,24 +455,6 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
   0% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.1em #fff; transform: scale(1.08); }
   50% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.1em #fff; transform: none; }
 }
-
-/* Page l · Lead lines: each part opens with its own first sentence, large. */
-.ax-vp[data-pg="l"] .ax-sec { display: block; padding-top: clamp(64px, 9cqw, 120px); }
-.ax-vp[data-pg="l"] .ax-sec:nth-of-type(even) { margin-left: clamp(0px, 17cqw, 220px); }
-.ax-vp[data-pg="l"] .ax-sec > :first-child { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
-/* The toy's emblem marks each part. */
-.ax-vp[data-pg="l"] .ax-sec > :first-child::before { content: ""; flex: none; width: 22px; height: 22px; background: var(--ax-accent); -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance; transition: transform 0.4s var(--ax-out); }
-.ax-vp[data-pg="l"]:not(.rm) .ax-sec:hover > :first-child::before { transform: rotate(-10deg) scale(1.15); }
-.ax-vp[data-pg="l"] .ax-sec h2 { font: 800 13px/22px var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-accent); }
-.ax-vp[data-pg="l"] .ax-sec h2 + p { display: none; }
-.ax-vp[data-pg="l"] .ax-prose p { max-width: 62ch; }
-.ax-vp[data-pg="l"] .ax-prose p + p { margin-top: 22px; }
-.ax-vp[data-pg="l"] .ax-matter > .ax-prose:first-child p:first-child { max-width: 24em; font-size: clamp(26px, 3.7cqw, 46px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.12; color: var(--fg); text-wrap: balance; }
-.ax-vp[data-pg="l"] .ax-log li { border: 0; padding: 6px 0; }
-.ax-vp[data-pg="l"] .ax-log time { color: var(--ax-accent); }
-.ax-vp[data-pg="l"] .ax-log p { font-size: 17px; }
-.ax-vp[data-pg="l"] :is(.ax-table th, .ax-table td, .ax-facts dt, .ax-facts dd, .ax-try, .ax-try button) { border: 0; }
-.ax-vp[data-pg="l"] .ax-table { max-width: 720px; }
 
 @container ax (max-width: 899px) {
   .ax-title, .ax-vp[data-dir="g"]:not(.rm) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "names" "facts"; align-items: start; }
@@ -560,7 +549,6 @@ function writeJudge(/** @type {boolean | null} */ ok, /** @type {string | undefi
 const PAGES = /** @type {[string, string][]} */ ([
   ['r', '0 · Rail'],
   ['f', '1 · Reel'],
-  ['l', '2 · Lead lines'],
 ]);
 
 function ctlHTML() {
@@ -829,6 +817,7 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
             <div>
               <span class="ax-badge" aria-hidden="true"><span class="ax-emblem" style="${embStyle}"></span></span>
               <h1 id="ax-name">${esc(it.name)}</h1>
+              ${ser ? `<p class="ax-series">${serIcon ? `<span class="fact-icon" aria-hidden="true">${serIcon}</span>` : ''}<span>${esc(ser.name)}</span></p>` : ''}
               <div class="ax-say">${sayHTML(it)}</div>
               <div class="ax-frames" aria-hidden="true">${[0, 1, 2].map(i => `<figure class="yf" style="--i: ${i}"><canvas width="480" height="270"></canvas><figcaption>F${i + 1} · --:--</figcaption></figure>`).join('')}</div>
               ${t.nl ? `<p class="ax-nl"><span style="font-weight: 600; color: var(--fg)">${esc(t.nl)}</span>${t.ipa ? ` <span>/${esc(t.ipa)}/</span>` : ''}</p>` : ''}
