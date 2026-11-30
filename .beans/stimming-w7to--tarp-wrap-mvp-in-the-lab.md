@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T09:55:48Z
+updated_at: 2026-11-30T10:00:42Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -204,5 +204,6 @@ Tom: 'change class to vista', 'have a user control for precipitation -- the defa
 Tom: 'do we have some other names for this toy we can come up with -- lets try and redo the icon'.
 
 - [x] icons/spike-tarpwrap-1.html: Current, A (shaded object), D (isometric block); both react to the pointer as a gust. Emblems in icons/spike/emblems/. Sheet GALLERY entry.
-- [ ] Tom picks A or D (or neither); only then the menu tile, shared/tiles and the favicon change.
+- [x] Tom picked A (2026-11-30: 'A'). The Lab tile draws A live; icons/picks.json holds the pick.
+- [ ] Favicon PNG and shared/tiles copy: the tools need Playwright, which this chat may not run. Emblem: not set.
 - [ ] Tom picks a name; names proposed in the chat.
