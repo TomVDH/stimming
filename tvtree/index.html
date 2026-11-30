@@ -2336,7 +2336,7 @@ function nudge(s, dir) {
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
   if (k === ' ') {
     if (e.target.closest?.('button, a')) return;
@@ -2418,7 +2418,7 @@ function syncActs() {
 const ACT_KEYS = { t: 'tune', p: 'power', l: 'lantern' };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || !ready || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const a = ACT_KEYS[e.key.toLowerCase()];
   if (a) { e.preventDefault(); ACTS[a](); wake(); }
   else if (e.key.toLowerCase() === 'c' && picked >= 0) { e.preventDefault(); carry(); }

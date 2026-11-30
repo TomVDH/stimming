@@ -2003,7 +2003,7 @@ function reset() {
 // The arrow keys gust and R resets; text fields and sheets keep their keys.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select')) return;
   const k = e.key;
   if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); keyWind = k === 'ArrowRight' ? 1 : -1; wake(); }
   else if ((k === 'r' || k === 'R') && !e.repeat) reset();
