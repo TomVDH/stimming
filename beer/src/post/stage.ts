@@ -5,7 +5,7 @@ import { Fn, vec2, vec3, vec4, uv, uniform, texture, fract, sin, dot, float, nor
 import { HalfFloatType, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, QuadMesh, RenderTarget, Scene, Vector2, Vector3, type WebGPURenderer, type PerspectiveCamera, type Texture } from 'three/webgpu';
 import type { Trace } from '../scene/trace.ts';
 import type { WetPass } from '../scene/wetpass.ts';
-import { backdropRay } from '../shaders/room.ts';
+import { backdropRay, room, toW } from '../shaders/room.ts';
 import { gradeNode } from './grade.ts';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
@@ -64,7 +64,9 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
   roomMat.colorNode = Fn(() => {
     const n = ndc();
     const d = normalize(cam.f.add(cam.r.mul(n.x).mul(cam.tan.x)).add(cam.u.mul(n.y).mul(cam.tan.y)));
-    return vec4(backdropRay(cam.pos, d), 1);
+    // The camera is in the glass frame; the back wall stands in the room.
+    // So the wall stays still when the glass tilts.
+    return vec4(backdropRay(toW(cam.pos), normalize(room.g2w.mul(vec4(d, 0)).xyz)), 1);
   })();
   const stepA = uniform(new Vector2()), stepB = uniform(new Vector2());
   const blurA = blurMaterial(sharp.texture, stepA), blurB = blurMaterial(across.texture, stepB);
