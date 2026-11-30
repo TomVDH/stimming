@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T06:21:12Z
+updated_at: 2026-11-30T06:22:36Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -74,3 +74,5 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [ ] Procedural 3: a giant
 - [ ] Compose the far skyline from the passed models; choose live geometry or baked cards
 - [ ] Open question to Tom: the yellow glow, fix or keep
+
+- [x] Bug: the bench started one more frame loop on every orbit frame, so frame rate fell while the camera turned (Tom, 2026-11-29: "fps drops when swiveling camera around")

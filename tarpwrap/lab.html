@@ -117,9 +117,11 @@ function resize() {
   kick();
 }
 // The loop runs while something moves; a still bench draws on demand.
-let raf = 0, last = 0, t = 0, calm = 0;
+let raf = 0, last = 0, t = 0, calm = 0, busy = false;
 function frame(now) {
   raf = 0;
+  // The orbit's change event fires inside this frame; it must not start a second loop.
+  busy = true;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   t += dt;
@@ -129,11 +131,12 @@ function frame(now) {
   const moved = orbit.update();
   renderer.render(scene, camera);
   calm = moved || state.turn === 'on' || state.swing === 'on' ? 0 : calm + dt;
+  busy = false;
   if (calm < 0.5 && !document.hidden) raf = requestAnimationFrame(frame);
 }
 function kick() {
   calm = 0;
-  if (raf || document.hidden) return;
+  if (raf || busy || document.hidden) return;
   last = performance.now();
   raf = requestAnimationFrame(frame);
 }
