@@ -51,3 +51,4 @@ The chain runs: `state`, `setup`, `route/load`, then the outside, the line, the 
 - The bake (`../tools/`) writes the maps and data; the page reads only what it writes, plus `../ride.json`.
 - The engine names no place: a station, a stretch or a set piece comes from `ride.json`.
 - The data loads relative to the page, so another page can run this bundle on its own line.
+- Settings and the sound mix key on the page's folder name (`stimming.<folder>.*`); `ride.json` can point `sound` at another folder.

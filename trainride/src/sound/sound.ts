@@ -1,7 +1,8 @@
 // Load order: view/size runs first.
 import '../view/size.ts';
 import { audioKit } from '../../../shared/stim.js';
-import { qs } from '../setup.ts';
+import { TOY, qs } from '../setup.ts';
+import { ROUTE } from '../route/load.ts';
 import { S } from '../ride/ride.ts';
 
 /* ---------- sound ---------- */
@@ -30,7 +31,7 @@ function seamless(buf: AudioBuffer, ac: AudioContext) {
   return out;
 }
 function loadClips(ac: AudioContext) {
-  clipLoad ||= Promise.all(CLIPS.map(n => fetch(`sound/${n}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b))))
+  clipLoad ||= Promise.all(CLIPS.map(n => fetch(`${ROUTE.ride.sound ?? 'sound/'}${n}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b))))
     .then(bs => {
       clips = Object.fromEntries(CLIPS.map((n, i) => [n, bs[i]])) as Clips;
       clips.bed = seamless(clips.bed, ac);
@@ -48,7 +49,7 @@ let recBus: GainNode | null = null, doorF: BiquadFilterNode | null = null, doorG
 // door is the muffle's depth: 0 leaves the sound open, 1 is the full muffle.
 export const MIX: Record<string, number> = { master: 1, bed: 1, whine: 1, depart: 1, arrive: 1, points: 1, joints: 1, pass: 1, horn: 1, knock: 1, thud: 1, latch: 1, door: 1 };
 // Dev (?dev): the mixer saves its levels here, and may mute or solo a layer.
-export const MIXKEY = 'stimming.trainride.mix', MUTE = new Set<string>(), SOLO = new Set<string>();
+export const MIXKEY = `stimming.${TOY}.mix`, MUTE = new Set<string>(), SOLO = new Set<string>();
 if (qs.has('dev')) try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(MIXKEY) || '{}') as Record<string, number>)) if (k in MIX && v === +v) MIX[k] = v; } catch { /* storage is optional */ }
 const mixOf = (n: string) => (MUTE.has(n) || (SOLO.size && !SOLO.has(n)) ? 0 : MIX[n]);
 // Each layer plays through its own channel gain; the thud's channel feeds the sub bus.

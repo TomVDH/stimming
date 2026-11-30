@@ -142,6 +142,8 @@ const MAJOR = new Set(ROUTE.ride.major);
 const HALT = new Set(ROUTE.ride.halts);
 // The terminus at route metre 0 and the far end.
 const HB = ROUTE.ride.terminus, END = ROUTE.ride.end;
+// Stop chances by station kind (ride.json); absent, a town often, a village less, a halt least.
+const STOP = ROUTE.ride.stops ?? { major: 0.4, halt: 0.12, other: 0.2 };
 // dt eases the roll and the swing; 0 snaps them, for a jump or the first frame.
 function place(dt = 0) {
   // The carriage bumps on each joint and rolls a little on the curve.
@@ -353,7 +355,7 @@ const runSeed = Math.random() * 1000;
 const stopsHere = (lap: number, i: number) => {
   const n = STN[i][0];
   if (n === HB || n === END) return true;
-  return hashN(runSeed + lap * 37.7 + i * 9.13) < (MAJOR.has(n) ? 0.4 : HALT.has(n) ? 0.12 : 0.2);
+  return hashN(runSeed + lap * 37.7 + i * 9.13) < (MAJOR.has(n) ? STOP.major : HALT.has(n) ? STOP.halt : STOP.other);
 };
 // Express runs through every station.
 export let express = false;

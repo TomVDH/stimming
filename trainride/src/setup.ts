@@ -15,9 +15,14 @@ playIntro({ ready: pageReady() }).finally(() => { held = false; });
 mark('build');
 
 /* ---------- settings ---------- */
+// The toy's folder name, read from the page address, as the intro reads it.
+// Every page on this engine keeps its own settings.
+const parts = location.pathname.split('/').filter(Boolean);
+if (parts.length && parts[parts.length - 1].endsWith('.html')) parts.pop();
+export const TOY = parts[parts.length - 1] || 'trainride';
 // Settings persist per browser; storage is optional.
-const saved = (k: string) => { try { return localStorage.getItem(`stimming.trainride.${k}`); } catch { return null; } };
-export const save = (k: string, v: string | number | boolean) => { try { localStorage.setItem(`stimming.trainride.${k}`, String(v)); } catch { /* storage is optional */ } };
+const saved = (k: string) => { try { return localStorage.getItem(`stimming.${TOY}.${k}`); } catch { return null; } };
+export const save = (k: string, v: string | number | boolean) => { try { localStorage.setItem(`stimming.${TOY}.${k}`, String(v)); } catch { /* storage is optional */ } };
 export const opts = {
   // The ride opens clear; Drift then moves the weather on by itself.
   mode: 'clear',

@@ -14,6 +14,10 @@ export interface RouteMeta {
   stations: [string, number][];
   // Route metres, metres out, kind, name.
   places: [number, number, string, string][];
+  // Aerial map columns, near and far; absent, the loader uses 5 m and 10 m columns.
+  aer?: [number, number];
+  // The building records' route-metre step; absent, 1.2 m.
+  bs?: number;
 }
 
 // tunnels.json: start and end in route metres, and the name.
@@ -63,4 +67,8 @@ export interface RidePack {
   ferry: { station: string; offset: number } | null;
   // A few lights across the water, at a station or a fixed metre; null for none.
   farLights: { station: string; at: number } | null;
+  // The sound clips' folder, relative to the page; absent, 'sound/'.
+  sound?: string;
+  // Stop chances per lap by station kind; absent, 0.4, 0.12 and 0.2.
+  stops?: { major: number; halt: number; other: number };
 }

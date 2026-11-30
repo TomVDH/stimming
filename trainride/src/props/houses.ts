@@ -9,10 +9,11 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
 {
   // Houses from OSM footprints (tools/buildings.py): Zurich's blocks, the shore villages, the farms.
   // Each has its real place, footprint and heading; a share survive, so the land leads.
-  const B = ROUTE.bld, n0 = B.length / 8, places = ROUTE.meta.places.filter(p => p[2] !== 'c');
+  // Each record's route metre counts in steps of bs metres (route.json); absent, 1.2 m.
+  const B = ROUTE.bld, n0 = B.length / 8, places = ROUTE.meta.places.filter(p => p[2] !== 'c'), BS = ROUTE.meta.bs ?? 1.2;
   const n = n0 + places.length, d = new Float32Array(n * 4), at = new Float32Array(PW * Math.ceil(n / PW) * 4);
   for (let i = 0; i < n0; i++) {
-    const o = i * 8, s = (B[o] | B[o + 1] << 8) * 1.2, t = (B[o + 2] | B[o + 3] << 8) / 10;
+    const o = i * 8, s = (B[o] | B[o + 1] << 8) * BS, t = (B[o + 2] | B[o + 3] << 8) / 10;
     let w = B[o + 4] / 4, l = B[o + 5] / 4, yaw = B[o + 7] / 256 * Math.PI;
     const h = B[o + 6] / 4, area = w * l;
     // Kind 2 is a city block, 1 a barn or hall, 0 a house.

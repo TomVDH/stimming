@@ -168,7 +168,8 @@ async function loadRoute() {
     return { px, w, h: rows };
   };
   // The near map has 5 m columns, the far map 10 m: their counts follow the route's length.
-  const aerN = aerial(anImg, Math.round(meta.L / 5)), aerF = aerial(afImg, Math.round(meta.L / 10));
+  // Without counts in route.json, the near map has 5 m columns and the far map 10 m.
+  const aerN = aerial(anImg, meta.aer ? meta.aer[0] : Math.round(meta.L / 5)), aerF = aerial(afImg, meta.aer ? meta.aer[1] : Math.round(meta.L / 10));
   return { meta, ride, w: c.width, ht: c.height, h, f, lk: lkH, sh, sw, rd, rw, nr, nw, fd, fw, wd, ww, aerN, aerF, tun, line: line || { rail: [], over: [], curve: { ds: 20, k: [] } }, paths: new Uint16Array(pbin.slice(0, pbin.byteLength & ~1)), bld: new Uint8Array(bld.byteLength >= 8 ? bld : new ArrayBuffer(8)) };
 }
 export const ROUTE = await loadRoute();
