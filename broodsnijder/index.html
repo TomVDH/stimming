@@ -36,9 +36,12 @@
 .stage--broodsnijder.drag { cursor: grabbing; }
 .stage--broodsnijder canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-  opacity: 0; transition: opacity 0.8s ease; touch-action: none;
+  opacity: 0; transition: opacity 0.8s ease, clip-path 0.16s ease-out; touch-action: none;
+  clip-path: inset(0);
 }
 .stage--broodsnijder canvas.on { opacity: 1; }
+/* Film bars: a cut shot crops the picture to 2.39 to 1. */
+.stage--broodsnijder[data-cine] canvas { clip-path: inset(var(--box, 0px) 0); }
 @media (prefers-reduced-motion: reduce) { .stage--broodsnijder canvas { transition: none; } }
 </style>
 </head>

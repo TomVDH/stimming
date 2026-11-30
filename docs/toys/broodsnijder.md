@@ -43,7 +43,24 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 |---|---|---|
 | 1 | MVP: one loaf, the loop | Built |
 | 2 | The machine modelled in full (`machine.js`) | Built; Tom judges it |
-| 3 | Camera cuts for the slicing: macro on the blades, low angle on the slices, back to the wide shot | Next |
+| 3 | Camera cuts for the slicing, with film bars | Built; Tom judges it |
+
+### Shots
+
+The camera makes hard cuts while the lever moves a loaded loaf. The cut progress `p` picks the shot, so the edit follows the hand.
+Film bars crop the stage to 2.39 to 1 for every shot but the wide one. Each shot holds 0.4 s at least and drifts as a slow dolly.
+
+| Shot | When | Shows |
+|---|---|---|
+| `wide` | At rest, and between actions | The whole machine |
+| `low` | `p` under 0.19 | From the chute, up at the blade bank, the loaf behind it |
+| `macro` | `p` 0.19 to 0.45 | The blades as they bite the crust; the camera shakes with them |
+| `push` | `p` 0.45 to 0.68 | From behind and above: the comb drives the loaf in |
+| `side` | `p` 0.68 to 0.9 | Side-on past the lever: the loaf comes out |
+| `fan` | The fan, and 0.9 s after | Low, in front of the slices |
+| `clip` | The bag closes | Close on the bag mouth and the clip |
+
+Reduced motion keeps the wide shot. Settings has a Camera cuts toggle. `?shot=<name>` holds one shot for a still.
 
 ## Controls
 
@@ -55,13 +72,13 @@ Bar: v3 over v2, from one `bar` spec.
 | Bottom left (actions) | Next (Space): does the next step of the loop |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
-| Settings | Quality, Reset |
+| Settings | Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Camera: turn, height, distance, lens |
 
 | Gesture | Does |
 |---|---|
 | Drag the loaf | Moves it. A release near the cradle lays it in; elsewhere it goes back. |
-| Drag the lever | The lever follows the pointer along its arc. The cut is the lowest point the lever reached. A free lever springs back. |
+| Drag the lever | A pull down the screen drives the lever, so a camera cut cannot break the drag. The cut is the lowest point the lever reached. A free lever springs back. |
 | Tap the slices | Bags them: the fan closes, the loaf slides into the bag, the clip snaps on, the bag leaves. A new bag and a fresh loaf arrive. |
 | Keys | Space: the next step. |
 | Wheel, pinch, tilt | None |
@@ -93,8 +110,8 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 64 | The page |
-| `main.js` | 574 | Scene, state, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 67 | The page |
+| `main.js` | 620 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `loaf.js` | 173 | The loaf as 15 slices; crust and crumb textures made on a canvas |
 
@@ -122,13 +139,17 @@ None. The page passes `silent: true`.
 | Pixel ratio | `pixelRatio(w, h)` with the shell defaults |
 | Slow-frame step | None |
 | Idle | The loop stops when no tween, drag, lever spring, blade shake or crumb moves. The page has no ambient motion. |
-| Reduced motion | Small, slow blade shake; a third of the crumbs; no clip overshoot |
+| Reduced motion | No camera cuts; small, slow blade shake; a third of the crumbs; no clip overshoot |
 | Start-up | Shell default; all geometry and textures build before the first frame |
 | Measured | Not measured |
 
 ## State and storage
 
-None of its own. The shell stores Quality.
+| Key | Holds |
+|---|---|
+| `stimming.broodsnijder.cuts` | Camera cuts on or off |
+
+The shell stores Quality.
 
 ## Attributions
 
@@ -147,6 +168,7 @@ Not checked: reduced motion live (the pane cannot emulate it; the code paths are
 - `shared/favicons/broodsnijder.png` is missing, so each load logs one 404. The favicon tool needs Playwright; it waits for Tom.
 - The Lab tile is a static icon (`stimming-l6lp`); it has no hover motion.
 - The shell blocks phones for every toy (`stimming-k6aj`), so no phone layout is checked.
+- The close shots show the weak parts: the crust texture is blocky, and the bag is a plain box.
 - The loaf hop into the cradle can pass through the blade frame.
 - A dragged loaf can pass through the machine.
 

@@ -33,13 +33,34 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0 };
 let frozen = reduced();
 let epoch = 0;
+// Camera cuts are on unless the stored row says off.
+let cuts = true;
+try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
+
+/* ---------- shots ---------- */
+// Each shot drifts from one eye point to another, as a slow dolly.
+// fov is the lens across the frame, in degrees.
+const SHOTS = {
+  low: { from: [-0.75, TOP + 0.05, 1.25], to: [-0.6, TOP + 0.05, 1.1], at: [0.05, TOP + 0.3, 0], fov: 58, roll: 0, shake: 0.2 },
+  macro: { from: [-0.16, TOP + 0.52, 0.56], to: [-0.1, TOP + 0.46, 0.48], at: [0.03, TOP + 0.2, 0], fov: 42, roll: -0.06, shake: 1 },
+  push: { from: [0.06, TOP + 0.8, -0.82], to: [0.04, TOP + 0.68, -0.7], at: [0, TOP + 0.1, 0.05], fov: 52, roll: 0.1, shake: 0.6 },
+  side: { from: [1.75, TOP + 0.06, 0.78], to: [1.6, TOP + 0.06, 0.7], at: [0, TOP + 0.13, 0.12], fov: 40, roll: 0, shake: 0.4 },
+  fan: { from: [-0.95, TOP + 0.1, 1.75], to: [-0.8, TOP + 0.1, 1.5], at: [0.08, TOP + 0.12, 0.26], fov: 44, roll: 0, shake: 0 },
+  clip: { from: [-0.05, TOP + 0.3, 1.0], to: [-0.12, TOP + 0.27, 0.9], at: [-0.5, TOP + 0.1, 0.25], fov: 40, roll: 0, shake: 0 },
+};
+// A cut shot holds this long before the next cut, so a fast pull does not strobe.
+const HOLD = 0.4, DRIFT = 2.6;
+const cam = { shot: 'wide', t: 0 };
+// ?shot=name holds one shot, for a still.
+let lockShot = qs.get('shot');
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, silent: true, bar: {
   actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }],
+  settings: [{ id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
   quality: true,
   reset: () => reset(),
   dev: [
@@ -170,17 +191,51 @@ function shapeBag() {
 
 /* ---------- camera ---------- */
 let W = 1, H = 1;
-function aim() {
-  if (!camera) return;
-  // A narrow stage pulls the camera back so the bag shelf stays in view.
-  const fit = Math.max(1, 1.5 / camera.aspect);
-  const az = CAM.az * Math.PI / 180, el = CAM.el * Math.PI / 180, d = CAM.dist * fit;
-  camera.fov = CAM.fov;
-  camera.position.set(target.x + d * Math.sin(az) * Math.cos(el), target.y + d * Math.sin(el), target.z + d * Math.cos(az) * Math.cos(el));
-  camera.lookAt(target);
+const EYE = new THREE.Vector3(), AT = new THREE.Vector3();
+// Sets the camera for the current shot.
+function setCam() {
+  const sh = SHOTS[cam.shot];
+  if (!sh) {
+    // The wide shot. A narrow stage pulls back so the bag shelf stays in view.
+    const fit = Math.max(1, 1.5 / camera.aspect);
+    const az = CAM.az * Math.PI / 180, el = CAM.el * Math.PI / 180, d = CAM.dist * fit;
+    camera.fov = CAM.fov;
+    camera.position.set(target.x + d * Math.sin(az) * Math.cos(el), target.y + d * Math.sin(el), target.z + d * Math.cos(az) * Math.cos(el));
+    camera.lookAt(target);
+  } else {
+    const k = out(clamp01(cam.t / DRIFT));
+    EYE.fromArray(sh.from).lerp(AT.fromArray(sh.to), k);
+    // The blade shake reaches the camera in the close shots.
+    const j = 0.0035 * sh.shake * S.buzz;
+    EYE.x += Math.sin(S.phase * 1.7) * j; EYE.y += Math.sin(S.phase * 2.3 + 1) * j;
+    camera.position.copy(EYE);
+    camera.lookAt(AT.fromArray(sh.at));
+    camera.rotateZ(sh.roll);
+    // The bars crop top and bottom, so the lens is set across the frame.
+    camera.fov = 2 * Math.atan(Math.tan(sh.fov * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
+  }
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
+}
+function aim() {
+  if (!camera) return;
+  setCam();
   wake();
+}
+// The shot the action asks for.
+function wantShot() {
+  if (lockShot && SHOTS[lockShot]) return lockShot;
+  if (!cuts || frozen) return 'wide';
+  if (S.mode === 'loaded' && (grab.lever || S.auto) && S.a > 0.04) return S.p < 0.19 ? 'low' : S.p < 0.45 ? 'macro' : S.p < 0.68 ? 'push' : 'side';
+  if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
+  if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
+  return 'wide';
+}
+// A hard cut. Bars close in for every shot but the wide one.
+function cutTo(name) {
+  cam.shot = name; cam.t = 0;
+  if (name === 'wide') delete stage.dataset.cine;
+  else stage.dataset.cine = name;
 }
 function resize() {
   if (!renderer) return;
@@ -189,6 +244,8 @@ function resize() {
   renderer.setPixelRatio(pixelRatio(W, H));
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
+  // The bars crop the stage to 2.39 to 1.
+  stage.style.setProperty('--box', `${Math.max(0, (H - W / 2.39) / 2).toFixed(1)}px`);
   aim();
 }
 
@@ -261,6 +318,7 @@ function place() {
     s.rotation.z = lean;
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
+  setCam();
   clip.scale.setScalar(Math.max(0.0001, S.clip));
   clip.visible = S.clip > 0.001;
 }
@@ -302,6 +360,13 @@ function step(dt) {
   S.phase += dt * Math.PI * 2 * (frozen ? 6 : 13);
   stepCrumbs(dt);
   writeCrumbs();
+  const shot = wantShot();
+  cam.t += dt;
+  if (shot !== cam.shot) {
+    if (cam.shot === 'wide' || shot === 'wide' || cam.t >= HOLD) cutTo(shot);
+    lively = true;
+  }
+  if (cam.shot !== 'wide' && cam.t < DRIFT) lively = true;
   return lively || S.buzz > 0 || crumbs.air > 0 || !!grab.kind;
 }
 
@@ -316,6 +381,9 @@ async function fanOut() {
   S.p = 1;
   S.mode = 'fanned';
   hover();
+  // The fan shot holds a beat, then the wide shot returns.
+  S.hold = 1;
+  await tween(0.9, k => { if (ep === epoch) S.hold = 1 - k; });
 }
 
 async function bagIt() {
@@ -380,7 +448,8 @@ async function autoPull() {
   const ep = epoch;
   S.auto = true;
   const a0 = S.a;
-  await tween(1.5 * (1 - a0) + 0.1, k => { S.a = a0 + (1 - a0) * k; });
+  // A slow, even pull gives each shot its beat.
+  await tween(2.9 * (1 - a0) + 0.1, k => { S.a = a0 + (1 - a0) * k; }, v => v);
   if (ep === epoch) await tween(0.2, () => {});
   S.auto = false;
   wake();
@@ -397,7 +466,7 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0 });
   step.a = 0;
   clearCrumbs();
   shapeBag();
@@ -409,7 +478,7 @@ function reset() {
 /* ---------- pointer ---------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3();
 // grab.kind: loaf, lever or tap.
-const grab = { kind: '', lever: false, id: -1, x: 0, y: 0, moved: false, off: new THREE.Vector3(), t0: 0, a0: 0 };
+const grab = { kind: '', lever: false, id: -1, x: 0, y: 0, moved: false, off: new THREE.Vector3(), a0: 0 };
 const SLOP = 8;
 function cast(e) {
   const r = stage.getBoundingClientRect();
@@ -429,29 +498,6 @@ function hover(e = lastMove) {
   stage.classList.toggle('grab', k === 'loaf' || k === 'lever');
   stage.classList.toggle('tap', k === 'tap');
 }
-// The knob's arc on screen, as points; the pointer finds its nearest place.
-const arc = [];
-function readArc() {
-  const r = stage.getBoundingClientRect(), p = new THREE.Vector3();
-  lever.parent.updateMatrixWorld(true);
-  arc.length = 0;
-  for (let i = 0; i <= 24; i++) {
-    const th = LEVER.rest + (LEVER.full - LEVER.rest) * (i / 24);
-    p.set(0, Math.cos(th) * LEVER.len, Math.sin(th) * LEVER.len).add(lever.position).project(camera);
-    arc.push([(p.x + 1) / 2 * r.width, (1 - p.y) / 2 * r.height]);
-  }
-}
-function arcAt(e) {
-  const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  let best = 0, bd = Infinity;
-  for (let i = 0; i < 24; i++) {
-    const [ax, ay] = arc[i], [bx, by] = arc[i + 1], dx = bx - ax, dy = by - ay;
-    const u = clamp01(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1));
-    const d = (x - ax - dx * u) ** 2 + (y - ay - dy * u) ** 2;
-    if (d < bd) { bd = d; best = (i + u) / 24; }
-  }
-  return best;
-}
 function endGrab() {
   grab.kind = ''; grab.lever = false; grab.id = -1;
   stage.classList.remove('drag');
@@ -465,8 +511,7 @@ stage.addEventListener('pointerdown', e => {
   renderer.domElement.setPointerCapture(e.pointerId);
   if (k === 'lever') {
     grab.lever = true;
-    readArc();
-    grab.t0 = arcAt(e); grab.a0 = S.a;
+    grab.a0 = S.a;
     stage.classList.add('drag');
   } else if (k === 'loaf') {
     // The loaf moves on a plane that faces the camera.
@@ -483,7 +528,8 @@ stage.addEventListener('pointermove', e => {
   if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < SLOP && grab.kind !== 'lever') return;
   grab.moved = true;
   if (grab.kind === 'lever') {
-    if (!S.auto) S.a = clamp01(grab.a0 + arcAt(e) - grab.t0);
+    // A pull down the screen drives the lever; a camera cut cannot break it.
+    if (!S.auto) S.a = clamp01(grab.a0 + (e.clientY - grab.y) / (H * 0.3));
   } else if (grab.kind === 'loaf') {
     stage.classList.add('drag');
     cast(e);
@@ -551,7 +597,7 @@ onQuality(() => resize());
 new ResizeObserver(() => resize()).observe(stage);
 // ?qa: run(sec) steps the toy by hand, for a pane that throttles frames.
 const run = sec => { for (let i = 0; i < sec * 60; i++) step(1 / 60); place(); render(); };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {
