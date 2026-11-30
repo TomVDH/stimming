@@ -14,6 +14,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { PRECIPFIELD, PF_RAIN, pfFloat as pf } from '../shared/precipfield.js';
+import { CLOUDS } from '../shared/clouds.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -158,18 +159,38 @@ const SKY_VS = /* glsl */`
 varying vec3 vD;
 void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position.z = gl_Position.w; }`;
 const SKY_FS = /* glsl */`
-uniform vec3 uLow, uHigh;
+uniform vec3 uLow, uHigh, uFogC;
 uniform float uT;
 varying vec3 vD;
 ${NOISE}
+${CLOUDS}
+float fbm(vec2 p) {
+  float a = 0.5, s = 0.0;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(13.1, 7.7); a *= 0.5; }
+  return s;
+}
 void main() {
   vec3 d = normalize(vD);
-  // A low cloud deck, lit from the city under it.
-  vec2 q = d.xz / max(d.y + 0.22, 0.05) * 1.6 + vec2(uT * 0.05, uT * 0.012);
-  float n = vnoise(q) * 0.6 + vnoise(q * 2.3 + 4.0) * 0.4;
-  float up = clamp(d.y, 0.0, 1.0);
-  vec3 c = mix(uLow, uHigh, pow(up, 0.45));
-  c *= 0.72 + 0.6 * n * (1.0 - up * 0.6);
+  float up = max(d.y, 0.0);
+  // The deck is a flat layer; its plane bends down to the horizon.
+  vec2 pl = d.xz / (up + 0.16);
+  // The wind runs along +x, as on the tarp.
+  // High deck: 1200 m up. Low scud: 300 m up, so it crosses fast.
+  vec2 hi = pl * 0.9 + vec2(-uT * 0.011, uT * 0.002);
+  vec2 lo = pl * 2.1 + vec2(-uT * 0.043, uT * 0.006);
+  float deck = fbm(hi + 0.6 * vec2(fbm(hi * 0.7 + 3.0), fbm(hi * 0.7 - 5.0)));
+  float tear = fbm(lo + 0.9 * vec2(fbm(lo * 0.6 + 9.0), fbm(lo * 0.6 + 1.0)));
+  float scud = smoothstep(0.4, 0.66, tear);
+  // The city lights the deck from below; a gap shows the dark above it.
+  float gap = smoothstep(0.42, 0.3, deck);
+  vec3 c = mix(uLow * (0.12 + 1.5 * smoothstep(0.3, 0.75, deck)), uHigh * 0.35, gap * 0.9);
+  // Scud is near the lamps: a bright torn edge, a dark thick core.
+  float edge = scud * (1.0 - smoothstep(0.5, 0.72, tear));
+  c = mix(c, uLow * 0.16, scud * 0.85) + uLow * 0.55 * edge;
+  // The downtown glow sits low, behind the block.
+  c += uLow * 0.05 * clPhase(dot(d, normalize(vec3(0.75, 0.1, -0.65)))) * (0.4 + deck);
+  // The horizon goes to the fog, so the road meets the sky.
+  c = mix(uFogC, c, smoothstep(-0.02, 0.12, d.y));
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -266,7 +287,7 @@ function build() {
 
   sky = new Mesh(keep(new SphereGeometry(1, 24, 12)), keep(new ShaderMaterial({
     vertexShader: SKY_VS, fragmentShader: SKY_FS, side: BackSide, depthWrite: false, depthTest: true,
-    uniforms: { uLow: { value: v3(NIGHT) }, uHigh: { value: v3(ZENITH) }, uT: { value: 0 } },
+    uniforms: { uLow: { value: v3(col(0.33, 0.05, 45)) }, uHigh: { value: v3(ZENITH) }, uFogC: U.uFogC, uT: { value: 0 } },
   })));
   sky.frustumCulled = false;
   sky.renderOrder = -2;
@@ -411,6 +432,8 @@ function aim() {
   const fit = Math.max(1, 1.45 / camera.aspect);
   look.set(CAM.lx, CAM.ly, 0);
   eye.set(CAM.x, CAM.y, CAM.z).sub(look).multiplyScalar(fit).add(look);
+  // The pull-back keeps the eye at its own height, above the road.
+  eye.y = CAM.y;
   camera.fov = CAM.fov;
   camera.position.copy(eye);
   camera.lookAt(look);
