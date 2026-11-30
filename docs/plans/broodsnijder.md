@@ -263,7 +263,7 @@ One item per commit; Tom judges each.
 
 ### WP8. Fifteen breads (Tom, 2026-11-30)
 
-Eight are built; `jelly` is the newest. The seven proposals are in `docs/toys/broodsnijder.md`, "Fifteen breads". One bread per commit, by recipe 5f, each with its own cut by recipe 5d. A glossy, see-through bread sets `gloss: [roughness, opacity]` in `LOOKS` (as `ice` and `jelly` do) and `makeLoaf()` builds its material from it.
+Nine are built; `balloon` is the newest. The six proposals are in `docs/toys/broodsnijder.md`, "Fifteen breads". One bread per commit, by recipe 5f, each with its own cut by recipe 5d. A glossy, see-through bread sets `gloss: [roughness, opacity]` in `LOOKS` (as `ice` and `jelly` do) and `makeLoaf()` builds its material from it.
 
 ## 7. Out of scope
 

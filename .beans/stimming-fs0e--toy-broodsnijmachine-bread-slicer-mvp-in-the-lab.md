@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T09:04:40Z
+updated_at: 2026-11-30T09:06:59Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -143,3 +143,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] WP8 started: bread 7, the Ice loaf, with its own cut `crack` (Tom: "a total of 15", "You pick one"). Eight breads are proposed.
 
 - [x] WP8: bread 8, the Jelly loaf, with its own cut `wobble` (Tom: "Yes, Jelly loaf"). Seven breads are proposed.
+
+- [x] WP8: bread 9, the Balloon loaf, with its own cut `pop` (Tom: "Yes, Balloon loaf"). Six breads are proposed.

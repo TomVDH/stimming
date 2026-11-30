@@ -112,6 +112,16 @@ const LOOKS = {
     rim: [[0.9, 0.04, 232], [0.82, 0.07, 236], [0.72, 0.09, 242]], skin: [0.8, 0.075, 238],
     holes: 420, holeK: 0.5, seeds: 0, dome: [0.96, 0.03], bump: 0.8, form: 'tin', plain: true, ice: true, gloss: [0.16, 0.9], seam: 0xbfe6ff,
   },
+  // Balloon loaf: yellow latex blown up in the shape of a loaf, shiny, with a knot at one end.
+  balloon: {
+    stops: [[0, [0.86, 0.17, 95]], [0.2, [0.84, 0.18, 93]], [0.3, [0.8, 0.18, 90]], [0.4, [0.83, 0.18, 92]], [0.5, [0.9, 0.15, 97]]],
+    split: [[0.7, 0.17, 85], [0.86, 0.17, 95], [0.92, 0.12, 98]],
+    patch: [[0.78, 0.18, 88], [0.9, 0.15, 97]], pore: [0.86, 0.17, 95], blister: [0.92, 0.12, 98],
+    flour: 0, flourA: 0, flourSpread: 0.2,
+    crumb: [0.7, 0.17, 86], core: [0.64, 0.16, 82], edge: [0.78, 0.18, 90], hole: [0.6, 0.15, 80], holeRim: [0.68, 0.16, 84],
+    rim: [[0.84, 0.18, 93], [0.8, 0.18, 90], [0.74, 0.17, 87]], skin: [0.8, 0.18, 90],
+    holes: 0, holeK: 0.4, seeds: 0, dome: [1.04, 0.05], bump: 0, form: 'tin', plain: true, shine: true, knot: true, gloss: [0.1, 0.97], seam: 0xfff0a0,
+  },
   // Jelly loaf: a clear red jelly from a mould, smooth and wet, with fruit set inside.
   jelly: {
     stops: [[0, [0.56, 0.21, 22]], [0.2, [0.54, 0.22, 20]], [0.3, [0.5, 0.21, 18]], [0.4, [0.52, 0.22, 20]], [0.5, [0.6, 0.2, 24]]],
@@ -351,6 +361,14 @@ function crustMaps(L) {
     shine.addColorStop(0, 'rgba(255, 255, 255, 0)'); shine.addColorStop(0.5, 'rgba(255, 255, 255, 0.35)'); shine.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = shine; ctx.fillRect(0, h * 0.44, w, h * 0.12);
   }
+  if (L.shine) {
+    // Latex: two long highlights along the loaf, and no other mark.
+    for (const [y0, a] of [[0.47, 0.5], [0.3, 0.22]]) {
+      const shine = ctx.createLinearGradient(0, h * (y0 - 0.035), 0, h * (y0 + 0.035));
+      shine.addColorStop(0, 'rgba(255, 255, 255, 0)'); shine.addColorStop(0.5, `rgba(255, 255, 255, ${a})`); shine.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = shine; ctx.fillRect(w * 0.06, h * (y0 - 0.035), w * 0.88, h * 0.07);
+    }
+  }
   if (L.ice) {
     // A fish hangs in the ice, seen through each long side.
     for (const fy of [0.2, 0.8]) {
@@ -488,7 +506,7 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
@@ -513,6 +531,14 @@ export function makeLoaf(kind = 'tin') {
     slice.position.x = x0;
     group.add(slice);
     slices.push(slice);
+  }
+  if (L.knot) {
+    // The knot: a rolled lip and a short tail on the last slice.
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.006, 8, 16), crust), tail = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.04, 12), crust);
+    lip.rotation.y = Math.PI / 2; lip.position.set(T / 2 + 0.036, 0.1, 0);
+    tail.rotation.z = Math.PI / 2; tail.position.set(T / 2 + 0.056, 0.1, 0);
+    lip.castShadow = tail.castShadow = true;
+    slices[SLICES - 1].add(lip, tail);
   }
   // Seam lights: a thin bright outline at each cut, just proud of the crust.
   const rim = new THREE.ShapeGeometry(new THREE.Shape(RING.map(p => new THREE.Vector2(p.x * 1.04, TIN + (p.y - TIN) * 1.04))));

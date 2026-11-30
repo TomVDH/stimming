@@ -47,7 +47,7 @@ let epoch = 0;
 // Auto gives each loaf its own cut, and a special now and then. A cut: entry forces that finish; a special: entry forces that special.
 const ANIMS = [
   ['auto', 'Auto'],
-  ['cut:plain', 'Cut · Classic'], ['cut:toast', 'Cut · Toaster'], ['cut:stack', 'Cut · Stack'], ['cut:crack', 'Cut · Crack'], ['cut:wobble', 'Cut · Wobble'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
+  ['cut:plain', 'Cut · Classic'], ['cut:toast', 'Cut · Toaster'], ['cut:stack', 'Cut · Stack'], ['cut:crack', 'Cut · Crack'], ['cut:wobble', 'Cut · Wobble'], ['cut:pop', 'Cut · Pop'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
   ['special:anime', 'Special · Anime'], ['special:orbit', 'Special · Orbit'], ['special:western', 'Special · Western'], ['special:ufo', 'Special · Saucer'],
   ['special:bit', 'Special · 8-bit'], ['special:claw', 'Special · Claw'], ['special:risen', 'Special · Risen'], ['special:magic', 'Special · Magic'], ['special:ring', 'Special · Ring'], ['special:pigeons', 'Special · Pigeons'],
 ];
@@ -91,6 +91,8 @@ const BREADS = {
   ice: { finish: 'crack', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.42], icy: true },
   // jelly: it wobbles when it is moved or cut; the blades leave red drops, and it closes up behind them.
   jelly: { finish: 'wobble', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], jelly: true },
+  // balloon: it sheds scraps of latex; its own cut pops it.
+  balloon: { finish: 'pop', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], balloon: true },
   // A thin loaf meets the blades late in the travel.
   baguette: { finish: 'katana', bite: [0.58, 0.83], cutsAt: [0.5, 0.66, 0.79], drop: 0.075 },
 };
@@ -124,7 +126,7 @@ const forcedSpecial = SPECIALS[qs.get('special')] ? qs.get('special') : '';
 // One loaf in five gets a special, when the Special cuts row is on Sometimes.
 const SPECIAL_RATE = 0.2;
 // The loaves come in this order, round and round.
-const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly'];
+const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly', 'balloon'];
 let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
@@ -151,6 +153,8 @@ const SHOTS = {
   fan: { from: [-0.95, TOP + 0.1, 1.75], to: [-0.8, TOP + 0.1, 1.5], at: [0.08, TOP + 0.12, 0.26], fov: 44, roll: 0, shake: 0 },
   // The stack cut: back far enough to hold a tower of fifteen slices.
   stack: { calm: true, from: [-0.5, TOP + 0.3, 2.15], to: [-0.42, TOP + 0.3, 1.95], at: [0.12, TOP + 0.3, 0.26], fov: 46, roll: 0, shake: 0 },
+  // The pop cut: the whole room, for a loaf that flies about in it.
+  room: { calm: true, from: [0.4, TOP + 0.75, 3.9], to: [0.3, TOP + 0.7, 3.6], at: [0, TOP + 0.6, 0.1], fov: 62, roll: 0, shake: 0 },
   // The toaster cut: low and in front, with room above the loaf for the slices to jump.
   toast: { calm: true, from: [0.55, TOP + 0.05, 1.5], to: [0.46, TOP + 0.05, 1.36], at: [0.02, TOP + 0.24, 0.26], fov: 46, roll: 0, shake: 0 },
   still: { from: [0, TOP + 0.05, 1.5], to: [0, TOP + 0.05, 1.28], at: [0, TOP + 0.14, 0.26], fov: 44, roll: 0, shake: 0 },
@@ -246,7 +250,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
     options: [
       { value: 'tin', label: 'Tin loaf', key: '1' }, { value: 'rye', label: 'Stone rye', key: '2' }, { value: 'baguette', label: 'Baguette', key: '3' },
       { value: 'lava', label: 'Lava loaf', key: '4' }, { value: 'eye', label: 'Quiet loaf', key: '5' }, { value: 'party', label: 'Party loaf', key: '6' },
-      { value: 'ice', label: 'Ice loaf', key: '7' }, { value: 'jelly', label: 'Jelly loaf', key: '8' },
+      { value: 'ice', label: 'Ice loaf', key: '7' }, { value: 'jelly', label: 'Jelly loaf', key: '8' }, { value: 'balloon', label: 'Balloon loaf', key: '9' },
     ],
     onPick: v => pickBread(v),
   },
@@ -473,7 +477,7 @@ function build() {
   machine.group.add(tray.group);
   scene.add(tray.spill);
 
-  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party'), ice: makeLoaf('ice'), jelly: makeLoaf('jelly') };
+  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party'), ice: makeLoaf('ice'), jelly: makeLoaf('jelly'), balloon: makeLoaf('balloon') };
   addEyes(loaves.eye);
   for (const id of ORDER) { loaves[id].group.visible = false; scene.add(loaves[id].group); }
   loaf = loaves[ORDER[breadAt]];
@@ -652,6 +656,7 @@ const BIRDS = 7;
 const flock = { at: new THREE.Vector3(), yaw: 0, t: 0, birds: [], lines: null };
 const FEATHER = new THREE.Color(0.62, 0.64, 0.7);
 const ICE_CHIP = new THREE.Color(0.86, 0.95, 1);
+const POP_SCRAP = new THREE.Color(0.95, 0.82, 0.14), AIR_PUFF = new THREE.Color(0.9, 0.9, 0.92);
 function buildFlock() {
   const mat = (L, C, h, o = {}) => new THREE.MeshStandardMaterial({ color: col(L, C, h), roughness: 0.8, ...o });
   const grey = mat(0.66, 0.015, 250), dark = mat(0.36, 0.03, 255), pale = mat(0.86, 0.008, 250);
@@ -1030,6 +1035,8 @@ function spawnCrumb(at = 0.02, kick = 1) {
   // A party loaf throws confetti: bright, and larger than a crumb.
   if (BREAD.party) { TINT.setHSL(Math.random(), 0.9, 0.56); c.s[i] *= 1.5; }
   else if (puffTint) { TINT.copy(puffTint); c.s[i] *= puffBig; }
+  // A balloon loaf sheds scraps of yellow latex.
+  else if (BREAD.balloon) TINT.setRGB(0.95, 0.78 + Math.random() * 0.12, 0.12);
   // A jelly loaf sheds red drops.
   else if (BREAD.jelly) TINT.setRGB(0.75 + Math.random() * 0.2, 0.08, 0.14);
   // An ice loaf sheds white chips.
@@ -1930,6 +1937,40 @@ async function fanOut() {
     await tween(0.8, () => {});
     if (ep !== epoch) return;
     S.fx = '';
+  } else if (finish === 'pop') {
+    // The pop finish. Beat 1: it slides out whole and tight, as if nothing happened.
+    S.fx = 'still';
+    await tween(0.7, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    S.fx = 'seam';
+    await tween(1.1, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: it bursts. The air goes out of it and it tears round the room.
+    S.fx = 'room';
+    S.jolt = 1; S.flashes = 1;
+    puffAt(0, TOP + 0.14, z1, 60, 1.8, POP_SCRAP, 0.5, 1.5);
+    g.rotation.order = 'ZYX';
+    let puffs = 0;
+    await tween(2.4, k => {
+      S.flashes = Math.max(0, 1 - k * 12);
+      // in: it leaves the deck. home: it comes back to it.
+      const inn_ = smooth(clamp01(k / 0.08)), home = smooth(clamp01((k - 0.84) / 0.16)), fly = inn_ * (1 - home);
+      g.position.set(Math.sin(k * 13) * 1.15 * fly, TOP + (0.75 + Math.sin(k * 19 + 1) * 0.45) * fly, z1 + (Math.cos(k * 10) * 0.75 - 0.4) * fly);
+      g.rotation.set(k * 31 * fly, k * 23 * fly, Math.sin(k * 40) * 0.8 * fly);
+      // It goes limp and thin as the air leaves.
+      arr.sy = 1 - 0.72 * smooth(clamp01(k / 0.5)); arr.sz = 1 - 0.3 * smooth(clamp01(k / 0.5));
+      if (k * 30 > puffs && fly > 0.5) { puffs++; puffAt(g.position.x, g.position.y, g.position.z, 1, 0.3, AIR_PUFF, 0.03, 0.8); }
+    }, v => v);
+    if (ep !== epoch) return;
+    // Beat 3: it slaps down on the deck, flat, and falls open as flat slices.
+    g.position.set(0, TOP, z1); g.rotation.set(0, 0, 0);
+    S.jolt = 0.6;
+    S.fx = 'fan';
+    await tween(0.9, k => { S.fan = k; }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.7, () => {});
+    if (ep !== epoch) return;
+    S.fx = '';
   } else if (finish === 'stack') {
     // The stack finish. Beat 1: the loaf slides out, whole.
     S.fx = 'still';
@@ -2167,6 +2208,8 @@ async function bagIt() {
   // The next bread type takes its turn.
   breadAt = (breadAt + 1) % ORDER.length;
   BREAD = BREADS[ORDER[breadAt]];
+  // A loaf that a cut left flat or small gets its size back.
+  arr.sx = arr.sy = arr.sz = 1;
   loaf.group.visible = false;
   loaf = loaves[ORDER[breadAt]];
   ui.choice?.set(ORDER[breadAt]);
