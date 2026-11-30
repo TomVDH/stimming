@@ -1,40 +1,57 @@
-// Rig lamps: a soft halo at each lamp, one draw call for each parent.
+// Rig lamps: a hard point with a lens streak, one draw call for each parent.
+// A far lamp is a dim point of about one pixel, not a globe.
 // Floodlights switch on and off at random; beacons blink together.
-import { AdditiveBlending, Color, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial } from 'three';
+import { AdditiveBlending, Color, InstancedMesh, Matrix4, PerspectiveCamera, PlaneGeometry, ShaderMaterial } from 'three';
 import { reduced } from '../../../shared/stim.js';
 
 // flood: a work lamp, not always on. beacon: a red top light.
 export type LampKind = 'flood' | 'beacon';
 
 const quad = new PlaneGeometry(2, 2);
-const U = { uLevel: { value: 1 } };
+// uPix: the angle of one screen pixel, in radians.
+const U = { uLevel: { value: 1 }, uPix: { value: 0.001 } };
 const halo = new ShaderMaterial({
   uniforms: U,
   transparent: true,
   depthWrite: false,
   blending: AdditiveBlending,
   vertexShader: /* glsl */`
+    uniform float uPix;
     varying vec2 vP;
     varying vec3 vCol;
+    varying float vNear;
+    varying float vPx;
     void main() {
       vP = position.xy;
-      vCol = instanceColor;
       vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-      float size = length(instanceMatrix[0].xyz);
-      // A far lamp keeps a few pixels, so it does not flicker out.
-      size = max(size, -c.z * 0.0045);
-      c.xy += position.xy * size;
+      float size = length(instanceMatrix[0].xyz), dist = -c.z;
+      // The quad never falls under 5 pixels, so a far lamp can still draw.
+      float least = dist * uPix * 5.0;
+      // vNear: 1 for a near lamp, towards 0 for a far one.
+      vNear = min(1.0, size / least);
+      // One pixel, in the quad's own units.
+      vPx = 0.2 / max(size / least, 1.0);
+      // Sea haze dims a far lamp; it does not make it larger.
+      vCol = instanceColor * exp(-dist / 5200.0);
+      c.xy += position.xy * max(size, least);
       gl_Position = projectionMatrix * c;
     }`,
   fragmentShader: /* glsl */`
     uniform float uLevel;
     varying vec2 vP;
     varying vec3 vCol;
+    varying float vNear;
+    varying float vPx;
     void main() {
       float r = length(vP);
-      // A hot core, a tight glow, and a wide weak veil.
-      float core = exp(-r * r * 90.0), glow = exp(-r * 9.0) * 0.3, veil = pow(max(0.0, 1.0 - r), 3.0) * 0.035;
-      gl_FragColor = vec4(vCol * uLevel * (core * 3.0 + glow + veil), 1.0);
+      // The core: a hard small point. Far off it holds about one pixel.
+      float w = max(0.055, 1.1 * vPx);
+      float core = exp(-r * r / (2.0 * w * w)) * min(1.0, 0.25 + vNear * 3.0) * 2.6;
+      // A lens streak across, a short one up, and a thin glow: near lamps only.
+      float streak = exp(-abs(vP.y) * 55.0) * exp(-abs(vP.x) * 3.4) * 0.3 + exp(-abs(vP.x) * 70.0) * exp(-abs(vP.y) * 7.0) * 0.09;
+      float glow = exp(-r * 8.0) * 0.1;
+      float k = core + (streak + glow) * vNear * vNear;
+      gl_FragColor = vec4(vCol * uLevel * k * (1.0 - smoothstep(0.85, 1.0, r)), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -79,8 +96,9 @@ export function lampSet(seed: number): LampSet {
       const f = Math.min(1, (at - slot) * span / (now > was ? 4 : 0.6));
       return was + (now - was) * f * f;
     };
-    im.onBeforeRender = () => {
+    im.onBeforeRender = (renderer, _scene, camera) => {
       const t = performance.now() / 1000;
+      if (camera instanceof PerspectiveCamera) U.uPix.value = 2 * Math.tan(camera.fov * Math.PI / 360) / renderer.domElement.height;
       for (let i = 0; i < list.length; i++) im.setColorAt(i, C.copy(list[i].color).multiplyScalar(level(i, t)));
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
     };
