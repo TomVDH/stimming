@@ -2,7 +2,7 @@
 // The glass's prints and lacing: a layer on the outer wall, and one on the inner wall.
 // The same as LOGOS and drawLogo() in beer/index.html, and PRINT_FS, LACE_FS
 // and badgeMaterial() in beer/glass.js, at c1e9e727.
-import { Fn, If, Discard, vec2, vec3, vec4, float, uniform, uniformArray, texture, atan, length, normalize, dot, max, abs, sin, cos, pow, step, floor, clamp, smoothstep, mix, reflect, sign, cross, select,
+import { Fn, If, Discard, vec2, vec3, vec4, float, uniform, uniformArray, texture, atan, length, normalize, dot, max, abs, sin, cos, pow, step, floor, fract, clamp, smoothstep, mix, reflect, sign, cross, select,
   positionLocal, positionWorld, positionView, normalWorldGeometry, normalView, cameraPosition, dFdx, dFdy, output } from 'three/tsl';
 import { CanvasTexture, DoubleSide, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, NoColorSpace, Vector3, Vector4, type Texture } from 'three/webgpu';
 import { room } from '../shaders/room.ts';
@@ -48,6 +48,8 @@ export function createDecals(studioEnv: Texture | null) {
     // Height, strength, age (s), seed for up to six lacing rings.
     lace: uniformArray(Array.from({ length: 6 }, () => new Vector4()), 'vec4'),
     bump: uniform(0.008), edge: uniform(0.05), edgeK: uniform(0.12),
+    // The jet's sheet down the inner wall: angle round the axis, top height, half width (cm), strength.
+    sheet: uniform(new Vector4()), beerTint: uniform(new Vector3(1, 0.8, 0.4)),
   };
   // The print wraps the wall: u runs along the arc, v up the height.
   const logoQ = () => {
@@ -177,13 +179,24 @@ export function createDecals(studioEnv: Texture | null) {
   lace.colorNode = Fn(() => {
     const vL = positionLocal;
     If(vL.y.lessThan(u.level.add(0.05)), () => { Discard(); });
-    const rr = length(vL.xz);
-    const la = laceAt(vec2(atan(vL.x, vL.z).mul(max(rr, 0.5)), vL.y)).mul(0.85);
-    If(la.lessThan(0.004), () => { Discard(); });
+    const rr = length(vL.xz), ang = atan(vL.x, vL.z);
+    const la = laceAt(vec2(ang.mul(max(rr, 0.5)), vL.y)).mul(0.85);
+    // The sheet: it leaves the jet's mark and widens as it runs down to the beer.
+    const S = u.sheet;
+    const da = abs(fract(ang.sub(S.x).div(6.2832).add(0.5)).sub(0.5)).mul(6.2832).mul(max(rr, 0.5));
+    const run = max(S.y.sub(vL.y), 0), w = S.z.mul(run.mul(0.25).add(1));
+    // Ripples stream down it, faster as it falls.
+    const rip = noise(vec2(da.mul(2.2), vL.y.mul(2.6).add(room.time.mul(9)))).mul(0.6).add(noise(vec2(da.mul(5), vL.y.mul(6).add(room.time.mul(15)))).mul(0.4));
+    const edge = smoothstep(w, w.mul(0.55).sub(0.05), da.add(rip.sub(0.5).mul(w).mul(0.35)));
+    const sh = edge.mul(smoothstep(S.y.add(0.35), S.y.sub(0.1), vL.y)).mul(S.w).mul(0.8);
+    If(la.add(sh).lessThan(0.004), () => { Discard(); });
     const n0 = normalWorldGeometry, v = normalize(cameraPosition.sub(positionWorld));
     const n = select(dot(n0, v).lessThan(0), n0.negate(), n0);
     const lc = u.foamCol.mul(max(dot(n, KEY), 0).mul(0.3).add(0.16)).add(room.lamp.mul(u.foamCol).mul(0.22));
-    return vec4(lc, la);
+    // Beer lit from behind by the lamp; the ripples catch the key.
+    const sc = room.lamp.mul(u.beerTint).mul(rip.mul(0.7).add(0.45)).add(vec3(1, 0.95, 0.88).mul(smoothstep(0.62, 0.8, rip)).mul(0.25));
+    const a = max(la, sh);
+    return vec4(mix(lc, sc, sh.div(max(a, 1e-3))), a);
   })();
 
   // The glass's print for a beer; G gives the bowl's floor and height.

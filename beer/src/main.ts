@@ -447,6 +447,15 @@ function render() {
       stream.update({ lip: bot.jet, v0: bot.v0, T: bot.T, w0: bot.w0, glug: bot.glug, choke: bot.choke, flow: pour.pour.flow }, W2G, R_W2G, GRAV, time);
     }
   }
+  // Where the jet meets the inner wall above the beer, a sheet runs down to it.
+  if (decals) {
+    const a = bot.aimG, top = fill.vol > 0.5 ? fill.top + fill.crown : glass.ybot;
+    const onWall = bot.landed && bot.q > 0.4 && a.y > top + 0.25;
+    const S = decals.u.sheet.value;
+    if (onWall) S.set(Math.atan2(a.x, a.z), a.y, Math.max(bot.w0 * 0.55, 0.25), S.w);
+    S.w += ((onWall ? Math.min(pour.pour.flow * 2, 1) : 0) - S.w) * 0.15;
+    decals.u.beerTint.value.fromArray(look.tint);
+  }
   view.aim(camera, W2G, UP.set(0, 1, 0).applyMatrix3(R_W2G));
   view.render(camera);
 }

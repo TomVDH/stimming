@@ -231,7 +231,9 @@ export function createPour(glass: Vessel, bottleV: Vessel, snd: Sounds) {
     let floorY = glass.ybot + 0.2;
     for (let y = glass.ybot; y < glass.h; y += 0.1) if (glass.ri(y) >= Math.abs(ax) + 0.3) { floorY = y; break; }
     const surf = fill.vol > 0.5 ? fill.top + fill.crown + (fill.slope + swirl.sx) * ax : -99;
-    bot.aimG.set(ax, Math.max(surf, floorY), -0.6);
+    // While canted the jet strikes the low wall a little above the beer and slides down it (Tom, 2026-11-30).
+    const yAim = Math.min(Math.max(surf, floorY) + 4 * tl, glass.h - 1);
+    bot.aimG.set(lerp(ax, glass.ri(yAim) - 0.3, tl), yAim, -0.6);
     const aimW = _aw.copy(bot.aimG).applyMatrix4(G2W);
     // The mouth sits just above the rim's highest point.
     const rimTop = Math.max(_rw.set(-rimR, glass.h, 0).applyMatrix4(G2W).y, _rw.set(rimR, glass.h, 0).applyMatrix4(G2W).y);
@@ -241,7 +243,8 @@ export function createPour(glass: Vessel, bottleV: Vessel, snd: Sounds) {
     const vy = bot.v0.y, T = (vy + Math.sqrt(vy * vy + 2 * G * Math.max(mouthY - yT, 0.1))) / G;
     bot.T = T;
     // The lip stays inside the rim, so the jet always enters the glass.
-    const mx = Math.min(aimW.x - bot.v0.x * T, _rw.set(rimR * 0.55, glass.h, 0).applyMatrix4(G2W).x);
+    // While canted it comes closer to the low rim, so the jet reaches the wall.
+    const mx = Math.min(aimW.x - bot.v0.x * T, _rw.set(rimR * (0.55 + 0.4 * tl), glass.h, 0).applyMatrix4(G2W).x);
     const lipX = -rm * c - h * sn, lipYw = lipY;
     // Pour pose: the lip at (mx, mouthY). Rest pose: upright on the table.
     const px = mx - lipX, py = mouthY - lipYw, pz = aimW.z;

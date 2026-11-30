@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T07:55:16Z
-updated_at: 2026-11-30T08:16:16Z
+updated_at: 2026-11-30T08:21:38Z
 ---
 
 Tom, 2026-11-30: clean up the bottle cap, the beer in the bottles, the pour, the decapping, the mist (from the fire shader's smoke), a contact shadow and AO under the glass, and a still room when the glass tilts. One visual change at a time, each judged by Tom.
@@ -17,6 +17,6 @@ Tom, 2026-11-30: clean up the bottle cap, the beer in the bottles, the pour, the
 - [x] Neck mist from the fire shader's smoke (2026-11-30: a wisp curls up from the neck, lit by Fire's smoke shading, K3: lamp taps, multiple scatter, powder edges; premultiplied, not additive; Tom: 'Yes, next item')
 - [x] Contact shadow and AO under the glass (2026-11-30: a darker contact line and wider fall-off at the glass foot; the bottle and the resting cap get their own contact shade, which fades as the bottle lifts and tips; Tom: 'Yes, next item')
 - [ ] Room stays still when the glass tilts (2026-11-30: the room pass cast its rays from the glass frame; now from the room, so the lamp, shelves and far lights stay put as the glass tips or slides; waiting for Tom's verdict)
-- [ ] Tom: yes (2026-11-30): the jet on the inner wall spreads into a sheet that runs down into the beer
+- [ ] Tom: yes (2026-11-30): the jet on the inner wall spreads into a sheet that runs down into the beer (Tom: 'Yes, slide down': while canted the jet strikes the low wall and slides down; a golden sheet with streaming ripples; the head ends about 4 mm lower; waiting for Tom's verdict)
 - [ ] Tom: yes: a spill runs down the outside of the glass and pools on the bar
 - [ ] Tom: yes: a drag past the rim pours beside the glass, onto the bar
