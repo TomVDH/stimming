@@ -2291,7 +2291,7 @@
     "tagNl": null,
     "number": null,
     "series": "vistas",
-    "stage": null,
+    "stage": "beta",
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.86 0.16 90), oklch(0.56 0.15 255))",
@@ -2311,7 +2311,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimming Lab",
+    "slate": true
   },
   "bismuth": {
     "name": "Bismuth crystals",

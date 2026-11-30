@@ -1,11 +1,11 @@
 ---
 # stimming-qvct
 title: 'Toy: second train ride, Schiphol to Brussel Zuid'
-status: todo
+status: completed
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T06:43:15Z
+updated_at: 2026-11-30T08:21:19Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -43,9 +43,9 @@ Credits this set needs: OpenStreetMap contributors; AHN; Beeldmateriaal Nederlan
 - [x] Fetch the corridor: OSM, heights, aerial, fields, woods; licence checked at download (about 1.5 GB raw, out of git)
 - [x] Bake the line to Mechelen (first stage); 8.9 MB shipped
 - [x] Route pack: benelux/ride.json (stops at Rotterdam and Antwerp; the plain stretch throughout)
-- [ ] Page and src/main.ts on the engine; toys.json Lab entry; CREDITS.md rows
+- [x] Page and src/main.ts on the engine; toys.json Lab entry; CREDITS.md rows
 - [x] docs/toys/benelux.md
-- [ ] Tom rides it live
+- [x] Tom rides it live
 
 ## Window sides (Tom, 2026-11-29)
 
@@ -107,3 +107,11 @@ Tom, 2026-11-29: "Motorway lights". Dutch motorway lamps where the NS runs: a pa
 Tom, 2026-11-29, on the Dutch motorway lamps: "Keep them".
 
 Tom, 2026-11-29: "Stage 2 to Brussels"; stops at Noord, Centraal and Zuid; up to 10 MB; downloads approved. The line runs 194.9 km to Brussel-Zuid (Mechelen unchanged at 170.97 km), via Brussel-Noord and Brussel-Centraal. Brussels heights from the UrbIS DTM (CC0, a WMS GeoTIFF in whole metres; heights.py gains kind 'wms'); the Flemish photo mosaic covers Brussels. Maps 8.75 MB (+0.75). Open: Brussel-Centraal stands in the open, as the engine draws only open-air platforms and the tunnel step keeps 200 m from each station; Brussels reads as farmland, as the building budget and the city field favour the terminus.
+
+## Summary of Changes
+
+Border Run (Grensrit), the second train ride on the Train Ride engine: Schiphol to Brussel-Zuid, 194.9 km, on open Dutch, Flemish and Brussels data. In the Lab, on the slate, stage beta (Tom, 2026-11-30).
+
+Kept by Tom: the aerial strip, E19 detail with true building heights, noise walls and Dutch and Belgian gantries, the Antwerpen-Centraal shed with its busy platform, the green-water fix, NS and SNCB trains, the NS mark on the pane, Dutch motorway lamps, the name and the Lab icon.
+
+Follow-ups, filed 2026-11-30 (Tom: "file beans for future work"): stimming-tc8r (Brussels as a city), stimming-348v (Brussel-Centraal underground), stimming-mu0b (the west window), stimming-upse (northbound ride and the NMBS mark), stimming-y1dt (share card and og tags).

@@ -1,6 +1,6 @@
 # Border Run (`benelux/`)
 
-Working name; Tom picks the name. Not in `toys.json` yet: reached only by its address.
+Grensrit. Lab, on the slate; stage beta (Tom, 2026-11-30). Series Vistas.
 
 ## Idea
 
