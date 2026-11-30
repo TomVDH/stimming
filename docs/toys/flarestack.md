@@ -120,7 +120,7 @@ The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has 
 | Derrick | A drill floor at 42 m; a lattice tower 56 m tall, 12 m to 3 m square; a crown block |
 | Flare boom | A lattice boom of 72 m, raked 36 degrees, with a pipe and a burner |
 | Cranes | Two pedestal cranes with lattice booms: one high, one low |
-| Scaffold and tarp | A scaffold of 8 bays by 8 lifts on the +z face, with a grey-white sheet of 19.2 by 16 m and a loose hem (Tom, 2026-11-30: some of Tarp wrap on the side) |
+| Scaffold and tarp | A scaffold of 7 bays by 8 lifts stands on the top deck, against the quarters' +z wall; a grey-white sheet of 16.8 by 14 m with a loose hem; the bottom lift is open (Tom, 2026-11-30: on the side of the house, not hanging off the rig) |
 
 - `parts`: `derrick` (a group), `flareTip` (a point at the burner), `cranes` (two groups that turn about y), `helideck` (a mesh), `tarp` (a mesh; `userData.sim` holds `wind`, `level` and `gusts`), `floodlights` (33 empty named points).
 - Two materials, white; each instance carries its colour. `steel` is smooth; `paint` is matt. The helideck has its own.

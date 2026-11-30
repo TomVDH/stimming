@@ -218,23 +218,25 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
   }
 
   /* ---------- scaffold and tarp ---------- */
-  // A scaffold wraps part of the +z face, as in Tarp wrap (Tom, 2026-11-30).
-  const TB = 8, TL = 8, TX = 16.4, TZ = HZ + 1.9;
+  // A scaffold stands on the top deck, against the quarters' +z wall.
+  // It does not hang over the sea (Tom, 2026-11-30).
+  const TB = 7, TL = 8, TX = -30, TY = 36.12, TW = 14, TZ = TW + 1.5;
   for (let j = 0; j <= TB; j++) {
     const x = TX + (j - TB / 2) * BAY;
-    if (far && j % 4) continue;
-    for (const z of fine ? [TZ, TZ - 1.2] : [TZ]) ss.add([x, 19.4, z], [x, 20 + TL * LIFT + 1.1, z], 0.06);
-    if (fine) for (let i = 0; i <= TL; i++) ss.add([x, 20 + i * LIFT, TZ], [x, 20 + i * LIFT, HZ], 0.05);
+    if (far && j % 7) continue;
+    for (const z of fine ? [TZ, TZ - 1.2] : [TZ]) ss.add([x, TY, z], [x, TY + TL * LIFT + 1.1, z], 0.06);
+    if (fine) for (let i = 1; i <= TL; i++) ss.add([x, TY + i * LIFT, TZ], [x, TY + i * LIFT, TW], 0.05);
   }
-  for (let i = 0; i <= TL; i++) {
-    const y = 20 + i * LIFT;
+  for (let i = 1; i <= TL; i++) {
+    const y = TY + i * LIFT;
     if (far && i % 4) continue;
     for (const z of fine ? [TZ, TZ - 1.2] : [TZ]) ss.add([TX - TB * BAY / 2, y, z], [TX + TB * BAY / 2, y, z], 0.06);
     // Boards lie on each lift, behind the sheet.
     if (fine && i < TL) pb.add(TX, y + 0.08, TZ - 0.6, TB * BAY, 0.06, 1.1, 0x6a5a44);
   }
-  const tarp = tarpMesh(TB, TL, fine);
-  tarp.position.set(TX, 20, TZ);
+  // The bottom lift stays open; the hem hangs into it.
+  const tarp = tarpMesh(TB, TL - 1, fine);
+  tarp.position.set(TX, TY + LIFT, TZ);
   group.add(tarp);
 
   /* ---------- quarters ---------- */
