@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T07:06:11Z
+updated_at: 2026-11-30T07:09:42Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -97,3 +97,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 
 - [x] Orbit card: its own mission-readout style, no Japanese (Tom: "the docking situation has japanese writing -- let's do the specials with full honours always")
 - [ ] Ten specials in all (Tom); two built; eight proposed in the toy doc, for Tom to strike or swap
+
+- [x] Special 3, western: standoff, tumbleweed, button eyes, knob twitch, the draw, wanted poster, sepia, slice-by-slice fall (Tom: "Yes, Western")

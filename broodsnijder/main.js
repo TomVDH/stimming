@@ -35,7 +35,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Special cuts: chance, always or never. The stored row wins.
@@ -74,6 +74,8 @@ const SPECIALS = {
   anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1 },
   // orbit: slow and grand. The loaf docks with the machine among the stars; the slices float.
   orbit: { weight: 1, finish: 'drift', orbitIn: true, move: 0.5 },
+  // western: a standoff across the counter, in sepia. The loaf and the machine stare; then the draw.
+  western: { weight: 1, finish: 'draw', westernIn: true, stare: true, move: 0, sepia: true },
 };
 // ?special=<id> gives every loaf that special, for a look at it.
 const forcedSpecial = SPECIALS[qs.get('special')] ? qs.get('special') : '';
@@ -119,6 +121,16 @@ const SHOTS = {
   trail: { trail: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 70, roll: 0, shake: 0 },
   // The blades wake: close on the bank, dark above it for the twinkle.
   rev: { from: [-0.62, TOP + 0.2, 0.95], to: [-0.5, TOP + 0.2, 0.82], at: [0.02, TOP + 0.5, 0], fov: 52, roll: 0.08, shake: 1 },
+  // The western takes. The standoff: low on the counter, the loaf near, the machine beyond.
+  duel: { calm: true, from: [0.68, 0.1, 3.2], to: [0.64, 0.1, 3.05], at: [0.6, 0.34, 0.4], fov: 80, roll: 0, shake: 0 },
+  // The machine's eyes are its two buttons.
+  eyesM: { calm: true, from: [0.345, 0.235, 1.3], to: [0.345, 0.23, 1.18], at: [0.345, 0.218, 0.5], fov: 15, roll: 0, shake: 0 },
+  eyesM2: { calm: true, from: [0.345, 0.23, 1.0], to: [0.345, 0.226, 0.94], at: [0.345, 0.218, 0.5], fov: 9, roll: 0, shake: 0 },
+  // The loaf's stare: its split is a squint, seen from the machine's side.
+  eyesL: { calm: true, from: [1.1, 0.42, 0.05], to: [1.12, 0.4, 0.12], at: [1.28, 0.17, 0.9], fov: 34, roll: 0, shake: 0 },
+  eyesL2: { calm: true, from: [1.16, 0.36, 0.3], to: [1.18, 0.35, 0.34], at: [1.28, 0.2, 0.9], fov: 20, roll: 0, shake: 0 },
+  // The knob twitches, like a hand over a holster.
+  knob: { calm: true, from: [1.35, 0.76, 0.3], to: [1.27, 0.75, 0.24], at: [0.6, 0.7, -0.39], fov: 22, roll: 0.05, shake: 0 },
   // The orbit takes: stars in place of streaks, and a slow camera.
   sp1: { rel: true, calm: true, from: [1.7, 0.5, 2.7], to: [1.4, 0.42, 2.45], at: [0, 0.1, 0], fov: 40, roll: 0.12, shake: 0, ground: [0.98, 0.01, 250], streak: 0, stars: true },
   // The flyby: the crust slides past the lens like a hull.
@@ -172,7 +184,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -239,6 +251,16 @@ function build() {
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
+  // The tumbleweed: a ball of dry twigs, for the western standoff.
+  weed = new THREE.Group();
+  const twig = new THREE.LineBasicMaterial({ color: col(0.5, 0.08, 70) });
+  for (const [r, turn] of [[0.075, 0], [0.06, 0.7], [0.045, 1.9]]) {
+    const ball = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(r, 1)), twig);
+    ball.rotation.set(turn, turn * 1.7, 0);
+    weed.add(ball);
+  }
+  weed.visible = false;
+  scene.add(weed);
   // The crumb tray: the drawer in the front of the cabinet.
   tray = makeTray({ col, y: machine.drawerY, steel: machine.steel, bright: machine.bright });
   machine.group.add(tray.group);
@@ -280,6 +302,8 @@ function shapeBag() { bagKit.shape(S.pinch); }
 const CARD_PLACED = ['パン設置', 'Bread placed'], CARD_SLICED = ['パン切断', 'Bread sliced'];
 // The orbit card is a mission readout, in the orbit special's own style: no Japanese (Tom, 2026-11-30).
 const CARD_DOCKED = ['Docking complete', 'Soft capture · Cradle 01 · T+ 00:07.8'];
+// The western card is a wanted poster.
+const CARD_WANTED = ['Wanted', 'Sliced or whole · Reward 15 slices'];
 // A card slams in over a frozen, hard-graded picture.
 // style: '' for the stencil card, 'hud' for the mission readout.
 function showCard([name, line], style = '') {
@@ -761,6 +785,12 @@ function place() {
     seam.material.opacity = o;
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
+  // The tumbleweed rolls across the counter in front of the standoff, in small hops.
+  weed.visible = S.weed > 0 && S.weed < 1;
+  if (weed.visible) {
+    weed.position.set(-2.2 + 4.6 * S.weed, 0.075 + Math.abs(Math.sin(S.weed * Math.PI * 6)) * 0.09 * (1 - 0.5 * S.weed), 2.0);
+    weed.rotation.z = -S.weed * 22;
+  }
   // The drawer slides out toward the front.
   tray.group.position.z = 0.503 + 0.33 * S.tray;
   setCam();
@@ -1006,6 +1036,25 @@ async function fanOut() {
     await tween(1.1, () => {});
     if (ep !== epoch) return;
     S.fx = '';
+  } else if (finish === 'draw') {
+    // The draw finish. Beat 1: the loaf stands. Nothing moves for a long time.
+    S.fx = 'still';
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(2.2, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: the shot. One jolt, a puff of crumbs, and still it stands.
+    S.jolt = 1;
+    for (let i = 0; i < 40; i++) spawnCrumb(g.position.z, 1.6);
+    await tween(1.1, () => {});
+    if (ep !== epoch) return;
+    // Beat 3: it goes down slowly, slice by slice.
+    S.fx = 'fan'; S.hard = true; S.landed = 0;
+    await tween(4.2, k => { S.fan = k; }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.8, () => {});
+    if (ep !== epoch) return;
+    S.fx = '';
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
     S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
@@ -1228,6 +1277,46 @@ async function orbitIn() {
   S.mode = 'loaded';
   hover();
 }
+// The western arrival: the standoff, the stares, the twitch, the draw.
+async function westernIn() {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group;
+  // The cut hides the loaf's step to its mark: off to the side, clear of the machine's stare.
+  g.position.set(1.28, 0, 0.9); g.rotation.set(0, 0, 0);
+  S.take = 'duel';
+  await tween(3.0, k => { S.weed = k; }, v => v);
+  if (ep !== epoch) return;
+  S.weed = 0;
+  // The stares: each cut is shorter and closer than the last.
+  for (const [take, sec] of [['eyesM', 1.1], ['eyesL', 1.1], ['eyesM2', 0.8], ['eyesL2', 0.8], ['eyesM2', 0.5], ['eyesL2', 0.5]]) {
+    S.take = take;
+    await tween(sec, () => {});
+    if (ep !== epoch) return;
+  }
+  // The knob twitches.
+  S.take = 'knob'; S.auto = true;
+  await tween(1.0, k => { S.a = 0.035 * Math.max(0, Math.sin(k * Math.PI * 5)) * (k > 0.25 ? 1 : 0); }, v => v);
+  S.a = 0; S.auto = false;
+  if (ep !== epoch) return;
+  // The draw: back to the standoff, and the loaf is in the cradle before the eye can follow.
+  S.take = 'duel';
+  await tween(0.5, () => {});
+  if (ep !== epoch) return;
+  const from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
+  await tween(0.17, k => { g.position.lerpVectors(from, to, k); g.position.y += Math.sin(k * Math.PI) * 0.75; g.rotation.x = k * Math.PI * 2; }, v => v);
+  if (ep !== epoch) return;
+  g.position.copy(to); g.rotation.set(0, 0, 0);
+  S.jolt = 1;
+  for (let i = 0; i < 30; i++) spawnCrumb(to.z, 1.5);
+  await tween(0.7, () => {});
+  if (ep !== epoch) return;
+  if (!(await freezeCard(CARD_WANTED, 2.0, ep, 'poster', 0))) return;
+  S.take = '';
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
 async function layIn() {
   // The roll: this loaf gets a special if the knock armed one, or by chance.
   S.special = '';
@@ -1235,6 +1324,7 @@ async function layIn() {
   S.armed = false;
   if (trait('flyIn') && cuts && !frozen) return flyIn();
   if (trait('orbitIn') && cuts && !frozen) return orbitIn();
+  if (trait('westernIn') && cuts && !frozen) return westernIn();
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -1306,7 +1396,7 @@ function reset() {
   epoch++; trayEpoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0 });
   tray.clear();
   hideCard();
   setVoid(false);
@@ -1446,7 +1536,7 @@ function frame(now) {
       // A cut shot is film: 24 sharp pictures a second, with no blend between them (Tom, 2026-11-29).
       filmClock += dt;
       // The last picture of a run shows at once.
-      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.grade(S.mono); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
+      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.grade(S.mono); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -1474,7 +1564,7 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
+  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };

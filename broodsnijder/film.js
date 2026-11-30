@@ -24,7 +24,7 @@ void main() { gl_FragColor = vec4(mix(texture2D(tSum, vUv).rgb * uInv, texture2D
 // a new field 24 times a second.
 const OUT = /* glsl */`
 uniform sampler2D tMap;
-uniform float uVig, uGrain, uDpr, uTick, uMono, uFish, uAsp;
+uniform float uVig, uGrain, uDpr, uTick, uMono, uFish, uAsp, uSepia;
 varying vec2 vUv;
 uvec3 pcg3(uvec3 v) {
   v = v * 1664525u + 1013904223u;
@@ -49,6 +49,8 @@ void main() {
   c *= 1.0 - dot(q, q) * uVig * (1.0 + 1.6 * uMono);
   // The freeze-frame grade: hard contrast, no colour but a red-warm cast.
   float lum = dot(c, vec3(0.3, 0.55, 0.15));
+  // Sepia: old brown film stock, a little bleached, darker at the edges.
+  c = mix(c, vec3(1.16, 0.9, 0.62) * pow(lum, 0.9) * 1.1, 0.88 * uSepia) * (1.0 - dot(q, q) * 0.9 * uSepia);
   // The tone breaks into four flat steps, as on a photocopy.
   float tone = smoothstep(0.012, 0.34, lum) * 1.4;
   tone = mix(tone, floor(tone * 4.0 + 0.5) / 4.0, 0.7);
@@ -80,7 +82,7 @@ const GRAIN = 0.0162;
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void }}
+ * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void, sepia: (v: number) => void }}
  */
 export function makeFilm(renderer) {
   const opts = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -103,7 +105,7 @@ export function makeFilm(renderer) {
   });
   const outMat = new THREE.ShaderMaterial({
     ...flat, toneMapped: true, fragmentShader: OUT,
-    uniforms: { tMap: { value: null }, uVig: { value: 0.55 }, uGrain: { value: GRAIN }, uDpr: { value: 1 }, uTick: { value: 0 }, uMono: { value: 0 }, uFish: { value: 0 }, uAsp: { value: 1 } },
+    uniforms: { tMap: { value: null }, uVig: { value: 0.55 }, uGrain: { value: GRAIN }, uDpr: { value: 1 }, uTick: { value: 0 }, uMono: { value: 0 }, uFish: { value: 0 }, uAsp: { value: 1 }, uSepia: { value: 0 } },
   });
   // n: sub-frames in the sum. fresh: the sum must clear. cut: the last picture is another shot.
   let n = 0, fresh = true, cut = true, tick = 0;
@@ -158,5 +160,7 @@ export function makeFilm(renderer) {
     grade(mono) { outMat.uniforms.uMono.value = mono; },
     // fish: 0 for a straight lens, 1 for a full fisheye.
     lens(fish) { outMat.uniforms.uFish.value = fish; },
+    // sepia: 0 for full colour, 1 for brown film stock.
+    sepia(v) { outMat.uniforms.uSepia.value = v; },
   };
 }

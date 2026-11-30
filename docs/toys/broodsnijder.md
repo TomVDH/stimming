@@ -105,7 +105,7 @@ The loaf stands whole for a long beat under speed lines. Then the slices drop on
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Two exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish) and `orbit` (below). `?special=<id>` gives every loaf that one.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Three exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit` and `western` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
@@ -121,7 +121,7 @@ The list is a proposal until Tom strikes or swaps entries.
 |---|---|---|---|---|---|
 | 1 | Anime | Fly-in through coloured speed lines, launch, twinkle, fisheye trail | Japanese stencil on a red slab; hard photocopy freeze | One slash, seams light, slices slip | Built |
 | 2 | Orbit | Stars, hull flyby, docking | Mission readout, thin capitals | The slices float, then drop | Built |
-| 3 | Western | A long wait across the counter; a crumb rolls past like a tumbleweed | Sepia, extreme close-ups, wood-type poster card | The draw: one frame, then the slices fall one by one | Proposed |
+| 3 | Western | A long wait across the counter; a tumbleweed rolls past | Sepia, extreme close-ups, a wanted poster | The draw: one jolt, then the slices fall one by one | Built |
 | 4 | Heist | The loaf comes down on a wire, inches over the cradle | Blueprint lines over the machine, a stopwatch, split screens | Timed to the second; the bag is the getaway | Proposed |
 | 5 | Monster | The loaf rises over a low horizon, huge, searchlights on it | Low angle, shaky camera, old film scratches, subtitle card | The machine is the weapon; the slices crash like buildings | Proposed |
 | 6 | Wildlife film | A long lens finds the loaf at rest; nothing is rushed | Soft telephoto, a species caption in small serif | Extreme slow motion; every crumb in the air | Proposed |
@@ -129,6 +129,20 @@ The list is a proposal until Tom strikes or swaps entries.
 | 8 | Noir | Rain on glass, blind shadows across the cabinet | Hard top light, flour as smoke, typewriter caption | One clean cut in silhouette | Proposed |
 | 9 | Silent film | An iris opens on the loaf | Flicker at 16 pictures a second, an ornate intertitle | Sped-up slapstick cut; the iris closes | Proposed |
 | 10 | Sports replay | Live, then "replay" | Three angles in slow motion, circles and arrows drawn on, a score bug | The final count on the board | Proposed |
+
+### The western special
+
+| Beat | Time | Shows |
+|---|---|---|
+| `duel` | 3.0 s | The standoff, low on the counter: the machine on the left, the loaf on its mark to the right. A tumbleweed of twigs hops across in front. |
+| The stares | 4.8 s | Hard cuts, each shorter and closer: the machine's two buttons as eyes (`eyesM`), the loaf's split as a squint (`eyesL`) |
+| `knob` | 1.0 s | The lever knob twitches, like a hand over a holster |
+| The draw | 0.17 s | Back in the standoff: the loaf is in the cradle before the eye can follow. A jolt and crumbs. |
+| Card | 2.0 s | Freeze: a wanted poster on aged paper, "Wanted", "Sliced or whole · Reward 15 slices". It drops into place. |
+| The cut | as usual | The stare-down plays as the lever comes down |
+| Draw finish | about 9 s | The loaf stands a long time. One jolt and a puff of crumbs, and still it stands. Then it goes down slowly, slice by slice. |
+
+The whole special is in sepia: `uSepia` in `film.js`, brown film stock with dark edges.
 
 ### The orbit special
 
@@ -288,10 +302,10 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 116 | The page |
-| `main.js` | 1496 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 143 | The page |
+| `main.js` | 1590 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
-| `film.js` | 162 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
+| `film.js` | 166 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
