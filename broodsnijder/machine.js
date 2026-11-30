@@ -56,10 +56,22 @@ export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
   // The mouth of the crumb drawer: a dark opening. The drawer is in tray.js.
   part(box(0.56, 0.12, 0.002), pit, -0.14, 0.05 + H * 0.46, 0.5008);
   // Two push buttons in steel collars, and a blank brass plate.
-  for (const [x, mat] of [[0.3, lamp(0.62, 0.17, 150)], [0.39, lamp(0.5, 0.19, 27)]]) {
+  // Each button keeps its cap, its own material and a wide unseen target.
+  const unseen = new THREE.MeshBasicMaterial({ visible: false });
+  const buttons = [[0.3, lamp(0.62, 0.17, 150), col(0.8, 0.22, 150)], [0.39, lamp(0.5, 0.19, 27), col(0.7, 0.24, 27)]].map(([x, mat, glow]) => {
     alongZ(part(cyl(0.03, 0.012, 24), bright, x, 0.05 + H * 0.6, 0.503));
-    alongZ(part(cyl(0.02, 0.022, 24), mat, x, 0.05 + H * 0.6, 0.512));
-  }
+    const cap = alongZ(part(cyl(0.02, 0.022, 24), mat, x, 0.05 + H * 0.6, 0.512));
+    mat.emissive = glow; mat.emissiveIntensity = 0;
+    const hit = alongZ(part(cyl(0.042, 0.03, 12), unseen, x, 0.05 + H * 0.6, 0.512));
+    hit.castShadow = false;
+    return { cap, mat, hit, z: 0.512 };
+  });
+  // The power switch: a rocker in a black bezel on the lever side, with a lamp in it.
+  part(box(0.006, 0.084, 0.06), dark, 0.532, 0.2, -0.04);
+  const rockMat = new THREE.MeshPhysicalMaterial({ color: col(0.42, 0.17, 27), roughness: 0.25, clearcoat: 1, emissive: col(0.7, 0.24, 30), emissiveIntensity: 0 });
+  const rocker = part(box(0.016, 0.062, 0.04), rockMat, 0.536, 0.2, -0.04);
+  const powerHit = part(box(0.05, 0.13, 0.11), unseen, 0.545, 0.2, -0.04);
+  powerHit.castShadow = false;
   part(new RoundedBoxGeometry(0.15, 0.04, 0.004, 2, 0.002), brass, 0.345, 0.05 + H * 0.26, 0.501);
   for (const sx of [-1, 1]) alongZ(part(slot, bright, 0.345 + sx * 0.062, 0.05 + H * 0.26, 0.503));
   // Motor vents on the lever side.
@@ -173,5 +185,5 @@ export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
   }
   part(box(0.03, 0.03, 0.34), enamel, -0.53 - run, TOP - 0.028, BAG_Z);
 
-  return { group: m, steel, bright, drawerY: 0.05 + H * 0.46, bankA, bankB, pusher, lever, knobHit, link, pivot: PIVOT, bladeMat: blade };
+  return { group: m, steel, bright, drawerY: 0.05 + H * 0.46, bankA, bankB, pusher, lever, knobHit, link, pivot: PIVOT, bladeMat: blade, green: buttons[0], red: buttons[1], power: { rocker, mat: rockMat, hit: powerHit } };
 }

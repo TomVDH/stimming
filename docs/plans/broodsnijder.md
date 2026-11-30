@@ -257,8 +257,8 @@ One item per commit; Tom judges each.
 
 - [x] The wooden board (`board.js`).
 - [x] Swirl through the crumb tray: a drag in the open tray pushes the grains about, and throws some out over the board.
-- [ ] A power switch on the cabinet's side. Tom decides what "off" stops.
-- [ ] Functions for the green and the red button. Tom picks from the proposals.
+- [x] A power switch on the cabinet's side. Tom decides what "off" stops. Built as proposed: off locks the lever; green is auto-cut; red is an emergency stop.
+- [x] Functions for the green and the red button. Tom picks from the proposals. Built as proposed: off locks the lever; green is auto-cut; red is an emergency stop.
 - [ ] More PBR on the machine. Tom picks from the proposals.
 
 ## 7. Out of scope

@@ -446,8 +446,12 @@ Bar: v3 over v2, from one `bar` spec.
 | Gesture | Does |
 |---|---|
 | Drag the loaf | Moves it. A release near the cradle lays it in; elsewhere it goes back. |
+| Tap the power switch | The rocker on the lever side of the cabinet. The machine starts switched off. On: the rocker and the green button light, and the blades spin up once and settle. Off: the lever gives a little and no more; a cut in progress halts. Next (Space) on a loaded loaf switches on first. Tom, 2026-11-30: "we wanna turn on the machine -- it's got a little new switch to the side". Built; Tom judges it. |
+| Tap the green button | The machine cuts the loaf by itself (the same pull as Next). It also clears a stop. Dead with the power off. Tom, 2026-11-30: "invent or add functions to the green and red button"; he took the proposal. |
+| Tap the red button | Emergency stop: an automatic pull halts, the lever springs back, the loaf stays in the blades, and the red button glows. Green, Next or a pull by hand goes on from there. |
 | Drag the lever | A pull down the screen drives the lever, so a camera cut cannot break the drag. The cut is the lowest point the lever reached. A free lever springs back. |
 | Tap the lever knob three times | Arms a special cut for the next loaf |
+| Drag in the open drawer | Stirs the grains; a fast stroke throws some out |
 | Tap the crumb drawer | Slides it out or in. Each opening throws about 500 crumbs over its front; they come to rest on the counter until Reset. |
 | Tap the slices | Bags them: the fan closes, the loaf slides into the bag, the mouth folds, the clip drops on, the bag leaves; four cuts show it. A new bag and a fresh loaf arrive. |
 | Keys | Space: the next step. |

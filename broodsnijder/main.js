@@ -40,7 +40,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
+const S = { mode: 'rest', spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
@@ -259,7 +259,9 @@ const ui = initPage({ id: ID, silent: true, bar: {
   keys: [['drag', 'loaf in'], ['pull', 'slice'], ['tap', 'bag'], ['space', 'next']],
   help: [
     ['drag', 'Drag the loaf into the cradle behind the blades'],
+    ['tap', 'Tap the switch on the lever side to turn the machine on'],
     ['pull', 'Drag the lever down; the cut follows your hand'],
+    ['tap', 'Green cuts the loaf by itself; red stops the blades'],
     ['tap', 'Tap the slices to push them into the bag'],
     ['space', 'Space does the next step'],
   ],
@@ -1385,6 +1387,13 @@ function place() {
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
   poseFlock();
+  // The switch rocks to its side; its lamp and the green button glow when the power is on.
+  machine.power.rocker.rotation.z = power.on ? -0.2 : 0.2;
+  machine.power.mat.emissiveIntensity = power.on ? 1.6 : 0;
+  machine.green.mat.emissiveIntensity = power.on ? (S.auto ? 1.5 : 0.5) : 0;
+  machine.red.mat.emissiveIntensity = S.stop ? 1.8 : 0;
+  machine.green.cap.position.z = machine.green.z - 0.01 * power.pressG;
+  machine.red.cap.position.z = machine.red.z - 0.01 * power.pressR;
   // The saucer hovers with a wobble; its beam reaches from the hull down to the deck.
   ufo.visible = S.ufoOn;
   beamMesh.visible = S.ufoOn && S.beam > 0.01;
@@ -1451,7 +1460,7 @@ function step(dt) {
   }
   const inLoaf = S.mode === 'loaded' && S.p > BREAD.bite[0] && S.p < BREAD.bite[1];
   // rev: the blades wake on their own, before the loaf lands.
-  const want = Math.max(S.rev, v > 0.02 ? Math.min(1, v * 1.4) * (inLoaf ? 1 : 0.4) : 0);
+  const want = Math.max(S.rev, S.spin, v > 0.02 ? Math.min(1, v * 1.4) * (inLoaf ? 1 : 0.4) : 0);
   S.buzz += (want - S.buzz) * Math.min(1, dt * (want > S.buzz ? 30 : 7));
   if (S.buzz < 0.004) S.buzz = 0;
   S.phase += dt * Math.PI * 2 * (frozen ? 6 : 13);
@@ -2513,17 +2522,49 @@ async function goHome() {
   S.mode = 'rest';
   hover();
 }
+/* ---------- power, go and stop ---------- */
+// The machine starts switched off. The switch is on its lever side (Tom, 2026-11-30).
+const power = { on: false, pressG: 0, pressR: 0, run: 0 };
+// The switch: on, the motor spins the blades up once and settles; off, a cut in progress halts.
+function setPower(on) {
+  if (power.on === on) return;
+  power.on = on;
+  S.jolt = Math.max(S.jolt, 0.12);
+  if (on) { S.stop = false; tween(0.9, k => { S.spin = Math.sin(k * Math.PI) * 0.6; }, v => v).then(() => { S.spin = 0; }); }
+  else haltCut();
+  wake();
+}
+// Ends an automatic pull where it is; the lever springs back, the loaf stays.
+function haltCut() { power.run++; S.pull++; S.auto = false; S.spin = 0; endGrab(); }
+// The green button: the machine cuts the loaf by itself. It also clears a stop.
+function pressGreen() {
+  tween(0.2, k => { power.pressG = Math.sin(k * Math.PI); }, v => v);
+  if (!power.on) return;
+  S.stop = false;
+  if (S.mode === 'loaded') autoPull();
+  wake();
+}
+// The red button: an emergency stop. The blades halt and the loaf stays where it is.
+function pressRed() {
+  tween(0.2, k => { power.pressR = Math.sin(k * Math.PI); }, v => v);
+  if (!power.on) return;
+  if (S.mode === 'loaded' && S.p < 0.9) { haltCut(); S.stop = true; S.jolt = Math.max(S.jolt, 0.5); }
+  wake();
+}
 async function autoPull() {
-  if (S.auto) return;
-  const ep = epoch;
+  if (S.auto || S.stop) return;
+  // With the power off, the next step is to switch on.
+  if (!power.on) { setPower(true); return; }
+  const ep = epoch, run = ++power.run;
   S.auto = true;
   const a0 = S.a, id = S.pull;
   // A hard loaf lets the pull go only to its next gate.
   const cap = BREAD.gates?.[S.gate], to = cap ? Math.min(1, cap + 0.04) : 1;
   // A slow, even pull gives each shot its beat. A jam ends the pull.
-  await tween(2.9 * Math.max(0, to - a0) + 0.1, k => { if (id === S.pull) S.a = a0 + (to - a0) * k; }, v => v);
-  if (ep === epoch) await tween(0.2, () => {});
-  S.auto = false;
+  await tween(2.9 * Math.max(0, to - a0) + 0.1, k => { if (id === S.pull && run === power.run) S.a = a0 + (to - a0) * k; }, v => v);
+  if (ep === epoch && run === power.run) await tween(0.2, () => {});
+  // A stop or a new run has already taken the lever.
+  if (run === power.run) S.auto = false;
   wake();
 }
 // The tray: a tap slides the drawer out or in. Each opening throws crumbs over its front.
@@ -2560,7 +2601,8 @@ function pickBread(id) {
 function next() {
   if (!started) return;
   if (S.mode === 'rest') layIn();
-  else if (S.mode === 'loaded') autoPull();
+  // The next step also clears a stop.
+  else if (S.mode === 'loaded') { S.stop = false; autoPull(); }
   else if (S.mode === 'fanned') bagIt();
   wake();
 }
@@ -2569,7 +2611,7 @@ function reset() {
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
+  Object.assign(S, { mode: 'rest', spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   hideCard();
   setVoid(false);
@@ -2607,6 +2649,9 @@ function trayPoint(e) {
 function pick(e) {
   cast(e);
   if (ray.intersectObject(knobHit, false).length) return 'lever';
+  if (ray.intersectObject(machine.power.hit, false).length) return 'power';
+  if (ray.intersectObject(machine.green.hit, false).length) return 'green';
+  if (ray.intersectObject(machine.red.hit, false).length) return 'red';
   // The loaf comes first: at rest it sits in front of the drawer.
   if (S.loafOn && ray.intersectObject(loaf.group, true).length) {
     const kind = S.mode === 'rest' ? 'loaf' : S.mode === 'fanned' ? 'tap' : '';
@@ -2622,7 +2667,7 @@ function hover(e = lastMove) {
   if (!camera || !e || grab.kind) return;
   const k = pick(e);
   stage.classList.toggle('grab', k === 'loaf' || k === 'lever' || k === 'swirl');
-  stage.classList.toggle('tap', k === 'tap' || k === 'tray');
+  stage.classList.toggle('tap', k === 'tap' || k === 'tray' || k === 'power' || k === 'green' || k === 'red');
 }
 function endGrab() {
   grab.kind = ''; grab.lever = false; grab.id = -1;
@@ -2636,6 +2681,8 @@ stage.addEventListener('pointerdown', e => {
   grab.kind = k; grab.id = e.pointerId; grab.x = e.clientX; grab.y = e.clientY; grab.moved = false;
   renderer.domElement.setPointerCapture(e.pointerId);
   if (k === 'lever') {
+    // A pull by hand clears a stop.
+    if (power.on) S.stop = false;
     grab.lever = true;
     grab.a0 = S.a;
     stage.classList.add('drag');
@@ -2659,7 +2706,8 @@ stage.addEventListener('pointermove', e => {
   grab.moved = true;
   if (grab.kind === 'lever') {
     // A pull down the screen drives the lever; a camera cut cannot break it.
-    if (!S.auto && !S.kick) S.a = clamp01(grab.a0 + (e.clientY - grab.y) / (H * 0.3));
+    // With the power off the lever gives a little and no more.
+    if (!S.auto && !S.kick) S.a = Math.min(power.on ? 1 : 0.08, clamp01(grab.a0 + (e.clientY - grab.y) / (H * 0.3)));
   } else if (grab.kind === 'loaf') {
     stage.classList.add('drag');
     cast(e);
@@ -2707,6 +2755,9 @@ function release(e, cancel) {
     else if (moved) goHome();
   } else if (k === 'tap' && !cancel && !moved) bagIt();
   else if ((k === 'tray' || k === 'swirl') && !cancel && !moved) toggleTray();
+  else if (k === 'power' && !cancel && !moved) setPower(!power.on);
+  else if (k === 'green' && !cancel && !moved) pressGreen();
+  else if (k === 'red' && !cancel && !moved) pressRed();
   if (e) hover(e);
   wake();
 }
@@ -2772,7 +2823,7 @@ const run = sec => {
   if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {
