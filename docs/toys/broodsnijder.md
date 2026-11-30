@@ -163,7 +163,7 @@ Each is one row in `arrivals.js`: a name, a time and a function that poses the l
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Nine exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw`, `risen`, `magic` and `ring` (below). `?special=<id>` gives every loaf that one.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Ten exist: `pigeons` (see its section), `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw`, `risen`, `magic` and `ring` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
@@ -195,7 +195,23 @@ The list is a proposal until Tom strikes or swaps entries.
 | 7 | Magic trick | A top hat, a wand, two taps, a puff: the loaf is in the cradle. The slicer is the saw. | None | Sawn in fifteen, restored, then open in a flourish of cards | Built |
 | 8 | Ring entrance | Spotlights, pyro from the deck, the loaf climbs the top bar and dives | The count: 1, 2, 3 | The slices go down hard; a count of three; the bell | Built |
 | 9 | 8-bit | The picture turns to fat pixels; the loaf hops in down a stair of blocks, under coins | Score screen | The slices pop up like coins | Built |
-| 10 | Pigeons | A flock carries the loaf in, badly, and lets go | Feather and scrawl | The flock comes back for the crumbs | Proposed |
+| 10 | Pigeons | A flock carries the loaf in on strings, badly, and lets go | None | The flock comes back and pecks at the crumbs | Built |
+
+### The pigeons special
+
+Tom, 2026-11-30: "All fine, pigeons". Built; Tom judges it. No card, no grade: plain daylight.
+
+| Beat | Shot | Time | What happens |
+|---|---|---|---|
+| The haul | `flockIn` | 3.2 s | Seven pigeons carry the loaf in on strings from far behind the machine. The loaf swings under them; the flock sags once, hard, and sheds feathers. |
+| The drop | `flockDrop` | 1.2 s | From behind the machine: the swing dies down over the cradle, and they let go at once. The loaf lands; the frame jolts. |
+| Gone | `flockDrop` | 1.4 s | The flock scatters; feathers come down. |
+| Finish: open | `fan` | 1.1 s | The slices fall open, plainly. |
+| Finish: the row | `peck` | 1.9 s | The flock comes back and lands in a row on the counter, in front of the machine. |
+| Finish: pecking | `peck` | 2.8 s | They peck at the crumbs, each in its own time. |
+| Finish: the clunk | `peck`, `fan` | 1.6 s | The frame jolts; they are gone, and the feathers are not. |
+
+A pigeon is made of plain shapes (`buildFlock()`): a grey body, a green neck, a dark head, two oval wings with dark tips. `poseFlock()` sets every bird from `S.flock`, `S.flockK` (ring to row), `S.peck`, `S.scatter` and `S.strings`. The row stands on the counter because the chute has no free deck in front of the slices.
 
 ### The ring special
 
@@ -400,7 +416,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Bottom left (actions) | Next (Space): does the next step of the loop. Tray (T): opens or shuts the crumb drawer. |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
-| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, six cuts, nine specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Camera cuts (stored), Quality, Reset |
+| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, six cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Camera: turn, height, distance, lens |
 
 | Gesture | Does |

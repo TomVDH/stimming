@@ -39,7 +39,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
+const S = { mode: 'rest', flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
@@ -48,7 +48,7 @@ const ANIMS = [
   ['auto', 'Auto'],
   ['cut:plain', 'Cut · Classic'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
   ['special:anime', 'Special · Anime'], ['special:orbit', 'Special · Orbit'], ['special:western', 'Special · Western'], ['special:ufo', 'Special · Saucer'],
-  ['special:bit', 'Special · 8-bit'], ['special:claw', 'Special · Claw'], ['special:risen', 'Special · Risen'], ['special:magic', 'Special · Magic'], ['special:ring', 'Special · Ring'],
+  ['special:bit', 'Special · 8-bit'], ['special:claw', 'Special · Claw'], ['special:risen', 'Special · Risen'], ['special:magic', 'Special · Magic'], ['special:ring', 'Special · Ring'], ['special:pigeons', 'Special · Pigeons'],
 ];
 // The arrival of a new loaf: random, or one of the thirty by index.
 let arrivePick = 'random';
@@ -101,6 +101,8 @@ const SPECIALS = {
   claw: { weight: 1, finish: 'grab', clawIn: true, move: 0.2 },
   // bit: an old video game. Fat pixels, blocks and coins; the loaf hops in.
   bit: { weight: 1, finish: 'coins', bitIn: true, move: 0, pixel: true },
+  // pigeons: a flock carries the loaf in on strings, badly; later it comes back for the crumbs.
+  pigeons: { weight: 1, finish: 'peck', pigeonsIn: true, move: 0.2 },
   // ufo: a flying saucer brings the loaf down a tractor beam, and comes back for a look at the slices.
   ufo: { weight: 1, finish: 'abduct', ufoIn: true, move: 0.3 },
   // western: a standoff across the counter, in sepia. The loaf and the machine stare; then the draw.
@@ -169,6 +171,10 @@ const SHOTS = {
   // scroll: how fast the ground drifts; here slow bands stand in for clouds.
   bit: { calm: true, from: [1.15, TOP + 0.5, -3.7], to: [1.15, TOP + 0.5, -3.7], at: [1.15, TOP + 0.42, -0.24], fov: 52, roll: 0, shake: 0, ground: [0.74, 0.11, 235], streak: 0, scroll: 0.05 },
   // The saucer takes: from low, looking up; then from the side of the beam.
+  // The pigeons: the flock comes in over the counter; the drop on the cradle; the row at the crumbs.
+  flockIn: { calm: true, from: [1.7, TOP + 0.2, 2.3], to: [1.5, TOP + 0.2, 2.1], at: [0.5, TOP + 1.0, -1.2], fov: 74, roll: -0.05, shake: 0 },
+  flockDrop: { calm: true, from: [1.55, TOP + 0.8, -1.55], to: [1.4, TOP + 0.74, -1.42], at: [0, TOP + 0.5, -0.22], fov: 50, roll: 0.03, shake: 0 },
+  peck: { calm: true, from: [-1.25, 0.52, 2.15], to: [-1.1, 0.48, 2.0], at: [0.13, 0.15, 0.6], fov: 48, roll: 0, shake: 0 },
   sky: { calm: true, from: [-1.7, TOP + 0.12, 2.1], to: [-1.5, TOP + 0.12, 1.9], at: [0.15, TOP + 0.9, -0.2], fov: 74, roll: 0.06, shake: 0 },
   beam: { calm: true, from: [-2.1, TOP + 0.5, -1.5], to: [-1.9, TOP + 0.48, -1.35], at: [0, TOP + 0.66, -0.2], fov: 62, roll: -0.04, shake: 0 },
   // The western takes. The standoff: low on the counter, the loaf near, the machine beyond.
@@ -429,6 +435,7 @@ function build() {
   beamMesh.visible = false;
   ufo.visible = false;
   scene.add(ufo, beamMesh);
+  buildFlock();
   // The tumbleweed: a ball of dry twigs, for the western standoff.
   weed = new THREE.Group();
   const twig = new THREE.LineBasicMaterial({ color: col(0.5, 0.08, 70) });
@@ -617,6 +624,148 @@ const SMOKE = col(0.94, 0.01, 90), CARD_WHITE = col(0.97, 0.01, 90), CARD_RED = 
 const CLAW_AT = new THREE.Vector3();
 
 /* ---------- the saucer ---------- */
+/* ---------- the pigeons ---------- */
+// The flock: seven birds round one point, or in a row at the crumbs.
+const BIRDS = 7;
+const flock = { at: new THREE.Vector3(), yaw: 0, t: 0, birds: [], lines: null };
+const FEATHER = new THREE.Color(0.62, 0.64, 0.7);
+function buildFlock() {
+  const grey = new THREE.MeshStandardMaterial({ color: col(0.64, 0.015, 250), roughness: 0.85 });
+  const dark = new THREE.MeshStandardMaterial({ color: col(0.42, 0.03, 255), roughness: 0.8 });
+  const sheen = new THREE.MeshStandardMaterial({ color: col(0.55, 0.1, 165), roughness: 0.4, metalness: 0.35 });
+  const beakM = new THREE.MeshStandardMaterial({ color: col(0.76, 0.1, 60), roughness: 0.6 });
+  const bodyG = new THREE.SphereGeometry(0.05, 14, 10), headG = new THREE.SphereGeometry(0.027, 12, 8), neckG = new THREE.SphereGeometry(0.034, 12, 8);
+  const beakG = new THREE.ConeGeometry(0.009, 0.03, 8);
+  beakG.rotateX(Math.PI / 2);
+  // A wing hinges at the shoulder: the geometry starts at x = 0.
+  // Each wing is a flat oval with a dark tip.
+  const wingG = new THREE.SphereGeometry(0.5, 14, 8);
+  wingG.scale(0.15, 0.01, 0.085);
+  wingG.translate(0.075, 0, 0);
+  const barG = new THREE.SphereGeometry(0.5, 12, 6);
+  barG.scale(0.07, 0.012, 0.06);
+  barG.translate(0.115, 0, -0.008);
+  const tailG = new THREE.BoxGeometry(0.05, 0.006, 0.08);
+  for (let i = 0; i < BIRDS; i++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(bodyG, grey);
+    body.scale.set(0.82, 0.8, 1.5);
+    const neck = new THREE.Mesh(neckG, sheen);
+    neck.position.set(0, 0.03, 0.05);
+    const head = new THREE.Mesh(headG, dark);
+    head.position.set(0, 0.058, 0.07);
+    const beak = new THREE.Mesh(beakG, beakM);
+    beak.position.set(0, 0.054, 0.105);
+    const tail = new THREE.Mesh(tailG, dark);
+    tail.position.set(0, 0.006, -0.1);
+    const wings = [1, -1].map(side => {
+      const w = new THREE.Group();
+      w.position.set(side * 0.03, 0.022, 0);
+      w.scale.x = side;
+      w.add(new THREE.Mesh(wingG, grey), new THREE.Mesh(barG, dark));
+      g.add(w);
+      return w;
+    });
+    for (const m of [body, neck, head, beak, tail, ...wings.flatMap(w => w.children)]) m.castShadow = true;
+    g.add(body, neck, head, beak, tail);
+    g.scale.setScalar(1.35);
+    g.visible = false;
+    scene.add(g);
+    const a = (i / BIRDS) * Math.PI * 2;
+    flock.birds.push({
+      g, wings, ph: i * 2.4,
+      // off: its place in the flying ring. perch: its place in the row at the crumbs. away: where it scatters to.
+      off: new THREE.Vector3(Math.cos(a) * 0.34, 0.05 * Math.sin(i * 1.7), Math.sin(a) * 0.2),
+      // The row stands on the counter, in front of the machine.
+      perch: new THREE.Vector3(-0.3 + i * 0.145, 0.062, 0.74 + (i % 2) * 0.08),
+      away: new THREE.Vector3(Math.cos(a) * 0.8 + 0.3, 0.9 + 0.3 * Math.sin(i * 2.1), Math.sin(a) * 0.6 - 0.5).normalize(),
+    });
+  }
+  // The strings: one thin line from each bird down to the loaf.
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BIRDS * 6), 3));
+  flock.lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: col(0.3, 0.02, 60) }));
+  flock.lines.frustumCulled = false;
+  flock.lines.visible = false;
+  scene.add(flock.lines);
+}
+// Sets every bird from the flock state: S.flockK 0 is the ring, 1 is the row.
+function poseFlock() {
+  const on = !!S.flock, row = smooth(clamp01(S.flockK)), t = flock.t;
+  const lp = flock.lines.geometry.attributes.position;
+  flock.birds.forEach((b, i) => {
+    b.g.visible = on;
+    if (!on) return;
+    const p = b.g.position;
+    p.copy(flock.at).add(b.off);
+    p.y += Math.sin(t * 3.1 + b.ph) * 0.035; p.x += Math.sin(t * 2.3 + b.ph * 1.7) * 0.03;
+    p.lerp(b.perch, row);
+    const gone = S.scatter * S.scatter;
+    p.addScaledVector(b.away, gone * 5);
+    // A bird in the air flaps; a bird in the row folds its wings.
+    const air = row < 0.97 || S.scatter > 0;
+    // A folded wing lies back along the body.
+    const flap = air ? Math.sin(t * 24 + b.ph) * 0.95 - 0.1 : -0.55, fold = air ? 0 : 1.48;
+    b.wings[0].rotation.set(0, fold, flap); b.wings[1].rotation.set(0, -fold, -flap);
+    // In the row every bird faces the bread and dips for crumbs, each in its own time.
+    const yaw = S.scatter > 0 ? Math.atan2(b.away.x, b.away.z) : flock.yaw + (Math.PI - flock.yaw) * row;
+    const dip = S.peck && !air ? Math.max(0, Math.sin(t * 7.5 + b.ph * 3)) * 0.85 : air ? 0.15 : 0;
+    b.g.rotation.set(dip, yaw + (air ? Math.sin(t * 1.9 + b.ph) * 0.2 : 0), 0, 'YXZ');
+    // Its string runs from its belly to a point along the loaf's top.
+    const g = loaf.group, a = g.rotation.z, x = (i / (BIRDS - 1) - 0.5) * 0.5;
+    lp.setXYZ(i * 2, p.x, p.y - 0.05, p.z);
+    lp.setXYZ(i * 2 + 1, g.position.x + Math.cos(a) * x - Math.sin(a) * LOAF_H, g.position.y + Math.sin(a) * x + Math.cos(a) * LOAF_H, g.position.z);
+  });
+  flock.lines.visible = on && !!S.strings;
+  if (flock.lines.visible) lp.needsUpdate = true;
+}
+// The pigeon arrival: the flock hauls the loaf in on strings, swings it about, and drops it.
+async function pigeonsIn() {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group;
+  g.rotation.order = 'ZYX';
+  const HANG = 0.62, far = new THREE.Vector3(2.7, TOP + 2.1, -4.3), over = new THREE.Vector3(0, TOP + 0.2 + HANG, loafZ(0));
+  S.flock = 1; S.flockK = 0; S.scatter = 0; S.peck = 0; S.strings = 1;
+  flock.yaw = Math.atan2(over.x - far.x, over.z - far.z);
+  let bumped = false;
+  S.take = 'flockIn';
+  // The loaf swings under the flock like a weight on a rope.
+  const hang = a => { g.position.set(flock.at.x + Math.sin(a) * HANG, flock.at.y - Math.cos(a) * HANG, flock.at.z); g.rotation.set(0, 0, a); };
+  await tween(3.2, k => {
+    flock.at.lerpVectors(far, over, io(k));
+    // The load is too much: the flock sags once, hard, near the machine.
+    flock.at.y += Math.sin(k * Math.PI) * 0.3 - 0.3 * Math.exp(-(((k - 0.7) / 0.07) ** 2));
+    flock.at.x += Math.sin(k * 9) * 0.14 * (1 - k);
+    hang(Math.sin(k * 17) * 0.34 * (1 - 0.6 * k));
+    if (!bumped && k > 0.7) { bumped = true; S.jolt = 0.35; puffAt(flock.at.x, flock.at.y, flock.at.z, 16, 1, FEATHER, 0.35, 2); }
+  }, v => v);
+  if (ep !== epoch) return;
+  // Over the cradle the swing dies down.
+  S.take = 'flockDrop';
+  await tween(0.9, k => { flock.at.copy(over); hang(Math.sin(k * 9) * 0.14 * (1 - k)); }, v => v);
+  if (ep !== epoch) return;
+  // They let go, all at once.
+  S.strings = 0;
+  const y0 = g.position.y;
+  await tween(0.26, k => { g.position.set(0, y0 + (TOP - y0) * k * k, loafZ(0)); g.rotation.set(0, 0, 0); }, v => v);
+  if (ep !== epoch) return;
+  g.position.set(0, TOP, loafZ(0)); g.rotation.set(0, 0, 0);
+  S.jolt = 0.6;
+  for (let i = 0; i < 14; i++) spawnCrumb(g.position.z, 1);
+  puffAt(0, TOP + 0.75, loafZ(0), 22, 1.2, FEATHER, 0.4, 2);
+  // The flock scatters; a few feathers come down after it.
+  await tween(1.0, k => { S.scatter = k; }, v => v);
+  if (ep !== epoch) return;
+  S.flock = 0; S.scatter = 0;
+  await tween(0.4, () => {});
+  if (ep !== epoch) return;
+  S.take = '';
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
+
 // Where the saucer is, and how far it leans into a turn.
 const UFO_AT = new THREE.Vector3();
 let UFO_TILT = 0;
@@ -1179,6 +1328,7 @@ function place() {
     seam.material.opacity = o;
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
+  poseFlock();
   // The saucer hovers with a wobble; its beam reaches from the hull down to the deck.
   ufo.visible = S.ufoOn;
   beamMesh.visible = S.ufoOn && S.beam > 0.01;
@@ -1259,6 +1409,8 @@ function step(dt) {
   tray.step(dt);
   // The streaks rush past in a fly take.
   if (backdrop.visible) backdrop.material.map.offset.x -= dt * (SHOTS[cam.shot]?.scroll ?? (backdrop.material.map === starMap ? 0.012 : 3.2));
+  // The flock flaps for as long as it shows.
+  if (S.flock) { flock.t += dt; lively = true; }
   if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
   // Hot blades cool over a few seconds.
   if (S.heat > 0 && !inLoaf) { S.heat = Math.max(0, S.heat - dt * 0.3); lively = true; }
@@ -1609,6 +1761,41 @@ async function fanOut() {
     await tween(1.6, k => { if (Math.random() < 0.5 * (1 - k)) pyro(2); }, v => v);
     if (ep !== epoch) return;
     S.flashes = 0; S.arena = false;
+    S.fx = '';
+  } else if (finish === 'peck') {
+    // The peck finish. Beat 1: the slices fall open, plainly.
+    S.fx = 'fan';
+    await tween(1.1, k => { S.fan = k; g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    // Beat 2: the flock comes back and lands in a row on the counter, under the chute.
+    S.fx = 'peck';
+    const from = new THREE.Vector3(-2.6, TOP + 1.7, 3.2), over = new THREE.Vector3(0.13, 0.6, 0.85);
+    S.flock = 1; S.flockK = 0; S.scatter = 0; S.peck = 0; S.strings = 0;
+    flock.yaw = Math.atan2(over.x - from.x, over.z - from.z);
+    await tween(1.3, k => { flock.at.lerpVectors(from, over, k); flock.at.y += Math.sin(k * Math.PI) * 0.2; });
+    if (ep !== epoch) return;
+    await tween(0.6, k => { S.flockK = k; }, v => v);
+    if (ep !== epoch) return;
+    // Beat 3: they peck at the crumbs.
+    S.flockK = 1; S.peck = 1;
+    let fed = 0;
+    await tween(2.8, k => {
+      if (k * 14 < fed) return;
+      fed++;
+      const b = flock.birds[fed % BIRDS].perch;
+      puffAt(b.x, 0.03, b.z - 0.1, 2, 0.5, null, 0.04, 1);
+    }, v => v);
+    if (ep !== epoch) return;
+    // Beat 4: the machine clunks. They are gone, and the feathers are not.
+    S.peck = 0; S.jolt = 0.7;
+    puffAt(0.13, 0.25, 0.78, 26, 1.3, FEATHER, 0.5, 2);
+    await tween(0.9, k => { S.scatter = k; }, v => v);
+    if (ep !== epoch) return;
+    S.flock = 0; S.scatter = 0; S.flockK = 0;
+    S.fx = 'fan';
+    await tween(0.7, () => {});
+    if (ep !== epoch) return;
+    S.fan = 1;
     S.fx = '';
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
@@ -2182,6 +2369,7 @@ async function layIn() {
   if (trait('orbitIn') && cuts && !frozen) return orbitIn();
   if (trait('westernIn') && cuts && !frozen) return westernIn();
   if (trait('ufoIn') && cuts && !frozen) return ufoIn();
+  if (trait('pigeonsIn') && cuts && !frozen) return pigeonsIn();
   if (trait('bitIn') && cuts && !frozen) return bitIn();
   if (trait('clawIn') && cuts && !frozen) return clawIn();
   if (trait('risenIn') && cuts && !frozen) return risenIn();
@@ -2263,7 +2451,7 @@ function reset() {
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
+  Object.assign(S, { mode: 'rest', flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   hideCard();
   setVoid(false);

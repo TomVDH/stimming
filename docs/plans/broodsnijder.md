@@ -200,12 +200,14 @@ Tune each eye with `?qa&shot=<name>` until the loaf is in frame and nothing clip
 
 As built: five to-bag shots and four in-bag shots. `floor` is not built: the loaf slides along the bag floor and would pass through the lens. Moving shots use a `ride` flag (eye and aim offsets from the loaf); fixed ones use `watch`. The eyes differ from the table above: read `SHOTS`. Checked: a still of each shot on the tin loaf, and eight full loops with a mix of shots, no errors.
 
-### WP3. Special 10: Pigeons
+### WP3. Special 10: Pigeons (built 2026-11-30; Tom judges it)
 
-- [ ] Arrival: a flock of six to eight pigeons carries the loaf in on strings, badly: it dips, swings, nearly hits the blade frame, and they let go over the cradle. A pigeon is a low-poly body, two flapping wing planes and a head; grey with a pale wing bar. Feathers fall after (use `puffAt` with a grey tint and `big` 2).
-- [ ] Finish: the slices fall open; the flock comes back, lands along the chute lip, and pecks at the crumbs; a jolt sends them off.
-- [ ] No card. Look: plain daylight, no grade.
-- [ ] Follow recipe 5c. Flapping is a sine on wing rotation from `S.phase`; the flock is visible only while an `S.flock` flag is on.
+- [x] Arrival: a flock of six to eight pigeons carries the loaf in on strings, badly: it dips, swings, nearly hits the blade frame, and they let go over the cradle. A pigeon is a low-poly body, two flapping wing planes and a head; grey with a pale wing bar. Feathers fall after (use `puffAt` with a grey tint and `big` 2).
+- [x] Finish: the slices fall open; the flock comes back, lands along the chute lip, and pecks at the crumbs; a jolt sends them off.
+- [x] No card. Look: plain daylight, no grade.
+- [x] Follow recipe 5c. Flapping is a sine on wing rotation from `S.phase`; the flock is visible only while an `S.flock` flag is on.
+
+As built: seven birds; the row lands on the counter in front of the machine, not on the chute lip (no free deck there). State: `S.flock`, `S.flockK`, `S.peck`, `S.scatter`, `S.strings`; the flock clock `flock.t` runs only while `S.flock` is on. Checked: stills of the haul, the drop, the landing and the pecking on the tin loaf; full loops on all six breads; a reset in the middle of the haul hides the flock.
 
 ### WP4. A selection of regular cuts per bread
 
