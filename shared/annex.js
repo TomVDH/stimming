@@ -87,6 +87,7 @@ export function mountAnnex(id, toy, home) {
       </div>
     </header>
     <section class="ax-empty"><p>${LINES[at]}</p></section>
+    <section class="ax-pair" aria-labelledby="ax-pair-h" hidden></section>
     <section class="ax-attr" aria-labelledby="ax-attr-h" hidden>
       <h2 id="ax-attr-h">Attributions</h2>
       <ul></ul>
@@ -132,6 +133,45 @@ export function mountAnnex(id, toy, home) {
     const mark = new DOMParser().parseFromString(html, 'text/html').querySelector('footer.credit .onno');
     if (mark) about.querySelector('.ax-sig')?.append(document.importNode(mark, true));
   }).catch(() => {});
+
+  // The audio pairing: one piece of music to play beside the toy (Tom, 2026-11-30).
+  // It comes from the toy's annex.json: `pairing: { title, artist, spotify, apple, youtube, note }`.
+  // Only `title` and `artist` must be there; a missing link becomes a search for the piece.
+  let pairAsked = false;
+  const loadPair = () => {
+    if (pairAsked) return;
+    pairAsked = true;
+    fetch(new URL(`../${id}/annex.json`, import.meta.url)).then(r => (r.ok ? r.json() : null)).then(ax => {
+      const pr = ax?.pairing;
+      if (!pr?.title || !pr?.artist) return;
+      const box = /** @type {HTMLElement} */ (about.querySelector('.ax-pair'));
+      const q = encodeURIComponent(`${pr.title} ${pr.artist}`);
+      const links = [
+        ['Spotify', pr.spotify || `https://open.spotify.com/search/${q}`],
+        ['Apple Music', pr.apple || `https://music.apple.com/us/search?term=${q}`],
+        ['YouTube', pr.youtube || `https://www.youtube.com/results?search_query=${q}`],
+      ];
+      // Spotify's own player loads only when the visitor asks for it.
+      const sp = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/.exec(pr.spotify || '');
+      box.innerHTML = `<p class="ax-pair-lab" id="ax-pair-h">Pairs well with</p>
+        <p class="ax-pair-what"><b>${esc(pr.title)}</b><span>${esc(pr.artist)}</span></p>
+        <div class="ax-pair-links">${sp ? '<button type="button" class="ax-pair-play" title="Loads Spotify\'s player here">Play here</button>' : ''}${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('')}</div>
+        ${pr.note ? `<p class="ax-pair-note">${esc(pr.note)}</p>` : ''}
+        <div class="ax-pair-frame" hidden></div>`;
+      box.querySelector('.ax-pair-play')?.addEventListener('click', e => {
+        const frame = /** @type {HTMLElement} */ (box.querySelector('.ax-pair-frame'));
+        const f = document.createElement('iframe');
+        f.src = `https://open.spotify.com/embed/${sp?.[1]}/${sp?.[2]}`;
+        f.title = `${pr.title}, ${pr.artist}: Spotify player`;
+        f.allow = 'encrypted-media; clipboard-write';
+        f.loading = 'lazy';
+        frame.append(f);
+        frame.hidden = false;
+        /** @type {HTMLElement} */ (e.currentTarget).remove();
+      });
+      box.hidden = false;
+    }).catch(() => {});
+  };
 
   // The site's reduced motion toggle (Tom, 2026-11-30).
   motionToggle(/** @type {HTMLButtonElement} */ (about.querySelector('.ax-motion')));
@@ -412,6 +452,7 @@ export function mountAnnex(id, toy, home) {
       root.classList.toggle('ax-play', play);
       startCloud();
       loadAttr();
+      loadPair();
     };
     if (!play || !wave || !img) { show(); return; }
     clearTimeout(waveTimer);
