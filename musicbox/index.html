@@ -26,23 +26,10 @@
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--musicbox" id="stage" tabindex="0" role="application" aria-label="A music box: a turning pin roll over fifteen coloured bars. Click the roll to place or remove a pin, drag the roll or the handle to play, and flick to wind the spring; Space winds, Up and Down turn the roll one step, Left and Right pick a bar, and Enter places or removes a pin.">
       <canvas aria-hidden="true"></canvas>
       <p class="fail" hidden>Music box needs Canvas, which this browser has turned off.</p>
-    </div>
-    <div class="bar">
-      <div class="actions">
-        <button class="chip" id="clear" type="button">Clear</button>
-        <button class="chip" id="tune" type="button">Tune</button>
-      </div>
-      <dl class="how" aria-label="How to play">
-        <div><dt><span class="fine">Click the roll</span><span class="touch">Tap the roll</span></dt><dd>pin</dd></div>
-        <div><dt>Drag the handle</dt><dd>play</dd></div>
-        <div><dt>Flick</dt><dd>wind up</dd></div>
-        <div class="fine"><dt><kbd>Space</kbd></dt><dd>wind</dd></div>
-      </dl>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Music box</h1><div class="vignette" hidden></div></section>
@@ -50,7 +37,11 @@
 
 <script type="module">
 import { initPage, sound } from '../shared/stim.js';
-initPage({ id: 'musicbox' });
+// The shell builds the bar from this spec; the actions call clearRoll and nextTune below.
+const ui = initPage({ id: 'musicbox', bar: {
+  actions: [{ verb: 'clear', onPress: () => clearRoll() }, { verb: 'tune', label: 'Tune', onPress: () => nextTune() }],
+  help: [['click the roll', 'Set or pull a pin'], ['drag the handle', 'Play'], ['drag fast', 'Wind up'], ['space', 'Wind']],
+} });
 const panel = document.getElementById('stage'), cv = panel.querySelector('canvas');
 const ctx = cv.getContext('2d', { alpha: false });
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1160,18 +1151,17 @@ addEventListener('keydown', e => {
     togglePin(kc, mod(Math.round(u), S));
   }
 });
-const clearB = document.getElementById('clear'), tuneB = document.getElementById('tune');
-clearB.addEventListener('click', () => {
+function clearRoll() {
   if (!ready) return;
   const now = clock(), a = live();
   if (clearPins(now) && a) for (let k = 0; k < 6; k++) tap(a.currentTime + LEAD + k * 0.05, 2800 - k * 160, 0.5 - k * 0.06);
   wake();
-});
-tuneB.addEventListener('click', () => {
+}
+function nextTune() {
   if (!ready) return;
   tuneIx = 1 - tuneIx;
   loadTune(tuneIx);
-});
+}
 sound.onChange(on => {
   if (on) audio();
   else if (ac) ac.suspend()?.catch(() => {});
@@ -1209,7 +1199,7 @@ document.addEventListener('visibilitychange', () => {
 async function boot() {
   if (!ctx) {
     panel.querySelector('.fail').hidden = false;
-    clearB.disabled = tuneB.disabled = true;
+    ui.action('clear').disabled = ui.action('tune').disabled = true;
     return;
   }
   await idle();

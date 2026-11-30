@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Zen sand: the sand tray at full width under the shared header. */
+/* Zen sand: the sand tray at full width. */
 :root { --stage: oklch(0.86 0.05 80); }
 .stage--sand canvas {
   display: block; width: 100%; height: 100%; cursor: crosshair;
@@ -28,26 +28,10 @@
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--sand" id="tray">
       <canvas role="img" aria-label="Raked sand tray with three stones"></canvas>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
-    </div>
-    <div class="bar">
-      <div class="choices" role="group" aria-label="Tool">
-        <button class="chip" type="button" data-tool="rake" aria-pressed="true">Rake</button>
-        <button class="chip" type="button" data-tool="finger" aria-pressed="false">Finger</button>
-        <button class="chip" type="button" data-tool="smooth" aria-pressed="false">Smooth</button>
-      </div>
-      <div class="actions">
-        <button class="chip" type="button" id="rings">Rings</button>
-        <button class="chip" type="button" id="shake">Shake</button>
-      </div>
-      <dl class="how" aria-label="How to play">
-        <div><dt>Drag</dt><dd>rake</dd></div>
-        <div><dt>Drag a stone</dt><dd>move it</dd></div>
-      </dl>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Zen sand</h1><div class="vignette" hidden></div></section>
@@ -56,7 +40,16 @@
 <script type="module">
 import { initPage } from '../shared/stim.js';
 // Zen sand makes no sound, so the shell hides the toggle.
-initPage({ id: 'sand', silent: true });
+// The bar comes from this spec; the controls call the functions below.
+const ui = initPage({ id: 'sand', silent: true, bar: {
+  choice: {
+    label: 'Tool', value: 'rake',
+    options: [{ value: 'rake', label: 'Rake' }, { value: 'finger', label: 'Finger' }, { value: 'smooth', label: 'Smooth' }],
+    onPick: v => { tool = v; },
+  },
+  actions: [{ verb: 'rings', label: 'Rings', onPress: () => rings() }, { verb: 'shake', label: 'Shake', onPress: () => shake() }],
+  help: [['drag', 'Rake'], ['drag a stone', 'Move it']],
+} });
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
 RM.addEventListener?.('change', e => { reduce = e.matches; });
@@ -593,18 +586,13 @@ function stepAnim(now) {
   } else animU.set([out3(t), 0, 0, 0]);
   if (t >= 1) finishAnim();
 }
-document.getElementById('rings').addEventListener('click', () => startAnim(2, arr => ringsInto(arr, 4), 1500));
-document.getElementById('shake').addEventListener('click', () => {
+function rings() { startAnim(2, arr => ringsInto(arr, 4), 1500); }
+function shake() {
   startAnim(1, arr => { arr.fill(0); for (const s of stones) if (s.placed) impress(s, arr); }, 1100);
   if (ready && !reduce) {
     tray.animate([{ transform: 'none' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(2px)' }, { transform: 'translateX(-1px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
   }
-});
-const toolChips = [...document.querySelectorAll('[data-tool]')];
-toolChips.forEach(b => b.addEventListener('click', () => {
-  tool = b.dataset.tool;
-  toolChips.forEach(c => c.setAttribute('aria-pressed', String(c === b)));
-}));
+}
 
 /* ---------- frame loop: runs only while something changes ---------- */
 let raf = 0, last = 0, needDraw = false, visible = true, lowDpr = false, slowN = 0, slowSum = 0;
@@ -752,7 +740,8 @@ function failed() {
   ready = false;
   canvas.hidden = true;
   tray.querySelector('.fail').hidden = false;
-  document.querySelectorAll('.chip').forEach(b => { b.disabled = true; });
+  ui.choice.disabled = true;
+  ui.action('rings').disabled = ui.action('shake').disabled = true;
 }
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
 canvas.addEventListener('webglcontextrestored', async () => {

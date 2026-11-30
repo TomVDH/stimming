@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Orbits: a solar system in deep space under the shared header. */
+/* Orbits: a solar system in deep space. */
 :root { --stage: oklch(0.15 0.035 285); }
 .stage canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
@@ -26,23 +26,10 @@
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--orbits" id="stage" tabindex="0" role="application" aria-label="A singing solar system around a glowing sun. Drag and release to fling a planet into orbit, or tap the sun to pulse it. Space launches a random planet, Enter pulses the sun, C clears.">
       <canvas aria-hidden="true"></canvas>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
-    </div>
-    <div class="bar">
-      <div class="actions">
-        <button class="chip" id="seed" type="button">Seed</button>
-        <button class="chip" id="clear" type="button" aria-keyshortcuts="C">Clear</button>
-      </div>
-      <dl class="how" aria-label="How to play">
-        <div><dt>Drag and release</dt><dd>launch a planet</dd></div>
-        <div><dt><span class="fine">Click</span><span class="touch">Tap</span> the sun</dt><dd>pulse</dd></div>
-        <div class="fine"><dt><kbd>Space</kbd></dt><dd>random planet</dd></div>
-        <div class="fine"><dt><kbd>C</kbd></dt><dd>clear</dd></div>
-      </dl>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Orbits</h1><div class="vignette" hidden></div></section>
@@ -50,9 +37,12 @@
 
 <script type="module">
 import { initPage, sound } from '../shared/stim.js';
-initPage({ id: 'orbits' });
+// The shell builds the bar from this spec; the actions call seed and clearAll below.
+const ui = initPage({ id: 'orbits', bar: {
+  actions: [{ verb: 'seed', label: 'Seed', onPress: () => seed() }, { verb: 'clear', onPress: () => clearAll() }],
+  help: [['drag and release', 'Launch a planet'], ['click the sun', 'Pulse the sun'], ['space', 'Launch a random planet'], ['C', 'Clear']],
+} });
 const panel = document.getElementById('stage'), canvas = panel.querySelector('canvas');
-const seedB = document.getElementById('seed'), clearB = document.getElementById('clear');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
 RM.addEventListener?.('change', e => { reduce = e.matches; wake(); });
@@ -1736,7 +1726,7 @@ function showClear() {
   const empty = !queue.length && !bodies.some(b => !b.die && !b.dead);
   if (empty === wasEmpty) return;
   wasEmpty = empty;
-  clearB.setAttribute('aria-disabled', String(empty));
+  ui.action('clear').disabled = empty;
 }
 function frame(now) {
   raf = 0;
@@ -1821,8 +1811,6 @@ addEventListener('keydown', e => {
     else pulse();
   } else if ((k === 'c' || k === 'C') && !e.repeat) clearAll();
 });
-seedB.addEventListener('click', () => seed());
-clearB.addEventListener('click', () => { if (clearB.getAttribute('aria-disabled') !== 'true') clearAll(); });
 sound.onChange(on => {
   if (on) audio();
   else if (ac) ac.suspend()?.catch(() => {});
@@ -1835,8 +1823,8 @@ function failed() {
   raf = 0;
   canvas.hidden = true;
   panel.querySelector('.fail').hidden = false;
-  seedB.setAttribute('aria-disabled', 'true');
-  clearB.setAttribute('aria-disabled', 'true');
+  ui.action('seed').disabled = true;
+  ui.action('clear').disabled = true;
 }
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();

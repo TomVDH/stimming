@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Tesseract: the stage at full width under the shared header. */
+/* Tesseract: the stage at full width. */
 /* A deep ink field; the purple shell stage is too close to the far ramp. */
 :root { --stage: oklch(0.19 0.045 250); }
 .stage canvas {
@@ -55,31 +55,12 @@
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--tesseract" id="stage" tabindex="0" role="application" aria-label="Tesseract, a four-dimensional cube. Drag to turn it; Shift-drag or a two-finger drag turns it through the fourth dimension. Arrow keys turn it, Shift with arrows through the fourth dimension. Double-click or Space sets it square again. I turns it inside out; S shows a 3D slice, and the rail or the wheel sets its depth.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL.</p>
       <div class="rail" id="rail" role="slider" tabindex="-1" aria-orientation="vertical" aria-label="Slice depth" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
         <div class="track"><span class="needle"></span></div>
       </div>
-    </div>
-    <div class="bar">
-      <div class="choices" role="group" aria-label="Shape">
-        <button class="chip" type="button" data-value="0" aria-pressed="true">Hypercube</button>
-        <button class="chip" type="button" data-value="1" aria-pressed="false">24-cell</button>
-        <button class="chip" type="button" data-value="2" aria-pressed="false">16-cell</button>
-      </div>
-      <div class="actions">
-        <button class="chip" id="evert" type="button" aria-keyshortcuts="I">Inside out</button>
-        <button class="chip" id="slice" type="button" aria-pressed="false" aria-keyshortcuts="S">Slice</button>
-      </div>
-      <dl class="how" aria-label="How to play">
-        <div><dt>Drag</dt><dd>turn</dd></div>
-        <div class="fine"><dt><kbd>Shift</kbd> drag</dt><dd>fourth dimension</dd></div>
-        <div class="touch"><dt>Two fingers</dt><dd>fourth dimension</dd></div>
-        <div><dt><span class="fine">Double-click</span><span class="touch">Double-tap</span></dt><dd>square up</dd></div>
-        <div><dt>Drag the rail</dt><dd>slice depth</dd></div>
-      </dl>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Tesseract</h1><div class="vignette" hidden></div></section>
@@ -92,10 +73,19 @@
 } }
 </script>
 <script type="module">
-import { initPage, sound, choices, qualitySetting, onQuality, pixelRatio } from '../shared/stim.js';
-initPage({ id: 'tesseract' });
-// Settings holds the site-wide Quality choice.
-qualitySetting();
+import { initPage, sound, onQuality, pixelRatio } from '../shared/stim.js';
+// The shell builds the bar from this spec; Settings holds Quality.
+const ui = initPage({ id: 'tesseract', bar: {
+  choice: {
+    label: 'Shape', value: '0',
+    options: [{ value: '0', label: 'Hypercube' }, { value: '1', label: '24-cell' }, { value: '2', label: '16-cell' }],
+    onPick: v => setShape(Number(v)),
+  },
+  actions: [{ verb: 'evert', label: 'Inside out', onPress: () => insideOut() }, { verb: 'slice', label: 'Slice', onPress: () => { if (ready) setSlice(!slicing); } }],
+  quality: true,
+  help: [['drag', 'Turn'], ['shift + drag', 'Turn in the fourth dimension'], ['two-finger drag', 'Turn in the fourth dimension'],
+    ['double-click', 'Square up'], ['drag the rail', 'Set the slice depth'], ['I', 'Inside out'], ['S', 'Slice']],
+} });
 const stage = document.getElementById('stage');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
@@ -439,7 +429,7 @@ function setShape(s) {
 }
 function setSlice(on) {
   slicing = on;
-  sliceB.setAttribute('aria-pressed', String(on));
+  ui.action('slice').pressed = on;
   // A new slice starts at the middle depth.
   if (on && cut === 0) dep = depGoal = 0.5;
   rail.classList.toggle('on', on);
@@ -1087,10 +1077,6 @@ stage.addEventListener('wheel', e => {
   const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
   setDepth(depGoal - px * 0.0015);
 }, { passive: false });
-const sliceB = document.getElementById('slice');
-choices(document.querySelector('.bar .choices'), v => setShape(Number(v)));
-document.getElementById('evert').addEventListener('click', insideOut);
-sliceB.addEventListener('click', () => { if (ready) setSlice(!slicing); });
 sound.onChange(on => {
   if (on) audio();
   else ac?.suspend()?.catch(() => {});
