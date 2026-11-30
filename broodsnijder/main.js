@@ -192,6 +192,17 @@ const SHOTS = {
   slam: { from: [-1.0, TOP + 0.3, -1.0], to: [-0.92, TOP + 0.26, -0.92], at: [0, TOP + 0.12, -0.2], fov: 50, roll: -0.08, shake: 0 },
   // The bag cuts. The slide: the camera runs beside the loaf along the chute.
   slide: { follow: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 46, roll: 0.03, shake: 0 },
+  // More ways to see the loaf go to the bag (Tom, 2026-11-30: "a variety of to bag cuts and in bag cuts").
+  // ride: the eye and the aim, each as an offset from the loaf.
+  slideTop: { ride: [0, 1.1, 0.25, -0.2, 0, 0], calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 50, roll: 0.3, shake: 0 },
+  slideBack: { ride: [0.8, 0.26, 0.14, -0.6, 0.08, 0], calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 60, roll: 0, shake: 0 },
+  // watch: the eye stays; the aim follows the loaf.
+  slideMouth: { watch: true, calm: true, from: [-0.6, TOP + 0.5, 1.05], to: [-0.58, TOP + 0.46, 0.98], at: [0, 0, 0], fov: 56, roll: -0.03, shake: 0 },
+  slideRail: { watch: true, calm: true, from: [-0.5, TOP + 0.05, 1.15], to: [-0.54, TOP + 0.05, 1.1], at: [0, 0, 0], fov: 44, roll: 0.02, shake: 0 },
+  // More ways to see the loaf fill the bag.
+  mouth: { calm: true, from: [0.0, TOP + 0.46, 0.72], to: [-0.06, TOP + 0.42, 0.66], at: [-0.9, TOP + 0.1, 0.25], fov: 52, roll: 0.03, shake: 0 },
+  bulge: { calm: true, from: [-0.9, TOP + 0.55, 1.75], to: [-0.92, TOP + 0.5, 1.62], at: [-0.92, TOP + 0.12, 0.25], fov: 46, roll: 0, shake: 0 },
+  seamTop: { calm: true, from: [-0.9, TOP + 1.6, 0.32], to: [-0.9, TOP + 1.45, 0.32], at: [-0.9, TOP, 0.25], fov: 50, roll: 0.2, shake: 0 },
   // From inside the bag, at its closed end: the mouth is a bright window and the loaf comes at the lens.
   inbag: { calm: true, from: [-1.38, TOP + 0.15, 0.25], to: [-1.38, TOP + 0.15, 0.25], at: [0, TOP + 0.12, 0.25], fov: 78, roll: 0, shake: 0 },
   // Tight on the folded mouth, for the clip.
@@ -696,6 +707,7 @@ function setCam() {
     // The trail camera rides behind the loaf, a little above its line.
     if (sh.trail) { EYE.copy(loaf.group.position).addScaledVector(TRAIL_DIR, -0.9); EYE.y += 0.24; }
     if (sh.follow) { EYE.copy(loaf.group.position); EYE.x += 0.3; EYE.y += 0.2; EYE.z += 1.05; }
+    if (sh.ride) { EYE.copy(loaf.group.position); EYE.x += sh.ride[0]; EYE.y += sh.ride[1]; EYE.z += sh.ride[2]; }
     if (sh.dock) { EYE.copy(loaf.group.position).addScaledVector(DOCK_DIR, -1.25); EYE.y += 0.32; EYE.x += 0.35; }
     // The blade shake reaches the camera in the close shots.
     const j = 0.0035 * sh.shake * S.buzz;
@@ -709,6 +721,8 @@ function setCam() {
     if (sh.rel) AT.add(VOID);
     if (sh.trail) AT.copy(loaf.group.position).addScaledVector(TRAIL_DIR, 1.4);
     if (sh.follow) { AT.copy(loaf.group.position); AT.x -= 0.1; AT.y += 0.1; }
+    if (sh.ride) { AT.copy(loaf.group.position); AT.x += sh.ride[3]; AT.y += sh.ride[4]; AT.z += sh.ride[5]; }
+    if (sh.watch) { AT.copy(loaf.group.position); AT.y += 0.1; }
     if (sh.dock) AT.set(0, TOP + 0.2, -0.15);
     if (mv) {
       // The eye circles the subject, and sways as a held camera does.
@@ -1689,6 +1703,17 @@ function drawFx(now) {
   }
 }
 
+// The bag cuts: one to-bag shot and one in-bag shot per loaf, never the same twice in a row.
+const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail'];
+const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop'];
+const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
+function drawCut(list, last, force) {
+  if (list.includes(force)) return force;
+  let v = last;
+  while (v === last) v = list[Math.floor(Math.random() * list.length)];
+  return v;
+}
+
 async function bagIt() {
   if (S.mode !== 'fanned') return;
   const ep = epoch;
@@ -1711,11 +1736,11 @@ async function bagIt() {
     if (ep !== epoch) return;
   } else {
     // The transport is a cut (Tom, 2026-11-30). First the camera runs beside the loaf along the chute.
-    S.take = 'slide';
+    S.take = bagCut.to = drawCut(TO_BAG, bagCut.to, bagCut.forceTo);
     await tween(1.5, k => slideTo(0.62 * k), io);
     if (ep !== epoch) return;
-    // Then from inside the bag: the loaf comes at the lens and shuts out the light.
-    S.take = 'inbag';
+    // Then the loaf fills the bag. From inside, it comes at the lens and shuts out the light.
+    S.take = bagCut.into = drawCut(IN_BAG, bagCut.into, bagCut.forceIn);
     await tween(1.0, k => slideTo(0.62 + 0.24 * k), out);
     if (ep !== epoch) return;
     await tween(0.35, () => {});
@@ -2409,7 +2434,7 @@ const run = sec => {
   if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {

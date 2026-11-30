@@ -120,6 +120,22 @@ Tom, 2026-11-30: "the transport into the bag becomes a cut -- as well as the bag
 | `clip` | 1.4 s | The wrap: close on the mouth as the paper folds shut, slowly |
 | `clip2` | 1.75 s | The clip: tighter still. It drops on from above, the frame jolts, and it twinkles. |
 
+Tom, 2026-11-30: "we need a variety of to bag cuts and in bag cuts". Each loaf draws one to-bag shot and one in-bag shot at random, never the same one twice in a row (`TO_BAG`, `IN_BAG`, `drawCut()`). The wrap and the clip stay as they are. Built; Tom judges it.
+
+| List | Shot | Shows |
+|---|---|---|
+| To bag | `slide` | Beside the loaf, moving with it |
+| To bag | `slideTop` | Straight down on the loaf and the rails, moving with it, the frame turned |
+| To bag | `slideBack` | A chase from behind the loaf: the bag grows ahead |
+| To bag | `slideMouth` | A fixed eye near the bag mouth; the loaf comes toward it |
+| To bag | `slideRail` | A fixed eye at rail height; the loaf slides past |
+| In bag | `inbag` | From the closed end, inside |
+| In bag | `mouth` | From outside, over the mouth: the loaf goes in |
+| In bag | `bulge` | Side-on, from outside: the paper fills and ripples along its length |
+| In bag | `seamTop` | Straight down on the bag as it swells |
+
+`?tobag=<shot>` and `?inbag=<shot>` force a shot; under `?qa`, `__slicer.bagcut(to, into)` does the same.
+
 Then the wide shot: the bag lifts off and leaves. With Camera cuts off, or reduced motion, the bagging plays in one wide shot as before.
 
 ### Loaf arrivals

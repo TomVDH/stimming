@@ -105,11 +105,11 @@ Then look: take stills of each new beat with `__slicer.run()`; say in the report
 1. Add one row to `SHOTS` in `main.js`. Copy a near one. Keep the eye above `TOP + 0.1` and clear of the loaf's path.
 2. Hold it for a still with `?qa&shot=<name>` and look. The film bars crop top and bottom: compose inside the middle band.
 
-### 5b. Add a to-bag cut or an in-bag cut (after WP2 has built the registries)
+### 5b. Add a to-bag cut or an in-bag cut
 
 1. Add the shot (5a).
 2. Add its name to `TO_BAG` or `IN_BAG`.
-3. Nothing else: `bagIt()` picks one of each at random, never the last one again.
+3. Nothing else: `bagIt()` picks one of each at random, never the last one again. Force one with `?tobag=` or `?inbag=`.
 
 ### 5c. Add a special
 
@@ -176,12 +176,12 @@ Done when: the empty bag sits slack; the bag fills and tightens from the mouth i
 
 As built: the values differ a little from the lines above (the rise starts 0.15 before the loaf's front; the gussets flatten where the bag is full, or the crust shows through). `slideTo()` in `bagIt()` sets `S.lead` and calls `shapeBag()`.
 
-### WP2. A variety of to-bag cuts and in-bag cuts
+### WP2. A variety of to-bag cuts and in-bag cuts (built 2026-11-30; Tom judges it)
 
 Tom: "we need a variety of to bag cuts and in bag cuts".
 
-- [ ] `const TO_BAG = ['slide', ...]` and `const IN_BAG = ['inbag', ...]`; `bagIt()` draws one of each, never the one it drew last time.
-- [ ] Add a `watch` flag for shots with a fixed eye whose aim follows the loaf, beside `follow` in `setCam()`.
+- [x] `const TO_BAG = ['slide', ...]` and `const IN_BAG = ['inbag', ...]`; `bagIt()` draws one of each, never the one it drew last time.
+- [x] Add a `watch` flag for shots with a fixed eye whose aim follows the loaf, beside `follow` in `setCam()`.
 
 | List | Shot | Eye | Aim | Lens | Shows |
 |---|---|---|---|---|---|
@@ -197,6 +197,8 @@ Tom: "we need a variety of to bag cuts and in bag cuts".
 | In bag | `seamTop` | Above the bag: (-0.95, TOP + 1.0, 0.3) | (-0.95, TOP, 0.25) | 44, roll 0.2 | Straight down: the bag swells along its length |
 
 Tune each eye with `?qa&shot=<name>` until the loaf is in frame and nothing clips. Done when: ten baggings in a row show a mix, no shot puts the camera inside the bread, and section 4 passes.
+
+As built: five to-bag shots and four in-bag shots. `floor` is not built: the loaf slides along the bag floor and would pass through the lens. Moving shots use a `ride` flag (eye and aim offsets from the loaf); fixed ones use `watch`. The eyes differ from the table above: read `SHOTS`. Checked: a still of each shot on the tin loaf, and eight full loops with a mix of shots, no errors.
 
 ### WP3. Special 10: Pigeons
 
