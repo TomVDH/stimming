@@ -1,13 +1,13 @@
 // Spike stimming-z1lv: a physically based sea on the live FFT.
 // Light keeps real ratios: one sun irradiance feeds the sky, the mirror, the water body and the foam.
 // Surface optics follow Bruneton, Neyret and Holzschuch 2010 (ocean lighting from slope statistics).
-import { ACESFilmicToneMapping, BackSide, ClampToEdgeWrapping, FloatType, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, PerspectiveCamera, PlaneGeometry, RawShaderMaterial, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { ACESFilmicToneMapping, BackSide, ClampToEdgeWrapping, FloatType, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, PerspectiveCamera, PlaneGeometry, RawShaderMaterial, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, SphereGeometry, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { Texture } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { AIR, R_EARTH, sunLight } from '../../shared/air.js';
 import { createFFT } from './sea/fft.ts';
 import { DISP, ringMesh } from './sea/sea.ts';
-import { CASCADES, fillH0, seaAt } from './sea/spectrum.ts';
+import { fillH0, seaAt, SPIKE_CASCADES } from './sea/spectrum.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('c');
@@ -95,7 +95,9 @@ void main() {
 }`;
 const FS = /* glsl */`
 precision highp float;
-uniform vec3 uSun, uSunE, uSkyE, uReflect, uAbsorb, uVar;
+uniform sampler2D uD0, uD1, uD2, uD3;
+uniform vec4 uSizes4, uVar;
+uniform vec3 uSun, uSunE, uSkyE, uReflect, uAbsorb;
 uniform float uVarFine, uHs, uFoam, uSight, uTime;
 varying vec3 vW;
 varying vec2 vP;
@@ -129,14 +131,15 @@ void main() {
   d /= dist;
   vec3 V = -d;
   // A cascade leaves the shape with distance and joins the roughness.
-  float far1 = smoothstep(3500.0, 1500.0, dist), far2 = smoothstep(900.0, 300.0, dist);
-  float e = mix(mix(5.0, 0.85, far1), 0.17, far2);
+  float far1 = smoothstep(3500.0, 1500.0, dist), far2 = smoothstep(900.0, 300.0, dist), far3 = smoothstep(90.0, 25.0, dist);
   vec3 c = disp(vP, far1, far2);
-  vec3 px = vec3(e, 0.0, 0.0) + disp(vP + vec2(e, 0.0), far1, far2) - c;
-  vec3 pz = vec3(0.0, 0.0, e) + disp(vP + vec2(0.0, e), far1, far2) - c;
-  vec3 N = normalize(cross(pz, px));
+  // Slopes come straight from the transform: R and G slope, B and A the sideways stretch.
+  vec4 g = texture2D(uD0, vP / uSizes4.x) + texture2D(uD1, vP / uSizes4.y) * far1 + texture2D(uD2, vP / uSizes4.z) * far2 + texture2D(uD3, vP / uSizes4.w) * far3;
+  // The sideways shift squeezes a crest, so its slope steepens.
+  vec2 stretch = max(1.0 + uChopK * g.zw, 0.25);
+  vec3 N = normalize(vec3(-g.x / stretch.x, 1.0, -g.y / stretch.y));
   // Slope variance per axis: ripples under the FFT, plus each faded cascade.
-  float s2 = 0.5 * (uVarFine + (1.0 - far1) * uVar.y + (1.0 - far2) * uVar.z);
+  float s2 = 0.5 * (uVarFine + (1.0 - far1) * uVar.y + (1.0 - far2) * uVar.z + (1.0 - far3) * uVar.w);
   float sigma = sqrt(s2), cosV = max(dot(V, N), 0.0);
   float Fm = meanFresnel(cosV, sigma);
   // 1. The sun in the mirror.
@@ -153,7 +156,7 @@ void main() {
   float toSun = pow(max(dot(d, normalize(vec3(uSun.x, 0.0, uSun.z))), 0.0), 3.0);
   col += (1.0 - Fm) * uSunE * exp(-uAbsorb * 1.2) * crest * toSun * 0.02;
   // 4. Foam: a matt white layer over the water.
-  float J = (px.x * pz.z - px.z * pz.x) / (e * e);
+  float J = (1.0 + uChopK * g.z) * (1.0 + uChopK * g.w);
   float old = texture2D(uFoamMap, vP / uSizes.x).r;
   float mask = clamp(clamp((0.72 - J) * 3.0, 0.0, 1.0) + old * 0.7, 0.0, 1.0);
   float lace = smoothstep(0.02, 0.2, abs((vn(vP * 0.5 + uTime * 0.08) * 2.0 - 1.0) * (vn(vP * 1.1 + 5.3 - uTime * 0.11) * 2.0 - 1.0)));
@@ -171,10 +174,12 @@ const v3 = (x = 0, y = 0, z = 0) => ({ value: new Vector3(x, y, z) });
 const tex = () => ({ value: null as Texture | null });
 const U = {
   uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uSky: { value: skyRT.texture as Texture },
-  uSizes: v3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size),
+  uSizes: v3(SPIKE_CASCADES[0].size, SPIKE_CASCADES[1].size, SPIKE_CASCADES[2].size),
+  uD0: tex(), uD1: tex(), uD2: tex(), uD3: tex(),
+  uSizes4: { value: new Vector4(...SPIKE_CASCADES.map(c => c.size)) },
   uChopK: { value: 1 }, uHs: { value: 1 }, uFoam: { value: 1 }, uTime: { value: 0 },
   uSun: { value: sun }, uSunE: { value: sunE }, uSkyE: { value: skyE },
-  uReflect: v3(), uAbsorb: v3(), uVar: v3(), uVarFine: { value: 0.01 }, uSight: { value: 30000 },
+  uReflect: v3(), uAbsorb: v3(), uVar: { value: new Vector4() }, uVarFine: { value: 0.01 }, uSight: { value: 30000 },
 };
 const scene = new Scene();
 const camera = new PerspectiveCamera(40, 1, 0.5, 40000);
@@ -214,17 +219,19 @@ function setWater(key: string) {
   U.uAbsorb.value.fromArray(w.a);
   U.uReflect.value.set(...(w.a.map((a, i) => 0.33 * w.bb[i] / (a + w.bb[i])) as [number, number, number]));
 }
-const fft = createFFT(renderer);
+const fft = createFFT(renderer, SPIKE_CASCADES, true);
 U.uC0.value = fft.out(0); U.uC1.value = fft.out(1); U.uC2.value = fft.out(2);
+U.uD0.value = fft.deriv(0); U.uD1.value = fft.deriv(1); U.uD2.value = fft.deriv(2); U.uD3.value = fft.deriv(3);
 let foamLife = 3;
 function setWeather(k: number) {
   const s = seaAt(k);
-  const slope = fft.cascades.map((c, i) => { const v = fillH0(c.data, i, s.systems); c.h0.needsUpdate = true; return v; });
+  // The spike keeps waves down to 0.15 m in the FFT.
+  const slope = fft.cascades.map((c, i) => { const v = fillH0(c.data, i, s.systems, SPIKE_CASCADES[i], 0.025); c.h0.needsUpdate = true; return v; });
   U.uVar.value.fromArray(slope);
   // Cox and Munk: the whole sea's slope variance from the wind at 10 m.
   // What the FFT does not carry is the ripples' share.
   const wind = 3 + 19 * k;
-  U.uVarFine.value = Math.max(0.002, 0.003 + 0.00512 * wind - slope[0] - slope[1] - slope[2]);
+  U.uVarFine.value = Math.max(0.002, 0.003 + 0.00512 * wind - slope[0] - slope[1] - slope[2] - slope[3]);
   U.uChopK.value = s.chop;
   U.uHs.value = s.hs;
   U.uSight.value = 40000 - 32000 * k;

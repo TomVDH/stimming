@@ -1,8 +1,9 @@
 // The live wave transform: one inverse FFT per cascade, on the GPU.
 // Each output texel holds the sea's shift and height: R = dx, G = dz, B = height.
-import { ClampToEdgeWrapping, DataTexture, FloatType, GLSL3, HalfFloatType, LinearFilter, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, RawShaderMaterial, RepeatWrapping, RGBAFormat, Scene, Vector3, WebGLRenderTarget } from 'three';
+import { ClampToEdgeWrapping, DataTexture, FloatType, GLSL3, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, RawShaderMaterial, RepeatWrapping, RGBAFormat, Scene, Vector3, WebGLRenderTarget } from 'three';
 import type { Texture, WebGLRenderer } from 'three';
 import { BITS, CASCADES, M } from './spectrum.ts';
+import type { Cascade } from './spectrum.ts';
 
 // The foam map covers one long tile.
 const FOAM_N = 512;
@@ -17,6 +18,7 @@ precision highp int;
 uniform sampler2D uH0;
 uniform float uTime, uSize;
 uniform int uM, uBits;
+uniform bool uDerivs;
 out vec4 o;
 int rev(int x) { int r = 0; for (int i = 0; i < uBits; i++) { r = (r << 1) | (x & 1); x >>= 1; } return r; }
 void main() {
@@ -34,6 +36,8 @@ void main() {
   vec2 u = kl > 1e-6 ? k / kl : vec2(0.0);
   // RG packs the two shifts as dx + i dz; BA holds the height.
   o = vec4(u.x * hi + u.y * hr, u.y * hi - u.x * hr, hr, hi);
+  // The derivative set: RG packs the two slopes; BA packs the shifts' stretch along x and z.
+  if (uDerivs) o = vec4(-k.x * hi - k.y * hr, k.x * hr - k.y * hi, u.x * k.x * hr - u.y * k.y * hi, u.x * k.x * hi + u.y * k.y * hr);
 }`;
 // One butterfly stage along x or y.
 const STAGE_FS = /* glsl */`
@@ -77,51 +81,57 @@ void main() {
   o = vec4(max(texture(uPrev, uv).r * uKeep, fresh), 0.0, 0.0, 1.0);
 }`;
 
-export function createFFT(renderer: WebGLRenderer) {
+// defs lists the cascades. derivs adds a slope map per cascade: R and G slope, B and A stretch.
+export function createFFT(renderer: WebGLRenderer, defs: Cascade[] = CASCADES, derivs = false) {
   // Full floats where the device can draw to them and filter them.
   const full = renderer.extensions.has('EXT_color_buffer_float') && renderer.extensions.has('OES_texture_float_linear');
-  const target = (n = M) => new WebGLRenderTarget(n, n, {
+  // A slope map keeps mipmaps, so far ripples average out and never shimmer.
+  const target = (n = M, mips = false) => new WebGLRenderTarget(n, n, {
     type: full ? FloatType : HalfFloatType, format: RGBAFormat, depthBuffer: false,
-    minFilter: LinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, wrapT: RepeatWrapping, generateMipmaps: false,
+    minFilter: mips ? LinearMipmapLinearFilter : LinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, wrapT: RepeatWrapping, generateMipmaps: mips,
   });
   const waves = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: WAVES_FS, depthTest: false, depthWrite: false,
-    uniforms: { uH0: { value: null as Texture | null }, uTime: { value: 0 }, uSize: { value: 1 }, uM: { value: M }, uBits: { value: BITS } } });
+    uniforms: { uH0: { value: null as Texture | null }, uTime: { value: 0 }, uSize: { value: 1 }, uM: { value: M }, uBits: { value: BITS }, uDerivs: { value: false } } });
   const stage = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: STAGE_FS, depthTest: false, depthWrite: false,
     uniforms: { uSrc: { value: null as Texture | null }, uLen: { value: 2 }, uAlongX: { value: true } } });
   const foam = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: FOAM_FS, depthTest: false, depthWrite: false,
     uniforms: { uC0: { value: null as Texture | null }, uC1: { value: null as Texture | null }, uC2: { value: null as Texture | null }, uPrev: { value: null as Texture | null },
-      uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) }, uChopK: { value: 1 }, uKeep: { value: 1 }, uN: { value: FOAM_N } } });
+      uSizes: { value: new Vector3(defs[0].size, defs[1].size, defs[2].size) }, uChopK: { value: 1 }, uKeep: { value: 1 }, uN: { value: FOAM_N } } });
   let foamA = target(FOAM_N), foamB = target(FOAM_N);
   const quad = new Mesh(new PlaneGeometry(2, 2), waves);
   quad.frustumCulled = false;
   const scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   scene.add(quad);
 
-  const cascades = CASCADES.map(c => {
+  const cascades = defs.map(c => {
     const data = new Float32Array(M * M * 4);
     const h0 = new DataTexture(data, M, M, RGBAFormat, FloatType);
     h0.minFilter = h0.magFilter = NearestFilter;
     h0.wrapS = h0.wrapT = ClampToEdgeWrapping;
-    return { size: c.size, data, h0, a: target(), b: target() };
+    return { size: c.size, data, h0, a: target(), b: target(), da: derivs ? target(M, true) : null, db: derivs ? target() : null };
   });
   return {
     cascades,
     // The texture that holds cascade i after run().
     out: (i: number) => cascades[i].a.texture,
+    // The slope map of cascade i after run(); only with derivs.
+    deriv: (i: number) => cascades[i].da!.texture,
     // The texture that holds the foam memory after run().
     foam: () => foamA.texture,
     // dt and life are in seconds; chop is the sideways shift gain.
     run(time: number, dt: number, chop: number, life: number) {
       const keep = renderer.getRenderTarget();
-      for (const c of cascades) {
+      for (const c of cascades) for (const set of derivs ? [false, true] : [false]) {
+        const first = set ? c.da! : c.a, second = set ? c.db! : c.b;
         quad.material = waves;
         waves.uniforms.uH0.value = c.h0;
         waves.uniforms.uSize.value = c.size;
         waves.uniforms.uTime.value = time;
-        renderer.setRenderTarget(c.a);
+        waves.uniforms.uDerivs.value = set;
+        renderer.setRenderTarget(first);
         renderer.render(scene, cam);
         quad.material = stage;
-        let src = c.a, dst = c.b;
+        let src = first, dst = second;
         // Fourteen stages: an even count, so the result lands back in a.
         for (const alongX of [true, false]) for (let len = 2; len <= M; len *= 2) {
           stage.uniforms.uSrc.value = src.texture;

@@ -19,7 +19,7 @@ Tom, 2026-11-29: the Buoy Business sea shader went through a lot of iterations a
 ## Findings so far (2026-11-29)
 
 - The light holds together: one sun value feeds the sky, the glitter path, the mirror and the water body. A low sun gives a believable sea with no tuned colours.
-- Weak: foam (blobby lace, too much cover in a storm), and the near field (128 x 128 cascades look soft; ripples exist only as roughness).
+- Weak: foam (blobby lace, too much cover in a storm).
+- Near field, fixed: slope maps come straight from the transform (with mipmaps), and a fourth 8.8 m ripple cascade carries waves down to 0.15 m. The blocky facets are gone and the glitter breaks into sparkles.
 - The sky is single scatter only, so it is too dark away from the sun.
-- Slopes come from finite differences, not from the transform.
 - Build note: an extra entry must sit in src/ itself; tools/build.mjs rewrites shared paths for dist/, not dist/<folder>/.
