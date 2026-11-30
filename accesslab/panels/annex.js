@@ -98,8 +98,8 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-title h1 { margin: 0; font-size: clamp(48px, 8cqw, 92px); font-weight: 700; letter-spacing: -0.04em; line-height: 0.92; }
 .ax-nl { margin: 16px 0 0; font-size: clamp(18px, 2.2cqw, 26px); font-weight: 600; letter-spacing: -0.015em; line-height: 1.15; }
 .ax-nl span { font-weight: 400; color: var(--muted); letter-spacing: 0; }
-/* The series spot: the series icon and name, under the toy's name. */
-.ax-series { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font: 800 13px/24px var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg); }
+/* The series spot: the series icon and name, the title's last line. */
+.ax-series { display: flex; align-items: center; gap: 10px; margin: 26px 0 0; font: 800 13px/24px var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg); }
 .ax-series .fact-icon { display: inline-flex; }
 .ax-series svg { width: 24px; height: 24px; flex: none; }
 .ax-tag { margin: 22px 0 0; font-size: 17px; line-height: 1.4; }
@@ -279,7 +279,7 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-emblem { animation: ax-h-emblem 0.567s steps(1, end); }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-title h1 { animation: ax-h-name 0.567s steps(1, end) backwards; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play :is(.ax-series, .ax-nl, .ax-tag span) { animation: ax-h-hide var(--d) steps(1, end), ax-h-wipe 0.067s var(--d) steps(1, end); }
-.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-series { --d: 0.633s; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-series { --d: 1.1s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-nl { --d: 0.7s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-tag span:first-child { --d: 0.833s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-tag span:last-child { --d: 0.967s; }
@@ -364,8 +364,7 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp[data-v="d"] .ax-title > div { container-type: inline-size; --ib: clamp(56px, 12cqw, 128px); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(14px, 2.6cqw, 32px); }
 .ax-vp[data-v="d"] .ax-badge { width: var(--ib); margin: 0; transform-origin: 50% 0; --mid: calc(50cqw - var(--ib) / 2); }
 .ax-vp[data-v="d"] .ax-title h1 { font: 800 clamp(30px, 9cqw, 84px)/1.05 var(--slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
-.ax-vp[data-v="d"] :is(.ax-nl, .ax-tag) { grid-column: 1 / -1; }
-.ax-vp[data-v="d"] .ax-series { grid-column: 2; margin-top: 6px; }
+.ax-vp[data-v="d"] :is(.ax-nl, .ax-tag, .ax-series) { grid-column: 1 / -1; }
 .ax-vp[data-v="d"] .ax-nl { margin-top: clamp(20px, 3cqw, 34px); }
 /* 25 film frames: lead 4, pop 2, flash 9, ink 4, then six steps to its place. */
 @keyframes ax-d-badge {
@@ -403,10 +402,10 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp.h-play[data-v="d"] .ax-badge { animation: ax-d-badge 0.833s steps(1, end) backwards; }
 .ax-vp.h-play[data-v="d"] .ax-emblem { animation: ax-d-emblem 0.833s steps(1, end) backwards; }
 .ax-vp.h-play[data-v="d"] .ax-title h1 { animation-delay: 0.633s; }
-.ax-vp.h-play[data-v="d"] .ax-series { --d: 1.3s; }
 .ax-vp.h-play[data-v="d"] .ax-nl { --d: 1.367s; }
 .ax-vp.h-play[data-v="d"] .ax-tag span:first-child { --d: 1.5s; }
 .ax-vp.h-play[data-v="d"] .ax-tag span:last-child { --d: 1.633s; }
+.ax-vp.h-play[data-v="d"] .ax-series { --d: 1.767s; }
 
 /* Reduced motion: a plain scroll. */
 .ax-vp.rm .ax-title { transform: none; }
@@ -817,11 +816,11 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
             <div>
               <span class="ax-badge" aria-hidden="true"><span class="ax-emblem" style="${embStyle}"></span></span>
               <h1 id="ax-name">${esc(it.name)}</h1>
-              ${ser ? `<p class="ax-series">${serIcon ? `<span class="fact-icon" aria-hidden="true">${serIcon}</span>` : ''}<span>${esc(ser.name)}</span></p>` : ''}
               <div class="ax-say">${sayHTML(it)}</div>
               <div class="ax-frames" aria-hidden="true">${[0, 1, 2].map(i => `<figure class="yf" style="--i: ${i}"><canvas width="480" height="270"></canvas><figcaption>F${i + 1} · --:--</figcaption></figure>`).join('')}</div>
               ${t.nl ? `<p class="ax-nl"><span style="font-weight: 600; color: var(--fg)">${esc(t.nl)}</span>${t.ipa ? ` <span>/${esc(t.ipa)}/</span>` : ''}</p>` : ''}
               ${t.tag || t.tagNl ? `<p class="ax-tag">${t.tag ? `<span style="color: var(--fg)">${esc(t.tag)}</span>` : ''}${t.tagNl ? `<span>${esc(t.tagNl)}</span>` : ''}</p>` : ''}
+              ${ser ? `<p class="ax-series">${serIcon ? `<span class="fact-icon" aria-hidden="true">${serIcon}</span>` : ''}<span>${esc(ser.name)}</span></p>` : ''}
             </div>
             <dl class="ax-facts">${factsInner}</dl>
             <figure class="ax-lead">

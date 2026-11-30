@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-30T09:04:26Z
+updated_at: 2026-11-30T09:07:55Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -63,3 +63,5 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 2026-11-30: Tom on Plate: generic, not at the Awwwards bar, not personable. Plate is removed. Page 2 is now Lead lines: each part opens with its first sentence large, a small tag with the toy's emblem names it, every second part is offset. Checked at rest on Pop field (draft copy only); not checked on a toy with real annex copy.
 
 2026-11-30: Tom on Lead lines: generic and not very personable; it is removed, and the page layouts stop (Rail and Reel stay). Tom: "let's just get a spot for the series with the title". Built: the series icon and name in slab caps under the toy's name, in all five titles. Checked at rest on Pop field; the beat is not checked.
+
+2026-11-30: Tom: the series spot "goes below"; it is now the title's last line, under the motto. Pop field is the annex testing ground: pop/annex.json is a full dummy annex (test copy, not approved). Tom: the lab needs a real clean-up later, possibly outside this tool because of its context cost.
