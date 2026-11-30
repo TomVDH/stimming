@@ -38,7 +38,7 @@ export interface Rig {
   parts: RigParts;
 }
 
-// far: thick struts, no fine braces and no handrails, for the rig 3 km out.
+// far: thick struts, no fine braces and no handrails, for the rig in the distance.
 export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
   const fine = !far, thick = far ? 1.6 : 1, floor = far ? 0.55 : 0;
   const group = new Group(), r = rng(239);
