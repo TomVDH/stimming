@@ -29,24 +29,9 @@
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--tvtree" id="stage" tabindex="0" role="application" aria-label="A tree hung with little TVs. Tap a TV to change its channel, drag it to swing, hold it to switch it off, and drag the trunk to shake the tree. Arrow keys pick a TV, Enter changes its channel, holding Enter switches it off, Shift with an arrow swings it, and Space shakes the tree.">
       <p class="fail" hidden>TV tree needs WebGL 2, which this browser has turned off.</p>
-    </div>
-    <div class="bar">
-      <div class="choices" role="group" aria-label="Tree">
-        <button class="chip" type="button" data-value="curly" aria-pressed="true">Curly</button>
-        <button class="chip" type="button" data-value="field" aria-pressed="false">Field</button>
-        <button class="chip" type="button" data-value="snow" aria-pressed="false">Snow</button>
-        <button class="chip" type="button" data-value="desert" aria-pressed="false">Desert</button>
-      </div>
-      <dl class="how" aria-label="How to play">
-        <div><dt><span class="fine">Click</span><span class="touch">Tap</span> a TV</dt><dd>change channel</dd></div>
-        <div><dt>Drag a TV</dt><dd>swing</dd></div>
-        <div><dt>Hold</dt><dd>power off</dd></div>
-        <div class="fine"><dt><kbd>Space</kbd></dt><dd>shake</dd></div>
-      </dl>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">TV tree</h1><div class="vignette" hidden></div></section>
@@ -59,8 +44,16 @@
 } }
 </script>
 <script type="module">
-import { initPage, sound, choices } from '../shared/stim.js';
-initPage({ id: 'tvtree' });
+import { initPage, sound } from '../shared/stim.js';
+// The shell builds the bar from this spec; the tree choice calls switchTree.
+const ui = initPage({ id: 'tvtree', bar: {
+  choice: {
+    label: 'Tree', value: 'curly',
+    options: [{ value: 'curly', label: 'Curly' }, { value: 'field', label: 'Field' }, { value: 'snow', label: 'Snow' }, { value: 'desert', label: 'Desert' }],
+    onPick: v => switchTree(v),
+  },
+  help: [['click a TV', 'Change the channel'], ['drag a TV', 'Swing it'], ['hold', 'Switch it off'], ['space', 'Shake the tree']],
+} });
 const panel = document.getElementById('stage');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
@@ -2691,8 +2684,8 @@ panel.addEventListener('focus', () => {
   wake();
 });
 panel.addEventListener('blur', () => { kbd = false; showRing(); wake(); });
-// The tree chips swap the whole scene.
-choices(document.querySelector('.bar .choices'), switchTree).set(SCENES[saved] ? saved : 'curly');
+// The tree choice swaps the whole scene.
+ui.choice.set(SCENES[saved] ? saved : 'curly');
 sound.onChange(on => {
   if (on) audio();
   else if (ac) ac.suspend()?.catch(() => {});

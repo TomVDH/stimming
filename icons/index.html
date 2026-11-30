@@ -19,11 +19,14 @@ figure svg { width: 100%; max-width: 140px; aspect-ratio: 1; overflow: visible; 
 figure:hover svg { transform: translateY(-4px) rotate(-3deg); }
 figcaption { font-size: 14px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { figure svg { transition: none; } }
+/* A plain way back: this page has no toy bar. */
+.wb-back { color: var(--muted); text-decoration: none; font-size: 14px; }
+.wb-back:hover, .wb-back:focus-visible { color: var(--fg); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header data-shell></header>
+  <header><a class="wb-back" href="../index.html">‹ Stimmings</a></header>
   <h1 class="display">Icon lab</h1>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <radialGradient id="spec" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="white" stop-opacity="0.55"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
