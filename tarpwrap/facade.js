@@ -4,6 +4,7 @@
 // A flat quad carries it, so one wrapped tower costs two triangles a face.
 // Far away the fine parts fade to their mean, so it does not shimmer.
 import { pruneGLSL } from '../shared/glsl-prune.js';
+import { TARP, TARP_WIND } from '../shared/tarp.js';
 import { Group, Mesh, PlaneGeometry, BoxGeometry, ShaderMaterial, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, Vector2, Vector3, Vector4, Color } from 'three';
 
 const BAY = 2.4, LIFT = 2, GUSTS = 4;
@@ -14,15 +15,12 @@ const SWAY = /* glsl */`
 uniform vec4 uGust[${GUSTS}];
 uniform vec2 uGustT[${GUSTS}];
 uniform float uT, uWind, uBanner;
+${TARP_WIND}
 // The wind at the wall: push above zero, suction below.
 // The waves are long, and they cross the face at about 8 m/s.
 float wind(vec2 p) {
-  float t = uT, s = 0.35;
-  float swell = 0.72 + 0.28 * sin(t * 0.41 + 0.6) * sin(t * 0.17 + 2.1) + 0.12 * sin(t * 0.9 + p.x * 0.05 * s);
-  float a = sin(p.x * 0.42 * s - t * 1.15 + p.y * 0.11 * s);
-  float b = sin(p.x * 0.95 * s - t * 2.3 - p.y * 0.37 * s + 1.7);
-  float c = sin(p.x * 0.21 * s - t * 0.52 + p.y * 0.6 * s + 4.0);
-  float w = swell * (0.16 + 0.3 * c + 0.22 * a + 0.1 * b) * uWind;
+  // The face is huge: its waves are longer and slower than the hero's.
+  float w = tpWind(p * 0.35, uT, uT * 0.5, 0.0) * uWind;
   for (int i = 0; i < ${GUSTS}; i++) {
     // A gust front: pressure at its head, suction behind it.
     float age = uGustT[i].x, pw = uGustT[i].y;
@@ -80,26 +78,18 @@ float vnoise(vec2 p) {
   return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), q.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), q.x), q.y);
 }
 ${SWAY}
+${TARP}
 // The sheet's height off the tube plane, in metres.
 float sheet(vec2 p) {
   // A banner hangs in a few great panels; a site tarp, in one sheet a bay.
   vec2 cs = mix(vec2(${f(BAY)}, ${f(LIFT)}), uPanel, uBanner);
   vec2 g = vec2(p.x / cs.x + 0.5 * (1.0 - uBanner), p.y / cs.y), q = fract(g);
   // Ties hold it at its edges; it bellies between them.
-  float belly = pow(sin(q.x * 3.14159) * sin(q.y * 3.14159), mix(0.75, 0.5, uBanner));
+  float belly = tpBelly(q, mix(0.75, 0.5, uBanner));
   // No two sheets hang alike: each has its own slack.
   belly *= 0.35 + 0.65 * h2(floor(g) + 9.0);
   float w = wind(p);
   return billow(p) + belly * (clamp(w * 1.5, -0.42, 1.0) * mix(0.42, 1.7, uBanner) + mix(0.02, 0.08, uBanner) * sin(p.x * mix(2.7, 0.5, uBanner) + uT * mix(6.0, 2.2, uBanner) + p.y * 0.3));
-}
-// A tube between the lamp and the sheet casts a soft bar.
-float tubes(vec3 P, vec3 L) {
-  float t = clamp(-L.z / max(P.z - L.z, 0.05), 0.0, 1.3);
-  vec2 q = L.xy + (P.xy - L.xy) * t;
-  float w = 0.012 + abs(P.z) * 0.5, deep = 0.048 / (0.048 + w);
-  float dx = abs(mod(q.x + ${f(BAY / 2)} + ${f(BAY / 2)}, ${f(BAY)}) - ${f(BAY / 2)});
-  float dy = abs(mod(q.y + ${f(LIFT / 2)}, ${f(LIFT)}) - ${f(LIFT / 2)});
-  return mix(1.0, smoothstep(0.024, 0.024 + w, dx) * smoothstep(0.024, 0.024 + w, dy), deep);
 }
 void main() {
   vec2 p = vL;
@@ -129,13 +119,13 @@ void main() {
     float glow = (1.0 / (d2 + 1.3)) * mix(0.3, 1.0, pow(nl, 0.7));
     // The decks hold back some of a lamp's light from the next lift.
     float band = j == 0 ? 1.0 : 0.32;
-    through += C * band * (glow * mix(1.0, tubes(P, L), 0.55 * fine) + 0.006 / (1.0 + d2 * 0.03));
+    through += C * band * (glow * mix(1.0, tpTubes(P, L, vec2(${f(BAY)}, ${f(LIFT)}), ${f(BAY / 2)}, 0.024), 0.55 * fine) + 0.006 / (1.0 + d2 * 0.03));
     core += band / (d2 + 0.3);
   }
   // White poly sheet: grime runs down it; lapped seams are thicker.
   float grime = vnoise(vec2(p.x * 1.4, p.y * 0.12)) * 0.6 + vnoise(p * vec2(0.22, 0.17)) * 0.4;
   float seam = smoothstep(0.1, 0.0, abs(fract(p.x / ${f(BAY * 5)} + 0.25) - 0.5) * ${f(BAY * 5)} - 0.05) * fine;
-  through *= (1.0 - 0.3 * seam - 0.22 * grime) * vec3(1.0, 0.97, 0.9) * uLamps;
+  through *= (1.0 - 0.3 * seam - 0.22 * grime) * TP_TINT * uLamps;
   // The lit cloud and the city light the outside; each fold catches it.
   vec3 V = normalize(uCam - vP);
   vec3 up = normalize(vec3(-0.35, 0.5, 0.8));

@@ -7,6 +7,7 @@ import {
   MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, Matrix4, Quaternion, Vector3, Color, DoubleSide,
 } from 'three';
 import { pruneGLSL } from '../shared/glsl-prune.js';
+import { TARP_WIND } from '../shared/tarp.js';
 import { sideWall } from './wall.js';
 
 const BAY = 2.4, LIFT = 2, FOOT = 2, INNER = -1.2, WALL = -1.35, TUBE_R = 0.024;
@@ -25,17 +26,13 @@ varying vec3 vP;
 varying vec3 vN;
 varying vec2 vUv;
 float sh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453); }
+${TARP_WIND}
 float sheet(vec2 p) {
   float t = uT;
-  // The wind at the wall: push above zero, suction below; long waves run downwind.
-  float swell = 0.72 + 0.28 * sin(t * 0.41 + 0.6 + uSeed) * sin(t * 0.17 + 2.1) + 0.12 * sin(t * 0.9 + p.x * 0.05);
-  float a = sin(p.x * 0.42 - t * 2.3 + p.y * 0.11 + uSeed);
-  float b = sin(p.x * 0.95 - t * 4.6 - p.y * 0.37 + 1.7);
-  float c = sin(p.x * 0.21 - t * 1.05 + p.y * 0.6 + 4.0 + uSeed * 2.0);
-  float w = swell * (0.16 + 0.3 * c + 0.22 * a + 0.1 * b) * uWind + uGustK * (0.5 + 0.5 * sin(p.x * 0.3 - t * 3.0));
+  float w = tpWind(p, t, t, uSeed) * uWind + uGustK * (0.5 + 0.5 * sin(p.x * 0.3 - t * 3.0));
   vec2 g = vec2((p.x + uHalfW) / ${BAY.toFixed(1)}, p.y / ${LIFT.toFixed(1)}), q = fract(g);
   // Ties hold it at the tubes; it bellies between them, each bay with its own slack.
-  float belly = pow(max(sin(q.x * 3.14159) * sin(q.y * 3.14159), 0.0), 0.75) * (0.4 + 0.6 * sh2(floor(g)));
+  float belly = tpBelly(q, 0.75) * (0.4 + 0.6 * sh2(floor(g)));
   float h = belly * (clamp(w * 1.5, -0.42, 1.0) * 0.42 + 0.02 * sin(p.x * 2.7 + t * 6.0 + p.y));
   // Under the last ledger the hem hangs loose and flaps.
   float hem = clamp((${FOOT.toFixed(1)} - p.y) / 1.14, 0.0, 1.0);

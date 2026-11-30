@@ -98,6 +98,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `tarpwrap/rigs.js` | Site machines (`makeRig`, `RIGS`): flat-top and climbing tower cranes, hammerhead, guy derrick, crawler, mobile, gantry, piling rig, concrete pump, hoist mast, and a tower crane coming down. With the four in `CRANES` they make the bench's fifteen cranes. |
 | `tarpwrap/lab.html` | The bench (`noindex`): one model on a turntable, with rows for kind, variant, crane count, LOD, night or studio light, paint, turn and swing. LOD Full shows the model as built; 0, 1 and 2 show it folded, in the city's shader, with its triangle count. A vehicle kind opens on a line-up of all ten. The Atmos kind shows each prop live, and has no LODs. |
 | `tarpwrap/main.js` | The scene, the tarp and rain shaders, the loop, the pointer. |
+| `shared/tarp.js` | The tarp's GLSL as a shared module (Tom, 2026-11-30: "a new module for that tarp shader"): `TARP_WIND` and `TARP`. The hero sheet, the neighbour (`block.js`) and the huge facade (`facade.js`) call it. |
 
 ## How it works
 

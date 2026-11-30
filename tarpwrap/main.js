@@ -19,6 +19,7 @@ import { loadWatch } from '../shared/loadwatch.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { PRECIPFIELD, PF_RAIN, PF_SNOW, pfFloat as pf } from '../shared/precipfield.js';
 import { CLOUDS } from '../shared/clouds.js';
+import { TARP } from '../shared/tarp.js';
 import { SMOKE } from '../shared/smoke.js';
 import { AIR } from '../shared/air.js';
 import { ATMOSPHERE, atmosphereAt, SUN_E } from '../shared/atmosphere.js';
@@ -188,57 +189,20 @@ uniform float uFogD, uDim, uFlip, uHalfW;
 varying vec3 vP;
 varying vec3 vN;
 varying vec2 vUv;
-${NOISE}
-// A tube between the lamp and the sheet casts a soft bar.
-float tubes(vec3 P, vec3 L) {
-  float t = clamp(-L.z / max(P.z - L.z, 0.05), 0.0, 1.3);
-  vec2 q = L.xy + (P.xy - L.xy) * t;
-  float gap = abs(P.z);
-  // The bar blurs and fades as the sheet lifts off the tube.
-  float w = 0.012 + gap * 0.5;
-  float deep = ${pf(TUBE_R * 2)} / (${pf(TUBE_R * 2)} + w);
-  float dx = abs(mod(q.x + uHalfW + ${pf(BAY / 2)}, ${pf(BAY)}) - ${pf(BAY / 2)});
-  float dy = abs(mod(q.y + ${pf(LIFT / 2)}, ${pf(LIFT)}) - ${pf(LIFT / 2)});
-  float sx = smoothstep(${pf(TUBE_R)}, ${pf(TUBE_R)} + w, dx);
-  float sy = smoothstep(${pf(TUBE_R)}, ${pf(TUBE_R)} + w, dy);
-  return mix(1.0, sx * sy, deep);
-}
-// The decks keep each lamp's light inside its own lift.
-float lift(vec3 P, vec3 L) {
-  float lo = floor(L.y / ${pf(LIFT)}) * ${pf(LIFT)}, hi = lo + ${pf(LIFT)};
-  float k = smoothstep(lo - 0.3, lo - 0.03, P.y) * (1.0 - smoothstep(hi + 0.03, hi + 0.35, P.y));
-  return 0.035 + 0.965 * k;
-}
+${TARP}
 void main() {
   vec3 P = vec3(vP.x, vP.y * uFlip, vP.z);
   vec3 N = normalize(vec3(vN.x, vN.y * uFlip, vN.z));
   vec3 Nf = N.z < 0.0 ? -N : N;
-  // White poly sheet: grime runs down it, and lapped seams are thicker.
-  float grime = vnoise(vec2(vUv.x * 46.0, vUv.y * 5.0)) * 0.6 + vnoise(vUv * vec2(9.0, 7.0)) * 0.4;
-  float seam = smoothstep(0.012, 0.0, abs(fract(vUv.x * ${pf(BAYS / 2)} + 0.25) - 0.5) - 0.006);
-  vec2 g = vUv * vec2(${pf(WIDE / 0.05)}, ${pf((TOP - 0.86) / 0.05)});
-  vec2 fw = fwidth(g);
-  float scrim = max(smoothstep(0.42, 0.5, abs(fract(g.x) - 0.5)), smoothstep(0.42, 0.5, abs(fract(g.y) - 0.5))) * clamp(1.0 - max(fw.x, fw.y) * 2.2, 0.0, 1.0);
-  float thick = 1.0 - 0.3 * seam - 0.22 * grime - 0.12 * scrim;
+  vec2 cell = vec2(${pf(BAY)}, ${pf(LIFT)});
+  float grime = tpGrime(vUv);
+  // One lapped seam every two bays; a scrim thread every 5 cm.
+  float thick = tpThick(vUv, grime, ${pf(BAYS / 2)}, vec2(${pf(WIDE / 0.05)}, ${pf((TOP - 0.86) / 0.05)}));
   // Lamp light comes through the sheet from behind.
   vec3 through = vec3(0.0);
-  for (int i = 0; i < LAMPS; i++) {
-    vec3 d = uLampP[i] - P;
-    float d2 = dot(d, d);
-    float nl = abs(dot(N, d * inversesqrt(d2)));
-    float e = (1.0 / (d2 + 0.16)) * mix(0.3, 1.0, pow(nl, 0.7));
-    // A weak glow fills the lift; the hot core shows the tube bars.
-    through += uLampC[i] * (e * tubes(P, uLampP[i]) + 0.0035 / (1.0 + d2 * 0.08)) * lift(P, uLampP[i]);
-  }
-  through *= thick * vec3(1.0, 0.97, 0.9);
-  // The street lamp rakes the outside, so every fold reads.
-  vec3 sd = normalize(uStreetP - P);
-  float rake = max(dot(Nf, sd), 0.0);
-  vec3 V = normalize(uCam - P);
-  float spec = pow(max(dot(Nf, normalize(sd + V)), 0.0), 48.0);
-  // The sun or the moon lights the outside; a low one shows each fold.
-  vec3 key = uKeyC * max(dot(Nf, uKeyD), 0.0);
-  vec3 outside = (uStreetC * (rake * rake * 1.5 + spec * 0.9) + uSky * (0.55 + 0.45 * Nf.y) + key) * (0.78 - 0.2 * grime);
+  for (int i = 0; i < LAMPS; i++) through += tpLamp(P, N, uLampP[i], uLampC[i], cell, uHalfW, ${pf(TUBE_R)});
+  through *= thick * TP_TINT;
+  vec3 outside = tpOutside(P, Nf, uCam, uStreetP, uStreetC, uSky, uKeyD, uKeyC, grime);
   vec3 c = (through + outside) * uDim;
   float fog = 1.0 - exp(-uFogD * length(uCam - P));
   gl_FragColor = vec4(mix(c, uFogC, fog), 1.0);
