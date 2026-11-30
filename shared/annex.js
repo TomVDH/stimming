@@ -52,14 +52,21 @@ export function mountAnnex(id, toy, home) {
     <header class="ax-title">
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
       <h1 id="toy-name">${esc(name)}</h1>
-      ${toy.nl ? `<p class="ax-nl"><b>${esc(toy.nl)}</b>${toy.ipa ? ` /${esc(toy.ipa)}/` : ''}</p>` : ''}
-      ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
-      <p class="ax-series" hidden></p>
+      <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
+      <div class="ax-meta">
+        ${toy.nl ? `<p class="ax-nl"><b>${esc(toy.nl)}</b>${toy.ipa ? ` /${esc(toy.ipa)}/` : ''}</p>` : ''}
+        ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
+      </div>
     </header>
     <section class="ax-empty"><p>${LINE}</p></section>
     <footer class="ax-foot">
-      <a href="${esc(home)}">All toys</a><span></span>
       <button class="ax-play" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>Back to ${esc(name)}</button>
+      <div class="ax-credit">
+        <span><svg class="ax-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span><i>/</i>
+        <span>Made with the help of AI</span><i>/</i>
+        <a href="${esc(new URL('credits/', new URL(home, location.href)).href)}">Attributions</a>
+        <span class="ax-sig" role="img" aria-label="yet another onnøzelaer concoction"></span>
+      </div>
     </footer>
   </div>`;
   about.style.setProperty('--ax-ink', ink);
@@ -70,9 +77,22 @@ export function mountAnnex(id, toy, home) {
     fetch(new URL('../series.json', import.meta.url)).then(r => r.json()).then(all => {
       const el = /** @type {HTMLElement} */ (about.querySelector('.ax-series'));
       const ser = all?.[toy.series];
-      if (ser?.name) { el.textContent = ser.name; el.hidden = false; }
+      if (!ser?.name) return;
+      /** @type {HTMLElement} */ (el.querySelector('.ax-ser-name')).textContent = ser.name;
+      el.hidden = false;
+      // The series icon comes from the icon sheet's own module.
+      import(new URL('./series/shots.js', import.meta.url).href).then(m => {
+        /** @type {HTMLElement} */ (el.querySelector('.ax-ser-icon')).innerHTML = m.shotIcon(toy.series, ser.icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: ser.color });
+      }).catch(() => {});
     }).catch(() => {});
   }
+
+  // The menu's maker's mark comes from the menu page itself.
+  const menu = new URL(home, location.href);
+  fetch(menu).then(r => r.text()).then(html => {
+    const mark = new DOMParser().parseFromString(html, 'text/html').querySelector('footer.credit .onno');
+    if (mark) about.querySelector('.ax-sig')?.append(document.importNode(mark, true));
+  }).catch(() => {});
 
   const badge = /** @type {HTMLElement} */ (about.querySelector('.ax-badge'));
   about.querySelector('.ax-play')?.addEventListener('click', () => {
@@ -206,12 +226,89 @@ export function mountAnnex(id, toy, home) {
     }
   };
 
+  // The menu's rainbow cloud rises from the annex's foot (Tom, 2026-11-30).
+  // The shader is the menu's own: it is read from shared/menu/dial.js, so the two stay one.
+  /** @type {null | { wake(): void }} */
+  let cloud = null;
+  let cloudAsked = false;
+  const startCloud = async () => {
+    if (cloudAsked) { cloud?.wake(); return; }
+    cloudAsked = true;
+    try {
+      const [src, glk] = await Promise.all([
+        fetch(new URL('./menu/dial.js', import.meta.url)).then(r => r.text()),
+        import(new URL('./gl.js', import.meta.url).href),
+      ]);
+      const fs = /const FOOT_MESH_FS = `([\s\S]*?)`;/.exec(src)?.[1];
+      if (!fs) return;
+      const canvas = Object.assign(document.createElement('canvas'), { className: 'ax-cloud' });
+      canvas.setAttribute('aria-hidden', 'true');
+      const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+      if (!gl) return;
+      about.prepend(canvas);
+      const P = (await glk.linked(gl, { mesh: glk.program(gl, glk.TRI_VS, fs) }, { limit: 500, wait: () => new Promise(r => setTimeout(r, 16)) })).mesh;
+      const vao = gl.createVertexArray();
+      // The field runs on for this long after the last pointer move.
+      const TAIL = 2600, SCALE = 0.4;
+      const ptr = { x: 0.5, y: 0.2 }, want = { x: 0.5, y: 0.2 };
+      let time = Math.random() * 40, stir = 0, until = 0, last = 0, running = false, gone = false;
+      const paint = () => {
+        const r = canvas.getBoundingClientRect();
+        const w = Math.max(2, Math.round(r.width * SCALE)), h = Math.max(2, Math.round(r.height * SCALE));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        gl.viewport(0, 0, w, h);
+        gl.useProgram(P.p);
+        gl.uniform2f(P.u.uRes, w, h);
+        gl.uniform2f(P.u.uPtr, ptr.x, ptr.y);
+        // No dial stands here, so the cloud has no hollow.
+        gl.uniform3f(P.u.uDial, 0, 0, 0);
+        gl.uniform4f(P.u.uBox, r.left, r.top, r.width || 1, r.height || 1);
+        gl.uniform1f(P.u.uTime, time);
+        gl.uniform1f(P.u.uStir, stir);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        glk.tri(gl, null, vao);
+      };
+      const step = (/** @type {number} */ now) => {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const awake = now < until;
+        stir += ((awake ? 1 : 0) - stir) * (1 - Math.exp(-dt * 2.2));
+        time += dt * (0.25 + 0.75 * stir);
+        ptr.x += (want.x - ptr.x) * (1 - Math.exp(-dt * 4));
+        ptr.y += (want.y - ptr.y) * (1 - Math.exp(-dt * 4));
+        paint();
+        // The loop stops when the field rests, the annex closes or the tab hides.
+        if ((awake || stir > 0.01) && read && !gone && !document.hidden) requestAnimationFrame(step);
+        else running = false;
+      };
+      const wake = () => {
+        if (gone || RM.matches || !read) return;
+        until = performance.now() + TAIL;
+        if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+      };
+      about.addEventListener('pointermove', e => {
+        const r = canvas.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        want.x = (e.clientX - r.left) / r.width;
+        want.y = 1 - (e.clientY - r.top) / r.height;
+        wake();
+      }, { passive: true });
+      glk.onContextLoss(canvas, { lost() { gone = true; }, restored() { gone = false; paint(); } });
+      canvas.classList.add('on');
+      cloud = { wake };
+      paint();
+      wake();
+    } catch { /* The annex stands without its cloud. */ }
+  };
+
   /** Shows the annex. With `play`, the emblem sharpens first and the title lands. @param {boolean} play */
   const open = play => {
     read = true;
     const show = () => {
       root.classList.add('ax-read');
       root.classList.toggle('ax-play', play);
+      startCloud();
     };
     if (!play || !wave || !img) { show(); return; }
     clearTimeout(waveTimer);

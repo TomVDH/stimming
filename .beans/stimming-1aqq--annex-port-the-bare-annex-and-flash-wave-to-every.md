@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T09:21:07Z
+updated_at: 2026-11-30T09:24:44Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -19,3 +19,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 - [x] Docs: docs/plans/annex.md, DESIGN.md if a line turns false
 
 2026-11-30: built. The wave ends in a coarse emblem that sharpens to the real one (Tom asked for this during the port). Checked in the pane on Pin art and Pop field: stills at 60%, 95% and 100% of the scroll, the landing frames, the rest state. Not checked: reduced motion, the smooth scroll of About and Back (the pane does not run it), any other toy, a narrow window, motion as a whole. The reduced motion item stays open until it is checked. Follow-ups: the series icon; pins/index.html still has the pilot rule .about { display: grid; }.
+
+2026-11-30, Tom's notes on the live page: the pill and link were off brand; the layout wanted more horizontality and the series icons; the footer should be the new menu's, with its rainbow cloud. Done: Back is slab caps with a flash box hover; name left and series (name and icon) right; Flemish name and motto side by side; the foot is one row with the menu's footer line and maker's mark; the menu's cloud shader runs at the annex's foot, read from dial.js at first open. Checked at rest on Pop field. Not checked: the cloud in motion, a narrow window.
