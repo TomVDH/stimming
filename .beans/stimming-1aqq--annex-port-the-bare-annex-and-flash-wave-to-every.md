@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:22:48Z
+updated_at: 2026-11-30T10:24:01Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -59,3 +59,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: the quip much smaller; the rubric (series) in a prominent spot; try a subtle divider under the top block. Now: the series sits top right on the row of Back to toy, larger; the motto is 14 px in the aside above the music; a hairline that fades to the right parts the title block from the content. A stray brace from this edit broke the local page for a minute (Tom saw it); it was fixed before the commit. Checked on Pop field at 1057 px.
 
 2026-11-30: Tom: the rubric top-aligned with the title, the quip under it; the audio under the logo on the left, in a different layout with a wave, Signal style, in Iosevka. Done: the aside (series, then motto) is top right; the audioscape is a slab caps strip at the left with cover, kicker, piece, Play, a 56-bar drawn wave that fills with the toy's ink, and links. Checked on Pop field at 1057 px: the strip, Play, and the wave's fill after 3 s.
+
+2026-11-30: Tom: the audio strip goes under the divider; show a couple of divider styles; the strip had mixed type sizes. Done: the strip is under the divider, all at 12 px; four dividers behind a preview switch, ?divider=1..4. Checked all four on Pop field. Open: Tom's pick; then remove the other three and the switch.

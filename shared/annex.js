@@ -74,6 +74,8 @@ export function mountAnnex(id, toy, home) {
   const emblem = toy.emblem ? new URL(`../${toy.emblem}`, import.meta.url).href : '';
   const name = toy.name || id;
 
+  // PREVIEW ONLY: ?divider=1..4 shows one of four dividers, for Tom's pick. The losers go after it.
+  const dividerPick = new URLSearchParams(location.search).get('divider') || '1';
   let at = Math.floor(Math.random() * LINES.length);
   about.innerHTML = `<div class="ax-col">
     <div class="ax-top">
@@ -87,9 +89,9 @@ export function mountAnnex(id, toy, home) {
         <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
           ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
       </div>
-      <div class="ax-pair" hidden></div>
     </header>
-    <hr class="ax-rule">
+    <hr class="ax-rule" data-k="${esc(dividerPick)}">
+    <div class="ax-pair" hidden></div>
     <section class="ax-empty"><p>${LINES[at]}</p></section>
     <section class="ax-attr" aria-labelledby="ax-attr-h" hidden>
       <h2 id="ax-attr-h">Attributions</h2>
