@@ -206,6 +206,8 @@ Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with 
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
 - A special overrides the bread's `finish`, `flyIn`, `stare`, `cards` and `move` for that one loaf. The bread keeps its own nature: the rye still jams, the lava loaf still burns.
 
+Direction for later (Tom, 2026-11-30): a special and all its sub-cuts follow one theme, and need not show the board or the machine; the slicer only sometimes. See `docs/plans/broodsnijder.md`, WP10.
+
 ### The ten specials
 
 Tom, 2026-11-30: "let's do the specials with full honours always -- let's come up with a total of 10 specials -- incl. these two".

@@ -355,6 +355,17 @@ Have: Plain hop and the ten specials' arrivals. The four new ones are regular, w
 | 14 | Hook | A hook on a chain lowers it from above the frame and lets go |
 | 15 | Blink | It vanishes from the board and pops into the cradle with a twinkle |
 
+### WP10. A special is one theme from start to end (note for later; not planned yet)
+
+Tom, 2026-11-30: "a thing with the special cuts -- and their designate sub cuts (e.g. bag slice etc) should all follow a theme -- we don't need the furniture of the table with the slicer aboard it (maybe the slicer sometimes) to fill in a vision -- note for future".
+
+What it asks, in my words:
+- A special owns every stage of its loaf: the way in, the cutting, the after cut, the bag. Today a special has its own arrival and finish, and the cutting and bag stages fall back to the shared cuts.
+- Each stage of a special follows the special's theme (the western's bag cut is western, the 8-bit's slice is 8-bit).
+- A special need not show the board and the machine. It can build its own scene for the vision; the slicer shows only when the theme wants it.
+
+Not started. Plan it with Tom before any build.
+
 ## 7. Out of scope
 
 Anything in `shared/`, the menu `index.html` beyond the one Lab tile, `toys.json` beyond this toy's entry, `docs/toy-ideas.md`, any sound, any new library, any move out of the Lab, `data-done`.
