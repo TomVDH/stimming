@@ -8,6 +8,7 @@ import { intro as playIntro } from '../../shared/intro.js';
 import { BEERS as ALL_BEERS } from '../catalogue.js';
 import { beerPreview } from '../tray.js';
 import { makeSound } from '../sound.js';
+import { makeInfo } from '../info.js';
 import { forceGL } from './backend.ts';
 import { Vessel, vesselProfile, hexLin, sigmaFor, GMAX, BMAX } from './sim/vessel.ts';
 import { glassFor, bottleFromSizes, type GlassSizes, type BottleSizes } from './sim/shape.ts';
@@ -32,6 +33,8 @@ import { createFizz, fizz, fizzGeometry } from './scene/fizz.ts';
 import { createPlume, createPlumeCard, cloud, PLUME_PACE } from './scene/plume.ts';
 import { createStream } from './scene/stream.ts';
 import { createCap } from './scene/cap.ts';
+import { createStands } from './scene/stand.ts';
+import { createRec } from './dev/rec.ts';
 
 type BeerRow = (typeof ALL_BEERS)[number];
 const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
@@ -45,7 +48,72 @@ const stage = document.getElementById('stage') as HTMLElement;
 // The shell's ChoiceSpec type has no ribbon field yet; the shell reads it.
 const choice = { label: 'Beer', value: beer.id, ribbon: true,
   options: FIVE.map(byId).map(b => ({ value: b.id, label: b.name, size: 1, preview: beerPreview(b.id) })),
-  onPick: (v: string) => { setBeer(v); live(); } };
+  onPick: (v: string) => { setBeer(v); info.set(v); live(); } };
+// Glass dev rows: id, label, min, max, step, start value.
+// Today's Local rim, Dark room and Soft reflections rows are no-ops at their values; the port leaves them out.
+const GLASS_DEV: [string, string, number, number, number, number][] = [
+  ['ior', 'Bend (IOR)', 1, 2.5, 0.01, 2],
+  ['lens', 'Bowl lens', 0, 6, 0.05, 0.1],
+  ['footLens', 'Foot lens', 0, 4, 0.05, 2],
+  ['clear', 'See-through', 0, 1, 0.01, 1],
+  ['frost', 'Frost', 0, 0.4, 0.005, 0.055],
+  ['fresnel', 'Fresnel', 0, 2, 0.02, 0.36],
+  ['refl', 'Reflections', 0, 3, 0.05, 1.15],
+  ['disp', 'Dispersion', 0, 1, 0.01, 0],
+  ['tint', 'Green tint', 0, 1, 0.01, 0.09],
+  ['turn', 'Studio turn', -3.14, 3.14, 0.02, 0],
+  ['trace', 'Real wall', 0, 1, 0.01, 0.48],
+  ['behind', 'Depth behind', 0, 12, 0.1, 9.1],
+  ['smooth', 'Wall smoothing', 0.02, 1, 0.01, 0.14],
+  ['bump', 'Logo bump', 0, 0.1, 0.002, 0.008],
+  ['edge', 'Logo border', 0, 0.2, 0.005, 0.05],
+  ['edgeK', 'Border shade', 0, 1, 0.01, 0.12],
+];
+// Liquid dev rows: 1 keeps the tuned look.
+const LIQUID_DEV: [string, string, number, number, number, number][] = [
+  ['depth', 'Colour depth', 0.3, 2.5, 0.01, 1],
+  ['haze', 'Haze', 0, 4, 0.01, 1],
+  ['back', 'Backlight', 0, 3, 0.01, 1],
+  ['shim', 'Shimmer', 0, 2, 0.01, 1],
+  ['cream', 'Creamy band', 0, 3, 0.01, 1],
+  ['side', 'Side darkening', 0, 1.5, 0.01, 1],
+];
+const glassDev: Record<string, number> = Object.fromEntries([...GLASS_DEV, ...LIQUID_DEV].map(r => [r[0], r[5]]));
+// One liquid dev value onto the beer.
+function liquidTune(id: string, v: number) {
+  glassDev[id] = v;
+  const d = glassDev;
+  body.liq.value.set(d.back, d.shim, d.cream, d.side);
+  body.depthK.value = lerp(1.6, 1.0, smooth(8, 30, beer.ebc ?? 8)) * d.depth;
+  body.haze.value = Math.max(beer.haze, 0.16 * smooth(12, 40, beer.ebc ?? 8)) * d.haze;
+  live();
+}
+let glassMat: ReturnType<typeof glassMaterials> | null = null;
+// One dev value onto the shell and the solid foot.
+function glassTune(id: string, v: number) {
+  glassDev[id] = v;
+  if (!glassMat) return;
+  const { shell, solid } = glassMat, d = glassDev;
+  shell.ior = solid.ior = d.ior;
+  trace.ior.value = d.ior;
+  shell.thickness = d.lens;
+  solid.thickness = d.footLens;
+  shell.transmission = solid.transmission = d.clear;
+  shell.roughness = solid.roughness = d.frost;
+  shell.specularIntensity = solid.specularIntensity = d.fresnel;
+  shell.envMapIntensity = d.refl;
+  solid.envMapIntensity = d.refl * 0.89;
+  shell.dispersion = solid.dispersion = d.disp;
+  // Tint 0 is clear glass; tint 1 is a green bottle-glass cast.
+  shell.attenuationDistance = 0.9 / Math.max(d.tint, 0.01);
+  solid.attenuationDistance = 4 / Math.max(d.tint, 0.01);
+  shell.envMapRotation.y = solid.envMapRotation.y = d.turn;
+  trace.on.value = d.trace;
+  trace.behind.value = d.behind;
+  trace.ds.value = d.smooth;
+  if (decals) { decals.u.bump.value = d.bump; decals.u.edge.value = d.edge; decals.u.edgeK.value = d.edgeK; }
+  live();
+}
 const ui = initPage({ id: 'beer', bar: {
   choice,
   slider: { label: 'Fizz', min: 0, max: 1, step: 0.01, value: fizzDial, onInput: (v: number) => { fizzDial = v; pour.s.fizz = v; live(); } },
@@ -67,6 +135,12 @@ const ui = initPage({ id: 'beer', bar: {
   keys: [['hold', 'pour the beer'], ['drag glass', 'swirl the glass'], ['s', 'take a sip'], ['c', 'clear the glass']],
   help: [['hold + drag up', 'Pop the cap'], ['hold', 'Pour the beer'], ['hold + drag', 'Move the bottle'], ['drag', 'Swirl the glass'], ['move', 'Look around'],
     ['space', 'Pour the beer'], ['P', 'Pour the beer'], ['S', 'Take a sip'], ['C', 'Clear the glass'], ['I', 'About the beer']],
+  // Glass tuning rows; only ?dev shows them.
+  dev: [
+    ...GLASS_DEV.map(([id, label, min, max, step, value]) => ({ type: 'slider' as const, id, group: 'Glass', label, min, max, step, value, onInput: (v: number) => glassTune(id, v) })),
+    ...LIQUID_DEV.map(([id, label, min, max, step, value]) => ({ type: 'slider' as const, id, group: 'Liquid', label, min, max, step, value, onInput: (v: number) => liquidTune(id, v) })),
+    { type: 'button' as const, id: 'gcopy', group: 'Glass', label: 'Values', text: 'Copy', onClick: () => navigator.clipboard?.writeText(JSON.stringify(glassDev)) },
+  ],
 } });
 let light: string = ui.setting('light')?.value ?? 'warm';
 let coldGlass: boolean = ui.setting('cold')?.value ?? true;
@@ -114,6 +188,7 @@ let decals: ReturnType<typeof createDecals> | null = null;
 let stream: ReturnType<typeof createStream> | null = null;
 let cap: ReturnType<typeof createCap> | null = null;
 let logoG: { ybot: number; h: number; metal?: string | null } | null = null;
+let stands: ReturnType<typeof createStands> | null = null;
 
 /* ---------- the plume ---------- */
 // The plume's slice spans the bowl, from just under its floor to over its rim.
@@ -181,6 +256,7 @@ function setBeer(id: string) {
   glassLace.geometry = new LatheGeometry(wallIn, 128);
   logoG = G0;
   printLogo();
+  for (const st of stands ?? []) st.visible = !!G0.stand;
   const Bs = beer.bottle as unknown as BottleSizes & { kind: string; lab?: number[]; glass: string; paint: string | null; cap: string | null; cl: number };
   const outline = Bs.outline ?? bottleFromSizes(Bs);
   bottleV.load(vesselProfile(outline, BMAX, Bs.kind === 'champ' ? 1.8 : 0.6, ro => (ro < 1.7 ? 0.42 : 0.3)));
@@ -191,9 +267,9 @@ function setBeer(id: string) {
   look.tint = look.sigma.map(x => Math.exp(-x * 3.5));
   body.sigma.value.fromArray(look.sigma);
   // Pale beers read flat by eye; their view path takes a depth gain.
-  body.depthK.value = lerp(1.6, 1.0, smooth(8, 30, beer.ebc ?? 8));
+  body.depthK.value = lerp(1.6, 1.0, smooth(8, 30, beer.ebc ?? 8)) * (glassDev.depth ?? 1);
   // Malt colour brings body: a little scatter keeps amber beer from reading as tinted glass.
-  body.haze.value = Math.max(beer.haze, 0.16 * smooth(12, 40, beer.ebc ?? 8));
+  body.haze.value = Math.max(beer.haze, 0.16 * smooth(12, 40, beer.ebc ?? 8)) * (glassDev.haze ?? 1);
   bottle.shape(outline);
   const bu = bottle.u;
   bu.bh.value = bottleV.h;
@@ -269,10 +345,20 @@ let traceView: ReturnType<typeof createTrace> | null = null;
 let wetView: ReturnType<typeof createWetPass> | null = null;
 let beerView: ReturnType<typeof createBeer> | null = null;
 let dpr = 1;
+// The slow-frame step (docs/standards/code.md): the scene is bound by its pixel count.
+// After 4 s, frames slower than 1/38 s for 2 s drop one rung: High to Standard, Standard to 1.
+// Only moving frames count; it never steps back up, and it never writes the Quality setting.
+const slow = { low: false, avg: 1 / 60, over: 0, t0: performance.now() };
+function slowStep(now: number, dt: number) {
+  if (slow.low || !lively() || now - slow.t0 < 4000) return;
+  slow.avg += (dt - slow.avg) * 0.1;
+  slow.over = slow.avg > 1 / 38 ? slow.over + dt : 0;
+  if (slow.over > 2) { slow.low = true; resize(); render(); }
+}
 function resize() {
   const rc = stage.getBoundingClientRect();
   const w = Math.max(1, rc.width), h = Math.max(1, rc.height);
-  dpr = pixelRatio(w, h, { maxDpr: 2, budget: 1.4e6 });
+  dpr = pixelRatio(w, h, { maxDpr: 2, budget: 1.4e6, low: slow.low });
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
   view.resize(w, h, dpr);
@@ -359,6 +445,7 @@ function render() {
 /* ---------- frame loop ---------- */
 // Lively frames run at full rate; drifting frames (fizz, a settling head) at 30 fps.
 // 60 s after the last input the fizz eases to a stop over 2 s, and the loop sleeps.
+let rec: ReturnType<typeof createRec> | null = null;
 let raf = 0, last = 0, lastDraw = 0, visible = true, lastInput = performance.now(), pace = 1, ready = false;
 const live = () => { lastInput = performance.now(); wake(); };
 function wake() { if (!raf && visible && ready) { last = performance.now(); raf = requestAnimationFrame(frame); } }
@@ -390,7 +477,9 @@ function frame(now: number) {
     // The lean follows the pointer, eased.
     orbit.yaw += (orbit.hx * 0.38 - orbit.yaw) * ease(dt, 0.5);
     orbit.pitch += (orbit.hy * 0.1 - orbit.pitch) * ease(dt, 0.5);
+    slowStep(now, dt);
     render();
+    rec?.tick();
     // Fizz ticks follow the head: a fresh head crackles, an old one whispers.
     const headFizz = fill.vol > 1 ? (fill.foam > 0.5 ? 3 + 22 * Math.exp(-fill.age / (beer.half * 0.6)) : 1.5) * (0.3 + fizzDial * beer.fizz) : 0;
     snd.update(dt, { flow: clamp(pour.pour.flow), fill: clamp((fill.vol + fill.foam) / Math.max(fill.cap, 1)), air: clamp(1 - bot.vol / Math.max(bot.cap, 1)),
@@ -494,6 +583,15 @@ stage.addEventListener('keydown', e => {
   live();
 });
 stage.addEventListener('keyup', e => { if (e.code === 'Space') { pour.pour.on = false; opener.key = false; live(); } });
+// I: the beer's card, then its article (after Star Chart); Escape closes it.
+const info = makeInfo(stage);
+info.set(beer.id);
+// It listens on the document: the stage rarely holds focus.
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || (e.target as Element | null)?.closest?.('input, textarea, select')) return;
+  if (e.key === 'i' || e.key === 'I') { e.preventDefault(); info.key(); }
+  else if (e.key === 'Escape' && info.close()) e.preventDefault();
+});
 
 /* ---------- boot ---------- */
 // The wood maps and the studio load at once, behind the intro.
@@ -511,6 +609,7 @@ async function boot() {
   view = createStage(renderer, traceView, wetView);
   const barEnv = buildBarEnv(renderer);
   const gm = glassMaterials(barEnv, traceView.front.texture, traceView.back.texture, wetView);
+  glassMat = gm;
   stream = createStream(barEnv);
   glassMesh.material = gm.shell;
   glassFoot.material = gm.solid;
@@ -523,6 +622,9 @@ async function boot() {
   glassBadge.material = decals.badge;
   glassLace.material = decals.lace;
   cap = createCap(studioEnv ?? barEnv);
+  // The stand's wood reflects the studio, as today's.
+  stands = createStands(studioEnv ?? barEnv);
+  for (const st of stands) st.visible = !!(logoG as { stand?: unknown } | null)?.stand;
   bottle.front.add(cap.hinge, cap.opener);
   const Bs = beer.bottle as unknown as { cap: string | null };
   cap.fit(bottleV.ro(bottleV.h - 0.3), hexLin(Bs.cap || '#8A8F94'));
@@ -533,9 +635,9 @@ async function boot() {
   plume = createPlume(renderer);
   fitPlume();
   cloud.tex.value = plume.texture;
-  view.mid.add(glassMask, glassBack, beerView.mesh, fizzView.mesh, plumeCard.mesh, headView.mesh, glassLace, stream.mesh);
+  view.mid.add(stands[0], glassMask, glassBack, beerView.mesh, fizzView.mesh, plumeCard.mesh, headView.mesh, glassLace, stream.mesh);
   addLights(view.mid);
-  view.top.add(glassFoot, glassMesh, glassPrint, glassBadge, bottle.front, stream.top, cap.fly, cap.mist);
+  view.top.add(glassFoot, glassMesh, glassPrint, glassBadge, bottle.front, stream.top, cap.fly, cap.mist, stands[1]);
   addLights(view.top);
   const wood = await woodLoad;
   table = createTable(wood, buildEnv(renderer));
@@ -545,6 +647,7 @@ async function boot() {
   addLights(view.sharp);
   resize();
   // Everything that starts hidden shows for the warm-up, so its program compiles now.
+  // The stands stay out: an opaque stand in the warm-up breaks the shell's refraction.
   const warm = [beerView.mesh, headView.mesh, fizzView.mesh, plumeCard.mesh, glassLace, glassPrint, bottle.sharp, bottle.front, stream.mesh, stream.top, cap.fly, cap.mist, cap.hinge, cap.opener];
   const was = warm.map(o => o.visible);
   for (const o of warm) o.visible = true;
@@ -574,6 +677,11 @@ async function boot() {
     wake();
   });
   wake();
+  // Dev, under ?rec: beerRec records the glass by the toy's own clock.
+  if (new URLSearchParams(location.search).has('rec')) {
+    rec = createRec({ canvas, camera, glass, box, clock: () => time });
+    Object.assign(window, { beerRec: rec });
+  }
   // A console hook for checks, as the cauldron's __cauldron.
   Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, pour, wetClock, wet, wetView, traceView, body, head, camLock,
     coldGlass: (v: boolean) => { coldGlass = v; } } });

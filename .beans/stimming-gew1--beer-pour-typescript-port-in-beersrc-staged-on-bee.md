@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T03:44:42Z
-updated_at: 2026-11-30T05:33:08Z
+updated_at: 2026-11-30T07:19:53Z
 ---
 
 Tom, 2026-11-29: port Beer pour to a TypeScript toy the way Soup cauldron went, so it runs on Windows and other platforms. Follows the refactor bean stimming-d4j8 (a task, so it cannot be the parent). Plan: docs/plans/beer-ts.md.
@@ -31,7 +31,7 @@ Tom, 2026-11-29: port Beer pour to a TypeScript toy the way Soup cauldron went, 
   - [x] Stream and plume: solver passes, card, etched column; stream tube (Tom: "Bloom, then the pour")
   - [x] Bloom: three's BloomNode, strength 0.13, radius 0.5, threshold 1.4, input capped at 3
 - [x] Port the pour: model wiring, levels, bottle lift and tip, jet, cap game, sip, swirl, tap, keys (sound: today's sound.js as it is)
-- [ ] Port info, Dev rows, the Kwak stand; sound.js and info.js to TypeScript
+- [x] Port info, Dev rows, the Kwak stand, the frame recorder, the slow-frame step (info.js and sound.js stay JS bridges)
 - [x] Split the glass wall trace into its own pass (scene/trace.ts; loop ends as uniforms)
 - [x] Split the beer ray march (scene/beer.ts: march pass into two float targets)
 - [ ] npm run check green; console clean
