@@ -434,6 +434,21 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-judge input:focus { outline: none; border-color: var(--focus); }
 .ax-judge .w[data-aj="bad"][aria-pressed="true"]::before { background: var(--warn); }
 
+/* Page f · Reel: one part per screen, each a numbered film frame. */
+.ax-vp[data-pg="f"] .ax-col { counter-reset: fr; }
+.ax-vp[data-pg="f"] .ax-sec { counter-increment: fr; display: flex; flex-direction: column; justify-content: center; gap: 0; min-height: var(--vh); padding: clamp(48px, 7cqw, 88px) 0; }
+.ax-vp[data-pg="f"] .ax-sec > :first-child::before { content: "F" counter(fr); display: block; margin-bottom: 18px; font: 800 14px/1 var(--slab); letter-spacing: 0.12em; color: var(--ax-accent); }
+.ax-vp[data-pg="f"] .ax-sec h2 { width: fit-content; font-size: clamp(56px, 10cqw, 136px); font-weight: 800; letter-spacing: -0.045em; line-height: 0.92; }
+.ax-vp[data-pg="f"] .ax-sec h2 + p { margin-top: 18px; font-size: 16px; max-width: 44ch; }
+.ax-vp[data-pg="f"] .ax-sec > :last-child { margin-top: clamp(28px, 4cqw, 56px); max-width: 66ch; }
+.ax-vp[data-pg="f"] :is(#ax-credits, #ax-try) > :last-child { max-width: none; }
+/* The frame's heading lands oversize in the flash box, then snaps. */
+.ax-vp[data-pg="f"]:not(.rm) .ax-sec h2.cut { animation: ax-reel 0.2s steps(1, end); transform-origin: 0 50%; }
+@keyframes ax-reel {
+  0% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.1em #fff; transform: scale(1.08); }
+  50% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.1em #fff; transform: none; }
+}
+
 @container ax (max-width: 899px) {
   .ax-title, .ax-vp[data-dir="g"]:not(.rm) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "names" "facts"; align-items: start; }
   .ax-sec { grid-template-columns: minmax(0, 1fr); }
@@ -523,6 +538,12 @@ function writeJudge(/** @type {boolean | null} */ ok, /** @type {string | undefi
   desk.refresh();
 }
 
+// The annex page under the title: how its parts are laid out.
+const PAGES = /** @type {[string, string][]} */ ([
+  ['r', '0 · Rail'],
+  ['f', '1 · Reel'],
+]);
+
 function ctlHTML() {
   const full = document.body.classList.contains('ax-full');
   if (full) return sgBarHTML();
@@ -533,6 +554,7 @@ function ctlHTML() {
   const dirRow = desk.words(DIRS, 'data-dir', (/** @type {string} */ v) => S.dir === v);
   const layRow = desk.words(LAYOUTS, 'data-lay', (/** @type {string} */ v) => S.layout === v)
     + sl + `<button class="w" type="button" data-aa="replay"${BEAT_DIRS.includes(S.dir) && !S.rm ? '' : ' disabled'} title="Key R">Replay beats</button>`;
+  const pageRow = desk.words(PAGES, 'data-pg', (/** @type {string} */ v) => S.page === v);
   const scrollRow = stopBtn('0', 'Toy') + sl + stopBtn('0.5', 'Mid') + sl + stopBtn('1', 'Zone')
     + sl + lab('Stage') + desk.words([['live', 'Live toy'], ['still', 'Still']], 'data-st', (/** @type {string} */ v) => S.stage === v)
     + sl + `<button class="w" type="button" data-aa="rm" aria-pressed="${!!S.rm}">Reduced motion</button>`
@@ -543,6 +565,7 @@ function ctlHTML() {
     + row('r-width', 'Width', widthRow)
     + row('r-dir', 'Transition', dirRow)
     + row('r-lay', 'Title', layRow)
+    + row('r-page', 'Page', pageRow)
     + row('r-scroll', 'Scroll', scrollRow);
 }
 
@@ -553,9 +576,10 @@ function sgBarHTML() {
   // A bar name drops the letter, the number and the star.
   const short = (/** @type {string} */ l) => l.replace(/^\S+ · /, '').replace(' ★', '');
   const seg = (/** @type {[string, string][]} */ list, /** @type {string} */ attr, /** @type {string} */ cur) => `<div class="sg-seg">${list.map(([v, l]) => btn(`${attr}="${v}" aria-pressed="${cur === v}"`, short(l))).join('')}</div>`;
-  return `<div class="ax-hot"></div><div class="sg-ui ax-sgbar" style="--acc-on: ${inkOn()}"><div class="sg-bar" role="toolbar" aria-label="Transition and title">`
+  return `<div class="ax-hot"></div><div class="sg-ui ax-sgbar" style="--acc-on: ${inkOn()}"><div class="sg-bar" role="toolbar" aria-label="Transition, title and page">`
     + `<div class="sg-grp">${seg(DIRS, 'data-dir', S.dir)}</div>`
     + `<div class="sg-grp">${seg(LAYOUTS, 'data-lay', S.layout)}</div>`
+    + `<div class="sg-grp">${seg(PAGES, 'data-pg', S.page)}</div>`
     + `<div class="sg-grp">${btn(`data-aa="replay" title="Key R"${BEAT_DIRS.includes(S.dir) && !S.rm ? '' : ' disabled data-disabled'}`, 'Replay')}</div>`
     + `</div><div class="sg-bar" role="toolbar" aria-label="Annex lab">`
     + `<div class="sg-grp">${btn('data-y="0"', 'Toy')}${btn('data-y="0.5"', 'Mid')}${btn('data-y="1"', 'Zone')}</div>`
@@ -1166,6 +1190,7 @@ function applyMode() {
   if (!vp || !frameEl) return;
   vp.dataset.dir = S.dir;
   vp.dataset.v = S.layout;
+  vp.dataset.pg = S.page;
   vp.classList.toggle('rm', !!S.rm);
   frameEl.classList.toggle('no-back', S.dir === 'e');
   const lip = /** @type {HTMLElement | null} */ (vp.querySelector('.ax-lip'));
@@ -1246,10 +1271,11 @@ export default {
     }
 
     const osRm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    S = { dir: 'h', layout: 'a', stage: 'live', rm: osRm, ...desk.keep.get('annex', {}) };
+    S = { dir: 'h', layout: 'd', page: 'r', stage: 'live', rm: osRm, ...desk.keep.get('annex', {}) };
     // Stored state may name a scrapped option.
     if (!['h', 'e', 'g', 's', 'w'].includes(S.dir)) S.dir = 'h';
-    if (!LAYOUTS.some(([k]) => k === S.layout)) S.layout = 'a';
+    if (!LAYOUTS.some(([k]) => k === S.layout)) S.layout = 'd';
+    if (!PAGES.some(([k]) => k === S.page)) S.page = 'r';
 
     try {
       seriesMap = await fetch(`${ROOT}series.json`, { cache: 'no-cache' }).then(r => r.json());
@@ -1321,6 +1347,7 @@ export default {
       }
       if (ds.dir) { S.dir = ds.dir; keepS(); applyMode(); return; }
       if (ds.lay) { S.layout = ds.lay; keepS(); applyMode(); replayBeats(); return; }
+      if (ds.pg) { S.page = ds.pg; keepS(); applyMode(); return; }
       if (ds.st) { S.stage = ds.st; keepS(); syncStage(); applyMode(); return; }
       if (ds.y !== undefined) { goStop(parseFloat(ds.y)); return; }
       if (ds.aa === 'top') { goStop(0); return; }
