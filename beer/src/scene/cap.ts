@@ -2,18 +2,26 @@
 // The crown cap, the opener, the cap in flight and the cold mist.
 // The same as capGeometry(), openerGeometry(), placeCap() and MIST_FS at c1e9e727.
 import { Fn, vec2, vec3, vec4, float, uniform, uv, length, smoothstep } from 'three/tsl';
-import { AdditiveBlending, BoxGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Vector3, type BufferGeometry, type Texture } from 'three/webgpu';
+import { AdditiveBlending, BoxGeometry, Group, LatheGeometry, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Vector2, Vector3, type BufferGeometry, type Texture } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { noise } from '../shaders/noise.ts';
 
-// A crown cap: a shallow cup, its skirt crimped into 21 flutes.
+// A crown cap, 0.6 cm tall about y = 0: a domed top, a round shoulder, a flared skirt.
+// The profile runs from the top's middle, over the shoulder, down the skirt and back inside.
+const CAP_PROFILE: [number, number][] = [
+  [0, 0.3], [0.5, 0.292], [0.82, 0.27], [0.93, 0.235], [0.985, 0.17], [1, 0.08],
+  [1.02, -0.06], [1.055, -0.2], [1.075, -0.27], [1.06, -0.3], [1.0, -0.29],
+  [0.97, -0.2], [0.95, 0.18], [0, 0.2],
+];
 export function capGeometry(r: number): BufferGeometry {
-  const g = new CylinderGeometry(r * 0.9, r * 1.06, 0.6, 42, 1);
+  const g = new LatheGeometry(CAP_PROFILE.map(([x, y]) => new Vector2(Math.max(x * r, 0.001), y)), 126);
+  // The skirt crimps into 21 rounded flutes; the top stays smooth.
   const P = g.attributes.position;
   for (let i = 0; i < P.count; i++) {
-    if (P.getY(i) > 0) continue;
-    const a = Math.atan2(P.getZ(i), P.getX(i)), k = 1 - 0.06 * (0.5 + 0.5 * Math.cos(a * 21));
-    P.setXYZ(i, P.getX(i) * k, P.getY(i), P.getZ(i) * k);
+    const y = P.getY(i), k = Math.min(1, Math.max(0, (0.12 - y) / 0.2));
+    if (k <= 0) continue;
+    const a = Math.atan2(P.getZ(i), P.getX(i)), s = 1 + 0.07 * k * Math.cos(a * 21);
+    P.setXYZ(i, P.getX(i) * s, y, P.getZ(i) * s);
   }
   g.computeVertexNormals();
   return g;
