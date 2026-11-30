@@ -3,8 +3,9 @@
 title: 'Train Ride: the pane etchings hid under the frame ring'
 status: completed
 type: bug
+priority: normal
 created_at: 2026-11-30T10:08:45Z
-updated_at: 2026-11-30T10:08:45Z
+updated_at: 2026-11-30T10:10:35Z
 ---
 
 Tom, 2026-11-30: "the og train ride had some faux window engravings -- ensure they are still there -- and bring them with the proper carrier logo to benelux border run as well".
@@ -18,3 +19,5 @@ Cause: the maker's stamp and the railway's mark were placed from the window open
 ## Summary of Changes
 
 Both etchings show again in both toys, faint and frosted as before. Border Run carries the NS mark (since stimming-qvct); ?train=nmbs shows the NMBS one.
+
+Tom, 2026-11-30: "Make them stronger". One light term for both marks: by day 28% of the view plus a pale haze (was 12%), by night three times the cabin light, station light 2.5 times. Both read clearly up close, still frosted.

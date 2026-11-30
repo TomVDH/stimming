@@ -580,19 +580,15 @@ export const glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Sha
       // Scratches, after Window seat: short hairlines that glint across the line to a light.
       vec3 scr = scratches(p, roomG, warm);
       col += scr;
-      // The maker's etching in the low corner: frosted marks.
+      // Frosted marks scatter the view, a pale haze by day, the cabin light by night, and station light.
+      vec3 etL = vec3(0.018, 0.0165, 0.015) * (1.0 - uDay) + (blur * 0.28 + 0.03) * uDay + STNC * uStnK * 0.1;
+      // The maker's etching in the low corner.
       // The glass edge stands FB and the rail TS inside the opening.
       vec2 st = (gq - vec2(-uHalf.x + FB + TS + 0.03, -uHalf.y + FB + TS + 0.02)) / vec2(0.15, 0.03);
-      if (st.x > 0.0 && st.x < 1.0 && st.y > 0.0 && st.y < 1.0) {
-        float et = texture2D(tStamp, vec2(st.x, 0.5 + st.y * 0.5)).r;
-        col += et * (vec3(0.006, 0.0055, 0.005) * (1.0 - uDay) + blur * 0.12 * uDay + STNC * uStnK * 0.04);
-      }
+      if (st.x > 0.0 && st.x < 1.0 && st.y > 0.0 && st.y < 1.0) col += texture2D(tStamp, vec2(st.x, 0.5 + st.y * 0.5)).r * etL;
       // The railway's mark, etched in the other low corner.
       vec2 st2 = (gq - vec2(uHalf.x - FB - TS - 0.18, -uHalf.y + FB + TS + 0.02)) / vec2(0.15, 0.03);
-      if (st2.x > 0.0 && st2.x < 1.0 && st2.y > 0.0 && st2.y < 1.0) {
-        float et = texture2D(tStamp, vec2(st2.x, st2.y * 0.5)).r;
-        col += et * (vec3(0.006, 0.0055, 0.005) * (1.0 - uDay) + blur * 0.12 * uDay + STNC * uStnK * 0.04);
-      }
+      if (st2.x > 0.0 && st2.x < 1.0 && st2.y > 0.0 && st2.y < 1.0) col += texture2D(tStamp, vec2(st2.x, st2.y * 0.5)).r * etL;
       // The glass edge shows green where it meets the seal.
       float ge = smoothstep(-SEAL - 0.004, -SEAL - 0.001, gdg);
       col = mix(col, col * vec3(0.6, 0.8, 0.7) + vec3(0.002, 0.005, 0.004) * (1.0 + 6.0 * uStnK), ge * 0.5);
