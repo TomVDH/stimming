@@ -130,7 +130,7 @@ const PICKS = [['mix', 'Any', ''],
   ['carrot', 'Carrot', 'Solids'], ['onion', 'Onion', 'Solids'], ['potato', 'Potato', 'Solids'], ['leek', 'Leek', 'Solids'],
   ['garlic', 'Garlic', 'Solids'], ['chilli', 'Chilli', 'Solids'], ['tomato', 'Tomato', 'Solids'], ['mushroom', 'Mushroom', 'Solids'],
   ['beet', 'Beetroot', 'Solids'], ['pea', 'Peas', 'Solids'], ['bay', 'Bay leaf', 'Solids'], ['noodles', 'Noodles', 'Solids'],
-  ['fish', 'Fish', 'Solids'], ['star', 'Star', 'Solids'], ['duck', 'Duck', 'Solids'], ['boot', 'Boot', 'Solids'],
+  ['fish', 'Fish', 'Solids'], ['star', 'Star', 'Solids'], ['duck', 'Duck', 'Solids'], ['boot', 'Boot', 'Solids'], ['egg', 'Egg', 'Solids'],
   ['frog', 'Frog', 'Witchy'], ['candle', 'Candle stub', 'Witchy'], ['eye', 'Eyeball', 'Witchy'], ['toad', 'Toadstool', 'Witchy'],
   ['bone', 'Bone', 'Witchy'], ['mandrake', 'Mandrake root', 'Witchy'], ['bat', 'Bat wing', 'Witchy'], ['newt', 'Newt', 'Witchy'],
   ['feather', 'Raven feather', 'Witchy'], ['stone', 'Moonstone', 'Witchy'], ['wolf', 'Wolfsbane', 'Witchy'], ['rune', 'Rune stone', 'Witchy'], ['snail', 'Snail', 'Witchy'],
@@ -205,6 +205,7 @@ const ART = {
     ['M1-4l-5 7h4l-3 8 7-10h-4l3-5z', [0.98, 0.06, 240], [0.85, 0.12, 250]]],
   seed: [['M-7 11a7 4.5 0 1 0 14 0a7 4.5 0 1 0-14 0z', [0.62, 0.08, 65], [0.42, 0.07, 55]], ['M-1 9c-1-6 2-11 0-17l2 0c2 6-1 11 1 17z', ...GREEN],
     ['M0-4c-6-1-10-5-11-9c5 0 9 3 11 9zM1-9c5-2 8-6 8-10c-4 1-7 4-8 10z', ...GREEN]],
+  egg: [['M-13 4c0-6 6-8 13-8s13 2 13 8-6 9-13 9-13-3-13-9z', [0.98, 0.01, 95], [0.84, 0.02, 90]], [circ(1, 1, 6.5), [0.86, 0.17, 80], [0.7, 0.18, 62]]],
   lift: [['M0 15C8 5 12-1 12-6A12 12 0 0 0-12-6C-12-1-8 5 0 15z', [0.9, 0.15, 165], [0.7, 0.16, 185]], [circ(-4, -7, 3), [0.99, 0.05, 160], [0.95, 0.08, 165]]],
   cream: [[DROP, [0.99, 0.015, 90], [0.84, 0.03, 80]]],
   ink: [[DROP, [0.34, 0.05, 290], [0.12, 0.03, 290]]],
@@ -1898,6 +1899,27 @@ vec2 sdSeed(vec3 p, float s) {
   }
   return r;
 }
+// An egg: whole in its brown shell until it lands; then it cracks open and
+// poaches: a yolk dome on a white that spreads in ragged ribbons as it sets.
+// s carries the cooking; the crack sets it to 8 per cent.
+vec2 sdEgg(vec3 p, float s) {
+  float ck = clamp(s / 0.012, 0.0, 1.0);
+  if (ck < 0.07) {
+    vec3 q = p;
+    q.xz *= 1.0 + 0.14 * clamp(p.y / 0.045, -1.0, 1.0);
+    return vec2(sdEll(q, vec3(0.034, 0.046, 0.034)) * 0.9, 0.0);
+  }
+  float set = smoothstep(0.07, 0.5, ck);
+  float a = atan(p.z, p.x);
+  float R = mix(0.055, 0.09, set) * (1.0 + 0.16 * noise2(vec2(cos(a), sin(a)) * 1.6 + 3.0) + 0.07 * sin(a * 7.0 + 1.3));
+  float th = 0.008 * (1.0 - 0.6 * smoothstep(0.3, 1.0, length(p.xz) / R));
+  float white = extrude(length(p.xz) - R, p.y + 0.002, th, 0.004);
+  vec2 r = vec2(white, 1.0);
+  float yolk = sdEll(p - vec3(0.006, 0.01, -0.004), vec3(0.026, 0.017, 0.026));
+  if (yolk < r.x) r = vec2(yolk, 2.0);
+  r.x = min(r.x, smin(white, yolk, 0.01));
+  return r;
+}
 // A rain cloud: a heaped cumulus, billows on billows, with a flat dark base.
 // Its surface churns slowly.
 const vec4 CLOUD_B[9] = vec4[9](vec4(0.0, 0.04, 0.0, 0.07), vec4(0.07, 0.03, 0.03, 0.055), vec4(-0.075, 0.02, -0.01, 0.055),
@@ -1919,7 +1941,7 @@ vec2 sdCloud(vec3 p) {
 // 16 potato, 17 leek, 18 garlic, 19 chilli, 20 bay leaf, 21 noodles,
 // 25 frog, 26 lit candle, 27 antimatter, 28 black hole, 29 candle without its flame,
 // 30 eyeball, 31 toadstool, 32 moon pebble, 33 ice cube, 34 bone, 35 mandrake, 36 sun, 37 cloud,
-// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail, 49 quicksilver, 50 lightning jar, 51 sprouting seed,
+// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail, 49 quicksilver, 50 lightning jar, 51 sprouting seed, 52 egg,
 // pieces 22 potato cube, 23 leek ring, 24 garlic clove,
 // then the pieces: 10 carrot coin, 11 onion ring, 12 fish bones, 13 beet cube, 14 tomato chunk, 15 mushroom slice.
 // A pea: a slightly squashed ball with soft dents and the small scar where it held the pod.
@@ -1983,6 +2005,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 48: r = sdSnail(p / 1.5); r.x *= 1.5; break;
     case 50: r = sdJar(p / 1.5); r.x *= 1.5; break;
     case 51: r = sdSeed(p, s); break;
+    case 52: r = sdEgg(p, s); break;
     // Quicksilver: a flattened bead of liquid metal that wobbles as it settles.
     case 49: r = vec2(sdEll(p, vec3(0.06, 0.038, 0.06) * (1.0 + 0.05 * vec3(1.0, -1.0, 1.0) * sin(uTime * 7.0 + p.x * 40.0))), 0.0); break;
     default: r = vec2(extrude(sliceShape(p.xz), p.y, 0.012, 0.008), 0.0);
@@ -3961,6 +3984,20 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       c = mix(lc, lch(0.58, 0.12, 80.0) * (0.85 + 0.2 * noise3(p * 50.0)), w);
       rough = 0.35;
     }
+  } else if (k == 52) {
+    // Egg: a speckled brown shell; poached, a white that goes from grey and
+    // glassy to opaque, and a glossy orange yolk that pales as it sets.
+    float set = smoothstep(0.07, 0.5, cook);
+    c = lch(0.64, 0.07, 62.0) * (0.92 + 0.1 * noise3(p * 60.0));
+    c = mix(c, lch(0.45, 0.06, 50.0), smoothstep(0.72, 0.8, noise3(p * 150.0)) * 0.6);
+    rough = 0.55;
+    if (m > 1.5) {
+      c = mix(lch(0.76, 0.18, 72.0), lch(0.86, 0.12, 85.0), smoothstep(0.5, 1.0, cook));
+      rough = mix(0.08, 0.5, smoothstep(0.5, 1.0, cook));
+    } else if (m > 0.5) {
+      c = mix(lch(0.72, 0.01, 90.0) * 0.8, lch(0.97, 0.008, 95.0), set) * (0.95 + 0.06 * noise3(p * 70.0));
+      rough = mix(0.12, 0.35, set);
+    }
   } else if (k == 49) {
     // Quicksilver: a mirror; the shading reflects the room in it.
     c = vec3(0.05);
@@ -5015,6 +5052,7 @@ const KINDS = {
   quick: { k: 49, bound: 0.075, float: 0.016, lag: 0.25, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.3, L: 0.06, W: 0.06 },
   jar: { k: 50, bound: 0.125, float: 0.03, lag: 0.4, cook: 10, tint: null, mass: 0, into: null, n: 0, sq: 0.05, L: 0.075, W: 0.068 },
   seed: { k: 51, bound: 0.64, float: 0.01, lag: 0.7, cook: 40, tint: null, mass: 0, into: 'melt', n: 0, sq: 0.1, L: 0.03, W: 0.03 },
+  egg: { k: 52, bound: 0.1, float: 0.012, lag: 0.45, cook: 30, tint: [0.92, 0.02, 90], mass: 0.15, into: null, n: 0, sq: 0.3, L: 0.046, W: 0.034 },
   lift: { k: 45, bound: 0.08, float: 0.04, lag: 0.3, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.1, L: 0.04, W: 0.04 },
 };
 // A thing on the soup, not in the air, a leap or a lift.
@@ -5574,6 +5612,16 @@ const ACT = {
     const yaw = Math.atan2(-tz, tx);
     b.yaw += Math.atan2(Math.sin(yaw - b.yaw), Math.cos(yaw - b.yaw)) * k;
     b.yawV = 0;
+  },
+  // An egg cracks open as it lands, with a splash and a white bloom.
+  egg(b, dt, rs) {
+    // Once open it lies flat on the soup.
+    if (b.cracked) { b.roll = b.pitch = b.rollV = b.pitchV = 0; return; }
+    if (b.fly || b.age < 0.3) return;
+    b.cracked = true;
+    b.cook = Math.max(b.cook, 0.08);
+    emit(b.x, b.z, 0.09, 0.25, [0.95, 0.01, 90], 0);
+    imps.push([b.x, b.z, 0.08, -0.006]);
   },
   lift(b, dt, rs) {
     if (b.age < 0.7 || b.used) return;
