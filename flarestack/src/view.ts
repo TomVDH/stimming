@@ -6,10 +6,12 @@ import { rollerHeight, sea, seaU } from './sea/sea.ts';
 
 // The point of view: bearing in degrees, distance, eye height, look-at height, lens.
 // The Dev sheet (?dev) edits these.
-export const CAM = { az: 24, dist: 230, y: 7, ly: 44, fov: 38 };
+// The frame: far back on a long lens, the horizon low, the rig small under a wide sky.
+// The bearing puts the far rig just left of the close rig.
+export const CAM = { az: 34, dist: 620, y: 6, ly: 78, fov: 20 };
 export type CamKey = keyof typeof CAM;
 // A narrow stage widens the lens, so the close rig still fits.
-const H_MIN = 40 * Math.PI / 180;
+const H_MIN = 20 * Math.PI / 180;
 let sway = 0;
 const BOB = 0.7;
 
