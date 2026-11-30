@@ -31,7 +31,7 @@ The music (Tom, 2026-11-30): one piece to play beside the toy, in the title bloc
 - The wave is drawn, not measured: its bars come from the title and artist, so a piece always gets the same wave. The played part of the wave takes the toy's ink.
 - The cover and the preview need an Apple Music song link in `apple` (one with `?i=<song id>`). When the annex first opens, the page asks Apple's public lookup (`itunes.apple.com/lookup`) for that id and gets the cover and a 30 second preview. The cover loads from Apple's servers; no cover is kept in the repo.
 - `Play` is the page's own control in the Signal voice: slab caps in the toy's ink, white on a pointer, the ink fill while it plays. Sound starts only on a click, and goes on when the visitor scrolls back to the toy.
-- The shell reads `annex.json` when the annex first opens; a toy with no file gets a 404 in the console and no block. Pop field carries a dummy piece.
+- The shell reads `annex.json` when the annex first opens; a toy with no file gets a 404 in the console and no block. A toy with no piece shows nothing at all (Tom, 2026-11-30). The pieces are Tom's picks only; Claude's suggestions are off the table. So far: Leaky condo, "The Faucets Are Dripping" (Malvina Reynolds); Pop field, "Soda Popinski" (Javelin).
 Not in the shell yet: the content parts, Also try.
 Open (Tom, 2026-11-30): the lab needs a real clean-up later, possibly outside the toy desk.
 In full screen the lab bar shows for 2.5 s, then leaves; the pointer at the top edge calls it back. Keys 1 to 4, R and Esc act while it is away.
