@@ -51,18 +51,16 @@
 .about .ax-empty { flex: 1; display: grid; align-items: center; min-height: 34svh; }
 .about .ax-empty p { margin: 0; font-size: clamp(22px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--muted); text-wrap: balance; }
 
-/* The toy's own attributions: what, by whom, the licence. Three columns, no rules. */
+/* The toy's own attributions: a large heading, then names with their licences in one run. */
 .about .ax-attr { position: relative; padding: 0 0 clamp(28px, 5vw, 56px); }
 .about .ax-attr[hidden] { display: none; }
-.about .ax-attr h2 { margin: 0 0 14px; font: 800 13px/1.2 var(--ax-slab) !important; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-ink); }
-.about .ax-attr ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.about .ax-attr li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr); gap: 4px 28px; align-items: baseline; font-size: 15px; line-height: 1.4; }
-.about .ax-attr-what { font-weight: 600; color: var(--fg); text-decoration: none; width: fit-content; }
+.about .ax-attr h2 { margin: 0 0 clamp(12px, 1.6vw, 20px); font: 800 clamp(22px, 3vw, 36px)/1.05 var(--ax-slab) !important; letter-spacing: 0.02em; text-transform: uppercase; color: var(--fg); }
+.about .ax-attr ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px clamp(22px, 3.4vw, 48px); }
+.about .ax-attr li { display: inline-flex; align-items: baseline; gap: 10px; font-size: 17px; line-height: 1.4; }
+.about .ax-attr-what { font-weight: 600; color: var(--fg); text-decoration: none; }
 .about a.ax-attr-what { text-decoration: underline; text-decoration-color: var(--ax-ink); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .about a.ax-attr-what:hover { background: #fff; color: var(--bg); text-decoration-color: transparent; }
-.about .ax-attr-by { color: var(--muted); }
-.about .ax-attr-lic { justify-self: end; text-align: right; font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-@media (max-width: 720px) { .about .ax-attr li { grid-template-columns: minmax(0, 1fr); } .about .ax-attr-lic { justify-self: start; text-align: left; } }
+.about .ax-attr-lic { font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 
 /* The foot is the menu's footer: the licence line at the left gutter, the maker's chip at the right. */
 .about .ax-foot { display: block; gap: 14px 32px; padding: 18px 0 28px; }

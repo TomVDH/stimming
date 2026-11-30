@@ -152,13 +152,11 @@ export function mountAnnex(id, toy, home) {
         what.className = 'ax-attr-what';
         what.textContent = cr.querySelector('h3')?.textContent?.trim() || '';
         if (link) /** @type {HTMLAnchorElement} */ (what).href = new URL(link.getAttribute('href') || '', creditsUrl).href;
-        const by = document.createElement('span');
-        by.className = 'ax-attr-by';
-        by.textContent = cr.querySelector('.by')?.textContent?.trim() || '';
+        // The maker and the full notice stay on the credits page; here, the name and the licence.
         const licence = document.createElement('span');
         licence.className = 'ax-attr-lic';
-        licence.textContent = lic?.textContent?.trim() || '';
-        li.append(what, by, licence);
+        licence.textContent = (lic?.textContent?.trim() || '').split(',')[0];
+        li.append(what, licence);
         list.append(li);
       }
       box.hidden = false;
