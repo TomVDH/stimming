@@ -10,6 +10,7 @@ import { SMOKE } from '../shared/smoke.js';
 import { PRECIPFIELD } from '../shared/precipfield.js';
 import { FLARE } from '../shared/flare.js';
 import { DEV_ROWS } from '../shared/devrows.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -34,6 +35,13 @@ export const BENCH = {
     size: 'flFlare: the whole flare. flBuoy: the orb only.', veil: 'The gains have no module default; the lab starts at a toy\u2019s middle.',
     warmth: 'Above 0 pulls to orange; below 0, to cream.', thin: 'FL_BB.x: the streak line.', len: 'FL_BB.y', orbFall: 'FL_BB.z: low is a wide orb.', spread: 'FL_BB.w: ghosts along the line.',
   }) },
+  // The test card with broken pixels, through a lab blur; the call switches the guard.
+  guard: { name: 'Flash guard', file: 'flashguard.js', calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
+    ['nan', 'NaN pixels', 0, 6, 1, 2, 'One pixel each of 0 / 0, as a driver can give.'],
+    ['inf', 'Inf pixels', 0, 6, 1, 2, 'One pixel each of 1 / 0: light past the half-float 65504.'],
+    ['spread', 'Blur levels', 1, 6, 1, 5, 'A toy\u2019s own blur: each level spreads a bad pixel wider.'],
+    ['strength', 'Blur strength', 0, 1, 0.01, 0.35, 'The lab blur adds the whole frame, with no threshold.'],
+  ] },
   daytime: { name: 'Daytime', file: 'daytime.js', knobs: bare('daytime', { tau: 'dayClock() eases the hour; press a preset to see it.', cell: 'photocell() width: how fast each lamp comes on.' }) },
   // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js', half: true, knobs: [
@@ -65,6 +73,9 @@ uniform float uStars, uSunUp, uMoonUp;
 uniform float uLamp[6];
 uniform int uMode;
 uniform vec2 uTorch;
+// The Flash guard card: NaN and Inf pixel counts, and a zero the driver cannot fold.
+uniform vec2 uBad;
+uniform float uZero;
 uniform vec3 uGlowC, uLob;
 uniform float uK, uExt, uReach, uBase, uTop, uCover, uYaw;
 float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -233,6 +244,13 @@ void main() {
     if (vUv.y < 0.1) c = vec3(pow(vUv.x, 2.0) * 4.0);
     if (vUv.y > 0.1 && vUv.y < 0.115) c = vec3(0.0);
     c += vec3(1.0, 0.95, 0.9) * 8.0 * disc(p, vec2(uTorch.x * asp, uTorch.y), 0.012);
+    // NaN sits on the lamps and the patches; Inf sits on the neon line.
+    vec2 px = floor(gl_FragCoord.xy);
+    for (int i = 0; i < 6; i++) {
+      vec2 n = i < 5 ? vec2(0.18 + 0.16 * float(i), 0.72) : vec2(0.5, 0.29);
+      if (float(i) < uBad.x && px == floor(n * uRes)) c = vec3(uZero / uZero);
+      if (float(i) < uBad.y && px == floor(vec2(0.2 + 0.12 * float(i), 0.5) * uRes)) c = vec3(1.0 / uZero);
+    }
     o = vec4(c, 1.0); return;
   }
   o = vec4(uMode == 2 ? smokeScene(asp) : uMode == 1 ? cloudScene(asp) : dayScene(vec2(vUv.x * asp, vUv.y), asp), 1.0);
@@ -283,14 +301,16 @@ precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uScene, uBloom;
 uniform vec2 uRes;
-uniform float uStrength, uVig, uVigIn, uGrain, uExpo, uGlow, uGrade;
+uniform float uStrength, uVig, uVigIn, uGrain, uExpo, uGlow, uGrade, uGuard;
 uniform vec3 uTint;
 uniform int uCurve;
+${FLASHGUARD}
 ${GLOW}
 ${GRADE}
 ${OUTPUT}
 void main() {
   vec3 c = texture(uScene, vUv).rgb;
+  if (uGuard > 0.5) c = fgSafe(c);
   if (uGlow > 0.5) c += texture(uBloom, vUv).rgb * uStrength;
   if (uGrade > 0.5) c = gdGrade(c, vUv, uRes.x / uRes.y, gl_FragCoord.xy, uTint, uVig, uVigIn, uGrain);
   vec2 px = gl_FragCoord.xy;
@@ -302,13 +322,63 @@ void main() {
   o = vec4(r, 1.0);
 }`;
 
+// The Flash guard card's blur: a toy's own chain, guarded or bare.
+// It has no threshold, so a broken pixel reaches every level.
+const LAB_DOWN = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uSrc;
+uniform vec2 uTex;
+uniform float uGuard;
+${FLASHGUARD}
+vec3 tap(vec2 d) { vec3 c = texture(uSrc, vUv + d * uTex).rgb; return uGuard > 0.5 ? fgSafe(c) : c; }
+void main() { o = vec4(0.25 * (tap(vec2(-1.0)) + tap(vec2(1.0)) + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, -1.0))), 1.0); }`;
+const LAB_UP = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uSrc, uAdd;
+uniform vec2 uTex;
+void main() {
+  vec3 s = 0.25 * (texture(uSrc, vUv + uTex * vec2(-0.5)).rgb + texture(uSrc, vUv + uTex * vec2(0.5)).rgb
+    + texture(uSrc, vUv + uTex * vec2(-0.5, 0.5)).rgb + texture(uSrc, vUv + uTex * vec2(0.5, -0.5)).rgb);
+  o = vec4(s + texture(uAdd, vUv).rgb, 1.0);
+}`;
+
 /**
  * Builds the bench on the page's context.
  * @param {WebGL2RenderingContext} gl
  */
 export async function bench(gl) {
-  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), pf: program(gl, PF_VS, PF_FS) });
+  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP) });
   const bloom = bloomChain(gl), vao = gl.createVertexArray();
+  /** @type {ReturnType<typeof target>[]} The lab blur's levels: down, then up. */
+  let labD = [], labU = [];
+  // Runs the lab blur on a w x h source; returns its top level.
+  const labBlur = (src, w, h, n, guard) => {
+    if (labD[0]?.w !== w >> 1 || labD[0]?.h !== h >> 1) {
+      for (const t of [...labD, ...labU]) free(gl, t);
+      labD = []; labU = [];
+      for (let i = 0, a = w, b = h; i < 6; i++) { a = Math.max(1, a >> 1); b = Math.max(1, b >> 1); labD.push(target(gl, a, b)); labU.push(target(gl, a, b)); }
+    }
+    gl.useProgram(P.down.p);
+    gl.uniform1f(P.down.u.uGuard, guard ? 1 : 0);
+    let from = { tex: src, w, h };
+    for (let i = 0; i < n; i++) {
+      bind(gl, P.down, 'uSrc', 0, from.tex);
+      gl.uniform2f(P.down.u.uTex, 1 / from.w, 1 / from.h);
+      tri(gl, labD[i], vao);
+      from = labD[i];
+    }
+    gl.useProgram(P.up.p);
+    for (let i = n - 2; i >= 0; i--) {
+      const s = i === n - 2 ? labD[i + 1] : labU[i + 1];
+      bind(gl, P.up, 'uSrc', 0, s);
+      bind(gl, P.up, 'uAdd', 1, labD[i]);
+      gl.uniform2f(P.up.u.uTex, 1 / s.w, 1 / s.h);
+      tri(gl, labU[i], vao);
+    }
+    return n > 1 ? labU[0] : labD[0];
+  };
   /** @type {ReturnType<typeof target> | null} */
   let sceneT = null;
   return {
@@ -335,7 +405,10 @@ export async function bench(gl) {
         gl.uniform4f(u.uFlLook, v.thin, v.len, v.orbFall, v.spread);
         gl.uniform1f(u.uFlWarm, v.warmth);
       }
-      gl.uniform1i(u.uMode, id === 'flare' ? 5 : BENCH[id].post ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
+      const guard = id === 'guard';
+      gl.uniform2f(u.uBad, guard ? v.nan : 0, guard ? v.inf : 0);
+      gl.uniform1f(u.uZero, 0);
+      gl.uniform1i(u.uMode, id === 'flare' ? 5 : BENCH[id].post || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
       gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
       if (id === 'smoke') {
         const ce = Math.cos(v.lightEl);
@@ -369,14 +442,16 @@ export async function bench(gl) {
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, v.count);
         gl.disable(gl.BLEND);
       }
-      const q = post, bt = q.glow ? bloom.render(sceneT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels }) : sceneT.tex;
+      // The Flash guard card skips the shared chain: that chain is always guarded.
+      const on = guard && v.call !== 'off', q = guard ? { ...post, glow: true, strength: v.strength } : post;
+      const bt = guard ? labBlur(sceneT.tex, sw, sh, v.spread, on) : q.glow ? bloom.render(sceneT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels }) : sceneT.tex;
       gl.bindVertexArray(vao);
       gl.useProgram(P.final.p);
       bind(gl, P.final, 'uScene', 0, sceneT);
       bind(gl, P.final, 'uBloom', 1, bt);
       const f = P.final.u;
       gl.uniform2f(f.uRes, W, H);
-      gl.uniform1f(f.uStrength, q.strength); gl.uniform1f(f.uGlow, q.glow ? 1 : 0); gl.uniform1f(f.uGrade, q.grade ? 1 : 0);
+      gl.uniform1f(f.uStrength, q.strength); gl.uniform1f(f.uGlow, q.glow ? 1 : 0); gl.uniform1f(f.uGuard, on ? 1 : 0); gl.uniform1f(f.uGrade, q.grade ? 1 : 0);
       gl.uniform3f(f.uTint, q.tintR, q.tintG, q.tintB);
       gl.uniform1f(f.uVig, q.vig); gl.uniform1f(f.uVigIn, q.vigIn); gl.uniform1f(f.uGrain, q.grain);
       // With output off, the frame shows linear light clipped to sRGB.

@@ -34,8 +34,8 @@
    "stim.js",
    "toys.json"
   ],
-  "bytes": 838175,
-  "gzip": 406900
+  "bytes": 843450,
+  "gzip": 408483
  },
  "totals": {
   "toys": 170,
@@ -78,8 +78,10 @@
    "signal-tray.js": 170,
    "signal.js": 170,
    "stim.js": 170,
+   "flashguard.js": 104,
    "detail.js": 69,
    "glow.js": 45,
+   "flashguard-three.js": 42,
    "grade.js": 32,
    "output.js": 29,
    "sky.js": 13,
@@ -125,6 +127,7 @@
    "smoke.js / fire.js": 17,
    "stim.js fitCanvas()/pixelRatio()": 15,
    "daytime.js": 9,
+   "flashguard.js": 5,
    "glow.js bloomChain": 5,
    "bokeh.js": 5,
    "precip.js / precipfield.js": 4,
@@ -190,10 +193,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 41433,
-    "ownGzip": 15654,
+    "own": 41436,
+    "ownGzip": 15677,
     "sharedExtra": 4396,
-    "total": 45829,
+    "total": 45832,
     "band": "recommended",
     "legacy": 0,
     "dev": 81349,
@@ -201,6 +204,10 @@
      [
       "index.html",
       41433
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -258,17 +265,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 115016,
-    "ownGzip": 39065,
-    "sharedExtra": 7228,
-    "total": 122244,
+    "own": 115056,
+    "ownGzip": 39082,
+    "sharedExtra": 9325,
+    "total": 124381,
     "band": "recommended",
     "legacy": 98489,
     "dev": 0,
     "top": [
      [
       "index.html",
-      112022
+      112062
      ],
      [
       "annex.json",
@@ -300,12 +307,15 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/pop.svg"
+     "emblems/pop.svg",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -325,7 +335,7 @@
      "module": "precip.js / precipfield.js",
      "note": "draws its own rain or snow",
      "file": "pop/index.html",
-     "line": 1236,
+     "line": 1237,
      "code": "// A square tile, a four-point glint and a six-armed snowflake.\nconst SQ = shard([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]);\n// A paper scrap is a skewed quad."
     }
    ],
@@ -335,7 +345,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "pop/index.html",
+     "line": 85,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -349,10 +368,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 503840,
-    "ownGzip": 193856,
+    "own": 503843,
+    "ownGzip": 193879,
     "sharedExtra": 1460,
-    "total": 505300,
+    "total": 505303,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -443,10 +462,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 101135,
-    "ownGzip": 34204,
+    "own": 101138,
+    "ownGzip": 34227,
     "sharedExtra": 11696,
-    "total": 112831,
+    "total": 112834,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -454,6 +473,10 @@
      [
       "index.html",
       101135
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -523,10 +546,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 64356,
-    "ownGzip": 23025,
+    "own": 64359,
+    "ownGzip": 23048,
     "sharedExtra": 21142,
-    "total": 85498,
+    "total": 85501,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -534,6 +557,10 @@
      [
       "index.html",
       64356
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -601,17 +628,21 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 103243,
-    "ownGzip": 33007,
+    "own": 103549,
+    "ownGzip": 33152,
     "sharedExtra": 1131,
-    "total": 104374,
+    "total": 104680,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      103243
+      103546
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -661,8 +692,15 @@
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "galaxy/index.html",
-     "line": 2082,
+     "line": 2086,
      "code": "const run = onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
+    },
+    {
+     "module": "flashguard.js",
+     "note": "scrubs NaN or Inf in its own code",
+     "file": "galaxy/index.html",
+     "line": 1178,
+     "code": "const fgCh = (x) => TSL.select(TSL.floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),\nTSL.float(0), TSL.clamp(x, 0, 60000));\nconst fgSafe = (c) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));"
     }
    ],
    "gaps": [
@@ -685,17 +723,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 119215,
-    "ownGzip": 38938,
-    "sharedExtra": 649,
-    "total": 119864,
+    "own": 119334,
+    "ownGzip": 39050,
+    "sharedExtra": 1667,
+    "total": 121001,
     "band": "recommended",
     "legacy": 97734,
     "dev": 0,
     "top": [
      [
       "index.html",
-      119215
+      119331
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -715,12 +757,14 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/prism.svg"
+     "emblems/prism.svg",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -740,7 +784,7 @@
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "prism/index.html",
-     "line": 2381,
+     "line": 2385,
      "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\n// Long gaps between close frames drop the pixel ratio."
     }
    ],
@@ -748,7 +792,17 @@
     "noise.js (GLSL noise)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "prism/index.html",
+     "line": 130,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -762,10 +816,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 61752,
-    "ownGzip": 22325,
+    "own": 61755,
+    "ownGzip": 22348,
     "sharedExtra": 625,
-    "total": 62377,
+    "total": 62380,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -773,6 +827,10 @@
      [
       "index.html",
       61752
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -860,10 +918,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 71330,
-    "ownGzip": 25266,
+    "own": 71333,
+    "ownGzip": 25289,
     "sharedExtra": 2675,
-    "total": 74005,
+    "total": 74008,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -871,6 +929,10 @@
      [
       "index.html",
       71330
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -939,10 +1001,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 93821,
-    "ownGzip": 32362,
+    "own": 93824,
+    "ownGzip": 32385,
     "sharedExtra": 386,
-    "total": 94207,
+    "total": 94210,
     "band": "recommended",
     "legacy": 92271,
     "dev": 3446,
@@ -950,6 +1012,10 @@
      [
       "index.html",
       93821
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1034,10 +1100,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 61568,
-    "ownGzip": 21260,
+    "own": 61571,
+    "ownGzip": 21283,
     "sharedExtra": 4243,
-    "total": 65811,
+    "total": 65814,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -1045,6 +1111,10 @@
      [
       "index.html",
       61568
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1113,10 +1183,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 123467,
-    "ownGzip": 41764,
+    "own": 123470,
+    "ownGzip": 41787,
     "sharedExtra": 1569,
-    "total": 125036,
+    "total": 125039,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -1124,6 +1194,10 @@
      [
       "index.html",
       123467
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1199,10 +1273,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 360142,
-    "ownGzip": 268148,
-    "sharedExtra": 8999,
-    "total": 369141,
+    "own": 360197,
+    "ownGzip": 268194,
+    "sharedExtra": 11096,
+    "total": 371293,
     "band": "recommended",
     "legacy": 140871,
     "dev": 0,
@@ -1213,11 +1287,15 @@
      ],
      [
       "index.html",
-      137517
+      137569
      ],
      [
       "gunshot.mp3",
       19687
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1244,12 +1322,15 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/glass.svg"
+     "emblems/glass.svg",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -1288,7 +1369,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "glass/index.html",
+     "line": 2673,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -1302,10 +1392,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 55153,
-    "ownGzip": 19868,
+    "own": 55156,
+    "ownGzip": 19891,
     "sharedExtra": 7679,
-    "total": 62832,
+    "total": 62835,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -1313,6 +1403,10 @@
      [
       "index.html",
       55153
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1403,10 +1497,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 51811,
-    "ownGzip": 19178,
+    "own": 51814,
+    "ownGzip": 19201,
     "sharedExtra": 1240,
-    "total": 53051,
+    "total": 53054,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -1414,6 +1508,10 @@
      [
       "index.html",
       51811
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1480,10 +1578,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 108823,
-    "ownGzip": 37813,
+    "own": 108826,
+    "ownGzip": 37836,
     "sharedExtra": 706,
-    "total": 109529,
+    "total": 109532,
     "band": "recommended",
     "legacy": 103775,
     "dev": 0,
@@ -1491,6 +1589,10 @@
      [
       "index.html",
       108823
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1596,10 +1698,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 29095,
-    "ownGzip": 11137,
+    "own": 29098,
+    "ownGzip": 11160,
     "sharedExtra": 458,
-    "total": 29553,
+    "total": 29556,
     "band": "recommended",
     "legacy": 26569,
     "dev": 0,
@@ -1607,6 +1709,10 @@
      [
       "index.html",
       29095
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1676,10 +1782,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 32905650,
-    "ownGzip": 32739915,
-    "sharedExtra": 2773,
-    "total": 32908423,
+    "own": 32905986,
+    "ownGzip": 32740169,
+    "sharedExtra": 3791,
+    "total": 32909777,
     "band": "over",
     "legacy": 0,
     "dev": 0,
@@ -1718,12 +1824,14 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/scope.svg"
+     "emblems/scope.svg",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -1743,7 +1851,7 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "scope/index.html",
-     "line": 2005,
+     "line": 2011,
      "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
@@ -1752,7 +1860,17 @@
     "voices.js (synth voices)",
     "sample loader (sound files)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "scope/index.html",
+     "line": 88,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 3
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -1766,17 +1884,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 110069,
-    "ownGzip": 37903,
-    "sharedExtra": 1459,
-    "total": 111528,
+    "own": 110124,
+    "ownGzip": 37954,
+    "sharedExtra": 3556,
+    "total": 113680,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      110069
+      110121
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1797,12 +1919,15 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/walker.svg"
+     "emblems/walker.svg",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -1855,6 +1980,14 @@
        "expr": "(k + 0.5) / BANDS"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "walker/index.html",
+     "line": 913,
+     "values": {
+      "via": "flashguard-three"
+     }
     }
    ],
    "calls": {
@@ -1870,10 +2003,10 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 69079,
-    "ownGzip": 21984,
+    "own": 69082,
+    "ownGzip": 22007,
     "sharedExtra": 33114,
-    "total": 102193,
+    "total": 102196,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -1881,6 +2014,10 @@
      [
       "index.html",
       69079
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -1951,10 +2088,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56292,
-    "ownGzip": 20468,
+    "own": 56295,
+    "ownGzip": 20491,
     "sharedExtra": 2418,
-    "total": 58710,
+    "total": 58713,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -1966,6 +2103,10 @@
      [
       "index.html",
       3026
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -2048,10 +2189,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 301342,
-    "ownGzip": 83974,
-    "sharedExtra": 1335,
-    "total": 302677,
+    "own": 301397,
+    "ownGzip": 84021,
+    "sharedExtra": 3432,
+    "total": 304829,
     "band": "recommended",
     "legacy": 0,
     "dev": 143150,
@@ -2062,7 +2203,11 @@
      ],
      [
       "index.html",
-      121255
+      121307
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -2089,12 +2234,15 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/tvtree.svg"
+     "emblems/tvtree.svg",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -2134,7 +2282,16 @@
     "sdf.js (shape helpers)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "tvtree/index.html",
+     "line": 2488,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -2148,10 +2305,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 99979,
-    "ownGzip": 33868,
+    "own": 99982,
+    "ownGzip": 33891,
     "sharedExtra": 1200,
-    "total": 101179,
+    "total": 101182,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -2159,6 +2316,10 @@
      [
       "index.html",
       99979
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -2232,10 +2393,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 55241,
-    "ownGzip": 19952,
+    "own": 55244,
+    "ownGzip": 19975,
     "sharedExtra": 1232,
-    "total": 56473,
+    "total": 56476,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -2243,6 +2404,10 @@
      [
       "index.html",
       55241
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -2312,10 +2477,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 84937,
-    "ownGzip": 30025,
+    "own": 84940,
+    "ownGzip": 30048,
     "sharedExtra": 1137,
-    "total": 86074,
+    "total": 86077,
     "band": "recommended",
     "legacy": 45631,
     "dev": 0,
@@ -2323,6 +2488,10 @@
      [
       "index.html",
       84937
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -2413,10 +2582,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 52356,
-    "ownGzip": 18918,
+    "own": 52359,
+    "ownGzip": 18941,
     "sharedExtra": 711,
-    "total": 53067,
+    "total": 53070,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -2428,6 +2597,10 @@
      [
       "index.html",
       2820
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -2516,21 +2689,25 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 193783,
-    "ownGzip": 124494,
-    "sharedExtra": 0,
-    "total": 193783,
+    "own": 193950,
+    "ownGzip": 124605,
+    "sharedExtra": 1018,
+    "total": 194968,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      103367
+      103531
      ],
      [
       "ping.mp3",
       90416
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -2550,12 +2727,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -2573,7 +2752,7 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "sonar/index.html",
-     "line": 484,
+     "line": 490,
      "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
@@ -2581,7 +2760,17 @@
     "noise.js (GLSL noise)",
     "sample loader (sound files)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "sonar/index.html",
+     "line": 73,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 3
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -2595,17 +2784,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 36721,
-    "ownGzip": 13136,
-    "sharedExtra": 726,
-    "total": 37447,
+    "own": 36873,
+    "ownGzip": 13228,
+    "sharedExtra": 1744,
+    "total": 38617,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      36721
+      36870
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -2627,12 +2820,14 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/trails.svg"
+     "emblems/trails.svg",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -2652,21 +2847,31 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "trails/index.html",
-     "line": 299,
+     "line": 302,
      "code": "const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);\ngl.attachShader(p, s);\nreturn s;"
     },
     {
      "module": "glow.js bloomChain",
      "note": "builds its own bloom (raw WebGL2)",
      "file": "trails/index.html",
-     "line": 642,
+     "line": 645,
      "code": "function bloomPass(seed) {\nconst [h1, h2, q1, q2] = bloom;\ngl.bindVertexArray(quadVao);"
     }
    ],
    "gaps": [
     "noise.js (GLSL noise)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "trails/index.html",
+     "line": 71,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 2
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -2762,10 +2967,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 33053,
-    "ownGzip": 12522,
+    "own": 33056,
+    "ownGzip": 12545,
     "sharedExtra": 0,
-    "total": 33053,
+    "total": 33056,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -2773,6 +2978,10 @@
      [
       "index.html",
       33053
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -2838,10 +3047,10 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 51003,
-    "ownGzip": 16811,
+    "own": 51006,
+    "ownGzip": 16834,
     "sharedExtra": 0,
-    "total": 51003,
+    "total": 51006,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -2849,6 +3058,10 @@
      [
       "index.html",
       51003
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -3048,17 +3261,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 88982,
-    "ownGzip": 30032,
-    "sharedExtra": 36542,
-    "total": 125524,
+    "own": 89135,
+    "ownGzip": 30120,
+    "sharedExtra": 37560,
+    "total": 126695,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      88982
+      89132
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -3080,12 +3297,14 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/windmap.svg"
+     "emblems/windmap.svg",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -3105,14 +3324,14 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "windmap/index.html",
-     "line": 262,
+     "line": 264,
      "code": "const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);\ngl.attachShader(p, s);\nreturn s;"
     },
     {
      "module": "glow.js bloomChain",
      "note": "builds its own bloom (raw WebGL2)",
      "file": "windmap/index.html",
-     "line": 1213,
+     "line": 1217,
      "code": "function bloomPass() {\nconst [h1, h2, q1, q2] = bloom;\ngl.bindVertexArray(quadVao);"
     }
    ],
@@ -3121,7 +3340,17 @@
     "pointer.js (tap, drag, hold)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "windmap/index.html",
+     "line": 75,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 2
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -3135,17 +3364,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 63649,
-    "ownGzip": 21731,
-    "sharedExtra": 47947,
-    "total": 111596,
+    "own": 63782,
+    "ownGzip": 21817,
+    "sharedExtra": 48965,
+    "total": 112747,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      63649
+      63779
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -3166,12 +3399,14 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/vortex.svg"
+     "emblems/vortex.svg",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -3191,28 +3426,28 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "vortex/index.html",
-     "line": 823,
+     "line": 826,
      "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
     },
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
      "file": "vortex/index.html",
-     "line": 804,
+     "line": 807,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "vortex/index.html",
-     "line": 351,
+     "line": 352,
      "code": "// Henyey-Greenstein phase, normalized to 1 at g = 0.\nconst PHASE = `\nfloat hg(float c, float g) {"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "defines its own hg() phase",
      "file": "vortex/index.html",
-     "line": 353,
+     "line": 354,
      "code": "float hg(float c, float g) {\nfloat d = 1.0 + g * g - 2.0 * g * c;\nreturn (1.0 - g * g) / (d * sqrt(d));"
     }
    ],
@@ -3222,7 +3457,17 @@
     "voices.js (synth voices)",
     "fluid.js (grid fluid solver)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "vortex/index.html",
+     "line": 72,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -3236,10 +3481,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 70054482,
-    "ownGzip": 25044244,
+    "own": 70054485,
+    "ownGzip": 25044267,
     "sharedExtra": 2347,
-    "total": 70056829,
+    "total": 70056832,
     "band": "over",
     "legacy": 0,
     "dev": 16370,
@@ -3357,17 +3602,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 655727,
-    "ownGzip": 531313,
-    "sharedExtra": 12684,
-    "total": 668411,
+    "own": 655770,
+    "ownGzip": 531350,
+    "sharedExtra": 14781,
+    "total": 670551,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      185048
+      185088
      ],
      [
       "sfx/cake.mp3",
@@ -3407,12 +3652,15 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/fireworks.svg"
+     "emblems/fireworks.svg",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -3432,14 +3680,14 @@
      "module": "precip.js / precipfield.js",
      "note": "draws its own rain or snow",
      "file": "fireworks/index.html",
-     "line": 207,
+     "line": 208,
      "code": "// Snowfall follows the cloud: none under a clear sky.\nconst snowAmt = { value: 0 };\n// The island's night is colder and brighter: moonlight on snow."
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
      "file": "fireworks/index.html",
-     "line": 341,
+     "line": 342,
      "code": "vec3 k2sky(vec3 dir) {\nfloat up = max(dir.y, 0.0);\nvec3 col = vec3(0.0016, 0.0021, 0.0045) + uCool * 0.016 * exp(-up * 9.0);"
     }
    ],
@@ -3452,7 +3700,16 @@
     "bicubic bloom (B-spline upsample)",
     "sample loader (sound files)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "fireworks/index.html",
+     "line": 98,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -3466,10 +3723,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 206817,
-    "ownGzip": 66314,
+    "own": 206820,
+    "ownGzip": 66337,
     "sharedExtra": 4842,
-    "total": 211659,
+    "total": 211662,
     "band": "recommended",
     "legacy": 0,
     "dev": 72686,
@@ -3485,6 +3742,10 @@
      [
       "voices/voices.json",
       18
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -3530,7 +3791,15 @@
     ],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "flashguard.js",
+     "note": "scrubs NaN or Inf in its own code",
+     "file": "frietkot/index.html",
+     "line": 3228,
+     "code": "if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);\nfloat z = lin(vUv);\nif (z < 30.0) {"
+    }
+   ],
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
@@ -3553,10 +3822,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 2014824,
-    "ownGzip": 1542008,
-    "sharedExtra": 20487,
-    "total": 2035311,
+    "own": 2014867,
+    "ownGzip": 1542019,
+    "sharedExtra": 22584,
+    "total": 2037451,
     "band": "recommended",
     "legacy": 0,
     "dev": 98446,
@@ -3567,7 +3836,7 @@
      ],
      [
       "dist/main.js",
-      622134
+      622177
      ],
      [
       "boom.mp3",
@@ -3609,7 +3878,8 @@
      "intro.js",
      "flare.js",
      "emblems/railgun.svg",
-     "clouds.js"
+     "clouds.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
@@ -3617,6 +3887,8 @@
      "clouds.js",
      "favicon.js",
      "flare.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -3699,6 +3971,14 @@
      }
     },
     {
+     "module": "guard",
+     "file": "railgun/src/post/bloom.ts",
+     "line": 4,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
      "module": "flare",
      "file": "railgun/src/post/grade.ts",
      "line": 177,
@@ -3764,10 +4044,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 7655266,
-    "ownGzip": 7326854,
+    "own": 7655423,
+    "ownGzip": 7326951,
     "sharedExtra": 15797,
-    "total": 7671063,
+    "total": 7671220,
     "band": "s-tier",
     "legacy": 0,
     "dev": 2901371,
@@ -3865,10 +4145,10 @@
    "webgpu": true,
    "typescript": true,
    "size": {
-    "own": 3447476,
-    "ownGzip": 2976099,
+    "own": 3447479,
+    "ownGzip": 2976122,
     "sharedExtra": 3216,
-    "total": 3450692,
+    "total": 3450695,
     "band": "comfortable",
     "legacy": 381281,
     "dev": 2817,
@@ -3973,10 +4253,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 48970,
-    "ownGzip": 17620,
-    "sharedExtra": 16852,
-    "total": 65822,
+    "own": 48973,
+    "ownGzip": 17643,
+    "sharedExtra": 18448,
+    "total": 67421,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -3984,6 +4264,10 @@
      [
       "index.html",
       48970
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -4013,6 +4297,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -4071,6 +4356,14 @@
      }
     },
     {
+     "module": "guard",
+     "file": "meshball/index.html",
+     "line": 523,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
      "module": "output",
      "file": "meshball/index.html",
      "line": 0,
@@ -4100,10 +4393,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 86264,
-    "ownGzip": 28420,
-    "sharedExtra": 16852,
-    "total": 103116,
+    "own": 86267,
+    "ownGzip": 28443,
+    "sharedExtra": 18448,
+    "total": 104715,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -4111,6 +4404,10 @@
      [
       "index.html",
       86264
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -4140,6 +4437,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -4207,6 +4505,14 @@
        "expr": "uExpo"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "washer/index.html",
+     "line": 925,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -4225,17 +4531,21 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 96210,
-    "ownGzip": 31982,
+    "own": 96504,
+    "ownGzip": 32130,
     "sharedExtra": 0,
-    "total": 96210,
+    "total": 96504,
     "band": "recommended",
     "legacy": 47277,
     "dev": 0,
     "top": [
      [
       "index.html",
-      96210
+      96501
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -4276,7 +4586,15 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "flashguard.js",
+     "note": "scrubs NaN or Inf in its own code",
+     "file": "spark/index.html",
+     "line": 1528,
+     "code": "const fgCh = (x) => TSL.select(TSL.floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),\nTSL.float(0), TSL.clamp(x, 0, 60000));\nconst fgSafe = (c) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));"
+    }
+   ],
    "gaps": [
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
@@ -4299,10 +4617,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 32506,
-    "ownGzip": 12056,
+    "own": 32509,
+    "ownGzip": 12079,
     "sharedExtra": 0,
-    "total": 32506,
+    "total": 32509,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -4310,6 +4628,10 @@
      [
       "index.html",
       32506
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -4382,10 +4704,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 69221,
-    "ownGzip": 23601,
-    "sharedExtra": 16852,
-    "total": 86073,
+    "own": 69224,
+    "ownGzip": 23624,
+    "sharedExtra": 18448,
+    "total": 87672,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -4393,6 +4715,10 @@
      [
       "index.html",
       69221
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -4422,6 +4748,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -4495,6 +4822,14 @@
        "expr": "uExpo"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "ladder/index.html",
+     "line": 1086,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -4513,10 +4848,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 58354,
-    "ownGzip": 20070,
+    "own": 58357,
+    "ownGzip": 20093,
     "sharedExtra": 5563,
-    "total": 63917,
+    "total": 63920,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -4524,6 +4859,10 @@
      [
       "index.html",
       58354
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -4611,10 +4950,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 53261,
-    "ownGzip": 17924,
+    "own": 53264,
+    "ownGzip": 17947,
     "sharedExtra": 5563,
-    "total": 58824,
+    "total": 58827,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -4622,6 +4961,10 @@
      [
       "index.html",
       53261
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -4707,17 +5050,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56791,
-    "ownGzip": 19864,
-    "sharedExtra": 0,
-    "total": 56791,
+    "own": 56919,
+    "ownGzip": 19948,
+    "sharedExtra": 1018,
+    "total": 57937,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      56791
+      56916
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -4738,12 +5085,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -4761,28 +5110,28 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "lichtenberg/index.html",
-     "line": 689,
+     "line": 691,
      "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
      "file": "lichtenberg/index.html",
-     "line": 571,
+     "line": 573,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }"
     },
     {
      "module": "glow.js bloomChain",
      "note": "builds its own bloom (raw WebGL2)",
      "file": "lichtenberg/index.html",
-     "line": 1003,
+     "line": 1005,
      "code": "function bloomPass() {\nconst d = P.down;\ngl.useProgram(d.p);"
     },
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
      "file": "lichtenberg/index.html",
-     "line": 572,
+     "line": 574,
      "code": "vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }\n// The burn's depth: the char core cuts deepest, the scorch a little."
     }
    ],
@@ -4790,7 +5139,17 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "lichtenberg/index.html",
+     "line": 68,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -4804,10 +5163,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56698,
-    "ownGzip": 20034,
-    "sharedExtra": 16852,
-    "total": 73550,
+    "own": 56701,
+    "ownGzip": 20057,
+    "sharedExtra": 18448,
+    "total": 75149,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -4815,6 +5174,10 @@
      [
       "index.html",
       56698
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -4844,6 +5207,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -4916,6 +5280,14 @@
        "expr": "uExpo"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "steelwool/index.html",
+     "line": 692,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -4934,10 +5306,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 939319,
-    "ownGzip": 340070,
-    "sharedExtra": 0,
-    "total": 939319,
+    "own": 939506,
+    "ownGzip": 340170,
+    "sharedExtra": 1018,
+    "total": 940524,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -4948,7 +5320,7 @@
      ],
      [
       "index.html",
-      139716
+      139903
      ]
     ]
    },
@@ -4973,12 +5345,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -4998,7 +5372,17 @@
     "voices.js (synth voices)",
     "composer (three.js post)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "motorway/index.html",
+     "line": 135,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -5012,17 +5396,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 40821,
-    "ownGzip": 14437,
-    "sharedExtra": 0,
-    "total": 40821,
+    "own": 40950,
+    "ownGzip": 14515,
+    "sharedExtra": 1018,
+    "total": 41968,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      40821
+      40947
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -5041,12 +5429,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -5064,7 +5454,7 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "foil/index.html",
-     "line": 156,
+     "line": 157,
      "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
@@ -5072,7 +5462,17 @@
     "noise.js (GLSL noise)",
     "sdf.js (shape helpers)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "foil/index.html",
+     "line": 69,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -5295,8 +5695,8 @@
    "size": {
     "own": 96499,
     "ownGzip": 32703,
-    "sharedExtra": 16852,
-    "total": 113351,
+    "sharedExtra": 18448,
+    "total": 114947,
     "band": "recommended",
     "legacy": 0,
     "dev": 97394,
@@ -5333,6 +5733,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -5410,6 +5811,14 @@
        "expr": "uExposure"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "rupert/index.html",
+     "line": 1156,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -5430,8 +5839,8 @@
    "size": {
     "own": 67128,
     "ownGzip": 23462,
-    "sharedExtra": 16852,
-    "total": 83980,
+    "sharedExtra": 18448,
+    "total": 85576,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -5470,6 +5879,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -5513,6 +5923,14 @@
        "expr": "uExpo"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "bowl/index.html",
+     "line": 752,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -5540,17 +5958,17 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 1064884,
-    "ownGzip": 556008,
-    "sharedExtra": 1190,
-    "total": 1066074,
+    "own": 1064970,
+    "ownGzip": 556039,
+    "sharedExtra": 3287,
+    "total": 1068257,
     "band": "recommended",
     "legacy": 0,
     "dev": 12596,
     "top": [
      [
       "dist/main.js",
-      348789
+      348832
      ],
      [
       "stars.bin",
@@ -5594,12 +6012,15 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "emblems/observatory.svg"
+     "emblems/observatory.svg",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -5640,7 +6061,7 @@
      "module": "glow.js bloomChain",
      "note": "builds its own bloom (raw WebGL2)",
      "file": "observatory/src/post/bloom.ts",
-     "line": 44,
+     "line": 45,
      "code": "export function makeBloom(strength: number, radius: number, threshold: number): Bloom {\nconst bloom = new UnrealBloomPass(new Vector2(256, 256), strength, radius, threshold) as Bloom;\nconst full = bloom.setSize.bind(bloom);"
     },
     {
@@ -5684,6 +6105,14 @@
       "skHour": {
        "expr": "clock.skyMs()"
       }
+     }
+    },
+    {
+     "module": "guard",
+     "file": "observatory/src/post/bloom.ts",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
      }
     },
     {
@@ -5814,17 +6243,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 57556,
-    "ownGzip": 20459,
-    "sharedExtra": 0,
-    "total": 57556,
+    "own": 57667,
+    "ownGzip": 20595,
+    "sharedExtra": 1018,
+    "total": 58685,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      57556
+      57664
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -5842,12 +6275,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
+     "flashguard.js",
      "intro.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -5865,35 +6300,35 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "plasma/index.html",
-     "line": 996,
+     "line": 1000,
      "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
      "file": "plasma/index.html",
-     "line": 1109,
+     "line": 1113,
      "code": "const p = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (w * h)));\nconst nw = Math.round(w * p), nh = Math.round(h * p);\nW = w;"
     },
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "plasma/index.html",
-     "line": 1226,
+     "line": 1230,
      "code": "const v = ready && onScreen && !document.hidden;\nif (v === visible) return;\nvisible = v;"
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
      "file": "plasma/index.html",
-     "line": 80,
+     "line": 81,
      "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     },
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
      "file": "plasma/index.html",
-     "line": 978,
+     "line": 982,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     }
    ],
@@ -5901,7 +6336,17 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "plasma/index.html",
+     "line": 54,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -5915,17 +6360,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56317,
-    "ownGzip": 20380,
-    "sharedExtra": 0,
-    "total": 56317,
+    "own": 56372,
+    "ownGzip": 20426,
+    "sharedExtra": 2097,
+    "total": 58469,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      56317
+      56369
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -5948,12 +6397,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
+     "flashguard-three.js",
      "intro.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -5990,7 +6442,16 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "snow/index.html",
+     "line": 1185,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -6004,10 +6465,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 4663785,
-    "ownGzip": 4341532,
-    "sharedExtra": 104111,
-    "total": 4767896,
+    "own": 4663788,
+    "ownGzip": 4341555,
+    "sharedExtra": 105707,
+    "total": 4769495,
     "band": "comfortable",
     "legacy": 0,
     "dev": 211611,
@@ -6073,6 +6534,7 @@
      "environment.js",
      "favicon.js",
      "flare.js",
+     "flashguard.js",
      "gl.js",
      "glassrain.js",
      "glow.js",
@@ -6206,17 +6668,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 54031,
-    "ownGzip": 19414,
-    "sharedExtra": 3216,
-    "total": 57247,
+    "own": 54071,
+    "ownGzip": 19430,
+    "sharedExtra": 5313,
+    "total": 59384,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      54031
+      54071
      ]
     ]
    },
@@ -6240,6 +6702,7 @@
     "direct": [
      "stim.css",
      "intro.css",
+     "flashguard-three.js",
      "stim.js",
      "detail.js",
      "intro.js"
@@ -6249,6 +6712,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -6269,7 +6734,16 @@
     "composer (three.js post)",
     "sdf.js (shape helpers)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "subway/index.html",
+     "line": 69,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -6286,17 +6760,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 195725,
-    "ownGzip": 64933,
-    "sharedExtra": 41228,
-    "total": 236953,
+    "own": 196043,
+    "ownGzip": 65145,
+    "sharedExtra": 42824,
+    "total": 238867,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      195725
+      195880
+     ],
+     [
+      "annex.json",
+      163
      ]
     ]
    },
@@ -6325,6 +6803,7 @@
      "glow.js",
      "grade.js",
      "output.js",
+     "flashguard.js",
      "sky.js"
     ],
     "modules": [
@@ -6333,6 +6812,7 @@
      "bokeh.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glassrain.js",
      "glow.js",
@@ -6357,14 +6837,14 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "carwash/index.html",
-     "line": 198,
+     "line": 199,
      "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "daytime.js",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "carwash/index.html",
-     "line": 3192,
+     "line": 3195,
      "code": "const sky = skyAt(1.5);\nfor (const k of ['zen', 'mid', 'band', 'anti']) sky[k] = sky[k].map(x => x * 1.0);\nconst noon = skyAt(12.5);"
     }
    ],
@@ -6377,7 +6857,7 @@
     {
      "module": "glow",
      "file": "carwash/index.html",
-     "line": 3313,
+     "line": 3316,
      "values": {
       "threshold": 0,
       "levels": {
@@ -6388,7 +6868,7 @@
     {
      "module": "grade",
      "file": "carwash/index.html",
-     "line": 2579,
+     "line": 2582,
      "values": {
       "tint": {
        "expr": "uTint"
@@ -6405,7 +6885,7 @@
     {
      "module": "sky",
      "file": "carwash/index.html",
-     "line": 3192,
+     "line": 3195,
      "values": {
       "skHour": 1.5
      }
@@ -6413,9 +6893,18 @@
     {
      "module": "sky",
      "file": "carwash/index.html",
-     "line": 3194,
+     "line": 3197,
      "values": {
       "skHour": 12.5
+     }
+    },
+    {
+     "module": "guard",
+     "file": "carwash/index.html",
+     "line": 104,
+     "values": {
+      "via": "FLASHGUARD + bloomChain",
+      "fgSafe": 2
      }
     },
     {
@@ -6447,10 +6936,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 40657,
-    "ownGzip": 14432,
+    "own": 40660,
+    "ownGzip": 14455,
     "sharedExtra": 0,
-    "total": 40657,
+    "total": 40660,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -6458,6 +6947,10 @@
      [
       "index.html",
       40657
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -6532,10 +7025,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 124730,
-    "ownGzip": 43774,
-    "sharedExtra": 54664,
-    "total": 179394,
+    "own": 124897,
+    "ownGzip": 43921,
+    "sharedExtra": 56260,
+    "total": 181157,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -6547,6 +7040,10 @@
      [
       "index.html",
       3260
+     ],
+     [
+      "annex.json",
+      167
      ]
     ]
    },
@@ -6582,6 +7079,7 @@
      "detail.js",
      "devrows.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -6677,6 +7175,14 @@
       "exposure": {
        "expr": "uExpo"
       }
+     }
+    },
+    {
+     "module": "guard",
+     "file": "wires/main.js",
+     "line": 1672,
+     "values": {
+      "via": "bloomChain"
      }
     }
    ],
@@ -6789,10 +7295,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 59725,
-    "ownGzip": 21819,
-    "sharedExtra": 10701,
-    "total": 70426,
+    "own": 59728,
+    "ownGzip": 21842,
+    "sharedExtra": 12297,
+    "total": 72025,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -6841,6 +7347,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -6876,6 +7383,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "sorting/render.js",
+     "line": 123,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -6903,10 +7418,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 1954782,
-    "ownGzip": 1421882,
-    "sharedExtra": 22839,
-    "total": 1977621,
+    "own": 1956351,
+    "ownGzip": 1422611,
+    "sharedExtra": 24435,
+    "total": 1980786,
     "band": "recommended",
     "legacy": 0,
     "dev": 74269,
@@ -6921,7 +7436,7 @@
      ],
      [
       "main.js",
-      104786
+      104818
      ],
      [
       "choir.js",
@@ -6960,6 +7475,7 @@
      "detail.js",
      "favicon.js",
      "flare.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -7005,6 +7521,14 @@
        "expr": "v.bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "starchart/render.js",
+     "line": 3309,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -7035,10 +7559,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 7401033,
-    "ownGzip": 7306324,
+    "own": 7401036,
+    "ownGzip": 7306347,
     "sharedExtra": 903,
-    "total": 7401936,
+    "total": 7401939,
     "band": "s-tier",
     "legacy": 0,
     "dev": 0,
@@ -7124,10 +7648,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 41067,
-    "ownGzip": 16571,
-    "sharedExtra": 11072,
-    "total": 52139,
+    "own": 41070,
+    "ownGzip": 16594,
+    "sharedExtra": 12668,
+    "total": 53738,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7176,6 +7700,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -7216,6 +7741,14 @@
        "expr": "s.bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "dichroic/render.js",
+     "line": 19,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -7243,10 +7776,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 1272039,
-    "ownGzip": 1127587,
-    "sharedExtra": 6167,
-    "total": 1278206,
+    "own": 1272082,
+    "ownGzip": 1127630,
+    "sharedExtra": 8264,
+    "total": 1280346,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7291,13 +7824,16 @@
      "stim.js",
      "intro.js",
      "emblems/fruit.svg",
-     "detail.js"
+     "detail.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -7317,7 +7853,7 @@
      "module": "bokeh.js",
      "note": "computes its own depth-of-field blur",
      "file": "fruit/post.js",
-     "line": 23,
+     "line": 24,
      "code": "float coc(float z) { return clamp(uAperture * (z - uFocus) / max(z, 0.0001) * uRes.y, -uMaxR, uMaxR); }\nvoid main() {\nvec3 c0 = finiteCol(texture2D(tCol, vUv).rgb);"
     }
    ],
@@ -7328,7 +7864,16 @@
     "pbr (Fresnel, GGX)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "fruit/post.js",
+     "line": 4,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -7345,10 +7890,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 38576,
-    "ownGzip": 15918,
-    "sharedExtra": 11317,
-    "total": 49893,
+    "own": 38579,
+    "ownGzip": 15941,
+    "sharedExtra": 12913,
+    "total": 51492,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7397,6 +7942,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -7444,6 +7990,14 @@
        "expr": "s.bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "opal/render.js",
+     "line": 15,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -7471,10 +8025,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 67510,
-    "ownGzip": 24276,
-    "sharedExtra": 3216,
-    "total": 70726,
+    "own": 67553,
+    "ownGzip": 24313,
+    "sharedExtra": 5313,
+    "total": 72866,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7485,7 +8039,7 @@
      ],
      [
       "main.js",
-      19114
+      19154
      ],
      [
       "fish.js",
@@ -7518,6 +8072,7 @@
      "intro.css",
      "stim.js",
      "intro.js",
+     "flashguard-three.js",
      "detail.js"
     ],
     "modules": [
@@ -7525,6 +8080,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -7545,7 +8102,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "aquarium/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -7562,17 +8128,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 49672,
-    "ownGzip": 19037,
-    "sharedExtra": 41251,
-    "total": 90923,
+    "own": 49715,
+    "ownGzip": 19073,
+    "sharedExtra": 43348,
+    "total": 93063,
     "band": "recommended",
     "legacy": 0,
     "dev": 116573,
     "top": [
      [
       "index.html",
-      19590
+      19630
      ],
      [
       "rocket.js",
@@ -7607,6 +8173,7 @@
     "direct": [
      "air.js",
      "stim.css",
+     "flashguard-three.js",
      "flare.js",
      "grade.js",
      "stim.js",
@@ -7620,6 +8187,8 @@
      "detail.js",
      "favicon.js",
      "flare.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "grade.js",
      "intro.js",
@@ -7653,7 +8222,7 @@
     {
      "module": "grade",
      "file": "ascent/index.html",
-     "line": 200,
+     "line": 201,
      "values": {
       "tint": [
        0.002,
@@ -7668,13 +8237,21 @@
     {
      "module": "flare",
      "file": "ascent/index.html",
-     "line": 199,
+     "line": 200,
      "values": {
       "mode": "flare",
       "size": 1,
       "veil": 0.6,
       "streak": 0.55,
       "ghost": 0.35
+     }
+    },
+    {
+     "module": "guard",
+     "file": "ascent/index.html",
+     "line": 52,
+     "values": {
+      "via": "flashguard-three"
      }
     }
    ],
@@ -7694,10 +8271,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 27892,
-    "ownGzip": 10780,
+    "own": 27895,
+    "ownGzip": 10803,
     "sharedExtra": 0,
-    "total": 27892,
+    "total": 27895,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7769,10 +8346,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 55967,
-    "ownGzip": 19958,
+    "own": 55970,
+    "ownGzip": 19981,
     "sharedExtra": 0,
-    "total": 55967,
+    "total": 55970,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7780,6 +8357,10 @@
      [
       "index.html",
       55967
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -7870,17 +8451,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 79170,
-    "ownGzip": 25823,
-    "sharedExtra": 0,
-    "total": 79170,
+    "own": 79213,
+    "ownGzip": 25861,
+    "sharedExtra": 2097,
+    "total": 81310,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      79170
+      79210
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -7907,6 +8492,7 @@
     "direct": [
      "stim.css",
      "intro.css",
+     "flashguard-three.js",
      "stim.js",
      "intro.js"
     ],
@@ -7914,6 +8500,8 @@
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -7931,7 +8519,7 @@
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
      "file": "bread/index.html",
-     "line": 125,
+     "line": 126,
      "code": "const lin = (L, C, h, k = 1) => new THREE.Color(...linFit(L, C, h).map(c => c * k));\n\n/* ---------- colours ---------- */"
     }
    ],
@@ -7941,7 +8529,16 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "bread/index.html",
+     "line": 60,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -7955,17 +8552,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 96517,
-    "ownGzip": 35018,
-    "sharedExtra": 27525,
-    "total": 124042,
+    "own": 96557,
+    "ownGzip": 35035,
+    "sharedExtra": 29622,
+    "total": 126179,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      57281
+      57321
      ],
      [
       "craft.js",
@@ -8002,6 +8599,7 @@
      "sky.js",
      "stim.css",
      "intro.css",
+     "flashguard-three.js",
      "flare.js",
      "grade.js",
      "stim.js",
@@ -8014,6 +8612,8 @@
      "detail.js",
      "favicon.js",
      "flare.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "grade.js",
      "intro.js",
@@ -8040,7 +8640,7 @@
      "module": "smoke.js / fire.js",
      "note": "defines its own hg() phase",
      "file": "calaeno/index.html",
-     "line": 745,
+     "line": 746,
      "code": "float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }\nvoid main() {\n// vT: age 0 to 1 along the trail, and the place across it, -1 to 1."
     }
    ],
@@ -8066,7 +8666,7 @@
     {
      "module": "grade",
      "file": "calaeno/index.html",
-     "line": 825,
+     "line": 826,
      "values": {
       "tint": [
        0.001,
@@ -8081,7 +8681,7 @@
     {
      "module": "flare",
      "file": "calaeno/index.html",
-     "line": 815,
+     "line": 816,
      "values": {
       "mode": "flare",
       "size": 1,
@@ -8093,7 +8693,7 @@
     {
      "module": "flare",
      "file": "calaeno/index.html",
-     "line": 820,
+     "line": 821,
      "values": {
       "mode": "flare",
       "size": {
@@ -8102,6 +8702,14 @@
       "veil": 0.3,
       "streak": 0,
       "ghost": 0.12
+     }
+    },
+    {
+     "module": "guard",
+     "file": "calaeno/index.html",
+     "line": 55,
+     "values": {
+      "via": "flashguard-three"
      }
     }
    ],
@@ -8121,10 +8729,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 91748,
-    "ownGzip": 32363,
-    "sharedExtra": 3216,
-    "total": 94964,
+    "own": 91791,
+    "ownGzip": 32401,
+    "sharedExtra": 5313,
+    "total": 97104,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8139,7 +8747,7 @@
      ],
      [
       "main.js",
-      18048
+      18088
      ],
      [
       "sound.js",
@@ -8169,6 +8777,7 @@
      "intro.css",
      "stim.js",
      "intro.js",
+     "flashguard-three.js",
      "detail.js"
     ],
     "modules": [
@@ -8176,6 +8785,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -8197,7 +8808,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "calving/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -8214,10 +8834,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 651086,
-    "ownGzip": 221023,
-    "sharedExtra": 0,
-    "total": 651086,
+    "own": 651129,
+    "ownGzip": 221062,
+    "sharedExtra": 2097,
+    "total": 653226,
     "band": "recommended",
     "legacy": 0,
     "dev": 10474,
@@ -8228,7 +8848,11 @@
      ],
      [
       "index.html",
-      181104
+      181144
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -8254,6 +8878,7 @@
     "direct": [
      "stim.css",
      "intro.css",
+     "flashguard-three.js",
      "stim.js",
      "intro.js"
     ],
@@ -8261,6 +8886,8 @@
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -8278,7 +8905,7 @@
      "module": "sky.js",
      "note": "draws its own sky or stars",
      "file": "canal/index.html",
-     "line": 288,
+     "line": 289,
      "code": "vec3 k2sky(vec3 dir) {\nfloat up = max(dir.y, 0.0);\nvec3 col = mix(uHor, uZen, smoothstep(0.0, 0.55, pow(up, 0.7)));"
     }
    ],
@@ -8288,7 +8915,16 @@
     "bloomPass (three.js bloom)",
     "composer (three.js post)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "canal/index.html",
+     "line": 88,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -8302,17 +8938,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 61776,
-    "ownGzip": 21142,
-    "sharedExtra": 0,
-    "total": 61776,
+    "own": 61819,
+    "ownGzip": 21181,
+    "sharedExtra": 2097,
+    "total": 63916,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "scene.js",
-      25554
+      25594
      ],
      [
       "main.js",
@@ -8348,12 +8984,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -8371,7 +9010,7 @@
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
      "file": "chemgarden/scene.js",
-     "line": 15,
+     "line": 16,
      "code": "const lin = (L, C, h) => new THREE.Vector3(...linFit(L, C, h));\n\n// Salt colours, in SALTS order: wall, dense rim, fresh gel, crystal."
     }
    ],
@@ -8383,7 +9022,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "chemgarden/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -8397,10 +9045,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 60929,
-    "ownGzip": 21441,
+    "own": 60932,
+    "ownGzip": 21464,
     "sharedExtra": 0,
-    "total": 60929,
+    "total": 60932,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8408,6 +9056,10 @@
      [
       "index.html",
       60929
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -8489,10 +9141,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 52247,
-    "ownGzip": 19333,
+    "own": 52250,
+    "ownGzip": 19356,
     "sharedExtra": 3216,
-    "total": 55463,
+    "total": 55466,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8589,17 +9241,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 94014,
-    "ownGzip": 30377,
-    "sharedExtra": 0,
-    "total": 94014,
+    "own": 94057,
+    "ownGzip": 30417,
+    "sharedExtra": 2097,
+    "total": 96154,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      94014
+      94054
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -8624,6 +9280,7 @@
     "direct": [
      "stim.css",
      "intro.css",
+     "flashguard-three.js",
      "stim.js",
      "intro.js"
     ],
@@ -8631,6 +9288,8 @@
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -8648,14 +9307,14 @@
      "module": "water.js",
      "note": "copies a swell or Gerstner wave",
      "file": "meteor/index.html",
-     "line": 470,
+     "line": 471,
      "code": "/* ---------- sea: Gerstner waves over the baked bed ---------- */\n// Four waves roll in toward the beach: dir xz, wavelength, height.\nconst WAVES = [[0.2, 1, 34, 0.28], [-0.55, 1, 21, 0.12], [0.85, 0.6, 11, 0.05], [-0.9, 0.45, 6.5, 0.03]];"
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
      "file": "meteor/index.html",
-     "line": 233,
+     "line": 234,
      "code": "vec3 k2sky(vec3 dir) {\nvec3 col = duskGlow(dir);\ncol += vec3(0.85, 0.9, 1.0) * k2stars(dir) * 2.5 * uStars * (1.0 - uGlare) * smoothstep(0.03, 0.25, dir.y);"
     }
    ],
@@ -8668,7 +9327,16 @@
     "bicubic bloom (B-spline upsample)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "meteor/index.html",
+     "line": 58,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -8682,10 +9350,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 45475,
-    "ownGzip": 16117,
+    "own": 45478,
+    "ownGzip": 16140,
     "sharedExtra": 0,
-    "total": 45475,
+    "total": 45478,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8693,6 +9361,10 @@
      [
       "index.html",
       45475
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -8833,10 +9505,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 54009,
-    "ownGzip": 18784,
+    "own": 54012,
+    "ownGzip": 18807,
     "sharedExtra": 9367,
-    "total": 63376,
+    "total": 63379,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8844,6 +9516,10 @@
      [
       "index.html",
       54009
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -8929,17 +9605,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 54354,
-    "ownGzip": 19247,
-    "sharedExtra": 0,
-    "total": 54354,
+    "own": 54409,
+    "ownGzip": 19294,
+    "sharedExtra": 2097,
+    "total": 56506,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      54354
+      54406
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -8961,12 +9641,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
+     "flashguard-three.js",
      "intro.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -9002,7 +9685,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "dandelion/index.html",
+     "line": 1117,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -9016,17 +9708,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 34828,
-    "ownGzip": 12856,
-    "sharedExtra": 552,
-    "total": 35380,
+    "own": 34967,
+    "ownGzip": 12948,
+    "sharedExtra": 1570,
+    "total": 36537,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      34828
+      34964
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -9047,12 +9743,14 @@
      "stim.js",
      "intro.js",
      "gl.js",
-     "emblems/deepvent.svg"
+     "emblems/deepvent.svg",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -9072,7 +9770,7 @@
      "module": "smoke.js / fire.js",
      "note": "copies a Henyey-Greenstein or powder term",
      "file": "deepvent/index.html",
-     "line": 278,
+     "line": 279,
      "code": "// Henyey-Greenstein: smoke scatters forward, so a light behind it rims the billows.\nfloat g = 0.45, c = dot(ln, rd);\nfloat ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);"
     }
    ],
@@ -9082,7 +9780,17 @@
     "voices.js (synth voices)",
     "sdf.js (shape helpers)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "deepvent/index.html",
+     "line": 63,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 2
+     }
+    }
+   ],
    "calls": {
     "gl.js": [
      "TRI_VS",
@@ -9106,10 +9814,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 46115,
-    "ownGzip": 18012,
-    "sharedExtra": 13048,
-    "total": 59163,
+    "own": 46118,
+    "ownGzip": 18035,
+    "sharedExtra": 14644,
+    "total": 60762,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9159,6 +9867,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -9193,6 +9902,14 @@
       "levels": {
        "expr": "s.bloomLevels"
       }
+     }
+    },
+    {
+     "module": "guard",
+     "file": "eclipse/render.js",
+     "line": 16,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -9235,10 +9952,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 42412,
-    "ownGzip": 16695,
-    "sharedExtra": 10701,
-    "total": 53113,
+    "own": 42415,
+    "ownGzip": 16718,
+    "sharedExtra": 12297,
+    "total": 54712,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9286,6 +10003,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -9323,6 +10041,14 @@
        "expr": "s.bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "desirepaths/render.js",
+     "line": 20,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -9351,10 +10077,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 33856,
-    "ownGzip": 13293,
-    "sharedExtra": 10701,
-    "total": 44557,
+    "own": 33859,
+    "ownGzip": 13316,
+    "sharedExtra": 12297,
+    "total": 46156,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9403,6 +10129,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -9441,6 +10168,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "doubleslit/plate.js",
+     "line": 131,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -9468,17 +10203,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 62789,
-    "ownGzip": 21692,
-    "sharedExtra": 0,
-    "total": 62789,
+    "own": 62832,
+    "ownGzip": 21736,
+    "sharedExtra": 2097,
+    "total": 64929,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "scene.js",
-      30635
+      30675
      ],
      [
       "strap.js",
@@ -9516,12 +10251,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -9541,7 +10279,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "hookloop/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -9555,10 +10302,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 40331,
-    "ownGzip": 15370,
-    "sharedExtra": 10701,
-    "total": 51032,
+    "own": 40334,
+    "ownGzip": 15393,
+    "sharedExtra": 12297,
+    "total": 52631,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9607,6 +10354,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -9645,6 +10393,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "epicycles/render.js",
+     "line": 106,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -9672,10 +10428,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 50489,
-    "ownGzip": 19153,
-    "sharedExtra": 14505,
-    "total": 64994,
+    "own": 50492,
+    "ownGzip": 19176,
+    "sharedExtra": 16101,
+    "total": 66593,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9725,6 +10481,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -9772,6 +10529,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "eventhorizon/scene.js",
+     "line": 303,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -9805,7 +10570,7 @@
     "total": 558856,
     "band": "recommended",
     "legacy": 0,
-    "dev": 11883005,
+    "dev": 11883094,
     "top": [
      [
       "data/lidar.json",
@@ -9936,10 +10701,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 57763,
-    "ownGzip": 20116,
-    "sharedExtra": 16852,
-    "total": 74615,
+    "own": 57766,
+    "ownGzip": 20139,
+    "sharedExtra": 18448,
+    "total": 76214,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9947,6 +10712,10 @@
      [
       "index.html",
       57763
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -9977,6 +10746,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -10041,6 +10811,14 @@
        "expr": "uExpo"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "fireflies/index.html",
+     "line": 525,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -10059,17 +10837,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 48693,
-    "ownGzip": 17155,
-    "sharedExtra": 0,
-    "total": 48693,
+    "own": 48772,
+    "ownGzip": 17270,
+    "sharedExtra": 1018,
+    "total": 49790,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      48693
+      48769
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -10091,12 +10873,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -10114,14 +10898,14 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "flametest/index.html",
-     "line": 468,
+     "line": 470,
      "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
     },
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
      "file": "flametest/index.html",
-     "line": 430,
+     "line": 432,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     }
    ],
@@ -10130,7 +10914,17 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "flametest/index.html",
+     "line": 58,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -10146,8 +10940,8 @@
    "size": {
     "own": 68022,
     "ownGzip": 50148,
-    "sharedExtra": 107690,
-    "total": 175712,
+    "sharedExtra": 109286,
+    "total": 177308,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10208,6 +11002,7 @@
      "environment.js",
      "favicon.js",
      "flare.js",
+     "flashguard.js",
      "gl.js",
      "glassrain.js",
      "glow.js",
@@ -10289,17 +11084,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 117405,
-    "ownGzip": 41424,
-    "sharedExtra": 3216,
-    "total": 120621,
+    "own": 117448,
+    "ownGzip": 41464,
+    "sharedExtra": 5313,
+    "total": 122761,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "main.js",
-      36693
+      36733
      ],
      [
       "smithy.js",
@@ -10336,6 +11131,7 @@
      "intro.css",
      "stim.js",
      "intro.js",
+     "flashguard-three.js",
      "detail.js"
     ],
     "modules": [
@@ -10343,6 +11139,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -10366,7 +11164,16 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "forge/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -10383,17 +11190,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56285,
-    "ownGzip": 19847,
-    "sharedExtra": 0,
-    "total": 56285,
+    "own": 56422,
+    "ownGzip": 19936,
+    "sharedExtra": 1018,
+    "total": 57440,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      56285
+      56419
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -10411,12 +11222,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
+     "flashguard.js",
      "intro.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -10434,35 +11247,35 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "frost/index.html",
-     "line": 666,
+     "line": 669,
      "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
      "file": "frost/index.html",
-     "line": 1108,
+     "line": 1111,
      "code": "const p = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (w * h)));\nconst cw = Math.round(w * p), ch = Math.round(h * p);\nif (w !== W || h !== H) {"
     },
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "frost/index.html",
-     "line": 1156,
+     "line": 1159,
      "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\n// Any touch of the glass keeps the frost growing for a while."
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
      "file": "frost/index.html",
-     "line": 67,
+     "line": 68,
      "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     },
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
      "file": "frost/index.html",
-     "line": 576,
+     "line": 579,
      "code": "vec3 knee(vec3 c) { return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) * 5.0)), step(0.8, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
     }
    ],
@@ -10470,7 +11283,17 @@
     "noise.js (GLSL noise)",
     "voices.js (synth voices)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "frost/index.html",
+     "line": 55,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -10484,10 +11307,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 197430,
-    "ownGzip": 71268,
-    "sharedExtra": 40003,
-    "total": 237433,
+    "own": 197433,
+    "ownGzip": 71291,
+    "sharedExtra": 41599,
+    "total": 239032,
     "band": "recommended",
     "legacy": 0,
     "dev": 19755,
@@ -10548,6 +11371,7 @@
      "clouds.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glassrain.js",
      "glow.js",
@@ -10620,6 +11444,14 @@
      }
     },
     {
+     "module": "guard",
+     "file": "gasgiant/main.js",
+     "line": 345,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
      "module": "grade",
      "file": "gasgiant/post.js",
      "line": 39,
@@ -10684,10 +11516,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 67235,
-    "ownGzip": 23953,
-    "sharedExtra": 0,
-    "total": 67235,
+    "own": 67278,
+    "ownGzip": 23999,
+    "sharedExtra": 2097,
+    "total": 69375,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10698,7 +11530,7 @@
      ],
      [
       "scene.js",
-      20471
+      20511
      ],
      [
       "main.js",
@@ -10734,12 +11566,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -10761,7 +11596,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "geoboard/scene.js",
+     "line": 9,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -10775,17 +11619,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 34954,
-    "ownGzip": 12277,
-    "sharedExtra": 0,
-    "total": 34954,
+    "own": 35083,
+    "ownGzip": 12360,
+    "sharedExtra": 1018,
+    "total": 36101,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      34954
+      35080
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -10805,12 +11653,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -10828,7 +11678,7 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "glow/index.html",
-     "line": 214,
+     "line": 215,
      "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
@@ -10836,7 +11686,17 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "glow/index.html",
+     "line": 106,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -10850,10 +11710,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 41913,
-    "ownGzip": 16371,
-    "sharedExtra": 10701,
-    "total": 52614,
+    "own": 41916,
+    "ownGzip": 16394,
+    "sharedExtra": 12297,
+    "total": 54213,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10902,6 +11762,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -10949,6 +11810,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "tide/scene.js",
+     "line": 326,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -10976,10 +11845,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 60298,
-    "ownGzip": 22403,
-    "sharedExtra": 13048,
-    "total": 73346,
+    "own": 60301,
+    "ownGzip": 22426,
+    "sharedExtra": 14644,
+    "total": 74945,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11029,6 +11898,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -11059,6 +11929,14 @@
       "levels": {
        "expr": "s.bloomLevels"
       }
+     }
+    },
+    {
+     "module": "guard",
+     "file": "glowworm/render.js",
+     "line": 20,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -11099,17 +11977,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 45936,
-    "ownGzip": 16985,
-    "sharedExtra": 3216,
-    "total": 49152,
+    "own": 45979,
+    "ownGzip": 17022,
+    "sharedExtra": 5313,
+    "total": 51292,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "main.js",
-      14428
+      14468
      ],
      [
       "scene.js",
@@ -11147,6 +12025,7 @@
      "intro.css",
      "stim.js",
      "intro.js",
+     "flashguard-three.js",
      "detail.js"
     ],
     "modules": [
@@ -11154,6 +12033,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -11174,7 +12055,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "greenwave/main.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -11191,10 +12081,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 71530,
-    "ownGzip": 25997,
-    "sharedExtra": 17270,
-    "total": 88800,
+    "own": 71533,
+    "ownGzip": 26020,
+    "sharedExtra": 18866,
+    "total": 90399,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11245,6 +12135,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -11303,6 +12194,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "cloudbottle/scene.js",
+     "line": 432,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -11330,10 +12229,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 75242,
-    "ownGzip": 25772,
-    "sharedExtra": 16852,
-    "total": 92094,
+    "own": 75245,
+    "ownGzip": 25795,
+    "sharedExtra": 18448,
+    "total": 93693,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11341,6 +12240,10 @@
      [
       "index.html",
       75242
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -11371,6 +12274,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -11427,6 +12331,14 @@
        "expr": "uExp"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "honey/index.html",
+     "line": 1263,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -11454,10 +12366,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 65573,
-    "ownGzip": 23836,
-    "sharedExtra": 3216,
-    "total": 68789,
+    "own": 65616,
+    "ownGzip": 23875,
+    "sharedExtra": 5313,
+    "total": 70929,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11468,7 +12380,7 @@
      ],
      [
       "main.js",
-      16703
+      16743
      ],
      [
       "sim.js",
@@ -11502,6 +12414,7 @@
      "intro.css",
      "stim.js",
      "intro.js",
+     "flashguard-three.js",
      "detail.js"
     ],
     "modules": [
@@ -11509,6 +12422,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -11528,7 +12443,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "humpyard/main.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -11545,10 +12469,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 63225,
-    "ownGzip": 23980,
-    "sharedExtra": 30245,
-    "total": 93470,
+    "own": 63228,
+    "ownGzip": 24003,
+    "sharedExtra": 31841,
+    "total": 95069,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11603,6 +12527,7 @@
      "clouds.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glassrain.js",
      "glow.js",
@@ -11671,6 +12596,14 @@
      }
     },
     {
+     "module": "guard",
+     "file": "hurricane/scene.js",
+     "line": 536,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
      "module": "output",
      "file": "hurricane/scene.js",
      "line": 0,
@@ -11709,10 +12642,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 643109,
-    "ownGzip": 581249,
-    "sharedExtra": 3216,
-    "total": 646325,
+    "own": 643152,
+    "ownGzip": 581288,
+    "sharedExtra": 5313,
+    "total": 648465,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11723,7 +12656,7 @@
      ],
      [
       "main.js",
-      24574
+      24614
      ],
      [
       "plume.js",
@@ -11758,6 +12691,7 @@
      "intro.css",
      "stim.js",
      "intro.js",
+     "flashguard-three.js",
      "detail.js"
     ],
     "modules": [
@@ -11765,6 +12699,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -11797,7 +12733,16 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "icebreach/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -11814,17 +12759,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 55215,
-    "ownGzip": 19092,
-    "sharedExtra": 0,
-    "total": 55215,
+    "own": 55258,
+    "ownGzip": 19129,
+    "sharedExtra": 2097,
+    "total": 57355,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      55215
+      55255
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -11851,12 +12800,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -11879,7 +12831,16 @@
     "bicubic bloom (B-spline upsample)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "ice/index.html",
+     "line": 60,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -11893,10 +12854,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 64991,
-    "ownGzip": 24302,
-    "sharedExtra": 10701,
-    "total": 75692,
+    "own": 64994,
+    "ownGzip": 24325,
+    "sharedExtra": 12297,
+    "total": 77291,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11945,6 +12906,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -11984,6 +12946,14 @@
        "expr": "o.bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "interchange/render.js",
+     "line": 155,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -12011,17 +12981,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 70905,
-    "ownGzip": 24159,
-    "sharedExtra": 0,
-    "total": 70905,
+    "own": 70948,
+    "ownGzip": 24202,
+    "sharedExtra": 2097,
+    "total": 73045,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "scene.js",
-      33157
+      33197
      ],
      [
       "sim.js",
@@ -12059,12 +13029,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -12085,7 +13058,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "jellyfish/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -12099,10 +13081,10 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 935027,
-    "ownGzip": 729860,
+    "own": 935030,
+    "ownGzip": 729883,
     "sharedExtra": 19557,
-    "total": 954584,
+    "total": 954587,
     "band": "recommended",
     "legacy": 0,
     "dev": 2644,
@@ -12240,10 +13222,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 30136,
-    "ownGzip": 10514,
+    "own": 30139,
+    "ownGzip": 10537,
     "sharedExtra": 3216,
-    "total": 33352,
+    "total": 33355,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12251,6 +13233,10 @@
      [
       "index.html",
       30136
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -12308,10 +13294,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 49247,
-    "ownGzip": 17771,
-    "sharedExtra": 100081,
-    "total": 149328,
+    "own": 49250,
+    "ownGzip": 17794,
+    "sharedExtra": 101677,
+    "total": 150927,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12323,6 +13309,10 @@
      [
       "index.html",
       3289
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -12363,6 +13353,7 @@
      "environment.js",
      "favicon.js",
      "flare.js",
+     "flashguard.js",
      "gl.js",
      "glassrain.js",
      "glow.js",
@@ -12453,10 +13444,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 71635,
-    "ownGzip": 26883,
-    "sharedExtra": 15813,
-    "total": 87448,
+    "own": 71638,
+    "ownGzip": 26906,
+    "sharedExtra": 17409,
+    "total": 89047,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12506,6 +13497,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -12539,6 +13531,14 @@
       "levels": {
        "expr": "s.bloomLevels"
       }
+     }
+    },
+    {
+     "module": "guard",
+     "file": "lavacoast/render.js",
+     "line": 104,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -12593,10 +13593,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 46382,
-    "ownGzip": 18196,
-    "sharedExtra": 10701,
-    "total": 57083,
+    "own": 46385,
+    "ownGzip": 18219,
+    "sharedExtra": 12297,
+    "total": 58682,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12644,6 +13644,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -12682,6 +13683,14 @@
        "expr": "s.bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "leafshadows/render.js",
+     "line": 22,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -12710,10 +13719,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 48992,
-    "ownGzip": 18403,
-    "sharedExtra": 14505,
-    "total": 63497,
+    "own": 48995,
+    "ownGzip": 18426,
+    "sharedExtra": 16101,
+    "total": 65096,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12763,6 +13772,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -12804,6 +13814,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "milkcrown/scene.js",
+     "line": 350,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -12831,10 +13849,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 60195,
-    "ownGzip": 21514,
+    "own": 60198,
+    "ownGzip": 21537,
     "sharedExtra": 0,
-    "total": 60195,
+    "total": 60198,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12842,6 +13860,10 @@
      [
       "index.html",
       60195
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -12940,10 +13962,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 46505,
-    "ownGzip": 15114,
+    "own": 46508,
+    "ownGzip": 15137,
     "sharedExtra": 0,
-    "total": 46505,
+    "total": 46508,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12951,6 +13973,10 @@
      [
       "index.html",
       46505
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -13023,10 +14049,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 177247,
-    "ownGzip": 58224,
-    "sharedExtra": 0,
-    "total": 177247,
+    "own": 177290,
+    "ownGzip": 58265,
+    "sharedExtra": 2097,
+    "total": 179387,
     "band": "recommended",
     "legacy": 0,
     "dev": 1481974,
@@ -13041,7 +14067,7 @@
      ],
      [
       "index.html",
-      23289
+      23329
      ],
      [
       "train.js",
@@ -13070,6 +14096,7 @@
     "direct": [
      "stim.css",
      "intro.css",
+     "flashguard-three.js",
      "stim.js",
      "intro.js"
     ],
@@ -13077,6 +14104,8 @@
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -13112,7 +14141,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "viaduct/index.html",
+     "line": 94,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -13126,10 +14164,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 74594,
-    "ownGzip": 25363,
+    "own": 74597,
+    "ownGzip": 25386,
     "sharedExtra": 0,
-    "total": 74594,
+    "total": 74597,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13137,6 +14175,10 @@
      [
       "index.html",
       74594
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -13228,17 +14270,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 64508,
-    "ownGzip": 22683,
-    "sharedExtra": 0,
-    "total": 64508,
+    "own": 64551,
+    "ownGzip": 22728,
+    "sharedExtra": 2097,
+    "total": 66648,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "scene.js",
-      25143
+      25183
      ],
      [
       "pod.js",
@@ -13274,12 +14316,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -13300,7 +14345,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "peapod/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -13314,17 +14368,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 184436,
-    "ownGzip": 60757,
-    "sharedExtra": 0,
-    "total": 184436,
+    "own": 184476,
+    "ownGzip": 60771,
+    "sharedExtra": 2097,
+    "total": 186573,
     "band": "recommended",
     "legacy": 0,
     "dev": 18097,
     "top": [
      [
       "index.html",
-      111779
+      111819
      ],
      [
       "machines.js",
@@ -13362,12 +14416,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -13390,7 +14447,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "phaeton/index.html",
+     "line": 62,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -13404,17 +14470,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 65593,
-    "ownGzip": 23197,
-    "sharedExtra": 2765,
-    "total": 68358,
+    "own": 65636,
+    "ownGzip": 23241,
+    "sharedExtra": 4862,
+    "total": 70498,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "scene.js",
-      28693
+      28733
      ],
      [
       "steam.js",
@@ -13454,12 +14520,15 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "smoke.js"
+     "smoke.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -13484,6 +14553,14 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [
+    {
+     "module": "guard",
+     "file": "pickle/scene.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
     {
      "module": "smoke",
      "file": "pickle/steam.js",
@@ -13512,10 +14589,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 36368,
-    "ownGzip": 14815,
-    "sharedExtra": 10701,
-    "total": 47069,
+    "own": 36371,
+    "ownGzip": 14838,
+    "sharedExtra": 12297,
+    "total": 48668,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13564,6 +14641,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -13601,6 +14679,14 @@
        "expr": "o.bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "piwalk/render.js",
+     "line": 90,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -13628,10 +14714,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 60365,
-    "ownGzip": 20599,
-    "sharedExtra": 16852,
-    "total": 77217,
+    "own": 60368,
+    "ownGzip": 20622,
+    "sharedExtra": 18448,
+    "total": 78816,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13639,6 +14725,10 @@
      [
       "index.html",
       60365
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -13668,6 +14758,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -13717,6 +14808,14 @@
        "expr": "uExposure"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "purr/index.html",
+     "line": 602,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -13735,10 +14834,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 48454,
-    "ownGzip": 17673,
+    "own": 48457,
+    "ownGzip": 17696,
     "sharedExtra": 0,
-    "total": 48454,
+    "total": 48457,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13830,17 +14929,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 35451,
-    "ownGzip": 13058,
-    "sharedExtra": 0,
-    "total": 35451,
+    "own": 35604,
+    "ownGzip": 13168,
+    "sharedExtra": 1018,
+    "total": 36622,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      35451
+      35601
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -13862,12 +14965,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -13885,21 +14990,21 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "rubens/index.html",
-     "line": 331,
+     "line": 335,
      "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
      "file": "rubens/index.html",
-     "line": 231,
+     "line": 235,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n"
     },
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
      "file": "rubens/index.html",
-     "line": 232,
+     "line": 236,
      "code": "vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\n\n// Steel lit from above by the flames: diffuse, a sharp top glint and a sheen."
     }
    ],
@@ -13907,7 +15012,17 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "rubens/index.html",
+     "line": 57,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -13921,10 +15036,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 94928,
-    "ownGzip": 29843,
+    "own": 94931,
+    "ownGzip": 29866,
     "sharedExtra": 24378,
-    "total": 119306,
+    "total": 119309,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13936,6 +15051,10 @@
      [
       "index.html",
       2298
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -14009,17 +15128,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 33514,
-    "ownGzip": 12622,
-    "sharedExtra": 0,
-    "total": 33514,
+    "own": 33643,
+    "ownGzip": 12704,
+    "sharedExtra": 1018,
+    "total": 34661,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      33514
+      33640
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -14039,12 +15162,14 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -14062,7 +15187,7 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "sequin/index.html",
-     "line": 158,
+     "line": 159,
      "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
@@ -14070,7 +15195,17 @@
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "sequin/index.html",
+     "line": 100,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -14084,17 +15219,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 138913,
-    "ownGzip": 51270,
-    "sharedExtra": 38327,
-    "total": 177240,
+    "own": 138956,
+    "ownGzip": 51308,
+    "sharedExtra": 40424,
+    "total": 179380,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "main.js",
-      31537
+      31577
      ],
      [
       "canal.js",
@@ -14137,6 +15272,7 @@
      "sky.js",
      "flare.js",
      "grade.js",
+     "flashguard-three.js",
      "detail.js"
     ],
     "modules": [
@@ -14145,6 +15281,8 @@
      "detail.js",
      "favicon.js",
      "flare.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "grade.js",
      "intro.js",
@@ -14166,7 +15304,7 @@
      "module": "daytime.js",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "shiplaunch/main.js",
-     "line": 37,
+     "line": 38,
      "code": "const PAL = skyAt(17.3);\n\n/* ---------- state ---------- */"
     }
    ],
@@ -14186,7 +15324,7 @@
     {
      "module": "grade",
      "file": "shiplaunch/main.js",
-     "line": 228,
+     "line": 229,
      "values": {
       "via": "gradePass",
       "tint": {
@@ -14203,7 +15341,7 @@
     {
      "module": "sky",
      "file": "shiplaunch/main.js",
-     "line": 37,
+     "line": 38,
      "values": {
       "skHour": 17.3
      }
@@ -14211,7 +15349,7 @@
     {
      "module": "sky",
      "file": "shiplaunch/main.js",
-     "line": 86,
+     "line": 87,
      "values": {
       "skCover": 0.32
      }
@@ -14219,7 +15357,7 @@
     {
      "module": "flare",
      "file": "shiplaunch/main.js",
-     "line": 476,
+     "line": 477,
      "values": {
       "mode": "buoy",
       "via": "FLARE_BUOY.sun",
@@ -14227,6 +15365,14 @@
       "streak": 0.4,
       "ghost": 0.3,
       "size": 2.5
+     }
+    },
+    {
+     "module": "guard",
+     "file": "shiplaunch/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
      }
     },
     {
@@ -14260,10 +15406,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 53590,
-    "ownGzip": 20032,
-    "sharedExtra": 25584,
-    "total": 79174,
+    "own": 53593,
+    "ownGzip": 20055,
+    "sharedExtra": 27180,
+    "total": 80773,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14315,6 +15461,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -14338,6 +15485,13 @@
      "file": "spillway/shaders.js",
      "line": 251,
      "code": "vec3 skyAt(vec3 d) {\nreturn skDusk(d, uSun, uSkyCol, uSkyCol * vec3(1.25, 1.12, 0.95), vec3(1.0, 0.78, 0.55), uSkyCol * vec3(1.05, 1.08, 1.1));\n}"
+    },
+    {
+     "module": "flashguard.js",
+     "note": "scrubs NaN or Inf in its own code",
+     "file": "spillway/shaders.js",
+     "line": 309,
+     "code": "if (any(isnan(cDry)) || any(isnan(cWet))) { cDry = cWet = vec3(0.0); }\no0 = vec4(cDry, t);\no1 = vec4(cWet, mat);"
     }
    ],
    "gaps": [
@@ -14355,6 +15509,14 @@
       "levels": {
        "expr": "D.rung >= 2 ? 3 : 5"
       }
+     }
+    },
+    {
+     "module": "guard",
+     "file": "spillway/main.js",
+     "line": 164,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -14418,10 +15580,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 40827,
-    "ownGzip": 15316,
+    "own": 40830,
+    "ownGzip": 15339,
     "sharedExtra": 0,
-    "total": 40827,
+    "total": 40830,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14429,6 +15591,10 @@
      [
       "index.html",
       40827
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -14501,10 +15667,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 28999,
-    "ownGzip": 10856,
+    "own": 29002,
+    "ownGzip": 10879,
     "sharedExtra": 0,
-    "total": 28999,
+    "total": 29002,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14512,6 +15678,10 @@
      [
       "index.html",
       28999
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -14568,10 +15738,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 146288,
-    "ownGzip": 49783,
-    "sharedExtra": 13466,
-    "total": 159754,
+    "own": 146291,
+    "ownGzip": 49806,
+    "sharedExtra": 15062,
+    "total": 161353,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14620,6 +15790,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -14652,6 +15823,14 @@
       "levels": {
        "expr": "s.bloomLevels"
       }
+     }
+    },
+    {
+     "module": "guard",
+     "file": "steelline/render.js",
+     "line": 21,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -14695,17 +15874,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 103334,
-    "ownGzip": 37282,
-    "sharedExtra": 3216,
-    "total": 106550,
+    "own": 103377,
+    "ownGzip": 37321,
+    "sharedExtra": 5313,
+    "total": 108690,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "main.js",
-      23981
+      24021
      ],
      [
       "fume.js",
@@ -14743,6 +15922,7 @@
      "intro.css",
      "stim.js",
      "intro.js",
+     "flashguard-three.js",
      "detail.js"
     ],
     "modules": [
@@ -14750,6 +15930,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -14772,7 +15954,16 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "steelworks/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -14789,10 +15980,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 74249,
-    "ownGzip": 26369,
-    "sharedExtra": 14505,
-    "total": 88754,
+    "own": 74252,
+    "ownGzip": 26392,
+    "sharedExtra": 16101,
+    "total": 90353,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14842,6 +16033,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -14884,6 +16076,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "stirbar/scene.js",
+     "line": 702,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -14911,10 +16111,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 34696,
-    "ownGzip": 12853,
+    "own": 34699,
+    "ownGzip": 12876,
     "sharedExtra": 0,
-    "total": 34696,
+    "total": 34699,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14922,6 +16122,10 @@
      [
       "index.html",
       34696
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -14992,10 +16196,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 34055,
-    "ownGzip": 13134,
-    "sharedExtra": 11289,
-    "total": 45344,
+    "own": 34058,
+    "ownGzip": 13157,
+    "sharedExtra": 12885,
+    "total": 46943,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15011,6 +16215,10 @@
      [
       "index.html",
       2738
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -15039,6 +16247,7 @@
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -15066,6 +16275,14 @@
      "values": {
       "threshold": 1,
       "cap": 8
+     }
+    },
+    {
+     "module": "guard",
+     "file": "moire/main.js",
+     "line": 97,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -15106,10 +16323,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 186905,
-    "ownGzip": 61479,
-    "sharedExtra": 0,
-    "total": 186905,
+    "own": 186948,
+    "ownGzip": 61523,
+    "sharedExtra": 2097,
+    "total": 189045,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15120,7 +16337,7 @@
      ],
      [
       "scene.js",
-      41396
+      41436
      ],
      [
       "fire.js",
@@ -15157,12 +16374,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -15185,7 +16405,16 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "tablecloth/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -15199,21 +16428,25 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 257299,
-    "ownGzip": 166940,
-    "sharedExtra": 34616,
-    "total": 291915,
+    "own": 257342,
+    "ownGzip": 166979,
+    "sharedExtra": 36713,
+    "total": 294055,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      135859
+      135899
      ],
      [
       "thrust.mp3",
       121440
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -15242,6 +16475,7 @@
      "intro.js",
      "flare.js",
      "emblems/launch.svg",
+     "flashguard-three.js",
      "rocket.js"
     ],
     "modules": [
@@ -15249,6 +16483,8 @@
      "annex.js",
      "favicon.js",
      "flare.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -15269,14 +16505,14 @@
      "module": "sky.js",
      "note": "draws its own sky or stars",
      "file": "launch/index.html",
-     "line": 310,
+     "line": 311,
      "code": "vec3 k2sky(vec3 dir) {\nfloat t = uDawn, up = max(dir.y, 0.0);\nvec2 sh = normalize(uSun.xz), dh = normalize(dir.xz + vec2(1e-5));"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "defines its own hg() phase",
      "file": "launch/index.html",
-     "line": 1294,
+     "line": 1295,
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\nvec3 sD, sS, sU; float sL;\n// The smoke's density at P. g: share along, radius, age, radial place."
     }
    ],
@@ -15291,7 +16527,16 @@
     "dispose kit (three.js leave)",
     "sample loader (sound files)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "launch/index.html",
+     "line": 103,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -15305,10 +16550,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 90394,
-    "ownGzip": 30490,
-    "sharedExtra": 100081,
-    "total": 190475,
+    "own": 90397,
+    "ownGzip": 30513,
+    "sharedExtra": 101677,
+    "total": 192074,
     "band": "recommended",
     "legacy": 0,
     "dev": 29035,
@@ -15324,6 +16569,10 @@
      [
       "index.html",
       3363
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -15368,6 +16617,7 @@
      "environment.js",
      "favicon.js",
      "flare.js",
+     "flashguard.js",
      "gl.js",
      "glassrain.js",
      "glow.js",
@@ -15413,10 +16663,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56260,
-    "ownGzip": 19958,
+    "own": 56263,
+    "ownGzip": 19981,
     "sharedExtra": 3523,
-    "total": 59783,
+    "total": 59786,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15424,6 +16674,10 @@
      [
       "index.html",
       56260
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -15494,10 +16748,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 54298,
-    "ownGzip": 20327,
-    "sharedExtra": 10701,
-    "total": 64999,
+    "own": 54301,
+    "ownGzip": 20350,
+    "sharedExtra": 12297,
+    "total": 66598,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15546,6 +16800,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -15586,6 +16841,14 @@
        "expr": "o.bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "traffic/render.js",
+     "line": 292,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -15613,10 +16876,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 54016,
-    "ownGzip": 19419,
+    "own": 54019,
+    "ownGzip": 19442,
     "sharedExtra": 3216,
-    "total": 57232,
+    "total": 57235,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15624,6 +16887,10 @@
      [
       "index.html",
       54016
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -15701,17 +16968,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 106239,
-    "ownGzip": 39274,
-    "sharedExtra": 3216,
-    "total": 109455,
+    "own": 106282,
+    "ownGzip": 39312,
+    "sharedExtra": 5313,
+    "total": 111595,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "main.js",
-      18780
+      18820
      ],
      [
       "plume.js",
@@ -15748,6 +17015,7 @@
      "intro.css",
      "stim.js",
      "intro.js",
+     "flashguard-three.js",
      "detail.js"
     ],
     "modules": [
@@ -15755,6 +17023,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -15778,7 +17048,16 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "volcano/main.js",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": [],
     "detail.js": [
@@ -15795,10 +17074,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 4092272,
-    "ownGzip": 4027149,
-    "sharedExtra": 7020,
-    "total": 4099292,
+    "own": 4092315,
+    "ownGzip": 4027188,
+    "sharedExtra": 9117,
+    "total": 4101432,
     "band": "comfortable",
     "legacy": 28206,
     "dev": 255305,
@@ -15841,6 +17120,7 @@
     "direct": [
      "stim.css",
      "intro.css",
+     "flashguard-three.js",
      "grade.js",
      "detail.js",
      "stim.js",
@@ -15851,6 +17131,8 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "grade.js",
      "intro.js",
@@ -15890,9 +17172,17 @@
     {
      "module": "grade",
      "file": "washline/index.html",
-     "line": 146,
+     "line": 147,
      "values": {
       "via": "gradePass"
+     }
+    },
+    {
+     "module": "guard",
+     "file": "washline/index.html",
+     "line": 72,
+     "values": {
+      "via": "flashguard-three"
      }
     }
    ],
@@ -15912,10 +17202,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 54722,
-    "ownGzip": 20282,
-    "sharedExtra": 10701,
-    "total": 65423,
+    "own": 54725,
+    "ownGzip": 20305,
+    "sharedExtra": 12297,
+    "total": 67022,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15963,6 +17253,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -16001,6 +17292,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "waterwheel/render.js",
+     "line": 26,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -16028,17 +17327,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 41649,
-    "ownGzip": 15383,
-    "sharedExtra": 0,
-    "total": 41649,
+    "own": 41692,
+    "ownGzip": 15426,
+    "sharedExtra": 2097,
+    "total": 43789,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "scene.js",
-      16239
+      16279
      ],
      [
       "main.js",
@@ -16077,12 +17376,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -16103,7 +17405,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "wavemachine/scene.js",
+     "line": 8,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -16191,7 +17502,15 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "flashguard.js",
+     "note": "scrubs NaN or Inf in its own code",
+     "file": "beer/room.js",
+     "line": 10,
+     "code": "vec3 safe(vec3 c) { return (any(isnan(c)) || any(isinf(c))) ? vec3(0.0) : c; }\nfloat h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat vn(vec3 x) {"
+    }
+   ],
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
@@ -16255,10 +17574,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 9185938,
-    "ownGzip": 8944100,
+    "own": 9186094,
+    "ownGzip": 8944215,
     "sharedExtra": 7760,
-    "total": 9193698,
+    "total": 9193854,
     "band": "s-tier",
     "legacy": 0,
     "dev": 4058,
@@ -16334,21 +17653,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 276473,
-    "ownGzip": 84386,
+    "own": 285540,
+    "ownGzip": 87130,
     "sharedExtra": 0,
-    "total": 276473,
+    "total": 285540,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "main.js",
-      139833
+      148065
      ],
      [
       "loaf.js",
-      44588
+      45420
      ],
      [
       "finishes.js",
@@ -16417,8 +17736,8 @@
    "size": {
     "own": 56568,
     "ownGzip": 20877,
-    "sharedExtra": 27042,
-    "total": 83610,
+    "sharedExtra": 28638,
+    "total": 85206,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -16468,6 +17787,7 @@
      "daytime.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -16528,6 +17848,14 @@
        "expr": "s.bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "rosewindow/render.js",
+     "line": 64,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -16556,17 +17884,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 104680,
-    "ownGzip": 39882,
-    "sharedExtra": 321808,
-    "total": 426488,
+    "own": 104720,
+    "ownGzip": 39897,
+    "sharedExtra": 323905,
+    "total": 428625,
     "band": "recommended",
     "legacy": 0,
     "dev": 13467,
     "top": [
      [
       "main.js",
-      52869
+      52909
      ],
      [
       "facade.js",
@@ -16609,6 +17937,7 @@
      "precipfield.js",
      "clouds.js",
      "smoke.js",
+     "flashguard-three.js",
      "loadwatch.js",
      "air.js",
      "atmosphere.js",
@@ -16621,6 +17950,8 @@
      "atmosphere.js",
      "clouds.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "glsl-prune.js",
      "intro.js",
@@ -16661,7 +17992,7 @@
     {
      "module": "precip",
      "file": "tarpwrap/main.js",
-     "line": 20,
+     "line": 21,
      "values": {
       "via": "PF_SNOW",
       "fall": 1.1,
@@ -16677,7 +18008,7 @@
     {
      "module": "precip",
      "file": "tarpwrap/main.js",
-     "line": 20,
+     "line": 21,
      "values": {
       "via": "PF_RAIN",
       "fall": 8.5,
@@ -16693,10 +18024,18 @@
     {
      "module": "clouds",
      "file": "tarpwrap/main.js",
-     "line": 257,
+     "line": 258,
      "values": {
       "phase": true,
       "shafts": false
+     }
+    },
+    {
+     "module": "guard",
+     "file": "tarpwrap/main.js",
+     "line": 13,
+     "values": {
+      "via": "flashguard-three"
      }
     }
    ],
@@ -16869,10 +18208,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 35096,
-    "ownGzip": 14248,
-    "sharedExtra": 10701,
-    "total": 45797,
+    "own": 35099,
+    "ownGzip": 14271,
+    "sharedExtra": 12297,
+    "total": 47396,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -16920,6 +18259,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -16958,6 +18298,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "spectrogram/render.js",
+     "line": 110,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -16985,10 +18333,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 32976,
-    "ownGzip": 12574,
-    "sharedExtra": 10701,
-    "total": 43677,
+    "own": 32979,
+    "ownGzip": 12597,
+    "sharedExtra": 12297,
+    "total": 45276,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -17037,6 +18385,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -17075,6 +18424,14 @@
        "expr": "bloomLevels"
       }
      }
+    },
+    {
+     "module": "guard",
+     "file": "bz/sim.js",
+     "line": 210,
+     "values": {
+      "via": "bloomChain"
+     }
     }
    ],
    "calls": {
@@ -17102,10 +18459,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 55318,
-    "ownGzip": 21571,
-    "sharedExtra": 13048,
-    "total": 68366,
+    "own": 55321,
+    "ownGzip": 21594,
+    "sharedExtra": 14644,
+    "total": 69965,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -17154,6 +18511,7 @@
      "annex.js",
      "detail.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "intro.js",
@@ -17185,6 +18543,14 @@
       "levels": {
        "expr": "s.bloomLevels"
       }
+     }
+    },
+    {
+     "module": "guard",
+     "file": "wheat/render.js",
+     "line": 93,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -17226,10 +18592,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 60456,
-    "ownGzip": 22405,
-    "sharedExtra": 35373,
-    "total": 95829,
+    "own": 60459,
+    "ownGzip": 22428,
+    "sharedExtra": 36969,
+    "total": 97428,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -17282,6 +18648,7 @@
      "detail.js",
      "favicon.js",
      "flare.js",
+     "flashguard.js",
      "gl.js",
      "glow.js",
      "grade.js",
@@ -17341,6 +18708,14 @@
       "levels": {
        "expr": "bloomLevels"
       }
+     }
+    },
+    {
+     "module": "guard",
+     "file": "whiteout/scene.js",
+     "line": 71,
+     "values": {
+      "via": "bloomChain"
      }
     },
     {
@@ -17412,17 +18787,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 79291,
-    "ownGzip": 27502,
-    "sharedExtra": 0,
-    "total": 79291,
+    "own": 79334,
+    "ownGzip": 27540,
+    "sharedExtra": 2097,
+    "total": 81431,
     "band": "recommended",
     "legacy": 0,
     "dev": 35338,
     "top": [
      [
       "index.html",
-      79291
+      79331
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -17445,12 +18824,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -17468,21 +18850,21 @@
      "module": "water.js",
      "note": "copies a swell or Gerstner wave",
      "file": "windfarm/index.html",
-     "line": 352,
+     "line": 353,
      "code": "vec3 swell(vec2 p, float fp, float amp) {\nvec3 g = vec3(0.0);\nconst vec3 W[5] = vec3[5](vec3(0.9, 0.42, 0.05), vec3(-0.5, 0.86, 0.08), vec3(0.2, 0.98, 0.13), vec3(0.95, -0.3, 0.21), vec3(-0.75, 0.66, 0."
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
      "file": "windfarm/index.html",
-     "line": 341,
+     "line": 342,
      "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec2 P = d.xz / (e + 0.03) * 600.0 - uDrift * 0.6;"
     },
     {
      "module": "bokeh.js",
      "note": "computes its own depth-of-field blur",
      "file": "windfarm/index.html",
-     "line": 927,
+     "line": 928,
      "code": "float coc(float d) { return min(uAperture * abs(1.0 - uFocus / max(d, 1.0)), uAperture * 1.6); }\nfloat P;\n// A strike swells the blur nearby, so the discs there open and pulse."
     }
    ],
@@ -17493,7 +18875,16 @@
     "composer (three.js post)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "windfarm/index.html",
+     "line": 79,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -17507,17 +18898,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 51438,
-    "ownGzip": 17565,
-    "sharedExtra": 2347,
-    "total": 53785,
+    "own": 51516,
+    "ownGzip": 17652,
+    "sharedExtra": 3365,
+    "total": 54881,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      51438
+      51513
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -17537,12 +18932,14 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "output.js"
+     "output.js",
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -17561,7 +18958,7 @@
      "module": "gl.js",
      "note": "compiles its own shaders",
      "file": "stone/index.html",
-     "line": 101,
+     "line": 102,
      "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
@@ -17572,6 +18969,15 @@
     "pbr (Fresnel, GGX)"
    ],
    "sites": [
+    {
+     "module": "guard",
+     "file": "stone/index.html",
+     "line": 57,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 1
+     }
+    },
     {
      "module": "output",
      "file": "stone/index.html",
@@ -17597,17 +19003,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 69346,
-    "ownGzip": 25187,
-    "sharedExtra": 2765,
-    "total": 72111,
+    "own": 69389,
+    "ownGzip": 25232,
+    "sharedExtra": 4862,
+    "total": 74251,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "scene.js",
-      20539
+      20579
      ],
      [
       "vapour.js",
@@ -17648,12 +19054,15 @@
      "intro.css",
      "stim.js",
      "intro.js",
-     "smoke.js"
+     "smoke.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -17677,6 +19086,14 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [
+    {
+     "module": "guard",
+     "file": "supercon/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
     {
      "module": "smoke",
      "file": "supercon/vapour.js",
@@ -17705,10 +19122,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 81091,
-    "ownGzip": 28744,
-    "sharedExtra": 0,
-    "total": 81091,
+    "own": 81134,
+    "ownGzip": 28788,
+    "sharedExtra": 2097,
+    "total": 83231,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -17719,7 +19136,7 @@
      ],
      [
       "scene.js",
-      21454
+      21494
      ],
      [
       "dust.js",
@@ -17755,12 +19172,15 @@
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js"
+     "intro.js",
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
      "annex.js",
      "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
      "gl.js",
      "intro.js",
      "menu/dial.js",
@@ -17781,7 +19201,16 @@
     "volume kit (3D grid fluid on an atlas)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "wreckingball/scene.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
    "calls": {
     "gl.js": []
    }
@@ -17795,10 +19224,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 32583,
-    "ownGzip": 11560,
+    "own": 32586,
+    "ownGzip": 11583,
     "sharedExtra": 0,
-    "total": 32583,
+    "total": 32586,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -17806,6 +19235,10 @@
      [
       "index.html",
       32583
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -17976,10 +19409,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 691296,
-    "ownGzip": 638398,
+    "own": 691299,
+    "ownGzip": 638421,
     "sharedExtra": 0,
-    "total": 691296,
+    "total": 691299,
     "band": "recommended",
     "legacy": 0,
     "dev": 1507716,
@@ -18078,10 +19511,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 41242,
-    "ownGzip": 14476,
+    "own": 41245,
+    "ownGzip": 14499,
     "sharedExtra": 0,
-    "total": 41242,
+    "total": 41245,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -18089,6 +19522,10 @@
      [
       "index.html",
       41242
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },

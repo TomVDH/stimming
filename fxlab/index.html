@@ -1431,7 +1431,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Matter', ['smoke']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Matter', ['smoke']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1508,7 +1508,7 @@ addEventListener('keydown', e => {
 });
 // Each module keeps its own values, so two modules may share a knob name.
 const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Object.fromEntries(m.knobs.map(([k, , , , , d]) => [k, d]))]));
-bval.output.curve = 'ouFilm'; bval.flare.call = 'flare';
+bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on';
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
 const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : POST);
@@ -1569,6 +1569,8 @@ function benchList() {
   } else {
     const t = TOYS[BENCH[benchId].file], ctx = benchCtx(benchId);
     box.innerHTML = t ? toyHtml(t, ctx) : '<p class="note">No toy uses it.</p>';
+    // A toy with a bloom and no guard: the audit lists it as a skip.
+    if (t?.skip?.length) box.insertAdjacentHTML('afterbegin', '<h3>Bloom with no guard</h3>' + t.skip.map(u => `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>loads no flash guard</small></div>`).join('') + '<h3>Toys that load it</h3>');
     box.addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (b) ctx.load(t.sites[+b.dataset.load]); });
   }
   return box;

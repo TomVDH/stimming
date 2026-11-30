@@ -113,6 +113,7 @@ const HAND = [
   { module: 'sky.js', use: /shared\/(sky|daytime|environment)\.js/, own: /\b(vec3|float)\s+(sky|skyCol\w*|stars|starField|k2sky|k2haze\w*)\s*\(/, note: 'draws its own sky or stars' },
   { module: 'smoke.js / fire.js', use: /shared\/(smoke|fire|clouds)\.js/, own: /\bfloat\s+hg\s*\(/, note: 'defines its own hg() phase' },
   { module: 'bokeh.js', use: /shared\/bokeh\.js/, own: /\bfloat\s+coc\s*\(/, note: 'computes its own depth-of-field blur' },
+  { module: 'flashguard.js', use: /shared\/flashguard(-three)?\.js/, own: /\bisnan\s*\(|\bisinf\s*\(|\bfgSafe\s*=|\bfgCh\s*=/, note: 'scrubs NaN or Inf in its own code' },
 ];
 // Repeated code with no shared module yet.
 const GAPS = {
@@ -253,6 +254,16 @@ const PF = {
   PF_SNOW: { fall: 1.1, radius: 0.0018, radiusVar: 0.0016, flutter: 0.35, rate: 1.3, rateVar: 2.1, lobe: 0.55, expo: 1 / 60 },
   PF_RAIN: { fall: 8.5, radius: 0.001, radiusVar: 0.001, flutter: 0, rate: 0, rateVar: 0, lobe: 0.8, expo: 1.6 / 30 },
 };
+// One flash guard site per file: the three.js patch, a pasted guard, or the bloom chain.
+function guardSite(t) {
+  const three = t.search(/shared\/flashguard-three\.js/), paste = t.search(/import\s*\{[^}]*FLASHGUARD[^}]*\}\s*from\s*['"][./]*shared\/flashguard\.js/);
+  const chain = /\bbloomChain\(/.test(t) && /shared\/glow\.js/.test(t) ? t.search(/\bbloomChain\(/) : -1;
+  const at = [three, paste, chain].filter(i => i >= 0);
+  if (!at.length) return null;
+  const via = [three >= 0 && 'flashguard-three', paste >= 0 && 'FLASHGUARD', chain >= 0 && 'bloomChain'].filter(Boolean).join(' + ');
+  const calls = (t.match(/\bfgSafe\s*\(/g) || []).length;
+  return { line: t.slice(0, Math.min(...at)).split('\n').length, values: { via, ...(paste >= 0 ? { fgSafe: calls } : {}) } };
+}
 function sites(files) {
   const out = [];
   for (const f of files) {
@@ -270,6 +281,9 @@ function sites(files) {
       const v = s.read(m, t);
       if (v) out.push({ module: s.module, file: f, line: t.slice(0, m.index).split('\n').length, values: v });
     }
+    // The flash guard: the route a file takes.
+    const fg = guardSite(t);
+    if (fg) out.push({ module: 'guard', file: f, line: fg.line, values: fg.values });
     // Output parts a toy calls in its own order.
     const parts = [...new Set([...t.matchAll(/\b(ouAcesFit|ouAces|ouKnee|ouSrgb|ouDither)\(/g)].map(m => m[1]))];
     if (parts.length && !/\bouFilm/.test(t)) out.push({ module: 'output', file: f, line: 0, values: { curve: 'parts', parts } });
@@ -375,7 +389,7 @@ const out = {
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
 // fxlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
-const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' }, flare: { file: 'flare.js', hand: 'flare.js' }, sky: { file: 'sky.js', hand: 'sky.js' } };
+const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' }, flare: { file: 'flare.js', hand: 'flare.js' }, sky: { file: 'sky.js', hand: 'sky.js' }, guard: { file: 'flashguard.js', hand: 'flashguard.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
   const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {
@@ -391,7 +405,7 @@ if (args.includes('--write') && !pick.length) {
   }]));
   lab.plainHand = handOf('gl.js');
   // fxlab/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'precipfield.js'];
+  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'precipfield.js', 'flashguard.js'];
   const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));
   const fx = { date: out.date, files: Object.fromEntries(FX.map(f => [f, {
     users: rows.filter(r => r.shared.modules.includes(f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
@@ -399,6 +413,9 @@ if (args.includes('--write') && !pick.length) {
     hand: rows.flatMap(r => r.handRolled.filter(h => h.module.split(/ \/ | /).includes(f) || (f === 'clouds.js' && h.module === 'smoke.js / fire.js')).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
   }])) };
   fx.plain = lab.plain; fx.plainHand = lab.plainHand;
+  // A toy with a bloom that loads no flash guard skips it.
+  fx.files['flashguard.js'].skip = rows.filter(r => !r.shared.modules.includes('flashguard.js') && (r.gaps.includes('bloomPass (three.js bloom)') || r.handRolled.some(h => h.module === 'glow.js bloomChain')) && !r.handRolled.some(h => h.module === 'flashguard.js'))
+    .map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order);
   writeFileSync(join(ROOT, 'fxlab/data.json'), JSON.stringify(fx, null, 1) + '\n');
 }
 if (args.includes('--table')) {
