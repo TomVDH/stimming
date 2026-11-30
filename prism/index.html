@@ -58,6 +58,8 @@
   font: 500 11px/1 var(--slab); letter-spacing: 0.07em; text-transform: uppercase;
 }
 .palette[hidden] { display: none; }
+.palette-hd { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--line); font-weight: 700; letter-spacing: 0.14em; }
+.palette-hd em { font: 700 9px/1 var(--slab); font-style: normal; letter-spacing: 0.06em; padding: 2px 4px; border: 1px solid currentColor; border-radius: 2px; color: var(--muted); }
 /* A short stage lays the tiles out in one row. */
 .palette.wide { width: min(664px, calc(100% - 24px)); }
 .palette .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; padding: 10px 12px 12px; }
@@ -75,7 +77,11 @@ html[data-carry] :is(.palette, .sg-tray, .sg-glass) { opacity: 0; pointer-events
 /* The zoom chip shows only while the view is zoomed; a press resets it. */
 .zoomchip {
   position: absolute; left: 50%; top: 8px; z-index: 1; transform: translateX(-50%);
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  height: var(--chip); min-width: var(--chip); margin: 0; padding: 0 10px; white-space: nowrap;
   font: 500 11px/1 var(--slab); letter-spacing: 0.07em; text-transform: uppercase; gap: 6px;
+  color: var(--muted); background: var(--glass); border: 1px solid var(--line); border-radius: 2px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color 0.15s ease, border-color 0.15s ease;
 }
 .zoomchip[hidden] { display: none; }
 .zoomchip svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
@@ -166,7 +172,7 @@ const LIGHTS = [
 const ui = initPage({ id: 'prism', bar: {
   choice: { label: 'Light', display: 'stepper', value: '-1', options: LIGHTS, onPick: v => setLight(v) },
   actions: [
-    // Bar v3 shows the pieces in its own sheet; Bar v2 uses the palette below.
+    // The bar's button opens the pieces in a tray; the A key opens the palette below.
     { verb: 'add', noun: 'Piece', key: 'A', onPress: () => palette.toggle(),
       tray: { title: 'Pieces', hint: 'Click or drag', touchHint: 'Tap or drag', options: KINDS, onPick: v => { addPiece(v); panel.focus({ preventScroll: true }); } } },
     { verb: 'clear', key: 'C', onPress: () => clearAll() },
@@ -193,7 +199,7 @@ const palette = (() => {
   el.hidden = true;
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'Pieces');
-  el.innerHTML = `<div class="s2-hd"><span>Pieces</span><em aria-hidden="true">${matchMedia('(pointer: coarse)').matches ? 'Tap or drag' : 'Click or drag'}</em></div><div class="grid"></div>`;
+  el.innerHTML = `<div class="palette-hd"><span>Pieces</span><em aria-hidden="true">${matchMedia('(pointer: coarse)').matches ? 'Tap or drag' : 'Click or drag'}</em></div><div class="grid"></div>`;
   const grid = el.querySelector('.grid');
   for (const k of KINDS) {
     const b = document.createElement('button');
@@ -205,9 +211,8 @@ const palette = (() => {
     grid.append(b);
   }
   panel.parentElement.append(el);
-  // Bar v3 draws its own + Piece button; the Bar v2 chip is then hidden.
-  // The palette hangs off the one that shows.
-  const btn = () => [...document.querySelectorAll('.sg-bar .sg-act, .stim-ui .s2-chip')].find(b => /\+\s*Piece/i.test(b.textContent) && b.getClientRects().length);
+  // The palette hangs off the bar's + Piece button.
+  const btn = () => [...document.querySelectorAll('.sg-bar .sg-act')].find(b => /\+\s*Piece/i.test(b.textContent) && b.getClientRects().length);
   // The palette opens above its button and stays inside the stage.
   function place() {
     const b = btn(), fr = panel.parentElement.getBoundingClientRect();
@@ -2643,23 +2648,13 @@ addEventListener('keydown', e => {
 sound.onChange(on => { if (!on) hush(); });
 
 /* ---------- size and start ---------- */
-// safeT and safeB are the stage strips the shell's corner rows cover.
+// safeT and safeB are strips kept clear at the top and the foot.
+// Bar v2's corner rows set them; Bar v3 covers none, so they stay 0.
 function measureBar() {
-  const r = panel.getBoundingClientRect();
-  let t = 0, b = 0;
-  for (const el of document.querySelectorAll('.stim-ui > :is(.s2-tl, .s2-tr, .s2-bl, .s2-br)')) {
-    if (!el.offsetParent) continue;
-    const e = el.getBoundingClientRect();
-    if (e.top - r.top < r.height / 2) t = Math.max(t, e.bottom - r.top);
-    else b = Math.max(b, r.bottom - e.top);
-  }
-  safeT = clamp(t, 0, H * 0.3);
-  safeB = clamp(b, 0, H * 0.3);
-  // Sensor pictures also stay above the key strip.
-  const ks = document.querySelector('.stim-ui > .s2-keys');
-  const kb = ks && ks.offsetParent ? r.bottom - ks.getBoundingClientRect().top : 0;
+  safeT = 0;
+  safeB = 0;
   const was = pipB;
-  pipB = clamp(Math.max(b, kb), 0, H * 0.35);
+  pipB = 0;
   if (pipB !== was) pipStamp++;
 }
 function fit(force) {
@@ -2696,7 +2691,7 @@ async function boot() {
   if (!ctx || !ctx.createRadialGradient || !initGL()) return failed();
   zoomChip = document.createElement('button');
   zoomChip.type = 'button';
-  zoomChip.className = 's2-chip zoomchip';
+  zoomChip.className = 'zoomchip';
   zoomChip.hidden = true;
   zoomChip.title = 'Reset the zoom (0 or double-tap)';
   zoomChip.innerHTML = '<span>1.0×</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3"/><path d="M3.5 2.5v2.6h2.6"/></svg>';

@@ -57,8 +57,8 @@ stage.addEventListener('lostpointercapture', end);
 // Space holds the charge.
 // The shell ignores it while a sheet has focus.
 document.addEventListener('keydown', e => {
-  if (TRAV[e.code as keyof typeof TRAV] && !(e.target as Element).closest?.('input, .s2-sheet') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); tkeys.add(e.code); wake(); return; }
-  if (e.code !== 'Space' || e.repeat || (e.target as Element).closest?.('input, button, .s2-sheet')) return;
+  if (TRAV[e.code as keyof typeof TRAV] && !(e.target as Element).closest?.('input') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); tkeys.add(e.code); wake(); return; }
+  if (e.code !== 'Space' || e.repeat || (e.target as Element).closest?.('input, button')) return;
   e.preventDefault();
   state.spaceDown = true;
   if (sound.on) kit.wake();

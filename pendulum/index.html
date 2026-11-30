@@ -42,12 +42,6 @@
 .stage canvas.on { opacity: 1; }
 .stage.grab canvas { cursor: grab; }
 .stage.held canvas { cursor: grabbing; }
-/* The Release chip shows the pattern it lifts next. */
-.s2-chip .pat { width: 20px; height: 12px; margin-right: 6px; vertical-align: -2px; fill: currentColor; flex: none; }
-/* The Isometric chip carries a cube; its cuts take the chip's own backing. */
-.s2-chip .cube { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; fill: currentColor; stroke: none; flex: none; }
-.s2-chip .cube .cut { fill: none; stroke: var(--glass); stroke-width: 1.4; }
-.s2-chip[aria-pressed="true"] .cube .cut { stroke: var(--fg); }
 /* Bar v3's button draws both glyphs solid; its own gap spaces them. */
 .sg-ui .sg-btn .pat { width: 20px; height: 12px; fill: currentColor; stroke: none; }
 .sg-ui .sg-btn .cube { fill: currentColor; stroke: none; }

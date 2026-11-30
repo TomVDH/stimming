@@ -60,10 +60,6 @@
 }
 .stage--railgun canvas.on { opacity: 1; }
 .stage--railgun.held canvas { cursor: grabbing; }
-/* The Reset chip glows when the sky waits for it. */
-.s2-chip[data-glow] { box-shadow: 0 0 0 1px oklch(0.88 0.12 72 / 0.8), 0 0 16px 2px oklch(0.84 0.15 70 / 0.5); animation: rg-glow 1.8s ease-in-out infinite; }
-@keyframes rg-glow { 50% { box-shadow: 0 0 0 1px oklch(0.94 0.1 72 / 1), 0 0 30px 7px oklch(0.86 0.16 70 / 0.75); } }
-@media (prefers-reduced-motion: reduce) { .s2-chip[data-glow] { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .stage--railgun canvas { transition: none; } }
 </style>
 </head>

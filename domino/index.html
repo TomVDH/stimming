@@ -44,10 +44,6 @@
 .stage canvas.on { opacity: 1; }
 .stage canvas.tip { cursor: pointer; }
 .stage canvas.turn { cursor: grabbing; }
-/* The Isometric chip carries a cube; its cuts take the chip's own backing. */
-.s2-chip .cube { margin-right: 6px; vertical-align: -2px; fill: currentColor; stroke: none; }
-.s2-chip .cube .cut { fill: none; stroke: var(--glass); stroke-width: 1.4; }
-.s2-chip[aria-pressed="true"] .cube .cut { stroke: var(--fg); }
 /* Bar v3's button has no backing: the cuts take its dark edge. */
 .sg-ui .sg-btn .cube { fill: currentColor; stroke: none; }
 .sg-ui .sg-btn .cube .cut { fill: none; stroke: var(--ink); stroke-width: 1.4; }
