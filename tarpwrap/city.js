@@ -1,7 +1,7 @@
 // Tarp wrap: the far city, as real 3D buildings on a street grid.
 // The grid (roads.js) gives lots and roads. Each lot takes a bench model,
 // folded to one lean geometry (protos.js) and drawn by instance.
-import { Group, Mesh, InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Vector3, Vector2, ShaderChunk } from 'three';
+import { Group, Mesh, InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Vector3, Vector2 } from 'three';
 import { makeTower, TOWERS } from './models.js';
 import { makeMidrise, MIDRISES } from './midrises.js';
 import { makeGiant, GIANTS } from './giants.js';
@@ -21,15 +21,6 @@ const PROTOS = [
   ...proto('tower', makeTower, TOWERS, ['slab', 'stepped', 'needle', 'early', 'tapered', 'core', 'megatall', 'diagrid', 'overhang', 'stalled'], 'tower'),
   ...proto('giant', makeGiant, GIANTS, ['legged', 'ziggurat', 'helix', 'stack', 'wall', 'ring', 'gate', 'cube', 'tripod', 'spire', 'mastfarm', 'bundle'], 'giant'),
 ];
-// The front row: full bench models beside the hero block, in the scene's own
-// units. Each stands short of the grid, which starts 110 m ahead.
-const FRONT = [
-  { make: makeTower, opt: TOWERS.slab, x: 18.5, z: -41.5, yaw: 0 },
-  { make: makeMidrise, opt: MIDRISES.roofext, x: -23.9, z: -83.3, yaw: 0 },
-  { make: makeMidrise, opt: MIDRISES.steel, x: 74, z: -4, yaw: 0 },
-];
-// The scene's fog is thick; the front row sees this share of it.
-const FRONT_HAZE = 0.4;
 // How tall each giant stands in the city, in metres.
 const GIANT_TALL = { legged: 4900, ziggurat: 3300, helix: 3900, stack: 1900, wall: 1600, ring: 2900, gate: 3800, cube: 2700, tripod: 4300, spire: 5500, mastfarm: 4600, bundle: 3600 };
 
@@ -207,26 +198,6 @@ export function makeCity(U, keep) {
     if (hit) prop(kind, hit[0], hit[1], hit[2], hit[3]);
   }
 
-  /* ---------- the front row ---------- */
-  // Full models in their own materials, lit by the scene like the hero block.
-  const front = new Group(), slew = [];
-  const thin = s => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', ShaderChunk.fog_fragment.replace('fogDensity * fogDensity', `fogDensity * fogDensity * ${(FRONT_HAZE * FRONT_HAZE).toFixed(3)}`)); };
-  for (const f of FRONT) {
-    const m = f.make(keep, { ...f.opt });
-    m.group.position.set(f.x, 0, f.z);
-    m.group.rotation.y = f.yaw;
-    m.group.traverse(o => { if (o.material && !o.material.userData.front) { o.material.userData.front = true; o.material.onBeforeCompile = thin; o.material.customProgramCacheKey = () => 'front'; } });
-    front.add(m.group);
-    slew.push(m.top);
-    count++;
-  }
-  group.add(front);
-  // The page scales and turns the city group; the front row must not follow.
-  // The scale is the same on x and z, so the turn and the scale undo in turn.
-  const hold = () => { front.scale.set(1 / group.scale.x, 1 / group.scale.y, 1 / group.scale.z); front.rotation.y = -group.rotation.y; };
-  // A parked crane slews free: slow, wide, with a small second sway.
-  const swing = t => slew.forEach((top, i) => { top.rotation.y = 0.95 * Math.sin(t * 0.09 + i * 2.1) + 0.14 * Math.sin(t * 0.23 + 1 + i); });
-  swing(0);
-  // The page's clock drives the traffic, the props and the front cranes.
-  return { group, u, update(t) { u.uT.value = t; hold(); swing(t); for (const a of props) a.update(t); }, get count() { return count; }, get tris() { return tris; }, lods, cars };
+  // The page's clock drives the traffic and the props.
+  return { group, u, update(t) { u.uT.value = t; for (const a of props) a.update(t); }, get count() { return count; }, get tris() { return tris; }, lods, cars };
 }
