@@ -46,6 +46,7 @@ try {
   const pot = createPot();
   const room = createRoom(view.scene); view.scene.add(room, pot.group);
   const fire = createFire(view.renderer);
+  pot.setFire(fire.solver.dye(), fire.light().r, H.heat);
   view.scene.add(fire.mesh);
   const fireLight = view.scene.getObjectByName('fireLight') as import('three/webgpu').PointLight;
   const fluid = createFluid(), tint = createTint(), drain = createDrain();
@@ -202,6 +203,7 @@ try {
     fire.setHeat(H.heat);
     fire.step(dt);
     fireLight.color.copy(fire.light());
+    pot.setFire(fire.solver.dye(), fire.light().r, H.heat);
     room.setFire(fire.solver.dye(), fire.light().r);
     // The drain runs the level down, refills fresh broth, and runs it back up.
     const d = drain.step(dt);
