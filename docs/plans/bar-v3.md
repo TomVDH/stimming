@@ -1,7 +1,7 @@
 # Bar v3: the Signal bar
 
 Status: active. Bean: `stimming-hvtr`; the pull-out of Bar v2: `stimming-9x7u`; the last v1 pages: `stimming-x2mg`. Every toy page is on it.
-Tom's rulings: `DESIGN.md`, Rulings, 2026-11-16 and 2026-11-17. Workbench: `barlab/` (its shim still mounts on Bar v2's shell, so it draws no direction today).
+Tom's rulings: `DESIGN.md`, Rulings, 2026-11-16 and 2026-11-17. The bar lab (`barlab/`) is gone (Tom, 2026-11-30: "take barlab off altogether"); a change of look is tried on a small toy, such as Pop field.
 
 Bar v3 replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Classic page went on 2026-11-30 (Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Bar v3"; bean `stimming-9x7u`).
 

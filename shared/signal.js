@@ -4,7 +4,7 @@
 // It is the bar of every toy with a bar spec; no toy sets a flag (Tom, 2026-11-17).
 // It draws from the bar spec and acts through the core's handles (signal-core.js).
 // So the spec, the keys, the stored values and the toy's code stay as they are.
-// Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings), barlab/AGENTS.md.
+// Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings).
 import { sound, quality, setQuality, keyWord, onTouch, SOUND_SVG, SLIDERS, markLetters } from './stim.js';
 import { makeTray } from './signal-tray.js';
 

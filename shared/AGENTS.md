@@ -48,7 +48,7 @@ Code every toy uses. A change here reaches every page.
 - `signal-core.js` holds the bar's state with no markup: the handles `initPage` returns, the keys, the stored values. `signal.js` and `signal.css` draw it.
 - Bar v2 is gone (Tom, 2026-11-30). Check 1280 px, 375 x 812 and 812 x 375.
 - Settings holds what a player may want. Builder tuning goes in `dev: [...]` rows, shown with `?dev`.
-- `barlab/` is its workbench. A change of look starts there.
+- The bar has no workbench (the bar lab went on 2026-11-30). A change of look is tried on a small toy, such as Pop field.
 
 ## Intro
 
