@@ -152,6 +152,16 @@ const LOOKS = {
     rim: [[0.68, 0.11, 86], [0.58, 0.11, 80], [0.44, 0.09, 74]], skin: [0.58, 0.11, 80],
     holes: 150, holeK: 1.6, seeds: 0, dome: [0.92, 0.04], bump: 2.2, form: 'tin', plain: true, plates: true, key: true, metal: [1, 0.36], seam: 0xffe2a0,
   },
+  // Moss loaf: a loaf left in the woods. Deep green moss all over, dark soil inside, mushrooms on top.
+  moss: {
+    stops: [[0, [0.5, 0.13, 135]], [0.2, [0.46, 0.13, 138]], [0.3, [0.38, 0.11, 142]], [0.4, [0.44, 0.13, 136]], [0.5, [0.55, 0.14, 128]]],
+    split: [[0.28, 0.08, 145], [0.5, 0.13, 135], [0.62, 0.14, 125]],
+    patch: [[0.3, 0.09, 148], [0.64, 0.15, 122]], pore: [0.6, 0.15, 124], blister: [0.66, 0.15, 118],
+    flour: 0, flourA: 0, flourSpread: 0.2,
+    crumb: [0.3, 0.05, 60], core: [0.34, 0.055, 64], edge: [0.36, 0.1, 135], hole: [0.16, 0.03, 55], holeRim: [0.26, 0.045, 58],
+    rim: [[0.48, 0.13, 135], [0.4, 0.12, 140], [0.3, 0.08, 120]], skin: [0.4, 0.12, 140],
+    holes: 700, holeK: 0.8, seeds: 260, dome: [0.96, 0.07], bump: 5, form: 'tin', plain: true, fuzz: true, shrooms: true, seam: 0xd8ff9a,
+  },
   // Jelly loaf: a clear red jelly from a mould, smooth and wet, with fruit set inside.
   jelly: {
     stops: [[0, [0.56, 0.21, 22]], [0.2, [0.54, 0.22, 20]], [0.3, [0.5, 0.21, 18]], [0.4, [0.52, 0.22, 20]], [0.5, [0.6, 0.2, 24]]],
@@ -432,6 +442,17 @@ function crustMaps(L) {
       for (const y of seamY) for (let x = w * 0.02; x < w; x += w * 0.036) for (const d of [-12, 12]) rivet(x, y + d);
     }
   }
+  if (L.fuzz) {
+    // Moss: thousands of short tufts, pale and dark, so the crust looks soft.
+    for (let i = 0; i < 9000; i++) {
+      const x = r() * w, y = r() * h, len = 3 + r() * 6, a = r() * 6.3, pale = r() < 0.5;
+      ctx.strokeStyle = pale ? css(L.patch[1], 0.35 + r() * 0.3) : css(L.patch[0], 0.3 + r() * 0.3);
+      ctx.lineWidth = 1 + r();
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
+      btx.fillStyle = pale ? 'rgba(235, 235, 235, 0.5)' : 'rgba(40, 40, 40, 0.4)';
+      btx.beginPath(); btx.arc(x, y, 1.5 + r() * 2, 0, 6.3); btx.fill();
+    }
+  }
   if (L.ice) {
     // A fish hangs in the ice, seen through each long side.
     for (const fy of [0.2, 0.8]) {
@@ -569,7 +590,7 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock' | 'moss'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
@@ -605,6 +626,30 @@ export function makeLoaf(kind = 'tin') {
     lip.castShadow = tail.castShadow = true;
     slices[SLICES - 1].add(lip, tail);
   }
+  // Mushrooms: three stand on the loaf from the start; one more waits on each slice, too small to see.
+  const sprouts = [];
+  if (L.shrooms) {
+    const stemG = new THREE.CylinderGeometry(0.006, 0.008, 0.03, 8), capG = new THREE.SphereGeometry(0.02, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    stemG.translate(0, 0.015, 0);
+    capG.scale(1, 0.75, 1); capG.translate(0, 0.026, 0);
+    const stemM = new THREE.MeshStandardMaterial({ color: 0xe9e0c8, roughness: 0.8 });
+    const caps = [0xb23a2a, 0xc79a5a, 0x8a5aa8, 0xd8c7a0].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
+    const q = rng(77);
+    const shroom = (slice, size, z, cap) => {
+      const m = new THREE.Group();
+      m.add(new THREE.Mesh(stemG, stemM), new THREE.Mesh(capG, caps[cap]));
+      m.children.forEach(o => { o.castShadow = true; });
+      // It stands on the top of the slice, where the dome is at z.
+      m.position.set(0, LOAF_H * (0.93 - 1.6 * z * z / 0.0182), z);
+      m.rotation.set((q() - 0.5) * 0.4, q() * 6, (q() - 0.5) * 0.4);
+      m.userData.size = size;
+      m.scale.setScalar(size);
+      slice.add(m);
+      return m;
+    };
+    shroom(slices[4], 2.2, 0.01, 0); shroom(slices[8], 1.3, -0.04, 1); shroom(slices[11], 1.6, 0.035, 0);
+    for (let i = 0; i < SLICES; i++) { const m = shroom(slices[i], 0.7 + q() * 1.1, (q() - 0.5) * 0.14, Math.floor(q() * 4)); m.scale.setScalar(0.001); sprouts.push(m); }
+  }
   let key = null;
   if (L.key) {
     // The key: a shaft out of the last slice, and two loops to wind it by.
@@ -632,5 +677,5 @@ export function makeLoaf(kind = 'tin') {
   }
   // half: the half depth of the loaf, front to back.
   // glow: the materials that give off light, and their rest strength.
-  return { group, slices, seams, half: Math.max(...RING.map(p => p.x)), key, glow: L.glow ? [crust, ...crumbs] : [], glowBase: L.glow || 0 };
+  return { group, slices, seams, half: Math.max(...RING.map(p => p.x)), key, sprouts, glow: L.glow ? [crust, ...crumbs] : [], glowBase: L.glow || 0 };
 }

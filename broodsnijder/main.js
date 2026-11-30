@@ -40,14 +40,14 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
+const S = { mode: 'rest', sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
 // Auto gives each loaf its own cut, and a special now and then. A cut: entry forces that finish; a special: entry forces that special.
 const ANIMS = [
   ['auto', 'Auto'],
-  ['cut:plain', 'Cut · Classic'], ['cut:toast', 'Cut · Toaster'], ['cut:stack', 'Cut · Stack'], ['cut:crack', 'Cut · Crack'], ['cut:wobble', 'Cut · Wobble'], ['cut:pop', 'Cut · Pop'], ['cut:haunt', 'Cut · Haunt'], ['cut:mint', 'Cut · Mint'], ['cut:unwind', 'Cut · Unwind'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
+  ['cut:plain', 'Cut · Classic'], ['cut:toast', 'Cut · Toaster'], ['cut:stack', 'Cut · Stack'], ['cut:crack', 'Cut · Crack'], ['cut:wobble', 'Cut · Wobble'], ['cut:pop', 'Cut · Pop'], ['cut:haunt', 'Cut · Haunt'], ['cut:mint', 'Cut · Mint'], ['cut:unwind', 'Cut · Unwind'], ['cut:sprout', 'Cut · Sprout'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
   ['special:anime', 'Special · Anime'], ['special:orbit', 'Special · Orbit'], ['special:western', 'Special · Western'], ['special:ufo', 'Special · Saucer'],
   ['special:bit', 'Special · 8-bit'], ['special:claw', 'Special · Claw'], ['special:risen', 'Special · Risen'], ['special:magic', 'Special · Magic'], ['special:ring', 'Special · Ring'], ['special:pigeons', 'Special · Pigeons'],
 ];
@@ -99,6 +99,8 @@ const BREADS = {
   gold: { finish: 'mint', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.36, 0.62], heavy: true, sparky: true },
   // clock: it sheds brass filings; its key turns in ticks while anything moves.
   clock: { finish: 'unwind', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], clock: true },
+  // moss: the blades shake spores out of it: green, small, and many.
+  moss: { finish: 'sprout', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], moss: true },
   // A thin loaf meets the blades late in the travel.
   baguette: { finish: 'katana', bite: [0.58, 0.83], cutsAt: [0.5, 0.66, 0.79], drop: 0.075 },
 };
@@ -132,7 +134,7 @@ const forcedSpecial = SPECIALS[qs.get('special')] ? qs.get('special') : '';
 // One loaf in five gets a special, when the Special cuts row is on Sometimes.
 const SPECIAL_RATE = 0.2;
 // The loaves come in this order, round and round.
-const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly', 'balloon', 'ghost', 'gold', 'clock'];
+const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly', 'balloon', 'ghost', 'gold', 'clock', 'moss'];
 let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
@@ -258,6 +260,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
       { value: 'lava', label: 'Lava loaf', key: '4' }, { value: 'eye', label: 'Quiet loaf', key: '5' }, { value: 'party', label: 'Party loaf', key: '6' },
       { value: 'ice', label: 'Ice loaf', key: '7' }, { value: 'jelly', label: 'Jelly loaf', key: '8' }, { value: 'balloon', label: 'Balloon loaf', key: '9' },
       { value: 'ghost', label: 'Ghost loaf', key: '0' }, { value: 'gold', label: 'Gold bar loaf' }, { value: 'clock', label: 'Clockwork loaf' },
+      { value: 'moss', label: 'Moss loaf' },
     ],
     onPick: v => pickBread(v),
   },
@@ -485,7 +488,7 @@ function build() {
   machine.group.add(tray.group);
   scene.add(tray.spill);
 
-  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party'), ice: makeLoaf('ice'), jelly: makeLoaf('jelly'), balloon: makeLoaf('balloon'), ghost: makeLoaf('ghost'), gold: makeLoaf('gold'), clock: makeLoaf('clock') };
+  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party'), ice: makeLoaf('ice'), jelly: makeLoaf('jelly'), balloon: makeLoaf('balloon'), ghost: makeLoaf('ghost'), gold: makeLoaf('gold'), clock: makeLoaf('clock'), moss: makeLoaf('moss') };
   addEyes(loaves.eye);
   for (const id of ORDER) { loaves[id].group.visible = false; scene.add(loaves[id].group); }
   loaf = loaves[ORDER[breadAt]];
@@ -741,7 +744,7 @@ function clearWorks() { for (const b of works.bits) { b.m.visible = false; b.on 
 const BIRDS = 7;
 const flock = { at: new THREE.Vector3(), yaw: 0, t: 0, birds: [], lines: null };
 const FEATHER = new THREE.Color(0.62, 0.64, 0.7);
-const ICE_CHIP = new THREE.Color(0.86, 0.95, 1);
+const ICE_CHIP = new THREE.Color(0.86, 0.95, 1), SPORE = new THREE.Color(0.7, 0.85, 0.3);
 const POP_SCRAP = new THREE.Color(0.95, 0.82, 0.14), AIR_PUFF = new THREE.Color(0.9, 0.9, 0.92);
 function buildFlock() {
   const mat = (L, C, h, o = {}) => new THREE.MeshStandardMaterial({ color: col(L, C, h), roughness: 0.8, ...o });
@@ -1125,6 +1128,8 @@ function spawnCrumb(at = 0.02, kick = 1) {
   else if (BREAD.balloon) TINT.setRGB(0.95, 0.78 + Math.random() * 0.12, 0.12);
   // A clockwork loaf sheds brass filings.
   else if (BREAD.clock) TINT.setRGB(0.8, 0.62 + Math.random() * 0.1, 0.22);
+  // A moss loaf sheds spores.
+  else if (BREAD.moss) { TINT.setRGB(0.55 + Math.random() * 0.3, 0.8, 0.25); c.s[i] *= 0.6; }
   // A jelly loaf sheds red drops.
   else if (BREAD.jelly) TINT.setRGB(0.75 + Math.random() * 0.2, 0.08, 0.14);
   // An ice loaf sheds white chips.
@@ -1508,6 +1513,8 @@ function place() {
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
   poseFlock();
+  // The mushrooms on the slices grow with S.sprout, one slice after the other.
+  loaf.sprouts.forEach((m, i) => m.scale.setScalar(Math.max(0.001, m.userData.size * smooth(clamp01(S.sprout * 1.8 - (i / SLICES) * 0.8)))));
   // The key turns a quarter at each tick. The cuckoo rides its stick up out of the slices.
   if (loaf.key) loaf.key.rotation.x = Math.floor(S.phase * 0.045) * Math.PI / 4;
   works.bird.visible = S.cuckoo > 0.001;
@@ -2160,6 +2167,28 @@ async function fanOut() {
     await tween(0.7, () => {});
     if (ep !== epoch) return;
     S.fx = '';
+  } else if (finish === 'sprout') {
+    // The sprout finish. Beat 1: it slides out in a cloud of spores, and falls open.
+    S.fx = 'still';
+    puffAt(0, TOP + 0.2, z0, 40, 0.8, SPORE, 0.5, 0.6);
+    await tween(0.7, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    S.fx = 'fan';
+    await tween(1.3, k => { S.fan = k; }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.6, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: the slices lie still, and things grow on them. A mushroom comes up on every slice.
+    S.fx = 'seam';
+    let puffs = 0;
+    await tween(3.4, k => {
+      S.sprout = k;
+      if (k * 9 > puffs) { puffs++; puffAt(0.13 + (Math.random() - 0.5) * 0.6, TOP + 0.2, z1, 5, 0.5, SPORE, 0.1, 0.6); }
+    }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.9, () => {});
+    if (ep !== epoch) return;
+    S.fx = '';
   } else if (finish === 'stack') {
     // The stack finish. Beat 1: the loaf slides out, whole.
     S.fx = 'still';
@@ -2398,6 +2427,7 @@ async function bagIt() {
   breadAt = (breadAt + 1) % ORDER.length;
   BREAD = BREADS[ORDER[breadAt]];
   clearWorks();
+  S.sprout = 0;
   // A loaf that a cut left flat or small gets its size back.
   arr.sx = arr.sy = arr.sz = 1;
   loaf.group.visible = false;
@@ -2918,7 +2948,7 @@ function reset() {
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
+  Object.assign(S, { mode: 'rest', sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   clearWorks();
   hideCard();
