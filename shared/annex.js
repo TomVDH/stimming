@@ -166,9 +166,9 @@ export function mountAnnex(id, toy, home) {
 
   /** Measures the page and builds the tile grid. */
   // The name sizes itself to its line (Tom, 2026-11-30: "dynamic font sizing here pls").
-  // It starts at the full size of the sheet and shrinks until it fits on one line.
-  // A name that is still too long at the smallest size wraps.
-  const NAME_MIN = 28;
+  // It takes the size at which it fills its line, between a floor and a ceiling (Tom: "Yes, grow it").
+  // A name that is still too long at the floor wraps.
+  const NAME_MIN = 28, NAME_MAX = 168;
   const fitName = () => {
     const h1 = /** @type {HTMLElement | null} */ (about.querySelector('.ax-title h1'));
     if (!h1) return;
@@ -176,8 +176,10 @@ export function mountAnnex(id, toy, home) {
     h1.classList.add('ax-fit');
     const room = /** @type {HTMLElement} */ (h1.parentElement).getBoundingClientRect().right - h1.getBoundingClientRect().left;
     const wide = h1.scrollWidth, full = parseFloat(getComputedStyle(h1).fontSize);
-    if (room <= 0 || wide <= room) return;
-    const size = Math.floor(full * room / wide * 0.99);
+    if (room <= 0 || !wide) return;
+    // A short name grows to fill its line, up to a ceiling; a long one shrinks to fit.
+    const top = Math.min(NAME_MAX, innerWidth * 0.15);
+    const size = Math.floor(Math.min(top, full * room / wide * 0.99));
     if (size >= NAME_MIN) h1.style.fontSize = `${size}px`;
     else { h1.style.fontSize = `${NAME_MIN}px`; h1.classList.remove('ax-fit'); }
   };
