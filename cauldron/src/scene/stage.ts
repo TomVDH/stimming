@@ -84,5 +84,8 @@ export function tipPoint(p: Vec3, a: number): Vec3 {
 // The tipped pot: how far the belly's centre moved, and the front lip, where the soup leaves.
 export function tipFrame(a: number) {
   const c = tipPoint([0, POT.BCY, 0], a);
-  return { shift: [c[0], c[1] - POT.BCY, c[2]] as Vec3, lip: tipPoint([0, POT.RY + POT.RT * 0.6, POT.RR], a) };
+  const shift: Vec3 = [c[0], c[1] - POT.BCY, c[2]], r = tipPoint([0, POT.RY, 0], a);
+  // The rim's centre in the soup's frame, and the pot's tipped up.
+  const rimC: Vec3 = [r[0] - shift[0], r[1] - shift[1], r[2] - shift[2]], up: Vec3 = [0, Math.cos(a), Math.sin(a)];
+  return { shift, lip: tipPoint([0, POT.RY + POT.RT * 0.6, POT.RR], a), rimC, up };
 }

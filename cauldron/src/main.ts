@@ -269,6 +269,7 @@ try {
     const ts = tip.step(dt), dr = drain.step(dt), tf = tipFrame(ts.angle);
     potPivot.rotation.x = ts.angle;
     soupFrame.position.set(...tf.shift);
+    soup.setTip(tf.shift, tf.rimC, tf.up);
     let d = dr;
     if (ts.active) {
       // Tipped, the soup stands no higher than the front lip; the rest pours out.

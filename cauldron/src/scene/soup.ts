@@ -56,6 +56,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     soupK: uniform(0.75 + 0.35 * 0.5), fire: uniform(new Vector3(1, 0.42, 0.12)), spin: uniform(0), time: uniform(0), tide: uniform(new Vector3()), hole: uniform(new Vector4(0, 0, 0, 1)),
     heat: uniform(0.5), bg: uniform(new Color(0, 0, 0)),
     nt: uniform(0, 'int'), frost: uniform(new Vector4()), stone: uniform(new Vector4()),
+    // The tip: how far the soup moved, the rim's centre in the soup's frame, and the pot's up.
+    shift: uniform(new Vector3()), rimC: uniform(new Vector3(0, POT.RY, 0)), up: uniform(new Vector3(0, 1, 0)),
   };
   const TH = new Array(MAXT).fill(0).map(() => new Vector4());
   const uTh = uniformArray(TH, 'vec4');
@@ -111,7 +113,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     const m = R.sample(uv0).rgb.mul(0.4).toVar();
     for (const [i, j] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) m.addAssign(R.sample(uv0.add(vec2(i, j).mul(bl))).rgb.mul(0.15));
     // A ray that leaves the pot over the rim sees the room, unless something stands there.
-    const top = POT.RY + POT.RT, tw = ellFar(p, r), qw = p.add(r.mul(tw)), qy = qw.y;
+    // Tipped, the rim's plane leans with the pot's up.
+    const top = POT.RY + POT.RT, tw = ellFar(p, r), qw = p.add(r.mul(tw)), qy = dot(qw.sub(U.rimC), U.up).add(POT.RY);
     const inPot = smoothstep(top + 0.03, top - 0.03, qy);
     // The inner wall, as today: dark iron warmed by the fire, no dimples.
     const nw = normalize(qw.sub(BC).div(RIv.mul(RIv))).negate();
@@ -128,7 +131,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     return vec3(xz.x, surfH(xz), xz.y);
   })();
   mat.colorNode = Fn(() => {
-    const p = positionWorld, rd = normalize(p.sub(cameraPosition)), uv = soupUV(p.xz);
+    // p is in the soup's own frame; the tip moves that frame, not the fields.
+    const pW = positionWorld, p = pW.sub(U.shift), rd = normalize(pW.sub(cameraPosition)), uv = soupUV(p.xz);
     const dy = tD.sample(uv), ax = tA.sample(uv);
     const alb = max(lab2lin(dy.xyz.div(max(dy.w, 1e-3))), 0);
     const T = clamp(dy.w.sub(1).mul(0.3), 0, 1);
@@ -325,6 +329,10 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   return {
     mesh,
     // Each frame: this step's fields, the level and the stir's dip.
+    // The tip: the soup frame's shift, the rim's centre in that frame, and the pot's up.
+    setTip(shift: [number, number, number], rimC: [number, number, number], up: [number, number, number]) {
+      U.shift.value.set(...shift); U.rimC.value.set(...rimC); U.up.value.set(...up);
+    },
     update(level: number, omega: number, flick: number, spin: number, time: number, tide: [number, number] = [0, 0], hole: [number, number, number, number] = [0, 0, 0, 1], heat = 0.5, marks: SoupMarks = {}) {
       U.heat.value = heat;
       // The floating things for the ring; extra things past MAXT are dropped.
