@@ -6,7 +6,7 @@
 | Dutch | None yet |
 | Motto | None |
 | Shelf | Lab, tag "Stimming Lab" (no menu tile yet) |
-| Stage | None |
+| Stage | Alpha |
 | Series | Vistas |
 | Accent | `oklch(0.8 0.16 60)` |
 | Sound | No |

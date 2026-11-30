@@ -4407,7 +4407,7 @@
     "tagNl": null,
     "number": null,
     "series": "vistas",
-    "stage": null,
+    "stage": "alpha",
     "version": null,
     "emblem": null,
     "accent": "oklch(0.8 0.16 60)",
