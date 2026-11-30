@@ -3,8 +3,9 @@
 title: 'Koterij: MVP in the Lab'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-11-30T03:50:08Z
-updated_at: 2026-11-30T03:50:08Z
+updated_at: 2026-11-30T04:02:28Z
 ---
 
 A Belgian row house from the back garden. A tap adds an extension piece that drops and settles. Series belgian, Lab.
@@ -22,4 +23,4 @@ tools/new-toy.mjs does not exist (stimming-wrxq is todo): the scaffold is by han
 - [x] toys.json entry (Lab, belgian)
 - [x] docs/toys/koterij.md
 - [x] QA in the in-app pane: console, three sizes
-- [ ] Menu: Lab tile (Tom said yes, 2026-11-29)
+- [x] Menu: Lab tile (Tom said yes, 2026-11-29)
