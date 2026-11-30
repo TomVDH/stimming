@@ -62,9 +62,10 @@ void main() {
 // Foam memory, after Buoy Business's bake: a fold lays foam, and the foam fades slowly.
 const FOAM_FS = /* glsl */`
 precision highp float;
-uniform sampler2D uC0, uC1, uC2, uPrev;
+uniform sampler2D uC0, uC1, uC2, uD0, uD1, uPrev;
 uniform vec3 uSizes;
-uniform float uChopK, uKeep, uN;
+uniform float uChopK, uKeep, uN, uFold, uFoldW;
+uniform bool uFromMaps;
 out vec4 o;
 vec3 disp(vec2 p) {
   vec3 d = texture(uC0, p / uSizes.x).rgb + texture(uC1, p / uSizes.y).rgb + texture(uC2, p / uSizes.z).rgb;
@@ -77,7 +78,12 @@ void main() {
   vec3 px = vec3(e, 0.0, 0.0) + disp(p + vec2(e, 0.0)) - c, pz = vec3(0.0, 0.0, e) + disp(p + vec2(0.0, e)) - c;
   // J under 1 means the surface is squeezed; a breaking crest folds it.
   float J = (px.x * pz.z - px.z * pz.x) / (e * e);
-  float fresh = clamp((0.8 - J) * 3.0, 0.0, 1.0);
+  // With slope maps, the two long cascades give the fold directly.
+  if (uFromMaps) {
+    vec4 g = textureLod(uD0, p / uSizes.x, 0.0) + textureLod(uD1, p / uSizes.y, 0.0);
+    J = (1.0 + uChopK * g.z) * (1.0 + uChopK * g.w);
+  }
+  float fresh = clamp((uFold - J) / uFoldW, 0.0, 1.0);
   o = vec4(max(texture(uPrev, uv).r * uKeep, fresh), 0.0, 0.0, 1.0);
 }`;
 
@@ -96,7 +102,8 @@ export function createFFT(renderer: WebGLRenderer, defs: Cascade[] = CASCADES, d
     uniforms: { uSrc: { value: null as Texture | null }, uLen: { value: 2 }, uAlongX: { value: true } } });
   const foam = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VS, fragmentShader: FOAM_FS, depthTest: false, depthWrite: false,
     uniforms: { uC0: { value: null as Texture | null }, uC1: { value: null as Texture | null }, uC2: { value: null as Texture | null }, uPrev: { value: null as Texture | null },
-      uSizes: { value: new Vector3(defs[0].size, defs[1].size, defs[2].size) }, uChopK: { value: 1 }, uKeep: { value: 1 }, uN: { value: FOAM_N } } });
+      uD0: { value: null as Texture | null }, uD1: { value: null as Texture | null }, uFromMaps: { value: derivs },
+      uSizes: { value: new Vector3(defs[0].size, defs[1].size, defs[2].size) }, uChopK: { value: 1 }, uKeep: { value: 1 }, uN: { value: FOAM_N }, uFold: { value: 0.8 }, uFoldW: { value: 1 / 3 } } });
   let foamA = target(FOAM_N), foamB = target(FOAM_N);
   const quad = new Mesh(new PlaneGeometry(2, 2), waves);
   quad.frustumCulled = false;
@@ -119,7 +126,8 @@ export function createFFT(renderer: WebGLRenderer, defs: Cascade[] = CASCADES, d
     // The texture that holds the foam memory after run().
     foam: () => foamA.texture,
     // dt and life are in seconds; chop is the sideways shift gain.
-    run(time: number, dt: number, chop: number, life: number) {
+    // Foam starts where the fold measure J drops under fold; width is the ramp to full foam.
+    run(time: number, dt: number, chop: number, life: number, fold = 0.8, width = 1 / 3) {
       const keep = renderer.getRenderTarget();
       for (const c of cascades) for (const set of derivs ? [false, true] : [false]) {
         const first = set ? c.da! : c.a, second = set ? c.db! : c.b;
@@ -148,8 +156,11 @@ export function createFFT(renderer: WebGLRenderer, defs: Cascade[] = CASCADES, d
       u.uC1.value = cascades[1].a.texture;
       u.uC2.value = cascades[2].a.texture;
       u.uPrev.value = foamA.texture;
+      if (derivs) { u.uD0.value = cascades[0].da!.texture; u.uD1.value = cascades[1].da!.texture; }
       u.uChopK.value = chop;
       u.uKeep.value = Math.exp(-dt / life);
+      u.uFold.value = fold;
+      u.uFoldW.value = width;
       renderer.setRenderTarget(foamB);
       renderer.render(scene, cam);
       [foamA, foamB] = [foamB, foamA];

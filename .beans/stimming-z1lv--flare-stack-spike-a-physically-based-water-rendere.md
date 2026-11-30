@@ -19,7 +19,8 @@ Tom, 2026-11-29: the Buoy Business sea shader went through a lot of iterations a
 ## Findings so far (2026-11-29)
 
 - The light holds together: one sun value feeds the sky, the glitter path, the mirror and the water body. A low sun gives a believable sea with no tuned colours.
-- Weak: foam (blobby lace, too much cover in a storm).
+- Foam, fixed: whitecap cover follows the wind (Monahan); the fold limit comes from the fold measure's spread; only the two long cascades break; the foam memory reads the same measure; old foam erodes to the walls between bubble cells.
+- Foam, open: the 0.8 factor on the fold limit is tuned by eye, not derived; the cover is very sensitive to it (0.6 gave about 70 % cover, 1.0 gave almost none).
 - Near field, fixed: slope maps come straight from the transform (with mipmaps), and a fourth 8.8 m ripple cascade carries waves down to 0.15 m. The blocky facets are gone and the glitter breaks into sparkles.
 - The sky is single scatter only, so it is too dark away from the sun.
 - Build note: an extra entry must sit in src/ itself; tools/build.mjs rewrites shared paths for dist/, not dist/<folder>/.

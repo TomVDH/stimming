@@ -98,7 +98,7 @@ precision highp float;
 uniform sampler2D uD0, uD1, uD2, uD3;
 uniform vec4 uSizes4, uVar;
 uniform vec3 uSun, uSunE, uSkyE, uReflect, uAbsorb;
-uniform float uVarFine, uHs, uFoam, uSight, uTime;
+uniform float uVarFine, uHs, uFoam, uSight, uTime, uFold, uFoldW;
 varying vec3 vW;
 varying vec2 vP;
 const float PI = 3.14159265;
@@ -125,6 +125,18 @@ float meanFresnel(float cosV, float sigma) {
 }
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 x) { vec2 i = floor(x), f = fract(x), u = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
+vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+// Bubble cells: 0 on the wall between two cells, larger toward a cell's middle.
+float cells(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  float a = 8.0, b = 8.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(float(x), float(y)), r = o + hash2(i + o) - f;
+    float d = dot(r, r);
+    if (d < a) { b = a; a = d; } else if (d < b) b = d;
+  }
+  return sqrt(b) - sqrt(a);
+}
 void main() {
   vec3 d = vW - cameraPosition;
   float dist = length(d);
@@ -134,10 +146,12 @@ void main() {
   float far1 = smoothstep(3500.0, 1500.0, dist), far2 = smoothstep(900.0, 300.0, dist), far3 = smoothstep(90.0, 25.0, dist);
   vec3 c = disp(vP, far1, far2);
   // Slopes come straight from the transform: R and G slope, B and A the sideways stretch.
-  vec4 g = texture2D(uD0, vP / uSizes4.x) + texture2D(uD1, vP / uSizes4.y) * far1 + texture2D(uD2, vP / uSizes4.z) * far2 + texture2D(uD3, vP / uSizes4.w) * far3;
+  // Only the two long cascades break into foam; the short waves shape the light.
+  vec4 g = texture2D(uD0, vP / uSizes4.x) + texture2D(uD1, vP / uSizes4.y) * far1;
+  vec4 ga = g + texture2D(uD2, vP / uSizes4.z) * far2 + texture2D(uD3, vP / uSizes4.w) * far3;
   // The sideways shift squeezes a crest, so its slope steepens.
-  vec2 stretch = max(1.0 + uChopK * g.zw, 0.25);
-  vec3 N = normalize(vec3(-g.x / stretch.x, 1.0, -g.y / stretch.y));
+  vec2 stretch = max(1.0 + uChopK * ga.zw, 0.25);
+  vec3 N = normalize(vec3(-ga.x / stretch.x, 1.0, -ga.y / stretch.y));
   // Slope variance per axis: ripples under the FFT, plus each faded cascade.
   float s2 = 0.5 * (uVarFine + (1.0 - far1) * uVar.y + (1.0 - far2) * uVar.z + (1.0 - far3) * uVar.w);
   float sigma = sqrt(s2), cosV = max(dot(V, N), 0.0);
@@ -156,12 +170,19 @@ void main() {
   float toSun = pow(max(dot(d, normalize(vec3(uSun.x, 0.0, uSun.z))), 0.0), 3.0);
   col += (1.0 - Fm) * uSunE * exp(-uAbsorb * 1.2) * crest * toSun * 0.02;
   // 4. Foam: a matt white layer over the water.
+  // The fold measure J drops under 1 where a crest is squeezed; under uFold it breaks.
   float J = (1.0 + uChopK * g.z) * (1.0 + uChopK * g.w);
-  float old = texture2D(uFoamMap, vP / uSizes.x).r;
-  float mask = clamp(clamp((0.72 - J) * 3.0, 0.0, 1.0) + old * 0.7, 0.0, 1.0);
-  float lace = smoothstep(0.02, 0.2, abs((vn(vP * 0.5 + uTime * 0.08) * 2.0 - 1.0) * (vn(vP * 1.1 + 5.3 - uTime * 0.11) * 2.0 - 1.0)));
-  float foam = smoothstep(0.05, 0.6, mask * mix(0.6, lace, far2)) * uFoam;
-  col = mix(col, 0.7 * (uSunE * max(dot(N, uSun), 0.0) + uSkyE) / PI, foam);
+  float fresh = clamp((uFold - J) / uFoldW, 0.0, 1.0);
+  float amount = max(fresh, texture2D(uFoamMap, vP / uSizes.x).r) * uFoam;
+  // Foam erodes: thick foam is a sheet, and old foam thins to the walls between bubbles.
+  // The pattern uses the water's own coordinates, so it rides with the surface.
+  vec2 q = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP * vec2(0.7, 1.0);
+  float wear = clamp(cells(q * 3.0) * 1.1 + cells(q * 9.0 + 7.3) * 0.5 + (vn(q * 0.5) - 0.5) * 0.5, 0.0, 1.0);
+  float lace = smoothstep(wear * 0.9 - 0.05, wear * 0.9 + 0.2, amount);
+  // Far away the bubbles are smaller than a pixel: only the mean cover stays.
+  float foam = mix(amount * 0.7, lace, smoothstep(160.0, 40.0, dist));
+  vec3 Nf = normalize(N + vec3(0.0, 1.0, 0.0));
+  col = mix(col, mix(0.45, 0.8, amount) * (uSunE * max(dot(Nf, uSun), 0.0) + uSkyE) / PI, foam);
   // 5. The air between the eye and the sea.
   float T = exp(-dist / uSight);
   col = col * T + skyL(vec3(d.x, 0.02, d.z), 2.0) * (1.0 - T);
@@ -177,7 +198,7 @@ const U = {
   uSizes: v3(SPIKE_CASCADES[0].size, SPIKE_CASCADES[1].size, SPIKE_CASCADES[2].size),
   uD0: tex(), uD1: tex(), uD2: tex(), uD3: tex(),
   uSizes4: { value: new Vector4(...SPIKE_CASCADES.map(c => c.size)) },
-  uChopK: { value: 1 }, uHs: { value: 1 }, uFoam: { value: 1 }, uTime: { value: 0 },
+  uChopK: { value: 1 }, uHs: { value: 1 }, uFoam: { value: 1 }, uTime: { value: 0 }, uFold: { value: 0.7 }, uFoldW: { value: 0.1 },
   uSun: { value: sun }, uSunE: { value: sunE }, uSkyE: { value: skyE },
   uReflect: v3(), uAbsorb: v3(), uVar: { value: new Vector4() }, uVarFine: { value: 0.01 }, uSight: { value: 30000 },
 };
@@ -219,9 +240,13 @@ function setWater(key: string) {
   U.uAbsorb.value.fromArray(w.a);
   U.uReflect.value.set(...(w.a.map((a, i) => 0.33 * w.bb[i] / (a + w.bb[i])) as [number, number, number]));
 }
+// How many spreads above the mean a bell curve's upper share p starts (Abramowitz and Stegun 26.2.23).
+const tail = (p: number) => { const t = Math.sqrt(-2 * Math.log(p)); return t - (2.515517 + 0.802853 * t + 0.010328 * t * t) / (1 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t * t * t); };
 const fft = createFFT(renderer, SPIKE_CASCADES, true);
 U.uC0.value = fft.out(0); U.uC1.value = fft.out(1); U.uC2.value = fft.out(2);
 U.uD0.value = fft.deriv(0); U.uD1.value = fft.deriv(1); U.uD2.value = fft.deriv(2); U.uD3.value = fft.deriv(3);
+// At a low angle a pixel covers a long strip of sea; this keeps the slopes sharp along it.
+for (let i = 0; i < 4; i++) fft.deriv(i).anisotropy = renderer.capabilities.getMaxAnisotropy();
 let foamLife = 3;
 function setWeather(k: number) {
   const s = seaAt(k);
@@ -234,6 +259,14 @@ function setWeather(k: number) {
   U.uVarFine.value = Math.max(0.002, 0.003 + 0.00512 * wind - slope[0] - slope[1] - slope[2] - slope[3]);
   U.uChopK.value = s.chop;
   U.uHs.value = s.hs;
+  // Monahan: the share of the sea under whitecaps, from the wind.
+  const cover = 3.84e-6 * wind ** 3.41;
+  // J is close to a bell curve round 1; its spread is the chop times the slope spread.
+  // The fold limit sits where a third of the cover is breaking at once; the rest is old foam.
+  const spread = s.chop * Math.sqrt(slope[0] + slope[1]);
+  // The maps smooth the sharpest folds, so the measured spread is under the full one.
+  U.uFold.value = 1 - 0.8 * spread * tail(Math.max(1e-6, cover / 3));
+  U.uFoldW.value = 0.3 * spread;
   U.uSight.value = 40000 - 32000 * k;
   foamLife = s.foamLife;
 }
@@ -274,7 +307,7 @@ function frame(now: number) {
   orbit.update();
   sea.position.set(camera.position.x, 0, camera.position.z);
   dome.position.copy(camera.position);
-  fft.run(U.uTime.value, dt, U.uChopK.value, foamLife);
+  fft.run(U.uTime.value, dt, U.uChopK.value, foamLife, U.uFold.value, U.uFoldW.value);
   U.uFoamMap.value = fft.foam();
   renderer.render(scene, camera);
   if (!document.hidden) raf = requestAnimationFrame(frame);
