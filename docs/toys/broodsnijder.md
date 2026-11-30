@@ -49,18 +49,25 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 6 | Long, dramatic bread cuts, anime inspired: the slash finish. Tom: "really length and dramatic bread cuts -- some anime inspired" | Built; Tom judges it |
 | 7 | Stone rye, the second bread: three pulls, sparks, the slab finish. Tom: "You pick one" | Built; Tom judges it |
 | 8 | Baguette, the third bread: one long stroke, the katana finish. Tom: "Baguette" | Built; Tom judges it |
-| 9 | More bread types, each with its own cut | Next |
+| 9 | Lava loaf, the fourth bread and the first dangerous one: embers, red-hot blades, the eruption finish. Tom: "Yes, a dangerous one" | Built; Tom judges it |
+| 10 | More bread types, each with its own cut | Next |
 
 > [!note] Breads and cuts
 > Tom, 2026-11-29: "Every time we do bread (we will have different special types of bread, including zany, dangerous en very strange ones) -- depending on the type of bread -- the cut changes".
 > The code holds this as `BREADS` in `main.js`: each bread names its finish and its gates. `LOOKS` in `loaf.js` holds each bread's palette, holes and dome.
-> The loaves come in turn (`ORDER`): tin, rye, baguette. `?bread=rye` or `?bread=baguette` starts on that loaf.
+> The loaves come in turn (`ORDER`): tin, rye, baguette, lava. `?bread=<id>` starts on that loaf.
 
 | Bread | Look | Cut | Finish |
 |---|---|---|---|
 | `tin` | Golden tin loaf, a split along the ridge, open cream crumb | One pull | `slash` |
 | `rye` | Stone rye: near-black crust under flour, a low dome, dense grey crumb with seeds | Three pulls: the loaf jams the blades at 0.34 and 0.58 of the travel; sparks fly, the frame jolts, the lever kicks back | `slabs` |
 | `baguette` | A round stick that tapers to both ends, five diagonal scores, an open wild crumb | One pull; the thin loaf meets the blades late in the travel | `katana` |
+| `lava` | Lava loaf: a black basalt crust split by glowing cracks, a molten crumb that is white hot at the heart. It lights the machine round it. | One pull; it sheds embers in place of crumbs, and the blades glow red-hot, then cool | `erupt` |
+
+### The eruption finish
+
+The loaf swells with light and the frame starts to shake. One dark beat, and every seam catches at once.
+Then it blows: the slices hop and tumble, embers pour up, and the slices settle open, still glowing. It takes about 6 s.
 
 ### The katana finish
 
@@ -153,10 +160,10 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 68 | The page |
-| `main.js` | 837 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 892 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
-| `loaf.js` | 348 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
+| `loaf.js` | 407 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline
 

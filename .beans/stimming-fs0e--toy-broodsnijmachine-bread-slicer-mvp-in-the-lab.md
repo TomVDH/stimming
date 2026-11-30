@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T05:57:20Z
+updated_at: 2026-11-30T05:59:57Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -56,3 +56,6 @@ Tom: "we will significantly model out this machine nad have insanely cinemattic 
 
 - [x] Baguette, the third bread: tapered round loaf, scores, the katana finish (Tom: "Baguette")
 - [ ] Tom judges the baguette
+
+- [x] Lava loaf, the fourth bread: glow maps, embers, hot blades, the eruption finish (Tom: "Yes, a dangerous one")
+- [ ] Tom judges the lava loaf

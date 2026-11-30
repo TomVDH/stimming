@@ -32,7 +32,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -48,11 +48,13 @@ try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
 const BREADS = {
   tin: { finish: 'slash', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68] },
   rye: { finish: 'slabs', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.34, 0.58] },
+  // hot: the loaf burns; it throws embers and heats the blades.
+  lava: { finish: 'erupt', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], hot: true },
   // A thin loaf meets the blades late in the travel.
   baguette: { finish: 'katana', bite: [0.58, 0.83], cutsAt: [0.5, 0.66, 0.79], drop: 0.075 },
 };
 // The loaves come in this order, round and round.
-const ORDER = ['tin', 'rye', 'baguette'];
+const ORDER = ['tin', 'rye', 'baguette', 'lava'];
 let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
@@ -99,7 +101,7 @@ const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
-let machine = null, loaf = null, loaves = null, sparks = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
+let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
 let bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
@@ -140,6 +142,9 @@ function build() {
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.012;
   key.shadow.radius = 5;
+  // The glow a hot loaf throws on the machine. It is dark for other breads.
+  heatLamp = new THREE.PointLight(col(0.7, 0.2, 50), 0, 1.6, 2);
+  scene.add(heatLamp);
   scene.add(key, key.target, new THREE.HemisphereLight(col(0.75, 0.04, 250), col(0.3, 0.03, 60), 0.5));
 
   const wood = new THREE.MeshStandardMaterial({ color: col(0.3, 0.035, 62), roughness: 0.7 });
@@ -151,7 +156,7 @@ function build() {
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
 
-  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette') };
+  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava') };
   for (const id of ORDER) { loaves[id].group.visible = false; scene.add(loaves[id].group); }
   loaf = loaves[ORDER[breadAt]];
   // Sparks: small bright chips that fly when a hard loaf jams the blades.
@@ -313,7 +318,8 @@ function writeSparks() {
   k.im.instanceMatrix.needsUpdate = true;
 }
 // The sparks leave the blade line, at the top of the loaf.
-function spawnSparks(count) {
+// ember: slow sparks that drift up from the loaf, where it is now.
+function spawnSparks(count, ember = false) {
   const k = sparks;
   for (let c = 0; c < count; c++) {
     const i = k.head;
@@ -322,6 +328,11 @@ function spawnSparks(count) {
     k.life[i] = 0.5 + Math.random() * 0.6;
     k.p.set([(Math.random() - 0.5) * SLICES * T, TOP + LOAF_H * (0.55 + Math.random() * 0.4), 0.01], i * 3);
     k.v.set([(Math.random() - 0.5) * 1.6, 0.6 + Math.random() * 1.8, 0.3 + Math.random() * 1.6], i * 3);
+    if (ember) {
+      k.life[i] = 0.8 + Math.random() * 1.1;
+      k.p[i * 3 + 2] = loaf.group.position.z + (Math.random() - 0.5) * 0.2 * ember;
+      k.v.set([(Math.random() - 0.5) * 0.5 * ember, 0.5 + Math.random() * 1.1 * ember, (Math.random() - 0.5) * 0.5 * ember], i * 3);
+    }
   }
 }
 function stepSparks(dt) {
@@ -330,7 +341,8 @@ function stepSparks(dt) {
   for (let i = 0; i < k.n; i++) {
     if (k.life[i] <= 0) continue;
     const j = i * 3;
-    k.v[j + 1] -= 5 * dt;
+    // Embers are light: they fall slowly.
+    k.v[j + 1] -= (BREAD.hot ? 1.6 : 5) * dt;
     k.p[j] += k.v[j] * dt; k.p[j + 1] += k.v[j + 1] * dt; k.p[j + 2] += k.v[j + 2] * dt;
     k.life[i] -= dt;
     if (k.life[i] <= 0 || k.p[j + 1] < TOP) { k.life[i] = 0; k.live--; }
@@ -385,6 +397,22 @@ function place() {
     s.position.z = 0.024 * sl * (i % 2 ? 1 : -1);
     s.position.y += 0.006 * sl * (i % 2 ? 0 : 1);
   }
+  // The blast: each slice hops and tumbles once.
+  if (S.blast > 0 && S.blast < 1) {
+    const arc = Math.sin(S.blast * Math.PI);
+    for (let i = 0; i < SLICES; i++) {
+      const s = loaf.slices[i], q = Math.sin(i * 12.9898) * 43758.5453, rnd = q - Math.floor(q);
+      s.position.y += arc * (0.07 + 0.11 * rnd);
+      s.position.z += arc * (rnd - 0.5) * 0.08;
+      s.rotation.x = arc * (rnd - 0.5) * 1.1;
+    }
+  } else for (const s of loaf.slices) s.rotation.x = 0;
+  // A hot loaf glows; the glow surges before it erupts.
+  const pulse = 1 + 1.6 * S.surge + 0.25 * S.surge * Math.sin(S.phase * 0.9);
+  for (const m of loaf.glow) m.emissiveIntensity = loaf.glowBase * pulse;
+  heatLamp.intensity = BREAD.hot && S.loafOn > 0 ? 0.9 * pulse : 0;
+  heatLamp.position.set(g.position.x, g.position.y + 0.3, g.position.z + 0.1);
+  machine.bladeMat.emissive.setRGB(S.heat * 1.4, S.heat * 0.28, S.heat * 0.03);
   // The seams light in a sweep along the loaf.
   for (let b = 0; b < loaf.seams.length; b++) {
     // One seam alone lights for a single-stroke cut.
@@ -427,7 +455,9 @@ function step(dt) {
     // The loaf meets the blades for this part of the travel.
     if (S.p > BREAD.bite[0] && S.p < BREAD.bite[1]) {
       step.owed = (step.owed || 0) + dp * (frozen ? 70 : 230);
-      while (step.owed >= 1) { spawnCrumb(); step.owed--; }
+      // A hot loaf sheds embers in place of crumbs, and heats the blades.
+      while (step.owed >= 1) { if (BREAD.hot) { if (Math.random() < 0.3) spawnSparks(1, 1); } else spawnCrumb(); step.owed--; }
+      if (BREAD.hot) S.heat = Math.min(1, S.heat + dp * 2.4);
     }
     // The loaf is clear of the blades here; the last part runs alone.
     if (S.p >= 0.9) fanOut();
@@ -441,6 +471,8 @@ function step(dt) {
   stepCrumbs(cam.shot === 'wide' ? dt : dt * 0.3);
   stepSparks(cam.shot === 'wide' ? dt : dt * 0.45);
   if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
+  // Hot blades cool over a few seconds.
+  if (S.heat > 0 && !inLoaf) { S.heat = Math.max(0, S.heat - dt * 0.3); lively = true; }
   // Each slab that lands jolts the frame and throws a few crumbs.
   if (S.hard && S.mode === 'cut') {
     const landed = Math.floor(clamp01(S.fan) * (SLICES + 1));
@@ -463,7 +495,7 @@ function step(dt) {
 async function fanOut() {
   const ep = epoch;
   S.mode = 'cut';
-  S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0;
+  S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0; S.blast = 0; S.surge = 0;
   const g = loaf.group, z0 = g.position.z;
   g.position.set(0, TOP, z0);
   const z1 = Z0 + TRAVEL + 0.04;
@@ -526,6 +558,29 @@ async function fanOut() {
     await tween(2.4, k => { S.fan = k; }, v => v);
     if (ep !== epoch) return;
     S.fx = ''; S.seam = 0; S.one = false;
+  } else if (finish === 'erupt') {
+    // The eruption finish. Beat 1: the loaf swells with light and the frame starts to shake.
+    S.fx = 'still'; S.lines = 1;
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(1.9, k => { S.surge = k * k; S.jolt = 0.3 * k; if (Math.random() < 0.25 * k) spawnSparks(1, 1); }, v => v);
+    if (ep !== epoch) return;
+    // Beat 2: one dark beat. Every seam catches at once.
+    S.fx = 'seam'; S.dark = 1; S.glow = 1; S.seam = 1;
+    await tween(0.5, k => { S.dark = 1 - k; S.jolt = 0.3; }, v => v);
+    if (ep !== epoch) return;
+    S.dark = 0;
+    // Beat 3: it blows. The slices hop and tumble; embers pour up.
+    S.jolt = 1; S.lines = 0;
+    spawnSparks(80, 2.2);
+    await tween(1.25, k => { S.blast = k; S.fan = 0.5 * smooth(k); S.surge = 1 - k; S.glow = 1 - k; if (Math.random() < 0.5 * (1 - k)) spawnSparks(1, 1.6); }, v => v);
+    if (ep !== epoch) return;
+    S.blast = 1; S.surge = 0;
+    // Beat 4: the slices settle open, still glowing.
+    S.fx = 'fan';
+    await tween(1.7, k => { S.fan = 0.5 + 0.5 * k; }, out);
+    if (ep !== epoch) return;
+    S.fx = ''; S.seam = 0;
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
     S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
@@ -616,7 +671,7 @@ async function bagIt() {
   // The bag lifts off the shelf and leaves, as if carried.
   await tween(0.8, k => { S.bagY = 0.9 * k * k; S.bagX = -2.4 * k * k * k; crumbs.sweep = 1 - k; }, v => v);
   if (ep !== epoch) return;
-  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0;
+  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0; S.blast = 0; S.surge = 0;
   // The next bread type takes its turn.
   breadAt = (breadAt + 1) % ORDER.length;
   BREAD = BREADS[ORDER[breadAt]];
@@ -681,7 +736,7 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0 });
   step.a = 0;
   clearCrumbs();
   shapeBag();
