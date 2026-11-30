@@ -4,7 +4,7 @@
 import { reduced } from '../../../shared/stim.js';
 import type { Star } from '../core/catalog.ts';
 import type { Through } from './cuts.ts';
-import { stageEl } from '../setup.ts';
+import { stageEl, ui } from '../setup.ts';
 import type { Scope } from '../core/selector.ts';
 
 // The bundle sits in dist/; the page sits next to dist/.
@@ -23,8 +23,6 @@ let loaded: { hip: number; scope: Scope } | null = null;
 let going = false;
 // The black over the stage for the bar's way in.
 let veil: HTMLDivElement | null = null;
-// The bar's chip for the way in, found once.
-let lookChip: HTMLElement | null = null;
 // The action's label in setup.ts.
 export const LOOK = 'Look through';
 let onOpen: () => void = () => {};
@@ -114,12 +112,10 @@ export const scopeView = {
   // Shows the bar's way in while a telescope holds a star.
   // The label names the observatory, in plain words.
   syncBar(show: boolean, scope: Scope): void {
-    lookChip ??= [...document.querySelectorAll<HTMLElement>('.s2-chip')].find(b => b.querySelector('.s2-label')?.textContent === LOOK) ?? null;
-    if (!lookChip) return;
-    if (lookChip.hidden !== !show) lookChip.hidden = !show;
-    const text = `${LOOK} · ${scope === 'reflector' ? 'Big' : 'Little'} Observatory`;
-    const label = lookChip.querySelector('.s2-label');
-    if (label && label.textContent !== text) label.textContent = text;
+    const look = ui.action('look');
+    if (!look) return;
+    look.hidden = !show;
+    look.label = `${LOOK} · ${scope === 'reflector' ? 'Big' : 'Little'} Observatory`;
   },
   // The loop sets what follows an open and a close.
   onOpen(fn: () => void): void { onOpen = fn; },

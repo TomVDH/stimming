@@ -105,14 +105,13 @@ export function resetToy(force = false) {
   // The game over's chorus rings over its rewind, so it has no whoosh.
   if (!force) whoosh();
 }
-// The Reset chip: hidden while a rock lives, glowing after a kill.
-const resetChip = [...document.querySelectorAll<HTMLElement>('.s2-chip')].find(b => b.querySelector('.s2-label')?.textContent === 'Reset');
+// The Reset action: hidden while a rock lives.
+const resetChip = ui.action('reset');
 export let resetOn: boolean | null = null;
 export function resetReady(on: boolean) {
   if (on === resetOn || !resetChip) return;
   resetOn = on;
-  resetChip.style.display = on ? '' : 'none';
-  resetChip.toggleAttribute('data-glow', on);
+  resetChip.hidden = !on;
 }
 resetReady(false);
 // The sim runs up to thirty times faster as the days spin by.

@@ -90,14 +90,15 @@ const choiceOptions = [
   ...BILLS.map(b => ({ value: b.id, label: `${b.label} · ${b.title}`, icon: glyphIcon(b.glyph, b.glyphColor) })),
 ];
 
-let inspectChip: HTMLElement | null = null;
-let flipChip: HTMLElement | null = null;
+// The Inspect and Flip actions, set once the bar is built.
+let inspectAct: { pressed: boolean | null } | null = null;
+let flipAct: { hidden: boolean } | null = null;
 
 function syncActionChips() {
   const on = !!inspector?.isOpen;
   stageEl.classList.toggle('inspecting', on);
-  if (inspectChip) inspectChip.setAttribute('aria-pressed', String(on));
-  if (flipChip) flipChip.hidden = !on;
+  if (inspectAct) inspectAct.pressed = on;
+  if (flipAct) flipAct.hidden = !on;
 }
 
 function openInspect(bill?: BillDef, fromBody?: BillBody) {
@@ -272,10 +273,9 @@ const stageEl = document.getElementById('stage')!;
 const billTray = makeBillTray(stageEl.closest<HTMLElement>('.stim-frame') ?? stageEl.parentElement!,
   () => inspector?.isOpen ? inspector.current.id : opts.filter,
   id => ui.choice?.set(id, true), glyphIcon, ALL_ICON);
-const chips = [...document.querySelectorAll<HTMLElement>('.s2-chip')];
-inspectChip = chips.find(b => b.querySelector('.s2-label')?.textContent === 'Inspect') ?? null;
-flipChip = chips.find(b => b.querySelector('.s2-label')?.textContent === 'Flip') ?? null;
-if (flipChip) flipChip.hidden = true;
+inspectAct = ui.action('inspect');
+flipAct = ui.action('flip');
+if (flipAct) flipAct.hidden = true;
 
 // Restore persisted settings before first render.
 opts.wind = ui.setting('wind')?.value ?? 0.10;

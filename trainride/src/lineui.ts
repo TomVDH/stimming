@@ -61,6 +61,6 @@ export const lineUI = (() => {
   }
   setInterval(show, 250);
   stage.append(el);
-  return { el, toggle() { el.hidden = !el.hidden; show(); document.querySelector('.stim-ui .s2-chip[aria-keyshortcuts="L"]')?.setAttribute('aria-pressed', String(!el.hidden)); wake(); } };
+  return { el, toggle() { el.hidden = !el.hidden; show(); wake(); } };
 })();
 if (qs.has('line') || qs.has('dev')) lineUI.toggle();

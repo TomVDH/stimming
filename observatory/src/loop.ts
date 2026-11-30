@@ -409,10 +409,9 @@ lookHooks.go = () => {
   scopeView.enter(s, clock.skyMs(), bound);
 };
 // A close fades the wide shot up from black.
-// The shell has no call to show the bar again, so the toy clears its bare flag.
+// The bar shows its controls again.
 scopeView.onClose(() => {
-  const shell = document.querySelector<HTMLElement>('.stim-ui');
-  if (shell) delete shell.dataset.bare;
+  ui.showControls();
   setPaused(false);
   cuts.back();
   dirty = true;
