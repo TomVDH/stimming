@@ -3,12 +3,12 @@ import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene
 import { dayClock, HOURS, photocell } from '../../../shared/daytime.js';
 import { qs, saved } from '../setup.ts';
 import { buildRig, lampLevel } from './rig.ts';
-import { sea, seaU } from '../sea/sea.ts';
+import { sea, seaU, seaWeather } from '../sea/sea.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
 import { TUNE } from '../tune.ts';
-import { ballHeight, blast, blastLight, blastMesh, blastU, sink } from './blast.ts';
+import { BLAST_END, ballHeight, blast, blastLight, blastMesh, blastU, poolFire, sink } from './blast.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);
@@ -113,7 +113,9 @@ export function applyDay() {
   far.position.y = -130 * gone;
   far.rotation.z = 0.35 * gone;
   far.rotation.x = 0.12 * gone;
-  blastMesh.visible = bt >= 0;
+  blastMesh.visible = bt >= 0 && bt < BLAST_END;
+  // The far rig's own flare dies in the flash.
+  farRig.parts.flareTip.visible = bt < 0.3;
   if (bt >= 0) {
     blastU.uBT.value = bt;
     blastU.uBAt.value.set(far.position.x, 0, far.position.z);
@@ -122,8 +124,13 @@ export function applyDay() {
     blastU.uBCover.value = cover;
     blastU.uBKey.value.copy(seaU.uKey.value).multiplyScalar(1 / KEY_GAIN);
     blastU.uBKeyDir.value.copy(seaU.uKeyDir.value);
+    // The smoke follows the weather's wind, along the waves.
+    const wind = 4 + 16 * seaWeather();
+    blastU.uBWind.value.set(0.939 * wind, 0.343 * wind);
     // The light sits at the fire ball's own height: low at the rig, then it climbs with the fire.
-    skyU.uSFlamePos.value[1].set(far.position.x, Math.min(700, 40 + 16 * bt / 2.5 + 0.3 * ballHeight(bt)), far.position.z);
+    // Later only the burning water is left, so the light comes down to the sea.
+    const fireY = Math.min(700, 40 + 16 * bt / 2.5 + 0.3 * ballHeight(bt));
+    skyU.uSFlamePos.value[1].set(far.position.x, bt < 60 ? fireY : Math.max(20, fireY * (1 - (bt - 60) / 40)), far.position.z);
     skyU.uSFlameCol.value[1].set(1, 0.45, 0.12).multiplyScalar(FLAME_GLOW * 6 * blastLight(bt));
     // The fire warms the fill light on both rigs.
     fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));

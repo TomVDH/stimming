@@ -5,7 +5,7 @@ import { held, qs, renderer } from './setup.ts';
 import { applyDay, camera, clock, scene } from './scene/world.ts';
 import { runSea, stepSea } from './sea/sea.ts';
 import { renderClouds } from './scene/sky.ts';
-import { bakeBlast, blast, stepBlast } from './scene/blast.ts';
+import { bakeBlast, blast, BLAST_END, stepBlast } from './scene/blast.ts';
 import { drift } from './view.ts';
 
 // QA can shorten the sleep with ?sleep=<ms>.
@@ -24,8 +24,8 @@ function loop(now: number) {
   const dt = Math.min(0.05, (now - (state.lastT || now)) / 1000);
   state.lastT = now;
   // Ambient motion eases out over 2 s once idle; reduced motion keeps it off.
-  // The blast is an event: the loop stays awake for its two and a half minutes.
-  if (blast.t >= 0 && blast.t < 150) lastInput = now;
+  // The blast is an event: the loop stays awake until the water fire is out.
+  if (blast.t >= 0 && blast.t < BLAST_END) lastInput = now;
   const awake = !reduced() && now - lastInput < SLEEP;
   pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
   // An hour change in flight keeps the loop awake.

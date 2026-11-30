@@ -223,6 +223,7 @@ sea.frustumCulled = false;
 export const WEATHER0 = 0.35;
 let weather = WEATHER0, stale = true, foamLife = 3, lastT = 0;
 export function setWeather(k: number) { weather = k; stale = true; }
+export const seaWeather = () => weather;
 // A Dev row changed: the next frame works the sea state out again.
 export function retune() { stale = true; }
 // Heavy water moves slower than real waves of the same size.
