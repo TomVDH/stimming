@@ -66,7 +66,8 @@
 .about .ax-pair[hidden] { display: none; }
 .about .ax-pair p { margin: 0; }
 /* The label stands on top of the strip, in the toy's ink. */
-.about .ax-pair-lab { margin-bottom: 12px !important; color: var(--ax-ink); }
+/* The strip's label and the Attributions heading are one size and one voice. */
+.about .ax-pair-lab { margin-bottom: 12px !important; font-size: 14px; font-weight: 800; color: var(--ax-ink); }
 .about .ax-pair-row { display: flex; align-items: center; gap: 9px; }
 /* The cover is square, as a Signal tile. */
 .about .ax-pair-cover { flex: none; width: 56px; aspect-ratio: 1; overflow: hidden; border-radius: 2px; background: oklch(0.2 0.012 275); }
@@ -106,7 +107,7 @@
 /* The toy's own attributions: a large heading, then names with their licences in one run. */
 .about .ax-attr { position: relative; padding: 0 0 clamp(28px, 5vw, 56px); }
 .about .ax-attr[hidden] { display: none; }
-.about .ax-attr h2 { margin: 0 0 clamp(12px, 1.6vw, 20px); font: 800 clamp(22px, 3vw, 36px)/1.05 var(--ax-slab) !important; letter-spacing: 0.02em; text-transform: uppercase; color: var(--fg); }
+.about .ax-attr h2 { margin: 0 0 12px; font: 800 14px/1 var(--ax-slab) !important; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-ink); }
 .about .ax-attr ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px clamp(22px, 3.4vw, 48px); }
 .about .ax-attr li { display: inline-flex; align-items: baseline; gap: 10px; font-size: 17px; line-height: 1.4; }
 .about .ax-attr-what { font-weight: 600; color: var(--fg); text-decoration: none; }
@@ -181,10 +182,15 @@
 
 /* The landing, at 30 frames a second. */
 /* The emblem starts on the wave's last picture, in the flash box. */
-.ax-play .about .ax-badge { animation: ax-badge 0.8s steps(1, end) backwards; }
-.ax-play .about .ax-emblem { animation: ax-emblem 0.8s steps(1, end) backwards; }
-.ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end), ax-name 0.2s 0.6s steps(1, end); }
-.ax-play .about :is(.ax-nl, .ax-series, .ax-tag span) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
+/* The white flash boxes are off for now (Tom, 2026-11-30, "temporarily"). The lines still cut in on the same beats. */
+/* `ax-flash` on <html> (FLASH in annex.js) brings the boxes back. */
+.ax-play .about .ax-badge { animation: ax-badge-plain 0.8s steps(1, end) backwards; }
+.ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end); }
+.ax-play .about :is(.ax-nl, .ax-series, .ax-tag span) { animation: ax-hide var(--d) steps(1, end); }
+.ax-flash.ax-play .about .ax-badge { animation: ax-badge 0.8s steps(1, end) backwards; }
+.ax-flash.ax-play .about .ax-emblem { animation: ax-emblem 0.8s steps(1, end) backwards; }
+.ax-flash.ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end), ax-name 0.2s 0.6s steps(1, end); }
+.ax-flash.ax-play .about :is(.ax-nl, .ax-series, .ax-tag span) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
 .ax-play .about .ax-nl { --d: 0.933s; }
 .ax-play .about .ax-series { --d: 1.067s; }
 .ax-play .about .ax-tag span:first-child { --d: 1.2s; }
@@ -193,6 +199,15 @@
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
+  50% { transform: translate(calc(var(--ex) * 0.8), calc(var(--ey) * 0.8)) scale(calc(1 + (var(--es) - 1) * 0.8)); }
+  54.2% { transform: translate(calc(var(--ex) * 0.6), calc(var(--ey) * 0.6)) scale(calc(1 + (var(--es) - 1) * 0.6)); }
+  58.3% { transform: translate(calc(var(--ex) * 0.4), calc(var(--ey) * 0.4)) scale(calc(1 + (var(--es) - 1) * 0.4)); }
+  62.5% { transform: translate(calc(var(--ex) * 0.2), calc(var(--ey) * 0.2)) scale(calc(1 + (var(--es) - 1) * 0.2)); }
+  66.7%, 100% { transform: none; }
+}
+/* The emblem's steps to its place, with no white box. */
+@keyframes ax-badge-plain {
+  0%, 25% { transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   50% { transform: translate(calc(var(--ex) * 0.8), calc(var(--ey) * 0.8)) scale(calc(1 + (var(--es) - 1) * 0.8)); }
   54.2% { transform: translate(calc(var(--ex) * 0.6), calc(var(--ey) * 0.6)) scale(calc(1 + (var(--es) - 1) * 0.6)); }
   58.3% { transform: translate(calc(var(--ex) * 0.4), calc(var(--ey) * 0.4)) scale(calc(1 + (var(--es) - 1) * 0.4)); }

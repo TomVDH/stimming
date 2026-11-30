@@ -30,6 +30,8 @@ const LINES = [
   'A few words are due here. They are fashionably late.',
   'Come back sometime. The musings may have landed. Or not.',
 ];
+// The white flash boxes in the title's entrance are off for now (Tom, 2026-11-30). True brings them back.
+const FLASH = false;
 // The per-toy attribution list is on trial (Tom, 2026-11-30). False hides it again.
 const SHOW_ATTR = true;
 // The label over a toy's song: one of these, picked at random (Tom, 2026-11-30). The first three are his.
@@ -616,6 +618,7 @@ export function mountAnnex(id, toy, home) {
   RM.addEventListener('change', () => { close(); measure(); drive(); });
 
   root.classList.add('stim-annex');
+  root.classList.toggle('ax-flash', FLASH);
   // The page cannot scroll to the annex until the intro has gone (Tom, 2026-11-30).
   if (document.querySelector('.intro')) {
     root.classList.add('ax-hold');
