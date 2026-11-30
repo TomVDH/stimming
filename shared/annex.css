@@ -65,6 +65,8 @@
 /* The space above it and the space under it are equal: --ax-gap. */
 .about { --ax-gap: clamp(24px, 3vw, 38px); }
 .about .ax-rule { height: 0; margin: var(--ax-gap) 0 0; border: 0; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); background: none; }
+/* The line is hidden for now (Tom, 2026-11-30); its space stays, so the parts below keep their place. */
+.about .ax-rule { border-bottom-color: transparent; }
 /* The audioscape, under the divider, at the left gutter: a Signal strip, all in slab caps at one size. */
 .about .ax-pair { display: block; margin-top: var(--ax-gap); font: 700 12px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .about .ax-pair[hidden] { display: none; }
