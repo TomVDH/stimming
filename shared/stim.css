@@ -315,7 +315,7 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url(fonts/IosevkaTermSlab-Bold.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
-.stim2 {
+.stim-bar {
   --slab: "Iosevka Term Slab", ui-monospace, monospace;
   --glass: oklch(0.13 0.012 275 / 0.86);
   /* The shell draws no hard shadow. Some toys still read these three. */
@@ -329,9 +329,9 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
   --chip: 26px;
 }
 /* Coarse pointers get 36 px chips, so joined blocks keep 34 px targets. */
-@media (pointer: coarse) { .stim2 { --chip: 36px; } .stim2 .stim-ui { font-size: 12px; } .stim2 :is(.s2-tag, .s2-lab) { font-size: 10px; } }
+@media (pointer: coarse) { .stim-bar { --chip: 36px; } .stim-bar .stim-ui { font-size: 12px; } .stim-bar :is(.s2-tag, .s2-lab) { font-size: 10px; } }
 /* With no bar under the stage, the page bottom matches the fit margin. */
-.stim2 .wrap { padding-bottom: 8px; }
+.stim-bar .wrap { padding-bottom: 8px; }
 
 /* The frame holds the stage; the layer lies over it. */
 .stim-frame { position: relative; min-width: 0; container: stim / inline-size; }

@@ -2,11 +2,10 @@
 // Bar v3, the Signal bar: one bar at the foot of the stage, no boxes, in the intro's beats.
 // Spec: docs/plans/bar-v3.md.
 // It is the bar of every toy with a bar spec; no toy sets a flag (Tom, 2026-11-17).
-// Bar v2 still builds, hidden. It comes out when the rollout is done.
-// Signal draws from the same bar spec and acts through the Bar v2 handles.
+// It draws from the bar spec and acts through the core's handles (signal-core.js).
 // So the spec, the keys, the stored values and the toy's code stay as they are.
 // Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings), barlab/AGENTS.md.
-import { sound, quality, setQuality, keyWord, onTouch } from './stim.js';
+import { sound, quality, setQuality, keyWord, onTouch, SOUND_SVG, SLIDERS, markLetters } from './stim.js';
 import { makeTray } from './signal-tray.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -116,7 +115,7 @@ const btn = (cls, html, label = '') => {
 };
 const box = (cls, ...kids) => { const el = h('div', cls); el.append(...kids.flat().filter(Boolean)); return el; };
 // An icon with its own fills is art: it keeps its colours (Tom, 2026-11-17).
-// Bar v2 holds the same icon in its hidden layer, and a hidden gradient paints nothing.
+// A toy may hold the same icon elsewhere, and a hidden gradient paints nothing.
 // So each copy here gets its own ids.
 const isArt = icon => /url\(#|Gradient|fill="(?!none)/.test(icon);
 let artSeq = 0;
@@ -129,22 +128,18 @@ const optHTML = o => `${o.dot ? `<i class="sg-dot" style="background: ${o.dot}">
 const actLabel = a => a.label || (a.verb === 'add' ? `+ ${a.noun ?? 'One'}` : a.verb.charAt(0).toUpperCase() + a.verb.slice(1));
 
 /**
- * Draws the Signal bar over a stage that Bar v2 has built.
+ * Draws the Signal bar over the stage that the core has framed.
  * @param {string} id The toy's id in toys.json.
  * @param {any} spec The toy's bar spec, as passed to initPage.
- * @param {any} ui The Bar v2 handles that initPage returns.
+ * @param {any} ui The core's handles that initPage returns.
+ * @param {ReturnType<typeof import('./signal-core.js').barCore>['core']} core The core's state.
  */
-export function mountSignal(id, spec, ui) {
-  const frame = /** @type {HTMLElement | null} */ (document.querySelector('.stim-frame'));
-  const shell = /** @type {HTMLElement | null} */ (frame?.querySelector('.stim-ui'));
-  const stage = /** @type {HTMLElement | null} */ (frame?.querySelector('.stage'));
-  // Without a stage to draw on, Bar v2 shows again.
-  if (!frame || !shell || !stage) { document.documentElement.classList.remove('stim-signal'); return; }
+export function mountSignal(id, spec, ui, core) {
+  const { frame, stage } = core;
   const css = h('link');
   css.rel = 'stylesheet';
   css.href = new URL('signal.css', import.meta.url).href;
   document.head.append(css);
-  // The class hides the Bar v2 layer; its keys and its handles keep working.
   document.documentElement.classList.add('stim-signal');
   const layer = h('div', 'sg-ui');
   frame.append(layer);
@@ -269,22 +264,17 @@ export function mountSignal(id, spec, ui) {
       ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(t => b.addEventListener(t, up));
       b.addEventListener('contextmenu', e => e.preventDefault());
     } else b.addEventListener('click', () => { handle?.set(null, true); sync(); });
-    // A toy may hide its Bar v2 chip until the action has a use.
+    // A toy may hide an action until it has a use.
     // Railgun shows Reset only after a kill.
-    // A label may hold an icon; its words find the chip.
-    const words = actLabel(a).replace(/<[^>]+>/g, '').trim();
     let shown = null;
-    /** @type {any} */
-    const chip = [...shell.querySelectorAll('.s2-chip')].find(c => c.querySelector('.s2-label')?.textContent.trim() === words);
     syncers.push(() => {
       b.toggleAttribute('data-disabled', !!handle?.disabled);
-      // A toy marks a toggle action on its Bar v2 chip; the button shows the same state.
-      // A toy may change its chip's label, such as a glyph for the next pattern.
-      const lab = chip?.querySelector('.s2-label')?.innerHTML;
+      // A toggle action shows its state; a toy may change the label, such as a glyph.
+      const lab = handle?.label;
       if (lab != null && lab !== shown) { shown = lab; b.firstElementChild.innerHTML = lab; }
-      const on = a.hold ? null : chip?.getAttribute('aria-pressed');
-      if (on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', on);
-      const gone = !!chip && (chip.hidden || chip.style.display === 'none');
+      const on = a.hold ? null : handle?.pressed;
+      if (on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(on));
+      const gone = !!handle?.hidden;
       if (gone === b.hidden) return;
       b.hidden = gone;
       relayout();
@@ -357,7 +347,7 @@ export function mountSignal(id, spec, ui) {
     el.append(ctl);
     return el;
   };
-  // A new row group opens a labelled section, as in Bar v2.
+  // A new row group opens a labelled section.
   const addRows = (el, rows) => {
     let group;
     (rows || []).forEach(row => {
@@ -436,7 +426,7 @@ export function mountSignal(id, spec, ui) {
 
     const sys = [];
     if (!ui.soundButton.hidden) {
-      const snd = btn('sg-ico sg-snd', shell.querySelector('.snd')?.innerHTML || '', 'Sound');
+      const snd = btn('sg-ico sg-snd', SOUND_SVG, 'Sound');
       snd.addEventListener('click', () => sound.toggle());
       syncers.push(() => snd.setAttribute('aria-pressed', String(sound.on)));
       sys.push(snd);
@@ -446,7 +436,7 @@ export function mountSignal(id, spec, ui) {
     const build = onLegacy || toy.legacy;
     const hasRows = !!(spec.settings?.length || spec.quality || spec.reset || build);
     if (hasRows || slider) {
-      const set = btn(hasRows ? 'sg-ico' : 'sg-ico sg-narrow', shell.querySelector('.s2-set')?.innerHTML || '', 'Settings');
+      const set = btn(hasRows ? 'sg-ico' : 'sg-ico sg-narrow', SLIDERS, 'Settings');
       const sheet = sheetPart('sg-sheet--rows', 'Settings', set);
       const rows = h('div', 'sg-rows');
       if (slider) rows.append(rangePart(spec.slider.label, spec.slider, ui.slider, 'sg-row sg-row--main'));
@@ -466,7 +456,7 @@ export function mountSignal(id, spec, ui) {
       sheet.el.append(rows);
       sys.push(set);
     }
-    // Dev rows show only with ?dev, as in Bar v2.
+    // Dev rows show only with ?dev.
     // Dev is a popover at one side of the stage (Tom, 2026-11-23: the full sheet hid the toy).
     if (spec.dev?.length && new URLSearchParams(location.search).has('dev')) {
       const dev = btn('sg-ico', DEV_SVG, 'Dev');
@@ -563,11 +553,12 @@ export function mountSignal(id, spec, ui) {
 
     // The way back: a notch cut into the stage's top edge (Tom, 2026-11-29).
     // It holds the shell's own wordmark, so the letters, hues and wave stay true.
-    const back = /** @type {HTMLElement} */ (shell.querySelector('.s2-back'));
-    const notch = h('a', 'sg-notch');
-    notch.setAttribute('href', back.getAttribute('href') || '../');
+    // The annex copies the wordmark from .s2-back .mark (shared/annex.js).
+    const notch = h('a', 'sg-notch s2-back');
+    notch.setAttribute('href', core.home);
     notch.setAttribute('aria-label', `${toy.name}. Back to Stimmings`);
-    notch.append(back.querySelector('.mark').cloneNode(true));
+    notch.append(h('span', 'mark', markLetters()));
+    notch.lastChild.setAttribute('aria-hidden', 'true');
     // About is an i keycap in the main controls.
     if (hasAnnex) sys.push(aboutPart('sg-ico', '<span class="sg-cap">i</span>', 'About'));
     // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, About, How to play.
@@ -690,7 +681,7 @@ export function mountSignal(id, spec, ui) {
     };
     [bar, ...sheets.map(s => s.el)].forEach(el => el.addEventListener('pointerdown', press));
     // A mouse or touch press on the bar hands focus back to the stage, so the toy's keys act.
-    // Bar v2's toys did this themselves for its chips. A press that opens a sheet keeps focus.
+    // A press that opens a sheet keeps focus.
     bar.addEventListener('click', e => { if (!byKeys && (!open || open.pop) && e.target.closest('.sg-btn:not(.sg-about)')) stage.focus({ preventScroll: true }); });
 
     // An icon button names itself: after a pause on the first, at once on its neighbours.
@@ -735,7 +726,7 @@ export function mountSignal(id, spec, ui) {
     barRO = new ResizeObserver(() => relayout());
     barRO.observe(bar);
     // A toy that failed before this draw keeps only the way back.
-    layer.toggleAttribute('data-bare', 'bare' in shell.dataset);
+    layer.toggleAttribute('data-bare', core.bare);
     set({ off: true });
     // The bar lands when the intro has gone, on the intro's own beat.
     const first = () => { landed = true; arrive(true); };
@@ -762,7 +753,7 @@ export function mountSignal(id, spec, ui) {
   for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => release(), true);
   // Play on the stage closes a sheet; a popover stays open while you play.
   stage.addEventListener('pointerdown', () => { if (!open?.pop) open?.open(false); });
-  // While a sheet is open a key is the sheet's, as in Bar v2: the toy's own keys wait.
+  // While a sheet is open a key is the sheet's: the toy's own keys wait.
   // Escape closes the sheet and does nothing else. A control's own key action still runs.
   // A popover takes keys only while focus is in it; Escape still closes it.
   addEventListener('keydown', e => {
@@ -773,24 +764,14 @@ export function mountSignal(id, spec, ui) {
   }, true);
   new ResizeObserver(() => relayout()).observe(frame);
   document.fonts?.ready.then(() => relayout());
-  // The hidden Bar v2 layer changes when a key, a stored value or the toy sets a control.
-  // Signal follows it, so no timer polls an idle page.
-  let queued = false;
-  new MutationObserver(() => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => { queued = false; sync(); layer.toggleAttribute('data-bare', 'bare' in shell.dataset); });
-  }).observe(shell, { subtree: true, attributes: true, childList: true, characterData: true });
+  // The core tells the bar when a key, a stored value or the toy sets a control.
+  // So no timer polls an idle page.
+  core.onChange(() => { sync(); layer.toggleAttribute('data-bare', core.bare); });
   sound.onChange(() => sync());
-  // toys.json gives the name, the accent, the emblem and the legacy flag.
+  // toys.json gives the name, the accent and the emblem.
   Promise.resolve(globalThis.__stimToys).catch(() => null).then(toys => {
     if (toys?.[id]) toy = toys[id];
     stop();
     draw();
-  }).catch(err => {
-    // A draw that fails gives the stage back to Bar v2.
-    console.error(err);
-    layer.remove();
-    document.documentElement.classList.remove('stim-signal');
-  });
+  }).catch(err => console.error(err));
 }
