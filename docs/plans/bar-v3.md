@@ -46,7 +46,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 
 ## The way back: the notch
 
-A notch cut into the stage's top edge, centred, in the page's own dark, with concave ears that join it to the edge (Tom, 2026-11-29: "keep wit ears"). It holds the Stimming wordmark in its own hues. Pointing plays the shell's colour wave; a click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
+A notch cut into the stage's top edge, centred, in the page's own dark, with concave ears that join it to the edge (Tom, 2026-11-29: "keep wit ears"). It holds the Stimming wordmark in white. Pointing plays the shell's colour wave once and shows a back chevron in the notch's left padding, so the notch keeps its size (Tom, 2026-11-29). A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
 
 ## Floors
 

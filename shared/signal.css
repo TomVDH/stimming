@@ -282,9 +282,12 @@
 .sg-notch::before, .sg-notch::after { content: ""; position: absolute; top: 0; width: 14px; height: 14px; }
 .sg-notch::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--bg) 14px); }
 .sg-notch::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--bg) 14px); }
-/* The wordmark keeps its own hues; pointing plays the shell's colour wave. */
+/* The wordmark rests white; pointing plays the shell's colour wave and shows a back chevron. */
 .sg-notch .mark { display: inline-flex; align-items: baseline; font: 700 18px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: -0.02em; }
-.sg-notch .mark span { color: var(--c, var(--fg)); }
+.sg-notch .mark span { color: var(--fg); }
+/* The chevron stands in the notch's left padding, so the notch keeps its size. */
+.sg-notch .mark::before { content: "‹"; position: absolute; left: 5px; top: 50%; translate: 0 -50%; font: 800 18px/1 var(--slab); color: var(--fg); opacity: 0; }
+.sg-notch:is(:hover, :focus-visible) .mark::before { opacity: 1; }
 .sg-notch:is(:hover, :focus-visible) .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
 .sg-notch:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--acc-ink); }
 
