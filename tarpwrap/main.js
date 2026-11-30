@@ -38,7 +38,7 @@ const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET
 const CAM = { x: -17.5, y: 1.7, z: 21.5, lx: -1.2, ly: 5.4, fov: 34 };
 // Every live setting; each one has a Dev row.
 const LOOK = {
-  rise: 5.5, up: 38, hold: 30,
+  rise: 0, up: 38, hold: 30,
   wind: 1, gust: 1, drops: 1, rain: 1, haze: 1,
   lamps: 1, street: 1, mirror: 1,
   sky: 1, cloud: 1,
@@ -109,8 +109,8 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('expo', 'Exposure', 0.3, 3, 0.01, 'Post'),
     lookRow('bloom', 'Bloom', 0, 1.5, 0.01),
   ],
-  keys: [['drag', 'gust']],
-  help: [['drag', 'Send a gust']],
+  keys: [['drag', 'look'], ['drag tarp', 'gust']],
+  help: [['drag', 'Drag the tarp to send a gust'], ['drag', 'Drag anywhere else to look around'], ['shift', 'Hold Shift and drag to move the camera'], ['click', 'Double click to go back']],
 } });
 for (const k of ['x', 'y', 'z', 'lx', 'ly', 'fov']) CAM[k] = ui.setting?.(k)?.value ?? CAM[k];
 for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
@@ -569,6 +569,8 @@ function craneAt(t) {
   return k * k * k * (k * (k * 6 - 15) + 10);
 }
 let crane = 0;
+// The hand's view: a turn, a tilt, a step to the side, a lift.
+const VIEW = { yaw: 0, pitch: 0, side: 0, lift: 0 };
 function aim() {
   pose();
   wake();
@@ -582,6 +584,12 @@ function pose() {
   // The pull-back keeps the eye at its own height, above the road.
   eye.y = CAM.y + LOOK.rise * crane;
   look.y = CAM.ly + SHOT.look * crane;
+  // The hand's own move and turn come on top of the set view.
+  const dx = look.x - eye.x, dy = look.y - eye.y, dz = look.z - eye.z, flat = Math.hypot(dx, dz);
+  const yaw0 = Math.atan2(dx, -dz), yaw = yaw0 + VIEW.yaw, pitch = clamp(Math.atan2(dy, flat) + VIEW.pitch, -1.45, 1.45);
+  eye.x += Math.cos(yaw0) * VIEW.side; eye.z += Math.sin(yaw0) * VIEW.side;
+  eye.y = Math.max(0.4, eye.y + VIEW.lift);
+  look.set(eye.x + Math.sin(yaw) * Math.cos(pitch), eye.y + Math.sin(pitch), eye.z - Math.cos(yaw) * Math.cos(pitch));
   camera.fov = CAM.fov;
   camera.position.copy(eye);
   camera.lookAt(look);
@@ -671,7 +679,8 @@ function still(steps) {
 const ray = new Raycaster(), ndc = new Vector2(), face = new Plane(new Vector3(0, 0, 1), 0);
 const hitA = new Vector3(), hitB = new Vector3();
 const SLOP = 8, STROKE = 70;
-const grab = { id: -1, x: 0, y: 0, t: 0, moved: false, sent: 0 };
+// mode: gust (the press began on the tarp), look, or move.
+const grab = { id: -1, x: 0, y: 0, t: 0, moved: false, sent: 0, mode: 'look', px: 0, py: 0 };
 let lastInput = performance.now();
 function cast(cx, cy, out) {
   const r = stage.getBoundingClientRect();
@@ -696,8 +705,11 @@ function send(x0, y0, x1, y1, ms) {
 function poke() { lastInput = performance.now(); wake(); }
 function endGrab() { grab.id = -1; stage.classList.remove('drag'); }
 stage.addEventListener('pointerdown', e => {
-  if (!started || grab.id !== -1 || e.button > 0 || e.target !== renderer.domElement) return;
-  Object.assign(grab, { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false, sent: 0 });
+  if (!started || grab.id !== -1 || e.button === 1 || e.target !== renderer.domElement) return;
+  // A press on the tarp sends a gust; a press anywhere else moves the view.
+  const onTarp = cast(e.clientX, e.clientY, hitA) && Math.abs(hitA.x) < WIDE / 2 + 0.5 && hitA.y > 0.8 && hitA.y < TOP + 0.3;
+  const mode = e.shiftKey || e.button === 2 ? 'move' : onTarp ? 'gust' : 'look';
+  Object.assign(grab, { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false, sent: 0, mode, px: e.clientX, py: e.clientY });
   // A pointer that is already gone cannot be captured.
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
   poke();
@@ -708,6 +720,16 @@ stage.addEventListener('pointermove', e => {
   if (!grab.moved && d < SLOP) return;
   grab.moved = true;
   stage.classList.add('drag');
+  if (grab.mode !== 'gust') {
+    const mx = e.clientX - grab.px, my = e.clientY - grab.py, k = CAM.fov / 34;
+    grab.px = e.clientX; grab.py = e.clientY;
+    // The view follows the hand, as if the hand held the scene.
+    if (grab.mode === 'look') { VIEW.yaw -= mx * 0.0022 * k; VIEW.pitch = clamp(VIEW.pitch + my * 0.0022 * k, -1.4, 1.4); }
+    else { VIEW.side -= mx * 0.05; VIEW.lift += my * 0.05; }
+    aim();
+    poke();
+    return;
+  }
   // A long drag sends a new front for each stretch of the stroke.
   if (d >= STROKE) {
     send(grab.x, grab.y, e.clientX, e.clientY, e.timeStamp - grab.t);
@@ -717,11 +739,14 @@ stage.addEventListener('pointermove', e => {
 });
 function release(e, cancel) {
   if (grab.id === -1 || (e && e.pointerId !== grab.id)) return;
-  if (e && !cancel && grab.moved && !grab.sent) send(grab.x, grab.y, e.clientX, e.clientY, e.timeStamp - grab.t);
+  if (e && !cancel && grab.mode === 'gust' && grab.moved && !grab.sent) send(grab.x, grab.y, e.clientX, e.clientY, e.timeStamp - grab.t);
   endGrab();
   poke();
 }
 stage.addEventListener('pointerup', e => release(e, false));
+stage.addEventListener('contextmenu', e => e.preventDefault());
+// A double click puts the view back.
+stage.addEventListener('dblclick', () => { Object.assign(VIEW, { yaw: 0, pitch: 0, side: 0, lift: 0 }); aim(); poke(); });
 stage.addEventListener('pointercancel', e => release(e, true));
 stage.addEventListener('lostpointercapture', e => release(e, true));
 // The arrow keys send a front across the face.
