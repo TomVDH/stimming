@@ -28,6 +28,8 @@ const LINES = [
   'A few words are due here. They are fashionably late.',
   'Come back sometime. The musings may have landed. Or not.',
 ];
+// The per-toy attribution list is hidden for now (Tom, 2026-11-30). True shows it again.
+const SHOW_ATTR = false;
 // One film frame at 30 frames a second.
 const FRAME = 1000 / 30;
 
@@ -133,7 +135,7 @@ export function mountAnnex(id, toy, home) {
   const creditsUrl = new URL('credits/', menu);
   let attrAsked = false;
   const loadAttr = () => {
-    if (attrAsked) return;
+    if (attrAsked || !SHOW_ATTR) return;
     attrAsked = true;
     fetch(creditsUrl).then(r => r.text()).then(html => {
       const doc = new DOMParser().parseFromString(html, 'text/html');
