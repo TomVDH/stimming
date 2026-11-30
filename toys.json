@@ -2233,7 +2233,7 @@
     "series": "belgian",
     "stage": "beta",
     "version": null,
-    "emblem": null,
+    "emblem": "shared/emblems/beer.svg",
     "accent": "oklch(0.87 0.16 85)",
     "sound": false,
     "access": {
