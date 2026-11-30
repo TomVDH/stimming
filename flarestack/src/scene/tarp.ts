@@ -1,7 +1,7 @@
 // A scaffold tarp in the wind: a Verlet sheet tied to the tubes.
 // Ported from tarpwrap/sim.js. Units are metres, kilograms and seconds.
 // x runs along the face, y is up, z points out to sea.
-import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshStandardMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { reduced } from '../../../shared/stim.js';
 
 export const BAY = 2.4, LIFT = 2;
@@ -188,6 +188,21 @@ export function stepTarp(s: TarpSim, dt: number, maxSteps = 4) {
 /* ---------- the mesh ---------- */
 // Grey-white poly sheet, matt, lit on both sides.
 const sheet = new MeshStandardMaterial({ color: 0xc4c8c6, roughness: 0.62, metalness: 0, side: DoubleSide });
+// Work lamps stand behind the sheet; their light comes through it.
+// Each lamp: its place in the sheet's own metres, z behind the sheet.
+const GLOW = { uGlow: { value: 1 }, uLamps: { value: [new Vector3(-5.2, 3.2, -0.8), new Vector3(1.8, 9.4, -0.8), new Vector3(6.3, 5.1, -0.8), new Vector3(-2.6, 12.2, -0.8)] } };
+export function tarpGlow(k: number) { GLOW.uGlow.value = k; }
+sheet.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, GLOW);
+  sh.vertexShader = 'varying vec3 vSheet;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSheet = position;');
+  sh.fragmentShader = 'varying vec3 vSheet;\nuniform float uGlow;\nuniform vec3 uLamps[4];\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  for (int i = 0; i < 4; i++) {
+    vec3 d = vSheet - uLamps[i];
+    // A soft pool with a brighter heart, in sodium orange.
+    float q = 1.0 / (1.0 + dot(d, d) / 2.6);
+    totalEmissiveRadiance += vec3(1.0, 0.5, 0.18) * uGlow * (q * q * 0.9 + q * 0.06);
+  }`);
+};
 let shared: { sim: TarpSim; geo: BufferGeometry; pos: BufferAttribute } | null = null;
 export function disposeTarp() { sheet.dispose(); shared?.geo.dispose(); shared = null; }
 

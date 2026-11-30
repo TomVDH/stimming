@@ -5,7 +5,9 @@ import type { Boxes } from './struts.ts';
 import { boxes, disposeShapes, rng, struts } from './struts.ts';
 import type { P3 } from './struts.ts';
 import { lattice, tower } from './lattice.ts';
-import { BAY, LIFT, disposeTarp, tarpMesh } from './tarp.ts';
+import { BAY, LIFT, disposeTarp, tarpGlow, tarpMesh } from './tarp.ts';
+import { disposeLamps, haloLevel, lampSet } from './lamps.ts';
+import type { LampSet } from './lamps.ts';
 
 // Each instance carries its own colour, so the materials stay white.
 // Wet steel: smooth, for the structure.
@@ -19,15 +21,18 @@ const pillarGeo = new CylinderGeometry(1, 1, 1, 28);
 const LAMP_GAIN = 1.8;
 const lamp = new MeshBasicMaterial({ color: 0xffffff });
 lamp.color.setScalar(LAMP_GAIN);
+haloLevel(LAMP_GAIN);
 const lights: { light: PointLight; full: number }[] = [];
 // Sets every rig lamp: 0 is off, 1 is full night strength.
 export function lampLevel(k: number) {
   lamp.color.setScalar(LAMP_GAIN * k);
+  haloLevel(LAMP_GAIN * k);
+  tarpGlow(k);
   for (const l of lights) l.light.intensity = l.full * k;
 }
 // Sodium orange for every work lamp; red marks the high points (Tom, 2026-11-30).
 const WARM = 0xff9a3c, RED = 0xff1c0c, ROOM = 0x7a5226;
-export function disposeRigs() { lamp.dispose(); lights.length = 0; steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); disposeTarp(); }
+export function disposeRigs() { lamp.dispose(); disposeLamps(); lights.length = 0; steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); disposeTarp(); }
 
 const DARK = 0x2b2f33, RUST = 0x5b3b27, WHITE = 0xd6d4ca, YELLOW = 0xc2961f, ORANGE = 0xb9521d;
 const GREY = 0x6b7073, GREEN = 0x4b584f, GLASS = 0x0e1318, PALE = 0x9a9b94;
@@ -66,11 +71,15 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
     const red = name === 'crown' || name.endsWith('Tip');
     // The deck corner points stay dark: few lamps, a dark rig.
     if (name.startsWith('deck') || name.startsWith('quarters')) return o;
-    const size = (red || name.startsWith('helideck') ? 0.45 : 0.7) * (far ? 2.6 : 1);
-    glow(parent).add(x, y, z, size, size * 0.6, size, red ? RED : WARM);
+    // A halo and, on the close rig, a small dark housing.
+    halos(parent).add(x, y, z, red ? 2.2 : name.startsWith('helideck') ? 1.6 : 3.4, red ? RED : WARM, red ? 'beacon' : 'flood');
+    if (fine && parent === group) sb.add(x, y + 0.3, z, 0.5, 0.3, 0.5);
     return o;
   };
   // One lamp mesh for each parent, so a lamp moves with its crane.
+  const halosBy = new Map<Object3D, LampSet>();
+  const halos = (parent: Object3D) => { let h = halosBy.get(parent); if (!h) { h = lampSet(far ? 500 : 100 + halosBy.size * 37); halosBy.set(parent, h); } return h; };
+  // Lit windows are plain bright boxes.
   const glows = new Map<Object3D, Boxes>();
   const glow = (parent: Object3D) => { let b = glows.get(parent); if (!b) { b = boxes(WARM); glows.set(parent, b); } return b; };
   // ss: steel struts. ps: painted struts. sb, pb: the same for boxes.
@@ -467,5 +476,6 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
 
   group.add(ss.mesh(steel), ps.mesh(paint), sb.mesh(steel), pb.mesh(paint));
   for (const [parent, b] of glows) parent.add(b.mesh(lamp));
+  for (const [parent, h] of halosBy) parent.add(h.mesh());
   return { group, parts: { derrick, flareTip, cranes, helideck, tarp, floodlights } };
 }
