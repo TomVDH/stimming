@@ -7,7 +7,7 @@
 | Motto | None |
 | Shelf | Lab, tag "Stimming Lab" |
 | Stage | None |
-| Series | East Van |
+| Series | Vistas (Tom, 2026-11-30; was East Van) |
 | Accent | `oklch(0.86 0.1 78)` |
 | Sound | No |
 | Legacy build | No |
@@ -36,7 +36,7 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 | Bottom left (actions) | None |
 | Bottom right (slider) | None |
 | Key strip | `[DRAG] gust` |
-| Settings | Quality |
+| Settings | Quality. Precipitation (Tom, 2026-11-30): None, Light, Steady, Heavy; Steady is the default, at 0.55 of the full storm; Heavy is the full storm. It scales the Dev row Amount. |
 | Dev (`?dev`) | Nine groups, all rows persist. Time: hour, day of the year. Sky: clear sky, cloud light, cloud speed, city glow. Weather: falling (rain, drizzle, downpour, sleet, snow, hail, none), amount, wind, gust power, haze. Block lights: work lamps, street lamp, light on the rain, road reflection. Wrapped tower: show it, banner on its front, banner floods, banner backlight, lamps behind the sheet. Far city: distance, height, turn, haze, cloud base, lamps, windows, wrapped floors. Camera: position x, height, distance, look-at x, look-at height, lens. Crane shot: rise, travel time, hold time. Picture: exposure, bloom, grain, frame rate (Auto, 24, 30, Unlimited). |
 
 | Gesture | Does |

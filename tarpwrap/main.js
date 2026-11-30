@@ -58,8 +58,10 @@ const LOOK = {
   sky: 1, cloud: 1,
   cityFar: 1, cityTall: 1, cityTurn: 0, cityHaze: 1, cityCloud: 1300, cityLamps: 1, cityWin: 1, cityWrap: 1,
   big: true, bigBanner: true, bigFlood: 0.5, bigBack: 0.25, bigLamps: 1,
-  expo: 1, bloom: 0.35, grain: 1, fps: 'auto', precip: 'rain',
+  expo: 1, bloom: 0.35, grain: 1, fps: 'auto', precip: 'rain', amount: 'steady',
 };
+// The player's own pick: how much falls. Heavy is the full storm.
+const AMOUNT = { none: 0, light: 0.3, steady: 0.55, heavy: 1 };
 // What falls: each kind is a precipfield preset, a count and a light gain.
 const FALLS = {
   rain: { ...PF_RAIN, count: 1, gain: 1 },
@@ -103,6 +105,7 @@ const lookRow = (id, label, min, max, step, group, cam) => ({
 const TOD = { dirty: true, k: 1 };
 const ui = initPage({ id: ID, silent: true, bar: {
   quality: true,
+  settings: [{ id: 'amount', label: 'Precipitation', type: 'choice', value: LOOK.amount, persist: true, hint: 'How much rain falls', options: [{ value: 'none', label: 'None' }, { value: 'light', label: 'Light' }, { value: 'steady', label: 'Steady' }, { value: 'heavy', label: 'Heavy' }], onPick: v => { LOOK.amount = v; wake(); } }],
   // Dev rows, grouped: when, the sky, the weather, each lit thing, the camera, the picture.
   dev: [
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time'),
@@ -839,7 +842,7 @@ function render() {
   ru.uT.value = clock;
   ru.uKind.value.set(kind.fall, kind.radius, kind.radiusVar, kind.expo);
   ru.uKind2.value.set(kind.lobe, kind.flutter, kind.rate + kind.rateVar * 0.5);
-  rain.geometry.instanceCount = Math.round(RAIN_N * LOOK.drops * kind.count * (rung ? 0.5 : 1));
+  rain.geometry.instanceCount = Math.round(RAIN_N * LOOK.drops * (AMOUNT[LOOK.amount] ?? AMOUNT.steady) * kind.count * (rung ? 0.5 : 1));
   grain.uniforms.uTime.value = clock;
   grain.uniforms.uGrain.value = LOOK.grain;
   sky.material.uniforms.uT.value = clock * LOOK.cloud;

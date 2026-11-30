@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T09:02:06Z
+updated_at: 2026-11-30T09:39:14Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -184,3 +184,11 @@ Tom: 'a wider camera initial show of the initial building, with a little bit of 
 ## Slate (2026-11-30)
 
 - [x] Tom: 'push to lab slate'. toys.json: slate true.
+
+## Vistas and a rain control (2026-11-30)
+
+Tom: 'change class to vista', 'have a user control for precipitation -- the default setting is quite heavy'.
+
+- [x] toys.json: series vistas (was eastvan). My reading of 'class'.
+- [x] Settings row Precipitation: None, Light 0.3, Steady 0.55 (default), Heavy 1.
+- Checked as stills and by the row's buttons; not judged in motion.
