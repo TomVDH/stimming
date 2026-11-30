@@ -179,15 +179,22 @@ function logo(keep, W, H) {
   g.fillRect(0, 0, w, h);
   g.fillStyle = oxide;
   g.fillRect(0, 0, w, 26);
-  // The sigil: one plain Z, heavy and square-cut.
-  const cx = w / 2, cy = h * 0.31, hw = 150, hh = 190, bar = 64, cut = 96;
+  // The sigil: a Z cut like a blade, struck through, in a ring it breaks.
+  const cx = w / 2, cy = h * 0.31, R = 176, hw = 118, hh = 128, bar = 44;
+  g.strokeStyle = bone; g.lineWidth = 16;
+  // The ring is open where the two blade points pass through it.
+  for (const a0 of [-0.62, Math.PI - 0.62]) { g.beginPath(); g.arc(cx, cy, R, a0 + 0.3, a0 + Math.PI - 0.3); g.stroke(); }
   g.fillStyle = bone;
   g.beginPath();
-  g.moveTo(cx - hw, cy - hh); g.lineTo(cx + hw, cy - hh); g.lineTo(cx + hw, cy - hh + bar);
-  g.lineTo(cx - hw + cut, cy + hh - bar); g.lineTo(cx + hw, cy + hh - bar); g.lineTo(cx + hw, cy + hh);
-  g.lineTo(cx - hw, cy + hh); g.lineTo(cx - hw, cy + hh - bar);
-  g.lineTo(cx + hw - cut, cy - hh + bar); g.lineTo(cx - hw, cy - hh + bar);
+  // The top arm ends in a point far out to the right; the foot, far out to the left.
+  g.moveTo(cx - hw, cy - hh); g.lineTo(cx + hw + 118, cy - hh - 46); g.lineTo(cx + hw - 6, cy - hh + bar);
+  g.lineTo(cx - hw + 92, cy + hh - bar); g.lineTo(cx + hw, cy + hh - bar); g.lineTo(cx + hw, cy + hh);
+  g.lineTo(cx - hw - 118, cy + hh + 46); g.lineTo(cx - hw + 6, cy + hh - bar);
+  g.lineTo(cx + hw - 92, cy - hh + bar); g.lineTo(cx - hw, cy - hh + bar);
   g.closePath(); g.fill();
+  // One red stroke crosses the stem.
+  g.fillStyle = oxide;
+  g.fillRect(cx - 74, cy - 9, 148, 18);
   // Low on the sheet: two heavy bars, and a row of marks where a name would stand.
   g.fillStyle = oxide;
   g.fillRect(60, h * 0.8, w - 120, 14);
