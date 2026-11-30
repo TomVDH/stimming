@@ -1,12 +1,12 @@
 // Broodsnijmachine: lay a loaf in, pull the lever, bag the slices.
 // three.js 0.170: lit enamel and steel, a loaf built as slices, crumbs.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { makeLoaf, SLICES, T, LOAF_H } from './loaf.js';
 import { buildMachine } from './machine.js';
+import { makeBag } from './bag.js';
 mark('libs');
 
 const ID = 'broodsnijder';
@@ -82,16 +82,8 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let bag = null, bagGeo = null, clip = null, crumbs = null;
+let bag = null, bagKit = null, clip = null, crumbs = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
-
-function part(geo, mat, x, y, z, parent) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  m.castShadow = m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
 
 function build() {
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -138,26 +130,9 @@ function build() {
   loaf = makeLoaf(lin);
   scene.add(loaf.group);
 
-  // The paper bag: three rings of four corners, open at +x.
-  bagGeo = new THREE.BufferGeometry();
-  bagGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12 * 3), 3));
-  const idx = [];
-  for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) {
-    const a = r * 4 + k, b = r * 4 + (k + 1) % 4;
-    idx.push(a, b, b + 4, a, b + 4, a + 4);
-  }
-  idx.push(0, 2, 1, 0, 3, 2);
-  bagGeo.setIndex(idx);
-  // Kraft paper outside; the inside is in shade.
-  const paper = new THREE.MeshStandardMaterial({ color: col(0.7, 0.085, 72), roughness: 0.95, side: THREE.BackSide, flatShading: true });
-  const inside = new THREE.MeshStandardMaterial({ color: col(0.42, 0.06, 68), roughness: 1, side: THREE.FrontSide, flatShading: true });
-  bag = new THREE.Group();
-  const bagMesh = new THREE.Mesh(bagGeo, paper), bagIn = new THREE.Mesh(bagGeo, inside);
-  bagMesh.castShadow = bagMesh.receiveShadow = bagIn.receiveShadow = true;
-  bag.add(bagMesh, bagIn);
-  clip = part(new RoundedBoxGeometry(0.014, 0.075, 0.085, 2, 0.006), new THREE.MeshStandardMaterial({ color: col(0.62, 0.13, 245), roughness: 0.35 }), 0.485, 0.105, 0, bag);
+  bagKit = makeBag(col);
+  bag = bagKit.group; clip = bagKit.clip;
   scene.add(bag);
-  shapeBag();
 
   // Crumbs: one instanced mesh of small chips.
   const N = 180;
@@ -171,23 +146,8 @@ function build() {
   writeCrumbs();
 }
 
-// The mouth folds down as the bag closes.
-function shapeBag() {
-  const pos = bagGeo.attributes.position, k = S.pinch;
-  // The top is narrower than the base, as a filled bag sits.
-  const ring = (r, x, hz, h) => {
-    pos.setXYZ(r * 4, x, 0.002, hz);
-    pos.setXYZ(r * 4 + 1, x, 0.002, -hz);
-    pos.setXYZ(r * 4 + 2, x, h, -hz * 0.9);
-    pos.setXYZ(r * 4 + 3, x, h, hz * 0.9);
-  };
-  ring(0, -0.43, 0.178, 0.275);
-  ring(1, 0.33, 0.178 - 0.01 * k, 0.275 - 0.012 * k);
-  ring(2, 0.5, 0.178 - 0.12 * k, 0.275 - 0.16 * k);
-  pos.needsUpdate = true;
-  bagGeo.computeVertexNormals();
-  bagGeo.computeBoundingSphere();
-}
+// The mouth folds shut as the bag closes.
+function shapeBag() { bagKit.shape(S.pinch); }
 
 /* ---------- camera ---------- */
 let W = 1, H = 1;
