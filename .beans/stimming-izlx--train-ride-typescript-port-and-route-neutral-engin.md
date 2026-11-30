@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T02:06:41Z
-updated_at: 2026-11-30T02:36:43Z
+updated_at: 2026-11-30T02:37:15Z
 blocking:
     - stimming-qvct
 ---
@@ -40,3 +40,8 @@ Plan: port the 7,722-line inline script to strict TypeScript in trainride/src/ (
 - The engine code names no place.
 - Lake colours stay keyed to the stretch kinds (big lake, plain, mountain lake); a flat line needs its own kinds (Phase 4).
 - Proof: 0 pixels differ in 18 frames against the inline-page references.
+
+## Left, 2026-11-29
+
+- detail() for the slow-frame watch: a perf change, judged live with Tom, one at a time.
+- Tom rides the ported page live.
