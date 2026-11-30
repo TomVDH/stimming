@@ -37,7 +37,7 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 | Bottom right (slider) | None |
 | Key strip | `[DRAG] gust` |
 | Settings | Quality |
-| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens, crane rise, crane travel time, crane hold time. Storm: wind, gust power, rain amount, rain light, haze. Block: work lamps, street lamp, road reflection. Sky: cloud light, cloud speed. City: distance, height, turn, haze, cloud base, lamps, windows, wrapped floors. Huge facade: wrapped tower, banner on its front, banner floods, banner backlight, its lamps. Post: exposure, bloom. All persist. |
+| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens, crane rise, crane travel time, crane hold time. Storm: wind, falling (rain, drizzle, downpour, sleet, snow, hail, none), gust power, rain amount, rain light, haze. Block: work lamps, street lamp, road reflection. Sky: cloud light, cloud speed. City: distance, height, turn, haze, cloud base, lamps, windows, wrapped floors. Huge facade: wrapped tower, banner on its front, banner floods, banner backlight, its lamps. Post: exposure, bloom, grain, frame rate (Auto, 24, 30, Unlimited). All persist. |
 
 | Gesture | Does |
 |---|---|
@@ -100,6 +100,8 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 - **Sky.** A high cloud deck and low torn scud, lit from below by the city. The scud crosses at the wind's real speed for 300 m up. `clPhase` gives the downtown glow behind the block. The horizon goes to the fog colour.
 - **City.** `city.js` builds the far city from real boxes: some thousands of instances of one unit box, drawn by one shader. The layers stand behind the block: the next streets (low houses, poles, sodium lamps), dark low blocks out to 1 km, towers under construction at 1.6 to 2.5 km, a downtown of towers up to 1.4 km tall at 2.2 to 3.9 km, and two giants at 5 and 8 km. A tower has a closed part with a window grid, an open frame of slabs and columns, a core that leads, lit wrapped floors, work lamps, a hoist and a crane. A giant is a shaft on four leaning legs, ringed with decks and red lamp strings; the cloud takes all above 1.3 to 2.4 km. The city is tallest right of centre and thin on the left. Distance haze parts the layers. Each crane's jib trails downwind and swings slowly and wide. The city shifts with the camera, so the crane shot shows its depth.
 - **Haze.** One additive pass over the frame. For each lamp it adds the light that even haze scatters along the view ray, in closed form. The road and the block's box end each ray. A lamp behind the tarp counts as a wide soft patch on the sheet.
+- **Falling.** Seven kinds, each a `shared/precipfield.js` preset with a count and a light gain: rain, drizzle, downpour, sleet, snow, hail, none. Snow and sleet flutter; all ride the storm wind.
+- **Grain.** Star Chart's film grain, copied as a marked `K1 grain` pass after the tone curve: gaussian, one CSS pixel a grain, a new frame 24 times a second, still while the toy sleeps.
 - **Ground.** A mirror copy of the tarp shows through the wet road.
 
 ## Frame loop
@@ -111,7 +113,8 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | 60 s with no input | The storm eases to a stop over 2 s; the loop stops |
 | Hidden | The loop stops at once |
 | Reduced motion | No loop. The sheet settles in a light wind and one frame holds. A drag or a key runs 110 steps unseen and draws one new frame. |
-| Slow frames | After 4 s, 2 s of slow frames drop the pixel ratio to 75 % and halve the rain, once. |
+| Slow frames | After 4 s, 2 s of slow frames drop the pixel ratio to 75 % and halve the rain, once. A held frame rate does not count as slow. |
+| Dev frame rate | Auto follows the rows above. 24 and 30 hold that rate always. Unlimited lifts the 30 fps hold on ambient motion. |
 
 ## QA
 

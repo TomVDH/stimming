@@ -1,7 +1,7 @@
 // Tarp wrap: a condo block in scaffold and white tarp, in a night storm.
 // three.js 0.170: a Verlet tarp, lamps behind it, rain in their light.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Vector2, Vector3, Matrix4, Quaternion, Plane, Raycaster,
+  WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Vector2, Vector3, Vector4, Matrix4, Quaternion, Plane, Raycaster,
   BufferGeometry, BufferAttribute, InstancedBufferGeometry, PlaneGeometry, BoxGeometry, CylinderGeometry, SphereGeometry,
   Mesh, InstancedMesh, ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial,
   PointLight, DirectionalLight, HemisphereLight,
@@ -11,9 +11,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
-import { PRECIPFIELD, PF_RAIN, pfFloat as pf } from '../shared/precipfield.js';
+import { PRECIPFIELD, PF_RAIN, PF_SNOW, pfFloat as pf } from '../shared/precipfield.js';
 import { CLOUDS } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
 import { sideWall, ROOF, DEEP } from './wall.js';
@@ -44,8 +45,22 @@ const LOOK = {
   sky: 1, cloud: 1,
   cityFar: 1, cityTall: 1, cityTurn: 0, cityHaze: 1, cityCloud: 1300, cityLamps: 1, cityWin: 1, cityWrap: 1,
   big: true, bigBanner: true, bigFlood: 0.5, bigBack: 0.25, bigLamps: 1,
-  expo: 1, bloom: 0.35,
+  expo: 1, bloom: 0.35, grain: 1, fps: 'auto', precip: 'rain',
 };
+// What falls: each kind is a precipfield preset, a count and a light gain.
+const FALLS = {
+  rain: { ...PF_RAIN, count: 1, gain: 1 },
+  drizzle: { ...PF_RAIN, fall: 3.2, radius: 0.0004, radiusVar: 0.0003, flutter: 0.05, rate: 2, lobe: 0.85, count: 1.7, gain: 0.8 },
+  downpour: { ...PF_RAIN, fall: 9.6, radius: 0.0016, radiusVar: 0.0014, lobe: 0.78, count: 2.6, gain: 1.1 },
+  sleet: { ...PF_RAIN, fall: 5.5, radius: 0.0014, radiusVar: 0.001, flutter: 0.08, rate: 3, lobe: 0.6, expo: 1 / 40, count: 1.2, gain: 1.2 },
+  snow: { ...PF_SNOW, count: 1.5, gain: 1.5 },
+  hail: { ...PF_RAIN, fall: 14, radius: 0.004, radiusVar: 0.003, lobe: 0.3, expo: 1 / 90, count: 0.35, gain: 1.3 },
+  none: { ...PF_RAIN, count: 0, gain: 0 },
+};
+const pick = (id, label, options, group) => ({
+  id, label, type: 'choice', display: 'stepper', value: LOOK[id], persist: true, ...(group ? { group } : {}),
+  options: options.map(([value, text]) => ({ value, label: text })), onPick: v => { LOOK[id] = v; wake(); },
+});
 // The crane shot: seconds held low and at rest; LOOK holds the travel and the top hold.
 const SHOT = { low: 6, rest: 12, look: 0.7 };
 // Work lamps on the decks: place, colour, strength.
@@ -84,6 +99,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('up', 'Crane travel time', 5, 120, 1),
     lookRow('hold', 'Crane hold time', 0, 120, 1),
     lookRow('wind', 'Wind', 0.2, 1.5, 0.01, 'Storm'),
+    pick('precip', 'Falling', [['rain', 'Rain'], ['drizzle', 'Drizzle'], ['downpour', 'Downpour'], ['sleet', 'Sleet'], ['snow', 'Snow'], ['hail', 'Hail'], ['none', 'None']]),
     lookRow('gust', 'Gust power', 0.2, 2, 0.01),
     lookRow('drops', 'Rain amount', 0, 3, 0.01),
     lookRow('rain', 'Rain light', 0, 3, 0.01),
@@ -108,6 +124,8 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('bigLamps', 'Its lamps', 0, 4, 0.01),
     lookRow('expo', 'Exposure', 0.3, 3, 0.01, 'Post'),
     lookRow('bloom', 'Bloom', 0, 1.5, 0.01),
+    lookRow('grain', 'Grain', 0, 5, 0.05),
+    pick('fps', 'Frame rate', [['auto', 'Auto'], ['24', '24'], ['30', '30'], ['max', 'Unlimited']]),
   ],
   keys: [['drag', 'look'], ['drag tarp', 'gust']],
   help: [['drag', 'Drag the tarp to send a gust'], ['drag', 'Drag anywhere else to look around'], ['shift', 'Hold Shift and drag to move the camera'], ['click', 'Double click to go back']],
@@ -293,7 +311,36 @@ void main() {
   gl_FragColor = vec4(c * uHaze, 1.0);
 }`;
 
-const R = PF_RAIN;
+// K1 grain, copied from starchart/render.js (Tom, 2026-11-24).
+// Even gaussian noise, one CSS pixel a grain, a new frame 24 times a second.
+// It holds still while the toy sleeps, because the clock stops.
+const GRAIN = {
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uDpr: { value: 1 }, uGrain: { value: 1 } },
+  vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */`
+uniform sampler2D tDiffuse;
+uniform float uTime, uDpr, uGrain;
+varying vec2 vUv;
+// PCG3D (Jarzynski and Olano 2020): three independent 32-bit draws.
+uvec3 pcg3(uvec3 v) {
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  v ^= v >> 16u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  return v;
+}
+void main() {
+  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  vec2 gi = floor(gl_FragCoord.xy / max(1.0, uDpr));
+  // An integer hash per grain and frame keeps full precision, so no pattern repeats.
+  uvec3 gh = pcg3(uvec3(uvec2(gi), uint(floor(uTime * 24.0))));
+  // Box-Muller turns two uniform draws into one true gaussian of unit spread.
+  vec2 gu = (vec2(gh.xy >> 8u) + 0.5) / 16777216.0;
+  float gr = clamp(sqrt(-2.0 * log(gu.x)) * cos(6.2831853 * gu.y), -4.0, 4.0);
+  gl_FragColor = vec4(clamp(c + gr * 0.0162 * uGrain, 0.0, 1.0), 1.0);
+}`,
+};
+
 const RAIN_VS = /* glsl */`
 #define LAMPS ${LAMPS.length}
 ${PRECIPFIELD}
@@ -301,7 +348,10 @@ uniform vec3 uLampP[LAMPS];
 uniform vec3 uLampC[LAMPS];
 uniform vec3 uStreetP, uStreetC, uSky, uVel, uCam;
 uniform vec2 uRes, uDrift;
-uniform float uFall, uGain, uFogD;
+uniform float uFall, uGain, uFogD, uT;
+// uKind: fall speed, drop radius, its spread, exposure. uKind2: lobe, flutter size, flutter rate.
+uniform vec4 uKind;
+uniform vec3 uKind2;
 varying vec2 vQ;
 varying vec3 vCol;
 varying float vLen;
@@ -313,10 +363,11 @@ void main() {
   // The rain box stands in front of the tarp.
   vec3 lo = vec3(-16.0, 0.0, 0.35), size = vec3(30.0, 13.5, 15.0);
   float spd = 0.8 + 0.4 * r2.x;
-  vec3 p = pfPlace(r, lo, size, uDrift * spd, uFall * spd, vec3(0.0));
-  vec3 vel = vec3(uVel.x, -${pf(R.fall)}, uVel.z) * spd;
+  float w1 = uKind2.z * (0.6 + 0.8 * r2.z), ph = r2.x * 6.283;
+  vec3 p = pfPlace(r, lo, size, uDrift * spd, uFall * spd, pfFlutter(uT, w1, ph, uKind2.y));
+  vec3 vel = vec3(uVel.x, -uKind.x, uVel.z) * spd + pfFlutterVel(uT, w1, ph, uKind2.y);
   mat4 pv = projectionMatrix * viewMatrix;
-  vec4 c1 = pv * vec4(p, 1.0), c0 = pv * vec4(p - vel * ${pf(R.expo)}, 1.0);
+  vec4 c1 = pv * vec4(p, 1.0), c0 = pv * vec4(p - vel * uKind.w, 1.0);
   if (c1.w < 0.4 || c0.w < 0.4) { gl_Position = pfOff; return; }
   vec3 v = normalize(uCam - p);
   // The tarp glows as a wide source; a lamp counts from the sheet.
@@ -327,13 +378,13 @@ void main() {
     float d2 = dot(dl, dl);
     vec3 l = dl * inversesqrt(d2);
     float face = i == LAMPS - 1 ? 1.0 : 0.3 * smoothstep(0.0, 0.5, l.z);
-    rad += uLampC[i] * face * pfPoint(1.0, d2, 0.6, 0.02) * pfPhase(dot(l, v), ${pf(R.lobe)});
+    rad += uLampC[i] * face * pfPoint(1.0, d2, 0.6, 0.02) * pfPhase(dot(l, v), uKind2.x);
   }
   vec3 ds = p - uStreetP;
   float s2 = dot(ds, ds);
-  rad += uStreetC * 48.0 * pfPoint(1.0, s2, 4.0, 0.02) * pfPhase(dot(ds * inversesqrt(s2), v), ${pf(R.lobe)});
+  rad += uStreetC * 48.0 * pfPoint(1.0, s2, 4.0, 0.02) * pfPhase(dot(ds * inversesqrt(s2), v), uKind2.x);
   float pxPerM = uRes.y * projectionMatrix[1][1] / (2.0 * c1.w);
-  float rad0 = (${pf(R.radius)} + ${pf(R.radiusVar)} * r.x) * pxPerM;
+  float rad0 = (uKind.x > 0.0 ? uKind.y + uKind.z * r.x : 0.0) * pxPerM;
   float w = pfWidth(rad0, 0.0, 26.0);
   PfStreak s = pfStreak(pfPx(c0, uRes), pfPx(c1, uRes), w, pfPlaneCorner(position.xy), uRes, c1.z / c1.w);
   vQ = s.q; vLen = s.len; vW = s.w;
@@ -354,7 +405,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, mirrorMat = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, mirrorMat = null, grain = null;
 const trash = [];
 const keep = o => { trash.push(o); return o; };
 const U = {
@@ -524,7 +575,7 @@ function build() {
   rg.instanceCount = RAIN_N;
   rain = new Mesh(rg, keep(new ShaderMaterial({
     vertexShader: RAIN_VS, fragmentShader: RAIN_FS, transparent: true, blending: AdditiveBlending, depthWrite: false,
-    uniforms: { ...U, uVel: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) }, uDrift: { value: new Vector2() }, uFall: { value: 0 }, uGain: { value: 1 } },
+    uniforms: { ...U, uVel: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) }, uDrift: { value: new Vector2() }, uFall: { value: 0 }, uGain: { value: 1 }, uT: { value: 0 }, uKind: { value: new Vector4() }, uKind2: { value: new Vector3() } },
   })));
   rain.frustumCulled = false;
   rain.renderOrder = 3;
@@ -544,6 +595,9 @@ function build() {
   bloom = new UnrealBloomPass(new Vector2(256, 256), LOOK.bloom, 0.7, 0.92);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  // Film grain, after the tone curve: Star Chart's, line for line.
+  grain = new ShaderPass(GRAIN);
+  composer.addPass(grain);
 }
 
 // The sim's arrays go to the mesh; the normals follow the folds.
@@ -607,6 +661,7 @@ function resize() {
   renderer.setPixelRatio(pr);
   renderer.setSize(W, H, false);
   composer.setPixelRatio(pr);
+  grain.uniforms.uDpr.value = pr;
   composer.setSize(W, H);
   rain.material.uniforms.uRes.value.set(W * pr, H * pr);
   camera.aspect = W / H;
@@ -625,7 +680,7 @@ function step(dt) {
   const wx = (5.5 + 1.5 * Math.sin(clock * 0.41 + 0.6)) * LOOK.wind + sim.lean * 7;
   const wz = -0.8 * LOOK.wind;
   drift.x += wx * dt; drift.y += wz * dt;
-  fall += PF_RAIN.fall * dt;
+  fall += FALLS[LOOK.precip].fall * dt;
   const u = rain.material.uniforms;
   u.uVel.value.set(wx, 0, wz);
   u.uDrift.value.copy(drift);
@@ -637,8 +692,14 @@ function step(dt) {
 }
 function render() {
   // The Dev rows write LOOK; one place here hands it to the scene.
-  rain.material.uniforms.uGain.value = 2600 * LOOK.rain;
-  rain.geometry.instanceCount = Math.round(RAIN_N * LOOK.drops * (rung ? 0.5 : 1));
+  const kind = FALLS[LOOK.precip] || FALLS.rain, ru = rain.material.uniforms;
+  ru.uGain.value = 2600 * LOOK.rain * kind.gain;
+  ru.uT.value = clock;
+  ru.uKind.value.set(kind.fall, kind.radius, kind.radiusVar, kind.expo);
+  ru.uKind2.value.set(kind.lobe, kind.flutter, kind.rate + kind.rateVar * 0.5);
+  rain.geometry.instanceCount = Math.round(RAIN_N * LOOK.drops * kind.count * (rung ? 0.5 : 1));
+  grain.uniforms.uTime.value = clock;
+  grain.uniforms.uGrain.value = LOOK.grain;
   sky.material.uniforms.uT.value = clock * LOOK.cloud;
   sky.material.uniforms.uBright.value = LOOK.sky;
   haze.material.uniforms.uHaze.value = 0.008 * LOOK.haze;
@@ -764,7 +825,7 @@ stage.addEventListener('keydown', e => {
 /* ---------- frame loop ---------- */
 const SLEEP = 60;
 let raf = 0, last = 0, visible = true, started = false;
-let slowT = 0, slowAvg = 0, upT = 0;
+let slowT = 0, slowAvg = 0, upT = 0, capped = false;
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || frozen) return;
@@ -772,7 +833,10 @@ function frame(now) {
   const idle = (now - lastInput) / 1000;
   // Ambient motion holds 30 fps; input and a live gust run at full rate.
   const lively = idle < 3 || sim.gusts.length > 0 || big.busy;
-  if (!lively && raw < 1 / 32) { raf = requestAnimationFrame(frame); return; }
+  // The Dev row can hold the rate at 24 or 30, or lift every cap.
+  const gap = LOOK.fps === 'max' ? 0 : LOOK.fps === '24' ? 1 / 24 : LOOK.fps === '30' || !lively ? 1 / 30 : 0;
+  if (gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
+  capped = gap > 0;
   last = now;
   // The storm eases to a stop after a minute with no input.
   const ease = clamp(1 - (idle - SLEEP) / 2, 0, 1);
@@ -790,6 +854,8 @@ function frame(now) {
 }
 // After 4 s, 2 s of slow frames drop one rung, once.
 function watch(raw) {
+  // A held frame rate is not a slow device.
+  if (capped) { slowT = 0; return; }
   if (rung || raw > 0.25) return;
   upT += raw;
   if (upT < 4) return;
