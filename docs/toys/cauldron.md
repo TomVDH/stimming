@@ -180,6 +180,10 @@ The cauldron is rebuilt on three.js 0.186.1 (Tom, 2026-11-29): the one-shader ra
 
 Modules: `main.ts` (the frame loop), `view.ts` (renderer, camera, idle when hidden), `input.ts`, `ui/` (bar, picks, sound), `sim/` (fluid, tint, drain, bodies, acts), `scene/` (stage, pot, room, fire, fire-solver, soup, dye, ripples, things, paddle, fx), `things/` (one model per kind, `kinds.ts`, `lib.ts`).
 
+## Soup of the Night (Tom, 2026-11-29)
+
+Each night the local date picks one of 30 recipes (`cauldron/src/sim/night.ts`): a name, three ingredients, a heat band (low, medium, high), a colour and a hint. A chalk card in the stage's top-left corner names the soup and gives the hint; a tap folds it. The soup takes when all three are in the pot together, cooked through (a piece counts as its whole; a thing that never cooks counts once it is in), with the heat in the band for 3 s. Then the broth turns the recipe's colour over 4 s, a light runs round the rim, the steam rises in a spiral (reduced motion: the colour only), and the card stamps Served. A served night is kept in `localStorage` (`cauldron.night`, the date) until the next night's soup. No new sound. Tests: `tests/cauldron-night.test.mjs`.
+
 ## State and storage
 
 | Key | Holds |

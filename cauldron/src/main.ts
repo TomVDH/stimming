@@ -15,6 +15,8 @@ import { Color, LinearSRGBColorSpace } from 'three/webgpu';
 import { createFx } from './scene/fx.ts';
 import { createSpatter } from './scene/spatter.ts';
 import { bakeEnv } from './scene/env.ts';
+import { createNight, recipeFor, dayKey } from './sim/night.ts';
+import { createNightCard } from './ui/night-card.ts';
 import { createSteam } from './scene/steam.ts';
 import { createBoil, burst } from './sim/boil.ts';
 import { createBubbles } from './scene/bubbles.ts';
@@ -200,6 +202,14 @@ try {
   const boil = createBoil(), bubbles = createBubbles(), steam = createSteam();
   view.scene.add(bubbles.mesh, steam.mesh);
   world.plumes = boil.plumes;
+  // Soup of the Night: tonight's recipe, its card, and whether it is made already.
+  const today = dayKey(new Date()), NIGHT_KEY = 'cauldron.night';
+  let servedOn = '';
+  try { servedOn = localStorage.getItem(NIGHT_KEY) ?? ''; } catch { /* Storage may be off. */ }
+  const night = createNight(recipeFor(new Date()), servedOn === today);
+  const card = createNightCard(document.getElementById('stage')!, night.recipe, night.served);
+  // The reveal: the broth turns the recipe's colour, a light runs round the rim, the steam spirals.
+  let reveal = -1;
   const paddle = createPaddle();
   view.scene.add(paddle.group);
   starter();
@@ -246,6 +256,35 @@ try {
     acts.before(dt, world, bodies);
     bodies.step(dt, world);
     pours.step(dt, pourWorld());
+    if (night.step(dt, bodies.list, heat)) {
+      reveal = 0;
+      card.stamp();
+      try { localStorage.setItem(NIGHT_KEY, today); } catch { /* Storage may be off. */ }
+    }
+    if (reveal >= 0) {
+      const t0 = reveal;
+      reveal += dt;
+      const rc = night.recipe.color;
+      // Over four seconds the colour blooms out from the middle in a slow spiral.
+      if (reveal < 4) {
+        const a = reveal * 2.4, r = 0.15 + 0.6 * reveal / 4;
+        tint.emit({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: 0.28, mass: 0.6 * dt * 6, tint: rc, type: 0 });
+      }
+      if (!reduced()) {
+        // One ring of light round the rim in two seconds.
+        if (reveal < 2 && Math.floor(t0 * 10) !== Math.floor(reveal * 10)) {
+          const a = reveal / 2 * Math.PI * 2, c = labLin(labOf(rc));
+          fx.flash(Math.cos(a) * 1.01, 0.22, Math.sin(a) * 1.01, 1.5, [c[0] * 3, c[1] * 3, c[2] * 3], 0.6, 0.8);
+        }
+        // The steam rises in one tall spiral.
+        if (reveal < 3 && Math.floor(t0 * 8) !== Math.floor(reveal * 8)) {
+          const a = reveal * 4, r = 0.5 - 0.15 * reveal;
+          steam.puff(Math.cos(a) * r, Math.sin(a) * r, 0.35);
+        }
+      }
+      if (reveal > 4) reveal = -1;
+      wake();
+    }
     boil.step(dt, { time, heat, thick: T, rs: world.rs, draining: d.active, reduced: reduced(),
       frost: odd.frost as never, flow: world.flow, emit: world.emit, imps,
       pop: b => {
@@ -285,7 +324,9 @@ try {
     pot.setSoup(level, soupLin);
   });
   // The QA hook: the console reads the view, the fire and the soup from here.
-  (window as unknown as { __cauldron: unknown }).__cauldron = { ...view, fire, soup: { fluid, tint, dye, ripples, drain, throwOut }, bodies, views, throwAt, reset: () => H.reset() };
+  (window as unknown as { __cauldron: unknown }).__cauldron = { ...view, fire, soup: { fluid, tint, dye, ripples, drain, throwOut }, bodies, views, throwAt, reset: () => H.reset(),
+    // QA: tonight's recipe, and the reveal played without saving.
+    night, playReveal: () => { reveal = 0; card.stamp(); } };
   let shown = false;
   view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   await view.start();
