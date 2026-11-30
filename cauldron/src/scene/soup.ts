@@ -3,9 +3,9 @@
 // Colour from the dye, a wet gloss, the room in its mirror,
 // and the iron below seen through thin broth. The same maths as soupSurface and soupBody.
 import {
-  Fn, float, vec2, vec3, vec4, uniform, texture, positionLocal, positionWorld, positionView, cameraPosition, screenUV,
+  Fn, If, Loop, float, int, vec2, vec3, vec4, uniform, uniformArray, texture, positionLocal, positionWorld, positionView, cameraPosition, screenUV,
   viewportSharedTexture, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar,
-  clamp, mix, smoothstep, max, min, exp, pow, log, dot, normalize, length, reflect, refract, floor, fract, sin, cos, abs, mat2, sqrt, step,
+  clamp, mix, smoothstep, max, min, exp, pow, log, dot, normalize, length, reflect, refract, floor, fract, sin, cos, abs, mat2, sqrt, step, atan,
   reflector,
 } from 'three/tsl';
 import { linFit } from '../../../shared/stim.js';
@@ -37,6 +37,17 @@ const wrinkle = (q0) => {
   const b = float(1).sub(abs(noise2(vec2(q.x.mul(0.8).sub(q.y.mul(0.6)), q.x.mul(0.6).add(q.y.mul(0.8))).mul(2.3).add(1.7)).mul(2).sub(1)));
   return a.mul(a).add(b.mul(b).mul(0.2));
 };
+// The most floating things the ring reads.
+const MAXT = 24;
+// The marks on the soup beyond its fields; main.ts fills them each frame.
+// things: world x, z and the waterline radius of each floating thing.
+// frost: world x, z, radius and strength of the ice patch.
+// stone: the moonstone's world x, y, z and strength.
+export type SoupMarks = {
+  things?: ArrayLike<readonly [number, number, number]>;
+  frost?: readonly [number, number, number, number] | null;
+  stone?: readonly [number, number, number, number] | null;
+};
 
 export function createSoup(dye: Dye, ripples: Ripples) {
   const U = {
@@ -44,7 +55,10 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     keyDir: uniform(KEY), keyCol: uniform(new Vector3(1.2, 1.02, 0.82).multiplyScalar(0.8)),
     soupK: uniform(0.75 + 0.35 * 0.5), fire: uniform(new Vector3(1, 0.42, 0.12)), spin: uniform(0), time: uniform(0), tide: uniform(new Vector3()), hole: uniform(new Vector4(0, 0, 0, 1)),
     heat: uniform(0.5), bg: uniform(new Color(0, 0, 0)),
+    nt: uniform(0, 'int'), frost: uniform(new Vector4()), stone: uniform(new Vector4()),
   };
+  const TH = new Array(MAXT).fill(0).map(() => new Vector4());
+  const uTh = uniformArray(TH, 'vec4');
   // The mirror: a planar reflection of the scene at the soup's level.
   // Half resolution; the soup's own material hides while it renders.
   const R = reflector({ resolutionScale: 0.5, bounces: false });
@@ -74,6 +88,18 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     c.assign(mix(c, U.fire.mul(0.15), smoothstep(0, -0.4, r.y)));
     const k = max(dot(r, U.keyDir), 0), sh = mix(400, 20, clamp(rough.mul(3), 0, 1));
     return c.add(U.keyCol.mul(pow(k, sh).mul(sh).mul(0.06).add(pow(k, 16).mul(0.04))));
+  };
+  // The room's soft fill: warm from below, cool from above.
+  const skyAmb = (n) => mix(vec3(0.03, 0.02, 0.014), vec3(0.025, 0.028, 0.04), n.y.mul(0.5).add(0.5));
+  // A lit opaque surface, as litSurf in index.html; rough and f0 are numbers.
+  const litSurf = (n, v, alb, rough: number, f0: number) => {
+    const h = normalize(U.keyDir.add(v));
+    const nl = max(dot(n, U.keyDir), 0), nh = max(dot(n, h), 0);
+    const sh = 2 / Math.max(rough ** 4, 1e-4) - 2;
+    const F = pow(float(1).sub(max(dot(h, v), 0)), 5).mul(1 - f0).add(f0);
+    const Fv = pow(float(1).sub(max(dot(n, v), 0)), 5).mul(1 - f0).add(f0);
+    const c = alb.mul(U.keyCol.mul(nl).add(skyAmb(n).mul(3)));
+    return c.add(U.keyCol.mul(pow(nh, sh).mul((sh + 8) / 25.13).mul(F).mul(nl))).add(env(reflect(v.negate(), n), float(rough)).mul(Fv));
   };
   // What the soup mirrors: the wall, the rim, the things and the paddle; else the room.
   // The ripple normal shifts the image; roughness blurs it over five taps.
@@ -113,11 +139,25 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     // A thin oil film calms the small ripples into a slick.
     const slick = smoothstep(0.02, 0.12, ax.y);
     n.assign(normalize(mix(n, vec3(0, 1, 0), slick.mul(0.65))));
-    // The film's edge, and the skin's ramp and folds.
+    // Thick soup shows its swirls as low ridges.
+    // A wide stencil keeps each step between two soups a soft slope.
     const e2 = 4 / 512;
+    const dxp = tD.sample(uv.add(vec2(e2, 0))), dxm = tD.sample(uv.sub(vec2(e2, 0))), dzp = tD.sample(uv.add(vec2(0, e2))), dzm = tD.sample(uv.sub(vec2(0, e2)));
+    // The thickness, not the raw weight, so a heavy pour gives no cliff.
+    const thk = (d) => clamp(d.w.sub(1).mul(0.3), 0, 1);
+    const wx = thk(dxp).sub(thk(dxm)), wz = thk(dzp).sub(thk(dzm));
+    // Where two colours meet, the seam stands up a little: marbling, not a flat wash.
+    const lit = (d) => d.x.div(max(d.w, 1e-3));
+    const lx = lit(dxp).sub(lit(dxm)), lz = lit(dzp).sub(lit(dzm));
+    // Fresh marbling stands up; it settles flat as it ages.
+    const relief = mix(0.1, 1, smoothstep(0.05, 0.5, ax.w));
+    n.assign(normalize(n.sub(vec3(wx, 0, wz).mul(0.05).add(vec3(lx, 0, lz).mul(T.mul(0.05).add(0.03))).mul(relief))));
+    // The film's edge, and the skin's ramp, lips and folds.
     const axp = tA.sample(uv.add(vec2(e2, 0))), axm = tA.sample(uv.sub(vec2(e2, 0))), azp = tA.sample(uv.add(vec2(0, e2))), azm = tA.sample(uv.sub(vec2(0, e2)));
     const fedge = smoothstep(0.01, 0.06, length(vec2(axp.y.sub(axm.y), azp.y.sub(azm.y))));
     const skin = smoothstep(0.15, 0.45, ax.z);
+    // A raft's torn edge stands up as a low lip.
+    n.assign(normalize(n.sub(vec3(axp.z.sub(axm.z), 0, azp.z.sub(azm.z)).mul(0.5))));
     const wq = vec2(p.x.mul(0.87).sub(p.z.mul(0.5)), p.x.mul(0.5).add(p.z.mul(0.87))).mul(20);
     const w0 = wrinkle(wq), wxk = wrinkle(wq.add(vec2(0.12, 0))).sub(w0), wzk = wrinkle(wq.add(vec2(0, 0.12))).sub(w0);
     n.assign(normalize(n.sub(vec3(wxk, 0, wzk).mul(0.5).mul(skin.mul(skin)))));
@@ -176,7 +216,7 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     // A set skin is a matte film, paler and duller than the broth under it.
     body.assign(mix(body, body.mul(1.18).add(alb.mul(0.03)), skin.mul(0.6)));
     const skinC = mix(alb, lin(0.86, 0.04, 80), 0.3);
-    const amb = mix(vec3(0.03, 0.02, 0.014), vec3(0.025, 0.028, 0.04), n.y.mul(0.5).add(0.5));
+    const amb = skyAmb(n);
     const skinB = skinC.mul(U.keyCol.mul(0.55).mul(max(dot(n, U.keyDir), 0)).add(vec3(1, 0.85, 0.65).mul(U.soupK.mul(0.38))).add(amb.mul(2)));
     const col = mix(body, skinB, skin.mul(0.9)).toVar();
     // The gloss reads a touch stronger than true Fresnel, so the surface looks wet.
@@ -222,8 +262,48 @@ export function createSoup(dye: Dye, ripples: Ripples) {
       }
     }
     col.assign(mix(col, bc.add(col.mul(0.55)), bw.mul(0.85)));
+    // A dark ring hugs each floating thing, then a thin bright lip.
+    // ring is the distance to the nearest thing's waterline circle.
+    const ring = float(1e3).toVar();
+    Loop(MAXT, ({ i }) => {
+      If(int(i).lessThan(U.nt), () => {
+        const t = uTh.element(i);
+        ring.assign(min(ring, length(p.xz.sub(t.xy)).sub(t.z)));
+      });
+    });
+    ring.assign(max(ring, 0));
+    col.mulAssign(float(1).sub(exp(ring.div(-0.02)).mul(0.45)));
+    col.addAssign(env(reflect(rd, normalize(n.add(vec3(0, -0.6, 0)))), float(0.05)).mul(exp(ring.div(-0.006)).mul(0.4)));
     // The meniscus darkens the soup at the iron wall.
-    col.mulAssign(float(1).sub(smoothstep(0.9, 1, length(p.xz).div(U.rs)).mul(0.6)));
+    const rw = length(p.xz).div(U.rs);
+    col.mulAssign(float(1).sub(smoothstep(0.9, 1, rw).mul(0.6)));
+    // A high boil leaves a pale foam line at the wall, in clumps.
+    const fb = smoothstep(0.8, 0.95, rw).mul(float(1).sub(smoothstep(0.99, 1, rw))).mul(smoothstep(0.35, 0.9, U.heat));
+    If(fb.greaterThan(0), () => {
+      const cells = noise2(p.xz.mul(40));
+      const clump = noise2(vec2(atan(p.z, p.x).mul(9).add(U.time.mul(0.05)), rw.mul(24))).add(cells.mul(0.25));
+      const foam = fb.mul(smoothstep(0.35, 0.75, clump)).mul(mix(0.7, 1.2, T));
+      const fc = alb.mul(0.6).add(vec3(0.3, 0.28, 0.25)).mul(U.keyCol.mul(0.5).mul(max(dot(n, U.keyDir), 0)).add(U.soupK.mul(0.35)).add(skyAmb(n).mul(2)));
+      col.assign(mix(col, fc.mul(cells.mul(0.2).add(0.9)), clamp(foam, 0, 1).mul(0.9)));
+    });
+    // Frost: a pale crust of ice ferns that glints, with a ragged edge.
+    If(U.frost.w.greaterThan(0), () => {
+      const d = p.xz.sub(U.frost.xy), dl = length(d);
+      const edge = U.frost.z.mul(noise2(vec2(atan(d.y, d.x).mul(2.5), 0).add(U.frost.xy.mul(7))).mul(0.3).add(0.82));
+      const kf = smoothstep(edge, edge.sub(0.05), dl).mul(U.frost.w);
+      If(kf.greaterThan(0), () => {
+        const fern = noise2(p.xz.mul(45)).mul(0.6).add(noise2(p.xz.mul(120)).mul(0.4));
+        const fn = normalize(vec3(noise2(p.xz.mul(90)).sub(0.5), 2.5, noise2(p.xz.mul(90).add(7)).sub(0.5)));
+        const fa = mix(vec3(0.62, 0.72, 0.82), vec3(0.93, 0.96, 1), smoothstep(0.35, 0.75, fern));
+        const fc = litSurf(fn, v, fa, 0.42, 0.04)
+          .add(vec3(0.9, 0.95, 1).mul(pow(hash12(floor(p.xz.mul(260))), 60).mul(2).mul(max(dot(fn, U.keyDir), 0))));
+        // The ice thins to clear at its edge, so the soup shows through.
+        col.assign(mix(col, fc, kf.mul(mix(0.45, 0.95, smoothstep(edge.sub(0.02), edge.sub(0.12), dl)))));
+      });
+    });
+    // The moonstone lights the soup from below, cold blue, slowly breathing.
+    const sd = p.sub(U.stone.xyz);
+    col.addAssign(lin(0.7, 0.13, 240).mul(U.stone.w).mul(exp(dot(sd, sd).div(-0.035))).mul(sin(U.time.mul(1.3)).mul(0.25).add(0.75)).mul(float(1).sub(T.mul(0.6))));
     return col;
   })();
 
@@ -237,8 +317,16 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   return {
     mesh,
     // Each frame: this step's fields, the level and the stir's dip.
-    update(level: number, omega: number, flick: number, spin: number, time: number, tide: [number, number] = [0, 0], hole: [number, number, number, number] = [0, 0, 0, 1], heat = 0.5) {
+    update(level: number, omega: number, flick: number, spin: number, time: number, tide: [number, number] = [0, 0], hole: [number, number, number, number] = [0, 0, 0, 1], heat = 0.5, marks: SoupMarks = {}) {
       U.heat.value = heat;
+      // The floating things for the ring; extra things past MAXT are dropped.
+      const th = marks.things ?? [], nt = Math.min(th.length, MAXT);
+      for (let i = 0; i < nt; i++) TH[i].set(th[i][0], th[i][1], th[i][2], 0);
+      uTh.array = TH;
+      U.nt.value = nt;
+      const f = marks.frost, st = marks.stone;
+      U.frost.value.set(f?.[0] ?? 0, f?.[1] ?? 0, f?.[2] ?? 0, f && f[2] > 0 ? f[3] : 0);
+      U.stone.value.set(st?.[0] ?? 0, st?.[1] ?? 0, st?.[2] ?? 0, st?.[3] ?? 0);
       R.target.position.y = level;
       U.tide.value.set(tide[0], 0, tide[1]);
       U.hole.value.set(hole[0], hole[1], hole[2], hole[3]);

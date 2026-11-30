@@ -1,9 +1,12 @@
 // Short-lived effects: flashes of light and droplets that fall back into the soup.
 import { Color, InstancedMesh, Matrix4, MeshStandardNodeMaterial, PointLight, SphereGeometry, type Scene } from 'three/webgpu';
 import type { Imp } from './ripples.ts';
+import { POT } from './stage.ts';
 
 type Flash = { light: PointLight; t: number; dur: number; k: number };
 type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; col: Color | null };
+// A drop that lands on the rim: the landing point on the iron, its radius and colour.
+export type RimHook = (x: number, y: number, z: number, r: number, col: Color | null) => void;
 
 export function createFx(scene: Scene) {
   // Four lights take turns, so flashes cost no new shaders.
@@ -21,7 +24,9 @@ export function createFx(scene: Scene) {
   mesh.frustumCulled = false;
   scene.add(mesh);
   const m = new Matrix4();
-  return {
+  const api = {
+    // Called when a drop lands on the rim; null lets the drop go.
+    onRim: null as RimHook | null,
     // A short light at a world point; col is linear sRGB.
     flash(x: number, y: number, z: number, w: number, col: [number, number, number], dur: number, reach: number) {
       const f = flashes[fi = (fi + 1) % flashes.length];
@@ -48,6 +53,16 @@ export function createFx(scene: Scene) {
         const d = drops[i];
         d.vy -= 9.8 * dt;
         d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+        // A falling drop inside the rim's tube stops on its top.
+        const rh = Math.hypot(d.x, d.z), dr = rh - POT.RR;
+        if (d.vy < 0 && Math.abs(dr) < POT.RT) {
+          const top = POT.RY + Math.sqrt(POT.RT * POT.RT - dr * dr);
+          if (d.y < top) {
+            api.onRim?.(d.x, top, d.z, d.r, d.col);
+            drops.splice(i, 1);
+            continue;
+          }
+        }
         // A drop that meets the soup rings it and is gone.
         if (d.y < soupY && d.vy < 0) {
           const [sx, sz] = toSoup(d.x, d.z);
@@ -61,4 +76,5 @@ export function createFx(scene: Scene) {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     },
   };
+  return api;
 }

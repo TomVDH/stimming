@@ -3,14 +3,15 @@
 // The iron is shadeIron in index.html: hammered dimples, soot, grease streaks, worn metal.
 // The fire lights the outside from below; the soup leaves a wet tide line inside.
 import {
-  Fn, float, vec2, vec3, vec4, uniform, texture, positionWorld, cameraPosition, cameraViewMatrix, modelWorldMatrix, normalLocal, lights,
+  Fn, float, vec2, vec3, vec4, uniform, uniformArray, texture, positionWorld, cameraPosition, cameraViewMatrix, modelWorldMatrix, normalLocal, lights,
   atan, length, normalize, dot, floor, fract, sqrt, exp, exp2, pow, max, min, mix, clamp, smoothstep, step,
 } from 'three/tsl';
-import { CapsuleGeometry, Group, LatheGeometry, Mesh, MeshPhysicalNodeMaterial, TorusGeometry, Vector2, Vector3, type Texture } from 'three/webgpu';
+import { CapsuleGeometry, Group, LatheGeometry, Mesh, MeshPhysicalNodeMaterial, TorusGeometry, Vector2, Vector3, Vector4, type Texture } from 'three/webgpu';
 import { linFit } from '../../../shared/stim.js';
 import { POT, legEnds } from './stage.ts';
 import { hash12, noise2, fbm2 } from './tsl-common.ts';
 import { S3, gridOf } from './fire-solver.ts';
+import { NSP, type Spat } from './spatter.ts';
 
 const lin = (L: number, C: number, h: number) => vec3(...(linFit(L, C, h) as [number, number, number]));
 const CEN = vec3(0, POT.BCY, 0), RO = vec3(...POT.RO);
@@ -116,10 +117,37 @@ function fireOn(p, s, tD, F) {
   return col.add(lin(0.42, 0.17, 32).mul(low).mul(F.heat).mul(F.heat).mul(0.35).mul(onBelly));
 }
 
+// Spatter on the rim, as uSpat in index.html.
+// sP holds each spot's centre and radius.
+// sC holds its own colour, and its age plus 2 when that colour counts.
+// A wet spot is glossy soup.
+// It dries to a pale crust ring, then fades.
+function spatOn(s, p, n0, sP, sC, soup) {
+  let { n, alb, rough, worn, f0 } = s;
+  for (let k = 0; k < NSP; k++) {
+    const P = sP.element(k), C = sC.element(k);
+    const own = step(2, C.w), age = C.w.sub(own.mul(2)), sc = mix(soup, C.xyz, own);
+    const d = length(p.sub(P.xyz)).div(P.w);
+    const disk = float(1).sub(smoothstep(0.75, 1, d));
+    const wet = float(1).sub(smoothstep(0.05, 0.18, age)).mul(disk).mul(0.9);
+    const crust = smoothstep(0.1, 0.2, age).mul(float(1).sub(smoothstep(0.75, 1, age)));
+    const ring = smoothstep(0.55, 0.85, d).mul(float(1).sub(smoothstep(0.85, 1.05, d)));
+    const dry = disk.mul(0.25).add(ring.mul(0.75)).mul(crust).mul(0.8);
+    // The wet film is smooth water over the hammered iron.
+    n = mix(n, n0, wet);
+    alb = mix(mix(alb, sc.mul(0.8), wet), sc.mul(0.6).add(0.12), dry);
+    rough = mix(mix(rough, 0.08, wet), 0.85, dry);
+    f0 = mix(mix(f0, vec3(0.02), wet), vec3(0.04), dry);
+    worn = mix(worn, 0, max(wet, dry));
+  }
+  return { n: normalize(n), alb, rough, worn, f0 };
+}
+
 type Pot = {
   group: Group;
   setSoup(level: number, col: [number, number, number]): void;
   setFire(dyeTex: Texture, flick: number, heat: number): void;
+  setSpats(list: Spat[]): void;
 };
 
 export function createPot(): Pot {
@@ -138,7 +166,11 @@ export function createPot(): Pot {
   // Each part takes its own normal, as the ray marcher does.
   const belly = shadeIron(p, normalize(p.sub(CEN).div(RO2)), 0);
   const q = p.sub(vec3(0, POT.RY, 0)), qd = normalize(q.xz);
-  const rim = shadeIron(p, normalize(q.sub(vec3(qd.x, 0, qd.y).mul(POT.RR))), 1);
+  const rimN = normalize(q.sub(vec3(qd.x, 0, qd.y).mul(POT.RR)));
+  // Spare slots hold a spot that is already gone.
+  const SP = Array.from({ length: NSP }, () => new Vector4(0, -99, 0, 1)), SC = Array.from({ length: NSP }, () => new Vector4(0, 0, 0, 1));
+  const uSP = uniformArray(SP, 'vec4'), uSC = uniformArray(SC, 'vec4');
+  const rim = spatOn(shadeIron(p, rimN, 1), p, rimN, uSP, uSC, U.soup);
   const leg = shadeIron(p, normalize(modelWorldMatrix.mul(vec4(normalLocal, 0)).xyz), 3);
   const wallS = shadeIron(p, normalize(p.sub(CEN).div(RI2)).negate(), 2);
   const outside = [[ironMat(belly), belly], [ironMat(rim), rim], [ironMat(leg), leg]] as const;
@@ -185,6 +217,17 @@ export function createPot(): Pot {
   return {
     group: pot,
     setSoup(level, col) { U.level.value = level; U.soup.value.set(...col); },
+    // The rim's spots, from the spatter list; call it each frame.
+    setSpats(list) {
+      for (let k = 0; k < NSP; k++) {
+        const t = list[k];
+        if (!t) { SP[k].set(0, -99, 0, 1); SC[k].set(0, 0, 0, 1); continue; }
+        SP[k].set(t.x, t.y, t.z, t.r);
+        if (t.col) SC[k].set(t.col.r, t.col.g, t.col.b, t.age + 2);
+        else SC[k].set(0, 0, 0, t.age);
+      }
+      uSP.array = SP; uSC.array = SC;
+    },
     // flick is the fire's light strength; heat is the slider, 0 to 1.
     setFire(dyeTex, flick, heat) {
       F.flick.value = flick;

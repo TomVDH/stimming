@@ -13,6 +13,7 @@ import { KIND } from './things/kinds.ts';
 import { lab as labOf } from './sim/tint.ts';
 import { Color, LinearSRGBColorSpace } from 'three/webgpu';
 import { createFx } from './scene/fx.ts';
+import { createSpatter } from './scene/spatter.ts';
 import { soupR } from './scene/stage.ts';
 import { createView } from './view.ts';
 import { createPot } from './scene/pot.ts';
@@ -66,6 +67,9 @@ try {
   // Pot-wide state the odd things change: the moons' tilt, the hole's dip, the clock's pace, the frost.
   const odd = { tide: [0, 0] as [number, number], hole: [0, 0, 0, 1] as [number, number, number, number], pace: 1, frost: null as unknown };
   const fx = createFx(view.scene);
+  // Drops that land on the rim leave spots that dry to a crust.
+  const spatter = createSpatter();
+  fx.onRim = (x, y, z, r, col) => spatter.add(x, y, z, r, col);
   const pours = createPours();
   let sound: ReturnType<typeof createSound> | null = null;
   let input: ReturnType<typeof createInput> | null = null;
@@ -173,7 +177,7 @@ try {
   H.reset = () => {
     drain.cancel();
     level = 0;
-    fluid.clear(); dye.fill(); ripples.clear(); tint.reset(); pours.clear(); fx.clear();
+    fluid.clear(); dye.fill(); ripples.clear(); tint.reset(); pours.clear(); fx.clear(); spatter.clear();
     acts.reset();
     odd.tide = [0, 0]; odd.hole = [0, 0, 0, 1]; odd.pace = 1; odd.frost = null;
     next = 0; H.pick = 'mix'; ui?.choice?.set?.('mix');
@@ -241,7 +245,18 @@ try {
     fx.step(dt, level, (x, z) => [x / world.rs, z / world.rs], imps, new Color().setRGB(soupLin[0], soupLin[1], soupLin[2], LinearSRGBColorSpace));
     dye.step(dt, time, { conv, stir, relax, mean, lumps: tint.take(16), fluid });
     ripples.step(dt, time, conv, imps, dye.dye());
-    soup.update(level, fluid.omega, fire.light().r, spin, time, odd.tide, odd.hole, heat);
+    // The soup's details: rings round floating things, the frost patch, the moonstone's light.
+    const rs = world.rs, sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const things = bodies.list.filter(b => !b.fly).map(b => { const p = bodies.pose(b, rs); return [p.x, p.z, b.K.W * p.scale] as const; });
+    const fr = odd.frost as { x: number; z: number; r: number; a: number } | null;
+    const st = bodies.list.find(b => b.kind === 'stone' && !b.fly);
+    soup.update(level, fluid.omega, fire.light().r, spin, time, odd.tide, odd.hole, heat, {
+      things,
+      frost: fr ? [fr.x * rs, fr.z * rs, fr.r, fr.a] : null,
+      stone: st ? [st.x * rs, st.y, st.z * rs, sm(0, 1.5, st.age) * (st.gone ? 1 - sm(0, 1, st.gone) : 1)] : null,
+    });
+    spatter.step(dt);
+    pot.setSpats(spatter.list);
     pot.setSoup(level, soupLin);
   });
   // The QA hook: the console reads the view, the fire and the soup from here.
