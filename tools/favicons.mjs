@@ -15,10 +15,10 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 // The art draws at about 106 px; this scale gives a 64 px favicon.
 const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 0.6, reducedMotion: 'reduce' });
-// The main shelf shows in ?all, the Lab in ?lab.
+// ?raw shows every tile, main shelf and Lab, as a plain grid; the Dial has none.
 const done = new Set();
 let made = 0;
-for (const view of ['?all', '?lab']) {
+for (const view of ['index.html?raw']) {
   await page.goto(`${base}/${view}`);
   await page.waitForTimeout(3000);
   // Show every tile at rest: no reveal, no hover.
