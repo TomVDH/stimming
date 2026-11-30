@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:44:32Z
+updated_at: 2026-11-30T10:45:42Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -91,3 +91,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom picks divider 1, the fading line. The other three and the ?divider= switch are removed.
 
 2026-11-30: Tom: three varieties of the attribution list. Built behind a preview switch, ?attr=1..3: the run, a sentence, a ledger; captures in docs/qa/annex/. Tom: if the foot has the same gutter as the top, round the bottom corners. Measured: 8 px at the left, right and foot, 8 px above the stage; the annex's bottom corners are now 18 px, as the stage's. Checked on Pop field.
+
+2026-11-30: Tom picks list 3, the ledger: full width, with the owner, and the version right beside the name. Done; the other two kinds and the ?attr= switch are removed. Checked on Pop field: GSAP 3.13.0, culori 4.0.1, simplex-noise 4.0.3, webgl-noise (no version on the credits page), each with its owner and licence.

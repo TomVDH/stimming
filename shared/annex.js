@@ -327,8 +327,6 @@ export function mountAnnex(id, toy, home) {
       showTech();
       if (!rows.length || !SHOW_ATTR) return;
       const box = /** @type {HTMLElement} */ (about.querySelector('.ax-attr'));
-      // PREVIEW ONLY: ?attr=1..3 shows one of three kinds of list, for Tom's pick. The losers go after it.
-      box.dataset.k = new URLSearchParams(location.search).get('attr') || '1';
       const list = /** @type {HTMLElement} */ (box.querySelector('ul'));
       for (const cr of rows) {
         const link = cr.querySelector('h3 a'), lic = [...cr.querySelectorAll('dl.meta dt')].find(dt => dt.textContent?.trim() === 'Licence')?.nextElementSibling;
@@ -337,11 +335,17 @@ export function mountAnnex(id, toy, home) {
         what.className = 'ax-attr-what';
         what.textContent = cr.querySelector('h3')?.textContent?.trim() || '';
         if (link) /** @type {HTMLAnchorElement} */ (what).href = new URL(link.getAttribute('href') || '', creditsUrl).href;
-        // The maker and the full notice stay on the credits page; here, the name and the licence.
+        // A ledger row: the name with its version, a dotted leader, then the owner and the licence.
+        const ver = document.createElement('span');
+        ver.className = 'ax-attr-ver';
+        ver.textContent = /\b\d+\.\d+(?:\.\d+)?\b/.exec(cr.querySelector('.note')?.textContent || '')?.[0] || '';
+        const by = document.createElement('span');
+        by.className = 'ax-attr-by';
+        by.textContent = (cr.querySelector('.by')?.textContent?.trim() || '').replace(/^by\s+/i, '');
         const licence = document.createElement('span');
         licence.className = 'ax-attr-lic';
         licence.textContent = (lic?.textContent?.trim() || '').split(',')[0];
-        li.append(what, licence);
+        li.append(what, ver, by, licence);
         list.append(li);
       }
       box.hidden = false;

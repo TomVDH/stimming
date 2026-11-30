@@ -106,35 +106,24 @@
 .about .ax-empty { flex: 1; display: grid; align-items: center; min-height: 34svh; }
 .about .ax-empty p { margin: 0; font-size: clamp(22px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--muted); text-wrap: balance; }
 
-/* The toy's own attributions: a large heading, then names with their licences in one run. */
+/* The toy's own attributions: a ledger across the page (Tom's pick, 2026-11-30). */
+/* Each row: the name with its version, a dotted leader, the owner, the licence. */
 .about .ax-attr { position: relative; padding: 0 0 clamp(28px, 5vw, 56px); }
 .about .ax-attr[hidden] { display: none; }
 .about .ax-attr h2 { margin: 0 0 12px; font: 800 14px/1 var(--ax-slab) !important; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-ink); }
-.about .ax-attr ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px clamp(22px, 3.4vw, 48px); }
-.about .ax-attr li { display: inline-flex; align-items: baseline; gap: 10px; font-size: 17px; line-height: 1.4; }
-.about .ax-attr-what { font-weight: 600; color: var(--fg); text-decoration: none; }
-.about a.ax-attr-what { text-decoration: underline; text-decoration-color: var(--ax-ink); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-.about a.ax-attr-what:hover { background: #fff; color: var(--bg); text-decoration-color: transparent; }
-.about .ax-attr-lic { font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-
-/* The foot is the menu's footer: the licence line at the left gutter, the maker's chip at the right. */
-/* PREVIEW: two more kinds of attribution list, picked by ?attr=2 or ?attr=3. Kind 1 is the run above. */
-/* 2: one quiet sentence, as in a blog: "Built on A, B and C." No heading, no licences. */
-.about .ax-attr[data-k="2"] h2, .about .ax-attr[data-k="2"] .ax-attr-lic { display: none; }
-.about .ax-attr[data-k="2"] ul { display: block; font-size: 14px; line-height: 1.6; color: var(--muted); }
-.about .ax-attr[data-k="2"] ul::before { content: "Built on "; }
-.about .ax-attr[data-k="2"] li { display: inline; font-size: inherit; }
-.about .ax-attr[data-k="2"] li:not(:last-child)::after { content: ", "; }
-.about .ax-attr[data-k="2"] li:last-child:not(:first-child)::before { content: "and "; }
-.about .ax-attr[data-k="2"] li:last-child::after { content: "."; }
-.about .ax-attr[data-k="2"] .ax-attr-what { font-weight: 500; color: var(--muted); text-decoration-color: color-mix(in oklch, var(--muted) 45%, transparent); }
-.about .ax-attr[data-k="2"] a.ax-attr-what:hover { background: none; color: var(--fg); text-decoration-color: currentColor; }
-/* 3: a ledger: the name, a dotted leader, the licence at the right. */
-.about .ax-attr[data-k="3"] ul { display: grid; gap: 6px; max-width: 520px; }
-.about .ax-attr[data-k="3"] li { display: flex; align-items: baseline; gap: 10px; font-size: 15px; }
-.about .ax-attr[data-k="3"] li::after { content: ""; order: 1; flex: 1; min-width: 24px; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); translate: 0 -3px; }
-.about .ax-attr[data-k="3"] .ax-attr-lic { order: 2; }
-.about .ax-attr[data-k="3"] a.ax-attr-what { text-decoration: none; }
+.about .ax-attr ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.about .ax-attr li { display: flex; align-items: baseline; gap: 10px; font-size: 15px; line-height: 1.4; }
+.about .ax-attr-what { flex: none; font-weight: 600; color: var(--fg); text-decoration: none; }
+.about a.ax-attr-what:hover { background: #fff; color: var(--bg); }
+.about .ax-attr-ver { flex: none; font: 500 12px/1 var(--ax-slab); letter-spacing: 0.06em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.about .ax-attr-ver:empty { display: none; }
+/* The leader fills the room between the name and the owner. */
+.about .ax-attr-ver::after, .about .ax-attr-what:has(+ .ax-attr-ver:empty)::after { content: none; }
+.about .ax-attr-by { flex: 1; display: flex; align-items: baseline; gap: 10px; min-width: 0; justify-content: flex-end; color: var(--muted); font-size: 14px; text-align: right; }
+.about .ax-attr-by::before { content: ""; flex: 1; min-width: 24px; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); translate: 0 -3px; }
+/* The licences share one column, so the owners end on one edge. */
+.about .ax-attr-lic { flex: 0 0 15em; text-align: right; font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 720px) { .about .ax-attr li { flex-wrap: wrap; } .about .ax-attr-by { flex-basis: 100%; justify-content: flex-start; text-align: left; } .about .ax-attr-by::before { display: none; } .about .ax-attr-lic { flex-basis: auto; text-align: left; } }
 
 /* The foot stands tall, with air above and under it, so nothing crowds it (Tom, 2026-11-30). */
 .about .ax-foot { display: block; padding: clamp(88px, 14vw, 180px) 0 clamp(40px, 5.5vw, 72px); }
