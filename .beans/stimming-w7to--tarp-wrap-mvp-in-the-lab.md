@@ -1,0 +1,22 @@
+---
+# stimming-w7to
+title: 'Tarp wrap: MVP in the Lab'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-11-30T04:10:43Z
+updated_at: 2026-11-30T04:23:28Z
+---
+
+East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
+
+- [x] Sim: Verlet tarp pinned at tube ties, wind, gust waves (tarpwrap/sim.js) and a node test
+- [x] Page: scene, scaffold grid, tarp material lit from behind by work lamps
+- [x] Rain in the lamp light
+- [x] Drag sends a gust across the tarp
+- [x] Camera as Dev rows under ?dev
+- [x] toys.json Lab entry (series eastvan)
+- [x] QA in the in-app pane: console, idle sleep, wake, drag and key gusts (hidden pane; stepped by hand)
+- [ ] Tom: judge the motion live; reduced motion in a browser setting; phone sizes
+- [x] docs/toys/tarpwrap.md
+- [ ] Lab tile in the menu (Tom: yes by plan approval, 2026-11-29)

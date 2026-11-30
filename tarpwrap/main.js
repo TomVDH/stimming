@@ -1,0 +1,624 @@
+// Tarp wrap: a condo block in scaffold and white tarp, in a night storm.
+// three.js 0.170: a Verlet tarp, lamps behind it, rain in their light.
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Vector2, Vector3, Matrix4, Quaternion, Plane, Raycaster,
+  BufferGeometry, BufferAttribute, InstancedBufferGeometry, PlaneGeometry, BoxGeometry, CylinderGeometry, SphereGeometry,
+  Mesh, InstancedMesh, ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial,
+  PointLight, DirectionalLight, HemisphereLight,
+  DoubleSide, BackSide, AdditiveBlending, ACESFilmicToneMapping, DynamicDrawUsage, HalfFloatType,
+} from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../shared/stim.js';
+import { intro as playIntro } from '../shared/intro.js';
+import { PRECIPFIELD, PF_RAIN, pfFloat as pf } from '../shared/precipfield.js';
+import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
+mark('libs');
+
+const ID = 'tarpwrap';
+const stage = document.getElementById('stage');
+const fail = stage.querySelector('.fail');
+const qs = new URLSearchParams(location.search);
+const col = (L, C, h) => new Color().setRGB(...linFit(L, C, h));
+const v3 = c => new Vector3(c.r, c.g, c.b);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- layout ---------- */
+// The outer tubes and the tarp stand at z = 0; the wall is behind.
+const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
+const CAM = { x: -12.5, y: 1.7, z: 22.5, lx: 0, ly: 5.5, fov: 34 };
+const LOOK = { wind: 1, bloom: 0.35, rain: 1 };
+// Work lamps on the decks: place, colour, strength.
+// The last one stands in the open bottom lift.
+const WARM = col(0.86, 0.11, 72), COLD = col(0.9, 0.05, 235);
+const LAMPS = [
+  { p: [-5.3, 3.35, -0.7], c: WARM, k: 2.6 },
+  { p: [1.7, 3.4, -0.75], c: WARM, k: 2.1 },
+  { p: [-0.9, 5.4, -0.7], c: COLD, k: 1.7 },
+  { p: [5.5, 7.3, -0.7], c: WARM, k: 2.4 },
+  { p: [3.3, 1.35, -0.7], c: WARM, k: 1.8 },
+];
+// A sodium street lamp, out of frame, rakes across the tarp.
+const STREET = { p: [-15, 8.5, 8], c: col(0.78, 0.14, 62), k: 1 };
+const NIGHT = col(0.36, 0.07, 48), ZENITH = col(0.2, 0.035, 300);
+
+/* ---------- bar ---------- */
+const camRow = (id, label, min, max, step, group) => ({
+  id, label, type: 'slider', min, max, step, value: CAM[id], persist: true, group,
+  onInput: v => { CAM[id] = v; aim(); },
+});
+const ui = initPage({ id: ID, silent: true, bar: {
+  quality: true,
+  dev: [
+    camRow('x', 'Camera x', -24, 24, 0.1, 'Camera'),
+    camRow('y', 'Camera height', 0.3, 14, 0.1),
+    camRow('z', 'Camera distance', 6, 40, 0.1),
+    camRow('lx', 'Look at x', -10, 10, 0.1),
+    camRow('ly', 'Look at height', 0, 12, 0.1),
+    camRow('fov', 'Lens', 15, 70, 1),
+    { id: 'wind', label: 'Wind', type: 'slider', min: 0.2, max: 1.5, step: 0.01, value: LOOK.wind, persist: true, group: 'Storm', onInput: v => { LOOK.wind = v; wake(); } },
+    { id: 'rain', label: 'Rain light', type: 'slider', min: 0, max: 3, step: 0.01, value: LOOK.rain, persist: true, onInput: v => { LOOK.rain = v; wake(); } },
+    { id: 'bloom', label: 'Bloom', type: 'slider', min: 0, max: 1.5, step: 0.01, value: LOOK.bloom, persist: true, onInput: v => { LOOK.bloom = v; wake(); } },
+  ],
+  keys: [['drag', 'gust']],
+  help: [['drag', 'Send a gust']],
+} });
+for (const k of ['x', 'y', 'z', 'lx', 'ly', 'fov']) CAM[k] = ui.setting?.(k)?.value ?? CAM[k];
+for (const k of ['wind', 'rain', 'bloom']) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
+const introDone = playIntro({ ready: pageReady() });
+
+/* ---------- shaders ---------- */
+const NOISE = /* glsl */`
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}`;
+
+const TARP_VS = /* glsl */`
+varying vec3 vP;
+varying vec3 vN;
+varying vec2 vUv;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vP = w.xyz;
+  // The mirror copy flips y; its normal flips with it.
+  vN = normalize(mat3(modelMatrix) * normal);
+  vUv = uv;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+const TARP_FS = /* glsl */`
+#define LAMPS ${LAMPS.length}
+uniform vec3 uLampP[LAMPS];
+uniform vec3 uLampC[LAMPS];
+uniform vec3 uStreetP, uStreetC, uSky, uFogC, uCam;
+uniform float uFogD, uDim, uFlip;
+varying vec3 vP;
+varying vec3 vN;
+varying vec2 vUv;
+${NOISE}
+// A tube between the lamp and the sheet casts a soft bar.
+float tubes(vec3 P, vec3 L) {
+  float t = clamp(-L.z / max(P.z - L.z, 0.05), 0.0, 1.3);
+  vec2 q = L.xy + (P.xy - L.xy) * t;
+  float gap = abs(P.z);
+  // The bar blurs and fades as the sheet lifts off the tube.
+  float w = 0.012 + gap * 0.5;
+  float deep = ${pf(TUBE_R * 2)} / (${pf(TUBE_R * 2)} + w);
+  float dx = abs(mod(q.x + ${pf(WIDE / 2 + BAY / 2)}, ${pf(BAY)}) - ${pf(BAY / 2)});
+  float dy = abs(mod(q.y + ${pf(LIFT / 2)}, ${pf(LIFT)}) - ${pf(LIFT / 2)});
+  float sx = smoothstep(${pf(TUBE_R)}, ${pf(TUBE_R)} + w, dx);
+  float sy = smoothstep(${pf(TUBE_R)}, ${pf(TUBE_R)} + w, dy);
+  return mix(1.0, sx * sy, deep);
+}
+// The decks keep each lamp's light inside its own lift.
+float lift(vec3 P, vec3 L) {
+  float lo = floor(L.y / ${pf(LIFT)}) * ${pf(LIFT)}, hi = lo + ${pf(LIFT)};
+  float k = smoothstep(lo - 0.3, lo - 0.03, P.y) * (1.0 - smoothstep(hi + 0.03, hi + 0.35, P.y));
+  return 0.035 + 0.965 * k;
+}
+void main() {
+  vec3 P = vec3(vP.x, vP.y * uFlip, vP.z);
+  vec3 N = normalize(vec3(vN.x, vN.y * uFlip, vN.z));
+  vec3 Nf = N.z < 0.0 ? -N : N;
+  // White poly sheet: grime runs down it, and lapped seams are thicker.
+  float grime = vnoise(vec2(vUv.x * 46.0, vUv.y * 5.0)) * 0.6 + vnoise(vUv * vec2(9.0, 7.0)) * 0.4;
+  float seam = smoothstep(0.012, 0.0, abs(fract(vUv.x * ${pf(BAYS / 2)} + 0.25) - 0.5) - 0.006);
+  vec2 g = vUv * vec2(${pf(WIDE / 0.05)}, ${pf((TOP - 0.86) / 0.05)});
+  vec2 fw = fwidth(g);
+  float scrim = max(smoothstep(0.42, 0.5, abs(fract(g.x) - 0.5)), smoothstep(0.42, 0.5, abs(fract(g.y) - 0.5))) * clamp(1.0 - max(fw.x, fw.y) * 2.2, 0.0, 1.0);
+  float thick = 1.0 - 0.3 * seam - 0.22 * grime - 0.12 * scrim;
+  // Lamp light comes through the sheet from behind.
+  vec3 through = vec3(0.0);
+  for (int i = 0; i < LAMPS; i++) {
+    vec3 d = uLampP[i] - P;
+    float d2 = dot(d, d);
+    float nl = abs(dot(N, d * inversesqrt(d2)));
+    float e = (1.0 / (d2 + 0.16)) * mix(0.3, 1.0, pow(nl, 0.7));
+    // A weak glow fills the lift; the hot core shows the tube bars.
+    through += uLampC[i] * (e * tubes(P, uLampP[i]) + 0.0035 / (1.0 + d2 * 0.08)) * lift(P, uLampP[i]);
+  }
+  through *= thick * vec3(1.0, 0.97, 0.9);
+  // The street lamp rakes the outside, so every fold reads.
+  vec3 sd = normalize(uStreetP - P);
+  float rake = max(dot(Nf, sd), 0.0);
+  vec3 V = normalize(uCam - P);
+  float spec = pow(max(dot(Nf, normalize(sd + V)), 0.0), 48.0);
+  vec3 outside = (uStreetC * (rake * rake * 1.5 + spec * 0.9) + uSky * (0.55 + 0.45 * Nf.y)) * (0.78 - 0.2 * grime);
+  vec3 c = (through + outside) * uDim;
+  float fog = 1.0 - exp(-uFogD * length(uCam - P));
+  gl_FragColor = vec4(mix(c, uFogC, fog), 1.0);
+}`;
+
+const SKY_VS = /* glsl */`
+varying vec3 vD;
+void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position.z = gl_Position.w; }`;
+const SKY_FS = /* glsl */`
+uniform vec3 uLow, uHigh;
+uniform float uT;
+varying vec3 vD;
+${NOISE}
+void main() {
+  vec3 d = normalize(vD);
+  // A low cloud deck, lit from the city under it.
+  vec2 q = d.xz / max(d.y + 0.22, 0.05) * 1.6 + vec2(uT * 0.05, uT * 0.012);
+  float n = vnoise(q) * 0.6 + vnoise(q * 2.3 + 4.0) * 0.4;
+  float up = clamp(d.y, 0.0, 1.0);
+  vec3 c = mix(uLow, uHigh, pow(up, 0.45));
+  c *= 0.72 + 0.6 * n * (1.0 - up * 0.6);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+const R = PF_RAIN;
+const RAIN_VS = /* glsl */`
+#define LAMPS ${LAMPS.length}
+${PRECIPFIELD}
+uniform vec3 uLampP[LAMPS];
+uniform vec3 uLampC[LAMPS];
+uniform vec3 uStreetP, uStreetC, uSky, uVel, uCam;
+uniform vec2 uRes, uDrift;
+uniform float uFall, uGain, uFogD;
+varying vec2 vQ;
+varying vec3 vCol;
+varying float vLen;
+varying float vW;
+void main() {
+  float id = float(gl_InstanceID);
+  vec3 r = pfHash3(id * 1.37 + 0.5);
+  vec3 r2 = pfHash3(id * 2.91 + 7.0);
+  // The rain box stands in front of the tarp.
+  vec3 lo = vec3(-16.0, 0.0, 0.35), size = vec3(30.0, 13.5, 15.0);
+  float spd = 0.8 + 0.4 * r2.x;
+  vec3 p = pfPlace(r, lo, size, uDrift * spd, uFall * spd, vec3(0.0));
+  vec3 vel = vec3(uVel.x, -${pf(R.fall)}, uVel.z) * spd;
+  mat4 pv = projectionMatrix * viewMatrix;
+  vec4 c1 = pv * vec4(p, 1.0), c0 = pv * vec4(p - vel * ${pf(R.expo)}, 1.0);
+  if (c1.w < 0.4 || c0.w < 0.4) { gl_Position = pfOff; return; }
+  vec3 v = normalize(uCam - p);
+  // The tarp glows as a wide source; a lamp counts from the sheet.
+  vec3 rad = uSky * 0.05;
+  for (int i = 0; i < LAMPS; i++) {
+    vec3 src = vec3(uLampP[i].xy, i == LAMPS - 1 ? uLampP[i].z : 0.1);
+    vec3 dl = p - src;
+    float d2 = dot(dl, dl);
+    vec3 l = dl * inversesqrt(d2);
+    float face = i == LAMPS - 1 ? 1.0 : 0.3 * smoothstep(0.0, 0.5, l.z);
+    rad += uLampC[i] * face * pfPoint(1.0, d2, 0.6, 0.02) * pfPhase(dot(l, v), ${pf(R.lobe)});
+  }
+  vec3 ds = p - uStreetP;
+  float s2 = dot(ds, ds);
+  rad += uStreetC * 26.0 * pfPoint(1.0, s2, 4.0, 0.02) * pfPhase(dot(ds * inversesqrt(s2), v), ${pf(R.lobe)});
+  float pxPerM = uRes.y * projectionMatrix[1][1] / (2.0 * c1.w);
+  float rad0 = (${pf(R.radius)} + ${pf(R.radiusVar)} * r.x) * pxPerM;
+  float w = pfWidth(rad0, 0.0, 26.0);
+  PfStreak s = pfStreak(pfPx(c0, uRes), pfPx(c1, uRes), w, pfPlaneCorner(position.xy), uRes, c1.z / c1.w);
+  vQ = s.q; vLen = s.len; vW = s.w;
+  vCol = rad * exp(-uFogD * c1.w) * pfSpread(rad0, s.len, s.w) * uGain;
+  gl_Position = s.pos;
+}`;
+const RAIN_FS = /* glsl */`
+${PRECIPFIELD}
+varying vec2 vQ;
+varying vec3 vCol;
+varying float vLen;
+varying float vW;
+void main() {
+  float a = pfCover(vQ, vLen, vW);
+  if (a <= 0.0) discard;
+  gl_FragColor = vec4(vCol * a, 1.0);
+}`;
+
+/* ---------- three ---------- */
+let renderer = null, composer = null, bloom = null, scene = null, camera = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null;
+const trash = [];
+const keep = o => { trash.push(o); return o; };
+const U = {
+  uLampP: { value: LAMPS.map(l => new Vector3(...l.p)) },
+  uLampC: { value: LAMPS.map(l => v3(l.c).multiplyScalar(l.k)) },
+  uStreetP: { value: new Vector3(...STREET.p) },
+  uStreetC: { value: v3(STREET.c).multiplyScalar(STREET.k * 0.04) },
+  uSky: { value: v3(NIGHT).multiplyScalar(0.16) },
+  uFogC: { value: v3(NIGHT).multiplyScalar(0.55) },
+  uFogD: { value: 0.016 },
+  uCam: { value: new Vector3() },
+};
+const sim = makeTarp();
+const RAIN_N = 9000;
+
+function build() {
+  renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  stage.prepend(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); halt(); });
+  renderer.domElement.addEventListener('webglcontextrestored', () => wake());
+
+  scene = new Scene();
+  const fogC = new Color().setRGB(U.uFogC.value.x, U.uFogC.value.y, U.uFogC.value.z);
+  scene.background = fogC;
+  scene.fog = new FogExp2(fogC, U.uFogD.value);
+  camera = new PerspectiveCamera(CAM.fov, 1, 0.3, 300);
+
+  sky = new Mesh(keep(new SphereGeometry(1, 24, 12)), keep(new ShaderMaterial({
+    vertexShader: SKY_VS, fragmentShader: SKY_FS, side: BackSide, depthWrite: false, depthTest: true,
+    uniforms: { uLow: { value: v3(NIGHT) }, uHigh: { value: v3(ZENITH) }, uT: { value: 0 } },
+  })));
+  sky.frustumCulled = false;
+  sky.renderOrder = -2;
+  scene.add(sky);
+
+  // Light for the solid parts: the street lamp, two work lamps, the sky.
+  const street = new DirectionalLight(STREET.c, 1.1);
+  street.position.set(...STREET.p);
+  scene.add(street, new HemisphereLight(NIGHT, col(0.12, 0.02, 60), 1.3));
+  for (const i of [0, LAMPS.length - 1]) {
+    const l = new PointLight(LAMPS[i].c, LAMPS[i].k * 14, 14, 2);
+    l.position.set(...LAMPS[i].p);
+    scene.add(l);
+  }
+
+  // The block: dark stucco, a flat roof, a few windows on the side wall.
+  const stucco = keep(new MeshStandardMaterial({ color: col(0.3, 0.015, 150), roughness: 0.95 }));
+  const block = new Mesh(keep(new BoxGeometry(WIDE + 0.8, 11.6, 13)), stucco);
+  block.position.set(0, 5.8, WALL - 6.5);
+  scene.add(block);
+  const cap = new Mesh(keep(new BoxGeometry(WIDE + 1.1, 0.25, 13.3)), keep(new MeshStandardMaterial({ color: col(0.2, 0.01, 250), roughness: 0.6, metalness: 0.4 })));
+  cap.position.set(0, 11.72, WALL - 6.5);
+  scene.add(cap);
+  const glass = keep(new MeshStandardMaterial({ color: col(0.1, 0.02, 250), roughness: 0.15, metalness: 0.6 }));
+  const lit = keep(new MeshBasicMaterial({ color: col(0.6, 0.09, 75).multiplyScalar(0.55) }));
+  const pane = keep(new PlaneGeometry(1.5, 1.25));
+  for (let f = 0; f < 4; f++) for (let k = 0; k < 3; k++) {
+    const w = new Mesh(pane, f === 2 && k === 1 ? lit : glass);
+    w.rotation.y = -Math.PI / 2;
+    w.position.set(-(WIDE + 0.8) / 2 - 0.01, 1.7 + f * 2.75, WALL - 2.2 - k * 3.6);
+    scene.add(w);
+  }
+
+  // Wet asphalt; the tarp's mirror copy shows through it.
+  const road = new Mesh(keep(new PlaneGeometry(240, 240)), keep(new MeshStandardMaterial({ color: col(0.16, 0.01, 260), roughness: 0.42, metalness: 0.1, transparent: true, opacity: 0.86 })));
+  road.rotation.x = -Math.PI / 2;
+  road.renderOrder = 1;
+  scene.add(road);
+
+  // Scaffold: every tube is one instance of a unit cylinder.
+  const tubes = [];
+  const tube = (a, b) => tubes.push([a, b]);
+  for (let i = 0; i <= BAYS; i++) {
+    const x = i * BAY - WIDE / 2;
+    tube([x, 0, 0], [x, STD_TOP, 0]);
+    tube([x, 0, INNER], [x, STD_TOP, INNER]);
+    for (let y = LIFT; y <= TOP; y += LIFT) tube([x, y, INNER - 0.12], [x, y, 0.12]);
+  }
+  for (let y = LIFT; y <= TOP; y += LIFT) for (const z of [0, INNER]) tube([-WIDE / 2 - 0.15, y, z], [WIDE / 2 + 0.15, y, z]);
+  // Guard rails on the inner side, clear of the tarp's shadow bars.
+  for (let y = LIFT; y < TOP; y += LIFT) tube([-WIDE / 2, y + 1, INNER], [WIDE / 2, y + 1, INNER]);
+  const steel = keep(new MeshStandardMaterial({ color: col(0.62, 0.008, 250), roughness: 0.45, metalness: 0.85 }));
+  const im = new InstancedMesh(keep(new CylinderGeometry(TUBE_R, TUBE_R, 1, 8, 1, true)), steel, tubes.length);
+  const M = new Matrix4(), Q = new Quaternion(), A = new Vector3(), B = new Vector3(), UP = new Vector3(0, 1, 0), S = new Vector3();
+  tubes.forEach(([a, b], i) => {
+    A.set(...a); B.set(...b);
+    const len = A.distanceTo(B);
+    Q.setFromUnitVectors(UP, B.clone().sub(A).normalize());
+    M.compose(A.add(B).multiplyScalar(0.5), Q, S.set(1, len, 1));
+    im.setMatrixAt(i, M);
+  });
+  im.frustumCulled = false;
+  scene.add(im);
+  // Plank decks on each lift.
+  const plank = keep(new MeshStandardMaterial({ color: col(0.32, 0.03, 70), roughness: 0.9 }));
+  const deckGeo = keep(new BoxGeometry(WIDE, 0.05, 0.95));
+  for (let y = LIFT; y < TOP; y += LIFT) {
+    const d = new Mesh(deckGeo, plank);
+    d.position.set(0, y + 0.05, INNER / 2 - 0.02);
+    scene.add(d);
+  }
+  // The lamp heads: only the open lift and the scaffold end show them.
+  const headGeo = keep(new BoxGeometry(0.3, 0.2, 0.08)), legGeo = keep(new CylinderGeometry(0.015, 0.015, 1, 6));
+  LAMPS.forEach(l => {
+    const head = new Mesh(headGeo, keep(new MeshBasicMaterial({ color: l.c.clone().multiplyScalar(l.k * 3) })));
+    head.position.set(...l.p);
+    const base = Math.floor(l.p[1] / LIFT) * LIFT;
+    const leg = new Mesh(legGeo, steel);
+    leg.scale.y = l.p[1] - base;
+    leg.position.set(l.p[0], base + (l.p[1] - base) / 2, l.p[2] - 0.06);
+    scene.add(head, leg);
+  });
+
+  // The tarp: the sim's grid, drawn as one sheet.
+  tarpGeo = keep(new BufferGeometry());
+  posAttr = new BufferAttribute(new Float32Array(sim.n * 3), 3).setUsage(DynamicDrawUsage);
+  const uv = new Float32Array(sim.n * 2);
+  for (let i = 0; i < sim.rows; i++) for (let j = 0; j < sim.cols; j++) {
+    uv[(i * sim.cols + j) * 2] = j / (sim.cols - 1);
+    uv[(i * sim.cols + j) * 2 + 1] = i / (sim.rows - 1);
+  }
+  tarpGeo.setAttribute('position', posAttr);
+  tarpGeo.setAttribute('uv', new BufferAttribute(uv, 2));
+  tarpGeo.setIndex(new BufferAttribute(sim.tris, 1));
+  const sheet = (dim, flip) => keep(new ShaderMaterial({
+    vertexShader: TARP_VS, fragmentShader: TARP_FS, side: DoubleSide,
+    uniforms: { ...U, uDim: { value: dim }, uFlip: { value: flip } },
+  }));
+  tarp = new Mesh(tarpGeo, sheet(1, 1));
+  tarp.frustumCulled = false;
+  const mirror = new Mesh(tarpGeo, sheet(0.9, -1));
+  mirror.scale.y = -1;
+  mirror.frustumCulled = false;
+  scene.add(tarp, mirror);
+
+  // Rain: one streak per instance, placed in the vertex shader.
+  const rg = keep(new InstancedBufferGeometry());
+  const quad = new PlaneGeometry(1, 1);
+  rg.index = quad.index;
+  rg.setAttribute('position', quad.attributes.position);
+  rg.instanceCount = RAIN_N;
+  rain = new Mesh(rg, keep(new ShaderMaterial({
+    vertexShader: RAIN_VS, fragmentShader: RAIN_FS, transparent: true, blending: AdditiveBlending, depthWrite: false,
+    uniforms: { ...U, uVel: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) }, uDrift: { value: new Vector2() }, uFall: { value: 0 }, uGain: { value: 1 } },
+  })));
+  rain.frustumCulled = false;
+  rain.renderOrder = 3;
+  scene.add(rain);
+
+  composer = new EffectComposer(renderer);
+  composer.renderTarget1.texture.type = composer.renderTarget2.texture.type = HalfFloatType;
+  composer.addPass(new RenderPass(scene, camera));
+  bloom = new UnrealBloomPass(new Vector2(256, 256), LOOK.bloom, 0.7, 0.92);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+}
+
+// The sim's arrays go to the mesh; the normals follow the folds.
+function writeTarp() {
+  const a = posAttr.array, { x, y, z } = sim;
+  for (let p = 0, k = 0; p < sim.n; p++) { a[k++] = x[p]; a[k++] = y[p]; a[k++] = z[p] + 0.03; }
+  posAttr.needsUpdate = true;
+  tarpGeo.computeVertexNormals();
+}
+
+/* ---------- camera ---------- */
+let W = 1, H = 1, rung = 0;
+const eye = new Vector3(), look = new Vector3();
+function aim() {
+  if (!camera) return;
+  // A narrow stage pulls the camera back along its own line of sight.
+  const fit = Math.max(1, 1.45 / camera.aspect);
+  look.set(CAM.lx, CAM.ly, 0);
+  eye.set(CAM.x, CAM.y, CAM.z).sub(look).multiplyScalar(fit).add(look);
+  camera.fov = CAM.fov;
+  camera.position.copy(eye);
+  camera.lookAt(look);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  U.uCam.value.copy(eye);
+  wake();
+}
+function resize() {
+  if (!renderer) return;
+  const r = stage.getBoundingClientRect();
+  W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+  // A slow device drops to a lower pixel ratio and half the rain.
+  const pr = pixelRatio(W, H) * (rung ? 0.75 : 1);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(W, H, false);
+  composer.setPixelRatio(pr);
+  composer.setSize(W, H);
+  rain.material.uniforms.uRes.value.set(W * pr, H * pr);
+  rain.geometry.instanceCount = rung ? RAIN_N / 2 : RAIN_N;
+  camera.aspect = W / H;
+  aim();
+}
+
+/* ---------- storm ---------- */
+let frozen = reduced();
+let clock = 0, fall = 0;
+const drift = new Vector2();
+function step(dt) {
+  sim.level = LOOK.wind;
+  stepTarp(sim, dt);
+  clock += dt;
+  // The rain rides the wind; a gust tips it over for a moment.
+  const wx = (5.5 + 1.5 * Math.sin(clock * 0.41 + 0.6)) * LOOK.wind + sim.lean * 7;
+  const wz = -0.8 * LOOK.wind;
+  drift.x += wx * dt; drift.y += wz * dt;
+  fall += PF_RAIN.fall * dt;
+  const u = rain.material.uniforms;
+  u.uVel.value.set(wx, 0, wz);
+  u.uDrift.value.copy(drift);
+  u.uFall.value = fall;
+}
+function render() {
+  rain.material.uniforms.uGain.value = 2600 * LOOK.rain;
+  sky.material.uniforms.uT.value = clock;
+  bloom.strength = LOOK.bloom;
+  writeTarp();
+  composer.render();
+}
+// Reduced motion: a few steps run unseen, then one frame holds.
+function still(steps) {
+  if (!started) return;
+  sim.level = LOOK.wind * 0.45;
+  settle(sim, steps);
+  clock = sim.t;
+  render();
+}
+
+/* ---------- pointer ---------- */
+const ray = new Raycaster(), ndc = new Vector2(), face = new Plane(new Vector3(0, 0, 1), 0);
+const hitA = new Vector3(), hitB = new Vector3();
+const SLOP = 8, STROKE = 70;
+const grab = { id: -1, x: 0, y: 0, t: 0, moved: false, sent: 0 };
+let lastInput = performance.now();
+function cast(cx, cy, out) {
+  const r = stage.getBoundingClientRect();
+  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.ray.intersectPlane(face, out);
+}
+// One stroke sends one front; a fast stroke sends a strong one.
+function send(x0, y0, x1, y1, ms) {
+  if (!cast(x0, y0, hitA) || !cast(x1, y1, hitB)) return;
+  const px = Math.hypot(x1 - x0, y1 - y0), speed = px / Math.max(ms, 16) * 1000;
+  gust(sim, clamp(hitA.x, -WIDE, WIDE), clamp(hitA.y, 0, TOP + 2), hitB.x - hitA.x, hitB.y - hitA.y, clamp(speed / 1400, 0.35, 1) * (frozen ? 0.5 : 1));
+  if (frozen) still(110);
+}
+function poke() { lastInput = performance.now(); wake(); }
+function endGrab() { grab.id = -1; stage.classList.remove('drag'); }
+stage.addEventListener('pointerdown', e => {
+  if (!started || grab.id !== -1 || e.button > 0 || e.target !== renderer.domElement) return;
+  Object.assign(grab, { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false, sent: 0 });
+  // A pointer that is already gone cannot be captured.
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
+  poke();
+});
+stage.addEventListener('pointermove', e => {
+  if (e.pointerId !== grab.id) return;
+  const d = Math.hypot(e.clientX - grab.x, e.clientY - grab.y);
+  if (!grab.moved && d < SLOP) return;
+  grab.moved = true;
+  stage.classList.add('drag');
+  // A long drag sends a new front for each stretch of the stroke.
+  if (d >= STROKE) {
+    send(grab.x, grab.y, e.clientX, e.clientY, e.timeStamp - grab.t);
+    grab.x = e.clientX; grab.y = e.clientY; grab.t = e.timeStamp; grab.sent++;
+  }
+  poke();
+});
+function release(e, cancel) {
+  if (grab.id === -1 || (e && e.pointerId !== grab.id)) return;
+  if (e && !cancel && grab.moved && !grab.sent) send(grab.x, grab.y, e.clientX, e.clientY, e.timeStamp - grab.t);
+  endGrab();
+  poke();
+}
+stage.addEventListener('pointerup', e => release(e, false));
+stage.addEventListener('pointercancel', e => release(e, true));
+stage.addEventListener('lostpointercapture', e => release(e, true));
+// The arrow keys send a front across the face.
+const KEYS = { ArrowRight: [-WIDE / 2, 6, 1, 0], ArrowLeft: [WIDE / 2, 6, -1, 0], ArrowUp: [0, 2.5, 0, 1], ArrowDown: [0, TOP, 0, -1] };
+stage.addEventListener('keydown', e => {
+  const k = KEYS[e.key];
+  if (!k || !started || e.repeat) return;
+  e.preventDefault();
+  gust(sim, k[0], k[1], k[2], k[3], frozen ? 0.4 : 0.8);
+  if (frozen) still(110);
+  poke();
+});
+
+/* ---------- frame loop ---------- */
+const SLEEP = 60;
+let raf = 0, last = 0, visible = true, started = false;
+let slowT = 0, slowAvg = 0, upT = 0;
+function frame(now) {
+  raf = 0;
+  if (!visible || !renderer || frozen) return;
+  const raw = (now - last) / 1000;
+  const idle = (now - lastInput) / 1000;
+  // Ambient motion holds 30 fps; input and a live gust run at full rate.
+  const lively = idle < 3 || sim.gusts.length > 0;
+  if (!lively && raw < 1 / 32) { raf = requestAnimationFrame(frame); return; }
+  last = now;
+  // The storm eases to a stop after a minute with no input.
+  const ease = clamp(1 - (idle - SLEEP) / 2, 0, 1);
+  let again = ease > 0;
+  try {
+    step(Math.min(raw, 1 / 20) * ease);
+    render();
+    watch(raw);
+  } catch (err) {
+    again = false;
+    throw err;
+  } finally {
+    if (again) raf = requestAnimationFrame(frame);
+  }
+}
+// After 4 s, 2 s of slow frames drop one rung, once.
+function watch(raw) {
+  if (rung || raw > 0.25) return;
+  upT += raw;
+  if (upT < 4) return;
+  slowAvg += (raw - slowAvg) * 0.1;
+  slowT = slowAvg > 1 / 38 * (sim.gusts.length || performance.now() - lastInput < 3000 ? 1 : 1.25) ? slowT + raw : 0;
+  if (slowT > 2) { rung = 1; resize(); }
+}
+function wake() {
+  if (raf || !visible || !renderer || !started) return;
+  if (frozen) { render(); return; }
+  last = performance.now();
+  raf = requestAnimationFrame(frame);
+}
+function halt() { cancelAnimationFrame(raf); raf = 0; }
+
+/* ---------- life cycle ---------- */
+whenVisible(stage, on => {
+  visible = on;
+  if (on) wake();
+  else { release(null, true); halt(); }
+});
+onReducedChange(on => {
+  frozen = on;
+  if (on) { halt(); still(200); } else poke();
+});
+onQuality(() => resize());
+new ResizeObserver(() => resize()).observe(stage);
+addEventListener('pagehide', () => {
+  halt();
+  trash.forEach(o => o.dispose());
+  composer?.dispose();
+  renderer?.dispose();
+}, { once: true });
+// ?qa: run(sec) steps the toy by hand, for a pane that throttles frames.
+if (qs.has('qa')) globalThis.__tarp = {
+  sim, CAM, LOOK, still, gust: (...a) => gust(sim, ...a),
+  run: sec => { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); },
+  get raf() { return raf; }, get started() { return started; }, get rung() { return rung; },
+};
+
+mark('build');
+try {
+  build();
+  // The sheet fills before the first frame shows.
+  sim.level = LOOK.wind * (frozen ? 0.45 : 1);
+  settle(sim, Math.round((frozen ? 4 : 2) / SIM_H));
+  clock = sim.t;
+  resize();
+  step(0);
+  render();
+  await renderer.compileAsync(scene, camera);
+  render();
+  renderer.domElement.classList.add('on');
+  mark('first-frame');
+  await introDone;
+  started = true;
+  lastInput = performance.now();
+  wake();
+} catch (err) {
+  console.error(err);
+  fail.removeAttribute('hidden');
+  ui.hideControls?.();
+}

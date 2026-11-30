@@ -1,0 +1,104 @@
+# Tarp wrap (`tarpwrap/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | Steigerzeil /ˈstɛiɣərˌzɛil/ |
+| Motto | None |
+| Shelf | Lab, tag "Stimming Lab" |
+| Stage | None |
+| Series | East Van |
+| Accent | `oklch(0.86 0.1 78)` |
+| Sound | No |
+| Legacy build | No |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+A leaky condo block in East Vancouver, in scaffold and white tarp for repair, in a wind storm at night.
+Work lamps on the decks glow through the tarp. The wind fills the sheet and pulls it back onto the tubes.
+Rain shows where it crosses the light. A drag across the building sends a gust.
+
+## Rules
+
+- The stage has no words.
+- The tarp moves at real speed. A gust front crosses the face at 9 m/s. Do not speed it up.
+- Practical lamps only: work lamps and one sodium street lamp out of frame. No neon.
+- No sound layer without Tom's yes.
+- The toy is an MVP in the Lab. Add nothing Tom did not ask for.
+
+## Controls
+
+| Slot | Holds |
+|---|---|
+| Top left (choice) | None |
+| Bottom left (actions) | None |
+| Bottom right (slider) | None |
+| Key strip | `[DRAG] gust` |
+| Settings | Quality |
+| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens. Storm: wind, rain light, bloom. All persist. |
+
+| Gesture | Does |
+|---|---|
+| Drag | Sends one gust front from the start of the stroke, along the stroke. A fast stroke sends a strong front. Each 70 px of a long drag sends a new front. |
+| Click or tap | Nothing. |
+| Keys | The arrow keys send a front across the face in that direction. |
+| Wheel, pinch, tilt | None |
+
+## Renderer and libraries
+
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js 0.170, WebGL |
+| Libraries | three.js, with `EffectComposer`, `UnrealBloomPass` and `OutputPass` from `three/addons/` |
+| Importmap | Word for word |
+
+The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it (`docs/stack.md`).
+
+## Shared modules
+
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `whenVisible`, `pageReady`, `stage`, `pixelRatio`, `onQuality`, `linFit`, `reduced`, `onReducedChange` |
+| `shared/intro.js` | `intro` |
+| `shared/precipfield.js` | `PRECIPFIELD`, `PF_RAIN`, `pfFloat` |
+
+## Files
+
+| File | Holds |
+|---|---|
+| `tarpwrap/index.html` | The page. |
+| `tarpwrap/sim.js` | The tarp: a Verlet grid, the storm wind, the gust fronts. No imports. Test: `node --test tests/tarpwrap.test.mjs`. |
+| `tarpwrap/main.js` | The scene, the tarp and rain shaders, the loop, the pointer. |
+
+## How it works
+
+- **Sheet.** A grid of 57 by 33 points covers seven bays and four lifts; the bottom lift stays open. Ties pin the sheet at each tube crossing. A point on a tube line cannot pass behind the tube. The sheet is cut 3 % wide, so it fills between ties. The cloth kit follows `washline/core.js`.
+- **Wind.** `windAt` gives the wind at a place on the face: a steady flow along the face, a slow swell, and long waves that travel downwind. The part that blows at the wall swings between push and suction. Drag on each triangle moves the sheet.
+- **Gust.** A front carries pressure at its head and suction behind it. It lives 4.5 s. Four fronts at most are live.
+- **Tarp light.** One `ShaderMaterial`. Each lamp lights the sheet from behind with an inverse-square core. The decks keep a lamp's light in its own lift. The tubes cast bars that blur as the sheet lifts off them. The street lamp rakes the outside, so the folds read in the dark parts.
+- **Rain.** `shared/precipfield.js` streaks, one instance per drop, lit by the lamps through the tarp and by the street lamp. The rain leans with a live gust.
+- **Ground.** A mirror copy of the tarp shows through the wet road.
+
+## Frame loop
+
+| State | Does |
+|---|---|
+| Input in the last 3 s, or a live gust | Full frame rate |
+| Ambient storm | 30 fps |
+| 60 s with no input | The storm eases to a stop over 2 s; the loop stops |
+| Hidden | The loop stops at once |
+| Reduced motion | No loop. The sheet settles in a light wind and one frame holds. A drag or a key runs 110 steps unseen and draws one new frame. |
+| Slow frames | After 4 s, 2 s of slow frames drop the pixel ratio to 75 % and halve the rain, once. |
+
+## QA
+
+`?qa` puts `__tarp` on the page: `run(sec)` steps and draws by hand, for a pane that throttles frames.
+
+Not yet checked: live frame rate on a real display, reduced motion in a browser setting, phone sizes.
+
+## Left out of the MVP
+
+Street life, sound, time of day, the shared clouds bundle, face braces, a share card, a favicon, a designed menu icon.
