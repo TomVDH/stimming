@@ -77,7 +77,7 @@ void main() {
 }`;
 const FS = /* glsl */`
 precision highp float;
-uniform float uFocal, uChop, uHs, uFoam, uFogNear, uFogFar;
+uniform float uFocal, uHs, uFoam, uBreak, uFogNear, uFogFar;
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
 varying vec3 vW;
 varying vec2 vP;
@@ -89,6 +89,25 @@ vec3 skyAt(vec3 r) {
   return mix(uBand, mix(uMid, uZen, smoothstep(0.05, 0.6, r.y)), smoothstep(0.0, 0.07, r.y));
 }
 float vn(vec2 p) { return wtNoised(p).x; }
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 17.3; a *= 0.5; }
+  return s / 0.9375;
+}
+// Foam of one roller: x is the breaking crest, y the trail behind it.
+vec2 spill(vec2 p, vec4 w, float r) {
+  float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
+  float ph = k * run - om * uTime;
+  float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
+  float along = 0.75 + 0.25 * sin(k * 0.21 * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
+  // Only the tallest waves of a group break.
+  float big = smoothstep(0.62, 0.95, grp * along) * smoothstep(14.0 * w.z, 7.0 * w.z, r) * sqrt(w.w);
+  // A crest breaks in pieces along its length.
+  big *= smoothstep(0.3, 0.6, vn(p * 0.015 + w.z));
+  // t is 0 on the crest and grows behind it.
+  float t = fract(-ph / 6.2832);
+  return big * vec2(smoothstep(0.96, 1.0, cos(ph + 0.2)), exp(-t * 5.0) * (1.0 - smoothstep(0.85, 1.0, t)));
+}
 void main() {
   vec3 d = vW - cameraPosition;
   float dist = length(d);
@@ -108,9 +127,31 @@ void main() {
   vec3 nB = normalize(cross(bz, bx));
   vec3 n = normalize(mix(nB, nF, 0.3));
   n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(600.0, 4000.0, dist) * 0.45));
+
+  /* ---- foam amount ---- */
+  // Rollers: a soft cap on each breaking crest, and a long trail behind it.
+  vec2 sp = ${ROLLERS.map(w => `spill(vP, vec4(${w.map(v => v.toFixed(3)).join(', ')}), dist)`).join(' + ')};
+  // Small whitecaps: where the FFT surface folds, and where it folded before.
+  float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
+  float hRel = c.y / max(uHs * 0.3, 0.1);
+  float upper = smoothstep(0.0, 0.6, hRel);
+  float caps = clamp((0.72 - J) * 2.0, 0.0, 1.0) * mix(0.3, 1.0, upper) + texture2D(uFoamMap, vP / uSizes.x).r * 0.45;
+  float amount = clamp(uBreak * (sp.x * 0.9 + sp.y * 0.75) + caps * uFoam, 0.0, 1.05);
+
+  /* ---- foam pattern ---- */
+  // Long smears run along the wind; a warped fine noise breaks them softly.
+  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
+  float smear = fbm(wq * vec2(0.035, 0.2) + vec2(uTime * 0.05, 0.0));
+  float bub = fbm(vP * 0.8 + smear * 2.0 - uTime * 0.04);
+  float pat = mix(0.5, mix(smear, bub, 0.45), 0.25 + 0.75 * far2);
+  // A wide ramp: foam thins out as a smear, never as a hard edge.
+  float foam = smoothstep(1.3 - amount, 1.9 - amount, pat + 0.25) * 0.92;
+  // Air under the surface turns the water milky green round the foam.
+  float veil = smoothstep(0.05, 0.9, amount);
+
+  /* ---- water ---- */
   // Gusts ruffle the water in long patches; between them it lies slick.
-  vec2 wq0 = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
-  float rough = smoothstep(0.35, 0.7, vn(wq0 * vec2(0.006, 0.02) + vec2(uTime * 0.03, 0.0)) * 0.6 + vn(wq0 * vec2(0.02, 0.07) - vec2(uTime * 0.05, 0.0)) * 0.4);
+  float rough = smoothstep(0.35, 0.7, vn(wq * vec2(0.006, 0.02) + vec2(uTime * 0.03, 0.0)) * 0.6 + vn(wq * vec2(0.02, 0.07) - vec2(uTime * 0.05, 0.0)) * 0.4);
   rough = mix(0.5, rough, far1);
   float sig2 = 0.0004 + rough * 0.006 + ((1.0 - far2) * 0.004 + (1.0 - far1) * 0.006) * uHs;
   // Slick water mirrors at a low angle; ruffled water mirrors less, and wider.
@@ -126,28 +167,14 @@ void main() {
   float crest = smoothstep(0.2 * uHs, 0.9 * uHs, c.y) * clamp((1.0 - nB.y) * 6.0, 0.0, 1.0);
   float toKey = 0.35 + 0.65 * pow(max(dot(normalize(d.xz), normalize(uKeyDir.xz + 1e-4)), 0.0), 2.0);
   body += vec3(0.008, 0.045, 0.036) * uKey * crest * toKey;
+  body = mix(body, uFoamCol * vec3(0.1, 0.24, 0.22), veil * 0.45);
   // The key light: a wide soft sheen, and a tight glint on the fine waves.
   vec3 rF = reflect(d, nF);
   rF.y = abs(rF.y);
-  vec3 col = mix(body, sk, F) + uKey * F * (0.05 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + wtGlint(rF, uKeyDir, sig2, 0.03));
-  // Whitecaps, after Buoy Business: foam where the surface folds, on the upper wave.
-  float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
-  float hRel = c.y / max(uHs * 0.3, 0.1);
-  float upper = smoothstep(0.0, 0.6, hRel), hollow = smoothstep(0.4, -0.6, hRel);
-  float fresh = clamp((0.72 - J) * 3.0, 0.0, 1.0) * mix(0.4, 1.0, upper);
-  // Old foam stays where a crest broke, and gathers in the hollows.
-  float old = texture2D(uFoamMap, vP / uSizes.x).r;
-  float mask = clamp(fresh + old * (mix(0.35, 1.0, upper) * 0.6 + hollow * 0.65), 0.0, 1.0) * uFoam;
-  // Streaks run downwind; two noises multiplied cut holes, so foam reads as lace.
-  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
-  float streak = vn(wq * vec2(0.06, 0.4) + vec2(uTime * 0.12, 0.0)) * 0.65 + vn(wq * vec2(0.18, 1.2) + vec2(uTime * 0.3, 0.0)) * 0.35;
-  float n1 = vn(vP * 0.5 + uTime * 0.08) * 2.0 - 1.0, n2 = vn(vP * 1.1 + 5.3 - uTime * 0.11) * 2.0 - 1.0;
-  float cells = mix(0.55, smoothstep(0.02, 0.2, abs(n1 * n2)), far2);
-  float total = mask * (0.35 + streak) * cells;
-  // Thin streaks trail behind the whitecaps on a rough sea.
-  total += smoothstep(0.6, 0.85, streak) * clamp(old * 1.5, 0.0, 1.0) * 0.35 * cells * uFoam;
-  float foam = smoothstep(0.05, 0.6, total) * 0.9;
-  col = mix(col, uFoamCol, foam);
+  vec3 spec = uKey * F * (0.05 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + wtGlint(rF, uKeyDir, sig2, 0.03));
+  // Foam is matt: it hides the mirror and the glint.
+  vec3 col = mix(body, sk, F * (1.0 - 0.5 * veil)) + spec * (1.0 - foam);
+  col = mix(col, uFoamCol * (0.55 + 0.2 * hk + 0.25 * bub), foam);
   // The same fog as the scene, so the sea meets the sky at the horizon.
   col = mix(col, uBand, smoothstep(uFogNear, uFogFar, dist));
   gl_FragColor = vec4(col, 1.0);
@@ -158,7 +185,7 @@ void main() {
 const v3 = () => ({ value: new Vector3() });
 const tex = () => ({ value: null as Texture | null });
 export const seaU = {
-  uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uFft: { value: 1 },
+  uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
   uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(),
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
@@ -208,8 +235,10 @@ export function runSea(renderer: WebGLRenderer) {
     seaU.uHero.value = 4.5 * weather ** 1.4;
     seaU.uFft.value = 1 - 0.5 * ease;
     seaU.uHs.value = s.hs * seaU.uFft.value + seaU.uHero.value * 1.2;
-    // Foam is off in heavy weather until the shape is right.
-    seaU.uFoam.value = 1.3 * (1 - Math.min(1, Math.max(0, (weather - 0.4) / 0.3)));
+    // Rollers start to break in a strong wind; the small whitecaps follow the FFT's share.
+    const br = Math.min(1, Math.max(0, (weather - 0.3) / 0.5));
+    seaU.uBreak.value = br * br * (3 - 2 * br);
+    seaU.uFoam.value = 0.8 * seaU.uFft.value;
     foamLife = s.foamLife;
     seaU.uChop.value = 0.03 + 0.08 * weather;
     stale = false;

@@ -122,7 +122,8 @@ The sea (`src/scene/sea.ts`):
 | `uFft` | float | Gain of the FFT ocean; it drops to surface detail in heavy weather | 1 to 0.5 |
 | `uKey`, `uKeyDir` | vec3 | The sun or moon in the mirror | `KEY_GAIN` 6 |
 | `uDeep` | vec3 | The water body colour | From the hour |
-| `uFoam`, `uFoamCol` | float, vec3 | Whitecap gain and colour; foam shows where the surface folds; off in heavy weather until the shape is right | 1.3 to 0 |
+| `uFoam`, `uFoamCol` | float, vec3 | Gain of the small whitecaps where the FFT surface folds; the foam colour | 0.8 to 0.4 |
+| `uBreak` | float | How much the hero rollers break: a soft cap on the tallest crests of a group, a smeared trail behind, and a milky green veil of aerated water | 0 to 1 |
 
 ## Sound
 
@@ -159,7 +160,7 @@ None.
 
 ## Known issues
 
-- Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the surface look is redone: a broad normal for a soft mirror, slick and ruffled patches, a wide sheen and a green crest glow. Foam and sky wait for their own passes.
+- Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the surface look is redone: a broad normal for a soft mirror, slick and ruffled patches, a wide sheen and a green crest glow. The foam is redone too: roller crests break in pieces, with smeared trails and a milky veil. The sky waits for its own pass.
 - The device must draw to float or half-float targets.
 - The sea mirrors the sky palette's horizon band; the plain sky does not show that band until step 3.
 - No favicon until the toy has a menu icon: the page logs one 404.
