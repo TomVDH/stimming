@@ -185,6 +185,33 @@ export function mountAnnex(id, toy, home) {
             <span class="ax-pair-links">${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MARKS[/** @type {keyof typeof MARKS} */ (l)]}"/></svg></a>`).join('')}</span>
           </div>
         </div>`;
+      // A link opens the service's own app when the visitor has it, and the web page when not.
+      // Spotify's app answers `spotify:`; Apple's Music app answers `music://` on Apple machines. YouTube has no desktop app.
+      const sp = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/.exec(pr.spotify || '');
+      const apps = {
+        Spotify: sp ? `spotify:${sp[1]}:${sp[2]}` : `spotify:search:${q}`,
+        'Apple Music': /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? String(links[1][1]).replace(/^https:/, 'music:') : '',
+      };
+      box.querySelectorAll('.ax-pair-links a').forEach(el => {
+        const link = /** @type {HTMLAnchorElement} */ (el);
+        const app = apps[/** @type {keyof typeof apps} */ (link.getAttribute('aria-label') || '')];
+        if (!app) return;
+        link.dataset.app = app;
+        link.addEventListener('click', e => {
+          // A click with a modifier key keeps the browser's own way: a new tab on the web page.
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          // The app takes the window's focus when it opens. No loss of focus in 0.9 s means no app: open the web page.
+          let gone = false;
+          const left = () => { gone = true; };
+          addEventListener('blur', left, { once: true });
+          location.href = app;
+          setTimeout(() => {
+            removeEventListener('blur', left);
+            if (!gone && !document.hidden) window.open(link.href, '_blank', 'noopener');
+          }, 900);
+        });
+      });
       box.hidden = false;
       // Apple's public lookup gives the cover and the preview for the song's id.
       const song = /[?&]i=(\d+)/.exec(pr.apple || '')?.[1];

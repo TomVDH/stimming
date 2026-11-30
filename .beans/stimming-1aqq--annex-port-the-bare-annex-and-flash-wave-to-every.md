@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:28:52Z
+updated_at: 2026-11-30T10:29:59Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -69,3 +69,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: the Spotify, Apple Music and YouTube links as icons. Done with three marks from Simple Icons 13.21.0 (CC0), inlined as paths in shared/annex.js; a row in CREDITS.md and an entry on the credits page. Checked on Pop field: three icons, each with its link and label.
 
 2026-11-30: Tom: the Pause button was misaligned: its filled box stuck out to the left of the words above. Now the box starts on the strip's edge and the words above start on the same edge as the word inside the box (measured on Pop field: kicker and play glyph both at 132.8 px, box at 125.8 px).
+
+2026-11-30: Tom: the music links as open-app links. Spotify and Apple Music now try the app first and fall back to the web page after 0.9 s; YouTube stays a web link. Checked on Pop field: the app addresses are right (spotify:search:..., music://music.apple.com/...). NOT tested: a real click, since it would start an app on Tom's machine; so the launch, the browser's permission prompt and the fallback are unverified.
