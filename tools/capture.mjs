@@ -118,6 +118,8 @@ export const POKES = {
   foghorn: [['key', 'h'], ['wait', 1000]],
   // The train gets up to speed along the lake.
   trainride: [['wait', 6000]],
+  // Border Run loads a longer route: the world needs more time.
+  benelux: [['wait', 8000]],
 };
 
 // Setups: how each toy opens and how its picture is framed, keyed by toy id.
@@ -159,6 +161,8 @@ export const SETUP = {
   // Noon by Lake Zurich (Tom): the ride starts past Au ZH, on the open shore.
   // With ?x= the train does not wait at a station first.
   trainride: { query: '?time=noon&x=21050' },
+  // Noon at the border: the train runs past Baarle, where the Netherlands and Belgium interlock.
+  benelux: { query: '?time=noon&x=108500' },
   // The opening glides in from far out for 6.5 s; the card, rail and clock stay off the still.
   // The ring road is the subject; the strip under it stays out of the circle.
   traffic: { crop: 0.62, at: [0.5, 0.29] },
