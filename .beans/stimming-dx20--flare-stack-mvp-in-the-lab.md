@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T04:49:09Z
+updated_at: 2026-11-30T06:50:20Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -22,3 +22,16 @@ An oil rig at sea: one rig close, one far away, on the daytime clock. The hand o
 - [ ] 10 Post
 - [ ] 11 Hardening
 - [ ] 12 Toy doc; Lab tile on its own bean with Tom's yes
+
+## Rig geometry notes (consult from the Tarp wrap chat, 2026-11-29)
+
+Advice for steps 4 and 5. Port the code to TypeScript; do not import across toys.
+
+- `tarpwrap/models.js` `struts(keep)` and `boxes(keep)`: one InstancedMesh for a whole lattice. Set `frustumCulled = false`.
+- `tarpwrap/rigs.js` `lattice(st, a, b, hw, n, rad, taper)`: derrick, flare boom, crane booms. `kit()`: `beam`, `cyl`, `hook`.
+- `tarpwrap/models.js` `makeCrane(keep, { type: 'luffing' })`: its `top` group on a 3 m tube pedestal is a pedestal crane.
+- Close rig: a battered jacket (4 or 8 legs, 1 in 8) with rings and X braces; three open decks about 70 by 60 m, 8 m apart, with module boxes set in; derrick 12 m to 3 m square, 50 to 60 m tall; flare boom 60 to 80 m at 30 to 45 degrees; two pedestal cranes; an octagon helideck of 22 m; a white quarters block with lifeboats; handrails and stair towers for scale.
+- Lamps: small MeshBasic parts with colour times 3 to 5, for bloom.
+- Budget: 3,000 to 6,000 instances is safe.
+- Far rig: thicker struts, fewer fine braces, heavy haze. Distance alone reads as large, not far.
+- OrbitControls trap: a 'change' handler that starts a requestAnimationFrame doubles the loop. Guard it with a busy flag.
