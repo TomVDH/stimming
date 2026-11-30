@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:47:54Z
+updated_at: 2026-11-30T10:51:09Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -97,3 +97,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: GSAP Standard License is GSAP SL; shorten things to keep the ledger tight. Done: a table of short licence names (the full name is the tooltip and stays on the credits page); the owner is cut to its first name, with et al. for and contributors. Checked on Pop field: GSAP 3.13.0 GreenSock GSAP SL; culori 4.0.1 Dan Burzo et al. MIT.
 
 2026-11-30: Tom: a centred fleuron between the last part and the foot, three varieties; and take off the tech badge or row. Done: three fleurons behind ?fleuron=1..3 (asterism, the toy's emblem between hairlines, a floral heart), captures in docs/qa/annex/; the tech line is off by a flag, SHOW_TECH. Open: Tom's fleuron pick.
+
+2026-11-30, five notes from Tom, all done: the fleuron is one wire shape that morphs under a pointer; the footer's controls have Bar v3's control size (44 px, 13 px sides), in the annex and in the menu's footer, and DESIGN.md says so as a project rule; the footer's words stand on the bottom line with the chip (measured: text bottom 876, chip bottom 875); the divider is the ledger's dotted line; the space above and under the divider is equal (measured 32 px and 32 px on Pop field). Not looked at: the menu's footer after its change.

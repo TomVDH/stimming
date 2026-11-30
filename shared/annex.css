@@ -61,10 +61,12 @@
 .about .ax-series[hidden] { display: none; }
 .about .ax-ser-icon { order: 2; flex: none; width: clamp(36px, 4vw, 50px); aspect-ratio: 1; }
 .about .ax-ser-icon svg { display: block; width: 100%; height: 100%; }
-/* The divider under the title block (Tom's pick, 2026-11-30): a hairline that starts at the left gutter and fades out before the right one. */
-.about .ax-rule { height: 1px; margin: clamp(28px, 4.4vw, 60px) 0 0; border: 0; background: linear-gradient(90deg, color-mix(in oklch, var(--fg) 22%, transparent), transparent 72%); }
+/* The divider under the title block: the same dotted line as the ledger's leaders (Tom, 2026-11-30). */
+/* The space above it and the space under it are equal: --ax-gap. */
+.about { --ax-gap: clamp(24px, 3vw, 38px); }
+.about .ax-rule { height: 0; margin: var(--ax-gap) 0 0; border: 0; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); background: none; }
 /* The audioscape, under the divider, at the left gutter: a Signal strip, all in slab caps at one size. */
-.about .ax-pair { display: block; margin-top: clamp(20px, 2.6vw, 32px); font: 700 12px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.about .ax-pair { display: block; margin-top: var(--ax-gap); font: 700 12px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .about .ax-pair[hidden] { display: none; }
 .about .ax-pair p { margin: 0; }
 /* The label stands on top of the strip, in the toy's ink. */
@@ -125,23 +127,18 @@
 .about .ax-attr-lic { flex: 0 0 9em; text-align: right; font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 @media (max-width: 720px) { .about .ax-attr li { flex-wrap: wrap; } .about .ax-attr-by { flex-basis: 100%; justify-content: flex-start; text-align: left; } .about .ax-attr-by::before { display: none; } .about .ax-attr-lic { flex-basis: auto; text-align: left; } }
 
-/* The fleuron: one centred ornament between the last part and the foot (Tom, 2026-11-30). PREVIEW: three kinds, ?fleuron=1..3. */
-.about .ax-fleuron { display: flex; align-items: center; justify-content: center; gap: 18px; margin: clamp(40px, 7vw, 96px) 0 0; color: color-mix(in oklch, var(--fg) 46%, transparent); line-height: 1; }
-/* 1: an asterism, three small diamonds in a triangle, drawn with no font. */
-/* One turned square; its two shadows are the lower pair. */
-.about .ax-fleuron[data-k="1"] { padding-bottom: 16px; }
-.about .ax-fleuron[data-k="1"] span { width: 7px; height: 7px; background: currentColor; rotate: 45deg; box-shadow: 3.5px 19.1px 0 currentColor, 19.1px 3.5px 0 currentColor; }
-/* 2: the toy's own emblem, small, in its ink, between two short hairlines. */
-.about .ax-fleuron[data-k="2"]::before, .about .ax-fleuron[data-k="2"]::after { content: ""; width: clamp(40px, 8vw, 96px); height: 1px; background: currentColor; opacity: 0.5; }
-.about .ax-fleuron[data-k="2"] span { width: 30px; height: 30px; background: var(--ax-ink); -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance; }
-/* 3: a printer's fleuron, the floral heart, from the system's symbol face. */
-.about .ax-fleuron[data-k="3"] span::before { content: "\2767"; font: 400 34px/1 "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif; }
+/* The fleuron: one small wire shape, centred between the last part and the foot (Tom, 2026-11-30). */
+/* A pointer makes it morph into another shape, and gives it the toy's ink. */
+.about .ax-fleuron { display: flex; align-items: center; justify-content: center; gap: 14px; width: fit-content; margin: clamp(40px, 7vw, 96px) auto 0; padding: 10px 14px; color: color-mix(in oklch, var(--fg) 46%, transparent); }
+.about .ax-fleuron svg { display: block; width: 34px; height: 34px; overflow: visible; }
+.about .ax-fleuron path { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; transition: stroke 0.2s ease; }
+.about .ax-fleuron:hover path { stroke: var(--ax-ink); }
 
 /* The foot stands tall, with air above and under it, so nothing crowds it (Tom, 2026-11-30). */
 .about .ax-foot { display: block; padding: clamp(48px, 8vw, 110px) 0 clamp(40px, 5.5vw, 72px); }
 /* The way back stands above the title: slab caps, no box, the arrow in the toy's ink. */
 /* A pointer turns it into the flash box. */
-.about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 44px; padding: 0 8px; margin: 0 0 0 -8px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
+.about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 44px; padding: 0 13px; margin: 0 0 0 -13px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
 .about .ax-play svg { width: 14px; height: 14px; fill: none; stroke: var(--ax-ink); stroke-width: 2; stroke-linecap: square; }
 .about .ax-play:hover { background: #fff; color: var(--bg); }
 .about .ax-play:hover svg { stroke: currentColor; }
@@ -158,12 +155,14 @@
 /* The letters keep the shell's own box, so each one's weight, tilt and lift are the menu's. */
 .about .ax-credit .ax-word .mark span { display: inline-block; padding: 0; }
 .about .ax-word:is(:hover, :focus-visible) .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
-.about .ax-meta-foot { display: flex; flex-wrap: wrap; align-items: center; margin-left: -10px; }
-.about .ax-meta-foot > span { padding: 0 10px; }
+/* The line's words stand on the foot's bottom line, level with the chip's foot. */
+.about .ax-meta-foot { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 -17px -13px; }
+.about .ax-meta-foot > span { padding: 0 13px; }
 .about .ax-meta-foot > i { padding: 0 3px; }
 .about .ax-credit span { display: inline-flex; align-items: center; gap: 5px; }
 .about .ax-credit i { font-style: normal; color: oklch(0.95 0.008 275 / 0.3); }
-.about .ax-credit :is(a, .ax-motion) { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; color: oklch(0.95 0.008 275 / 0.84); text-decoration: none; }
+/* Every control here has Bar v3's control size: 44 px tall, 13 px at each side (Tom, 2026-11-30: one size across the project). */
+.about .ax-credit :is(a, .ax-motion) { display: inline-flex; align-items: center; height: 44px; padding: 0 13px; color: oklch(0.95 0.008 275 / 0.84); text-decoration: none; }
 .about .ax-motion { appearance: none; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .about .ax-credit :is(a, .ax-motion):hover, .about .ax-motion[aria-pressed="true"] { background: #fff; color: var(--bg); text-shadow: none; }
 .about .ax-motion:disabled { cursor: default; }

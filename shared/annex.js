@@ -131,8 +131,6 @@ export function mountAnnex(id, toy, home) {
   const emblem = toy.emblem ? new URL(`../${toy.emblem}`, import.meta.url).href : '';
   const name = toy.name || id;
 
-  // PREVIEW ONLY: ?fleuron=1..3 shows one of three ornaments over the foot, for Tom's pick. The losers go after it.
-  const fleuronPick = new URLSearchParams(location.search).get('fleuron') || '1';
   let at = Math.floor(Math.random() * LINES.length);
   about.innerHTML = `<div class="ax-col">
     <div class="ax-top">
@@ -155,7 +153,7 @@ export function mountAnnex(id, toy, home) {
       <h2 id="ax-attr-h">Attributions</h2>
       <ul></ul>
     </section>
-    <div class="ax-fleuron" data-k="${esc(fleuronPick)}" aria-hidden="true"><span></span></div>
+    <div class="ax-fleuron" aria-hidden="true"></div>
     <footer class="ax-foot">
       <div class="ax-credit">
         <div class="ax-foot-left">
@@ -313,6 +311,65 @@ export function mountAnnex(id, toy, home) {
   const shellMark = document.querySelector('.s2-back .mark');
   const word = /** @type {HTMLElement | null} */ (about.querySelector('.ax-word'));
   if (shellMark && word) { word.append(shellMark.cloneNode(true)); word.hidden = false; }
+
+  // The fleuron: one small wire shape; a pointer makes it morph into another, and on (Tom, 2026-11-30).
+  // A shape is a radius for each of 48 angles, so any shape can turn into any other.
+  {
+    const N = 48, TAU = Math.PI * 2;
+    /** A polygon as [angle, radius] corners, turned into one radius per angle. @param {[number, number][]} v */
+    const poly = v => Array.from({ length: N }, (_, i) => {
+      const th = (i / N) * TAU;
+      for (let k = 0; k < v.length; k++) {
+        const [a, ra] = v[k], [b0, rb] = v[(k + 1) % v.length];
+        const b = b0 <= a ? b0 + TAU : b0, t = th < a ? th + TAU : th;
+        if (t >= a && t <= b) return (ra * rb * Math.sin(b - a)) / (ra * Math.sin(t - a) + rb * Math.sin(b - t));
+      }
+      return v[0][1];
+    });
+    /** Regular corners: n of them, turned by rot; every second one at `inner` for a star. */
+    const corners = (/** @type {number} */ n, rot = 0, inner = 1) => /** @type {[number, number][]} */ (Array.from({ length: n }, (_, k) => [((k / n) * TAU + rot + TAU) % TAU, k % 2 ? inner : 1])).sort((p, q) => p[0] - q[0]);
+    const SHAPES = [
+      Array.from({ length: N }, () => 0.84),
+      poly(corners(3, -Math.PI / 2)),
+      poly(corners(4, Math.PI / 4)),
+      poly(corners(4, 0)),
+      poly(corners(5, -Math.PI / 2)),
+      poly(corners(6, 0)),
+      poly(corners(10, -Math.PI / 2, 0.46)),
+      poly(corners(8, 0, 0.5)),
+    ];
+    const path = (/** @type {number[]} */ r) => `M${r.map((q, i) => `${(Math.cos((i / N) * TAU) * q * 10).toFixed(2)} ${(Math.sin((i / N) * TAU) * q * 10).toFixed(2)}`).join('L')}Z`;
+    const host = /** @type {HTMLElement} */ (about.querySelector('.ax-fleuron'));
+    const marks = [6].map(first => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      el.setAttribute('viewBox', '-12 -12 24 24');
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', path(SHAPES[first]));
+      el.append(p);
+      host.append(el);
+      return { el, p, now: SHAPES[first].slice(), at: first, raf: 0 };
+    });
+    /** Turns one mark into the next shape, in 0.45 s; at once with reduced motion. */
+    const morph = (/** @type {typeof marks[number]} */ m, delay = 0) => {
+      m.at = (m.at + 1 + Math.floor(Math.random() * (SHAPES.length - 2))) % SHAPES.length;
+      const from = m.now.slice(), to = SHAPES[m.at];
+      cancelAnimationFrame(m.raf);
+      if (RM.matches) { m.now = to.slice(); m.p.setAttribute('d', path(m.now)); return; }
+      const t0 = performance.now() + delay;
+      const step = (/** @type {number} */ t) => {
+        const k = Math.min(1, Math.max(0, (t - t0) / 450)), e = 1 - Math.pow(1 - k, 3);
+        m.now = from.map((q, i) => q + (to[i] - q) * e);
+        m.p.setAttribute('d', path(m.now));
+        // The loop stops when the shape has arrived: no work at rest.
+        if (k < 1) m.raf = requestAnimationFrame(step);
+      };
+      m.raf = requestAnimationFrame(step);
+    };
+    // It morphs when the pointer comes, and again every 0.9 s while the pointer stays.
+    let turn = 0;
+    host.addEventListener('pointerenter', () => { morph(marks[0]); clearInterval(turn); turn = setInterval(() => morph(marks[0]), 900); });
+    host.addEventListener('pointerleave', () => clearInterval(turn));
+  }
 
   // The site's reduced motion toggle (Tom, 2026-11-30).
   motionToggle(/** @type {HTMLButtonElement} */ (about.querySelector('.ax-motion')));

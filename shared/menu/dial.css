@@ -292,7 +292,7 @@
   grid-column: 1;
   justify-self: start;
   align-items: center;
-  margin-left: -10px;
+  margin-left: -13px;
   /* The text baseline sits on the gutter line, level with the chip's foot. */
   margin-bottom: calc(0.335em - 17px);
   font-size: clamp(9.5px, min(0.85vw, 1.35vh), 11.5px);
@@ -303,7 +303,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 0 10px;
+  padding: 0 13px;
   font: 700 clamp(9.5px, min(0.82vw, 1.3vh), 11px)/1 var(--slab);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -320,9 +320,10 @@
   stroke-linejoin: round;
 }
 .sm-foot-meta .sl { padding: 0 3px; color: oklch(0.95 0.008 275 / 0.3); }
+/* The footer's controls have Bar v3's control size: 44 px tall, 13 px at each side (Tom, 2026-11-30: one size across the project). */
 .sm-foot-meta .sm-attr {
-  height: 34px;
-  padding: 0 10px;
+  height: 44px;
+  padding: 0 13px;
   font-size: clamp(9.5px, min(0.82vw, 1.3vh), 11px);
   letter-spacing: 0.1em;
   color: oklch(0.95 0.008 275 / 0.84);
