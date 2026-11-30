@@ -130,7 +130,7 @@ const PICKS = [['mix', 'Any', ''],
   ['carrot', 'Carrot', 'Solids'], ['onion', 'Onion', 'Solids'], ['potato', 'Potato', 'Solids'], ['leek', 'Leek', 'Solids'],
   ['garlic', 'Garlic', 'Solids'], ['chilli', 'Chilli', 'Solids'], ['tomato', 'Tomato', 'Solids'], ['mushroom', 'Mushroom', 'Solids'],
   ['beet', 'Beetroot', 'Solids'], ['pea', 'Peas', 'Solids'], ['bay', 'Bay leaf', 'Solids'], ['noodles', 'Noodles', 'Solids'],
-  ['fish', 'Fish', 'Solids'], ['star', 'Star', 'Solids'], ['duck', 'Duck', 'Solids'], ['boot', 'Boot', 'Solids'], ['egg', 'Egg', 'Solids'],
+  ['fish', 'Fish', 'Solids'], ['star', 'Star', 'Solids'], ['duck', 'Duck', 'Solids'], ['boot', 'Boot', 'Solids'], ['egg', 'Egg', 'Solids'], ['shrimp', 'Shrimp', 'Solids'],
   ['frog', 'Frog', 'Witchy'], ['candle', 'Candle stub', 'Witchy'], ['eye', 'Eyeball', 'Witchy'], ['toad', 'Toadstool', 'Witchy'],
   ['bone', 'Bone', 'Witchy'], ['mandrake', 'Mandrake root', 'Witchy'], ['bat', 'Bat wing', 'Witchy'], ['newt', 'Newt', 'Witchy'],
   ['feather', 'Raven feather', 'Witchy'], ['stone', 'Moonstone', 'Witchy'], ['wolf', 'Wolfsbane', 'Witchy'], ['rune', 'Rune stone', 'Witchy'], ['snail', 'Snail', 'Witchy'],
@@ -206,6 +206,8 @@ const ART = {
   seed: [['M-7 11a7 4.5 0 1 0 14 0a7 4.5 0 1 0-14 0z', [0.62, 0.08, 65], [0.42, 0.07, 55]], ['M-1 9c-1-6 2-11 0-17l2 0c2 6-1 11 1 17z', ...GREEN],
     ['M0-4c-6-1-10-5-11-9c5 0 9 3 11 9zM1-9c5-2 8-6 8-10c-4 1-7 4-8 10z', ...GREEN]],
   egg: [['M-13 4c0-6 6-8 13-8s13 2 13 8-6 9-13 9-13-3-13-9z', [0.98, 0.01, 95], [0.84, 0.02, 90]], [circ(1, 1, 6.5), [0.86, 0.17, 80], [0.7, 0.18, 62]]],
+  shrimp: [['M-12-6c2-6 10-8 16-5c6 3 9 10 6 16c-2 3-6 3-7 0c2-4 1-8-3-10c-4-2-8-1-10 2c-2 2-4 0-2-3z', [0.8, 0.14, 40], [0.62, 0.17, 32]],
+    ['M-12-6l-7-5M-11-4l-8-1', [0.7, 0.1, 35], [0.6, 0.12, 30]], [circ(-9, -5, 1.4), [0.15, 0, 0], [0.1, 0, 0]]],
   lift: [['M0 15C8 5 12-1 12-6A12 12 0 0 0-12-6C-12-1-8 5 0 15z', [0.9, 0.15, 165], [0.7, 0.16, 185]], [circ(-4, -7, 3), [0.99, 0.05, 160], [0.95, 0.08, 165]]],
   cream: [[DROP, [0.99, 0.015, 90], [0.84, 0.03, 80]]],
   ink: [[DROP, [0.34, 0.05, 290], [0.12, 0.03, 290]]],
@@ -1920,6 +1922,45 @@ vec2 sdEgg(vec3 p, float s) {
   r.x = min(r.x, smin(white, yolk, 0.01));
   return r;
 }
+// A shrimp lying on its side: a ringed body along an arc that curls from
+// nearly straight into a tight C as it cooks; s carries the cooking. The head
+// end, t = 0, has a beak, eyes and two long feelers; t = 1 is the tail fan.
+// The arc's angle from -z about its centre gives t; R is its radius.
+vec3 shrimpArc(float t, float th, float R) {
+  float a = (t - 0.5) * th;
+  return vec3(R * sin(a), 0.0, R - R * cos(a));
+}
+vec2 sdShrimp(vec3 p, float s) {
+  float curl = smoothstep(0.0, 0.7, clamp(s / 0.012, 0.0, 1.0));
+  float th = mix(0.7, 3.4, curl), R = 0.17 / th;
+  vec3 q = p - vec3(0.0, 0.0, R);
+  float t = clamp(atan(q.x, -q.z) / th + 0.5, 0.0, 1.0);
+  vec3 pc = shrimpArc(t, th, R);
+  float rad = mix(0.021, 0.006, pow(t, 1.3)) * (1.0 + 0.09 * smoothstep(0.3, 0.9, abs(sin(t * 3.1416 * 6.0))) * step(0.2, t));
+  float d = length((p - pc) * vec3(1.0, 1.1, 1.0)) - rad;
+  vec2 r = vec2(d * 0.85, 0.0);
+  // The head: a beak along the arc's tangent, two black eyes.
+  vec3 h = shrimpArc(0.0, th, R), tg = normalize(shrimpArc(0.0, th, R) - shrimpArc(0.04, th, R));
+  float bk = sdRCone(p, h, h + tg * 0.03 + vec3(0.0, 0.006, 0.0), 0.006, 0.0015);
+  if (bk < r.x) r = vec2(bk, 0.0);
+  vec3 sd = normalize(cross(tg, vec3(0.0, 1.0, 0.0)));
+  float ey = min(length(p - h - tg * 0.006 - sd * 0.012 - vec3(0.0, 0.008, 0.0)), length(p - h - tg * 0.006 + sd * 0.012 - vec3(0.0, 0.008, 0.0))) - 0.0042;
+  if (ey < r.x) r = vec2(ey, 2.0);
+  // Two long feelers, sweeping back over the body.
+  for (int i = 0; i < 2; i++) {
+    float sg = i == 0 ? 1.0 : -1.0;
+    vec3 f0 = h + tg * 0.012, f1 = f0 + tg * 0.05 + sd * sg * 0.03, f2 = f1 + tg * 0.02 + sd * sg * 0.06 - tg * 0.04;
+    float fe = min(sdCap(p, f0, f1, 0.0012), sdCap(p, f1, f2, 0.0009));
+    if (fe < r.x) r = vec2(fe, 1.0);
+  }
+  // The tail fan: a flat spread past the last ring.
+  vec3 e = shrimpArc(1.0, th, R), te = normalize(shrimpArc(1.0, th, R) - shrimpArc(0.96, th, R));
+  vec3 se = normalize(cross(te, vec3(0.0, 1.0, 0.0)));
+  vec3 lq = p - e - te * 0.012;
+  float fan = sdEll(vec3(dot(lq, te), lq.y, dot(lq, se)), vec3(0.014, 0.003, 0.016));
+  if (fan < r.x) r = vec2(fan, 0.0);
+  return r;
+}
 // A rain cloud: a heaped cumulus, billows on billows, with a flat dark base.
 // Its surface churns slowly.
 const vec4 CLOUD_B[9] = vec4[9](vec4(0.0, 0.04, 0.0, 0.07), vec4(0.07, 0.03, 0.03, 0.055), vec4(-0.075, 0.02, -0.01, 0.055),
@@ -1941,7 +1982,7 @@ vec2 sdCloud(vec3 p) {
 // 16 potato, 17 leek, 18 garlic, 19 chilli, 20 bay leaf, 21 noodles,
 // 25 frog, 26 lit candle, 27 antimatter, 28 black hole, 29 candle without its flame,
 // 30 eyeball, 31 toadstool, 32 moon pebble, 33 ice cube, 34 bone, 35 mandrake, 36 sun, 37 cloud,
-// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail, 49 quicksilver, 50 lightning jar, 51 sprouting seed, 52 egg,
+// 38 bat wing, 39 newt, 40 prism, 41 clock, 42 feather, 43 moonstone, 44 magnet, 45 lift drop, 46 wolfsbane, 47 rune stone, 48 snail, 49 quicksilver, 50 lightning jar, 51 sprouting seed, 52 egg, 53 shrimp,
 // pieces 22 potato cube, 23 leek ring, 24 garlic clove,
 // then the pieces: 10 carrot coin, 11 onion ring, 12 fish bones, 13 beet cube, 14 tomato chunk, 15 mushroom slice.
 // A pea: a slightly squashed ball with soft dents and the small scar where it held the pod.
@@ -2006,6 +2047,7 @@ vec2 sdKind(int k, vec3 p, float s) {
     case 50: r = sdJar(p / 1.5); r.x *= 1.5; break;
     case 51: r = sdSeed(p, s); break;
     case 52: r = sdEgg(p, s); break;
+    case 53: r = sdShrimp(p, s); break;
     // Quicksilver: a flattened bead of liquid metal that wobbles as it settles.
     case 49: r = vec2(sdEll(p, vec3(0.06, 0.038, 0.06) * (1.0 + 0.05 * vec3(1.0, -1.0, 1.0) * sin(uTime * 7.0 + p.x * 40.0))), 0.0); break;
     default: r = vec2(extrude(sliceShape(p.xz), p.y, 0.012, 0.008), 0.0);
@@ -3998,6 +4040,22 @@ vec3 thingLook(int k, float m, vec3 p, float cook, float sd, out float rough, ou
       c = mix(lch(0.72, 0.01, 90.0) * 0.8, lch(0.97, 0.008, 95.0), set) * (0.95 + 0.06 * noise3(p * 70.0));
       rough = mix(0.12, 0.35, set);
     }
+  } else if (k == 53) {
+    // Shrimp: raw, a see-through blue-grey with dark rings; cooked, coral pink
+    // with white bands at the joints and a deeper red back.
+    float ck = smoothstep(0.0, 0.7, cook);
+    float th = mix(0.7, 3.4, ck), R = 0.17 / th;
+    vec3 q = p - vec3(0.0, 0.0, R);
+    float t = clamp(atan(q.x, -q.z) / th + 0.5, 0.0, 1.0), out_ = length(q.xz) - R;
+    float rings = smoothstep(0.75, 0.95, abs(sin(t * 3.1416 * 6.0))) * step(0.2, t);
+    vec3 raw = lch(0.62, 0.03, 235.0) * (1.0 - 0.25 * rings);
+    vec3 done = mix(lch(0.72, 0.14, 38.0), lch(0.95, 0.03, 60.0), rings * 0.7);
+    // The back is the outside of the curl.
+    done = mix(done, lch(0.55, 0.17, 28.0), smoothstep(-0.004, 0.01, out_));
+    c = mix(raw, done, ck);
+    rough = mix(0.15, 0.3, ck);
+    if (m > 1.5) { c = vec3(0.02); rough = 0.1; }
+    else if (m > 0.5) c = mix(lch(0.55, 0.03, 235.0), lch(0.66, 0.12, 35.0), ck);
   } else if (k == 49) {
     // Quicksilver: a mirror; the shading reflects the room in it.
     c = vec3(0.05);
@@ -5053,6 +5111,7 @@ const KINDS = {
   jar: { k: 50, bound: 0.125, float: 0.03, lag: 0.4, cook: 10, tint: null, mass: 0, into: null, n: 0, sq: 0.05, L: 0.075, W: 0.068 },
   seed: { k: 51, bound: 0.64, float: 0.01, lag: 0.7, cook: 40, tint: null, mass: 0, into: 'melt', n: 0, sq: 0.1, L: 0.03, W: 0.03 },
   egg: { k: 52, bound: 0.1, float: 0.012, lag: 0.45, cook: 30, tint: [0.92, 0.02, 90], mass: 0.15, into: null, n: 0, sq: 0.3, L: 0.046, W: 0.034 },
+  shrimp: { k: 53, bound: 0.14, float: 0.012, lag: 0.4, cook: 14, tint: [0.75, 0.08, 40], mass: 0.15, into: null, n: 0, sq: 0.25, L: 0.11, W: 0.04 },
   lift: { k: 45, bound: 0.08, float: 0.04, lag: 0.3, cook: 0, tint: null, mass: 0, into: null, n: 0, sq: 0.1, L: 0.04, W: 0.04 },
 };
 // A thing on the soup, not in the air, a leap or a lift.
