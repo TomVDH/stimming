@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:32:04Z
+updated_at: 2026-11-30T10:36:48Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -75,3 +75,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: the song's label on top of the strip, with 25 varied labels; the Stimmings wordmark above the foot's left part. Done: TUNES holds 25 labels (Tom's three first; none claims a fact about how the toy was made); one is picked at random per page load. The foot's left part has the shell's wordmark over the licence line, as a link to the menu, with the shell's wave on a pointer. Checked on Pop field: the label on top at the gutter, the wordmark's left edge on the licence line's edge.
 
 2026-11-30: Tom: the footer wordmark keeps the menu's styling, tilt and slant. Measured on Pop field: the nine letters carry the menu's weights (800, 500, 900, 600, 700, 400, 800, 600, 500), tilts (-8, 6, -3, 4, -5, 7, -4, 3, -6 degrees) and lifts. One of the footer's own rules had turned the letters into flex boxes; they are inline blocks again, as on the menu.
+
+2026-11-30: Tom: show the divider types; put the attribution list back in for a trial, to close out. SHOW_ATTR is true again. Captures of the four dividers and of the list on Pop field are in docs/qa/annex/. Open: Tom's divider pick and his verdict on the list.

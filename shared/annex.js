@@ -30,8 +30,8 @@ const LINES = [
   'A few words are due here. They are fashionably late.',
   'Come back sometime. The musings may have landed. Or not.',
 ];
-// The per-toy attribution list is hidden for now (Tom, 2026-11-30). True shows it again.
-const SHOW_ATTR = false;
+// The per-toy attribution list is on trial (Tom, 2026-11-30). False hides it again.
+const SHOW_ATTR = true;
 // The label over a toy's song: one of these, picked at random (Tom, 2026-11-30). The first three are his.
 const TUNES = [
   'Thought this was a fitting song',
