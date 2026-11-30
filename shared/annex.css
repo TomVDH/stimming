@@ -59,16 +59,8 @@
 .about .ax-series[hidden] { display: none; }
 .about .ax-ser-icon { order: 2; flex: none; width: clamp(36px, 4vw, 50px); aspect-ratio: 1; }
 .about .ax-ser-icon svg { display: block; width: 100%; height: 100%; }
-/* The divider between the title block and the content. PREVIEW: four kinds, picked by ?divider=1..4. */
-.about .ax-rule { height: 1px; margin: clamp(28px, 4.4vw, 60px) 0 0; border: 0; background: none; }
-/* 1: a hairline that starts at the left gutter and fades out before the right one. */
-.about .ax-rule[data-k="1"] { background: linear-gradient(90deg, color-mix(in oklch, var(--fg) 22%, transparent), transparent 72%); }
-/* 2: space only. */
-.about .ax-rule[data-k="2"] { margin-top: clamp(48px, 8vw, 110px); }
-/* 3: a line of short ticks, as film frames, fading to the right. */
-.about .ax-rule[data-k="3"] { height: 5px; background: repeating-linear-gradient(90deg, color-mix(in oklch, var(--fg) 34%, transparent) 0 2px, transparent 2px 10px); -webkit-mask: linear-gradient(90deg, #000, transparent 80%); mask: linear-gradient(90deg, #000, transparent 80%); }
-/* 4: one short bar in the toy's ink at the left gutter, as the Signal focus bar. */
-.about .ax-rule[data-k="4"] { width: 44px; height: 3px; margin-left: 0; background: var(--ax-ink); }
+/* The divider under the title block (Tom's pick, 2026-11-30): a hairline that starts at the left gutter and fades out before the right one. */
+.about .ax-rule { height: 1px; margin: clamp(28px, 4.4vw, 60px) 0 0; border: 0; background: linear-gradient(90deg, color-mix(in oklch, var(--fg) 22%, transparent), transparent 72%); }
 /* The audioscape, under the divider, at the left gutter: a Signal strip, all in slab caps at one size. */
 .about .ax-pair { display: block; margin-top: clamp(20px, 2.6vw, 32px); font: 700 12px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .about .ax-pair[hidden] { display: none; }
