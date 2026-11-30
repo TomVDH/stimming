@@ -62,7 +62,8 @@ const traceNode = (wetA?: () => any) => Fn(() => {
       const m = a.add(c).mul(0.5);
       If(gtIn(m), () => { a.assign(m); }).Else(() => { c.assign(m); });
     });
-    const Nn = gtNormal(c);
+    // refract() and reflect() need the normal against the ray; the outward normal runs with it.
+    const No = gtNormal(c), Nn = select(dot(d, No).greaterThan(0), No.negate(), No);
     exit.assign(c); dir.assign(d); N.assign(Nn);
     // Light leaves the glass, unless it meets the face too steeply.
     const out = refract(d, Nn, ior);
@@ -76,7 +77,7 @@ const traceNode = (wetA?: () => any) => Fn(() => {
   If(dot(t, t).lessThan(1e-6), () => { t.assign(reflect(dir, N)); });
   const air = trace.behind.toVar();
   // Out through the underside, the ray meets the table at once.
-  If(N.y.lessThan(-0.5), () => { air.assign(0.02); });
+  If(N.y.greaterThan(0.5), () => { air.assign(0.02); });
   const ge = gtProf(exit.y);
   If(ge.y.greaterThan(0).and(length(exit.xz).lessThan(ge.x.add(ge.y).mul(0.5))), () => {
     const q = exit.toVar();

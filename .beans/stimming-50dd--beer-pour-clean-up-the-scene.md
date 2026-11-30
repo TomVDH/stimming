@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T07:55:16Z
-updated_at: 2026-11-30T08:26:21Z
+updated_at: 2026-11-30T08:31:22Z
 ---
 
 Tom, 2026-11-30: clean up the bottle cap, the beer in the bottles, the pour, the decapping, the mist (from the fire shader's smoke), a contact shadow and AO under the glass, and a still room when the glass tilts. One visual change at a time, each judged by Tom.
@@ -22,3 +22,5 @@ Tom, 2026-11-30: clean up the bottle cap, the beer in the bottles, the pour, the
 - [ ] Tom: yes: a drag past the rim pours beside the glass, onto the bar
 
 - [x] Fix (Tom's screenshot, 2026-11-30): sips left a 9 cm plug of foam on an empty glass, which showed as a golden band and a stray patch; a sip now drinks the head in step with the beer
+
+- [x] Fix (Tom: 'Look at the lens', 2026-11-30): the wall trace refracted out of the glass with the outward normal; an empty bowl was a strong magnifier with hard edges. The normal now faces the ray; thin glass bends the view only near its edge
