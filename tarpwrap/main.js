@@ -1,4 +1,4 @@
-// Tarp wrap: a condo block in scaffold and white tarp, in a night storm.
+// Leaky condo: a condo block in scaffold and white tarp, in a night storm.
 // three.js 0.170: a Verlet tarp, lamps behind it, rain in their light.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Vector2, Vector3, Vector4, Matrix4, Quaternion, Plane, Raycaster,

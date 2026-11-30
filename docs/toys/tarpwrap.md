@@ -1,9 +1,11 @@
-# Tarp wrap (`tarpwrap/`)
+# Leaky condo (`tarpwrap/`)
+
+Named Leaky condo by Tom, 2026-11-30; it was Tarp wrap. The id and the folder stay `tarpwrap`.
 
 <!-- gen:identity -->
 | | |
 |---|---|
-| Dutch | Steigerzeil /ˈstɛiɣərˌzɛil/ |
+| Dutch | Lekke flat /ˈlɛkə ˈflɑt/ |
 | Motto | None |
 | Shelf | Lab, tag "Stimming Lab" |
 | Stage | None |
