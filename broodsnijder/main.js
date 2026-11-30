@@ -32,7 +32,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1 };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -42,12 +42,17 @@ try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
 /* ---------- breads ---------- */
 // Each bread type picks the finish its cut ends with (Tom, 2026-11-29).
 // gates: where a hard loaf jams the blades; each pull goes one gate further.
+// bite: the part of the travel where the loaf is in the blades.
+// cutsAt: the travel where the shot changes to macro, push and side.
+// drop: how far the close shots aim down, for a low loaf.
 const BREADS = {
-  tin: { finish: 'slash' },
-  rye: { finish: 'slabs', gates: [0.34, 0.58] },
+  tin: { finish: 'slash', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68] },
+  rye: { finish: 'slabs', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.34, 0.58] },
+  // A thin loaf meets the blades late in the travel.
+  baguette: { finish: 'katana', bite: [0.58, 0.83], cutsAt: [0.5, 0.66, 0.79], drop: 0.075 },
 };
 // The loaves come in this order, round and round.
-const ORDER = ['tin', 'rye'];
+const ORDER = ['tin', 'rye', 'baguette'];
 let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
@@ -146,7 +151,7 @@ function build() {
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
 
-  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye') };
+  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette') };
   for (const id of ORDER) { loaves[id].group.visible = false; scene.add(loaves[id].group); }
   loaf = loaves[ORDER[breadAt]];
   // Sparks: small bright chips that fly when a hard loaf jams the blades.
@@ -196,7 +201,11 @@ function setCam() {
     const j = 0.0035 * sh.shake * S.buzz;
     EYE.x += Math.sin(S.phase * 1.7) * j; EYE.y += Math.sin(S.phase * 2.3 + 1) * j;
     camera.position.copy(EYE);
-    camera.lookAt(AT.fromArray(sh.at));
+    // A low loaf pulls the shot down and in toward it.
+    const drop = BREAD.drop || 0;
+    // The eye stays above the chute lip.
+    camera.position.y -= Math.min(drop * 0.6, Math.max(0, camera.position.y - (TOP + 0.1)));
+    camera.lookAt(AT.fromArray(sh.at).setY(sh.at[1] - drop));
     camera.rotateZ(sh.roll);
     // The bars crop top and bottom, so the lens is set across the frame.
     camera.fov = 2 * Math.atan(Math.tan(sh.fov * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
@@ -219,7 +228,7 @@ function wantShot() {
   if (lockShot && SHOTS[lockShot]) return lockShot;
   if (!cuts || frozen) return 'wide';
   if (S.fx) return S.fx;
-  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return S.p < 0.19 ? 'low' : S.p < 0.45 ? 'macro' : S.p < 0.68 ? 'push' : 'side';
+  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return S.p < BREAD.cutsAt[0] ? 'low' : S.p < BREAD.cutsAt[1] ? 'macro' : S.p < BREAD.cutsAt[2] ? 'push' : 'side';
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
@@ -336,6 +345,10 @@ function jam() {
 }
 
 /* ---------- pose ---------- */
+// The cut that parts the loaf in two lies before this slice.
+const MID = 7;
+// The loaf centre for travel p. Its back stays on the pusher, whatever its depth.
+const loafZ = p => Z0 + TRAVEL * p - (0.135 - loaf.half);
 function place() {
   lever.rotation.x = LEVER.rest + (LEVER.full - LEVER.rest) * S.a;
   pusher.position.z = Z0 - 0.14 + TRAVEL * S.a;
@@ -343,7 +356,7 @@ function place() {
   const amp = (frozen ? 0.003 : 0.016) * S.buzz, y = Math.sin(S.phase) * amp;
   bankA.position.y = y; bankB.position.y = -y;
   const g = loaf.group;
-  if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, Z0 + TRAVEL * S.p);
+  if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
   g.visible = S.loafOn > 0;
   // The fan runs along the row: each slice tips after the one before.
   for (let i = 0; i < SLICES; i++) {
@@ -351,6 +364,17 @@ function place() {
     // A hard loaf falls one slab at a time, each faster as it drops.
     const hardF = clamp01(S.fan * (SLICES + 1) - (SLICES - 1 - i));
     const f = S.hard ? hardF * hardF * hardF : smooth(clamp01(S.fan * 1.7 - (1 - i / (SLICES - 1)) * 0.7));
+    if (S.bloom) {
+      // The bloom: the loaf opens from the middle, each half falling outward.
+      const side = i < MID ? -1 : 1, far = side < 0 ? MID - 1 - i : i - MID;
+      const fb = smooth(clamp01(S.fan * 1.7 - (far / MID) * 0.7)), lean = 0.7 * fb;
+      const sp = out(clamp01(S.split));
+      s.position.x = s.userData.x0 * (1 + 0.2 * fb) + side * (0.02 * sp + 0.03 * fb);
+      s.position.y = T * 0.5 * Math.sin(lean);
+      s.position.z = side * 0.034 * sp * (1 - 0.6 * fb);
+      s.rotation.z = -side * lean;
+      continue;
+    }
     // The tops tip away from the lever, so the cut faces show.
     const lean = 0.66 * f;
     s.position.x = s.userData.x0 * (1 + 0.18 * f) + 0.13 * f;
@@ -363,7 +387,9 @@ function place() {
   }
   // The seams light in a sweep along the loaf.
   for (let b = 0; b < loaf.seams.length; b++) {
-    const o = 0.8 * clamp01(S.seam * (loaf.seams.length + 1) - b) * S.glow, seam = loaf.seams[b];
+    // One seam alone lights for a single-stroke cut.
+    const lit = S.one ? (b === MID - 1 ? clamp01(S.seam * 3) : 0) : clamp01(S.seam * (loaf.seams.length + 1) - b);
+    const o = 0.8 * lit * S.glow, seam = loaf.seams[b];
     seam.visible = o > 0.003;
     seam.material.opacity = o;
   }
@@ -399,14 +425,14 @@ function step(dt) {
     S.p = np;
     if (np >= cap && cap < 0.9) jam();
     // The loaf meets the blades for this part of the travel.
-    if (S.p > 0.19 && S.p < 0.86) {
+    if (S.p > BREAD.bite[0] && S.p < BREAD.bite[1]) {
       step.owed = (step.owed || 0) + dp * (frozen ? 70 : 230);
       while (step.owed >= 1) { spawnCrumb(); step.owed--; }
     }
     // The loaf is clear of the blades here; the last part runs alone.
     if (S.p >= 0.9) fanOut();
   }
-  const inLoaf = S.mode === 'loaded' && S.p > 0.19 && S.p < 0.86;
+  const inLoaf = S.mode === 'loaded' && S.p > BREAD.bite[0] && S.p < BREAD.bite[1];
   const want = v > 0.02 ? Math.min(1, v * 1.4) * (inLoaf ? 1 : 0.4) : 0;
   S.buzz += (want - S.buzz) * Math.min(1, dt * (want > S.buzz ? 30 : 7));
   if (S.buzz < 0.004) S.buzz = 0;
@@ -437,7 +463,7 @@ function step(dt) {
 async function fanOut() {
   const ep = epoch;
   S.mode = 'cut';
-  S.hard = false;
+  S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0;
   const g = loaf.group, z0 = g.position.z;
   g.position.set(0, TOP, z0);
   const z1 = Z0 + TRAVEL + 0.04;
@@ -473,6 +499,33 @@ async function fanOut() {
     await tween(2.1, k => { S.fan = k; S.slip = 1 - smooth(clamp01(k * 2)); }, v => v);
     if (ep !== epoch) return;
     S.fx = ''; S.seam = 0;
+  } else if (finish === 'katana') {
+    // The katana finish. Beat 1: a long stillness.
+    S.fx = 'still'; S.lines = 1; S.bloom = true; S.one = true; S.slashW = 1.35;
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(1.3, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: the picture goes dark and one long stroke crosses it.
+    S.dark = 1; S.glow = 1;
+    await tween(0.16, () => {});
+    if (ep !== epoch) return;
+    await tween(0.75, k => { S.dark = 1 - k * k; S.slash = 0.001 + k; S.seam = k; }, v => v);
+    if (ep !== epoch) return;
+    S.slash = 0; S.dark = 0;
+    // Beat 3: the loaf looks whole. Only one seam glows.
+    await tween(1.1, k => { S.lines = 1 - k; });
+    if (ep !== epoch) return;
+    // Beat 4: the two halves slide off each other.
+    S.fx = 'seam';
+    for (let i = 0; i < 40; i++) spawnCrumb(g.position.z, 1.5);
+    await tween(1.5, k => { S.split = k; S.glow = 1 - k; }, v => v);
+    if (ep !== epoch) return;
+    // Beat 5: the slices fall open from the middle, outward both ways.
+    S.fx = 'fan';
+    await tween(2.4, k => { S.fan = k; }, v => v);
+    if (ep !== epoch) return;
+    S.fx = ''; S.seam = 0; S.one = false;
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
     S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
@@ -529,7 +582,7 @@ function drawFx(now) {
     const x0 = w * 0.04, y0 = h - box - (h - 2 * box) * 0.18, x1 = w * 0.96, y1 = box + (h - 2 * box) * 0.2;
     const head = Math.min(1, k * 3.2), tail = clamp01(k * 3.2 - 1.6) * 0.6;
     const ax = x0 + (x1 - x0) * tail, ay = y0 + (y1 - y0) * tail, bx = x0 + (x1 - x0) * head, by = y0 + (y1 - y0) * head;
-    const t = (1 - k) * h * 0.012, nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1;
+    const t = (1 - k) * h * 0.012 * S.slashW, nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1;
     g.fillStyle = `rgba(255, 250, 238, ${Math.min(1, (1 - k) * 1.6)})`;
     g.beginPath();
     g.moveTo(ax, ay);
@@ -546,7 +599,8 @@ async function bagIt() {
   S.mode = 'bagging';
   hover();
   const g = loaf.group, from = g.position.clone();
-  await tween(0.35, k => { S.fan = 1 - k; });
+  const split0 = S.split;
+  await tween(0.35, k => { S.fan = 1 - k; S.split = split0 * (1 - k); });
   if (ep !== epoch) return;
   await tween(0.8, k => { g.position.x = from.x + (BAG_X - 0.06 - from.x) * k; g.position.z = from.z + (BAG_Z - from.z) * k; });
   if (ep !== epoch) return;
@@ -562,7 +616,7 @@ async function bagIt() {
   // The bag lifts off the shelf and leaves, as if carried.
   await tween(0.8, k => { S.bagY = 0.9 * k * k; S.bagX = -2.4 * k * k * k; crumbs.sweep = 1 - k; }, v => v);
   if (ep !== epoch) return;
-  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false;
+  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0;
   // The next bread type takes its turn.
   breadAt = (breadAt + 1) % ORDER.length;
   BREAD = BREADS[ORDER[breadAt]];
@@ -584,7 +638,7 @@ async function bagIt() {
 async function layIn() {
   const ep = epoch;
   S.mode = 'placing';
-  const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, Z0);
+  const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
   // The hop clears the blade frame.
   const lift = Math.max(0, 1.05 - Math.max(from.y, to.y));
   await tween(frozen ? 0.6 : 0.5, k => { g.position.lerpVectors(from, to, k); g.position.y += Math.sin(k * Math.PI) * lift * (from.z > 0 ? 1 : 0.2); });
@@ -627,7 +681,7 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1 });
   step.a = 0;
   clearCrumbs();
   shapeBag();

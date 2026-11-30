@@ -7,7 +7,7 @@ export const SLICES = 15;
 export const T = 0.04;
 export const LOAF_H = 0.235;
 // The tin holds the loaf up to this height; the dome rises above it.
-const TIN = 0.11;
+let TIN = 0.11;
 const N = 72;
 
 // The cross-section: flat base, straight tin sides, a dome that spills over.
@@ -25,8 +25,37 @@ function profile() {
   s.quadraticCurveTo(-w, 0, -w + 0.02, 0);
   return s;
 }
-// The same count of points for every ring, evenly spaced along the outline.
-const RING = profile().getSpacedPoints(N).slice(0, N);
+// The baguette section: round, with a flat base where it sat on the stone.
+function roundProfile() {
+  const pts = [];
+  for (let i = 0; i < 96; i++) {
+    const th = -Math.PI / 2 + (i / 96) * Math.PI * 2;
+    pts.push(new THREE.Vector2(0.054 * Math.cos(th), Math.max(0, 0.04 + 0.048 * Math.sin(th))));
+  }
+  return new THREE.Shape(pts);
+}
+// The form in use: the builders below read it. makeLoaf sets it first.
+// RING: the same count of points for every ring, evenly spaced along the outline.
+let RING = [], INFO = [], FACE = [], SPAN = 0.3, HALF = 0.12, HEEL = 0.034;
+function setForm(form) {
+  const round = form === 'round';
+  RING = (round ? roundProfile() : profile()).getSpacedPoints(N).slice(0, N);
+  TIN = round ? 0.03 : 0.11;
+  // SPAN: the square frame the cut face fills. HALF: the half width the heel shrinks against.
+  SPAN = round ? 0.125 : 0.3; HALF = round ? 0.054 : 0.12; HEEL = round ? 0.03 : 0.034;
+  // The points are evenly spaced, so the index measures the way round the outline.
+  const ridge = RING.reduce((best, p, i) => (p.y - Math.abs(p.x) * 0.01 > RING[best].y - Math.abs(RING[best].x) * 0.01 ? i : best), 0);
+  INFO = RING.map((p, i) => {
+    const a = RING[(i + N - 1) % N], b = RING[(i + 1) % N];
+    const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
+    // v is 0.5 on the ridge; the seam lies under the loaf.
+    let d = (i - ridge) / N;
+    if (d > 0.5) d -= 1; else if (d < -0.5) d += 1;
+    // The outline runs anticlockwise, so the outward normal is the tangent turned right.
+    return { nz: t.y, ny: -t.x, v: 0.5 + d };
+  });
+  FACE = THREE.ShapeUtils.triangulateShape(RING, []);
+}
 
 // Seeded random keeps each loaf the same on every load.
 function rng(seed) {
@@ -51,7 +80,7 @@ const LOOKS = {
     flour: 5200, flourA: 1, flourSpread: 0.22,
     crumb: [0.925, 0.042, 88], core: [0.95, 0.035, 90], edge: [0.86, 0.06, 80], hole: [0.62, 0.085, 66], holeRim: [0.8, 0.07, 76],
     rim: [[0.84, 0.08, 78], [0.72, 0.11, 68], [0.5, 0.125, 55]], skin: [0.56, 0.115, 60],
-    holes: 1100, holeK: 1, seeds: 0, dome: [0.93, 0.08], bump: 2.2,
+    holes: 1100, holeK: 1, seeds: 0, dome: [0.93, 0.08], bump: 2.2, form: 'tin',
   },
   // Stone rye: a near-black crust under thick flour, a dense grey crumb with seeds.
   rye: {
@@ -61,13 +90,22 @@ const LOOKS = {
     flour: 9000, flourA: 1.3, flourSpread: 0.42,
     crumb: [0.5, 0.055, 62], core: [0.55, 0.05, 66], edge: [0.42, 0.06, 55], hole: [0.3, 0.05, 50], holeRim: [0.42, 0.055, 58],
     rim: [[0.44, 0.06, 58], [0.34, 0.06, 50], [0.18, 0.045, 40]], skin: [0.2, 0.05, 42],
-    holes: 520, holeK: 0.6, seeds: 240, dome: [0.8, 0.05], bump: 3.4,
+    holes: 520, holeK: 0.6, seeds: 240, dome: [0.8, 0.05], bump: 3.4, form: 'tin',
+  },
+  // Baguette: a round tapered stick, five diagonal scores, an open wild crumb.
+  baguette: {
+    stops: [[0, [0.76, 0.115, 80]], [0.2, [0.72, 0.125, 74]], [0.3, [0.64, 0.135, 66]], [0.4, [0.57, 0.14, 59]], [0.5, [0.55, 0.14, 57]]],
+    split: [[0.4, 0.105, 46], [0.66, 0.13, 68], [0.76, 0.11, 78]],
+    patch: [[0.38, 0.11, 46], [0.8, 0.12, 80]], pore: [0.66, 0.12, 70], blister: [0.74, 0.13, 72],
+    flour: 2600, flourA: 0.9, flourSpread: 0.2,
+    crumb: [0.93, 0.045, 90], core: [0.95, 0.035, 92], edge: [0.87, 0.06, 82], hole: [0.6, 0.09, 68], holeRim: [0.8, 0.07, 78],
+    rim: [[0.84, 0.08, 78], [0.7, 0.12, 66], [0.48, 0.125, 52]], skin: [0.55, 0.125, 58],
+    holes: 420, holeK: 1.5, seeds: 0, dome: [1, 0], bump: 2.6, form: 'round', taper: true, scores: 5,
   },
 };
 
 /* ---------- crumb ---------- */
-// The cut face fills a frame 0.3 units square, the base at v = 0.02.
-const SPAN = 0.3;
+// The cut face fills a square frame SPAN units wide, the base at v = 0.02.
 const faceUV = (z, y) => [z / SPAN + 0.5, y / SPAN + 0.02];
 function traceFace(ctx, n) {
   ctx.beginPath();
@@ -149,7 +187,7 @@ function crustMaps(L) {
   }
   // The split: the dome tears along the ridge and shows paler crumb.
   const wave = x => h * 0.5 + Math.sin(x * 0.009) * 7 + Math.sin(x * 0.031 + 2) * 3;
-  for (const [lw, style, bump] of [[24, css(L.split[0], 0.5), '#a8a8a8'], [14, css(L.split[1]), '#4a4a4a'], [6, css(L.split[2], 0.85), '#303030']]) {
+  for (const [lw, style, bump] of L.scores ? [] : [[24, css(L.split[0], 0.5), '#a8a8a8'], [14, css(L.split[1]), '#4a4a4a'], [6, css(L.split[2], 0.85), '#303030']]) {
     for (const [gg, st] of [[ctx, style], [btx, bump]]) {
       gg.strokeStyle = st; gg.lineCap = 'round'; gg.lineJoin = 'round';
       gg.beginPath();
@@ -159,6 +197,19 @@ function crustMaps(L) {
         gg.lineTo(x, wave(x));
         gg.stroke(); gg.beginPath(); gg.moveTo(x, wave(x));
       }
+    }
+  }
+  // Scores: diagonal cuts that opened in the oven, each with a dark raised ear.
+  for (let k = 0; k < (L.scores || 0); k++) {
+    const x = 110 + ((k + 0.5) / L.scores) * (w - 220), y = h * 0.5;
+    for (const [gg, fill, ear] of [[ctx, css([0.84, 0.085, 86]), css([0.36, 0.1, 44])], [btx, '#2c2c2c', '#f0f0f0']]) {
+      gg.save();
+      gg.translate(x, y); gg.rotate(-0.42);
+      gg.fillStyle = fill;
+      gg.beginPath(); gg.ellipse(0, 0, 84, 15, 0, 0, 6.3); gg.fill();
+      gg.strokeStyle = ear; gg.lineWidth = 6; gg.lineCap = 'round';
+      gg.beginPath(); gg.ellipse(0, 0, 84, 15, 0, Math.PI * 1.02, Math.PI * 1.98); gg.stroke();
+      gg.restore();
     }
   }
   // Blisters: small raised bubbles on the dome.
@@ -179,17 +230,6 @@ function crustMaps(L) {
 
 /* ---------- geometry ---------- */
 // Each ring point: its outline normal, and its place across the skin.
-// The points are evenly spaced, so the index measures the way round the outline.
-const RIDGE = RING.reduce((best, p, i) => (p.y - Math.abs(p.x) * 0.01 > RING[best].y - Math.abs(RING[best].x) * 0.01 ? i : best), 0);
-const INFO = RING.map((p, i) => {
-  const a = RING[(i + N - 1) % N], b = RING[(i + 1) % N];
-  const t = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
-  // v is 0.5 on the ridge; the seam lies under the loaf.
-  let d = (i - RIDGE) / N;
-  if (d > 0.5) d -= 1; else if (d < -0.5) d += 1;
-  // The outline runs anticlockwise, so the outward normal is the tangent turned right.
-  return { nz: t.y, ny: -t.x, v: 0.5 + d };
-});
 const lift = (y, hf) => (y <= TIN ? y : TIN + (y - TIN) * hf);
 
 // A small builder: it collects triangles for two material groups.
@@ -217,7 +257,6 @@ function mesher() {
   return { vert, tri, done };
 }
 
-const FACE = THREE.ShapeUtils.triangulateShape(RING, []);
 const LEN = SLICES * T;
 
 /**
@@ -226,39 +265,41 @@ const LEN = SLICES * T;
  * @param {number} hfA Dome height factor at the -x face.
  * @param {number} hfB Dome height factor at the +x face.
  * @param {number} end -1 or 1 for a heel; 0 for an inner slice.
+ * @param {number} kA The section scale at the -x face; under 1 tapers the loaf.
+ * @param {number} kB The section scale at the +x face.
  */
-function sliceGeo(x0, hfA, hfB, end) {
+function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
   const m = mesher();
   const u = x => 0.04 + 0.92 * ((x0 + x) / LEN + 0.5);
-  // A ring of skin at x, with the profile pulled in by `inset` for the round heel.
-  const ring = (x, hf, inset, nx) => RING.map((p, i) => {
-    const k = 1 - inset / 0.12, cy = TIN;
+  // A ring of skin at x: scaled by k0 for the taper, pulled in by `inset` for the round heel.
+  const ring = (x, hf, inset, nx, k0) => RING.map((p, i) => {
+    const k = 1 - inset / HALF, cy = TIN;
     const y = lift(p.y, hf), n = INFO[i], len = Math.hypot(nx, 1);
-    return m.vert(x, cy + (y - cy) * k, p.x * k, nx / len, n.ny / len, n.nz / len, u(x), n.v);
+    return m.vert(x, (cy + (y - cy) * k) * k0, p.x * k * k0, nx / len, n.ny / len, n.nz / len, u(x), n.v);
   });
   const band = (a, b) => { for (let i = 0; i < N; i++) { const j = (i + 1) % N; m.tri(1, a[i], b[i], b[j]); m.tri(1, a[i], b[j], a[j]); } };
-  const face = (x, hf, dir) => {
-    const ids = RING.map(p => m.vert(x, lift(p.y, hf), p.x, dir, 0, 0, ...faceUV(p.x, p.y)));
+  const face = (x, hf, dir, k0) => {
+    const ids = RING.map(p => m.vert(x, lift(p.y, hf) * k0, p.x * k0, dir, 0, 0, ...faceUV(p.x, p.y)));
     for (const [a, b, c] of FACE) m.tri(0, ids[a], ids[b], ids[c]);
   };
   const h = T / 2;
-  band(ring(-h, hfA, 0, 0), ring(h, hfB, 0, 0));
+  band(ring(-h, hfA, 0, 0, kA), ring(h, hfB, 0, 0, kB));
   for (const dir of [-1, 1]) {
-    const hf = dir < 0 ? hfA : hfB;
-    if (dir !== end) { face(dir * h, hf, dir); continue; }
+    const hf = dir < 0 ? hfA : hfB, k0 = dir < 0 ? kA : kB;
+    if (dir !== end) { face(dir * h, hf, dir, k0); continue; }
     // The heel: the skin rolls over a round edge to a flat end.
-    const R = 0.034, STEPS = 6;
-    let prev = ring(dir * h, hf, 0, 0);
+    const R = HEEL, STEPS = 6;
+    let prev = ring(dir * h, hf, 0, 0, k0);
     for (let s = 1; s <= STEPS; s++) {
       const a = (s / STEPS) * Math.PI / 2;
-      const next = ring(dir * (h + R * Math.sin(a)), hf, R * (1 - Math.cos(a)), dir * Math.tan(a * 0.98));
+      const next = ring(dir * (h + R * Math.sin(a)), hf, R * (1 - Math.cos(a)), dir * Math.tan(a * 0.98), k0);
       band(prev, next);
       prev = next;
     }
-    const k = 1 - R / 0.12, xe = dir * (h + R);
+    const k = (1 - R / HALF) * k0, xe = dir * (h + R);
     // The flat end takes plain dome skin, clear of the split.
-    const centre = m.vert(xe, TIN, 0, dir, 0, 0, 0.3, 0.38);
-    const cap = RING.map(p => m.vert(xe, TIN + (lift(p.y, hf) - TIN) * k, p.x * k, dir, 0, 0, 0.3 + p.x, 0.34 + p.y * 0.3));
+    const centre = m.vert(xe, TIN * k0, 0, dir, 0, 0, 0.3, 0.38);
+    const cap = RING.map(p => m.vert(xe, TIN * k0 + (lift(p.y, hf) - TIN) * k, p.x * k, dir, 0, 0, 0.3 + p.x, 0.34 + p.y * 0.3));
     for (let i = 0; i < N; i++) m.tri(1, centre, cap[i], cap[(i + 1) % N]);
   }
   return m.done();
@@ -266,21 +307,24 @@ function sliceGeo(x0, hfA, hfB, end) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye'} kind The bread type.
- * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[] }}
+ * @param {'tin' | 'rye' | 'baguette'} kind The bread type.
+ * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number }}
  */
 export function makeLoaf(kind = 'tin') {
   const L = LOOKS[kind];
+  setForm(L.form);
   const crust = new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, roughness: 0.74 });
   const crumbs = [11, 29, 53].map(seed => new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 1.6, roughness: 0.96 }));
   // The dome rises toward the middle of the loaf, a little unevenly.
   const r = rng(5), hf = [];
   for (let b = 0; b <= SLICES; b++) hf.push(L.dome[0] + L.dome[1] * Math.sin((b / SLICES) * Math.PI) + (r() - 0.5) * 0.012);
+  // A tapered loaf narrows over its last three slices.
+  const taper = b => (L.taper ? 0.5 + 0.5 * Math.sin(Math.min(1, Math.min(b, SLICES - b) / 3.2) * Math.PI / 2) : 1);
   const group = new THREE.Group(), slices = [];
   for (let i = 0; i < SLICES; i++) {
     const x0 = (i - (SLICES - 1) / 2) * T;
     const end = i === 0 ? -1 : i === SLICES - 1 ? 1 : 0;
-    const slice = new THREE.Mesh(sliceGeo(x0, hf[i], hf[i + 1], end), [crumbs[i % 3], crust]);
+    const slice = new THREE.Mesh(sliceGeo(x0, hf[i], hf[i + 1], end, taper(i), taper(i + 1)), [crumbs[i % 3], crust]);
     slice.castShadow = slice.receiveShadow = true;
     slice.userData.x0 = x0;
     slice.position.x = x0;
@@ -299,5 +343,6 @@ export function makeLoaf(kind = 'tin') {
     group.add(seam);
     seams.push(seam);
   }
-  return { group, slices, seams };
+  // half: the half depth of the loaf, front to back.
+  return { group, slices, seams, half: Math.max(...RING.map(p => p.x)) };
 }

@@ -48,17 +48,24 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 5 | The bread model tuned: smooth skin, round heels, a baked crust with a split and flour, finer crumb with relief | Built; Tom judges it |
 | 6 | Long, dramatic bread cuts, anime inspired: the slash finish. Tom: "really length and dramatic bread cuts -- some anime inspired" | Built; Tom judges it |
 | 7 | Stone rye, the second bread: three pulls, sparks, the slab finish. Tom: "You pick one" | Built; Tom judges it |
-| 8 | More bread types, each with its own cut | Next |
+| 8 | Baguette, the third bread: one long stroke, the katana finish. Tom: "Baguette" | Built; Tom judges it |
+| 9 | More bread types, each with its own cut | Next |
 
 > [!note] Breads and cuts
 > Tom, 2026-11-29: "Every time we do bread (we will have different special types of bread, including zany, dangerous en very strange ones) -- depending on the type of bread -- the cut changes".
 > The code holds this as `BREADS` in `main.js`: each bread names its finish and its gates. `LOOKS` in `loaf.js` holds each bread's palette, holes and dome.
-> The loaves come in turn (`ORDER`): tin, rye, tin. `?bread=rye` starts on the rye.
+> The loaves come in turn (`ORDER`): tin, rye, baguette. `?bread=rye` or `?bread=baguette` starts on that loaf.
 
 | Bread | Look | Cut | Finish |
 |---|---|---|---|
 | `tin` | Golden tin loaf, a split along the ridge, open cream crumb | One pull | `slash` |
 | `rye` | Stone rye: near-black crust under flour, a low dome, dense grey crumb with seeds | Three pulls: the loaf jams the blades at 0.34 and 0.58 of the travel; sparks fly, the frame jolts, the lever kicks back | `slabs` |
+| `baguette` | A round stick that tapers to both ends, five diagonal scores, an open wild crumb | One pull; the thin loaf meets the blades late in the travel | `katana` |
+
+### The katana finish
+
+A long stillness. The picture goes dark and one long stroke crosses it; a single seam glows at the middle of the loaf.
+A held beat, then the two halves slide off each other, and the slices fall open from the middle, outward both ways. It takes about 8 s.
 
 ### The slab finish
 
@@ -91,7 +98,7 @@ Film bars crop the stage to 2.39 to 1 for every shot but the wide one. Each shot
 | `macro` | `p` 0.19 to 0.45 | The blades as they bite the crust; the camera shakes with them |
 | `push` | `p` 0.45 to 0.68 | From behind and above: the comb drives the loaf in |
 | `side` | `p` 0.68 to 0.9 | Side-on past the lever: the loaf comes out |
-| `still`, `seam` | The slash finish | Face on to the loaf; then a tilted close shot along it |
+| `still`, `seam` | The finishes | Face on to the loaf; then a tilted close shot along it |
 | `fan` | The fan, and 0.9 s after | Low, in front of the slices |
 | `clip` | The bag closes | Close on the bag mouth and the clip |
 
@@ -146,10 +153,10 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 68 | The page |
-| `main.js` | 783 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 837 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
-| `loaf.js` | 303 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
+| `loaf.js` | 348 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline
 
