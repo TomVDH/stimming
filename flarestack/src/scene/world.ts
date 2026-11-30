@@ -1,8 +1,8 @@
 // The scene: the two rigs, the sea, the sky, the key light and the clock.
 import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from 'three';
-import { dayClock, HOURS } from '../../../shared/daytime.js';
+import { dayClock, HOURS, photocell } from '../../../shared/daytime.js';
 import { qs, saved } from '../setup.ts';
-import { buildRig } from './rig.ts';
+import { buildRig, lampLevel } from './rig.ts';
 import { sea, seaU } from '../sea/sea.ts';
 import { sky, skyU } from './sky.ts';
 
@@ -81,4 +81,6 @@ export function applyDay() {
   skyU.uSLit.value.fromArray(s.cloudLit);
   skyU.uSShade.value.fromArray(s.cloudShade);
   skyU.uSStars.value = s.stars;
+  // The rig lamps stay off by day and come on through dusk.
+  lampLevel(photocell(d.lamps, 0.35, 0.3));
 }
