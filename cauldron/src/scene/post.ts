@@ -162,9 +162,10 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   const pipe = new RenderPipeline(renderer, finalNode);
   pipe.outputColorTransform = false;
 
-  // The scene draws on layer 0; the fire alone on layer 1, into its own layer.
-  let fireSet = false;
-  const linkFire = () => { if (!fireSet) scene.traverse(o => { if (o.userData?.setDepth) { o.userData.setDepth(hdr.depthTexture); fireSet = true; } }); };
+  // The scene draws on layer 0; the fire and the steam on layer 1, into its own layer.
+  // Every mesh with setDepth reads the scene's depth.
+  const linked = new Set();
+  const linkFire = () => { scene.traverse(o => { if (o.userData?.setDepth && !linked.has(o)) { o.userData.setDepth(hdr.depthTexture); linked.add(o); } }); };
   const drawScene = () => {
     linkFire();
     camera.layers.set(0);

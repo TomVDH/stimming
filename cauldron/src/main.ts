@@ -15,6 +15,9 @@ import { Color, LinearSRGBColorSpace } from 'three/webgpu';
 import { createFx } from './scene/fx.ts';
 import { createSpatter } from './scene/spatter.ts';
 import { bakeEnv } from './scene/env.ts';
+import { createSteam } from './scene/steam.ts';
+import { createBoil, burst } from './sim/boil.ts';
+import { createBubbles } from './scene/bubbles.ts';
 import { soupR } from './scene/stage.ts';
 import { createView } from './view.ts';
 import { createPot } from './scene/pot.ts';
@@ -180,7 +183,7 @@ try {
   H.reset = () => {
     drain.cancel();
     level = 0;
-    fluid.clear(); dye.fill(); ripples.clear(); tint.reset(); pours.clear(); fx.clear(); spatter.clear();
+    fluid.clear(); dye.fill(); ripples.clear(); tint.reset(); pours.clear(); fx.clear(); spatter.clear(); boil.clear();
     acts.reset();
     odd.tide = [0, 0]; odd.hole = [0, 0, 0, 1]; odd.pace = 1; odd.frost = null;
     next = 0; H.pick = 'mix'; ui?.choice?.set?.('mix');
@@ -193,6 +196,10 @@ try {
   bodies.onSplash = b => { sound?.plopSound(b); wake(); };
   bodies.onBreak = b => { sound?.breakSound(b); wake(); };
   H.onHeat = v => { sound?.fireSound(v); wake(); };
+  // The boil: plumes that wander, bubbles that rise and burst; and the steam over it all.
+  const boil = createBoil(), bubbles = createBubbles(), steam = createSteam();
+  view.scene.add(bubbles.mesh, steam.mesh);
+  world.plumes = boil.plumes;
   const paddle = createPaddle();
   view.scene.add(paddle.group);
   starter();
@@ -216,7 +223,7 @@ try {
     // The drain runs the level down, refills fresh broth, and runs it back up.
     const d = drain.step(dt);
     level = d.level;
-    if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); pours.clear(); bodies.list.length = 0; sound?.fillSound(); }
+    if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); pours.clear(); boil.clear(); bodies.list.length = 0; sound?.fillSound(); }
     // Things sink and fade while the soup runs out.
     if (d.down > 0) for (const b of bodies.list) if (!b.fly) { b.sink += dt * 0.12 * d.down; b.gone = Math.max(b.gone, Math.min(1, Math.max(0, (d.down - 0.5) * 2)) * 0.99 + 1e-3); }
     if (d.active && !d.refill && d.down === 0 && Math.random() < dt * 30) imps.push([rand(-0.3, 0.3), rand(-0.3, 0.3), 0.06, -0.006]);
@@ -239,6 +246,13 @@ try {
     acts.before(dt, world, bodies);
     bodies.step(dt, world);
     pours.step(dt, pourWorld());
+    boil.step(dt, { time, heat, thick: T, rs: world.rs, draining: d.active, reduced: reduced(),
+      frost: odd.frost as never, flow: world.flow, emit: world.emit, imps,
+      pop: b => {
+        burst(b, { rs: world.rs, reduced: reduced(), surfY: surfAt, drop: (x, y, z, vx, vy, vz, r) => fx.drop(x, y, z, vx, vy, vz, r), bodies: bodies.list });
+        sound?.popSound(b);
+        if (!reduced() && Math.random() < 0.3) steam.puff(b.x, b.z, 0.2);
+      } });
     { const mm = tint.mean(); views.update(bodies, world.rs, level, labLin([mm[0] / mm[3], mm[1] / mm[3], mm[2] / mm[3]])); }
     paddle.update(input!.spoon, world.rs, surfAt);
     sound?.sync();
@@ -246,8 +260,16 @@ try {
     if (input!.stirring) sound?.stirSound(Math.hypot(input!.spoon.vx, input!.spoon.vz), Math.hypot(input!.spoon.x, input!.spoon.z));
     const m = tint.mean(), soupLin = labLin([m[0] / m[3], m[1] / m[3], m[2] / m[3]]);
     fx.step(dt, level, (x, z) => [x / world.rs, z / world.rs], imps, new Color().setRGB(soupLin[0], soupLin[1], soupLin[2], LinearSRGBColorSpace));
-    dye.step(dt, time, { conv, stir, relax, mean, lumps: tint.take(16), fluid });
-    ripples.step(dt, time, conv, imps, dye.dye());
+    dye.step(dt, time, { conv, stir, relax, mean, lumps: tint.take(16), fluid, plumes: boil.plumes, heat });
+    ripples.step(dt, time, conv, imps, dye.dye(), boil.plumes);
+    bubbles.update(boil.bubbles, world.rs, surfAt, new Color().setRGB(soupLin[0], soupLin[1], soupLin[2], LinearSRGBColorSpace), fire.light().r);
+    // Wind rises with the fire past 0.55: slow swings and short gusts lean the steam.
+    const gk = reduced() ? 0 : Math.min(1, Math.max(0, (heat - 0.55) / 0.45)) ** 2 * 2.4;
+    const ga = Math.sin(time * 0.31) * 1.3 + Math.sin(time * 0.77 + 2) * 0.6, gg = Math.max(0, Math.sin(time * 1.9) * Math.sin(time * 0.53 + 1)) * 1.4;
+    const gl = 0.25 + 0.35 * heat;
+    steam.step(dt);
+    steam.update({ time, level, heat, swirl: spin * 0.5, lean: [gk * Math.cos(ga) * (0.6 + gg) * 0.08, gk * Math.sin(ga) * (0.6 + gg) * 0.6 * 0.08],
+      hand: null, glow: [soupLin[0] * gl, soupLin[1] * gl, soupLin[2] * gl], flick: fire.light().r, reduced: reduced() });
     // The soup's details: rings round floating things, the frost patch, the moonstone's light.
     const rs = world.rs, sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const things = bodies.list.filter(b => !b.fly).map(b => { const p = bodies.pose(b, rs); return [p.x, p.z, b.K.W * p.scale] as const; });

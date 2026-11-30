@@ -42,6 +42,8 @@ export type World = {
   emit(e: Emit): void; imps: Imp[];
   // A droplet at a world point; optional.
   drop?(x: number, y: number, z: number, vx: number, vy: number, vz: number, r: number): void;
+  // The boil's plumes in soup units; optional.
+  plumes?: { x: number; z: number }[];
 };
 // A kind's own behaviour, run each step: today's ACT table.
 export type Act = (b: Body, dt: number, w: World, all: Bodies) => void;
@@ -169,6 +171,11 @@ export function createBodies(acts: Record<string, Act> = {}) {
         }
         b.liftH = ((b.liftH as number) || 0) + ((held ? 0.07 : 0) - ((b.liftH as number) || 0)) * (1 - Math.exp(-dt * (held ? 6 : 9)));
         if (!b.gone) acts[b.kind]?.(b, dt, w, api);
+        // The boil pushes things off the plumes.
+        if (w.plumes) for (const p of w.plumes) {
+          const dx = b.x - p.x, dz = b.z - p.z, push = 0.06 * w.heat * Math.exp(-(dx * dx + dz * dz) / 0.05);
+          b.vx += dx * push * dt * 10; b.vz += dz * push * dt * 10;
+        }
         // Floating things are lighter than soup, so a spinning pot draws them in.
         const rr = Math.hypot(b.x, b.z);
         if (rr > 0.05) { const pull = 0.035 * w.omega * w.omega * rr; b.vx -= b.x / rr * pull * dt * 6; b.vz -= b.z / rr * pull * dt * 6; }

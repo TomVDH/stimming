@@ -38,15 +38,23 @@ export function createDye(renderer: WebGPURenderer, level: 0 | 1 | 2 = 1) {
   };
   const E = new Array(32).fill(0).map(() => new Vector4());
   const uE = uniformArray(E, 'vec4');
+  // The boil's plumes: soup x, z, strength, width; far away while none come.
+  const PL = new Array(4).fill(0).map(() => new Vector4(99, 99, 0, 0.32));
+  const uPl = uniformArray(PL, 'vec4');
 
   // The pass's own texel as soup uv, then as a soup point.
   const here = () => floor(screenCoordinate.xy).add(0.5).div(U.n);
   const toP = (uv) => uv.mul(2).sub(1).mul(FE);
   const toUv = (p) => p.div(FE).mul(0.5).add(0.5);
 
-  // Soup velocity in soup units a second: the stir and a slow curl. No plumes or eddies yet.
+  // Soup velocity in soup units a second: the stir, the plumes and a slow curl. No eddies yet.
   const flow = Fn(([p]) => {
     const v = tV.sample(toUv(p)).xy.toVar();
+    // Each plume wells up and spreads out from its centre.
+    for (let i = 0; i < 4; i++) {
+      const q = uPl.element(i), d = p.sub(q.xy);
+      v.addAssign(d.mul(q.z).mul(exp(dot(d, d).div(q.w.mul(q.w)).negate())));
+    }
     const e = 0.05;
     const q = p.mul(2.2).add(vec2(U.time.mul(0.05), U.time.mul(-0.04)));
     const n0 = noise2(q), nx = noise2(q.add(vec2(e, 0))), ny = noise2(q.add(vec2(0, e)));
@@ -93,6 +101,17 @@ export function createDye(renderer: WebGPURenderer, level: 0 | 1 | 2 = 1) {
       const su = toUv(s);
       const d = sharp(tD, su).toVar(), a = tA.sample(su).toVar();
       const T = clamp(d.w.sub(1).mul(0.3), 0, 1);
+      // Plumes stir in the soup round them, not the pot's mean.
+      // Neighbouring colours fold into each other; thick soup holds its streaks.
+      const up = float(0).toVar();
+      for (let i = 0; i < 4; i++) {
+        const q = uPl.element(i), dd = p.sub(q.xy);
+        up.addAssign(exp(dot(dd, dd).div(q.w.mul(q.w).mul(0.4)).negate()));
+      }
+      const k = clamp(up.mul(U.conv).mul(0.12).mul(U.dt).mul(mix(1, 0.4, T)), 0, 1);
+      const on = vec2(0.09 / FE * 0.5, 0), ony = vec2(0, 0.09 / FE * 0.5);
+      const near = tD.sample(su.add(on)).add(tD.sample(su.sub(on))).add(tD.sample(su.add(ony))).add(tD.sample(su.sub(ony))).mul(0.25);
+      d.assign(mix(d, near, k));
       // The marbling melts into the soup over time; thick soup holds it longer.
       const o2 = vec2(2 / 512, 0), o2y = vec2(0, 2 / 512);
       const nb = tD.sample(su.add(o2)).add(tD.sample(su.sub(o2))).add(tD.sample(su.add(o2y))).add(tD.sample(su.sub(o2y))).mul(0.25);
@@ -104,10 +123,15 @@ export function createDye(renderer: WebGPURenderer, level: 0 | 1 | 2 = 1) {
       a.z.assign(mix(a.z, na.z, bk.mul(0.5)));
       a.y.assign(mix(a.y, na.y, min(bk.mul(2), 0.6)));
       d.assign(mix(d, U.mean, U.relax));
-      // Skin sets on calm, thick soup; the stir tears it along cracks into rafts.
-      a.z.addAssign(U.dt.mul(U.skinRate).mul(T).mul(float(1).sub(U.stir)));
+      // The plumes thin the fat and the glitter as they fold.
+      a.y.mulAssign(float(1).sub(k.mul(1.5)));
+      a.x.mulAssign(float(1).sub(k.mul(0.3)));
+      // Skin sets on calm, thick soup; the stir and the boil tear it.
+      const uc = up.mul(U.conv);
+      a.z.addAssign(U.dt.mul(U.skinRate).mul(T).mul(float(1).sub(U.stir)).mul(float(1).sub(clamp(uc, 0, 1))));
+      // The stir tears it along cracks first, so it breaks into rafts.
       const ck = U.stir.greaterThan(0.01).select(crack(p.mul(14).add(vec2(U.time.mul(0.03), 0))), 0);
-      a.z.mulAssign(max(float(1).sub(U.dt.mul(U.stir.mul(0.9).mul(mix(0.15, 8, ck)))), 0));
+      a.z.mulAssign(max(float(1).sub(U.dt.mul(U.stir.mul(0.9).mul(mix(0.15, 8, ck)).add(uc.mul(1.2)))), 0));
       a.z.assign(min(a.z, 1));
       // Freshness: a pour or a stir makes it 1; it fades over seconds.
       a.w.assign(max(a.w.mul(exp(U.dt.div(-4))), U.stir.mul(0.8)));
@@ -169,11 +193,15 @@ export function createDye(renderer: WebGPURenderer, level: 0 | 1 | 2 = 1) {
       renderer.setRenderTarget(null);
     },
     // stir: 0 to 1; relax: how far to pull toward the mean; conv: the fire's slow curl.
-    step(dt: number, time: number, o: { conv: number; stir: number; relax: number; mean: number[]; lumps: Lump[]; fluid: Fluid }) {
+    // plumes: the boil's hot spots in soup units; heat: the fire, 0 to 1 (conv if absent).
+    step(dt: number, time: number, o: { conv: number; stir: number; relax: number; mean: number[]; lumps: Lump[]; fluid: Fluid; plumes?: { x: number; z: number }[]; heat?: number }) {
       for (let k = 0; k < FN * FN; k++) { velData[k * 2] = DataUtils.toHalfFloat(o.fluid.fu[k]); velData[k * 2 + 1] = DataUtils.toHalfFloat(o.fluid.fv[k]); }
       vel.needsUpdate = true;
       U.dt.value = dt; U.time.value = time; U.conv.value = o.conv; U.stir.value = o.stir; U.relax.value = o.relax;
       U.mean.value.set(o.mean[0], o.mean[1], o.mean[2], o.mean[3]);
+      const pk = 0.22 * (o.heat ?? o.conv);
+      for (let i = 0; i < 4; i++) { const q = o.plumes?.[i]; PL[i].set(q ? q.x : 99, q ? q.z : 99, q ? pk : 0, 0.32); }
+      uPl.array = PL;
       const n = Math.min(16, o.lumps.length);
       for (let i = 0; i < 16; i++) {
         const L = o.lumps[i];
