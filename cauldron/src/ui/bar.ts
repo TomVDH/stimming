@@ -17,7 +17,7 @@ export function createBar(h: { add(): void; clear(): void; reset(): void; pick(v
         const preview = document.createElement('span');
         preview.className = 'pot-portrait';
         preview.innerHTML = icon.replace(/\bid="([^"]+)"/g, 'id="tray-$1"').replace(/url\(#([^)]+)\)/g, 'url(#tray-$1)');
-        if (group !== 'Liquids' && value !== 'hole' && value !== 'mix') {
+        if (value !== 'hole' && value !== 'mix') {
           const url = new URL(`previews/${value}.webp`, location.href).href, img = new Image();
           img.onload = () => { preview.innerHTML = ''; preview.style.backgroundImage = `url(${url})`; preview.classList.add('baked'); };
           img.src = url;
