@@ -4,6 +4,7 @@ import { state } from './state.ts';
 import { held, qs, renderer } from './setup.ts';
 import { applyDay, camera, clock, scene } from './scene/world.ts';
 import { runSea, stepSea } from './sea/sea.ts';
+import { renderClouds } from './scene/sky.ts';
 import { drift } from './view.ts';
 
 // QA can shorten the sleep with ?sleep=<ms>.
@@ -11,7 +12,7 @@ const SLEEP = +qs.get('sleep')! || 60000;
 let lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
 
 export function draw() {
-  try { applyDay(); runSea(renderer); } finally { renderer.render(scene, camera); }
+  try { applyDay(); runSea(renderer); renderClouds(renderer, camera); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;

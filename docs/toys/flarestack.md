@@ -92,7 +92,7 @@ Local copies of shared code: none.
 | `src/state.ts` | Frame loop state |
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
-| `src/scene/sky.ts` | The sky dome: the hour's palette and a drifting cloud deck from `shared/sky.js`; `skyColor()` also feeds the sea's mirror; two flame slots light the cloud base |
+| `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 32 steps at half size in its own target; three light steps toward the key; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
 | `src/scene/world.ts` | Scene, lights, clock |
 | `src/sea/sea.ts` | The sea's ring mesh and its shader |
 | `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |
