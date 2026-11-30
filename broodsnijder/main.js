@@ -139,7 +139,8 @@ const SPECIALS = {
   // pigeons: a flock carries the loaf in on strings, badly; later it comes back for the crumbs.
   pigeons: { weight: 1, finish: 'peck', pigeonsIn: true, move: 0.2 },
   // ufo: a flying saucer brings the loaf down a tractor beam, and comes back for a look at the slices.
-  ufo: { weight: 1, finish: 'abduct', ufoIn: true, move: 0.3 },
+  // The full treatment (Tom, 2026-11-30: "Saucer"): night for the whole loop, the saucer overhead throughout.
+  ufo: { weight: 1, finish: 'abduct', ufoIn: true, move: 0.3, scene: 'saucer', cutting: 'scanner', toBag: 'beamCarry', inBag: 'bagLift', wrap: 'beamUp' },
   // western: a standoff across the counter, in sepia. The loaf and the machine stare; then the draw.
   western: { weight: 1, finish: 'draw', westernIn: true, stare: true, move: 0, sepia: true },
 };
@@ -167,9 +168,9 @@ function drawSpecial() {
 // The cutting cuts. Low and Face open a cut; the others fill its three later parts.
 const LEVER_SHOTS = ['low', 'face', 'macro', 'push', 'side', 'blade', 'grip', 'crumbs', 'barcode', 'dutch', 'crane', 'nose', 'rail', 'wire', 'circle'];
 // Their names in the Dev rows and the reel.
-const LEVER_NAMES = { low: 'Low', face: 'Face', macro: 'Macro', push: 'Push', side: 'Side', blade: 'Blade line', grip: 'Grip', crumbs: 'Crumb rain', barcode: 'Barcode', dutch: 'Dutch', crane: 'Crane', nose: 'Nose ride', rail: 'Rail', wire: 'Wire macro', circle: 'Circle', manga: 'Manga panels (Anime)' };
+const LEVER_NAMES = { low: 'Low', face: 'Face', macro: 'Macro', push: 'Push', side: 'Side', blade: 'Blade line', grip: 'Grip', crumbs: 'Crumb rain', barcode: 'Barcode', dutch: 'Dutch', crane: 'Crane', nose: 'Nose ride', rail: 'Rail', wire: 'Wire macro', circle: 'Circle', manga: 'Manga panels (Anime)', scanner: 'Scanner (Saucer)' };
 // The cuts a special owns. Dev and the reels list them; Auto draws them only for their special.
-const OWN_LEVER = ['manga'], OWN_TO_BAG = ['dash'], OWN_IN_BAG = ['finalBlow'];
+const OWN_LEVER = ['manga', 'scanner'], OWN_TO_BAG = ['dash', 'beamCarry'], OWN_IN_BAG = ['finalBlow', 'bagLift'];
 // Auto draws three of the later shots for each loaf, so no two cuts look the same.
 let leverSet = ['macro', 'push', 'side'];
 function drawLevers() {
@@ -183,7 +184,7 @@ const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail', 'ba
 const PUT_NAMES = { plain: 'Plain hop', toss: 'Toss', shove: 'Shove', hook: 'Hook', blink: 'Blink' };
 const PUT_WAYS = Object.keys(PUT_NAMES);
 // Their names in the Dev rows and the reel.
-const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin', dash: 'Dash (Anime)', finalBlow: 'Final blow (Anime)' };
+const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin', dash: 'Dash (Anime)', finalBlow: 'Final blow (Anime)', beamCarry: 'Beam carry (Saucer)', bagLift: 'Bag lift (Saucer)' };
 const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop', 'lastLight', 'crumbsFirst', 'heelGoes', 'endSwell', 'xray', 'pullOut', 'sideTrack', 'creaseMacro', 'breath', 'backlit', 'mouthSpin'];
 const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
 // Names for the dev rows: each special, and every finish with the bread or special it belongs to.
@@ -205,6 +206,12 @@ const SHOTS = {
   dash: { calm: true, from: [-0.36, TOP + 0.2, 1.15], to: [-0.38, TOP + 0.19, 1.1], at: [-0.5, TOP + 0.12, 0.25], fov: 52, roll: -0.08, shake: 0 },
   // finalBlow: the anime put in bag cut; low in front, looking up at the bag against a red sky.
   finalBlow: { calm: true, from: [-0.6, TOP + 0.04, 1.75], to: [-0.62, TOP + 0.04, 1.66], at: [-0.95, TOP + 0.2, 0.25], fov: 40, roll: 0.06, shake: 0 },
+  // The saucer's own cuts. scanner: down the beam from under the saucer while the scan line sweeps.
+  scanner: { calm: true, from: [0.18, TOP + 1.1, 0.3], to: [0.15, TOP + 1.0, 0.26], at: [0, TOP + 0.1, -0.06], fov: 52, roll: 0.3, shake: 0.3 },
+  // beamCarry: low to the side; the loaf floats to the bag in the beam.
+  beamCarry: { watch: true, calm: true, from: [-0.25, TOP + 0.25, 1.45], to: [-0.27, TOP + 0.25, 1.38], at: [0, 0, 0], fov: 56, roll: 0, shake: 0 },
+  // bagLift: low in front, looking up as the bag rises into the saucer.
+  bagLift: { calm: true, from: [-0.35, TOP + 0.12, 1.8], to: [-0.37, TOP + 0.12, 1.72], at: [-0.95, TOP + 0.75, 0.25], fov: 54, roll: 0, shake: 0 },
   // manga: the anime cutting cut. The frame is three panels; this shot only names it, PANELS holds the three views.
   manga: { calm: true, from: [-0.16, TOP + 0.52, 0.56], to: [-0.1, TOP + 0.46, 0.48], at: [0.03, TOP + 0.2, 0], fov: 42, roll: 0, shake: 0 },
   // Ten more cutting cuts (Tom, 2026-11-30: "lets have 15 min for each").
@@ -466,7 +473,7 @@ function build() {
   camera.add(backdrop);
 
   // One warm shop lamp from the upper right, and a dim cool fill.
-  const key = new THREE.DirectionalLight(col(0.93, 0.07, 75), 3.1);
+  const key = keyLight = new THREE.DirectionalLight(col(0.93, 0.07, 75), 3.1);
   key.position.set(1.5, 3.8, 2.9);
   key.target.position.set(-0.4, 0.2, 0);
   key.castShadow = true;
@@ -478,7 +485,11 @@ function build() {
   // The glow a hot loaf throws on the machine. It is dark for other breads.
   heatLamp = new THREE.PointLight(col(0.7, 0.2, 50), 0, 1.6, 2);
   scene.add(heatLamp);
-  scene.add(key, key.target, new THREE.HemisphereLight(col(0.75, 0.04, 250), col(0.3, 0.03, 60), 0.5));
+  hemiLight = new THREE.HemisphereLight(col(0.75, 0.04, 250), col(0.3, 0.03, 60), 0.5);
+  scene.add(key, key.target, hemiLight);
+  // A green glow under the saucer, in the saucer scene.
+  ufoGlow = new THREE.PointLight(col(0.8, 0.2, 150), 0, 3, 1.6);
+  scene.add(ufoGlow);
 
   const wood = new THREE.MeshStandardMaterial({ color: col(0.3, 0.035, 62), roughness: 0.7 });
   counter = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), wood);
@@ -488,6 +499,8 @@ function build() {
   counter.position.y = -BOARD.thick;
   boardMesh = makeBoard();
   scene.add(counter, boardMesh);
+  fieldMesh = makeField();
+  scene.add(fieldMesh);
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
@@ -606,6 +619,10 @@ function build() {
   buildFlock();
   buildWorks();
   buildHook();
+  scanMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.32), new THREE.MeshBasicMaterial({ color: col(0.88, 0.22, 150), transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  scanMesh.rotation.y = Math.PI / 2;
+  scanMesh.visible = false;
+  scene.add(scanMesh);
   // The tumbleweed: a ball of dry twigs, for the western standoff.
   weed = new THREE.Group();
   const twig = new THREE.LineBasicMaterial({ color: col(0.5, 0.08, 70) });
@@ -797,7 +814,7 @@ const CLAW_AT = new THREE.Vector3();
 /* ---------- the saucer ---------- */
 /* ---------- the regular ways in ---------- */
 // The hook: a steel hook on a long chain, for the Hook way in.
-let hookSet = null;
+let hookSet = null, scanMesh = null;
 function buildHook() {
   const steel = new THREE.MeshStandardMaterial({ color: col(0.6, 0.01, 250), metalness: 1, roughness: 0.35 });
   hookSet = new THREE.Group();
@@ -1167,6 +1184,9 @@ function flyUfo(sec, a, b, ease = out) {
 }
 const ufoHover = z => new THREE.Vector3(0, TOP + 1.08, z);
 const UFO_FAR = new THREE.Vector3(3.6, TOP + 3.0, -5.5);
+// In the saucer scene the saucer stays: high over the machine between its jobs.
+const ufoHigh = () => new THREE.Vector3(0, TOP + 1.5, -0.1);
+const ufoStays = () => trait('scene') === 'saucer' && cuts && !frozen;
 
 /* ---------- the void ---------- */
 // Where the loaf flies in a fly take: clear of the machine.
@@ -1225,7 +1245,30 @@ function setVoid(on, keepMachine = false) {
 
 /* ---------- the anime scene ---------- */
 // The board, the void state, and the anime scene's stage colours: flat colour with speed lines behind every shot.
-let boardMesh = null, voidOn = false;
+let boardMesh = null, voidOn = false, fieldMesh = null, keyLight = null, hemiLight = null, ufoGlow = null;
+// The saucer scene's ground: a dark field of grass with a crop circle pressed into it.
+function makeField() {
+  const n = 512, c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d');
+  g.fillStyle = '#10200e'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 26000; i++) {
+    const x = Math.random() * n, y = Math.random() * n, l = 2 + Math.random() * 5, a = Math.random() * 6.3;
+    g.strokeStyle = `rgba(${40 + Math.random() * 50}, ${70 + Math.random() * 70}, ${30 + Math.random() * 30}, ${0.3 + Math.random() * 0.4})`;
+    g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  // The circle: two pale rings of flattened grass round the machine.
+  g.strokeStyle = 'rgba(150, 170, 90, 0.35)';
+  for (const [r, w] of [[150, 14], [205, 8]]) { g.lineWidth = w; g.beginPath(); g.arc(n / 2, n / 2, r, 0, 6.3); g.stroke(); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.CircleGeometry(3.4, 64), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(0, 0.001, 0.2);
+  m.receiveShadow = true;
+  m.visible = false;
+  return m;
+}
 const animeOn = () => trait('scene') === 'anime' && cuts && !frozen;
 // One colour per stage of the loop, and the angle of its speed lines.
 // The manga panels: the knob, the wires, the loaf's face, side by side.
@@ -1320,7 +1363,7 @@ function setCam() {
   }
   // The backdrop fills the frame behind the loaf in a fly take.
   // In the anime scene it is behind every shot, the wide one too, in the stage's colour.
-  const ag = !(sh && sh.ground) && animeOn() ? animeGround() : null;
+  const ag = sh && sh.ground ? null : animeOn() ? animeGround() : ufoStays() && !voidOn ? [[0.14, 0.04, 265], 0, true] : null;
   backdrop.visible = (!!sh && !!sh.ground) || !!ag;
   if (backdrop.visible) {
     const hh = 2 * 9 * Math.tan(camera.fov * Math.PI / 360) * 1.8;
@@ -1328,7 +1371,7 @@ function setCam() {
     backdrop.rotation.z = ag ? ag[1] : sh.streak;
     backdrop.material.color.setRGB(...linFit(...(ag ? ag[0] : sh.ground)));
     // Stars for the orbit takes; streaks for the rest.
-    backdrop.material.map = sh && sh.stars ? starMap : streakMap;
+    backdrop.material.map = (sh && sh.stars) || (ag && ag[2]) ? starMap : streakMap;
   }
   // A jam or a slab landing jolts the whole frame.
   if (S.jolt > 0) {
@@ -1349,7 +1392,7 @@ function wantShot() {
   if (!cuts || frozen) return 'wide';
   if (S.take) return S.take;
   if (S.fx) return S.fx;
-  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return DEV.lever ? DEV.lever : trait('cutting') === 'manga' && cuts && S.p >= BREAD.cutsAt[0] ? 'manga' : S.p < BREAD.cutsAt[0] ? (trait('stare') && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? leverSet[0] : S.p < BREAD.cutsAt[2] ? leverSet[1] : leverSet[2];
+  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return DEV.lever ? DEV.lever : trait('cutting') && cuts && S.p >= BREAD.cutsAt[0] ? trait('cutting') : S.p < BREAD.cutsAt[0] ? (trait('stare') && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? leverSet[0] : S.p < BREAD.cutsAt[2] ? leverSet[1] : leverSet[2];
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
@@ -1817,7 +1860,14 @@ function place() {
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
   poseFlock();
   // The anime scene has no room: no board and no counter, only the machine on flat colour.
-  if (boardMesh) { const room = !voidOn && !animeOn(); counter.visible = room; boardMesh.visible = room; }
+  // The saucer scene: night, the field, a dim cold lamp, and the saucer's green glow.
+  const night = ufoStays() && !voidOn;
+  if (boardMesh) { const room = !voidOn && !animeOn() && !night; counter.visible = room; boardMesh.visible = room; fieldMesh.visible = night; }
+  if (keyLight) { keyLight.intensity = night ? 1.0 : 3.1; hemiLight.intensity = night ? 0.22 : 0.5; }
+  if (ufoGlow) { ufoGlow.intensity = night && S.ufoOn ? 1.4 + 1.4 * S.beam : 0; if (S.ufoOn) ufoGlow.position.copy(UFO_AT).setY(UFO_AT.y - 0.25); }
+  // The scan line sweeps the loaf in the saucer's cut.
+  scanMesh.visible = night && S.mode === 'loaded' && S.beam > 0.3;
+  if (scanMesh.visible) scanMesh.position.set(Math.sin(S.phase * 0.05) * 0.34, TOP + 0.13, loaf.group.position.z);
   // The hook hangs over the loaf on its chain while the loaf comes down.
   hookSet.visible = S.hookOn > 0;
   if (hookSet.visible) hookSet.position.set(loaf.group.position.x, loaf.group.position.y + LOAF_H + 0.035 + S.hookOn * 0, loaf.group.position.z);
@@ -1923,6 +1973,8 @@ function step(dt) {
   // The manga cut flashes white each time the wires bite a third deeper.
   if (cam.shot === 'manga') { const b = Math.floor(S.p * 4); if (b > (step.bite ?? 9) && b < 4) S.white = 1; step.bite = b; } else step.bite = 9;
   if (S.white > 0) { S.white *= Math.exp(-dt * 10); if (S.white < 0.02) S.white = 0; lively = true; }
+  // In the saucer scene the beam is on while the lever moves.
+  if (ufoStays() && S.mode === 'loaded') { S.beam += ((S.a > 0.04 ? 1 : 0) - S.beam) * Math.min(1, dt * 6); if (S.beam > 0.005 && S.beam < 0.995) lively = true; }
   // A wobble dies away in about two seconds.
   if (S.wob > 0) { S.wob *= Math.exp(-dt * 1.6); if (S.wob < 0.02) S.wob = 0; lively = true; }
   if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
@@ -1961,7 +2013,7 @@ async function fanOut() {
   // The finishes live in finishes.js. They get what they may touch, once, on first use.
   FIN ??= makeFinishes({
     get epoch() { return epoch; }, get loaf() { return loaf; }, get BREAD() { return BREAD; }, get frozen() { return frozen; }, get cuts() { return cuts; },
-    AIR_PUFF, BIRDS, CARD_CLEAR, CARD_RED, CARD_SLICED, CARD_WHITE, CLAW_AT, FEATHER, ICE_CHIP, PAIRS, POP_SCRAP, S, SLICES, SPORE, TOP, UFO_FAR, V, WATER, arr, clamp01, countCard, dropWorks, flock, flyUfo, freezeCard, hideCard, inn, io, jet, markTwinkle, out, puffAt, pullWorks, pyro, rainConfetti, smooth, spawnCrumb, spawnSparks, throwWorks, trait, tween, ufoHover,
+    UFO_AT, ufoHigh, ufoStays, AIR_PUFF, BIRDS, CARD_CLEAR, CARD_RED, CARD_SLICED, CARD_WHITE, CLAW_AT, FEATHER, ICE_CHIP, PAIRS, POP_SCRAP, S, SLICES, SPORE, TOP, UFO_FAR, V, WATER, arr, clamp01, countCard, dropWorks, flock, flyUfo, freezeCard, hideCard, inn, io, jet, markTwinkle, out, puffAt, pullWorks, pyro, rainConfetti, smooth, spawnCrumb, spawnSparks, throwWorks, trait, tween, ufoHover,
   });
   await (FIN[finish] || FIN.plain)(g, z0, z1, ep);
   if (ep !== epoch) return;
@@ -2071,6 +2123,8 @@ async function bagIt() {
   S.mode = 'bagging';
   hover();
   const g = loaf.group, from = g.position.clone();
+  // gone: the saucer took the bag, so it does not leave by hand.
+  let gone = false;
   const split0 = S.split;
   const eyes0 = S.eyes;
   await tween(0.35, k => { S.fan = 1 - k; S.split = split0 * (1 - k); S.eyes = eyes0 * (1 - k); });
@@ -2089,7 +2143,20 @@ async function bagIt() {
     // The transport is a cut (Tom, 2026-11-30). First the camera runs beside the loaf along the chute.
     // A special with the full treatment brings its own before bag cut, unless Dev names one.
     S.take = bagCut.to = !bagCut.forceTo && trait('toBag') ? trait('toBag') : drawCut(TO_BAG, bagCut.to, bagCut.forceTo);
-    if (S.take === 'dash') {
+    if (S.take === 'beamCarry') {
+      // The beam carry: the saucer comes over, and the loaf floats to the bag in its beam, turning slowly.
+      const had = S.ufoOn;
+      S.ufoOn = true; S.beam = 1;
+      await tween(1.7, k => {
+        slideTo(0.62 * io(k));
+        g.position.y = TOP + Math.sin(k * Math.PI) * 0.3;
+        g.rotation.set(0, Math.sin(k * Math.PI) * 0.6, 0);
+        UFO_AT.set(g.position.x, TOP + 1.3, g.position.z);
+      }, v => v);
+      g.rotation.set(0, 0, 0); g.position.y = TOP; S.beam = 0;
+      if (!had && !ufoStays()) S.ufoOn = false;
+      if (ep !== epoch) return;
+    } else if (S.take === 'dash') {
       // The dash: two frames and it is there; the shutter smears it, speed lines burst.
       S.lines = 1;
       await tween(0.09, k => slideTo(0.62 * k), v => v);
@@ -2135,6 +2202,28 @@ async function bagIt() {
     }
     // The last of the slide happens out of sight, under the cut.
     slideTo(1);
+    if (trait('wrap') === 'beamUp') {
+      // The saucer takes the bag: it comes over the bag, the mouth folds, and the bag rises into it.
+      S.take = 'bagLift'; S.ufoOn = true;
+      const over = new THREE.Vector3(BAG_X, TOP + 1.35, BAG_Z);
+      await flyUfo(0.6, UFO_AT.clone(), over);
+      if (ep !== epoch) return;
+      await tween(0.35, k => { S.pinch = k; shapeBag(); S.beam = k; });
+      if (ep !== epoch) return;
+      S.loafOn = 0;
+      await tween(1.4, k => { S.bagY = 0.98 * io(k); bag.scale.setScalar(1 - 0.92 * smooth(clamp01((k - 0.65) / 0.35))); }, v => v);
+      if (ep !== epoch) return;
+      S.beam = 0; bag.visible = false;
+      // It leaves fast; a twinkle marks where it went.
+      await flyUfo(0.45, over, UFO_FAR, inn);
+      if (ep !== epoch) return;
+      S.ufoOn = false;
+      markTwinkle(UFO_FAR);
+      await tween(0.45, k => { S.tw = k; }, v => v);
+      if (ep !== epoch) return;
+      S.tw = 0; bag.scale.set(1, 1, 1); bag.visible = true; gone = true;
+      S.take = '';
+    } else {
     // The wrap is a cut: close on the mouth as the paper folds shut, slowly.
     S.take = 'clip';
     await tween(1.1, k => { S.pinch = k; shapeBag(); }, io);
@@ -2162,14 +2251,17 @@ async function bagIt() {
     await tween(0.6, () => {});
     if (ep !== epoch) return;
     S.take = '';
+    }
   }
-  // The closed bag hides the loaf.
-  S.loafOn = 0;
-  await tween(0.25, () => {});
-  if (ep !== epoch) return;
-  // The bag lifts off the shelf and leaves, as if carried.
-  await tween(0.8, k => { S.bagY = 0.9 * k * k; S.bagX = -2.4 * k * k * k; crumbs.sweep = 1 - k; }, v => v);
-  if (ep !== epoch) return;
+  if (!gone) {
+    // The closed bag hides the loaf.
+    S.loafOn = 0;
+    await tween(0.25, () => {});
+    if (ep !== epoch) return;
+    // The bag lifts off the shelf and leaves, as if carried.
+    await tween(0.8, k => { S.bagY = 0.9 * k * k; S.bagX = -2.4 * k * k * k; crumbs.sweep = 1 - k; }, v => v);
+    if (ep !== epoch) return;
+  }
   S.pinch = 0; S.clip = 0; S.lead = Infinity; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.special = '';
   // The next bread type takes its turn.
   breadAt = (breadAt + 1) % ORDER.length;
@@ -2352,19 +2444,27 @@ async function ufoIn() {
   S.jolt = 0.2; S.beam = 0;
   await tween(0.4, () => {});
   if (ep !== epoch) return;
-  // It leaves fast; a twinkle marks where it went.
-  S.take = 'sky';
-  await flyUfo(0.4, over, UFO_FAR, inn);
-  if (ep !== epoch) return;
-  S.ufoOn = false;
-  markTwinkle(UFO_FAR);
-  await tween(0.45, k => { S.tw = k; }, v => v);
-  if (ep !== epoch) return;
-  S.tw = 0;
+  if (ufoStays()) {
+    // In the saucer scene it rises and stays overhead, and the cut starts by itself.
+    await flyUfo(0.8, over, ufoHigh());
+    if (ep !== epoch) return;
+  } else {
+    // It leaves fast; a twinkle marks where it went.
+    S.take = 'sky';
+    await flyUfo(0.4, over, UFO_FAR, inn);
+    if (ep !== epoch) return;
+    S.ufoOn = false;
+    markTwinkle(UFO_FAR);
+    await tween(0.45, k => { S.tw = k; }, v => v);
+    if (ep !== epoch) return;
+    S.tw = 0;
+  }
   S.take = '';
   S.p = 0;
   S.mode = 'loaded';
   hover();
+  // No hand on the lever: the beam pulls it.
+  if (ufoStays()) { setPower(true); tween(0.4, () => {}).then(() => { if (ep === epoch && S.mode === 'loaded') autoPull(); }); }
 }
 // The 8-bit arrival: the loaf hops down a stair of blocks, under coins, into the cradle.
 async function bitIn() {
@@ -2778,7 +2878,7 @@ function reset() {
   Object.assign(S, { mode: 'rest', white: 0, hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   clearWorks();
-  bagKit.see(0); bagKit.glow(0); bagKit.ink(0); bag.scale.set(1, 1, 1);
+  bagKit.see(0); bagKit.glow(0); bagKit.ink(0); bag.scale.set(1, 1, 1); bag.visible = true;
   hideCard();
   setVoid(false);
   // The wide shot comes back at once, not on the next frame.
@@ -2958,7 +3058,7 @@ function frame(now) {
     else {
       if (subs === 1) filmClock += dt;
       // The last picture of a run shows at once.
-      if (filmClock >= span || !again) { filmClock %= span; if (subs === 1) film.reset(); if (subs === 1 || !film.count()) filmAdd(); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
+      if (filmClock >= span || !again) { filmClock %= span; if (subs === 1) film.reset(); if (subs === 1 || !film.count()) filmAdd(); film.grade(S.mono); if (ufoStays()) film.tint(0.72, 1.12, 0.82, 0.55); else if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -2986,7 +3086,7 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); filmAdd(); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
+  if (cam.shot === 'wide') render(); else { film.reset(); filmAdd(); film.grade(S.mono); if (ufoStays()) film.tint(0.72, 1.12, 0.82, 0.55); else if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), dev: DEV, devPlay: () => devPlay(), devReel: () => devReel(), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T21:30:10Z
+updated_at: 2026-11-30T21:33:35Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -184,3 +184,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [ ] WP10: full treatment planned for Anime, Saucer and Orbit (Tom: "saucer, anime and orbit get the full treatment"); Tom picks before any build
 
 - [x] WP10 Anime full treatment: anime scene for the whole loop, Manga panels, Dash, Final blow with a third card, Impact frame (Tom: "Anime")
+
+- [x] WP10 Saucer full treatment: night scene with a field and stars, Scanner, Beam carry, the bag rises into the saucer (Tom: "Saucer")

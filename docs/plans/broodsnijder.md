@@ -29,7 +29,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 3012 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 3112 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
@@ -385,6 +385,8 @@ Built 2026-11-30 (Tom: "Anime"); Tom judges it. As planned. In `SPECIALS.anime`:
 | Wrap and clip | Shared | Impact frame: the clip snaps on, and the picture flips to black and white for two frames |
 
 #### Saucer: night, the beam, 1950s science fiction
+
+Built 2026-11-30 (Tom: "Saucer"); Tom judges it. As planned; the put in bag stage and the clip are one move (`wrap: 'beamUp'` in `bagIt()`), with `bagLift` as its shot. The scene lives in `ufoStays()`, `makeField()`, the light changes in `place()`, and the star backdrop in `setCam()`; the saucer hovers at `ufoHigh()` between jobs. The scene starts when the saucer brings the loaf.
 
 | Stage | Today | Full treatment |
 |---|---|---|

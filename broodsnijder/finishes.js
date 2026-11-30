@@ -12,7 +12,7 @@ import * as THREE from 'three';
  * @returns {Record<string, (g: THREE.Group, z0: number, z1: number, ep: number) => Promise<void>>}
  */
 export function makeFinishes(env) {
-  const { AIR_PUFF, BIRDS, CARD_CLEAR, CARD_RED, CARD_SLICED, CARD_WHITE, CLAW_AT, FEATHER, ICE_CHIP, PAIRS, POP_SCRAP, S, SLICES, SPORE, TOP, UFO_FAR, V, WATER, arr, clamp01, countCard, dropWorks, flock, flyUfo, freezeCard, hideCard, inn, io, jet, markTwinkle, out, puffAt, pullWorks, pyro, rainConfetti, smooth, spawnCrumb, spawnSparks, throwWorks, trait, tween, ufoHover } = env;
+  const { UFO_AT, ufoHigh, ufoStays, AIR_PUFF, BIRDS, CARD_CLEAR, CARD_RED, CARD_SLICED, CARD_WHITE, CLAW_AT, FEATHER, ICE_CHIP, PAIRS, POP_SCRAP, S, SLICES, SPORE, TOP, UFO_FAR, V, WATER, arr, clamp01, countCard, dropWorks, flock, flyUfo, freezeCard, hideCard, inn, io, jet, markTwinkle, out, puffAt, pullWorks, pyro, rainConfetti, smooth, spawnCrumb, spawnSparks, throwWorks, trait, tween, ufoHover } = env;
   return {
     async plain(g, z0, z1, ep) {
       // The plain finish: the slices slide out and fan.
@@ -198,8 +198,10 @@ export function makeFinishes(env) {
       S.fx = 'still';
       await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
       if (ep !== env.epoch) return;
+      // A saucer that is already overhead comes down from where it is.
+      const start = S.ufoOn ? UFO_AT.clone() : UFO_FAR;
       S.ufoOn = true; S.beam = 0;
-      await flyUfo(1.3, UFO_FAR, ufoHover(z1));
+      await flyUfo(1.3, start, ufoHover(z1));
       if (ep !== env.epoch) return;
       // Beat 2: the beam takes the slices up for a look. They turn in it, apart.
       S.fx = 'seam';
@@ -215,9 +217,11 @@ export function makeFinishes(env) {
       if (ep !== env.epoch) return;
       S.float = 0; S.fan = 1; S.jolt = 0.8;
       for (let i = 0; i < 50; i++) spawnCrumb(g.position.z, 1.5);
-      await flyUfo(0.4, ufoHover(z1), UFO_FAR, inn);
+      // In the saucer scene it goes back up and stays; otherwise it leaves.
+      if (ufoStays()) await flyUfo(0.8, ufoHover(z1), ufoHigh());
+      else await flyUfo(0.4, ufoHover(z1), UFO_FAR, inn);
       if (ep !== env.epoch) return;
-      S.ufoOn = false;
+      if (!ufoStays()) S.ufoOn = false;
       await tween(0.9, () => {});
       if (ep !== env.epoch) return;
       S.fx = '';

@@ -208,6 +208,8 @@ Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with 
 
 Anime has the full treatment (Tom, 2026-11-30: "Anime"): once its loaf is laid in, the room goes; flat colour backdrops with speed lines stand behind every shot, a new colour per stage (blue, red for the cut, teal after it, yellow to the bag, red sky in the bag), and the board and counter are hidden. Its stages: the fly-in, then **Manga panels** (the frame splits into three slanted panels: the knob, the wires, the loaf; a white flash at each third of the bite), then Slash, then **Dash** (two frames to the bag, smeared, speed lines), then **Final blow** (the bag black against the red sky, a third card パン袋詰め · Bread bagged), then the clip with an **Impact frame** (two pictures in hard black and white, a white flash). Its own cuts are in the Dev rows and reels, marked "(Anime)"; Auto plays them only for the anime loaf. Built; Tom judges it.
 
+Saucer has the full treatment (Tom, 2026-11-30: "Saucer"): once the saucer brings the loaf, it is night until the bag is gone. The board and counter give way to a dark field with a crop circle round the machine, the sky is stars, the lamp goes dim and cold, the cut shots take a green cast, and the saucer stays overhead with a green glow under it. Its stages: down the beam, then **Scanner** (no hand on the lever: the beam pulls it; a green scan line sweeps the loaf; shot down the beam), then Abduct (the saucer comes down from where it hovers, and goes back up after), then **Beam carry** (the loaf floats to the bag in the beam, turning slowly), then **Bag lift** (the mouth folds, the bag rises into the saucer, and the saucer leaves fast with a twinkle). Its own cuts are in the Dev rows and reels, marked "(Saucer)". Built; Tom judges it.
+
 Direction for later (Tom, 2026-11-30): a special and all its sub-cuts follow one theme, and need not show the board or the machine; the slicer only sometimes. See `docs/plans/broodsnijder.md`, WP10.
 
 ### The ten specials
@@ -521,7 +523,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 3012 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 3112 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |
