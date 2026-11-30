@@ -701,15 +701,16 @@ export function mountAnnex(id, toy, home) {
     const veil = document.createElement('button');
     veil.type = 'button';
     veil.className = 'ax-veil';
-    veil.setAttribute('aria-label', `Play ${name} again`);
-    veil.innerHTML = '<span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span>';
+    veil.setAttribute('aria-label', `Resume ${name}`);
+    veil.innerHTML = '<span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Resume</span>';
     veil.addEventListener('click', () => {
       try { sessionStorage.setItem('stimming.wake', location.pathname); } catch { /* storage is optional */ }
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       scrollTo(0, 0);
       location.reload();
     });
-    stage.append(veil);
+    // The veil lies over the stage's frame, above the bar's layers, so nothing takes its click.
+    (stage.closest('.stim-frame') || stage).append(veil);
     root.classList.add('ax-held');
   };
 
