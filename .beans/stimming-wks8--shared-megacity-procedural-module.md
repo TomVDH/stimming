@@ -1,11 +1,11 @@
 ---
 # stimming-wks8
 title: 'Shared: Megacity Procedural module'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T09:01:57Z
-updated_at: 2026-11-30T09:04:51Z
+updated_at: 2026-11-30T09:05:30Z
 ---
 
 Tom, 2026-11-30, in the Tarp wrap chat (passed on by that session): "close out with a new module for that tarp shader -- and a module for these 'Megacity Proceduarl'". Tom, to the far-city session, on the move into shared/megacity: "Yes, move it".
@@ -25,3 +25,11 @@ Move the reusable far-city code from tarpwrap/ to shared/megacity/. Tarp wrap is
 - All 135 bench variants build.
 - `npm run check`: no error in shared/megacity. The root config still fails on two lines of shared/environment.js, and fakecash and railgun fail in their own configs; none of those is from this change.
 - Not done: a look at the toy on screen (the pane was Tom's); only a load and the counts.
+
+## Summary of Changes
+
+- Twelve files moved from tarpwrap/ to shared/megacity/ (commit 45a7c7d2): models, midrises, giants, lowrises, works, parts, rigs, vehicles, atmos, protos, roads, city.
+- shared/megacity/city.js exports makeMegacity(U, keep, { districts, props, seed, clear }). tarpwrap/city.js keeps makeCity(U, keep) and holds Tarp wrap's own choices.
+- Each moved file has // @ts-check; JSDoc types were widened where the check asked.
+- shared/AGENTS.md has a megacity/ row; docs/toys/tarpwrap.md lists the new paths.
+- Follow-ups, not done: redo the prop emitters (Tom found them low quality); make the far vehicles lighter; a look at the toy on screen.
