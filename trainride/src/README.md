@@ -27,7 +27,7 @@ The chain runs: `state`, `setup`, `route/load`, then the outside, the line, the 
 | `life/` | Boats, birds and a plane |
 | `station/` | Platforms, canopies, clocks, station houses, the terminus yard and hall, train sheds (`ride.json` `sheds`) with people (Frietkot's figures, `../../frietkot/figures.js`), benches and departure boards, name signs |
 | `trains/` | Train sides: the oncoming train and the trains standing at the terminus |
-| `cabin/` | The window and its glass, the passenger display, bokeh, the seat-number plate, the carriage reflection |
+| `cabin/` | The window and its glass, the passenger display, bokeh, the seat-number plate and the etched railway mark (`ride.json` `train`), the carriage reflection |
 | `view/` | The head and framing; resize and the slow-frame rung |
 | `ride/` | Motion, weather, hours, stops, the speed model, the update step and `S`, the scene's API |
 | `post/` | The scene pass, bloom, the grade, output |

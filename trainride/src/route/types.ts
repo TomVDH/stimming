@@ -79,4 +79,6 @@ export interface RidePack {
   sheds?: string[];
   // Train liveries along the line: from a route metre on, 'swiss', 'ns' or 'sncb'.
   liveries?: [number, string][];
+  // The railway whose mark the pane carries: 'ns', 'nmbs'; absent, the Swiss one.
+  train?: string;
 }
