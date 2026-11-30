@@ -1,11 +1,11 @@
 ---
 # stimming-5yz1
 title: 'Bar v3: refine the bar, add an About action to the annex'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-11-29T05:13:22Z
-updated_at: 2026-11-30T00:09:06Z
+updated_at: 2026-11-30T00:09:28Z
 parent: stimming-a5rs
 ---
 
@@ -17,4 +17,12 @@ Tom, 2026-11-28: toys with full-screen scroll, drag or wheel input need an expli
 - [x] About action in shared/signal.js and shared/signal.css (Bookends, Tom 2026-11-29)
 - [x] Pilot on one toy (Pin art)
 - [x] Docs: docs/plans/bar-v3.md (About), DESIGN.md ruling
-- [ ] Commit and push through tools/commit.sh
+- [x] Commit and push through tools/commit.sh
+
+## Summary of Changes
+
+- About: the way into the annex. Bookends on pages with an annex; on the refined bar it is the i keycap.
+- Refined pilot bar on Pin art (REFINED in shared/signal.js): / and // separators, even 26 px gaps, keycap main controls (i, ?, Settings, Sound), How to play in columns, a still monogram with a chevron and the logo above on hover.
+- Docs: docs/plans/bar-v3.md (About, The refined bar), DESIGN.md rulings.
+- Commits: 5ea37fbc, 706fd333, 8f9eb385.
+- Not done: rollout of the refined bar to other toys waits for Tom.
