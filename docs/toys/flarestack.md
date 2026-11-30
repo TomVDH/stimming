@@ -96,6 +96,7 @@ Local copies of shared code: none.
 | `src/sea/sea.ts` | The sea's ring mesh and its shader |
 | `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |
 | `src/sea/fft.ts` | The live inverse FFT on the GPU |
+| `src/sea/foamfluid.ts` | The foam fluid: a flat 2D fluid (512 cells, 512 m round the close rig) that carries roller foam as dye; the method follows Fire and `cloudbottle/fluid.js`; 20 small passes per frame |
 | `src/scene/rig.ts` | One rig as blocks |
 | `src/ui/bar.ts` | Bar spec |
 <!-- /gen:files -->

@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector3 } from '
 import type { Texture, WebGLRenderer } from 'three';
 import { WATER } from '../../../shared/water.js';
 import { createFFT } from './fft.ts';
+import { createFoamFluid, FLUID_L } from './foamfluid.ts';
 import { CASCADES, fillH0, seaAt } from './spectrum.ts';
 
 // Rings grow by GROW per step, so triangles stay about one size on screen.
@@ -75,25 +76,9 @@ void main() {
   vW = vec3(w.x + s.x, s.y, w.z + s.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
-const FS = /* glsl */`
-precision highp float;
-uniform float uFocal, uHs, uFoam, uBreak, uFogNear, uFogFar;
-uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
-varying vec3 vW;
-varying vec2 vP;
-${WATER}
-${DISP}
-${HERO}
-// The mirrored sky: the horizon band, then the palette up to the zenith.
-vec3 skyAt(vec3 r) {
-  return mix(uBand, mix(uMid, uZen, smoothstep(0.05, 0.6, r.y)), smoothstep(0.0, 0.07, r.y));
-}
+// Roller foam, shared with the foam fluid: it needs uTime and the water bundle.
+const SPILL = /* glsl */`
 float vn(vec2 p) { return wtNoised(p).x; }
-float fbm(vec2 p) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 17.3; a *= 0.5; }
-  return s / 0.9375;
-}
 // Foam of one roller: x is the breaking crest, y the trail behind it.
 vec2 spill(vec2 p, vec4 w, float r) {
   float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
@@ -107,6 +92,29 @@ vec2 spill(vec2 p, vec4 w, float r) {
   // t is 0 on the crest and grows behind it.
   float t = fract(-ph / 6.2832);
   return big * vec2(smoothstep(0.96, 1.0, cos(ph + 0.2)), exp(-t * 5.0) * (1.0 - smoothstep(0.85, 1.0, t)));
+}
+vec2 spillAll(vec2 p, float r) {
+  return ${ROLLERS.map(w => `spill(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
+}`;
+const FS = /* glsl */`
+precision highp float;
+uniform float uFocal, uHs, uFoam, uBreak, uFogNear, uFogFar;
+uniform sampler2D uFluid;
+uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
+varying vec3 vW;
+varying vec2 vP;
+${WATER}
+${DISP}
+${HERO}
+// The mirrored sky: the horizon band, then the palette up to the zenith.
+vec3 skyAt(vec3 r) {
+  return mix(uBand, mix(uMid, uZen, smoothstep(0.05, 0.6, r.y)), smoothstep(0.0, 0.07, r.y));
+}
+${SPILL}
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 17.3; a *= 0.5; }
+  return s / 0.9375;
 }
 void main() {
   vec3 d = vW - cameraPosition;
@@ -130,13 +138,17 @@ void main() {
 
   /* ---- foam amount ---- */
   // Rollers: a soft cap on each breaking crest, and a long trail behind it.
-  vec2 sp = ${ROLLERS.map(w => `spill(vP, vec4(${w.map(v => v.toFixed(3)).join(', ')}), dist)`).join(' + ')};
+  vec2 sp = spillAll(vP, dist);
   // Small whitecaps: where the FFT surface folds, and where it folded before.
   float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
   float hRel = c.y / max(uHs * 0.3, 0.1);
   float upper = smoothstep(0.0, 0.6, hRel);
   float caps = clamp((0.72 - J) * 2.0, 0.0, 1.0) * mix(0.3, 1.0, upper) + texture2D(uFoamMap, vP / uSizes.x).r * 0.45;
-  float amount = clamp(uBreak * (sp.x * 0.9 + sp.y * 0.75) + caps * uFoam, 0.0, 1.05);
+  // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
+  vec2 fu = vP / ${FLUID_L.toFixed(1)} + 0.5;
+  float inFluid = smoothstep(0.0, 0.06, 0.5 - max(abs(fu.x - 0.5), abs(fu.y - 0.5)));
+  float rollers = mix(uBreak * (sp.x * 0.9 + sp.y * 0.75), texture2D(uFluid, fu).r, inFluid);
+  float amount = clamp(rollers + caps * uFoam, 0.0, 1.05);
 
   /* ---- foam pattern ---- */
   // Long smears run along the wind; a warped fine noise breaks them softly.
@@ -147,7 +159,7 @@ void main() {
   // A wide ramp: foam thins out as a smear, never as a hard edge.
   float foam = smoothstep(1.3 - amount, 1.9 - amount, pat + 0.25) * 0.92;
   // Air under the surface turns the water milky green round the foam.
-  float veil = smoothstep(0.05, 0.9, amount);
+  float veil = smoothstep(0.25, 1.0, amount);
 
   /* ---- water ---- */
   // Gusts ruffle the water in long patches; between them it lies slick.
@@ -186,7 +198,7 @@ const v3 = () => ({ value: new Vector3() });
 const tex = () => ({ value: null as Texture | null });
 export const seaU = {
   uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
-  uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(),
+  uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
   uFogNear: { value: 300 }, uFogFar: { value: 9000 },
@@ -217,6 +229,7 @@ export function rollerHeight(x: number, z: number) {
 }
 
 let fft: ReturnType<typeof createFFT> | null = null;
+let fluid: ReturnType<typeof createFoamFluid> | null = null;
 // Runs the wave transform for this frame; call it before the scene draws.
 export function runSea(renderer: WebGLRenderer) {
   if (!fft) {
@@ -224,6 +237,7 @@ export function runSea(renderer: WebGLRenderer) {
     seaU.uC0.value = fft.out(0);
     seaU.uC1.value = fft.out(1);
     seaU.uC2.value = fft.out(2);
+    fluid = createFoamFluid(renderer, `uniform float uTime;\n${WATER}\n${SPILL}`, seaU.uTime);
   }
   if (stale) {
     // A new weather value changes each wave's size and keeps its phase.
@@ -245,7 +259,11 @@ export function runSea(renderer: WebGLRenderer) {
   }
   // The foam fades by sea time, so a sleeping sea keeps its foam.
   const t = seaU.uTime.value;
+  const lastT0 = lastT;
   fft.run(t, Math.max(0, t - lastT), seaU.uChopK.value, foamLife);
   lastT = t;
   seaU.uFoamMap.value = fft.foam();
+  const dt = Math.max(0, t - lastT0);
+  fluid!.step(dt, seaU.uBreak.value);
+  seaU.uFluid.value = fluid!.texture();
 }
