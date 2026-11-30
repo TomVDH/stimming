@@ -78,16 +78,16 @@ export function mountAnnex(id, toy, home) {
   about.innerHTML = `<div class="ax-col">
     <div class="ax-top">
       <button class="ax-play" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>Back to toy</button>
-      <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
     </div>
     <header class="ax-title">
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
       <h1 id="toy-name">${esc(name)}</h1>
       ${toy.nl ? `<p class="ax-nl" lang="nl"><b>${esc(toy.nl)}</b>${toy.ipa ? `<span>/${esc(toy.ipa)}/</span>` : ''}</p>` : ''}
       <div class="ax-aside">
+        <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
           ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
-        <div class="ax-pair" hidden></div>
       </div>
+      <div class="ax-pair" hidden></div>
     </header>
     <hr class="ax-rule">
     <section class="ax-empty"><p>${LINES[at]}</p></section>
@@ -157,11 +157,26 @@ export function mountAnnex(id, toy, home) {
         ['Apple Music', pr.apple || `https://music.apple.com/us/search?term=${q}`],
         ['YouTube', pr.youtube || `https://www.youtube.com/results?search_query=${q}`],
       ];
-      box.innerHTML = `<div class="ax-pair-text">
-          <p class="ax-pair-line"><b>${esc(pr.title)}</b> ${esc(pr.artist)}</p>
-          <p class="ax-pair-links"><button type="button" class="ax-pair-play" aria-pressed="false" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg><span>Play</span></button>${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('')}</p>
-        </div>
-        <span class="ax-pair-cover" hidden></span>`;
+      // A drawn wave stands for the piece: 56 bars, the same for the same title each time.
+      let seed = 0;
+      for (const ch of `${pr.title}${pr.artist}`) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+      const bars = Array.from({ length: 56 }, (_, n) => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        // The bars swell and fall in three slow waves, so it reads as sound, not as noise.
+        const swell = 0.35 + 0.65 * Math.abs(Math.sin((n / 56) * Math.PI * 3 + 0.6));
+        const tall = Math.max(2, Math.round((4 + (seed / 4294967296) * 16) * swell));
+        return `<rect x="${n * 4}" y="${(22 - tall) / 2}" width="2" height="${tall}"/>`;
+      }).join('');
+      const wave = `<svg viewBox="0 0 222 22" width="222" height="22" aria-hidden="true">${bars}</svg>`;
+      box.innerHTML = `<span class="ax-pair-cover" hidden></span>
+        <div class="ax-pair-body">
+          <p class="ax-pair-line"><i>Audioscape</i><b>${esc(pr.title)}</b><span>${esc(pr.artist)}</span></p>
+          <div class="ax-pair-ctl">
+            <button type="button" class="ax-pair-play" aria-pressed="false" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg><span>Play</span></button>
+            <span class="ax-bars">${wave}<span class="ax-bars-on">${wave}</span></span>
+            <span class="ax-pair-links">${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('')}</span>
+          </div>
+        </div>`;
       box.hidden = false;
       // Apple's public lookup gives the cover and the preview for the song's id.
       const song = /[?&]i=(\d+)/.exec(pr.apple || '')?.[1];
@@ -190,10 +205,10 @@ export function mountAnnex(id, toy, home) {
           btn.setAttribute('aria-pressed', String(on));
           word.textContent = on ? 'Pause' : 'Play';
         };
-        // The cover's foot carries the progress, in the toy's ink.
-        audio.addEventListener('timeupdate', () => cover.style.setProperty('--pp', String(audio.duration ? audio.currentTime / audio.duration : 0)));
+        // The wave fills with the toy's ink as the preview runs.
+        audio.addEventListener('timeupdate', () => box.style.setProperty('--pp', String(audio.duration ? audio.currentTime / audio.duration : 0)));
         for (const ev of ['play', 'pause', 'ended']) audio.addEventListener(ev, show);
-        audio.addEventListener('ended', () => cover.style.setProperty('--pp', '0'));
+        audio.addEventListener('ended', () => box.style.setProperty('--pp', '0'));
         btn.addEventListener('click', () => { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); });
         btn.setAttribute('aria-label', `Play a preview of ${pr.title}`);
         btn.hidden = false;
