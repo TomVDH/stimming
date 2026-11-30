@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T07:00:29Z
+updated_at: 2026-11-30T07:04:04Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -92,4 +92,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 
 - [x] The anime cut is a special: one loaf in five by chance, a secret knock on the lever knob, a Settings row (Sometimes, Always, Never); the tin loaf's own cut is the plain one (Tom: "a special cut that triggers randomly or with a particular sequence")
 - [ ] A selection of on-the-nose cuts per bread (each has one now)
-- [ ] More specials (one now: anime)
+- [x] A second special: orbit (stars, flyby, docking, card, zero-gravity drift finish). Tom: "A second special"
+- [ ] Tom judges the orbit special

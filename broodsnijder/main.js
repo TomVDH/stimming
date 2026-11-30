@@ -35,7 +35,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Special cuts: chance, always or never. The stored row wins.
@@ -72,7 +72,11 @@ const BREADS = {
 // stare: the stare-down before the blades bite. move: how restless the camera is.
 const SPECIALS = {
   anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1 },
+  // orbit: slow and grand. The loaf docks with the machine among the stars; the slices float.
+  orbit: { weight: 1, finish: 'drift', orbitIn: true, move: 0.5 },
 };
+// ?special=<id> gives every loaf that special, for a look at it.
+const forcedSpecial = SPECIALS[qs.get('special')] ? qs.get('special') : '';
 // One loaf in five gets a special, when the Special cuts row is on Sometimes.
 const SPECIAL_RATE = 0.2;
 // The loaves come in this order, round and round.
@@ -84,6 +88,7 @@ let BREAD = BREADS[ORDER[breadAt]];
 const trait = k => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : BREAD[k]);
 // Draws one special by weight.
 function drawSpecial() {
+  if (forcedSpecial) return forcedSpecial;
   const ids = Object.keys(SPECIALS);
   let r = Math.random() * ids.reduce((sum, id) => sum + SPECIALS[id].weight, 0);
   for (const id of ids) { r -= SPECIALS[id].weight; if (r <= 0) return id; }
@@ -114,6 +119,12 @@ const SHOTS = {
   trail: { trail: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 70, roll: 0, shake: 0 },
   // The blades wake: close on the bank, dark above it for the twinkle.
   rev: { from: [-0.62, TOP + 0.2, 0.95], to: [-0.5, TOP + 0.2, 0.82], at: [0.02, TOP + 0.5, 0], fov: 52, roll: 0.08, shake: 1 },
+  // The orbit takes: stars in place of streaks, and a slow camera.
+  sp1: { rel: true, calm: true, from: [1.7, 0.5, 2.7], to: [1.4, 0.42, 2.45], at: [0, 0.1, 0], fov: 40, roll: 0.12, shake: 0, ground: [0.98, 0.01, 250], streak: 0, stars: true },
+  // The flyby: the crust slides past the lens like a hull.
+  sp2: { rel: true, calm: true, from: [0, 0.33, 0.3], to: [0, 0.31, 0.28], at: [0.12, 0.13, 0], fov: 62, roll: -0.06, shake: 0, ground: [0.98, 0.01, 250], streak: 0, stars: true },
+  // The docking: the camera rides behind the loaf to the cradle.
+  dock: { dock: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 46, roll: 0, shake: 0, ground: [0.98, 0.01, 250], streak: 0, stars: true },
   // The stare-down: the loaf, seen through the blades.
   face: { from: [0.1, TOP + 0.17, 0.5], to: [0.06, TOP + 0.16, 0.38], at: [0, TOP + 0.13, -0.22], fov: 30, roll: 0.06, shake: 0.2 },
   slam: { from: [-1.0, TOP + 0.3, -1.0], to: [-0.92, TOP + 0.26, -0.92], at: [0, TOP + 0.12, -0.2], fov: 50, roll: -0.08, shake: 0 },
@@ -161,7 +172,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -199,7 +210,8 @@ function build() {
   camera = new THREE.PerspectiveCamera(CAM.fov, 1, 0.1, 30);
   scene.add(camera);
   // The backdrop: a flat colour with streaks, fixed to the camera, far behind the loaf.
-  backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: streakTexture(), fog: false, depthWrite: false }));
+  streakMap = streakTexture(); starMap = starTexture();
+  backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: streakMap, fog: false, depthWrite: false }));
   backdrop.position.z = -9;
   backdrop.visible = false;
   camera.add(backdrop);
@@ -266,6 +278,8 @@ function shapeBag() { bagKit.shape(S.pinch); }
 // The two cards, in Japanese with the English under it (Tom, 2026-11-29).
 // パン設置: bread placed. パン切断: bread sliced.
 const CARD_PLACED = ['パン設置', 'Bread placed'], CARD_SLICED = ['パン切断', 'Bread sliced'];
+// ドッキング完了: docking complete.
+const CARD_DOCKED = ['ドッキング完了', 'Docking complete'];
 // A card slams in over a frozen, hard-graded picture.
 function showCard([name, line]) {
   cardEl.querySelector('b').textContent = name;
@@ -291,6 +305,8 @@ async function freezeCard(words, sec, ep) {
 // The loaf's last approach: from high behind the machine to a point over the cradle, where it is laid (Tom, 2026-11-29).
 const TRAIL_A = new THREE.Vector3(-0.9, TOP + 2.6, -4.2), TRAIL_B = new THREE.Vector3(-0.05, TOP + 0.95, -1.0);
 const TRAIL_DIR = TRAIL_B.clone().sub(TRAIL_A).normalize(), AXIS_X = new THREE.Vector3(1, 0, 0);
+// The docking run: a slow, straight line to the cradle from behind and above.
+const DOCK_A = new THREE.Vector3(-0.25, TOP + 1.0, -2.6), DOCK_DIR = new THREE.Vector3(0.09, -0.36, 0.93).normalize();
 
 /* ---------- the void ---------- */
 // Where the loaf flies in a fly take: clear of the machine.
@@ -319,10 +335,31 @@ function streakTexture() {
   tex.repeat.set(1.5, 1.5);
   return tex;
 }
+// Stars for the orbit takes: a black sky, many faint points, a few bright ones.
+function starTexture() {
+  const n = 1024, c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d');
+  g.fillStyle = '#020308'; g.fillRect(0, 0, n, n);
+  let seed = 97;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 1500; i++) {
+    const big = r() < 0.04, a = big ? 1.2 + r() * 1.3 : 0.4 + r() * 0.6;
+    g.fillStyle = `rgba(${220 + r() * 35 | 0}, ${225 + r() * 30 | 0}, 255, ${big ? 0.95 : 0.25 + r() * 0.5})`;
+    g.beginPath(); g.arc(r() * n, r() * n, a, 0, 6.3); g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.5, 1.5);
+  return tex;
+}
 // The void hides the machine, the counter, the bag and the crumbs.
-function setVoid(on) {
+// keepMachine: the machine stays, alone among the stars.
+function setVoid(on, keepMachine = false) {
   if (!machine) return;
-  for (const o of [machine.group, counter, bag, crumbs.im, sparks.im, tray.spill]) o.visible = !on;
+  for (const o of [counter, bag, crumbs.im, sparks.im, tray.spill]) o.visible = !on;
+  machine.group.visible = !on || keepMachine;
 }
 
 /* ---------- camera ---------- */
@@ -347,6 +384,7 @@ function setCam() {
     if (sh.rel) EYE.add(VOID);
     // The trail camera rides behind the loaf, a little above its line.
     if (sh.trail) { EYE.copy(loaf.group.position).addScaledVector(TRAIL_DIR, -0.9); EYE.y += 0.24; }
+    if (sh.dock) { EYE.copy(loaf.group.position).addScaledVector(DOCK_DIR, -1.25); EYE.y += 0.32; EYE.x += 0.35; }
     // The blade shake reaches the camera in the close shots.
     const j = 0.0035 * sh.shake * S.buzz;
     EYE.x += Math.sin(S.phase * 1.7) * j; EYE.y += Math.sin(S.phase * 2.3 + 1) * j;
@@ -358,6 +396,7 @@ function setCam() {
     AT.fromArray(sh.at).setY(sh.at[1] - drop);
     if (sh.rel) AT.add(VOID);
     if (sh.trail) AT.copy(loaf.group.position).addScaledVector(TRAIL_DIR, 1.4);
+    if (sh.dock) AT.set(0, TOP + 0.2, -0.15);
     if (mv) {
       // The eye circles the subject, and sways as a held camera does.
       V.copy(camera.position).sub(AT).applyAxisAngle(UPY, mv * (0.05 * t + 0.04 * Math.sin(t * 1.3 + sd)));
@@ -380,6 +419,8 @@ function setCam() {
     backdrop.scale.set(hh * Math.max(1, camera.aspect), hh * Math.max(1, camera.aspect), 1);
     backdrop.rotation.z = sh.streak;
     backdrop.material.color.setRGB(...linFit(...sh.ground));
+    // Stars for the orbit takes; streaks for the rest.
+    backdrop.material.map = sh.stars ? starMap : streakMap;
   }
   // A jam or a slab landing jolts the whole frame.
   if (S.jolt > 0) {
@@ -606,6 +647,18 @@ function place() {
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
   let size = 1;
+  if (S.take === 'sp1' || S.take === 'sp2') {
+    // Among the stars the loaf drifts and turns, slowly.
+    const t = cam.t;
+    g.position.copy(VOID);
+    if (S.take === 'sp1') { g.position.x += -0.5 + 0.4 * t; g.rotation.set(t * 0.5, t * 0.36, 0.3); }
+    else { g.position.x += 0.7 - 0.5 * t; g.rotation.set(0.15 + t * 0.22, 0, 0); }
+  } else if (S.take === 'dock') {
+    // The docking: it comes in on a straight line and squares itself to the cradle.
+    const k = io(clamp01(S.dock)), far = 1 - k;
+    g.position.set(0, TOP, loafZ(0)).lerp(DOCK_A, far);
+    g.rotation.set(0.5 * far, 0.8 * far, 0.25 * far);
+  }
   if (S.take === 'trail') {
     // The loaf flies nose first down its line.
     g.position.lerpVectors(TRAIL_A, TRAIL_B, S.trail);
@@ -668,6 +721,18 @@ function place() {
       s.rotation.x = arc * (rnd - 0.5) * 1.1;
     }
   } else for (const s of loaf.slices) s.rotation.x = 0;
+  // The float: with no weight the slices lift, spread and turn, each its own way.
+  if (S.float > 0) {
+    const f = smooth(clamp01(S.float));
+    for (let i = 0; i < SLICES; i++) {
+      const s = loaf.slices[i], q = Math.sin(i * 12.9898) * 43758.5453, rnd = q - Math.floor(q);
+      s.position.y += f * (0.1 + 0.16 * rnd);
+      s.position.x += f * s.userData.x0 * 0.45;
+      s.position.z += f * (rnd - 0.5) * 0.1;
+      s.rotation.x = f * ((rnd - 0.5) * 1.3 + 0.35 * Math.sin(S.phase * 0.03 + i));
+      s.rotation.y = f * (0.5 - rnd) * 0.9;
+    }
+  } else for (const s of loaf.slices) s.rotation.y = 0;
   // The wave: each slice hops in turn, twice along the loaf.
   if (S.wave > 0 && S.wave < 1) {
     for (let i = 0; i < SLICES; i++) {
@@ -752,7 +817,7 @@ function step(dt) {
   if (S.mode === 'loaded' && (grab.lever || S.auto) && S.a > 0.04 && S.p < BREAD.cutsAt[0]) S.stareT += dt; else if (S.a < 0.02) S.stareT = 0;
   tray.step(dt);
   // The streaks rush past in a fly take.
-  if (backdrop.visible) backdrop.material.map.offset.x -= dt * 3.2;
+  if (backdrop.visible) backdrop.material.map.offset.x -= dt * (backdrop.material.map === starMap ? 0.012 : 3.2);
   if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
   // Hot blades cool over a few seconds.
   if (S.heat > 0 && !inLoaf) { S.heat = Math.max(0, S.heat - dt * 0.3); lively = true; }
@@ -912,6 +977,29 @@ async function fanOut() {
     await tween(1.0, k => { S.fan = k; }, out);
     if (ep !== epoch) return;
     await tween(1.2, () => { if (Math.random() < 0.4) rainConfetti(1); });
+    if (ep !== epoch) return;
+    S.fx = '';
+  } else if (finish === 'drift') {
+    // The drift finish. Beat 1: a long, quiet look at the whole loaf.
+    S.fx = 'still';
+    await tween(0.9, k => { g.position.z = z0 + (z1 - z0) * io(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(1.2, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: the weight goes. The slices lift and turn, slowly.
+    S.fx = 'seam';
+    await tween(3.2, k => { S.float = k; });
+    if (ep !== epoch) return;
+    S.fx = 'eyes';
+    await tween(2.4, () => {});
+    if (ep !== epoch) return;
+    // Beat 3: the weight comes back. They drop at once and land open.
+    S.fx = 'fan';
+    await tween(0.24, k => { S.float = 1 - k * k; S.fan = k; }, v => v);
+    if (ep !== epoch) return;
+    S.float = 0; S.fan = 1; S.jolt = 0.8;
+    for (let i = 0; i < 50; i++) spawnCrumb(g.position.z, 1.5);
+    await tween(1.1, () => {});
     if (ep !== epoch) return;
     S.fx = '';
   } else if (finish === 'slabs') {
@@ -1106,12 +1194,43 @@ async function flyIn() {
   S.mode = 'loaded';
   hover();
 }
+// The orbit arrival: two slow takes among the stars, then the loaf docks with the machine.
+async function orbitIn() {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group;
+  g.rotation.order = 'ZYX';
+  setVoid(true);
+  S.take = 'sp1';
+  await tween(2.4, () => {});
+  if (ep !== epoch) return;
+  S.take = 'sp2';
+  await tween(2.0, () => {});
+  if (ep !== epoch) return;
+  // The machine waits alone among the stars.
+  setVoid(true, true);
+  S.take = 'dock'; S.dock = 0;
+  await tween(3.4, k => { S.dock = k; }, v => v);
+  if (ep !== epoch) return;
+  g.position.set(0, TOP, loafZ(0)); g.rotation.set(0, 0, 0);
+  S.jolt = 0.25;
+  await tween(0.35, () => {});
+  if (ep !== epoch) return;
+  if (!(await freezeCard(CARD_DOCKED, 1.6, ep))) return;
+  // The counter comes back with the wide shot.
+  setVoid(false);
+  S.take = ''; S.dock = 0;
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
 async function layIn() {
   // The roll: this loaf gets a special if the knock armed one, or by chance.
   S.special = '';
-  if (cuts && !frozen && specialMode !== 'never' && (S.armed || specialMode === 'always' || (specialMode === 'chance' && Math.random() < SPECIAL_RATE))) S.special = drawSpecial();
+  if (cuts && !frozen && specialMode !== 'never' && (S.armed || forcedSpecial || specialMode === 'always' || (specialMode === 'chance' && Math.random() < SPECIAL_RATE))) S.special = drawSpecial();
   S.armed = false;
   if (trait('flyIn') && cuts && !frozen) return flyIn();
+  if (trait('orbitIn') && cuts && !frozen) return orbitIn();
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -1183,7 +1302,7 @@ function reset() {
   epoch++; trayEpoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0 });
   tray.clear();
   hideCard();
   setVoid(false);

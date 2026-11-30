@@ -105,11 +105,25 @@ The loaf stands whole for a long beat under speed lines. Then the slices drop on
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. One exists: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish).
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Two exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish) and `orbit` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
 - A special overrides the bread's `finish`, `flyIn`, `stare`, `cards` and `move` for that one loaf. The bread keeps its own nature: the rye still jams, the lava loaf still burns.
+
+### The orbit special
+
+Slow and grand, against the anime special's speed. Tom, 2026-11-30: "A second special".
+
+| Beat | Time | Shows |
+|---|---|---|
+| `sp1` | 2.4 s | The loaf drifts and turns among the stars; the camera eases in |
+| `sp2` | 2.0 s | The flyby: the crust slides past the lens, close, like a hull |
+| `dock` | 3.4 s | The machine waits alone among the stars. The camera rides behind the loaf as it comes in on a straight line and squares itself to the cradle. |
+| Card | 1.6 s | Freeze: ドッキング完了, "Docking complete" |
+| Drift finish | about 9 s | A long look at the whole loaf. The weight goes: the slices lift, spread and turn, each its own way, seen close and then from above. The weight comes back: they drop at once and land open, with a jolt and crumbs. |
+
+The stars are a second map on the backdrop plane; they creep, where the streaks rush.
 
 ### The fly-in (the anime special)
 
@@ -256,7 +270,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 116 | The page |
-| `main.js` | 1377 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 1496 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 162 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
