@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T09:26:47Z
+updated_at: 2026-11-30T09:28:41Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -25,3 +25,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: the one line is now one of 20 (Tom: quotes about musings and little backstories arriving sometimes, sometimes soon, but not yet). A random one per page load, a new one at each opening. Claude wrote 19; Tom's own is the first. Checked on Pop field: the line changes at each opening.
 
 2026-11-30: the maker's chip had no hover in the annex (Tom). The hover rules from the menu are now in shared/annex.css. Checked in the pane: the chip lights on a pointer.
+
+2026-11-30: Tom: the chip must be the dial's, with the words "yet another" on hover; ported from shared/menu/dial.css. Tom: "dont like this alignment at all"; the title now has one text edge (the name's), the emblem in its own column, and the series at the right end of row two. Claude's reading of the alignment ask; Tom has not seen it yet. Checked on Pop field at rest and with the pointer on the chip.

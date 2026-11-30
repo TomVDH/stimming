@@ -75,10 +75,10 @@ export function mountAnnex(id, toy, home) {
     <header class="ax-title">
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
       <h1 id="toy-name">${esc(name)}</h1>
-      <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
       <div class="ax-meta">
         ${toy.nl ? `<p class="ax-nl"><b>${esc(toy.nl)}</b>${toy.ipa ? ` /${esc(toy.ipa)}/` : ''}</p>` : ''}
         ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
+        <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
       </div>
     </header>
     <section class="ax-empty"><p>${LINES[at]}</p></section>
@@ -88,7 +88,13 @@ export function mountAnnex(id, toy, home) {
         <span><svg class="ax-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span><i>/</i>
         <span>Made with the help of AI</span><i>/</i>
         <a href="${esc(new URL('credits/', new URL(home, location.href)).href)}">Attributions</a>
-        <span class="ax-sig" role="img" aria-label="yet another onnøzelaer concoction"></span>
+        <span class="ax-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
+          <span class="ax-sig-label" aria-hidden="true">
+            <span class="ax-sig-pre">yet another...</span>
+            <span class="ax-sig-main">${[...'onnøzelaer'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</span>
+            <span class="ax-sig-post">concoction.</span>
+          </span>
+        </span>
       </div>
     </footer>
   </div>`;

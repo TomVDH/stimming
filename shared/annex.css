@@ -22,24 +22,24 @@
 
 .about .ax-col { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100svh - clamp(44px, 7vw, 88px)); }
 
-/* Title: Intro, again. The emblem and the name left, the series right. */
-.about .ax-title { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: clamp(14px, 2.6vw, 32px); }
+/* Title: Intro, again. The emblem has its own column; all text shares the name's left edge. */
+.about .ax-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(14px, 2.6vw, 32px); }
 .about .ax-badge { display: block; width: var(--ib); aspect-ratio: 1; transform-origin: 0 0; }
 .about .ax-emblem { display: block; width: 100%; height: 100%; background: var(--ax-ink); -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance; }
 /* The shell sets every heading in B612; the annex name is slab caps, as in the intro. */
 .about .ax-title h1 { font-family: var(--ax-slab) !important; }
 .about .ax-title h1 { margin: 0; width: fit-content; font: 800 clamp(30px, 8vw, 84px)/1.05 var(--ax-slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
 /* The series: its icon, then its name in slab caps. */
-.about .ax-series { display: flex; align-items: center; gap: 12px; margin: 0; font: 800 13px/1.2 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; }
+.about .ax-series { display: flex; align-items: center; gap: 12px; flex: none; margin: 0 0 0 auto; font: 800 13px/1.2 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; }
 .about .ax-series[hidden] { display: none; }
 .about .ax-ser-icon { order: 2; flex: none; width: clamp(44px, 5vw, 64px); aspect-ratio: 1; }
 .about .ax-ser-icon svg { display: block; width: 100%; height: 100%; }
-/* Under the name, the Flemish name and the motto stand side by side. */
-.about .ax-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px clamp(32px, 7vw, 96px); margin-top: clamp(22px, 3vw, 36px); }
+/* Under the name, one row: the Flemish name, the motto, and the series at the right end. */
+.about .ax-meta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 14px clamp(20px, 3.4vw, 48px); margin-top: clamp(22px, 3vw, 36px); }
 .about :is(.ax-nl, .ax-tag) { margin: 0; font-family: "B612", var(--sans); letter-spacing: 0.01em; }
 .about .ax-nl { width: fit-content; font-size: clamp(18px, 2vw, 24px); font-weight: 400; line-height: 1.15; color: var(--muted); }
 .about .ax-nl b { font-weight: 700; color: var(--fg); }
-.about .ax-tag { display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 16px; line-height: 1.4; }
+.about .ax-tag { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 16px; line-height: 1.4; }
 .about .ax-tag span { width: fit-content; }
 .about .ax-tag span + span { color: var(--muted); }
 
@@ -62,22 +62,33 @@
 .about .ax-credit a { display: inline-flex; align-items: center; height: 34px; padding: 0 6px; color: oklch(0.95 0.008 275 / 0.84); text-decoration: none; }
 .about .ax-credit a:hover { background: #fff; color: var(--bg); }
 .about .ax-cl { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.about .ax-sig { margin-left: 14px; }
-.about .onno { display: block; line-height: 0; }
-.about .onno svg { height: 28px; width: auto; display: block; }
-.about .onno .cm-capsule { fill: oklch(0.19 0.012 275); stroke: oklch(0.42 0.02 275); stroke-width: 10px; }
-.about .onno .cm-band { fill: none; stroke: oklch(0.42 0.02 275); stroke-width: 4px; }
-.about .onno .cm-fig { fill: oklch(0.62 0.02 275) !important; }
-.about .onno .cm-grey { fill: transparent; }
-/* On a pointer the chip lights: white edge, the three bands, white figures. */
-.about .onno path { transition: fill 0.4s ease, stroke 0.4s ease; }
-.about .onno:hover .cm-capsule { fill: oklch(0.16 0.012 275); stroke: oklch(0.95 0.008 275); }
-.about .onno:hover .cm-band { stroke: none; }
-.about .onno:hover .cm-band:nth-of-type(2) { fill: oklch(0.66 0.22 25); }
-.about .onno:hover .cm-band:nth-of-type(3) { fill: oklch(0.86 0.17 90); }
-.about .onno:hover .cm-band:nth-of-type(4) { fill: oklch(0.74 0.15 220); }
-.about .onno:hover .cm-fig { fill: oklch(0.95 0.008 275) !important; }
-.about .onno:hover .cm-grey { fill: #fff; }
+/* The maker's chip, as on the menu's dial: outlined at rest; a pointer lights it and brings the words. */
+.about .ax-credit .ax-sig { display: inline-flex; align-items: center; gap: 12px; margin-left: 14px; cursor: default; text-transform: none; }
+.about .ax-sig:focus-visible { outline: none; box-shadow: none; }
+.about .ax-sig .onno { display: inline-flex; line-height: 0; }
+.about .ax-sig .onno svg { height: clamp(36px, 4.4svh, 48px); width: auto; display: block; transition: translate 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.about .ax-sig .onno path { transition: fill 0.35s ease, stroke 0.35s ease; }
+.about .ax-sig .onno .cm-capsule { fill: none; stroke: oklch(0.80 0.014 275 / 0.78); stroke-width: 16px; }
+.about .ax-sig .onno :is(.cm-band, .cm-grey) { fill: none; stroke: oklch(0.80 0.014 275 / 0.72); stroke-width: 10px; }
+.about .ax-sig .onno .cm-fig { fill: oklch(0.92 0.008 275) !important; stroke: none; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno svg { translate: 0 -2px; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-capsule { fill: none; stroke: #fff; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-band { stroke: none; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-band:nth-of-type(2) { fill: oklch(0.66 0.22 25); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-band:nth-of-type(3) { fill: oklch(0.86 0.17 90); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-band:nth-of-type(4) { fill: oklch(0.74 0.15 220); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-fig { fill: #fff !important; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-grey { fill: #fff; stroke: none; }
+.about .ax-credit .ax-sig-label { display: grid; justify-items: stretch; gap: 1px; pointer-events: none; color: var(--fg); }
+.about .ax-credit :is(.ax-sig-pre, .ax-sig-post) { display: block; font: 500 clamp(7.5px, 0.68vw, 9px)/1.15 var(--ax-slab); letter-spacing: 0.08em; color: oklch(0.95 0.008 275 / 0.6); opacity: 0; translate: 0 3px; filter: blur(3px); transition: opacity 0.28s ease, translate 0.38s cubic-bezier(0.16, 1, 0.3, 1), filter 0.28s ease; }
+.about .ax-credit .ax-sig-pre { justify-self: start; transition-delay: 80ms; }
+.about .ax-credit .ax-sig-post { justify-self: end; transition-delay: 0ms; }
+.about .ax-credit .ax-sig-main { display: flex; gap: 0; font: 700 clamp(12px, 1.08vw, 15px)/1.1 var(--ax-slab); letter-spacing: 0.04em; color: var(--fg); }
+.about .ax-credit .ax-sig-main span { display: inline-block; opacity: 0; translate: 0 5px; filter: blur(4px); transition: opacity 0.3s ease, translate 0.42s cubic-bezier(0.16, 1, 0.3, 1), filter 0.32s ease; transition-delay: calc((9 - var(--i)) * 14ms); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .ax-sig-pre { opacity: 1; translate: 0 0; filter: none; transition-delay: 0ms; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .ax-sig-main span { opacity: 1; translate: 0 0; filter: none; transition-delay: calc(30ms + var(--i) * 24ms); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .ax-sig-post { opacity: 1; translate: 0 0; filter: none; transition-delay: 210ms; }
+@media (prefers-reduced-motion: reduce) { .about .ax-sig * { transition: none !important; } }
 
 /* The menu's rainbow cloud rises from the annex's foot. */
 .about .ax-cloud { position: absolute; left: 0; right: 0; bottom: 0; z-index: 0; display: block; width: 100%; height: min(46vh, 420px); pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
@@ -92,11 +103,11 @@
 .ax-play .about .ax-emblem { animation: ax-emblem 0.8s steps(1, end) backwards; }
 .ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end), ax-name 0.2s 0.6s steps(1, end); }
 .ax-play .about :is(.ax-nl, .ax-tag span, .ax-series) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
-.ax-play .about .ax-series { --d: 0.8s; }
 .ax-play .about .ax-nl { --d: 0.933s; }
 .ax-play .about .ax-tag span:first-child { --d: 1.067s; }
 .ax-play .about .ax-tag span:last-child { --d: 1.2s; }
-.ax-play .about :is(.ax-empty, .ax-foot) { animation: ax-hide 1.333s steps(1, end); }
+.ax-play .about .ax-series { --d: 1.333s; }
+.ax-play .about :is(.ax-empty, .ax-foot) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
