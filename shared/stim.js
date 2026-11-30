@@ -590,10 +590,15 @@ function makeAction(a, bindKey) {
     // A toggle action shows its state; null means the action is no toggle.
     /** @type {boolean | null} */
     get pressed() { const p = b.getAttribute('aria-pressed'); return p == null ? null : p === 'true'; },
-    set pressed(on) { if (on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(!!on)); },
+    set pressed(on) {
+      // An unchanged value writes nothing, so a toy may set it every frame.
+      const v = on == null ? null : String(!!on);
+      if (b.getAttribute('aria-pressed') === v) return;
+      if (v == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', v);
+    },
     // A hidden action leaves the bar until the toy shows it again.
     get hidden() { return b.hidden; },
-    set hidden(h) { b.hidden = !!h; },
+    set hidden(h) { if (b.hidden !== !!h) b.hidden = !!h; },
   };
   return { el: b, handle };
 }
