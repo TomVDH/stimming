@@ -5274,96 +5274,6 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
     hook('moire', c, { period: 3.2, at: a => [64 + 34 * Math.sin(a), 64] });
   }
 
-  // Calm jar: a squat glass jar, glitter in three layers at its foot (icon spike calmjar-1, A).
-  // The pointer stirs it: the glitter lifts, tumbles and flashes, then settles big flakes first.
-  {
-    const { f, clamp, lerp, poly, lg, blur, light, body, clock, hook } = kit;
-    const svg = $('calmjar').querySelector('svg'), u = 'calmjar-';
-    // The toy's tokens: clear glass, a tin lid, three kinds of glitter.
-    const GLASS = [[0, 'oklch(0.9 0.03 250)', 0.42], [0.3, 'oklch(0.7 0.03 260)', 0.1], [0.75, 'oklch(0.7 0.03 260)', 0.1], [1, 'oklch(0.9 0.03 250)', 0.36]];
-    const TIN = [[0, 'oklch(0.9 0.01 250)'], [1, 'oklch(0.55 0.015 250)']];
-    // The layers, big flakes at the foot: silver, holo, gold dust.
-    const BANDS = [['oklch(0.84 0.01 250)', 0.0, 0.12], ['oklch(0.72 0.16 330)', 0.12, 0.23], ['oklch(0.86 0.12 85)', 0.23, 0.31]];
-    const KIND = [{ size: 7, sides: 6, w: 0.07, settle: 0.06 }, { size: 5.8, sides: 6, w: 0.18, settle: 0.035 }, { size: 4.2, sides: 4, w: 0.27, settle: 0.016 }];
-    const NF = 18, BOT = 108, H = 56, HW = 30;
-    const JAR = 'M30 56Q30 46 42 45V40H86V45Q98 46 98 56V100Q98 112 86 112H42Q30 112 30 100Z';
-    const LID = 'M40 40V31Q40 27 44 27H84Q88 27 88 31V40Z';
-    const flakeD = n => poly(Array.from({ length: n }, (_, k) => { const a = (k / n) * Math.PI * 2 + Math.PI / n; return [Math.cos(a), Math.sin(a)]; }));
-    svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 2.4)}
-        ${lg(`${u}glass`, GLASS, 'x1="0" y1="0" x2="1" y2="0"')}${lg(`${u}tin`, TIN)}
-        <clipPath id="${u}in"><path d="${JAR}"/></clipPath></defs>
-      <ellipse cx="64" cy="113" rx="40" ry="4" fill="oklch(0.05 0.01 280)" opacity="0.6" filter="url(#${u}b)"/>
-      <g clip-path="url(#${u}in)">
-        <rect x="28" y="42" width="72" height="72" fill="oklch(0.42 0.12 300)" opacity="0.6"/>
-        ${BANDS.map(([c, a, b], j) => `<path d="M28 ${f(BOT - H * b)}Q46 ${f(BOT - H * b - 1.6)} 64 ${f(BOT - H * b)}T100 ${f(BOT - H * b)}V${f(BOT - H * a + (j ? 0 : 6))}H28Z" fill="${c}"/>`).join('')}
-        <g>${Array.from({ length: NF }, (_, i) => `<path class="fl" d="${flakeD(KIND[i % 3].sides)}"/>`).join('')}</g>
-      </g>
-      <path d="${JAR}" fill="url(#${u}glass)"/>
-      <path d="${JAR}" fill="url(#${u}lit)"/>
-      <path d="M35 62Q35 54 40 52V96Q35 94 35 88Z" fill="#fff" opacity="0.26"/>
-      <path d="${JAR}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>
-      ${body(LID, u, 'tin')}
-      <path d="M40 33H88V35.4H40Z" fill="oklch(0.5 0.015 250)" opacity="0.5"/>`;
-    const els = [...svg.querySelectorAll('.fl')];
-    // Each flake has a home in its layer and an orbit in the swirl.
-    const F = Array.from({ length: NF }, (_, i) => {
-      const kind = i % 3, k = Math.floor(i / 3);
-      const rest = kind === 2 ? 0.5 + 0.45 * ((i * 0.29) % 1) : kind === 1 && (i * 0.43) % 1 > 0.5 ? 0.55 : 0;
-      return {
-        kind, i, rest, lift: rest,
-        home: [-0.8 + (k / 5) * 1.6 + (kind - 1) * 0.08, ((i * 0.37) % 1) * 1.6 - 0.8, KIND[kind].w],
-        rho: 0.3 + ((i * 0.53) % 1) * 0.55, th: i * 2.4, hw: 0.28 + ((i * 0.61) % 1) * 0.62, spin: i * 1.1,
-      };
-    });
-    const st = { E: 0, live: false, last: null, t: 0 };
-    const pos = fl => {
-      const o = [fl.rho * Math.cos(fl.th), fl.rho * Math.sin(fl.th), fl.hw + 0.04 * Math.sin(st.t * 2 + fl.i)];
-      return [0, 1, 2].map(j => lerp(fl.home[j], o[j], fl.lift));
-    };
-    // A flake flashes as its face turns to the light.
-    const colour = (fl) => {
-      const flash = Math.pow(Math.max(0, Math.cos(fl.spin)), 10);
-      if (fl.kind === 0) return `oklch(${f(0.82 + 0.17 * flash)} 0.01 250)`;
-      if (fl.kind === 1) return `oklch(${f(0.76 + 0.2 * flash)} 0.18 ${f((fl.i * 47 + fl.spin * 70) % 360)})`;
-      return `oklch(${f(0.82 + 0.15 * flash)} 0.12 85)`;
-    };
-    const draw = () => F.forEach((fl, j) => {
-      const [x, d, w] = pos(fl), k = 0.85 + 0.25 * (d + 1) / 2;
-      const kd = KIND[fl.kind], sx = Math.max(0.22, Math.abs(Math.cos(fl.spin)));
-      els[j].setAttribute('transform', `translate(${f(64 + x * HW)} ${f(BOT - w * H)}) rotate(${f((fl.spin * 40 + fl.i * 33) % 360)}) scale(${f(kd.size * k * sx)} ${f(kd.size * k)})`);
-      els[j].setAttribute('fill', colour(fl));
-      els[j].setAttribute('opacity', f(0.5 + 0.5 * Math.min(1, fl.lift * 3)));
-    });
-    // The pointer's speed stirs the jar; big flakes settle first, dust last.
-    const tick = clock(time => {
-      st.t = time;
-      st.E *= st.live ? 0.985 : 0.95;
-      let busy = st.E;
-      F.forEach(fl => {
-        const aim = Math.max(fl.rest, clamp(st.E * 1.6, 0, 1));
-        fl.lift += (aim - fl.lift) * (aim > fl.lift ? 0.12 : KIND[fl.kind].settle);
-        fl.th += (0.012 + 0.07 * st.E) * fl.lift;
-        fl.spin += (0.05 + 0.25 * st.E) * fl.lift;
-        busy += Math.abs(fl.lift - fl.rest);
-      });
-      draw();
-      // A settled jar stops its tick: an idle menu does no work.
-      if (!st.live && busy < 0.01) { F.forEach(fl => { fl.lift = fl.rest; }); st.E = 0; draw(); tick.stop(); }
-    });
-    draw();
-    const c = {
-      enter(p) { st.live = true; st.last = p; st.E = Math.max(st.E, 0.45); tick.start(); },
-      move(p) {
-        if (!p) return;
-        if (st.last) st.E = Math.min(1, st.E + Math.hypot(p[0] - st.last[0], p[1] - st.last[1]) * 0.012);
-        st.last = p;
-      },
-      leave() { st.live = false; st.last = null; tick.start(); },
-    };
-    // The demo stirs the jar in a slow circle.
-    hook('calmjar', c, { period: 2.4, at: a => [64 + 22 * Math.sin(a), 80 + 12 * Math.cos(a)] });
-  }
-
   // Aquarium: a planted tank from the front, three bright fish (icon spike aquarium-1, A).
   // The pointer is food: the fish rise to it. A quick sweep taps the glass: they scatter.
   {
@@ -8226,39 +8136,6 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
     });
   }
 
-  // Breakers: one breaking wave, a white foam lip on its curled crest (icon spike breakers-1, A).
-  // Play pitches the crest forward and the lip throws spray. Rest stands the wave up.
-  {
-    const svg = $('breakers').querySelector('svg');
-    const wave = svg.querySelector('.wave'), boil = svg.querySelector('.boil'), drops = svg.querySelectorAll('.drop'), halo = svg.querySelector('.halo');
-    const o = wave.dataset.o;
-    let tl = null;
-    toys.breakers = {
-      play() {
-        if (tl) tl.kill();
-        tl = gsap.timeline({ repeat: -1, repeatDelay: 0.25 })
-          .to(wave, { skewX: 9, scaleY: 1.04, svgOrigin: o, duration: 0.55, ease: 'power2.in' })
-          .fromTo(drops, { x: 0, y: 0, opacity: 1 }, { x: (i, d) => +d.dataset.dx, y: (i, d) => +d.dataset.dy, opacity: 0, duration: 0.6, ease: 'power2.out', stagger: 0.04 }, 0.4)
-          .fromTo(boil, { scale: 1, transformOrigin: '50% 100%' }, { scale: 1.16, duration: 0.25, ease: 'power2.out' }, 0.5)
-          .to(halo, { opacity: 1, duration: 0.4 }, 0.4)
-          .to(wave, { skewX: 0, scaleY: 1, svgOrigin: o, duration: 0.9, ease: 'elastic.out(1, 0.45)' }, 0.6)
-          .to(boil, { scale: 1, transformOrigin: '50% 100%', duration: 0.6, ease: 'power2.inOut' }, 0.85)
-          .to(halo, { opacity: 0.75, duration: 0.6 }, 0.9)
-          .set(drops, { x: 0, y: 0, opacity: 0 }, 1.4)
-          .to(drops, { opacity: 1, duration: 0.3 }, 1.45);
-        return tl;
-      },
-      rest() {
-        if (tl) tl.kill();
-        tl = null;
-        gsap.to(wave, { skewX: 0, scaleY: 1, svgOrigin: o, duration: 0.5, ease: 'power2.out' });
-        gsap.to(boil, { scale: 1, transformOrigin: '50% 100%', duration: 0.4 });
-        gsap.to(halo, { opacity: 0.75, duration: 0.4 });
-        gsap.to(drops, { x: 0, y: 0, opacity: 1, duration: 0.45, ease: 'power2.inOut' });
-      },
-    };
-  }
-
   // Forge: an anvil with a bar at forging heat, sparks thrown wide (icon spike forge-1, A).
   // Play strikes two blows in rhythm: the anvil jolts, the bar flares, sparks fly. Rest settles it.
   {
@@ -8971,41 +8848,6 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
     };
     const go = () => { if (!ticking) { ticking = true; gsap.ticker.add(tick); } };
     toys.eclipse = {
-      play() { st.live = true; go(); return { kill() {} }; },
-      rest() { st.live = false; go(); },
-    };
-  }
-
-  // Fjord aurora: a snowy spire over a dark pool, a curtain of aurora behind (icon spike aurora-1, A).
-  // Play brings a substorm: the rays brighten and ripple along the arc, the hem turns pink. Rest settles it.
-  {
-    const svg = $('aurora').querySelector('svg');
-    const rays = [...svg.querySelectorAll('.rays path')], hem = svg.querySelector('.hem'), glow = svg.querySelector('.glow');
-    // Each ray keeps its foot; its height scales from the rest shape.
-    const geo = rays.map(p => p.getAttribute('d').match(/-?\d+(?:\.\d+)?/g).map(Number));
-    const st = { live: false, k: 0, last: 0 };
-    const r2 = n => +n.toFixed(2);
-    let ticking = false;
-    const paint = time => {
-      rays.forEach((p, i) => {
-        const [a, ya, b, yb, , yb2, , ya2] = geo[i];
-        const w = Math.sin(time * 4.2 - i * 0.75) * 0.5 + 0.5, k = 1 + st.k * (0.22 * w + 0.12);
-        p.setAttribute('d', `M${a} ${ya}L${b} ${yb}L${b} ${r2(yb - (yb - yb2) * k)}L${a} ${r2(ya - (ya - ya2) * k)}Z`);
-        p.setAttribute('opacity', r2(0.5 + st.k * (0.2 + 0.2 * w)));
-      });
-      hem.setAttribute('opacity', r2(st.k * 0.85));
-      glow.setAttribute('opacity', r2(0.45 + st.k * 0.4));
-    };
-    const tick = () => {
-      const time = gsap.ticker.time, dt = Math.min(0.1, time - (st.last || time));
-      st.last = time;
-      st.k = st.live ? Math.min(1, st.k + dt * 2.2) : Math.max(0, st.k - dt * 1.4);
-      paint(time);
-      // The clock stops once the storm has settled.
-      if (!st.live && st.k <= 0) { st.last = 0; gsap.ticker.remove(tick); ticking = false; }
-    };
-    const go = () => { if (!ticking) { ticking = true; gsap.ticker.add(tick); } };
-    toys.aurora = {
       play() { st.live = true; go(); return { kill() {} }; },
       rest() { st.live = false; go(); },
     };
@@ -13513,51 +13355,6 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
     });
   }
 
-  // Lava skin: the seams flare and a breakout wells up under the pointer.
-  // On leave it cools slowly, and the skin grows back over the pool.
-  {
-    const svg = $('lavaskin').querySelector('svg');
-    const glow = $('lavaskin-glow'), seam = $('lavaskin-seam'), core = $('lavaskin-core'), blob = $('lavaskin-blob'), crust = $('lavaskin-crust');
-    const HOME = [70, 95];
-    let tl = null;
-    // The pool follows the pointer, a little behind, inside the slab.
-    const aim = p => {
-      const x = Math.max(30, Math.min(102, p[0])), y = Math.max(30, Math.min(100, p[1]));
-      gsap.to(blob, { x: x - HOME[0], y: y - HOME[1], duration: 0.7, ease: 'power2.out', overwrite: 'auto' });
-    };
-    toys.lavaskin = {
-      enter(p) {
-        tl?.kill();
-        tl = gsap.timeline()
-          .to(glow, { attr: { 'stroke-width': 10 }, opacity: 0.85, duration: 0.5, ease: 'power2.out' }, 0)
-          .to(seam, { attr: { 'stroke-width': 3.4 }, duration: 0.5, ease: 'power2.out' }, 0)
-          .to(core, { attr: { 'stroke-width': 1.5 }, opacity: 1, duration: 0.4 }, 0)
-          .to(blob, { scale: 1.35, transformOrigin: '50% 50%', duration: 0.9, ease: 'power2.out' }, 0)
-          .to(crust, { opacity: 0.12, duration: 0.5 }, 0)
-          // The lava breathes while the pointer stays.
-          .to(core, { opacity: 0.7, duration: 0.9, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0.5);
-        if (p) aim(p);
-      },
-      move(p) { if (p) aim(p); },
-      leave() {
-        tl?.kill();
-        tl = null;
-        gsap.to(glow, { attr: { 'stroke-width': 6 }, opacity: 0.55, duration: 1.4, ease: 'power2.inOut', overwrite: true });
-        gsap.to(seam, { attr: { 'stroke-width': 2.2 }, duration: 1.4, ease: 'power2.inOut', overwrite: true });
-        gsap.to(core, { attr: { 'stroke-width': 0.9 }, opacity: 0.6, duration: 1.4, ease: 'power2.inOut', overwrite: true });
-        gsap.to(blob, { x: 0, y: 0, scale: 1, transformOrigin: '50% 50%', duration: 1.4, ease: 'power2.inOut', overwrite: true });
-        gsap.to(crust, { opacity: 1, duration: 1.8, ease: 'power1.in', overwrite: true });
-      },
-      play() { toys.lavaskin.enter(null); return { kill() {} }; },
-      rest() { toys.lavaskin.leave(); },
-    };
-    // The Lab calls play and rest only; the icon follows the pointer itself.
-    $('lavaskin').addEventListener('pointermove', e => {
-      const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
-      toys.lavaskin.move([v.x + ((e.clientX - r.left) / r.width) * v.width, v.y + ((e.clientY - r.top) / r.height) * v.height]);
-    });
-  }
-
   // Turing skin: five real frames of the coat, from spots to stripes.
   // Pointer x walks the coat: leopard on the left, zebra on the right.
   // A sheen follows the pointer; without a pointer the coat walks there and back.
@@ -14510,60 +14307,6 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
       play,
       rest,
     };
-  }
-
-  // Hot ice: a glass dish of clear liquid with a white crystal in it.
-  // Hover melts the crystal and seeds a new one at the pointer.
-  // The new crystal races out and fills the dish.
-  // The lamp's glint on the liquid follows the pointer.
-  // Leaving melts it back to the small crystal.
-  {
-    const tile = $('hotice'), svg = tile.querySelector('svg');
-    const cry = $('hotice-cry'), glint = $('hotice-glint');
-    const HOME = [70, 64], REST_S = 1;
-    // A point in the tile's own units, pulled inside the liquid.
-    const inDish = p => {
-      const dx = (p[0] - 64) / 44, dy = (p[1] - 59) / 26, r = Math.hypot(dx, dy);
-      return r > 1 ? [64 + (dx / r) * 44, 59 + (dy / r) * 26] : p;
-    };
-    const at = e => {
-      const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
-      return [v.x + ((e.clientX - r.left) / r.width) * v.width, v.y + ((e.clientY - r.top) / r.height) * v.height];
-    };
-    gsap.set(cry, { x: HOME[0], y: HOME[1], scale: REST_S, transformOrigin: '50% 50%' });
-    let seed = null, tl = null;
-    toys.hotice = {
-      // A quick melt, then the new crystal races out from the seed.
-      play() {
-        const p = seed || HOME;
-        tl?.kill();
-        tl = gsap.timeline()
-          .to(cry, { scale: 0, duration: 0.16, ease: 'power2.in' })
-          .set(cry, { x: p[0], y: p[1] })
-          .to(cry, { scale: 4.2, duration: 1.2, ease: 'power2.out' });
-        return tl;
-      },
-      // It melts back, and the small crystal forms again at home.
-      rest() {
-        tl?.kill();
-        seed = null;
-        tl = gsap.timeline()
-          .to(cry, { scale: 0, duration: 0.3, ease: 'power2.in' })
-          .set(cry, { x: HOME[0], y: HOME[1] })
-          .to(cry, { scale: REST_S, duration: 0.45, ease: 'power2.out' });
-        gsap.to(glint, { x: 0, y: 0, duration: 0.5, ease: 'power2.out', overwrite: true });
-      },
-    };
-    // The Lab calls only play and rest; the icon reads the pointer itself.
-    // Enter fires before the Lab's listener, so play finds the seed.
-    if (!reduce) {
-      tile.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') seed = inDish(at(e)); });
-      tile.addEventListener('pointermove', e => {
-        if (e.pointerType === 'touch') return;
-        const p = inDish(at(e));
-        gsap.to(glint, { x: (p[0] - 40) * 0.8, y: (p[1] - 45) * 0.8, duration: 0.35, ease: 'power2.out', overwrite: true });
-      });
-    }
   }
 
   // Kintsugi: a celadon bowl mended with one gold seam.
