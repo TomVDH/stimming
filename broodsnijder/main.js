@@ -1,4 +1,4 @@
-// Broodsnijmachine: lay a loaf in, pull the lever, bag the slices.
+// Bread Machine: lay a loaf in, pull the lever, bag the slices.
 // three.js 0.170: lit enamel and steel, a loaf built as slices, crumbs.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';

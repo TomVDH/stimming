@@ -1,8 +1,8 @@
-# Broodsnijmachine (`broodsnijder/`)
+# Bread Machine (`broodsnijder/`)
 
 | | |
 |---|---|
-| Dutch | Broodsnijmachine /ˈbroːt.snɛi̯.maːˌʃi.nə/ |
+| Dutch | Broodmachien /ˈbroːt.maːˌʃiːn/ (Tom, 2026-11-30: "the bread machine in English is Bread Machine and in dutch Broodmachien"; it was Broodsnijmachine until then; the id stays `broodsnijder`) |
 | Motto | None |
 | Shelf | Lab, tag "Stimming Lab" |
 | Stage | None |

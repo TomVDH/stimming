@@ -1,4 +1,4 @@
-# Broodsnijmachine (`broodsnijder`) development plan
+# Bread Machine (`broodsnijder`) development plan
 
 Status: active · Bean: `stimming-fs0e`
 
@@ -13,7 +13,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 | Rule | Detail |
 |---|---|
 | One change at a time | One package, or one item of a package, per commit. Tom judges each in motion. Never bundle. |
-| Commit | Only `tools/commit.sh -m "Broodsnijmachine: what; Tom: his words (stimming-fs0e)" -- <paths>`. Never `git add -A`. |
+| Commit | Only `tools/commit.sh -m "Bread Machine: what; Tom: his words (stimming-fs0e)" -- <paths>`. Never `git add -A`. |
 | Docs | A change that makes a line of `docs/toys/broodsnijder.md` false fixes it in the same commit. |
 | Servers and browsers | Start none. Check in the in-app pane at `http://localhost:8000/broodsnijder/`. Never Playwright or Chrome. |
 | Test tab | Tom plays in the same tab. Leave it on a plain URL (no `?qa`) after a check. Restore only the storage keys you set. |
