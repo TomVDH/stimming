@@ -1,0 +1,97 @@
+// The view: the renderer, the camera on its orbit, and the frame loop.
+import { Color, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
+import { whenVisible, reduced, onReducedChange } from '../../shared/stim.js';
+import { detail } from '../../shared/detail.js';
+import { aim, fitCamera, TARGET, type Fit } from './scene/stage.ts';
+
+export type View = {
+  renderer: WebGPURenderer;
+  scene: Scene;
+  camera: PerspectiveCamera;
+  resize(): void;
+  frame(dt: number): void;
+  onFrame(fn: (dt: number) => void): void;
+  start(): Promise<void>;
+};
+
+// The pointer sways the eye a little round the pot.
+const SWAY_YAW = 0.07, SWAY_PITCH = 0.04;
+
+export async function createView(canvas: HTMLCanvasElement): Promise<View> {
+  // ?gl forces the WebGL2 backend, for the fallback check.
+  const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: new URLSearchParams(location.search).has('gl') });
+  await renderer.init();
+  const scene = new Scene();
+  scene.background = new Color().setStyle('oklch(0.07 0.01 40)');
+  const camera = new PerspectiveCamera(20, 1, 0.1, 60);
+  const D = detail({ maxDpr: 2, budget: 2.2e6, onChange: () => view.resize() });
+  const look = { x: 0, y: 0, tx: 0, ty: 0 };
+  const fns: ((dt: number) => void)[] = [];
+  let fit: Fit = fitCamera(1, 1);
+
+  const place = () => {
+    const e = aim(50, look.x * SWAY_YAW, -look.y * SWAY_PITCH);
+    camera.position.set(...e.pos);
+    camera.up.set(...e.up);
+    camera.lookAt(...TARGET);
+  };
+
+  const view: View = {
+    renderer, scene, camera,
+    resize() {
+      const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
+      renderer.setPixelRatio(D.dpr(w, h));
+      renderer.setSize(w, h, false);
+      fit = fitCamera(w, h);
+      // The lens: the vertical angle from the focal length, the centre shifted to the fit's point.
+      camera.fov = 2 * Math.atan(h / 2 / fit.focal) * 180 / Math.PI;
+      camera.aspect = w / h;
+      camera.setViewOffset(w, h, w / 2 - fit.ppx, h / 2 - fit.ppy, w, h);
+      camera.updateProjectionMatrix();
+      place();
+    },
+    frame(dt) {
+      if (reduced()) look.tx = look.ty = 0;
+      const k = 1 - Math.exp(-dt * 3);
+      look.x += (look.tx - look.x) * k;
+      look.y += (look.ty - look.y) * k;
+      place();
+      for (const fn of fns) fn(dt);
+      D.frame(dt);
+      renderer.render(scene, camera);
+    },
+    onFrame(fn) { fns.push(fn); },
+    // Shaders compile before the first frame; the loop runs only while the stage shows.
+    async start() {
+      view.resize();
+      await renderer.compileAsync(scene, camera);
+      let last = 0;
+      const loop = (t: number) => {
+        const dt = last ? Math.min((t - last) / 1000, 0.1) : 1 / 60;
+        last = t;
+        view.frame(dt);
+      };
+      // three keeps its own frame clock; it stops too while the stage is hidden.
+      const clock = (renderer as unknown as { _animation: { start(): void; stop(): void } })._animation;
+      // init() starts the clock; a second start runs two clocks.
+      let ticking = true;
+      whenVisible(canvas, (on: boolean) => {
+        last = 0;
+        if (on && !ticking) clock.start();
+        if (!on && ticking) clock.stop();
+        ticking = on;
+        renderer.setAnimationLoop(on ? loop : null);
+      });
+    },
+  };
+
+  canvas.addEventListener('pointermove', e => {
+    const r = canvas.getBoundingClientRect();
+    look.tx = Math.min(1, Math.max(-1, (e.clientX - r.left) / r.width * 2 - 1));
+    look.ty = Math.min(1, Math.max(-1, (e.clientY - r.top) / r.height * 2 - 1));
+  });
+  canvas.addEventListener('pointerleave', () => { look.tx = look.ty = 0; });
+  onReducedChange((on: boolean) => { if (on) look.tx = look.ty = look.x = look.y = 0; });
+  new ResizeObserver(() => view.resize()).observe(canvas);
+  return view;
+}
