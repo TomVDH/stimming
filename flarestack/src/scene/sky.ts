@@ -26,16 +26,21 @@ vec3 skyColor(vec3 dir, int octaves) {
   vec4 cl = skCloudsN(d, uSSun, uST, uSCover, uSLit, uSShade, octaves);
   // A thick deck is dark underneath.
   cl.rgb *= mix(1.0, 0.5, uSCover);
-  // A flame lights the cloud base above it; the light falls off with distance and angle.
+  // A flame lights the cloud base above it; the light falls off with distance.
   vec3 P = cameraPosition + d * (${BASE.toFixed(1)} - cameraPosition.y) / max(d.y, 0.03);
+  vec3 air = vec3(0.0);
   for (int i = 0; i < 2; i++) {
     vec3 q = P - uSFlamePos[i];
     float h = ${BASE.toFixed(1)} - uSFlamePos[i].y;
-    cl.rgb += uSFlameCol[i] * pow(h * h / dot(q, q), 1.5);
+    cl.rgb += uSFlameCol[i] * h * h / dot(q, q);
+    // Wet air round the flame scatters its light: a tight core and a wide halo.
+    vec3 to = uSFlamePos[i] - cameraPosition;
+    float near = max(dot(d, normalize(to)), 0.0);
+    air += uSFlameCol[i] * (pow(near, 400.0) * 1.2 + pow(near, 40.0) * 0.25) * min(1.0, 900.0 / length(to));
   }
   c = mix(c, cl.rgb, cl.a);
   // The sky meets the fog colour at the horizon, so no seam shows.
-  return mix(c, uSHor, exp(-d.y * 16.0));
+  return mix(c, uSHor, exp(-d.y * 16.0)) + air * (0.4 + 0.6 * uSCover);
 }`;
 
 const VS = /* glsl */`

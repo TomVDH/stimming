@@ -5,6 +5,7 @@ import { qs, saved } from '../setup.ts';
 import { buildRig, lampLevel } from './rig.ts';
 import { sea, seaU } from '../sea/sea.ts';
 import { sky, skyU } from './sky.ts';
+import { flames } from './flame.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);
@@ -21,6 +22,8 @@ scene.add(sea, sky);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
+// How bright a flare stands on the cloud base right above it.
+const FLAME_GLOW = 0.35;
 const key = new DirectionalLight(0xffffff, 1);
 const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
 scene.add(key, key.target, fill);
@@ -81,6 +84,12 @@ export function applyDay() {
   skyU.uSLit.value.fromArray(s.cloudLit);
   skyU.uSShade.value.fromArray(s.cloudShade);
   skyU.uSStars.value = s.stars;
+  // Each flare lights the cloud base and the air round it.
+  flames.forEach((f, i) => {
+    if (i > 1) return;
+    skyU.uSFlamePos.value[i].copy(f.pos);
+    skyU.uSFlameCol.value[i].set(f.color.r, f.color.g, f.color.b).multiplyScalar(FLAME_GLOW * f.level);
+  });
   // The rig lamps stay off by day and come on through dusk.
   lampLevel(photocell(d.lamps, 0.35, 0.3));
 }
