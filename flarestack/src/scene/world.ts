@@ -23,7 +23,7 @@ scene.add(sea, sky);
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
 // How bright a flare stands on the cloud base right above it.
-const FLAME_GLOW = 0.35;
+const FLAME_GLOW = 0.22;
 const key = new DirectionalLight(0xffffff, 1);
 const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
 scene.add(key, key.target, fill);

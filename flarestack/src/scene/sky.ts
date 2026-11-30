@@ -26,17 +26,18 @@ vec3 skyColor(vec3 dir, int octaves) {
   vec4 cl = skCloudsN(d, uSSun, uST, uSCover, uSLit, uSShade, octaves);
   // A thick deck is dark underneath.
   cl.rgb *= mix(1.0, 0.5, uSCover);
-  // A flame lights the cloud base above it; the light falls off with distance.
+  // A flame lights the cloud base above it; the light stays in a patch over the flare.
   vec3 P = cameraPosition + d * (${BASE.toFixed(1)} - cameraPosition.y) / max(d.y, 0.03);
   vec3 air = vec3(0.0);
   for (int i = 0; i < 2; i++) {
     vec3 q = P - uSFlamePos[i];
     float h = ${BASE.toFixed(1)} - uSFlamePos[i].y;
-    cl.rgb += uSFlameCol[i] * h * h / dot(q, q);
+    float fall = h * h / dot(q, q);
+    cl.rgb += uSFlameCol[i] * fall * fall;
     // Wet air round the flame scatters its light: a tight core and a wide halo.
     vec3 to = uSFlamePos[i] - cameraPosition;
     float near = max(dot(d, normalize(to)), 0.0);
-    air += uSFlameCol[i] * (pow(near, 400.0) * 1.2 + pow(near, 40.0) * 0.25) * min(1.0, 900.0 / length(to));
+    air += uSFlameCol[i] * (pow(near, 400.0) * 1.2 + pow(near, 60.0) * 0.12) * min(1.0, 900.0 / length(to));
   }
   c = mix(c, cl.rgb, cl.a);
   // The sky meets the fog colour at the horizon, so no seam shows.
