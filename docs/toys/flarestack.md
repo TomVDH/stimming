@@ -44,7 +44,7 @@ Bar: v2.
 | Bottom left (actions) | Cut (key C): steps to the next camera cut |
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
-| Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Quality, Reset |
+| Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Quality, Reset |
 | Dev (`?dev`) | Camera bearing, Camera distance, Camera height, Look at height, Lens, Pan, Roll; a cut loads its values into these rows |
 <!-- /gen:bar -->
 
@@ -179,6 +179,7 @@ None.
 |---|---|
 | `stimming.flarestack.hour` | The Hour choice |
 | `stimming.flarestack.cut` | The camera cut |
+| `stimming.flarestack.far` | The far rig's distance: `near`, `mid` or `far` |
 
 ## Attributions
 

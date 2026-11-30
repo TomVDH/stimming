@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T07:37:50Z
+updated_at: 2026-11-30T07:44:56Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -62,3 +62,5 @@ Camera cuts (Tom, via the rig session: wide angles, the far rig visible, the clo
 Sky first pass (Tom, via the rig session: 'we also want clouds -- and we want the flaems to light hte clouds realsitically'): `flarestack/src/scene/sky.ts`, a dome with the hour palette and the shared cloud deck; cover follows Weather; the sea mirrors the same function; two flame slots light the cloud base at 900 m, empty until the rig session exports the flames. Step 3 stays open until Tom judges it.
 
 Flame light (Tom: 'we want the flaems to light hte clouds realsitically'): applyDay copies each flame's place, colour and live level from `scene/flame.ts` into the sky; the cloud base glows by inverse square, and the air round the flame carries a core and a halo. `FLAME_GLOW` 0.35 in world.ts is the one gain.
+
+Far rig distance (Tom: 'the distant one can be furhter too -- an we have three settings dor stiance'): 4.5, 7 and 10 km on one bearing, default 7 km, a Settings row; the fog now ends at 15 km. Open, not started: volumetric clouds with room for storms (mine, needs a plan and Tom's go); the far rig's explosion (own piece, the rig session proposes it).

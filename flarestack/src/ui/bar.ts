@@ -2,8 +2,8 @@
 import { initPage } from '../../../shared/stim.js';
 import { HOURS } from '../../../shared/daytime.js';
 import { save, TOY } from '../setup.ts';
-import { hour0, setHour } from '../scene/world.ts';
-import type { HourKey } from '../scene/world.ts';
+import { far0, FAR_KM, hour0, setFar, setHour } from '../scene/world.ts';
+import type { FarKey, HourKey } from '../scene/world.ts';
 import { setWeather, WEATHER0 } from '../sea/sea.ts';
 import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
@@ -41,6 +41,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   settings: [{
     id: 'cut', label: 'Camera cut', type: 'choice' as const, display: 'stepper' as const, value: CUTS[0].id, persist: true,
     options: CUTS.map(c => ({ value: c.id, label: c.label })), onPick: cut,
+  }, {
+    id: 'far', label: 'Far rig', type: 'choice' as const, value: far0, persist: true,
+    options: (Object.keys(FAR_KM) as FarKey[]).map(value => ({ value, label: `${FAR_KM[value]} km` })),
+    onPick: (v: string) => { setFar(v as FarKey); wake(); },
   }],
   quality: true,
   reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },

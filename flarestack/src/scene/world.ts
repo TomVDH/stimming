@@ -12,9 +12,19 @@ export const camera = new PerspectiveCamera(38, 1, 1, 30000);
 
 export const rig = buildRig();
 scene.add(rig.group);
-// The far rig stands 4.5 km out, always distant (Tom, 2026-11-30).
+// The far rig is always distant: 4.5 km at least (Tom, 2026-11-30).
 export const farRig = buildRig({ far: true });
-farRig.group.position.set(-2912, 0, -3432);
+// Three distances in km, on one bearing; the Settings sheet picks one.
+export const FAR_KM = { near: 4.5, mid: 7, far: 10 };
+export type FarKey = keyof typeof FAR_KM;
+const isFar = (v: string | null): v is FarKey => v != null && v in FAR_KM;
+const keptFar = saved('far');
+export const far0: FarKey = isFar(keptFar) ? keptFar : 'mid';
+export function setFar(v: FarKey) {
+  const m = FAR_KM[v] * 1000;
+  farRig.group.position.set(-0.6471 * m, 0, -0.7626 * m);
+}
+setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
@@ -31,7 +41,8 @@ const back = new Color();
 const GREY = new Vector3();
 scene.background = back;
 // The fog carries the horizon colour, so the far rig sits in the air.
-const fog = new Fog(0x000000, 300, 9000);
+// The fog ends past the farthest rig, so that rig never vanishes.
+const fog = new Fog(0x000000, 300, 15000);
 scene.fog = fog;
 
 /* ---------- hour ---------- */
