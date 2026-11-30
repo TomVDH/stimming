@@ -231,6 +231,8 @@ function stepSoot(dt) {
   // Past 24 m/s the gas skips cells in one step and breaks into puffs.
   const speed = Math.min(24, 16 * (0.35 + 0.75 * thr) * tune.speed);
   gu.jetSpread.value = U.spread.value;
+  // Diamonds: wider apart with more throttle, as on the drawn cone.
+  gu.dia.value.set(12 * U.dia.value * (0.3 + 0.7 * thr), U.r0.value * 2.2 * (thr * 0.6 + 0.7), U.r0.value);
   gu.turbulence.value = 1.5 * U.turb.value; gu.vorticity.value = 4.0 * U.turb.value;
   gu.turbFrequency.value = 10 * U.freq.value / 3.5;
   // A long feather fades the flame early and softly; a short one holds it, then cuts.
