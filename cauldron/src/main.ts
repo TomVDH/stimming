@@ -1,5 +1,6 @@
 // Soup cauldron, the three.js build: the entry point.
-import { reduced } from '../../shared/stim.js';
+import { reduced, pageReady, stage as mark } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
 import { createBar, HEAT0 } from './ui/bar.ts';
 import { createBodies, type World } from './sim/bodies.ts';
 import { createThingViews } from './scene/things.ts';
@@ -20,6 +21,10 @@ import { createInput } from './input.ts';
 import { labLin } from './color.ts';
 
 import { runGallery } from './gallery.ts';
+
+// The intro plays on the full page; it holds until the first frame.
+if (document.querySelector('.intro')) playIntro({ ready: pageReady(9000) });
+mark('build');
 
 if (new URLSearchParams(location.search).has('things')) await runGallery(document.getElementById('view') as HTMLCanvasElement);
 else await runToy();
@@ -122,10 +127,13 @@ try {
   });
   // The QA hook: the console reads the view, the fire and the soup from here.
   (window as unknown as { __cauldron: unknown }).__cauldron = { ...view, fire, soup: { fluid, tint, dye, ripples, drain, throwOut }, bodies, views, throwAt };
+  let shown = false;
+  view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   await view.start();
 } catch (err) {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.
   console.error(err);
   document.querySelector<HTMLElement>('.stage--cauldron .fail')?.removeAttribute('hidden');
+  mark('first-frame');
 }
 }
