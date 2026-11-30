@@ -720,14 +720,20 @@ export function mountSignal(id, spec, ui) {
     // The sheets stand on the bar, however many rows it takes; a bar on two rows drops its slashes.
     relayout = () => {
       bar.classList.remove('is-wrapped');
-      // One part gives the row height: a group may wrap by itself.
-      bar.classList.toggle('is-wrapped', bar.offsetHeight > 1.5 * (bar.querySelector('.sg-btn')?.offsetHeight || bar.offsetHeight));
+      // One shown part gives the row height: a group may wrap by itself.
+      // A narrow stage hides the row of options, so the first button can measure 0.
+      const row = /** @type {HTMLElement[]} */ ([...bar.querySelectorAll('.sg-btn')]).find(b => b.offsetHeight)?.offsetHeight || bar.offsetHeight;
+      bar.classList.toggle('is-wrapped', bar.offsetHeight > 1.5 * row);
       layer.style.setProperty('--barh', `${bar.offsetHeight}px`);
       // A toy that keeps its picture clear of the bar reads ui.cover() again.
       frame.dispatchEvent(new Event('stim:bar'));
     };
     relayout();
     sync();
+    // A new label after a pick can change the bar's width, so the bar measures itself again.
+    barRO?.disconnect();
+    barRO = new ResizeObserver(() => relayout());
+    barRO.observe(bar);
     // A toy that failed before this draw keeps only the way back.
     layer.toggleAttribute('data-bare', 'bare' in shell.dataset);
     set({ off: true });
@@ -745,6 +751,8 @@ export function mountSignal(id, spec, ui) {
 
   /* ---------- wiring that outlives a draw ---------- */
   let poke = () => {}, stop = () => {}, release = () => {}, relayout = () => {};
+  /** @type {ResizeObserver | null} */
+  let barRO = null;
   // The last input: a key, or the pointer.
   let byKeys = false;
   addEventListener('keydown', () => { byKeys = true; }, true);
