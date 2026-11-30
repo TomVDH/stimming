@@ -1,17 +1,17 @@
 {
- "date": "2026-11-29",
+ "date": "2026-11-30",
  "files": {
   "wetglass.js": {
    "users": [
     {
-     "id": "carwash",
-     "name": "Car wash",
+     "id": "beer",
+     "name": "Beer pour",
      "shelf": "main"
     },
     {
-     "id": "beer",
-     "name": "Beer pour",
-     "shelf": "lab"
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
     },
     {
      "id": "foghorn",
@@ -44,6 +44,11 @@
   },
   "water.js": {
    "users": [
+    {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main"
+    },
     {
      "id": "trainride",
      "name": "Train Ride",
@@ -201,6 +206,16 @@
      "shelf": "main"
     },
     {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main"
+    },
+    {
      "id": "calaeno",
      "name": "Calaeno",
      "shelf": "lab"
@@ -221,8 +236,8 @@
      "shelf": "lab"
     },
     {
-     "id": "rosewindow",
-     "name": "Rose window",
+     "id": "salmonrun",
+     "name": "Salmon run",
      "shelf": "lab"
     },
     {
@@ -291,7 +306,7 @@
      "id": "calaeno",
      "module": "sky",
      "file": "calaeno/air.js",
-     "line": 38,
+     "line": 52,
      "values": {
       "hazeD": {
        "expr": "uHaze"
@@ -401,6 +416,20 @@
      "values": {
       "skCover": 0.32
      }
+    },
+    {
+     "id": "flarestack",
+     "module": "sky",
+     "file": "flarestack/src/scene/sky.ts",
+     "line": 46,
+     "values": {
+      "skCover": {
+       "expr": "uSCover"
+      },
+      "octaves": {
+       "expr": "octaves"
+      }
+     }
     }
    ],
    "hand": [
@@ -490,8 +519,8 @@
      "name": "Train Ride",
      "shelf": "main",
      "note": "draws its own sky or stars",
-     "file": "trainride/index.html",
-     "line": 693,
+     "file": "trainride/src/sky/haze.ts",
+     "line": 19,
      "code": "vec3 skyCol(vec3 d) {\nfloat up = max(d.y, 0.0);\n// Night: deep blue, a glow round the moon, a far town low on the left."
     },
     {
@@ -634,6 +663,11 @@
   "flare.js": {
    "users": [
     {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "main"
+    },
+    {
      "id": "railgun",
      "name": "Railgun",
      "shelf": "main"
@@ -644,13 +678,13 @@
      "shelf": "main"
     },
     {
-     "id": "ascent",
-     "name": "Ascent",
-     "shelf": "lab"
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main"
     },
     {
-     "id": "beer",
-     "name": "Beer pour",
+     "id": "ascent",
+     "name": "Ascent",
      "shelf": "lab"
     },
     {
@@ -686,11 +720,6 @@
     {
      "id": "tornado",
      "name": "Tornado alley",
-     "shelf": "lab"
-    },
-    {
-     "id": "whiteout",
-     "name": "Whiteout",
      "shelf": "lab"
     }
    ],
@@ -754,33 +783,31 @@
      }
     },
     {
-     "id": "beer",
+     "id": "calaeno",
      "module": "flare",
-     "file": "beer/room.js",
-     "line": 253,
+     "file": "calaeno/index.html",
+     "line": 815,
      "values": {
-      "mode": "buoy",
-      "size": 2.2,
-      "orb": 0.05,
-      "streak": 0.05,
-      "ghost": 0.02,
-      "look": {
-       "expr": "FL_BB"
-      },
-      "warmth": 0.4
+      "mode": "flare",
+      "size": 1,
+      "veil": 0.2,
+      "streak": 0,
+      "ghost": 0.35
      }
     },
     {
      "id": "calaeno",
      "module": "flare",
      "file": "calaeno/index.html",
-     "line": 390,
+     "line": 820,
      "values": {
       "mode": "flare",
-      "size": 1,
-      "veil": 0.2,
-      "streak": 0.55,
-      "ghost": 0.4
+      "size": {
+       "expr": "uFlP[i].w"
+      },
+      "veil": 0.3,
+      "streak": 0,
+      "ghost": 0.12
      }
     },
     {
@@ -795,6 +822,23 @@
       "streak": 0.4,
       "ghost": 0.3,
       "size": 2.5
+     }
+    },
+    {
+     "id": "beer",
+     "module": "flare",
+     "file": "beer/room.js",
+     "line": 260,
+     "values": {
+      "mode": "buoy",
+      "size": 2.2,
+      "orb": 0.05,
+      "streak": 0.05,
+      "ghost": 0.02,
+      "look": {
+       "expr": "FL_BB"
+      },
+      "warmth": 0.4
      }
     },
     {
@@ -841,8 +885,8 @@
      "shelf": "main"
     },
     {
-     "id": "ladder",
-     "name": "Jacob's ladder",
+     "id": "leafshadows",
+     "name": "Leaf shadows",
      "shelf": "main"
     },
     {
@@ -861,6 +905,11 @@
      "shelf": "main"
     },
     {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main"
+    },
+    {
      "id": "rupert",
      "name": "Rupert's drop",
      "shelf": "main"
@@ -876,11 +925,6 @@
      "shelf": "main"
     },
     {
-     "id": "cauldron",
-     "name": "Soup cauldron",
-     "shelf": "main"
-    },
-    {
      "id": "starchart",
      "name": "Star Chart",
      "shelf": "main"
@@ -888,6 +932,16 @@
     {
      "id": "steelwool",
      "name": "Steel wool",
+     "shelf": "main"
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "main"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
      "shelf": "main"
     },
     {
@@ -966,6 +1020,11 @@
      "shelf": "lab"
     },
     {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "lab"
+    },
+    {
      "id": "lanterns",
      "name": "Lantern lake",
      "shelf": "lab"
@@ -973,11 +1032,6 @@
     {
      "id": "lavacoast",
      "name": "Lava coast",
-     "shelf": "lab"
-    },
-    {
-     "id": "leafshadows",
-     "name": "Leaf shadows",
      "shelf": "lab"
     },
     {
@@ -998,11 +1052,6 @@
     {
      "id": "purr",
      "name": "Purr",
-     "shelf": "lab"
-    },
-    {
-     "id": "rosewindow",
-     "name": "Rose window",
      "shelf": "lab"
     },
     {
@@ -1036,11 +1085,6 @@
      "shelf": "lab"
     },
     {
-     "id": "traffic",
-     "name": "Traffic wave",
-     "shelf": "lab"
-    },
-    {
      "id": "waterwheel",
      "name": "Water wheel",
      "shelf": "lab"
@@ -1049,27 +1093,9 @@
      "id": "wheat",
      "name": "Wheat storm",
      "shelf": "lab"
-    },
-    {
-     "id": "whiteout",
-     "name": "Whiteout",
-     "shelf": "lab"
     }
    ],
    "sites": [
-    {
-     "id": "cauldron",
-     "module": "glow",
-     "file": "cauldron/index.html",
-     "line": 5984,
-     "values": {
-      "threshold": 0.9,
-      "cap": 8,
-      "levels": {
-       "expr": "glowDetail(D.level).levels"
-      }
-     }
-    },
     {
      "id": "meshball",
      "module": "glow",
@@ -1163,10 +1189,14 @@
      "id": "wires",
      "module": "glow",
      "file": "wires/main.js",
-     "line": 2161,
+     "line": 2164,
      "values": {
-      "threshold": 0.001,
-      "cap": 64
+      "threshold": {
+       "expr": "mods.threshold"
+      },
+      "cap": {
+       "expr": "mods.cap"
+      }
      }
     },
     {
@@ -1455,19 +1485,6 @@
      }
     },
     {
-     "id": "rosewindow",
-     "module": "glow",
-     "file": "rosewindow/render.js",
-     "line": 204,
-     "values": {
-      "threshold": 1.1,
-      "cap": 24,
-      "levels": {
-       "expr": "s.bloomLevels"
-      }
-     }
-    },
-    {
      "id": "spillway",
      "module": "glow",
      "file": "spillway/main.js",
@@ -1539,6 +1556,19 @@
       "cap": 10,
       "levels": {
        "expr": "bloomLevels"
+      }
+     }
+    },
+    {
+     "id": "rosewindow",
+     "module": "glow",
+     "file": "rosewindow/render.js",
+     "line": 204,
+     "values": {
+      "threshold": 1.1,
+      "cap": 24,
+      "levels": {
+       "expr": "s.bloomLevels"
       }
      }
     },
@@ -1646,6 +1676,11 @@
   "grade.js": {
    "users": [
     {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "main"
+    },
+    {
      "id": "carwash",
      "name": "Car wash",
      "shelf": "main"
@@ -1656,8 +1691,8 @@
      "shelf": "main"
     },
     {
-     "id": "ladder",
-     "name": "Jacob's ladder",
+     "id": "flarestack",
+     "name": "Flare stack",
      "shelf": "main"
     },
     {
@@ -1681,23 +1716,18 @@
      "shelf": "main"
     },
     {
-     "id": "cauldron",
-     "name": "Soup cauldron",
-     "shelf": "main"
-    },
-    {
      "id": "steelwool",
      "name": "Steel wool",
      "shelf": "main"
     },
     {
-     "id": "ascent",
-     "name": "Ascent",
-     "shelf": "lab"
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main"
     },
     {
-     "id": "beer",
-     "name": "Beer pour",
+     "id": "ascent",
+     "name": "Ascent",
      "shelf": "lab"
     },
     {
@@ -1751,6 +1781,11 @@
      "shelf": "lab"
     },
     {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "lab"
+    },
+    {
      "id": "lanterns",
      "name": "Lantern lake",
      "shelf": "lab"
@@ -1799,30 +1834,9 @@
      "id": "washline",
      "name": "Washing line",
      "shelf": "lab"
-    },
-    {
-     "id": "whiteout",
-     "name": "Whiteout",
-     "shelf": "lab"
     }
    ],
    "sites": [
-    {
-     "id": "cauldron",
-     "module": "grade",
-     "file": "cauldron/index.html",
-     "line": 3766,
-     "values": {
-      "tint": [
-       0.0012,
-       0.0008,
-       0.0006
-      ],
-      "vig": 0.5,
-      "vigIn": 0.42,
-      "grain": 0.035
-     }
-    },
     {
      "id": "meshball",
      "module": "grade",
@@ -1925,7 +1939,7 @@
      "id": "wires",
      "module": "grade",
      "file": "wires/main.js",
-     "line": 1561,
+     "line": 1566,
      "values": {
       "tint": [
        0,
@@ -1935,7 +1949,9 @@
       "vig": {
        "expr": "uVig"
       },
-      "vigIn": 0.45,
+      "vigIn": {
+       "expr": "uVigIn"
+      },
       "grain": {
        "expr": "uPost.w"
       }
@@ -1961,7 +1977,7 @@
      "id": "calaeno",
      "module": "grade",
      "file": "calaeno/index.html",
-     "line": 394,
+     "line": 825,
      "values": {
       "tint": [
        0.001,
@@ -2105,6 +2121,11 @@
   "output.js": {
    "users": [
     {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "main"
+    },
+    {
      "id": "carwash",
      "name": "Car wash",
      "shelf": "main"
@@ -2117,11 +2138,6 @@
     {
      "id": "wires",
      "name": "East Van Alley",
-     "shelf": "main"
-    },
-    {
-     "id": "ladder",
-     "name": "Jacob's ladder",
      "shelf": "main"
     },
     {
@@ -2155,11 +2171,6 @@
      "shelf": "main"
     },
     {
-     "id": "cauldron",
-     "name": "Soup cauldron",
-     "shelf": "main"
-    },
-    {
      "id": "steelwool",
      "name": "Steel wool",
      "shelf": "main"
@@ -2168,11 +2179,6 @@
      "id": "windtunnel",
      "name": "Wind tunnel",
      "shelf": "main"
-    },
-    {
-     "id": "beer",
-     "name": "Beer pour",
-     "shelf": "lab"
     },
     {
      "id": "cuttle",
@@ -2212,6 +2218,11 @@
     {
      "id": "hurricane",
      "name": "Hurricane eye",
+     "shelf": "lab"
+    },
+    {
+     "id": "ladder",
+     "name": "Jacob's ladder",
      "shelf": "lab"
     },
     {
@@ -2267,18 +2278,6 @@
        "ouSrgb",
        "ouAces"
       ]
-     }
-    },
-    {
-     "id": "cauldron",
-     "module": "output",
-     "file": "cauldron/index.html",
-     "line": 3767,
-     "values": {
-      "curve": "ouFilm",
-      "exposure": {
-       "expr": "uExposure"
-      }
      }
     },
     {
@@ -2420,24 +2419,12 @@
      "id": "wires",
      "module": "output",
      "file": "wires/main.js",
-     "line": 1562,
+     "line": 1567,
      "values": {
       "curve": "ouFilmAces",
       "exposure": {
        "expr": "uExpo"
       }
-     }
-    },
-    {
-     "id": "beer",
-     "module": "output",
-     "file": "beer/room.js",
-     "line": 0,
-     "values": {
-      "curve": "parts",
-      "parts": [
-       "ouAces"
-      ]
      }
     },
     {
@@ -2563,6 +2550,30 @@
      }
     },
     {
+     "id": "beer",
+     "module": "output",
+     "file": "beer/room.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces"
+      ]
+     }
+    },
+    {
+     "id": "beer",
+     "module": "output",
+     "file": "beer/src/post/grade.ts",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces"
+      ]
+     }
+    },
+    {
      "id": "wheat",
      "module": "output",
      "file": "wheat/shaders.js",
@@ -2670,6 +2681,15 @@
      "code": "vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvoid main() {\nvec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / (0.5 * uRes.y);"
     },
     {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main",
+     "note": "copies an ACES curve in GLSL",
+     "file": "leafshadows/shaders.js",
+     "line": 222,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
+    },
+    {
      "id": "lichtenberg",
      "name": "Lichtenberg burn",
      "shelf": "main",
@@ -2733,6 +2753,15 @@
      "code": "vec3 knee(vec3 c) { return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) * 5.0)), step(0.8, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
     },
     {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main",
+     "note": "copies an ACES curve in GLSL",
+     "file": "rosewindow/shaders.js",
+     "line": 519,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
+    },
+    {
      "id": "vortex",
      "name": "Smoke ring cannon",
      "shelf": "main",
@@ -2749,6 +2778,24 @@
      "file": "sorting/render.js",
      "line": 90,
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "traffic/render.js",
+     "line": 271,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "whiteout/shaders.js",
+     "line": 465,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 e = 0.25 / uRes;"
     },
     {
      "id": "bismuth",
@@ -2877,15 +2924,6 @@
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
     },
     {
-     "id": "leafshadows",
-     "name": "Leaf shadows",
-     "shelf": "lab",
-     "note": "copies an ACES curve in GLSL",
-     "file": "leafshadows/shaders.js",
-     "line": 222,
-     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
-    },
-    {
      "id": "milkcrown",
      "name": "Milk crown",
      "shelf": "lab",
@@ -2931,15 +2969,6 @@
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nvoid main() {"
     },
     {
-     "id": "rosewindow",
-     "name": "Rose window",
-     "shelf": "lab",
-     "note": "copies an ACES curve in GLSL",
-     "file": "rosewindow/shaders.js",
-     "line": 519,
-     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
-    },
-    {
      "id": "rubens",
      "name": "Rubens tube",
      "shelf": "lab",
@@ -2976,15 +3005,6 @@
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
-     "id": "traffic",
-     "name": "Traffic wave",
-     "shelf": "lab",
-     "note": "defines its own film curve, sRGB or knee",
-     "file": "traffic/render.js",
-     "line": 271,
-     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
-    },
-    {
      "id": "turing",
      "name": "Turing skin",
      "shelf": "lab",
@@ -3010,15 +3030,6 @@
      "file": "waterwheel/shaders.js",
      "line": 212,
      "code": "vec3 film(vec3 x) {\nx *= uExpo;\nreturn clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);"
-    },
-    {
-     "id": "whiteout",
-     "name": "Whiteout",
-     "shelf": "lab",
-     "note": "defines its own film curve, sRGB or knee",
-     "file": "whiteout/shaders.js",
-     "line": 465,
-     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 e = 0.25 / uRes;"
     },
     {
      "id": "sand",
@@ -3048,6 +3059,16 @@
      "shelf": "main"
     },
     {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main"
+    },
+    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab"
@@ -3058,8 +3079,8 @@
      "shelf": "lab"
     },
     {
-     "id": "rosewindow",
-     "name": "Rose window",
+     "id": "salmonrun",
+     "name": "Salmon run",
      "shelf": "lab"
     }
    ],
@@ -3139,6 +3160,19 @@
      }
     },
     {
+     "id": "salmonrun",
+     "module": "daytime",
+     "file": "salmonrun/src/view/light.ts",
+     "line": 4,
+     "values": {
+      "clock": false,
+      "presets": [],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
      "id": "rosewindow",
      "module": "daytime",
      "file": "rosewindow/main.js",
@@ -3151,6 +3185,25 @@
       "local": true,
       "dayAt": true,
       "photocell": false
+     }
+    },
+    {
+     "id": "flarestack",
+     "module": "daytime",
+     "file": "flarestack/src/scene/world.ts",
+     "line": 3,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "hour0 === 'now' ? HOURS.day : HOURS[hour0]"
+      },
+      "tau": 0.6,
+      "presets": [
+       "day"
+      ],
+      "local": false,
+      "dayAt": false,
+      "photocell": true
      }
     }
    ],
@@ -3246,6 +3299,11 @@
      "shelf": "main"
     },
     {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
+     "shelf": "main"
+    },
+    {
      "id": "railgun",
      "name": "Railgun",
      "shelf": "main"
@@ -3276,7 +3334,7 @@
      "id": "wires",
      "module": "clouds",
      "file": "wires/main.js",
-     "line": 671,
+     "line": 676,
      "values": {
       "phase": false,
       "shafts": true,
@@ -3317,6 +3375,16 @@
       "phase": true,
       "shafts": false
      }
+    },
+    {
+     "id": "tarpwrap",
+     "module": "clouds",
+     "file": "tarpwrap/main.js",
+     "line": 257,
+     "values": {
+      "phase": true,
+      "shafts": false
+     }
     }
    ],
    "hand": [
@@ -3346,6 +3414,15 @@
      "file": "observatory/src/post/mist.ts",
      "line": 43,
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\nfloat h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }\nfloat vn3(vec3 p) {"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "rosewindow/shaders.js",
+     "line": 351,
+     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
     },
     {
      "id": "vortex",
@@ -3397,9 +3474,9 @@
      "name": "Calaeno",
      "shelf": "lab",
      "note": "defines its own hg() phase",
-     "file": "calaeno/trail.js",
-     "line": 122,
-     "code": "float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }\nvoid main() {\n// The march starts at the proxy: a far eye loses float precision."
+     "file": "calaeno/index.html",
+     "line": 745,
+     "code": "float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }\nvoid main() {\n// vT: age 0 to 1 along the trail, and the place across it, -1 to 1."
     },
     {
      "id": "deepvent",
@@ -3427,15 +3504,6 @@
      "file": "honey/index.html",
      "line": 779,
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n// The light map gives the honey between p and the key.\n// It returns thickness, tone and lens gain."
-    },
-    {
-     "id": "rosewindow",
-     "name": "Rose window",
-     "shelf": "lab",
-     "note": "defines its own hg() phase",
-     "file": "rosewindow/shaders.js",
-     "line": 351,
-     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
     },
     {
      "id": "launch",
@@ -3478,6 +3546,21 @@
   "smoke.js": {
    "users": [
     {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
+     "shelf": "main"
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main"
+    },
+    {
      "id": "cloudbottle",
      "name": "Cloud in a bottle",
      "shelf": "lab"
@@ -3510,11 +3593,6 @@
     {
      "id": "supercon",
      "name": "Superconductor track",
-     "shelf": "lab"
-    },
-    {
-     "id": "whiteout",
-     "name": "Whiteout",
      "shelf": "lab"
     }
    ],
@@ -3669,6 +3747,15 @@
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\nfloat h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }\nfloat vn3(vec3 p) {"
     },
     {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "rosewindow/shaders.js",
+     "line": 351,
+     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
+    },
+    {
      "id": "vortex",
      "name": "Smoke ring cannon",
      "shelf": "main",
@@ -3718,9 +3805,9 @@
      "name": "Calaeno",
      "shelf": "lab",
      "note": "defines its own hg() phase",
-     "file": "calaeno/trail.js",
-     "line": 122,
-     "code": "float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }\nvoid main() {\n// The march starts at the proxy: a far eye loses float precision."
+     "file": "calaeno/index.html",
+     "line": 745,
+     "code": "float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }\nvoid main() {\n// vT: age 0 to 1 along the trail, and the place across it, -1 to 1."
     },
     {
      "id": "deepvent",
@@ -3748,15 +3835,6 @@
      "file": "honey/index.html",
      "line": 779,
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n// The light map gives the honey between p and the key.\n// It returns thickness, tone and lens gain."
-    },
-    {
-     "id": "rosewindow",
-     "name": "Rose window",
-     "shelf": "lab",
-     "note": "defines its own hg() phase",
-     "file": "rosewindow/shaders.js",
-     "line": 351,
-     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
     },
     {
      "id": "launch",
@@ -3799,12 +3877,95 @@
   "precipfield.js": {
    "users": [
     {
+     "id": "wires",
+     "name": "East Van Alley",
+     "shelf": "main"
+    },
+    {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main"
+    },
+    {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
+     "shelf": "main"
+    },
+    {
      "id": "whiteout",
      "name": "Whiteout",
-     "shelf": "lab"
+     "shelf": "main"
     }
    ],
    "sites": [
+    {
+     "id": "tarpwrap",
+     "module": "precip",
+     "file": "tarpwrap/main.js",
+     "line": 20,
+     "values": {
+      "via": "PF_SNOW",
+      "fall": 1.1,
+      "radius": 0.0018,
+      "radiusVar": 0.0016,
+      "flutter": 0.35,
+      "rate": 1.3,
+      "rateVar": 2.1,
+      "lobe": 0.55,
+      "expo": 0.016666666666666666
+     }
+    },
+    {
+     "id": "tarpwrap",
+     "module": "precip",
+     "file": "tarpwrap/main.js",
+     "line": 20,
+     "values": {
+      "via": "PF_RAIN",
+      "fall": 8.5,
+      "radius": 0.001,
+      "radiusVar": 0.001,
+      "flutter": 0,
+      "rate": 0,
+      "rateVar": 0,
+      "lobe": 0.8,
+      "expo": 0.05333333333333334
+     }
+    },
+    {
+     "id": "flarestack",
+     "module": "precip",
+     "file": "flarestack/src/scene/precip.ts",
+     "line": 5,
+     "values": {
+      "via": "PF_SNOW",
+      "fall": 1.1,
+      "radius": 0.0018,
+      "radiusVar": 0.0016,
+      "flutter": 0.35,
+      "rate": 1.3,
+      "rateVar": 2.1,
+      "lobe": 0.55,
+      "expo": 0.016666666666666666
+     }
+    },
+    {
+     "id": "flarestack",
+     "module": "precip",
+     "file": "flarestack/src/scene/precip.ts",
+     "line": 5,
+     "values": {
+      "via": "PF_RAIN",
+      "fall": 8.5,
+      "radius": 0.001,
+      "radiusVar": 0.001,
+      "flutter": 0,
+      "rate": 0,
+      "rateVar": 0,
+      "lobe": 0.8,
+      "expo": 0.05333333333333334
+     }
+    },
     {
      "id": "whiteout",
      "module": "precip",
@@ -3899,6 +4060,66 @@
    ],
    "users": [
     {
+     "id": "balloons",
+     "name": "Balloon letters",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "walker",
+     "name": "Beach walker",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "benelux",
+     "name": "Border Run",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "broodsnijder",
+     "name": "Bread Machine",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "bubbles",
+     "name": "Bubble wand",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "chladni",
+     "name": "Chladni plate",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "chamber",
+     "name": "Cloud chamber",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "contour",
      "name": "Contour map",
      "shelf": "main",
@@ -3908,6 +4129,12 @@
       "linked",
       "TRI_VS"
      ]
+    },
+    {
+     "id": "foil",
+     "name": "Crinkle foil",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "dichroic",
@@ -3941,6 +4168,12 @@
      ]
     },
     {
+     "id": "domino",
+     "name": "Domino Day",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "wires",
      "name": "East Van Alley",
      "shelf": "main",
@@ -3950,6 +4183,102 @@
       "onContextLoss",
       "nextFrame"
      ]
+    },
+    {
+     "id": "fakecash",
+     "name": "Fake Cash",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "ferro",
+     "name": "Ferrofluid",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "fidget",
+     "name": "Fidget board",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "fire",
+     "name": "Fire",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "fireworks",
+     "name": "Fireworks",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "frietkot",
+     "name": "Frietkot",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "fruit",
+     "name": "Fruit slice",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "galaxy",
+     "name": "Galaxy",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "glass",
+     "name": "Glass",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "eyes",
+     "name": "Googly eyes",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "harmono",
+     "name": "Harmonograph",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "putty",
+     "name": "Heat putty",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "ink",
+     "name": "Ink Water",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "jellyfish",
+     "name": "Jellyfish tank",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "kaleido",
+     "name": "Kaleidoscope",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "kintsugi",
@@ -3962,6 +4291,94 @@
       "free",
       "TRI_VS"
      ]
+    },
+    {
+     "id": "lava",
+     "name": "Lava lamp",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "leafshadows",
+     "name": "Leaf shadows",
+     "shelf": "main",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "lichtenberg",
+     "name": "Lichtenberg burn",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "motorway",
+     "name": "Lit motorway",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "magnet",
+     "name": "Magnet balls",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "marble",
+     "name": "Marbling",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "meshball",
+     "name": "Mesh ball",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "morpher",
+     "name": "Morpher",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "neon",
+     "name": "Neon Hum",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "nvg",
+     "name": "Night vision",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "oilslick",
+     "name": "Oil slick",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "opal",
@@ -3977,6 +4394,94 @@
       "bind",
       "tri"
      ]
+    },
+    {
+     "id": "scope",
+     "name": "Oscilloscope",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "peapod",
+     "name": "Pea pod",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pendulum",
+     "name": "Pendulum wave",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pins",
+     "name": "Pin art",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "plasma",
+     "name": "Plasma globe",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pop",
+     "name": "Pop field",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "washer",
+     "name": "Pressure washer",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "prism",
+     "name": "Prism",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "railgun",
+     "name": "Railgun",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "rain",
+     "name": "Rain on glass",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "rupert",
+     "name": "Rupert's drop",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "schlieren",
+     "name": "Schlieren candle",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "shadyos",
@@ -4003,6 +4508,30 @@
      ]
     },
     {
+     "id": "vortex",
+     "name": "Smoke ring cannon",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "snow",
+     "name": "Snow globe",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "soap",
+     "name": "Soap cutting",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "sonar",
+     "name": "Sonar",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "sorting",
      "name": "Sorting sounds",
      "shelf": "main",
@@ -4016,6 +4545,18 @@
       "tri",
       "TRI_VS"
      ]
+    },
+    {
+     "id": "cauldron",
+     "name": "Soup cauldron",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "spark",
+     "name": "Spark wheel",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "starchart",
@@ -4036,6 +4577,103 @@
      ]
     },
     {
+     "id": "trails",
+     "name": "Star trails",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "steelwool",
+     "name": "Steel wool",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "subway",
+     "name": "Subway",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "main",
+     "calls": [
+      "onContextLoss",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "TRI_VS"
+     ]
+    },
+    {
+     "id": "trainride",
+     "name": "Train Ride",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "tvtree",
+     "name": "TV tree",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "wavemachine",
+     "name": "Wave machine",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
+     "shelf": "main",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri",
+      "to"
+     ]
+    },
+    {
+     "id": "windmap",
+     "name": "Wind map",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "windtunnel",
+     "name": "Wind tunnel",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "aquarium",
+     "name": "Aquarium",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "ascent",
+     "name": "Ascent",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "bismuth",
      "name": "Bismuth crystals",
      "shelf": "lab",
@@ -4052,6 +4690,12 @@
      ]
     },
     {
+     "id": "bread",
+     "name": "Broodautomaat",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "bz",
      "name": "BZ reaction",
      "shelf": "lab",
@@ -4065,6 +4709,42 @@
       "bind",
       "tri"
      ]
+    },
+    {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "calving",
+     "name": "Calving",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "canal",
+     "name": "Canal at dusk",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "beiaard",
+     "name": "Carillon",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "chemgarden",
+     "name": "Chemical garden",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "chocolate",
+     "name": "Chocolate tempering",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "chromatography",
@@ -4092,6 +4772,36 @@
       "onContextLoss",
       "linked"
      ]
+    },
+    {
+     "id": "meteor",
+     "name": "Coast and meteor",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "coil",
+     "name": "Coil",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "crossing",
+     "name": "Crossing button",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "cuttle",
+     "name": "Cuttlefish skin",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "dandelion",
+     "name": "Dandelion",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "deepvent",
@@ -4157,6 +4867,12 @@
      ]
     },
     {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "epicycles",
      "name": "Epicycles",
      "shelf": "lab",
@@ -4187,6 +4903,36 @@
      ]
     },
     {
+     "id": "fireflies",
+     "name": "Firefly sync",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "flametest",
+     "name": "Flame test",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "forge",
+     "name": "Forge",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "frost",
+     "name": "Frost",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "gasgiant",
      "name": "Gas giant dive",
      "shelf": "lab",
@@ -4200,6 +4946,24 @@
       "free",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "geoboard",
+     "name": "Geoboard",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "glow",
+     "name": "Glow paper",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "pickle",
+     "name": "Glowing pickle",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "tide",
@@ -4233,6 +4997,12 @@
      ]
     },
     {
+     "id": "greenwave",
+     "name": "Green wave",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "honey",
      "name": "Honey coil",
      "shelf": "lab",
@@ -4246,6 +5016,18 @@
       "tri",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "hookloop",
+     "name": "Hook and loop",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "humpyard",
+     "name": "Hump yard",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "hurricane",
@@ -4263,6 +5045,18 @@
      ]
     },
     {
+     "id": "icebreach",
+     "name": "Ice breach",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "ice",
+     "name": "Ice tray",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "interchange",
      "name": "Interchange trails",
      "shelf": "lab",
@@ -4278,24 +5072,32 @@
      ]
     },
     {
-     "id": "lavacoast",
-     "name": "Lava coast",
+     "id": "ladder",
+     "name": "Jacob's ladder",
      "shelf": "lab",
-     "calls": [
-      "onContextLoss",
-      "TRI_VS",
-      "program",
-      "linked",
-      "target",
-      "free",
-      "bind",
-      "tri",
-      "to"
-     ]
+     "calls": []
     },
     {
-     "id": "leafshadows",
-     "name": "Leaf shadows",
+     "id": "jethover",
+     "name": "Jet hover",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "koterij",
+     "name": "Koterij",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "lavacoast",
+     "name": "Lava coast",
      "shelf": "lab",
      "calls": [
       "onContextLoss",
@@ -4340,6 +5142,36 @@
      ]
     },
     {
+     "id": "flock",
+     "name": "Murmuration",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "musicbox",
+     "name": "Music box",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "viaduct",
+     "name": "Night viaduct",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "orbits",
+     "name": "Orbits",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "phaeton",
+     "name": "Phaeton",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "piwalk",
      "name": "Pi walk",
      "shelf": "lab",
@@ -4353,6 +5185,12 @@
       "tri",
       "TRI_VS"
      ]
+    },
+    {
+     "id": "purr",
+     "name": "Purr",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "rainstick",
@@ -4370,20 +5208,28 @@
      ]
     },
     {
-     "id": "rosewindow",
-     "name": "Rose window",
+     "id": "rubens",
+     "name": "Rubens tube",
      "shelf": "lab",
-     "calls": [
-      "onContextLoss",
-      "TRI_VS",
-      "program",
-      "linked",
-      "target",
-      "free",
-      "bind",
-      "tri",
-      "to"
-     ]
+     "calls": []
+    },
+    {
+     "id": "salmonrun",
+     "name": "Salmon run",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "sequin",
+     "name": "Sequin brush",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "shiplaunch",
+     "name": "Ship launch",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "spectrogram",
@@ -4417,6 +5263,18 @@
      ]
     },
     {
+     "id": "top",
+     "name": "Spinning top",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "flap",
+     "name": "Split-flap",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "steelline",
      "name": "Steel line",
      "shelf": "lab",
@@ -4431,6 +5289,12 @@
       "tri",
       "to"
      ]
+    },
+    {
+     "id": "steelworks",
+     "name": "Steelworks",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "stirbar",
@@ -4448,6 +5312,42 @@
      ]
     },
     {
+     "id": "harp",
+     "name": "String harp",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "supercon",
+     "name": "Superconductor track",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "tablecloth",
+     "name": "Tablecloth yank",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "launch",
+     "name": "Ten seconds",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "tesseract",
+     "name": "Tesseract",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "tornado",
      "name": "Tornado alley",
      "shelf": "lab",
@@ -4462,19 +5362,16 @@
      ]
     },
     {
-     "id": "traffic",
-     "name": "Traffic wave",
+     "id": "turing",
+     "name": "Turing skin",
      "shelf": "lab",
-     "calls": [
-      "onContextLoss",
-      "program",
-      "linked",
-      "target",
-      "free",
-      "bind",
-      "tri",
-      "TRI_VS"
-     ]
+     "calls": []
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "wafer",
@@ -4489,6 +5386,12 @@
       "free",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "washline",
+     "name": "Washing line",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "waterwheel",
@@ -4523,20 +5426,40 @@
      ]
     },
     {
-     "id": "whiteout",
-     "name": "Whiteout",
+     "id": "windfarm",
+     "name": "Wind farm",
      "shelf": "lab",
-     "calls": [
-      "onContextLoss",
-      "TRI_VS",
-      "program",
-      "linked",
-      "target",
-      "free",
-      "bind",
-      "tri",
-      "to"
-     ]
+     "calls": []
+    },
+    {
+     "id": "stone",
+     "name": "Worry stone",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "wreckingball",
+     "name": "Wrecking ball",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "sand",
+     "name": "Zen sand",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "drone",
+     "name": "Zena",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "zipper",
+     "name": "Zipper",
+     "shelf": "lab",
+     "calls": []
     }
    ]
   },
@@ -4587,16 +5510,16 @@
      ]
     },
     {
-     "id": "ladder",
-     "name": "Jacob's ladder",
+     "id": "kintsugi",
+     "name": "Kintsugi",
      "shelf": "main",
      "calls": [
       "detail"
      ]
     },
     {
-     "id": "kintsugi",
-     "name": "Kintsugi",
+     "id": "leafshadows",
+     "name": "Leaf shadows",
      "shelf": "main",
      "calls": [
       "detail"
@@ -4621,6 +5544,14 @@
     {
      "id": "washer",
      "name": "Pressure washer",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
      "shelf": "main",
      "calls": [
       "detail"
@@ -4685,6 +5616,22 @@
     {
      "id": "subway",
      "name": "Subway",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "traffic",
+     "name": "Traffic wave",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "whiteout",
+     "name": "Whiteout",
      "shelf": "main",
      "calls": [
       "detail"
@@ -4905,8 +5852,24 @@
      ]
     },
     {
+     "id": "ladder",
+     "name": "Jacob's ladder",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "jethover",
      "name": "Jet hover",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "koterij",
+     "name": "Koterij",
      "shelf": "lab",
      "calls": [
       "detail"
@@ -4921,14 +5884,6 @@
     {
      "id": "lavacoast",
      "name": "Lava coast",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
-     "id": "leafshadows",
-     "name": "Leaf shadows",
      "shelf": "lab",
      "calls": [
       "detail"
@@ -4953,14 +5908,6 @@
     {
      "id": "purr",
      "name": "Purr",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
-     "id": "rosewindow",
-     "name": "Rose window",
      "shelf": "lab",
      "calls": [
       "detail"
@@ -5027,14 +5974,6 @@
      "calls": []
     },
     {
-     "id": "traffic",
-     "name": "Traffic wave",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
      "id": "turing",
      "name": "Turing skin",
      "shelf": "lab",
@@ -5073,14 +6012,6 @@
      "calls": [
       "detail"
      ]
-    },
-    {
-     "id": "whiteout",
-     "name": "Whiteout",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
     }
    ]
   },
@@ -5089,6 +6020,14 @@
     "loadWatch"
    ],
    "users": [
+    {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
+     "shelf": "main",
+     "calls": [
+      "loadWatch"
+     ]
+    },
     {
      "id": "gasgiant",
      "name": "Gas giant dive",
@@ -5112,6 +6051,14 @@
     "pruneGLSL"
    ],
    "users": [
+    {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
+     "shelf": "main",
+     "calls": [
+      "pruneGLSL"
+     ]
+    },
     {
      "id": "foghorn",
      "name": "Fog horn",
@@ -5212,15 +6159,6 @@
    "file": "putty/index.html",
    "line": 333,
    "code": "const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
-  },
-  {
-   "id": "ladder",
-   "name": "Jacob's ladder",
-   "shelf": "main",
-   "note": "compiles its own shaders",
-   "file": "ladder/index.html",
-   "line": 170,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "kaleido",
@@ -5367,15 +6305,6 @@
    "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
   },
   {
-   "id": "cauldron",
-   "name": "Soup cauldron",
-   "shelf": "main",
-   "note": "compiles its own shaders",
-   "file": "cauldron/index.html",
-   "line": 290,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
-  },
-  {
    "id": "trails",
    "name": "Star trails",
    "shelf": "main",
@@ -5464,6 +6393,15 @@
    "file": "glow/index.html",
    "line": 214,
    "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+  },
+  {
+   "id": "ladder",
+   "name": "Jacob's ladder",
+   "shelf": "lab",
+   "note": "compiles its own shaders",
+   "file": "ladder/index.html",
+   "line": 170,
+   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "flock",

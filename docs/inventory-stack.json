@@ -1,5 +1,5 @@
 {
- "date": "2026-11-29",
+ "date": "2026-11-30",
  "bands": {
   "recommendedMB": 2.5,
   "comfortableMB": 5,
@@ -7,7 +7,10 @@
  },
  "shell": {
   "files": [
+   "series.json",
    "access.js",
+   "annex.css",
+   "annex.js",
    "favicon.js",
    "fonts/B612-Bold.woff2",
    "fonts/B612-Regular.woff2",
@@ -17,8 +20,12 @@
    "fonts/IosevkaTermSlab-ExtraBold.woff2",
    "fonts/IosevkaTermSlab-Medium.woff2",
    "fonts/IosevkaTermSlab-Regular.woff2",
+   "gl.js",
    "intro.css",
    "intro.js",
+   "menu/dial.js",
+   "motion.js",
+   "series/shots.js",
    "signal-tray.css",
    "signal-tray.js",
    "signal.css",
@@ -27,78 +34,97 @@
    "stim.js",
    "toys.json"
   ],
-  "bytes": 631088,
-  "gzip": 342674
+  "bytes": 838175,
+  "gzip": 406900
  },
  "totals": {
-  "toys": 177,
+  "toys": 170,
   "bands": {
-   "recommended": 170,
-   "comfortable": 3,
-   "over": 2,
-   "s-tier": 2
+   "recommended": 160,
+   "comfortable": 5,
+   "s-tier": 3,
+   "over": 2
   },
   "libraries": {
-   "culori": 155,
-   "three": 68,
+   "culori": 151,
+   "three": 69,
    "tone": 16,
    "simplex-noise": 11,
+   "three/webgpu": 7,
+   "three/tsl": 7,
    "gsap": 6,
-   "three/webgpu": 6,
-   "three/tsl": 6,
    "js-yaml": 1,
    "zzfx": 1
   },
   "extensions": {
-   "EXT_color_buffer_float": 86,
-   "EXT_color_buffer_half_float": 29,
-   "KHR_parallel_shader_compile": 25,
-   "OES_texture_float_linear": 14,
+   "EXT_color_buffer_float": 79,
+   "EXT_color_buffer_half_float": 27,
+   "KHR_parallel_shader_compile": 22,
+   "OES_texture_float_linear": 13,
    "WEBGL_lose_context": 9,
    "WEBGL_debug_renderer_info": 3,
    "EXT_disjoint_timer_query_webgl2": 2,
    "EXT_texture_compression_rgtc": 1
   },
   "modules": {
-   "access.js": 177,
-   "favicon.js": 177,
-   "intro.js": 177,
-   "signal-tray.js": 177,
-   "signal.js": 177,
-   "stim.js": 177,
-   "detail.js": 71,
-   "glow.js": 50,
-   "gl.js": 49,
-   "grade.js": 35,
-   "output.js": 33,
+   "access.js": 170,
+   "annex.js": 170,
+   "favicon.js": 170,
+   "gl.js": 170,
+   "intro.js": 170,
+   "menu/dial.js": 170,
+   "motion.js": 170,
+   "series/shots.js": 170,
+   "signal-tray.js": 170,
+   "signal.js": 170,
+   "stim.js": 170,
+   "detail.js": 69,
+   "glow.js": 45,
+   "grade.js": 32,
+   "output.js": 29,
+   "sky.js": 13,
    "flare.js": 12,
-   "sky.js": 12,
-   "glassrain.js": 10,
+   "glassrain.js": 11,
+   "smoke.js": 10,
+   "bokeh.js": 8,
    "water.js": 8,
-   "smoke.js": 8,
-   "bokeh.js": 7,
    "wetglass.js": 7,
-   "glsl-prune.js": 5,
+   "glsl-prune.js": 6,
+   "daytime.js": 6,
+   "clouds.js": 5,
    "precip.js": 5,
-   "clouds.js": 4,
    "environment.js": 4,
    "weather.js": 4,
-   "daytime.js": 4,
-   "loadwatch.js": 2,
+   "precipfield.js": 4,
+   "loadwatch.js": 3,
+   "air.js": 3,
    "rocket.js": 2,
    "fire.js": 1,
-   "air.js": 1,
-   "precipfield.js": 1
+   "devrows.js": 1,
+   "atmosphere.js": 1,
+   "megacity/atmos.js": 1,
+   "megacity/city.js": 1,
+   "megacity/giants.js": 1,
+   "megacity/lowrises.js": 1,
+   "megacity/midrises.js": 1,
+   "megacity/models.js": 1,
+   "megacity/parts.js": 1,
+   "megacity/protos.js": 1,
+   "megacity/roads.js": 1,
+   "megacity/vehicles.js": 1,
+   "megacity/works.js": 1,
+   "sunmoon.js": 1,
+   "tarp.js": 1
   },
   "handRolled": {
-   "output.js": 52,
-   "gl.js": 47,
-   "stim.js oklchLinear()": 39,
-   "stim.js whenVisible()": 35,
-   "sky.js": 27,
+   "output.js": 50,
+   "gl.js": 42,
+   "stim.js oklchLinear()": 36,
+   "stim.js whenVisible()": 33,
+   "sky.js": 25,
    "smoke.js / fire.js": 17,
-   "stim.js fitCanvas()/pixelRatio()": 14,
-   "daytime.js": 10,
+   "stim.js fitCanvas()/pixelRatio()": 15,
+   "daytime.js": 9,
    "glow.js bloomChain": 5,
    "bokeh.js": 5,
    "precip.js / precipfield.js": 4,
@@ -107,37 +133,38 @@
    "flare.js": 1
   },
   "gaps": {
-   "voices.js (synth voices)": 125,
-   "pointer.js (tap, drag, hold)": 108,
-   "noise.js (GLSL noise)": 91,
-   "dispose kit (three.js leave)": 63,
+   "voices.js (synth voices)": 117,
+   "pointer.js (tap, drag, hold)": 103,
+   "noise.js (GLSL noise)": 88,
+   "dispose kit (three.js leave)": 66,
    "bloomPass (three.js bloom)": 50,
    "composer (three.js post)": 44,
-   "sdf.js (shape helpers)": 34,
-   "fluid.js (grid fluid solver)": 33,
-   "envmap (three.js room light)": 31,
-   "pbr (Fresnel, GGX)": 18,
-   "volume kit (3D grid fluid on an atlas)": 15,
+   "envmap (three.js room light)": 32,
+   "sdf.js (shape helpers)": 31,
+   "fluid.js (grid fluid solver)": 31,
+   "pbr (Fresnel, GGX)": 16,
+   "volume kit (3D grid fluid on an atlas)": 16,
    "sample loader (sound files)": 7,
    "bicubic bloom (B-spline upsample)": 6,
-   "orbit rig (three.js camera)": 1
+   "orbit rig (three.js camera)": 2
   },
   "addons": {
-   "postprocessing/EffectComposer": 44,
-   "postprocessing/UnrealBloomPass": 44,
+   "postprocessing/EffectComposer": 43,
+   "postprocessing/UnrealBloomPass": 43,
    "postprocessing/ShaderPass": 41,
    "postprocessing/RenderPass": 40,
    "postprocessing/OutputPass": 39,
-   "utils/BufferGeometryUtils": 22,
+   "utils/BufferGeometryUtils": 23,
    "geometries/RoundedBoxGeometry": 17,
    "environments/RoomEnvironment": 16,
-   "postprocessing/Pass": 11,
+   "postprocessing/Pass": 10,
+   "tsl/display/BloomNode": 6,
    "tsl/math/curlNoise": 6,
-   "tsl/display/BloomNode": 5,
    "tsl/display/GaussianBlurNode": 4,
    "objects/Reflector": 3,
    "capabilities/WebGPU": 2,
    "math/ImprovedNoise": 2,
+   "controls/OrbitControls": 2,
    "loaders/GLTFLoader": 2,
    "math/MeshSurfaceSampler": 2,
    "lights/RectAreaLightUniformsLib": 2,
@@ -149,9 +176,8 @@
    "lines/LineGeometry": 1,
    "lines/LineMaterial": 1,
    "shaders/FXAAShader": 1,
-   "controls/OrbitControls": 1,
-   "loaders/RGBELoader": 1,
-   "shaders/BokehShader2": 1
+   "shaders/BokehShader2": 1,
+   "loaders/RGBELoader": 1
   }
  },
  "toys": [
@@ -164,17 +190,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 41431,
+    "own": 41433,
     "ownGzip": 15654,
     "sharedExtra": 4396,
-    "total": 45827,
+    "total": 45829,
     "band": "recommended",
     "legacy": 0,
-    "dev": 81348,
+    "dev": 81349,
     "top": [
      [
       "index.html",
-      41431
+      41433
      ]
     ]
    },
@@ -197,8 +223,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -214,7 +245,9 @@
     "sdf.js (shape helpers)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "pop",
@@ -225,17 +258,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 112020,
-    "ownGzip": 37807,
+    "own": 115016,
+    "ownGzip": 39065,
     "sharedExtra": 7228,
-    "total": 119248,
+    "total": 122244,
     "band": "recommended",
-    "legacy": 98488,
+    "legacy": 98489,
     "dev": 0,
     "top": [
      [
       "index.html",
-      112020
+      112022
+     ],
+     [
+      "annex.json",
+      2994
      ]
     ]
    },
@@ -267,8 +304,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -294,7 +336,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "fidget",
@@ -305,10 +349,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 503838,
+    "own": 503840,
     "ownGzip": 193856,
     "sharedExtra": 1460,
-    "total": 505298,
+    "total": 505300,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -349,8 +393,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -381,7 +430,9 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "domino",
@@ -392,17 +443,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 101133,
-    "ownGzip": 34203,
+    "own": 101135,
+    "ownGzip": 34204,
     "sharedExtra": 11696,
-    "total": 112829,
+    "total": 112831,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      101133
+      101135
      ]
     ]
    },
@@ -428,8 +479,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -454,7 +510,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "pins",
@@ -465,17 +523,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 64354,
-    "ownGzip": 23024,
+    "own": 64356,
+    "ownGzip": 23025,
     "sharedExtra": 21142,
-    "total": 85496,
+    "total": 85498,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      64354
+      64356
      ]
     ]
    },
@@ -500,8 +558,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -525,7 +588,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "galaxy",
@@ -536,17 +601,17 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 102501,
-    "ownGzip": 32682,
+    "own": 103243,
+    "ownGzip": 33007,
     "sharedExtra": 1131,
-    "total": 103632,
+    "total": 104374,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      102501
+      103243
      ]
     ]
    },
@@ -575,8 +640,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -591,7 +661,7 @@
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "galaxy/index.html",
-     "line": 2072,
+     "line": 2082,
      "code": "const run = onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     }
    ],
@@ -602,7 +672,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "prism",
@@ -613,17 +685,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 119213,
-    "ownGzip": 38937,
+    "own": 119215,
+    "ownGzip": 38938,
     "sharedExtra": 649,
-    "total": 119862,
+    "total": 119864,
     "band": "recommended",
-    "legacy": 97733,
+    "legacy": 97734,
     "dev": 0,
     "top": [
      [
       "index.html",
-      119213
+      119215
      ]
     ]
    },
@@ -647,8 +719,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -672,7 +749,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "kaleido",
@@ -683,17 +762,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 61750,
-    "ownGzip": 22324,
+    "own": 61752,
+    "ownGzip": 22325,
     "sharedExtra": 625,
-    "total": 62375,
+    "total": 62377,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      61750
+      61752
      ]
     ]
    },
@@ -717,8 +796,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -763,7 +847,9 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "ferro",
@@ -774,17 +860,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 71328,
-    "ownGzip": 25264,
+    "own": 71330,
+    "ownGzip": 25266,
     "sharedExtra": 2675,
-    "total": 74003,
+    "total": 74005,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      71328
+      71330
      ]
     ]
    },
@@ -809,8 +895,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -835,7 +926,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "neon",
@@ -846,17 +939,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 93819,
-    "ownGzip": 32363,
+    "own": 93821,
+    "ownGzip": 32362,
     "sharedExtra": 386,
-    "total": 94205,
+    "total": 94207,
     "band": "recommended",
-    "legacy": 92270,
+    "legacy": 92271,
     "dev": 3446,
     "top": [
      [
       "index.html",
-      93819
+      93821
      ]
     ]
    },
@@ -883,8 +976,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -923,7 +1021,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "magnet",
@@ -934,17 +1034,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 61566,
-    "ownGzip": 21258,
+    "own": 61568,
+    "ownGzip": 21260,
     "sharedExtra": 4243,
-    "total": 65809,
+    "total": 65811,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      61566
+      61568
      ]
     ]
    },
@@ -969,8 +1069,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -995,7 +1100,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "soap",
@@ -1006,17 +1113,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 123465,
-    "ownGzip": 41763,
+    "own": 123467,
+    "ownGzip": 41764,
     "sharedExtra": 1569,
-    "total": 125034,
+    "total": 125036,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      123465
+      123467
      ]
     ]
    },
@@ -1041,8 +1148,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1074,7 +1186,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "glass",
@@ -1085,12 +1199,12 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 360140,
+    "own": 360142,
     "ownGzip": 268148,
     "sharedExtra": 8999,
-    "total": 369139,
+    "total": 369141,
     "band": "recommended",
-    "legacy": 140870,
+    "legacy": 140871,
     "dev": 0,
     "top": [
      [
@@ -1099,7 +1213,7 @@
      ],
      [
       "index.html",
-      137515
+      137517
      ],
      [
       "gunshot.mp3",
@@ -1134,8 +1248,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1170,7 +1289,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "chladni",
@@ -1181,17 +1302,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 55151,
+    "own": 55153,
     "ownGzip": 19868,
     "sharedExtra": 7679,
-    "total": 62830,
+    "total": 62832,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      55151
+      55153
      ]
     ]
    },
@@ -1216,8 +1337,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1264,7 +1390,9 @@
     "pbr (Fresnel, GGX)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "pendulum",
@@ -1275,17 +1403,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 51809,
-    "ownGzip": 19177,
+    "own": 51811,
+    "ownGzip": 19178,
     "sharedExtra": 1240,
-    "total": 53049,
+    "total": 53051,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      51809
+      51811
      ]
     ]
    },
@@ -1308,8 +1436,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1334,7 +1467,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "pool",
@@ -1345,17 +1480,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 108821,
+    "own": 108823,
     "ownGzip": 37813,
     "sharedExtra": 706,
-    "total": 109527,
+    "total": 109529,
     "band": "recommended",
-    "legacy": 103774,
+    "legacy": 103775,
     "dev": 0,
     "top": [
      [
       "index.html",
-      108821
+      108823
      ]
     ]
    },
@@ -1383,8 +1518,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1443,7 +1583,9 @@
     "sdf.js (shape helpers)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "putty",
@@ -1454,17 +1596,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 29093,
-    "ownGzip": 11138,
+    "own": 29095,
+    "ownGzip": 11137,
     "sharedExtra": 458,
-    "total": 29551,
+    "total": 29553,
     "band": "recommended",
-    "legacy": 26568,
+    "legacy": 26569,
     "dev": 0,
     "top": [
      [
       "index.html",
-      29093
+      29095
      ]
     ]
    },
@@ -1490,8 +1632,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1516,7 +1663,9 @@
     "fluid.js (grid fluid solver)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "scope",
@@ -1527,10 +1676,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 32905648,
+    "own": 32905650,
     "ownGzip": 32739915,
     "sharedExtra": 2773,
-    "total": 32908421,
+    "total": 32908423,
     "band": "over",
     "legacy": 0,
     "dev": 0,
@@ -1573,8 +1722,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1599,7 +1753,9 @@
     "sample loader (sound files)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "walker",
@@ -1610,17 +1766,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 110067,
+    "own": 110069,
     "ownGzip": 37903,
     "sharedExtra": 1459,
-    "total": 111526,
+    "total": 111528,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      110067
+      110069
      ]
     ]
    },
@@ -1645,8 +1801,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1696,7 +1857,9 @@
      }
     }
    ],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "fire",
@@ -1707,17 +1870,17 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 69077,
-    "ownGzip": 21982,
+    "own": 69079,
+    "ownGzip": 21984,
     "sharedExtra": 33114,
-    "total": 102191,
+    "total": 102193,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      69077
+      69079
      ]
     ]
    },
@@ -1751,9 +1914,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
      "fire.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1770,7 +1938,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "rain",
@@ -1781,10 +1951,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56290,
-    "ownGzip": 20467,
+    "own": 56292,
+    "ownGzip": 20468,
     "sharedExtra": 2418,
-    "total": 58708,
+    "total": 58710,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -1795,7 +1965,7 @@
      ],
      [
       "index.html",
-      3024
+      3026
      ]
     ]
    },
@@ -1821,8 +1991,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1860,7 +2035,9 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "tvtree",
@@ -1871,13 +2048,13 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 301340,
-    "ownGzip": 83973,
+    "own": 301342,
+    "ownGzip": 83974,
     "sharedExtra": 1335,
-    "total": 302675,
+    "total": 302677,
     "band": "recommended",
     "legacy": 0,
-    "dev": 143149,
+    "dev": 143150,
     "top": [
      [
       "channels.js",
@@ -1885,7 +2062,7 @@
      ],
      [
       "index.html",
-      121253
+      121255
      ]
     ]
    },
@@ -1916,8 +2093,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -1953,7 +2135,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "balloons",
@@ -1964,17 +2148,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 99977,
-    "ownGzip": 33866,
+    "own": 99979,
+    "ownGzip": 33868,
     "sharedExtra": 1200,
-    "total": 101177,
+    "total": 101179,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      99977
+      99979
      ]
     ]
    },
@@ -1997,8 +2181,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2030,7 +2219,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "bubbles",
@@ -2041,17 +2232,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 55239,
-    "ownGzip": 19951,
+    "own": 55241,
+    "ownGzip": 19952,
     "sharedExtra": 1232,
-    "total": 56471,
+    "total": 56473,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      55239
+      55241
      ]
     ]
    },
@@ -2076,8 +2267,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2103,7 +2299,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "lava",
@@ -2114,17 +2312,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 84935,
-    "ownGzip": 30024,
+    "own": 84937,
+    "ownGzip": 30025,
     "sharedExtra": 1137,
-    "total": 86072,
+    "total": 86074,
     "band": "recommended",
-    "legacy": 45630,
+    "legacy": 45631,
     "dev": 0,
     "top": [
      [
       "index.html",
-      84935
+      84937
      ]
     ]
    },
@@ -2150,8 +2348,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2197,7 +2400,9 @@
     "fluid.js (grid fluid solver)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "eyes",
@@ -2208,10 +2413,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 52354,
-    "ownGzip": 18917,
+    "own": 52356,
+    "ownGzip": 18918,
     "sharedExtra": 711,
-    "total": 53065,
+    "total": 53067,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -2222,7 +2427,7 @@
      ],
      [
       "index.html",
-      2818
+      2820
      ]
     ]
    },
@@ -2246,8 +2451,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2293,7 +2503,9 @@
     "pbr (Fresnel, GGX)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "sonar",
@@ -2304,17 +2516,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 193781,
-    "ownGzip": 124492,
+    "own": 193783,
+    "ownGzip": 124494,
     "sharedExtra": 0,
-    "total": 193781,
+    "total": 193783,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      103365
+      103367
      ],
      [
       "ping.mp3",
@@ -2342,8 +2554,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2365,7 +2582,9 @@
     "sample loader (sound files)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "trails",
@@ -2376,17 +2595,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 36719,
-    "ownGzip": 13137,
+    "own": 36721,
+    "ownGzip": 13136,
     "sharedExtra": 726,
-    "total": 37445,
+    "total": 37447,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      36719
+      36721
      ]
     ]
    },
@@ -2412,8 +2631,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2443,7 +2667,9 @@
     "noise.js (GLSL noise)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "shadyos",
@@ -2454,10 +2680,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 196502,
-    "ownGzip": 67617,
-    "sharedExtra": 12073,
-    "total": 208575,
+    "own": 196504,
+    "ownGzip": 67618,
+    "sharedExtra": 0,
+    "total": 196504,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -2499,9 +2725,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
      "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2532,17 +2762,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 33051,
+    "own": 33053,
     "ownGzip": 12522,
     "sharedExtra": 0,
-    "total": 33051,
+    "total": 33053,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      33051
+      33053
      ]
     ]
    },
@@ -2565,8 +2795,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2590,7 +2825,9 @@
     "fluid.js (grid fluid solver)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "ink",
@@ -2601,17 +2838,17 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 51001,
-    "ownGzip": 16810,
+    "own": 51003,
+    "ownGzip": 16811,
     "sharedExtra": 0,
-    "total": 51001,
+    "total": 51003,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      51001
+      51003
      ]
     ]
    },
@@ -2636,8 +2873,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2660,7 +2902,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "window",
@@ -2671,10 +2915,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 2840495,
+    "own": 2840497,
     "ownGzip": 2613142,
     "sharedExtra": 6835,
-    "total": 2847330,
+    "total": 2847332,
     "band": "comfortable",
     "legacy": 67504,
     "dev": 2504,
@@ -2721,9 +2965,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "glassrain.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2786,7 +3035,9 @@
     "sample loader (sound files)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "windmap",
@@ -2797,17 +3048,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 88980,
-    "ownGzip": 30031,
+    "own": 88982,
+    "ownGzip": 30032,
     "sharedExtra": 36542,
-    "total": 125522,
+    "total": 125524,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      88980
+      88982
      ]
     ]
    },
@@ -2833,8 +3084,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2866,7 +3122,9 @@
     "fluid.js (grid fluid solver)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "vortex",
@@ -2877,17 +3135,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 63647,
-    "ownGzip": 21730,
+    "own": 63649,
+    "ownGzip": 21731,
     "sharedExtra": 47947,
-    "total": 111594,
+    "total": 111596,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      63647
+      63649
      ]
     ]
    },
@@ -2912,8 +3170,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -2960,7 +3223,9 @@
     "fluid.js (grid fluid solver)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "dijkstra",
@@ -2971,10 +3236,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 70054480,
+    "own": 70054482,
     "ownGzip": 25044244,
-    "sharedExtra": 14420,
-    "total": 70068900,
+    "sharedExtra": 2347,
+    "total": 70056829,
     "band": "over",
     "legacy": 0,
     "dev": 16370,
@@ -3020,10 +3285,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
      "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -3088,17 +3357,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 655725,
-    "ownGzip": 531312,
+    "own": 655727,
+    "ownGzip": 531313,
     "sharedExtra": 12684,
-    "total": 668409,
+    "total": 668411,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      185046
+      185048
      ],
      [
       "sfx/cake.mp3",
@@ -3142,8 +3411,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -3179,7 +3453,9 @@
     "sample loader (sound files)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "frietkot",
@@ -3190,17 +3466,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 206815,
+    "own": 206817,
     "ownGzip": 66314,
     "sharedExtra": 4842,
-    "total": 211657,
+    "total": 211659,
     "band": "recommended",
     "legacy": 0,
     "dev": 72686,
     "top": [
      [
       "index.html",
-      192404
+      192406
      ],
      [
       "figures.js",
@@ -3238,8 +3514,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -3259,7 +3540,9 @@
     "sdf.js (shape helpers)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "railgun",
@@ -3270,10 +3553,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 2014822,
-    "ownGzip": 1542009,
+    "own": 2014824,
+    "ownGzip": 1542008,
     "sharedExtra": 20487,
-    "total": 2035309,
+    "total": 2035311,
     "band": "recommended",
     "legacy": 0,
     "dev": 98446,
@@ -3330,10 +3613,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "clouds.js",
      "favicon.js",
      "flare.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -3463,7 +3751,9 @@
      }
     }
    ],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "trainride",
@@ -3472,15 +3762,15 @@
    "number": 41,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 7609441,
-    "ownGzip": 7323131,
+    "own": 7655266,
+    "ownGzip": 7326854,
     "sharedExtra": 15797,
-    "total": 7625238,
+    "total": 7671063,
     "band": "s-tier",
     "legacy": 0,
-    "dev": 2810698,
+    "dev": 2901371,
     "top": [
      [
       "woods.png",
@@ -3509,7 +3799,8 @@
     "postprocessing/EffectComposer",
     "postprocessing/OutputPass",
     "postprocessing/Pass",
-    "postprocessing/ShaderPass"
+    "postprocessing/ShaderPass",
+    "utils/BufferGeometryUtils"
    ],
    "offPin": [],
    "otherCdn": [],
@@ -3526,10 +3817,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "bokeh.js",
      "favicon.js",
+     "gl.js",
      "glassrain.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js",
@@ -3542,8 +3838,8 @@
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "trainride/index.html",
-     "line": 693,
+     "file": "trainride/src/sky/haze.ts",
+     "line": 19,
      "code": "vec3 skyCol(vec3 d) {\nfloat up = max(d.y, 0.0);\n// Night: deep blue, a glow round the moon, a far town low on the left."
     }
    ],
@@ -3556,7 +3852,9 @@
     "sample loader (sound files)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "cauldron",
@@ -3565,27 +3863,31 @@
    "number": 44,
    "renderer": "three",
    "webgpu": true,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 347314,
-    "ownGzip": 110334,
-    "sharedExtra": 16852,
-    "total": 364166,
-    "band": "recommended",
-    "legacy": 0,
-    "dev": 0,
+    "own": 3447476,
+    "ownGzip": 2976099,
+    "sharedExtra": 3216,
+    "total": 3450692,
+    "band": "comfortable",
+    "legacy": 381281,
+    "dev": 2817,
     "top": [
      [
-      "index.html",
-      312732
+      "dist/main.js",
+      599484
      ],
      [
-      "gpufire.js",
-      34412
+      "previews/frog.webp",
+      128844
      ],
      [
-      "tray.css",
-      170
+      "previews/sun.webp",
+      117186
+     ],
+     [
+      "previews/chillioil.webp",
+      88602
      ]
     ]
    },
@@ -3603,29 +3905,25 @@
    ],
    "offPin": [],
    "otherCdn": [],
-   "extensions": [
-    "EXT_color_buffer_float",
-    "KHR_parallel_shader_compile"
-   ],
+   "extensions": [],
    "shared": {
     "direct": [
      "stim.js",
      "stim.css",
      "intro.css",
-     "detail.js",
-     "glow.js",
-     "output.js",
-     "grade.js",
-     "intro.js"
+     "intro.js",
+     "detail.js"
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
-     "glow.js",
-     "grade.js",
+     "gl.js",
      "intro.js",
-     "output.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -3635,11 +3933,11 @@
    },
    "handRolled": [
     {
-     "module": "gl.js",
-     "note": "compiles its own shaders",
-     "file": "cauldron/index.html",
-     "line": 290,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "module": "stim.js fitCanvas()/pixelRatio()",
+     "note": "reads devicePixelRatio itself",
+     "file": "cauldron/src/gallery.ts",
+     "line": 39,
+     "code": "renderer.setPixelRatio(Math.min(2, devicePixelRatio));\nrenderer.setSize(r.width, r.height, false);\nrenderer.render(scene, cam);"
     },
     {
      "module": "smoke.js / fire.js",
@@ -3654,52 +3952,13 @@
     "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
-    "sdf.js (shape helpers)",
-    "pbr (Fresnel, GGX)",
+    "envmap (three.js room light)",
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [
-    {
-     "module": "glow",
-     "file": "cauldron/index.html",
-     "line": 5984,
-     "values": {
-      "threshold": 0.9,
-      "cap": 8,
-      "levels": {
-       "expr": "glowDetail(D.level).levels"
-      }
-     }
-    },
-    {
-     "module": "grade",
-     "file": "cauldron/index.html",
-     "line": 3766,
-     "values": {
-      "tint": [
-       0.0012,
-       0.0008,
-       0.0006
-      ],
-      "vig": 0.5,
-      "vigIn": 0.42,
-      "grain": 0.035
-     }
-    },
-    {
-     "module": "output",
-     "file": "cauldron/index.html",
-     "line": 3767,
-     "values": {
-      "curve": "ouFilm",
-      "exposure": {
-       "expr": "uExposure"
-      }
-     }
-    }
-   ],
+   "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -3714,17 +3973,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 48968,
-    "ownGzip": 17622,
+    "own": 48970,
+    "ownGzip": 17620,
     "sharedExtra": 16852,
-    "total": 65820,
+    "total": 65822,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      48968
+      48970
      ]
     ]
    },
@@ -3751,12 +4010,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -3821,6 +4085,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -3835,17 +4100,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 86262,
-    "ownGzip": 28419,
+    "own": 86264,
+    "ownGzip": 28420,
     "sharedExtra": 16852,
-    "total": 103114,
+    "total": 103116,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      86262
+      86264
      ]
     ]
    },
@@ -3872,12 +4137,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -3940,6 +4210,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -3954,17 +4225,17 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 96208,
-    "ownGzip": 31980,
+    "own": 96210,
+    "ownGzip": 31982,
     "sharedExtra": 0,
-    "total": 96208,
+    "total": 96210,
     "band": "recommended",
-    "legacy": 47276,
+    "legacy": 47277,
     "dev": 0,
     "top": [
      [
       "index.html",
-      96208
+      96210
      ]
     ]
    },
@@ -3991,8 +4262,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4010,7 +4286,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "oilslick",
@@ -4021,17 +4299,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 32504,
-    "ownGzip": 12057,
+    "own": 32506,
+    "ownGzip": 12056,
     "sharedExtra": 0,
-    "total": 32504,
+    "total": 32506,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      32504
+      32506
      ]
     ]
    },
@@ -4056,8 +4334,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4086,28 +4369,30 @@
     "fluid.js (grid fluid solver)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "ladder",
    "name": "Jacob's ladder",
-   "shelf": "main",
-   "number": 49,
+   "shelf": "lab",
+   "number": null,
    "renderer": "webgl2",
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 69175,
-    "ownGzip": 23590,
+    "own": 69221,
+    "ownGzip": 23601,
     "sharedExtra": 16852,
-    "total": 86027,
+    "total": 86073,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      69175
+      69221
      ]
     ]
    },
@@ -4134,12 +4419,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4208,6 +4498,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -4222,17 +4513,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 58352,
+    "own": 58354,
     "ownGzip": 20070,
     "sharedExtra": 5563,
-    "total": 63915,
+    "total": 63917,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      58352
+      58354
      ]
     ]
    },
@@ -4257,10 +4548,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4300,6 +4596,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -4314,17 +4611,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 53259,
-    "ownGzip": 17921,
+    "own": 53261,
+    "ownGzip": 17924,
     "sharedExtra": 5563,
-    "total": 58822,
+    "total": 58824,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      53259
+      53261
      ]
     ]
    },
@@ -4349,10 +4646,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4390,6 +4692,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -4404,17 +4707,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56789,
+    "own": 56791,
     "ownGzip": 19864,
     "sharedExtra": 0,
-    "total": 56789,
+    "total": 56791,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      56789
+      56791
      ]
     ]
    },
@@ -4439,8 +4742,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4483,7 +4791,9 @@
     "pointer.js (tap, drag, hold)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "steelwool",
@@ -4494,17 +4804,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56696,
+    "own": 56698,
     "ownGzip": 20034,
     "sharedExtra": 16852,
-    "total": 73548,
+    "total": 73550,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      56696
+      56698
      ]
     ]
    },
@@ -4531,12 +4841,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4604,6 +4919,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -4618,10 +4934,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 939317,
+    "own": 939319,
     "ownGzip": 340070,
     "sharedExtra": 0,
-    "total": 939317,
+    "total": 939319,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -4632,7 +4948,7 @@
      ],
      [
       "index.html",
-      139714
+      139716
      ]
     ]
    },
@@ -4661,8 +4977,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4678,7 +4999,9 @@
     "composer (three.js post)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "foil",
@@ -4689,17 +5012,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 40819,
-    "ownGzip": 14436,
+    "own": 40821,
+    "ownGzip": 14437,
     "sharedExtra": 0,
-    "total": 40819,
+    "total": 40821,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      40819
+      40821
      ]
     ]
    },
@@ -4722,8 +5045,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4745,7 +5073,9 @@
     "sdf.js (shape helpers)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "kintsugi",
@@ -4756,17 +5086,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 75977,
-    "ownGzip": 26401,
-    "sharedExtra": 17636,
-    "total": 93613,
+    "own": 75979,
+    "ownGzip": 26402,
+    "sharedExtra": 5563,
+    "total": 81542,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      75977
+      75979
      ]
     ]
    },
@@ -4792,11 +5122,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4855,17 +5189,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56710,
+    "own": 56712,
     "ownGzip": 19803,
     "sharedExtra": 0,
-    "total": 56710,
+    "total": 56712,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      56710
+      56712
      ]
     ]
    },
@@ -4889,8 +5223,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -4941,7 +5280,9 @@
     "fluid.js (grid fluid solver)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "rupert",
@@ -4952,17 +5293,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 96497,
-    "ownGzip": 32702,
+    "own": 96499,
+    "ownGzip": 32703,
     "sharedExtra": 16852,
-    "total": 113349,
+    "total": 113351,
     "band": "recommended",
     "legacy": 0,
-    "dev": 97393,
+    "dev": 97394,
     "top": [
      [
       "index.html",
-      96497
+      96499
      ]
     ]
    },
@@ -4989,12 +5330,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -5067,6 +5413,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -5081,17 +5428,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 67126,
-    "ownGzip": 23460,
-    "sharedExtra": 28925,
-    "total": 96051,
+    "own": 67128,
+    "ownGzip": 23462,
+    "sharedExtra": 16852,
+    "total": 83980,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      67126
+      67128
      ]
     ]
    },
@@ -5120,13 +5467,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -5189,10 +5540,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 1064882,
-    "ownGzip": 556007,
+    "own": 1064884,
+    "ownGzip": 556008,
     "sharedExtra": 1190,
-    "total": 1066072,
+    "total": 1066074,
     "band": "recommended",
     "legacy": 0,
     "dev": 12596,
@@ -5247,8 +5598,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -5351,7 +5707,9 @@
      }
     }
    ],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "nvg",
@@ -5362,10 +5720,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 142714,
-    "ownGzip": 49125,
+    "own": 142716,
+    "ownGzip": 49126,
     "sharedExtra": 16734,
-    "total": 159448,
+    "total": 159450,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -5411,8 +5769,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -5438,7 +5801,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "plasma",
@@ -5449,17 +5814,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 57554,
+    "own": 57556,
     "ownGzip": 20459,
     "sharedExtra": 0,
-    "total": 57554,
+    "total": 57556,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      57554
+      57556
      ]
     ]
    },
@@ -5481,8 +5846,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -5532,7 +5902,9 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "snow",
@@ -5543,17 +5915,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 56315,
-    "ownGzip": 20381,
+    "own": 56317,
+    "ownGzip": 20380,
     "sharedExtra": 0,
-    "total": 56315,
+    "total": 56317,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      56315
+      56317
      ]
     ]
    },
@@ -5580,8 +5952,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -5614,7 +5991,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "tornado",
@@ -5625,10 +6004,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 4663780,
+    "own": 4663785,
     "ownGzip": 4341532,
-    "sharedExtra": 116149,
-    "total": 4779929,
+    "sharedExtra": 104111,
+    "total": 4767896,
     "band": "comfortable",
     "legacy": 0,
     "dev": 211611,
@@ -5688,6 +6067,7 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "bokeh.js",
      "detail.js",
      "environment.js",
@@ -5700,8 +6080,11 @@
      "grade.js",
      "intro.js",
      "loadwatch.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
      "precip.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
@@ -5823,17 +6206,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 54029,
+    "own": 54031,
     "ownGzip": 19414,
     "sharedExtra": 3216,
-    "total": 57245,
+    "total": 57247,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      54029
+      54031
      ]
     ]
    },
@@ -5863,9 +6246,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -5883,6 +6271,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -5897,17 +6286,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 195723,
+    "own": 195725,
     "ownGzip": 64933,
     "sharedExtra": 41228,
-    "total": 236951,
+    "total": 236953,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      195723
+      195725
      ]
     ]
    },
@@ -5940,15 +6329,20 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "bokeh.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "glassrain.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
      "precip.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
@@ -6038,6 +6432,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -6052,17 +6447,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 40655,
-    "ownGzip": 14431,
+    "own": 40657,
+    "ownGzip": 14432,
     "sharedExtra": 0,
-    "total": 40655,
+    "total": 40657,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      40655
+      40657
      ]
     ]
    },
@@ -6081,8 +6476,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -6119,7 +6519,9 @@
     "bloomPass (three.js bloom)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "wires",
@@ -6130,21 +6532,21 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 124896,
-    "ownGzip": 43684,
-    "sharedExtra": 49683,
-    "total": 174579,
+    "own": 124730,
+    "ownGzip": 43774,
+    "sharedExtra": 54664,
+    "total": 179394,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "main.js",
-      121638
+      121470
      ],
      [
       "index.html",
-      3258
+      3260
      ]
     ]
    },
@@ -6169,22 +6571,30 @@
      "output.js",
      "grade.js",
      "glow.js",
-     "clouds.js"
+     "clouds.js",
+     "devrows.js"
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "clouds.js",
      "daytime.js",
      "detail.js",
+     "devrows.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "precipfield.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
+     "smoke.js",
      "stim.js"
     ],
     "assets": [],
@@ -6196,7 +6606,7 @@
     {
      "module": "clouds",
      "file": "wires/main.js",
-     "line": 671,
+     "line": 676,
      "values": {
       "phase": false,
       "shafts": true,
@@ -6227,16 +6637,20 @@
     {
      "module": "glow",
      "file": "wires/main.js",
-     "line": 2161,
+     "line": 2164,
      "values": {
-      "threshold": 0.001,
-      "cap": 64
+      "threshold": {
+       "expr": "mods.threshold"
+      },
+      "cap": {
+       "expr": "mods.cap"
+      }
      }
     },
     {
      "module": "grade",
      "file": "wires/main.js",
-     "line": 1561,
+     "line": 1566,
      "values": {
       "tint": [
        0,
@@ -6246,7 +6660,9 @@
       "vig": {
        "expr": "uVig"
       },
-      "vigIn": 0.45,
+      "vigIn": {
+       "expr": "uVigIn"
+      },
       "grain": {
        "expr": "uPost.w"
       }
@@ -6255,7 +6671,7 @@
     {
      "module": "output",
      "file": "wires/main.js",
-     "line": 1562,
+     "line": 1567,
      "values": {
       "curve": "ouFilmAces",
       "exposure": {
@@ -6285,10 +6701,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 92801,
-    "ownGzip": 33261,
-    "sharedExtra": 15289,
-    "total": 108090,
+    "own": 92803,
+    "ownGzip": 33260,
+    "sharedExtra": 3216,
+    "total": 96019,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -6330,10 +6746,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -6369,10 +6789,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 59723,
+    "own": 59725,
     "ownGzip": 21819,
-    "sharedExtra": 22774,
-    "total": 82497,
+    "sharedExtra": 10701,
+    "total": 70426,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -6418,11 +6838,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -6479,10 +6903,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 1954780,
-    "ownGzip": 1421881,
-    "sharedExtra": 34912,
-    "total": 1989692,
+    "own": 1954782,
+    "ownGzip": 1421882,
+    "sharedExtra": 22839,
+    "total": 1977621,
     "band": "recommended",
     "legacy": 0,
     "dev": 74269,
@@ -6532,12 +6956,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "flare.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -6607,10 +7035,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 7401031,
+    "own": 7401033,
     "ownGzip": 7306324,
     "sharedExtra": 903,
-    "total": 7401934,
+    "total": 7401936,
     "band": "s-tier",
     "legacy": 0,
     "dev": 0,
@@ -6652,8 +7080,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -6678,7 +7111,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "dichroic",
@@ -6689,10 +7124,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 41065,
-    "ownGzip": 16570,
-    "sharedExtra": 23145,
-    "total": 64210,
+    "own": 41067,
+    "ownGzip": 16571,
+    "sharedExtra": 11072,
+    "total": 52139,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -6738,11 +7173,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -6804,10 +7243,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 1272037,
-    "ownGzip": 1127586,
+    "own": 1272039,
+    "ownGzip": 1127587,
     "sharedExtra": 6167,
-    "total": 1278204,
+    "total": 1278206,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -6856,9 +7295,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -6886,6 +7330,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -6900,10 +7345,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 38574,
+    "own": 38576,
     "ownGzip": 15918,
-    "sharedExtra": 23390,
-    "total": 61964,
+    "sharedExtra": 11317,
+    "total": 49893,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -6949,11 +7394,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -7022,10 +7471,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 67509,
-    "ownGzip": 24275,
+    "own": 67510,
+    "ownGzip": 24276,
     "sharedExtra": 3216,
-    "total": 70725,
+    "total": 70726,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7073,9 +7522,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -7093,6 +7547,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -7161,12 +7616,17 @@
     "modules": [
      "access.js",
      "air.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "flare.js",
+     "gl.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "rocket.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -7219,132 +7679,86 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
    }
   },
   {
-   "id": "beer",
-   "name": "Beer pour",
+   "id": "beiaard",
+   "name": "Carillon",
    "shelf": "lab",
    "number": null,
-   "renderer": "three",
+   "renderer": "canvas2d",
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 2518369,
-    "ownGzip": 2174284,
-    "sharedExtra": 27946,
-    "total": 2546315,
+    "own": 27892,
+    "ownGzip": 10780,
+    "sharedExtra": 0,
+    "total": 27892,
     "band": "recommended",
     "legacy": 0,
-    "dev": 93925,
+    "dev": 0,
     "top": [
      [
-      "tex/studio_small_09_1k.hdr",
-      1615248
+      "main.js",
+      20124
      ],
      [
-      "tex/oak_rough.jpg",
-      224997
+      "notes.js",
+      2655
      ],
      [
-      "catalogue.js",
-      169284
+      "index.html",
+      2580
      ],
      [
-      "tex/oak_diff.jpg",
-      138637
+      "voice.js",
+      2533
      ]
     ]
    },
    "libraries": [
-    "three",
     "culori"
    ],
    "three": "0.170.0",
-   "addons": [
-    "geometries/RoundedBoxGeometry",
-    "loaders/RGBELoader",
-    "postprocessing/EffectComposer",
-    "postprocessing/Pass",
-    "postprocessing/ShaderPass",
-    "postprocessing/UnrealBloomPass"
-   ],
+   "addons": [],
    "offPin": [],
    "otherCdn": [],
    "extensions": [],
    "shared": {
     "direct": [
-     "glassrain.js",
-     "wetglass.js",
      "stim.css",
      "intro.css",
      "stim.js",
-     "intro.js",
-     "output.js",
-     "grade.js",
-     "flare.js"
+     "intro.js"
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
-     "flare.js",
-     "glassrain.js",
-     "grade.js",
+     "gl.js",
      "intro.js",
-     "output.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
-     "stim.js",
-     "wetglass.js"
+     "stim.js"
     ],
     "assets": [],
     "shell": true
    },
    "handRolled": [],
    "gaps": [
-    "noise.js (GLSL noise)",
-    "pointer.js (tap, drag, hold)",
-    "voices.js (synth voices)",
-    "bloomPass (three.js bloom)",
-    "envmap (three.js room light)",
-    "composer (three.js post)",
-    "volume kit (3D grid fluid on an atlas)",
-    "fluid.js (grid fluid solver)",
-    "dispose kit (three.js leave)"
+    "voices.js (synth voices)"
    ],
-   "sites": [
-    {
-     "module": "flare",
-     "file": "beer/room.js",
-     "line": 253,
-     "values": {
-      "mode": "buoy",
-      "size": 2.2,
-      "orb": 0.05,
-      "streak": 0.05,
-      "ghost": 0.02,
-      "look": {
-       "expr": "FL_BB"
-      },
-      "warmth": 0.4
-     }
-    },
-    {
-     "module": "output",
-     "file": "beer/room.js",
-     "line": 0,
-     "values": {
-      "curve": "parts",
-      "parts": [
-       "ouAces"
-      ]
-     }
-    }
-   ],
-   "calls": {}
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "bismuth",
@@ -7357,8 +7771,8 @@
    "size": {
     "own": 55967,
     "ownGzip": 19958,
-    "sharedExtra": 12073,
-    "total": 68040,
+    "sharedExtra": 0,
+    "total": 55967,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7391,9 +7805,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
      "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -7494,8 +7912,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -7519,7 +7942,9 @@
     "composer (three.js post)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "calaeno",
@@ -7530,29 +7955,29 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 57836,
-    "ownGzip": 21779,
+    "own": 96517,
+    "ownGzip": 35018,
     "sharedExtra": 27525,
-    "total": 85361,
+    "total": 124042,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      28123
+      57281
      ],
      [
       "craft.js",
-      16074
+      21447
      ],
      [
       "trail.js",
-      11875
+      12095
      ],
      [
       "air.js",
-      1764
+      5694
      ]
     ]
    },
@@ -7585,11 +8010,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "flare.js",
+     "gl.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
@@ -7603,15 +8033,15 @@
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
      "file": "calaeno/air.js",
-     "line": 6,
-     "code": "const lin = (r, g, b) => ({ value: new THREE.Vector3(r, g, b) });\nexport const AIR_U = {\nuSun: lin(0, 0.5, -0.86),"
+     "line": 7,
+     "code": "const lin = (r = 0, g = 0, b = 0) => ({ value: new THREE.Vector3(r, g, b) });\nexport const AIR_U = {\n// The key light: the sun by day, the moon by night."
     },
     {
      "module": "smoke.js / fire.js",
      "note": "defines its own hg() phase",
-     "file": "calaeno/trail.js",
-     "line": 122,
-     "code": "float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }\nvoid main() {\n// The march starts at the proxy: a far eye loses float precision."
+     "file": "calaeno/index.html",
+     "line": 745,
+     "code": "float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }\nvoid main() {\n// vT: age 0 to 1 along the trail, and the place across it, -1 to 1."
     }
    ],
    "gaps": [
@@ -7623,7 +8053,7 @@
     {
      "module": "sky",
      "file": "calaeno/air.js",
-     "line": 38,
+     "line": 52,
      "values": {
       "hazeD": {
        "expr": "uHaze"
@@ -7636,7 +8066,7 @@
     {
      "module": "grade",
      "file": "calaeno/index.html",
-     "line": 394,
+     "line": 825,
      "values": {
       "tint": [
        0.001,
@@ -7651,17 +8081,32 @@
     {
      "module": "flare",
      "file": "calaeno/index.html",
-     "line": 390,
+     "line": 815,
      "values": {
       "mode": "flare",
       "size": 1,
       "veil": 0.2,
-      "streak": 0.55,
-      "ghost": 0.4
+      "streak": 0,
+      "ghost": 0.35
+     }
+    },
+    {
+     "module": "flare",
+     "file": "calaeno/index.html",
+     "line": 820,
+     "values": {
+      "mode": "flare",
+      "size": {
+       "expr": "uFlP[i].w"
+      },
+      "veil": 0.3,
+      "streak": 0,
+      "ghost": 0.12
      }
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -7676,10 +8121,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 91747,
-    "ownGzip": 32361,
+    "own": 91748,
+    "ownGzip": 32363,
     "sharedExtra": 3216,
-    "total": 94963,
+    "total": 94964,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7728,9 +8173,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -7749,6 +8199,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -7808,8 +8259,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -7833,7 +8289,9 @@
     "composer (three.js post)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "chemgarden",
@@ -7844,10 +8302,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 61775,
+    "own": 61776,
     "ownGzip": 21142,
     "sharedExtra": 0,
-    "total": 61775,
+    "total": 61776,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -7894,8 +8352,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -7921,7 +8384,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "chocolate",
@@ -7968,8 +8433,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8006,7 +8476,9 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "chromatography",
@@ -8017,10 +8489,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 52246,
+    "own": 52247,
     "ownGzip": 19333,
-    "sharedExtra": 15289,
-    "total": 67535,
+    "sharedExtra": 3216,
+    "total": 55463,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8065,10 +8537,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8153,8 +8629,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8188,7 +8669,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "coil",
@@ -8233,8 +8716,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8264,7 +8752,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "crossing",
@@ -8275,17 +8765,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 62416,
+    "own": 62419,
     "ownGzip": 19900,
     "sharedExtra": 3216,
-    "total": 65632,
+    "total": 65635,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      62416
+      62419
      ]
     ]
    },
@@ -8307,9 +8797,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8323,6 +8818,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -8373,11 +8869,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8413,6 +8914,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -8463,8 +8965,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8496,7 +9003,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "deepvent",
@@ -8507,17 +9016,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 34827,
-    "ownGzip": 12855,
-    "sharedExtra": 12625,
-    "total": 47452,
+    "own": 34828,
+    "ownGzip": 12856,
+    "sharedExtra": 552,
+    "total": 35380,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      34827
+      34828
      ]
     ]
    },
@@ -8542,9 +9051,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
      "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8593,10 +9106,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 46114,
-    "ownGzip": 18011,
-    "sharedExtra": 25121,
-    "total": 71235,
+    "own": 46115,
+    "ownGzip": 18012,
+    "sharedExtra": 13048,
+    "total": 59163,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8643,12 +9156,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8718,10 +9235,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 42411,
-    "ownGzip": 16694,
-    "sharedExtra": 22774,
-    "total": 65185,
+    "own": 42412,
+    "ownGzip": 16695,
+    "sharedExtra": 10701,
+    "total": 53113,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8766,11 +9283,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8830,10 +9351,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 33855,
+    "own": 33856,
     "ownGzip": 13293,
-    "sharedExtra": 22774,
-    "total": 56629,
+    "sharedExtra": 10701,
+    "total": 44557,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8879,11 +9400,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -8943,10 +9468,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 62788,
+    "own": 62789,
     "ownGzip": 21692,
     "sharedExtra": 0,
-    "total": 62788,
+    "total": 62789,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8995,8 +9520,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -9012,7 +9542,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "epicycles",
@@ -9023,10 +9555,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 40330,
-    "ownGzip": 15369,
-    "sharedExtra": 22774,
-    "total": 63104,
+    "own": 40331,
+    "ownGzip": 15370,
+    "sharedExtra": 10701,
+    "total": 51032,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9072,11 +9604,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -9136,10 +9672,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 50488,
-    "ownGzip": 19152,
-    "sharedExtra": 26578,
-    "total": 77066,
+    "own": 50489,
+    "ownGzip": 19153,
+    "sharedExtra": 14505,
+    "total": 64994,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9186,12 +9722,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -9265,7 +9805,7 @@
     "total": 558856,
     "band": "recommended",
     "legacy": 0,
-    "dev": 11883003,
+    "dev": 11883005,
     "top": [
      [
       "data/lidar.json",
@@ -9305,9 +9845,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -9378,7 +9923,9 @@
      }
     }
    ],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "fireflies",
@@ -9427,12 +9974,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -9492,6 +10044,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -9542,8 +10095,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -9573,7 +10131,9 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "foghorn",
@@ -9584,10 +10144,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 68021,
-    "ownGzip": 50147,
-    "sharedExtra": 107655,
-    "total": 175676,
+    "own": 68022,
+    "ownGzip": 50148,
+    "sharedExtra": 107690,
+    "total": 175712,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9606,7 +10166,7 @@
      ],
      [
       "index.html",
-      3370
+      3371
      ]
     ]
    },
@@ -9641,19 +10201,24 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "bokeh.js",
      "daytime.js",
      "detail.js",
      "environment.js",
      "favicon.js",
      "flare.js",
+     "gl.js",
      "glassrain.js",
      "glow.js",
      "glsl-prune.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
      "precip.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
@@ -9710,6 +10275,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [],
     "glsl-prune.js": []
    }
@@ -9723,10 +10289,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 117404,
+    "own": 117405,
     "ownGzip": 41424,
     "sharedExtra": 3216,
-    "total": 120620,
+    "total": 120621,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -9774,9 +10340,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -9797,6 +10368,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -9843,8 +10415,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -9894,7 +10471,9 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "gasgiant",
@@ -9905,10 +10484,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 197429,
+    "own": 197430,
     "ownGzip": 71268,
-    "sharedExtra": 52076,
-    "total": 249505,
+    "sharedExtra": 40003,
+    "total": 237433,
     "band": "recommended",
     "legacy": 0,
     "dev": 19755,
@@ -9964,6 +10543,7 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "bokeh.js",
      "clouds.js",
      "detail.js",
@@ -9975,7 +10555,10 @@
      "grade.js",
      "intro.js",
      "loadwatch.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js",
@@ -10101,10 +10684,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 67234,
-    "ownGzip": 23952,
+    "own": 67235,
+    "ownGzip": 23953,
     "sharedExtra": 0,
-    "total": 67234,
+    "total": 67235,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10155,8 +10738,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -10174,7 +10762,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "glow",
@@ -10219,8 +10809,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -10242,7 +10837,9 @@
     "pointer.js (tap, drag, hold)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "tide",
@@ -10253,10 +10850,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 41912,
-    "ownGzip": 16369,
-    "sharedExtra": 22774,
-    "total": 64686,
+    "own": 41913,
+    "ownGzip": 16371,
+    "sharedExtra": 10701,
+    "total": 52614,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10302,11 +10899,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -10375,10 +10976,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 60297,
-    "ownGzip": 22402,
-    "sharedExtra": 25121,
-    "total": 85418,
+    "own": 60298,
+    "ownGzip": 22403,
+    "sharedExtra": 13048,
+    "total": 73346,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10425,12 +11026,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -10494,10 +11099,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 45935,
+    "own": 45936,
     "ownGzip": 16985,
     "sharedExtra": 3216,
-    "total": 49151,
+    "total": 49152,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10546,9 +11151,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -10566,6 +11176,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -10580,10 +11191,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 71529,
+    "own": 71530,
     "ownGzip": 25997,
-    "sharedExtra": 29343,
-    "total": 100872,
+    "sharedExtra": 17270,
+    "total": 88800,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10631,12 +11242,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "smoke.js",
@@ -10717,8 +11332,8 @@
    "size": {
     "own": 75242,
     "ownGzip": 25772,
-    "sharedExtra": 28925,
-    "total": 104167,
+    "sharedExtra": 16852,
+    "total": 92094,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10753,13 +11368,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -10835,10 +11454,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 65572,
-    "ownGzip": 23835,
+    "own": 65573,
+    "ownGzip": 23836,
     "sharedExtra": 3216,
-    "total": 68788,
+    "total": 68789,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10887,9 +11506,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -10906,6 +11530,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -10920,10 +11545,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 63224,
-    "ownGzip": 23979,
-    "sharedExtra": 42318,
-    "total": 105542,
+    "own": 63225,
+    "ownGzip": 23980,
+    "sharedExtra": 30245,
+    "total": 93470,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -10974,6 +11599,7 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "clouds.js",
      "detail.js",
      "favicon.js",
@@ -10982,7 +11608,10 @@
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "smoke.js",
@@ -11080,10 +11709,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 643108,
-    "ownGzip": 581248,
+    "own": 643109,
+    "ownGzip": 581249,
     "sharedExtra": 3216,
-    "total": 646324,
+    "total": 646325,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11133,9 +11762,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -11165,6 +11799,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -11220,8 +11855,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -11240,7 +11880,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "interchange",
@@ -11251,10 +11893,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 64990,
-    "ownGzip": 24301,
-    "sharedExtra": 22774,
-    "total": 87764,
+    "own": 64991,
+    "ownGzip": 24302,
+    "sharedExtra": 10701,
+    "total": 75692,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11300,11 +11942,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -11359,16 +12005,16 @@
   {
    "id": "jellyfish",
    "name": "Jellyfish tank",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 81,
    "renderer": "three",
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 70248,
-    "ownGzip": 23952,
+    "own": 70905,
+    "ownGzip": 24159,
     "sharedExtra": 0,
-    "total": 70248,
+    "total": 70905,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11417,8 +12063,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -11435,7 +12086,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "jethover",
@@ -11446,13 +12099,13 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 737300,
-    "ownGzip": 668505,
+    "own": 935027,
+    "ownGzip": 729860,
     "sharedExtra": 19557,
-    "total": 756857,
+    "total": 954584,
     "band": "recommended",
     "legacy": 0,
-    "dev": 0,
+    "dev": 2644,
     "top": [
      [
       "plate.webp",
@@ -11460,15 +12113,15 @@
      ],
      [
       "gas.js",
-      40048
+      46439
      ],
      [
-      "main.js",
-      24528
+      "stages/4/gas.js",
+      44464
      ],
      [
-      "scene.js",
-      22193
+      "stages/1/gas.js",
+      44163
      ]
     ]
    },
@@ -11497,10 +12150,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "daytime.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
@@ -11509,7 +12167,15 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "stim.js fitCanvas()/pixelRatio()",
+     "note": "reads devicePixelRatio itself",
+     "file": "jethover/bench.js",
+     "line": 64,
+     "code": "renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));\nrenderer.setSize(innerWidth, innerHeight);\nrenderer.toneMapping = THREE.ACESFilmicToneMapping;"
+    }
+   ],
    "gaps": [
     "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
@@ -11559,6 +12225,75 @@
     }
    ],
    "calls": {
+    "gl.js": [],
+    "detail.js": [
+     "detail"
+    ]
+   }
+  },
+  {
+   "id": "koterij",
+   "name": "Koterij",
+   "shelf": "lab",
+   "number": null,
+   "renderer": "canvas2d",
+   "webgpu": false,
+   "typescript": false,
+   "size": {
+    "own": 30136,
+    "ownGzip": 10514,
+    "sharedExtra": 3216,
+    "total": 33352,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "index.html",
+      30136
+     ]
+    ]
+   },
+   "libraries": [
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "detail.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex.js",
+     "detail.js",
+     "favicon.js",
+     "gl.js",
+     "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "pointer.js (tap, drag, hold)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -11575,8 +12310,8 @@
    "size": {
     "own": 49247,
     "ownGzip": 17771,
-    "sharedExtra": 100046,
-    "total": 149293,
+    "sharedExtra": 100081,
+    "total": 149328,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11622,18 +12357,23 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "bokeh.js",
      "detail.js",
      "environment.js",
      "favicon.js",
      "flare.js",
+     "gl.js",
      "glassrain.js",
      "glow.js",
      "glsl-prune.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
      "precip.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
@@ -11699,6 +12439,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [],
     "glsl-prune.js": []
    }
@@ -11712,10 +12453,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 71634,
-    "ownGzip": 26882,
-    "sharedExtra": 27886,
-    "total": 99520,
+    "own": 71635,
+    "ownGzip": 26883,
+    "sharedExtra": 15813,
+    "total": 87448,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11762,12 +12503,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "smoke.js",
@@ -11842,16 +12587,16 @@
   {
    "id": "leafshadows",
    "name": "Leaf shadows",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 83,
    "renderer": "webgl2",
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 45717,
-    "ownGzip": 17991,
-    "sharedExtra": 22774,
-    "total": 68491,
+    "own": 46382,
+    "ownGzip": 18196,
+    "sharedExtra": 10701,
+    "total": 57083,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11896,11 +12641,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -11961,10 +12710,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 48991,
-    "ownGzip": 18402,
-    "sharedExtra": 26578,
-    "total": 75569,
+    "own": 48992,
+    "ownGzip": 18403,
+    "sharedExtra": 14505,
+    "total": 63497,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12011,12 +12760,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12110,8 +12863,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12169,7 +12927,9 @@
     "fluid.js (grid fluid solver)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "musicbox",
@@ -12209,8 +12969,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12245,7 +13010,9 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "viaduct",
@@ -12308,8 +13075,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12341,7 +13113,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "orbits",
@@ -12385,8 +13159,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12436,21 +13215,23 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "peapod",
    "name": "Pea pod",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 82,
    "renderer": "three",
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 63870,
-    "ownGzip": 22485,
+    "own": 64508,
+    "ownGzip": 22683,
     "sharedExtra": 0,
-    "total": 63870,
+    "total": 64508,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12497,8 +13278,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12515,7 +13301,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "phaeton",
@@ -12526,17 +13314,29 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 111779,
-    "ownGzip": 34584,
+    "own": 184436,
+    "ownGzip": 60757,
     "sharedExtra": 0,
-    "total": 111779,
+    "total": 184436,
     "band": "recommended",
     "legacy": 0,
-    "dev": 0,
+    "dev": 18097,
     "top": [
      [
       "index.html",
       111779
+     ],
+     [
+      "machines.js",
+      28099
+     ],
+     [
+      "targets.js",
+      15555
+     ],
+     [
+      "fracture.js",
+      9524
      ]
     ]
    },
@@ -12566,8 +13366,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12578,6 +13383,7 @@
    "handRolled": [],
    "gaps": [
     "noise.js (GLSL noise)",
+    "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
@@ -12585,7 +13391,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "pickle",
@@ -12596,10 +13404,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 65592,
-    "ownGzip": 23196,
+    "own": 65593,
+    "ownGzip": 23197,
     "sharedExtra": 2765,
-    "total": 68357,
+    "total": 68358,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12650,8 +13458,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "smoke.js",
@@ -12686,7 +13499,9 @@
      }
     }
    ],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "piwalk",
@@ -12697,10 +13512,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 36367,
-    "ownGzip": 14816,
-    "sharedExtra": 22774,
-    "total": 59141,
+    "own": 36368,
+    "ownGzip": 14815,
+    "sharedExtra": 10701,
+    "total": 47069,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12719,7 +13534,7 @@
      ],
      [
       "index.html",
-      3833
+      3834
      ]
     ]
    },
@@ -12746,11 +13561,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12846,12 +13665,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12896,6 +13720,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -12910,10 +13735,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 48453,
-    "ownGzip": 17671,
-    "sharedExtra": 12073,
-    "total": 60526,
+    "own": 48454,
+    "ownGzip": 17673,
+    "sharedExtra": 0,
+    "total": 48454,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12956,9 +13781,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
      "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -12989,143 +13818,6 @@
      "bind",
      "tri",
      "onContextLoss"
-    ]
-   }
-  },
-  {
-   "id": "rosewindow",
-   "name": "Rose window",
-   "shelf": "lab",
-   "number": null,
-   "renderer": "webgl2",
-   "webgpu": false,
-   "typescript": false,
-   "size": {
-    "own": 56564,
-    "ownGzip": 20873,
-    "sharedExtra": 39115,
-    "total": 95679,
-    "band": "recommended",
-    "legacy": 0,
-    "dev": 0,
-    "top": [
-     [
-      "shaders.js",
-      21650
-     ],
-     [
-      "main.js",
-      14675
-     ],
-     [
-      "sound.js",
-      8890
-     ],
-     [
-      "render.js",
-      8271
-     ]
-    ]
-   },
-   "libraries": [
-    "culori"
-   ],
-   "three": "0.170.0",
-   "addons": [],
-   "offPin": [],
-   "otherCdn": [],
-   "extensions": [
-    "EXT_color_buffer_float"
-   ],
-   "shared": {
-    "direct": [
-     "stim.css",
-     "intro.css",
-     "stim.js",
-     "intro.js",
-     "gl.js",
-     "daytime.js",
-     "detail.js",
-     "glow.js"
-    ],
-    "modules": [
-     "access.js",
-     "daytime.js",
-     "detail.js",
-     "favicon.js",
-     "gl.js",
-     "glow.js",
-     "intro.js",
-     "signal-tray.js",
-     "signal.js",
-     "sky.js",
-     "stim.js"
-    ],
-    "assets": [],
-    "shell": true
-   },
-   "handRolled": [
-    {
-     "module": "output.js",
-     "note": "copies an ACES curve in GLSL",
-     "file": "rosewindow/shaders.js",
-     "line": 519,
-     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
-    },
-    {
-     "module": "smoke.js / fire.js",
-     "note": "defines its own hg() phase",
-     "file": "rosewindow/shaders.js",
-     "line": 351,
-     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
-    }
-   ],
-   "gaps": [
-    "pointer.js (tap, drag, hold)",
-    "voices.js (synth voices)"
-   ],
-   "sites": [
-    {
-     "module": "daytime",
-     "file": "rosewindow/main.js",
-     "line": 7,
-     "values": {
-      "clock": false,
-      "presets": [
-       "day"
-      ],
-      "local": true,
-      "dayAt": true,
-      "photocell": false
-     }
-    },
-    {
-     "module": "glow",
-     "file": "rosewindow/render.js",
-     "line": 204,
-     "values": {
-      "threshold": 1.1,
-      "cap": 24,
-      "levels": {
-       "expr": "s.bloomLevels"
-      }
-     }
-    }
-   ],
-   "calls": {
-    "gl.js": [
-     "onContextLoss",
-     "TRI_VS",
-     "program",
-     "linked",
-     "target",
-     "free",
-     "bind",
-     "tri",
-     "to"
-    ],
-    "detail.js": [
-     "detail"
     ]
    }
   },
@@ -13174,8 +13866,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -13211,7 +13908,9 @@
     "pointer.js (tap, drag, hold)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "salmonrun",
@@ -13222,21 +13921,21 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 82868,
-    "ownGzip": 26035,
-    "sharedExtra": 8037,
-    "total": 90905,
+    "own": 94928,
+    "ownGzip": 29843,
+    "sharedExtra": 24378,
+    "total": 119306,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "dist/main.js",
-      80571
+      92630
      ],
      [
       "index.html",
-      2297
+      2298
      ]
     ]
    },
@@ -13256,14 +13955,22 @@
      "intro.css",
      "stim.js",
      "intro.js",
+     "daytime.js",
      "water.js"
     ],
     "modules": [
      "access.js",
+     "annex.js",
+     "daytime.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
+     "sky.js",
      "stim.js",
      "water.js"
     ],
@@ -13275,8 +13982,23 @@
     "fluid.js (grid fluid solver)",
     "dispose kit (three.js leave)"
    ],
-   "sites": [],
-   "calls": {}
+   "sites": [
+    {
+     "module": "daytime",
+     "file": "salmonrun/src/view/light.ts",
+     "line": 4,
+     "values": {
+      "clock": false,
+      "presets": [],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    }
+   ],
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "sequin",
@@ -13321,8 +14043,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -13344,7 +14071,9 @@
     "pointer.js (tap, drag, hold)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "shiplaunch",
@@ -13355,10 +14084,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 138912,
-    "ownGzip": 51269,
+    "own": 138913,
+    "ownGzip": 51270,
     "sharedExtra": 38327,
-    "total": 177239,
+    "total": 177240,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13412,11 +14141,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "flare.js",
+     "gl.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
@@ -13511,6 +14245,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -13525,10 +14260,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 53589,
-    "ownGzip": 20031,
-    "sharedExtra": 37657,
-    "total": 91246,
+    "own": 53590,
+    "ownGzip": 20032,
+    "sharedExtra": 25584,
+    "total": 79174,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13547,7 +14282,7 @@
      ],
      [
       "index.html",
-      2620
+      2621
      ]
     ]
    },
@@ -13577,13 +14312,17 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
@@ -13712,8 +14451,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -13744,7 +14488,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "flap",
@@ -13784,8 +14530,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -13804,7 +14555,9 @@
    ],
    "gaps": [],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "steelline",
@@ -13815,10 +14568,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 146287,
-    "ownGzip": 49782,
-    "sharedExtra": 25539,
-    "total": 171826,
+    "own": 146288,
+    "ownGzip": 49783,
+    "sharedExtra": 13466,
+    "total": 159754,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13864,11 +14617,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "smoke.js",
@@ -13938,10 +14695,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 103333,
+    "own": 103334,
     "ownGzip": 37282,
     "sharedExtra": 3216,
-    "total": 106549,
+    "total": 106550,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13990,9 +14747,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14012,6 +14774,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -14026,10 +14789,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 74248,
-    "ownGzip": 26368,
-    "sharedExtra": 26578,
-    "total": 100826,
+    "own": 74249,
+    "ownGzip": 26369,
+    "sharedExtra": 14505,
+    "total": 88754,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14076,12 +14839,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14173,8 +14940,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14207,7 +14979,9 @@
    ],
    "gaps": [],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "moire",
@@ -14218,10 +14992,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 34054,
-    "ownGzip": 13133,
-    "sharedExtra": 23362,
-    "total": 57416,
+    "own": 34055,
+    "ownGzip": 13134,
+    "sharedExtra": 11289,
+    "total": 45344,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14236,7 +15010,7 @@
      ],
      [
       "index.html",
-      2737
+      2738
      ]
     ]
    },
@@ -14263,11 +15037,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14328,10 +15106,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 186904,
+    "own": 186905,
     "ownGzip": 61479,
     "sharedExtra": 0,
-    "total": 186904,
+    "total": 186905,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14383,8 +15161,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14403,7 +15186,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "launch",
@@ -14414,17 +15199,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 257296,
-    "ownGzip": 166939,
+    "own": 257299,
+    "ownGzip": 166940,
     "sharedExtra": 34616,
-    "total": 291912,
+    "total": 291915,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      135856
+      135859
      ],
      [
       "thrust.mp3",
@@ -14461,10 +15246,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
      "flare.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "rocket.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14502,7 +15292,9 @@
     "sample loader (sound files)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "terrarium",
@@ -14515,8 +15307,8 @@
    "size": {
     "own": 90394,
     "ownGzip": 30490,
-    "sharedExtra": 100046,
-    "total": 190440,
+    "sharedExtra": 100081,
+    "total": 190475,
     "band": "recommended",
     "legacy": 0,
     "dev": 29035,
@@ -14570,18 +15362,23 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "bokeh.js",
      "detail.js",
      "environment.js",
      "favicon.js",
      "flare.js",
+     "gl.js",
      "glassrain.js",
      "glow.js",
      "glsl-prune.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
      "precip.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "sky.js",
@@ -14602,6 +15399,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [],
     "glsl-prune.js": []
    }
@@ -14647,8 +15445,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14678,21 +15481,23 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "traffic",
    "name": "Traffic wave",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 80,
    "renderer": "webgl2",
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 53645,
-    "ownGzip": 20119,
-    "sharedExtra": 22774,
-    "total": 76419,
+    "own": 54298,
+    "ownGzip": 20327,
+    "sharedExtra": 10701,
+    "total": 64999,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14738,11 +15543,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14839,9 +15648,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14872,6 +15686,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -14886,10 +15701,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 106238,
-    "ownGzip": 39273,
+    "own": 106239,
+    "ownGzip": 39274,
     "sharedExtra": 3216,
-    "total": 109454,
+    "total": 109455,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14937,9 +15752,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -14960,6 +15780,7 @@
    ],
    "sites": [],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -14974,13 +15795,13 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 4092269,
-    "ownGzip": 4027148,
+    "own": 4092272,
+    "ownGzip": 4027149,
     "sharedExtra": 7020,
-    "total": 4099289,
+    "total": 4099292,
     "band": "comfortable",
-    "legacy": 28205,
-    "dev": 255302,
+    "legacy": 28206,
+    "dev": 255305,
     "top": [
      [
       "tex/lichen_rock_diff.jpg",
@@ -15027,10 +15848,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
+     "gl.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -15071,6 +15897,7 @@
     }
    ],
    "calls": {
+    "gl.js": [],
     "detail.js": [
      "detail"
     ]
@@ -15085,10 +15912,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 54721,
+    "own": 54722,
     "ownGzip": 20282,
-    "sharedExtra": 22774,
-    "total": 77495,
+    "sharedExtra": 10701,
+    "total": 65423,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15133,11 +15960,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -15191,16 +16022,16 @@
   {
    "id": "wavemachine",
    "name": "Wave machine",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 85,
    "renderer": "three",
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 40985,
-    "ownGzip": 15178,
+    "own": 41649,
+    "ownGzip": 15383,
     "sharedExtra": 0,
-    "total": 40985,
+    "total": 41649,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15250,8 +16081,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -15268,7 +16104,761 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "beer",
+   "name": "Beer pour",
+   "shelf": "main",
+   "number": 86,
+   "renderer": "three",
+   "webgpu": true,
+   "typescript": true,
+   "size": {
+    "own": 3642002,
+    "ownGzip": 3205808,
+    "sharedExtra": 27946,
+    "total": 3669948,
+    "band": "comfortable",
+    "legacy": 106529,
+    "dev": 93926,
+    "top": [
+     [
+      "tex/studio_small_09_1k.hdr",
+      1615248
+     ],
+     [
+      "tex/oak_rough.jpg",
+      224997
+     ],
+     [
+      "dist/main.js",
+      185119
+     ],
+     [
+      "catalogue.js",
+      169302
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "three/webgpu",
+    "three/tsl",
+    "culori"
+   ],
+   "three": "0.186.1",
+   "addons": [
+    "geometries/RoundedBoxGeometry",
+    "loaders/RGBELoader",
+    "tsl/display/BloomNode"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "glassrain.js",
+     "wetglass.js",
+     "stim.css",
+     "intro.css",
+     "output.js",
+     "grade.js",
+     "flare.js",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex.js",
+     "favicon.js",
+     "flare.js",
+     "gl.js",
+     "glassrain.js",
+     "grade.js",
+     "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "output.js",
+     "series/shots.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "wetglass.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "noise.js (GLSL noise)",
+    "pointer.js (tap, drag, hold)",
+    "voices.js (synth voices)",
+    "bloomPass (three.js bloom)",
+    "envmap (three.js room light)",
+    "volume kit (3D grid fluid on an atlas)",
+    "fluid.js (grid fluid solver)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "flare",
+     "file": "beer/room.js",
+     "line": 260,
+     "values": {
+      "mode": "buoy",
+      "size": 2.2,
+      "orb": 0.05,
+      "streak": 0.05,
+      "ghost": 0.02,
+      "look": {
+       "expr": "FL_BB"
+      },
+      "warmth": 0.4
+     }
+    },
+    {
+     "module": "output",
+     "file": "beer/room.js",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces"
+      ]
+     }
+    },
+    {
+     "module": "output",
+     "file": "beer/src/post/grade.ts",
+     "line": 0,
+     "values": {
+      "curve": "parts",
+      "parts": [
+       "ouAces"
+      ]
+     }
+    }
+   ],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "benelux",
+   "name": "Border Run",
+   "shelf": "main",
+   "number": 87,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": false,
+   "size": {
+    "own": 9185938,
+    "ownGzip": 8944100,
+    "sharedExtra": 7760,
+    "total": 9193698,
+    "band": "s-tier",
+    "legacy": 0,
+    "dev": 4058,
+    "top": [
+     [
+      "route.png",
+      1718244
+     ],
+     [
+      "sat-near.webp",
+      1695758
+     ],
+     [
+      "sat-far.webp",
+      1673140
+     ],
+     [
+      "fields.png",
+      1463504
+     ]
+    ]
+   },
+   "libraries": [
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js",
+     "glassrain.js",
+     "bokeh.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex.js",
+     "bokeh.js",
+     "favicon.js",
+     "gl.js",
+     "glassrain.js",
+     "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "composer (three.js post)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "broodsnijder",
+   "name": "Bread Machine",
+   "shelf": "main",
+   "number": 88,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": false,
+   "size": {
+    "own": 276473,
+    "ownGzip": 84386,
+    "sharedExtra": 0,
+    "total": 276473,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "main.js",
+      139833
+     ],
+     [
+      "loaf.js",
+      44588
+     ],
+     [
+      "finishes.js",
+      32093
+     ],
+     [
+      "machine.js",
+      10951
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "environments/RoomEnvironment",
+    "geometries/RoundedBoxGeometry"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex.js",
+     "favicon.js",
+     "gl.js",
+     "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "pointer.js (tap, drag, hold)",
+    "envmap (three.js room light)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "rosewindow",
+   "name": "Rose window",
+   "shelf": "main",
+   "number": 89,
+   "renderer": "webgl2",
+   "webgpu": false,
+   "typescript": false,
+   "size": {
+    "own": 56568,
+    "ownGzip": 20877,
+    "sharedExtra": 27042,
+    "total": 83610,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "shaders.js",
+      21650
+     ],
+     [
+      "main.js",
+      14675
+     ],
+     [
+      "sound.js",
+      8890
+     ],
+     [
+      "render.js",
+      8271
+     ]
+    ]
+   },
+   "libraries": [
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [
+    "EXT_color_buffer_float"
+   ],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js",
+     "gl.js",
+     "daytime.js",
+     "detail.js",
+     "glow.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex.js",
+     "daytime.js",
+     "detail.js",
+     "favicon.js",
+     "gl.js",
+     "glow.js",
+     "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
+     "signal-tray.js",
+     "signal.js",
+     "sky.js",
+     "stim.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [
+    {
+     "module": "output.js",
+     "note": "copies an ACES curve in GLSL",
+     "file": "rosewindow/shaders.js",
+     "line": 519,
+     "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
+    },
+    {
+     "module": "smoke.js / fire.js",
+     "note": "defines its own hg() phase",
+     "file": "rosewindow/shaders.js",
+     "line": 351,
+     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
+    }
+   ],
+   "gaps": [
+    "pointer.js (tap, drag, hold)",
+    "voices.js (synth voices)"
+   ],
+   "sites": [
+    {
+     "module": "daytime",
+     "file": "rosewindow/main.js",
+     "line": 7,
+     "values": {
+      "clock": false,
+      "presets": [
+       "day"
+      ],
+      "local": true,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
+     "module": "glow",
+     "file": "rosewindow/render.js",
+     "line": 204,
+     "values": {
+      "threshold": 1.1,
+      "cap": 24,
+      "levels": {
+       "expr": "s.bloomLevels"
+      }
+     }
+    }
+   ],
+   "calls": {
+    "gl.js": [
+     "onContextLoss",
+     "TRI_VS",
+     "program",
+     "linked",
+     "target",
+     "free",
+     "bind",
+     "tri",
+     "to"
+    ],
+    "detail.js": [
+     "detail"
+    ]
+   }
+  },
+  {
+   "id": "tarpwrap",
+   "name": "Leaky condo",
+   "shelf": "main",
+   "number": 90,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": false,
+   "size": {
+    "own": 104680,
+    "ownGzip": 39882,
+    "sharedExtra": 321808,
+    "total": 426488,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 13467,
+    "top": [
+     [
+      "main.js",
+      52869
+     ],
+     [
+      "facade.js",
+      15259
+     ],
+     [
+      "wall.js",
+      9355
+     ],
+     [
+      "block.js",
+      8502
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "postprocessing/EffectComposer",
+    "postprocessing/OutputPass",
+    "postprocessing/RenderPass",
+    "postprocessing/ShaderPass",
+    "postprocessing/UnrealBloomPass"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "glsl-prune.js",
+     "tarp.js",
+     "megacity/city.js",
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js",
+     "precipfield.js",
+     "clouds.js",
+     "smoke.js",
+     "loadwatch.js",
+     "air.js",
+     "atmosphere.js",
+     "sunmoon.js"
+    ],
+    "modules": [
+     "access.js",
+     "air.js",
+     "annex.js",
+     "atmosphere.js",
+     "clouds.js",
+     "favicon.js",
+     "gl.js",
+     "glsl-prune.js",
+     "intro.js",
+     "loadwatch.js",
+     "megacity/atmos.js",
+     "megacity/city.js",
+     "megacity/giants.js",
+     "megacity/lowrises.js",
+     "megacity/midrises.js",
+     "megacity/models.js",
+     "megacity/parts.js",
+     "megacity/protos.js",
+     "megacity/roads.js",
+     "megacity/vehicles.js",
+     "megacity/works.js",
+     "menu/dial.js",
+     "motion.js",
+     "precipfield.js",
+     "series/shots.js",
+     "signal-tray.js",
+     "signal.js",
+     "smoke.js",
+     "stim.js",
+     "sunmoon.js",
+     "tarp.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "noise.js (GLSL noise)",
+    "bloomPass (three.js bloom)",
+    "composer (three.js post)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "precip",
+     "file": "tarpwrap/main.js",
+     "line": 20,
+     "values": {
+      "via": "PF_SNOW",
+      "fall": 1.1,
+      "radius": 0.0018,
+      "radiusVar": 0.0016,
+      "flutter": 0.35,
+      "rate": 1.3,
+      "rateVar": 2.1,
+      "lobe": 0.55,
+      "expo": 0.016666666666666666
+     }
+    },
+    {
+     "module": "precip",
+     "file": "tarpwrap/main.js",
+     "line": 20,
+     "values": {
+      "via": "PF_RAIN",
+      "fall": 8.5,
+      "radius": 0.001,
+      "radiusVar": 0.001,
+      "flutter": 0,
+      "rate": 0,
+      "rateVar": 0,
+      "lobe": 0.8,
+      "expo": 0.05333333333333334
+     }
+    },
+    {
+     "module": "clouds",
+     "file": "tarpwrap/main.js",
+     "line": 257,
+     "values": {
+      "phase": true,
+      "shafts": false
+     }
+    }
+   ],
+   "calls": {
+    "gl.js": [],
+    "loadwatch.js": [
+     "loadWatch"
+    ],
+    "glsl-prune.js": [
+     "pruneGLSL"
+    ]
+   }
+  },
+  {
+   "id": "flarestack",
+   "name": "Flare stack",
+   "shelf": "main",
+   "number": 91,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 146707,
+    "ownGzip": 47679,
+    "sharedExtra": 39275,
+    "total": 185982,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 49310,
+    "top": [
+     [
+      "dist/main.js",
+      144167
+     ],
+     [
+      "index.html",
+      2540
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "controls/OrbitControls"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js",
+     "daytime.js",
+     "grade.js",
+     "sky.js",
+     "precipfield.js",
+     "water.js",
+     "air.js"
+    ],
+    "modules": [
+     "access.js",
+     "air.js",
+     "annex.js",
+     "daytime.js",
+     "favicon.js",
+     "gl.js",
+     "grade.js",
+     "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "precipfield.js",
+     "series/shots.js",
+     "signal-tray.js",
+     "signal.js",
+     "sky.js",
+     "stim.js",
+     "water.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "noise.js (GLSL noise)",
+    "orbit rig (three.js camera)",
+    "volume kit (3D grid fluid on an atlas)",
+    "fluid.js (grid fluid solver)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "precip",
+     "file": "flarestack/src/scene/precip.ts",
+     "line": 5,
+     "values": {
+      "via": "PF_SNOW",
+      "fall": 1.1,
+      "radius": 0.0018,
+      "radiusVar": 0.0016,
+      "flutter": 0.35,
+      "rate": 1.3,
+      "rateVar": 2.1,
+      "lobe": 0.55,
+      "expo": 0.016666666666666666
+     }
+    },
+    {
+     "module": "precip",
+     "file": "flarestack/src/scene/precip.ts",
+     "line": 5,
+     "values": {
+      "via": "PF_RAIN",
+      "fall": 8.5,
+      "radius": 0.001,
+      "radiusVar": 0.001,
+      "flutter": 0,
+      "rate": 0,
+      "rateVar": 0,
+      "lobe": 0.8,
+      "expo": 0.05333333333333334
+     }
+    },
+    {
+     "module": "sky",
+     "file": "flarestack/src/scene/sky.ts",
+     "line": 46,
+     "values": {
+      "skCover": {
+       "expr": "uSCover"
+      },
+      "octaves": {
+       "expr": "octaves"
+      }
+     }
+    },
+    {
+     "module": "daytime",
+     "file": "flarestack/src/scene/world.ts",
+     "line": 3,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "hour0 === 'now' ? HOURS.day : HOURS[hour0]"
+      },
+      "tau": 0.6,
+      "presets": [
+       "day"
+      ],
+      "local": false,
+      "dayAt": false,
+      "photocell": true
+     }
+    }
+   ],
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "spectrogram",
@@ -15279,10 +16869,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 35095,
+    "own": 35096,
     "ownGzip": 14248,
-    "sharedExtra": 22774,
-    "total": 57869,
+    "sharedExtra": 10701,
+    "total": 45797,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15327,11 +16917,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -15391,10 +16985,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 32975,
+    "own": 32976,
     "ownGzip": 12574,
-    "sharedExtra": 22774,
-    "total": 55749,
+    "sharedExtra": 10701,
+    "total": 43677,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15413,7 +17007,7 @@
      ],
      [
       "index.html",
-      2754
+      2755
      ]
     ]
    },
@@ -15440,11 +17034,15 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -15504,10 +17102,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 55317,
-    "ownGzip": 21570,
-    "sharedExtra": 25121,
-    "total": 80438,
+    "own": 55318,
+    "ownGzip": 21571,
+    "sharedExtra": 13048,
+    "total": 68366,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15553,12 +17151,16 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "gl.js",
      "glow.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -15618,16 +17220,16 @@
   {
    "id": "whiteout",
    "name": "Whiteout",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 84,
    "renderer": "webgl2",
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 59799,
-    "ownGzip": 22193,
-    "sharedExtra": 47446,
-    "total": 107245,
+    "own": 60456,
+    "ownGzip": 22405,
+    "sharedExtra": 35373,
+    "total": 95829,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15676,6 +17278,7 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "detail.js",
      "favicon.js",
      "flare.js",
@@ -15683,7 +17286,10 @@
      "glow.js",
      "grade.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "precipfield.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "smoke.js",
@@ -15806,17 +17412,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 79287,
+    "own": 79291,
     "ownGzip": 27502,
     "sharedExtra": 0,
-    "total": 79287,
+    "total": 79291,
     "band": "recommended",
     "legacy": 0,
     "dev": 35338,
     "top": [
      [
       "index.html",
-      79287
+      79291
      ]
     ]
    },
@@ -15843,8 +17449,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -15883,7 +17494,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "stone",
@@ -15928,9 +17541,14 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
      "output.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -15966,7 +17584,9 @@
      }
     }
    ],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "supercon",
@@ -15977,10 +17597,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 69345,
+    "own": 69346,
     "ownGzip": 25187,
     "sharedExtra": 2765,
-    "total": 72110,
+    "total": 72111,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -16032,8 +17652,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "smoke.js",
@@ -16067,7 +17692,9 @@
      }
     }
    ],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "wreckingball",
@@ -16078,10 +17705,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 81090,
-    "ownGzip": 28743,
+    "own": 81091,
+    "ownGzip": 28744,
     "sharedExtra": 0,
-    "total": 81090,
+    "total": 81091,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -16132,8 +17759,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -16150,7 +17782,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "sand",
@@ -16193,8 +17827,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -16236,7 +17875,9 @@
     "noise.js (GLSL noise)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "drone",
@@ -16247,10 +17888,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 102530,
-    "ownGzip": 38433,
+    "own": 102533,
+    "ownGzip": 38435,
     "sharedExtra": 0,
-    "total": 102530,
+    "total": 102533,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -16291,8 +17932,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -16317,7 +17963,9 @@
     "dispose kit (three.js leave)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   },
   {
    "id": "wafer",
@@ -16328,10 +17976,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 686625,
-    "ownGzip": 636816,
-    "sharedExtra": 12073,
-    "total": 698698,
+    "own": 691296,
+    "ownGzip": 638398,
+    "sharedExtra": 0,
+    "total": 691296,
     "band": "recommended",
     "legacy": 0,
     "dev": 1507716,
@@ -16345,12 +17993,12 @@
       263530
      ],
      [
-      "main.js",
-      27973
+      "shaders.js",
+      32405
      ],
      [
-      "shaders.js",
-      27808
+      "main.js",
+      28048
      ]
     ]
    },
@@ -16374,9 +18022,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
      "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -16455,8 +18107,13 @@
     ],
     "modules": [
      "access.js",
+     "annex.js",
      "favicon.js",
+     "gl.js",
      "intro.js",
+     "menu/dial.js",
+     "motion.js",
+     "series/shots.js",
      "signal-tray.js",
      "signal.js",
      "stim.js"
@@ -16491,7 +18148,9 @@
     "voices.js (synth voices)"
    ],
    "sites": [],
-   "calls": {}
+   "calls": {
+    "gl.js": []
+   }
   }
  ]
 }
