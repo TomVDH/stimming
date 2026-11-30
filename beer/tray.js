@@ -1,6 +1,6 @@
 // Beer pour: the beer previews for the shared Bar v3 tray (shared/signal-tray.js).
 // Each preview is a webp flipbook of the full glass turning; it plays under the pointer or in focus.
-// `bake.js` makes the frames from the toy itself.
+// A bake tool made the frames from the toy itself; it went with the Classic page.
 
 /**
  * A flipbook preview for one beer.
