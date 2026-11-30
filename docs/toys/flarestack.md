@@ -18,7 +18,7 @@
 
 An oil rig stands in the open sea, seen from near the water. A second rig stands far away for scale.
 The hand operates the close rig. The scene runs on the daytime clock.
-The build is at step 2 of `docs/plans/flarestack.md`: grey blocks, the sea, a plain sky.
+The build is at step 2 of `docs/plans/flarestack.md`: the sea, a plain sky, and a first pass of the rig geometry.
 The sea is Buoy Business's FFT ocean, run live (Tom, 2026-11-29: "this is maybe where a cross over ought to happen").
 
 ## Rules
@@ -97,9 +97,33 @@ Local copies of shared code: none.
 | `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |
 | `src/sea/fft.ts` | The live inverse FFT on the GPU |
 | `src/sea/foamfluid.ts` | The foam fluid: a flat 2D fluid (512 cells, 512 m round the close rig) that carries roller foam as dye; the method follows Fire and `cloudbottle/fluid.js`; 20 small passes per frame |
-| `src/scene/rig.ts` | One rig as blocks |
+| `src/scene/rig.ts` | One rig: `buildRig({ far })` returns `{ group, parts }` |
+| `src/scene/struts.ts` | Instanced tubes and boxes, a colour per instance; a seeded generator |
+| `src/scene/lattice.ts` | A lattice box boom and a square lattice tower |
 | `src/ui/bar.ts` | Bar spec |
 <!-- /gen:files -->
+
+## Rig
+
+A fixed jacket platform, in metres. The sea surface is y = 0. +x is the flare side; the camera looks at the +z face.
+The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has not judged it.
+
+| Part | Build |
+|---|---|
+| Jacket | Eight legs at 1 in 8, rings at 16, 6, -6 and -18 m, X braces; a walkway at the top |
+| Waterline | Conductor pipes, two risers, three caissons, a boat landing with stairs |
+| Decks | Three decks of 70 by 60 m at 20, 28 and 36 m: girders, joists, columns, bay braces, handrails |
+| Modules | Seeded boxes on the two lower decks; tanks, pipe runs, a pipe bridge, containers, two stair towers |
+| Quarters | Five white storeys, roof plant, a mast, four lifeboats on davits |
+| Helideck | An octagon 22 m across on a truss, with a net frame |
+| Derrick | A drill floor at 42 m; a lattice tower 56 m tall, 12 m to 3 m square; a crown block |
+| Flare boom | A lattice boom of 72 m, raked 36 degrees, with a pipe and a burner |
+| Cranes | Two pedestal cranes with lattice booms: one high, one low |
+
+- `parts`: `derrick` (a group), `flareTip` (a point at the burner), `cranes` (two groups that turn about y), `helideck` (a mesh), `floodlights` (33 empty named points).
+- Two materials, white; each instance carries its colour. `steel` is smooth; `paint` is matt. The helideck has its own.
+- Close rig: 2,990 instances, 11 draw calls. Far rig (`far: true`): 804 instances; struts are 1.6 times thicker, 0.55 m at least; no fine braces, no handrails.
+- No textures, lamps, flame or shadows yet. `disposeRigs()` frees the shared shapes and materials; no caller yet.
 
 ## Render pipeline
 

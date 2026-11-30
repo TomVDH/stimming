@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T07:13:10Z
+updated_at: 2026-11-30T07:17:27Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -48,3 +48,7 @@ Pass 4: the camera bobs on the rollers (0.7 of their height). Pass 5 (Tom: the s
 Pass 6 (Tom: 'the foam looks liek shit -- we want a complet overdo of the water shader'): the fragment shader is rewritten. Foam comes from the rollers (cap on the tallest crests of a group, broken along the crest; a trail behind; a milky green veil), plus small FFT whitecaps; one soft fbm pattern erodes it with a wide ramp.
 
 Pass 7 (Tom: foam from the fire and smoke fluid): `flarestack/src/sea/foamfluid.ts`, a 2D fluid near the rig. Breaking crests inject dye and push the flow; curl noise stirs it; a pressure solve keeps it swirling. Open: frame rate, vorticity confinement, the far sea keeps the plain trail.
+
+## Rig geometry, first pass (side session, 2026-11-30)
+
+Step 4 and the geometry of step 5 are built; Tom has not judged them. Files: flarestack/src/scene/rig.ts, struts.ts, lattice.ts. Close rig: 2,990 instances, 11 draw calls. Far rig: 804 instances. Details: docs/toys/flarestack.md, section Rig. Left out: textures, lamps, flame, shadows, part motion.
