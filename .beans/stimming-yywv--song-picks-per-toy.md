@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T17:00:56Z
+updated_at: 2026-11-30T18:24:44Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -31,3 +31,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom: "take off all songs except for the ones I suggested". The 142 new annex.json files are gone; Window seat and Train Ride are back as they were. Pop field and Tarp wrap keep Tom's own pairings. docs/toy-songs.md stays as a list.
 
 2026-11-30: Tom: "Just keep em empty". The 142 toys get an empty annex.json ({}), ready for content.
+
+2026-11-30: Tom's own picks: Car wash, Rebel Rouser (Duane Eddy); Oscilloscope, Taschenrechner (Kraftwerk, the original on Computerwelt); Star Chart, Noveria (Sam Hulick); Border Run, België (Het Goede Doel). Checked on Car wash and Star Chart: cover and Play show. The original Taschenrechner is not in Apple's US store, so Oscilloscope shows no cover or preview; its Apple link opens the German store.
