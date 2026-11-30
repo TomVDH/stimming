@@ -86,12 +86,12 @@ vec2 spill(vec2 p, vec4 w, float r) {
   float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
   float along = 0.75 + 0.25 * sin(k * 0.21 * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
   // Only the tallest waves of a group break.
-  float big = smoothstep(0.62, 0.95, grp * along) * smoothstep(14.0 * w.z, 7.0 * w.z, r) * sqrt(w.w);
+  float big = smoothstep(0.45, 0.85, grp * along) * smoothstep(14.0 * w.z, 7.0 * w.z, r) * sqrt(w.w);
   // A crest breaks in pieces along its length.
   big *= smoothstep(0.3, 0.6, vn(p * 0.015 + w.z));
   // t is 0 on the crest and grows behind it.
   float t = fract(-ph / 6.2832);
-  return big * vec2(smoothstep(0.96, 1.0, cos(ph + 0.2)), exp(-t * 5.0) * (1.0 - smoothstep(0.85, 1.0, t)));
+  return big * vec2(smoothstep(0.93, 1.0, cos(ph + 0.2)), exp(-t * 5.0) * (1.0 - smoothstep(0.85, 1.0, t)));
 }
 vec2 spillAll(vec2 p, float r) {
   return ${ROLLERS.map(w => `spill(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};

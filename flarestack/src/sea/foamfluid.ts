@@ -13,7 +13,7 @@ const JACOBI = 16;
 // Vorticity confinement: how hard the eddies are kept spinning.
 const EPS = 2;
 // Foam fades in this many seconds of sea time.
-const LIFE = 7;
+const LIFE = 10;
 
 const VS = /* glsl */`
 varying vec2 vUv;
@@ -94,7 +94,7 @@ void main() {
   vec4 s2 = texelFetch(uDye, clamp(i + ivec2(0, 1), ivec2(0), ivec2(TOP)), 0), s3 = texelFetch(uDye, clamp(i + ivec2(1, 1), ivec2(0), ivec2(TOP)), 0);
   d = clamp(d, min(min(s0, s1), min(s2, s3)), max(max(s0, s1), max(s2, s3)));
   // A crest breaks in uneven patches, so the foam starts broken.
-  float core = spillAll(p, 0.0).x * uBreak * (0.45 + 0.55 * vn(p * 0.11 + uTime * 0.15));
+  float core = spillAll(p, 0.0).x * uBreak * (0.6 + 0.4 * vn(p * 0.11 + uTime * 0.15));
   // New streak dye from moving noise; a breaking crest renews it fast.
   float src = vn(p * 0.35 + vec2(uTime * 0.11, uTime * 0.07)) * 0.6 + vn(p * 1.1 - uTime * 0.23) * 0.4;
   d.g = mix(d.g, src, clamp(uDt * (0.05 + 2.0 * core), 0.0, 1.0));
