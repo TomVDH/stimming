@@ -559,6 +559,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-29 | Tom replaces the diamond: "/ and a // for the main controls". The main controls become hairline keycaps; About becomes an `i` keycap, in the order i, ?, Settings, Sound. How to play flows into columns. The monogram keeps its size when pointed. Pilot: Pin art. Spec: `docs/plans/bar-v3.md`, The refined bar. | 2 |
 | 2026-11-29 | Tom: "Go for all toys -- 4 by 4". The refined bar reaches all 150 bar toys and becomes the bar itself. | 2 |
 | 2026-11-29 | Tom picks the way back: a notch cut into the stage's top edge, with ears ("keep wit ears"). The monogram leaves the toy page. New key order: Settings, Sound, i, ?. | 2 |
+| 2026-11-29 | Tom: "a project wide block for mobile screen devices on all toys -- saying that mobile optimizations are under way and are expected for Stimming 1.3". A phone (touch, short side under 600 px) gets a block from `initPage` in `shared/stim.js`; `?phone` shows it anywhere. | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.

@@ -180,6 +180,7 @@ function fitStage() {
  */
 /** @param {InitOptions} options */
 export function initPage({ id, silent = false, home = '../index.html', bar = null }) {
+  phoneBlock(home);
   const stage = bar && /** @type {HTMLElement | null} */ (document.querySelector('.stage'));
   const ui = stage ? buildBar(stage, bar, { id, home }) : null;
   const shell = document.querySelector('header[data-shell]');
@@ -671,6 +672,29 @@ export function keyWord(word, touch) {
   return w.toUpperCase();
 }
 const COARSE = matchMedia('(pointer: coarse)');
+
+/* ---------- phones: a block until the mobile pass (Tom, 2026-11-29) ---------- */
+// A phone is a touch screen whose short side is under 600 px. Tablets play.
+// ?phone shows the block on any screen, for a check.
+const isPhone = () => new URLSearchParams(location.search).has('phone')
+  || (COARSE.matches && Math.min(screen.width, screen.height) < 600);
+/** @param {string} home */
+function phoneBlock(home) {
+  if (!isPhone()) return;
+  const el = document.createElement('div');
+  el.className = 'stim-phone';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-labelledby', 'stim-phone-h');
+  el.innerHTML = '<div class="stim-phone-card">'
+    + '<h2 id="stim-phone-h">Not on phones yet</h2>'
+    + '<p>Mobile optimizations are under way. They are expected for Stimming 1.3.</p>'
+    + `<a href="${home}">‹ Back to Stimming</a></div>`;
+  document.body.append(el);
+  // The toy stays behind the block and takes no input.
+  for (const kid of document.body.children) if (kid !== el) /** @type {HTMLElement} */ (kid).inert = true;
+  document.documentElement.classList.add('stim-phone-on');
+}
 // A word that starts with a pointer verb stays on touch.
 // Every other word is a keyboard key.
 const POINTER_WORD = /^(right-drag|right-click|two-finger|long-press|double-click|double-tap|click|tap|drag|hold|release|scroll|pinch|press|swipe|circle|move)\b/i;
