@@ -630,54 +630,73 @@ const BIRDS = 7;
 const flock = { at: new THREE.Vector3(), yaw: 0, t: 0, birds: [], lines: null };
 const FEATHER = new THREE.Color(0.62, 0.64, 0.7);
 function buildFlock() {
-  const grey = new THREE.MeshStandardMaterial({ color: col(0.64, 0.015, 250), roughness: 0.85 });
-  const dark = new THREE.MeshStandardMaterial({ color: col(0.42, 0.03, 255), roughness: 0.8 });
-  const sheen = new THREE.MeshStandardMaterial({ color: col(0.55, 0.1, 165), roughness: 0.4, metalness: 0.35 });
-  const beakM = new THREE.MeshStandardMaterial({ color: col(0.76, 0.1, 60), roughness: 0.6 });
-  const bodyG = new THREE.SphereGeometry(0.05, 14, 10), headG = new THREE.SphereGeometry(0.027, 12, 8), neckG = new THREE.SphereGeometry(0.034, 12, 8);
-  const beakG = new THREE.ConeGeometry(0.009, 0.03, 8);
+  const mat = (L, C, h, o = {}) => new THREE.MeshStandardMaterial({ color: col(L, C, h), roughness: 0.8, ...o });
+  const grey = mat(0.66, 0.015, 250), dark = mat(0.36, 0.03, 255), pale = mat(0.86, 0.008, 250);
+  // The neck shines green, as on a street pigeon.
+  const sheen = mat(0.52, 0.11, 165, { roughness: 0.35, metalness: 0.4 });
+  const pink = mat(0.62, 0.13, 20), eyeM = mat(0.7, 0.17, 50, { roughness: 0.3 }), beakM = mat(0.3, 0.02, 60);
+  const oval = (rx, ry, rz, x = 0, y = 0, z = 0) => { const g = new THREE.SphereGeometry(0.5, 16, 10); g.scale(rx * 2, ry * 2, rz * 2); g.translate(x, y, z); return g; };
+  // The body: a plump teardrop, the chest forward (+z) and the rump thin.
+  const bodyG = new THREE.LatheGeometry([[0, -0.1], [0.02, -0.092], [0.04, -0.055], [0.053, -0.005], [0.052, 0.035], [0.04, 0.066], [0.022, 0.084], [0, 0.09]].map(([r, y]) => new THREE.Vector2(r, y)), 18);
+  bodyG.rotateX(Math.PI / 2);
+  const neckG = new THREE.CapsuleGeometry(0.025, 0.035, 4, 12);
+  neckG.rotateX(0.5);
+  const headG = new THREE.SphereGeometry(0.027, 14, 10), eyeG = new THREE.SphereGeometry(0.006, 8, 6);
+  const beakG = new THREE.ConeGeometry(0.008, 0.028, 8);
   beakG.rotateX(Math.PI / 2);
-  // A wing hinges at the shoulder: the geometry starts at x = 0.
-  // Each wing is a flat oval with a dark tip.
-  const wingG = new THREE.SphereGeometry(0.5, 14, 8);
-  wingG.scale(0.15, 0.01, 0.085);
-  wingG.translate(0.075, 0, 0);
-  const barG = new THREE.SphereGeometry(0.5, 12, 6);
-  barG.scale(0.07, 0.012, 0.06);
-  barG.translate(0.115, 0, -0.008);
-  const tailG = new THREE.BoxGeometry(0.05, 0.006, 0.08);
+  const cereG = new THREE.SphereGeometry(0.008, 8, 6);
+  const tailG = oval(0.03, 0.005, 0.055, 0, 0.004, -0.13), tailTipG = oval(0.03, 0.006, 0.02, 0, 0.004, -0.17);
+  // A wing in the air: a long oval from the shoulder, two dark bars, a dark tip.
+  const wingG = oval(0.085, 0.005, 0.045, 0.085), tipG = oval(0.035, 0.006, 0.032, 0.15, 0, -0.006);
+  const barG = oval(0.05, 0.006, 0.008, 0.075, 0, -0.012), bar2G = oval(0.045, 0.006, 0.007, 0.07, 0, -0.03);
+  // A folded wing: a shell along the flank, with the same two bars.
+  const foldG = oval(0.014, 0.036, 0.085, 0, 0, 0), foldBarG = oval(0.015, 0.03, 0.009, 0, -0.004, -0.02), foldBar2G = oval(0.015, 0.026, 0.008, 0, -0.006, -0.048);
+  const foldTipG = oval(0.012, 0.016, 0.03, 0, -0.006, -0.09);
+  const legG = new THREE.CylinderGeometry(0.0045, 0.0045, 0.04, 6), footG = oval(0.012, 0.003, 0.018, 0, -0.02, 0.008);
   for (let i = 0; i < BIRDS; i++) {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(bodyG, grey);
-    body.scale.set(0.82, 0.8, 1.5);
-    const neck = new THREE.Mesh(neckG, sheen);
-    neck.position.set(0, 0.03, 0.05);
-    const head = new THREE.Mesh(headG, dark);
-    head.position.set(0, 0.058, 0.07);
-    const beak = new THREE.Mesh(beakG, beakM);
-    beak.position.set(0, 0.054, 0.105);
-    const tail = new THREE.Mesh(tailG, dark);
-    tail.position.set(0, 0.006, -0.1);
+    const add = (geo, m, x = 0, y = 0, z = 0, to = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; to.add(mesh); return mesh; };
+    add(bodyG, grey);
+    // A pale rump under the tail.
+    add(oval(0.03, 0.02, 0.03), pale, 0, 0.012, -0.07);
+    add(neckG, sheen, 0, 0.05, 0.068);
+    add(headG, dark, 0, 0.088, 0.088);
+    add(beakG, beakM, 0, 0.082, 0.124);
+    add(cereG, pale, 0, 0.09, 0.112);
+    for (const sx of [-1, 1]) add(eyeG, eyeM, sx * 0.021, 0.094, 0.098);
+    add(tailG, grey); add(tailTipG, dark);
     const wings = [1, -1].map(side => {
       const w = new THREE.Group();
-      w.position.set(side * 0.03, 0.022, 0);
+      w.position.set(side * 0.032, 0.03, 0.005);
       w.scale.x = side;
-      w.add(new THREE.Mesh(wingG, grey), new THREE.Mesh(barG, dark));
+      add(wingG, grey, 0, 0, 0, w); add(tipG, dark, 0, 0, 0, w); add(barG, dark, 0, 0, 0, w); add(bar2G, dark, 0, 0, 0, w);
       g.add(w);
       return w;
     });
-    for (const m of [body, neck, head, beak, tail, ...wings.flatMap(w => w.children)]) m.castShadow = true;
-    g.add(body, neck, head, beak, tail);
+    const folds = [1, -1].map(side => {
+      const f = new THREE.Group();
+      f.position.set(side * 0.046, 0.012, -0.012);
+      add(foldG, grey, 0, 0, 0, f); add(foldBarG, dark, side * 0.002, 0, 0, f); add(foldBar2G, dark, side * 0.002, 0, 0, f); add(foldTipG, dark, 0, 0, 0, f);
+      g.add(f);
+      return f;
+    });
+    const legs = [1, -1].map(side => {
+      const l = new THREE.Group();
+      l.position.set(side * 0.02, -0.062, 0.0);
+      add(legG, pink, 0, 0, 0, l); add(footG, pink, 0, 0, 0, l);
+      g.add(l);
+      return l;
+    });
     g.scale.setScalar(1.35);
     g.visible = false;
     scene.add(g);
     const a = (i / BIRDS) * Math.PI * 2;
     flock.birds.push({
-      g, wings, ph: i * 2.4,
+      g, wings, folds, legs, ph: i * 2.4,
       // off: its place in the flying ring. perch: its place in the row at the crumbs. away: where it scatters to.
       off: new THREE.Vector3(Math.cos(a) * 0.34, 0.05 * Math.sin(i * 1.7), Math.sin(a) * 0.2),
       // The row stands on the counter, in front of the machine.
-      perch: new THREE.Vector3(-0.3 + i * 0.145, 0.062, 0.74 + (i % 2) * 0.08),
+      perch: new THREE.Vector3(-0.3 + i * 0.145, 0.112, 0.74 + (i % 2) * 0.08),
       away: new THREE.Vector3(Math.cos(a) * 0.8 + 0.3, 0.9 + 0.3 * Math.sin(i * 2.1), Math.sin(a) * 0.6 - 0.5).normalize(),
     });
   }
@@ -704,12 +723,16 @@ function poseFlock() {
     p.addScaledVector(b.away, gone * 5);
     // A bird in the air flaps; a bird in the row folds its wings.
     const air = row < 0.97 || S.scatter > 0;
-    // A folded wing lies back along the body.
-    const flap = air ? Math.sin(t * 24 + b.ph) * 0.95 - 0.1 : -0.55, fold = air ? 0 : 1.48;
-    b.wings[0].rotation.set(0, fold, flap); b.wings[1].rotation.set(0, -fold, -flap);
+    // In the air the open wings show; in the row the folded ones do, and the legs.
+    const flap = Math.sin(t * 24 + b.ph) * 0.95 - 0.1;
+    b.wings[0].rotation.z = flap; b.wings[1].rotation.z = -flap;
+    for (const w of b.wings) w.visible = air;
+    for (const f of b.folds) f.visible = !air;
+    for (const l of b.legs) l.visible = !air;
     // In the row every bird faces the bread and dips for crumbs, each in its own time.
     const yaw = S.scatter > 0 ? Math.atan2(b.away.x, b.away.z) : flock.yaw + (Math.PI - flock.yaw) * row;
-    const dip = S.peck && !air ? Math.max(0, Math.sin(t * 7.5 + b.ph * 3)) * 0.85 : air ? 0.15 : 0;
+    // A standing bird holds its chest up; a peck tips it right over.
+    const dip = S.peck && !air ? -0.2 + Math.max(0, Math.sin(t * 7.5 + b.ph * 3)) * 0.95 : air ? 0.15 : -0.2;
     b.g.rotation.set(dip, yaw + (air ? Math.sin(t * 1.9 + b.ph) * 0.2 : 0), 0, 'YXZ');
     // Its string runs from its belly to a point along the loaf's top.
     const g = loaf.group, a = g.rotation.z, x = (i / (BIRDS - 1) - 0.5) * 0.5;

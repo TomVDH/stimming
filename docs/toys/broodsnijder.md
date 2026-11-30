@@ -211,7 +211,7 @@ Tom, 2026-11-30: "All fine, pigeons". Built; Tom judges it. No card, no grade: p
 | Finish: pecking | `peck` | 2.8 s | They peck at the crumbs, each in its own time. |
 | Finish: the clunk | `peck`, `fan` | 1.6 s | The frame jolts; they are gone, and the feathers are not. |
 
-A pigeon is made of plain shapes (`buildFlock()`): a grey body, a green neck, a dark head, two oval wings with dark tips. `poseFlock()` sets every bird from `S.flock`, `S.flockK` (ring to row), `S.peck`, `S.scatter` and `S.strings`. The row stands on the counter because the chute has no free deck in front of the slices.
+A pigeon is made of plain shapes (`buildFlock()`): a teardrop grey body with a pale rump, a green neck, a dark head with orange eyes and a white cere, a dark-tipped tail, and pink legs. It has two sets of wings: open ones with two dark bars for the air, and folded shells along the flanks for the row (Tom, 2026-11-30: "Refine pigeons"). A standing bird holds its chest up; a peck tips it over. `poseFlock()` sets every bird from `S.flock`, `S.flockK` (ring to row), `S.peck`, `S.scatter` and `S.strings`. The row stands on the counter because the chute has no free deck in front of the slices.
 
 ### The ring special
 
