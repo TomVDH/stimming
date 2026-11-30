@@ -249,6 +249,10 @@ export function createFire({
     // Jet hover: where coreSoot forms, in metres down the jet: start, end.
     sootWin: uniform(new THREE.Vector2(1, 3)),
     occFloor: uniform(0.0),
+    // Jet hover: fine noise erodes the darkening smoke; 0 leaves it plain.
+    occDetail: uniform(0.0),
+    // Jet hover: where coreSoot forms across the jet, in nozzle radii: full, gone.
+    sootR: uniform(new THREE.Vector2(1.2, 2.6)),
   };
 
   /* ---------- storage 3D textures ---------- */
@@ -542,9 +546,9 @@ export function createFire({
       density.addAssign(u.sideSoot.mul(side).mul(wisp).mul(smoothstep(0.0, 1.0, K.y)).mul(u.dt));
       // Jet hover: soot forms low in the jet, as it rushes down: none near the nozzle.
       // sootWin holds where it starts and ends, in metres down the jet.
-      // It forms out to about 2.5 nozzle radii: wider than the cone.
+      // sootR holds how far out it forms, in nozzle radii.
       const rIn = w.sub(A.mul(sRaw.max(0.0))).length();
-      const inJet = smoothstep(u.sootWin.x, u.sootWin.x.add(0.6), sRaw).mul(float(1.0).sub(smoothstep(u.sootWin.y.sub(0.5), u.sootWin.y.add(0.5), sRaw))).mul(float(1.0).sub(smoothstep(K.w.mul(1.2), K.w.mul(2.6).add(sRaw.mul(0.1)), rIn)));
+      const inJet = smoothstep(u.sootWin.x, u.sootWin.x.add(0.6), sRaw).mul(float(1.0).sub(smoothstep(u.sootWin.y.sub(0.5), u.sootWin.y.add(0.5), sRaw))).mul(float(1.0).sub(smoothstep(K.w.mul(u.sootR.x), K.w.mul(u.sootR.y).add(sRaw.mul(0.1)), rIn)));
       density.addAssign(u.coreSoot.mul(inJet).mul(wisp.mul(0.7).add(0.3)).mul(smoothstep(0.0, 1.0, K.y)).mul(u.dt));
       const land = P.add(A.mul(L));
       // A jet that ends in free air neither smokes nor steams the floor.
@@ -767,7 +771,12 @@ export function createFire({
       // Thin haze in the box does not count; only real billows dim the scene.
       const smoke = dye.r.mul(smoothstep(u.occMin, u.occMin.mul(3.8).add(0.25), dye.r)).mul(u.occGain).mul(smoothstep(0.0, 0.22, min(edge.x, min(float(1).sub(uvw.y), edge.z))))
         // Jet hover: with occFloor, smoke low in the box stops darkening, so no floor edge shows.
-        .mul(mix(float(1.0), smoothstep(0.01, 0.05, uvw.y), u.occFloor));
+        .mul(mix(float(1.0), smoothstep(0.01, 0.05, uvw.y), u.occFloor))
+        // Two fine octaves run down with the flow and cut wisps into it.
+        .mul(mix(float(1.0), smoothstep(0.3, 0.75,
+          mx_noise_float(positionRay.mul(vec3(5.0, 2.2, 5.0)).add(vec3(0.0, u.time.mul(3.0), 0.0))).mul(0.6)
+            .add(mx_noise_float(positionRay.mul(vec3(13.0, 6.0, 13.0)).add(vec3(3.1, u.time.mul(5.0), 1.7))).mul(0.4))
+            .mul(0.5).add(0.5)).mul(2.0), u.occDetail));
       return vec3(T.mul(cellNoise).mul(u.heatGain), T.mul(u.heatGain), smoke).mul(seen(positionRay));
     });
     const heatMesh = new THREE.Mesh(new THREE.BoxGeometry(SX, SY, SZ), heatMaterial);

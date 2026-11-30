@@ -17,7 +17,7 @@ import { devPanel } from './devpanel.js';
 /* ---------- controls ---------- */
 const tune = { thr: 0.5, motion: 'fast', len: 5, r0: 0.4, spread: 0.04, feather: 0.5, bright: 1, dia: 1, turb: 1, speed: 1, board: 'lines',
   bend: 1, fluteW: 3.5, flute: 1, flicker: 1, showHeat: false,
-  soot: true, res: 'med', sAmount: 1, sDark: 1, sLife: 1, sSpeed: 1, sLit: 1, sTaper: 1 };
+  soot: true, res: 'high', sAmount: 1, sDark: 1, sLife: 1, sSpeed: 1, sLit: 1, sTaper: 1 };
 // Motion presets: noise size (per metre), speed and strength.
 const MOTIONS = { fast: [3.5, 2.0, 1.0], slow: [1.0, 0.45, 1.3], steady: [1.5, 0.3, 0.2] };
 const slider = (id, group, label, min, max, step) => ({
@@ -42,7 +42,7 @@ const ROWS = [
   slider('flicker', 'Heat', 'Flicker', 0, 3, 0.05),
   { type: 'toggle', id: 'showHeat', group: 'Heat', label: 'Show heat', value: false, onToggle: v => { tune.showHeat = v; apply(); } },
   { type: 'toggle', id: 'soot', group: 'Soot', label: 'Soot', value: true, onToggle: v => { tune.soot = v; apply(); } },
-  { type: 'choice', id: 'res', group: 'Soot', label: 'Resolution', value: 'med', options: [
+  { type: 'choice', id: 'res', group: 'Soot', label: 'Resolution', value: 'high', options: [
     { value: 'low', label: 'Low' }, { value: 'med', label: 'Medium' }, { value: 'high', label: 'High' },
   ], onPick: async v => { tune.res = v; await buildSoot(v); apply(); } },
   slider('sAmount', 'Soot', 'Amount', 0, 3, 0.05),
@@ -259,6 +259,8 @@ async function buildSoot(level) {
   // The soot darkens what lies behind it, as Fire's shadow pass does.
   // Only the faintest haze does not darken.
   gu.occMin.value = 0.06; gu.occFloor.value = 1;
+  // Fine wisps in the soot; it forms close round the cone.
+  gu.occDetail.value = 1; gu.sootR.value.set(0.5, 1.3);
   // Only the main jet drives the gas; the other two slots stay off.
   for (let j = 1; j < 3; j++) { gu.jetP[j].value.set(0, -100, 0); gu.jetK[j].value.set(0, 0, 0, 0.4); }
   vol = gas.volume({ steps, lift: 0 });
@@ -278,14 +280,15 @@ function stepSoot(dt) {
   // The nozzle drives the jet through most of the flame; momentum carries it on.
   gu.jetP[0].value.copy(n);
   gu.jetA[0].value.set(0, -1, 0, Math.min(L * 0.8, n.y));
-  // Soot forms in the lower half of the flame and just past it.
-  gu.sootWin.value.set(L * 0.5, L * 1.2);
+  // Soot forms from just under the nozzle to the tail of the flame.
+  gu.sootWin.value.set(L * 0.04, L * 0.95);
   gu.jetK[0].value.set(16 * (0.35 + 0.75 * thr), 6 + 26 * thr, 0, U.r0.value);
   gu.sourcePosition.value.copy(n);
   gu.emitMatrix.value.copy(emitM.makeTranslation(n.x, n.y, n.z));
   gu.lightPos.value.set(n.x, n.y - L * 0.5, n.z + 0.5);
   sootLamp.position.copy(gu.lightPos.value);
-  sootLamp.intensity = 3 + 12 * thr;
+  // A low lamp: the fine soot shows no hot spot beside it.
+  sootLamp.intensity = 1 + 4 * thr;
   // The gas steps on a fixed clock, two steps a frame at most.
   // It runs at real time, so the soot rushes with the jet.
   gasAcc = Math.min(gasAcc + dt * U.sSpeed.value, 2 * GAS_DT);
@@ -373,26 +376,27 @@ const bentUV = Fn(() => {
   return screenUV.add(off.div(U.res));
 })();
 const vp = pass(volScene, camera);
-vp.setResolutionScale(0.5);
-const volCol = gaussianBlur(vp, 1.0, 3).getTextureNode().sample(bentUV).rgb.mul(0.6).mul(U.sLit).mul(U.soot);
-// Five taps soften the volume's dither in the smoke sum.
+vp.setResolutionScale(0.75);
+const volCol = gaussianBlur(vp, 0.5, 2).getTextureNode().sample(bentUV).rgb.mul(0.6).mul(U.sLit).mul(U.soot);
+// Five close taps soften the volume's dither and keep the wisps.
 const smoke = Fn(() => {
-  const d = vec2(2.5).div(U.res);
+  const d = vec2(1.2).div(U.res);
   return heat.sample(screenUV).b.mul(0.4)
     .add(heat.sample(screenUV.add(vec2(d.x, 0))).b.mul(0.15)).add(heat.sample(screenUV.sub(vec2(d.x, 0))).b.mul(0.15))
     .add(heat.sample(screenUV.add(vec2(0, d.y))).b.mul(0.15)).add(heat.sample(screenUV.sub(vec2(0, d.y))).b.mul(0.15));
 })();
-// A moving noise masks the soot into patches that run down with the flow.
+// Jet coordinates on the screen, in metres: across the axis, down from the nozzle.
+const jx = screenUV.x.sub(U.axis.x).div(U.axis.z);
+const js = screenUV.y.sub(U.axis.y).div(U.axis.w);
+// A fine noise rides down the jet and masks the soot into wisps.
 // The darkening covers the bright cone too, so soot sits over the flame.
-const mask = smoothstep(0.25, 0.7, mx_noise_float(vec3(screenUV.x.mul(U.res.x.div(U.res.y)).mul(9.0), screenUV.y.mul(7.0).add(U.flowT.mul(0.06)), U.time.mul(0.25))).mul(0.5).add(0.5));
-// One taper joins the layers: the soot grows out of the flame's own width.
-// It fades in down the lower flame and opens below the tail.
+const mask = smoothstep(0.3, 0.7, mx_noise_float(vec3(jx.mul(3.0), js.mul(1.3).sub(U.flowT.mul(0.5)), U.time.mul(0.3))).mul(0.5).add(0.5));
+// One taper joins the layers: the soot hugs the cone from the nozzle down.
+// It opens a little past the tail, then thins out.
 const taper = Fn(() => {
-  const xm = screenUV.x.sub(U.axis.x).div(U.axis.z).abs();
-  const sm = screenUV.y.sub(U.axis.y).div(U.axis.w);
-  const W = U.r0.add(sm.max(0.0).mul(U.spread)).mul(1.6).add(sm.sub(U.len.mul(0.4)).max(0.0).mul(0.8));
-  const along = smoothstep(U.len.mul(0.3), U.len.mul(0.95), sm);
-  const across = float(1.0).sub(smoothstep(W.mul(0.35), W, xm));
+  const W = U.r0.add(js.max(0.0).mul(U.spread)).mul(1.7).add(js.sub(U.len.mul(0.5)).max(0.0).mul(0.3));
+  const along = smoothstep(U.len.mul(0.02), U.len.mul(0.3), js).mul(float(1.0).sub(smoothstep(U.len.mul(1.0), U.len.mul(1.4), js)));
+  const across = float(1.0).sub(smoothstep(W.mul(0.4), W, jx.abs()));
   return mix(float(1.0), along.mul(across), U.sTaper);
 })();
 const behind = exp(smoke.mul(0.6).mul(U.soot).mul(taper).mul(mask.mul(2.2).add(0.3)).negate());
