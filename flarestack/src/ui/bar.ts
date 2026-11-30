@@ -14,6 +14,7 @@ import { flameDev } from '../scene/flame.ts';
 import { PRECIP, precipDev, setPrecip } from '../scene/precip.ts';
 import type { FallKey } from '../scene/precip.ts';
 import { grainU } from '../post/grain.ts';
+import { blast, resetBlast, triggerBlast } from '../scene/blast.ts';
 
 const LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', golden: 'Golden', dusk: 'Dusk', blue: 'Blue', night: 'Night' };
 const pick = (v: string) => { setHour(v as HourKey); save('hour', v); wake(); };
@@ -54,7 +55,11 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     options: (['now', ...Object.keys(HOURS)] as HourKey[]).map(value => ({ value, label: LABEL[value] })),
     onPick: pick,
   },
-  actions: [{ verb: 'cut', label: 'Cut', key: 'C', onPress: nextCut }],
+  actions: [
+    { verb: 'cut', label: 'Cut', key: 'C', onPress: nextCut },
+    // The first press blows the far rig up; the next one puts it back.
+    { verb: 'blow', label: 'Blow', key: 'B', onPress: () => { if (blast.t < 0) triggerBlast(); else resetBlast(); wake(); } },
+  ],
   slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); rainAt(v); wake(); } },
   settings: [{
     id: 'cut', label: 'Camera cut', type: 'choice' as const, display: 'stepper' as const, value: CUTS[0].id, persist: true,

@@ -41,7 +41,7 @@ Bar: v2.
 | Slot | Holds |
 |---|---|
 | Top left (choice) | Hour: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night |
-| Bottom left (actions) | Cut (key C): steps to the next camera cut |
+| Bottom left (actions) | Cut (key C): steps to the next camera cut. Blow (key B): blows the far rig up; a second press puts it back |
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
 | Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Quality, Reset |
@@ -92,6 +92,7 @@ Local copies of shared code: none.
 | `src/state.ts` | Frame loop state |
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
+| `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on a baked 3D Worley noise (recipe after Railgun's blast), a fire that cools over a minute, a flash; it also gives the blast's light and the rig's sink |
 | `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
 | `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 32 steps at half size in its own target; three light steps toward the key; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |

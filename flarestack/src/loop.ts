@@ -5,6 +5,7 @@ import { held, qs, renderer } from './setup.ts';
 import { applyDay, camera, clock, scene } from './scene/world.ts';
 import { runSea, stepSea } from './sea/sea.ts';
 import { renderClouds } from './scene/sky.ts';
+import { bakeBlast, blast, stepBlast } from './scene/blast.ts';
 import { drift } from './view.ts';
 
 // QA can shorten the sleep with ?sleep=<ms>.
@@ -15,7 +16,7 @@ export function setFps(v: number) { frame = 1000 / v; }
 let lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
 
 export function draw() {
-  try { applyDay(); runSea(renderer); renderClouds(renderer, camera); } finally { renderer.render(scene, camera); }
+  try { if (blast.t >= 0) bakeBlast(renderer); applyDay(); runSea(renderer); renderClouds(renderer, camera); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;
@@ -23,6 +24,8 @@ function loop(now: number) {
   const dt = Math.min(0.05, (now - (state.lastT || now)) / 1000);
   state.lastT = now;
   // Ambient motion eases out over 2 s once idle; reduced motion keeps it off.
+  // The blast is an event: the loop stays awake for its two and a half minutes.
+  if (blast.t >= 0 && blast.t < 150) lastInput = now;
   const awake = !reduced() && now - lastInput < SLEEP;
   pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
   // An hour change in flight keeps the loop awake.
@@ -33,6 +36,7 @@ function loop(now: number) {
     clock.step(step);
     drift(step, pace);
     stepSea(step * pace);
+    stepBlast(step);
     draw();
     lastDraw = now;
   }

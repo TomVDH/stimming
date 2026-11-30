@@ -8,6 +8,7 @@ import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
 import { TUNE } from '../tune.ts';
+import { ballHeight, blast, blastLight, blastMesh, blastU, sink } from './blast.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);
@@ -30,7 +31,7 @@ setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea, sky, grain);
+scene.add(sea, sky, blastMesh, grain);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
@@ -41,6 +42,7 @@ const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
 scene.add(key, key.target, fill);
 const back = new Color();
 const GREY = new Vector3();
+const WARM = new Color(1, 0.5, 0.18);
 scene.background = back;
 // The fog carries the horizon colour, so the far rig sits in the air.
 // The fog ends past the farthest rig, so that rig never vanishes.
@@ -106,6 +108,24 @@ export function applyDay() {
     skyU.uSFlamePos.value[i].copy(f.pos);
     skyU.uSFlameCol.value[i].set(f.color.r, f.color.g, f.color.b).multiplyScalar(FLAME_GLOW * f.level);
   });
+  // The blast: the far rig lists and sinks, and the fireball takes its light slot.
+  const bt = blast.t, gone = sink(bt), far = farRig.group;
+  far.position.y = -130 * gone;
+  far.rotation.z = 0.35 * gone;
+  far.rotation.x = 0.12 * gone;
+  blastMesh.visible = bt >= 0;
+  if (bt >= 0) {
+    blastU.uBT.value = bt;
+    blastU.uBAt.value.set(far.position.x, 0, far.position.z);
+    blastU.uBHaze.value.copy(hor);
+    blastU.uBFog.value = Math.min(1, far.position.length() / fog.far);
+    blastU.uBCover.value = cover;
+    skyU.uSFlamePos.value[1].set(far.position.x, Math.min(800, ballHeight(bt)), far.position.z);
+    skyU.uSFlameCol.value[1].set(1, 0.45, 0.12).multiplyScalar(FLAME_GLOW * 6 * blastLight(bt));
+    // The fire warms the fill light on both rigs.
+    fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));
+    fill.intensity = 1.2 + Math.min(1.5, blastLight(bt) * 0.08);
+  }
   // The rig lamps stay off by day and come on through dusk.
   lampLevel(photocell(d.lamps, 0.35, 0.3));
 }
