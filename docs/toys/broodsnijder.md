@@ -111,6 +111,25 @@ Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with 
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
 - A special overrides the bread's `finish`, `flyIn`, `stare`, `cards` and `move` for that one loaf. The bread keeps its own nature: the rye still jams, the lava loaf still burns.
 
+### The ten specials
+
+Tom, 2026-11-30: "let's do the specials with full honours always -- let's come up with a total of 10 specials -- incl. these two".
+Full honours: each special has its own arrival, its own lens and grade, its own card style and words, and its own finish. No special borrows another's.
+The list is a proposal until Tom strikes or swaps entries.
+
+| # | Special | Arrival | Look and card | Finish | State |
+|---|---|---|---|---|---|
+| 1 | Anime | Fly-in through coloured speed lines, launch, twinkle, fisheye trail | Japanese stencil on a red slab; hard photocopy freeze | One slash, seams light, slices slip | Built |
+| 2 | Orbit | Stars, hull flyby, docking | Mission readout, thin capitals | The slices float, then drop | Built |
+| 3 | Western | A long wait across the counter; a crumb rolls past like a tumbleweed | Sepia, extreme close-ups, wood-type poster card | The draw: one frame, then the slices fall one by one | Proposed |
+| 4 | Heist | The loaf comes down on a wire, inches over the cradle | Blueprint lines over the machine, a stopwatch, split screens | Timed to the second; the bag is the getaway | Proposed |
+| 5 | Monster | The loaf rises over a low horizon, huge, searchlights on it | Low angle, shaky camera, old film scratches, subtitle card | The machine is the weapon; the slices crash like buildings | Proposed |
+| 6 | Wildlife film | A long lens finds the loaf at rest; nothing is rushed | Soft telephoto, a species caption in small serif | Extreme slow motion; every crumb in the air | Proposed |
+| 7 | Slasher | The lights fail; the lever's shadow climbs the wall | Black and white with one red thing, video tracking lines | Seen in shadow only; the slices found after | Proposed |
+| 8 | Noir | Rain on glass, blind shadows across the cabinet | Hard top light, flour as smoke, typewriter caption | One clean cut in silhouette | Proposed |
+| 9 | Silent film | An iris opens on the loaf | Flicker at 16 pictures a second, an ornate intertitle | Sped-up slapstick cut; the iris closes | Proposed |
+| 10 | Sports replay | Live, then "replay" | Three angles in slow motion, circles and arrows drawn on, a score bug | The final count on the board | Proposed |
+
 ### The orbit special
 
 Slow and grand, against the anime special's speed. Tom, 2026-11-30: "A second special".
@@ -120,7 +139,7 @@ Slow and grand, against the anime special's speed. Tom, 2026-11-30: "A second sp
 | `sp1` | 2.4 s | The loaf drifts and turns among the stars; the camera eases in |
 | `sp2` | 2.0 s | The flyby: the crust slides past the lens, close, like a hull |
 | `dock` | 3.4 s | The machine waits alone among the stars. The camera rides behind the loaf as it comes in on a straight line and squares itself to the cradle. |
-| Card | 1.6 s | Freeze: ドッキング完了, "Docking complete" |
+| Card | 1.8 s | Freeze, with the picture's own colour: a mission readout, "Docking complete", thin capitals between two rules that type on from the left. No Japanese: each special gets its own card style (Tom: "let's do the specials with full honours always"). |
 | Drift finish | about 9 s | A long look at the whole loaf. The weight goes: the slices lift, spread and turn, each its own way, seen close and then from above. The weight comes back: they drop at once and land open, with a jolt and crumbs. |
 
 The stars are a second map on the backdrop plane; they creep, where the streaks rush.

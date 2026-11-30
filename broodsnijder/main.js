@@ -278,10 +278,13 @@ function shapeBag() { bagKit.shape(S.pinch); }
 // The two cards, in Japanese with the English under it (Tom, 2026-11-29).
 // パン設置: bread placed. パン切断: bread sliced.
 const CARD_PLACED = ['パン設置', 'Bread placed'], CARD_SLICED = ['パン切断', 'Bread sliced'];
-// ドッキング完了: docking complete.
-const CARD_DOCKED = ['ドッキング完了', 'Docking complete'];
+// The orbit card is a mission readout, in the orbit special's own style: no Japanese (Tom, 2026-11-30).
+const CARD_DOCKED = ['Docking complete', 'Soft capture · Cradle 01 · T+ 00:07.8'];
 // A card slams in over a frozen, hard-graded picture.
-function showCard([name, line]) {
+// style: '' for the stencil card, 'hud' for the mission readout.
+function showCard([name, line], style = '') {
+  cardEl.dataset.style = style;
+  cardEl.querySelector('b').lang = style ? 'en' : 'ja';
   cardEl.querySelector('b').textContent = name;
   cardEl.querySelector('i').textContent = line;
   cardEl.classList.remove('on');
@@ -291,9 +294,10 @@ function showCard([name, line]) {
 }
 function hideCard() { if (cardEl) cardEl.classList.remove('on'); }
 // The freeze: the grade snaps on, the card shows, nothing in the scene moves.
-async function freezeCard(words, sec, ep) {
-  S.freeze = true; S.mono = 1;
-  showCard(words);
+// mono: 1 for the hard black-and-white grade, 0 to keep the picture as it is.
+async function freezeCard(words, sec, ep, style = '', mono = 1) {
+  S.freeze = true; S.mono = mono;
+  showCard(words, style);
   await tween(sec, () => {});
   if (ep !== epoch) return false;
   hideCard();
@@ -1216,7 +1220,7 @@ async function orbitIn() {
   S.jolt = 0.25;
   await tween(0.35, () => {});
   if (ep !== epoch) return;
-  if (!(await freezeCard(CARD_DOCKED, 1.6, ep))) return;
+  if (!(await freezeCard(CARD_DOCKED, 1.8, ep, 'hud', 0))) return;
   // The counter comes back with the wide shot.
   setVoid(false);
   S.take = ''; S.dock = 0;

@@ -79,6 +79,18 @@
 }
 /* The slab frays with the text. */
 .cutcard .slab { filter: url(#cut-spray); }
+/* The mission readout: the orbit special's card. Thin capitals between two rules; no slab, no stencil, no tilt. */
+.cutcard[data-style="hud"] { left: 7%; bottom: calc(var(--box, 0px) + 9%); transform: none; color: oklch(0.93 0.03 230); text-shadow: none; }
+.cutcard[data-style="hud"].on { animation: cutcard-hud 0.34s steps(8, jump-none) both; }
+.cutcard[data-style="hud"] .slab { display: none; }
+.cutcard[data-style="hud"] b {
+  font: 500 clamp(18px, 3.6vw, 44px)/1.1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.34em; text-transform: uppercase;
+  -webkit-mask-image: none; mask-image: none; filter: none;
+  padding: 0.5em 0 0.45em; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor;
+}
+.cutcard[data-style="hud"] i { font: 500 clamp(10px, 1.4vw, 15px)/1.2 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.24em; text-shadow: none; opacity: 0.8; }
+/* The readout types on from the left. */
+@keyframes cutcard-hud { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes cutcard-slam {
   0% { transform: rotate(-4deg) scale(2.4); opacity: 0; animation-timing-function: steps(4, jump-none); }
   67% { transform: rotate(-4deg) scale(0.93); opacity: 1; animation-timing-function: steps(2, jump-none); }
