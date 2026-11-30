@@ -13,6 +13,8 @@ export type View = {
   resize(): void;
   frame(dt: number): void;
   onFrame(fn: (dt: number) => void): void;
+  setGate(fn: () => boolean): void;
+  onShow(fn: (on: boolean) => void): void;
   start(): Promise<void>;
 };
 
@@ -29,6 +31,8 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   const D = detail({ maxDpr: 2, budget: 2.2e6, onChange: () => view.resize() });
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
   const fns: ((dt: number) => void)[] = [];
+  const shows: ((on: boolean) => void)[] = [];
+  let gate = () => true;
   let fit: Fit = fitCamera(1, 1);
 
   const place = () => {
@@ -63,13 +67,19 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
       renderer.render(scene, camera);
     },
     onFrame(fn) { fns.push(fn); },
+    // gate: true while the pot is busy, for 60 fps; else the simmer runs at 30.
+    setGate(fn) { gate = fn; },
+    onShow(fn) { shows.push(fn); },
     // Shaders compile before the first frame; the loop runs only while the stage shows.
     async start() {
       view.resize();
       await renderer.compileAsync(scene, camera);
       let last = 0;
+      // A pot at work draws at up to 60 fps; the simmer draws at 30.
+      // A 2 ms slack absorbs timestamp jitter, so no frame is skipped.
       const loop = (t: number) => {
-        const dt = last ? Math.min((t - last) / 1000, 0.1) : 1 / 60;
+        if (last && t - last < (gate() ? 1000 / 60 - 2 : 1000 / 30 - 2)) return;
+        const dt = last ? Math.min((t - last) / 1000, 0.05) : 1 / 60;
         last = t;
         view.frame(dt);
       };
@@ -83,6 +93,7 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
         if (!on && ticking) clock.stop();
         ticking = on;
         renderer.setAnimationLoop(on ? loop : null);
+        for (const fn of shows) fn(on);
       });
     },
   };

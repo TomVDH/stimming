@@ -40,6 +40,8 @@ export type World = {
   spinAt(x: number, z: number): number;
   omega: number; heat: number; draining: boolean; reduced: boolean;
   emit(e: Emit): void; imps: Imp[];
+  // A droplet at a world point; optional.
+  drop?(x: number, y: number, z: number, vx: number, vy: number, vz: number, r: number): void;
 };
 // A kind's own behaviour, run each step: today's ACT table.
 export type Act = (b: Body, dt: number, w: World, all: Bodies) => void;
@@ -150,10 +152,22 @@ export function createBodies(acts: Record<string, Act> = {}) {
         }
         // A hopping or lifted thing takes its own step, not the float.
         if (b.hop || b.lev) { acts.__step?.(b, dt, w, api); continue; }
-        // It rides the flow, with a lag.
-        const [ux, uz] = w.flow(b.x, b.z), k = 1 - Math.exp(-dt / K.lag);
-        b.vx += (ux - b.vx) * k;
-        b.vz += (uz - b.vz) * k;
+        // A held thing follows the hand, lifted a little; otherwise it rides the flow.
+        const held = b.held as { tx: number; tz: number } | null | undefined;
+        if (held) {
+          const kh = 1 - Math.exp(-dt * 10);
+          b.vx += ((held.tx - b.x) * 9 - b.vx) * kh;
+          b.vz += ((held.tz - b.z) * 9 - b.vz) * kh;
+          b.pitchV += b.vx * 2.5 * dt * 10; b.rollV -= b.vz * 2.5 * dt * 10;
+          // It drips and leaves a small wake.
+          if (Math.random() < dt * 6 && !w.reduced) w.drop?.(b.x * rs, b.y - 0.02, b.z * rs, b.vx * 0.3, -0.2, b.vz * 0.3, rand(0.01, 0.016));
+          if (Math.hypot(b.vx, b.vz) > 0.15 && Math.random() < dt * 20) w.imps.push([b.x, b.z, 0.05, -0.006]);
+        } else {
+          const [ux, uz] = w.flow(b.x, b.z), k = 1 - Math.exp(-dt / K.lag);
+          b.vx += (ux - b.vx) * k;
+          b.vz += (uz - b.vz) * k;
+        }
+        b.liftH = ((b.liftH as number) || 0) + ((held ? 0.07 : 0) - ((b.liftH as number) || 0)) * (1 - Math.exp(-dt * (held ? 6 : 9)));
         if (!b.gone) acts[b.kind]?.(b, dt, w, api);
         // Floating things are lighter than soup, so a spinning pot draws them in.
         const rr = Math.hypot(b.x, b.z);

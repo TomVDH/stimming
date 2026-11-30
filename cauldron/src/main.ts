@@ -7,6 +7,11 @@ import { createThingViews } from './scene/things.ts';
 import { createPaddle } from './scene/paddle.ts';
 import { createSound } from './ui/sound.ts';
 import { createActs } from './sim/acts.ts';
+import { createPours, LIQ } from './sim/pour.ts';
+import { makeBody, type Body } from './sim/bodies.ts';
+import { KIND } from './things/kinds.ts';
+import { lab as labOf } from './sim/tint.ts';
+import { Color, LinearSRGBColorSpace } from 'three/webgpu';
 import { createFx } from './scene/fx.ts';
 import { soupR } from './scene/stage.ts';
 import { createView } from './view.ts';
@@ -55,20 +60,24 @@ try {
 
   // The soup each frame: the hand stirs, the flow moves, the colour and the waves follow.
   const imps: Imp[] = [];
-  let level = 0, time = 0, spin = 0, relaxT = 0;
+  let level = 0, time = 0, spin = 0, relaxT = 0, splashAt = -9;
+  const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
   // Pot-wide state the odd things change: the moons' tilt, the hole's dip, the clock's pace, the frost.
   const odd = { tide: [0, 0] as [number, number], hole: [0, 0, 0, 1] as [number, number, number, number], pace: 1, frost: null as unknown };
   const fx = createFx(view.scene);
+  const pours = createPours();
   let sound: ReturnType<typeof createSound> | null = null;
   let input: ReturnType<typeof createInput> | null = null;
+  const wake = () => { splashAt = time; };
+  const dropCol = (lch: [number, number, number] | null | undefined) => (lch ? new Color().setRGB(...labLin(labOf(lch)), LinearSRGBColorSpace) : null);
   const acts = createActs({
     sound: (name, ...args) => (sound as unknown as Record<string, (...a: unknown[]) => void> | null)?.[name]?.(...args),
-    flash: (x, y, z, w, col, dur, reach) => fx.flash(x, y, z, w, col, dur, reach),
-    bolt: (x, z) => { const rs = soupR(level); fx.flash(x * rs, level + 0.3, z * rs, 2, [0.6, 0.8, 1.4], 0.25, 1.2); imps.push([x, z, 0.1, -0.01]); },
-    drop: (x, y, z, vx, vy, vz, r) => fx.drop(x, y, z, vx, vy, vz, r),
+    flash: (x, y, z, w, col, dur, reach) => { fx.flash(x, y, z, w, col, dur, reach); wake(); },
+    bolt: (x, z) => { const rs = soupR(level); fx.flash(x * rs, level + 0.3, z * rs, 2, [0.6, 0.8, 1.4], 0.25, 1.2); imps.push([x, z, 0.1, -0.01]); wake(); },
+    drop: (x, y, z, vx, vy, vz, r, col) => fx.drop(x, y, z, vx, vy, vz, r, col ? new Color().setRGB(col[0], col[1], col[2], LinearSRGBColorSpace) : null),
     puff: () => {},
-    wake: () => {},
-    setFire: v => { H.heat = v; },
+    wake,
+    setFire: v => { H.heat = v; ui?.slider?.set?.(v); },
     getFire: () => H.heat,
     timeScale: k => { odd.pace = k; },
     tide: (x, z) => { odd.tide = [x, z]; },
@@ -80,59 +89,115 @@ try {
     grid: () => ({ u: fluid.fu, v: fluid.fv, mask: fluid.mask }),
   });
   const bodies = createBodies(acts), views = createThingViews(view.scene);
-  // The surface under a world point: the level, the moons' tilt, the hole's dip.
+  // The surface under a world point, as surfY in index.html: the level, the stir's dip and funnel,
+  // the moons' tilt and the hole's dip. The soup's mesh uses the same terms.
   const surfAt = (x: number, z: number) => {
+    const rs = soupR(level), r = Math.min(Math.hypot(x, z) / rs, 1), w2 = fluid.omega * fluid.omega;
+    const dip = Math.min(w2 / 44, 0.2), funnel = Math.min(w2 * 0.006, 0.1);
     const [hx, hz, hd, hr] = odd.hole, dx = x - hx, dz = z - hz;
-    return level + odd.tide[0] * x + odd.tide[1] * z - (hd > 0 ? hd * Math.exp(-(dx * dx + dz * dz) / (hr * hr)) : 0);
+    return level + dip * (r * r - 0.5) - funnel * (1 / (1 + r * r * 14) - 0.19) + odd.tide[0] * x + odd.tide[1] * z
+      - (hd > 0 ? hd * Math.exp(-(dx * dx + dz * dz) / (hr * hr)) : 0);
   };
   // The world the bodies read each step.
   const world: World = {
     rs: soupR(0), level: 0, surfY: surfAt, flow: (x, z) => fluid.sample(x, z), spinAt: (x, z) => fluid.spinAt(x, z),
     omega: 0, heat: H.heat, draining: false, reduced: reduced(), emit: e => tint.emit(e), imps,
+    drop: (x, y, z, vx, vy, vz, r) => fx.drop(x, y, z, vx, vy, vz, r),
   };
-  // Any throws the old round in turn; the rest throw the one picked.
+  const pourWorld = () => ({
+    rs: world.rs, level, reduced: reduced(), flow: world.flow, emit: world.emit, imps,
+    drop: (x: number, y: number, z: number, vx: number, vy: number, vz: number, r: number, col: [number, number, number]) => fx.drop(x, y, z, vx, vy, vz, r, dropCol(col)),
+    sound: (kind: string, x: number) => sound?.pourSound(kind, x),
+  });
+  // Any throws the old round in turn; the rest throw the one picked; a liquid pours.
   const ORDER = ['fish', 'potato', 'beet', 'leek', 'duck', 'pea', 'garlic', 'boot', 'chilli', 'star', 'tomato', 'noodles', 'mushroom', 'bay', 'carrot', 'onion'];
   let next = 0;
   const throwAt = (x: number, z: number) => {
     if (drain.active) return;
-    const LIQUIDS = ['cream', 'ink', 'chillioil', 'saffron'];
-    if (LIQUIDS.includes(H.pick)) return;
+    if (LIQ[H.pick]) { pours.start(H.pick, x, z, null, pourWorld()); wake(); return; }
     const kind = H.pick === 'mix' ? ORDER[next] : H.pick;
     if (H.pick === 'mix') next = (next + 1) % ORDER.length;
     // A handful: seven peas land in a small scatter.
-    if (kind === 'pea') for (let i = 0; i < 7; i++) bodies.throwIn('pea', x + Math.random() * 0.24 - 0.12, z + Math.random() * 0.24 - 0.12, world, i * 0.035);
+    if (kind === 'pea') for (let i = 0; i < 7; i++) bodies.throwIn('pea', x + rand(-0.12, 0.12), z + rand(-0.12, 0.12), world, i * 0.035);
     else bodies.throwIn(kind, x, z, world);
     sound?.throwSound();
+    wake();
   };
-  // A click on a thing taps it (a frog kicks, a candle goes out) or pushes it under; on the soup it throws.
-  const clickAt = (x: number, z: number) => {
+  // The thing under a soup point: the nearest one whose outline holds it.
+  const thingAt = (x: number, z: number) => {
     const rs = soupR(level);
-    let best = null, bd = 1e9;
+    let best: Body | null = null, bd = 1e9;
     for (const b of bodies.list) {
       if (b.fly || b.gone || b.hop) continue;
       const d = Math.hypot(b.x - x, b.z - z) * rs;
       if (d < Math.max(b.rad, 0.07) * 1.2 && d < bd) { bd = d; best = b; }
     }
-    if (!best) return throwAt(x, z);
-    if (acts.tap(best, world, bodies)) return;
-    best.vy = -1.5;
-    imps.push([best.x, best.z, 0.08, -0.012]);
-    sound?.plopSound(best);
+    return best;
   };
-  input = createInput(view.renderer.domElement, view.camera, { fluid, tint, imps, level: () => level, click: clickAt });
-  const throwOut = () => { if (!drain.active) { drain.start(); fluid.spinUp(2.2); sound?.drainSound(); } };
+  // A tap on a thing: its own act first (a candle goes out, a frog kicks, a toadstool bursts),
+  // then it is pushed under, rocks, and splashes, as dunk in index.html.
+  const tap = (b: Body) => {
+    if (acts.tap(b, world, bodies)) return;
+    b.vy -= 0.9 + 0.8 * Math.min(1, Math.max(0, b.K.sq + 0.1));
+    b.pitchV += rand(-6, 6); b.rollV += rand(-6, 6);
+    const rs = soupR(level);
+    imps.push([b.x, b.z, 0.06 + b.rad / rs * 0.5, -0.02]);
+    for (let i = 0; i < 5 && !reduced(); i++) {
+      const a = rand(0, Math.PI * 2);
+      fx.drop(b.x * rs + Math.cos(a) * 0.05, b.y, b.z * rs + Math.sin(a) * 0.05, Math.cos(a) * 0.5, rand(1.2, 2), Math.sin(a) * 0.5, rand(0.01, 0.018));
+    }
+    wake();
+    sound?.plopSound(b);
+  };
+  input = createInput(view.renderer.domElement, view.camera, {
+    fluid, tint, imps, level: () => level, draining: () => drain.active, reduced, thingAt, tap, throwAt,
+    pour: (x, z, held) => (LIQ[H.pick] ? pours.start(H.pick, x, z, held, pourWorld()) : null),
+    drop: (x, y, z, vx, vy, vz, r) => fx.drop(x, y, z, vx, vy, vz, r),
+    clink: (f, x) => sound?.clinkSound(f, x),
+    wake,
+  });
+  // The opening pot: a carrot and an onion that have sat a while, with a first wash of their colour.
+  const starter = () => {
+    bodies.list.length = 0;
+    const c = makeBody('carrot', -0.3, 0.12, { cook: 0.22 }), o = makeBody('onion', 0.32, -0.22, { cook: 0.18 });
+    c.yaw = 0.5; o.yaw = 2.4;
+    bodies.list.push(c, o);
+    tint.emit({ x: -0.3, z: 0.12, r: 0.3, mass: 0.12, tint: KIND.carrot.tint, type: 0 });
+    tint.emit({ x: 0.32, z: -0.22, r: 0.3, mass: 0.08, tint: KIND.onion.tint, type: 0 });
+  };
+  const throwOut = () => { if (!drain.active) { input?.lift(); drain.start(); fluid.spinUp(2.2); sound?.drainSound(); } };
   H.add = () => { const [x, z] = bodies.freeSpot(); throwAt(x, z); };
   H.clear = throwOut;
-  H.reset = () => { bodies.list.length = 0; dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); H.pick = 'mix'; next = 0; };
+  // Reset: the opening pot, fresh broth, the heat at its start, Any picked, the odd things undone.
+  H.reset = () => {
+    drain.cancel();
+    level = 0;
+    fluid.clear(); dye.fill(); ripples.clear(); tint.reset(); pours.clear(); fx.clear();
+    acts.reset();
+    odd.tide = [0, 0]; odd.hole = [0, 0, 0, 1]; odd.pace = 1; odd.frost = null;
+    next = 0; H.pick = 'mix'; ui?.choice?.set?.('mix');
+    H.heat = HEAT0; ui?.slider?.set?.(HEAT0);
+    starter();
+    wake();
+  };
   views.warm(ORDER);
-  sound = createSound({ fire: () => H.heat, omega: () => fluid.omega, spoonX: () => input.spoon.x, simmer: () => ui?.setting?.('simmer')?.value ?? true });
-  bodies.onSplash = b => sound.plopSound(b);
-  bodies.onBreak = b => sound.breakSound(b);
-  H.onHeat = v => sound.fireSound(v);
+  sound = createSound({ fire: () => H.heat, omega: () => fluid.omega, spoonX: () => input!.spoon.x, simmer: () => ui?.setting?.('simmer')?.value ?? true });
+  bodies.onSplash = b => { sound?.plopSound(b); wake(); };
+  bodies.onBreak = b => { sound?.breakSound(b); wake(); };
+  H.onHeat = v => { sound?.fireSound(v); wake(); };
   const paddle = createPaddle();
   view.scene.add(paddle.group);
+  starter();
+  // A hidden page rests its sound.
+  view.onShow(on => { if (!on) sound?.kit?.rest?.(() => true); });
+  // Busy: a hand at work, a drain, a recent splash, a pour, a thing in the air, a hole, a flash, a spin.
+  const busy = () => !!input?.busy || drain.active || time - splashAt < 1.5 || pours.list.length > 0 || fx.busy
+    || bodies.list.some(b => b.fly || b.hop || b.lev || b.K.air || b.kind === 'hole') || !!odd.frost || Math.abs(fluid.omega) > 0.08 || fluid.energy > 0.004;
+  view.setGate(busy);
 
-  view.onFrame(dt => {
+  view.onFrame(dt0 => {
+    // A slow clock slows the whole pot.
+    const dt = dt0 * odd.pace;
     time += dt;
     fire.setHeat(H.heat);
     fire.step(dt);
@@ -140,42 +205,43 @@ try {
     // The drain runs the level down, refills fresh broth, and runs it back up.
     const d = drain.step(dt);
     level = d.level;
-    if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); bodies.list.length = 0; sound?.fillSound(); }
+    if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); pours.clear(); bodies.list.length = 0; sound?.fillSound(); }
     // Things sink and fade while the soup runs out.
     if (d.down > 0) for (const b of bodies.list) if (!b.fly) { b.sink += dt * 0.12 * d.down; b.gone = Math.max(b.gone, Math.min(1, Math.max(0, (d.down - 0.5) * 2)) * 0.99 + 1e-3); }
-    if (d.active && !d.refill && d.down === 0 && Math.random() < dt * 30) imps.push([Math.random() * 0.6 - 0.3, Math.random() * 0.6 - 0.3, 0.06, -0.006]);
-    input.frame(dt);
+    if (d.active && !d.refill && d.down === 0 && Math.random() < dt * 30) imps.push([rand(-0.3, 0.3), rand(-0.3, 0.3), 0.06, -0.006]);
+    input!.frame(dt);
     const T = tint.thick();
-    if (input.stirring || fluid.energy > 1e-5) fluid.step(dt, T);
+    // The flow steps while anything moves it; at rest it holds still.
+    if (busy() || fluid.energy > 1e-5) fluid.step(dt, T);
+    else { fluid.omega = 0; fluid.energy = 0; }
     spin += fluid.omega * dt;
     // Only a drain evens the pot out; otherwise the streaks keep.
     let relax = 0;
     relaxT += dt;
     if (relaxT > 0.25) { relax = d.active ? 0.25 : 0; relaxT = 0; }
     if (d.down > 0) relax = Math.max(relax, dt * 2.5);
-    const stir = Math.min(1, Math.abs(fluid.omega) * 0.35 + (input.stirring ? 0.4 : 0));
+    const stir = Math.min(1, Math.abs(fluid.omega) * 0.35 + (input!.stirring ? 0.4 : 0));
     const mean = d.active ? [BROTH[0], BROTH[1], BROTH[2], 1] : tint.mean();
     const heat = H.heat;
     const conv = reduced() || d.active ? 0 : heat;
     world.rs = soupR(level); world.level = level; world.omega = fluid.omega; world.heat = heat; world.draining = d.active; world.reduced = reduced();
-    // A slow clock slows the things, not the soup.
-    const sdt = dt * odd.pace;
-    acts.before(sdt, world, bodies);
-    bodies.step(sdt, world);
+    acts.before(dt, world, bodies);
+    bodies.step(dt, world);
+    pours.step(dt, pourWorld());
     views.update(bodies, world.rs);
-    paddle.update(input.spoon, world.rs, () => level);
+    paddle.update(input!.spoon, world.rs, surfAt);
     sound?.sync();
     sound?.bedSound(dt);
-    if (input.stirring) sound?.stirSound(Math.hypot(input.spoon.vx, input.spoon.vz), Math.hypot(input.spoon.x, input.spoon.z));
+    if (input!.stirring) sound?.stirSound(Math.hypot(input!.spoon.vx, input!.spoon.vz), Math.hypot(input!.spoon.x, input!.spoon.z));
+    const m = tint.mean(), soupLin = labLin([m[0] / m[3], m[1] / m[3], m[2] / m[3]]);
+    fx.step(dt, level, (x, z) => [x / world.rs, z / world.rs], imps, new Color().setRGB(soupLin[0], soupLin[1], soupLin[2], LinearSRGBColorSpace));
     dye.step(dt, time, { conv, stir, relax, mean, lumps: tint.take(16), fluid });
     ripples.step(dt, time, conv, imps, dye.dye());
-    soup.update(level, fluid.omega, fire.light().r, spin, time, odd.tide);
-    fx.step(dt, level, (x, z) => [x / world.rs, z / world.rs], imps, view.scene.background as import('three/webgpu').Color);
-    const m = tint.mean();
-    pot.setSoup(level, labLin([m[0] / m[3], m[1] / m[3], m[2] / m[3]]));
+    soup.update(level, fluid.omega, fire.light().r, spin, time, odd.tide, odd.hole);
+    pot.setSoup(level, soupLin);
   });
   // The QA hook: the console reads the view, the fire and the soup from here.
-  (window as unknown as { __cauldron: unknown }).__cauldron = { ...view, fire, soup: { fluid, tint, dye, ripples, drain, throwOut }, bodies, views, throwAt };
+  (window as unknown as { __cauldron: unknown }).__cauldron = { ...view, fire, soup: { fluid, tint, dye, ripples, drain, throwOut }, bodies, views, throwAt, reset: () => H.reset() };
   let shown = false;
   view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   await view.start();

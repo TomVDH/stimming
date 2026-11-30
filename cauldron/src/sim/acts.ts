@@ -51,6 +51,8 @@ export type Acts = Record<string, Act> & {
   before(dt: number, w: World, all: Bodies): void;
   // A tap on a thing; true when the tap is used up.
   tap(b: Body, w: World, all: Bodies): boolean;
+  // Reset: storms, frost, the clock and the sun's saved fire go.
+  reset(): void;
 };
 
 const TAU = Math.PI * 2;
@@ -541,6 +543,11 @@ export function createActs(fx: Fx): Acts {
     if (b.kind === 'frog') b.tk = 0.12;
     if (b.kind === 'toad' && !b.gone) { sporePop(b, w); return true; }
     return false;
+  };
+  acts.reset = () => {
+    storms.length = 0;
+    frost = null; timeK = 1; dipOn = false; sunSave = null;
+    fx.frost(null); fx.timeScale(1); fx.holeDip(0, 0, 0, 0.16);
   };
   return acts;
 }

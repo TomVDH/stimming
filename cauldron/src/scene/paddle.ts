@@ -8,6 +8,7 @@ import { POT } from './stage.ts';
 import { lch, col3 } from '../things/lib.ts';
 
 const norm = (a: number[]) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 
 export function createPaddle() {
@@ -38,17 +39,19 @@ export function createPaddle() {
   const group = new Group();
   group.add(new Mesh(blade, wood), new Mesh(shaft, wood));
   group.visible = false;
-  const m = new Matrix4(), A = new Vector3(), U = new Vector3(), S = new Vector3(), F = new Vector3();
+  const m = new Matrix4(), A = new Vector3(), U = new Vector3(), S = new Vector3(), F = new Vector3(), H = new Vector3();
 
   return {
     group,
     // spoon: soup units and lift (0 in the soup, 1 away); surfY in world units.
-    update(sp: { x: number; z: number; lift: number }, rs: number, surfY: (x: number, z: number) => number) {
+    update(sp: { x: number; z: number; lift: number; lean: number }, rs: number, surfY: (x: number, z: number) => number) {
       group.visible = sp.lift < 0.999;
       if (!group.visible) return;
       const x = sp.x * rs, z = sp.z * rs, by = surfY(x, z) - 0.05 + smooth(sp.lift) * 0.9;
       // The handle leans out and away, then stands up until it clears the rim.
-      let lean = norm([sp.x * 0.7 + 0.22, 1, -0.32 - sp.z * 0.25]);
+      // At rest the handle leans out over the rim, away from the middle.
+      const r0 = Math.hypot(sp.x, sp.z) || 1, k = sp.lean;
+      let lean = norm([lerp(sp.x * 0.7 + 0.22, sp.x / r0 * 1.1, k), lerp(1, 0.85, k), lerp(-0.32 - sp.z * 0.25, sp.z / r0 * 1.1, k)]);
       const rimD = (px: number, py: number, pz: number) => Math.hypot(Math.hypot(px, pz) - POT.RR, py - POT.RY) - POT.RT;
       for (let i = 0; i < 16; i++) {
         const h = Math.hypot(lean[0], lean[2]);
@@ -62,7 +65,7 @@ export function createPaddle() {
       // The blade's frame: up the handle, across it level, and its face.
       A.set(x, by, z);
       U.set(lean[0], lean[1], lean[2]);
-      S.set(0, 1, 0).cross(new Vector3(U.x, 0, U.z).normalize().addScalar(1e-6)).normalize();
+      S.set(0, 1, 0).cross(H.set(U.x, 0, U.z).normalize().addScalar(1e-6)).normalize();
       F.crossVectors(U, S).normalize();
       m.makeBasis(S, U, F).setPosition(A);
       group.matrixAutoUpdate = false;

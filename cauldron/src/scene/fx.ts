@@ -3,7 +3,7 @@ import { Color, InstancedMesh, Matrix4, MeshStandardNodeMaterial, PointLight, Sp
 import type { Imp } from './ripples.ts';
 
 type Flash = { light: PointLight; t: number; dur: number; k: number };
-type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number };
+type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; col: Color | null };
 
 export function createFx(scene: Scene) {
   // Four lights take turns, so flashes cost no new shaders.
@@ -14,7 +14,9 @@ export function createFx(scene: Scene) {
   });
   let fi = 0;
   const MAXD = 64, drops: Drop[] = [];
-  const mesh = new InstancedMesh(new SphereGeometry(1, 8, 6), new MeshStandardNodeMaterial({ color: 0x8a5a2a, roughness: 0.15 }), MAXD);
+  const mesh = new InstancedMesh(new SphereGeometry(1, 8, 6), new MeshStandardNodeMaterial({ color: 0xffffff, roughness: 0.15 }), MAXD);
+  // Each drop takes its own colour.
+  mesh.setColorAt(0, new Color(1, 1, 1));
   mesh.count = 0;
   mesh.frustumCulled = false;
   scene.add(mesh);
@@ -28,10 +30,14 @@ export function createFx(scene: Scene) {
       f.light.distance = reach * 3;
       f.t = 0; f.dur = dur; f.k = w * 6;
     },
-    // A droplet at a world point, falling under gravity.
-    drop(x: number, y: number, z: number, vx: number, vy: number, vz: number, r: number) {
-      if (drops.length < MAXD) drops.push({ x, y, z, vx, vy, vz, r });
+    // A droplet at a world point, falling under gravity; col is its own colour, or null for the soup's.
+    // A full pool lets the oldest drop go.
+    drop(x: number, y: number, z: number, vx: number, vy: number, vz: number, r: number, col: Color | null = null) {
+      if (drops.length >= MAXD) drops.shift();
+      drops.push({ x, y, z, vx, vy, vz, r, col });
     },
+    clear() { drops.length = 0; },
+    get busy() { return drops.length > 0 || flashes.some(f => f.t < 1); },
     // soupY: the soup's height; toSoup: world xz to soup units; imps: where drops land.
     step(dt: number, soupY: number, toSoup: (x: number, z: number) => [number, number], imps: Imp[], tint: Color) {
       for (const f of flashes) {
@@ -50,9 +56,9 @@ export function createFx(scene: Scene) {
         }
       }
       mesh.count = drops.length;
-      drops.forEach((d, i) => mesh.setMatrixAt(i, m.makeScale(d.r, d.r, d.r).setPosition(d.x, d.y, d.z)));
+      drops.forEach((d, i) => { mesh.setMatrixAt(i, m.makeScale(d.r, d.r, d.r).setPosition(d.x, d.y, d.z)); mesh.setColorAt(i, d.col ?? tint); });
       mesh.instanceMatrix.needsUpdate = true;
-      (mesh.material as MeshStandardNodeMaterial).color.copy(tint);
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     },
   };
 }

@@ -9,7 +9,7 @@ import {
 } from 'three/tsl';
 import { linFit } from '../../../shared/stim.js';
 import { hash12, noise2 } from './tsl-common.ts';
-import { Mesh, MeshBasicNodeMaterial, RingGeometry, Vector3, type Texture } from 'three/webgpu';
+import { Mesh, MeshBasicNodeMaterial, RingGeometry, Vector3, Vector4, type Texture } from 'three/webgpu';
 import { soupR } from './stage.ts';
 import { FE } from '../sim/fluid.ts';
 import type { Dye } from './dye.ts';
@@ -41,7 +41,7 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   const U = {
     level: uniform(0), rs: uniform(soupR(0)), dip: uniform(0), funnel: uniform(0),
     keyDir: uniform(KEY), keyCol: uniform(new Vector3(1.2, 1.02, 0.82).multiplyScalar(0.8)),
-    soupK: uniform(0.75 + 0.35 * 0.5), fire: uniform(new Vector3(1, 0.42, 0.12)), spin: uniform(0), time: uniform(0), tide: uniform(new Vector3()),
+    soupK: uniform(0.75 + 0.35 * 0.5), fire: uniform(new Vector3(1, 0.42, 0.12)), spin: uniform(0), time: uniform(0), tide: uniform(new Vector3()), hole: uniform(new Vector4(0, 0, 0, 1)),
   };
   const tR = texture(ripples.tex()), tD = texture(dye.dye()), tA = texture(dye.aux()), tV = texture(dye.vel);
   const soupUV = (xz) => xz.div(U.rs).div(FE).mul(0.5).add(0.5);
@@ -50,7 +50,9 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   const surfH = (xz) => {
     const r = tR.sample(soupUV(xz)).level(0);
     // The moons tilt the surface.
-    return U.level.add(dipAt(min(length(xz).div(U.rs), 1))).add(r.x).add(r.z).add(dot(U.tide.xz, xz));
+    // A black hole pulls a dip.
+    const hd = xz.sub(U.hole.xy), hole = U.hole.z.mul(exp(dot(hd, hd).div(U.hole.w.mul(U.hole.w)).negate()));
+    return U.level.add(dipAt(min(length(xz).div(U.rs), 1))).add(r.x).add(r.z).add(dot(U.tide.xz, xz)).sub(hole);
   };
   // The room in the soup's mirror: a dark sky, the fire low down, the lamp.
   const env = (r, rough) => {
@@ -169,8 +171,9 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   return {
     mesh,
     // Each frame: this step's fields, the level and the stir's dip.
-    update(level: number, omega: number, flick: number, spin: number, time: number, tide: [number, number] = [0, 0]) {
+    update(level: number, omega: number, flick: number, spin: number, time: number, tide: [number, number] = [0, 0], hole: [number, number, number, number] = [0, 0, 0, 1]) {
       U.tide.value.set(tide[0], 0, tide[1]);
+      U.hole.value.set(hole[0], hole[1], hole[2], hole[3]);
       U.spin.value = spin; U.time.value = time;
       U.level.value = level;
       U.rs.value = soupR(level);

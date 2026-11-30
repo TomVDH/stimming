@@ -14,6 +14,8 @@ export function createDrain() {
     // A drain in progress ignores another start.
     start() { if (phase === 'idle') { phase = 'down'; t = 0; } },
     get active() { return phase !== 'idle'; },
+    // Reset stops a drain at once.
+    cancel() { phase = 'idle'; t = 0; },
     step(dt: number): DrainState {
       if (phase === 'idle') return { level: 0, refill: false, active: false, down: 0 };
       t += dt;

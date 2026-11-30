@@ -1,79 +1,162 @@
-// The pointer over the soup: a drag stirs it, a click adds the picked ingredient there.
+// The pointer and keys over the pot, as down, move and up in index.html.
+// A press waits until the pointer moves 7 px. A tap on a thing pushes it under;
+// a tap on the soup throws the picked ingredient. A drag on a thing moves it;
+// with a liquid picked, a drag pours; otherwise a drag stirs.
+// Arrow keys stir: the paddle runs round the pot while one is held.
 import { Raycaster, Vector2, type PerspectiveCamera } from 'three/webgpu';
 import { soupR } from './scene/stage.ts';
 import type { Fluid } from './sim/fluid.ts';
 import type { Tint } from './sim/tint.ts';
 import type { Imp } from './scene/ripples.ts';
+import type { Body } from './sim/bodies.ts';
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+// A soup point clamped inside the wall.
+const inside = (p: [number, number], lim: number): [number, number] => { const r = Math.hypot(p[0], p[1]); return r > lim ? [p[0] / r * lim, p[1] / r * lim] : p; };
 
-export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera, s: { fluid: Fluid; tint: Tint; imps: Imp[]; level(): number; click(x: number, z: number): void }) {
+export type Held = { tx: number; tz: number };
+export type PourHandle = { held: Held | null; t: number; dur: number };
+export type InputHooks = {
+  fluid: Fluid; tint: Tint; imps: Imp[];
+  level(): number; draining(): boolean; reduced(): boolean;
+  thingAt(x: number, z: number): Body | null;
+  tap(b: Body): void;
+  throwAt(x: number, z: number): void;
+  // A liquid pick starts a pour that follows the hand; null for a solid pick.
+  pour(x: number, z: number, held: Held): PourHandle | null;
+  drop(x: number, y: number, z: number, vx: number, vy: number, vz: number, r: number): void;
+  clink(force: number, x: number): void;
+  wake(): void;
+};
+
+export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera, s: InputHooks) {
   const ray = new Raycaster(), ndc = new Vector2();
-  // The spoon in soup units: where it is, where the hand wants it, its speed.
-  const spoon = { on: false, x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0, lift: 1 };
-  let down: { x: number; y: number; t: number } | null = null;
-  // The arrow keys stir: the paddle circles the pot, one turn in 1.6 s.
-  const keyStir = { dir: 0, a: 0 };
-  addEventListener('keydown', e => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const d = e.key === 'ArrowLeft' ? -1 : 1;
-    if (keyStir.dir !== d) { keyStir.dir = d; keyStir.a = Math.atan2(spoon.z, spoon.x); spoon.on = true; }
-  });
-  addEventListener('keyup', e => {
-    if ((e.key === 'ArrowLeft' && keyStir.dir < 0) || (e.key === 'ArrowRight' && keyStir.dir > 0)) { keyStir.dir = 0; spoon.on = false; }
-  });
+  // The spoon in soup units: where it is, where the hand wants it, its speed, its lift and lean.
+  const spoon = { on: false, rest: false, knock: false, x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0, lift: 1, lean: 0, clinkAt: 0 };
+  let ptr: { id: number; x0: number; y0: number; mode: 'press' | 'grab' | 'stir' | 'pour'; thing: Body | null; pour?: PourHandle } | null = null;
+  let time = 0;
 
-  // A pointer to the soup plane, in soup units; null off the soup.
-  const soupAt = (e: PointerEvent): [number, number] | null => {
+  // A screen point to the soup plane, in soup units.
+  const soupAt = (cx: number, cy: number): [number, number] => {
     const r = canvas.getBoundingClientRect();
-    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1));
+    ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height * 2 - 1));
     ray.setFromCamera(ndc, camera);
-    const o = ray.ray.origin, d = ray.ray.direction, y = s.level();
-    if (d.y >= 0) return null;
-    const t = (y - o.y) / d.y, rs = soupR(y), x = (o.x + d.x * t) / rs, z = (o.z + d.z * t) / rs;
-    return Math.hypot(x, z) < 0.98 ? [x, z] : null;
+    const o = ray.ray.origin, d = ray.ray.direction, y = s.level(), rs = soupR(y);
+    const t = (y - o.y) / Math.min(d.y, -1e-4);
+    return [(o.x + d.x * t) / rs, (o.z + d.z * t) / rs];
+  };
+  const spoonDown = (x: number, z: number) => {
+    if (s.draining()) return;
+    if (spoon.lift >= 1) { spoon.x = x; spoon.z = z; }
+    spoon.tx = x; spoon.tz = z;
+    spoon.on = true; spoon.rest = false;
+    s.imps.push([x, z, 0.08, -0.012]);
+  };
+  // Let go, the spoon slides to the wall and leans on the rim, at the back, and drips.
+  const spoonUp = () => {
+    if (!spoon.on) return;
+    spoon.on = false;
+    const a = Math.atan2(Math.min(spoon.z, -0.2), spoon.x || 0.3);
+    spoon.rest = true; spoon.tx = Math.cos(a) * 0.82; spoon.tz = Math.sin(a) * 0.82; spoon.knock = true;
+    const rs = soupR(s.level());
+    for (let i = 0; i < 3 && !s.reduced(); i++) s.drop(spoon.x * rs + rand(-0.04, 0.04), s.level() + 0.12 + i * 0.05, spoon.z * rs, 0, rand(-0.3, 0), 0, rand(0.01, 0.016));
   };
 
   canvas.addEventListener('pointerdown', e => {
-    const p = soupAt(e);
-    if (!p) return;
-    canvas.setPointerCapture(e.pointerId);
-    down = { x: e.clientX, y: e.clientY, t: performance.now() };
-    spoon.on = true; spoon.x = spoon.tx = p[0]; spoon.z = spoon.tz = p[1];
+    if (ptr || e.button > 0) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* A synthetic pointer has no capture. */ }
+    const [sx, sz] = soupAt(e.clientX, e.clientY);
+    ptr = { id: e.pointerId, x0: e.clientX, y0: e.clientY, mode: 'press', thing: s.draining() ? null : s.thingAt(sx, sz) };
+    s.wake();
   });
   canvas.addEventListener('pointermove', e => {
-    if (!spoon.on) return;
-    const p = soupAt(e);
-    if (p) { spoon.tx = p[0]; spoon.tz = p[1]; }
+    if (!ptr || e.pointerId !== ptr.id) return;
+    if (ptr.mode === 'press' && Math.hypot(e.clientX - ptr.x0, e.clientY - ptr.y0) > 7) {
+      const [sx, sz] = inside(soupAt(ptr.x0, ptr.y0), 0.85);
+      // Drag on a thing: pick it up and pull it through the soup.
+      if (ptr.thing) { ptr.mode = 'grab'; ptr.thing.held = { tx: sx, tz: sz }; }
+      else {
+        const p = s.draining() ? null : s.pour(sx, sz, { tx: sx, tz: sz });
+        if (p) { ptr.mode = 'pour'; ptr.pour = p; }
+        else { ptr.mode = 'stir'; spoonDown(sx, sz); }
+      }
+      canvas.classList.add('is-stirring');
+    }
+    const [sx, sz] = inside(soupAt(e.clientX, e.clientY), 0.85);
+    if (ptr.mode === 'stir') { spoon.tx = sx; spoon.tz = sz; }
+    else if (ptr.mode === 'grab') { const h = ptr.thing?.held as Held | undefined; if (h) { h.tx = sx; h.tz = sz; } }
+    else if (ptr.mode === 'pour' && ptr.pour?.held) { ptr.pour.held.tx = sx; ptr.pour.held.tz = sz; }
+    s.wake();
   });
   const up = (e: PointerEvent) => {
-    if (!spoon.on) return;
-    spoon.on = false;
-    // A short press that barely moved is a click: it adds an ingredient there.
-    if (down && performance.now() - down.t < 250 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) s.click(spoon.x, spoon.z);
-    down = null;
+    if (!ptr || e.pointerId !== ptr.id) return;
+    if (ptr.mode === 'press' && e.type === 'pointerup') {
+      if (ptr.thing && !ptr.thing.gone) s.tap(ptr.thing);
+      else { const [sx, sz] = inside(soupAt(ptr.x0, ptr.y0), 0.82); s.throwAt(sx, sz); }
+    }
+    if (ptr.mode === 'stir') spoonUp();
+    if (ptr.mode === 'grab' && ptr.thing) {
+      // Let go: it drops back in with a small splash.
+      const b = ptr.thing;
+      b.held = null;
+      b.vy -= 0.5;
+      s.imps.push([b.x, b.z, 0.07, -0.014]);
+    }
+    // A drawn pour runs on a moment after the hand lifts.
+    if (ptr.mode === 'pour' && ptr.pour) { const p = ptr.pour; p.held = null; p.dur = Math.max(p.t + 0.3, 0.9); }
+    ptr = null;
+    canvas.classList.remove('is-stirring');
+    s.wake();
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('lostpointercapture', up);
+
+  const keyStir = { dir: 0, a: 0 };
+  const typing = (e: KeyboardEvent) => (e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable], .s2-sheet');
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+    const d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    if (keyStir.dir === d) return;
+    if (!keyStir.dir) { keyStir.a = Math.atan2(spoon.on ? spoon.z : 0.55, spoon.on ? spoon.x : 0); spoonDown(0.55 * Math.cos(keyStir.a), 0.55 * Math.sin(keyStir.a)); }
+    keyStir.dir = d;
+    s.wake();
+  });
+  addEventListener('keyup', e => {
+    const d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0;
+    if (d && keyStir.dir === d) { keyStir.dir = 0; if (!ptr) spoonUp(); s.wake(); }
+  });
+  addEventListener('blur', () => { if (keyStir.dir) { keyStir.dir = 0; spoonUp(); } });
 
   return {
     get stirring() { return spoon.on; },
+    get busy() { return !!ptr || spoon.on || spoon.lift < 1; },
     spoon,
+    // Throw out lifts the spoon away.
+    lift() { keyStir.dir = 0; spoonUp(); },
     // Thick soup holds the spoon back: it lags the hand. The same maths as stepSpoon.
     frame(dt: number) {
-      // It dips in fast and lifts away slower.
+      time += dt;
       if (keyStir.dir) {
         keyStir.a += keyStir.dir * dt * Math.PI * 2 / 1.6;
         spoon.tx = 0.55 * Math.cos(keyStir.a); spoon.tz = 0.55 * Math.sin(keyStir.a);
       }
-      spoon.lift = Math.min(1, Math.max(0, spoon.lift + (spoon.on ? -dt / 0.18 : dt / 0.35)));
-      if (!spoon.on) { spoon.vx = spoon.vz = 0; return; }
+      spoon.lift = clamp(spoon.lift + (spoon.on || spoon.rest ? -dt / 0.18 : dt / 0.35), 0, 1);
+      if (!spoon.on && spoon.lift >= 1) { spoon.vx = spoon.vz = 0; return; }
+      // Resting, it leans further out over the rim.
+      spoon.lean += ((spoon.rest ? 1 : 0) - spoon.lean) * (1 - Math.exp(-dt * 5));
       const T = s.tint.thick(), k = 1 - Math.exp(-dt / (0.04 + 0.22 * T));
       const ox = spoon.x, oz = spoon.z;
       spoon.x += (spoon.tx - spoon.x) * k;
       spoon.z += (spoon.tz - spoon.z) * k;
       spoon.vx = clamp((spoon.x - ox) / Math.max(dt, 1e-3), -4, 4);
       spoon.vz = clamp((spoon.z - oz) / Math.max(dt, 1e-3), -4, 4);
+      // Coming to rest, it taps the iron once.
+      if (spoon.rest && spoon.knock && Math.hypot(spoon.tx - spoon.x, spoon.tz - spoon.z) < 0.02) { spoon.knock = false; s.clink(0.5, spoon.x); }
+      if (!spoon.on) return;
       s.fluid.stir(ox, oz, spoon.x, spoon.z, spoon.vx, spoon.vz, dt, T);
       // A bow wave ahead of the blade, a trough behind it.
       const sp = Math.hypot(spoon.vx, spoon.vz);
@@ -81,6 +164,13 @@ export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera
         const ux = spoon.vx / sp, uz = spoon.vz / sp;
         s.imps.push([spoon.x + ux * 0.05, spoon.z + uz * 0.05, 0.07 + 0.04 * T, 0.002 * Math.min(sp, 3) * (1 + T)]);
         s.imps.push([spoon.x - ux * 0.07, spoon.z - uz * 0.07, 0.08 + 0.05 * T, -0.0035 * Math.min(sp, 3) * (1 + 0.8 * T)]);
+      }
+      // A hard stir knocks the spoon on the iron: a clink and a shiver of rings.
+      const rr = Math.hypot(spoon.x, spoon.z), out = (spoon.x * spoon.vx + spoon.z * spoon.vz) / Math.max(rr, 1e-3);
+      if (rr > 0.78 && out > 0.5 && time - spoon.clinkAt > 0.25) {
+        spoon.clinkAt = time;
+        s.clink(Math.min(out, 3), spoon.x);
+        s.imps.push([spoon.x, spoon.z, 0.12, -0.008]);
       }
     },
   };
