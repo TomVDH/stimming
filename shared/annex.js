@@ -167,6 +167,8 @@ export function mountAnnex(id, toy, home) {
   </div>`;
   about.style.setProperty('--ax-ink', ink);
   if (emblem) about.style.setProperty('--ax-emblem', `url("${emblem}")`);
+  // ?lorem: placeholder articles for five toys, to try a long annex (Tom, 2026-11-30; to be scrapped).
+  if (new URLSearchParams(location.search).has('lorem')) import(new URL('./annex-lorem.js', import.meta.url).href).then(m => m.fillLorem(about, id)).catch(() => {});
 
   // series.json names the toy's series.
   if (toy.series) {
