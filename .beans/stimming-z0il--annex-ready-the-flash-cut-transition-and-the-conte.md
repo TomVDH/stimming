@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-29T16:32:18Z
+updated_at: 2026-11-30T08:40:59Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -53,3 +53,5 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 2026-11-29: DESIGN.md now names Bar v3 as the standard in its main text: a Bar (Bar v3) component, the Lab Voice Rule, the Do line, three rulings rows. Tom: "Yes, write them".
 
 2026-11-29: checked all 25 transition and title pairs at rest on a second small toy, Kaleidoscope (a gradient ink, a long name), at 1200 x 900. 24 pass. One fault: Lead figure with the Window title; the name is wider than its column and runs under the picture. Motion is still not checked.
+
+2026-11-30: Tom picks the title Intro, again. The part index under the title (a link row between two hairlines) is removed: Tom, "trite". Next: five layouts of the annex page itself.

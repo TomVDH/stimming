@@ -109,10 +109,8 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-body a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--ax-accent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .ax-body a:hover { color: var(--ax-accent); }
 
-/* In-flow section index. */
-.ax-index { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: clamp(36px, 5cqw, 64px) 0 0; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.ax-index a, .ax-nav a { font: 500 12px/20px var(--slab); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; color: var(--muted); }
-.ax-index a:hover { color: var(--ax-accent); }
+/* The Placard's docked part links. */
+.ax-nav a { font: 500 12px/20px var(--slab); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; color: var(--muted); }
 
 /* Sections. */
 /* A heading rail, then a reading column of 66 characters. */
@@ -199,7 +197,6 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp[data-dir="e"].stuck .ax-lip { background: var(--bg); color: var(--ax-accent); box-shadow: 0 1px 0 var(--line); }
 .ax-vp[data-dir="e"].stuck .ax-lip > .pl-read { display: none; }
 .ax-vp[data-dir="e"].stuck .ax-lip > :is(.ax-nav, .pl-play) { display: inline-flex; }
-.ax-vp[data-dir="e"] .ax-index { display: none; }
 .ax-vp[data-dir="e"] .ax-sec { scroll-margin-top: 70px; }
 
 /* ---------- G · Lead figure ---------- */
@@ -273,7 +270,7 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]) :is(.ax-title h1, .ax-nl, .ax-tag span, .ax-sec h2) { width: fit-content; }
 
 /* 30 fps Signal flash beats on arrival. */
-.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-arm :is(.ax-title > *, .ax-index) { visibility: hidden; }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-arm .ax-title > * { visibility: hidden; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-badge { animation: ax-h-badge 0.567s steps(1, end) backwards; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-emblem { animation: ax-h-emblem 0.567s steps(1, end); }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-title h1 { animation: ax-h-name 0.567s steps(1, end) backwards; }
@@ -281,12 +278,11 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-nl { --d: 0.7s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-tag span:first-child { --d: 0.833s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-tag span:last-child { --d: 0.967s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play :is(.ax-facts > div > *, .ax-index) { animation: ax-h-hide var(--d) steps(1, end); }
+.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-facts > div > * { animation: ax-h-hide var(--d) steps(1, end); }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-facts > div:nth-child(1) > * { --d: 1.1s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-facts > div:nth-child(2) > * { --d: 1.167s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-facts > div:nth-child(3) > * { --d: 1.233s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-facts > div:nth-child(4) > * { --d: 1.3s; }
-.ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]).h-play .ax-index { --d: 1.4s; }
 .ax-vp:is([data-dir="h"], [data-dir="s"], [data-dir="w"]):not(.rm) .ax-sec h2.cut { animation: ax-h-wipe 0.1s steps(1, end); }
 @keyframes ax-h-badge {
   0% { opacity: 0; }
@@ -404,7 +400,6 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
 .ax-vp.h-play[data-v="d"] .ax-nl { --d: 1.367s; }
 .ax-vp.h-play[data-v="d"] .ax-tag span:first-child { --d: 1.5s; }
 .ax-vp.h-play[data-v="d"] .ax-tag span:last-child { --d: 1.633s; }
-.ax-vp.h-play[data-v="d"] .ax-index { --d: 1.9s; }
 
 /* Reduced motion: a plain scroll. */
 .ax-vp.rm .ax-title { transform: none; }
@@ -802,10 +797,6 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
               <figcaption>The toy, live. <button type="button" data-aa="top">Play</button></figcaption>
             </figure>
           </header>
-
-          <nav class="ax-index" aria-label="Parts">
-            <a href="#ax-idea">The idea</a><a href="#ax-making">Making of</a><a href="#ax-notes">Notes</a><a href="#ax-credits">Credits</a>
-          </nav>
 
           ${ideaHTML(it, ax)}
 
@@ -1273,8 +1264,8 @@ export default {
       const target = /** @type {HTMLElement} */ (e.target);
       if (!target.closest('.ax-wrap')) return;
 
-      // In-flow section links scroll inside the annex viewport, never the desk window.
-      const anchor = /** @type {HTMLAnchorElement | null} */ (target.closest('.ax-index a, .ax-nav a'));
+      // Part links scroll inside the annex viewport, never the desk window.
+      const anchor = /** @type {HTMLAnchorElement | null} */ (target.closest('.ax-nav a'));
       if (anchor && vp) {
         e.preventDefault();
         const id = anchor.getAttribute('href')?.slice(1);
