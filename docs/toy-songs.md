@@ -36,9 +36,9 @@ One indie, niche song per toy on the main shelf and the Lab Slate. Belgian toys 
 | Ink Water | Beverly Glenn-Copeland, "Ever New" |
 | Window seat | Air France, "No Excuses" |
 | Wind map | The Durutti Column, "Sketch for Summer" |
-| Smoke ring cannon | Unknown Mortal Orchestra, "Ffunny Ffrends" |
+| Smoke ring cannon | Unknown Mortal Orchestra, "Ffunny Ffriends" |
 | Dijkstra | Tortoise, "TNT" |
-| Fireworks | The Microphones, "The Glow Pt. 2" |
+| Fireworks | The Microphones, "The Glow, Pt. 2" |
 | Frietkot | TC Matic, "Putain Putain" |
 | Train Ride | Neu!, "Hallogallo" |
 | Soup cauldron | Can, "Soup" |
@@ -88,7 +88,7 @@ One indie, niche song per toy on the main shelf and the Lab Slate. Belgian toys 
 | Frost | Julianna Barwick, "The Magic Place" |
 | Gas giant dive (Slate) | Spacemen 3, "Transparent Radiation" |
 | Geoboard | Pinback, "Penelope" |
-| Glow paper | Molly Nilsson, "Hey Moon" |
+| Glow paper | Molly Nilsson, "Hey Moon!" |
 | Glowing tide | Hope Sandoval & the Warm Inventions, "Suzanne" |
 | Glowworm cave | Jónsi & Alex, "Boy 1904" |
 | Green wave | Cluster, "Sowiesoso" |
@@ -101,7 +101,7 @@ One indie, niche song per toy on the main shelf and the Lab Slate. Belgian toys 
 | Interchange trails | Harmonia, "Watussi" |
 | Jellyfish tank | Jellyfish, "The King Is Half-Undressed" |
 | Jet hover | Hum, "Stars" |
-| Koterij | Soulwax, "E Talking" |
+| Koterij | Soulwax, "E-Talking" |
 | Lantern lake | Bill Callahan, "Jim Cain" |
 | Lava coast | Boris, "Farewell" |
 | Leaf shadows | Linda Perhacs, "Parallelograms" |

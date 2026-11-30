@@ -56,5 +56,10 @@
       "title": "Shared glass rain",
       "text": "Drops on the pane now use the shared shader from Window seat: still beads and thin runs that slant with the train's speed."
     }
-  ]
+  ],
+  "pairing": {
+    "title": "Hallogallo",
+    "artist": "Neu!",
+    "apple": "https://music.apple.com/us/album/hallogallo/1321979694?i=1321979900"
+  }
 }

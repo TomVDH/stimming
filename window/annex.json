@@ -13,5 +13,10 @@
     { "date": "2026-11-09", "kind": "change", "title": "Moved to the corners bar", "text": "Time of day is a stepper top left; Storm and Dim sit in the bottom corners; Cloud, Towns, Rain, Aurora and Sights are in Settings." },
     { "date": "2026-11-09", "kind": "change", "title": "Seven times of day", "text": "Dawn, morning, noon, golden hour, dusk, blue hour and midnight. Town lights go out by day." },
     { "date": "2026-11-09", "kind": "change", "title": "Scratches on the glass", "text": "Fine hairlines and cleaning swirls catch the cabin light and any bright source." }
-  ]
+  ],
+  "pairing": {
+    "title": "No Excuses",
+    "artist": "Air France",
+    "apple": "https://music.apple.com/us/album/no-excuses/1438950132?i=1438950136"
+  }
 }

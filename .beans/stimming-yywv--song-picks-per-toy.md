@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T10:55:19Z
+updated_at: 2026-11-30T11:08:27Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -16,3 +16,14 @@ One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs
 ## Summary of Changes
 
 docs/toy-songs.md lists 145 picks: 142 main-shelf toys and 3 Slate toys.
+
+## Annex pairings
+
+Tom, 2026-11-30: put the songs in the annex song previews, with a restore point.
+Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created here; strip the pairing key from the ones that existed.
+
+- [x] Find Apple song ids for the preview
+- [x] Write pairing into each toy's annex.json
+- [x] Check in the pane
+
+2026-11-30: 144 annex.json files carry the pairing (142 new, Window seat and Train Ride added to). Pop field keeps its Javelin pairing. 140 have an Apple song id, so the cover and the 30 s preview show; Tornado alley, Milk crown, Rain stick, Sequin brush and Volcano have search links only. Checked on Morpher: cover, Play and the three links show.
