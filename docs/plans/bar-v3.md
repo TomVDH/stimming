@@ -1,7 +1,7 @@
 # Bar v3: the Signal bar
 
-Status: active. Bean: `stimming-hvtr`; the pull-out of Bar v2: `stimming-9x7u`. Every toy with a bar spec is on it.
-Tom's rulings: `DESIGN.md`, Rulings, 2026-11-16 and 2026-11-17. Workbench: `barlab/`.
+Status: active. Bean: `stimming-hvtr`; the pull-out of Bar v2: `stimming-9x7u`; the last v1 pages: `stimming-x2mg`. Every toy page is on it.
+Tom's rulings: `DESIGN.md`, Rulings, 2026-11-16 and 2026-11-17. Workbench: `barlab/` (its shim still mounts on Bar v2's shell, so it draws no direction today).
 
 Bar v3 replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Classic page went on 2026-11-30 (Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Bar v3"; bean `stimming-9x7u`).
 
@@ -81,6 +81,7 @@ A notch cut into the stage's top edge, centred, in the page's own dark, with con
 
 Tom: "SIGNAL IS THE NEW DEFAULT AND WILL NOT BE A SWITCH -- afer we're done we're pulling out ALL legacy bars".
 A toy with a bar spec gets Bar v3; it sets no flag. The old bar was pulled out on 2026-11-30, the last stage of `docs/plans/bar-v3-rollout.md`.
+The v1 header went the same day (`stimming-x2mg`): every Lab page that passed no `bar` spec now passes one. `initPage` without a spec draws nothing; a page with no stage, such as a contact sheet, carries its own back link.
 
 ## Where the bar stands: `ui.cover()`
 

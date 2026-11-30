@@ -16,5 +16,5 @@ Tom, 2026-11-30: "Yes, clean them". Follows stimming-9x7u (a task, so it cannot 
 - [x] v1 pages chunk 2: Orbits, Music box, String harp, Tesseract, Zen sand
 - [x] v1 pages chunk 3: Sequin brush, Glow paper, Sunbeam dust, Night viaduct
 - [x] v1 pages chunk 4: TV tree lab (Bar v3), TV tree channels and Icon lab (a plain back link: they have no stage)
-- [ ] Remove the v1 header path and its CSS
-- [ ] DESIGN.md and docs/plans/bar-v3.md
+- [x] Remove the v1 header path and its CSS (headerHTML, mouseKeys, howTip, choices, qualitySetting, the settings tray; the v1 bar, pill, header and nudge CSS)
+- [x] DESIGN.md and docs/plans/bar-v3.md

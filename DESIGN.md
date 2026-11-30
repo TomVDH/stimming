@@ -145,12 +145,6 @@ components:
     textColor: "{colors.fg}"
     typography: "{typography.toy-label}"
     rounded: "{rounded.tile}"
-  pill-chip:
-    textColor: "{colors.muted}"
-    rounded: "{rounded.pill}"
-    padding: "6px 11px"
-  pill-chip-pressed:
-    textColor: "{colors.fg}"
 ---
 
 # Design System: Stimming
@@ -255,7 +249,7 @@ Tokens on `:root` in `shared/stim.css:13-24`. The bar page tokens (`--slab`, `--
 
 **Display Font:** Gabarito (with "Avenir Next", "Segoe UI", system-ui, sans-serif). Variable, 400 to 900. Self-hosted in `shared/fonts/`.
 **Body Font:** Gabarito (same stack, token `--sans`).
-**Label/Mono Font:** Iosevka Term Slab (with ui-monospace, monospace). Self-hosted in `shared/fonts/`, weights 400, 500, 700 and 800 (`shared/stim.css:307-308`). Token `--slab` on `.stim2`.
+**Label/Mono Font:** Iosevka Term Slab (with ui-monospace, monospace). Self-hosted in `shared/fonts/`, weights 400, 500, 700 and 800 (`shared/stim.css:155-158`). Token `--slab` on `.stim-bar`.
 **Wordmark Font:** Iosevka Term Slab (Tom, 2026-11-25), the label face, at the wordmark's per-letter weights.
 **Heading Font:** B612 (with `--sans`). Self-hosted in `shared/fonts/`, weights 400 and 700. It sets every heading.
 
@@ -265,13 +259,13 @@ Tokens on `:root` in `shared/stim.css:13-24`. The bar page tokens (`--slab`, `--
 
 No type scale exists as tokens. Each size is a literal in its rule. These are the sizes in use.
 
-- **Wordmark** (B612, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the toy header it is 22 px (`shared/stim.css:97`); in the bar's notch it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
-- **Display** (Gabarito 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:144`). Hidden today with its section.
+- **Wordmark** (B612, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the bar's notch it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
+- **Display** (Gabarito 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:115`). Hidden today with its section.
 - **Intro name** (Iosevka Term Slab 800, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, 0): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
 - **Headline** (Gabarito 800, `clamp(17px, 2.4vw, 22px)`, 1, -0.01em): the series name in a Wave divider (`index.html:190`), in the series colour.
-- **Title** (Gabarito 600, `clamp(18px, 1.8vw, 22px)`, 1.2, -0.015em): the vignette heading (`shared/stim.css:279`).
+- **Title** (Gabarito 600, `clamp(18px, 1.8vw, 22px)`, 1.2, -0.015em): the vignette heading (`shared/stim.css:137`).
 - **Body** (Gabarito 500, 14 px, 1.35): the toy page default (`shared/stim.css:27`). The menu sets 16 px / 1.3 (`index.html:24`).
-- **Prose** (Gabarito, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:280`). `em` is not italic; it turns `--fg`.
+- **Prose** (Gabarito, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:138`). `em` is not italic; it turns `--fg`.
 - **Label** (Iosevka Term Slab ExtraBold, 14 px, caps): all bar control text (`shared/signal.css`).
 - **Toy label** (Iosevka Term Slab 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:144`). The Series switch and the Lab link use 12 px at 0.12em.
 - **Keycap**: hairline keycaps in the toy's ink, in the main controls and in How to play (`shared/signal.css`).
@@ -303,11 +297,11 @@ Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its
 - With the Series switch on, each series is its own grid under a Wave divider. Sections sit `clamp(20px, 3.4vw, 40px)` apart.
 - The footer sits `clamp(48px, 9vh, 120px)` below the shelf: credit line, the onnozelaer mark (34 px high), the version on hover, the Lab link, a Clock link and a Credits link. The Clock view shows neither of the first two; it puts Credits at the end of its quips row.
 
-**A toy page** (`shared/stim.css:47`, `:134`, `:148-153`)
+**A toy page** (`shared/stim.css:51`, `:105`, `:119-124`)
 - `.wrap` is a grid with `clamp(20px, 3.4vw, 40px)` gaps and 8 px above and below the first screen. Body gutters are 8 px or the safe-area inset, whichever is larger.
 - The stage fills the first screen: `max(280px, calc(100svh - var(--chrome, 176px)))`. `stim.js` measures `--chrome`.
 - Bar v3 lays one bar at the stage's foot and a notch at its top edge (`docs/plans/bar-v3.md`). Bar v2's corners are gone (2026-11-30).
-- Under the stage: `section.about`, 1160 px at most. The vignette is two equal columns that become one at 760 px (`shared/stim.css:274-286`).
+- Under the stage: `section.about`, 1160 px at most. The vignette is two equal columns that become one at 760 px (`shared/stim.css:132-144`).
 - The page never scrolls sideways.
 
 **Responsive behaviour**
@@ -323,14 +317,13 @@ The system is a hybrid, and each layer has its own device.
 - **The menu is flat.** Tiles have no card, no border and no shadow. Depth lives inside each icon as light: the shared `lit` glint and `rim` line (`index.html:203-210`).
 - **No hard shadows anywhere.** Bar controls show state with the flash box and the toy's ink, never a shadow.
 - **Bar words on the stage wear a dark edge**, so they stay legible on bright scenes; the blur under the bar does the rest (`docs/plans/bar-v3.md`).
-- **Glass is backdrop blur plus dimming.** The intro blurs and darkens the whole page behind it. v1 controls on a stage carry a frosted backing.
+- **Glass is backdrop blur plus dimming.** The intro blurs and darkens the whole page behind it.
 
 ### Shadow Vocabulary
 
 - `--lift`, `--shadow` and `--hard` stay defined for toys that still read them. The shell uses none.
 - **Halo** (`--halo: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9)`): a `text-shadow` some toys read for bare text.
 - **Intro glass** (`blur(60px) brightness(0.3)` in Signal, over a tint of `oklch(0.1 0.02 275 / 0.45)`): `shared/intro.css:26-27`, `:176`; values from `shared/intro.js:126`.
-- **v1 frost** (`blur(10px)` under `oklch(0.15 0.012 275 / 0.84)`; trays `blur(14px)` under `oklch(0.19 0.012 275 / 0.94)`): `shared/stim.css:169-172`, `:240-241`.
 
 ### Named Rules
 
@@ -342,7 +335,7 @@ Two shape families exist, and they do not mix.
 
 - **No box** for the bar: words and icons stand on the stage; keycaps are hairline. Sheets have no edge (`docs/plans/bar-v3.md`).
 - **Soft** for containers of play: the stage has an 18 px radius; a menu tile's hit area has 16 px.
-- **Pills** (999 px) remain on the menu's quiet text controls (Series switch, Lab back link) and on every v1 control.
+- **Pills** (999 px) remain on the menu's quiet text controls (Series switch, Lab back link).
 - **The hexagon** is the series shape: a hexagon crop at 80% inside a thin hexagon outline (1.1 wide in a 100 box) in the series colour (`shared/series/shots.js:352-355`, `:386`).
 - **The wave** is the series line: a wavy rule 8 px high, 24 px period, 1.6 stroke, at 65% of the series colour (`index.html:190-191`).
 - **Icons** are one bold object in a 128 box, filling 110 on its long side. The body is one gradient, then the same shape with `lit`, then a `rim` line 2 wide.
@@ -373,13 +366,13 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 ### Navigation: logo and name
 
 - **Bar v3:** the notch at the stage's top edge holds the wordmark; pointing waves it and shows a back chevron (`docs/plans/bar-v3.md`, The way back).
-- **v1 header:** a back arrow, the mark at 22 px, the sound button at the right (`shared/stim.css:84-98`).
-- **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:103-132`).
+- **Brand link:** a back arrow and the mark at 22 px, on the Credits page (`shared/stim.css:54-72`). The v1 toy header is gone (2026-11-30).
+- **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:74-103`).
 - **Menu:** no nav bar. The Clock's only link is Credits, in its footer quips; the whole shelf (`?all`) holds a Lab link, a Clock link and a Credits link in its footer.
 
 ### Stage
 
-The toy's canvas: full first screen, 18 px radius, `overflow: hidden`, `--stage` ground, `touch-action: none` (`shared/stim.css:148-153`). A toy that cannot run shows one centred line in muted text (`.fail`).
+The toy's canvas: full first screen, 18 px radius, `overflow: hidden`, `--stage` ground, `touch-action: none` (`shared/stim.css:119-124`). A toy that cannot run shows one centred line in muted text (`.fail`).
 
 ### Intro: the Signal variety
 
@@ -412,11 +405,7 @@ The shipped intro (`DEFAULT_VARIETY = 'signal'`, `shared/intro.js:110`; Tom, 202
 
 ### Vignette
 
-The writing under a toy: a short heading, two plain paragraphs, a small figure (420 px at most) with a caption (`shared/stim.css:274-286`). A hairline sits above it. Hidden on every page today (`shared/stim.css:143`).
-
-### v1 bar (kept for old pages)
-
-Round pills in Gabarito 13 px: transparent, `--line` border, 999 px radius, `6px 11px` padding; `--fg` text and border when pressed; a spring scale to 0.94 on press (`shared/stim.css:183-199`). On a stage each pill gets the frosted backing. The how-to keys sit behind a round 30 px (i). v1 stays on the Lab pages that pass no `bar` spec, until each moves to Bar v3.
+The writing under a toy: a short heading, two plain paragraphs, a small figure (420 px at most) with a caption (`shared/stim.css:132-144`). A hairline sits above it. Hidden on every page today (`shared/stim.css:114`).
 
 ## Do's and Don'ts
 
@@ -448,7 +437,7 @@ Round pills in Gabarito 13 px: transparent, `--line` border, 999 px radius, `6px
 - **Don't** light a scene wall to wall in neon. Use practical lamps, real materials and haze; bloom only on lamps.
 - **Don't** speed up big things. A ship, a train or a crane moves at real speed or slower; start nearer instead.
 - **Don't** put design-explanation copy on lab or gallery pages. Labels only.
-- **Don't** build a new page on the v1 bar or restyle the shared bar from a toy.
+- **Don't** restyle the shared bar from a toy.
 
 ## Drift and gaps
 
@@ -456,23 +445,23 @@ Recorded as found. Nothing here is fixed.
 
 | # | Finding | Where |
 |---|---|---|
-| 1 | `AGENTS.md` says the main shelf uses skeleton v1, except Galaxy. The code has 75 toy pages that pass a `bar` spec and 25 that keep `header[data-shell]`. | `AGENTS.md` Layout; `*/index.html` |
-| 2 | Two control languages are live: v1 round Gabarito pills and the Bar v3 bar. Bar v2's square slab chips are gone (2026-11-30). | `shared/stim.css:161-271`; `shared/signal.css` |
+| 1 | `AGENTS.md` says the main shelf uses skeleton v1, except Galaxy. Every toy page passes a `bar` spec; the v1 header went on 2026-11-30. | `AGENTS.md` Layout; `*/index.html` |
+| 2 | One control language is live: the Bar v3 bar. Bar v2's square slab chips and the v1 round Gabarito pills are gone (2026-11-30). | `shared/signal.css` |
 | 3 | The menu does not link `stim.css`. It has its own token block with other values: `--fg` 0.95 (shell 0.94), `--muted` 0.6 (shell 0.64), body 16 px / 1.3 (shell 14 px / 1.35). It has no `--surface`, `--line` or `--stage`. | `index.html:13-28` |
 | 4 | No type scale. Sizes are literals: 9, 9.5, 10, 11, 12, 13, 14, 15, 16 and 22 px, plus clamps. | both stylesheets |
 | 5 | No spacing scale and no radius tokens. Radii in use: 2, 4, 5, 6, 10, 12, 14, 16, 18 and 999 px. | both stylesheets |
 | 6 | Focus outlines are removed for every element with `!important`. The new rule is a `:focus-visible` ring in `--focus` (bean `stimming-knup`). | `shared/stim.css:40`; `index.html:37` |
 | 7 | `--focus` is defined twice. Its one shell use, the Series switch outline, loses to the rule in item 6. | `index.html:187` |
 | 8 | `--pick` and `--surface` are defined, and the shell uses neither. Only Fidget parts, lab pages and Viaduct read them. | `shared/stim.css:15`, `:20` |
-| 9 | B612 is now the heading font; the wordmark moved to Iosevka Term Slab on 2026-11-25. The trial notes in `clock.css`, `stim.css` and `tube.js` go with bean `stimming-im51`. | `shared/stim.css:1`, `:97` |
+| 9 | B612 is now the heading font; the wordmark moved to Iosevka Term Slab on 2026-11-25. The trial notes in `clock.css`, `stim.css` and `tube.js` go with bean `stimming-im51`. | `shared/stim.css:1`, `:68` |
 | 10 | The wordmark asks for weights 400 to 900 per letter. Iosevka Term Slab loads at 400, 500, 700 and 800, so 600 and 900 take the nearest. | `shared/stim.js:46-50` |
-| 11 | Iosevka has three `@font-face` blocks under two family names. `bar-v2.md` section 2 says they move into `stim.css`; the other two remain. The menu tagline is B612 since 2026-11-25. | `shared/stim.css:307-308`; `index.html:139-143`; `shared/intro.css:5-8` |
-| 12 | Literal colours stand in for tokens: `#fff` for the flash, `--intro-bg` repeats `--bg`, each page repeats `oklch(0.16 0.012 275)` in a `<style>` tag, `.fail` repeats `--muted`, and three backings are literals. | `shared/intro.css:11`; `shared/stim.css:83`, `:157`, `:170`, `:240`, `:416` |
+| 11 | Iosevka has three `@font-face` blocks under two family names. `bar-v2.md` section 2 says they move into `stim.css`; the other two remain. The menu tagline is B612 since 2026-11-25. | `shared/stim.css:155-158`; `index.html:139-143`; `shared/intro.css:5-8` |
+| 12 | Literal colours stand in for tokens: `#fff` for the flash, `--intro-bg` repeats `--bg`, each page repeats `oklch(0.16 0.012 275)` in a `<style>` tag, `.fail` repeats `--muted`, and the bar glass and the phone block backing are literals. | `shared/intro.css:11`; `shared/stim.css:128`, `:162`, `:186` |
 | 13 | Some menu icon gradients are hex, not OKLCH. | `index.html:212-217` |
 | 14 | `--stage` sits at hue 270; the other neutrals sit at 275. | `shared/stim.css:21` |
 | 15 | The shipped Signal variety sets the subtitle lift to 0 and stacks the subtitles under the translation. The code is the rule. | `shared/intro.js:92-93`, `:126-127` |
-| 16 | The content zone and the display name are styled but hidden. The zone holds fixed short sections: idea, making-of, changes, credits. | `shared/stim.css:143` |
-| 17 | The v1 (i) button is 30 px and has no coarse-pointer rule. It is under the 34 px floor on touch. | `shared/stim.css:230-235` |
+| 16 | The content zone and the display name are styled but hidden. The zone holds fixed short sections: idea, making-of, changes, credits. | `shared/stim.css:114` |
+| 17 | The v1 (i) button went with the v1 bar on 2026-11-30. | none |
 | 18 | Dormant menu CSS: the series badge and Constellation rules stay while `SERIES_ON` is off. One 560 px media rule repeats the base size. | `index.html:122`, `:149-175` |
 | 19 | Proposals, not final: the toy accents (first set, 2026-11-09), eight of the eleven series shots, five Flemish series names. | `toys.json`; `shared/series/shots.js`; `series.json` |
 | 20 | The contrast of small control text was not measured: 9 px tags and 9.5 px section labels at 0.75 opacity. Bar v2 rule 8 asks for 4.5:1. Measured 2026-11-16 on the default stage: sheet section labels about 3.8:1 and action keycaps (0.6 opacity) about 2.8:1, both under the rule. Chip text is 5.9:1; the Lab tag is 5.4:1. | `shared/stim.css:392`, `:432`, `:453` |

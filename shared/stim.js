@@ -40,16 +40,15 @@ export const reduced = () => RM.matches;
 export const onReducedChange = fn => RM.addEventListener?.('change', e => fn(e.matches));
 
 /* ---------- sound toggle ---------- */
-// The header button is the one source of truth for sound.
+// The bar's Sound button is the one source of truth for sound.
 const listeners = new Set();
 // Sound starts muted; a toy speaks only once its sound is switched on.
-let soundKey = null, soundOn = false, soundBtn = null;
+let soundKey = null, soundOn = false;
 export const sound = {
   get on() { return soundOn; },
   set(v) {
     soundOn = !!v;
     if (soundKey) store.set(soundKey, soundOn ? '1' : '0');
-    soundBtn?.setAttribute('aria-pressed', String(soundOn));
     listeners.forEach(fn => fn(soundOn));
   },
   toggle() { this.set(!soundOn); },
@@ -57,7 +56,7 @@ export const sound = {
   onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 };
 
-/* ---------- header ---------- */
+/* ---------- wordmark ---------- */
 // Each letter: glyph, hue, weight, tilt in degrees, lift in em.
 // The hues run as the menu footer's light does: magenta to red (Tom, 2026-11-16).
 const MARK = [
@@ -66,93 +65,20 @@ const MARK = [
   ['n', '0.86 0.16 84', 800, -4, 0.01], ['g', '0.74 0.2 28', 600, 3, -0.03], ['s', '0.7 0.21 358', 500, -6, 0.02],
 ];
 export const SOUND_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h2.6l3.9-3.2v10.4L5.6 12H3z"/><path class="on" d="M12.8 8.1a3 3 0 0 1 0 3.8M15.1 6.1a6 6 0 0 1 0 7.8"/><path class="off" d="M13.2 8l4 4M17.2 8l-4 4"/></svg>';
-// The wordmark's letters as spans; Bar v3's notch and the v1 header use them.
+// The wordmark's letters as spans; Bar v3's notch uses them.
 export const markLetters = () => MARK.map(([ch, c, w, r, y], i) => `<span style="--i: ${i}; --c: oklch(${c}); --w: ${w}; --r: ${r}deg; --y: ${y}em">${ch}</span>`).join('');
-function headerHTML(home) {
-  const letters = markLetters();
-  return `<a class="brand" href="${home}" aria-label="Back to Stimmings">`
-    + '<svg class="back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>'
-    + `<span class="mark" aria-hidden="true">${letters}</span></a>`
-    + `<div class="tools"><button class="snd" id="snd" type="button" aria-label="Sound" aria-pressed="true">${SOUND_SVG}</button></div>`;
-}
 
-// Call once per page, before the toy wires its audio.
-// A page with an empty <header data-shell> gets the shared header.
-/* ---------- mouse keys: gesture words become mouse keycaps ---------- */
-// The body is the mouse; the left button fills; a mark shows the gesture.
-const MOUSE = '<rect x="4" y="1.5" width="8" height="13" rx="4"/><path d="M8 1.5v4.5"/><path class="hit" d="M8 2a3.5 3.5 0 0 0-3.5 3.5V6H8Z"/>';
-const GESTURE = {
-  click: '',
-  drag: '<path d="M13.5 9.5h2m-1-1 1 1-1 1"/>',
-  hold: '<circle cx="14.5" cy="12.5" r="1.2" class="hit"/>',
-};
-function mouseKeys() {
-  document.querySelectorAll('.how dt').forEach(dt => {
-    const walk = document.createTreeWalker(dt, NodeFilter.SHOW_TEXT);
-    /** @type {Text[]} */
-    const hits = [];
-    while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('.touch, kbd')) hits.push(/** @type {Text} */ (walk.currentNode));
-    hits.forEach(node => {
-      const m = node.data.match(/\b(click|drag|hold)\b/i);
-      // "Hold still" asks for no movement, so it stays a word.
-      if (!m || /^\s*still\b/i.test(node.data.slice(m.index + m[0].length))) return;
-      const word = m[1].toLowerCase();
-      const key = document.createElement('kbd');
-      key.className = 'mouse';
-      key.setAttribute('aria-label', word);
-      key.innerHTML = `<svg viewBox="0 0 17 16" aria-hidden="true">${MOUSE}${GESTURE[word]}</svg>`;
-      const rest = node.splitText(m.index);
-      rest.data = rest.data.slice(m[0].length);
-      rest.before(key);
-    });
-  });
-}
-
-/* ---------- how-to tip: the keys hide behind an (i) ---------- */
-// The (i) sits at the far right of the bar.
-// Hover or focus opens the keys; a tap toggles them.
-function howTip() {
-  const how = document.querySelector('.bar .how');
-  if (!how || how.closest('.how-tip')) return;
-  const tip = document.createElement('div'), btn = document.createElement('button');
-  tip.className = 'how-tip';
-  btn.className = 'how-btn';
-  btn.type = 'button';
-  btn.textContent = 'i';
-  btn.setAttribute('aria-label', 'How to play');
-  btn.setAttribute('aria-expanded', 'false');
-  how.id ||= 'how';
-  btn.setAttribute('aria-controls', how.id);
-  how.before(tip);
-  tip.append(btn, how);
-  const set = on => { tip.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', String(on)); };
-  btn.addEventListener('click', () => set(!tip.classList.contains('is-open')));
-  tip.addEventListener('mouseenter', () => btn.setAttribute('aria-expanded', 'true'));
-  tip.addEventListener('mouseleave', () => { if (!tip.classList.contains('is-open')) btn.setAttribute('aria-expanded', 'false'); });
-  document.addEventListener('pointerdown', e => { if (!tip.contains(/** @type {Node} */ (e.target))) set(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
-}
-
-/* ---------- fit: the stage fills the first screen above the bar ---------- */
-// --chrome is everything above the stage plus the bar under it.
+/* ---------- fit: the stage fills the first screen ---------- */
+// --chrome is everything above the stage, plus a margin under it.
 function fitStage() {
-  const stage = document.querySelector('.stage'), bar = document.querySelector('.bar');
+  const stage = document.querySelector('.stage');
   if (!stage) return;
   const fit = () => {
-    if (bar) {
-      // The how-to line stacks when it wraps under the controls.
-      bar.classList.remove('is-stacked');
-      const how = /** @type {HTMLElement | null} */ (bar.querySelector('.how'));
-      const first = /** @type {HTMLElement | null} */ (bar.firstElementChild);
-      const tipped = how?.closest('.how-tip');
-      if (how && !tipped && first && how !== first && how.offsetTop >= first.offsetTop + first.offsetHeight) bar.classList.add('is-stacked');
-    }
     const s = stage.getBoundingClientRect();
-    const below = bar ? bar.getBoundingClientRect().bottom - s.bottom : 0;
-    document.documentElement.style.setProperty('--chrome', `${Math.ceil(s.top + scrollY + below + 8)}px`);
+    document.documentElement.style.setProperty('--chrome', `${Math.ceil(s.top + scrollY + 8)}px`);
   };
-  const ro = new ResizeObserver(fit);
-  [document.querySelector('header'), bar].forEach(el => el && ro.observe(el));
+  const head = document.querySelector('header');
+  if (head) new ResizeObserver(fit).observe(head);
   addEventListener('resize', fit);
   fit();
 }
@@ -176,17 +102,8 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
   const stage = bar && /** @type {HTMLElement | null} */ (document.querySelector('.stage'));
   const built = stage ? barCore(stage, bar, { id, silent, home }) : null;
   const ui = built?.ui ?? null;
-  const shell = document.querySelector('header[data-shell]');
-  if (!ui && shell && !shell.children.length) shell.innerHTML = headerHTML(home);
   soundKey = `stimming.${id}.sound`;
   soundOn = store.get(soundKey) === '1';
-  // Bar v3 draws its own sound button; the v1 header has one in the page.
-  soundBtn = ui ? null : document.getElementById('snd');
-  if (soundBtn) {
-    soundBtn.hidden = silent;
-    soundBtn.setAttribute('aria-pressed', String(soundOn));
-    soundBtn.addEventListener('click', () => sound.toggle());
-  }
   document.documentElement.dataset.toy = id;
   // A toy shows its own menu icon as the favicon.
   toyFavicon(new URL(`favicons/${id}.png`, import.meta.url).href);
@@ -205,9 +122,6 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
     // The address is built here, so a strict TypeScript toy does not pull the module into its own check.
     import(new URL('./signal.js', import.meta.url).href).then(m => m.mountSignal(id, bar, built.ui, built.core))
       .catch(err => console.error('Bar v3 did not load.', err));
-  } else {
-    mouseKeys();
-    howTip();
   }
   fitStage();
   return ui ? { sound, ...ui } : { sound };
@@ -224,7 +138,7 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
  * @property {string} id The toy id, as in toys.json and the folder name.
  * @property {boolean} [silent] Hides the sound button.
  * @property {string} [home] The menu address for the back link.
- * @property {BarSpec | null} [bar] The bar spec; without it the page keeps the v1 header.
+ * @property {BarSpec | null} [bar] The bar spec; without it the page has no bar.
  * @property {boolean} [signal] Not read: Bar v3 is the default. A toy does not set it.
  */
 /**
@@ -435,33 +349,6 @@ export function audioKit({ gain = 0.55, keys = null, noiseSeconds = 1, sleepMs =
 /** @type {Promise<typeof import('tone')> | null} */
 let toneMod = null;
 
-/* ---------- chip groups ---------- */
-// A choice group keeps exactly one chip pressed.
-// Arrow keys move the choice while a chip has focus.
-export function choices(group, onPick) {
-  const items = [...group.querySelectorAll('.chip')];
-  const valueOf = el => el.dataset.value ?? el.textContent.trim();
-  const pick = (el, fire = true) => {
-    items.forEach(b => b.setAttribute('aria-pressed', String(b === el)));
-    if (fire) onPick?.(valueOf(el), el);
-  };
-  items.forEach(b => b.addEventListener('click', () => pick(b)));
-  group.addEventListener('keydown', e => {
-    const i = items.indexOf(document.activeElement);
-    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (i < 0 || !d) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const next = items[(i + d + items.length) % items.length];
-    next.focus();
-    pick(next);
-  });
-  return {
-    get value() { const el = items.find(b => b.getAttribute('aria-pressed') === 'true'); return el ? valueOf(el) : null; },
-    set(v, fire = false) { const el = items.find(b => valueOf(b) === v); if (el) pick(el, fire); },
-  };
-}
-
 /* ---------- graphics quality ---------- */
 // One site-wide choice: 'standard' keeps the caps, 'high' renders at full resolution.
 const QUALITY_KEY = 'stimming.quality', QUALITY_EVENT = 'stim:quality';
@@ -513,55 +400,8 @@ export function pixelRatio(w, h, { maxDpr = 2, budget = 1.4e6, low = false, qual
   return Math.min(dev, low ? 1 : maxDpr, Math.sqrt(budget / Math.max(1, w * h)));
 }
 
-/* ---------- settings tray ---------- */
+/* ---------- settings icon ---------- */
 export const SLIDERS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.5" cy="11.5" r="1.5"/></svg>';
-// A toy without Settings gets the shared tray at the bar's right edge.
-// Hover or a tap opens it; a press elsewhere or Escape closes it.
-function settingsTray() {
-  const bar = document.querySelector('.bar');
-  if (!bar) return null;
-  const box = document.createElement('div'), btn = document.createElement('button'), tray = document.createElement('div');
-  box.className = 'stim-set';
-  btn.className = 'chip icon stim-set-btn';
-  btn.type = 'button';
-  btn.innerHTML = SLIDERS;
-  btn.setAttribute('aria-label', 'Settings');
-  btn.title = 'Settings';
-  btn.setAttribute('aria-expanded', 'false');
-  tray.className = 'stim-sets';
-  tray.id = 'stim-sets';
-  tray.setAttribute('role', 'group');
-  tray.setAttribute('aria-label', 'Settings');
-  btn.setAttribute('aria-controls', tray.id);
-  box.append(btn, tray);
-  // Settings and the (i) share one right-edge group, so they never split on a wrap.
-  const edge = document.createElement('div'), tip = bar.querySelector('.how-tip');
-  edge.className = 'stim-edge';
-  if (tip) { tip.before(edge); edge.append(box, tip); } else { bar.append(edge); edge.append(box); }
-  const open = on => { box.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', String(on)); };
-  btn.addEventListener('click', () => open(!box.classList.contains('is-open')));
-  document.addEventListener('pointerdown', e => { if (!box.contains(/** @type {Node} */ (e.target))) open(false); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
-  return tray;
-}
-// Adds the Quality group to a Settings tray.
-// Without a tray, the shared tray is made first.
-// Buttons that sit loose in the tray, such as Reset, stay after it.
-export function qualitySetting(tray = null) {
-  tray ||= settingsTray();
-  if (!tray) return null;
-  const group = document.createElement('div');
-  group.className = 'group stim-q';
-  group.innerHTML = '<span>Quality</span><div class="choices" role="group" aria-label="Quality">'
-    + '<button class="chip" type="button" data-value="standard" aria-pressed="false">Standard</button>'
-    + '<button class="chip" type="button" data-value="high" aria-pressed="false">High</button></div>';
-  const loose = [...tray.children].find(el => el.tagName === 'BUTTON');
-  if (loose) loose.before(group); else tray.append(group);
-  const chips = choices(group.querySelector('.choices'), v => setQuality(v));
-  chips.set(quality());
-  onQuality(q => chips.set(q));
-  return group;
-}
 
 /* ---------- canvas sizing ---------- */
 // The quality setting picks the pixel ratio; see pixelRatio.
