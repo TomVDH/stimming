@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-30T08:10:19Z
+updated_at: 2026-11-30T08:15:03Z
 parent: stimming-oh7b
 ---
 
@@ -95,6 +95,6 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 - [x] Bench: better resolution. A tight gas box (5 x 11 x 5 m) follows the nozzle sideways; cells 0.15, 0.1, 0.075 m (Tom, 2026-11-30: "can we get better resolution")
 - [ ] Bench: shock diamonds in the fluid flame (Tom, 2026-11-30: "also diamonds")
 - [ ] Bench: better translucency (Tom, 2026-11-30)
-- [ ] Toy: the stage 5 exhaust on the jet (Tom, 2026-11-30: "can we integrate it with the jet")
+- [x] Toy: the stage 5 exhaust on the jet, the craft shown again, the haze from the exhaust gas; first cut, untuned (Tom, 2026-11-30: "can we integrate it with the jet")
 
 - [x] Bench: the stage 5 look Tom approved by screenshot is the default: throttle 1, length 3.8 m, nozzle radius 0.8, spread 0, feather 0.45, diamonds 5, turbulence 0.5, flow speed 3, soot amount 2.45, lifetime 1.5, high, sky (Tom, 2026-11-30: "THE SCREENSHOT ABOVE IS WHAT WE DO WANT"). A clear-flame rework was tried and dropped (Tom: "nope doesnt really work").

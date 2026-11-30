@@ -250,7 +250,7 @@ export function createFire({
     coreHeat: uniform(0.0),
     // Jet hover: how fast the jet widens, in metres per metre.
     jetSpread: uniform(0.1),
-    // Jet hover: shock diamonds on jet 0: gain, spacing in metres, radius in metres.
+    // Jet hover: shock diamonds on jets 0 and 1: gain, spacing in metres, radius in metres.
     dia: uniform(new THREE.Vector3(0, 1, 0.4)),
     // Jet hover: 1 makes the flame glow by heat alone, not by its smoke: a clear flame.
     flameBody: uniform(0.0),
@@ -559,7 +559,8 @@ export function createFire({
       const rIn = w.sub(A.mul(sRaw.max(0.0))).length();
       const inJet = smoothstep(u.sootWin.x, u.sootWin.x.add(0.6), sRaw).mul(float(1.0).sub(smoothstep(u.sootWin.y.sub(0.5), u.sootWin.y.add(0.5), sRaw))).mul(float(1.0).sub(smoothstep(K.w.mul(u.sootR.x), K.w.mul(u.sootR.y).add(sRaw.mul(u.jetSpread)), rIn)));
       density.addAssign(u.coreSoot.mul(inJet).mul(wisp.mul(0.7).add(0.3)).mul(smoothstep(0.0, 1.0, K.y)).mul(u.dt));
-      temperature.addAssign(u.coreHeat.mul(inJet).mul(u.dt));
+      // A cold jet (the lift fan) feeds no heat.
+      temperature.addAssign(u.coreHeat.mul(inJet).mul(smoothstep(0.0, 1.0, K.y)).mul(u.dt));
       const land = P.add(A.mul(L));
       // A jet that ends in free air neither smokes nor steams the floor.
       const reach = float(1.0).sub(smoothstep(0.5, 2.0, land.y.sub(floorY)));
@@ -717,18 +718,22 @@ export function createFire({
       const up = dyeTexNode.sample(toUVW(positionRay.add(vec3(0.0, 0.35, 0.0))).clamp(0.0, 1.0)).level(0).r
         .add(dyeTexNode.sample(toUVW(positionRay.add(vec3(0.0, 0.9, 0.0))).clamp(0.0, 1.0)).level(0).r);
       const sky = u.ambient.mul(density).mul(up.mul(u.skyShadow).negate().exp().mul(0.85).add(0.15));
-      // Jet hover: shock diamonds stand still on the jet's axis, in the hot gas only.
+      // Jet hover: shock diamonds stand still on each hot jet's axis, in the hot gas only.
       // Each is a rhomb; each is dimmer than the one above it.
-      const dw = positionRay.sub(u.jetP[0]);
-      const dsx = dw.dot(u.jetA[0].xyz);
-      const dr = dw.sub(u.jetA[0].xyz.mul(dsx)).length();
-      const dk = dsx.div(u.dia.y).sub(0.5);
-      const dcell = float(1.0).sub(fract(dk).sub(0.5).abs().mul(3.2)).sub(dr.div(u.dia.z).mul(2.4)).max(0.0);
-      const diamonds = vec3(1.0, 0.72, 0.45).mul(dcell).mul(dk.max(0.0).mul(-0.5).exp()).mul(smoothstep(0.0, 0.3, dsx)).mul(t).mul(u.dia.x);
       // Between the diamonds the core dims, so they show in a white-hot flame.
-      const dband = smoothstep(0.3, 0.8, float(1.0).sub(fract(dk).sub(0.5).abs().mul(2.0)));
-      const daxis = dr.div(u.dia.z).pow(2.0).mul(-2.5).exp().mul(dk.max(0.0).mul(-0.35).exp()).mul(smoothstep(0.0, 0.3, dsx));
-      const dgap = float(1.0).sub(daxis.mul(float(1.0).sub(dband)).mul(min(u.dia.x.mul(0.08), 0.9)));
+      const diamonds = vec3(0).toVar();
+      const dgap = float(1.0).toVar();
+      for (let j = 0; j < 2; j++) {
+        const dw = positionRay.sub(u.jetP[j]);
+        const dsx = dw.dot(u.jetA[j].xyz);
+        const dr = dw.sub(u.jetA[j].xyz.mul(dsx)).length();
+        const dk = dsx.div(u.dia.y).sub(0.5);
+        const dcell = float(1.0).sub(fract(dk).sub(0.5).abs().mul(3.2)).sub(dr.div(u.dia.z).mul(2.4)).max(0.0);
+        diamonds.addAssign(vec3(1.0, 0.72, 0.45).mul(dcell).mul(dk.max(0.0).mul(-0.5).exp()).mul(smoothstep(0.0, 0.3, dsx)).mul(t).mul(u.dia.x));
+        const dband = smoothstep(0.3, 0.8, float(1.0).sub(fract(dk).sub(0.5).abs().mul(2.0)));
+        const daxis = dr.div(u.dia.z).pow(2.0).mul(-2.5).exp().mul(dk.max(0.0).mul(-0.35).exp()).mul(smoothstep(0.0, 0.3, dsx));
+        dgap.mulAssign(float(1.0).sub(daxis.mul(float(1.0).sub(dband)).mul(min(u.dia.x.mul(0.08), 0.9))));
+      }
       return fire.mul(dgap).mul(mix(density.add(0.15), float(1.0), u.flameBody)).mul(u.glowGain).mul(young).add(diamonds).add(sky).mul(seen(positionRay));
     });
 

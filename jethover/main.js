@@ -132,7 +132,8 @@ const ui = initPage({ id: ID, bar: {
   ],
 } });
 // The Dev panel shows only with ?dev; stored values replace the defaults.
-Object.assign(tune, devPanel(DEV_ROWS));
+// A new key: values stored for the old exhaust recipe do not fit this one.
+Object.assign(tune, devPanel(DEV_ROWS, { key: 'dev2' }));
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ']), sleepMs: 1500 });
 const snd = jetSound(kit);
@@ -148,9 +149,11 @@ const D = detail({ maxDpr: 1.5, budget: 2.2e6, steps: 3, settle: 2, onChange: ()
 
 // The gas box: 28 m square and 14 m tall, its floor on the apron.
 const BOX = [28, 14, 28], CENTER = [0, 7, -2.5];
-// The exhaust: a fine grid of 0.14 m cells round the jets, from the sky to the pad.
-// It spans the drift and the climb, so the jets never leave it.
-const FBOX = [16, 15, 5], FCENTER = [-1.2, 7.5, -3.1];
+// The exhaust: a tight box of 0.1 m cells, 7 x 12 x 5 m, from the pad up.
+// It follows the two nozzles sideways, so its cells stay small.
+const FBOX = [7, 12, 5], FCENTER = [0, 6, 0];
+// The flame's length and the jet's radius, from the bench look Tom approved.
+const FLAME_L = 3.8, JET_R = 0.5;
 
 async function setup() {
   if (!navigator.gpu) throw new Error('no WebGPU');
@@ -172,6 +175,8 @@ async function setup() {
   P.forEach(p => S.scene.add(p.mesh));
   P[2].U.cold.value = 1;
   P[2].U.r.value = 0.6;
+  // The fluid makes the two hot flames; their drawn ribbons stay off.
+  P[0].mesh.visible = P[1].mesh.visible = false;
   // The gas and its heat each draw in a scene of their own, at half size.
   volScene = new THREE.Scene();
   heatScene = new THREE.Scene();
@@ -198,36 +203,32 @@ async function setup() {
   volScene.add(vol.mesh);
   heatScene.add(vol.heatMesh);
   // The exhaust: Fire's gas again, fine, fed at the nozzle exits.
-  gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: [112, 104, 36], size: FBOX, center: FCENTER, pressure: 10, emitMax: 480 });
+  gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: [70, 120, 50], size: FBOX, center: FCENTER, pressure: 8, emitMax: 1 });
   const f = gasF.u;
-  // Fire's own emitter: a disc of points just under each nozzle, in the craft's frame.
-  const pts = [];
-  for (const n of NOZ) {
-    for (let k = 0; k < 240; k++) {
-      const a = k * 2.39996, r = NOZ_R * 0.85 * Math.sqrt((k + 0.5) / 240);
-      pts.push(n.x + Math.cos(a) * r, n.y - 0.15 - (k % 4) * 0.08, n.z + Math.sin(a) * r);
-    }
-  }
-  gasF.setEmitters(pts);
-  // Fire's rates times 60: jet gas crosses a cell in a hundredth of a second.
-  // Smoke outweighs heat, so the cooled exhaust stays as billows.
-  f.emitTemperature.value = 330; f.emitDensity.value = 120; f.emitGain.value = 1;
-  // The emitter feeds this sim; the jet cores add only a little heat.
-  f.feed.value.set(0.05, 0);
-  f.buoyancy.value = 0.6; f.weight.value = 0.05;
-  // Strong swirl rolls the smoke into billows at the jet's edge.
-  f.turbulence.value = 4.0; f.turbFrequency.value = 10.0; f.vorticity.value = 8.0;
-  f.velDamping.value = 0.25; f.cooling.value = 1.3; f.dissipation.value = 0.7;
+  // The bench recipe (bench.js, stage 5): Fire's fluid makes the flame and the soot.
+  // No point emitter: its gas piles up at the nozzle.
+  f.emitTemperature.value = 0; f.emitDensity.value = 0; f.emitGain.value = 0;
+  // Each hot jet feeds heat and smoke inside its driven core, just under the nozzle.
+  f.feed.value.set(0, 0);
+  f.sootWin.value.set(0.05, 0.9); f.sootR.value.set(0.3, 0.85);
+  f.jetSpread.value = 0;
+  // Little lift: the soot rushes down with the jet.
+  f.buoyancy.value = 0.15; f.weight.value = 0.05;
+  // The jets run free past their drive and pull the still air in.
+  f.freeJet.value = 1; f.entrain.value = 0.6;
+  f.turbulence.value = 0.75; f.turbFrequency.value = 10.0; f.vorticity.value = 2.0;
+  f.velDamping.value = 0.25;
   f.skyShadow.value = 1.2;
-  // A flat glow curve, near Fire's own, so the cooler stream still shows.
-  f.tMax.value = 3;
-  f.intensity.value = 0.8; f.glowSpread.value = 4.8; f.glowGain.value = 1.0; f.glowAge.value = 3.0;
+  // A low heat cap: the flame runs from pale to orange to dark red.
+  f.tMax.value = 1.2;
+  // The post chain draws the gas at 0.32, so the glow runs 3.1 times the bench's.
+  f.intensity.value = 31; f.glowSpread.value = 4.375; f.glowGain.value = 1.0; f.glowAge.value = 0.5;
   f.startColor.value.copy(u.startColor.value); f.midColor.value.copy(u.midColor.value); f.endColor.value.copy(u.endColor.value);
   f.smokeTint.value.copy(u.smokeTint.value);
   f.ambient.value.copy(u.ambient.value);
   f.shadowAbsorption.value = 2.2; f.shadowAmbient.value = 0.15; f.asymmetry.value = 0.35;
   f.heatGain.value = 5;
-  volF = gasF.volume({ steps: 64, lift: 0, sceneZ: post.sceneZ });
+  volF = gasF.volume({ steps: 56, lift: 0, sceneZ: post.sceneZ });
   volScene.add(volF.mesh);
   heatScene.add(volF.heatMesh);
   // The hot air: a 2D sim in the nozzle plane, after Schlieren candle.
@@ -261,7 +262,8 @@ function frame3() {
   // The heat bend grows with the zoom; so does its cap.
   const zoom = wide / vfov;
   post.U.bend.value = 45 * Math.sqrt(zoom) * tune.bendK;
-  post.U.bendT.value = 40 * Math.sqrt(zoom) * tune.bendK * tune.heatK;
+  // The exhaust gas's own heat makes the bend now; the 2D heat plane is off.
+  post.U.bendT.value = 0;
   post.U.cap.value = 3 * zoom ** 0.75 * tune.capK;
   post.U.tap.value = 3 * zoom;
   // The gas fills the tight frame, so it marches fewer steps there.
@@ -346,10 +348,8 @@ function step(dt) {
     gas.u.time.value = gasClock;
     gas.step(SIM_DT * gk);
     gasF.u.time.value = gasClock;
-    // The soot rolls slower and heavier than the pad steam.
-    gasF.step(SIM_DT * gk * 0.6);
-    // The hot air runs at real time: heat shimmer is fast.
-    heat2.step(SIM_DT * tune.hSpeed);
+    // The exhaust runs at real time, so the flame and soot rush with the jets.
+    gasF.step(SIM_DT * tune.speedK);
     simAcc -= SIM_DT;
   }
   snd.update(eng.rpm, clamp(craft.x / 8, -1, 1), dt, eng.hand || eng.key || eng.blip > 0);
@@ -363,10 +363,9 @@ function applyTune() {
   U.heatBlur.value = tune.heatBlur; U.gasBlur.value = tune.gasBlur;
   U.vol.value = 0.32 * tune.gasK; U.occ.value = 0.6 * tune.occK;
   post.glow.strength.value = 0.55 * tune.bloom;
-  for (const g of [gas, gasF]) {
-    // The 2D heat plane makes the shimmer; the volumes no longer do.
-    g.u.heatGain.value = 0;
-  }
+  // The haze follows the exhaust gas: fine cells that run down with the jets.
+  gas.u.heatGain.value = 0;
+  gasF.u.heatGain.value = 5 * tune.heatK; gasF.u.shimSize.value = 0.25 * tune.shimSize; gasF.u.shimSpeed.value = -6 * tune.hSpeed;
   const h2 = heat2.u;
   h2.curlK.value = 6 * tune.fSwirl; h2.lift.value = 14 * tune.fLift; h2.cool.value = 0.5 * tune.fCool; h2.damp.value = 0.15 * tune.fDrag;
   h2.flute.value = 0.12 * tune.flute; h2.fluteW.value = 0.14 * tune.fluteW;
@@ -376,13 +375,13 @@ function applyTune() {
   // Soot: Fire's smoke in the exhaust gas, pale steam toward black.
   const sd = Math.min(1, 0.75 * tune.sDark);
   gasF.u.smokeTint.value.setRGB(0.9 + (0.05 - 0.9) * sd, 0.86 + (0.045 - 0.86) * sd, 0.8 + (0.04 - 0.8) * sd);
-  gasF.u.dissipation.value = 0.3 / tune.sLife;
+  gasF.u.dissipation.value = 0.73 / tune.sLife;
   gasF.u.glowGain.value = tune.sGlow;
   // Thick soot darkens what lies behind it, as Fire's shadow pass does.
-  gasF.u.occFloor.value = 1; gasF.u.occMin.value = 0.02; gasF.u.occGain.value = 6 * tune.sDark;
-  // The nozzles put out only enough smoke to carry the flame; the soot forms at the tail.
-  gasF.u.emitDensity.value = 120; gasF.u.emitTemperature.value = 330 * tune.exHeat;
-  gasF.u.tailSoot.value = 1500 * tune.exSmoke;
+  gasF.u.occFloor.value = 1; gasF.u.occMin.value = 0.06; gasF.u.occGain.value = 7 * tune.sDark;
+  // The smoke enters with the heat; the flame cools to soot on its way down.
+  gasF.u.tailSoot.value = 0;
+  gasF.u.coreSoot.value = 5880 * tune.exSmoke;
   frame3();
   applyTime();
 }
@@ -412,6 +411,8 @@ function pose() {
   const pts = [NOZ[0], NOZ[1], FAN];
   const thr = eng.rpm * flick;
   const u = gas.u;
+  // Exhaust reach scales the flame; 3 m is the approved length.
+  const FL = FLAME_L * tune.reach / 3, JSPEED = 24;
   jets.forEach((j, i) => {
     j.n.copy(pts[i]).applyMatrix4(g.matrixWorld);
     j.a.copy(axis);
@@ -428,11 +429,16 @@ function pose() {
     u.jetA[i].value.set(axis.x, axis.y, axis.z, len);
     u.jetK[i].value.set((i === 2 ? 9 : 16) * (0.35 + 0.75 * eng.rpm), i === 2 ? 0 : (6 + 26 * eng.rpm) * flick, (i === 2 ? 1.2 : 11) * (0.4 + eng.rpm), i === 2 ? 0.75 : 0.5);
     // The exhaust sim takes the same jets; the steam stays in the big one.
+    // The exhaust sim: the hot jets drive most of the flame's length at 24 m/s.
+    // Past that speed the gas skips cells and breaks into puffs.
     gasF.u.jetP[i].value.copy(j.n);
-    gasF.u.jetA[i].value.copy(u.jetA[i].value);
-    gasF.u.jetK[i].value.copy(u.jetK[i].value).setZ(0);
-    // The 2D heat plane takes the two hot jets.
-    if (i < 2) heat2.setJet(i, j.n, axis, len, u.jetK[i].value.x * tune.fJet, (0.55 + 0.45 * thr) * flick * tune.fHeat);
+    if (i < 2) {
+      gasF.u.jetA[i].value.set(axis.x, axis.y, axis.z, Math.min(FL * 0.8, lenG));
+      gasF.u.jetK[i].value.set(JSPEED, (6 + 26 * eng.rpm) * flick, 0, JET_R);
+    } else {
+      gasF.u.jetA[i].value.copy(u.jetA[i].value);
+      gasF.u.jetK[i].value.copy(u.jetK[i].value).setZ(0);
+    }
     // The apron: a hot pool under each nozzle; the fan's pool is cold.
     const hot = i === 2 ? 0 : (0.25 + 1.5 * thr * thr) * clamp(1.4 - j.n.y / 10, 0.3, 1);
     S.U.hot[i].value.set(j.c.x, 0, j.c.z, hot);
@@ -446,13 +452,20 @@ function pose() {
   tmp.copy(jets[0].c).add(jets[1].c).multiplyScalar(0.5);
   S.lamps[2].position.set(tmp.x, 0.6, tmp.z + 0.6);
   S.lamps[2].intensity = (2 + 14 * thr * thr) * flick;
-  for (let i = 0; i < 3; i++) { volLamps[i].position.copy(S.lamps[i].position); volLamps[i].intensity = S.lamps[i].intensity * 0.9; }
+  // Low gas lamps: bright ones put an orange hot spot in the soot.
+  for (let i = 0; i < 3; i++) { volLamps[i].position.copy(S.lamps[i].position); volLamps[i].intensity = S.lamps[i].intensity * 0.3; }
   S.craft.uGlow.value = (0.5 + 1.6 * thr) * flick;
   u.lightPos.value.set(tmp.x, 0.8, tmp.z);
   gasF.u.lightPos.value.copy(u.lightPos.value);
-  // The emitter points ride with the craft.
-  gasF.u.emitMatrix.value.copy(g.matrixWorld);
-  gasF.u.emitGain.value = 0.5 + 0.6 * thr;
+  // The exhaust box rides with the nozzles, sideways only.
+  tmp.copy(jets[0].n).add(jets[1].n).multiplyScalar(0.5);
+  gasF.u.origin.value.set(tmp.x, 0, tmp.z);
+  volF.mesh.position.set(tmp.x, FCENTER[1], tmp.z);
+  volF.heatMesh.position.copy(volF.mesh.position);
+  // The gas cools over the flame's length; heat and diamonds follow the throttle.
+  gasF.u.cooling.value = 0.775 * JSPEED / FL;
+  gasF.u.coreHeat.value = 60 * (0.5 + 0.6 * thr) * tune.exHeat;
+  gasF.u.dia.value.set(60 * (0.3 + 0.7 * thr), JET_R * 2.2 * (thr * 0.6 + 0.7), JET_R);
 }
 
 function render() {
@@ -584,8 +597,6 @@ mark('build');
 try {
   await setup();
   ready = true;
-  // The craft stays hidden for now; the emitter works alone.
-  S.craft.grp.visible = false;
   applyTune();
   resize(true);
   // The gas runs for five seconds, so the first frame is a picture.
