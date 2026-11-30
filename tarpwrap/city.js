@@ -21,6 +21,9 @@ const PROTOS = [
   ...proto('tower', makeTower, TOWERS, ['slab', 'stepped', 'needle', 'early', 'tapered', 'core', 'megatall', 'diagrid', 'overhang', 'stalled'], 'tower'),
   ...proto('giant', makeGiant, GIANTS, ['legged', 'ziggurat', 'helix', 'stack', 'wall', 'ring', 'gate', 'cube', 'tripod', 'spire', 'mastfarm', 'bundle'], 'giant'),
 ];
+// The props for the air are out of the city until they are redone (Tom, 2026-11-30).
+// The bench still shows them. Set this to true to stand them in the city again.
+const PROPS = false;
 // How tall each giant stands in the city, in metres.
 const GIANT_TALL = { legged: 4900, ziggurat: 3300, helix: 3900, stack: 1900, wall: 1600, ring: 2900, gate: 3800, cube: 2700, tripod: 4300, spire: 5500, mastfarm: 4600, bundle: 3600 };
 
@@ -188,12 +191,12 @@ export function makeCity(U, keep) {
   };
   const take = (list, ok) => { for (let n = 0; n < 60; n++) { const i = Math.floor(r() * list.length); if (list[i] && ok(list[i])) return list.splice(i, 1)[0]; } return null; };
   // On the ground, three of each; the big beams stand in the middle distance.
-  for (const kind of ['searchlights', 'beacon', 'flare', 'floodtower', 'steam', 'welders', 'balloon', 'runway']) for (let n = 0; n < 3; n++) {
+  for (const kind of PROPS ? ['searchlights', 'beacon', 'flare', 'floodtower', 'steam', 'welders', 'balloon', 'runway'] : []) for (let n = 0; n < 3; n++) {
     const far = kind === 'welders' || kind === 'runway' || kind === 'floodtower' ? 'mid' : n ? 'tower' : 'mid', hit = take(bare, ([, d]) => d === far);
     if (hit) { const [x, z] = grid.xz(hit[0].u, hit[0].v); prop(kind, x, 0.2, z, hit[1]); }
   }
   // On plain roofs, three of each.
-  for (const kind of ['skylaser', 'strobes', 'helipad', 'screen']) for (let n = 0; n < 3; n++) {
+  for (const kind of PROPS ? ['skylaser', 'strobes', 'helipad', 'screen'] : []) for (let n = 0; n < 3; n++) {
     const hit = take(roofs, ([, , , d]) => d === (n ? 'tower' : 'down'));
     if (hit) prop(kind, hit[0], hit[1], hit[2], hit[3]);
   }
