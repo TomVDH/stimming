@@ -50,3 +50,7 @@ def one(j):
 with ThreadPoolExecutor(4) as ex:
     total = sum(ex.map(one, todo))
 print(f'fetched {total / 1e6:.1f} MB')
+# Trial windows (config.track_profile): 1 m squares along the track itself.
+if not SURFACE and cfg.get('track_profile'):
+    import trackz
+    print('track profile:', trackz.fetch(cfg, raw), '1 m squares fetched')

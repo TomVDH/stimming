@@ -4,6 +4,7 @@ Reads raw/grid.npz, raw/track.json, raw/osm/water, raw/osm/places and the height
 route.png (NS x NT, RGB): R * 256 + G = (height above the eye + 500) * 10; B = 255 on water, else town density up to 250.
 route.json: L, NS, NT, b, stations [name, route metres], places [route metres, metres out, kind, name].
 config: water_level (metres; water stands no higher than this, default 0.5), towns ({kind: [radius m, weight]}).
+config.track_profile (trackz.py): in its windows the rail rises to the real track; raw/route.npz gains lift.
 """
 import glob, json, math
 import numpy as np
@@ -118,7 +119,20 @@ near = hg[:, max(0, j0 - 3):j0 + 4].min(axis=1)
 rm = np.interp(s10, ss, near)
 K8 = int(400 / 10)
 low = np.array([rm[max(0, i - K8):i + K8 + 1].min() for i in range(len(rm))])
-rail = np.interp(ss, s10, smooth(low, 300))
+railS = smooth(low, 300)
+# Trial windows (config.track_profile): the rail rises to the real track on bridges and embankments.
+# Our track stands 3 m above the rail level; a train climbs no steeper than the grade.
+lift = np.zeros(len(s10))
+if cfg.get('track_profile'):
+    import trackz
+    from scipy.ndimage import median_filter
+    want = trackz.top(cfg, raw, s10) - 3.0
+    # A 50 m median irons out masts and trains in the surface model.
+    want = median_filter(np.where(np.isfinite(want), want, -1e9), size=5)
+    up = np.maximum(railS, trackz.ramp(want, 10.0, cfg['track_profile'].get('grade', 0.025)))
+    lift, railS = up - railS, up
+    print(f'track profile: rail lifted up to {lift.max():.1f} m over {float((lift > 0.5).sum()) * 10 / 1000:.2f} km', flush=True)
+rail = np.interp(ss, s10, railS)
 rel = hg - rail[:, None] - 6.0
 # Cuttings and tunnels: nothing near the line rises above the sill.
 lim = np.where(tj < 0, -4.0, -3.0 + np.maximum(tj - 25.0, 0) * 0.7)
@@ -133,7 +147,7 @@ out = np.zeros((NT, NS, 3), np.uint8)
 out[..., 0] = (q >> 8).T; out[..., 1] = (q & 255).T
 out[..., 2] = np.where(wg.T > 0.5, 255, np.clip(np.round(dg.T * 250), 0, 250)).astype(np.uint8)
 Image.fromarray(out).save(toy / 'route.png', optimize=True)
-np.savez_compressed(raw / 'route.npz', rel=rel.astype(np.float32), rail=rail, wg=wg.astype(np.float32), hg=hg.astype(np.float32))
+np.savez_compressed(raw / 'route.npz', rel=rel.astype(np.float32), rail=rail, wg=wg.astype(np.float32), hg=hg.astype(np.float32), lift=np.interp(ss, s10, lift))
 
 # Stations at the track's nearest point; places at the nearest grid sample on the window side.
 st = []

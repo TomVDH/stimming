@@ -5,6 +5,7 @@ import { S } from './ride/ride.ts';
 import { ARR0, DOOR, MIX, MIXKEY, MUTE, SOLO, applyMix, clips, cut, door, horn, kit, passBy, shot, voice } from './sound/sound.ts';
 import { draw, wake } from './loop.ts';
 import { lineUI } from './lineui.ts';
+import { STN } from './cabin/pid.ts';
 
 // The QA handle on window, set under ?dev.
 interface TrainHandle {
@@ -54,6 +55,26 @@ if (qs.has('dev')) {
   topOn.addEventListener('change', setTop);
   alt.addEventListener('input', setTop);
   if (qs.has('top')) { topOn.checked = true; if (+qs.get('top')!) alt.value = qs.get('top')!; setTop(); }
+  // Start at: a station or a kilometre; the page reloads there with ?from=, at speed.
+  const start = document.createElement('label');
+  start.style.cssText = 'display:flex;align-items:center;gap:6px;margin-top:4px';
+  const km = (m: number) => (m / 1000).toFixed(1);
+  // Station names come from map data: options take them as text.
+  const pick = document.createElement('select'), kmIn = Object.assign(document.createElement('input'), { type: 'number', step: '0.1', min: '0', placeholder: 'km' });
+  kmIn.style.width = '64px';
+  pick.add(new Option('Start', ''));
+  for (const [n, d] of STN) pick.add(new Option(`${n} (${km(d)} km)`, km(Math.max(0, d - 600))));
+  start.append('Start at', pick, kmIn);
+  box.append(start);
+  const go = (v: string) => {
+    if (!v) return;
+    const u = new URL(location.href);
+    u.searchParams.delete('x'); u.searchParams.set('from', v);
+    location.href = u.toString();
+  };
+  if (qs.has('from')) kmIn.value = qs.get('from')!;
+  pick.addEventListener('change', () => go(pick.value));
+  kmIn.addEventListener('change', () => go(kmIn.value));
   // The sound mixer: one row per layer, to set each by ear. Levels save in this browser.
   const NAMES: Record<string, string> = { master: 'All sound', bed: 'Running noise', whine: 'Whine', depart: 'Air and doors', arrive: 'Squeal, jolt, air', points: 'Points clatter', joints: 'Rail joint', pass: 'Passing train', horn: 'Horn', knock: 'Pass knock', thud: 'Bass thud', latch: 'Door knock', door: 'Door muffle' };
   const mx = document.createElement('div');

@@ -16,7 +16,7 @@ python3 rail.py ../../benelux/bake
 | 1 | `rail.py` | `raw/rail.json`: rail ways and stations in the config's box |
 | 2 | `track.py` | `raw/track.json`: the line through the station sequence |
 | 3 | `grid.py` | `raw/grid.npz`, `raw/corridor.json`: the route grid and the download outlines |
-| 4 | `heights.py` | `raw/dem/`: height squares from each source's WCS |
+| 4 | `heights.py` | `raw/dem/`: height squares from each source's WCS; with `track_profile`, 1 m squares along the track (`trackz.py`) |
 | 5 | `osm.py` | `raw/osm/<layer>/`: places, water, waterways, bridges, roads, buildings |
 | 6 | `fields.py fetch`, `sat.py fetch` | `raw/fields/`, `raw/sat/`: parcels and aerial photo squares |
 | 7 | `route.py` | `route.png`, `route.json` |

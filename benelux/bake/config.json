@@ -189,5 +189,28 @@
         145000
       ]
     }
-  ]
+  ],
+  "track_profile": {
+    "windows": [
+      [
+        143800,
+        146000
+      ]
+    ],
+    "grade": 0.025,
+    "sources": [
+      {
+        "name": "dhmv",
+        "crs": "EPSG:31370",
+        "url": "https://geo.api.vlaanderen.be/DHMV/wcs",
+        "dtm": "DHMVII_DTM_1m",
+        "dsm": "DHMVII_DSM_1m",
+        "offset": -2.33,
+        "lat": [
+          -90,
+          51.65
+        ]
+      }
+    ]
+  }
 }

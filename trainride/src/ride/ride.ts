@@ -77,8 +77,10 @@ export interface LineInfo {
 // The ride starts at speed in the first tunnel out of Zurich HB (Tom, 2026-11-29).
 // The tunnel ends 200 m before Zurich Enge.
 // QA can start elsewhere with ?x=; there the train starts standing.
+// ?from= starts the ride at a route kilometre, at speed (the Dev row Start at sets it).
 const START = ROUTE.ride.start;
-export let time = 0, camX = qs.has('x') ? +qs.get('x')! : START, speed = qs.has('x') ? 0 : 27, target = 27;
+const FROM = qs.has('from') && Number.isFinite(+qs.get('from')!) ? +qs.get('from')! * 1000 : null;
+export let time = 0, camX = qs.has('x') ? +qs.get('x')! : FROM ?? START, speed = qs.has('x') ? 0 : 27, target = 27;
 // Each weather sets the rain in the air, the water on the pane and the pane fog.
 // air above 1 only thickens the streaks; the sky and haze cap at 1.
 // mist lies on the lakes outside; cloud hangs low on the slopes.

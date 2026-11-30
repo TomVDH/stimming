@@ -31,6 +31,8 @@ trk = relN[:, 0] + 3.0
 corr = np.interp(s2, s10, smooth(np.interp(s10, s2, np.clip(np.nan_to_num(trk), -10, 10)), 250))
 print('real track above ours: p5/p50/p95', np.round(np.nanpercentile(trk, [5, 50, 95]), 2), 'correction', np.round(np.percentile(corr, [5, 50, 95]), 2))
 wc = np.clip((t2 - 250) / 450, 0, 1); wc = 1 - wc * wc * (3 - 2 * wc)
+# Where route.py lifted the rail to the real track, the band stays where the data puts it.
+if 'lift' in r.files: corr = corr * (1 - np.clip(np.interp(s2, ss, r['lift']) / 0.5, 0, 1))
 relN = relN - corr[:, None] * wc[None, :]
 # Where the fine data has a gap, the coarse map stands in.
 iF = (s2 / (L / NS)) % NS; jF = (-8 + np.sqrt(64 + 4 * b * (t2 + 400))) / (2 * b)
