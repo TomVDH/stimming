@@ -248,6 +248,8 @@ export function createFire({
     coreSoot: uniform(0.0),
     // Jet hover: heat fed in the same window, so the soot starts as flame.
     coreHeat: uniform(0.0),
+    // Jet hover: how fast the jet widens, in metres per metre.
+    jetSpread: uniform(0.1),
     // Jet hover: where coreSoot forms across the jet, in nozzle radii: full, gone.
     sootR: uniform(new THREE.Vector2(1.2, 2.6)),
     // Jet hover: where coreSoot forms, in metres down the jet: start, end.
@@ -429,7 +431,7 @@ export function createFire({
       const sRaw = w.dot(A);
       const s = sRaw.clamp(0.0, L);
       const r = w.sub(A.mul(s)).length();
-      const R = K.w.add(s.mul(0.1));
+      const R = K.w.add(s.mul(u.jetSpread));
       const core = float(1.0).sub(smoothstep(R.mul(0.35), R, r)).mul(smoothstep(-0.4, 0.1, sRaw)).mul(float(1.0).sub(smoothstep(L.sub(0.6), L.add(0.2), sRaw)));
       newVel.assign(mix(newVel, A.mul(K.x), core.mul(relax)));
       // Jet hover: past its reach the jet breaks up; its push fades below, so the soot keeps rolling.
@@ -548,7 +550,7 @@ export function createFire({
       // sootWin holds where it starts and ends, in metres down the jet.
       // sootR holds how far out it forms, in nozzle radii.
       const rIn = w.sub(A.mul(sRaw.max(0.0))).length();
-      const inJet = smoothstep(u.sootWin.x, u.sootWin.x.add(0.6), sRaw).mul(float(1.0).sub(smoothstep(u.sootWin.y.sub(0.5), u.sootWin.y.add(0.5), sRaw))).mul(float(1.0).sub(smoothstep(K.w.mul(u.sootR.x), K.w.mul(u.sootR.y).add(sRaw.mul(0.1)), rIn)));
+      const inJet = smoothstep(u.sootWin.x, u.sootWin.x.add(0.6), sRaw).mul(float(1.0).sub(smoothstep(u.sootWin.y.sub(0.5), u.sootWin.y.add(0.5), sRaw))).mul(float(1.0).sub(smoothstep(K.w.mul(u.sootR.x), K.w.mul(u.sootR.y).add(sRaw.mul(u.jetSpread)), rIn)));
       density.addAssign(u.coreSoot.mul(inJet).mul(wisp.mul(0.7).add(0.3)).mul(smoothstep(0.0, 1.0, K.y)).mul(u.dt));
       temperature.addAssign(u.coreHeat.mul(inJet).mul(u.dt));
       const land = P.add(A.mul(L));

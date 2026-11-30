@@ -225,14 +225,21 @@ function stepSoot(dt) {
   // The nozzle drives the jet through most of the flame; momentum carries it on.
   gu.jetP[0].value.copy(n);
   gu.jetA[0].value.set(0, -1, 0, Math.min(L * 0.8, n.y));
-  const speed = 16 * (0.35 + 0.75 * thr);
+  // The Cone rows shape the gas: length, radius, spread, feather, stir, speed.
+  // Past 24 m/s the gas skips cells in one step and breaks into puffs.
+  const speed = Math.min(24, 16 * (0.35 + 0.75 * thr) * tune.speed);
+  gu.jetSpread.value = U.spread.value;
+  gu.turbulence.value = 1.5 * U.turb.value; gu.vorticity.value = 4.0 * U.turb.value;
+  gu.turbFrequency.value = 10 * U.freq.value / 3.5;
+  // A long feather fades the flame early and softly; a short one holds it, then cuts.
+  gu.glowSpread.value = 5.5 - 2.5 * U.feather.value;
   gu.jetK[0].value.set(speed, 6 + 26 * thr, 0, U.r0.value);
   // Heat and smoke enter just under the nozzle.
   // They enter inside the driven core, so none drifts off at the nozzle.
   gu.sootWin.value.set(0.05, 0.9); gu.sootR.value.set(0.3, 0.85);
   gu.coreHeat.value = 60 * (0.5 + 0.6 * thr);
   // The gas cools over the flame's length, so the flame ends near its tail.
-  gu.cooling.value = 0.8 * speed / L;
+  gu.cooling.value = (0.55 + 0.5 * U.feather.value) * speed / L;
   gu.sourcePosition.value.copy(n);
   gu.emitMatrix.value.copy(emitM.makeTranslation(n.x, n.y, n.z));
   gu.lightPos.value.set(n.x, n.y - L * 0.5, n.z + 0.5);

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-30T07:53:26Z
+updated_at: 2026-11-30T07:55:37Z
 parent: stimming-oh7b
 ---
 
@@ -87,3 +87,5 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 - [x] Bench: fine soot from the nozzle, close round the cone (Tom, 2026-11-30: "a lot finer and more detailed", "doesnt protrude as far", "comes from the nozzle almost", "blends with the fire cone"). Tom's verdict is open.
 
 - [x] Bench: flame and soot from one Fire sim; the heat haze from the gas's own heat; the drawn cone off by default (Tom, 2026-11-30: "can this be done in the fire fluid sim", "the heat haze should follow the fluid as well"). Tom: "THIS IS ALMOST like it"; performance still open.
+
+- [x] Bench: the Cone rows shape the fluid: Length, Nozzle radius, Spread, Tail feather, Brightness, Turbulence, Flow speed, Motion (Tom, 2026-11-30: "can we have the fluid shader follow the cone settings"). Diamonds acts on the drawn cone only.
