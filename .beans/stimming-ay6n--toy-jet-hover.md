@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-30T07:38:38Z
+updated_at: 2026-11-30T07:53:26Z
 parent: stimming-oh7b
 ---
 
@@ -85,3 +85,5 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 - [x] Bench: one taper joins the layers. The soot grows out of the flame's own width, fades in down the lower flame and opens below the tail; Dev: Soot, Taper (Tom, 2026-11-30: "the layers are not tapered together"). Tom's verdict is open.
 
 - [x] Bench: fine soot from the nozzle, close round the cone (Tom, 2026-11-30: "a lot finer and more detailed", "doesnt protrude as far", "comes from the nozzle almost", "blends with the fire cone"). Tom's verdict is open.
+
+- [x] Bench: flame and soot from one Fire sim; the heat haze from the gas's own heat; the drawn cone off by default (Tom, 2026-11-30: "can this be done in the fire fluid sim", "the heat haze should follow the fluid as well"). Tom: "THIS IS ALMOST like it"; performance still open.
