@@ -142,7 +142,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
     pick('fps', 'Frame rate', [['auto', 'Auto'], ['24', '24'], ['30', '30'], ['max', 'Unlimited']]),
   ],
   keys: [['drag', 'look'], ['drag tarp', 'gust']],
-  help: [['drag', 'Drag the tarp to send a gust'], ['drag', 'Drag anywhere else to look around'], ['shift', 'Hold Shift and drag to move the camera'], ['click', 'Double click to go back']],
+  help: [['drag', 'Drag the tarp to send a gust'], ['drag', 'Drag anywhere else: across to turn, down to rise'], ['shift', 'Hold Shift and drag to tilt and slide'], ['keys', 'W S rise and sink; A D turn'], ['click', 'Double click to go back']],
 } });
 for (const k of ['x', 'y', 'z', 'lx', 'ly', 'fov']) CAM[k] = ui.setting?.(k)?.value ?? CAM[k];
 for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
@@ -695,6 +695,22 @@ function craneAt(t) {
 let crane = 0;
 // The hand's view: a turn, a tilt, a step to the side, a lift.
 const VIEW = { yaw: 0, pitch: 0, side: 0, lift: 0 };
+// Where the hand wants the view; VIEW eases to it, so the camera rides on rails.
+const GOAL = { yaw: 0, pitch: 0, side: 0, lift: 0 };
+const LIFT_MAX = 220;
+// Moves VIEW toward GOAL; true while the camera is still on its way.
+function easeView(dt) {
+  const k = frozen ? 1 : 1 - Math.exp(-dt / 0.28);
+  let moving = false;
+  for (const key of ['yaw', 'pitch', 'side', 'lift']) {
+    const d = GOAL[key] - VIEW[key];
+    if (Math.abs(d) < 1e-4) { VIEW[key] = GOAL[key]; continue; }
+    VIEW[key] += d * k;
+    moving = true;
+  }
+  if (moving) pose();
+  return moving;
+}
 function aim() {
   pose();
   wake();
@@ -926,10 +942,12 @@ stage.addEventListener('pointermove', e => {
   if (grab.mode !== 'gust') {
     const mx = e.clientX - grab.px, my = e.clientY - grab.py, k = CAM.fov / 34;
     grab.px = e.clientX; grab.py = e.clientY;
-    // The view follows the hand, as if the hand held the scene.
-    if (grab.mode === 'look') { VIEW.yaw -= mx * 0.0022 * k; VIEW.pitch = clamp(VIEW.pitch + my * 0.0022 * k, -1.4, 1.4); }
-    else { VIEW.side -= mx * 0.05; VIEW.lift += my * 0.05; }
-    aim();
+    // Two rails: across turns the camera, up and down rides it up its mast.
+    // The hand holds the scene: pull it down, and the camera goes up.
+    if (grab.mode === 'look') { GOAL.yaw -= mx * 0.0022 * k; GOAL.lift = clamp(GOAL.lift + my * (0.035 + GOAL.lift * 0.006), 0, LIFT_MAX); }
+    // With Shift: tilt the camera, or slide it sideways.
+    else { GOAL.side -= mx * 0.05; GOAL.pitch = clamp(GOAL.pitch + my * 0.0022 * k, -1.4, 1.4); }
+    if (frozen) { easeView(0); wake(); }
     poke();
     return;
   }
@@ -949,12 +967,23 @@ function release(e, cancel) {
 stage.addEventListener('pointerup', e => release(e, false));
 stage.addEventListener('contextmenu', e => e.preventDefault());
 // A double click puts the view back.
-stage.addEventListener('dblclick', () => { Object.assign(VIEW, { yaw: 0, pitch: 0, side: 0, lift: 0 }); aim(); poke(); });
+stage.addEventListener('dblclick', () => { Object.assign(GOAL, { yaw: 0, pitch: 0, side: 0, lift: 0 }); if (frozen) { easeView(0); wake(); } poke(); });
 stage.addEventListener('pointercancel', e => release(e, true));
 stage.addEventListener('lostpointercapture', e => release(e, true));
 // The arrow keys send a front across the face.
 const KEYS = { ArrowRight: [-WIDE / 2, 6, 1, 0], ArrowLeft: [WIDE / 2, 6, -1, 0], ArrowUp: [0, 2.5, 0, 1], ArrowDown: [0, TOP, 0, -1] };
+// W and S ride the height rail; A and D ride the turn rail.
+const RAILS = { w: ['lift', 1], s: ['lift', -1], a: ['yaw', -1], d: ['yaw', 1] };
 stage.addEventListener('keydown', e => {
+  const rail = RAILS[e.key.toLowerCase()];
+  if (rail && started && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    if (rail[0] === 'lift') GOAL.lift = clamp(GOAL.lift + rail[1] * (2 + GOAL.lift * 0.12), 0, LIFT_MAX);
+    else GOAL.yaw += rail[1] * 0.07;
+    if (frozen) { easeView(0); wake(); }
+    poke();
+    return;
+  }
   const k = KEYS[e.key];
   if (!k || !started || e.repeat) return;
   e.preventDefault();
@@ -967,14 +996,14 @@ stage.addEventListener('keydown', e => {
 /* ---------- frame loop ---------- */
 const SLEEP = 60;
 let raf = 0, last = 0, visible = true, started = false;
-let slowT = 0, slowAvg = 0, upT = 0, capped = false;
+let slowT = 0, slowAvg = 0, upT = 0, capped = false, riding = false;
 function frame(now) {
   raf = 0;
   if (!visible || !renderer || frozen) return;
   const raw = (now - last) / 1000;
   const idle = (now - lastInput) / 1000;
   // Ambient motion holds 30 fps; input and a live gust run at full rate.
-  const lively = idle < 3 || sim.gusts.length > 0 || big.busy;
+  const lively = idle < 3 || sim.gusts.length > 0 || big.busy || riding;
   // The Dev row can hold the rate at 24 or 30, or lift every cap.
   const gap = LOOK.fps === 'max' ? 0 : LOOK.fps === '24' ? 1 / 24 : LOOK.fps === '30' || !lively ? 1 / 30 : 0;
   if (gap && raw < gap - 0.003) { raf = requestAnimationFrame(frame); return; }
@@ -984,6 +1013,7 @@ function frame(now) {
   const ease = clamp(1 - (idle - SLEEP) / 2, 0, 1);
   let again = ease > 0;
   try {
+    riding = easeView(Math.min(raw, 1 / 20));
     step(Math.min(raw, 1 / 20) * ease);
     render();
     watch(raw);
@@ -1033,9 +1063,9 @@ addEventListener('pagehide', () => {
 }, { once: true });
 // ?qa: run(sec) steps the toy by hand, for a pane that throttles frames.
 if (qs.has('qa')) globalThis.__tarp = {
-  sim, CAM, LOOK, TOD, still, gust: (...a) => gust(sim, ...a),
+  sim, CAM, LOOK, TOD, GOAL, VIEW, still, gust: (...a) => gust(sim, ...a),
   shot: t => { shot = t; },
-  run: sec => { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); },
+  run: sec => { for (let i = 0; i < sec * 30; i++) { easeView(1 / 30); step(1 / 30); } render(); },
   get parts() { return city.count; }, get raf() { return raf; }, get started() { return started; }, get rung() { return rung; },
 };
 

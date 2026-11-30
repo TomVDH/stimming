@@ -42,11 +42,11 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 | Gesture | Does |
 |---|---|
 | Drag on the tarp | Sends one gust front from the start of the stroke, along the stroke. A fast stroke sends a strong front. Each 70 px of a long drag sends a new front. |
-| Drag anywhere else | Turns and tilts the camera. The camera is not held on the block. |
-| Shift and drag, or right drag | Moves the camera: sideways, and up or down. |
-| Double click | Puts the view back. |
+| Drag anywhere else | Two rails, both eased. Across turns the camera. Down raises it on its mast, up to 220 m; up lowers it. The camera is not held on the block. |
+| Shift and drag, or right drag | Tilts the camera, and slides it sideways. |
+| Double click | Puts the view back, eased. |
 | Click or tap | Nothing. |
-| Keys | The arrow keys send a front across the face in that direction. |
+| Keys | The arrow keys send a front across the face in that direction. W and S ride the height rail; A and D ride the turn rail. |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries

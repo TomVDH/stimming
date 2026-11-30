@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T07:36:23Z
+updated_at: 2026-11-30T07:40:17Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -126,3 +126,5 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 
 - [x] Dev rows in nine groups: Time, Sky, Weather, Block lights, Wrapped tower, Far city, Camera, Crane shot, Picture (Tom, 2026-11-30: "logically group the dev settings")
 - [x] Twilight fix and Windows shader hardening (see stimming-zpn8)
+
+- [x] Camera rails (Tom to the far-city session, 2026-11-30: "the camera controls of the main tarp wrap are kind of rough -- pls allow for smooth vertical and yaw rails from the start so we can test"): a drag off the tarp turns (across) and raises to 220 m (down), both eased; W S A D ride the rails; Shift drag tilts and slides
