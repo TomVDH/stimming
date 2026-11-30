@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T21:10:39Z
+updated_at: 2026-11-30T21:17:01Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -174,3 +174,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] WP9 cutting cuts: 5 to 15 (Blade line, Grip, Crumb rain, Barcode, Dutch, Crane, Nose ride, Rail, Wire macro, Circle); Auto draws three per loaf (Tom: "Cutting cuts")
 
 - [x] WP9 before bag cuts: 5 to 15 (Bag's eye, Floor skid, Train, Whip pan, High track, Long lens, Roll, Over the bag, Held frame, Vertigo) (Tom: "Yes, before bag")
+
+- [x] WP9 put in bag cuts: 4 to 15 (Last light, Crumbs first, Heel goes, End swell, X-ray, Pull out, Side track, Crease macro, Breath, Backlit, Mouth spin) (Tom: "Yes, put in bag")

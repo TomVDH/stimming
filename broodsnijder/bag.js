@@ -172,5 +172,16 @@ export function makeBag(col) {
   clip.position.set(0.485, 0.075, 0);
   clip.castShadow = true;
   group.add(clip);
-  return { group, clip, shape };
+  // see(k): the paper turns see-through, 0 solid to 1 nearly clear. glow(k): the paper lights from within.
+  function see(k) {
+    for (const mat of [paper, inside]) {
+      const on = k > 0.001;
+      if (mat.transparent !== on) { mat.transparent = on; mat.depthWrite = !on; mat.needsUpdate = true; }
+      mat.opacity = 1 - 0.78 * k;
+    }
+  }
+  // Both faces glow, so the light shows from either side of the paper.
+  for (const mat of [paper, inside]) { mat.emissive = col(0.85, 0.14, 68); mat.emissiveIntensity = 0; }
+  function glow(k) { paper.emissiveIntensity = inside.emissiveIntensity = 0.75 * k; }
+  return { group, clip, shape, see, glow };
 }

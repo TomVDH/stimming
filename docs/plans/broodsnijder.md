@@ -29,12 +29,12 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 2796 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 2830 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
 | `broodsnijder/tray.js` | 150 | Crumb drawer, grain shader, spill |
-| `broodsnijder/bag.js` | 176 | Paper bag mesh; `shape(k, lead, len)` folds the mouth and follows the loaf |
+| `broodsnijder/bag.js` | 187 | Paper bag mesh; `shape(k, lead, len)` folds the mouth and follows the loaf |
 | `broodsnijder/board.js` | 107 | The wooden board under the machine; maps drawn in code |
 | `broodsnijder/finishes.js` | 728 | Every finish, one function each; `makeFinishes(env)` |
 | `broodsnijder/arrivals.js` | 71 | Thirty loaf arrivals, one row each |
@@ -323,6 +323,8 @@ Have: Beside, Top, Chase, Mouth, Rail.
 | 15 | Vertigo | A dolly zoom on the bag's mouth: the bag stays the same size, the room stretches, the loaf nears |
 
 #### Put in bag cuts: 4 to 15 (the loaf fills the bag)
+
+Built 2026-11-30 (Tom: "Yes, put in bag"); Tom judges it. All eleven as named below; `IN_BAG` and `BAG_NAMES` in `main.js`. Effects live in `bagIt()`: Last light dims the frame, Crumbs first drops crumbs into the bag, X-ray uses `bagKit.see(k)`, Backlit uses `bagKit.glow(k)`, Breath scales the bag; Mouth spin uses the shot flag `turn`. Known: Last light and Crumbs first look much like Inside.
 
 Have: Inside, Over the mouth, Side bulge, Top.
 

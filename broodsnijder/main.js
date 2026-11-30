@@ -175,8 +175,8 @@ function drawLevers() {
 // The bag cuts: one to-bag shot and one in-bag shot per loaf, never the same twice in a row.
 const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail', 'bagEye', 'floorSkid', 'train', 'whip', 'highTrack', 'longLens', 'roll', 'overBag', 'held', 'vertigo'];
 // Their names in the Dev rows and the reel.
-const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top' };
-const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop'];
+const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin' };
+const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop', 'lastLight', 'crumbsFirst', 'heelGoes', 'endSwell', 'xray', 'pullOut', 'sideTrack', 'creaseMacro', 'breath', 'backlit', 'mouthSpin'];
 const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
 // Names for the dev rows: each special, and every finish with the bread or special it belongs to.
 const SPECIAL_NAME = Object.fromEntries(ANIMS.filter(([v]) => v.startsWith('special:')).map(([v, label]) => [v.slice(8), label.replace('Special · ', '')]));
@@ -312,6 +312,29 @@ const SHOTS = {
   // vertigo: a dolly zoom on the bag's mouth; the mouth keeps its size while the room stretches. zoom: the lens from start to end.
   vertigo: { zoom: [16, 36], calm: true, from: [-0.52, TOP + 0.2, 2.3], to: [-0.52, TOP + 0.18, 1.3], at: [-0.5, TOP + 0.13, 0.25], fov: 16, roll: 0, shake: 0 },
   // More ways to see the loaf fill the bag.
+  // Eleven more put in bag cuts (Tom, 2026-11-30: "lets have 15 min for each").
+  // lastLight: inside, low and to one side; the light goes as the loaf fills the mouth.
+  lastLight: { calm: true, from: [-1.36, TOP + 0.09, 0.3], to: [-1.35, TOP + 0.09, 0.3], at: [-0.4, TOP + 0.15, 0.25], fov: 70, roll: 0.05, shake: 0 },
+  // crumbsFirst: inside on the floor; crumbs tumble in ahead of the loaf.
+  crumbsFirst: { calm: true, from: [-1.37, TOP + 0.05, 0.25], to: [-1.36, TOP + 0.05, 0.25], at: [-0.6, TOP + 0.12, 0.25], fov: 66, roll: 0, shake: 0 },
+  // heelGoes: low outside the mouth, looking along the bag; the heel slides into the paper.
+  heelGoes: { calm: true, from: [-0.18, TOP + 0.06, 0.46], to: [-0.2, TOP + 0.06, 0.44], at: [-0.7, TOP + 0.1, 0.25], fov: 48, roll: 0, shake: 0 },
+  // endSwell: beyond the closed end; the paper swells toward the lens.
+  endSwell: { calm: true, from: [-1.9, TOP + 0.16, 0.3], to: [-1.85, TOP + 0.15, 0.29], at: [-1.2, TOP + 0.13, 0.25], fov: 44, roll: 0, shake: 0 },
+  // xray: side on; the paper turns see-through for a beat and shows the loaf inside.
+  xray: { calm: true, from: [-0.95, TOP + 0.3, 1.3], to: [-0.95, TOP + 0.28, 1.22], at: [-0.95, TOP + 0.13, 0.25], fov: 40, roll: 0, shake: 0 },
+  // pullOut: from close on the mouth back to the whole room.
+  pullOut: { calm: true, from: [-0.35, TOP + 0.2, 0.6], to: [1.2, TOP + 1.6, 3.2], at: [-0.55, TOP + 0.12, 0.25], fov: 40, roll: 0, shake: 0 },
+  // sideTrack: rides along the bag at paper height as it fills.
+  sideTrack: { ride: [0.3, 0.36, 1.2, -0.25, 0.1, 0], calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 50, roll: 0, shake: 0 },
+  // creaseMacro: very close on a crease in the top of the paper as it pulls tight.
+  creaseMacro: { calm: true, from: [-0.78, TOP + 0.37, 0.36], to: [-0.8, TOP + 0.36, 0.34], at: [-0.92, TOP + 0.27, 0.22], fov: 28, roll: 0.1, shake: 0 },
+  // breath: side on, a little high; the bag puffs once as the air is pushed out.
+  breath: { calm: true, from: [-0.9, TOP + 0.42, 1.45], to: [-0.9, TOP + 0.4, 1.38], at: [-0.92, TOP + 0.13, 0.25], fov: 44, roll: 0, shake: 0 },
+  // backlit: low behind the bag, facing the lamp; the paper glows.
+  backlit: { calm: true, from: [-1.65, TOP + 0.05, -0.5], to: [-1.6, TOP + 0.05, -0.46], at: [-0.8, TOP + 0.16, 0.4], fov: 46, roll: 0, shake: 0 },
+  // mouthSpin: straight into the mouth from outside; the frame turns half a turn. turn: radians a second.
+  mouthSpin: { turn: 2.2, calm: true, from: [-0.2, TOP + 0.15, 0.25], to: [-0.22, TOP + 0.15, 0.25], at: [-1.2, TOP + 0.13, 0.25], fov: 54, roll: 0, shake: 0 },
   mouth: { calm: true, from: [0.0, TOP + 0.46, 0.72], to: [-0.06, TOP + 0.42, 0.66], at: [-0.9, TOP + 0.1, 0.25], fov: 52, roll: 0.03, shake: 0 },
   bulge: { calm: true, from: [-0.9, TOP + 0.55, 1.75], to: [-0.92, TOP + 0.5, 1.62], at: [-0.92, TOP + 0.12, 0.25], fov: 46, roll: 0, shake: 0 },
   seamTop: { calm: true, from: [-0.9, TOP + 1.6, 0.32], to: [-0.9, TOP + 1.45, 0.32], at: [-0.9, TOP, 0.25], fov: 50, roll: 0.2, shake: 0 },
@@ -1153,7 +1176,7 @@ function setCam() {
       camera.position.y += mv * 0.008 * Math.sin(t * 2.7 + sd);
     }
     camera.lookAt(AT);
-    camera.rotateZ(sh.roll + mv * (0.016 * Math.sin(t * 1.7 + sd) + 0.02 * t));
+    camera.rotateZ(sh.roll + (sh.turn ? sh.turn * t : 0) + mv * (0.016 * Math.sin(t * 1.7 + sd) + 0.02 * t));
     // The bars crop top and bottom, so the lens is set across the frame.
     // A restless lens creeps in.
     // The trail lens goes from 70 to 138 degrees: the focal length drops as the shot ends.
@@ -1923,10 +1946,20 @@ async function bagIt() {
     } else await tween(1.5, k => slideTo(0.62 * k), io);
     if (ep !== epoch) return;
     // Then the loaf fills the bag. From inside, it comes at the lens and shuts out the light.
-    S.take = bagCut.into = drawCut(IN_BAG, bagCut.into, bagCut.forceIn);
-    await tween(1.0, k => slideTo(0.62 + 0.24 * k), out);
-    if (ep !== epoch) return;
-    await tween(0.35, () => {});
+    const into = S.take = bagCut.into = drawCut(IN_BAG, bagCut.into, bagCut.forceIn);
+    // Some in-bag cuts bring their own effect: crumbs ahead, a dimming, see-through paper, a glow.
+    if (into === 'crumbsFirst') puffAt(-1.08, TOP + 0.2, BAG_Z, 40, 0.5, null, 0.1, 1.4);
+    if (into === 'backlit') bagKit.glow(1);
+    await tween(1.0, k => {
+      slideTo(0.62 + 0.24 * k);
+      if (into === 'lastLight') S.dark = 0.9 * k * k;
+      if (into === 'xray') bagKit.see(Math.sin(Math.min(1, k * 1.3) * Math.PI));
+    }, out);
+    bagKit.see(0);
+    if (ep !== epoch) { S.dark = 0; bagKit.glow(0); return; }
+    // The breath: the bag puffs out once and settles.
+    await tween(0.35, k => { if (into === 'breath') { const b = Math.sin(k * Math.PI); bag.scale.set(1, 1 + 0.09 * b, 1 + 0.12 * b); } });
+    bag.scale.set(1, 1, 1); S.dark = 0; bagKit.glow(0);
     if (ep !== epoch) return;
     // The last of the slide happens out of sight, under the cut.
     slideTo(1);
@@ -2563,6 +2596,7 @@ function reset() {
   Object.assign(S, { mode: 'rest', flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   clearWorks();
+  bagKit.see(0); bagKit.glow(0); bag.scale.set(1, 1, 1);
   hideCard();
   setVoid(false);
   // The wide shot comes back at once, not on the next frame.
