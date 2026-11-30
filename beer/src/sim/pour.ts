@@ -377,7 +377,16 @@ export function createPour(glass: Vessel, bottleV: Vessel, snd: Sounds) {
       settleLevels();
     },
     pourKey() { readyPour(); pour.hx = pour.hy = 0; pour.auto = 1e-3; },
-    sipNow() { snd.sip(); pour.auto = 0; if (fill.foam > 2) addLace(fill.top + fill.crown * 0.5); if (sip.beer < 0.05) sip.t = 0; sip.beer += fill.cap * 0.1; sip.foam += 0.15; },
+    sipNow() {
+      snd.sip(); pour.auto = 0;
+      if (fill.foam > 2) addLace(fill.top + fill.crown * 0.5);
+      if (sip.beer < 0.05) sip.t = 0;
+      // A sip drinks a share of the head in step with its share of the beer.
+      // So the last sip takes the head with it; no plug of foam stays on an empty glass.
+      const db = fill.cap * 0.1;
+      sip.beer += db;
+      sip.foam += clamp(db / Math.max(fill.vol, 1) * 0.85, 0.15, 0.95);
+    },
     clear() {
       snd.clink(); pour.auto = 0; pour.on = false; sip.beer = sip.foam = 0;
       Object.assign(swirl, { on: false, x: 0, z: 0, vx: 0, vz: 0, sx: 0, sz: 0, wx: 0, wz: 0 });

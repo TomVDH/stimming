@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T07:55:16Z
-updated_at: 2026-11-30T08:21:38Z
+updated_at: 2026-11-30T08:26:21Z
 ---
 
 Tom, 2026-11-30: clean up the bottle cap, the beer in the bottles, the pour, the decapping, the mist (from the fire shader's smoke), a contact shadow and AO under the glass, and a still room when the glass tilts. One visual change at a time, each judged by Tom.
@@ -20,3 +20,5 @@ Tom, 2026-11-30: clean up the bottle cap, the beer in the bottles, the pour, the
 - [ ] Tom: yes (2026-11-30): the jet on the inner wall spreads into a sheet that runs down into the beer (Tom: 'Yes, slide down': while canted the jet strikes the low wall and slides down; a golden sheet with streaming ripples; the head ends about 4 mm lower; waiting for Tom's verdict)
 - [ ] Tom: yes: a spill runs down the outside of the glass and pools on the bar
 - [ ] Tom: yes: a drag past the rim pours beside the glass, onto the bar
+
+- [x] Fix (Tom's screenshot, 2026-11-30): sips left a 9 cm plug of foam on an empty glass, which showed as a golden band and a stray patch; a sip now drinks the head in step with the beer
