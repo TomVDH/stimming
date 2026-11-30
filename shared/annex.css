@@ -4,7 +4,8 @@
 .stim-annex .about {
   --ax-ink: var(--fg);
   --ax-slab: "Iosevka Term Slab", ui-monospace, monospace;
-  --ib: clamp(56px, 11vw, 120px);
+  /* The emblem's side. The two names are sized from it: its drawing is as tall as the two names together. */
+  --ib: clamp(76px, 10.5vw, 124px);
   display: block; position: relative; z-index: 2; box-sizing: border-box;
   width: 100%; max-width: none; min-height: 100svh; margin: 0; border: 0;
   padding: clamp(24px, 4vw, 48px) clamp(12px, 5vw, 72px) 0;
@@ -25,16 +26,17 @@
 .about .ax-col { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100svh - clamp(24px, 4vw, 48px)); }
 
 /* Title: Intro, again. Both rows run from the left gutter to the right gutter. */
-.about .ax-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(14px, 2.6vw, 32px); }
-.about .ax-badge { display: block; width: var(--ib); aspect-ratio: 1; transform-origin: 0 0; }
+.about .ax-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(12px, 1.8vw, 22px); }
+.about .ax-badge { display: block; grid-row: 1 / span 2; align-self: center; width: var(--ib); aspect-ratio: 1; transform-origin: 0 0; }
 .about .ax-emblem { display: block; width: 100%; height: 100%; background: var(--ax-ink); -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance; }
 /* The shell sets every heading in B612; the annex name is slab caps, as in the intro. */
 .about .ax-title h1 { font-family: var(--ax-slab) !important; }
-.about .ax-title h1 { margin: 0; width: fit-content; font: 800 clamp(30px, 8vw, 84px)/1.05 var(--ax-slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.about .ax-title:has(.ax-nl) h1 { align-self: end; }
+.about .ax-title h1 { margin: 0; align-self: center; width: fit-content; font: 800 calc(var(--ib) * 0.54)/0.84 var(--ax-slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
 /* annex.js sets the name's size so it fits on one line; .ax-fit holds it there. */
 .about .ax-title h1.ax-fit { white-space: nowrap; overflow-wrap: normal; }
-/* The Flemish name stands under the English one, in the same slab face, smaller and greyer. */
-.about .ax-nl { grid-column: 2; margin: clamp(10px, 1.4vw, 18px) 0 0; width: fit-content; font: 700 clamp(17px, 2.3vw, 28px)/1.15 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+/* The Flemish name stands close under the English one, in the same slab face, smaller and greyer. */
+.about .ax-nl { grid-column: 2; align-self: start; margin: calc(var(--ib) * 0.015) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.2)/1.1 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .about .ax-nl b { font-weight: 700; }
 .about .ax-nl span { margin-left: 0.7em; font: 400 0.8em/1 "B612", var(--sans); letter-spacing: 0.01em; text-transform: none; opacity: 0.8; }
 /* Under the names: the motto at the left gutter; the series and the music at the right one. */

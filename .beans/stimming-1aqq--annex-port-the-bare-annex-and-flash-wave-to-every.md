@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:12:48Z
+updated_at: 2026-11-30T10:16:20Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -47,3 +47,7 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom threw out the phrase "Pairs well with" and asked for an album cover and a preview player in the Signal style. Now: the piece and artist, a Play control (slab caps, toy ink, ink fill while playing), three plain links, and the cover at the right gutter with a progress bar at its foot. The cover and a 30 s preview come from Apple's public lookup by the song id in the apple link; Spotify's embedded player is gone. Checked on Pop field: the cover loads, Play starts the preview and the progress moves, Pause stops it.
 
 2026-11-30: Tom: the transition must not replay on scrolling in or back, and the music must not stop; and the title cleaned up: English name large, Dutch name in Iosevka under it with some padding, the motto where the translation was. Done. The annex's wave and landing play once for each page load, then the page scrolls plainly. Checked on Pop field: down, up (no wave, the stage is in normal flow), down again (no animation); the stack by eye at 816 px.
+
+2026-11-30: Tom: be wiser with the English name's size; the emblem at its former size spans both names; less air between them. The names now take their size from the emblem (0.66 and 0.25 of its side). Found: fitName in shared/annex.js, written by another session on Tom's word (grow the name to fill its line), had been swept into commit d5bdc99d; it made the name very large. It now only shrinks a name that is too long. Checked on Pop field at 1057 px: the emblem is 95 px, the two names span 100 px.
+
+2026-11-30: Tom: less vertical padding, so the emblem can be larger. The emblem is now clamp(76px, 10.5vw, 124px); the names sit close together and are 0.54 and 0.2 of its side. Checked on Pop field at 1057 px: emblem 111 px, names 119 to 211.
