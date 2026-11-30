@@ -1,0 +1,72 @@
+// shared/atmosphere.js: the sky's colours and levels behave as the real sky does.
+// Run: node --test tests/atmosphere.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { skyLight, moonBright, atmosphereAt, SUN_E, MOON_RATIO, ATMOSPHERE } from '../shared/atmosphere.js';
+import { AIR } from '../shared/air.js';
+import { PLACES } from '../shared/sunmoon.js';
+
+const RAD = Math.PI / 180;
+const at = (alt, az = 180) => [Math.cos(alt * RAD) * Math.sin(az * RAD), Math.sin(alt * RAD), -Math.cos(alt * RAD) * Math.cos(az * RAD)];
+const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const [VLAT, VLON] = PLACES.vancouver;
+
+test('the day sky is blue overhead and brighter at the horizon', () => {
+  const sun = at(50), z = skyLight([0, 1, 0], sun, SUN_E), h = skyLight(at(3, 0), sun, SUN_E);
+  assert.ok(z[2] > z[1] && z[1] > z[0], `zenith is blue: ${z}`);
+  assert.ok(lum(h) > lum(z), 'the horizon is brighter');
+  assert.ok(h[2] / h[0] < z[2] / z[0], 'the horizon is paler');
+});
+
+test('the low sun reddens the sky near it and the light on the ground', () => {
+  const sun = at(1), near = skyLight(at(2, 180), sun, SUN_E), far = skyLight(at(60, 0), sun, SUN_E);
+  assert.ok(near[0] > near[2], `the sky by the low sun is warm: ${near}`);
+  assert.ok(far[2] > far[0], `the sky away from it stays blue: ${far}`);
+  const a = atmosphereAt(new Date(Date.UTC(2026, 5, 22, 4, 5)), VLAT, VLON);
+  assert.ok(a.sun.altitude * 180 / Math.PI < 3 && a.sun.altitude > 0, 'the sun is low');
+  assert.ok(a.sunLight[0] > a.sunLight[1] && a.sunLight[1] > a.sunLight[2], `low sunlight is red: ${a.sunLight}`);
+});
+
+test('twilight fades as the sun goes down', () => {
+  const z = alt => lum(skyLight([0, 1, 0], at(alt), SUN_E));
+  const day = z(40), civil = z(-6), astro = z(-18);
+  assert.ok(civil > 0 && civil < day * 0.02, `civil twilight: ${civil} against ${day}`);
+  assert.ok(z(-3) > civil && civil > z(-10), 'it darkens step by step');
+  assert.ok(astro < day * 1e-5, `night: ${astro}`);
+});
+
+test('a ray into the ground gives the air in front of it only', () => {
+  const sun = at(40), down = skyLight(at(-20, 0), sun, SUN_E), level = skyLight(at(0.5, 0), sun, SUN_E);
+  assert.ok(lum(down) > 0 && lum(down) < lum(level));
+});
+
+test('the moon is dim, and a quarter moon far dimmer than half a full one', () => {
+  assert.equal(moonBright(1), 1);
+  assert.ok(moonBright(0.5) > 0.06 && moonBright(0.5) < 0.13, `quarter: ${moonBright(0.5)}`);
+  assert.ok(moonBright(0.02) < 0.01);
+  const full = atmosphereAt(new Date(Date.UTC(2000, 0, 21, 8)), VLAT, VLON);
+  assert.ok(full.moon.fraction > 0.99 && full.moon.altitude > 0.3, 'a high full moon');
+  assert.ok(Math.abs(full.moonE / full.sunE / MOON_RATIO - 1) < 0.2);
+  assert.equal(full.sunLight.reduce((s, v) => s + v, 0), 0);
+  assert.ok(lum(full.moonLight) > 0 && lum(full.moonLight) < SUN_E * MOON_RATIO * 1.01);
+});
+
+test('noon, a moonlit night and a dark night differ by many stops', () => {
+  const noon = atmosphereAt(new Date(Date.UTC(2026, 5, 21, 20, 14)), VLAT, VLON);
+  const moonlit = atmosphereAt(new Date(Date.UTC(2000, 0, 21, 8)), VLAT, VLON);
+  const dark = atmosphereAt(new Date(Date.UTC(2000, 0, 6, 9)), VLAT, VLON);
+  assert.equal(noon.night, 0);
+  assert.equal(moonlit.night, 1);
+  assert.ok(noon.zenith[2] > noon.zenith[0], 'noon zenith is blue');
+  assert.ok(lum(noon.ambient) / lum(moonlit.ambient) > 1e5, 'day against moonlight');
+  assert.ok(lum(moonlit.ambient) > lum(dark.ambient) * 20, 'moonlight against a moonless night');
+  assert.ok(noon.exposure < moonlit.exposure && moonlit.exposure <= dark.exposure);
+  // The suggested exposure brings a moonlit sky into view, but keeps it darker than day.
+  const seen = a => lum(a.ambient) * a.exposure;
+  assert.ok(seen(moonlit) < seen(noon) && seen(moonlit) > seen(noon) * 0.02, `${seen(moonlit)} against ${seen(noon)}`);
+});
+
+test('the GLSL names what the docs say', () => {
+  for (const name of ['atSky', 'atSun', 'atMoon', 'atCity']) assert.ok(ATMOSPHERE.includes(name + '('));
+  for (const name of ['arScatter', 'arSphere', 'AR_R']) assert.ok(AIR.includes(name) && ATMOSPHERE.includes(name));
+});
