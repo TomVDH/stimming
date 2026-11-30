@@ -32,7 +32,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -50,11 +50,13 @@ const BREADS = {
   rye: { finish: 'slabs', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.34, 0.58] },
   // hot: the loaf burns; it throws embers and heats the blades.
   lava: { finish: 'erupt', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], hot: true },
+  // alive: the loaf squirms in the blades, and has eyes inside.
+  eye: { finish: 'stare', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], alive: true },
   // A thin loaf meets the blades late in the travel.
   baguette: { finish: 'katana', bite: [0.58, 0.83], cutsAt: [0.5, 0.66, 0.79], drop: 0.075 },
 };
 // The loaves come in this order, round and round.
-const ORDER = ['tin', 'rye', 'baguette', 'lava'];
+const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye'];
 let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
@@ -69,6 +71,7 @@ const SHOTS = {
   fan: { from: [-0.95, TOP + 0.1, 1.75], to: [-0.8, TOP + 0.1, 1.5], at: [0.08, TOP + 0.12, 0.26], fov: 44, roll: 0, shake: 0 },
   still: { from: [0, TOP + 0.05, 1.5], to: [0, TOP + 0.05, 1.28], at: [0, TOP + 0.14, 0.26], fov: 44, roll: 0, shake: 0 },
   seam: { from: [0.9, TOP + 0.34, 0.95], to: [0.8, TOP + 0.31, 0.88], at: [0, TOP + 0.12, 0.26], fov: 36, roll: 0.2, shake: 0 },
+  eyes: { from: [0.1, TOP + 0.95, 1.0], to: [0.06, TOP + 0.82, 0.88], at: [0, TOP + 0.1, 0.28], fov: 34, roll: 0, shake: 0 },
   clip: { from: [-0.05, TOP + 0.3, 1.0], to: [-0.12, TOP + 0.27, 0.9], at: [-0.5, TOP + 0.1, 0.25], fov: 40, roll: 0, shake: 0 },
 };
 // A cut shot holds this long before the next cut, so a fast pull does not strobe.
@@ -156,7 +159,8 @@ function build() {
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
 
-  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava') };
+  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye') };
+  addEyes(loaves.eye);
   for (const id of ORDER) { loaves[id].group.visible = false; scene.add(loaves[id].group); }
   loaf = loaves[ORDER[breadAt]];
   // Sparks: small bright chips that fly when a hard loaf jams the blades.
@@ -307,6 +311,52 @@ function stepCrumbs(dt) {
 }
 function clearCrumbs() { crumbs.on.fill(0); crumbs.air = 0; crumbs.sweep = 1; }
 
+/* ---------- eyes ---------- */
+// Two eyes sit on the faces that part when the quiet loaf opens.
+const eyes = [];
+function addEyes(lf) {
+  const disc = r => new THREE.CircleGeometry(r, 40);
+  const white = new THREE.MeshStandardMaterial({ color: col(0.96, 0.012, 80), roughness: 0.18 });
+  const iris = new THREE.MeshStandardMaterial({ color: col(0.62, 0.13, 165), roughness: 0.3 });
+  const dark = new THREE.MeshBasicMaterial({ color: 0x050403 }), glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (const [i, dir] of [[MID - 1, 1], [MID, -1]]) {
+    const g = new THREE.Group();
+    // The disc faces out of the cut face.
+    g.rotation.y = dir * Math.PI / 2;
+    g.position.set(dir * (T / 2 + 0.002), 0.128, 0);
+    const ball = new THREE.Mesh(disc(0.052), white);
+    const ir = new THREE.Mesh(disc(0.026), iris), pu = new THREE.Mesh(disc(0.012), dark), gl = new THREE.Mesh(disc(0.005), glint);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.057, 40), new THREE.MeshStandardMaterial({ color: col(0.6, 0.11, 25), roughness: 0.6 }));
+    g.add(ball, ring, ir, pu, gl);
+    g.visible = false;
+    lf.slices[i].add(g);
+    eyes.push({ g, ir, pu, gl });
+  }
+}
+const GAZE = new THREE.Vector3(), CAMX = new THREE.Vector3(), CAMY = new THREE.Vector3();
+// ptr: where the pointer is on the stage, -1 to 1.
+const ptr = { x: 0, y: 0 };
+function poseEyes() {
+  const open = loaf === loaves.eye ? S.eyes * (1 - S.lid) : 0;
+  if (open > 0.02) {
+    // The eyes look at the camera, pulled toward the pointer.
+    camera.matrixWorld.extractBasis(CAMX, CAMY, V);
+    GAZE.copy(camera.position).addScaledVector(CAMX, (ptr.x + S.look) * 1.3).addScaledVector(CAMY, ptr.y * 1.1);
+  }
+  for (const e of eyes) {
+    e.g.visible = open > 0.02;
+    if (!e.g.visible) continue;
+    e.g.scale.set(1, open, 1);
+    e.g.updateWorldMatrix(true, false);
+    e.g.worldToLocal(V.copy(GAZE));
+    const d = Math.max(0.3, V.z);
+    const dx = THREE.MathUtils.clamp((V.x / d) * 0.045, -0.02, 0.02), dy = THREE.MathUtils.clamp((V.y * open / d) * 0.045, -0.017, 0.017);
+    e.ir.position.set(dx, dy, 0.0007);
+    e.pu.position.set(dx * 1.12, dy * 1.12, 0.0014);
+    e.gl.position.set(dx * 1.12 + 0.007, dy * 1.12 + 0.008, 0.0021);
+  }
+}
+
 /* ---------- sparks ---------- */
 function writeSparks() {
   const k = sparks;
@@ -370,6 +420,9 @@ function place() {
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
   g.visible = S.loafOn > 0;
+  // A live loaf squirms while the blades are in it.
+  const sq = BREAD.alive ? S.buzz : 0;
+  g.scale.set(1, 1 + 0.06 * sq * Math.sin(S.phase * 0.6), 1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1));
   // The fan runs along the row: each slice tips after the one before.
   for (let i = 0; i < SLICES; i++) {
     const s = loaf.slices[i];
@@ -423,6 +476,7 @@ function place() {
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
   setCam();
+  poseEyes();
   clip.scale.setScalar(Math.max(0.0001, S.clip));
   clip.visible = S.clip > 0.001;
 }
@@ -495,7 +549,7 @@ function step(dt) {
 async function fanOut() {
   const ep = epoch;
   S.mode = 'cut';
-  S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0; S.blast = 0; S.surge = 0;
+  S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.lid = 0; S.look = 0;
   const g = loaf.group, z0 = g.position.z;
   g.position.set(0, TOP, z0);
   const z1 = Z0 + TRAVEL + 0.04;
@@ -581,6 +635,33 @@ async function fanOut() {
     await tween(1.7, k => { S.fan = 0.5 + 0.5 * k; }, out);
     if (ep !== epoch) return;
     S.fx = ''; S.seam = 0;
+  } else if (finish === 'stare') {
+    // The stare finish. Beat 1: quiet. No lines, no slash.
+    S.fx = 'still'; S.bloom = true;
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(1.3, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: from above, the loaf parts at the middle and opens, slowly.
+    S.fx = 'eyes';
+    await tween(1.3, k => { S.split = k; });
+    if (ep !== epoch) return;
+    await tween(2.4, k => { S.fan = k; });
+    if (ep !== epoch) return;
+    await tween(0.8, () => {});
+    if (ep !== epoch) return;
+    // Beat 3: two eyes open on the cut faces.
+    await tween(0.9, k => { S.eyes = k; }, out);
+    if (ep !== epoch) return;
+    await tween(1.0, () => {});
+    if (ep !== epoch) return;
+    // Beat 4: one blink, then a slow look to each side.
+    await tween(0.3, k => { S.lid = Math.sin(k * Math.PI); }, v => v);
+    if (ep !== epoch) return;
+    S.lid = 0;
+    await tween(2.2, k => { S.look = Math.sin(k * Math.PI * 2) * 0.9; }, v => v);
+    if (ep !== epoch) return;
+    S.look = 0; S.fx = '';
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
     S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
@@ -655,7 +736,8 @@ async function bagIt() {
   hover();
   const g = loaf.group, from = g.position.clone();
   const split0 = S.split;
-  await tween(0.35, k => { S.fan = 1 - k; S.split = split0 * (1 - k); });
+  const eyes0 = S.eyes;
+  await tween(0.35, k => { S.fan = 1 - k; S.split = split0 * (1 - k); S.eyes = eyes0 * (1 - k); });
   if (ep !== epoch) return;
   await tween(0.8, k => { g.position.x = from.x + (BAG_X - 0.06 - from.x) * k; g.position.z = from.z + (BAG_Z - from.z) * k; });
   if (ep !== epoch) return;
@@ -671,7 +753,7 @@ async function bagIt() {
   // The bag lifts off the shelf and leaves, as if carried.
   await tween(0.8, k => { S.bagY = 0.9 * k * k; S.bagX = -2.4 * k * k * k; crumbs.sweep = 1 - k; }, v => v);
   if (ep !== epoch) return;
-  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0; S.blast = 0; S.surge = 0;
+  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0;
   // The next bread type takes its turn.
   breadAt = (breadAt + 1) % ORDER.length;
   BREAD = BREADS[ORDER[breadAt]];
@@ -736,7 +818,7 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0 });
   step.a = 0;
   clearCrumbs();
   shapeBag();
@@ -793,6 +875,8 @@ stage.addEventListener('pointerdown', e => {
 });
 stage.addEventListener('pointermove', e => {
   lastMove = e;
+  // The eyes follow the pointer; one frame shows the new gaze.
+  { const r = stage.getBoundingClientRect(); ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -(((e.clientY - r.top) / r.height) * 2 - 1); if (S.eyes > 0) wake(); }
   if (!grab.kind) { if (started && e.pointerType === 'mouse') hover(e); return; }
   if (e.pointerId !== grab.id) return;
   if (!grab.moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < SLOP && grab.kind !== 'lever') return;

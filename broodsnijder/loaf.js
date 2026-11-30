@@ -102,6 +102,16 @@ const LOOKS = {
     rim: [[0.2, 0.07, 30], [0.13, 0.03, 30], [0.09, 0.015, 30]], skin: [0.11, 0.015, 30],
     holes: 700, holeK: 1, seeds: 0, dome: [0.9, 0.1], bump: 4, form: 'tin', glow: 1.7, seam: 0xff7a22, cracks: 46,
   },
+  // The quiet loaf: too pale, too smooth, no split. Something lives in it.
+  eye: {
+    stops: [[0, [0.86, 0.06, 80]], [0.2, [0.84, 0.07, 76]], [0.3, [0.8, 0.085, 70]], [0.4, [0.77, 0.095, 66]], [0.5, [0.76, 0.1, 64]]],
+    split: [[0.4, 0.105, 46], [0.66, 0.13, 68], [0.76, 0.11, 78]],
+    patch: [[0.7, 0.09, 55], [0.88, 0.06, 80]], pore: [0.8, 0.07, 72], blister: [0.82, 0.08, 70],
+    flour: 0, flourA: 0, flourSpread: 0.2,
+    crumb: [0.93, 0.03, 40], core: [0.95, 0.025, 50], edge: [0.86, 0.06, 28], hole: [0.72, 0.09, 25], holeRim: [0.86, 0.06, 30],
+    rim: [[0.86, 0.06, 30], [0.8, 0.08, 40], [0.7, 0.1, 55]], skin: [0.76, 0.1, 64],
+    holes: 380, holeK: 0.7, seeds: 0, dome: [1.0, 0.07], bump: 1.2, form: 'tin', plain: true,
+  },
   // Baguette: a round tapered stick, five diagonal scores, an open wild crumb.
   baguette: {
     stops: [[0, [0.76, 0.115, 80]], [0.2, [0.72, 0.125, 74]], [0.3, [0.64, 0.135, 66]], [0.4, [0.57, 0.14, 59]], [0.5, [0.55, 0.14, 57]]],
@@ -217,7 +227,7 @@ function crustMaps(L) {
   }
   // The split: the dome tears along the ridge and shows paler crumb.
   const wave = x => h * 0.5 + Math.sin(x * 0.009) * 7 + Math.sin(x * 0.031 + 2) * 3;
-  for (const [lw, style, bump] of L.scores ? [] : [[24, css(L.split[0], 0.5), '#a8a8a8'], [14, css(L.split[1]), '#4a4a4a'], [6, css(L.split[2], 0.85), '#303030']]) {
+  for (const [lw, style, bump] of L.scores || L.plain ? [] : [[24, css(L.split[0], 0.5), '#a8a8a8'], [14, css(L.split[1]), '#4a4a4a'], [6, css(L.split[2], 0.85), '#303030']]) {
     for (const [gg, st] of [[ctx, style], [btx, bump]]) {
       gg.strokeStyle = st; gg.lineCap = 'round'; gg.lineJoin = 'round';
       gg.beginPath();
@@ -365,7 +375,7 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
