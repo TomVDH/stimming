@@ -94,37 +94,37 @@
 /* The slash of the breadcrumb parts the groups; a bar on two rows drops it. */
 .sg-grp + .sg-grp::before { content: "/"; margin: 0 8px; color: var(--fg); opacity: 0.6; font-weight: 500; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
 .sg-bar.is-wrapped .sg-grp + .sg-grp::before { display: none; }
-/* The refined bar on pilot toys: one separator and one gap.
+/* The bar: one separator set and one gap (Tom, 2026-11-29).
    Every mark has 13 px of air each side, the half gap between two icons.
    A slash parts the groups; a double slash comes before the main controls. */
-.sg-ui[data-refined] .sg-bar .sg-btn:not(.sg-ico) { padding: 0 13px; }
-.sg-ui[data-refined] .sg-bar .sg-seg { gap: 0; }
-.sg-ui[data-refined] .sg-bar .sg-slider { padding: 0 13px; }
-.sg-ui[data-refined] .sg-bar .sg-mono { padding: 0 13px 0 0; }
-.sg-ui[data-refined] .sg-grp + .sg-grp::before { margin: 0 6px; }
-.sg-ui[data-refined] .sg-grp + .sg-sys::before { content: "//"; letter-spacing: -0.08em; }
+.sg-ui .sg-bar .sg-btn:not(.sg-ico) { padding: 0 13px; }
+.sg-ui .sg-bar .sg-seg { gap: 0; }
+.sg-ui .sg-bar .sg-slider { padding: 0 13px; }
+.sg-ui .sg-bar .sg-mono { padding: 0 13px 0 0; }
+.sg-ui .sg-grp + .sg-grp::before { margin: 0 6px; }
+.sg-ui .sg-grp + .sg-sys::before { content: "//"; letter-spacing: -0.08em; }
 /* The main controls are hairline keycaps, as in How to play. */
-.sg-ui[data-refined] .sg-sys .sg-btn svg, .sg-ui[data-refined] .sg-cap { box-sizing: border-box; width: 26px; height: 26px; border: 1.5px solid currentColor; border-radius: 4px; }
-.sg-ui[data-refined] .sg-sys .sg-btn svg { padding: 4px; }
-.sg-ui[data-refined] .sg-cap { display: inline-grid; place-items: center; font: 800 14px/1 var(--slab); color: var(--acc-ink); }
-/* How to play on the refined bar flows into columns, so a long list stays short. */
-.sg-ui[data-refined] .sg-sheet--how { width: min(860px, calc(100% - 2 * var(--pad))); }
-.sg-ui[data-refined] .sg-how { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); column-gap: 28px; }
-.sg-ui[data-refined] .sg-how-row { grid-column: auto; grid-template-columns: minmax(84px, max-content) 1fr; column-gap: 12px; }
-/* The monogram in the refined bar keeps its size when pointed, so the bar never shifts.
+.sg-ui .sg-sys .sg-btn svg, .sg-ui .sg-cap { box-sizing: border-box; width: 26px; height: 26px; border: 1.5px solid currentColor; border-radius: 4px; }
+.sg-ui .sg-sys .sg-btn svg { padding: 4px; }
+.sg-ui .sg-cap { display: inline-grid; place-items: center; font: 800 14px/1 var(--slab); color: var(--acc-ink); }
+/* How to play flows into columns, so a long list stays short. */
+.sg-ui .sg-sheet--how { width: min(860px, calc(100% - 2 * var(--pad))); }
+.sg-ui .sg-how { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); column-gap: 28px; }
+.sg-ui .sg-how-row { grid-column: auto; grid-template-columns: minmax(84px, max-content) 1fr; column-gap: 12px; }
+/* The monogram in the bar keeps its size when pointed, so the bar never shifts.
    The square parts in three frames, as the intro's box parts; a back chevron lands in its place.
    The logo plays above it. */
-.sg-ui[data-refined] .sg-bar .sg-mono { position: relative; inset: auto; }
-.sg-ui[data-refined] .sg-bar .sg-mono .s2-arrow { display: none; }
+.sg-ui .sg-bar .sg-mono { position: relative; inset: auto; }
+.sg-ui .sg-bar .sg-mono .s2-arrow { display: none; }
 /* The Stimming logo unfolds just above the square, clear of the bar's width. */
-.sg-ui[data-refined] .sg-bar .sg-mono .mark { position: absolute; left: 0; bottom: calc(100% - 2px); font-size: 20px; white-space: nowrap; pointer-events: none; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
-.sg-ui[data-refined] .sg-bar .sg-mono:is(:hover, :focus-visible) .sg-emblem { width: 34px; }
-.sg-ui[data-refined] .sg-bar .sg-mono::after {
+.sg-ui .sg-bar .sg-mono .mark { position: absolute; left: 0; bottom: calc(100% - 2px); font-size: 20px; white-space: nowrap; pointer-events: none; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+.sg-ui .sg-bar .sg-mono:is(:hover, :focus-visible) .sg-emblem { width: 34px; }
+.sg-ui .sg-bar .sg-mono::after {
   content: "‹"; position: absolute; left: 0; top: 0; width: 34px; height: 100%; display: grid; place-items: center;
   font: 800 30px/1 var(--slab); color: var(--fg); -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill;
   opacity: 0; transition: opacity 0s;
 }
-.sg-ui[data-refined] .sg-bar .sg-mono:is(:hover, :focus-visible)::after { opacity: 1; transition-delay: 0.1s; }
+.sg-ui .sg-bar .sg-mono:is(:hover, :focus-visible)::after { opacity: 1; transition-delay: 0.1s; }
 /* Each word carries a dark edge, so it reads on any scene. */
 .sg-bar :is(.sg-btn > span, .sg-slider > span) { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
 .sg-bar .sg-btn svg:not(.sg-art) { filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1.5px var(--ink)) drop-shadow(0 0 2px var(--ink)); }

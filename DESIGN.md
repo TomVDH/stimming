@@ -557,6 +557,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-29 | Tom on the way into the annex: "bookend for now 1". On a page with an annex the monogram opens the bar and About closes it; other toys keep the monogram top left. Spec: `docs/plans/bar-v3.md`, About. | 2 |
 | 2026-11-29 | Tom on the bar's separators: "d · Diamond". A dot parts each toy control; a diamond in the toy's ink parts the system group; a slash parts the ends. Pilot: Pin art. Spec: `docs/plans/bar-v3.md`, Separators. | 2 |
 | 2026-11-29 | Tom replaces the diamond: "/ and a // for the main controls". The main controls become hairline keycaps; About becomes an `i` keycap, in the order i, ?, Settings, Sound. How to play flows into columns. The monogram keeps its size when pointed. Pilot: Pin art. Spec: `docs/plans/bar-v3.md`, The refined bar. | 2 |
+| 2026-11-29 | Tom: "Go for all toys -- 4 by 4". The refined bar reaches all 150 bar toys and becomes the bar itself. | 2 |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.

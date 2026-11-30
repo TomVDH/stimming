@@ -1,11 +1,11 @@
 ---
 # stimming-5yz1
 title: 'Bar v3: refine the bar, add an About action to the annex'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-11-29T05:13:22Z
-updated_at: 2026-11-30T00:12:18Z
+updated_at: 2026-11-30T01:13:50Z
 parent: stimming-a5rs
 ---
 
@@ -30,4 +30,4 @@ Tom, 2026-11-28: toys with full-screen scroll, drag or wheel input need an expli
 ## Rollout (Tom, 2026-11-29: "Go for all toys -- 4 by 4")
 
 - [ ] 150 bar toys join REFINED four per commit, in shelf order; each batch checked in iframes (refined, one row, inside the stage, order, no errors)
-- [ ] When all are in, REFINED goes and the refined bar is the default
+- [x] When all are in, REFINED goes and the refined bar is the default

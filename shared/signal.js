@@ -18,10 +18,6 @@ const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
 const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';
 const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg>';
 const CLOSE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
-// Toys that pilot the refined bar: Bar v3 refinements land here first.
-const REFINED = new Set(['pins', 'morpher', 'pop', 'fidget', 'domino', 'galaxy', 'prism', 'kaleido', 'ferro', 'neon', 'magnet', 'soap', 'glass', 'chladni', 'pendulum', 'pool', 'putty', 'scope', 'walker', 'fire', 'rain', 'tvtree', 'balloons', 'bubbles', 'lava', 'eyes', 'sonar', 'trails', 'shadyos', 'chamber', 'ink', 'window', 'windmap', 'vortex', 'dijkstra', 'fireworks', 'frietkot', 'railgun', 'trainride', 'cauldron', 'meshball', 'washer', 'spark', 'oilslick', 'ladder', 'windtunnel', 'schlieren', 'lichtenberg', 'steelwool', 'motorway', 'foil', 'kintsugi', 'marble', 'rupert', 'bowl', 'observatory', 'nvg', 'plasma', 'snow', 'tornado', 'subway', 'carwash', 'harmono', 'wires', 'contour', 'sorting', 'starchart', 'fakecash', 'dichroic', 'fruit', 'opal', 'aquarium', 'ascent', 'beer', 'bismuth', 'bread', 'calaeno', 'calving', 'canal', 'chemgarden', 'chocolate', 'chromatography', 'meteor', 'coil', 'crossing', 'cuttle', 'dandelion', 'deepvent', 'eclipse', 'desirepaths', 'doubleslit', 'hookloop', 'epicycles', 'eventhorizon', 'fireflies', 'flametest', 'foghorn', 'forge', 'gasgiant', 'geoboard', 'tide', 'glowworm', 'greenwave', 'cloudbottle', 'honey', 'humpyard', 'hurricane', 'icebreach', 'ice', 'interchange', 'jellyfish', 'jethover', 'lanterns', 'lavacoast', 'leafshadows', 'milkcrown', 'peapod', 'phaeton', 'pickle', 'piwalk', 'purr', 'rainstick', 'rosewindow', 'rubens', 'salmonrun', 'shiplaunch', 'spillway', 'steelline', 'steelworks', 'stirbar', 'moire', 'tablecloth', 'launch', 'terrarium', 'traffic', 'turing', 'volcano', 'washline', 'waterwheel', 'wavemachine', 'spectrogram', 'bz', 'wheat', 'whiteout', 'windfarm', 'stone', 'supercon', 'wreckingball', 'drone', 'wafer']);
-const DOWN_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
-const INFO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.4v4"/><circle class="solid" cx="8" cy="4.8" r="0.7"/></svg>';
 
 // An accent is one colour or a gradient; a fill needs an image, line work one colour.
 // Text on a held pick must reach 4.5:1 (measured on all 112 accents, 2026-11-17).
@@ -524,8 +520,8 @@ export function mountSignal(id, spec, ui) {
     }
     // (i) opens How to play: every gesture and every key. Keycaps show nowhere else.
     if (spec.help?.length || spec.keys?.length) {
-      // The refined bar draws How to play as a keycap with a question mark.
-      const info = btn('sg-ico', REFINED.has(id) ? '<span class="sg-cap">?</span>' : INFO_SVG, 'How to play');
+      // How to play is a keycap with a question mark.
+      const info = btn('sg-ico', '<span class="sg-cap">?</span>', 'How to play');
       const sheet = sheetPart('sg-sheet--rows sg-sheet--how', 'How to play', info);
       const how = h('div', 'sg-how');
       // One row: the drawing of the input, then what it does. The words name it for a screen reader.
@@ -573,22 +569,18 @@ export function mountSignal(id, spec, ui) {
     mono.setAttribute('aria-label', `${toy.name}. Back to Stimming`);
     mono.prepend(h('span', 'sg-emblem', toy.emblem ? `<i style="--emblem: url(${new URL('../' + toy.emblem, import.meta.url).href})"></i>` : '<b>S</b>'));
 
-    // Bookends (Tom, 2026-11-29): the monogram opens the bar, About closes it.
+    // A page with an annex puts the monogram at the head of the bar (Tom, 2026-11-29).
     // A page with no annex keeps the monogram top left.
-    const refined = REFINED.has(id);
     const lead = hasAnnex ? [mono] : [];
-    // The refined bar puts About in the main controls as an i keycap.
-    const end = hasAnnex && !refined ? aboutPart('', `<span>About</span>${DOWN_SVG}`) : null;
-    if (hasAnnex && refined) sys.push(aboutPart('sg-ico', '<span class="sg-cap">i</span>', 'About'));
-    // The refined order of the main controls: About, How to play, Settings, Dev, Sound.
+    // About is an i keycap in the main controls.
+    if (hasAnnex) sys.push(aboutPart('sg-ico', '<span class="sg-cap">i</span>', 'About'));
+    // The order of the main controls: About, How to play, Settings, Dev, Sound.
     const RANK = ['About', 'How to play', 'Settings', 'Dev', 'Sound'];
-    if (refined) sys.sort((a, b) => RANK.indexOf(a.getAttribute('aria-label')) - RANK.indexOf(b.getAttribute('aria-label')));
+    sys.sort((a, b) => RANK.indexOf(a.getAttribute('aria-label')) - RANK.indexOf(b.getAttribute('aria-label')));
 
     const grp = (cls, kids) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
     const flash = h('i', 'sg-box');
-    // Pilot toys get the refined bar: slash separators, one even gap, keycaps.
-    layer.toggleAttribute('data-refined', refined);
-    const bar = box('sg-bar', grp('sg-lead', lead), grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), grp('sg-end', [end]), flash);
+    const bar = box('sg-bar', grp('sg-lead', lead), grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), flash);
     const glass = h('div', 'sg-glass');
 
     layer.append(...(hasAnnex ? [] : [mono]), glass, bar, ...sheets.map(s => s.el));

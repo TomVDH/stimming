@@ -15,7 +15,7 @@ Bar v3 replaces Bar v2 (`docs/plans/bar-v2.md`) toy by toy. Bar v2 comes out whe
 
 | Part | Rule |
 |---|---|
-| Place | One bar at the foot of the stage, centred. Three groups, parted by a slash: play (choice, actions), the main slider, the system (Sound, Settings, Dev with `?dev`, How to play). A page with an annex adds two ends: see About below. On a pilot toy the bar differs: see The refined bar below. |
+| Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (About, How to play, Settings, Dev with `?dev`, Sound). A page with an annex puts the monogram at the head of the bar. Separators, gaps and the main controls: see The refined bar below. |
 | Surface | No boxes. Words and icons stand on the stage; each carries a dark edge. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |
@@ -42,7 +42,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 - Dev (`?dev`) is a popover, not a sheet (Tom, 2026-11-23: the full sheet hid the toy). It docks at the right or left of the stage, below the monogram, and stops above the bar. It lays no glass: the stage stays in view and live. A stage press does not close it.
 - Dev rows: label, control, value. A slider shows its value. Each `group` is one line that opens its rows, one group at a time. One group shows its rows at once.
 - Dev keeps its side (`stimming.devdock`) and each toy's open group (`stimming.<id>.devgroup`). Under 640 px it is a drawer above the bar, at most half the stage. It scrolls inside itself.
-- How to play, behind (i): each input as a drawing (a mouse, touch points) or a hairline keycap, then what it does. A toy may pass `help: [[input, instruction], ...]`, one instruction per row with the verb first; without it the `keys` entries and the action keys make the list. Keycaps show only here.
+- How to play, behind the `?` keycap: each input as a drawing (a mouse, touch points) or a hairline keycap, then what it does. A toy may pass `help: [[input, instruction], ...]`, one instruction per row with the verb first; without it the `keys` entries and the action keys make the list. Keycaps show only here.
 
 ## Top left
 
@@ -127,15 +127,15 @@ Tom, 2026-11-28: on a toy that takes the scroll, drag or wheel, a scroll down in
 Tom's pick, 2026-11-29: Bookends, "for now". Bean `stimming-5yz1`. Pilot: Pin art.
 
 - The bar shows About only while the page shows its annex: `section.about` with a display other than `none`. The toy sets no flag.
-- Bookends: the monogram opens the bar, and `About` with a down chevron closes it. Each is a group, parted by a slash. On the refined bar About is the `i` keycap instead (below).
+- The monogram opens the bar, and About is the `i` keycap in the main controls (The refined bar, below). Bookends, with an About word at the end, came first and is gone.
 - A click scrolls the annex into view, smoothly, or at once under reduced motion. Focus moves to the annex heading.
 - A toy hooks in by showing its annex. The annex page in `shared/` is not built yet (`docs/plans/annex.md`); the pilot shows its old `section.about`.
 - A page with no annex keeps the monogram top left, as before.
 - Open: the monogram in the bar leaves with the bar after 8 s; on the top left it always stays.
 
-## The refined bar (pilot)
+## The refined bar
 
-Tom's rulings, 2026-11-29. Bean `stimming-5yz1`. Pilot: Pin art. Tom, 2026-11-29: "Go for all toys -- 4 by 4". The toys on it are listed in `REFINED` in `shared/signal.js`; four join per commit, in shelf order. The rest keep the bar above until their turn.
+Tom's rulings, 2026-11-29. Bean `stimming-5yz1`. Pilot: Pin art. Tom: "Go for all toys -- 4 by 4". It reached all 150 bar toys four per commit, and is now the bar itself.
 
 ```
 monogram / toy controls // [i] [?] [settings] [sound]
