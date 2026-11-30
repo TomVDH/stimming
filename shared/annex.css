@@ -39,6 +39,14 @@
 .about .ax-nl { grid-column: 2; align-self: start; margin: calc(var(--ib) * 0.015) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.2)/1.1 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7em; }
 .about .ax-nl b { font-weight: 700; }
 .about .ax-nl span { white-space: nowrap; font: 400 0.8em/1 "B612", var(--sans); letter-spacing: 0.01em; text-transform: none; opacity: 0.8; }
+/* The tech line, under the names at the left gutter: the house tech tag as in the intro, then names parted by slashes. */
+.about .ax-tech { grid-column: 1 / span 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: clamp(16px, 2.2vw, 26px) 0 0; font: 700 12px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.about .ax-tech[hidden] { display: none; }
+.about .ax-tech .tags { display: inline-flex; gap: 3px; margin-right: 4px; }
+.about .ax-tech .tag { display: inline-flex; align-items: center; height: 1.65em; padding: 0 0.45em; border: 1px solid oklch(0.95 0.008 275 / 0.55); border-radius: 2.5px; letter-spacing: 0.06em; color: var(--fg); }
+.about .ax-tech .tag.now { background: oklch(0.92 0.008 275 / 0.85); border-color: transparent; color: var(--bg); }
+.about .ax-tech .tag.off { opacity: 0.55; text-decoration: line-through; }
+.about .ax-tech i { font-style: normal; color: oklch(0.95 0.008 275 / 0.3); }
 /* The aside, at the right gutter: the series on top, level with the title's top edge; the motto under it. */
 .about .ax-aside { grid-column: 3; grid-row: 1 / span 2; align-self: start; justify-self: end; display: grid; justify-items: end; gap: 10px; box-sizing: content-box; max-width: min(36vw, 26em); padding-left: clamp(16px, 3vw, 48px); text-align: right; }
 .about .ax-tag { margin: 0; font-family: "B612", var(--sans); letter-spacing: 0.01em; font-size: 14px; line-height: 1.5; text-wrap: balance; }
@@ -195,7 +203,7 @@
 .ax-play .about .ax-series { --d: 1.067s; }
 .ax-play .about .ax-tag span:first-child { --d: 1.2s; }
 .ax-play .about .ax-tag span:last-child { --d: 1.333s; }
-.ax-play .about :is(.ax-empty, .ax-attr, .ax-foot, .ax-top, .ax-rule, .ax-pair) { animation: ax-hide 1.467s steps(1, end); }
+.ax-play .about :is(.ax-empty, .ax-attr, .ax-foot, .ax-top, .ax-rule, .ax-pair, .ax-tech) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }

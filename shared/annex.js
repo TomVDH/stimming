@@ -3,6 +3,7 @@
 // Transition: Flash wave. Title: Intro, again. Body: one line, until a toy has copy.
 
 import { motionToggle } from './motion.js';
+import { techHTML, TAG_NAME } from './access.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const root = document.documentElement;
@@ -121,6 +122,7 @@ export function mountAnnex(id, toy, home) {
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
       <h1 id="toy-name">${esc(name)}</h1>
       ${toy.nl ? `<p class="ax-nl" lang="nl"><b>${esc(toy.nl)}</b>${toy.ipa ? `<span>/${esc(toy.ipa)}/</span>` : ''}</p>` : ''}
+      <p class="ax-tech" hidden></p>
       <div class="ax-aside">
         <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
           ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
@@ -294,12 +296,24 @@ export function mountAnnex(id, toy, home) {
   // The site's reduced motion toggle (Tom, 2026-11-30).
   motionToggle(/** @type {HTMLButtonElement} */ (about.querySelector('.ax-motion')));
 
+  // The tech line, under the names: the house tech tag, then what the toy is built on (Tom, 2026-11-30).
+  // The tag and the renderer's name come from toys.json; the libraries join when the credits page is read.
+  const techEl = /** @type {HTMLElement} */ (about.querySelector('.ax-tech'));
+  const built = [TAG_NAME[toy.tech?.tier] || '', toy.sound ? 'Tone.js' : ''].filter(Boolean);
+  const showTech = () => {
+    const tag = techHTML(toy.tech);
+    if (!tag && !built.length) return;
+    techEl.innerHTML = `${tag}${[...new Set(built)].map(n => `<span>${esc(n)}</span>`).join('<i>/</i>')}`;
+    techEl.hidden = false;
+  };
+  showTech();
+
   // The toy's own attributions come from the public credits page, so the two never differ.
   // A row counts when its "Used in" list names this toy.
   const creditsUrl = new URL('credits/', menu);
   let attrAsked = false;
   const loadAttr = () => {
-    if (attrAsked || !SHOW_ATTR) return;
+    if (attrAsked) return;
     attrAsked = true;
     fetch(creditsUrl).then(r => r.text()).then(html => {
       const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -308,7 +322,10 @@ export function mountAnnex(id, toy, home) {
         const used = [...cr.querySelectorAll('dl.meta dt')].find(dt => dt.textContent?.trim() === 'Used in')?.nextElementSibling?.textContent || '';
         return used.split(',').some(u => { const t = u.trim().toLowerCase(); return t === mine || t.startsWith(`${mine} (`); });
       });
-      if (!rows.length) return;
+      // The code libraries among them join the tech line.
+      for (const cr of rows) if (cr.closest('#code')) built.push(cr.querySelector('h3')?.textContent?.trim() || '');
+      showTech();
+      if (!rows.length || !SHOW_ATTR) return;
       const box = /** @type {HTMLElement} */ (about.querySelector('.ax-attr'));
       const list = /** @type {HTMLElement} */ (box.querySelector('ul'));
       for (const cr of rows) {

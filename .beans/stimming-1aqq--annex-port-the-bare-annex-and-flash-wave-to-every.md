@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:38:16Z
+updated_at: 2026-11-30T10:39:50Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -79,3 +79,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: show the divider types; put the attribution list back in for a trial, to close out. SHOW_ATTR is true again. Captures of the four dividers and of the list on Pop field are in docs/qa/annex/. Open: Tom's divider pick and his verdict on the list.
 
 2026-11-30: Tom: switch off the white flash boxes in the annex title's entrance for now; the Attributions heading smaller, the song label a little larger, both the same size. Done: FLASH = false (the emblem and lines keep their beats with no white box); both headings are 14 px slab caps in the toy's ink. Checked on Pop field by pausing the entrance at 60, 650 and 950 ms: no white fill at any point. Open: Tom also wrote "also footer stimmings wordmark" with no verb; not acted on.
+
+2026-11-30: Tom: tech tags and main libraries in the top part, not as slop. Done: one slab caps line under the names: the house tech tag as in the intro, then the renderer and the toy's code libraries from the credits page, parted by slashes. Checked on Pop field: [3D] three.js / GSAP / culori / simplex-noise.
