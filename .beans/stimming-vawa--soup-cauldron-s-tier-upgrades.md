@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:20:28Z
-updated_at: 2026-11-30T00:13:41Z
+updated_at: 2026-11-30T01:21:01Z
 parent: stimming-fskg
 ---
 
@@ -80,7 +80,7 @@ Tom, 2026-11-28: Soup cauldron is an S-tier toy. Its size budget is up to 10 MB 
 
 Tom picked: wolfsbane flower, rune stone, snail (Witchy); quicksilver bead, lightning in a jar, sprouting seed (Odd). Target 60 in the tray. Proposed fill, waiting on Tom:
 
-- [ ] Solids +4 (egg, shrimp done 2026-11-29: good): egg, shrimp, dumpling, corn cob
+- [ ] Solids +4 (egg, shrimp, dumpling done 2026-11-29: good): egg, shrimp, dumpling, corn cob
 - [ ] Witchy +8 (wolfsbane, rune stone, snail done 2026-11-29: good): wolfsbane, rune stone, snail, dragon scale, rusty key, sage bundle, wishbone, cobweb
 - [ ] Odd +8 (quicksilver, lightning jar, sprouting seed done 2026-11-29: good): quicksilver bead, lightning jar, sprouting seed, jellyfish, paper boat, snow globe, tiny planet, loaded die
 
