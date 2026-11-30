@@ -76,17 +76,20 @@ export function mountAnnex(id, toy, home) {
 
   let at = Math.floor(Math.random() * LINES.length);
   about.innerHTML = `<div class="ax-col">
-    <button class="ax-play" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>Back to toy</button>
+    <div class="ax-top">
+      <button class="ax-play" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>Back to toy</button>
+      <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
+    </div>
     <header class="ax-title">
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
       <h1 id="toy-name">${esc(name)}</h1>
       ${toy.nl ? `<p class="ax-nl" lang="nl"><b>${esc(toy.nl)}</b>${toy.ipa ? `<span>/${esc(toy.ipa)}/</span>` : ''}</p>` : ''}
-        ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
-      <div class="ax-meta">
-        <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
+      <div class="ax-aside">
+          ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
         <div class="ax-pair" hidden></div>
       </div>
     </header>
+    <hr class="ax-rule">
     <section class="ax-empty"><p>${LINES[at]}</p></section>
     <section class="ax-attr" aria-labelledby="ax-attr-h" hidden>
       <h2 id="ax-attr-h">Attributions</h2>
@@ -287,7 +290,7 @@ export function mountAnnex(id, toy, home) {
     h1.style.fontSize = '';
     h1.classList.add('ax-fit');
     // The name's line ends where the motto's column starts, or at the right gutter.
-    const title = /** @type {HTMLElement} */ (h1.parentElement), tag = title.querySelector('.ax-tag');
+    const title = /** @type {HTMLElement} */ (h1.parentElement), tag = title.querySelector('.ax-aside');
     const gap = parseFloat(getComputedStyle(title).columnGap) || 0;
     const tagLeft = tag ? tag.getBoundingClientRect().left : 0;
     const end = tag && tagLeft > h1.getBoundingClientRect().left ? tagLeft - gap : title.getBoundingClientRect().right;

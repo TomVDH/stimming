@@ -39,19 +39,22 @@
 .about .ax-nl { grid-column: 2; align-self: start; margin: calc(var(--ib) * 0.015) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.2)/1.1 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7em; }
 .about .ax-nl b { font-weight: 700; }
 .about .ax-nl span { white-space: nowrap; font: 400 0.8em/1 "B612", var(--sans); letter-spacing: 0.01em; text-transform: none; opacity: 0.8; }
-/* The motto stands at the right gutter, level with the names: the English line large, the Flemish line under it. */
-.about .ax-tag { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: end; margin: 0; box-sizing: content-box; max-width: min(34vw, 15em); padding-left: clamp(16px, 3vw, 48px); text-align: right; text-wrap: balance; font-family: "B612", var(--sans); letter-spacing: 0.01em; font-size: clamp(18px, 2.2vw, 28px); line-height: 1.25; }
-.about .ax-tag span { display: block; width: fit-content; margin-left: auto; }
-.about .ax-tag span + span { margin-top: 0.3em; font-size: 0.68em; color: var(--muted); }
-/* Under that, at the right gutter: the series, then the music. */
-.about .ax-meta { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); grid-template-areas: ". series" ". pair"; align-items: start; gap: clamp(10px, 1.4vw, 18px) clamp(28px, 6vw, 96px); margin-top: clamp(22px, 3vw, 40px); }
-/* The series: its name in slab caps, then its icon, at the right gutter. */
-.about .ax-series { grid-area: series; justify-self: end; align-self: center; display: flex; align-items: center; gap: 12px; margin: 0; width: fit-content; font: 800 13px/1.2 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; }
+/* The aside, at the right gutter, level with the names: the motto, small, then the music. */
+.about .ax-aside { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: end; display: grid; justify-items: end; gap: 12px; box-sizing: content-box; max-width: min(36vw, 26em); padding-left: clamp(16px, 3vw, 48px); text-align: right; }
+.about .ax-tag { margin: 0; font-family: "B612", var(--sans); letter-spacing: 0.01em; font-size: 14px; line-height: 1.5; text-wrap: balance; }
+.about .ax-tag span { display: block; }
+.about .ax-tag span + span { color: var(--muted); }
+/* The top row: the way back at the left gutter, the series at the right one. */
+.about .ax-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: clamp(14px, 2.4vw, 28px); }
+/* The series is the page's rubric: its name in slab caps, then its icon, large. */
+.about .ax-series { display: flex; align-items: center; gap: 14px; margin: 0; width: fit-content; font: 800 clamp(13px, 1.4vw, 17px)/1.2 var(--ax-slab); letter-spacing: 0.14em; text-transform: uppercase; }
 .about .ax-series[hidden] { display: none; }
-.about .ax-ser-icon { order: 2; flex: none; width: clamp(40px, 4.4vw, 56px); aspect-ratio: 1; }
+.about .ax-ser-icon { order: 2; flex: none; width: clamp(44px, 5vw, 64px); aspect-ratio: 1; }
 .about .ax-ser-icon svg { display: block; width: 100%; height: 100%; }
+/* A quiet line under the title block: it starts at the left gutter and fades out before the right one. */
+.about .ax-rule { height: 1px; margin: clamp(28px, 4.4vw, 60px) 0 0; border: 0; background: linear-gradient(90deg, color-mix(in oklch, var(--fg) 22%, transparent), transparent 72%); }
 /* The music, under the series: the piece, a Signal play control, the links, and the cover at the gutter. */
-.about .ax-pair { grid-area: pair; justify-self: end; display: flex; align-items: center; gap: 14px; text-align: right; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.about .ax-pair { display: flex; align-items: center; gap: 14px; text-align: right; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .about .ax-pair[hidden] { display: none; }
 .about .ax-pair p { margin: 0; }
 .about .ax-pair-line b { margin-right: 0.3em; font-weight: 600; color: var(--fg); }
@@ -70,13 +73,9 @@
 .about .ax-pair-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .about .ax-pair-cover::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--pp, 0) * 100%); background: var(--ax-ink); }
 @media (max-width: 720px) {
-  .about .ax-meta { grid-template-columns: minmax(0, 1fr); grid-template-areas: "series" "pair"; }
   .about .ax-title { grid-template-columns: auto minmax(0, 1fr); }
-  .about .ax-tag { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 18px; text-align: left; }
-  .about .ax-tag span { margin-left: 0; }
-  .about :is(.ax-series, .ax-pair) { justify-self: start; text-align: left; }
-  .about .ax-ser-icon { order: 0; }
-  .about .ax-pair { flex-direction: row-reverse; }
+  .about .ax-aside { grid-column: 1 / -1; grid-row: auto; justify-self: start; justify-items: start; margin-top: 18px; padding-left: 0; max-width: none; text-align: left; }
+  .about .ax-pair { flex-direction: row-reverse; text-align: left; }
   .about .ax-pair-links { justify-content: flex-start; }
 }
 
@@ -99,7 +98,7 @@
 .about .ax-foot { display: block; gap: 14px 32px; padding: 18px 0 28px; }
 /* The way back stands above the title: slab caps, no box, the arrow in the toy's ink. */
 /* A pointer turns it into the flash box. */
-.about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 44px; padding: 0 8px; margin: 0 0 clamp(14px, 2.4vw, 28px) -8px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
+.about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 44px; padding: 0 8px; margin: 0 0 0 -8px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
 .about .ax-play svg { width: 14px; height: 14px; fill: none; stroke: var(--ax-ink); stroke-width: 2; stroke-linecap: square; }
 .about .ax-play:hover { background: #fff; color: var(--bg); }
 .about .ax-play:hover svg { stroke: currentColor; }
@@ -156,12 +155,11 @@
 .ax-play .about .ax-badge { animation: ax-badge 0.8s steps(1, end) backwards; }
 .ax-play .about .ax-emblem { animation: ax-emblem 0.8s steps(1, end) backwards; }
 .ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end), ax-name 0.2s 0.6s steps(1, end); }
-.ax-play .about :is(.ax-nl, .ax-tag span, .ax-series) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
+.ax-play .about :is(.ax-nl, .ax-tag span) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
 .ax-play .about .ax-nl { --d: 0.933s; }
 .ax-play .about .ax-tag span:first-child { --d: 1.067s; }
 .ax-play .about .ax-tag span:last-child { --d: 1.2s; }
-.ax-play .about .ax-series { --d: 1.333s; }
-.ax-play .about :is(.ax-empty, .ax-attr, .ax-foot, .ax-play) { animation: ax-hide 1.467s steps(1, end); }
+.ax-play .about :is(.ax-empty, .ax-attr, .ax-foot, .ax-top, .ax-rule, .ax-pair) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
