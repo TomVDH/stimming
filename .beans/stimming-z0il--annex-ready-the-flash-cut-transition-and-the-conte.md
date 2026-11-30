@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-30T17:46:14Z
+updated_at: 2026-11-30T17:52:45Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -70,4 +70,4 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 
 2026-11-30: the shell port is bean stimming-1aqq.
 
-- [ ] Content standard: written in docs/plans/annex.md (Tom: 'Yes, write it', 2026-11-30). Open: intro vs menu quip, a loop block, notes kept or dropped. Next: the shell reads intro and body.
+- [ ] Content standard: written in docs/plans/annex.md (Tom: 'Yes, write it', 2026-11-30). Intro is the menu quip (Tom, 2026-11-30). Open: a loop block, notes kept or dropped. Next: the shell reads intro and body.

@@ -41,13 +41,13 @@ Bar v2 rule 4 now reads: the page scrolls past the stage only into the annex, ne
 
 ## Content standard (Tom: "Yes, write it", 2026-11-30)
 
-This section replaces the `idea`, `how` and `tech` fields in the Data section below. The shell does not read `intro` or `body` yet.
+This section replaces the `idea`, `how` and `tech` fields in the Data section below. The shell does not read `body` yet.
 
 Each toy keeps its content in `<id>/annex.json`.
 
 | Field | Holds | Rules |
 |---|---|---|
-| `intro` | One quip under the title block | One sentence, about 20 words or fewer, in Tom's voice. It is not the menu quip in `toys.json`. Open: a new line, or the menu quip again. |
+| No field | The intro | The intro is the menu quip from `toys.json` (Tom: "Reuse menu quip", 2026-11-30). `annex.json` holds no second copy. |
 | `body` | Free-form blocks, in order | Block types: `p` (paragraph), `h` (small heading), `img` (`src`, `alt`, `caption`), `quote` (`text`, `by`). Open: a `loop` block (a short muted video). |
 | `pairing` | The song | As above. Tom's picks only. |
 | `notes` | The change log | Open: keep or drop. |
@@ -55,7 +55,6 @@ Each toy keeps its content in `<id>/annex.json`.
 
 ```json
 {
-  "intro": "One sentence that sets the toy up.",
   "body": [
     { "p": "A paragraph." },
     { "h": "A small heading" },
@@ -71,7 +70,7 @@ Rules for the body:
 1. Images live in `<id>/annex/` as WebP, each under about 300 KB. They count toward the toy's size budget (AGENTS.md rule 12). Every image has `alt`; `caption` is optional.
 2. Length: about 150 to 400 words. An empty body keeps the random one line.
 3. Voice: plain, first person, no marketing. Only Tom's words go live. A draft carries `"dummy": true`, as on Pop field.
-4. Order on the page: title, intro, song, body, attributions, foot.
+4. Order on the page: title, intro (the menu quip), song, body, attributions, foot.
 
 ## Round 1 directions (closed)
 
