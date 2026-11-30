@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T08:31:46Z
-updated_at: 2026-11-30T08:39:23Z
+updated_at: 2026-11-30T08:44:51Z
 ---
 
 Tom, 2026-11-30: "for our modules -- ensure that their implementation in toys come with standardized, neatly grouped and cleanly mapped controls for the dev mode".
@@ -25,4 +25,4 @@ Proposal:
 - [ ] Rule line in docs/standards/code.md (Tom's words)
 - [ ] Per-toy beans for the rest
 
-Table: Flare (flFlare and flBuoy keys, by call), Daytime and Clouds added 2026-11-30. Left: Smoke, Precip, Sky, Water.
+Table: Flare (flFlare and flBuoy keys, by call), Daytime and Clouds added 2026-11-30. Smoke, Precip, Sky and Water added the same day: the table covers every module.

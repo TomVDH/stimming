@@ -6,8 +6,8 @@ import { GRADE } from '../shared/grade.js';
 import { OUTPUT } from '../shared/output.js';
 import { dayAt, photocell } from '../shared/daytime.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
-import { SMOKE, SM_FIRE } from '../shared/smoke.js';
-import { PRECIPFIELD, PF_SNOW } from '../shared/precipfield.js';
+import { SMOKE } from '../shared/smoke.js';
+import { PRECIPFIELD } from '../shared/precipfield.js';
 import { FLARE } from '../shared/flare.js';
 import { DEV_ROWS } from '../shared/devrows.js';
 
@@ -45,16 +45,13 @@ export const BENCH = {
   ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: { name: 'Smoke', file: 'smoke.js', half: true, knobs: [
-    ['absorb', 'Absorb', 0, 4, 0.01, SM_FIRE.absorb], ['ambient', 'Ambient', 0, 1, 0.01, SM_FIRE.ambient, 'Ticks show the floor a toy reaches, after its own scale.'],
-    ['powder', 'Powder', 0, 1, 0.01, SM_FIRE.powder], ['multi', 'Multi', 0, 1, 0.01, SM_FIRE.multi], ['g', 'Phase g', -0.9, 0.95, 0.01, SM_FIRE.g],
+    ...bare('smoke', { ambient: 'Ticks show the floor a toy reaches, after its own scale.' }),
     ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6, 'Lab only: 0 lights the plume from the front; ±3.14 from behind.'],
     ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1, 'Lab only: the test plume.'],
   ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   precip: { name: 'Precip', file: 'precipfield.js', knobs: [
-    ['fall', 'Fall (m/s)', 0, 12, 0.01, PF_SNOW.fall], ['radius', 'Radius (m)', 0, 0.004, 0.0001, PF_SNOW.radius], ['radiusVar', 'Radius spread', 0, 0.004, 0.0001, PF_SNOW.radiusVar],
-    ['flutter', 'Flutter (m)', 0, 1, 0.01, PF_SNOW.flutter], ['rate', 'Rate (rad/s)', 0, 4, 0.01, PF_SNOW.rate], ['rateVar', 'Rate spread', 0, 4, 0.01, PF_SNOW.rateVar],
-    ['lobe', 'Lobe g', -0.5, 0.95, 0.01, PF_SNOW.lobe], ['expo', 'Exposure (s)', 0, 0.1, 0.001, PF_SNOW.expo, 'The streak: one exposure of travel.'],
+    ...bare('precip', { expo: 'The streak: one exposure of travel.' }),
     ['count', 'Drops', 500, 20000, 100, 6000, 'Lab only, like the focus and the lens.'], ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
   ] },
 };

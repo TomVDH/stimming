@@ -10,6 +10,9 @@
 //   after initPage: readRows(ui, 'glow', post);
 // Toy rows come first, in groups named for the toy. Module groups follow.
 
+import { SM_FIRE } from './smoke.js';
+import { PF_SNOW } from './precipfield.js';
+
 /**
  * One argument: key, label, low, high, step, module default, hint, call.
  * call names the one call a key belongs to, where a module has two.
@@ -61,6 +64,41 @@ export const DEV_ROWS = {
     ['reach', 'Reach', 0.1, 3, 0.01, 0.8, 'How far the shafts reach.'],
     ['base', 'Deck base', 0.5, 3, 0.01, 1.5, 'The cloud deck floor, in the toy\u2019s units.'],
     ['top', 'Deck top', 1, 5, 0.01, 2.7, 'The cloud deck roof, in the toy\u2019s units.'],
+  ] },
+  // SmLook: the smoke's light. Defaults are SM_FIRE.
+  smoke: { group: 'Smoke', rows: [
+    ['absorb', 'Absorb', 0, 4, 0.01, SM_FIRE.absorb, 'How fast the smoke drinks the light.'],
+    ['ambient', 'Ambient', 0, 1, 0.01, SM_FIRE.ambient, 'The floor of light in the shade.'],
+    ['powder', 'Powder', 0, 1, 0.01, SM_FIRE.powder, 'Darker thin edges toward the light.'],
+    ['multi', 'Multi', 0, 1, 0.01, SM_FIRE.multi, 'Light that bounces inside the smoke.'],
+    ['g', 'Phase g', -0.9, 0.95, 0.01, SM_FIRE.g, 'Above 0 glows toward the light; below 0, away.'],
+  ] },
+  // PfPreset: drops in the air. Defaults are PF_SNOW.
+  precip: { group: 'Precip', rows: [
+    ['fall', 'Fall (m/s)', 0, 12, 0.01, PF_SNOW.fall, 'How fast the drops fall.'],
+    ['radius', 'Radius (m)', 0, 0.004, 0.0001, PF_SNOW.radius, 'The drop size.'],
+    ['radiusVar', 'Radius spread', 0, 0.004, 0.0001, PF_SNOW.radiusVar, 'How much the drop size varies.'],
+    ['flutter', 'Flutter (m)', 0, 1, 0.01, PF_SNOW.flutter, 'How far a flake drifts side to side.'],
+    ['rate', 'Rate (rad/s)', 0, 4, 0.01, PF_SNOW.rate, 'How fast a flake drifts.'],
+    ['rateVar', 'Rate spread', 0, 4, 0.01, PF_SNOW.rateVar, 'How much the drift speed varies.'],
+    ['lobe', 'Lobe g', -0.5, 0.95, 0.01, PF_SNOW.lobe, 'Above 0, drops shine when the lamp is behind them.'],
+    ['expo', 'Exposure (s)', 0, 0.1, 0.001, PF_SNOW.expo, 'The streak: one exposure of travel.'],
+  ] },
+  // skyAt(skHour), skClouds(cover), skHaze(hazeD, hazeH), skSky(stars).
+  sky: { group: 'Sky', rows: [
+    ['skHour', 'Hour', 0, 24, 0.01, 21.5, 'The hour skyAt() colours the sky for.'],
+    ['skCover', 'Cloud cover', 0, 1, 0.01, 0.4, '0 is clear; 1 is overcast.'],
+    ['stars', 'Stars', 0, 2, 0.01, 1, 'How bright the stars are.'],
+    ['hazeD', 'Haze density', 0, 0.01, 0.00001, 0.0008, 'Haze per metre at sea level, in the toy\u2019s units.'],
+    ['hazeH', 'Haze height', 1, 500, 1, 150, 'Where the haze thins to a third.'],
+  ] },
+  // wtWaves(swell, chop, sets); wtRings(rain, size).
+  water: { group: 'Water', rows: [
+    ['swell', 'Swell', 0, 0.04, 0.001, 0.012, 'The long waves\u2019 slope.'],
+    ['chop', 'Chop', 0, 0.4, 0.01, 0.16, 'The fine waves\u2019 slope.'],
+    ['sets', 'Wave sets', 0, 1, 0.01, 0.5, '0 is even waves; 1 is groups with calm between.'],
+    ['rain', 'Rain rings', 0, 1, 0.01, 0, 'How hard the rain falls on the water.'],
+    ['ringSize', 'Ring size', 0.1, 3, 0.01, 0.6, '1 makes rings up to 1.4 m wide.'],
   ] },
 };
 
