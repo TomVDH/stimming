@@ -71,9 +71,7 @@
     "pop": {
       "pick": "Current"
     },
-    "neon": {
-      "pick": "Current"
-    },
+    "neon": { "pick": "A", "spike": "neon-1", "emblem": "A", "note": "Tom picked A of spike neon-1 (2026-11-30): the OPEN sign the toy starts with, in glass tube: a blue frame, then pink, gold, ice and red. The pointer enters: the tubes strike in turn; the letter under it glows. The emblem is the same sign as white tube (Tom, 2026-11-30: \"put version A online right away with intro version\")." },
     "fidget": {
       "pick": "Current"
     },
