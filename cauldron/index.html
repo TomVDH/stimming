@@ -4582,7 +4582,7 @@ const LOOK_SRC = SCENE_FS.slice(SCENE_FS.indexOf('vec3 thingLook(int k, float m,
 const BAKE_FS = `#version 300 es
 precision highp float;
 precision highp int;
-uniform float uTime, uAng, uR, uEl;
+uniform float uTime, uAng, uR, uEl, uCook;
 uniform int uK, uUp;
 in vec2 vUv;
 out vec4 o;
@@ -4594,7 +4594,8 @@ ${LOOK_SRC}
 // A long thing leans at 40 degrees, its long axis rising across the tile.
 vec3 bakeQ(vec3 p) { if (uUp > 0) p.xy = rot2(-0.7) * p.xy; return p; }
 // The sprouting seed's portrait shows it fully grown, before it wilts.
-vec2 sdBake(vec3 p) { return sdKind(uK, bakeQ(p), uK == 51 ? 0.0072 : 0.0); }
+// uCook above 0 draws the cooked shape, for the reference stills.
+vec2 sdBake(vec3 p) { return sdKind(uK, bakeQ(p), uCook > 0.0 ? 0.012 * uCook : uK == 51 ? 0.0072 : 0.0); }
 void main() {
   vec3 fw = -normalize(vec3(sin(uAng) * cos(uEl), sin(uEl), cos(uAng) * cos(uEl)));
   vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0))), up = cross(rt, fw);
@@ -4616,7 +4617,7 @@ void main() {
                    + e.yxy * sdBake(p + e.yxy).x + e.xxx * sdBake(p + e.xxx).x);
   float rough;
   vec3 emit;
-  vec3 alb = thingLook(uK, h.y, bakeQ(p), 0.0, 0.37, rough, emit);
+  vec3 alb = thingLook(uK, h.y, bakeQ(p), uCook, 0.37, rough, emit);
   // Studio light: a warm key from the upper left with a soft shadow,
   // a cool sky fill, a warm bounce from below, and a bright rim.
   vec3 L = normalize(vec3(-0.55, 0.8, 0.45));
@@ -7269,6 +7270,59 @@ if (new URLSearchParams(location.search).has('bake')) {
     setTimeout(one, 400);
   };
   one();
+}
+// ?stills=raw or ?stills=cooked draws every kind on one sheet, for the three.js rebuild.
+if (new URLSearchParams(location.search).has('stills')) {
+  const mode = new URLSearchParams(location.search).get('stills') === 'cooked' ? 'cooked' : 'raw';
+  const S = 192, COLS = +(new URLSearchParams(location.search).get('cols') || 8), LAB = 26, bp = program(BAKE_FS);
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  // The hole has no surface.
+  const ids = Object.keys(KINDS).filter(v => v !== 'hole');
+  const sheet = document.createElement('canvas'), tile = document.createElement('canvas');
+  sheet.width = COLS * S; sheet.height = Math.ceil(ids.length / COLS) * (S + LAB);
+  tile.width = tile.height = S;
+  const sc = sheet.getContext('2d'), tc = tile.getContext('2d'), img = tc.createImageData(S, S), px = new Uint8Array(S * S * 4);
+  sc.fillStyle = '#3c3228'; sc.fillRect(0, 0, sheet.width, sheet.height);
+  sc.font = `15px ${getComputedStyle(document.body).fontFamily}`; sc.textAlign = 'center';
+  gl.viewport(0, 0, S, S);
+  gl.disable(gl.BLEND);
+  gl.useProgram(bp);
+  gl.bindVertexArray(vao);
+  gl.uniform1f(bp.u('uTime'), 1.0);
+  gl.uniform1f(bp.u('uCook'), mode === 'cooked' ? 1.0 : 0.0);
+  ids.forEach((v, n) => {
+    const K = KINDS[v], up = K.L > 1.8 * K.W;
+    gl.uniform1i(bp.u('uK'), K.k);
+    gl.uniform1i(bp.u('uUp'), up ? 1 : 0);
+    gl.uniform1f(bp.u('uEl'), up ? 0.35 : 0.5);
+    // Cooked things swell or spread past their bound.
+    gl.uniform1f(bp.u('uR'), K.bound * (mode === 'cooked' ? 1.4 : 1));
+    gl.uniform1f(bp.u('uAng'), 0.6);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    for (let y = 0; y < S; y++) img.data.set(px.subarray((S - 1 - y) * S * 4, (S - y) * S * 4), y * S * 4);
+    tc.putImageData(img, 0, 0);
+    const x = (n % COLS) * S, y = Math.floor(n / COLS) * (S + LAB);
+    sc.drawImage(tile, x, y);
+    sc.fillStyle = '#e8dcc8'; sc.fillText(`${v} (${K.k})`, x + S / 2, y + S + 18);
+  });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // The sheet scrolls in its own layer, a full screen wide.
+  const box = document.createElement('div');
+  box.id = 'stills';
+  box.style.cssText = 'position:fixed;inset:0;overflow:auto;z-index:99999;background:#3c3228';
+  sheet.style.cssText = 'display:block;width:100%';
+  box.append(sheet);
+  document.body.append(box);
+  const a = document.createElement('a');
+  a.href = sheet.toDataURL('image/png');
+  a.download = `stills-${mode}.png`;
+  a.click();
 }
 resize();
 starter();
