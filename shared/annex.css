@@ -33,35 +33,43 @@
 .about .ax-title h1 { margin: 0; width: fit-content; font: 800 clamp(30px, 8vw, 84px)/1.05 var(--ax-slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
 /* annex.js sets the name's size so it fits on one line; .ax-fit holds it there. */
 .about .ax-title h1.ax-fit { white-space: nowrap; overflow-wrap: normal; }
-/* The series: its icon, then its name in slab caps. */
-.about .ax-series { display: flex; align-items: center; gap: 12px; flex: none; margin: 0 0 0 auto; font: 800 13px/1.2 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; }
-.about .ax-series[hidden] { display: none; }
-.about .ax-ser-icon { order: 2; flex: none; width: clamp(44px, 5vw, 64px); aspect-ratio: 1; }
-.about .ax-ser-icon svg { display: block; width: 100%; height: 100%; }
-/* Under the name, one row: the Flemish name, the motto, and the series at the right gutter. */
-.about .ax-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px clamp(20px, 3.4vw, 48px); margin-top: clamp(22px, 3vw, 36px); }
+/* Under the name: two columns, each on its gutter. */
+/* Left: the Flemish name with its sound, then the motto. Right: the series, then the music. */
+.about .ax-meta { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); grid-template-areas: "nl series" "tag pair"; align-items: start; gap: clamp(10px, 1.4vw, 18px) clamp(28px, 6vw, 96px); margin-top: clamp(26px, 3.6vw, 48px); }
 .about :is(.ax-nl, .ax-tag) { margin: 0; font-family: "B612", var(--sans); letter-spacing: 0.01em; }
-.about .ax-nl { width: fit-content; font-size: clamp(18px, 2vw, 24px); font-weight: 400; line-height: 1.15; color: var(--muted); }
-.about .ax-nl b { font-weight: 700; color: var(--fg); }
-.about .ax-tag { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 16px; line-height: 1.4; }
-.about .ax-tag span { width: fit-content; }
+/* The Flemish name is the second name: large, with its sound beside it, lighter. */
+.about .ax-nl { grid-area: nl; align-self: center; width: fit-content; font-size: clamp(22px, 2.6vw, 34px); font-weight: 400; line-height: 1.15; color: var(--muted); }
+.about .ax-nl b { margin-right: 0.35em; font-weight: 700; color: var(--fg); }
+/* The motto: two short lines, the English one first. */
+.about .ax-tag { grid-area: tag; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.5; }
+.about .ax-tag span { display: block; width: fit-content; }
 .about .ax-tag span + span { color: var(--muted); }
+/* The series: its name in slab caps, then its icon, at the right gutter. */
+.about .ax-series { grid-area: series; justify-self: end; align-self: center; display: flex; align-items: center; gap: 12px; margin: 0; width: fit-content; font: 800 13px/1.2 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; }
+.about .ax-series[hidden] { display: none; }
+.about .ax-ser-icon { order: 2; flex: none; width: clamp(40px, 4.4vw, 56px); aspect-ratio: 1; }
+.about .ax-ser-icon svg { display: block; width: 100%; height: 100%; }
+/* The music: a quiet note under the series. */
+.about .ax-pair { grid-area: pair; justify-self: end; max-width: 44ch; text-align: right; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.about .ax-pair[hidden] { display: none; }
+.about .ax-pair p { margin: 0; }
+.about .ax-pair-line b { font-weight: 600; color: var(--fg); }
+.about .ax-pair-links :is(a, button) { appearance: none; display: inline; margin: 0 0 0 0.9em; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in oklch, var(--muted) 45%, transparent); text-underline-offset: 3px; }
+.about .ax-pair-links :is(a, button):first-child { margin-left: 0; }
+.about .ax-pair-links :is(a, button):hover { color: var(--fg); text-decoration-color: currentColor; }
+.about .ax-pair-frame { margin-top: 10px; }
+.about .ax-pair-frame[hidden] { display: none; }
+.about .ax-pair-frame iframe { display: block; width: min(420px, 100%); height: 80px; margin-left: auto; border: 0; border-radius: 12px; }
+@media (max-width: 720px) {
+  .about .ax-meta { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nl" "tag" "series" "pair"; }
+  .about :is(.ax-series, .ax-pair) { justify-self: start; text-align: left; }
+  .about .ax-ser-icon { order: 0; }
+  .about .ax-pair-frame iframe { margin-left: 0; }
+}
 
 /* The bare annex: one line. */
 .about .ax-empty { flex: 1; display: grid; align-items: center; min-height: 34svh; }
 .about .ax-empty p { margin: 0; font-size: clamp(22px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--muted); text-wrap: balance; }
-
-/* The audio pairing: one small, quiet line, as a note in a blog. */
-.about .ax-pair { position: relative; padding: 0 0 clamp(24px, 4vw, 44px); }
-.about .ax-pair[hidden] { display: none; }
-.about .ax-pair-line { margin: 0; max-width: 72ch; font-size: 14px; line-height: 1.6; color: var(--muted); }
-.about .ax-pair-line b { font-weight: 600; color: var(--fg); }
-.about .ax-pair-links { display: inline; margin-left: 0.6em; }
-.about .ax-pair-links :is(a, button) { appearance: none; display: inline; margin: 0 0.9em 0 0; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in oklch, var(--muted) 45%, transparent); text-underline-offset: 3px; }
-.about .ax-pair-links :is(a, button):hover { color: var(--fg); text-decoration-color: currentColor; }
-.about .ax-pair-frame { margin-top: 12px; }
-.about .ax-pair-frame[hidden] { display: none; }
-.about .ax-pair-frame iframe { display: block; width: 100%; max-width: 420px; height: 80px; border: 0; border-radius: 12px; }
 
 /* The toy's own attributions: a large heading, then names with their licences in one run. */
 .about .ax-attr { position: relative; padding: 0 0 clamp(28px, 5vw, 56px); }
@@ -140,7 +148,7 @@
 .ax-play .about .ax-tag span:first-child { --d: 1.067s; }
 .ax-play .about .ax-tag span:last-child { --d: 1.2s; }
 .ax-play .about .ax-series { --d: 1.333s; }
-.ax-play .about :is(.ax-empty, .ax-pair, .ax-attr, .ax-foot, .ax-play) { animation: ax-hide 1.467s steps(1, end); }
+.ax-play .about :is(.ax-empty, .ax-attr, .ax-foot, .ax-play) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }

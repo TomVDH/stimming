@@ -84,10 +84,10 @@ export function mountAnnex(id, toy, home) {
         ${toy.nl ? `<p class="ax-nl"><b>${esc(toy.nl)}</b>${toy.ipa ? ` /${esc(toy.ipa)}/` : ''}</p>` : ''}
         ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
         <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
+        <div class="ax-pair" hidden></div>
       </div>
     </header>
     <section class="ax-empty"><p>${LINES[at]}</p></section>
-    <section class="ax-pair" aria-labelledby="ax-pair-h" hidden></section>
     <section class="ax-attr" aria-labelledby="ax-attr-h" hidden>
       <h2 id="ax-attr-h">Attributions</h2>
       <ul></ul>
@@ -153,9 +153,9 @@ export function mountAnnex(id, toy, home) {
       ];
       // Spotify's own player loads only when the visitor asks for it.
       const sp = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/.exec(pr.spotify || '');
-      // One quiet line, as a note in a blog: the piece, then where to hear it.
-      box.innerHTML = `<p class="ax-pair-line" id="ax-pair-h">Pairs well with <b>${esc(pr.title)}</b> by ${esc(pr.artist)}.${pr.note ? ` ${esc(pr.note)}` : ''}
-        <span class="ax-pair-links">${sp ? '<button type="button" class="ax-pair-play" title="Loads Spotify\'s player here">Listen here</button>' : ''}${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('')}</span></p>
+      // A quiet note in the title block, under the series: the piece, then where to hear it.
+      box.innerHTML = `<p class="ax-pair-line">Pairs well with <b>${esc(pr.title)}</b> by ${esc(pr.artist)}</p>
+        <p class="ax-pair-links">${sp ? '<button type="button" class="ax-pair-play" title="Loads Spotify\'s player here">Listen here</button>' : ''}${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('')}</p>
         <div class="ax-pair-frame" hidden></div>`;
       box.querySelector('.ax-pair-play')?.addEventListener('click', e => {
         const frame = /** @type {HTMLElement} */ (box.querySelector('.ax-pair-frame'));
