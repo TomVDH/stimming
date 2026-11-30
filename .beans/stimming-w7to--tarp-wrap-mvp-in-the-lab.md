@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T08:51:47Z
+updated_at: 2026-11-30T09:02:06Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -180,3 +180,7 @@ Tom: 'a wider camera initial show of the initial building, with a little bit of 
 - [x] Drag look, Shift drag, W S A D and double click work only with ?dev.
 - [x] Stored camera rows apply only with ?dev.
 - Not judged in motion; a stored Crane rise still rides for a player who has one.
+
+## Slate (2026-11-30)
+
+- [x] Tom: 'push to lab slate'. toys.json: slate true.

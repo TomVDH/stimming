@@ -4488,7 +4488,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimming Lab",
+    "slate": true
   },
   "flarestack": {
     "name": "Flare stack",
