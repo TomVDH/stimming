@@ -56,7 +56,7 @@ const ANIMS = [
 // Dev mode (?dev): one pick per stage of the loop, so every cut can be seen by itself. '' means Auto.
 // spawn: the loaf arrival. putOn: how the loaf gets to the cradle. lever: the shot while the lever moves.
 // after: the finish. The two bag picks live in bagCut.
-const DEV = { spawn: '', putOn: '', lever: '', after: '', run: 0 };
+const DEV = { spawn: '', putOn: '', lever: '', after: '', run: 0, mine: false, reel: 'after' };
 let arrivePick = 'random';
 try { const v = localStorage.getItem(`stimming.${ID}.arrive`); if (v === 'random' || ARRIVALS[+v]) arrivePick = v ?? 'random'; } catch {}
 let animPick = 'auto';
@@ -110,6 +110,8 @@ const BREADS = {
   sponge: { finish: 'wring', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.55], spongy: true },
   // magnet: it sheds iron filings; its own cut pulls loose metal to it.
   magnet: { finish: 'snap', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], magnet: true },
+  // Baeksulgi (Tom, 2026-11-30): a bread look only; it takes the plain cut. Cuts are not tied to breads for now.
+  baek: { finish: 'plain', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], rice: true },
   // A thin loaf meets the blades late in the travel.
   baguette: { finish: 'katana', bite: [0.58, 0.83], cutsAt: [0.5, 0.66, 0.79], drop: 0.075 },
 };
@@ -143,7 +145,7 @@ const forcedSpecial = SPECIALS[qs.get('special')] ? qs.get('special') : '';
 // One loaf in five gets a special, when the Special cuts row is on Sometimes.
 const SPECIAL_RATE = 0.2;
 // The loaves come in this order, round and round.
-const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly', 'balloon', 'ghost', 'gold', 'clock', 'moss', 'sponge', 'magnet'];
+const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly', 'balloon', 'ghost', 'gold', 'clock', 'moss', 'sponge', 'magnet', 'baek'];
 let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
@@ -280,7 +282,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
       { value: 'lava', label: 'Lava loaf', key: '4' }, { value: 'eye', label: 'Quiet loaf', key: '5' }, { value: 'party', label: 'Party loaf', key: '6' },
       { value: 'ice', label: 'Ice loaf', key: '7' }, { value: 'jelly', label: 'Jelly loaf', key: '8' }, { value: 'balloon', label: 'Balloon loaf', key: '9' },
       { value: 'ghost', label: 'Ghost loaf', key: '0' }, { value: 'gold', label: 'Gold bar loaf' }, { value: 'clock', label: 'Clockwork loaf' },
-      { value: 'moss', label: 'Moss loaf' }, { value: 'sponge', label: 'Sponge loaf' }, { value: 'magnet', label: 'Magnet loaf' },
+      { value: 'moss', label: 'Moss loaf' }, { value: 'sponge', label: 'Sponge loaf' }, { value: 'magnet', label: 'Magnet loaf' }, { value: 'baek', label: 'Baeksulgi' },
     ],
     onPick: v => pickBread(v),
   },
@@ -297,6 +299,8 @@ const ui = initPage({ id: ID, silent: true, bar: {
     { id: 'd-tobag', label: 'Before bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf slides to the bag', options: [{ value: '', label: 'Auto' }, ...TO_BAG.map(v => ({ value: v, label: v }))], onPick: v => { bagCut.forceTo = v; } },
     { id: 'd-inbag', label: 'Put in bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf fills the bag', options: [{ value: '', label: 'Auto' }, ...IN_BAG.map(v => ({ value: v, label: v }))], onPick: v => { bagCut.forceIn = v; } },
     { id: 'd-play', label: 'Play the loop', type: 'button', text: 'Play', hint: 'A new loaf, then every stage by itself, with the picks above', onClick: () => devPlay() },
+    { id: 'd-reel', label: 'Reel of', type: 'choice', display: 'stepper', value: 'after', hint: 'Every cut of one type, one after the other', options: [['spawn', 'Spawn cuts'], ['put', 'Put on bread cuts'], ['lever', 'Cutting cuts'], ['after', 'After cut cuts'], ['tobag', 'Before bag cuts'], ['inbag', 'Put in bag cuts']].map(([value, label]) => ({ value, label })), onPick: v => { DEV.reel = v; } },
+    { id: 'd-reel-go', label: 'Play the reel', type: 'button', text: 'Play all', hint: 'Plays each cut of the type above in turn; Reset stops it', onClick: () => devReel() },
     { id: 'az', label: 'Camera turn', type: 'slider', min: -80, max: 80, step: 1, value: CAM.az, group: 'Camera', onInput: v => { CAM.az = v; aim(); } },
     { id: 'el', label: 'Camera height', type: 'slider', min: 2, max: 70, step: 1, value: CAM.el, onInput: v => { CAM.el = v; aim(); } },
     { id: 'dist', label: 'Camera distance', type: 'slider', min: 1.5, max: 8, step: 0.05, value: CAM.dist, onInput: v => { CAM.dist = v; aim(); } },
@@ -515,7 +519,7 @@ function build() {
   machine.group.add(tray.group);
   scene.add(tray.spill);
 
-  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party'), ice: makeLoaf('ice'), jelly: makeLoaf('jelly'), balloon: makeLoaf('balloon'), ghost: makeLoaf('ghost'), gold: makeLoaf('gold'), clock: makeLoaf('clock'), moss: makeLoaf('moss'), sponge: makeLoaf('sponge'), magnet: makeLoaf('magnet') };
+  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party'), ice: makeLoaf('ice'), jelly: makeLoaf('jelly'), balloon: makeLoaf('balloon'), ghost: makeLoaf('ghost'), gold: makeLoaf('gold'), clock: makeLoaf('clock'), moss: makeLoaf('moss'), sponge: makeLoaf('sponge'), magnet: makeLoaf('magnet'), baek: makeLoaf('baek') };
   addEyes(loaves.eye);
   for (const id of ORDER) { loaves[id].group.visible = false; scene.add(loaves[id].group); }
   loaf = loaves[ORDER[breadAt]];
@@ -1200,6 +1204,8 @@ function spawnCrumb(at = 0.02, kick = 1) {
   else if (BREAD.magnet) { const v = 0.2 + Math.random() * 0.2; TINT.setRGB(v, v, v * 1.1); c.s[i] *= 0.7; }
   // A jelly loaf sheds red drops.
   else if (BREAD.jelly) TINT.setRGB(0.75 + Math.random() * 0.2, 0.08, 0.14);
+  // A rice cake sheds soft white crumbs.
+  else if (BREAD.rice) { const v = 0.94 + Math.random() * 0.05; TINT.setRGB(v, v, v * 0.98); }
   // An ice loaf sheds white chips.
   else if (BREAD.icy) TINT.setRGB(0.82 + Math.random() * 0.16, 0.92 + Math.random() * 0.06, 1);
   else TINT.copy(CRUMB_PALE).lerp(CRUMB_BROWN, Math.random() < 0.3 ? 1 : Math.random() * 0.25);
@@ -2402,24 +2408,68 @@ function pickBread(id) {
   arrive(ep).then(ok => { if (ok) { S.mode = 'rest'; hover(); } });
   wake();
 }
-// Dev mode: plays one whole loop without a hand: a new loaf, the way in, the cut, the finish, the bag.
-async function devPlay() {
-  pickBread(ORDER[breadAt]);
-  const run = ++DEV.run;
-  setPower(true);
-  // Each stage starts when the one before it has come to rest. A reset or a second Play ends this run.
+// Dev mode: plays one loop without a hand, as far as the stage named by stop, with the Dev picks.
+// stop: 'rest' (the loaf has arrived), 'loaded' (it is in the cradle), 'cut' (the lever is done),
+// 'fanned' (the finish is done) or 'bagged' (the bag has gone). False when a reset ended the run.
+async function devLoop(stop, run) {
   const until = async test => { while (run === DEV.run && !test()) await tween(0.15, () => {}); return run === DEV.run; };
-  if (!await until(() => S.mode === 'rest')) return;
+  const hold = async sec => { await tween(sec, () => {}); return run === DEV.run; };
+  DEV.mine = true; pickBread(ORDER[breadAt]); DEV.mine = false;
+  setPower(true);
+  if (!await until(() => S.mode === 'rest')) return false;
+  if (stop === 'rest') return hold(0.8);
   layIn();
+  if (!await until(() => S.mode !== 'placing')) return false;
+  if (stop === 'loaded') return hold(0.6);
   for (;;) {
-    if (!await until(() => S.mode !== 'placing' && !S.auto && !S.kick)) return;
+    if (!await until(() => !S.auto && !S.kick)) return false;
     if (S.mode !== 'loaded') break;
     S.stop = false;
     autoPull();
-    if (!await until(() => S.auto || S.mode !== 'loaded')) return;
+    if (!await until(() => S.auto || S.mode !== 'loaded')) return false;
   }
-  if (!await until(() => S.mode === 'fanned' && S.hold === 0)) return;
+  if (stop === 'cut') return hold(0.3);
+  if (!await until(() => S.mode === 'fanned' && S.hold === 0)) return false;
+  if (stop === 'fanned') return hold(0.5);
   bagIt();
+  if (!await until(() => S.mode === 'bagging')) return false;
+  return until(() => S.mode === 'rest');
+}
+async function devPlay() { devTag(''); await devLoop('bagged', ++DEV.run); }
+// The reel: every cut of one type, one after the other. The other rows keep their picks.
+// stop: how far each loop runs, so a reel shows its own stage and no more.
+const REELS = {
+  spawn: { name: 'Spawn cut', stop: 'rest', list: () => ARRIVALS.map(([n], i) => [String(i), n]), set: v => { DEV.spawn = v; } },
+  put: { name: 'Put on bread cut', stop: 'loaded', list: () => [['plain', 'Plain hop'], ...Object.keys(SPECIALS).map(id => [id, SPECIAL_NAME[id] || id])], set: v => { DEV.putOn = v; } },
+  lever: { name: 'Cutting cut', stop: 'cut', list: () => ['low', 'face', 'macro', 'push', 'side'].map(v => [v, v]), set: v => { DEV.lever = v; } },
+  after: { name: 'After cut cut', stop: 'fanned', list: () => FINISH_LIST, set: v => { DEV.after = v; } },
+  tobag: { name: 'Before bag cut', stop: 'bagged', list: () => TO_BAG.map(v => [v, v]), set: v => { bagCut.forceTo = v; } },
+  inbag: { name: 'Put in bag cut', stop: 'bagged', list: () => IN_BAG.map(v => [v, v]), set: v => { bagCut.forceIn = v; } },
+};
+async function devReel() {
+  const R = REELS[DEV.reel], run = ++DEV.run, list = R.list();
+  // The row's own pick comes back when the reel ends.
+  const keep = { ...DEV, forceTo: bagCut.forceTo, forceIn: bagCut.forceIn };
+  for (let n = 0; n < list.length; n++) {
+    R.set(list[n][0]);
+    devTag(`${R.name} ${n + 1}/${list.length} · ${list[n][1]}`);
+    if (!await devLoop(R.stop, run)) break;
+  }
+  Object.assign(DEV, { spawn: keep.spawn, putOn: keep.putOn, lever: keep.lever, after: keep.after });
+  bagCut.forceTo = keep.forceTo; bagCut.forceIn = keep.forceIn;
+  if (run === DEV.run) devTag('');
+}
+// A small line on the stage, in dev mode only: the cut the reel is on.
+let devTagEl = null;
+function devTag(text) {
+  if (!qs.has('dev')) return;
+  if (!devTagEl) {
+    devTagEl = document.createElement('div');
+    devTagEl.style.cssText = 'position:absolute;left:12px;top:12px;z-index:5;padding:4px 8px;font:700 12px/1.2 ui-monospace,monospace;color:#fff;background:#000a;border-radius:4px;pointer-events:none';
+    stage.append(devTagEl);
+  }
+  devTagEl.textContent = text;
+  devTagEl.hidden = !text;
 }
 // Space: the next step of the loop.
 function next() {
@@ -2431,7 +2481,9 @@ function next() {
   wake();
 }
 function reset() {
-  epoch++; trayEpoch++; DEV.run++;
+  epoch++; trayEpoch++;
+  // A reset by hand ends a dev run; the dev run's own resets do not.
+  if (!DEV.mine) { DEV.run++; devTag(''); }
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
@@ -2648,7 +2700,7 @@ const run = sec => {
   if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), dev: DEV, devPlay: () => devPlay(), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), dev: DEV, devPlay: () => devPlay(), devReel: () => devReel(), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {

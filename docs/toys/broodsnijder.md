@@ -80,6 +80,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | `moss` | A loaf left in the woods: deep green moss in short tufts, dark soil inside, three mushrooms on top | One pull; the blades shake green spores out of it, small and many | `sprout`: it slides out in a cloud of spores and falls open; then the slices lie still and a mushroom comes up on every slice, one after the other, in four colours. Tom, 2026-11-30: "Yes, Moss loaf". Built; Tom judges it. |
 | `sponge` | A kitchen sponge in the shape of a loaf: bright yellow, huge open pores, a rough green scouring pad along the top | Two pulls: the first only squashes it to under half its height, and it springs back with a wobble; the second cuts it and sheds yellow crumbs of foam | `wring`: it slides out whole and quivers; it is wrung flat and water sprays out; it springs back past its own height and the slices fly apart. Tom, 2026-11-30: "Sponge first". Built; Tom judges it. |
 | `magnet` | A bar magnet in the shape of a loaf: dark iron, one end red with an N, one end blue with an S | One pull; it sheds iron filings | `snap`: it slides out whole, and the gears and springs fly in from all round and stick to it; the slices try to part twice and snap shut each time; the middle slice lifts and turns end for end; like poles meet, the loaf throws itself apart, and the metal falls off. Tom, 2026-11-30: "Yes, Magnet loaf". Built; Tom judges it. |
+| `baek` | Baeksulgi, a Korean steamed rice cake: pure white, matt and dense, a flat top, a fine dust of rice flour | One pull; soft white crumbs | `plain`. A bread look only: Tom, 2026-11-30, "wanna add baeksulgi as bread type too", and "we're not yet tying cuts to breads YET -- we are mainly gonna flesh out the cuts now (that's the main draw of the toy)". Built; Tom judges it. |
 
 ### The party finish
 
@@ -169,7 +170,7 @@ Each is one row in `arrivals.js`: a name, a time and a function that poses the l
 
 ### Fifteen breads
 
-Tom, 2026-11-30: "I wanna come up with more strange bread types -- a total of 15". All fifteen are built: tin, stone rye, baguette, lava, quiet, party, ice, jelly, balloon, ghost, gold, clockwork, moss, sponge, magnet. The breads table above holds each one's look and its own cut. Tom judges each.
+Tom, 2026-11-30: "I wanna come up with more strange bread types -- a total of 15". All fifteen are built, and a sixteenth, baeksulgi, as a look only: tin, stone rye, baguette, lava, quiet, party, ice, jelly, balloon, ghost, gold, clockwork, moss, sponge, magnet. The breads table above holds each one's look and its own cut. Tom judges each.
 
 ### All cuts, in one list
 
@@ -467,6 +468,8 @@ Tom, 2026-11-30: "can we get dev mode here to test all cuts -- spawn cut, put on
 | Before bag cut | The loaf slides to the bag | Auto, or one of the 5 to-bag shots |
 | Put in bag cut | The loaf fills the bag | Auto, or one of the 4 in-bag shots |
 | Play the loop | | A new loaf, then every stage by itself, with the picks above. It switches the machine on. Reset or a second Play ends the run. |
+| Reel of | | One of the six types |
+| Play the reel | | Plays every cut of that type in turn, each in a loop that runs as far as its own stage and no further. A small line in the stage's top left names the cut, as in "After cut cut 4/27 · Slabs". The other rows keep their picks. Reset stops it. Tom, 2026-11-30: "ensure us being able to play all cuts per cut type". |
 
 A special arrival brings its own look (the 8-bit pixels, the western sepia). If After cut names a special's finish, that special takes over once the loaf is in the cradle; if it names a regular cut, the look goes back to plain there.
 
@@ -514,7 +517,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 2671 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 2723 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |

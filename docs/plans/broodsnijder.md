@@ -29,7 +29,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 2671 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 2723 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
@@ -272,6 +272,10 @@ One item per commit; Tom judges each.
 ### WP8. Fifteen breads (Tom, 2026-11-30)
 
 All fifteen are built; `magnet` is the last. The breads table in `docs/toys/broodsnijder.md` holds each one. What follows is the method, for a new bread. One bread per commit, by recipe 5f, each with its own cut by recipe 5d. A glossy, see-through bread sets `gloss: [roughness, opacity]` in `LOOKS` (as `ice` and `jelly` do) and `makeLoaf()` builds its material from it. A metal bread sets `metal: [metalness, roughness]` (as `gold` does).
+
+### Direction now (Tom, 2026-11-30)
+
+"we're not yet tying cuts to breads YET -- we are mainly gonna flesh out the cuts now (that's the main draw of the toy)". New breads are looks only and take the plain cut. New work goes into the cuts of each stage. Every cut must be playable by type: the Dev reel (`devReel()`, `REELS`) plays them all.
 
 ## 7. Out of scope
 

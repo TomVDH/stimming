@@ -182,6 +182,16 @@ const LOOKS = {
     rim: [[0.44, 0.01, 250], [0.38, 0.012, 250], [0.3, 0.012, 250]], skin: [0.36, 0.012, 250],
     holes: 40, holeK: 0.4, seeds: 0, dome: [0.88, 0.02], bump: 1, form: 'tin', plain: true, poles: true, metal: [1, 0.42], seam: 0xd0d8ff,
   },
+  // Baeksulgi: a Korean steamed rice cake. Pure white, matt and dense, a flat top, a fine dust of rice flour.
+  baek: {
+    stops: [[0, [0.97, 0.006, 95]], [0.2, [0.96, 0.008, 92]], [0.3, [0.94, 0.01, 90]], [0.4, [0.955, 0.008, 92]], [0.5, [0.97, 0.006, 95]]],
+    split: [[0.9, 0.01, 90], [0.95, 0.008, 92], [0.97, 0.006, 95]],
+    patch: [[0.92, 0.012, 88], [0.985, 0.004, 95]], pore: [0.93, 0.01, 90], blister: [0.985, 0.004, 95],
+    flour: 7000, flourA: 0.7, flourSpread: 0.5,
+    crumb: [0.965, 0.006, 95], core: [0.975, 0.005, 95], edge: [0.94, 0.01, 90], hole: [0.88, 0.012, 88], holeRim: [0.95, 0.008, 92],
+    rim: [[0.96, 0.008, 92], [0.94, 0.01, 90], [0.92, 0.012, 88]], skin: [0.94, 0.01, 90],
+    holes: 500, holeK: 0.22, seeds: 0, dome: [0.8, 0.0], bump: 0.5, form: 'tin', plain: true, seam: 0xffffff,
+  },
   // Jelly loaf: a clear red jelly from a mould, smooth and wet, with fruit set inside.
   jelly: {
     stops: [[0, [0.56, 0.21, 22]], [0.2, [0.54, 0.22, 20]], [0.3, [0.5, 0.21, 18]], [0.4, [0.52, 0.22, 20]], [0.5, [0.6, 0.2, 24]]],
@@ -638,7 +648,7 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock' | 'moss' | 'sponge' | 'magnet'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock' | 'moss' | 'sponge' | 'magnet' | 'baek'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
