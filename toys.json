@@ -1748,10 +1748,10 @@
     "ipa": "tɔrˈnaːdoːˌsteːx",
     "tag": "The sky has chosen violence.",
     "tagNl": null,
-    "number": null,
+    "number": 67,
     "series": "vistas",
     "stage": "beta",
-    "version": null,
+    "version": "1.5",
     "emblem": "shared/emblems/tornado.svg",
     "accent": "oklch(0.8 0.13 80)",
     "sound": false,
@@ -1769,8 +1769,8 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null,
+    "rare": true
   },
   "subway": {
     "name": "Subway",

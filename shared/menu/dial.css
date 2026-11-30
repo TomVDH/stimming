@@ -404,6 +404,16 @@
 .sm-cell { position: relative; display: grid; place-items: center; transform-origin: 50% 50%; }
 .sm-cell .sm-live { position: relative; z-index: 1; width: 100%; height: 100%; display: grid; place-items: center; transition: transform 140ms var(--ease); }
 .sm-cell:active .sm-live { transform: scale(0.94); }
+/* A rare toy: a soft glow in its ink behind it, gone after 3 s (Tom, 2026-11-30). */
+.sm-cell .sm-rare {
+  position: absolute; inset: -22%; z-index: 0; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--slot-ink) 55%, transparent), color-mix(in oklch, var(--slot-ink) 18%, transparent) 55%, transparent);
+  filter: blur(6px); opacity: 0;
+  animation: sm-rare-glow 3s ease-in-out var(--stagger, 0ms) both;
+}
+@keyframes sm-rare-glow { 0% { opacity: 0; } 18% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sm-cell .sm-rare { animation-timing-function: steps(1, end); animation-name: sm-rare-hold; } }
+@keyframes sm-rare-hold { 0%, 99% { opacity: 0.8; } 100% { opacity: 0; } }
 .sm-cell .sm-live > a.toy {
   display: grid !important;
   place-items: center;

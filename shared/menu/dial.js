@@ -1392,6 +1392,13 @@ async function boot() {
     fl.setAttribute('aria-hidden', 'true');
     fl.innerHTML = alignedFlashHTML(toy);
     cell.append(live, fl);
+    // A rare toy shows a soft glow in its ink for 3 s (Tom, 2026-11-30).
+    if (toy.rare) {
+      const glow = Object.assign(document.createElement('div'), { className: 'sm-rare' });
+      glow.setAttribute('aria-hidden', 'true');
+      glow.addEventListener('animationend', () => glow.remove(), { once: true });
+      cell.prepend(glow);
+    }
     return cell;
   }
 

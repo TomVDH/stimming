@@ -89,6 +89,7 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Night vision](https://tomvdh.github.io/stimming/nvg/) |  | The dark has gone a bit green. |
 | [Plasma globe](https://tomvdh.github.io/stimming/plasma/) | Plasmabol | Touch glass. Summon tiny lightning. |
 | [Snow globe](https://tomvdh.github.io/stimming/snow/) | Sneeuwbol | A small weather event of your own making. |
+| [Tornado alley](https://tomvdh.github.io/stimming/tornado/) | Tornadosteeg | The sky has chosen violence. |
 | [Subway](https://tomvdh.github.io/stimming/subway/) | Metro | Your train is approaching. Eventually. |
 | [Car wash](https://tomvdh.github.io/stimming/carwash/) |  | Sit back. The brushes have this. |
 | [Harmonograph](https://tomvdh.github.io/stimming/harmono/) | Harmonograaf | A drawing made by things that can't sit still. |
