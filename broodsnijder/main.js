@@ -47,7 +47,7 @@ let epoch = 0;
 // Auto gives each loaf its own cut, and a special now and then. A cut: entry forces that finish; a special: entry forces that special.
 const ANIMS = [
   ['auto', 'Auto'],
-  ['cut:plain', 'Cut · Classic'], ['cut:toast', 'Cut · Toaster'], ['cut:stack', 'Cut · Stack'], ['cut:crack', 'Cut · Crack'], ['cut:wobble', 'Cut · Wobble'], ['cut:pop', 'Cut · Pop'], ['cut:haunt', 'Cut · Haunt'], ['cut:mint', 'Cut · Mint'], ['cut:unwind', 'Cut · Unwind'], ['cut:sprout', 'Cut · Sprout'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
+  ['cut:plain', 'Cut · Classic'], ['cut:toast', 'Cut · Toaster'], ['cut:stack', 'Cut · Stack'], ['cut:crack', 'Cut · Crack'], ['cut:wobble', 'Cut · Wobble'], ['cut:pop', 'Cut · Pop'], ['cut:haunt', 'Cut · Haunt'], ['cut:mint', 'Cut · Mint'], ['cut:unwind', 'Cut · Unwind'], ['cut:sprout', 'Cut · Sprout'], ['cut:wring', 'Cut · Wring'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
   ['special:anime', 'Special · Anime'], ['special:orbit', 'Special · Orbit'], ['special:western', 'Special · Western'], ['special:ufo', 'Special · Saucer'],
   ['special:bit', 'Special · 8-bit'], ['special:claw', 'Special · Claw'], ['special:risen', 'Special · Risen'], ['special:magic', 'Special · Magic'], ['special:ring', 'Special · Ring'], ['special:pigeons', 'Special · Pigeons'],
 ];
@@ -101,6 +101,8 @@ const BREADS = {
   clock: { finish: 'unwind', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], clock: true },
   // moss: the blades shake spores out of it: green, small, and many.
   moss: { finish: 'sprout', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], moss: true },
+  // spongy: the first pull only squashes it; it springs back, and the second pull cuts it.
+  sponge: { finish: 'wring', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.55], spongy: true },
   // A thin loaf meets the blades late in the travel.
   baguette: { finish: 'katana', bite: [0.58, 0.83], cutsAt: [0.5, 0.66, 0.79], drop: 0.075 },
 };
@@ -134,7 +136,7 @@ const forcedSpecial = SPECIALS[qs.get('special')] ? qs.get('special') : '';
 // One loaf in five gets a special, when the Special cuts row is on Sometimes.
 const SPECIAL_RATE = 0.2;
 // The loaves come in this order, round and round.
-const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly', 'balloon', 'ghost', 'gold', 'clock', 'moss'];
+const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly', 'balloon', 'ghost', 'gold', 'clock', 'moss', 'sponge'];
 let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
@@ -260,7 +262,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
       { value: 'lava', label: 'Lava loaf', key: '4' }, { value: 'eye', label: 'Quiet loaf', key: '5' }, { value: 'party', label: 'Party loaf', key: '6' },
       { value: 'ice', label: 'Ice loaf', key: '7' }, { value: 'jelly', label: 'Jelly loaf', key: '8' }, { value: 'balloon', label: 'Balloon loaf', key: '9' },
       { value: 'ghost', label: 'Ghost loaf', key: '0' }, { value: 'gold', label: 'Gold bar loaf' }, { value: 'clock', label: 'Clockwork loaf' },
-      { value: 'moss', label: 'Moss loaf' },
+      { value: 'moss', label: 'Moss loaf' }, { value: 'sponge', label: 'Sponge loaf' },
     ],
     onPick: v => pickBread(v),
   },
@@ -488,7 +490,7 @@ function build() {
   machine.group.add(tray.group);
   scene.add(tray.spill);
 
-  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party'), ice: makeLoaf('ice'), jelly: makeLoaf('jelly'), balloon: makeLoaf('balloon'), ghost: makeLoaf('ghost'), gold: makeLoaf('gold'), clock: makeLoaf('clock'), moss: makeLoaf('moss') };
+  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party'), ice: makeLoaf('ice'), jelly: makeLoaf('jelly'), balloon: makeLoaf('balloon'), ghost: makeLoaf('ghost'), gold: makeLoaf('gold'), clock: makeLoaf('clock'), moss: makeLoaf('moss'), sponge: makeLoaf('sponge') };
   addEyes(loaves.eye);
   for (const id of ORDER) { loaves[id].group.visible = false; scene.add(loaves[id].group); }
   loaf = loaves[ORDER[breadAt]];
@@ -744,7 +746,7 @@ function clearWorks() { for (const b of works.bits) { b.m.visible = false; b.on 
 const BIRDS = 7;
 const flock = { at: new THREE.Vector3(), yaw: 0, t: 0, birds: [], lines: null };
 const FEATHER = new THREE.Color(0.62, 0.64, 0.7);
-const ICE_CHIP = new THREE.Color(0.86, 0.95, 1), SPORE = new THREE.Color(0.7, 0.85, 0.3);
+const WATER = new THREE.Color(0.6, 0.8, 1), ICE_CHIP = new THREE.Color(0.86, 0.95, 1), SPORE = new THREE.Color(0.7, 0.85, 0.3);
 const POP_SCRAP = new THREE.Color(0.95, 0.82, 0.14), AIR_PUFF = new THREE.Color(0.9, 0.9, 0.92);
 function buildFlock() {
   const mat = (L, C, h, o = {}) => new THREE.MeshStandardMaterial({ color: col(L, C, h), roughness: 0.8, ...o });
@@ -1130,6 +1132,8 @@ function spawnCrumb(at = 0.02, kick = 1) {
   else if (BREAD.clock) TINT.setRGB(0.8, 0.62 + Math.random() * 0.1, 0.22);
   // A moss loaf sheds spores.
   else if (BREAD.moss) { TINT.setRGB(0.55 + Math.random() * 0.3, 0.8, 0.25); c.s[i] *= 0.6; }
+  // A sponge loaf sheds yellow crumbs of foam.
+  else if (BREAD.spongy) TINT.setRGB(0.98, 0.86 + Math.random() * 0.1, 0.2);
   // A jelly loaf sheds red drops.
   else if (BREAD.jelly) TINT.setRGB(0.75 + Math.random() * 0.2, 0.08, 0.14);
   // An ice loaf sheds white chips.
@@ -1258,6 +1262,8 @@ function stepSparks(dt) {
 }
 // The loaf stops the blades dead: sparks, a jolt, and the lever kicks back.
 function jam() {
+  // A sponge springs back up with a wobble.
+  if (BREAD.spongy) S.wob = 1;
   S.gate++; S.kick = true; S.jolt = 1; S.pull++;
   spawnSparks(frozen ? 14 : 46);
   if (grab.lever) endGrab();
@@ -1371,9 +1377,12 @@ function place() {
   // A live loaf squirms while the blades are in it.
   const sq = BREAD.alive ? S.buzz : 0;
   // A jelly quivers: it shakes hardest in the blades, and whenever something sets it off.
+  // A sponge goes flat under the blades on the first pull; the squash eases in and out.
+  const flatTo = BREAD.spongy && S.mode === 'loaded' && S.gate === 0 && !S.kick ? clamp01((S.p - BREAD.bite[0]) / (BREAD.gates[0] - BREAD.bite[0])) : 0;
+  place.flat = (place.flat || 0) + (flatTo - (place.flat || 0)) * 0.35;
   // A jolt of the frame sets it off too.
   const wob = Math.max(S.wob, BREAD.jelly ? Math.max(S.buzz * 0.8, S.jolt) : 0);
-  const wq = Math.sin(S.phase * 0.42) * 0.09 * wob, wy = 1 + wq, wz = 1 - wq * 0.6 + Math.sin(S.phase * 0.27 + 1) * 0.03 * wob;
+  const wq = Math.sin(S.phase * 0.42) * 0.09 * wob, wy = (1 + wq) * (1 - 0.62 * place.flat), wz = 1 - wq * 0.6 + Math.sin(S.phase * 0.27 + 1) * 0.03 * wob;
   size *= S.grow;
   g.scale.set(arr.sx * size * (squash === 1 ? 1 : 2 - squash), arr.sy * size * squash * wy * (1 + 0.06 * sq * Math.sin(S.phase * 0.6)), arr.sz * size * wz * (1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1)));
   // The fan runs along the row: each slice tips after the one before.
@@ -1584,7 +1593,7 @@ function step(dt) {
     if (S.p > BREAD.bite[0] && S.p < BREAD.bite[1]) {
       step.owed = (step.owed || 0) + dp * (frozen ? 70 : 230);
       // A hot loaf sheds embers in place of crumbs, and heats the blades.
-      while (step.owed >= 1) { if (BREAD.hot) { if (Math.random() < 0.3) spawnSparks(1, 1); } else if (BREAD.sparky) { if (Math.random() < 0.5) spawnSparks(1); } else if (!BREAD.ghost) spawnCrumb(); step.owed--; }
+      while (step.owed >= 1) { if (BREAD.hot) { if (Math.random() < 0.3) spawnSparks(1, 1); } else if (BREAD.sparky) { if (Math.random() < 0.5) spawnSparks(1); } else if (!BREAD.ghost && !(BREAD.spongy && S.gate === 0)) spawnCrumb(); step.owed--; }
       if (BREAD.hot) S.heat = Math.min(1, S.heat + dp * 2.4);
     }
     // The loaf is clear of the blades here; the last part runs alone.
@@ -2187,6 +2196,35 @@ async function fanOut() {
     }, v => v);
     if (ep !== epoch) return;
     await tween(0.9, () => {});
+    if (ep !== epoch) return;
+    S.fx = '';
+  } else if (finish === 'wring') {
+    // The wring finish. Beat 1: it slides out whole and quivers.
+    S.fx = 'still';
+    S.wob = 0.8;
+    await tween(0.7, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.5, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: it is wrung flat. Water sprays out of it.
+    S.fx = 'toast';
+    let sprays = 0;
+    await tween(0.7, k => {
+      arr.sy = 1 - 0.72 * smooth(k);
+      if (k * 10 > sprays) { sprays++; puffAt((Math.random() - 0.5) * 0.5, TOP + 0.06, z1 + 0.1, 8, 1.4, WATER, 0.25, 0.7); }
+    }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.35, () => {});
+    if (ep !== epoch) return;
+    // Beat 3: it springs back, past its own height, and the slices fly apart.
+    S.jolt = 0.6; S.wob = 1;
+    await tween(0.3, k => { arr.sy = 0.28 + 0.72 * k + 0.3 * Math.sin(k * Math.PI); S.fan = k; }, out);
+    if (ep !== epoch) return;
+    arr.sy = 1;
+    await tween(1.4, () => {});
+    if (ep !== epoch) return;
+    S.fx = 'fan';
+    await tween(0.7, () => {});
     if (ep !== epoch) return;
     S.fx = '';
   } else if (finish === 'stack') {

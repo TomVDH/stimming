@@ -162,6 +162,16 @@ const LOOKS = {
     rim: [[0.48, 0.13, 135], [0.4, 0.12, 140], [0.3, 0.08, 120]], skin: [0.4, 0.12, 140],
     holes: 700, holeK: 0.8, seeds: 260, dome: [0.96, 0.07], bump: 5, form: 'tin', plain: true, fuzz: true, shrooms: true, seam: 0xd8ff9a,
   },
+  // Sponge loaf: a kitchen sponge in the shape of a loaf. Bright yellow, huge holes, a green scouring pad on top.
+  sponge: {
+    stops: [[0, [0.9, 0.17, 100]], [0.2, [0.88, 0.175, 98]], [0.3, [0.84, 0.175, 96]], [0.4, [0.87, 0.175, 98]], [0.5, [0.9, 0.17, 100]]],
+    split: [[0.7, 0.16, 90], [0.86, 0.17, 98], [0.92, 0.14, 102]],
+    patch: [[0.78, 0.17, 92], [0.94, 0.13, 104]], pore: [0.72, 0.16, 90], blister: [0.94, 0.12, 104],
+    flour: 0, flourA: 0, flourSpread: 0.2,
+    crumb: [0.9, 0.17, 100], core: [0.92, 0.16, 101], edge: [0.84, 0.175, 96], hole: [0.6, 0.15, 86], holeRim: [0.78, 0.17, 93],
+    rim: [[0.88, 0.175, 98], [0.84, 0.175, 96], [0.78, 0.17, 92]], skin: [0.84, 0.175, 96],
+    holes: 900, holeK: 2.4, seeds: 0, dome: [0.9, 0.0], bump: 3, form: 'tin', plain: true, pores: true, seam: 0xfff6a0,
+  },
   // Jelly loaf: a clear red jelly from a mould, smooth and wet, with fruit set inside.
   jelly: {
     stops: [[0, [0.56, 0.21, 22]], [0.2, [0.54, 0.22, 20]], [0.3, [0.5, 0.21, 18]], [0.4, [0.52, 0.22, 20]], [0.5, [0.6, 0.2, 24]]],
@@ -453,6 +463,23 @@ function crustMaps(L) {
       btx.beginPath(); btx.arc(x, y, 1.5 + r() * 2, 0, 6.3); btx.fill();
     }
   }
+  if (L.pores) {
+    // Huge open pores all over, each a dark pit with a pale lip.
+    for (let i = 0; i < 520; i++) {
+      const x = r() * w, y = r() * h, a = 4 + r() * 15, bb = a * (0.6 + r() * 0.4), rot = r() * 3.14;
+      ctx.fillStyle = css(L.patch[1], 0.7); ctx.beginPath(); ctx.ellipse(x - 1, y - 1.5, a + 2, bb + 2, rot, 0, 6.3); ctx.fill();
+      ctx.fillStyle = css(L.hole, 0.9); ctx.beginPath(); ctx.ellipse(x, y, a, bb, rot, 0, 6.3); ctx.fill();
+      btx.fillStyle = 'rgba(20, 20, 20, 0.9)'; btx.beginPath(); btx.ellipse(x, y, a, bb, rot, 0, 6.3); btx.fill();
+    }
+    // The scouring pad: a rough green band along the top.
+    for (const [gg, fill] of [[ctx, css([0.5, 0.14, 150])], [btx, '#9a9a9a']]) { gg.fillStyle = fill; gg.fillRect(0, h * 0.36, w, h * 0.28); }
+    for (let i = 0; i < 6000; i++) {
+      const x = r() * w, y = h * (0.36 + r() * 0.28), len = 3 + r() * 7, a = r() * 6.3;
+      ctx.strokeStyle = r() < 0.5 ? css([0.62, 0.14, 148], 0.6) : css([0.36, 0.11, 152], 0.6);
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
+      btx.fillStyle = r() < 0.5 ? 'rgba(240, 240, 240, 0.6)' : 'rgba(30, 30, 30, 0.5)'; btx.fillRect(x, y, 2, 2);
+    }
+  }
   if (L.ice) {
     // A fish hangs in the ice, seen through each long side.
     for (const fy of [0.2, 0.8]) {
@@ -590,7 +617,7 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock' | 'moss'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock' | 'moss' | 'sponge'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
