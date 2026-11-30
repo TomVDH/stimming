@@ -1,9 +1,9 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // The crown cap, the opener, the cap in flight and the cold mist.
-// The same as capGeometry(), openerGeometry(), placeCap() and MIST_FS at c1e9e727.
-import { Fn, vec2, vec3, vec4, float, uniform, uv, length, smoothstep } from 'three/tsl';
-import { AdditiveBlending, ExtrudeGeometry, Group, LatheGeometry, Path, Shape, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Vector2, Vector3, type BufferGeometry, type Texture } from 'three/webgpu';
-import { noise } from '../shaders/noise.ts';
+import { Fn, vec2, vec3, vec4, float, uniform, uv, smoothstep, sin, abs, exp, clamp, mix, normalize } from 'three/tsl';
+import { CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ExtrudeGeometry, Group, LatheGeometry, Path, Shape, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, Vector2, Vector3, type BufferGeometry, type Texture } from 'three/webgpu';
+import { fbm } from '../shaders/noise.ts';
+import { room } from '../shaders/room.ts';
 
 // A crown cap, 0.6 cm tall about y = 0: a domed top, a round shoulder, a flared skirt.
 // The profile runs from the top's middle, over the shoulder, down the skirt and back inside.
@@ -67,12 +67,33 @@ export function createCap(env: Texture | null) {
   fly.frustumCulled = false;
   // A puff of cold mist from the neck as the cap gives.
   const mistA = uniform(0), mistT = uniform(0);
-  const mistMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
+  // Premultiplied smoke: it veils what is behind it, as the plume card does.
+  const mistMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
+  // The wisp in the card: p in [-1, 1]; it leaves the neck at the bottom and curls as it rises.
+  const wisp = (p) => {
+    const t = mistT;
+    const cx = sin(p.y.mul(2.4).add(t.mul(1.7))).mul(0.22).mul(p.y.add(1).mul(0.5));
+    const w = p.y.add(1).mul(0.2).add(0.14);
+    const shape = smoothstep(w, w.mul(0.25), abs(p.x.sub(cx))).mul(smoothstep(-1, -0.75, p.y)).mul(smoothstep(1, 0.4, p.y));
+    return shape.mul(smoothstep(0.3, 0.72, fbm(p.mul(vec2(2.4, 1.7)).add(vec2(0, t.mul(-0.9)))))).mul(mistA);
+  };
+  /* ---------- K3 lighting: Fire's smoke shading (shared/fire.js, volume()), in the card's plane ---------- */
+  const lightAt = (p) => {
+    // Three taps toward the lamp, behind and above, a little left.
+    const Lg = normalize(vec2(-0.45, 0.9));
+    const tau = wisp(p.add(Lg.mul(0.12))).mul(0.2).add(wisp(p.add(Lg.mul(0.3))).mul(0.35)).add(wisp(p.add(Lg.mul(0.6))).mul(0.65)).mul(4.4);
+    const beer = exp(tau.negate()), ms = exp(tau.mul(-0.25)).mul(0.5);
+    const powder = float(1).sub(exp(tau.mul(-2)));
+    return clamp(mix(beer.add(ms), beer.add(ms).mul(powder), 0.59).add(0.5), 0, 1);
+  };
+  /* ---------- end K3 lighting ---------- */
   mistMat.colorNode = Fn(() => {
-    const p = uv().mul(2).sub(1);
-    const n = noise(p.mul(2.6).add(vec2(0, mistT.mul(-1.8)))).mul(0.6).add(noise(p.mul(5.3).add(vec2(float(1.7), mistT.mul(-2.6)))).mul(0.4));
-    const a = smoothstep(1, 0.15, length(p.mul(vec2(1.25, 0.9)))).mul(smoothstep(0.25, 0.75, n)).mul(mistA);
-    return vec4(vec3(0.62, 0.64, 0.66).mul(a), 1);
+    const p = uv().mul(2).sub(1).toVar();
+    const d = wisp(p);
+    // Cold vapour: the lamp behind gives it a warm rim; the room keeps it a cool grey.
+    const col = room.lamp.mul(0.9).mul(lightAt(p)).add(vec3(0.16, 0.17, 0.19));
+    const a = float(1).sub(exp(d.mul(-7))).mul(0.8);
+    return vec4(col.mul(a), a);
   })();
   const mist = new Mesh(new PlaneGeometry(1, 1), mistMat);
   mist.visible = false;
@@ -108,10 +129,11 @@ export function createCap(env: Texture | null) {
       if (f) { fly.matrix.copy(w2g).multiply(_cm.compose(f.p, f.q, _cs)); fly.matrixWorldNeedsUpdate = true; }
       mist.visible = o.mist > 0;
       if (o.mist > 0) {
-        const k = 1 - o.mist;
-        mist.position.copy(o.mistP).add(_wv.set(0, 1.5 + 7 * k, 0)).applyMatrix4(w2g);
+        // The wisp's foot stays at the neck as it grows and drifts up.
+        const k = 1 - o.mist, sc = 2.6 + 6 * k;
+        mist.position.copy(o.mistP).add(_wv.set(0, sc * 0.34 + 2.5 * k, 0)).applyMatrix4(w2g);
         mist.quaternion.copy(camQ);
-        mist.scale.setScalar(2.2 + 6 * k);
+        mist.scale.setScalar(sc);
         mistA.value = o.mist * o.mist * 0.5;
         mistT.value = time;
       }
