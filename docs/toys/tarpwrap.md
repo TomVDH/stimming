@@ -73,6 +73,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 |---|---|
 | `tarpwrap/index.html` | The page. |
 | `tarpwrap/sim.js` | The tarp: a Verlet grid, the storm wind, the gust fronts. No imports. Test: `node --test tests/tarpwrap.test.mjs`. |
+| `tarpwrap/wall.js` | The side wall: a painted canvas and its sills, balconies, downpipe and vents. |
 | `tarpwrap/main.js` | The scene, the tarp and rain shaders, the loop, the pointer. |
 
 ## How it works
@@ -82,6 +83,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 - **Gust.** A front carries pressure at its head and suction behind it. It lives 4.5 s. Four fronts at most are live.
 - **Tarp light.** One `ShaderMaterial`. Each lamp lights the sheet from behind with an inverse-square core. The decks keep a lamp's light in its own lift. The tubes cast bars that blur as the sheet lifts off them. The street lamp rakes the outside, so the folds read in the dark parts.
 - **Rain.** `shared/precipfield.js` streaks, one instance per drop, lit by the lamps through the tarp and by the street lamp. The rain leans with a live gust.
+- **Block.** The roof stands 0.6 m over the tarp's top edge. The side wall is one canvas, painted at load from a fixed seed: stucco, water streaks, joints, windows (three lit), and a patch where the stucco is off. Sills, three balconies, a downpipe and vents are real boxes. The scaffold turns the corner for two bays along the side wall, open and braced, with no tarp yet.
 - **Sky.** A high cloud deck and low torn scud, lit from below by the city. The scud crosses at the wind's real speed for 300 m up. `clPhase` gives the downtown glow behind the block. The horizon goes to the fog colour.
 - **Skyline.** Three far rows of towers under construction, drawn in the sky shader by bearing and slope. A tower has a closed part, an open frame of slabs and columns, floors wrapped in lit tarp, work lamps, and a crane with red lamps. Haze takes the far rows. Each crane's jib trails downwind and swings slowly and wide, at about 0.1 rad/s at most; some jibs pass end-on and come out on the other side. The rows are at infinity: they do not shift when the camera moves.
 - **Haze.** One additive pass over the frame. For each lamp it adds the light that even haze scatters along the view ray, in closed form. The road and the block's box end each ray. A lamp behind the tarp counts as a wide soft patch on the sheet.
@@ -106,4 +108,4 @@ Not yet checked: live frame rate on a real display, reduced motion in a browser 
 
 ## Left out of the MVP
 
-Street life, sound, time of day, face braces, a share card, a favicon, a designed menu icon.
+Street life, sound, time of day, braces on the front face, a tarp on the scaffold return, a share card, a favicon, a designed menu icon.

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T05:47:42Z
+updated_at: 2026-11-30T05:50:33Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -42,4 +42,5 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 
 - [x] Fix (Tom, 2026-11-29: "a half transparent box is on the front face"): work-lamp haze stops at the face plane beside and over the block too
 - [ ] Tom: confirm the box is gone
-- [ ] Side of the building: more fidelity (Tom, 2026-11-29)
+- [x] Side of the building (Tom, 2026-11-29: "Yes, build side"): painted side wall, balconies, downpipe; roof lowered to the tarp's top; open scaffold return with braces
+- [ ] Tom: judge the side live

@@ -16,6 +16,7 @@ import { intro as playIntro } from '../shared/intro.js';
 import { PRECIPFIELD, PF_RAIN, pfFloat as pf } from '../shared/precipfield.js';
 import { CLOUDS } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
+import { sideWall, ROOF, DEEP } from './wall.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -30,6 +31,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /* ---------- layout ---------- */
 // The outer tubes and the tarp stand at z = 0; the wall is behind.
 const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
+// The side wall, and the scaffold that turns the corner along it.
+const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET_BAYS = 2;
 const CAM = { x: -12.5, y: 1.7, z: 22.5, lx: 0, ly: 5.5, fov: 34 };
 const LOOK = { wind: 1, bloom: 0.35, rain: 1, haze: 1 };
 // Work lamps on the decks: place, colour, strength.
@@ -298,7 +301,7 @@ void main() {
   vec3 o = cameraPosition, d = normalize(vRay);
   // The ray ends at the road, or at the block and its scaffold.
   float T = d.y < -1e-4 ? -o.y / d.y : 400.0;
-  vec3 lo = vec3(${pf(-WIDE / 2 - 0.4)}, 0.0, ${pf(WALL - 13)}), hi = vec3(${pf(WIDE / 2 + 0.4)}, 11.8, 0.05);
+  vec3 lo = vec3(${pf(-WIDE / 2 - 0.4)}, 0.0, ${pf(WALL - DEEP)}), hi = vec3(${pf(WIDE / 2 + 0.4)}, ${pf(ROOF + 0.25)}, 0.05);
   vec3 ta = (lo - o) / d, tb = (hi - o) / d;
   vec3 t0 = min(ta, tb), t1 = max(ta, tb);
   float tn = max(max(t0.x, t0.y), t0.z), tf = min(min(t1.x, t1.y), t1.z);
@@ -426,23 +429,14 @@ function build() {
     scene.add(l);
   }
 
-  // The block: dark stucco, a flat roof, a few windows on the side wall.
+  // The block: dark stucco, a flat roof with a metal cap.
   const stucco = keep(new MeshStandardMaterial({ color: col(0.3, 0.015, 150), roughness: 0.95 }));
-  const block = new Mesh(keep(new BoxGeometry(WIDE + 0.8, 11.6, 13)), stucco);
-  block.position.set(0, 5.8, WALL - 6.5);
+  const block = new Mesh(keep(new BoxGeometry(WIDE + 0.8, ROOF, DEEP)), stucco);
+  block.position.set(0, ROOF / 2, WALL - DEEP / 2);
   scene.add(block);
-  const cap = new Mesh(keep(new BoxGeometry(WIDE + 1.1, 0.25, 13.3)), keep(new MeshStandardMaterial({ color: col(0.2, 0.01, 250), roughness: 0.6, metalness: 0.4 })));
-  cap.position.set(0, 11.72, WALL - 6.5);
-  scene.add(cap);
-  const glass = keep(new MeshStandardMaterial({ color: col(0.1, 0.02, 250), roughness: 0.15, metalness: 0.6 }));
-  const lit = keep(new MeshBasicMaterial({ color: col(0.6, 0.09, 75).multiplyScalar(0.55) }));
-  const pane = keep(new PlaneGeometry(1.5, 1.25));
-  for (let f = 0; f < 4; f++) for (let k = 0; k < 3; k++) {
-    const w = new Mesh(pane, f === 2 && k === 1 ? lit : glass);
-    w.rotation.y = -Math.PI / 2;
-    w.position.set(-(WIDE + 0.8) / 2 - 0.01, 1.7 + f * 2.75, WALL - 2.2 - k * 3.6);
-    scene.add(w);
-  }
+  const cap = new Mesh(keep(new BoxGeometry(WIDE + 1.1, 0.25, DEEP + 0.3)), keep(new MeshStandardMaterial({ color: col(0.2, 0.01, 250), roughness: 0.6, metalness: 0.4 })));
+  cap.position.set(0, ROOF + 0.12, WALL - DEEP / 2);
+  scene.add(cap, sideWall(SIDE, WALL, keep, renderer.capabilities.getMaxAnisotropy()));
 
   // Wet asphalt; the tarp's mirror copy shows through it.
   const road = new Mesh(keep(new PlaneGeometry(240, 240)), keep(new MeshStandardMaterial({ color: col(0.16, 0.01, 260), roughness: 0.42, metalness: 0.1, transparent: true, opacity: 0.86 })));
@@ -462,6 +456,23 @@ function build() {
   for (let y = LIFT; y <= TOP; y += LIFT) for (const z of [0, INNER]) tube([-WIDE / 2 - 0.15, y, z], [WIDE / 2 + 0.15, y, z]);
   // Guard rails on the inner side, clear of the tarp's shadow bars.
   for (let y = LIFT; y < TOP; y += LIFT) tube([-WIDE / 2, y + 1, INNER], [WIDE / 2, y + 1, INNER]);
+  // The return: open scaffold along the side wall, not yet wrapped.
+  for (let i = 0; i <= RET_BAYS; i++) {
+    const z = -i * BAY;
+    for (const x of [RET_OUT, RET_IN]) tube([x, 0, z], [x, STD_TOP, z]);
+    for (let y = LIFT; y <= TOP; y += LIFT) tube([RET_OUT - 0.12, y, z], [RET_IN + 0.12, y, z]);
+  }
+  for (let y = LIFT; y <= TOP; y += LIFT) {
+    for (const x of [RET_OUT, RET_IN]) tube([x, y, 0.15], [x, y, -RET_BAYS * BAY - 0.15]);
+    // The front ledgers run on to meet the return.
+    for (const z of [0, INNER]) tube([RET_OUT, y, z], [-WIDE / 2, y, z]);
+    if (y < TOP) for (const h of [0.5, 1]) tube([RET_OUT, y + h, 0], [RET_OUT, y + h, -RET_BAYS * BAY]);
+  }
+  // Face braces zigzag up the return's outer side.
+  for (let k = 0; k < TOP / LIFT; k++) {
+    const z0 = k % 2 ? -BAY : 0, z1 = k % 2 ? 0 : -BAY;
+    tube([RET_OUT - 0.05, k * LIFT, z0], [RET_OUT - 0.05, (k + 1) * LIFT, z1]);
+  }
   const steel = keep(new MeshStandardMaterial({ color: col(0.62, 0.008, 250), roughness: 0.45, metalness: 0.85 }));
   const im = new InstancedMesh(keep(new CylinderGeometry(TUBE_R, TUBE_R, 1, 8, 1, true)), steel, tubes.length);
   const M = new Matrix4(), Q = new Quaternion(), A = new Vector3(), B = new Vector3(), UP = new Vector3(0, 1, 0), S = new Vector3();
@@ -480,6 +491,12 @@ function build() {
   for (let y = LIFT; y < TOP; y += LIFT) {
     const d = new Mesh(deckGeo, plank);
     d.position.set(0, y + 0.05, INNER / 2 - 0.02);
+    scene.add(d);
+  }
+  const sideDeck = keep(new BoxGeometry(0.95, 0.05, RET_BAYS * BAY + 0.1));
+  for (let y = LIFT; y < TOP; y += LIFT) {
+    const d = new Mesh(sideDeck, plank);
+    d.position.set((RET_OUT + RET_IN) / 2, y + 0.05, -RET_BAYS * BAY / 2);
     scene.add(d);
   }
   // The lamp heads: only the open lift and the scaffold end show them.
