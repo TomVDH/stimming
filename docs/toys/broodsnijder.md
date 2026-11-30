@@ -113,7 +113,7 @@ When the tin loaf is laid in, the machine, counter and bag hide, and the loaf ho
 | `fly3` | 0.75 s | From above, yellow ground. The loaf spins flat. |
 | `fly4` | 0.6 s, then 0.45 s | From below, a dusk-blue sky. The loaf tumbles up, shrinks to a point, and is gone; a four-point twinkle opens and shuts where it went. |
 | `rev` | 0.9 s, then 0.45 s | Back at the machine, close under the blade bank. The blades wake and shake by themselves. A second twinkle shows in the dark, upper right. |
-| `trail` | 1.15 s | Tom: "a fish eye trailing shot of the bread (the mm lowers as the shot nears its conclusion) and then the regular drop in shot". The camera rides behind the loaf as it flies nose first to the machine, gaining speed. The lens goes from 70 to 138 degrees and the fisheye bulge from 0.3 to full, under radial speed lines. |
+| `trail` | 1.15 s | Tom: "a fish eye trailing shot of the bread (the mm lowers as the shot nears its conclusion) and then the regular drop in shot". The loaf comes from high behind the machine, the side where it is laid (Tom: "bread needs to fly in from behind machine where it ought to be placed"). The camera rides behind it as it flies nose first to the cradle, gaining speed. The lens goes from 70 to 138 degrees and the fisheye bulge from 0.3 to full, under radial speed lines. |
 | `slam` | 0.26 s, then the card | From behind the cradle: the loaf comes down out of the twinkle's corner, fast, and lands. The frame jolts, crumbs fly. |
 
 The fisheye is `uFish` in `film.js`: the picture is read at tan(r a) / tan(a) from its centre, so the middle swells and the edges crowd in.

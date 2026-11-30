@@ -260,8 +260,8 @@ async function freezeCard(words, sec, ep) {
 }
 
 /* ---------- the trail ---------- */
-// The loaf's last approach: from high in front of the machine to a point over the cradle.
-const TRAIL_A = new THREE.Vector3(1.7, TOP + 2.5, 3.4), TRAIL_B = new THREE.Vector3(0.3, TOP + 0.85, 0.2);
+// The loaf's last approach: from high behind the machine to a point over the cradle, where it is laid (Tom, 2026-11-29).
+const TRAIL_A = new THREE.Vector3(-0.9, TOP + 2.6, -4.2), TRAIL_B = new THREE.Vector3(-0.05, TOP + 0.95, -1.0);
 const TRAIL_DIR = TRAIL_B.clone().sub(TRAIL_A).normalize(), AXIS_X = new THREE.Vector3(1, 0, 0);
 
 /* ---------- the void ---------- */
@@ -1053,10 +1053,10 @@ async function flyIn() {
   await tween(1.15, k => { S.trail = k * k; }, v => v);
   if (ep !== epoch) return;
   S.lines = 0; S.trail = 0;
-  // The drop: the loaf comes down fast into the cradle.
+  // The drop: the loaf comes down fast into the cradle, on from where the trail left it.
   S.take = 'slam';
   const to = new THREE.Vector3(0, TOP, loafZ(0));
-  await tween(0.26, k => { const far = 1 - k * k; g.position.set(to.x + 1.0 * far, to.y + 2.2 * far, to.z - 0.5 * far); g.rotation.set(0, 0, 1.2 * far); }, v => v);
+  await tween(0.26, k => { const far = 1 - k * k; g.position.set(to.x - 0.05 * far, to.y + 0.95 * far, to.z - 0.78 * far); g.rotation.set(0, 0, 1.2 * far); }, v => v);
   if (ep !== epoch) return;
   g.position.copy(to); g.rotation.set(0, 0, 0);
   S.jolt = 1; S.rev = 0;
