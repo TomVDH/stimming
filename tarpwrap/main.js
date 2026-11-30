@@ -212,15 +212,18 @@ vec4 towers(float az, float e, float s, float seed, float hLo, float hHi) {
   lamp += warm * 0.1 * lit * closed * step(0.94, h1(bi * 9.0 + fi * 2.3 + id)) * step(0.35, fy) * step(fy, 0.8) * fine;
   // A tower crane stands on most towers: a mast and a jib.
   if (r5 > 0.3) {
-    float cx = w * 0.55 * (r2 - 0.5), ch = hHi * 0.2, top = H + ch, side = r4 > 0.5 ? 1.0 : -1.0;
-    float u = (fx - cx) * side;
+    float cx = w * 0.55 * (r2 - 0.5), ch = hHi * 0.2, top = H + ch;
+    // A parked crane slews free: the jib trails downwind and swings slowly.
+    float th = (r4 - 0.5) * 1.3 + 0.45 * sin(uT * (0.06 + 0.06 * r1) + r3 * 6.283) + 0.14 * sin(uT * 0.23 + r2 * 6.283);
+    // The swing shows as a jib that grows and shrinks on the frame.
+    float k = cos(th), u = fx - cx;
     float mast = (1.0 - smoothstep(0.0, max(wx, 0.012), abs(fx - cx))) * step(done, e) * step(e, top);
     float jy = top - ch * 0.12;
-    float jib = (1.0 - smoothstep(0.0, max(we, fh * 0.1), abs(e - jy))) * step(-0.14, u) * step(u, 0.4);
+    float jib = (1.0 - smoothstep(0.0, max(we, fh * 0.1), abs(e - jy))) * step(-0.14 * k, u) * step(u, 0.4 * k);
     cover = max(cover, max(mast, jib));
     // A red lamp marks the mast top and the jib tip.
     float rad = max(we * 1.6, 0.0011);
-    vec2 a = vec2((fx - cx) / s, e - top), b = vec2((u - 0.4) / s, e - jy);
+    vec2 a = vec2((fx - cx) / s, e - top), b = vec2((u - 0.4 * k) / s, e - jy);
     lamp += vec3(1.0, 0.07, 0.03) * 2.2 * (exp(-dot(a, a) / (rad * rad)) + exp(-dot(b, b) / (rad * rad)));
   }
   return vec4(lamp, cover);
