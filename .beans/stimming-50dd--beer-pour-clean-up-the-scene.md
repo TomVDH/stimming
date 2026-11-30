@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T07:55:16Z
-updated_at: 2026-11-30T08:12:17Z
+updated_at: 2026-11-30T08:14:32Z
 ---
 
 Tom, 2026-11-30: clean up the bottle cap, the beer in the bottles, the pour, the decapping, the mist (from the fire shader's smoke), a contact shadow and AO under the glass, and a still room when the glass tilts. One visual change at a time, each judged by Tom.
@@ -14,8 +14,8 @@ Tom, 2026-11-30: clean up the bottle cap, the beer in the bottles, the pour, the
 - [x] Beer inside the bottles (2026-11-30: deep amber through the brown glass, brightest at the edges; a soft level with a thin foam band and a bright meniscus line; Tom: 'Yes, next item')
 - [x] The pour stream, bottle to glass (2026-11-30: clear gold, thinner absorption, rounder at the lip, calmer ripples, no tail beside the neck; Tom moved on)
 - [x] Decapping: opener and the cap pop (2026-11-30: a steel bar blade with a hole over the cap, levering about the far skirt; the cap hops a few cm into view and bounces on the bar; the opener holds a moment after the pop; Tom: 'Yes, next item')
-- [ ] Neck mist from the fire shader's smoke (2026-11-30: a wisp curls up from the neck, lit by Fire's smoke shading, K3: lamp taps, multiple scatter, powder edges; premultiplied, not additive; waiting for Tom's verdict)
-- [ ] Contact shadow and AO under the glass
+- [x] Neck mist from the fire shader's smoke (2026-11-30: a wisp curls up from the neck, lit by Fire's smoke shading, K3: lamp taps, multiple scatter, powder edges; premultiplied, not additive; Tom: 'Yes, next item')
+- [ ] Contact shadow and AO under the glass (2026-11-30: a darker contact line and wider fall-off at the glass foot; the bottle and the resting cap get their own contact shade, which fades as the bottle lifts and tips; waiting for Tom's verdict)
 - [ ] Room stays still when the glass tilts
 - [ ] Tom: yes (2026-11-30): the jet on the inner wall spreads into a sheet that runs down into the beer
 - [ ] Tom: yes: a spill runs down the outside of the glass and pools on the bar

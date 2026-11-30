@@ -366,7 +366,7 @@ function resize() {
 }
 // A check can pin the camera to another page's pose.
 const camLock: { pos?: number[]; quat?: number[]; fov?: number } = {};
-const _m1 = new Matrix4(), _m2 = new Matrix4(), UP = new Vector3();
+const _m1 = new Matrix4(), _m2 = new Matrix4(), UP = new Vector3(), _cv = new Vector3();
 function render() {
   aimCamera();
   if (camLock.pos && camLock.quat) {
@@ -418,6 +418,15 @@ function render() {
   table.mesh.matrix.copy(W2G);
   table.mesh.matrixWorldNeedsUpdate = true;
   table.fill.value = fill.vol > 0.5 ? 1 : 0;
+  // Contact shade under the bottle: it fades and spreads as the bottle lifts and tips.
+  {
+    const c0 = table.contacts.array[0] as Vector4, c1 = table.contacts.array[1] as Vector4;
+    _cv.copy(bot.pos).applyMatrix4(W2G);
+    c0.set(_cv.x, _cv.z, bottleV.ro(0.6), Math.exp(-Math.max(bot.pos.y, 0) / 1.5) * Math.max(0, Math.cos(bot.th)));
+    // The cap shades the bar once it lies there; in the air its shade grows as it falls.
+    const fl = opener.fly;
+    if (fl && cap) { _cv.copy(fl.p).applyMatrix4(W2G); c1.set(_cv.x, _cv.z, bottleV.ro(bottleV.h - 0.3) + 0.15, Math.exp(-Math.max(fl.p.y - 0.3, 0) / 2.5)); } else c1.w = 0;
+  }
   bottle.place(_m1.copy(W2G).multiply(_m2.makeTranslation(bot.pos.x, bot.pos.y, bot.pos.z)).multiply(new Matrix4().makeRotationZ(bot.th)));
   const k = bot.focus;
   // The out-of-focus bottle fades as the sharp one comes in.
