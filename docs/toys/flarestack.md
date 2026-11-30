@@ -126,7 +126,7 @@ The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has 
 - Two materials, white; each instance carries its colour. `steel` is smooth; `paint` is matt. The helideck has its own.
 - Counts at the first pass, before the pillars, the tarp and the lamps: close rig 2,990 instances and 11 draw calls, far rig 804 instances. Not counted again since. Far rig (`far: true`): struts are 1.6 times thicker, 0.55 m at least; no fine braces, no handrails.
 - The tarp steps its sheet in `onBeforeRender`, at 120 Hz, 4 steps a frame at most. It rests when no frame draws and under reduced motion. Both rigs show the one sheet. `level` is 0.6; the Weather slider does not drive it yet.
-- Lamps (first pass): a lamp head at each `floodlights` point (warm on the decks, cool on the derrick and crane cabs, red on the crown and boom tips, green on the helideck), work lamps under the deck edges, some lit cabin windows, and five point lights on the close rig. One unlit material, 2.5 times white. `lampLevel(k)` sets them all; no caller yet, so they are on at every hour.
+- Lamps (Tom, 2026-11-30: fewer, dimmer, a colour change, off by day): sodium orange lamp heads on the light masts, the derrick, the crane cabs, the helideck and under the deck edges; red on the crown and boom tips; a few lit cabin windows; three point lights on the close rig. One unlit material, 1.8 times white. `lampLevel(k)` sets them all; the hour does not drive it yet, so they are still on by day.
 - No textures, flame or shadows yet. `disposeRigs()` frees the shared shapes and materials; no caller yet.
 
 ## Render pipeline

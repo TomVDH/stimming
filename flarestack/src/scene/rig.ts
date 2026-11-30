@@ -16,7 +16,7 @@ const pad = new MeshStandardMaterial({ color: 0x2f3d36, roughness: 0.85, metalne
 const padGeo = new CylinderGeometry(11.9, 11.9, 0.5, 8);
 const pillarGeo = new CylinderGeometry(1, 1, 1, 28);
 // Lamp glass: unlit, and brighter than white, for the tone map and a later bloom.
-const LAMP_GAIN = 2.5;
+const LAMP_GAIN = 1.8;
 const lamp = new MeshBasicMaterial({ color: 0xffffff });
 lamp.color.setScalar(LAMP_GAIN);
 const lights: { light: PointLight; full: number }[] = [];
@@ -25,7 +25,8 @@ export function lampLevel(k: number) {
   lamp.color.setScalar(LAMP_GAIN * k);
   for (const l of lights) l.light.intensity = l.full * k;
 }
-const WARM = 0xffad5c, COOL = 0xcfe2ff, RED = 0xff1c0c, HELI = 0x3dff8a, ROOM = 0x9a7440;
+// Sodium orange for every work lamp; red marks the high points (Tom, 2026-11-30).
+const WARM = 0xff9a3c, RED = 0xff1c0c, ROOM = 0x7a5226;
 export function disposeRigs() { lamp.dispose(); lights.length = 0; steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); disposeTarp(); }
 
 const DARK = 0x2b2f33, RUST = 0x5b3b27, WHITE = 0xd6d4ca, YELLOW = 0xc2961f, ORANGE = 0xb9521d;
@@ -62,10 +63,11 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
     parent.add(o);
     floodlights.push(o);
     // Each point carries a lamp head; the name picks its colour.
-    const red = name === 'crown' || name.endsWith('Tip'), heli = name.startsWith('helideck');
-    const c = red ? RED : heli ? HELI : name.startsWith('derrick') || name.endsWith('Cab') ? COOL : WARM;
-    const size = (red || heli ? 0.45 : 0.7) * (far ? 2.6 : 1);
-    glow(parent).add(x, y, z, size, size * 0.6, size, c);
+    const red = name === 'crown' || name.endsWith('Tip');
+    // The deck corner points stay dark: few lamps, a dark rig.
+    if (name.startsWith('deck') || name.startsWith('quarters')) return o;
+    const size = (red || name.startsWith('helideck') ? 0.45 : 0.7) * (far ? 2.6 : 1);
+    glow(parent).add(x, y, z, size, size * 0.6, size, red ? RED : WARM);
     return o;
   };
   // One lamp mesh for each parent, so a lamp moves with its crane.
@@ -270,8 +272,8 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
     for (const s of [-1, 1]) for (const x of [-35.4, -30, -24.6]) pb.add(x, y, s * (QD / 2 + 0.03), 3.6, 0.95, 0.1, GLASS);
     for (const z of [-9, -3, 3, 9]) pb.add(QX + QW / 2 + 0.03, y, z, 0.1, 0.95, 3.8, GLASS);
     // Some cabins have the light on.
-    for (const z of [-9, -3, 3, 9]) if (lit() < 0.4) glow(group).add(QX + QW / 2 + 0.06, y, z, 0.1, 0.8, 3.5, ROOM);
-    for (const x of [-35.4, -30, -24.6]) if (lit() < 0.4) glow(group).add(x, y, -(QD / 2 + 0.06), 3.3, 0.8, 0.1, ROOM);
+    for (const z of [-9, -3, 3, 9]) if (lit() < 0.2) glow(group).add(QX + QW / 2 + 0.06, y, z, 0.1, 0.8, 3.5, ROOM);
+    for (const x of [-35.4, -30, -24.6]) if (lit() < 0.2) glow(group).add(x, y, -(QD / 2 + 0.06), 3.3, 0.8, 0.1, ROOM);
   }
   // The roof carries plant, a mast and aerials.
   pb.add(-26, QT + 1.2, -8, 6, 2.4, 5, PALE);
@@ -350,9 +352,9 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
   }
   for (const [x, z] of [[-HX, HZ], [HX, HZ], [HX, -HZ], [-HX, -HZ], [0, HZ], [0, -HZ]]) for (const y of [20, 28]) spot(group, `deck${floodlights.length}`, x, y + 6.5, z);
   // Work lamps hang under the deck edges, between the columns.
-  for (const y of [20, 28]) for (const z of [-HZ + 0.6, HZ - 0.6]) for (let x = -HX + 5.8; x < HX; x += 11.67) spot(group, `under${floodlights.length}`, x, y + 6.7, z);
+  for (const y of [20, 28]) for (const z of [-HZ + 0.6, HZ - 0.6]) for (let x = -HX + 11.6; x < HX; x += 23.34) spot(group, `under${floodlights.length}`, x, y + 6.7, z);
   // A few point lights put the lamps' light on the steel of the close rig.
-  if (fine) for (const [x, y, z, c, full] of [[-14, 33.5, 22, WARM, 420], [16, 25.5, 22, WARM, 420], [-16, 25.5, -22, WARM, 300], [CX + 4, 46, 5, COOL, 380], [-18, 41, 24, WARM, 260]]) {
+  if (fine) for (const [x, y, z, c, full] of [[-14, 33.5, 22, WARM, 200], [16, 25.5, 22, WARM, 200], [CX + 4, 46, 5, WARM, 170]]) {
     const light = new PointLight(c, full, 70, 2);
     light.position.set(x, y, z);
     group.add(light);
