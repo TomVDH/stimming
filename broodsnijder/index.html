@@ -106,6 +106,20 @@
 .cutcard[data-style="poster"] i { margin-top: 0.5em; padding: 0.5em 0 0; border-top: 2px solid currentColor; font: 700 clamp(10px, 1.6vw, 18px)/1.2 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.2em; text-shadow: none; }
 /* The poster is nailed up: it drops into place. */
 @keyframes cutcard-poster { from { transform: translateX(-50%) translateY(-40%) rotate(-6deg); opacity: 0; } to { transform: translateX(-50%) rotate(1.5deg); opacity: 1; } }
+/* The comic burst: the saucer special's card. A yellow starburst, fat slanted capitals. */
+.cutcard[data-style="pop"] {
+  left: 50%; bottom: calc(var(--box, 0px) + 10%); transform: translateX(-50%) rotate(-7deg); transform-origin: center;
+  padding: 2.2em 3.4em; text-align: center; color: oklch(0.2 0.05 300); text-shadow: 0.05em 0.05em 0 oklch(0.99 0.02 100);
+}
+.cutcard[data-style="pop"].on { animation: cutcard-pop 0.25s steps(6, jump-none) both; }
+.cutcard[data-style="pop"] .slab {
+  inset: 0; background: oklch(0.9 0.18 100); filter: none;
+  clip-path: polygon(50% 0, 58% 14%, 72% 5%, 73% 21%, 90% 14%, 85% 30%, 100% 33%, 89% 46%, 100% 60%, 85% 64%, 91% 82%, 74% 78%, 72% 96%, 58% 85%, 50% 100%, 42% 85%, 28% 96%, 26% 78%, 9% 82%, 15% 64%, 0 60%, 11% 46%, 0 33%, 15% 30%, 10% 14%, 27% 21%, 28% 5%, 42% 14%);
+}
+.cutcard[data-style="pop"] b { font: 900 clamp(30px, 8vw, 96px)/0.95 "Gabarito", sans-serif; font-style: italic; letter-spacing: -0.01em; text-transform: uppercase; -webkit-mask-image: none; mask-image: none; filter: none; }
+.cutcard[data-style="pop"] i { margin-top: 0.4em; font: 800 clamp(10px, 1.7vw, 19px)/1.2 "Gabarito", sans-serif; letter-spacing: 0.14em; text-shadow: none; }
+/* The burst pops: small to large with a twist. */
+@keyframes cutcard-pop { from { transform: translateX(-50%) rotate(14deg) scale(0.2); opacity: 0; } to { transform: translateX(-50%) rotate(-7deg) scale(1); opacity: 1; } }
 @keyframes cutcard-slam {
   0% { transform: rotate(-4deg) scale(2.4); opacity: 0; animation-timing-function: steps(4, jump-none); }
   67% { transform: rotate(-4deg) scale(0.93); opacity: 1; animation-timing-function: steps(2, jump-none); }

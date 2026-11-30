@@ -35,7 +35,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1 };
 let frozen = reduced();
 let epoch = 0;
 // Special cuts: chance, always or never. The stored row wins.
@@ -74,6 +74,8 @@ const SPECIALS = {
   anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1 },
   // orbit: slow and grand. The loaf docks with the machine among the stars; the slices float.
   orbit: { weight: 1, finish: 'drift', orbitIn: true, move: 0.5 },
+  // ufo: a flying saucer brings the loaf down a tractor beam, and comes back for a look at the slices.
+  ufo: { weight: 1, finish: 'abduct', ufoIn: true, move: 0.3 },
   // western: a standoff across the counter, in sepia. The loaf and the machine stare; then the draw.
   western: { weight: 1, finish: 'draw', westernIn: true, stare: true, move: 0, sepia: true },
 };
@@ -121,6 +123,9 @@ const SHOTS = {
   trail: { trail: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 70, roll: 0, shake: 0 },
   // The blades wake: close on the bank, dark above it for the twinkle.
   rev: { from: [-0.62, TOP + 0.2, 0.95], to: [-0.5, TOP + 0.2, 0.82], at: [0.02, TOP + 0.5, 0], fov: 52, roll: 0.08, shake: 1 },
+  // The saucer takes: from low, looking up; then from the side of the beam.
+  sky: { calm: true, from: [-1.7, TOP + 0.12, 2.1], to: [-1.5, TOP + 0.12, 1.9], at: [0.15, TOP + 0.9, -0.2], fov: 74, roll: 0.06, shake: 0 },
+  beam: { calm: true, from: [-2.1, TOP + 0.5, -1.5], to: [-1.9, TOP + 0.48, -1.35], at: [0, TOP + 0.66, -0.2], fov: 62, roll: -0.04, shake: 0 },
   // The western takes. The standoff: low on the counter, the loaf near, the machine beyond.
   duel: { calm: true, from: [0.68, 0.1, 3.2], to: [0.64, 0.1, 3.05], at: [0.6, 0.34, 0.4], fov: 80, roll: 0, shake: 0 },
   // The machine's eyes are its two buttons.
@@ -184,7 +189,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -251,6 +256,24 @@ function build() {
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
+  // The saucer: a chrome disc with a green dome, a ring of lamps and a tractor beam.
+  ufo = new THREE.Group();
+  const chrome = new THREE.MeshStandardMaterial({ color: col(0.82, 0.01, 250), roughness: 0.18, metalness: 1 });
+  const hull = new THREE.Mesh(new THREE.LatheGeometry([[0, -0.07], [0.2, -0.065], [0.42, -0.02], [0.46, 0.005], [0.4, 0.03], [0.2, 0.07], [0, 0.08]].map(([x, y]) => new THREE.Vector2(x, y)), 40), chrome);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: col(0.8, 0.16, 150), emissive: col(0.7, 0.2, 150), emissiveIntensity: 0.7, roughness: 0.1, transparent: true, opacity: 0.85 }));
+  dome.position.y = 0.06;
+  ufo.add(hull, dome);
+  const lampGeo = new THREE.SphereGeometry(0.022, 10, 8);
+  for (let i = 0; i < 9; i++) {
+    const lamp = new THREE.Mesh(lampGeo, new THREE.MeshBasicMaterial({ color: i % 3 ? 0xfff2a8 : 0xff6a4a }));
+    lamp.position.set(Math.cos(i / 9 * Math.PI * 2) * 0.4, -0.012, Math.sin(i / 9 * Math.PI * 2) * 0.4);
+    ufo.add(lamp);
+  }
+  // The beam: a soft cone of light under the hull. It hangs from the saucer and does not turn with it.
+  beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.34, 1, 32, 1, true), new THREE.MeshBasicMaterial({ color: col(0.88, 0.16, 150), transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  beamMesh.visible = false;
+  ufo.visible = false;
+  scene.add(ufo, beamMesh);
   // The tumbleweed: a ball of dry twigs, for the western standoff.
   weed = new THREE.Group();
   const twig = new THREE.LineBasicMaterial({ color: col(0.5, 0.08, 70) });
@@ -304,6 +327,8 @@ const CARD_PLACED = ['パン設置', 'Bread placed'], CARD_SLICED = ['パン切�
 const CARD_DOCKED = ['Docking complete', 'Soft capture · Cradle 01 · T+ 00:07.8'];
 // The western card is a wanted poster.
 const CARD_WANTED = ['Wanted', 'Sliced or whole · Reward 15 slices'];
+// The saucer card is a comic burst.
+const CARD_BEAMED = ['Delivered!', 'From very far away'];
 // A card slams in over a frozen, hard-graded picture.
 // style: '' for the stencil card, 'hud' for the mission readout.
 function showCard([name, line], style = '') {
@@ -335,6 +360,21 @@ const TRAIL_A = new THREE.Vector3(-0.9, TOP + 2.6, -4.2), TRAIL_B = new THREE.Ve
 const TRAIL_DIR = TRAIL_B.clone().sub(TRAIL_A).normalize(), AXIS_X = new THREE.Vector3(1, 0, 0);
 // The docking run: a slow, straight line to the cradle from behind and above.
 const DOCK_A = new THREE.Vector3(-0.25, TOP + 1.0, -2.6), DOCK_DIR = new THREE.Vector3(0.09, -0.36, 0.93).normalize();
+
+/* ---------- the saucer ---------- */
+// Where the saucer is, and how far it leans into a turn.
+const UFO_AT = new THREE.Vector3();
+let UFO_TILT = 0;
+// The saucer flies a curve from a to b; it leans as it goes.
+function flyUfo(sec, a, b, ease = out) {
+  return tween(sec, k => {
+    UFO_AT.lerpVectors(a, b, k);
+    UFO_AT.y += Math.sin(k * Math.PI) * 0.35;
+    UFO_TILT = 0.5 * Math.sin(k * Math.PI);
+  }, ease);
+}
+const ufoHover = z => new THREE.Vector3(0, TOP + 1.08, z);
+const UFO_FAR = new THREE.Vector3(3.6, TOP + 3.0, -5.5);
 
 /* ---------- the void ---------- */
 // Where the loaf flies in a fly take: clear of the machine.
@@ -675,6 +715,12 @@ function place() {
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
   let size = 1;
+  if (S.ride >= 0) {
+    // The loaf rides the beam down: it turns as it sinks, and rocks a little.
+    const k = smooth(clamp01(S.ride));
+    g.position.set(UFO_AT.x + Math.sin(S.phase * 0.08) * 0.02 * (1 - k), TOP + 0.72 * (1 - k), loafZ(0));
+    g.rotation.set(0, (1 - k) * 5, Math.sin(S.phase * 0.1) * 0.12 * (1 - k));
+  }
   if (S.take === 'sp1' || S.take === 'sp2') {
     // Among the stars the loaf drifts and turns, slowly.
     const t = cam.t;
@@ -785,6 +831,18 @@ function place() {
     seam.material.opacity = o;
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
+  // The saucer hovers with a wobble; its beam reaches from the hull down to the deck.
+  ufo.visible = S.ufoOn;
+  beamMesh.visible = S.ufoOn && S.beam > 0.01;
+  if (S.ufoOn) {
+    ufo.position.copy(UFO_AT);
+    ufo.position.y += Math.sin(S.phase * 0.11) * 0.02;
+    ufo.rotation.set(Math.sin(S.phase * 0.07) * 0.08 + UFO_TILT, S.phase * 0.09, Math.sin(S.phase * 0.05) * 0.06);
+    const drop = Math.max(0.05, ufo.position.y - 0.07 - TOP);
+    beamMesh.scale.set(1, drop * S.beam, 1);
+    beamMesh.position.set(ufo.position.x, ufo.position.y - 0.07 - drop * S.beam / 2, ufo.position.z);
+    beamMesh.material.opacity = 0.22 + 0.06 * Math.sin(S.phase * 0.5);
+  }
   // The tumbleweed rolls across the counter in front of the standoff, in small hops.
   weed.visible = S.weed > 0 && S.weed < 1;
   if (weed.visible) {
@@ -1055,6 +1113,34 @@ async function fanOut() {
     await tween(0.8, () => {});
     if (ep !== epoch) return;
     S.fx = '';
+  } else if (finish === 'abduct') {
+    // The abduct finish. Beat 1: the loaf rests. A shadow comes.
+    S.fx = 'still';
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    S.ufoOn = true; S.beam = 0;
+    await flyUfo(1.3, UFO_FAR, ufoHover(z1));
+    if (ep !== epoch) return;
+    // Beat 2: the beam takes the slices up for a look. They turn in it, apart.
+    S.fx = 'seam';
+    await tween(0.3, k => { S.beam = k; });
+    if (ep !== epoch) return;
+    await tween(2.6, k => { S.float = k; });
+    if (ep !== epoch) return;
+    await tween(1.4, () => {});
+    if (ep !== epoch) return;
+    // Beat 3: the beam cuts out. They drop at once and land open; the saucer is gone.
+    S.fx = 'fan'; S.beam = 0;
+    await tween(0.24, k => { S.float = 1 - k * k; S.fan = k; }, v => v);
+    if (ep !== epoch) return;
+    S.float = 0; S.fan = 1; S.jolt = 0.8;
+    for (let i = 0; i < 50; i++) spawnCrumb(g.position.z, 1.5);
+    await flyUfo(0.4, ufoHover(z1), UFO_FAR, inn);
+    if (ep !== epoch) return;
+    S.ufoOn = false;
+    await tween(0.9, () => {});
+    if (ep !== epoch) return;
+    S.fx = '';
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
     S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
@@ -1317,6 +1403,46 @@ async function westernIn() {
   S.mode = 'loaded';
   hover();
 }
+// The saucer arrival: it swoops in, lowers the loaf down its beam, and leaves in a twinkle.
+async function ufoIn() {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group;
+  g.rotation.order = 'ZYX';
+  // The loaf is aboard: out of sight until the beam comes on.
+  S.loafOn = 0;
+  S.take = 'sky'; S.ufoOn = true; S.beam = 0;
+  const over = ufoHover(loafZ(0));
+  await flyUfo(1.8, UFO_FAR, over);
+  if (ep !== epoch) return;
+  await tween(0.6, () => {});
+  if (ep !== epoch) return;
+  S.take = 'beam';
+  await tween(0.3, k => { S.beam = k; });
+  if (ep !== epoch) return;
+  S.loafOn = 1; S.ride = 0;
+  await tween(2.8, k => { S.ride = k; }, v => v);
+  if (ep !== epoch) return;
+  S.ride = -1;
+  g.position.set(0, TOP, loafZ(0)); g.rotation.set(0, 0, 0);
+  S.jolt = 0.2; S.beam = 0;
+  await tween(0.4, () => {});
+  if (ep !== epoch) return;
+  // It leaves fast; a twinkle marks where it went.
+  S.take = 'sky';
+  await flyUfo(0.4, over, UFO_FAR, inn);
+  if (ep !== epoch) return;
+  S.ufoOn = false;
+  markTwinkle(UFO_FAR);
+  await tween(0.45, k => { S.tw = k; }, v => v);
+  if (ep !== epoch) return;
+  S.tw = 0;
+  if (!(await freezeCard(CARD_BEAMED, 1.7, ep, 'pop', 0))) return;
+  S.take = '';
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
 async function layIn() {
   // The roll: this loaf gets a special if the knock armed one, or by chance.
   S.special = '';
@@ -1325,6 +1451,7 @@ async function layIn() {
   if (trait('flyIn') && cuts && !frozen) return flyIn();
   if (trait('orbitIn') && cuts && !frozen) return orbitIn();
   if (trait('westernIn') && cuts && !frozen) return westernIn();
+  if (trait('ufoIn') && cuts && !frozen) return ufoIn();
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -1396,7 +1523,7 @@ function reset() {
   epoch++; trayEpoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1 });
   tray.clear();
   hideCard();
   setVoid(false);

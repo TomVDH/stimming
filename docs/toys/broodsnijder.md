@@ -105,7 +105,7 @@ The loaf stands whole for a long beat under speed lines. Then the slices drop on
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Three exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit` and `western` (below). `?special=<id>` gives every loaf that one.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Four exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western` and `ufo` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
@@ -114,21 +114,36 @@ Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with 
 ### The ten specials
 
 Tom, 2026-11-30: "let's do the specials with full honours always -- let's come up with a total of 10 specials -- incl. these two".
-Full honours: each special has its own arrival, its own lens and grade, its own card style and words, and its own finish. No special borrows another's.
+Full honours: each special has its own arrival, its own look, its own card style and words, and its own finish. No special borrows another's.
+
+> [!note] Zany, not a row of film genres
+> Tom, 2026-11-30, on the first list: "they're all filmic -- we can have zany and very thematically diverse ones". He named, as the spirit, the many comic arrival animations of an open-world action game from 2014.
+> The list below replaces the film-genre list. The spirit is taken; no animation of that game is copied.
+
 The list is a proposal until Tom strikes or swaps entries.
 
-| # | Special | Arrival | Look and card | Finish | State |
+| # | Special | Arrival | Card | Finish | State |
 |---|---|---|---|---|---|
-| 1 | Anime | Fly-in through coloured speed lines, launch, twinkle, fisheye trail | Japanese stencil on a red slab; hard photocopy freeze | One slash, seams light, slices slip | Built |
-| 2 | Orbit | Stars, hull flyby, docking | Mission readout, thin capitals | The slices float, then drop | Built |
-| 3 | Western | A long wait across the counter; a tumbleweed rolls past | Sepia, extreme close-ups, a wanted poster | The draw: one jolt, then the slices fall one by one | Built |
-| 4 | Heist | The loaf comes down on a wire, inches over the cradle | Blueprint lines over the machine, a stopwatch, split screens | Timed to the second; the bag is the getaway | Proposed |
-| 5 | Monster | The loaf rises over a low horizon, huge, searchlights on it | Low angle, shaky camera, old film scratches, subtitle card | The machine is the weapon; the slices crash like buildings | Proposed |
-| 6 | Wildlife film | A long lens finds the loaf at rest; nothing is rushed | Soft telephoto, a species caption in small serif | Extreme slow motion; every crumb in the air | Proposed |
-| 7 | Slasher | The lights fail; the lever's shadow climbs the wall | Black and white with one red thing, video tracking lines | Seen in shadow only; the slices found after | Proposed |
-| 8 | Noir | Rain on glass, blind shadows across the cabinet | Hard top light, flour as smoke, typewriter caption | One clean cut in silhouette | Proposed |
-| 9 | Silent film | An iris opens on the loaf | Flicker at 16 pictures a second, an ornate intertitle | Sped-up slapstick cut; the iris closes | Proposed |
-| 10 | Sports replay | Live, then "replay" | Three angles in slow motion, circles and arrows drawn on, a score bug | The final count on the board | Proposed |
+| 1 | Anime | Fly-in through coloured speed lines, launch, twinkle, fisheye trail | Japanese stencil on a red slab | One slash, seams light, slices slip | Built |
+| 2 | Orbit | Stars, hull flyby, docking | Mission readout | The slices float, then drop | Built |
+| 3 | Western | A sepia standoff, a tumbleweed, the buttons as eyes, the draw | Wanted poster | A slow fall, slice by slice | Built |
+| 4 | Saucer | A flying saucer lowers the loaf down a tractor beam and leaves in a twinkle | Comic burst | The saucer comes back and lifts the slices for a look | Built |
+| 5 | Risen | A small grave on the counter; the lid shifts and the loaf rises, as dough does | Chiselled stone | The slices climb out one by one | Proposed |
+| 6 | Claw | An arcade claw carries the loaf over, swings, nearly drops it, drops it | Prize ticket | The claw comes back for one slice and misses | Proposed |
+| 7 | Magic trick | A top hat, a wand, a puff: the loaf is in the cradle. The slicer is the saw. | Playbill | Sawn in fifteen; a flourish of cards | Proposed |
+| 8 | Ring entrance | Spotlights, pyro from the deck, the loaf dives from the top bar | Fight-night banner | A count of three; the slices stay down | Proposed |
+| 9 | 8-bit | The picture turns to fat pixels; the loaf hops in over blocks, as in a platform game | Pixel score | Slices pop out as coins | Proposed |
+| 10 | Pigeons | A flock carries the loaf in, badly, and lets go | Feather and scrawl | The flock comes back for the crumbs | Proposed |
+
+### The saucer special
+
+| Beat | Time | Shows |
+|---|---|---|
+| `sky` | 2.4 s | From low: the saucer swoops in on a curve and hovers over the cradle, wobbling, its lamps turning |
+| `beam` | 3.5 s | The beam comes on. The loaf rides it down, turning and rocking, and settles. |
+| Exit | 0.85 s | The saucer leaves fast; a twinkle marks where it went |
+| Card | 1.7 s | Freeze: a yellow comic burst, "Delivered!", "From very far away". It pops in with a twist. |
+| Abduct finish | about 8 s | The saucer comes back over the chute. The beam lifts the slices; they turn in it, apart. The beam cuts out: they drop at once and land open, and the saucer is gone. |
 
 ### The western special
 
@@ -302,8 +317,8 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 143 | The page |
-| `main.js` | 1590 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 157 | The page |
+| `main.js` | 1717 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 166 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
