@@ -11,7 +11,8 @@ import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { setFps, wake } from '../loop.ts';
 import { flameDev } from '../scene/flame.ts';
-import { precipDev } from '../scene/precip.ts';
+import { PRECIP, precipDev, setPrecip } from '../scene/precip.ts';
+import type { FallKey } from '../scene/precip.ts';
 import { grainU } from '../post/grain.ts';
 
 const LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', golden: 'Golden', dusk: 'Dusk', blue: 'Blue', night: 'Night' };
@@ -25,6 +26,14 @@ const tuneRow = (id: TuneKey, label: string, min: number, max: number, group?: s
   id, label, type: 'slider' as const, min, max, step: 0.01, value: TUNE[id], persist: true, group,
   onInput: (v: number) => { TUNE[id] = v; retune(); wake(); },
 });
+// The Weather slider brings the rain: dry, drizzle, rain, then a downpour.
+// A pick in the Dev sheet holds until the slider moves again.
+const rainAt = (k: number) => {
+  const kind: FallKey = k < 0.45 ? 'none' : k < 0.6 ? 'drizzle' : k < 0.85 ? 'rain' : 'downpour';
+  PRECIP.wind = 0.5 + k;
+  setPrecip(kind);
+  if (ready) ui.setting?.('precip.kind')?.set(kind);
+};
 // A cut loads its point of view, and the Dev rows follow it.
 // The shell may fire a stored pick before ui exists; ready guards that.
 let ready = false;
@@ -46,7 +55,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     onPick: pick,
   },
   actions: [{ verb: 'cut', label: 'Cut', key: 'C', onPress: nextCut }],
-  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); wake(); } },
+  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); rainAt(v); wake(); } },
   settings: [{
     id: 'cut', label: 'Camera cut', type: 'choice' as const, display: 'stepper' as const, value: CUTS[0].id, persist: true,
     options: CUTS.map(c => ({ value: c.id, label: c.label })), onPick: cut,
