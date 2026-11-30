@@ -26,6 +26,8 @@ import { createWetPass, wet } from './scene/wetpass.ts';
 import { createWetClock } from './sim/wetclock.ts';
 import { createBeer, body } from './scene/beer.ts';
 import { createHead, head } from './scene/head.ts';
+import { createFizz, fizz, fizzGeometry } from './scene/fizz.ts';
+import { AlwaysStencilFunc, DoubleSide, MeshBasicMaterial, ReplaceStencilOp } from 'three/webgpu';
 
 type BeerRow = (typeof ALL_BEERS)[number];
 const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
@@ -40,7 +42,7 @@ const choice = { label: 'Beer', value: beer.id, ribbon: true,
   onPick: (v: string) => { setBeer(v); live(); } };
 const ui = initPage({ id: 'beer', bar: {
   choice,
-  slider: { label: 'Fizz', min: 0, max: 1, step: 0.01, value: 0.65, onInput: () => live() },
+  slider: { label: 'Fizz', min: 0, max: 1, step: 0.01, value: 0.65, onInput: (v: number) => { fizzDial = v; live(); } },
   actions: [
     { verb: 'pour', label: 'Pour', key: 'P', onPress: () => {} },
     { verb: 'sip', label: 'Sip', key: 'S', onPress: () => {} },
@@ -74,6 +76,14 @@ const glass = new Vessel(GMAX), bottleV = new Vessel(BMAX);
 // True once the renderer stands: a new beer then reframes the camera.
 let booted = false;
 const bottle = createBottle();
+const headView = createHead();
+const fizzView = createFizz();
+// The glass's silhouette writes 1 to the stencil; the fizz tests for it.
+const glassMask = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, side: DoubleSide,
+  stencilWrite: true, stencilRef: 1, stencilFunc: AlwaysStencilFunc, stencilZPass: ReplaceStencilOp }));
+glassMask.frustumCulled = false;
+glassMask.renderOrder = -5;
+let fizzDial = 0.65;
 // The glass: the bowl's shell and the solid foot on top, the far wall inside.
 const glassMesh = new Mesh(new BufferGeometry()), glassFoot = new Mesh(new BufferGeometry()), glassBack = new Mesh(new BufferGeometry(), farWallMaterial());
 // The print and the metal badge sit on the outer wall; the lacing on the inner wall.
@@ -101,6 +111,9 @@ function setBeer(id: string) {
   glassMesh.geometry = shellGeometry(G.outline, glass);
   glassFoot.geometry = footGeometry(G.outline, glass);
   glassBack.geometry = hullGeometry(G.outline, glass);
+  glassMask.geometry = glassBack.geometry;
+  fizzView.mesh.geometry.dispose();
+  fizzView.mesh.geometry = fizzGeometry(glass, !!(beer.glass as { etch?: boolean }).etch);
   traceView?.sync(glassMesh, glassFoot);
   wetView?.sync(glassMesh);
   for (const m of [glassPrint, glassLace]) m.geometry.dispose();
@@ -205,7 +218,6 @@ let beerView: ReturnType<typeof createBeer> | null = null;
 const wetClock = createWetClock();
 // Until the pour is ported, a check can fill the glass by hand.
 const fillState: { filled: boolean; level?: number; top?: number; age?: number } = { filled: false };
-const headView = createHead();
 let dpr = 1;
 function resize() {
   const rc = stage.getBoundingClientRect();
@@ -246,6 +258,12 @@ function render() {
   const age = fillState.age ?? 0;
   head.rock.value = ((beer.rock as unknown as number) || 0.2) * clamp(thick / 2.5) * (0.5 + 0.5 * Math.exp(-age / beer.half));
   head.coarse.value = Math.sqrt(age / beer.half) * 0.6;
+  // The fizz: trains while the glass holds beer; wall bubbles, surge and splash wait for the pour.
+  fizz.on.value = fillState.filled ? 1 : 0;
+  fizz.wallT.value = time;
+  fizz.fizz.value = fizzDial * beer.fizz;
+  fizz.focus.value = camera.position.distanceTo(_t.set(0, glass.h * 0.55, 3));
+  fizz.px.value = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(renderer.domElement.height, 1);
   table.fill.value = fillState.filled ? 1 : 0;
   if (decals) decals.u.level.value = level;
   // The table and the bottle live in the room; the glass frame sees them moved.
@@ -322,7 +340,7 @@ async function boot() {
   printLogo();
   beerView = createBeer(renderer, view.behind.texture);
   view.prepasses.push(beerView);
-  view.mid.add(glassBack, beerView.mesh, headView.mesh, glassLace);
+  view.mid.add(glassMask, glassBack, beerView.mesh, fizzView.mesh, headView.mesh, glassLace);
   view.top.add(glassFoot, glassMesh, glassPrint, glassBadge);
   addLights(view.top);
   const wood = await woodLoad;

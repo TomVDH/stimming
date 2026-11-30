@@ -8,7 +8,7 @@ import type { WetPass } from '../scene/wetpass.ts';
 import { backdropRay } from '../shaders/room.ts';
 import { gradeNode } from './grade.ts';
 
-const rt = (depthBuffer = false, samples = 0) => new RenderTarget(4, 4, { type: HalfFloatType, depthBuffer, samples });
+const rt = (depthBuffer = false, samples = 0, stencilBuffer = false) => new RenderTarget(4, 4, { type: HalfFloatType, depthBuffer, samples, stencilBuffer });
 // A picture drawn as the first thing in a scene: the glass's transmission sees it as the backdrop.
 // The plane's uv runs up the screen; the quad passes' uv runs down.
 function backdropQuad(src: Texture) {
@@ -48,7 +48,8 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
   const sharp = rt(true), across = rt(), blur = rt(), behind = rt();
   // Four samples smooth the edges of the glass, the bottle and the jet.
   // mid: the inside of the glass over the room; top: the glass over that.
-  const midRT = rt(true, 4), topRT = rt(true, 4);
+  // The middle keeps a stencil: the glass's silhouette clips what is inside it.
+  const midRT = rt(true, 4, true), topRT = rt(true, 4);
   const back = new Scene(), mid = new Scene(), top = new Scene();
   const showBehind = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
   showBehind.colorNode = texture(behind.texture, uv());
