@@ -23,7 +23,8 @@ html, body { margin: 0; height: 100%; background: oklch(0.14 0.02 50); color: ok
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .bar { position: fixed; left: 12px; top: 12px; display: grid; gap: 6px; }
 .row[hidden] { display: none; }
-.row { display: flex; gap: 4px; align-items: center; }
+.row { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; max-width: min(640px, 92vw); }
+button:disabled { opacity: 0.4; cursor: default; }
 .row span { width: 56px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.06em; }
 button { font: inherit; color: inherit; background: oklch(0.2 0.01 60 / 0.8); border: 1px solid oklch(0.4 0.01 60); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
 button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15 0.01 60); }
@@ -32,7 +33,7 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 </head>
 <body>
 <div class="bar">
-  <div class="row" data-set="model"><span>Model</span><button data-v="crane">Crane</button><button data-v="tower" aria-pressed="true">Tower</button><button data-v="midrise">Mid-rise</button><button data-v="giant">Giant</button></div>
+  <div class="row" data-set="model" id="models"><span>Kind</span></div>
   <div class="row" data-set="variant" id="variants"><span>Variant</span></div>
   <div class="row" data-set="cranes" id="cranes"><span>Cranes</span><button data-v="auto" aria-pressed="true">Auto</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
   <div class="row" data-set="light"><span>Light</span><button data-v="night" aria-pressed="true">Night</button><button data-v="studio">Studio</button></div>
@@ -57,14 +58,25 @@ const camera = new PerspectiveCamera(32, 1, 1, 30000);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.maxDistance = 12000;
-// Each model: its maker and its variants.
+// Six kinds of model; each kind aims for fifteen variants.
 const MODELS = {
-  crane: { make: makeCrane, variants: CRANES },
-  tower: { make: makeTower, variants: TOWERS, cranes: true },
-  midrise: { make: makeMidrise, variants: MIDRISES, cranes: true },
-  // The giant stands next to the 151 m tower, for scale.
-  giant: { make: makeGiant, variants: GIANTS, beside: makeTower },
+  crane: { label: 'Cranes', make: makeCrane, variants: CRANES },
+  tower: { label: 'Towers', make: makeTower, variants: TOWERS, cranes: true },
+  midrise: { label: 'Mid-rises', make: makeMidrise, variants: MIDRISES, cranes: true },
+  // A giant stands next to the 151 m tower, for scale.
+  giant: { label: 'Giants', make: makeGiant, variants: GIANTS, beside: makeTower },
+  lowrise: { label: 'Low-rises', variants: {} },
+  works: { label: 'Works', variants: {} },
 };
+// The Kind row shows how many variants each kind has.
+for (const [k, m] of Object.entries(MODELS)) {
+  const b = document.createElement('button'), n = Object.keys(m.variants).length;
+  b.dataset.v = k;
+  b.textContent = `${m.label} ${n}`;
+  b.disabled = !n;
+  b.setAttribute('aria-pressed', String(k === 'tower'));
+  document.getElementById('models').append(b);
+}
 
 const trash = [];
 const keep = o => { trash.push(o); return o; };
@@ -134,7 +146,7 @@ function light() {
 }
 for (const row of document.querySelectorAll('.row')) row.addEventListener('click', e => {
   const b = e.target.closest('button');
-  if (!b) return;
+  if (!b || b.disabled) return;
   state[row.dataset.set] = b.dataset.v;
   for (const o of row.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b));
   if (row.dataset.set === 'paint') { model.steel.color.set(parseInt(state.paint, 16)); beside?.steel.color.set(parseInt(state.paint, 16)); }
