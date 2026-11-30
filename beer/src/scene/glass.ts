@@ -4,12 +4,13 @@
 // and the glass geometry and buildBarEnv() in beer/index.html, at c1e9e727.
 import { Fn, If, Discard, vec2, vec3, vec4, float, uniform, texture, select, length, normalize, dot, max, abs, pow, exp, log, log2, mix, refract, reflect, smoothstep, clamp,
   positionWorld, positionView, normalView, normalWorld, normalWorldGeometry, cameraPosition, modelWorldMatrix, cameraViewMatrix, cameraProjectionMatrix, cameraViewport, screenSize, screenCoordinate, frontFacing,
-  viewportOpaqueMipTexture, viewportMipTexture, textureBicubicLevel, EnvironmentBRDF, output, materialThickness,
+  viewportOpaqueMipTexture, viewportMipTexture, textureBicubicLevel, EnvironmentBRDF, output, materialThickness, materialRoughness,
   roughness, diffuseContribution, specularColorBlended, specularF90, ior, thickness, attenuationColor, attenuationDistance, transmission, diffuseColor } from 'three/tsl';
 import { AdditiveBlending, BackSide, CanvasTexture, Color, DoubleSide, LatheGeometry, Mesh, MeshBasicMaterial, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, PhysicalLightingModel, PlaneGeometry, PMREMGenerator, Scene, Vector2, Vector3, type Texture, type WebGPURenderer } from 'three/webgpu';
 import { LAMP_POS, room, studio } from '../shaders/room.ts';
 import { NP, GMAX, outlineR, type Outline, type Vessel } from '../sim/vessel.ts';
-import { trace } from './trace.ts';
+import { trace, bendNormal } from './trace.ts';
+import { wet, type WetPass } from './wetpass.ts';
 
 /* ---------- geometry ---------- */
 // The glass is one closed solid, cut in two at the bowl floor's height.
@@ -139,7 +140,7 @@ class WallGlass extends MeshPhysicalNodeMaterial {
 // The bowl seen edge-on: its lens fades, and a dark line runs inside the bright outline.
 const ndv = () => abs(dot(normalView, normalize(positionView)));
 
-export function glassMaterials(env: Texture, traceF: Texture, traceB: Texture) {
+export function glassMaterials(env: Texture, traceF: Texture, traceB: Texture, wetPass: WetPass) {
   const base = {
     color: 0xffffff, metalness: 0, roughness: 0.055, transmission: 1, ior: 2, dispersion: 0,
     specularIntensity: 0.36, envMap: env, envMapIntensity: 1.15,
@@ -149,12 +150,21 @@ export function glassMaterials(env: Texture, traceF: Texture, traceB: Texture) {
   // The thickness is the bowl's lens strength, not the wall's.
   // Values from Tom's Dev tuning, 2026-11-29: a high IOR, a weak lens.
   const shell = make({ thickness: 0.1, side: DoubleSide, attenuationColor: new Color(0.9, 0.95, 0.93), attenuationDistance: 10 });
+  // The cold wall below the beer: drops bend the normal; fog raises the roughness.
+  shell.normalNode = bendNormal(normalView, normalize(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz), wetPass.a().xy);
+  shell.roughnessNode = mix(materialRoughness, float(0.1), wetPass.b().y);
   // The bowl is a lens: it bends the room across its whole body; the bend fades at the silhouette.
-  shell.thicknessNode = materialThickness.mul(pow(ndv(), 0.6));
+  // A drop is a thick lens.
+  shell.thicknessNode = materialThickness.mul(pow(ndv(), 0.6)).add(wetPass.b().x.mul(2.5));
   shell.outputNode = Fn(() => {
-    const k = ndv();
+    const k = ndv(), wa = wetPass.a(), wb = wetPass.b();
+    const key = vec3(1, 0.95, 0.88);
+    let c = output.rgb.mul(float(1).sub(wa.z.mul(0.7)));
     // The wall seen edge-on is dark: a line inside the bright outline.
-    return vec4(output.rgb.mul(float(1).sub(smoothstep(0.5, 0.25, k).mul(smoothstep(0.06, 0.2, k)).mul(0.3))), output.a);
+    c = c.mul(float(1).sub(smoothstep(0.5, 0.25, k).mul(smoothstep(0.06, 0.2, k)).mul(0.3)));
+    // Fog scatters the room light; the drops catch the key and the lamp.
+    c = c.add(room.lamp.mul(0.05).add(key.mul(0.015)).mul(wb.y).mul(0.9)).add(key.mul(2.4).add(room.lamp.mul(0.8)).mul(wa.w));
+    return vec4(c, output.a);
   })();
   // The foot and the stem are solid, clear glass.
   const solid = make({ thickness: 2, envMapIntensity: 1.02, attenuationColor: new Color(0.9, 0.97, 0.94), attenuationDistance: 44 });

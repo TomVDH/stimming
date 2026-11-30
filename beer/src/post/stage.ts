@@ -4,6 +4,7 @@
 import { Fn, vec2, vec3, vec4, uv, uniform, texture, fract, sin, dot, float, normalize, abs, smoothstep, select, mix, screenCoordinate, positionGeometry } from 'three/tsl';
 import { HalfFloatType, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, QuadMesh, RenderTarget, Scene, Vector2, Vector3, type WebGPURenderer, type PerspectiveCamera, type Texture } from 'three/webgpu';
 import type { Trace } from '../scene/trace.ts';
+import type { WetPass } from '../scene/wetpass.ts';
 import { backdropRay } from '../shaders/room.ts';
 import { gradeNode } from './grade.ts';
 
@@ -39,7 +40,7 @@ function blurMaterial(src: Texture, stepU) {
   return m;
 }
 
-export function createStage(renderer: WebGPURenderer, trace: Trace) {
+export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: WetPass) {
   // sharp: the room as drawn; across: the half-way blur; blur: the soft room; behind: the room as seen.
   const sharp = rt(true), across = rt(), blur = rt(), behind = rt();
   // Four samples smooth the edges of the glass, the bottle and the jet.
@@ -86,6 +87,7 @@ export function createStage(renderer: WebGPURenderer, trace: Trace) {
       for (const t of [sharp, across, blur, behind]) t.setSize(Math.round(w * roomDpr), Math.round(h * roomDpr));
       for (const t of [midRT, topRT]) t.setSize(Math.round(w * dpr), Math.round(h * dpr));
       trace.resize(Math.round(w * dpr), Math.round(h * dpr));
+      wetPass.resize(Math.round(w * dpr), Math.round(h * dpr));
     },
     // The camera in the glass frame; g2w turns it into the room.
     // w2g places the table plane in the glass frame.
@@ -121,7 +123,8 @@ export function createStage(renderer: WebGPURenderer, trace: Trace) {
       renderer.clear();
       pass(showBehind, midRT);
       renderer.render(mid, camera);
-      // The wall trace, then the glass over the middle.
+      // The wet wall, the wall trace, then the glass over the middle.
+      wetPass.render(camera);
       trace.render(camera);
       renderer.setRenderTarget(topRT);
       renderer.clear();
@@ -132,6 +135,7 @@ export function createStage(renderer: WebGPURenderer, trace: Trace) {
     async compile(camera: PerspectiveCamera, time: (name: string, job: () => Promise<unknown>) => Promise<void>) {
       const named: [string, MeshBasicNodeMaterial][] = [['room', roomMat], ['blur', blurA], ['blur 2', blurB], ['depth of field', dofMat], ['middle', showBehind], ['grade', finalMat]];
       for (const [name, m] of named) { quad.material = m; await time(name, () => renderer.compileAsync(quad, quad.camera)); }
+      await time('wet wall', () => wetPass.compile(camera));
       await time('wall trace', () => trace.compile(camera));
       for (const [name, sc] of [['back scene', back], ['middle scene', mid], ['top scene', top]] as const) await time(name, () => renderer.compileAsync(sc, camera));
     },

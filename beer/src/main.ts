@@ -22,6 +22,8 @@ import { buildBarEnv, farWallMaterial, footGeometry, glassMaterials, hullGeometr
 import { BufferGeometry, EquirectangularReflectionMapping, LatheGeometry, Mesh, PMREMGenerator, Vector2, type Texture } from 'three/webgpu';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { createDecals } from './scene/decals.ts';
+import { createWetPass, wet } from './scene/wetpass.ts';
+import { createWetClock } from './sim/wetclock.ts';
 
 type BeerRow = (typeof ALL_BEERS)[number];
 const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
@@ -48,7 +50,7 @@ const ui = initPage({ id: 'beer', bar: {
       onPick: (v: string) => { light = v; live(); } },
     { type: 'choice', id: 'foamTime', label: 'Foam time', value: 'fast', persist: true,
       options: [{ value: 'fast', label: 'Fast' }, { value: 'real', label: 'Real' }], onPick: () => {} },
-    { type: 'toggle', id: 'cold', label: 'Cold glass', value: true, persist: true, onToggle: () => {} },
+    { type: 'toggle', id: 'cold', label: 'Cold glass', value: true, persist: true, onToggle: (v: boolean) => { coldGlass = v; live(); } },
   ],
   reset: () => {},
   quality: true,
@@ -57,6 +59,7 @@ const ui = initPage({ id: 'beer', bar: {
     ['space', 'Pour the beer'], ['P', 'Pour the beer'], ['S', 'Take a sip'], ['C', 'Clear the glass'], ['I', 'About the beer']],
 } });
 let light: string = ui.setting('light')?.value ?? 'warm';
+let coldGlass: boolean = ui.setting('cold')?.value ?? true;
 
 let markReady = () => {};
 const glReady = new Promise<void>(r => { markReady = r; });
@@ -97,6 +100,7 @@ function setBeer(id: string) {
   glassFoot.geometry = footGeometry(G.outline, glass);
   glassBack.geometry = hullGeometry(G.outline, glass);
   traceView?.sync(glassMesh, glassFoot);
+  wetView?.sync(glassMesh);
   for (const m of [glassPrint, glassLace]) m.geometry.dispose();
   glassPrint.geometry = glassBadge.geometry = new LatheGeometry(G.outline.map(([y, r]) => new Vector2(Math.max(r, 0.001), y)), 160);
   const wallIn: Vector2[] = [];
@@ -187,6 +191,10 @@ function frameCamera(w: number, h: number) {
 /* ---------- renderer ---------- */
 let renderer: WebGPURenderer, view: ReturnType<typeof createStage>, table: ReturnType<typeof createTable>;
 let traceView: ReturnType<typeof createTrace> | null = null;
+let wetView: ReturnType<typeof createWetPass> | null = null;
+const wetClock = createWetClock();
+// Until the pour is ported, a check can fill the glass by hand.
+const fillState: { filled: boolean; level?: number } = { filled: false };
 let dpr = 1;
 function resize() {
   const rc = stage.getBoundingClientRect();
@@ -202,6 +210,10 @@ function render() {
   room.lamp.value.fromArray(oklchLinear(...LIGHTS[light]));
   room.time.value = time;
   grade.time.value = time;
+  wet.cold.value = coldGlass ? wetClock.cold : 0;
+  wet.wetT.value = wetClock.wetT;
+  wet.flow.value = wetClock.move.flow;
+  wet.level.value = fillState.level ?? glass.ybot - 0.01;
   // The table and the bottle live in the room; the glass frame sees them moved.
   table.mesh.matrix.copy(W2G);
   table.mesh.matrixWorldNeedsUpdate = true;
@@ -228,6 +240,7 @@ function frame(now: number) {
     lastDraw = now;
     const idle = now - lastInput > 60000;
     pace += ((idle ? 0 : 1) - pace) * ease(dt, 0.6);
+    wetClock.step(dt * pace, fillState.filled, reduced());
     time += dt * pace * (reduced() ? 0.25 : 1);
     orbit.yaw += (orbit.hx * 0.38 - orbit.yaw) * ease(dt, 0.5);
     orbit.pitch += (orbit.hy * 0.1 - orbit.pitch) * ease(dt, 0.5);
@@ -258,12 +271,14 @@ async function boot() {
   renderer.autoClear = false;
   renderer.toneMapping = NoToneMapping;
   renderer.outputColorSpace = LinearSRGBColorSpace;
-  traceView = createTrace(renderer);
-  view = createStage(renderer, traceView);
-  const gm = glassMaterials(buildBarEnv(renderer), traceView.front.texture, traceView.back.texture);
+  wetView = createWetPass(renderer);
+  traceView = createTrace(renderer, wetView.a);
+  view = createStage(renderer, traceView, wetView);
+  const gm = glassMaterials(buildBarEnv(renderer), traceView.front.texture, traceView.back.texture, wetView);
   glassMesh.material = gm.shell;
   glassFoot.material = gm.solid;
   traceView.use(glassMesh, glassFoot);
+  wetView.use(glassMesh);
   // The glass reflects the bar; the metal print reflects Poly Haven's Studio Small 09 (CC0).
   const studioEnv = await studioLoad.then(hdr => { const pm = new PMREMGenerator(renderer) as unknown as { fromEquirectangular(t: Texture): { texture: Texture }; dispose(): void }; const t = pm.fromEquirectangular(hdr).texture; pm.dispose(); hdr.dispose(); return t as Texture; }).catch(() => null);
   decals = createDecals(studioEnv);
@@ -298,7 +313,7 @@ async function boot() {
   whenVisible(stage, (on: boolean) => { visible = on; if (on) wake(); });
   wake();
   // A console hook for checks, as the cauldron's __cauldron.
-  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer } });
+  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, wetClock, fillState, wet, wetView, traceView, coldGlass: (v: boolean) => { coldGlass = v; } } });
 }
 try {
   await boot();

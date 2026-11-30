@@ -5,7 +5,7 @@
 // The glass material reads one texel of this pass; it has no loops of its own.
 // The same maths as TRACE in beer/glass.js at c1e9e727.
 // Windows: FXC unrolls loops, so the loop ends are uniforms and reads take level 0.
-import { Fn, If, Loop, Break, vec2, vec3, vec4, float, bool, uniform, texture, select, length, normalize, dot, max, refract, reflect, positionWorld, normalWorldGeometry, faceDirection, cameraPosition, modelWorldMatrix, modelWorldMatrixInverse } from 'three/tsl';
+import { Fn, If, Loop, Break, vec2, vec3, vec4, float, bool, uniform, texture, select, length, normalize, dot, max, cross, refract, reflect, positionWorld, normalWorldGeometry, faceDirection, cameraPosition, modelWorldMatrix, modelWorldMatrixInverse } from 'three/tsl';
 import { BackSide, FloatType, FrontSide, MeshBasicNodeMaterial, NearestFilter, RenderTarget, Scene, type Mesh, type PerspectiveCamera, type WebGPURenderer } from 'three/webgpu';
 import { profTex } from './profile.ts';
 
@@ -37,9 +37,11 @@ const gtNormal = Fn(([p]) => {
 });
 
 // The traced exit in the world (xyz) and the length inside the glass (w).
-const traceNode = Fn(() => {
+// wetA, when given, bends the normal as the drops on the wall do.
+const traceNode = (wetA?: () => any) => Fn(() => {
   // The geometry's normal, turned on the back face, as three's transmission sees it.
-  const n = normalWorldGeometry.mul(faceDirection), v = normalize(cameraPosition.sub(positionWorld)), ior = trace.ior;
+  const n0 = normalWorldGeometry.mul(faceDirection);
+  const n = wetA ? bendNormal(n0, vec3(0, 1, 0), wetA().xy) : n0, v = normalize(cameraPosition.sub(positionWorld)), ior = trace.ior;
   const inv = modelWorldMatrixInverse;
   const p = inv.mul(vec4(positionWorld, 1)).xyz.toVar();
   const d = normalize(inv.mul(vec4(refract(v.negate(), normalize(n), float(1).div(ior)), 0)).xyz).toVar();
@@ -88,6 +90,12 @@ const traceNode = Fn(() => {
   return vec4(end, len);
 });
 
+// Drops bend the normal along the wall's arc and its height.
+export const bendNormal = (n, up, off) => {
+  const t = normalize(cross(up, n)), b = cross(n, t);
+  return normalize(n.sub(t.mul(off.x).add(b.mul(off.y)).mul(60)));
+};
+
 const target = () => {
   const t = new RenderTarget(4, 4, { type: FloatType, depthBuffer: true });
   t.texture.minFilter = t.texture.magFilter = NearestFilter;
@@ -95,12 +103,16 @@ const target = () => {
 };
 
 // front holds the front faces' trace; back the back faces' (the shell only).
-export function createTrace(renderer: WebGPURenderer) {
+export function createTrace(renderer: WebGPURenderer, wetA: () => any) {
   const front = target(), back = target();
+  // The shell is wet below the beer; the solid foot never is.
+  // outputNode writes all four channels; an opaque colorNode would force alpha to 1.
   const matF = new MeshBasicNodeMaterial({ side: FrontSide });
-  matF.colorNode = traceNode();
+  matF.outputNode = traceNode(wetA)();
+  const matFoot = new MeshBasicNodeMaterial({ side: FrontSide });
+  matFoot.outputNode = traceNode()();
   const matB = new MeshBasicNodeMaterial({ side: BackSide });
-  matB.colorNode = traceNode();
+  matB.outputNode = traceNode(wetA)();
   const scene = new Scene();
   let shell: Mesh | null = null, foot: Mesh | null = null;
   return {
@@ -114,7 +126,7 @@ export function createTrace(renderer: WebGPURenderer) {
     sync(s: Mesh, f: Mesh) { shell!.geometry = s.geometry; foot!.geometry = f.geometry; },
     resize(w: number, h: number) { front.setSize(w, h); back.setSize(w, h); },
     render(camera: PerspectiveCamera) {
-      shell!.material = matF; foot!.material = matF; foot!.visible = true;
+      shell!.material = matF; foot!.material = matFoot; foot!.visible = true;
       renderer.setRenderTarget(front);
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
@@ -125,7 +137,7 @@ export function createTrace(renderer: WebGPURenderer) {
       renderer.render(scene, camera);
     },
     async compile(camera: PerspectiveCamera) {
-      shell!.material = matF; await renderer.compileAsync(scene, camera);
+      shell!.material = matF; foot!.material = matFoot; await renderer.compileAsync(scene, camera);
       shell!.material = matB; await renderer.compileAsync(scene, camera);
     },
   };
