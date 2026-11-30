@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T06:42:48Z
+updated_at: 2026-11-30T06:49:36Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -76,7 +76,7 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [ ] Tom judges the fly-in
 - [x] Tin loaf: yakuza-style takes: freeze-frame cards in Japanese (パン設置, パン切断), a stare-down. Tom: "Words are fine"; "japanese on there that says BREAD PLACED -- BREAD SLICED"
 - [ ] Tom judges the takes
-- [ ] An ultra fisheye lens
+- [x] An ultra fisheye lens (film output), with the trailing shot before the drop (Tom: "a fish eye trailing shot of the bread (the mm lowers as the shot nears its conclusion)")
 - [ ] A referential cut per bread, one at a time
 
 - [x] Frame blending taken off (Tom: "take off the frame blending -- it's looking kind of weird"); Star Chart grain in (Tom: "same as in star chart grain")

@@ -33,7 +33,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -86,6 +86,8 @@ const SHOTS = {
   fly3: { rel: true, from: [0.05, 1.6, 0.3], to: [0.02, 1.25, 0.22], at: [0, 0.1, 0], fov: 46, roll: 0.5, shake: 0, ground: [0.88, 0.19, 96], streak: 1.57 },
   // The launch: from below, the loaf leaves up a dusk sky.
   fly4: { rel: true, from: [0.5, -1.0, 1.7], to: [0.46, -1.0, 1.64], at: [0, 2.3, 0], fov: 62, roll: -0.1, shake: 0, ground: [0.4, 0.15, 272], streak: 1.57 },
+  // The trail: the camera chases the loaf to the machine through a lens that widens to a fisheye.
+  trail: { trail: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 70, roll: 0, shake: 0 },
   // The blades wake: close on the bank, dark above it for the twinkle.
   rev: { from: [-0.62, TOP + 0.2, 0.95], to: [-0.5, TOP + 0.2, 0.82], at: [0.02, TOP + 0.5, 0], fov: 52, roll: 0.08, shake: 1 },
   // The stare-down: the loaf, seen through the blades.
@@ -255,6 +257,11 @@ async function freezeCard(words, sec, ep) {
   return true;
 }
 
+/* ---------- the trail ---------- */
+// The loaf's last approach: from high in front of the machine to a point over the cradle.
+const TRAIL_A = new THREE.Vector3(1.7, TOP + 2.5, 3.4), TRAIL_B = new THREE.Vector3(0.3, TOP + 0.85, 0.2);
+const TRAIL_DIR = TRAIL_B.clone().sub(TRAIL_A).normalize(), AXIS_X = new THREE.Vector3(1, 0, 0);
+
 /* ---------- the void ---------- */
 // Where the loaf flies in a fly take: clear of the machine.
 const VOID = new THREE.Vector3(0, 4, 0);
@@ -308,6 +315,8 @@ function setCam() {
     const k = out(clamp01(t / DRIFT)) + (sh.calm ? 0.25 * t : mv * Math.min(0.5, 0.2 * t));
     EYE.fromArray(sh.from).lerp(AT.fromArray(sh.to), k);
     if (sh.rel) EYE.add(VOID);
+    // The trail camera rides behind the loaf, a little above its line.
+    if (sh.trail) { EYE.copy(loaf.group.position).addScaledVector(TRAIL_DIR, -0.9); EYE.y += 0.24; }
     // The blade shake reaches the camera in the close shots.
     const j = 0.0035 * sh.shake * S.buzz;
     EYE.x += Math.sin(S.phase * 1.7) * j; EYE.y += Math.sin(S.phase * 2.3 + 1) * j;
@@ -318,6 +327,7 @@ function setCam() {
     camera.position.y -= Math.min(drop * 0.6, Math.max(0, camera.position.y - (TOP + 0.1)));
     AT.fromArray(sh.at).setY(sh.at[1] - drop);
     if (sh.rel) AT.add(VOID);
+    if (sh.trail) AT.copy(loaf.group.position).addScaledVector(TRAIL_DIR, 1.4);
     if (mv) {
       // The eye circles the subject, and sways as a held camera does.
       V.copy(camera.position).sub(AT).applyAxisAngle(UPY, mv * (0.05 * t + 0.04 * Math.sin(t * 1.3 + sd)));
@@ -329,7 +339,8 @@ function setCam() {
     camera.rotateZ(sh.roll + mv * (0.016 * Math.sin(t * 1.7 + sd) + 0.02 * t));
     // The bars crop top and bottom, so the lens is set across the frame.
     // A restless lens creeps in.
-    const lens = sh.fov * (1 - Math.min(0.12, 0.035 * mv * t));
+    // The trail lens goes from 70 to 138 degrees: the focal length drops as the shot ends.
+    const lens = sh.trail ? 70 + 68 * S.trail : sh.fov * (1 - Math.min(0.12, 0.035 * mv * t));
     camera.fov = 2 * Math.atan(Math.tan(lens * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
   }
   // The backdrop fills the frame behind the loaf in a fly take.
@@ -564,6 +575,11 @@ function place() {
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
   let size = 1;
+  if (S.take === 'trail') {
+    // The loaf flies nose first down its line.
+    g.position.lerpVectors(TRAIL_A, TRAIL_B, S.trail);
+    g.quaternion.setFromUnitVectors(AXIS_X, TRAIL_DIR);
+  }
   if (S.take.startsWith('fly')) {
     // In the void the loaf holds one spot; the backdrop gives the speed.
     const t = cam.t;
@@ -1030,8 +1046,13 @@ async function flyIn() {
   await tween(0.45, k => { S.tw = k; }, v => v);
   if (ep !== epoch) return;
   S.tw = 0;
-  // The loaf comes down out of it, fast, into the cradle.
-  S.take = 'slam'; S.loafOn = 1;
+  // The trail: the camera chases the loaf in, and the lens widens to a fisheye.
+  S.take = 'trail'; S.loafOn = 1; S.trail = 0; S.lines = 0.7;
+  await tween(1.15, k => { S.trail = k * k; }, v => v);
+  if (ep !== epoch) return;
+  S.lines = 0; S.trail = 0;
+  // The drop: the loaf comes down fast into the cradle.
+  S.take = 'slam';
   const to = new THREE.Vector3(0, TOP, loafZ(0));
   await tween(0.26, k => { const far = 1 - k * k; g.position.set(to.x + 1.0 * far, to.y + 2.2 * far, to.z - 0.5 * far); g.rotation.set(0, 0, 1.2 * far); }, v => v);
   if (ep !== epoch) return;
@@ -1109,7 +1130,7 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0 });
   hideCard();
   setVoid(false);
   loaf.group.rotation.set(0, 0, 0);
@@ -1226,7 +1247,7 @@ function frame(now) {
       // A cut shot is film: 24 sharp pictures a second, with no blend between them (Tom, 2026-11-29).
       filmClock += dt;
       // The last picture of a run shows at once.
-      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.grade(S.mono); film.show(S.freeze); drawFx(now); }
+      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.grade(S.mono); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -1254,7 +1275,7 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.show(S.freeze); }
+  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };

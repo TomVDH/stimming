@@ -55,7 +55,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 12 | Film finish for the cut shots: 24 fps, ACES output, Star Chart grain (`film.js`). Frame blend built, then taken off on Tom's word. | Built |
 | 13 | Tin loaf: it flies into its spot over a coloured ground with speed lines | Built; Tom judges it |
 | 14 | Tin loaf: takes in the style of a yakuza brawler game: two freeze-frame cards in Japanese, a stare-down | Built; Tom judges it |
-| 14b | An ultra fisheye lens | Next |
+| 14b | An ultra fisheye lens: in the film output, used by the trail shot | Built; Tom judges it |
 | 15 | A cut of its own for each bread, tied to what the bread is; not every cut is the loaf going through the blades | After 14, one bread at a time |
 
 > [!note] Breads and cuts
@@ -113,8 +113,10 @@ When the tin loaf is laid in, the machine, counter and bag hide, and the loaf ho
 | `fly3` | 0.75 s | From above, yellow ground. The loaf spins flat. |
 | `fly4` | 0.6 s, then 0.45 s | From below, a dusk-blue sky. The loaf tumbles up, shrinks to a point, and is gone; a four-point twinkle opens and shuts where it went. |
 | `rev` | 0.9 s, then 0.45 s | Back at the machine, close under the blade bank. The blades wake and shake by themselves. A second twinkle shows in the dark, upper right. |
+| `trail` | 1.15 s | Tom: "a fish eye trailing shot of the bread (the mm lowers as the shot nears its conclusion) and then the regular drop in shot". The camera rides behind the loaf as it flies nose first to the machine, gaining speed. The lens goes from 70 to 138 degrees and the fisheye bulge from 0.3 to full, under radial speed lines. |
 | `slam` | 0.26 s, then the card | From behind the cradle: the loaf comes down out of the twinkle's corner, fast, and lands. The frame jolts, crumbs fly. |
 
+The fisheye is `uFish` in `film.js`: the picture is read at tan(r a) / tan(a) from its centre, so the middle swells and the edges crowd in.
 The ground is one plane fixed to the camera, with a streak texture that scrolls. The twinkle is drawn on the flat effects canvas, inside the film bars.
 A bread asks for the fly-in with `flyIn` in `BREADS`. With Camera cuts off, or reduced motion, the loaf hops in as before.
 
@@ -234,9 +236,9 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 115 | The page |
-| `main.js` | 1280 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 1301 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
-| `film.js` | 150 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
+| `film.js` | 162 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 

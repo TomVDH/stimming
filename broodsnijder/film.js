@@ -24,7 +24,7 @@ void main() { gl_FragColor = vec4(mix(texture2D(tSum, vUv).rgb * uInv, texture2D
 // a new field 24 times a second.
 const OUT = /* glsl */`
 uniform sampler2D tMap;
-uniform float uVig, uGrain, uDpr, uTick, uMono;
+uniform float uVig, uGrain, uDpr, uTick, uMono, uFish, uAsp;
 varying vec2 vUv;
 uvec3 pcg3(uvec3 v) {
   v = v * 1664525u + 1013904223u;
@@ -34,8 +34,17 @@ uvec3 pcg3(uvec3 v) {
   return v;
 }
 void main() {
-  vec3 c = texture2D(tMap, vUv).rgb;
   vec2 q = vUv - 0.5;
+  // The fisheye: the middle of the picture swells and the edges crowd in.
+  // r runs 0 to 1 from the centre to the corner; the source is read at tan(r a) / tan(a).
+  vec2 uv = vUv;
+  if (uFish > 0.001) {
+    vec2 d = q * vec2(uAsp, 1.0);
+    float rm = length(vec2(uAsp, 1.0) * 0.5), r = length(d) / rm, a = uFish * 1.25;
+    d *= r > 0.0001 ? tan(r * a) / tan(a) / r : a / tan(a);
+    uv = d / vec2(uAsp, 1.0) + 0.5;
+  }
+  vec3 c = texture2D(tMap, uv).rgb;
   // A freeze frame closes the vignette in.
   c *= 1.0 - dot(q, q) * uVig * (1.0 + 1.6 * uMono);
   // The freeze-frame grade: hard contrast, no colour but a red-warm cast.
@@ -71,7 +80,7 @@ const GRAIN = 0.0162;
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void }}
+ * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void }}
  */
 export function makeFilm(renderer) {
   const opts = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -94,7 +103,7 @@ export function makeFilm(renderer) {
   });
   const outMat = new THREE.ShaderMaterial({
     ...flat, toneMapped: true, fragmentShader: OUT,
-    uniforms: { tMap: { value: null }, uVig: { value: 0.55 }, uGrain: { value: GRAIN }, uDpr: { value: 1 }, uTick: { value: 0 }, uMono: { value: 0 } },
+    uniforms: { tMap: { value: null }, uVig: { value: 0.55 }, uGrain: { value: GRAIN }, uDpr: { value: 1 }, uTick: { value: 0 }, uMono: { value: 0 }, uFish: { value: 0 }, uAsp: { value: 1 } },
   });
   // n: sub-frames in the sum. fresh: the sum must clear. cut: the last picture is another shot.
   let n = 0, fresh = true, cut = true, tick = 0;
@@ -107,6 +116,7 @@ export function makeFilm(renderer) {
     resize(w, h, dpr) {
       for (const t of [shot, sum, pic, last]) t.setSize(w, h);
       outMat.uniforms.uDpr.value = dpr;
+      outMat.uniforms.uAsp.value = w / Math.max(1, h);
       fresh = true; cut = true; n = 0;
     },
     // Draws the scene once and adds it to the sum.
@@ -146,5 +156,7 @@ export function makeFilm(renderer) {
     reset() { fresh = true; cut = true; n = 0; },
     // mono: 0 for the plain picture, 1 for the freeze-frame grade.
     grade(mono) { outMat.uniforms.uMono.value = mono; },
+    // fish: 0 for a straight lens, 1 for a full fisheye.
+    lens(fish) { outMat.uniforms.uFish.value = fish; },
   };
 }
