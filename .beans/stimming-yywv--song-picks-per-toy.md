@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T21:44:36Z
+updated_at: 2026-11-30T21:48:15Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -55,3 +55,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom's pick for Frietkot: Saure Gurke (Aksak Maboul), from Onze Danses Pour Combattre La Migraine (1977).
 
 2026-11-30: Tom's pick for Night vision: The Lighthouse (Amon Tobin), from Chaos Theory.
+
+2026-11-30: Tom's pick for Fireworks: Junun Brass (Shye Ben Tzur, Jonny Greenwood & The Rajasthan Express).
