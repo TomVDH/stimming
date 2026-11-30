@@ -1,11 +1,17 @@
 {
-  "names": {},
+  "names": {
+    "Bruxelles-Nord - Brussel-Noord": "Brussel-Noord",
+    "Bruxelles-Central - Brussel-Centraal": "Brussel-Centraal",
+    "Bruxelles-Midi - Brussel-Zuid": "Brussel-Zuid"
+  },
   "terminus": "Schiphol Airport",
-  "end": "Mechelen",
+  "end": "Brussel-Zuid",
   "start": 2200,
   "major": [
     "Rotterdam Centraal",
-    "Antwerpen-Centraal"
+    "Antwerpen-Centraal",
+    "Brussel-Noord",
+    "Brussel-Centraal"
   ],
   "halts": [
     "Noorderkempen"
@@ -25,11 +31,11 @@
       -1000
     ],
     [
-      "Mechelen",
+      "Bruxelles-Midi - Brussel-Zuid",
       5000
     ],
     [
-      "Mechelen",
+      "Bruxelles-Midi - Brussel-Zuid",
       6000
     ]
   ],

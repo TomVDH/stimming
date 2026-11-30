@@ -4,7 +4,7 @@ Working name; Tom picks the name. Not in `toys.json` yet: reached only by its ad
 
 ## Idea
 
-A window seat on the high-speed line south from Schiphol: the polders, the big rivers, the Kempen, Antwerp. First stage: Schiphol to Mechelen, 171 km (Tom, 2026-11-29). The full line runs on to Brussel Zuid.
+A window seat on the high-speed line south from Schiphol: the polders, the big rivers, the Kempen, Antwerp. Schiphol to Brussel-Zuid, 194.9 km, in two stages: Mechelen first, then Brussels (Tom, 2026-11-29). Brussels heights come from UrbIS (CC0); the stops in Brussels are Noord and Centraal, and the line ends at Zuid.
 
 ## Rules
 

@@ -1,7 +1,7 @@
 """Fetches terrain heights over the download corridors, in squares, from each source's WCS.
 
 Reads raw/corridor.json (grid.py). Writes raw/dem/<source>-<res>/<x>_<y>.tif (cached; reruns fetch only what is missing).
-config.heights: a list of sources, each {name, crs, url, kind ('wcs2' or 'wcs1'), coverage, lat: [min, max]}.
+config.heights: a list of sources, each {name, crs, url, kind ('wcs2', 'wcs1' or 'wms'), coverage, lat: [min, max]}.
 Each source fetches the far band at 25 m in 10 km squares and the near band at 4 m in 2 km squares.
 """
 import json, sys
@@ -22,6 +22,10 @@ def squares(src, band, size):
 
 def url(src, x, y, size, res):
     n = size // res
+    # A WMS that serves raw heights as GeoTIFF (Brussels UrbIS DTM).
+    if src['kind'] == 'wms':
+        return (f"{src['url']}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS={src['coverage']}&STYLES=raster&CRS={src['crs']}"
+                f"&BBOX={x},{y},{x + size},{y + size}&WIDTH={n}&HEIGHT={n}&FORMAT=image/geotiff")
     if src['kind'] == 'wcs2':
         return (f"{src['url']}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID={src['coverage']}&FORMAT=image/tiff"
                 f"&SUBSET=x({x},{x + size})&SUBSET=y({y},{y + size})&SCALESIZE=x({n}),y({n})")

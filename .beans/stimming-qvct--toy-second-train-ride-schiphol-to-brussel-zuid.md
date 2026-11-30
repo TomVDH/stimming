@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T06:17:57Z
+updated_at: 2026-11-30T06:43:15Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -105,3 +105,5 @@ Tom, 2026-11-29, on the Dutch gantries and the NS mark: "Keep both".
 Tom, 2026-11-29: "Motorway lights". Dutch motorway lamps where the NS runs: a pale tapered 12 m mast, an arm that rises 13 degrees, a flat head on the arm's line, cool white LEDs. ride.json `motorwayLit` lights the A4 beside the line (12.5 to 25 km) and the A16 from Breda to the border (97.5 to 105 km); only the mapped motorway's own lamps burn there, no far string. Belgium keeps its sodium lamps. `liveryAt` in world/base.ts now serves the gantries and the lamps.
 
 Tom, 2026-11-29, on the Dutch motorway lamps: "Keep them".
+
+Tom, 2026-11-29: "Stage 2 to Brussels"; stops at Noord, Centraal and Zuid; up to 10 MB; downloads approved. The line runs 194.9 km to Brussel-Zuid (Mechelen unchanged at 170.97 km), via Brussel-Noord and Brussel-Centraal. Brussels heights from the UrbIS DTM (CC0, a WMS GeoTIFF in whole metres; heights.py gains kind 'wms'); the Flemish photo mosaic covers Brussels. Maps 8.75 MB (+0.75). Open: Brussel-Centraal stands in the open, as the engine draws only open-air platforms and the tunnel step keeps 200 m from each station; Brussels reads as farmland, as the building budget and the city field favour the terminus.
