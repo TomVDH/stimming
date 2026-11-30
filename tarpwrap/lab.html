@@ -50,6 +50,7 @@ import { makeTower, CRANES, TOWERS } from './models.js';
 import { makeMidrise, MIDRISES } from './midrises.js';
 import { makeGiant, GIANTS } from './giants.js';
 import { makeLowrise, LOWRISES } from './lowrises.js';
+import { makeWorks, WORKS } from './works.js';
 import { makeRig, RIGS } from './rigs.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -71,7 +72,7 @@ const MODELS = {
   giant: { label: 'Giants', make: makeGiant, variants: GIANTS, beside: makeTower },
   // A low site is seen from above, so its ground plan shows.
   lowrise: { label: 'Low-rises', make: makeLowrise, variants: LOWRISES, high: true },
-  works: { label: 'Works', variants: {} },
+  works: { label: 'Works', make: makeWorks, variants: WORKS, high: true },
 };
 // The Kind row shows how many variants each kind has.
 for (const [k, m] of Object.entries(MODELS)) {

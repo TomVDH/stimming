@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T07:18:03Z
+updated_at: 2026-11-30T07:23:44Z
 parent: stimming-w7to
 ---
 
@@ -19,7 +19,8 @@ Aim: six kinds of fifteen models, each under construction, repair or demolition.
 - [ ] Tom's verdict on the giants
 - [x] Low-rises to 15
 - [ ] Tom's verdict on the low-rises
-- [ ] Works to 15
+- [x] Works to 15
+- [ ] Vehicles: three kinds of ten (Tom, 2026-11-30: "we want 3 categories of vehicles too -- splay them out 10 each")
 - [ ] Tom's verdict on the works
 - [ ] Decide with Tom: live LOD geometry or baked cards
 - [ ] New skyline in city.js, makeCity contract kept
