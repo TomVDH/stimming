@@ -193,7 +193,8 @@
   pointer-events: none;
   position: relative;
   z-index: 8;
-  padding: clamp(18px, 3.2vh, 36px) var(--pad) 0;
+  /* One outer gutter, --pad, holds on all four sides of the shell. */
+  padding: var(--pad) var(--pad) 0;
   display: grid;
   gap: 2px;
 }
@@ -203,11 +204,11 @@
   display: grid;
   justify-items: start;
   gap: clamp(5px, 0.8vh, 8px);
-  margin-top: clamp(10px, 1.8vh, 22px);
   flex: none;
 }
 .sm-brand .title {
-  margin: 0;
+  /* The capitals' top sits on the gutter line. */
+  margin: -0.08em 0 0;
   font-family: var(--slab);
   font-size: clamp(38px, min(4.8vw, 6vh), 60px);
   line-height: 0.96;
@@ -239,6 +240,8 @@
 }
 .sm-top-actions {
   pointer-events: auto;
+  /* The capitals' top sits on the gutter line, level with the wordmark. */
+  margin-top: calc(0.4em - 21px);
   margin-right: -11px;
   justify-content: flex-end;
   font-size: clamp(12px, min(1vw, 1.55vh), 13.5px);
@@ -281,7 +284,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 16px;
-  padding: 0 var(--pad) clamp(12px, 2.2vh, 24px);
+  padding: 0 var(--pad) var(--pad);
 }
 .sm-foot > * { pointer-events: auto; }
 .sm-foot-meta {
@@ -290,6 +293,8 @@
   justify-self: start;
   align-items: center;
   margin-left: -10px;
+  /* The text baseline sits on the gutter line, level with the chip's foot. */
+  margin-bottom: calc(0.335em - 17px);
   font-size: clamp(9.5px, min(0.85vw, 1.35vh), 11.5px);
   letter-spacing: 0.1em;
   text-shadow: 0 1px 10px oklch(0.10 0.015 275 / 0.85);
@@ -1043,8 +1048,7 @@
 
 /* ---------- Narrow / Portrait ---------- */
 @media (max-width: 860px) {
-  .sm-top-wrap { padding-top: 14px; pointer-events: auto; }
-  .sm-brand { margin-top: 4px; }
+  .sm-top-wrap { pointer-events: auto; }
   .sm-top { flex-wrap: wrap; gap: 6px; }
   .sm-stage { grid-row: 2; }
   .sm-foot { pointer-events: auto; grid-template-columns: 1fr auto; gap: 8px; }
