@@ -4,12 +4,11 @@
 |---|---|
 | Dutch | Tafelkleedtruc /ˈtaːfəlkleːtˌtrʏk/ (draft) |
 | Motto | The dishes are feeling surprisingly optimistic. |
-| Shelf | Lab, tag "Stimming Lab" |
-| Stage | None |
+| Shelf | Main shelf, number 92 (Tom, 2026-11-30: "promote table cloth yank as an alpha toy") |
+| Stage | alpha |
 | Series | None |
 | Accent | `oklch(0.6 0.17 22)` |
 | Sound | Yes |
-| Legacy build | No |
 | Signed off | No |
 
 ## Idea

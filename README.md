@@ -112,4 +112,5 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Rose window](https://tomvdh.github.io/stimming/rosewindow/) | Roosvenster | A lot of glass showing off at once. |
 | [Leaky condo](https://tomvdh.github.io/stimming/tarpwrap/) | Lekke flat |  |
 | [Flare stack](https://tomvdh.github.io/stimming/flarestack/) |  |  |
+| [Tablecloth yank](https://tomvdh.github.io/stimming/tablecloth/) | Tafelkleedtruc | The dishes are feeling surprisingly optimistic. |
 <!-- /gen:toys -->

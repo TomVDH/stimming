@@ -4168,10 +4168,10 @@
     "ipa": "ˈtaːfəlkleːtˌtrʏk",
     "tag": "The dishes are feeling surprisingly optimistic.",
     "tagNl": null,
-    "number": null,
+    "number": 92,
     "series": null,
-    "stage": null,
-    "version": null,
+    "stage": "alpha",
+    "version": "1.5",
     "emblem": "shared/emblems/tablecloth.svg",
     "accent": "oklch(0.6 0.17 22)",
     "sound": false,
@@ -4189,7 +4189,7 @@
       "tier": "three",
       "webgpu": false
     },
-    "sub": "Stimmings Lab"
+    "sub": null
   },
   "launch": {
     "name": "Ten seconds",
