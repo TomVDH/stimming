@@ -2251,7 +2251,8 @@
       "webgpu": true
     },
     "legacy": true,
-    "sub": "Stimming Lab"
+    "sub": "Stimming Lab",
+    "slate": true
   },
   "beiaard": {
     "name": "Carillon",
