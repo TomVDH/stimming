@@ -1,0 +1,25 @@
+---
+# stimming-5dri
+title: 'Module dev rows: one standard Dev group per shared module'
+status: draft
+type: feature
+created_at: 2026-11-30T08:31:46Z
+updated_at: 2026-11-30T08:31:46Z
+---
+
+Tom, 2026-11-30: "for our modules -- ensure that their implementation in toys come with standardized, neatly grouped and cleanly mapped controls for the dev mode".
+
+Today: each toy hand-writes its Dev rows. Module knobs show in few toys, under mixed groups (Post, Look, Light, Image, none), with own labels, ids and ranges.
+
+Proposal:
+- shared/devrows.js (needs Tom's yes: shared/) exports one row set per module: glowRows, gradeRows, outputRows, flareRows, daytimeRows, cloudRows, smokeRows, precipRows, skyRows, waterRows.
+- One group per module, named as the module (Glow, Grade, Output, ...). Fixed order, fixed ids (glow.threshold), labels and ranges from one table that FX lab's bench.js also reads.
+- A row maps 1:1 to a module argument. The toy passes its values object and a redraw callback.
+- Toy rows come first, in toy-named groups; module groups follow.
+- Rollout one toy at a time, in each toy's own chat; first pilot: one toy Tom picks.
+
+- [ ] Tom's yes on the shape
+- [ ] shared/devrows.js and the shared range table; bench.js reads it
+- [ ] Pilot toy
+- [ ] Rule line in docs/standards/code.md (Tom's words)
+- [ ] Per-toy beans for the rest
