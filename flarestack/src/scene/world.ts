@@ -120,7 +120,10 @@ export function applyDay() {
     blastU.uBHaze.value.copy(hor);
     blastU.uBFog.value = Math.min(1, far.position.length() / fog.far);
     blastU.uBCover.value = cover;
-    skyU.uSFlamePos.value[1].set(far.position.x, Math.min(800, ballHeight(bt)), far.position.z);
+    blastU.uBKey.value.copy(seaU.uKey.value).multiplyScalar(1 / KEY_GAIN);
+    blastU.uBKeyDir.value.copy(seaU.uKeyDir.value);
+    // The light sits at the fire ball's own height: low at the rig, then it climbs with the fire.
+    skyU.uSFlamePos.value[1].set(far.position.x, Math.min(700, 40 + 16 * bt / 2.5 + 0.3 * ballHeight(bt)), far.position.z);
     skyU.uSFlameCol.value[1].set(1, 0.45, 0.12).multiplyScalar(FLAME_GLOW * 6 * blastLight(bt));
     // The fire warms the fill light on both rigs.
     fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));
