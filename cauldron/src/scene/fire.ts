@@ -34,7 +34,7 @@ export function createFire(renderer: WebGPURenderer): Fire {
     return vec3(max(D, 0), d.y, d.z);
   };
 
-  const mat = new MeshBasicNodeMaterial({ side: BackSide, transparent: true, depthTest: false, depthWrite: false });
+  const mat = new MeshBasicNodeMaterial({ side: BackSide, transparent: true, depthTest: false, depthWrite: false, fog: false });
   mat.blending = CustomBlending;
   mat.blendSrc = OneFactor;
   mat.blendDst = OneMinusSrcAlphaFactor;

@@ -44,7 +44,7 @@ const ui = createBar({ add: () => H.add(), clear: () => H.clear(), reset: () => 
 try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement);
   const pot = createPot();
-  view.scene.add(createRoom(view.scene), pot.group);
+  const room = createRoom(view.scene); view.scene.add(room, pot.group);
   const fire = createFire(view.renderer);
   view.scene.add(fire.mesh);
   const fireLight = view.scene.getObjectByName('fireLight') as import('three/webgpu').PointLight;
@@ -202,6 +202,7 @@ try {
     fire.setHeat(H.heat);
     fire.step(dt);
     fireLight.color.copy(fire.light());
+    room.setFire(fire.solver.dye(), fire.light().r);
     // The drain runs the level down, refills fresh broth, and runs it back up.
     const d = drain.step(dt);
     level = d.level;
@@ -237,7 +238,7 @@ try {
     fx.step(dt, level, (x, z) => [x / world.rs, z / world.rs], imps, new Color().setRGB(soupLin[0], soupLin[1], soupLin[2], LinearSRGBColorSpace));
     dye.step(dt, time, { conv, stir, relax, mean, lumps: tint.take(16), fluid });
     ripples.step(dt, time, conv, imps, dye.dye());
-    soup.update(level, fluid.omega, fire.light().r, spin, time, odd.tide, odd.hole);
+    soup.update(level, fluid.omega, fire.light().r, spin, time, odd.tide, odd.hole, heat);
     pot.setSoup(level, soupLin);
   });
   // The QA hook: the console reads the view, the fire and the soup from here.
