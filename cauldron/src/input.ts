@@ -12,6 +12,16 @@ export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera
   // The spoon in soup units: where it is, where the hand wants it, its speed.
   const spoon = { on: false, x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0, lift: 1 };
   let down: { x: number; y: number; t: number } | null = null;
+  // The arrow keys stir: the paddle circles the pot, one turn in 1.6 s.
+  const keyStir = { dir: 0, a: 0 };
+  addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const d = e.key === 'ArrowLeft' ? -1 : 1;
+    if (keyStir.dir !== d) { keyStir.dir = d; keyStir.a = Math.atan2(spoon.z, spoon.x); spoon.on = true; }
+  });
+  addEventListener('keyup', e => {
+    if ((e.key === 'ArrowLeft' && keyStir.dir < 0) || (e.key === 'ArrowRight' && keyStir.dir > 0)) { keyStir.dir = 0; spoon.on = false; }
+  });
 
   // A pointer to the soup plane, in soup units; null off the soup.
   const soupAt = (e: PointerEvent): [number, number] | null => {
@@ -52,6 +62,10 @@ export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera
     // Thick soup holds the spoon back: it lags the hand. The same maths as stepSpoon.
     frame(dt: number) {
       // It dips in fast and lifts away slower.
+      if (keyStir.dir) {
+        keyStir.a += keyStir.dir * dt * Math.PI * 2 / 1.6;
+        spoon.tx = 0.55 * Math.cos(keyStir.a); spoon.tz = 0.55 * Math.sin(keyStir.a);
+      }
       spoon.lift = Math.min(1, Math.max(0, spoon.lift + (spoon.on ? -dt / 0.18 : dt / 0.35)));
       if (!spoon.on) { spoon.vx = spoon.vz = 0; return; }
       const T = s.tint.thick(), k = 1 - Math.exp(-dt / (0.04 + 0.22 * T));
