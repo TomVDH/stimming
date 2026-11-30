@@ -55,5 +55,8 @@
   "farLights": null,
   "sound": "../trainride/sound/",
   "walls": true,
-  "gantries": true
+  "gantries": true,
+  "sheds": [
+    "Antwerpen-Centraal"
+  ]
 }

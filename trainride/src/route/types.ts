@@ -75,4 +75,6 @@ export interface RidePack {
   walls?: boolean;
   // True when the line has gantries.json: sign gantries over the roads.
   gantries?: boolean;
+  // Stations under a train shed: an iron and glass vault over the platform.
+  sheds?: string[];
 }

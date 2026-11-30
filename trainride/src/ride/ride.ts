@@ -20,6 +20,7 @@ import { TUNS, mounds, portals, tube, tunNear } from '../line/tunnels.ts';
 import { LINE, brSpans, bridges, curveAt, ovGeo, ovSpans, overs } from '../line/bridges.ts';
 import { oppMesh } from '../trains/sides.ts';
 import { hall, yard } from '../station/hall.ts';
+import { shed } from '../station/shed.ts';
 import { drawSign } from '../station/signs.ts';
 import { W, WIN, camera, scene } from '../cabin/window.ts';
 import { STN, drawPid } from '../cabin/pid.ts';
@@ -142,6 +143,8 @@ const MAJOR = new Set(ROUTE.ride.major);
 const HALT = new Set(ROUTE.ride.halts);
 // The terminus at route metre 0 and the far end.
 const HB = ROUTE.ride.terminus, END = ROUTE.ride.end;
+// Stations under a train shed (ride.json): the town platform without its canopy.
+const SHEDS = new Set(ROUTE.ride.sheds ?? []);
 // Stop chances by station kind (ride.json); absent, a town often, a village less, a halt least.
 const STOP = ROUTE.ride.stops ?? { major: 0.4, halt: 0.12, other: 0.2 };
 // dt eases the roll and the swing; 0 snaps them, for a jump or the first frame.
@@ -202,18 +205,20 @@ function place(dt = 0) {
   const pz = hb ? 0 : -5.95;
   platform.position.z = pz;
   OUTU.uPz.value = pz;
+  const sh = SHEDS.has(sn);
   hall.visible = hb;
-  house.visible = town;
-  for (const m of openParts) m.visible = !hb && !halt;
+  shed.visible = sh;
+  house.visible = town && !sh;
+  for (const m of openParts) m.visible = !hb && !halt && !sh;
   for (const m of haltParts) m.visible = halt;
   apron.visible = !hb;
-  clocks[0].visible = !hb && !halt;
+  clocks[0].visible = !hb && !halt && !sh;
   clocks[1].visible = halt;
   slabHalf(half, halt);
   // A fence closes the back of a village platform and of a halt; a town has its station house there.
   fence.visible = !hb && !town;
   fence.position.z = halt ? 10.9 - 1.3 - 9.8 * HALT_W + 0.15 : 0;
-  OUTU.uHall.value = hb ? 1 : 0;
+  OUTU.uHall.value = hb || sh ? 1 : 0;
   OUTU.uIsl.value = 0;
   // A halt has no canopy: a negative length keeps canopyAt at zero.
   OUTU.uPlat.value.set(halt ? -10 : CAN, half, halt ? 36 : 24, halt ? -4 / 36 : 0.5);

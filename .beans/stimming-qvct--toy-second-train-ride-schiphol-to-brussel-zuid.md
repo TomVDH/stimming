@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T04:17:18Z
+updated_at: 2026-11-30T04:23:51Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -72,3 +72,10 @@ The engine shows the window left of travel; southbound that looks east. The firs
 - Engine: props/walls.ts and props/gantries.ts load only when ride.json asks; Zürich: 0 pixels differ in 6 frames over three views.
 
 Tom, 2026-11-29, on the walls and gantries: "Keep them".
+
+## Antwerpen-Centraal shed, 2026-11-29 (Tom: the hall next)
+
+- A new station kind, the shed: ride.json sheds names the stations. The town platform without its canopy, under a glazed barrel vault after Antwerpen-Centraal's (185 x 66 x 44 m): green iron ribs each 9.25 m, sooty glass, glazed gables, a stone arcade on the east side, two more platforms and a waiting train.
+- The hall flag keeps rain and direct sun out under it.
+- Through trains really stop at level -2; the ride takes the 1905 shed, for the view.
+- Zürich: 0 pixels differ in 6 frames over three views.
