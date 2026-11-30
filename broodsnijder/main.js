@@ -33,7 +33,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '' };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -47,7 +47,8 @@ try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
 // cutsAt: the travel where the shot changes to macro, push and side.
 // drop: how far the close shots aim down, for a low loaf.
 const BREADS = {
-  tin: { finish: 'slash', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68] },
+  // flyIn: the loaf flies to the cradle through the void, in three takes.
+  tin: { finish: 'slash', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], flyIn: true },
   rye: { finish: 'slabs', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.34, 0.58] },
   // hot: the loaf burns; it throws embers and heats the blades.
   lava: { finish: 'erupt', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], hot: true },
@@ -75,6 +76,12 @@ const SHOTS = {
   still: { from: [0, TOP + 0.05, 1.5], to: [0, TOP + 0.05, 1.28], at: [0, TOP + 0.14, 0.26], fov: 44, roll: 0, shake: 0 },
   seam: { from: [0.9, TOP + 0.34, 0.95], to: [0.8, TOP + 0.31, 0.88], at: [0, TOP + 0.12, 0.26], fov: 36, roll: 0.2, shake: 0 },
   eyes: { from: [0.1, TOP + 0.95, 1.0], to: [0.06, TOP + 0.82, 0.88], at: [0, TOP + 0.1, 0.28], fov: 34, roll: 0, shake: 0 },
+  // The fly-in takes. Their points are measured from the loaf, out in the void.
+  // ground: the flat colour behind the loaf. streak: the angle of the speed lines.
+  fly1: { rel: true, from: [0.25, 0.14, 1.55], to: [-0.1, 0.1, 1.38], at: [0, 0.1, 0], fov: 50, roll: -0.12, shake: 0, ground: [0.66, 0.23, 32], streak: 0 },
+  fly2: { rel: true, from: [1.55, -0.22, 0.55], to: [1.02, -0.18, 0.36], at: [0, 0.12, 0], fov: 64, roll: 0.22, shake: 0, ground: [0.56, 0.21, 262], streak: 0.5 },
+  fly3: { rel: true, from: [0.05, 1.6, 0.3], to: [0.02, 1.2, 0.22], at: [0, 0.1, 0], fov: 46, roll: 0.5, shake: 0, ground: [0.88, 0.19, 96], streak: 1.57 },
+  slam: { from: [-1.0, TOP + 0.3, -1.0], to: [-0.92, TOP + 0.26, -0.92], at: [0, TOP + 0.12, -0.2], fov: 50, roll: -0.08, shake: 0 },
   clip: { from: [-0.05, TOP + 0.3, 1.0], to: [-0.12, TOP + 0.27, 0.9], at: [-0.5, TOP + 0.1, 0.25], fov: 40, roll: 0, shake: 0 },
 };
 // A cut shot holds this long before the next cut, so a fast pull does not strobe.
@@ -108,7 +115,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -138,6 +145,12 @@ function build() {
   scene.environmentIntensity = 0.42;
   pm.dispose();
   camera = new THREE.PerspectiveCamera(CAM.fov, 1, 0.1, 30);
+  scene.add(camera);
+  // The backdrop: a flat colour with streaks, fixed to the camera, far behind the loaf.
+  backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: streakTexture(), fog: false, depthWrite: false }));
+  backdrop.position.z = -9;
+  backdrop.visible = false;
+  camera.add(backdrop);
 
   // One warm shop lamp from the upper right, and a dim cool fill.
   const key = new THREE.DirectionalLight(col(0.93, 0.07, 75), 3.1);
@@ -155,7 +168,7 @@ function build() {
   scene.add(key, key.target, new THREE.HemisphereLight(col(0.75, 0.04, 250), col(0.3, 0.03, 60), 0.5));
 
   const wood = new THREE.MeshStandardMaterial({ color: col(0.3, 0.035, 62), roughness: 0.7 });
-  const counter = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), wood);
+  counter = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), wood);
   counter.rotation.x = -Math.PI / 2;
   counter.receiveShadow = true;
   scene.add(counter);
@@ -193,6 +206,39 @@ function build() {
 // The mouth folds shut as the bag closes.
 function shapeBag() { bagKit.shape(S.pinch); }
 
+/* ---------- the void ---------- */
+// Where the loaf flies in a fly take: clear of the machine.
+const VOID = new THREE.Vector3(0, 4, 0);
+// Streaks for the backdrop: long light and dark strokes along x. The tile repeats.
+function streakTexture() {
+  const n = 512, c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, n, n);
+  let seed = 41;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 150; i++) {
+    const y = r() * n, h = 1 + r() * r() * 16, x = r() * n, len = 120 + r() * 380;
+    g.fillStyle = r() < 0.5 ? `rgba(255, 255, 255, ${0.5 + r() * 0.5})` : `rgba(30, 20, 24, ${0.25 + r() * 0.45})`;
+    // Each stroke tapers to a point at both ends, and wraps across the edge.
+    for (const dx of [0, -n]) {
+      g.beginPath();
+      g.moveTo(x + dx, y); g.lineTo(x + dx + len * 0.5, y - h / 2); g.lineTo(x + dx + len, y); g.lineTo(x + dx + len * 0.5, y + h / 2);
+      g.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.5, 1.5);
+  return tex;
+}
+// The void hides the machine, the counter, the bag and the crumbs.
+function setVoid(on) {
+  if (!machine) return;
+  for (const o of [machine.group, counter, bag, crumbs.im, sparks.im]) o.visible = !on;
+}
+
 /* ---------- camera ---------- */
 let W = 1, H = 1;
 const EYE = new THREE.Vector3(), AT = new THREE.Vector3();
@@ -209,6 +255,7 @@ function setCam() {
   } else {
     const k = out(clamp01(cam.t / DRIFT));
     EYE.fromArray(sh.from).lerp(AT.fromArray(sh.to), k);
+    if (sh.rel) EYE.add(VOID);
     // The blade shake reaches the camera in the close shots.
     const j = 0.0035 * sh.shake * S.buzz;
     EYE.x += Math.sin(S.phase * 1.7) * j; EYE.y += Math.sin(S.phase * 2.3 + 1) * j;
@@ -217,10 +264,20 @@ function setCam() {
     const drop = BREAD.drop || 0;
     // The eye stays above the chute lip.
     camera.position.y -= Math.min(drop * 0.6, Math.max(0, camera.position.y - (TOP + 0.1)));
-    camera.lookAt(AT.fromArray(sh.at).setY(sh.at[1] - drop));
+    AT.fromArray(sh.at).setY(sh.at[1] - drop);
+    if (sh.rel) AT.add(VOID);
+    camera.lookAt(AT);
     camera.rotateZ(sh.roll);
     // The bars crop top and bottom, so the lens is set across the frame.
     camera.fov = 2 * Math.atan(Math.tan(sh.fov * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
+  }
+  // The backdrop fills the frame behind the loaf in a fly take.
+  backdrop.visible = !!sh && !!sh.ground;
+  if (backdrop.visible) {
+    const hh = 2 * 9 * Math.tan(camera.fov * Math.PI / 360) * 1.8;
+    backdrop.scale.set(hh * Math.max(1, camera.aspect), hh * Math.max(1, camera.aspect), 1);
+    backdrop.rotation.z = sh.streak;
+    backdrop.material.color.setRGB(...linFit(...sh.ground));
   }
   // A jam or a slab landing jolts the whole frame.
   if (S.jolt > 0) {
@@ -239,6 +296,7 @@ function aim() {
 function wantShot() {
   if (lockShot && SHOTS[lockShot]) return lockShot;
   if (!cuts || frozen) return 'wide';
+  if (S.take) return S.take;
   if (S.fx) return S.fx;
   if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return S.p < BREAD.cutsAt[0] ? 'low' : S.p < BREAD.cutsAt[1] ? 'macro' : S.p < BREAD.cutsAt[2] ? 'push' : 'side';
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
@@ -444,6 +502,15 @@ function place() {
   bankA.position.y = y; bankB.position.y = -y;
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
+  if (S.take.startsWith('fly')) {
+    // In the void the loaf holds one spot; the backdrop gives the speed.
+    const t = cam.t;
+    g.position.copy(VOID);
+    g.position.y += Math.sin(t * 9) * 0.012;
+    if (S.take === 'fly1') g.rotation.set(t * 2.2, 0, 0.16);
+    else if (S.take === 'fly2') g.rotation.set(0.3 + t * 1.4, 0.35, -0.12);
+    else g.rotation.set(0, t * 10, 0.08);
+  }
   g.visible = S.loafOn > 0;
   // A live loaf squirms while the blades are in it.
   const sq = BREAD.alive ? S.buzz : 0;
@@ -558,6 +625,8 @@ function step(dt) {
   // Crumbs fall in slow motion in the cut shots.
   stepCrumbs(cam.shot === 'wide' ? dt : dt * 0.3);
   stepSparks(cam.shot === 'wide' ? dt : dt * 0.45);
+  // The streaks rush past in a fly take.
+  if (backdrop.visible) backdrop.material.map.offset.x -= dt * 3.2;
   if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
   // Hot blades cool over a few seconds.
   if (S.heat > 0 && !inLoaf) { S.heat = Math.max(0, S.heat - dt * 0.3); lively = true; }
@@ -826,7 +895,39 @@ async function bagIt() {
 }
 
 // The loaf hops from where it is into the cradle.
+// The fly-in: three takes in the void, then the loaf slams into the cradle.
+async function flyIn() {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group;
+  setVoid(true);
+  for (const take of ['fly1', 'fly2', 'fly3']) {
+    S.take = take;
+    // The head-on take gets the radial lines too.
+    S.lines = take === 'fly2' ? 0.8 : 0;
+    await tween(take === 'fly2' ? 0.75 : 0.6, () => {});
+    if (ep !== epoch) return;
+  }
+  S.lines = 0;
+  setVoid(false);
+  g.rotation.set(0, 0, 0);
+  S.take = 'slam';
+  const to = new THREE.Vector3(0, TOP, loafZ(0));
+  // The drop is fast and gains speed; the landing jolts the frame and throws crumbs.
+  await tween(0.2, k => { g.position.set(to.x + 0.25 * (1 - k), to.y + 1.3 * (1 - k * k), to.z - 0.15 * (1 - k)); g.rotation.z = 0.5 * (1 - k); }, v => v);
+  if (ep !== epoch) return;
+  g.position.copy(to); g.rotation.z = 0;
+  S.jolt = 1;
+  for (let i = 0; i < 26; i++) spawnCrumb(to.z, 1.4);
+  await tween(0.75, () => {});
+  if (ep !== epoch) return;
+  S.take = '';
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
 async function layIn() {
+  if (BREAD.flyIn && cuts && !frozen) return flyIn();
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -872,7 +973,9 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '' });
+  setVoid(false);
+  loaf.group.rotation.set(0, 0, 0);
   step.a = 0;
   clearCrumbs();
   shapeBag();

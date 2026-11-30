@@ -53,8 +53,8 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 10 | The quiet loaf, the fifth bread and the first strange one: it squirms, opens, and two eyes stare. Tom: "Yes, a strange one" | Built; Tom judges it |
 | 11 | The party loaf, the sixth bread and the zany one: confetti, a wave along the slices, a pop. Tom: "Another bread" | Built; Tom judges it |
 | 12 | Film finish for the cut shots: 24 fps, ACES output, Star Chart grain (`film.js`). Frame blend built, then taken off on Tom's word. | Built |
-| 13 | Tin loaf: it flies into its spot over a coloured ground with speed lines | Next |
-| 14 | Tin loaf: a few takes in the style of a yakuza brawler game; an ultra fisheye lens | After 13 |
+| 13 | Tin loaf: it flies into its spot over a coloured ground with speed lines | Built; Tom judges it |
+| 14 | Tin loaf: a few takes in the style of a yakuza brawler game; an ultra fisheye lens | Next |
 | 15 | A cut of its own for each bread, tied to what the bread is; not every cut is the loaf going through the blades | After 14, one bread at a time |
 
 > [!note] Breads and cuts
@@ -98,6 +98,20 @@ The loaf stands whole for a long beat under speed lines. Then the slices drop on
 
 > [!note] The cuts get real work
 > Tom, 2026-11-29: "can we have the frame blended, motion blur -- 24 fps and ACES etc when they play -- we want a distinct cut per bread -- and all of them may be referential to the type of bread -- we'll like actually put work in there -- and not all cuts are simple the loaf going through the breadutter -- we will make alterations utlra fish eye things -- for instance -- the anime loaf must fly in into its spot -- with the classic coloured bg with lines flying everywhere (to convey speed) -- and then a couple of insnae YAKUZA inspired takes".
+
+### The fly-in (tin loaf)
+
+When the tin loaf is laid in, it does not hop: it flies. The machine, counter and bag hide, and the loaf holds one spot in a void while a flat coloured ground streaks past behind it.
+
+| Take | Time | Shows |
+|---|---|---|
+| `fly1` | 0.6 s | Side-on; the loaf rolls; a red ground, streaks level |
+| `fly2` | 0.75 s | From ahead, low; the loaf comes at the lens; a blue ground, streaks slanted, radial lines on top |
+| `fly3` | 0.6 s | From above; the loaf spins flat; a yellow ground, streaks upright |
+| `slam` | 0.95 s | Back at the machine, from behind the cradle: the loaf drops in fast, the frame jolts, crumbs fly |
+
+The ground is one plane fixed to the camera, with a streak texture that scrolls. A bread asks for the fly-in with `flyIn` in `BREADS`.
+With Camera cuts off, or reduced motion, the loaf hops in as before.
 
 ### The film finish
 
@@ -194,7 +208,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `main.js` | 1040 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 1143 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 132 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |

@@ -176,5 +176,5 @@ export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
   }
   part(box(0.03, 0.03, 0.34), enamel, -0.53 - run, TOP - 0.028, BAG_Z);
 
-  return { bankA, bankB, pusher, lever, knobHit, link, pivot: PIVOT, bladeMat: blade };
+  return { group: m, bankA, bankB, pusher, lever, knobHit, link, pivot: PIVOT, bladeMat: blade };
 }
