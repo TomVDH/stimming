@@ -122,7 +122,9 @@ With Camera cuts off, or reduced motion, the loaf hops in as before.
 | Stare-down | While the lever comes down, before the blades bite | The shot cuts back and forth each half second: the blade bank from below (`low`), and the loaf seen through the blades (`face`) |
 | Sliced card | After the slices fall open, 1.6 s | The same freeze: パン切断, "Bread sliced" |
 
-The card is a DOM element over the canvas. Its slam moves in six steps at 24 a second, as the picture does (Tom: "on screen text is also at 24fps"). The Japanese uses system faces only (a heavy mincho where the device has one); no font is downloaded.
+The card text is stencil (Tom: "we want the text to be more stencil"): CSS masks cut one bridge down and one across each glyph, and an SVG filter frays the edges like spray paint. The face is the heaviest system gothic.
+The freeze frame is far grainier and harder (Tom: "more grain and filter in the freeze frames"): the tone breaks into four flat steps, print lines cross the frame, the fine grain rises 5.5 times and a coarse grain joins it, and the vignette closes in.
+The card is a DOM element over the canvas. Its slam moves in six steps at 24 a second, as the picture does (Tom: "on screen text is also at 24fps"). The Japanese uses system faces only; no font is downloaded.
 The freeze grade is `uMono` in `film.js`. A bread asks for the cards with `cards`, and for the stare-down with `stare`, in `BREADS`.
 
 ### The film finish
@@ -219,10 +221,10 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 91 | The page |
+| `index.html` | 116 | The page |
 | `main.js` | 1188 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
-| `film.js` | 137 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
+| `film.js` | 148 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 

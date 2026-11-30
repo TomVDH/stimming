@@ -36,10 +36,14 @@ uvec3 pcg3(uvec3 v) {
 void main() {
   vec3 c = texture2D(tMap, vUv).rgb;
   vec2 q = vUv - 0.5;
-  c *= 1.0 - dot(q, q) * uVig;
+  // A freeze frame closes the vignette in.
+  c *= 1.0 - dot(q, q) * uVig * (1.0 + 1.6 * uMono);
   // The freeze-frame grade: hard contrast, no colour but a red-warm cast.
   float lum = dot(c, vec3(0.3, 0.55, 0.15));
-  c = mix(c, vec3(1.0, 0.8, 0.72) * smoothstep(0.015, 0.42, lum) * 1.35, uMono);
+  // The tone breaks into four flat steps, as on a photocopy.
+  float tone = smoothstep(0.012, 0.34, lum) * 1.4;
+  tone = mix(tone, floor(tone * 4.0 + 0.5) / 4.0, 0.7);
+  c = mix(c, vec3(1.0, 0.78, 0.68) * tone, uMono);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -49,7 +53,14 @@ void main() {
   // Box-Muller turns two uniform draws into one true gaussian of unit spread.
   vec2 gu = (vec2(gh.xy >> 8u) + 0.5) / 16777216.0;
   float gr = clamp(sqrt(-2.0 * log(gu.x)) * cos(6.2831853 * gu.y), -4.0, 4.0);
-  gl_FragColor.rgb = clamp(gl_FragColor.rgb + gr * uGrain, 0.0, 1.0);
+  // A freeze frame is far grainier: the fine grain rises, and a coarse grain of three-pixel clumps joins it.
+  uvec3 ch = pcg3(uvec3(uvec2(gi / 3.0), uint(uTick) + 77u));
+  vec2 cu = (vec2(ch.xy >> 8u) + 0.5) / 16777216.0;
+  float coarse = clamp(sqrt(-2.0 * log(cu.x)) * cos(6.2831853 * cu.y), -3.0, 3.0);
+  // Print lines run across the frame.
+  float lines = 0.5 + 0.5 * sin(gi.y * 2.0943951);
+  gl_FragColor.rgb *= 1.0 - 0.16 * uMono * lines;
+  gl_FragColor.rgb = clamp(gl_FragColor.rgb + gr * uGrain * (1.0 + 4.5 * uMono) + coarse * 0.05 * uMono, 0.0, 1.0);
 }`;
 
 export const FPS = 24;
