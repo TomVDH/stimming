@@ -33,7 +33,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '' };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -48,7 +48,8 @@ try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
 // drop: how far the close shots aim down, for a low loaf.
 const BREADS = {
   // flyIn: the loaf flies to the cradle through the void, in three takes.
-  tin: { finish: 'slash', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], flyIn: true },
+  // cards: the freeze-frame cards on arrival and after the cut. stare: the stare-down before the blades bite.
+  tin: { finish: 'slash', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], flyIn: true, stare: true, cards: true },
   rye: { finish: 'slabs', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.34, 0.58] },
   // hot: the loaf burns; it throws embers and heats the blades.
   lava: { finish: 'erupt', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], hot: true },
@@ -81,6 +82,8 @@ const SHOTS = {
   fly1: { rel: true, from: [0.25, 0.14, 1.55], to: [-0.1, 0.1, 1.38], at: [0, 0.1, 0], fov: 50, roll: -0.12, shake: 0, ground: [0.66, 0.23, 32], streak: 0 },
   fly2: { rel: true, from: [1.55, -0.22, 0.55], to: [1.02, -0.18, 0.36], at: [0, 0.12, 0], fov: 64, roll: 0.22, shake: 0, ground: [0.56, 0.21, 262], streak: 0.5 },
   fly3: { rel: true, from: [0.05, 1.6, 0.3], to: [0.02, 1.2, 0.22], at: [0, 0.1, 0], fov: 46, roll: 0.5, shake: 0, ground: [0.88, 0.19, 96], streak: 1.57 },
+  // The stare-down: the loaf, seen through the blades.
+  face: { from: [0.1, TOP + 0.17, 0.5], to: [0.06, TOP + 0.16, 0.38], at: [0, TOP + 0.13, -0.22], fov: 30, roll: 0.06, shake: 0.2 },
   slam: { from: [-1.0, TOP + 0.3, -1.0], to: [-0.92, TOP + 0.26, -0.92], at: [0, TOP + 0.12, -0.2], fov: 50, roll: -0.08, shake: 0 },
   clip: { from: [-0.05, TOP + 0.3, 1.0], to: [-0.12, TOP + 0.27, 0.9], at: [-0.5, TOP + 0.1, 0.25], fov: 40, roll: 0, shake: 0 },
 };
@@ -115,7 +118,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -132,6 +135,12 @@ function build() {
   fxCanvas.style.pointerEvents = 'none';
   renderer.domElement.after(fxCanvas);
   fxCtx = fxCanvas.getContext('2d');
+  // The title card: words over a freeze frame.
+  cardEl = document.createElement('div');
+  cardEl.className = 'cutcard';
+  cardEl.setAttribute('aria-hidden', 'true');
+  cardEl.innerHTML = '<span class="slab"></span><b lang="ja"></b><i></i>';
+  fxCanvas.after(cardEl);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); halt(); });
   renderer.domElement.addEventListener('webglcontextrestored', () => wake());
 
@@ -205,6 +214,31 @@ function build() {
 
 // The mouth folds shut as the bag closes.
 function shapeBag() { bagKit.shape(S.pinch); }
+
+/* ---------- cards ---------- */
+// The two cards, in Japanese with the English under it (Tom, 2026-11-29).
+// パン設置: bread placed. パン切断: bread sliced.
+const CARD_PLACED = ['パン設置', 'Bread placed'], CARD_SLICED = ['パン切断', 'Bread sliced'];
+// A card slams in over a frozen, hard-graded picture.
+function showCard([name, line]) {
+  cardEl.querySelector('b').textContent = name;
+  cardEl.querySelector('i').textContent = line;
+  cardEl.classList.remove('on');
+  // A read of the box restarts the slam.
+  void cardEl.offsetWidth;
+  cardEl.classList.add('on');
+}
+function hideCard() { if (cardEl) cardEl.classList.remove('on'); }
+// The freeze: the grade snaps on, the card shows, nothing in the scene moves.
+async function freezeCard(words, sec, ep) {
+  S.freeze = true; S.mono = 1;
+  showCard(words);
+  await tween(sec, () => {});
+  if (ep !== epoch) return false;
+  hideCard();
+  S.freeze = false; S.mono = 0;
+  return true;
+}
 
 /* ---------- the void ---------- */
 // Where the loaf flies in a fly take: clear of the machine.
@@ -298,7 +332,7 @@ function wantShot() {
   if (!cuts || frozen) return 'wide';
   if (S.take) return S.take;
   if (S.fx) return S.fx;
-  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return S.p < BREAD.cutsAt[0] ? 'low' : S.p < BREAD.cutsAt[1] ? 'macro' : S.p < BREAD.cutsAt[2] ? 'push' : 'side';
+  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return S.p < BREAD.cutsAt[0] ? (BREAD.stare && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? 'macro' : S.p < BREAD.cutsAt[2] ? 'push' : 'side';
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
@@ -623,8 +657,12 @@ function step(dt) {
   if (S.buzz < 0.004) S.buzz = 0;
   S.phase += dt * Math.PI * 2 * (frozen ? 6 : 13);
   // Crumbs fall in slow motion in the cut shots.
-  stepCrumbs(cam.shot === 'wide' ? dt : dt * 0.3);
-  stepSparks(cam.shot === 'wide' ? dt : dt * 0.45);
+  // A freeze frame holds the crumbs and sparks in the air.
+  const slow = S.freeze ? 0 : 1;
+  stepCrumbs((cam.shot === 'wide' ? dt : dt * 0.3) * slow);
+  stepSparks((cam.shot === 'wide' ? dt : dt * 0.45) * slow);
+  // The stare-down clock runs while the lever comes down toward the loaf.
+  if (S.mode === 'loaded' && (grab.lever || S.auto) && S.a > 0.04 && S.p < BREAD.cutsAt[0]) S.stareT += dt; else if (S.a < 0.02) S.stareT = 0;
   // The streaks rush past in a fly take.
   if (backdrop.visible) backdrop.material.map.offset.x -= dt * 3.2;
   if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
@@ -687,6 +725,8 @@ async function fanOut() {
     S.fx = 'fan';
     await tween(2.1, k => { S.fan = k; S.slip = 1 - smooth(clamp01(k * 2)); }, v => v);
     if (ep !== epoch) return;
+    // The second card closes the cut.
+    if (BREAD.cards && !(await freezeCard(CARD_SLICED, 1.6, ep))) return;
     S.fx = ''; S.seam = 0;
   } else if (finish === 'katana') {
     // The katana finish. Beat 1: a long stillness.
@@ -919,7 +959,11 @@ async function flyIn() {
   g.position.copy(to); g.rotation.z = 0;
   S.jolt = 1;
   for (let i = 0; i < 26; i++) spawnCrumb(to.z, 1.4);
-  await tween(0.75, () => {});
+  // Two beats of impact, then the freeze and the title card.
+  await tween(0.16, () => {});
+  if (ep !== epoch) return;
+  if (BREAD.cards && !(await freezeCard(CARD_PLACED, 1.7, ep))) return;
+  await tween(0.45, () => {});
   if (ep !== epoch) return;
   S.take = '';
   S.p = 0;
@@ -973,7 +1017,8 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '' });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0 });
+  hideCard();
   setVoid(false);
   loaf.group.rotation.set(0, 0, 0);
   step.a = 0;
@@ -1089,7 +1134,7 @@ function frame(now) {
       // A cut shot is film: 24 sharp pictures a second, with no blend between them (Tom, 2026-11-29).
       filmClock += dt;
       // The last picture of a run shows at once.
-      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.show(); drawFx(now); }
+      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.grade(S.mono); film.show(); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -1117,7 +1162,7 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.show(); }
+  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.show(); }
   drawFx(runClock);
 };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };

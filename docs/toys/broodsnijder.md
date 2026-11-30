@@ -25,7 +25,7 @@ The pleasure is the lever, the shake of the blades and the fan of slices.
 
 - A new bread is one entry in `BREADS`, one in `LOOKS`, and its id in `ORDER`. Its finish is a branch in `fanOut()`.
 - The machine keeps its working layout: the deck height, the blade plane at z = 0, the lever pivot. `main.js` reads them.
-- No words on the stage.
+- Words on the stage: only the freeze-frame cards. Tom, 2026-11-29: "Words are fine"; "We would have japanese on there that says BREAD PLACED -- BREAD SLICED".
 - No sound layer until Tom names one.
 - Broodautomaat (`bread/`) is a different toy. Do not change it from here.
 - One visual change at a time. Tom judges each one live.
@@ -54,7 +54,8 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 11 | The party loaf, the sixth bread and the zany one: confetti, a wave along the slices, a pop. Tom: "Another bread" | Built; Tom judges it |
 | 12 | Film finish for the cut shots: 24 fps, ACES output, Star Chart grain (`film.js`). Frame blend built, then taken off on Tom's word. | Built |
 | 13 | Tin loaf: it flies into its spot over a coloured ground with speed lines | Built; Tom judges it |
-| 14 | Tin loaf: a few takes in the style of a yakuza brawler game; an ultra fisheye lens | Next |
+| 14 | Tin loaf: takes in the style of a yakuza brawler game: two freeze-frame cards in Japanese, a stare-down | Built; Tom judges it |
+| 14b | An ultra fisheye lens | Next |
 | 15 | A cut of its own for each bread, tied to what the bread is; not every cut is the loaf going through the blades | After 14, one bread at a time |
 
 > [!note] Breads and cuts
@@ -112,6 +113,17 @@ When the tin loaf is laid in, it does not hop: it flies. The machine, counter an
 
 The ground is one plane fixed to the camera, with a streak texture that scrolls. A bread asks for the fly-in with `flyIn` in `BREADS`.
 With Camera cuts off, or reduced motion, the loaf hops in as before.
+
+### The brawler takes (tin loaf)
+
+| Take | When | Shows |
+|---|---|---|
+| Placed card | Right after the slam, 1.7 s | The picture freezes and snaps to a hard, warm black-and-white. A card slams in: パン設置 on a red brush slab, "Bread placed" under it. Crumbs hang in the air. |
+| Stare-down | While the lever comes down, before the blades bite | The shot cuts back and forth each half second: the blade bank from below (`low`), and the loaf seen through the blades (`face`) |
+| Sliced card | After the slices fall open, 1.6 s | The same freeze: パン切断, "Bread sliced" |
+
+The card is a DOM element over the canvas. The Japanese uses system faces only (a heavy mincho where the device has one); no font is downloaded.
+The freeze grade is `uMono` in `film.js`. A bread asks for the cards with `cards`, and for the stare-down with `stare`, in `BREADS`.
 
 ### The film finish
 
@@ -207,10 +219,10 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 69 | The page |
-| `main.js` | 1143 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 91 | The page |
+| `main.js` | 1188 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
-| `film.js` | 132 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
+| `film.js` | 137 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 

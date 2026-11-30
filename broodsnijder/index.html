@@ -45,6 +45,28 @@
 /* Film bars: a cut shot crops the picture to 2.39 to 1. */
 .stage--broodsnijder[data-cine] canvas { clip-path: inset(var(--box, 0px) 0); }
 @media (prefers-reduced-motion: reduce) { .stage--broodsnijder canvas { transition: none; } }
+/* The card: heavy Japanese on a red brush slab, the English under it. It sits in the film frame. */
+.cutcard {
+  position: absolute; left: 6%; bottom: calc(var(--box, 0px) + 7%); max-width: 88%;
+  display: none; pointer-events: none; transform: rotate(-4deg); transform-origin: left bottom;
+  color: oklch(0.98 0.01 90); text-shadow: 0 0.06em 0 oklch(0.12 0.02 30);
+}
+.cutcard.on { display: block; animation: cutcard-slam 0.22s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.cutcard .slab {
+  position: absolute; inset: -12% -7% 18% -9%; background: oklch(0.52 0.21 28);
+  clip-path: polygon(0 22%, 6% 6%, 31% 12%, 58% 0, 83% 9%, 100% 4%, 97% 46%, 100% 88%, 71% 96%, 44% 90%, 17% 100%, 2% 86%);
+}
+.cutcard b {
+  /* System Japanese faces only: a heavy mincho where the device has one. No font is downloaded. */
+  position: relative; display: block; font: 900 clamp(40px, 11vw, 132px)/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Hiragino Sans", serif;
+  letter-spacing: 0.02em;
+}
+.cutcard i {
+  position: relative; display: inline-block; margin-top: 0.7em; padding: 0.25em 0.6em;
+  font: 700 clamp(10px, 1.5vw, 16px)/1.2 "Iosevka Term Slab", ui-monospace, monospace;
+  letter-spacing: 0.08em; text-transform: uppercase; background: oklch(0.12 0.02 30);
+}
+@keyframes cutcard-slam { from { transform: rotate(-4deg) scale(2.4); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
 </style>
 </head>
 <body>

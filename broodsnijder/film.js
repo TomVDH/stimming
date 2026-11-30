@@ -24,7 +24,7 @@ void main() { gl_FragColor = vec4(mix(texture2D(tSum, vUv).rgb * uInv, texture2D
 // a new field 24 times a second.
 const OUT = /* glsl */`
 uniform sampler2D tMap;
-uniform float uVig, uGrain, uDpr, uTick;
+uniform float uVig, uGrain, uDpr, uTick, uMono;
 varying vec2 vUv;
 uvec3 pcg3(uvec3 v) {
   v = v * 1664525u + 1013904223u;
@@ -37,6 +37,9 @@ void main() {
   vec3 c = texture2D(tMap, vUv).rgb;
   vec2 q = vUv - 0.5;
   c *= 1.0 - dot(q, q) * uVig;
+  // The freeze-frame grade: hard contrast, no colour but a red-warm cast.
+  float lum = dot(c, vec3(0.3, 0.55, 0.15));
+  c = mix(c, vec3(1.0, 0.8, 0.72) * smoothstep(0.015, 0.42, lum) * 1.35, uMono);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -57,7 +60,7 @@ const GRAIN = 0.0162;
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: () => boolean, reset: () => void }}
+ * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: () => boolean, reset: () => void, grade: (mono: number) => void }}
  */
 export function makeFilm(renderer) {
   const opts = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -80,7 +83,7 @@ export function makeFilm(renderer) {
   });
   const outMat = new THREE.ShaderMaterial({
     ...flat, toneMapped: true, fragmentShader: OUT,
-    uniforms: { tMap: { value: null }, uVig: { value: 0.55 }, uGrain: { value: GRAIN }, uDpr: { value: 1 }, uTick: { value: 0 } },
+    uniforms: { tMap: { value: null }, uVig: { value: 0.55 }, uGrain: { value: GRAIN }, uDpr: { value: 1 }, uTick: { value: 0 }, uMono: { value: 0 } },
   });
   // n: sub-frames in the sum. fresh: the sum must clear. cut: the last picture is another shot.
   let n = 0, fresh = true, cut = true, tick = 0;
@@ -128,5 +131,7 @@ export function makeFilm(renderer) {
     },
     // Drops the sum and the last picture: a hard cut must not blend two shots.
     reset() { fresh = true; cut = true; n = 0; },
+    // mono: 0 for the plain picture, 1 for the freeze-frame grade.
+    grade(mono) { outMat.uniforms.uMono.value = mono; },
   };
 }
