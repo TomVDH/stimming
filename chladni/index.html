@@ -1225,7 +1225,7 @@ rail.addEventListener('pointercancel', railUp);
 // Shell controls and sheets keep their own keys.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .stim-ui')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   if (e.key.startsWith('Arrow')) {
     e.preventDefault();
     if (ready) stepRung(e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : -1);

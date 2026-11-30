@@ -219,7 +219,7 @@ try {
   // T throws the pick in; held, one more every quarter second.
   addEventListener('keydown', e => {
     if (e.key.toLowerCase() !== 't' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+    if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]')) return;
     H.down();
   });
   addEventListener('keyup', e => { if (e.key.toLowerCase() === 't') H.up(); });

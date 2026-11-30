@@ -135,7 +135,7 @@ export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera
   canvas.addEventListener('lostpointercapture', up);
 
   const keyStir = { dir: 0, a: 0 };
-  const typing = (e: KeyboardEvent) => (e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable], .s2-sheet');
+  const typing = (e: KeyboardEvent) => (e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]');
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
     const d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0;

@@ -674,7 +674,7 @@ stageEl.addEventListener('wheel', e => {
 
 /* ---------- keyboard ---------- */
 function sheetOpen(): boolean {
-  return billTray.isOpen || !!document.querySelector('.sg-sheet:not([hidden]), .s2-sheet:not([hidden])');
+  return billTray.isOpen || !!document.querySelector('.sg-sheet:not([hidden])');
 }
 
 addEventListener('keydown', e => {
