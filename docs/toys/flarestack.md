@@ -41,11 +41,11 @@ Bar: v2.
 | Slot | Holds |
 |---|---|
 | Top left (choice) | Hour: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night |
-| Bottom left (actions) | None |
+| Bottom left (actions) | Cut (key C): steps to the next camera cut |
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
-| Settings | Quality, Reset |
-| Dev (`?dev`) | Camera bearing, Camera distance, Camera height, Look at height, Lens |
+| Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Quality, Reset |
+| Dev (`?dev`) | Camera bearing, Camera distance, Camera height, Look at height, Lens, Pan, Roll; a cut loads its values into these rows |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -174,7 +174,7 @@ None.
 | Key | Holds |
 |---|---|
 | `stimming.flarestack.hour` | The Hour choice |
-| `stimming.flarestack.az`, `.dist`, `.y`, `.ly`, `.fov` | Dev camera rows |
+| `stimming.flarestack.cut` | The camera cut |
 
 ## Attributions
 

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T07:23:37Z
+updated_at: 2026-11-30T07:31:01Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -56,3 +56,5 @@ Step 4 and the geometry of step 5 are built; Tom has not judged them. Files: fla
 Pass 8 (Tom: 'the salmon run one had a good implementation of this'): the foam fluid now follows Salmon run's fine fluid: vorticity confinement, MacCormack dye, a streak dye for the foam's grain, and its lace rule. Open: the foam amount is tuned from stills in a slow background tab; Tom judges it live.
 
 Camera (Tom, via the rig session: 'we want a more villeneuvian framing of the camera'): 620 m back on a 20 degree lens, bearing 34, eye at 6 m, look-at at 78 m: the rig sits small and centred under a wide sky, the horizon low, the far rig just left of it.
+
+Camera cuts (Tom, via the rig session: wide angles, the far rig visible, the close rig clear and foreboding; '4 villeneuve one -- 4 coen -- a total of 10 ... incl kojima'): ten cuts in `CUTS` in `flarestack/src/view.ts`; the Cut action (key C) steps through them; a Settings stepper picks one. The far rig stands 4.5 km out (Tom: 'DISTANT -- always -- 4-5km away at least'); never move it closer.

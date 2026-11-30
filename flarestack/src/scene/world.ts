@@ -11,9 +11,9 @@ export const camera = new PerspectiveCamera(38, 1, 1, 30000);
 
 export const rig = buildRig();
 scene.add(rig.group);
-// The far rig stands 1,300 m out, left of the close rig, for scale.
+// The far rig stands 4.5 km out, always distant (Tom, 2026-11-30).
 export const farRig = buildRig({ far: true });
-farRig.group.position.set(-840, 0, -990);
+farRig.group.position.set(-2912, 0, -3432);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 

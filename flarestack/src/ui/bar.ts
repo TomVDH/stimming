@@ -1,20 +1,34 @@
-// The bar: the Hour choice, the Weather slider, Settings, and the camera rows in the Dev sheet.
+// The bar: the Hour choice, the Cut action, the Weather slider, Settings, and the camera rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
 import { HOURS } from '../../../shared/daytime.js';
 import { save, TOY } from '../setup.ts';
 import { hour0, setHour } from '../scene/world.ts';
 import type { HourKey } from '../scene/world.ts';
 import { setWeather, WEATHER0 } from '../sea/sea.ts';
-import { aim, CAM } from '../view.ts';
+import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { wake } from '../loop.ts';
 
 const LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', golden: 'Golden', dusk: 'Dusk', blue: 'Blue', night: 'Night' };
 const pick = (v: string) => { setHour(v as HourKey); save('hour', v); wake(); };
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
-  id, label, type: 'slider' as const, min, max, step, value: CAM[id], persist: true, group,
+  id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
 });
+
+// A cut loads its point of view, and the Dev rows follow it.
+// The shell may fire a stored pick before ui exists; ready guards that.
+let ready = false;
+const cut = (id: string) => {
+  setCut(id);
+  if (!ready) return;
+  for (const k of Object.keys(CAM) as CamKey[]) ui.setting?.(k)?.set(CAM[k]);
+  wake();
+};
+const nextCut = () => {
+  const i = CUTS.findIndex(c => c.id === ui.setting?.('cut')?.value);
+  ui.setting?.('cut')?.set(CUTS[(i + 1) % CUTS.length].id, true);
+};
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
   choice: {
@@ -22,16 +36,24 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     options: (['now', ...Object.keys(HOURS)] as HourKey[]).map(value => ({ value, label: LABEL[value] })),
     onPick: pick,
   },
+  actions: [{ verb: 'cut', label: 'Cut', key: 'C', onPress: nextCut }],
   slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); wake(); } },
+  settings: [{
+    id: 'cut', label: 'Camera cut', type: 'choice' as const, display: 'stepper' as const, value: CUTS[0].id, persist: true,
+    options: CUTS.map(c => ({ value: c.id, label: c.label })), onPick: cut,
+  }],
   quality: true,
   reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },
   dev: [
     camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
-    camRow('dist', 'Camera distance', 80, 900, 1),
-    camRow('y', 'Camera height', 2, 120, 0.5),
-    camRow('ly', 'Look at height', 0, 120, 0.5),
-    camRow('fov', 'Lens', 15, 70, 1),
+    camRow('dist', 'Camera distance', 80, 1400, 1),
+    camRow('y', 'Camera height', 2, 320, 0.5),
+    camRow('ly', 'Look at height', -80, 140, 0.5),
+    camRow('fov', 'Lens', 12, 70, 1),
+    camRow('pan', 'Pan', -30, 30, 0.5),
+    camRow('roll', 'Roll', -15, 15, 0.5),
   ],
 } });
-// A stored Dev value replaces the default point of view.
-for (const k of Object.keys(CAM) as CamKey[]) CAM[k] = ui.setting?.(k)?.value ?? CAM[k];
+// The stored cut sets the first point of view.
+ready = true;
+cut(ui.setting?.('cut')?.value ?? CUTS[0].id);
