@@ -58,13 +58,6 @@ function orient(pos: number[], idx: number[]) {
   }
   if (vol < 0) for (let t = 0; t < idx.length; t += 3) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
 }
-// lib.tube winds its faces inward; this turns them out.
-function outward(g: BufferGeometry) {
-  const ix = g.index.array;
-  for (let i = 0; i < ix.length; i += 3) { const k = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k; }
-  g.computeVertexNormals();
-  return g;
-}
 // Moves a geometry between its raw and cooked shapes.
 function cooker(g: BufferGeometry, done: BufferGeometry) {
   const pa = g.attributes.position, na = g.attributes.normal;
@@ -174,7 +167,7 @@ export const thing: ThingModule = {
       const ang = i * 1.047 + 0.4 * Math.sin(i * 2.3);
       const o = new Vector3(-0.158, 0.018 * Math.cos(ang), 0.018 * Math.sin(ang));
       const e = o.clone().add(new Vector3(-0.03 - 0.008 * Math.sin(i * 4.1), 0.022 * Math.cos(ang + 0.5), 0.022 * Math.sin(ang + 0.5)));
-      const g = outward(tube((u) => o.clone().lerp(e, u), () => 0.0045, 4, 6));
+      const g = (tube((u) => o.clone().lerp(e, u), () => 0.0045, 4, 6));
       group.add(new Mesh(g, wire));
       geoms.push(g);
     }

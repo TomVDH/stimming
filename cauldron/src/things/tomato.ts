@@ -15,13 +15,6 @@ const ss = (a: number, b: number, x) => (a < b ? smoothstep(a, b, x) : float(1).
 // Cooking deepens every thing a little toward brown, as shadeThing does.
 const deepen = (c, t) => c.mul(mix(vec3(1, 1, 1), vec3(0.92, 0.84, 0.76), smoothstep(0, 1, t).mul(0.45)));
 
-// lib.tube winds its faces inward; this turns them out.
-function outward(g: BufferGeometry) {
-  const ix = g.index.array;
-  for (let i = 0; i < ix.length; i += 3) { const k = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k; }
-  g.computeVertexNormals();
-  return g;
-}
 // Moves a geometry between its raw and cooked shapes.
 function cooker(g: BufferGeometry, done: BufferGeometry) {
   const pa = g.attributes.position, na = g.attributes.normal;
@@ -105,7 +98,7 @@ export const thing: ThingModule = {
 
     // A short, thick stem with a knuckle part way up.
     const s0 = new Vector3(0, 0.095, 0), s1 = new Vector3(0.006, 0.135, 0), s2 = new Vector3(0.03, 0.158, 0.005);
-    const stem = outward(tube((u) => (u < 0.55 ? s0.clone().lerp(s1, u / 0.55) : s1.clone().lerp(s2, (u - 0.55) / 0.45)), (u) => (u < 0.55 ? 0.012 - 0.002 * u / 0.55 : 0.012 - 0.003 * (u - 0.55) / 0.45), 10, 10));
+    const stem = (tube((u) => (u < 0.55 ? s0.clone().lerp(s1, u / 0.55) : s1.clone().lerp(s2, (u - 0.55) / 0.45)), (u) => (u < 0.55 ? 0.012 - 0.002 * u / 0.55 : 0.012 - 0.003 * (u - 0.55) / 0.45), 10, 10));
     group.add(new Mesh(stem, green));
     geoms.push(stem);
 

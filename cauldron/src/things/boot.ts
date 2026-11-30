@@ -182,13 +182,6 @@ const sdEllN = (p, r: V) => {
 const cooked = (c, t) => c.mul(mix(float(1), float(0.6), t)).mul(mix(vec3(1, 1, 1), vec3(0.92, 0.84, 0.76), smoothstep(0, 1, t).mul(0.45)));
 const glossy = (r: number, t) => float(r).mul(mix(float(1), float(0.65), t)).mul(mix(float(1), float(0.7), t));
 
-// lib.tube winds its faces inward; this turns them out.
-function outward(g: BufferGeometry) {
-  const ix = g.index.array;
-  for (let i = 0; i < ix.length; i += 3) { const k = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k; }
-  g.computeVertexNormals();
-  return g;
-}
 
 export const thing: ThingModule = {
   id: 'boot',
@@ -273,7 +266,7 @@ export const thing: ThingModule = {
     // Four pairs of brass eyelets up the front, laced across, and a loose lace end.
     const lace = (a: V, b: V) => {
       const va = new Vector3(...a), vb = new Vector3(...b);
-      add(outward(tube((u) => va.clone().lerp(vb, u), () => 0.0045, 6, 6)), cord);
+      add((tube((u) => va.clone().lerp(vb, u), () => 0.0045, 6, 6)), cord);
     };
     for (let i = 0; i < 4; i++) {
       const z = -0.02 + i * 0.055, x = 0.022 - 0.01 * i;

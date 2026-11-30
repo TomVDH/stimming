@@ -67,13 +67,6 @@ function orient(pos: number[], idx: number[]) {
   }
   if (vol < 0) for (let t = 0; t < idx.length; t += 3) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
 }
-// lib.tube winds its faces inward; this turns them out.
-function outward(g: BufferGeometry) {
-  const ix = g.index.array;
-  for (let i = 0; i < ix.length; i += 3) { const k = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k; }
-  g.computeVertexNormals();
-  return g;
-}
 // Moves a geometry between its raw and cooked shapes.
 function cooker(g: BufferGeometry, done: BufferGeometry) {
   const pa = g.attributes.position, na = g.attributes.normal;
@@ -166,7 +159,7 @@ export const thing: ThingModule = {
     // Two fine rootlets off the taproot.
     for (const [a, b, r] of [[[-0.16, -0.012, 0.03], [-0.2, -0.03, 0.08], 0.0035], [[-0.22, -0.01, 0.025], [-0.25, -0.02, -0.03], 0.003]]) {
       const va = new Vector3(...a), vb = new Vector3(...b);
-      const g = outward(tube((u) => va.clone().lerp(vb, u), () => r, 4, 6));
+      const g = (tube((u) => va.clone().lerp(vb, u), () => r, 4, 6));
       group.add(new Mesh(g, skin));
       geoms.push(g);
     }
@@ -178,7 +171,7 @@ export const thing: ThingModule = {
       const a0 = q.clone().add(new Vector3(0, 0.01, 0));
       const a1 = q.clone().add(new Vector3(0.08 * Math.cos(ang * 0.7), 0.035, 0.08 * Math.sin(ang * 0.7)));
       const a2 = q.clone().add(new Vector3(0.17 * Math.cos(ang), 0.055 - 0.01 * Math.abs(fi), 0.17 * Math.sin(ang)));
-      const stalk = outward(tube((u) => (u < 0.45 ? a0.clone().lerp(a1, u / 0.45) : a1.clone().lerp(a2, (u - 0.45) / 0.55)), (u) => (u < 0.45 ? 0.016 - 0.004 * u / 0.45 : 0.012 - 0.005 * (u - 0.45) / 0.55), 12, 10));
+      const stalk = (tube((u) => (u < 0.45 ? a0.clone().lerp(a1, u / 0.45) : a1.clone().lerp(a2, (u - 0.45) / 0.55)), (u) => (u < 0.45 ? 0.016 - 0.004 * u / 0.45 : 0.012 - 0.005 * (u - 0.45) / 0.55), 12, 10));
       // The leaf lies in its own frame, turned by ang, crinkled and cupped.
       const leaf = new SphereGeometry(1, 40, 12);
       leaf.scale(0.11, 0.007, 0.06);

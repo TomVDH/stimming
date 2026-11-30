@@ -37,14 +37,15 @@ export function tube(path: (t: number) => Vector3, radius: (t: number) => number
   }
   for (let i = 0; i < segs; i++) for (let j = 0; j < sides; j++) {
     const a = i * sides + j, b = i * sides + (j + 1) % sides, c = a + sides, d = b + sides;
-    idx.push(a, c, b, b, c, d);
+    // Wound so the faces point out.
+    idx.push(a, b, c, b, d, c);
   }
   if (caps) for (const [i, flip] of [[0, true], [segs, false]] as const) {
     const c = path(i / segs), k = pos.length / 3;
     pos.push(c.x, c.y, c.z);
     for (let j = 0; j < sides; j++) {
       const a = i * sides + j, b = i * sides + (j + 1) % sides;
-      if (flip) idx.push(k, a, b); else idx.push(k, b, a);
+      if (flip) idx.push(k, b, a); else idx.push(k, a, b);
     }
   }
   const g = new BufferGeometry();

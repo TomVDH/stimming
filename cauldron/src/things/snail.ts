@@ -16,14 +16,6 @@ function coilJS(x: number, y: number) {
   return v - Math.floor(v);
 }
 
-// lib.tube winds its faces inward; this turns them out.
-function flip(g: BufferGeometry) {
-  const ix = g.index.array;
-  for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
-  g.index.needsUpdate = true;
-  g.computeVertexNormals();
-  return g;
-}
 
 // Polynomial smooth min.
 const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
@@ -86,7 +78,7 @@ export const thing: ThingModule = {
     geos.push(foot);
 
     // Eye stalks and feelers: thin tapered rods, one each side.
-    const rod = (a: Vector3, b: Vector3, r0: number, r1: number) => flip(tube((t) => a.clone().lerp(b, t), (t) => r0 + (r1 - r0) * t, 6, 8));
+    const rod = (a: Vector3, b: Vector3, r0: number, r1: number) => (tube((t) => a.clone().lerp(b, t), (t) => r0 + (r1 - r0) * t, 6, 8));
     const rods: BufferGeometry[] = [];
     for (const z of [1, -1]) {
       rods.push(rod(new Vector3(0.078, 0.01, 0.007 * z), new Vector3(0.098, 0.045, 0.016 * z), 0.0035, 0.0018));

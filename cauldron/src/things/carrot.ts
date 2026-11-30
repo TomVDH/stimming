@@ -56,13 +56,6 @@ function orient(pos: number[], idx: number[]) {
   }
   if (vol < 0) for (let t = 0; t < idx.length; t += 3) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
 }
-// lib.tube winds its faces inward; this turns them out.
-function outward(g: BufferGeometry) {
-  const ix = g.index.array;
-  for (let i = 0; i < ix.length; i += 3) { const k = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k; }
-  g.computeVertexNormals();
-  return g;
-}
 // Moves a geometry between its raw and cooked shapes.
 function cooker(g: BufferGeometry, done: BufferGeometry) {
   const pa = g.attributes.position, na = g.attributes.normal;
@@ -152,7 +145,7 @@ export const thing: ThingModule = {
     root3.add(new Mesh(body, skin));
 
     // A thin root tail past the tip.
-    const tail = outward(tube((u) => new Vector3(0.28 + 0.09 * u, 0.0108 + 0.0052 * u, 0.0316 + 0.0134 * u), () => 0.0035, 4, 6));
+    const tail = (tube((u) => new Vector3(0.28 + 0.09 * u, 0.0108 + 0.0052 * u, 0.0316 + 0.0134 * u), () => 0.0035, 4, 6));
     const n = tail.attributes.position.count;
     tail.setAttribute('rest', tail.attributes.position.clone());
     tail.setAttribute('gx', new Float32BufferAttribute(new Float32Array(n), 1));
@@ -166,7 +159,7 @@ export const thing: ThingModule = {
       const fi = i - 2, ang = fi * 0.34 + 0.05 * Math.sin(fi * 3.7), len = 0.15 - 0.018 * Math.abs(fi);
       const dir = new Vector3(-Math.cos(ang), 0.16 + 0.04 * Math.abs(fi), Math.sin(ang)).normalize();
       const tip = c0.clone().addScaledVector(dir, len);
-      const stalk = outward(tube((u) => c0.clone().lerp(tip, u), (u) => 0.011 - 0.006 * u, 6, 8));
+      const stalk = (tube((u) => c0.clone().lerp(tip, u), (u) => 0.011 - 0.006 * u, 6, 8));
       const leaf = new SphereGeometry(1, 24, 10);
       leaf.scale(0.06, 0.009, 0.034);
       const lp = leaf.attributes.position;

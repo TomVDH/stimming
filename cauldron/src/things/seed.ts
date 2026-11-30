@@ -19,14 +19,6 @@ function seedPt(i: number, w: number) {
   return new Vector3(V[i][0] + w * 0.03 * f, V[i][1] - w * 0.1 * f * f, 0.014 * Math.sin(i * 1.9));
 }
 
-// lib.tube winds its faces inward; this turns them out.
-function flip(g: BufferGeometry) {
-  const ix = g.index.array;
-  for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
-  g.index.needsUpdate = true;
-  g.computeVertexNormals();
-  return g;
-}
 
 // Joins indexed geometries with position and normal into one.
 function merge(list: BufferGeometry[]) {
@@ -51,11 +43,11 @@ function buildVine(curve: CatmullRomCurve3, reach: number, w: number) {
   const e = Math.min(reach, 9) / 9;
   if (reach >= 0.05) {
     // Thick at the seed, thin at the tip.
-    parts.push(flip(tube((t) => curve.getPoint(t * e), (t) => 0.012 + (0.004 - 0.012) * t * e, Math.max(4, Math.ceil(80 * e)), 10)));
+    parts.push((tube((t) => curve.getPoint(t * e), (t) => 0.012 + (0.004 - 0.012) * t * e, Math.max(4, Math.ceil(80 * e)), 10)));
   }
   for (const lf of leaves(curve, reach, w)) {
     const a = lf.c, b = lf.c.clone().addScaledVector(lf.u, 0.006);
-    parts.push(flip(tube((t) => a.clone().lerp(b, t), () => 0.0025, 2, 6)));
+    parts.push((tube((t) => a.clone().lerp(b, t), () => 0.0025, 2, 6)));
   }
   return parts.length ? merge(parts) : new BufferGeometry();
 }
