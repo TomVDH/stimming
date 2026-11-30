@@ -39,6 +39,8 @@ export function makeGrid({ districts = DISTRICTS, fan = 1.3, pad = 150 } = {}) {
    */
   function claim(id, j, k, n = 1) {
     const d = by(id);
+    // A district that this grid leaves out has no blocks to claim.
+    if (!d) return null;
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (!inside(d, j + a, k + b) || d.own.has(key(j + a, k + b))) return null;
     groups++;
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) d.own.set(key(j + a, k + b), groups);
@@ -48,6 +50,7 @@ export function makeGrid({ districts = DISTRICTS, fan = 1.3, pad = 150 } = {}) {
   /** Every block of a district; `free` tells if it is still unclaimed. */
   function blocks(id) {
     const d = by(id), out = [];
+    if (!d) return out;
     for (let j = 0; j < d.rows; j++) for (let k = -d.cols; k < d.cols; k++) if (inside(d, j, k)) { const u = d.u0 + (j + 0.5) * d.cell, v = (k + 0.5) * d.cell; out.push({ j, k, u, v, cell: d.cell, road: d.road, bearing: Math.atan2(v, u), get free() { return !d.own.has(key(j, k)); } }); }
     return out;
   }

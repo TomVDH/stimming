@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T08:34:35Z
+updated_at: 2026-11-30T08:36:16Z
 parent: stimming-w7to
 ---
 
@@ -61,3 +61,6 @@ Tom, by way of the Tarp wrap session: "ok lets instance all buildings in three d
 - [ ] Redo the props at a higher quality
 - Tom, 2026-11-30: "this is the final step for tonight before we commit to our proof of concept; this entire thing will be expanded later".
 - Tom asked why the sky is black. His stored Sky dial is 0 (main.js owns the sky); the city's cloud fade dissolves tower tops into that black.
+
+- [x] Distant skyline only (Tom, 2026-11-30, by way of the Tarp wrap session: "take out the intermediaries in the city -- and just have a distant skyline -- lets get the street arranged a little"): `DISTANT` in city.js keeps tower, downtown and giant districts; near and mid are switched off. The hero street is the Tarp wrap session's (`tarpwrap/street.js`).
+- [ ] Tom's verdict on the distant skyline

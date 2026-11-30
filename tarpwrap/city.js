@@ -10,7 +10,7 @@ import { makeWorks, WORKS } from './works.js';
 import { makeVehicle, STREET, TRUCKS } from './vehicles.js';
 import { makeAtmos } from './atmos.js';
 import { builder, cityMaterial, lodOf, WALL } from './protos.js';
-import { makeGrid, drawRoads, GRID_YAW } from './roads.js';
+import { makeGrid, drawRoads, DISTRICTS, GRID_YAW } from './roads.js';
 
 // A prototype: its district, its maker, and its class of scale for the LODs.
 const proto = (d, make, set, ids, cls) => ids.map(id => ({ d, id, make, opt: set[id], cls }));
@@ -21,6 +21,11 @@ const PROTOS = [
   ...proto('tower', makeTower, TOWERS, ['slab', 'stepped', 'needle', 'early', 'tapered', 'core', 'megatall', 'diagrid', 'overhang', 'stalled'], 'tower'),
   ...proto('giant', makeGiant, GIANTS, ['legged', 'ziggurat', 'helix', 'stack', 'wall', 'ring', 'gate', 'cube', 'tripod', 'spire', 'mastfarm', 'bundle'], 'giant'),
 ];
+// Only the distant skyline stands: towers from 2 km, downtown, the giants.
+// The low-rises and mid-rises between it and the block are out (Tom, 2026-11-30:
+// "take out the intermediaries in the city -- and just have a distant skyline").
+// Add 'near' or 'mid' here to bring a district back.
+const DISTANT = ['tower', 'down', 'giant'];
 // The props for the air are out of the city until they are redone (Tom, 2026-11-30).
 // The bench still shows them. Set this to true to stand them in the city again.
 const PROPS = false;
@@ -39,7 +44,7 @@ function rng(seed) {
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.
  */
 export function makeCity(U, keep) {
-  const r = rng(90210), group = new Group(), grid = makeGrid();
+  const r = rng(90210), group = new Group(), grid = makeGrid({ districts: DISTRICTS.filter(d => DISTANT.includes(d.id)) }), kinds = PROTOS.filter(p => DISTANT.includes(p.d));
   const u = {
     uFogC: U.uFogC, uSky: U.uSky, uCam: U.uCam, uKeyD: U.uKeyD ?? { value: new Vector3(0, 1, 0) }, uKeyC: U.uKeyC ?? { value: new Vector3() },
     uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1300 }, uPx: { value: 0.001 }, uT: { value: 0 },
@@ -51,7 +56,7 @@ export function makeCity(U, keep) {
   // A model stays alive until its placements are known; then it folds again
   // at each level a placement needs.
   const fold = (p, level) => { const b = builder(); b.model(p.m.group, lodOf(p.cls, level)); return b.finish(keep); };
-  for (const p of PROTOS) {
+  for (const p of kinds) {
     p.trash = [];
     p.m = p.make(o => { p.trash.push(o); return o; }, { ...p.opt });
     p.m.top.rotation.y = 0.7;
@@ -109,7 +114,7 @@ export function makeCity(U, keep) {
   // The camera stays near the block, so the choice is made once.
   const PIXEL = 0.00085, level = (lot, k) => { const q = Math.hypot(lot.u, lot.v) * PIXEL / k; return q < 0.3 ? 0 : q < 0.9 ? 1 : 2; };
   const lods = [0, 0, 0];
-  for (const p of PROTOS) {
+  for (const p of kinds) {
     const [x0, x1, z0, z1] = p.g.foot;
     for (let l = 0; l < 3; l++) {
       const here = p.at.filter(([lot, k]) => level(lot, k) === l);
