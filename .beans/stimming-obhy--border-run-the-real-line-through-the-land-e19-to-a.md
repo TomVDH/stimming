@@ -5,7 +5,7 @@ status: draft
 type: epic
 priority: low
 created_at: 2026-11-30T19:03:46Z
-updated_at: 2026-11-30T19:03:46Z
+updated_at: 2026-11-30T19:08:16Z
 ---
 
 Tom, 2026-11-30: "the trainline crosses over the E19 in holland somewhere until it's on the side where it cruises thru into and through belgium -- also the infrastructure beside the E19 towards antwerp is in a recess -- kind of a tunnel with openings -- also -- the train tracks are elevated by luchtbal -- and there's the river scheldt- the ring- sportpaleis etc etc -- the track is just completely straight -- think we can have it follow the actual curve of what the real train line does? this will be an epic bean -- not for immediate or direct implementation now"
@@ -35,3 +35,10 @@ stimming-348v (Brussel-Centraal underground: tunnels and trenches), stimming-mu0
 - [ ] Spike: route frame against true geometry for ask 1; cost, frame time, what Train Ride keeps
 - [ ] One feature bean per ask, when Tom picks it
 - [ ] Tom picks the order
+
+## Data for a raised or sunken track (checked 2026-11-30)
+
+- OSM, in raw/rail.json already: bridge=yes 1883 ways, bridge=viaduct 66, embankment=yes 402, cutting=yes 91, covered=yes 69, tunnel=yes 366, layer -2 to 2. line.py keeps the bridges on the line (126 in line.json). A flag and a span, no height.
+- Height: AHN and DHMV each have a surface model and a terrain model. On a viaduct the surface model holds the deck and the terrain model the ground, so surface less terrain along the track gives the track's real height above the ground, every few metres. UrbIS has a surface model for Brussels (CC0).
+- Gap: the surface squares came for the building band only; along the track at Antwerpen-Luchtbal (143.8 to 145.4 km) they are missing. Fetch them along the track.
+- Official registers, not checked yet: BGT via PDOK (bridge parts), Flemish GRB (kunstwerken), Infrabel and ProRail open data.
