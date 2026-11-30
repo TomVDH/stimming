@@ -9,36 +9,11 @@ import { Group, Mesh, PlaneGeometry, BoxGeometry, ShaderMaterial, MeshBasicMater
 const BAY = 2.4, LIFT = 2, GUSTS = 4;
 const f = x => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 
-const VS = /* glsl */`
-uniform vec2 uSize;
-varying vec2 vL;
-varying vec3 vP;
-void main() {
-  // vL: metres on the face, from its bottom centre.
-  vL = vec2((uv.x - 0.5) * uSize.x, uv.y * uSize.y);
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vP = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}`;
-
-const FS = /* glsl */`
-uniform vec2 uSize;
-uniform vec3 uSky, uFogC, uCam, uKeyD, uKeyC;
+// The wind and the banner's billow: one copy for the vertex and the fragment shader.
+const SWAY = /* glsl */`
 uniform vec4 uGust[${GUSTS}];
 uniform vec2 uGustT[${GUSTS}];
-uniform float uT, uWind, uLamps, uFog, uCloud, uSeed, uBanner, uBack, uFlood;
-uniform vec2 uPanel;
-uniform vec3 uFaceX, uFaceN;
-uniform sampler2D tLogo;
-varying vec2 vL;
-varying vec3 vP;
-float h1(float n) { return fract(sin(n * 91.345 + uSeed) * 47453.5453); }
-float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p), q = fract(p);
-  q = q * q * (3.0 - 2.0 * q);
-  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), q.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), q.x), q.y);
-}
+uniform float uT, uWind, uBanner;
 // The wind at the wall: push above zero, suction below.
 // The waves are long, and they cross the face at about 8 m/s.
 float wind(vec2 p) {
@@ -59,6 +34,52 @@ float wind(vec2 p) {
   }
   return w;
 }
+// The whole banner breathes: a great heavy sheet, tied at the roof and the sides.
+// Its waves are 100 m long and take most of twenty seconds to pass.
+float billow(vec2 p) {
+  if (uBanner < 0.5) return 0.0;
+  float t = uT;
+  float w1 = sin(p.x * 0.052 - t * 0.33 + p.y * 0.012);
+  float w2 = sin(p.x * 0.021 + p.y * 0.031 - t * 0.19 + 1.3);
+  float w3 = sin(p.y * 0.045 - t * 0.27 + p.x * 0.01 + 4.0);
+  // It cannot move at its ties; its foot hangs freer and swings further.
+  float tied = smoothstep(0.0, 9.0, uSize.x * 0.5 - abs(p.x)) * smoothstep(0.0, 14.0, uSize.y - p.y);
+  float foot = 1.0 + 0.9 * smoothstep(uSize.y * 0.3, 0.0, p.y);
+  // Behind it stands the scaffold: it can press in only a metre.
+  return clamp((0.9 * w1 + 0.7 * w2 + 0.6 * w3 + 1.6 * wind(p)) * 0.85 * uWind * tied * foot, -1.0, 4.5);
+}`;
+
+const VS = /* glsl */`
+uniform vec2 uSize;
+varying vec2 vL;
+varying vec3 vP;
+${SWAY}
+void main() {
+  // vL: metres on the face, from its bottom centre.
+  vL = vec2((uv.x - 0.5) * uSize.x, uv.y * uSize.y);
+  // The banner's great waves move the sheet itself, not only its shading.
+  vec4 w = modelMatrix * vec4(position + vec3(0.0, 0.0, billow(vL)), 1.0);
+  vP = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+const FS = /* glsl */`
+uniform vec2 uSize;
+uniform vec3 uSky, uFogC, uCam, uKeyD, uKeyC;
+uniform float uLamps, uFog, uCloud, uSeed, uBack, uFlood;
+uniform vec2 uPanel;
+uniform vec3 uFaceX, uFaceN;
+uniform sampler2D tLogo;
+varying vec2 vL;
+varying vec3 vP;
+float h1(float n) { return fract(sin(n * 91.345 + uSeed) * 47453.5453); }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), q = fract(p);
+  q = q * q * (3.0 - 2.0 * q);
+  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), q.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), q.x), q.y);
+}
+${SWAY}
 // The sheet's height off the tube plane, in metres.
 float sheet(vec2 p) {
   // A banner hangs in a few great panels; a site tarp, in one sheet a bay.
@@ -69,7 +90,7 @@ float sheet(vec2 p) {
   // No two sheets hang alike: each has its own slack.
   belly *= 0.35 + 0.65 * h2(floor(g) + 9.0);
   float w = wind(p);
-  return belly * (clamp(w * 1.5, -0.42, 1.0) * mix(0.42, 1.7, uBanner) + mix(0.02, 0.08, uBanner) * sin(p.x * mix(2.7, 0.5, uBanner) + uT * mix(6.0, 2.2, uBanner) + p.y * 0.3));
+  return billow(p) + belly * (clamp(w * 1.5, -0.42, 1.0) * mix(0.42, 1.7, uBanner) + mix(0.02, 0.08, uBanner) * sin(p.x * mix(2.7, 0.5, uBanner) + uT * mix(6.0, 2.2, uBanner) + p.y * 0.3));
 }
 // A tube between the lamp and the sheet casts a soft bar.
 float tubes(vec3 P, vec3 L) {
@@ -157,7 +178,7 @@ void main() {
 }`;
 
 // The print: a mark with no words, for a company that does not exist.
-// An eye in a broken ring, run through by a spike.
+// A ring of nine teeth round a void, with a plumb line hung from it.
 function logo(keep, W, H) {
   const cv = document.createElement('canvas'), w = 512, h = Math.round(512 * H / W);
   cv.width = w; cv.height = h;
@@ -168,28 +189,33 @@ function logo(keep, W, H) {
   g.fillRect(0, 0, w, h);
   g.fillStyle = oxide;
   g.fillRect(0, 0, w, 26);
-  const cx = w / 2, cy = h * 0.33, R = 150;
-  // The ring is open at the bottom.
-  g.strokeStyle = bone; g.lineWidth = 34; g.lineCap = 'butt';
-  g.beginPath(); g.arc(cx, cy, R, Math.PI / 2 + 0.42, Math.PI / 2 - 0.42 + Math.PI * 2); g.stroke();
-  // The eye: two arcs that meet at each side.
-  g.lineWidth = 15;
-  g.beginPath(); g.moveTo(cx - 104, cy); g.quadraticCurveTo(cx, cy - 86, cx + 104, cy); g.quadraticCurveTo(cx, cy + 86, cx - 104, cy); g.closePath(); g.stroke();
-  // The spike runs down through the eye and out of the ring.
-  g.fillStyle = bg;
-  g.beginPath(); g.moveTo(cx - 40, cy - R - 60); g.lineTo(cx + 40, cy - R - 60); g.lineTo(cx + 8, cy + R * 2.9); g.lineTo(cx - 8, cy + R * 2.9); g.closePath(); g.fill();
+  const cx = w / 2, cy = h * 0.31, R = 168;
+  // A maw: nine teeth point in from a ring toward a void.
+  g.strokeStyle = bone; g.lineWidth = 20;
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
   g.fillStyle = bone;
-  g.beginPath(); g.moveTo(cx - 24, cy - R - 60); g.lineTo(cx + 24, cy - R - 60); g.lineTo(cx, cy + R * 2.9); g.closePath(); g.fill();
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + i * Math.PI * 2 / 9, d = 0.1;
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a - d) * (R - 6), cy + Math.sin(a - d) * (R - 6));
+    g.lineTo(cx + Math.cos(a + d) * (R - 6), cy + Math.sin(a + d) * (R - 6));
+    g.lineTo(cx + Math.cos(a) * R * 0.5, cy + Math.sin(a) * R * 0.5);
+    g.closePath(); g.fill();
+  }
+  // In the void, one small red mark.
   g.fillStyle = oxide;
-  g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.fill();
-  // Under the mark: three rules, then bars where a name would stand.
-  for (let i = 0; i < 3; i++) g.fillRect(70, h * 0.71 + i * 15, w - 140, 5);
+  g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();
+  // A plumb line drops from the ring to a weight far below.
   g.fillStyle = bone;
-  let x = 86;
-  const r = (() => { let a = 77; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
-  while (x < w - 96) { const bw = 5 + Math.floor(r() * 4) * 7; g.fillRect(x, h * 0.76, bw, 70); x += bw + 8 + Math.floor(r() * 3) * 7; }
+  g.fillRect(cx - 4, cy + R, 8, h * 0.3);
+  g.beginPath(); g.moveTo(cx - 26, cy + R + h * 0.3); g.lineTo(cx + 26, cy + R + h * 0.3); g.lineTo(cx, cy + R + h * 0.3 + 64); g.closePath(); g.fill();
+  // Low on the sheet: two heavy bars, and a row of marks where a name would stand.
   g.fillStyle = oxide;
-  g.fillRect(cx - 17, h * 0.88, 34, 34);
+  g.fillRect(60, h * 0.8, w - 120, 14);
+  g.fillStyle = bone;
+  g.fillRect(60, h * 0.8 + 26, w - 120, 6);
+  const r = (() => { let s2 = 91; return () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; }; })();
+  for (let x = 64; x < w - 80;) { const bw = 6 + Math.floor(r() * 3) * 8; g.fillRect(x, h * 0.85, bw, 44); x += bw + 10 + Math.floor(r() * 3) * 6; }
   // Print bands: faint lines across the whole sheet.
   g.fillStyle = 'rgba(0,0,0,0.05)';
   for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 2);
@@ -215,16 +241,17 @@ export function makeFacade(U, keep, { wide: W = 92, deep: D = 44, tall: H = 236 
     uT: { value: 0 }, uWind: { value: 1 }, uLamps: { value: 1 }, uFog: { value: 0.0011 }, uCloud: { value: 1300 },
     uBack: { value: 0.25 }, uFlood: { value: 0.5 }, tLogo: { value: logo(keep, W, H) }, uPanel: { value: new Vector2(W / 8, H / 12) },
   };
-  const face = (w, seed) => {
-    const m = new Mesh(keep(new PlaneGeometry(w, H)), keep(new ShaderMaterial({
-      vertexShader: VS, fragmentShader: pruneGLSL(FS), transparent: true,
+  const face = (w, seed, fine = false) => {
+    // The front face is cut fine enough to bend; the side stays one flat quad.
+    const m = new Mesh(keep(new PlaneGeometry(w, H, fine ? 46 : 1, fine ? 118 : 1)), keep(new ShaderMaterial({
+      vertexShader: pruneGLSL(VS), fragmentShader: pruneGLSL(FS), transparent: true,
       uniforms: { ...shared, uSize: { value: new Vector2(w, H) }, uSeed: { value: seed }, uBanner: { value: 0 }, uFaceX: { value: new Vector3(1, 0, 0) }, uFaceN: { value: new Vector3(0, 0, 1) } },
     })));
     m.frustumCulled = false;
     group.add(m);
     return m;
   };
-  const front = face(W, 1.7);
+  const front = face(W, 1.7, true);
   front.position.set(0, H / 2, D / 2 + 1.3);
   const side = face(D, 5.1);
   side.rotation.y = Math.PI / 2;
