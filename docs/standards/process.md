@@ -41,7 +41,7 @@ Toy chats share one checkout and one git index.
 - Check in the in-app browser pane only, on the one dev server at port 8000. Never launch Playwright, Chrome or Edge, headless or not (Tom, 2026-11-23: "stop spawning Chrome"). This replaces the 2026-11-16 Playwright default.
 - Every visual change: resize the pane to 1280 px, 375 x 812 and 812 x 375. The shell measures collisions; never trust a breakpoint alone.
 - Check: script syntax (`node --check`), a clean console, every control and gesture, reduced motion, hidden tab, idle sleep, sound suspends after a gesture.
-- Tests: `npm test` runs `node --test tests/*.test.mjs`, then `tests/run.sh` against the dev server on port 8000 (`stimming-04og` builds this). `tests/bar-v2.html` must pass.
+- Tests: `npm test` runs `node --test tests/*.test.mjs` (`stimming-04og` builds this).
 - Pure logic gets a `.test.mjs`. Looks get Tom's eye.
 - Show Tom screenshots early. Show a page over `http://localhost:8000/`, never a file link.
 - Never leave timing holds or debug builds in a toy file. Restore only the `localStorage` keys a check changed.

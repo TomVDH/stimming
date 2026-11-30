@@ -48,7 +48,7 @@ export async function playwright(script) {
 // .sg-ui is Bar v3's layer: the bar, the notch and the sheets.
 // A still uses visibility; a loop uses opacity, so buttons still take clicks.
 export const hideCss = how => `
-  .stim-ui, .sg-ui, .stim-phone, .intro, header, .bar, .about, dl.how, .how, .stim-set, .stim-sets, .stim-edge,
+  .sg-ui, .stim-phone, .intro, header, .bar, .about, dl.how, .how, .stim-set, .stim-sets, .stim-edge,
   footer, [data-shell] { ${how} !important; }
   .stage, .stage * { cursor: none !important; }
 `;

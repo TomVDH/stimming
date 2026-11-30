@@ -56,7 +56,7 @@ await ctx.addInitScript(() => {
     if (intro?.classList.contains('is-live')) stamp('introLive');
     if (ev.introSeen && !intro) stamp('introGone');
     if (root.dataset.stage) stamp('stage:' + root.dataset.stage);
-    if (document.querySelector('.stim-ui') && !document.querySelector('.stim-ui[data-wait]') && ev.introGone) stamp('barIn');
+    if (document.querySelector('.sg-bar:not([data-off])') && ev.introGone) stamp('barIn');
   };
   new MutationObserver(check).observe(document, { subtree: true, childList: true, attributes: true });
   // Frames that come later than 50 ms show a stall.

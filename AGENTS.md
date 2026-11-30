@@ -52,7 +52,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | `inventorylab/`, `docs/inventory/` | Toy inventory: Tom's verdict per toy, one JSON record each. Format: `docs/inventory/schema.md` |
 | `accesslab/` | The toy desk: one toy at a time, its Icon, Feedback, Intro, Share and Annex tabs, a YAML per toy; the access kit and type trials. A template: `accesslab/TEMPLATE.md` |
 | `tools/` | `commit.sh`, capture scripts, checks |
-| `tests/` | `bar-v2.html` and node tests |
+| `tests/` | Node tests |
 | `docs/` | Standards, menu, toy docs, plans, QA captures |
 
 ## Commands
@@ -62,7 +62,6 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | Dev server | `npm ci` once, then `npm run dev` (serves on port 8000, rebuilds TypeScript toys), then <http://localhost:8000/>. `python3 -m http.server 8000` works after `npm run build`. |
 | Build TypeScript toys | `npm run build` |
 | Type check | `npm run check` |
-| Bar v2 test | `tests/run.sh http://localhost:8000/tests/bar-v2.html` |
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" [--hunks <patch>] -- <paths>` |
 | Collate the toy inventory | `node tools/inventory.mjs` (writes `docs/inventory.json`) |
 | Share cards (og:image) | `npx -y -p playwright@1.63.0 node tools/sharecards.mjs [id ...]` with the dev server up (writes `shared/cards/<id>.jpg`) |
