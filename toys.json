@@ -2091,6 +2091,35 @@
     },
     "sub": null
   },
+  "albedo": {
+    "name": "Albedo",
+    "nl": "Albedo",
+    "ipa": "ɑlˈbeːdoː",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.92 0.04 230)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-30 code"
+    },
+    "tech": {
+      "tier": "dom",
+      "webgpu": false
+    },
+    "sub": "Stimmings Lab"
+  },
   "aquarium": {
     "name": "Aquarium",
     "nl": "Aquarium",
