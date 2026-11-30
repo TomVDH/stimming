@@ -4459,6 +4459,36 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
+  "flarestack": {
+    "name": "Flare stack",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.8 0.16 60)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
   "launch": {
     "name": "Ten seconds",
     "nl": "Hemelvaart",

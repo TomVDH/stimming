@@ -1,0 +1,37 @@
+// The camera: a low point of view near the sea, and the canvas size.
+import { onQuality, pixelRatio } from '../../shared/stim.js';
+import { renderer, stage } from './setup.ts';
+import { camera } from './scene/world.ts';
+
+// The point of view: bearing in degrees, distance, eye height, look-at height, lens.
+// The Dev sheet (?dev) edits these.
+export const CAM = { az: 24, dist: 230, y: 7, ly: 44, fov: 38 };
+export type CamKey = keyof typeof CAM;
+// A narrow stage widens the lens, so the close rig still fits.
+const H_MIN = 40 * Math.PI / 180;
+let sway = 0;
+
+export function aim() {
+  const a = (CAM.az + sway) * Math.PI / 180;
+  camera.position.set(Math.sin(a) * CAM.dist, CAM.y, Math.cos(a) * CAM.dist);
+  camera.lookAt(0, CAM.ly, 0);
+  const tall = 2 * Math.atan(Math.tan(H_MIN / 2) / camera.aspect) * 180 / Math.PI;
+  camera.fov = Math.max(CAM.fov, Math.min(85, tall));
+  camera.updateProjectionMatrix();
+}
+// The ambient drift: a slow swing of two degrees about the bearing.
+let t = 0;
+export function drift(dt: number, pace: number) {
+  t += dt * pace;
+  sway = 2 * Math.sin(t * 0.05);
+  aim();
+}
+export function resize() {
+  const r = stage.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+  renderer.setPixelRatio(pixelRatio(w, h));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  aim();
+}
+onQuality(() => resize());
