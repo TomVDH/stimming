@@ -44,7 +44,10 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
 // The side wall, and the scaffold that turns the corner along it.
 const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET_BAYS = 2;
-const CAM = { x: -17.5, y: 1.7, z: 21.5, lx: -1.2, ly: 5.4, fov: 34 };
+// The opening shot: the whole block, wide, with the far skyline in the top right.
+const CAM = { x: -15, y: 1.7, z: 19.5, lx: 0.7, ly: 7.2, fov: 42 };
+// The camera answers the hand only with ?dev; a player gets the opening shot and the gust.
+const DEV = qs.has('dev');
 // Every live setting; each one has a Dev row.
 const LOOK = {
   rise: 0, up: 38, hold: 30,
@@ -143,10 +146,13 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('grain', 'Grain', 0, 5, 0.05),
     pick('fps', 'Frame rate', [['auto', 'Auto'], ['24', '24'], ['30', '30'], ['max', 'Unlimited']]),
   ],
-  keys: [['drag', 'look'], ['drag tarp', 'gust']],
-  help: [['drag', 'Drag the tarp to send a gust'], ['drag', 'Drag anywhere else: across to turn, down to rise'], ['shift', 'Hold Shift and drag to tilt and slide'], ['keys', 'W S rise and sink; A D turn'], ['click', 'Double click to go back']],
+  keys: DEV ? [['drag', 'look'], ['drag tarp', 'gust']] : [['drag', 'gust']],
+  help: DEV
+    ? [['drag', 'Drag the tarp to send a gust'], ['drag', 'Drag anywhere else: across to turn, down to rise'], ['shift', 'Hold Shift and drag to tilt and slide'], ['keys', 'W S rise and sink; A D turn'], ['click', 'Double click to go back']]
+    : [['drag', 'Drag the tarp to send a gust']],
 } });
-for (const k of ['x', 'y', 'z', 'lx', 'ly', 'fov']) CAM[k] = ui.setting?.(k)?.value ?? CAM[k];
+// Stored camera rows count only in Dev; a player always gets the opening shot.
+if (DEV) for (const k of ['x', 'y', 'z', 'lx', 'ly', 'fov']) CAM[k] = ui.setting?.(k)?.value ?? CAM[k];
 for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 const introDone = playIntro({ ready: pageReady() });
 
@@ -947,6 +953,8 @@ stage.addEventListener('pointerdown', e => {
   // A press on the tarp sends a gust; a press anywhere else moves the view.
   const onTarp = cast(e.clientX, e.clientY, hitA) && Math.abs(hitA.x) < WIDE / 2 + 0.5 && hitA.y > 0.8 && hitA.y < TOP + 0.3;
   const mode = e.shiftKey || e.button === 2 ? 'move' : onTarp ? 'gust' : 'look';
+  // Off the tarp there is nothing to grab, unless the page is in Dev.
+  if (mode !== 'gust' && !DEV) return;
   Object.assign(grab, { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false, sent: 0, mode, px: e.clientX, py: e.clientY });
   // A pointer that is already gone cannot be captured.
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
@@ -986,7 +994,7 @@ function release(e, cancel) {
 stage.addEventListener('pointerup', e => release(e, false));
 stage.addEventListener('contextmenu', e => e.preventDefault());
 // A double click puts the view back.
-stage.addEventListener('dblclick', () => { Object.assign(GOAL, { yaw: 0, pitch: 0, side: 0, lift: 0 }); if (frozen) { easeView(0); wake(); } poke(); });
+stage.addEventListener('dblclick', () => { if (!DEV) return; Object.assign(GOAL, { yaw: 0, pitch: 0, side: 0, lift: 0 }); if (frozen) { easeView(0); wake(); } poke(); });
 stage.addEventListener('pointercancel', e => release(e, true));
 stage.addEventListener('lostpointercapture', e => release(e, true));
 // The arrow keys send a front across the face.
@@ -995,7 +1003,7 @@ const KEYS = { ArrowRight: [-WIDE / 2, 6, 1, 0], ArrowLeft: [WIDE / 2, 6, -1, 0]
 const RAILS = { w: ['lift', 1], s: ['lift', -1], a: ['yaw', -1], d: ['yaw', 1] };
 stage.addEventListener('keydown', e => {
   const rail = RAILS[e.key.toLowerCase()];
-  if (rail && started && !e.metaKey && !e.ctrlKey) {
+  if (rail && DEV && started && !e.metaKey && !e.ctrlKey) {
     e.preventDefault();
     if (rail[0] === 'lift') GOAL.lift = clamp(GOAL.lift + rail[1] * (2 + GOAL.lift * 0.12), 0, LIFT_MAX);
     else GOAL.yaw += rail[1] * 0.07;

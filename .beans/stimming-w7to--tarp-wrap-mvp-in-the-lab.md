@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T08:43:02Z
+updated_at: 2026-11-30T08:51:47Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -171,3 +171,12 @@ NEXT, when Tom picks the scene up again: judge it live on a visible display, on 
 - [x] A new mark on the banner: a ring of nine teeth round a void, with a plumb line (Tom to the far-city session, 2026-11-30: "we want a new logo for the big banner")
 - [x] The banner billows as real geometry, slow and heavy (Tom: "refine the banner more have it sway in the wind -- its massive and heavy")
 - [x] The two right-hand neighbours are out; the left one stays (Tom, 2026-11-30: "drop the buildings right behind the main building up front"; "Right neighbours")
+
+## Opening shot and Dev-only camera (2026-11-30)
+
+Tom: 'a wider camera initial show of the initial building, with a little bit of the skyline in the top right', 'disable all camera controls unless in dev mode'.
+
+- [x] Opening shot: CAM x -15, y 1.7, z 19.5, look 0.7 / 7.2, lens 42.
+- [x] Drag look, Shift drag, W S A D and double click work only with ?dev.
+- [x] Stored camera rows apply only with ?dev.
+- Not judged in motion; a stored Crane rise still rides for a player who has one.
