@@ -2,7 +2,7 @@
 import './input.ts';
 import { initPage, onQuality } from '../../shared/stim.js';
 import { state } from './state.ts';
-import { HOUR_KEYS, cruise, opts, save } from './setup.ts';
+import { HOUR_KEYS, TOY, cruise, opts, save } from './setup.ts';
 import { S } from './ride/ride.ts';
 import { resize } from './view/size.ts';
 import { wake } from './loop.ts';
@@ -15,7 +15,8 @@ const WEATHER = [['clear', 'Dry'], ['drizzle', 'Drizzle'], ['rain', 'Rain'], ['d
 const setWeather = (v: string) => { opts.mode = v; S.setMode(v); driftAt = time0() + driftGap(); wake(); };
 const setTime = (v: string) => { opts.time = v; save('time', v); S.setTime(v); wake(); };
 const ui = initPage({
-  id: 'trainride',
+  // Every page on this engine shows its own name, sheet and icon.
+  id: TOY,
   bar: {
     choice: {
       label: 'Weather', display: 'stepper', value: opts.mode,

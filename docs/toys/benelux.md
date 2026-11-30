@@ -9,6 +9,7 @@ A window seat on the high-speed line south from Schiphol: the polders, the big r
 ## Rules
 
 - The page runs the Train Ride engine (`../trainride/dist/main.js`); this folder holds only the line's data, `ride.json` and the page.
+- The folder name is the toy id: the bar name, the sheet, the sound switch, the settings and the favicon follow it.
 - `trainride/bake/` bakes every map from `bake/config.json`; raw downloads stay in `bake/raw/`, out of git.
 - The window is the one left of travel: southbound, it looks east. The west window needs the ride run north, or engine work (open).
 
