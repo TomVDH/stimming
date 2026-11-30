@@ -87,7 +87,6 @@ export function mountAnnex(id, toy, home) {
       <div class="ax-credit">
         <div class="ax-meta-foot">
         <span><svg class="ax-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span><i>/</i>
-        <span>Made with the help of AI</span><i>/</i>
         <a href="${esc(new URL('credits/', new URL(home, location.href)).href)}">Attributions</a>
         </div>
         <span class="ax-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
