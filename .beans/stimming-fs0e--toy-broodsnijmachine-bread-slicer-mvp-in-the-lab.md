@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T04:02:33Z
+updated_at: 2026-11-30T04:06:02Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -31,5 +31,5 @@ Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, 
 ## Open, for Tom
 
 - [ ] Tom judges the MVP
-- [ ] Lab tile in the menu `index.html` (a menu change; needs Tom`s yes)
+- [x] Lab tile in the menu `index.html` (Tom: yes; `stimming-l6lp`)
 - [ ] Favicon `shared/favicons/broodsnijder.png` (the tool needs Playwright)

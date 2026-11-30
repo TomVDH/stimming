@@ -133,7 +133,7 @@ Not checked: reduced motion live (the pane cannot emulate it; the code paths are
 ## Known issues
 
 - `shared/favicons/broodsnijder.png` is missing, so each load logs one 404. The favicon tool needs Playwright; it waits for Tom.
-- The Lab view lists a toy only from a tile in the menu `index.html`. This toy has none yet; a menu change needs Tom's yes.
+- The Lab tile is a static icon (`stimming-l6lp`); it has no hover motion.
 - The shell blocks phones for every toy (`stimming-k6aj`), so no phone layout is checked.
 - The loaf hop into the cradle can pass through the blade frame.
 - A dragged loaf can pass through the machine.
