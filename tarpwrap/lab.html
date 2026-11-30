@@ -22,8 +22,9 @@
 html, body { margin: 0; height: 100%; background: oklch(0.14 0.02 50); color: oklch(0.85 0.01 80); font: 12px/1.3 ui-monospace, Menlo, monospace; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .bar { position: fixed; left: 12px; top: 12px; display: grid; gap: 6px; }
+.row[hidden] { display: none; }
 .row { display: flex; gap: 4px; align-items: center; }
-.row span { width: 46px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.06em; }
+.row span { width: 56px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.06em; }
 button { font: inherit; color: inherit; background: oklch(0.2 0.01 60 / 0.8); border: 1px solid oklch(0.4 0.01 60); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
 button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15 0.01 60); }
 .note { position: fixed; left: 12px; bottom: 12px; opacity: 0.6; }
@@ -31,7 +32,8 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 </head>
 <body>
 <div class="bar">
-  <div class="row" data-set="model"><span>Model</span><button data-v="crane">Crane</button><button data-v="tower">Tower</button><button data-v="giant" aria-pressed="true">Giant</button></div>
+  <div class="row" data-set="model"><span>Model</span><button data-v="crane">Crane</button><button data-v="tower" aria-pressed="true">Tower</button><button data-v="midrise">Mid-rise</button><button data-v="giant">Giant</button></div>
+  <div class="row" data-set="variant" id="variants"><span>Variant</span></div>
   <div class="row" data-set="light"><span>Light</span><button data-v="night" aria-pressed="true">Night</button><button data-v="studio">Studio</button></div>
   <div class="row" data-set="paint"><span>Paint</span><button data-v="c9c6bb" aria-pressed="true">White</button><button data-v="c79a1e">Yellow</button><button data-v="a3321f">Red</button><button data-v="4d6272">Blue</button><button data-v="3f5a3c">Green</button></div>
   <div class="row" data-set="turn"><span>Turn</span><button data-v="on" aria-pressed="true">On</button><button data-v="off">Off</button></div>
@@ -42,10 +44,10 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 // Tarp wrap bench: one procedural model at a time, on a turntable.
 import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Mesh, CircleGeometry, BoxGeometry, MeshStandardMaterial, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeCrane, makeTower, makeGiant } from './models.js';
+import { makeCrane, makeTower, makeMidrise, makeGiant, TOWERS, MIDRISES } from './models.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { model: 'giant', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
+const state = { model: 'tower', variant: 'slab', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
 const renderer = new WebGLRenderer({ antialias: true });
 renderer.toneMapping = ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
@@ -54,12 +56,13 @@ const camera = new PerspectiveCamera(32, 1, 1, 30000);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.maxDistance = 12000;
-// Each model: its maker, where the camera stands, where it looks.
+// Each model: its maker and its variants.
 const MODELS = {
-  crane: { make: makeCrane, eye: [70, 34, 96], at: [8, 27, 0], fog: [120, 520] },
-  tower: { make: makeTower, eye: [230, 70, 360], at: [0, 88, 0], fog: [300, 1500] },
+  crane: { make: makeCrane },
+  tower: { make: makeTower, variants: TOWERS },
+  midrise: { make: makeMidrise, variants: MIDRISES },
   // The giant stands next to the 151 m tower, for scale.
-  giant: { make: makeGiant, eye: [1500, 300, 2500], at: [60, 560, 0], fog: [2000, 14000], pad: 5, beside: makeTower },
+  giant: { make: makeGiant, beside: makeTower },
 };
 
 const trash = [];
@@ -74,30 +77,49 @@ const person = new Mesh(new BoxGeometry(0.5, 1.8, 0.3), new MeshStandardMaterial
 person.position.set(6, 0.9, 6);
 scene.add(person);
 
-let model = null, beside = null;
+let model = null, beside = null, far = 400;
 function build() {
   if (model) scene.remove(model.group);
   if (beside) scene.remove(beside.group);
   beside = null;
   trash.splice(0).forEach(o => o.dispose());
   const m = MODELS[state.model];
-  model = m.make(keep, { paint: parseInt(state.paint, 16) });
+  const v = m.variants ? m.variants[state.variant] ?? Object.values(m.variants)[0] : {};
+  model = m.make(keep, { ...v, paint: parseInt(state.paint, 16) });
   scene.add(model.group);
   if (m.beside) {
     beside = m.beside(keep, { paint: parseInt(state.paint, 16) });
     beside.group.position.set(430, 0, 120);
     scene.add(beside.group);
   }
-  pad.scale.setScalar(m.pad || 1);
-  camera.position.set(...m.eye);
-  orbit.target.set(...m.at);
+  // The camera stands back by the model's height.
+  const h = model.h, d = h * 2.3 + 40;
+  far = d;
+  pad.scale.setScalar(Math.max(0.4, h / 130));
+  camera.position.set(d * 0.5, h * 0.4, d * 0.86);
+  orbit.target.set(m.beside ? 60 : 0, h * 0.47, 0);
   document.getElementById('note').textContent = `${model.parts} parts · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
+}
+// The Variant row lists the current model's variants.
+function variants() {
+  const row = document.getElementById('variants'), list = MODELS[state.model].variants;
+  row.querySelectorAll('button').forEach(b => b.remove());
+  row.hidden = !list;
+  if (!list) return;
+  state.variant = Object.keys(list)[0];
+  for (const [k, v] of Object.entries(list)) {
+    const b = document.createElement('button');
+    b.dataset.v = k;
+    b.textContent = v.label;
+    b.setAttribute('aria-pressed', String(k === state.variant));
+    row.append(b);
+  }
 }
 function light() {
   const night = state.light === 'night';
   const bg = night ? new Color(0.045, 0.028, 0.018) : new Color(0.32, 0.33, 0.35);
   scene.background = bg;
-  scene.fog = night ? new Fog(bg, ...MODELS[state.model].fog) : null;
+  scene.fog = night ? new Fog(bg, far * 0.8, far * 5) : null;
   // Night: one sodium lamp from low on the left, and a dim lit cloud.
   key.color.set(night ? 0xff9a3c : 0xffffff);
   key.intensity = night ? 2.4 : 2.4;
@@ -113,7 +135,8 @@ for (const row of document.querySelectorAll('.row')) row.addEventListener('click
   state[row.dataset.set] = b.dataset.v;
   for (const o of row.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b));
   if (row.dataset.set === 'paint') { model.steel.color.set(parseInt(state.paint, 16)); beside?.steel.color.set(parseInt(state.paint, 16)); }
-  if (row.dataset.set === 'model') { build(); light(); }
+  if (row.dataset.set === 'model') { variants(); build(); light(); }
+  if (row.dataset.set === 'variant') { build(); light(); }
   if (row.dataset.set === 'light') light();
   kick();
 });
@@ -155,6 +178,7 @@ orbit.addEventListener('change', kick);
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else kick(); });
 for (const k of ['turn', 'swing']) if (still) for (const o of document.querySelectorAll(`[data-set="${k}"] button`)) o.setAttribute('aria-pressed', String(o.dataset.v === 'off'));
+variants();
 build();
 light();
 resize();

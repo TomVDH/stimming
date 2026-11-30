@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T06:29:22Z
+updated_at: 2026-11-30T06:36:12Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -77,3 +77,8 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [ ] Open question to Tom: the yellow glow, fix or keep
 
 - [x] Bug: the bench started one more frame loop on every orbit frame, so frame rate fell while the camera turned (Tom, 2026-11-29: "fps drops when swiveling camera around")
+
+- [x] Tower generator with five variants: slab, stepped, needle, early, glazed (Tom, 2026-11-29: "several procedural variants of the tower -- and mid-rises")
+- [x] Mid-rises: frame, scaffold, steel, lived-in
+- [x] Bench: a Variant row
+- [ ] Tom: verdict on the variants and the mid-rises
