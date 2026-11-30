@@ -19,7 +19,7 @@ const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2
 const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg>';
 const CLOSE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 // Toys that pilot the refined bar: Bar v3 refinements land here first.
-const REFINED = new Set(['pins', 'morpher', 'pop', 'fidget', 'domino', 'galaxy', 'prism', 'kaleido', 'ferro', 'neon', 'magnet', 'soap', 'glass', 'chladni', 'pendulum', 'pool', 'putty', 'scope', 'walker', 'fire', 'rain', 'tvtree', 'balloons', 'bubbles', 'lava', 'eyes', 'sonar', 'trails', 'shadyos', 'chamber', 'ink', 'window', 'windmap', 'vortex', 'dijkstra', 'fireworks', 'frietkot', 'railgun', 'trainride', 'cauldron', 'meshball', 'washer', 'spark', 'oilslick', 'ladder', 'windtunnel', 'schlieren', 'lichtenberg', 'steelwool']);
+const REFINED = new Set(['pins', 'morpher', 'pop', 'fidget', 'domino', 'galaxy', 'prism', 'kaleido', 'ferro', 'neon', 'magnet', 'soap', 'glass', 'chladni', 'pendulum', 'pool', 'putty', 'scope', 'walker', 'fire', 'rain', 'tvtree', 'balloons', 'bubbles', 'lava', 'eyes', 'sonar', 'trails', 'shadyos', 'chamber', 'ink', 'window', 'windmap', 'vortex', 'dijkstra', 'fireworks', 'frietkot', 'railgun', 'trainride', 'cauldron', 'meshball', 'washer', 'spark', 'oilslick', 'ladder', 'windtunnel', 'schlieren', 'lichtenberg', 'steelwool', 'motorway', 'foil', 'kintsugi', 'marble']);
 const DOWN_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 const INFO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.4v4"/><circle class="solid" cx="8" cy="4.8" r="0.7"/></svg>';
 
