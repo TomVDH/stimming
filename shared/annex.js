@@ -32,6 +32,34 @@ const LINES = [
 ];
 // The per-toy attribution list is hidden for now (Tom, 2026-11-30). True shows it again.
 const SHOW_ATTR = false;
+// The label over a toy's song: one of these, picked at random (Tom, 2026-11-30). The first three are his.
+const TUNES = [
+  'Thought this was a fitting song',
+  'Made me think of this',
+  'Somehow connected',
+  'Goes well with this one',
+  'A song for this toy',
+  'Heard this, thought of that',
+  'No reason, it just fits',
+  'The mood, more or less',
+  'Put this on',
+  'Loosely related',
+  'Listen along',
+  'One for the headphones',
+  'It rhymes, somehow',
+  'Same energy',
+  'Filed under: fits',
+  'A small soundtrack',
+  'This one came to mind',
+  'Not sure why, but yes',
+  'The obvious pick',
+  'The less obvious pick',
+  'Sounds about right',
+  'For the ears',
+  'Close enough',
+  'Play this next to it',
+  'Might as well',
+];
 // The three services' marks, as 24 x 24 paths, from Simple Icons 13.21.0 (CC0 1.0). The marks are their owners' trademarks.
 const MARKS = {
   'Spotify': 'M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z',
@@ -105,10 +133,13 @@ export function mountAnnex(id, toy, home) {
     </section>
     <footer class="ax-foot">
       <div class="ax-credit">
+        <div class="ax-foot-left">
+        <a class="ax-word" href="${esc(home)}" aria-label="Stimmings: all toys" hidden></a>
         <div class="ax-meta-foot">
         <span><svg class="ax-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span><i>/</i>
         <a href="${esc(new URL('credits/', new URL(home, location.href)).href)}">Attributions</a><i>/</i>
         <button class="ax-motion" type="button">Reduced motion</button>
+        </div>
         </div>
         <span class="ax-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
           <span class="ax-sig-label" aria-hidden="true">
@@ -176,15 +207,16 @@ export function mountAnnex(id, toy, home) {
         return `<rect x="${n * 4}" y="${(22 - tall) / 2}" width="2" height="${tall}"/>`;
       }).join('');
       const wave = `<svg viewBox="0 0 222 22" width="222" height="22" aria-hidden="true">${bars}</svg>`;
-      box.innerHTML = `<span class="ax-pair-cover" hidden></span>
+      box.innerHTML = `<p class="ax-pair-lab">${TUNES[Math.floor(Math.random() * TUNES.length)]}</p>
+        <div class="ax-pair-row"><span class="ax-pair-cover" hidden></span>
         <div class="ax-pair-body">
-          <p class="ax-pair-line"><i>Audioscape</i><b>${esc(pr.title)}</b><span>${esc(pr.artist)}</span></p>
+          <p class="ax-pair-line"><b>${esc(pr.title)}</b><span>${esc(pr.artist)}</span></p>
           <div class="ax-pair-ctl">
             <button type="button" class="ax-pair-play" aria-pressed="false" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg><span>Play</span></button>
             <span class="ax-bars">${wave}<span class="ax-bars-on">${wave}</span></span>
             <span class="ax-pair-links">${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MARKS[/** @type {keyof typeof MARKS} */ (l)]}"/></svg></a>`).join('')}</span>
           </div>
-        </div>`;
+        </div></div>`;
       // A link opens the service's own app when the visitor has it, and the web page when not.
       // Spotify's app answers `spotify:`; Apple's Music app answers `music://` on Apple machines. YouTube has no desktop app.
       const sp = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/.exec(pr.spotify || '');
@@ -250,6 +282,12 @@ export function mountAnnex(id, toy, home) {
       }).catch(() => {});
     }).catch(() => {});
   };
+
+  // The Stimmings wordmark stands over the foot's left part (Tom, 2026-11-30).
+  // It is the shell's own mark, so the letters, weights and tilts stay true.
+  const shellMark = document.querySelector('.s2-back .mark');
+  const word = /** @type {HTMLElement | null} */ (about.querySelector('.ax-word'));
+  if (shellMark && word) { word.append(shellMark.cloneNode(true)); word.hidden = false; }
 
   // The site's reduced motion toggle (Tom, 2026-11-30).
   motionToggle(/** @type {HTMLButtonElement} */ (about.querySelector('.ax-motion')));
