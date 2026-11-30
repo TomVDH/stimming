@@ -3715,12 +3715,10 @@ function cutToShot() {
   fading = { t: 0, dur: 2.6, swapped: false, then() { phase = 'shot'; endStrange(); toEntry(); stages(0); syncBar(); } };
 }
 // Proceed shows only while the shot waits, or while reduced motion steps the run.
-const proceedBtn = [...document.querySelectorAll('.s2-label')].find(s => s.textContent === 'Proceed')?.closest('button');
 function syncBar() {
   const show = phase === 'shot' || reduced();
-  if (proceedBtn) proceedBtn.style.display = show ? '' : 'none';
   const h = ui.action?.('proceed');
-  if (h) h.disabled = !show;
+  if (h) { h.hidden = !show; h.disabled = !show; }
 }
 // Reduced motion: each Proceed shows the next stop as a still; after the desert, the shot.
 const STOP_ORDER = Object.keys(STOPS);

@@ -98,7 +98,6 @@ const ui = initPage({ id: ID, bar: {
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'n', 'N']), sleepMs: 4000 });
 const snd = makeSound(kit);
-const dayChip = () => [...document.querySelectorAll('.s2-chip')].find(b => b.querySelector('.s2-label')?.textContent === 'Day');
 
 /* ---------- GL ---------- */
 const canvas = document.createElement('canvas');
@@ -158,7 +157,8 @@ function toNow() {
 }
 function setRun(on) {
   sim.run = on;
-  dayChip()?.setAttribute('aria-pressed', String(on));
+  const day = ui.action('day');
+  if (day) day.pressed = on;
 }
 function toggleRun() {
   if (sim.run) { setRun(false); poke(); return; }

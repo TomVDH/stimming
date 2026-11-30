@@ -124,8 +124,8 @@ const ui = initPage({ id: 'domino', bar: {
     ['right-drag', 'Turn the table'], ['space', 'Tip the first tile'], ['← → ↑ ↓', 'Turn the table'],
     ['I', 'Switch the isometric view on and off'], ['C', 'Clear the table'], ['R', 'Stand the tiles up']],
 } });
-const isoB = document.querySelector('.stim-ui [aria-keyshortcuts="I"]');
-isoB.setAttribute('aria-pressed', 'false');
+const isoB = ui.action('iso');
+isoB.pressed = false;
 
 let reduce = reduced();
 onReducedChange(on => { reduce = on; if (reduce) { intro = 0; wake(); } });
@@ -1792,7 +1792,7 @@ function setView(iso, save = true) {
   lensTo = iso ? 1 : 0;
   goal.pitch = iso ? ISO : PITCH0;
   if (iso) goal.yaw = diagonal(goal.yaw);
-  isoB.setAttribute('aria-pressed', String(iso));
+  isoB.pressed = iso;
   if (save) try { localStorage.setItem('stimming.domino.view', iso ? 'iso' : 'free'); } catch (err) { /* storage is optional */ }
   wake();
 }

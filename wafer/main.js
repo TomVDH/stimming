@@ -460,9 +460,8 @@ function say(msg) {
 }
 function tally() {
   const n = found.size;
-  const label = document.querySelector('.s2-chip[aria-keyshortcuts="H"] .s2-label');
-  if (label) label.textContent = n >= doodles.length ? `${n} of ${doodles.length}` : `Hint · ${n} of ${doodles.length}`;
   const h = ui.action('hint');
+  if (h) h.label = n >= doodles.length ? `${n} of ${doodles.length}` : `Hint · ${n} of ${doodles.length}`;
   if (h) h.disabled = n >= doodles.length;
   stage.setAttribute('aria-label', `A wafer strip of microchips hides ${doodles.length} tiny doodles. ${n} found. Drag to pan, scroll or pinch to zoom, click a doodle to mark it.`);
 }

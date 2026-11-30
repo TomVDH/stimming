@@ -103,11 +103,10 @@ const ui = initPage({ id: ID, bar: {
   ],
 } });
 const flickAction = ui.action('flick');
-const sliceChip = document.querySelector('.s2-chip[aria-keyshortcuts="Space"]');
+const sliceAction = ui.action('slice');
 function syncActions() {
   const open = !!st.openTo;
-  const label = sliceChip?.querySelector('.s2-label');
-  if (label) label.textContent = open ? 'Join' : 'Slice';
+  if (sliceAction) sliceAction.label = open ? 'Join' : 'Slice';
   flickAction.disabled = !open;
 }
 syncActions();
