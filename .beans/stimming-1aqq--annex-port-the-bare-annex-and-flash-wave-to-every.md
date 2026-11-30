@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T21:58:09Z
+updated_at: 2026-11-30T21:59:12Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -111,3 +111,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: the ?lorem placeholder articles (shared/annex-lorem.js, bean stimming-wx2h) are handed to this annex work by the Border Run session, on Tom's word. To scrap later: delete the file and its two lines in shared/annex.js.
 
 2026-11-30: Tom's song for Rose window: Tan m'abelis, Ensemble Céladon (his Apple Music link). rosewindow/annex.json added.
+
+2026-11-30: Tom's song for Star Chart: Heat Death, Kodomo (his Apple Music link). It replaces Noveria (Sam Hulick), set earlier by another session.
