@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-11-30T08:44:22Z
+updated_at: 2026-11-30T08:46:09Z
 ---
 
 Get the Annex ready in the toy desk's Annex tab (accesslab/panels/annex.js). Start from Tom's pick, H Flash cut.
@@ -57,3 +57,5 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 2026-11-30: Tom picks the title Intro, again. The part index under the title (a link row between two hairlines) is removed: Tom, "trite". Next: five layouts of the annex page itself.
 
 2026-11-30: a Page pick on the lab bar (the layout of the parts under the title). Page 1 · Reel is built: one part per screen, a frame number, a very large heading. Checked at rest on Pop field; the heading's landing beat is not checked. The lab's default title is now Intro, again. Four more pages follow, one per verdict: Plate, Broadside, Margin, Log.
+
+2026-11-30: Tom keeps page 1 · Reel. Page 2 · Plate is built: the four facts as large slab caps values under the title, and each part as a small label with its matter on the same four-column grid. Checked at rest on Pop field with the title Intro, again; not checked narrow or on another toy.

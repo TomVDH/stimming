@@ -449,11 +449,30 @@ body.ax-full:has(.ax-vp[data-dir="e"]) .ax-ctl { top: 46px; }
   50% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.1em #fff; transform: none; }
 }
 
+/* Page p · Plate: the toy's instrument plate; labels and short values lead. */
+.ax-vp[data-pg="p"] .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "names" "facts"; gap: 0; }
+.ax-vp[data-pg="p"][data-dir="g"]:not(.rm) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "names" "facts" "lead"; gap: 28px; }
+.ax-vp[data-pg="p"] .ax-title .ax-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 28px; margin-top: clamp(32px, 5cqw, 56px); }
+.ax-vp[data-pg="p"] .ax-title .ax-facts > div { display: block; }
+.ax-vp[data-pg="p"] .ax-title .ax-facts :is(dt, dd) { padding: 0; border: 0; }
+.ax-vp[data-pg="p"] .ax-title .ax-facts dd { margin-top: 6px; font: 800 clamp(18px, 2.4cqw, 28px)/1.1 var(--slab); letter-spacing: 0.02em; text-transform: uppercase; }
+.ax-vp[data-pg="p"] .ax-title .ax-facts dd a { color: inherit; }
+.ax-vp[data-pg="p"] .ax-facts--credits { display: none; }
+.ax-vp[data-pg="p"] .ax-sec > :last-child { grid-column: 2 / -1; }
+.ax-vp[data-pg="p"] .ax-sec { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 28px; padding-top: clamp(28px, 4cqw, 44px); }
+.ax-vp[data-pg="p"] .ax-sec h2 { font: 500 11px/20px var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.ax-vp[data-pg="p"] .ax-sec h2 + p { display: none; }
+.ax-vp[data-pg="p"] .ax-prose p { font-size: 14px; line-height: 1.6; max-width: 62ch; }
+.ax-vp[data-pg="p"] .ax-log p { font-size: 14px; }
+
 @container ax (max-width: 899px) {
   .ax-title, .ax-vp[data-dir="g"]:not(.rm) .ax-title { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "names" "facts"; align-items: start; }
   .ax-sec { grid-template-columns: minmax(0, 1fr); }
   .ax-try { grid-template-columns: minmax(0, 1fr); }
   .ax-nav { display: none !important; }
+  .ax-vp[data-pg="p"] .ax-title .ax-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ax-vp[data-pg="p"] .ax-sec { grid-template-columns: minmax(0, 1fr); }
+  .ax-vp[data-pg="p"] .ax-sec > :last-child { grid-column: auto; }
 }
 `;
 
@@ -542,6 +561,7 @@ function writeJudge(/** @type {boolean | null} */ ok, /** @type {string | undefi
 const PAGES = /** @type {[string, string][]} */ ([
   ['r', '0 · Rail'],
   ['f', '1 · Reel'],
+  ['p', '2 · Plate'],
 ]);
 
 function ctlHTML() {
