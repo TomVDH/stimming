@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-30T08:16:46Z
+updated_at: 2026-11-30T08:19:48Z
 parent: stimming-oh7b
 ---
 
@@ -100,4 +100,4 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 - [x] Bench: the stage 5 look Tom approved by screenshot is the default: throttle 1, length 3.8 m, nozzle radius 0.8, spread 0, feather 0.45, diamonds 5, turbulence 0.5, flow speed 3, soot amount 2.45, lifetime 1.5, high, sky (Tom, 2026-11-30: "THE SCREENSHOT ABOVE IS WHAT WE DO WANT"). A clear-flame rework was tried and dropped (Tom: "nope doesnt really work").
 
 - [x] Toy: the bench's Exhaust and Soot rows on the Dev panel; the rows of the 2D heat plane removed (Tom, 2026-11-30: "can we get the controls from the lab for the jet too")
-- [ ] Craft model: spruce up (Tom, 2026-11-30: "can we also spruce up the jet model")
+- [x] Craft model: detail on the drawn craft, first pass: two-tone paint with panel lines and wear, intake trunks, canopy sill and bow, dorsal spine, engine fairings and tail cones, pitot, gear with oleos, braces, hubs and doors, a landing light, wingtip rails and stores, wing tanks, nozzle rings, fan duct, formation strips, tail light (Tom, 2026-11-30: "spruce up the jet model", "Detail the drawn one"). Tom's verdict is open.

@@ -275,9 +275,25 @@ export const NOZ_R = 0.4;
 
 export function buildCraft() {
   const grp = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color: 0x4a5058, roughness: 0.48, metalness: 0.3 });
+  // Paint: a darker top, a paler belly, a dark radome, panel lines and wear.
+  const paint = new THREE.MeshStandardNodeMaterial({ roughness: 0.48, metalness: 0.3 });
+  const wear = mx_noise_float(positionLocal.mul(1.7)).mul(0.5).add(mx_noise_float(vec3(positionLocal.x.mul(0.4), positionLocal.y.mul(6.0), positionLocal.z.mul(6.0))).mul(0.5));
+  paint.colorNode = Fn(() => {
+    const q = positionLocal;
+    const base = mix(vec3(0.115, 0.125, 0.14), vec3(0.062, 0.07, 0.082), smoothstep(-0.25, 0.15, q.y));
+    const radome = mix(base, vec3(0.03, 0.033, 0.038), smoothstep(5.85, 5.95, q.x));
+    // Panel lines show only where the lens resolves them.
+    const u = vec2(q.x.div(1.1), q.z.div(0.9));
+    const d = min(abs(fract(u.x).sub(0.5)), abs(fract(u.y).sub(0.5)));
+    const w = max(fwidth(u.x), fwidth(u.y));
+    const line = float(1.0).sub(smoothstep(w.mul(0.6), w.mul(1.6), float(0.5).sub(d))).mul(float(1.0).sub(smoothstep(0.004, 0.02, w)));
+    return radome.mul(wear.mul(0.16).add(1.0)).mul(float(1.0).sub(line.mul(0.35)));
+  })();
+  paint.roughnessNode = wear.mul(0.14).add(0.46);
   const dark = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.7, metalness: 0.2 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x0a0d12, roughness: 0.06, metalness: 0.9 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.32, metalness: 0.85 });
+  const store = new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.5, metalness: 0.2 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1a2634, roughness: 0.08, metalness: 0.7 });
   const body = loft([
     [7.2, 0.01, 0.01, 0.01, 0.02],
     [6.4, 0.24, 0.22, 0.2, 0.04],
@@ -319,9 +335,12 @@ export function buildCraft() {
   }
   // Intakes: dark mouths beside the canopy.
   for (const side of [1, -1]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.75, 0.5), dark);
-    m.position.set(2.45, 0.02, side * 1.22);
-    m.rotation.y = side * -0.32;
+    // A trunk runs back from each mouth along the body side.
+    const trunk = loft([[2.75, 0.24, 0.36, 0.36, 0], [2.2, 0.3, 0.4, 0.4, 0], [0.6, 0.34, 0.38, 0.38, -0.02], [-0.8, 0.2, 0.2, 0.2, -0.04], [-1.4, 0.01, 0.01, 0.01, -0.04]], 18, 3.2);
+    trunk.translate(0, 0, side * 1.42);
+    grp.add(new THREE.Mesh(trunk, paint));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.6, 0.4), dark);
+    m.position.set(2.74, 0.0, side * 1.42);
     grp.add(m);
   }
   // The swivel nozzles: short ducts bent straight down.
@@ -351,18 +370,44 @@ export function buildCraft() {
     grp.add(g);
   }
   // Gear: a nose leg and two mains, plain and dark.
-  const leg = new THREE.CylinderGeometry(0.07, 0.07, 1.4, 10);
-  const wheel = new THREE.CylinderGeometry(0.24, 0.24, 0.18, 18);
+  const leg = new THREE.CylinderGeometry(0.09, 0.09, 1.4, 12);
+  const oleo = new THREE.CylinderGeometry(0.05, 0.05, 0.5, 10);
+  const wheel = new THREE.CylinderGeometry(0.27, 0.27, 0.2, 20);
   wheel.rotateX(Math.PI / 2);
+  const hub = new THREE.CylinderGeometry(0.11, 0.11, 0.22, 12);
+  hub.rotateX(Math.PI / 2);
+  const gearDoor = new THREE.BoxGeometry(0.95, 0.55, 0.03);
   for (const [x, z, h] of [[4.3, 0, 1.25], [-1.5, 1.35, 1.35], [-1.5, -1.35, 1.35]]) {
     const l = new THREE.Mesh(leg, dark);
-    l.scale.y = h / 1.4;
-    l.position.set(x, -0.5 - h / 2, z);
+    l.scale.y = (h - 0.4) / 1.4;
+    l.position.set(x, -0.5 - (h - 0.4) / 2, z);
     grp.add(l);
+    // The bright oleo strut runs from the leg to the axle.
+    const o = new THREE.Mesh(oleo, steel);
+    o.position.set(x, -0.5 - h + 0.25, z);
+    grp.add(o);
+    // A drag brace leans back from the leg to the body.
+    const b = new THREE.Mesh(oleo, dark);
+    b.scale.y = 1.5;
+    b.position.set(x - 0.28, -0.82, z);
+    b.rotation.z = -0.75;
+    grp.add(b);
     const w = new THREE.Mesh(wheel, dark);
     w.position.set(x, -0.5 - h, z);
     grp.add(w);
+    const hb = new THREE.Mesh(hub, steel);
+    hb.position.copy(w.position);
+    grp.add(hb);
+    // An open door hangs beside each leg.
+    const gd = new THREE.Mesh(gearDoor, paint);
+    gd.position.set(x + 0.1, -0.78, z + (z < 0 ? -0.22 : 0.22));
+    gd.rotation.x = z === 0 ? 0 : (z < 0 ? 0.25 : -0.25);
+    grp.add(gd);
   }
+  // The landing light on the nose leg.
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.92, 0.78).multiplyScalar(5.0), fog: false }));
+  lamp.position.set(4.42, -1.05, 0);
+  grp.add(lamp);
   // Wingtip lights: red to port, green to starboard.
   const dot3 = new THREE.SphereGeometry(0.06, 8, 6);
   for (const [z, col] of [[-5.72, 0xff2a1a], [5.72, 0x2aff6a]]) {
@@ -375,6 +420,78 @@ export function buildCraft() {
   door.position.set(0.3, 1.05, 0);
   door.rotation.z = -1.05;
   grp.add(door);
+  // The canopy sill and one bow frame.
+  const sill = loft([[5.05, 0.01, 0.01, 0.01, 0.42], [4.3, 0.4, 0.07, 0.05, 0.46], [3.2, 0.57, 0.08, 0.05, 0.48], [2.0, 0.55, 0.08, 0.05, 0.48], [1.0, 0.34, 0.07, 0.05, 0.48], [0.5, 0.01, 0.01, 0.01, 0.5]], 20, 2.2);
+  grp.add(new THREE.Mesh(sill, paint));
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.51, 0.03, 6, 20, Math.PI), paint);
+  bow.rotation.y = Math.PI / 2;
+  bow.position.set(3.75, 0.5, 0);
+  grp.add(bow);
+  // A dorsal spine from the fan door to the tail.
+  grp.add(new THREE.Mesh(loft([[0.2, 0.01, 0.01, 0.01, 0.6], [-0.6, 0.36, 0.22, 0.05, 0.58], [-3.0, 0.32, 0.2, 0.05, 0.5], [-6.0, 0.14, 0.08, 0.03, 0.38], [-6.6, 0.01, 0.01, 0.01, 0.36]], 16, 2.4), paint));
+  // Two engine fairings end in dark cones at the tail.
+  for (const side of [1, -1]) {
+    const fair = loft([[-4.4, 0.01, 0.01, 0.01, 0.02], [-5.3, 0.5, 0.42, 0.42, 0.02], [-6.9, 0.47, 0.4, 0.4, 0.03], [-7.35, 0.38, 0.32, 0.32, 0.04]], 20, 2.2);
+    fair.translate(0, 0, side * 0.8);
+    grp.add(new THREE.Mesh(fair, paint));
+    const cone = loft([[-7.33, 0.36, 0.3, 0.3, 0.04], [-7.7, 0.2, 0.17, 0.17, 0.04], [-7.72, 0.01, 0.01, 0.01, 0.04]], 20, 2.0);
+    cone.translate(0, 0, side * 0.8);
+    grp.add(new THREE.Mesh(cone, steel));
+  }
+  // The pitot probe on the nose.
+  const pitot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.9, 6), steel);
+  pitot.rotation.z = -Math.PI / 2;
+  pitot.position.set(7.6, 0.02, 0);
+  grp.add(pitot);
+  // Wingtip rails with a pale store each, and a tank under each wing.
+  const rail = new THREE.BoxGeometry(2.3, 0.07, 0.08);
+  const dart = new THREE.CapsuleGeometry(0.065, 2.3, 4, 10);
+  dart.rotateZ(Math.PI / 2);
+  const tank = new THREE.CapsuleGeometry(0.24, 2.6, 6, 16);
+  tank.rotateZ(Math.PI / 2);
+  const pylon = new THREE.BoxGeometry(1.3, 0.3, 0.07);
+  for (const side of [1, -1]) {
+    const r = new THREE.Mesh(rail, dark);
+    r.position.set(-3.9, -0.02, side * 5.76);
+    grp.add(r);
+    const d = new THREE.Mesh(dart, store);
+    d.position.set(-3.75, -0.02, side * 5.9);
+    grp.add(d);
+    const py = new THREE.Mesh(pylon, paint);
+    py.position.set(-2.5, -0.27, side * 3.3);
+    grp.add(py);
+    const t = new THREE.Mesh(tank, paint);
+    t.position.set(-2.4, -0.62, side * 3.3);
+    grp.add(t);
+  }
+  // Steel rings round each swivel nozzle.
+  const ring = new THREE.TorusGeometry(NOZ_R * 1.24, 0.035, 6, 28);
+  ring.rotateX(Math.PI / 2);
+  for (const n of NOZ) {
+    for (const dy of [0.42, 0.72, 1.02]) {
+      const r = new THREE.Mesh(ring, steel);
+      r.position.set(n.x, n.y + dy, n.z);
+      grp.add(r);
+    }
+  }
+  // The lift fan's duct under the body.
+  const fanDuct = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.24, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.7, metalness: 0.2, side: THREE.DoubleSide }));
+  fanDuct.position.set(FAN.x, FAN.y + 0.16, FAN.z);
+  grp.add(fanDuct);
+  // Formation strips on the nose and the fins; a white light on the tail.
+  const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.95, 0.45).multiplyScalar(0.9), fog: false });
+  for (const side of [1, -1]) {
+    const a = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.05, 0.02), strip);
+    a.position.set(4.3, 0.12, side * 0.74);
+    grp.add(a);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.12), strip);
+    b.position.set(-6.0, 1.66, side * 1.51);
+    b.rotation.x = side * 0.36;
+    grp.add(b);
+  }
+  const tail = new THREE.Mesh(dot3, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.98, 0.94).multiplyScalar(2.0), fog: false }));
+  tail.position.set(-7.75, 0.2, 0);
+  grp.add(tail);
   return { grp, uGlow };
 }
 
