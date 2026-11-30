@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T01:58:11Z
-updated_at: 2026-11-30T06:02:32Z
+updated_at: 2026-11-30T06:08:53Z
 ---
 
 Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (Tom approved 2026-11-29): it no longer loads on Windows, and Tom wants it scalable, modular and on every platform.
@@ -51,3 +51,5 @@ Fresh review: two Important fixed (the solver compiles before the first frame; a
 
 - [x] Toss: + Ingredients lobs from below the screen with a whoosh and a landing shadow; hold for more (Tom, 2026-11-29)
 - [x] Tip: Throw out tips the pot and pours the soup onto the fire (Tom, 2026-11-29)
+
+- [x] The ladle rests on the rim: grab it to stir; a click throws; the + Ingredients button is gone, T stays (Tom, 2026-11-29)

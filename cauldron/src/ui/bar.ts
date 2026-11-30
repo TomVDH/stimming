@@ -6,7 +6,7 @@ import { PICKS, pickIcon } from './picks.ts';
 
 export const HEAT0 = 0.5;
 
-export function createBar(h: { down(): void; up(): void; clear(): void; reset(): void; pick(v: string): void; heat(v: number): void }) {
+export function createBar(h: { clear(): void; reset(): void; pick(v: string): void; heat(v: number): void }) {
   const stage = document.getElementById('stage');
   return initPage({ id: 'cauldron', bar: {
     // The list opens the shared Bar v3 ribbon tray, one group at a time.
@@ -27,18 +27,16 @@ export function createBar(h: { down(): void; up(): void; clear(): void; reset():
       onPick: v => { h.pick(v); stage?.focus?.({ preventScroll: true }); },
     },
     actions: [
-      // Tom's labels (2026-11-17): Ingredients for T, Throw out for C.
-      // Press to toss one; hold to toss a handful (Tom, 2026-11-29).
-      { verb: 'add', noun: 'Ingredients', key: 'T', hold: true, onDown: () => h.down(), onUp: () => h.up() },
+      // The ladle and a tap on the soup replace + Ingredients (Tom, 2026-11-29); T still throws.
       { verb: 'clear', label: 'Throw out', key: 'C', onPress: () => h.clear() },
     ],
     slider: { label: 'Heat', min: 0, max: 1, step: 0.01, value: HEAT0, onInput: v => h.heat(v) },
     settings: [{ type: 'toggle', id: 'simmer', label: 'Simmer sound', value: true, persist: true }],
     reset: () => h.reset(),
     quality: true,
-    keys: [['drag', 'stir the soup'], ['drag an ingredient', 'move it'], ['click', 'add an ingredient'], ['← →', 'stir the soup']],
+    keys: [['click', 'add an ingredient'], ['drag the ladle', 'stir the soup'], ['drag an ingredient', 'move it'], ['← →', 'stir the soup']],
     // Bar v3 lists every input in How to play: one instruction per row.
-    help: [['click', 'Add an ingredient'], ['click', 'Push an ingredient down'], ['drag', 'Stir the soup'], ['drag', 'Move an ingredient'],
+    help: [['click', 'Add an ingredient'], ['click', 'Push an ingredient down'], ['drag', 'Stir with the ladle'], ['drag', 'Move an ingredient'],
       ['drag', 'Pour the liquid'], ['← →', 'Stir the soup'], ['T', 'Add an ingredient; hold for more'], ['C', 'Throw out the soup']],
   } });
 }

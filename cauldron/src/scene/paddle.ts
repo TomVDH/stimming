@@ -39,7 +39,7 @@ export function createPaddle() {
   const group = new Group();
   group.add(new Mesh(blade, wood), new Mesh(shaft, wood));
   group.visible = false;
-  const m = new Matrix4(), A = new Vector3(), U = new Vector3(), S = new Vector3(), F = new Vector3(), H = new Vector3();
+  const m = new Matrix4(), A = new Vector3(), U = new Vector3(), S = new Vector3(), F = new Vector3(), H = new Vector3(), P = new Vector3();
 
   return {
     group,
@@ -70,6 +70,17 @@ export function createPaddle() {
       m.makeBasis(S, U, F).setPosition(A);
       group.matrixAutoUpdate = false;
       group.matrix.copy(m);
+    },
+    // How far a screen point lies from the ladle, in CSS pixels; Infinity while it is away.
+    // project: a world point to CSS pixels.
+    hit(px: number, py: number, project: (v: Vector3) => [number, number]): number {
+      if (!group.visible) return Infinity;
+      let best = Infinity;
+      for (let t = 0; t <= 1.6; t += 0.08) {
+        const [sx, sy] = project(P.copy(A).addScaledVector(U, t + 0.05));
+        best = Math.min(best, Math.hypot(sx - px, sy - py));
+      }
+      return best;
     },
   };
 }

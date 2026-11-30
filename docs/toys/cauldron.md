@@ -28,9 +28,9 @@ Bar: v3, the Signal bar, over Bar v2 (`signal: true` in `cauldron/index.html`). 
 | Slot | Holds |
 |---|---|
 | Choice | `Ingredients` tray: Any, Solids, Witchy, Odd and Liquids in a scrollable ribbon |
-| Actions | `+ Ingredients` (T): a press tosses the pick from below the screen on a high arc with a whoosh, a shadow growing where it lands; held, one more every 0.25 s (Tom, 2026-11-29). `Throw out` (C): the pot tips about 29 degrees toward the viewer on its front feet, the soup stays level and pours over the front lip onto the coals (hiss, steam, the flames dip), the things slide out, the pot rocks back with a clank and fresh broth fills (Tom, 2026-11-29). Reduced motion keeps the quiet drain |
+| Actions | `Throw out` (C): the pot tips about 29 degrees toward the viewer on its front feet, the soup stays level and pours over the front lip onto the coals (hiss, steam, the flames dip), the things slide out, the pot rocks back with a clank and fresh broth fills (Tom, 2026-11-29). Reduced motion keeps the quiet drain |
 | Slider | `Heat`, 0 to 1, default 0.5: flame height, heat, bubbles, steam, the simmer's sound |
-| How to play | Click: add an ingredient, push an ingredient down. Drag: stir the soup, move an ingredient, pour the liquid. ← →: stir the soup. T: add an ingredient; hold for more. C: throw out the soup |
+| How to play | Click: add an ingredient, push an ingredient down. Drag: stir with the ladle, move an ingredient, pour the liquid. ← →: stir the soup. T: add an ingredient; hold for more. C: throw out the soup |
 | Settings | Simmer sound (toggle); Quality; Reset in the footer |
 | Dev (`?dev`) | Look: Exposure, Bloom, Blur. Camera: Height, Turn (near 0 is a side view). Fire: X, Z, Height, Size, Power, Spread. The camera and fire rows keep no value |
 <!-- /gen:bar -->
@@ -38,8 +38,8 @@ Bar: v3, the Signal bar, over Bar v2 (`signal: true` in `cauldron/index.html`). 
 | Gesture | Does |
 |---|---|
 | Click or tap | Adds the tray's pick at that point: a thing is thrown, a liquid pours for 1.2 s |
-| Drag | Stirs with the spoon; the spoon pulls the soup toward its own speed (`:1426`) |
-| Keys | T throws, C clears; hold ← or → to stir round the pot (`:1839`) |
+| Drag the ladle | The ladle rests on the back rim, always in view (Tom, 2026-11-29). A press on it grabs it; a drag stirs, the blade pulling the soup toward its own speed. Let go and it slides back to the rim. A drag on open soup pours a liquid pick and does nothing else |
+| Keys | T tosses the pick from below the screen on a high arc with a whoosh, a shadow growing where it lands; held, one more every 0.25 s. C throws out; hold ← or → to stir round the pot. The + Ingredients button is gone (Tom, 2026-11-29) |
 | Hover | The eye swings a little round the pot (none under reduced motion) |
 | Wheel, pinch, tilt | None |
 

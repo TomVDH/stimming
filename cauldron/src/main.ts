@@ -49,7 +49,7 @@ else await runToy();
 async function runToy() {
 // The bar's handlers bind once the scene stands.
 const H = { down() {}, up() {}, clear() {}, reset() {}, onHeat(_v: number) {}, pick: 'mix', heat: HEAT0 };
-const ui = createBar({ down: () => H.down(), up: () => H.up(), clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; H.onHeat(v); } });
+const ui = createBar({ clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; H.onHeat(v); } });
 
 try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement);
@@ -190,6 +190,10 @@ try {
     drop: (x, y, z, vx, vy, vz, r) => fx.drop(x, y, z, vx, vy, vz, r),
     clink: (f, x) => sound?.clinkSound(f, x),
     wake,
+    ladle: (cx, cy) => {
+      const r = view.renderer.domElement.getBoundingClientRect();
+      return paddle.hit(cx, cy, v => { const q = ray.copy(v).project(view.camera); return [r.left + (q.x * 0.5 + 0.5) * r.width, r.top + (0.5 - q.y * 0.5) * r.height]; });
+    },
   });
   // The opening pot: a carrot and an onion that have sat a while, with a first wash of their colour.
   const starter = () => {
@@ -205,13 +209,21 @@ try {
     if (out()) return;
     input?.lift();
     if (reduced()) { drain.start(); fluid.spinUp(2.2); sound?.drainSound(); return; }
-    tipMin = 0; tip.start(); sound?.tipSound();
+    tipMin = 0; tip.start(); input?.away(true); sound?.tipSound();
   };
   // Ingredients: a press tosses one; held, one more every quarter second.
   const toss = () => { const [x, z] = bodies.freeSpot(); throwAt(x, z, true); };
   let tossTimer = 0;
   H.down = () => { toss(); clearInterval(tossTimer); if (!LIQ[H.pick]) tossTimer = setInterval(toss, 250) as unknown as number; };
   H.up = () => { clearInterval(tossTimer); tossTimer = 0; };
+  // T throws the pick in; held, one more every quarter second.
+  addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 't' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+    H.down();
+  });
+  addEventListener('keyup', e => { if (e.key.toLowerCase() === 't') H.up(); });
+  addEventListener('blur', () => H.up());
   H.clear = throwOut;
   // Reset: the opening pot, fresh broth, the heat at its start, Any picked, the odd things undone.
   H.reset = () => {
@@ -286,6 +298,8 @@ try {
       if (ts.clank) { sound?.clankSound(); imps.push([0, 0.6, 0.3, -0.01]); }
     } else level = dr.level;
     douse = Math.max(douse - dt * 0.5, ts.pour);
+    // The ladle comes back to the rim once the pot stands again.
+    if (!ts.active && input!.spoon.away) input!.away(false);
     if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); pours.clear(); boil.clear(); bodies.list.length = 0; sound?.fillSound(); }
     // Things sink and fade while the soup runs out.
     if (d.down > 0) for (const b of bodies.list) if (!b.fly) { b.sink += dt * 0.12 * d.down; b.gone = Math.max(b.gone, Math.min(1, Math.max(0, (d.down - 0.5) * 2)) * 0.99 + 1e-3); }
