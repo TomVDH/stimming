@@ -3490,6 +3490,36 @@
     "legacy": false,
     "sub": "Stimming Lab"
   },
+  "koterij": {
+    "name": "Koterij",
+    "nl": "Koterij",
+    "ipa": "koːtəˈrɛi",
+    "tag": null,
+    "tagNl": null,
+    "number": null,
+    "series": "belgian",
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.7 0.12 45)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "canvas2d",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": "Stimming Lab"
+  },
   "lanterns": {
     "name": "Lantern lake",
     "nl": "Lantaarnmeer",
