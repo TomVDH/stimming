@@ -1,6 +1,6 @@
 // @ts-check
 // The project config: the one file another project replaces. TEMPLATE.md says how.
-// Stimming: the items are toys from toys.json, plus toy folders toys.json lacks yet.
+// Stimmings: the items are toys from toys.json, plus toy folders toys.json lacks yet.
 import { inkOf, flagsHTML, techHTML, glyph, REC } from './access-data.js';
 
 /**
@@ -15,7 +15,7 @@ import { inkOf, flagsHTML, techHTML, glyph, REC } from './access-data.js';
  */
 
 export default {
-  project: 'Stimming',
+  project: 'Stimmings',
   title: 'Toy desk',
   // Keys for the desk's own state: the tab and the filter.
   storage: 'stimming.desk.',

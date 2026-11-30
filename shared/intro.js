@@ -1,4 +1,4 @@
-// Stimming intro: emblem in a flash box, the name unfurls, hold until ready, clear.
+// Stimmings intro: emblem in a flash box, the name unfurls, hold until ready, clear.
 // It is also the preloader: a toy that loads for longer gets a load line at the foot of the flash box.
 // Toy pages import it as '../shared/intro.js'. Its one import is access.js, beside it.
 import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph } from './access.js';

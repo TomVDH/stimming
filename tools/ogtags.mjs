@@ -34,18 +34,18 @@ for (const id of ids) {
   // Previews cache by URL; a hash of the card gives a new card a new URL.
   const v = createHash('sha1').update(readFileSync(card)).digest('hex').slice(0, 8);
   // The motto describes the toy; a toy with none gets a plain line.
-  const desc = t.tag || `${t.name}, a desk toy from Stimming.`;
+  const desc = t.tag || `${t.name}, a desk toy from Stimmings.`;
   const url = SITE + page.replace(/index\.html$/, '');
   const block = [OPEN,
     '<meta property="og:type" content="website">',
-    '<meta property="og:site_name" content="Stimming">',
+    '<meta property="og:site_name" content="Stimmings">',
     `<meta property="og:title" content="${esc(t.name)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
     `<meta property="og:url" content="${url}">`,
     `<meta property="og:image" content="${SITE}shared/cards/${id}.jpg?v=${v}">`,
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    `<meta property="og:image:alt" content="${esc(`${t.name}: the Stimming share card`)}">`,
+    `<meta property="og:image:alt" content="${esc(`${t.name}: the Stimmings share card`)}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     CLOSE].join('\n');
   let html = readFileSync(file, 'utf8');

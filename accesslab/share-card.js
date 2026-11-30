@@ -70,7 +70,7 @@ async function wordmark() {
   wmHTML ||= fetch(`${ROOT}index.html`).then(r => r.text()).then(t => {
     const src = new DOMParser().parseFromString(t, 'text/html').querySelector('#title > [aria-hidden]');
     const d = document.createElement('div');
-    d.innerHTML = src?.outerHTML ?? 'Stimming';
+    d.innerHTML = src?.outerHTML ?? 'Stimmings';
     d.querySelectorAll('.l').forEach((l, i) => { /** @type {HTMLElement} */ (l).style.transform = `translateY(${REST[i][1]}px) rotate(${REST[i][0]}deg)`; });
     return d.innerHTML;
   });
@@ -254,7 +254,7 @@ function paintFooterCloud(canvas) {
 }
 
 /**
- * Draws the main site SEO share card (1200 x 630): Stimming wordmark, shareholder-value tagline, and the OKLab footer gradient.
+ * Draws the main site SEO share card (1200 x 630): Stimmings wordmark, shareholder-value tagline, and the OKLab footer gradient.
  * @param {HTMLElement} host
  * @returns {Promise<HTMLElement>}
  */

@@ -74,7 +74,7 @@ const ui = initPage({ id: 'tornado', bar: {
     // Keep each group's rows together: a heading shows at each change.
     { type: 'slider', group: 'Image', id: 'expo', label: 'Exposure', min: 0.4, max: 2, step: 0.01, value: 1, persist: true, onInput: v => act.expo(v) },
     { type: 'choice', group: 'Image', id: 'preset', label: 'Look', value: 'stimming', persist: true, options: [
-      { value: 'stimming', label: 'Stimming' },
+      { value: 'stimming', label: 'Stimmings' },
       { value: 'photoreal', label: 'Photoreal' },
     ], onPick: v => act.preset(v) },
     { type: 'choice', group: 'Image', id: 'tone', label: 'Tone map', value: 'aces', persist: true, options: [
@@ -1564,7 +1564,7 @@ Object.assign(S, { clouds: 0, stars: 0, haze: 0.4, bloom: 0.18, thr: 1.4, orbs: 
 S.frame = false;
 
 /* ---------- the Look preset ---------- */
-// Stimming is the tuned shot. Photoreal reads as a camera on the plain:
+// Stimmings is the tuned shot. Photoreal reads as a camera on the plain:
 // a harder sun over a dimmer sky, a daylight white balance, a camera's saturation,
 // more contrast, a faint wide lens glare, a natural lens falloff and fine grain.
 const LOOKS = {

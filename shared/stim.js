@@ -1,4 +1,4 @@
-// Stimming shared page module.
+// Stimmings shared page module.
 // Toys import it as '../shared/stim.js'.
 // Colour comes from culori; Tone.js loads only when a toy asks for it.
 // Full URLs match the shared importmap, so each library loads once.
@@ -56,7 +56,7 @@ const MARK = [
 const SOUND_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h2.6l3.9-3.2v10.4L5.6 12H3z"/><path class="on" d="M12.8 8.1a3 3 0 0 1 0 3.8M15.1 6.1a6 6 0 0 1 0 7.8"/><path class="off" d="M13.2 8l4 4M17.2 8l-4 4"/></svg>';
 function headerHTML(home) {
   const letters = MARK.map(([ch, c, w, r, y], i) => `<span style="--i: ${i}; --c: oklch(${c}); --w: ${w}; --r: ${r}deg; --y: ${y}em">${ch}</span>`).join('');
-  return `<a class="brand" href="${home}" aria-label="Back to Stimming">`
+  return `<a class="brand" href="${home}" aria-label="Back to Stimmings">`
     + '<svg class="back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>'
     + `<span class="mark" aria-hidden="true">${letters}</span></a>`
     + `<div class="tools"><button class="snd" id="snd" type="button" aria-label="Sound" aria-pressed="true">${SOUND_SVG}</button></div>`;
@@ -693,8 +693,8 @@ function phoneBlock(home) {
   el.setAttribute('aria-labelledby', 'stim-phone-h');
   el.innerHTML = '<div class="stim-phone-card">'
     + '<h2 id="stim-phone-h">Not on phones yet</h2>'
-    + '<p>Mobile optimizations are under way. They are expected for Stimming 1.3.</p>'
-    + `<a href="${home}">‹ Back to Stimming</a></div>`;
+    + '<p>Mobile optimizations are under way. They are expected for Stimmings 1.3.</p>'
+    + `<a href="${home}">‹ Back to Stimmings</a></div>`;
   document.body.append(el);
   // The toy stays behind the block and takes no input.
   for (const kid of document.body.children) if (kid !== el) /** @type {HTMLElement} */ (kid).inert = true;
@@ -783,7 +783,7 @@ export function buildBar(stage, spec = {}, { id, home = '../index.html', keyDela
   const letters = MARK.map(([ch, c, w, r, y], i) => `<span style="--i: ${i}; --c: oklch(${c}); --w: ${w}; --r: ${r}deg; --y: ${y}em">${ch}</span>`).join('');
   const back = make('a', 's2-back', `<span class="s2-arrow" aria-hidden="true">‹</span><span class="mark" aria-hidden="true">${letters}</span>`);
   back.href = home;
-  back.setAttribute('aria-label', 'Back to Stimming');
+  back.setAttribute('aria-label', 'Back to Stimmings');
   const name = make('span', 's2-name');
   name.append(document.querySelector('.intro-name')?.textContent.trim() || id);
   tl.append(back, name);

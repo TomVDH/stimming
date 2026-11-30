@@ -94,9 +94,9 @@ const MARK = [
   ['m', '0.82 0.13 205', 600, 4, -0.02], ['m', '0.84 0.16 150', 700, -5, 0.04], ['i', '0.88 0.16 110', 400, 7, -0.05],
   ['n', '0.86 0.16 84', 800, -4, 0.01], ['g', '0.74 0.2 28', 600, 3, -0.03],
 ];
-const title = face => `<h2 class="title ${face}" aria-label="Stimming">${MARK.map(([ch, c, w]) => `<span class="l" style="--c: oklch(${c}); --w: ${w}">${ch}</span>`).join('')}</h2>`;
+const title = face => `<h2 class="title ${face}" aria-label="Stimmings">${MARK.map(([ch, c, w]) => `<span class="l" style="--c: oklch(${c}); --w: ${w}">${ch}</span>`).join('')}</h2>`;
 const BACK = '<svg class="back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>';
-const brand = face => `<a class="brand" href="#" aria-label="Back to Stimming">${BACK}<span class="mark ${face}" aria-hidden="true">${MARK.map(([ch, c, w, r, y], i) => `<span style="--i: ${i}; --c: oklch(${c}); --w: ${w}; --r: ${r}deg; --y: ${y}em">${ch}</span>`).join('')}</span></a>`;
+const brand = face => `<a class="brand" href="#" aria-label="Back to Stimmings">${BACK}<span class="mark ${face}" aria-hidden="true">${MARK.map(([ch, c, w, r, y], i) => `<span style="--i: ${i}; --c: oklch(${c}); --w: ${w}; --r: ${r}deg; --y: ${y}em">${ch}</span>`).join('')}</span></a>`;
 document.getElementById('trials').innerHTML = [
   ['Menu title · B612, today · touch a letter, click a gap', title('b612')],
   ['Menu title · Iosevka Term Slab', title('iosevka')],

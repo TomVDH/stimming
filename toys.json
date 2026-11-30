@@ -1830,7 +1830,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab",
+    "sub": "Stimmings Lab",
     "slate": true
   },
   "subway": {
@@ -2191,7 +2191,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "ascent": {
     "name": "Ascent",
@@ -2221,7 +2221,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "beer": {
     "name": "Beer pour",
@@ -2251,7 +2251,7 @@
       "webgpu": true
     },
     "legacy": true,
-    "sub": "Stimming Lab",
+    "sub": "Stimmings Lab",
     "slate": true
   },
   "beiaard": {
@@ -2282,7 +2282,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "benelux": {
     "name": "Border Run",
@@ -2312,7 +2312,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab",
+    "sub": "Stimmings Lab",
     "slate": true
   },
   "bismuth": {
@@ -2343,7 +2343,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "bread": {
     "name": "Broodautomaat",
@@ -2373,7 +2373,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "broodsnijder": {
     "name": "Bread Machine",
@@ -2405,7 +2405,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "calaeno": {
     "name": "Calaeno",
@@ -2435,7 +2435,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "calving": {
     "name": "Calving",
@@ -2465,7 +2465,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "canal": {
     "name": "Canal at dusk",
@@ -2495,7 +2495,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "chemgarden": {
     "name": "Chemical garden",
@@ -2525,7 +2525,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "chocolate": {
     "name": "Chocolate tempering",
@@ -2555,7 +2555,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "chromatography": {
     "name": "Chromatography",
@@ -2585,7 +2585,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "meteor": {
     "name": "Coast and meteor",
@@ -2615,7 +2615,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "coil": {
     "name": "Coil",
@@ -2645,7 +2645,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "crossing": {
     "name": "Crossing button",
@@ -2675,7 +2675,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "cuttle": {
     "name": "Cuttlefish skin",
@@ -2705,7 +2705,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "dandelion": {
     "name": "Dandelion",
@@ -2735,7 +2735,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "deepvent": {
     "name": "Deep vent",
@@ -2765,7 +2765,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "eclipse": {
     "name": "Desert eclipse",
@@ -2795,7 +2795,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "desirepaths": {
     "name": "Desire paths",
@@ -2825,7 +2825,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "doubleslit": {
     "name": "Double slit",
@@ -2857,7 +2857,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "hookloop": {
     "name": "Hook and loop",
@@ -2887,7 +2887,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "epicycles": {
     "name": "Epicycles",
@@ -2917,7 +2917,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "eventhorizon": {
     "name": "Event horizon",
@@ -2947,7 +2947,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "eastvan": {
     "name": "East Van",
@@ -2977,7 +2977,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "fireflies": {
     "name": "Firefly sync",
@@ -3007,7 +3007,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "flametest": {
     "name": "Flame test",
@@ -3037,7 +3037,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "foghorn": {
     "name": "Fog horn",
@@ -3067,7 +3067,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "forge": {
     "name": "Forge",
@@ -3097,7 +3097,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "frost": {
     "name": "Frost",
@@ -3127,7 +3127,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "gasgiant": {
     "name": "Gas giant dive",
@@ -3157,7 +3157,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab",
+    "sub": "Stimmings Lab",
     "slate": true
   },
   "geoboard": {
@@ -3190,7 +3190,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "glow": {
     "name": "Glow paper",
@@ -3220,7 +3220,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "tide": {
     "name": "Glowing tide",
@@ -3250,7 +3250,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "glowworm": {
     "name": "Glowworm cave",
@@ -3280,7 +3280,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "greenwave": {
     "name": "Green wave",
@@ -3310,7 +3310,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "cloudbottle": {
     "name": "Cloud in a bottle",
@@ -3340,7 +3340,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "honey": {
     "name": "Honey coil",
@@ -3372,7 +3372,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "humpyard": {
     "name": "Hump yard",
@@ -3402,7 +3402,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "hurricane": {
     "name": "Hurricane eye",
@@ -3432,7 +3432,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "icebreach": {
     "name": "Ice breach",
@@ -3462,7 +3462,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "ice": {
     "name": "Ice tray",
@@ -3492,7 +3492,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "interchange": {
     "name": "Interchange trails",
@@ -3522,7 +3522,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "jellyfish": {
     "name": "Jellyfish tank",
@@ -3552,7 +3552,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "jethover": {
     "name": "Jet hover",
@@ -3582,7 +3582,7 @@
       "webgpu": true
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "koterij": {
     "name": "Koterij",
@@ -3612,7 +3612,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "lanterns": {
     "name": "Lantern lake",
@@ -3642,7 +3642,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "lavacoast": {
     "name": "Lava coast",
@@ -3672,7 +3672,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "leafshadows": {
     "name": "Leaf shadows",
@@ -3702,7 +3702,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "milkcrown": {
     "name": "Milk crown",
@@ -3732,7 +3732,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "flock": {
     "name": "Murmuration",
@@ -3762,7 +3762,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "musicbox": {
     "name": "Music box",
@@ -3792,7 +3792,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "viaduct": {
     "name": "Night viaduct",
@@ -3822,7 +3822,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "orbits": {
     "name": "Orbits",
@@ -3852,7 +3852,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "peapod": {
     "name": "Pea pod",
@@ -3884,7 +3884,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "phaeton": {
     "name": "Phaeton",
@@ -3914,7 +3914,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "pickle": {
     "name": "Glowing pickle",
@@ -3944,7 +3944,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "piwalk": {
     "name": "Pi walk",
@@ -3974,7 +3974,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "purr": {
     "name": "Purr",
@@ -4004,7 +4004,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "rainstick": {
     "name": "Rain stick",
@@ -4034,7 +4034,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "rosewindow": {
     "name": "Rose window",
@@ -4064,7 +4064,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "rubens": {
     "name": "Rubens tube",
@@ -4094,7 +4094,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "salmonrun": {
     "name": "Salmon run",
@@ -4125,7 +4125,7 @@
       "also": []
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "sequin": {
     "name": "Sequin brush",
@@ -4155,7 +4155,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "shiplaunch": {
     "name": "Ship launch",
@@ -4185,7 +4185,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "spillway": {
     "name": "Spillway",
@@ -4215,7 +4215,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "top": {
     "name": "Spinning top",
@@ -4245,7 +4245,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "flap": {
     "name": "Split-flap",
@@ -4275,7 +4275,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "steelline": {
     "name": "Steel line",
@@ -4305,7 +4305,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "steelworks": {
     "name": "Steelworks",
@@ -4337,7 +4337,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "stirbar": {
     "name": "Stir vortex",
@@ -4367,7 +4367,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "harp": {
     "name": "String harp",
@@ -4397,7 +4397,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "moire": {
     "name": "Moire veils",
@@ -4427,7 +4427,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "tablecloth": {
     "name": "Tablecloth yank",
@@ -4457,7 +4457,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "tarpwrap": {
     "name": "Tarp wrap",
@@ -4489,7 +4489,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab",
+    "sub": "Stimmings Lab",
     "slate": true
   },
   "flarestack": {
@@ -4520,7 +4520,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "launch": {
     "name": "Ten seconds",
@@ -4550,7 +4550,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "terrarium": {
     "name": "Terrarium",
@@ -4580,7 +4580,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "tesseract": {
     "name": "Tesseract",
@@ -4610,7 +4610,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "traffic": {
     "name": "Traffic wave",
@@ -4640,7 +4640,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "turing": {
     "name": "Turing skin",
@@ -4670,7 +4670,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "volcano": {
     "name": "Volcano",
@@ -4700,7 +4700,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "washline": {
     "name": "Washing line",
@@ -4730,7 +4730,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "waterwheel": {
     "name": "Water wheel",
@@ -4760,7 +4760,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "wavemachine": {
     "name": "Wave machine",
@@ -4790,7 +4790,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "spectrogram": {
     "name": "Spectrogram",
@@ -4820,7 +4820,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "bz": {
     "name": "BZ reaction",
@@ -4850,7 +4850,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "wheat": {
     "name": "Wheat storm",
@@ -4880,7 +4880,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "whiteout": {
     "name": "Whiteout",
@@ -4910,7 +4910,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "windfarm": {
     "name": "Wind farm",
@@ -4940,7 +4940,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab",
+    "sub": "Stimmings Lab",
     "slate": true
   },
   "stone": {
@@ -4971,7 +4971,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "supercon": {
     "name": "Superconductor track",
@@ -5001,7 +5001,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "wreckingball": {
     "name": "Wrecking ball",
@@ -5031,7 +5031,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "sand": {
     "name": "Zen sand",
@@ -5061,7 +5061,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "drone": {
     "name": "Zena",
@@ -5091,7 +5091,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "wafer": {
     "name": "Wafer hunt",
@@ -5121,7 +5121,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   },
   "zipper": {
     "name": "Zipper",
@@ -5151,6 +5151,6 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimming Lab"
+    "sub": "Stimmings Lab"
   }
 }

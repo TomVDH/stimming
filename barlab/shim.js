@@ -336,11 +336,11 @@ function mount(id, spec, ui) {
     // Keycaps show only in How to play (Tom, 2026-11-17): Signal has no key strip.
     hints = null;
     // The top left is the toy's icon as a monogram (Tom, 2026-11-17).
-    // Pointing at it parts the square, then the Stimming logo plays behind the return chevron.
+    // Pointing at it parts the square, then the Stimmings logo plays behind the return chevron.
     // It is the shell's own back link, so the letters, their hues and the wave stay true.
     const id = shell.querySelector('.s2-back').cloneNode(true);
     id.classList.add('sg-mono');
-    id.setAttribute('aria-label', `${toy.name}. Back to Stimming`);
+    id.setAttribute('aria-label', `${toy.name}. Back to Stimmings`);
     // The monogram is the intro's flash box: a white square with the emblem cut out dark.
     // A toy with no emblem shows the wordmark's S in the square.
     id.classList.add('has-emblem');

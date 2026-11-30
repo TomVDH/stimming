@@ -1,7 +1,7 @@
 // @ts-check
-// Signal Dial: the production Stimming main menu.
+// Signal Dial: the production Stimmings main menu.
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
-// interactive Stimming wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
+// interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
 // and a full-viewport All Toys page (with password-gated Lab under Signal/CRT styling).
 import { TRI_VS, program, linked, tri, target, free, bind, onContextLoss } from '../gl.js';
 import { injectSprite, flagsHTML, techHTML, glyph, inkOf } from '../access.js';

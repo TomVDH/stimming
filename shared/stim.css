@@ -3,7 +3,7 @@
 @font-face { font-family: "Gabarito"; font-weight: 400 900; font-display: swap; src: url(fonts/Gabarito.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url(fonts/B612-Regular.woff2) format("woff2"); }
 @font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url(fonts/B612-Bold.woff2) format("woff2"); }
-/* Stimming shared shell.
+/* Stimmings shared shell.
    Every toy page links this file before its own styles.
    Toy styles come later, so a toy rule of equal weight wins. */
 
@@ -64,7 +64,7 @@ h1 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 600; letter-sp
 .snd svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .snd[aria-pressed="true"] .off, .snd[aria-pressed="false"] .on { display: none; }
 
-/* ---------- brand: the Stimming mark leads back to the list ---------- */
+/* ---------- brand: the Stimmings mark leads back to the list ---------- */
 header[data-shell] { min-height: 28px; }
 header[data-shell] .tools { display: flex; align-items: center; gap: 12px; }
 /* A quiet pill beside the sound button, for a toy's own header link. */
@@ -97,7 +97,7 @@ header[data-shell] .tools { display: flex; align-items: center; gap: 12px; }
 /* Letters rest white and askew.
    Hovering the mark sends one wave through it: each letter lifts, flashes its colour and settles.
    Header motion runs at 30 fps: keyframes are sampled per frame and held. */
-/* The Stimming mark is set in Iosevka Term Slab, as on the menu (Tom, 2026-11-25). */
+/* The Stimmings mark is set in Iosevka Term Slab, as on the menu (Tom, 2026-11-25). */
 .mark { display: inline-flex; align-items: baseline; gap: 0.01em; font-family: "Iosevka Term Slab", ui-monospace, monospace; font-size: 22px; line-height: 1; letter-spacing: -0.02em; }
 .mark span { display: inline-block; color: var(--fg); font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
 .brand:hover .mark span, .brand:focus-visible .mark span {

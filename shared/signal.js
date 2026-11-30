@@ -566,7 +566,7 @@ export function mountSignal(id, spec, ui) {
     const back = /** @type {HTMLElement} */ (shell.querySelector('.s2-back'));
     const notch = h('a', 'sg-notch');
     notch.setAttribute('href', back.getAttribute('href') || '../');
-    notch.setAttribute('aria-label', `${toy.name}. Back to Stimming`);
+    notch.setAttribute('aria-label', `${toy.name}. Back to Stimmings`);
     notch.append(back.querySelector('.mark').cloneNode(true));
     // About is an i keycap in the main controls.
     if (hasAnnex) sys.push(aboutPart('sg-ico', '<span class="sg-cap">i</span>', 'About'));

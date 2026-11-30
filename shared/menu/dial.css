@@ -1,4 +1,4 @@
-/* Signal Dial: the production Stimming main menu.
+/* Signal Dial: the production Stimmings main menu.
    Views: ./ (Dial), ./?all (All Toys page), ./?lab (Lab password gate -> Lab page).
    No JS or a stalled load clears data-view and leaves the fallback shelf. */
 

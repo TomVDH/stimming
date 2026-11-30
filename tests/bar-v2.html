@@ -56,12 +56,12 @@ t('back block links home', () => {
   const a = layer.querySelector('.s2-back');
   eq(a?.tagName, 'A');
   ok(a.getAttribute('href').endsWith('index.html'), a.getAttribute('href'));
-  eq(a.getAttribute('aria-label'), 'Back to Stimming');
+  eq(a.getAttribute('aria-label'), 'Back to Stimmings');
 });
 t('fallback name', () => { const { layer } = fixture(); eq(layer.querySelector('.s2-name').firstChild.textContent, 'bartest'); });
 t('applyToy tags', () => {
   const { layer, ui } = fixture();
-  ui.applyToy({ name: 'Galaxy', sub: 'Stimming Lab', tier: 'beta' });
+  ui.applyToy({ name: 'Galaxy', sub: 'Stimmings Lab', tier: 'beta' });
   ok(layer.querySelector('.s2-name').textContent.startsWith('Galaxy'));
   eq([...layer.querySelectorAll('.s2-tag')].map(e => e.textContent).join(','), 'LAB,BETA');
 });

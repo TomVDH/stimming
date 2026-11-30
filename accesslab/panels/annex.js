@@ -741,7 +741,7 @@ function makingHTML(/** @type {any} */ it, /** @type {any} */ ax, /** @type {str
   const flags = it.group === 'unlisted' ? '' : (REC[/** @type {keyof typeof REC} */ (it.id)] ? flagsHTML(it.id, t) : '');
   const tech = techHTML(it.id);
   const prose = ax?.how?.length ? proseHTML(ax.how)
-    : `<div class="ax-prose"><p>${esc(it.name)} runs on the ${esc(tier)} stack inside Stimming's shared shell. Making-of notes slot here once authored.</p></div>`;
+    : `<div class="ax-prose"><p>${esc(it.name)} runs on the ${esc(tier)} stack inside Stimmings' shared shell. Making-of notes slot here once authored.</p></div>`;
   return `<section class="ax-sec" id="ax-making">
     <div><h2>Making of</h2></div>
     <div class="ax-matter">${prose}${flags || tech ? `<div class="ax-access-row">${flags || '<span>No access flags</span>'}${tech}</div>` : ''}</div>
