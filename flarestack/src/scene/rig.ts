@@ -4,6 +4,7 @@ import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStand
 import { boxes, disposeShapes, rng, struts } from './struts.ts';
 import type { P3 } from './struts.ts';
 import { lattice, tower } from './lattice.ts';
+import { BAY, LIFT, disposeTarp, tarpMesh } from './tarp.ts';
 
 // Each instance carries its own colour, so the materials stay white.
 // Wet steel: smooth, for the structure.
@@ -13,7 +14,7 @@ const paint = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metaln
 const pad = new MeshStandardMaterial({ color: 0x2f3d36, roughness: 0.85, metalness: 0.05 });
 const padGeo = new CylinderGeometry(11.9, 11.9, 0.5, 8);
 const pillarGeo = new CylinderGeometry(1, 1, 1, 28);
-export function disposeRigs() { steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); }
+export function disposeRigs() { steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); disposeTarp(); }
 
 const DARK = 0x2b2f33, RUST = 0x5b3b27, WHITE = 0xd6d4ca, YELLOW = 0xc2961f, ORANGE = 0xb9521d;
 const GREY = 0x6b7073, GREEN = 0x4b584f, GLASS = 0x0e1318, PALE = 0x9a9b94;
@@ -27,6 +28,8 @@ export interface RigParts {
   // Each crane turns about y.
   cranes: Group[];
   helideck: Mesh;
+  // The scaffold sheet; userData.sim holds its wind and gusts.
+  tarp: Mesh;
   // Empty points; step 6 puts the lamps here.
   floodlights: Object3D[];
 }
@@ -213,6 +216,26 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
     sb.add(22, y0 + 4, z - 0.75, 2, 0.15, 3);
     for (const x of [12, 23]) for (const dz of [0.75, -2.25]) ss.add([x, y0, z + dz], [x, y0 + 8, z + dz], 0.13);
   }
+
+  /* ---------- scaffold and tarp ---------- */
+  // A scaffold wraps part of the +z face, as in Tarp wrap (Tom, 2026-11-30).
+  const TB = 8, TL = 8, TX = 16.4, TZ = HZ + 1.9;
+  for (let j = 0; j <= TB; j++) {
+    const x = TX + (j - TB / 2) * BAY;
+    if (far && j % 4) continue;
+    for (const z of fine ? [TZ, TZ - 1.2] : [TZ]) ss.add([x, 19.4, z], [x, 20 + TL * LIFT + 1.1, z], 0.06);
+    if (fine) for (let i = 0; i <= TL; i++) ss.add([x, 20 + i * LIFT, TZ], [x, 20 + i * LIFT, HZ], 0.05);
+  }
+  for (let i = 0; i <= TL; i++) {
+    const y = 20 + i * LIFT;
+    if (far && i % 4) continue;
+    for (const z of fine ? [TZ, TZ - 1.2] : [TZ]) ss.add([TX - TB * BAY / 2, y, z], [TX + TB * BAY / 2, y, z], 0.06);
+    // Boards lie on each lift, behind the sheet.
+    if (fine && i < TL) pb.add(TX, y + 0.08, TZ - 0.6, TB * BAY, 0.06, 1.1, 0x6a5a44);
+  }
+  const tarp = tarpMesh(TB, TL, fine);
+  tarp.position.set(TX, 20, TZ);
+  group.add(tarp);
 
   /* ---------- quarters ---------- */
   // Five storeys of white cladding at the end away from the flare.
@@ -407,5 +430,5 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
   const cranes = [crane('craneA', 27, 23.5, -0.45, 1.02, 40, 14), crane('craneB', 9, -24, 2.55, 0.3, 34, 5)];
 
   group.add(ss.mesh(steel), ps.mesh(paint), sb.mesh(steel), pb.mesh(paint));
-  return { group, parts: { derrick, flareTip, cranes, helideck, floodlights } };
+  return { group, parts: { derrick, flareTip, cranes, helideck, tarp, floodlights } };
 }

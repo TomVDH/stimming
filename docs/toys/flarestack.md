@@ -100,6 +100,7 @@ Local copies of shared code: none.
 | `src/scene/rig.ts` | One rig: `buildRig({ far })` returns `{ group, parts }` |
 | `src/scene/struts.ts` | Instanced tubes and boxes, a colour per instance; a seeded generator |
 | `src/scene/lattice.ts` | A lattice box boom and a square lattice tower |
+| `src/scene/tarp.ts` | The scaffold tarp: a Verlet sheet, ported from `tarpwrap/sim.js`, and its mesh |
 | `src/ui/bar.ts` | Bar spec |
 <!-- /gen:files -->
 
@@ -119,10 +120,12 @@ The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has 
 | Derrick | A drill floor at 42 m; a lattice tower 56 m tall, 12 m to 3 m square; a crown block |
 | Flare boom | A lattice boom of 72 m, raked 36 degrees, with a pipe and a burner |
 | Cranes | Two pedestal cranes with lattice booms: one high, one low |
+| Scaffold and tarp | A scaffold of 8 bays by 8 lifts on the +z face, with a grey-white sheet of 19.2 by 16 m and a loose hem (Tom, 2026-11-30: some of Tarp wrap on the side) |
 
-- `parts`: `derrick` (a group), `flareTip` (a point at the burner), `cranes` (two groups that turn about y), `helideck` (a mesh), `floodlights` (33 empty named points).
+- `parts`: `derrick` (a group), `flareTip` (a point at the burner), `cranes` (two groups that turn about y), `helideck` (a mesh), `tarp` (a mesh; `userData.sim` holds `wind`, `level` and `gusts`), `floodlights` (33 empty named points).
 - Two materials, white; each instance carries its colour. `steel` is smooth; `paint` is matt. The helideck has its own.
 - Close rig: 2,990 instances, 11 draw calls. Far rig (`far: true`): 804 instances; struts are 1.6 times thicker, 0.55 m at least; no fine braces, no handrails.
+- The tarp steps its sheet in `onBeforeRender`, at 120 Hz, 4 steps a frame at most. It rests when no frame draws and under reduced motion. Both rigs show the one sheet. `level` is 0.6; the Weather slider does not drive it yet.
 - No textures, lamps, flame or shadows yet. `disposeRigs()` frees the shared shapes and materials; no caller yet.
 
 ## Render pipeline
