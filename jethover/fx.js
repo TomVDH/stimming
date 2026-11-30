@@ -41,7 +41,10 @@ function plumeMaterial(U) {
       .add(vec3(1.0, 0.32, 0.08).mul(exp(xn.mul(xn).mul(-0.1))).mul(0.05).mul(thr.add(0.3)).mul(exp(t.div(flame.mul(1.6)).negate())));
     // The cold lift-fan jet shows only as a faint grey sheet.
     const cold = vec3(0.05, 0.06, 0.08).mul(body).mul(thr.mul(0.7).add(0.3)).mul(0.25);
-    return mix(col, cold, U.cold).mul(edge).mul(U.gain).mul(float(1.0).sub(smoothstep(U.len.sub(0.7), U.len.add(0.05), t)));
+    // The cone's tail feathers out: a long fade, broken by the flow noise.
+    const fz = U.len.mul(U.feather).max(0.3);
+    const tail = float(1.0).sub(smoothstep(U.len.sub(fz), U.len, t.add(tb.sub(0.5).mul(fz).mul(0.8))));
+    return mix(col, cold, U.cold).mul(edge).mul(U.gain).mul(tail.mul(tail));
   })();
   return m;
 }
@@ -51,7 +54,7 @@ export function makePlumes(count) {
   const side = new THREE.Vector3(), P = new THREE.Vector3(), V = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
     const U = {
-      len: uniform(4), r: uniform(0.4), spread: uniform(0.11), wide: uniform(4.5),
+      len: uniform(4), r: uniform(0.4), spread: uniform(0.11), wide: uniform(4.5), feather: uniform(0.5),
       thr: uniform(0.5), time: uniform(0), seed: uniform(i * 17.3), cold: uniform(0), gain: uniform(1),
     };
     const geo = new THREE.BufferGeometry();
@@ -89,7 +92,7 @@ export function makePlumes(count) {
 
 /* ---------- post: heat bend, the gas over the scene, bloom, the grade ---------- */
 // sceneZ is the scene's view z at a pixel; the gas volume uses it to hide behind the craft.
-export function makePost({ renderer, scene, camera, volScene, heatScene }) {
+export function makePost({ renderer, scene, camera, volScene, heatScene, planeScene }) {
   const pipe = new THREE.RenderPipeline(renderer);
   pipe.outputColorTransform = false;
   const scenePass = pass(scene, camera);
@@ -99,15 +102,20 @@ export function makePost({ renderer, scene, camera, volScene, heatScene }) {
   volPass.setResolutionScale(0.5);
   const heatPass = pass(heatScene, camera);
   heatPass.setResolutionScale(0.5);
+  // The 2D heat plane draws at full size, so its filaments stay sharp.
+  const planePass = pass(planeScene, camera);
   const U = {
     res: uniform(new THREE.Vector2(1, 1)), amp: uniform(1), bend: uniform(45), time: uniform(0),
     vol: uniform(0.32), seed: uniform(0), grain: uniform(1), asp: uniform(1.6), cap: uniform(3), tap: uniform(3), occ: uniform(0.6),
-    heatBlur: uniform(1.5), gasBlur: uniform(1.0),
+    heatBlur: uniform(1.5), gasBlur: uniform(1.0), bendT: uniform(12),
+    // Dev view: the 2D plane's heat in red.
+    viewHeat: uniform(0),
     key: uniform(new THREE.Color(0.8, 0.9, 1.06)), pull: uniform(0.3),
   };
   // The heat sum is blurred before its slope is taken.
   // The march dithers each pixel; a raw slope bends the frame pixel by pixel.
   const heat = gaussianBlur(heatPass, U.heatBlur, 4).getTextureNode();
+  const plane = gaussianBlur(planePass, U.heatBlur, 2).getTextureNode();
   const blurred = gaussianBlur(volPass, U.gasBlur, 3);
   // The hot gas bends the frame along the gradient of its summed shimmer.
   const bentUV = Fn(() => {
@@ -115,7 +123,10 @@ export function makePost({ renderer, scene, camera, volScene, heatScene }) {
     const px = vec2(U.tap).div(U.res);
     const hx = heat.sample(screenUV.add(vec2(px.x, 0.0))).r.sub(heat.sample(screenUV.sub(vec2(px.x, 0.0))).r);
     const hy = heat.sample(screenUV.add(vec2(0.0, px.y))).r.sub(heat.sample(screenUV.sub(vec2(0.0, px.y))).r);
-    const off = vec2(hx, hy).mul(U.bend).mul(U.amp).toVar();
+    // The 2D heat plane bends the frame along its own slope.
+    const tx = plane.sample(screenUV.add(vec2(px.x, 0.0))).r.sub(plane.sample(screenUV.sub(vec2(px.x, 0.0))).r);
+    const ty = plane.sample(screenUV.add(vec2(0.0, px.y))).r.sub(plane.sample(screenUV.sub(vec2(0.0, px.y))).r);
+    const off = vec2(hx, hy).mul(U.bend).add(vec2(tx, ty).mul(U.bendT)).mul(U.amp).toVar();
     // A long path through hot gas must not tear the frame: the bend caps at cap px.
     off.mulAssign(min(1.0, U.amp.mul(U.cap).div(max(off.length(), 1e-4))));
     return screenUV.add(off.div(U.res));
@@ -131,7 +142,8 @@ export function makePost({ renderer, scene, camera, volScene, heatScene }) {
       .add(heat.sample(screenUV.add(vec2(0.0, d.y))).b.mul(0.15)).add(heat.sample(screenUV.sub(vec2(0.0, d.y))).b.mul(0.15));
   })();
   const behind = exp(sumAt.mul(U.occ).negate());
-  const lit = vec4(sceneCol.rgb.mul(behind).add(gasCol.rgb), 1.0);
+  const view = vec3(plane.sample(screenUV).r.mul(3.0).mul(U.viewHeat), 0.0, 0.0);
+  const lit = vec4(sceneCol.rgb.mul(behind).add(gasCol.rgb).add(view), 1.0);
   const glow = bloom(lit, 0.55, 0.6, 0.85);
   const tone = renderOutput(lit.add(glow));
   // The Villeneuve grade: colour falls toward one cool key; highs go to cream.
@@ -146,5 +158,5 @@ export function makePost({ renderer, scene, camera, volScene, heatScene }) {
     // Milky blacks: the print never reaches full black.
     return vec4(out.mul(0.985).add(vec3(0.008, 0.01, 0.014)), 1.0);
   })();
-  return { pipe, U, sceneZ, glow, volPass, heatPass };
+  return { pipe, U, sceneZ, glow, volPass, heatPass, planePass };
 }

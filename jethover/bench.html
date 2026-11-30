@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jet hover: exhaust bench</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+} }
+</script>
+<style>
+html, body { margin: 0; height: 100%; background: #101014; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; }
+#stages { position: fixed; top: 10px; right: 10px; z-index: 10; display: flex; gap: 4px; align-items: center; padding: 6px 8px; border-radius: 8px; background: rgba(20, 20, 26, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); font: 11px/1.2 ui-monospace, Menlo, monospace; color: #9a98a8; }
+#stages button { font: inherit; color: #e8e6f0; background: rgba(255, 255, 255, 0.08); border: 0; border-radius: 4px; padding: 4px 7px; cursor: pointer; }
+#stages button[aria-pressed="true"] { background: #6a5fb8; }
+</style>
+</head>
+<body>
+<!-- One jet, no scene: the exhaust layers are built and judged here, one at a time. -->
+<div id="stages" aria-label="Bench stage"><span>STAGE</span></div>
+<script type="module">
+// Each stage is one build of the exhaust; 1 and 4 are copies from git, 5 is live.
+// Tom kept 1, 4 and 5; the numbers stay as he named them.
+const STAGES = [
+  ['1', 'Wide soot', './stages/1/bench.js'],
+  ['4', 'Fire sim', './stages/4/bench.js'],
+  ['5', 'Fire sim + Cone rows', './bench.js'],
+];
+const KEY = 'stimming.jethover.bench.stage';
+let pick = '5';
+try { pick = localStorage.getItem(KEY) || '5'; } catch { /* storage is optional */ }
+const stage = STAGES.find(s => s[0] === pick) || STAGES[STAGES.length - 1];
+const bar = document.getElementById('stages');
+for (const [id, label] of STAGES) {
+  const b = document.createElement('button');
+  b.textContent = `${id} ${label}`;
+  b.setAttribute('aria-pressed', String(id === stage[0]));
+  // A stage change reloads the page, so the old renderer goes.
+  b.addEventListener('click', () => { try { localStorage.setItem(KEY, id); } catch { /* storage is optional */ } location.reload(); });
+  bar.append(b);
+}
+import(stage[2]);
+</script>
+</body>
+</html>

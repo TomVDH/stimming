@@ -150,6 +150,8 @@ export function createFire({
   THREE, TSL, curl, renderer,
   grid = [100, 100, 200], size = [12, 12, 24], center, pressure = 2,
   emitMax = 24000, sourceRadius = 1.2, gustRadius = 1.8,
+  // Jet hover: how many of the first jets carry shock diamonds.
+  diaJets = 2,
 }) {
   const { snoise, snoiseVec3 } = curl;
   const {
@@ -215,9 +217,9 @@ export function createFire({
     multiScattering: uniform(1.0),
     lightPos: uniform(new THREE.Vector3()),
     // Jet hover: per jet, nozzle xyz; axis xyz and length; speed, heat, steam, radius.
-    jetP: [0, 1, 2].map(() => uniform(new THREE.Vector3(0, -100, 0))),
-    jetA: [0, 1, 2].map(() => uniform(new THREE.Vector4(0, -1, 0, 0))),
-    jetK: [0, 1, 2].map(() => uniform(new THREE.Vector4(0, 0, 0, 0.4))),
+    jetP: [0, 1, 2, 3].map(() => uniform(new THREE.Vector3(0, -100, 0))),
+    jetA: [0, 1, 2, 3].map(() => uniform(new THREE.Vector4(0, -1, 0, 0))),
+    jetK: [0, 1, 2, 3].map(() => uniform(new THREE.Vector4(0, 0, 0, 0.4))),
     // Jet hover: flat flame gain, in place of Fire's distance falloff.
     glowGain: uniform(1.0),
     // Jet hover: sky light on the smoke, so steam far from the lamps still shows.
@@ -234,6 +236,34 @@ export function createFire({
     feed: uniform(new THREE.Vector2(1, 0.04)),
     // Jet hover: the hottest the gas gets.
     tMax: uniform(12.0),
+    // Jet hover: smoke under occMin does not darken the scene; occGain scales the rest.
+    occMin: uniform(0.25), occGain: uniform(1.0),
+    // Jet hover: soot fed at the tail of each hot jet's reach, per second.
+    tailSoot: uniform(0.0),
+    // Jet hover: soot fed along the column's edge, per second.
+    sideSoot: uniform(0.0),
+    // Jet hover: 1 lets the jet run free past its drive: no stop, no spill, it entrains air.
+    freeJet: uniform(0.0),
+    // Jet hover: how hard the jet's edge pulls the still air in.
+    entrain: uniform(0.0),
+    // Jet hover: soot mixed through the jet column, per second.
+    coreSoot: uniform(0.0),
+    // Jet hover: heat fed in the same window, so the soot starts as flame.
+    coreHeat: uniform(0.0),
+    // Jet hover: how fast the jet widens, in metres per metre.
+    jetSpread: uniform(0.1),
+    // Jet hover: shock diamonds on the first diaJets jets: gain, spacing in metres, radius in metres.
+    dia: uniform(new THREE.Vector3(0, 1, 0.4)),
+    // Jet hover: 1 makes the flame glow by heat alone, not by its smoke: a clear flame.
+    flameBody: uniform(0.0),
+    // Jet hover: the box slides by this, so a tight box can follow its jet.
+    // The caller moves the volume meshes by the same amount.
+    origin: uniform(new THREE.Vector3()),
+    // Jet hover: where coreSoot forms across the jet, in nozzle radii: full, gone.
+    sootR: uniform(new THREE.Vector2(1.2, 2.6)),
+    // Jet hover: where coreSoot forms, in metres down the jet: start, end.
+    sootWin: uniform(new THREE.Vector2(1, 3)),
+    occFloor: uniform(0.0),
   };
 
   /* ---------- storage 3D textures ---------- */
@@ -281,7 +311,7 @@ export function createFire({
 
   const getVoxelCoord = id => uvec3(id.mod(GX), id.div(GX).mod(GY), id.div(GX * GY));
   const coordToUVW = coord => vec3(coord).add(0.5).div(vec3(GX, GY, GZ));
-  const toUVW = p => p.sub(vec3(CX, CY, CZ)).div(u.size).add(0.5);
+  const toUVW = p => p.sub(vec3(CX, CY, CZ)).sub(u.origin).div(u.size).add(0.5);
 
   /* ---------- fluid kernels ---------- */
   // Curl noise is computed once into a 3D texture.
@@ -374,7 +404,7 @@ export function createFire({
     newVel.addAssign(N.cross(wC.xyz).mul(u.vorticity.mul(CELL)).mul(where).mul(u.dt));
 
     // A moving source pushes wind through a sphere around it.
-    const worldPos = uvw.sub(0.5).mul(u.size).add(vec3(CX, CY, CZ));
+    const worldPos = uvw.sub(0.5).mul(u.size).add(vec3(CX, CY, CZ)).add(u.origin);
     const dist = worldPos.distance(u.sourcePosition);
     const blockRadius = float(sourceRadius);
     If(dist.lessThan(blockRadius), () => {
@@ -404,23 +434,35 @@ export function createFire({
     // Where a jet lands, the wall jet runs out over the floor.
     const floorY = float(CY - SY / 2);
     const relax = min(u.dt.mul(18.0), 1.0);
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < 4; j++) {
       const P = u.jetP[j], A = u.jetA[j].xyz, L = u.jetA[j].w, K = u.jetK[j];
       const w = worldPos.sub(P);
       const sRaw = w.dot(A);
       const s = sRaw.clamp(0.0, L);
       const r = w.sub(A.mul(s)).length();
-      const R = K.w.add(s.mul(0.1));
+      const R = K.w.add(s.mul(u.jetSpread));
       const core = float(1.0).sub(smoothstep(R.mul(0.35), R, r)).mul(smoothstep(-0.4, 0.1, sRaw)).mul(float(1.0).sub(smoothstep(L.sub(0.6), L.add(0.2), sRaw)));
       newVel.assign(mix(newVel, A.mul(K.x), core.mul(relax)));
+      // Jet hover: past its reach the jet breaks up; its push fades below, so the soot keeps rolling.
+      // A free jet skips this: its momentum carries on, and buoyancy turns it.
+      const past = smoothstep(L.sub(0.3), L.add(0.5), sRaw).mul(float(1.0).sub(smoothstep(R.mul(1.5), R.mul(4.0), r))).mul(float(1.0).sub(u.freeJet));
+      newVel.mulAssign(float(1.0).sub(past.mul(u.dt).mul(20.0)).max(0.0));
+      // The broken jet spills outward, so its soot peels off sideways.
+      const outDir = vec3(w.x, 0.0, w.z).sub(vec3(A.x, 0.0, A.z).mul(sRaw));
+      newVel.addAssign(outDir.div(outDir.length().add(0.2)).mul(K.x.mul(0.35)).mul(past).mul(u.dt).mul(8.0));
+      // Jet hover: a free jet's edge drags the still air in and down with it.
+      const shell = smoothstep(R.mul(0.9), R.mul(1.4), r).mul(float(1.0).sub(smoothstep(R.mul(2.5), R.mul(4.5), r))).mul(smoothstep(-0.2, 0.6, sRaw)).mul(float(1.0).sub(smoothstep(L.mul(2.5), L.mul(4.0), sRaw)));
+      newVel.addAssign(outDir.div(outDir.length().add(0.2)).negate().add(A.mul(0.6)).mul(K.x.mul(u.entrain)).mul(shell).mul(u.dt));
       const land = P.add(A.mul(L));
+      // A jet that ends in free air makes no sheet on the floor.
+      const reach = float(1.0).sub(smoothstep(0.5, 2.0, land.y.sub(floorY)));
       const d = worldPos.xz.sub(land.xz);
       const rr = d.length().add(1e-3);
       const hgt = worldPos.y.sub(floorY);
       // The jet turns flat on the floor: a thin sheet runs out radially.
       const band = float(1.0).sub(smoothstep(0.3, 1.0, hgt)).mul(smoothstep(0.15, 0.8, rr)).mul(float(1.0).sub(smoothstep(2.5, 4.5, rr)));
       const out = vec3(d.x.div(rr), 0.04, d.y.div(rr)).mul(K.x.mul(0.65));
-      newVel.assign(mix(newVel, out, band.mul(relax).mul(0.6)));
+      newVel.assign(mix(newVel, out, band.mul(reach).mul(relax).mul(0.6)));
       // Past 4.5 m the sheet runs free; its shear rolls it into billows.
     }
 
@@ -493,9 +535,9 @@ export function createFire({
     const nearestUVW = floor(prevPos.mul(gridDims)).add(0.5).div(gridDims);
     const age = dyeTexNode.sample(nearestUVW).level(0).b.add(u.dt).toVar();
     // Jet hover: hot jets heat their cores and smoke the floor; steam flashes off it.
-    const wp = uvw.sub(0.5).mul(u.size).add(vec3(CX, CY, CZ));
+    const wp = uvw.sub(0.5).mul(u.size).add(vec3(CX, CY, CZ)).add(u.origin);
     const floorY = float(CY - SY / 2);
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < 4; j++) {
       const P = u.jetP[j], A = u.jetA[j].xyz, L = u.jetA[j].w, K = u.jetK[j];
       const w = wp.sub(P);
       const sRaw = w.dot(A);
@@ -505,14 +547,32 @@ export function createFire({
       const core = float(1.0).sub(smoothstep(R.mul(0.2), R, r)).mul(smoothstep(-0.2, 0.15, sRaw)).mul(float(1.0).sub(smoothstep(L.sub(0.3), L.add(0.3), sRaw)));
       temperature.addAssign(K.y.mul(core).mul(u.feed.x).mul(u.dt));
       density.addAssign(K.y.mul(core).mul(u.feed.y).mul(u.dt));
+      // The soot forms where the jet breaks up, at the tail of its reach.
+      const tail = smoothstep(L.sub(1.0), L.sub(0.2), sRaw).mul(float(1.0).sub(smoothstep(L.add(0.1), L.add(0.7), sRaw))).mul(smoothstep(R.mul(0.4), R.mul(0.9), r)).mul(float(1.0).sub(smoothstep(R.mul(1.2), R.mul(1.8), r)));
+      // Noise breaks the feed into wisps that peel off the jet's edge.
+      const wisp = smoothstep(0.5, 0.8, mx_noise_float(wp.mul(vec3(2.2, 0.8, 2.2)).add(vec3(u.time.mul(0.9), u.time.mul(-1.6), 0.0))).mul(0.5).add(0.5));
+      density.addAssign(u.tailSoot.mul(tail).mul(wisp).mul(smoothstep(0.0, 1.0, K.y)).mul(u.dt));
+      // Jet hover: a lighter feed along the column's edge, so some soot rides beside the jet.
+      const side = smoothstep(L.mul(0.15), L.mul(0.4), sRaw).mul(float(1.0).sub(smoothstep(L.sub(1.0), L.sub(0.2), sRaw))).mul(smoothstep(R.mul(0.7), R.mul(1.1), r)).mul(float(1.0).sub(smoothstep(R.mul(1.4), R.mul(2.0), r)));
+      density.addAssign(u.sideSoot.mul(side).mul(wisp).mul(smoothstep(0.0, 1.0, K.y)).mul(u.dt));
+      // Jet hover: soot forms low in the jet, as it rushes down: none near the nozzle.
+      // sootWin holds where it starts and ends, in metres down the jet.
+      // sootR holds how far out it forms, in nozzle radii.
+      const rIn = w.sub(A.mul(sRaw.max(0.0))).length();
+      const inJet = smoothstep(u.sootWin.x, u.sootWin.x.add(0.6), sRaw).mul(float(1.0).sub(smoothstep(u.sootWin.y.sub(0.5), u.sootWin.y.add(0.5), sRaw))).mul(float(1.0).sub(smoothstep(K.w.mul(u.sootR.x), K.w.mul(u.sootR.y).add(sRaw.mul(u.jetSpread)), rIn)));
+      density.addAssign(u.coreSoot.mul(inJet).mul(wisp.mul(0.7).add(0.3)).mul(smoothstep(0.0, 1.0, K.y)).mul(u.dt));
+      // A cold jet (the lift fan) feeds no heat.
+      temperature.addAssign(u.coreHeat.mul(inJet).mul(smoothstep(0.0, 1.0, K.y)).mul(u.dt));
       const land = P.add(A.mul(L));
+      // A jet that ends in free air neither smokes nor steams the floor.
+      const reach = float(1.0).sub(smoothstep(0.5, 2.0, land.y.sub(floorY)));
       const rr = wp.xz.distance(land.xz);
       const hgt = wp.y.sub(floorY);
       // The exhaust strikes the floor and carries smoke out in the sheet.
-      const imp = float(1.0).sub(smoothstep(0.5, 2.5, rr)).mul(float(1.0).sub(smoothstep(0.2, 1.2, hgt)));
+      const imp = reach.mul(float(1.0).sub(smoothstep(0.5, 2.5, rr))).mul(float(1.0).sub(smoothstep(0.2, 1.2, hgt)));
       density.addAssign(K.y.mul(0.09).mul(imp).mul(u.dt));
       temperature.addAssign(K.y.mul(0.04).mul(imp).mul(u.dt));
-      const ring = smoothstep(0.4, 1.4, rr).mul(float(1.0).sub(smoothstep(2.0, 6.5, rr))).mul(float(1.0).sub(smoothstep(0.15, 0.9, hgt)));
+      const ring = reach.mul(smoothstep(0.4, 1.4, rr)).mul(float(1.0).sub(smoothstep(2.0, 6.5, rr))).mul(float(1.0).sub(smoothstep(0.15, 0.9, hgt)));
       const patch = smoothstep(0.45, 0.8, mx_noise_float(wp.mul(vec3(1.3, 0.0, 1.3)).add(vec3(u.time.mul(0.35), 0.0, u.time.mul(-0.2)))).mul(0.5).add(0.5));
       density.addAssign(K.z.mul(ring).mul(patch.mul(1.6).add(0.1)).mul(u.dt));
       temperature.addAssign(K.z.mul(0.05).mul(ring).mul(u.dt));
@@ -660,7 +720,23 @@ export function createFire({
       const up = dyeTexNode.sample(toUVW(positionRay.add(vec3(0.0, 0.35, 0.0))).clamp(0.0, 1.0)).level(0).r
         .add(dyeTexNode.sample(toUVW(positionRay.add(vec3(0.0, 0.9, 0.0))).clamp(0.0, 1.0)).level(0).r);
       const sky = u.ambient.mul(density).mul(up.mul(u.skyShadow).negate().exp().mul(0.85).add(0.15));
-      return fire.mul(density.add(0.15)).mul(u.glowGain).mul(young).add(sky).mul(seen(positionRay));
+      // Jet hover: shock diamonds stand still on each hot jet's axis, in the hot gas only.
+      // Each is a rhomb; each is dimmer than the one above it.
+      // Between the diamonds the core dims, so they show in a white-hot flame.
+      const diamonds = vec3(0).toVar();
+      const dgap = float(1.0).toVar();
+      for (let j = 0; j < diaJets; j++) {
+        const dw = positionRay.sub(u.jetP[j]);
+        const dsx = dw.dot(u.jetA[j].xyz);
+        const dr = dw.sub(u.jetA[j].xyz.mul(dsx)).length();
+        const dk = dsx.div(u.dia.y).sub(0.5);
+        const dcell = float(1.0).sub(fract(dk).sub(0.5).abs().mul(3.2)).sub(dr.div(u.dia.z).mul(2.4)).max(0.0);
+        diamonds.addAssign(vec3(1.0, 0.72, 0.45).mul(dcell).mul(dk.max(0.0).mul(-0.5).exp()).mul(smoothstep(0.0, 0.3, dsx)).mul(t).mul(u.dia.x));
+        const dband = smoothstep(0.3, 0.8, float(1.0).sub(fract(dk).sub(0.5).abs().mul(2.0)));
+        const daxis = dr.div(u.dia.z).pow(2.0).mul(-2.5).exp().mul(dk.max(0.0).mul(-0.35).exp()).mul(smoothstep(0.0, 0.3, dsx));
+        dgap.mulAssign(float(1.0).sub(daxis.mul(float(1.0).sub(dband)).mul(min(u.dia.x.mul(0.08), 0.9))));
+      }
+      return fire.mul(dgap).mul(mix(density.add(0.15), float(1.0), u.flameBody)).mul(u.glowGain).mul(young).add(diamonds).add(sky).mul(seen(positionRay));
     });
 
     // The smoke casts a soft shadow from the key light.
@@ -722,7 +798,9 @@ export function createFire({
       const cellNoise = mx_noise_float(positionRay.mul(vec3(1.3, 0.8, 1.3).div(u.shimSize)).add(vec3(0.0, u.time.mul(u.shimSpeed).negate(), 0.0)));
       const edge = min(uvw, vec3(1).sub(uvw));
       // Thin haze in the box does not count; only real billows dim the scene.
-      const smoke = dye.r.mul(smoothstep(0.25, 1.2, dye.r)).mul(smoothstep(0.0, 0.22, min(edge.x, min(float(1).sub(uvw.y), edge.z))));
+      const smoke = dye.r.mul(smoothstep(u.occMin, u.occMin.mul(3.8).add(0.25), dye.r)).mul(u.occGain).mul(smoothstep(0.0, 0.22, min(edge.x, min(float(1).sub(uvw.y), edge.z))))
+        // Jet hover: with occFloor, smoke low in the box stops darkening, so no floor edge shows.
+        .mul(mix(float(1.0), smoothstep(0.01, 0.05, uvw.y), u.occFloor));
       return vec3(T.mul(cellNoise).mul(u.heatGain), T.mul(u.heatGain), smoke).mul(seen(positionRay));
     });
     const heatMesh = new THREE.Mesh(new THREE.BoxGeometry(SX, SY, SZ), heatMaterial);
