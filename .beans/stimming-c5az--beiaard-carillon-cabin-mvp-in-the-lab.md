@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:02:36Z
-updated_at: 2026-11-30T04:11:37Z
+updated_at: 2026-11-30T04:14:52Z
 ---
 
 A new Lab toy, series belgian: the playing cabin of a belfry carillon. Stack type: Sketch (Canvas 2D). Sound: raw Web Audio on audioKit, muted by default.
@@ -19,5 +19,5 @@ A new Lab toy, series belgian: the playing cabin of a belfry carillon. Stack typ
 - [x] docs/toys/beiaard.md
 - [x] Check in the in-app pane at 1280 px (phones: the shell blocks them now)
 - [x] Commit and push
-- [ ] Lab tile in the menu: needs Tom s yes and its own bean
+- [x] Lab tile in the menu (stimming-itqm; Tom: yes, add tile)
 - [ ] Tom judges the picture and the bell voice
