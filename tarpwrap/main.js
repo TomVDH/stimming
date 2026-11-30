@@ -33,7 +33,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
 // The side wall, and the scaffold that turns the corner along it.
 const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET_BAYS = 2;
-const CAM = { x: -12.5, y: 1.7, z: 22.5, lx: 0, ly: 5.5, fov: 34 };
+const CAM = { x: -17.5, y: 1.7, z: 21.5, lx: -1.2, ly: 5.4, fov: 34 };
 const LOOK = { wind: 1, bloom: 0.35, rain: 1, haze: 1 };
 // Work lamps on the decks: place, colour, strength.
 // The last one stands in the open bottom lift.
@@ -46,7 +46,7 @@ const LAMPS = [
   { p: [3.3, 1.35, -0.7], c: WARM, k: 1.8 },
 ];
 // A sodium street lamp, out of frame, rakes across the tarp.
-const STREET = { p: [-15, 8.5, 8], c: col(0.78, 0.14, 62), k: 1 };
+const STREET = { p: [-23, 9.5, 15], c: col(0.78, 0.14, 62), k: 1 };
 const NIGHT = col(0.36, 0.07, 48), ZENITH = col(0.2, 0.035, 300);
 
 /* ---------- bar ---------- */
@@ -316,7 +316,7 @@ void main() {
     vec3 S = vec3(uLampP[i].xy, bare ? uLampP[i].z + 0.75 : 0.25);
     c += uLampC[i] * (bare ? 1.6 : 1.1) * air(o, d, Tf, S, bare ? 0.3 : 0.7);
   }
-  c += uStreetC * 16.0 * air(o, d, T, uStreetP, 0.5);
+  c += uStreetC * 26.0 * air(o, d, T, uStreetP, 0.5);
   gl_FragColor = vec4(c * uHaze, 1.0);
 }`;
 
@@ -358,7 +358,7 @@ void main() {
   }
   vec3 ds = p - uStreetP;
   float s2 = dot(ds, ds);
-  rad += uStreetC * 26.0 * pfPoint(1.0, s2, 4.0, 0.02) * pfPhase(dot(ds * inversesqrt(s2), v), ${pf(R.lobe)});
+  rad += uStreetC * 48.0 * pfPoint(1.0, s2, 4.0, 0.02) * pfPhase(dot(ds * inversesqrt(s2), v), ${pf(R.lobe)});
   float pxPerM = uRes.y * projectionMatrix[1][1] / (2.0 * c1.w);
   float rad0 = (${pf(R.radius)} + ${pf(R.radiusVar)} * r.x) * pxPerM;
   float w = pfWidth(rad0, 0.0, 26.0);
