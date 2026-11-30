@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T07:36:28Z
+updated_at: 2026-11-30T07:43:19Z
 parent: stimming-w7to
 ---
 
@@ -23,3 +23,13 @@ Aim: six kinds of fifteen models, each under construction, repair or demolition.
 - [x] Baked cards, after Tom's own lean ("probs cards made after nicer renders"); he has not yet judged the result
 - [x] New skyline in city.js, makeCity contract kept
 - [ ] Tom accepts the skyline in the toy
+
+## State at wrap, 2026-11-30
+
+Tom: "we need to wrap up the scene for now -- this is for now a shader expansion test bed before we expand further".
+
+- The bench holds six building kinds of 15 and three vehicle kinds of 10. Tom passed them all ("All pass").
+- The far city is baked cards in `tarpwrap/city.js`. Tom is unsure about it; he has not accepted it.
+- The camera rails he asked for landed in `main.js` (commit 5198d0eb, bean stimming-w7to), so he can now test the skyline.
+- Open: no crane swings in the far city; near mid-rise cards are flat; low-rises and vehicles are not in the city.
+- NEXT: Tom judges the skyline with the rails at Distance near 1, then says what to change.
