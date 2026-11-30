@@ -94,6 +94,37 @@ const GROUPS = [
   ['Far and strange', ['v838', 'quasi', 'earendel', 'mothra', 'uhz1', 'momz14', 'eincross']],
 ];
 
+// The tile's picture holds the flat icon until its rendered portrait arrives.
+const PICTURES = new Map();
+function picture(id) {
+  const el = document.createElement('span');
+  el.className = 'sl-pic';
+  el.innerHTML = glyph(id);
+  PICTURES.set(id, el);
+  return el;
+}
+
+// The tray shows the scene's own alpha portraits (Tom, 2026-11-30).
+// They render once, on the tray's first opening, in a second WebGL context.
+let portraits = null;
+export function fillPortraits() {
+  if (portraits) return portraits;
+  portraits = (async () => {
+    const { renderScenePortraits } = await import('./scene-portrait.js');
+    const studio = await renderScenePortraits([...PICTURES.keys()], (id, blob) => {
+      const el = PICTURES.get(id);
+      const img = new Image();
+      img.alt = '';
+      img.decoding = 'async';
+      img.onload = () => { el.prepend(img); el.classList.add('has-portrait'); };
+      img.src = URL.createObjectURL(blob);
+    });
+    // The tray needs no hover loop, so the context goes now.
+    studio?.dispose();
+  })().catch(error => console.error('Star Chart portraits:', error));
+  return portraits;
+}
+
 /**
  * The star tray's tiles, group by group, smallest to largest in each.
  * @param {{ value: string, name: string, colour: string, rsun: number }[]} stars
@@ -113,7 +144,7 @@ export function chartItems(stars) {
         value: id, label: s.name, group: name, colour: s.colour,
         // Each body stands at its own size, smallest to largest (Tom, 2026-11-24).
         size: sizeOf(s.rsun),
-        preview: glyph(id),
+        preview: picture(id),
         aria: [s.name, c.cls, fmtT(c.t), fmtR(s.rsun, id)].filter(Boolean).join(', '),
       };
     }));

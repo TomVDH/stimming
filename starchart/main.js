@@ -9,7 +9,7 @@ import { detail } from '../shared/detail.js';
 import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.js';
 import { makeRender } from './render.js';
 import { makeSound } from './sound.js';
-import { chartItems } from './chart.js';
+import { chartItems, fillPortraits } from './chart.js';
 import { glyph } from './glyphs.js';
 import { HOLD, CUE, RARE, EGGS, makeCarrington, carrington, CARR_END, makeDimming, dimming, DIM_END, SOUTH, makeVoice, stepVoice, makeSunshine, sunshine, SHIP_END, makeBlueDot, blueDot, DOT_END, DOT_FAR, makePrimes, primes, PULSES, PRIME_END, makeProbe, probe, stepProbe, PROBE_END, makeNotYet, notYet, stepNotYet, NY_PEAK, NY_END } from './eggs.js';
 import { makeRail } from './rail.js';
@@ -662,7 +662,7 @@ const ui = initPage({ id: ID, bar: {
     // The star tray is the shared Bar v3 ribbon (shared/signal-tray.js).
     { verb: 'star', label: starLabel(), onPress: () => starTray()?.toggle(), tray: {
       ribbon: true, title: 'Star', options: TRAY, closeKey: 'S', get: () => st.star, onPick: pickStar,
-      onOpen: on => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
+      onOpen: on => { if (on) { rail.hide(); card.clear(); clock.hide(); fillPortraits(); } },
     } },
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => infoPress() },

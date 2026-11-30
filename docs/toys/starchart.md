@@ -256,7 +256,7 @@ The sun is the default: the furnace, and apart from Desert eclipse's white coron
 | `card.js`, `card.css`, `facts.js` | The star card and the facts it shows |
 | `article.js`, `article.css`, `articles.js`, `photos/` | The article the second i opens, in the card's language, and its texts: every object's article in our own words, checked against English Wikipedia, about a third longer and a little more advanced since 2026-11-25 (Tom), with Wikimedia photos (`photos/<id>.webp`, and since 2026-11-25 more as `photos/<id>-2.webp` and `-3.webp`; 480 by 300, at most 7 KB, each the dither source and the fallback; the shown photo streams in from Commons, about 960 px wide, as it nears view (Tom, 2026-11-25; the animated Sagittarius A* orbits stay local), credited in a faint note under it, in CREDITS.md and on the credits page) and a still from the toy (`photos/<id>-toy.webp`, 480 by 300, at most 3 KB; Tom, 2026-11-25: compress under the old 1 MB cap; global toy budget raised 2026-11-27 to 2.5 MB recommended, 5 MB comfortable max, 7.5 to 10 MB S-tier) where one is captured. Where no picture of the object exists, an artist's impression of the same kind of object stands in, and its alt text says so (Tom, 2026-11-24) |
 | `chart.js`, `chart.css` | The star tray: one ribbon through the groups, the icon tiles, the drag, wheel and keys; a sheet in the Bar v3 layer. The Star action opens it |
-| `glyphs.js` | The tray's icons: one shaded mono SVG per kind of body, and each object's kind |
+| `glyphs.js` | The tray's first icons, shown until the portraits arrive: one shaded mono SVG per kind of body, and each object's kind |
 | `bake.js` | A dev tool, not loaded by the page: bakes a flipbook of an object's full view through one turn in the browser pane on `?qa`, with its alpha as a grey row; the tray used them before the icons |
 | `sun.js` | The regions, the loop life cycle, the flare timeline, the stars and the scale bodies; it writes one strand per thread |
 | `render.js` | Raw WebGL2: the disk and corona pass, instanced strands, bloom (`shared/glow.js`), light rays, the final pass, the colour ramps |
@@ -402,4 +402,7 @@ The single context stays idle between hovers and releases on page leave.
 Black holes and the quasar stay still.
 
 The preview keeps a glyph until its render finishes.
-The menu logo and live tray thumbnails await Tom's choice.
+The live tray shows the rendered portraits (Tom, 2026-11-30: "Yes, swap them in").
+They render once, on the tray's first opening, in about 12 s.
+Each tile keeps its 2D icon until its portrait arrives.
+The tray has no hover loop. The menu logo awaits Tom's choice.

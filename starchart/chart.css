@@ -2,6 +2,11 @@
 /* The icon: three flat tones in the body's own colour (Tom, 2026-11-24).
    The mix with white keeps the dim colours, such as the brown dwarfs', readable. */
 .sgt-tray .sl-glyph { color: color-mix(in oklch, var(--c), white 25%); }
+/* The rendered portrait covers the icon's box and hides the icon. */
+.sl-pic { position: relative; }
+.sl-pic > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sl-pic > img { object-fit: contain; }
+.sl-pic.has-portrait > svg { display: none; }
 /* The bar's star button wears the same icon, small, in place of the square swatch (Tom, 2026-11-24). */
 .sl-bar-glyph { flex: none; width: 18px; height: 18px; overflow: visible; filter: none !important; }
 /* The turn button's circular arrow, drawn in the bar's ink. */
