@@ -4547,7 +4547,7 @@
     "tagNl": null,
     "number": 88,
     "series": "belgian",
-    "stage": null,
+    "stage": "alpha",
     "version": "1.5",
     "emblem": "shared/emblems/broodsnijder.svg",
     "accent": "oklch(0.84 0.1 80)",

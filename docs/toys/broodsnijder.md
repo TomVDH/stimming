@@ -5,7 +5,7 @@
 | Dutch | Broodmachien /ˈbroːt.maːˌʃiːn/ (Tom, 2026-11-30: "the bread machine in English is Bread Machine and in dutch Broodmachien"; it was Broodsnijmachine until then; the id stays `broodsnijder`) |
 | Motto | None |
 | Shelf | Main, number 88 (Tom, 2026-11-30: promoted) |
-| Stage | None |
+| Stage | Alpha (Tom, 2026-11-30: "bread machine is alpha too") |
 | Series | Belgium |
 | Accent | `oklch(0.84 0.1 80)` |
 | Sound | No |
