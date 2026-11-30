@@ -184,6 +184,12 @@ const SHOTS = {
   // The stare-down: the loaf, seen through the blades.
   face: { from: [0.1, TOP + 0.17, 0.5], to: [0.06, TOP + 0.16, 0.38], at: [0, TOP + 0.13, -0.22], fov: 30, roll: 0.06, shake: 0.2 },
   slam: { from: [-1.0, TOP + 0.3, -1.0], to: [-0.92, TOP + 0.26, -0.92], at: [0, TOP + 0.12, -0.2], fov: 50, roll: -0.08, shake: 0 },
+  // The bag cuts. The slide: the camera runs beside the loaf along the chute.
+  slide: { follow: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 46, roll: 0.03, shake: 0 },
+  // From inside the bag, at its closed end: the mouth is a bright window and the loaf comes at the lens.
+  inbag: { calm: true, from: [-1.38, TOP + 0.15, 0.25], to: [-1.38, TOP + 0.15, 0.25], at: [0, TOP + 0.12, 0.25], fov: 78, roll: 0, shake: 0 },
+  // Tight on the folded mouth, for the clip.
+  clip2: { calm: true, from: [-0.12, TOP + 0.22, 0.72], to: [-0.16, TOP + 0.2, 0.66], at: [-0.5, TOP + 0.09, 0.25], fov: 24, roll: -0.04, shake: 0 },
   clip: { from: [-0.05, TOP + 0.3, 1.0], to: [-0.12, TOP + 0.27, 0.9], at: [-0.5, TOP + 0.1, 0.25], fov: 40, roll: 0, shake: 0 },
 };
 // A cut shot holds this long before the next cut, so a fast pull does not strobe.
@@ -635,6 +641,7 @@ function setCam() {
     if (sh.rel) EYE.add(VOID);
     // The trail camera rides behind the loaf, a little above its line.
     if (sh.trail) { EYE.copy(loaf.group.position).addScaledVector(TRAIL_DIR, -0.9); EYE.y += 0.24; }
+    if (sh.follow) { EYE.copy(loaf.group.position); EYE.x += 0.3; EYE.y += 0.2; EYE.z += 1.05; }
     if (sh.dock) { EYE.copy(loaf.group.position).addScaledVector(DOCK_DIR, -1.25); EYE.y += 0.32; EYE.x += 0.35; }
     // The blade shake reaches the camera in the close shots.
     const j = 0.0035 * sh.shake * S.buzz;
@@ -647,6 +654,7 @@ function setCam() {
     AT.fromArray(sh.at).setY(sh.at[1] - drop);
     if (sh.rel) AT.add(VOID);
     if (sh.trail) AT.copy(loaf.group.position).addScaledVector(TRAIL_DIR, 1.4);
+    if (sh.follow) { AT.copy(loaf.group.position); AT.x -= 0.1; AT.y += 0.1; }
     if (sh.dock) AT.set(0, TOP + 0.2, -0.15);
     if (mv) {
       // The eye circles the subject, and sways as a held camera does.
@@ -1123,8 +1131,9 @@ function place() {
   // A grain keeps its true size at any lens.
   tray.uniforms.uScale.value = renderer.getDrawingBufferSize(SIZE2).y / (2 * Math.tan(camera.fov * Math.PI / 360));
   poseEyes();
-  clip.scale.setScalar(Math.max(0.0001, S.clip));
+  // The clip comes down onto the folded mouth from above.
   clip.visible = S.clip > 0.001;
+  clip.position.y = 0.075 + 0.34 * (1 - clamp01(S.clip));
 }
 
 /* ---------- steps ---------- */
@@ -1634,13 +1643,49 @@ async function bagIt() {
   const eyes0 = S.eyes;
   await tween(0.35, k => { S.fan = 1 - k; S.split = split0 * (1 - k); S.eyes = eyes0 * (1 - k); });
   if (ep !== epoch) return;
-  await tween(0.8, k => { g.position.x = from.x + (BAG_X - 0.06 - from.x) * k; g.position.z = from.z + (BAG_Z - from.z) * k; });
-  if (ep !== epoch) return;
-  await tween(0.32, k => { S.pinch = k; shapeBag(); }, out);
-  if (ep !== epoch) return;
-  // The clip snaps on with a small overshoot; reduced motion drops it.
-  await tween(0.22, k => { S.clip = frozen ? k : k * (1 + 0.35 * Math.sin(k * Math.PI)); }, out);
-  if (ep !== epoch) return;
+  const slideTo = k => { g.position.x = from.x + (BAG_X - 0.06 - from.x) * k; g.position.z = from.z + (BAG_Z - from.z) * k; };
+  if (!cuts || frozen) {
+    // The plain bagging: one wide shot.
+    await tween(0.8, slideTo);
+    if (ep !== epoch) return;
+    await tween(0.32, k => { S.pinch = k; shapeBag(); }, out);
+    if (ep !== epoch) return;
+    await tween(0.22, k => { S.clip = k; }, out);
+    if (ep !== epoch) return;
+  } else {
+    // The transport is a cut (Tom, 2026-11-30). First the camera runs beside the loaf along the chute.
+    S.take = 'slide';
+    await tween(1.5, k => slideTo(0.62 * k), io);
+    if (ep !== epoch) return;
+    // Then from inside the bag: the loaf comes at the lens and shuts out the light.
+    S.take = 'inbag';
+    await tween(1.0, k => slideTo(0.62 + 0.24 * k), out);
+    if (ep !== epoch) return;
+    await tween(0.35, () => {});
+    if (ep !== epoch) return;
+    // The last of the slide happens out of sight, under the cut.
+    slideTo(1);
+    // The wrap is a cut: close on the mouth as the paper folds shut, slowly.
+    S.take = 'clip';
+    await tween(1.1, k => { S.pinch = k; shapeBag(); }, io);
+    if (ep !== epoch) return;
+    await tween(0.3, () => {});
+    if (ep !== epoch) return;
+    // The clip is a cut: tighter still. It drops on, the frame jolts, and it twinkles.
+    S.take = 'clip2';
+    await tween(0.5, () => {});
+    if (ep !== epoch) return;
+    await tween(0.2, k => { S.clip = Math.max(0.002, k * k); }, v => v);
+    if (ep !== epoch) return;
+    S.clip = 1; S.jolt = 0.4;
+    markTwinkle(V.set(BAG_X + 0.485, TOP + 0.09, BAG_Z));
+    await tween(0.45, k => { S.tw = k; }, v => v);
+    if (ep !== epoch) return;
+    S.tw = 0;
+    await tween(0.6, () => {});
+    if (ep !== epoch) return;
+    S.take = '';
+  }
   // The closed bag hides the loaf.
   S.loafOn = 0;
   await tween(0.25, () => {});

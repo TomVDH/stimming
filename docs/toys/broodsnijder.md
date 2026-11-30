@@ -109,15 +109,20 @@ Tom, 2026-11-30: "lets have bread and anims be completely separate -- all breads
 - A loaf keeps its nature under any animation: the rye still jams, the lava loaf still burns, the baguette is still thin.
 - Known gap: the Stare cut on a loaf other than the quiet loaf has no eyes; only that loaf carries them.
 
-### For later: the bag and the reset
+### The bag cuts
 
 Tom, 2026-11-30: "the transport into the bag becomes a cut -- as well as the bag wrapping and clipping -- the reset -- has a loaf materializing in one of 30 new ways (for later)".
 
-- The slide into the bag becomes a cut of its own.
-- The wrap and the clip become a cut of their own.
-- Each new loaf materialises in one of 30 ways.
+| Cut | Time | Shows |
+|---|---|---|
+| `slide` | 1.5 s | The camera runs beside the loaf as it slides along the chute toward the bag |
+| `inbag` | 1.35 s | From inside the bag, at its closed end: the mouth is a bright window, and the loaf comes at the lens and shuts out the light |
+| `clip` | 1.4 s | The wrap: close on the mouth as the paper folds shut, slowly |
+| `clip2` | 1.75 s | The clip: tighter still. It drops on from above, the frame jolts, and it twinkles. |
 
-None of this is built. Tom marked it for later.
+Then the wide shot: the bag lifts off and leaves. With Camera cuts off, or reduced motion, the bagging plays in one wide shot as before.
+
+Still for later, not built: each new loaf materialises in one of 30 ways.
 
 ### Regular cuts and specials
 
@@ -370,7 +375,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Drag the lever | A pull down the screen drives the lever, so a camera cut cannot break the drag. The cut is the lowest point the lever reached. A free lever springs back. |
 | Tap the lever knob three times | Arms a special cut for the next loaf |
 | Tap the crumb drawer | Slides it out or in. Each opening throws about 500 crumbs over its front; they come to rest on the counter until Reset. |
-| Tap the slices | Bags them: the fan closes, the loaf slides into the bag, the clip snaps on, the bag leaves. A new bag and a fresh loaf arrive. |
+| Tap the slices | Bags them: the fan closes, the loaf slides into the bag, the mouth folds, the clip drops on, the bag leaves; four cuts show it. A new bag and a fresh loaf arrive. |
 | Keys | Space: the next step. |
 | Move the pointer | The eyes of the quiet loaf follow it |
 | Wheel, pinch, tilt | None |
@@ -403,7 +408,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 145 | The page |
-| `main.js` | 2326 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 2371 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
