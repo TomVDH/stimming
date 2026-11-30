@@ -1,6 +1,6 @@
 # Beer pour in TypeScript and WebGPU: plan
 
-Status: active · Bean: `stimming-gew1` (follows `stimming-d4j8`)
+Status: swapped 2026-11-30 (Tom: "this is now beta", "Swap and mark beta"); Windows check open · Bean: `stimming-gew1` (follows `stimming-d4j8`)
 
 ## Why
 
@@ -78,6 +78,7 @@ Pass on Windows (the cauldron's bar): first frame under 3 s cold, no stall, on W
 
 - `beer/next.html` (`noindex`): today's page head and bar, the 0.186.1 importmap, `./dist/main.js`.
 - At the swap, `next.html` becomes `index.html` and the old `.js` files go. If Tom calls the look the same, no `legacy.html`; otherwise today's page becomes `legacy.html` (code standard, Builds). The swap commit adds Beer to the 0.186.1 row in `docs/standards/code.md`. Tom decides the swap.
+- Swapped 2026-11-30: `index.html` is the TypeScript build (Fresh); today's page is `legacy.html` (Classic, `noindex`). The old `.js` files stay: Classic runs on them, and the TypeScript build loads `catalogue.js`, `tray.js`, `sound.js` and `info.js`.
 
 ## Order of work
 

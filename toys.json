@@ -2231,7 +2231,7 @@
     "tagNl": "Bier met liefde gebrouwen, drink je met verstand.",
     "number": null,
     "series": "belgian",
-    "stage": null,
+    "stage": "beta",
     "version": null,
     "emblem": null,
     "accent": "oklch(0.87 0.16 85)",
@@ -2248,9 +2248,9 @@
     },
     "tech": {
       "tier": "three",
-      "webgpu": false
+      "webgpu": true
     },
-    "legacy": false,
+    "legacy": true,
     "sub": "Stimming Lab"
   },
   "beiaard": {

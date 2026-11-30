@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T03:44:42Z
-updated_at: 2026-11-30T07:28:06Z
+updated_at: 2026-11-30T07:38:44Z
 ---
 
 Tom, 2026-11-29: port Beer pour to a TypeScript toy the way Soup cauldron went, so it runs on Windows and other platforms. Follows the refactor bean stimming-d4j8 (a task, so it cannot be the parent). Plan: docs/plans/beer-ts.md.
@@ -37,6 +37,6 @@ Tom, 2026-11-29: port Beer pour to a TypeScript toy the way Soup cauldron went, 
 - [ ] npm run check green; console clean
 - [ ] Same look as index.html in the pane on WebGPU and ?gl (2026-11-30: Duvel full glass matches on both; the head is still about 11% darker; idle sleep and reduced motion unchecked)
 - [ ] Tom checks on Windows
-- [ ] Tom decides the swap
+- [x] Tom decides the swap (2026-11-30: "this is now beta", "Swap and mark beta"; index.html is the TypeScript build, legacy.html the Classic)
 
 Tom, 2026-11-29: "Use WebGPU too" (plan revised from 0.170 WebGL2 to 0.186.1 WebGPU with a WebGL2 fallback).

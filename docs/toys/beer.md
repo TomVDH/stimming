@@ -1,6 +1,8 @@
 # Beer pour (`beer`)
 
-Lab toy, series Belgium. Dutch name draft: Schuimkraag. Bean `stimming-fvs3` (feature); the refinement pass is `stimming-tptn`, the depth and table pass `stimming-kq75`. Plan: `docs/plans/beer.md`.
+Lab toy, series Belgium. Dutch name draft: Schuimkraag. Bean `stimming-fvs3` (feature); the refinement pass is `stimming-tptn`, the depth and table pass `stimming-kq75`. Plan: `docs/plans/beer.md`. Release stage beta since 2026-11-30.
+
+The live page is the TypeScript build (section TypeScript build). The sections before it describe the Classic build: where they name `index.html`, read `legacy.html`.
 
 A macro shot of one glass on a dark bar, backlit by a warm lamp. The bottle stands out of focus at the right. Hold to pour: the bottle lifts, tips and pours a beaded jet; the head climbs, swells and settles. The cold beer fogs the glass, beads grow on it and run. Each sip leaves a lacing ring.
 
@@ -87,7 +89,7 @@ Beer pour is ported to TypeScript and three.js 0.186.1, so it runs on Windows an
 
 | | |
 |---|---|
-| Page | `beer/next.html` (`noindex`); `beer/index.html` stays until Tom swaps them |
+| Pages | `beer/index.html` (Fresh, the TypeScript build, live since 2026-11-30, release stage beta); `beer/legacy.html` (Classic, `noindex`: the one-file build on three 0.170 and the old `.js` modules) |
 | Source | TypeScript in `beer/src/`, built to `beer/dist/main.js` |
 | Backend | WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`); `?gl` and `?gpu` force one |
 | Has | The room, its blur and depth of field, the bloom (three's BloomNode, input capped at 3) and the grade; the oak table; the bottle at rest with its labels; the glass (shell, foot, far wall) on three's physical node material; the prints (ink, full colour, the lacquered metal badge with its border and raised edge), the rim band and the lacing; the wet glass, its clock and the Cold glass setting; the beer body, the head, the fizz, the plume and the stream; the glass's stencil mask |

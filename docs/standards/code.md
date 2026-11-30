@@ -33,7 +33,7 @@ Tom picked one set. Add no other library, and bump no version, without Tom.
 
 | Role | Library |
 |---|---|
-| Rendering | Raw WebGL2; three.js 0.170.0 (Galaxy, Fire, Ink Water, Spark wheel and Cauldron use 0.186.1 WebGPU) |
+| Rendering | Raw WebGL2; three.js 0.170.0 (Galaxy, Fire, Ink Water, Spark wheel, Cauldron and Beer pour use 0.186.1 WebGPU) |
 | Colour | culori 4.0.1 |
 | Sound | Tone.js 15.0.4 |
 | Motion | GSAP 3.13.0 (the menu uses the cdnjs UMD build) |
