@@ -23,6 +23,8 @@ LAYERS = {
     # Motorway detail: noise walls and sign gantries.
     'barriers': ('(way["barrier"="noise_barrier"]{P};way["wall"="noise_barrier"]{P};);out geom;', 700, 40000),
     'gantries': ('(node["man_made"="gantry"]{P};way["man_made"="gantry"]{P};);out geom;', 700, 40000),
+    # Motorway exits: where sign gantries stand.
+    'junctions': ('node["highway"="motorway_junction"]{P};out;', 1500, 60000),
     # Station buildings and halls, with their heights where mapped.
     'stations': ('(way["building"~"^(train_station|transportation)$"]{P};relation["building"~"^(train_station|transportation)$"]{P};way["railway"="platform"]{P};);out geom;', 400, 40000),
 }

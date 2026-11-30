@@ -22,6 +22,8 @@ A window seat on the high-speed line south from Schiphol: the polders, the big r
 | `near.png`, `shore.png`, `roads.png`, `fields.png`, `woods.png` | Fine heights, shore, roads, parcels, woods |
 | `sat-near.webp`, `sat-far.webp` | The aerial photo, 12 m and 24 m columns |
 | `buildings.bin`, `paths.bin`, `line.json`, `tunnels.json` | Houses, car paths, bridges and curvature, tunnels |
+| `walls.json` | Noise walls from OSM in 4 m sections, 37 km; the road map carries each as a strip, so props keep off |
+| `gantries.json` | Sign gantries: 39 from OSM, and 35 on the E19, 1 km and 500 m before each exit (`config.json` `gantry_roads`) |
 | `annex.json` | The annex text and credits |
 | `bake/config.json` | The line and its sources |
 

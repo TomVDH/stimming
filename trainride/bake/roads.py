@@ -30,6 +30,11 @@ for e in elements(raw, 'roads'):
     if c in HW and 'geometry' in e:
         g = e['geometry']; x, y = en(np.array([p['lat'] for p in g]), np.array([p['lon'] for p in g]))
         ways.append((c, width(c, t), np.stack([np.asarray(x), np.asarray(y)], 1)))
+# Noise walls go into the map as narrow strips: props keep off them, and a gravel foot shows.
+for e in elements(raw, 'barriers'):
+    if e['type'] == 'way' and 'geometry' in e:
+        g = e['geometry']; x, y = en(np.array([p['lat'] for p in g]), np.array([p['lon'] for p in g]))
+        ways.append(('wall', 0.6, np.stack([np.asarray(x), np.asarray(y)], 1)))
 (raw / 'roads.json').write_text(json.dumps([[c, w.round(2).tolist()] for c, _, w in ways]))
 print(len(ways), 'ways', round(sum(np.hypot(*np.diff(w, axis=0).T).sum() for _, _, w in ways) / 1000), 'km', flush=True)
 NS, NT, DT, FS, FT = 16384, 128, 4.0, 2, 2

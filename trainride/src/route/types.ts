@@ -71,4 +71,8 @@ export interface RidePack {
   sound?: string;
   // Stop chances per lap by station kind; absent, 0.4, 0.12 and 0.2.
   stops?: { major: number; halt: number; other: number };
+  // True when the line has walls.json: noise walls in 4 m sections.
+  walls?: boolean;
+  // True when the line has gantries.json: sign gantries over the roads.
+  gantries?: boolean;
 }

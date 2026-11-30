@@ -3,14 +3,57 @@
   "terminus": "Schiphol Airport",
   "end": "Mechelen",
   "start": 2200,
-  "major": ["Rotterdam Centraal", "Antwerpen-Centraal"],
-  "halts": ["Noorderkempen"],
-  "stops": { "major": 1, "halt": 0, "other": 0 },
-  "stretches": [["Schiphol Airport", -2000], ["Schiphol Airport", -1000], ["Mechelen", 5000], ["Mechelen", 6000]],
-  "city": { "from": -2000, "to": 3000, "lights": 3000, "reach": 2500 },
-  "sectors": [[null, 0.6, "warm", 0.2]],
-  "motorway": [105000, 140000],
+  "major": [
+    "Rotterdam Centraal",
+    "Antwerpen-Centraal"
+  ],
+  "halts": [
+    "Noorderkempen"
+  ],
+  "stops": {
+    "major": 1,
+    "halt": 0,
+    "other": 0
+  },
+  "stretches": [
+    [
+      "Schiphol Airport",
+      -2000
+    ],
+    [
+      "Schiphol Airport",
+      -1000
+    ],
+    [
+      "Mechelen",
+      5000
+    ],
+    [
+      "Mechelen",
+      6000
+    ]
+  ],
+  "city": {
+    "from": -2000,
+    "to": 3000,
+    "lights": 3000,
+    "reach": 2500
+  },
+  "sectors": [
+    [
+      null,
+      0.6,
+      "warm",
+      0.2
+    ]
+  ],
+  "motorway": [
+    105000,
+    140000
+  ],
   "ferry": null,
   "farLights": null,
-  "sound": "../trainride/sound/"
+  "sound": "../trainride/sound/",
+  "walls": true,
+  "gantries": true
 }

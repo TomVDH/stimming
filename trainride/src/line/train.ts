@@ -1,5 +1,5 @@
-// Load order: props/fences runs first.
-import '../props/fences.ts';
+// Load order: props/gantries runs first.
+import '../props/gantries.ts';
 import * as THREE from 'three';
 import { NL, NOISE, out } from '../world/base.ts';
 import { OUTU } from '../world/land.ts';

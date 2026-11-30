@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T03:54:12Z
+updated_at: 2026-11-30T04:16:07Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -64,3 +64,9 @@ The engine shows the window left of travel; southbound that looks east. The firs
 - Stations and landmarks: Antwerpen-Centraal and station footprints; Wikidata heights.
 - Look: far water reads green (lake colour keyed to Zürich stretch kinds).
 - Name and Lab entry: Tom picks the name; working name Train Ride South.
+
+## E19 walls and gantries, 2026-11-29 (Tom: walls and gantries first)
+
+- Noise walls: 88 OSM walls, 37 km in 4 m sections (walls.json); concrete courses, steel posts, coping, a gravel foot. Props keep off them through the road map.
+- Gantries: 39 from OSM, plus 35 on the E19, 1 km and 500 m before each exit, across the exit's carriageway at its lane width.
+- Engine: props/walls.ts and props/gantries.ts load only when ride.json asks; Zürich: 0 pixels differ in 6 frames over three views.
