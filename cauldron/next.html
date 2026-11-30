@@ -9,10 +9,24 @@
 <title>Soup cauldron (three.js build)</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="./tray.css">
 <style>
 /* The three.js build of Soup cauldron, grown here until it replaces index.html. */
 :root { --stage: oklch(0.07 0.01 40); }
 .stage--cauldron canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.stage--cauldron { cursor: grab; }
+/* Tray portraits: a strip of 49 frames; the middle frame faces front. It turns under the pointer. */
+.pot-portrait { display: grid; place-items: center; }
+.pot-portrait > svg { width: 100%; height: 100%; }
+.pot-portrait.baked { background-size: 4900% 100%; background-position: 50% 0; background-repeat: no-repeat; }
+.sgt-tile:is(:hover, :focus-visible) .pot-portrait.baked { animation: pot-portrait-turn 3.2s linear infinite; }
+@keyframes pot-portrait-turn {
+  0% { background-position: 50% 0; animation-timing-function: steps(24); }
+  25% { background-position: 100% 0; animation-timing-function: steps(48); }
+  75% { background-position: 0% 0; animation-timing-function: steps(24); }
+  100% { background-position: 50% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sgt-tile .pot-portrait { animation: none; } }
 </style>
 </head>
 <body>

@@ -1,5 +1,9 @@
 // Soup cauldron, the three.js build: the entry point.
-import { initPage, reduced } from '../../shared/stim.js';
+import { reduced } from '../../shared/stim.js';
+import { createBar, HEAT0 } from './ui/bar.ts';
+import { createBodies, type World } from './sim/bodies.ts';
+import { createThingViews } from './scene/things.ts';
+import { soupR } from './scene/stage.ts';
 import { createView } from './view.ts';
 import { createPot } from './scene/pot.ts';
 import { createRoom } from './scene/room.ts';
@@ -13,7 +17,9 @@ import { createDrain } from './sim/drain.ts';
 import { createInput } from './input.ts';
 import { labLin } from './color.ts';
 
-initPage({ id: 'cauldron' });
+// The bar's handlers bind once the scene stands.
+const H = { add() {}, clear() {}, reset() {}, pick: 'mix', heat: HEAT0 };
+createBar({ add: () => H.add(), clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; } });
 
 try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement);
@@ -35,20 +41,43 @@ try {
   // The soup each frame: the hand stirs, the flow moves, the colour and the waves follow.
   const imps: Imp[] = [];
   let level = 0, time = 0, spin = 0, relaxT = 0;
-  const heat = 0.5;
-  const input = createInput(view.renderer.domElement, view.camera, { fluid, tint, imps, level: () => level });
-  // Throw out: D, until the bar's button lands.
+  const bodies = createBodies(), views = createThingViews(view.scene);
+  // The world the bodies read each step.
+  const world: World = {
+    rs: soupR(0), level: 0, surfY: () => level, flow: (x, z) => fluid.sample(x, z), spinAt: (x, z) => fluid.spinAt(x, z),
+    omega: 0, heat: H.heat, draining: false, reduced: reduced(), emit: e => tint.emit(e), imps,
+  };
+  // Any throws the old round in turn; the rest throw the one picked.
+  const ORDER = ['fish', 'potato', 'beet', 'leek', 'duck', 'pea', 'garlic', 'boot', 'chilli', 'star', 'tomato', 'noodles', 'mushroom', 'bay', 'carrot', 'onion'];
+  let next = 0;
+  const throwAt = (x: number, z: number) => {
+    if (drain.active) return;
+    const LIQUIDS = ['cream', 'ink', 'chillioil', 'saffron'];
+    if (LIQUIDS.includes(H.pick)) return;
+    const kind = H.pick === 'mix' ? ORDER[next] : H.pick;
+    if (H.pick === 'mix') next = (next + 1) % ORDER.length;
+    // A handful: seven peas land in a small scatter.
+    if (kind === 'pea') for (let i = 0; i < 7; i++) bodies.throwIn('pea', x + Math.random() * 0.24 - 0.12, z + Math.random() * 0.24 - 0.12, world, i * 0.035);
+    else bodies.throwIn(kind, x, z, world);
+  };
+  const input = createInput(view.renderer.domElement, view.camera, { fluid, tint, imps, level: () => level, click: throwAt });
   const throwOut = () => { if (!drain.active) { drain.start(); fluid.spinUp(2.2); } };
-  addEventListener('keydown', e => { if (e.key === 'd' || e.key === 'D') throwOut(); });
+  H.add = () => { const [x, z] = bodies.freeSpot(); throwAt(x, z); };
+  H.clear = throwOut;
+  H.reset = () => { bodies.list.length = 0; dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); H.pick = 'mix'; next = 0; };
+  views.warm(ORDER);
 
   view.onFrame(dt => {
     time += dt;
+    fire.setHeat(H.heat);
     fire.step(dt);
     fireLight.color.copy(fire.light());
     // The drain runs the level down, refills fresh broth, and runs it back up.
     const d = drain.step(dt);
     level = d.level;
-    if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); }
+    if (d.refill) { dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); bodies.list.length = 0; }
+    // Things sink and fade while the soup runs out.
+    if (d.down > 0) for (const b of bodies.list) if (!b.fly) { b.sink += dt * 0.12 * d.down; b.gone = Math.max(b.gone, Math.min(1, Math.max(0, (d.down - 0.5) * 2)) * 0.99 + 1e-3); }
     if (d.active && !d.refill && d.down === 0 && Math.random() < dt * 30) imps.push([Math.random() * 0.6 - 0.3, Math.random() * 0.6 - 0.3, 0.06, -0.006]);
     input.frame(dt);
     const T = tint.thick();
@@ -61,7 +90,11 @@ try {
     if (d.down > 0) relax = Math.max(relax, dt * 2.5);
     const stir = Math.min(1, Math.abs(fluid.omega) * 0.35 + (input.stirring ? 0.4 : 0));
     const mean = d.active ? [BROTH[0], BROTH[1], BROTH[2], 1] : tint.mean();
+    const heat = H.heat;
     const conv = reduced() || d.active ? 0 : heat;
+    world.rs = soupR(level); world.level = level; world.omega = fluid.omega; world.heat = heat; world.draining = d.active; world.reduced = reduced();
+    bodies.step(dt, world);
+    views.update(bodies, world.rs);
     dye.step(dt, time, { conv, stir, relax, mean, lumps: tint.take(16), fluid });
     ripples.step(dt, time, conv, imps, dye.dye());
     soup.update(level, fluid.omega, fire.light().r, spin, time);
@@ -69,7 +102,7 @@ try {
     pot.setSoup(level, labLin([m[0] / m[3], m[1] / m[3], m[2] / m[3]]));
   });
   // The QA hook: the console reads the view, the fire and the soup from here.
-  (window as unknown as { __cauldron: unknown }).__cauldron = { ...view, fire, soup: { fluid, tint, dye, ripples, drain, throwOut } };
+  (window as unknown as { __cauldron: unknown }).__cauldron = { ...view, fire, soup: { fluid, tint, dye, ripples, drain, throwOut }, bodies, views, throwAt };
   await view.start();
 } catch (err) {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.

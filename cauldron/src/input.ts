@@ -1,19 +1,13 @@
-// Stand-in input until the paddle and the throws land (plan 3).
-// A drag over the soup stirs it; a click splashes a colour.
-// Shift-click splashes fat; Alt-click splashes glitter.
+// The pointer over the soup: a drag stirs it, a click adds the picked ingredient there.
 import { Raycaster, Vector2, type PerspectiveCamera } from 'three/webgpu';
 import { soupR } from './scene/stage.ts';
 import type { Fluid } from './sim/fluid.ts';
-import type { Tint, Lab } from './sim/tint.ts';
+import type { Tint } from './sim/tint.ts';
 import type { Imp } from './scene/ripples.ts';
 
-// Today's ingredient tints, in OKLCH.
-const TINTS: Lab[] = [[0.62, 0.16, 52], [0.76, 0.085, 90], [0.78, 0.025, 220], [0.42, 0.19, 358], [0.64, 0.15, 138], [0.34, 0.05, 60],
-  [0.82, 0.13, 92], [0.56, 0.19, 32], [0.47, 0.045, 62], [0.7, 0.1, 130], [0.55, 0.2, 30], [0.6, 0.07, 120], [0.75, 0.08, 125],
-  [0.78, 0.07, 12], [0.72, 0.06, 70], [0.2, 0.03, 300], [0.42, 0.16, 300], [0.75, 0.08, 40]];
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
-export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera, s: { fluid: Fluid; tint: Tint; imps: Imp[]; level(): number }) {
+export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera, s: { fluid: Fluid; tint: Tint; imps: Imp[]; level(): number; click(x: number, z: number): void }) {
   const ray = new Raycaster(), ndc = new Vector2();
   // The spoon in soup units: where it is, where the hand wants it, its speed.
   const spoon = { on: false, x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0 };
@@ -45,12 +39,8 @@ export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera
   const up = (e: PointerEvent) => {
     if (!spoon.on) return;
     spoon.on = false;
-    // A short press that barely moved is a click: it splashes.
-    if (down && performance.now() - down.t < 250 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) {
-      const type = e.shiftKey ? 1 : e.altKey ? 2 : 0;
-      s.tint.emit({ x: spoon.x, z: spoon.z, r: 0.12, mass: type ? 0.25 : 0.3, tint: type ? null : TINTS[Math.floor(Math.random() * TINTS.length)], type });
-      s.imps.push([spoon.x, spoon.z, 0.08, -0.01]);
-    }
+    // A short press that barely moved is a click: it adds an ingredient there.
+    if (down && performance.now() - down.t < 250 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) s.click(spoon.x, spoon.z);
     down = null;
   };
   canvas.addEventListener('pointerup', up);
