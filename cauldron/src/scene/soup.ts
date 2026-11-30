@@ -5,8 +5,10 @@
 import {
   Fn, float, vec2, vec3, vec4, uniform, texture, positionLocal, positionWorld, positionView, cameraPosition, screenUV,
   viewportSharedTexture, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar,
-  clamp, mix, smoothstep, max, min, exp, pow, log, dot, normalize, length, reflect,
+  clamp, mix, smoothstep, max, min, exp, pow, log, dot, normalize, length, reflect, floor, fract, sin, cos, abs, mat2,
 } from 'three/tsl';
+import { linFit } from '../../../shared/stim.js';
+import { hash12, noise2 } from './tsl-common.ts';
 import { Mesh, MeshBasicNodeMaterial, RingGeometry, Vector3, type Texture } from 'three/webgpu';
 import { soupR } from './stage.ts';
 import { FE } from '../sim/fluid.ts';
@@ -26,12 +28,20 @@ const lab2lin = (c) => {
   );
 };
 const KEY = new Vector3(-0.12, 0.45, -0.72).normalize();
+const lin = (L: number, C: number, h: number) => vec3(...(linFit(L, C, h) as [number, number, number]));
+// Skin folds: two ridged noises, warped.
+const wrinkle = (q0) => {
+  const q = q0.add(vec2(noise2(q0.mul(0.21)), noise2(q0.mul(0.21).add(5.2))).mul(4));
+  const a = float(1).sub(abs(noise2(q).mul(2).sub(1)));
+  const b = float(1).sub(abs(noise2(vec2(q.x.mul(0.8).sub(q.y.mul(0.6)), q.x.mul(0.6).add(q.y.mul(0.8))).mul(2.3).add(1.7)).mul(2).sub(1)));
+  return a.mul(a).add(b.mul(b).mul(0.2));
+};
 
 export function createSoup(dye: Dye, ripples: Ripples) {
   const U = {
     level: uniform(0), rs: uniform(soupR(0)), dip: uniform(0), funnel: uniform(0),
     keyDir: uniform(KEY), keyCol: uniform(new Vector3(1.2, 1.02, 0.82).multiplyScalar(0.8)),
-    soupK: uniform(0.75 + 0.35 * 0.5), fire: uniform(new Vector3(1, 0.42, 0.12)),
+    soupK: uniform(0.75 + 0.35 * 0.5), fire: uniform(new Vector3(1, 0.42, 0.12)), spin: uniform(0), time: uniform(0),
   };
   const tR = texture(ripples.tex()), tD = texture(dye.dye()), tA = texture(dye.aux()), tV = texture(dye.vel);
   const soupUV = (xz) => xz.div(U.rs).div(FE).mul(0.5).add(0.5);
@@ -57,7 +67,7 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   })();
   mat.colorNode = Fn(() => {
     const p = positionWorld, rd = normalize(p.sub(cameraPosition)), uv = soupUV(p.xz);
-    const dy = tD.sample(uv);
+    const dy = tD.sample(uv), ax = tA.sample(uv);
     const alb = max(lab2lin(dy.xyz.div(max(dy.w, 1e-3))), 0);
     const T = clamp(dy.w.sub(1).mul(0.3), 0, 1);
     // The normal: two ripple texels each way, smeared along the flow so glints streak.
@@ -71,24 +81,84 @@ export function createSoup(dye: Dye, ripples: Ripples) {
       hx.addAssign(surfH(q.add(ex)).sub(surfH(q.sub(ex))).mul(st));
       hz.addAssign(surfH(q.add(ez)).sub(surfH(q.sub(ez))).mul(st));
     }
-    const n = normalize(vec3(hx.negate(), e.mul(2).mul(st.mul(4).add(1)), hz.negate()));
+    const n = normalize(vec3(hx.negate(), e.mul(2).mul(st.mul(4).add(1)), hz.negate())).toVar();
+    // A thin oil film calms the small ripples into a slick.
+    const slick = smoothstep(0.02, 0.12, ax.y);
+    n.assign(normalize(mix(n, vec3(0, 1, 0), slick.mul(0.65))));
+    // The film's edge, and the skin's ramp and folds.
+    const e2 = 4 / 512;
+    const axp = tA.sample(uv.add(vec2(e2, 0))), axm = tA.sample(uv.sub(vec2(e2, 0))), azp = tA.sample(uv.add(vec2(0, e2))), azm = tA.sample(uv.sub(vec2(0, e2)));
+    const fedge = smoothstep(0.01, 0.06, length(vec2(axp.y.sub(axm.y), azp.y.sub(azm.y))));
+    const skin = smoothstep(0.15, 0.45, ax.z);
+    const wq = vec2(p.x.mul(0.87).sub(p.z.mul(0.5)), p.x.mul(0.5).add(p.z.mul(0.87))).mul(20);
+    const w0 = wrinkle(wq), wxk = wrinkle(wq.add(vec2(0.12, 0))).sub(w0), wzk = wrinkle(wq.add(vec2(0, 0.12))).sub(w0);
+    n.assign(normalize(n.sub(vec3(wxk, 0, wzk).mul(0.5).mul(skin.mul(skin)))));
     const v = rd.negate(), nv = max(dot(n, v), 0);
     const F = pow(float(1).sub(nv), 5).mul(0.98).add(0.02);
-    // Light dies with depth: thin broth shows what lies under it; its own hue tints it.
+    // Light dies with depth: thin broth shows what lies under it; skin and fat close it up.
     const mx = max(max(alb.x, alb.y), max(alb.z, 1e-3));
-    const dens = mix(9, 90, T);
+    const dens = mix(9, 90, T).mul(skin.mul(5).add(1).add(smoothstep(0.3, 0.6, ax.y).mul(1.5)));
     const sig = dens.mul(log(clamp(alb.div(mx), 0.04, 1)).negate().mul(0.8).add(0.35));
     // How far the view runs under the surface before it meets the iron or a thing.
     const vz = perspectiveDepthToViewZ(viewportDepthTexture(), cameraNear, cameraFar);
     const tu = max(vz.div(normalize(positionView).z).sub(length(positionView)), 0);
     const below = viewportSharedTexture(screenUV).rgb;
     const Tr = exp(sig.mul(tu.mul(1.6)).negate());
+    const fat = smoothstep(0.3, 0.42, ax.y);
+    const rough = mix(mix(0.045, 0.09, T).mul(float(1).sub(fat.mul(0.45))), 0.34, skin.mul(float(1).sub(fat)));
     // The body: lit from above and warm from its own heat.
-    const body = alb.mul(U.keyCol.mul(0.4).mul(max(dot(n, U.keyDir), 0)).add(vec3(1, 0.82, 0.62).mul(U.soupK.mul(0.42))).add(vec3(0.02, 0.022, 0.03)));
-    const rough = mix(0.045, 0.09, T);
-    const col = body.mul(vec3(1).sub(Tr)).add(below.mul(Tr));
+    const body = alb.mul(U.keyCol.mul(0.4).mul(max(dot(n, U.keyDir), 0)).add(vec3(1, 0.82, 0.62).mul(U.soupK.mul(0.42))).add(vec3(0.02, 0.022, 0.03))).toVar();
+    body.assign(body.mul(vec3(1).sub(Tr)).add(below.mul(Tr)));
+    // A set skin is a matte film, paler and duller than the broth under it.
+    body.assign(mix(body, body.mul(1.18).add(alb.mul(0.03)), skin.mul(0.6)));
+    const skinC = mix(alb, lin(0.86, 0.04, 80), 0.3);
+    const amb = mix(vec3(0.03, 0.02, 0.014), vec3(0.025, 0.028, 0.04), n.y.mul(0.5).add(0.5));
+    const skinB = skinC.mul(U.keyCol.mul(0.55).mul(max(dot(n, U.keyDir), 0)).add(vec3(1, 0.85, 0.65).mul(U.soupK.mul(0.38))).add(amb.mul(2)));
+    const col = mix(body, skinB, skin.mul(0.9)).toVar();
     // The gloss reads a touch stronger than true Fresnel, so the surface looks wet.
-    return col.add(env(reflect(rd, n), rough).mul(F.add(0.065)));
+    const refl = env(reflect(rd, n), rough);
+    col.addAssign(refl.mul(F.add(0.065)).mul(float(1).sub(skin.mul(0.85))));
+    // Fat floats in golden, glassy pools; thin oil shows a faint rainbow at a glance.
+    const film = vec3(0.5).add(cos(vec3(0, 2.1, 4.2).add(ax.y.mul(2.2).add(float(1).sub(nv).mul(1.4)).mul(6.2832))).mul(0.5));
+    col.addAssign(fat.mul(refl.mul(F.add(0.2)).mul(mix(vec3(1), film, 0.35)).add(alb.mul(vec3(1, 0.85, 0.4)).mul(0.05))));
+    const thin = slick.mul(float(1).sub(fat));
+    const bow = vec3(0.5).add(cos(vec3(0, 2.1, 4.2).add(ax.y.mul(6).add(float(1).sub(nv).mul(0.8)).mul(6.2832))).mul(0.5));
+    col.addAssign(env(reflect(rd, n), float(0.015)).mul(F.add(0.05)).mul(mix(vec3(1, 0.82, 0.5), bow, 0.3)).mul(thin));
+    // The film's edge shows as a fine bright line.
+    col.addAssign(env(reflect(rd, normalize(n.add(vec3(0, 0.3, 0)))), float(0.03)).mul(fedge.mul(0.25)));
+    // Glitter: tiny tilted flakes that flash toward the lamp.
+    const gq = p.xz.mul(120), cell = floor(gq), gf = fract(gq).sub(0.5), gh = hash12(cell);
+    const fnrm = normalize(n.add(vec3(hash12(cell.add(3.1)).sub(0.5), 0, hash12(cell.add(7.7)).sub(0.5)).mul(1.6)));
+    const gs = pow(max(dot(reflect(v.negate(), fnrm), U.keyDir), 0), 40).mul(smoothstep(0.4, 0, length(gf))).mul(sin(U.time.mul(5).add(gh.mul(50))).mul(0.4).add(0.6)).mul(9);
+    col.addAssign(lin(0.9, 0.12, 88).mul(gs).mul(gh.lessThan(ax.x.mul(0.5)).select(1, 0)));
+    // Fat beads: round eyes of oil that turn with the soup; fresh beads are small.
+    const fz = smoothstep(0.02, 0.2, ax.y).mul(float(1).sub(skin));
+    const fresh = smoothstep(0.1, 0.6, ax.w);
+    const sp2 = vec2(p.x.mul(cos(U.spin)).sub(p.z.mul(sin(U.spin))), p.x.mul(sin(U.spin)).add(p.z.mul(cos(U.spin))));
+    const bc = vec3(0).toVar(), bw = float(0).toVar();
+    for (const L of [0, 1]) {
+      const sc = L === 0 ? 22 : 10;
+      const grow = (L === 0 ? fresh : float(1).sub(fresh)).mul(fz.mul(0.4).add(0.6));
+      const q = sp2.mul(sc).add(L * 17), ci = floor(q), cf = fract(q);
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const g = vec2(i, j), id = ci.add(g);
+        const h1 = hash12(id.add(3.7)), h2 = hash12(id.add(9.1)), h3 = hash12(id.add(5.3));
+        const off = g.add(0.2).add(vec2(h1, h2).mul(0.6)).sub(cf);
+        const r = hash12(id.add(1.9)).mul(0.26).add(0.14).mul(grow);
+        const d = length(off).div(max(r, 1e-3));
+        const on = h3.lessThan(fz.mul(0.75).add(0.15)).and(d.lessThan(1)).and(grow.greaterThan(0.02));
+        const lo = off.negate().div(max(r, 1e-3));
+        const bn = normalize(n.add(vec3(lo.x, 0, lo.y).mul(0.9).mul(d)));
+        const bF = pow(float(1).sub(max(dot(bn, v), 0)), 5).mul(0.96).add(0.04);
+        const hb = normalize(U.keyDir.add(v));
+        const c = alb.mul(vec3(1.05, 0.88, 0.5)).mul(0.12).add(env(reflect(rd, bn), float(0.02)).mul(bF.add(0.08)))
+          .add(U.keyCol.mul(pow(max(dot(bn, hb), 0), 300)).mul(3)).mul(float(1).sub(smoothstep(0.7, 0.95, d).mul(0.35)));
+        const a = on.select(float(1).sub(smoothstep(0.92, 1, d)), 0);
+        bc.assign(mix(bc, c, a)); bw.assign(max(bw, a));
+      }
+    }
+    col.assign(mix(col, bc.add(col.mul(0.55)), bw.mul(0.85)));
+    return col;
   })();
 
   const geo = new RingGeometry(0, 1, 192, 96);
@@ -98,7 +168,8 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   return {
     mesh,
     // Each frame: this step's fields, the level and the stir's dip.
-    update(level: number, omega: number, flick: number) {
+    update(level: number, omega: number, flick: number, spin: number, time: number) {
+      U.spin.value = spin; U.time.value = time;
       U.level.value = level;
       U.rs.value = soupR(level);
       U.dip.value = Math.min(omega * omega / 44, 0.2);
