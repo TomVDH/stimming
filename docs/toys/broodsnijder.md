@@ -115,7 +115,7 @@ None of this is built. Tom marked it for later.
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Seven exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw` and `risen` (below). `?special=<id>` gives every loaf that one.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Eight exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw`, `risen` and `magic` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
@@ -144,10 +144,23 @@ The list is a proposal until Tom strikes or swaps entries.
 | 4 | Saucer | A flying saucer lowers the loaf down a tractor beam and leaves in a twinkle | None | The saucer comes back and lifts the slices for a look | Built |
 | 5 | Risen | A moonlit grave on the counter; the earth stirs and the loaf rises on end, as dough does, then glides to the cradle | None | Each slice stands up, sways and lies down open | Built |
 | 6 | Claw | An arcade claw carries the loaf over, swings, nearly drops it, drops it | None | The claw comes back for one slice and loses it | Built |
-| 7 | Magic trick | A top hat, a wand, a puff: the loaf is in the cradle. The slicer is the saw. | Playbill | Sawn in fifteen; a flourish of cards | Proposed |
+| 7 | Magic trick | A top hat, a wand, two taps, a puff: the loaf is in the cradle. The slicer is the saw. | None | Sawn in fifteen, restored, then open in a flourish of cards | Built |
 | 8 | Ring entrance | Spotlights, pyro from the deck, the loaf dives from the top bar | Fight-night banner | A count of three; the slices stay down | Proposed |
 | 9 | 8-bit | The picture turns to fat pixels; the loaf hops in down a stair of blocks, under coins | Score screen | The slices pop up like coins | Built |
 | 10 | Pigeons | A flock carries the loaf in, badly, and lets go | Feather and scrawl | The flock comes back for the crumbs | Proposed |
+
+### The magic special
+
+The whole special is in warm limelight: a `uTint` cast.
+
+| Beat | Time | Shows |
+|---|---|---|
+| `hat` | 3.6 s | Low on the counter: a black top hat, brim up, with a red band; a wand hovers over it. Tap. Tap. Smoke pours out of the hat. |
+| `poof` | 2.2 s | The cradle: a second puff and a twinkle, and the loaf is there, grown from nothing in a blink |
+| The cut | as usual | In limelight |
+| Sawn finish | about 8 s | The loaf, whole; a pause for the house. From above: sawn in fifteen, the slices stand apart in the air. Restored: they close up in one move, with a twinkle, and the loaf is whole again. And then it is not: the slices fall open in a flourish of white and red cards. |
+
+No card. The smoke, the cards and the grave's earth all come from one helper, `puffAt`.
 
 ### The risen special
 
@@ -367,7 +380,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 139 | The page |
-| `main.js` | 2067 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 2190 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |

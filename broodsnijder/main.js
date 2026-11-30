@@ -36,7 +36,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, soil: false, climb: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Special cuts: chance, always or never. The stored row wins.
@@ -75,6 +75,8 @@ const SPECIALS = {
   anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1 },
   // orbit: slow and grand. The loaf docks with the machine among the stars; the slices float.
   orbit: { weight: 1, finish: 'drift', orbitIn: true, move: 0.5 },
+  // magic: a top hat, a wand, a puff. The slicer is the saw.
+  magic: { weight: 1, finish: 'sawn', magicIn: true, move: 0.2, limelight: true },
   // risen: a moonlit grave on the counter. The loaf rises, as dough does.
   risen: { weight: 1, finish: 'climb', risenIn: true, move: 0.2, night: true },
   // claw: an arcade claw carries the loaf in, badly; later it tries for a slice.
@@ -130,6 +132,9 @@ const SHOTS = {
   trail: { trail: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 70, roll: 0, shake: 0 },
   // The blades wake: close on the bank, dark above it for the twinkle.
   rev: { from: [-0.62, TOP + 0.2, 0.95], to: [-0.5, TOP + 0.2, 0.82], at: [0.02, TOP + 0.5, 0], fov: 52, roll: 0.08, shake: 1 },
+  // The magic takes: the hat on the counter; then the cradle, where the loaf appears.
+  hat: { calm: true, from: [-1.1, 0.34, 2.4], to: [-1.02, 0.33, 2.28], at: [-0.42, 0.3, 1.25], fov: 38, roll: 0.03, shake: 0 },
+  poof: { calm: true, from: [-1.75, TOP + 0.6, -1.4], to: [-1.6, TOP + 0.56, -1.28], at: [0, TOP + 0.25, -0.2], fov: 50, roll: -0.03, shake: 0 },
   // The grave takes: wide and low; close on the mound; up at the rising loaf; then its glide to the cradle.
   grave: { calm: true, from: [-1.05, 0.2, 2.6], to: [-0.98, 0.2, 2.48], at: [-0.38, 0.2, 0.95], fov: 52, roll: 0, shake: 0 },
   mound: { calm: true, from: [-0.8, 0.24, 2.0], to: [-0.76, 0.23, 1.92], at: [-0.4, 0.1, 1.2], fov: 30, roll: 0, shake: 0.3 },
@@ -207,7 +212,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let graveSet = null, claw = null, prongs = [], bitSet = null, bitCoins = [], ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let hat = null, wandMesh = null, graveSet = null, claw = null, prongs = [], bitSet = null, bitCoins = [], ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -274,6 +279,30 @@ function build() {
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
+  // The top hat: brim up, as a hat is held for a trick. And the wand.
+  hat = new THREE.Group();
+  const felt = new THREE.MeshStandardMaterial({ color: col(0.14, 0.01, 280), roughness: 0.55, side: THREE.DoubleSide });
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.135, 0.24, 32, 1, true), felt);
+  crown.position.y = 0.12;
+  const hatBase = new THREE.Mesh(new THREE.CircleGeometry(0.135, 32), felt);
+  hatBase.rotation.x = -Math.PI / 2; hatBase.position.y = 0.004;
+  const brim = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.25, 40), felt);
+  brim.rotation.x = -Math.PI / 2; brim.position.y = 0.24;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.153, 0.15, 0.045, 32, 1, true), new THREE.MeshStandardMaterial({ color: col(0.5, 0.19, 27), roughness: 0.5 }));
+  band.position.y = 0.2;
+  for (const part of [crown, hatBase, brim, band]) { part.castShadow = part.receiveShadow = true; hat.add(part); }
+  hat.position.set(GRAVE.x, 0, GRAVE.z);
+  hat.visible = false;
+  wandMesh = new THREE.Group();
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.34, 10), new THREE.MeshStandardMaterial({ color: col(0.12, 0.01, 280), roughness: 0.4 }));
+  wandMesh.add(stick);
+  for (const end of [-1, 1]) {
+    const tipMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 10), new THREE.MeshStandardMaterial({ color: col(0.97, 0.01, 90), roughness: 0.4 }));
+    tipMesh.position.y = end * 0.195;
+    wandMesh.add(tipMesh);
+  }
+  wandMesh.visible = false;
+  scene.add(hat, wandMesh);
   // The grave: a mound of dark earth and a plain headstone.
   graveSet = new THREE.Group();
   const soilMat = new THREE.MeshStandardMaterial({ color: col(0.4, 0.05, 60), roughness: 1 });
@@ -446,18 +475,24 @@ const HOPS = [[2.3, TOP - 0.02], [1.85, TOP + 0.2], [1.4, TOP + 0.42], [0.98, TO
 // Where the grave lies on the counter: front left, clear of the loaf's mark.
 const GRAVE = new THREE.Vector3(-0.42, 0, 1.25);
 const SOIL = col(0.4, 0.05, 60);
-// Throws earth up from the mound.
-function puffSoil(count, kick) {
+// A puff of small bits at a point: earth, smoke, cards. tint: their colour; big: their size factor.
+let puffTint = null, puffBig = 1;
+function puffAt(x, y, z, count, kick, tint, spread = 0.4, big = 1) {
   const c = crumbs;
-  S.soil = true;
+  puffTint = tint; puffBig = big;
   for (let k = 0; k < count; k++) {
     const i = c.head;
     spawnCrumb(0, 1);
-    c.p.set([GRAVE.x + (Math.random() - 0.5) * 0.4, 0.07 + Math.random() * 0.05, GRAVE.z + (Math.random() - 0.5) * 0.5], i * 3);
+    c.p.set([x + (Math.random() - 0.5) * spread, y + Math.random() * 0.05, z + (Math.random() - 0.5) * spread], i * 3);
     c.v.set([(Math.random() - 0.5) * 0.7 * kick, (0.5 + Math.random()) * kick, (Math.random() - 0.5) * 0.7 * kick], i * 3);
   }
-  S.soil = false;
+  puffTint = null; puffBig = 1;
 }
+// Throws earth up from the mound.
+const puffSoil = (count, kick) => puffAt(GRAVE.x, 0.07, GRAVE.z, count, kick, SOIL, 0.45);
+
+/* ---------- the magic trick ---------- */
+const SMOKE = col(0.94, 0.01, 90), CARD_WHITE = col(0.97, 0.01, 90), CARD_RED = col(0.52, 0.2, 27);
 
 /* ---------- the claw ---------- */
 // Where the claw's hub is.
@@ -675,7 +710,7 @@ function spawnCrumb(at = 0.02, kick = 1) {
   c.s[i] = 0.0035 + Math.random() * 0.006;
   // A party loaf throws confetti: bright, and larger than a crumb.
   if (BREAD.party) { TINT.setHSL(Math.random(), 0.9, 0.56); c.s[i] *= 1.5; }
-  else if (S.soil) TINT.copy(SOIL);
+  else if (puffTint) { TINT.copy(puffTint); c.s[i] *= puffBig; }
   else TINT.copy(CRUMB_PALE).lerp(CRUMB_BROWN, Math.random() < 0.3 ? 1 : Math.random() * 0.25);
   c.im.setColorAt(i, TINT);
   c.im.instanceColor.needsUpdate = true;
@@ -820,6 +855,14 @@ function place() {
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
   let size = 1, squash = 1;
+  // The wand hovers over the hat; a tap swings its tip down onto the brim.
+  hat.visible = S.hatOn;
+  wandMesh.visible = S.wandOn;
+  if (S.wandOn) {
+    const tap = Math.max(0, Math.sin(S.wand * Math.PI));
+    wandMesh.position.set(GRAVE.x + 0.3, 0.52 - 0.12 * tap + Math.sin(S.phase * 0.07) * 0.012, GRAVE.z + 0.05);
+    wandMesh.rotation.set(0, 0, -0.5 - 0.75 * tap);
+  }
   graveSet.visible = S.graveOn;
   if (S.rise > 0) {
     // The loaf rises on end out of the mound, slowly, and sways a little.
@@ -896,6 +939,7 @@ function place() {
   g.visible = S.loafOn > 0;
   // A live loaf squirms while the blades are in it.
   const sq = BREAD.alive ? S.buzz : 0;
+  size *= S.grow;
   g.scale.set(size * (squash === 1 ? 1 : 2 - squash), size * squash * (1 + 0.06 * sq * Math.sin(S.phase * 0.6)), size * (1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1)));
   // The fan runs along the row: each slice tips after the one before.
   for (let i = 0; i < SLICES; i++) {
@@ -920,8 +964,9 @@ function place() {
     }
     // The tops tip away from the lever, so the cut faces show.
     const lean = 0.66 * f;
-    s.position.x = s.userData.x0 * (1 + 0.18 * f) + 0.13 * f;
-    s.position.y = T * 0.5 * Math.sin(lean);
+    // Sawn apart: the slices stand clear of each other, a little off the deck.
+    s.position.x = s.userData.x0 * (1 + 0.18 * f + 0.72 * S.apart) + 0.13 * f;
+    s.position.y = T * 0.5 * Math.sin(lean) + 0.05 * S.apart;
     s.rotation.z = lean;
     // The slip: each slice slides off its neighbour, one after the other.
     const sl = smooth(clamp01(S.slip * 1.8 - (i / (SLICES - 1)) * 0.8));
@@ -1370,6 +1415,39 @@ async function fanOut() {
     await tween(0.9, () => {});
     if (ep !== epoch) return;
     S.fx = '';
+  } else if (finish === 'sawn') {
+    // The sawn finish. Beat 1: the loaf, whole. A pause for the house.
+    S.fx = 'still';
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(1.1, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: sawn in fifteen. From above, the slices stand apart, in the air, for all to see.
+    S.fx = 'eyes';
+    await tween(0.5, k => { S.apart = k; }, out);
+    if (ep !== epoch) return;
+    await tween(1.5, () => {});
+    if (ep !== epoch) return;
+    // Beat 3: restored. They close up in one move, with a twinkle. The loaf is whole again.
+    S.fx = 'still';
+    await tween(0.22, k => { S.apart = 1 - k; });
+    if (ep !== epoch) return;
+    S.apart = 0;
+    markTwinkle(V.set(g.position.x, TOP + 0.3, g.position.z));
+    await tween(0.45, k => { S.tw = k; }, v => v);
+    if (ep !== epoch) return;
+    S.tw = 0;
+    await tween(0.9, () => {});
+    if (ep !== epoch) return;
+    // Beat 4: and then it is not. The slices fall open in a flourish of cards.
+    S.fx = 'fan'; S.jolt = 0.4;
+    puffAt(g.position.x, TOP + 0.3, g.position.z, 70, 1.7, CARD_WHITE, 0.6, 2.4);
+    puffAt(g.position.x, TOP + 0.3, g.position.z, 30, 1.7, CARD_RED, 0.6, 2.4);
+    await tween(1.1, k => { S.fan = k; }, out);
+    if (ep !== epoch) return;
+    await tween(1.4, () => {});
+    if (ep !== epoch) return;
+    S.fx = '';
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
     S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
@@ -1788,6 +1866,50 @@ async function risenIn() {
   S.mode = 'loaded';
   hover();
 }
+// The magic arrival: two taps of the wand on the hat, a puff, and the loaf is in the cradle.
+async function magicIn() {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group;
+  // The loaf is nowhere.
+  S.loafOn = 0; S.hatOn = true; S.wandOn = true; S.wand = 0;
+  S.take = 'hat';
+  await tween(1.4, () => {});
+  if (ep !== epoch) return;
+  // Tap. Tap. Each lands on the brim with a twinkle.
+  for (let n = 0; n < 2; n++) {
+    await tween(0.34, k => { S.wand = k; }, v => v);
+    if (ep !== epoch) return;
+    S.wand = 0; S.jolt = 0.12;
+    await tween(0.3, () => {});
+    if (ep !== epoch) return;
+  }
+  // The puff: smoke pours out of the hat.
+  puffAt(GRAVE.x, 0.26, GRAVE.z, 70, 1.5, SMOKE, 0.22, 1.6);
+  S.jolt = 0.3;
+  await tween(0.9, () => {});
+  if (ep !== epoch) return;
+  // And over at the cradle: a second puff, and there it is.
+  S.take = 'poof';
+  await tween(0.5, () => {});
+  if (ep !== epoch) return;
+  const z = loafZ(0);
+  puffAt(0, TOP + 0.1, z, 80, 1.6, SMOKE, 0.5, 1.6);
+  g.position.set(0, TOP, z); g.rotation.set(0, 0, 0);
+  S.loafOn = 1; S.grow = 0.02; S.jolt = 0.4;
+  markTwinkle(V.set(0, TOP + 0.2, z));
+  await tween(0.4, k => { S.grow = Math.max(0.02, out(k)); S.tw = k; }, v => v);
+  if (ep !== epoch) return;
+  S.grow = 1; S.tw = 0;
+  await tween(1.3, () => {});
+  if (ep !== epoch) return;
+  // The hat and the wand are gone with the next wide shot.
+  S.hatOn = false; S.wandOn = false;
+  S.take = '';
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
 async function layIn() {
   // The roll: this loaf gets a special if the knock armed one, or by chance.
   S.special = '';
@@ -1800,6 +1922,7 @@ async function layIn() {
   if (trait('bitIn') && cuts && !frozen) return bitIn();
   if (trait('clawIn') && cuts && !frozen) return clawIn();
   if (trait('risenIn') && cuts && !frozen) return risenIn();
+  if (trait('magicIn') && cuts && !frozen) return magicIn();
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -1871,7 +1994,7 @@ function reset() {
   epoch++; trayEpoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, soil: false, climb: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0 });
   tray.clear();
   hideCard();
   setVoid(false);
@@ -2013,7 +2136,7 @@ function frame(now) {
       // The last picture of a run shows at once.
       // The 8-bit special plays at half the rate.
       const rate = trait('pixel') ? FPS / 2 : FPS;
-      if (filmClock >= 1 / rate || !again) { filmClock %= 1 / rate; film.reset(); film.add(scene, camera); film.grade(S.mono); film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
+      if (filmClock >= 1 / rate || !again) { filmClock %= 1 / rate; film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -2041,7 +2164,7 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
+  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
