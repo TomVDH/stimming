@@ -110,7 +110,7 @@ The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has 
 
 | Part | Build |
 |---|---|
-| Jacket | Eight legs at 1 in 8, rings at 16, 6, -6 and -18 m, X braces; a walkway at the top |
+| Legs | Four plain round pillars, 7.2 m across, straight, from -24 m to the cellar deck; one ring of tubes at 13 m (Tom, 2026-11-30: less wide, pillars as in the block-out) |
 | Waterline | Conductor pipes, two risers, three caissons, a boat landing with stairs |
 | Decks | Three decks of 70 by 60 m at 20, 28 and 36 m: girders, joists, columns, bay braces, handrails |
 | Modules | Seeded boxes on the two lower decks; tanks, pipe runs, a pipe bridge, containers, two stair towers |

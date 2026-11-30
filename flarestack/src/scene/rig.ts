@@ -1,6 +1,6 @@
 // One rig: a fixed jacket platform, in metres. The sea surface is y = 0.
 // +x is the flare side, -x the quarters side; the camera looks at the +z face.
-import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D } from 'three';
+import { Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { boxes, disposeShapes, rng, struts } from './struts.ts';
 import type { P3 } from './struts.ts';
 import { lattice, tower } from './lattice.ts';
@@ -12,7 +12,8 @@ const steel = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metal
 const paint = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.05 });
 const pad = new MeshStandardMaterial({ color: 0x2f3d36, roughness: 0.85, metalness: 0.05 });
 const padGeo = new CylinderGeometry(11.9, 11.9, 0.5, 8);
-export function disposeRigs() { steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); disposeShapes(); }
+const pillarGeo = new CylinderGeometry(1, 1, 1, 28);
+export function disposeRigs() { steel.dispose(); paint.dispose(); pad.dispose(); padGeo.dispose(); pillarGeo.dispose(); disposeShapes(); }
 
 const DARK = 0x2b2f33, RUST = 0x5b3b27, WHITE = 0xd6d4ca, YELLOW = 0xc2961f, ORANGE = 0xb9521d;
 const GREY = 0x6b7073, GREEN = 0x4b584f, GLASS = 0x0e1318, PALE = 0x9a9b94;
@@ -71,31 +72,24 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
     }
   };
 
-  /* ---------- jacket ---------- */
-  // Eight legs lean out 1 in 8 towards the sea bed.
-  const LX = [-27, -9, 9, 27], LZ = [-20, 20], JT = 16;
-  // The swell reaches 9 m, so the jacket goes on well below it.
-  const LEVELS = [JT, 6, -6, -18];
-  const leg = (ix: number, iz: number, y: number): P3 => { const k = (JT - y) / 8; return [LX[ix] + LX[ix] / 27 * k, y, LZ[iz] + (iz ? 1 : -1) * k]; };
-  for (let l = 0; l < LEVELS.length; l++) {
-    const y = LEVELS[l], y2 = LEVELS[l + 1];
-    for (let iz = 0; iz < 2; iz++) for (let ix = 0; ix < 4; ix++) {
-      if (ix < 3) ss.add(leg(ix, iz, y), leg(ix + 1, iz, y), 0.5);
-      if (y2 === undefined) continue;
-      // The splash zone rusts first.
-      if (l === 1) ps.add(leg(ix, iz, y), leg(ix, iz, y2), 1.12, RUST); else ss.add(leg(ix, iz, y), leg(ix, iz, y2), 1.1);
-      if (ix < 3) { ss.add(leg(ix, iz, y), leg(ix + 1, iz, y2), 0.4); ss.add(leg(ix + 1, iz, y), leg(ix, iz, y2), 0.4); }
-    }
-    for (let ix = 0; ix < 4; ix++) {
-      ss.add(leg(ix, 0, y), leg(ix, 1, y), 0.5);
-      if (y2 !== undefined && fine) { ss.add(leg(ix, 0, y), leg(ix, 1, y2), 0.4); ss.add(leg(ix, 1, y), leg(ix, 0, y2), 0.4); }
-      // Plan braces keep each level square.
-      if (fine && ix < 3) ss.add(leg(ix, l % 2, y), leg(ix + 1, 1 - l % 2, y), 0.3);
-    }
-  }
-  // A walkway runs round the jacket top.
-  for (const z of LZ) { sb.add(0, JT + 0.6, z, 56, 0.2, 1.6); rail([-28, JT + 0.7, z + 0.8], [28, JT + 0.7, z + 0.8]); rail([-28, JT + 0.7, z - 0.8], [28, JT + 0.7, z - 0.8]); }
-  for (const x of [-27, 27]) { sb.add(x, JT + 0.6, 0, 1.6, 0.2, 38.4); for (const e of [-0.8, 0.8]) rail([x + e, JT + 0.7, -19.2], [x + e, JT + 0.7, 19.2]); }
+  /* ---------- legs ---------- */
+  // Four plain round pillars stand straight, as in the block-out (Tom, 2026-11-30).
+  const LX = [-27, -9, 9, 27], LZ = [-20, 20], JT = 20, PX = 26, PR = 3.6;
+  const legs = new InstancedMesh(pillarGeo, steel, 8), LM = new Matrix4(), LC = new Color();
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz], i) => {
+    // The swell reaches 9 m, so each pillar goes on well below it.
+    legs.setMatrixAt(i, LM.makeScale(PR, 44, PR).setPosition(sx * PX, -2, sz * LZ[1]));
+    legs.setColorAt(i, LC.setHex(DARK));
+    // The splash zone rusts first.
+    legs.setMatrixAt(i + 4, LM.makeScale(PR + 0.04, 13, PR + 0.04).setPosition(sx * PX, 0.5, sz * LZ[1]));
+    legs.setColorAt(i + 4, LC.setHex(0x3d2c22));
+  });
+  legs.frustumCulled = false;
+  group.add(legs);
+  // One ring of tubes ties the pillars, above the highest swell.
+  const RY = 13;
+  for (const z of LZ) ss.add([-PX, RY, z], [PX, RY, z], 0.8);
+  for (const x of [-PX, PX]) ss.add([x, RY, -20], [x, RY, 20], 0.8);
 
   /* ---------- waterline ---------- */
   // Conductor pipes drop from the drill floor to the sea bed.
@@ -104,15 +98,16 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
     ps.add([CX + dx, -18, dz], [CX + dx, 7, dz], 0.4, RUST);
     ss.add([CX + dx, 7, dz], [CX + dx, 36, dz], 0.38);
   }
-  for (const y of [6, -6]) {
+  for (const y of [RY, -6]) {
     ss.run([[CX - 4.2, y, -3.6], [CX + 4.2, y, -3.6], [CX + 4.2, y, 3.6], [CX - 4.2, y, 3.6], [CX - 4.2, y, -3.6]], 0.3);
-    for (const iz of [0, 1]) for (const ix of [1, 2]) ss.add([CX + (ix === 1 ? -4.2 : 4.2), y, iz ? 3.6 : -3.6], leg(ix, iz, y), 0.3);
+    // The upper guide hangs on the ring; the lower one hangs on the pipes.
+    if (y === RY) for (const z of [-3.6, 3.6]) for (const x of [CX - 4.2, CX + 4.2]) ss.add([x, y, z], [x, y, z < 0 ? -20 : 20], 0.3);
   }
   // Two risers climb the leg nearest the camera on the quarters side.
   for (const o of [1.9, 2.9]) {
-    const a = leg(0, 1, -18), b = leg(0, 1, 17);
-    ps.run([[a[0], a[1], a[2] + o], [b[0], b[1], b[2] + o], [b[0] + 2.5, 19.2, b[2] + o - 1]], 0.3, o < 2 ? RUST : 0x6f5a2a);
-    if (fine) for (const y of [-10, 0, 10]) { const p = leg(0, 1, y); ss.add(p, [p[0], y, p[2] + o], 0.14); }
+    const x = -PX + (o - 2.4) * 1.6, z = 20 + PR + 0.5;
+    ps.run([[x, -18, z], [x, 17, z], [x + 2.5, 19.2, z - 1]], 0.3, o < 2 ? RUST : 0x6f5a2a);
+    if (fine) for (const y of [-10, 0, 10]) ss.add([x, y, 20], [x, y, z], 0.14);
   }
   // Pump caissons hang from the cellar deck into the sea.
   for (const [x, z] of [[31, -26], [-31, 26], [20, 27]]) { ss.add([x, 20, z], [x, 4, z], 0.55); ps.add([x, 4, z], [x, -13, z], 0.57, RUST); }
@@ -120,7 +115,8 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
   const BZ = 26.2;
   for (const y of [-6, -2, 2, 5.5]) ps.add([8, y, BZ], [28, y, BZ], 0.3, RUST);
   for (let x = 9; x <= 27; x += far ? 6 : 2.25) ps.add([x, -7, BZ], [x, 5.5, BZ], 0.26, RUST);
-  for (const ix of [2, 3]) for (const y of [-6, 5.5]) ps.add(leg(ix, 1, y), [LX[ix], y, BZ], 0.3, RUST);
+  for (const y of [-6, 5.5]) ps.add([PX, y, 20], [PX, y, BZ], 0.3, RUST);
+  ps.add([8, 5.5, BZ], [9, RY, 20], 0.3, RUST);
   sb.add(18, 5.7, BZ - 1.2, 20, 0.2, 2);
   rail([8, 5.8, BZ - 0.2], [28, 5.8, BZ - 0.2]);
   // Stairs climb from the landing to the cellar deck.
