@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T06:36:12Z
+updated_at: 2026-11-30T06:41:23Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -82,3 +82,8 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [x] Mid-rises: frame, scaffold, steel, lived-in
 - [x] Bench: a Variant row
 - [ ] Tom: verdict on the variants and the mid-rises
+
+- [x] Cranes 0 to 3 on towers and mid-rises; a Cranes row on the bench (Tom, 2026-11-29: "0 or max 3 cranes -- more models")
+- [x] More models: a luffing crane, tall and short cranes; towers tapered, core first, twin, finished; mid-rises car park, precast
+- [x] Three more giants: gate, bundle, ziggurat (Tom, 2026-11-29: "we want 3 more giants")
+- [ ] Tom: verdict on the new models

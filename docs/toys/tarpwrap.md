@@ -75,8 +75,8 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `tarpwrap/sim.js` | The tarp: a Verlet grid, the storm wind, the gust fronts. No imports. Test: `node --test tests/tarpwrap.test.mjs`. |
 | `tarpwrap/wall.js` | The side wall: a painted canvas and its sills, balconies, downpipe and vents. |
 | `tarpwrap/city.js` | The far city: houses, towers, giants and cranes as instanced boxes, with their shader. |
-| `tarpwrap/models.js` | Full-detail procedural models for the far city. Now: a saddle-jib tower crane (`makeCrane`); a tower generator (`makeTower`) with five variants in `TOWERS` (slab, stepped, needle, early, glazed); mid-rises (`makeMidrise`, `MIDRISES`: frame, scaffold, steel, lived-in); and a 1,200 m giant on four lattice legs (`makeGiant`). The toy does not load this file yet. |
-| `tarpwrap/lab.html` | The bench (`noindex`): one model on a turntable, with rows for model, variant, night or studio light, paint, turn and swing. |
+| `tarpwrap/models.js` | Full-detail procedural models for the far city. Cranes (`makeCrane`, `CRANES`): saddle jib, luffing, tall, short. Towers (`makeTower`, `TOWERS`): slab, stepped, needle, early, glazed, tapered, core first, twin, finished; each takes 0 to 3 cranes. Mid-rises (`makeMidrise`, `MIDRISES`): frame, scaffold, steel, lived-in, car park, precast. Giants (`makeGiant`, `GIANTS`): legged, gate, bundle, ziggurat. The toy does not load this file yet. |
+| `tarpwrap/lab.html` | The bench (`noindex`): one model on a turntable, with rows for model, variant, crane count, night or studio light, paint, turn and swing. |
 | `tarpwrap/main.js` | The scene, the tarp and rain shaders, the loop, the pointer. |
 
 ## How it works

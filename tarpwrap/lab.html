@@ -34,6 +34,7 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 <div class="bar">
   <div class="row" data-set="model"><span>Model</span><button data-v="crane">Crane</button><button data-v="tower" aria-pressed="true">Tower</button><button data-v="midrise">Mid-rise</button><button data-v="giant">Giant</button></div>
   <div class="row" data-set="variant" id="variants"><span>Variant</span></div>
+  <div class="row" data-set="cranes" id="cranes"><span>Cranes</span><button data-v="auto" aria-pressed="true">Auto</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
   <div class="row" data-set="light"><span>Light</span><button data-v="night" aria-pressed="true">Night</button><button data-v="studio">Studio</button></div>
   <div class="row" data-set="paint"><span>Paint</span><button data-v="c9c6bb" aria-pressed="true">White</button><button data-v="c79a1e">Yellow</button><button data-v="a3321f">Red</button><button data-v="4d6272">Blue</button><button data-v="3f5a3c">Green</button></div>
   <div class="row" data-set="turn"><span>Turn</span><button data-v="on" aria-pressed="true">On</button><button data-v="off">Off</button></div>
@@ -44,10 +45,10 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 // Tarp wrap bench: one procedural model at a time, on a turntable.
 import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Mesh, CircleGeometry, BoxGeometry, MeshStandardMaterial, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeCrane, makeTower, makeMidrise, makeGiant, TOWERS, MIDRISES } from './models.js';
+import { makeCrane, makeTower, makeMidrise, makeGiant, CRANES, TOWERS, MIDRISES, GIANTS } from './models.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { model: 'tower', variant: 'slab', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
+const state = { model: 'tower', variant: 'slab', cranes: 'auto', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
 const renderer = new WebGLRenderer({ antialias: true });
 renderer.toneMapping = ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
@@ -58,11 +59,11 @@ orbit.enableDamping = true;
 orbit.maxDistance = 12000;
 // Each model: its maker and its variants.
 const MODELS = {
-  crane: { make: makeCrane },
-  tower: { make: makeTower, variants: TOWERS },
-  midrise: { make: makeMidrise, variants: MIDRISES },
+  crane: { make: makeCrane, variants: CRANES },
+  tower: { make: makeTower, variants: TOWERS, cranes: true },
+  midrise: { make: makeMidrise, variants: MIDRISES, cranes: true },
   // The giant stands next to the 151 m tower, for scale.
-  giant: { make: makeGiant, beside: makeTower },
+  giant: { make: makeGiant, variants: GIANTS, beside: makeTower },
 };
 
 const trash = [];
@@ -85,17 +86,18 @@ function build() {
   trash.splice(0).forEach(o => o.dispose());
   const m = MODELS[state.model];
   const v = m.variants ? m.variants[state.variant] ?? Object.values(m.variants)[0] : {};
-  model = m.make(keep, { ...v, paint: parseInt(state.paint, 16) });
+  const n = m.cranes && state.cranes !== 'auto' ? { cranes: Number(state.cranes) } : {};
+  model = m.make(keep, { ...v, ...n, paint: parseInt(state.paint, 16) });
   scene.add(model.group);
   if (m.beside) {
     beside = m.beside(keep, { paint: parseInt(state.paint, 16) });
-    beside.group.position.set(430, 0, 120);
+    beside.group.position.set((model.r || 320) + 110, 0, 120);
     scene.add(beside.group);
   }
   // The camera stands back by the model's height.
-  const h = model.h, d = h * 2.3 + 40;
+  const h = model.h, d = Math.max(h, (model.r || 0) * 1.5) * 2.3 + 40;
   far = d;
-  pad.scale.setScalar(Math.max(0.4, h / 130));
+  pad.scale.setScalar(Math.max(0.4, h / 130, (model.r || 0) / 110));
   camera.position.set(d * 0.5, h * 0.4, d * 0.86);
   orbit.target.set(m.beside ? 60 : 0, h * 0.47, 0);
   document.getElementById('note').textContent = `${model.parts} parts · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
@@ -105,6 +107,7 @@ function variants() {
   const row = document.getElementById('variants'), list = MODELS[state.model].variants;
   row.querySelectorAll('button').forEach(b => b.remove());
   row.hidden = !list;
+  document.getElementById('cranes').hidden = !MODELS[state.model].cranes;
   if (!list) return;
   state.variant = Object.keys(list)[0];
   for (const [k, v] of Object.entries(list)) {
@@ -136,7 +139,7 @@ for (const row of document.querySelectorAll('.row')) row.addEventListener('click
   for (const o of row.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b));
   if (row.dataset.set === 'paint') { model.steel.color.set(parseInt(state.paint, 16)); beside?.steel.color.set(parseInt(state.paint, 16)); }
   if (row.dataset.set === 'model') { variants(); build(); light(); }
-  if (row.dataset.set === 'variant') { build(); light(); }
+  if (row.dataset.set === 'variant' || row.dataset.set === 'cranes') { build(); light(); }
   if (row.dataset.set === 'light') light();
   kick();
 });

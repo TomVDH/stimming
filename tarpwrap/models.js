@@ -34,9 +34,9 @@ function struts(keep) {
  * A saddle-jib tower crane.
  * `top` is the part that slews; turn it about y.
  * @param {(o: any) => any} keep Marks a geometry or material for disposal.
- * @param {{ mast?: number, jib?: number, paint?: number }} [o] Mast height, jib length, paint colour.
+ * @param {{ mast?: number, jib?: number, paint?: number, type?: string }} [o] Mast height, jib length, paint colour, and 'saddle' or 'luffing'.
  */
-export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb } = {}) {
+export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb, type = 'saddle' } = {}) {
   const group = new Group(), top = new Group();
   const steel = keep(new MeshStandardMaterial({ color: paint, roughness: 0.55, metalness: 0.35 }));
   const dark = keep(new MeshStandardMaterial({ color: 0x23262a, roughness: 0.7, metalness: 0.4 }));
@@ -108,6 +108,48 @@ export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb } 
   top.add(ring);
   box(top, steel, 3.6, 0.3, 2.8, 0.2, 0.75, 0);
   const jy = 1.3;
+  if (type === 'luffing') {
+    // A luffing crane: the boom stands steep, held by ropes from an A-frame.
+    const ang = 1.08, ux = Math.cos(ang), uy = Math.sin(ang), px = 1.7, hw = 0.62, n = Math.round(L / 2.6);
+    const at = (t, a, b) => [px + ux * L * t - uy * a * hw, jy + uy * L * t + ux * a * hw, b * hw];
+    const Cn = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < n; i++) {
+      // The boom tapers to a point at its foot and at its tip.
+      const k = t => Math.min(1, t * n / 1.5, (1 - t) * n / 1.5 + 0.25);
+      const t0 = i / n, t1 = (i + 1) / n, a = Cn[j], b = Cn[(j + 1) % 4];
+      tx.add(at(t0, a[0] * k(t0), a[1] * k(t0)), at(t1, a[0] * k(t1), a[1] * k(t1)), 0.065);
+      tx.add(at(t1, a[0] * k(t1), a[1] * k(t1)), at(t1, b[0] * k(t1), b[1] * k(t1)), 0.03);
+      const [p, q] = (i + j) % 2 ? [a, b] : [b, a];
+      tx.add(at(t0, p[0] * k(t0), p[1] * k(t0)), at(t1, q[0] * k(t1), q[1] * k(t1)), 0.028);
+    }
+    // The machinery deck behind the mast: winch house, weights, the A-frame.
+    const CJ = 10, cz = 1.1;
+    box(top, dark, CJ + 2.4, 0.3, cz * 2 + 0.4, -CJ / 2 + 1.2, jy - 0.1, 0);
+    box(top, steel, 4.2, 2.2, 2, -3.6, jy + 1.2, 0);
+    for (let i = 0; i < 4; i++) box(top, concrete, 0.55, 2.6, 2.3, -CJ + 0.4 + i * 0.66, jy + 1.3, 0);
+    for (const z of [-cz, cz]) { td.add([-0.6, jy, z], [-CJ, jy + 1.1, z], 0.02); td.add([-CJ, jy, z], [-CJ, jy + 1.1, z], 0.02); }
+    const ax = -5.2, ay = jy + 11.5;
+    for (const z of [-cz, cz]) { tx.add([-CJ + 0.6, jy, z], [ax, ay, z * 0.25], 0.075); tx.add([0.4, jy, z], [ax, ay, z * 0.25], 0.06); }
+    tx.add([ax, ay, -0.3], [ax, ay, 0.3], 0.07);
+    const tip = at(1, 0, 0);
+    for (const z of [-0.14, 0.14]) { td.add([ax, ay, z], [tip[0], tip[1], z], 0.03); td.add([ax, ay, z], at(0.55, 1.1, 0).map((v, i) => i === 2 ? z : v), 0.022); }
+    // The cab sits beside the boom's foot.
+    box(top, steel, 1.7, 2.1, 1.9, 2.1, jy + 0.9, 1.9);
+    box(top, glass, 0.04, 1.2, 1.6, 2.97, jy + 1.1, 1.9);
+    box(top, glass, 1.3, 1.2, 0.04, 2.2, jy + 1.1, 2.87);
+    // The hook hangs from the tip on two rope falls.
+    const drop = L * 0.5;
+    for (const z of [-0.2, 0.2]) td.add([tip[0], tip[1], z], [tip[0], tip[1] - drop, z * 0.4], 0.018);
+    box(top, steel, 0.55, 0.95, 0.3, tip[0], tip[1] - drop - 0.45, 0);
+    const hook = new Mesh(keep(new TorusGeometry(0.34, 0.07, 6, 14, Math.PI * 1.45)), dark);
+    hook.position.set(tip[0], tip[1] - drop - 1.25, 0);
+    hook.rotation.z = Math.PI * 0.8;
+    top.add(hook);
+    lamp(top, red, 0.2, tip[0], tip[1] + 0.5, 0);
+    lamp(top, red, 0.2, ax, ay + 0.4, 0);
+    const mid = at(0.5, -1.3, 0);
+    box(top, flood, 0.5, 0.2, 0.4, mid[0], mid[1], 0);
+  } else {
   // The jib: two bottom chords and one top chord, laced as a Warren truss.
   const jw = 0.75, n = Math.round((L - 1.5) / 2.4), x0 = 1.5, dx = (L - x0) / n;
   const jh = x => 1.7 - 0.75 * (x - x0) / (L - x0);
@@ -178,10 +220,38 @@ export function makeCrane(keep, { mast: H = 42, jib: L = 56, paint = 0xc9c6bb } 
   lamp(top, red, 0.2, L, jy + 0.5, 0);
   lamp(top, red, 0.2, -CJ, jy + 1.4, 0);
   for (const k of [0.22, 0.5, 0.8]) box(top, flood, 0.5, 0.16, 0.34, x0 + (L - x0) * k, jy - 0.22, jw + 0.2);
+  }
   top.add(tx.mesh(steel), td.mesh(dark));
 
-  return { group, top, steel, parts: fx.count + fd.count + tx.count + td.count, h: H + 12, note: `mast ${H} m · jib ${L} m` };
+  return { group, top, steel, parts: fx.count + fd.count + tx.count + td.count, h: H + (type === 'luffing' ? L * 0.9 : 12), note: `${type === 'luffing' ? 'luffing' : 'saddle jib'} · mast ${H} m · ${type === 'luffing' ? 'boom' : 'jib'} ${L} m` };
 }
+
+/** Crane variants. */
+export const CRANES = {
+  saddle: { label: 'Saddle jib' },
+  luffing: { label: 'Luffing', type: 'luffing', jib: 48 },
+  tall: { label: 'Tall', mast: 76, jib: 64 },
+  short: { label: 'Short', mast: 24, jib: 40 },
+};
+
+// Cranes round a block: up to three, each on its own side.
+// It returns the cranes; tie(c, f) gives a tie's two ends.
+function siteCranes(keep, group, n, W, D, H, { paint, luff = false, jib = 62, clear = 24 } = {}) {
+  const spots = [[-1, 0, -(W / 2 + 4), D / 2 - 7], [1, 0, W / 2 + 4, -(D / 2 - 7)], [0, -1, W * 0.18, -(D / 2 + 4)]];
+  const out = [];
+  for (let i = 0; i < Math.min(3, Math.max(0, n)); i++) {
+    const [nx, nz, x, z] = spots[i];
+    const lf = luff === true || (Array.isArray(luff) && luff.includes(i));
+    const c = makeCrane(keep, { mast: Math.round(H + clear + i * 13), jib: lf ? 46 : jib - i * 7, paint, type: lf ? 'luffing' : 'saddle' });
+    c.group.position.set(x, 0.3, z);
+    c.group.rotation.y = i * 2.2;
+    group.add(c.group);
+    out.push(Object.assign(c, { nx, nz, x, z }));
+  }
+  return out;
+}
+// One value turns every crane, each by its own share.
+const turnAll = cranes => ({ rotation: { set y(v) { cranes.forEach((c, i) => { c.top.rotation.y = v * (1 - i * 0.2) + i * 1.3; }); } } });
 
 // Collects boxes by centre and size, then draws them as one instanced mesh.
 function boxes(keep) {
@@ -236,10 +306,14 @@ function curtainWall(keep, cols, rows, r, { lit = 0.07, busyFloors = 2 } = {}) {
 /** Tower variants: the bench lists them; the city will pick from them. */
 export const TOWERS = {
   slab: { label: 'Slab', floors: 42, wide: 30, deep: 26, done: 0.56 },
-  stepped: { label: 'Stepped', floors: 58, wide: 38, deep: 32, done: 0.5, steps: [[0.34, 0.8], [0.68, 0.62]], cranes: 2, seed: 9 },
-  needle: { label: 'Needle', floors: 74, wide: 21, deep: 21, done: 0.82, wraps: 1, seed: 23 },
+  stepped: { label: 'Stepped', floors: 58, wide: 38, deep: 32, done: 0.5, steps: [[0.34, 0.8], [0.68, 0.62]], cranes: 2, luff: [1], seed: 9 },
+  needle: { label: 'Needle', floors: 74, wide: 21, deep: 21, done: 0.82, wraps: 1, luff: true, seed: 23 },
   early: { label: 'Early', floors: 34, wide: 34, deep: 28, done: 0.14, wraps: 4, cranes: 2, seed: 51 },
   glazed: { label: 'Glazed', floors: 50, wide: 28, deep: 28, done: 0.93, wraps: 0, screens: false, seed: 77 },
+  tapered: { label: 'Tapered', floors: 66, wide: 40, deep: 36, done: 0.45, steps: [[0.2, 0.92], [0.4, 0.82], [0.6, 0.7], [0.8, 0.56]], cranes: 3, luff: [1], seed: 88 },
+  core: { label: 'Core first', floors: 26, wide: 32, deep: 30, done: 0.1, lead: 20, wraps: 1, cranes: 1, luff: true, seed: 14 },
+  twin: { label: 'Twin', twin: true, floors: 46, wide: 24, deep: 24, cranes: 2, seed: 606 },
+  finished: { label: 'Finished', floors: 54, wide: 27, deep: 27, done: 1, finished: true, lit: 0.3, cranes: 0, steps: [[0.86, 0.8]], seed: 31 },
 };
 
 /**
@@ -255,9 +329,12 @@ export const TOWERS = {
  * @param {boolean} [o.screens] @param {boolean} [o.hoist] @param {boolean} [o.podium]
  * @param {number} [o.paint] @param {number} [o.seed]
  */
-export function makeTower(keep, { floors: N = 42, wide: W = 30, deep: D = 26, done: share = 0.56, steps = [], wraps: wrapN = 2, cranes: craneN = 1, screens = true, hoist = true, podium = true, paint = 0xc9c6bb, seed = 4117 } = {}) {
+export function makeTower(keep, o = {}) {
+  if (o.twin) return twinTower(keep, o);
+  const { floors: N = 42, wide: W = 30, deep: D = 26, done: share = 0.56, steps = [], wraps: wrapN = 2, cranes: craneN = 1, luff = false, lead = 3, lit = 0.07, finished = false, hoist = true, podium = true, paint = 0xc9c6bb, seed = 4117 } = o;
+  const screens = o.screens ?? !finished;
   const r = rng(seed), group = new Group(), F = 3.6, H = N * F;
-  const done = Math.max(2, Math.round(N * share)), part = 3, doneY = done * F;
+  const done = Math.min(N, Math.max(2, Math.round(N * share))), part = 3, doneY = done * F;
   // The plan at a floor: each setback below it shrinks the plan.
   const cuts = steps.map(([at, k]) => [Math.round(at * N), k]);
   const dims = f => { let k = 1; for (const [at, sc] of cuts) if (f >= at) k = sc; return [W * k, D * k]; };
@@ -284,18 +361,20 @@ export function makeTower(keep, { floors: N = 42, wide: W = 30, deep: D = 26, do
   /* ---------- the site ---------- */
   one(concrete, W + 30, 0.3, D + 30, 0, 0.15, 0);
   // A hoarding fence stands round the site.
-  for (const s of [-1, 1]) { drk.add(0, 1.5, s * (D / 2 + 13), W + 26, 2.4, 0.12); drk.add(s * (W / 2 + 13), 1.5, 0, 0.12, 2.4, D + 26); }
+  if (!finished) for (const s of [-1, 1]) { drk.add(0, 1.5, s * (D / 2 + 13), W + 26, 2.4, 0.12); drk.add(s * (W / 2 + 13), 1.5, 0, 0.12, 2.4, D + 26); }
   // Site cabins, stacked two high; one window is lit.
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) stl.add(W / 2 + 9, 1.6 + j * 2.65, -6 + i * 6.3, 2.5, 2.6, 6);
-  lampW.add(W / 2 + 7.72, 4.6, -5, 0.06, 0.9, 1.6);
+  if (!finished) {
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) stl.add(W / 2 + 9, 1.6 + j * 2.65, -6 + i * 6.3, 2.5, 2.6, 6);
+    lampW.add(W / 2 + 7.72, 4.6, -5, 0.06, 0.9, 1.6);
+  }
 
   /* ---------- the closed part ---------- */
   // A wider podium, then the shaft behind its curtain wall, tier by tier.
-  if (podium) one(curtainWall(keep, 16, 4, r), W + 12, F * 4, D + 8, 0, F * 2, 0);
+  if (podium) one(curtainWall(keep, 16, 4, r, { lit: Math.max(lit, 0.2) }), W + 12, F * 4, D + 8, 0, F * 2, 0);
   const marks = [0, ...cuts.map(c => c[0]).filter(f => f > 0 && f < done), done];
   for (let i = 0; i < marks.length - 1; i++) {
     const [w, d] = dims(marks[i]), n = marks[i + 1] - marks[i];
-    one(curtainWall(keep, 12, n, r), w, n * F, d, 0, (marks[i] + n / 2) * F, 0);
+    one(curtainWall(keep, 12, n, r, { lit, busyFloors: finished ? 0 : 2 }), w, n * F, d, 0, (marks[i] + n / 2) * F, 0);
   }
 
   /* ---------- the frame ---------- */
@@ -334,7 +413,17 @@ export function makeTower(keep, { floors: N = 42, wide: W = 30, deep: D = 26, do
   }
 
   /* ---------- the core and the top deck ---------- */
-  const cw = Math.min(9, tw * 0.36), cd = Math.min(11, td * 0.45), cx = -tw * 0.07, coreTop = H + F * 3;
+  if (finished) {
+    // A finished tower: a plant floor, a lit crown, a spire with a red lamp.
+    one(dark, tw * 0.78, 7, td * 0.78, 0, H + 3.5, 0);
+    lampC.add(0, H + 7.3, 0, tw * 0.8, 0.5, td * 0.8);
+    one(dark, tw * 0.4, 9, td * 0.4, 0, H + 12, 0);
+    frame.add([0, H + 16, 0], [0, H + 16 + H * 0.16, 0], 0.45);
+    const tipLamp = new Mesh(keep(new SphereGeometry(0.5, 10, 8)), red);
+    tipLamp.position.set(0, H + 16.5 + H * 0.16, 0);
+    group.add(tipLamp);
+  } else {
+  const cw = Math.min(9, tw * 0.36), cd = Math.min(11, td * 0.45), cx = -tw * 0.07, coreTop = H + F * lead;
   one(concrete, cw, coreTop - doneY + F, cd, cx, (coreTop + doneY - F) / 2, 0);
   // The jump form: steel panels round the core's top, on two railed decks.
   for (const s of [-1, 1]) { stl.add(cx + s * (cw / 2 + 0.3), coreTop - 1.6, 0, 0.14, 3.8, cd + 0.8); stl.add(cx, coreTop - 1.6, s * (cd / 2 + 0.3), cw + 0.8, 3.8, 0.14); }
@@ -354,10 +443,11 @@ export function makeTower(keep, { floors: N = 42, wide: W = 30, deep: D = 26, do
   const beacon = new Mesh(keep(new SphereGeometry(0.3, 10, 8)), red);
   beacon.position.set(cx, coreTop + 2.4, 0);
   group.add(beacon);
+  }
 
   /* ---------- the hoist ---------- */
   // Two lattice masts on one face; a car rides each.
-  if (hoist) {
+  if (hoist && !finished) {
     const h0 = tw * 0.16;
     for (const hx of [h0, h0 + 3.2]) {
       const z0 = D / 2 + 1.2, hw = 0.38, top = H + 5;
@@ -373,23 +463,37 @@ export function makeTower(keep, { floors: N = 42, wide: W = 30, deep: D = 26, do
   }
 
   /* ---------- the cranes ---------- */
-  const cranes = [];
-  for (let i = 0; i < craneN; i++) {
-    const s = i ? 1 : -1, c = makeCrane(keep, { mast: Math.round(H + 24 + i * 14), jib: i ? 54 : 62, paint });
-    const kx = s * (W / 2 + 4), kz = -s * (D / 2 - 7);
-    c.group.position.set(kx, 0.3, kz);
-    c.group.rotation.y = i * 2.2;
-    group.add(c.group);
-    cranes.push(c);
-    // Tie frames hold the mast to the slabs.
-    for (let f = 6; f < N; f += 6) for (const q of [-0.9, 0.9]) frame.add([kx - s, f * F, kz + q], [s * dims(f)[0] / 2, f * F, kz + q * 2.2], 0.06);
+  // None, or up to three; tie frames hold each mast to the slabs.
+  const cranes = siteCranes(keep, group, craneN, W, D, H, { paint, luff });
+  for (const c of cranes) for (let f = 6; f < N; f += 6) for (const q of [-0.9, 0.9]) {
+    const [w, d] = dims(f);
+    if (c.nx) frame.add([c.x - c.nx, f * F, c.z + q], [c.nx * w / 2, f * F, c.z + q * 2.2], 0.06);
+    else frame.add([c.x + q, f * F, c.z - c.nz], [c.x + q * 2.2, f * F, c.nz * d / 2], 0.06);
   }
 
   group.add(wrap.mesh(wrapMat), slab.mesh(concrete), col.mesh(concrete), pane.mesh(glassMat), screen.mesh(screenMat), lampW.mesh(warm), lampC.mesh(cold), drk.mesh(dark), stl.mesh(steel), bars.mesh(rust), frame.mesh(steel));
   const parts = wrap.count + slab.count + col.count + pane.count + screen.count + lampW.count + lampC.count + drk.count + stl.count + bars.count + frame.count + cranes.reduce((n, c) => n + c.parts, 0);
-  const top = { rotation: { set y(v) { cranes.forEach((c, i) => { c.top.rotation.y = v * (i ? 0.7 : 1) + i * 1.3; }); } } };
   const paints = { set: c => { steel.color.set(c); cranes.forEach(k => k.steel.color.set(c)); } };
-  return { group, top, steel: { color: paints }, parts, h: H + 40, note: `${N} floors · ${Math.round(H)} m · glass to floor ${done}` };
+  return { group, top: turnAll(cranes), steel: { color: paints }, parts, h: H + (cranes.length ? 46 + cranes.length * 12 : finished ? H * 0.2 + 20 : 16), note: `${N} floors · ${Math.round(H)} m · ${finished ? 'finished' : `glass to floor ${done}`} · ${cranes.length} crane${cranes.length === 1 ? '' : 's'}` };
+}
+
+// Two towers on one podium, joined by a bridge.
+function twinTower(keep, o) {
+  const { floors: N = 46, wide: W = 24, deep: D = 24, paint = 0xc9c6bb, seed = 606, cranes: n = 2 } = o;
+  const group = new Group(), gap = W / 2 + 7, F = 3.6;
+  const a = makeTower(keep, { ...o, twin: false, floors: N, wide: W, deep: D, seed, podium: false, cranes: Math.min(n, 1), done: 0.62 });
+  const b = makeTower(keep, { ...o, twin: false, floors: Math.round(N * 0.76), wide: W, deep: D, seed: seed + 1, podium: false, cranes: Math.max(0, n - 1), done: 0.38, luff: true });
+  a.group.position.x = -gap; b.group.position.x = gap;
+  const dark = keep(new MeshStandardMaterial({ color: 0x23262a, roughness: 0.7, metalness: 0.4 }));
+  const pod = new Mesh(keep(new BoxGeometry(gap * 2 + W + 10, F * 4, D + 8)), curtainWall(keep, 22, 4, rng(seed + 2), { lit: 0.2 }));
+  pod.position.y = F * 2;
+  // The bridge is in place between the closed parts.
+  const bridge = new Mesh(keep(new BoxGeometry(gap * 2 - W, F * 2, D * 0.4)), dark);
+  bridge.position.y = F * Math.round(N * 0.24);
+  group.add(a.group, b.group, pod, bridge);
+  const top = { rotation: { set y(v) { a.top.rotation.y = v; b.top.rotation.y = -v * 0.8 + 1; } } };
+  const paints = { set: c => { a.steel.color.set(c); b.steel.color.set(c); } };
+  return { group, top, steel: { color: paints }, parts: a.parts + b.parts + 2, h: a.h, note: `twin · ${N} and ${Math.round(N * 0.76)} floors · ${Math.round(N * F)} m` };
 }
 
 /** Mid-rise variants. `tower` entries build with makeTower. */
@@ -398,6 +502,8 @@ export const MIDRISES = {
   scaffold: { label: 'Scaffold', kind: 'scaffold' },
   steel: { label: 'Steel', kind: 'steel' },
   lived: { label: 'Lived-in', kind: 'lived' },
+  carpark: { label: 'Car park', kind: 'carpark' },
+  precast: { label: 'Precast', kind: 'precast' },
 };
 
 /**
@@ -405,8 +511,8 @@ export const MIDRISES = {
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
  * @param {{ kind?: string, tower?: object, paint?: number, seed?: number }} [o]
  */
-export function makeMidrise(keep, { kind = 'scaffold', tower = null, paint = 0xc9c6bb, seed = 311 } = {}) {
-  if (tower) return makeTower(keep, { ...tower, paint });
+export function makeMidrise(keep, { kind = 'scaffold', tower = null, paint = 0xc9c6bb, seed = 311, cranes: craneN = null } = {}) {
+  if (tower) return makeTower(keep, { ...tower, paint, ...(craneN == null ? {} : { cranes: craneN }) });
   const r = rng(seed), group = new Group();
   const concrete = keep(new MeshStandardMaterial({ color: 0x77756e, roughness: 0.95 }));
   const steel = keep(new MeshStandardMaterial({ color: paint, roughness: 0.55, metalness: 0.35 }));
@@ -418,7 +524,8 @@ export function makeMidrise(keep, { kind = 'scaffold', tower = null, paint = 0xc
   const one = (mat, w, h, d, x, y, z) => { const m = new Mesh(keep(new BoxGeometry(w, h, d)), mat); m.position.set(x, y, z); group.add(m); return m; };
   const con = boxes(keep), drk = boxes(keep), stl = boxes(keep), sheet = boxes(keep), lampW = boxes(keep), lampC = boxes(keep), lampR = boxes(keep);
   const tube = struts(keep);
-  let top = { rotation: { y: 0 } }, crane = null, note = '', H = 0;
+  let cranes = [], note = '', H = 0, plan = [0, 0];
+  const want = d => craneN ?? d;
 
   if (kind === 'scaffold') {
     // A lived-in block, wrapped in scaffold and sheeting for repair.
@@ -479,11 +586,56 @@ export function makeMidrise(keep, { kind = 'scaffold', tower = null, paint = 0xc
     }
     // Steel waits in stacks on the ground.
     for (let k = 0; k < 4; k++) stl.add(W / 2 + 5, 0.8 + k * 0.5, -6 + k * 0.6, 1.2, 0.45, 11);
-    crane = makeCrane(keep, { mast: Math.round(H + 16), jib: 44, paint });
-    crane.group.position.set(W / 2 + 4, 0.4, D / 2 + 4);
-    group.add(crane.group);
-    top = crane.top;
+    plan = [W, D];
+    cranes = siteCranes(keep, group, want(1), W, D, H, { paint, jib: 46, clear: 16 });
     note = `${N} floors · ${Math.round(H)} m · steel frame, decks to floor ${decked}`;
+  } else if (kind === 'carpark') {
+    // A car park going up: open decks, edge walls, cold strip lights.
+    const N = 7, F = 3, W = 52, D = 32, nx = 8, nz = 4, poured = 5;
+    H = N * F;
+    one(concrete, W + 14, 0.4, D + 14, 0, 0.2, 0);
+    for (let f = 1; f <= N; f++) {
+      const y = f * F, bare = f > poured;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) con.add(-W / 2 + 1 + i * (W - 2) / (nx - 1), y - F / 2, -D / 2 + 1 + j * (D - 2) / (nz - 1), 0.6, F, 0.6);
+      if (bare) {
+        // Above the pour line: formwork on a forest of props.
+        if (f === poured + 1) { drk.add(0, y - 0.1, 0, W, 0.16, D); for (let i = 0; i < 22; i++) for (let j = 0; j < 12; j++) tube.add([-W / 2 + 1.2 + i * (W - 2.4) / 21, y - F + 0.2, -D / 2 + 1.3 + j * (D - 2.6) / 11], [-W / 2 + 1.2 + i * (W - 2.4) / 21, y - 0.2, -D / 2 + 1.3 + j * (D - 2.6) / 11], 0.04); }
+        continue;
+      }
+      con.add(0, y - 0.22, 0, W, 0.44, D);
+      for (const s of [-1, 1]) { con.add(0, y + 0.55, s * (D / 2 - 0.1), W, 1.1, 0.2); con.add(s * (W / 2 - 0.1), y + 0.55, 0, 0.2, 1.1, D); }
+      for (let k = 0; k < 5; k++) lampC.add(-W / 2 + (k + 0.5) * W / 5, y - 0.52, 0, 0.18, 0.08, D * 0.72);
+    }
+    // Ramps climb one long side, floor to floor.
+    for (let f = 0; f < poured; f++) { const m = one(concrete, 15, 0.36, 4.2, (f % 2 ? 1 : -1) * 8, f * F + F / 2 + 0.2, D / 2 + 2.3); m.rotation.z = (f % 2 ? -1 : 1) * Math.atan2(F, 15); }
+    con.add(W / 2 - 4, (H + 3) / 2, -D / 2 - 2.6, 6, H + 3, 5);
+    plan = [W, D];
+    cranes = siteCranes(keep, group, want(1), W, D, H, { paint, jib: 50, clear: 16 });
+    note = `${N} decks · ${Math.round(H)} m · car park, poured to deck ${poured}`;
+  } else if (kind === 'precast') {
+    // A precast block: wall panels stand up bay by bay, held by props.
+    const N = 11, F = 3, W = 34, D = 15, bays = 10, bw = W / bays;
+    H = N * F;
+    one(concrete, W + 14, 0.4, D + 14, 0, 0.2, 0);
+    // The panel line steps down from one end to the other.
+    const upTo = i => Math.round(N - 1 - i * 0.55);
+    for (let f = 0; f <= N; f++) if (f <= upTo(0) + 1) con.add(-W / 2 + (W * Math.min(1, (upTo(0) + 2 - f) / (0.55 * bays) + 0.1)) / 2, f * F + 0.12, 0, W * Math.min(1, (upTo(0) + 2 - f) / (0.55 * bays) + 0.1), 0.24, D);
+    for (let i = 0; i < bays; i++) for (let f = 0; f < upTo(i); f++) for (const s of [-1, 1]) {
+      const x = -W / 2 + (i + 0.5) * bw, y = f * F + F / 2 + 0.2;
+      con.add(x, y, s * (D / 2), bw - 0.06, F - 0.06, 0.22);
+      drk.add(x, y + 0.2, s * (D / 2 + 0.03), bw * 0.5, F * 0.42, 0.22);
+      if (r() < 0.1) lampW.add(x, y + 0.2, s * (D / 2 + 0.15), bw * 0.46, F * 0.38, 0.04);
+      // The newest panels still lean on their props.
+      if (f === upTo(i) - 1) tube.add([x, y + 0.9, s * (D / 2 - 0.2)], [x, y - F / 2, s * (D / 2 - 2.6)], 0.045);
+    }
+    for (const s of [-1, 1]) for (let f = 0; f < upTo(0); f++) con.add(s * W / 2 * (s < 0 ? 1 : 0.999), f * F + F / 2 + 0.2, 0, 0.22, F - 0.06, s < 0 || f < upTo(bays - 1) ? D : 0.01);
+    // Panels wait on racks; one hangs from the hook.
+    for (let k = 0; k < 6; k++) { const m = one(concrete, bw - 0.06, F - 0.06, 0.22, W / 2 + 6 + k * 0.5, 1.9, -3); m.rotation.y = Math.PI / 2; m.rotation.x = 0.12; }
+    con.add(W * 0.28, H + 7, -D / 2 - 9, bw - 0.06, F - 0.06, 0.22);
+    for (const q of [-1.2, 1.2]) tube.add([W * 0.28 + q, H + 8.4, -D / 2 - 9], [W * 0.28, H + 12, -D / 2 - 9], 0.02);
+    plan = [W, D];
+    cranes = siteCranes(keep, group, want(1), W, D, H, { paint, luff: true, clear: 20 });
+    note = `${N} floors · ${Math.round(H)} m · precast panels`;
   } else {
     // A lived-in block: lit rooms, balconies, a roof full of plant.
     const N = 14, F = 3.1, W = 30, D = 17;
@@ -509,9 +661,11 @@ export function makeMidrise(keep, { kind = 'scaffold', tower = null, paint = 0xc
     note = `${N} floors · ${Math.round(H)} m · lived-in`;
   }
   group.add(con.mesh(concrete), drk.mesh(dark), stl.mesh(steel), sheet.mesh(sheetMat), lampW.mesh(warm), lampC.mesh(cold), lampR.mesh(red), tube.mesh(steel));
-  const parts = con.count + drk.count + stl.count + sheet.count + lampW.count + lampC.count + lampR.count + tube.count + (crane ? crane.parts : 0);
-  const paints = { set: c => { steel.color.set(c); crane?.steel.color.set(c); } };
-  return { group, top, steel: { color: paints }, parts, h: H + 22, note };
+  // A block with no crane of its own takes them here, when asked.
+  if (!cranes.length && craneN && plan[0] === 0) cranes = siteCranes(keep, group, craneN, kind === 'scaffold' ? 42 : 30, kind === 'scaffold' ? 20 : 19, H, { paint, jib: 44, clear: 16 });
+  const parts = con.count + drk.count + stl.count + sheet.count + lampW.count + lampC.count + lampR.count + tube.count + cranes.reduce((n, c) => n + c.parts, 0);
+  const paints = { set: c => { steel.color.set(c); cranes.forEach(k => k.steel.color.set(c)); } };
+  return { group, top: turnAll(cranes), steel: { color: paints }, parts, h: H + (cranes.length ? 34 + cranes.length * 12 : 22), note: `${note} · ${cranes.length} crane${cranes.length === 1 ? '' : 's'}` };
 }
 
 /**
@@ -520,7 +674,8 @@ export function makeMidrise(keep, { kind = 'scaffold', tower = null, paint = 0xc
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
  * @param {{ paint?: number, seed?: number }} [o]
  */
-export function makeGiant(keep, { paint = 0xc9c6bb, seed = 7723 } = {}) {
+export function makeGiant(keep, { kind = 'legged', paint = 0xc9c6bb, seed = 7723 } = {}) {
+  if (kind !== 'legged') return otherGiant(keep, { kind, paint, seed });
   const r = rng(seed), group = new Group();
   // The shaft is closed to SET; an open megaframe goes on to H.
   const A = 35, SET = 800, B = 22, H = 1200, JOIN = 420, FOOT = 260;
@@ -661,5 +816,151 @@ export function makeGiant(keep, { paint = 0xc9c6bb, seed = 7723 } = {}) {
   // One value turns every crane, each by its own share.
   const top = { rotation: { set y(v) { cranes.forEach((c, i) => { c.top.rotation.y = v * (0.6 + 0.4 * ((i * 0.37) % 1)) + i; }); } } };
   const paints = { set: c => { steel.color.set(c); cranes.forEach(k => k.steel.color.set(c)); } };
-  return { group, top, steel: { color: paints }, parts, h: H + 60, note: `${H} m frame · shaft closed to ${SET} m · ${cranes.length} cranes` };
+  return { group, top, steel: { color: paints }, parts, h: H + 60, r: 320, note: `${H} m frame · shaft closed to ${SET} m · ${cranes.length} cranes` };
+}
+
+/** Giant variants. */
+export const GIANTS = {
+  legged: { label: 'Legged' },
+  gate: { label: 'Gate', kind: 'gate' },
+  bundle: { label: 'Bundle', kind: 'bundle' },
+  ziggurat: { label: 'Ziggurat', kind: 'ziggurat' },
+};
+
+// The other giants: a gate of two pylons, a bundle of tubes, a stepped mountain.
+function otherGiant(keep, { kind, paint, seed }) {
+  const r = rng(seed + kind.length), group = new Group();
+  const concrete = keep(new MeshStandardMaterial({ color: 0x5f5e59, roughness: 0.95 }));
+  const steel = keep(new MeshStandardMaterial({ color: paint, roughness: 0.55, metalness: 0.35 }));
+  const dark = keep(new MeshStandardMaterial({ color: 0x1d2024, roughness: 0.7, metalness: 0.4 }));
+  const warm = keep(new MeshBasicMaterial({ color: new Color(1, 0.66, 0.34).multiplyScalar(3.2) }));
+  const cold = keep(new MeshBasicMaterial({ color: new Color(0.8, 0.9, 1).multiplyScalar(4) }));
+  const red = keep(new MeshBasicMaterial({ color: new Color(1, 0.07, 0.03).multiplyScalar(5) }));
+  const one = (mat, w, h, d, x, y, z) => { const m = new Mesh(keep(new BoxGeometry(w, h, d)), mat); m.position.set(x, y, z); group.add(m); return m; };
+  const mass = boxes(keep), deck = boxes(keep), stl = boxes(keep), lampW = boxes(keep), lampC = boxes(keep), lampR = boxes(keep);
+  const frame = struts(keep);
+  const cranes = [];
+  const craneAt = (x, y, z, k, mast = 26, type = 'saddle') => {
+    const c = makeCrane(keep, { mast, jib: type === 'luffing' ? 52 : 70, paint, type });
+    c.group.position.set(x, y, z);
+    c.group.scale.setScalar(k);
+    c.group.rotation.y = r() * 6.283;
+    group.add(c.group);
+    cranes.push(c);
+  };
+  // A lattice box girder from a to b, hw wide and hh deep.
+  const girder = (a, b, hw, hh, n, rad) => {
+    const A = new Vector3(...a), B = new Vector3(...b), u = B.clone().sub(A), len = u.length();
+    u.normalize();
+    const side = new Vector3(0, 0, 1), up = new Vector3().crossVectors(side, u).normalize();
+    const at = (k, j) => { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]][j]; return A.clone().addScaledVector(u, len * k / n).addScaledVector(side, q[0] * hw).addScaledVector(up, q[1] * hh).toArray(); };
+    for (let j = 0; j < 4; j++) for (let k = 0; k < n; k++) {
+      frame.add(at(k, j), at(k + 1, j), rad);
+      frame.add(at(k + 1, j), at(k + 1, (j + 1) % 4), rad * 0.5);
+      frame.add(at(k, (k + j) % 2 ? j : (j + 1) % 4), at(k + 1, (k + j) % 2 ? (j + 1) % 4 : j), rad * 0.45);
+    }
+  };
+  let h = 0, rad = 0, note = '';
+
+  if (kind === 'gate') {
+    // Two pylons, and a span that has not met in the middle.
+    const PX = 300, PH = 920, SPAN = 600;
+    one(concrete, PX * 2 + 520, 1, 420, 0, 0.5, 0);
+    for (const s of [-1, 1]) {
+      const x = s * PX;
+      one(curtainWall(keep, 12, 115, r, { lit: 0.05 }), 70, PH, 96, x, PH / 2, 0);
+      for (const ax of [-1, 1]) for (const az of [-1, 1]) {
+        mass.add(x + ax * 35, PH / 2, az * 48, 12, PH, 12);
+        for (let y = 45; y < PH; y += 45) lampR.add(x + ax * 42, y, az * 55, 2.6, 2.6, 2.6);
+      }
+      for (const y of [150, 300, 450, SPAN, 760, PH]) {
+        deck.add(x, y, 0, 120, 3, 146);
+        for (let k = 0; k < 8; k++) (r() < 0.6 ? lampC : lampW).add(x + (r() - 0.5) * 112, y + 4.4, (r() < 0.5 ? -1 : 1) * 72, 2, 0.9, 2);
+      }
+      // Megabraces cross the pylon's long faces.
+      for (let y = 20; y < PH - 150; y += 150) for (const az of [-1, 1]) { frame.add([x - 35, y, az * 50.5], [x + 35, y + 146, az * 50.5], 2); frame.add([x + 35, y, az * 50.5], [x - 35, y + 146, az * 50.5], 2); }
+      // The arm reaches for the middle; the far one is shorter.
+      const reach = s < 0 ? 250 : 170, tip = x - s * (35 + reach);
+      girder([x - s * 35, SPAN, 0], [tip, SPAN, 0], 26, 20, Math.round(reach / 28), 1.5);
+      deck.add((x - s * 35 + tip) / 2, SPAN + 21, 0, reach, 1.5, 50);
+      // Stays from the pylon's head hold the arm; back-stays go to an anchor.
+      for (const az of [-22, 22]) {
+        for (const t of [0.5, 0.95]) frame.add([x, PH - 6, az], [x - s * (35 + reach * t), SPAN + 22, az], 1.1);
+        frame.add([x, PH - 6, az], [x + s * 250, 14, az], 1.1);
+      }
+      mass.add(x + s * 250, 8, 0, 60, 16, 90);
+      for (let t = 0.15; t < 1; t += 0.2) lampR.add(x - s * (35 + reach * t), SPAN + 25, 27, 2.6, 2.6, 2.6);
+      craneAt(tip + s * 12, SPAN + 22, 12, 1.8, 22, 'luffing');
+      craneAt(x + 30, PH + 1.5, 50, 2, 24);
+      craneAt(x - 30, PH + 1.5, -50, 2, 24, 'luffing');
+    }
+    h = PH + 110; rad = PX + 280; note = `two ${PH} m pylons · a ${PX * 2 - 70} m span, open in the middle`;
+  } else if (kind === 'bundle') {
+    // Five concrete tubes of unequal height, bound by ring decks and bridges.
+    const T = [[0, 0, 36, 1080], [78, 20, 27, 820], [-60, 55, 30, 660], [-40, -70, 24, 940], [55, -62, 29, 520]];
+    one(concrete, 520, 1, 520, 0, 0.5, 0);
+    mass.add(0, 7, 0, 260, 14, 260);
+    T.forEach(([x, z, R, H], i) => {
+      const tube = new Mesh(keep(new CylinderGeometry(R * 0.94, R, H, 28)), concrete);
+      tube.position.set(x, H / 2, z);
+      group.add(tube);
+      for (let y = 70; y < H; y += 70) {
+        const ring = new Mesh(keep(new CylinderGeometry(R + 5, R + 5, 3, 28)), dark);
+        ring.position.set(x, y, z);
+        group.add(ring);
+      }
+      for (let k = 0; k < 4; k++) { const a = k * 1.571 + i; for (let y = 45; y < H; y += 45) lampR.add(x + Math.cos(a) * (R + 1.5), y, z + Math.sin(a) * (R + 1.5), 2.4, 2.4, 2.4); }
+      // Slot windows: a few are lit.
+      for (let k = 0; k < 46; k++) { const a = r() * 6.283, y = 30 + r() * (H - 60); (r() < 0.8 ? lampW : lampC).add(x + Math.cos(a) * R * 0.99, y, z + Math.sin(a) * R * 0.99, 1.6, 3.4, 1.6); }
+      // A lattice crown stands on the rim, taller where the tube is unfinished.
+      const ch = 30 + r() * 50;
+      for (let k = 0; k < 12; k++) {
+        const a0 = k / 12 * 6.283, a1 = (k + 1) / 12 * 6.283, p = a => [x + Math.cos(a) * R * 0.9, z + Math.sin(a) * R * 0.9];
+        frame.add([p(a0)[0], H, p(a0)[1]], [p(a0)[0], H + ch, p(a0)[1]], 0.9);
+        frame.add([p(a0)[0], H + ch, p(a0)[1]], [p(a1)[0], H + ch, p(a1)[1]], 0.6);
+        frame.add([p(a0)[0], H, p(a0)[1]], [p(a1)[0], H + ch, p(a1)[1]], 0.45);
+      }
+      craneAt(x, H + ch + 1, z, 1.9, 22, i % 2 ? 'luffing' : 'saddle');
+      lampR.add(x, H + ch + 4, z, 3, 3, 3);
+    });
+    // Bridges tie each tube to the tall one.
+    for (let i = 1; i < T.length; i++) for (let y = 140; y < T[i][3] - 40; y += 210) girder([T[0][0], y, T[0][1]], [T[i][0], y, T[i][1]], 5, 6, 4, 0.9);
+    h = 1200; rad = 180; note = 'five tubes · 520 to 1,080 m · ring decks and bridges';
+  } else {
+    // A stepped mountain: closed tiers below, open frames above, a mast on top.
+    const TIERS = [[680, 95], [560, 95], [450, 95], [340, 95], [240, 95], [150, 95]], OPEN = 4;
+    one(concrete, 900, 1, 900, 0, 0.5, 0);
+    let y = 0;
+    TIERS.forEach(([w, th], i) => {
+      if (i < OPEN) one(curtainWall(keep, Math.round(w / 14), 12, r, { lit: 0.05, busyFloors: 1 }), w, th, w, 0, y + th / 2, 0);
+      else {
+        // An open tier: megacolumns and three floor plates.
+        for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (a % 4 === 0 || b % 4 === 0) mass.add(-w / 2 + 5 + a * (w - 10) / 4, y + th / 2, -w / 2 + 5 + b * (w - 10) / 4, 9, th, 9);
+        for (const fy of [th / 3, th * 2 / 3]) deck.add(0, y + fy, 0, w, 1.6, w);
+        for (let k = 0; k < 16; k++) (r() < 0.7 ? lampW : lampC).add((r() - 0.5) * w * 0.9, y + th / 3 - 3, (r() < 0.5 ? -1 : 1) * (w / 2 - 3), 2, 0.9, 2);
+      }
+      deck.add(0, y + th, 0, w + 14, 3, w + 14);
+      const next = TIERS[i + 1];
+      // A megatruss rib runs up each corner to the next tier.
+      if (next) for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        frame.add([sx * w / 2, y, sz * w / 2], [sx * next[0] / 2, y + th, sz * next[0] / 2], 3.2);
+        lampR.add(sx * (w / 2 + 6), y + th + 4, sz * (w / 2 + 6), 3, 3, 3);
+      }
+      // Cranes and floods stand on each terrace.
+      for (let k = 0; k < 2; k++) { const sx = (i + k) % 2 ? 1 : -1, sz = k ? 1 : -1; craneAt(sx * (w / 2 - 14), y + th + 1.5, sz * (w / 2 - 14), 1.8, 24, (i + k) % 3 === 0 ? 'luffing' : 'saddle'); }
+      for (let k = 0; k < 14; k++) lampC.add((r() - 0.5) * w, y + th + 4.4, (r() < 0.5 ? -1 : 1) * (w / 2 + 5), 2, 0.9, 2);
+      y += th;
+    });
+    // The mast: a lattice spire with red lamps, 430 m more.
+    const top = y + 430;
+    girder([0, y, 0], [0, top, 0], 16, 16, 16, 1.6);
+    for (let ly = y + 45; ly <= top; ly += 45) lampR.add(18, ly, 18, 2.6, 2.6, 2.6);
+    lampR.add(0, top + 4, 0, 4, 4, 4);
+    h = top + 30; rad = 470; note = `six tiers · ${y} m · a mast to ${top} m`;
+  }
+  group.add(mass.mesh(concrete), deck.mesh(dark), stl.mesh(steel), lampW.mesh(warm), lampC.mesh(cold), lampR.mesh(red), frame.mesh(steel));
+  const parts = mass.count + deck.count + stl.count + lampW.count + lampC.count + lampR.count + frame.count + cranes.reduce((n, c) => n + c.parts, 0);
+  const top = { rotation: { set y(v) { cranes.forEach((c, i) => { c.top.rotation.y = v * (0.6 + 0.4 * ((i * 0.37) % 1)) + i; }); } } };
+  const paints = { set: c => { steel.color.set(c); cranes.forEach(k => k.steel.color.set(c)); } };
+  return { group, top, steel: { color: paints }, parts, h, r: rad, note: `${note} · ${cranes.length} cranes` };
 }
