@@ -41,7 +41,7 @@ Bar: v2.
 |---|---|
 | Top left (choice) | Hour: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night |
 | Bottom left (actions) | None |
-| Bottom right (slider) | Weather: calm to storm; it sets the sea's swell, chop and wave sets |
+| Bottom right (slider) | Weather: calm to storm; it sets the sea's swell, chop, wave sets and whitecaps |
 | Key strip | None |
 | Settings | Quality, Reset |
 | Dev (`?dev`) | Camera bearing, Camera distance, Camera height, Look at height, Lens |
@@ -113,6 +113,7 @@ The sea (`src/scene/sea.ts`):
 | `uSwell`, `uChop`, `uSets` | float | Slope gains and wave-set scatter from `weather(k)`; the swell takes the `OCEAN` gain | Weather 0.35 |
 | `uKey`, `uKeyDir` | vec3 | The sun or moon in the mirror | `KEY_GAIN` 6 |
 | `uDeep` | vec3 | The water body colour | From the hour |
+| `uFoam`, `uFoamCol` | float, vec3 | Whitecap cover and colour; cover starts at Weather 0.3 | 0 to 1 |
 
 ## Sound
 
@@ -148,7 +149,6 @@ None.
 
 ## Known issues
 
-- The sea has no foam and no whitecaps yet.
 - The sea mirrors the sky palette's horizon band; the plain sky does not show that band until step 3.
 - No favicon until the toy has a menu icon: the page logs one 404.
 - Phone sizes show the shell's phone block.

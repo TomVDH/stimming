@@ -31,6 +31,7 @@ function ringMesh() {
 const VS = /* glsl */`
 uniform float uTime, uSwell, uSets;
 varying vec3 vW;
+varying float vH;
 ${WATER}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
@@ -38,13 +39,15 @@ void main() {
   float foot = length(position.xz) * 0.02;
   w.y = wtSwell(w.xz, uTime, foot, uSwell * wtSets(w.xz, uTime, uSets)).z;
   vW = w.xyz;
+  vH = w.y;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FS = /* glsl */`
 precision highp float;
-uniform float uTime, uFocal, uSwell, uChop, uSets, uFogNear, uFogFar;
-uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir;
+uniform float uTime, uFocal, uSwell, uChop, uSets, uFoam, uFogNear, uFogFar;
+uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
 varying vec3 vW;
+varying float vH;
 ${WATER}
 // The mirrored sky: the horizon band, then the palette up to the zenith.
 vec3 skyAt(vec3 r) {
@@ -62,6 +65,20 @@ void main() {
   r.y = abs(r.y);
   float F = wtFresnel(d, n);
   vec3 col = mix(uDeep, skyAt(r), F) + uKey * wtGlint(r, uKeyDir, sig2, 0.03) * F;
+  // Whitecaps, after Fog horn: foam on the highest crests, torn into streaks.
+  if (uFoam > 0.0) {
+    vec2 p = vW.xz;
+    float tall = vH / max(uSwell * 16.0, 0.05);
+    // Far foam loses its streaks and keeps its cover, so it never aliases.
+    float lump = mix(wtNoised(p * 0.3 + vec2(uTime * 0.25, 0.0)).x, 0.5, smoothstep(2.0, 10.0, foot));
+    float near = 1.0 - smoothstep(0.5, 2.5, foot);
+    float torn = smoothstep(0.34, 0.62, wtNoised(p * vec2(0.5, 1.7) + vec2(uTime * 0.4, 0.0)).x);
+    // Fine holes make lace of the streaks, where a pixel can show them.
+    torn *= 1.0 - 0.6 * near * smoothstep(0.45, 0.7, wtNoised(p * vec2(2.3, 5.1) + vec2(uTime * 0.6, 3.0)).x);
+    torn = mix(0.35, torn, near);
+    float foam = smoothstep(0.45, 0.85, tall + (lump - 0.5) * 0.9) * torn * uFoam * (1.0 - smoothstep(30.0, 150.0, foot));
+    col = mix(col, uFoamCol, min(1.0, foam * 1.15));
+  }
   // The same fog as the scene, so the sea meets the sky at the horizon.
   col = mix(col, uBand, smoothstep(uFogNear, uFogFar, dist));
   gl_FragColor = vec4(col, 1.0);
@@ -72,9 +89,9 @@ void main() {
 const v3 = () => ({ value: new Vector3() });
 export const seaU = {
   uTime: { value: 0 }, uFocal: { value: 1000 },
-  uSwell: { value: 0 }, uChop: { value: 0 }, uSets: { value: 0 },
+  uSwell: { value: 0 }, uChop: { value: 0 }, uSets: { value: 0 }, uFoam: { value: 0 },
   uFogNear: { value: 300 }, uFogFar: { value: 9000 },
-  uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(),
+  uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
 };
 export const sea = new Mesh(ringMesh(), new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: seaU }));
 sea.frustumCulled = false;
@@ -88,6 +105,9 @@ export function setWeather(k: number) {
   seaU.uSwell.value = w.swell * OCEAN;
   seaU.uChop.value = w.chop;
   seaU.uSets.value = w.sets;
+  // Whitecaps start at a strong breeze and cover most crests in a storm.
+  const f = Math.min(1, Math.max(0, (k - 0.3) / 0.6));
+  seaU.uFoam.value = f * f * (3 - 2 * f);
 }
 setWeather(WEATHER0);
 export function stepSea(dt: number) { seaU.uTime.value += dt; }
