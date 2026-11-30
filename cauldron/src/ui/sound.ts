@@ -120,7 +120,8 @@ export function createSound(ctx) {
   function popSound(b) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
-    const T = thick(), at = ac.currentTime + 0.003;
+    // The soup's thickness, 0 to 1, from the page.
+    const T = ctx.thick?.() ?? 0, at = ac.currentTime + 0.003;
     // Bigger bubbles ring lower; stew adds a wet skin snap.
     const f = 3.2 / Math.max(b.rMax * 0.3, 0.005) * (1 - 0.25 * T);
     blop(ac, at, { f: clamp(f, 90, 900), rise: 1.6 + 0.5 * Math.random(), dur: 0.06 + 0.1 * T + b.rMax, level: 0.05 + 0.6 * b.rMax + 0.04 * T, pan: panOf(b.x) });

@@ -238,7 +238,7 @@ try {
     wake();
   };
   views.warm(ORDER);
-  sound = createSound({ fire: () => H.heat, omega: () => fluid.omega, spoonX: () => input!.spoon.x, simmer: () => ui?.setting?.('simmer')?.value ?? true });
+  sound = createSound({ fire: () => H.heat, omega: () => fluid.omega, spoonX: () => input!.spoon.x, simmer: () => ui?.setting?.('simmer')?.value ?? true, thick: () => tint.thick() });
   bodies.onSplash = b => { sound?.plopSound(b); wake(); };
   bodies.onBreak = b => { sound?.breakSound(b); wake(); };
   H.onHeat = v => { sound?.fireSound(v); wake(); };
