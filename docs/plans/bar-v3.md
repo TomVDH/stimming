@@ -135,7 +135,7 @@ Tom's pick, 2026-11-29: Bookends, "for now". Bean `stimming-5yz1`. Pilot: Pin ar
 
 ## The refined bar (pilot)
 
-Tom's rulings, 2026-11-29. Bean `stimming-5yz1`. Pilot: Pin art, listed in `REFINED` in `shared/signal.js`. The other toys keep the bar above until Tom rolls it out.
+Tom's rulings, 2026-11-29. Bean `stimming-5yz1`. Pilot: Pin art. Tom, 2026-11-29: "Go for all toys -- 4 by 4". The toys on it are listed in `REFINED` in `shared/signal.js`; four join per commit, in shelf order. The rest keep the bar above until their turn.
 
 ```
 monogram / toy controls // [i] [?] [settings] [sound]
