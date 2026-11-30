@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T05:41:28Z
+updated_at: 2026-11-30T05:46:25Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -45,5 +45,6 @@ Tom: "we will significantly model out this machine nad have insanely cinemattic 
 
 - [x] The bag creased (`bag.js`); Tom: "let's crease the bag"
 - [ ] Tom judges the bag
-- [ ] The bread model tuned
+- [x] The bread model tuned (`loaf.js` rebuilt)
+- [ ] Tom judges the bread
 - [ ] Long, dramatic bread cuts, anime inspired

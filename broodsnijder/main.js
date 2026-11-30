@@ -13,7 +13,6 @@ const ID = 'broodsnijder';
 const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
 const qs = new URLSearchParams(location.search);
-const lin = (L, C, h) => linFit(L, C, h);
 const col = (L, C, h) => new THREE.Color().setRGB(...linFit(L, C, h));
 const clamp01 = v => Math.min(1, Math.max(0, v));
 const smooth = v => v * v * (3 - 2 * v);
@@ -127,7 +126,7 @@ function build() {
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
 
-  loaf = makeLoaf(lin);
+  loaf = makeLoaf();
   scene.add(loaf.group);
 
   bagKit = makeBag(col);

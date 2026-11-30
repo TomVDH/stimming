@@ -45,8 +45,8 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 2 | The machine modelled in full (`machine.js`) | Built; Tom judges it |
 | 3 | Camera cuts for the slicing, with film bars | Built; Tom judges it |
 | 4 | The bag creased: a kraft bag with gussets and folds (`bag.js`). Tom: "let's crease the bag" | Built; Tom judges it |
-| 5 | The bread model tuned | Next |
-| 6 | Long, dramatic bread cuts, anime inspired. Tom: "really length and dramatic bread cuts -- some anime inspired" | After 5 |
+| 5 | The bread model tuned: smooth skin, round heels, a baked crust with a split and flour, finer crumb with relief | Built; Tom judges it |
+| 6 | Long, dramatic bread cuts, anime inspired. Tom: "really length and dramatic bread cuts -- some anime inspired" | Next |
 
 ### Shots
 
@@ -114,10 +114,10 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 68 | The page |
-| `main.js` | 580 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 579 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
-| `loaf.js` | 173 | The loaf as 15 slices; crust and crumb textures made on a canvas |
+| `loaf.js` | 258 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline
 
@@ -172,7 +172,6 @@ Not checked: reduced motion live (the pane cannot emulate it; the code paths are
 - `shared/favicons/broodsnijder.png` is missing, so each load logs one 404. The favicon tool needs Playwright; it waits for Tom.
 - The Lab tile is a static icon (`stimming-l6lp`); it has no hover motion.
 - The shell blocks phones for every toy (`stimming-k6aj`), so no phone layout is checked.
-- The close shots show a weak part: the crust texture is blocky.
 - The loaf hop into the cradle can pass through the blade frame.
 - A dragged loaf can pass through the machine.
 
