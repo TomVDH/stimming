@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T04:23:28Z
+updated_at: 2026-11-30T04:24:23Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -19,4 +19,4 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [x] QA in the in-app pane: console, idle sleep, wake, drag and key gusts (hidden pane; stepped by hand)
 - [ ] Tom: judge the motion live; reduced motion in a browser setting; phone sizes
 - [x] docs/toys/tarpwrap.md
-- [ ] Lab tile in the menu (Tom: yes by plan approval, 2026-11-29)
+- [x] Lab tile in the menu (Tom: yes by plan approval, 2026-11-29)
