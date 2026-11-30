@@ -3552,7 +3552,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "jethover": {
     "name": "Jet hover",
@@ -3702,7 +3703,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "milkcrown": {
     "name": "Milk crown",
@@ -3884,7 +3886,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "phaeton": {
     "name": "Phaeton",
@@ -4640,7 +4643,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "turing": {
     "name": "Turing skin",
@@ -4790,7 +4794,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "spectrogram": {
     "name": "Spectrogram",
@@ -4910,7 +4915,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "windfarm": {
     "name": "Wind farm",
