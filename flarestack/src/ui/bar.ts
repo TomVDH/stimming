@@ -11,6 +11,7 @@ import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { setFps, wake } from '../loop.ts';
 import { flameDev } from '../scene/flame.ts';
+import { precipDev } from '../scene/precip.ts';
 import { grainU } from '../post/grain.ts';
 
 const LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', golden: 'Golden', dusk: 'Dusk', blue: 'Blue', night: 'Night' };
@@ -66,6 +67,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     tuneRow('waves', 'Wave height', 0, 2, 'Weather'),
     tuneRow('foam', 'Foam', 0, 2),
     tuneRow('haze', 'Haze', 0.2, 3),
+    ...precipDev(wake),
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
     camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
