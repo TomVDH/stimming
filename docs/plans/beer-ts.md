@@ -85,7 +85,7 @@ Pass on Windows (the cauldron's bar): first frame under 3 s cold, no stall, on W
 2. Reference: today's QA sheets (`docs/qa/beer/`, r68 to r86) and today's page live in a second pane tab, same size, same beer. New stills would need a capture sink, which is a server: none is started.
 3. `next.html`, `tsconfig.json`, `backend.ts`, an empty room on `WebGPURenderer`. Tom restarts `npm run dev` once: the dev server finds TypeScript toys only at start. Tom checks it loads on Windows. Done 2026-11-29: the room, its blur and the grade; no bloom yet.
 4. Pure modules: util, vessel, model (test on both), the glass outlines; then info and sound. No look. Done 2026-11-29: util, vessel, model, outlines.
-5. One look at a time, each against its still, each with Tom's verdict: room and lamp; table; bottle and labels; glass with the trace pass; decals and lacing; wet glass; beer with the march pass; head; fizz; stream; plume; post.
+5. One look at a time, each against its still, each with Tom's verdict: room and lamp; table (ported 2026-11-29: oak PBR, lamp falloff, foot shade, bar edge, depth of field; waits for Tom); bottle and labels; glass with the trace pass; decals and lacing; wet glass; beer with the march pass; head; fizz; stream; plume; post.
 6. Play: pour, swirl, sip, tap, cap game, bar, Dev rows, info.
 7. `?compile` numbers; Tom checks on Windows, WebGPU and `?gl`.
 8. QA: console, 1280, 375 × 812, 812 × 375, reduced motion, hidden tab, idle sleep. Then Tom's call on the swap.

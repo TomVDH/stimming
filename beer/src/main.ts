@@ -1,6 +1,6 @@
 // Beer pour, the TypeScript and WebGPU build: the entry point.
 // Base stage: the room, its blur and the grade. Plan: docs/plans/beer-ts.md.
-import { PerspectiveCamera, Vector3, WebGPURenderer, NoToneMapping, LinearSRGBColorSpace } from 'three/webgpu';
+import { Matrix3, Matrix4, PerspectiveCamera, Vector3, WebGPURenderer, NoToneMapping, LinearSRGBColorSpace } from 'three/webgpu';
 import { initPage, whenVisible, pixelRatio, onQuality, reduced, oklchLinear } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { BEERS as ALL_BEERS } from '../catalogue.js';
@@ -12,6 +12,9 @@ import { clamp, ease } from './util.ts';
 import { room } from './shaders/room.ts';
 import { grade } from './post/grade.ts';
 import { createStage } from './post/stage.ts';
+import { loadProfile } from './scene/profile.ts';
+import { createTable, loadWood } from './scene/table.ts';
+import { addLights, buildEnv } from './scene/lights.ts';
 
 type BeerRow = (typeof ALL_BEERS)[number];
 const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
@@ -60,8 +63,20 @@ function setBeer(id: string) {
   beer = byId(id) ?? byId('duvel');
   const G = glassFor(beer.id, beer.glass as unknown as GlassSizes);
   glass.load(vesselProfile(G.outline, GMAX, G.ybot, () => G.wall));
+  loadProfile(glass);
 }
 setBeer(beer.id);
+
+/* ---------- the glass's pose ---------- */
+// The glass frame keeps the glass upright at the origin; the room turns round it.
+// At rest the two frames are one; the pour and the swirl move them apart.
+const G2W = new Matrix4(), W2G = new Matrix4(), R_W2G = new Matrix3(), UP = new Vector3(0, 1, 0);
+function updatePose() {
+  W2G.copy(G2W).invert();
+  R_W2G.setFromMatrix4(W2G);
+  room.g2w.value.copy(G2W);
+}
+updatePose();
 
 /* ---------- camera ---------- */
 // A macro shot: the glass fills most of the frame; the bottle rests out of focus at the right.
@@ -97,7 +112,7 @@ function frameCamera(w: number, h: number) {
 }
 
 /* ---------- renderer ---------- */
-let renderer: WebGPURenderer, view: ReturnType<typeof createStage>;
+let renderer: WebGPURenderer, view: ReturnType<typeof createStage>, table: ReturnType<typeof createTable>;
 let dpr = 1;
 function resize() {
   const rc = stage.getBoundingClientRect();
@@ -113,8 +128,11 @@ function render() {
   room.lamp.value.fromArray(oklchLinear(...LIGHTS[light]));
   room.time.value = time;
   grade.time.value = time;
-  view.aim(camera);
-  view.render();
+  // The table lives in the room; the glass frame sees it moved.
+  table.mesh.matrix.copy(W2G);
+  table.mesh.matrixWorldNeedsUpdate = true;
+  view.aim(camera, W2G, UP.set(0, 1, 0).applyMatrix3(R_W2G));
+  view.render(camera);
 }
 
 /* ---------- frame loop ---------- */
@@ -152,6 +170,8 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('pointerleave', () => { orbit.hx = orbit.hy = 0; live(); });
 
+// The wood maps load at once, behind the intro.
+const woodLoad = loadWood();
 async function boot() {
   renderer = new WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: forceGL(location.search, navigator.userAgent) });
   // With no usable context, init() can hang, not throw: it gets eight seconds.
@@ -160,8 +180,12 @@ async function boot() {
   renderer.toneMapping = NoToneMapping;
   renderer.outputColorSpace = LinearSRGBColorSpace;
   view = createStage(renderer);
+  const wood = await woodLoad;
+  table = createTable(wood, buildEnv(renderer));
+  view.back.add(table.mesh);
+  addLights(view.back);
   resize();
-  await view.compile();
+  await view.compile(camera);
   render();
   canvas.classList.add('on');
   ready = true;

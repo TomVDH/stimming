@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T03:44:42Z
-updated_at: 2026-11-30T03:56:01Z
+updated_at: 2026-11-30T04:05:41Z
 ---
 
 Tom, 2026-11-29: port Beer pour to a TypeScript toy the way Soup cauldron went, so it runs on Windows and other platforms. Follows the refactor bean stimming-d4j8 (a task, so it cannot be the parent). Plan: docs/plans/beer-ts.md.
@@ -19,6 +19,8 @@ Tom, 2026-11-29: port Beer pour to a TypeScript toy the way Soup cauldron went, 
 - [x] Empty room on WebGPURenderer (three 0.186.1); WebGL2 on Firefox, ?gl, ?gpu: room, blur, grade; same place as today on WebGPU and ?gl; no bloom yet
 - [ ] Tom checks the empty room on Windows
 - [ ] Each look in TSL, one at a time, against its still, with Tom's verdict
+  - [ ] Room and lamp (no bloom yet)
+  - [ ] Table: oak PBR, lamp falloff, foot shade, bar edge, depth of field (ported; waits for Tom)
 - [ ] Split the glass wall trace into its own pass
 - [ ] Split the beer ray march
 - [ ] npm run check green; console clean
