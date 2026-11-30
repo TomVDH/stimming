@@ -1,4 +1,4 @@
-// The frame loop: full rate in an event, 30 fps while drifting, then sleep.
+// The frame loop: one frame rate (24, 30 or 75), then sleep.
 import { reduced } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { held, qs, renderer } from './setup.ts';
@@ -9,6 +9,9 @@ import { drift } from './view.ts';
 
 // QA can shorten the sleep with ?sleep=<ms>.
 const SLEEP = +qs.get('sleep')! || 60000;
+// The frame gap in ms; the Dev sheet picks 24, 30 or 75 frames a second.
+let frame = 1000 / 30;
+export function setFps(v: number) { frame = 1000 / v; }
 let lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
 
 export function draw() {
@@ -22,12 +25,11 @@ function loop(now: number) {
   // Ambient motion eases out over 2 s once idle; reduced motion keeps it off.
   const awake = !reduced() && now - lastInput < SLEEP;
   pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
-  // An hour change in flight is an event.
-  const lively = clock.moving;
-  if (!lively && pace === 0) { draw(); return; }
-  if (lively || now - lastDraw >= 31) {
+  // An hour change in flight keeps the loop awake.
+  if (!clock.moving && pace === 0) { draw(); return; }
+  if (now - lastDraw >= frame - 2) {
     // A drift frame covers the gap since the last draw, never more than 0.1 s.
-    const step = held ? 0 : lively ? dt : Math.min(0.1, Math.max(dt, (now - lastDraw) / 1000));
+    const step = held ? 0 : Math.min(0.1, Math.max(dt, (now - lastDraw) / 1000));
     clock.step(step);
     drift(step, pace);
     stepSea(step * pace);

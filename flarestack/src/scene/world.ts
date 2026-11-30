@@ -6,6 +6,7 @@ import { buildRig, lampLevel } from './rig.ts';
 import { sea, seaU } from '../sea/sea.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
+import { grain } from '../post/grain.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);
@@ -28,7 +29,7 @@ setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea, sky);
+scene.add(sea, sky, grain);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;

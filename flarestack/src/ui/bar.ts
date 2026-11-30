@@ -7,7 +7,9 @@ import type { FarKey, HourKey } from '../scene/world.ts';
 import { setWeather, WEATHER0 } from '../sea/sea.ts';
 import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
-import { wake } from '../loop.ts';
+import { setFps, wake } from '../loop.ts';
+import { flameDev } from '../scene/flame.ts';
+import { grainU } from '../post/grain.ts';
 
 const LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', golden: 'Golden', dusk: 'Dusk', blue: 'Blue', night: 'Night' };
 const pick = (v: string) => { setHour(v as HourKey); save('hour', v); wake(); };
@@ -56,6 +58,12 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('fov', 'Lens', 12, 70, 1),
     camRow('pan', 'Pan', -30, 30, 0.5),
     camRow('roll', 'Roll', -15, 15, 0.5),
+    { id: 'grain', label: 'Grain', type: 'slider' as const, min: 0, max: 0.12, step: 0.005, value: grainU.uGrain.value, persist: true, group: 'Look',
+      onInput: (v: number) => { grainU.uGrain.value = v; wake(); } },
+    { id: 'fps', label: 'FPS', type: 'choice' as const, display: 'segments' as const, value: '30', persist: true, group: 'Performance',
+      options: [{ value: '24', label: '24' }, { value: '30', label: '30' }, { value: '75', label: '75' }],
+      onPick: (v: string) => { setFps(+v); wake(); } },
+    ...flameDev(wake),
   ],
 } });
 // The stored cut sets the first point of view.
