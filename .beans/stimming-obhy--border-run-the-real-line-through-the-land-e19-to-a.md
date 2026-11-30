@@ -5,7 +5,7 @@ status: draft
 type: epic
 priority: low
 created_at: 2026-11-30T19:03:46Z
-updated_at: 2026-11-30T19:08:16Z
+updated_at: 2026-11-30T19:14:21Z
 ---
 
 Tom, 2026-11-30: "the trainline crosses over the E19 in holland somewhere until it's on the side where it cruises thru into and through belgium -- also the infrastructure beside the E19 towards antwerp is in a recess -- kind of a tunnel with openings -- also -- the train tracks are elevated by luchtbal -- and there's the river scheldt- the ring- sportpaleis etc etc -- the track is just completely straight -- think we can have it follow the actual curve of what the real train line does? this will be an epic bean -- not for immediate or direct implementation now"
@@ -42,3 +42,22 @@ stimming-348v (Brussel-Centraal underground: tunnels and trenches), stimming-mu0
 - Height: AHN and DHMV each have a surface model and a terrain model. On a viaduct the surface model holds the deck and the terrain model the ground, so surface less terrain along the track gives the track's real height above the ground, every few metres. UrbIS has a surface model for Brussels (CC0).
 - Gap: the surface squares came for the building band only; along the track at Antwerpen-Luchtbal (143.8 to 145.4 km) they are missing. Fetch them along the track.
 - Official registers, not checked yet: BGT via PDOK (bridge parts), Flemish GRB (kunstwerken), Infrabel and ProRail open data.
+
+## Test: Antwerpen-Luchtbal to Antwerpen-Centraal (Tom, 2026-11-30: "let's fetch to get the stretch from antwerpen luchtbal to antwerpen centraal tested")
+
+DHMV 1 m surface and terrain models, 500 m squares along the track, 144.3 to 147.9 km (9 squares each, in raw/dem/dhmv-dsm-1m and dhmv-dtm-1m). Every 50 m: deck is the surface less the terrain on the track; raise is the terrain on the track less the terrain 30 m to each side.
+
+| km | What the data shows | OSM |
+|---|---|---|
+| 144.30 to 144.35 | embankment, +4 to +5 m | none |
+| 144.40 to 144.50 | bridge at Luchtbal, deck +6 to +7.5 m | bridge=yes |
+| 144.55 to 144.65 | embankment, +3.5 to +4.7 m | none |
+| 144.70 to 145.00 | near ground level | bridge, embankment in spots |
+| 145.10 to 145.15 | bridge, deck +9 m | bridge=yes |
+| 145.30 to 145.40 | high embankment, +8 m | embankment=yes |
+| 145.45 to 145.55 | bridge, deck +7 m | bridge=yes |
+| 145.60 to 145.80 | ramp down, to -2 m | none |
+| 145.85 to 147.75 | Noord-Zuid tunnel; the surface model shows the city above, not the track | tunnel=yes, layer -3 to -1 |
+
+Result: the two models give the raise of a bridge and an embankment to the metre, and the ramp into the tunnel. OSM flags the bridges and some embankments, not all, and gives no height. In a tunnel only OSM's layer helps. The engine today puts the eye 6 m over the lowest ground near the line, so this whole stretch rides at street level, not 4 to 9 m up.
+Probe script: scratchpad trackheight.py (not in the repo); a bake step would sample the same way along the whole line.
