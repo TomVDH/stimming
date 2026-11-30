@@ -8,6 +8,7 @@ import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
 import { TUNE } from '../tune.ts';
+import { boltMesh, boltU, strike } from './lightning.ts';
 import { BLAST_END, ballHeight, blast, blastLight, blastMesh, blastU, poolFire, sink } from './blast.ts';
 
 export const scene = new Scene();
@@ -31,7 +32,7 @@ setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea, sky, blastMesh, grain);
+scene.add(sea, sky, blastMesh, boltMesh, grain);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
@@ -43,6 +44,7 @@ scene.add(key, key.target, fill);
 const back = new Color();
 const GREY = new Vector3();
 const WARM = new Color(1, 0.5, 0.18);
+const COLD = new Color(0.74, 0.82, 1);
 scene.background = back;
 // The fog carries the horizon colour, so the far rig sits in the air.
 // The fog ends past the farthest rig, so that rig never vanishes.
@@ -135,6 +137,15 @@ export function applyDay() {
     // The fire warms the fill light on both rigs.
     fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));
     fill.intensity = 1.2 + Math.min(1.5, blastLight(bt) * 0.08);
+  }
+  // Lightning: the flash lights the cloud, and a little of it reaches the rigs.
+  skyU.uSBoltPos.value.copy(strike.at);
+  skyU.uSBoltCol.value.set(0.74, 0.82, 1).multiplyScalar(2.2 * strike.level);
+  boltMesh.visible = strike.bolt && strike.level > 0;
+  boltU.uLLevel.value = strike.level;
+  if (strike.level > 0) {
+    fill.color.lerp(COLD, Math.min(0.5, strike.level * 0.5));
+    fill.intensity += strike.level * 0.7;
   }
   // The rig lamps stay off by day and come on through dusk.
   lampLevel(photocell(d.lamps, 0.35, 0.3));

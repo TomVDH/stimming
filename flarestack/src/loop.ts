@@ -6,6 +6,8 @@ import { applyDay, camera, clock, scene } from './scene/world.ts';
 import { runSea, stepSea } from './sea/sea.ts';
 import { renderClouds } from './scene/sky.ts';
 import { bakeBlast, blast, BLAST_END, stepBlast } from './scene/blast.ts';
+import { stepLightning } from './scene/lightning.ts';
+import { seaWeather } from './sea/sea.ts';
 import { drift } from './view.ts';
 
 // QA can shorten the sleep with ?sleep=<ms>.
@@ -37,6 +39,7 @@ function loop(now: number) {
     drift(step, pace);
     stepSea(step * pace);
     stepBlast(step);
+    stepLightning(step * pace, seaWeather(), camera);
     draw();
     lastDraw = now;
   }

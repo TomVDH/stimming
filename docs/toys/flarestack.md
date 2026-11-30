@@ -96,6 +96,7 @@ Local copies of shared code: none.
 | `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
 | `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 40 steps at two thirds size in its own target; the shape comes from the baked Perlin-Worley volume with fine Worley erosion; three light steps toward the key and one upward for light that leaks through thin cloud; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
+| `src/scene/lightning.ts` | Far lightning above Weather 0.5: strikes 6 to 14 km out in front of the camera, most inside the cloud, some as a bolt to the sea; two strokes at most, 0.4 s apart; none with reduced motion |
 | `src/scene/volnoise.ts` | The baked 3D billow noise (64 cubed) that the clouds and the blast share; GLSL copied from `railgun/storms.js` |
 | `src/scene/world.ts` | Scene, lights, clock |
 | `src/sea/sea.ts` | The sea's ring mesh and its shader |

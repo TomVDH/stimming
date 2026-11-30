@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T08:30:44Z
+updated_at: 2026-11-30T08:33:36Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -68,3 +68,5 @@ Far rig distance (Tom: 'the distant one can be furhter too -- an we have three s
 Volumetric clouds, first pass (Tom: 'volumetric layer would be cool -- with the potential for true storms'; 'Yes, build it'): a marched slab in `scene/sky.ts`, half size, 32 steps, called from draw() in loop.ts. Open: soft detail, weak flame light inside the volume at night, faint bands at night, frame rate and shader compile time not measured; storm towers, rain shafts and lightning are later steps.
 
 Sharper clouds (Tom: 'better cloud definition is appreciated'; 'Sharper clouds'): the cloud density now reads the baked Perlin-Worley volume (`scene/volnoise.ts`, shared with the blast), with fine Worley erosion, a recalibrated cover cut, a light-leak term for the base, 40 steps at two thirds size. Open: far lightning, extreme weather; frame rate not measured.
+
+Far lightning (Tom: 'we also want farawy lighting and extreme extreme weather'; 'Yes, lightning'): `scene/lightning.ts`. Strikes start at Weather 0.5, every 14 s, down to every 3.5 s at the top. A flash lights the cloud volume from inside, the sea's mirror and the rigs' fill light; three in ten send a jagged bolt card to the sea. Flash rule: two strokes at most, 0.4 s apart; off with reduced motion. No thunder: sound waits for Tom's ask. Open: the extreme end of the weather itself.

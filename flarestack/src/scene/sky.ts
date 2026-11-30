@@ -11,6 +11,8 @@ export const skyU = {
   uSSun: v3(), uSZen: v3(), uSMid: v3(), uSBand: v3(), uSAnti: v3(), uSLit: v3(), uSShade: v3(), uSHor: v3(),
   uSStars: { value: 0 }, uSCover: { value: 0.7 }, uST: { value: 0 }, uSLight: { value: 1 },
   uSFlamePos: { value: [new Vector3(), new Vector3()] }, uSFlameCol: { value: [new Vector3(), new Vector3()] },
+  // uSBoltPos and uSBoltCol: the lightning flash, for its light inside the cloud.
+  uSBoltPos: v3(), uSBoltCol: v3(),
 };
 // The cloud layer's base and top, in metres.
 const BASE = 900, TOP = 2600;
@@ -20,6 +22,7 @@ export const SKYFN = /* glsl */`
 uniform vec3 uSSun, uSZen, uSMid, uSBand, uSAnti, uSLit, uSShade, uSHor;
 uniform float uSStars, uSCover, uST, uSLight;
 uniform vec3 uSFlamePos[2], uSFlameCol[2];
+uniform vec3 uSBoltPos, uSBoltCol;
 ${SKY}
 // The sky behind the clouds.
 vec3 skyBase(vec3 d) {
@@ -50,6 +53,9 @@ vec3 skyColor(vec3 dir, int octaves) {
     float fall = pow(${f(BASE)} - uSFlamePos[i].y, 2.0) / dot(q, q);
     cl.rgb += uSFlameCol[i] * fall * fall;
   }
+  // A lightning flash lights a wide patch of the deck.
+  vec3 lq = P - uSBoltPos;
+  cl.rgb += uSBoltCol * 2250000.0 / (dot(lq, lq) + 2250000.0);
   c = mix(c, cl.rgb, cl.a);
   // The sky meets the fog colour at the horizon, so no seam shows.
   return mix(c, uSHor, exp(-d.y * 16.0)) + skyAir(d);
@@ -116,6 +122,9 @@ void main() {
         float fall = 640000.0 / (dot(q, q) + 160000.0);
         c += uSFlameCol[k] * fall * fall * 8.0 * exp(-h * 3.0);
       }
+      // Lightning lights the cloud from inside: a soft ball of light, a kilometre wide.
+      vec3 lq = p - uSBoltPos;
+      c += uSBoltCol * 1440000.0 / (dot(lq, lq) + 1440000.0);
       // Far cloud fades into the air.
       c = mix(uSHor, c, exp(-t * 0.00007));
       float a = 1.0 - exp(-dn * dt * 0.02);
