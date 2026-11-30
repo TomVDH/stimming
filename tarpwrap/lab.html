@@ -51,6 +51,7 @@ import { makeMidrise, MIDRISES } from './midrises.js';
 import { makeGiant, GIANTS } from './giants.js';
 import { makeLowrise, LOWRISES } from './lowrises.js';
 import { makeWorks, WORKS } from './works.js';
+import { makeVehicle, STREET, TRUCKS, PLANT } from './vehicles.js';
 import { makeRig, RIGS } from './rigs.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,7 +64,7 @@ const camera = new PerspectiveCamera(32, 1, 1, 30000);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.maxDistance = 12000;
-// Six kinds of model; each kind aims for fifteen variants.
+// Six kinds of building, fifteen of each; three kinds of vehicle, ten of each.
 const MODELS = {
   crane: { label: 'Cranes', make: makeRig, variants: { ...CRANES, ...RIGS } },
   tower: { label: 'Towers', make: makeTower, variants: TOWERS, cranes: true },
@@ -73,10 +74,14 @@ const MODELS = {
   // A low site is seen from above, so its ground plan shows.
   lowrise: { label: 'Low-rises', make: makeLowrise, variants: LOWRISES, high: true },
   works: { label: 'Works', make: makeWorks, variants: WORKS, high: true },
+  // A vehicle kind opens on its line-up: all ten, side by side.
+  street: { label: 'Street', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'street' }, ...STREET }, high: true, close: true },
+  trucks: { label: 'Trucks', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'trucks' }, ...TRUCKS }, high: true, close: true },
+  plant: { label: 'Plant', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'plant' }, ...PLANT }, high: true, close: true },
 };
 // The Kind row shows how many variants each kind has.
 for (const [k, m] of Object.entries(MODELS)) {
-  const b = document.createElement('button'), n = Object.keys(m.variants).length;
+  const b = document.createElement('button'), n = Object.values(m.variants).filter(v => !v.lineup).length;
   b.dataset.v = k;
   b.textContent = `${m.label} ${n}`;
   b.disabled = !n;
@@ -113,7 +118,7 @@ function build() {
     scene.add(beside.group);
   }
   // The camera stands back by the model's height.
-  const h = model.h, d = Math.max(h, (model.r || 0) * 1.5) * 2.3 + 40;
+  const h = model.h, d = Math.max(h, (model.r || 0) * 1.5) * 2.3 + (m.close ? 6 : 40);
   far = d;
   pad.scale.setScalar(Math.max(0.4, h / 130, (model.r || 0) / 110));
   camera.position.set(d * 0.5, m.high ? d * 0.42 : h * 0.4, d * 0.86);
