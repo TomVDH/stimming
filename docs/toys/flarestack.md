@@ -41,11 +41,11 @@ Bar: v2.
 | Slot | Holds |
 |---|---|
 | Top left (choice) | Hour: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night |
-| Bottom left (actions) | Cut (key C): steps to the next camera cut. Blow (key B): blows the far rig up; a second press puts it back |
+| Bottom left (actions) | Cut (key C): steps to the next camera cut |
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
 | Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Quality, Reset |
-| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows |
+| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30) |
 <!-- /gen:bar -->
 
 | Gesture | Does |

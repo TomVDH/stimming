@@ -54,11 +54,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     options: (['now', ...Object.keys(HOURS)] as HourKey[]).map(value => ({ value, label: LABEL[value] })),
     onPick: pick,
   },
-  actions: [
-    { verb: 'cut', label: 'Cut', key: 'C', onPress: nextCut },
-    // The first press blows the far rig up; the next one puts it back.
-    { verb: 'blow', label: 'Blow', key: 'B', onPress: () => { if (blast.t < 0) triggerBlast(); else resetBlast(); wake(); } },
-  ],
+  actions: [{ verb: 'cut', label: 'Cut', key: 'C', onPress: nextCut }],
   slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); rainAt(v); wake(); } },
   settings: [{
     id: 'cut', label: 'Camera cut', type: 'choice' as const, display: 'stepper' as const, value: CUTS[0].id, persist: true,
@@ -96,6 +92,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       options: [{ value: '24', label: '24' }, { value: '30', label: '30' }, { value: '75', label: '75' }],
       onPick: (v: string) => { setFps(+v); wake(); } },
     ...flameDev(wake),
+    // The blast is a Dev tool for now: the first press blows the far rig up; the next one puts it back.
+    { id: 'blow', label: 'Far rig', type: 'button' as const, text: 'Blow up / reset', group: 'Blast',
+      onClick: () => { if (blast.t < 0) triggerBlast(); else resetBlast(); wake(); } },
   ],
 } });
 // The stored cut sets the first point of view.

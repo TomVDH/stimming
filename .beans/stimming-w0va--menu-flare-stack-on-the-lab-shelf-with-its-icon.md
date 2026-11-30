@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:28:25Z
-updated_at: 2026-11-30T09:41:39Z
+updated_at: 2026-11-30T09:54:15Z
 ---
 
 Tom, 2026-11-30: 'ICON TIME PLS', after my offer to put Flare stack on the Lab shelf with icon round 3, A. A menu change: the Lab tile in index.html and the live icon in the menu script, from icons/spike-flarestack-3.html (A).
@@ -25,3 +25,5 @@ Tom, 2026-11-30: 'ICON TIME PLS', after my offer to put Flare stack on the Lab s
 
 - Tom, 2026-11-30: 'A for R4 yes -- and make ncier pls'. The Lab tile now carries round 4, A, refined: a brighter body, a truss derrick, a helideck, a wave behind the legs, the flare's light on the water. The menu script parses and ?all runs with a clean console; the Lab is behind its password, so the tile was not seen on the menu.
 - Tom: 'part of the vistas rupric this one'. toys.json: Flare stack's series is vistas.
+
+- Tom, 2026-11-30: 'Ok promote to slate'. toys.json: `slate: true` on Flare stack, so it stands in the Lab's Slate section, for promotion later. The hunk holds only that line; another chat's open toys.json changes stay untouched.
