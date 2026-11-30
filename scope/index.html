@@ -2799,13 +2799,9 @@ canvas.addEventListener('pointerup', lift);
 canvas.addEventListener('pointercancel', lift);
 
 /* ---------- controls ---------- */
-// The slider moves into Settings on phones; it is the same input.
-const pitchIn = document.querySelector('.stim-ui .s2-slider input');
-pitchIn?.setAttribute('aria-valuetext', `${pitch} hertz, ${noteOf(pitch)}`);
 let pitchT = 0;
 function setPitch(f) {
   pitch = clamp(f, 40, 400);
-  pitchIn?.setAttribute('aria-valuetext', `${Math.round(pitch)} hertz, ${noteOf(pitch)}`);
   paintHud();
   // Playback rate moves the pitch now; a fresh buffer follows at rest.
   if (voice && kit.ac) voice.src.playbackRate.setValueAtTime(pitch / voice.pitch, kit.ac.currentTime);
@@ -2909,7 +2905,7 @@ Object.assign(act, { shuffle, clear, reset: resetAll, look: () => { paintHud(); 
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat && !e.key.startsWith('Arrow')) return;
   // Text fields keep their keys; a focused slider or button does not.
-  if (e.target.closest?.('input:not([type=range], [type=checkbox], [type=radio], [type=button]), textarea, select, .s2-sheet')) return;
+  if (e.target.closest?.('input:not([type=range], [type=checkbox], [type=radio], [type=button]), textarea, select')) return;
   const k = e.key.toLowerCase();
   // Typing a song's codeword plays it; the same word or Escape stops it.
   if (k.length === 1) typed = (typed + k).slice(-16);

@@ -2123,16 +2123,15 @@ act.scrub = v => {
   if (Math.abs(tau - a) > 1e-3 && Math.min(a, tau) < sched.burst) crackle(Math.min(3, 1 + Math.round(Math.abs(tau - a) * 20)), panOf(pointAtS(clamp(frontAt(tau), 0, 1))));
   wake();
 };
-// Letting go of the slider plays on from there.
-const sliderInput = [...document.querySelectorAll('.s2-slider')].find(l => l.firstChild?.textContent === 'Time')?.querySelector('input');
+// Letting go of the bar's Time slider plays on from there.
+const onTime = e => e.target.closest?.('.sg-ui .sg-slider')?.firstElementChild?.textContent === 'Time';
 const letGo = () => {
   if (!scrubbing) return;
   scrubbing = false;
   if (state === 'burst' && tau < sched.end && !reduced()) { playing = true; wake(); }
 };
-sliderInput?.addEventListener('change', letGo);
-sliderInput?.addEventListener('pointerup', letGo);
-sliderInput?.addEventListener('blur', letGo);
+// Bar v3 draws the slider late, so the document hears its events.
+for (const t of ['change', 'pointerup', 'focusout']) document.addEventListener(t, e => { if (onTime(e)) letGo(); });
 
 act.reset = () => {
   state = 'forming';
@@ -2231,7 +2230,7 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerleave', () => { delete stage.dataset.tool; });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key.toLowerCase();
   if (k === 'h') { e.preventDefault(); hammer(); }
   if (k === 's') { e.preventDefault(); snip(0.32); }

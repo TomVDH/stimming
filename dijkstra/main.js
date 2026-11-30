@@ -1781,17 +1781,10 @@ act.clear = () => {
 act.algo = v => {
   algo = v;
   try { localStorage.setItem(ALGO_KEY, v); } catch { /* Storage can be blocked. */ }
-  keyWords();
   // Districts starts from the source plus two more, spread out.
   if (web && v === 'districts' && srcs.length < 2) setSrcs(spreadPins(3, [src]));
   if (web) { replay(); live(); }
 };
-// Districts has no destination, so the old key strip changes.
-function keyWords() {
-  const dd = stage.parentElement.querySelectorAll('.s2-keys dd'), many = algo === 'districts';
-  if (dd[0]) dd[0].textContent = many ? 'add a district' : 'set the source';
-  if (dd[1]) dd[1].parentElement.hidden = many;
-}
 act.tree = v => { treeOn = v; still(); live(); };
 act.reset = () => {
   seed = 4242;
@@ -1864,10 +1857,9 @@ canvas.addEventListener('pointermove', move);
 canvas.addEventListener('pointerup', up);
 canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('lostpointercapture', up);
-keyWords();
 // T shows or hides the tree.
 document.addEventListener('keydown', e => {
-  if (e.code !== 'KeyT' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /** @type {Element} */ (e.target).closest?.('input, textarea, .s2-sheet')) return;
+  if (e.code !== 'KeyT' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /** @type {Element} */ (e.target).closest?.('input, textarea')) return;
   ui.setting('tree')?.set(!treeOn, true);
 });
 // Space plays the search again.

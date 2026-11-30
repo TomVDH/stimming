@@ -96,14 +96,6 @@ const ui = initPage({ id: 'lichtenberg', bar: {
 branching = ui.setting('branching')?.value ?? branching;
 emberLife = ui.setting('embers')?.value ?? emberLife;
 glow = ui.setting('glow')?.value ?? glow;
-// Touch screens have no Space key, so its entry hides.
-const COARSE = matchMedia('(pointer: coarse)');
-function touchKeys() {
-  const row = [...stage.parentElement.querySelectorAll('.s2-keys > div')][3];
-  if (row) row.hidden = COARSE.matches;
-}
-touchKeys();
-COARSE.addEventListener?.('change', touchKeys);
 
 let markReady;
 const glReady = new Promise(r => { markReady = r; });

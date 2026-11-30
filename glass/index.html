@@ -114,8 +114,6 @@ const ui = initPage({
       ['1 2 3', 'Select a tool'], ['← → ↑ ↓', 'Move the aim'], ['space', 'Use the tool'], ['R', 'Rewind the pane']],
   },
 });
-// The old strip's click and hold verbs follow the tool and glass.
-const [clickDD, holdDD] = [...document.querySelectorAll('.s2-keys dd')];
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
 RM.addEventListener?.('change', e => { reduce = e.matches; });
@@ -2256,10 +2254,7 @@ const TOOL_KEYS = ['hammer', 'gun', 'brick'];
 let tool = 'hammer';
 try { const v = localStorage.getItem('stimming.glass.tool'); if (TOOLS[v]) tool = v; } catch (err) { /* storage is optional */ }
 function applyTool() {
-  const T0 = TOOLS[tool];
   ui.setting('tool').set(tool);
-  if (clickDD) clickDD.textContent = T0.click;
-  if (holdDD) holdDD.textContent = T0.hold || LOOK[glass].hold;
 }
 // The Settings row stores the tool.
 function setTool(v) {
@@ -2632,7 +2627,7 @@ panel.addEventListener('blur', () => { kbd = false; if (ready) draw(); });
 const ARROWS = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
   if (k === '1' || k === '2' || k === '3') setTool(TOOL_KEYS[+k - 1]);
   else if (k === ' ') {
