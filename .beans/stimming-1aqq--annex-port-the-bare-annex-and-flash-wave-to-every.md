@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:17:03Z
+updated_at: 2026-11-30T10:18:25Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -53,3 +53,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: less vertical padding, so the emblem can be larger. The emblem is now clamp(76px, 10.5vw, 124px); the names sit close together and are 0.54 and 0.2 of its side. Checked on Pop field at 1057 px: emblem 111 px, names 119 to 211.
 
 2026-11-30: Tom drew an arrow from the motto to the top right. The motto now stands at the right gutter, level with the two names; the series and the music sit under it. Checked on Pop field at 1057 px, at rest.
+
+2026-11-30: Tom showed Sorting sounds: the motto ran over the long name and the phonetic line broke in two. Fixed: the motto wraps inside a capped column with air to its left; the name shrinks to the room left of the motto; the phonetic line never breaks and drops whole to a new line if it must. Checked on Sorting sounds at 1057 px: name 191 to 590, motto 616 to 996, no overlap.

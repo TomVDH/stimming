@@ -286,7 +286,12 @@ export function mountAnnex(id, toy, home) {
     if (!h1) return;
     h1.style.fontSize = '';
     h1.classList.add('ax-fit');
-    const room = /** @type {HTMLElement} */ (h1.parentElement).getBoundingClientRect().right - h1.getBoundingClientRect().left;
+    // The name's line ends where the motto's column starts, or at the right gutter.
+    const title = /** @type {HTMLElement} */ (h1.parentElement), tag = title.querySelector('.ax-tag');
+    const gap = parseFloat(getComputedStyle(title).columnGap) || 0;
+    const tagLeft = tag ? tag.getBoundingClientRect().left : 0;
+    const end = tag && tagLeft > h1.getBoundingClientRect().left ? tagLeft - gap : title.getBoundingClientRect().right;
+    const room = end - h1.getBoundingClientRect().left;
     const wide = h1.scrollWidth, full = parseFloat(getComputedStyle(h1).fontSize);
     if (room <= 0 || !wide || wide <= room) return;
     const size = Math.floor(full * room / wide * 0.99);

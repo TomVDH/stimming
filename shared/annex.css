@@ -36,11 +36,11 @@
 /* annex.js sets the name's size so it fits on one line; .ax-fit holds it there. */
 .about .ax-title h1.ax-fit { white-space: nowrap; overflow-wrap: normal; }
 /* The Flemish name stands close under the English one, in the same slab face, smaller and greyer. */
-.about .ax-nl { grid-column: 2; align-self: start; margin: calc(var(--ib) * 0.015) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.2)/1.1 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.about .ax-nl { grid-column: 2; align-self: start; margin: calc(var(--ib) * 0.015) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.2)/1.1 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7em; }
 .about .ax-nl b { font-weight: 700; }
-.about .ax-nl span { margin-left: 0.7em; font: 400 0.8em/1 "B612", var(--sans); letter-spacing: 0.01em; text-transform: none; opacity: 0.8; }
+.about .ax-nl span { white-space: nowrap; font: 400 0.8em/1 "B612", var(--sans); letter-spacing: 0.01em; text-transform: none; opacity: 0.8; }
 /* The motto stands at the right gutter, level with the names: the English line large, the Flemish line under it. */
-.about .ax-tag { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: end; margin: 0; text-align: right; font-family: "B612", var(--sans); letter-spacing: 0.01em; font-size: clamp(18px, 2.2vw, 28px); line-height: 1.25; }
+.about .ax-tag { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: end; margin: 0; box-sizing: content-box; max-width: min(34vw, 15em); padding-left: clamp(16px, 3vw, 48px); text-align: right; text-wrap: balance; font-family: "B612", var(--sans); letter-spacing: 0.01em; font-size: clamp(18px, 2.2vw, 28px); line-height: 1.25; }
 .about .ax-tag span { display: block; width: fit-content; margin-left: auto; }
 .about .ax-tag span + span { margin-top: 0.3em; font-size: 0.68em; color: var(--muted); }
 /* Under that, at the right gutter: the series, then the music. */
