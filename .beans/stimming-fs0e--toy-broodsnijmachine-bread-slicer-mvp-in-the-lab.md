@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T07:38:28Z
+updated_at: 2026-11-30T07:49:03Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -112,3 +112,6 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [ ] One special left: Pigeons (proposed)
 - [x] The bag cuts: slide, inside the bag, the wrap, the clip (Tom: "Bag cuts first")
 - [x] Thirty loaf arrivals (`arrivals.js`), random after each bag and on a Bread pick, with a Settings row (Tom: "Loaf arrivals")
+
+- [x] Development plan with the full list and a recipe per kind of change: `docs/plans/broodsnijder.md` (Tom: "establish the list and create a plan ... that even sonnet could do it")
+- [ ] Plan WP0 to WP5 open; WP6 blocked on Tom's three answers

@@ -2406,7 +2406,7 @@ const run = sec => {
   if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {

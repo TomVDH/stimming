@@ -481,7 +481,9 @@ The shell stores Quality.
 
 ## Tests and QA
 
-No test file. `?qa` sets `globalThis.__slicer` (`S`, `next`, `reset`, `run(sec)`, `raf`, `tweens`); `run` steps the toy by hand when the pane throttles frames.
+No test file. `?qa` sets `globalThis.__slicer` (`S`, `next`, `reset`, `run(sec)`, `skip(sec)`, `anim(v)`, `bread(id)`, `arrive(n)`, `raf`, `tweens`); `run` steps and draws by hand when the pane throttles frames, `skip` steps with no draw.
+The open work, a recipe per kind of change and the loop check: `docs/plans/broodsnijder.md`.
+Checked on 2026-11-30: 22 full loops (six breads by auto, anime and saucer; tin and rye also by orbit and western), all complete, no errors.
 Checked on 2026-11-29 in the in-app pane at 1008 x 752: the loop by pointer and by Space, Reset, a clean console but for the favicon, zero frame requests at rest.
 Not checked: reduced motion live (the pane cannot emulate it; the code paths are read only), a real device, a visible-pane frame rate.
 
