@@ -76,7 +76,7 @@ void main() { vec4 ${vars.join(', ')}; ${fn}(gl_FragCoord.xy / uRes, ${vars.join
 };
 // A pass is a function name, or { fn, layers }: the layers it fills, by sampler name.
 // A pass that names its layers skips the draws for the others.
-/** @param {string | { fn: string, layers?: string[] }} pass @param {string[]} layers */
+/** @param {string | { fn: string, layers?: string[], box?: boolean, on?: () => boolean }} pass @param {string[]} layers */
 const passOf = (pass, layers) => {
   const { fn, layers: own = layers, box = false, on = null } = typeof pass === 'string' ? { fn: pass } : pass;
   return { fn, box, on, ks: own.map(name => layers.indexOf(name)).filter(k => k >= 0) };
