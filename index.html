@@ -1242,88 +1242,103 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
         <li data-done>
           <a class="toy" id="cauldron" href="cauldron/index.html">
             <span class="obj">
-              <svg class="art" viewBox="0 0 128 128" data-box="11 28 106 96" aria-hidden="true">
+              <svg class="art" viewBox="0 0 128 128" data-box="9 4 110 116" aria-hidden="true">
                 <defs>
                   <filter id="cauldron-soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>
-                  <!-- The belly: warm iron, red where the fire licks it. -->
+                  <!-- The belly: black iron, warm where the glow under it reaches. -->
                   <linearGradient id="cauldron-iron" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="oklch(0.38 0.05 30)"/>
-                    <stop offset="0.5" stop-color="oklch(0.27 0.05 28)"/>
-                    <stop offset="1" stop-color="oklch(0.56 0.19 38)"/>
+                    <stop offset="0" stop-color="oklch(0.3 0.012 260)"/>
+                    <stop offset="0.5" stop-color="oklch(0.18 0.01 260)"/>
+                    <stop offset="0.8" stop-color="oklch(0.24 0.05 40)"/>
+                    <stop offset="1" stop-color="oklch(0.56 0.17 45)"/>
                   </linearGradient>
                   <linearGradient id="cauldron-lip" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="oklch(0.4 0.035 35)"/>
-                    <stop offset="1" stop-color="oklch(0.72 0.05 55)"/>
+                    <stop offset="0" stop-color="oklch(0.34 0.01 260)"/>
+                    <stop offset="0.45" stop-color="oklch(0.48 0.012 260)"/>
+                    <stop offset="0.8" stop-color="oklch(0.8 0.01 250)"/>
+                    <stop offset="1" stop-color="oklch(0.52 0.012 260)"/>
                   </linearGradient>
-                  <linearGradient id="cauldron-fire0" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="0" y2="84">
-                    <stop offset="0" stop-color="oklch(0.96 0.09 95)"/>
-                    <stop offset="0.3" stop-color="oklch(0.86 0.17 78)"/>
-                    <stop offset="0.65" stop-color="oklch(0.71 0.21 48)"/>
-                    <stop offset="1" stop-color="oklch(0.6 0.22 32)"/>
-                  </linearGradient>
+                  <radialGradient id="cauldron-warm">
+                    <stop offset="0" stop-color="oklch(0.8 0.17 62)" stop-opacity="0.85"/>
+                    <stop offset="0.55" stop-color="oklch(0.66 0.2 42)" stop-opacity="0.4"/>
+                    <stop offset="1" stop-color="oklch(0.6 0.2 38)" stop-opacity="0"/>
+                  </radialGradient>
                   <radialGradient id="cauldron-soup" cx="0.4" cy="0.32" r="0.78">
                     <stop offset="0" stop-color="oklch(0.87 0.11 84)"/>
-                    <stop offset="0.55" stop-color="oklch(0.74 0.14 68)"/>
-                    <stop offset="1" stop-color="oklch(0.58 0.14 55)"/>
+                    <stop offset="0.55" stop-color="oklch(0.73 0.14 68)"/>
+                    <stop offset="1" stop-color="oklch(0.56 0.13 55)"/>
                   </radialGradient>
                   <radialGradient id="cauldron-glow">
-                    <stop offset="0" stop-color="oklch(0.74 0.19 52)" stop-opacity="0.6"/>
+                    <stop offset="0" stop-color="oklch(0.74 0.19 52)" stop-opacity="0.62"/>
                     <stop offset="1" stop-color="oklch(0.74 0.19 52)" stop-opacity="0"/>
                   </radialGradient>
-                  <clipPath id="cauldron-clip"><ellipse cx="64" cy="45" rx="38.5" ry="11.2"/></clipPath>
+                  <linearGradient id="cauldron-wood" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="oklch(0.74 0.09 70)"/>
+                    <stop offset="0.5" stop-color="oklch(0.6 0.09 62)"/>
+                    <stop offset="1" stop-color="oklch(0.44 0.07 55)"/>
+                  </linearGradient>
+                  <linearGradient id="cauldron-carrot" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="oklch(0.8 0.16 62)"/>
+                    <stop offset="1" stop-color="oklch(0.62 0.19 42)"/>
+                  </linearGradient>
+                  <radialGradient id="cauldron-tomato" cx="0.38" cy="0.32" r="0.7">
+                    <stop offset="0" stop-color="oklch(0.72 0.2 30)"/>
+                    <stop offset="1" stop-color="oklch(0.5 0.2 25)"/>
+                  </radialGradient>
+                  <clipPath id="cauldron-belly"><path d="M11 60C8 88 30 114 60 114C90 114 112 88 109 60Z"/></clipPath>
+                  <clipPath id="cauldron-clip"><path d="M17 59a43 15.4 0 1 0 86 0a43 15.4 0 1 0 -86 0Z"/></clipPath>
                 </defs>
-                <!-- A soft fire halo lies under the pot. -->
-                <ellipse class="cauldron-glow" cx="64" cy="112" rx="48" ry="13" fill="url(#cauldron-glow)"/>
-                <!-- One round iron belly: gradient, shared light, rim. -->
-                <path d="M20 47C9 59 9 84 28 96C40 104 52 106 64 106C76 106 88 104 100 96C119 84 119 59 108 47Z" fill="url(#cauldron-iron)"/>
-                <path d="M20 47C9 59 9 84 28 96C40 104 52 106 64 106C76 106 88 104 100 96C119 84 119 59 108 47Z" fill="url(#lit)"/>
-                <path d="M20 47C9 59 9 84 28 96C40 104 52 106 64 106C76 106 88 104 100 96C119 84 119 59 108 47Z" fill="none" stroke="url(#rim)" stroke-width="2"/>
-                <!-- The Flick fire sits in under the belly. -->
-                <g class="cauldron-fire">
-                  <path class="cauldron-fo" fill="url(#cauldron-fire0)"/>
-                  <path class="cauldron-fc" fill="oklch(0.97 0.08 98)"/>
-                  <path class="cauldron-fl" fill="url(#lit)" opacity="0.5"/>
-                  <path class="cauldron-fr" fill="none" stroke="url(#rim)" stroke-width="2"/>
-                </g>
-                <ellipse class="cauldron-ember" cx="64" cy="120" rx="21" ry="3.6" fill="oklch(0.94 0.12 88)" filter="url(#cauldron-soft)"/>
+                <!-- A warm glow lies under the pot. -->
+                <ellipse class="cauldron-glow" cx="60" cy="117" rx="46" ry="9" fill="url(#cauldron-glow)"/>
+                <!-- One round iron belly: gradient, warm light below, shared light, rim. -->
+                <path d="M11 60C8 88 30 114 60 114C90 114 112 88 109 60Z" fill="url(#cauldron-iron)"/>
+                <g clip-path="url(#cauldron-belly)"><ellipse cx="60" cy="116" rx="42" ry="18" fill="url(#cauldron-warm)"/></g>
+                <path d="M11 60C8 88 30 114 60 114C90 114 112 88 109 60Z" fill="url(#lit)" opacity="0.55"/>
+                <path d="M11 60C8 88 30 114 60 114C90 114 112 88 109 60Z" fill="none" stroke="url(#rim)" stroke-width="2"/>
                 <!-- The rolled lip: one ring, shared light, rim. -->
-                <path d="M18 44a46 15 0 1 0 92 0a46 15 0 1 0 -92 0ZM25.5 45a38.5 11.2 0 1 0 77 0a38.5 11.2 0 1 0 -77 0Z" fill="url(#cauldron-lip)" fill-rule="evenodd"/>
-                <path d="M18 44a46 15 0 1 0 92 0a46 15 0 1 0 -92 0ZM25.5 45a38.5 11.2 0 1 0 77 0a38.5 11.2 0 1 0 -77 0Z" fill="url(#lit)" fill-rule="evenodd"/>
-                <path d="M18 44a46 15 0 1 0 92 0a46 15 0 1 0 -92 0Z" fill="none" stroke="url(#rim)" stroke-width="2"/>
-                <!-- The soup: caramel, marbled red and cream. -->
+                <path d="M10 58a50 21 0 1 0 100 0a50 21 0 1 0 -100 0ZM17 59a43 15.4 0 1 0 86 0a43 15.4 0 1 0 -86 0Z" fill="url(#cauldron-lip)" fill-rule="evenodd"/>
+                <path d="M10 58a50 21 0 1 0 100 0a50 21 0 1 0 -100 0ZM17 59a43 15.4 0 1 0 86 0a43 15.4 0 1 0 -86 0Z" fill="url(#lit)" fill-rule="evenodd" opacity="0.6"/>
+                <path d="M10 58a50 21 0 1 0 100 0a50 21 0 1 0 -100 0Z" fill="none" stroke="url(#rim)" stroke-width="2"/>
+                <path d="M17 59a43 15.4 0 1 0 86 0a43 15.4 0 1 0 -86 0Z" fill="oklch(0.12 0.01 260)"/>
+                <!-- The soup: caramel, marbled red and cream, a carrot afloat. -->
                 <g clip-path="url(#cauldron-clip)">
-                  <ellipse cx="64" cy="45" rx="38.5" ry="11.2" fill="oklch(0.2 0.03 35)"/>
-                  <ellipse cx="64" cy="46.5" rx="38" ry="10.6" fill="url(#cauldron-soup)"/>
-                  <g transform="translate(64 46.5) scale(1.05 0.3)">
+                  <path d="M18 60.5a42 14.4 0 1 0 84 0a42 14.4 0 1 0 -84 0Z" fill="url(#cauldron-soup)"/>
+                  <g transform="translate(60 60.5) scale(1.11 0.38)">
                     <g class="cauldron-swirl" fill="none" stroke-linecap="round">
-                      <path d="M0 0C8-8 20-4 20 6C20 18 4 26-10 22C-28 16-30-6-18-20C-4-34 24-32 36-14" stroke="oklch(0.56 0.18 32)" stroke-width="5.4" opacity="0.75"/>
-                      <path d="M0 0C-8 8-20 4-20-6C-20-18-4-26 10-22C28-16 30 6 18 20C4 34-24 32-36 14" stroke="oklch(0.94 0.06 88)" stroke-width="4.4" opacity="0.65"/>
+                      <path d="M0 0C8-8 20-4 20 6C20 18 4 26-10 22C-28 16-30-6-18-20C-4-34 24-32 36-14" stroke="oklch(0.55 0.18 32)" stroke-width="4.7" opacity="0.72"/>
+                      <path d="M0 0C-8 8-20 4-20-6C-20-18-4-26 10-22C28-16 30 6 18 20C4 34-24 32-36 14" stroke="oklch(0.94 0.06 88)" stroke-width="3.8" opacity="0.62"/>
                     </g>
                   </g>
-                  <ellipse cx="64" cy="46.5" rx="38" ry="10.6" fill="url(#lit)" opacity="0.7"/>
-                  <g class="cauldron-bub">
-                    <circle class="cauldron-bb" r="3.8" fill="oklch(0.9 0.1 85)" opacity="0"/>
-                    <circle class="cauldron-bl" r="3.8" fill="url(#lit)" opacity="0"/>
-                    <ellipse class="cauldron-ring" rx="4.4" ry="1.8" fill="none" stroke="oklch(0.95 0.06 88)" stroke-width="2" opacity="0"/>
+                  <path d="M18 60.5a42 14.4 0 1 0 84 0a42 14.4 0 1 0 -84 0Z" fill="url(#lit)" opacity="0.7"/>
+                  <ellipse class="cauldron-wake" cx="72" cy="61" rx="9" ry="3.4" fill="oklch(0.5 0.12 50)" opacity="0.45"/>
+                  <ellipse class="cauldron-splash" rx="6" ry="2.4" fill="none" stroke="oklch(0.95 0.06 88)" stroke-width="2" opacity="0"/>
+                  <g class="cauldron-carrot">
+                    <g transform="scale(1.15)">
+                      <path d="M-11-1C-16-6-20-6-21-3C-18-2-15-1-11-1ZM-11 1C-16 5-20 6-21 3C-18 2-15 1-11 1Z" fill="oklch(0.66 0.16 140)"/>
+                      <path d="M-11-3C-6-5 6-3 14 0C6 3-6 5-11 3C-13 1.5-13-1.5-11-3Z" fill="url(#cauldron-carrot)"/>
+                      <path d="M-11-3C-6-5 6-3 14 0C6 3-6 5-11 3C-13 1.5-13-1.5-11-3Z" fill="url(#lit)" opacity="0.6"/>
+                    </g>
                   </g>
                 </g>
-                <!-- The rubber duck rides the soup (earlier menu tile, menu4). -->
-                <g class="cauldron-duck">
-                  <g transform="scale(1.55)">
-                    <path d="M-8-1C-9 3-5 5 0 5C6 5 9 2 8-2C6 0 2 0 0-1C-3-2-6-3-8-1Z" fill="oklch(0.9 0.17 98)"/>
-                    <path d="M-8.6-1.6L-11-5L-6-2.6Z" fill="oklch(0.9 0.17 98)"/>
-                    <circle cx="3.8" cy="-5" r="4.2" fill="oklch(0.9 0.17 98)"/>
-                    <path d="M7-5.8C9.6-6 11.2-5.2 10.8-4C10.4-3 8.6-3 7-3.4Z" fill="oklch(0.7 0.19 48)"/>
-                    <circle cx="5" cy="-6.2" r="1.05" fill="oklch(0.15 0 0)"/>
-                    <path d="M-8-1C-9 3-5 5 0 5C6 5 9 2 8-2C6 0 2 0 0-1C-3-2-6-3-8-1Z" fill="url(#lit)"/>
-                    <circle cx="3.8" cy="-5" r="4.2" fill="url(#lit)"/>
+                <!-- A tomato lobs in on hover. -->
+                <g class="cauldron-tomato" opacity="0">
+                  <g transform="scale(1.15)">
+                    <circle r="6.5" fill="url(#cauldron-tomato)"/>
+                    <circle r="6.5" fill="url(#lit)" opacity="0.7"/>
+                    <path d="M0-6.5L-3-9L0-7.6L3-9.4Z" fill="oklch(0.66 0.16 140)"/>
                   </g>
+                </g>
+                <!-- The wooden ladle leans out over the back rim; the pointer swings its foot round the soup. -->
+                <g class="cauldron-ladle">
+                  <path class="cauldron-lh" fill="url(#cauldron-wood)"/>
+                  <path class="cauldron-ll" fill="url(#lit)" opacity="0.55"/>
+                  <path class="cauldron-lr" fill="none" stroke="url(#rim)" stroke-width="2"/>
+                  <circle class="cauldron-lk" r="6.5" fill="url(#cauldron-wood)"/>
                 </g>
                 <!-- Steam lifts off the soup on hover. -->
                 <g class="cauldron-steam" fill="oklch(0.96 0.01 80)" filter="url(#cauldron-soft)">
-                  <ellipse cx="52" cy="42" rx="7" ry="5" opacity="0"/>
-                  <ellipse cx="75" cy="40" rx="8" ry="5.5" opacity="0"/>
-                  <ellipse cx="64" cy="44" rx="6" ry="4.5" opacity="0"/>
+                  <ellipse cx="47.4" cy="56.5" rx="7" ry="5" opacity="0"/>
+                  <ellipse cx="70.5" cy="54.5" rx="8" ry="5.5" opacity="0"/>
                 </g>
               </svg>
             </span>
@@ -13902,117 +13917,84 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
     hook('carwash', c);
   }
 
-  // Soup cauldron: circling the pointer round the pot stirs the marbled soup.
-  // While it plays, the fire licks and leans away from the pointer, bubbles pop and steam rises.
+  // Soup cauldron (icon spike cauldron-3, A): the pot and its wooden ladle.
+  // The pointer swings the ladle's foot round the soup; circling stirs the swirl and the carrot rides it.
+  // Hover lobs a tomato in with a splash, and steam lifts.
   {
     const svg = $('cauldron').querySelector('svg');
     const q = s => svg.querySelector(s), qa = s => [...svg.querySelectorAll(s)];
-    const swirl = q('.cauldron-swirl'), duck = q('.cauldron-duck'), bub = q('.cauldron-bub'), glow = q('.cauldron-glow');
-    const puffs = qa('.cauldron-steam ellipse'), ember = q('.cauldron-ember');
-    const bb = q('.cauldron-bb'), bl = q('.cauldron-bl'), ring = q('.cauldron-ring');
-    const fire = ['fo', 'fl', 'fr'].map(c => q(`.cauldron-${c}`)), core = q('.cauldron-fc');
-    // The soup's centre and radii: the pot is seen a little from above.
-    const C = [64, 46.5], RX = 38, RY = 10.6, SQ = RY / RX, DEG = Math.PI / 180;
-    // The fire: a base line and three tongues as [x, height, lean].
-    const F = { y: 120, L: 40, R: 88, tg: [[48, 22, -10], [63, 34, 7], [80, 23, 10]] };
+    const swirl = q('.cauldron-swirl'), carrot = q('.cauldron-carrot'), wake = q('.cauldron-wake'), splash = q('.cauldron-splash'), tom = q('.cauldron-tomato');
+    const [lh, ll, lr, lk] = ['lh', 'll', 'lr', 'lk'].map(c => q(`.cauldron-${c}`)), puffs = qa('.cauldron-steam ellipse');
+    // The soup's centre and radii, the ladle's resting foot, and its lean.
+    const C = [60, 60.5], RX = 42, RY = 14.4, SQ = RY / RX, DEG = Math.PI / 180, FOOT = [72, 60], LEAN = [44, -54];
     const n2 = v => +v.toFixed(2);
-    // One closed blaze along the base line: sharp tongues, rounded valleys.
-    const blaze = (y, L, R, tg) => {
-      let d = `M${n2(L)} ${n2(y)}`, px = L, py = y;
-      tg.forEach(([x, h, lean], i) => {
-        const tx = x + lean, ty = y - h, n = tg[i + 1];
-        const vx = n ? (x + n[0]) / 2 : R, vy = n ? y - Math.min(h, n[1]) * 0.3 : y;
-        d += `C${n2(px)} ${n2(py - (py - ty) * 0.45)} ${n2(tx - (tx - px) * 0.25)} ${n2(ty + h * 0.3)} ${n2(tx)} ${n2(ty)}`;
-        d += `C${n2(tx + (vx - tx) * 0.2)} ${n2(ty + h * 0.35)} ${n2(vx)} ${n2(vy - (y - vy) * 0.6 - 2)} ${n2(vx)} ${n2(vy)}`;
-        px = vx; py = vy;
-      });
-      return d + `Q${n2((L + R) / 2)} ${n2(y + 5)} ${n2(L)} ${n2(y)}Z`;
+    // A capsule from a to b, w1 wide at a and w2 at b.
+    const rod = (a, b, w1, w2) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const p = (o, s, w) => [o[0] + nx * w * s, o[1] + ny * w * s];
+      const [a1, a2, b1, b2] = [p(a, 1, w1 / 2), p(a, -1, w1 / 2), p(b, 1, w2 / 2), p(b, -1, w2 / 2)];
+      return `M${n2(a1[0])} ${n2(a1[1])}L${n2(b1[0])} ${n2(b1[1])}A${n2(w2 / 2)} ${n2(w2 / 2)} 0 0 0 ${n2(b2[0])} ${n2(b2[1])}L${n2(a2[0])} ${n2(a2[1])}A${n2(w1 / 2)} ${n2(w1 / 2)} 0 0 0 ${n2(a1[0])} ${n2(a1[1])}Z`;
     };
-    // amp scales the lick; wind leans every tongue.
-    const drawFire = (t, amp, wind) => {
-      const tg = F.tg.map(([x, h, lean], i) => {
-        const hh = h * (1 + amp * (0.15 * Math.sin(t * 8.3 + i * 1.7) + 0.07 * Math.sin(t * 13.1 + i * 2.9)));
-        return [x, hh, lean + amp * 2.2 * Math.sin(t * 5.7 + i * 1.3) + wind * hh * 0.4];
-      });
-      const d = blaze(F.y, F.L, F.R, tg), m = (F.L + F.R) / 2, k = 0.55;
-      fire.forEach(e => e.setAttribute('d', d));
-      // The hot core: the same tongues, lower and drawn in toward the middle.
-      core.setAttribute('d', blaze(F.y - 1, m - (m - F.L) * k, m + (F.R - m) * k, tg.map(([x, h, l]) => [m + (x - m) * k, h * 0.45, l * 0.6])));
-      // The ember breathes with the lick.
-      ember.setAttribute('opacity', n2(1 - amp * 0.2 * (1 + Math.sin(t * 11.3) * Math.sin(t * 6.1))));
-    };
-    // a: the swirl's turn in degrees; w: its speed; base: the simmer's own slow turn.
-    // amp and wind drive the fire; tw is the wind the pointer asks for.
-    const st = { a: 0, w: 0, base: 0, last: null, bob: 0, t: 0, amp: 0, wind: 0, tw: 0 };
-    // The duck turns to face the way the soup carries it.
-    let face = 1;
+    // a: the swirl's turn in degrees; w: its speed. fx, fy: the ladle's foot; tx, ty: where it heads.
+    const st = { a: 0, w: 0, last: null, bob: 0, fx: FOOT[0], fy: FOOT[1], tx: FOOT[0], ty: FOOT[1] };
     const draw = () => {
-      swirl.setAttribute('transform', `rotate(${st.a.toFixed(2)})`);
-      const ang = st.a * 0.7 + 20, r = RX * 0.44;
-      if (Math.abs(st.w) > 5) face = -Math.sin(ang * DEG) * st.w >= 0 ? 1 : -1;
-      duck.setAttribute('transform', `translate(${(C[0] + r * Math.cos(ang * DEG)).toFixed(2)} ${(C[1] + r * SQ * Math.sin(ang * DEG) + Math.sin(st.bob) * 0.8).toFixed(2)}) scale(${face} 1)`);
-      drawFire(st.t, st.amp, st.wind);
+      swirl.setAttribute('transform', `rotate(${n2(st.a)})`);
+      const ang = st.a * 0.7 + 200, r = RX * 0.42;
+      carrot.setAttribute('transform', `translate(${n2(C[0] + r * Math.cos(ang * DEG))} ${n2(C[1] + r * SQ * Math.sin(ang * DEG) + Math.sin(st.bob) * 0.6)}) rotate(${n2(-14 + 18 * Math.sin(ang * DEG))})`);
+      // The handle leans out over the back right rim, away from the middle.
+      const top = [st.fx + LEAN[0] + (st.fx - C[0]) / RX * 10, st.fy + LEAN[1]], d = rod([st.fx, st.fy], top, 9.5, 7.5);
+      [lh, ll, lr].forEach(e => e.setAttribute('d', d));
+      lk.setAttribute('cx', n2(top[0])); lk.setAttribute('cy', n2(top[1]));
+      wake.setAttribute('cx', n2(st.fx)); wake.setAttribute('cy', n2(st.fy + 1));
     };
     draw();
-    let on = false, loops = null, next = null;
+    let on = false, fx = null;
     const tick = (t, dt) => {
       const s = Math.min(dt, 50) / 1000;
-      // The spin eases back to the simmer's slow turn, so a stir coasts on.
-      st.w += (st.base - st.w) * (1 - Math.exp(-s / 0.9));
+      // A stir coasts on, then the soup settles.
+      st.w += -st.w * (1 - Math.exp(-s / 1.1));
       st.a += st.w * s;
       st.bob += s * 5;
-      st.t += s;
-      st.wind += (st.tw - st.wind) * 0.12;
+      const k = 1 - Math.exp(-s / 0.12);
+      st.fx += (st.tx - st.fx) * k; st.fy += (st.ty - st.fy) * k;
       draw();
-      if (!on && Math.abs(st.w) < 0.5 && st.amp < 0.01 && Math.abs(st.wind) < 0.01) {
-        gsap.ticker.remove(tick);
-        st.amp = 0; st.wind = 0; draw();
-      }
+      if (!on && Math.abs(st.w) < 0.5 && Math.hypot(st.tx - st.fx, st.ty - st.fy) < 0.05) gsap.ticker.remove(tick);
     };
-    // One bubble at a time swells at a random spot, then pops into a ring.
-    const pop = () => {
-      if (!on) return;
-      const a = Math.random() * 360, rr = 0.25 + Math.random() * 0.45;
-      bub.setAttribute('transform', `translate(${(C[0] + Math.cos(a * DEG) * RX * rr).toFixed(2)} ${(C[1] + Math.sin(a * DEG) * RY * rr).toFixed(2)})`);
-      gsap.timeline()
-        .fromTo([bb, bl], { scale: 0, opacity: 1, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.32, ease: 'back.out(2)' })
-        .to([bb, bl], { scale: 1.3, opacity: 0, duration: 0.08 })
-        .fromTo(ring, { scale: 0.4, opacity: 1, transformOrigin: '50% 50%' }, { scale: 2.3, opacity: 0, duration: 0.45, ease: 'power2.out' }, '<');
-      next = gsap.delayedCall(0.5 + Math.random() * 0.6, pop);
+    // A tomato lobs in from below the tile and lands with a splash, then rides low.
+    const toss = () => {
+      const land = [C[0] - RX * 0.2, C[1] + RY * 0.25];
+      fx?.kill();
+      fx = gsap.timeline()
+        .set(tom, { opacity: 1, x: land[0] - 34, y: land[1] + 70, rotation: -40, transformOrigin: '50% 50%' })
+        .to(tom, { x: land[0], duration: 0.55, ease: 'none' }, 0)
+        .to(tom, { y: land[1] - 34, duration: 0.28, ease: 'power2.out' }, 0)
+        .to(tom, { y: land[1], duration: 0.27, ease: 'power2.in' }, 0.28)
+        .to(tom, { rotation: 20, duration: 0.55, ease: 'none' }, 0)
+        .set(splash, { attr: { cx: land[0], cy: land[1] + 2 } }, 0.55)
+        .fromTo(splash, { scale: 0.4, opacity: 1, transformOrigin: '50% 50%' }, { scale: 2.6, opacity: 0, duration: 0.5, ease: 'power2.out' }, 0.55)
+        .to(tom, { y: land[1] + 2, duration: 0.25, ease: 'sine.out' }, 0.55)
+        .fromTo(puffs, { y: 0, opacity: 0 }, { keyframes: { y: [0, -8, -20], opacity: [0, 0.4, 0] }, duration: 1.6, ease: 'none', stagger: { each: 0.5, repeat: -1 } }, 0.3);
     };
     const ctl = {
-      enter() {
-        on = true; st.base = 40; st.last = null;
-        gsap.ticker.remove(tick);
-        gsap.ticker.add(tick);
-        gsap.to(st, { amp: 1, duration: 0.3, overwrite: true });
-        loops?.kill();
-        loops = gsap.timeline()
-          .to(glow, { opacity: 0.7, duration: 0.16, ease: 'sine.inOut', repeat: -1, yoyo: true }, 0)
-          .fromTo(puffs, { y: 0, scale: 0.6, opacity: 0, transformOrigin: '50% 50%' },
-            { keyframes: { y: [0, -10, -24], opacity: [0, 0.45, 0], scale: [0.6, 1, 1.5] }, duration: 1.8, ease: 'none', stagger: { each: 0.6, repeat: -1 } }, 0);
-        next?.kill();
-        pop();
-      },
-      // Circling the pointer round the pot stirs it; the fire leans away from it.
+      enter() { on = true; st.last = null; gsap.ticker.remove(tick); gsap.ticker.add(tick); toss(); },
+      // The foot stays inside the soup; circling it round the middle stirs.
       move(p) {
         if (!on) return;
-        st.tw = Math.max(-1, Math.min(1, (64 - p[0]) / 45));
-        const a = Math.atan2((p[1] - C[1]) / SQ, p[0] - C[0]) / DEG;
-        if (st.last != null) {
-          let d = a - st.last;
-          d -= Math.round(d / 360) * 360;
-          st.w = Math.max(-720, Math.min(720, st.w + d * 7));
-        }
+        let dx = (p[0] - C[0]) / RX, dy = (p[1] - C[1]) / RY;
+        const r = Math.hypot(dx, dy);
+        if (r > 0.72) { dx *= 0.72 / r; dy *= 0.72 / r; }
+        st.tx = C[0] + dx * RX; st.ty = C[1] + dy * RY;
+        const a = Math.atan2(dy, dx) / DEG;
+        if (st.last != null) { let d = a - st.last; d -= Math.round(d / 360) * 360; st.w = Math.max(-600, Math.min(600, st.w + d * 6)); }
         st.last = a;
       },
       leave() {
-        on = false; st.base = 0; st.last = null; st.tw = 0;
-        loops?.kill(); loops = null;
-        next?.kill(); next = null;
-        gsap.to(st, { amp: 0, duration: 0.5, overwrite: true });
-        gsap.to(glow, { opacity: 1, duration: 0.3, overwrite: true });
+        on = false; st.last = null; st.tx = FOOT[0]; st.ty = FOOT[1];
+        fx?.kill(); fx = null;
+        gsap.to(tom, { opacity: 0, y: '+=3', duration: 0.5, overwrite: true });
         gsap.to(puffs, { opacity: 0, duration: 0.4, overwrite: true });
+        gsap.ticker.remove(tick);
+        gsap.ticker.add(tick);
       },
     };
     // The main shelf passes the pointer in viewBox units; focus passes none.
