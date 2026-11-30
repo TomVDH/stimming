@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T04:57:45Z
+updated_at: 2026-11-30T04:58:38Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -89,3 +89,5 @@ Tom, 2026-11-29: "Keep, do the platform", then "lets use silhouettes from frietk
 Tom, 2026-11-29, on the shed and the busy platform: "Keep it".
 
 Green water fixed, 2026-11-29: the engine shades water only where it lies flat, and the bake gave water texels uneven heights (high banks lifted water near the bridge to +3.5 m NAP), so far water failed the flatness test and took the grass. route.py now sets each column's water to one level, the median within 1500 m, smoothed along the line: the engine's own model. No engine change.
+
+Tom, 2026-11-29, on the water: "Keep it".
