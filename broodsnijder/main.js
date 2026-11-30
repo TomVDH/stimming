@@ -46,10 +46,11 @@ try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
 // bite: the part of the travel where the loaf is in the blades.
 // cutsAt: the travel where the shot changes to macro, push and side.
 // drop: how far the close shots aim down, for a low loaf.
+// move: how restless the camera is in the cut shots; 0 holds each shot after its drift.
 const BREADS = {
   // flyIn: the loaf flies to the cradle through the void, in three takes.
   // cards: the freeze-frame cards on arrival and after the cut. stare: the stare-down before the blades bite.
-  tin: { finish: 'slash', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], flyIn: true, stare: true, cards: true },
+  tin: { finish: 'slash', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], flyIn: true, stare: true, cards: true, move: 1 },
   rye: { finish: 'slabs', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.34, 0.58] },
   // hot: the loaf burns; it throws embers and heats the blades.
   lava: { finish: 'erupt', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], hot: true },
@@ -95,6 +96,15 @@ let lockShot = qs.get('shot');
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, silent: true, bar: {
+  // The bread picks the cut: each loaf has its own.
+  choice: {
+    label: 'Bread', value: ORDER[breadAt],
+    options: [
+      { value: 'tin', label: 'Tin loaf', key: '1' }, { value: 'rye', label: 'Stone rye', key: '2' }, { value: 'baguette', label: 'Baguette', key: '3' },
+      { value: 'lava', label: 'Lava loaf', key: '4' }, { value: 'eye', label: 'Quiet loaf', key: '5' }, { value: 'party', label: 'Party loaf', key: '6' },
+    ],
+    onPick: v => pickBread(v),
+  },
   actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }],
   settings: [{ id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
   quality: true,
@@ -275,7 +285,7 @@ function setVoid(on) {
 
 /* ---------- camera ---------- */
 let W = 1, H = 1;
-const EYE = new THREE.Vector3(), AT = new THREE.Vector3();
+const EYE = new THREE.Vector3(), AT = new THREE.Vector3(), UPY = new THREE.Vector3(0, 1, 0);
 // Sets the camera for the current shot.
 function setCam() {
   const sh = SHOTS[cam.shot];
@@ -287,7 +297,9 @@ function setCam() {
     camera.position.set(target.x + d * Math.sin(az) * Math.cos(el), target.y + d * Math.sin(el), target.z + d * Math.cos(az) * Math.cos(el));
     camera.lookAt(target);
   } else {
-    const k = out(clamp01(cam.t / DRIFT));
+    // A restless camera never settles: the push goes on, and the eye circles, sways and rolls.
+    const t = cam.t, mv = (BREAD.move || 0) * (sh.rel ? 3 : 1), sd = cam.shot.length * 1.7 + cam.shot.charCodeAt(0);
+    const k = out(clamp01(t / DRIFT)) + mv * Math.min(0.5, 0.2 * t);
     EYE.fromArray(sh.from).lerp(AT.fromArray(sh.to), k);
     if (sh.rel) EYE.add(VOID);
     // The blade shake reaches the camera in the close shots.
@@ -300,10 +312,19 @@ function setCam() {
     camera.position.y -= Math.min(drop * 0.6, Math.max(0, camera.position.y - (TOP + 0.1)));
     AT.fromArray(sh.at).setY(sh.at[1] - drop);
     if (sh.rel) AT.add(VOID);
+    if (mv) {
+      // The eye circles the subject, and sways as a held camera does.
+      V.copy(camera.position).sub(AT).applyAxisAngle(UPY, mv * (0.05 * t + 0.04 * Math.sin(t * 1.3 + sd)));
+      camera.position.copy(AT).add(V);
+      camera.position.x += mv * 0.011 * Math.sin(t * 2.1 + sd * 3);
+      camera.position.y += mv * 0.008 * Math.sin(t * 2.7 + sd);
+    }
     camera.lookAt(AT);
-    camera.rotateZ(sh.roll);
+    camera.rotateZ(sh.roll + mv * (0.016 * Math.sin(t * 1.7 + sd) + 0.02 * t));
     // The bars crop top and bottom, so the lens is set across the frame.
-    camera.fov = 2 * Math.atan(Math.tan(sh.fov * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
+    // A restless lens creeps in.
+    const lens = sh.fov * (1 - Math.min(0.12, 0.035 * mv * t));
+    camera.fov = 2 * Math.atan(Math.tan(lens * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
   }
   // The backdrop fills the frame behind the loaf in a fly take.
   backdrop.visible = !!sh && !!sh.ground;
@@ -684,7 +705,7 @@ function step(dt) {
     if (cam.shot === 'wide' || shot === 'wide' || cam.t >= HOLD) cutTo(shot);
     lively = true;
   }
-  if (cam.shot !== 'wide' && cam.t < DRIFT) lively = true;
+  if (cam.shot !== 'wide' && (cam.t < DRIFT || BREAD.move)) lively = true;
   return lively || S.buzz > 0 || crumbs.air > 0 || sparks.live > 0 || S.kick || !!grab.kind;
 }
 
@@ -923,6 +944,7 @@ async function bagIt() {
   BREAD = BREADS[ORDER[breadAt]];
   loaf.group.visible = false;
   loaf = loaves[ORDER[breadAt]];
+  ui.choice?.set(ORDER[breadAt]);
   clearCrumbs();
   shapeBag();
   // A new bag drops onto the shelf, then a fresh loaf slides in.
@@ -1004,6 +1026,19 @@ async function autoPull() {
   await tween(2.9 * Math.max(0, to - a0) + 0.1, k => { if (id === S.pull) S.a = a0 + (to - a0) * k; }, v => v);
   if (ep === epoch) await tween(0.2, () => {});
   S.auto = false;
+  wake();
+}
+// The Bread control: a fresh loaf of the picked kind, at rest.
+function pickBread(id) {
+  const at = ORDER.indexOf(id);
+  if (at < 0 || !loaves) return;
+  reset();
+  loaf.group.visible = false;
+  breadAt = at;
+  BREAD = BREADS[id];
+  loaf = loaves[id];
+  loaf.group.position.copy(REST);
+  loaf.group.rotation.set(0, 0, 0);
   wake();
 }
 // Space: the next step of the loop.

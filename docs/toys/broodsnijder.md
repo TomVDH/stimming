@@ -129,6 +129,12 @@ The English line is plain heavy capitals with no box and no bars (Tom: "the shut
 The card is a DOM element over the canvas. Its slam moves in six steps at 24 a second, as the picture does (Tom: "on screen text is also at 24fps"). The Japanese uses system faces only; no font is downloaded.
 The freeze grade is `uMono` in `film.js`. A bread asks for the cards with `cards`, and for the stare-down with `stare`, in `BREADS`.
 
+### The restless camera (tin loaf)
+
+Tom, 2026-11-29: "we want more latent and contnuous dramatic movement in the camera for the anime cut".
+A bread with `move` in `BREADS` never holds a cut shot still: the push toward the subject goes on past the drift, the eye circles the subject and sways as a held camera does, the frame rolls slowly, and the lens creeps in.
+The fly takes get three times the amount. A freeze frame stops all of it.
+
 ### The film finish
 
 Every cut shot plays as film. The wide shot stays a plain render.
@@ -180,7 +186,7 @@ Bar: v3 over v2, from one `bar` spec.
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | None |
+| Top left (choice) | Bread: Tin loaf, Stone rye, Baguette, Lava loaf, Quiet loaf, Party loaf (keys 1 to 6). It sets a fresh loaf of that kind, so it picks the cut. Tom: "allow me a control to select between all the cuts we have". |
 | Bottom left (actions) | Next (Space): does the next step of the loop |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
@@ -224,7 +230,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 115 | The page |
-| `main.js` | 1189 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 1224 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 150 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
