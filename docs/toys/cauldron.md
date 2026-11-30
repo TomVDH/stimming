@@ -11,7 +11,7 @@
 | Accent | `linear-gradient(100deg, oklch(0.62 0.2 35), oklch(0.82 0.14 80))` (proposal) |
 | Sound | Yes |
 | Legacy build | Yes |
-| Signed off | No |
+| Signed off | Yes (Tom, 2026-11-30) |
 | Size | S tier (Tom, 2026-11-28): up to 10 MB |
 <!-- /gen:identity -->
 
