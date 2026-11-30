@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T06:05:52Z
+updated_at: 2026-11-30T06:08:31Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -65,3 +65,13 @@ Tom: "we will significantly model out this machine nad have insanely cinemattic 
 
 - [x] The party loaf, the sixth bread: icing, sprinkles, rainbow crumb, confetti, the wave and the pop (Tom: "Another bread")
 - [ ] Tom judges the party loaf
+
+## The cuts get real work (Tom, 2026-11-29)
+
+Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we want a distinct cut per bread -- and all of them may be referential to the type of bread ... not all cuts are simple the loaf going through the breadutter ... ultra fish eye things ... the anime loaf must fly in into its spot -- with the classic coloured bg with lines flying everywhere ... and then a couple of insane YAKUZA inspired takes".
+
+- [x] Film finish for cut shots: 24 fps, frame blend, motion blur, ACES output (`film.js`)
+- [ ] Tom judges the film finish
+- [ ] Tin loaf: fly-in over a coloured ground with speed lines
+- [ ] Tin loaf: yakuza-style takes; an ultra fisheye lens
+- [ ] A referential cut per bread, one at a time

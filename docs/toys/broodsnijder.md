@@ -52,7 +52,10 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 9 | Lava loaf, the fourth bread and the first dangerous one: embers, red-hot blades, the eruption finish. Tom: "Yes, a dangerous one" | Built; Tom judges it |
 | 10 | The quiet loaf, the fifth bread and the first strange one: it squirms, opens, and two eyes stare. Tom: "Yes, a strange one" | Built; Tom judges it |
 | 11 | The party loaf, the sixth bread and the zany one: confetti, a wave along the slices, a pop. Tom: "Another bread" | Built; Tom judges it |
-| 12 | More bread types, each with its own cut | Next |
+| 12 | Film finish for the cut shots: 24 fps, frame blend, motion blur, ACES output (`film.js`) | Built; Tom judges it |
+| 13 | Tin loaf: it flies into its spot over a coloured ground with speed lines | Next |
+| 14 | Tin loaf: a few takes in the style of a yakuza brawler game; an ultra fisheye lens | After 13 |
+| 15 | A cut of its own for each bread, tied to what the bread is; not every cut is the loaf going through the blades | After 14, one bread at a time |
 
 > [!note] Breads and cuts
 > Tom, 2026-11-29: "Every time we do bread (we will have different special types of bread, including zany, dangerous en very strange ones) -- depending on the type of bread -- the cut changes".
@@ -92,6 +95,20 @@ A held beat, then the two halves slide off each other, and the slices fall open 
 ### The slab finish
 
 The loaf stands whole for a long beat under speed lines. Then the slices drop one by one, each faster as it falls; each landing jolts the frame and throws crumbs. It takes about 5 s.
+
+> [!note] The cuts get real work
+> Tom, 2026-11-29: "can we have the frame blended, motion blur -- 24 fps and ACES etc when they play -- we want a distinct cut per bread -- and all of them may be referential to the type of bread -- we'll like actually put work in there -- and not all cuts are simple the loaf going through the breadutter -- we will make alterations utlra fish eye things -- for instance -- the anime loaf must fly in into its spot -- with the classic coloured bg with lines flying everywhere (to convey speed) -- and then a couple of insnae YAKUZA inspired takes".
+
+### The film finish
+
+Every cut shot plays as film. The wide shot stays a plain render.
+
+| | |
+|---|---|
+| Rate | 24 pictures a second |
+| Blend | Each frame tick draws two sub-frames into a float sum; each picture is the mean of about five. Moving parts blur. |
+| Cut | A hard cut drops the sum, so two shots never blend |
+| Output | The mean goes through a vignette, the ACES tone map, display colour and grain |
 
 ### The slash finish
 
@@ -175,9 +192,10 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 68 | The page |
-| `main.js` | 1023 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 69 | The page |
+| `main.js` | 1044 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
+| `film.js` | 94 | The film finish for cut shots: sub-frame sum, 24 pictures a second, ACES output, vignette, grain |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
@@ -186,9 +204,10 @@ Local copies of shared code: none.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | 2048 px map | Depth | One warm directional lamp, PCF soft |
-| Scene | Canvas | `MeshStandardMaterial`, ACES tone map | Draws all; a `RoomEnvironment` map lights the steel |
-
-No post chain.
+| Scene | Canvas | `MeshStandardMaterial`, ACES tone map | The wide shot: draws all; a `RoomEnvironment` map lights the steel |
+| Film: sub-frame | Half-float target, 4x MSAA | The scene materials | A cut shot: one sub-frame of the scene, linear |
+| Film: sum | Half-float target | Additive copy | Adds the sub-frame to the sum |
+| Film: show | Canvas | `film.js` OUT | 24 times a second: the mean, vignette, ACES, display colour, grain |
 
 ### Uniforms
 

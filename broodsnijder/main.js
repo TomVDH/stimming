@@ -7,6 +7,7 @@ import { intro as playIntro } from '../shared/intro.js';
 import { makeLoaf, SLICES, T, LOAF_H } from './loaf.js';
 import { buildMachine } from './machine.js';
 import { makeBag } from './bag.js';
+import { makeFilm, FPS } from './film.js';
 mark('libs');
 
 const ID = 'broodsnijder';
@@ -107,7 +108,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null;
+let bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -117,6 +118,7 @@ function build() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   stage.prepend(renderer.domElement);
+  film = makeFilm(renderer);
   // A flat layer over the picture holds the speed lines and the slash.
   fxCanvas = document.createElement('canvas');
   fxCanvas.className = 'on';
@@ -243,9 +245,13 @@ function wantShot() {
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
 }
+// Time since the last film picture; over 1 / FPS, the next one shows.
+let filmClock = 0;
 // A hard cut. Bars close in for every shot but the wide one.
 function cutTo(name) {
   cam.shot = name; cam.t = 0;
+  // The new shot starts on a clean picture, at once.
+  film.reset(); filmClock = 1;
   if (name === 'wide') delete stage.dataset.cine;
   else stage.dataset.cine = name;
 }
@@ -255,6 +261,7 @@ function resize() {
   W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
   renderer.setPixelRatio(pixelRatio(W, H));
   renderer.setSize(W, H, false);
+  { const b = renderer.getDrawingBufferSize(new THREE.Vector2()); film.resize(b.x, b.y); }
   fxCanvas.width = Math.ceil(W / 2); fxCanvas.height = Math.ceil(H / 2);
   camera.aspect = W / H;
   // The bars crop the stage to 2.39 to 1.
@@ -972,10 +979,19 @@ function frame(now) {
   last = now;
   let again = false;
   try {
-    again = step(dt);
-    place();
-    render();
-    drawFx(now);
+    // A cut shot is film: two sub-frames a tick blend into each of 24 pictures a second.
+    const subs = cam.shot === 'wide' ? 1 : 2;
+    for (let i = 0; i < subs; i++) {
+      again = step(dt / subs) || again;
+      place();
+      if (cam.shot !== 'wide') film.add(scene, camera);
+    }
+    if (cam.shot === 'wide') { render(); drawFx(now); }
+    else {
+      filmClock += dt;
+      // The last picture of a run shows at once, so no blend is left unseen.
+      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; if (film.show(now)) drawFx(now); }
+    }
   } finally {
     // The loop stops when nothing moves.
     if (again) raf = requestAnimationFrame(frame);
@@ -999,7 +1015,12 @@ onQuality(() => resize());
 new ResizeObserver(() => resize()).observe(stage);
 // ?qa: run(sec) steps the toy by hand, for a pane that throttles frames.
 let runClock = 0;
-const run = sec => { for (let i = 0; i < sec * 60; i++) step(1 / 60); runClock += sec * 1000; place(); render(); drawFx(runClock); };
+const run = sec => {
+  for (let i = 0; i < sec * 60; i++) step(1 / 60);
+  runClock += sec * 1000; place();
+  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.show(runClock); }
+  drawFx(runClock);
+};
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
