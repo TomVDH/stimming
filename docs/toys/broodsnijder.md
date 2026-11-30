@@ -499,13 +499,14 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 2429 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 2623 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |
 | `tray.js` | 196 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points A drag through the open drawer stirs the grains (`stir()`): they plough aside and leave a furrow with heaped rims, and a fast stroke throws some out over the board. A tap still shuts the drawer; Reset lays the bed again. Tom, 2026-11-30: "swirl through the crumb tray and make a mess". Built; Tom judges it |
 | `bag.js` | 176 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip. A fine mesh (43 rings of 54 points), smooth shading, crumple from ridged noise and a crease normal map, so no polygon shows (Tom, 2026-11-30: "up res of crinkles and mask out polygons"). `shape(k, lead, len)` makes the paper follow the loaf: slack where the bag is empty, full and flat-sided where the loaf is, a ridge and a changing crinkle at the loaf's front end (Tom, 2026-11-30: "can the bag crinkle pls follow the collision of the bread going in"). Built; Tom judges it |
 | `board.js` | 107 | The board the machine stands on: a butcher block of oiled beech, 3.1 by 2.75 m, 6 cm thick. Its colour, roughness and normal maps are drawn in code (staves, blocks, grain, knots, scuffs); no image file. Its top is y = 0, so every prop stands as before; the dark counter lies 6 cm lower. Tom, 2026-11-30: "a PBR wooden slate the machine sits on". Built; Tom judges it |
+| `finishes.js` | 728 | Every finish: the 17 regular cuts and the 10 special finishes, one function each. `makeFinishes(env)` gets what a finish may touch from `main.js`; `fanOut()` calls one by name. Split out of `main.js` on 2026-11-30 with no change on screen. |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline

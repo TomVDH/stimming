@@ -29,13 +29,14 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 2429 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 2623 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
 | `broodsnijder/tray.js` | 150 | Crumb drawer, grain shader, spill |
 | `broodsnijder/bag.js` | 176 | Paper bag mesh; `shape(k, lead, len)` folds the mouth and follows the loaf |
 | `broodsnijder/board.js` | 107 | The wooden board under the machine; maps drawn in code |
+| `broodsnijder/finishes.js` | 728 | Every finish, one function each; `makeFinishes(env)` |
 | `broodsnijder/arrivals.js` | 71 | Thirty loaf arrivals, one row each |
 | `broodsnijder/index.html` | 146 | Page, CSS for the cards and the film bars |
 
@@ -152,6 +153,11 @@ One row in `ARRIVALS` in `arrivals.js`: `['Name', seconds, (k, c) => { ... }]`. 
 Order matters: WP0 first, because the other packages touch the same file.
 
 ### WP0. Split `main.js` (no change on screen)
+
+State on 2026-11-30: step 1 is done. The finishes are in `finishes.js` (`makeFinishes(env)`), and `main.js` went from 3298 to 2623 lines. The check: all 17 cuts and all 10 specials ran a full loop with no errors, and the page was idle at rest.
+The way it was done, for the next steps: cut the code out, wrap it in a factory that takes `env`, and read the names that change (`epoch`, `loaf`, `BREAD`, `frozen`, `cuts`) through `env`. `tsc` with `checkJs` on the cut-out file lists every other name it needs; those go in the `env` object.
+Next steps, in this order: the special arrivals (`flyIn` to `pigeonsIn`, about 420 lines) to `arrivals-special.js`; the props (`buildWorks`, `buildFlock` and the prop parts of `build()`) to `props.js`; the pointer code to `pointer.js`.
+A finish now goes in `finishes.js`, not in `fanOut()`: recipes 5c step 5 and 5d step 1.
 
 `main.js` is 2429 lines; the code standard asks for about 800. A split makes every later package smaller and safer.
 

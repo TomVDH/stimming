@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T09:20:14Z
+updated_at: 2026-11-30T09:23:52Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -157,3 +157,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] WP8: bread 14, the Sponge loaf, with its own cut `wring` (Tom: "Sponge first"). One bread is proposed: magnet.
 
 - [x] WP8 done: bread 15, the Magnet loaf, with its own cut `snap` (Tom: "Yes, Magnet loaf"). All fifteen breads are built; Tom judges each.
+
+- [x] Plan WP0 step 1: the finishes are in `finishes.js`; `main.js` went from 3298 to 2623 lines; no change on screen; all 27 cuts and specials ran clean (Tom: "Yes, split it")
