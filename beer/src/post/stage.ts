@@ -40,7 +40,10 @@ function blurMaterial(src: Texture, stepU) {
   return m;
 }
 
+// A pass that draws before the middle layer: the beer's march.
+type Prepass = { resize(w: number, h: number): void; render(c: PerspectiveCamera): void; compile(c: PerspectiveCamera): Promise<void> };
 export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: WetPass) {
+  const prepasses: Prepass[] = [];
   // sharp: the room as drawn; across: the half-way blur; blur: the soft room; behind: the room as seen.
   const sharp = rt(true), across = rt(), blur = rt(), behind = rt();
   // Four samples smooth the edges of the glass, the bottle and the jet.
@@ -80,7 +83,7 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); quad.render(renderer); };
   let roomDpr = 1;
   return {
-    back, mid, top, behind, blur, cam,
+    back, mid, top, behind, blur, cam, prepasses,
     resize(w: number, h: number, dpr: number) {
       // The room is mostly blurred: it draws at a ratio of 1.25 at most.
       roomDpr = Math.min(dpr, 1.25);
@@ -88,6 +91,7 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
       for (const t of [midRT, topRT]) t.setSize(Math.round(w * dpr), Math.round(h * dpr));
       trace.resize(Math.round(w * dpr), Math.round(h * dpr));
       wetPass.resize(Math.round(w * dpr), Math.round(h * dpr));
+      for (const p of prepasses) p.resize(Math.round(w * dpr), Math.round(h * dpr));
     },
     // The camera in the glass frame; g2w turns it into the room.
     // w2g places the table plane in the glass frame.
@@ -118,6 +122,7 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
       pass(blurB, blur);
       // Depth of field: the sharp and the blurred room, mixed by table depth.
       pass(dofMat, behind);
+      for (const p of prepasses) p.render(camera);
       // The middle: the room as seen, then what is inside the glass.
       renderer.setRenderTarget(midRT);
       renderer.clear();
@@ -136,6 +141,7 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
       const named: [string, MeshBasicNodeMaterial][] = [['room', roomMat], ['blur', blurA], ['blur 2', blurB], ['depth of field', dofMat], ['middle', showBehind], ['grade', finalMat]];
       for (const [name, m] of named) { quad.material = m; await time(name, () => renderer.compileAsync(quad, quad.camera)); }
       await time('wet wall', () => wetPass.compile(camera));
+      for (const p of prepasses) await time('beer march', () => p.compile(camera));
       await time('wall trace', () => trace.compile(camera));
       for (const [name, sc] of [['back scene', back], ['middle scene', mid], ['top scene', top]] as const) await time(name, () => renderer.compileAsync(sc, camera));
     },

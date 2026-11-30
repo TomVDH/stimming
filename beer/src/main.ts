@@ -8,7 +8,7 @@ import { beerPreview } from '../tray.js';
 import { forceGL } from './backend.ts';
 import { Vessel, vesselProfile, hexLin, sigmaFor, tiltLevel, GMAX, BMAX } from './sim/vessel.ts';
 import { glassFor, bottleFromSizes, type GlassSizes, type BottleSizes } from './sim/shape.ts';
-import { clamp, ease, smooth } from './util.ts';
+import { clamp, ease, lerp, smooth } from './util.ts';
 import { room } from './shaders/room.ts';
 import { grade } from './post/grade.ts';
 import { createStage } from './post/stage.ts';
@@ -24,6 +24,7 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { createDecals } from './scene/decals.ts';
 import { createWetPass, wet } from './scene/wetpass.ts';
 import { createWetClock } from './sim/wetclock.ts';
+import { createBeer, body } from './scene/beer.ts';
 
 type BeerRow = (typeof ALL_BEERS)[number];
 const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
@@ -114,6 +115,11 @@ function setBeer(id: string) {
   // Pale beers keep the measured colour; amber and dark ones run richer, as they read by eye.
   const rich = 1.05 + 1.7 * smooth(8, 35, beer.ebc ?? 8);
   look.sigma = sigmaFor(beer as { tint?: string; ebc: number }).map(x => x * rich);
+  body.sigma.value.fromArray(look.sigma);
+  // Pale beers read flat by eye; their view path takes a depth gain.
+  body.depthK.value = lerp(1.6, 1.0, smooth(8, 30, beer.ebc ?? 8));
+  // Malt colour brings body: a little scatter keeps amber beer from reading as tinted glass.
+  body.haze.value = Math.max(beer.haze, 0.16 * smooth(12, 40, beer.ebc ?? 8));
   bottle.shape(outline);
   const bu = bottle.u;
   bu.bh.value = bottleV.h;
@@ -192,6 +198,7 @@ function frameCamera(w: number, h: number) {
 let renderer: WebGPURenderer, view: ReturnType<typeof createStage>, table: ReturnType<typeof createTable>;
 let traceView: ReturnType<typeof createTrace> | null = null;
 let wetView: ReturnType<typeof createWetPass> | null = null;
+let beerView: ReturnType<typeof createBeer> | null = null;
 const wetClock = createWetClock();
 // Until the pour is ported, a check can fill the glass by hand.
 const fillState: { filled: boolean; level?: number } = { filled: false };
@@ -213,7 +220,14 @@ function render() {
   wet.cold.value = coldGlass ? wetClock.cold : 0;
   wet.wetT.value = wetClock.wetT;
   wet.flow.value = wetClock.move.flow;
-  wet.level.value = fillState.level ?? glass.ybot - 0.01;
+  // The beer stands at the hand-set level until the pour is ported.
+  const level = fillState.filled && fillState.level ? fillState.level : glass.ybot - 0.01;
+  wet.level.value = level;
+  body.level.value = level;
+  body.clear.value = level;
+  if (beerView) beerView.mesh.visible = fillState.filled;
+  table.fill.value = fillState.filled ? 1 : 0;
+  if (decals) decals.u.level.value = level;
   // The table and the bottle live in the room; the glass frame sees them moved.
   table.mesh.matrix.copy(W2G);
   table.mesh.matrixWorldNeedsUpdate = true;
@@ -286,7 +300,9 @@ async function boot() {
   glassBadge.material = decals.badge;
   glassLace.material = decals.lace;
   printLogo();
-  view.mid.add(glassBack, glassLace);
+  beerView = createBeer(renderer, view.behind.texture);
+  view.prepasses.push(beerView);
+  view.mid.add(glassBack, beerView.mesh, glassLace);
   view.top.add(glassFoot, glassMesh, glassPrint, glassBadge);
   addLights(view.top);
   const wood = await woodLoad;
@@ -313,7 +329,7 @@ async function boot() {
   whenVisible(stage, (on: boolean) => { visible = on; if (on) wake(); });
   wake();
   // A console hook for checks, as the cauldron's __cauldron.
-  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, wetClock, fillState, wet, wetView, traceView, coldGlass: (v: boolean) => { coldGlass = v; } } });
+  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, wetClock, fillState, wet, wetView, traceView, body, coldGlass: (v: boolean) => { coldGlass = v; } } });
 }
 try {
   await boot();
