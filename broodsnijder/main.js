@@ -161,6 +161,17 @@ function drawSpecial() {
   return ids[0];
 }
 
+// The cutting cuts. Low and Face open a cut; the others fill its three later parts.
+const LEVER_SHOTS = ['low', 'face', 'macro', 'push', 'side', 'blade', 'grip', 'crumbs', 'barcode', 'dutch', 'crane', 'nose', 'rail', 'wire', 'circle'];
+// Their names in the Dev rows and the reel.
+const LEVER_NAMES = { low: 'Low', face: 'Face', macro: 'Macro', push: 'Push', side: 'Side', blade: 'Blade line', grip: 'Grip', crumbs: 'Crumb rain', barcode: 'Barcode', dutch: 'Dutch', crane: 'Crane', nose: 'Nose ride', rail: 'Rail', wire: 'Wire macro', circle: 'Circle' };
+// Auto draws three of the later shots for each loaf, so no two cuts look the same.
+let leverSet = ['macro', 'push', 'side'];
+function drawLevers() {
+  const pool = LEVER_SHOTS.slice(2), out = [];
+  while (out.length < 3) { const v = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; out.push(v); }
+  leverSet = out;
+}
 // The bag cuts: one to-bag shot and one in-bag shot per loaf, never the same twice in a row.
 const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail'];
 const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop'];
@@ -180,6 +191,27 @@ const SHOTS = {
   macro: { from: [-0.16, TOP + 0.52, 0.56], to: [-0.1, TOP + 0.46, 0.48], at: [0.03, TOP + 0.2, 0], fov: 42, roll: -0.06, shake: 1 },
   push: { from: [0.06, TOP + 0.8, -0.82], to: [0.04, TOP + 0.68, -0.7], at: [0, TOP + 0.1, 0.05], fov: 52, roll: 0.1, shake: 0.6 },
   side: { from: [1.75, TOP + 0.06, 0.78], to: [1.6, TOP + 0.06, 0.7], at: [0, TOP + 0.13, 0.12], fov: 40, roll: 0, shake: 0.4 },
+  // Ten more cutting cuts (Tom, 2026-11-30: "lets have 15 min for each").
+  // blade: at wire height on the far side; the slices come through the wires at the lens.
+  blade: { from: [0.04, TOP + 0.2, 1.05], to: [0.03, TOP + 0.19, 0.95], at: [0, TOP + 0.13, -0.1], fov: 50, roll: 0, shake: 0.8 },
+  // grip: close on the lever knob as the hand drives it down. knob: the aim follows the knob.
+  grip: { knob: true, from: [1.0, TOP + 0.62, 0.62], to: [0.94, TOP + 0.56, 0.56], at: [0, 0, 0], fov: 34, roll: -0.08, shake: 0.5 },
+  // crumbs: down on the deck past the blades; the crumbs fall toward the lens.
+  crumbs: { from: [-0.48, TOP + 0.03, 0.78], to: [-0.44, TOP + 0.03, 0.72], at: [0.05, TOP + 0.1, 0.05], fov: 56, roll: 0.04, shake: 0.6 },
+  // barcode: straight down on the blades, the frame turned a quarter; the loaf crosses the wires like a barcode.
+  barcode: { calm: true, from: [0, TOP + 1.25, 0.5], to: [0, TOP + 1.12, 0.46], at: [0, TOP, 0.08], fov: 46, roll: 1.57, shake: 0.3 },
+  // dutch: three quarters from the front, the frame tilted hard.
+  dutch: { from: [0.8, TOP + 0.38, 1.02], to: [0.72, TOP + 0.35, 0.92], at: [0, TOP + 0.14, 0], fov: 44, roll: 0.38, shake: 0.5 },
+  // crane: a long rise from the counter to high over the machine.
+  crane: { calm: true, from: [0.95, TOP + 0.12, 1.25], to: [0.45, TOP + 1.15, 0.6], at: [0, TOP + 0.15, 0], fov: 48, roll: 0, shake: 0.2 },
+  // nose: rides along just ahead of the loaf, looking back at its face as it pushes through the wires.
+  nose: { ride: [0.15, 0.2, 0.58, 0, 0.1, 0], calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 60, roll: 0.04, shake: 1 },
+  // rail: behind the pusher and above it, along the line of travel.
+  rail: { from: [0.4, TOP + 0.3, -0.98], to: [0.36, TOP + 0.28, -0.88], at: [0, TOP + 0.12, 0.2], fov: 50, roll: -0.03, shake: 0.5 },
+  // wire: very close on one wire where it bites the crust.
+  wire: { from: [0.24, TOP + 0.33, 0.32], to: [0.22, TOP + 0.31, 0.28], at: [0.04, TOP + 0.21, -0.02], fov: 26, roll: 0.05, shake: 1.3 },
+  // circle: the camera circles the machine while the blades run.
+  circle: { spin: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, TOP + 0.15, 0], fov: 46, roll: 0, shake: 0.3 },
   fan: { from: [-0.95, TOP + 0.1, 1.75], to: [-0.8, TOP + 0.1, 1.5], at: [0.08, TOP + 0.12, 0.26], fov: 44, roll: 0, shake: 0 },
   // The stack cut: back far enough to hold a tower of fifteen slices.
   stack: { calm: true, from: [-0.5, TOP + 0.3, 2.15], to: [-0.42, TOP + 0.3, 1.95], at: [0.12, TOP + 0.3, 0.26], fov: 46, roll: 0, shake: 0 },
@@ -294,7 +326,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
   dev: [
     { id: 'd-spawn', label: 'Spawn cut', type: 'choice', display: 'stepper', value: '', group: 'Cuts', hint: 'How the loaf comes to its mark on the board', options: [{ value: '', label: 'Auto' }, ...ARRIVALS.map(([name], i) => ({ value: String(i), label: `${i + 1} · ${name}` }))], onPick: v => { DEV.spawn = v; } },
     { id: 'd-put', label: 'Put on bread cut', type: 'choice', display: 'stepper', value: '', hint: 'How the loaf gets from the board to the cradle', options: [{ value: '', label: 'Auto' }, { value: 'plain', label: 'Plain hop' }, ...Object.keys(SPECIALS).map(id => ({ value: id, label: SPECIAL_NAME[id] || id }))], onPick: v => { DEV.putOn = v; } },
-    { id: 'd-lever', label: 'Cutting cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot while the lever moves', options: [{ value: '', label: 'Auto' }, ...['low', 'face', 'macro', 'push', 'side'].map(v => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))], onPick: v => { DEV.lever = v; } },
+    { id: 'd-lever', label: 'Cutting cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot while the lever moves', options: [{ value: '', label: 'Auto' }, ...LEVER_SHOTS.map(v => ({ value: v, label: LEVER_NAMES[v] }))], onPick: v => { DEV.lever = v; } },
     { id: 'd-after', label: 'After cut cut', type: 'choice', display: 'stepper', value: '', hint: 'What the slices do once they are through the blades', options: [{ value: '', label: 'Auto' }, ...FINISH_LIST.map(([value, label]) => ({ value, label }))], onPick: v => { DEV.after = v; } },
     { id: 'd-tobag', label: 'Before bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf slides to the bag', options: [{ value: '', label: 'Auto' }, ...TO_BAG.map(v => ({ value: v, label: v }))], onPick: v => { bagCut.forceTo = v; } },
     { id: 'd-inbag', label: 'Put in bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf fills the bag', options: [{ value: '', label: 'Auto' }, ...IN_BAG.map(v => ({ value: v, label: v }))], onPick: v => { bagCut.forceIn = v; } },
@@ -1066,6 +1098,7 @@ function setCam() {
     if (sh.trail) { EYE.copy(loaf.group.position).addScaledVector(TRAIL_DIR, -0.9); EYE.y += 0.24; }
     if (sh.follow) { EYE.copy(loaf.group.position); EYE.x += 0.3; EYE.y += 0.2; EYE.z += 1.05; }
     if (sh.ride) { EYE.copy(loaf.group.position); EYE.x += sh.ride[0]; EYE.y += sh.ride[1]; EYE.z += sh.ride[2]; }
+    if (sh.spin) { const a = -0.9 + cam.t * 0.5; EYE.set(Math.sin(a) * 1.5, TOP + 0.75, Math.cos(a) * 1.5); }
     if (sh.dock) { EYE.copy(loaf.group.position).addScaledVector(DOCK_DIR, -1.25); EYE.y += 0.32; EYE.x += 0.35; }
     // The blade shake reaches the camera in the close shots.
     const j = 0.0035 * sh.shake * S.buzz;
@@ -1082,6 +1115,7 @@ function setCam() {
     if (sh.ride) { AT.copy(loaf.group.position); AT.x += sh.ride[3]; AT.y += sh.ride[4]; AT.z += sh.ride[5]; }
     // The aim leads the loaf's tail a little, so the bag never fills the frame.
     if (sh.watch) { AT.copy(loaf.group.position); AT.x += 0.12; AT.y += 0.1; }
+    if (sh.knob) AT.set(0, LEVER.len, 0).applyMatrix4(lever.matrixWorld);
     if (sh.dock) AT.set(0, TOP + 0.2, -0.15);
     if (mv) {
       // The eye circles the subject, and sways as a held camera does.
@@ -1127,7 +1161,7 @@ function wantShot() {
   if (!cuts || frozen) return 'wide';
   if (S.take) return S.take;
   if (S.fx) return S.fx;
-  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return DEV.lever ? DEV.lever : S.p < BREAD.cutsAt[0] ? (trait('stare') && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? 'macro' : S.p < BREAD.cutsAt[2] ? 'push' : 'side';
+  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return DEV.lever ? DEV.lever : S.p < BREAD.cutsAt[0] ? (trait('stare') && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? leverSet[0] : S.p < BREAD.cutsAt[2] ? leverSet[1] : leverSet[2];
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
@@ -2299,6 +2333,7 @@ async function layInBy() {
   if (cuts && !frozen && animPick.startsWith('special:')) S.special = animPick.slice(8);
   else if (cuts && !frozen && animPick === 'auto' && specialMode !== 'never' && (S.armed || forcedSpecial || specialMode === 'always' || (specialMode === 'chance' && Math.random() < SPECIAL_RATE))) S.special = drawSpecial();
   S.armed = false;
+  drawLevers();
   // Dev mode: the Put on row names the way in. Plain is the hop; a special's name is its arrival.
   if (DEV.putOn && cuts && !frozen) S.special = DEV.putOn === 'plain' ? '' : DEV.putOn;
   // A bread with several cuts draws one for this loaf, never the last one again.
@@ -2441,7 +2476,7 @@ async function devPlay() { devTag(''); await devLoop('bagged', ++DEV.run); }
 const REELS = {
   spawn: { name: 'Spawn cut', stop: 'rest', list: () => ARRIVALS.map(([n], i) => [String(i), n]), set: v => { DEV.spawn = v; } },
   put: { name: 'Put on bread cut', stop: 'loaded', list: () => [['plain', 'Plain hop'], ...Object.keys(SPECIALS).map(id => [id, SPECIAL_NAME[id] || id])], set: v => { DEV.putOn = v; } },
-  lever: { name: 'Cutting cut', stop: 'cut', list: () => ['low', 'face', 'macro', 'push', 'side'].map(v => [v, v]), set: v => { DEV.lever = v; } },
+  lever: { name: 'Cutting cut', stop: 'cut', list: () => LEVER_SHOTS.map(v => [v, LEVER_NAMES[v]]), set: v => { DEV.lever = v; } },
   after: { name: 'After cut cut', stop: 'fanned', list: () => FINISH_LIST, set: v => { DEV.after = v; } },
   tobag: { name: 'Before bag cut', stop: 'bagged', list: () => TO_BAG.map(v => [v, v]), set: v => { bagCut.forceTo = v; } },
   inbag: { name: 'Put in bag cut', stop: 'bagged', list: () => IN_BAG.map(v => [v, v]), set: v => { bagCut.forceIn = v; } },

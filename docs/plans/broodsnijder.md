@@ -29,7 +29,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 2723 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 2758 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
@@ -285,6 +285,8 @@ Spawn (30) and After cut (27) already have 15 or more. Four types need 35 new cu
 Build rules: one type per commit; each new cut joins its type's list, so its Dev row and its reel pick it up; Auto draws from the whole list; each cut is framed on the tin loaf and the baguette before the commit.
 
 #### Cutting cuts: 5 to 15 (the shot while the lever moves)
+
+Built 2026-11-30 (Tom: "Cutting cuts"); Tom judges it. All ten as named below; `LEVER_SHOTS` and `LEVER_NAMES` in `main.js`. Auto draws three per loaf (`drawLevers()`). New shot flags: `knob` (the aim follows the lever knob) and `spin` (the eye circles the machine). Known: Wire macro aims above the baguette's low top.
 
 Have: Low, Face, Macro, Push, Side. Auto today always plays Macro, Push, Side; with 15 it draws three per loaf.
 

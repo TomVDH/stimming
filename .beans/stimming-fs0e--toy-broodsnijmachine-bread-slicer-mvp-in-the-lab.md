@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T19:10:24Z
+updated_at: 2026-11-30T21:06:54Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -170,3 +170,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - Direction (Tom, 2026-11-30): cuts are not tied to breads for now; flesh out the cuts.
 
 - [ ] Plan WP9: 15 cuts per type, 35 new cuts planned in docs/plans/broodsnijder.md; Tom picks before any is built (Tom: "lets have 15 min for each", "just plan them out first")
+
+- [x] WP9 cutting cuts: 5 to 15 (Blade line, Grip, Crumb rain, Barcode, Dutch, Crane, Nose ride, Rail, Wire macro, Circle); Auto draws three per loaf (Tom: "Cutting cuts")
