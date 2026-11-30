@@ -75,6 +75,20 @@ level = cfg.get('water_level', 0.5)
 low = minimum_filter(np.where(wg > 0.5, 1e4, hg), size=9)
 low = np.where(low > 1e3, hg, low)
 hg = np.where(wg > 0.5, np.maximum(low - 0.5, np.minimum(hg, level)), hg)
+# The engine shades water only where it lies flat, at one level a column (the land map's model).
+# Each column's water takes the median of its water within 1500 m of the line, smoothed along the line.
+wm = wg > 0.5
+near = (tj < 1500)[None, :] & wm
+med = np.full(NS, np.nan)
+for i in range(NS):
+    v = hg[i, near[i]] if near[i].any() else hg[i, wm[i]]
+    if v.size: med[i] = np.median(v)
+ok = ~np.isnan(med)
+if ok.any():
+    med = np.interp(np.arange(NS), np.nonzero(ok)[0], med[ok])
+    k = np.exp(-np.arange(-12, 13) ** 2 / (2 * 4.0 ** 2)); k /= k.sum()
+    med = np.convolve(np.pad(med, 12, mode='edge'), k, 'valid')
+    hg = np.where(wm, med[:, None], hg)
 
 # Towns: soft splats from OSM places on a 40 m grid in local metres.
 RAD = cfg.get('towns', {'city': [2200, 1.0], 'town': [800, 0.9], 'suburb': [550, 0.8], 'village': [380, 0.7], 'hamlet': [130, 0.45]})
