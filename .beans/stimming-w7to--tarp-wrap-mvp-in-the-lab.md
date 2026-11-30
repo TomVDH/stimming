@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T07:20:12Z
+updated_at: 2026-11-30T07:29:58Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -120,3 +120,6 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [x] Dev frame rate: Auto, 24, 30, Unlimited (Tom: "dev mode to do 24 fps 30 fps or unlimited")
 - [x] Seven kinds of precipitation on a Dev row (Tom: "diff precipitation types as well")
 - [x] Bug: the slow-frame watch counted the 30 fps ambient hold as a slow device and dropped the quality rung
+
+- [x] Time of day wired in (stimming-zpn8 step 3): hour and day rows drive the sun, moon, sky, fog and lamps (Tom, 2026-11-30: "Yes, wire it in")
+- [ ] Tom: judge day, dusk and moonlit night live

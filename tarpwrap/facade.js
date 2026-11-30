@@ -3,7 +3,7 @@
 // a belly in each scaffold bay, pushed and pulled by the same wind.
 // A flat quad carries it, so one wrapped tower costs two triangles a face.
 // Far away the fine parts fade to their mean, so it does not shimmer.
-import { Group, Mesh, PlaneGeometry, BoxGeometry, ShaderMaterial, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, Vector2, Vector4, Color } from 'three';
+import { Group, Mesh, PlaneGeometry, BoxGeometry, ShaderMaterial, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, Vector2, Vector3, Vector4, Color } from 'three';
 
 const BAY = 2.4, LIFT = 2, GUSTS = 4;
 const f = x => (Number.isInteger(x) ? x.toFixed(1) : String(x));
@@ -22,11 +22,12 @@ void main() {
 
 const FS = /* glsl */`
 uniform vec2 uSize;
-uniform vec3 uSky, uFogC, uCam;
+uniform vec3 uSky, uFogC, uCam, uKeyD, uKeyC;
 uniform vec4 uGust[${GUSTS}];
 uniform vec2 uGustT[${GUSTS}];
 uniform float uT, uWind, uLamps, uFog, uCloud, uSeed, uBanner, uBack, uFlood;
 uniform vec2 uPanel;
+uniform vec3 uFaceX, uFaceN;
 uniform sampler2D tLogo;
 varying vec2 vL;
 varying vec3 vP;
@@ -118,7 +119,10 @@ void main() {
   vec3 up = normalize(vec3(-0.35, 0.5, 0.8));
   // The folds are shallow; the shading leans on them so they read from far.
   float rake = max(dot(normalize(vec3(N.xy * 1.3, N.z)), up), 0.0);
-  vec3 outside = uSky * (1.1 + 0.9 * N.y + 5.0 * rake * rake) * (0.78 - 0.2 * grime);
+  // The sun or the moon lights the face it can see.
+  // uFaceN turns the key light into the face's own frame.
+  vec3 keyL = vec3(dot(uKeyD, uFaceX), uKeyD.y, dot(uKeyD, uFaceN));
+  vec3 outside = (uSky * (1.1 + 0.9 * N.y + 5.0 * rake * rake) + uKeyC * max(dot(N, keyL), 0.0)) * (0.78 - 0.2 * grime);
   // Each ledger draws a thin dark line where the sheet laps over it.
   outside *= 1.0 - 0.1 * fine * smoothstep(0.1, 0.0, abs(fract(p.y / ${f(LIFT)} + 0.5) - 0.5) * ${f(LIFT)});
   vec3 c = through + outside;
@@ -204,7 +208,7 @@ export function makeFacade(U, keep, { wide: W = 92, deep: D = 44, tall: H = 236 
   const group = new Group();
   // One set of wind and gust values serves both faces.
   const shared = {
-    uSky: U.uSky, uFogC: U.uFogC, uCam: U.uCam,
+    uSky: U.uSky, uFogC: U.uFogC, uCam: U.uCam, uKeyD: U.uKeyD, uKeyC: U.uKeyC,
     uGust: { value: Array.from({ length: GUSTS }, () => new Vector4()) },
     uGustT: { value: Array.from({ length: GUSTS }, () => new Vector2()) },
     uT: { value: 0 }, uWind: { value: 1 }, uLamps: { value: 1 }, uFog: { value: 0.0011 }, uCloud: { value: 1300 },
@@ -213,7 +217,7 @@ export function makeFacade(U, keep, { wide: W = 92, deep: D = 44, tall: H = 236 
   const face = (w, seed) => {
     const m = new Mesh(keep(new PlaneGeometry(w, H)), keep(new ShaderMaterial({
       vertexShader: VS, fragmentShader: FS, transparent: true,
-      uniforms: { ...shared, uSize: { value: new Vector2(w, H) }, uSeed: { value: seed }, uBanner: { value: 0 } },
+      uniforms: { ...shared, uSize: { value: new Vector2(w, H) }, uSeed: { value: seed }, uBanner: { value: 0 }, uFaceX: { value: new Vector3(1, 0, 0) }, uFaceN: { value: new Vector3(0, 0, 1) } },
     })));
     m.frustumCulled = false;
     group.add(m);
@@ -255,5 +259,13 @@ export function makeFacade(U, keep, { wide: W = 92, deep: D = 44, tall: H = 236 
   /** The front face as a printed banner, or as site sheeting. */
   const banner = on => { front.material.uniforms.uBanner.value = on ? 1 : 0; };
   banner(true);
-  return { group, u: shared, gust, update, banner, wide: W, tall: H, get busy() { return live.length > 0; } };
+  /** Call once the tower is placed: each face learns which way it looks. */
+  function placed() {
+    group.updateMatrixWorld(true);
+    for (const m of [front, side]) {
+      m.material.uniforms.uFaceX.value.set(1, 0, 0).transformDirection(m.matrixWorld);
+      m.material.uniforms.uFaceN.value.set(0, 0, 1).transformDirection(m.matrixWorld);
+    }
+  }
+  return { group, u: shared, gust, update, banner, placed, wide: W, tall: H, get busy() { return live.length > 0; } };
 }

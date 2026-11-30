@@ -6,6 +6,7 @@ import {
   Mesh, InstancedMesh, ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial,
   PointLight, DirectionalLight, HemisphereLight,
   DoubleSide, BackSide, AdditiveBlending, ACESFilmicToneMapping, DynamicDrawUsage, HalfFloatType,
+  WebGLRenderTarget, OrthographicCamera, RepeatWrapping, LinearFilter,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -17,6 +18,9 @@ import { intro as playIntro } from '../shared/intro.js';
 import { PRECIPFIELD, PF_RAIN, PF_SNOW, pfFloat as pf } from '../shared/precipfield.js';
 import { CLOUDS } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
+import { AIR } from '../shared/air.js';
+import { ATMOSPHERE, atmosphereAt, SUN_E } from '../shared/atmosphere.js';
+import { daysEvents, PLACES } from '../shared/sunmoon.js';
 import { sideWall, ROOF, DEEP } from './wall.js';
 import { makeCity } from './city.js';
 import { makeFacade } from './facade.js';
@@ -42,6 +46,7 @@ const LOOK = {
   rise: 0, up: 38, hold: 30,
   wind: 1, gust: 1, drops: 1, rain: 1, haze: 1,
   lamps: 1, street: 1, mirror: 1,
+  hour: 23.5, day: 333, clear: 0.15, glow: 1,
   sky: 1, cloud: 1,
   cityFar: 1, cityTall: 1, cityTurn: 0, cityHaze: 1, cityCloud: 1300, cityLamps: 1, cityWin: 1, cityWrap: 1,
   big: true, bigBanner: true, bigFlood: 0.5, bigBack: 0.25, bigLamps: 1,
@@ -84,8 +89,10 @@ const camRow = (id, label, min, max, step, group) => ({
 });
 const lookRow = (id, label, min, max, step, group, cam) => ({
   id, label, type: 'slider', min, max, step, value: LOOK[id], persist: true, ...(group ? { group } : {}),
-  onInput: v => { LOOK[id] = v; if (cam) aim(); else wake(); },
+  onInput: v => { LOOK[id] = v; TOD.dirty = true; if (cam) aim(); else wake(); },
 });
+// Time of day: k is how much of their night level the lamps show.
+const TOD = { dirty: true, k: 1 };
 const ui = initPage({ id: ID, silent: true, bar: {
   quality: true,
   dev: [
@@ -107,7 +114,11 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('lamps', 'Work lamps', 0, 3, 0.01, 'Block'),
     lookRow('street', 'Street lamp', 0, 4, 0.01),
     lookRow('mirror', 'Road reflection', 0, 1.1, 0.01),
-    lookRow('sky', 'Cloud light', 0, 3, 0.01, 'Sky'),
+    lookRow('hour', 'Hour', 0, 24, 0.05, 'Sky'),
+    lookRow('day', 'Day of the year', 1, 365, 1),
+    lookRow('clear', 'Clear sky', 0, 1, 0.01),
+    lookRow('glow', 'City glow', 0, 2, 0.01),
+    lookRow('sky', 'Cloud light', 0, 3, 0.01),
     lookRow('cloud', 'Cloud speed', 0, 4, 0.01),
     lookRow('cityFar', 'Distance', 0.3, 3, 0.01, 'City'),
     lookRow('cityTall', 'Height', 0.3, 3, 0.01),
@@ -160,7 +171,7 @@ const TARP_FS = /* glsl */`
 #define LAMPS ${LAMPS.length}
 uniform vec3 uLampP[LAMPS];
 uniform vec3 uLampC[LAMPS];
-uniform vec3 uStreetP, uStreetC, uSky, uFogC, uCam;
+uniform vec3 uStreetP, uStreetC, uSky, uFogC, uCam, uKeyD, uKeyC;
 uniform float uFogD, uDim, uFlip;
 varying vec3 vP;
 varying vec3 vN;
@@ -213,7 +224,9 @@ void main() {
   float rake = max(dot(Nf, sd), 0.0);
   vec3 V = normalize(uCam - P);
   float spec = pow(max(dot(Nf, normalize(sd + V)), 0.0), 48.0);
-  vec3 outside = (uStreetC * (rake * rake * 1.5 + spec * 0.9) + uSky * (0.55 + 0.45 * Nf.y)) * (0.78 - 0.2 * grime);
+  // The sun or the moon lights the outside; a low one shows each fold.
+  vec3 key = uKeyC * max(dot(Nf, uKeyD), 0.0);
+  vec3 outside = (uStreetC * (rake * rake * 1.5 + spec * 0.9) + uSky * (0.55 + 0.45 * Nf.y) + key) * (0.78 - 0.2 * grime);
   vec3 c = (through + outside) * uDim;
   float fog = 1.0 - exp(-uFogD * length(uCam - P));
   gl_FragColor = vec4(mix(c, uFogC, fog), 1.0);
@@ -223,11 +236,14 @@ const SKY_VS = /* glsl */`
 varying vec3 vD;
 void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position.z = gl_Position.w; }`;
 const SKY_FS = /* glsl */`
-uniform vec3 uLow, uHigh, uFogC;
-uniform float uT, uBright;
+uniform vec3 uLow, uFogC, uSunD, uMoonD, uSunC, uMoonC, uKeyD, uKeyC, uCloudSky;
+uniform float uT, uBright, uClear, uGlow, uMoonSize;
+uniform sampler2D tAtm;
 varying vec3 vD;
 ${NOISE}
 ${CLOUDS}
+${AIR}
+${ATMOSPHERE}
 float fbm(vec2 p) {
   float a = 0.5, s = 0.0;
   for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(13.1, 7.7); a *= 0.5; }
@@ -236,6 +252,10 @@ float fbm(vec2 p) {
 void main() {
   vec3 d = normalize(vD);
   float up = max(d.y, 0.0);
+  // The clear air behind the clouds: baked by direction, then the two discs.
+  vec3 air = texture2D(tAtm, vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5)).rgb;
+  air += uSunC * atSun(d, uSunD, 0.0075) + uMoonC * atMoon(d, uMoonD, uSunD, uMoonSize);
+  air += atCity(d, uLow, 0.3) * uGlow;
   // The deck is a flat layer; its plane bends down to the horizon.
   vec2 pl = d.xz / (up + 0.16);
   // The wind runs along +x, as on the tarp.
@@ -244,19 +264,37 @@ void main() {
   vec2 lo = pl * 2.1 + vec2(-uT * 0.043, uT * 0.006);
   float deck = fbm(hi + 0.6 * vec2(fbm(hi * 0.7 + 3.0), fbm(hi * 0.7 - 5.0)));
   float tear = fbm(lo + 0.9 * vec2(fbm(lo * 0.6 + 9.0), fbm(lo * 0.6 + 1.0)));
-  float scud = smoothstep(0.4, 0.66, tear);
-  // The city lights the deck from below; a gap shows the dark above it.
-  float gap = smoothstep(0.42, 0.3, deck);
-  vec3 c = mix(uLow * (0.12 + 1.5 * smoothstep(0.3, 0.75, deck)), uHigh * 0.35, gap * 0.9);
+  // A clearer sky opens the deck and thins the scud.
+  float edge0 = mix(0.3, 0.74, uClear);
+  float gap = smoothstep(edge0 + 0.12, edge0, deck);
+  float scud = smoothstep(0.4, 0.66, tear) * (1.0 - 0.75 * uClear);
+  // The city lights the deck from below; the sky lights it from above.
+  vec3 town = uLow * uGlow;
+  vec3 c = (town * (0.12 + 1.5 * smoothstep(0.3, 0.75, deck)) + uCloudSky * (0.3 + 0.55 * deck)) * uBright;
+  c = mix(c, air, gap * 0.92);
   // Scud is near the lamps: a bright torn edge, a dark thick core.
   float edge = scud * (1.0 - smoothstep(0.5, 0.72, tear));
-  c = mix(c, uLow * 0.16, scud * 0.85) + uLow * 0.55 * edge;
+  // The sun or the moon rims the torn edges near it.
+  vec3 rim = town * 0.55 + uKeyC * 0.08 * clPhase(dot(d, uKeyD));
+  c = mix(c, (town * 0.16 + uCloudSky * 0.2) * uBright, scud * 0.85) + rim * edge * uBright;
   // The downtown glow sits low, behind the block.
-  c += uLow * 0.05 * clPhase(dot(d, normalize(vec3(0.75, 0.1, -0.65)))) * (0.4 + deck);
-  c *= uBright;
+  c += town * 0.05 * clPhase(dot(d, normalize(vec3(0.75, 0.1, -0.65)))) * (0.4 + deck) * (1.0 - gap) * uBright;
   // The horizon goes to the fog, so the road meets the sky.
   c = mix(uFogC, c, smoothstep(-0.02, 0.12, d.y));
   gl_FragColor = vec4(c, 1.0);
+}`;
+// The clear sky, baked by direction into a small target when the hour moves.
+const BAKE_VS = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const BAKE_FS = /* glsl */`
+uniform vec3 uSunD, uMoonD;
+uniform float uSunE, uMoonE, uNat;
+varying vec2 vUv;
+${AIR}
+${ATMOSPHERE}
+void main() {
+  float az = (vUv.x - 0.5) * 6.2831853, el = (vUv.y - 0.5) * 3.14159265;
+  vec3 d = vec3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)), T;
+  gl_FragColor = vec4(atSky(d, 0.02, uSunD, uSunE, uMoonD, uMoonE, T) * uNat, 1.0);
 }`;
 
 // Haze: lamp light that the wet air scatters toward the eye.
@@ -405,7 +443,8 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, mirrorMat = null, grain = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
+const points = [], bake = { rt: null, mat: null, scene: new Scene(), cam: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 const trash = [];
 const keep = o => { trash.push(o); return o; };
 const U = {
@@ -416,6 +455,8 @@ const U = {
   uSky: { value: v3(NIGHT).multiplyScalar(0.16) },
   uFogC: { value: v3(NIGHT).multiplyScalar(0.55) },
   uFogD: { value: 0.016 },
+  uKeyD: { value: new Vector3(0, 1, 0) },
+  uKeyC: { value: new Vector3() },
   uCam: { value: new Vector3() },
 };
 const sim = makeTarp();
@@ -437,18 +478,31 @@ function build() {
 
   sky = new Mesh(keep(new SphereGeometry(1, 24, 12)), keep(new ShaderMaterial({
     vertexShader: SKY_VS, fragmentShader: SKY_FS, side: BackSide, depthWrite: false, depthTest: true,
-    uniforms: { uLow: { value: v3(col(0.33, 0.05, 45)) }, uHigh: { value: v3(ZENITH) }, uFogC: U.uFogC, uT: { value: 0 }, uBright: { value: 1 } },
+    uniforms: {
+      uLow: { value: v3(col(0.33, 0.05, 45)) }, uFogC: U.uFogC, uT: { value: 0 }, uBright: { value: 1 },
+      uSunD: { value: new Vector3(0, -1, 0) }, uMoonD: { value: new Vector3(0, -1, 0) }, uSunC: { value: new Vector3() }, uMoonC: { value: new Vector3() },
+      uKeyD: U.uKeyD, uKeyC: U.uKeyC, uCloudSky: { value: new Vector3() }, uClear: { value: 0 }, uGlow: { value: 1 }, uMoonSize: { value: 0.0045 }, tAtm: { value: null },
+    },
   })));
   sky.frustumCulled = false;
   sky.renderOrder = -2;
   scene.add(sky);
 
   // Light for the solid parts: the street lamp, two work lamps, the sky.
-  const street = new DirectionalLight(STREET.c, 1.1);
+  // The clear sky bakes into a small target; the sky shader reads it by direction.
+  bake.rt = keep(new WebGLRenderTarget(256, 128, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, generateMipmaps: false }));
+  bake.rt.texture.wrapS = RepeatWrapping;
+  bake.mat = keep(new ShaderMaterial({ vertexShader: BAKE_VS, fragmentShader: BAKE_FS, depthTest: false, depthWrite: false, uniforms: { uSunD: { value: new Vector3() }, uMoonD: { value: new Vector3() }, uSunE: { value: SUN_E }, uMoonE: { value: 0 }, uNat: { value: 1 } } }));
+  bake.scene.add(new Mesh(keep(new PlaneGeometry(2, 2)), bake.mat));
+  sky.material.uniforms.tAtm.value = bake.rt.texture;
+  street = new DirectionalLight(STREET.c, 1.1);
   street.position.set(...STREET.p);
-  scene.add(street, new HemisphereLight(NIGHT, col(0.12, 0.02, 60), 1.3));
+  hemi = new HemisphereLight(NIGHT, col(0.12, 0.02, 60), 1.3);
+  keyLight = new DirectionalLight(0xffffff, 0);
+  scene.add(street, hemi, keyLight);
   for (const i of [0, LAMPS.length - 1]) {
     const l = new PointLight(LAMPS[i].c, LAMPS[i].k * 14, 14, 2);
+    points.push([l, LAMPS[i].k * 14]);
     l.position.set(...LAMPS[i].p);
     scene.add(l);
   }
@@ -473,6 +527,7 @@ function build() {
   big = makeFacade(U, keep);
   big.group.position.set(136, 0, -301);
   big.group.rotation.y = -0.94;
+  big.placed();
   scene.add(big.group);
   city = makeCity(U, keep);
   scene.add(city.group);
@@ -690,7 +745,68 @@ function step(dt) {
   const k = LOOK.rise > 0 ? craneAt(shot) : 0;
   if (k !== crane) { crane = k; pose(); }
 }
+// The lamp-adapted exposure: the sky's own exposure at civil dusk.
+// From there on into the night the eye stays on the lamps.
+const HOME = PLACES.vancouver;
+const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+// Single scatter leaves the sky darker than a real one; this lifts it.
+const SKY_LIFT = 2.5;
+// The exposure that puts a sunlit white sheet just under white.
+const expose = a => 0.75 / ((lum(a.sunLight) + lum(a.moonLight)) / Math.PI + lum(a.ambient) * SKY_LIFT);
+const DUSK_E = (() => { const e = daysEvents(new Date(Date.UTC(2026, 2, 20, 20)), HOME[0], HOME[1]); return expose(atmosphereAt(e.dusk || new Date(Date.UTC(2026, 2, 21, 2, 50)), HOME[0], HOME[1])); })();
+// Night light is too dim to show at a lamp's exposure; this is the most it is lifted.
+const NIGHT_GAIN = 120;
+// The hour and the day set the sun, the moon, the sky, the fog and every light.
+function applySky() {
+  TOD.dirty = false;
+  // Vancouver keeps UTC-8 here; the rows give the local hour and the day of 2026.
+  const date = new Date(Date.UTC(2026, 0, Math.round(LOOK.day), 0, 0, 0) + (LOOK.hour + 8) * 3600000);
+  const a = atmosphereAt(date, HOME[0], HOME[1]);
+  const E = Math.min(expose(a), DUSK_E);
+  // The lift comes in only as the sky's own light runs out, and it has a top.
+  const gain = clamp(0.03 / Math.max(lum(a.ambient) * E * SKY_LIFT, 1e-12), 1, NIGHT_GAIN);
+  const nat = E * gain, amb = nat * SKY_LIFT;
+  // By day the eye closes down, and the lamps fade against the sky.
+  TOD.k = E / DUSK_E;
+  const town = LOOK.glow * TOD.k;
+  // The scene's north is -z: the tarp faces south.
+  const sunD = a.sun.dir, moonD = a.moon.dir;
+  const useSun = lum(a.sunLight) >= lum(a.moonLight), keyL = useSun ? a.sunLight : a.moonLight, keyD = useSun ? sunD : moonD;
+  U.uKeyD.value.fromArray(keyD);
+  U.uKeyC.value.fromArray(keyL).multiplyScalar(nat / Math.PI);
+  U.uSky.value.set(NIGHT.r, NIGHT.g, NIGHT.b).multiplyScalar(0.16 * town).add(V3.fromArray(a.ambient).multiplyScalar(amb));
+  U.uFogC.value.set(NIGHT.r, NIGHT.g, NIGHT.b).multiplyScalar(0.55 * town).add(V3.fromArray(a.ambient).multiplyScalar(amb * 0.9));
+  scene.fog.color.setRGB(U.uFogC.value.x, U.uFogC.value.y, U.uFogC.value.z);
+  scene.background.copy(scene.fog.color);
+  // three.js lights: a level of pi shows a white wall at the light's own value.
+  const kl = Math.max(keyL[0], keyL[1], keyL[2], 1e-12);
+  keyLight.color.setRGB(keyL[0] / kl, keyL[1] / kl, keyL[2] / kl);
+  keyLight.intensity = kl * nat;
+  keyLight.position.fromArray(keyD).multiplyScalar(200);
+  const am = Math.max(U.uSky.value.x, U.uSky.value.y, U.uSky.value.z, 1e-12);
+  hemi.color.setRGB(U.uSky.value.x / am, U.uSky.value.y / am, U.uSky.value.z / am);
+  hemi.intensity = am * Math.PI * 1.4;
+  const su = sky.material.uniforms;
+  su.uSunD.value.fromArray(sunD); su.uMoonD.value.fromArray(moonD);
+  // The sun's disc takes the colour the air leaves it.
+  su.uSunC.value.fromArray(a.sunLight).multiplyScalar(E * 30);
+  const mt = a.moonLight.map(v => v / Math.max(a.moonE, 1e-12));
+  su.uMoonC.value.fromArray(mt).multiplyScalar(clamp(SUN_E * 1.5e-6 * nat * 300, 0.12, 0.9));
+  su.uMoonSize.value = a.moon.size * 1.7;
+  su.uCloudSky.value.fromArray(a.ambient).multiplyScalar(amb).add(V3.fromArray(keyL).multiplyScalar(nat / Math.PI * 0.5));
+  su.uClear.value = LOOK.clear;
+  su.uGlow.value = town;
+  const bu = bake.mat.uniforms;
+  bu.uSunD.value.fromArray(sunD); bu.uMoonD.value.fromArray(moonD);
+  bu.uMoonE.value = a.moonE; bu.uNat.value = amb;
+  renderer.setRenderTarget(bake.rt);
+  renderer.render(bake.scene, bake.cam);
+  renderer.setRenderTarget(null);
+  TOD.at = a;
+}
+const V3 = new Vector3();
 function render() {
+  if (TOD.dirty) applySky();
   // The Dev rows write LOOK; one place here hands it to the scene.
   const kind = FALLS[LOOK.precip] || FALLS.rain, ru = rain.material.uniforms;
   ru.uGain.value = 2600 * LOOK.rain * kind.gain;
@@ -703,14 +819,17 @@ function render() {
   sky.material.uniforms.uT.value = clock * LOOK.cloud;
   sky.material.uniforms.uBright.value = LOOK.sky;
   haze.material.uniforms.uHaze.value = 0.008 * LOOK.haze;
-  LAMPS.forEach((l, i) => U.uLampC.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k * LOOK.lamps));
-  U.uStreetC.value.set(STREET.c.r, STREET.c.g, STREET.c.b).multiplyScalar(STREET.k * 0.04 * LOOK.street);
+  const k = TOD.k;
+  LAMPS.forEach((l, i) => U.uLampC.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k * LOOK.lamps * k));
+  U.uStreetC.value.set(STREET.c.r, STREET.c.g, STREET.c.b).multiplyScalar(STREET.k * 0.04 * LOOK.street * k);
+  street.intensity = 1.1 * LOOK.street * k;
+  for (const [l, base] of points) l.intensity = base * LOOK.lamps * k;
   mirrorMat.uniforms.uDim.value = 0.9 * LOOK.mirror;
   big.group.visible = LOOK.big;
   big.update(clock, LOOK.wind);
-  big.u.uLamps.value = LOOK.bigLamps;
+  big.u.uLamps.value = LOOK.bigLamps * k;
   big.banner(LOOK.bigBanner);
-  big.u.uFlood.value = LOOK.bigFlood;
+  big.u.uFlood.value = LOOK.bigFlood * k;
   big.u.uBack.value = LOOK.bigBack;
   big.u.uFog.value = 0.0011 * LOOK.cityHaze;
   big.u.uCloud.value = LOOK.cityCloud;
@@ -719,9 +838,9 @@ function render() {
   city.group.rotation.y = -LOOK.cityTurn * Math.PI / 180;
   city.u.uCityFog.value = 0.0011 * LOOK.cityHaze;
   city.u.uCloud.value = LOOK.cityCloud;
-  city.u.uLampK.value = LOOK.cityLamps;
-  city.u.uWinK.value = LOOK.cityWin;
-  city.u.uWrapK.value = LOOK.cityWrap;
+  city.u.uLampK.value = LOOK.cityLamps * k;
+  city.u.uWinK.value = LOOK.cityWin * k;
+  city.u.uWrapK.value = LOOK.cityWrap * k;
   renderer.toneMappingExposure = LOOK.expo;
   bloom.strength = LOOK.bloom;
   writeTarp();
@@ -891,7 +1010,7 @@ addEventListener('pagehide', () => {
 }, { once: true });
 // ?qa: run(sec) steps the toy by hand, for a pane that throttles frames.
 if (qs.has('qa')) globalThis.__tarp = {
-  sim, CAM, LOOK, still, gust: (...a) => gust(sim, ...a),
+  sim, CAM, LOOK, TOD, still, gust: (...a) => gust(sim, ...a),
   shot: t => { shot = t; },
   run: sec => { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); },
   get parts() { return city.count; }, get raf() { return raf; }, get started() { return started; }, get rung() { return rung; },
