@@ -6,6 +6,19 @@ import { BufferGeometry, BufferAttribute, Matrix4, Matrix3, Vector3, ShaderMater
 /** Part kinds, carried in each vertex. */
 export const MASS = 0, WALL = 1, WRAP = 2, LAMP = 3, ROAD = 4;
 
+/**
+ * The least strut radius and box size a model keeps at LOD 1, by class.
+ * A class is a scale of building: near (houses), mid, tower, giant.
+ */
+export const LOD_BASE = { near: { rMin: 0.02, sMin: 0.12 }, mid: { rMin: 0.03, sMin: 0.3 }, tower: { rMin: 0.035, sMin: 0.5 }, giant: { rMin: 0.12, sMin: 1.6 } };
+// LOD 0 keeps finer parts than LOD 1; LOD 2 keeps only crane chords and big boxes.
+const LOD_K = [[0.55, 0.5], [1, 1], [1.75, 4]];
+/**
+ * The limits for one class at one level: 0 is full, 1 is middle, 2 is far.
+ * @param {keyof typeof LOD_BASE} cls @param {number} level
+ */
+export const lodOf = (cls, level) => ({ rMin: LOD_BASE[cls].rMin * LOD_K[level][0], sMin: LOD_BASE[cls].sMin * LOD_K[level][1], lampMin: LOD_BASE[cls].sMin * 0.3 });
+
 const byte = v => Math.max(0, Math.min(255, Math.round(v * 255)));
 
 // What a bench material becomes in the city: a kind and a colour.
@@ -75,9 +88,9 @@ export function builder() {
   /**
    * Folds a bench model in. Parts under the limits are left out.
    * @param {import('three').Object3D} root
-   * @param {{ rMin?: number, sMin?: number }} [o] The least strut radius and box size, in metres.
+   * @param {{ rMin?: number, sMin?: number, lampMin?: number }} [o] The least strut radius, box size and lamp size, in metres.
    */
-  function model(root, { rMin = 0.03, sMin = 0.3 } = {}) {
+  function model(root, { rMin = 0.03, sMin = 0.3, lampMin = sMin * 0.3 } = {}) {
     const seen = new Map();
     let seed = 0.13;
     root.updateMatrixWorld(true);
@@ -90,7 +103,7 @@ export function builder() {
         const e = W.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
         if (t === 'BoxGeometry') {
           const q = g.parameters, big = Math.max(sx * q.width, sy * q.height, sz * q.depth);
-          if (big < (kind === LAMP ? sMin * 0.3 : sMin)) continue;
+          if (big < (kind === LAMP ? lampMin : sMin)) continue;
           box(W.multiply(S.makeScale(q.width, q.height, q.depth)), c, kind, { lamp: kind === LAMP });
         } else if (t === 'CylinderGeometry' && o.isInstancedMesh && g.parameters.radialSegments === 6) {
           if (sx >= rMin) strut(W, c, kind);

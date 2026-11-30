@@ -7,17 +7,17 @@ import { makeMidrise, MIDRISES } from './midrises.js';
 import { makeGiant, GIANTS } from './giants.js';
 import { makeLowrise, LOWRISES } from './lowrises.js';
 import { makeWorks, WORKS } from './works.js';
-import { builder, cityMaterial, WALL } from './protos.js';
+import { builder, cityMaterial, lodOf, WALL } from './protos.js';
 import { makeGrid, drawRoads, GRID_YAW } from './roads.js';
 
-// A prototype: its district, its maker, and the parts too small to keep.
-const proto = (d, make, set, ids, lod) => ids.map(id => ({ d, id, make, opt: set[id], lod }));
+// A prototype: its district, its maker, and its class of scale for the LODs.
+const proto = (d, make, set, ids, cls) => ids.map(id => ({ d, id, make, opt: set[id], cls }));
 const PROTOS = [
-  ...proto('near', makeLowrise, LOWRISES, ['lifted', 'tarped', 'stick', 'laneway', 'walkup', 'basement', 'reroof', 'church', 'burnt', 'yard'], { rMin: 0.02, sMin: 0.12 }),
-  ...proto('mid', makeMidrise, MIDRISES, ['scaffold', 'steel', 'carpark', 'precast', 'balcony', 'timber', 'slipform', 'gutted', 'topdown', 'mastclimb', 'modular', 'brick', 'roofext'], { rMin: 0.03, sMin: 0.3 }),
-  ...proto('mid', makeWorks, WORKS, ['chimney', 'silo', 'watertower'], { rMin: 0.03, sMin: 0.3 }),
-  ...proto('tower', makeTower, TOWERS, ['slab', 'stepped', 'needle', 'early', 'tapered', 'core', 'megatall', 'diagrid', 'overhang', 'stalled'], { rMin: 0.035, sMin: 0.5 }),
-  ...proto('giant', makeGiant, GIANTS, ['legged', 'ziggurat', 'helix', 'stack', 'wall', 'ring', 'gate', 'cube', 'tripod', 'spire', 'mastfarm', 'bundle'], { rMin: 0.12, sMin: 1.6 }),
+  ...proto('near', makeLowrise, LOWRISES, ['lifted', 'tarped', 'stick', 'laneway', 'walkup', 'basement', 'reroof', 'church', 'burnt', 'yard'], 'near'),
+  ...proto('mid', makeMidrise, MIDRISES, ['scaffold', 'steel', 'carpark', 'precast', 'balcony', 'timber', 'slipform', 'gutted', 'topdown', 'mastclimb', 'modular', 'brick', 'roofext'], 'mid'),
+  ...proto('mid', makeWorks, WORKS, ['chimney', 'silo', 'watertower'], 'mid'),
+  ...proto('tower', makeTower, TOWERS, ['slab', 'stepped', 'needle', 'early', 'tapered', 'core', 'megatall', 'diagrid', 'overhang', 'stalled'], 'tower'),
+  ...proto('giant', makeGiant, GIANTS, ['legged', 'ziggurat', 'helix', 'stack', 'wall', 'ring', 'gate', 'cube', 'tripod', 'spire', 'mastfarm', 'bundle'], 'giant'),
 ];
 // How tall each giant stands in the city, in metres.
 const GIANT_TALL = { legged: 4900, ziggurat: 3300, helix: 3900, stack: 1900, wall: 1600, ring: 2900, gate: 3800, cube: 2700, tripod: 4300, spire: 5500, mastfarm: 4600, bundle: 3600 };
@@ -42,13 +42,16 @@ export function makeCity(U, keep) {
   const mat = cityMaterial(u, keep);
   const M = new Matrix4(), Q = new Quaternion(), P = new Vector3(), S = new Vector3(), UP = new Vector3(0, 1, 0), size = new Vector2();
 
-  /* ---------- the models, each folded to one geometry ---------- */
+  /* ---------- the models, each folded to a geometry a LOD ---------- */
+  // A model stays alive until its placements are known; then it folds again
+  // at each level a placement needs.
+  const fold = (p, level) => { const b = builder(); b.model(p.m.group, lodOf(p.cls, level)); return b.finish(keep); };
   for (const p of PROTOS) {
-    const trash = [], local = o => { trash.push(o); return o; }, m = p.make(local, { ...p.opt }), b = builder();
-    m.top.rotation.y = 0.7;
-    b.model(m.group, p.lod);
-    trash.forEach(o => o.dispose());
-    p.g = b.finish(keep);
+    p.trash = [];
+    p.m = p.make(o => { p.trash.push(o); return o; }, { ...p.opt });
+    p.m.top.rotation.y = 0.7;
+    p.lods = [null, fold(p, 1), null];
+    p.g = p.lods[1];
     p.plan = Math.max(p.g.foot[1] - p.g.foot[0], p.g.foot[3] - p.g.foot[2], 1);
     p.at = [];
   }
@@ -93,20 +96,33 @@ export function makeCity(U, keep) {
   group.add(streets);
   let tris = base.tris;
 
-  /* ---------- the buildings, one draw call a kind ---------- */
+  /* ---------- the buildings, one draw call a kind and LOD ---------- */
+  // A building's LOD comes from how many metres of it one pixel covers.
+  // The camera stays near the block, so the choice is made once.
+  const PIXEL = 0.00085, level = (lot, k) => { const q = Math.hypot(lot.u, lot.v) * PIXEL / k; return q < 0.3 ? 0 : q < 0.9 ? 1 : 2; };
+  const lods = [0, 0, 0];
   for (const p of PROTOS) {
-    if (!p.at.length) { p.g.geometry.dispose(); continue; }
-    const [x0, x1, z0, z1] = p.g.foot, mesh = new InstancedMesh(p.g.geometry, mat, p.at.length);
-    p.at.forEach(([lot, k], i) => {
-      const yaw = GRID_YAW + Math.floor(r() * 4) * Math.PI / 2, [x, z] = grid.xz(lot.u, lot.v), c = Math.cos(yaw), s = Math.sin(yaw), cx = (x0 + x1) / 2 * k, cz = (z0 + z1) / 2 * k;
-      // The plan's own centre goes to the lot's centre.
-      M.compose(P.set(x - (cx * c + cz * s), 0.2, z - (-cx * s + cz * c)), Q.setFromAxisAngle(UP, yaw), S.set(k, k, k));
-      mesh.setMatrixAt(i, M);
-    });
-    mesh.frustumCulled = false;
-    group.add(mesh);
-    count += p.at.length;
-    tris += p.g.tris * p.at.length;
+    const [x0, x1, z0, z1] = p.g.foot;
+    for (let l = 0; l < 3; l++) {
+      const here = p.at.filter(([lot, k]) => level(lot, k) === l);
+      if (!here.length) continue;
+      const g = p.lods[l] ?? (p.lods[l] = fold(p, l)), mesh = new InstancedMesh(g.geometry, mat, here.length);
+      here.forEach(([lot, k], i) => {
+        const yaw = GRID_YAW + Math.floor(r() * 4) * Math.PI / 2, [x, z] = grid.xz(lot.u, lot.v), c = Math.cos(yaw), s = Math.sin(yaw), cx = (x0 + x1) / 2 * k, cz = (z0 + z1) / 2 * k;
+        // The plan's own centre goes to the lot's centre.
+        M.compose(P.set(x - (cx * c + cz * s), 0.2, z - (-cx * s + cz * c)), Q.setFromAxisAngle(UP, yaw), S.set(k, k, k));
+        mesh.setMatrixAt(i, M);
+      });
+      mesh.frustumCulled = false;
+      group.add(mesh);
+      count += here.length;
+      tris += g.tris * here.length;
+      lods[l] += here.length;
+    }
+    // A level that no placement needs is never drawn: free it.
+    if (!p.at.some(([lot, k]) => level(lot, k) === 1)) p.lods[1].geometry.dispose();
+    p.trash.forEach(o => o.dispose());
+    p.m = p.trash = null;
   }
-  return { group, u, update() {}, get count() { return count; }, get tris() { return tris; } };
+  return { group, u, update() {}, get count() { return count; }, get tris() { return tris; }, lods };
 }

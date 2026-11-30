@@ -36,6 +36,7 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
   <div class="row" data-set="model" id="models"><span>Kind</span></div>
   <div class="row" data-set="variant" id="variants"><span>Variant</span></div>
   <div class="row" data-set="cranes" id="cranes"><span>Cranes</span><button data-v="auto" aria-pressed="true">Auto</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+  <div class="row" data-set="lod"><span>LOD</span><button data-v="full" aria-pressed="true">Full</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button></div>
   <div class="row" data-set="light"><span>Light</span><button data-v="night" aria-pressed="true">Night</button><button data-v="studio">Studio</button></div>
   <div class="row" data-set="paint"><span>Paint</span><button data-v="c9c6bb" aria-pressed="true">White</button><button data-v="c79a1e">Yellow</button><button data-v="a3321f">Red</button><button data-v="4d6272">Blue</button><button data-v="3f5a3c">Green</button></div>
   <div class="row" data-set="turn"><span>Turn</span><button data-v="on" aria-pressed="true">On</button><button data-v="off">Off</button></div>
@@ -44,7 +45,7 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 <div class="note" id="note"></div>
 <script type="module">
 // Tarp wrap bench: one procedural model at a time, on a turntable.
-import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Mesh, CircleGeometry, BoxGeometry, MeshStandardMaterial, ACESFilmicToneMapping } from 'three';
+import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Group, Mesh, Vector3, CircleGeometry, BoxGeometry, MeshStandardMaterial, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeTower, CRANES, TOWERS } from './models.js';
 import { makeMidrise, MIDRISES } from './midrises.js';
@@ -52,10 +53,11 @@ import { makeGiant, GIANTS } from './giants.js';
 import { makeLowrise, LOWRISES } from './lowrises.js';
 import { makeWorks, WORKS } from './works.js';
 import { makeVehicle, STREET, TRUCKS, PLANT } from './vehicles.js';
+import { builder, cityMaterial, lodOf } from './protos.js';
 import { makeRig, RIGS } from './rigs.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { model: 'tower', variant: 'slab', cranes: 'auto', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
+const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
 const renderer = new WebGLRenderer({ antialias: true });
 renderer.toneMapping = ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
@@ -66,18 +68,18 @@ orbit.enableDamping = true;
 orbit.maxDistance = 12000;
 // Six kinds of building, fifteen of each; three kinds of vehicle, ten of each.
 const MODELS = {
-  crane: { label: 'Cranes', make: makeRig, variants: { ...CRANES, ...RIGS } },
-  tower: { label: 'Towers', make: makeTower, variants: TOWERS, cranes: true },
-  midrise: { label: 'Mid-rises', make: makeMidrise, variants: MIDRISES, cranes: true },
+  crane: { label: 'Cranes', cls: 'tower', make: makeRig, variants: { ...CRANES, ...RIGS } },
+  tower: { label: 'Towers', cls: 'tower', make: makeTower, variants: TOWERS, cranes: true },
+  midrise: { label: 'Mid-rises', cls: 'mid', make: makeMidrise, variants: MIDRISES, cranes: true },
   // A giant stands next to the 151 m tower, for scale.
-  giant: { label: 'Giants', make: makeGiant, variants: GIANTS, beside: makeTower },
+  giant: { label: 'Giants', cls: 'giant', make: makeGiant, variants: GIANTS, beside: makeTower },
   // A low site is seen from above, so its ground plan shows.
-  lowrise: { label: 'Low-rises', make: makeLowrise, variants: LOWRISES, high: true },
-  works: { label: 'Works', make: makeWorks, variants: WORKS, high: true },
+  lowrise: { label: 'Low-rises', cls: 'near', make: makeLowrise, variants: LOWRISES, high: true },
+  works: { label: 'Works', cls: 'mid', make: makeWorks, variants: WORKS, high: true },
   // A vehicle kind opens on its line-up: all ten, side by side.
-  street: { label: 'Street', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'street' }, ...STREET }, high: true, close: true },
-  trucks: { label: 'Trucks', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'trucks' }, ...TRUCKS }, high: true, close: true },
-  plant: { label: 'Plant', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'plant' }, ...PLANT }, high: true, close: true },
+  street: { label: 'Street', cls: 'near', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'street' }, ...STREET }, high: true, close: true },
+  trucks: { label: 'Trucks', cls: 'near', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'trucks' }, ...TRUCKS }, high: true, close: true },
+  plant: { label: 'Plant', cls: 'near', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'plant' }, ...PLANT }, high: true, close: true },
 };
 // The Kind row shows how many variants each kind has.
 for (const [k, m] of Object.entries(MODELS)) {
@@ -101,6 +103,9 @@ const person = new Mesh(new BoxGeometry(0.5, 1.8, 0.3), new MeshStandardMaterial
 person.position.set(6, 0.9, 6);
 scene.add(person);
 
+// The LOD row shows a model as the city draws it: folded, in the city's shader.
+const BU = { uFogC: { value: new Vector3() }, uSky: { value: new Vector3() }, uCam: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 1, 0) }, uKeyC: { value: new Vector3() }, uCityFog: { value: 0 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1e9 }, uPx: { value: 0.001 } };
+const cityMat = cityMaterial(BU, o => o);
 let model = null, beside = null, far = 400;
 function build() {
   if (model) scene.remove(model.group);
@@ -111,6 +116,18 @@ function build() {
   const v = m.variants ? m.variants[state.variant] ?? Object.values(m.variants)[0] : {};
   const n = m.cranes && state.cranes !== 'auto' ? { cranes: Number(state.cranes) } : {};
   model = m.make(keep, { ...v, ...n, paint: parseInt(state.paint, 16) });
+  let lodNote = '';
+  if (state.lod !== 'full') {
+    // Fold the model at this level; the cranes hold one slew.
+    model.top.rotation.y = 0.7;
+    const b = builder();
+    b.model(model.group, lodOf(m.cls, Number(state.lod)));
+    const g = b.finish(keep), mesh = new Mesh(g.geometry, cityMat), group = new Group();
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    model = { ...model, group, top: { rotation: { y: 0 } }, steel: { color: { set() {} } } };
+    lodNote = ` · LOD ${state.lod} · ${g.tris.toLocaleString('en')} triangles`;
+  }
   scene.add(model.group);
   if (m.beside) {
     beside = m.beside(keep, { paint: parseInt(state.paint, 16) });
@@ -123,7 +140,7 @@ function build() {
   pad.scale.setScalar(Math.max(0.4, h / 130, (model.r || 0) / 110));
   camera.position.set(d * 0.5, m.high ? d * 0.42 : h * 0.4, d * 0.86);
   orbit.target.set(m.beside ? 60 : 0, h * 0.47, 0);
-  document.getElementById('note').textContent = `${model.parts} parts · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
+  document.getElementById('note').textContent = `${model.parts} parts${lodNote} · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
 }
 // The Variant row lists the current model's variants.
 function variants() {
@@ -154,6 +171,11 @@ function light() {
   sky.groundColor.set(night ? 0x0c0806 : 0x55504a);
   sky.intensity = night ? 0.9 : 1.1;
   renderer.toneMappingExposure = night ? 1.15 : 1;
+  // The city's shader takes the same lights.
+  BU.uFogC.value.set(bg.r, bg.g, bg.b);
+  BU.uSky.value.set(sky.color.r, sky.color.g, sky.color.b).multiplyScalar(sky.intensity * (night ? 0.5 : 0.8));
+  BU.uKeyC.value.set(key.color.r, key.color.g, key.color.b).multiplyScalar(key.intensity * 1.2);
+  BU.uKeyD.value.copy(key.position).normalize();
 }
 for (const row of document.querySelectorAll('.row')) row.addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -162,7 +184,7 @@ for (const row of document.querySelectorAll('.row')) row.addEventListener('click
   for (const o of row.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b));
   if (row.dataset.set === 'paint') { model.steel.color.set(parseInt(state.paint, 16)); beside?.steel.color.set(parseInt(state.paint, 16)); }
   if (row.dataset.set === 'model') { variants(); build(); light(); }
-  if (row.dataset.set === 'variant' || row.dataset.set === 'cranes') { build(); light(); }
+  if (row.dataset.set === 'variant' || row.dataset.set === 'cranes' || row.dataset.set === 'lod') { build(); light(); }
   if (row.dataset.set === 'light') light();
   kick();
 });
@@ -188,6 +210,8 @@ function frame(now) {
   // A parked crane slews free: slow, wide, with a small second sway.
   if (state.swing === 'on') model.top.rotation.y = 0.95 * Math.sin(t * 0.09) + 0.14 * Math.sin(t * 0.23 + 1);
   const moved = orbit.update();
+  BU.uCam.value.copy(camera.position);
+  BU.uPx.value = 2 / (camera.projectionMatrix.elements[5] * renderer.domElement.height);
   renderer.render(scene, camera);
   calm = moved || state.turn === 'on' || state.swing === 'on' ? 0 : calm + dt;
   busy = false;

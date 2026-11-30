@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T08:00:50Z
+updated_at: 2026-11-30T08:03:06Z
 parent: stimming-w7to
 ---
 
@@ -45,3 +45,6 @@ Tom, by way of the Tarp wrap session: "ok lets instance all buildings in three d
 - Open: nothing moves in the far city; vehicles are not on the roads; the frame cost is not measured on a slow machine.
 
 - Tom, 2026-11-30: "grid looks weird". He did not say what. My reading: black street bands as wide as buildings, and block sizes that jumped between districts (worse at his stored Distance of 3). Reworked: blocks double from 55 to 880 m, streets 9 to 30 m, tall buildings claim squares of blocks, streets carry sodium light. Not yet confirmed by Tom.
+
+- [x] Three LODs for every model (Tom, 2026-11-30: "lets get 3 building LODs for all of these"): `lodOf` in protos.js, a LOD row on the bench, a fixed LOD per building in the city (25 at LOD 0, 50 at LOD 1, 164 at LOD 2; 1.6 million triangles, was 2.4)
+- [ ] Tom's verdict on the LODs
