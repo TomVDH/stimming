@@ -14,6 +14,7 @@ import { lab as labOf } from './sim/tint.ts';
 import { Color, LinearSRGBColorSpace } from 'three/webgpu';
 import { createFx } from './scene/fx.ts';
 import { createSpatter } from './scene/spatter.ts';
+import { bakeEnv } from './scene/env.ts';
 import { soupR } from './scene/stage.ts';
 import { createView } from './view.ts';
 import { createPot } from './scene/pot.ts';
@@ -46,6 +47,8 @@ try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement);
   const pot = createPot();
   const room = createRoom(view.scene); view.scene.add(room, pot.group);
+  // PBR surfaces mirror today's room.
+  await bakeEnv(view.renderer, view.scene);
   const fire = createFire(view.renderer);
   pot.setFire(fire.solver.dye(), fire.light().r, H.heat);
   view.scene.add(fire.mesh);
@@ -236,7 +239,7 @@ try {
     acts.before(dt, world, bodies);
     bodies.step(dt, world);
     pours.step(dt, pourWorld());
-    views.update(bodies, world.rs);
+    { const mm = tint.mean(); views.update(bodies, world.rs, level, labLin([mm[0] / mm[3], mm[1] / mm[3], mm[2] / mm[3]])); }
     paddle.update(input!.spoon, world.rs, surfAt);
     sound?.sync();
     sound?.bedSound(dt);
