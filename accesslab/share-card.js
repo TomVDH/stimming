@@ -71,7 +71,8 @@ async function wordmark() {
     const src = new DOMParser().parseFromString(t, 'text/html').querySelector('#title > [aria-hidden]');
     const d = document.createElement('div');
     d.innerHTML = src?.outerHTML ?? 'Stimmings';
-    d.querySelectorAll('.l').forEach((l, i) => { /** @type {HTMLElement} */ (l).style.transform = `translateY(${REST[i][1]}px) rotate(${REST[i][0]}deg)`; });
+    // The table holds eight tilts; a longer name reuses them in turn.
+    d.querySelectorAll('.l').forEach((l, i) => { const [r, y] = REST[i % REST.length]; /** @type {HTMLElement} */ (l).style.transform = `translateY(${y}px) rotate(${r}deg)`; });
     return d.innerHTML;
   });
   return wmHTML;
