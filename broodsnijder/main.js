@@ -43,7 +43,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
+const S = { mode: 'rest', white: 0, hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
@@ -122,7 +122,8 @@ const BREADS = {
 // flyIn: the loaf flies to the cradle through the void. cards: the freeze-frame cards.
 // stare: the stare-down before the blades bite. move: how restless the camera is.
 const SPECIALS = {
-  anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1 },
+  // The full treatment (Tom, 2026-11-30): its own scene for the whole loop, and its own cutting, bag and clip stages.
+  anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1, scene: 'anime', cutting: 'manga', toBag: 'dash', inBag: 'finalBlow', wrap: 'impact' },
   // orbit: slow and grand. The loaf docks with the machine among the stars; the slices float.
   orbit: { weight: 1, finish: 'drift', orbitIn: true, move: 0.5 },
   // ring: a fight-night entrance. Spotlights, pyro, a dive from the top bar.
@@ -166,7 +167,9 @@ function drawSpecial() {
 // The cutting cuts. Low and Face open a cut; the others fill its three later parts.
 const LEVER_SHOTS = ['low', 'face', 'macro', 'push', 'side', 'blade', 'grip', 'crumbs', 'barcode', 'dutch', 'crane', 'nose', 'rail', 'wire', 'circle'];
 // Their names in the Dev rows and the reel.
-const LEVER_NAMES = { low: 'Low', face: 'Face', macro: 'Macro', push: 'Push', side: 'Side', blade: 'Blade line', grip: 'Grip', crumbs: 'Crumb rain', barcode: 'Barcode', dutch: 'Dutch', crane: 'Crane', nose: 'Nose ride', rail: 'Rail', wire: 'Wire macro', circle: 'Circle' };
+const LEVER_NAMES = { low: 'Low', face: 'Face', macro: 'Macro', push: 'Push', side: 'Side', blade: 'Blade line', grip: 'Grip', crumbs: 'Crumb rain', barcode: 'Barcode', dutch: 'Dutch', crane: 'Crane', nose: 'Nose ride', rail: 'Rail', wire: 'Wire macro', circle: 'Circle', manga: 'Manga panels (Anime)' };
+// The cuts a special owns. Dev and the reels list them; Auto draws them only for their special.
+const OWN_LEVER = ['manga'], OWN_TO_BAG = ['dash'], OWN_IN_BAG = ['finalBlow'];
 // Auto draws three of the later shots for each loaf, so no two cuts look the same.
 let leverSet = ['macro', 'push', 'side'];
 function drawLevers() {
@@ -180,7 +183,7 @@ const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail', 'ba
 const PUT_NAMES = { plain: 'Plain hop', toss: 'Toss', shove: 'Shove', hook: 'Hook', blink: 'Blink' };
 const PUT_WAYS = Object.keys(PUT_NAMES);
 // Their names in the Dev rows and the reel.
-const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin' };
+const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin', dash: 'Dash (Anime)', finalBlow: 'Final blow (Anime)' };
 const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop', 'lastLight', 'crumbsFirst', 'heelGoes', 'endSwell', 'xray', 'pullOut', 'sideTrack', 'creaseMacro', 'breath', 'backlit', 'mouthSpin'];
 const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
 // Names for the dev rows: each special, and every finish with the bread or special it belongs to.
@@ -198,6 +201,12 @@ const SHOTS = {
   macro: { from: [-0.16, TOP + 0.52, 0.56], to: [-0.1, TOP + 0.46, 0.48], at: [0.03, TOP + 0.2, 0], fov: 42, roll: -0.06, shake: 1 },
   push: { from: [0.06, TOP + 0.8, -0.82], to: [0.04, TOP + 0.68, -0.7], at: [0, TOP + 0.1, 0.05], fov: 52, roll: 0.1, shake: 0.6 },
   side: { from: [1.75, TOP + 0.06, 0.78], to: [1.6, TOP + 0.06, 0.7], at: [0, TOP + 0.13, 0.12], fov: 40, roll: 0, shake: 0.4 },
+  // dash: the anime before bag cut; side on, the loaf crosses in two frames.
+  dash: { calm: true, from: [-0.36, TOP + 0.2, 1.15], to: [-0.38, TOP + 0.19, 1.1], at: [-0.5, TOP + 0.12, 0.25], fov: 52, roll: -0.08, shake: 0 },
+  // finalBlow: the anime put in bag cut; low in front, looking up at the bag against a red sky.
+  finalBlow: { calm: true, from: [-0.6, TOP + 0.04, 1.75], to: [-0.62, TOP + 0.04, 1.66], at: [-0.95, TOP + 0.2, 0.25], fov: 40, roll: 0.06, shake: 0 },
+  // manga: the anime cutting cut. The frame is three panels; this shot only names it, PANELS holds the three views.
+  manga: { calm: true, from: [-0.16, TOP + 0.52, 0.56], to: [-0.1, TOP + 0.46, 0.48], at: [0.03, TOP + 0.2, 0], fov: 42, roll: 0, shake: 0 },
   // Ten more cutting cuts (Tom, 2026-11-30: "lets have 15 min for each").
   // blade: at wire height on the far side; the slices come through the wires at the lens.
   blade: { from: [0.04, TOP + 0.2, 1.05], to: [0.03, TOP + 0.19, 0.95], at: [0, TOP + 0.13, -0.1], fov: 50, roll: 0, shake: 0.8 },
@@ -385,10 +394,10 @@ const ui = initPage({ id: ID, silent: true, bar: {
   dev: [
     { id: 'd-spawn', label: 'Spawn cut', type: 'choice', display: 'stepper', value: '', group: 'Cuts', hint: 'How the loaf comes to its mark on the board', options: [{ value: '', label: 'Auto' }, ...ARRIVALS.map(([name], i) => ({ value: String(i), label: `${i + 1} · ${name}` }))], onPick: v => { DEV.spawn = v; } },
     { id: 'd-put', label: 'Put on bread cut', type: 'choice', display: 'stepper', value: '', hint: 'How the loaf gets from the board to the cradle', options: [{ value: '', label: 'Auto' }, ...PUT_WAYS.map(v => ({ value: v, label: PUT_NAMES[v] })), ...Object.keys(SPECIALS).map(id => ({ value: id, label: SPECIAL_NAME[id] || id }))], onPick: v => { DEV.putOn = v; } },
-    { id: 'd-lever', label: 'Cutting cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot while the lever moves', options: [{ value: '', label: 'Auto' }, ...LEVER_SHOTS.map(v => ({ value: v, label: LEVER_NAMES[v] }))], onPick: v => { DEV.lever = v; } },
+    { id: 'd-lever', label: 'Cutting cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot while the lever moves', options: [{ value: '', label: 'Auto' }, ...[...LEVER_SHOTS, ...OWN_LEVER].map(v => ({ value: v, label: LEVER_NAMES[v] }))], onPick: v => { DEV.lever = v; } },
     { id: 'd-after', label: 'After cut cut', type: 'choice', display: 'stepper', value: '', hint: 'What the slices do once they are through the blades', options: [{ value: '', label: 'Auto' }, ...FINISH_LIST.map(([value, label]) => ({ value, label }))], onPick: v => { DEV.after = v; } },
-    { id: 'd-tobag', label: 'Before bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf slides to the bag', options: [{ value: '', label: 'Auto' }, ...TO_BAG.map(v => ({ value: v, label: BAG_NAMES[v] || v }))], onPick: v => { bagCut.forceTo = v; } },
-    { id: 'd-inbag', label: 'Put in bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf fills the bag', options: [{ value: '', label: 'Auto' }, ...IN_BAG.map(v => ({ value: v, label: BAG_NAMES[v] || v }))], onPick: v => { bagCut.forceIn = v; } },
+    { id: 'd-tobag', label: 'Before bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf slides to the bag', options: [{ value: '', label: 'Auto' }, ...[...TO_BAG, ...OWN_TO_BAG].map(v => ({ value: v, label: BAG_NAMES[v] || v }))], onPick: v => { bagCut.forceTo = v; } },
+    { id: 'd-inbag', label: 'Put in bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf fills the bag', options: [{ value: '', label: 'Auto' }, ...[...IN_BAG, ...OWN_IN_BAG].map(v => ({ value: v, label: BAG_NAMES[v] || v }))], onPick: v => { bagCut.forceIn = v; } },
     { id: 'd-play', label: 'Play the loop', type: 'button', text: 'Play', hint: 'A new loaf, then every stage by itself, with the picks above', onClick: () => devPlay() },
     { id: 'd-reel', label: 'Reel of', type: 'choice', display: 'stepper', value: 'after', hint: 'Every cut of one type, one after the other', options: [['spawn', 'Spawn cuts'], ['put', 'Put on bread cuts'], ['lever', 'Cutting cuts'], ['after', 'After cut cuts'], ['tobag', 'Before bag cuts'], ['inbag', 'Put in bag cuts']].map(([value, label]) => ({ value, label })), onPick: v => { DEV.reel = v; } },
     { id: 'd-reel-go', label: 'Play the reel', type: 'button', text: 'Play all', hint: 'Plays each cut of the type above in turn; Reset stops it', onClick: () => devReel() },
@@ -477,7 +486,8 @@ function build() {
   counter.receiveShadow = true;
   // The counter lies under the board; the board's top is y = 0, where every prop stands.
   counter.position.y = -BOARD.thick;
-  scene.add(counter, makeBoard());
+  boardMesh = makeBoard();
+  scene.add(counter, boardMesh);
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
@@ -644,7 +654,7 @@ function shapeBag() { bagKit.shape(S.pinch, S.lead, LOAF_LEN); }
 /* ---------- cards ---------- */
 // The two cards, in Japanese with the English under it (Tom, 2026-11-29).
 // パン設置: bread placed. パン切断: bread sliced.
-const CARD_PLACED = ['パン設置', 'Bread placed'], CARD_SLICED = ['パン切断', 'Bread sliced'];
+const CARD_PLACED = ['パン設置', 'Bread placed'], CARD_SLICED = ['パン切断', 'Bread sliced'], CARD_BAGGED = ['パン袋詰め', 'Bread bagged'];
 // The western card is a wanted poster.
 const CARD_WANTED = ['Wanted', 'Sliced or whole · Reward 15 slices'];
 // The 8-bit card is a score screen.
@@ -1208,8 +1218,40 @@ function starTexture() {
 // keepMachine: the machine stays, alone among the stars.
 function setVoid(on, keepMachine = false) {
   if (!machine) return;
+  voidOn = on;
   for (const o of [counter, bag, crumbs.im, sparks.im, tray.spill]) o.visible = !on;
   machine.group.visible = !on || keepMachine;
+}
+
+/* ---------- the anime scene ---------- */
+// The board, the void state, and the anime scene's stage colours: flat colour with speed lines behind every shot.
+let boardMesh = null, voidOn = false;
+const animeOn = () => trait('scene') === 'anime' && cuts && !frozen;
+// One colour per stage of the loop, and the angle of its speed lines.
+// The manga panels: the knob, the wires, the loaf's face, side by side.
+const PANELS = ['grip', 'wire', 'blade'];
+const panelCams = PANELS.map(() => new THREE.PerspectiveCamera());
+// Points each panel camera as its own shot would, then puts the main camera back.
+function aimPanels() {
+  const keep = cam.shot;
+  PANELS.forEach((name, i) => { cam.shot = name; setCam(); panelCams[i].copy(camera, false); });
+  cam.shot = keep; setCam();
+}
+// Draws the frame for the film: three panels for the manga cut, else the one camera.
+function filmAdd() {
+  if (cam.shot !== 'manga') { film.add(scene, camera); return; }
+  aimPanels();
+  const [c] = animeGround(), bg = backdrop.visible;
+  backdrop.visible = false;
+  scene.background = new THREE.Color().setRGB(...linFit(...c));
+  film.addPanels(scene, panelCams);
+  scene.background = null; backdrop.visible = bg;
+}
+function animeGround() {
+  if (S.mode === 'loaded') return [[0.6, 0.24, 25], 0.35];
+  if (S.mode === 'cut' || S.mode === 'fanned') return [[0.56, 0.17, 195], 1.2];
+  if (S.mode === 'bagging') return S.take === 'finalBlow' ? [[0.45, 0.2, 27], 0] : [[0.84, 0.18, 95], 1.57];
+  return [[0.56, 0.21, 262], 0.5];
 }
 
 /* ---------- camera ---------- */
@@ -1277,14 +1319,16 @@ function setCam() {
     camera.fov = 2 * Math.atan(Math.tan(lens * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
   }
   // The backdrop fills the frame behind the loaf in a fly take.
-  backdrop.visible = !!sh && !!sh.ground;
+  // In the anime scene it is behind every shot, the wide one too, in the stage's colour.
+  const ag = !(sh && sh.ground) && animeOn() ? animeGround() : null;
+  backdrop.visible = (!!sh && !!sh.ground) || !!ag;
   if (backdrop.visible) {
     const hh = 2 * 9 * Math.tan(camera.fov * Math.PI / 360) * 1.8;
     backdrop.scale.set(hh * Math.max(1, camera.aspect), hh * Math.max(1, camera.aspect), 1);
-    backdrop.rotation.z = sh.streak;
-    backdrop.material.color.setRGB(...linFit(...sh.ground));
+    backdrop.rotation.z = ag ? ag[1] : sh.streak;
+    backdrop.material.color.setRGB(...linFit(...(ag ? ag[0] : sh.ground)));
     // Stars for the orbit takes; streaks for the rest.
-    backdrop.material.map = sh.stars ? starMap : streakMap;
+    backdrop.material.map = sh && sh.stars ? starMap : streakMap;
   }
   // A jam or a slab landing jolts the whole frame.
   if (S.jolt > 0) {
@@ -1305,7 +1349,7 @@ function wantShot() {
   if (!cuts || frozen) return 'wide';
   if (S.take) return S.take;
   if (S.fx) return S.fx;
-  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return DEV.lever ? DEV.lever : S.p < BREAD.cutsAt[0] ? (trait('stare') && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? leverSet[0] : S.p < BREAD.cutsAt[2] ? leverSet[1] : leverSet[2];
+  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return DEV.lever ? DEV.lever : trait('cutting') === 'manga' && cuts && S.p >= BREAD.cutsAt[0] ? 'manga' : S.p < BREAD.cutsAt[0] ? (trait('stare') && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? leverSet[0] : S.p < BREAD.cutsAt[2] ? leverSet[1] : leverSet[2];
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
@@ -1772,6 +1816,8 @@ function place() {
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
   poseFlock();
+  // The anime scene has no room: no board and no counter, only the machine on flat colour.
+  if (boardMesh) { const room = !voidOn && !animeOn(); counter.visible = room; boardMesh.visible = room; }
   // The hook hangs over the loaf on its chain while the loaf comes down.
   hookSet.visible = S.hookOn > 0;
   if (hookSet.visible) hookSet.position.set(loaf.group.position.x, loaf.group.position.y + LOAF_H + 0.035 + S.hookOn * 0, loaf.group.position.z);
@@ -1874,6 +1920,9 @@ function step(dt) {
   // A heavy loaf shakes the frame as it lands in the cradle.
   if (BREAD.heavy && S.mode === 'loaded' && step.modeWas !== 'loaded') S.jolt = Math.max(S.jolt, 0.9);
   step.modeWas = S.mode;
+  // The manga cut flashes white each time the wires bite a third deeper.
+  if (cam.shot === 'manga') { const b = Math.floor(S.p * 4); if (b > (step.bite ?? 9) && b < 4) S.white = 1; step.bite = b; } else step.bite = 9;
+  if (S.white > 0) { S.white *= Math.exp(-dt * 10); if (S.white < 0.02) S.white = 0; lively = true; }
   // A wobble dies away in about two seconds.
   if (S.wob > 0) { S.wob *= Math.exp(-dt * 1.6); if (S.wob < 0.02) S.wob = 0; lively = true; }
   if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
@@ -1928,13 +1977,23 @@ async function fanOut() {
 // Speed lines hold for a few frames, as drawn animation does.
 let fxDirty = false;
 function drawFx(now) {
-  const on = S.lines > 0.01 || S.dark > 0.01 || S.slash > 0 || S.tw > 0 || S.flashes > 0;
+  const manga = cam.shot === 'manga';
+  const on = manga || S.white > 0.01 || S.lines > 0.01 || S.dark > 0.01 || S.slash > 0 || S.tw > 0 || S.flashes > 0;
   if (!on && !fxDirty) return;
   const w = fxCanvas.width, h = fxCanvas.height, g = fxCtx;
   g.clearRect(0, 0, w, h);
   fxDirty = on;
   if (!on) return;
   if (S.dark > 0.01) { g.fillStyle = `rgba(6, 4, 2, ${0.62 * S.dark})`; g.fillRect(0, 0, w, h); }
+  // The manga gutters: two thick black bands, slanted, over the panel joins.
+  if (manga) {
+    g.fillStyle = '#060504';
+    for (const [u, lean] of [[1 / 3, 0.035], [2 / 3, -0.035]]) {
+      const x = u * w, gw = w * 0.018, d = lean * w;
+      g.beginPath(); g.moveTo(x - gw + d, 0); g.lineTo(x + gw + d, 0); g.lineTo(x + gw - d, h); g.lineTo(x - gw - d, h); g.closePath(); g.fill();
+    }
+  }
+  if (S.white > 0.01) { g.fillStyle = `rgba(255, 255, 255, ${0.85 * S.white})`; g.fillRect(0, 0, w, h); }
   if (S.lines > 0.01) {
     // One seed per 90 ms: the lines jump, then hold.
     let seed = 1 + Math.floor(now / 90) * 7919 % 2147483646;
@@ -2000,7 +2059,7 @@ function drawFx(now) {
 
 const PAIRS = Math.ceil(SLICES / 2), MIDF = Math.floor(SLICES / 2);
 function drawCut(list, last, force) {
-  if (list.includes(force)) return force;
+  if (force && (list.includes(force) || OWN_TO_BAG.includes(force) || OWN_IN_BAG.includes(force))) return force;
   let v = last;
   while (v === last) v = list[Math.floor(Math.random() * list.length)];
   return v;
@@ -2028,8 +2087,17 @@ async function bagIt() {
     if (ep !== epoch) return;
   } else {
     // The transport is a cut (Tom, 2026-11-30). First the camera runs beside the loaf along the chute.
-    S.take = bagCut.to = drawCut(TO_BAG, bagCut.to, bagCut.forceTo);
-    if (S.take === 'held') {
+    // A special with the full treatment brings its own before bag cut, unless Dev names one.
+    S.take = bagCut.to = !bagCut.forceTo && trait('toBag') ? trait('toBag') : drawCut(TO_BAG, bagCut.to, bagCut.forceTo);
+    if (S.take === 'dash') {
+      // The dash: two frames and it is there; the shutter smears it, speed lines burst.
+      S.lines = 1;
+      await tween(0.09, k => slideTo(0.62 * k), v => v);
+      if (ep !== epoch) return;
+      S.jolt = 0.6;
+      await tween(0.7, k => { S.lines = 1 - k; });
+      S.lines = 0;
+    } else if (S.take === 'held') {
       // The held frame: halfway down the slide stops; the picture and its grain hold, a little bleached.
       await tween(0.75, k => slideTo(0.31 * k), v => v * (2 - v));
       if (ep !== epoch) return;
@@ -2041,7 +2109,9 @@ async function bagIt() {
     } else await tween(1.5, k => slideTo(0.62 * k), io);
     if (ep !== epoch) return;
     // Then the loaf fills the bag. From inside, it comes at the lens and shuts out the light.
-    const into = S.take = bagCut.into = drawCut(IN_BAG, bagCut.into, bagCut.forceIn);
+    const into = S.take = bagCut.into = !bagCut.forceIn && trait('inBag') ? trait('inBag') : drawCut(IN_BAG, bagCut.into, bagCut.forceIn);
+    // The final blow: the bag goes black against the red sky.
+    if (into === 'finalBlow') bagKit.ink(1);
     // Some in-bag cuts bring their own effect: crumbs ahead, a dimming, see-through paper, a glow.
     if (into === 'crumbsFirst') puffAt(-1.08, TOP + 0.2, BAG_Z, 40, 0.5, null, 0.1, 1.4);
     if (into === 'backlit') bagKit.glow(1);
@@ -2056,6 +2126,13 @@ async function bagIt() {
     await tween(0.35, k => { if (into === 'breath') { const b = Math.sin(k * Math.PI); bag.scale.set(1, 1 + 0.09 * b, 1 + 0.12 * b); } });
     bag.scale.set(1, 1, 1); S.dark = 0; bagKit.glow(0);
     if (ep !== epoch) return;
+    // The anime bag gets its card: BREAD BAGGED, in the same stencil.
+    if (into === 'finalBlow') {
+      // A light grade keeps the red sky red behind the black bag.
+      const ok = await freezeCard(CARD_BAGGED, 1.5, ep, '', 0.3);
+      bagKit.ink(0);
+      if (!ok) return;
+    }
     // The last of the slide happens out of sight, under the cut.
     slideTo(1);
     // The wrap is a cut: close on the mouth as the paper folds shut, slowly.
@@ -2071,6 +2148,13 @@ async function bagIt() {
     await tween(0.2, k => { S.clip = Math.max(0.002, k * k); }, v => v);
     if (ep !== epoch) return;
     S.clip = 1; S.jolt = 0.4;
+    if (trait('wrap') === 'impact') {
+      // The impact frame: two pictures in hard black and white, and a white flash.
+      S.mono = 1; S.white = 0.9; S.jolt = 1;
+      await tween(0.09, () => {});
+      S.mono = 0;
+      if (ep !== epoch) return;
+    }
     markTwinkle(V.set(BAG_X + 0.485, TOP + 0.09, BAG_Z));
     await tween(0.45, k => { S.tw = k; }, v => v);
     if (ep !== epoch) return;
@@ -2645,10 +2729,10 @@ async function devPlay() { devTag(''); await devLoop('bagged', ++DEV.run); }
 const REELS = {
   spawn: { name: 'Spawn cut', stop: 'rest', list: () => ARRIVALS.map(([n], i) => [String(i), n]), set: v => { DEV.spawn = v; } },
   put: { name: 'Put on bread cut', stop: 'loaded', list: () => [...PUT_WAYS.map(v => [v, PUT_NAMES[v]]), ...Object.keys(SPECIALS).map(id => [id, SPECIAL_NAME[id] || id])], set: v => { DEV.putOn = v; } },
-  lever: { name: 'Cutting cut', stop: 'cut', list: () => LEVER_SHOTS.map(v => [v, LEVER_NAMES[v]]), set: v => { DEV.lever = v; } },
+  lever: { name: 'Cutting cut', stop: 'cut', list: () => [...LEVER_SHOTS, ...OWN_LEVER].map(v => [v, LEVER_NAMES[v]]), set: v => { DEV.lever = v; } },
   after: { name: 'After cut cut', stop: 'fanned', list: () => FINISH_LIST, set: v => { DEV.after = v; } },
-  tobag: { name: 'Before bag cut', stop: 'bagged', list: () => TO_BAG.map(v => [v, BAG_NAMES[v] || v]), set: v => { bagCut.forceTo = v; } },
-  inbag: { name: 'Put in bag cut', stop: 'bagged', list: () => IN_BAG.map(v => [v, BAG_NAMES[v] || v]), set: v => { bagCut.forceIn = v; } },
+  tobag: { name: 'Before bag cut', stop: 'bagged', list: () => [...TO_BAG, ...OWN_TO_BAG].map(v => [v, BAG_NAMES[v] || v]), set: v => { bagCut.forceTo = v; } },
+  inbag: { name: 'Put in bag cut', stop: 'bagged', list: () => [...IN_BAG, ...OWN_IN_BAG].map(v => [v, BAG_NAMES[v] || v]), set: v => { bagCut.forceIn = v; } },
 };
 async function devReel() {
   const R = REELS[DEV.reel], run = ++DEV.run, list = R.list();
@@ -2691,10 +2775,10 @@ function reset() {
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
+  Object.assign(S, { mode: 'rest', white: 0, hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   clearWorks();
-  bagKit.see(0); bagKit.glow(0); bag.scale.set(1, 1, 1);
+  bagKit.see(0); bagKit.glow(0); bagKit.ink(0); bag.scale.set(1, 1, 1);
   hideCard();
   setVoid(false);
   // The wide shot comes back at once, not on the next frame.
@@ -2868,13 +2952,13 @@ function frame(now) {
       place();
       if (subs === 1) break;
       filmClock += dt / subs;
-      if (cam.shot !== 'wide' && filmClock >= span * 0.5) film.add(scene, camera);
+      if (cam.shot !== 'wide' && filmClock >= span * 0.5) filmAdd();
     }
     if (cam.shot === 'wide') { render(); drawFx(now); }
     else {
       if (subs === 1) filmClock += dt;
       // The last picture of a run shows at once.
-      if (filmClock >= span || !again) { filmClock %= span; if (subs === 1) film.reset(); if (subs === 1 || !film.count()) film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
+      if (filmClock >= span || !again) { filmClock %= span; if (subs === 1) film.reset(); if (subs === 1 || !film.count()) filmAdd(); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -2902,7 +2986,7 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
+  if (cam.shot === 'wide') render(); else { film.reset(); filmAdd(); film.grade(S.mono); if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), dev: DEV, devPlay: () => devPlay(), devReel: () => devReel(), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };

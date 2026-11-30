@@ -29,7 +29,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 2928 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 3012 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
@@ -371,6 +371,8 @@ Tom, 2026-11-30: "saucer, anime and orbit get the full treatment". A plan only; 
 How it works in the code: a special gets its own entry per stage (`cutting`, `toBag`, `inBag`, `wrap`, and a `scene`), and those take the place of the shared cuts for its loaf. The scene holds for the whole loop, from the way in to the bag leaving. One special per commit; within a special, one stage per commit if Tom wants to judge each.
 
 #### Anime: speed lines, flat colour, freeze cards
+
+Built 2026-11-30 (Tom: "Anime"); Tom judges it. As planned. In `SPECIALS.anime`: `scene`, `cutting`, `toBag`, `inBag`, `wrap`. The scene lives in `animeOn()` and `animeGround()`; the panels in `aimPanels()`, `filmAdd()` and `film.addPanels()`; the bag silhouette in `bagKit.ink(k)`. The special's own cuts (`OWN_LEVER`, `OWN_TO_BAG`, `OWN_IN_BAG`) show in Dev and the reels but not in Auto for other loaves. The scene starts at the lay-in: the loaf at rest still sits on the board.
 
 | Stage | Today | Full treatment |
 |---|---|---|

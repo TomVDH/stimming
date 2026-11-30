@@ -206,6 +206,8 @@ Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with 
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
 - A special overrides the bread's `finish`, `flyIn`, `stare`, `cards` and `move` for that one loaf. The bread keeps its own nature: the rye still jams, the lava loaf still burns.
 
+Anime has the full treatment (Tom, 2026-11-30: "Anime"): once its loaf is laid in, the room goes; flat colour backdrops with speed lines stand behind every shot, a new colour per stage (blue, red for the cut, teal after it, yellow to the bag, red sky in the bag), and the board and counter are hidden. Its stages: the fly-in, then **Manga panels** (the frame splits into three slanted panels: the knob, the wires, the loaf; a white flash at each third of the bite), then Slash, then **Dash** (two frames to the bag, smeared, speed lines), then **Final blow** (the bag black against the red sky, a third card パン袋詰め · Bread bagged), then the clip with an **Impact frame** (two pictures in hard black and white, a white flash). Its own cuts are in the Dev rows and reels, marked "(Anime)"; Auto plays them only for the anime loaf. Built; Tom judges it.
+
 Direction for later (Tom, 2026-11-30): a special and all its sub-cuts follow one theme, and need not show the board or the machine; the slicer only sometimes. See `docs/plans/broodsnijder.md`, WP10.
 
 ### The ten specials
@@ -519,7 +521,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 2928 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 3012 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |

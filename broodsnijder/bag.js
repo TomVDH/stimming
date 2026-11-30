@@ -183,5 +183,8 @@ export function makeBag(col) {
   // Both faces glow, so the light shows from either side of the paper.
   for (const mat of [paper, inside]) { mat.emissive = col(0.85, 0.14, 68); mat.emissiveIntensity = 0; }
   function glow(k) { paper.emissiveIntensity = inside.emissiveIntensity = 0.75 * k; }
-  return { group, clip, shape, see, glow };
+  // ink(k): the paper goes black, 0 kraft to 1 a silhouette.
+  const base = [paper.color.clone(), inside.color.clone()], black = new THREE.Color(0.012, 0.01, 0.01);
+  function ink(k) { paper.color.copy(base[0]).lerp(black, k); inside.color.copy(base[1]).lerp(black, k); paper.roughness = k ? 1 : 0.95; }
+  return { group, clip, shape, see, glow, ink };
 }

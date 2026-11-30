@@ -100,7 +100,7 @@ const GRAIN = 0.0162;
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, count: () => number, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void, sepia: (v: number) => void, pixel: (size: number) => void, tint: (r: number, g: number, b: number, k: number) => void }}
+ * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, addPanels: (scene: THREE.Scene, cams: THREE.PerspectiveCamera[]) => void, count: () => number, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void, sepia: (v: number) => void, pixel: (size: number) => void, tint: (r: number, g: number, b: number, k: number) => void }}
  */
 export function makeFilm(renderer) {
   const opts = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -150,6 +150,35 @@ export function makeFilm(renderer) {
       }
       renderer.setRenderTarget(shot);
       renderer.render(scene, camera);
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      pass(addMat, sum);
+      renderer.autoClear = auto;
+      renderer.setRenderTarget(null);
+      n++;
+    },
+    // Draws the scene once per camera, side by side in equal columns, and adds it to the sum: the manga panels.
+    addPanels(scene, cams) {
+      if (fresh) {
+        renderer.setRenderTarget(sum);
+        renderer.setClearColor(0x000000, 1);
+        renderer.clear();
+        n = 0; fresh = false;
+      }
+      const w = shot.width, h = shot.height, k = cams.length;
+      shot.scissorTest = true;
+      cams.forEach((c, i) => {
+        const x0 = Math.round((i * w) / k), x1 = Math.round(((i + 1) * w) / k);
+        shot.viewport.set(x0, 0, x1 - x0, h);
+        shot.scissor.set(x0, 0, x1 - x0, h);
+        c.aspect = (x1 - x0) / h;
+        c.updateProjectionMatrix();
+        renderer.setRenderTarget(shot);
+        renderer.render(scene, c);
+      });
+      shot.viewport.set(0, 0, w, h);
+      shot.scissor.set(0, 0, w, h);
+      shot.scissorTest = false;
       const auto = renderer.autoClear;
       renderer.autoClear = false;
       pass(addMat, sum);
