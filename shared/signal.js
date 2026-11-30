@@ -546,8 +546,7 @@ export function mountSignal(id, spec, ui, core) {
 
     // The way back: a notch cut into the stage's top edge (Tom, 2026-11-29).
     // It holds the shell's own wordmark, so the letters, hues and wave stay true.
-    // The annex copies the wordmark from .s2-back .mark (shared/annex.js).
-    const notch = h('a', 'sg-notch s2-back');
+    const notch = h('a', 'sg-notch');
     notch.setAttribute('href', core.home);
     notch.setAttribute('aria-label', `${toy.name}. Back to Stimmings`);
     notch.append(h('span', 'mark', markLetters()));
