@@ -63,6 +63,8 @@ export interface RidePack {
   sectors: [number | null, number, 'white' | 'warm' | 'sodium', number][];
   // The motorway's lit stretch in route metres.
   motorway: [number, number];
+  // More lit stretches, where only the mapped motorway's own lamps burn.
+  motorwayLit?: [number, number][];
   // A car ferry across the lake, past a station; null for none.
   ferry: { station: string; offset: number } | null;
   // A few lights across the water, at a station or a fixed metre; null for none.

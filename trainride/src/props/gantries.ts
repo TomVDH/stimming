@@ -2,20 +2,18 @@
 import './walls.ts';
 import * as THREE from 'three';
 import { ROUTE } from '../route/load.ts';
-import { TILE, f8 } from '../world/base.ts';
+import { TILE, f8, liveryAt } from '../world/base.ts';
 import { HIDE, joinParts, placer, propMesh } from './kit.ts';
 
 // Sign gantries over the roads (gantries.json): two lattice posts, a truss, two blue signs.
 // An item is the centre x, z, the span's heading, and the span packed over the heading: heading + 20 * metres.
 if (ROUTE.gantries.length) {
-  // Style by where the gantry stands (ride.json liveries): 1 Dutch; else the square lattice.
-  const LIV = (ROUTE.ride.liveries ?? []).map(([at, n]): [number, number] => [at, n === 'ns' ? 1 : 0]);
-  const styleAt = (x: number) => { let v = 0; for (const [at, k] of LIV) if (x >= at) v = k; return v; };
+  // Style by where the gantry stands (ride.json liveries): Dutch where the NS runs; else the square lattice.
   // The packed size: heading + 20 * span metres + 2000 * style.
   // Style 1 carries matrix signs; style 2, every third Dutch gantry, carries blue signs.
   const G = ROUTE.gantries, it = new Float32Array(G.length);
   for (let i = 0; i < G.length; i += 4) {
-    const st = styleAt(G[i]) && ((i / 4) % 3 === 0 ? 2 : 1);
+    const st = liveryAt(G[i]) !== 'ns' ? 0 : (i / 4) % 3 === 0 ? 2 : 1;
     it.set([G[i], G[i + 1], G[i + 2], G[i + 2] + 20 * Math.round(G[i + 3]) + 2000 * st], i);
   }
   const gantries = placer(it, /* glsl */`

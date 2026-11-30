@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T05:51:51Z
+updated_at: 2026-11-30T05:56:28Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -101,3 +101,5 @@ Tom, 2026-11-29: "look up style of road signage in NL", "teh side profile is kin
 Tom, 2026-11-29: "can we get NS and NMBS logo on the window depending on which direction we're taking -- variable can be NS or NMBS train". The pane's etched railway mark (low right corner, where Zürich shows the SBB mark) follows ride.json `train`: `ns` the NS double arrow, `nmbs` the B in an oval with NMBS SNCB; `?train=` overrides. This ride is `ns`. A ride without the key keeps the Swiss mark, drawn as before.
 
 Tom, 2026-11-29, on the Dutch gantries and the NS mark: "Keep both".
+
+Tom, 2026-11-29: "Motorway lights". Dutch motorway lamps where the NS runs: a pale tapered 12 m mast, an arm that rises 13 degrees, a flat head on the arm's line, cool white LEDs. ride.json `motorwayLit` lights the A4 beside the line (12.5 to 25 km) and the A16 from Breda to the border (97.5 to 105 km); only the mapped motorway's own lamps burn there, no far string. Belgium keeps its sodium lamps. `liveryAt` in world/base.ts now serves the gantries and the lamps.

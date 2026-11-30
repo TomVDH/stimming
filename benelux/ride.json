@@ -51,6 +51,16 @@
     105000,
     140000
   ],
+  "motorwayLit": [
+    [
+      12500,
+      25000
+    ],
+    [
+      97500,
+      105000
+    ]
+  ],
   "ferry": null,
   "farLights": null,
   "sound": "../trainride/sound/",

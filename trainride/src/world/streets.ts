@@ -2,7 +2,7 @@
 import '../life/life.ts';
 import * as THREE from 'three';
 import { ROUTE } from '../route/load.ts';
-import { NOISE, TILE, f8, out, sstep, townAt } from './base.ts';
+import { NOISE, TILE, f8, liveryAt, out, sstep, townAt } from './base.ts';
 import { LAND, OUTU } from './land.ts';
 import { HAZE } from '../sky/haze.ts';
 import { BEAMU, MOTORWAY, NB, ROADS } from './roads.ts';
@@ -24,20 +24,22 @@ if (ROUTE.rd) {
     return true;
   };
   // Kind 0 is warm white, 1 sodium, 2 cool white: the far lights' three colours.
+  // Kind 3 is a Dutch motorway lamp: a tall mast, a rising arm, a flat head, cool white LEDs.
   const add = (x: number, t: number, yaw: number, kind: number) => {
     const key = Math.floor(x / G) * 4096 + Math.floor(t / G);
     if (!grid.has(key)) grid.set(key, []);
     grid.get(key)!.push([x, t]);
     L.push(x, -t, yaw, kind + 0.05 + 0.9 * rr());
   };
-  // The motorway's lit stretch (ride.json): sodium lamps every 36 m, right of each carriageway. Elsewhere it is dark.
-  const mw = new Set<number>();
+  // The motorway's lit stretches (ride.json): lamps every 36 m, right of each carriageway. Elsewhere it is dark.
+  // Sodium lamps, or the Dutch kind where the NS runs.
+  const mw = new Set<number>(), LIT = [ROUTE.ride.motorway, ...ROUTE.ride.motorwayLit ?? []];
   for (const run of MOTORWAY) run.pts.forEach(([x, z], i) => {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) mw.add((Math.floor(x / 40) + a) * 4096 + Math.floor(-z / 40) + b);
-    if (i % 3 !== 1 || i + 1 >= run.pts.length || x < ROUTE.ride.motorway[0] || x > ROUTE.ride.motorway[1] || -z < 14) return;
+    if (i % 3 !== 1 || i + 1 >= run.pts.length || !LIT.some(([a, b]) => x >= a && x <= b) || -z < 14) return;
     const [nx, nz] = run.pts[i + 1], l = Math.hypot(nx - x, nz - z) || 1, rx = -(nz - z) / l, rz = (nx - x) / l;
     // The arm points back at the carriageway.
-    add(x + rx * 7, -(z + rz * 7), Math.atan2(rz, -rx), 1);
+    add(x + rx * 7, -(z + rz * 7), Math.atan2(rz, -rx), liveryAt(x) === 'ns' ? 3 : 1);
   });
   // Every other road: a lamp 1 m outside the kerb, none within 34 m of the last.
   for (let c = 0; c < rw; c++) for (let r = 1; r < rh - 1; r++) {
@@ -65,6 +67,7 @@ if (ROUTE.rd) {
     return vec4(x, land(xz), a.y, 1.0 + floor(a.w) * 8.0 + a.z + 3.14159265);
   }`, 30);
   // The head's place: the mast is 6 to 8 m tall and the arm reaches 1.6 m toward the road.
+  // A Dutch mast is 10 to 14 m tall; its head sits 2.3 m out.
   const LAMP = /* glsl */`
   flat varying float vKind;
   vec3 lampHead(vec4 q, out vec2 arm, out float hs) {
@@ -72,13 +75,21 @@ if (ROUTE.rd) {
     vKind = kind;
     arm = vec2(cos(yaw), -sin(yaw));
     hs = 0.86 + 0.28 * hash1(floor(q.xz));
-    return q.xyz + vec3(arm.x * 1.6, 6.9 * hs, arm.y * 1.6);
+    vec2 o = kind > 2.5 ? vec2(2.3, 12.2) : vec2(1.6, 6.9);
+    return q.xyz + vec3(arm.x * o.x, o.y * hs, arm.y * o.x);
   }`;
   const LAMPC = /* glsl */`
   flat varying float vKind;
   vec3 lampCol() { return vKind < 0.5 ? vec3(1.0, 0.75, 0.45) : vKind < 1.5 ? vec3(1.0, 0.55, 0.2) : vec3(0.85, 0.92, 1.0); }`;
   const box = (w: number, h: number, d: number, x: number, y: number) =>new THREE.BoxGeometry(w, h, d).translate(x, y, 0);
-  propMesh(joinParts([[box(0.14, 7, 0.14, 0, 3.5), 0], [box(1.7, 0.08, 0.08, 0.8, 7), 0], [box(0.7, 0.1, 0.26, 1.6, 6.95), 1]]), lamps, /* glsl */`
+  // The Dutch kind: 2 a tapered mast and an arm that rises 13 degrees; 3 a flat head on the arm's line.
+  const rise = Math.atan2(0.45, 2.0);
+  const dutch: Part[] = [
+    [new THREE.CylinderGeometry(0.07, 0.12, 12.1, 8).translate(0, 6.05, 0), 2],
+    [new THREE.CylinderGeometry(0.045, 0.045, Math.hypot(2.0, 0.45), 6).rotateZ(rise - Math.PI / 2).translate(1.0, 12.0, 0), 2],
+    [new THREE.BoxGeometry(0.85, 0.1, 0.32).rotateZ(rise).translate(2.0 + 0.38 * Math.cos(rise), 12.22 + 0.38 * Math.sin(rise), 0), 3],
+  ];
+  propMesh(joinParts([[box(0.14, 7, 0.14, 0, 3.5), 0], [box(1.7, 0.08, 0.08, 0.8, 7), 0], [box(0.7, 0.1, 0.26, 1.6, 6.95), 1], ...dutch]), lamps, /* glsl */`
   ${LAMP}
   void main() {
     vec4 q = inst();
@@ -86,6 +97,8 @@ if (ROUTE.rd) {
     if (q.w <= 0.0 || length(q.xyz - cameraPosition) > 450.0) { ${HIDE} }
     vec2 arm; float hs;
     lampHead(q, arm, hs);
+    // Each kind keeps its own parts.
+    if ((vKind > 2.5) != (part > 1.5)) { ${HIDE} }
     vec3 l = position * vec3(1.0, hs, 1.0);
     vP = q.xyz + vec3(arm.x * l.x - arm.y * l.z, l.y, arm.y * l.x + arm.x * l.z);
     vN = vec3(arm.x * normal.x - arm.y * normal.z, normal.y, arm.y * normal.x + arm.x * normal.z);
@@ -95,9 +108,10 @@ if (ROUTE.rd) {
   ${LAMPC}
   void main() {
     vec3 N = normalize(vN);
-    vec3 c = propLit(vP, N, vec3(0.3, 0.32, 0.33), 1.0, 0.0);
+    // A Dutch mast is pale galvanised steel.
+    vec3 c = propLit(vP, N, vPart > 1.5 && vPart < 2.5 ? vec3(0.56, 0.57, 0.58) : vec3(0.3, 0.32, 0.33), 1.0, 0.0);
     // The lens under the head burns at night.
-    if (vPart > 0.5 && N.y < -0.5) c += lampCol() * 3.0 * (1.0 - uDay);
+    if (mod(vPart, 2.0) > 0.5 && N.y < -0.5) c += lampCol() * 3.0 * (1.0 - uDay);
     gl_FragColor = vec4(mix(c, hazeCol(normalize(vP - cameraPosition), vP), hazeAmt(vP)), 1.0);
   }`);
   // Part 0 is the glow at the head; part 1 is the pool on the ground.

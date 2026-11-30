@@ -32,6 +32,8 @@ export const townAt = (x: number, t: number) => {
   const i = Math.floor((((x % TILE) + TILE) % TILE) / TILE * ROUTE.w) % ROUTE.w, j = Math.round(jOf(t));
   return ROUTE.f[(j * ROUTE.w + i) * 2 + 1] / 250;
 };
+// The livery from ride.json at route metre x: 'ns', 'sncb'; '' without liveries.
+export const liveryAt = (x: number) => { let v = ''; for (const [at, n] of ROUTE.ride.liveries ?? []) if (x >= at) v = n; return v; };
 export const f8 = (v: number) => v.toFixed(8);
 export const TAU = Math.PI * 2;
 
