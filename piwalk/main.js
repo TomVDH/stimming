@@ -62,8 +62,7 @@ const ui = initPage({ id: ID, bar: {
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ', 'r', 'R']), sleepMs: 1500 });
 const snd = makeSound(kit);
-const pauseBtn = () => document.querySelectorAll('.stim-ui [aria-keyshortcuts="Space"]');
-function syncBar() { pauseBtn().forEach(b => b.setAttribute('aria-pressed', String(!playing && !done))); }
+function syncBar() { const b = ui.action('pause'); if (b) b.pressed = !playing && !done; }
 
 /* ---------- the readout ---------- */
 // The last digits and the count, small, in the top right corner.

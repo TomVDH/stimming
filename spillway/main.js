@@ -79,16 +79,16 @@ const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ sleepMs: 1500 });
 const snd = spillwaySound(kit);
 
-const openBtn = () => document.querySelector('.stim-ui [aria-keyshortcuts="Space"]');
+const openPressed = on => { const b = ui.action('open'); if (b) b.pressed = on; };
 function syncBar() {
   const mean = bays.reduce((s, b) => s + b.goal, 0) / N;
   ui.slider?.set(mean);
-  openBtn()?.setAttribute('aria-pressed', String(mean > 0.5));
+  openPressed(mean > 0.5);
 }
 function setAll(v, sync = true) {
   bays.forEach(b => { b.goal = Math.max(0, Math.min(1, v)); });
   touch();
-  if (sync) syncBar(); else openBtn()?.setAttribute('aria-pressed', String(v > 0.5));
+  if (sync) syncBar(); else openPressed(v > 0.5);
 }
 function toggleAll() {
   const mean = bays.reduce((s, b) => s + b.goal, 0) / N;

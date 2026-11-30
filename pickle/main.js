@@ -37,8 +37,6 @@ const ui = initPage({ id: ID, bar: {
     ['n', 'Press N for a fresh pickle while the power is off'],
   ],
 } });
-const switchBtn = () => document.querySelector('.stim-ui [aria-keyshortcuts="Space"]');
-const freshBtn = () => document.querySelector('.stim-ui [aria-keyshortcuts="N"]');
 
 /* ---------- state ---------- */
 // on: the mains; heat: 1 lights the arc; scorch grows while it glows.
@@ -81,9 +79,8 @@ function fresh() {
   poke();
 }
 function syncBar() {
-  switchBtn()?.setAttribute('aria-pressed', String(st.on));
-  const f = freshBtn();
-  if (f) { f.setAttribute('aria-disabled', String(st.on)); }
+  const b = ui.action('switch');
+  if (b) b.pressed = st.on;
 }
 
 /* ---------- input ---------- */

@@ -77,8 +77,7 @@ const ui = initPage({ id: ID, bar: {
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ', 's', 'S', '1', '2', '3', '4', '5', '6']), sleepMs: 1500 });
 const snd = makeSound(kit);
-const sortBtn = () => document.querySelectorAll('.stim-ui [aria-keyshortcuts="Space"]');
-function syncBar() { sortBtn().forEach(b => b.setAttribute('aria-pressed', String(running))); }
+function syncBar() { const b = ui.action('sort'); if (b) b.pressed = running; }
 
 /* ---------- GL ---------- */
 const canvas = document.createElement('canvas');

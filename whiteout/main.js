@@ -92,8 +92,7 @@ const ui = initPage({ id: ID, bar: {
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ', 'g', 'G']), sleepMs: 1500 });
 const snd = makeSound(kit);
-const lampBtn = () => document.querySelector('.stim-ui [aria-keyshortcuts="Space"]');
-const syncBar = () => lampBtn()?.setAttribute('aria-pressed', String(lamp.on));
+const syncBar = () => { const b = ui.action('lamp'); if (b) b.pressed = lamp.on; };
 
 /* ---------- GL ---------- */
 const canvas = document.createElement('canvas');
