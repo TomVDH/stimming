@@ -2588,6 +2588,16 @@ function cast(e) {
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
 }
+// Where the pointer meets the top of the grains, in the tray's own space. The answer is in hit.
+const bedPlane = new THREE.Plane();
+function trayPoint(e) {
+  cast(e);
+  tray.group.getWorldPosition(V);
+  bedPlane.set(UPY, -(V.y + tray.bedY));
+  if (!ray.ray.intersectPlane(bedPlane, hit)) return false;
+  tray.group.worldToLocal(hit);
+  return true;
+}
 function pick(e) {
   cast(e);
   if (ray.intersectObject(knobHit, false).length) return 'lever';
@@ -2596,6 +2606,8 @@ function pick(e) {
     const kind = S.mode === 'rest' ? 'loaf' : S.mode === 'fanned' ? 'tap' : '';
     if (kind) return kind;
   }
+  // In the open drawer the grains come first: a drag stirs them, a tap still shuts the drawer.
+  if (S.tray > 0.9 && ray.intersectObject(tray.hitBed, false).length) return 'swirl';
   if (ray.intersectObject(tray.hit, false).length || (S.tray > 0.5 && ray.intersectObject(tray.hitBed, false).length)) return 'tray';
   return '';
 }
@@ -2603,7 +2615,7 @@ let lastMove = null;
 function hover(e = lastMove) {
   if (!camera || !e || grab.kind) return;
   const k = pick(e);
-  stage.classList.toggle('grab', k === 'loaf' || k === 'lever');
+  stage.classList.toggle('grab', k === 'loaf' || k === 'lever' || k === 'swirl');
   stage.classList.toggle('tap', k === 'tap' || k === 'tray');
 }
 function endGrab() {
@@ -2626,6 +2638,8 @@ stage.addEventListener('pointerdown', e => {
     const at = ray.intersectObject(loaf.group, true)[0].point;
     plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V).clone(), at);
     grab.off.copy(loaf.group.position).sub(at);
+  } else if (k === 'swirl') {
+    grab.stir = trayPoint(e) ? hit.clone() : null;
   }
   wake();
 });
@@ -2646,6 +2660,14 @@ stage.addEventListener('pointermove', e => {
     if (ray.ray.intersectPlane(plane, hit)) {
       loaf.group.position.copy(hit).add(grab.off);
       loaf.group.position.y = Math.max(0, loaf.group.position.y);
+    }
+  } else if (grab.kind === 'swirl') {
+    // The finger moves over the grains; each move ploughs them.
+    stage.classList.add('drag');
+    if (trayPoint(e)) {
+      if (grab.stir) tray.stir(hit.x, hit.z, hit.x - grab.stir.x, hit.z - grab.stir.z);
+      else grab.stir = new THREE.Vector3();
+      grab.stir.copy(hit);
     }
   }
   wake();
@@ -2678,7 +2700,7 @@ function release(e, cancel) {
     if (!cancel && moved && nearCradle()) layIn();
     else if (moved) goHome();
   } else if (k === 'tap' && !cancel && !moved) bagIt();
-  else if (k === 'tray' && !cancel && !moved) toggleTray();
+  else if ((k === 'tray' || k === 'swirl') && !cancel && !moved) toggleTray();
   if (e) hover(e);
   wake();
 }

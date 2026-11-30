@@ -97,6 +97,8 @@ export function makeTray({ col, y, steel, bright }) {
     pos.set([x, FLOOR + pile(x, z) * Math.sqrt(Math.random()), z], i * 3);
   });
   group.add(bed);
+  // The bed as it was laid, for a reset.
+  const bp = bed.geometry.attributes.position, bed0 = bp.array.slice();
   // A wide unseen slab makes the drawer easy to tap, shut or open.
   const unseen = new THREE.MeshBasicMaterial({ visible: false });
   const hit = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 0.07), unseen);
@@ -145,6 +147,50 @@ export function makeTray({ col, y, steel, bright }) {
   function clear() {
     for (let i = 0; i < N; i++) { p.array[i * 3 + 1] = -9; on[i] = 0; }
     air = 0; p.needsUpdate = true;
+    bp.array.set(bed0); bp.needsUpdate = true;
   }
-  return { group, face, hit, hitBed, spill, burst, step, clear, live: () => air, uniforms };
+  // The reach of a finger in the grains, and the walls that hold them.
+  const REACH = 0.06, WALL_X = 0.25, WALL_Z0 = -(DEEP - 0.012), WALL_Z1 = -0.012;
+  const world = new THREE.Vector3();
+  /**
+   * A finger drags through the grains: (x, z) is where it is, (dx, dz) how far it moved, in the tray's own metres.
+   * The grains plough aside and leave a furrow; a fast stroke throws some out over the front.
+   */
+  function stir(x, z, dx, dz) {
+    const a = bp.array, d = Math.hypot(dx, dz);
+    if (d < 0.0005) return;
+    const fast = d > 0.012;
+    group.getWorldPosition(world);
+    let out = fast ? Math.min(26, Math.floor(d * 900)) : 0;
+    for (let i = 0; i < a.length; i += 3) {
+      if (a[i + 1] < -1) continue;
+      const rx = a[i] - x, rz = a[i + 2] - z, r = Math.hypot(rx, rz);
+      if (r > REACH) continue;
+      const f = 1 - r / REACH;
+      if (out > 0 && f > 0.5 && Math.random() < 0.12) {
+        // This grain leaves the tray: it flies on along the stroke, and up.
+        out--;
+        const j = head;
+        head = (head + 1) % N;
+        if (on[j] === 1) air--;
+        on[j] = 1; air++;
+        p.array.set([world.x + a[i], world.y + a[i + 1] + 0.02, world.z + a[i + 2]], j * 3);
+        vel.set([dx / d * (0.4 + Math.random() * 0.9) + (Math.random() - 0.5) * 0.5, 0.9 + Math.random() * 1.3, dz / d * (0.4 + Math.random() * 0.9) + 0.5 + Math.random() * 0.6], j * 3);
+        a[i + 1] = -9;
+        continue;
+      }
+      // It rides along with the finger, and is shoved out to the side of the furrow.
+      const side = r > 0.0001 ? 0.6 * d * f / r : 0;
+      a[i] = Math.min(WALL_X, Math.max(-WALL_X, a[i] + dx * f * 0.9 + rx * side));
+      a[i + 2] = Math.min(WALL_Z1, Math.max(WALL_Z0, a[i + 2] + dz * f * 0.9 + rz * side));
+      // The furrow is low in the middle; its rims heap up.
+      const h = a[i + 1] - FLOOR;
+      a[i + 1] = FLOOR + Math.min(0.058, Math.max(0.002, h * (1 - 0.5 * f * f) + (f < 0.45 ? d * 0.5 * f : 0)));
+    }
+    bp.needsUpdate = true;
+    if (fast) p.needsUpdate = true;
+  }
+  // The height of the grains, for the plane a finger moves on.
+  const bedY = FLOOR + 0.022;
+  return { group, face, hit, hitBed, spill, burst, stir, bedY, step, clear, live: () => air, uniforms };
 }

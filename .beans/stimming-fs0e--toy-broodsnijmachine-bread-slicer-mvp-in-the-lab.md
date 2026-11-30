@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T08:39:01Z
+updated_at: 2026-11-30T08:41:38Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -132,3 +132,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 
 - [x] The machine stands on a wooden board: a butcher block with colour, roughness and normal maps drawn in code (`board.js`) (Tom: "a PBR wooden slate the machine sits on")
 - [ ] Plan WP7 open: swirl in the crumb tray, a power switch, functions for the two buttons, more PBR on the machine
+
+- [x] WP7: a drag through the open crumb tray stirs the grains and throws some out (Tom: "swirl through the crumb tray and make a mess")

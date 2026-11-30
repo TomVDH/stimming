@@ -256,7 +256,7 @@ Tom: "we want to get a PBR wooden slate the machine sits on -- we want to be abl
 One item per commit; Tom judges each.
 
 - [x] The wooden board (`board.js`).
-- [ ] Swirl through the crumb tray: a drag in the open tray pushes the grains about, and throws some out over the board.
+- [x] Swirl through the crumb tray: a drag in the open tray pushes the grains about, and throws some out over the board.
 - [ ] A power switch on the cabinet's side. Tom decides what "off" stops.
 - [ ] Functions for the green and the red button. Tom picks from the proposals.
 - [ ] More PBR on the machine. Tom picks from the proposals.
