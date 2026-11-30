@@ -3950,7 +3950,7 @@
     "tagNl": null,
     "number": null,
     "series": null,
-    "stage": null,
+    "stage": "alpha",
     "version": null,
     "emblem": "shared/emblems/rosewindow.svg",
     "accent": "oklch(0.66 0.16 262)",
