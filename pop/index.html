@@ -43,7 +43,6 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm">
 <style>
 /* Pop field: a honeycomb of bubbles laid straight on the page. */
@@ -56,8 +55,6 @@
 .field canvas:focus-visible { outline: none; }
 /* The WebGL canvas only draws; the 2D canvas above takes input. */
 .field canvas.gl { pointer-events: none; }
-/* The die is a solid face with its pips cut out. */
-.stim-ui svg.die { fill: currentColor; stroke: none; }
 </style>
 </head>
 <body>
@@ -87,7 +84,6 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { CopyShader } from 'three/addons/shaders/CopyShader.js';
 import { converter } from 'culori';
 const toRgbC = converter('rgb');
-import { gsap } from 'gsap';
 import { createNoise2D } from 'simplex-noise';
 import { initPage, audioKit, reduced, onReducedChange, css, linFit, oklchRgb, onQuality, pixelRatio, stage, pageReady } from '../shared/stim.js';
 stage('libs');
@@ -1527,29 +1523,7 @@ function drawBits() {
   }
 }
 
-/* ---------- the die: a whole new sheet sweeps in from the control ---------- */
-// The Bar v2 Shuffle chip swaps the shell's die for one that rolls.
-const die = [...document.querySelectorAll('.stim-ui .s2-chip')].find(b => b.getAttribute('aria-keyshortcuts') === 'S');
-die.querySelector('svg')?.remove();
-die.insertAdjacentHTML('afterbegin', '<svg class="die" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d=""/></svg>');
-const dieSvg = die.querySelector('svg'), diePath = dieSvg.querySelector('path');
-const P0 = 4.6, P1 = 8, P2 = 11.4;
-const FACES = [
-  [[P1, P1]],
-  [[P0, P2], [P2, P0]],
-  [[P0, P2], [P1, P1], [P2, P0]],
-  [[P0, P0], [P2, P0], [P0, P2], [P2, P2]],
-  [[P0, P0], [P2, P0], [P1, P1], [P0, P2], [P2, P2]],
-  [[P0, P0], [P2, P0], [P0, P1], [P2, P1], [P0, P2], [P2, P2]],
-];
-const BODY = 'M4.5 1.5h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3Z';
-let face = 4;
-// Each pip is a round hole cut through the solid face.
-function showFace(n) {
-  face = n;
-  diePath.setAttribute('d', BODY + FACES[n].map(([x, y]) => `M${x - 1.2} ${y}a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0Z`).join(''));
-}
-showFace(face);
+/* ---------- shuffle: a whole new sheet sweeps in from the control ---------- */
 // Rolling: a few hard plastic clicks that die away.
 function rattle() {
   const v = voices();
@@ -1590,25 +1564,20 @@ function newSheet(next, from) {
   wake();
   return true;
 }
-// Bar v3 hides the old parts; its Shuffle button gives the origin.
-const wipeFrom = old => [...document.querySelectorAll('.sg-bar .sg-act')].find(b => b.offsetWidth && b.textContent.trim() === 'Shuffle') || old;
+// The bar's Shuffle button gives the origin; without it the field does.
+const wipeFrom = () => [...document.querySelectorAll('.sg-bar .sg-act')].find(b => b.offsetWidth && b.textContent.trim() === 'Shuffle') || field;
 let matT = 0;
 act.roll = () => {
   clearTimeout(matT);
-  if (!newSheet(freshRecipe(rec), wipeFrom(die))) return;
-  let n = face;
-  while (n === face) n = (Math.random() * 6) | 0;
-  showFace(n);
+  if (!newSheet(freshRecipe(rec), wipeFrom())) return;
   rattle();
-  if (!reduce) gsap.fromTo(dieSvg, { rotation: -280, scale: 0.5 }, { rotation: 0, scale: 1, duration: 0.52, ease: 'back.out(2.2)', transformOrigin: '50% 50%', overwrite: true });
 };
 // A new material picks its paint and keeps the size and gap.
 // Quick steps lay one sheet, for the last material only.
 act.mat = m => {
   clearTimeout(matT);
   matT = setTimeout(() => {
-    const step = document.querySelector('.stim-ui .s2-step');
-    if (m !== rec.mat && !newSheet({ ...rec, ...materialField(m), kind: 'material', mat: m }, wipeFrom(step || die))) ui.choice.set(rec.mat);
+    if (m !== rec.mat && !newSheet({ ...rec, ...materialField(m), kind: 'material', mat: m }, wipeFrom())) ui.choice.set(rec.mat);
   }, 140);
 };
 const trayRecipes = new Map();
@@ -2181,7 +2150,7 @@ act.reset = () => { if (cells.length) refill(nowS()); };
 // Reset in Settings has no key of its own, so R binds here.
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   if (e.key === 'r' || e.key === 'R') { e.preventDefault(); act.reset(); }
 });
 
