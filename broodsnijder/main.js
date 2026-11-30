@@ -32,7 +32,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
@@ -52,11 +52,13 @@ const BREADS = {
   lava: { finish: 'erupt', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], hot: true },
   // alive: the loaf squirms in the blades, and has eyes inside.
   eye: { finish: 'stare', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], alive: true },
+  // party: confetti flies in place of crumbs.
+  party: { finish: 'party', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], party: true },
   // A thin loaf meets the blades late in the travel.
   baguette: { finish: 'katana', bite: [0.58, 0.83], cutsAt: [0.5, 0.66, 0.79], drop: 0.075 },
 };
 // The loaves come in this order, round and round.
-const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye'];
+const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party'];
 let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
@@ -159,7 +161,7 @@ function build() {
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
 
-  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye') };
+  loaves = { tin: makeLoaf('tin'), rye: makeLoaf('rye'), baguette: makeLoaf('baguette'), lava: makeLoaf('lava'), eye: makeLoaf('eye'), party: makeLoaf('party') };
   addEyes(loaves.eye);
   for (const id of ORDER) { loaves[id].group.visible = false; scene.add(loaves[id].group); }
   loaf = loaves[ORDER[breadAt]];
@@ -181,8 +183,7 @@ function build() {
   im.castShadow = true;
   im.frustumCulled = false;
   crumbs = { im, n: N, head: 0, air: 0, sweep: 1, p: new Float32Array(N * 3), v: new Float32Array(N * 3), s: new Float32Array(N), on: new Uint8Array(N), spin: new Float32Array(N) };
-  const pale = col(0.9, 0.05, 86), brown = col(0.55, 0.12, 60), c = new THREE.Color();
-  for (let i = 0; i < N; i++) im.setColorAt(i, c.copy(pale).lerp(brown, Math.random() < 0.3 ? 1 : Math.random() * 0.25));
+  for (let i = 0; i < N; i++) im.setColorAt(i, CRUMB_PALE);
   scene.add(im);
   writeCrumbs();
 }
@@ -273,6 +274,7 @@ function dropTweens() {
 }
 
 /* ---------- crumbs ---------- */
+const CRUMB_PALE = col(0.9, 0.05, 86), CRUMB_BROWN = col(0.55, 0.12, 60), TINT = new THREE.Color();
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), SC = new THREE.Vector3();
 function writeCrumbs() {
   const c = crumbs;
@@ -291,6 +293,11 @@ function spawnCrumb(at = 0.02, kick = 1) {
   if (c.on[i] === 1) c.air--;
   c.on[i] = 1; c.air++;
   c.s[i] = 0.0035 + Math.random() * 0.006;
+  // A party loaf throws confetti: bright, and larger than a crumb.
+  if (BREAD.party) { TINT.setHSL(Math.random(), 0.9, 0.56); c.s[i] *= 1.5; }
+  else TINT.copy(CRUMB_PALE).lerp(CRUMB_BROWN, Math.random() < 0.3 ? 1 : Math.random() * 0.25);
+  c.im.setColorAt(i, TINT);
+  c.im.instanceColor.needsUpdate = true;
   c.spin[i] = Math.random() * 6;
   c.p.set([(Math.random() - 0.5) * SLICES * T, TOP + 0.02 + Math.random() * LOAF_H * 0.9, at - 0.01 + Math.random() * 0.02 * kick * kick], i * 3);
   c.v.set([(Math.random() - 0.5) * 0.25 * kick, (0.2 + Math.random() * 0.5) * kick, (kick > 1 ? Math.random() - 0.35 : 0.15 + Math.random() * 0.55) * kick * 0.8], i * 3);
@@ -310,6 +317,17 @@ function stepCrumbs(dt) {
   }
 }
 function clearCrumbs() { crumbs.on.fill(0); crumbs.air = 0; crumbs.sweep = 1; }
+
+// Confetti falls from above the loaf.
+function rainConfetti(count) {
+  const c = crumbs, z = loaf.group.position.z;
+  for (let k = 0; k < count; k++) {
+    const i = c.head;
+    spawnCrumb(z, 1);
+    c.p.set([(Math.random() - 0.5) * 0.9, TOP + 0.45 + Math.random() * 0.4, z + (Math.random() - 0.5) * 0.3], i * 3);
+    c.v.set([(Math.random() - 0.5) * 0.3, -Math.random() * 0.3, (Math.random() - 0.5) * 0.3], i * 3);
+  }
+}
 
 /* ---------- eyes ---------- */
 // Two eyes sit on the faces that part when the quiet loaf opens.
@@ -460,6 +478,15 @@ function place() {
       s.rotation.x = arc * (rnd - 0.5) * 1.1;
     }
   } else for (const s of loaf.slices) s.rotation.x = 0;
+  // The wave: each slice hops in turn, twice along the loaf.
+  if (S.wave > 0 && S.wave < 1) {
+    for (let i = 0; i < SLICES; i++) {
+      const s = loaf.slices[i], t = S.wave * 3.4 - (i / (SLICES - 1)) * 1.4;
+      const hop = (t > 0 && t < 1 ? Math.sin(t * Math.PI) : 0) + (t > 1 && t < 2 ? Math.sin((t - 1) * Math.PI) : 0);
+      s.position.y += 0.085 * hop;
+      s.rotation.x = 0.3 * hop * (i % 2 ? 1 : -1);
+    }
+  }
   // A hot loaf glows; the glow surges before it erupts.
   const pulse = 1 + 1.6 * S.surge + 0.25 * S.surge * Math.sin(S.phase * 0.9);
   for (const m of loaf.glow) m.emissiveIntensity = loaf.glowBase * pulse;
@@ -549,7 +576,7 @@ function step(dt) {
 async function fanOut() {
   const ep = epoch;
   S.mode = 'cut';
-  S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.lid = 0; S.look = 0;
+  S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.lid = 0; S.look = 0; S.wave = 0;
   const g = loaf.group, z0 = g.position.z;
   g.position.set(0, TOP, z0);
   const z1 = Z0 + TRAVEL + 0.04;
@@ -662,6 +689,26 @@ async function fanOut() {
     await tween(2.2, k => { S.look = Math.sin(k * Math.PI * 2) * 0.9; }, v => v);
     if (ep !== epoch) return;
     S.look = 0; S.fx = '';
+  } else if (finish === 'party') {
+    // The party finish. Beat 1: a drum-roll stillness under speed lines.
+    S.fx = 'still'; S.lines = 1;
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.9, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: the wave. Each slice hops in turn, twice, under falling confetti.
+    S.lines = 0;
+    await tween(3.2, k => { S.wave = k; if (Math.random() < 0.7) rainConfetti(1); }, v => v);
+    if (ep !== epoch) return;
+    S.wave = 0;
+    // Beat 3: the pop. The slices fall open at once in a burst of confetti.
+    S.fx = 'fan'; S.jolt = 0.6;
+    for (let i = 0; i < 80; i++) spawnCrumb(g.position.z, 1.8);
+    await tween(1.0, k => { S.fan = k; }, out);
+    if (ep !== epoch) return;
+    await tween(1.2, () => { if (Math.random() < 0.4) rainConfetti(1); });
+    if (ep !== epoch) return;
+    S.fx = '';
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
     S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
@@ -818,7 +865,7 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0 });
   step.a = 0;
   clearCrumbs();
   shapeBag();

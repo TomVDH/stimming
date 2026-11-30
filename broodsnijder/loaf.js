@@ -112,6 +112,16 @@ const LOOKS = {
     rim: [[0.86, 0.06, 30], [0.8, 0.08, 40], [0.7, 0.1, 55]], skin: [0.76, 0.1, 64],
     holes: 380, holeK: 0.7, seeds: 0, dome: [1.0, 0.07], bump: 1.2, form: 'tin', plain: true,
   },
+  // Party loaf: pink icing with sprinkles on a golden loaf, a rainbow crumb.
+  party: {
+    stops: [[0, [0.78, 0.11, 80]], [0.2, [0.76, 0.12, 76]], [0.3, [0.72, 0.125, 72]], [0.4, [0.7, 0.13, 70]], [0.5, [0.7, 0.13, 70]]],
+    split: [[0.4, 0.105, 46], [0.66, 0.13, 68], [0.76, 0.11, 78]],
+    patch: [[0.55, 0.12, 55], [0.84, 0.1, 82]], pore: [0.68, 0.12, 70], blister: [0.76, 0.12, 74],
+    flour: 0, flourA: 0, flourSpread: 0.2,
+    crumb: [0.95, 0.03, 90], core: [0.97, 0.02, 90], edge: [0.9, 0.04, 85], hole: [0.99, 0.01, 90], holeRim: [0.97, 0.02, 90],
+    rim: [[0.86, 0.08, 80], [0.76, 0.11, 72], [0.62, 0.13, 62]], skin: [0.7, 0.13, 70],
+    holes: 520, holeK: 0.6, seeds: 0, dome: [0.95, 0.08], bump: 2.4, form: 'tin', plain: true, icing: true, rainbow: true,
+  },
   // Baguette: a round tapered stick, five diagonal scores, an open wild crumb.
   baguette: {
     stops: [[0, [0.76, 0.115, 80]], [0.2, [0.72, 0.125, 74]], [0.3, [0.64, 0.135, 66]], [0.4, [0.57, 0.14, 59]], [0.5, [0.55, 0.14, 57]]],
@@ -153,12 +163,24 @@ function crumbMaps(seed, L) {
     etx.fillStyle = heat; etx.fillRect(0, 0, n, n);
   }
   ctx.fillStyle = css(L.crumb); ctx.fillRect(0, 0, n, n);
+  if (L.rainbow) {
+    // Six layers of coloured sponge, bottom to top, with wavy joins.
+    const hues = [305, 255, 200, 145, 95, 50, 20];
+    hues.forEach((hue, k) => {
+      const y0 = n - (0.02 + (k / 7) * 0.8) * n;
+      ctx.fillStyle = css([0.74, 0.2, hue]);
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      for (let x = 0; x <= n; x += 16) ctx.lineTo(x, y0 + Math.sin(x * 0.03 + k * 1.7) * 5);
+      ctx.lineTo(n, 0); ctx.closePath(); ctx.fill();
+    });
+  }
   // The crumb is denser and darker toward the crust.
   const glow = ctx.createRadialGradient(n / 2, n * 0.58, n * 0.08, n / 2, n * 0.58, n * 0.46);
   glow.addColorStop(0, css(L.core, 0.6)); glow.addColorStop(1, css(L.edge, 0.45));
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, n, n);
+  // The soft core wash would bleach a coloured crumb.
+  if (!L.rainbow) { ctx.fillStyle = glow; ctx.fillRect(0, 0, n, n); }
   for (let i = 0; i < 320; i++) {
-    ctx.fillStyle = css([L.crumb[0] - 0.085 + r() * 0.1, 0.05, 82], 0.16);
+    ctx.fillStyle = css([L.crumb[0] - 0.085 + r() * 0.1, 0.05, 82], L.rainbow ? 0.05 : 0.16);
     ctx.beginPath(); ctx.ellipse(r() * n, r() * n, 8 + r() * 26, 5 + r() * 14, r() * 3.14, 0, 6.3); ctx.fill();
   }
   // Air holes: most are fine, a few are large; they lean upward, as proofed dough does.
@@ -287,6 +309,29 @@ function crustMaps(L) {
     ctx.fillStyle = css(L.patch[0], 0.35); ctx.beginPath(); ctx.arc(x + a * 0.3, y + a * 0.35, a * 0.8, 0, 6.3); ctx.fill();
     btx.fillStyle = 'rgba(245, 245, 245, 0.8)'; btx.beginPath(); btx.arc(x, y, a, 0, 6.3); btx.fill();
   }
+  if (L.icing) {
+    // Icing: a pink coat over the dome that runs down in drips.
+    const edge = x => 0.2 + 0.02 * Math.sin(x * 0.045) + 0.07 * Math.pow(Math.max(0, Math.sin(x * 0.021 + 1)), 6) + 0.05 * Math.pow(Math.max(0, Math.sin(x * 0.034 + 4)), 8);
+    for (const [gg, fill] of [[ctx, css([0.82, 0.11, 2])], [btx, '#d8d8d8']]) {
+      gg.fillStyle = fill;
+      gg.beginPath();
+      for (let x = 0; x <= w; x += 6) gg.lineTo(x, h * (0.5 - edge(x)));
+      for (let x = w; x >= 0; x -= 6) gg.lineTo(x, h * (0.5 + edge(x + 300)));
+      gg.closePath(); gg.fill();
+    }
+    // A soft shine runs along the ridge.
+    const shine = ctx.createLinearGradient(0, h * 0.42, 0, h * 0.58);
+    shine.addColorStop(0, 'rgba(255, 255, 255, 0)'); shine.addColorStop(0.5, 'rgba(255, 255, 255, 0.3)'); shine.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = shine; ctx.fillRect(0, h * 0.42, w, h * 0.16);
+    // Sprinkles: short bright rods, pressed into the icing.
+    for (let i = 0; i < 620; i++) {
+      const x = r() * w, y = h * (0.5 + (r() - 0.5) * 0.36), a = r() * 3.14, len = 5 + r() * 4;
+      for (const [gg, style] of [[ctx, css([0.72 + r() * 0.2, 0.17, r() * 360])], [btx, '#ffffff']]) {
+        gg.strokeStyle = style; gg.lineWidth = 3; gg.lineCap = 'round';
+        gg.beginPath(); gg.moveTo(x - Math.cos(a) * len, y - Math.sin(a) * len); gg.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); gg.stroke();
+      }
+    }
+  }
   // Flour dust: thick by the ridge, thin on the shoulders.
   for (let i = 0; i < L.flour; i++) {
     const off = (r() + r() + r() - 1.5) * L.flourSpread, y = h * (0.5 + off), a = 0.5 + r() * 1.3;
@@ -375,7 +420,7 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {

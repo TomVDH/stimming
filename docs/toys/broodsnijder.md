@@ -51,12 +51,13 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 8 | Baguette, the third bread: one long stroke, the katana finish. Tom: "Baguette" | Built; Tom judges it |
 | 9 | Lava loaf, the fourth bread and the first dangerous one: embers, red-hot blades, the eruption finish. Tom: "Yes, a dangerous one" | Built; Tom judges it |
 | 10 | The quiet loaf, the fifth bread and the first strange one: it squirms, opens, and two eyes stare. Tom: "Yes, a strange one" | Built; Tom judges it |
-| 11 | More bread types, each with its own cut | Next |
+| 11 | The party loaf, the sixth bread and the zany one: confetti, a wave along the slices, a pop. Tom: "Another bread" | Built; Tom judges it |
+| 12 | More bread types, each with its own cut | Next |
 
 > [!note] Breads and cuts
 > Tom, 2026-11-29: "Every time we do bread (we will have different special types of bread, including zany, dangerous en very strange ones) -- depending on the type of bread -- the cut changes".
 > The code holds this as `BREADS` in `main.js`: each bread names its finish and its gates. `LOOKS` in `loaf.js` holds each bread's palette, holes and dome.
-> The loaves come in turn (`ORDER`): tin, rye, baguette, lava, eye. `?bread=<id>` starts on that loaf.
+> The loaves come in turn (`ORDER`): tin, rye, baguette, lava, eye, party. `?bread=<id>` starts on that loaf.
 
 | Bread | Look | Cut | Finish |
 |---|---|---|---|
@@ -65,6 +66,12 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | `baguette` | A round stick that tapers to both ends, five diagonal scores, an open wild crumb | One pull; the thin loaf meets the blades late in the travel | `katana` |
 | `lava` | Lava loaf: a black basalt crust split by glowing cracks, a molten crumb that is white hot at the heart. It lights the machine round it. | One pull; it sheds embers in place of crumbs, and the blades glow red-hot, then cool | `erupt` |
 | `eye` | The quiet loaf: too pale, too smooth, no split; a pink-white crumb | One pull; the loaf squirms while the blades are in it | `stare` |
+| `party` | The party loaf: pink icing that drips down a golden loaf, sprinkles, a crumb in seven rainbow layers | One pull; confetti flies in place of crumbs | `party` |
+
+### The party finish
+
+A still beat under speed lines. Then the wave: each slice hops in turn, twice along the loaf, under falling confetti.
+Then the pop: the slices fall open at once in a burst of confetti. It takes about 7 s.
 
 ### The stare finish
 
@@ -169,10 +176,10 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 68 | The page |
-| `main.js` | 976 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 1023 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
-| `loaf.js` | 417 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
+| `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline
 
