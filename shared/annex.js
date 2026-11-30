@@ -65,6 +65,22 @@ const TUNES = [
   'Play this next to it',
   'Might as well',
 ];
+// Short forms for the long licence names on the credits page, so the ledger stays tight (Tom, 2026-11-30).
+// The full name stays on the credits page and shows as the tooltip.
+const LICENCE_SHORT = /** @type {Record<string, string>} */ ({
+  'GSAP Standard License': 'GSAP SL',
+  'SIL Open Font License 1.1': 'OFL 1.1',
+  'Open Government Licence – Vancouver 1.0': 'OGL Vancouver',
+  'Per source; Open Government Licence – Canada for CDEM': 'Per source',
+  'Symbols: CC BY-SA 4.0. Font: SIL OFL 1.1.': 'CC BY-SA 4.0',
+  'Not stated; the songs are under copyright': 'Not stated',
+  'Modellicentie voor gratis hergebruik': 'Modellicentie',
+  "Each file's own: public domain": 'Public domain',
+  'Swiss federal open data': 'Open data',
+  'swisstopo open data': 'Open data',
+  'Used with permission': 'Permission',
+  'Published formulas': 'Published',
+});
 // The three services' marks, as 24 x 24 paths, from Simple Icons 13.21.0 (CC0 1.0). The marks are their owners' trademarks.
 const MARKS = {
   'Spotify': 'M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z',
@@ -341,10 +357,15 @@ export function mountAnnex(id, toy, home) {
         ver.textContent = /\b\d+\.\d+(?:\.\d+)?\b/.exec(cr.querySelector('.note')?.textContent || '')?.[0] || '';
         const by = document.createElement('span');
         by.className = 'ax-attr-by';
-        by.textContent = (cr.querySelector('.by')?.textContent?.trim() || '').replace(/^by\s+/i, '');
+        // The owner, short: the first name given, and "et al." for "and contributors".
+        const owner = (cr.querySelector('.by')?.textContent?.trim() || '').replace(/^(by|©)\s+/i, '');
+        by.textContent = owner.split(',')[0].replace(/ and contributors$/i, ' et al.');
+        by.title = owner;
         const licence = document.createElement('span');
         licence.className = 'ax-attr-lic';
-        licence.textContent = (lic?.textContent?.trim() || '').split(',')[0];
+        const full = (lic?.textContent?.trim() || '').split(',')[0];
+        licence.textContent = LICENCE_SHORT[full] || full.replace(/\s*\(.*$/, '');
+        licence.title = lic?.textContent?.trim() || '';
         li.append(what, ver, by, licence);
         list.append(li);
       }
