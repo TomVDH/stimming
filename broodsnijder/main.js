@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { makeLoaf, SLICES, T, LOAF_H } from './loaf.js';
+import { makeBoard, BOARD } from './board.js';
 import { buildMachine } from './machine.js';
 import { makeBag } from './bag.js';
 import { makeFilm, FPS } from './film.js';
@@ -325,7 +326,9 @@ function build() {
   counter = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), wood);
   counter.rotation.x = -Math.PI / 2;
   counter.receiveShadow = true;
-  scene.add(counter);
+  // The counter lies under the board; the board's top is y = 0, where every prop stands.
+  counter.position.y = -BOARD.thick;
+  scene.add(counter, makeBoard());
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);

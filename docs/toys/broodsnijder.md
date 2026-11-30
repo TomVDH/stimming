@@ -471,6 +471,7 @@ Local copies of shared code: none.
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
 | `bag.js` | 176 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip. A fine mesh (43 rings of 54 points), smooth shading, crumple from ridged noise and a crease normal map, so no polygon shows (Tom, 2026-11-30: "up res of crinkles and mask out polygons"). `shape(k, lead, len)` makes the paper follow the loaf: slack where the bag is empty, full and flat-sided where the loaf is, a ridge and a changing crinkle at the loaf's front end (Tom, 2026-11-30: "can the bag crinkle pls follow the collision of the bread going in"). Built; Tom judges it |
+| `board.js` | 107 | The board the machine stands on: a butcher block of oiled beech, 3.1 by 2.75 m, 6 cm thick. Its colour, roughness and normal maps are drawn in code (staves, blocks, grain, knots, scuffs); no image file. Its top is y = 0, so every prop stands as before; the dark counter lies 6 cm lower. Tom, 2026-11-30: "a PBR wooden slate the machine sits on". Built; Tom judges it |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline

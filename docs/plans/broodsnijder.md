@@ -35,6 +35,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 | `broodsnijder/machine.js` | 177 | The machine meshes |
 | `broodsnijder/tray.js` | 150 | Crumb drawer, grain shader, spill |
 | `broodsnijder/bag.js` | 176 | Paper bag mesh; `shape(k, lead, len)` folds the mouth and follows the loaf |
+| `broodsnijder/board.js` | 107 | The wooden board under the machine; maps drawn in code |
 | `broodsnijder/arrivals.js` | 71 | Thirty loaf arrivals, one row each |
 | `broodsnijder/index.html` | 146 | Page, CSS for the cards and the film bars |
 
@@ -247,6 +248,18 @@ One item per commit. Each needs Tom's look.
 
 Tom: "we want to enhance and lengthen what happens as it goes through the cutting machine -- perhaps an orchestral or rhythmic thing".
 Blocked until Tom answers three things: which sound layers, if any; who drives the long cut (the lever, or film once the blades bite); how long one loaf takes. Options A (rhythm) and B (orchestra) are in the session notes of 2026-11-29. Do not start without his answers.
+
+### WP7. The machine and its stand (Tom, 2026-11-30)
+
+Tom: "we want to get a PBR wooden slate the machine sits on -- we want to be able to swirl through the crumb tray and make a mess -- also we wanna turn on the machine: it's got a little new switch to the side -- then let's invent or add functions to the green and red button -- any other PBR refinements to the machine we can make?"
+
+One item per commit; Tom judges each.
+
+- [x] The wooden board (`board.js`).
+- [ ] Swirl through the crumb tray: a drag in the open tray pushes the grains about, and throws some out over the board.
+- [ ] A power switch on the cabinet's side. Tom decides what "off" stops.
+- [ ] Functions for the green and the red button. Tom picks from the proposals.
+- [ ] More PBR on the machine. Tom picks from the proposals.
 
 ## 7. Out of scope
 
