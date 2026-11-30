@@ -62,7 +62,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
 </head>
 <body>
 <h1>Icon spike: Broodsnijmachine 1</h1>
-<p class="lede">Broodsnijmachine, round 1. A: a tin loaf under a comb of steel blades; the pointer brings the blades down and the loaf opens into slices. D: the same on a block of the machine's cream enamel.</p>
+<p class="lede">Broodsnijmachine, round 1. A: a tin loaf under five toothed blades on a rail with a red knob; the pointer brings the blades down and the loaf opens into slices. D: the same on a block of the machine's cream enamel.</p>
 <div id="out"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script>
@@ -110,18 +110,22 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   // Blade plates and their caps, face on; the caps join into one beam.
   const DROP = 24;
   // One blade plate: a toothed lower edge, as on a bread knife.
-  const PLATE = 'M-21 -46H21V-29L16.8 -24L12.6 -29L8.4 -24L4.2 -29L0 -24L-4.2 -29L-8.4 -24L-12.6 -29L-16.8 -24L-21 -29Z';
+  const PLATE = 'M-21 -47H21V-31L14 -22L7 -31L0 -22L-7 -31L-14 -22L-21 -31Z';
   const thick = (d, n, fill) => Array.from({ length: n }, (_, k) => `<path d="${d}" transform="translate(${f(8 - (8 * k) / (n - 1))} ${f(-8 + (8 * k) / (n - 1))})" fill="${fill}"/>`).join('');
-  const CAP = 'M-24 -51H24V-44H-24Z';
+  // The rail the blades hang from: narrow, so each blade shows beside it.
+  const CAP = 'M-9 -54H9V-45H-9Z';
+  const STEEL_B = [[0, 'oklch(0.8 0.012 250)'], [0.5, 'oklch(0.62 0.016 250)'], [1, 'oklch(0.46 0.02 250)']];
+  const KNOB = [[0, 'oklch(0.7 0.2 30)'], [1, 'oklch(0.44 0.17 25)']];
   // The loaf and the comb, drawn back to front. top: the front face takes the shared light.
   const slicer = u => {
-    let s = `<defs>${lg(`${u}crust`, CRUST)}${lg(`${u}side`, SIDE)}${lg(`${u}crumb`, CRUMB)}${lg(`${u}steel`, STEEL, 'x1="0" y1="0" x2="1" y2="1"')}${lg(`${u}enamel`, ENAMEL)}</defs>`;
+    let s = `<defs>${lg(`${u}crust`, CRUST)}${lg(`${u}side`, SIDE)}${lg(`${u}crumb`, CRUMB)}${lg(`${u}steel`, STEEL, 'x1="0" y1="0" x2="1" y2="1"')}${lg(`${u}enamel`, ENAMEL)}${lg(`${u}steelB`, STEEL_B, 'x1="0" y1="0" x2="1" y2="1"')}${lg(`${u}knob`, KNOB)}</defs>`;
     for (let i = N - 1; i >= 0; i--) {
       s += `<g class="sl"><g transform="${SKEW}">${thick(FACE, 17, `url(#${u}side)`)}
         <path d="${FACE}" fill="url(#${u}crust)"/><path d="${INNER}" fill="url(#${u}crumb)"/>
         ${i === 0 ? `<path d="${FACE}" fill="url(#${u}lit)"/><path d="${FACE}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>` : ''}</g></g>`;
-      if (i > 0) s += `<g class="bl"><g transform="${SKEW}"><path d="${PLATE}" fill="url(#${u}steel)"/>
-        ${thick(CAP, 17, `url(#${u}enamel)`)}${i === 1 ? `<path d="${CAP}" fill="url(#${u}lit)"/>` : ''}</g></g>`;
+      if (i > 0) s += `<g class="bl"><g transform="${SKEW}"><path d="${PLATE}" fill="url(#${u}${i % 2 ? 'steel' : 'steelB'})"/>
+        ${thick(CAP, 17, `url(#${u}enamel)`)}${i === 1 ? `<path d="${CAP}" fill="url(#${u}lit)"/><path d="${CAP}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>` : ''}</g>
+        ${i === 1 ? `<circle cx="0" cy="-60" r="7" fill="url(#${u}knob)"/><circle cx="0" cy="-60" r="7" fill="url(#${u}lit)"/><circle cx="0" cy="-60" r="6" fill="none" stroke="url(#${u}rim)" stroke-width="2"/>` : ''}</g>`;
     }
     return s;
   };
@@ -171,7 +175,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
     for (let i = N - 1; i >= 0; i--) {
       const d = i * 1.3 - (N - 1) * 0.15;
       s += `<g transform="translate(${f(OX + d * DEP[0])} ${f(OY + d * DEP[1])}) ${SKEW}">${thick(FACE, 9, '#fff').replace(/translate\(([-\d.]+) ([-\d.]+)\)/g, (m, x, y) => `translate(${f(x * 0.55)} ${f(y * 0.55)})`)}</g>`;
-      if (i > 0) s += `<g transform="translate(${f(OX + (i + 0.5) * DEP[0])} ${f(OY + (i + 0.5) * DEP[1])}) ${SKEW}"><path d="${PLATE}" fill="#8a8a8a"/>${thick(CAP, 9, '#b8b8b8')}</g>`;
+      if (i > 0) s += `<g transform="translate(${f(OX + (i + 0.5) * DEP[0])} ${f(OY + (i + 0.5) * DEP[1])}) ${SKEW}"><path d="${PLATE}" fill="${i % 2 ? '#9a9a9a' : '#6e6e6e'}"/>${thick(CAP, 9, '#c8c8c8')}</g>${i === 1 ? `<circle cx="${f(OX + 1.5 * DEP[0])}" cy="${f(OY + 1.5 * DEP[1] - 60)}" r="7" fill="#fff"/>` : ''}`;
     }
     return s;
   };
@@ -195,7 +199,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   DIRS.push({
     l: 'A', name: 'Shaded object',
     box: [19.5, 4, 86.5, 110],
-    idea: 'A tin loaf under a comb of steel blades on a cream beam. The pointer comes near: the comb chops down through the loaf and rises, and the loaf opens into six slices. Its side leans the slices, one after the other.',
+    idea: 'A tin loaf under five toothed steel blades, light and dark in turn, on a narrow cream rail with a red knob. The pointer comes near: the comb chops down through the loaf and rises, and the loaf opens into six slices. Its side leans the slices, one after the other.',
     art(svg, u) {
       svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 2.6)}</defs>
         <path d="M24 112L62 134L104 110L66 88Z" fill="oklch(0.05 0.01 240)" opacity="0.5" filter="url(#${u}b)" transform="translate(4 -14)"/>
