@@ -69,6 +69,15 @@
 .about .onno .cm-band { fill: none; stroke: oklch(0.42 0.02 275); stroke-width: 4px; }
 .about .onno .cm-fig { fill: oklch(0.62 0.02 275) !important; }
 .about .onno .cm-grey { fill: transparent; }
+/* On a pointer the chip lights: white edge, the three bands, white figures. */
+.about .onno path { transition: fill 0.4s ease, stroke 0.4s ease; }
+.about .onno:hover .cm-capsule { fill: oklch(0.16 0.012 275); stroke: oklch(0.95 0.008 275); }
+.about .onno:hover .cm-band { stroke: none; }
+.about .onno:hover .cm-band:nth-of-type(2) { fill: oklch(0.66 0.22 25); }
+.about .onno:hover .cm-band:nth-of-type(3) { fill: oklch(0.86 0.17 90); }
+.about .onno:hover .cm-band:nth-of-type(4) { fill: oklch(0.74 0.15 220); }
+.about .onno:hover .cm-fig { fill: oklch(0.95 0.008 275) !important; }
+.about .onno:hover .cm-grey { fill: #fff; }
 
 /* The menu's rainbow cloud rises from the annex's foot. */
 .about .ax-cloud { position: absolute; left: 0; right: 0; bottom: 0; z-index: 0; display: block; width: 100%; height: min(46vh, 420px); pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }

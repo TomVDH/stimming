@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T09:26:02Z
+updated_at: 2026-11-30T09:26:47Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -23,3 +23,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30, Tom's notes on the live page: the pill and link were off brand; the layout wanted more horizontality and the series icons; the footer should be the new menu's, with its rainbow cloud. Done: Back is slab caps with a flash box hover; name left and series (name and icon) right; Flemish name and motto side by side; the foot is one row with the menu's footer line and maker's mark; the menu's cloud shader runs at the annex's foot, read from dial.js at first open. Checked at rest on Pop field. Not checked: the cloud in motion, a narrow window.
 
 2026-11-30: the one line is now one of 20 (Tom: quotes about musings and little backstories arriving sometimes, sometimes soon, but not yet). A random one per page load, a new one at each opening. Claude wrote 19; Tom's own is the first. Checked on Pop field: the line changes at each opening.
+
+2026-11-30: the maker's chip had no hover in the annex (Tom). The hover rules from the menu are now in shared/annex.css. Checked in the pane: the chip lights on a pointer.
