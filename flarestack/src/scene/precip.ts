@@ -147,7 +147,7 @@ export function setPrecip(kind: FallKey) {
 export function precipDev(wake: () => void) {
   const LABEL: Record<FallKey, string> = { rain: 'Rain', drizzle: 'Drizzle', downpour: 'Downpour', sleet: 'Sleet', snow: 'Snow', hail: 'Hail', none: 'None' };
   const row = (id: 'drops' | 'light' | 'wind', label: string) => ({
-    id: `precip.${id}`, label, type: 'slider' as const, min: 0, max: 3, step: 0.05, value: PRECIP[id],
+    id: `precip.${id}`, label, type: 'slider' as const, min: 0, max: 3, step: 0.05, value: PRECIP[id], group: 'Weather',
     onInput: (v: number) => { PRECIP[id] = v; setPrecip(PRECIP.kind); wake(); },
   });
   return [

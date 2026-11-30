@@ -375,8 +375,9 @@ export function addFlame(tip: Object3D, live: boolean) {
 /* ---------- Dev rows ---------- */
 // The rows for the bar's Dev sheet; wake starts the frame loop again.
 export function flameDev(wake: () => void) {
-  const row = (id: FlameKey, label: string, min: number, max: number, step: number, group?: string) => ({
-    id: `flame.${id}`, label, type: 'slider' as const, min, max, step, value: FLAME[id], group,
+  // Every row names its group, or the sheet leaves it loose.
+  const row = (id: FlameKey, label: string, min: number, max: number, step: number) => ({
+    id: `flame.${id}`, label, type: 'slider' as const, min, max, step, value: FLAME[id], group: 'Flame',
     onInput: (v: number) => { FLAME[id] = v; wake(); },
   });
   return [
