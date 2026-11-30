@@ -1,7 +1,7 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // The bottle: brown glass lit from behind, the beer inside, the labels, the painted cap.
 // The same as BOTTLE_FS in beer/room.js and the bottle in beer/index.html at c1e9e727.
-import { Fn, If, vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, normalWorldGeometry, cameraPosition, normalize, dot, max, pow, step, fract, reflect, mix } from 'three/tsl';
+import { Fn, If, vec2, vec3, vec4, float, uniform, texture, uv, positionWorld, normalWorldGeometry, cameraPosition, normalize, dot, max, pow, abs, smoothstep, fract, reflect, mix } from 'three/tsl';
 import { CanvasTexture, DoubleSide, LatheGeometry, Mesh, MeshBasicNodeMaterial, NoColorSpace, Vector2, Vector3, Vector4 } from 'three/webgpu';
 import { room, lampAt, studio, toW, KEY_DIR } from '../shaders/room.ts';
 import { labCanvas } from './label.ts';
@@ -29,11 +29,21 @@ export function createBottle() {
     const F = pow(float(1).sub(nv), 5).mul(0.96).add(0.04).toVar();
     const bw = toW(vW);
     const back = lampAt(vec2(bw.x.mul(1.8).sub(6), bw.y.mul(1.6)));
-    // Light through brown glass, warmer and brighter where beer fills it.
-    const inBeer = step(bw.y, u.bLevel);
-    const body = back.mul(u.tintB).mul(mix(vec3(0.45), u.beerCol.mul(1.4), inBeer)).mul(float(1).sub(pow(float(1).sub(nv), 2).mul(0.7))).toVar();
-    // Subsurface: the beer in the bottle glows where the lamp soaks through it.
-    body.addAssign(room.lamp.mul(u.tintB).mul(u.beerCol).mul(0.1).mul(inBeer).mul(nv.mul(0.5).add(0.5)));
+    // d: height over the beer's level, in world cm; the level line has a soft edge.
+    const d = bw.y.sub(u.bLevel).toVar();
+    const inBeer = smoothstep(0.06, -0.06, d).toVar();
+    // Empty brown glass is dark; the beer glows amber where the lamp shines through it.
+    const glassOnly = back.mul(u.tintB).mul(0.45);
+    const thin = pow(float(1).sub(nv), 1.5);
+    // The beer is seen through brown glass: deep amber, brightest at the thin edges.
+    const glow = back.mul(u.tintB.sqrt()).mul(u.beerCol).mul(thin.mul(1.1).add(0.45));
+    const body = mix(glassOnly, glow, inBeer).mul(float(1).sub(pow(float(1).sub(nv), 2).mul(0.6))).toVar();
+    // Subsurface: the lamp soaks through the beer.
+    body.addAssign(room.lamp.mul(u.tintB).mul(u.beerCol).mul(0.12).mul(inBeer).mul(nv.mul(0.5).add(0.5)));
+    // The surface: a thin cream band of foam, then a bright meniscus line.
+    const foam = smoothstep(-0.32, -0.12, d).mul(smoothstep(0.02, -0.04, d));
+    body.assign(mix(body, room.lamp.mul(u.tintB.sqrt()).mul(0.22).mul(nv.mul(0.6).add(0.4)), foam.mul(0.5)));
+    body.addAssign(room.lamp.mul(u.beerCol.add(0.25)).mul(u.tintB.sqrt()).mul(0.3).mul(smoothstep(0.08, 0, abs(d))));
     If(u.painted.greaterThan(0.5), () => { body.assign(u.paint.mul(max(dot(n, normalize(KEY_DIR)), 0).mul(0.5).add(0.05))); });
     const rv = reflect(v.negate(), n).toVar();
     const c = body.add(studio(vW, rv).mul(F)).toVar();
