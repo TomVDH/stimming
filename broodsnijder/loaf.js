@@ -110,7 +110,17 @@ const LOOKS = {
     flour: 9000, flourA: 1.2, flourSpread: 0.36,
     crumb: [0.86, 0.065, 234], core: [0.93, 0.035, 232], edge: [0.76, 0.085, 240], hole: [0.98, 0.008, 230], holeRim: [0.92, 0.035, 232],
     rim: [[0.9, 0.04, 232], [0.82, 0.07, 236], [0.72, 0.09, 242]], skin: [0.8, 0.075, 238],
-    holes: 420, holeK: 0.5, seeds: 0, dome: [0.96, 0.03], bump: 0.8, form: 'tin', plain: true, ice: true, seam: 0xbfe6ff,
+    holes: 420, holeK: 0.5, seeds: 0, dome: [0.96, 0.03], bump: 0.8, form: 'tin', plain: true, ice: true, gloss: [0.16, 0.9], seam: 0xbfe6ff,
+  },
+  // Jelly loaf: a clear red jelly from a mould, smooth and wet, with fruit set inside.
+  jelly: {
+    stops: [[0, [0.56, 0.21, 22]], [0.2, [0.54, 0.22, 20]], [0.3, [0.5, 0.21, 18]], [0.4, [0.52, 0.22, 20]], [0.5, [0.6, 0.2, 24]]],
+    split: [[0.4, 0.18, 15], [0.6, 0.2, 22], [0.7, 0.17, 28]],
+    patch: [[0.44, 0.2, 15], [0.66, 0.18, 28]], pore: [0.6, 0.19, 24], blister: [0.72, 0.14, 30],
+    flour: 0, flourA: 0, flourSpread: 0.2,
+    crumb: [0.55, 0.21, 20], core: [0.62, 0.2, 24], edge: [0.46, 0.2, 16], hole: [0.72, 0.14, 30], holeRim: [0.6, 0.19, 24],
+    rim: [[0.58, 0.2, 22], [0.52, 0.21, 19], [0.46, 0.2, 16]], skin: [0.5, 0.21, 18],
+    holes: 60, holeK: 0.4, seeds: 0, dome: [0.98, 0.03], bump: 0.3, form: 'tin', plain: true, fruit: true, gloss: [0.06, 0.82], seam: 0xff9aa0,
   },
   // The quiet loaf: too pale, too smooth, no split. Something lives in it.
   eye: {
@@ -319,6 +329,28 @@ function crustMaps(L) {
     ctx.fillStyle = css(L.patch[0], 0.35); ctx.beginPath(); ctx.arc(x + a * 0.3, y + a * 0.35, a * 0.8, 0, 6.3); ctx.fill();
     btx.fillStyle = 'rgba(245, 245, 245, 0.8)'; btx.beginPath(); btx.arc(x, y, a, 0, 6.3); btx.fill();
   }
+  if (L.fruit) {
+    // Fruit hangs in the jelly: orange rounds, green rounds, dark berries.
+    for (let i = 0; i < 46; i++) {
+      const x = w * (0.05 + r() * 0.9), y = h * (0.08 + r() * 0.84), k = r(), rad = h * (0.012 + r() * 0.016);
+      ctx.globalAlpha = 0.8;
+      if (k < 0.4) {
+        // An orange round: a rind, a pale ring, segments.
+        ctx.fillStyle = css([0.74, 0.17, 62]); ctx.beginPath(); ctx.arc(x, y, rad * 1.5, 0, 6.3); ctx.fill();
+        ctx.fillStyle = css([0.86, 0.13, 80]); ctx.beginPath(); ctx.arc(x, y, rad * 1.2, 0, 6.3); ctx.fill();
+        ctx.strokeStyle = css([0.74, 0.17, 62]); ctx.lineWidth = 1.5;
+        for (let a = 0; a < 6; a++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a * 1.047) * rad * 1.2, y + Math.sin(a * 1.047) * rad * 1.2); ctx.stroke(); }
+      } else if (k < 0.7) {
+        ctx.fillStyle = css([0.72, 0.17, 135]); ctx.beginPath(); ctx.arc(x, y, rad * 1.3, 0, 6.3); ctx.fill();
+        ctx.fillStyle = css([0.9, 0.08, 120]); ctx.beginPath(); ctx.arc(x, y, rad * 0.5, 0, 6.3); ctx.fill();
+      } else { ctx.fillStyle = css([0.3, 0.12, 320]); ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.3); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+    // One long wet highlight runs along the top.
+    const shine = ctx.createLinearGradient(0, h * 0.44, 0, h * 0.56);
+    shine.addColorStop(0, 'rgba(255, 255, 255, 0)'); shine.addColorStop(0.5, 'rgba(255, 255, 255, 0.35)'); shine.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = shine; ctx.fillRect(0, h * 0.44, w, h * 0.12);
+  }
   if (L.ice) {
     // A fish hangs in the ice, seen through each long side.
     for (const fy of [0.2, 0.8]) {
@@ -456,14 +488,14 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
   const L = LOOKS[kind];
   setForm(L.form);
-  // Ice is glossy and a little see-through; bread is matt.
-  const wet = L.ice ? { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08, transparent: true, opacity: 0.9, envMapIntensity: 1.5 } : null;
+  // Ice and jelly are glossy and a little see-through (gloss: roughness, opacity); bread is matt.
+  const wet = L.gloss ? { roughness: L.gloss[0], clearcoat: 1, clearcoatRoughness: 0.08, transparent: true, opacity: L.gloss[1], envMapIntensity: 1.5 } : null;
   const crust = wet ? new THREE.MeshPhysicalMaterial({ ...crustMaps(L), bumpScale: L.bump, ...wet }) : new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, roughness: 0.74 });
   const crumbs = [11, 29, 53].map(seed => (wet ? new THREE.MeshPhysicalMaterial({ ...crumbMaps(seed, L), bumpScale: 0.6, ...wet }) : new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 1.6, roughness: 0.96 })));
   // The dome rises toward the middle of the loaf, a little unevenly.
