@@ -71,7 +71,7 @@ const GRAIN = 0.0162;
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: () => boolean, reset: () => void, grade: (mono: number) => void }}
+ * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void }}
  */
 export function makeFilm(renderer) {
   const opts = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -127,14 +127,16 @@ export function makeFilm(renderer) {
       n++;
     },
     // Shows the next picture on the canvas and starts a new sum. False when the sum is empty.
-    show() {
+    // hold: the grain keeps its last field, as on a held frame.
+    show(hold = false) {
       if (!n) return false;
       blendMat.uniforms.uInv.value = 1 / n;
       blendMat.uniforms.tLast.value = last.texture;
       blendMat.uniforms.uKeep.value = cut ? 0 : KEEP;
       pass(blendMat, pic);
       outMat.uniforms.tMap.value = pic.texture;
-      outMat.uniforms.uTick.value = ++tick % 100000;
+      if (!hold) tick++;
+      outMat.uniforms.uTick.value = tick % 100000;
       pass(outMat, null);
       [pic, last] = [last, pic];
       fresh = true; cut = false; n = 0;

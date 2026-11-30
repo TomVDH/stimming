@@ -70,12 +70,11 @@
   text-shadow: none;
 }
 .cutcard i {
-  position: relative; display: inline-block; margin-top: 0.7em; padding: 0.25em 0.6em;
-  font: 800 clamp(11px, 1.7vw, 18px)/1.2 "Iosevka Term Slab", ui-monospace, monospace;
-  letter-spacing: 0.16em; text-transform: uppercase; background: oklch(0.12 0.02 30);
-  /* The same bridges, at the small size. */
-  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 0.56em, transparent 0.56em 0.62em);
-  mask-image: repeating-linear-gradient(90deg, #000 0 0.56em, transparent 0.56em 0.62em);
+  /* The English line: plain heavy capitals, no box and no bars (Tom: the slatted strip was poor). */
+  position: relative; display: block; margin-top: 0.55em; padding-left: 0.1em;
+  font: 800 clamp(13px, 2.3vw, 26px)/1.1 "Gabarito", sans-serif; font-style: normal;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  text-shadow: 0 0.08em 0 oklch(0.1 0.02 30), 0 0 0.5em oklch(0.1 0.02 30 / 0.7);
 }
 /* The slab frays with the text. */
 .cutcard .slab { filter: url(#cut-spray); }

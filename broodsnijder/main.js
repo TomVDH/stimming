@@ -678,7 +678,8 @@ function step(dt) {
   }
   writeCrumbs();
   const shot = wantShot();
-  cam.t += dt;
+  // A freeze frame holds the camera too.
+  if (!S.freeze) cam.t += dt;
   if (shot !== cam.shot) {
     if (cam.shot === 'wide' || shot === 'wide' || cam.t >= HOLD) cutTo(shot);
     lively = true;
@@ -1134,7 +1135,7 @@ function frame(now) {
       // A cut shot is film: 24 sharp pictures a second, with no blend between them (Tom, 2026-11-29).
       filmClock += dt;
       // The last picture of a run shows at once.
-      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.grade(S.mono); film.show(); drawFx(now); }
+      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.grade(S.mono); film.show(S.freeze); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -1162,7 +1163,7 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.show(); }
+  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.show(S.freeze); }
   drawFx(runClock);
 };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };

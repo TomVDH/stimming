@@ -124,6 +124,8 @@ With Camera cuts off, or reduced motion, the loaf hops in as before.
 
 The card text is stencil (Tom: "we want the text to be more stencil"): CSS masks cut one bridge down and one across each glyph, and an SVG filter frays the edges like spray paint. The face is the heaviest system gothic.
 The freeze frame is far grainier and harder (Tom: "more grain and filter in the freeze frames"): the tone breaks into four flat steps, print lines cross the frame, the fine grain rises 5.5 times and a coarse grain joins it, and the vignette closes in.
+The grain holds still for the whole freeze, on both cards (Tom: "the grain pauses during the freeze frames -- also for the initial throw into position cut"); the camera holds too.
+The English line is plain heavy capitals with no box and no bars (Tom: "the shutterboard english display in the freeze cuts suck").
 The card is a DOM element over the canvas. Its slam moves in six steps at 24 a second, as the picture does (Tom: "on screen text is also at 24fps"). The Japanese uses system faces only; no font is downloaded.
 The freeze grade is `uMono` in `film.js`. A bread asks for the cards with `cards`, and for the stare-down with `stare`, in `BREADS`.
 
@@ -221,10 +223,10 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 116 | The page |
-| `main.js` | 1188 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 115 | The page |
+| `main.js` | 1189 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
-| `film.js` | 148 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
+| `film.js` | 150 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
