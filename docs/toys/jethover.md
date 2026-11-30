@@ -36,6 +36,17 @@ Tom sized the full toy XXL. This build is the MVP: one shot, the hover. The plan
 - A tall stage widens the lens to 17 degrees and backs off until 30 m of width fits.
 - A tight lens (L) sits beside the wide shot, to judge the heat shimmer against the far country (Tom, 2026-11-23: "Yes, tight lens"). It stays at the same place and narrows to 10 m across at the plumes (6 m on a tall stage), aimed at the pad between them. The frame holds the two plumes, the pad blast, and the hills, mesas and far lights behind them. The wide shot stays the default: it is the Villeneuve shot Tom asked for; the tight one is a test view. The pick is stored as `stimming.jethover.lens`.
 
+## Vehicles
+
+Two vehicles, one at a time (Tom, 2026-11-30: "add new vehicle -- huge carryall with 4 filthy and big thrusters").
+
+| Vehicle | Model | Jets | Hover | Camera |
+|---|---|---|---|---|
+| Jet | The generic VTOL jet | Two hot nozzles (0.5 m), the cold lift fan | 6.1 m | 150 m out |
+| Carryall | A heavy lifter of my own design: a 30 m box-girder spine, flank tanks, a gondola with lit windows, a slung crate, four thruster pods on booms; filthy paint with rust, soot runs and a near-black underside | Four hot thrusters (1.3 m), 22 x 13 m apart | 17 m | 2.7 times further out |
+
+`scene.js` `VEHICLES` holds each vehicle's model, jet slots, hover, camera and lamp gain. The gas, the apron and the lamps take four jet slots. The exhaust box spans the hot nozzles and holds about 420,000 cells, so the carryall's cells are coarser than the jet's. The carryall starts with more, darker, longer-lived soot. Each vehicle stores its own Dev values.
+
 ## Controls
 
 Bar v3, from the `bar` spec in `initPage()`.
@@ -43,7 +54,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 | Slot | Holds |
 |---|---|
 | Choice | Time of day: Dawn, Day, Dusk, Night (keys 1 to 4); stored as `stimming.jethover.time` |
-| Actions | Reheat (Space, hold): full throttle; Lens (L): wide or tight |
+| Actions | Reheat (Space, hold): full throttle; Lens (L): wide or tight; Vehicle (V): the jet or the carryall, stored as `stimming.jethover.vehicle`; a change reloads the page |
 | Slider | Throttle: the hover setting, 0.2 to 0.75; stored as `stimming.jethover.throttle` |
 | Settings | Quality (shared), Reset (the hover setting back to 0.45, the emitter back to the centre and the hover height) |
 | Dev (`?dev`) | A small panel of its own, `devpanel.js`, in place of the Bar's Dev sheet, which covered the toy (Tom, 2026-11-23: "we need a low fi pop over vs the current dev menu bc the dev menu occludes the toy"). It floats at the top left, drags by its title, folds to one chip, and folds each group; a double click puts a slider back; Reset puts all rows back. Rows: Heat haze (Bend strength, Bend limit, Smoothing, Heat to shimmer, Speed, Flicker, Flicker size, Flutes, Flute width). Gas (Smoothing, Brightness, Smoke dimming, Exhaust smoke, Exhaust heat, Gas speed). Fluid, the 2D plane (Exhaust reach in metres, Cone feather, Swirl, Lift, Cooling, Drag, Jet speed, Jet heat). Soot, Fire's smoke in the exhaust gas (Darkness, Lifetime, Hot glow). View: Show heat paints the plane's heat red, for testing. Look (Exposure, Bloom, Grain). Each slider scales today's value; all persist under `stimming.jethover.dev.*` |

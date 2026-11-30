@@ -206,12 +206,13 @@ function apronMaterial(U) {
     alb.mulAssign(float(1.0).sub(joint.mul(0.55)));
     // Scorch and soot under the nozzles.
     const soot = float(0.0).toVar();
-    for (let i = 0; i < 2; i++) { const q = p.sub(U.hot[i].xz); soot.addAssign(exp(dot(q, q).div(-2.4))); }
+    // Only a hot jet soots the pad.
+    for (let i = 0; i < 4; i++) { const q = p.sub(U.hot[i].xz); soot.addAssign(exp(dot(q, q).div(-2.4)).mul(smoothstep(0.0, 0.05, U.hot[i].w))); }
     alb.mulAssign(float(1.0).sub(soot.clamp(0.0, 1.0).mul(0.6).mul(apron)));
     // Light: the sky above, then the nozzles and the hot pools.
     const E = T.E.add(T.sunE.mul(max(T.sun.y, 0.0))).toVar();
     const hot = vec3(0.0).toVar();
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const L = U.noz[i].xyz.sub(P);
       const d2 = dot(L, L);
       E.addAssign(U.hotCol.mul(U.noz[i].w).mul(L.y.div(d2.sqrt())).div(d2));
@@ -495,13 +496,111 @@ export function buildCraft() {
   return { grp, uGlow };
 }
 
+
+/* ---------- the carryall ---------- */
+// Four thrusters at the corners of a long spine, in the craft's frame.
+const CARRY_R = 1.3;
+const CARRY_NOZ = [[11, 6.5], [11, -6.5], [-11, 6.5], [-11, -6.5]].map(([x, z]) => new THREE.Vector3(x, -4.3, z));
+
+// A huge, filthy heavy lifter: a spine, a gondola, four thruster pods, a slung crate.
+export function buildCarryall() {
+  const grp = new THREE.Group();
+  // Filthy paint: rust blotches, soot that runs down, grime in every hollow.
+  const grime = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, metalness: 0.25 });
+  const blot = mx_noise_float(positionLocal.mul(0.55)).mul(0.5).add(0.5);
+  const run = mx_noise_float(vec3(positionLocal.x.mul(1.6), positionLocal.y.mul(0.22), positionLocal.z.mul(1.6))).mul(0.5).add(0.5);
+  grime.colorNode = Fn(() => {
+    const base = mix(vec3(0.085, 0.08, 0.07), vec3(0.11, 0.1, 0.085), blot);
+    const rust = mix(base, vec3(0.13, 0.06, 0.03), smoothstep(0.58, 0.8, blot).mul(0.7));
+    const soot = smoothstep(0.35, 0.8, run).mul(0.75);
+    // Lower parts sit in the exhaust; they go near black.
+    const low = float(1.0).sub(smoothstep(-4.0, 0.5, positionLocal.y)).mul(0.6);
+    return rust.mul(float(1.0).sub(soot)).mul(float(1.0).sub(low));
+  })();
+  grime.roughnessNode = run.mul(0.25).add(0.6);
+  const black = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.9, metalness: 0.2 });
+  const scorched = new THREE.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.45, metalness: 0.8 });
+  const box = (w, h, d, x, y, z, mat = grime) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); grp.add(m); return m; };
+  // The spine: a long box girder with a rib every 3 m.
+  box(30, 3.2, 4.2, 0, 0.4, 0);
+  for (let x = -13.5; x <= 13.5; x += 3) box(0.35, 3.8, 4.8, x, 0.4, 0);
+  box(26, 0.5, 5.4, 0, 2.2, 0);
+  // Tanks lie along both flanks.
+  const tank = new THREE.CapsuleGeometry(1.0, 9, 6, 16);
+  tank.rotateZ(Math.PI / 2);
+  for (const side of [1, -1]) for (const x of [5.6, -5.6]) { const m = new THREE.Mesh(tank, grime); m.position.set(x, 0.2, side * 3.0); grp.add(m); }
+  // The gondola hangs under the nose; its windows are lit.
+  grp.add(new THREE.Mesh(loft([[19.5, 0.01, 0.01, 0.01, -0.6], [18.2, 1.6, 0.9, 0.9, -0.7], [15.5, 2.0, 1.2, 1.3, -0.8], [13.0, 1.9, 1.1, 1.2, -0.7], [12.0, 0.01, 0.01, 0.01, -0.6]], 20, 3.0), grime));
+  const win = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.72, 0.38).multiplyScalar(1.6), fog: false });
+  for (const side of [1, -1]) box(3.2, 0.32, 0.05, 16.4, -0.45, side * 1.86, win);
+  box(0.05, 0.3, 2.2, 18.75, -0.45, 0, win);
+  // Each pod: a boom to the spine, a drum, a scorched skirt, a hot mouth.
+  const uGlow = uniform(1.0);
+  const glowMat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false });
+  glowMat.colorNode = Fn(() => {
+    const q = positionLocal.xz.div(CARRY_R * 0.97);
+    const r = q.length(), a = atan(q.y, q.x);
+    const pet = cos(a.mul(18.0)).mul(0.25).add(0.75);
+    const c = mix(vec3(1.0, 0.3, 0.06), vec3(1.0, 0.78, 0.45), float(1.0).sub(smoothstep(0.2, 0.85, r)));
+    return c.mul(exp(r.mul(r).mul(-3.0)).mul(2.4).add(0.6)).mul(mix(pet, 1.0, float(1.0).sub(smoothstep(0.4, 0.7, r)))).mul(uGlow);
+  })();
+  const drum = new THREE.CylinderGeometry(2.1, 2.3, 3.6, 28);
+  const collar = new THREE.CylinderGeometry(2.45, 2.45, 0.5, 28);
+  const skirt = new THREE.CylinderGeometry(1.75, CARRY_R * 1.08, 2.0, 28, 1, true);
+  const mouth = new THREE.CircleGeometry(CARRY_R * 0.97, 36);
+  mouth.rotateX(Math.PI / 2);
+  const pipe = new THREE.CylinderGeometry(0.18, 0.18, 3.4, 8);
+  for (const n of CARRY_NOZ) {
+    const sx = Math.sign(n.x), sz = Math.sign(n.z);
+    // The boom runs from the spine out to the pod, with a brace under it.
+    box(2.4, 1.4, Math.abs(n.z) - 1.5, n.x, 0.5, sz * (Math.abs(n.z) + 1.5) / 2);
+    const brace = box(0.5, 0.5, Math.abs(n.z) - 1.0, n.x - sx * 1.6, -0.6, sz * (Math.abs(n.z) + 1.0) / 2, black);
+    brace.rotation.x = sz * 0.22;
+    const d = new THREE.Mesh(drum, grime); d.position.set(n.x, n.y + 4.2, n.z); grp.add(d);
+    for (const dy of [3.0, 5.4]) { const c = new THREE.Mesh(collar, scorched); c.position.set(n.x, n.y + dy, n.z); grp.add(c); }
+    const k = new THREE.Mesh(skirt, scorched); k.material.side = THREE.DoubleSide; k.position.set(n.x, n.y + 1.2, n.z); grp.add(k);
+    const g = new THREE.Mesh(mouth, glowMat); g.position.set(n.x, n.y + 0.5, n.z); grp.add(g);
+    // Fuel pipes climb each drum.
+    for (const a of [0.6, 2.2, 3.9]) { const pp = new THREE.Mesh(pipe, black); pp.position.set(n.x + Math.cos(a) * 2.35, n.y + 4.2, n.z + Math.sin(a) * 2.35); grp.add(pp); }
+    // An intake grille caps the drum.
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.1, 0.5, 28), black); cap.position.set(n.x, n.y + 6.25, n.z); grp.add(cap);
+  }
+  // Four clamps hold a slung crate under the belly.
+  for (const [x, z] of [[4.5, 1.7], [4.5, -1.7], [-4.5, 1.7], [-4.5, -1.7]]) box(0.5, 2.4, 0.5, x, -2.2, z, black);
+  box(12, 4.2, 5.2, 0, -5.2, 0);
+  for (const x of [-4, 0, 4]) box(0.25, 4.4, 5.4, x, -5.2, 0, black);
+  // Masts and a dish on the back.
+  for (const [x, h] of [[9, 3.2], [-12, 2.2]]) box(0.12, h, 0.12, x, 2.4 + h / 2, 1.2, black);
+  // Marker lights: red to port, green to starboard, white at the tail.
+  const dot3 = new THREE.SphereGeometry(0.16, 8, 6);
+  for (const [x, y, z, col, kk] of [[11, 2.2, -8.9, 0xff2a1a, 2], [11, 2.2, 8.9, 0x2aff6a, 2], [-15.2, 2.4, 0, 0xfff6ea, 2], [0, -7.4, 0, 0xffd9a0, 4]]) {
+    const m = new THREE.Mesh(dot3, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(kk), fog: false }));
+    m.position.set(x, y, z);
+    grp.add(m);
+  }
+  return { grp, uGlow };
+}
+
+// Each vehicle: its model, its jet slots, its hover and its camera.
+// A slot holds a nozzle place and a kind: 'hot', 'fan' or null.
+export const VEHICLES = {
+  jet: {
+    build: buildCraft, slots: [[NOZ[0], 'hot'], [NOZ[1], 'hot'], [FAN, 'fan'], [null, null]],
+    r: 0.5, len: 3.8, hoverY: 6.1, nozDY: 1.62, distK: 1, aimY: 3.6, tightW: 10, lampK: 1,
+  },
+  carry: {
+    build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
+    r: CARRY_R, len: 9, hoverY: 17, nozDY: 4.3, distK: 2.7, aimY: 9.5, tightW: 34, lampK: 2.2,
+  },
+};
+
 /* ---------- the whole scene ---------- */
-export function buildScene() {
+export function buildScene(vehicle = 'jet') {
   const scene = new THREE.Scene();
   scene.backgroundNode = farCountry(positionWorldDirection);
   const U = {
-    hot: [0, 1, 2].map(() => uniform(new THREE.Vector4())),
-    noz: [0, 1, 2].map(() => uniform(new THREE.Vector4())),
+    hot: [0, 1, 2, 3].map(() => uniform(new THREE.Vector4())),
+    noz: [0, 1, 2, 3].map(() => uniform(new THREE.Vector4())),
     hotCol: uniform(new THREE.Color(1.0, 0.42, 0.12)),
     haze: uniform(0.0026),
   };
@@ -509,7 +608,7 @@ export function buildScene() {
   apron.rotation.x = -Math.PI / 2;
   scene.add(apron);
 
-  const craft = buildCraft();
+  const craft = VEHICLES[vehicle].build();
   scene.add(craft.grp);
 
   // Light: the sky dome, a cool rim from the last light, warm light from below.
@@ -518,7 +617,8 @@ export function buildScene() {
   const rim = new THREE.DirectionalLight(0xffb48a, 1.4);
   rim.position.set(SUN.x * 30, 4, SUN.z * 30);
   scene.add(rim);
-  const lamps = [0, 1, 2].map(() => {
+  // One lamp per jet slot, and one bounce lamp off the apron.
+  const lamps = [0, 1, 2, 3, 4].map(() => {
     const l = new THREE.PointLight(0xff7a30, 0, 30, 2);
     scene.add(l);
     return l;

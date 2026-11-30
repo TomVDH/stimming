@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-30T08:19:48Z
+updated_at: 2026-11-30T08:25:52Z
 parent: stimming-oh7b
 ---
 
@@ -101,3 +101,5 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 
 - [x] Toy: the bench's Exhaust and Soot rows on the Dev panel; the rows of the 2D heat plane removed (Tom, 2026-11-30: "can we get the controls from the lab for the jet too")
 - [x] Craft model: detail on the drawn craft, first pass: two-tone paint with panel lines and wear, intake trunks, canopy sill and bow, dorsal spine, engine fairings and tail cones, pitot, gear with oleos, braces, hubs and doors, a landing light, wingtip rails and stores, wing tanks, nozzle rings, fan duct, formation strips, tail light (Tom, 2026-11-30: "spruce up the jet model", "Detail the drawn one"). Tom's verdict is open.
+
+- [x] Second vehicle: a huge carryall with four big, filthy thrusters; Vehicle (V) on the Bar; four jet slots through gas, apron and lamps (Tom, 2026-11-30: "add new vehicle -- huge carryall with 4 filthy and big thrusters"). Tom's verdict is open.

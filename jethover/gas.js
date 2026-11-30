@@ -150,6 +150,8 @@ export function createFire({
   THREE, TSL, curl, renderer,
   grid = [100, 100, 200], size = [12, 12, 24], center, pressure = 2,
   emitMax = 24000, sourceRadius = 1.2, gustRadius = 1.8,
+  // Jet hover: how many of the first jets carry shock diamonds.
+  diaJets = 2,
 }) {
   const { snoise, snoiseVec3 } = curl;
   const {
@@ -215,9 +217,9 @@ export function createFire({
     multiScattering: uniform(1.0),
     lightPos: uniform(new THREE.Vector3()),
     // Jet hover: per jet, nozzle xyz; axis xyz and length; speed, heat, steam, radius.
-    jetP: [0, 1, 2].map(() => uniform(new THREE.Vector3(0, -100, 0))),
-    jetA: [0, 1, 2].map(() => uniform(new THREE.Vector4(0, -1, 0, 0))),
-    jetK: [0, 1, 2].map(() => uniform(new THREE.Vector4(0, 0, 0, 0.4))),
+    jetP: [0, 1, 2, 3].map(() => uniform(new THREE.Vector3(0, -100, 0))),
+    jetA: [0, 1, 2, 3].map(() => uniform(new THREE.Vector4(0, -1, 0, 0))),
+    jetK: [0, 1, 2, 3].map(() => uniform(new THREE.Vector4(0, 0, 0, 0.4))),
     // Jet hover: flat flame gain, in place of Fire's distance falloff.
     glowGain: uniform(1.0),
     // Jet hover: sky light on the smoke, so steam far from the lamps still shows.
@@ -250,7 +252,7 @@ export function createFire({
     coreHeat: uniform(0.0),
     // Jet hover: how fast the jet widens, in metres per metre.
     jetSpread: uniform(0.1),
-    // Jet hover: shock diamonds on jets 0 and 1: gain, spacing in metres, radius in metres.
+    // Jet hover: shock diamonds on the first diaJets jets: gain, spacing in metres, radius in metres.
     dia: uniform(new THREE.Vector3(0, 1, 0.4)),
     // Jet hover: 1 makes the flame glow by heat alone, not by its smoke: a clear flame.
     flameBody: uniform(0.0),
@@ -432,7 +434,7 @@ export function createFire({
     // Where a jet lands, the wall jet runs out over the floor.
     const floorY = float(CY - SY / 2);
     const relax = min(u.dt.mul(18.0), 1.0);
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < 4; j++) {
       const P = u.jetP[j], A = u.jetA[j].xyz, L = u.jetA[j].w, K = u.jetK[j];
       const w = worldPos.sub(P);
       const sRaw = w.dot(A);
@@ -535,7 +537,7 @@ export function createFire({
     // Jet hover: hot jets heat their cores and smoke the floor; steam flashes off it.
     const wp = uvw.sub(0.5).mul(u.size).add(vec3(CX, CY, CZ)).add(u.origin);
     const floorY = float(CY - SY / 2);
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < 4; j++) {
       const P = u.jetP[j], A = u.jetA[j].xyz, L = u.jetA[j].w, K = u.jetK[j];
       const w = wp.sub(P);
       const sRaw = w.dot(A);
@@ -723,7 +725,7 @@ export function createFire({
       // Between the diamonds the core dims, so they show in a white-hot flame.
       const diamonds = vec3(0).toVar();
       const dgap = float(1.0).toVar();
-      for (let j = 0; j < 2; j++) {
+      for (let j = 0; j < diaJets; j++) {
         const dw = positionRay.sub(u.jetP[j]);
         const dsx = dw.dot(u.jetA[j].xyz);
         const dr = dw.sub(u.jetA[j].xyz.mul(dsx)).length();
