@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T07:58:07Z
+updated_at: 2026-11-30T08:00:50Z
 parent: stimming-w7to
 ---
 
@@ -41,7 +41,7 @@ Tom, by way of the Tarp wrap session: "ok lets instance all buildings in three d
 - [x] Merger and city shader (`tarpwrap/protos.js`)
 - [x] Street grid system (`tarpwrap/roads.js`)
 - [x] `city.js` on lots and roads; the cards are gone; makeCity contract kept
-- [ ] Tom's verdict on the 3D city and the roads
+- [x] Tom's verdict on the grid (Tom, 2026-11-30: "Grid is fine now"); the 3D buildings themselves are not yet judged
 - Open: nothing moves in the far city; vehicles are not on the roads; the frame cost is not measured on a slow machine.
 
 - Tom, 2026-11-30: "grid looks weird". He did not say what. My reading: black street bands as wide as buildings, and block sizes that jumped between districts (worse at his stored Distance of 3). Reworked: blocks double from 55 to 880 m, streets 9 to 30 m, tall buildings claim squares of blocks, streets carry sodium light. Not yet confirmed by Tom.
