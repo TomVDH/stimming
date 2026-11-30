@@ -169,6 +169,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   const drawScene = () => {
     linkFire();
     camera.layers.set(0);
+    camera.layers.enable(2);
     renderer.setRenderTarget(hdr);
     renderer.render(scene, camera);
     const bg = scene.background, bgn = scene.backgroundNode;
@@ -179,6 +180,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
     renderer.clear();
     renderer.render(scene, camera);
     camera.layers.set(0);
+    camera.layers.enable(2);
     scene.background = bg; scene.backgroundNode = bgn;
   };
   const draw = (q, rt) => { renderer.setRenderTarget(rt); q.render(renderer); };
@@ -223,6 +225,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
     // Shaders compile for the scene target and its layers, before the first frame.
     async compile() {
       linkFire();
+      camera.layers.enable(2);
       renderer.setRenderTarget(hdr);
       await renderer.compileAsync(scene, camera);
       // The fire's pass compiles too.
@@ -230,6 +233,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
       renderer.setRenderTarget(front);
       await renderer.compileAsync(scene, camera);
       camera.layers.set(0);
+      camera.layers.enable(2);
       renderer.setRenderTarget(null);
     },
   };

@@ -185,8 +185,12 @@ export function createPot(): Pot {
   wall.emissiveNode = U.soup.mul(F.soupK).mul(wet.mul(0.25).add(exp(above.div(-0.15)).mul(0.08)));
 
   const pot = new Group();
-  pot.add(new Mesh(new LatheGeometry(profile(POT.RO, true), 128), outside[0][0]));
-  pot.add(new Mesh(new LatheGeometry(profile(POT.RI, false), 128), wall));
+  // The walls sit on layer 2: the main view sees them; the soup's mirror does not,
+  // since it draws today's smooth iron for them instead of the hammered dimples.
+  const bellyM = new Mesh(new LatheGeometry(profile(POT.RO, true), 128), outside[0][0]);
+  const inner = new Mesh(new LatheGeometry(profile(POT.RI, false), 128), wall);
+  bellyM.layers.set(2); inner.layers.set(2);
+  pot.add(bellyM, inner);
   const rimMesh = new Mesh(new TorusGeometry(POT.RR, POT.RT, 24, 128), outside[1][0]);
   rimMesh.rotation.x = Math.PI / 2;
   rimMesh.position.y = POT.RY;

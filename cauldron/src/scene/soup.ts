@@ -63,6 +63,9 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   // Half resolution; the soup's own material hides while it renders.
   const R = reflector({ resolutionScale: 0.5, bounces: false });
   R.target.rotateX(-Math.PI / 2);
+  // The mirror's camera sees layer 0 only: the things, the paddle and the rim, not the walls.
+  const rb = R.reflector ?? R._reflectorBaseNode ?? R;
+  if (rb.getVirtualCamera) { const gv = rb.getVirtualCamera.bind(rb); rb.getVirtualCamera = (cam) => { const v = gv(cam); v.layers.set(0); return v; }; }
   // The far side of the pot's inner ellipsoid along a ray from inside it.
   const RIv = vec3(...POT.RI), BC = vec3(0, POT.BCY, 0);
   const ellFar = (o, d) => {
@@ -108,10 +111,15 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     const m = R.sample(uv0).rgb.mul(0.4).toVar();
     for (const [i, j] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) m.addAssign(R.sample(uv0.add(vec2(i, j).mul(bl))).rgb.mul(0.15));
     // A ray that leaves the pot over the rim sees the room, unless something stands there.
-    const top = POT.RY + POT.RT, qy = p.y.add(r.y.mul(ellFar(p, r)));
+    const top = POT.RY + POT.RT, tw = ellFar(p, r), qw = p.add(r.mul(tw)), qy = qw.y;
     const inPot = smoothstep(top + 0.03, top - 0.03, qy);
+    // The inner wall, as today: dark iron warmed by the fire, no dimples.
+    const nw = normalize(qw.sub(BC).div(RIv.mul(RIv))).negate();
+    const amb = mix(vec3(0.03, 0.02, 0.014), vec3(0.025, 0.028, 0.04), nw.y.mul(0.5).add(0.5));
+    const wallC = vec3(0.016, 0.015, 0.014).mul(U.keyCol.mul(max(dot(nw, U.keyDir), 0)).add(amb.mul(3)).add(U.fire.mul(0.12)))
+      .add(env(reflect(r, nw), float(0.35)).mul(0.05));
     const seen = smoothstep(0.003, 0.015, length(m.sub(U.bg)));
-    return mix(env(r, rough), m, max(inPot, seen));
+    return mix(mix(env(r, rough), wallC, inPot), m, seen);
   };
 
   const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
