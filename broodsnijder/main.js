@@ -173,7 +173,9 @@ function drawLevers() {
   leverSet = out;
 }
 // The bag cuts: one to-bag shot and one in-bag shot per loaf, never the same twice in a row.
-const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail'];
+const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail', 'bagEye', 'floorSkid', 'train', 'whip', 'highTrack', 'longLens', 'roll', 'overBag', 'held', 'vertigo'];
+// Their names in the Dev rows and the reel.
+const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top' };
 const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop'];
 const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
 // Names for the dev rows: each special, and every finish with the bread or special it belongs to.
@@ -288,6 +290,27 @@ const SHOTS = {
   // slideMouth looks back from above the bag; slideRail stands clear of the bag, above the chute lip.
   slideMouth: { watch: true, calm: true, from: [-1.2, TOP + 0.92, 0.82], to: [-1.12, TOP + 0.85, 0.76], at: [0, 0, 0], fov: 56, roll: -0.03, shake: 0 },
   slideRail: { watch: true, calm: true, from: [-0.12, TOP + 0.15, 1.2], to: [-0.18, TOP + 0.14, 1.14], at: [0, 0, 0], fov: 44, roll: 0.02, shake: 0 },
+  // Ten more before bag cuts (Tom, 2026-11-30: "lets have 15 min for each").
+  // bagEye: just above the bag's mouth, looking up the chute; the loaf comes at the lens and goes under it.
+  bagEye: { watch: true, calm: true, from: [-0.4, TOP + 0.44, 0.32], to: [-0.4, TOP + 0.42, 0.31], at: [0, 0, 0], fov: 64, roll: 0.02, shake: 0 },
+  // floorSkid: flat on the chute beside the loaf's path; it skids past at lens height.
+  floorSkid: { watch: true, calm: true, from: [-0.78, TOP + 0.025, 0.62], to: [-0.76, TOP + 0.025, 0.6], at: [0, 0, 0], fov: 60, roll: 0, shake: 0 },
+  // train: low and wide from the side; the loaf passes huge.
+  train: { watch: true, calm: true, from: [-0.3, TOP + 0.06, 0.8], to: [-0.32, TOP + 0.06, 0.76], at: [0, 0, 0], fov: 72, roll: 0, shake: 0 },
+  // whip: the aim sits on the machine, then snaps along the chute to the bag.
+  whip: { whip: [[0, TOP + 0.2, 0], [-0.62, TOP + 0.14, 0.25]], calm: true, from: [-0.15, TOP + 0.4, 1.35], to: [-0.18, TOP + 0.38, 1.3], at: [0, 0, 0], fov: 42, roll: 0, shake: 0 },
+  // highTrack: high over the chute and a little in front, tracking the loaf; the board's grain below.
+  highTrack: { ride: [0.55, 1.55, 0.95, -0.3, 0, 0], calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 40, roll: 0.06, shake: 0 },
+  // longLens: far off on a long lens; loaf, chute and bag are stacked flat.
+  longLens: { watch: true, calm: true, from: [-2.4, TOP + 0.45, 3.8], to: [-2.38, TOP + 0.45, 3.76], at: [0, 0, 0], fov: 11, roll: 0, shake: 0 },
+  // roll: the eye swings over the loaf from its near side to its far side as it slides.
+  roll: { twist: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 56, roll: 0, shake: 0 },
+  // overBag: high behind the bag, looking back up the chute; the loaf comes down at the lens. (It took Under chute's place: the chute is solid.)
+  overBag: { watch: true, calm: true, from: [-1.75, TOP + 0.95, 0.62], to: [-1.7, TOP + 0.9, 0.6], at: [0, 0, 0], fov: 42, roll: -0.04, shake: 0 },
+  // held: side on; halfway down, the slide stops in a grainy held frame for a beat.
+  held: { watch: true, calm: true, from: [-0.32, TOP + 0.26, 1.0], to: [-0.34, TOP + 0.25, 0.96], at: [0, 0, 0], fov: 44, roll: 0, shake: 0 },
+  // vertigo: a dolly zoom on the bag's mouth; the mouth keeps its size while the room stretches. zoom: the lens from start to end.
+  vertigo: { zoom: [16, 36], calm: true, from: [-0.52, TOP + 0.2, 2.3], to: [-0.52, TOP + 0.18, 1.3], at: [-0.5, TOP + 0.13, 0.25], fov: 16, roll: 0, shake: 0 },
   // More ways to see the loaf fill the bag.
   mouth: { calm: true, from: [0.0, TOP + 0.46, 0.72], to: [-0.06, TOP + 0.42, 0.66], at: [-0.9, TOP + 0.1, 0.25], fov: 52, roll: 0.03, shake: 0 },
   bulge: { calm: true, from: [-0.9, TOP + 0.55, 1.75], to: [-0.92, TOP + 0.5, 1.62], at: [-0.92, TOP + 0.12, 0.25], fov: 46, roll: 0, shake: 0 },
@@ -328,8 +351,8 @@ const ui = initPage({ id: ID, silent: true, bar: {
     { id: 'd-put', label: 'Put on bread cut', type: 'choice', display: 'stepper', value: '', hint: 'How the loaf gets from the board to the cradle', options: [{ value: '', label: 'Auto' }, { value: 'plain', label: 'Plain hop' }, ...Object.keys(SPECIALS).map(id => ({ value: id, label: SPECIAL_NAME[id] || id }))], onPick: v => { DEV.putOn = v; } },
     { id: 'd-lever', label: 'Cutting cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot while the lever moves', options: [{ value: '', label: 'Auto' }, ...LEVER_SHOTS.map(v => ({ value: v, label: LEVER_NAMES[v] }))], onPick: v => { DEV.lever = v; } },
     { id: 'd-after', label: 'After cut cut', type: 'choice', display: 'stepper', value: '', hint: 'What the slices do once they are through the blades', options: [{ value: '', label: 'Auto' }, ...FINISH_LIST.map(([value, label]) => ({ value, label }))], onPick: v => { DEV.after = v; } },
-    { id: 'd-tobag', label: 'Before bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf slides to the bag', options: [{ value: '', label: 'Auto' }, ...TO_BAG.map(v => ({ value: v, label: v }))], onPick: v => { bagCut.forceTo = v; } },
-    { id: 'd-inbag', label: 'Put in bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf fills the bag', options: [{ value: '', label: 'Auto' }, ...IN_BAG.map(v => ({ value: v, label: v }))], onPick: v => { bagCut.forceIn = v; } },
+    { id: 'd-tobag', label: 'Before bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf slides to the bag', options: [{ value: '', label: 'Auto' }, ...TO_BAG.map(v => ({ value: v, label: BAG_NAMES[v] || v }))], onPick: v => { bagCut.forceTo = v; } },
+    { id: 'd-inbag', label: 'Put in bag cut', type: 'choice', display: 'stepper', value: '', hint: 'The shot as the loaf fills the bag', options: [{ value: '', label: 'Auto' }, ...IN_BAG.map(v => ({ value: v, label: BAG_NAMES[v] || v }))], onPick: v => { bagCut.forceIn = v; } },
     { id: 'd-play', label: 'Play the loop', type: 'button', text: 'Play', hint: 'A new loaf, then every stage by itself, with the picks above', onClick: () => devPlay() },
     { id: 'd-reel', label: 'Reel of', type: 'choice', display: 'stepper', value: 'after', hint: 'Every cut of one type, one after the other', options: [['spawn', 'Spawn cuts'], ['put', 'Put on bread cuts'], ['lever', 'Cutting cuts'], ['after', 'After cut cuts'], ['tobag', 'Before bag cuts'], ['inbag', 'Put in bag cuts']].map(([value, label]) => ({ value, label })), onPick: v => { DEV.reel = v; } },
     { id: 'd-reel-go', label: 'Play the reel', type: 'button', text: 'Play all', hint: 'Plays each cut of the type above in turn; Reset stops it', onClick: () => devReel() },
@@ -1098,6 +1121,8 @@ function setCam() {
     if (sh.trail) { EYE.copy(loaf.group.position).addScaledVector(TRAIL_DIR, -0.9); EYE.y += 0.24; }
     if (sh.follow) { EYE.copy(loaf.group.position); EYE.x += 0.3; EYE.y += 0.2; EYE.z += 1.05; }
     if (sh.ride) { EYE.copy(loaf.group.position); EYE.x += sh.ride[0]; EYE.y += sh.ride[1]; EYE.z += sh.ride[2]; }
+    // The roll: over the loaf in a half circle, from its near side to its far side, during the slide.
+    if (sh.twist) { const a = Math.min(1, cam.t / 1.5) * Math.PI; EYE.copy(loaf.group.position); EYE.x += 0.4; EYE.y += 0.12 + Math.sin(a) * 0.42; EYE.z += Math.cos(a) * 0.5; }
     if (sh.spin) { const a = -0.9 + cam.t * 0.5; EYE.set(Math.sin(a) * 1.5, TOP + 0.75, Math.cos(a) * 1.5); }
     if (sh.dock) { EYE.copy(loaf.group.position).addScaledVector(DOCK_DIR, -1.25); EYE.y += 0.32; EYE.x += 0.35; }
     // The blade shake reaches the camera in the close shots.
@@ -1116,6 +1141,9 @@ function setCam() {
     // The aim leads the loaf's tail a little, so the bag never fills the frame.
     if (sh.watch) { AT.copy(loaf.group.position); AT.x += 0.12; AT.y += 0.1; }
     if (sh.knob) AT.set(0, LEVER.len, 0).applyMatrix4(lever.matrixWorld);
+    // The whip pan: the aim holds, snaps across in a fifth of a second, and holds again.
+    if (sh.whip) { const u = smooth(clamp01((cam.t - 0.55) / 0.22)); AT.fromArray(sh.whip[0]).lerp(V.fromArray(sh.whip[1]), u); }
+    if (sh.twist) { AT.copy(loaf.group.position); AT.x -= 0.25; AT.y += 0.1; }
     if (sh.dock) AT.set(0, TOP + 0.2, -0.15);
     if (mv) {
       // The eye circles the subject, and sways as a held camera does.
@@ -1129,7 +1157,8 @@ function setCam() {
     // The bars crop top and bottom, so the lens is set across the frame.
     // A restless lens creeps in.
     // The trail lens goes from 70 to 138 degrees: the focal length drops as the shot ends.
-    const lens = sh.trail ? 70 + 68 * S.trail : sh.fov * (1 - Math.min(0.12, 0.035 * mv * t));
+    // A dolly zoom widens the lens as the eye comes in, in step with the move.
+    const lens = sh.trail ? 70 + 68 * S.trail : sh.zoom ? sh.zoom[0] + (sh.zoom[1] - sh.zoom[0]) * Math.min(1.6, k) : sh.fov * (1 - Math.min(0.12, 0.035 * mv * t));
     camera.fov = 2 * Math.atan(Math.tan(lens * Math.PI / 360) / camera.aspect) * 180 / Math.PI;
   }
   // The backdrop fills the frame behind the loaf in a fly take.
@@ -1882,7 +1911,16 @@ async function bagIt() {
   } else {
     // The transport is a cut (Tom, 2026-11-30). First the camera runs beside the loaf along the chute.
     S.take = bagCut.to = drawCut(TO_BAG, bagCut.to, bagCut.forceTo);
-    await tween(1.5, k => slideTo(0.62 * k), io);
+    if (S.take === 'held') {
+      // The held frame: halfway down the slide stops; the picture and its grain hold, a little bleached.
+      await tween(0.75, k => slideTo(0.31 * k), v => v * (2 - v));
+      if (ep !== epoch) return;
+      S.freeze = true; S.mono = 0.3; S.jolt = 0.25;
+      await tween(0.8, () => {});
+      S.freeze = false; S.mono = 0;
+      if (ep !== epoch) return;
+      await tween(0.75, k => slideTo(0.31 + 0.31 * k), v => v * v);
+    } else await tween(1.5, k => slideTo(0.62 * k), io);
     if (ep !== epoch) return;
     // Then the loaf fills the bag. From inside, it comes at the lens and shuts out the light.
     S.take = bagCut.into = drawCut(IN_BAG, bagCut.into, bagCut.forceIn);
@@ -2478,8 +2516,8 @@ const REELS = {
   put: { name: 'Put on bread cut', stop: 'loaded', list: () => [['plain', 'Plain hop'], ...Object.keys(SPECIALS).map(id => [id, SPECIAL_NAME[id] || id])], set: v => { DEV.putOn = v; } },
   lever: { name: 'Cutting cut', stop: 'cut', list: () => LEVER_SHOTS.map(v => [v, LEVER_NAMES[v]]), set: v => { DEV.lever = v; } },
   after: { name: 'After cut cut', stop: 'fanned', list: () => FINISH_LIST, set: v => { DEV.after = v; } },
-  tobag: { name: 'Before bag cut', stop: 'bagged', list: () => TO_BAG.map(v => [v, v]), set: v => { bagCut.forceTo = v; } },
-  inbag: { name: 'Put in bag cut', stop: 'bagged', list: () => IN_BAG.map(v => [v, v]), set: v => { bagCut.forceIn = v; } },
+  tobag: { name: 'Before bag cut', stop: 'bagged', list: () => TO_BAG.map(v => [v, BAG_NAMES[v] || v]), set: v => { bagCut.forceTo = v; } },
+  inbag: { name: 'Put in bag cut', stop: 'bagged', list: () => IN_BAG.map(v => [v, BAG_NAMES[v] || v]), set: v => { bagCut.forceIn = v; } },
 };
 async function devReel() {
   const R = REELS[DEV.reel], run = ++DEV.run, list = R.list();

@@ -465,7 +465,7 @@ Tom, 2026-11-30: "can we get dev mode here to test all cuts -- spawn cut, put on
 | Put on bread cut | The loaf gets from the board to the cradle | Auto, Plain hop, or one of the 10 special arrivals |
 | Cutting cut | The shot while the lever moves | Auto, or one of 15: Low, Face, Macro, Push, Side, Blade line, Grip, Crumb rain, Barcode, Dutch, Crane, Nose ride, Rail, Wire macro, Circle. Auto opens with Low (or Face) and draws three others for each loaf. |
 | After cut cut | What the slices do once they are through | Auto, or one of the 27 finishes (17 regular, 10 special) |
-| Before bag cut | The loaf slides to the bag | Auto, or one of the 5 to-bag shots |
+| Before bag cut | The loaf slides to the bag | Auto, or one of 15: Beside, Top, Chase, Mouth, Rail, Bag's eye, Floor skid, Train, Whip pan, High track, Long lens, Roll, Over the bag, Held frame, Vertigo |
 | Put in bag cut | The loaf fills the bag | Auto, or one of the 4 in-bag shots |
 | Play the loop | | A new loaf, then every stage by itself, with the picks above. It switches the machine on. Reset or a second Play ends the run. |
 | Reel of | | One of the six types |
@@ -517,7 +517,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 2758 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 2796 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |

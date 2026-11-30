@@ -29,7 +29,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 2758 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 2796 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
@@ -304,6 +304,8 @@ Have: Low, Face, Macro, Push, Side. Auto today always plays Macro, Push, Side; w
 | 15 | Circle | The camera circles the whole machine while the blades run |
 
 #### Before bag cuts: 5 to 15 (the slide down the chute)
+
+Built 2026-11-30 (Tom: "Yes, before bag"); Tom judges it. As named below, but #13 Under chute became Over the bag: the chute is solid, so from under it the loaf never shows. `TO_BAG` and `BAG_NAMES` in `main.js`. New shot flags: `whip` (the aim snaps between two points), `twist` (the eye swings over the loaf), `zoom` (a dolly zoom's lens from start to end). The held frame pauses the slide itself in `bagIt()`.
 
 Have: Beside, Top, Chase, Mouth, Rail.
 
