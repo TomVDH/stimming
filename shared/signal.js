@@ -569,9 +569,8 @@ export function mountSignal(id, spec, ui) {
     mono.setAttribute('aria-label', `${toy.name}. Back to Stimming`);
     mono.prepend(h('span', 'sg-emblem', toy.emblem ? `<i style="--emblem: url(${new URL('../' + toy.emblem, import.meta.url).href})"></i>` : '<b>S</b>'));
 
-    // A page with an annex puts the monogram at the head of the bar (Tom, 2026-11-29).
-    // A page with no annex keeps the monogram top left.
-    const lead = hasAnnex ? [mono] : [];
+    // The monogram heads the bar on every toy (Tom, 2026-11-29).
+    const lead = [mono];
     // About is an i keycap in the main controls.
     if (hasAnnex) sys.push(aboutPart('sg-ico', '<span class="sg-cap">i</span>', 'About'));
     // The order of the main controls: About, How to play, Settings, Dev, Sound.
@@ -583,7 +582,7 @@ export function mountSignal(id, spec, ui) {
     const bar = box('sg-bar', grp('sg-lead', lead), grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), flash);
     const glass = h('div', 'sg-glass');
 
-    layer.append(...(hasAnnex ? [] : [mono]), glass, bar, ...sheets.map(s => s.el));
+    layer.append(glass, bar, ...sheets.map(s => s.el));
 
     /* ---------- the bar's beats ---------- */
     let shown = false, idleTimer = 0;

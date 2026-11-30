@@ -15,7 +15,7 @@ Bar v3 replaces Bar v2 (`docs/plans/bar-v2.md`) toy by toy. Bar v2 comes out whe
 
 | Part | Rule |
 |---|---|
-| Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (About, How to play, Settings, Dev with `?dev`, Sound). A page with an annex puts the monogram at the head of the bar. Separators, gaps and the main controls: see The refined bar below. |
+| Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (About, How to play, Settings, Dev with `?dev`, Sound). The monogram heads the bar. Separators, gaps and the main controls: see The refined bar below. |
 | Surface | No boxes. Words and icons stand on the stage; each carries a dark edge. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |
@@ -44,9 +44,9 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 - Dev keeps its side (`stimming.devdock`) and each toy's open group (`stimming.<id>.devgroup`). Under 640 px it is a drawer above the bar, at most half the stage. It scrolls inside itself.
 - How to play, behind the `?` keycap: each input as a drawing (a mouse, touch points) or a hairline keycap, then what it does. A toy may pass `help: [[input, instruction], ...]`, one instruction per row with the verb first; without it the `keys` entries and the action keys make the list. Keycaps show only here.
 
-## Top left
+## The monogram
 
-The toy's icon as a monogram: a white square with the toy's emblem cut out dark, the intro's flash box at rest. On a page with no annex it always stays. On a page with an annex it moves into the bar (About, below). Pointing parts the square; then the return chevron and the Stimming logo play, one letter per film frame. A click goes to the menu. A toy with no emblem shows the wordmark's S in the square.
+The toy's icon as a monogram: a white square with the toy's emblem cut out dark, the intro's flash box at rest. It heads the bar on every toy and leaves with the bar after 8 s (Tom, 2026-11-29). Pointing parts the square; then the return chevron and the Stimming logo play, one letter per film frame. A click goes to the menu. A toy with no emblem shows the wordmark's S in the square.
 
 ## Floors
 
@@ -76,7 +76,7 @@ const stop = ui.onCover(fit);  // fit runs when the boxes change
 ```
 
 - `top` and `bottom` are the strips at the top and the foot that hold every bar part. `rects` has each part's box.
-- Under Bar v3 the parts are the monogram and the bar. Under Bar v2 they are the corner rows and the key strip. One code path in the toy serves both.
+- Under Bar v3 the part is the bar, with the monogram in it. Under Bar v2 they are the corner rows and the key strip. One code path in the toy serves both.
 - Bar v3 mounts after a toy's first fit. The first `cover()` can be all zero; `onCover` then fires.
 - The boxes are layout boxes: a bar in a beat, or a bar that has left, still counts.
 - `?qa` on a toy's address puts the bar's handles on `globalThis.__stimUI`, for a test script.
@@ -130,8 +130,6 @@ Tom's pick, 2026-11-29: Bookends, "for now". Bean `stimming-5yz1`. Pilot: Pin ar
 - The monogram opens the bar, and About is the `i` keycap in the main controls (The refined bar, below). Bookends, with an About word at the end, came first and is gone.
 - A click scrolls the annex into view, smoothly, or at once under reduced motion. Focus moves to the annex heading.
 - A toy hooks in by showing its annex. The annex page in `shared/` is not built yet (`docs/plans/annex.md`); the pilot shows its old `section.about`.
-- A page with no annex keeps the monogram top left, as before.
-- Open: the monogram in the bar leaves with the bar after 8 s; on the top left it always stays.
 
 ## The refined bar
 
@@ -147,7 +145,7 @@ monogram / toy controls // [i] [?] [settings] [sound]
 | Gap | Every mark has 13 px of air each side: 26 px between two marks in a group. |
 | Main controls | Hairline keycaps, as in How to play, in the toy's ink. Order: About (`i`), How to play (`?`), Settings, Dev with `?dev`, Sound. |
 | About | The `i` keycap. The About word and its end group leave. |
-| Monogram | It keeps its size when pointed, so the bar never shifts. The square parts in three frames and a back chevron takes its place. The Stimming logo plays just above it, at 20 px. |
+| Monogram | It heads the bar on every toy and keeps its slot when pointed, so the bar never shifts. The square parts in three frames, the other groups step aside, and `‹ Stimming` plays on the same line from where the square stood. |
 | How to play | The sheet is up to 860 px wide; its rows flow into columns of 250 px or more. |
 
 ## Open
