@@ -21,7 +21,7 @@
 }
 </script>
 <style>
-/* Calaeno: a colossal aircraft hangs against the sun, seen from far below. */
+/* Calaeno: a colossal aircraft and its escorts, in four fixed pictures. */
 :root { --stage: oklch(0.1 0.03 262); }
 .stage--calaeno canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
@@ -38,7 +38,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--calaeno" id="stage" tabindex="0" role="img" aria-label="A colossal propeller aircraft high overhead, seen from the ground through a long lens. A contrail streams from each engine across the sun. Six escorts fly beside it. Clouds drift in three layers.">
+    <div class="stage stage--calaeno" id="stage" tabindex="0" role="img" aria-label="A colossal propeller aircraft high in a deep blue sky, seen through a long lens. A contrail streams from each engine; six escorts fly beside it. Clouds drift in layers. The View choice moves the camera between four fixed pictures; the Time slider runs from day to a moonlit night.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
@@ -55,13 +55,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { FLARE } from '../shared/flare.js';
+import { FLARE, flareSlots, flareAt } from '../shared/flare.js';
 import { GRADE } from '../shared/grade.js';
 import { initPage, whenVisible, reduced, onReducedChange } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { detail } from '../shared/detail.js';
-import { AIR, AIR_U } from './air.js';
+import { AIR, AIR_U, setTime } from './air.js';
 import { bakeVol, makeTrail } from './trail.js';
+// The cloud noise is Window seat's own: its deck is ported below.
+import { bakeNoise } from '../window/noise3d.js';
 import { CRAFT, makeCraft, makeEscort } from './craft.js';
 
 const rad = THREE.MathUtils.degToRad, deg = THREE.MathUtils.radToDeg, clamp = THREE.MathUtils.clamp, sstep = THREE.MathUtils.smoothstep;
@@ -70,43 +72,73 @@ const store = {
   get(k) { try { return localStorage.getItem(`stimming.calaeno.${k}`); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(`stimming.calaeno.${k}`, String(v)); } catch { /* storage off */ } },
 };
+
+/* ---------- views: four fixed pictures ---------- */
+// Each place is in the craft's own frame: metres right, up and back.
+// eye is the camera; aim is where it looks; lens is degrees across the frame's short side.
+// sun is the point the sun stands behind, as the camera sees it.
+// alt holds the heights of the wisps, the heaps and the scud; 0 turns a layer off.
+// fill is how much of the heap layer is cloud.
+// cloud is the raymarched volume: its base, its tallest top, its share of cloud; null turns it off.
+// A fourth number sets one deck unit in metres: small for a narrow view from far below.
+// mid is a thin middle layer: its base and top in metres. No view sets it yet:
+// the march's steps are too long for so thin a sheet, and it shows as stipple.
+// sites are the cloud mountains: metres right, metres back, reach, height share.
+// The volume draws behind the craft; a corridor in it keeps every sight line clear.
+const VIEWS = {
+  // From the ground, far below and behind: the contrails cross the sun.
+  // Its cloud stands above the craft, so the craft stays in front of it.
+  below: { label: 'Below', eye: [3545, -17998, 11606], aim: [0, 0, 900], lens: 15, sun: [1100, 0, 2900], alt: [31000, 0, 6000], fill: 0, cloud: [21000, 22700, 0.5, 1000] },
+  // Level with the craft, off its left bow: it rides over cloud towers.
+  flank: { label: 'Flank', eye: [-9000, 700, -3800], aim: [0, -200, 1000], lens: 20, sun: [9000, 3400, 2500], alt: [30000, 0, 0], fill: 0, cloud: [3000, 24000, 0.5], sites: [[40000, -8000, 21000, 1], [62000, 34000, 27000, 0.9], [26000, 44000, 15000, 0.7], [24000, -30000, 13000, 0.8]] },
+  // Ahead and well under: the craft comes on, the sun high behind it.
+  sunward: { label: 'Head-on', eye: [1500, -4400, -12500], aim: [0, 300, 900], lens: 13, sun: [-3200, 5600, 24000], alt: [30000, 0, 0], fill: 0, cloud: [3000, 25000, 0.5], sites: [[-9500, 16000, 7500, 1], [10500, 20000, 6500, 1], [-3000, 70000, 30000, 0.9]] },
+  // High behind the left wing: the craft and its contrails over the deck.
+  above: { label: 'Above', eye: [-3800, 5600, 7200], aim: [0, 0, 1200], lens: 26, sun: [9000, 16000, -20000], alt: [31000, 0, 0], fill: 0, cloud: [2500, 22500, 0.55], sites: [[-16000, -28000, 13000, 1], [25000, -36000, 17000, 0.9], [-34000, 6000, 12000, 0.7]] },
+};
 const SUN0 = 0.36;
-const sunStart = q.has('sun') ? +q.get('sun') : store.get('sun') !== null ? +store.get('sun') : SUN0;
-const craftStart = q.get('craft') ?? store.get('craft');
+// The hour: 0 is full day, 1 is night.
+const timeStart = q.has('time') ? +q.get('time') : store.get('time') !== null ? +store.get('time') : 0;
+const viewStart = q.get('view') ?? store.get('view');
 const state = {
-  sun: clamp(Number.isFinite(sunStart) ? sunStart : SUN0, 0, 1),
-  craft: craftStart in CRAFT ? craftStart : 'calaeno',
-  // The view: the craft's height in the sky, its heading, the lens.
-  elev: 56, head: 20, lens: 15,
-  expo: 1, bloom: 1, flare: 1, rays: 1.6, wisps: 0.55, heaps: 0.8, scud: 0.6, flow: 0.5,
+  sun: SUN0, time: clamp(Number.isFinite(timeStart) ? timeStart : 0, 0, 1),
+  view: viewStart in VIEWS ? viewStart : 'below',
+  craft: 'alcyone',
+  lens: 1, expo: 1, bloom: 1, flare: 1, rays: 1.6, wisps: 0.55, heaps: 0.8, scud: 0.6, flow: 0.5,
 };
 
 /* ---------- bar ---------- */
-// The picture is fixed: no hand turns or zooms the camera.
+// The pictures are fixed: no hand turns or zooms the camera.
+const CRAFT_OPTIONS = [{ value: 'alcyone', label: 'Alcyone' }, { value: 'calaeno', label: 'Calaeno' }, { value: 'merope', label: 'Merope' }];
 const ui = initPage({ id: 'calaeno', silent: true, bar: {
-  // Calaeno is Tom's craft; Alcyone and Merope are her sisters.
   choice: {
-    label: 'Craft', value: state.craft, display: 'segments',
-    options: [{ value: 'calaeno', label: 'Calaeno' }, { value: 'alcyone', label: 'Alcyone' }, { value: 'merope', label: 'Merope' }],
-    onPick: v => { state.craft = v; store.set('craft', v); pick(); wake(); },
+    label: 'View', value: state.view, display: 'segments',
+    options: Object.entries(VIEWS).map(([value, v]) => ({ value, label: v.label })),
+    onPick: v => { state.view = v; store.set('view', v); layout(); wake(); },
   },
-  // Sun slides the sun out from behind the contrails into clear sky.
-  slider: { label: 'Sun', min: 0, max: 1, step: 0.002, value: state.sun, onInput: v => { state.sun = v; store.set('sun', v); layout(); wake(); } },
+  // Time runs from full day through gold and dusk to a moonlit night.
+  slider: { label: 'Time', min: 0, max: 1, step: 0.002, value: state.time, onInput: v => { state.time = v; store.set('time', v); layout(); wake(); } },
+  settings: [
+    // Alcyone leads (Tom, 2026-11-16); Calaeno follows Tom's top view.
+    { type: 'choice', id: 'craft', label: 'Craft', display: 'segments', value: 'alcyone', persist: true, options: CRAFT_OPTIONS, onPick: v => { state.craft = v; pick(); wake(); } },
+  ],
   dev: [
-    { type: 'slider', id: 'elev', group: 'Camera', label: 'Elevation', min: 14, max: 80, step: 1, value: 56, onInput: v => { state.elev = v; layout(); wake(); } },
-    { type: 'slider', id: 'head', group: 'Camera', label: 'Heading', min: -70, max: 70, step: 1, value: 20, onInput: v => { state.head = v; layout(); wake(); } },
-    { type: 'slider', id: 'lens', group: 'Camera', label: 'Lens', min: 5, max: 50, step: 0.2, value: 15, onInput: v => { state.lens = v; wake(); } },
+    // Sun shift slides the key light sideways across the picture.
+    { type: 'slider', id: 'sunshift', group: 'Camera', label: 'Sun shift', min: 0, max: 1, step: 0.002, value: SUN0, onInput: v => { state.sun = v; layout(); wake(); } },
+    { type: 'slider', id: 'lens', group: 'Camera', label: 'Lens', min: 0.3, max: 3, step: 0.02, value: 1, onInput: v => { state.lens = v; wake(); } },
+    { type: 'slider', id: 'rays', group: 'Light', label: 'Sun rays', min: 0, max: 3, step: 0.05, value: 1.6, onInput: v => { state.rays = v; wake(); } },
     { type: 'slider', id: 'wisps', group: 'Sky', label: 'High wisps', min: 0, max: 1, step: 0.02, value: 0.55, onInput: v => { state.wisps = v; wake(); } },
     { type: 'slider', id: 'heaps', group: 'Sky', label: 'Mid heaps', min: 0, max: 1, step: 0.02, value: 0.8, onInput: v => { state.heaps = v; wake(); } },
     { type: 'slider', id: 'scud', group: 'Sky', label: 'Near scud', min: 0, max: 1, step: 0.02, value: 0.6, onInput: v => { state.scud = v; wake(); } },
     { type: 'slider', id: 'flow', group: 'Sky', label: 'Contrail flow', min: 0, max: 2, step: 0.05, value: 0.5, onInput: v => { state.flow = v; wake(); } },
-    { type: 'slider', id: 'rays', group: 'Light', label: 'Sun rays', min: 0, max: 3, step: 0.05, value: 1.6, onInput: v => { state.rays = v; wake(); } },
     { type: 'slider', id: 'expo', group: 'Light', label: 'Exposure', min: 0.3, max: 3, step: 0.05, value: 1, onInput: v => { state.expo = v; wake(); } },
     { type: 'slider', id: 'bloom', group: 'Light', label: 'Bloom', min: 0, max: 3, step: 0.05, value: 1, onInput: v => { state.bloom = v; wake(); } },
     { type: 'slider', id: 'flare', group: 'Light', label: 'Flare', min: 0, max: 2, step: 0.05, value: 1, onInput: v => { state.flare = v; wake(); } },
   ],
   quality: true,
 } });
+const craftStart = q.get('craft') ?? ui.setting('craft')?.value;
+if (craftStart in CRAFT) state.craft = craftStart;
 
 const stage = document.getElementById('stage');
 let markReady;
@@ -126,11 +158,8 @@ const canvas = renderer.domElement;
 stage.prepend(canvas);
 
 const scene = new THREE.Scene();
-// The eye stands on the ground; the craft flies 18 km up.
-const camera = new THREE.PerspectiveCamera(15, 1, 40, 400000);
+const camera = new THREE.PerspectiveCamera(15, 1, 40, 500000);
 camera.rotation.order = 'YXZ';
-const EYE = new THREE.Vector3(0, 2, 0);
-camera.position.copy(EYE);
 
 /* ---------- sun rays: contrail and craft shadows in the air ---------- */
 // Source: railgun/index.html, "sun rays: cloud shadows in the low air".
@@ -219,7 +248,7 @@ vec3 shaftSky(vec3 c, vec3 rd, float L) {
   vec2 sh = shafts(cameraPosition, rd, L);
   float cs = dot(rd, uSun), g = 0.62;
   float ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * cs, 1.5) * 0.08 + 0.05;
-  float dk = 1.1 * (1.0 - sh.x) * smoothstep(0.015, 0.07, rd.y);
+  float dk = 1.1 * (1.0 - sh.x);
   // A long path through lit dust stops adding light.
   float lit = 1.0 - exp(-sh.y * sh.x / 40000.0);
   // Shade loses the warm sunlight first: it turns cool, then dim.
@@ -227,28 +256,41 @@ vec3 shaftSky(vec3 c, vec3 rd, float L) {
   return mix(c, c * vec3(0.5, 0.58, 0.74), k) + uGlowC * ph * lit * 0.4 * uShaft.x;
 }`;
 
-/* ---------- sky: three cloud layers at three speeds ---------- */
-// The eye rides with the craft, so a nearer layer drifts faster.
-// High wisps and mid heaps lie behind the craft; near scud passes in front.
+/* ---------- sky: flat cloud layers at set heights ---------- */
+// Each layer is a level sheet in the world, so every view sees it in true perspective.
+// The eye rides with the craft: a layer drifts back, and a nearer one drifts faster.
+// Wisps and heaps draw behind the craft; scud draws in front.
+// The three high views trade the heaps for the raymarched volume below.
 const VIEW_U = { uProjInv: { value: new THREE.Matrix4() }, uCamW: { value: new THREE.Matrix4() } };
 const CLOUD_U = {
   uWisps: { value: 0.55 }, uHeaps: { value: 0.8 }, uScud: { value: 0.6 }, uOct: { value: 5 },
+  // The three heights, and the heap layer's share of cloud.
+  uAlt: { value: new THREE.Vector3(26000, 23000, 6000) }, uFill: { value: 0.2 },
   uDriftA: { value: new THREE.Vector2() }, uDriftB: { value: new THREE.Vector2() }, uDriftC: { value: new THREE.Vector2() },
 };
+// The cloud volume's picture, drawn at part size; uVolOn is 0 without it.
+const VOLPIC_U = { uVolPic: { value: null }, uVolOn: { value: 0 }, uVolPx: { value: new THREE.Vector2(1, 1) } };
 const VIEW_GLSL = /* glsl */`
 varying vec2 vUv;
 uniform mat4 uProjInv, uCamW;
-uniform float uWisps, uHeaps, uScud;
+uniform float uWisps, uHeaps, uScud, uFill;
+uniform vec3 uAlt;
 uniform vec2 uDriftA, uDriftB, uDriftC;
 uniform int uOct;
 vec3 viewDir() {
   vec4 h = uProjInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   return normalize((uCamW * vec4(h.xyz / h.w, 0.0)).xyz);
 }
-// A flat sheet's place along direction d; sc sets the cell size.
-vec2 sheet(vec3 d, float sc) { return d.xz / (d.y + 0.2) * sc; }`;
+// Where the view ray meets a level sheet at height h, in metres.
+// w is the sheet's weight there: 0 when the ray misses it, less far away.
+vec2 sheet(vec3 d, float h, out float w) {
+  float dy = abs(d.y) < 1e-4 ? 1e-4 : d.y;
+  float t = (h - cameraPosition.y) / dy;
+  w = h > 0.0 && t > 0.0 ? exp(-t / 110000.0) : 0.0;
+  return cameraPosition.xz + d.xz * t;
+}`;
 const QUAD_VERT = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.999, 1.0); }`;
-const SKY_U = { ...AIR_U, ...SHAFT_U, ...VIEW_U, ...CLOUD_U };
+const SKY_U = { ...AIR_U, ...SHAFT_U, ...VIEW_U, ...CLOUD_U, ...VOLPIC_U };
 const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: SKY_U, depthTest: false, depthWrite: false,
   vertexShader: QUAD_VERT,
@@ -256,10 +298,14 @@ const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
   ${AIR}
   ${VIEW_GLSL}
   ${SHAFT_GLSL}
+  uniform sampler2D uVolPic;
+  uniform float uVolOn;
+  uniform vec2 uVolPx;
   // The highest layer: thin, combed ice wisps.
   vec4 wisps(vec3 d, float sd) {
-    if (d.y < 0.05 || uWisps <= 0.0) return vec4(0.0);
-    vec2 p = sheet(d, 14.0) + uDriftA;
+    float fade;
+    vec2 p = sheet(d, uAlt.x, fade) / 1900.0 + uDriftA;
+    if (fade <= 0.0 || uWisps <= 0.0) return vec4(0.0);
     vec2 w = vec2(0.82, 0.57);
     // Long cells down the wind; a slow warp curls their ends.
     vec2 s = vec2(dot(p, w) * 0.5, dot(p, vec2(-w.y, w.x)) * 3.4);
@@ -268,40 +314,55 @@ const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateri
     // Wisps gather in a few fields, with clear blue between.
     float field = smoothstep(0.3, 0.52, skFbm(p * 0.35 + 11.0, 2));
     float th = mix(0.74, 0.46, uWisps);
-    float den = smoothstep(th, th + 0.28, n) * field * smoothstep(0.05, 0.3, d.y);
-    vec3 col = vec3(0.92, 0.95, 1.0) * (0.75 + uSunC * (0.05 + 0.25 * pow(sd, 12.0) + 0.6 * pow(sd, 120.0)));
+    float den = smoothstep(th, th + 0.28, n) * field * fade;
+    vec3 col = vec3(0.92, 0.95, 1.0) * (uShadeC * 0.5 + uSunC * (0.42 + 0.25 * pow(sd, 12.0) + 0.6 * pow(sd, 120.0)));
     return vec4(col, den * 0.7);
   }
-  // The middle layer: small heaps in loose fields, white toward the sun.
+  // The middle layer: small heaps, white toward the sun, blue in the shade.
   vec4 heaps(vec3 d, float sd) {
-    if (d.y < 0.05 || uHeaps <= 0.0) return vec4(0.0);
-    vec2 p = sheet(d, 28.0) + uDriftB;
+    float fade;
+    vec2 p = sheet(d, uAlt.y, fade) / 800.0 + uDriftB;
+    if (fade <= 0.0 || uHeaps <= 0.0) return vec4(0.0);
     // The heaps boil slowly as they pass.
     vec2 s = p + 0.4 * vec2(skFbm(p * 0.7 + uTime * 0.012, 3), skFbm(p * 0.7 + 5.2 - uTime * 0.009, 3));
     float n = skFbm(s, uOct);
-    float field = smoothstep(0.3, 0.5, skFbm(p * 0.2 + 31.0, 2));
-    float den = smoothstep(0.56, 0.63, n) * field * smoothstep(0.05, 0.3, d.y);
+    // uFill opens the fields from loose patches to a near-full deck.
+    float lo = 0.3 - 0.26 * uFill;
+    float field = smoothstep(lo, lo + 0.2, skFbm(p * 0.2 + 31.0, 2));
+    float den = smoothstep(0.56 - 0.1 * uFill, 0.63 - 0.1 * uFill, n) * field;
     if (den <= 0.0) return vec4(0.0);
     // Thinner cloud a short step toward the sun means this side is lit.
-    vec2 to = normalize(sheet(uSun, 28.0) - sheet(d, 28.0) + 1e-4);
+    vec2 to = normalize(uSun.xz + 1e-4);
     float lit = clamp((n - skFbm(s + to * 0.14, 3)) * 5.0 + 0.5, 0.0, 1.0);
-    vec3 col = mix(vec3(0.2, 0.32, 0.7), vec3(1.12, 1.1, 1.06), lit) + uSunC * 0.5 * pow(sd, 60.0);
-    return vec4(col, den * uHeaps);
+    vec3 col = mix(uShadeC * 0.78, uSunC * 0.7 + uShadeC * 0.3, lit) + uSunC * 0.5 * pow(sd, 60.0);
+    // Far heaps sink into the haze at the rim.
+    col = mix(caAirC(vec3(d.x, 0.0, d.z)), col, fade);
+    return vec4(col, den * uHeaps * smoothstep(0.0, 0.25, fade));
   }
   void main() {
     vec3 d = viewDir();
     float sd = max(dot(d, uSun), 0.0);
     vec3 c = caSky(d);
-    // The disc: half a degree across.
-    c += uSunC * 50.0 * (1.0 - smoothstep(0.0042, 0.0052, length(d - uSun)));
+    // Under the rim lies the sea, dark blue through haze.
+    if (d.y < 0.0) c = mix(caAirC(vec3(d.x, 0.0, d.z)) * 0.85, uSeaC, smoothstep(0.0, -0.22, d.y));
+    // A pale band of haze marks the rim.
+    c = mix(c, caAirC(vec3(d.x, 0.0, d.z)) * 1.05, 0.5 * exp(-abs(d.y) * 22.0));
+    // Stars come out with the dusk.
+    if (uStars > 0.0 && d.y > 0.0) c += skStarField(d, uTime) * uStars * 0.6;
+    // The disc: half a degree across. The rim hides it once it sets.
+    c += uSunC * uDisc * (1.0 - smoothstep(0.0042, 0.0052, length(d - uSun))) * step(0.0, d.y);
     vec4 wi = wisps(d, sd);
     c = mix(c, wi.rgb, wi.a);
     vec4 he = heaps(d, sd);
     c = mix(c, he.rgb, he.a);
+    // The cloud volume lies over the sea and the far sky.
+    // Five taps smooth the grain of its march.
+    if (uVolOn > 0.5) {
+      vec2 o = uVolPx * 1.3;
+      vec4 cl = texture2D(uVolPic, vUv) * 0.36 + (texture2D(uVolPic, vUv + vec2(o.x, o.y)) + texture2D(uVolPic, vUv + vec2(-o.x, o.y)) + texture2D(uVolPic, vUv + vec2(o.x, -o.y)) + texture2D(uVolPic, vUv - vec2(o.x, o.y))) * 0.16;
+      c = c * (1.0 - cl.a) + cl.rgb;
+    }
     c = shaftSky(c, d, uShaft.z);
-    // A far ridge closes the bottom of the sky.
-    float rim = 0.01 + 0.02 * skFbm(vec2(atan(d.x, -d.z) * 9.0, 3.0), 4);
-    c = mix(vec3(0.004, 0.007, 0.014) + uSkyLow * 0.03, c, smoothstep(rim - 0.0012, rim + 0.0012, d.y));
     gl_FragColor = vec4(c, 1.0);
   }`,
 }));
@@ -318,13 +379,14 @@ const scud = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
   ${VIEW_GLSL}
   void main() {
     vec3 d = viewDir();
-    if (d.y < 0.05 || uScud <= 0.0) discard;
-    vec2 p = sheet(d, 8.0) + uDriftC;
+    float fade;
+    vec2 p = sheet(d, uAlt.z, fade) / 750.0 + uDriftC;
+    if (fade <= 0.0 || uScud <= 0.0) discard;
     vec2 s = p + 0.6 * vec2(skFbm(p * 0.6 + uTime * 0.02, 3), skFbm(p * 0.6 + 9.1 - uTime * 0.016, 3));
     // It stays thin: the craft shows through it.
-    float al = smoothstep(0.55, 0.9, skFbm(s, 4)) * 0.34 * uScud;
+    float al = smoothstep(0.55, 0.9, skFbm(s, 4)) * 0.34 * uScud * fade;
     float sd = max(dot(d, uSun), 0.0);
-    vec3 col = vec3(0.9, 0.94, 1.0) * (0.7 + uSunC * (0.08 + 0.4 * pow(sd, 20.0)));
+    vec3 col = vec3(0.9, 0.94, 1.0) * (uShadeC * 0.5 + uSunC * (0.4 + 0.4 * pow(sd, 20.0)));
     gl_FragColor = vec4(col * al, al);
   }`,
 }));
@@ -333,11 +395,17 @@ scud.renderOrder = 6;
 scene.add(scud);
 
 /* ---------- the craft, the escorts and their contrails ---------- */
+// The craft hangs at one place: 18 km up, flying toward negative z.
+const POS = new THREE.Vector3(0, 18000, 0);
+const AWAY = new THREE.Vector3(0, 0, 1), RIGHT = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0);
+// A place in the craft's frame: metres right, up and back.
+const place = ([r, u, b], out) => out.copy(POS).addScaledVector(RIGHT, r).addScaledVector(UP, u).addScaledVector(AWAY, b);
 // uPx scales every lamp with the canvas and the lens.
 const uPx = { value: 1 };
 const fleet = Object.fromEntries(Object.entries(CRAFT).map(([id, spec]) => {
   const c = makeCraft(spec, uPx);
   c.group.rotation.order = 'YXZ';
+  c.group.position.copy(POS);
   c.mesh.renderOrder = 3; c.props.renderOrder = 3.5; c.lights.renderOrder = 4;
   scene.add(c.group);
   return [id, c];
@@ -345,8 +413,8 @@ const fleet = Object.fromEntries(Object.entries(CRAFT).map(([id, spec]) => {
 let craft = fleet[state.craft];
 // Six escorts in two echelons: across in spans, back and up in metres.
 const WING = [[-0.66, 300, -120], [-0.84, 780, -40], [-1.02, 1300, -210], [0.66, 300, -120], [0.84, 780, -40], [1.02, 1300, -210]];
-const escorts = WING.map(() => {
-  const e = makeEscort(uPx);
+const escorts = WING.map((_, i) => {
+  const e = makeEscort(uPx, i);
   e.group.rotation.order = 'YXZ';
   e.mesh.renderOrder = 3; e.lights.renderOrder = 4;
   scene.add(e.group);
@@ -354,19 +422,374 @@ const escorts = WING.map(() => {
 });
 
 const vol = bakeVol(renderer);
+
+/* ---------- clouds: a raymarched deck with towers ---------- */
+// Ported from Window seat's deck (window/shader.js, "The deck").
+// Each cell is a dome with a flat base; Worley billows break its surface.
+// The edge is crisp near and softens with the pixel's footprint.
+// Here the deck is three times the size, and a wide mask lifts some cells into towers.
+// It draws at part size into its own target; the sky lays it over the sea.
+// One deck unit is this many metres; Window seat's unit is one kilometre.
+const DECK_M = 3200;
+const noiseTex = new THREE.Data3DTexture(bakeNoise(64), 64, 64, 64);
+Object.assign(noiseTex, {
+  format: THREE.RGBAFormat, type: THREE.UnsignedByteType, generateMipmaps: true, unpackAlignment: 1,
+  minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter,
+  wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, wrapR: THREE.RepeatWrapping, needsUpdate: true,
+});
+const VOL_U = {
+  ...AIR_U, ...VIEW_U, ...CLOUD_U,
+  uNoise: { value: noiseTex },
+  // The base in metres, the towers' lift in deck units, the cover threshold.
+  uCl: { value: new THREE.Vector3(4500, 1.5, 0.45) },
+  // The deck slides back under the craft, in deck units.
+  uClDrift: { value: new THREE.Vector2() },
+  uClSteps: { value: 40 }, uClSun: { value: 4 },
+  // The lens in pixels: it sets each sample's noise detail.
+  uFocal: { value: 1000 },
+  // The frame's number: it moves the dither.
+  uJit: { value: 0 },
+  uUnit: { value: DECK_M },
+  // The mid layer's span in deck units; the craft's place and its contrails' bearing, for the corridor.
+  uMid: { value: new THREE.Vector2() }, uCraft: { value: new THREE.Vector3() }, uAwayXZ: { value: new THREE.Vector2(0, 1) },
+  // Up to four cloud mountains: x and z in deck units, reach, height share.
+  uSite: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
+};
+const volTarget = () => {
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
+  rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
+  return rt;
+};
+// volPic holds one frame's march. Its dither moves every frame.
+// volAcc holds the running mean of those frames: the grain cancels out.
+const volPic = volTarget(), volAcc = [volTarget(), volTarget()];
+let volAt = 0, volFresh = true, volFrame = 0;
+const ACC_U = { tNew: { value: volPic.texture }, tOld: { value: null }, uK: { value: 1 } };
+const accScene = new THREE.Scene();
+const accQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: ACC_U, depthTest: false, depthWrite: false,
+  vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: /* glsl */`varying vec2 vUv; uniform sampler2D tNew, tOld; uniform float uK;
+  void main() { gl_FragColor = mix(texture2D(tOld, vUv), texture2D(tNew, vUv), uK); }`,
+}));
+accQuad.frustumCulled = false;
+accScene.add(accQuad);
+// One step of the mean: march a frame, then blend it into the history.
+function marchClouds() {
+  VOL_U.uJit.value = volFrame++ % 64;
+  renderer.setRenderTarget(volPic);
+  renderer.render(volScene, camera);
+  ACC_U.tOld.value = volAcc[volAt].texture;
+  // A new view starts its mean from this frame alone.
+  ACC_U.uK.value = volFresh ? 1 : 0.12;
+  volFresh = false;
+  volAt = 1 - volAt;
+  renderer.setRenderTarget(volAcc[volAt]);
+  renderer.render(accScene, camera);
+  renderer.setRenderTarget(null);
+  VOLPIC_U.uVolPic.value = volAcc[volAt].texture;
+}
+const volScene = new THREE.Scene();
+const volQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: VOL_U, depthTest: false, depthWrite: false,
+  vertexShader: QUAD_VERT,
+  fragmentShader: /* glsl */`precision highp sampler3D;
+  uniform sampler3D uNoise;
+  uniform vec3 uCl;
+  uniform vec2 uClDrift;
+  uniform int uClSteps, uClSun;
+  uniform float uFocal, uJit;
+  ${AIR}
+  ${VIEW_GLSL}
+  const float SIG = 9.0;
+  // One deck unit in metres: each view sets its own cloud size.
+  uniform float uUnit;
+  uniform vec2 uMid, uAwayXZ;
+  uniform vec3 uCraft;
+  uniform vec4 uSite[4];
+  // Light scattered many times leaves a thick cloud evenly in all directions.
+  // So a side-lit top stays white; only the silver lining needs the forward lobe.
+  const float CLOUD_MS = 1.5;
+  // Near, cubic weights between voxels hide the diamond steps of plain blending.
+  vec4 cnS(vec3 p, float tile) {
+    vec3 q = p / tile * 64.0 - 0.5, i = floor(q), f = fract(q);
+    f = f * f * (3.0 - 2.0 * f);
+    return textureLod(uNoise, (i + f + 0.5) / 64.0, 0.0);
+  }
+  vec4 cn(vec3 p, float tile, float lod) {
+    if (lod >= 1.0) return textureLod(uNoise, p / tile, lod);
+    return mix(cnS(p, tile), textureLod(uNoise, p / tile, lod), smoothstep(0.3, 1.0, lod));
+  }
+  // The mip level that matches one pixel's footprint at distance t.
+  float lodAt(float t, float tile) { return clamp(log2(t / uFocal / (tile / 64.0)) + 0.5, 0.0, 6.0); }
+  // Cover on the map from two slices of the volume, about 0.2 to 0.8.
+  // The slices turn at odd angles and odd scales, so the pattern never repeats.
+  float coverAt(vec2 w, float sc, float z) {
+    vec2 a = mat2(0.825, -0.565, 0.565, 0.825) * w / sc;
+    vec2 b = mat2(-0.32, -0.947, 0.947, -0.32) * w / (sc * 0.389);
+    return textureLod(uNoise, vec3(a, z), 0.0).r * 0.65 + textureLod(uNoise, vec3(b, z + 0.31), 0.0).r * 0.35;
+  }
+  // Two lobes: a strong forward one and a soft back one.
+  float hgc(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }
+  float cloudPhase(float mu) { return mix(hgc(mu, 0.72), hgc(mu, -0.2), 0.35); }
+  // Billows: round lumps at three sizes. They rise slowly, so the tops boil.
+  float billow(vec2 w, float y, float lod) {
+    vec4 m = cn(vec3(w.x * 0.8 - w.y * 0.6, y - uTime * 0.008, w.x * 0.6 + w.y * 0.8), 2.6, lod);
+    return m.g * 0.55 + m.b * 0.3 + m.a * 0.15 - 0.48;
+  }
+  // Small lumps on the big ones, at an odd scale and angle.
+  float billowFine(vec2 w, float y, float lod) {
+    vec4 m = cn(vec3(w.x * 0.47 + w.y * 0.88, y * 1.1 - uTime * 0.014, w.y * 0.47 - w.x * 0.88) + 3.7, 0.8, lod);
+    return m.g * 0.6 + m.b * 0.4 - 0.48;
+  }
+  // The smallest lumps bead the rims of the small ones.
+  float billowTiny(vec2 w, float y, float lod) {
+    vec4 m = cn(vec3(w.y * 0.71 - w.x * 0.7, y * 1.2 - uTime * 0.02, w.x * 0.71 + w.y * 0.7) + 9.1, 0.31, lod);
+    return m.b * 0.6 + m.a * 0.4 - 0.48;
+  }
+  // The last main sample's shape terms, for the crease light.
+  // gSh: depth inside the smooth dome. gA: lump size. gFb: depth with lumps.
+  float gSh = 0.0, gA = 1.0, gFb = 0.0;
+  // The biggest lumps: whole flanks of a cloud mountain swell and fold.
+  float billowBig(vec2 w, float y, float lod) {
+    vec4 m = cn(vec3(w.x * 0.6 + w.y * 0.8, y * 0.8 - uTime * 0.004, w.y * 0.6 - w.x * 0.8) + 21.3, 7.5, lod);
+    return m.g * 0.6 + m.b * 0.4 - 0.48;
+  }
+  // The largest folds of all: they shape a mountain's whole outline.
+  float billowHuge(vec2 w, float y) {
+    vec4 m = textureLod(uNoise, vec3(w.y * 0.5 + w.x * 0.86, y * 0.7, w.y * 0.86 - w.x * 0.5) / 17.0 + 0.37, 0.0);
+    return m.g * 0.7 + m.b * 0.3 - 0.45;
+  }
+  // The mid layer: a thin sheet of small flat heaps between the deck and the craft.
+  // uMid holds its base and top in deck units; an empty span turns it off.
+  float midDens(vec3 p, float lod) {
+    if (uMid.y <= uMid.x || p.y < uMid.x - 0.08 || p.y > uMid.y + 0.08) return 0.0;
+    vec2 w = p.xz + uClDrift * 1.7 + 50.0;
+    float c = smoothstep(0.56, 0.78, coverAt(w, 14.0, 0.71));
+    if (c <= 0.0) return 0.0;
+    float cell = cn(vec3(w.x, 9.3, w.y), 8.5, lod).r;
+    float loc = clamp((cell - (1.0 - c)) / max(c, 0.05), 0.0, 1.0);
+    float sh = min(uMid.x + (uMid.y - uMid.x) * sqrt(loc) - p.y, (p.y - uMid.x) * 1.5);
+    float fb = sh + 0.1 * billowFine(w, p.y, lod);
+    if (fb <= 0.0) return 0.0;
+    gSh = sh; gA = 0.1; gFb = fb;
+    return smoothstep(0.0, 0.16 + 0.06 * lod, fb) * 0.6;
+  }
+  // The corridor: no cloud stands on a sight line from the eye to the craft or its contrails.
+  // P is in metres. It returns 0 inside the corridor and 1 clear of it.
+  float corridor(vec3 P) {
+    vec2 r = P.xz - cameraPosition.xz, ac = uCraft.xz - cameraPosition.xz;
+    float den = r.x * uAwayXZ.y - r.y * uAwayXZ.x;
+    if (abs(den) < 1e-3) return 1.0;
+    // The ray through P meets the contrail line k times as far out, s metres down it.
+    float k = (ac.x * uAwayXZ.y - ac.y * uAwayXZ.x) / den;
+    if (k <= 0.0) return 1.0;
+    float s = (ac.x * r.y - ac.y * r.x) / den, f = 1.0 / k;
+    float along = smoothstep(-7000.0, -3000.0, s) * (1.0 - smoothstep(30000.0, 36000.0, s));
+    // The sight line's height here, and the clear band round it.
+    float gap = 1100.0 + 1700.0 * f;
+    float band = 1.0 - smoothstep(gap, gap * 1.8, abs(P.y - mix(cameraPosition.y, uCraft.y, f)));
+    return 1.0 - along * band * (1.0 - smoothstep(1.02, 1.16, f));
+  }
+  // Density at p, in deck units above the base, from 0 to 1.
+  // fine adds the small lumps; light taps go without them.
+  float dens(vec3 p, float lod, bool fine) {
+    vec2 w = p.xz + uClDrift;
+    // The cover map is tight: one long-lens frame holds cloud and gaps.
+    float cv = coverAt(w, 20.0, 0.13) * 0.58 + coverAt(w * 0.27 + 11.0, 20.0, 0.41) * 0.42;
+    // A wide weather map gathers the heaps into fields, with open sky between.
+    cv = (cv - 0.5) * 1.55 + 0.5;
+    // Each view sets its own cloud mountains: a place, a reach and a height.
+    // A slow noise bends each footprint out of round.
+    float bend = 0.75 + 0.6 * coverAt(w * 0.5 + 7.0, 20.0, 0.9), tw = 0.0;
+    for (int i = 0; i < 4; i++) {
+      if (uSite[i].z <= 0.0) continue;
+      tw = max(tw, uSite[i].w * (1.0 - smoothstep(0.2, 1.0, length(p.xz - uSite[i].xy) / uSite[i].z * bend)));
+    }
+    cv += 0.45 * tw;
+    // Steep flanks under a wide, level top: a tower, not a hill.
+    float lift = uCl.y * (1.0 - pow(1.0 - tw, 2.4));
+    float c = smoothstep(uCl.z - 0.1, uCl.z + 0.14, cv);
+    if (c <= 0.0) return 0.0;
+    // The cell map sets each dome's height; more cover makes bigger, closer cells.
+    // Two cell sizes mix big heaps with small ones.
+    // The cells are wide, so a heap is broader than it is tall.
+    float cell = cn(vec3(w.x, 3.1, w.y), 12.5, lod).r * 0.6 + cn(vec3(w.y * 0.8 + w.x * 0.6, 7.7, w.y * 0.6 - w.x * 0.8), 24.0, lod).r * 0.4;
+    float loc = clamp((cell - (1.0 - c)) / max(c, 0.05), 0.0, 1.0);
+    // A mountain is one broad rise with heaps on it, flat where it meets its ceiling.
+    float top = min(-0.1 + (0.42 + 0.95 * c) * sqrt(loc) + lift * (0.72 + 0.28 * sqrt(loc)), uCl.y + 0.9);
+    // Depth inside: the dome above, the flat base below.
+    float sh = min(top - p.y, p.y * 1.5);
+    float A = 0.2 + 0.42 * loc + 0.5 * lift / (lift + 1.0);
+    // Even the biggest lump cannot reach this point.
+    if (sh < -(A * 0.75 + 1.3 * tw)) return 0.0;
+    // On a mountain the folds are kilometres across.
+    float fb = sh + A * 1.25 * billow(w, p.y, lod) + tw * (1.5 * billowBig(w, p.y, lod) + 2.0 * billowHuge(w, p.y));
+    if (fine) fb += A * (0.55 * billowFine(w, p.y, lod) + 0.2 * billowTiny(w, p.y, lod));
+    gSh = sh; gA = A; gFb = fb;
+    // The edge is crisp near; far off it softens with the footprint.
+    return smoothstep(0.0, 0.1 + 0.08 * lod, fb);
+  }
+  // Optical depth toward the light, in growing steps.
+  // j moves the taps each frame, so their rings average away.
+  float sunDepth(vec3 p, float lod, float j) {
+    float od = 0.0, st = 0.15 * (0.55 + 0.9 * j);
+    for (int j = 0; j < 6; j++) {
+      if (j >= uClSun) break;
+      p += uSun * st;
+      od += dens(p, lod + 1.0, false) * st;
+      st *= 1.9;
+    }
+    return od;
+  }
+  float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  void main() {
+    vec3 d = viewDir();
+    // The march runs in deck units, with the base at height 0.
+    vec3 ro = vec3(cameraPosition.x, cameraPosition.y - uCl.x, cameraPosition.z) / uUnit;
+    float dy = abs(d.y) < 1e-4 ? 1e-4 : d.y;
+    float ta = (-0.25 - ro.y) / dy, tb = (2.9 + uCl.y - ro.y) / dy;
+    float tFar = 125000.0 / uUnit;
+    float t0 = max(min(ta, tb), 0.0), t1 = min(max(ta, tb), tFar);
+    if (t1 <= t0) { gl_FragColor = vec4(0.0); return; }
+    int N = uClSteps;
+    // Steps start short and grow, so far cloud reaches the rim.
+    float len = t1 - t0;
+    float ds = min(len / float(N), 0.45);
+    float grow = clamp(pow(max(len / (ds * float(N)), 1.0), 1.7 / float(N)), 1.0, 1.3);
+    // Plain random jitter: structured jitter ripples on long grazing paths.
+    // The dither is a share of each step: long far steps get a long shift.
+    float jit = h12(gl_FragCoord.xy + uJit * vec2(5.3, 7.7)), t = t0;
+    float jl = h12(gl_FragCoord.yx + uJit * vec2(3.1, 9.7) + 13.0);
+    float phase = cloudPhase(dot(d, uSun)) + CLOUD_MS;
+    // A low sun reaches only the tops that face it.
+    float sunK = smoothstep(-0.05, 0.3, uSun.y + 0.1);
+    vec3 col = vec3(0.0);
+    float Tc = 1.0;
+    for (int i = 0; i < 64; i++) {
+      if (i >= N || t > t1) break;
+      float ts = t + ds * jit;
+      vec3 p = ro + d * ts;
+      float lod = lodAt(ts, 7.0);
+      // Cloud thins out before the march runs short at the rim.
+      float dn = dens(p, lod, lod < 3.0);
+      // Light taps overwrite the shape terms, so keep this sample's.
+      float dSh = gSh, dA = gA, dFb = gFb;
+      float dm = midDens(p, lod);
+      if (dm > dn) { dn = dm; dSh = gSh; dA = gA; dFb = gFb; }
+      // Cloud thins out at the rim, clear of the eye, and out of the corridor.
+      if (dn > 0.002) dn *= (1.0 - smoothstep(0.7 * tFar, tFar, ts)) * smoothstep(1200.0, 4200.0, ts * uUnit) * corridor(vec3(p.x * uUnit, p.y * uUnit + uCl.x, p.z * uUnit));
+      if (dn > 0.002) {
+        float h01 = clamp(p.y / 2.0, 0.0, 1.0);
+        float od = sunDepth(p, lod, jl);
+        // Beer's law, with a slower tail for light that scatters many times.
+        float Tl = max(exp(-SIG * od), 0.5 * exp(-SIG * od * 0.2));
+        // Powder: thin edges facing away from the light look dark.
+        float powder = 1.0 - exp(-SIG * dn * 0.6);
+        vec3 S = uSunC * 0.36 * sunK * Tl * phase * mix(1.0, powder, 0.55);
+        // Sky light from above; the base sees less of it.
+        // Lump crowns catch the sky; creases deep in the dome do not.
+        float crease = clamp(0.7 - 1.4 * dSh / max(dA, 0.05), 0.15, 1.2);
+        float open = exp(-3.0 * max(dFb, 0.0)) * crease;
+        // The shade is the hour's own sky colour.
+        S += uShadeC * 0.8 * (0.3 + 0.7 * h01) * (0.3 + 0.9 * open);
+        // Far cloud sinks into the haze at the rim.
+        S = mix(caAirC(vec3(d.x, 0.0, d.z)), S, exp(-ts * uUnit / 95000.0));
+        float a = 1.0 - exp(-SIG * dn * ds);
+        col += Tc * S * a;
+        Tc *= 1.0 - a;
+        if (Tc < 0.02) break;
+      }
+      t += ds;
+      ds *= grow;
+    }
+    gl_FragColor = vec4(col, 1.0 - Tc);
+  }`,
+}));
+volQuad.frustumCulled = false;
+volScene.add(volQuad);
 // One contrail per engine: it starts at the propeller.
 // K is the cone's spread; the rock's own cone opens faster.
-const TRAIL = { rad: 26, k: 0.05, len: 150000 };
+// Each thins along its length and is gone 24 km back.
+const TRAIL = { rad: 26, k: 0.05, len: 24000, taper: 6500 };
 const MAX_ENGINES = Math.max(...Object.values(fleet).map(c => c.heads.length));
 const trails = Array.from({ length: MAX_ENGINES }, () => makeTrail(vol, TRAIL));
-// Each escort draws one thin line.
-const escTrails = escorts.map(() => makeTrail(vol, { rad: 4, k: 0.012, len: 40000 }));
-for (const t of [...trails, ...escTrails]) { t.mesh.renderOrder = 2; scene.add(t.mesh); }
+for (const t of trails) { t.mesh.renderOrder = 2; scene.add(t.mesh); }
+
+/* ---------- escort trails: ribbons that hang where each escort flew ---------- */
+// A real trail stays in the air it was made in.
+// Each sample is where the escort was some seconds ago, carried back on the wind since.
+// So a patrol loop leaves a loop of trail behind it.
+const RIB_N = 60, RIB_T = 46, CRUISE = 250;
+// The ribbon wears the contrail's look: Worley billows, a ragged rim, its own shade.
+// The noise rides the air: aE is the second each puff was made, so the pattern never drags.
+const ribbonMat = new THREE.ShaderMaterial({
+  uniforms: { ...AIR_U, uVol: { value: vol } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: /* glsl */`
+  attribute vec2 aT;
+  attribute float aE;
+  attribute vec3 aSide;
+  varying vec2 vT;
+  varying float vE;
+  varying vec3 vWP, vSide;
+  void main() { vT = aT; vE = aE; vSide = aSide; vWP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */`precision highp sampler3D;
+  uniform sampler3D uVol;
+  varying vec2 vT;
+  varying float vE;
+  varying vec3 vWP, vSide;
+  ${AIR}
+  float c01(float x) { return clamp(x, 0.0, 1.0); }
+  float rmp(float x, float a, float b) { return c01((x - a) / (b - a)); }
+  float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }
+  void main() {
+    // vT: age 0 to 1 along the trail, and the place across it, -1 to 1.
+    float age = vT.x, s = vT.y;
+    // The trail is round: thick through its middle, thin at its sides.
+    float h = sqrt(max(1.0 - s * s, 0.0));
+    float u = vE * 3.0;
+    vec3 q = vec3(u, s * 0.5 + 0.37 * u, 0.4 * h + 0.19 * u) * 0.36;
+    // Coverage: a full core, a ragged rim, a clear gap behind the tail, a long fade.
+    float cov = (1.0 - smoothstep(0.25, 1.0, abs(s))) * mix(1.0, 0.62, smoothstep(0.05, 0.5, age)) * smoothstep(0.006, 0.03, age) * (1.0 - smoothstep(0.3, 1.0, age));
+    float d = c01(rmp(textureLod(uVol, q, 0.0).r, 1.0 - cov, 1.0) * 3.0);
+    // Fine cells carve the rim into small lobes; old smoke frays.
+    float e = textureLod(uVol, q * 3.1, 0.0).g;
+    d = rmp(d, (1.0 - e) * mix(0.5, 0.85, smoothstep(0.3, 1.0, age)), 1.0);
+    float al = 1.0 - exp(-d * 3.4 * mix(1.0, 0.3, smoothstep(0.05, 0.7, age)) * (0.35 + h));
+    if (al < 0.003) discard;
+    // The side toward the sun is lit; the far side sits in the smoke's own shade.
+    float cs = dot(normalize(vWP - cameraPosition), uSun);
+    float ph = 0.5 * hg(cs, 0.6) + 0.5 * hg(cs, -0.2);
+    float tl = d * 2.6 * (1.0 - s * dot(normalize(vSide), uSun));
+    vec3 Ls = uSunC * (exp(-tl) * 0.8 + exp(-tl * 0.18) * 0.2) * ph * 1.25;
+    vec3 La = mix(uHorC, uZenC, 0.5) * 0.3 * (1.0 - 0.6 * d) + uShadeC * 0.2;
+    gl_FragColor = vec4(caAir(vec3(0.93) * (Ls + La), vWP, 1.0) * al, al);
+  }`,
+});
+const ribbons = escorts.map(() => {
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(RIB_N * 6), side = new Float32Array(RIB_N * 6), emit = new Float32Array(RIB_N * 2);
+  const aT = new Float32Array(RIB_N * 4), idx = [];
+  for (let k = 0; k < RIB_N; k++) {
+    aT.set([k / (RIB_N - 1), -1, k / (RIB_N - 1), 1], k * 4);
+    if (k < RIB_N - 1) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aSide', new THREE.BufferAttribute(side, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aE', new THREE.BufferAttribute(emit, 1).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aT', new THREE.BufferAttribute(aT, 2));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, ribbonMat);
+  m.frustumCulled = false; m.renderOrder = 2.2;
+  scene.add(m);
+  return { g, pos, side, emit };
+});
+const ribPts = Array.from({ length: RIB_N }, () => new THREE.Vector3()), ribSide = new THREE.Vector3();
 function pick() {
   craft = fleet[state.craft];
   for (const [id, c] of Object.entries(fleet)) c.group.visible = id === state.craft;
   trails.forEach((t, i) => { t.mesh.visible = i < craft.heads.length; });
-  layout();
 }
 
 /* ---------- post ---------- */
@@ -376,26 +799,37 @@ composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.3, 0.7, 1.6);
 composer.addPass(bloom);
 const FIN = { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: AIR_U.uTime, uSunUV: { value: new THREE.Vector2() }, uSunVis: { value: 0 }, uFlareC: { value: new THREE.Vector3() } };
-composer.addPass(new ShaderPass({
+// The pass takes a material, so it reads FIN itself and not a copy.
+composer.addPass(new ShaderPass(new THREE.ShaderMaterial({
   uniforms: FIN,
   vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
   uniform sampler2D tDiffuse; uniform vec2 uRes, uSunUV; uniform vec3 uFlareC; uniform float uTime, uSunVis;
+  uniform vec4 uFlP[12], uFlC[12];
   varying vec2 vUv;
   ${FLARE}
   ${GRADE}
   void main() {
     float asp = uRes.x / uRes.y;
     vec3 c = texture2D(tDiffuse, vUv).rgb;
-    if (uSunVis > 0.0) c += flFlare(vUv, uSunUV, asp, uFlareC, 1.0, vec3(0.2, 0.55, 0.4)) * uSunVis;
+    if (uSunVis > 0.0) c += flFlare(vUv, uSunUV, asp, uFlareC, 1.0, vec3(0.2, 0.0, 0.35)) * uSunVis;
+    // Each lit strobe throws a small flare: a soft veil and faint ghosts.
+    // No streak: Tom cut the anamorphic line (2026-11-16).
+    for (int i = 0; i < 12; i++) {
+      if (uFlP[i].z <= 0.0) continue;
+      c += flFlare(vUv, uFlP[i].xy, asp, uFlC[i].rgb, uFlP[i].w, vec3(0.3, 0.0, 0.12)) * uFlP[i].z;
+    }
     // A hard grade: deeper shade, richer blue.
     c = pow(max(c, 0.0), vec3(1.18)) * 1.12;
     c = mix(vec3(gdLuma(c)), c, 1.2);
     c = gdGrade(c, vUv, asp, gl_FragCoord.xy + floor(uTime * 24.0) * vec2(37.0, 17.0), vec3(0.001, 0.001, 0.003), 0.42, 0.45, 0.03);
     gl_FragColor = vec4(c, 1.0);
   }`,
-}));
+})));
 composer.addPass(new OutputPass());
+// Twelve flare slots for the strobes; the final pass reads them.
+const slots = flareSlots(12);
+FIN.uFlP = { value: slots.pos }; FIN.uFlC = { value: slots.col };
 
 /* ---------- size and detail ---------- */
 // March steps and sun steps at Low, Standard and High.
@@ -414,56 +848,129 @@ function resize() {
   FIN.uRes.value.set(stageW * dprNow, stageH * dprNow);
   const [steps, sunSteps] = STEPS[D.level];
   for (const t of trails) { t.u.uSteps.value = steps; t.u.uLSteps.value = sunSteps; }
-  for (const t of escTrails) { t.u.uSteps.value = Math.round(steps * 0.5); t.u.uLSteps.value = 2; }
   CLOUD_U.uOct.value = D.level > 0 ? 5 : 3;
+  // The cloud volume: its share of the canvas size, its steps, its sun steps.
+  const [share, cs, cl] = [[0.35, 32, 3], [0.5, 46, 4], [0.5, 64, 5]][D.level];
+  const vw = Math.max(2, Math.round(stageW * dprNow * share)), vh = Math.max(2, Math.round(stageH * dprNow * share));
+  for (const rt of [volPic, ...volAcc]) rt.setSize(vw, vh);
+  volFresh = true;
+  VOLPIC_U.uVolPx.value.set(1 / volPic.width, 1 / volPic.height);
+  VOL_U.uClSteps.value = cs; VOL_U.uClSun.value = cl;
   camera.aspect = stageW / stageH;
   camera.updateProjectionMatrix();
   wake();
 }
 new ResizeObserver(resize).observe(stage);
 
-/* ---------- layout: a still picture ---------- */
-// The craft hangs at one place in the sky; the picture does not travel.
-// It flies away from the eye, a little to the right.
-const ALT = 18000;
-const pos = new THREE.Vector3(), DIR = new THREE.Vector3(), AWAY = new THREE.Vector3(), RIGHT = new THREE.Vector3();
-const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), tmp3 = new THREE.Vector3(), inv = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
-const base = { yaw: 0, pitch: 0 };
+/* ---------- layout: the chosen view ---------- */
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), tmp3 = new THREE.Vector3(), inv = new THREE.Matrix4();
+const base = { yaw: 0, pitch: 0, lens: 15 };
+let hourExpo = 1;
 function layout() {
-  const el = rad(state.elev), az = rad(3), hd = rad(state.head);
-  pos.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(ALT / Math.sin(el)).add(EYE);
-  DIR.set(Math.sin(hd), 0, -Math.cos(hd));
-  RIGHT.set(Math.cos(hd), 0, Math.sin(hd));
-  AWAY.copy(DIR).negate();
-  for (const c of Object.values(fleet)) c.group.position.copy(pos);
-  // The view rests on the contrails, a little behind the craft.
-  tmp.copy(pos).addScaledVector(AWAY, 900).sub(EYE).normalize();
-  base.yaw = Math.atan2(-tmp.x, -tmp.z); base.pitch = Math.asin(tmp.y);
-  // The sun stands behind the contrails, 2.6 km down their line.
-  // The slider moves it sideways, out into clear sky.
-  tmp.copy(pos).addScaledVector(AWAY, 2600).sub(EYE).normalize();
+  const v = VIEWS[state.view];
+  place(v.eye, camera.position);
+  // The camera looks at its aim point; the bob rides on top.
+  place(v.aim, tmp).sub(camera.position).normalize();
+  base.yaw = Math.atan2(-tmp.x, -tmp.z); base.pitch = Math.asin(tmp.y); base.lens = v.lens;
+  // The key light stands behind its anchor by day; Sun shift moves it sideways.
+  place(v.sun, tmp).sub(camera.position).normalize();
   tmp2.crossVectors(tmp, UP).normalize();
-  AIR_U.uSun.value.copy(tmp).addScaledVector(tmp2, 0.15 * state.sun).normalize();
-  FIN.uFlareC.value.copy(AIR_U.uSunC.value).multiplyScalar(0.6);
+  tmp.addScaledVector(tmp2, 0.15 * (state.sun - SUN0)).normalize();
+  // The hour sets the whole air from that place.
+  hourExpo = setTime(state.time, tmp);
+  FIN.uFlareC.value.copy(AIR_U.uSunC.value).multiplyScalar(0.16);
+  CLOUD_U.uAlt.value.set(...v.alt);
+  CLOUD_U.uFill.value = v.fill;
+  VOLPIC_U.uVolOn.value = v.cloud ? 1 : 0;
+  volFresh = true;
+  // The top sets how far the towers lift over the domes; more fill lowers the cover threshold.
+  if (v.cloud) {
+    const unit = v.cloud[3] ?? DECK_M;
+    VOL_U.uUnit.value = unit;
+    VOL_U.uCl.value.set(v.cloud[0], Math.max(0, (v.cloud[1] - v.cloud[0]) / unit - 1.45), 0.62 - 0.32 * v.cloud[2]);
+    if (v.mid) VOL_U.uMid.value.set((v.mid[0] - v.cloud[0]) / unit, (v.mid[1] - v.cloud[0]) / unit);
+    else VOL_U.uMid.value.set(0, 0);
+    VOL_U.uCraft.value.copy(POS);
+    VOL_U.uAwayXZ.value.set(AWAY.x, AWAY.z);
+    VOL_U.uSite.value.forEach((u, i) => {
+      const st = v.sites?.[i];
+      if (!st) return u.set(0, 0, 0, 0);
+      place([st[0], 0, st[1]], tmp);
+      u.set(tmp.x / unit, tmp.z / unit, st[2] / unit, st[3]);
+    });
+  }
+}
+
+// An escort's place at time t in the craft's frame: metres right, up and back.
+// It holds station with a wobble; now and then it flies one patrol loop.
+// It returns how hard it is turning, 0 to 1.
+const eNow = [0, 0, 0], eOld = [0, 0, 0], eNew = [0, 0, 0];
+function escortAt(i, t, out) {
+  const [across, back, up] = WING[i], ph = i * 1.7, side = Math.sign(across);
+  out[0] = across * craft.span + 60 * Math.sin(t * 0.21 + ph) + 25 * Math.sin(t * 0.53 + 2 * ph);
+  out[1] = up + 40 * Math.sin(t * 0.17 + 1 + ph);
+  out[2] = back + 90 * Math.sin(t * 0.13 + 2 + ph);
+  // Each escort leaves on its own clock: out, ahead, round behind, and home.
+  const s = ((t + 19 * i) % (74 + 13 * i)) / 38;
+  if (s >= 1) return 0;
+  const e = s * s * (3 - 2 * s), a = 2 * Math.PI * e;
+  out[0] += side * 1500 * (1 - Math.cos(a)) / 2;
+  out[1] += 520 * Math.sin(Math.PI * e) ** 2;
+  out[2] -= 2200 * Math.sin(a);
+  return Math.sin(Math.PI * s);
+}
+
+// Lays escort i's ribbon: its past places, each carried back on the wind.
+function layRibbon(i, t) {
+  const { g, pos, side, emit } = ribbons[i];
+  for (let k = 0; k < RIB_N; k++) {
+    // Samples crowd near the escort, where the path bends most on screen.
+    const age = (k / (RIB_N - 1)) ** 1.6 * RIB_T;
+    escortAt(i, t - age, eOld);
+    place(eOld, ribPts[k]).addScaledVector(AWAY, 30 + CRUISE * age);
+    // Each puff keeps the second it was made: the noise reads it.
+    emit[k * 2] = emit[k * 2 + 1] = (t - age) % 4096 + i * 37;
+  }
+  for (let k = 0; k < RIB_N; k++) {
+    const p = ribPts[k], a = k / (RIB_N - 1);
+    // The ribbon faces the eye: its width lies across the path and the view.
+    tmp2.subVectors(ribPts[Math.min(k + 1, RIB_N - 1)], ribPts[Math.max(k - 1, 0)]);
+    tmp3.subVectors(p, camera.position);
+    tmp.crossVectors(tmp2, tmp3).normalize();
+    // The width keeps its side from sample to sample, so a loop never combs.
+    if (k > 0) { if (tmp.dot(ribSide) < 0) tmp.negate(); tmp.lerp(ribSide, 0.6).normalize(); }
+    ribSide.copy(tmp);
+    side[k * 6] = side[k * 6 + 3] = tmp.x; side[k * 6 + 1] = side[k * 6 + 4] = tmp.y; side[k * 6 + 2] = side[k * 6 + 5] = tmp.z;
+    tmp.multiplyScalar(5 + 190 * a ** 0.8);
+    pos[k * 6] = p.x - tmp.x; pos[k * 6 + 1] = p.y - tmp.y; pos[k * 6 + 2] = p.z - tmp.z;
+    pos[k * 6 + 3] = p.x + tmp.x; pos[k * 6 + 4] = p.y + tmp.y; pos[k * 6 + 5] = p.z + tmp.z;
+  }
+  g.attributes.position.needsUpdate = g.attributes.aSide.needsUpdate = g.attributes.aE.needsUpdate = true;
 }
 
 function pose(t) {
   const g = craft.group;
   // A slow, heavy roll.
-  g.rotation.set(0, -rad(state.head), rad(3) + 0.012 * Math.sin(t * 0.11));
+  g.rotation.set(0, 0, rad(3) + 0.012 * Math.sin(t * 0.11));
   g.updateMatrixWorld(true);
-  // Each contrail starts at its engine's propeller.
-  craft.heads.forEach((h, i) => trails[i].lay(tmp.copy(h).applyMatrix4(g.matrixWorld).addScaledVector(AWAY, 0.5 * TRAIL.rad), AWAY));
+  // Each contrail starts behind its engine's propeller.
+  // A stretch of clear air lies between the blades and the first smoke.
+  craft.heads.forEach((h, i) => trails[i].lay(tmp.copy(h).applyMatrix4(g.matrixWorld).addScaledVector(AWAY, 0.63 * TRAIL.rad + 85), AWAY));
   // The escorts hold station off both wings and drift a little.
   escorts.forEach((e, i) => {
-    const [across, back, up] = WING[i], ph = i * 1.7;
-    e.group.position.copy(pos)
-      .addScaledVector(RIGHT, across * craft.span + 40 * Math.sin(t * 0.21 + ph))
-      .addScaledVector(AWAY, back + 60 * Math.sin(t * 0.13 + 2 + ph));
-    e.group.position.y += up + 26 * Math.sin(t * 0.17 + 1 + ph);
-    e.group.rotation.set(0.02 * Math.sin(t * 0.23 + ph), -rad(state.head), 0.14 * Math.sin(t * 0.31 + ph));
+    // Its speed and its turn come from its path: a step back and a step on.
+    const H = 0.25;
+    escortAt(i, t, eNow);
+    escortAt(i, t - H, eOld); escortAt(i, t + H, eNew);
+    const vr = (eNew[0] - eOld[0]) / (2 * H), vu = (eNew[1] - eOld[1]) / (2 * H), vb = (eNew[2] - eOld[2]) / (2 * H);
+    const ar = (eNew[0] - 2 * eNow[0] + eOld[0]) / (H * H);
+    place(eNow, e.group.position);
+    // The nose follows the path; the wings bank into each turn.
+    const yaw = Math.atan2(vr, CRUISE - vb), pitch = Math.atan2(vu, CRUISE);
+    const roll = clamp(-Math.atan(ar / 9.8) * 0.85, -1.25, 1.25) + 0.1 * Math.sin(t * 0.31 + i * 1.7);
+    e.group.rotation.set(pitch, -yaw, roll);
     e.group.updateMatrixWorld(true);
-    escTrails[i].lay(tmp.copy(e.head).applyMatrix4(e.group.matrixWorld), AWAY);
+    layRibbon(i, t);
   });
   // The rays' casters: the craft as discs, the contrails as one chain.
   const S = SHAFT_U;
@@ -474,7 +981,7 @@ function pose(t) {
   S.uOccN.value = craft.casters.length;
   let m = 0;
   for (let x = 300; m < SHAFT_TR; m++, x = x * 1.9 + 1500) {
-    tmp.copy(pos).addScaledVector(AWAY, x);
+    tmp.copy(POS).addScaledVector(AWAY, x);
     S.uTr.value[m].set(tmp.x, tmp.y, tmp.z, 0.7 * (craft.spread + TRAIL.k * x));
   }
   S.uTrN.value = m;
@@ -483,7 +990,7 @@ function pose(t) {
 /* ---------- camera: fixed, with a gentle bob ---------- */
 function aim(t) {
   // The lens is across the frame's short side.
-  const short = state.lens;
+  const short = clamp(base.lens * state.lens, 2, 80);
   const vfov = camera.aspect >= 1 ? short : deg(2 * Math.atan(Math.tan(rad(short) / 2) / camera.aspect));
   if (Math.abs(camera.fov - vfov) > 1e-3) { camera.fov = vfov; camera.updateProjectionMatrix(); }
   // The bob of a long lens held by hand.
@@ -495,11 +1002,11 @@ function aim(t) {
 }
 
 // How much of the sun the craft and the contrails hide, 0 to 1.
-const fwd = new THREE.Vector3();
+const fwd = new THREE.Vector3(), vp = new THREE.Matrix4(), uv2 = [0, 0];
 function sunCover() {
-  const sun = AIR_U.uSun.value;
+  const sun = AIR_U.uSun.value, eye = camera.position;
   inv.copy(craft.group.matrixWorld).invert();
-  const o = tmp.copy(EYE).applyMatrix4(inv), d = tmp2.copy(sun).transformDirection(inv);
+  const o = tmp.copy(eye).applyMatrix4(inv), d = tmp2.copy(sun).transformDirection(inv);
   let hull = 0;
   if (Math.abs(d.y) > 1e-4) {
     const t = -o.y / d.y, x = o.x + d.x * t, z = o.z + d.z * t;
@@ -508,7 +1015,7 @@ function sunCover() {
     if (t > 0) for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) hull += craft.shade(x + dx, z + dz) ? 0.2 : 0;
   }
   let ice = 0;
-  for (let i = 0; i < craft.heads.length; i++) ice = Math.max(ice, trails[i].cover(EYE, sun));
+  for (let i = 0; i < craft.heads.length; i++) ice = Math.max(ice, trails[i].cover(eye, sun));
   return 1 - (1 - hull) * (1 - 0.96 * ice);
 }
 
@@ -519,7 +1026,6 @@ function frame(dt) {
   AIR_U.uTime.value = simT;
   // The billows flow out of the engines and down the contrails.
   for (const t of trails) t.u.uFlow.value = simT * state.flow;
-  for (const t of escTrails) t.u.uFlow.value = simT * state.flow * 1.6;
   pose(simT);
   aim(simT);
   VIEW_U.uProjInv.value.copy(camera.projectionMatrixInverse);
@@ -532,15 +1038,35 @@ function frame(dt) {
   SHAFT_U.uShaft.value.x = state.rays;
   // The flare shows while the sun is in frame and clear.
   const sun = AIR_U.uSun.value;
-  const sn = tmp3.copy(sun).multiplyScalar(1000).add(EYE).project(camera);
+  const sn = tmp3.copy(sun).multiplyScalar(1000).add(camera.position).project(camera);
   const front = sun.dot(camera.getWorldDirection(fwd)) > 0;
   const edge = Math.max(Math.abs(sn.x), Math.abs(sn.y));
   const want = front ? (1 - sstep(edge, 0.95, 1.2)) * (1 - sunCover()) : 0;
+  // With the key light out of the frame, the sky goes deeper.
+  const deep = front ? sstep(edge, 1.05, 1.6) : 1;
+  AIR_U.uDeep.value += (deep - AIR_U.uDeep.value) * (dt ? Math.min(1, dt * 2.5) : 1);
   vis = dt ? vis + (want - vis) * Math.min(1, dt * 6) : want;
   FIN.uSunUV.value.set(sn.x * 0.5 + 0.5, sn.y * 0.5 + 0.5);
   FIN.uSunVis.value = vis * state.flare;
+  // Each strobe that is lit this frame takes a flare slot.
+  slots.clear();
+  vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const lit = (list, m) => {
+    for (const st of list) {
+      if ((simT / st.period + st.phase) % 1 >= st.duty) continue;
+      tmp.copy(st.p).applyMatrix4(m);
+      if (flareAt(vp.elements, tmp.x, tmp.y, tmp.z, uv2)) slots.add(uv2[0], uv2[1], 0.26 * state.flare * (1 + 0.6 * AIR_U.uNight.value), st.size, st.col[0] / 9, st.col[1] / 9, st.col[2] / 9, 1);
+    }
+  };
+  lit(craft.strobes, craft.group.matrixWorld);
+  for (const e of escorts) lit(e.strobes, e.group.matrixWorld);
   bloom.strength = 0.3 * state.bloom;
-  renderer.toneMappingExposure = state.expo;
+  renderer.toneMappingExposure = state.expo * hourExpo;
+  // The deck slides back as the craft flies on, slowly.
+  VOL_U.uClDrift.value.set(-AWAY.x, -AWAY.z).multiplyScalar(simT * 0.012);
+  VOL_U.uFocal.value = volPic.height / (2 * Math.tan(rad(camera.fov) / 2));
+  // A still picture has no later frames, so it takes its mean at once.
+  if (VOLPIC_U.uVolOn.value > 0.5) for (let n = dt ? 1 : 14; n > 0; n--) marchClouds();
   composer.render();
 }
 
@@ -565,8 +1091,9 @@ onReducedChange(() => wake());
 
 /* ---------- ready ---------- */
 pick();
+layout();
 resize();
-if (q.has('debug')) window.__ca = { state, frame, layout, pick, renderer, D };
+if (q.has('debug')) window.__ca = { state, VIEWS, VOL_U, frame, layout, pick, renderer, D };
 // The intro holds until shaders compile and the first frame draws.
 renderer.compileAsync(scene, camera).then(() => {
   frame(0);
