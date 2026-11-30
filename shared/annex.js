@@ -327,6 +327,8 @@ export function mountAnnex(id, toy, home) {
       showTech();
       if (!rows.length || !SHOW_ATTR) return;
       const box = /** @type {HTMLElement} */ (about.querySelector('.ax-attr'));
+      // PREVIEW ONLY: ?attr=1..3 shows one of three kinds of list, for Tom's pick. The losers go after it.
+      box.dataset.k = new URLSearchParams(location.search).get('attr') || '1';
       const list = /** @type {HTMLElement} */ (box.querySelector('ul'));
       for (const cr of rows) {
         const link = cr.querySelector('h3 a'), lic = [...cr.querySelectorAll('dl.meta dt')].find(dt => dt.textContent?.trim() === 'Licence')?.nextElementSibling;

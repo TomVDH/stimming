@@ -10,6 +10,8 @@
   width: 100%; max-width: none; min-height: 100svh; margin: 0; border: 0;
   padding: clamp(24px, 4vw, 48px) clamp(12px, 5vw, 72px) 0;
   background: var(--bg);
+  /* The annex keeps the page's 8 px gutter at its foot, so its foot is rounded as the stage is (Tom, 2026-11-30). */
+  border-radius: 0 0 18px 18px; overflow: clip;
 }
 /* The intro owns the screen first: no annex, so no scroll, until it has gone. */
 .stim-annex.ax-hold .about { display: none; }
@@ -116,6 +118,24 @@
 .about .ax-attr-lic { font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 
 /* The foot is the menu's footer: the licence line at the left gutter, the maker's chip at the right. */
+/* PREVIEW: two more kinds of attribution list, picked by ?attr=2 or ?attr=3. Kind 1 is the run above. */
+/* 2: one quiet sentence, as in a blog: "Built on A, B and C." No heading, no licences. */
+.about .ax-attr[data-k="2"] h2, .about .ax-attr[data-k="2"] .ax-attr-lic { display: none; }
+.about .ax-attr[data-k="2"] ul { display: block; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.about .ax-attr[data-k="2"] ul::before { content: "Built on "; }
+.about .ax-attr[data-k="2"] li { display: inline; font-size: inherit; }
+.about .ax-attr[data-k="2"] li:not(:last-child)::after { content: ", "; }
+.about .ax-attr[data-k="2"] li:last-child:not(:first-child)::before { content: "and "; }
+.about .ax-attr[data-k="2"] li:last-child::after { content: "."; }
+.about .ax-attr[data-k="2"] .ax-attr-what { font-weight: 500; color: var(--muted); text-decoration-color: color-mix(in oklch, var(--muted) 45%, transparent); }
+.about .ax-attr[data-k="2"] a.ax-attr-what:hover { background: none; color: var(--fg); text-decoration-color: currentColor; }
+/* 3: a ledger: the name, a dotted leader, the licence at the right. */
+.about .ax-attr[data-k="3"] ul { display: grid; gap: 6px; max-width: 520px; }
+.about .ax-attr[data-k="3"] li { display: flex; align-items: baseline; gap: 10px; font-size: 15px; }
+.about .ax-attr[data-k="3"] li::after { content: ""; order: 1; flex: 1; min-width: 24px; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); translate: 0 -3px; }
+.about .ax-attr[data-k="3"] .ax-attr-lic { order: 2; }
+.about .ax-attr[data-k="3"] a.ax-attr-what { text-decoration: none; }
+
 /* The foot stands tall, with air above and under it, so nothing crowds it (Tom, 2026-11-30). */
 .about .ax-foot { display: block; padding: clamp(88px, 14vw, 180px) 0 clamp(40px, 5.5vw, 72px); }
 /* The way back stands above the title: slab caps, no box, the arrow in the toy's ink. */

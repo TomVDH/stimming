@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:42:30Z
+updated_at: 2026-11-30T10:44:32Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -89,3 +89,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: the annex footer quite a bit taller, so there is negative space and nothing feels crowded. The foot now has clamp(88px, 14vw, 180px) of air above it and clamp(40px, 5.5vw, 72px) under it, and more room between the wordmark and the licence line. Measured on Pop field at 1057 px: the foot is 283 px tall, was about 110.
 
 2026-11-30: Tom picks divider 1, the fading line. The other three and the ?divider= switch are removed.
+
+2026-11-30: Tom: three varieties of the attribution list. Built behind a preview switch, ?attr=1..3: the run, a sentence, a ledger; captures in docs/qa/annex/. Tom: if the foot has the same gutter as the top, round the bottom corners. Measured: 8 px at the left, right and foot, 8 px above the stage; the annex's bottom corners are now 18 px, as the stage's. Checked on Pop field.
