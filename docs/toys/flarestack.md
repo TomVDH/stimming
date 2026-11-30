@@ -18,7 +18,7 @@
 
 An oil rig stands in the open sea, seen from near the water. A second rig stands far away for scale.
 The hand operates the close rig. The scene runs on the daytime clock.
-The build is at step 1 of `docs/plans/flarestack.md`: grey blocks, a flat sea, a plain sky.
+The build is at step 2 of `docs/plans/flarestack.md`: grey blocks, the sea, a plain sky.
 
 ## Rules
 
@@ -41,7 +41,7 @@ Bar: v2.
 |---|---|
 | Top left (choice) | Hour: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night |
 | Bottom left (actions) | None |
-| Bottom right (slider) | None |
+| Bottom right (slider) | Weather: calm to storm; it sets the sea's swell, chop and wave sets |
 | Key strip | None |
 | Settings | Quality, Reset |
 | Dev (`?dev`) | Camera bearing, Camera distance, Camera height, Look at height, Lens |
@@ -75,6 +75,8 @@ The camera looks at lit 3D rigs, and the shared GLSL bundles run in three.js 0.1
 | `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `pixelRatio`, `onQuality` |
 | `shared/intro.js` | `intro` |
 | `shared/daytime.js` | `dayClock`, `HOURS` |
+| `shared/water.js` | `WATER` |
+| `shared/weather.js` | `weather` |
 <!-- /gen:shared -->
 
 Local copies of shared code: none.
@@ -90,7 +92,8 @@ Local copies of shared code: none.
 | `src/state.ts` | Frame loop state |
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
-| `src/scene/world.ts` | Scene, lights, flat sea, clock |
+| `src/scene/world.ts` | Scene, lights, clock |
+| `src/scene/sea.ts` | The sea plane, its shader, the weather |
 | `src/scene/rig.ts` | One rig as blocks |
 | `src/ui/bar.ts` | Bar spec |
 <!-- /gen:files -->
@@ -99,11 +102,17 @@ Local copies of shared code: none.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Screen | `MeshStandardMaterial`, ACES tone map | Rigs, sea, fog |
+| Scene | Screen | `MeshStandardMaterial`; the sea's `ShaderMaterial` with `WATER`; ACES tone map | Rigs, sea, fog |
 
 ### Uniforms
 
-None.
+The sea (`src/scene/sea.ts`):
+
+| Uniform | Type | Meaning | Range or default |
+|---|---|---|---|
+| `uSwell`, `uChop`, `uSets` | float | Slope gains and wave-set scatter from `weather(k)`; the swell takes the `OCEAN` gain | Weather 0.35 |
+| `uKey`, `uKeyDir` | vec3 | The sun or moon in the mirror | `KEY_GAIN` 6 |
+| `uDeep` | vec3 | The water body colour | From the hour |
 
 ## Sound
 
@@ -116,7 +125,7 @@ None.
 | Pixel ratio | `pixelRatio` |
 | Slow-frame step | None |
 | Idle | The loop stops 60 s after the last input (`?sleep=<ms>` for QA) |
-| Reduced motion | No camera drift |
+| Reduced motion | No camera drift; the sea stands still |
 | Start-up | Shell default |
 | Measured | Not measured |
 
@@ -139,6 +148,8 @@ None.
 
 ## Known issues
 
+- The sea is a flat plane: waves show as shading only, with no height and no foam.
+- The sea mirrors the sky palette's horizon band; the plain sky does not show that band until step 3.
 - No favicon until the toy has a menu icon: the page logs one 404.
 - Phone sizes show the shell's phone block.
 

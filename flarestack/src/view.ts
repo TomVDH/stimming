@@ -2,6 +2,7 @@
 import { onQuality, pixelRatio } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
+import { seaU } from './scene/sea.ts';
 
 // The point of view: bearing in degrees, distance, eye height, look-at height, lens.
 // The Dev sheet (?dev) edits these.
@@ -18,6 +19,8 @@ export function aim() {
   const tall = 2 * Math.atan(Math.tan(H_MIN / 2) / camera.aspect) * 180 / Math.PI;
   camera.fov = Math.max(CAM.fov, Math.min(85, tall));
   camera.updateProjectionMatrix();
+  // The water fades each wave by the metres under one pixel.
+  seaU.uFocal.value = 0.5 * renderer.domElement.height / Math.tan(camera.fov * Math.PI / 360);
 }
 // The ambient drift: a slow swing of two degrees about the bearing.
 let t = 0;

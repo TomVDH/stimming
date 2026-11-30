@@ -1,9 +1,10 @@
-// The scene: the two rigs, a flat sea, the key light and the clock.
-// Steps 2 and 3 of the plan replace the flat sea and the plain sky.
-import { Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three';
+// The scene: the two rigs, the sea, the key light and the clock.
+// Step 3 of the plan replaces the plain sky.
+import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene } from 'three';
 import { dayClock, HOURS } from '../../../shared/daytime.js';
 import { qs, saved } from '../setup.ts';
 import { buildRig } from './rig.ts';
+import { sea, seaU } from './sea.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);
@@ -16,10 +17,10 @@ farRig.group.position.set(-1860, 0, -2200);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-const sea = new Mesh(new PlaneGeometry(60000, 60000), new MeshStandardMaterial({ color: 0x1b2a33, roughness: 0.55, metalness: 0 }));
-sea.rotation.x = -Math.PI / 2;
 scene.add(sea);
 
+// How bright the sun or the moon stands in the sea's mirror.
+const KEY_GAIN = 6;
 const key = new DirectionalLight(0xffffff, 1);
 const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
 scene.add(key, key.target, fill);
@@ -55,4 +56,12 @@ export function applyDay() {
   key.intensity = 3 * d.level;
   fill.color.setRGB(d.ambient[0], d.ambient[1], d.ambient[2]);
   fill.intensity = 1.2;
+  // The sea mirrors the same palette and the same key light.
+  seaU.uZen.value.fromArray(s.zen);
+  seaU.uMid.value.fromArray(s.mid);
+  seaU.uBand.value.fromArray(s.band);
+  seaU.uKeyDir.value.set(from[0], from[1], from[2]).normalize();
+  seaU.uKey.value.fromArray(d.light).multiplyScalar(KEY_GAIN * d.level);
+  // The water body: a dark blue-green that takes its light from the zenith.
+  seaU.uDeep.value.set(0.012, 0.035, 0.045).multiplyScalar(0.25 + d.level).addScaledVector(seaU.uZen.value, 0.06);
 }

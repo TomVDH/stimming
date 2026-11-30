@@ -1,9 +1,10 @@
-// The bar: the Hour choice, Settings, and the camera rows in the Dev sheet.
+// The bar: the Hour choice, the Weather slider, Settings, and the camera rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
 import { HOURS } from '../../../shared/daytime.js';
 import { save, TOY } from '../setup.ts';
 import { hour0, setHour } from '../scene/world.ts';
 import type { HourKey } from '../scene/world.ts';
+import { setWeather, WEATHER0 } from '../scene/sea.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { wake } from '../loop.ts';
@@ -21,8 +22,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     options: (['now', ...Object.keys(HOURS)] as HourKey[]).map(value => ({ value, label: LABEL[value] })),
     onPick: pick,
   },
+  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); wake(); } },
   quality: true,
-  reset: () => { ui.choice?.set('now', true); },
+  reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },
   dev: [
     camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
     camRow('dist', 'Camera distance', 80, 900, 1),

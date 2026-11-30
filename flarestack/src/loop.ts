@@ -3,6 +3,7 @@ import { reduced } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { held, qs, renderer } from './setup.ts';
 import { applyDay, camera, clock, scene } from './scene/world.ts';
+import { stepSea } from './scene/sea.ts';
 import { drift } from './view.ts';
 
 // QA can shorten the sleep with ?sleep=<ms>.
@@ -28,6 +29,7 @@ function loop(now: number) {
     const step = held ? 0 : lively ? dt : Math.min(0.1, Math.max(dt, (now - lastDraw) / 1000));
     clock.step(step);
     drift(step, pace);
+    stepSea(step * pace);
     draw();
     lastDraw = now;
   }
