@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T07:18:09Z
+updated_at: 2026-11-30T07:20:31Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -103,4 +103,6 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] Special 4, saucer: tractor beam delivery, comic burst card, abduct finish
 - [x] The list of ten revised toward zany, diverse specials (Tom: "they're all filmic -- we can have zany and very thematically diverse ones"); the Heist is dropped
 - [x] Special 5 built, 8-bit: fat pixels, a stair of blocks, coins, the slices pop like coins, a score card (Tom: "8-bit platformer")
-- [ ] Five specials left: Risen, Claw, Magic trick, Ring entrance, Pigeons (proposed)
+- [x] Special 6 built, claw: an arcade claw brings the loaf, slips, drops it; a prize ticket; it comes back for a slice and loses it (Tom: "Claw machine")
+- [ ] Four specials left: Risen, Magic trick, Ring entrance, Pigeons (proposed)
+- [ ] For later (Tom, 2026-11-30): the transport into the bag becomes a cut; the bag wrap and clip become a cut; each new loaf materialises in one of 30 ways

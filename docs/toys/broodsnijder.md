@@ -100,12 +100,22 @@ The loaf stands whole for a long beat under speed lines. Then the slices drop on
 > [!note] The cuts get real work
 > Tom, 2026-11-29: "can we have the frame blended, motion blur -- 24 fps and ACES etc when they play -- we want a distinct cut per bread -- and all of them may be referential to the type of bread -- we'll like actually put work in there -- and not all cuts are simple the loaf going through the breadutter -- we will make alterations utlra fish eye things -- for instance -- the anime loaf must fly in into its spot -- with the classic coloured bg with lines flying everywhere (to convey speed) -- and then a couple of insnae YAKUZA inspired takes".
 
+### For later: the bag and the reset
+
+Tom, 2026-11-30: "the transport into the bag becomes a cut -- as well as the bag wrapping and clipping -- the reset -- has a loaf materializing in one of 30 new ways (for later)".
+
+- The slide into the bag becomes a cut of its own.
+- The wrap and the clip become a cut of their own.
+- Each new loaf materialises in one of 30 ways.
+
+None of this is built. Tom marked it for later.
+
 ### Regular cuts and specials
 
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Five exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo` and `bit` (below). `?special=<id>` gives every loaf that one.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Six exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit` and `claw` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
@@ -129,11 +139,21 @@ The list is a proposal until Tom strikes or swaps entries.
 | 3 | Western | A sepia standoff, a tumbleweed, the buttons as eyes, the draw | Wanted poster | A slow fall, slice by slice | Built |
 | 4 | Saucer | A flying saucer lowers the loaf down a tractor beam and leaves in a twinkle | Comic burst | The saucer comes back and lifts the slices for a look | Built |
 | 5 | Risen | A small grave on the counter; the lid shifts and the loaf rises, as dough does | Chiselled stone | The slices climb out one by one | Proposed |
-| 6 | Claw | An arcade claw carries the loaf over, swings, nearly drops it, drops it | Prize ticket | The claw comes back for one slice and misses | Proposed |
+| 6 | Claw | An arcade claw carries the loaf over, swings, nearly drops it, drops it | Prize ticket | The claw comes back for one slice and loses it | Built |
 | 7 | Magic trick | A top hat, a wand, a puff: the loaf is in the cradle. The slicer is the saw. | Playbill | Sawn in fifteen; a flourish of cards | Proposed |
 | 8 | Ring entrance | Spotlights, pyro from the deck, the loaf dives from the top bar | Fight-night banner | A count of three; the slices stay down | Proposed |
 | 9 | 8-bit | The picture turns to fat pixels; the loaf hops in down a stair of blocks, under coins | Score screen | The slices pop up like coins | Built |
 | 10 | Pigeons | A flock carries the loaf in, badly, and lets go | Feather and scrawl | The flock comes back for the crumbs | Proposed |
+
+### The claw special
+
+| Beat | Time | Shows |
+|---|---|---|
+| `claw1` | 3.7 s | From low in front: a three-pronged claw on a cable trundles in at one speed with the loaf, and stops dead. The loaf swings wide, then settles. |
+| `claw2` | 2.8 s | Close on the cradle: down in three jerks. Then the slip: the loaf drops a little in the prongs. A long moment. |
+| The drop | 0.65 s | It lets go. The loaf lands; the frame jolts; crumbs fly. The claw goes up fast. |
+| Card | 1.7 s | Freeze: a red prize ticket with notched ends, "Winner!", "One loaf · No cash value". It feeds up from below. |
+| Grab finish | about 7 s | The slices fall open as on any day. The claw comes down over the row and takes one slice; it stands up in the prongs and trembles. Then it slips out, and the claw goes home with nothing. |
 
 ### The 8-bit special
 
@@ -330,8 +350,8 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 165 | The page |
-| `main.js` | 1821 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 179 | The page |
+| `main.js` | 1955 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 183 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |

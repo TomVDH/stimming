@@ -35,7 +35,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Special cuts: chance, always or never. The stored row wins.
@@ -74,6 +74,8 @@ const SPECIALS = {
   anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1 },
   // orbit: slow and grand. The loaf docks with the machine among the stars; the slices float.
   orbit: { weight: 1, finish: 'drift', orbitIn: true, move: 0.5 },
+  // claw: an arcade claw carries the loaf in, badly; later it tries for a slice.
+  claw: { weight: 1, finish: 'grab', clawIn: true, move: 0.2 },
   // bit: an old video game. Fat pixels, blocks and coins; the loaf hops in.
   bit: { weight: 1, finish: 'coins', bitIn: true, move: 0, pixel: true },
   // ufo: a flying saucer brings the loaf down a tractor beam, and comes back for a look at the slices.
@@ -125,6 +127,9 @@ const SHOTS = {
   trail: { trail: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 70, roll: 0, shake: 0 },
   // The blades wake: close on the bank, dark above it for the twinkle.
   rev: { from: [-0.62, TOP + 0.2, 0.95], to: [-0.5, TOP + 0.2, 0.82], at: [0.02, TOP + 0.5, 0], fov: 52, roll: 0.08, shake: 1 },
+  // The claw takes: from low in front, looking up the cable; then close on the cradle.
+  claw1: { calm: true, from: [-1.55, TOP + 0.22, 2.0], to: [-1.4, TOP + 0.22, 1.85], at: [0.35, TOP + 0.85, -0.2], fov: 74, roll: 0.04, shake: 0 },
+  claw2: { calm: true, from: [-1.75, TOP + 0.6, -1.4], to: [-1.6, TOP + 0.56, -1.28], at: [0, TOP + 0.5, -0.2], fov: 58, roll: -0.03, shake: 0 },
   // The 8-bit take: side-on from behind the machine, dead still, as a platform game is seen.
   // scroll: how fast the ground drifts; here slow bands stand in for clouds.
   bit: { calm: true, from: [1.15, TOP + 0.5, -3.7], to: [1.15, TOP + 0.5, -3.7], at: [1.15, TOP + 0.42, -0.24], fov: 52, roll: 0, shake: 0, ground: [0.74, 0.11, 235], streak: 0, scroll: 0.05 },
@@ -194,7 +199,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let bitSet = null, bitCoins = [], ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let claw = null, prongs = [], bitSet = null, bitCoins = [], ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -261,6 +266,30 @@ function build() {
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
+  // The claw: a cable, a hub and three bent prongs.
+  claw = new THREE.Group();
+  const clawSteel = new THREE.MeshStandardMaterial({ color: col(0.8, 0.008, 250), roughness: 0.25, metalness: 0.95 });
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 6, 8), new THREE.MeshStandardMaterial({ color: col(0.2, 0.01, 260), roughness: 0.6 }));
+  cable.position.y = 3.06;
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 0.1, 20), new THREE.MeshStandardMaterial({ color: col(0.5, 0.19, 27), roughness: 0.3 }));
+  claw.add(cable, hub);
+  for (let i = 0; i < 3; i++) {
+    // Each prong hinges at the hub: an arm out and down, then a tip that hooks in.
+    const turn = new THREE.Group(), hinge = new THREE.Group();
+    turn.rotation.y = i / 3 * Math.PI * 2 + 0.52;
+    hinge.position.set(0.06, -0.04, 0);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.26, 0.03), clawSteel);
+    arm.position.set(0.075, -0.1, 0); arm.rotation.z = 0.62;
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.17, 0.03), clawSteel);
+    tip.position.set(0.118, -0.28, 0); tip.rotation.z = -0.5;
+    arm.castShadow = tip.castShadow = true;
+    hinge.add(arm, tip);
+    turn.add(hinge);
+    claw.add(turn);
+    prongs.push(hinge);
+  }
+  claw.visible = false;
+  scene.add(claw);
   // The 8-bit set: four brick blocks in a stair, and a coin over each gap.
   bitSet = new THREE.Group();
   const brick = new THREE.MeshStandardMaterial({ color: col(0.56, 0.16, 45), roughness: 0.9 }), capMat = new THREE.MeshStandardMaterial({ color: col(0.72, 0.17, 140), roughness: 0.9 });
@@ -357,6 +386,8 @@ const CARD_WANTED = ['Wanted', 'Sliced or whole · Reward 15 slices'];
 const CARD_BEAMED = ['Delivered!', 'From very far away'];
 // The 8-bit card is a score screen.
 const CARD_CLEAR = ['Stage clear', 'Score 001500 · Slices ×15'];
+// The claw card is a prize ticket.
+const CARD_PRIZE = ['Winner!', 'One loaf · No cash value'];
 // A card slams in over a frozen, hard-graded picture.
 // style: '' for the stencil card, 'hud' for the mission readout.
 function showCard([name, line], style = '') {
@@ -393,6 +424,10 @@ const DOCK_A = new THREE.Vector3(-0.25, TOP + 1.0, -2.6), DOCK_DIR = new THREE.V
 // The loaf's stops, as x and the height it stands at: four blocks, then the cradle.
 const HOP_Z = -0.24;
 const HOPS = [[2.3, TOP - 0.02], [1.85, TOP + 0.2], [1.4, TOP + 0.42], [0.98, TOP + 0.3], [0, TOP]];
+
+/* ---------- the claw ---------- */
+// Where the claw's hub is.
+const CLAW_AT = new THREE.Vector3();
 
 /* ---------- the saucer ---------- */
 // Where the saucer is, and how far it leans into a turn.
@@ -750,6 +785,20 @@ function place() {
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
   let size = 1, squash = 1;
+  // The claw hangs from its cable and swings; its prongs open with the grip.
+  claw.visible = S.clawOn;
+  if (S.clawOn) {
+    const sw = S.swing * Math.sin(S.phase * 0.12);
+    claw.position.copy(CLAW_AT);
+    claw.rotation.set(0, 0, sw);
+    for (const hinge of prongs) hinge.rotation.z = 0.75 * S.grip;
+    if (S.held) {
+      // The loaf hangs in the prongs and swings with them.
+      const drop = 0.34 + S.sag;
+      g.position.set(CLAW_AT.x + Math.sin(sw) * drop, CLAW_AT.y - Math.cos(sw) * drop, CLAW_AT.z);
+      g.rotation.set(0, 0, sw);
+    }
+  }
   bitSet.visible = S.hop >= 0;
   if (S.hop >= 0) {
     // The loaf hops from stop to stop. Its place moves in six steps a hop, as a sprite does.
@@ -845,6 +894,13 @@ function place() {
       s.rotation.x = arc * (rnd - 0.5) * 1.1;
     }
   } else for (const s of loaf.slices) s.rotation.x = 0;
+  // The pick: the claw lifts one slice out of the row; it stands up and trembles.
+  if (S.pick > 0) {
+    const s = loaf.slices[MID];
+    s.position.y += 0.24 * S.pick;
+    s.rotation.z *= 1 - 0.85 * S.pick;
+    s.rotation.x = 0.14 * S.pick * Math.sin(S.phase * 0.2);
+  }
   // The pop: a jumping slice spins flat, as a coin does.
   if (S.pop > 0 && S.pop < 1) {
     for (let i = 0; i < SLICES; i++) {
@@ -1216,6 +1272,35 @@ async function fanOut() {
     if (ep !== epoch) return;
     if (!(await freezeCard(CARD_CLEAR, 1.8, ep, 'pixel', 0))) return;
     S.fx = '';
+  } else if (finish === 'grab') {
+    // The grab finish. Beat 1: the slices fall open, as on any day.
+    S.fx = 'fan';
+    await tween(1.2, k => { S.fan = k; g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    // Beat 2: the claw comes down over the row and takes one slice.
+    const over = g.position.x + 0.13;
+    S.clawOn = true; S.held = false; S.grip = 1; S.swing = 0.12;
+    await tween(1.3, k => { CLAW_AT.set(over, TOP + 1.5 - 0.92 * k, z1); }, out);
+    if (ep !== epoch) return;
+    await tween(0.3, k => { S.grip = 1 - k; });
+    if (ep !== epoch) return;
+    await tween(1.1, k => { S.pick = k; CLAW_AT.y = TOP + 0.58 + 0.24 * k; });
+    if (ep !== epoch) return;
+    // Beat 3: it holds, trembling. Then the slice slips out, and the claw goes home with nothing.
+    S.swing = 0.2;
+    await tween(1.0, () => {});
+    if (ep !== epoch) return;
+    S.grip = 0.35;
+    await tween(0.16, k => { S.pick = 1 - k * k; }, v => v);
+    if (ep !== epoch) return;
+    S.pick = 0; S.jolt = 0.45;
+    for (let i = 0; i < 12; i++) spawnCrumb(g.position.z, 1.2);
+    await tween(0.6, () => {});
+    if (ep !== epoch) return;
+    await tween(0.7, k => { CLAW_AT.y = TOP + 0.82 + 2.2 * k * k; }, v => v);
+    if (ep !== epoch) return;
+    S.clawOn = false;
+    S.fx = '';
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
     S.fx = 'still'; S.lines = 1; S.hard = true; S.landed = 0;
@@ -1544,6 +1629,54 @@ async function bitIn() {
   S.mode = 'loaded';
   hover();
 }
+// The claw arrival: it trundles in with the loaf, stops too hard, lowers in jerks, slips, lets go.
+async function clawIn() {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group, z = loafZ(0), high = TOP + 1.3;
+  g.rotation.order = 'ZYX';
+  S.take = 'claw1'; S.clawOn = true; S.held = true; S.grip = 0; S.sag = 0; S.swing = 0.1;
+  // It runs along its rail at one speed, then stops dead: the loaf swings wide.
+  await tween(2.2, k => { CLAW_AT.set(3.0 - 3.0 * k, high, z); }, v => v);
+  if (ep !== epoch) return;
+  S.swing = 0.42;
+  await tween(1.5, k => { S.swing = 0.42 * (1 - k) + 0.05; });
+  if (ep !== epoch) return;
+  // Down in three jerks.
+  S.take = 'claw2';
+  let y = high;
+  for (const next of [TOP + 1.02, TOP + 0.8, TOP + 0.62]) {
+    const from = y;
+    await tween(0.3, k => { CLAW_AT.y = from + (next - from) * k; }, v => v);
+    if (ep !== epoch) return;
+    S.swing = 0.14;
+    await tween(0.32, k => { S.swing = 0.14 * (1 - k) + 0.03; });
+    if (ep !== epoch) return;
+    y = next;
+  }
+  // The slip: the loaf drops a little in the prongs. A long moment.
+  S.sag = 0.07; S.grip = 0.22; S.jolt = 0.35; S.swing = 0.1;
+  await tween(0.9, () => {});
+  if (ep !== epoch) return;
+  // It lets go.
+  S.grip = 1; S.held = false;
+  const from = g.position.clone(), to = new THREE.Vector3(0, TOP, z);
+  await tween(0.2, k => { g.position.lerpVectors(from, to, k * k); g.rotation.z *= 0.6; }, v => v);
+  if (ep !== epoch) return;
+  g.position.copy(to); g.rotation.set(0, 0, 0);
+  S.jolt = 0.7;
+  for (let i = 0; i < 24; i++) spawnCrumb(z, 1.4);
+  await tween(0.45, () => {});
+  if (ep !== epoch) return;
+  await tween(0.6, k => { CLAW_AT.y = TOP + 0.62 + 2.4 * k * k; }, v => v);
+  if (ep !== epoch) return;
+  S.clawOn = false; S.sag = 0;
+  if (!(await freezeCard(CARD_PRIZE, 1.7, ep, 'ticket', 0))) return;
+  S.take = '';
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
 async function layIn() {
   // The roll: this loaf gets a special if the knock armed one, or by chance.
   S.special = '';
@@ -1554,6 +1687,7 @@ async function layIn() {
   if (trait('westernIn') && cuts && !frozen) return westernIn();
   if (trait('ufoIn') && cuts && !frozen) return ufoIn();
   if (trait('bitIn') && cuts && !frozen) return bitIn();
+  if (trait('clawIn') && cuts && !frozen) return clawIn();
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -1625,7 +1759,7 @@ function reset() {
   epoch++; trayEpoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0 });
   tray.clear();
   hideCard();
   setVoid(false);
