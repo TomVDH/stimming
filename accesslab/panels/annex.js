@@ -776,11 +776,9 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
   const serIcon = ser && shotIconFn ? shotIconFn(t.series, ser.icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: ser.color }) : '';
   const noText = t.number != null ? String(t.number) : (it.group === 'lab' ? 'Lab' : 'Unlisted');
   const noPrefix = t.number != null ? `No. ${t.number}` : (it.group === 'lab' ? 'Lab' : 'Draft');
-  const buildHTML = t.legacy ? `Fresh · <a href="../${esc(it.id)}/legacy.html" target="_blank" rel="noopener">Classic</a>` : 'Fresh';
   const soundText = t.sound ? 'Best with sound (off until you ask)' : 'Off until you ask';
   const factsInner = `<div><dt>No.</dt><dd>${esc(noText)}</dd></div>`
     + `<div><dt>Series</dt><dd>${serIcon ? `<span class="fact-icon">${serIcon}</span>` : ''}<span>${esc(ser?.name || t.series || 'Unassigned')}</span></dd></div>`
-    + `<div><dt>Build</dt><dd>${buildHTML}</dd></div>`
     + `<div><dt>Sound</dt><dd>${esc(soundText)}</dd></div>`;
   const embStyle = it.emblem ? `--e: url(${ROOT}${esc(it.emblem)})` : '';
   const tier = t.tech?.webgpu ? 'webgpu' : (t.tech?.tier || 'canvas');
@@ -852,7 +850,6 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
 
           <footer class="ax-foot">
             <a href="../" target="_blank" rel="noopener">All toys</a>
-            ${t.legacy ? `<a href="../${esc(it.id)}/legacy.html" target="_blank" rel="noopener">Classic build</a>` : ''}
             <span></span>
             <button class="ax-play" type="button" data-aa="top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>Back to ${esc(it.name)}</button>
           </footer>
@@ -1062,19 +1059,8 @@ function fadeCorners(/** @type {number} */ p) {
   if (!iframe || iframe.hidden) return;
   let doc = null;
   try { doc = iframe.contentDocument; } catch { return; }
-  const ui = /** @type {HTMLElement | null} */ (doc?.querySelector('.stim-ui'));
+  const ui = /** @type {HTMLElement | null} */ (doc?.querySelector('.sg-ui'));
   if (ui) ui.style.opacity = S.rm ? '' : String(Math.max(0, 1 - p * 4));
-}
-
-function liftKeys(/** @type {HTMLIFrameElement} */ iframe) {
-  try {
-    const doc = iframe.contentDocument;
-    if (!doc || !doc.head || doc.getElementById('ax-lift')) return;
-    const css = doc.createElement('style');
-    css.id = 'ax-lift';
-    css.textContent = '.stim-ui > .s2-keys { translate: 0 -22px; }';
-    doc.head.append(css);
-  } catch {}
 }
 
 /** Your frames: stills grabbed from the live toy while the visitor plays. */
@@ -1456,7 +1442,7 @@ export default {
     if (it.emblem) vp.style.setProperty('--ax-emblem', `url(${ROOT}${it.emblem})`);
 
     const iframe = /** @type {HTMLIFrameElement} */ (vp.querySelector('.ax-toy'));
-    iframe.addEventListener('load', () => { liftKeys(iframe); startShots(); lastP = -1; drive(); });
+    iframe.addEventListener('load', () => { startShots(); lastP = -1; drive(); });
 
     vp.addEventListener('scroll', () => {
       if (!ticking) { ticking = true; requestAnimationFrame(drive); }

@@ -58,7 +58,7 @@ const STYLE = `
 .inv #overview .toys { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 10px; }
 .inv #overview .toys button { height: 26px; text-transform: none; font: 500 12px/1 var(--sans); letter-spacing: 0; border: 1px solid var(--line); }
 .inv #overview .toys button.lab { border-style: dashed; }
-.inv.ov > :is(#frame, .stack, .logos, form), .inv.ov #builds, .inv.ov #open { display: none; }
+.inv.ov > :is(#frame, .stack, .logos, form), .inv.ov #open { display: none; }
 .inv:not(.ov) #overview { display: none; }
 .inv form { padding: 18px 0 0; display: grid; gap: 24px; }
 .inv section { display: grid; gap: 10px; }
@@ -131,10 +131,6 @@ const STYLE = `
 const MARKUP = `<div class="inv" id="inv">
   <header>
     <h1 id="invTitle">Toy</h1>
-    <div class="seg" role="group" aria-label="Build" id="builds">
-      <button type="button" data-b="fresh" aria-pressed="true">Fresh</button>
-      <button type="button" data-b="classic">Classic</button>
-    </div>
     <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
     <button type="button" id="ovBtn">Overview</button>
   </header>
@@ -340,7 +336,7 @@ const SRC = /<script[^>]*\ssrc=["']([^"']+)["']/g;
 
 async function scan(/** @type {string} */ id, /** @type {string} */ build) {
   const base = new URL(`../${id}/`, location.href);
-  const entry = new URL(build === 'classic' ? 'legacy.html' : 'index.html', base).href;
+  const entry = new URL('index.html', base).href;
   const queue = [entry], seen = new Set(queue), libs = new Set(), shared = new Set(), files = [];
   let text = '', three = '', ts = false;
   while (queue.length && files.length < 16) {
@@ -417,7 +413,7 @@ function renderStack(/** @type {any} */ s) {
 function snapshot(/** @type {string} */ id) {
   const t = toys[id];
   return { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
-    number: t.number, series: t.series, stage: t.stage, version: t.version, sound: t.sound, legacy: t.legacy, done: done.has(id) };
+    number: t.number, series: t.series, stage: t.stage, version: t.version, sound: t.sound, done: done.has(id) };
 }
 
 function blank(/** @type {string} */ id) {
@@ -475,8 +471,7 @@ function select(/** @type {string} */ id) {
   rec.snapshot = snapshot(id);
   const t = toys[id];
   $('invTitle').replaceChildren(t.name, Object.assign(document.createElement('small'), { textContent: t.version ? `${id} · v${t.version}` : id }));
-  $('builds').hidden = !t.legacy;
-  if (!t.legacy) rec.build = 'fresh';
+  rec.build = 'fresh';
   showFrame();
   renderForm();
   showIcon();
@@ -484,10 +479,9 @@ function select(/** @type {string} */ id) {
 }
 
 function showFrame() {
-  const url = `../${current}/${rec.build === 'classic' ? 'legacy.html' : ''}`;
+  const url = `../${current}/`;
   /** @type {HTMLIFrameElement} */ ($('frame')).src = url;
   /** @type {HTMLAnchorElement} */ ($('open')).href = url;
-  for (const b of $('builds').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.b === rec.build));
   $('stack').textContent = 'Reading the page…';
   const id = current, build = rec.build;
   stackOf(id, build).then(s => { if (id === current && build === rec.build) { rec.stack = s; renderStack(s); } });
@@ -648,8 +642,7 @@ function renderForm() {
   moves.className = 'seg';
   moves.append(
     check(md.toTypeScript, 'to TypeScript', v => { md.toTypeScript = v; }),
-    check(md.bar === 'to-signal', 'to Signal bar', v => { md.bar = v ? 'to-signal' : 'none'; }),
-    ...(toys[current].legacy ? [check(md.dropLegacy, 'drop Classic', v => { md.dropLegacy = v; })] : []));
+    check(md.bar === 'to-signal', 'to Signal bar', v => { md.bar = v ? 'to-signal' : 'none'; }));
   const adopt = document.createElement('div');
   adopt.className = 'seg';
   adopt.append(...SHARED.map(m => check(md.adopt.includes(m), m, on => {
@@ -891,9 +884,6 @@ async function save() {
 
 // ---- Wiring: per mount, since the panel's elements are new each time. ----
 function wire() {
-  for (const b of $('builds').querySelectorAll('button')) {
-    b.addEventListener('click', () => { rec.build = /** @type {HTMLElement} */ (b).dataset.b; showFrame(); touch(); });
-  }
   $('summary').addEventListener('input', e => { rec.summary = /** @type {HTMLInputElement} */ (e.target).value; touch(); });
   $('tags').addEventListener('input', e => { rec.triage.tags = /** @type {HTMLInputElement} */ (e.target).value; touch(); });
   // Open sections stay open from toy to toy.
@@ -998,7 +988,7 @@ export default {
     const edits = Object.fromEntries([...META.map(([k]) => k), 'series'].filter(k => (r.meta[k] ?? '') !== (snap[k] ?? '')).map(k => [k, r.meta[k]]));
     // The parts a fix needs; the full record stays in docs/inventory/.
     return {
-      state: state[it.id] || 'draft', build: toys[it.id].legacy ? r.build : null,
+      state: state[it.id] || 'draft', build: null,
       verdict: r.verdict, summary: r.summary,
       priority: r.triage.priority, effort: r.triage.effort, risk: r.triage.risk, bigGpu: r.triage.heavy || null, tags: r.triage.tags,
       needsWork: Object.fromEntries(AREAS.filter(a => !r.areas[a].ok).map(a => [a, r.areas[a].notes || 'yes'])),

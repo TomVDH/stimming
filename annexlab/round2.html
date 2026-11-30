@@ -415,7 +415,6 @@ html.rm * { transition: none !important; }
           <dl class="ax-facts">
             <div><dt>No.</dt><dd data-f="number">13</dd></div>
             <div><dt>Series</dt><dd><span class="fact-icon"></span><span data-f="series">Light &amp; glass</span></dd></div>
-            <div><dt>Build</dt><dd>Fresh · <a href="../glass/legacy.html">Classic</a></dd></div>
             <div><dt>Sound</dt><dd>Off until you ask</dd></div>
           </dl>
           <figure class="ax-lead">
@@ -522,7 +521,6 @@ html.rm * { transition: none !important; }
             <dl class="ax-facts ax-facts--credits">
               <div><dt>No.</dt><dd data-f="number">13</dd></div>
               <div><dt>Series</dt><dd><span class="fact-icon"></span><span data-f="series">Light &amp; glass</span></dd></div>
-              <div><dt>Build</dt><dd>Fresh · <a href="../glass/legacy.html">Classic</a></dd></div>
               <div><dt>Sound</dt><dd>Off until you ask</dd></div>
             </dl>
           </div>
@@ -541,7 +539,6 @@ html.rm * { transition: none !important; }
 
         <footer class="ax-foot">
           <a href="../">All toys</a>
-          <a href="../glass/legacy.html">Classic build</a>
           <span></span>
           <button class="ax-play" type="button" data-top><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>Back to Glass</button>
         </footer>
@@ -650,7 +647,7 @@ function drawTide(p) {
 function fadeCorners(p) {
   let doc = null;
   try { doc = toy.contentDocument; } catch { return; }
-  const ui = doc && doc.querySelector('.stim-ui');
+  const ui = doc && doc.querySelector('.sg-ui');
   if (ui) ui.style.opacity = state.rm ? '' : String(Math.max(0, 1 - p * 4));
 }
 
@@ -750,19 +747,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'r' || e.key === 'R') replay();
 });
 osReduced.addEventListener('change', () => { if (!q.has('rm')) { state.rm = osReduced.matches; apply(); } });
-// The toy's key strip rises a little, so the hint has the bottom edge to itself.
-function liftKeys() {
-  try {
-    const doc = toy.contentDocument;
-    if (!doc || !doc.head || doc.getElementById('ax-lift')) return;
-    const css = doc.createElement('style');
-    css.id = 'ax-lift';
-    css.textContent = '.stim-ui > .s2-keys { translate: 0 -22px; }';
-    doc.head.append(css);
-  } catch { /* A toy on another origin keeps its strip. */ }
-}
-toy.addEventListener('load', () => { liftKeys(); lastP = -1; drive(); });
-liftKeys();
+toy.addEventListener('load', () => { lastP = -1; drive(); });
 
 // Echo and Orbit need a few extra marks; the script builds them once.
 const badge = document.querySelector('.ax-badge');

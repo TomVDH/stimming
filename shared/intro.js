@@ -173,7 +173,7 @@ function loadLine(root, host, still = false) {
   };
 }
 
-// The lines, in order: classic notice, main title, translation, subtitle, subtitle translation, audio notice.
+// The lines, in order: main title, translation, subtitle, subtitle translation, audio notice.
 // Lab toys also carry a lab tag under the translation.
 // The base beats of every intro, in frames at 30 fps or in milliseconds.
 // The intro lab at /introlab/ edits a copy of this table live.
@@ -188,19 +188,16 @@ export const TIMING = {
   tagLag: 3,      // frames from the subtitle to the motto
   tagNlLag: 3,    // frames from the motto to its Dutch line
   sndLag: 3,      // frames from the line above to the audio notice
-  clsLag: 3,      // frames from the classic notice to the main title
   logoK: 1,       // logo size, times its responsive size
   nameK: 1,       // main title size, times its responsive size
   nlK: 1,         // translation size, times the copy size
   tagK: 1,        // subtitle size, times the copy size
   tagNlK: 1,      // subtitle translation size, times the copy size
   sndK: 1,        // audio notice size, times the copy size
-  clsK: 1,        // classic notice size, times the copy size
   gapK: 1,        // vertical space between the lines, times its responsive size
   padK: 1,        // flash box padding, times its responsive size
   blur: 36,       // px the glass blurs the page
   dim: 0.45,      // brightness the glass leaves of the page
-  clsY: 0,       // vh the classic notice moves down
   nameY: 0,       // vh the main title moves down
   nlY: 0,         // vh the translation moves down
   tagY: -14,      // vh the subtitle moves down
@@ -254,7 +251,7 @@ export const VARIETIES = {
   // Snap runs 20% longer than the base table, every beat in proportion.
   snap: {
     label: 'Snap', group: 'Earlier', read: true,
-    timing: { lead: 3, pop: 3, flash: 11, unfurl: 290, nlLag: 4, subLag: 4, tagLag: 4, tagNlLag: 4, sndLag: 4, clsLag: 4, readBase: 420, readPer: 15, readCap: 1560, wipe: 300, fade: 460 },
+    timing: { lead: 3, pop: 3, flash: 11, unfurl: 290, nlLag: 4, subLag: 4, tagLag: 4, tagNlLag: 4, sndLag: 4, readBase: 420, readPer: 15, readCap: 1560, wipe: 300, fade: 460 },
   },
   stamp: {
     label: 'Stamp: the box lands hard, lines stamp in', group: 'New',
@@ -405,7 +402,7 @@ export function popFit(root, box, want) {
 }
 
 // The size knobs, as the CSS variables they set.
-const SIZES = { logoK: '--logo-k', nameK: '--name-k', nlK: '--nl-k', tagK: '--tag-k', tagNlK: '--tagnl-k', sndK: '--snd-k', clsK: '--cls-k', gapK: '--gap-k', padK: '--pad-k', blur: '--blur', dim: '--dim' };
+const SIZES = { logoK: '--logo-k', nameK: '--name-k', nlK: '--nl-k', tagK: '--tag-k', tagNlK: '--tagnl-k', sndK: '--snd-k', gapK: '--gap-k', padK: '--pad-k', blur: '--blur', dim: '--dim' };
 
 // Sets the sizes, then shrinks the copy until every line fits on screen.
 export function fitIntro(root, T) {
@@ -515,12 +512,11 @@ export function placeBlock(root) {
  * @property {string} [variety]
  * @property {boolean} [nameFlash]
  * @property {boolean} [textFlash]
- * @property {boolean} [classic]
  * @property {Record<string, string> | null} [fill] Lines the lab fills in Static mode.
  * @property {boolean} [access] The access row, tech tags and block placement. The lab builds its own.
  */
 /** @param {IntroOptions} [options] */
-export async function intro({ ready = Promise.resolve(), min, timing = {}, id, gate = () => {}, soundNote = SOUND_NOTE, variety = pickVariety(), nameFlash = false, textFlash = false, classic = false, fill = null, access = true } = {}) {
+export async function intro({ ready = Promise.resolve(), min, timing = {}, id, gate = () => {}, soundNote = SOUND_NOTE, variety = pickVariety(), nameFlash = false, textFlash = false, fill = null, access = true } = {}) {
   const root = /** @type {HTMLElement | null} */ (document.querySelector('.intro'));
   if (!root) return;
   const V = VARIETIES[variety] || VARIETIES[DEFAULT_VARIETY];
@@ -575,13 +571,6 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
       nl.innerHTML = `${info.nl} <span class="ipa">/${info.ipa}/</span>`;
       nameEl.after(nl);
     }
-  }
-
-  // The classic notice sits under the main title; it stays off for now.
-  let cls = null;
-  if (classic && nameEl) {
-    cls = Object.assign(document.createElement('span'), { className: 'intro-classic', textContent: '< CLASSIC >' });
-    nameEl.after(cls);
   }
 
   // The access row: the toy's flags, then Best with sound on its own line below.
@@ -667,13 +656,13 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     text.append(foot);
   }
   // Each line starts closed in the variety's own way, then opens on its beat.
-  const lines = [badge ? name : null, cls, nl, numAt === 'subs' ? num : null, sub,
+  const lines = [badge ? name : null, nl, numAt === 'subs' ? num : null, sub,
     text.querySelector('.intro-tag:not(.intro-tag--nl)'), text.querySelector('.intro-tag--nl'), snd, numAt === 'bottom' ? num : null];
-  const lags = [0, T.clsLag, T.nlLag, T.nlLag, T.subLag, T.tagLag, T.tagNlLag, T.sndLag, T.sndLag];
+  const lags = [0, T.nlLag, T.nlLag, T.subLag, T.tagLag, T.tagNlLag, T.sndLag, T.sndLag];
   const R = REVEAL[V.reveal] || REVEAL.unfurl;
   lines.forEach(el => { if (el) Object.assign(/** @type {HTMLElement} */ (el).style, R.shut); });
   // Each line can sit higher or lower than its place in the column.
-  [[cls, T.clsY], [name, T.nameY], [nl, T.nlY], [text.querySelector('.intro-tag:not(.intro-tag--nl)'), T.tagY], [text.querySelector('.intro-tag--nl'), T.tagNlY], [snd, T.sndY]]
+  [[name, T.nameY], [nl, T.nlY], [text.querySelector('.intro-tag:not(.intro-tag--nl)'), T.tagY], [text.querySelector('.intro-tag--nl'), T.tagNlY], [snd, T.sndY]]
     .forEach(([el, y]) => { if (el && y) el.style.translate = `0 ${y}cqh`; });
   // The logo never moves: CSS pins it to one point on the screen.
   const fit = () => { fitIntro(root, T); if (access) placeBlock(root); };

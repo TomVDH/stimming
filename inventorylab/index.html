@@ -89,7 +89,7 @@ iframe { flex: none; height: 60vh; border: 0; width: 100%; background: #000; }
 #overview .toys { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 0 8px; }
 #overview .toys button { padding: 1px 6px; font-size: 12px; }
 #overview .toys button.lab { border-style: dashed; }
-main.ov > :is(iframe, .stack, .logos, form), main.ov #builds, main.ov #open { display: none; }
+main.ov > :is(iframe, .stack, .logos, form), main.ov #open { display: none; }
 main:not(.ov) #overview { display: none; }
 form { padding: 12px 16px 0; display: grid; gap: 18px; }
 section { display: grid; gap: 8px; }
@@ -148,10 +148,6 @@ details > .body { display: grid; gap: 6px; padding: 4px 10px 10px; }
 <main>
   <header>
     <h1 id="title">Toy</h1>
-    <div class="seg" role="group" aria-label="Build" id="builds">
-      <button type="button" data-b="fresh" aria-pressed="true">Fresh</button>
-      <button type="button" data-b="classic">Classic</button>
-    </div>
     <a class="label" id="open" target="_blank" rel="noopener">Open tab</a>
   </header>
   <div id="overview" aria-live="polite"></div>
@@ -356,7 +352,7 @@ const SRC = /<script[^>]*\ssrc=["']([^"']+)["']/g;
 
 async function scan(/** @type {string} */ id, /** @type {string} */ build) {
   const base = new URL(`../${id}/`, location.href);
-  const entry = new URL(build === 'classic' ? 'legacy.html' : 'index.html', base).href;
+  const entry = new URL('index.html', base).href;
   const queue = [entry], seen = new Set(queue), libs = new Set(), shared = new Set(), files = [];
   let text = '', three = '', ts = false;
   while (queue.length && files.length < 16) {
@@ -433,7 +429,7 @@ function renderStack(/** @type {any} */ s) {
 function snapshot(/** @type {string} */ id) {
   const t = toys[id];
   return { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
-    number: t.number, series: t.series, stage: t.stage, version: t.version, sound: t.sound, legacy: t.legacy, done: done.has(id) };
+    number: t.number, series: t.series, stage: t.stage, version: t.version, sound: t.sound, done: done.has(id) };
 }
 
 function blank(/** @type {string} */ id) {
@@ -507,8 +503,7 @@ function select(/** @type {string} */ id) {
   rec.snapshot = snapshot(id);
   const t = toys[id];
   $('title').replaceChildren(t.name, Object.assign(document.createElement('small'), { textContent: t.version ? `${id} · v${t.version}` : id }));
-  $('builds').hidden = !t.legacy;
-  if (!t.legacy) rec.build = 'fresh';
+  rec.build = 'fresh';
   showFrame();
   renderForm();
   showIcon();
@@ -518,10 +513,9 @@ function select(/** @type {string} */ id) {
 }
 
 function showFrame() {
-  const url = `../${current}/${rec.build === 'classic' ? 'legacy.html' : ''}`;
+  const url = `../${current}/`;
   /** @type {HTMLIFrameElement} */ ($('frame')).src = url;
   /** @type {HTMLAnchorElement} */ ($('open')).href = url;
-  for (const b of $('builds').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.b === rec.build));
   $('stack').textContent = 'Reading the page…';
   const id = current, build = rec.build;
   stackOf(id, build).then(s => { if (id === current && build === rec.build) { rec.stack = s; renderStack(s); } });
@@ -682,8 +676,7 @@ function renderForm() {
   moves.className = 'seg';
   moves.append(
     check(md.toTypeScript, 'to TypeScript', v => { md.toTypeScript = v; }),
-    check(md.bar === 'to-signal', 'to Signal bar', v => { md.bar = v ? 'to-signal' : 'none'; }),
-    ...(toys[current].legacy ? [check(md.dropLegacy, 'drop Classic', v => { md.dropLegacy = v; })] : []));
+    check(md.bar === 'to-signal', 'to Signal bar', v => { md.bar = v ? 'to-signal' : 'none'; }));
   const adopt = document.createElement('div');
   adopt.className = 'seg';
   adopt.append(...SHARED.map(m => check(md.adopt.includes(m), m, on => {
@@ -934,9 +927,6 @@ for (const b of document.querySelectorAll('[data-f]')) {
     for (const o of document.querySelectorAll('[data-f]')) o.setAttribute('aria-pressed', String(o === b));
     renderList();
   });
-}
-for (const b of $('builds').querySelectorAll('button')) {
-  b.addEventListener('click', () => { rec.build = b.dataset.b; showFrame(); touch(); });
 }
 $('summary').addEventListener('input', e => { rec.summary = /** @type {HTMLInputElement} */ (e.target).value; touch(); });
 $('tags').addEventListener('input', e => { rec.triage.tags = /** @type {HTMLInputElement} */ (e.target).value; touch(); });

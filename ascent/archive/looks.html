@@ -1089,7 +1089,7 @@ function wake() { if (!raf && visible && cur) raf = requestAnimationFrame(loop);
 whenVisible(stage, on => { visible = on; if (on) wake(); });
 
 stage.addEventListener('click', e => {
-  if (e.target.closest('.stim-ui button, .stim-ui input, .s2-sheet')) return;
+  if (e.target.closest('.sg-ui')) return;
   setShot((shotI + 1) % SHOTS.length);
 });
 addEventListener('keydown', e => {

@@ -37,14 +37,14 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
 
 | Field | Holds |
 |---|---|
-| `build` | The build Tom judged: `fresh` (`index.html`) or `classic` (`legacy.html`). |
+| `build` | The build Tom judged: `fresh` (`index.html`). Records from before 2026-11-30 may hold `classic` (`legacy.html`, now gone). |
 | `snapshot` | The `toys.json` entry and the sign-off at capture time. The record stands alone. |
 | `stack` | Read from the page and its local modules at save time. Tom does not edit it. `bar` is `Signal bar`, `Signal bar, no controls` or `own bar`. |
 | `verdict` | `keep`, `polish`, `rework` or `cut`. Empty until Tom picks. |
 | `meta` | Tom's wanted name, Dutch name, IPA, mottos, accent and series. A value that differs from `snapshot` is an edit to make in `toys.json`. |
 | `areas` | Seven areas. `ok: false` marks an area that needs work. |
 | `triage` | `priority` (`now`, `next`, `later`, `never`), `effort` (`S`, `M`, `L`, `XL`), `risk` (`low`, `mid`, `high`), `heavy` (true when the toy needs a big GPU: intensive or poorly optimized), free `tags`. |
-| `modular` | Moves: `toTypeScript`, `bar` (`none` or `to-signal`: move to the shared Signal bar), `dropLegacy`. `adopt`: shared modules to adopt. `extract`: code to lift into `shared/`. |
+| `modular` | Moves: `toTypeScript`, `bar` (`none` or `to-signal`: move to the shared Signal bar), `dropLegacy` (old records only: the Classic builds are gone). `adopt`: shared modules to adopt. `extract`: code to lift into `shared/`. |
 | `findings` | Bugs and gaffes. One row each. `area` can also be `meta`. |
 | `expansions` | Ideas that add to the toy. One row each. |
 | `shelfMove` | `none`, `to-main` or `to-lab`. A wish only; Tom moves toys. |

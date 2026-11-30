@@ -104,7 +104,6 @@ button:hover { border-color: var(--fg); }
   <label class="check"><input type="checkbox" id="replay"> Replay on change</label>
   <label class="check"><input type="checkbox" id="nameflash"> Name in flash (try-out)</label>
   <label class="check"><input type="checkbox" id="textflash"> Text flash: the title wipes in as a box with the flash</label>
-  <label class="check"><input type="checkbox" id="classic"> Classic notice</label>
   <div class="row"><label for="slow">Slow load</label><select id="slow">
     <option value="0">Off: the toy is ready at once</option>
     <option value="5000">5 s</option>
@@ -144,19 +143,19 @@ import { intro, progress, fitIntro, popFit, tableOf, TIMING, PHASES, VARIETIES, 
 
 // Knobs by group. Each: [min, max, step, unit]. Frames step by 1, milliseconds by 10.
 const GROUPS = {
-  Layout: { nameY: [-25, 25, 0.25, 'vh'], nlY: [-25, 25, 0.25, 'vh'], tagY: [-25, 25, 0.25, 'vh'], tagNlY: [-25, 25, 0.25, 'vh'], sndY: [-25, 25, 0.25, 'vh'], clsY: [-25, 25, 0.25, 'vh'], gapK: [0, 3, 0.05, 'x'] },
-  Type: { nameK: [0.5, 2, 0.05, 'x'], nlK: [0.5, 2, 0.05, 'x'], tagK: [0.5, 2, 0.05, 'x'], tagNlK: [0.5, 2, 0.05, 'x'], sndK: [0.5, 2, 0.05, 'x'], clsK: [0.5, 2, 0.05, 'x'] },
+  Layout: { nameY: [-25, 25, 0.25, 'vh'], nlY: [-25, 25, 0.25, 'vh'], tagY: [-25, 25, 0.25, 'vh'], tagNlY: [-25, 25, 0.25, 'vh'], sndY: [-25, 25, 0.25, 'vh'], gapK: [0, 3, 0.05, 'x'] },
+  Type: { nameK: [0.5, 2, 0.05, 'x'], nlK: [0.5, 2, 0.05, 'x'], tagK: [0.5, 2, 0.05, 'x'], tagNlK: [0.5, 2, 0.05, 'x'], sndK: [0.5, 2, 0.05, 'x'] },
   Box: { logoK: [0.5, 2, 0.05, 'x'], padK: [0.3, 2, 0.05, 'x'], popScale: [1, 5, 0.1, 'x'] },
   Glass: { blur: [0, 80, 1, 'px'], dim: [0.1, 1, 0.01, ''] },
-  Timing: { lead: [0, 20, 1, 'f'], pop: [0, 10, 1, 'f'], flash: [0, 30, 1, 'f'], unfurl: [50, 1500, 10, 'ms'], clsLag: [0, 15, 1, 'f'], nlLag: [0, 15, 1, 'f'], tagLag: [0, 15, 1, 'f'], tagNlLag: [0, 15, 1, 'f'], sndLag: [0, 15, 1, 'f'], subLag: [0, 15, 1, 'f'], readBase: [0, 3000, 50, 'ms'], readPer: [0, 60, 1, 'ms'], readCap: [0, 5000, 50, 'ms'], hold: [500, 6000, 50, 'ms'], wipe: [50, 1500, 10, 'ms'], fade: [50, 2000, 10, 'ms'] },
+  Timing: { lead: [0, 20, 1, 'f'], pop: [0, 10, 1, 'f'], flash: [0, 30, 1, 'f'], unfurl: [50, 1500, 10, 'ms'], nlLag: [0, 15, 1, 'f'], tagLag: [0, 15, 1, 'f'], tagNlLag: [0, 15, 1, 'f'], sndLag: [0, 15, 1, 'f'], subLag: [0, 15, 1, 'f'], readBase: [0, 3000, 50, 'ms'], readPer: [0, 60, 1, 'ms'], readCap: [0, 5000, 50, 'ms'], hold: [500, 6000, 50, 'ms'], wipe: [50, 1500, 10, 'ms'], fade: [50, 2000, 10, 'ms'] },
 };
 // Knobs read in plain words; the lines go by their names.
 const LABEL = {
   lead: 'Lead-in', pop: 'Pop', popScale: 'Pop size', flash: 'Flash hold',
-  logoK: 'Logo', padK: 'Box padding', blur: 'Blur', dim: 'Brightness', nameK: 'Main title', nlK: 'Translation', tagK: 'Subtitle', tagNlK: 'Sub. translation', sndK: 'Audio notice', clsK: 'Classic notice', gapK: 'Line spacing',
+  logoK: 'Logo', padK: 'Box padding', blur: 'Blur', dim: 'Brightness', nameK: 'Main title', nlK: 'Translation', tagK: 'Subtitle', tagNlK: 'Sub. translation', sndK: 'Audio notice', gapK: 'Line spacing',
   unfurl: 'Line reveal', nlLag: 'Translation delay', tagLag: 'Subtitle delay', tagNlLag: 'Sub. translation delay',
-  clsY: 'Classic notice Y', nameY: 'Main title Y', nlY: 'Translation Y', tagY: 'Subtitle Y', tagNlY: 'Sub. translation Y', sndY: 'Audio notice Y',
-  sndLag: 'Audio notice delay', clsLag: 'Classic notice delay', subLag: 'Lab tag delay',
+  nameY: 'Main title Y', nlY: 'Translation Y', tagY: 'Subtitle Y', tagNlY: 'Sub. translation Y', sndY: 'Audio notice Y',
+  sndLag: 'Audio notice delay', subLag: 'Lab tag delay',
   readBase: 'Read base', readPer: 'Read per char', readCap: 'Read cap', hold: 'Fixed hold', wipe: 'Exit', fade: 'Fade',
 };
 const RANGE = Object.assign({}, ...Object.values(GROUPS));
@@ -211,8 +210,7 @@ const staticBox = document.getElementById('static');
 staticBox.checked = !!saved.isStatic;
 staticBox.addEventListener('change', () => { save(); run(); });
 const loopBox = document.getElementById('loop'), replayBox = document.getElementById('replay');
-const textBox = document.getElementById('textflash'), flashBox = document.getElementById('nameflash'), numSel = document.getElementById('numat'), classicBox = document.getElementById('classic');
-classicBox.addEventListener('change', () => { save(); replay(); });
+const textBox = document.getElementById('textflash'), flashBox = document.getElementById('nameflash'), numSel = document.getElementById('numat');
 numSel.value = ['box', 'subs', 'bottom'].includes(saved.numAt) ? saved.numAt : '';
 numSel.addEventListener('change', () => { save(); replay(); });
 replayBox.checked = saved.replay ?? true;
@@ -396,10 +394,10 @@ const gate = ph => pauses.has(ph) ? new Promise(res => {
 go.addEventListener('click', () => resume?.());
 
 // Size and place knobs pose the intro: it holds at their beat and follows the slider.
-const POSE = { popScale: 'pop', logoK: 'lines', nameK: 'lines', nlK: 'lines', tagK: 'lines', tagNlK: 'lines', sndK: 'lines', clsK: 'lines', gapK: 'lines', padK: 'lines', blur: 'lines', dim: 'lines', clsY: 'lines', nameY: 'lines', nlY: 'lines', tagY: 'lines', tagNlY: 'lines', sndY: 'lines' };
-const LINE_Y = { clsY: '.intro-classic', nameY: '.intro-name', nlY: '.intro-nl', tagY: '.intro-tag:not(.intro-tag--nl)', tagNlY: '.intro-tag--nl', sndY: '.intro-snd' };
+const POSE = { popScale: 'pop', logoK: 'lines', nameK: 'lines', nlK: 'lines', tagK: 'lines', tagNlK: 'lines', sndK: 'lines', gapK: 'lines', padK: 'lines', blur: 'lines', dim: 'lines', nameY: 'lines', nlY: 'lines', tagY: 'lines', tagNlY: 'lines', sndY: 'lines' };
+const LINE_Y = { nameY: '.intro-name', nlY: '.intro-nl', tagY: '.intro-tag:not(.intro-tag--nl)', tagNlY: '.intro-tag--nl', sndY: '.intro-snd' };
 // Static mode runs the beats at once and fills every line.
-const FAST = { lead: 0, pop: 0, flash: 0, unfurl: 50, clsLag: 0, nlLag: 0, subLag: 0, tagLag: 0, tagNlLag: 0, sndLag: 0 };
+const FAST = { lead: 0, pop: 0, flash: 0, unfurl: 50, nlLag: 0, subLag: 0, tagLag: 0, tagNlLag: 0, sndLag: 0 };
 const FILL = { nl: 'Vertaling', ipa: 'vərˈtaːlɪŋ', tag: 'Subtitle line', tagNl: 'Subtitle translation line', sound: true };
 let holdAt = null, held = null;
 // Sets the held beat's size and place from the current knobs.
@@ -473,7 +471,7 @@ async function run({ hold = null } = {}) {
   // Slow load: the toy takes this long; its progress comes in uneven steps, as a real build does.
   const slow = +document.getElementById('slow').value;
   if (slow) [[0.1, 0.3], [0.28, 0.5], [0.5, 0.62], [0.74, 0.8], [0.9, 0.92]].forEach(([t, p]) => setTimeout(() => { if (my === gen) progress(p); }, t * slow));
-  await intro({ ready: slow ? new Promise(r => setTimeout(r, slow)) : undefined, id: toySel.value, timing: { ...tuned(), ...(still ? FAST : {}) }, gate: beat, soundNote: still ? { ...soundNote(), glyph: true } : soundNote(), variety: varSel.value, nameFlash: flashBox.checked, textFlash: textBox.checked, classic: classicBox.checked, fill: still ? FILL : null });
+  await intro({ ready: slow ? new Promise(r => setTimeout(r, slow)) : undefined, id: toySel.value, timing: { ...tuned(), ...(still ? FAST : {}) }, gate: beat, soundNote: still ? { ...soundNote(), glyph: true } : soundNote(), variety: varSel.value, nameFlash: flashBox.checked, textFlash: textBox.checked, fill: still ? FILL : null });
   if (my !== gen) return;
   playing = false;
   took.textContent = `Run time: ${((performance.now() - t0) / 1000).toFixed(2)} s (${V().label.split(':')[0]}, ${t.name})${pauses.size ? ', with pauses' : ''}`;
@@ -491,7 +489,7 @@ let runStart = 0, tlTotal = 1;
 function beats() {
   const t = T(), v = V(), info = toys[toySel.value] || {};
   const note = soundNote(), hasSnd = !!info.sound && (note.glyph || !!note.words);
-  const lines = [[!!info.emblem, 0], [classicBox.checked, t.clsLag], [!!info.nl, t.nlLag], [!!info.number && numSel.value === 'subs', t.nlLag], [!!info.sub, t.subLag], [!!info.tag, t.tagLag], [!!info.tagNl, t.tagNlLag], [hasSnd, t.sndLag], [!!info.number && numSel.value === 'bottom', t.sndLag]].filter(([on]) => on);
+  const lines = [[!!info.emblem, 0], [!!info.nl, t.nlLag], [!!info.number && numSel.value === 'subs', t.nlLag], [!!info.sub, t.subLag], [!!info.tag, t.tagLag], [!!info.tagNl, t.tagNlLag], [hasSnd, t.sndLag], [!!info.number && numSel.value === 'bottom', t.sndLag]].filter(([on]) => on);
   const lags = lines.slice(1).reduce((a, [, lag]) => a + F(lag), 0);
   const open = { type: F(Math.min(20, Math.max(4, (info.tagNl || info.tag || info.name || '').length))), stamp: F(3), glitch: F(4) }[v.reveal] ?? t.unfurl;
   const seg = {};

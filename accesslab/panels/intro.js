@@ -225,7 +225,6 @@ const TRY = /** @type {[string, string, string][]} */ ([
   ['static', 'Sample lines', 'Fills a motto and its Dutch line where a toy has none, so every line shows.'],
   ['nameFlash', 'Title in flash', 'The title shares the flash box with the logo and blows up with it.'],
   ['textFlash', 'Line flash', 'The title wipes in as a white box while the logo box holds.'],
-  ['classic', 'Classic notice', 'Shows < CLASSIC > under the title, as on a toy\'s Classic build.'],
 ]);
 const VARS = Object.keys(MADE.VARIETIES);
 // Tom's stars, 2026-11-25: Signal ships; Punch plays now and then; Shutter is kept.
@@ -685,7 +684,7 @@ async function run() {
     });
   }
   await (calm ? CALM : MADE).intro({ id: it.id, gate, soundNote: { glyph: false, words: ' ', nudge: false }, timing: { ...inColumn(), ...(S.tune[S.variety] || {}) }, ready, variety: S.variety, fill,
-    nameFlash: !!S.nameFlash, textFlash: !!S.textFlash, classic: !!S.classic, access: false, min: calm && (S.stopAt || S.step) ? 1e9 : undefined });
+    nameFlash: !!S.nameFlash, textFlash: !!S.textFlash, access: false, min: calm && (S.stopAt || S.step) ? 1e9 : undefined });
   if (my === gen) { strip('toy'); placeOg(); }
 }
 // Applies the size and Y knobs to the intro on screen, then places the block again.

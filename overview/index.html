@@ -77,7 +77,6 @@ tr.shelf-row .label { color: var(--muted); }
 .bar { font: 500 11px/1 var(--mono); letter-spacing: 0.06em; }
 .bar.v2 { color: var(--v2); }
 .bar.v1 { color: var(--faint); }
-.cls { color: var(--muted); font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
 .status { color: var(--muted); }
 .status .id { color: var(--faint); margin-left: 6px; letter-spacing: 0.04em; text-transform: none; }
 
@@ -124,7 +123,6 @@ ul.rows .id { color: var(--faint); letter-spacing: 0.02em; text-transform: none;
   td.c-stage { grid-row: 1; grid-column: 5; text-align: right; }
   td.c-ser { grid-row: 2; grid-column: 2; }
   td.c-bar { grid-row: 2; grid-column: 3; }
-  td.c-cls { grid-row: 2; grid-column: 4; }
   td.c-status { grid-row: 3; grid-column: 2 / -1; font-size: 13.5px; }
   .toy { flex-wrap: wrap; row-gap: 0; }
   ul.rows li { grid-template-columns: 1fr auto; row-gap: 2px; }
@@ -149,7 +147,7 @@ ul.rows .id { color: var(--faint); letter-spacing: 0.02em; text-transform: none;
       <div class="chips" id="filters" role="group" aria-label="Shelf"></div>
     </div>
     <table>
-      <thead><tr><th>No.</th><th>Toy</th><th>Stage</th><th>Series</th><th>Bar</th><th>Classic</th><th>Status</th></tr></thead>
+      <thead><tr><th>No.</th><th>Toy</th><th>Stage</th><th>Series</th><th>Bar</th><th>Status</th></tr></thead>
       <tbody id="toys"></tbody>
     </table>
   </section>
@@ -250,7 +248,7 @@ const TOY = {
 };
 
 // A toy page with no toys.json entry.
-const EXTRA = { sunbeam: { name: 'Sunbeam dust', nl: null, number: null, series: null, stage: null, legacy: false, accent: 'oklch(0.86 0.1 85)' } };
+const EXTRA = { sunbeam: { name: 'Sunbeam dust', nl: null, number: null, series: null, stage: null, accent: 'oklch(0.86 0.1 85)' } };
 
 const WAITING = [
   ['Series on the menu', 'Pick layout A, B or C in serieslab/menu.html', 'stimming-mmpy'],
@@ -419,7 +417,7 @@ function renderToys(list, series, filter) {
     if (filter !== 'all' && t.shelf !== filter) continue;
     if (t.shelf !== last) {
       const n = list.filter(x => x.shelf === t.shelf).length;
-      html += `<tr class="shelf-row"><td colspan="7"><span class="label">${SHELF[t.shelf][0]} · ${n}</span></td></tr>`;
+      html += `<tr class="shelf-row"><td colspan="6"><span class="label">${SHELF[t.shelf][0]} · ${n}</span></td></tr>`;
       last = t.shelf;
     }
     const s = t.series && series[t.series];
@@ -430,7 +428,6 @@ function renderToys(list, series, filter) {
       <td class="c-stage">${stagePill(t)}</td>
       <td class="c-ser">${s ? `<span class="ser" style="--c:${esc(s.color)}">${esc(s.name)}</span>` : ''}</td>
       <td class="c-bar"><span class="bar ${t.v2 ? 'v2' : 'v1'}">${t.v2 == null ? '' : t.v2 ? 'v2' : 'v1'}</span></td>
-      <td class="c-cls">${t.legacy ? '<span class="cls">Classic</span>' : ''}</td>
       <td class="c-status"><span class="status">${esc(t.status)}</span></td>
     </tr>`;
   }
@@ -476,7 +473,6 @@ function renderCounts(list, poolN) {
     [n('off'), 'Off menu'],
     [list.filter(t => t.done).length, 'Signed off'],
     [`${list.filter(t => t.v2).length}<small>/${list.length}</small>`, 'On Bar v2'],
-    [list.filter(t => t.legacy).length, 'Classic builds'],
     [WAITING.length + DIEGETIC.length, 'Waiting on Tom'],
     [BEANS.length, 'Open toy beans'],
     [PLANNED.length + poolN, 'Ideas not built'],
