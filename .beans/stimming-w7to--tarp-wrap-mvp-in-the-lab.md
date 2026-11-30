@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T06:05:21Z
+updated_at: 2026-11-30T06:08:31Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -62,3 +62,6 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [x] City pushed far back, scaled up to loom, tallest right of centre (Tom, 2026-11-29: "far farther in the distance -- looming -- a little assymetrical")
 - [x] Dev camera limits raised: height, look-at height and crane rise to 150 m, distance to 120 m (Tom: "move the camera higher too")
 - [ ] Open: rain and the road are built for a low camera; a high camera shows their limits
+
+- [x] Dev rows for every live setting: camera, storm, block, sky, city, post (Tom, 2026-11-29: "dev mode control for all things relevant")
+- [ ] Skyline restart (Tom, 2026-11-29: "not far enough ... redo the skyline and start anew and first get a couple of procedurals done ... refine the style of the cranes"): awaits Tom's picks

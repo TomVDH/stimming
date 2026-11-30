@@ -35,9 +35,17 @@ const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
 // The side wall, and the scaffold that turns the corner along it.
 const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET_BAYS = 2;
 const CAM = { x: -17.5, y: 1.7, z: 21.5, lx: -1.2, ly: 5.4, fov: 34 };
-const LOOK = { wind: 1, bloom: 0.35, rain: 1, haze: 1, rise: 5.5 };
-// The crane shot, in seconds: hold low, rise, hold high, come down, hold.
-const SHOT = { low: 6, up: 38, high: 30, down: 38, rest: 12, look: 0.7 };
+// Every live setting; each one has a Dev row.
+const LOOK = {
+  rise: 5.5, up: 38, hold: 30,
+  wind: 1, gust: 1, drops: 1, rain: 1, haze: 1,
+  lamps: 1, street: 1, mirror: 1,
+  sky: 1, cloud: 1,
+  cityFar: 1, cityTall: 1, cityTurn: 0, cityHaze: 1, cityCloud: 1300, cityLamps: 1, cityWin: 1, cityWrap: 1,
+  expo: 1, bloom: 0.35,
+};
+// The crane shot: seconds held low and at rest; LOOK holds the travel and the top hold.
+const SHOT = { low: 6, rest: 12, look: 0.7 };
 // Work lamps on the decks: place, colour, strength.
 // The last one stands in the open bottom lift.
 const WARM = col(0.86, 0.11, 72), COLD = col(0.9, 0.05, 235);
@@ -57,6 +65,10 @@ const camRow = (id, label, min, max, step, group) => ({
   id, label, type: 'slider', min, max, step, value: CAM[id], persist: true, group,
   onInput: v => { CAM[id] = v; aim(); },
 });
+const lookRow = (id, label, min, max, step, group, cam) => ({
+  id, label, type: 'slider', min, max, step, value: LOOK[id], persist: true, ...(group ? { group } : {}),
+  onInput: v => { LOOK[id] = v; if (cam) aim(); else wake(); },
+});
 const ui = initPage({ id: ID, silent: true, bar: {
   quality: true,
   dev: [
@@ -66,17 +78,35 @@ const ui = initPage({ id: ID, silent: true, bar: {
     camRow('lx', 'Look at x', -10, 10, 0.1),
     camRow('ly', 'Look at height', 0, 150, 0.1),
     camRow('fov', 'Lens', 15, 70, 1),
-    { id: 'rise', label: 'Crane rise', type: 'slider', min: 0, max: 150, step: 0.5, value: LOOK.rise, persist: true, hint: 'How far the camera rises on its crane shot; 0 holds it still', onInput: v => { LOOK.rise = v; aim(); } },
-    { id: 'wind', label: 'Wind', type: 'slider', min: 0.2, max: 1.5, step: 0.01, value: LOOK.wind, persist: true, group: 'Storm', onInput: v => { LOOK.wind = v; wake(); } },
-    { id: 'rain', label: 'Rain light', type: 'slider', min: 0, max: 3, step: 0.01, value: LOOK.rain, persist: true, onInput: v => { LOOK.rain = v; wake(); } },
-    { id: 'haze', label: 'Haze', type: 'slider', min: 0, max: 3, step: 0.01, value: LOOK.haze, persist: true, onInput: v => { LOOK.haze = v; wake(); } },
-    { id: 'bloom', label: 'Bloom', type: 'slider', min: 0, max: 1.5, step: 0.01, value: LOOK.bloom, persist: true, onInput: v => { LOOK.bloom = v; wake(); } },
+    lookRow('rise', 'Crane rise', 0, 150, 0.5, '', true),
+    lookRow('up', 'Crane travel time', 5, 120, 1),
+    lookRow('hold', 'Crane hold time', 0, 120, 1),
+    lookRow('wind', 'Wind', 0.2, 1.5, 0.01, 'Storm'),
+    lookRow('gust', 'Gust power', 0.2, 2, 0.01),
+    lookRow('drops', 'Rain amount', 0, 3, 0.01),
+    lookRow('rain', 'Rain light', 0, 3, 0.01),
+    lookRow('haze', 'Haze', 0, 3, 0.01),
+    lookRow('lamps', 'Work lamps', 0, 3, 0.01, 'Block'),
+    lookRow('street', 'Street lamp', 0, 4, 0.01),
+    lookRow('mirror', 'Road reflection', 0, 1.1, 0.01),
+    lookRow('sky', 'Cloud light', 0, 3, 0.01, 'Sky'),
+    lookRow('cloud', 'Cloud speed', 0, 4, 0.01),
+    lookRow('cityFar', 'Distance', 0.3, 3, 0.01, 'City'),
+    lookRow('cityTall', 'Height', 0.3, 3, 0.01),
+    lookRow('cityTurn', 'Turn', -60, 60, 0.5),
+    lookRow('cityHaze', 'Haze', 0, 4, 0.01),
+    lookRow('cityCloud', 'Cloud base', 200, 4000, 10),
+    lookRow('cityLamps', 'Lamps', 0, 4, 0.01),
+    lookRow('cityWin', 'Windows', 0, 4, 0.01),
+    lookRow('cityWrap', 'Wrapped floors', 0, 4, 0.01),
+    lookRow('expo', 'Exposure', 0.3, 3, 0.01, 'Post'),
+    lookRow('bloom', 'Bloom', 0, 1.5, 0.01),
   ],
   keys: [['drag', 'gust']],
   help: [['drag', 'Send a gust']],
 } });
 for (const k of ['x', 'y', 'z', 'lx', 'ly', 'fov']) CAM[k] = ui.setting?.(k)?.value ?? CAM[k];
-for (const k of ['wind', 'rain', 'haze', 'bloom', 'rise']) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
+for (const k of Object.keys(LOOK)) LOOK[k] = ui.setting?.(k)?.value ?? LOOK[k];
 const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- shaders ---------- */
@@ -169,7 +199,7 @@ varying vec3 vD;
 void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position.z = gl_Position.w; }`;
 const SKY_FS = /* glsl */`
 uniform vec3 uLow, uHigh, uFogC;
-uniform float uT;
+uniform float uT, uBright;
 varying vec3 vD;
 ${NOISE}
 ${CLOUDS}
@@ -198,6 +228,7 @@ void main() {
   c = mix(c, uLow * 0.16, scud * 0.85) + uLow * 0.55 * edge;
   // The downtown glow sits low, behind the block.
   c += uLow * 0.05 * clPhase(dot(d, normalize(vec3(0.75, 0.1, -0.65)))) * (0.4 + deck);
+  c *= uBright;
   // The horizon goes to the fog, so the road meets the sky.
   c = mix(uFogC, c, smoothstep(-0.02, 0.12, d.y));
   gl_FragColor = vec4(c, 1.0);
@@ -316,7 +347,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, mirrorMat = null;
 const trash = [];
 const keep = o => { trash.push(o); return o; };
 const U = {
@@ -348,7 +379,7 @@ function build() {
 
   sky = new Mesh(keep(new SphereGeometry(1, 24, 12)), keep(new ShaderMaterial({
     vertexShader: SKY_VS, fragmentShader: SKY_FS, side: BackSide, depthWrite: false, depthTest: true,
-    uniforms: { uLow: { value: v3(col(0.33, 0.05, 45)) }, uHigh: { value: v3(ZENITH) }, uFogC: U.uFogC, uT: { value: 0 } },
+    uniforms: { uLow: { value: v3(col(0.33, 0.05, 45)) }, uHigh: { value: v3(ZENITH) }, uFogC: U.uFogC, uT: { value: 0 }, uBright: { value: 1 } },
   })));
   sky.frustumCulled = false;
   sky.renderOrder = -2;
@@ -381,7 +412,7 @@ function build() {
 
   // The city stands behind the block, out to the giants in the cloud.
   city = makeCity(U, keep);
-  scene.add(...city.parts);
+  scene.add(city.group);
 
   // Scaffold: every tube is one instance of a unit cylinder.
   const tubes = [];
@@ -467,7 +498,8 @@ function build() {
   }));
   tarp = new Mesh(tarpGeo, sheet(1, 1));
   tarp.frustumCulled = false;
-  const mirror = new Mesh(tarpGeo, sheet(0.9, -1));
+  mirrorMat = sheet(0.9, -1);
+  const mirror = new Mesh(tarpGeo, mirrorMat);
   mirror.scale.y = -1;
   mirror.frustumCulled = false;
   scene.add(tarp, mirror);
@@ -515,12 +547,12 @@ let W = 1, H = 1, rung = 0;
 const eye = new Vector3(), look = new Vector3();
 // The crane's place from 0 (low) to 1 (high), at a time in the shot.
 function craneAt(t) {
-  const loop = SHOT.low + SHOT.up + SHOT.high + SHOT.down + SHOT.rest;
+  const up = LOOK.up, hold = LOOK.hold, loop = SHOT.low + up * 2 + hold + SHOT.rest;
   let u = ((t % loop) + loop) % loop, k = 0;
   if (u < SHOT.low) k = 0;
-  else if ((u -= SHOT.low) < SHOT.up) k = u / SHOT.up;
-  else if ((u -= SHOT.up) < SHOT.high) k = 1;
-  else if ((u -= SHOT.high) < SHOT.down) k = 1 - u / SHOT.down;
+  else if ((u -= SHOT.low) < up) k = u / up;
+  else if ((u -= up) < hold) k = 1;
+  else if ((u -= hold) < up) k = 1 - u / up;
   // A heavy arm starts and stops slowly.
   return k * k * k * (k * (k * 6 - 15) + 10);
 }
@@ -557,7 +589,6 @@ function resize() {
   composer.setPixelRatio(pr);
   composer.setSize(W, H);
   rain.material.uniforms.uRes.value.set(W * pr, H * pr);
-  rain.geometry.instanceCount = rung ? RAIN_N / 2 : RAIN_N;
   camera.aspect = W / H;
   aim();
 }
@@ -585,10 +616,24 @@ function step(dt) {
   if (k !== crane) { crane = k; pose(); }
 }
 function render() {
+  // The Dev rows write LOOK; one place here hands it to the scene.
   rain.material.uniforms.uGain.value = 2600 * LOOK.rain;
-  sky.material.uniforms.uT.value = clock;
-  city.update(clock);
+  rain.geometry.instanceCount = Math.round(RAIN_N * LOOK.drops * (rung ? 0.5 : 1));
+  sky.material.uniforms.uT.value = clock * LOOK.cloud;
+  sky.material.uniforms.uBright.value = LOOK.sky;
   haze.material.uniforms.uHaze.value = 0.008 * LOOK.haze;
+  LAMPS.forEach((l, i) => U.uLampC.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k * LOOK.lamps));
+  U.uStreetC.value.set(STREET.c.r, STREET.c.g, STREET.c.b).multiplyScalar(STREET.k * 0.04 * LOOK.street);
+  mirrorMat.uniforms.uDim.value = 0.9 * LOOK.mirror;
+  city.update(clock);
+  city.group.scale.set(LOOK.cityFar, LOOK.cityFar * LOOK.cityTall, LOOK.cityFar);
+  city.group.rotation.y = -LOOK.cityTurn * Math.PI / 180;
+  city.u.uCityFog.value = 0.0011 * LOOK.cityHaze;
+  city.u.uCloud.value = LOOK.cityCloud;
+  city.u.uLampK.value = LOOK.cityLamps;
+  city.u.uWinK.value = LOOK.cityWin;
+  city.u.uWrapK.value = LOOK.cityWrap;
+  renderer.toneMappingExposure = LOOK.expo;
   bloom.strength = LOOK.bloom;
   writeTarp();
   composer.render();
@@ -618,7 +663,7 @@ function cast(cx, cy, out) {
 function send(x0, y0, x1, y1, ms) {
   if (!cast(x0, y0, hitA) || !cast(x1, y1, hitB)) return;
   const px = Math.hypot(x1 - x0, y1 - y0), speed = px / Math.max(ms, 16) * 1000;
-  gust(sim, clamp(hitA.x, -WIDE, WIDE), clamp(hitA.y, 0, TOP + 2), hitB.x - hitA.x, hitB.y - hitA.y, clamp(speed / 1400, 0.35, 1) * (frozen ? 0.5 : 1));
+  gust(sim, clamp(hitA.x, -WIDE, WIDE), clamp(hitA.y, 0, TOP + 2), hitB.x - hitA.x, hitB.y - hitA.y, clamp(speed / 1400, 0.35, 1) * LOOK.gust * (frozen ? 0.5 : 1));
   if (frozen) still(110);
 }
 function poke() { lastInput = performance.now(); wake(); }
@@ -658,7 +703,7 @@ stage.addEventListener('keydown', e => {
   const k = KEYS[e.key];
   if (!k || !started || e.repeat) return;
   e.preventDefault();
-  gust(sim, k[0], k[1], k[2], k[3], frozen ? 0.4 : 0.8);
+  gust(sim, k[0], k[1], k[2], k[3], (frozen ? 0.4 : 0.8) * LOOK.gust);
   if (frozen) still(110);
   poke();
 });

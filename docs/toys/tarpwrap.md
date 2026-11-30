@@ -37,7 +37,7 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 | Bottom right (slider) | None |
 | Key strip | `[DRAG] gust` |
 | Settings | Quality |
-| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens, crane rise. Storm: wind, rain light, haze, bloom. All persist. |
+| Dev (`?dev`) | Camera: x, height, distance, look-at x, look-at height, lens, crane rise, crane travel time, crane hold time. Storm: wind, gust power, rain amount, rain light, haze. Block: work lamps, street lamp, road reflection. Sky: cloud light, cloud speed. City: distance, height, turn, haze, cloud base, lamps, windows, wrapped floors. Post: exposure, bloom. All persist. |
 
 | Gesture | Does |
 |---|---|

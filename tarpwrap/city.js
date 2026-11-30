@@ -1,7 +1,7 @@
 // Tarp wrap: the far city, as real 3D boxes.
 // Four layers: a near street, towers under construction, a downtown, giants.
 // Every part is one instance of a unit box; one shader draws them all.
-import { InstancedMesh, BoxGeometry, ShaderMaterial, InstancedBufferAttribute, Matrix4, Quaternion, Vector3, Euler, DynamicDrawUsage } from 'three';
+import { Group, InstancedMesh, BoxGeometry, ShaderMaterial, InstancedBufferAttribute, Matrix4, Quaternion, Vector3, Euler, DynamicDrawUsage } from 'three';
 
 const FLOOR = 3.6;
 // The city fans out behind the block, round the camera's line of sight.
@@ -30,7 +30,7 @@ void main() {
 
 const FS = /* glsl */`
 uniform vec3 uFogC, uSky, uCam;
-uniform float uCityFog;
+uniform float uCityFog, uLampK, uWinK, uWrapK, uCloud;
 varying vec3 vP;
 varying vec3 vN;
 varying vec4 vTint;
@@ -42,11 +42,11 @@ void main() {
   vec3 c = uSky * (0.22 + 0.3 * max(N.y, 0.0));
   vec3 em = vec3(0.0);
   if (kind > 2.5) {
-    em = vTint.rgb;
+    em = vTint.rgb * uLampK;
   } else if (kind > 1.5) {
     // A wrapped floor glows unevenly; each slab edge draws a dark line.
     float n = h2(vec2(floor((vP.x + vP.z) / 9.0), 3.0));
-    em = vTint.rgb * (0.78 + 0.22 * n) * (0.72 + 0.28 * step(0.14, fract(vP.y / ${FLOOR.toFixed(1)})));
+    em = vTint.rgb * uWrapK * (0.78 + 0.22 * n) * (0.72 + 0.28 * step(0.14, fract(vP.y / ${FLOOR.toFixed(1)})));
   } else if (kind > 0.5 && N.y < 0.5) {
     // Windows: a grid on the wall; tint.r is the lit share.
     float u = abs(N.x) > abs(N.z) ? vP.z : vP.x;
@@ -57,7 +57,7 @@ void main() {
     // Far off, the grid goes to its mean light.
     float fine = clamp(1.6 - max(fw.x, fw.y) * 2.4, 0.0, 1.0);
     vec3 tone = mix(vec3(1.0, 0.66, 0.34), vec3(0.62, 0.8, 1.0), step(0.8, fract(r * 7.3)));
-    em = tone * 0.3 * mix(vTint.r * 0.4, lit, fine);
+    em = tone * 0.3 * uWinK * mix(vTint.r * 0.4, lit, fine);
     c += uSky * 0.25 * f.y * fine;
   }
   float dist = length(vP - uCam);
@@ -66,7 +66,7 @@ void main() {
   // Lamps reach through the haze further than dark walls do.
   vec3 col = mix(c, uFogC, fog) + em * (1.0 - fog * 0.8);
   // The cloud deck takes what stands above it.
-  float a = 1.0 - smoothstep(1300.0, 2400.0, vP.y);
+  float a = 1.0 - smoothstep(uCloud, uCloud + 1100.0, vP.y);
   gl_FragColor = vec4(col, a);
 }`;
 
@@ -219,7 +219,7 @@ export function makeCity(U, keep) {
   const geo = keep(new BoxGeometry(1, 1, 1));
   const mat = keep(new ShaderMaterial({
     vertexShader: VS, fragmentShader: FS, transparent: true,
-    uniforms: { uFogC: U.uFogC, uSky: U.uSky, uCam: U.uCam, uCityFog: { value: 0.0011 } },
+    uniforms: { uFogC: U.uFogC, uSky: U.uSky, uCam: U.uCam, uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1300 } },
   }));
   const mesh = (m, t, n) => {
     const g = keep(geo.clone());
@@ -253,5 +253,7 @@ export function makeCity(U, keep) {
     jibs.instanceMatrix.needsUpdate = true;
   }
   update(0);
-  return { parts: [still, jibs], update, count: mats.length / 16 + cranes.length * 3 };
+  const group = new Group();
+  group.add(still, jibs);
+  return { group, u: mat.uniforms, update, count: mats.length / 16 + cranes.length * 3 };
 }

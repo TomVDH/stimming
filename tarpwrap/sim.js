@@ -71,7 +71,7 @@ export function gust(s, x, y, dx, dy, power = 1) {
   const d = Math.hypot(dx, dy);
   if (d < 1e-6) return;
   if (s.gusts.length >= GUST_MAX) s.gusts.shift();
-  s.gusts.push({ x, y, dx: dx / d, dy: dy / d, t0: s.t, power: Math.min(1, Math.max(0.2, power)) });
+  s.gusts.push({ x, y, dx: dx / d, dy: dy / d, t0: s.t, power: Math.min(2, Math.max(0.1, power)) });
 }
 
 // The wind at a place on the face: along x, up, and out of the wall.
