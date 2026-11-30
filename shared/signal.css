@@ -18,8 +18,8 @@
 }
 .sg-ui > * { pointer-events: auto; }
 @media (pointer: coarse) { .sg-ui { --h: 46px; } }
-/* A toy that cannot run keeps only the monogram. */
-.sg-ui[data-bare] > :not(.sg-bar), .sg-ui[data-bare] .sg-bar > :not(.sg-lead) { display: none; }
+/* A toy that cannot run keeps only the way back. */
+.sg-ui[data-bare] > :not(.sg-notch) { display: none; }
 
 /* ---------- the button: a word or an icon, no box ---------- */
 .sg-btn {
@@ -100,7 +100,6 @@
 .sg-ui .sg-bar .sg-btn:not(.sg-ico) { padding: 0 13px; }
 .sg-ui .sg-bar .sg-seg { gap: 0; }
 .sg-ui .sg-bar .sg-slider { padding: 0 13px; }
-.sg-ui .sg-bar .sg-mono { padding: 0 13px 0 0; }
 .sg-ui .sg-grp + .sg-grp::before { margin: 0 6px; }
 .sg-ui .sg-grp + .sg-sys::before { content: "//"; letter-spacing: -0.08em; }
 /* The main controls are hairline keycaps, as in How to play. */
@@ -111,18 +110,6 @@
 .sg-ui .sg-sheet--how { width: min(860px, calc(100% - 2 * var(--pad))); }
 .sg-ui .sg-how { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); column-gap: 28px; }
 .sg-ui .sg-how-row { grid-column: auto; grid-template-columns: minmax(84px, max-content) 1fr; column-gap: 12px; }
-/* The monogram keeps its slot when pointed, so the bar never shifts.
-   The square parts in three frames; the other groups step aside.
-   The logo then plays on the same line, from where the square stood. */
-.sg-ui .sg-bar .sg-mono { position: relative; inset: auto; }
-.sg-ui .sg-bar .sg-mono .s2-arrow { display: none; }
-.sg-ui .sg-bar .sg-mono:is(:hover, :focus-visible) .sg-emblem { width: 34px; }
-.sg-ui .sg-bar .sg-mono .mark { position: absolute; left: 0; top: 50%; translate: 0 -50%; white-space: nowrap; pointer-events: none; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
-/* Each letter holds its width, so the line never moves; letters show one per frame. */
-.sg-ui .sg-bar .sg-mono .mark span { max-width: none; }
-.sg-ui .sg-bar .sg-mono .mark::before { content: "‹"; margin-right: 0.15em; font: 800 24px/1 var(--slab); opacity: 0; }
-.sg-ui .sg-bar .sg-mono:is(:hover, :focus-visible) .mark::before { opacity: 1; transition: opacity 0s 0.1s; }
-.sg-ui .sg-bar:has(.sg-mono:is(:hover, :focus-visible)) > .sg-grp:not(.sg-lead) { visibility: hidden; }
 /* Each word carries a dark edge, so it reads on any scene. */
 .sg-bar :is(.sg-btn > span, .sg-slider > span) { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
 .sg-bar .sg-btn svg:not(.sg-art) { filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1.5px var(--ink)) drop-shadow(0 0 2px var(--ink)); }
@@ -285,35 +272,21 @@
   .sg-dev-row input[type="range"] { height: 40px; }
 }
 
-/* ---------- the top left: the toy's icon as a monogram ---------- */
-/* It is the intro's flash box at rest: a white square with the emblem cut out dark. No shadow. */
-.sg-mono {
-  position: absolute; top: var(--pad); left: var(--pad); z-index: 2;
-  display: inline-flex; align-items: center; height: var(--h); padding: 0 10px 0 0;
-  color: var(--fg); text-decoration: none; cursor: pointer;
+/* ---------- the way back: a notch cut into the stage's top edge (Tom, 2026-11-29) ---------- */
+/* It is the page's own dark, so it reads as a cut. Concave ears join it to the edge. */
+.sg-notch {
+  position: absolute; top: 0; left: 50%; translate: -50% 0; z-index: 2;
+  display: inline-flex; align-items: center; height: 34px; padding: 0 18px;
+  background: var(--bg); border-radius: 0 0 14px 14px; color: var(--fg); text-decoration: none; text-transform: none;
 }
-.sg-emblem {
-  flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden;
-  color: var(--bg); background: var(--fg); --sg-split: 0%;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #000 0);
-  mask-image: linear-gradient(90deg, #000 calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #000 0);
-  transition: --sg-split 0.1s steps(3, end), width 0s;
-}
-.sg-emblem i { display: block; width: 90%; height: 90%; background: currentColor; -webkit-mask: var(--emblem) center / contain no-repeat; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
-.sg-emblem b { font: 700 34px/1 "B612", var(--sans); }
-.sg-mono .mark { display: inline-flex; align-items: baseline; font: 700 30px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: -0.02em; text-transform: none; }
-/* At rest the logo holds no room. */
-.sg-mono .mark span { max-width: 0; opacity: 0; transition: max-width 0s, opacity 0s; }
-.sg-mono .s2-arrow { font: 800 24px/1 var(--slab); transition: width 0s, opacity 0s; }
-/* Pointing parts the square in three frames, as the intro's box parts.
-   Then the logo plays: the chevron, one letter per film frame, and the shell's colour wave. */
-.sg-mono:is(:hover, :focus-visible) .sg-emblem { --sg-split: 50%; width: 0; transition: --sg-split 0.1s steps(3, end), width 0s linear 0.1s; }
-.sg-mono:is(:hover, :focus-visible) .mark span { max-width: 1.5em; opacity: 1; transition-delay: calc(100ms + var(--i) * 33.333ms); animation-delay: calc(100ms + var(--i) * 33.333ms); }
-.sg-mono:is(:hover, :focus-visible) .s2-arrow { width: 0.8em; opacity: 1; transition-delay: 100ms; }
-
-/* Bookends: on a page with an annex the monogram opens the bar. */
-.sg-bar .sg-mono { position: static; padding: 0 4px 0 0; }
-.sg-bar .sg-mono .sg-emblem { width: 34px; height: 34px; }
+.sg-notch::before, .sg-notch::after { content: ""; position: absolute; top: 0; width: 14px; height: 14px; }
+.sg-notch::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--bg) 14px); }
+.sg-notch::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--bg) 14px); }
+/* The wordmark keeps its own hues; pointing plays the shell's colour wave. */
+.sg-notch .mark { display: inline-flex; align-items: baseline; font: 700 18px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: -0.02em; }
+.sg-notch .mark span { color: var(--c, var(--fg)); }
+.sg-notch:is(:hover, :focus-visible) .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
+.sg-notch:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--acc-ink); }
 
 @media (prefers-reduced-motion: reduce) {
   .sg-ui *, .sg-ui *::before, .sg-ui *::after { transition: none !important; animation: none !important; }

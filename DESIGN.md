@@ -169,7 +169,7 @@ Tom's taste line governs every surface: "Daring, zany and original. Never skeuom
 Two voices share the screen. Gabarito speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (every Bar v2 control, keycaps). Iosevka Term Slab also sets the Stimming wordmark (Tom, 2026-11-25). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Term Slab, as the wordmark.
 One device ties the intro, the controls and the build link together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A picked control inverts into it.
 
-A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; the toy's monogram sits top left. Writing lives under the stage, and that zone is hidden today.
+A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; a notch at its top edge leads back to Stimming. Writing lives under the stage, and that zone is hidden today.
 
 **Key Characteristics:**
 - Dark only. Every colour is OKLCH.
@@ -558,6 +558,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-29 | Tom on the bar's separators: "d · Diamond". A dot parts each toy control; a diamond in the toy's ink parts the system group; a slash parts the ends. Pilot: Pin art. Spec: `docs/plans/bar-v3.md`, Separators. | 2 |
 | 2026-11-29 | Tom replaces the diamond: "/ and a // for the main controls". The main controls become hairline keycaps; About becomes an `i` keycap, in the order i, ?, Settings, Sound. How to play flows into columns. The monogram keeps its size when pointed. Pilot: Pin art. Spec: `docs/plans/bar-v3.md`, The refined bar. | 2 |
 | 2026-11-29 | Tom: "Go for all toys -- 4 by 4". The refined bar reaches all 150 bar toys and becomes the bar itself. | 2 |
+| 2026-11-29 | Tom picks the way back: a notch cut into the stage's top edge, with ears ("keep wit ears"). The monogram leaves the toy page. New key order: Settings, Sound, i, ?. | 2 |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.

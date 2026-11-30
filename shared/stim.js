@@ -940,10 +940,10 @@ export function buildBar(stage, spec = {}, { id, home = '../index.html', keyDela
   for (const el of [frame, tl, tr]) ro.observe(el);
 
   /* cover: where the bar stands on the stage, for a toy that keeps its picture clear */
-  // The parts are Bar v3's monogram and bar, or Bar v2's corner rows and key strip.
+  // The parts are Bar v3's notch and bar, or Bar v2's corner rows and key strip.
   const coverParts = () => {
     const sg = frame.querySelector(':scope > .sg-ui');
-    const parts = sg ? sg.querySelectorAll(':scope > .sg-mono, :scope > .sg-bar')
+    const parts = sg ? sg.querySelectorAll(':scope > .sg-notch, :scope > .sg-bar')
       : layer.querySelectorAll(':scope > :is(.s2-tl, .s2-tr, .s2-bl, .s2-br, .s2-keys)');
     return /** @type {HTMLElement[]} */ ([...parts]).filter(el => el.offsetWidth && el.offsetHeight);
   };

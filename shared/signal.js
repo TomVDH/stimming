@@ -369,7 +369,7 @@ export function mountSignal(id, spec, ui) {
     });
   };
 
-  /* ---------- one draw: the monogram, the bar, its sheets ---------- */
+  /* ---------- one draw: the notch, the bar, its sheets ---------- */
   const draw = () => {
     syncers = [];
     open = null;
@@ -561,28 +561,25 @@ export function mountSignal(id, spec, ui) {
       return b;
     };
 
-    // The top left: the toy's icon as a monogram, the intro's flash box at rest.
-    // Pointing parts the square; then the Stimming logo plays behind the return chevron.
-    // It is the shell's own back link, so the letters, their hues and the wave stay true.
-    const mono = /** @type {HTMLElement} */ (shell.querySelector('.s2-back').cloneNode(true));
-    mono.classList.add('sg-mono');
-    mono.setAttribute('aria-label', `${toy.name}. Back to Stimming`);
-    mono.prepend(h('span', 'sg-emblem', toy.emblem ? `<i style="--emblem: url(${new URL('../' + toy.emblem, import.meta.url).href})"></i>` : '<b>S</b>'));
-
-    // The monogram heads the bar on every toy (Tom, 2026-11-29).
-    const lead = [mono];
+    // The way back: a notch cut into the stage's top edge (Tom, 2026-11-29).
+    // It holds the shell's own wordmark, so the letters, hues and wave stay true.
+    const back = /** @type {HTMLElement} */ (shell.querySelector('.s2-back'));
+    const notch = h('a', 'sg-notch');
+    notch.setAttribute('href', back.getAttribute('href') || '../');
+    notch.setAttribute('aria-label', `${toy.name}. Back to Stimming`);
+    notch.append(back.querySelector('.mark').cloneNode(true));
     // About is an i keycap in the main controls.
     if (hasAnnex) sys.push(aboutPart('sg-ico', '<span class="sg-cap">i</span>', 'About'));
-    // The order of the main controls: About, How to play, Settings, Dev, Sound.
-    const RANK = ['About', 'How to play', 'Settings', 'Dev', 'Sound'];
+    // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, About, How to play.
+    const RANK = ['Settings', 'Dev', 'Sound', 'About', 'How to play'];
     sys.sort((a, b) => RANK.indexOf(a.getAttribute('aria-label')) - RANK.indexOf(b.getAttribute('aria-label')));
 
     const grp = (cls, kids) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
     const flash = h('i', 'sg-box');
-    const bar = box('sg-bar', grp('sg-lead', lead), grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), flash);
+    const bar = box('sg-bar', grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), flash);
     const glass = h('div', 'sg-glass');
 
-    layer.append(glass, bar, ...sheets.map(s => s.el));
+    layer.append(notch, glass, bar, ...sheets.map(s => s.el));
 
     /* ---------- the bar's beats ---------- */
     let shown = false, idleTimer = 0;
@@ -731,7 +728,7 @@ export function mountSignal(id, spec, ui) {
     };
     relayout();
     sync();
-    // A toy that failed before this draw keeps only the monogram.
+    // A toy that failed before this draw keeps only the way back.
     layer.toggleAttribute('data-bare', 'bare' in shell.dataset);
     set({ off: true });
     // The bar lands when the intro has gone, on the intro's own beat.
