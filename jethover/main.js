@@ -68,38 +68,42 @@ const tune = {
   expo: 1, bloom: 1, grain: 1,
   reach: 3, feather: 0.5, fSwirl: 1, fLift: 1, fCool: 1, fDrag: 1, fJet: 1, fHeat: 1,
   sLife: 1, sDark: 1, sGlow: 1, viewHeat: false,
+  // The bench's exhaust rows, at the look Tom approved on 2026-11-30.
+  xLen: 3.8, xR: 0.5, xSpread: 0, xFeather: 0.45, xBright: 1, xDia: 5, xTurb: 0.5, xSpeed: 3,
+  xSoot: 2.45, xSSpeed: 1, xLit: 1,
 };
 const slider = (id, group, label, min, max, step) => ({
   type: 'slider', id, group, label, min, max, step, value: tune[id],
   onInput: v => { tune[id] = v; applyTune(); touch(); },
 });
 const DEV_ROWS = [
+  // The bench's rows come first: the same names, the same ranges.
+  slider('xLen', 'Exhaust', 'Length (m)', 1, 10, 0.1),
+  slider('xR', 'Exhaust', 'Nozzle radius', 0.15, 0.8, 0.01),
+  slider('xSpread', 'Exhaust', 'Spread', 0, 0.3, 0.005),
+  slider('xFeather', 'Exhaust', 'Tail feather', 0, 1, 0.01),
+  slider('xBright', 'Exhaust', 'Brightness', 0, 3, 0.05),
+  slider('xDia', 'Exhaust', 'Diamonds', 0, 5, 0.05),
+  slider('xTurb', 'Exhaust', 'Turbulence', 0, 2, 0.05),
+  slider('xSpeed', 'Exhaust', 'Flow speed', 0, 3, 0.05),
+  slider('exHeat', 'Exhaust', 'Heat', 0, 3, 0.05),
+  slider('xSoot', 'Soot', 'Amount', 0, 3, 0.05),
+  slider('sDark', 'Soot', 'Darkness', 0, 1.33, 0.01),
+  slider('sLife', 'Soot', 'Lifetime', 0.2, 4, 0.05),
+  slider('xSSpeed', 'Soot', 'Speed', 0.2, 2, 0.05),
+  slider('xLit', 'Soot', 'Light', 0, 3, 0.05),
+  slider('sGlow', 'Soot', 'Hot glow', 0, 3, 0.05),
   slider('bendK', 'Heat haze', 'Bend strength', 0, 4, 0.05),
   slider('capK', 'Heat haze', 'Bend limit', 0.25, 6, 0.05),
   slider('heatBlur', 'Heat haze', 'Smoothing', 0, 4, 0.05),
   slider('heatK', 'Heat haze', 'Heat to shimmer', 0, 3, 0.05),
   slider('hSpeed', 'Heat haze', 'Speed', 0.2, 4, 0.05),
-  slider('shim', 'Heat haze', 'Flicker', 0, 3, 0.05),
   slider('shimSize', 'Heat haze', 'Flicker size', 0.2, 4, 0.05),
-  slider('flute', 'Heat haze', 'Flutes', 0, 4, 0.05),
-  slider('fluteW', 'Heat haze', 'Flute width', 0.3, 4, 0.05),
   slider('gasBlur', 'Gas', 'Smoothing', 0, 3, 0.05),
   slider('gasK', 'Gas', 'Brightness', 0, 2, 0.05),
   slider('occK', 'Gas', 'Smoke dimming', 0, 3, 0.05),
-  slider('exSmoke', 'Gas', 'Exhaust smoke', 0, 3, 0.05),
-  slider('exHeat', 'Gas', 'Exhaust heat', 0, 3, 0.05),
   slider('speedK', 'Gas', 'Gas speed', 0.2, 2, 0.05),
-  slider('reach', 'Fluid', 'Exhaust reach (m)', 1, 12, 0.1),
-  slider('feather', 'Fluid', 'Cone feather', 0, 1, 0.01),
-  slider('fSwirl', 'Fluid', 'Swirl', 0, 3, 0.05),
-  slider('fLift', 'Fluid', 'Lift', 0, 3, 0.05),
-  slider('fCool', 'Fluid', 'Cooling', 0, 3, 0.05),
-  slider('fDrag', 'Fluid', 'Drag', 0, 5, 0.05),
-  slider('fJet', 'Fluid', 'Jet speed', 0.2, 2, 0.05),
-  slider('fHeat', 'Fluid', 'Jet heat', 0, 2, 0.05),
-  slider('sDark', 'Soot', 'Darkness', 0, 1.33, 0.01),
-  slider('sLife', 'Soot', 'Lifetime', 0.2, 4, 0.05),
-  slider('sGlow', 'Soot', 'Hot glow', 0, 3, 0.05),
+  slider('reach', 'Gas', 'Pad gas reach (m)', 1, 12, 0.1),
   { type: 'toggle', id: 'viewHeat', group: 'View', label: 'Show heat', value: false, onToggle: v => { tune.viewHeat = v; applyTune(); touch(); } },
   slider('expo', 'Look', 'Exposure', 0.5, 1.6, 0.01),
   slider('bloom', 'Look', 'Bloom', 0, 2, 0.05),
@@ -152,8 +156,6 @@ const BOX = [28, 14, 28], CENTER = [0, 7, -2.5];
 // The exhaust: a tight box of 0.1 m cells, 7 x 12 x 5 m, from the pad up.
 // It follows the two nozzles sideways, so its cells stay small.
 const FBOX = [7, 12, 5], FCENTER = [0, 6, 0];
-// The flame's length and the jet's radius, from the bench look Tom approved.
-const FLAME_L = 3.8, JET_R = 0.5;
 
 async function setup() {
   if (!navigator.gpu) throw new Error('no WebGPU');
@@ -349,7 +351,7 @@ function step(dt) {
     gas.step(SIM_DT * gk);
     gasF.u.time.value = gasClock;
     // The exhaust runs at real time, so the flame and soot rush with the jets.
-    gasF.step(SIM_DT * tune.speedK);
+    gasF.step(SIM_DT * tune.speedK * tune.xSSpeed);
     simAcc -= SIM_DT;
   }
   snd.update(eng.rpm, clamp(craft.x / 8, -1, 1), dt, eng.hand || eng.key || eng.blip > 0);
@@ -381,7 +383,12 @@ function applyTune() {
   gasF.u.occFloor.value = 1; gasF.u.occMin.value = 0.06; gasF.u.occGain.value = 7 * tune.sDark;
   // The smoke enters with the heat; the flame cools to soot on its way down.
   gasF.u.tailSoot.value = 0;
-  gasF.u.coreSoot.value = 5880 * tune.exSmoke;
+  gasF.u.coreSoot.value = 2400 * tune.xSoot;
+  // The Exhaust rows shape the gas, as on the bench.
+  gasF.u.jetSpread.value = tune.xSpread;
+  gasF.u.turbulence.value = 1.5 * tune.xTurb; gasF.u.vorticity.value = 4 * tune.xTurb;
+  gasF.u.glowSpread.value = 5.5 - 2.5 * tune.xFeather;
+  gasF.u.intensity.value = 31 * tune.xBright;
   frame3();
   applyTime();
 }
@@ -411,8 +418,8 @@ function pose() {
   const pts = [NOZ[0], NOZ[1], FAN];
   const thr = eng.rpm * flick;
   const u = gas.u;
-  // Exhaust reach scales the flame; 3 m is the approved length.
-  const FL = FLAME_L * tune.reach / 3, JSPEED = 24;
+  // Past 24 m/s the gas skips cells in one step and breaks into puffs.
+  const FL = tune.xLen, JET_R = tune.xR, JSPEED = Math.min(24, 16 * (0.35 + 0.75 * eng.rpm) * tune.xSpeed);
   jets.forEach((j, i) => {
     j.n.copy(pts[i]).applyMatrix4(g.matrixWorld);
     j.a.copy(axis);
@@ -453,7 +460,7 @@ function pose() {
   S.lamps[2].position.set(tmp.x, 0.6, tmp.z + 0.6);
   S.lamps[2].intensity = (2 + 14 * thr * thr) * flick;
   // Low gas lamps: bright ones put an orange hot spot in the soot.
-  for (let i = 0; i < 3; i++) { volLamps[i].position.copy(S.lamps[i].position); volLamps[i].intensity = S.lamps[i].intensity * 0.3; }
+  for (let i = 0; i < 3; i++) { volLamps[i].position.copy(S.lamps[i].position); volLamps[i].intensity = S.lamps[i].intensity * 0.3 * tune.xLit; }
   S.craft.uGlow.value = (0.5 + 1.6 * thr) * flick;
   u.lightPos.value.set(tmp.x, 0.8, tmp.z);
   gasF.u.lightPos.value.copy(u.lightPos.value);
@@ -463,9 +470,9 @@ function pose() {
   volF.mesh.position.set(tmp.x, FCENTER[1], tmp.z);
   volF.heatMesh.position.copy(volF.mesh.position);
   // The gas cools over the flame's length; heat and diamonds follow the throttle.
-  gasF.u.cooling.value = 0.775 * JSPEED / FL;
+  gasF.u.cooling.value = (0.55 + 0.5 * tune.xFeather) * JSPEED / FL;
   gasF.u.coreHeat.value = 60 * (0.5 + 0.6 * thr) * tune.exHeat;
-  gasF.u.dia.value.set(60 * (0.3 + 0.7 * thr), JET_R * 2.2 * (thr * 0.6 + 0.7), JET_R);
+  gasF.u.dia.value.set(12 * tune.xDia * (0.3 + 0.7 * thr), JET_R * 2.2 * (thr * 0.6 + 0.7), JET_R);
 }
 
 function render() {
