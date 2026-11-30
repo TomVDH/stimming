@@ -44,7 +44,7 @@ What this costs:
 | `index.html`: bar spec, `liquidTune`, `glassTune` | `ui/bar.ts`, `ui/dev.ts` |
 | `info.js`, `sound.js`, `tray.js`, `tray.css` | `ui/info.ts`, `ui/sound.ts`, `ui/tray.ts` (the tray as it is today; Tom rejected its look, no new work) |
 | `bake.js` | `dev/bake.ts`, loaded only under `?rec` |
-| `catalogue.js` | `data/catalogue.ts` with a `Beer` type |
+| `catalogue.js` | Stays JS: `beer/data/gen_catalogue.py` writes it. The TypeScript imports it as it is. |
 | `util.js`, `vessel.js`, `model.js` | `util.ts`, `sim/vessel.ts`, `sim/model.ts` |
 | `index.html`: `fluidStep`, `settleLevels`, `syncFill`, `foamStep`, `sipStep`, `addLace` | `sim/pour.ts` |
 | `index.html`: `updatePose`, `poseStep`, `swirlStep`, `bottleStep` | `sim/pose.ts` |
@@ -82,9 +82,9 @@ Pass on Windows (the cauldron's bar): first frame under 3 s cold, no stall, on W
 ## Order of work
 
 1. This plan; Tom says yes.
-2. Reference stills from today's page in `docs/qa/beer-ts/`: Duvel empty, mid pour, full head, after a sip, the cap game; one full glass of each of the other four beers.
-3. `next.html`, `tsconfig.json`, `backend.ts`, an empty room on `WebGPURenderer`. Tom restarts `npm run dev` once: the dev server finds TypeScript toys only at start. Tom checks it loads on Windows.
-4. Pure modules: util, vessel, model (test on both), catalogue, info, sound. No look.
+2. Reference: today's QA sheets (`docs/qa/beer/`, r68 to r86) and today's page live in a second pane tab, same size, same beer. New stills would need a capture sink, which is a server: none is started.
+3. `next.html`, `tsconfig.json`, `backend.ts`, an empty room on `WebGPURenderer`. Tom restarts `npm run dev` once: the dev server finds TypeScript toys only at start. Tom checks it loads on Windows. Done 2026-11-29: the room, its blur and the grade; no bloom yet.
+4. Pure modules: util, vessel, model (test on both), the glass outlines; then info and sound. No look. Done 2026-11-29: util, vessel, model, outlines.
 5. One look at a time, each against its still, each with Tom's verdict: room and lamp; table; bottle and labels; glass with the trace pass; decals and lacing; wet glass; beer with the march pass; head; fizz; stream; plume; post.
 6. Play: pour, swirl, sip, tap, cap game, bar, Dev rows, info.
 7. `?compile` numbers; Tom checks on Windows, WebGPU and `?gl`.
@@ -92,4 +92,4 @@ Pass on Windows (the cauldron's bar): first frame under 3 s cold, no stall, on W
 
 ## While the port runs
 
-The glass session may still edit `beer/*.js` and `index.html`. Each ported module records the commit it came from. Before the swap, a diff of each old file since that commit is carried into `src/`.
+The glass session may still edit `beer/*.js` and `index.html`. Each ported module records the commit it came from (the first ones: `c1e9e727`). Until a module is ported, the TypeScript imports the old JS file (`catalogue.js`, `tray.js`). Before the swap, a diff of each old file since that commit is carried into `src/`.

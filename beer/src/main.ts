@@ -1,0 +1,180 @@
+// Beer pour, the TypeScript and WebGPU build: the entry point.
+// Base stage: the room, its blur and the grade. Plan: docs/plans/beer-ts.md.
+import { PerspectiveCamera, Vector3, WebGPURenderer, NoToneMapping, LinearSRGBColorSpace } from 'three/webgpu';
+import { initPage, whenVisible, pixelRatio, onQuality, reduced, oklchLinear } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { BEERS as ALL_BEERS } from '../catalogue.js';
+import { beerPreview } from '../tray.js';
+import { forceGL } from './backend.ts';
+import { Vessel, vesselProfile, GMAX } from './sim/vessel.ts';
+import { glassFor, type GlassSizes } from './sim/shape.ts';
+import { clamp, ease } from './util.ts';
+import { room } from './shaders/room.ts';
+import { grade } from './post/grade.ts';
+import { createStage } from './post/stage.ts';
+
+type BeerRow = (typeof ALL_BEERS)[number];
+const FIVE = ['duvel', 'westmalle-tripel', 'chimay-blue', 'kwak', 'lindemans-kriek'];
+const LIGHTS: Record<string, [number, number, number]> = { warm: [0.93, 0.07, 72], white: [0.96, 0.012, 95], neon: [0.74, 0.21, 352] };
+const byId = (id: string) => ALL_BEERS.find((b: BeerRow) => b.id === id) as BeerRow;
+let beer = byId('duvel');
+
+const stage = document.getElementById('stage') as HTMLElement;
+// The shell's ChoiceSpec type has no ribbon field yet; the shell reads it.
+const choice = { label: 'Beer', value: beer.id, ribbon: true,
+  options: FIVE.map(byId).map(b => ({ value: b.id, label: b.name, size: 1, preview: beerPreview(b.id) })),
+  onPick: (v: string) => { setBeer(v); live(); } };
+const ui = initPage({ id: 'beer', bar: {
+  choice,
+  slider: { label: 'Fizz', min: 0, max: 1, step: 0.01, value: 0.65, onInput: () => live() },
+  actions: [
+    { verb: 'pour', label: 'Pour', key: 'P', onPress: () => {} },
+    { verb: 'sip', label: 'Sip', key: 'S', onPress: () => {} },
+    { verb: 'clear', key: 'C', onPress: () => {} },
+  ],
+  settings: [
+    { type: 'choice', id: 'light', label: 'Light', value: 'warm', persist: true,
+      options: [{ value: 'warm', label: 'Warm' }, { value: 'white', label: 'White' }, { value: 'neon', label: 'Neon' }],
+      onPick: (v: string) => { light = v; live(); } },
+    { type: 'choice', id: 'foamTime', label: 'Foam time', value: 'fast', persist: true,
+      options: [{ value: 'fast', label: 'Fast' }, { value: 'real', label: 'Real' }], onPick: () => {} },
+    { type: 'toggle', id: 'cold', label: 'Cold glass', value: true, persist: true, onToggle: () => {} },
+  ],
+  reset: () => {},
+  quality: true,
+  keys: [['hold', 'pour the beer'], ['drag glass', 'swirl the glass'], ['s', 'take a sip'], ['c', 'clear the glass']],
+  help: [['hold + drag up', 'Pop the cap'], ['hold', 'Pour the beer'], ['hold + drag', 'Move the bottle'], ['drag', 'Swirl the glass'], ['move', 'Look around'],
+    ['space', 'Pour the beer'], ['P', 'Pour the beer'], ['S', 'Take a sip'], ['C', 'Clear the glass'], ['I', 'About the beer']],
+} });
+let light: string = ui.setting('light')?.value ?? 'warm';
+
+let markReady = () => {};
+const glReady = new Promise<void>(r => { markReady = r; });
+const loaded = new Promise<void>(r => (document.readyState === 'complete' ? r() : addEventListener('load', () => r(), { once: true })));
+playIntro({ ready: Promise.all([loaded, document.fonts.ready, glReady]) });
+
+const canvas = document.createElement('canvas');
+stage.prepend(canvas);
+const glass = new Vessel(GMAX);
+function setBeer(id: string) {
+  beer = byId(id) ?? byId('duvel');
+  const G = glassFor(beer.id, beer.glass as unknown as GlassSizes);
+  glass.load(vesselProfile(G.outline, GMAX, G.ybot, () => G.wall));
+}
+setBeer(beer.id);
+
+/* ---------- camera ---------- */
+// A macro shot: the glass fills most of the frame; the bottle rests out of focus at the right.
+const camera = new PerspectiveCamera(25, 1.6, 0.5, 400);
+const camBase = { at: new Vector3(), dist: 34, lift: 3.4 };
+const orbit = { yaw: 0, pitch: 0, hx: 0, hy: 0 };
+const camW = new Vector3(), _t = new Vector3();
+let time = 0;
+// The camera orbits the glass's axis: a slow drift, plus a lean toward the pointer.
+function aimCamera() {
+  const drift = reduced() ? 0 : 1;
+  const yaw = drift * (0.24 * Math.sin(time * 0.11) + 0.09 * Math.sin(time * 0.23 + 1.0)) + orbit.yaw;
+  const pitch = drift * 0.05 * Math.sin(time * 0.17 + 0.4) + orbit.pitch;
+  const at = camBase.at, dist = camBase.dist, lift = camBase.lift;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const ex = at.x * 0.3, ez = dist;
+  camW.set(c * ex + s * ez, at.y + lift + dist * Math.sin(pitch), -s * ex + c * ez + at.z);
+  camera.position.copy(camW);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(_t.set(c * at.x, at.y + dist * Math.sin(pitch) * 0.3, -s * at.x + at.z));
+  camera.updateMatrixWorld();
+}
+function frameCamera(w: number, h: number) {
+  const aspect = w / h, narrow = w < 640, gh = glass.h;
+  camBase.at.set(narrow ? 0.6 : 2.6, gh * 0.55, 0);
+  aimCamera();
+  // The frame always keeps the glass's width, with room for the pour beside it.
+  const halfH = Math.max(gh * 0.68, (narrow ? 9.5 : 13.5) / aspect);
+  camera.fov = 2 * Math.atan(halfH / camBase.dist) * 180 / Math.PI;
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+
+/* ---------- renderer ---------- */
+let renderer: WebGPURenderer, view: ReturnType<typeof createStage>;
+let dpr = 1;
+function resize() {
+  const rc = stage.getBoundingClientRect();
+  const w = Math.max(1, rc.width), h = Math.max(1, rc.height);
+  dpr = pixelRatio(w, h, { maxDpr: 2, budget: 1.4e6 });
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(w, h, false);
+  view.resize(w, h, dpr);
+  frameCamera(w, h);
+}
+function render() {
+  aimCamera();
+  room.lamp.value.fromArray(oklchLinear(...LIGHTS[light]));
+  room.time.value = time;
+  grade.time.value = time;
+  view.aim(camera);
+  view.render();
+}
+
+/* ---------- frame loop ---------- */
+// Drifting frames run at 30 fps; 60 s after the last input the loop eases to sleep.
+let raf = 0, last = 0, lastDraw = 0, visible = true, lastInput = performance.now(), pace = 1, ready = false;
+const live = () => { lastInput = performance.now(); wake(); };
+function wake() { if (!raf && visible && ready) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+function frame(now: number) {
+  raf = 0;
+  let again = true;
+  try {
+    if (now - lastDraw < 31) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    lastDraw = now;
+    const idle = now - lastInput > 60000;
+    pace += ((idle ? 0 : 1) - pace) * ease(dt, 0.6);
+    time += dt * pace * (reduced() ? 0.25 : 1);
+    orbit.yaw += (orbit.hx * 0.38 - orbit.yaw) * ease(dt, 0.5);
+    orbit.pitch += (orbit.hy * 0.1 - orbit.pitch) * ease(dt, 0.5);
+    render();
+    again = !(idle && pace < 0.01);
+  } finally {
+    if (again && visible) raf = requestAnimationFrame(frame);
+  }
+}
+
+// A mouse hover leans the camera round the glass.
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const rc = canvas.getBoundingClientRect();
+  orbit.hx = clamp((e.clientX - rc.left) / rc.width * 2 - 1, -1, 1);
+  orbit.hy = clamp((e.clientY - rc.top) / rc.height * 2 - 1, -1, 1);
+  live();
+});
+canvas.addEventListener('pointerleave', () => { orbit.hx = orbit.hy = 0; live(); });
+
+async function boot() {
+  renderer = new WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: forceGL(location.search, navigator.userAgent) });
+  // With no usable context, init() can hang, not throw: it gets eight seconds.
+  await Promise.race([renderer.init(), new Promise((_, no) => setTimeout(() => no(new Error('The renderer did not start.')), 8000))]);
+  renderer.autoClear = false;
+  renderer.toneMapping = NoToneMapping;
+  renderer.outputColorSpace = LinearSRGBColorSpace;
+  view = createStage(renderer);
+  resize();
+  await view.compile();
+  render();
+  canvas.classList.add('on');
+  ready = true;
+  markReady();
+  new ResizeObserver(() => { resize(); render(); }).observe(stage);
+  onQuality(() => { resize(); render(); });
+  whenVisible(stage, (on: boolean) => { visible = on; if (on) wake(); });
+  wake();
+}
+try {
+  await boot();
+} catch (err) {
+  console.error(err);
+  (stage.querySelector('.fail') as HTMLElement).hidden = false;
+  markReady();
+}
