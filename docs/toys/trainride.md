@@ -37,7 +37,8 @@ A seat by the train window on the lakeside line south from Zürich Hauptbahnhof,
 
 ## Rules
 
-- `tools/` bakes the maps and the data. The page reads only what the bake writes.
+- `tools/` bakes the maps and the data. The page reads only what the bake writes, plus `ride.json`.
+- The engine names no place. Every fact about this line sits in the data files and `ride.json`.
 - `dev/` holds QA stills and plans. The page never fetches it.
 
 ## Direction
@@ -71,6 +72,7 @@ To write.
 | `index.html` | The page: markup, styles, the importmap, and the bundle `dist/main.js` |
 | `src/` | The TypeScript source, 42 modules in load order: `src/README.md` |
 | `tsconfig.json` | Strict type check for `src/` |
+| `ride.json` | By hand: station kinds, the terminus and the end, the start, the stretches, city lights, light sectors, the motorway, the ferry |
 | `route.json`, `route.png` | The line, the stations, the places; heights, lakes and towns |
 | `near.png`, `shore.png`, `roads.png`, `fields.png`, `woods.png` | Fine heights, shore distance, roads, parcels, woods beside the line |
 | `sat-near.webp`, `sat-far.webp` | The aerial photo, near and far |

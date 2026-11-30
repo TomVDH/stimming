@@ -2,7 +2,7 @@
 import '../setup.ts';
 import * as THREE from 'three';
 import { qs } from '../setup.ts';
-import type { Aerial, LineData, RouteMeta, Tunnel } from './types.ts';
+import type { Aerial, LineData, RidePack, RouteMeta, Tunnel } from './types.ts';
 
 /* ---------- route ---------- */
 // The line from Zurich HB to Murg, traced on OpenStreetMap rails.
@@ -12,7 +12,7 @@ import type { Aerial, LineData, RouteMeta, Tunnel } from './types.ts';
 // B is 255 on a lake, else town density up to 250.
 async function loadRoute() {
   const opt = (src: string) => new Promise<HTMLImageElement | null>(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-  const [meta, img, bld, simg, rimg, nimg, fimg, pbin, wimg, tun, line, anImg, afImg] = await Promise.all([
+  const [meta, img, bld, simg, rimg, nimg, fimg, pbin, wimg, tun, line, anImg, afImg, ride] = await Promise.all([
     fetch('route.json').then(r => r.json() as Promise<RouteMeta>),
     new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'route.png'; }),
     // OSM buildings, 8 bytes each; the ride runs without them.
@@ -40,6 +40,8 @@ async function loadRoute() {
     // Dev: ?noaerial leaves it out, to compare.
     qs.has('noaerial') ? null : opt('sat-near.webp'),
     qs.has('noaerial') ? null : opt('sat-far.webp'),
+    // What the engine knows about this line: stations, stretches, set pieces.
+    fetch('ride.json').then(r => r.json() as Promise<RidePack>),
   ]);
   const c = document.createElement('canvas');
   c.width = img.width; c.height = img.height;
@@ -167,7 +169,7 @@ async function loadRoute() {
   };
   // The near map has 5 m columns, the far map 10 m: their counts follow the route's length.
   const aerN = aerial(anImg, Math.round(meta.L / 5)), aerF = aerial(afImg, Math.round(meta.L / 10));
-  return { meta, w: c.width, ht: c.height, h, f, lk: lkH, sh, sw, rd, rw, nr, nw, fd, fw, wd, ww, aerN, aerF, tun, line: line || { rail: [], over: [], curve: { ds: 20, k: [] } }, paths: new Uint16Array(pbin.slice(0, pbin.byteLength & ~1)), bld: new Uint8Array(bld.byteLength >= 8 ? bld : new ArrayBuffer(8)) };
+  return { meta, ride, w: c.width, ht: c.height, h, f, lk: lkH, sh, sw, rd, rw, nr, nw, fd, fw, wd, ww, aerN, aerF, tun, line: line || { rail: [], over: [], curve: { ds: 20, k: [] } }, paths: new Uint16Array(pbin.slice(0, pbin.byteLength & ~1)), bld: new Uint8Array(bld.byteLength >= 8 ? bld : new ArrayBuffer(8)) };
 }
 export const ROUTE = await loadRoute();
 export type Route = typeof ROUTE;

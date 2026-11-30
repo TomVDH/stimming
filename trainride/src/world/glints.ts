@@ -33,9 +33,10 @@ export const glints: Glint[] = [];
     }
     if (kind !== 's') glints.push({ x: ps, z: -pt, col: WARM, k });
   }
-  // Zurich: a dense field round the HB throat, with taller blocks and a few towers.
-  for (let i = 0; i < 6000; i++) {
-    const x = ((range(-2600, 3400) % TILE) + TILE) % TILE, t = 70 + 3200 * rnd() ** 1.6;
+  // The city: a dense field round the terminus throat, with taller blocks and a few towers.
+  const CITY = ROUTE.ride.city;
+  for (let i = 0; i < CITY.lights; i++) {
+    const x = ((range(CITY.from, CITY.to) % TILE) + TILE) % TILE, t = 70 + CITY.reach * rnd() ** 1.6;
     const c = rnd() < 0.45 ? WHITE : rnd() < 0.6 ? WARM : SOD;
     // Lights sit on the ground or on low buildings, never floating.
     pos.push(x, 2 + rnd() ** 2 * 12, -t);
@@ -43,10 +44,12 @@ export const glints: Glint[] = [];
     size.push(range(22, 44));
   }
   // Sector by sector: shore strings and hillside houses, from the lake mask in the map.
-  // Zurich and the far Zurichsee shore are dense; the Linth plain sparse; the Walensee nearly dark.
+  // ride.json sets each sector: the share lit, the tone, the hillside share.
   {
     const W = ROUTE.w, tOf = (j: number) => -400 + 8 * j + TB * j * j;
-    const sector = (x: number): [number, RGB, number] => x < 5000 ? [1.0, WHITE, 0.5] : x < 34000 ? [0.8, WARM, 0.35] : x < 57000 ? [0.22, SOD, 0.15] : [0.1, WARM, 0.012];
+    const TONE = { white: WHITE, warm: WARM, sodium: SOD };
+    const SECT = ROUTE.ride.sectors.map(([to, p, c, hill]) => [to ?? Infinity, p, TONE[c], hill] as const);
+    const sector = (x: number): [number, RGB, number] => { const s = SECT.find(q => x < q[0])!; return [s[1], s[2], s[3]]; };
     const lit = (x: number, tt: number, c: RGB, k: number, sz: number, y = 0) => { pos.push(((x % TILE) + TILE) % TILE, 2 + y + rnd() * 4, -tt); col.push(...c.map(q => q * k)); size.push(sz); };
     for (let i = 0; i < W; i++) {
       const x = i / W * TILE, [p, c0, hill] = sector(x);
@@ -63,16 +66,17 @@ export const glints: Glint[] = [];
       // Houses climb the slope above the shore.
       for (let k = 0; k < 3; k++) if (rnd() < hill) lit(x + rnd() * 17, ts + 40 + rnd() ** 1.5 * 320, rnd() < 0.7 ? WARM : WHITE, range(0.9, 2.0), range(20, 32), rnd() * 6);
     }
-    // The motorway across the Linth plain: a sodium string with a gentle curve.
-    for (let x = 34500; x < 56500; x += 38) {
+    // The motorway's lit stretch (ride.json): a sodium string with a gentle curve.
+    for (let x = ROUTE.ride.motorway[0]; x < ROUTE.ride.motorway[1]; x += 38) {
       const tt = 330 + 90 * Math.sin(x / 2300) + 40 * Math.sin(x / 700);
       // Where the mapped motorway runs, its own lamps stand in for this string.
       if (rnd() < 0.9) { const xj = x + rnd() * 6, k = range(1.6, 2.2); lit(xj, tt, SOD, onMotorway(x) ? 0 : k, range(24, 30), 6); }
     }
-    // Quinten: a few warm lights across the water from Murg, with no road to them.
-    const murg = ROUTE.meta.stations.find(s => s[0] === 'Murg')?.[1] ?? 68500;
+    // A few warm lights across the water, with no road to them (ride.json).
+    const FL = ROUTE.ride.farLights;
+    const murg = FL ? ROUTE.meta.stations.find(s => s[0] === FL.station)?.[1] ?? FL.at : -1;
     let jq = -1;
-    { const i = Math.round(murg / TILE * W); let seen = false; for (let j = Math.ceil(jOf(40)); j < NT; j++) { const lake = ROUTE.f[(j * W + i) * 2] === 255; if (lake) seen = true; else if (seen) { jq = j; break; } } }
+    if (murg >= 0) { const i = Math.round(murg / TILE * W); let seen = false; for (let j = Math.ceil(jOf(40)); j < NT; j++) { const lake = ROUTE.f[(j * W + i) * 2] === 255; if (lake) seen = true; else if (seen) { jq = j; break; } } }
     if (jq > 0) for (let k = 0; k < 28; k++) lit(murg + range(-260, 260), tOf(jq) + 10 + rnd() * 90, WARM, range(1.2, 2.4), range(22, 34), rnd() * 10);
   }
   for (let i = 0; i < 60000 && pos.length < 3 * 26000; i++) {

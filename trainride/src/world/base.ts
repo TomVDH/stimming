@@ -16,10 +16,10 @@ export const outRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatTy
 export const NG = 16, NL = 6, LAMP_GAP = 50;
 export const { L: TILE, NT, b: TB } = ROUTE.meta;
 export const S0 = (name: string) => ROUTE.meta.stations.find(st => st[0] === name)![1];
-// Three stretches: Lake Zurich, the Linth plain, the Walensee.
+// Three stretches from ride.json: the big lake, the plain, the mountain lake.
 // Each weight is 0 to 1; the three always sum to 1.
 export const sstep = (a: number, b: number, t: number) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const SEG = [S0('Pfäffikon SZ'), S0('Altendorf') + 600, S0('Ziegelbrücke'), S0('Weesen') + 800];
+export const SEG = ROUTE.ride.stretches.map(([n, d]) => S0(n) + d);
 export const seg = (x: number) => {
   const s = ((x % TILE) + TILE) % TILE;
   const z = 1 - sstep(SEG[0], SEG[1], s) + sstep(TILE - 3000, TILE, s);

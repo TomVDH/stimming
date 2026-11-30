@@ -9,7 +9,7 @@ import { HIDE, PW, joinParts, placer, propMesh } from '../props/kit.ts';
 import type { Part } from '../props/kit.ts';
 
 /* Life outside: boats on the lakes, birds in the air, a plane far off. */
-// Boats: a few lake steamers with a wake, sails by day, and one car ferry that crosses at Horgen.
+// Boats: a few lake steamers with a wake, sails by day, and one car ferry (ride.json).
 // Each boat's texel holds its home point, its kind (0 steamer, 1 sail, 2 ferry) and a seed.
 const BOATMOVE = /* glsl */`
 // Where a boat is at time t: offset along the line, offset out from it, and its heading.
@@ -49,8 +49,9 @@ vec3 boatAt(vec4 a, float t) {
   };
   add(0, 14, 260, 900);
   add(1, 320, 90, 1300);
-  // The Horgen ferry: its home is the middle of the lake there.
-  { const x = S0('Horgen') + 250, sp = span(x); if (sp) list.push([x, -(sp[0] + sp[1]) / 2, 2, Math.max(0, (sp[1] - sp[0]) / 2 - 90) / 4000]); }
+  // The car ferry (ride.json): its home is the middle of the lake there.
+  const FY = ROUTE.ride.ferry;
+  if (FY) { const x = S0(FY.station) + FY.offset, sp = span(x); if (sp) list.push([x, -(sp[0] + sp[1]) / 2, 2, Math.max(0, (sp[1] - sp[0]) / 2 - 90) / 4000]); }
   const d = new Float32Array(list.flat()), bo = new Float32Array(PW * Math.ceil(list.length / PW) * 4);
   bo.set(d);
   const tBo = new THREE.DataTexture(bo, PW, bo.length / 4 / PW, THREE.RGBAFormat, THREE.FloatType);

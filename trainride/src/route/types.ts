@@ -35,3 +35,32 @@ export interface Aerial {
   w: number;
   h: number;
 }
+
+// ride.json: what the engine needs to know about this line, by hand.
+export interface RidePack {
+  // Display names for stations whose map name is long.
+  names: Record<string, string>;
+  // The terminus at route metre 0: the hall, the yard, the throat.
+  terminus: string;
+  // The far end; the train always stops there.
+  end: string;
+  // The start in route metres, at speed.
+  start: number;
+  // Town stations and rural halts; all others are villages.
+  major: string[];
+  halts: string[];
+  // The three stretches: big lake to plain, plain to mountain lake.
+  // Each entry is a station and metres past it.
+  stretches: [string, number][];
+  // The dense city field round the terminus, in route metres.
+  city: { from: number; to: number; lights: number; reach: number };
+  // Far-shore lights by sector: up to metre, share lit, tone, hillside share.
+  // The last sector has no end (null).
+  sectors: [number | null, number, 'white' | 'warm' | 'sodium', number][];
+  // The motorway's lit stretch in route metres.
+  motorway: [number, number];
+  // A car ferry across the lake, past a station; null for none.
+  ferry: { station: string; offset: number } | null;
+  // A few lights across the water, at a station or a fixed metre; null for none.
+  farLights: { station: string; at: number } | null;
+}

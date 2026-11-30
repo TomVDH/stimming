@@ -14,8 +14,8 @@ export const tPid = new THREE.CanvasTexture(pid);
 tPid.colorSpace = THREE.SRGBColorSpace;
 tPid.anisotropy = 4;
 W.tPid.value = tPid;
-// Station distances are route metres; the line ends at Murg, under Quinten.
-export const STN = ROUTE.meta.stations.map(([n, d]): [string, number] => [n.replace('Zürich Hauptbahnhof', 'Zürich HB'), d]);
+// Station distances are route metres; ride.json gives the short names.
+export const STN = ROUTE.meta.stations.map(([n, d]): [string, number] => [ROUTE.ride.names[n] ?? n, d]);
 state.pidKey = '';
 document.fonts?.ready.then(() => { state.pidKey = ''; });
 export function drawPid(s: number) {

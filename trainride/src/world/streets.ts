@@ -30,11 +30,11 @@ if (ROUTE.rd) {
     grid.get(key)!.push([x, t]);
     L.push(x, -t, yaw, kind + 0.05 + 0.9 * rr());
   };
-  // The motorway on the Linth plain: sodium lamps every 36 m, right of each carriageway. Elsewhere it is dark.
+  // The motorway's lit stretch (ride.json): sodium lamps every 36 m, right of each carriageway. Elsewhere it is dark.
   const mw = new Set<number>();
   for (const run of MOTORWAY) run.pts.forEach(([x, z], i) => {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) mw.add((Math.floor(x / 40) + a) * 4096 + Math.floor(-z / 40) + b);
-    if (i % 3 !== 1 || i + 1 >= run.pts.length || x < 34500 || x > 56500 || -z < 14) return;
+    if (i % 3 !== 1 || i + 1 >= run.pts.length || x < ROUTE.ride.motorway[0] || x > ROUTE.ride.motorway[1] || -z < 14) return;
     const [nx, nz] = run.pts[i + 1], l = Math.hypot(nx - x, nz - z) || 1, rx = -(nz - z) / l, rz = (nx - x) / l;
     // The arm points back at the carriageway.
     add(x + rx * 7, -(z + rz * 7), Math.atan2(rz, -rx), 1);

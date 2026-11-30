@@ -76,7 +76,7 @@ export interface LineInfo {
 // The ride starts at speed in the first tunnel out of Zurich HB (Tom, 2026-11-29).
 // The tunnel ends 200 m before Zurich Enge.
 // QA can start elsewhere with ?x=; there the train starts standing.
-const START = 2380;
+const START = ROUTE.ride.start;
 export let time = 0, camX = qs.has('x') ? +qs.get('x')! : START, speed = qs.has('x') ? 0 : 27, target = 27;
 // Each weather sets the rain in the air, the water on the pane and the pane fog.
 // air above 1 only thickens the streaks; the sky and haze cap at 1.
@@ -137,9 +137,11 @@ function jolt() {
   return y;
 }
 const proj = new THREE.Vector3();
-const MAJOR = new Set(['Zürich Enge', 'Thalwil', 'Horgen', 'Wädenswil', 'Richterswil', 'Pfäffikon SZ', 'Lachen SZ', 'Ziegelbrücke']);
+const MAJOR = new Set(ROUTE.ride.major);
 // Rural halts: the small stations on the upper lake, the Linth plain and the Walensee.
-const HALT = new Set(['Au ZH', 'Bäch SZ', 'Freienbach SBB', 'Altendorf', 'Siebnen-Wangen', 'Schübelbach-Buttikon', 'Reichenburg', 'Bilten', 'Weesen', 'Mühlehorn', 'Murg']);
+const HALT = new Set(ROUTE.ride.halts);
+// The terminus at route metre 0 and the far end.
+const HB = ROUTE.ride.terminus, END = ROUTE.ride.end;
 // dt eases the roll and the swing; 0 snaps them, for a jump or the first frame.
 function place(dt = 0) {
   // The carriage bumps on each joint and rolls a little on the curve.
@@ -193,7 +195,7 @@ function place(dt = 0) {
   yard.visible = camX - xHB > -1200 && camX - xHB < 3500;
   OUTU.uYard.value = xHB;
   // Four kinds: the HB hall, a town station, a village platform, a rural halt.
-  const hb = sn === 'Zürich HB', town = !hb && MAJOR.has(sn), halt = HALT.has(sn), half = halt ? HALF_HALT : PL / 2;
+  const hb = sn === HB, town = !hb && MAJOR.has(sn), halt = HALT.has(sn), half = halt ? HALF_HALT : PL / 2;
   // Outside the hall the platform stands beyond the second track: its edge is 1.65 m past that track's middle.
   const pz = hb ? 0 : -5.95;
   platform.position.z = pz;
@@ -350,7 +352,7 @@ export let stopX = qs.has('x') ? null : -1, dwell = qs.has('x') ? 0 : 8, arrive 
 const runSeed = Math.random() * 1000;
 const stopsHere = (lap: number, i: number) => {
   const n = STN[i][0];
-  if (n === 'Zürich HB' || n === 'Murg') return true;
+  if (n === HB || n === END) return true;
   return hashN(runSeed + lap * 37.7 + i * 9.13) < (MAJOR.has(n) ? 0.4 : HALT.has(n) ? 0.12 : 0.2);
 };
 // Express runs through every station.
@@ -572,7 +574,7 @@ export const S = {
     if (a >= 0) lake.push([a, TILE]);
     return { lake, tun: TUNS.map(([p, q]) => [p, q]), bridge: LINE.rail.filter(([p, q]) => q - p >= 40).map(([p, q]) => [p, q]) };
   },
-  stationKind: (n: string) => (n === 'Zürich HB' || MAJOR.has(n) ? 1 : HALT.has(n) ? 2 : 0),
+  stationKind: (n: string) => (n === HB || MAJOR.has(n) ? 1 : HALT.has(n) ? 2 : 0),
   stationNear(x: number): [string | null, number] { let b: string | null = null, bd = Infinity; for (const [n, sv] of STN) { const d0 = Math.abs(sv - x), d = Math.min(d0, TILE - d0); if (d < bd) { bd = d; b = n; } } return [b, bd]; },
   set onArrive(f: () => void) { arrive = f; },
   outside: [out, outCam] as [typeof out, typeof outCam],

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T02:06:41Z
-updated_at: 2026-11-30T02:30:48Z
+updated_at: 2026-11-30T02:36:43Z
 blocking:
     - stimming-qvct
 ---
@@ -20,8 +20,8 @@ Plan: port the 7,722-line inline script to strict TypeScript in trainride/src/ (
 - [x] Scaffold: tsconfig.json, src/main.ts, src/README.md; the page loads dist/main.js
 - [x] Move the script into modules (route, world, sky, ride, cabin, sound, view)
 - [x] Strict types; npm run check shows 0 errors
-- [ ] Route pack: stretches, station kinds, stops, start, lake colours, set pieces, file paths
-- [ ] Same frame against the reference captures
+- [x] Route pack: stretches, station kinds, stops, start, set pieces (trainride/ride.json); data loads relative to the page
+- [x] Same frame against the reference captures (port and route pack)
 - [ ] detail() replaces the slow-frame watch
 - [ ] Docs: docs/toys/trainride.md, modularize.md, ports.md
 - [ ] Tom rides it live
@@ -33,3 +33,10 @@ Plan: port the 7,722-line inline script to strict TypeScript in trainride/src/ (
 - Inline page against the 42-module bundle: 0 pixels differ in all 18 frames.
 - Typing changed no JavaScript: each file compiles to the same output as before typing, and the bundle is byte-identical to the proven one.
 - tsc on trainride/tsconfig.json: 0 errors; no any, no ts-ignore.
+
+## Route pack, 2026-11-29
+
+- trainride/ride.json holds every fact the engine used to name: short names, the terminus and the end, the start, station kinds, the stretches, the city lights, the light sectors, the motorway stretch, the ferry, the far-shore lights.
+- The engine code names no place.
+- Lake colours stay keyed to the stretch kinds (big lake, plain, mountain lake); a flat line needs its own kinds (Phase 4).
+- Proof: 0 pixels differ in 18 frames against the inline-page references.
