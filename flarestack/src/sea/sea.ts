@@ -38,27 +38,51 @@ vec3 disp(vec2 p, float f1, float f2) {
   vec3 d = texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uSizes.y).rgb * f1 + texture2D(uC2, p / uSizes.z).rgb * f2;
   return vec3(d.r * uChopK, d.b, d.g * uChopK);
 }`;
+// Hero rollers: a few long-crested waves in one direction carry the sea's weight.
+// The FFT stays as surface detail on top.
+const HERO = /* glsl */`
+uniform float uTime, uHero, uFft;
+// One roller: xy is its direction, z its length, w its relative height.
+vec3 roller(vec2 p, vec4 w, float r) {
+  float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
+  float ph = k * run - om * uTime;
+  // A group travels at half the wave speed, so big sets arrive and pass.
+  float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
+  // The height changes along the crest, so no crest is endless.
+  float along = 0.75 + 0.25 * sin(k * 0.21 * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
+  // A roller fades out where the mesh is too coarse for it.
+  float a = uHero * w.w * grp * along * smoothstep(14.0 * w.z, 7.0 * w.z, r);
+  float side = -1.6 * a * sin(ph);
+  return vec3(w.x * side, a * cos(ph), w.y * side);
+}
+vec3 wave(vec2 p, float f1, float f2, float r) {
+  return disp(p, f1, f2) * uFft
+    + roller(p, vec4(0.939, 0.343, 260.0, 1.0), r) + roller(p, vec4(0.892, 0.453, 190.0, 0.6), r)
+    + roller(p, vec4(0.982, 0.189, 140.0, 0.4), r) + roller(p, vec4(0.825, 0.565, 95.0, 0.25), r);
+}`;
 const VS = /* glsl */`
 varying vec3 vW;
 varying vec2 vP;
 ${DISP}
+${HERO}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   // A cascade fades out of the mesh where the rings are too wide for it.
   float r = length(position.xz);
-  vec3 s = disp(w.xz, smoothstep(900.0, 300.0, r), smoothstep(150.0, 50.0, r));
+  vec3 s = wave(w.xz, smoothstep(900.0, 300.0, r), smoothstep(150.0, 50.0, r), r);
   vP = w.xz;
   vW = vec3(w.x + s.x, s.y, w.z + s.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 const FS = /* glsl */`
 precision highp float;
-uniform float uTime, uFocal, uChop, uHs, uFoam, uFogNear, uFogFar;
+uniform float uFocal, uChop, uHs, uFoam, uFogNear, uFogFar;
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
 varying vec3 vW;
 varying vec2 vP;
 ${WATER}
 ${DISP}
+${HERO}
 // The mirrored sky: the horizon band, then the palette up to the zenith.
 vec3 skyAt(vec3 r) {
   return mix(uBand, mix(uMid, uZen, smoothstep(0.05, 0.6, r.y)), smoothstep(0.0, 0.07, r.y));
@@ -71,9 +95,9 @@ void main() {
   // Far detail fades out; roughness stands in for it, so the far sea never shimmers.
   float far1 = smoothstep(3500.0, 1500.0, dist), far2 = smoothstep(900.0, 300.0, dist);
   float e = 0.6 + dist * 0.0009;
-  vec3 c = disp(vP, far1, far2);
-  vec3 px = vec3(e, 0.0, 0.0) + disp(vP + vec2(e, 0.0), far1, far2) - c;
-  vec3 pz = vec3(0.0, 0.0, e) + disp(vP + vec2(0.0, e), far1, far2) - c;
+  vec3 c = wave(vP, far1, far2, dist);
+  vec3 px = vec3(e, 0.0, 0.0) + wave(vP + vec2(e, 0.0), far1, far2, dist) - c;
+  vec3 pz = vec3(0.0, 0.0, e) + wave(vP + vec2(0.0, e), far1, far2, dist) - c;
   vec3 n = normalize(cross(pz, px));
   n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(600.0, 4000.0, dist) * 0.45));
   // Ripples under the FFT's reach come from the shared chop.
@@ -119,7 +143,7 @@ void main() {
 const v3 = () => ({ value: new Vector3() });
 const tex = () => ({ value: null as Texture | null });
 export const seaU = {
-  uTime: { value: 0 }, uFocal: { value: 1000 },
+  uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uFft: { value: 1 },
   uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(),
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
@@ -151,7 +175,13 @@ export function runSea(renderer: WebGLRenderer) {
     const s = seaAt(weather);
     fft.cascades.forEach((c, i) => { fillH0(c.data, i, s.systems); c.h0.needsUpdate = true; });
     seaU.uChopK.value = s.chop;
-    seaU.uHs.value = s.hs;
+    // Heavy weather: the rollers grow and the FFT drops to detail.
+    const sm = Math.min(1, Math.max(0, (weather - 0.3) / 0.7)), ease = sm * sm * (3 - 2 * sm);
+    seaU.uHero.value = 4.5 * weather ** 1.4;
+    seaU.uFft.value = 1 - 0.5 * ease;
+    seaU.uHs.value = s.hs * seaU.uFft.value + seaU.uHero.value * 1.2;
+    // Foam is off in heavy weather until the shape is right.
+    seaU.uFoam.value = 1.3 * (1 - Math.min(1, Math.max(0, (weather - 0.4) / 0.3)));
     foamLife = s.foamLife;
     seaU.uChop.value = 0.03 + 0.08 * weather;
     stale = false;

@@ -118,9 +118,11 @@ The sea (`src/scene/sea.ts`):
 | `uC0`, `uC1`, `uC2` | sampler2D | The cascades: R and G shift, B height | 1320 m, 220 m, 44 m tiles |
 | `uChopK` | float | Sideways shift gain | 0.9 to 1.6 |
 | `uHs` | float | Significant wave height in metres | From the weather |
+| `uHero` | float | Height of the hero rollers in metres: four long-crested waves, 95 to 260 m long, in one direction, with wave groups | 0 to 4.5 |
+| `uFft` | float | Gain of the FFT ocean; it drops to surface detail in heavy weather | 1 to 0.5 |
 | `uKey`, `uKeyDir` | vec3 | The sun or moon in the mirror | `KEY_GAIN` 6 |
 | `uDeep` | vec3 | The water body colour | From the hour |
-| `uFoam`, `uFoamCol` | float, vec3 | Whitecap gain and colour; foam shows where the surface folds | 1.3 |
+| `uFoam`, `uFoamCol` | float, vec3 | Whitecap gain and colour; foam shows where the surface folds; off in heavy weather until the shape is right | 1.3 to 0 |
 
 ## Sound
 
