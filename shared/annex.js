@@ -80,8 +80,8 @@ export function mountAnnex(id, toy, home) {
     <header class="ax-title">
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
       <h1 id="toy-name">${esc(name)}</h1>
+      ${toy.nl ? `<p class="ax-nl" lang="nl"><b>${esc(toy.nl)}</b>${toy.ipa ? `<span>/${esc(toy.ipa)}/</span>` : ''}</p>` : ''}
       <div class="ax-meta">
-        ${toy.nl ? `<p class="ax-nl"><b>${esc(toy.nl)}</b>${toy.ipa ? ` /${esc(toy.ipa)}/` : ''}</p>` : ''}
         ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
         <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
         <div class="ax-pair" hidden></div>
@@ -251,7 +251,7 @@ export function mountAnnex(id, toy, home) {
   let wave = null;
   /** @type {HTMLImageElement | null} */
   let img = null;
-  let travel = 1, lastP = -1, ticking = false, waveTimer = 0, read = false;
+  let travel = 1, lastP = -1, ticking = false, waveTimer = 0, read = false, once = false;
   /** @type {number[]} */
   let seq = [];
   const bg = getComputedStyle(document.body).backgroundColor || '#0b0c10';
@@ -466,6 +466,7 @@ export function mountAnnex(id, toy, home) {
   /** Shows the annex. With `play`, the emblem sharpens first and the title lands. @param {boolean} play */
   const open = play => {
     read = true;
+    once = true;
     if (play) {
       // A new line each time the annex opens, never the same twice in a row.
       at = (at + 1 + Math.floor(Math.random() * (LINES.length - 1))) % LINES.length;
@@ -493,7 +494,7 @@ export function mountAnnex(id, toy, home) {
 
   const close = () => {
     read = false;
-    pairAudio?.pause();
+    once = false;
     seq.forEach(clearTimeout);
     seq = [];
     root.classList.remove('ax-read', 'ax-play');
@@ -505,7 +506,8 @@ export function mountAnnex(id, toy, home) {
     const p = Math.min(1, Math.max(0, scrollY / travel));
     if (RM.matches) { lastP = p; return; }
     if (p >= 1 && !read) open(lastP >= 0 && lastP < 1);
-    else if (p < 1 && read) close();
+    // The transition plays once for each page load; after that the page scrolls plainly both ways (Tom, 2026-11-30).
+    else if (p < 1 && read && !once) close();
     const moved = p !== lastP;
     lastP = p;
     if (!read && moved) draw(p);

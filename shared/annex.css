@@ -33,17 +33,16 @@
 .about .ax-title h1 { margin: 0; width: fit-content; font: 800 clamp(30px, 8vw, 84px)/1.05 var(--ax-slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
 /* annex.js sets the name's size so it fits on one line; .ax-fit holds it there. */
 .about .ax-title h1.ax-fit { white-space: nowrap; overflow-wrap: normal; }
-/* Under the name: two columns, each on its gutter. */
-/* Left: the Flemish name with its sound, then the motto. Right: the series, then the music. */
-.about .ax-meta { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); grid-template-areas: "nl series" "tag pair"; align-items: start; gap: clamp(10px, 1.4vw, 18px) clamp(28px, 6vw, 96px); margin-top: clamp(26px, 3.6vw, 48px); }
-.about :is(.ax-nl, .ax-tag) { margin: 0; font-family: "B612", var(--sans); letter-spacing: 0.01em; }
-/* The Flemish name is the second name: large, with its sound beside it, lighter. */
-.about .ax-nl { grid-area: nl; align-self: center; width: fit-content; font-size: clamp(22px, 2.6vw, 34px); font-weight: 400; line-height: 1.15; color: var(--muted); }
-.about .ax-nl b { margin-right: 0.35em; font-weight: 700; color: var(--fg); }
-/* The motto: two short lines, the English one first. */
-.about .ax-tag { grid-area: tag; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.5; }
+/* The Flemish name stands under the English one, in the same slab face, smaller and greyer. */
+.about .ax-nl { grid-column: 2; margin: clamp(10px, 1.4vw, 18px) 0 0; width: fit-content; font: 700 clamp(17px, 2.3vw, 28px)/1.15 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.about .ax-nl b { font-weight: 700; }
+.about .ax-nl span { margin-left: 0.7em; font: 400 0.8em/1 "B612", var(--sans); letter-spacing: 0.01em; text-transform: none; opacity: 0.8; }
+/* Under the names: the motto at the left gutter; the series and the music at the right one. */
+.about .ax-meta { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); grid-template-areas: "tag series" "tag pair"; align-items: start; gap: clamp(10px, 1.4vw, 18px) clamp(28px, 6vw, 96px); margin-top: clamp(28px, 4vw, 56px); }
+/* The motto: the English line large, the Flemish line under it. */
+.about .ax-tag { grid-area: tag; margin: 0; font-family: "B612", var(--sans); letter-spacing: 0.01em; font-size: clamp(20px, 2.4vw, 30px); line-height: 1.25; }
 .about .ax-tag span { display: block; width: fit-content; }
-.about .ax-tag span + span { color: var(--muted); }
+.about .ax-tag span + span { margin-top: 0.35em; font-size: 0.68em; color: var(--muted); }
 /* The series: its name in slab caps, then its icon, at the right gutter. */
 .about .ax-series { grid-area: series; justify-self: end; align-self: center; display: flex; align-items: center; gap: 12px; margin: 0; width: fit-content; font: 800 13px/1.2 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; }
 .about .ax-series[hidden] { display: none; }
@@ -69,7 +68,7 @@
 .about .ax-pair-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .about .ax-pair-cover::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--pp, 0) * 100%); background: var(--ax-ink); }
 @media (max-width: 720px) {
-  .about .ax-meta { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nl" "tag" "series" "pair"; }
+  .about .ax-meta { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tag" "series" "pair"; }
   .about :is(.ax-series, .ax-pair) { justify-self: start; text-align: left; }
   .about .ax-ser-icon { order: 0; }
   .about .ax-pair { flex-direction: row-reverse; }
