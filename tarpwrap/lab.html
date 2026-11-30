@@ -46,8 +46,9 @@ button[aria-pressed="true"] { background: oklch(0.85 0.01 80); color: oklch(0.15
 // Tarp wrap bench: one procedural model at a time, on a turntable.
 import { WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, DirectionalLight, HemisphereLight, Mesh, CircleGeometry, BoxGeometry, MeshStandardMaterial, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeTower, makeGiant, CRANES, TOWERS, GIANTS } from './models.js';
+import { makeTower, CRANES, TOWERS } from './models.js';
 import { makeMidrise, MIDRISES } from './midrises.js';
+import { makeGiant, GIANTS } from './giants.js';
 import { makeRig, RIGS } from './rigs.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

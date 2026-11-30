@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T07:02:32Z
+updated_at: 2026-11-30T07:13:02Z
 parent: stimming-w7to
 ---
 
@@ -14,8 +14,8 @@ Procedural geometry for Tarp wrap's far city. Bean stimming-w7to holds the histo
 Aim: six kinds of fifteen models, each under construction, repair or demolition. Then a new far skyline in tarpwrap/city.js made from them.
 
 - [x] Mid-rises to 15 (balcony repair, timber frame, slip-form cores, podium only, gutted shell, top-down demolition, mast-climber re-clad, modular stack, brick with scaffold, roof extension)
-- [ ] Tom's verdict on the mid-rises
-- [ ] Giants to 15
+- [x] Tom's verdict on the mid-rises (Tom, 2026-11-30: "go with giants and the other categories"; no model named as weak)
+- [x] Giants to 15
 - [ ] Tom's verdict on the giants
 - [ ] Low-rises to 15
 - [ ] Tom's verdict on the low-rises

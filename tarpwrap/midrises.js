@@ -1,7 +1,8 @@
 // Tarp wrap: mid-rise blocks for the far city, at full detail.
 // The bench (lab.html) lists them under Mid-rises. Units are metres.
-import { Group, Mesh, BoxGeometry, CylinderGeometry, MeshStandardMaterial, MeshBasicMaterial, Color } from 'three';
-import { struts, boxes, rng, curtainWall, siteCranes, turnAll, makeTower } from './models.js';
+import { Mesh, CylinderGeometry } from 'three';
+import { curtainWall, siteCranes, turnAll, makeTower } from './models.js';
+import { makeKit } from './parts.js';
 
 /** Mid-rise variants. `tower` entries build with makeTower. */
 export const MIDRISES = {
@@ -30,79 +31,10 @@ export const MIDRISES = {
  */
 export function makeMidrise(keep, { kind = 'scaffold', tower = null, paint = 0xc9c6bb, seed = 311, cranes: craneN = null } = {}) {
   if (tower) return makeTower(keep, { ...tower, paint, ...(craneN == null ? {} : { cranes: craneN }) });
-  const r = rng(seed), group = new Group();
-  const std = (color, roughness, metalness = 0) => keep(new MeshStandardMaterial({ color, roughness, metalness }));
-  const glow = (cr, cg, cb, k) => keep(new MeshBasicMaterial({ color: new Color(cr, cg, cb).multiplyScalar(k) }));
-  const sheeting = k => keep(new MeshStandardMaterial({ color: 0xa9a59a, roughness: 0.9, emissive: new Color(1, 0.62, 0.3), emissiveIntensity: k }));
-  const concrete = std(0x77756e, 0.95), steel = std(paint, 0.55, 0.35), dark = std(0x23262a, 0.7, 0.4);
-  const brickMat = std(0x6b4636, 0.95), blockMat = std(0x8f8d86, 0.95), woodMat = std(0xb08a55, 0.8), cladMat = std(0xb4b8bc, 0.5, 0.3);
-  const insMat = std(0xa88f3a, 0.95), rust = std(0x4a2c1e, 0.9), glassMat = std(0x10161d, 0.15, 0.7);
-  const sheetMat = sheeting(0.07);
-  const warm = glow(1, 0.66, 0.34, 3.2), cold = glow(0.8, 0.9, 1, 4), red = glow(1, 0.07, 0.03, 5);
-  const one = (mat, w, h, d, x, y, z) => { const m = new Mesh(keep(new BoxGeometry(w, h, d)), mat); m.position.set(x, y, z); group.add(m); return m; };
-  const con = boxes(keep), drk = boxes(keep), stl = boxes(keep), sheet = boxes(keep), lampW = boxes(keep), lampC = boxes(keep), lampR = boxes(keep);
-  const brick = boxes(keep), blk = boxes(keep), wood = boxes(keep), clad = boxes(keep), ins = boxes(keep), pane = boxes(keep);
-  const tube = struts(keep), dtube = struts(keep), bars = struts(keep), woodT = struts(keep);
+  const K = makeKit(keep, paint, seed);
+  const { r, group, one, sheeting, concrete, steel, brickMat, con, drk, stl, sheet, lampW, lampC, lampR, brick, blk, wood, clad, ins, pane, tube, dtube, bars, woodT, scaf, ring, mast, pierced, starters } = K;
   // plan is the block's footprint; the cranes stand round it.
   let note = '', H = 0, plan = [30, 19], def = 0, copt = { jib: 44, clear: 16 };
-
-  // Scaffold along one face, from a to b; n points away from the wall.
-  const scaf = (ax, az, bx, bz, nx, nz, y1, { y0 = 0, o = 1.3, lift = 2, bay = 2.4, cover = 0.8, from = y0 + lift, lamps = 0.3 } = {}) => {
-    const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / bay)), lifts = Math.ceil((y1 - y0) / lift), top = y0 + lifts * lift;
-    for (let i = 0; i <= n; i++) {
-      const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
-      tube.add([x, y0, z], [x, top + 1, z], 0.035);
-      tube.add([x - nx * (o - 0.2), y0, z - nz * (o - 0.2)], [x - nx * (o - 0.2), top, z - nz * (o - 0.2)], 0.035);
-    }
-    // The sheeting is one cloth with torn-out patches, or a few loose patches.
-    const full = cover >= 0.5, cell = Array.from({ length: lifts + 1 }, () => new Array(n).fill(full));
-    for (let k = 0, left = Math.round((full ? 1 - cover : cover) * n * lifts); left > 0 && k < 40; k++) {
-      const w = 1 + Math.floor(r() * 4), h = 2 + Math.floor(r() * 4), i0 = Math.floor(r() * n), l0 = 1 + Math.floor(r() * lifts);
-      for (let l = l0; l < l0 + h && l <= lifts; l++) for (let i = i0; i < i0 + w && i < n; i++) if (cell[l][i] === full) { cell[l][i] = !full; left--; }
-    }
-    for (let l = 1; l <= lifts; l++) {
-      const y = y0 + l * lift;
-      tube.add([ax, y, az], [bx, y, bz], 0.03);
-      tube.add([ax, y + 1, az], [bx, y + 1, bz], 0.022);
-      drk.add((ax + bx) / 2 - nx * o / 2, y + 0.04, (az + bz) / 2 - nz * o / 2, nx ? o - 0.3 : len, 0.05, nz ? o - 0.3 : len);
-      // Each sheet meets the next, so the cloth shows no seams.
-      for (let i = 0; i < n; i++) {
-        if (!cell[l][i] || y - lift < from) continue;
-        const t = (i + 0.5) / n;
-        sheet.add(ax + (bx - ax) * t + nx * 0.06, y - lift / 2, az + (bz - az) * t + nz * 0.06, nx ? 0.05 : len / n, lift, nz ? 0.05 : len / n);
-      }
-      if (r() < lamps) { const t = r(); lampW.add(ax + (bx - ax) * t - nx * 0.7, y + 1.5, az + (bz - az) * t - nz * 0.7, 0.4, 0.3, 0.4); }
-    }
-    // A zigzag brace climbs every sixth bay.
-    for (let i = 0; i + 1 <= n; i += 6) for (let l = 0; l < lifts; l++) {
-      const t0 = (i + (l % 2)) / n, t1 = (i + 1 - (l % 2)) / n;
-      tube.add([ax + (bx - ax) * t0, y0 + l * lift, az + (bz - az) * t0], [ax + (bx - ax) * t1, y0 + (l + 1) * lift, az + (bz - az) * t1], 0.022);
-    }
-  };
-  // Scaffold on all four faces of a W by D block.
-  const ring = (W, D, y1, opt = {}) => {
-    const o = opt.o ?? 1.3, hw = W / 2 + o, hd = D / 2 + o;
-    scaf(-hw, hd, hw, hd, 0, 1, y1, opt); scaf(hw, -hd, -hw, -hd, 0, -1, y1, opt); scaf(hw, hd, hw, -hd, 1, 0, y1, opt); scaf(-hw, -hd, -hw, hd, -1, 0, y1, opt);
-  };
-  // A lattice mast: four chords, and a zigzag on two faces.
-  const mast = (x, z, top, hw = 0.38) => {
-    for (const [ax, az] of [[-hw, -hw], [hw, -hw], [hw, hw], [-hw, hw]]) tube.add([x + ax, 0.2, z + az], [x + ax, top, z + az], 0.04);
-    for (let y = 0.2, i = 0; y < top - 1.5; y += 1.5, i++) {
-      const s = i % 2 ? hw : -hw;
-      tube.add([x - hw, y, z + s], [x + hw, y + 1.5, z + s], 0.022);
-      tube.add([x + s, y, z - hw], [x + s, y + 1.5, z + hw], 0.022);
-    }
-  };
-  // A wall with real window holes: piers, and a band at each floor.
-  // top(i) gives the wall's height at bay i.
-  const pierced = (coll, ax, az, bx, bz, nb, F, top, { pier = 1.1, sill = 1, head = 0.5, t = 0.4 } = {}) => {
-    const onX = az === bz, bw = Math.hypot(bx - ax, bz - az) / nb;
-    const put = (u, y0, y1, w) => { if (y1 > y0) coll.add(ax + (bx - ax) * u, (y0 + y1) / 2, az + (bz - az) * u, onX ? w : t, y1 - y0, onX ? t : w); };
-    for (let i = 0; i <= nb; i++) put(i / nb, 0, Math.max(top(Math.max(0, i - 1)), top(Math.min(nb - 1, i))), pier);
-    for (let i = 0; i < nb; i++) for (let f = 0; f * F - head < top(i); f++) put((i + 0.5) / nb, Math.max(0, f * F - head), Math.min(top(i), f * F + sill), bw - pier);
-  };
-  // Bent starter bars stand on a point.
-  const starters = (x, y, z, h, q = 0.25) => { for (const [ax, az] of [[-q, -q], [q, -q], [q, q], [-q, q]]) bars.add([x + ax, y, z + az], [x + ax, y + h, z + az], 0.022); };
 
   if (kind === 'scaffold') {
     // A lived-in block, wrapped in scaffold and sheeting for repair.
@@ -574,11 +506,9 @@ export function makeMidrise(keep, { kind = 'scaffold', tower = null, paint = 0xc
     note = `${N} old floors and 2 new · ${Math.round(H)} m · a temporary roof`;
   }
 
-  const sets = [[con, concrete], [drk, dark], [stl, steel], [sheet, sheetMat], [brick, brickMat], [blk, blockMat], [wood, woodMat], [clad, cladMat], [ins, insMat], [pane, glassMat], [lampW, warm], [lampC, cold], [lampR, red], [tube, steel], [dtube, dark], [bars, rust], [woodT, woodMat]];
-  // An empty set draws nothing: leave it out.
-  for (const [c, mat] of sets) if (c.count) group.add(c.mesh(mat));
+  const own = K.finish();
   const cranes = siteCranes(keep, group, craneN ?? def, plan[0], plan[1], H, { paint, ...copt });
-  const parts = sets.reduce((n, [c]) => n + c.count, 0) + cranes.reduce((n, c) => n + c.parts, 0);
+  const parts = own + cranes.reduce((n, c) => n + c.parts, 0);
   const paints = { set: c => { steel.color.set(c); cranes.forEach(k => k.steel.color.set(c)); } };
   return { group, top: turnAll(cranes), steel: { color: paints }, parts, h: H + (cranes.length ? 34 + cranes.length * 12 : 22), note: `${note} · ${cranes.length} crane${cranes.length === 1 ? '' : 's'}` };
 }
