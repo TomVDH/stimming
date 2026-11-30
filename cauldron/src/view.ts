@@ -21,7 +21,8 @@ const SWAY_YAW = 0.07, SWAY_PITCH = 0.04;
 
 export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: forceGL(location.search, navigator.userAgent) });
-  await renderer.init();
+  // With no usable context, init() can hang, not throw: it gets eight seconds.
+  await Promise.race([renderer.init(), new Promise((_, no) => setTimeout(() => no(new Error('The renderer did not start.')), 8000))]);
   const scene = new Scene();
   scene.background = ok(0.07, 0.01, 40);
   const camera = new PerspectiveCamera(20, 1, 0.1, 60);

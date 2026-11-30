@@ -18,7 +18,7 @@ const LDIR = vec3(-0.1196, 0.6781, -0.718);
 const BMIN = vec3(...FG.min), BMAX = BMIN.add(vec3(FG.nx, FG.ny, FG.nz).mul(FG.cell));
 const GROUND = FG.min[1];
 
-export type Fire = { mesh: Mesh; solver: ReturnType<typeof createFireSolver>; step(dt: number): void; setHeat(h: number): void; light(): Color };
+export type Fire = { mesh: Mesh; solver: ReturnType<typeof createFireSolver>; compile(): Promise<void>; step(dt: number): void; setHeat(h: number): void; light(): Color };
 
 export function createFire(renderer: WebGPURenderer): Fire {
   const solver = createFireSolver(renderer);
@@ -88,6 +88,7 @@ export function createFire(renderer: WebGPURenderer): Fire {
     mesh,
     // QA: the solver, for timing and readback.
     solver,
+    compile: () => solver.compile(),
     // Fire runs at 1.2 speed; steps are up to 1/50 s, two at most a frame.
     step(dt) {
       time += dt;

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T01:58:11Z
-updated_at: 2026-11-30T02:41:59Z
+updated_at: 2026-11-30T02:51:50Z
 ---
 
 Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (Tom approved 2026-11-29): it no longer loads on Windows, and Tom wants it scalable, modular and on every platform.
@@ -19,3 +19,6 @@ Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (
 - [x] Task 6: Windows check, base (Tom: Chromium loads; Zen froze on WebGPU, loads on WebGL2, now its default)
 - [x] Task 7: the fire (Tom: good, 2026-11-29)
 - [ ] Task 8: Windows check, fire (Tom); docs (done 2026-11-29)
+
+## Plan 1 review (2026-11-29)
+Fresh review: two Important fixed (the solver compiles before the first frame; a failed start shows a message). Deferred minors: fire fog off, one lamp direction, resize flash and DPR watch, If for the smoke taps, one step constant, probe() disposal, dispose on pagehide, a warning on the frame-clock cast.

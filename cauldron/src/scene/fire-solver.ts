@@ -70,6 +70,7 @@ const target = () => {
 };
 
 export type FireSolver = {
+  compile(): Promise<void>;
   dye(): import('three/webgpu').Texture;
   step(dt: number, time: number, fire: number): void;
   stats(): Promise<{ D: number; T: number; bad: number }>;
@@ -190,11 +191,15 @@ export function createFireSolver(renderer: WebGPURenderer): FireSolver {
   }));
 
   const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); quad.render(renderer); };
-  // The pot never moves, so its solid mask draws once.
-  pass(solidM, solid);
-  renderer.setRenderTarget(null);
 
   return {
+    // Every pass compiles off the main thread before the first frame; then the solid mask draws once.
+    async compile() {
+      const all = [[solidM, solid], [curlM, curl], [velM, vel[1]], [divM, div], [jacM, prs[1]], [projM, vel[0]], [dyeM, dye[1]]];
+      for (const [m, rt] of all) { quad.material = m; renderer.setRenderTarget(rt); await renderer.compileAsync(quad, quad.camera); }
+      pass(solidM, solid);
+      renderer.setRenderTarget(null);
+    },
     dye: () => dye[di].texture,
     // One fixed step at heat `fire`, 0 to 1: Fire's tune() at Temperature 0.5, Chaos 0.7.
     step(dt, time, fire) {
