@@ -705,7 +705,7 @@ canvas.addEventListener('keydown', e => {
 // Reset sits in Settings; the toy binds its R key.
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   if (e.key === 'r' || e.key === 'R') { e.preventDefault(); resetLight(); }
 });
 function doFlash() {

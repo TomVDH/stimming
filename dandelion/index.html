@@ -1088,7 +1088,7 @@ function blowUp() { if (kb?.key === 'blow') kb.held = false; }
 // Arrow keys blow that way and aim the Blow chip.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || !ARROWS[e.key]) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   e.preventDefault();
   if (e.repeat || !ready) return;
   kdir = ARROWS[e.key];

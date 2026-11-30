@@ -148,7 +148,7 @@ const ui = initPage({ id: 'fidget', bar: {
 document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if ((k !== 's' && k !== 'r') || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   e.preventDefault();
   if (k === 's') act.shuffle(); else act.reset();
 });

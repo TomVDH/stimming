@@ -1296,7 +1296,7 @@ panel.addEventListener('pointerleave', e => {
 });
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || !ready) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   if (ARROWS[e.key]) {
     e.preventDefault();
     keys.add(e.key);

@@ -1280,7 +1280,7 @@ async function start() {
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || (e.repeat && e.key !== 'Backspace')) return;
     // Keys inside a shell sheet belong to the sheet.
-    if (e.target.closest?.('input:not([type=range]), textarea, [contenteditable], .s2-sheet')) return;
+    if (e.target.closest?.('input:not([type=range]), textarea, [contenteditable]')) return;
     let next = null;
     if (/^[a-z0-9]$/i.test(e.key)) next = (word + e.key.toUpperCase()).slice(0, WORD_MAX);
     else if (e.key === 'Backspace' && word) next = word.slice(0, -1);
