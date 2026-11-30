@@ -3,8 +3,9 @@
 title: 'Train Ride: route-neutral bake tools'
 status: todo
 type: task
+priority: normal
 created_at: 2026-11-30T02:23:38Z
-updated_at: 2026-11-30T02:23:38Z
+updated_at: 2026-11-30T03:29:29Z
 parent: stimming-qvct
 ---
 
@@ -36,3 +37,9 @@ The raw downloads (`dem/`) are not in the repo. A byte-equal Zürich re-bake nee
 - [ ] Geometry tools read the config
 - [ ] Source tools split by country; Swiss ones unchanged in output
 - [ ] Config identity check for Zürich
+
+## Done instead, 2026-11-29
+
+The Swiss tools stay as the record of Train Ride's bake: their raw downloads are gone, so a Zürich re-bake would need a full re-download.
+New config-driven tools in trainride/bake/ (README there) bake the Schiphol to Mechelen line from benelux/bake/config.json: rail, track, grid, heights, osm, fields, woods, sat, route, near, tunnels, shore, roads, carpaths, buildings, line.
+Engine fields they write: route.json aer (aerial columns) and bs (building step); ride.json sound and stops.

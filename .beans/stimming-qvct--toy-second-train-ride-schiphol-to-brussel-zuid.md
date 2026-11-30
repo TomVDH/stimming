@@ -3,8 +3,9 @@
 title: 'Toy: second train ride, Schiphol to Brussel Zuid'
 status: todo
 type: feature
+priority: normal
 created_at: 2026-11-30T02:19:08Z
-updated_at: 2026-11-30T02:19:08Z
+updated_at: 2026-11-30T03:54:12Z
 ---
 
 Tom, 2026-11-29: a second train ride, Schiphol to Brussel Zuid, on the high-speed line (Schiphol, Rotterdam, HSL-Zuid, HSL 4, Antwerpen-Centraal, Mechelen, Brussel Zuid; about 210 km). Its own toy in the Lab, on the Train Ride engine (stimming-izlx). The whole line, coarser maps, under 10 MB.
@@ -37,11 +38,29 @@ Credits this set needs: OpenStreetMap contributors; AHN; Beeldmateriaal Nederlan
 
 ## Checklist
 
-- [ ] Phase 2 first: route-neutral bake tools in trainride/tools (proved by a Zürich re-bake)
-- [ ] Tom's yes on the source list before any download
-- [ ] Fetch the corridor: OSM, heights, aerial, fields, woods; licence checked at download
-- [ ] Bake the whole line at coarser map detail; size per file reported before the first commit
-- [ ] Route pack: stations, stops, start, stretches (polder, rivers, Kempen, city)
+- [x] Route-neutral bake tools: trainride/bake/ (stimming-29lw)
+- [x] Tom's yes on the source list before any download (2026-11-29: open data, both sides)
+- [x] Fetch the corridor: OSM, heights, aerial, fields, woods; licence checked at download (about 1.5 GB raw, out of git)
+- [x] Bake the line to Mechelen (first stage); 8.9 MB shipped
+- [x] Route pack: benelux/ride.json (stops at Rotterdam and Antwerp; the plain stretch throughout)
 - [ ] Page and src/main.ts on the engine; toys.json Lab entry; CREDITS.md rows
-- [ ] docs/toys/benelux.md
+- [x] docs/toys/benelux.md
 - [ ] Tom rides it live
+
+## Window sides (Tom, 2026-11-29)
+
+Tom: "We'll do both sides of train for this one -- but we'll start with one."
+The Swiss engine bakes one side only (rows from -400 m to the window side's reach). Both sides need a second map set or a two-sided map; the first side ships first.
+
+## First stage (Tom, 2026-11-29)
+
+Tom: "We're going from Schiphol to Mechelen for the first stage." The trace: 171.0 km, 60% on HSL-Zuid and HSL 4.
+The engine shows the window left of travel; southbound that looks east. The first bake takes the left window; the west window needs the ride run north or engine work (open).
+
+## Next (Tom, 2026-11-29)
+
+- True building heights: done (surface model less ground, 332k buildings).
+- E19 detail: carriageways at lane width (done); noise walls (97 fetched), gantries and stations to draw.
+- Stations and landmarks: Antwerpen-Centraal and station footprints; Wikidata heights.
+- Look: far water reads green (lake colour keyed to Zürich stretch kinds).
+- Name and Lab entry: Tom picks the name; working name Train Ride South.
