@@ -173,8 +173,8 @@ The cauldron is rebuilt on three.js 0.186.1 (Tom, 2026-11-29): the one-shader ra
 | Pages | `cauldron/next.html` (`noindex`, the build alone); `cauldron/fresh.html` (`noindex`, today's full page with the new build: the swap stages here) |
 | Source | TypeScript in `cauldron/src/`, built to `cauldron/dist/main.js` |
 | Backend | WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`); `?gl` and `?gpu` force one |
-| Has | Pot, room, fire; soup (flow, colour field, films, ripples, wet gloss, see-through depth, drain and fill, tide line); the tray, Throw out, Heat; things thrown in, floating, cooking, breaking, melting; all 53 kind models; every kind's behaviour; the paddle; today's sound, muted by default |
-| Not yet | Steam, bubbles and bursts, spatter, wall foam, marbled relief, skin rafts, light patterns, boiling down, reflections of things, liquids (pour), steam puffs, the frost look, the black hole's lensing, dragging a thing, Dev rows |
+| Has | Pot, room, fire; soup (flow, colour field, films, ripples, wet gloss, see-through depth, drain and fill, tide line); the tray, Throw out, Heat; things thrown in, floating, cooking, breaking, melting, dragged by hand; liquids poured; the opening carrot and onion; all 53 kind models; every kind's behaviour; the paddle; today's sound, muted by default |
+| Not yet | Steam, bubbles and bursts, spatter, wall foam, marbled relief, skin rafts, light patterns, boiling down, reflections of things, steam puffs, the frost look, the black hole's lensing, the reduced-motion sleep, Dev rows |
 | Review | `next.html?things` lays out every model raw; `?things=cooked` cooked |
 | Reference stills | `docs/qa/cauldron-three/`: every kind and piece, raw and cooked, and the opening pot |
 

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T01:58:11Z
-updated_at: 2026-11-30T03:39:43Z
+updated_at: 2026-11-30T03:48:43Z
 ---
 
 Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (Tom approved 2026-11-29): it no longer loads on Windows, and Tom wants it scalable, modular and on every platform.
@@ -37,5 +37,5 @@ Fresh review: two Important fixed (the solver compiles before the first frame; a
 - [x] All 53 kind models (six parallel batches), reviewed in next.html?things
 - [x] Every kind's behaviour (acts.ts, tested), taps, flashes, droplets
 - [x] fresh.html staged: today's full page running the new build
-- [ ] Fresh review of the wiring; fixes
+- [x] Fresh review of the wiring; fixes (2 Critical and 8 Important fixed)
 - [ ] Tom: verdict on the looks; Windows timing; the swap (fresh.html to index.html, index.html to legacy.html)
