@@ -79,6 +79,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | `clock` | Riveted brass plates in the shape of a loaf, a steel wind-up key in one end; dark brass inside | One pull; it sheds brass filings; its key turns a quarter at each tick while anything moves | `unwind`: it slides out whole and ticks three times; the spring lets go, the slices fly open, and 22 gears and springs fly out and bounce to rest on the deck and the board; a yellow cuckoo comes up on a stick, calls twice with a glint, and goes back down. Tom, 2026-11-30: "Yes, Clockwork". Built; Tom judges it. |
 | `moss` | A loaf left in the woods: deep green moss in short tufts, dark soil inside, three mushrooms on top | One pull; the blades shake green spores out of it, small and many | `sprout`: it slides out in a cloud of spores and falls open; then the slices lie still and a mushroom comes up on every slice, one after the other, in four colours. Tom, 2026-11-30: "Yes, Moss loaf". Built; Tom judges it. |
 | `sponge` | A kitchen sponge in the shape of a loaf: bright yellow, huge open pores, a rough green scouring pad along the top | Two pulls: the first only squashes it to under half its height, and it springs back with a wobble; the second cuts it and sheds yellow crumbs of foam | `wring`: it slides out whole and quivers; it is wrung flat and water sprays out; it springs back past its own height and the slices fly apart. Tom, 2026-11-30: "Sponge first". Built; Tom judges it. |
+| `magnet` | A bar magnet in the shape of a loaf: dark iron, one end red with an N, one end blue with an S | One pull; it sheds iron filings | `snap`: it slides out whole, and the gears and springs fly in from all round and stick to it; the slices try to part twice and snap shut each time; the middle slice lifts and turns end for end; like poles meet, the loaf throws itself apart, and the metal falls off. Tom, 2026-11-30: "Yes, Magnet loaf". Built; Tom judges it. |
 
 ### The party finish
 
@@ -168,11 +169,7 @@ Each is one row in `arrivals.js`: a name, a time and a function that poses the l
 
 ### Fifteen breads
 
-Tom, 2026-11-30: "I wanna come up with more strange bread types -- a total of 15". Fourteen are built: tin, stone rye, baguette, lava, quiet, party, ice, jelly, balloon, ghost, gold, clockwork, moss, sponge. One is proposed, each with its own cut; Tom strikes or swaps them.
-
-| # | Bread | Look | Its own cut |
-|---|---|---|---|
-| 11 | Magnet loaf | Dark iron crust, red and blue ends | Bolts and crumbs fly to it; the slices snap back together until one flips over |
+Tom, 2026-11-30: "I wanna come up with more strange bread types -- a total of 15". All fifteen are built: tin, stone rye, baguette, lava, quiet, party, ice, jelly, balloon, ghost, gold, clockwork, moss, sponge, magnet. The breads table above holds each one's look and its own cut. Tom judges each.
 
 ### All cuts, in one list
 
@@ -181,7 +178,7 @@ State on 2026-11-30. "Cut" here means every piece of cut film the toy has. Tom a
 | Group | Count | Members |
 |---|---|---|
 | Lever shots (every loaf, while the lever moves) | 3 | macro, push, side |
-| Regular cuts (the finish a bread ends with) | 16 | Wring `wring` (sponge), Sprout `sprout` (moss), Unwind `unwind` (clockwork), Mint `mint` (gold), Haunt `haunt` (ghost), Pop `pop` (balloon), Wobble `wobble` (jelly), Crack `crack` (ice), Classic `plain` (tin), Toaster `toast` (tin), Stack `stack` (tin), Slabs `slabs` (rye), Katana `katana` (baguette), Eruption `erupt` (lava), Stare `stare` (quiet loaf), Wave `party` (party loaf) |
+| Regular cuts (the finish a bread ends with) | 17 | Snap `snap` (magnet), Wring `wring` (sponge), Sprout `sprout` (moss), Unwind `unwind` (clockwork), Mint `mint` (gold), Haunt `haunt` (ghost), Pop `pop` (balloon), Wobble `wobble` (jelly), Crack `crack` (ice), Classic `plain` (tin), Toaster `toast` (tin), Stack `stack` (tin), Slabs `slabs` (rye), Katana `katana` (baguette), Eruption `erupt` (lava), Stare `stare` (quiet loaf), Wave `party` (party loaf) |
 | Specials (own arrival and own finish) | 10 | Anime, Orbit, Western, Saucer, 8-bit, Claw, Risen, Magic, Ring, Pigeons |
 | Special finishes | 10 | `slash` (anime), `drift` (orbit), `draw` (western), `abduct` (saucer), `coins` (8-bit), `grab` (claw), `climb` (risen), `sawn` (magic), `pin` (ring), `peck` (pigeons) |
 | To-bag shots | 5 | `slide`, `slideTop`, `slideBack`, `slideMouth`, `slideRail` |
@@ -456,7 +453,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Bottom left (actions) | Next (Space): does the next step of the loop. Tray (T): opens or shuts the crumb drawer. |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
-| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, sixteen cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Motion blur (stored). Camera cuts (stored), Quality, Reset |
+| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, seventeen cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Motion blur (stored). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Camera: turn, height, distance, lens |
 
 | Gesture | Does |

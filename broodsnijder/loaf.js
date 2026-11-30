@@ -172,6 +172,16 @@ const LOOKS = {
     rim: [[0.88, 0.175, 98], [0.84, 0.175, 96], [0.78, 0.17, 92]], skin: [0.84, 0.175, 96],
     holes: 900, holeK: 2.4, seeds: 0, dome: [0.9, 0.0], bump: 3, form: 'tin', plain: true, pores: true, seam: 0xfff6a0,
   },
+  // Magnet loaf: a bar magnet in the shape of a loaf. Dark iron, one end red, one end blue.
+  magnet: {
+    stops: [[0, [0.42, 0.01, 250]], [0.2, [0.4, 0.012, 250]], [0.3, [0.34, 0.012, 250]], [0.4, [0.38, 0.012, 250]], [0.5, [0.46, 0.01, 250]]],
+    split: [[0.2, 0.01, 250], [0.4, 0.012, 250], [0.5, 0.01, 250]],
+    patch: [[0.26, 0.012, 250], [0.52, 0.01, 250]], pore: [0.44, 0.01, 250], blister: [0.56, 0.008, 250],
+    flour: 0, flourA: 0, flourSpread: 0.2,
+    crumb: [0.46, 0.01, 250], core: [0.52, 0.008, 250], edge: [0.36, 0.012, 250], hole: [0.24, 0.01, 250], holeRim: [0.42, 0.01, 250],
+    rim: [[0.44, 0.01, 250], [0.38, 0.012, 250], [0.3, 0.012, 250]], skin: [0.36, 0.012, 250],
+    holes: 40, holeK: 0.4, seeds: 0, dome: [0.88, 0.02], bump: 1, form: 'tin', plain: true, poles: true, metal: [1, 0.42], seam: 0xd0d8ff,
+  },
   // Jelly loaf: a clear red jelly from a mould, smooth and wet, with fruit set inside.
   jelly: {
     stops: [[0, [0.56, 0.21, 22]], [0.2, [0.54, 0.22, 20]], [0.3, [0.5, 0.21, 18]], [0.4, [0.52, 0.22, 20]], [0.5, [0.6, 0.2, 24]]],
@@ -480,6 +490,17 @@ function crustMaps(L) {
       btx.fillStyle = r() < 0.5 ? 'rgba(240, 240, 240, 0.6)' : 'rgba(30, 30, 30, 0.5)'; btx.fillRect(x, y, 2, 2);
     }
   }
+  if (L.poles) {
+    // The two poles: a red end and a blue end, each with its letter on the ridge and on both flanks.
+    for (const [x0, fill, letter] of [[0, css([0.52, 0.2, 27]), 'N'], [0.76, css([0.48, 0.17, 255]), 'S']]) {
+      ctx.fillStyle = fill; ctx.fillRect(x0 * w, 0, w * 0.24, h);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 ${Math.round(h * 0.11)}px Georgia, serif`;
+      for (const [fy, turn] of [[0.5, 0], [0.2, Math.PI], [0.8, 0]]) {
+        ctx.save(); ctx.translate((x0 + 0.12) * w, h * fy); ctx.rotate(turn); ctx.fillText(letter, 0, 0); ctx.restore();
+      }
+    }
+  }
   if (L.ice) {
     // A fish hangs in the ice, seen through each long side.
     for (const fy of [0.2, 0.8]) {
@@ -617,7 +638,7 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock' | 'moss' | 'sponge'} kind The bread type.
+ * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock' | 'moss' | 'sponge' | 'magnet'} kind The bread type.
  * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
 export function makeLoaf(kind = 'tin') {
