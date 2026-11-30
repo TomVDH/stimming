@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T18:33:07Z
+updated_at: 2026-11-30T21:34:38Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -41,3 +41,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom's pick for East Van Alley: West Coast Blues (Yeek). Apple has no such Yeek song, so the pairing has no Apple link: search links only, no cover or preview.
 
 2026-11-30: Tom: "yes thats the one". East Van Alley's song is Only in the West (Yeek), with its Apple link.
+
+2026-11-30: Tom's pick for Kaleidoscope: Cacao ("by martino"). On Apple it is ASA MOTO, from the Martino EP.
