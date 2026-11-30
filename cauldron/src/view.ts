@@ -1,5 +1,6 @@
 // The view: the renderer, the camera on its orbit, and the frame loop.
-import { Color, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
+import { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
+import { ok } from './color.ts';
 import { whenVisible, reduced, onReducedChange } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { aim, fitCamera, TARGET, type Fit } from './scene/stage.ts';
@@ -22,7 +23,7 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
   const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: new URLSearchParams(location.search).has('gl') });
   await renderer.init();
   const scene = new Scene();
-  scene.background = new Color().setStyle('oklch(0.07 0.01 40)');
+  scene.background = ok(0.07, 0.01, 40);
   const camera = new PerspectiveCamera(20, 1, 0.1, 60);
   const D = detail({ maxDpr: 2, budget: 2.2e6, onChange: () => view.resize() });
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
