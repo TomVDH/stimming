@@ -2,11 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>
-// No WebGPU: the classic build serves this browser.
-// A visit from the classic page stays here and reads one line.
-if (!navigator.gpu && !/\/legacy\.html$/.test(new URL(document.referrer || location.href).pathname)) location.replace('legacy.html' + location.search);
-</script>
 <meta name="color-scheme" content="dark">
 <style>html { background: oklch(0.07 0.008 250); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -65,7 +60,7 @@ if (!navigator.gpu && !/\/legacy\.html$/.test(new URL(document.referrer || locat
 <div class="wrap">
   <main>
     <div class="stage stage--spark" id="stage" tabindex="0" role="application" aria-label="A knurled steel wheel on a flint, close up. Drag down to flick the wheel and throw sparks. Click to strike. Hold Space to grind. Keys 1 to 8 pick the kind of spark.">
-      <p class="fail" hidden><span>Spark wheel needs WebGPU, which this browser doesn't have. <a href="legacy.html">Open the classic build</a>.</span></p>
+      <p class="fail" hidden><span>Spark wheel needs WebGPU, which this browser doesn't have.</span></p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -129,16 +124,15 @@ let smokeOn = ui.setting('smoke')?.value ?? true;
 
 /* ---------- renderer ---------- */
 // This build needs WebGPU; three.js loads only when the browser has it.
-// The line below shows only to a visitor who came from the classic build.
+// The page shows one line when it cannot run.
 function fail() {
   stage.querySelector('.fail').hidden = false;
   ui.hideControls?.();
   mark('first-frame');
 }
-// No WebGPU here: go to the classic build, unless the visit came from it.
+// No WebGPU here: the page shows its one line.
 function noGpu() {
-  if (/\/legacy\.html$/.test(new URL(document.referrer || location.href).pathname)) fail();
-  else location.replace('legacy.html' + location.search);
+  fail();
   throw new Error('Spark wheel: no WebGPU');
 }
 // A browser can list WebGPU and still give no adapter.

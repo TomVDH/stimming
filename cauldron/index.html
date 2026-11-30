@@ -30,8 +30,6 @@
   opacity: 0; transition: opacity 0.8s ease; touch-action: none;
 }
 .stage--cauldron canvas.on { opacity: 1; }
-/* The WebGPU fire is light on black: screen adds it over the pot. */
-.stage--cauldron canvas.gpufire { mix-blend-mode: screen; pointer-events: none; }
 .stage--cauldron { cursor: grab; }
 .stage--cauldron.is-stirring { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .stage--cauldron canvas { transition: none; } }
