@@ -7,25 +7,20 @@
 // The same maths as FIZZ_VS, FIZZ_FS and fizzGeometry() at c1e9e727.
 import { Fn, If, Discard, vec2, vec3, vec4, float, uniform, attribute, varyingProperty, texture, select, length, dot, abs, sin, cos, fract, mod, sqrt, exp, max, min, mix, clamp, smoothstep, step,
   positionGeometry, cameraViewMatrix, cameraProjectionMatrix } from 'three/tsl';
-import { CustomBlending, DataTexture, EqualStencilFunc, InstancedBufferAttribute, InstancedBufferGeometry, KeepStencilOp, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Vector4 } from 'three/webgpu';
+import { CustomBlending, EqualStencilFunc, InstancedBufferAttribute, InstancedBufferGeometry, KeepStencilOp, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Vector4 } from 'three/webgpu';
 import { room } from '../shaders/room.ts';
 import { body, gp, LEV } from './beer.ts';
 import { trace } from './trace.ts';
+import { cloud } from './plume.ts';
 import { lerp } from '../util.ts';
 import type { Vessel } from '../sim/vessel.ts';
 
-// No plume yet: the surge reads an empty cloud.
-const noCloud = new DataTexture(new Float32Array(4), 1, 1);
-noCloud.needsUpdate = true;
 
 export const fizz = {
   on: uniform(0), wall: uniform(0), wallT: uniform(0), fizz: uniform(0.6),
   focus: uniform(30), coc: uniform(0.35), px: uniform(0.001),
   // Landing point and strength of the jet's splash.
   splash: uniform(new Vector4()),
-  // The plume's cloud: half span in x, floor y, height, on; and its plane's z.
-  cloudK: uniform(new Vector4(5, 0, 1, 0)), plumeZ: uniform(0),
-  cloud: texture(noCloud),
 };
 const KEY = vec3(1, 0.95, 0.88);
 const h1 = (n) => fract(sin(n.mul(127.1)).mul(43758.5453));
@@ -78,8 +73,8 @@ const fizzVertex = Fn(() => {
       c.assign(vec3(sin(ang).mul(rr), y, cos(ang).mul(rr)));
       R.assign(aB.y.mul(0.009).add(0.005));
       // The cloud shows only where the plume has gas, near the jet's plane (Tom, 2026-11-29).
-      const lg = clamp(fizz.cloud.sample(vec2(c.x.div(fizz.cloudK.x.mul(2)).add(0.5), c.y.sub(fizz.cloudK.y).div(fizz.cloudK.z))).level(0).r.mul(1.7), 0, 1);
-      const dzp = c.z.sub(fizz.plumeZ).div(1.3);
+      const lg = clamp(cloud.tex.sample(vec2(c.x.div(cloud.k.x.mul(2)).add(0.5), c.y.sub(cloud.k.y).div(cloud.k.z))).level(0).r.mul(1.7), 0, 1);
+      const dzp = c.z.sub(cloud.z).div(1.3);
       const lg2 = lg.mul(exp(dzp.mul(dzp).negate()));
       alpha.assign(lg2.mul(0.45).mul(smoothstep(0, 0.15, f)).mul(smoothstep(1, 0.8, f)).mul(step(h1(seed.mul(9.1)), lg2.mul(1.2))));
     }).Else(() => {

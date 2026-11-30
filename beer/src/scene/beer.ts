@@ -3,7 +3,7 @@
 // Each pixel follows its ray through the beer: refract in, cross the beer, refract out.
 // Split in two for Windows: the march pass finds the exit; the beer's own shader colours it.
 // The same maths as BEER_VS and BEER_FS in beer/body.js at c1e9e727.
-import { Fn, If, Loop, Break, vec2, vec3, vec4, float, uniform, attribute, varying, texture, select, normalize, length, dot, max, clamp, mix, exp, pow, atan, smoothstep, refract, reflect,
+import { Fn, If, Loop, Break, vec2, vec3, vec4, float, uniform, attribute, varying, texture, select, normalize, length, dot, max, clamp, mix, exp, pow, atan, smoothstep, refract, reflect, min,
   positionLocal, positionWorld, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, screenCoordinate, screenSize } from 'three/tsl';
 import { BufferGeometry, Float32BufferAttribute, FloatType, Mesh, MeshBasicNodeMaterial, NearestFilter, RenderTarget, Scene, Vector2, Vector3, Vector4, type PerspectiveCamera, type Texture, type WebGPURenderer } from 'three/webgpu';
 import { GMAX } from '../sim/vessel.ts';
@@ -11,6 +11,7 @@ import { profTex } from './profile.ts';
 import { trace } from './trace.ts';
 import { room, LAMP_POS, BACK_Z, toW, studio } from '../shaders/room.ts';
 import { noise, safe } from '../shaders/noise.ts';
+import { cloud, cloudAt } from './plume.ts';
 
 export const body = {
   level: uniform(0), slope: uniform(new Vector2()), sigma: uniform(new Vector3()),
@@ -161,7 +162,10 @@ export function createBeer(renderer: WebGPURenderer, behind: Texture) {
     let col = light.mul(T);
     // Haze and the surge scatter a little light forward, tinted by the beer.
     // The bubble cloud clears from the floor up.
-    const sg = body.surge.mul(smoothstep(body.clear.sub(1), body.clear.add(1), vW.y.add(X.y).mul(0.5)));
+    const sg0 = body.surge.mul(smoothstep(body.clear.sub(1), body.clear.add(1), vW.y.add(X.y).mul(0.5)));
+    // With the solver, the cloud's shape comes from its flow.
+    const cl = cloudAt(vW).add(cloudAt(vW.add(X).mul(0.5))).add(cloudAt(X));
+    const sg = select(cloud.k.w.greaterThan(0.5), min(max(cl.sub(0.21), 0), 1.2).mul(0.9).div(3), sg0);
     const ext = body.haze.mul(0.5).add(sg.mul(0.12)).mul(t);
     col = col.mul(exp(ext.negate())).add(room.lamp.mul(0.45).mul(exp(body.sigma.negate().mul(t.mul(0.6).add(0.8)))).mul(float(1).sub(exp(ext.negate()))));
     // Subsurface: haze and fine bubbles scatter the lamp through the body.

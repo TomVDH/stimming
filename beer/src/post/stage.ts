@@ -51,9 +51,9 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
   // The middle keeps a stencil: the glass's silhouette clips what is inside it.
   const midRT = rt(true, 4, true), topRT = rt(true, 4);
   const back = new Scene(), mid = new Scene(), top = new Scene();
-  const showBehind = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
-  showBehind.colorNode = texture(behind.texture, uv());
   top.add(backdropQuad(midRT.texture));
+  // The stream's transmission sees the room as the middle's backdrop.
+  mid.add(backdropQuad(behind.texture));
   const cam = { pos: uniform(new Vector3()), r: uniform(new Vector3()), u: uniform(new Vector3()), f: uniform(new Vector3()), tan: uniform(new Vector2(1, 1)) };
   const roomMat = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
   roomMat.colorNode = Fn(() => {
@@ -127,7 +127,6 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
       // The middle: the room as seen, then what is inside the glass.
       renderer.setRenderTarget(midRT);
       renderer.clear();
-      pass(showBehind, midRT);
       renderer.render(mid, camera);
       // The wet wall, the wall trace, then the glass over the middle.
       wetPass.render(camera);
@@ -139,7 +138,7 @@ export function createStage(renderer: WebGPURenderer, trace: Trace, wetPass: Wet
     },
     // time(name, job) runs one compile; ?compile logs each one's time.
     async compile(camera: PerspectiveCamera, time: (name: string, job: () => Promise<unknown>) => Promise<void>) {
-      const named: [string, MeshBasicNodeMaterial][] = [['room', roomMat], ['blur', blurA], ['blur 2', blurB], ['depth of field', dofMat], ['middle', showBehind], ['grade', finalMat]];
+      const named: [string, MeshBasicNodeMaterial][] = [['room', roomMat], ['blur', blurA], ['blur 2', blurB], ['depth of field', dofMat], ['grade', finalMat]];
       for (const [name, m] of named) { quad.material = m; await time(name, () => renderer.compileAsync(quad, quad.camera)); }
       await time('wet wall', () => wetPass.compile(camera));
       for (const p of prepasses) await time('beer march', () => p.compile(camera));

@@ -27,6 +27,8 @@ import { createWetClock } from './sim/wetclock.ts';
 import { createBeer, body } from './scene/beer.ts';
 import { createHead, head } from './scene/head.ts';
 import { createFizz, fizz, fizzGeometry } from './scene/fizz.ts';
+import { createPlume, createPlumeCard, cloud, PLUME_PACE } from './scene/plume.ts';
+import { createStream, type Jet } from './scene/stream.ts';
 import { AlwaysStencilFunc, DoubleSide, MeshBasicMaterial, ReplaceStencilOp } from 'three/webgpu';
 
 type BeerRow = (typeof ALL_BEERS)[number];
@@ -84,6 +86,21 @@ const glassMask = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ colorWr
 glassMask.frustumCulled = false;
 glassMask.renderOrder = -5;
 let fizzDial = 0.65;
+const plumeCard = createPlumeCard();
+// The plume's slice spans the bowl, from just under its floor to over its rim.
+const box = { xmax: 5, y0: 0, height: 10 };
+let stream: ReturnType<typeof createStream> | null = null;
+// Until the pour is ported, a check can set a jet by hand.
+const jetState: { on: boolean; jet?: Jet } = { on: false };
+let plume: ReturnType<typeof createPlume> | null = null, plumeAwake = 0, plumeStir = 0, plumeZ = 0;
+function fitPlume() {
+  let rmax = 1;
+  for (let y = glass.ybot; y < glass.h; y += 0.2) rmax = Math.max(rmax, glass.ri(y));
+  Object.assign(box, { xmax: rmax + 0.4, y0: glass.ybot - 0.3, height: glass.h - glass.ybot + 1.8 });
+  plumeCard.fit(box.xmax, box.y0, box.height);
+  plume?.fit(box.xmax, box.y0, box.height);
+  cloud.k.value.set(box.xmax, box.y0, box.height, plume ? 1 : 0);
+}
 // The glass: the bowl's shell and the solid foot on top, the far wall inside.
 const glassMesh = new Mesh(new BufferGeometry()), glassFoot = new Mesh(new BufferGeometry()), glassBack = new Mesh(new BufferGeometry(), farWallMaterial());
 // The print and the metal badge sit on the outer wall; the lacing on the inner wall.
@@ -114,6 +131,7 @@ function setBeer(id: string) {
   glassMask.geometry = glassBack.geometry;
   fizzView.mesh.geometry.dispose();
   fizzView.mesh.geometry = fizzGeometry(glass, !!(beer.glass as { etch?: boolean }).etch);
+  fitPlume();
   traceView?.sync(glassMesh, glassFoot);
   wetView?.sync(glassMesh);
   for (const m of [glassPrint, glassLace]) m.geometry.dispose();
@@ -166,10 +184,11 @@ setBeer(beer.id);
 /* ---------- the glass's pose ---------- */
 // The glass frame keeps the glass upright at the origin; the room turns round it.
 // At rest the two frames are one; the pour and the swirl move them apart.
-const G2W = new Matrix4(), W2G = new Matrix4(), _m1 = new Matrix4(), R_W2G = new Matrix3(), UP = new Vector3(0, 1, 0);
+const G2W = new Matrix4(), W2G = new Matrix4(), _m1 = new Matrix4(), R_W2G = new Matrix3(), UP = new Vector3(0, 1, 0), GRAV = new Vector3(0, -1, 0);
 function updatePose() {
   W2G.copy(G2W).invert();
   R_W2G.setFromMatrix4(W2G);
+  GRAV.set(0, -1, 0).applyMatrix3(R_W2G);
   room.g2w.value.copy(G2W);
 }
 updatePose();
@@ -260,6 +279,16 @@ function render() {
   head.coarse.value = Math.sqrt(age / beer.half) * 0.6;
   // The fizz: trains while the glass holds beer; wall bubbles, surge and splash wait for the pour.
   fizz.on.value = fillState.filled ? 1 : 0;
+  // The stream, while a jet pours.
+  if (stream) {
+    const on = jetState.on && !!jetState.jet;
+    stream.mesh.visible = stream.top.visible = on;
+    if (on) {
+      const lamp = oklchLinear(...LIGHTS[light]);
+      stream.look(look.sigma.map(x => Math.exp(-x * 3.5)), lamp);
+      stream.update(jetState.jet!, W2G, R_W2G, GRAV, time);
+    }
+  }
   fizz.wallT.value = time;
   fizz.fizz.value = fizzDial * beer.fizz;
   fizz.focus.value = camera.position.distanceTo(_t.set(0, glass.h * 0.55, 3));
@@ -275,6 +304,29 @@ function render() {
   bottle.u.bLevel.value = bot.vol > 0.5 ? bot.pos.y + bot.Lw : -99;
   view.aim(camera, W2G, UP.set(0, 1, 0).applyMatrix3(R_W2G));
   view.render(camera);
+}
+
+/* ---------- the plume ---------- */
+// The jet is not ported yet: only the etched dimple feeds the plume.
+function fluidStep(dt: number) {
+  plumeAwake -= dt;
+  // An etched glass keeps a thin column of bubbles rising from its dimple.
+  // It sways, so the column winds like a small tornado. It does not keep the page awake.
+  const level = fillState.filled && fillState.level ? fillState.level : glass.ybot - 0.01;
+  const etched = !!(beer.glass as { etch?: boolean }).etch && fillState.filled && level > glass.ybot + 0.5;
+  const sat = 1;
+  const etch = etched ? { x: 0.22 * Math.sin(time * 1.1) + 0.08 * Math.sin(time * 3.1), y: glass.ybot + 0.3, r: 0.26, rate: 2.1 * sat * (0.4 + fizzDial) / PLUME_PACE } : null;
+  if (!plume) return;
+  if ((plumeAwake > 0 || etch) && fillState.filled) {
+    // The plume runs on a slow clock: it billows at an easy pace (Tom, 2026-11-29).
+    plume.step(dt * PLUME_PACE, { level, slope: 0, floor: glass.ybot, time, up: { x: 0, y: 1 }, gas: 0.9 / PLUME_PACE, stir: plumeStir, jet: null, etch });
+    plumeStir = 0;
+    cloud.tex.value = plume.texture;
+  } else if (!fillState.filled) plume.clear();
+  cloud.z.value = plumeZ;
+  plumeCard.mesh.position.z = plumeZ;
+  plumeCard.mesh.rotation.y = Math.atan2(camera.position.x, camera.position.z) * 0.6;
+  plumeCard.mesh.visible = fillState.filled;
 }
 
 /* ---------- frame loop ---------- */
@@ -293,6 +345,7 @@ function frame(now: number) {
     const idle = now - lastInput > 60000;
     pace += ((idle ? 0 : 1) - pace) * ease(dt, 0.6);
     wetClock.step(dt * pace, fillState.filled, reduced());
+    fluidStep(dt);
     time += dt * pace * (reduced() ? 0.25 : 1);
     orbit.yaw += (orbit.hx * 0.38 - orbit.yaw) * ease(dt, 0.5);
     orbit.pitch += (orbit.hy * 0.1 - orbit.pitch) * ease(dt, 0.5);
@@ -326,7 +379,9 @@ async function boot() {
   wetView = createWetPass(renderer);
   traceView = createTrace(renderer, wetView.a);
   view = createStage(renderer, traceView, wetView);
-  const gm = glassMaterials(buildBarEnv(renderer), traceView.front.texture, traceView.back.texture, wetView);
+  const barEnv = buildBarEnv(renderer);
+  const gm = glassMaterials(barEnv, traceView.front.texture, traceView.back.texture, wetView);
+  stream = createStream(barEnv);
   glassMesh.material = gm.shell;
   glassFoot.material = gm.solid;
   traceView.use(glassMesh, glassFoot);
@@ -340,7 +395,11 @@ async function boot() {
   printLogo();
   beerView = createBeer(renderer, view.behind.texture);
   view.prepasses.push(beerView);
-  view.mid.add(glassMask, glassBack, beerView.mesh, fizzView.mesh, headView.mesh, glassLace);
+  plume = createPlume(renderer);
+  fitPlume();
+  cloud.tex.value = plume.texture;
+  view.mid.add(glassMask, glassBack, beerView.mesh, fizzView.mesh, plumeCard.mesh, headView.mesh, glassLace, stream.mesh);
+  view.top.add(stream.top);
   view.top.add(glassFoot, glassMesh, glassPrint, glassBadge);
   addLights(view.top);
   const wood = await woodLoad;
@@ -354,6 +413,7 @@ async function boot() {
   if (log) Object.assign(window, { __beerTimes: times });
   const time = async (name: string, job: () => Promise<unknown>) => { const t0 = performance.now(); times[name] = -1; await job(); times[name] = Math.round(performance.now() - t0); };
   await view.compile(camera, time);
+  await time('plume', () => plume!.compile());
   if (log) console.info('beer compile (ms)', (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2', JSON.stringify(times), 'boot', Math.round(performance.now()));
   render();
   canvas.classList.add('on');
@@ -367,7 +427,7 @@ async function boot() {
   whenVisible(stage, (on: boolean) => { visible = on; if (on) wake(); });
   wake();
   // A console hook for checks, as the cauldron's __cauldron.
-  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, wetClock, fillState, wet, wetView, traceView, body, head, camLock, coldGlass: (v: boolean) => { coldGlass = v; } } });
+  Object.assign(window, { __beer: { renderer, trace, glassMesh, glassFoot, glassBack, glassPrint, glassBadge, glassLace, decals, view, render, camera, setBeer, wetClock, fillState, jetState, setJet: (lip: number[], v0: number[], T: number, w0 = 0.8) => { jetState.on = true; jetState.jet = { lip: new Vector3().fromArray(lip), v0: new Vector3().fromArray(v0), T, w0, glug: 0, choke: 0, flow: 1 }; }, wet, wetView, traceView, body, head, camLock, coldGlass: (v: boolean) => { coldGlass = v; } } });
 }
 try {
   await boot();
