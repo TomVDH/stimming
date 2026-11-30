@@ -209,7 +209,7 @@ None.
 - The device must draw to float or half-float targets.
 - The cloud cover follows the Weather slider (0.55 to 1); the sky is never clear. Each flare lights the cloud base (900 m) and the wet air round it; the sea mirrors both.
 - The toy has a main-shelf tile and a menu icon (icon round 4, A). Its favicon is not made yet, so the page logs one 404; `tools/favicons.mjs` makes it and launches a browser.
-- Phone sizes show the shell's phone block.
+- The shell's phone block is off for now (Tom, 2026-11-30), so phones play the toy.
 
 ## Legacy build
 

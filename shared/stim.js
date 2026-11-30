@@ -683,8 +683,10 @@ const COARSE = matchMedia('(pointer: coarse)');
 /* ---------- phones: a block until the mobile pass (Tom, 2026-11-29) ---------- */
 // A phone is a touch screen whose short side is under 600 px. Tablets play.
 // ?phone shows the block on any screen, for a check.
+// The block is off for now (Tom, 2026-11-30). True brings it back.
+const PHONE_BLOCK = false;
 const isPhone = () => new URLSearchParams(location.search).has('phone')
-  || (COARSE.matches && Math.min(screen.width, screen.height) < 600);
+  || (PHONE_BLOCK && COARSE.matches && Math.min(screen.width, screen.height) < 600);
 /** @param {string} home */
 function phoneBlock(home) {
   if (!isPhone()) return;
