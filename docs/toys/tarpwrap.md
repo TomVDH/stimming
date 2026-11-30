@@ -75,7 +75,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `tarpwrap/sim.js` | The tarp: a Verlet grid, the storm wind, the gust fronts. No imports. Test: `node --test tests/tarpwrap.test.mjs`. |
 | `tarpwrap/wall.js` | The side wall: a painted canvas and its sills, balconies, downpipe and vents. |
 | `tarpwrap/city.js` | The far city: houses, towers, giants and cranes as instanced boxes, with their shader. |
-| `tarpwrap/models.js` | Full-detail procedural models for the far city. Now: a saddle-jib tower crane (`makeCrane`). The toy does not load this file yet. |
+| `tarpwrap/models.js` | Full-detail procedural models for the far city. Now: a saddle-jib tower crane (`makeCrane`) and a tower under construction with its crane (`makeTower`). The toy does not load this file yet. |
 | `tarpwrap/lab.html` | The bench (`noindex`): one model on a turntable, night or studio light, paint, turn and swing. |
 | `tarpwrap/main.js` | The scene, the tarp and rain shaders, the loop, the pointer. |
 
