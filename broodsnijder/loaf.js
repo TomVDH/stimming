@@ -235,7 +235,7 @@ function sliceGeo(x0, hfA, hfB, end) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @returns {{ group: THREE.Group, slices: THREE.Object3D[] }}
+ * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[] }}
  */
 export function makeLoaf() {
   const crust = new THREE.MeshStandardMaterial({ ...crustMaps(), bumpScale: 2.2, roughness: 0.74 });
@@ -254,5 +254,17 @@ export function makeLoaf() {
     group.add(slice);
     slices.push(slice);
   }
-  return { group, slices };
+  // Seam lights: a thin bright outline at each cut, just proud of the crust.
+  const rim = new THREE.ShapeGeometry(new THREE.Shape(RING.map(p => new THREE.Vector2(p.x * 1.04, TIN + (p.y - TIN) * 1.04))));
+  rim.rotateY(Math.PI / 2);
+  const seams = [];
+  for (let b = 1; b < SLICES; b++) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const seam = new THREE.Mesh(rim, mat);
+    seam.position.x = (b - SLICES / 2) * T;
+    seam.visible = false;
+    group.add(seam);
+    seams.push(seam);
+  }
+  return { group, slices, seams };
 }

@@ -32,12 +32,18 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Camera cuts are on unless the stored row says off.
 let cuts = true;
 try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
+
+/* ---------- breads ---------- */
+// Each bread type picks the finish its cut ends with (Tom, 2026-11-29).
+// One bread for now: the tin loaf, with the long slash finish.
+const BREADS = { tin: { finish: 'slash' } };
+const BREAD = BREADS.tin;
 
 /* ---------- shots ---------- */
 // Each shot drifts from one eye point to another, as a slow dolly.
@@ -48,6 +54,8 @@ const SHOTS = {
   push: { from: [0.06, TOP + 0.8, -0.82], to: [0.04, TOP + 0.68, -0.7], at: [0, TOP + 0.1, 0.05], fov: 52, roll: 0.1, shake: 0.6 },
   side: { from: [1.75, TOP + 0.06, 0.78], to: [1.6, TOP + 0.06, 0.7], at: [0, TOP + 0.13, 0.12], fov: 40, roll: 0, shake: 0.4 },
   fan: { from: [-0.95, TOP + 0.1, 1.75], to: [-0.8, TOP + 0.1, 1.5], at: [0.08, TOP + 0.12, 0.26], fov: 44, roll: 0, shake: 0 },
+  still: { from: [0, TOP + 0.05, 1.5], to: [0, TOP + 0.05, 1.28], at: [0, TOP + 0.14, 0.26], fov: 44, roll: 0, shake: 0 },
+  seam: { from: [0.9, TOP + 0.34, 0.95], to: [0.8, TOP + 0.31, 0.88], at: [0, TOP + 0.12, 0.26], fov: 36, roll: 0.2, shake: 0 },
   clip: { from: [-0.05, TOP + 0.3, 1.0], to: [-0.12, TOP + 0.27, 0.9], at: [-0.5, TOP + 0.1, 0.25], fov: 40, roll: 0, shake: 0 },
 };
 // A cut shot holds this long before the next cut, so a fast pull does not strobe.
@@ -81,7 +89,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let bag = null, bagKit = null, clip = null, crumbs = null;
+let bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -91,6 +99,12 @@ function build() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   stage.prepend(renderer.domElement);
+  // A flat layer over the picture holds the speed lines and the slash.
+  fxCanvas = document.createElement('canvas');
+  fxCanvas.className = 'on';
+  fxCanvas.style.pointerEvents = 'none';
+  renderer.domElement.after(fxCanvas);
+  fxCtx = fxCanvas.getContext('2d');
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); halt(); });
   renderer.domElement.addEventListener('webglcontextrestored', () => wake());
 
@@ -185,6 +199,7 @@ function aim() {
 function wantShot() {
   if (lockShot && SHOTS[lockShot]) return lockShot;
   if (!cuts || frozen) return 'wide';
+  if (S.fx) return S.fx;
   if (S.mode === 'loaded' && (grab.lever || S.auto) && S.a > 0.04) return S.p < 0.19 ? 'low' : S.p < 0.45 ? 'macro' : S.p < 0.68 ? 'push' : 'side';
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
@@ -202,6 +217,7 @@ function resize() {
   W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
   renderer.setPixelRatio(pixelRatio(W, H));
   renderer.setSize(W, H, false);
+  fxCanvas.width = Math.ceil(W / 2); fxCanvas.height = Math.ceil(H / 2);
   camera.aspect = W / H;
   // The bars crop the stage to 2.39 to 1.
   stage.style.setProperty('--box', `${Math.max(0, (H - W / 2.39) / 2).toFixed(1)}px`);
@@ -231,15 +247,16 @@ function writeCrumbs() {
   }
   c.im.instanceMatrix.needsUpdate = true;
 }
-function spawnCrumb() {
+// at: the z the crumb starts near. kick: how hard it flies.
+function spawnCrumb(at = 0.02, kick = 1) {
   const c = crumbs, i = c.head;
   c.head = (c.head + 1) % c.n;
   if (c.on[i] === 1) c.air--;
   c.on[i] = 1; c.air++;
   c.s[i] = 0.0035 + Math.random() * 0.006;
   c.spin[i] = Math.random() * 6;
-  c.p.set([(Math.random() - 0.5) * SLICES * T, TOP + 0.02 + Math.random() * LOAF_H * 0.9, 0.01 + Math.random() * 0.02], i * 3);
-  c.v.set([(Math.random() - 0.5) * 0.25, 0.2 + Math.random() * 0.5, 0.15 + Math.random() * 0.55], i * 3);
+  c.p.set([(Math.random() - 0.5) * SLICES * T, TOP + 0.02 + Math.random() * LOAF_H * 0.9, at - 0.01 + Math.random() * 0.02 * kick * kick], i * 3);
+  c.v.set([(Math.random() - 0.5) * 0.25 * kick, (0.2 + Math.random() * 0.5) * kick, (kick > 1 ? Math.random() - 0.35 : 0.15 + Math.random() * 0.55) * kick * 0.8], i * 3);
 }
 function stepCrumbs(dt) {
   const c = crumbs;
@@ -275,6 +292,16 @@ function place() {
     s.position.x = s.userData.x0 * (1 + 0.18 * f) + 0.13 * f;
     s.position.y = T * 0.5 * Math.sin(lean);
     s.rotation.z = lean;
+    // The slip: each slice slides off its neighbour, one after the other.
+    const sl = smooth(clamp01(S.slip * 1.8 - (i / (SLICES - 1)) * 0.8));
+    s.position.z = 0.024 * sl * (i % 2 ? 1 : -1);
+    s.position.y += 0.006 * sl * (i % 2 ? 0 : 1);
+  }
+  // The seams light in a sweep along the loaf.
+  for (let b = 0; b < loaf.seams.length; b++) {
+    const o = 0.8 * clamp01(S.seam * (loaf.seams.length + 1) - b) * S.glow, seam = loaf.seams[b];
+    seam.visible = o > 0.003;
+    seam.material.opacity = o;
   }
   bag.position.set(BAG_X + S.bagX, TOP + S.bagY, BAG_Z);
   setCam();
@@ -317,7 +344,8 @@ function step(dt) {
   S.buzz += (want - S.buzz) * Math.min(1, dt * (want > S.buzz ? 30 : 7));
   if (S.buzz < 0.004) S.buzz = 0;
   S.phase += dt * Math.PI * 2 * (frozen ? 6 : 13);
-  stepCrumbs(dt);
+  // Crumbs fall in slow motion in the cut shots.
+  stepCrumbs(cam.shot === 'wide' ? dt : dt * 0.3);
   writeCrumbs();
   const shot = wantShot();
   cam.t += dt;
@@ -335,14 +363,91 @@ async function fanOut() {
   const g = loaf.group, z0 = g.position.z;
   g.position.set(0, TOP, z0);
   const z1 = Z0 + TRAVEL + 0.04;
-  await tween(frozen ? 0.9 : 1.15, k => { S.fan = k; g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
-  if (ep !== epoch) return;
+  // Each bread names its own finish; the plain one serves when cuts are off.
+  const finish = cuts && !frozen ? BREAD.finish : 'plain';
+  if (finish === 'plain') {
+    // The plain finish: the slices slide out and fan.
+    await tween(frozen ? 0.9 : 1.15, k => { S.fan = k; g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+  } else if (finish === 'slash') {
+    // The long finish. Beat 1: the loaf comes to rest, whole, under speed lines.
+    S.fx = 'still'; S.lines = 1;
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.85, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: the picture dips dark, one slash crosses it, the seams light in a sweep.
+    S.fx = 'seam'; S.dark = 1; S.glow = 1;
+    await tween(0.12, () => {});
+    if (ep !== epoch) return;
+    await tween(0.42, k => { S.dark = 1 - k; S.slash = 0.001 + k; S.seam = k; }, v => v);
+    if (ep !== epoch) return;
+    S.slash = 0; S.dark = 0;
+    // Beat 3: nothing moves. The lines die away.
+    await tween(0.8, k => { S.lines = 1 - k; });
+    if (ep !== epoch) return;
+    // Beat 4: the cut shows itself. Each slice slips, and crumbs burst from the seams.
+    for (let i = 0; i < 70; i++) spawnCrumb(g.position.z, 1.6);
+    await tween(1.1, k => { S.slip = k; S.glow = 1 - k; }, out);
+    if (ep !== epoch) return;
+    // Beat 5: the slices fall open, slowly.
+    S.fx = 'fan';
+    await tween(2.1, k => { S.fan = k; S.slip = 1 - smooth(clamp01(k * 2)); }, v => v);
+    if (ep !== epoch) return;
+    S.fx = ''; S.seam = 0;
+  }
   S.p = 1;
   S.mode = 'fanned';
   hover();
   // The fan shot holds a beat, then the wide shot returns.
   S.hold = 1;
   await tween(0.9, k => { if (ep === epoch) S.hold = 1 - k; });
+}
+
+/* ---------- screen effects ---------- */
+// Speed lines hold for a few frames, as drawn animation does.
+let fxDirty = false;
+function drawFx(now) {
+  const on = S.lines > 0.01 || S.dark > 0.01 || S.slash > 0;
+  if (!on && !fxDirty) return;
+  const w = fxCanvas.width, h = fxCanvas.height, g = fxCtx;
+  g.clearRect(0, 0, w, h);
+  fxDirty = on;
+  if (!on) return;
+  if (S.dark > 0.01) { g.fillStyle = `rgba(6, 4, 2, ${0.62 * S.dark})`; g.fillRect(0, 0, w, h); }
+  if (S.lines > 0.01) {
+    // One seed per 90 ms: the lines jump, then hold.
+    let seed = 1 + Math.floor(now / 90) * 7919 % 2147483646;
+    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const cx = w / 2, cy = h / 2, far = Math.hypot(w, h);
+    // The lines stay outside an oval round the subject.
+    const rx = w * 0.4, ry = Math.min(h * 0.4, w * 0.19);
+    for (let i = 0; i < 64; i++) {
+      const a = r() * Math.PI * 2, width = 0.004 + r() * 0.016, reach = 1 + r() * 0.5;
+      const c = Math.cos(a), s = Math.sin(a), ink = r() < 0.6;
+      g.fillStyle = ink ? `rgba(8, 5, 2, ${0.55 * S.lines})` : `rgba(255, 244, 222, ${0.3 * S.lines})`;
+      g.beginPath();
+      g.moveTo(cx + c * rx * reach, cy + s * ry * reach);
+      g.lineTo(cx + Math.cos(a - width) * far, cy + Math.sin(a - width) * far);
+      g.lineTo(cx + Math.cos(a + width) * far, cy + Math.sin(a + width) * far);
+      g.fill();
+    }
+  }
+  if (S.slash > 0) {
+    // One tapered stroke, corner to corner of the film frame; it thins as it fades.
+    const k = S.slash, box = Math.max(0, (h - w / 2.39) / 2);
+    const x0 = w * 0.04, y0 = h - box - (h - 2 * box) * 0.18, x1 = w * 0.96, y1 = box + (h - 2 * box) * 0.2;
+    const head = Math.min(1, k * 3.2), tail = clamp01(k * 3.2 - 1.6) * 0.6;
+    const ax = x0 + (x1 - x0) * tail, ay = y0 + (y1 - y0) * tail, bx = x0 + (x1 - x0) * head, by = y0 + (y1 - y0) * head;
+    const t = (1 - k) * h * 0.012, nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1;
+    g.fillStyle = `rgba(255, 250, 238, ${Math.min(1, (1 - k) * 1.6)})`;
+    g.beginPath();
+    g.moveTo(ax, ay);
+    g.lineTo((ax + bx) / 2 + nx / nl * t, (ay + by) / 2 + ny / nl * t);
+    g.lineTo(bx, by);
+    g.lineTo((ax + bx) / 2 - nx / nl * t, (ay + by) / 2 - ny / nl * t);
+    g.fill();
+  }
 }
 
 async function bagIt() {
@@ -425,7 +530,7 @@ function reset() {
   epoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0 });
   step.a = 0;
   clearCrumbs();
   shapeBag();
@@ -533,6 +638,7 @@ function frame(now) {
     again = step(dt);
     place();
     render();
+    drawFx(now);
   } finally {
     // The loop stops when nothing moves.
     if (again) raf = requestAnimationFrame(frame);
@@ -555,7 +661,8 @@ onReducedChange(on => { frozen = on; wake(); });
 onQuality(() => resize());
 new ResizeObserver(() => resize()).observe(stage);
 // ?qa: run(sec) steps the toy by hand, for a pane that throttles frames.
-const run = sec => { for (let i = 0; i < sec * 60; i++) step(1 / 60); place(); render(); };
+let runClock = 0;
+const run = sec => { for (let i = 0; i < sec * 60; i++) step(1 / 60); runClock += sec * 1000; place(); render(); drawFx(runClock); };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');

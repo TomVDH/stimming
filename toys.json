@@ -2357,7 +2357,7 @@
     "accent": "oklch(0.84 0.1 80)",
     "sound": false,
     "access": {
-      "flash": "none",
+      "flash": "soft",
       "flashOn": "input",
       "motor": [
         "drag"

@@ -46,7 +46,27 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 3 | Camera cuts for the slicing, with film bars | Built; Tom judges it |
 | 4 | The bag creased: a kraft bag with gussets and folds (`bag.js`). Tom: "let's crease the bag" | Built; Tom judges it |
 | 5 | The bread model tuned: smooth skin, round heels, a baked crust with a split and flour, finer crumb with relief | Built; Tom judges it |
-| 6 | Long, dramatic bread cuts, anime inspired. Tom: "really length and dramatic bread cuts -- some anime inspired" | Next |
+| 6 | Long, dramatic bread cuts, anime inspired: the slash finish. Tom: "really length and dramatic bread cuts -- some anime inspired" | Built; Tom judges it |
+| 7 | More bread types, each with its own cut | Next; Tom picks the breads |
+
+> [!note] Breads and cuts
+> Tom, 2026-11-29: "Every time we do bread (we will have different special types of bread, including zany, dangerous en very strange ones) -- depending on the type of bread -- the cut changes".
+> The code holds this as `BREADS` in `main.js`: each bread names its finish. One bread exists: the tin loaf, with the `slash` finish.
+
+### The slash finish
+
+The finish plays when the loaf is clear of the blades. It takes about 6 s.
+
+| Beat | Time | Shows |
+|---|---|---|
+| 1 | 1.4 s | `still` shot: the whole loaf, face on, at rest under speed lines |
+| 2 | 0.5 s | `seam` shot: the picture dips dark, one white slash crosses it, the cut seams light in a sweep |
+| 3 | 0.8 s | Nothing moves; the lines die away |
+| 4 | 1.1 s | Each slice slips off its neighbour, one after the other; crumbs burst in slow motion |
+| 5 | 2.1 s | `fan` shot: the slices fall open, slowly |
+
+Speed lines and the slash are drawn on a flat canvas over the picture. Crumbs fall at 0.3 speed in every cut shot.
+With Camera cuts off, or reduced motion, the plain finish plays: the slices slide out and fan.
 
 ### Shots
 
@@ -60,6 +80,7 @@ Film bars crop the stage to 2.39 to 1 for every shot but the wide one. Each shot
 | `macro` | `p` 0.19 to 0.45 | The blades as they bite the crust; the camera shakes with them |
 | `push` | `p` 0.45 to 0.68 | From behind and above: the comb drives the loaf in |
 | `side` | `p` 0.68 to 0.9 | Side-on past the lever: the loaf comes out |
+| `still`, `seam` | The slash finish | Face on to the loaf; then a tilted close shot along it |
 | `fan` | The fan, and 0.9 s after | Low, in front of the slices |
 | `clip` | The bag closes | Close on the bag mouth and the clip |
 
@@ -114,10 +135,10 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 68 | The page |
-| `main.js` | 579 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 686 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 180 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
-| `loaf.js` | 258 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
+| `loaf.js` | 270 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline
 
@@ -143,7 +164,7 @@ None. The page passes `silent: true`.
 | Pixel ratio | `pixelRatio(w, h)` with the shell defaults |
 | Slow-frame step | None |
 | Idle | The loop stops when no tween, drag, lever spring, blade shake or crumb moves. The page has no ambient motion. |
-| Reduced motion | No camera cuts; small, slow blade shake; a third of the crumbs; no clip overshoot |
+| Reduced motion | No camera cuts, no slash finish, no speed lines; small, slow blade shake; a third of the crumbs; no clip overshoot |
 | Start-up | Shell default; all geometry and textures build before the first frame |
 | Measured | Not measured |
 
