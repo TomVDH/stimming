@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T01:58:11Z
-updated_at: 2026-11-30T04:46:37Z
+updated_at: 2026-11-30T05:24:18Z
 ---
 
 Rebuild the Soup cauldron on three.js 0.186.1 per docs/plans/cauldron-three.md (Tom approved 2026-11-29): it no longer loads on Windows, and Tom wants it scalable, modular and on every platform.
@@ -44,3 +44,5 @@ Fresh review: two Important fixed (the solver compiles before the first frame; a
 ## Soup of the Night (Tom, 2026-11-29)
 - [x] 30 recipes, a nightly pick by local date, the recipe check (tested)
 - [x] The chalk card, the reveal (colour, rim light, steam spiral), Served kept for the night
+
+- [x] Tray strips: each thing's top to the tile's upper left, face to the viewer; egg, shrimp and dumpling baked (Tom, 2026-11-29)

@@ -4585,6 +4585,8 @@ precision highp float;
 precision highp int;
 uniform float uTime, uAng, uR, uEl, uCook;
 uniform int uK, uUp;
+// The portrait pose: world to the thing's own frame.
+uniform mat3 uBq;
 in vec2 vUv;
 out vec4 o;
 ${COMMON}
@@ -4593,7 +4595,7 @@ ${GRID}
 ${SDF}
 ${LOOK_SRC}
 // A long thing leans at 40 degrees, its long axis rising across the tile.
-vec3 bakeQ(vec3 p) { if (uUp > 0) p.xy = rot2(-0.7) * p.xy; return p; }
+vec3 bakeQ(vec3 p) { p = uBq * p; if (uUp > 0) p.xy = rot2(-0.7) * p.xy; return p; }
 // The sprouting seed's portrait shows it fully grown, before it wilts.
 // uCook above 0 draws the cooked shape, for the reference stills.
 vec2 sdBake(vec3 p) { return sdKind(uK, bakeQ(p), uCook > 0.0 ? 0.012 * uCook : uK == 51 ? 0.0072 : 0.0); }
@@ -7212,6 +7214,28 @@ await linked();
 // twice size and shrunk for soft edges. The tray only loads those files.
 if (new URLSearchParams(location.search).has('bake')) {
   const S = 192, OUT = 96, FR = 49, bp = program(BAKE_FS);
+  // The portrait pose (Tom, 2026-11-29): the top to the tile's upper left.
+  // Each kind's top and the face it shows, in its own frame.
+  const PX = [1, 0, 0], NX = [-1, 0, 0], PY = [0, 1, 0], PZ = [0, 0, 1];
+  const POSE = { boot: [PZ, PY], eye: [PY, PX] };
+  for (const v of ['carrot', 'chilli', 'shrimp', 'magnet']) POSE[v] = [NX, PY];
+  for (const v of ['onion', 'fish', 'beet', 'leek', 'garlic', 'bay', 'wolf', 'bone', 'clove', 'frog', 'mandrake', 'mushroom', 'prism', 'feather', 'newt', 'clock', 'coin', 'rune', 'ring', 'lring', 'slice', 'bat', 'star']) POSE[v] = [PX, PY];
+  const nrm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // The matrix from the world to the thing's frame, as the middle frame sees it.
+  const poseMat = (v, el) => {
+    const [t, f] = POSE[v] || [PY, PZ], s = crs(t, f), a = 0.6;
+    const fw = nrm([-Math.sin(a) * Math.cos(el), -Math.sin(el), -Math.cos(a) * Math.cos(el)]);
+    const rt = nrm(crs(fw, [0, 1, 0])), up = crs(rt, fw);
+    // The top runs 45 degrees to the upper left; the face turns a little to the right.
+    const T = nrm(up.map((x, i) => x - rt[i])), F0 = nrm(fw.map((x, i) => -x + 0.35 * rt[i]));
+    const F = nrm(F0.map((x, i) => x - dot3(F0, T) * T[i])), Sw = crs(T, F);
+    // Column-major: row i of the result is t, f, s mixed by world axis i.
+    const m = [];
+    for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) m.push(t[r] * T[c] + f[r] * F[c] + s[r] * Sw[c]);
+    return m;
+  };
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -7236,10 +7260,10 @@ if (new URLSearchParams(location.search).has('bake')) {
     gl.bindVertexArray(vao);
     gl.uniform1i(bp.u('uK'), KINDS[v].k);
     gl.uniform1f(bp.u('uTime'), 1.0);
-    // Long things lean across the tile, so they fill it.
     const up = KINDS[v].L > 1.8 * KINDS[v].W;
-    gl.uniform1i(bp.u('uUp'), up ? 1 : 0);
+    gl.uniform1i(bp.u('uUp'), 0);
     gl.uniform1f(bp.u('uEl'), up ? 0.35 : 0.5);
+    gl.uniformMatrix3fv(bp.u('uBq'), false, poseMat(v, up ? 0.35 : 0.5));
     // Frame each thing by its real outline: measure how far it reaches from
     // the middle at the turn's ends and middle, then fit that to the tile.
     let R = KINDS[v].bound, reach = 0;
@@ -7301,6 +7325,7 @@ if (new URLSearchParams(location.search).has('stills')) {
     gl.uniform1i(bp.u('uK'), K.k);
     gl.uniform1i(bp.u('uUp'), up ? 1 : 0);
     gl.uniform1f(bp.u('uEl'), up ? 0.35 : 0.5);
+    gl.uniformMatrix3fv(bp.u('uBq'), false, [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     // Cooked things swell or spread past their bound.
     gl.uniform1f(bp.u('uR'), K.bound * (mode === 'cooked' ? 1.4 : 1));
     gl.uniform1f(bp.u('uAng'), 0.6);
