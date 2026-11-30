@@ -65,7 +65,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 
 | Bread | Look | Cut | Finish |
 |---|---|---|---|
-| `tin` | Golden tin loaf, a split along the ridge, open cream crumb | One pull | `slash` |
+| `tin` | Golden tin loaf, a split along the ridge, open cream crumb | One pull | `plain`: the slices slide out and fan |
 | `rye` | Stone rye: near-black crust under flour, a low dome, dense grey crumb with seeds | Three pulls: the loaf jams the blades at 0.34 and 0.58 of the travel; sparks fly, the frame jolts, the lever kicks back | `slabs` |
 | `baguette` | A round stick that tapers to both ends, five diagonal scores, an open wild crumb | One pull; the thin loaf meets the blades late in the travel | `katana` |
 | `lava` | Lava loaf: a black basalt crust split by glowing cracks, a molten crumb that is white hot at the heart. It lights the machine round it. | One pull; it sheds embers in place of crumbs, and the blades glow red-hot, then cool | `erupt` |
@@ -100,11 +100,22 @@ The loaf stands whole for a long beat under speed lines. Then the slices drop on
 > [!note] The cuts get real work
 > Tom, 2026-11-29: "can we have the frame blended, motion blur -- 24 fps and ACES etc when they play -- we want a distinct cut per bread -- and all of them may be referential to the type of bread -- we'll like actually put work in there -- and not all cuts are simple the loaf going through the breadutter -- we will make alterations utlra fish eye things -- for instance -- the anime loaf must fly in into its spot -- with the classic coloured bg with lines flying everywhere (to convey speed) -- and then a couple of insnae YAKUZA inspired takes".
 
-### The fly-in (tin loaf)
+### Regular cuts and specials
+
+Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
+
+- **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. One exists: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish).
+- **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
+- **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
+- **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
+- A special overrides the bread's `finish`, `flyIn`, `stare`, `cards` and `move` for that one loaf. The bread keeps its own nature: the rye still jams, the lava loaf still burns.
+
+### The fly-in (the anime special)
 
 Tom, 2026-11-29: "the bread is lateral with the vector of the anime lines in the first 2 -- and in the third it spins -- before it flies up in the sky -- where it disapears with a twinkle -- then a cut of the blades spinning up -- with somehow another twinkle and the bread flying in place from that".
 
-When the tin loaf is laid in, the machine, counter and bag hide, and the loaf holds one spot in a void while a flat coloured ground streaks past behind it.
+When a loaf with the anime special is laid in, the machine, counter and bag hide, and the loaf holds one spot in a void while a flat coloured ground streaks past behind it.
 
 | Take | Time | Shows |
 |---|---|---|
@@ -120,7 +131,7 @@ The fisheye is `uFish` in `film.js`: the picture is read at tan(r a) / tan(a) fr
 The ground is one plane fixed to the camera, with a streak texture that scrolls. The twinkle is drawn on the flat effects canvas, inside the film bars.
 A bread asks for the fly-in with `flyIn` in `BREADS`. With Camera cuts off, or reduced motion, the loaf hops in as before.
 
-### The brawler takes (tin loaf)
+### The brawler takes (the anime special)
 
 | Take | When | Shows |
 |---|---|---|
@@ -135,7 +146,7 @@ The English line is plain heavy capitals with no box and no bars (Tom: "the shut
 The card is a DOM element over the canvas. Its slam moves in six steps at 24 a second, as the picture does (Tom: "on screen text is also at 24fps"). The Japanese uses system faces only; no font is downloaded.
 The freeze grade is `uMono` in `film.js`. A bread asks for the cards with `cards`, and for the stare-down with `stare`, in `BREADS`.
 
-### The restless camera (tin loaf)
+### The restless camera (the anime special)
 
 Tom, 2026-11-29: "we want more latent and contnuous dramatic movement in the camera for the anime cut".
 A bread with `move` in `BREADS` never holds a cut shot still: the push toward the subject goes on past the drift, the eye circles the subject and sways as a held camera does, the frame rolls slowly, and the lens creeps in.
@@ -199,17 +210,18 @@ Bar: v3 over v2, from one `bar` spec.
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | Bread, each with its cut in the label (Tom: "allow me to see the cut type that comes per bread"): Tin loaf · Slash, Stone rye · Slabs, Baguette · Katana, Lava loaf · Eruption, Quiet loaf · Stare, Party loaf · Wave (keys 1 to 6). It sets a fresh loaf of that kind, so it picks the cut. Tom: "allow me a control to select between all the cuts we have". |
+| Top left (choice) | Bread, each with its cut in the label (Tom: "allow me to see the cut type that comes per bread"): Tin loaf · Classic, Stone rye · Slabs, Baguette · Katana, Lava loaf · Eruption, Quiet loaf · Stare, Party loaf · Wave (keys 1 to 6). It sets a fresh loaf of that kind, so it picks the cut. Tom: "allow me a control to select between all the cuts we have". |
 | Bottom left (actions) | Next (Space): does the next step of the loop. Tray (T): opens or shuts the crumb drawer. |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
-| Settings | Camera cuts (stored), Quality, Reset |
+| Settings | Special cuts: Sometimes, Always, Never (stored). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Camera: turn, height, distance, lens |
 
 | Gesture | Does |
 |---|---|
 | Drag the loaf | Moves it. A release near the cradle lays it in; elsewhere it goes back. |
 | Drag the lever | A pull down the screen drives the lever, so a camera cut cannot break the drag. The cut is the lowest point the lever reached. A free lever springs back. |
+| Tap the lever knob three times | Arms a special cut for the next loaf |
 | Tap the crumb drawer | Slides it out or in. Each opening throws about 500 crumbs over its front; they come to rest on the counter until Reset. |
 | Tap the slices | Bags them: the fan closes, the loaf slides into the bag, the clip snaps on, the bag leaves. A new bag and a fresh loaf arrive. |
 | Keys | Space: the next step. |
@@ -244,7 +256,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 116 | The page |
-| `main.js` | 1335 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 1377 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 162 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
@@ -284,6 +296,7 @@ None. The page passes `silent: true`.
 | Key | Holds |
 |---|---|
 | `stimming.broodsnijder.cuts` | Camera cuts on or off |
+| `stimming.broodsnijder.special` | Special cuts: `chance`, `always` or `never` |
 
 The shell stores Quality.
 

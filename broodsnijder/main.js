@@ -35,9 +35,12 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false };
 let frozen = reduced();
 let epoch = 0;
+// Special cuts: chance, always or never. The stored row wins.
+let specialMode = 'chance';
+try { const v = localStorage.getItem(`stimming.${ID}.special`); if (v === 'always' || v === 'never' || v === 'chance') specialMode = v; } catch {}
 // Camera cuts are on unless the stored row says off.
 let cuts = true;
 try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
@@ -51,8 +54,8 @@ try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
 // move: how restless the camera is in the cut shots; 0 holds each shot after its drift.
 const BREADS = {
   // flyIn: the loaf flies to the cradle through the void, in three takes.
-  // cards: the freeze-frame cards on arrival and after the cut. stare: the stare-down before the blades bite.
-  tin: { finish: 'slash', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], flyIn: true, stare: true, cards: true, move: 1 },
+  // The tin loaf's own cut is the plain one: the slices slide out and fan.
+  tin: { finish: 'plain', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68] },
   rye: { finish: 'slabs', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.34, 0.58] },
   // hot: the loaf burns; it throws embers and heats the blades.
   lava: { finish: 'erupt', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], hot: true },
@@ -63,10 +66,29 @@ const BREADS = {
   // A thin loaf meets the blades late in the travel.
   baguette: { finish: 'katana', bite: [0.58, 0.83], cutsAt: [0.5, 0.66, 0.79], drop: 0.075 },
 };
+// Specials (Tom, 2026-11-29): extra dramatic cuts that any loaf can get, now and then.
+// A special overrides the loaf's own cut traits for one loaf. weight: its share among the specials.
+// flyIn: the loaf flies to the cradle through the void. cards: the freeze-frame cards.
+// stare: the stare-down before the blades bite. move: how restless the camera is.
+const SPECIALS = {
+  anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1 },
+};
+// One loaf in five gets a special, when the Special cuts row is on Sometimes.
+const SPECIAL_RATE = 0.2;
 // The loaves come in this order, round and round.
 const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party'];
 let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
+
+// A cut trait for the loaf in play: the special's, or else the bread's own.
+const trait = k => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : BREAD[k]);
+// Draws one special by weight.
+function drawSpecial() {
+  const ids = Object.keys(SPECIALS);
+  let r = Math.random() * ids.reduce((sum, id) => sum + SPECIALS[id].weight, 0);
+  for (const id of ids) { r -= SPECIALS[id].weight; if (r <= 0) return id; }
+  return ids[0];
+}
 
 /* ---------- shots ---------- */
 // Each shot drifts from one eye point to another, as a slow dolly.
@@ -110,14 +132,14 @@ const ui = initPage({ id: ID, silent: true, bar: {
     label: 'Bread', value: ORDER[breadAt],
     options: [
       // Each label names the loaf and its cut.
-      { value: 'tin', label: 'Tin loaf · Slash', key: '1' }, { value: 'rye', label: 'Stone rye · Slabs', key: '2' },
+      { value: 'tin', label: 'Tin loaf · Classic', key: '1' }, { value: 'rye', label: 'Stone rye · Slabs', key: '2' },
       { value: 'baguette', label: 'Baguette · Katana', key: '3' }, { value: 'lava', label: 'Lava loaf · Eruption', key: '4' },
       { value: 'eye', label: 'Quiet loaf · Stare', key: '5' }, { value: 'party', label: 'Party loaf · Wave', key: '6' },
     ],
     onPick: v => pickBread(v),
   },
   actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }, { verb: 'tray', label: 'Tray', key: 't', onPress: () => toggleTray() }],
-  settings: [{ id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
+  settings: [{ id: 'special', label: 'Special cuts', type: 'choice', value: specialMode, persist: true, hint: 'How often a loaf gets a special cut', options: [{ value: 'chance', label: 'Sometimes' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], onPick: v => { specialMode = v; } }, { id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } }],
   quality: true,
   reset: () => reset(),
   dev: [
@@ -319,7 +341,7 @@ function setCam() {
   } else {
     // A restless camera never settles: the push goes on, and the eye circles, sways and rolls.
     // calm: a shot with a still subject keeps a smooth push and no sway.
-    const t = cam.t, mv = sh.calm ? 0 : (BREAD.move || 0) * (sh.rel ? 3 : 1), sd = cam.shot.length * 1.7 + cam.shot.charCodeAt(0);
+    const t = cam.t, mv = sh.calm ? 0 : (trait('move') || 0) * (sh.rel ? 3 : 1), sd = cam.shot.length * 1.7 + cam.shot.charCodeAt(0);
     const k = out(clamp01(t / DRIFT)) + (sh.calm ? 0.25 * t : mv * Math.min(0.5, 0.2 * t));
     EYE.fromArray(sh.from).lerp(AT.fromArray(sh.to), k);
     if (sh.rel) EYE.add(VOID);
@@ -378,7 +400,7 @@ function wantShot() {
   if (!cuts || frozen) return 'wide';
   if (S.take) return S.take;
   if (S.fx) return S.fx;
-  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return S.p < BREAD.cutsAt[0] ? (BREAD.stare && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? 'macro' : S.p < BREAD.cutsAt[2] ? 'push' : 'side';
+  if (S.mode === 'loaded' && (grab.lever || S.auto || S.kick) && S.a > 0.04) return S.p < BREAD.cutsAt[0] ? (trait('stare') && Math.floor(S.stareT / 0.5) % 2 ? 'face' : 'low') : S.p < BREAD.cutsAt[1] ? 'macro' : S.p < BREAD.cutsAt[2] ? 'push' : 'side';
   if (S.mode === 'cut' || (S.mode === 'fanned' && S.hold > 0)) return 'fan';
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
@@ -750,7 +772,7 @@ function step(dt) {
     if (cam.shot === 'wide' || shot === 'wide' || cam.t >= HOLD) cutTo(shot);
     lively = true;
   }
-  if (cam.shot !== 'wide' && (cam.t < DRIFT || BREAD.move)) lively = true;
+  if (cam.shot !== 'wide' && (cam.t < DRIFT || trait('move'))) lively = true;
   return lively || tray.live() > 0 || S.buzz > 0 || crumbs.air > 0 || sparks.live > 0 || S.kick || !!grab.kind;
 }
 
@@ -762,7 +784,7 @@ async function fanOut() {
   g.position.set(0, TOP, z0);
   const z1 = Z0 + TRAVEL + 0.04;
   // Each bread names its own finish; the plain one serves when cuts are off.
-  const finish = cuts && !frozen ? BREAD.finish : 'plain';
+  const finish = cuts && !frozen ? trait('finish') : 'plain';
   if (finish === 'plain') {
     // The plain finish: the slices slide out and fan.
     await tween(frozen ? 0.9 : 1.15, k => { S.fan = k; g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
@@ -793,7 +815,7 @@ async function fanOut() {
     await tween(2.1, k => { S.fan = k; S.slip = 1 - smooth(clamp01(k * 2)); }, v => v);
     if (ep !== epoch) return;
     // The second card closes the cut.
-    if (BREAD.cards && !(await freezeCard(CARD_SLICED, 1.6, ep))) return;
+    if (trait('cards') && !(await freezeCard(CARD_SLICED, 1.6, ep))) return;
     S.fx = ''; S.seam = 0;
   } else if (finish === 'katana') {
     // The katana finish. Beat 1: a long stillness.
@@ -999,7 +1021,7 @@ async function bagIt() {
   // The bag lifts off the shelf and leaves, as if carried.
   await tween(0.8, k => { S.bagY = 0.9 * k * k; S.bagX = -2.4 * k * k * k; crumbs.sweep = 1 - k; }, v => v);
   if (ep !== epoch) return;
-  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0;
+  S.pinch = 0; S.clip = 0; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.special = '';
   // The next bread type takes its turn.
   breadAt = (breadAt + 1) % ORDER.length;
   BREAD = BREADS[ORDER[breadAt]];
@@ -1022,8 +1044,8 @@ async function bagIt() {
 // Where the loaf is on the film frame, 0 to 1 each way: the twinkle sits there.
 function markTwinkle(point) {
   V.copy(point).project(camera);
-  // The film bars crop the frame, so the mark stays inside them.
-  const band = 0.5 * Math.min(1, (W / 2.39) / H) - 0.04;
+  // The film bars crop a cut shot, so the mark stays inside them. The wide shot has no bars.
+  const band = cam.shot === 'wide' ? 0.46 : 0.5 * Math.min(1, (W / 2.39) / H) - 0.04;
   S.twX = THREE.MathUtils.clamp(V.x * 0.5 + 0.5, 0.06, 0.94);
   S.twY = THREE.MathUtils.clamp(0.5 - V.y * 0.5, 0.5 - band, 0.5 + band);
 }
@@ -1076,7 +1098,7 @@ async function flyIn() {
   // Two beats of impact, then the freeze and the card.
   await tween(0.16, () => {});
   if (ep !== epoch) return;
-  if (BREAD.cards && !(await freezeCard(CARD_PLACED, 1.7, ep))) return;
+  if (trait('cards') && !(await freezeCard(CARD_PLACED, 1.7, ep))) return;
   await tween(0.45, () => {});
   if (ep !== epoch) return;
   S.take = '';
@@ -1085,7 +1107,11 @@ async function flyIn() {
   hover();
 }
 async function layIn() {
-  if (BREAD.flyIn && cuts && !frozen) return flyIn();
+  // The roll: this loaf gets a special if the knock armed one, or by chance.
+  S.special = '';
+  if (cuts && !frozen && specialMode !== 'never' && (S.armed || specialMode === 'always' || (specialMode === 'chance' && Math.random() < SPECIAL_RATE))) S.special = drawSpecial();
+  S.armed = false;
+  if (trait('flyIn') && cuts && !frozen) return flyIn();
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -1157,10 +1183,12 @@ function reset() {
   epoch++; trayEpoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false });
   tray.clear();
   hideCard();
   setVoid(false);
+  // The wide shot comes back at once, not on the next frame.
+  cutTo('wide');
   loaf.group.rotation.set(0, 0, 0);
   step.a = 0;
   clearCrumbs();
@@ -1248,9 +1276,23 @@ function nearCradle() {
   const b = hit.copy(loaf.group.position).setY(loaf.group.position.y + 0.12).project(camera);
   return Math.hypot((a.x - b.x) * W, (a.y - b.y) * H) / 2 < Math.max(70, Math.min(W, H) * 0.2);
 }
+let knocks = [];
 function release(e, cancel) {
   if (!grab.kind || (e && e.pointerId !== grab.id)) return;
   const k = grab.kind, moved = grab.moved;
+  // The secret knock: three quick taps on the lever knob arm a special for the next loaf.
+  if (k === 'lever' && e && !cancel && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < SLOP && S.a < 0.05) {
+    const now = performance.now();
+    knocks = knocks.filter(t => now - t < 1400);
+    knocks.push(now);
+    if (knocks.length >= 3 && cuts && !frozen) {
+      knocks = [];
+      S.armed = true;
+      // A twinkle on the knob says it took.
+      markTwinkle(V.set(0, LEVER.len, 0).applyMatrix4(lever.matrixWorld));
+      tween(0.45, t => { S.tw = t; }, v => v).then(() => { S.tw = 0; });
+    }
+  }
   endGrab();
   if (k === 'loaf' && S.mode === 'rest') {
     if (!cancel && moved && nearCradle()) layIn();
