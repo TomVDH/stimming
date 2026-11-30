@@ -9,8 +9,9 @@ export function createRoom(scene: Scene): Group {
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = POT.GROUND;
   room.add(floor);
-  // The fire's light until the fire itself lands: warm, low, under the belly.
+  // The fire's light: warm, low, under the belly; the fire sets its colour each frame.
   const fire = new PointLight(ok(0.75, 0.17, 50), 40, 0, 2);
+  fire.name = 'fireLight';
   fire.position.set(0, POT.GROUND + 0.55, 0);
   room.add(fire);
   // The lamp: a soft key from the upper back.

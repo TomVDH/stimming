@@ -20,7 +20,7 @@ export type View = {
 const SWAY_YAW = 0.07, SWAY_PITCH = 0.04;
 
 export async function createView(canvas: HTMLCanvasElement): Promise<View> {
-  const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: forceGL(location.search, navigator.userAgent) });
+  const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: forceGL(location.search, navigator.userAgent) });
   await renderer.init();
   const scene = new Scene();
   scene.background = ok(0.07, 0.01, 40);
