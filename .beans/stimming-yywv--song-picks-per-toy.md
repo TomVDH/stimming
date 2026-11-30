@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T21:39:27Z
+updated_at: 2026-11-30T21:40:52Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -47,3 +47,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom's pick for Rain on glass: Billabong (Bob Barnard).
 
 2026-11-30: Rain on glass takes Tom's link: Billabong from Ned Kelly Jazz Suite (1976).
+
+2026-11-30: Tom's pick for Whiteout: Noveria (Sam Hulick). Star Chart has the same song.
