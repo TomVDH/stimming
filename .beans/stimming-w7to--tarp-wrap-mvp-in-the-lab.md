@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T05:27:06Z
+updated_at: 2026-11-30T05:45:16Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -37,3 +37,5 @@ East Van vista: a condo block in scaffold and white tarp, night wind storm. Stac
 - [ ] Tom: judge the skyline live
 
 - [x] Crane swing (Tom, 2026-11-29: "Slow crane swing"): each jib trails downwind and slews slowly
+
+- [x] Wider crane swing (Tom, 2026-11-29: "Wider swing"): about twice the arc; a jib can pass end-on
