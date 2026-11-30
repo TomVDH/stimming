@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T07:42:22Z
-updated_at: 2026-11-30T07:48:39Z
+updated_at: 2026-11-30T07:51:10Z
 ---
 
 Tom, 2026-11-30: 'this is now beta -- new logo pls', then 'Beer pour's icon'.
@@ -15,3 +15,5 @@ Tom, 2026-11-30: 'this is now beta -- new logo pls', then 'Beer pour's icon'.
 - [ ] The picked icon goes into the menu (index.html, own hunks) and the intro emblem
 
 - 2026-11-30, Tom: 'refine A a little bit': a cream crown in soft lumps, the lamp glowing through the ale, no dark backing, three foam dots; D unchanged.
+
+- 2026-11-30, Tom: 'the foam looks weird': the head is one soft dome rising from inside the rim, one cream shade from crown to beer, no dots, no outline.

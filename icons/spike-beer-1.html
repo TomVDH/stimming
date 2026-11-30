@@ -111,22 +111,17 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   // A few bold bubbles: x, start depth, size.
   const BUBS = [[58, 0.1, 2.4], [64, 0.45, 2], [70, 0.75, 2.6], [61, 0.6, 1.8], [67, 0.25, 2.2]];
   const dome = k => `M44 ${HEAD}C45 ${f(HEAD - 9 - 10 * k)} 83 ${f(HEAD - 9 - 10 * k)} 84 ${HEAD}Z`;
-  // A's head: a cream crown in soft bumps that stands over the rim.
-  // Three wide lumps; shallow valleys keep the top soft.
-  const BUMP = [1.2, 2.4, 1];
+  // A's head: one soft dome over the rim, a little higher on the left.
   const crownD = k => {
-    const xs = [44, 57, 71, 84], V = HEAD - 8 - 7 * k;
-    let d = `M44 ${HEAD}C43.5 ${f(HEAD - 5)} 44.5 ${f(V)} 46 ${f(V)}`;
-    for (let i = 0; i < 3; i++) {
-      const x0 = i ? xs[i] : 46, x1 = i === 2 ? 82 : xs[i + 1], top = V - 3 - 3 * k - BUMP[i];
-      d += `C${f(x0 + 1)} ${f(top)} ${f(x1 - 1)} ${f(top)} ${x1} ${f(V)}`;
-    }
-    return d + `C83.5 ${f(V)} 84.5 ${f(HEAD - 5)} 84 ${HEAD}Z`;
+    const T = HEAD - 9 - 9 * k;
+    // Its sides rise from inside the rim, so it never overhangs the glass.
+    return `M46 25C45.6 ${HEAD - 5} 48.5 ${f(T + 1)} 58 ${f(T)}C67 ${f(T - 0.5)} 79 ${f(T + 1.6)} 81.6 ${f(HEAD - 5)}C82.4 ${HEAD - 2} 82.3 23 82 25Z`;
   };
   // ref: A's refined glass; D keeps round 1.
   const glass = (u, ref = false) => `<defs>
       ${lg(`${u}beer`, BEER)}${lg(`${u}foam`, FOAM)}${lg(`${u}glass`, GLASS, 'x1="0" y1="0" x2="1" y2="0"')}${lg(`${u}solid`, SOLID)}
       ${rg(`${u}lamp`, [[0, LAMP, 0.55], [1, LAMP, 0]])}
+      ${lg(`${u}foamU`, FOAM, `gradientUnits="userSpaceOnUse" x1="0" y1="${HEAD - 18}" x2="0" y2="${LEV}"`)}
       ${rg(`${u}glow`, [[0, 'oklch(0.96 0.12 95)', 0.8], [1, 'oklch(0.9 0.14 85)', 0]])}
       <clipPath id="${u}in"><path d="${IN}"/></clipPath></defs>
     <circle class="lamp" cx="64" cy="44" r="46" fill="url(#${u}lamp)" opacity="0.5"/>
@@ -136,11 +131,10 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
         <rect x="20" y="${LEV}" width="88" height="50" fill="url(#${u}beer)"/>
         ${ref ? `<circle class="glow" cx="57" cy="53" r="21" fill="url(#${u}glow)" opacity="0.6"/>` : ''}
         ${BUBS.map(([x, , r]) => `<circle class="bub" cx="${x}" cy="60" r="${r}" fill="oklch(0.97 0.07 95)" opacity="0"/>`).join('')}
-        <rect x="20" y="${HEAD - 2}" width="88" height="${LEV - HEAD + 3}" fill="url(#${u}foam)"/>
+        <rect x="20" y="${HEAD - 2}" width="88" height="${LEV - HEAD + 3}" fill="url(#${u}${ref ? 'foamU' : 'foam'})"/>
         <rect x="20" y="${LEV - 1}" width="88" height="3" fill="oklch(0.94 0.08 90)"/>
-        ${ref ? `<g fill="oklch(0.87 0.04 85)" opacity="0.75"><circle cx="52" cy="27" r="2.2"/><circle cx="63" cy="31.5" r="1.8"/><circle cx="74" cy="26" r="2.4"/></g>` : ''}
       </g></g>
-      <g class="crown">${body((ref ? crownD : dome)(0), u, 'foam', ' class="dome"')}</g>
+      <g class="crown">${ref ? `<path d="${crownD(0)}" fill="url(#${u}foamU)"/><path d="${crownD(0)}" fill="url(#${u}lit)"/>` : body(dome(0), u, 'foam', ' class="dome"')}</g>
       <path d="${BOWL}" fill="url(#${u}glass)"/>
       <path d="M46.5 27C43 37 42.5 47 46 57" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round"/>
       ${body(FOOT, u, 'solid')}
@@ -234,7 +228,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
   DIRS.push({
     l: 'A', name: 'Shaded object',
     box: [28, 4, 72, 104],
-    idea: 'A tulip glass of golden ale with a cream crown in soft lumps over the rim, backlit: the lamp glows through the ale. The pointer comes near: the head swells over the rim, the lamp brightens and bubbles stream up. Its side leans the glass, and the beer slops after it.',
+    idea: 'A tulip glass of golden ale with one soft cream dome over the rim, backlit: the lamp glows through the ale. The pointer comes near: the head swells over the rim, the lamp brightens and bubbles stream up. Its side leans the glass, and the beer slops after it.',
     art(svg, u) {
       svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 2.6)}</defs>
         <ellipse cx="64" cy="104" rx="30" ry="3.5" fill="oklch(0.05 0.01 240)" opacity="0.6" filter="url(#${u}b)"/>
