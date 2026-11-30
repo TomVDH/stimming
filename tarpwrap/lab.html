@@ -49,6 +49,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeTower, CRANES, TOWERS } from './models.js';
 import { makeMidrise, MIDRISES } from './midrises.js';
 import { makeGiant, GIANTS } from './giants.js';
+import { makeLowrise, LOWRISES } from './lowrises.js';
 import { makeRig, RIGS } from './rigs.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,7 +69,8 @@ const MODELS = {
   midrise: { label: 'Mid-rises', make: makeMidrise, variants: MIDRISES, cranes: true },
   // A giant stands next to the 151 m tower, for scale.
   giant: { label: 'Giants', make: makeGiant, variants: GIANTS, beside: makeTower },
-  lowrise: { label: 'Low-rises', variants: {} },
+  // A low site is seen from above, so its ground plan shows.
+  lowrise: { label: 'Low-rises', make: makeLowrise, variants: LOWRISES, high: true },
   works: { label: 'Works', variants: {} },
 };
 // The Kind row shows how many variants each kind has.
@@ -113,7 +115,7 @@ function build() {
   const h = model.h, d = Math.max(h, (model.r || 0) * 1.5) * 2.3 + 40;
   far = d;
   pad.scale.setScalar(Math.max(0.4, h / 130, (model.r || 0) / 110));
-  camera.position.set(d * 0.5, h * 0.4, d * 0.86);
+  camera.position.set(d * 0.5, m.high ? d * 0.42 : h * 0.4, d * 0.86);
   orbit.target.set(m.beside ? 60 : 0, h * 0.47, 0);
   document.getElementById('note').textContent = `${model.parts} parts · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
 }

@@ -166,3 +166,13 @@ export function makeKit(keep, paint = 0xc9c6bb, seed = 1) {
     one, con, drk, stl, sheet, lampW, lampC, lampR, brick, blk, wood, clad, ins, pane, dirt, side, char, plant, tarp, tube, dtube, bars, woodT,
     scaf, ring, mast, pierced, shell, starters, cyl, tubeTo, prism, rafters, digger, finish };
 }
+
+/**
+ * The value a maker returns, from a finished kit.
+ * @param {ReturnType<typeof makeKit>} K
+ * @param {number} H The model's height. @param {number} rad Its reach from the centre.
+ * @param {string} note
+ */
+export function result(K, H, rad, note) {
+  return { group: K.group, top: { rotation: { y: 0 } }, steel: K.steel, parts: K.finish(), h: H + 10, r: rad, note };
+}

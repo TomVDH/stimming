@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T07:13:02Z
+updated_at: 2026-11-30T07:18:03Z
 parent: stimming-w7to
 ---
 
@@ -17,7 +17,7 @@ Aim: six kinds of fifteen models, each under construction, repair or demolition.
 - [x] Tom's verdict on the mid-rises (Tom, 2026-11-30: "go with giants and the other categories"; no model named as weak)
 - [x] Giants to 15
 - [ ] Tom's verdict on the giants
-- [ ] Low-rises to 15
+- [x] Low-rises to 15
 - [ ] Tom's verdict on the low-rises
 - [ ] Works to 15
 - [ ] Tom's verdict on the works
