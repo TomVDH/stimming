@@ -101,6 +101,7 @@ import { PRECIP, precipDetail } from '../shared/precip.js';
 import { bloomChain, glowDetail } from '../shared/glow.js';
 import { GRADE } from '../shared/grade.js';
 import { OUTPUT } from '../shared/output.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 import { SKY, skyAt } from '../shared/sky.js';
 
 const stage = document.getElementById('stage');
@@ -574,6 +575,7 @@ void main() {
 const SCENE_FS = `#version 300 es
 precision highp float;
 out vec4 outC;
+${FLASHGUARD}
 uniform vec2 uRes;
 uniform float uTime, uS, uF, uHZ, uAsp, uPix, uRun, uLevel, uAirN;
 // The car's own motion: pitch in radians, heave in metres.
@@ -2254,7 +2256,7 @@ void main() {
   col = airGlow(E, D, depth, col);
   if (uShot > 0.5) {
     if (uWorld.x > 0.0) col += vec3(0.05, 0.052, 0.058) * snowAt(uv, uAsp, uTime) * uWorld.x;
-    outC = vec4(col, clamp(depth, 0.3, 80.0));
+    outC = vec4(fgSafe(col), clamp(depth, 0.3, 80.0));
     return;
   }
   if (uWorld.x > 0.0) col += vec3(0.05, 0.052, 0.058) * snowAt(uv, uAsp, uTime) * uWorld.x * smoothstep(TL - 1.0, TL + 2.0, uS);
@@ -2270,7 +2272,8 @@ void main() {
   }
   // The air knife throws a fine spray up off the glass.
   if (uSpray.w > 0.0) col += uArchC[8] * 0.12 * high * ppRain(uv, asp, uTime * 1.4, uSpray.w * 0.5, vec2(0.0, 1.0), nl);
-  outC = vec4(col, clamp(depth, 0.3, 80.0));
+  // The guard keeps broken light out of the lens blurs and the bloom.
+  outC = vec4(fgSafe(col), clamp(depth, 0.3, 80.0));
 #endif
 #endif
 }`;

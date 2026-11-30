@@ -2670,7 +2670,7 @@ async function start() {
     ({ RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js'));
     [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all([
       import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
-      import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'),
+      import('../shared/flashguard-three.js').then(() => import('three/addons/postprocessing/UnrealBloomPass.js')), import('three/addons/postprocessing/OutputPass.js'),
     ]);
   } catch (err) {
     console.error(err);

@@ -2485,7 +2485,7 @@ async function start() {
       import('three/addons/utils/BufferGeometryUtils.js'),
       import('three/addons/postprocessing/EffectComposer.js'),
       import('three/addons/postprocessing/RenderPass.js'),
-      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('../shared/flashguard-three.js').then(() => import('three/addons/postprocessing/UnrealBloomPass.js')),
       import('three/addons/postprocessing/ShaderPass.js'),
       import('three/addons/environments/RoomEnvironment.js'),
     ]);

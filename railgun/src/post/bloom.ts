@@ -1,6 +1,7 @@
 // Load order: gun/arcs runs first.
 import '../gun/arcs.ts';
 import * as THREE from 'three';
+import '../../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { quality } from '../../../shared/stim.js';
 import { state } from '../state.ts';

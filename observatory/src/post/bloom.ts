@@ -4,6 +4,7 @@ import '../sky/haze.ts';
 // The ladder rung is trimmed.
 import { CanvasTexture, NoColorSpace, Vector2 } from 'three';
 import type { IUniform } from 'three';
+import '../../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { quality } from '../../../shared/stim.js';
 import { renderer } from '../setup.ts';

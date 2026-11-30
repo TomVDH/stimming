@@ -910,7 +910,7 @@ const SHADOW_ELEV = 0.18, SHADOW_TURN = -0.2;
 let THREE = null, UnrealBloomPass = null;
 try {
   THREE = await import('three');
-  ({ UnrealBloomPass } = await import('three/addons/postprocessing/UnrealBloomPass.js'));
+  ({ UnrealBloomPass } = await import('../shared/flashguard-three.js').then(() => import('three/addons/postprocessing/UnrealBloomPass.js')));
 } catch (err) { console.warn('three did not load; the flat scene shows instead.', err); }
 mark('build');
 // A rod between two joints, as joint slots and a radius in leg units.

@@ -1,6 +1,7 @@
 // Fruit post: the lens finish.
 // Scene to a float target, then depth of field, bloom, then ACES, vignette and grain.
 import * as THREE from 'three';
+import '../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
