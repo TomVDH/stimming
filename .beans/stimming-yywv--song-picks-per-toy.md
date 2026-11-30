@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-11-30T18:26:01Z
+updated_at: 2026-11-30T18:27:13Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -35,3 +35,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom's own picks: Car wash, Rebel Rouser (Duane Eddy); Oscilloscope, Taschenrechner (Kraftwerk, the original on Computerwelt); Star Chart, Noveria (Sam Hulick); Border Run, België (Het Goede Doel). Checked on Car wash and Star Chart: cover and Play show. The original Taschenrechner is not in Apple's US store, so Oscilloscope shows no cover or preview; its Apple link opens the German store.
 
 2026-11-30: Tom's pick for Train Ride: Sadness Theme (Franco Micalizzi), from Stridulum. Checked: cover and Play show.
+
+2026-11-30: Tom: "por que by sofi paez will be the one for train ride". Por qué (Sofi Paez) replaces Sadness Theme on Train Ride.
