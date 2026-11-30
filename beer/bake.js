@@ -1,5 +1,5 @@
 // Beer pour: bakes the tray's flipbooks from the toy itself (Tom, 2026-11-29).
-// A dev tool, not loaded by the page. Run it in the browser pane on `?rec`:
+// A dev tool, not loaded by the page. Run it in the browser pane on `legacy.html?rec`:
 //   const B = await import('./bake.js'); await B.pour('duvel'); B.sheet();
 // The sheet shows the full glass through one turn, 6 frames by 4, at 130 px.
 // A screenshot of the sheet is the source; magick cuts it into `previews/<id>.webp`.
