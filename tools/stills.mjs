@@ -8,6 +8,7 @@
 //   npx -y -p playwright@1.63.0 node tools/stills.mjs [id ...]
 //
 // No ids renews every main-shelf toy. Ids renew only those toys.
+// Named ids may be Lab toys too.
 // Playwright comes from the npx cache; package.json stays untouched.
 // The poke table and the page helpers live in tools/capture.mjs.
 // tools/loops.mjs shares them.
@@ -25,7 +26,7 @@
 //   STILLS_KEEP  set to 1 to keep the raw PNG crops
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { GPU, POKES, ROOT, SETTLE, SETUP, base, context as openContext, hideCss, open, playwright, poke, shelf, sleep, square } from './capture.mjs';
@@ -84,8 +85,9 @@ async function shoot(browser, id) {
 }
 
 const all = shelf(), asked = process.argv.slice(2);
-const unknown = asked.filter(id => !all.includes(id));
-if (unknown.length) { console.error(`Not on the main shelf: ${unknown.join(', ')}`); process.exit(1); }
+// A toy named on the command line may be a Lab toy; it needs only its own folder.
+const unknown = asked.filter(id => !all.includes(id) && !existsSync(join(ROOT, id, 'index.html')));
+if (unknown.length) { console.error(`No toy page: ${unknown.join(', ')}`); process.exit(1); }
 const ids = asked.length ? asked : all;
 mkdirSync(OUT, { recursive: true });
 mkdirSync(TMP, { recursive: true });

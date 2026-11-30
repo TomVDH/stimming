@@ -8,6 +8,7 @@
 //   npx -y -p playwright@1.63.0 node tools/loops.mjs [id ...]
 //
 // No ids renews every main-shelf toy. Ids renew only those toys.
+// Named ids may be Lab toys too; index.json still lists the main shelf only.
 // Playwright comes from the npx cache; package.json stays untouched.
 // The poke verbs and the page helpers live in tools/capture.mjs.
 // tools/stills.mjs shares them.
@@ -252,8 +253,9 @@ async function record(browser, id) {
 }
 
 const all = shelf(), asked = process.argv.slice(2);
-const unknown = asked.filter(id => !all.includes(id));
-if (unknown.length) { console.error(`Not on the main shelf: ${unknown.join(', ')}`); process.exit(1); }
+// A toy named on the command line may be a Lab toy; it needs only its own folder.
+const unknown = asked.filter(id => !all.includes(id) && !existsSync(join(ROOT, id, 'index.html')));
+if (unknown.length) { console.error(`No toy page: ${unknown.join(', ')}`); process.exit(1); }
 const ids = (asked.length ? asked : all).filter(id => {
   if (LOOPS[id]?.skip) console.log(`${id.padEnd(10)} no loop: ${LOOPS[id].skip}`);
   return !LOOPS[id]?.skip;
