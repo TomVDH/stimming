@@ -31,8 +31,8 @@ trk = relN[:, 0] + 3.0
 corr = np.interp(s2, s10, smooth(np.interp(s10, s2, np.clip(np.nan_to_num(trk), -10, 10)), 250))
 print('real track above ours: p5/p50/p95', np.round(np.nanpercentile(trk, [5, 50, 95]), 2), 'correction', np.round(np.percentile(corr, [5, 50, 95]), 2))
 wc = np.clip((t2 - 250) / 450, 0, 1); wc = 1 - wc * wc * (3 - 2 * wc)
-# Where route.py lifted the rail to the real track, the band stays where the data puts it.
-if 'lift' in r.files: corr = corr * (1 - np.clip(np.interp(s2, ss, r['lift']) / 0.5, 0, 1))
+# Where route.py set the rail on the real track, the band stays where the data puts it.
+if 'tpw' in r.files: corr = corr * (1 - np.interp(s2, ss, r['tpw']))
 relN = relN - corr[:, None] * wc[None, :]
 # Where the fine data has a gap, the coarse map stands in.
 iF = (s2 / (L / NS)) % NS; jF = (-8 + np.sqrt(64 + 4 * b * (t2 + 400))) / (2 * b)
@@ -40,6 +40,23 @@ i0 = np.floor(iF).astype(int) % NS; fi = (iF - np.floor(iF))[:, None]; j0f = np.
 old = (rel[i0][:, j0f] * (1 - fi) + rel[(i0 + 1) % NS][:, j0f] * fi) * (1 - fj) + (rel[i0][:, j0f + 1] * (1 - fi) + rel[(i0 + 1) % NS][:, j0f + 1] * fi) * fj
 print('mean abs difference to the coarse map', round(float(np.nanmean(np.abs(relN - old))), 2), 'p95', round(float(np.nanpercentile(np.abs(relN - old), 95)), 2))
 relN = np.where(np.isnan(relN), old, relN)
+# Roads lie graded, not on every bump: a road takes its own heights smoothed, and its verge eases in over 6 m.
+# roads.png (roads.py, which runs first) holds the metres to each road's edge, at twice our columns.
+if (toy / 'roads.png').exists():
+    from scipy.ndimage import gaussian_filter
+    rp = np.asarray(Image.open(toy / 'roads.png')).astype(np.float32)
+    rp = (rp[..., 0] if rp.ndim == 3 else rp) / 10 - 4
+    h = rp.shape[0] // 2
+    rd = np.concatenate([rp[:h], rp[h:]], 1).T
+    rd = np.minimum(rd[0::2], rd[1::2])[:NS2]
+    edge = np.full((NS2, NT2), 99.0, np.float32); edge[:, :min(h, NT2)] = rd[:, :min(h, NT2)]
+    on = (edge < 0).astype(np.float32)
+    sg = (3.0, 3.0)
+    num = gaussian_filter(relN * on, sg, mode=('wrap', 'nearest')); den = gaussian_filter(on, sg, mode=('wrap', 'nearest'))
+    graded = np.where(den > 1e-3, num / np.maximum(den, 1e-3), relN)
+    wr = np.clip(1 - edge / 6.0, 0, 1)
+    print(f'roads graded: {float(on.mean()) * 100:.1f}% of the band on a road; mean change {float(np.abs((graded - relN) * wr).sum() / max(wr.sum(), 1)):.2f} m', flush=True)
+    relN = relN * (1 - wr) + graded * wr
 # Cuttings and tunnels: nothing near the line rises above the sill.
 relN = np.minimum(relN, (-3.0 + np.maximum(t2 - 25.0, 0) * 0.7)[None, :])
 # The ride loops: the last 3 km ease back to the start.

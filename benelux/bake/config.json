@@ -193,12 +193,28 @@
   "track_profile": {
     "windows": [
       [
-        143800,
-        146000
+        100500,
+        104500
+      ],
+      [
+        123770,
+        170970
       ]
     ],
     "grade": 0.025,
     "sources": [
+      {
+        "name": "ahn",
+        "crs": "EPSG:28992",
+        "kind": "wcs2",
+        "url": "https://service.pdok.nl/rws/ahn/wcs/v1_0",
+        "dtm": "dtm_05m",
+        "dsm": "dsm_05m",
+        "lat": [
+          51.45,
+          90
+        ]
+      },
       {
         "name": "dhmv",
         "crs": "EPSG:31370",

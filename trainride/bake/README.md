@@ -20,7 +20,7 @@ python3 rail.py ../../benelux/bake
 | 5 | `osm.py` | `raw/osm/<layer>/`: places, water, waterways, bridges, roads, buildings |
 | 6 | `fields.py fetch`, `sat.py fetch` | `raw/fields/`, `raw/sat/`: parcels and aerial photo squares |
 | 7 | `route.py` | `route.png`, `route.json` |
-| 8 | `near.py`, `tunnels.py`, `shore.py`, `roads.py`, `carpaths.py` | `near.png`, `tunnels.json`, `shore.png`, `roads.png`, `paths.bin` |
+| 8 | `roads.py`, then `near.py` (it grades the roads), `tunnels.py`, `shore.py`, `carpaths.py` | `roads.png`, `near.png`, `tunnels.json`, `shore.png`, `paths.bin` |
 | 9 | `fields.py bake`, `woods.py`, `sat.py bake` | `fields.png`, `woods.png`, `sat-near.webp`, `sat-far.webp`; `route.json` gains `aer` |
 | 10 | `buildings.py`, `line.py` | `buildings.bin` (`route.json` gains `bs`), `line.json` |
 | 11 | `osm.py <bake> barriers gantries junctions stations`, then `walls.py`, `gantries.py` | `walls.json`, `gantries.json`; `ride.json` turns each on (`walls`, `gantries`) |
