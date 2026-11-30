@@ -1,5 +1,5 @@
-// Load order: props/walls runs first.
-import './walls.ts';
+// Load order: props/trench runs first.
+import './trench.ts';
 import * as THREE from 'three';
 import { ROUTE } from '../route/load.ts';
 import { TILE, f8, liveryAt } from '../world/base.ts';

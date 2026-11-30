@@ -85,4 +85,6 @@ export interface RidePack {
   train?: string;
   // True for piers under the long rail bridges.
   piers?: boolean;
+  // True when the line has trench.json: concrete walls where the track runs in a cutting.
+  trench?: boolean;
 }

@@ -23,7 +23,7 @@ python3 rail.py ../../benelux/bake
 | 8 | `roads.py`, then `near.py` (it grades the roads), `tunnels.py`, `shore.py`, `carpaths.py` | `roads.png`, `near.png`, `tunnels.json`, `shore.png`, `paths.bin` |
 | 9 | `fields.py bake`, `woods.py`, `sat.py bake` | `fields.png`, `woods.png`, `sat-near.webp`, `sat-far.webp`; `route.json` gains `aer` |
 | 10 | `buildings.py`, `line.py` | `buildings.bin` (`route.json` gains `bs`), `line.json` |
-| 11 | `osm.py <bake> barriers gantries junctions stations`, then `walls.py`, `gantries.py` | `walls.json`, `gantries.json`; `ride.json` turns each on (`walls`, `gantries`) |
+| 11 | `osm.py <bake> barriers gantries junctions stations`, then `walls.py`, `gantries.py`; with `track_profile`, `trench.py` | `walls.json`, `gantries.json`, `trench.json`; `ride.json` turns each on (`walls`, `gantries`, `trench`) |
 
 The baked files go to the toy folder, the bake folder's parent. `ride.json` there is written by hand.
 

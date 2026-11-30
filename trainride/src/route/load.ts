@@ -172,8 +172,9 @@ async function loadRoute() {
   // Extras a line opts into in ride.json; a line without them asks for no file.
   const walls: number[] = ride.walls ? await fetch('walls.json').then(r => r.ok ? r.json() as Promise<number[]> : []).catch(() => []) : [];
   const gantries: number[] = ride.gantries ? await fetch('gantries.json').then(r => r.ok ? r.json() as Promise<number[]> : []).catch(() => []) : [];
+  const trench: number[] = ride.trench ? await fetch('trench.json').then(r => r.ok ? r.json() as Promise<number[]> : []).catch(() => []) : [];
   const aerN = aerial(anImg, meta.aer ? meta.aer[0] : Math.round(meta.L / 5)), aerF = aerial(afImg, meta.aer ? meta.aer[1] : Math.round(meta.L / 10));
-  return { meta, ride, walls, gantries, w: c.width, ht: c.height, h, f, lk: lkH, sh, sw, rd, rw, nr, nw, fd, fw, wd, ww, aerN, aerF, tun, line: line || { rail: [], over: [], curve: { ds: 20, k: [] } }, paths: new Uint16Array(pbin.slice(0, pbin.byteLength & ~1)), bld: new Uint8Array(bld.byteLength >= 8 ? bld : new ArrayBuffer(8)) };
+  return { meta, ride, walls, gantries, trench, w: c.width, ht: c.height, h, f, lk: lkH, sh, sw, rd, rw, nr, nw, fd, fw, wd, ww, aerN, aerF, tun, line: line || { rail: [], over: [], curve: { ds: 20, k: [] } }, paths: new Uint16Array(pbin.slice(0, pbin.byteLength & ~1)), bld: new Uint8Array(bld.byteLength >= 8 ? bld : new ArrayBuffer(8)) };
 }
 export const ROUTE = await loadRoute();
 export type Route = typeof ROUTE;

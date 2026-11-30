@@ -86,5 +86,6 @@
     ]
   ],
   "train": "ns",
-  "piers": true
+  "piers": true,
+  "trench": true
 }
