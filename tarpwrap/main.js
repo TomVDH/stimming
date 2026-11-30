@@ -18,6 +18,7 @@ import { CLOUDS } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
 import { sideWall, ROOF, DEEP } from './wall.js';
 import { makeCity } from './city.js';
+import { makeFacade } from './facade.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -42,6 +43,7 @@ const LOOK = {
   lamps: 1, street: 1, mirror: 1,
   sky: 1, cloud: 1,
   cityFar: 1, cityTall: 1, cityTurn: 0, cityHaze: 1, cityCloud: 1300, cityLamps: 1, cityWin: 1, cityWrap: 1,
+  big: true, bigLamps: 1,
   expo: 1, bloom: 0.35,
 };
 // The crane shot: seconds held low and at rest; LOOK holds the travel and the top hold.
@@ -99,6 +101,8 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('cityLamps', 'Lamps', 0, 4, 0.01),
     lookRow('cityWin', 'Windows', 0, 4, 0.01),
     lookRow('cityWrap', 'Wrapped floors', 0, 4, 0.01),
+    { id: 'big', label: 'Wrapped tower', type: 'toggle', value: LOOK.big, persist: true, group: 'Huge facade', onToggle: on => { LOOK.big = on; wake(); } },
+    lookRow('bigLamps', 'Its lamps', 0, 4, 0.01),
     lookRow('expo', 'Exposure', 0.3, 3, 0.01, 'Post'),
     lookRow('bloom', 'Bloom', 0, 1.5, 0.01),
   ],
@@ -347,7 +351,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, mirrorMat = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, mirrorMat = null;
 const trash = [];
 const keep = o => { trash.push(o); return o; };
 const U = {
@@ -411,6 +415,11 @@ function build() {
   scene.add(road);
 
   // The city stands behind the block, out to the giants in the cloud.
+  // A tower wrapped from road to roof stands 330 m off, behind the block.
+  big = makeFacade(U, keep);
+  big.group.position.set(136, 0, -301);
+  big.group.rotation.y = -0.94;
+  scene.add(big.group);
   city = makeCity(U, keep);
   scene.add(city.group);
 
@@ -625,6 +634,11 @@ function render() {
   LAMPS.forEach((l, i) => U.uLampC.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k * LOOK.lamps));
   U.uStreetC.value.set(STREET.c.r, STREET.c.g, STREET.c.b).multiplyScalar(STREET.k * 0.04 * LOOK.street);
   mirrorMat.uniforms.uDim.value = 0.9 * LOOK.mirror;
+  big.group.visible = LOOK.big;
+  big.update(clock, LOOK.wind);
+  big.u.uLamps.value = LOOK.bigLamps;
+  big.u.uFog.value = 0.0011 * LOOK.cityHaze;
+  big.u.uCloud.value = LOOK.cityCloud;
   city.update(clock);
   city.group.scale.set(LOOK.cityFar, LOOK.cityFar * LOOK.cityTall, LOOK.cityFar);
   city.group.rotation.y = -LOOK.cityTurn * Math.PI / 180;
@@ -660,10 +674,17 @@ function cast(cx, cy, out) {
   return ray.ray.intersectPlane(face, out);
 }
 // One stroke sends one front; a fast stroke sends a strong one.
+// The same gust goes on to the wrapped tower, at the tower's own scale.
+function far(x, y, dx, dy, power) {
+  const kx = big.wide / WIDE, ky = big.tall / TOP;
+  big.gust(x * kx, y * ky, dx * kx, dy * ky, power, clock);
+}
 function send(x0, y0, x1, y1, ms) {
   if (!cast(x0, y0, hitA) || !cast(x1, y1, hitB)) return;
   const px = Math.hypot(x1 - x0, y1 - y0), speed = px / Math.max(ms, 16) * 1000;
-  gust(sim, clamp(hitA.x, -WIDE, WIDE), clamp(hitA.y, 0, TOP + 2), hitB.x - hitA.x, hitB.y - hitA.y, clamp(speed / 1400, 0.35, 1) * LOOK.gust * (frozen ? 0.5 : 1));
+  const power = clamp(speed / 1400, 0.35, 1) * LOOK.gust * (frozen ? 0.5 : 1);
+  gust(sim, clamp(hitA.x, -WIDE, WIDE), clamp(hitA.y, 0, TOP + 2), hitB.x - hitA.x, hitB.y - hitA.y, power);
+  far(hitA.x, hitA.y, hitB.x - hitA.x, hitB.y - hitA.y, power);
   if (frozen) still(110);
 }
 function poke() { lastInput = performance.now(); wake(); }
@@ -704,6 +725,7 @@ stage.addEventListener('keydown', e => {
   if (!k || !started || e.repeat) return;
   e.preventDefault();
   gust(sim, k[0], k[1], k[2], k[3], (frozen ? 0.4 : 0.8) * LOOK.gust);
+  far(k[0], k[1], k[2], k[3], (frozen ? 0.4 : 0.8) * LOOK.gust);
   if (frozen) still(110);
   poke();
 });
@@ -718,7 +740,7 @@ function frame(now) {
   const raw = (now - last) / 1000;
   const idle = (now - lastInput) / 1000;
   // Ambient motion holds 30 fps; input and a live gust run at full rate.
-  const lively = idle < 3 || sim.gusts.length > 0;
+  const lively = idle < 3 || sim.gusts.length > 0 || big.busy;
   if (!lively && raw < 1 / 32) { raf = requestAnimationFrame(frame); return; }
   last = now;
   // The storm eases to a stop after a minute with no input.
