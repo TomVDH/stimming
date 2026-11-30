@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T08:32:59Z
+updated_at: 2026-11-30T08:36:00Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -164,3 +164,6 @@ NEXT, when Tom picks the scene up again: judge it live on a visible display, on 
 - [x] wall.js takes floors, depth, seed and a facing side; the hero's wall is unchanged
 - [x] The rain box is wider and taller; the huge tower's sky-lit sheet is dimmer (it showed as a flat pale slab)
 - [ ] Tom: judge the street and a pan up live; the far-city session was asked to clear its three bench models from the same street
+
+- [x] The street arranged (Tom, 2026-11-30: "lets get the street arranged a little"): street.js with sidewalks, kerbs, road lines, five power poles with wires, two sodium lamps with pools; the main street light is now a real fixture at x -23
+- [ ] Tom: judge the street live; the far-city session has the other half of the ask ("take out the intermediaries in the city -- and just have a distant skyline")

@@ -27,6 +27,7 @@ import { sideWall, ROOF, DEEP } from './wall.js';
 import { makeCity } from './city.js';
 import { makeFacade } from './facade.js';
 import { makeBlock } from './block.js';
+import { makeStreet, STREET_LAMP } from './street.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -81,8 +82,8 @@ const LAMPS = [
   { p: [5.5, 7.3, -0.7], c: WARM, k: 2.4 },
   { p: [3.3, 1.35, -0.7], c: WARM, k: 1.8 },
 ];
-// A sodium street lamp, out of frame, rakes across the tarp.
-const STREET = { p: [-23, 9.5, 15], c: col(0.78, 0.14, 62), k: 1 };
+// A sodium street lamp on a pole across the road rakes across the tarp.
+const STREET = { p: STREET_LAMP, c: col(0.78, 0.14, 62), k: 1 };
 const NIGHT = col(0.36, 0.07, 48), ZENITH = col(0.2, 0.035, 300);
 
 /* ---------- bar ---------- */
@@ -453,7 +454,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], street2 = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
 const points = [], bake = { rt: null, parts: [], scene: new Scene(), cam: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 // Each program keeps only the functions it calls: the D3D11 compiler pays for all it is given.
 const P = pruneGLSL;
@@ -540,6 +541,9 @@ function build() {
   scene.add(road);
 
   // The city stands behind the block, out to the giants in the cloud.
+  // The street: sidewalks, kerbs, road lines, power poles, wires, lamps.
+  street2 = makeStreet(keep, STREET.c);
+  scene.add(street2.group);
   // Neighbours along the street, built as the hero is: walls, tubes, decks, lamps, tarp.
   // They are taller than the hero, so a pan up has something to climb.
   const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8);
@@ -876,6 +880,7 @@ function render() {
   LAMPS.forEach((l, i) => U.uLampC.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k * LOOK.lamps * k));
   U.uStreetC.value.set(STREET.c.r, STREET.c.g, STREET.c.b).multiplyScalar(STREET.k * 0.04 * LOOK.street * k);
   street.intensity = 1.1 * LOOK.street * k;
+  street2.setLevel(LOOK.street * k);
   for (const [l, base] of points) l.intensity = base * LOOK.lamps * k;
   mirrorMat.uniforms.uDim.value = 0.9 * LOOK.mirror;
   big.group.visible = LOOK.big;
@@ -1098,7 +1103,7 @@ try {
   const watch = loadWatch(ID, renderer.domElement);
   // A load that died last time starts lighter.
   if (watch.crashed) { rung = 1; resize(); }
-  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', blocks.flatMap(b => [b.group, b.tarp])], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
+  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', [street2.group, ...blocks.flatMap(b => [b.group, b.tarp])]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
   const stepDone = buildSteps(PARTS.length + 1, [...PARTS.map(p => p[0]), 'The picture']);
   for (const [note, objs] of PARTS) {
     watch.step(note);
