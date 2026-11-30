@@ -2223,37 +2223,6 @@
     "legacy": false,
     "sub": "Stimmings Lab"
   },
-  "beer": {
-    "name": "Beer pour",
-    "nl": "Schuimkraag",
-    "ipa": "ˈsxœymkraːx",
-    "tag": "Beer brewed with love, drink it with sense.",
-    "tagNl": "Bier met liefde gebrouwen, drink je met verstand.",
-    "number": null,
-    "series": "belgian",
-    "stage": "beta",
-    "version": null,
-    "emblem": "shared/emblems/beer.svg",
-    "accent": "oklch(0.87 0.16 85)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": true
-    },
-    "legacy": true,
-    "sub": "Stimmings Lab",
-    "slate": true
-  },
   "beiaard": {
     "name": "Carillon",
     "nl": "Beiaard",
@@ -2283,37 +2252,6 @@
     },
     "legacy": false,
     "sub": "Stimmings Lab"
-  },
-  "benelux": {
-    "name": "Border Run",
-    "nl": "Grensrit",
-    "ipa": "ˈɣrɛnsˌrɪt",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "vistas",
-    "stage": "beta",
-    "version": null,
-    "emblem": null,
-    "accent": "linear-gradient(100deg, oklch(0.86 0.16 90), oklch(0.56 0.15 255))",
-    "sound": true,
-    "access": {
-      "flash": "soft",
-      "flashOn": "auto",
-      "motor": [],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "strong",
-      "calm": true,
-      "checked": "2026-11-29 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": "Stimmings Lab",
-    "slate": true
   },
   "bismuth": {
     "name": "Bismuth crystals",
@@ -2367,38 +2305,6 @@
       "motion": "calm",
       "calm": true,
       "checked": "2026-11-25 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": false
-    },
-    "legacy": false,
-    "sub": "Stimmings Lab"
-  },
-  "broodsnijder": {
-    "name": "Bread Machine",
-    "nl": "Broodmachien",
-    "ipa": "ˈbroːt.maːˌʃiːn",
-    "tag": null,
-    "tagNl": null,
-    "number": null,
-    "series": "belgian",
-    "stage": null,
-    "version": null,
-    "emblem": "shared/emblems/broodsnijder.svg",
-    "accent": "oklch(0.84 0.1 80)",
-    "sound": false,
-    "access": {
-      "flash": "soft",
-      "flashOn": "input",
-      "motor": [
-        "drag"
-      ],
-      "colour": "none",
-      "sound": "extra",
-      "motion": "calm",
-      "calm": true,
-      "checked": "2026-11-29 code"
     },
     "tech": {
       "tier": "three",
@@ -4064,7 +3970,8 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "rubens": {
     "name": "Rubens tube",
@@ -4460,9 +4367,9 @@
     "sub": "Stimmings Lab"
   },
   "tarpwrap": {
-    "name": "Tarp wrap",
-    "nl": "Steigerzeil",
-    "ipa": "ˈstɛiɣərˌzɛil",
+    "name": "Leaky condo",
+    "nl": "Lekke flat",
+    "ipa": "ˈlɛkə ˈflɑt",
     "tag": null,
     "tagNl": null,
     "number": null,
@@ -4785,6 +4692,98 @@
       "motion": "calm",
       "calm": true,
       "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "beer": {
+    "name": "Beer pour",
+    "nl": "Schuimkraag",
+    "ipa": "ˈsxœymkraːx",
+    "tag": "Beer brewed with love, drink it with sense.",
+    "tagNl": "Bier met liefde gebrouwen, drink je met verstand.",
+    "number": 86,
+    "series": "belgian",
+    "stage": "beta",
+    "version": "1.5",
+    "emblem": "shared/emblems/beer.svg",
+    "accent": "oklch(0.87 0.16 85)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-25 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "legacy": true,
+    "sub": null
+  },
+  "benelux": {
+    "name": "Border Run",
+    "nl": "Grensrit",
+    "ipa": "ˈɣrɛnsˌrɪt",
+    "tag": null,
+    "tagNl": null,
+    "number": 87,
+    "series": "vistas",
+    "stage": "beta",
+    "version": "1.5",
+    "emblem": null,
+    "accent": "linear-gradient(100deg, oklch(0.86 0.16 90), oklch(0.56 0.15 255))",
+    "sound": true,
+    "access": {
+      "flash": "soft",
+      "flashOn": "auto",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-11-29 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "legacy": false,
+    "sub": null
+  },
+  "broodsnijder": {
+    "name": "Bread Machine",
+    "nl": "Broodmachien",
+    "ipa": "ˈbroːt.maːˌʃiːn",
+    "tag": null,
+    "tagNl": null,
+    "number": 88,
+    "series": "belgian",
+    "stage": null,
+    "version": "1.5",
+    "emblem": "shared/emblems/broodsnijder.svg",
+    "accent": "oklch(0.84 0.1 80)",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [
+        "drag"
+      ],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-11-29 code"
     },
     "tech": {
       "tier": "three",

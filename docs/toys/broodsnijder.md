@@ -4,7 +4,7 @@
 |---|---|
 | Dutch | Broodmachien /ˈbroːt.maːˌʃiːn/ (Tom, 2026-11-30: "the bread machine in English is Bread Machine and in dutch Broodmachien"; it was Broodsnijmachine until then; the id stays `broodsnijder`) |
 | Motto | None |
-| Shelf | Lab, tag "Stimming Lab" |
+| Shelf | Main, number 88 (Tom, 2026-11-30: promoted) |
 | Stage | None |
 | Series | Belgium |
 | Accent | `oklch(0.84 0.1 80)` |
@@ -581,4 +581,4 @@ None.
 |---|---|
 | Epic | None |
 | Plans | None |
-| Version | None |
+| Version | 1.5 |

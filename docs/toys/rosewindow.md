@@ -1,6 +1,6 @@
 # Rose window (`rosewindow`)
 
-Lab toy, idea 226. Bean `stimming-tzxy`. Plan: `docs/plans/rosewindow.md`.
+Lab toy, on the slate (Tom, 2026-11-30), idea 226. Bean `stimming-tzxy`. Plan: `docs/plans/rosewindow.md`.
 
 A Gothic transept in pale limestone: two arcades of round piers run toward the end wall, and a great rose of stained glass glows high in it, deep blue with ruby medallions.
 Sunlight through the rose throws coloured shafts through the dust and lays a soft image of the window on the stone.

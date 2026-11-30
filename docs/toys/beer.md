@@ -1,6 +1,6 @@
 # Beer pour (`beer`)
 
-Lab toy, series Belgium. Dutch name draft: Schuimkraag. Bean `stimming-fvs3` (feature); the refinement pass is `stimming-tptn`, the depth and table pass `stimming-kq75`. Plan: `docs/plans/beer.md`. Release stage beta since 2026-11-30.
+Main shelf, number 86, toy version 1.5 (Tom, 2026-11-30: promoted); series Belgium. Dutch name draft: Schuimkraag. Bean `stimming-fvs3` (feature); the refinement pass is `stimming-tptn`, the depth and table pass `stimming-kq75`. Plan: `docs/plans/beer.md`. Release stage beta since 2026-11-30.
 
 The live page is the TypeScript build (section TypeScript build). The sections before it describe the Classic build: where they name `index.html`, read `legacy.html`.
 

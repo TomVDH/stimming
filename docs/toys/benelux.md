@@ -1,6 +1,6 @@
 # Border Run (`benelux/`)
 
-Grensrit. Lab, on the slate; stage beta (Tom, 2026-11-30). Series Vistas.
+Grensrit. Main shelf, number 87, toy version 1.5 (Tom, 2026-11-30: promoted); stage beta. Series Vistas.
 
 ## Idea
 
