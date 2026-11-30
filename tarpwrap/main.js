@@ -303,12 +303,15 @@ void main() {
   vec3 t0 = min(ta, tb), t1 = max(ta, tb);
   float tn = max(max(t0.x, t0.y), t0.z), tf = min(min(t1.x, t1.y), t1.z);
   if (tn < tf && tn > 0.0) T = min(T, tn);
+  // The work lamps shine out from the face only.
+  // Their haze stops at the face plane, beside the block and over it too.
+  float Tf = d.z < -1e-4 ? min(T, (0.05 - o.z) / d.z) : T;
   vec3 c = vec3(0.0);
   for (int i = 0; i < LAMPS; i++) {
     // A lamp behind the tarp shines as a wide soft patch on it.
     bool bare = i == LAMPS - 1;
     vec3 S = vec3(uLampP[i].xy, bare ? uLampP[i].z + 0.75 : 0.25);
-    c += uLampC[i] * (bare ? 1.6 : 1.1) * air(o, d, T, S, bare ? 0.3 : 0.7);
+    c += uLampC[i] * (bare ? 1.6 : 1.1) * air(o, d, Tf, S, bare ? 0.3 : 0.7);
   }
   c += uStreetC * 16.0 * air(o, d, T, uStreetP, 0.5);
   gl_FragColor = vec4(c * uHaze, 1.0);
