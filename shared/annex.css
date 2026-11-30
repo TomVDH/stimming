@@ -1,0 +1,76 @@
+/* The annex: the page under a toy's stage. Plan: docs/plans/annex.md. */
+/* shared/annex.js loads this sheet and sets the classes on <html>. */
+
+.stim-annex .about {
+  --ax-ink: var(--fg);
+  --ax-slab: "Iosevka Term Slab", ui-monospace, monospace;
+  --ib: clamp(56px, 11vw, 120px);
+  display: block; position: relative; z-index: 2; box-sizing: border-box;
+  width: 100%; max-width: none; min-height: 100svh; margin: 0; border: 0;
+  padding: clamp(44px, 7vw, 88px) clamp(12px, 5vw, 72px) 0;
+  background: var(--bg);
+}
+/* The wave covers the stage first; the annex shows when the wave is whole. */
+.stim-annex:not(.ax-rm, .ax-read) .about { visibility: hidden; }
+
+/* The stage holds its place while the wave runs over it. */
+.stim-annex:not(.ax-rm, .ax-read) main { position: sticky; top: var(--ax-top, 8px); }
+
+/* Flash wave: square tiles over the whole window. */
+.ax-wave { position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; pointer-events: none; }
+:is(.ax-rm, .ax-read) .ax-wave { display: none; }
+
+.about .ax-col { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100svh - clamp(44px, 7vw, 88px)); }
+
+/* Title: Intro, again. The emblem, then the name in slab caps. */
+.about .ax-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(14px, 2.6vw, 32px); }
+.about .ax-badge { display: block; width: var(--ib); aspect-ratio: 1; transform-origin: 0 0; }
+.about .ax-emblem { display: block; width: 100%; height: 100%; background: var(--ax-ink); -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance; }
+/* The shell sets every heading in B612; the annex name is slab caps, as in the intro. */
+.about .ax-title h1 { font-family: var(--ax-slab) !important; }
+.about .ax-title h1 { margin: 0; width: fit-content; font: 800 clamp(30px, 8vw, 84px)/1.05 var(--ax-slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.about :is(.ax-nl, .ax-tag, .ax-series) { grid-column: 1 / -1; width: fit-content; }
+.about :is(.ax-nl, .ax-tag) { font-family: "B612", var(--sans); letter-spacing: 0.01em; }
+.about .ax-nl { margin: clamp(20px, 3vw, 34px) 0 0; font-size: clamp(18px, 2vw, 24px); font-weight: 400; line-height: 1.15; color: var(--muted); }
+.about .ax-nl b { font-weight: 700; color: var(--fg); }
+.about .ax-tag { margin: 22px 0 0; font-size: 16px; line-height: 1.4; }
+.about .ax-tag span { display: block; width: fit-content; }
+.about .ax-tag span + span { color: var(--muted); }
+/* The series is the title's last line. */
+.about .ax-series { margin: 26px 0 0; font: 800 13px/24px var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* The bare annex: one line. */
+.about .ax-empty { flex: 1; display: grid; align-items: center; min-height: 34svh; }
+.about .ax-empty p { margin: 0; max-width: 22em; font-size: clamp(22px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--muted); text-wrap: balance; }
+
+.about .ax-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 18px 0 28px; font-size: 14px; }
+.about .ax-foot span { flex: 1; }
+.about .ax-foot a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--ax-ink); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ax-ink); color: var(--bg); cursor: pointer; font: 700 13px/1 var(--sans); }
+.about .ax-play svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.about :is(a, button, h1):focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); border-radius: 4px; }
+
+/* The landing, at 30 frames a second. */
+/* The emblem starts on the wave's last picture, in the flash box. */
+.ax-play .about .ax-badge { animation: ax-badge 0.8s steps(1, end) backwards; }
+.ax-play .about .ax-emblem { animation: ax-emblem 0.8s steps(1, end) backwards; }
+.ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end), ax-name 0.2s 0.6s steps(1, end); }
+.ax-play .about :is(.ax-nl, .ax-tag span, .ax-series) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
+.ax-play .about .ax-nl { --d: 0.933s; }
+.ax-play .about .ax-tag span:first-child { --d: 1.067s; }
+.ax-play .about .ax-tag span:last-child { --d: 1.2s; }
+.ax-play .about .ax-series { --d: 1.333s; }
+.ax-play .about :is(.ax-empty, .ax-foot) { animation: ax-hide 1.467s steps(1, end); }
+@keyframes ax-badge {
+  0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
+  25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
+  50% { transform: translate(calc(var(--ex) * 0.8), calc(var(--ey) * 0.8)) scale(calc(1 + (var(--es) - 1) * 0.8)); }
+  54.2% { transform: translate(calc(var(--ex) * 0.6), calc(var(--ey) * 0.6)) scale(calc(1 + (var(--es) - 1) * 0.6)); }
+  58.3% { transform: translate(calc(var(--ex) * 0.4), calc(var(--ey) * 0.4)) scale(calc(1 + (var(--es) - 1) * 0.4)); }
+  62.5% { transform: translate(calc(var(--ex) * 0.2), calc(var(--ey) * 0.2)) scale(calc(1 + (var(--es) - 1) * 0.2)); }
+  66.7%, 100% { transform: none; }
+}
+@keyframes ax-emblem { 0% { background: var(--bg); } 25%, 100% { background: var(--ax-ink); } }
+@keyframes ax-name { 0%, 100% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.1em #fff; } }
+@keyframes ax-hide { 0%, 100% { opacity: 0; } }
+@keyframes ax-wipe { 0%, 100% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.18em #fff; } }

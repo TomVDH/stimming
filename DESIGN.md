@@ -169,7 +169,7 @@ Tom's taste line governs every surface: "Daring, zany and original. Never skeuom
 Two voices share the screen. Gabarito speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (every Bar v2 control, keycaps). Iosevka Term Slab also sets the Stimming wordmark (Tom, 2026-11-25). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Term Slab, as the wordmark.
 One device ties the intro, the controls and the build link together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A picked control inverts into it.
 
-A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; a notch at its top edge leads back to Stimming. Writing lives under the stage, and that zone is hidden today.
+A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; a notch at its top edge leads back to Stimming. Writing lives under the stage, in the annex (`shared/annex.js`, `docs/plans/annex.md`).
 
 **Key Characteristics:**
 - Dark only. Every colour is OKLCH.

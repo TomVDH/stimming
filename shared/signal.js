@@ -547,9 +547,9 @@ export function mountSignal(id, spec, ui) {
     }
     // About takes the visitor down to the annex under the stage (Tom, 2026-11-28).
     // Drag, wheel and scroll toys catch the scroll, so the bar shows the way in.
-    // It shows only while the page shows its annex.
+    // Every page with an about section has the annex (shared/annex.js).
     const annex = /** @type {HTMLElement | null} */ (document.querySelector('section.about'));
-    const hasAnnex = !!annex && getComputedStyle(annex).display !== 'none';
+    const hasAnnex = !!annex;
     const aboutPart = (cls, html, label = '') => {
       const b = btn(`sg-about ${cls}`.trim(), html, label);
       b.addEventListener('click', () => {

@@ -126,10 +126,10 @@ actions: [{ verb: 'star', label, tray: {
 Tom, 2026-11-28: on a toy that takes the scroll, drag or wheel, a scroll down into the annex is not clear, so the bar shows the way.
 Tom's pick, 2026-11-29: Bookends, "for now". Bean `stimming-5yz1`. Pilot: Pin art.
 
-- The bar shows About only while the page shows its annex: `section.about` with a display other than `none`. The toy sets no flag.
+- The bar shows About on every page that has a `section.about`; the shell builds the annex there (`shared/annex.js`). The toy sets no flag.
 - About is the `i` keycap in the main controls (The refined bar, below). Bookends, with the monogram and an About word as the bar's ends, came first and is gone.
 - A click scrolls the annex into view, smoothly, or at once under reduced motion. Focus moves to the annex heading.
-- A toy hooks in by showing its annex. The annex page in `shared/` is not built yet (`docs/plans/annex.md`); the pilot shows its old `section.about`.
+- A toy hooks in with nothing: the shell's annex is on every toy page (`docs/plans/annex.md`).
 
 ## The refined bar
 

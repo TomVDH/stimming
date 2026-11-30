@@ -199,6 +199,11 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
   if (ui) {
     // toys.json gives the name, the tags and the legacy flag.
     toysData().then(toys => ui.applyToy(toys ? toys[id] : null));
+    // Every toy page carries the annex under its stage (Tom, 2026-11-30).
+    toysData().then(toys => {
+      if (!toys?.[id] || !document.querySelector('section.about')) return;
+      import(new URL('./annex.js', import.meta.url).href).then(m => m.mountAnnex(id, toys[id], home)).catch(() => {});
+    });
     // ?qa hands the bar's handles to a test script.
     if (new URLSearchParams(location.search).has('qa')) /** @type {any} */ (globalThis).__stimUI = ui;
     // Bar v3, the Signal bar, is the bar of every toy (Tom, 2026-11-17).
