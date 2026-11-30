@@ -93,7 +93,7 @@ Local copies of shared code: none.
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
 | `src/scene/world.ts` | Scene, lights, clock |
-| `src/scene/sea.ts` | The sea plane, its shader, the weather |
+| `src/scene/sea.ts` | The sea's ring mesh, lifted by the swell; its shader; the weather |
 | `src/scene/rig.ts` | One rig as blocks |
 | `src/ui/bar.ts` | Bar spec |
 <!-- /gen:files -->
@@ -148,7 +148,7 @@ None.
 
 ## Known issues
 
-- The sea is a flat plane: waves show as shading only, with no height and no foam.
+- The sea has no foam and no whitecaps yet.
 - The sea mirrors the sky palette's horizon band; the plain sky does not show that band until step 3.
 - No favicon until the toy has a menu icon: the page logs one 404.
 - Phone sizes show the shell's phone block.

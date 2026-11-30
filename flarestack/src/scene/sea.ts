@@ -1,13 +1,42 @@
-// The sea: one flat plane, shaded per pixel with the shared water bundle.
+// The sea: a ring mesh under the camera, lifted by the swell.
+// The shared water bundle shades it per pixel.
 // The sky in the mirror is a plain gradient until step 3 of the plan.
-import { Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector3 } from 'three';
 import { WATER } from '../../../shared/water.js';
 import { weather } from '../../../shared/weather.js';
 
+// Rings grow by GROW per step, so triangles stay about one size on screen.
+const RINGS = 260, SEGS = 384, R0 = 3, GROW = 1.036;
+function ringMesh() {
+  const pos = new Float32Array((RINGS + 1) * SEGS * 3), idx = new Uint32Array(RINGS * SEGS * 6);
+  for (let i = 0, o = 0; i <= RINGS; i++) {
+    const r = R0 * (GROW ** i - 1);
+    for (let j = 0; j < SEGS; j++, o += 3) {
+      const a = j / SEGS * Math.PI * 2;
+      pos[o] = Math.cos(a) * r;
+      pos[o + 2] = Math.sin(a) * r;
+    }
+  }
+  for (let i = 0, o = 0; i < RINGS; i++) for (let j = 0; j < SEGS; j++) {
+    const a = i * SEGS + j, b = i * SEGS + (j + 1) % SEGS, c = a + SEGS, d = b + SEGS;
+    idx[o++] = a; idx[o++] = b; idx[o++] = c;
+    idx[o++] = b; idx[o++] = d; idx[o++] = c;
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  g.setIndex(new BufferAttribute(idx, 1));
+  return g;
+}
+
 const VS = /* glsl */`
+uniform float uTime, uSwell, uSets;
 varying vec3 vW;
+${WATER}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
+  // A wave shorter than two ring steps fades out of the height.
+  float foot = length(position.xz) * 0.02;
+  w.y = wtSwell(w.xz, uTime, foot, uSwell * wtSets(w.xz, uTime, uSets)).z;
   vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -47,8 +76,7 @@ export const seaU = {
   uFogNear: { value: 300 }, uFogFar: { value: 9000 },
   uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(),
 };
-export const sea = new Mesh(new PlaneGeometry(60000, 60000), new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: seaU }));
-sea.rotation.x = -Math.PI / 2;
+export const sea = new Mesh(ringMesh(), new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: seaU }));
 sea.frustumCulled = false;
 
 // The Weather slider's start: a fresh breeze.

@@ -2,7 +2,7 @@
 import { onQuality, pixelRatio } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
-import { seaU } from './scene/sea.ts';
+import { sea, seaU } from './scene/sea.ts';
 
 // The point of view: bearing in degrees, distance, eye height, look-at height, lens.
 // The Dev sheet (?dev) edits these.
@@ -16,6 +16,8 @@ export function aim() {
   const a = (CAM.az + sway) * Math.PI / 180;
   camera.position.set(Math.sin(a) * CAM.dist, CAM.y, Math.cos(a) * CAM.dist);
   camera.lookAt(0, CAM.ly, 0);
+  // The ring mesh stays under the camera.
+  sea.position.set(camera.position.x, 0, camera.position.z);
   const tall = 2 * Math.atan(Math.tan(H_MIN / 2) / camera.aspect) * 180 / Math.PI;
   camera.fov = Math.max(CAM.fov, Math.min(85, tall));
   camera.updateProjectionMatrix();
