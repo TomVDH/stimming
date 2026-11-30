@@ -35,7 +35,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1 };
+const S = { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Special cuts: chance, always or never. The stored row wins.
@@ -74,6 +74,8 @@ const SPECIALS = {
   anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1 },
   // orbit: slow and grand. The loaf docks with the machine among the stars; the slices float.
   orbit: { weight: 1, finish: 'drift', orbitIn: true, move: 0.5 },
+  // bit: an old video game. Fat pixels, blocks and coins; the loaf hops in.
+  bit: { weight: 1, finish: 'coins', bitIn: true, move: 0, pixel: true },
   // ufo: a flying saucer brings the loaf down a tractor beam, and comes back for a look at the slices.
   ufo: { weight: 1, finish: 'abduct', ufoIn: true, move: 0.3 },
   // western: a standoff across the counter, in sepia. The loaf and the machine stare; then the draw.
@@ -123,6 +125,9 @@ const SHOTS = {
   trail: { trail: true, calm: true, from: [0, 0, 0], to: [0, 0, 0], at: [0, 0, 0], fov: 70, roll: 0, shake: 0 },
   // The blades wake: close on the bank, dark above it for the twinkle.
   rev: { from: [-0.62, TOP + 0.2, 0.95], to: [-0.5, TOP + 0.2, 0.82], at: [0.02, TOP + 0.5, 0], fov: 52, roll: 0.08, shake: 1 },
+  // The 8-bit take: side-on from behind the machine, dead still, as a platform game is seen.
+  // scroll: how fast the ground drifts; here slow bands stand in for clouds.
+  bit: { calm: true, from: [1.15, TOP + 0.5, -3.7], to: [1.15, TOP + 0.5, -3.7], at: [1.15, TOP + 0.42, -0.24], fov: 52, roll: 0, shake: 0, ground: [0.74, 0.11, 235], streak: 0, scroll: 0.05 },
   // The saucer takes: from low, looking up; then from the side of the beam.
   sky: { calm: true, from: [-1.7, TOP + 0.12, 2.1], to: [-1.5, TOP + 0.12, 1.9], at: [0.15, TOP + 0.9, -0.2], fov: 74, roll: 0.06, shake: 0 },
   beam: { calm: true, from: [-2.1, TOP + 0.5, -1.5], to: [-1.9, TOP + 0.48, -1.35], at: [0, TOP + 0.66, -0.2], fov: 62, roll: -0.04, shake: 0 },
@@ -189,7 +194,7 @@ const introDone = playIntro({ ready: pageReady() });
 /* ---------- three ---------- */
 let renderer = null, scene = null, camera = null;
 let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let bitSet = null, bitCoins = [], ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -256,6 +261,27 @@ function build() {
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
+  // The 8-bit set: four brick blocks in a stair, and a coin over each gap.
+  bitSet = new THREE.Group();
+  const brick = new THREE.MeshStandardMaterial({ color: col(0.56, 0.16, 45), roughness: 0.9 }), capMat = new THREE.MeshStandardMaterial({ color: col(0.72, 0.17, 140), roughness: 0.9 });
+  const gold = new THREE.MeshStandardMaterial({ color: col(0.86, 0.17, 95), emissive: col(0.8, 0.17, 90), emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.6 });
+  HOPS.slice(0, 4).forEach(([x, y]) => {
+    const block = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.34), brick);
+    block.position.set(x, y - 0.08, HOP_Z);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.34), capMat);
+    cap.position.set(x, y - 0.014, HOP_Z);
+    block.castShadow = cap.castShadow = true;
+    bitSet.add(block, cap);
+  });
+  for (let i = 0; i < 4; i++) {
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.018, 16), gold);
+    coin.rotation.x = Math.PI / 2;
+    coin.position.set((HOPS[i][0] + HOPS[i + 1][0]) / 2, Math.max(HOPS[i][1], HOPS[i + 1][1]) + 0.55, HOP_Z);
+    bitSet.add(coin);
+    bitCoins.push(coin);
+  }
+  bitSet.visible = false;
+  scene.add(bitSet);
   // The saucer: a chrome disc with a green dome, a ring of lamps and a tractor beam.
   ufo = new THREE.Group();
   const chrome = new THREE.MeshStandardMaterial({ color: col(0.82, 0.01, 250), roughness: 0.18, metalness: 1 });
@@ -329,6 +355,8 @@ const CARD_DOCKED = ['Docking complete', 'Soft capture · Cradle 01 · T+ 00:07.
 const CARD_WANTED = ['Wanted', 'Sliced or whole · Reward 15 slices'];
 // The saucer card is a comic burst.
 const CARD_BEAMED = ['Delivered!', 'From very far away'];
+// The 8-bit card is a score screen.
+const CARD_CLEAR = ['Stage clear', 'Score 001500 · Slices ×15'];
 // A card slams in over a frozen, hard-graded picture.
 // style: '' for the stencil card, 'hud' for the mission readout.
 function showCard([name, line], style = '') {
@@ -360,6 +388,11 @@ const TRAIL_A = new THREE.Vector3(-0.9, TOP + 2.6, -4.2), TRAIL_B = new THREE.Ve
 const TRAIL_DIR = TRAIL_B.clone().sub(TRAIL_A).normalize(), AXIS_X = new THREE.Vector3(1, 0, 0);
 // The docking run: a slow, straight line to the cradle from behind and above.
 const DOCK_A = new THREE.Vector3(-0.25, TOP + 1.0, -2.6), DOCK_DIR = new THREE.Vector3(0.09, -0.36, 0.93).normalize();
+
+/* ---------- the 8-bit stair ---------- */
+// The loaf's stops, as x and the height it stands at: four blocks, then the cradle.
+const HOP_Z = -0.24;
+const HOPS = [[2.3, TOP - 0.02], [1.85, TOP + 0.2], [1.4, TOP + 0.42], [0.98, TOP + 0.3], [0, TOP]];
 
 /* ---------- the saucer ---------- */
 // Where the saucer is, and how far it leans into a turn.
@@ -514,6 +547,8 @@ function wantShot() {
   if (S.mode === 'bagging' && S.pinch > 0 && S.bagY === 0) return 'clip';
   return 'wide';
 }
+// The block size of the 8-bit picture, in CSS pixels.
+const PIXEL = 5;
 // Time since the last film picture; over 1 / FPS, the next one shows.
 let filmClock = 0;
 // A hard cut. Bars close in for every shot but the wide one.
@@ -714,7 +749,20 @@ function place() {
   bankA.position.y = y; bankB.position.y = -y;
   const g = loaf.group;
   if (S.mode === 'loaded') g.position.set(0, TOP + Math.abs(y) * 0.12, loafZ(S.p));
-  let size = 1;
+  let size = 1, squash = 1;
+  bitSet.visible = S.hop >= 0;
+  if (S.hop >= 0) {
+    // The loaf hops from stop to stop. Its place moves in six steps a hop, as a sprite does.
+    const i = Math.min(3, Math.floor(S.hop)), u = Math.min(1, Math.round((S.hop - i) * 6) / 6);
+    const [ax, ay] = HOPS[i], [bx, by] = HOPS[i + 1];
+    g.position.set(ax + (bx - ax) * u, ay + (by - ay) * u + Math.sin(u * Math.PI) * (i === 3 ? 0.62 : 0.3), i === 3 ? HOP_Z + (loafZ(0) - HOP_Z) * u : HOP_Z);
+    g.rotation.set(0, 0, 0);
+    // It squashes as it lands and as it leaves.
+    size = 1;
+    squash = u < 0.17 || u > 0.83 ? 0.78 : 1.08;
+    // Each coin turns, and is gone once the loaf has passed under it.
+    bitCoins.forEach((coin, c) => { coin.visible = S.hop < c + 0.5; coin.rotation.z = S.phase * 0.12; });
+  }
   if (S.ride >= 0) {
     // The loaf rides the beam down: it turns as it sinks, and rocks a little.
     const k = smooth(clamp01(S.ride));
@@ -757,13 +805,15 @@ function place() {
   g.visible = S.loafOn > 0;
   // A live loaf squirms while the blades are in it.
   const sq = BREAD.alive ? S.buzz : 0;
-  g.scale.set(size, size * (1 + 0.06 * sq * Math.sin(S.phase * 0.6)), size * (1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1)));
+  g.scale.set(size * (squash === 1 ? 1 : 2 - squash), size * squash * (1 + 0.06 * sq * Math.sin(S.phase * 0.6)), size * (1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1)));
   // The fan runs along the row: each slice tips after the one before.
   for (let i = 0; i < SLICES; i++) {
     const s = loaf.slices[i];
     // A hard loaf falls one slab at a time, each faster as it drops.
     const hardF = clamp01(S.fan * (SLICES + 1) - (SLICES - 1 - i));
-    const f = S.hard ? hardF * hardF * hardF : smooth(clamp01(S.fan * 1.7 - (1 - i / (SLICES - 1)) * 0.7));
+    // The pop: each slice in turn jumps up and comes down open.
+    const popU = clamp01((S.pop * (SLICES + 3) - (SLICES - 1 - i)) / 3);
+    const f = S.pop > 0 ? smooth(popU) : S.hard ? hardF * hardF * hardF : smooth(clamp01(S.fan * 1.7 - (1 - i / (SLICES - 1)) * 0.7));
     if (S.bloom) {
       // The bloom: the loaf opens from the middle, each half falling outward.
       const side = i < MID ? -1 : 1, far = side < 0 ? MID - 1 - i : i - MID;
@@ -795,6 +845,15 @@ function place() {
       s.rotation.x = arc * (rnd - 0.5) * 1.1;
     }
   } else for (const s of loaf.slices) s.rotation.x = 0;
+  // The pop: a jumping slice spins flat, as a coin does.
+  if (S.pop > 0 && S.pop < 1) {
+    for (let i = 0; i < SLICES; i++) {
+      const s = loaf.slices[i], u = clamp01((S.pop * (SLICES + 3) - (SLICES - 1 - i)) / 3);
+      if (u <= 0 || u >= 1) continue;
+      s.position.y += Math.sin(u * Math.PI) * 0.34;
+      s.rotation.y = Math.round(u * 12) / 12 * Math.PI * 4;
+    }
+  }
   // The float: with no weight the slices lift, spread and turn, each its own way.
   if (S.float > 0) {
     const f = smooth(clamp01(S.float));
@@ -909,7 +968,7 @@ function step(dt) {
   if (S.mode === 'loaded' && (grab.lever || S.auto) && S.a > 0.04 && S.p < BREAD.cutsAt[0]) S.stareT += dt; else if (S.a < 0.02) S.stareT = 0;
   tray.step(dt);
   // The streaks rush past in a fly take.
-  if (backdrop.visible) backdrop.material.map.offset.x -= dt * (backdrop.material.map === starMap ? 0.012 : 3.2);
+  if (backdrop.visible) backdrop.material.map.offset.x -= dt * (SHOTS[cam.shot]?.scroll ?? (backdrop.material.map === starMap ? 0.012 : 3.2));
   if (S.jolt > 0) { S.jolt *= Math.exp(-dt * 7); if (S.jolt < 0.01) S.jolt = 0; lively = true; }
   // Hot blades cool over a few seconds.
   if (S.heat > 0 && !inLoaf) { S.heat = Math.max(0, S.heat - dt * 0.3); lively = true; }
@@ -1140,6 +1199,22 @@ async function fanOut() {
     S.ufoOn = false;
     await tween(0.9, () => {});
     if (ep !== epoch) return;
+    S.fx = '';
+  } else if (finish === 'coins') {
+    // The coins finish. Beat 1: the loaf waits, like a block about to be hit.
+    S.fx = 'still';
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.9, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: the slices pop up one after the other, spin as coins do, and land open.
+    S.fx = 'fan';
+    await tween(4.2, k => { S.pop = k; }, v => v);
+    if (ep !== epoch) return;
+    S.pop = 0; S.fan = 1;
+    await tween(0.5, () => {});
+    if (ep !== epoch) return;
+    if (!(await freezeCard(CARD_CLEAR, 1.8, ep, 'pixel', 0))) return;
     S.fx = '';
   } else if (finish === 'slabs') {
     // The slab finish. Beat 1: the loaf stands whole, a long beat.
@@ -1443,6 +1518,32 @@ async function ufoIn() {
   S.mode = 'loaded';
   hover();
 }
+// The 8-bit arrival: the loaf hops down a stair of blocks, under coins, into the cradle.
+async function bitIn() {
+  const ep = epoch;
+  S.mode = 'placing';
+  const g = loaf.group;
+  S.take = 'bit'; S.hop = 0;
+  await tween(0.7, () => {});
+  if (ep !== epoch) return;
+  // Four hops; the last is the long one, over the lever.
+  for (let i = 0; i < 4; i++) {
+    await tween(i === 3 ? 0.7 : 0.48, k => { S.hop = i + k; }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.16, () => {});
+    if (ep !== epoch) return;
+  }
+  S.hop = -1;
+  g.position.set(0, TOP, loafZ(0)); g.rotation.set(0, 0, 0);
+  S.jolt = 0.5;
+  for (let i = 0; i < 20; i++) spawnCrumb(loafZ(0), 1.3);
+  await tween(0.8, () => {});
+  if (ep !== epoch) return;
+  S.take = '';
+  S.p = 0;
+  S.mode = 'loaded';
+  hover();
+}
 async function layIn() {
   // The roll: this loaf gets a special if the knock armed one, or by chance.
   S.special = '';
@@ -1452,6 +1553,7 @@ async function layIn() {
   if (trait('orbitIn') && cuts && !frozen) return orbitIn();
   if (trait('westernIn') && cuts && !frozen) return westernIn();
   if (trait('ufoIn') && cuts && !frozen) return ufoIn();
+  if (trait('bitIn') && cuts && !frozen) return bitIn();
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -1523,7 +1625,7 @@ function reset() {
   epoch++; trayEpoch++;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1 });
+  Object.assign(S, { mode: 'rest', a: 0, p: 0, fan: 0, pinch: 0, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0 });
   tray.clear();
   hideCard();
   setVoid(false);
@@ -1663,7 +1765,9 @@ function frame(now) {
       // A cut shot is film: 24 sharp pictures a second, with no blend between them (Tom, 2026-11-29).
       filmClock += dt;
       // The last picture of a run shows at once.
-      if (filmClock >= 1 / FPS || !again) { filmClock %= 1 / FPS; film.reset(); film.add(scene, camera); film.grade(S.mono); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
+      // The 8-bit special plays at half the rate.
+      const rate = trait('pixel') ? FPS / 2 : FPS;
+      if (filmClock >= 1 / rate || !again) { filmClock %= 1 / rate; film.reset(); film.add(scene, camera); film.grade(S.mono); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); drawFx(now); }
     }
   } finally {
     // The loop stops when nothing moves.
@@ -1691,7 +1795,7 @@ let runClock = 0;
 const run = sec => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
-  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
+  if (cam.shot === 'wide') render(); else { film.reset(); film.add(scene, camera); film.grade(S.mono); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
 if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, shot: cam, lock: n => { lockShot = n; }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };

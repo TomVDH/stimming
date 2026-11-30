@@ -105,7 +105,7 @@ The loaf stands whole for a long beat under speed lines. Then the slices drop on
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Four exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western` and `ufo` (below). `?special=<id>` gives every loaf that one.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Five exist: `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo` and `bit` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
@@ -132,8 +132,21 @@ The list is a proposal until Tom strikes or swaps entries.
 | 6 | Claw | An arcade claw carries the loaf over, swings, nearly drops it, drops it | Prize ticket | The claw comes back for one slice and misses | Proposed |
 | 7 | Magic trick | A top hat, a wand, a puff: the loaf is in the cradle. The slicer is the saw. | Playbill | Sawn in fifteen; a flourish of cards | Proposed |
 | 8 | Ring entrance | Spotlights, pyro from the deck, the loaf dives from the top bar | Fight-night banner | A count of three; the slices stay down | Proposed |
-| 9 | 8-bit | The picture turns to fat pixels; the loaf hops in over blocks, as in a platform game | Pixel score | Slices pop out as coins | Proposed |
+| 9 | 8-bit | The picture turns to fat pixels; the loaf hops in down a stair of blocks, under coins | Score screen | The slices pop up like coins | Built |
 | 10 | Pigeons | A flock carries the loaf in, badly, and lets go | Feather and scrawl | The flock comes back for the crumbs | Proposed |
+
+### The 8-bit special
+
+The whole special is in fat pixels: `uPix` in `film.js` gives each block of five CSS pixels one colour, cuts the palette to five steps a channel with a light dither, and drops the grain. It plays at 12 pictures a second.
+
+| Beat | Time | Shows |
+|---|---|---|
+| `bit` | 3.5 s | Side-on from behind the machine, dead still, as a platform game is seen. Blue sky with slow bands for clouds. The loaf hops down four brick blocks, under turning coins that vanish as it passes, and makes one long hop over the lever into the cradle. It squashes as it lands. Its place moves in six steps a hop, as a sprite does. |
+| The cut | as usual | Pixelated |
+| Coins finish | about 6 s | The loaf waits. The slices pop up one after the other, spin flat as coins do, and land open. |
+| Card | 1.8 s | Freeze: a score screen, "Stage clear", "Score 001500 · Slices ×15", in a dark panel with a yellow rule. It blinks on. |
+
+The blocks, the coins and the hop are generic to old platform games; no game's art or level is copied.
 
 ### The saucer special
 
@@ -317,10 +330,10 @@ Local copies of shared code: none.
 
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 157 | The page |
-| `main.js` | 1717 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `index.html` | 165 | The page |
+| `main.js` | 1821 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
-| `film.js` | 166 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
+| `film.js` | 183 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
 | `bag.js` | 123 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |

@@ -24,7 +24,8 @@ void main() { gl_FragColor = vec4(mix(texture2D(tSum, vUv).rgb * uInv, texture2D
 // a new field 24 times a second.
 const OUT = /* glsl */`
 uniform sampler2D tMap;
-uniform float uVig, uGrain, uDpr, uTick, uMono, uFish, uAsp, uSepia;
+uniform float uVig, uGrain, uDpr, uTick, uMono, uFish, uAsp, uSepia, uPix;
+uniform vec2 uRes;
 varying vec2 vUv;
 uvec3 pcg3(uvec3 v) {
   v = v * 1664525u + 1013904223u;
@@ -44,6 +45,9 @@ void main() {
     d *= r > 0.0001 ? tan(r * a) / tan(a) / r : a / tan(a);
     uv = d / vec2(uAsp, 1.0) + 0.5;
   }
+  // Fat pixels: every block of uPix screen pixels takes the colour at its centre.
+  vec2 cell = floor(gl_FragCoord.xy / max(uPix, 1.0));
+  if (uPix > 1.0) uv = (cell + 0.5) * uPix / uRes;
   vec3 c = texture2D(tMap, uv).rgb;
   // A freeze frame closes the vignette in.
   c *= 1.0 - dot(q, q) * uVig * (1.0 + 1.6 * uMono);
@@ -72,6 +76,16 @@ void main() {
   float lines = 0.5 + 0.5 * sin(gi.y * 2.0943951);
   gl_FragColor.rgb *= 1.0 - 0.16 * uMono * lines;
   gl_FragColor.rgb = clamp(gl_FragColor.rgb + gr * uGrain * (1.0 + 4.5 * uMono) + coarse * 0.05 * uMono, 0.0, 1.0);
+  if (uPix > 1.0) {
+    // A small palette: five steps a channel, with a two-by-two dither between steps. No grain.
+    // (flat is a GLSL keyword, so the name is raw.)
+    vec3 raw = texture2D(tMap, uv).rgb;
+    gl_FragColor = vec4(raw, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    float bayer = (mod(cell.x, 2.0) * 2.0 + mod(cell.x + cell.y, 2.0)) / 4.0 - 0.375;
+    gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 5.0 + 0.5 + bayer * 0.4) / 5.0, 0.0, 1.0);
+  }
 }`;
 
 export const FPS = 24;
@@ -82,7 +96,7 @@ const GRAIN = 0.0162;
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void, sepia: (v: number) => void }}
+ * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void, sepia: (v: number) => void, pixel: (size: number) => void }}
  */
 export function makeFilm(renderer) {
   const opts = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -105,7 +119,7 @@ export function makeFilm(renderer) {
   });
   const outMat = new THREE.ShaderMaterial({
     ...flat, toneMapped: true, fragmentShader: OUT,
-    uniforms: { tMap: { value: null }, uVig: { value: 0.55 }, uGrain: { value: GRAIN }, uDpr: { value: 1 }, uTick: { value: 0 }, uMono: { value: 0 }, uFish: { value: 0 }, uAsp: { value: 1 }, uSepia: { value: 0 } },
+    uniforms: { tMap: { value: null }, uVig: { value: 0.55 }, uGrain: { value: GRAIN }, uDpr: { value: 1 }, uTick: { value: 0 }, uMono: { value: 0 }, uFish: { value: 0 }, uAsp: { value: 1 }, uSepia: { value: 0 }, uPix: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
   });
   // n: sub-frames in the sum. fresh: the sum must clear. cut: the last picture is another shot.
   let n = 0, fresh = true, cut = true, tick = 0;
@@ -119,6 +133,7 @@ export function makeFilm(renderer) {
       for (const t of [shot, sum, pic, last]) t.setSize(w, h);
       outMat.uniforms.uDpr.value = dpr;
       outMat.uniforms.uAsp.value = w / Math.max(1, h);
+      outMat.uniforms.uRes.value.set(w, h);
       fresh = true; cut = true; n = 0;
     },
     // Draws the scene once and adds it to the sum.
@@ -162,5 +177,7 @@ export function makeFilm(renderer) {
     lens(fish) { outMat.uniforms.uFish.value = fish; },
     // sepia: 0 for full colour, 1 for brown film stock.
     sepia(v) { outMat.uniforms.uSepia.value = v; },
+    // pixel: the block size in CSS pixels; 0 for a smooth picture.
+    pixel(size) { outMat.uniforms.uPix.value = size * outMat.uniforms.uDpr.value; },
   };
 }
