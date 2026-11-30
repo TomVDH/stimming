@@ -136,7 +136,8 @@ const BUILD = {
 };
 
 const CSS = `
-.about .axl { --axl-w: 720px; margin: var(--ax-gap) auto 0; max-width: var(--axl-w); font: 400 17px/1.65 "B612", var(--sans); color: var(--fg); }
+/* The article spans the annex column, so its edges are the site's gutter. */
+.about .axl { margin: var(--ax-gap) 0 0; font: 400 17px/1.65 "B612", var(--sans); color: var(--fg); }
 .about .axl h2 { margin: 0.2em 0 0.3em; font: 800 clamp(28px, 4vw, 44px)/1.02 var(--ax-slab); letter-spacing: -0.01em; text-transform: uppercase; text-wrap: balance; }
 .about .axl h3 { margin: 1.8em 0 0.5em; font: 800 20px/1.2 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ax-ink); }
 .about .axl p { margin: 0 0 1.05em; }
@@ -150,12 +151,11 @@ const CSS = `
 .about .axl-pair .axl-fig { margin: 1.2em 0; }
 .about .axl-pair img { aspect-ratio: 4 / 3; object-fit: cover; }
 /* Essay: a hero wider than the text, a drop cap, a quiet close. */
-.about .axl-essay .axl-hero { margin: 0 calc((min(1040px, 100%) - var(--axl-w)) / -2) 1.4em; }
+.about .axl-essay .axl-hero { margin: 0 0 1.4em; }
 .about .axl-essay .axl-hero img { aspect-ratio: 21 / 9; object-fit: cover; }
 .about .axl-drop::first-letter { float: left; margin: 0.08em 0.1em 0 0; font: 800 4.2em/0.8 var(--ax-slab); color: var(--ax-ink); }
 .about .axl-end::after { content: " \\25A0"; color: var(--ax-ink); }
 /* Photo essay: wide pictures, a cropped detail beside text, a strip of three. */
-.about .axl-photo .axl-wide { margin-left: calc((min(1040px, 100%) - var(--axl-w)) / -2); margin-right: calc((min(1040px, 100%) - var(--axl-w)) / -2); }
 .about .axl-photo .axl-wide img { aspect-ratio: 16 / 9; object-fit: cover; }
 .about .axl-crop { display: grid; grid-template-columns: 2fr 3fr; gap: 20px; align-items: start; margin: 1.4em 0; }
 .about .axl-c1 { aspect-ratio: 3 / 4; object-fit: cover; object-position: 30% 50%; }
@@ -176,7 +176,7 @@ const CSS = `
 .about .axl-check li.on { color: var(--fg); }
 .about .axl-check li.on::before { background: var(--ax-ink); border-color: var(--ax-ink); }
 /* Interview: a fact box at the side, bold questions. */
-.about .axl-facts { float: right; width: 15em; margin: 0.3em -14em 1em 1.6em; padding: 14px 16px; background: oklch(0.17 0.012 275); font-size: 14px; }
+.about .axl-facts { float: right; width: 15em; margin: 0.3em 0 1em 1.6em; padding: 14px 16px; background: oklch(0.17 0.012 275); font-size: 14px; }
 .about .axl-facts h4 { margin: 0 0 8px; font: 800 12px/1 var(--ax-slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ax-ink); }
 .about .axl-facts dl { margin: 0 0 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
 .about .axl-facts dt { font: 700 11px/1.7 var(--ax-slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -185,21 +185,21 @@ const CSS = `
 .about .axl-q::before { content: "Q. "; color: var(--muted); }
 .about .axl-qa .axl-wide img { aspect-ratio: 16 / 9; object-fit: cover; }
 /* Field notes: dated entries, margin notes, taped and tilted photos. */
-.about .axl-entry { position: relative; display: grid; grid-template-columns: 7.5em 1fr; gap: 0 24px; margin-top: 1.6em; }
+.about .axl-entry { display: grid; grid-template-columns: 7.5em 1fr 13em; gap: 0 24px; margin-top: 1.6em; }
 .about .axl-when { grid-column: 1; font: 800 13px/1.5 var(--ax-slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ax-ink); }
 .about .axl-when i { font-style: normal; color: var(--muted); }
 .about .axl-entry-body { grid-column: 2; }
-.about .axl-margin { position: absolute; right: -15em; top: 0.2em; width: 12em; font: italic 500 14px/1.4 "B612", var(--sans); color: var(--muted); border-left: 2px solid var(--ax-ink); padding-left: 10px; }
+.about .axl-margin { grid-column: 3; grid-row: 1; align-self: start; margin-top: 0.2em; font: italic 500 14px/1.4 "B612", var(--sans); color: var(--muted); border-left: 2px solid var(--ax-ink); padding-left: 10px; }
 .about .axl-tape { position: relative; width: 78%; margin: 1.4em auto 1.6em; padding: 10px 10px 30px; background: oklch(0.93 0.01 85); transform: rotate(-1.2deg); box-shadow: 0 8px 24px oklch(0 0 0 / 0.4); }
 .about .axl-tape.axl-tilt { transform: rotate(1.6deg); }
 .about .axl-tape::before { content: ""; position: absolute; left: 40%; top: -12px; width: 22%; height: 24px; background: oklch(0.9 0.05 95 / 0.6); transform: rotate(2deg); }
 .about .axl-tape figcaption { position: absolute; left: 12px; right: 12px; bottom: 6px; font: 500 13px/1.3 "B612", var(--sans); color: oklch(0.3 0.02 60); }
-@media (max-width: 1160px) {
+@media (max-width: 900px) {
   .about .axl-facts { float: none; width: auto; margin: 1.4em 0; }
-  .about .axl-margin { position: static; width: auto; grid-column: 2; margin: 0.4em 0 0; }
+  .about .axl-entry { grid-template-columns: 7.5em 1fr; }
+  .about .axl-margin { grid-column: 2; grid-row: auto; margin: 0.4em 0 0; }
 }
 @media (max-width: 720px) {
-  .about .axl-essay .axl-hero, .about .axl-photo .axl-wide { margin-left: 0; margin-right: 0; }
   .about .axl-entry { grid-template-columns: 1fr; }
   .about .axl-entry-body, .about .axl-margin { grid-column: 1; }
   .about .axl-crop { grid-template-columns: 1fr; }
