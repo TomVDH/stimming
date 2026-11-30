@@ -17,7 +17,7 @@ import { devPanel } from './devpanel.js';
 /* ---------- controls ---------- */
 const tune = { thr: 0.5, motion: 'fast', len: 5, r0: 0.4, spread: 0.04, feather: 0.5, bright: 1, dia: 1, turb: 1, speed: 1, board: 'lines',
   bend: 1, fluteW: 3.5, flute: 1, flicker: 1, showHeat: false,
-  soot: true, res: 'med', sAmount: 1, sDark: 1, sLife: 1, sSpeed: 1, sLit: 1 };
+  soot: true, res: 'med', sAmount: 1, sDark: 1, sLife: 1, sSpeed: 1, sLit: 1, sTaper: 1 };
 // Motion presets: noise size (per metre), speed and strength.
 const MOTIONS = { fast: [3.5, 2.0, 1.0], slow: [1.0, 0.45, 1.3], steady: [1.5, 0.3, 0.2] };
 const slider = (id, group, label, min, max, step) => ({
@@ -50,6 +50,7 @@ const ROWS = [
   slider('sLife', 'Soot', 'Lifetime', 0.2, 4, 0.05),
   slider('sSpeed', 'Soot', 'Speed', 0.2, 2, 0.05),
   slider('sLit', 'Soot', 'Light', 0, 3, 0.05),
+  slider('sTaper', 'Soot', 'Taper', 0, 1, 0.05),
   { type: 'choice', id: 'board', group: 'Board', label: 'Backdrop', value: 'lines', options: [
     { value: 'lines', label: 'Lines' }, { value: 'dark', label: 'Dark' }, { value: 'sky', label: 'Sky' },
   ], onPick: v => { tune.board = v; apply(); } },
@@ -73,7 +74,9 @@ const U = {
   feather: uniform(0.5), bright: uniform(1), dia: uniform(1), turb: uniform(1), speed: uniform(1), freq: uniform(3.5),
   board: uniform(0),
   bend: uniform(1), flute: uniform(1), fluteW: uniform(1), flicker: uniform(1), showHeat: uniform(0),
-  soot: uniform(1), sLit: uniform(1), sSpeed: uniform(1),
+  soot: uniform(1), sLit: uniform(1), sSpeed: uniform(1), sTaper: uniform(1),
+  // The nozzle on the screen, and the screen size of one metre.
+  axis: uniform(new THREE.Vector4(0.5, 0.2, 0.05, 0.05)),
   res: uniform(new THREE.Vector2(1, 1)),
   // The nozzle sits here and points straight down.
   noz: uniform(new THREE.Vector3(0, 6, 0)),
@@ -313,7 +316,7 @@ function apply() {
   for (const k of ['thr', 'len', 'r0', 'spread', 'feather', 'bright', 'dia', 'turb', 'speed', 'bend', 'flute', 'fluteW', 'flicker']) goal[k] = tune[k];
   U.showHeat.value = tune.showHeat ? 1 : 0;
   // Soot: a feed at the tail of the cone, its darkening, its fade.
-  U.soot.value = tune.soot ? 1 : 0; U.sLit.value = tune.sLit; U.sSpeed.value = tune.sSpeed;
+  U.soot.value = tune.soot ? 1 : 0; U.sLit.value = tune.sLit; U.sSpeed.value = tune.sSpeed; U.sTaper.value = tune.sTaper;
   // Soot forms low in the jet column; none at the nozzle, none dumped at one spot.
   gu.tailSoot.value = 0; gu.sideSoot.value = 0;
   gu.coreSoot.value = tune.soot ? 420 * tune.sAmount : 0;
@@ -341,7 +344,17 @@ function ease(dt) {
   // The flow clock runs faster with more throttle.
   U.flowT.value += dt * U.speed.value * (U.thr.value * 6 + 3);
   placeCone();
+  placeAxis();
   stepSoot(dt);
+}
+// The post pass reads the jet's axis in screen space.
+const av = new THREE.Vector3();
+function placeAxis() {
+  const n = U.noz.value;
+  av.copy(n).project(camera);
+  const ax = av.x * 0.5 + 0.5, ay = 0.5 - av.y * 0.5;
+  av.set(n.x + 1, n.y - 1, n.z).project(camera);
+  U.axis.value.set(ax, ay, av.x * 0.5 + 0.5 - ax, 0.5 - av.y * 0.5 - ay);
 }
 
 /* ---------- post: bloom, tone ---------- */
@@ -372,8 +385,18 @@ const smoke = Fn(() => {
 // A moving noise masks the soot into patches that run down with the flow.
 // The darkening covers the bright cone too, so soot sits over the flame.
 const mask = smoothstep(0.25, 0.7, mx_noise_float(vec3(screenUV.x.mul(U.res.x.div(U.res.y)).mul(9.0), screenUV.y.mul(7.0).add(U.flowT.mul(0.06)), U.time.mul(0.25))).mul(0.5).add(0.5));
-const behind = exp(smoke.mul(0.6).mul(U.soot).mul(mask.mul(2.2).add(0.3)).negate());
-const col = vec4(sp.getTextureNode().sample(bentUV).rgb.mul(behind).add(volCol), 1);
+// One taper joins the layers: the soot grows out of the flame's own width.
+// It fades in down the lower flame and opens below the tail.
+const taper = Fn(() => {
+  const xm = screenUV.x.sub(U.axis.x).div(U.axis.z).abs();
+  const sm = screenUV.y.sub(U.axis.y).div(U.axis.w);
+  const W = U.r0.add(sm.max(0.0).mul(U.spread)).mul(1.6).add(sm.sub(U.len.mul(0.4)).max(0.0).mul(0.8));
+  const along = smoothstep(U.len.mul(0.3), U.len.mul(0.95), sm);
+  const across = float(1.0).sub(smoothstep(W.mul(0.35), W, xm));
+  return mix(float(1.0), along.mul(across), U.sTaper);
+})();
+const behind = exp(smoke.mul(0.6).mul(U.soot).mul(taper).mul(mask.mul(2.2).add(0.3)).negate());
+const col = vec4(sp.getTextureNode().sample(bentUV).rgb.mul(behind).add(volCol.mul(taper)), 1);
 const view = vec3(heat.sample(screenUV).r.mul(6.0).mul(U.showHeat), 0, 0);
 pipe.outputNode = renderOutput(col.add(bloom(col, 0.5, 0.5, 0.8)).add(view));
 pipe.outputColorTransform = false;

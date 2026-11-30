@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-24T05:06:33Z
+updated_at: 2026-11-30T07:35:37Z
 parent: stimming-oh7b
 ---
 
@@ -81,3 +81,5 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 - [x] Thick black soot: the exhaust smoke darkens what lies behind it, as Fire's shadow pass does (Tom, 2026-11-23: "THE FIRE TOY HAS THICK SMOKE")
 
 - [x] Soot at the tail of the reach, slower and thicker; fluted-glass core and outward heat cells; flicker smooth at edges; feathered cone (Tom, 2026-11-23)
+
+- [x] Bench: one taper joins the layers. The soot grows out of the flame's own width, fades in down the lower flame and opens below the tail; Dev: Soot, Taper (Tom, 2026-11-30: "the layers are not tapered together"). Tom's verdict is open.
