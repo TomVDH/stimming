@@ -51,22 +51,17 @@
 .about .ax-empty { flex: 1; display: grid; align-items: center; min-height: 34svh; }
 .about .ax-empty p { margin: 0; font-size: clamp(22px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--muted); text-wrap: balance; }
 
-/* The audio pairing: a label, the piece, then where to play it. One row on a wide window. */
-.about .ax-pair { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 32px; padding: 0 0 clamp(28px, 5vw, 56px); }
+/* The audio pairing: one small, quiet line, as a note in a blog. */
+.about .ax-pair { position: relative; padding: 0 0 clamp(24px, 4vw, 44px); }
 .about .ax-pair[hidden] { display: none; }
-.about .ax-pair-lab { grid-column: 1 / -1; margin: 0; font: 800 13px/1.2 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-ink); }
-.about .ax-pair-what { margin: 0; font-size: clamp(22px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
-.about .ax-pair-what span { margin-left: 0.5em; color: var(--muted); }
-.about .ax-pair-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-right: -10px; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
-.about .ax-pair-links :is(a, button) { appearance: none; display: inline-flex; align-items: center; height: 44px; padding: 0 10px; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none; cursor: pointer; }
-.about .ax-pair-links :is(a, button):hover { background: #fff; color: var(--bg); }
-.about .ax-pair-play { color: var(--ax-ink) !important; }
-.about .ax-pair-play:hover { color: var(--bg) !important; }
-.about .ax-pair-note { grid-column: 1 / -1; margin: 4px 0 0; max-width: 62ch; font-size: 15px; line-height: 1.5; color: var(--muted); }
-.about .ax-pair-frame { grid-column: 1 / -1; margin-top: 14px; }
+.about .ax-pair-line { margin: 0; max-width: 72ch; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.about .ax-pair-line b { font-weight: 600; color: var(--fg); }
+.about .ax-pair-links { display: inline; margin-left: 0.6em; }
+.about .ax-pair-links :is(a, button) { appearance: none; display: inline; margin: 0 0.9em 0 0; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in oklch, var(--muted) 45%, transparent); text-underline-offset: 3px; }
+.about .ax-pair-links :is(a, button):hover { color: var(--fg); text-decoration-color: currentColor; }
+.about .ax-pair-frame { margin-top: 12px; }
 .about .ax-pair-frame[hidden] { display: none; }
-.about .ax-pair-frame iframe { display: block; width: 100%; max-width: 640px; height: 152px; border: 0; border-radius: 12px; }
-@media (max-width: 720px) { .about .ax-pair { grid-template-columns: minmax(0, 1fr); } .about .ax-pair-links { margin: 0 0 0 -10px; } }
+.about .ax-pair-frame iframe { display: block; width: 100%; max-width: 420px; height: 80px; border: 0; border-radius: 12px; }
 
 /* The toy's own attributions: a large heading, then names with their licences in one run. */
 .about .ax-attr { position: relative; padding: 0 0 clamp(28px, 5vw, 56px); }

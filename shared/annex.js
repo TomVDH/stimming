@@ -153,10 +153,9 @@ export function mountAnnex(id, toy, home) {
       ];
       // Spotify's own player loads only when the visitor asks for it.
       const sp = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/.exec(pr.spotify || '');
-      box.innerHTML = `<p class="ax-pair-lab" id="ax-pair-h">Pairs well with</p>
-        <p class="ax-pair-what"><b>${esc(pr.title)}</b><span>${esc(pr.artist)}</span></p>
-        <div class="ax-pair-links">${sp ? '<button type="button" class="ax-pair-play" title="Loads Spotify\'s player here">Play here</button>' : ''}${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('')}</div>
-        ${pr.note ? `<p class="ax-pair-note">${esc(pr.note)}</p>` : ''}
+      // One quiet line, as a note in a blog: the piece, then where to hear it.
+      box.innerHTML = `<p class="ax-pair-line" id="ax-pair-h">Pairs well with <b>${esc(pr.title)}</b> by ${esc(pr.artist)}.${pr.note ? ` ${esc(pr.note)}` : ''}
+        <span class="ax-pair-links">${sp ? '<button type="button" class="ax-pair-play" title="Loads Spotify\'s player here">Listen here</button>' : ''}${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('')}</span></p>
         <div class="ax-pair-frame" hidden></div>`;
       box.querySelector('.ax-pair-play')?.addEventListener('click', e => {
         const frame = /** @type {HTMLElement} */ (box.querySelector('.ax-pair-frame'));
