@@ -166,17 +166,19 @@ The fire is chaotic: a 0.01% nudge to the buoyancy moves the picture more (mean 
 
 ## three.js build (`stimming-n4iu`)
 
-The cauldron is being rebuilt on three.js 0.186.1 (Tom, 2026-11-29): the one-shader ray march no longer loads on Windows. Design: `docs/plans/cauldron-three.md`. Plan 1: `docs/plans/cauldron-three-base.md`.
+The cauldron is rebuilt on three.js 0.186.1 (Tom, 2026-11-29): the one-shader ray march no longer loads on Windows. Design: `docs/plans/cauldron-three.md`. Plans: `docs/plans/cauldron-three-base.md` (pot, room, fire) and `docs/plans/cauldron-three-soup.md` (the soup, then the things).
 
 | | |
 |---|---|
-| Page | `cauldron/next.html` (`noindex`) until it replaces `index.html` |
+| Pages | `cauldron/next.html` (`noindex`, the build alone); `cauldron/fresh.html` (`noindex`, today's full page with the new build: the swap stages here) |
 | Source | TypeScript in `cauldron/src/`, built to `cauldron/dist/main.js` |
 | Backend | WebGPU; WebGL2 on Firefox-based browsers (`backend.ts`); `?gl` and `?gpu` force one |
-| Plan 1 has | The pot, a still broth, the room and its lights, the fire (today's solver as render-target passes and its flame volume) |
+| Has | Pot, room, fire; soup (flow, colour field, films, ripples, wet gloss, see-through depth, drain and fill, tide line); the tray, Throw out, Heat; things thrown in, floating, cooking, breaking, melting; all 53 kind models; every kind's behaviour; the paddle; today's sound, muted by default |
+| Not yet | Steam, bubbles and bursts, spatter, wall foam, marbled relief, skin rafts, light patterns, boiling down, reflections of things, liquids (pour), steam puffs, the frost look, the black hole's lensing, dragging a thing, the arrow-key stir, Dev rows |
+| Review | `next.html?things` lays out every model raw; `?things=cooked` cooked |
 | Reference stills | `docs/qa/cauldron-three/`: every kind and piece, raw and cooked, and the opening pot |
 
-Modules: `view.ts` (renderer, camera fit and sway, a loop that idles when hidden), `scene/stage.ts` (measures and fit), `scene/pot.ts`, `scene/room.ts`, `scene/soup.ts`, `scene/fire-solver.ts`, `scene/fire.ts`, `color.ts`.
+Modules: `main.ts` (the frame loop), `view.ts` (renderer, camera, idle when hidden), `input.ts`, `ui/` (bar, picks, sound), `sim/` (fluid, tint, drain, bodies, acts), `scene/` (stage, pot, room, fire, fire-solver, soup, dye, ripples, things, paddle, fx), `things/` (one model per kind, `kinds.ts`, `lib.ts`).
 
 ## State and storage
 
@@ -189,7 +191,7 @@ Modules: `view.ts` (renderer, camera fit and sway, a loop that idles when hidden
 
 ## Tests and QA
 
-The three.js build: `tests/cauldron-stage.test.mjs` (the camera fit against today's numbers, the pot's measures) and `tests/cauldron-backend.test.mjs` (which browsers take WebGL2). Run `node --test tests/cauldron-*.test.mjs`. On the page, `__cauldron.fire.solver.probe()` checks the grid atlas round trip and `stats()` reads back the most smoke and heat.
+The three.js build: `tests/cauldron-stage.test.mjs` (camera fit, pot measures), `cauldron-backend` (which browsers take WebGL2), `cauldron-tint`, `cauldron-fluid`, `cauldron-drain`, `cauldron-bodies` and `cauldron-acts`. Run `node --test tests/cauldron-*.test.mjs`. On the page, `__cauldron.fire.solver.probe()` checks the grid atlas round trip and `stats()` reads back the most smoke and heat.
 
 The current build: checked on 2026-11-15 in the built-in browser pane: a clean console, the stir, a throw of each kind, Clear, Reset, the Fire slider at 0 and 1, the arrow-key stir, sound start after a click, and the layout at 1280 × 720, 375 × 812 and 812 × 375.
 
