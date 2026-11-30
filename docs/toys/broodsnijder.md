@@ -210,6 +210,8 @@ Anime has the full treatment (Tom, 2026-11-30: "Anime"): once its loaf is laid i
 
 Saucer has the full treatment (Tom, 2026-11-30: "Saucer"): once the saucer brings the loaf, it is night until the bag is gone. The board and counter give way to a dark field with a crop circle round the machine, the sky is stars, the lamp goes dim and cold, the cut shots take a green cast, and the saucer stays overhead with a green glow under it. Its stages: down the beam, then **Scanner** (no hand on the lever: the beam pulls it; a green scan line sweeps the loaf; shot down the beam), then Abduct (the saucer comes down from where it hovers, and goes back up after), then **Beam carry** (the loaf floats to the bag in the beam, turning slowly), then **Bag lift** (the mouth folds, the bag rises into the saucer, and the saucer leaves fast with a twinkle). Its own cuts are in the Dev rows and reels, marked "(Saucer)". Built; Tom judges it.
 
+Orbit has the full treatment (Tom, 2026-11-30: "Yes, Orbit"): from the docking to the end the machine stands in space; no board, no counter, a dark star field, a dim fill. Its stages: the docking, then **Zero-g cut** (slow and wide; the crumbs float off instead of falling, and a banded planet rises behind the machine as the cut goes on), then Drift, then **Bag docking** (the bag drifts in from far off, turning, squares up, and the loaf docks into it), then **Seal** (the mouth shuts like a hatch with a puff of frozen air), then the clip locks like a docking clamp and the bag drifts off into the stars, turning. Its own cuts are in the Dev rows and reels, marked "(Orbit)". Built; Tom judges it.
+
 Direction for later (Tom, 2026-11-30): a special and all its sub-cuts follow one theme, and need not show the board or the machine; the slicer only sometimes. See `docs/plans/broodsnijder.md`, WP10.
 
 ### The ten specials
@@ -523,7 +525,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 3112 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 3184 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |
