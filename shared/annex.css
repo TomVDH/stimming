@@ -131,6 +131,8 @@
 .about .ax-credit a.ax-word:hover { background: none; color: inherit; }
 .about .ax-word[hidden] { display: none; }
 .about .ax-word .mark { font-size: clamp(22px, 2.4vw, 30px); }
+/* The letters keep the shell's own box, so each one's weight, tilt and lift are the menu's. */
+.about .ax-credit .ax-word .mark span { display: inline-block; padding: 0; }
 .about .ax-word:is(:hover, :focus-visible) .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
 .about .ax-meta-foot { display: flex; flex-wrap: wrap; align-items: center; margin-left: -10px; }
 .about .ax-meta-foot > span { padding: 0 10px; }
