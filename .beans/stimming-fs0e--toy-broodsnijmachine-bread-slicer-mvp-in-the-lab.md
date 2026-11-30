@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T08:33:28Z
+updated_at: 2026-11-30T08:35:44Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -125,3 +125,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] Bag cuts tuned: `slideMouth` and `slideRail` no longer hide the loaf behind the bag; framed on the tin loaf and the baguette (Tom: "Tune the cuts")
 
 - [x] Pigeon model refined: teardrop body, eyes, barred wings, folded wings and legs for the row (Tom: "Refine pigeons")
+
+- [x] Plan WP4 started: a bread can hold several cuts and each loaf draws one; first new cut `toast` for the tin loaf (Tom: "More cuts per bread"). Eleven remain, one per commit.

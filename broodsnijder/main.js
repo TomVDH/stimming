@@ -39,14 +39,14 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
+const S = { mode: 'rest', finish: '', toast: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
 // Auto gives each loaf its own cut, and a special now and then. A cut: entry forces that finish; a special: entry forces that special.
 const ANIMS = [
   ['auto', 'Auto'],
-  ['cut:plain', 'Cut · Classic'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
+  ['cut:plain', 'Cut · Classic'], ['cut:toast', 'Cut · Toaster'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
   ['special:anime', 'Special · Anime'], ['special:orbit', 'Special · Orbit'], ['special:western', 'Special · Western'], ['special:ufo', 'Special · Saucer'],
   ['special:bit', 'Special · 8-bit'], ['special:claw', 'Special · Claw'], ['special:risen', 'Special · Risen'], ['special:magic', 'Special · Magic'], ['special:ring', 'Special · Ring'], ['special:pigeons', 'Special · Pigeons'],
 ];
@@ -72,7 +72,8 @@ try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
 const BREADS = {
   // flyIn: the loaf flies to the cradle through the void, in three takes.
   // The tin loaf's own cut is the plain one: the slices slide out and fan.
-  tin: { finish: 'plain', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68] },
+  // finishes: a bread with more than one cut of its own; each loaf draws one (Tom, 2026-11-30).
+  tin: { finish: 'plain', finishes: ['plain', 'toast'], bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68] },
   rye: { finish: 'slabs', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], gates: [0.34, 0.58] },
   // hot: the loaf burns; it throws embers and heats the blades.
   lava: { finish: 'erupt', bite: [0.19, 0.86], cutsAt: [0.19, 0.45, 0.68], hot: true },
@@ -118,7 +119,8 @@ let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
 let BREAD = BREADS[ORDER[breadAt]];
 
 // A cut trait for the loaf in play: the special's, or else the bread's own.
-const trait = k => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : k === 'finish' && animPick.startsWith('cut:') ? animPick.slice(4) : BREAD[k]);
+const trait = k => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : k === 'finish' && animPick.startsWith('cut:') ? animPick.slice(4) : k === 'finish' && S.finish ? S.finish : BREAD[k]);
+let lastFinish = '';
 // Draws one special by weight.
 function drawSpecial() {
   if (forcedSpecial) return forcedSpecial;
@@ -137,6 +139,8 @@ const SHOTS = {
   push: { from: [0.06, TOP + 0.8, -0.82], to: [0.04, TOP + 0.68, -0.7], at: [0, TOP + 0.1, 0.05], fov: 52, roll: 0.1, shake: 0.6 },
   side: { from: [1.75, TOP + 0.06, 0.78], to: [1.6, TOP + 0.06, 0.7], at: [0, TOP + 0.13, 0.12], fov: 40, roll: 0, shake: 0.4 },
   fan: { from: [-0.95, TOP + 0.1, 1.75], to: [-0.8, TOP + 0.1, 1.5], at: [0.08, TOP + 0.12, 0.26], fov: 44, roll: 0, shake: 0 },
+  // The toaster cut: low and in front, with room above the loaf for the slices to jump.
+  toast: { calm: true, from: [0.55, TOP + 0.05, 1.5], to: [0.46, TOP + 0.05, 1.36], at: [0.02, TOP + 0.24, 0.26], fov: 46, roll: 0, shake: 0 },
   still: { from: [0, TOP + 0.05, 1.5], to: [0, TOP + 0.05, 1.28], at: [0, TOP + 0.14, 0.26], fov: 44, roll: 0, shake: 0 },
   seam: { from: [0.9, TOP + 0.34, 0.95], to: [0.8, TOP + 0.31, 0.88], at: [0, TOP + 0.12, 0.26], fov: 36, roll: 0.2, shake: 0 },
   eyes: { from: [0.1, TOP + 0.95, 1.0], to: [0.06, TOP + 0.82, 0.88], at: [0, TOP + 0.1, 0.28], fov: 34, roll: 0, shake: 0 },
@@ -1276,6 +1280,12 @@ function place() {
     const sl = smooth(clamp01(S.slip * 1.8 - (i / (SLICES - 1)) * 0.8));
     s.position.z = 0.024 * sl * (i % 2 ? 1 : -1);
     s.position.y += 0.006 * sl * (i % 2 ? 0 : 1);
+    if (S.toast > 0) {
+      // The toaster: each pair of slices jumps in turn, and lands a little apart, as in a rack.
+      const tu = clamp01((S.toast * (PAIRS + 1.5) - Math.floor(i / 2)) / 1.5);
+      s.position.y += Math.sin(tu * Math.PI) * 0.2;
+      s.rotation.z += (i % 2 ? 1 : -1) * 0.11 * smooth(tu) * (1 - f);
+    }
     // An arrival can bring the slices in one by one.
     if (arr.slice) { const o = arr.slice(i); s.position.y += o[0]; s.position.z += o[1]; }
   }
@@ -1460,7 +1470,7 @@ function step(dt) {
 async function fanOut() {
   const ep = epoch;
   S.mode = 'cut';
-  S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.lid = 0; S.look = 0; S.wave = 0;
+  S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.lid = 0; S.look = 0; S.wave = 0; S.toast = 0;
   const g = loaf.group, z0 = g.position.z;
   g.position.set(0, TOP, z0);
   const z1 = Z0 + TRAVEL + 0.04;
@@ -1785,6 +1795,35 @@ async function fanOut() {
     if (ep !== epoch) return;
     S.flashes = 0; S.arena = false;
     S.fx = '';
+  } else if (finish === 'toast') {
+    // The toaster finish. Beat 1: the loaf slides out, whole.
+    S.fx = 'still';
+    await tween(0.55, k => { g.position.z = z0 + (z1 - z0) * out(k); }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.35, () => {});
+    if (ep !== epoch) return;
+    // Beat 2: the slices pop up in pairs, one pair after the other; each pop jolts the frame.
+    S.fx = 'toast';
+    let popped = -1;
+    await tween(2.6, k => {
+      S.toast = k;
+      const n = Math.floor(k * (PAIRS + 1.5));
+      if (n === popped || n >= PAIRS) return;
+      popped = n;
+      S.jolt = 0.22;
+      for (let c = 0; c < 4; c++) spawnCrumb(g.position.z, 1.2);
+    }, v => v);
+    if (ep !== epoch) return;
+    await tween(0.5, () => {});
+    if (ep !== epoch) return;
+    // Beat 3: the pairs fall open into the fan.
+    S.fx = 'fan';
+    await tween(1.0, k => { S.fan = k; }, v => v);
+    if (ep !== epoch) return;
+    S.toast = 0;
+    await tween(0.5, () => {});
+    if (ep !== epoch) return;
+    S.fx = '';
   } else if (finish === 'peck') {
     // The peck finish. Beat 1: the slices fall open, plainly.
     S.fx = 'fan';
@@ -1916,6 +1955,7 @@ function drawFx(now) {
 }
 
 // The bag cuts: one to-bag shot and one in-bag shot per loaf, never the same twice in a row.
+const PAIRS = Math.ceil(SLICES / 2);
 const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail'];
 const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop'];
 const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
@@ -2388,6 +2428,8 @@ async function layIn() {
   if (cuts && !frozen && animPick.startsWith('special:')) S.special = animPick.slice(8);
   else if (cuts && !frozen && animPick === 'auto' && specialMode !== 'never' && (S.armed || forcedSpecial || specialMode === 'always' || (specialMode === 'chance' && Math.random() < SPECIAL_RATE))) S.special = drawSpecial();
   S.armed = false;
+  // A bread with several cuts draws one for this loaf, never the last one again.
+  if (BREAD.finishes) { let f = lastFinish; while (f === lastFinish) f = BREAD.finishes[Math.floor(Math.random() * BREAD.finishes.length)]; S.finish = lastFinish = f; } else S.finish = '';
   if (trait('flyIn') && cuts && !frozen) return flyIn();
   if (trait('orbitIn') && cuts && !frozen) return orbitIn();
   if (trait('westernIn') && cuts && !frozen) return westernIn();
@@ -2474,7 +2516,7 @@ function reset() {
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
+  Object.assign(S, { mode: 'rest', finish: '', toast: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   hideCard();
   setVoid(false);

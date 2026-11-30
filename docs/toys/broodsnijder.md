@@ -65,7 +65,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 
 | Bread | Look | Cut | Finish |
 |---|---|---|---|
-| `tin` | Golden tin loaf, a split along the ridge, open cream crumb | One pull | `plain`: the slices slide out and fan |
+| `tin` | Golden tin loaf, a split along the ridge, open cream crumb | One pull | `plain`: the slices slide out and fan. Or `toast`: the slices pop up in pairs, as from a toaster. |
 | `rye` | Stone rye: near-black crust under flour, a low dome, dense grey crumb with seeds | Three pulls: the loaf jams the blades at 0.34 and 0.58 of the travel; sparks fly, the frame jolts, the lever kicks back | `slabs` |
 | `baguette` | A round stick that tapers to both ends, five diagonal scores, an open wild crumb | One pull; the thin loaf meets the blades late in the travel | `katana` |
 | `lava` | Lava loaf: a black basalt crust split by glowing cracks, a molten crumb that is white hot at the heart. It lights the machine round it. | One pull; it sheds embers in place of crumbs, and the blades glow red-hot, then cool | `erupt` |
@@ -159,6 +159,12 @@ The pick is random, never the same twice in a row. Settings has a Loaf arrival r
 Each is one row in `arrivals.js`: a name, a time and a function that poses the loaf for a moment in time through a small stage hand (place, turn, size, stretch, show, per-slice offsets, one-time effects). A new arrival is one more row.
 
 ### Regular cuts and specials
+
+Tom, 2026-11-30: "More cuts per bread". A bread can hold several cuts of its own (`finishes` in `BREADS`); each loaf draws one in `layIn()`, never the last one again (`S.finish`). The tin loaf is the first with two. The plan lists two more per bread (`docs/plans/broodsnijder.md`, WP4); one is built per commit.
+
+| Cut | Bread | Shot | What happens | State |
+|---|---|---|---|---|
+| `toast` (Toaster) | Tin loaf | `still`, `toast`, `fan` | The loaf slides out whole. The slices pop up in pairs, one pair after the other, and land a little apart as in a toast rack; each pop jolts the frame. Then the pairs fall open into the fan. About 6 s. | Built; Tom judges it |
 
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
@@ -416,7 +422,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Bottom left (actions) | Next (Space): does the next step of the loop. Tray (T): opens or shuts the crumb drawer. |
 | Bottom right (slider) | None |
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
-| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, six cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Camera cuts (stored), Quality, Reset |
+| Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, seven cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Camera: turn, height, distance, lens |
 
 | Gesture | Does |
