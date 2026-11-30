@@ -3159,7 +3159,7 @@ stage.addEventListener('lostpointercapture', cancel);
 // Space launches a shell at a random point; the arrows step the shell.
 // Keys inside a control, a sheet or a field stay with it.
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('.stim-ui, input, textarea, select, button, a')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, button, a')) return;
   if (e.code === 'Space') {
     e.preventDefault();
     launch(new THREE.Vector2((rnd() - 0.5) * 1.2, horizonNdc + (0.3 + rnd() * 0.55) * (0.92 - horizonNdc)), 1 + rnd() * 0.6);

@@ -2661,7 +2661,7 @@ stage.addEventListener('pointercancel', end);
 stage.addEventListener('lostpointercapture', end);
 // Space launches; the shell ignores it while a sheet has focus.
 document.addEventListener('keydown', e => {
-  if (e.code !== 'Space' || e.repeat || e.target.closest?.('input, button, .s2-sheet')) return;
+  if (e.code !== 'Space' || e.repeat || e.target.closest?.('input, button')) return;
   e.preventDefault();
   if (flight) snapZoom(!zoomed); else act.launch();
 });

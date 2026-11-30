@@ -1913,7 +1913,7 @@ addEventListener('keydown', e => {
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   // Controls and the sheets keep their own arrows.
-  if (e.target.closest?.('.stim-ui, .sg-ui')) return;
+  if (e.target.closest?.('.sg-ui')) return;
   e.preventDefault();
   wake();
   if (!lamp.tw) lamp.w += e.key === 'ArrowLeft' ? 2.4 : -2.4;
