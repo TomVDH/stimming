@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T08:40:37Z
+updated_at: 2026-11-30T08:43:02Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -170,4 +170,4 @@ NEXT, when Tom picks the scene up again: judge it live on a visible display, on 
 
 - [x] A new mark on the banner: a ring of nine teeth round a void, with a plumb line (Tom to the far-city session, 2026-11-30: "we want a new logo for the big banner")
 - [x] The banner billows as real geometry, slow and heavy (Tom: "refine the banner more have it sway in the wind -- its massive and heavy")
-- [ ] Open question to Tom: "drop the buildings right behind the main building up front": which buildings
+- [x] The two right-hand neighbours are out; the left one stays (Tom, 2026-11-30: "drop the buildings right behind the main building up front"; "Right neighbours")

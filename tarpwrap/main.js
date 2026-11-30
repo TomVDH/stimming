@@ -544,12 +544,11 @@ function build() {
   // The street: sidewalks, kerbs, road lines, power poles, wires, lamps.
   street2 = makeStreet(keep, STREET.c);
   scene.add(street2.group);
-  // Neighbours along the street, built as the hero is: walls, tubes, decks, lamps, tarp.
-  // They are taller than the hero, so a pan up has something to climb.
+  // A neighbour on the street, built as the hero is: walls, tubes, decks, lamps, tarp.
+  // It is taller than the hero, so a pan up has something to climb.
   const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8);
   for (const b of [
-    { x: 20.4, z: 0, bays: 6, lifts: 9, deep: 14, seed: 3 },
-    { x: 42.2, z: -2.5, bays: 9, lifts: 15, deep: 17, seed: 7 },
+    // The two on the right stood right behind the hero in the default view; Tom took them out.
     { x: -32.5, z: -1, bays: 7, lifts: 12, deep: 15, seed: 5 },
   ]) {
     const blk = makeBlock(U, keep, { ...b, fs: nfs, aniso, warm: WARM, cold: COLD });
