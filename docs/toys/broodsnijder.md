@@ -431,7 +431,7 @@ Local copies of shared code: none.
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |
 | `tray.js` | 150 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points |
-| `bag.js` | 135 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip. `shape(k, lead, len)` makes the paper follow the loaf: slack where the bag is empty, full and flat-sided where the loaf is, a ridge and a changing crinkle at the loaf's front end (Tom, 2026-11-30: "can the bag crinkle pls follow the collision of the bread going in"). Built; Tom judges it |
+| `bag.js` | 176 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip. A fine mesh (43 rings of 54 points), smooth shading, crumple from ridged noise and a crease normal map, so no polygon shows (Tom, 2026-11-30: "up res of crinkles and mask out polygons"). `shape(k, lead, len)` makes the paper follow the loaf: slack where the bag is empty, full and flat-sided where the loaf is, a ridge and a changing crinkle at the loaf's front end (Tom, 2026-11-30: "can the bag crinkle pls follow the collision of the bread going in"). Built; Tom judges it |
 | `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline

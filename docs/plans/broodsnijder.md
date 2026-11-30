@@ -34,7 +34,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
 | `broodsnijder/tray.js` | 150 | Crumb drawer, grain shader, spill |
-| `broodsnijder/bag.js` | 135 | Paper bag mesh; `shape(k, lead, len)` folds the mouth and follows the loaf |
+| `broodsnijder/bag.js` | 176 | Paper bag mesh; `shape(k, lead, len)` folds the mouth and follows the loaf |
 | `broodsnijder/arrivals.js` | 71 | Thirty loaf arrivals, one row each |
 | `broodsnijder/index.html` | 146 | Page, CSS for the cards and the film bars |
 

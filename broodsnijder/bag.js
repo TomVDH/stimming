@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-// Rings along the bag, and points round each ring.
-const R = 15, P = 18;
+// M: the fineness of the paper. Rings along the bag, and points round each ring.
+const M = 3, R = 14 * M + 1, P = 18 * M;
 const X0 = -0.43, X1 = 0.5, NECK = 0.31;
 const HZ = 0.178, HH = 0.275;
 
@@ -13,6 +13,45 @@ function rng(seed) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 const tri = v => 1 - Math.abs(2 * (v - Math.floor(v)) - 1);
+const fract = v => v - Math.floor(v);
+// One fixed random value per lattice point. wrap > 0 makes the lattice repeat.
+const hash = (i, j, seed, wrap) => {
+  if (wrap) { i = ((i % wrap) + wrap) % wrap; j = ((j % wrap) + wrap) % wrap; }
+  return fract(Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453);
+};
+// Smooth noise with sharp ridges: 1 on a crease line, less beside it.
+function ridge(x, y, seed, wrap = 0) {
+  const i = Math.floor(x), j = Math.floor(y);
+  let u = x - i, v = y - j;
+  u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+  const a = hash(i, j, seed, wrap), b = hash(i + 1, j, seed, wrap), c = hash(i, j + 1, seed, wrap), d = hash(i + 1, j + 1, seed, wrap);
+  return 1 - Math.abs(2 * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) - 1);
+}
+// Crumpled paper: three sizes of crease, about zero in the mean.
+const crumple = (x, u, seed) => ridge(x * 8, u * 7, seed) * 0.55 + ridge(x * 19, u * 17, seed + 3) * 0.3 + ridge(x * 43, u * 39, seed + 7) * 0.15 - 0.68;
+
+// Fine creases, smaller than the mesh can hold: a normal map that repeats.
+function creaseTexture() {
+  const n = 256, h = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = x / n, v = y / n;
+    h[y * n + x] = ridge(u * 6, v * 6, 11, 6) * 0.5 + ridge(u * 14, v * 14, 12, 14) * 0.32 + ridge(u * 30, v * 30, 13, 30) * 0.18;
+  }
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(n, n);
+  const at = (x, y) => h[((y + n) % n) * n + (x + n) % n];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * 5, dy = (at(x, y + 1) - at(x, y - 1)) * 5;
+    const l = Math.hypot(dx, dy, 1), o = (y * n + x) * 4;
+    img.data[o] = (-dx / l * 0.5 + 0.5) * 255; img.data[o + 1] = (dy / l * 0.5 + 0.5) * 255; img.data[o + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
 
 // Kraft fibres: long pale and dark strokes along the bag.
 function paperTexture() {
@@ -55,15 +94,12 @@ export function makeBag(col) {
   // The flat bottom of the bag: a fan to one centre point.
   for (let k = 0; k < P; k++) idx.push(R * P, (k + 1) % P, k);
   geo.setIndex(idx);
-  // Each point keeps its own small crumple.
-  const rnd = rng(907), jit = new Float32Array(R * P);
-  for (let i = 0; i < jit.length; i++) jit[i] = rnd() - 0.5;
 
   const sstep = THREE.MathUtils.smoothstep;
   function shape(k, lead = Infinity, len = 0.67) {
     const inBag = Number.isFinite(lead);
     // The crinkle near the loaf's front changes as the loaf moves.
-    const roll = inBag ? Math.abs(Math.floor(lead * 45)) * 13 : 0;
+    const roll = inBag ? Math.abs(Math.floor(lead * 45)) + 20 : 0;
     for (let r = 0; r < R; r++) {
       const s = r / (R - 1), x = X0 + (X1 - X0) * s;
       // taut: 1 where the loaf fills the bag, 0 where the bag is empty.
@@ -82,30 +118,35 @@ export function makeBag(col) {
       for (let p = 0; p < P; p++) {
         const i = r * P + p;
         let y, z;
-        if (p < 5) {
+        // fade: the crumple dies out where the paper meets the flat base.
+        let fade = 1;
+        if (p < 5 * M) {
           // The base, from the front edge to the back edge.
-          z = hz * (1 - p / 2.5); y = 0.002;
-        } else if (p < 9) {
+          z = hz * (1 - p / (2.5 * M)); y = 0.002;
+        } else if (p < 9 * M) {
           // The back gusset: a V fold up the side.
-          const t = (p - 5) / 4;
-          z = -hz * (1 - 0.1 * t) + gus * tri(t); y = h * t;
-        } else if (p < 14) {
+          const t = (p - 5 * M) / (4 * M);
+          z = -hz * (1 - 0.1 * t) + gus * tri(t); y = h * t; fade = Math.min(1, t * 4);
+        } else if (p < 14 * M) {
           // The top: creased across, sagging in the middle.
-          const t = (p - 9) / 4.5, zz = -1 + 2 * t;
+          const t = (p - 9 * M) / (5 * M), zz = -1 + 2 * t;
           z = hz * 0.9 * zz;
           y = h - sag * (1 - zz * zz) - 0.012 * tri(x * 5.5 + zz * 0.9) * (1 - 0.5 * fold) + 0.008 * tri(x * 2.3 - zz * 1.7);
         } else {
           // The front gusset.
-          const t = (p - 14) / 4;
-          z = hz * (0.9 + 0.1 * t) - gus * tri(t); y = h * (1 - t);
+          const t = (p - 14 * M) / (4 * M);
+          z = hz * (0.9 + 0.1 * t) - gus * tri(t); y = h * (1 - t); fade = Math.min(1, (1 - t) * 4);
         }
-        const free = p >= 5;
-        const j = free ? jit[(i + (bump > 0.05 ? roll : 0)) % jit.length] * 0.009 * (1 + 2.5 * bump) : 0;
+        const free = p >= 5 * M, u = p / P;
+        // Slack paper crumples deep; tight paper is smoother. The loaf's front stirs it.
+        let n = crumple(x, u, 0);
+        if (bump > 0.02) n += (crumple(x, u, roll) - n) * Math.min(1, bump * 1.6);
+        const j = free ? n * 0.02 * (1.25 - 0.7 * taut) * (1 + 1.4 * bump) * fade : 0;
         // The cut edge of the mouth is pinked: a small zigzag.
-        const zig = r === R - 1 ? (p % 2 ? 0.012 : -0.004) : 0;
-        pos[i * 3] = x + zig + (free ? jit[(i * 7) % jit.length] * 0.006 : 0);
+        const zig = r === R - 1 ? (Math.floor(p / M) % 2 ? 0.012 : -0.004) * tri(p / M) : 0;
+        pos[i * 3] = x + zig + (free ? crumple(x, u, 5) * 0.008 * fade : 0);
         pos[i * 3 + 1] = Math.max(0.002, y + j);
-        pos[i * 3 + 2] = z + (p >= 5 && p < 9 || p >= 14 ? j : 0);
+        pos[i * 3 + 2] = z + (p >= 5 * M && p < 9 * M || p >= 14 * M ? j : 0);
         uv[i * 2] = s * 2; uv[i * 2 + 1] = p / P;
       }
     }
@@ -118,10 +159,10 @@ export function makeBag(col) {
   shape(0);
   geo.attributes.uv.needsUpdate = true;
 
-  const map = paperTexture();
+  const map = paperTexture(), normalMap = creaseTexture(), normalScale = new THREE.Vector2(0.7, 0.7);
   // Kraft paper outside; the inside is in shade.
-  const paper = new THREE.MeshStandardMaterial({ color: col(0.79, 0.085, 74), map, roughness: 0.95, side: THREE.BackSide, flatShading: true });
-  const inside = new THREE.MeshStandardMaterial({ color: col(0.45, 0.06, 68), map, roughness: 1, side: THREE.FrontSide, flatShading: true });
+  const paper = new THREE.MeshStandardMaterial({ color: col(0.79, 0.085, 74), map, roughness: 0.95, side: THREE.BackSide, normalMap, normalScale });
+  const inside = new THREE.MeshStandardMaterial({ color: col(0.45, 0.06, 68), map, roughness: 1, side: THREE.FrontSide, normalMap, normalScale });
   const group = new THREE.Group();
   const outer = new THREE.Mesh(geo, paper), inner = new THREE.Mesh(geo, inside);
   outer.castShadow = outer.receiveShadow = inner.receiveShadow = true;
