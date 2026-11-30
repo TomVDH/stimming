@@ -76,7 +76,7 @@ The camera looks at lit 3D rigs, and the shared GLSL bundles run in three.js 0.1
 | `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `pixelRatio`, `onQuality` |
 | `shared/intro.js` | `intro` |
 | `shared/daytime.js` | `dayClock`, `HOURS` |
-| `shared/water.js` | `WATER` (Fresnel, glint, fine chop) |
+| `shared/water.js` | `WATER` (glint, noise) |
 <!-- /gen:shared -->
 
 Local copies of shared code: none.
@@ -159,7 +159,7 @@ None.
 
 ## Known issues
 
-- Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the water body and the mirror are in, and foam, speed and sky wait for their own passes.
+- Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the surface look is redone: a broad normal for a soft mirror, slick and ruffled patches, a wide sheen and a green crest glow. Foam and sky wait for their own passes.
 - The device must draw to float or half-float targets.
 - The sea mirrors the sky palette's horizon band; the plain sky does not show that band until step 3.
 - No favicon until the toy has a menu icon: the page logs one 404.

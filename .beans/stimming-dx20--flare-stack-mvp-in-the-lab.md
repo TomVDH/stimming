@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T06:56:17Z
+updated_at: 2026-11-30T06:59:24Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -42,3 +42,5 @@ Look-first, no advanced physics. Reference: 'Heavy sea': dark, thick, tar-like w
 Pass 1 (water body and mirror) is in; foam, motion speed and the sky are separate passes for Tom to judge.
 
 Pass 2: the sea clock runs at 0.6. Pass 3 (Tom: the heavy-weather shape 'looks fucking awful'): hero rollers carry the shape, the FFT drops to detail, foam is off above Weather 0.7. A baked fluid sim at the legs is a later option; it needs Blender and Tom's yes.
+
+Pass 4: the camera bobs on the rollers (0.7 of their height). Pass 5 (Tom: the surface 'looks really fucking cheap and bad'): the surface shading is redone; the noise ripples go; a broad normal feeds the mirror, gust patches set slick and ruffled water, a wide sheen and a green crest glow come in.
