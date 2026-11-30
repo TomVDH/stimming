@@ -366,6 +366,46 @@ What it asks, in my words:
 
 Not started. Plan it with Tom before any build.
 
+Tom, 2026-11-30: "saucer, anime and orbit get the full treatment". A plan only; nothing is built. Tom strikes or swaps, then names the special to build first.
+
+How it works in the code: a special gets its own entry per stage (`cutting`, `toBag`, `inBag`, `wrap`, and a `scene`), and those take the place of the shared cuts for its loaf. The scene holds for the whole loop, from the way in to the bag leaving. One special per commit; within a special, one stage per commit if Tom wants to judge each.
+
+#### Anime: speed lines, flat colour, freeze cards
+
+| Stage | Today | Full treatment |
+|---|---|---|
+| Scene | The room | The room goes for the whole loop: flat colour backdrops with speed lines behind every shot, a new colour per stage. The machine stays; the board does not. |
+| Way in | Fly-in, stare-down, the BREAD PLACED card | Kept |
+| Cutting | Shared shots | Manga panels: the frame splits into three slanted panels (the knob going down, the wires, the loaf's face), with a white flash on each bite |
+| After cut | Slash | Kept |
+| Before bag | Shared shots | Dash: the loaf crosses to the bag in two frames, with after-images and a speed-line burst |
+| Put in bag | Shared shots | Final blow: the bag in black against a red sky backdrop, and a third card in the same stencil, パン袋詰め (BREAD BAGGED) |
+| Wrap and clip | Shared | Impact frame: the clip snaps on, and the picture flips to black and white for two frames |
+
+#### Saucer: night, the beam, 1950s science fiction
+
+| Stage | Today | Full treatment |
+|---|---|---|
+| Scene | The room | Night for the whole loop: a dark sky full of stars, a green cast, the board as a patch of field; the saucer stays overhead from the way in to the end |
+| Way in | Down the tractor beam | Kept |
+| Cutting | Shared shots | Scanner: no hand on the lever; the beam pulls it, and a green scan line sweeps the loaf as the wires go through. Shot from under the saucer, down the beam |
+| After cut | Abduct | Kept |
+| Before bag | Shared shots | Beam carry: the loaf floats to the bag in the beam, turning slowly, instead of sliding |
+| Put in bag | Shared shots | The bag is taken too: the loaf goes in, the bag rises into the saucer |
+| Wrap and clip | Shared, and the bag is carried off | The saucer leaves with the bag, fast, and a twinkle marks where it went |
+
+#### Orbit: space, slow and grand
+
+| Stage | Today | Full treatment |
+|---|---|---|
+| Scene | The room after the docking | Space for the whole loop: the machine floats among the stars; no board, no room |
+| Way in | The docking among the stars | Kept |
+| Cutting | Shared shots | Zero-g cut: slow and wide, the crumbs float off instead of falling, and a large planet rises behind the machine through the cut |
+| After cut | Drift | Kept |
+| Before bag | Shared shots | Bag docking: the bag drifts in like a capsule, turns square to the loaf, and the loaf docks into it |
+| Put in bag | Shared shots | Seal: the mouth closes like a hatch with a puff of frozen air |
+| Wrap and clip | Shared, and the bag is carried off | The clip locks like a docking clamp, then the bag drifts away into the stars, smaller and smaller |
+
 ## 7. Out of scope
 
 Anything in `shared/`, the menu `index.html` beyond the one Lab tile, `toys.json` beyond this toy's entry, `docs/toy-ideas.md`, any sound, any new library, any move out of the Lab, `data-done`.
