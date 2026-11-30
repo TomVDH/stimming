@@ -3,11 +3,11 @@
 // Make it again after a content change: node tools/shadyos-defaults.mjs
 export default {
  "os": {
-  "name": "ShadyOS",
+  "name": "AnnaOS",
   "edition": "Ultimate XTreme Edition SP3",
   "build": "6809",
   "watermark": [
-   "ShadyOS Ultimate XTreme Edition SP3",
+   "AnnaOS Ultimate XTreme Edition SP3",
    "Build 6809 · tw34k3d by d4rkm0th · activation: bypassed"
   ],
   "uptime_days": 6809,
@@ -40,7 +40,7 @@ export default {
   ]
  },
  "menus": {
-  "ShadyOS": [
+  "AnnaOS": [
    [
     "About This Computer",
     "properties"
@@ -139,7 +139,7 @@ export default {
   ],
   "Help": [
    [
-    "ShadyOS Help",
+    "AnnaOS Help",
     "say:No."
    ],
    [
@@ -497,7 +497,7 @@ export default {
    "title": "Terminal",
    "prompt": "you@basement:~$ ",
    "motd": [
-    "ShadyOS shell 6.8.09 · type help",
+    "AnnaOS shell 6.8.09 · type help",
     "last login: always, from here"
    ],
    "commands": {
@@ -626,7 +626,7 @@ export default {
      ""
     ],
     [
-     "Let ShadyOS be itself",
+     "Let AnnaOS be itself",
      "toggle",
      "Yes / Yes"
     ],
@@ -641,7 +641,7 @@ export default {
      "wait"
     ],
     [
-     "Uninstall ShadyOS",
+     "Uninstall AnnaOS",
      "button",
      "say:Uninstalling you instead…"
     ]
@@ -704,8 +704,8 @@ export default {
   }
  },
  "boot": {
-  "line": "Starting ShadyOS…",
-  "safe_line": "Starting ShadyOS in a mood…"
+  "line": "Starting AnnaOS…",
+  "safe_line": "Starting AnnaOS in a mood…"
  },
  "crash": {
   "face": ":(",

@@ -1,4 +1,4 @@
-// ShadyOS 2D kit: canvas helpers, glyphs, the hybrid chrome and the panels.
+// AnnaOS 2D kit: canvas helpers, glyphs, the hybrid chrome and the panels.
 // Each painter draws into the canvas that begin() or use() selects.
 
 export const PD = 2;

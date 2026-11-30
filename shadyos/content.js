@@ -21,7 +21,7 @@ export async function loadContent() {
     const data = load(text);
     return { C: merge(DEFAULTS, plain(data) ? data : {}), error: null };
   } catch (err) {
-    console.warn('ShadyOS: content.yaml failed, built-in lines run.', err);
+    console.warn('AnnaOS: content.yaml failed, built-in lines run.', err);
     return { C: DEFAULTS, error: { line: (err?.mark?.line ?? -1) + 1 || '?' } };
   }
 }

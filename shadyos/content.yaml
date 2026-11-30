@@ -1,4 +1,4 @@
-# ShadyOS content. Every word on the screen lives here.
+# AnnaOS content. Every word on the screen lives here.
 #
 # Edit, save, reload the page. Push to main to publish.
 # Bad YAML is safe: the OS shows a "corrupted" notice and runs on its built-in lines.
@@ -14,12 +14,12 @@
 # The OS itself
 # ------------------------------------------------------------------
 os:
-  name: ShadyOS
+  name: AnnaOS
   edition: Ultimate XTreme Edition SP3
   build: "6809"
   # Two lines, bottom right of the desktop.
   watermark:
-    - ShadyOS Ultimate XTreme Edition SP3
+    - AnnaOS Ultimate XTreme Edition SP3
     - "Build 6809 · tw34k3d by d4rkm0th · activation: bypassed"
   # The uptime counter starts here and adds one per real day.
   uptime_days: 6809
@@ -41,7 +41,7 @@ os:
 # or say:<text> (a balloon). "-" draws a separator.
 # ------------------------------------------------------------------
 menus:
-  ShadyOS:
+  AnnaOS:
     - [About This Computer, properties]
     - "-"
     - [System Preferences…, open:control]
@@ -71,7 +71,7 @@ menus:
     - [Fold All, foldall]
     - [Bring All to Front, "say:They are all in front. Of you."]
   Help:
-    - [ShadyOS Help, say:No.]
+    - [AnnaOS Help, say:No.]
     - [Search, "say:Searching… found you."]
 
 # Balloons that pop from the menu bar now and then.
@@ -231,7 +231,7 @@ apps:
     title: Terminal
     prompt: "you@basement:~$ "
     motd:
-      - "ShadyOS shell 6.8.09 · type help"
+      - "AnnaOS shell 6.8.09 · type help"
       - "last login: always, from here"
     # A command is a reply, a list of lines, or {say: ..., do: action}.
     # Actions: crash, panic, safe, shutdown, clear, open:<app>, nudge, saver.
@@ -322,10 +322,10 @@ apps:
     rows:
       - [Telemetry, toggle, "On / Also on"]
       - [Screen age, age, ""]
-      - [Let ShadyOS be itself, toggle, "Yes / Yes"]
+      - [Let AnnaOS be itself, toggle, "Yes / Yes"]
       - [Volume of the fan, slider, ""]
       - [Make it faster, button, wait]
-      - [Uninstall ShadyOS, button, "say:Uninstalling you instead…"]
+      - [Uninstall AnnaOS, button, "say:Uninstalling you instead…"]
     faster: "Faster now. Probably."
 
   taskmgr:
@@ -364,8 +364,8 @@ apps:
 # Boots, crashes and the end of the world (small).
 # ------------------------------------------------------------------
 boot:
-  line: Starting ShadyOS…
-  safe_line: Starting ShadyOS in a mood…
+  line: Starting AnnaOS…
+  safe_line: Starting AnnaOS in a mood…
 
 crash:
   # The blue screen. "face" is the big line at the top.

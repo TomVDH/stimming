@@ -58,7 +58,7 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Googly eyes](https://tomvdh.github.io/stimming/eyes/) | Wiebelogen | Suddenly everything has an opinion. |
 | [Sonar](https://tomvdh.github.io/stimming/sonar/) | Sonar | Hello? Hello? Hello? |
 | [Star trails](https://tomvdh.github.io/stimming/trails/) | Sterrensporen | A very long exposure to staying up late. |
-| [ShadyOS](https://tomvdh.github.io/stimming/shadyos/) | LoucheOS | Everything is under control. Probably. |
+| [AnnaOS](https://tomvdh.github.io/stimming/shadyos/) | LoucheOS | Everything is under control. Probably. |
 | [Cloud chamber](https://tomvdh.github.io/stimming/chamber/) | Nevelkamer | Tiny things leaving very dramatic exits. |
 | [Ink Water](https://tomvdh.github.io/stimming/ink/) | Inktwater | One drop. No taking it back. |
 | [Window seat](https://tomvdh.github.io/stimming/window/) | Vensterplaats | The best part of the flight is looking out. |

@@ -1,4 +1,4 @@
-// ShadyOS renderer: raw WebGL2 passes over canvas 2D faces.
+// AnnaOS renderer: raw WebGL2 passes over canvas 2D faces.
 // The desktop, the smear plate, the frost, window meshes, sprites and the old screen.
 import { program, uniforms } from '../shared/gl.js';
 

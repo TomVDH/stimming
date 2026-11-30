@@ -1,4 +1,4 @@
-# ShadyOS (`shadyos/`)
+# AnnaOS (`shadyos/`)
 
 <!-- gen:identity -->
 | | |
@@ -16,16 +16,16 @@
 
 ## Idea
 
-ShadyOS is a sentient bootleg desktop, half glass and half aqua. The OS is the toy: drag, fling and fold its windows, open its apps, and make it crash.
+AnnaOS is a sentient bootleg desktop, half glass and half aqua. The OS is the toy: drag, fling and fold its windows, open its apps, and make it crash.
 
 ## Rules
 
-- ShadyOS is modules, not one page: `main.js`, `gl.js`, `paint.js`, `sound.js`, `eggs.js`, `savers.js`, `content.js` and `apps/*.js`. Put each change in its module.
+- AnnaOS is modules, not one page: `main.js`, `gl.js`, `paint.js`, `sound.js`, `eggs.js`, `savers.js`, `content.js` and `apps/*.js`. Put each change in its module.
 - Every word on the screen lives in `shadyos/content.yaml`. Tom fills it in. Write no screen text in the code.
 - `shadyos/defaults.js` is the fallback snapshot of `content.yaml`. Run `node tools/shadyos-defaults.mjs` after each content change.
 - The eggs are parody nods to the glass-era and aqua-era desktops. They use no real names, logos or sounds.
 - `?qa` adds `window.__shadyos`. Its `pump(ms)` drives frames in a hidden pane.
-- js-yaml 4.1.0 loads by its full URL (`dist/js-yaml.mjs`), not through the importmap. Only ShadyOS uses it.
+- js-yaml 4.1.0 loads by its full URL (`dist/js-yaml.mjs`), not through the importmap. Only AnnaOS uses it.
 
 ## Direction
 

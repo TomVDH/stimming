@@ -1,4 +1,4 @@
-// ShadyOS sound: all synthesized, all through the shared kit.
+// AnnaOS sound: all synthesized, all through the shared kit.
 // Every hit jitters in pitch, time and level, and pans with its window.
 import { audioKit } from '../shared/stim.js';
 

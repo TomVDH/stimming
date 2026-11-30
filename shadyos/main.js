@@ -1,4 +1,4 @@
-// ShadyOS: a sentient bootleg desktop, half glass and half aqua.
+// AnnaOS: a sentient bootleg desktop, half glass and half aqua.
 // The OS is the toy: drag, fling, fold, open its apps, make it crash.
 import { initPage, fitCanvas, whenVisible, reduced, onReducedChange, onQuality, oklchRgb, stage as mark, pageReady } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
