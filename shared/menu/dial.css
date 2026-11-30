@@ -323,6 +323,8 @@
   color: oklch(0.95 0.008 275 / 0.84);
 }
 .sm-foot-meta .sm-attr:hover { color: var(--bg); text-shadow: none; }
+/* The reduced motion toggle, on: dark text on the flash box. */
+.sm-foot-meta .sm-attr[aria-pressed="true"] { color: var(--bg); text-shadow: none; }
 
 /* Bottom-right larger outlined onnøzelaer chip (outlined except solid faces, stacked hover reveal) */
 .sm-sig {

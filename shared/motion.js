@@ -1,35 +1,17 @@
 // The site's reduced motion setting.
 // The system's setting always counts. This adds a visitor's own choice, kept in storage.
-// A page reads motion in three ways: matchMedia, CSS media queries and the shell's reduced().
-// With the choice on, this module makes all three say "reduce". With it off, it changes nothing.
+// shared/motion-boot.js applies the choice: matchMedia, CSS and the shell's reduced() then all say "reduce".
+import './motion-boot.js';
+import { injectSprite, glyph } from './access.js';
+
 const KEY = 'stimming.motion';
-const QUERY = /prefers-reduced-motion:\s*reduce/;
-const real = window.matchMedia.bind(window);
+/** @type {(q: string) => MediaQueryList} */
+const real = /** @type {any} */ (window).__stimMotionReal || window.matchMedia.bind(window);
 
 /** True when the visitor chose reduced motion on this site. */
 export const motionChosen = () => { try { return localStorage.getItem(KEY) === 'reduce'; } catch { return false; } };
 /** True when the system asks for reduced motion. */
 export const motionSystem = () => real('(prefers-reduced-motion: reduce)').matches;
-
-if (motionChosen() && !motionSystem()) {
-  // Scripts that ask the browser hear "reduce".
-  window.matchMedia = q => {
-    const m = real(q);
-    if (!QUERY.test(q)) return m;
-    return new Proxy(m, {
-      get(t, k) {
-        if (k === 'matches') return true;
-        const v = Reflect.get(t, k);
-        return typeof v === 'function' ? v.bind(t) : v;
-      },
-    });
-  };
-  // CSS cannot be told, so every animation and transition ends at once.
-  document.documentElement.classList.add('stim-rm');
-  const css = document.createElement('style');
-  css.textContent = '.stim-rm *, .stim-rm *::before, .stim-rm *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }';
-  document.head.append(css);
-}
 
 /**
  * Stores the choice and loads the page again, so every part reads it from the start.
@@ -47,8 +29,14 @@ export function setMotion(reduce) {
  */
 export function motionToggle(btn) {
   const sys = motionSystem(), on = sys || motionChosen();
+  // The access kit's motion glyph and one word; the pressed state says on.
+  injectSprite();
+  btn.innerHTML = `${glyph('motion')}<span>Calm</span>`;
+  btn.querySelector('svg')?.setAttribute('style', 'width: 1.9em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;');
+  btn.style.gap = '0.6em';
   btn.setAttribute('aria-pressed', String(on));
-  btn.textContent = `Reduced motion: ${on ? 'on' : 'off'}`;
-  if (sys) { btn.disabled = true; btn.title = 'Your system asks for reduced motion.'; return; }
+  btn.setAttribute('aria-label', 'Reduced motion');
+  btn.title = sys ? 'Reduced motion is on: your system asks for it.' : `Reduced motion is ${on ? 'on' : 'off'}.`;
+  if (sys) { btn.disabled = true; return; }
   btn.addEventListener('click', () => setMotion(!on));
 }
