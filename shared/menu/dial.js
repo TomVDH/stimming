@@ -3,6 +3,8 @@
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
 // interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
 // and a full-viewport All Toys page (with password-gated Lab under Signal/CRT styling).
+// The visitor's reduced motion choice applies before the menu reads motion.
+import { motionToggle } from '../motion.js';
 import { TRI_VS, program, linked, tri, target, free, bind, onContextLoss } from '../gl.js';
 import { injectSprite, flagsHTML, techHTML, glyph, inkOf } from '../access.js';
 import { shotIcon } from '../series/shots.js';
@@ -1239,6 +1241,8 @@ async function boot() {
         <span class="sm-ai-note">Made with the help of AI</span>
         <span class="sl">/</span>
         <a class="w sm-attr" href="${rootUrl('credits/')}">Attributions</a>
+        <span class="sl">/</span>
+        <button class="w sm-attr" type="button" data-motion>Reduced motion</button>
       </div>
       <span class="sm-sig" id="sm-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
         <span class="sm-sig-mark" id="sm-sig-mark"></span>
@@ -1267,6 +1271,9 @@ async function boot() {
 
   if (liveTitleEl) document.getElementById('sm-brand')?.prepend(liveTitleEl);
   if (onnoEl) document.getElementById('sm-sig-mark')?.append(onnoEl);
+  // The site's reduced motion toggle (Tom, 2026-11-30).
+  const motionBtn = /** @type {HTMLButtonElement | null} */ (document.querySelector('.sm-foot [data-motion]'));
+  if (motionBtn) motionToggle(motionBtn);
 
   const dialWrap = /** @type {HTMLElement} */ (document.getElementById('sm-dial-wrap'));
   const handNeedle = /** @type {HTMLElement} */ (document.getElementById('sm-hand'));

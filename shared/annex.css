@@ -78,8 +78,10 @@
 .about .ax-meta-foot > i { padding: 0 3px; }
 .about .ax-credit span { display: inline-flex; align-items: center; gap: 5px; }
 .about .ax-credit i { font-style: normal; color: oklch(0.95 0.008 275 / 0.3); }
-.about .ax-credit a { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; color: oklch(0.95 0.008 275 / 0.84); text-decoration: none; }
-.about .ax-credit a:hover { background: #fff; color: var(--bg); }
+.about .ax-credit :is(a, .ax-motion) { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; color: oklch(0.95 0.008 275 / 0.84); text-decoration: none; }
+.about .ax-motion { appearance: none; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.about .ax-credit :is(a, .ax-motion):hover, .about .ax-motion[aria-pressed="true"] { background: #fff; color: var(--bg); text-shadow: none; }
+.about .ax-motion:disabled { cursor: default; }
 .about .ax-cl { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* The maker's chip, as on the menu's dial: outlined at rest; a pointer lights it and brings the words. */
 .about .ax-credit .ax-sig { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; cursor: default; text-transform: none; text-shadow: none; }

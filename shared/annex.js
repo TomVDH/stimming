@@ -2,6 +2,8 @@
 // Plan: docs/plans/annex.md. Every toy gets the same annex (Tom, 2026-11-30).
 // Transition: Flash wave. Title: Intro, again. Body: one line, until a toy has copy.
 
+import { motionToggle } from './motion.js';
+
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const root = document.documentElement;
 const esc = (/** @type {unknown} */ s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] || c);
@@ -93,7 +95,8 @@ export function mountAnnex(id, toy, home) {
       <div class="ax-credit">
         <div class="ax-meta-foot">
         <span><svg class="ax-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span><i>/</i>
-        <a href="${esc(new URL('credits/', new URL(home, location.href)).href)}">Attributions</a>
+        <a href="${esc(new URL('credits/', new URL(home, location.href)).href)}">Attributions</a><i>/</i>
+        <button class="ax-motion" type="button">Reduced motion</button>
         </div>
         <span class="ax-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
           <span class="ax-sig-label" aria-hidden="true">
@@ -129,6 +132,9 @@ export function mountAnnex(id, toy, home) {
     const mark = new DOMParser().parseFromString(html, 'text/html').querySelector('footer.credit .onno');
     if (mark) about.querySelector('.ax-sig')?.append(document.importNode(mark, true));
   }).catch(() => {});
+
+  // The site's reduced motion toggle (Tom, 2026-11-30).
+  motionToggle(/** @type {HTMLButtonElement} */ (about.querySelector('.ax-motion')));
 
   // The toy's own attributions come from the public credits page, so the two never differ.
   // A row counts when its "Used in" list names this toy.

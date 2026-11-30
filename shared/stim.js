@@ -2,6 +2,8 @@
 // Toys import it as '../shared/stim.js'.
 // Colour comes from culori; Tone.js loads only when a toy asks for it.
 // Full URLs match the shared importmap, so each library loads once.
+// The visitor's reduced motion choice applies before any other module reads motion.
+import './motion.js';
 import { converter, toGamut, formatRgb } from 'https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm';
 // The intro shows the load; stage() reports it. A page imports the intro by this same address.
 import { progress, loadNote } from './intro.js';
