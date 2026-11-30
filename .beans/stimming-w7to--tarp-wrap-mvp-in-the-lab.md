@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T10:02:23Z
+updated_at: 2026-11-30T10:15:26Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -212,3 +212,8 @@ Tom: 'do we have some other names for this toy we can come up with -- lets try a
 
 - [x] Tom: 'Leaky condo'. Display name Leaky condo, Dutch Lekke flat. The id and folder stay tarpwrap.
 - Note: the toys.json and menu lines of the rename went out in another chat's commit e61879af, which took the whole files.
+
+## Emblem and a still shot (2026-11-30)
+
+- [x] Tom: 'cant see logo or intro logo yet'. shared/emblems/tarpwrap.svg from icon A's emblem; toys.json emblem set. The dial menu and the intro both draw it.
+- [x] Tom: 'no automatic crane movement either -- static shot'. The crane rides only with ?dev.

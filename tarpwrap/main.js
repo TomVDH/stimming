@@ -761,9 +761,10 @@ function step(dt) {
   u.uVel.value.set(wx, 0, wz);
   u.uDrift.value.copy(drift);
   u.uFall.value = fall;
-  // The camera rides its crane; reduced motion never runs this loop.
+  // The crane rides only in Dev; a player gets a still shot.
+  // Reduced motion never runs this loop.
   shot += dt;
-  const k = LOOK.rise > 0 ? craneAt(shot) : 0;
+  const k = DEV && LOOK.rise > 0 ? craneAt(shot) : 0;
   if (k !== crane) { crane = k; pose(); }
 }
 // The lamp-adapted exposure: the sky's own exposure at civil dusk.
