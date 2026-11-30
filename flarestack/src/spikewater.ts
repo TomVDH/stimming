@@ -98,7 +98,7 @@ precision highp float;
 uniform sampler2D uD0, uD1, uD2, uD3;
 uniform vec4 uSizes4, uVar;
 uniform vec3 uSun, uSunE, uSkyE, uReflect, uAbsorb;
-uniform float uVarFine, uHs, uFoam, uSight, uTime, uFold, uFoldW, uBreakup;
+uniform float uVarFine, uHs, uFoam, uSight, uTime, uFold, uFoldW, uBreakup, uFoamGain;
 varying vec3 vW;
 varying vec2 vP;
 const float PI = 3.14159265;
@@ -125,18 +125,6 @@ float meanFresnel(float cosV, float sigma) {
 }
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 x) { vec2 i = floor(x), f = fract(x), u = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
-vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
-// Bubble cells: 0 on the wall between two cells, larger toward a cell's middle.
-float cells(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  float a = 8.0, b = 8.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    vec2 o = vec2(float(x), float(y)), r = o + hash2(i + o) - f;
-    float d = dot(r, r);
-    if (d < a) { b = a; a = d; } else if (d < b) b = d;
-  }
-  return sqrt(b) - sqrt(a);
-}
 void main() {
   vec3 d = vW - cameraPosition;
   float dist = length(d);
@@ -173,20 +161,26 @@ void main() {
   // The fold measure J drops under 1 where a crest is squeezed; under uFold it breaks.
   float J = (1.0 + uChopK * g.z) * (1.0 + uChopK * g.w);
   float fresh = clamp((uFold - J) / uFoldW, 0.0, 1.0);
-  float amount = max(fresh, texture2D(uFoamMap, vP / uSizes.x).r) * uFoam;
-  // Foam erodes: thick foam is a sheet, and old foam thins to the walls between bubbles.
-  // The pattern uses the water's own coordinates, so it rides with the surface.
-  vec2 q = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP * vec2(0.7, 1.0);
-  float wear = cells(q * 3.0) * 1.1 + cells(q * 9.0 + 7.3) * 0.5 + (vn(q * 0.5) - 0.5) * 0.5;
-  // Long gaps along the wind tear a sheet of foam into streaks.
-  wear = clamp(wear + (vn(q * vec2(0.09, 0.6)) - 0.5) * 0.7, 0.0, 1.0);
-  // Breakup sets how deep the holes bite: at 0 thick foam is a sheet, higher leaves lace.
-  float bite = wear * (0.6 + 0.7 * uBreakup);
-  float lace = smoothstep(bite - 0.05, bite + 0.2, amount);
-  // Far away the bubbles are smaller than a pixel: only the mean cover stays.
-  float foam = mix(amount * 0.7 / (1.0 + 0.5 * uBreakup), lace, smoothstep(160.0, 40.0, dist));
+  float old = texture2D(uFoamMap, vP / uSizes.x).r;
+  // Fresh caps sit on the upper wave; old foam drifts down and gathers in the hollows.
+  float hRel = c.y / max(uHs * 0.3, 0.1);
+  float upper = smoothstep(0.0, 0.6, hRel), hollow = smoothstep(0.4, -0.6, hRel);
+  float amount = clamp(fresh * mix(0.4, 1.0, upper) + old * (mix(0.35, 1.0, upper) * 0.6 + hollow * 0.65), 0.0, 1.0) * uFoam * uFoamGain;
+  // Buoy Business's breakup: soft, faded and smeared, never a hard edge.
+  // Streaks smear the foam downwind: noise stretched along the wind, drifting with it.
+  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
+  float streak = vn(wq * vec2(0.06, 0.4) + vec2(uTime * 0.12, 0.0)) * 0.65 + vn(wq * vec2(0.18, 1.2) + vec2(uTime * 0.3, 0.0)) * 0.35;
+  // Two noises multiplied leave thin dark veins; breakup sets how much they show.
+  float n1 = vn(vP * 0.5 + uTime * 0.08) * 2.0 - 1.0, n2 = vn(vP * 1.1 + 5.3 - uTime * 0.11) * 2.0 - 1.0;
+  // A wide ramp keeps the holes soft: the foam fades into them.
+  float veins = mix(0.55, mix(0.55, smoothstep(0.0, 0.45, abs(n1 * n2)), clamp(uBreakup, 0.0, 1.0)), far2);
+  float total = amount * (0.35 + streak) * veins;
+  // Thin streaks trail far behind the whitecaps on a rough sea.
+  total += smoothstep(0.6, 0.85, streak) * clamp(old * 1.5, 0.0, 1.0) * 0.35 * veins * uFoam * uFoamGain;
+  // A bright core with translucent edges.
+  float foam = smoothstep(0.03, 0.9, total) * 0.85;
   vec3 Nf = normalize(N + vec3(0.0, 1.0, 0.0));
-  col = mix(col, mix(0.45, 0.8, amount) * (uSunE * max(dot(Nf, uSun), 0.0) + uSkyE) / PI, foam);
+  col = mix(col, 0.75 * (uSunE * max(dot(Nf, uSun), 0.0) + uSkyE) / PI, foam);
   // 5. The air between the eye and the sea.
   float T = exp(-dist / uSight);
   col = col * T + skyL(vec3(d.x, 0.02, d.z), 2.0) * (1.0 - T);
@@ -202,7 +196,7 @@ const U = {
   uSizes: v3(SPIKE_CASCADES[0].size, SPIKE_CASCADES[1].size, SPIKE_CASCADES[2].size),
   uD0: tex(), uD1: tex(), uD2: tex(), uD3: tex(),
   uSizes4: { value: new Vector4(...SPIKE_CASCADES.map(c => c.size)) },
-  uChopK: { value: 1 }, uHs: { value: 1 }, uFoam: { value: 1 }, uTime: { value: 0 }, uFold: { value: 0.7 }, uFoldW: { value: 0.1 }, uBreakup: { value: 1.4 },
+  uChopK: { value: 1 }, uHs: { value: 1 }, uFoam: { value: 1 }, uTime: { value: 0 }, uFold: { value: 0.7 }, uFoldW: { value: 0.1 }, uBreakup: { value: 1 }, uFoamGain: { value: 1.3 },
   uSun: { value: sun }, uSunE: { value: sunE }, uSkyE: { value: skyE },
   uReflect: v3(), uAbsorb: v3(), uVar: { value: new Vector4() }, uVarFine: { value: 0.01 }, uSight: { value: 30000 },
 };
@@ -271,6 +265,8 @@ function setWeather(k: number) {
   // The maps smooth the sharpest folds, so the measured spread is under the full one.
   U.uFold.value = 1 - 0.8 * spread * tail(Math.max(1e-6, cover / 3));
   U.uFoldW.value = 0.3 * spread;
+  // More foam shows in rough weather; a high gain makes hard white blobs.
+  U.uFoamGain.value = 1 + 0.5 * k;
   U.uSight.value = 40000 - 32000 * k;
   foamLife = s.foamLife;
 }

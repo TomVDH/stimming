@@ -24,3 +24,4 @@ Tom, 2026-11-29: the Buoy Business sea shader went through a lot of iterations a
 - Near field, fixed: slope maps come straight from the transform (with mipmaps), and a fourth 8.8 m ripple cascade carries waves down to 0.15 m. The blocky facets are gone and the glitter breaks into sparkles.
 - The sky is single scatter only, so it is too dark away from the sun.
 - Build note: an extra entry must sit in src/ itself; tools/build.mjs rewrites shared paths for dist/, not dist/<folder>/.
+- Foam look, Tom 2026-11-29: Buoy Business's breakup made white water "far more faded and smoothy and smeared". The spike now uses its streak-and-vein breakup with soft ramps; the hard bubble-cell lace is out. A high foam gain turns it into hard white blobs: keep the gain low.
