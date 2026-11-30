@@ -3,6 +3,7 @@ import { reduced } from '../../shared/stim.js';
 import { createBar, HEAT0 } from './ui/bar.ts';
 import { createBodies, type World } from './sim/bodies.ts';
 import { createThingViews } from './scene/things.ts';
+import { createPaddle } from './scene/paddle.ts';
 import { soupR } from './scene/stage.ts';
 import { createView } from './view.ts';
 import { createPot } from './scene/pot.ts';
@@ -66,6 +67,8 @@ try {
   H.clear = throwOut;
   H.reset = () => { bodies.list.length = 0; dye.fill(); ripples.clear(); fluid.clear(); tint.reset(); H.pick = 'mix'; next = 0; };
   views.warm(ORDER);
+  const paddle = createPaddle();
+  view.scene.add(paddle.group);
 
   view.onFrame(dt => {
     time += dt;
@@ -95,6 +98,7 @@ try {
     world.rs = soupR(level); world.level = level; world.omega = fluid.omega; world.heat = heat; world.draining = d.active; world.reduced = reduced();
     bodies.step(dt, world);
     views.update(bodies, world.rs);
+    paddle.update(input.spoon, world.rs, () => level);
     dye.step(dt, time, { conv, stir, relax, mean, lumps: tint.take(16), fluid });
     ripples.step(dt, time, conv, imps, dye.dye());
     soup.update(level, fluid.omega, fire.light().r, spin, time);

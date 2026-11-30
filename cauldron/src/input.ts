@@ -10,7 +10,7 @@ const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera, s: { fluid: Fluid; tint: Tint; imps: Imp[]; level(): number; click(x: number, z: number): void }) {
   const ray = new Raycaster(), ndc = new Vector2();
   // The spoon in soup units: where it is, where the hand wants it, its speed.
-  const spoon = { on: false, x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0 };
+  const spoon = { on: false, x: 0, z: 0, tx: 0, tz: 0, vx: 0, vz: 0, lift: 1 };
   let down: { x: number; y: number; t: number } | null = null;
 
   // A pointer to the soup plane, in soup units; null off the soup.
@@ -48,8 +48,11 @@ export function createInput(canvas: HTMLCanvasElement, camera: PerspectiveCamera
 
   return {
     get stirring() { return spoon.on; },
+    spoon,
     // Thick soup holds the spoon back: it lags the hand. The same maths as stepSpoon.
     frame(dt: number) {
+      // It dips in fast and lifts away slower.
+      spoon.lift = Math.min(1, Math.max(0, spoon.lift + (spoon.on ? -dt / 0.18 : dt / 0.35)));
       if (!spoon.on) { spoon.vx = spoon.vz = 0; return; }
       const T = s.tint.thick(), k = 1 - Math.exp(-dt / (0.04 + 0.22 * T));
       const ox = spoon.x, oz = spoon.z;
