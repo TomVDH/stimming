@@ -222,7 +222,7 @@ Tom: "we'd wanna have a selection of cuts that are a bit on the nose for the typ
 | Quiet loaf | `stare` | `blink`: the eyes open and shut in the gap between each pair of slices in turn. `hide`: the slices close up again when the pointer comes near. |
 | Party loaf | `party` | `conga`: the slices shuffle off along the chute in a line and back. `cannon`: one confetti blast and every slice jumps. |
 
-State on 2026-11-30: `finishes` and the draw are built (`S.finish`, set in `layIn()`); `toast` is built for the tin loaf. Eleven remain. To add one: the branch in `fanOut()`, its name in the bread's `finishes`, an `ANIMS` row, a doc row.
+State on 2026-11-30: `finishes` and the draw are built (`S.finish`, set in `layIn()`); `toast` and `stack` are built for the tin loaf. Ten remain. To add one: the branch in `fanOut()`, its name in the bread's `finishes`, an `ANIMS` row, a doc row.
 
 One finish per commit, by recipe 5d. The `stare` family needs eyes on any loaf: first move `addEyes()` to run for every loaf in `loaves`.
 
