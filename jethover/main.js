@@ -78,36 +78,36 @@ const slider = (id, group, label, min, max, step) => ({
 });
 const DEV_ROWS = [
   // The bench's rows come first: the same names, the same ranges.
-  slider('xLen', 'Exhaust', 'Length (m)', 1, 10, 0.1),
-  slider('xR', 'Exhaust', 'Nozzle radius', 0.15, 0.8, 0.01),
-  slider('xSpread', 'Exhaust', 'Spread', 0, 0.3, 0.005),
+  slider('xLen', 'Exhaust', 'Length (m)', 0.5, 20, 0.1),
+  slider('xR', 'Exhaust', 'Nozzle radius', 0.1, 2, 0.01),
+  slider('xSpread', 'Exhaust', 'Spread', 0, 1, 0.005),
   slider('xFeather', 'Exhaust', 'Tail feather', 0, 1, 0.01),
-  slider('xBright', 'Exhaust', 'Brightness', 0, 3, 0.05),
-  slider('xDia', 'Exhaust', 'Diamonds', 0, 5, 0.05),
-  slider('xTurb', 'Exhaust', 'Turbulence', 0, 2, 0.05),
-  slider('xSpeed', 'Exhaust', 'Flow speed', 0, 3, 0.05),
-  slider('exHeat', 'Exhaust', 'Heat', 0, 3, 0.05),
-  slider('xSoot', 'Soot', 'Amount', 0, 3, 0.05),
-  slider('sDark', 'Soot', 'Darkness', 0, 1.33, 0.01),
-  slider('sLife', 'Soot', 'Lifetime', 0.2, 4, 0.05),
-  slider('xSSpeed', 'Soot', 'Speed', 0.2, 2, 0.05),
-  slider('xLit', 'Soot', 'Light', 0, 3, 0.05),
-  slider('sGlow', 'Soot', 'Hot glow', 0, 3, 0.05),
-  slider('bendK', 'Heat haze', 'Bend strength', 0, 4, 0.05),
-  slider('capK', 'Heat haze', 'Bend limit', 0.25, 6, 0.05),
-  slider('heatBlur', 'Heat haze', 'Smoothing', 0, 4, 0.05),
-  slider('heatK', 'Heat haze', 'Heat to shimmer', 0, 3, 0.05),
-  slider('hSpeed', 'Heat haze', 'Speed', 0.2, 4, 0.05),
-  slider('shimSize', 'Heat haze', 'Flicker size', 0.2, 4, 0.05),
-  slider('gasBlur', 'Gas', 'Smoothing', 0, 3, 0.05),
-  slider('gasK', 'Gas', 'Brightness', 0, 2, 0.05),
-  slider('occK', 'Gas', 'Smoke dimming', 0, 3, 0.05),
-  slider('speedK', 'Gas', 'Gas speed', 0.2, 2, 0.05),
-  slider('reach', 'Gas', 'Pad gas reach (m)', 1, 12, 0.1),
+  slider('xBright', 'Exhaust', 'Brightness', 0, 10, 0.05),
+  slider('xDia', 'Exhaust', 'Diamonds', 0, 20, 0.05),
+  slider('xTurb', 'Exhaust', 'Turbulence', 0, 6, 0.05),
+  slider('xSpeed', 'Exhaust', 'Flow speed', 0, 6, 0.05),
+  slider('exHeat', 'Exhaust', 'Heat', 0, 10, 0.05),
+  slider('xSoot', 'Soot', 'Amount', 0, 10, 0.05),
+  slider('sDark', 'Soot', 'Darkness', 0, 4, 0.01),
+  slider('sLife', 'Soot', 'Lifetime', 0.1, 10, 0.05),
+  slider('xSSpeed', 'Soot', 'Speed', 0.1, 4, 0.05),
+  slider('xLit', 'Soot', 'Light', 0, 10, 0.05),
+  slider('sGlow', 'Soot', 'Hot glow', 0, 10, 0.05),
+  slider('bendK', 'Heat haze', 'Bend strength', 0, 12, 0.05),
+  slider('capK', 'Heat haze', 'Bend limit', 0.1, 20, 0.05),
+  slider('heatBlur', 'Heat haze', 'Smoothing', 0, 8, 0.05),
+  slider('heatK', 'Heat haze', 'Heat to shimmer', 0, 10, 0.05),
+  slider('hSpeed', 'Heat haze', 'Speed', 0.1, 10, 0.05),
+  slider('shimSize', 'Heat haze', 'Flicker size', 0.1, 10, 0.05),
+  slider('gasBlur', 'Gas', 'Smoothing', 0, 8, 0.05),
+  slider('gasK', 'Gas', 'Brightness', 0, 6, 0.05),
+  slider('occK', 'Gas', 'Smoke dimming', 0, 10, 0.05),
+  slider('speedK', 'Gas', 'Gas speed', 0.1, 4, 0.05),
+  slider('reach', 'Gas', 'Pad gas reach (m)', 0.5, 20, 0.1),
   { type: 'toggle', id: 'viewHeat', group: 'View', label: 'Show heat', value: false, onToggle: v => { tune.viewHeat = v; applyTune(); touch(); } },
-  slider('expo', 'Look', 'Exposure', 0.5, 1.6, 0.01),
-  slider('bloom', 'Look', 'Bloom', 0, 2, 0.05),
-  slider('grain', 'Look', 'Grain', 0, 2, 0.05),
+  slider('expo', 'Look', 'Exposure', 0.2, 4, 0.01),
+  slider('bloom', 'Look', 'Bloom', 0, 6, 0.05),
+  slider('grain', 'Look', 'Grain', 0, 6, 0.05),
 ];
 
 /* ---------- bar ---------- */
@@ -418,8 +418,8 @@ function pose() {
   const pts = [NOZ[0], NOZ[1], FAN];
   const thr = eng.rpm * flick;
   const u = gas.u;
-  // Past 24 m/s the gas skips cells in one step and breaks into puffs.
-  const FL = tune.xLen, JET_R = tune.xR, JSPEED = Math.min(24, 16 * (0.35 + 0.75 * eng.rpm) * tune.xSpeed);
+  // Past 40 m/s the gas skips too many cells in one step and breaks into puffs.
+  const FL = tune.xLen, JET_R = tune.xR, JSPEED = Math.min(40, 16 * (0.35 + 0.75 * eng.rpm) * tune.xSpeed);
   jets.forEach((j, i) => {
     j.n.copy(pts[i]).applyMatrix4(g.matrixWorld);
     j.a.copy(axis);
