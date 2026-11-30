@@ -43,7 +43,7 @@ const CAM = { az: 30, el: 22, dist: 3.9, fov: 30 };
 
 /* ---------- state ---------- */
 // mode: rest, placing, loaded, cut, fanned, bagging.
-const S = { mode: 'rest', planet: 0, white: 0, hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
+const S = { mode: 'rest', coin: 0, planet: 0, white: 0, hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, phase: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, pull: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, twX: 0.5, twY: 0.5, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 };
 let frozen = reduced();
 let epoch = 0;
 // Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
@@ -136,7 +136,8 @@ const SPECIALS = {
   // claw: an arcade claw carries the loaf in, badly; later it tries for a slice.
   claw: { weight: 1, finish: 'grab', clawIn: true, move: 0.2 },
   // bit: an old video game. Fat pixels, blocks and coins; the loaf hops in.
-  bit: { weight: 1, finish: 'coins', bitIn: true, move: 0, pixel: true },
+  // The full treatment (Tom, 2026-11-30: "just do 8 bit for now"): a brick level under a flat sky for the whole loop.
+  bit: { weight: 1, finish: 'coins', bitIn: true, move: 0, pixel: true, scene: 'bit', cutting: 'sideScroll', toBag: 'jump', inBag: 'itemGet', wrap: 'bagGet' },
   // pigeons: a flock carries the loaf in on strings, badly; later it comes back for the crumbs.
   pigeons: { weight: 1, finish: 'peck', pigeonsIn: true, move: 0.2 },
   // ufo: a flying saucer brings the loaf down a tractor beam, and comes back for a look at the slices.
@@ -169,9 +170,9 @@ function drawSpecial() {
 // The cutting cuts. Low and Face open a cut; the others fill its three later parts.
 const LEVER_SHOTS = ['low', 'face', 'macro', 'push', 'side', 'blade', 'grip', 'crumbs', 'barcode', 'dutch', 'crane', 'nose', 'rail', 'wire', 'circle'];
 // Their names in the Dev rows and the reel.
-const LEVER_NAMES = { low: 'Low', face: 'Face', macro: 'Macro', push: 'Push', side: 'Side', blade: 'Blade line', grip: 'Grip', crumbs: 'Crumb rain', barcode: 'Barcode', dutch: 'Dutch', crane: 'Crane', nose: 'Nose ride', rail: 'Rail', wire: 'Wire macro', circle: 'Circle', manga: 'Manga panels (Anime)', scanner: 'Scanner (Saucer)', zeroG: 'Zero-g cut (Orbit)' };
+const LEVER_NAMES = { low: 'Low', face: 'Face', macro: 'Macro', push: 'Push', side: 'Side', blade: 'Blade line', grip: 'Grip', crumbs: 'Crumb rain', barcode: 'Barcode', dutch: 'Dutch', crane: 'Crane', nose: 'Nose ride', rail: 'Rail', wire: 'Wire macro', circle: 'Circle', manga: 'Manga panels (Anime)', scanner: 'Scanner (Saucer)', zeroG: 'Zero-g cut (Orbit)', sideScroll: 'Side scroll (8-bit)' };
 // The cuts a special owns. Dev and the reels list them; Auto draws them only for their special.
-const OWN_LEVER = ['manga', 'scanner', 'zeroG'], OWN_TO_BAG = ['dash', 'beamCarry', 'bagDock'], OWN_IN_BAG = ['finalBlow', 'bagLift', 'seal'];
+const OWN_LEVER = ['manga', 'scanner', 'zeroG', 'sideScroll'], OWN_TO_BAG = ['dash', 'beamCarry', 'bagDock', 'jump'], OWN_IN_BAG = ['finalBlow', 'bagLift', 'seal', 'itemGet'];
 // Auto draws three of the later shots for each loaf, so no two cuts look the same.
 let leverSet = ['macro', 'push', 'side'];
 function drawLevers() {
@@ -185,7 +186,7 @@ const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail', 'ba
 const PUT_NAMES = { plain: 'Plain hop', toss: 'Toss', shove: 'Shove', hook: 'Hook', blink: 'Blink' };
 const PUT_WAYS = Object.keys(PUT_NAMES);
 // Their names in the Dev rows and the reel.
-const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin', dash: 'Dash (Anime)', finalBlow: 'Final blow (Anime)', beamCarry: 'Beam carry (Saucer)', bagLift: 'Bag lift (Saucer)', bagDock: 'Bag docking (Orbit)', seal: 'Seal (Orbit)' };
+const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin', dash: 'Dash (Anime)', finalBlow: 'Final blow (Anime)', beamCarry: 'Beam carry (Saucer)', bagLift: 'Bag lift (Saucer)', bagDock: 'Bag docking (Orbit)', seal: 'Seal (Orbit)', jump: 'Jump (8-bit)', itemGet: 'Item get (8-bit)' };
 const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop', 'lastLight', 'crumbsFirst', 'heelGoes', 'endSwell', 'xray', 'pullOut', 'sideTrack', 'creaseMacro', 'breath', 'backlit', 'mouthSpin'];
 const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
 // Names for the dev rows: each special, and every finish with the bread or special it belongs to.
@@ -219,6 +220,10 @@ const SHOTS = {
   bagDock: { calm: true, from: [-0.3, TOP + 0.65, 1.95], to: [-0.32, TOP + 0.62, 1.85], at: [-0.85, TOP + 0.2, 0.2], fov: 50, roll: 0, shake: 0 },
   // seal: close on the mouth as it shuts like a hatch.
   seal: { calm: true, from: [-0.22, TOP + 0.28, 0.8], to: [-0.23, TOP + 0.27, 0.76], at: [-0.52, TOP + 0.13, 0.25], fov: 40, roll: 0, shake: 0 },
+  // The 8-bit's own cuts. sideScroll: far off on a long lens, flat as a side-on game screen.
+  sideScroll: { calm: true, from: [0.1, TOP + 0.26, 7], to: [0.1, TOP + 0.26, 6.95], at: [0, TOP + 0.2, -0.1], fov: 9, roll: 0, shake: 0.6 },
+  // jumpSide: the same flat view, over the chute; the loaf jumps to the bag, and the bag gets it.
+  jumpSide: { calm: true, from: [-0.5, TOP + 0.3, 7], to: [-0.5, TOP + 0.3, 6.95], at: [-0.5, TOP + 0.25, 0.25], fov: 13, roll: 0, shake: 0 },
   // manga: the anime cutting cut. The frame is three panels; this shot only names it, PANELS holds the three views.
   manga: { calm: true, from: [-0.16, TOP + 0.52, 0.56], to: [-0.1, TOP + 0.46, 0.48], at: [0.03, TOP + 0.2, 0], fov: 42, roll: 0, shake: 0 },
   // Ten more cutting cuts (Tom, 2026-11-30: "lets have 15 min for each").
@@ -508,7 +513,11 @@ function build() {
   scene.add(counter, boardMesh);
   fieldMesh = makeField();
   planetMesh = makePlanet();
-  scene.add(fieldMesh, planetMesh);
+  brickMesh = makeBricks();
+  scene.add(fieldMesh, planetMesh, brickMesh);
+  // A one-pixel white map: a flat sky behind the backdrop.
+  flatMap = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  flatMap.needsUpdate = true;
 
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
@@ -627,6 +636,13 @@ function build() {
   buildFlock();
   buildWorks();
   buildHook();
+  // The 8-bit coin: a gold disc, flat shaded.
+  coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.018, 12), new THREE.MeshStandardMaterial({ color: col(0.84, 0.17, 88), emissive: col(0.6, 0.15, 80), emissiveIntensity: 0.5, flatShading: true }));
+  // It stands on edge and spins about the upright axis.
+  coinMesh.rotation.order = 'YXZ';
+  coinMesh.rotation.x = Math.PI / 2;
+  coinMesh.visible = false;
+  scene.add(coinMesh);
   scanMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.32), new THREE.MeshBasicMaterial({ color: col(0.88, 0.22, 150), transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   scanMesh.rotation.y = Math.PI / 2;
   scanMesh.visible = false;
@@ -684,6 +700,8 @@ const CARD_PLACED = ['パン設置', 'Bread placed'], CARD_SLICED = ['パン切�
 const CARD_WANTED = ['Wanted', 'Sliced or whole · Reward 15 slices'];
 // The 8-bit card is a score screen.
 const CARD_CLEAR = ['Stage clear', 'Score 001500 · Slices ×15'];
+// The 8-bit bag's card.
+const CARD_BAGGET = ['Bag get', 'Bread ×1 · Slices ×15'];
 // A card slams in over a frozen, hard-graded picture.
 // style: '' for the stencil card, 'hud' for the mission readout.
 function showCard([name, line], style = '') {
@@ -1196,6 +1214,7 @@ const UFO_FAR = new THREE.Vector3(3.6, TOP + 3.0, -5.5);
 const ufoHigh = () => new THREE.Vector3(0, TOP + 1.5, -0.1);
 const ufoStays = () => trait('scene') === 'saucer' && cuts && !frozen;
 const orbitOn = () => trait('scene') === 'orbit' && cuts && !frozen;
+const bitOn = () => trait('scene') === 'bit' && cuts && !frozen;
 
 /* ---------- the void ---------- */
 // Where the loaf flies in a fly take: clear of the machine.
@@ -1254,7 +1273,31 @@ function setVoid(on, keepMachine = false) {
 
 /* ---------- the anime scene ---------- */
 // The board, the void state, and the anime scene's stage colours: flat colour with speed lines behind every shot.
-let planetMesh = null, boardMesh = null, voidOn = false, fieldMesh = null, keyLight = null, hemiLight = null, ufoGlow = null;
+let brickMesh = null, flatMap = null, coinMesh = null, planetMesh = null, boardMesh = null, voidOn = false, fieldMesh = null, keyLight = null, hemiLight = null, ufoGlow = null;
+// The 8-bit scene's ground: blocky bricks in a few flat colours, drawn at a low size and never smoothed.
+function makeBricks() {
+  const n = 32, c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c8682c'; g.fillRect(0, 0, n, n);
+  g.fillStyle = '#5a2a10';
+  for (let y = 0; y < n; y += 8) {
+    g.fillRect(0, y, n, 1);
+    for (let x = (y / 8) % 2 ? 0 : 8; x < n; x += 16) g.fillRect(x, y, 1, 8);
+  }
+  g.fillStyle = '#f0a868';
+  for (let y = 1; y < n; y += 8) g.fillRect(0, y, n, 1);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(14, 14);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(0, 0.001, 0.2);
+  m.receiveShadow = true;
+  m.visible = false;
+  return m;
+}
 // The orbit scene's planet: a big banded world far behind the machine, lit from the lamp's side.
 function makePlanet() {
   const w = 512, h = 256, c = document.createElement('canvas');
@@ -1394,7 +1437,7 @@ function setCam() {
   }
   // The backdrop fills the frame behind the loaf in a fly take.
   // In the anime scene it is behind every shot, the wide one too, in the stage's colour.
-  const ag = sh && sh.ground ? null : animeOn() ? animeGround() : ufoStays() && !voidOn ? [[0.14, 0.04, 265], 0, true] : orbitOn() && !voidOn ? [[0.1, 0.03, 275], 0, true] : null;
+  const ag = sh && sh.ground ? null : animeOn() ? animeGround() : ufoStays() && !voidOn ? [[0.14, 0.04, 265], 0, true] : orbitOn() && !voidOn ? [[0.1, 0.03, 275], 0, true] : bitOn() && !voidOn ? [[0.74, 0.11, 235], 0, 'flat'] : null;
   backdrop.visible = (!!sh && !!sh.ground) || !!ag;
   if (backdrop.visible) {
     const hh = 2 * 9 * Math.tan(camera.fov * Math.PI / 360) * 1.8;
@@ -1402,7 +1445,7 @@ function setCam() {
     backdrop.rotation.z = ag ? ag[1] : sh.streak;
     backdrop.material.color.setRGB(...linFit(...(ag ? ag[0] : sh.ground)));
     // Stars for the orbit takes; streaks for the rest.
-    backdrop.material.map = (sh && sh.stars) || (ag && ag[2]) ? starMap : streakMap;
+    backdrop.material.map = ag && ag[2] === 'flat' ? flatMap : (sh && sh.stars) || (ag && ag[2]) ? starMap : streakMap;
   }
   // A jam or a slab landing jolts the whole frame.
   if (S.jolt > 0) {
@@ -1901,8 +1944,12 @@ function place() {
   planetMesh.visible = space;
   // It stands behind the machine as the cut's slow shot sees it.
   if (space) planetMesh.position.set(-9, -12.5 + 9 * smooth(clamp01(S.planet)), -20);
-  if (boardMesh) { const room = !voidOn && !animeOn() && !night && !space; counter.visible = room; boardMesh.visible = room; fieldMesh.visible = night; }
-  if (keyLight) { keyLight.intensity = night ? 1.0 : 3.1; hemiLight.intensity = night ? 0.22 : space ? 0.12 : 0.5; }
+  const level = bitOn() && !voidOn;
+  if (boardMesh) { const room = !voidOn && !animeOn() && !night && !space && !level; counter.visible = room; boardMesh.visible = room; fieldMesh.visible = night; brickMesh.visible = level; }
+  if (keyLight) { keyLight.intensity = night ? 1.0 : 3.1; hemiLight.intensity = night ? 0.22 : space ? 0.12 : level ? 0.8 : 0.5; }
+  // The 8-bit coin pops over the bag.
+  coinMesh.visible = S.coin > 0 && S.coin < 1;
+  if (coinMesh.visible) { coinMesh.position.set(BAG_X, TOP + 0.3 + 0.18 * Math.sin(S.coin * Math.PI), BAG_Z); coinMesh.rotation.y = S.coin * 14; }
   if (ufoGlow) { ufoGlow.intensity = night && S.ufoOn ? 1.4 + 1.4 * S.beam : 0; if (S.ufoOn) ufoGlow.position.copy(UFO_AT).setY(UFO_AT.y - 0.25); }
   // The scan line sweeps the loaf in the saucer's cut.
   scanMesh.visible = night && S.mode === 'loaded' && S.beam > 0.3;
@@ -2010,7 +2057,7 @@ function step(dt) {
   if (BREAD.heavy && S.mode === 'loaded' && step.modeWas !== 'loaded') S.jolt = Math.max(S.jolt, 0.9);
   step.modeWas = S.mode;
   // The manga cut flashes white each time the wires bite a third deeper.
-  if (cam.shot === 'manga') { const b = Math.floor(S.p * 4); if (b > (step.bite ?? 9) && b < 4) S.white = 1; step.bite = b; } else step.bite = 9;
+  if (cam.shot === 'manga' || cam.shot === 'sideScroll') { const b = Math.floor(S.p * 4); if (b > (step.bite ?? 9) && b < 4) S.white = 1; step.bite = b; } else step.bite = 9;
   if (S.white > 0) { S.white *= Math.exp(-dt * 10); if (S.white < 0.02) S.white = 0; lively = true; }
   // In the orbit scene the planet rises as the cut goes on.
   if (orbitOn() && S.mode === 'loaded') S.planet = Math.max(S.planet, S.p);
@@ -2184,7 +2231,13 @@ async function bagIt() {
     // The transport is a cut (Tom, 2026-11-30). First the camera runs beside the loaf along the chute.
     // A special with the full treatment brings its own before bag cut, unless Dev names one.
     S.take = bagCut.to = !bagCut.forceTo && trait('toBag') ? trait('toBag') : drawCut(TO_BAG, bagCut.to, bagCut.forceTo);
-    if (S.take === 'bagDock') {
+    if (S.take === 'jump') {
+      // The jump: two hops along the chute to the bag, moving in steps, as a sprite does.
+      S.take = 'jumpSide';
+      await tween(1.3, k => { const u = Math.round(k * 12) / 12; slideTo(0.62 * u); g.position.y = TOP + Math.abs(Math.sin(u * Math.PI * 2)) * 0.26; }, v => v);
+      g.position.y = TOP; S.jolt = 0.3;
+      if (ep !== epoch) return;
+    } else if (S.take === 'bagDock') {
       // Bag docking: the bag drifts in from far off, turning, squares up to the chute, and the loaf docks into it.
       const bx = -1.7, by = 0.9;
       await tween(1.7, k => { const e = io(k); S.bagX = bx * (1 - e); S.bagY = by * (1 - e); bag.rotation.set(0.6 * (1 - e), 0.9 * (1 - e), 0.4 * (1 - e)); }, v => v);
@@ -2225,7 +2278,9 @@ async function bagIt() {
     } else await tween(1.5, k => slideTo(0.62 * k), io);
     if (ep !== epoch) return;
     // Then the loaf fills the bag. From inside, it comes at the lens and shuts out the light.
-    const into = S.take = bagCut.into = !bagCut.forceIn && trait('inBag') ? trait('inBag') : drawCut(IN_BAG, bagCut.into, bagCut.forceIn);
+    const into = bagCut.into = !bagCut.forceIn && trait('inBag') ? trait('inBag') : drawCut(IN_BAG, bagCut.into, bagCut.forceIn);
+    // The item get keeps the flat side-on view.
+    S.take = into === 'itemGet' ? 'jumpSide' : into;
     // The final blow: the bag goes black against the red sky.
     if (into === 'finalBlow') bagKit.ink(1);
     // Some in-bag cuts bring their own effect: crumbs ahead, a dimming, see-through paper, a glow.
@@ -2242,6 +2297,14 @@ async function bagIt() {
     await tween(0.35, k => { if (into === 'breath') { const b = Math.sin(k * Math.PI); bag.scale.set(1, 1 + 0.09 * b, 1 + 0.12 * b); } });
     bag.scale.set(1, 1, 1); S.dark = 0; bagKit.glow(0);
     if (ep !== epoch) return;
+    // The item get: the bag blinks three times and a coin pops out over it.
+    if (into === 'itemGet') {
+      for (let i = 0; i < 6; i++) { bag.visible = i % 2 === 1; await tween(0.08, () => {}); if (ep !== epoch) { bag.visible = true; return; } }
+      bag.visible = true;
+      await tween(0.6, k => { S.coin = k; }, v => v);
+      S.coin = 0;
+      if (ep !== epoch) return;
+    }
     // The seal: the mouth shuts like a hatch, with a puff of frozen air.
     if (into === 'seal') {
       puffAt(-0.48, TOP + 0.15, BAG_Z, 36, 0.5, FROST, 0.12, 1.2);
@@ -2259,7 +2322,14 @@ async function bagIt() {
     }
     // The last of the slide happens out of sight, under the cut.
     slideTo(1);
-    if (trait('wrap') === 'clampDrift') {
+    if (trait('wrap') === 'bagGet') {
+      // Bag get: the mouth folds in steps, and the card says what was won.
+      S.take = 'jumpSide';
+      await tween(0.4, k => { S.pinch = Math.round(k * 4) / 4; shapeBag(); }, v => v);
+      if (ep !== epoch) return;
+      if (!(await freezeCard(CARD_BAGGET, 1.5, ep, 'pixel', 0))) return;
+      S.take = '';
+    } else if (trait('wrap') === 'clampDrift') {
       // The clamp: the clip locks on like a docking clamp.
       S.take = 'clip2';
       if (S.pinch < 1) await tween(0.3, k => { S.pinch = Math.max(S.pinch, k); shapeBag(); });
@@ -2947,7 +3017,7 @@ function reset() {
   arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
   dropTweens();
   endGrab();
-  Object.assign(S, { mode: 'rest', planet: 0, white: 0, hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
+  Object.assign(S, { mode: 'rest', coin: 0, planet: 0, white: 0, hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
   clearWorks();
   bagKit.see(0); bagKit.glow(0); bagKit.ink(0); bag.scale.set(1, 1, 1); bag.visible = true; bag.rotation.set(0, 0, 0);

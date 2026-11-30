@@ -212,6 +212,8 @@ Saucer has the full treatment (Tom, 2026-11-30: "Saucer"): once the saucer bring
 
 Orbit has the full treatment (Tom, 2026-11-30: "Yes, Orbit"): from the docking to the end the machine stands in space; no board, no counter, a dark star field, a dim fill. Its stages: the docking, then **Zero-g cut** (slow and wide; the crumbs float off instead of falling, and a banded planet rises behind the machine as the cut goes on), then Drift, then **Bag docking** (the bag drifts in from far off, turning, squares up, and the loaf docks into it), then **Seal** (the mouth shuts like a hatch with a puff of frozen air), then the clip locks like a docking clamp and the bag drifts off into the stars, turning. Its own cuts are in the Dev rows and reels, marked "(Orbit)". Built; Tom judges it.
 
+8-bit has the full treatment (Tom, 2026-11-30: "just do 8 bit for now"): from the hop-in to the end the board is a field of blocky orange bricks under a flat blue sky, in fat pixels at 12 pictures a second. Its stages: the hop-in, then **Side scroll** (far off on a long lens, flat as a side-on game screen; a white flash at each third of the bite), then Coins, then **Jump** (two hops along the chute to the bag, moving in steps like a sprite), then **Item get** (the bag blinks three times and a spinning coin pops out over it), then **Bag get** (the mouth folds in steps, and the card BAG GET · Bread ×1 · Slices ×15). Its own cuts are in the Dev rows and reels, marked "(8-bit)". Built; Tom judges it.
+
 Direction for later (Tom, 2026-11-30): a special and all its sub-cuts follow one theme, and need not show the board or the machine; the slicer only sometimes. See `docs/plans/broodsnijder.md`, WP10.
 
 ### The ten specials
@@ -525,7 +527,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 3184 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 3254 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |

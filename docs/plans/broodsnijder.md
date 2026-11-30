@@ -29,7 +29,7 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 3184 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 3254 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
@@ -401,6 +401,20 @@ Built 2026-11-30 (Tom: "Saucer"); Tom judges it. As planned; the put in bag stag
 #### Orbit: space, slow and grand
 
 Built 2026-11-30 (Tom: "Yes, Orbit"); Tom judges it. As planned. The scene lives in `orbitOn()`, `makePlanet()` and `place()`; zero-g crumbs in `stepCrumbs()` (they float off and are dropped once far away); the bag stages in `bagIt()` (`bagDock`, `seal`, `wrap: 'clampDrift'`). All three planned specials now have the full treatment.
+
+#### 8-bit (built 2026-11-30)
+
+Tom: "ok go for 8 bit -- risen and magic", then "just do 8 bit for now". Built without a separate plan step, at Tom's word; Tom judges it.
+
+| Stage | Full treatment |
+|---|---|
+| Scene | A brick ground (`makeBricks()`) under a flat sky (`flatMap`), with the fat pixels and 12 pictures a second it already had |
+| Cutting | Side scroll: a far, flat, side-on view; a white flash at each third of the bite |
+| Before bag | Jump: two stepped hops along the chute (`jumpSide` shot) |
+| Put in bag | Item get: the bag blinks, a coin pops out (`coinMesh`, `S.coin`) |
+| Wrap and clip | Bag get: the mouth folds in steps, then the card `CARD_BAGGET` |
+
+Risen and Magic wait for Tom's word.
 
 | Stage | Today | Full treatment |
 |---|---|---|

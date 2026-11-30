@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T21:37:27Z
+updated_at: 2026-11-30T22:10:25Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -188,3 +188,5 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] WP10 Saucer full treatment: night scene with a field and stars, Scanner, Beam carry, the bag rises into the saucer (Tom: "Saucer")
 
 - [x] WP10 Orbit full treatment: space scene with a rising planet, zero-g crumbs, Bag docking, Seal, clamp and drift away (Tom: "Yes, Orbit"). Anime, Saucer and Orbit are done.
+
+- [x] WP10 8-bit full treatment: brick level under a flat sky, Side scroll, Jump, Item get, Bag get card (Tom: "just do 8 bit for now"). Risen and Magic wait.
