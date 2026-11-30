@@ -64,6 +64,6 @@ export function applyDay() {
   seaU.uKey.value.fromArray(d.light).multiplyScalar(KEY_GAIN * d.level);
   // Foam is matt white: it takes the sky's light and the key light.
   seaU.uFoamCol.value.fromArray(d.ambient).multiplyScalar(0.9).addScaledVector(seaU.uKey.value, 1.6 / KEY_GAIN);
-  // The water body: a dark blue-green that takes its light from the zenith.
-  seaU.uDeep.value.set(0.012, 0.035, 0.045).multiplyScalar(0.25 + d.level).addScaledVector(seaU.uZen.value, 0.06);
+  // The water body: near black, with a cold green cast.
+  seaU.uDeep.value.set(0.005, 0.012, 0.014).multiplyScalar(0.25 + d.level).addScaledVector(seaU.uZen.value, 0.015);
 }

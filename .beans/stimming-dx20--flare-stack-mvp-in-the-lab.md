@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T06:50:20Z
+updated_at: 2026-11-30T06:52:21Z
 ---
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
@@ -35,3 +35,8 @@ Advice for steps 4 and 5. Port the code to TypeScript; do not import across toys
 - Budget: 3,000 to 6,000 instances is safe.
 - Far rig: thicker struts, fewer fine braces, heavy haze. Distance alone reads as large, not far.
 - OrbitControls trap: a 'change' handler that starts a requestAnimationFrame doubles the loop. Guard it with a busy flag.
+
+## Sea look (Tom, 2026-11-29)
+
+Look-first, no advanced physics. Reference: 'Heavy sea': dark, thick, tar-like water under a grey sky.
+Pass 1 (water body and mirror) is in; foam, motion speed and the sky are separate passes for Tom to judge.

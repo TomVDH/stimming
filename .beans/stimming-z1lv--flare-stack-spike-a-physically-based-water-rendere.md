@@ -1,10 +1,11 @@
 ---
 # stimming-z1lv
 title: 'Flare stack: spike: a physically based water renderer'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-11-30T05:21:21Z
-updated_at: 2026-11-30T05:21:21Z
+updated_at: 2026-11-30T06:52:21Z
 ---
 
 Tom, 2026-11-29: the Buoy Business sea shader went through a lot of iterations and the ocean here is not convincing; spike, at small scale, a whole new physically based water renderer. Lives inside flarestack (Tom). Question: does light in real units, a statistical surface BRDF and a measured water body give a convincing open sea on the live FFT?
@@ -14,7 +15,7 @@ Tom, 2026-11-29: the Buoy Business sea shader went through a lot of iterations a
 - [x] Surface: sun glitter and sky mirror from the wave slope statistics
 - [x] Water body from absorption and backscatter values
 - [x] Foam as a matt layer
-- [ ] Tom's verdict
+- [x] Tom's verdict
 
 ## Findings so far (2026-11-29)
 
@@ -25,3 +26,9 @@ Tom, 2026-11-29: the Buoy Business sea shader went through a lot of iterations a
 - The sky is single scatter only, so it is too dark away from the sun.
 - Build note: an extra entry must sit in src/ itself; tools/build.mjs rewrites shared paths for dist/, not dist/<folder>/.
 - Foam look, Tom 2026-11-29: Buoy Business's breakup made white water "far more faded and smoothy and smeared". The spike now uses its streak-and-vein breakup with soft ramps; the hard bubble-cell lace is out. A high foam gain turns it into hard white blobs: keep the gain low.
+
+## Summary of Changes
+
+Tom's verdict (2026-11-29): 'we dont need advacned physics here other than the LOOK of the waves'. The physically based route stops here.
+The spike page stays as a reference: live FFT cascades, slope maps, a foam memory map and the Bruneton light chain.
+The toy's sea goes look-first: the reference is a heavy, dark sea, matched by eye in `flarestack/src/sea/sea.ts`.

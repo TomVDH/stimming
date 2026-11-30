@@ -70,15 +70,16 @@ void main() {
   d /= dist;
   // Far detail fades out; roughness stands in for it, so the far sea never shimmers.
   float far1 = smoothstep(3500.0, 1500.0, dist), far2 = smoothstep(900.0, 300.0, dist);
-  float e = 0.3 + dist * 0.0009;
+  float e = 0.6 + dist * 0.0009;
   vec3 c = disp(vP, far1, far2);
   vec3 px = vec3(e, 0.0, 0.0) + disp(vP + vec2(e, 0.0), far1, far2) - c;
   vec3 pz = vec3(0.0, 0.0, e) + disp(vP + vec2(0.0, e), far1, far2) - c;
   vec3 n = normalize(cross(pz, px));
   n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(600.0, 4000.0, dist) * 0.45));
   // Ripples under the FFT's reach come from the shared chop.
-  float foot = wtFoot(dist, -d.y, uFocal), sig2 = 0.0008;
-  vec2 fine = wtChopN(vP, uTime, foot, uChop, 7, sig2);
+  // Heavy water: weak ripples and a tight sheen, so the surface reads thick.
+  float foot = wtFoot(dist, -d.y, uFocal), sig2 = 0.0004;
+  vec2 fine = wtChopN(vP, uTime, foot, uChop * 0.25, 7, sig2);
   n = normalize(n + vec3(-fine.x, 0.0, -fine.y));
   sig2 += ((1.0 - far2) * 0.004 + (1.0 - far1) * 0.006) * uHs;
   vec3 r = reflect(d, n);
@@ -86,7 +87,10 @@ void main() {
   float F = wtFresnel(d, n);
   // Relief: troughs darken and crests brighten, so height reads from far away.
   float hk = smoothstep(-0.4 * uHs, 0.4 * uHs, c.y);
-  vec3 col = mix(uDeep * (0.55 + 0.75 * hk), skyAt(r), F) + uKey * wtGlint(r, uKeyDir, sig2, 0.03) * F;
+  // The mirror takes a grey, dimmed sky; the body stays near black.
+  vec3 sk = skyAt(r);
+  sk = mix(sk, vec3(dot(sk, vec3(0.2126, 0.7152, 0.0722))), 0.65) * 0.5;
+  vec3 col = mix(uDeep * (0.5 + 0.5 * hk), sk, F) + uKey * wtGlint(r, uKeyDir, sig2, 0.03) * F;
   // Whitecaps, after Buoy Business: foam where the surface folds, on the upper wave.
   float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
   float hRel = c.y / max(uHs * 0.3, 0.1);

@@ -157,7 +157,7 @@ None.
 
 ## Known issues
 
-- Tom, 2026-11-29: the sea is not convincing yet. A spike for a new physically based water renderer comes first; no more tuning here.
+- Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the water body and the mirror are in, and foam, speed and sky wait for their own passes.
 - The device must draw to float or half-float targets.
 - The sea mirrors the sky palette's horizon band; the plain sky does not show that band until step 3.
 - No favicon until the toy has a menu icon: the page logs one 404.
