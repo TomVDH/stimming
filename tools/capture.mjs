@@ -118,8 +118,8 @@ export const POKES = {
   foghorn: [['key', 'h'], ['wait', 1000]],
   // The train gets up to speed along the lake.
   trainride: [['wait', 6000]],
-  // Border Run loads a longer route: the world needs more time.
-  benelux: [['wait', 8000]],
+  // Border Run streams its land in after the intro; it gets 20 s.
+  benelux: [['wait', 20000]],
 };
 
 // Setups: how each toy opens and how its picture is framed, keyed by toy id.
