@@ -108,8 +108,8 @@ When the tin loaf is laid in, the machine, counter and bag hide, and the loaf ho
 
 | Take | Time | Shows |
 |---|---|---|
-| `fly1` | 0.7 s | Side-on, red ground, level streaks. The loaf lies along the streaks and rolls on its long axis. |
-| `fly2` | 0.7 s | Side-on from below, blue ground, slanted streaks. The loaf tilts to lie along them. |
+| `fly1` | 0.7 s | Side-on, red ground, level streaks. The loaf lies along the streaks and is still; only the streaks move (Tom: "the bread is still in cut 1 and 2"). The camera pushes in smoothly, with no sway. |
+| `fly2` | 0.7 s | Side-on from below, blue ground, slanted streaks. The loaf tilts to lie along them, and is still. |
 | `fly3` | 0.75 s | From above, yellow ground. The loaf spins flat. |
 | `fly4` | 0.6 s, then 0.45 s | From below, a dusk-blue sky. The loaf tumbles up, shrinks to a point, and is gone; a four-point twinkle opens and shuts where it went. |
 | `rev` | 0.9 s, then 0.45 s | Back at the machine, close under the blade bank. The blades wake and shake by themselves. A second twinkle shows in the dark, upper right. |

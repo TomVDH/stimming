@@ -81,8 +81,8 @@ const SHOTS = {
   // The fly-in takes. Their points are measured from the loaf, out in the void.
   // ground: the flat colour behind the loaf. streak: the angle of the speed lines.
   // In the first two the camera is side-on, so the loaf lies along the streaks.
-  fly1: { rel: true, from: [0.3, 0.14, 1.55], to: [-0.1, 0.1, 1.4], at: [0, 0.1, 0], fov: 50, roll: 0, shake: 0, ground: [0.66, 0.23, 32], streak: 0 },
-  fly2: { rel: true, from: [-0.35, -0.2, 1.3], to: [0.05, -0.16, 1.08], at: [0, 0.1, 0], fov: 56, roll: 0, shake: 0, ground: [0.56, 0.21, 262], streak: 0.5 },
+  fly1: { rel: true, from: [0.3, 0.14, 1.55], to: [-0.1, 0.1, 1.4], at: [0, 0.1, 0], fov: 50, roll: 0, shake: 0, ground: [0.66, 0.23, 32], streak: 0, calm: true },
+  fly2: { rel: true, from: [-0.35, -0.2, 1.3], to: [0.05, -0.16, 1.08], at: [0, 0.1, 0], fov: 56, roll: 0, shake: 0, ground: [0.56, 0.21, 262], streak: 0.5, calm: true },
   fly3: { rel: true, from: [0.05, 1.6, 0.3], to: [0.02, 1.25, 0.22], at: [0, 0.1, 0], fov: 46, roll: 0.5, shake: 0, ground: [0.88, 0.19, 96], streak: 1.57 },
   // The launch: from below, the loaf leaves up a dusk sky.
   fly4: { rel: true, from: [0.5, -1.0, 1.7], to: [0.46, -1.0, 1.64], at: [0, 2.3, 0], fov: 62, roll: -0.1, shake: 0, ground: [0.4, 0.15, 272], streak: 1.57 },
@@ -303,8 +303,9 @@ function setCam() {
     camera.lookAt(target);
   } else {
     // A restless camera never settles: the push goes on, and the eye circles, sways and rolls.
-    const t = cam.t, mv = (BREAD.move || 0) * (sh.rel ? 3 : 1), sd = cam.shot.length * 1.7 + cam.shot.charCodeAt(0);
-    const k = out(clamp01(t / DRIFT)) + mv * Math.min(0.5, 0.2 * t);
+    // calm: a shot with a still subject keeps a smooth push and no sway.
+    const t = cam.t, mv = sh.calm ? 0 : (BREAD.move || 0) * (sh.rel ? 3 : 1), sd = cam.shot.length * 1.7 + cam.shot.charCodeAt(0);
+    const k = out(clamp01(t / DRIFT)) + (sh.calm ? 0.25 * t : mv * Math.min(0.5, 0.2 * t));
     EYE.fromArray(sh.from).lerp(AT.fromArray(sh.to), k);
     if (sh.rel) EYE.add(VOID);
     // The blade shake reaches the camera in the close shots.
@@ -567,10 +568,9 @@ function place() {
     // In the void the loaf holds one spot; the backdrop gives the speed.
     const t = cam.t;
     g.position.copy(VOID);
-    g.position.y += Math.sin(t * 9) * 0.012;
-    // It rolls on its long axis, which lies along the streaks.
-    if (S.take === 'fly1') g.rotation.set(t * 2.8, 0, 0);
-    else if (S.take === 'fly2') g.rotation.set(t * 2.8, 0, 0.5);
+    // In the first two takes the loaf is still: it lies along the streaks, and only they move (Tom, 2026-11-29).
+    if (S.take === 'fly1') g.rotation.set(0, 0, 0);
+    else if (S.take === 'fly2') g.rotation.set(0, 0, 0.5);
     else if (S.take === 'fly3') g.rotation.set(0, t * 11, 0.08);
     else {
       // The launch: it tumbles, climbs faster and faster, and shrinks to a point.
