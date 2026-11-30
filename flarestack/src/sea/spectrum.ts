@@ -65,7 +65,9 @@ const gauss = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * ra
 export const DRAWS = CASCADES.map(() => Float32Array.from({ length: 2 * M * M }, gauss));
 
 // Fills one cascade's start amplitudes h0(k): RG per texel, texel = mode index.
+// Returns the cascade's slope variance, both axes together.
 export function fillH0(out: Float32Array, ci: number, systems: System[]) {
+  let slope = 0;
   const { size, kMin, kMax } = CASCADES[ci], dk = (2 * Math.PI) / size, g = DRAWS[ci];
   for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
     const nx = x < M / 2 ? x : x - M, nz = y < M / 2 ? y : y - M, i = y * M + x;
@@ -75,5 +77,8 @@ export function fillH0(out: Float32Array, ci: number, systems: System[]) {
     const amp = ok ? Math.sqrt(spectrum(kx, kz, systems) * dk * dk / 4) : 0;
     out[i * 4] = g[i * 2] * amp;
     out[i * 4 + 1] = g[i * 2 + 1] * amp;
+    // The four draws of a conjugate pair carry 4 amp^2 of height variance.
+    slope += k * k * 4 * amp * amp;
   }
+  return slope;
 }

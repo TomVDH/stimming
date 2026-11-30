@@ -8,7 +8,7 @@ import { CASCADES, fillH0, seaAt } from './spectrum.ts';
 
 // Rings grow by GROW per step, so triangles stay about one size on screen.
 const RINGS = 460, SEGS = 512, R0 = 3, GROW = 1.02;
-function ringMesh() {
+export function ringMesh() {
   const pos = new Float32Array((RINGS + 1) * SEGS * 3), idx = new Uint32Array(RINGS * SEGS * 6);
   for (let i = 0, o = 0; i <= RINGS; i++) {
     const r = R0 * (GROW ** i - 1);
@@ -30,7 +30,7 @@ function ringMesh() {
 }
 
 // The sea's shift at a point: x and z sideways, y up.
-const DISP = /* glsl */`
+export const DISP = /* glsl */`
 uniform sampler2D uC0, uC1, uC2, uFoamMap;
 uniform vec3 uSizes;
 uniform float uChopK;

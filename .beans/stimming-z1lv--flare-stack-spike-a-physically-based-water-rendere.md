@@ -1,0 +1,25 @@
+---
+# stimming-z1lv
+title: 'Flare stack: spike: a physically based water renderer'
+status: in-progress
+type: task
+created_at: 2026-11-30T05:21:21Z
+updated_at: 2026-11-30T05:21:21Z
+---
+
+Tom, 2026-11-29: the Buoy Business sea shader went through a lot of iterations and the ocean here is not convincing; spike, at small scale, a whole new physically based water renderer. Lives inside flarestack (Tom). Question: does light in real units, a statistical surface BRDF and a measured water body give a convincing open sea on the live FFT?
+
+- [x] Spike page flarestack/spike-water.html: one sea patch, one sun and sky, no rig
+- [x] Sky light in real units from shared/air.js
+- [x] Surface: sun glitter and sky mirror from the wave slope statistics
+- [x] Water body from absorption and backscatter values
+- [x] Foam as a matt layer
+- [ ] Tom's verdict
+
+## Findings so far (2026-11-29)
+
+- The light holds together: one sun value feeds the sky, the glitter path, the mirror and the water body. A low sun gives a believable sea with no tuned colours.
+- Weak: foam (blobby lace, too much cover in a storm), and the near field (128 x 128 cascades look soft; ripples exist only as roughness).
+- The sky is single scatter only, so it is too dark away from the sun.
+- Slopes come from finite differences, not from the transform.
+- Build note: an extra entry must sit in src/ itself; tools/build.mjs rewrites shared paths for dist/, not dist/<folder>/.
