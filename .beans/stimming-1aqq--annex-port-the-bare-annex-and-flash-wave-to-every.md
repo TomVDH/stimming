@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-11-30T10:40:53Z
+updated_at: 2026-11-30T10:41:53Z
 ---
 
 Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex under the stage: the Flash wave transition, the title Intro, again with the series line, and one line, "Musings are always around the corner somewhere....". No content parts yet. Source: accesslab/panels/annex.js and docs/plans/annex.md.
@@ -85,3 +85,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom: "take tech tags off for now". The keycap tag is off by a flag, SHOW_TAG; the line keeps the library names. Claude's reading: only the tag goes, the names stay.
 
 2026-11-30: Tom: the footer wordmark's letters were spread apart. Cause: the footer's rule for its text spans (a 5 px gap) also reached the mark. The mark has its own gap again, 0.01em, as on the menu. Measured on Pop field: the mark is 112 px wide at 25 px type; the letters' tilted boxes now overlap a little, as they do on the menu.
+
+2026-11-30: Tom: the annex footer quite a bit taller, so there is negative space and nothing feels crowded. The foot now has clamp(88px, 14vw, 180px) of air above it and clamp(40px, 5.5vw, 72px) under it, and more room between the wordmark and the licence line. Measured on Pop field at 1057 px: the foot is 283 px tall, was about 110.

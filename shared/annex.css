@@ -124,7 +124,8 @@
 .about .ax-attr-lic { font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 
 /* The foot is the menu's footer: the licence line at the left gutter, the maker's chip at the right. */
-.about .ax-foot { display: block; gap: 14px 32px; padding: 18px 0 28px; }
+/* The foot stands tall, with air above and under it, so nothing crowds it (Tom, 2026-11-30). */
+.about .ax-foot { display: block; padding: clamp(88px, 14vw, 180px) 0 clamp(40px, 5.5vw, 72px); }
 /* The way back stands above the title: slab caps, no box, the arrow in the toy's ink. */
 /* A pointer turns it into the flash box. */
 .about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 44px; padding: 0 8px; margin: 0 0 0 -8px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
@@ -135,7 +136,7 @@
 /* The menu's footer line, here for now (Tom, 2026-11-30): the licence, the note, the credits, the maker's mark. */
 .about .ax-credit { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; font: 700 clamp(9.5px, min(0.82vw, 1.3vh), 11px)/1 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: oklch(0.95 0.008 275 / 0.62); text-shadow: 0 1px 10px oklch(0.10 0.015 275 / 0.85); }
 /* The wordmark over the foot's left part: the way to the menu. A pointer sends the shell's wave through it. */
-.about .ax-foot-left { display: grid; justify-items: start; gap: 10px; }
+.about .ax-foot-left { display: grid; justify-items: start; gap: 18px; }
 .about .ax-credit a.ax-word { display: inline-flex; height: auto; padding: 0; text-transform: none; letter-spacing: 0; text-shadow: none; }
 .about .ax-credit a.ax-word:hover { background: none; color: inherit; }
 .about .ax-word[hidden] { display: none; }
