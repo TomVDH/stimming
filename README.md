@@ -47,7 +47,7 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Pendulum wave](https://tomvdh.github.io/stimming/pendulum/) | Slingers | Mathematical harmony doesn't have to be ugly. |
 | [Caustic pool](https://tomvdh.github.io/stimming/pool/) | Zwembad | No running by the pool |
 | [Heat putty](https://tomvdh.github.io/stimming/putty/) | Warme plasticine | Warm hands, bad decisions |
-| [Oscilloscope](https://tomvdh.github.io/stimming/scope/) | Oscilloscoop | Lab coat optional |
+| [Oscilloscope](https://tomvdh.github.io/stimming/scope/) | Oscilloscoop | Greetings from Düsseldorf |
 | [Beach walker](https://tomvdh.github.io/stimming/walker/) | Strandbeest | The wind does the work |
 | [Fire](https://tomvdh.github.io/stimming/fire/) | Vuur | Don't leave it unattended |
 | [Rain on glass](https://tomvdh.github.io/stimming/rain/) | Belgisch weer | It's raining cats and dogs. |
@@ -56,48 +56,54 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Bubble wand](https://tomvdh.github.io/stimming/bubbles/) | Bellenblazer | Gone before you get attached |
 | [Lava lamp](https://tomvdh.github.io/stimming/lava/) | Lavalamp | Slow is the whole point |
 | [Googly eyes](https://tomvdh.github.io/stimming/eyes/) | Wiebelogen | They saw that |
-| [Sonar](https://tomvdh.github.io/stimming/sonar/) | Sonar |  |
-| [Star trails](https://tomvdh.github.io/stimming/trails/) | Sterrensporen |  |
-| [ShadyOS](https://tomvdh.github.io/stimming/shadyos/) | LoucheOS |  |
-| [Cloud chamber](https://tomvdh.github.io/stimming/chamber/) | Nevelkamer |  |
-| [Ink Water](https://tomvdh.github.io/stimming/ink/) | Inktwater |  |
-| [Window seat](https://tomvdh.github.io/stimming/window/) | Vensterplaats |  |
-| [Wind map](https://tomvdh.github.io/stimming/windmap/) | Windkaart |  |
-| [Smoke ring cannon](https://tomvdh.github.io/stimming/vortex/) | Rookringkanon |  |
-| [Dijkstra](https://tomvdh.github.io/stimming/dijkstra/) | Lichtvloed |  |
-| [Fireworks](https://tomvdh.github.io/stimming/fireworks/) | Vuurwerk |  |
-| [Ten seconds](https://tomvdh.github.io/stimming/launch/) | Hemelvaart |  |
-| [Frietkot](https://tomvdh.github.io/stimming/frietkot/) | Frietkot |  |
-| [Railgun](https://tomvdh.github.io/stimming/railgun/) | Spoorkanon |  |
-| [Train Ride](https://tomvdh.github.io/stimming/trainride/) | Treinrit |  |
-| [Washing line](https://tomvdh.github.io/stimming/washline/) | Wasdraad |  |
-| [Soup cauldron](https://tomvdh.github.io/stimming/cauldron/) |  |  |
-| [Mesh ball](https://tomvdh.github.io/stimming/meshball/) |  |  |
-| [Pressure washer](https://tomvdh.github.io/stimming/washer/) |  |  |
-| [Spark wheel](https://tomvdh.github.io/stimming/spark/) | Vonkwieltje |  |
-| [Oil slick](https://tomvdh.github.io/stimming/oilslick/) | Olievlek |  |
-| [Jacob's ladder](https://tomvdh.github.io/stimming/ladder/) |  |  |
-| [Wind tunnel](https://tomvdh.github.io/stimming/windtunnel/) |  |  |
-| [Schlieren candle](https://tomvdh.github.io/stimming/schlieren/) |  |  |
-| [Lichtenberg burn](https://tomvdh.github.io/stimming/lichtenberg/) | Bliksemhout |  |
-| [Steel wool](https://tomvdh.github.io/stimming/steelwool/) |  |  |
-| [East Van postcards](https://tomvdh.github.io/stimming/postcard/) |  |  |
-| [Lit motorway](https://tomvdh.github.io/stimming/motorway/) | Verlichte snelweg |  |
-| [Crinkle foil](https://tomvdh.github.io/stimming/foil/) | Kreukelfolie |  |
-| [Kintsugi](https://tomvdh.github.io/stimming/kintsugi/) |  |  |
-| [Crossing button](https://tomvdh.github.io/stimming/crossing/) |  |  |
-| [Marbling](https://tomvdh.github.io/stimming/marble/) | Marmeren |  |
-| [Rupert's drop](https://tomvdh.github.io/stimming/rupert/) |  |  |
-| [Singing bowl](https://tomvdh.github.io/stimming/bowl/) |  |  |
-| [Observatory](https://tomvdh.github.io/stimming/observatory/) | Sterrenwacht |  |
-| [Night vision](https://tomvdh.github.io/stimming/nvg/) |  |  |
-| [Plasma globe](https://tomvdh.github.io/stimming/plasma/) | Plasmabol |  |
-| [Zena](https://tomvdh.github.io/stimming/drone/) | Zena |  |
-| [Snow globe](https://tomvdh.github.io/stimming/snow/) | Sneeuwbol |  |
-| [Tornado alley](https://tomvdh.github.io/stimming/tornado/) | Tornadosteeg |  |
-| [Wind farm](https://tomvdh.github.io/stimming/windfarm/) | Windpark |  |
-| [Subway](https://tomvdh.github.io/stimming/subway/) | Metro |  |
-| [Car wash](https://tomvdh.github.io/stimming/carwash/) |  |  |
-| [Harmonograph](https://tomvdh.github.io/stimming/harmono/) | Harmonograaf |  |
-| [East Van Alley](https://tomvdh.github.io/stimming/wires/) | Kraaiendraden |  |
+| [Sonar](https://tomvdh.github.io/stimming/sonar/) | Sonar | Something down there answered. |
+| [Star trails](https://tomvdh.github.io/stimming/trails/) | Sterrensporen | The sky turns whether you watch or not |
+| [ShadyOS](https://tomvdh.github.io/stimming/shadyos/) | LoucheOS | Definitely not running anything in the background |
+| [Cloud chamber](https://tomvdh.github.io/stimming/chamber/) | Nevelkamer | The universe leaves tracks on the way through |
+| [Ink Water](https://tomvdh.github.io/stimming/ink/) | Inktwater | One drop and the whole glass changes its mind |
+| [Window seat](https://tomvdh.github.io/stimming/window/) | Vensterplaats | Always worth the extra climb over two strangers |
+| [Wind map](https://tomvdh.github.io/stimming/windmap/) | Windkaart | The air is never actually still |
+| [Smoke ring cannon](https://tomvdh.github.io/stimming/vortex/) | Rookringkanon | Air, briefly convinced it has a shape |
+| [Dijkstra](https://tomvdh.github.io/stimming/dijkstra/) | Lichtvloed | The shortest way is rarely the scenic one |
+| [Fireworks](https://tomvdh.github.io/stimming/fireworks/) | Vuurwerk | Expensive noise that justifies itself in two seconds |
+| [Frietkot](https://tomvdh.github.io/stimming/frietkot/) | Frietkot | Twice fried, non-negotiable. |
+| [Railgun](https://tomvdh.github.io/stimming/railgun/) | Spoorkanon | Point, hold, reconsider your life choices. |
+| [Train Ride](https://tomvdh.github.io/stimming/trainride/) | Treinrit | Nowhere to be, moving anyway |
+| [Soup cauldron](https://tomvdh.github.io/stimming/cauldron/) |  | Toss it in and see what floats |
+| [Mesh ball](https://tomvdh.github.io/stimming/meshball/) |  | The math holds together better than most things |
+| [Pressure washer](https://tomvdh.github.io/stimming/washer/) |  | Years of grime, gone in one straight line |
+| [Spark wheel](https://tomvdh.github.io/stimming/spark/) | Vonkwieltje | Hot steel doing its best firework impression |
+| [Oil slick](https://tomvdh.github.io/stimming/oilslick/) | Olievlek | A parking-lot puddle with museum ambitions |
+| [Wind tunnel](https://tomvdh.github.io/stimming/windtunnel/) |  | Every shape has an opinion about air |
+| [Schlieren candle](https://tomvdh.github.io/stimming/schlieren/) |  | Heat you were never supposed to see |
+| [Lichtenberg burn](https://tomvdh.github.io/stimming/lichtenberg/) | Bliksemhout | Lightning taking the path of least patience |
+| [Steel wool](https://tomvdh.github.io/stimming/steelwool/) |  | Do not try this in a dry apartment |
+| [East Van postcards](https://tomvdh.github.io/stimming/postcard/) |  | Wish you were here, bring an umbrella |
+| [Lit motorway](https://tomvdh.github.io/stimming/motorway/) | Verlichte snelweg | Sodium orange all the way around Brussels |
+| [Crinkle foil](https://tomvdh.github.io/stimming/foil/) | Kreukelfolie | Loudest material in any kitchen drawer |
+| [Kintsugi](https://tomvdh.github.io/stimming/kintsugi/) |  | Broken once, louder about it ever since |
+| [Marbling](https://tomvdh.github.io/stimming/marble/) | Marmeren | Combed water pretending to be stone |
+| [Rupert's drop](https://tomvdh.github.io/stimming/rupert/) |  | Hammer-proof head, catastrophic tail. |
+| [Singing bowl](https://tomvdh.github.io/stimming/bowl/) |  | Go slow or it refuses to sing |
+| [Observatory](https://tomvdh.github.io/stimming/observatory/) | Sterrenwacht | Pointing glass at very old news |
+| [Night vision](https://tomvdh.github.io/stimming/nvg/) |  | Everything looks suspicious in phosphor green |
+| [Plasma globe](https://tomvdh.github.io/stimming/plasma/) | Plasmabol | Lightning that actually comes when called |
+| [Snow globe](https://tomvdh.github.io/stimming/snow/) | Sneeuwbol | Shake violently for thirty seconds of peace |
+| [Subway](https://tomvdh.github.io/stimming/subway/) | Metro | Mind the gap, enjoy the fluorescent flicker |
+| [Car wash](https://tomvdh.github.io/stimming/carwash/) |  | Ten minutes of neon foam therapy |
+| [Harmonograph](https://tomvdh.github.io/stimming/harmono/) | Harmonograaf | Two pendulums arguing politely in ink |
+| [East Van Alley](https://tomvdh.github.io/stimming/wires/) | Kraaiendraden | Crows own the top line |
+| [Contour map](https://tomvdh.github.io/stimming/contour/) | Hoogtekaart | Every hill is just stacked rings |
+| [Sorting sounds](https://tomvdh.github.io/stimming/sorting/) | Sorteerklanken | Algorithms sound better than they read |
+| [Star Chart](https://tomvdh.github.io/stimming/starchart/) | Sterrenkaart | Everything up there is further than it looks |
+| [Fake Cash](https://tomvdh.github.io/stimming/fakecash/) | Vals geld | Printed to order. |
+| [Dichroic glass](https://tomvdh.github.io/stimming/dichroic/) | Dichroïsch glas | Two colours, depending on how you stand |
+| [Fruit slice](https://tomvdh.github.io/stimming/fruit/) | Fruitsnee | Sharp knife, zero dishes after |
+| [Opal turn](https://tomvdh.github.io/stimming/opal/) | Opaal | Fire trapped in a very patient stone |
+| [Traffic wave](https://tomvdh.github.io/stimming/traffic/) | Spookfile | Nobody braked, and yet |
+| [Jellyfish tank](https://tomvdh.github.io/stimming/jellyfish/) | Kwallentank | No brain, no hurry |
+| [Pea pod](https://tomvdh.github.io/stimming/peapod/) | Peul | Pressure, then peas |
+| [Leaf shadows](https://tomvdh.github.io/stimming/leafshadows/) | Bladerschaduw | The afternoon, slowed down |
+| [Whiteout](https://tomvdh.github.io/stimming/whiteout/) | Sneeuwjacht | The hut is still there, probably |
+| [Wave machine](https://tomvdh.github.io/stimming/wavemachine/) | Golfmachine | A wave with nowhere to be |
 <!-- /gen:toys -->

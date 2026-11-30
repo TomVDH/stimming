@@ -1337,10 +1337,10 @@
     "ipa": null,
     "tag": "High voltage climbing its own stairs",
     "tagNl": null,
-    "number": 49,
+    "number": null,
     "series": "science",
     "stage": null,
-    "version": "1.5",
+    "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.74 0.13 52), oklch(0.78 0.15 300))",
     "sound": false,
@@ -1359,7 +1359,7 @@
       "webgpu": false
     },
     "legacy": false,
-    "sub": null
+    "sub": "Stimmings Lab"
   },
   "windtunnel": {
     "name": "Wind tunnel",

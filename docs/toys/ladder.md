@@ -5,7 +5,7 @@
 |---|---|
 | Dutch | None yet (Tom sets it) |
 | Motto | None |
-| Shelf | Lab, tag "Stimming Lab" |
+| Shelf | Lab, for now (Tom, 2026-11-30); main shelf number 49 before |
 | Stage | None |
 | Series | None (proposal: `science`) |
 | Accent | `linear-gradient(100deg, oklch(0.74 0.13 52), oklch(0.78 0.15 300))` |
