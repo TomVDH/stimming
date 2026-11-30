@@ -1,6 +1,6 @@
 // The sea: a ring mesh under the camera, shaped by a live FFT ocean.
 // The ocean follows Buoy Business; the mirror and the glint come from the shared water bundle.
-import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
 import type { Texture, WebGLRenderer } from 'three';
 import { WATER } from '../../../shared/water.js';
 import { createFFT } from './fft.ts';
@@ -178,17 +178,26 @@ void main() {
   float hk = smoothstep(-0.4 * uHs, 0.4 * uHs, c.y);
   vec3 body = uDeep * (0.5 + 0.5 * hk);
   // Light passes through the thin tops of steep waves: a bottle-green glow.
-  float crest = smoothstep(0.2 * uHs, 0.9 * uHs, c.y) * clamp((1.0 - nB.y) * 6.0, 0.0, 1.0);
+  float crest = smoothstep(0.05 * uHs, 0.8 * uHs, c.y) * clamp((1.0 - nB.y) * 6.0, 0.0, 1.0);
   float toKey = 0.35 + 0.65 * pow(max(dot(normalize(d.xz), normalize(uKeyDir.xz + 1e-4)), 0.0), 2.0);
-  body += vec3(0.008, 0.045, 0.036) * uKey * crest * toKey;
+  body += vec3(0.012, 0.07, 0.056) * uKey * crest * toKey;
+  // The flare shines through the wave faces between the eye and the flame.
+  vec3 toF = uSFlamePos[0] - vW;
+  float dF = length(toF);
+  float thru = pow(max(dot(d, toF / dF), 0.0), 3.0);
+  float face = clamp((1.0 - nB.y) * 5.0, 0.0, 1.0) * smoothstep(-0.2 * uHs, 0.6 * uHs, c.y);
+  vec3 flameIn = uSFlameCol[0] * 4.0 * 90000.0 / (dF * dF + 90000.0);
+  body += vec3(0.05, 0.22, 0.2) * flameIn * (0.3 + thru) * face;
   body = mix(body, uFoamCol * vec3(0.1, 0.24, 0.22), veil * 0.45);
   // The key light: a wide soft sheen, and a tight glint on the fine waves.
   vec3 rF = reflect(d, nF);
   rF.y = abs(rF.y);
-  vec3 spec = uKey * F * (0.05 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + wtGlint(rF, uKeyDir, sig2, 0.03));
+  vec3 spec = uKey * F * (0.08 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + 1.35 * wtGlint(rF, uKeyDir, sig2, 0.03));
   // Foam is matt: it hides the mirror and the glint.
   vec3 col = mix(body, sk, F * (1.0 - 0.5 * veil)) + spec * (1.0 - foam);
   col = mix(col, uFoamCol * (0.55 + 0.2 * hk + 0.25 * bub), foam);
+  // From below, the surface is a dim green ceiling that the flare and the key shine through.
+  if (!gl_FrontFacing) col = uDeep * 2.5 + vec3(0.05, 0.22, 0.2) * (flameIn * (0.5 + thru) + uKey * 0.04) + uFoamCol * foam * 0.12;
   // The same fog as the scene, so the sea meets the sky at the horizon.
   col = mix(col, uBand, smoothstep(uFogNear, uFogFar, dist));
   gl_FragColor = vec4(col, 1.0);
@@ -207,7 +216,7 @@ export const seaU = {
   ...skyU,
   uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
 };
-export const sea = new Mesh(ringMesh(), new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: seaU }));
+export const sea = new Mesh(ringMesh(), new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: seaU, side: DoubleSide }));
 sea.frustumCulled = false;
 
 // The Weather slider's start: a fresh breeze.
