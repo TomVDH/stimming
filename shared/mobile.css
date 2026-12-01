@@ -1,0 +1,40 @@
+/* The phone notice uses the shell's type and flash palette. */
+.stim-phone-on, .stim-phone-on body { overflow: hidden; }
+.stim-phone {
+  box-sizing: border-box; inset: 0; width: 100%; max-width: none;
+  height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0;
+  padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background: var(--bg, oklch(0.16 0.012 275)); color: var(--fg, oklch(0.94 0.008 275));
+  overflow: auto; overscroll-behavior: contain; color-scheme: dark;
+}
+.stim-phone[open] { display: grid; place-items: center; }
+.stim-phone::backdrop { background: var(--bg, oklch(0.16 0.012 275)); }
+.stim-phone-content { width: min(100%, 420px); }
+.stim-phone-window {
+  position: relative; box-sizing: border-box; width: 112px; height: 84px;
+  border: 1px solid currentColor; margin-bottom: 36px;
+  font: 700 16px/1 "Iosevka Term Slab", ui-monospace, monospace;
+}
+.stim-phone-window span { position: absolute; left: 12px; top: 30px; }
+.stim-phone-window i { position: absolute; width: 18px; height: 18px; background: var(--fg, oklch(0.94 0.008 275)); }
+.stim-phone-window i:nth-of-type(1) { right: -9px; top: -9px; }
+.stim-phone-window i:nth-of-type(2) { right: 10px; bottom: -9px; width: 9px; height: 9px; }
+.stim-phone-window i:nth-of-type(3) { right: -24px; bottom: 14px; width: 12px; height: 12px; }
+.stim-phone h2 { margin: 0; font: 700 clamp(28px, 7.5vw, 38px)/1.08 "B612", system-ui, sans-serif; letter-spacing: -0.03em; text-wrap: balance; }
+.stim-phone p { max-width: 34ch; margin: 22px 0 32px; font: 400 16px/1.55 "B612", system-ui, sans-serif; }
+.stim-phone button {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  width: 100%; min-height: 52px; padding: 14px 18px; border: 0; border-radius: 0;
+  background: var(--fg, oklch(0.94 0.008 275)); color: var(--bg, oklch(0.16 0.012 275));
+  font: 700 16px/1.2 "Iosevka Term Slab", ui-monospace, monospace; cursor: pointer;
+}
+.stim-phone button:hover { background: var(--focus, oklch(0.84 0.13 205)); }
+.stim-phone button:focus-visible { box-shadow: 0 0 0 3px var(--bg, oklch(0.16 0.012 275)), 0 0 0 6px var(--focus, oklch(0.84 0.13 205)); }
+.stim-phone button:active { transform: translateY(1px); }
+@media (max-height: 480px) and (min-width: 600px) {
+  .stim-phone-content { width: min(100%, 680px); display: grid; grid-template-columns: 144px 1fr; column-gap: 32px; }
+  .stim-phone-window { grid-row: 1 / 4; align-self: center; margin: 0; }
+  .stim-phone h2 { font-size: 28px; }
+  .stim-phone p { margin: 16px 0 20px; max-width: none; }
+  .stim-phone button { grid-column: 2; }
+}

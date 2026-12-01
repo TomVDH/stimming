@@ -176,18 +176,3 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
 /* A trial (Tom, 2026-11-16): every heading in B612.
    Delete this block to end the trial. */
 :is(h1, h2, h3, h4, .display) { font-family: "B612", var(--sans) !important; }
-
-/* ---------- phones: a block until the mobile pass (Tom, 2026-11-29) ---------- */
-.stim-phone-on, .stim-phone-on body { overflow: hidden; }
-.stim-phone {
-  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px;
-  background: oklch(0.1 0.02 275 / 0.72); -webkit-backdrop-filter: blur(24px) brightness(0.5); backdrop-filter: blur(24px) brightness(0.5);
-}
-.stim-phone-card { max-width: 320px; display: grid; gap: 14px; justify-items: start; color: var(--fg); }
-.stim-phone h2 { margin: 0; font: 700 22px/1.2 "B612", var(--sans); letter-spacing: 0.04em; text-transform: uppercase; }
-.stim-phone p { margin: 0; font: 400 15px/1.5 "B612", system-ui, sans-serif; opacity: 0.85; }
-.stim-phone a {
-  display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0 14px;
-  font: 800 14px/1 "Iosevka Term Slab Nerd Font", "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--bg); background: var(--fg); text-decoration: none;
-}
