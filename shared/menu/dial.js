@@ -1540,6 +1540,7 @@ async function boot() {
   /** @param {any} toy @param {{ immediate?: boolean, fromPointer?: boolean }} [opts] */
   function select(toy, { immediate = false, fromPointer = false } = {}) {
     if (!toy) return;
+    endBoot();
     clearTimeout(leaveTimer);
     const waking = isStandby;
     const changed = waking || !active || active.id !== toy.id;
@@ -1966,8 +1967,99 @@ async function boot() {
     if (e.key === 'Enter' && active && !targetEl?.closest('button, a')) { location.href = rootUrl(active.href); }
   });
 
+  /* ---------- Boot wordmark (Tom, 2026-11-30) ---------- */
+  // On load the wordmark glows in the CRT, fades, then takes its corner.
+  // The tagline then comes in on the rainbow wave.
+  let booting = false;
+  const taglineEl = /** @type {HTMLElement | null} */ (app.querySelector('.sm-tagline'));
+  const wait = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
+
+  /** Draws the wordmark, lit in its letter colours, as an image for the CRT. */
+  async function wordmarkImage() {
+    const letters = liveTitleEl ? [...liveTitleEl.querySelectorAll('.l')] : [];
+    if (!letters.length) return '';
+    await document.fonts.load('800 150px "Iosevka Term Slab"').catch(() => {});
+    const S = 768, size = 150;
+    const cv = Object.assign(document.createElement('canvas'), { width: S, height: S });
+    const g = cv.getContext('2d');
+    if (!g) return '';
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, S, S);
+    const spec = letters.map(l => ({ ch: l.textContent || '', c: /** @type {HTMLElement} */ (l).style.getPropertyValue('--c'), w: /** @type {HTMLElement} */ (l).style.getPropertyValue('--w') || '700' }));
+    const widths = spec.map(t => { g.font = `${t.w} ${size}px "Iosevka Term Slab", monospace`; return g.measureText(t.ch).width; });
+    const total = widths.reduce((a, b) => a + b, 0);
+    const k = Math.min(1, (S * 0.84) / total);
+    // Each letter rests askew, as in the corner.
+    const tilt = [-8, 6, -3, 4, -5, 7, -4, 3, -6];
+    let x = (S - total * k) / 2;
+    g.textBaseline = 'middle';
+    spec.forEach((t, i) => {
+      g.save();
+      g.translate(x + (widths[i] * k) / 2, S / 2);
+      g.rotate(((tilt[i] || 0) * Math.PI) / 180);
+      g.font = `${t.w} ${size * k}px "Iosevka Term Slab", monospace`;
+      g.textAlign = 'center';
+      g.fillStyle = t.c || '#fff';
+      g.shadowColor = t.c || '#fff';
+      // Two passes give a soft halo and a hot core.
+      g.shadowBlur = 36;
+      g.fillText(t.ch, 0, 0);
+      g.shadowBlur = 10;
+      g.fillText(t.ch, 0, 0);
+      g.restore();
+      x += widths[i] * k;
+    });
+    const blob = await new Promise(r => cv.toBlob(r));
+    return blob ? URL.createObjectURL(/** @type {Blob} */ (blob)) : '';
+  }
+
+  /** Eases the corner wordmark in, stepped at 30 fps. */
+  function revealTitle() {
+    booting = false;
+    delete app.dataset.boot;
+    if (!liveTitleEl) return;
+    const n = 21;
+    const frames = Array.from({ length: n + 1 }, (_, i) => {
+      const e = 1 - Math.pow(1 - i / n, 3);
+      return { offset: i / n, opacity: e, transform: `translateY(${(1 - e) * 14}px)`, filter: `blur(${(1 - e) * 6}px)`, easing: 'steps(1, end)' };
+    });
+    liveTitleEl.animate(frames, { duration: 700 });
+    if (!taglineEl) return;
+    taglineEl.style.opacity = '0';
+    setTimeout(() => {
+      taglineEl.style.opacity = '';
+      taglineEl.classList.add('is-wave');
+      taglineEl.addEventListener('animationend', () => taglineEl.classList.remove('is-wave'), { once: true });
+    }, 420);
+  }
+
+  /** Any pick or key ends the show; the corner shows at once. */
+  function endBoot() {
+    if (!booting) return;
+    booting = false;
+    delete app.dataset.boot;
+  }
+
+  async function bootWordmark() {
+    if (!crt || still.matches || initView !== 'dial' || urlParams.get('toy') || !liveTitleEl) return;
+    booting = true;
+    app.dataset.boot = '';
+    addEventListener('keydown', endBoot, { once: true });
+    const url = await wordmarkImage().catch(() => '');
+    if (!booting) return;
+    if (!url) { revealTitle(); return; }
+    crt.show(url, null);
+    await wait(2200);
+    if (!booting) return;
+    crt.setStandby(true);
+    await wait(900);
+    if (!booting) return;
+    revealTitle();
+  }
+
   const urlParams = new URLSearchParams(location.search);
   deal(urlParams.get('toy'));
+  bootWordmark();
   if (initView === 'all' || initView === 'lab') toggleSheet(true);
   setTimeout(() => rerollWrap.setAttribute('data-on', ''), matchMedia('(max-width: 860px)').matches ? 400 : 1600);
   requestAnimationFrame(() => { fitTitle(); updateCRTSpot(); });

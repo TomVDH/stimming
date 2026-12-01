@@ -236,6 +236,15 @@
   animation: sm-tag-sheen 24s steps(720, end) 4s infinite;
 }
 .sm-app[data-sheet-open] .sm-tagline { animation-play-state: paused; }
+/* Boot: the corner wordmark and tagline wait while the CRT shows the wordmark. */
+.sm-app[data-boot] .sm-brand .title, .sm-app[data-boot] .sm-tagline { opacity: 0; }
+/* The tagline's first entry: one rainbow sweep, stepped at 30 fps. */
+.sm-tagline.is-wave { animation: sm-tag-wave 1.6s steps(48, end) both; }
+@keyframes sm-tag-wave {
+  0% { background-position: 100% 0; opacity: 0; }
+  15% { opacity: 1; }
+  100% { background-position: 0% 0; opacity: 1; }
+}
 @keyframes sm-tag-sheen {
   0%, 84% { background-position: 100% 0; }
   98%, 100% { background-position: 0% 0; }
