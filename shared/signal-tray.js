@@ -1,10 +1,11 @@
+import { UI_FPS, UI_STEP } from './ui-motion.js';
 // @ts-check
 // Signal Stim tray: one ribbon of tiles, group by group, on a band of soft glass.
 // Spec: docs/plans/bar-v3.md, Tray. Star Chart's star tray is the reference.
 // signal.js builds it from an action's `tray: { ribbon: true }` spec.
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
-const fr = (/** @type {number} */ n) => new Promise(r => setTimeout(r, n * 1000 / 30));
+const fr = (/** @type {number} */ n) => new Promise(r => setTimeout(r, n * 1000 / UI_FPS));
 /**
  * @param {string} tag
  * @param {string} [cls]
@@ -151,7 +152,8 @@ export function makeTray(o) {
   function stop() { cancelAnimationFrame(anim); anim = 0; goal = null; vel = 0; }
   function tick(/** @type {number} */ now) {
     if (goal == null) { anim = 0; return; }
-    const dt = Math.min(32, now - lastT);
+    if (now - lastT < UI_STEP - 1) { anim = requestAnimationFrame(tick); return; }
+    const dt = Math.min(64, now - lastT);
     lastT = now;
     // Four small steps a frame keep the spring stable at any frame rate.
     for (let i = 0; i < 4; i++) {

@@ -2,6 +2,8 @@
 // The system's setting always counts. This adds a visitor's own choice, kept in storage.
 // shared/motion-boot.js applies the choice: matchMedia, CSS and the shell's reduced() then all say "reduce".
 import './motion-boot.js';
+import { installUIFrameRate } from './ui-motion.js';
+installUIFrameRate();
 
 const KEY = 'stimming.motion';
 /** @type {(q: string) => MediaQueryList} */

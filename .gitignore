@@ -25,3 +25,12 @@ __pycache__/
 
 # Built from <toy>/src by tools/build.mjs; the Pages workflow builds it.
 /*/dist/
+
+# Live menu and UI timing outputs; edit the sibling TypeScript sources.
+/shared/menu/dial.js
+/shared/menu/loading.js
+/shared/menu/startup.js
+/shared/menu/icons-menu.js
+/shared/menu/wordmark.js
+/shared/menu/navigation.js
+/shared/ui-motion.js

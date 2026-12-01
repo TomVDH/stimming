@@ -20,7 +20,7 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
 
 ## Signal Dial (live, v1.0)
 
-Files: `shared/menu/dial.css`, `shared/menu/dial.js`. Legacy Clock files (`shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`) are parked and no longer linked from `index.html`.
+Sources: `shared/menu/dial.css`, `shared/menu/dial.ts`. `npm run build` emits `dial.js` at its existing URL. The loader, startup state, icon orchestration, wordmark and navigation also build from sibling `.ts` sources. Legacy Clock files (`shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`) are parked and no longer linked from `index.html`.
 When nothing is selected (after load, on Re-roll, after the pointer leaves the dial, or after 15 s of inactivity), the readout and picture smoothly fade to black while gentle CRT grain stays softly alive in the center of the dial.
 
 - Readout: the name, the motto, then Play. The motto always holds two lines, so Play keeps one height (Tom, 2026-11-30). Play is a plain word: no line and no glow under it (Tom, 2026-11-30).
@@ -110,7 +110,7 @@ Historical measurements: `docs/plans/loading.md`. The live dial waits for one fu
 - At a click, the toy's tile shows the intro hairline under its icon (`.go`) after 0.25 s until the toy's page comes. Reduced motion gets a still line. A page from the history shows none.
 - While the page loads, the comet head waits at twelve and breathes (`main::before` in `clock.css`, after 0.4 s). `clock.js` sets `data-clock="wait"` at the deal and `"on"` as the comet starts. Reduced motion gets a still dot.
 - The view script and `clock.css` load in the head, so no paint shows the plain shelf before the Clock.
-- All menu motion runs at 30 fps: GSAP through `gsap.ticker.fps(30)`, the tube and the glow through a 30 fps step in their frame loops.
+- `UI_FPS` in `shared/ui-motion.ts` is the shared developer value, currently 30. It controls menu GSAP, WebGL and entry frames, plus shell intro timing and tray updates. CSS animation and transition curves are sampled at this rate on menu and shell elements; this adds no idle polling loop. Browsers without CSS `linear()` support retain their native CSS timing. Toy simulations retain their own frame rates.
 - `clock.js`, `tube.js` and `gl.js` preload from the head. The credit line waits for `data-clock`.
 - The Clock waits for the whole page, because the icon modules draw the icons.
 

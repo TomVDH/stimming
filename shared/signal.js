@@ -1,3 +1,4 @@
+import { UI_STEP } from './ui-motion.js';
 // @ts-check
 // Signal Stim: one bar at the foot of the stage, no boxes, in the intro's beats.
 // Spec: docs/plans/bar-v3.md.
@@ -12,7 +13,7 @@ import { makeTray } from './signal-tray.js';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const COARSE = matchMedia('(pointer: coarse)');
 // The bar moves in film frames at 30 fps, as the intro does.
-const FRAME = 1000 / 30;
+const FRAME = UI_STEP;
 const fr = (n = 1) => new Promise(r => setTimeout(r, n * FRAME));
 const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
 const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';

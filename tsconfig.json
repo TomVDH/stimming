@@ -3,7 +3,11 @@
     "target": "es2022",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "lib": ["es2023", "dom", "dom.iterable"],
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ],
     "allowJs": true,
     "checkJs": true,
     "noEmit": true,
@@ -11,6 +15,18 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["shared/**/*.js", "shared/types/*.d.ts"],
-  "exclude": ["shared/menu/icons/**", "shared/menu/icons-menu.js"]
+  "include": [
+    "shared/**/*.js",
+    "shared/types/*.d.ts"
+  ],
+  "exclude": [
+    "shared/menu/icons/**",
+    "shared/menu/icons-menu.js",
+    "shared/menu/dial.js",
+    "shared/menu/loading.js",
+    "shared/menu/startup.js",
+    "shared/menu/wordmark.js",
+    "shared/menu/navigation.js",
+    "shared/ui-motion.js"
+  ]
 }
