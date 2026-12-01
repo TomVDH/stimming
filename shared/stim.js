@@ -4,6 +4,7 @@
 // Full URLs match the shared importmap, so each library loads once.
 // The visitor's reduced motion choice applies before any other module reads motion.
 import './motion.js';
+import './fontflip.js';
 // Every audio context the page makes is kept in a list, so the annex can silence the toy.
 {
   const w = /** @type {any} */ (window), AC = w.AudioContext;

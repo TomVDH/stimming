@@ -83,6 +83,8 @@ Every toy page that uses them carries this importmap, word for word:
 - Delayed sound runs on the audio clock (`ac.currentTime + delay`), keeps a handle per node, and cancels when the tab hides.
 - Pointer: a press becomes a drag after 8 px or a hold after 260 ms; otherwise a tap. Capture on press; `pointercancel` and `lostpointercapture` end every gesture.
 
+- Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). `shared/fontflip.js` swaps them site-wide: `?fontflip` (or `?fontflip?alc`) keeps all caps, `?fontflip?reg` sets regular case, `?fontflip=0` ends it. The choice lasts for the tab's session.
+
 ## Builds
 
 - A toy has one page: `<id>/index.html`. There are no Classic builds (Tom, 2026-11-30: "we will sunset and take off any of the classic variations -- ALL of them").
