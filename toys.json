@@ -26,6 +26,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "pop": {
@@ -55,6 +56,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "fidget": {
@@ -84,6 +86,7 @@
       "tier": "dom",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "domino": {
@@ -115,6 +118,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "pins": {
@@ -144,6 +148,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "galaxy": {
@@ -173,6 +178,7 @@
       "tier": "three",
       "webgpu": true
     },
+    "tier": "A",
     "sub": null
   },
   "prism": {
@@ -204,6 +210,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "kaleido": {
@@ -233,6 +240,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "ferro": {
@@ -262,6 +270,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "neon": {
@@ -291,6 +300,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "magnet": {
@@ -320,6 +330,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "soap": {
@@ -349,6 +360,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "glass": {
@@ -378,6 +390,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "chladni": {
@@ -407,6 +420,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "pendulum": {
@@ -436,6 +450,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "pool": {
@@ -465,6 +480,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "putty": {
@@ -494,6 +510,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "scope": {
@@ -523,6 +540,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "walker": {
@@ -552,6 +570,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "fire": {
@@ -581,6 +600,7 @@
       "tier": "three",
       "webgpu": true
     },
+    "tier": null,
     "sub": null
   },
   "rain": {
@@ -610,6 +630,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "tvtree": {
@@ -639,6 +660,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "balloons": {
@@ -670,6 +692,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "bubbles": {
@@ -699,6 +722,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "lava": {
@@ -728,6 +752,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "eyes": {
@@ -757,6 +782,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "sonar": {
@@ -786,6 +812,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "trails": {
@@ -817,6 +844,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "shadyos": {
@@ -846,6 +874,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "chamber": {
@@ -875,6 +904,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "ink": {
@@ -904,6 +934,7 @@
       "tier": "three",
       "webgpu": true
     },
+    "tier": null,
     "sub": null
   },
   "window": {
@@ -933,6 +964,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "windmap": {
@@ -962,6 +994,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "vortex": {
@@ -991,6 +1024,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "dijkstra": {
@@ -1020,6 +1054,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "fireworks": {
@@ -1049,6 +1084,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "frietkot": {
@@ -1078,6 +1114,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "railgun": {
@@ -1109,6 +1146,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "trainride": {
@@ -1138,6 +1176,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "cauldron": {
@@ -1167,6 +1206,7 @@
       "tier": "three",
       "webgpu": true
     },
+    "tier": "S",
     "sub": null
   },
   "meshball": {
@@ -1198,6 +1238,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "washer": {
@@ -1227,6 +1268,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "spark": {
@@ -1256,6 +1298,7 @@
       "tier": "three",
       "webgpu": true
     },
+    "tier": null,
     "sub": null
   },
   "oilslick": {
@@ -1285,6 +1328,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "ladder": {
@@ -1314,6 +1358,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "windtunnel": {
@@ -1343,6 +1388,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "schlieren": {
@@ -1372,6 +1418,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "lichtenberg": {
@@ -1401,6 +1448,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "steelwool": {
@@ -1430,6 +1478,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "postcard": {
@@ -1450,6 +1499,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "motorway": {
@@ -1479,6 +1529,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "foil": {
@@ -1508,6 +1559,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "kintsugi": {
@@ -1537,6 +1589,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "marble": {
@@ -1566,6 +1619,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "rupert": {
@@ -1595,6 +1649,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "bowl": {
@@ -1624,6 +1679,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "observatory": {
@@ -1653,6 +1709,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "nvg": {
@@ -1682,6 +1739,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "plasma": {
@@ -1711,6 +1769,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "snow": {
@@ -1740,6 +1799,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "tornado": {
@@ -1769,6 +1829,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null,
     "rare": true
   },
@@ -1799,6 +1860,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "carwash": {
@@ -1828,6 +1890,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "harmono": {
@@ -1857,6 +1920,7 @@
       "tier": "canvas2d",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "wires": {
@@ -1886,6 +1950,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "contour": {
@@ -1915,6 +1980,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "sorting": {
@@ -1944,6 +2010,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "starchart": {
@@ -1973,6 +2040,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "fakecash": {
@@ -2002,6 +2070,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "dichroic": {
@@ -2031,6 +2100,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "fruit": {
@@ -2060,6 +2130,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "opal": {
@@ -2089,6 +2160,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "albedo": {
@@ -2118,6 +2190,7 @@
       "tier": "dom",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "aquarium": {
@@ -2147,6 +2220,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "ascent": {
@@ -2176,6 +2250,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "beiaard": {
@@ -2205,6 +2280,7 @@
       "tier": "canvas2d",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "bismuth": {
@@ -2234,6 +2310,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "bread": {
@@ -2263,6 +2340,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "calaeno": {
@@ -2292,6 +2370,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "calving": {
@@ -2321,6 +2400,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "canal": {
@@ -2350,6 +2430,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "chemgarden": {
@@ -2379,6 +2460,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "chocolate": {
@@ -2408,6 +2490,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "chromatography": {
@@ -2437,6 +2520,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "meteor": {
@@ -2466,6 +2550,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "coil": {
@@ -2495,6 +2580,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "crossing": {
@@ -2524,6 +2610,7 @@
       "tier": "canvas2d",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "cuttle": {
@@ -2553,6 +2640,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "dandelion": {
@@ -2582,6 +2670,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "deepvent": {
@@ -2611,6 +2700,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "A",
     "sub": "Stimmings Lab"
   },
   "eclipse": {
@@ -2640,6 +2730,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "desirepaths": {
@@ -2669,6 +2760,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "doubleslit": {
@@ -2700,6 +2792,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "hookloop": {
@@ -2729,6 +2822,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "epicycles": {
@@ -2758,6 +2852,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "eventhorizon": {
@@ -2787,6 +2882,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "eastvan": {
@@ -2816,6 +2912,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "fireflies": {
@@ -2845,6 +2942,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "flametest": {
@@ -2874,6 +2972,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "foghorn": {
@@ -2903,6 +3002,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "forge": {
@@ -2932,6 +3032,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "frost": {
@@ -2961,6 +3062,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "geoboard": {
@@ -2992,6 +3094,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "glow": {
@@ -3021,6 +3124,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "tide": {
@@ -3050,6 +3154,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "glowworm": {
@@ -3079,6 +3184,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "greenwave": {
@@ -3108,6 +3214,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "cloudbottle": {
@@ -3137,6 +3244,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "honey": {
@@ -3168,6 +3276,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "humpyard": {
@@ -3197,6 +3306,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "hurricane": {
@@ -3226,6 +3336,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "icebreach": {
@@ -3255,6 +3366,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "ice": {
@@ -3284,6 +3396,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "interchange": {
@@ -3313,6 +3426,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "jellyfish": {
@@ -3342,6 +3456,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "jethover": {
@@ -3371,6 +3486,7 @@
       "tier": "three",
       "webgpu": true
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "koterij": {
@@ -3400,6 +3516,7 @@
       "tier": "canvas2d",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "lanterns": {
@@ -3429,6 +3546,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "lavacoast": {
@@ -3458,6 +3576,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "leafshadows": {
@@ -3487,6 +3606,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "milkcrown": {
@@ -3516,6 +3636,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "flock": {
@@ -3545,6 +3666,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "musicbox": {
@@ -3574,6 +3696,7 @@
       "tier": "canvas2d",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "viaduct": {
@@ -3603,6 +3726,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "orbits": {
@@ -3632,6 +3756,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "peapod": {
@@ -3663,6 +3788,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "phaeton": {
@@ -3692,6 +3818,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "pickle": {
@@ -3721,6 +3848,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "piwalk": {
@@ -3750,6 +3878,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "purr": {
@@ -3779,6 +3908,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "rainstick": {
@@ -3808,6 +3938,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "rubens": {
@@ -3837,6 +3968,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "salmonrun": {
@@ -3867,6 +3999,7 @@
       "webgpu": false,
       "also": []
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "sequin": {
@@ -3896,6 +4029,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "shiplaunch": {
@@ -3925,6 +4059,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "spillway": {
@@ -3954,6 +4089,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "top": {
@@ -3983,6 +4119,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "flap": {
@@ -4012,6 +4149,7 @@
       "tier": "canvas2d",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "steelline": {
@@ -4041,6 +4179,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "steelworks": {
@@ -4072,6 +4211,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "stirbar": {
@@ -4101,6 +4241,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "harp": {
@@ -4130,6 +4271,7 @@
       "tier": "canvas2d",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "moire": {
@@ -4159,6 +4301,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "tablecloth": {
@@ -4188,6 +4331,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "A",
     "sub": null
   },
   "gasgiant": {
@@ -4217,6 +4361,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null,
     "rare": true
   },
@@ -4247,6 +4392,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "terrarium": {
@@ -4276,6 +4422,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "tesseract": {
@@ -4305,6 +4452,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "traffic": {
@@ -4334,6 +4482,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "turing": {
@@ -4363,6 +4512,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "volcano": {
@@ -4392,6 +4542,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "washline": {
@@ -4421,6 +4572,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "waterwheel": {
@@ -4450,6 +4602,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": "A",
     "sub": "Stimmings Lab"
   },
   "wavemachine": {
@@ -4479,6 +4632,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "beer": {
@@ -4508,6 +4662,7 @@
       "tier": "three",
       "webgpu": true
     },
+    "tier": null,
     "sub": null
   },
   "benelux": {
@@ -4537,6 +4692,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "broodsnijder": {
@@ -4566,6 +4722,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "rosewindow": {
@@ -4595,6 +4752,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "tarpwrap": {
@@ -4626,6 +4784,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "flarestack": {
@@ -4655,6 +4814,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "S",
     "sub": null
   },
   "spectrogram": {
@@ -4684,6 +4844,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "bz": {
@@ -4713,6 +4874,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "wheat": {
@@ -4742,6 +4904,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "whiteout": {
@@ -4771,6 +4934,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": null
   },
   "windfarm": {
@@ -4800,6 +4964,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": "S",
     "sub": "Stimmings Lab",
     "slate": true
   },
@@ -4830,6 +4995,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "supercon": {
@@ -4859,6 +5025,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "wreckingball": {
@@ -4888,6 +5055,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "sand": {
@@ -4917,6 +5085,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "drone": {
@@ -4946,6 +5115,7 @@
       "tier": "three",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "wafer": {
@@ -4975,6 +5145,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   },
   "zipper": {
@@ -5004,6 +5175,7 @@
       "tier": "canvas2d",
       "webgpu": false
     },
+    "tier": null,
     "sub": "Stimmings Lab"
   }
 }

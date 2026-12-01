@@ -1,6 +1,7 @@
 # Toy tiers
 
 Tom's tiers, 2026-11-30. Only Tom places a toy in a tier.
+The source is the `tier` field in `toys.json` (`"S"`, `"A"` or null). Change both together.
 An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standards/code.md`).
 
 ## S tier
