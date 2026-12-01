@@ -22,7 +22,7 @@ A harbour in fog, seen from 7 m over the water through the mouth of the breakwat
 
 - The ship is the KS Vlootzak, drawn from two flat renders: `vlootzak-side.webp` and `vlootzak-end.webp`.
 - The model (Havoc's `bulker.glb`) never ships: its source licence is unknown. Draw from its measures.
-- `npm run check` type-checks `foghorn/main.js`.
+- `npm run check` type-checks `foghorn/src/main.ts`.
 
 ## Direction
 
@@ -51,7 +51,11 @@ To write.
 ## Files
 
 <!-- gen:files -->
-To write.
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | 73 | The page: markup, stage style, `<script type="module" src="./dist/main.js">` |
+| `src/main.ts` | 586 | The toy's strict TypeScript module; `npm run check` type-checks it |
+| `tsconfig.json` | 12 | The toy's strict TypeScript project |
 <!-- /gen:files -->
 
 ## Render pipeline

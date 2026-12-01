@@ -1,15 +1,15 @@
 // Fog horn: the toy's module, loaded by index.html.
 // npm run check type-checks this file.
-import { initPage, whenVisible, reduced, audioKit, stage as mark, pageReady } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { environment } from '../shared/environment.js';
-import { weather } from '../shared/weather.js';
-import { HOURS, dayAt } from '../shared/daytime.js';
-import { swellHeight } from '../shared/water.js';
+import { initPage, whenVisible, reduced, audioKit, stage as mark, pageReady } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { environment } from '../../shared/environment.js';
+import { weather } from '../../shared/weather.js';
+import { HOURS, dayAt } from '../../shared/daytime.js';
+import { swellHeight } from '../../shared/water.js';
 mark('libs');
 
-const stage = document.getElementById('stage');
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const stage = document.getElementById('stage')!;
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 playIntro({ ready: pageReady(9000) });
 mark('build');
@@ -17,8 +17,13 @@ mark('build');
 /* ---------- bar ---------- */
 // HOURS in daytime.js holds Fog horn's dusk, night and dawn.
 // The handlers bind once the scene exists.
-/** @type {{ time: (v: string) => void, fog: (v: number) => void, storm: (v: number) => void, horn: () => void }} */
-const act = { time() {}, fog() {}, storm() {}, horn() {} };
+interface Actions {
+  time: (v: string) => void;
+  fog: (v: number) => void;
+  storm: (v: number) => void;
+  horn: () => void;
+}
+const act: Actions = { time() {}, fog() {}, storm() {}, horn() {} };
 const ui = initPage({ id: 'foghorn', bar: {
   choice: { label: 'Time of day', value: 'night', options: [
     { value: 'dusk', label: 'Dusk', key: '1' },
@@ -303,15 +308,31 @@ vec3 envScene(vec2 uv) {
 
 /* ---------- state ---------- */
 let fog = 0.55, storm = 0.85, visible = true, simT = 0, hornEnd = -1, hornK = 0, lastHorn = -10;
+interface Ship {
+  t: number;
+  answered: boolean;
+  answerAt: number;
+}
 // The ship: its place along the path, in waypoints, and when it answers.
-let ship = null;
+let ship: Ship | null = null;
 const shipA = [0, -3000, -1, 0], shipK = [0, 0], shipM = [0, 0, 0];
 // The fog's density gain: 1 is a clear night, 12 is pea soup.
 const thick = () => 1 + 11 * fog * fog;
 
+type EnvState = typeof import('../../shared/environment.js').ENV_DEFAULTS & {
+  on: Record<string, boolean>;
+  light: number[];
+  lightColor: number[] | null;
+  frame: boolean;
+};
+type EnvRunner = Omit<ReturnType<typeof environment>, 'state' | 'clock'> & {
+  state: EnvState;
+  clock: { time: number; seed: number; frame: number };
+};
+
 const canvas = document.createElement('canvas');
 stage.prepend(canvas);
-let env = null;
+let env: EnvRunner;
 try {
   env = environment(canvas, {
     scene: SCENE,
@@ -329,9 +350,9 @@ try {
       uShipM: () => shipM,
       uSea: () => storm,
     },
-  });
+  }) as EnvRunner;
 } catch (err) {
-  /** @type {HTMLElement} */ (stage.querySelector('.fail')).hidden = false;
+  (stage.querySelector('.fail') as HTMLElement).hidden = false;
   ui.hideControls?.();
   mark('first-frame');
   throw err;
@@ -359,13 +380,13 @@ function apply() {
 const WAY = [[80, -1150], [45, -900], [30, -640], [85, -400], [50, -215], [-150, -156], [-340, -150]];
 const LAST = WAY.length - 1;
 // A smooth curve through the waypoints: k 0 is x, k 1 is z; d true gives the slope.
-function way(t, k, d = false) {
+function way(t: number, k: number, d = false) {
   const i = Math.min(LAST - 1, Math.floor(t)), u = t - i;
   const p0 = WAY[Math.max(0, i - 1)][k], p1 = WAY[i][k], p2 = WAY[i + 1][k], p3 = WAY[Math.min(LAST, i + 2)][k];
   const a = -p0 + 3 * p1 - 3 * p2 + p3, b = 2 * p0 - 5 * p1 + 4 * p2 - p3, c = p2 - p0;
   return d ? 0.5 * (3 * a * u * u + 2 * b * u + c) : 0.5 * (a * u * u * u + b * u * u + c * u + 2 * p1);
 }
-function placeShip() {
+function placeShip(ship: Ship) {
   const x = way(ship.t, 0), z = way(ship.t, 1), dx = way(ship.t, 0, true), dz = way(ship.t, 1, true), l = Math.hypot(dx, dz);
   shipA[0] = x; shipA[1] = z; shipA[2] = dx / l; shipA[3] = dz / l;
   shipK[0] = 1;
@@ -385,9 +406,9 @@ function placeShip() {
   return l;
 }
 // The swell under her bow, her stern and her two sides, in metres.
-function rideSea(dt) {
+function rideSea(dt: number) {
   const [x, z, hx, hz] = shipA, t = env.clock.time, a = S.swell;
-  const at = (u, v) => swellHeight(x + hx * u - hz * v, z + hz * u + hx * v, t, a);
+  const at = (u: number, v: number) => swellHeight(x + hx * u - hz * v, z + hz * u + hx * v, t, a);
   const bow = at(85, 0), stern = at(-85, 0), mid = at(0, 0);
   // A 204 m hull rides over the short waves; she answers the long ones, and late.
   const k = 1 - Math.exp(-dt / 1.6);
@@ -401,14 +422,14 @@ function dropShip() {
   S.lightColor = [0, 0, 0];
   S.flGain = 0;
 }
-function step(dt) {
+function step(dt: number) {
   simT += dt;
   hornK += ((simT < hornEnd ? 1 : 0) - hornK) * (1 - Math.exp(-dt / 0.15));
   if (!ship) return;
   if (!ship.answered && simT >= ship.answerAt) { ship.answered = true; shipHorn(clamp(shipA[0] / 400, -1, 1)); }
   // She creeps in at under five knots: about 2.4 m/s. Far off, the lens hides more speed.
   const speed = clamp(-shipA[1] / 80, 2.4, 8);
-  ship.t += speed * dt / placeShip();
+  ship.t += speed * dt / placeShip(ship);
   rideSea(dt);
   // It is gone once its stern leaves the frame.
   if (ship.t >= LAST) dropShip();
@@ -416,7 +437,14 @@ function step(dt) {
 
 /* ---------- sound ---------- */
 const kit = audioKit({ keys: new Set(['h', 'H', ' ', 'Enter']), noiseSeconds: 2 });
-let wash = null;
+interface Wash {
+  src: AudioBufferSourceNode;
+  lfo: OscillatorNode;
+  gust: OscillatorNode;
+  g: GainNode;
+  wg: GainNode;
+}
+let wash: Wash | null = null;
 // The sea and the wind grow with the storm.
 function tuneSea() {
   const ac = kit.ac;
@@ -428,6 +456,7 @@ function tuneSea() {
 function startWash() {
   const ac = kit.live();
   if (!ac || wash || !kit.noise) return;
+  const out = kit.out as GainNode;
   const src = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain(), lfo = ac.createOscillator(), depth = ac.createGain();
   src.buffer = kit.noise;
   src.loop = true;
@@ -437,7 +466,7 @@ function startWash() {
   lfo.frequency.value = 0.13;
   depth.gain.value = 0.035;
   lfo.connect(depth).connect(g.gain);
-  src.connect(lp).connect(g).connect(kit.out);
+  src.connect(lp).connect(g).connect(out);
   // The wind: the same noise through a narrow band; a slow wobble moves its pitch.
   const bp = ac.createBiquadFilter(), wg = ac.createGain(), gust = ac.createOscillator(), sweep = ac.createGain();
   bp.type = 'bandpass';
@@ -447,7 +476,7 @@ function startWash() {
   gust.frequency.value = 0.09;
   sweep.gain.value = 180;
   gust.connect(sweep).connect(bp.frequency);
-  src.connect(bp).connect(wg).connect(kit.out);
+  src.connect(bp).connect(wg).connect(out);
   src.start();
   lfo.start();
   gust.start();
@@ -461,9 +490,16 @@ function stopWash() {
 }
 // One horn blast: two reeds a little apart, a slow start, and a drop in pitch at the end.
 // The echo comes back off the breakwater.
-function blast(freqs, dur, { cut = 700, gain = 0.5, pan = 0, grunt = 0.76 } = {}) {
+interface BlastOptions {
+  cut?: number;
+  gain?: number;
+  pan?: number;
+  grunt?: number;
+}
+function blast(freqs: number[], dur: number, { cut = 700, gain = 0.5, pan = 0, grunt = 0.76 }: BlastOptions = {}) {
   const ac = kit.live();
   if (!ac) return;
+  const out = kit.out as GainNode;
   const t = ac.currentTime + 0.02, lp = ac.createBiquadFilter(), g = ac.createGain(), pn = ac.createStereoPanner();
   lp.type = 'lowpass';
   lp.frequency.value = cut;
@@ -489,12 +525,12 @@ function blast(freqs, dur, { cut = 700, gain = 0.5, pan = 0, grunt = 0.76 } = {}
   back.gain.value = 0.28;
   dull.type = 'lowpass';
   dull.frequency.value = 380;
-  lp.connect(g).connect(pn).connect(kit.out);
+  lp.connect(g).connect(pn).connect(out);
   g.connect(echo).connect(dull).connect(back).connect(pn);
   back.connect(echo);
 }
 // The ship answers from the fog: lower, longer and dull.
-function shipHorn(pan) { blast([62, 93], 3.4, { cut: 260, gain: 0.42, pan, grunt: 0.9 }); }
+function shipHorn(pan: number) { blast([62, 93], 3.4, { cut: 260, gain: 0.42, pan, grunt: 0.9 }); }
 
 /* ---------- the horn ---------- */
 function horn() {
@@ -508,11 +544,11 @@ function horn() {
   if (reduced()) {
     // With motion off, the horn puts the ship in the mouth, or takes it away.
     if (ship) dropShip();
-    else { ship = { t: 4.7, answered: true, answerAt: 0 }; placeShip(); shipHorn(0); }
+    else { ship = { t: 4.7, answered: true, answerAt: 0 }; placeShip(ship); shipHorn(0); }
     hornK = 0;
   } else if (!ship) {
     ship = { t: 0, answered: false, answerAt: simT + 4 };
-    placeShip();
+    placeShip(ship);
   } else if (ship.t < LAST - 1) {
     // A ship already under way answers again.
     ship.answered = false;
@@ -521,7 +557,7 @@ function horn() {
   env.touch();
 }
 act.horn = horn;
-act.time = v => { S.hour = HOURS[/** @type {import('../shared/daytime.js').DayPreset} */ (v)]; env.touch(); };
+act.time = v => { S.hour = HOURS[v as import('../../shared/daytime.js').DayPreset]; env.touch(); };
 act.fog = v => { fog = v; apply(); };
 act.storm = v => { storm = v; apply(); };
 storm = ui.setting('storm')?.value ?? storm;
@@ -537,12 +573,12 @@ stage.addEventListener('keydown', e => {
 /* ---------- start ---------- */
 // QA can start with the ship on its way: ?ship=4.5 puts it at that waypoint.
 const qs = new URLSearchParams(location.search);
-if (qs.has('ship')) { ship = { t: clamp(+qs.get('ship'), 0, LAST - 0.01), answered: true, answerAt: 0 }; placeShip(); }
+if (qs.has('ship')) { ship = { t: clamp(+(qs.get('ship') as string), 0, LAST - 0.01), answered: true, answerAt: 0 }; placeShip(ship); }
 env.draw();
 canvas.classList.add('on');
 mark('first-frame');
 // A hidden tab stops the loop, the sea and the clock.
-whenVisible(stage, v => {
+whenVisible(stage, (v: boolean) => {
   visible = v;
   if (v) { env.touch(); return; }
   stopWash();
