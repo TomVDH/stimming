@@ -536,28 +536,45 @@ export function mountSignal(id, spec, ui, core) {
     // Every page with an about section has the annex (shared/annex.js).
     const annex = /** @type {HTMLElement | null} */ (document.querySelector('section.about'));
     const hasAnnex = !!annex;
+    const toAnnex = () => {
+      annex.scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'start' });
+      // Focus lands on the annex heading, so a reader starts there.
+      const head = /** @type {HTMLElement | null} */ (annex.querySelector('h1, h2'));
+      if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
+    };
     const aboutPart = (cls, html, label = '') => {
       const b = btn(`sg-about ${cls}`.trim(), html, label);
-      b.addEventListener('click', () => {
-        annex.scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'start' });
-        // Focus lands on the annex heading, so a reader starts there.
-        const head = /** @type {HTMLElement | null} */ (annex.querySelector('h1, h2'));
-        if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
-      });
+      b.addEventListener('click', toAnnex);
       return b;
     };
 
-    // The way back: a small diamond at the stage's top (Tom, 2026-11-30).
-    // Pointing flashes the bar's white box with the shell's own wordmark.
-    const notch = h('a', 'sg-home');
-    notch.setAttribute('href', core.home);
-    notch.setAttribute('aria-label', `${toy.name}. Back to Stimmings`);
-    // After the wave, the copy turns to MAIN MENU, one letter at a time.
-    const menuLetters = [...'MAIN MENU'].map((ch, i) => `<span style="--i: ${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
-    const word = h('span', 'sg-word', `<span class="mark">${markLetters()}</span><span class="sg-mm">${menuLetters}</span>`);
-    word.setAttribute('aria-hidden', 'true');
+    // The way back: a small glyph at the stage's top (Tom, 2026-11-30).
+    // Pointing waves the shell's wordmark, then the box lands with two links.
+    const notch = h('div', 'sg-home');
+    // The links' letters count on across both, so they land one a frame.
+    let at = 0;
+    const letters = str => [...str].map(ch => `<span style="--i: ${at++}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
     const homeBox = h('i', 'sg-box');
-    notch.append(h('i', 'sg-dia', glyphSvg()), word, homeBox);
+    const menuLink = h('a', 'sg-go', letters('< MAIN MENU'));
+    menuLink.setAttribute('href', core.home);
+    menuLink.setAttribute('aria-label', `${toy.name}. Back to the main menu`);
+    const mm = h('span', 'sg-mm');
+    mm.append(menuLink);
+    // Musings is the annex under the stage; a toy with no annex shows only the menu link.
+    if (hasAnnex) {
+      const pipe = h('i', 'sg-pipe', letters('|'));
+      const musings = h('a', 'sg-go', letters('MUSINGS >'));
+      musings.setAttribute('href', '#');
+      musings.setAttribute('aria-label', 'Musings');
+      musings.addEventListener('click', e => { e.preventDefault(); toAnnex(); });
+      mm.append(pipe, musings);
+    }
+    mm.append(homeBox);
+    const mark = h('span', 'mark', markLetters());
+    mark.setAttribute('aria-hidden', 'true');
+    const word = h('span', 'sg-word');
+    word.append(mark, mm);
+    notch.append(h('i', 'sg-dia', glyphSvg()), word);
     // The way back plays the bar's own beats, frame by frame at 30 fps.
     // The phase sets what shows: the glyph, the wordmark, or MAIN MENU.
     let homeRun = 0;
@@ -586,9 +603,10 @@ export function mountSignal(id, spec, ui, core) {
       if (RM.matches || await homeSeq([[0, 1, 0.3], [0, 1, 0.08], [0, 0.4, 0.08]], notch.dataset.phase)) homeSeq([[50, 1, 1]], '');
     };
     notch.addEventListener('pointerenter', homeIn);
-    notch.addEventListener('pointerleave', () => { if (!notch.matches(':focus-visible')) homeOut(); });
-    notch.addEventListener('focus', () => { if (notch.matches(':focus-visible')) homeIn(); });
-    notch.addEventListener('blur', () => { if (!notch.matches(':hover')) homeOut(); });
+    notch.addEventListener('pointerleave', () => { if (!notch.querySelector(':focus-visible')) homeOut(); });
+    // Keyboard focus on either link plays the sequence; Tab between them keeps it.
+    notch.addEventListener('focusin', () => { if (notch.dataset.phase !== 'menu' && notch.querySelector(':focus-visible')) homeIn(); });
+    notch.addEventListener('focusout', e => { if (!notch.contains(/** @type {Node} */ (e.relatedTarget)) && !notch.matches(':hover')) homeOut(); });
     // About is a book in a filled keycap, in its own group at the bar's end (Tom, 2026-11-30).
     const about = hasAnnex ? aboutPart('sg-ico', BOOK_SVG, 'About') : null;
     // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, How to play.

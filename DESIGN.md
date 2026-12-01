@@ -365,7 +365,7 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 
 ### Navigation: logo and name
 
-- **Bar v3:** one of forty small line glyphs (`shared/glyphs.js`, picked at random) floats at the stage's top; pointing plays the wordmark's wave in the open, then lands the bar's white box with its arrival beat and turns the copy to MAIN MENU letter by letter (`docs/plans/bar-v3.md`, The way back).
+- **Bar v3:** one of forty small line glyphs (`shared/glyphs.js`, picked at random) floats at the stage's top; pointing plays the wordmark's wave in the open, then lands the bar's white box with its arrival beat and turns the copy to `< MAIN MENU | MUSINGS >` letter by letter (`docs/plans/bar-v3.md`, The way back).
 - **Brand link:** a back arrow and the mark at 22 px, on the Credits page (`shared/stim.css:54-72`). The v1 toy header is gone (2026-11-30).
 - **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:74-103`).
 - **Menu:** no nav bar. The Clock's only link is Credits, in its footer quips; the whole shelf (`?all`) holds a Lab link, a Clock link and a Credits link in its footer.
