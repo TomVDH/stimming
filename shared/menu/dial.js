@@ -1540,7 +1540,6 @@ async function boot() {
   /** @param {any} toy @param {{ immediate?: boolean, fromPointer?: boolean }} [opts] */
   function select(toy, { immediate = false, fromPointer = false } = {}) {
     if (!toy) return;
-    endBoot();
     clearTimeout(leaveTimer);
     const waking = isStandby;
     const changed = waking || !active || active.id !== toy.id;
@@ -1968,56 +1967,19 @@ async function boot() {
   });
 
   /* ---------- Boot wordmark (Tom, 2026-11-30) ---------- */
-  // On load the wordmark glows in the CRT, fades, then takes its corner.
-  // The tagline then comes in on the rainbow wave.
-  let booting = false;
+  // On load a white wordmark glows in the dial's centre and runs its wave.
+  // The dial deals as the wave ends; then the corner wordmark and tagline come in.
   const taglineEl = /** @type {HTMLElement | null} */ (app.querySelector('.sm-tagline'));
-  const wait = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
+  const TILT = [-8, 6, -3, 4, -5, 7, -4, 3, -6];
+  const LIFT = [0.02, -0.04, 0.03, -0.02, 0.04, -0.05, 0.01, -0.03, 0.02];
+  // The wave steps letter to letter, slower than the toy-page hover.
+  const WAVE_STEP = 110, WAVE_MS = 900;
+  let bootState = '';
 
-  /** Draws the wordmark, lit in its letter colours, as an image for the CRT. */
-  async function wordmarkImage() {
-    const letters = liveTitleEl ? [...liveTitleEl.querySelectorAll('.l')] : [];
-    if (!letters.length) return '';
-    await document.fonts.load('800 150px "Iosevka Term Slab"').catch(() => {});
-    const S = 768, size = 150;
-    const cv = Object.assign(document.createElement('canvas'), { width: S, height: S });
-    const g = cv.getContext('2d');
-    if (!g) return '';
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, S, S);
-    const spec = letters.map(l => ({ ch: l.textContent || '', c: /** @type {HTMLElement} */ (l).style.getPropertyValue('--c'), w: /** @type {HTMLElement} */ (l).style.getPropertyValue('--w') || '700' }));
-    const widths = spec.map(t => { g.font = `${t.w} ${size}px "Iosevka Term Slab", monospace`; return g.measureText(t.ch).width; });
-    const total = widths.reduce((a, b) => a + b, 0);
-    const k = Math.min(1, (S * 0.84) / total);
-    // Each letter rests askew, as in the corner.
-    const tilt = [-8, 6, -3, 4, -5, 7, -4, 3, -6];
-    let x = (S - total * k) / 2;
-    g.textBaseline = 'middle';
-    spec.forEach((t, i) => {
-      g.save();
-      g.translate(x + (widths[i] * k) / 2, S / 2);
-      g.rotate(((tilt[i] || 0) * Math.PI) / 180);
-      g.font = `${t.w} ${size * k}px "Iosevka Term Slab", monospace`;
-      g.textAlign = 'center';
-      g.fillStyle = t.c || '#fff';
-      g.shadowColor = t.c || '#fff';
-      // Two passes give a soft halo and a hot core.
-      g.shadowBlur = 36;
-      g.fillText(t.ch, 0, 0);
-      g.shadowBlur = 10;
-      g.fillText(t.ch, 0, 0);
-      g.restore();
-      x += widths[i] * k;
-    });
-    const blob = await new Promise(r => cv.toBlob(r));
-    return blob ? URL.createObjectURL(/** @type {Blob} */ (blob)) : '';
-  }
-
-  /** Eases the corner wordmark in, stepped at 30 fps. */
-  function revealTitle() {
-    booting = false;
+  /** Eases the corner wordmark in, stepped at 30 fps, then waves the tagline in. */
+  function revealCorner(instant = false) {
     delete app.dataset.boot;
-    if (!liveTitleEl) return;
+    if (instant || !liveTitleEl) return;
     const n = 21;
     const frames = Array.from({ length: n + 1 }, (_, i) => {
       const e = 1 - Math.pow(1 - i / n, 3);
@@ -2033,33 +1995,62 @@ async function boot() {
     }, 420);
   }
 
-  /** Any pick or key ends the show; the corner shows at once. */
-  function endBoot() {
-    if (!booting) return;
-    booting = false;
-    delete app.dataset.boot;
-  }
-
-  async function bootWordmark() {
-    if (!crt || still.matches || initView !== 'dial' || urlParams.get('toy') || !liveTitleEl) return;
-    booting = true;
+  /**
+   * Runs the boot show; it deals the dial itself.
+   * @param {() => void} dealNow
+   * @returns {boolean} false when the show does not run
+   */
+  function bootShow(dealNow) {
+    if (still.matches || initView !== 'dial' || urlParams.get('toy') || !liveTitleEl) return false;
+    const mid = document.getElementById('sm-dial-mid');
+    if (!mid) return false;
     app.dataset.boot = '';
-    addEventListener('keydown', endBoot, { once: true });
-    const url = await wordmarkImage().catch(() => '');
-    if (!booting) return;
-    if (!url) { revealTitle(); return; }
-    crt.show(url, null);
-    await wait(2200);
-    if (!booting) return;
-    crt.setStandby(true);
-    await wait(900);
-    if (!booting) return;
-    revealTitle();
+    bootState = 'run';
+    const box = Object.assign(document.createElement('div'), { className: 'sm-boot' });
+    box.setAttribute('aria-hidden', 'true');
+    const mark = Object.assign(document.createElement('span'), { className: 'sm-boot-mark' });
+    [...liveTitleEl.querySelectorAll('.l')].forEach((l, i) => {
+      const el = /** @type {HTMLElement} */ (l);
+      const sp = document.createElement('span');
+      sp.textContent = el.textContent;
+      sp.style.cssText = `--i: ${i}; --c: ${el.style.getPropertyValue('--c')}; --w: ${el.style.getPropertyValue('--w')}; --r: ${TILT[i] ?? 0}deg; --y: ${LIFT[i] ?? 0}em`;
+      mark.append(sp);
+    });
+    box.append(mark);
+    mid.append(box);
+    /** @type {number[]} */ const timers = [];
+    const at = (/** @type {number} */ ms, /** @type {() => void} */ fn) => timers.push(window.setTimeout(fn, ms));
+    const letters = mark.children.length;
+    const waveEnd = 1200 + (letters - 1) * WAVE_STEP + WAVE_MS;
+    const done = (instant = false) => {
+      if (bootState === 'done') return;
+      bootState = 'done';
+      timers.forEach(clearTimeout);
+      removeEventListener('keydown', skip);
+      removeEventListener('pointerdown', skip);
+      if (instant) box.remove();
+      revealCorner(instant);
+    };
+    // A key or a press ends the show at once.
+    const skip = () => { if (bootState !== 'run') return; dealNow(); done(true); };
+    addEventListener('keydown', skip);
+    addEventListener('pointerdown', skip);
+    box.classList.add('is-in');
+    at(1200, () => box.classList.add('is-wave'));
+    at(waveEnd, () => {
+      bootState = 'dealt';
+      dealNow();
+      box.classList.replace('is-in', 'is-out');
+      // Letter waves bubble up too; only the mark's fade removes the box.
+      box.addEventListener('animationend', e => { if (e.target === mark) box.remove(); });
+    });
+    at(waveEnd + 500, () => done());
+    return true;
   }
 
   const urlParams = new URLSearchParams(location.search);
-  deal(urlParams.get('toy'));
-  bootWordmark();
+  const dealNow = () => deal(urlParams.get('toy'));
+  if (!bootShow(dealNow)) dealNow();
   if (initView === 'all' || initView === 'lab') toggleSheet(true);
   setTimeout(() => rerollWrap.setAttribute('data-on', ''), matchMedia('(max-width: 860px)').matches ? 400 : 1600);
   requestAnimationFrame(() => { fitTitle(); updateCRTSpot(); });

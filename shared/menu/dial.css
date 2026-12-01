@@ -236,10 +236,68 @@
   animation: sm-tag-sheen 24s steps(720, end) 4s infinite;
 }
 .sm-app[data-sheet-open] .sm-tagline { animation-play-state: paused; }
-/* Boot: the corner wordmark and tagline wait while the CRT shows the wordmark. */
-.sm-app[data-boot] .sm-brand .title, .sm-app[data-boot] .sm-tagline { opacity: 0; }
+/* Boot: the corner wordmark, tagline and dial copy wait for the boot show. */
+.sm-app[data-boot] .sm-brand .title, .sm-app[data-boot] .sm-tagline, .sm-app[data-boot] .sm-copy { opacity: 0; }
 /* The tagline's first entry: one rainbow sweep, stepped at 30 fps. */
 .sm-tagline.is-wave { animation: sm-tag-wave 1.6s steps(48, end) both; }
+/* The boot wordmark: white, lit and lined like the CRT, centred in the dial. */
+.sm-boot { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.sm-boot-mark {
+  --fg: oklch(0.97 0.01 275);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.01em;
+  font: 400 clamp(30px, 7cqw, 52px)/1 var(--slab);
+  letter-spacing: -0.02em;
+  opacity: 0;
+  /* Fine scanlines shade the letters into the screen. */
+  -webkit-mask: repeating-linear-gradient(0deg, #000 0 2px, rgb(0 0 0 / 0.55) 2px 3px);
+  mask: repeating-linear-gradient(0deg, #000 0 2px, rgb(0 0 0 / 0.55) 2px 3px);
+}
+.sm-boot-mark span {
+  display: inline-block;
+  color: var(--fg);
+  font-weight: var(--w);
+  transform: translateY(var(--y)) rotate(var(--r));
+  text-shadow: 0 0 10px currentColor, 0 0 26px color-mix(in oklch, currentColor 45%, transparent);
+}
+.sm-boot.is-in .sm-boot-mark { animation: sm-boot-in 0.9s steps(27, end) both; }
+.sm-boot.is-out .sm-boot-mark { animation: sm-boot-out 0.6s steps(18, end) both; }
+/* The wave is the toy-page wordmark's hover wave, slower letter to letter. */
+.sm-boot.is-wave .sm-boot-mark span { animation: sm-boot-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 110ms); }
+@keyframes sm-boot-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
+@keyframes sm-boot-out { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(4px); } }
+/* A copy of stim-wave in shared/stim.css; the menu does not load that file. */
+@keyframes sm-boot-wave {
+  0.00% { transform: translateY(calc(var(--y) + -0.0000em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 0.0%, var(--fg)); }
+  3.70% { transform: translateY(calc(var(--y) + -0.1353em)) rotate(calc(var(--r) * -0.1597)); color: color-mix(in oklch, var(--c) 48.3%, var(--fg)); }
+  7.41% { transform: translateY(calc(var(--y) + -0.2268em)) rotate(calc(var(--r) * -0.9439)); color: color-mix(in oklch, var(--c) 81.0%, var(--fg)); }
+  11.11% { transform: translateY(calc(var(--y) + -0.2804em)) rotate(calc(var(--r) * -1.4033)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  14.81% { transform: translateY(calc(var(--y) + -0.3039em)) rotate(calc(var(--r) * -1.6051)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  18.52% { transform: translateY(calc(var(--y) + -0.3065em)) rotate(calc(var(--r) * -1.6271)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  22.22% { transform: translateY(calc(var(--y) + -0.2976em)) rotate(calc(var(--r) * -1.5507)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  25.93% { transform: translateY(calc(var(--y) + -0.2862em)) rotate(calc(var(--r) * -1.4528)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  29.63% { transform: translateY(calc(var(--y) + -0.2801em)) rotate(calc(var(--r) * -1.4005)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  33.33% { transform: translateY(calc(var(--y) + -0.1385em)) rotate(calc(var(--r) * -0.3387)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  37.04% { transform: translateY(calc(var(--y) + -0.0292em)) rotate(calc(var(--r) * 0.4811)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  40.74% { transform: translateY(calc(var(--y) + 0.0360em)) rotate(calc(var(--r) * 0.9702)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  44.44% { transform: translateY(calc(var(--y) + 0.0659em)) rotate(calc(var(--r) * 1.1943)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  48.15% { transform: translateY(calc(var(--y) + 0.0708em)) rotate(calc(var(--r) * 1.2306)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  51.85% { transform: translateY(calc(var(--y) + 0.0614em)) rotate(calc(var(--r) * 1.1605)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  55.56% { transform: translateY(calc(var(--y) + 0.0482em)) rotate(calc(var(--r) * 1.0615)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  59.26% { transform: translateY(calc(var(--y) + 0.0403em)) rotate(calc(var(--r) * 1.0020)); color: color-mix(in oklch, var(--c) 100.0%, var(--fg)); }
+  62.96% { transform: translateY(calc(var(--y) + 0.0276em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 69.0%, var(--fg)); }
+  66.67% { transform: translateY(calc(var(--y) + 0.0154em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 38.6%, var(--fg)); }
+  70.37% { transform: translateY(calc(var(--y) + 0.0066em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 16.5%, var(--fg)); }
+  74.07% { transform: translateY(calc(var(--y) + 0.0008em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 2.0%, var(--fg)); }
+  77.78% { transform: translateY(calc(var(--y) + -0.0025em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 0.0%, var(--fg)); }
+  81.48% { transform: translateY(calc(var(--y) + -0.0038em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 0.0%, var(--fg)); }
+  85.19% { transform: translateY(calc(var(--y) + -0.0037em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 0.0%, var(--fg)); }
+  88.89% { transform: translateY(calc(var(--y) + -0.0028em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 0.0%, var(--fg)); }
+  92.59% { transform: translateY(calc(var(--y) + -0.0015em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 0.0%, var(--fg)); }
+  96.30% { transform: translateY(calc(var(--y) + -0.0004em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 0.0%, var(--fg)); }
+  100.00% { transform: translateY(calc(var(--y) + 0.0000em)) rotate(calc(var(--r) * 1.0000)); color: color-mix(in oklch, var(--c) 0.0%, var(--fg)); }
+}
 @keyframes sm-tag-wave {
   0% { background-position: 100% 0; opacity: 0; }
   15% { opacity: 1; }
