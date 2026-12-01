@@ -88,11 +88,13 @@ Every toy page that uses them carries this importmap, word for word:
 - A toy has one page: `<id>/index.html`. There are no Classic builds (Tom, 2026-11-30: "we will sunset and take off any of the classic variations -- ALL of them").
 - A port replaces the old page; git keeps the history.
 - A Compute toy with no `navigator.gpu` shows its still and one line.
+- Pages publishes a minified copy: `tools/minify.mjs` minifies JS, CSS and inline scripts and styles, and removes comments. Source stays readable. Never commit minified source.
 
 ## `toys.json`
 
-- The one source for each toy's name, Dutch name, IPA, motto, number, series, release stage, toy version, emblem, accent, sound, access record, tech tags and lab tag. Add a new toy here.
-- One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `tech`, `sub`. Use null, not a missing key.
+- The one source for each toy's name, Dutch name, IPA, motto, number, series, release stage, toy version, emblem, accent, sound, access record, tech tags, tier and lab tag. Add a new toy here.
+- One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `tech`, `tier`, `sub`. Use null, not a missing key.
+- `tier` is Tom's tier: `"S"`, `"A"` or null (`docs/tiers.md`). Only Tom sets it. `tech.tier` is a different thing: the renderer.
 - `access` is the toy's access record (`docs/plans/access.md`, section 2); the intro shows its flags. `tech` comes from `node tools/techtags.mjs --write`; never edit it by hand.
 - Main shelf first by number, then the Lab by name.
 - `version` is a string. Main shelf toys start at `"1.5"`; Lab toys hold null.

@@ -48,6 +48,8 @@ jobs:
           # Its own charset, title and styles stay in the head; the first element opens the body.
           { printf '<!doctype html>\n<html lang="en">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'; cat index.html; } > _site/index.html
           find _site -maxdepth 1 | sort
+      # The site ships minified, with no comments. Source stays as written.
+      - run: node tools/minify.mjs _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

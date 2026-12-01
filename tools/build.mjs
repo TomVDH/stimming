@@ -43,6 +43,7 @@ const options = (toy) => ({
   loader: { '.glsl': 'text' },
   sourcemap: dev ? 'inline' : false,
   legalComments: 'none',
+  minify: !dev,
   logLevel: 'info',
   plugins: [keepOutside(toy)],
 });
