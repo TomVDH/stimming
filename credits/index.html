@@ -86,26 +86,29 @@ h1 {
 }
 .section-head .todo-slot { min-height: 76px; }
 .sub { max-width: 58ch; margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
-.entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 
-.cr {
-  display: flex; flex-direction: column; box-sizing: border-box; padding: 20px;
-  border: 1px solid var(--quiet-line); border-radius: 16px; background: var(--card);
-}
-.cr-main { margin-bottom: 22px; }
+/* One credit is a ledger row, as under each toy (Tom, 2026-11-30): name, dotted leader, owner, licence. */
+/* The note and the toys that use it stand under the row. */
+.cr { display: grid; grid-template-columns: fit-content(40%) minmax(24px, 1fr) fit-content(36%) 12em; column-gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.4; }
+.cr-main, .meta { display: contents; }
+.cr::before { content: ""; grid-area: 1 / 2; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); translate: 0 -3px; }
 .cr h3 {
-  margin: 0; font: 700 17px/1.35 var(--slab); letter-spacing: 0;
+  grid-area: 1 / 1; margin: 0; font: 700 15px/1.4 var(--slab); letter-spacing: 0;
   font-family: var(--slab) !important; text-transform: none; overflow-wrap: anywhere;
 }
 .cr h3 a { text-decoration: none; }
-.cr h3 a:hover { text-decoration: underline; }
-.by { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
-.note { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.cr h3 a:hover { background: #fff; color: var(--bg); }
+.by { grid-area: 1 / 3; margin: 0; color: var(--muted); font-size: 14px; text-align: right; overflow-wrap: anywhere; }
+.meta dt { display: none; }
+.meta dd { margin: 0; overflow-wrap: anywhere; }
+/* The first value is the licence; the second names the toys. */
+.meta dd:first-of-type { grid-area: 1 / 4; text-align: right; font: 700 11px/1.6 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.meta dd:last-of-type { grid-column: 1 / -1; grid-row: 3; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.meta dd:last-of-type::before { content: "Used in "; font: 800 11px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); }
+.note { grid-column: 1 / -1; grid-row: 2; max-width: 80ch; margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.cr .credit-details, .cr .list { grid-column: 1 / -1; }
 .note code, .by code { font: 500 12px var(--slab); color: var(--fg); }
-.meta { display: grid; grid-template-columns: 72px minmax(0, 1fr); margin: auto 0 0; font-size: 13px; }
-.meta dt, .meta dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--quiet-line); }
-.meta dt { padding-right: 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
-.meta dd { line-height: 1.45; overflow-wrap: anywhere; }
 .meta a, .by a, .note a { text-decoration-thickness: 1px; }
 
 .credit-details { margin-top: 4px; border-top: 1px solid var(--quiet-line); }
@@ -142,11 +145,17 @@ h1 {
   .section-head .todo-slot { min-height: 64px; }
   .thanks { gap: 20px; }
 }
+/* A narrow page stacks the row: the leader goes, the owner and licence take their own lines. */
+@media (max-width: 720px) {
+  .cr { grid-template-columns: minmax(0, 1fr); }
+  .cr::before { display: none; }
+  .cr h3, .by, .meta dd:first-of-type { grid-area: auto; text-align: left; }
+  .note, .meta dd:last-of-type { grid-row: auto; }
+}
 @media (max-width: 420px) {
   .page { padding-top: 32px; }
   .layout { margin-top: 36px; }
   .toc { column-gap: 16px; }
-  .cr { padding: 16px; }
 }
 @media (pointer: coarse) {
   .toc a, .credit-details summary { min-height: 46px; }
