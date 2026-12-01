@@ -17,7 +17,7 @@ function split(text) {
   const parts = [];
   let i = 0, start = 0, depth = 0, head = '';
   const n = text.length;
-  const push = (end, extra = {}) => {
+  const push = (/** @type {number} */ end, /** @type {{ fn?: string, proto?: string }} */ extra = {}) => {
     const t = text.slice(start, end).trim();
     if (t) parts.push({ text: t, ...extra });
     start = end;
