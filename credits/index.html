@@ -64,24 +64,24 @@ h1 {
   margin: 0; font: 800 clamp(30px, 4vw, 48px)/1.1 var(--slab); letter-spacing: 0;
   text-transform: uppercase; text-wrap: balance;
 }
-.entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
 
-/* One credit is two lines, in one column (Tom, 2026-11-30): the name, then owner, licence and toys. */
-/* The note stays in the page for the annex to read, and does not show. */
-.cr { font-size: 14px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+/* One credit is two lines, as under each toy (Tom, 2026-11-30): name, dotted leader, owner; the licence under the owner. */
+/* The note and the toys stay in the page for the annex to read, and do not show. */
+.cr { display: grid; grid-template-columns: fit-content(45%) minmax(24px, 1fr) fit-content(55%); gap: 6px 10px; align-items: baseline; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
 .cr-main, .meta { display: contents; }
+.cr::before { content: ""; grid-area: 1 / 2; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); translate: 0 -3px; }
 .cr h3 {
-  margin: 0; color: var(--fg); font: 700 15px/1.4 var(--slab); letter-spacing: 0;
+  grid-area: 1 / 1; margin: 0; color: var(--fg); font: 700 15px/1.4 var(--slab); letter-spacing: 0;
   font-family: var(--slab) !important; text-transform: none;
 }
 .cr h3 a { text-decoration: none; }
 .cr h3 a:hover { background: #fff; color: var(--bg); }
-.by, .meta dd { display: inline; margin: 0; }
-.meta dt, .note { display: none; }
-.meta dd::before { content: "\00B7"; margin: 0 8px; }
-/* A space in the markup already stands before the first dot. */
-.meta dd:first-of-type::before { margin-left: 4px; }
-.cr .credit-details, .cr .list { display: block; }
+.by { grid-area: 1 / 3; margin: 0; color: var(--muted); font-size: 14px; text-align: right; }
+.meta dd { margin: 0; }
+.meta dd:first-of-type { grid-column: 1 / -1; grid-row: 2; text-align: right; font: 700 11px/1.6 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.meta dt, .meta dd:last-of-type, .note { display: none; }
+.cr .credit-details, .cr .list { grid-column: 1 / -1; }
 .by code { font: 500 12px var(--slab); color: var(--fg); }
 .meta a, .by a { text-decoration-thickness: 1px; }
 
@@ -99,6 +99,11 @@ h1 {
 
 @media (max-width: 720px) {
   h1 { margin-bottom: 18px; }
+  /* A narrow page stacks the three parts at the left, with no leader. */
+  .cr { grid-template-columns: minmax(0, 1fr); }
+  .cr::before { display: none; }
+  .by { grid-area: 2 / 1; text-align: left; }
+  .meta dd:first-of-type { grid-row: 3; text-align: left; }
 }
 @media (max-width: 420px) {
   .page { padding-top: 32px; }

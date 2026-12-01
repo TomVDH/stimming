@@ -133,8 +133,8 @@
 /* The content's headings are Iosevka Term Slab in mixed case, not caps (Tom, 2026-11-30). */
 /* stim.css sets every heading in B612 with !important, so this one needs it too. */
 .about .ax-col > :not(.ax-title) :is(h2, h3, h4), .about .ax-col > :is(h2, h3, h4) { font-family: var(--ax-slab) !important; text-transform: none !important; letter-spacing: 0 !important; }
-.about .ax-attr ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
-.about .ax-attr li { display: flex; align-items: baseline; gap: 10px; font-size: 15px; line-height: 1.4; }
+.about .ax-attr ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 22px; }
+.about .ax-attr li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 15px; line-height: 1.4; }
 .about .ax-attr-what { flex: none; font-weight: 600; color: var(--fg); text-decoration: none; }
 .about a.ax-attr-what:hover { background: #fff; color: var(--bg); }
 .about .ax-attr-ver { flex: none; font: 500 12px/1 var(--ax-slab); letter-spacing: 0.06em; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -143,9 +143,9 @@
 .about .ax-attr-ver::after, .about .ax-attr-what:has(+ .ax-attr-ver:empty)::after { content: none; }
 .about .ax-attr-by { flex: 1; display: flex; align-items: baseline; gap: 10px; min-width: 0; justify-content: flex-end; color: var(--muted); font-size: 14px; text-align: right; }
 .about .ax-attr-by::before { content: ""; flex: 1; min-width: 24px; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); translate: 0 -3px; }
-/* The licences share one column, so the owners end on one edge. */
-.about .ax-attr-lic { flex: 0 0 9em; text-align: right; font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-@media (max-width: 720px) { .about .ax-attr li { flex-wrap: wrap; } .about .ax-attr-by { flex-basis: 100%; justify-content: flex-start; text-align: left; } .about .ax-attr-by::before { display: none; } .about .ax-attr-lic { flex-basis: auto; text-align: left; } }
+/* The licence takes the second line, under the owner (Tom, 2026-11-30). */
+.about .ax-attr-lic { flex: 0 0 100%; text-align: right; font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 720px) { .about .ax-attr li { flex-wrap: wrap; } .about .ax-attr-by { flex-basis: 100%; justify-content: flex-start; text-align: left; } .about .ax-attr-by::before { display: none; } .about .ax-attr-lic { text-align: left; } }
 
 /* The fleuron: one small wire shape, centred between the last part and the foot (Tom, 2026-11-30). */
 /* A pointer makes it morph into another shape, and gives it the toy's ink. */
