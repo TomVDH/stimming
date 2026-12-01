@@ -575,8 +575,8 @@ export function mountSignal(id, spec, ui, core) {
     // Hidden for now: the way back's glyph covers the annex (Tom, 2026-11-30). True brings the book back.
     const SHOW_ABOUT = false;
     const about = hasAnnex && SHOW_ABOUT ? aboutPart('sg-ico', BOOK_SVG, 'About') : null;
-    // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, How to play.
-    const RANK = ['Settings', 'Dev', 'Sound', 'How to play'];
+    // The order of the main controls (Tom, 2026-11-30): How to play, Settings, Dev, Sound.
+    const RANK = ['How to play', 'Settings', 'Dev', 'Sound'];
     sys.sort((a, b) => RANK.indexOf(a.getAttribute('aria-label')) - RANK.indexOf(b.getAttribute('aria-label')));
 
     const grp = (cls, kids) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };

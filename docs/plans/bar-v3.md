@@ -30,7 +30,7 @@ Signal Stim replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Cl
 
 | Part | Rule |
 |---|---|
-| Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (Settings, Dev with `?dev`, Sound, About, How to play). The way back is a diamond at the stage's top. Separators, gaps and the main controls: see The refined bar below. |
+| Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (How to play, Settings, Dev with `?dev`, Sound; About is hidden for now). The way back is a diamond at the stage's top. Separators, gaps and the main controls: see The refined bar below. |
 | Behind it | The stage is blurred under the bar's own box (`backdrop-filter: blur(14px)`), with no darkening and no tint (Tom, 2026-11-30). The flash box still inverts only the bar's own words. |
 | Surface | No boxes. Words and icons stand on the stage. The words carry a dark edge; the icons carry none (Tom, 2026-11-30): the blur behind the bar keeps them legible. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. Sheet titles and group headings (Settings, Dev) are in the alternate font, B612 Bold caps (Tom, 2026-11-30); `?fontflip` swaps them with the rest. |
@@ -161,7 +161,7 @@ toy controls // [settings] [sound] [i] [?]
 |---|---|
 | Separators | A slash parts the groups. A double slash comes before the main controls. Nothing parts the controls inside a group. |
 | Gap | Every mark has 13 px of air each side: 26 px between two marks in a group. |
-| Main controls | Bare glyphs in the toy's ink, with no outline (Tom, 2026-11-30). Pointing fills a diamond with the flash: its sides close in from the left and right points. Tried the same day: diamond caps, chamfered caps. Order (Tom, 2026-11-29): Settings, Dev with `?dev`, Sound, How to play (`?`). About stands after them in its own group (2026-11-30). |
+| Main controls | Bare glyphs in the toy's ink, with no outline (Tom, 2026-11-30). Pointing fills a diamond with the flash: its sides close in from the left and right points. Tried the same day: diamond caps, chamfered caps. Order (Tom, 2026-11-30): How to play (`?`), Settings, Dev with `?dev`, Sound. About stands after them in its own group (2026-11-30). |
 | About | A book on a filled diamond in the toy's ink, alone at the bar's end (2026-11-30; it was the `i` keycap). Hidden for now (Tom, 2026-11-30): the way back's MUSINGS link covers it; `SHOW_ABOUT` in `shared/signal.js` brings it back. |
 | Way back | The diamond at the stage's top (The way back, above). Tried and dropped: the monogram in the bar, a corner icon, a watermark, a breadcrumb, a back keycap, a spine, a notch with ears (2026-11-29 to 30). |
 | How to play | The sheet is up to 860 px wide; its rows flow into columns of 250 px or more. |
