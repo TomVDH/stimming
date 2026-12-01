@@ -280,3 +280,7 @@
 @keyframes ax-name { 0%, 100% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.1em #fff; } }
 @keyframes ax-hide { 0%, 100% { opacity: 0; } }
 @keyframes ax-wipe { 0%, 100% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.18em #fff; } }
+
+/* The shared footer in the annex: the annex's own gutters and cloud hold, so the footer adds neither. */
+.about .pc-foot { --pad: 0px; width: 100%; align-self: stretch; justify-self: stretch; margin-top: 0; padding-top: clamp(48px, 8vw, 110px); padding-bottom: clamp(40px, 5.5vw, 72px); }
+.about .pc-foot::before { display: none; }

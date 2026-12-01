@@ -2,7 +2,7 @@
 // Plan: docs/plans/annex.md. Every toy gets the same annex (Tom, 2026-11-30).
 // Transition: Flash wave. Title: Intro, again. Body: one line, until a toy has copy.
 
-import { motionToggle } from './motion.js';
+import { pageFoot } from './pagefoot.js';
 import { GLYPHS, PICK } from './glyphs.js';
 import { techHTML, TAG_NAME } from './access.js';
 
@@ -146,25 +146,7 @@ export function mountAnnex(id, toy, home) {
       <ul></ul>
     </section>
     <div class="ax-fleuron" aria-hidden="true"></div>
-    <footer class="ax-foot">
-      <div class="ax-credit">
-        <div class="ax-foot-left">
-        <a class="ax-word" href="${esc(home)}" aria-label="Stimmings: all toys" hidden></a>
-        <div class="ax-meta-foot">
-        <span><svg class="ax-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span><i>/</i>
-        <a href="${esc(new URL('credits/', new URL(home, location.href)).href)}">Attributions</a><i>/</i>
-        <button class="ax-motion" type="button">Reduced motion</button>
-        </div>
-        </div>
-        <span class="ax-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
-          <span class="ax-sig-label" aria-hidden="true">
-            <span class="ax-sig-pre">yet another...</span>
-            <span class="ax-sig-main">${[...'onnøzelaer'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</span>
-            <span class="ax-sig-post">concoction.</span>
-          </span>
-        </span>
-      </div>
-    </footer>
+    <div class="ax-foot-slot"></div>
   </div>`;
   about.style.setProperty('--ax-ink', ink);
   if (emblem) about.style.setProperty('--ax-emblem', `url("${emblem}")`);
@@ -321,7 +303,9 @@ export function mountAnnex(id, toy, home) {
   }
 
   // The site's reduced motion toggle (Tom, 2026-11-30).
-  motionToggle(/** @type {HTMLButtonElement} */ (about.querySelector('.ax-motion')));
+  // The foot is the menu dial's own footer, as on every page (shared/pagefoot.js; Tom, 2026-11-30).
+  // The annex keeps its own cloud, so the footer brings none.
+  about.querySelector('.ax-foot-slot')?.replaceWith(pageFoot({ home: new URL(home, location.href).href, cloud: false }));
 
   // The tech line, under the names: the house tech tag, then what the toy is built on (Tom, 2026-11-30).
   // The tag and the renderer's name come from toys.json; the libraries join when the credits page is read.
