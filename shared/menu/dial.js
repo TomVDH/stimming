@@ -2083,6 +2083,15 @@ async function boot() {
   const urlParams = new URLSearchParams(location.search);
   const dealNow = () => deal(urlParams.get('toy'));
   if (!bootShow(dealNow)) dealNow();
+  // A page restored from the back-forward cache skips start-up.
+  // The show then plays again from a clear dial (Tom, 2026-11-30).
+  addEventListener('pageshow', e => {
+    if (!e.persisted || sheetOpen) return;
+    active = null;
+    parkAllTiles();
+    crt?.setStandby(true, true);
+    if (!bootShow(dealNow)) dealNow();
+  });
   if (initView === 'all' || initView === 'lab') toggleSheet(true);
   setTimeout(() => rerollWrap.setAttribute('data-on', ''), matchMedia('(max-width: 860px)').matches ? 400 : 1600);
   requestAnimationFrame(() => { fitTitle(); updateCRTSpot(); });
