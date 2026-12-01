@@ -43,3 +43,10 @@ __pycache__/
 /shared/intro.js
 
 /shared/mobile.js
+
+# Typed icon proof and its shared helpers.
+/shared/menu/icons/kit.js
+/shared/menu/icons/mount.js
+/shared/menu/icons/fruit.js
+/shared/menu/icons/domino.js
+/shared/menu/icons/glass.js

@@ -1,3 +1,10 @@
+import type { Point, GradientStop, IconInstance } from '../types.js';
+interface Fruit {
+  id: string; juice: string; dome: GradientStop[];
+  grads(): string; face(): string; out?(): string;
+}
+interface Half { x: number; y: number; r: number; k: number; }
+
 // Menu icon: fruit. The menu boot and mountIcon() draw it into an svg.
 import { context } from './kit.js';
 
@@ -6,40 +13,40 @@ export const attrs = {"viewBox":"0 0 128 128","data-box":"12 30 104 70"};
 
 export const markup = '';
 
-export function draw(svg) {
+export function draw(svg: SVGSVGElement): IconInstance {
   const { gsap, d, $, $1, toys, kit } = context(svg, 'fruit');
   // Fruit slice (a@fruit-1): split fruit opened like a book; flips through 9 fruits with matching juice spray.
   {
     const { f, lerp, poly, lg, rg, blur, light, body, hook } = kit;
-    const svg = $('fruit').querySelector('svg'), u = 'fr-';
-    const FLESHC = [[0, 'oklch(0.86 0.2 128)'], [0.45, 'oklch(0.74 0.22 134)'], [0.85, 'oklch(0.62 0.2 138)'], [1, 'oklch(0.8 0.16 122)']];
-    const COREC = [[0, 'oklch(0.97 0.05 100)'], [1, 'oklch(0.86 0.09 105)']];
-    const ell = (cx, cy, rx, ry, a = 0) => {
+    const svg = $('fruit').querySelector('svg')!, u = 'fr-';
+    const FLESHC: GradientStop[] = [[0, 'oklch(0.86 0.2 128)'], [0.45, 'oklch(0.74 0.22 134)'], [0.85, 'oklch(0.62 0.2 138)'], [1, 'oklch(0.8 0.16 122)']];
+    const COREC: GradientStop[] = [[0, 'oklch(0.97 0.05 100)'], [1, 'oklch(0.86 0.09 105)']];
+    const ell = (cx: number, cy: number, rx: number, ry: number, a = 0) => {
       const t = (a * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
-      const P = (x, y) => `${f(cx + x * c - y * s)} ${f(cy + x * s + y * c)}`;
+      const P = (x: number, y: number) => `${f(cx + x * c - y * s)} ${f(cy + x * s + y * c)}`;
       return `M${P(rx, 0)}A${f(rx)} ${f(ry)} ${f(a)} 1 1 ${P(-rx, 0)}A${f(rx)} ${f(ry)} ${f(a)} 1 1 ${P(rx, 0)}Z`;
     };
-    const seed = (x, y, th, s) => {
+    const seed = (x: number, y: number, th: number, s: number) => {
       const c = Math.cos(th), sn = Math.sin(th);
-      const P = (a, b) => `${f(x + a * c - b * sn)} ${f(y + a * sn + b * c)}`;
+      const P = (a: number, b: number) => `${f(x + a * c - b * sn)} ${f(y + a * sn + b * c)}`;
       return `M${P(-2.6 * s, 0)}Q${P(-0.6 * s, -1.9 * s)} ${P(2.4 * s, -1.4 * s)}Q${P(3.6 * s, 0)} ${P(2.4 * s, 1.4 * s)}Q${P(-0.6 * s, 1.9 * s)} ${P(-2.6 * s, 0)}Z`;
     };
-    const circ = (r, x = 0, y = 0) => `M${f(x + r)} ${f(y)}A${f(r)} ${f(r)} 0 1 1 ${f(x - r)} ${f(y)}A${f(r)} ${f(r)} 0 1 1 ${f(x + r)} ${f(y)}Z`;
-    const star = (R, r, x = 0, y = 0) => {
-      const p = [];
+    const circ = (r: number, x = 0, y = 0) => `M${f(x + r)} ${f(y)}A${f(r)} ${f(r)} 0 1 1 ${f(x - r)} ${f(y)}A${f(r)} ${f(r)} 0 1 1 ${f(x + r)} ${f(y)}Z`;
+    const star = (R: number, r: number, x = 0, y = 0) => {
+      const p: Point[] = [];
       for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, k = i % 2 ? r : R; p.push([x + Math.cos(a) * k, y + Math.sin(a) * k]); }
       return poly(p);
     };
-    const wedge = (a0, a1, r0, r1) => {
-      const P = (a, r) => `${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)}`;
+    const wedge = (a0: number, a1: number, r0: number, r1: number) => {
+      const P = (a: number, r: number) => `${f(Math.cos(a) * r)} ${f(Math.sin(a) * r)}`;
       return `M${P(a0, r0)}L${P(a0, r1)}A${r1} ${r1} 0 0 1 ${P(a1, r1)}L${P(a1, r0)}A${r0} ${r0} 0 0 0 ${P(a0, r0)}Z`;
     };
-    const spiral = (n, r0, r1, off = 0) => Array.from({ length: n }, (_, i) => {
+    const spiral = (n: number, r0: number, r1: number, off = 0) => Array.from({ length: n }, (_, i) => {
       const k = (i + 0.5) / n, rr = Math.sqrt(lerp(r0 * r0, r1 * r1, k)), a = i * 2.39996 + off;
       return [Math.cos(a) * rr, Math.sin(a) * rr, a];
     });
-    const g2 = id => `url(#${u}${id})`;
-    const FRUITS = [
+    const g2 = (id: string) => `url(#${u}${id})`;
+    const FRUITS: Fruit[] = [
       {
         id: 'kiwi', juice: 'oklch(0.85 0.2 128)',
         dome: [[0, 'oklch(0.56 0.08 62)'], [1, 'oklch(0.3 0.05 50)']],
@@ -144,16 +151,16 @@ export function draw(svg) {
         },
       },
     ];
-    const outline = fr => (fr.out ? fr.out() : circ(30));
+    const outline = (fr: Fruit) => (fr.out ? fr.out() : circ(30));
     const G = {
       s: 1, L: { x: 47, y: 66, r: -9, k: 1 }, R: { x: 87, y: 57, r: 13, k: 0.86 }, base: 95,
       drops: [[-0.5, -1.2, 3.2], [0.4, -1.35, 2.6], [0.05, -1.6, 2.2], [-0.9, -0.9, 2], [0.85, -1, 2.3], [0.2, -1.1, 1.8]].map(([dx, dy, r]) => ({ x: 67, y: 56, dx: f(dx * 26), dy: f(dy * 26), r: f(r) })),
     };
-    const d1 = m => m.replace(/ d="([^"]*)"/g, (x, d) => ` d="${d.replace(/(\d+\.\d)\d+/g, '$1')}"`);
+    const d1 = (m: string) => m.replace(/ d="([^"]*)"/g, (x: string, d: string) => ` d="${d.replace(/(\d+\.\d)\d+/g, '$1')}"`);
     const fruitDefs = d1(FRUITS.map((fr, i) => `
       <g id="${u}d${i}">${body(outline(fr), u, `${fr.id}dome`).replace(/stroke-width="2"/g, 'stroke-width="2" vector-effect="non-scaling-stroke"')}</g>
       <g id="${u}c${i}">${fr.face()}<path d="${outline(fr)}" fill="url(#${u}lit)"/><path d="${outline(fr)}" fill="none" stroke="url(#${u}rim)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="${ell(-10, -15, 7, 3.4, -35)}" fill="#fff" opacity="0.55"/></g>`).join(''));
-    const halfArt = (H, side) => {
+    const halfArt = (H: Half, side: number) => {
       const s = H.k, k = 0.72 * s;
       return `<g class="hf" data-o="${f(H.x)} ${f(H.y + 30 * s)}"><g transform="translate(${f(H.x)} ${f(H.y)}) rotate(${H.r}) scale(${f(k)} ${f(s)})">${FRUITS.map((fr, i) => `<g class="fr" data-j="${fr.juice}"${i === 0 ? '' : ' opacity="0"'}><use href="#${u}d${i}" x="${side * (fr.out ? 7 : 13)}"/><use href="#${u}c${i}"/></g>`).join('')}</g></g>`;
     };
@@ -163,11 +170,11 @@ export function draw(svg) {
       <g class="hr">${halfArt(G.R, 1)}</g>
       <g class="hl">${halfArt(G.L, -1)}</g>
       <g class="drops">${G.drops.map(d => `<circle class="drop" cx="${f(d.x)}" cy="${f(d.y)}" r="${d.r}" data-dx="${d.dx}" data-dy="${d.dy}" fill="${FRUITS[0].juice}" opacity="0"/>`).join('')}</g>`;
-    const halves = [svg.querySelector('.hl .hf'), svg.querySelector('.hr .hf')];
-    const groups = halves.map(h => [...h.querySelectorAll('.fr')]);
-    const drops = svg.querySelectorAll('.drop');
-    let k = 0, tl = null;
-    const show = n => groups.forEach(g => g.forEach((e, i) => e.setAttribute('opacity', i === n ? 1 : 0)));
+    const halves = [svg.querySelector<SVGGElement>('.hl .hf')!, svg.querySelector<SVGGElement>('.hr .hf')!];
+    const groups = halves.map(h => [...h.querySelectorAll<SVGGElement>('.fr')]);
+    const drops = svg.querySelectorAll<SVGCircleElement>('.drop');
+    let k = 0, tl: gsap.core.Timeline | null = null;
+    const show = (n: number) => groups.forEach(g => g.forEach((e, i) => e.setAttribute('opacity', String(i === n ? 1 : 0))));
     const beat = () => {
       const t = gsap.timeline();
       halves.forEach((h, i) => {
@@ -177,8 +184,8 @@ export function draw(svg) {
           .to(h, { scaleX: 1, svgOrigin: o, duration: 0.2, ease: 'power2.out' }, 0.2)
           .to(h, { x: 0, y: 0, rotation: 0, scaleY: 1, svgOrigin: o, duration: 0.7, ease: 'elastic.out(1, 0.4)' }, 0.26);
       });
-      t.call(() => { k = (k + 1) % groups[0].length; show(k); gsap.set(drops, { attr: { fill: groups[0][k].dataset.j } }); }, null, 0.2);
-      t.fromTo(drops, { x: 0, y: 0, opacity: 1, scale: 0.6 }, { keyframes: { x: [(i, d) => +d.dataset.dx * 0.6, (i, d) => +d.dataset.dx], y: [(i, d) => +d.dataset.dy, (i, d) => +d.dataset.dy * 0.2 + 20], scale: [1.1, 0.8] }, opacity: 0, duration: 0.8, ease: 'power1.in', stagger: 0.03 }, 0.24);
+      t.call(() => { k = (k + 1) % groups[0].length; show(k); gsap.set(drops, { attr: { fill: groups[0][k].dataset.j! } }); }, undefined, 0.2);
+      t.fromTo(drops, { x: 0, y: 0, opacity: 1, scale: 0.6 }, { keyframes: { x: [(i: number, d: SVGCircleElement) => +d.dataset.dx! * 0.6, (i: number, d: SVGCircleElement) => +d.dataset.dx!], y: [(i: number, d: SVGCircleElement) => +d.dataset.dy!, (i: number, d: SVGCircleElement) => +d.dataset.dy! * 0.2 + 20], scale: [1.1, 0.8] }, opacity: 0, duration: 0.8, ease: 'power1.in', stagger: 0.03 }, 0.24);
       return t;
     };
     hook('fruit', {
