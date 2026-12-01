@@ -17,8 +17,14 @@ let loader = null;
 /** @type {HTMLDivElement | null} */
 let box = null;
 let waveTimer = 0, removeTimer = 0;
+let finishWiggle = () => {};
+export const firstWiggle = new Promise(resolve => {
+  finishWiggle = () => resolve(undefined);
+});
+if (!enabled || !showLogo || calm.matches) finishWiggle();
 
 function syncMotion() {
+  if (calm.matches) finishWiggle();
   box?.toggleAttribute('data-calm', calm.matches);
   box?.toggleAttribute('data-hidden', document.hidden);
 }
@@ -49,6 +55,7 @@ function restoreShelf() {
   clearTimeout(waveTimer); clearTimeout(removeTimer);
   stopMotionWatch();
   stopFonts();
+  finishWiggle();
   for (const { node, marker } of borrowed) marker.replaceWith(node);
   loader?.remove(); box?.remove();
   app?.querySelectorAll('canvas').forEach(canvas => {
@@ -122,6 +129,10 @@ if (enabled && root.dataset.menuFailed === undefined) {
       mark.append(span);
     });
     box.append(mark);
+    // The last letter completes one full staggered wave.
+    const lastLetter = mark.lastElementChild;
+    if (!lastLetter) finishWiggle();
+    lastLetter?.addEventListener('animationiteration', () => finishWiggle(), { once: true });
     syncMotion();
     calm.addEventListener('change', syncMotion);
     document.addEventListener('visibilitychange', syncMotion);

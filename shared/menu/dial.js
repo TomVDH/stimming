@@ -1,5 +1,5 @@
 // @ts-check
-import { menuLoading, fontsReady } from './loading.js';
+import { menuLoading, fontsReady, firstWiggle } from './loading.js';
 // Signal Dial: the production Stimmings main menu.
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
 // interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
@@ -2022,7 +2022,7 @@ async function boot() {
   }
 
   const urlParams = new URLSearchParams(location.search);
-  await fontsReady;
+  await Promise.all([fontsReady, firstWiggle]);
   if (!menuLoading.pending) return;
   const animateEntry = !still.matches && initView === 'dial' && !urlParams.get('toy');
   dealStep = animateEntry ? BOOT_DEAL_STEP : 52;
