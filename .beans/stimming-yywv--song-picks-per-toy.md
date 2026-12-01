@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T10:55:03Z
-updated_at: 2026-12-01T02:17:54Z
+updated_at: 2026-12-01T07:01:05Z
 ---
 
 One indie, niche song per toy on the main shelf and the Lab Slate. Saved in docs/toy-songs.md.
@@ -59,3 +59,5 @@ Restore point: tag restore/pre-toy-songs. Undo: delete each annex.json created h
 2026-11-30: Tom's pick for Fireworks: Junun Brass (Shye Ben Tzur, Jonny Greenwood & The Rajasthan Express).
 
 2026-11-30: Tom's pick for Leaf shadows: You Can't Always Get What You Want (Erika de Casier), his link.
+
+2026-12-01: Tom's pick for Bread Machine: Kitchen Music from the I Am Bread soundtrack (a YouTube upload). Apple has only a NoteBlock cover, so the pairing has search links only: no cover, no preview.
