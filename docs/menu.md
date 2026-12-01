@@ -132,6 +132,7 @@ Rules for drawing icons: `icons/AGENTS.md`.
 - The Series switch (in `?all`) groups the shelf under dividers or lays it flat. The main shelf opens flat; the Lab opens in sections. The choice is kept in `stimming.series`. No JS or a failed fetch leaves the flat shelf.
 - Divider: a wavy line in the series colour, the icon and the name in its gap. No counters.
 - The Lab has two more sections, in both views: Slate first, Bench last. `"slate": true` in `toys.json` puts a toy in Slate, for promotion later. `"bench": true` puts an iteration piece in Bench. An empty section does not show.
+- All Toys ends with an Archive section: every toy with `"archive": true`, under one line saying they are unsupported (Tom, 2026-11-30). An archived toy is never dealt and is not in the Lab.
 - Series icon: a shot in a hexagon ring, in the series colour. `shared/series/shots.js` holds every shot and `shotIcon()`.
   - A shot is a small Dutch-angle picture, its subject whole and centred, on a sky in the series hue. It draws the idea of the series, never one of its toys.
   - No gold border, sparks, depth, tilt, wobble, sheen or birds. Every series wears the same thin ring.

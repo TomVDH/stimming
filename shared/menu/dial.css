@@ -815,6 +815,7 @@
 }
 .sm-rubric .at { display: inline-flex; align-items: center; gap: 11px; }
 .sm-rubric svg { display: block; width: clamp(42px, 5vw, 54px); height: clamp(42px, 5vw, 54px); flex: none; }
+.sm-rubric-note { grid-column: 1 / -1; margin: -2px 0 6px; text-align: center; font: 500 13px/1.4 var(--b612); color: var(--muted); }
 
 .sm-lab-crt {
   position: absolute;

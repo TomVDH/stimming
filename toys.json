@@ -1238,7 +1238,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": null
   },
   "washer": {
@@ -1649,7 +1649,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": null
   },
   "bowl": {
@@ -1769,7 +1769,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": null
   },
   "snow": {
@@ -1799,7 +1799,7 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": null
   },
   "tornado": {
@@ -1841,7 +1841,7 @@
     "tagNl": null,
     "number": 69,
     "series": "vistas",
-    "stage": "alpha",
+    "stage": "concept",
     "version": "1.5",
     "emblem": "shared/emblems/subway.svg",
     "accent": "oklch(0.8 0.17 35)",
@@ -1860,7 +1860,7 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": null
   },
   "carwash": {
@@ -1920,7 +1920,7 @@
       "tier": "canvas2d",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": null
   },
   "wires": {
@@ -1980,7 +1980,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "B",
     "sub": null
   },
   "sorting": {
@@ -2010,7 +2010,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "B",
     "sub": null
   },
   "starchart": {
@@ -2070,7 +2070,7 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "S",
     "sub": null
   },
   "dichroic": {
@@ -2100,7 +2100,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": null
   },
   "fruit": {
@@ -2160,7 +2160,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": null
   },
   "albedo": {
@@ -2190,7 +2190,7 @@
       "tier": "dom",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "S",
     "sub": "Stimmings Lab"
   },
   "aquarium": {
@@ -2201,7 +2201,7 @@
     "tagNl": null,
     "number": null,
     "series": null,
-    "stage": null,
+    "stage": "alpha",
     "version": null,
     "emblem": "shared/emblems/aquarium.svg",
     "accent": "oklch(0.8 0.11 195)",
@@ -2221,7 +2221,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "ascent": {
     "name": "Ascent",
@@ -2231,7 +2232,7 @@
     "tagNl": null,
     "number": null,
     "series": "vistas",
-    "stage": null,
+    "stage": "concept",
     "version": null,
     "emblem": null,
     "accent": "oklch(0.86 0.12 75)",
@@ -2310,7 +2311,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": "Stimmings Lab"
   },
   "bread": {
@@ -2351,7 +2352,7 @@
     "tagNl": null,
     "number": null,
     "series": null,
-    "stage": "alpha",
+    "stage": "concept",
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.95 0.03 90), oklch(0.55 0.2 264))",
@@ -2381,7 +2382,7 @@
     "tagNl": null,
     "number": null,
     "series": null,
-    "stage": null,
+    "stage": "concept",
     "version": null,
     "emblem": "shared/emblems/calving.svg",
     "accent": "oklch(0.8 0.09 220)",
@@ -2411,7 +2412,7 @@
     "tagNl": null,
     "number": null,
     "series": "belgian",
-    "stage": null,
+    "stage": "alpha",
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.84 0.17 55), oklch(0.74 0.15 300))",
@@ -2461,7 +2462,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "chocolate": {
     "name": "Chocolate tempering",
@@ -2491,7 +2493,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "chromatography": {
     "name": "Chromatography",
@@ -2521,7 +2524,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "meteor": {
     "name": "Coast and meteor",
@@ -2551,7 +2555,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "coil": {
     "name": "Coil",
@@ -2581,7 +2586,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "crossing": {
     "name": "Crossing button",
@@ -2591,7 +2597,7 @@
     "tagNl": null,
     "number": null,
     "series": "poke",
-    "stage": "alpha",
+    "stage": "concept",
     "version": null,
     "emblem": "shared/emblems/crossing.svg",
     "accent": "oklch(0.84 0.16 85)",
@@ -2621,7 +2627,7 @@
     "tagNl": null,
     "number": null,
     "series": "wild",
-    "stage": null,
+    "stage": "concept",
     "version": null,
     "emblem": null,
     "accent": "linear-gradient(100deg, oklch(0.84 0.13 85), oklch(0.64 0.17 40), oklch(0.74 0.1 200))",
@@ -2670,8 +2676,9 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
-    "sub": "Stimmings Lab"
+    "tier": "C",
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "deepvent": {
     "name": "Deep vent",
@@ -2681,7 +2688,7 @@
     "tagNl": null,
     "number": null,
     "series": null,
-    "stage": null,
+    "stage": "concept",
     "version": null,
     "emblem": "shared/emblems/deepvent.svg",
     "accent": "oklch(0.86 0.13 205)",
@@ -2711,7 +2718,7 @@
     "tagNl": null,
     "number": null,
     "series": null,
-    "stage": null,
+    "stage": "concept",
     "version": null,
     "emblem": "shared/emblems/eclipse.svg",
     "accent": "oklch(0.76 0.15 48)",
@@ -2760,7 +2767,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": "Stimmings Lab"
   },
   "doubleslit": {
@@ -2793,7 +2800,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "hookloop": {
     "name": "Hook and loop",
@@ -2822,7 +2830,7 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "C",
     "sub": "Stimmings Lab"
   },
   "epicycles": {
@@ -2853,7 +2861,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "eventhorizon": {
     "name": "Event horizon",
@@ -2883,7 +2892,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "eastvan": {
     "name": "East Van",
@@ -2943,7 +2953,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "flametest": {
     "name": "Flame test",
@@ -2973,7 +2984,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "foghorn": {
     "name": "Fog horn",
@@ -3003,7 +3015,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "forge": {
     "name": "Forge",
@@ -3063,7 +3076,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "geoboard": {
     "name": "Geoboard",
@@ -3095,7 +3109,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "glow": {
     "name": "Glow paper",
@@ -3125,7 +3140,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "tide": {
     "name": "Glowing tide",
@@ -3155,7 +3171,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "glowworm": {
     "name": "Glowworm cave",
@@ -3163,9 +3180,9 @@
     "ipa": "ˈɣlɪmʋɔrmˌɣrɔt",
     "tag": "The ceiling has its own little stars.",
     "tagNl": null,
-    "number": null,
+    "number": 94,
     "series": null,
-    "stage": null,
+    "stage": "concept",
     "version": null,
     "emblem": "shared/emblems/glowworm.svg",
     "accent": "oklch(0.82 0.13 205)",
@@ -3185,7 +3202,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": null
   },
   "greenwave": {
     "name": "Green wave",
@@ -3215,7 +3232,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "cloudbottle": {
     "name": "Cloud in a bottle",
@@ -3245,7 +3263,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "honey": {
     "name": "Honey coil",
@@ -3277,7 +3296,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "humpyard": {
     "name": "Hump yard",
@@ -3307,7 +3327,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "hurricane": {
     "name": "Hurricane eye",
@@ -3337,7 +3358,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "icebreach": {
     "name": "Ice breach",
@@ -3367,7 +3389,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "ice": {
     "name": "Ice tray",
@@ -3397,7 +3420,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "interchange": {
     "name": "Interchange trails",
@@ -3407,7 +3431,7 @@
     "tagNl": null,
     "number": null,
     "series": null,
-    "stage": null,
+    "stage": "concept",
     "version": null,
     "emblem": "shared/emblems/interchange.svg",
     "accent": "oklch(0.8 0.13 70)",
@@ -3427,7 +3451,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "jellyfish": {
     "name": "Jellyfish tank",
@@ -3456,7 +3481,7 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "B",
     "sub": null
   },
   "jethover": {
@@ -3486,8 +3511,9 @@
       "tier": "three",
       "webgpu": true
     },
-    "tier": null,
-    "sub": "Stimmings Lab"
+    "tier": "S",
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "koterij": {
     "name": "Koterij",
@@ -3517,7 +3543,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "lanterns": {
     "name": "Lantern lake",
@@ -3547,7 +3574,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "lavacoast": {
     "name": "Lava coast",
@@ -3577,7 +3605,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "leafshadows": {
     "name": "Leaf shadows",
@@ -3606,7 +3635,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "B",
     "sub": null
   },
   "milkcrown": {
@@ -3637,7 +3666,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "flock": {
     "name": "Murmuration",
@@ -3675,7 +3705,7 @@
     "ipa": "ˈspeːlˌdoːs",
     "tag": "A little tune with a lot of turning.",
     "tagNl": null,
-    "number": null,
+    "number": 95,
     "series": "poke",
     "stage": null,
     "version": null,
@@ -3697,7 +3727,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": null
   },
   "viaduct": {
     "name": "Night viaduct",
@@ -3727,7 +3757,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "orbits": {
     "name": "Orbits",
@@ -3767,7 +3798,7 @@
     "tagNl": "Eerst druk, dan erwten",
     "number": 82,
     "series": "poke",
-    "stage": null,
+    "stage": "beta",
     "version": "1.5",
     "emblem": "shared/emblems/peapod.svg",
     "accent": "oklch(0.82 0.17 132)",
@@ -3788,7 +3819,7 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "B",
     "sub": null
   },
   "phaeton": {
@@ -3849,7 +3880,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "piwalk": {
     "name": "Pi walk",
@@ -3909,7 +3941,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "rainstick": {
     "name": "Rain stick",
@@ -4060,7 +4093,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "spillway": {
     "name": "Spillway",
@@ -4120,7 +4154,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "flap": {
     "name": "Split-flap",
@@ -4180,7 +4215,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "steelworks": {
     "name": "Steelworks",
@@ -4242,7 +4278,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "harp": {
     "name": "String harp",
@@ -4272,7 +4309,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "moire": {
     "name": "Moire veils",
@@ -4302,7 +4340,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "tablecloth": {
     "name": "Tablecloth yank",
@@ -4310,7 +4349,7 @@
     "ipa": "ˈtaːfəlkleːtˌtrʏk",
     "tag": "The dishes are feeling surprisingly optimistic.",
     "tagNl": null,
-    "number": 92,
+    "number": null,
     "series": null,
     "stage": "alpha",
     "version": "1.5",
@@ -4332,7 +4371,8 @@
       "webgpu": false
     },
     "tier": "A",
-    "sub": null
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "gasgiant": {
     "name": "Gas giant dive",
@@ -4371,7 +4411,7 @@
     "ipa": "ˈɦeːməlˌvaːrt",
     "tag": "The last ten seconds take the longest.",
     "tagNl": null,
-    "number": null,
+    "number": 96,
     "series": "vistas",
     "stage": null,
     "version": null,
@@ -4392,8 +4432,8 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
-    "sub": "Stimmings Lab"
+    "tier": "S",
+    "sub": null
   },
   "terrarium": {
     "name": "Terrarium",
@@ -4423,7 +4463,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "tesseract": {
     "name": "Tesseract",
@@ -4431,7 +4472,7 @@
     "ipa": "ˈhipərˌkybʏs",
     "tag": "A cube with more going on than it can explain.",
     "tagNl": null,
-    "number": null,
+    "number": 97,
     "series": "maths",
     "stage": null,
     "version": null,
@@ -4453,7 +4494,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": null
   },
   "traffic": {
     "name": "Traffic wave",
@@ -4482,7 +4523,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "B",
     "sub": null
   },
   "turing": {
@@ -4491,7 +4532,7 @@
     "ipa": null,
     "tag": "Spots and stripes figuring themselves out.",
     "tagNl": null,
-    "number": null,
+    "number": 98,
     "series": "maths",
     "stage": null,
     "version": null,
@@ -4512,8 +4553,8 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
-    "sub": "Stimmings Lab"
+    "tier": "B",
+    "sub": null
   },
   "volcano": {
     "name": "Volcano",
@@ -4603,7 +4644,8 @@
       "webgpu": false
     },
     "tier": "A",
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "wavemachine": {
     "name": "Wave machine",
@@ -4632,7 +4674,7 @@
       "tier": "three",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "B",
     "sub": null
   },
   "beer": {
@@ -4662,7 +4704,7 @@
       "tier": "three",
       "webgpu": true
     },
-    "tier": null,
+    "tier": "S",
     "sub": null
   },
   "benelux": {
@@ -4752,7 +4794,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "A",
     "sub": null
   },
   "tarpwrap": {
@@ -4905,7 +4947,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "whiteout": {
     "name": "Whiteout",
@@ -4934,7 +4977,7 @@
       "tier": "webgl2",
       "webgpu": false
     },
-    "tier": null,
+    "tier": "B",
     "sub": null
   },
   "windfarm": {
@@ -5026,7 +5069,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "wreckingball": {
     "name": "Wrecking ball",
@@ -5056,7 +5100,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "sand": {
     "name": "Zen sand",
@@ -5086,7 +5131,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "drone": {
     "name": "Zena",
@@ -5146,7 +5192,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "zipper": {
     "name": "Zipper",
@@ -5176,6 +5223,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   }
 }

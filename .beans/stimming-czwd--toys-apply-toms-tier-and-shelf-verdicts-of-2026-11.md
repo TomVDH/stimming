@@ -1,10 +1,11 @@
 ---
 # stimming-czwd
 title: 'Toys: apply Tom''s tier and shelf verdicts of 2026-11-30'
-status: todo
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-01T02:38:17Z
-updated_at: 2026-12-01T02:38:17Z
+updated_at: 2026-12-01T02:42:57Z
 ---
 
 Tom's verdicts, 2026-11-30, word for word. Apply them to `toys.json`, `docs/tiers.md` and the menu once the open questions are answered.
@@ -22,3 +23,13 @@ steel line archive
 
 ## Message 3
 steelworks needs serious work, potential S tier, stir vortex slate, string harp archive, moire vails stlate, tablecloth yank back to slate A tier, ten seconds S tier back to main, terrarium to slate, tersseract to main, traffic wave B tier, turing skin to B, back to main, water wheel to slate, wave machine to B, beer pour to S, border run to S, rose window to A, wheat storm needs to be mothballed but to archive, whiteout to B tier, wind farm to S tier but on alpha, supercoductor to archive, wrecking ball to slate, zen sand to archive, wafer hunt to slate, zipper to archive
+
+## Summary of Changes
+
+- toys.json: tiers B and C; stage concept; "archive": true on 23 toys; 26 toys in Slate.
+- Menu: Glowworm cave, Music box, Ten seconds, Tesseract and Turing skin move to the main shelf (numbers 94 to 98). Tablecloth yank moves to the Lab Slate.
+- All Toys ends with an Archive section and one line: unsupported, early or low-effort explorations.
+- Lab cards take their stage from toys.json.
+- docs/tiers.md lists S, A, B, C, a watch list and the archive.
+
+Readings to confirm with Tom: dandelion "(promote)" went to Slate; "milk pears" read as Milk crown; epicycles "for A-level" kept as a note; steelworks, night viaduct and lava coast "potential S" kept as notes, no tier.

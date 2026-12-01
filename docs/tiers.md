@@ -1,7 +1,8 @@
 # Toy tiers
 
 Tom's tiers, 2026-11-30. Only Tom places a toy in a tier.
-The source is the `tier` field in `toys.json` (`"S"`, `"A"` or null). Change both together.
+The source is the `tier` field in `toys.json` (`"S"`, `"A"`, `"B"`, `"C"` or null). Change both together. C is the lowest tier for now (Tom).
+Tom’s verdicts of 2026-11-30, word for word: bean `stimming-czwd`.
 An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standards/code.md`).
 
 ## S tier
@@ -23,6 +24,11 @@ An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standard
 | Oscilloscope | `scope` | |
 | Window seat | `window` | |
 | Car wash | `carwash` | Very early |
+| Fake Cash | `fakecash` | |
+| Albedo | `albedo` | |
+| Jet hover | `jethover` | Slate |
+| Ten seconds | `launch` | Back to main |
+| Beer pour | `beer` | |
 
 ## A tier
 
@@ -42,6 +48,59 @@ An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standard
 | Tablecloth yank | `tablecloth` |
 | Fruit slice | `fruit` |
 | Neon Hum | `neon` |
+| Rose window | `rosewindow` |
+
+## B tier
+
+| Toy | Id |
+|---|---|
+| Contour map | `contour` |
+| Sorting sounds | `sorting` |
+| Jellyfish tank | `jellyfish` |
+| Leaf shadows | `leafshadows` |
+| Pea pod | `peapod` |
+| Traffic wave | `traffic` |
+| Turing skin | `turing` |
+| Wave machine | `wavemachine` |
+| Whiteout | `whiteout` |
+
+## C tier
+
+| Toy | Id |
+|---|---|
+| Mesh ball | `meshball` |
+| Rupert's drop | `rupert` |
+| Plasma globe | `plasma` |
+| Snow globe | `snow` |
+| Subway | `subway` |
+| Harmonograph | `harmono` |
+| Dichroic glass | `dichroic` |
+| Opal turn | `opal` |
+| Bismuth crystals | `bismuth` |
+| Dandelion | `dandelion` |
+| Desire paths | `desirepaths` |
+| Hook and loop | `hookloop` |
+
+## Watch list
+
+| Toy | Id | Tom |
+|---|---|---|
+| Steelworks | `steelworks` | Needs serious work; potential S tier |
+| Night viaduct | `viaduct` | Slate; potential S tier |
+| Lava coast | `lavacoast` | Slate; maybe S tier |
+| Epicycles | `epicycles` | Slate, aiming for A tier |
+| Double slit | `doubleslit` | Slate; needs work |
+| Tablecloth yank | `tablecloth` | A tier; back to Slate |
+| Water wheel | `waterwheel` | A tier; to Slate |
+| Deep vent | `deepvent` | A tier; concept |
+| Crossing button | `crossing` | Concept; at risk of archival |
+| Desert eclipse | `eclipse` | Concept; will be mothballed |
+| Dandelion | `dandelion` | C tier; promote (now in Slate) |
+
+## Archive
+
+`"archive": true`: off both shelves, shown only in the Archive section of All Toys. Unsupported: early or low-effort explorations.
+Chemical garden (`chemgarden`), Chocolate tempering (`chocolate`), Chromatography (`chromatography`), Coast and meteor (`meteor`), Coil (`coil`), Event horizon (`eventhorizon`), Firefly sync (`fireflies`), Flame test (`flametest`), Frost (`frost`), Geoboard (`geoboard`), Cloud in a bottle (`cloudbottle`), Honey coil (`honey`), Hump yard (`humpyard`), Koterij (`koterij`), Lantern lake (`lanterns`), Ship launch (`shiplaunch`), Spinning top (`top`), Steel line (`steelline`), String harp (`harp`), Wheat storm (`wheat`), Superconductor track (`supercon`), Zen sand (`sand`), Zipper (`zipper`).
 
 ## The rest
 

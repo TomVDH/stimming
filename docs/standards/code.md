@@ -94,7 +94,9 @@ Every toy page that uses them carries this importmap, word for word:
 
 - The one source for each toy's name, Dutch name, IPA, motto, number, series, release stage, toy version, emblem, accent, sound, access record, tech tags, tier and lab tag. Add a new toy here.
 - One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `tech`, `tier`, `sub`. Use null, not a missing key.
-- `tier` is Tom's tier: `"S"`, `"A"` or null (`docs/tiers.md`). Only Tom sets it. `tech.tier` is a different thing: the renderer.
+- `tier` is Tom's tier: `"S"`, `"A"`, `"B"`, `"C"` or null (`docs/tiers.md`). Only Tom sets it. `tech.tier` is a different thing: the renderer.
+- `stage` is `"concept"`, `"alpha"`, `"beta"` or null. In the Lab, it wins over the name tag's `.alpha` or `.beta` class.
+- `"archive": true` takes a toy off both shelves; it shows only in the Archive section of All Toys. Only Tom archives a toy.
 - `access` is the toy's access record (`docs/plans/access.md`, section 2); the intro shows its flags. `tech` comes from `node tools/techtags.mjs --write`; never edit it by hand.
 - Main shelf first by number, then the Lab by name.
 - `version` is a string. Main shelf toys start at `"1.5"`; Lab toys hold null.

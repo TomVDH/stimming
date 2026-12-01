@@ -1163,6 +1163,9 @@ async function boot() {
   /** @type {Map<string, number[]>} */ const tileViewBox = new Map();
   /** @type {Set<string>} */ const preparedTiles = new Set();
   /** @type {any[]} */ const LAB = [];
+  // Archived toys show only in the Archive section of All Toys (Tom, 2026-11-30).
+  /** @type {any[]} */ const ARCHIVE = [];
+  /** @type {Map<string, HTMLAnchorElement>} */ const archiveTiles = new Map();
 
   // Hold unmounted tiles off-DOM; prepare each SVG lazily on first mount.
   /** @param {string} id @param {HTMLAnchorElement | undefined} a */
@@ -1187,7 +1190,7 @@ async function boot() {
   document.querySelectorAll('main .shelf .toy').forEach(node => {
     const a = /** @type {HTMLAnchorElement} */ (node);
     if (a.closest('section.lab')) return;
-    if (!toysData[a.id] || toysData[a.id].number == null) return;
+    if (!toysData[a.id] || toysData[a.id].number == null || toysData[a.id].archive) return;
     a.classList.add('is-in');
     liveTiles.set(a.id, a);
     a.remove();
@@ -1200,13 +1203,14 @@ async function boot() {
     const t = toysData[id] || {};
     const labelNode = a.querySelector('.name');
     const rawName = labelNode ? [...labelNode.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join('').trim() : id;
-    const stage = labelNode?.querySelector('.alpha') ? 'Alpha' : labelNode?.querySelector('.beta') ? 'Beta' : '';
+    // The toys.json stage wins over the old name-tag class.
+    const stage = t.stage ? t.stage[0].toUpperCase() + t.stage.slice(1) : labelNode?.querySelector('.alpha') ? 'Alpha' : labelNode?.querySelector('.beta') ? 'Beta' : '';
     a.classList.add('is-in');
-    labTiles.set(id, a);
-    LAB.push({ id, ...t, name: t.name || rawName, stage, href: a.getAttribute('href') || `${id}/index.html`, isLab: true });
+    const item = { id, ...t, name: t.name || rawName, stage, href: a.getAttribute('href') || `${id}/index.html`, isLab: true };
+    if (t.archive) { archiveTiles.set(id, a); ARCHIVE.push(item); } else { labTiles.set(id, a); LAB.push(item); }
     a.remove();
   });
-  const labById = Object.fromEntries(LAB.map(t => [t.id, t]));
+  const labById = Object.fromEntries([...LAB, ...ARCHIVE].map(t => [t.id, t]));
 
   const ALL = Object.entries(toysData)
     .filter(([id, t]) => t.number != null && liveTiles.has(id))
@@ -1781,8 +1785,15 @@ async function boot() {
       mountSheetObserver(labTiles);
     } else {
       ALL.forEach(t => frag.append(makeSheetCard(t)));
+      if (ARCHIVE.length) {
+        frag.append(makeRubricHeader('Archive'));
+        const note = Object.assign(document.createElement('p'), { className: 'sm-rubric-note' });
+        note.textContent = 'Unsupported. Early or low-effort explorations, and a lesson in useless AI use.';
+        frag.append(note);
+        ARCHIVE.forEach(t => frag.append(makeSheetCard(t)));
+      }
       sheetGrid.append(frag);
-      mountSheetObserver(liveTiles);
+      mountSheetObserver(new Map([...liveTiles, ...archiveTiles]));
     }
   }
 
