@@ -54,7 +54,10 @@ export function wayBack({ parts }) {
   const glyph = document.createElement('i');
   glyph.className = 'sg-dia';
   glyph.innerHTML = glyphSvg();
-  el.append(glyph, word);
+  // The glyph has its own box, for the bar's arrival and exit beats.
+  const glyphBox = document.createElement('i');
+  glyphBox.className = 'sg-box sg-box--glyph';
+  el.append(glyph, word, glyphBox);
 
   // It plays the bar's own beats, frame by frame at 30 fps.
   // The phase sets what shows: the glyph, the wordmark, or the links.
@@ -76,8 +79,8 @@ export function wayBack({ parts }) {
   const enter = async () => {
     if (RM.matches) { seq([[50, 1, 1]], 'menu'); el.toggleAttribute('data-landed', true); return; }
     // First the wordmark arrives as the bar does: the box lands, holds three frames and parts (Tom, 2026-11-30).
-    // Then it waves in the open; the wave runs 0.9 s plus its stagger.
-    if (!await seq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1, 36]], 'mark')) return;
+    // The wave starts at once; with its stagger it runs 36 frames, then the links come.
+    if (!await seq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1, 27]], 'mark')) return;
     // Then the links arrive as the bar does: the box lands, holds three frames, and parts over them.
     if (await seq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1]], 'menu')) el.toggleAttribute('data-landed', true);
   };
@@ -85,6 +88,11 @@ export function wayBack({ parts }) {
   const leave = async () => {
     el.toggleAttribute('data-landed', false);
     if (RM.matches || await seq([[0, 1, 0.3], [0, 1, 0.08], [0, 0.4, 0.08]], el.dataset.phase || '')) seq([[50, 1, 1]], '');
+  };
+  // The page's bar calls this each frame, so the glyph arrives and leaves with it (Tom, 2026-11-30).
+  /** @type {any} */ (el).beat = (/** @type {number} */ split, /** @type {number} */ sx, /** @type {number} */ sy) => {
+    glyphBox.style.setProperty('--sg-split', `${split}%`);
+    glyphBox.style.transform = sx === 1 && sy === 1 ? '' : `scale(${sx}, ${sy})`;
   };
   el.addEventListener('pointerenter', enter);
   el.addEventListener('pointerleave', () => { if (!el.querySelector(':focus-visible')) leave(); });

@@ -601,6 +601,8 @@ export function mountSignal(id, spec, ui, core) {
       bar.toggleAttribute('data-off', off);
       // The way back leaves and returns with the bar (Tom, 2026-11-30).
       notch.toggleAttribute('data-off', off);
+      // The glyph takes the same beat in its own box.
+      /** @type {any} */ (notch).beat(split, sx, sy);
       notch.inert = off;
       bar.inert = off;
     };

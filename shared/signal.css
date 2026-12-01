@@ -367,9 +367,12 @@
 .sg-home[data-phase="mark"] .mark { visibility: visible; }
 /* Phase mark: the shell's wave plays out in full, in the open, with a dark edge. */
 .sg-home .mark span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
-/* The wave starts as the box parts: ten frames in. */
-.sg-home[data-phase="mark"] .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc((10 + var(--i)) * 33.333ms); }
+/* The wave starts at once, under the landing box, and runs on as the box parts (Tom, 2026-11-30). */
+.sg-home[data-phase="mark"] .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
 .sg-home .sg-box--mark { inset: 3px -13px; }
+/* The glyph's box: a 32 px square, flashed as the bar arrives and leaves. */
+.sg-home .sg-box--glyph { inset: auto; left: 50%; top: 50%; width: 32px; height: 32px; translate: -50% -50%; }
+.sg-home:is([data-phase="mark"], [data-phase="menu"]) .sg-box--glyph { display: none; }
 /* Phase menu: the links show whole, under the box's landing, as the bar's words do. */
 .sg-home[data-phase="menu"] .sg-mm span { opacity: var(--o, 1); }
 .sg-mm :is(.sg-go, .sg-pipe) span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
