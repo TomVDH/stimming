@@ -111,8 +111,12 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
     // toys.json gives the name and the tags.
     toysData().then(toys => built.ui.applyToy(toys ? toys[id] : null));
     // Every toy page carries the annex under its stage (Tom, 2026-11-30).
+    // ?toyonly shows the stage alone: no annex under it (the toy desk preview).
+    const toyOnly = new URLSearchParams(location.search).has('toyonly');
+    const about = /** @type {HTMLElement | null} */ (document.querySelector('section.about'));
+    if (toyOnly && about) about.hidden = true;
     toysData().then(toys => {
-      if (!toys?.[id] || !document.querySelector('section.about')) return;
+      if (toyOnly || !toys?.[id] || !document.querySelector('section.about')) return;
       import(new URL('./annex.js', import.meta.url).href).then(m => m.mountAnnex(id, toys[id], home)).catch(() => {});
     });
     // ?qa hands the bar's handles to a test script.

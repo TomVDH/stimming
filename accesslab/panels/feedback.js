@@ -21,7 +21,22 @@ const STYLE = `
 .inv > header h1 { font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 auto 0 0; }
 .inv > header h1 small { margin-left: 8px; color: var(--dim); }
 .inv > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
-.inv #frame { flex: none; height: clamp(420px, 64vh, 760px); border: 0; width: 100%; background: #000; border-radius: 18px; }
+.inv #frame { flex: none; height: clamp(420px, 64vh, 760px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
+/* The toy waits behind its still until Play (Tom, 2026-11-30). */
+.inv .frameBox { position: relative; flex: none; }
+.inv .playToy {
+  position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; display: grid; place-items: center; isolation: isolate;
+  border: 0; border-radius: 18px; cursor: pointer; color: var(--fg); font-size: 0;
+  background: #000 var(--still, none) center / cover no-repeat;
+}
+.inv .playToy::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: oklch(0.1 0.01 275 / 0.45); }
+.inv .playToy::after {
+  content: "▶  Play"; position: relative; padding: 12px 18px; border: 1px solid currentColor; border-radius: 999px; background: oklch(0.12 0.01 275 / 0.85);
+  font: 800 12px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.inv .playToy:hover::after, .inv .playToy:focus-visible::after { background: var(--fg); color: #000; }
+.inv .playToy[hidden] { display: none; }
+.inv.ov .frameBox { display: none; }
 .inv .stack { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
 .inv .stack b { color: var(--dim); font-weight: 500; margin-right: 5px; }
 .inv .stack span { color: var(--fg); }
@@ -135,7 +150,7 @@ const MARKUP = `<div class="inv" id="inv">
     <button type="button" id="ovBtn">Overview</button>
   </header>
   <div id="overview" aria-live="polite"></div>
-  <iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe>
+  <div class="frameBox" id="frameBox"><iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe><button type="button" class="playToy" id="playToy">Play the toy</button></div>
   <div class="stack mono" id="stack" aria-label="Detected stack"></div>
   <div class="logos" aria-label="Logos">
     <figure><div class="tile" id="iconTile"><iframe id="menuFrame" title="Menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon</figcaption></figure>
@@ -480,7 +495,13 @@ function select(/** @type {string} */ id) {
 
 function showFrame() {
   const url = `../${current}/`;
-  /** @type {HTMLIFrameElement} */ ($('frame')).src = url;
+  // The toy loads only on Play, and without its annex.
+  const frame = /** @type {HTMLIFrameElement} */ ($('frame')), play = /** @type {HTMLButtonElement} */ ($('playToy'));
+  frame.src = 'about:blank';
+  play.style.setProperty('--still', `url("../shared/stills/${current}.webp")`);
+  play.setAttribute('aria-label', `Play ${toys[current]?.name || current}`);
+  play.hidden = false;
+  play.onclick = () => { play.hidden = true; frame.src = `${url}?toyonly`; frame.focus(); };
   /** @type {HTMLAnchorElement} */ ($('open')).href = url;
   $('stack').textContent = 'Reading the page…';
   const id = current, build = rec.build;
