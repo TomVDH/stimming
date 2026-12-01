@@ -163,7 +163,7 @@ Tom's taste line governs every surface: "Daring, zany and original. Never skeuom
 Two voices share the screen. B612 speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (every bar control, keycaps). Iosevka Term Slab also sets the Stimming wordmark (Tom, 2026-11-25). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Term Slab, as the wordmark.
 One device ties the intro and the controls together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A picked control inverts into it.
 
-A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; a notch at its top edge leads back to Stimming. Writing lives under the stage, in the annex (`shared/annex.js`, `docs/plans/annex.md`).
+A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; a small diamond at its top leads back to Stimming. Writing lives under the stage, in the annex (`shared/annex.js`, `docs/plans/annex.md`).
 
 **Key Characteristics:**
 - Dark only. Every colour is OKLCH.
@@ -259,7 +259,7 @@ Tokens on `:root` in `shared/stim.css:13-24`. The bar page tokens (`--slab`, `--
 
 No type scale exists as tokens. Each size is a literal in its rule. These are the sizes in use.
 
-- **Wordmark** (B612, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the bar's notch it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
+- **Wordmark** (B612, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the way back's flash it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
 - **Display** (B612 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:115`). Hidden today with its section.
 - **Intro name** (Iosevka Term Slab 800, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, 0): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
 - **Headline** (B612 800, `clamp(17px, 2.4vw, 22px)`, 1, -0.01em): the series name in a Wave divider (`index.html:190`), in the series colour.
@@ -300,7 +300,7 @@ Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its
 **A toy page** (`shared/stim.css:51`, `:105`, `:119-124`)
 - `.wrap` is a grid with `clamp(20px, 3.4vw, 40px)` gaps and 8 px above and below the first screen. Body gutters are 8 px or the safe-area inset, whichever is larger.
 - The stage fills the first screen: `max(280px, calc(100svh - var(--chrome, 176px)))`. `stim.js` measures `--chrome`.
-- Bar v3 lays one bar at the stage's foot and a notch at its top edge (`docs/plans/bar-v3.md`). Bar v2's corners are gone (2026-11-30).
+- Bar v3 lays one bar at the stage's foot and a diamond at its top (`docs/plans/bar-v3.md`). Bar v2's corners are gone (2026-11-30).
 - Under the stage: `section.about`, 1160 px at most. The vignette is two equal columns that become one at 760 px (`shared/stim.css:132-144`).
 - The page never scrolls sideways.
 
@@ -365,7 +365,7 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 
 ### Navigation: logo and name
 
-- **Bar v3:** the notch at the stage's top edge holds the wordmark; pointing waves it and shows a back chevron (`docs/plans/bar-v3.md`, The way back).
+- **Bar v3:** a diamond floats at the stage's top; pointing flashes the white box with `‹ Stimmings` (`docs/plans/bar-v3.md`, The way back).
 - **Brand link:** a back arrow and the mark at 22 px, on the Credits page (`shared/stim.css:54-72`). The v1 toy header is gone (2026-11-30).
 - **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:74-103`).
 - **Menu:** no nav bar. The Clock's only link is Credits, in its footer quips; the whole shelf (`?all`) holds a Lab link, a Clock link and a Credits link in its footer.
@@ -512,6 +512,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-29 | Tom: "a project wide block for mobile screen devices on all toys -- saying that mobile optimizations are under way and are expected for Stimming 1.3". A phone (touch, short side under 600 px) gets a block from `initPage` in `shared/stim.js`; `?phone` shows it anywhere. | |
 | 2026-11-30 | Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Bar v3", "we will sunset and take off any of the classic variations -- ALL of them". Bar v3 keeps the state in its own core (`shared/signal-core.js`); Bar v2 and every Classic page are gone. | 2 |
 | 2026-11-30 | Tom: "instead of i we'd want a book icon", laid out apart from the rest. About is a book in a keycap filled with the toy's ink, alone at the bar's end after a slash. | |
+| 2026-11-30 | Tom: the notch looks out of place; "no more notch", a gentle diamond floats at the top, and pointing plays the Bar v3 flash with the Stimmings logo. All UI runs at 30 fps. | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.

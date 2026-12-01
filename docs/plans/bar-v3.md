@@ -30,7 +30,7 @@ Bar v3 replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Classic
 
 | Part | Rule |
 |---|---|
-| Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (Settings, Dev with `?dev`, Sound, About, How to play). The way back is a notch at the stage's top edge. Separators, gaps and the main controls: see The refined bar below. |
+| Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (Settings, Dev with `?dev`, Sound, About, How to play). The way back is a diamond at the stage's top. Separators, gaps and the main controls: see The refined bar below. |
 | Behind it | The stage is blurred under the bar's own box (`backdrop-filter: blur(14px)`), with no darkening and no tint (Tom, 2026-11-30). The flash box still inverts only the bar's own words. |
 | Surface | No boxes. Words and icons stand on the stage. The words carry a dark edge; the icons carry none (Tom, 2026-11-30): the blur behind the bar keeps them legible. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. |
@@ -55,14 +55,14 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 - The choice opens a list: every option as a tile; a `group` on an option puts a heading across the list.
 - Settings: the main slider on a narrow stage, the toy's rows, Quality, Reset. A `group` on a row opens a labelled section.
 - A choice row with more than four options, or long names, steps one name at a time.
-- Dev (`?dev`) is a popover, not a sheet (Tom, 2026-11-23: the full sheet hid the toy). It docks at the right or left of the stage, below the notch's line, and stops above the bar. It lays no glass: the stage stays in view and live. A stage press does not close it.
+- Dev (`?dev`) is a popover, not a sheet (Tom, 2026-11-23: the full sheet hid the toy). It docks at the right or left of the stage, below the way back's line, and stops above the bar. It lays no glass: the stage stays in view and live. A stage press does not close it.
 - Dev rows: label, control, value. A slider shows its value. Each `group` is one line that opens its rows, one group at a time. One group shows its rows at once.
 - Dev keeps its side (`stimming.devdock`) and each toy's open group (`stimming.<id>.devgroup`). Under 640 px it is a drawer above the bar, at most half the stage. It scrolls inside itself.
 - How to play, behind the `?` keycap: each input as a drawing (a mouse, touch points) or a hairline keycap, then what it does. A toy may pass `help: [[input, instruction], ...]`, one instruction per row with the verb first; without it the `keys` entries and the action keys make the list. Keycaps show only here.
 
-## The way back: the notch
+## The way back: the diamond
 
-A notch cut into the stage's top edge, centred, in the page's own dark, with concave ears that join it to the edge (Tom, 2026-11-29: "keep wit ears"). It holds the Stimming wordmark in white. Pointing plays the shell's colour wave once and shows a back chevron in the notch's left padding, so the notch keeps its size (Tom, 2026-11-29). A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
+A small hairline diamond floats at the stage's top, centred, cased in ink (Tom, 2026-11-30: "no more notch"). Pointing or focus closes the bar's white flash box over it at 30 fps and shows `‹ Stimmings` in the shell's wordmark, dark on the white. The link keeps the wordmark's width, so nothing moves. A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
 
 ## Floors
 
@@ -93,7 +93,7 @@ const stop = ui.onCover(fit);  // fit runs when the boxes change
 ```
 
 - `top` and `bottom` are the strips at the top and the foot that hold every bar part. `rects` has each part's box.
-- The parts are the notch and the bar.
+- The parts are the way back and the bar.
 - Bar v3 mounts after a toy's first fit. The first `cover()` can be all zero; `onCover` then fires.
 - The boxes are layout boxes: a bar in a beat, or a bar that has left, still counts.
 - `?qa` on a toy's address puts the bar's handles on `globalThis.__stimUI`, for a test script.
@@ -162,11 +162,11 @@ toy controls // [settings] [sound] [i] [?]
 | Gap | Every mark has 13 px of air each side: 26 px between two marks in a group. |
 | Main controls | Hairline keycaps, as in How to play, in the toy's ink. Order (Tom, 2026-11-29): Settings, Dev with `?dev`, Sound, How to play (`?`). About stands after them in its own group (2026-11-30). |
 | About | A book in a keycap filled with the toy's ink, alone at the bar's end (2026-11-30; it was the `i` keycap). |
-| Way back | The notch at the stage's top edge (The way back, above). Tried and dropped the same day: the monogram in the bar, a corner icon, a watermark, a breadcrumb, a back keycap, a spine. |
+| Way back | The diamond at the stage's top (The way back, above). Tried and dropped: the monogram in the bar, a corner icon, a watermark, a breadcrumb, a back keycap, a spine, a notch with ears (2026-11-29 to 30). |
 | How to play | The sheet is up to 860 px wide; its rows flow into columns of 250 px or more. |
 
 ## Open
 
 - The toy's name is not on the stage. Tom says where it goes, if anywhere.
-- The intro's logo does not yet land in the notch.
+- The intro's logo does not yet land in the way back.
 - Not checked: a real touch screen; keyboard-only use from end to end.

@@ -243,7 +243,7 @@ export function barCore(stage, spec, { id, silent = false, home = '../index.html
 
   /* cover: where the bar stands on the stage, for a toy that keeps its picture clear */
   const coverParts = () => {
-    const parts = frame.querySelectorAll(':scope > .sg-ui > :is(.sg-notch, .sg-bar)');
+    const parts = frame.querySelectorAll(':scope > .sg-ui > :is(.sg-home, .sg-bar)');
     return /** @type {HTMLElement[]} */ ([...parts]).filter(el => el.offsetWidth && el.offsetHeight);
   };
   /**

@@ -546,13 +546,15 @@ export function mountSignal(id, spec, ui, core) {
       return b;
     };
 
-    // The way back: a notch cut into the stage's top edge (Tom, 2026-11-29).
-    // It holds the shell's own wordmark, so the letters, hues and wave stay true.
-    const notch = h('a', 'sg-notch');
+    // The way back: a small diamond at the stage's top (Tom, 2026-11-30).
+    // Pointing flashes the bar's white box with the shell's own wordmark.
+    const notch = h('a', 'sg-home');
     notch.setAttribute('href', core.home);
     notch.setAttribute('aria-label', `${toy.name}. Back to Stimmings`);
-    notch.append(h('span', 'mark', markLetters()));
-    notch.lastChild.setAttribute('aria-hidden', 'true');
+    const word = h('span', 'sg-word', '<span class="sg-chev">‹</span>');
+    word.append(h('span', 'mark', markLetters()));
+    word.setAttribute('aria-hidden', 'true');
+    notch.append(h('i', 'sg-dia'), word, h('i', 'sg-box'));
     // About is a book in a filled keycap, in its own group at the bar's end (Tom, 2026-11-30).
     const about = hasAnnex ? aboutPart('sg-ico', BOOK_SVG, 'About') : null;
     // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, How to play.

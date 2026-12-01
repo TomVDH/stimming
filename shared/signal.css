@@ -19,7 +19,7 @@
 .sg-ui > * { pointer-events: auto; }
 @media (pointer: coarse) { .sg-ui { --h: 46px; } }
 /* A toy that cannot run keeps only the way back. */
-.sg-ui[data-bare] > :not(.sg-notch) { display: none; }
+.sg-ui[data-bare] > :not(.sg-home) { display: none; }
 
 /* ---------- the button: a word or an icon, no box ---------- */
 .sg-btn {
@@ -277,24 +277,30 @@
   .sg-dev-row input[type="range"] { height: 40px; }
 }
 
-/* ---------- the way back: a notch cut into the stage's top edge (Tom, 2026-11-29) ---------- */
-/* It is the page's own dark, so it reads as a cut. Concave ears join it to the edge. */
-.sg-notch {
-  position: absolute; top: 0; left: 50%; translate: -50% 0; z-index: 2;
-  display: inline-flex; align-items: center; height: 34px; padding: 0 18px;
-  background: var(--bg); border-radius: 0 0 14px 14px; color: var(--fg); text-decoration: none; text-transform: none;
+/* ---------- the way back: a diamond at the stage's top (Tom, 2026-11-30) ---------- */
+/* The link keeps the wordmark's width, so pointing moves nothing. */
+.sg-home {
+  position: absolute; top: var(--pad); left: 50%; translate: -50% 0; z-index: 2;
+  display: inline-flex; align-items: center; height: var(--h); padding: 0 13px;
+  isolation: isolate; color: var(--fg); text-decoration: none; text-transform: none;
+  --sg-split: 50%; transition: --sg-split 0.1s steps(3, end);
 }
-.sg-notch::before, .sg-notch::after { content: ""; position: absolute; top: 0; width: 14px; height: 14px; }
-.sg-notch::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--bg) 14px); }
-.sg-notch::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--bg) 14px); }
-/* The wordmark rests white; pointing plays the shell's colour wave and shows a back chevron. */
-.sg-notch .mark { display: inline-flex; align-items: baseline; font: 700 18px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: -0.02em; }
-.sg-notch .mark span { color: var(--fg); }
-/* The chevron stands in the notch's left padding, so the notch keeps its size. */
-.sg-notch .mark::before { content: "‹"; position: absolute; left: 5px; top: 50%; translate: 0 -50%; font: 800 18px/1 var(--slab); color: var(--fg); opacity: 0; }
-.sg-notch:is(:hover, :focus-visible) .mark::before { opacity: 1; }
-.sg-notch:is(:hover, :focus-visible) .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
-.sg-notch:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--acc-ink); }
+/* At rest only a hairline diamond shows, cased in ink for any scene. */
+.sg-dia {
+  position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; translate: -50% -50%; rotate: 45deg;
+  border: 1.5px solid var(--fg); box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink);
+}
+.sg-word { display: inline-flex; align-items: baseline; gap: 6px; visibility: hidden; }
+.sg-chev { font: 800 16px/1 var(--slab); }
+.sg-home .mark { display: inline-flex; align-items: baseline; font: 700 16px/1 var(--slab); letter-spacing: -0.02em; }
+.sg-home .mark span { display: inline-block; color: var(--fg); font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
+.sg-home .sg-box { inset: 6px 2px; }
+/* Pointing: the white box closes in, and the wordmark replaces the diamond. */
+.sg-home:is(:hover, :focus-visible) { --sg-split: 0%; }
+.sg-home:is(:hover, :focus-visible) .sg-dia { visibility: hidden; }
+.sg-home:is(:hover, :focus-visible) .sg-word { visibility: visible; }
+/* Keyboard focus: an ink bar at the foot. Never a ring. */
+.sg-home:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--acc-ink); }
 
 @media (prefers-reduced-motion: reduce) {
   .sg-ui *, .sg-ui *::before, .sg-ui *::after { transition: none !important; animation: none !important; }

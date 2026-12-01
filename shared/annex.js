@@ -301,7 +301,7 @@ export function mountAnnex(id, toy, home) {
 
   // The Stimmings wordmark stands over the foot's left part (Tom, 2026-11-30).
   // It is the shell's own mark, so the letters, weights and tilts stay true.
-  const shellMark = document.querySelector('.sg-notch .mark');
+  const shellMark = document.querySelector('.sg-home .mark');
   const word = /** @type {HTMLElement | null} */ (about.querySelector('.ax-word'));
   if (shellMark && word) { word.append(shellMark.cloneNode(true)); word.hidden = false; }
 
