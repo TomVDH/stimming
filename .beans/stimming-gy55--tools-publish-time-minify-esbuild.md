@@ -1,11 +1,11 @@
 ---
 # stimming-gy55
 title: 'Tools: publish-time minify (esbuild)'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-01T02:13:16Z
-updated_at: 2026-12-01T02:21:02Z
+updated_at: 2026-12-01T02:37:48Z
 ---
 
 The Pages build minifies JS, CSS and inline HTML scripts/styles in _site and drops comments. Source stays untouched. Tom, 2026-11-30: publish only, inline JS/CSS only, no new library.
@@ -24,4 +24,6 @@ tools/minify.mjs minifies JS, CSS and inline scripts and styles in _site with es
 
 keepNames added one-letter global helpers to classic scripts (255 pages). Classic scripts now minify without keepNames; modules keep it.
 
-- [ ] Sweep every toy live for console errors
+- [x] Sweep every toy live for console errors
+
+Sweep 2026-11-30: 172 toys loaded live in frames, 5 s each. One error: Deep Vent draw() runs on resize before its programs exist (not a minify fault). A few 404s, sources not kept. postcard is in toys.json with no page.
