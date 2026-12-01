@@ -62,7 +62,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 |---|---|
 | Dev server | `npm ci` once, then `npm run dev` (serves on port 8000, rebuilds TypeScript toys), then <http://localhost:8000/>. `python3 -m http.server 8000` works after `npm run build`. |
 | Build TypeScript toys | `npm run build` |
-| Minify the assembled site (Pages runs it) | `node tools/minify.mjs _site [--dry]` |
+| Minify the assembled site (elective, off) | `node tools/minify.mjs _site [--dry]` |
 | Type check | `npm run check` |
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" [--hunks <patch>] -- <paths>` |
 | Collate the toy inventory | `node tools/inventory.mjs` (writes `docs/inventory.json`) |

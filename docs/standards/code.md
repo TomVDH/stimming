@@ -88,7 +88,7 @@ Every toy page that uses them carries this importmap, word for word:
 - A toy has one page: `<id>/index.html`. There are no Classic builds (Tom, 2026-11-30: "we will sunset and take off any of the classic variations -- ALL of them").
 - A port replaces the old page; git keeps the history.
 - A Compute toy with no `navigator.gpu` shows its still and one line.
-- Pages publishes a minified copy: `tools/minify.mjs` minifies JS, CSS and inline scripts and styles, and removes comments. Source stays readable. Never commit minified source.
+- Minify is elective and off (Tom, 2026-11-30: a full check comes first). `tools/minify.mjs` minifies the assembled site; Pages runs it only when the repo variable `MINIFY` is `on`. `MINIFY=1 npm run build` minifies TypeScript bundles. Never commit minified source.
 
 ## `toys.json`
 

@@ -43,7 +43,8 @@ const options = (toy) => ({
   loader: { '.glsl': 'text' },
   sourcemap: dev ? 'inline' : false,
   legalComments: 'none',
-  minify: !dev,
+  // Minify is opt-in: MINIFY=1 npm run build.
+  minify: !dev && process.env.MINIFY === '1',
   logLevel: 'info',
   plugins: [keepOutside(toy)],
 });
