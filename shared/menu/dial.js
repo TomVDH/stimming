@@ -1434,12 +1434,14 @@ async function boot() {
     dialWrap.classList.add('is-ring-in');
   }
 
+  /** The gap between cells as the dial deals; the boot deal runs slower. */
+  let dealStep = 52;
   /** @param {HTMLElement[]} cells */
   function flashCells(cells) {
     if (still.matches) return;
     cells.forEach((cell, i) => {
       cell.classList.remove('is-intro');
-      cell.style.setProperty('--stagger', `${i * 52}ms`);
+      cell.style.setProperty('--stagger', `${i * dealStep}ms`);
     });
     void app.offsetWidth;
     cells.forEach(cell => cell.classList.add('is-intro'));
@@ -1973,26 +1975,41 @@ async function boot() {
   const TILT = [-8, 6, -3, 4, -5, 7, -4, 3, -6];
   const LIFT = [0.02, -0.04, 0.03, -0.02, 0.04, -0.05, 0.01, -0.03, 0.02];
   // The wave steps letter to letter, slower than the toy-page hover.
-  const WAVE_STEP = 110, WAVE_MS = 900;
+  const WAVE_STEP = 110, WAVE_MS = 900, WAVES = 2;
+  // The boot deal steps cell to cell at twice the usual gap.
+  const BOOT_DEAL_STEP = 110;
   let bootState = '';
 
-  /** Eases the corner wordmark in, stepped at 30 fps, then waves the tagline in. */
-  function revealCorner(instant = false) {
-    delete app.dataset.boot;
-    if (instant || !liveTitleEl) return;
-    const n = 21;
+  /**
+   * Rolls one element in: it rises and clears from a blur, stepped at 30 fps.
+   * @param {Element | null} el @param {number} delay @param {number} [dur] @param {number} [dy]
+   */
+  function rollIn(el, delay, dur = 900, dy = 10) {
+    if (!el) return;
+    const n = Math.round(dur / (1000 / 30));
     const frames = Array.from({ length: n + 1 }, (_, i) => {
       const e = 1 - Math.pow(1 - i / n, 3);
-      return { offset: i / n, opacity: e, transform: `translateY(${(1 - e) * 14}px)`, filter: `blur(${(1 - e) * 6}px)`, easing: 'steps(1, end)' };
+      return { offset: i / n, opacity: e, translate: `0 ${(1 - e) * dy}px`, filter: `blur(${(1 - e) * 4}px)`, easing: 'steps(1, end)' };
     });
-    liveTitleEl.animate(frames, { duration: 700 });
+    // Backwards fill holds the first frame through the delay.
+    el.animate(frames, { duration: dur, delay, fill: 'backwards' });
+  }
+
+  /** After the CRT clears, the page chrome rolls in, one part after another. */
+  function revealChrome(instant = false) {
+    delete app.dataset.boot;
+    if (instant) return;
+    rollIn(liveTitleEl, 0, 1000, 14);
+    rollIn(app.querySelector('.sm-top-actions'), 700);
+    rollIn(app.querySelector('.sm-foot-meta'), 950);
+    rollIn(document.getElementById('sm-sig'), 1200);
     if (!taglineEl) return;
     taglineEl.style.opacity = '0';
     setTimeout(() => {
       taglineEl.style.opacity = '';
       taglineEl.classList.add('is-wave');
       taglineEl.addEventListener('animationend', () => taglineEl.classList.remove('is-wave'), { once: true });
-    }, 420);
+    }, 500);
   }
 
   /**
@@ -2005,6 +2022,7 @@ async function boot() {
     const mid = document.getElementById('sm-dial-mid');
     if (!mid) return false;
     app.dataset.boot = '';
+    app.dataset.bootHand = '';
     bootState = 'run';
     const box = Object.assign(document.createElement('div'), { className: 'sm-boot' });
     box.setAttribute('aria-hidden', 'true');
@@ -2021,30 +2039,42 @@ async function boot() {
     /** @type {number[]} */ const timers = [];
     const at = (/** @type {number} */ ms, /** @type {() => void} */ fn) => timers.push(window.setTimeout(fn, ms));
     const letters = mark.children.length;
-    const waveEnd = 1200 + (letters - 1) * WAVE_STEP + WAVE_MS;
+    // The wave runs twice: the wordmark bobs two times.
+    const waveEnd = 1200 + (letters - 1) * WAVE_STEP + WAVE_MS * WAVES;
+    const dealMs = (SIZE - 1) * BOOT_DEAL_STEP + 540;
     const done = (instant = false) => {
       if (bootState === 'done') return;
       bootState = 'done';
       timers.forEach(clearTimeout);
       removeEventListener('keydown', skip);
       removeEventListener('pointerdown', skip);
+      dealStep = 52;
       if (instant) box.remove();
-      revealCorner(instant);
+      revealChrome(instant);
     };
     // A key or a press ends the show at once.
-    const skip = () => { if (bootState !== 'run') return; dealNow(); done(true); };
+    const skip = () => {
+      if (bootState === 'done') return;
+      if (bootState === 'run') dealNow();
+      delete app.dataset.bootHand;
+      done(true);
+    };
     addEventListener('keydown', skip);
     addEventListener('pointerdown', skip);
     box.classList.add('is-in');
     at(1200, () => box.classList.add('is-wave'));
     at(waveEnd, () => {
       bootState = 'dealt';
+      dealStep = BOOT_DEAL_STEP;
       dealNow();
+      // The needle wakes once the dial has dealt.
+      // A plain timer: the show's end must not cancel it.
+      setTimeout(() => { if (app.dataset.bootHand === undefined) return; delete app.dataset.bootHand; rollIn(document.getElementById('sm-hand'), 0, 600, 0); }, dealMs);
       box.classList.replace('is-in', 'is-out');
       // Letter waves bubble up too; only the box's own fade removes it.
       box.addEventListener('animationend', e => { if (e.target === box) box.remove(); });
     });
-    at(waveEnd + 500, () => done());
+    at(waveEnd + 700, () => done());
     return true;
   }
 

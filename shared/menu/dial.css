@@ -237,7 +237,9 @@
 }
 .sm-app[data-sheet-open] .sm-tagline { animation-play-state: paused; }
 /* Boot: the corner wordmark, tagline and dial copy wait for the boot show. */
-.sm-app[data-boot] .sm-brand .title, .sm-app[data-boot] .sm-tagline, .sm-app[data-boot] .sm-copy { opacity: 0; }
+.sm-app[data-boot] :is(.sm-brand .title, .sm-tagline, .sm-copy, .sm-top-actions, .sm-foot-meta, .sm-sig) { opacity: 0; pointer-events: none; }
+/* The needle waits until the dial has dealt. */
+.sm-app[data-boot-hand] .sm-hand { opacity: 0; }
 /* The tagline's first entry: one rainbow sweep, stepped at 30 fps. */
 .sm-tagline.is-wave { animation: sm-tag-wave 1.6s steps(48, end) both; }
 /* The boot wordmark: white, lit and lined like the CRT, centred in the dial. */
@@ -274,7 +276,7 @@
 .sm-boot.is-in { animation: sm-boot-in 0.9s steps(27, end) both; }
 .sm-boot.is-out { animation: sm-boot-out 0.6s steps(18, end) both; }
 /* The wave is the toy-page wordmark's hover wave, slower letter to letter. */
-.sm-boot.is-wave .sm-boot-mark span { animation: sm-boot-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 110ms); }
+.sm-boot.is-wave .sm-boot-mark span { animation: sm-boot-wave 0.9s steps(1, end) 2 both; animation-delay: calc(var(--i) * 110ms); }
 @keyframes sm-boot-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
 @keyframes sm-boot-out { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(4px); } }
 /* A copy of stim-wave in shared/stim.css; the menu does not load that file. */
