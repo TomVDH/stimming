@@ -84,6 +84,9 @@ const stage = document.getElementById('stage'), canvas = stage.querySelector('ca
 const D2R = Math.PI / 180;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 let reduce = reduced();
+// Seconds for one full hue turn, and the settled shape's frame timer.
+const HUE_TURN = 60;
+let driftTimer = 0;
 
 /* ---------- colour: OKLCH in, OKLab out ---------- */
 function lin(L, C, h) {
@@ -699,6 +702,12 @@ function step(dt) {
     if (!W[i]) continue;
     for (let c = 0; c < 3; c++) { A[c] += W[i] * PAL[i][0][c]; B[c] += W[i] * PAL[i][1][c]; }
   }
+  // The shape's hues drift round the OKLCH wheel once a minute (Tom, 2026-11-30).
+  // Reduced motion holds each shape's own colour.
+  if (!reduce) {
+    const turn = (performance.now() / 1000 / HUE_TURN) * Math.PI * 2, cos = Math.cos(turn), sin = Math.sin(turn);
+    for (const C of [A, B]) [C[1], C[2]] = [C[1] * cos - C[2] * sin, C[1] * sin + C[2] * cos];
+  }
   U.uSA.value.fromArray(A);
   U.uSB.value.fromArray(B);
   // The twist peaks mid-morph and swings back on the overshoot.
@@ -710,10 +719,15 @@ function step(dt) {
   // Settled: no cycle, no blobs, form home, jelly still.
   // The pip also rests or is gone.
   if (cycling || drops.length || morphing || jel.s || jel.v || ptr.w !== wT || (pulling && !reduce)) return true;
-  if (ptr.w === 0) return false;
+  if (ptr.w === 0) return drift();
   const last = chain[TRAIL - 1];
   return Math.abs(ptr.x - tail.x) + Math.abs(ptr.y - tail.y) > 1e-4 || Math.abs(tail.vx) + Math.abs(tail.vy) > 1e-3 ||
-    Math.abs(ptr.x - last.x) + Math.abs(ptr.y - last.y) > 1e-4;
+    Math.abs(ptr.x - last.x) + Math.abs(ptr.y - last.y) > 1e-4 || drift();
+}
+// A settled shape still drifts in colour: one frame every 100 ms keeps that cheap.
+function drift() {
+  if (!reduce && !driftTimer) driftTimer = setTimeout(() => { driftTimer = 0; wakeToy(); }, 100);
+  return false;
 }
 // Blobs meet when the blend bridges their gap; both boing.
 function meet() {
