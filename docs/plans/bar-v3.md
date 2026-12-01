@@ -32,6 +32,7 @@ Signal Stim replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Cl
 |---|---|
 | Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (How to play, Settings, Dev with `?dev`, Sound; About is hidden for now). The way back is a diamond at the stage's top. Separators, gaps and the main controls: see The refined bar below. |
 | Behind it | The stage is blurred under the bar's own box (`backdrop-filter: blur(14px)`), with no darkening and no tint (Tom, 2026-11-30). The flash box still inverts only the bar's own words. |
+| Trial | `?blur=spot` (Tom, 2026-11-30): the bar's block blur gives way to a 220 px soft circle of blur at the pointer, moved at 30 fps, shown on the bar and 60 px round it, and at the focused control for keyboard use. Touch screens keep the block. Tom judges it live. |
 | Surface | No boxes. Words and icons stand on the stage. The words carry a dark edge; the icons carry none (Tom, 2026-11-30): the blur behind the bar keeps them legible. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. Sheet titles and group headings (Settings, Dev) are in the alternate font, B612 Bold caps (Tom, 2026-11-30); `?fontflip` swaps them with the rest. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |

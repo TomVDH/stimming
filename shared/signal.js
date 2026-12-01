@@ -590,6 +590,39 @@ export function mountSignal(id, spec, ui, core) {
 
     layer.append(notch, glass, bar, ...sheets.map(s => s.el));
 
+    // Trial, ?blur=spot: the bar's blur is a soft circle at the pointer, not the bar's block (Tom, 2026-11-30).
+    // A touch screen keeps the block: it has no resting pointer.
+    const spot = new URLSearchParams(location.search).get('blur') === 'spot' && matchMedia('(hover: hover) and (pointer: fine)').matches ? h('i', 'sg-spot') : null;
+    if (spot) {
+      layer.insertBefore(spot, bar);
+      layer.dataset.spot = '';
+      // The circle moves at 30 fps at most, and only its transform changes.
+      let at = null, timer = 0, last = 0;
+      const place = () => {
+        timer = 0;
+        last = performance.now();
+        spot.toggleAttribute('data-on', !!at && !bar.hasAttribute('data-off'));
+        if (at) spot.style.transform = `translate(${at.x}px, ${at.y}px)`;
+      };
+      const move = (/** @type {number} */ x, /** @type {number} */ y) => {
+        // It shows only on the bar and 60 px round it.
+        const b = bar.getBoundingClientRect(), o = layer.getBoundingClientRect();
+        const near = x > b.left - 60 && x < b.right + 60 && y > b.top - 60 && y < b.bottom + 60;
+        at = near ? { x: Math.round(x - o.left), y: Math.round(y - o.top) } : null;
+        if (!timer) timer = setTimeout(place, Math.max(0, FRAME - (performance.now() - last)));
+      };
+      frame.addEventListener('pointermove', e => move(e.clientX, e.clientY), { capture: true, passive: true });
+      frame.addEventListener('pointerleave', () => { at = null; place(); });
+      // Keyboard focus carries the circle to the focused control.
+      bar.addEventListener('focusin', e => {
+        const el = /** @type {HTMLElement} */ (e.target);
+        if (!el.matches(':focus-visible')) return;
+        const r = el.getBoundingClientRect();
+        move(r.left + r.width / 2, r.top + r.height / 2);
+      });
+      bar.addEventListener('focusout', () => { at = null; place(); });
+    }
+
     /* ---------- the bar's beats ---------- */
     let shown = false, idleTimer = 0;
     // One frame of the bar: its box, its size and whether it shows.

@@ -91,6 +91,16 @@
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
 .sg-bar[data-off] { visibility: hidden; pointer-events: none; }
+/* Trial, ?blur=spot: a circle of blur at the pointer replaces the bar's block. */
+/* The circle is small, so the blurred area stays small. A hidden circle costs nothing. */
+.sg-ui[data-spot] .sg-bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sg-spot {
+  position: absolute; left: -110px; top: -110px; width: 220px; height: 220px; z-index: 1; pointer-events: none; visibility: hidden;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask: radial-gradient(closest-side, #000 40%, transparent); mask: radial-gradient(closest-side, #000 40%, transparent);
+}
+.sg-spot[data-on] { visibility: visible; }
+.sg-ui:has(> .sg-bar[data-off]) > .sg-spot { visibility: hidden; }
 .sg-home[data-off] { visibility: hidden; pointer-events: none; }
 /* A group wider than the stage wraps its own parts, so no part leaves the stage. */
 .sg-grp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; max-width: 100%; }
