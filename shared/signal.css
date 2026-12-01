@@ -87,20 +87,20 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
   /* The bar is one blend group, so its flash box inverts only its own words. */
   isolation: isolate; transform-origin: 50% 50%;
-  /* The stage is blurred behind the bar, and not darkened (Tom, 2026-11-30). A hidden bar costs nothing. */
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
 .sg-bar[data-off] { visibility: hidden; pointer-events: none; }
-/* Trial, ?blur=spot: a circle of blur at the pointer replaces the bar's block. */
-/* The circle is small, so the blurred area stays small. A hidden circle costs nothing. */
-.sg-ui[data-spot] .sg-bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
-.sg-spot {
-  position: absolute; left: -110px; top: -110px; width: 220px; height: 220px; z-index: 1; pointer-events: none; visibility: hidden;
+/* The blur is feathered, and shows only while the bar is in use (Tom, 2026-11-30). */
+/* It reaches past the bar and fades out on three sides; the stage's foot ends it. */
+.sg-bar::before {
+  content: ""; position: absolute; inset: -34px -56px calc(-1 * var(--pad)); z-index: -1; pointer-events: none;
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  -webkit-mask: radial-gradient(closest-side, #000 40%, transparent); mask: radial-gradient(closest-side, #000 40%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, transparent, #000 48px);
+  mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, transparent, #000 48px);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  /* Out of use it is hidden, so it costs nothing. The fade runs at 30 fps. */
+  opacity: 0; visibility: hidden; transition: opacity 0.2s steps(6, end), visibility 0s linear 0.2s;
 }
-.sg-spot[data-on] { visibility: visible; }
-.sg-ui:has(> .sg-bar[data-off]) > .sg-spot { visibility: hidden; }
+.sg-bar:is(:hover, :active, :has(:focus-visible), :has([aria-expanded="true"]))::before { opacity: 1; visibility: visible; transition: opacity 0.2s steps(6, end), visibility 0s; }
 .sg-home[data-off] { visibility: hidden; pointer-events: none; }
 /* A group wider than the stage wraps its own parts, so no part leaves the stage. */
 .sg-grp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; max-width: 100%; }
