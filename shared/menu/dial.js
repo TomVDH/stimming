@@ -1222,15 +1222,19 @@ async function boot() {
   // A and B lead; C and untiered toys come less; S comes least.
   const TIER_ODDS = { S: 0.33, A: 1, B: 1, C: 0.35 };
   const UNTIERED_ODDS = 0.35;
-  // Concept and alpha toys are rare: each hand holds one, sometimes two (Tom, 2026-11-30).
+  // Rares and mini-rares are dealt apart, far less than the rest (Tom, 2026-11-30).
+  // Concept and alpha toys are rare: one in about one hand of ten.
+  // Beta toys are mini-rare: one in about one hand of four.
   const RARE_STAGES = new Set(['concept', 'alpha']);
-  const TWO_RARES = 0.3;
+  const MINI_STAGES = new Set(['beta']);
+  const RARE_HAND = 0.1;
+  const MINI_HAND = 0.25;
   /** @param {any} t */
   const isRare = t => RARE_STAGES.has(t?.stage);
-  // Beta toys are mini-rare: the stage scales the tier odds.
-  const STAGE_ODDS = { beta: 0.5 };
   /** @param {any} t */
-  const oddsOf = t => (TIER_ODDS[t?.tier] ?? UNTIERED_ODDS) * (STAGE_ODDS[t?.stage] ?? 1);
+  const isMini = t => MINI_STAGES.has(t?.stage);
+  /** @param {any} t */
+  const oddsOf = t => TIER_ODDS[t?.tier] ?? UNTIERED_ODDS;
 
   injectSprite(document);
   const liveTitleEl = document.getElementById('title');
@@ -1411,7 +1415,7 @@ async function boot() {
     fl.innerHTML = alignedFlashHTML(toy);
     cell.append(live, fl);
     // A rare or mini-rare toy shows a soft glow in its ink for 3 s (Tom, 2026-11-30).
-    if (isRare(toy) || toy.stage in STAGE_ODDS) {
+    if (isRare(toy) || isMini(toy)) {
       const glow = Object.assign(document.createElement('div'), { className: 'sm-rare' });
       glow.setAttribute('aria-hidden', 'true');
       glow.addEventListener('animationend', () => glow.remove(), { once: true });
@@ -1598,14 +1602,19 @@ async function boot() {
     bumpSleep();
     const next = [];
     if (pinId && byId[pinId]) next.push(byId[pinId]);
-    // Rares are drawn apart, by tier odds, then dropped into random places.
+    // A rare and a mini-rare each win a slot by chance, drawn by tier odds.
     const rares = [];
-    const want = (Math.random() < TWO_RARES ? 2 : 1) - next.filter(isRare).length;
-    const pool = ALL.filter(t => isRare(t) && !next.includes(t));
-    for (let tries = 0; rares.length < want && pool.length && tries < 200; tries++) {
-      const r = pool[Math.floor(Math.random() * pool.length)];
-      if (!rares.includes(r) && Math.random() <= (TIER_ODDS[r.tier] ?? UNTIERED_ODDS)) rares.push(r);
-    }
+    /** @param {(t: any) => boolean} kind @param {number} chance */
+    const drawApart = (kind, chance) => {
+      if (Math.random() >= chance || next.some(kind)) return;
+      const pool = ALL.filter(t => kind(t) && !next.includes(t));
+      for (let tries = 0; pool.length && tries < 200; tries++) {
+        const r = pool[Math.floor(Math.random() * pool.length)];
+        if (Math.random() <= oddsOf(r)) { rares.push(r); return; }
+      }
+    };
+    drawApart(isRare, RARE_HAND);
+    drawApart(isMini, MINI_HAND);
     while (next.length < SIZE - rares.length) {
       if (!queue.length) {
         let seen = [];
@@ -1617,7 +1626,7 @@ async function boot() {
         ];
       }
       const pick = queue.shift();
-      if (!pick || isRare(pick)) continue;
+      if (!pick || isRare(pick) || isMini(pick)) continue;
       // A toy that loses its roll sits out this line.
       if (Math.random() > oddsOf(pick)) continue;
       if (!next.includes(pick)) next.push(pick);

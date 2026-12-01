@@ -34,7 +34,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 ### Deal
 - The Clock deals twelve toys from a shuffled line. No toy comes back before every other toy had a turn.
 - The last three hands are kept in `stimming.seen`, across loads. A new line puts their toys last.
-- The deal follows Tom's tiers (Tom, 2026-11-30). When its turn comes, a toy is dealt by chance: A and B always, C and untiered 0.35, S 0.33. Beta toys are mini-rare: their chance is halved. Else it sits out that line. Concept and alpha toys are rare: each hand holds one rare, two about one time in three, drawn by tier odds and put in random places. There is no separate rare flag.
+- The deal follows Tom's tiers (Tom, 2026-11-30). When its turn comes, a toy is dealt by chance: A and B always, C and untiered 0.35, S 0.33. Else it sits out that line. Rares and mini-rares are dealt apart, far less: a concept or alpha toy (rare) joins about one hand in ten, a beta toy (mini-rare) about one hand in four, each drawn by tier odds and put in a random place. There is no separate rare flag.
 - A rare or mini-rare toy shows a soft glow in its ink behind it for 3 s when it is dealt.
 - The dial centre shows the toy's stage (concept, alpha, beta) over the title, in the intro's boxed stage style (Tom, 2026-11-30).
 - Trial (Tom, 2026-11-23): `?dial=24` shows a 24-hour face. 24 toys stand at 15° steps, even hours on an outer ring (42%), odd hours on an inner ring (30%). The toys are 14% wide and the middle is smaller. The comet runs between the rings. The phone grid keeps twelve. Capture: `docs/qa/clock/01-dial24.jpg`.
