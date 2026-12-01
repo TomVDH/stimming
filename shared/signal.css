@@ -94,16 +94,18 @@
 /* A group wider than the stage wraps its own parts, so no part leaves the stage. */
 .sg-grp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; max-width: 100%; }
 /* The slash of the breadcrumb parts the groups; a bar on two rows drops it. */
-.sg-grp + .sg-grp::before { content: "/"; margin: 0 8px; color: var(--fg); opacity: 0.6; font-weight: 500; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
-.sg-bar.is-wrapped .sg-grp + .sg-grp::before { display: none; }
+/* A group shows only with a part to show; a slash needs a shown group before it. */
+.sg-grp:not(:has(> :not([hidden]))) { display: none; }
+.sg-grp:has(> :not([hidden])) ~ .sg-grp::before { content: "/"; margin: 0 8px; color: var(--fg); opacity: 0.6; font-weight: 500; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+.sg-bar.is-wrapped .sg-grp:has(> :not([hidden])) ~ .sg-grp::before { display: none; }
 /* The bar: one separator set and one gap (Tom, 2026-11-29).
    Every mark has 13 px of air each side, the half gap between two icons.
    A slash parts the groups; a double slash comes before the main controls. */
 .sg-ui .sg-bar .sg-btn:not(.sg-ico) { padding: 0 13px; }
 .sg-ui .sg-bar .sg-seg { gap: 0; }
 .sg-ui .sg-bar .sg-slider { padding: 0 13px; }
-.sg-ui .sg-grp + .sg-grp::before { margin: 0 6px; }
-.sg-ui .sg-grp + .sg-sys::before { content: "//"; letter-spacing: -0.08em; }
+.sg-ui .sg-grp:has(> :not([hidden])) ~ .sg-grp::before { margin: 0 6px; }
+.sg-ui .sg-grp:has(> :not([hidden])) ~ .sg-sys::before { content: "//"; letter-spacing: -0.08em; }
 /* The main controls are hairline keycaps, as in How to play. */
 .sg-ui .sg-sys .sg-btn svg, .sg-ui .sg-cap { box-sizing: border-box; width: 26px; height: 26px; border: 1.5px solid currentColor; border-radius: 4px; }
 .sg-ui .sg-sys .sg-btn svg { padding: 4px; }
@@ -143,7 +145,7 @@
   .sg-wide, .sg-grp.sg-main { display: none; }
   .sg-narrow { display: inline-flex; }
   .sg-row.sg-row--main { display: flex; }
-  .sg-grp + .sg-grp::before { margin: 0 2px; }
+  .sg-grp:has(> :not([hidden])) ~ .sg-grp::before { margin: 0 2px; }
   .sg-bar .sg-btn { padding: 0 9px; }
   .sg-bar .sg-ico { padding: 0; width: 42px; min-width: 42px; }
 }
