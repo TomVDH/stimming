@@ -684,13 +684,14 @@ export function mountAnnex(id, toy, home) {
     };
     if (!play || !wave || !img) { show(); return; }
     clearTimeout(waveTimer);
-    // The picture sharpens in three steps of three frames, then the real emblem takes over.
+    // The picture sharpens through four levels, eight frames each, then the real emblem takes over (Tom, 2026-11-30).
+    const HOLD = 8;
     sharpen(1);
     seq = [
-      setTimeout(() => sharpen(2), 3 * FRAME),
-      setTimeout(() => sharpen(4), 6 * FRAME),
-      setTimeout(() => sharpen(8), 9 * FRAME),
-      setTimeout(show, 12 * FRAME),
+      setTimeout(() => sharpen(2), HOLD * FRAME),
+      setTimeout(() => sharpen(4), 2 * HOLD * FRAME),
+      setTimeout(() => sharpen(8), 3 * HOLD * FRAME),
+      setTimeout(show, 4 * HOLD * FRAME),
     ];
   };
 
