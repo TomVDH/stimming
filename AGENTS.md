@@ -34,6 +34,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | `shared/`, `icons/`, a workbench | The `AGENTS.md` in that folder |
 | Look and visual system | `DESIGN.md` |
 | Users, purpose, taste | `PRODUCT.md` |
+| Toy tiers (S, A) | `docs/tiers.md` |
 | Renderer choice and costs | `docs/stack.md` |
 | Code-health decisions and ports | `docs/code-health.md` |
 | Plans (each has a status line) | `docs/plans/` |
