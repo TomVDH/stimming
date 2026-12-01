@@ -33,3 +33,6 @@ Merged to main by PR #58: ascent/ plays at ?lab with its own tile. Work goes on 
 
 ## Plan (2026-11-14)
 docs/plans/ascent.md: clean-up, ten hero shots, the After dark link, one shared rocket (shared/rocket.js), Blue Marble for far shots, about 7 minutes.
+
+## On hold (Tom, 2026-11-14)
+Tom: "we'll make this a cinematic instead vs interactive maybe idk -- we may abandon this ultimately". Shot 1 is signed off on feature/stimming-ng4g (not merged). Shot 2 (stimming-x8bj) waits.
