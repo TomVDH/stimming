@@ -1,6 +1,6 @@
 # icons/
 
-Workbench for menu icons. The live icons are inline SVG in `index.html` (`docs/menu.md`).
+Workbench for menu icons. The live icons are modules in `shared/menu/icons/`, one per toy (`docs/menu.md`, Menu icons).
 
 ## Before any icon work
 

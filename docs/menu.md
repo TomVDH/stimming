@@ -112,7 +112,7 @@ Numbers: `docs/plans/loading.md`. The menu opens in stages and never holds for a
 - The view script and `clock.css` load in the head, so no paint shows the plain shelf before the Clock.
 - All menu motion runs at 30 fps: GSAP through `gsap.ticker.fps(30)`, the tube and the glow through a 30 fps step in their frame loops.
 - `clock.js`, `tube.js` and `gl.js` preload from the head. The credit line waits for `data-clock`.
-- The Clock waits for the whole page, because the icon script draws some icons.
+- The Clock waits for the whole page, because the icon modules draw the icons.
 
 ## Stills and loops
 
@@ -127,8 +127,14 @@ Numbers: `docs/plans/loading.md`. The menu opens in stages and never holds for a
 
 Rules for drawing icons: `icons/AGENTS.md`.
 
-- Each icon is inline SVG of the toy's own object, live under the pointer.
-- It reacts to the pointer (enter, move, leave). A GSAP 3.13 timeline gives its idle motion: `toys.<id> = { play, rest }`.
+- Each icon is SVG of the toy's own object, live under the pointer.
+- It reacts to the pointer (enter, move, leave). A GSAP 3.13 timeline gives its idle motion: `{ play, rest }`.
+- One module per icon: `shared/menu/icons/<id>.js`. It exports `attrs`, `markup` and `draw(svg)`. `draw` returns `{ play, rest }` or `{ enter, move, leave }`.
+- `kit.js` holds the helpers; `context(svg, id)` scopes `$` to the icon's own svg. `defs.js` copies the shared defs in `index.html`; keep both the same.
+- A new icon: add its module, then add it to `all.js` in menu order. The tile in `index.html` keeps an empty `<svg class="art">` with its `viewBox`.
+- `shared/menu/icons-menu.js` draws every icon into its tile, then wires the shelf. It loads before `dial.js`. One icon that throws stops only itself.
+- Another page draws a live icon with `mountIcon(svg, id)` from `shared/menu/icons/mount.js`. The call loads GSAP and the defs when the page has none. The page wires its own pointer events.
+- Wafer hunt, Beiaard, Albedo and Koterij have no icon code; their markup stays in `index.html`.
 
 ## Series
 

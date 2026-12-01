@@ -159,6 +159,9 @@ main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 120px; }
 // The lab borrows real tiles and defs from the menu, then lays them out per direction.
 const html = await fetch('../index.html').then(r => r.text());
 const doc = new DOMParser().parseFromString(html, 'text/html');
+// Icon markup lives in shared/menu/icons/; the lab fills the tiles at rest.
+const { icons } = await import('../shared/menu/icons/all.js');
+for (const [id, m] of Object.entries(icons)) { const s = doc.getElementById(id)?.querySelector('.obj svg'); if (s && m.markup) s.innerHTML = m.markup; }
 const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json())));
 const defs = doc.querySelector('svg.defs');
 if (defs) document.body.prepend(document.importNode(defs, true));
