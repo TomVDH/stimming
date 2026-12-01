@@ -572,6 +572,18 @@
 .sm-app[data-standby] .sm-copy .sm-gate { pointer-events: none; }
 .sm-app[data-standby] .sm-dial-frost { opacity: 0; visibility: hidden; transition: opacity 0.65s ease, visibility 0s linear 0.65s; }
 .sm-app[data-standby] .sm-hand { opacity: 0; }
+.sm-stage-tag {
+  margin: 0 0 clamp(6px, 1.2cqw, 10px);
+  padding: 0.35em 0.9em;
+  border: 1px solid oklch(0.95 0.008 275 / 0.5);
+  border-radius: 3px;
+  font: 800 clamp(9.5px, 1.4cqw, 11.5px)/1 var(--slab);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: oklch(0.95 0.008 275);
+  opacity: 0.78;
+}
+.sm-stage-tag[hidden] { display: none; }
 .sm-title-box { height: auto; width: 100%; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: visible; }
 .sm-title {
   margin: 0;

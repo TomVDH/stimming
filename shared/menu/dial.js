@@ -1263,6 +1263,7 @@ async function boot() {
         <div class="sm-dial-mid" id="sm-dial-mid">
           <div class="sm-dial-frost" aria-hidden="true"></div>
           <div class="sm-copy" id="sm-copy">
+            <p class="sm-stage-tag" id="sm-stage-tag" hidden></p>
             <div class="sm-title-box"><h1 class="sm-title" id="sm-title"></h1></div>
             <p class="sm-motto" id="sm-motto"></p>
             <div class="bar sm-gate"><a class="w" data-open>Play</a></div>
@@ -1564,6 +1565,10 @@ async function boot() {
           tile.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
         }
       }
+      // The stage stands over the title, as on the intro (Tom, 2026-11-30).
+      const stageTag = /** @type {HTMLElement} */ (document.getElementById('sm-stage-tag'));
+      stageTag.textContent = toy.stage || '';
+      stageTag.hidden = !toy.stage;
       titleEl.textContent = toy.name;
       fitTitle(toy.id);
       if (!immediate && !still.matches) {
