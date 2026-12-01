@@ -834,7 +834,8 @@
   right: 0;
   top: 0;
   z-index: 4;
-  padding: clamp(20px, 3.2vh, 34px) var(--pad) clamp(26px, 4.2vh, 44px);
+  /* The dial's gutter holds here too: --pad at the top and the sides (Tom, 2026-11-30). */
+  padding: var(--pad) var(--pad) clamp(26px, 4.2vh, 44px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -858,7 +859,8 @@
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  max-width: 1460px;
+  /* The tabs' capitals' top sits on the gutter line, as the dial's actions do. */
+  margin-top: calc(0.4 * clamp(11.5px, 1vw, 13.5px) - 18px);
   pointer-events: auto;
 }
 .sm-sheet-hd { margin-left: -14px; font-size: clamp(11.5px, 1vw, 13.5px); gap: 0 2px; }
@@ -939,9 +941,8 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+  /* The cards span gutter to gutter at any width, as the dial's shell does. */
   width: 100%;
-  max-width: calc(1460px + 2 * var(--pad));
-  margin-inline: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
   gap: clamp(28px, 3.8vh, 46px) clamp(20px, 2.4vw, 38px);
