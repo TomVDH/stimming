@@ -62,7 +62,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 
 ## The way back: the diamond
 
-A small line glyph floats at the stage's top, centred, cased in ink (Tom, 2026-11-30: "no more notch"). It is one of forty in `shared/glyphs.js`, picked at random on each load. Pointing or focus runs Bar v3's own beats at 30 fps (Tom, 2026-11-30): the white box lands as the bar first arrives (oversize, snap, hold) over the wordmark (21 px, no chevron), whose wave plays out in full, in negative. At 36 frames the box lands again, and the copy turns to MAIN MENU, one letter a frame, with a kick and a settle. Leaving plays the bar's exit: the box drops to a line, and the line closes. With reduced motion, pointing shows MAIN MENU at once. The link keeps the wordmark's width, so nothing moves. A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
+A small line glyph floats at the stage's top, centred, cased in ink (Tom, 2026-11-30: "no more notch"). It is one of forty in `shared/glyphs.js`, picked at random on each load. Pointing or focus runs Bar v3's own beats at 30 fps (Tom, 2026-11-30): the wordmark (21 px, no chevron, a dark edge) shows in the open and its wave plays out in full. At 36 frames the white box lands as the bar first arrives (oversize, snap, hold), and the copy turns to MAIN MENU, one letter a frame, with a kick and a settle. Leaving plays the bar's exit: the box drops to a line, and the line closes. With reduced motion, pointing shows MAIN MENU at once. The link keeps the wordmark's width, so nothing moves. A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
 
 ## Floors
 

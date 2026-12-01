@@ -301,7 +301,8 @@
 /* shared/signal.js plays the box's beats; the phase sets what shows. */
 .sg-home[data-phase="mark"] .sg-dia, .sg-home[data-phase="menu"] .sg-dia { visibility: hidden; }
 .sg-home[data-phase="mark"] .sg-word, .sg-home[data-phase="menu"] .sg-word { visibility: visible; }
-/* Phase mark: the shell's wave plays out in full, in negative under the box. */
+/* Phase mark: the shell's wave plays out in full, in the open, with a dark edge. */
+.sg-home .mark span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
 .sg-home[data-phase="mark"] .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
 /* Phase menu: MAIN MENU lands one letter a frame, with a kick and a settle. */
 .sg-home[data-phase="menu"] .mark { visibility: hidden; }

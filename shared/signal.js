@@ -576,8 +576,9 @@ export function mountSignal(id, spec, ui, core) {
     const LAND = [[0, 1.3, 1.3, 2], [0, 0.95, 0.95], [0, 1.03, 1.03], [0, 1, 1]];
     const homeIn = async () => {
       if (RM.matches) { homeSeq([[0, 1, 1]], 'menu'); return; }
-      // The wave runs 0.9 s plus its stagger, so the flash comes at 36 frames.
-      if (!await homeSeq([...LAND, [0, 1, 1, 31]], 'mark')) return;
+      // First the wordmark waves in the open, with no box.
+      // The wave runs 0.9 s plus its stagger, so the box lands at 36 frames.
+      if (!await homeSeq([[50, 1, 1, 36]], 'mark')) return;
       homeSeq(LAND, 'menu');
     };
     // The bar's exit: the box drops to a line, then the line closes.
