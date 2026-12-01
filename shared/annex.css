@@ -230,7 +230,8 @@
 .ax-play .about .ax-series { --d: 1.067s; }
 .ax-play .about .ax-tag span:first-child { --d: 1.2s; }
 .ax-play .about .ax-tag span:last-child { --d: 1.333s; }
-.ax-play .about :is(.ax-empty, .ax-attr, .ax-foot, .ax-top, .ax-rule, .ax-pair, .ax-tech, .ax-fleuron) { animation: ax-hide 1.467s steps(1, end); }
+/* Every part outside the title waits for the title to land, an article too. */
+.ax-play .about :is(.ax-col > :not(.ax-title), .ax-tech) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {
   0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
   25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
