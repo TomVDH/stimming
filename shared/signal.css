@@ -327,15 +327,16 @@
 /* Phase mark: the shell's wave plays out in full, in the open, with a dark edge. */
 .sg-home .mark span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
 .sg-home[data-phase="mark"] .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
-/* Phase menu: the links land one letter a frame, with a kick and a settle. */
-.sg-home[data-phase="menu"] .sg-mm span { animation: sg-home-kin 0.3s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
-@keyframes sg-home-kin {
-  0% { opacity: 0; transform: translateY(0.7em) skewX(-14deg) scale(1.4); }
-  11% { opacity: 1; transform: translateY(-0.25em) skewX(8deg) scale(1.15); }
-  22% { opacity: 1; transform: translateY(0.08em) skewX(-3deg) scale(0.96); }
-  33%, 100% { opacity: var(--o, 1); transform: none; }
+/* Phase menu: the links show whole, under the box's landing, as the bar's words do. */
+.sg-home[data-phase="menu"] .sg-mm span { opacity: var(--o, 1); }
+.sg-mm :is(.sg-go, .sg-pipe) span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+/* Once landed, each link takes the bar's hover: the white box closes in from the sides. */
+.sg-go { position: relative; --sg-split: 50%; transition: --sg-split 0.1s steps(3, end); }
+.sg-go::after {
+  content: ""; position: absolute; inset: 6px 2px; pointer-events: none; mix-blend-mode: difference;
+  background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.06), transparent 0 calc(50% + var(--sg-split) * 1.06), #fff 0);
 }
-@media (prefers-reduced-motion: reduce) { .sg-home[data-phase="menu"] .sg-mm span { opacity: var(--o, 1); } }
+.sg-home[data-landed] .sg-go:is(:hover, :focus-visible) { --sg-split: 0%; }
 /* Keyboard focus: an ink bar at the foot. Never a ring. */
 .sg-go:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--acc-ink); }
 

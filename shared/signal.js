@@ -593,14 +593,16 @@ export function mountSignal(id, spec, ui, core) {
     // The bar's first arrival: the box lands oversize, snaps to size and holds.
     const LAND = [[0, 1.3, 1.3, 2], [0, 0.95, 0.95], [0, 1.03, 1.03], [0, 1, 1]];
     const homeIn = async () => {
-      if (RM.matches) { homeSeq([[0, 1, 1]], 'menu'); return; }
+      if (RM.matches) { homeSeq([[50, 1, 1]], 'menu'); notch.toggleAttribute('data-landed', true); return; }
       // First the wordmark waves in the open, with no box.
       // The wave runs 0.9 s plus its stagger, so the box lands at 36 frames.
       if (!await homeSeq([[50, 1, 1, 36]], 'mark')) return;
-      homeSeq(LAND, 'menu');
+      // Then the links arrive as the bar does: the box lands, holds three frames, and parts over them.
+      if (await homeSeq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1]], 'menu')) notch.toggleAttribute('data-landed', true);
     };
     // The bar's exit: the box drops to a line, then the line closes.
     const homeOut = async () => {
+      notch.toggleAttribute('data-landed', false);
       if (RM.matches || await homeSeq([[0, 1, 0.3], [0, 1, 0.08], [0, 0.4, 0.08]], notch.dataset.phase)) homeSeq([[50, 1, 1]], '');
     };
     notch.addEventListener('pointerenter', homeIn);
