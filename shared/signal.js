@@ -5,8 +5,8 @@
 // It draws from the bar spec and acts through the core's handles (signal-core.js).
 // So the spec, the keys, the stored values and the toy's code stay as they are.
 // Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings).
-import { sound, quality, setQuality, keyWord, onTouch, SOUND_SVG, SLIDERS, markLetters } from './stim.js';
-import { glyphSvg } from './glyphs.js';
+import { sound, quality, setQuality, keyWord, onTouch, SOUND_SVG, SLIDERS } from './stim.js';
+import { wayBack } from './wayback.js';
 import { makeTray } from './signal-tray.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -548,68 +548,13 @@ export function mountSignal(id, spec, ui, core) {
       return b;
     };
 
-    // The way back: a small glyph at the stage's top (Tom, 2026-11-30).
-    // Pointing waves the shell's wordmark, then the box lands with two links.
-    const notch = h('div', 'sg-home');
-    // The links' letters count on across both, so they land one a frame.
-    let at = 0;
-    const letters = str => [...str].map(ch => `<span style="--i: ${at++}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
-    const homeBox = h('i', 'sg-box');
-    const menuLink = h('a', 'sg-go', letters('< MAIN MENU'));
-    menuLink.setAttribute('href', core.home);
-    menuLink.setAttribute('aria-label', `${toy.name}. Back to the main menu`);
-    const mm = h('span', 'sg-mm');
-    mm.append(menuLink);
+    // The way back at the stage's top (shared/wayback.js; Tom, 2026-11-30).
     // Musings is the annex under the stage; a toy with no annex shows only the menu link.
-    if (hasAnnex) {
-      const pipe = h('i', 'sg-pipe', letters('|'));
-      // It takes the About key's hook, so the annex walks down at the same pace.
-      const musings = h('a', 'sg-go sg-about', letters('MUSINGS >'));
-      musings.setAttribute('href', '#');
-      musings.setAttribute('aria-label', 'Musings');
-      musings.addEventListener('click', e => { e.preventDefault(); toAnnex(); });
-      mm.append(pipe, musings);
-    }
-    mm.append(homeBox);
-    const mark = h('span', 'mark', markLetters());
-    mark.setAttribute('aria-hidden', 'true');
-    const word = h('span', 'sg-word');
-    word.append(mark, mm);
-    notch.append(h('i', 'sg-dia', glyphSvg()), word);
-    // The way back plays the bar's own beats, frame by frame at 30 fps.
-    // The phase sets what shows: the glyph, the wordmark, or MAIN MENU.
-    let homeRun = 0;
-    const homeSeq = async (list, phase) => {
-      const me = ++homeRun;
-      notch.dataset.phase = phase;
-      for (const [split, sx, sy, hold = 1] of list) {
-        if (me !== homeRun) return false;
-        homeBox.style.setProperty('--sg-split', `${split}%`);
-        homeBox.style.transform = sx === 1 && sy === 1 ? '' : `scale(${sx}, ${sy})`;
-        await fr(hold);
-      }
-      return me === homeRun;
-    };
-    // The bar's first arrival: the box lands oversize, snaps to size and holds.
-    const LAND = [[0, 1.3, 1.3, 2], [0, 0.95, 0.95], [0, 1.03, 1.03], [0, 1, 1]];
-    const homeIn = async () => {
-      if (RM.matches) { homeSeq([[50, 1, 1]], 'menu'); notch.toggleAttribute('data-landed', true); return; }
-      // First the wordmark waves in the open, with no box.
-      // The wave runs 0.9 s plus its stagger, so the box lands at 36 frames.
-      if (!await homeSeq([[50, 1, 1, 36]], 'mark')) return;
-      // Then the links arrive as the bar does: the box lands, holds three frames, and parts over them.
-      if (await homeSeq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1]], 'menu')) notch.toggleAttribute('data-landed', true);
-    };
-    // The bar's exit: the box drops to a line, then the line closes.
-    const homeOut = async () => {
-      notch.toggleAttribute('data-landed', false);
-      if (RM.matches || await homeSeq([[0, 1, 0.3], [0, 1, 0.08], [0, 0.4, 0.08]], notch.dataset.phase)) homeSeq([[50, 1, 1]], '');
-    };
-    notch.addEventListener('pointerenter', homeIn);
-    notch.addEventListener('pointerleave', () => { if (!notch.querySelector(':focus-visible')) homeOut(); });
-    // Keyboard focus on either link plays the sequence; Tab between them keeps it.
-    notch.addEventListener('focusin', () => { if (notch.dataset.phase !== 'menu' && notch.querySelector(':focus-visible')) homeIn(); });
-    notch.addEventListener('focusout', e => { if (!notch.contains(/** @type {Node} */ (e.relatedTarget)) && !notch.matches(':hover')) homeOut(); });
+    // Musings takes the About key's hook, so the annex walks down at the same pace.
+    const notch = wayBack({ parts: [
+      { text: '< MAIN MENU', href: core.home, label: `${toy.name}. Back to the main menu` },
+      ...(hasAnnex ? [{ text: 'MUSINGS >', label: 'Musings', cls: 'sg-about', onClick: toAnnex }] : []),
+    ] });
     // About is a book in a filled keycap, in its own group at the bar's end (Tom, 2026-11-30).
     const about = hasAnnex ? aboutPart('sg-ico', BOOK_SVG, 'About') : null;
     // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, How to play.

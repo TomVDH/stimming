@@ -303,6 +303,7 @@ Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its
 - Signal Stim lays one bar at the stage's foot and a diamond at its top (`docs/plans/bar-v3.md`). Bar v2's corners are gone (2026-11-30).
 - Under the stage: `section.about`, 1160 px at most. The vignette is two equal columns that become one at 760 px (`shared/stim.css:132-144`).
 - The page never scrolls sideways.
+- A page that is not a toy (Attributions now, About later) takes the shared header and footer (`shared/pagechrome.js`, `shared/pagechrome.css`; Tom, 2026-11-30). The header: the Stimmings wordmark on the left gutter, a link home, and the page's name held in the white box at the right. The footer is the menu dial's own footer, its markup and `shared/menu/dial.css`, with a straight glow in place of its cloud. Header, content and footer share the dial's gutter, `clamp(18px, 3vw, 44px)`. The page names itself with `<html data-page="...">`.
 - The wheel scrolls slow and heavy across the whole project (Tom, 2026-11-30): `shared/heavyscroll.js` eases the page, or the panel under the pointer, to its target with GSAP over 1.2 s (`power3.out`). Keys, the scrollbar and touch keep the browser's own scroll; reduced motion turns it off. Credits runs no script and keeps the browser's scroll.
 
 **Responsive behaviour**

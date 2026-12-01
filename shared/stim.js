@@ -60,16 +60,9 @@ export const sound = {
 };
 
 /* ---------- wordmark ---------- */
-// Each letter: glyph, hue, weight, tilt in degrees, lift in em.
-// The hues run as the menu footer's light does: magenta to red (Tom, 2026-11-16).
-const MARK = [
-  ['S', '0.72 0.22 328', 800, -8, 0.02], ['t', '0.68 0.2 300', 500, 6, -0.04], ['i', '0.74 0.16 250', 900, -3, 0.03],
-  ['m', '0.82 0.13 205', 600, 4, -0.02], ['m', '0.84 0.16 150', 700, -5, 0.04], ['i', '0.88 0.16 110', 400, 7, -0.05],
-  ['n', '0.86 0.16 84', 800, -4, 0.01], ['g', '0.74 0.2 28', 600, 3, -0.03], ['s', '0.7 0.21 358', 500, -6, 0.02],
-];
+// The wordmark's letters live in shared/mark.js, so a page without the shell can use them.
+export { markLetters } from './mark.js';
 export const SOUND_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h2.6l3.9-3.2v10.4L5.6 12H3z"/><path class="on" d="M12.8 8.1a3 3 0 0 1 0 3.8M15.1 6.1a6 6 0 0 1 0 7.8"/><path class="off" d="M13.2 8l4 4M17.2 8l-4 4"/></svg>';
-// The wordmark's letters as spans; Signal Stim's notch uses them.
-export const markLetters = () => MARK.map(([ch, c, w, r, y], i) => `<span style="--i: ${i}; --c: oklch(${c}); --w: ${w}; --r: ${r}deg; --y: ${y}em">${ch}</span>`).join('');
 
 /* ---------- fit: the stage fills the first screen ---------- */
 // --chrome is everything above the stage, plus a margin under it.

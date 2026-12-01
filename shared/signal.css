@@ -314,7 +314,7 @@
 /* They take the pointer only once they show. */
 .sg-mm { position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0; display: flex; align-items: stretch; white-space: nowrap; pointer-events: none; }
 .sg-home[data-phase="menu"] .sg-mm { pointer-events: auto; }
-.sg-go { display: inline-flex; align-items: center; padding: 0 12px; color: var(--fg); text-decoration: none; }
+.sg-mm .sg-go { display: inline-flex; align-items: center; padding: 0 12px; color: var(--fg); text-decoration: none; }
 .sg-pipe { display: inline-flex; align-items: center; font-style: normal; font-weight: 500; }
 .sg-mm span { display: inline-block; opacity: 0; }
 .sg-pipe span { --o: 0.6; }
@@ -337,6 +337,8 @@
   background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.06), transparent 0 calc(50% + var(--sg-split) * 1.06), #fff 0);
 }
 .sg-home[data-landed] .sg-go:is(:hover, :focus-visible) { --sg-split: 0%; }
+/* The current page is a part with no link: once landed it holds the white box, as a held pick does. */
+.sg-home[data-landed] .sg-go.is-here { --sg-split: 0%; }
 /* Keyboard focus: an ink bar at the foot. Never a ring. */
 .sg-go:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--acc-ink); }
 
