@@ -37,7 +37,7 @@ export function wayBack({ parts }) {
     else if (p.onClick) a.setAttribute('href', '#');
     if (p.label) a.setAttribute('aria-label', p.label);
     if (!live) a.setAttribute('aria-current', 'page');
-    if (p.onClick) a.addEventListener('click', e => { e.preventDefault(); p.onClick?.(e); });
+    if (p.onClick) a.addEventListener('click', e => { e.preventDefault(); p.onClick?.(/** @type {MouseEvent} */ (e)); });
     mm.append(a);
   });
   mm.append(box);

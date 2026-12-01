@@ -1,6 +1,6 @@
 # Shell TypeScript inventory
 
-Status: active · bean `stimming-wwte`. Port implemented; automated checks pass, rendered verification remains open.
+Status: done · bean `stimming-wwte`. Automated checks pass; Tom approved the shell on 2026-12-01.
 
 | Source | Lines (approx.) | Complexity and boundary |
 |---|---:|---|
@@ -16,6 +16,6 @@ Suggested order: public/control types and signal-core, tray, signal, intro, stim
 
 ## Implementation
 
-Five runtime modules and one type-only boundary. No toy source, CSS, library version or public import URL changes. Build and 13 focused tests pass. Shell API fixtures check numeric sliders, boolean toggles, literal choice values and buildSteps overloads. Strict shell/menu and all 16 TypeScript toy projects pass. The site check retains the existing `shared/wayback.js:40` Event/MouseEvent error.
+Five runtime modules and one type-only boundary. No toy source, CSS, library version or public import URL changes. Build and 13 focused tests pass. Shell API fixtures check numeric sliders, boolean toggles, literal choice values and buildSteps overloads. Strict shell/menu and all 16 TypeScript toy projects pass. The follow-up shell polish fixes the `shared/wayback.js:40` Event/MouseEvent boundary; the site check passes.
 
 DOM assertions identify markup created by the shell or intro. The wayBack beat method and dynamic Tone import retain explicit JavaScript/library boundaries. Rendered verification: Pop field and Beer pour, including controls, intro, mute, reduced motion and responsive layouts. No browser was launched.

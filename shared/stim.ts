@@ -1,3 +1,4 @@
+import { phoneBlock } from './mobile.js';
 import type { TrayItem } from './signal-tray.js';
 import type { ToyInfo } from './shell-types.js';
 export interface InitOptions {
@@ -232,7 +233,7 @@ export type TypedBarUI<S extends BarSpec> = Omit<BarUI, 'setting' | 'action'> & 
 export function initPage<const S extends BarSpec>(options: Omit<InitOptions, 'bar'> & { bar: S }): { sound: typeof sound } & TypedBarUI<S>;
 export function initPage(options: InitOptions & { bar?: null }): { sound: typeof sound } & Partial<BarUI>;
 export function initPage({ id, silent = false, home = '../index.html', bar = null }: InitOptions) {
-    phoneBlock(home);
+    phoneBlock();
     const stage = bar && /** @type {HTMLElement | null} */ document.querySelector('.stage') as HTMLElement | null;
     const built = stage ? barCore(stage, bar, { id, silent, home }) : null;
     const ui = built?.ui ?? null;
@@ -288,34 +289,6 @@ const TOUCH_WORD: Record<string, string> = { 'right-drag': 'two-finger drag', 'r
 export function keyWord(word: string, touch: boolean) {
     const w = touch ? word.replace(/right-drag|right-click|double-click|click|scroll/gi, m => TOUCH_WORD[m.toLowerCase()]) : word;
     return w.toUpperCase();
-}
-const COARSE = matchMedia('(pointer: coarse)');
-/* ---------- phones: a block until the mobile pass (Tom, 2026-11-29) ---------- */
-// A phone is a touch screen whose short side is under 600 px. Tablets play.
-// ?phone shows the block on any screen, for a check.
-// The block is off for now (Tom, 2026-11-30). True brings it back.
-const PHONE_BLOCK = false;
-const isPhone = () => new URLSearchParams(location.search).has('phone')
-    || (PHONE_BLOCK && COARSE.matches && Math.min(screen.width, screen.height) < 600);
-/** @param {string} home */
-function phoneBlock(home: string) {
-    if (!isPhone())
-        return;
-    const el = document.createElement('div');
-    el.className = 'stim-phone';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-labelledby', 'stim-phone-h');
-    el.innerHTML = '<div class="stim-phone-card">'
-        + '<h2 id="stim-phone-h">Not on phones yet</h2>'
-        + '<p>Mobile optimizations are under way. They are expected for Stimmings 1.3.</p>'
-        + `<a href="${home}">‹ Back to Stimmings</a></div>`;
-    document.body.append(el);
-    // The toy stays behind the block and takes no input.
-    for (const kid of document.body.children)
-        if (kid !== el) /** @type {HTMLElement} */
-            (kid as HTMLElement).inert = true;
-    document.documentElement.classList.add('stim-phone-on');
 }
 // A word that starts with a pointer verb stays on touch.
 // Every other word is a keyboard key.

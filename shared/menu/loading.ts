@@ -1,5 +1,7 @@
 // Start the logo before fetching the icon and renderer modules.
 import '../motion.js';
+import { phoneBlock } from '../mobile.js';
+phoneBlock();
 import './wordmark.js';
 import './navigation.js';
 import { createStartup } from './startup.js';

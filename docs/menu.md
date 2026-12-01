@@ -164,3 +164,7 @@ Rules for drawing icons: `icons/AGENTS.md`.
 - The menu shows an S in a black circle; it moves one hue of twelve on each load (`shared/favicon.js`).
 - A toy page shows its full-colour menu icon, from `shared/favicons/<id>.png`.
 - After a menu icon changes, run `npx -y -p playwright@1.63.0 node tools/favicons.mjs <base-url> <id>` against a local server, and commit the PNG. It launches a browser, so Tom runs it.
+
+## Mobile entry notice
+
+The menu and toys share `shared/mobile.ts`. Touch viewports with a short side below 600 px show a full-screen construction notice. Continue on mobile or Escape dismisses it for the tab session. `?phone` forces the preview, including after dismissal. The notice has no animation or frame loop.

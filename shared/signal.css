@@ -123,10 +123,10 @@
 /* About stands apart: its own group at the bar's end, a book in a keycap filled with the toy's ink (Tom, 2026-11-30). */
 .sg-ui .sg-read .sg-btn svg { box-sizing: border-box; width: 26px; height: 26px; padding: 4px; border: 1.5px solid var(--acc-ink); border-radius: 4px; background: var(--acc-ink); color: var(--acc-on, var(--bg)); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .sg-ui .sg-cap { display: inline-grid; place-items: center; font: 800 14px/1 var(--slab); color: var(--acc-ink); }
-/* A text keycap wears the icons' soft shadow, not the words' stroke, so all caps match. */
-/* The bar's icons carry no drop shadow (Tom, 2026-11-30): the blur behind the bar keeps them legible. */
-.sg-ui .sg-bar .sg-cap { -webkit-text-stroke: 0; }
-/* The main controls are bare glyphs in the toy's ink, with no outline (Tom, 2026-11-30). */
+/* Thin ink edges keep the bar glyphs readable on bright toys. */
+.sg-ui .sg-bar:not(.is-boxed) .sg-btn svg { filter: drop-shadow(0.5px 0 0 #000) drop-shadow(-0.5px 0 0 #000) drop-shadow(0 0.5px 0 #000) drop-shadow(0 -0.5px 0 #000); }
+.sg-ui .sg-bar .sg-cap { -webkit-text-stroke: 1px #000; paint-order: stroke fill; }
+/* The main controls are bare glyphs; their hit areas have no border. */
 .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn svg, .sg-ui .sg-bar .sg-cap { position: relative; z-index: 1; width: 26px; height: 26px; padding: 4px; border: 0; border-radius: 0; background: none; }
 .sg-ui .sg-bar .sg-cap { padding: 0; }
 /* About is a filled diamond in the toy's ink; the glyph stays upright on it. */
@@ -349,7 +349,7 @@
 .sg-dia svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .sg-dia .case { stroke: var(--ink); stroke-width: 4.5; }
 .sg-word { position: relative; display: inline-flex; align-items: center; justify-content: center; }
-.sg-home .mark { display: inline-flex; align-items: baseline; font: 700 21px/1 var(--slab); letter-spacing: -0.02em; visibility: hidden; }
+.sg-home .mark { position: relative; z-index: 3; display: inline-flex; align-items: baseline; font: 700 21px/1 var(--slab); letter-spacing: -0.02em; visibility: hidden; }
 .sg-home .mark span { display: inline-block; color: var(--fg); font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
 /* The two links sit over the wordmark, in the bar's type, wider than it. */
 /* They take the pointer only once they show. */
@@ -367,7 +367,7 @@
 .sg-home[data-phase="mark"] .mark { visibility: visible; }
 /* Phase mark: the shell's wave plays out in full, in the open, with a dark edge. */
 .sg-home .mark span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
-/* The wave starts at once, under the landing box, and runs on as the box parts (Tom, 2026-11-30). */
+/* The logo stays above the flash to preserve its colours. */
 .sg-home[data-phase="mark"] .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
 .sg-home .sg-box--mark { inset: 3px -13px; }
 /* The glyph's box: a 32 px square, flashed as the bar arrives and leaves. */
