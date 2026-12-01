@@ -141,6 +141,13 @@
 /* How to play, first tap: the toy's help quip alone; second tap: the controls (Tom, 2026-11-30). */
 .sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; font: 400 15px/1.45 "B612", var(--sans, system-ui); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
 .sg-ui .sg-sheet--how[data-step="1"] .sg-how, .sg-ui .sg-sheet--how:not([data-step="1"]) .sg-quip { display: none; }
+/* One highlight height for everything that lights: 32 px, with equal air above and under (Tom, 2026-11-30). */
+/* A word button keeps its full hit height; clear borders hold the highlight in to 32 px. */
+.sg-ui :is(.sg-bar, .sg-sheet) .sg-btn:not(.sg-ico, .sg-dev-gh) {
+  height: var(--h); min-height: 0; border-block: calc((var(--h) - 32px) / 2) solid transparent; background-clip: padding-box;
+}
+.sg-ui :is(.sg-bar, .sg-sheet) .sg-btn:not(.sg-ico, .sg-dev-gh)::after { inset: 0 2px; }
+.sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { width: 32px; height: 32px; }
 /* How to play flows into columns, so a long list stays short. */
 .sg-ui .sg-sheet--how { width: min(860px, calc(100% - 2 * var(--pad))); }
 /* The quip step is as narrow as Settings, so the quip sits centred, its lines left-aligned (Tom, 2026-11-30). */
@@ -323,15 +330,19 @@
   display: inline-flex; align-items: center; height: var(--h); padding: 0 13px;
   isolation: isolate; color: var(--fg); text-decoration: none; text-transform: none;
 }
-/* The stage is blurred behind the way back, as behind the bar (Tom, 2026-11-30): a box round the glyph at rest. */
+/* The way back takes the bar's blur: feathered, and only while it is in use (Tom, 2026-11-30). */
+/* It starts at the stage's top and fades out under and beside the glyph. */
 .sg-home::before {
-  content: ""; position: absolute; left: 50%; top: 0; z-index: -1; width: var(--h); height: var(--h); translate: -50% 0; pointer-events: none;
+  content: ""; position: absolute; inset: calc(-1 * var(--pad)) -56px -34px; z-index: -1; pointer-events: none;
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to top, transparent, #000 48px);
+  mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to top, transparent, #000 48px);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  opacity: 0; visibility: hidden; transition: opacity 0.2s steps(6, end), visibility 0s linear 0.2s;
 }
-/* While the wordmark waves, the box spans it; once the links land, they carry their own. */
-.sg-home[data-phase="mark"]::before { width: 100%; }
-.sg-home[data-phase="menu"]::before { display: none; }
-.sg-home[data-phase="menu"] .sg-mm { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.sg-home:is(:hover, :active, :has(:focus-visible))::before { opacity: 1; visibility: visible; transition: opacity 0.2s steps(6, end), visibility 0s; }
+/* The two links are wider than the wordmark, so the blur widens under them. */
+.sg-home[data-phase="menu"]::before { left: -120px; right: -120px; }
 /* At rest only a small line glyph shows, cased in ink for any scene. */
 /* The glyph is one of forty, picked at random (shared/glyphs.js). */
 .sg-dia { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; translate: -50% -50%; }
@@ -348,7 +359,7 @@
 .sg-pipe { display: inline-flex; align-items: center; font-style: normal; font-weight: 500; }
 .sg-mm span { display: inline-block; opacity: 0; }
 .sg-pipe span { --o: 0.6; }
-.sg-home .sg-box { inset: 4px 0; }
+.sg-home .sg-box { inset: 3px 0; }
 /* Open, each side starts past the edge, so no hairline shows. Closed, the sides meet. */
 .sg-home .sg-box { background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.06), transparent 0 calc(50% + var(--sg-split) * 1.06), #fff 0); }
 /* shared/signal.js plays the box's beats; the phase sets what shows. */
@@ -356,14 +367,16 @@
 .sg-home[data-phase="mark"] .mark { visibility: visible; }
 /* Phase mark: the shell's wave plays out in full, in the open, with a dark edge. */
 .sg-home .mark span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
-.sg-home[data-phase="mark"] .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
+/* The wave starts as the box parts: ten frames in. */
+.sg-home[data-phase="mark"] .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc((10 + var(--i)) * 33.333ms); }
+.sg-home .sg-box--mark { inset: 3px -13px; }
 /* Phase menu: the links show whole, under the box's landing, as the bar's words do. */
 .sg-home[data-phase="menu"] .sg-mm span { opacity: var(--o, 1); }
 .sg-mm :is(.sg-go, .sg-pipe) span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
 /* Once landed, each link takes the bar's hover: the white box closes in from the sides. */
 .sg-go { position: relative; --sg-split: 50%; transition: --sg-split 0.1s steps(3, end); }
 .sg-go::after {
-  content: ""; position: absolute; inset: 6px 2px; pointer-events: none; mix-blend-mode: difference;
+  content: ""; position: absolute; inset: 3px 2px; pointer-events: none; mix-blend-mode: difference;
   background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.06), transparent 0 calc(50% + var(--sg-split) * 1.06), #fff 0);
 }
 .sg-home[data-landed] .sg-go:is(:hover, :focus-visible) { --sg-split: 0%; }

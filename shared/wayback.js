@@ -47,7 +47,10 @@ export function wayBack({ parts }) {
   mark.innerHTML = markLetters();
   const word = document.createElement('span');
   word.className = 'sg-word';
-  word.append(mark, mm);
+  // The wordmark has its own box, the width of the mark.
+  const markBox = document.createElement('i');
+  markBox.className = 'sg-box sg-box--mark';
+  word.append(mark, mm, markBox);
   const glyph = document.createElement('i');
   glyph.className = 'sg-dia';
   glyph.innerHTML = glyphSvg();
@@ -59,18 +62,22 @@ export function wayBack({ parts }) {
   const seq = async (/** @type {number[][]} */ list, /** @type {string} */ phase) => {
     const me = ++run;
     el.dataset.phase = phase;
+    // Each phase has its own box; the other one stays open.
+    const on = phase === 'mark' ? markBox : box, off = on === box ? markBox : box;
+    off.style.setProperty('--sg-split', '50%');
     for (const [split, sx, sy, hold = 1] of list) {
       if (me !== run) return false;
-      box.style.setProperty('--sg-split', `${split}%`);
-      box.style.transform = sx === 1 && sy === 1 ? '' : `scale(${sx}, ${sy})`;
+      on.style.setProperty('--sg-split', `${split}%`);
+      on.style.transform = sx === 1 && sy === 1 ? '' : `scale(${sx}, ${sy})`;
       await fr(hold);
     }
     return me === run;
   };
   const enter = async () => {
     if (RM.matches) { seq([[50, 1, 1]], 'menu'); el.toggleAttribute('data-landed', true); return; }
-    // First the wordmark waves in the open; the wave runs 0.9 s plus its stagger.
-    if (!await seq([[50, 1, 1, 36]], 'mark')) return;
+    // First the wordmark arrives as the bar does: the box lands, holds three frames and parts (Tom, 2026-11-30).
+    // Then it waves in the open; the wave runs 0.9 s plus its stagger.
+    if (!await seq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1, 36]], 'mark')) return;
     // Then the links arrive as the bar does: the box lands, holds three frames, and parts over them.
     if (await seq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1]], 'menu')) el.toggleAttribute('data-landed', true);
   };
