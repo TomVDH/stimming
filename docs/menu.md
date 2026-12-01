@@ -91,7 +91,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 - The credit chip sits in the middle. On hover or focus its bands light and "onnøzelaer" rises in under it, letter by letter, out of a blur, in a kept place. Under that, one row of quips in lower-case mono: "some of these are very wonky and may suffer from *ss performance", a faded dash, "made with the help of ai", a faded dash, and a "credits" link to `credits/`. A phone stacks them and drops the dash.
 - The Clock shows no site version. `?all` keeps it.
 - `clock.js` builds the footer from its own markup.
-- Boot (Tom, 2026-11-30): on load only the dial's screen shows: a white wordmark, lit and scan-lined, fades in at its centre and runs the toy-page wordmark wave (`stim-wave`) twice, 110 ms letter to letter. Re-roll, All Toys, the corner wordmark, the tagline, the footer and the chip wait, and the needle sleeps. As the wave ends the dial deals at 110 ms a cell. The screen clears, then the chrome rolls in, one part after another, at 30 fps: wordmark, tagline (one rainbow sweep), top bar, footer, chip. The needle wakes when the deal ends. A key or a press skips the show. It plays again when the browser restores the menu from its back-forward cache. Reduced motion, `?toy`, `?all` and `?lab` skip it.
+- Boot: the white, scan-lined wordmark appears before the icon modules load. Its wave repeats while the menu loads. Data, bounded font readiness, controls and the first CRT frame or fallback gate entry. Videos do not. On readiness, the mark fades out, the dial deals at 110 ms a cell, and the existing chrome entrance runs once. No minimum wave count or hidden skip gesture remains. Browser Back restores the existing hand and selection without replay. A fresh navigation waits only for real readiness. Reduced motion shows a static mark and skips entry motion; `?toy`, `?all` and `?lab` omit the mark. Failure or eight seconds without readiness restores the fallback shelf, including borrowed tiles.
 - The dial footer (Tom, 2026-11-30): bottom left, the onnøzelaer chip stands over the copyleft and Attributions line; its hover text reads to its right. Bottom right, Motion with a boxed 1/0 switch. All in the footer's text colour. The AI note is on the credits page.
 - The tagline's first sweep at boot covers all of it; after that the slow sheen runs only over "deny shareholder value" (Tom, 2026-11-30).
 - Never clip on the root: the body then clips at its 8 px margin and boxes the glow.
@@ -103,7 +103,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 
 ## Loading
 
-Numbers: `docs/plans/loading.md`. The menu opens in stages and never holds for a gate.
+Historical measurements: `docs/plans/loading.md`. The live dial waits for readiness, not a timed show. `shared/menu/loading.js` starts it; `startup.js` settles readiness or failure once.
 
 - The wordmark, tagline and labels wait for their fonts (`data-fonts="wait"`, 1.2 s at most), then fade in once. No fallback face shows.
 - Fonts load from `shared/fonts/`. No page links a font host for Gabarito or B612.

@@ -1,4 +1,5 @@
 // @ts-check
+import { menuLoading, fontsReady } from './loading.js';
 // Signal Dial: the production Stimmings main menu.
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
 // interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
@@ -17,7 +18,7 @@ const HEX_PREVIEW_KEYS = ['eastvan', 'goo', 'science', 'maths', 'dark'];
 
 const root = document.documentElement;
 const initView = root.dataset.view;
-const fail = () => { delete root.dataset.view; delete root.dataset.dial; root.classList.remove('js-reveal'); };
+const fail = () => menuLoading.fail();
 
 // Unified 30 fps frame clock: all menu WebGL layers tick in lockstep and sleep at 0 rAF when idle.
 function createMenuClock() {
@@ -47,9 +48,12 @@ function createMenuClock() {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; last = 0; }
     else poke();
   });
+  addEventListener('menu-load-failed', () => {
+    cancelAnimationFrame(raf); raf = 0; last = 0; tasks.clear();
+  });
   return {
     /** @param {(now: number, dt: number) => boolean} fn */
-    add(fn) { tasks.add(fn); poke(); },
+    add(fn) { if (root.dataset.menuFailed !== undefined) return; tasks.add(fn); poke(); },
     /** @param {(now: number, dt: number) => boolean} fn */
     remove(fn) {
       tasks.delete(fn);
@@ -1143,16 +1147,18 @@ function upgradeMarbleIcon(a, gsap) {
 
 /* ---------- Boot Signal Dial directly on index.html ---------- */
 async function boot() {
+  if (!menuLoading.pending) return;
   const gsap = /** @type {any} */ (window).gsap;
   if (gsap?.ticker) {
     gsap.ticker.fps(MENU_FPS);
     gsap.ticker.lagSmoothing(500, Math.round(MENU_STEP));
   }
   const [toysData, seriesData, loopsList] = await Promise.all([
-    fetch('toys.json').then(r => r.json()),
-    fetch('series.json').then(r => r.json()),
+    fetch('toys.json').then(r => { if (!r.ok) throw new Error('Menu data unavailable'); return r.json(); }),
+    fetch('series.json').then(r => { if (!r.ok) throw new Error('Series data unavailable'); return r.json(); }),
     fetch('shared/loops/index.json').then(r => r.json()).catch(() => []),
   ]);
+  if (!menuLoading.pending) return;
   const LOOPS = new Set(Array.isArray(loopsList) ? loopsList : []);
   const rootUrl = p => new URL(p, document.baseURI).href;
 
@@ -1312,6 +1318,7 @@ async function boot() {
       <div class="sm-sheet-grid" id="sm-sheet-grid"></div>
     </section>
   `;
+  menuLoading.attach(app);
   document.body.append(app);
   root.dataset.dial = 'on';
 
@@ -1345,8 +1352,11 @@ async function boot() {
   }
   const getDialGeom = () => (dialGeom[2] > 0 ? dialGeom : measureDial());
   const crt = await makeCRT(app).catch(() => null);
+  if (!menuLoading.pending) return;
   const topMesh = await makeTopMesh(app).catch(() => null);
+  if (!menuLoading.pending) return;
   const footMesh = await makeFooterMesh(app, getDialGeom).catch(() => null);
+  if (!menuLoading.pending) return;
   /** @type {Awaited<ReturnType<typeof makeLabCRT>> | null} */ let labCrt = null;
   /** @type {Promise<any> | null} */ let labCrtBoot = null;
   const syncLabCRT = () => {
@@ -1953,6 +1963,7 @@ async function boot() {
   }, { passive: true });
 
   window.addEventListener('keydown', e => {
+    if (root.dataset.menuReady !== 'true') return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (!sheetOpen) bumpSleep();
     const targetEl = /** @type {HTMLElement | null} */ (e.target);
@@ -1969,17 +1980,13 @@ async function boot() {
     if (e.key === 'Enter' && active && !targetEl?.closest('button, a')) { location.href = rootUrl(active.href); }
   });
 
-  /* ---------- Boot wordmark (Tom, 2026-11-30) ---------- */
-  // On load a white wordmark glows in the dial's centre and runs its wave.
-  // The dial deals as the wave ends; then the corner wordmark and tagline come in.
+  /* ---------- Ready entrance ---------- */
   const taglineEl = /** @type {HTMLElement | null} */ (app.querySelector('.sm-tagline'));
-  const TILT = [-8, 6, -3, 4, -5, 7, -4, 3, -6];
-  const LIFT = [0.02, -0.04, 0.03, -0.02, 0.04, -0.05, 0.01, -0.03, 0.02];
-  // The wave steps letter to letter, slower than the toy-page hover.
-  const WAVE_STEP = 110, WAVE_MS = 900, WAVES = 2;
-  // The boot deal steps cell to cell at twice the usual gap.
   const BOOT_DEAL_STEP = 110;
-  let bootState = '';
+  /** @type {number[]} */ const entryTimers = [];
+  /** @type {Animation[]} */ const entryAnimations = [];
+  /** @param {() => void} fn @param {number} ms */
+  const entryAfter = (fn, ms) => entryTimers.push(window.setTimeout(fn, ms));
 
   /**
    * Rolls one element in: it rises and clears from a blur, stepped at 30 fps.
@@ -1993,7 +2000,7 @@ async function boot() {
       return { offset: i / n, opacity: e, translate: `0 ${(1 - e) * dy}px`, filter: `blur(${(1 - e) * 4}px)`, easing: 'steps(1, end)' };
     });
     // Backwards fill holds the first frame through the delay.
-    el.animate(frames, { duration: dur, delay, fill: 'backwards' });
+    entryAnimations.push(el.animate(frames, { duration: dur, delay, fill: 'backwards' }));
   }
 
   /** After the CRT clears, the page chrome rolls in, one part after another. */
@@ -2007,92 +2014,43 @@ async function boot() {
     rollIn(app.querySelector('.sm-foot-motion'), 1200);
     if (!taglineEl) return;
     taglineEl.style.opacity = '0';
-    setTimeout(() => {
+    entryAfter(() => {
       taglineEl.style.opacity = '';
       taglineEl.classList.add('is-wave');
       taglineEl.addEventListener('animationend', () => taglineEl.classList.remove('is-wave'), { once: true });
     }, 500);
   }
 
-  /**
-   * Runs the boot show; it deals the dial itself.
-   * @param {() => void} dealNow
-   * @returns {boolean} false when the show does not run
-   */
-  function bootShow(dealNow) {
-    if (still.matches || initView !== 'dial' || urlParams.get('toy') || !liveTitleEl) return false;
-    const mid = document.getElementById('sm-dial-mid');
-    if (!mid) return false;
-    app.dataset.boot = '';
-    app.dataset.bootHand = '';
-    bootState = 'run';
-    const box = Object.assign(document.createElement('div'), { className: 'sm-boot' });
-    box.setAttribute('aria-hidden', 'true');
-    const mark = Object.assign(document.createElement('span'), { className: 'sm-boot-mark' });
-    [...liveTitleEl.querySelectorAll('.l')].forEach((l, i) => {
-      const el = /** @type {HTMLElement} */ (l);
-      const sp = document.createElement('span');
-      sp.textContent = el.textContent;
-      sp.style.cssText = `--i: ${i}; --c: ${el.style.getPropertyValue('--c')}; --w: ${el.style.getPropertyValue('--w')}; --r: ${TILT[i] ?? 0}deg; --y: ${LIFT[i] ?? 0}em`;
-      mark.append(sp);
-    });
-    box.append(mark);
-    mid.append(box);
-    /** @type {number[]} */ const timers = [];
-    const at = (/** @type {number} */ ms, /** @type {() => void} */ fn) => timers.push(window.setTimeout(fn, ms));
-    const letters = mark.children.length;
-    // The wave runs twice: the wordmark bobs two times.
-    const waveEnd = 1200 + (letters - 1) * WAVE_STEP + WAVE_MS * WAVES;
-    const dealMs = (SIZE - 1) * BOOT_DEAL_STEP + 540;
-    const done = (instant = false) => {
-      if (bootState === 'done') return;
-      bootState = 'done';
-      timers.forEach(clearTimeout);
-      removeEventListener('keydown', skip);
-      removeEventListener('pointerdown', skip);
-      dealStep = 52;
-      if (instant) box.remove();
-      revealChrome(instant);
-    };
-    // A key or a press ends the show at once.
-    const skip = () => {
-      if (bootState === 'done') return;
-      if (bootState === 'run') dealNow();
-      delete app.dataset.bootHand;
-      done(true);
-    };
-    addEventListener('keydown', skip);
-    addEventListener('pointerdown', skip);
-    box.classList.add('is-in');
-    at(1200, () => box.classList.add('is-wave'));
-    at(waveEnd, () => {
-      bootState = 'dealt';
-      dealStep = BOOT_DEAL_STEP;
-      dealNow();
-      // The needle wakes once the dial has dealt.
-      // A plain timer: the show's end must not cancel it.
-      setTimeout(() => { if (app.dataset.bootHand === undefined) return; delete app.dataset.bootHand; rollIn(document.getElementById('sm-hand'), 0, 600, 0); }, dealMs);
-      box.classList.replace('is-in', 'is-out');
-      // Letter waves bubble up too; only the box's own fade removes it.
-      box.addEventListener('animationend', e => { if (e.target === box) box.remove(); });
-    });
-    at(waveEnd + 700, () => done());
-    return true;
-  }
-
   const urlParams = new URLSearchParams(location.search);
-  const dealNow = () => deal(urlParams.get('toy'));
-  if (!bootShow(dealNow)) dealNow();
-  // A page restored from the back-forward cache skips start-up.
-  // The show then plays again from a clear dial (Tom, 2026-11-30).
-  addEventListener('pageshow', e => {
-    if (!e.persisted || sheetOpen) return;
-    active = null;
-    parkAllTiles();
-    crt?.setStandby(true, true);
-    if (!bootShow(dealNow)) dealNow();
-  });
+  await fontsReady;
+  if (!menuLoading.pending) return;
+  const animateEntry = !still.matches && initView === 'dial' && !urlParams.get('toy');
+  dealStep = animateEntry ? BOOT_DEAL_STEP : 52;
+  deal(urlParams.get('toy'));
+  dealStep = 52;
   if (initView === 'all' || initView === 'lab') toggleSheet(true);
+  fitTitle(); updateCRTSpot();
+  // Commit readiness after the prepared dial has reached a frame.
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  if (!menuLoading.ready()) return;
+  if (animateEntry) {
+    entryAfter(() => revealChrome(), 700);
+    entryAfter(() => {
+      delete app.dataset.bootHand;
+      rollIn(handNeedle, 0, 600, 0);
+    }, (SIZE - 1) * BOOT_DEAL_STEP + 540);
+  } else { delete app.dataset.bootHand; revealChrome(true); }
+  // Restored pages retain their hand and selection without another entrance.
+  addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    entryTimers.forEach(clearTimeout);
+    entryAnimations.forEach(animation => animation.cancel());
+    delete app.dataset.bootHand;
+    revealChrome(true);
+    if (taglineEl) { taglineEl.style.opacity = ''; taglineEl.classList.remove('is-wave'); }
+    rerollWrap.setAttribute('data-on', '');
+    bumpSleep();
+    fitTitle(); updateCRTSpot();
+  });
   setTimeout(() => rerollWrap.setAttribute('data-on', ''), matchMedia('(max-width: 860px)').matches ? 400 : 1600);
-  requestAnimationFrame(() => { fitTitle(); updateCRTSpot(); });
 }
