@@ -4,8 +4,11 @@
     "strict": true,
     "checkJs": false
   },
+  "exclude": [],
   "include": [
     "*.ts",
+    "icons/*.ts",
+    "../../tests/menu-icon-types.ts",
     "../types/*.d.ts"
   ]
 }
