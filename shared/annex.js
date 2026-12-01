@@ -634,7 +634,7 @@ export function mountAnnex(id, toy, home) {
     lineList().forEach(el => el.classList.add('ax-shut'));
   };
   const runLines = () => {
-    if (linesDone || RM.matches) return;
+    if (linesDone || RM.matches) { unlock(); return; }
     linesDone = true;
     // A part that loaded late joins the list here.
     const all = lineList();
@@ -646,6 +646,8 @@ export function mountAnnex(id, toy, home) {
       setTimeout(() => el.classList.remove('ax-wipe'), (k + 1) * 3 * FRAME);
     });
     later.forEach(el => { el.classList.remove('ax-shut'); el.classList.add('ax-fade'); });
+    // The page lets go when the last part in view has entered.
+    setTimeout(unlock, (now.length + 1) * 3 * FRAME);
     // A part shows once its top passes the view's foot, so a fast jump past it still shows it.
     let left = later, tick = false;
     const check = () => {
@@ -659,10 +661,17 @@ export function mountAnnex(id, toy, home) {
     check();
   };
 
+  // The page holds still from the annex's arrival until its title and the parts in view have entered (Tom, 2026-11-30).
+  // The root stops scrolling; the gutter stays, so nothing shifts. A safety timer always lets go.
+  let lockSafe = 0;
+  const lock = () => { root.classList.add('ax-lock'); clearTimeout(lockSafe); lockSafe = setTimeout(unlock, 8000); };
+  const unlock = () => { clearTimeout(lockSafe); root.classList.remove('ax-lock'); };
+
   /** Shows the annex. With `play`, the emblem sharpens first and the title lands. @param {boolean} play */
   const open = play => {
     read = true;
     once = true;
+    if (play && !RM.matches) lock();
     if (play) {
       // A new line each time the annex opens, never the same twice in a row.
       at = (at + 1 + Math.floor(Math.random() * (LINES.length - 1))) % LINES.length;

@@ -230,6 +230,8 @@
 .ax-play .about .ax-series { --d: 1.067s; }
 .ax-play .about .ax-tag span:first-child { --d: 1.2s; }
 .ax-play .about .ax-tag span:last-child { --d: 1.333s; }
+/* The page holds still while the annex enters; the gutter stays, so nothing shifts. */
+.ax-lock { overflow: hidden; scrollbar-gutter: stable; }
 /* A line waiting to enter is cut away; it enters as a white bar for three frames (shared/annex.js). */
 .about .ax-shut { clip-path: inset(0 100% 0 0); }
 .about .ax-wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; text-shadow: none; }
