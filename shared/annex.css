@@ -230,6 +230,11 @@
 .ax-play .about .ax-series { --d: 1.067s; }
 .ax-play .about .ax-tag span:first-child { --d: 1.2s; }
 .ax-play .about .ax-tag span:last-child { --d: 1.333s; }
+/* A line waiting to enter is cut away; it enters as a white bar for three frames (shared/annex.js). */
+.about .ax-shut { clip-path: inset(0 100% 0 0); }
+.about .ax-wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; text-shadow: none; }
+.about .ax-wipe :is(*, *::before, *::after) { color: var(--bg) !important; border-color: transparent !important; text-shadow: none !important; }
+.about .ax-wipe :is(img, svg, canvas, video) { opacity: 0; }
 /* Every part outside the title waits for the title to land, an article too. */
 .ax-play .about :is(.ax-col > :not(.ax-title), .ax-tech) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {

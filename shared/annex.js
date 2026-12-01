@@ -615,6 +615,56 @@ export function mountAnnex(id, toy, home) {
     } catch { /* The annex stands without its cloud. */ }
   };
 
+  // The parts below the title enter as Star Chart's article lines do (Tom, 2026-11-30).
+  // Each line is a white bar for three frames, then its text; one line every three frames.
+  // A line waits until it scrolls into view, so a long annex does not play out unseen.
+  let linesDone = false;
+  /** @type {IntersectionObserver | null} */
+  let lineIo = null;
+  const lineList = () => {
+    const out = [];
+    for (const el of about.querySelectorAll('.ax-col > :not(.ax-top, .ax-title)')) {
+      if (/** @type {HTMLElement} */ (el).hidden) continue;
+      // An article enters part by part; any other block enters whole.
+      if (el.matches('article')) out.push(...el.children);
+      else out.push(el);
+    }
+    return /** @type {HTMLElement[]} */ (out);
+  };
+  const shutLines = () => {
+    if (linesDone || RM.matches) return;
+    lineList().forEach(el => el.classList.add('ax-shut'));
+  };
+  const runLines = () => {
+    if (linesDone || RM.matches) return;
+    linesDone = true;
+    /** @type {HTMLElement[]} */
+    const queue = [];
+    let busy = false;
+    const pump = () => {
+      const el = queue.shift();
+      if (!el) { busy = false; return; }
+      busy = true;
+      el.classList.remove('ax-shut');
+      el.classList.add('ax-wipe');
+      setTimeout(() => el.classList.remove('ax-wipe'), 3 * FRAME);
+      setTimeout(pump, 3 * FRAME);
+    };
+    // A part that loaded late joins the list here, shut first.
+    const all = lineList();
+    all.forEach(el => el.classList.add('ax-shut'));
+    lineIo = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        lineIo?.unobserve(e.target);
+        queue.push(/** @type {HTMLElement} */ (e.target));
+      }
+      queue.sort((a, b) => all.indexOf(a) - all.indexOf(b));
+      if (!busy) pump();
+    });
+    all.forEach(el => lineIo?.observe(el));
+  };
+
   /** Shows the annex. With `play`, the emblem sharpens first and the title lands. @param {boolean} play */
   const open = play => {
     read = true;
@@ -627,6 +677,11 @@ export function mountAnnex(id, toy, home) {
     }
     const show = () => {
       hold();
+      shutLines();
+      // The lines start when the title has landed: 1.467 s, the same as the entry's hide.
+      // Its own timer: a resize clears seq and must not leave the lines shut.
+      if (play) setTimeout(runLines, 1467);
+      else runLines();
       root.classList.add('ax-read');
       root.classList.toggle('ax-play', play);
       startCloud();
