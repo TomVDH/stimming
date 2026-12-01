@@ -35,8 +35,8 @@ const LINES = [
   'A few words are due here. They are fashionably late.',
   'Come back sometime. The musings may have landed. Or not.',
 ];
-// The white flash boxes in the title's entrance are off for now (Tom, 2026-11-30). True brings them back.
-const FLASH = false;
+// The white flash boxes in the title's entrance are back on (Tom, 2026-11-30). False takes them off.
+const FLASH = true;
 // The tech line under the names is off (Tom, 2026-11-30: "take off the tech badge or row"). True shows it again.
 const SHOW_TECH = false;
 // The tech tag at the head of that line. True shows it with the line.
