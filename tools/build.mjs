@@ -1,4 +1,4 @@
-// Builds every TypeScript toy: each <toy>/src/main.ts becomes <toy>/dist/main.js.
+// Builds TypeScript toys, live menu modules and shared UI timing.
 // Run: node tools/build.mjs          (build once, write to disk)
 // Run: node tools/build.mjs --dev    (serve the repo on port 8000, rebuild on change)
 import * as esbuild from 'esbuild';
@@ -58,7 +58,11 @@ const extraOptions = (toy, name) => ({
   entryPoints: [join(root, toy, 'src', `${name}.ts`)],
   outfile: join(root, toy, 'dist', `${name}.js`),
 });
+const menuEntries = ['shared/menu/dial.ts', 'shared/menu/loading.ts', 'shared/menu/startup.ts', 'shared/menu/icons-menu.ts', 'shared/menu/wordmark.ts', 'shared/menu/navigation.ts', 'shared/ui-motion.ts'];
 const builds = [
+  { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
+    bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
+    minify: !dev && process.env.MINIFY === '1', logLevel: 'info' },
   ...toys.map((toy) => options(toy)),
   ...Object.entries(extras).flatMap(([toy, names]) => names.map((name) => extraOptions(toy, name))),
 ];

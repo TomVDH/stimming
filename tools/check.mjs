@@ -16,7 +16,7 @@ const toys = readdirSync(root, { withFileTypes: true })
   .filter((name) => existsSync(join(root, name, 'tsconfig.json')))
   .sort();
 
-const projects = ['tsconfig.json', ...toys.map((t) => `${t}/tsconfig.json`)];
+const projects = ['tsconfig.json', 'shared/menu/tsconfig.json', ...toys.map((t) => `${t}/tsconfig.json`)];
 const failed = [];
 for (const p of projects) {
   const r = spawnSync(tsc, ['--noEmit', '-p', p], { cwd: root, stdio: 'inherit' });

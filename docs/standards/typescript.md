@@ -7,7 +7,7 @@ When this file and the shipped code disagree on a fact, the code wins: fix this 
 ## Scope
 
 - This standard applies to toys. Every toy moves to TypeScript, one toy at a time, in its own chat.
-- `shared/` and the menu stay `.js` with `// @ts-check` and JSDoc. They move only when Tom says so.
+- The live menu and shared UI timing use strict TypeScript. Sibling `.js` files are generated at their existing URLs. Icon implementations, renderer helpers, legacy menus and the core shell remain JavaScript until their separate ports.
 - Port a toy when its chat does real work on it. Never port toys as a sweep.
 - A new toy starts in TypeScript from its first commit (`docs/plans/release-ready.md`, check 3).
 
@@ -84,3 +84,7 @@ Report per toy: bean id, commit, file count in `src/`, strict errors fixed, any 
 - Vite or any other bundler or dev server. `npm run dev` is the only dev server.
 - A type check in CI. `npm run check` runs locally only (decision 10).
 - Committed bundles or minified source.
+
+## Live menu build
+
+`shared/menu/{dial,loading,startup,icons-menu,wordmark,navigation}.ts` and `shared/ui-motion.ts` build without bundling. Their sibling `.js` outputs are ignored. Preserve module URLs and shared state identity. `shared/menu/tsconfig.json` checks this boundary strictly; `icons/all.d.ts` describes the existing JavaScript icon registry. Run `npm run build` before serving a fresh checkout with Python. `npm run dev` watches both menu and toy sources.

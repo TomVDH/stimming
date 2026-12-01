@@ -1,6 +1,7 @@
+import { UI_FPS } from './ui-motion.js';
 // Stimmings intro: emblem in a flash box, the name unfurls, hold until ready, clear.
 // It is also the preloader: a toy that loads for longer gets a load line at the foot of the flash box.
-// Toy pages import it as '../shared/intro.js'. Its one import is access.js, beside it.
+// Toy pages retain the shared/intro.js import URL.
 // The visitor's reduced motion choice applies before the intro reads motion.
 import './motion.js';
 import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph } from './access.js';
@@ -34,7 +35,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- 30 fps timing ---------- */
 // Every transition steps at 30 fps.
-const FPS = 30;
+const FPS = UI_FPS;
 const frames = ms => Math.max(1, Math.round((ms / 1000) * FPS));
 const wait = n => new Promise(r => setTimeout(r, (n * 1000) / FPS));
 

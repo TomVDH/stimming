@@ -131,7 +131,7 @@ Every toy page that uses them carries this importmap, word for word:
 - A toy id is its folder name and its `toys.json` key: lowercase, one word.
 - Script under about 800 lines stays inline in `index.html`. Past that, split into `<id>/main.js` and named modules. An old toy splits only when it is ported.
 - Dev pages: `spike-*.html`, `probe-*.html`, `lab.html`, all `noindex`. A probe page goes when its check ends. Pages does not publish them (`stimming-z9je` builds this).
-- `shared/*.js` files carry `// @ts-check` and JSDoc on their exports. `npm run check` runs `tsc --noEmit` on the site and on each TypeScript toy. Toys opt in when ported.
+- Handwritten `shared/*.js` files carry `// @ts-check` and JSDoc on their exports. The live menu and UI timing build from sibling TypeScript sources without bundling. `npm run check` checks the site, strict menu project and each TypeScript toy.
 - Prettier and ESLint (`stimming-chp1` sets them up) run only on files a chat creates or owns. Never reformat a shared or old file whole.
 
 ## Comments

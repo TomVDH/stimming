@@ -40,7 +40,7 @@ jobs:
             [ -f "$d/index.html" ] || [ "$d" = shared ] || continue
             mkdir -p "_site/$d"
             # A TypeScript toy publishes its bundle (dist/), not its source (src/).
-            find "$d" -type f ! -name '*.md' ! -path '*/src/*' ! -name tsconfig.json -exec cp --parents {} _site/ \;
+            find "$d" -type f ! -name '*.md' ! -name '*.ts' ! -path '*/src/*' ! -name tsconfig.json -exec cp --parents {} _site/ \;
           done
           cp toys.json series.json .nojekyll _site/
           python3 tools/updates.py > _site/updates.json
