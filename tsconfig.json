@@ -27,6 +27,11 @@
     "shared/menu/startup.js",
     "shared/menu/wordmark.js",
     "shared/menu/navigation.js",
-    "shared/ui-motion.js"
+    "shared/ui-motion.js",
+    "shared/stim.js",
+    "shared/signal-core.js",
+    "shared/signal.js",
+    "shared/signal-tray.js",
+    "shared/intro.js"
   ]
 }

@@ -13,7 +13,7 @@ Code every toy uses. A change here reaches every page.
 
 | File | Rule |
 |---|---|
-| `stim.js`, `stim.css` | The shell. The JSDoc in `stim.js` is the API reference. |
+| `stim.js`, `stim.css` | The shell. Types and API documentation live in `stim.ts`; `stim.js` is generated. |
 | `gl.js` | Raw WebGL2 kit. It never imports three.js. Bismuth is the reference. |
 | `environment.js` | Environment runner: a toy gives `vec3 envScene(vec2 uv)`. Start a new Environment toy here. |
 | `smoke.js` | Fire's smoke light in GLSL: Beer, the scatter lobe, powder, the ambient floor, the phase. Each toy keeps its shadow taps. Whiteout is the reference; no `fxlab/` card. |
@@ -38,7 +38,7 @@ Code every toy uses. A change here reaches every page.
 
 ## Code
 
-- JavaScript source carries `// @ts-check` and JSDoc on its exports. The live menu and `ui-motion.ts` use strict TypeScript; edit sources, never generated `.js`. Build rules: `docs/standards/typescript.md`.
+- JavaScript source carries `// @ts-check` and JSDoc on its exports. The core shell, live menu and `ui-motion.ts` use strict TypeScript; edit sources, never generated `.js`. Build rules: `docs/standards/typescript.md`.
 - `stim.js` imports culori by the importmap URL, so it loads once.
 - Quality: High renders at the screen's pixel ratio (up to 3) with no budget; Standard keeps each toy's caps. A new quality choice clears the slow-frame step.
 

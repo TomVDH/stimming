@@ -1,6 +1,6 @@
 # Shell TypeScript inventory
 
-Status: inventoried; migration has not started. Review after the menu port.
+Status: active · bean `stimming-wwte`. Port implemented; automated checks pass, rendered verification remains open.
 
 | Source | Lines (approx.) | Complexity and boundary |
 |---|---:|---|
@@ -10,6 +10,12 @@ Status: inventoried; migration has not started. Review after the menu port.
 | `shared/signal-tray.js` | 335 | Medium. Pointer capture, spring, ribbon state and dismissal. |
 | `shared/intro.js` | 811 | High. Timelines, loading, sound and readiness; preserve ordering and failure behavior. |
 
-Total: about 2,790 lines across five files. Existing type declarations and JavaScript helpers stay at explicit boundaries. The menu stage only connects bar, intro and tray FPS to the shared value; it does not port these files.
+Total: about 2,790 lines across five files. Existing type declarations and JavaScript helpers stay at explicit boundaries. The menu stage connected bar, intro and tray FPS. This stage ports all five modules to sibling TypeScript sources and preserves their JavaScript URLs.
 
-Suggested order: public/control types and signal-core, tray, signal, intro, stim. Build separate sibling JavaScript modules, with no duplicated state or bundled dependencies. Validate one small toy and one heavy-loading toy at desktop, portrait and landscape widths. Check sound defaults, reduced motion, settings persistence, controls, navigation and failed loading. A separate shell bean and review precede implementation.
+Suggested order: public/control types and signal-core, tray, signal, intro, stim. Build separate sibling JavaScript modules, with no duplicated state or bundled dependencies. Validate one small toy and one heavy-loading toy at desktop, portrait and landscape widths. Check sound defaults, reduced motion, settings persistence, controls, navigation and failed loading. Tom authorized this port and waived code review.
+
+## Implementation
+
+Five runtime modules and one type-only boundary. No toy source, CSS, library version or public import URL changes. Build and 13 focused tests pass. Shell API fixtures check numeric sliders, boolean toggles, literal choice values and buildSteps overloads. Strict shell/menu and all 16 TypeScript toy projects pass. The site check retains the existing `shared/wayback.js:40` Event/MouseEvent error.
+
+DOM assertions identify markup created by the shell or intro. The wayBack beat method and dynamic Tone import retain explicit JavaScript/library boundaries. Rendered verification: Pop field and Beer pour, including controls, intro, mute, reduced motion and responsive layouts. No browser was launched.

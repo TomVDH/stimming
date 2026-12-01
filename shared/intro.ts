@@ -1,0 +1,892 @@
+type Timing = typeof TIMING & Record<string, number>;
+interface Variety { label: string; group: string; timing?: Partial<Timing>; style?: Partial<Timing>; look?: string; layout?: string; exit?: string; read?: boolean; stack?: boolean; ink?: boolean; fonts?: Record<string, string>; flash?: string; reveal?: string; land?: string; cut?: string; }
+interface Reveal { shut: {clipPath: string; transform?: string}; open(el: HTMLElement, timing: Timing): Promise<unknown>; }
+import type { ToyInfo } from './shell-types.js';
+export interface IntroOptions {
+ready?: Promise<unknown>;
+min?: number;
+timing?: Record<string, number>;
+id?: string;
+gate?: (phase: string) => unknown;
+soundNote?: typeof SOUND_NOTE;
+variety?: string;
+nameFlash?: boolean;
+textFlash?: boolean;
+fill?: Record<string, string> | null;
+access?: boolean;
+}
+import { UI_FPS } from './ui-motion.js';
+// Stimmings intro: emblem in a flash box, the name unfurls, hold until ready, clear.
+// It is also the preloader: a toy that loads for longer gets a load line at the foot of the flash box.
+// Toy pages retain the shared/intro.js import URL.
+// The visitor's reduced motion choice applies before the intro reads motion.
+import './motion.js';
+import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph } from './access.js';
+// The root toys.json holds each toy's name, subtitle, emblem, accent and Dutch name.
+// The page's own intro text stays when toys.json cannot load.
+const TOYS = new URL('../toys.json', import.meta.url);
+// The toy's folder name, read from the page address.
+function toyId(path = location.pathname) {
+    const parts = path.split('/').filter(Boolean);
+    if (parts.length && parts[parts.length - 1].endsWith('.html'))
+        parts.pop();
+    return parts[parts.length - 1] || '';
+}
+// One fetch that always revalidates; a file slower than 5 s or missing gives null.
+// The revalidation keeps a cached copy from hiding new names and icons.
+// stim.js reads the same promise, so the page asks once.
+const allToys = () => (globalThis.__stimToys ||= fetch(TOYS, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null));
+// The fetch starts at import, ahead of the toy's own module requests.
+allToys();
+async function entry(id = toyId()) {
+    try {
+        // A cold load of a heavy toy can take longer than 1.5 s.
+        const toys = await Promise.race([allToys(), new Promise<null>(r => setTimeout(r, 5000, null))]);
+        return toys?.[id] || null;
+    }
+    catch (err) {
+        return null;
+    }
+}
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+/* ---------- 30 fps timing ---------- */
+// Every transition steps at 30 fps.
+const FPS = UI_FPS;
+const frames = (ms: number) => Math.max(1, Math.round((ms / 1000) * FPS));
+const wait = (n: number) => new Promise(r => setTimeout(r, (n * 1000) / FPS));
+// A CSS cubic-bezier as a function of progress.
+const bezier = (x1: number, y1: number, x2: number, y2: number) => (t: number) => {
+    const at = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+    let lo = 0, hi = 1, s = t;
+    for (let i = 0; i < 20; i++) {
+        s = (lo + hi) / 2;
+        if (at(x1, x2, s) < t)
+            lo = s;
+        else
+            hi = s;
+    }
+    return at(y1, y2, s);
+};
+const linear = (t: number) => t;
+const accel = bezier(0.7, 0, 0.84, 0);
+const settle = bezier(0.16, 1, 0.3, 1);
+// frame(p) gives the style at eased progress p; one keyframe per film frame.
+const play = (el: Element, frame: (progress: number) => Keyframe, ms: number, ease = linear) => {
+    const n = frames(ms);
+    const keys = Array.from({ length: n + 1 }, (_, k) => ({ ...frame(ease(k / n)), offset: k / n }));
+    return el.animate(keys, { duration: (n * 1000) / FPS, easing: `steps(${n}, jump-end)`, fill: 'forwards' }).finished;
+};
+// Discrete keyframes, one per film frame; the last one holds.
+const keys = (el: Element, list: Keyframe[]) => {
+    const n = list.length - 1;
+    return el.animate(list.map((k, i) => ({ ...k, offset: i / n })), { duration: (n * 1000) / FPS, easing: `steps(${n}, jump-end)`, fill: 'forwards' }).finished;
+};
+const pct = (v: number) => `${(100 * v).toFixed(2)}%`;
+/* ---------- load progress ---------- */
+// How far the toy's load is, 0 to 1. It never goes back.
+let loadAt = 0;
+/**
+ * A toy reports its load here; the intro shows it while it holds for `ready`.
+ * The shell's stage() calls it for every toy, so most toys never call it themselves.
+ * @param {number} part 0 at the start, 1 when the toy is ready.
+ */
+export function progress(part: number) {
+    loadAt = Math.min(1, Math.max(loadAt, Number(part) || 0));
+}
+// The step the toy works on now, in words; empty when the toy names none.
+let note = { text: '', k: 0, n: 0 };
+/**
+ * Names the load step that starts now; the intro shows it above the load line.
+ * A toy that never calls it shows the line alone, as before.
+ * @param {string} text The step in plain words, for example 'Baking the haze'.
+ * @param {number} [k] This step's number, from 1.
+ * @param {number} [n] The number of steps.
+ */
+export function loadNote(text: string, k: number = 0, n: number = 0) {
+    note = { text: String(text || ''), k, n };
+}
+// A note stays at least this long, so a fast step never flickers.
+const NOTE_HOLD = 400;
+// The titles open, then the toy gets this many frames more before the load line shows.
+const LOAD_GRACE = 10;
+// The line creeps this far past the last report, so a long step still moves.
+const LOAD_CREEP = 0.14;
+// The load line: a hairline that fills with the toy's progress.
+// still: reduced motion; the line then shows reports only and never creeps.
+function loadLine(root: HTMLElement, host: HTMLElement, still = false) {
+    const el = document.createElement('i');
+    el.className = 'intro-load';
+    el.setAttribute('role', 'progressbar');
+    el.setAttribute('aria-label', 'Loading');
+    el.setAttribute('aria-valuemin', '0');
+    el.setAttribute('aria-valuemax', '100');
+    host.append(el);
+    // The caption above the line: the step in words, and its count.
+    const cap = document.createElement('span');
+    cap.className = 'intro-note';
+    cap.setAttribute('role', 'status');
+    const capT = document.createElement('span'), capN = document.createElement('span');
+    capN.className = 'intro-note-n';
+    cap.append(capT, capN);
+    // Reduced motion: the words replace the still word Loading.
+    const word = still ? [...host.childNodes].find(c => c.nodeType === Node.TEXT_NODE) : null;
+    if (!still)
+        host.append(cap);
+    let at = 0, timer = 0, shown = '', since = 0;
+    const set = (v: number) => {
+        at = v;
+        el.style.setProperty('--load', v.toFixed(4));
+        el.setAttribute('aria-valuenow', String(Math.round(100 * v)));
+    };
+    // Swaps in the newest note once the last one has held.
+    const say = () => {
+        const key = `${note.text}|${note.k}`;
+        if (!note.text || key === shown || performance.now() - since < NOTE_HOLD)
+            return;
+        shown = key;
+        since = performance.now();
+        const count = note.n ? `${note.k} / ${note.n}` : '';
+        el.setAttribute('aria-valuetext', note.text);
+        if (word) {
+            word.nodeValue = count ? `${note.text} · ${count}` : note.text;
+            return;
+        }
+        capT.dataset.t = note.text;
+        capN.dataset.t = count;
+        cap.dataset.on = '';
+        // Each new step wipes on, as the titles do.
+        cap.classList.remove('is-new');
+        void cap.offsetWidth;
+        cap.classList.add('is-new');
+    };
+    const tick = () => {
+        say();
+        if (still)
+            return set(loadAt);
+        // The line runs to the reported point, then creeps on, slower and slower.
+        const far = Math.min(0.97, loadAt + LOAD_CREEP);
+        set(at < loadAt ? at + Math.max(0.004, (loadAt - at) * 0.22) : at + Math.max(0, far - at) * 0.006);
+    };
+    return {
+        show() {
+            root.dataset.loading = '';
+            tick();
+            timer = setInterval(tick, 1000 / FPS);
+        },
+        // The line fills, holds a few frames, then goes with the titles.
+        async fill() {
+            clearInterval(timer);
+            if (!still) {
+                const from = at;
+                for (let k = 1; k <= 6; k++) {
+                    set(from + (1 - from) * settle(k / 6));
+                    await wait(1);
+                }
+                await wait(4);
+            }
+            set(1);
+            delete root.dataset.loading;
+        },
+    };
+}
+// The lines, in order: main title, translation, subtitle, subtitle translation, audio notice.
+// Lab toys also carry a lab tag under the translation.
+// The base beats of every intro, in frames at 30 fps or in milliseconds.
+// The intro lab at /introlab/ edits a copy of this table live.
+export const TIMING = {
+    lead: 2, // frames of glass before the flash
+    pop: 2, // frames the flash fills the eye
+    popScale: 3.4, // how far the blown-up flash fills the eye
+    flash: 9, // frames the box holds at size after the pop
+    unfurl: 240, // ms each line takes to open
+    nlLag: 3, // frames between the name and the Dutch line
+    subLag: 3, // frames before the subtitle opens
+    tagLag: 3, // frames from the subtitle to the motto
+    tagNlLag: 3, // frames from the motto to its Dutch line
+    sndLag: 3, // frames from the line above to the audio notice
+    logoK: 1, // logo size, times its responsive size
+    nameK: 1, // main title size, times its responsive size
+    nlK: 1, // translation size, times the copy size
+    tagK: 1, // subtitle size, times the copy size
+    tagNlK: 1, // subtitle translation size, times the copy size
+    sndK: 1, // audio notice size, times the copy size
+    gapK: 1, // vertical space between the lines, times its responsive size
+    padK: 1, // flash box padding, times its responsive size
+    blur: 36, // px the glass blurs the page
+    dim: 0.45, // brightness the glass leaves of the page
+    nameY: 0, // vh the main title moves down
+    nlY: 0, // vh the translation moves down
+    tagY: -14, // vh the subtitle moves down
+    tagNlY: -14, // vh the subtitle translation moves down
+    sndY: 0, // vh the audio notice moves down
+    hold: 2300, // ms from the start before a fixed-hold variety clears
+    readBase: 350, // ms of reading time after the last line opens
+    readPer: 12, // ms more reading time per motto character
+    readCap: 1300, // ms of reading time at most
+    wipe: 250, // ms the column takes to leave
+    fade: 380, // ms the glass fades away
+};
+// The sound notice for toys with sound: a headphones glyph and three words.
+// glyph and words make the quiet line at the foot; nudge pulses the speaker.
+export const SOUND_NOTE = { glyph: true, words: 'Best with sound', nudge: false };
+// Signal ships for now (Tom, 2026-11-09). The others stay in the intro lab for later.
+// Each variety may change the timing, the flash, how the box leaves, how lines open and the exit.
+// read: true holds for reading time; false holds to T.hold from the start.
+export const DEFAULT_VARIETY = 'signal';
+// An S tier toy plays Punch; every other toy plays Signal (Tom, 2026-11-30).
+export const S_TIER_VARIETY = 'punch';
+// ?intro=<variety> forces one, for checks.
+/** @param {string | null | undefined} tier */
+function pickVariety(tier: string | null | undefined) {
+    const q = new URLSearchParams(location.search).get('intro');
+    if (q && VARIETIES[q])
+        return q;
+    return tier === 'S' ? S_TIER_VARIETY : DEFAULT_VARIETY;
+}
+// Classic's beats; the restyle looks share this one table.
+const CLASSIC = { lead: 4, pop: 9, flash: 16, unfurl: 400, nlLag: 5, subLag: 5, tagLag: 5, tagNlLag: 5, sndLag: 5, readBase: 1000, readPer: 15, readCap: 2200, wipe: 400, fade: 600 };
+// A look restyles Classic: look names its CSS block, style holds sizes and places.
+// stack keeps the subtitles under the translation; fonts fill the lab's four slots.
+const SLAB = 'Iosevka Term Slab Nerd Font';
+const look = (key: string, label: string, style: Partial<Timing>, more: Partial<Variety> = {}) => ({ label, group: 'Restyle', timing: CLASSIC, look: key, style, exit: 'wipe', read: true, ...more });
+export const VARIETIES: Record<string, Variety> = {
+    brut: look('brut', 'Brut: one stack, slab caps, hard shadow', { tagY: 0, tagNlY: 0, blur: 18, dim: 0.32 }, { stack: true, fonts: { fd: SLAB, fn: 'B612', fs: 'B612', fsn: 'B612' } }),
+    label: look('label', 'Label: lines hang left of the logo box', { nameK: 0.8, padK: 0.6, tagY: 0, tagNlY: 0 }, { fonts: { fd: 'B612', fn: SLAB, fs: SLAB, fsn: SLAB } }),
+    poster: look('poster', 'Poster: the title leads, near-black glass', { nameK: 1.45, logoK: 0.85, padK: 1.35, blur: 48, dim: 0.28 }, { fonts: { fd: 'B612', fn: SLAB, fs: SLAB, fsn: SLAB } }),
+    plate: look('plate', 'Plate: the title sits on a white plate', { nameK: 0.8, blur: 30, dim: 0.38 }, { fonts: { fd: 'B612', fn: SLAB, fs: SLAB, fsn: SLAB } }),
+    signal: look('signal', 'Signal: white flash, then the logo takes the toy’s accent', { tagY: 0, tagNlY: 0, blur: 60, dim: 0.3 }, { stack: true, ink: true, fonts: { fd: SLAB, fn: 'B612', fs: 'B612', fsn: 'B612' } }),
+    readout: look('readout', 'Readout: the title rides above the logo, all slab caps', { nameK: 0.6, logoK: 0.9, padK: 0.8, blur: 24, dim: 0.4 }, { fonts: { fd: SLAB, fn: SLAB, fs: SLAB, fsn: SLAB } }),
+    // Strobe keeps Classic's style; its blinks and cuts fit inside Classic's beats.
+    strobe: { label: 'Strobe: the box blinks, lines cut in hard', group: 'Restyle', timing: CLASSIC, flash: 'strobe', reveal: 'cut', exit: 'cut', read: true },
+    // Snap runs 20% longer than the base table, every beat in proportion.
+    snap: {
+        label: 'Snap', group: 'Earlier', read: true,
+        timing: { lead: 3, pop: 3, flash: 11, unfurl: 290, nlLag: 4, subLag: 4, tagLag: 4, tagNlLag: 4, sndLag: 4, readBase: 420, readPer: 15, readCap: 1560, wipe: 300, fade: 460 },
+    },
+    stamp: {
+        label: 'Stamp: the box lands hard, lines stamp in', group: 'New',
+        timing: { flash: 10 }, land: 'stamp', reveal: 'stamp', exit: 'blow', read: true,
+    },
+    flap: {
+        label: 'Flap: the box splits, lines flip down', group: 'New',
+        timing: { unfurl: 270 }, cut: 'split', reveal: 'flap', exit: 'fold', read: true,
+    },
+    scan: {
+        label: 'Scan: a bar draws each line, then sweeps up', group: 'New',
+        timing: { unfurl: 260, wipe: 300 }, cut: 'bar', reveal: 'scan', exit: 'scan', read: true,
+    },
+    glitch: {
+        label: 'Glitch: bands slip, then lock', group: 'New',
+        timing: { flash: 10 }, flash: 'jitter', reveal: 'glitch', exit: 'glitch', read: true,
+    },
+    // Punch: its own motion in Signal's look; every S tier toy plays it (Tom, 2026-11-30).
+    punch: look('signal', 'Punch: rings close in, lines zoom out of blur, in Signal’s look', { tagY: 0, tagNlY: 0, blur: 60, dim: 0.3 }, { group: 'Shipped', stack: true, ink: true, fonts: { fd: SLAB, fn: 'B612', fs: 'B612', fsn: 'B612' }, timing: { ...CLASSIC, unfurl: 260, wipe: 280 }, flash: 'rings', reveal: 'punch', exit: 'punch' }),
+    squad: {
+        label: 'Squad: the emblem stands left, lines type in beside it, a bar sweeps it off', group: 'New',
+        timing: { flash: 8, nlLag: 2, subLag: 2, tagLag: 2, tagNlLag: 2, sndLag: 2, wipe: 300 },
+        layout: 'side', cut: 'bar', reveal: 'type', exit: 'scan', read: true,
+    },
+    classic: {
+        label: 'Classic', group: 'Default',
+        timing: CLASSIC, exit: 'wipe', read: true,
+    },
+    type: {
+        label: 'Type: lines are typed, then erased', group: 'Earlier',
+        timing: { lead: 3, flash: 10, nlLag: 2, subLag: 2, tagLag: 2, tagNlLag: 2, sndLag: 2, wipe: 260, fade: 420, readBase: 400 },
+        reveal: 'type', exit: 'erase', read: true,
+    },
+    lift: {
+        label: 'Lift: lines rise in, then sink away', group: 'Earlier',
+        timing: { lead: 3, flash: 11, unfurl: 300, wipe: 280, fade: 450, readBase: 400 },
+        reveal: 'lift', exit: 'drop', read: true,
+    },
+    shutter: {
+        label: 'Shutter: slits open, a tube switches off', group: 'Earlier',
+        timing: { lead: 3, flash: 11, unfurl: 280, wipe: 300, fade: 380, readBase: 400 },
+        reveal: 'slit', exit: 'crt', read: true,
+    },
+};
+// A look's style can never change a beat; these keys are dropped from it.
+const BEAT = /^(lead|pop|flash|unfurl|hold|wipe|fade|read\w+|\w+Lag)$/;
+// A variety's full table: the base, its timing, then its style.
+export function tableOf(variety: string) {
+    const V = VARIETIES[variety] || VARIETIES[DEFAULT_VARIETY];
+    const style = Object.fromEntries(Object.entries(V.style || {}).filter(([k]) => !BEAT.test(k)));
+    return { ...TIMING, ...(V.timing || {}), ...style };
+}
+// The phases the intro lab can pause on, in order.
+export const PHASES = ['glass', 'pop', 'flash', 'lines', 'hold', 'wipe'];
+// A white bar rides the open edge of a scan.
+const scanBar = (el: HTMLElement) => {
+    el.style.position = 'relative';
+    const bar = document.createElement('i');
+    bar.className = 'intro-scan';
+    el.append(bar);
+    return bar;
+};
+// How each line starts hidden, and how it opens.
+const REVEAL: Record<string, Reveal> = {
+    unfurl: {
+        // The clip opens sideways only; its overhang keeps every glyph whole.
+        shut: { clipPath: 'inset(-0.4em 50% -0.4em 50%)' },
+        open: (el, T) => play(el, p => ({ clipPath: `inset(-0.4em calc(${pct((1 - p) / 2)} - 0.2em) -0.4em calc(${pct((1 - p) / 2)} - 0.2em))` }), T.unfurl, settle),
+    },
+    type: {
+        shut: { clipPath: 'inset(0 100% 0 0)' },
+        // Typing steps one frame per character, up to two thirds of a second.
+        open: el => play(el, p => ({ clipPath: `inset(0 ${pct(1 - p)} 0 0)` }), (Math.min(20, Math.max(4, (el.textContent ?? '').length)) * 1000) / FPS),
+    },
+    lift: {
+        shut: { clipPath: 'inset(0 0 100% 0)', transform: 'translateY(0.6em)' },
+        open: (el, T) => play(el, p => ({ clipPath: `inset(0 0 ${pct(1 - p)} 0)`, transform: `translateY(${(0.6 * (1 - p)).toFixed(3)}em)` }), T.unfurl, settle),
+    },
+    slit: {
+        shut: { clipPath: 'inset(50% 0 50% 0)' },
+        open: (el, T) => play(el, p => ({ clipPath: `inset(${pct((1 - p) / 2)} 0 ${pct((1 - p) / 2)} 0)` }), T.unfurl, settle),
+    },
+    cut: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        // A hard cut: the line shows inverted for one frame, then settles.
+        // The promise lasts as long as an unfurl, so the beat keeps its length.
+        open: (el, T) => {
+            Object.assign(el.style, { clipPath: 'none', background: '#fff', color: 'var(--intro-bg)' });
+            return wait(1).then(() => { el.style.background = ''; el.style.color = ''; }).then(() => wait(frames(T.unfurl) - 1));
+        },
+    },
+    stamp: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        open: el => {
+            el.style.clipPath = 'none';
+            return keys(el, [{ transform: 'scale(1.4) rotate(-3deg)' }, { transform: 'scale(0.93) rotate(1deg)' }, { transform: 'scale(1.03)' }, { transform: 'none' }]);
+        },
+    },
+    flap: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        // The line hangs from its top edge and flips down into place.
+        open: (el, T) => {
+            el.style.clipPath = 'none';
+            return play(el, p => ({ transformOrigin: '50% 0', transform: `perspective(30em) rotateX(${(-90 * (1 - p)).toFixed(2)}deg)` }), T.unfurl, settle);
+        },
+    },
+    scan: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        open: async (el, T) => {
+            const bar = scanBar(el);
+            await Promise.all([
+                play(el, p => ({ clipPath: `inset(0 0 ${pct(1 - p)} 0)` }), T.unfurl),
+                play(bar, p => ({ top: `calc(${pct(p)} - 0.14em)` }), T.unfurl),
+            ]);
+            bar.remove();
+        },
+    },
+    glitch: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        // Three bands of the line show out of place, then the line locks.
+        open: el => keys(el, [
+            { clipPath: 'inset(0 0 62% 0)', transform: 'translateX(-0.3em)' },
+            { clipPath: 'inset(36% 0 22% 0)', transform: 'translateX(0.22em)' },
+            { clipPath: 'inset(68% 0 0 0)', transform: 'translateX(-0.12em)' },
+            { clipPath: 'inset(0 0 0 0)', transform: 'translateX(0.05em)' },
+            { clipPath: 'none', transform: 'none' },
+        ]),
+    },
+    punch: {
+        shut: { clipPath: 'inset(0 0 100% 0)' },
+        open: (el, T) => {
+            el.style.clipPath = 'none';
+            return play(el, p => ({ transform: `scale(${(1.6 - 0.6 * p).toFixed(3)})`, filter: `blur(${(0.3 * (1 - p)).toFixed(3)}em)` }), T.unfurl, settle);
+        },
+    },
+};
+// The largest flash scale that leaves a margin around the box.
+export function popFit(root: HTMLElement, box: HTMLElement, want: number) {
+    const r = root.getBoundingClientRect(), b = box.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    const cy = b.top + b.height / 2 - r.top, margin = 0.06 * r.height;
+    return Math.min(want, (2 * (cy - margin)) / h, (r.width - 2 * margin) / w).toFixed(3);
+}
+// The size knobs, as the CSS variables they set.
+const SIZES = { logoK: '--logo-k', nameK: '--name-k', nlK: '--nl-k', tagK: '--tag-k', tagNlK: '--tagnl-k', sndK: '--snd-k', gapK: '--gap-k', padK: '--pad-k', blur: '--blur', dim: '--dim' };
+// Sets the sizes, then shrinks the copy until every line fits on screen.
+export function fitIntro(root: HTMLElement, T: Timing) {
+    const text = root.querySelector<HTMLElement>('.intro-text');
+    if (!text)
+        return;
+    for (const [k, name] of Object.entries(SIZES))
+        root.style.setProperty(name, String(T[k] ?? 1));
+    text.style.removeProperty('--copy-k');
+    const badge = root.dataset.layout ? null : text.querySelector<HTMLElement>('.intro-badge');
+    const foot = text.querySelector<HTMLElement>('.intro-foot');
+    // A refit can land in the pop; the fit measures the box at rest.
+    // No paint comes before the restore, so nothing shows.
+    const posed = [text, badge].filter((el): el is HTMLElement => !!el?.style.transform), held = posed.map(el => el.style.transform);
+    posed.forEach(el => { el.style.transform = ''; });
+    let k = 1;
+    try {
+        for (let i = 0; i < 4; i++) {
+            const r = root.getBoundingClientRect(), t = text.getBoundingClientRect();
+            const top = badge ? badge.getBoundingClientRect().bottom : t.top;
+            const last = foot ? foot.previousElementSibling : text.lastElementChild;
+            // The subtitle's Y knob can lift it above the foot, so it sets the limit.
+            const lifted = foot?.querySelector<HTMLElement>('.intro-tag') || foot;
+            const limit = foot ? Math.min(foot.getBoundingClientRect().top, lifted!.getBoundingClientRect().top) - 16 : r.bottom - 24;
+            const tall = Math.max(0.1, limit - top) / Math.max(1, last!.getBoundingClientRect().bottom - top);
+            // A word wider than its box overflows; the title then shrinks too.
+            const wide = Math.min(1, ...[...text.children, ...(foot?.children || [])].map(el => el.clientWidth && el.scrollWidth > el.clientWidth ? el.clientWidth / el.scrollWidth : 1));
+            if (tall >= 1 && wide >= 1)
+                break;
+            k = Math.max(0.4, k * Math.min(tall, wide));
+            text.style.setProperty('--copy-k', k.toFixed(3));
+        }
+    }
+    finally {
+        posed.forEach((el, i) => { el.style.transform = held[i]; });
+    }
+}
+// The block's box at rest, in the intro's pixels: every line but the foot.
+// Text lines count by their glyphs, so a wide empty box adds nothing.
+function blockBox(text: HTMLElement, R: DOMRect) {
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+    for (const el of Array.from(text.children) as HTMLElement[]) {
+        if (el.matches('.intro-foot') || !el.offsetHeight)
+            continue;
+        const rg = document.createRange();
+        rg.selectNodeContents(el);
+        const g = el.matches('.intro-badge') ? el.getBoundingClientRect() : rg.getBoundingClientRect(), e = el.getBoundingClientRect();
+        if (!g.width)
+            continue;
+        l = Math.min(l, g.left);
+        r = Math.max(r, g.right);
+        t = Math.min(t, e.top, g.top);
+        b = Math.max(b, e.bottom, g.bottom);
+    }
+    return { l: l - R.left, r: r - R.left, t: t - R.top, b: b - R.top };
+}
+// Places the logo, the lines and the access row as one block.
+// Its middle sits at 47 % of the height, its box centred, clear of the foot.
+// It runs before the flash, so the logo holds its point through every beat.
+// The copy starts at full size and shrinks only when the block cannot fit.
+export function placeBlock(root: HTMLElement) {
+    const text = root.querySelector<HTMLElement>('.intro-text');
+    const big = text?.querySelector<HTMLElement>('.intro-badge') || text?.querySelector<HTMLElement>('.intro-name');
+    if (!text || !big)
+        return;
+    for (const p of ['--origin', '--origin-x', '--dx'])
+        root.style.removeProperty(p);
+    const posed = [text, big].filter(el => el.style.transform), held = posed.map(el => el.style.transform);
+    posed.forEach(el => { el.style.transform = ''; });
+    try {
+        const R = root.getBoundingClientRect(), H = R.height, W = R.width, gap = Math.min(30, Math.max(16, 0.028 * H));
+        // A hidden probe resolves --origin to pixels.
+        let probe = root.querySelector<HTMLElement>('.intro-probe');
+        if (!probe) {
+            probe = Object.assign(document.createElement('i'), { className: 'intro-probe' });
+            root.append(probe);
+        }
+        const origin = probe.offsetHeight;
+        // The foot: the highest of the tech tags, the loader, the foot's lines and the number.
+        const foots = [...root.querySelectorAll<HTMLElement>('.intro-tech, .intro-stage, .intro-loader, .intro-foot .intro-tag, .intro-foot .intro-num, .intro > .intro-num')]
+            .map(el => el.getBoundingClientRect()).filter(r => r.height > 0).map(r => r.top - R.top);
+        const floor = Math.min(H, ...foots) - gap, ceil = 0.06 * H;
+        text.style.removeProperty('--copy-k');
+        const k = () => +(text.style.getPropertyValue('--copy-k') || 1);
+        // A word wider than its line shrinks the copy.
+        for (let i = 0; i < 3; i++) {
+            const wide = Math.min(1, ...[...text.children].map(el => el.clientWidth && el.scrollWidth > el.clientWidth ? el.clientWidth / el.scrollWidth : 1));
+            if (wide >= 1)
+                break;
+            text.style.setProperty('--copy-k', Math.max(0.4, k() * wide).toFixed(3));
+        }
+        for (let i = 0; i < 5; i++) {
+            const box = blockBox(text, R), h = box.b - box.t;
+            // A block taller than the room shrinks its copy; the logo keeps its size.
+            if (h > floor - ceil + 1 && k() > 0.4) {
+                text.style.setProperty('--copy-k', Math.max(0.4, k() * (floor - ceil) / h).toFixed(3));
+                continue;
+            }
+            const want = Math.min(floor - h / 2, Math.max(ceil + h / 2, 0.47 * H));
+            root.style.setProperty('--origin', `${(origin + want - (box.t + box.b) / 2).toFixed(1)}px`);
+            root.style.setProperty('--dx', `${(W / 2 - (box.l + box.r) / 2).toFixed(1)}px`);
+            break;
+        }
+        // The column scales about the logo's centre, in the column's own box.
+        const t = text.getBoundingClientRect(), g = big.getBoundingClientRect();
+        root.style.setProperty('--origin-x', `${(g.left + g.width / 2 - t.left).toFixed(1)}px`);
+    }
+    finally {
+        posed.forEach((el, i) => { el.style.transform = held[i]; });
+    }
+}
+// ready is a promise; a fixed-hold variety holds at least T.hold ms before it clears.
+// id, done and gate let the intro lab play any toy; pages leave them out.
+// gate(phase) is awaited as each phase shows, so the lab can pause there.
+
+/** @param {IntroOptions} [options] */
+export async function intro({ ready = Promise.resolve(), min, timing = {}, id, gate = () => { }, soundNote = SOUND_NOTE, variety, nameFlash = false, textFlash = false, fill = null, access = true }: IntroOptions = {}) {
+    const root = /** @type {HTMLElement | null} */ document.querySelector<HTMLElement>('.intro') as HTMLElement | null;
+    if (!root)
+        return;
+    // The tier comes from toys.json, which this module fetches on load.
+    if (!variety)
+        variety = pickVariety((await entry(id))?.tier);
+    const V = VARIETIES[variety] || VARIETIES[DEFAULT_VARIETY];
+    const T = { ...tableOf(variety), ...timing };
+    root.classList.add('is-live');
+    root.dataset.variety = variety;
+    if (V.look)
+        root.dataset.look = V.look;
+    if (V.layout)
+        root.dataset.layout = V.layout;
+    const text = /** @type {HTMLElement} */ root.querySelector<HTMLElement>('.intro-text') as HTMLElement;
+    // A toy whose ready fails must not hold the intro for good.
+    let isReady = false;
+    const loaded = Promise.resolve(ready).catch(() => { }).then(() => { isReady = true; });
+    const held = Promise.all([loaded, wait(frames(min ?? T.hold))]);
+    // The page itself counts for a part of the load: this script runs, then the page's own files land.
+    progress(0.12);
+    if (document.readyState === 'complete')
+        progress(0.4);
+    else
+        addEventListener('load', () => progress(0.4), { once: true });
+    // After the titles open, a toy that still loads shows the load line until it is ready.
+    // grace: frames the toy gets first. A toy that is ready in time never shows the line.
+    const loadHold = async (line: ReturnType<typeof loadLine>, grace: number) => {
+        await Promise.race([loaded, wait(grace)]);
+        if (isReady)
+            return;
+        line.show();
+        await loaded;
+        await line.fill();
+    };
+    const info = await entry(id), nameEl = text.querySelector<HTMLElement>('.intro-name');
+    // The toy's accent inks the logo; without one it stays white.
+    if (V.ink && info?.accent)
+        root.style.setProperty('--ink', info.accent);
+    // The lab's Static mode fills lines a toy lacks, so every line shows.
+    if (fill && info)
+        for (const k of Object.keys(fill))
+            info[k] ||= fill[k];
+    let nl = null;
+    if (info && nameEl) {
+        nameEl.textContent = info.name;
+        let subEl = text.querySelector<HTMLElement>('.intro-sub');
+        if (subEl && info.sub)
+            subEl.textContent = info.sub;
+        // A numbered toy shows its number in the flash box, not in a subtitle.
+        if (subEl && !info.sub) {
+            subEl.remove();
+            subEl = null;
+        }
+        let emb = /** @type {HTMLElement | null} */ text.querySelector<HTMLElement>('.intro-emblem') as HTMLElement | null;
+        if (info.emblem && !emb) {
+            emb = document.createElement('span');
+            emb.className = 'intro-emblem';
+            nameEl.before(emb);
+        }
+        if (info.emblem)
+            emb!.style.setProperty('--emblem', `url(${new URL(info.emblem, TOYS).href})`);
+        // The motto and its Dutch line follow the subtitle.
+        const after = subEl || nameEl, hasTag = !!text.querySelector<HTMLElement>('.intro-tag');
+        if (info.tagNl && !hasTag)
+            after.after(Object.assign(document.createElement('span'), { className: 'intro-tag intro-tag--nl', lang: 'nl', textContent: info.tagNl }));
+        if (info.tag && !hasTag)
+            after.after(Object.assign(document.createElement('span'), { className: 'intro-tag', lang: 'en', textContent: info.tag }));
+        // The Dutch name and its IPA sit under the English name.
+        if (info.nl) {
+            nl = document.createElement('span');
+            nl.className = 'intro-nl';
+            nl.innerHTML = `${info.nl} <span class="ipa">/${info.ipa}/</span>`;
+            nameEl.after(nl);
+        }
+    }
+    // The access row: the toy's flags, then Best with sound on its own line below.
+    // Tech tags sit in the bottom-left corner; the loader sits at the foot's centre.
+    let row: HTMLElement | null = null, loader: HTMLElement | null = null;
+    if (access && info) {
+        injectSprite();
+        root.style.setProperty('--acc-ink', inkOf(info.accent));
+        const f = flagsHTML(info.access);
+        if (f || info.sound) {
+            row = Object.assign(document.createElement('span'), { className: 'intro-snd acc acc--line' });
+            row.innerHTML = (f ? `<span class="acc-flags">${f}</span>` : '') + (info.sound ? `<span class="acc-i acc-snd">${glyph('sound')}<b>Best with sound</b></span>` : '');
+            text.append(row);
+        }
+        const tech = techHTML(info.tech);
+        if (tech)
+            root.append(Object.assign(document.createElement('div'), { className: 'intro-tech', innerHTML: tech }));
+        loader = Object.assign(document.createElement('div'), { className: 'intro-loader' });
+        root.append(loader);
+    }
+    // The stage line: alpha, beta or concept, over the loader at the foot's centre (Tom, 2026-11-30).
+    if (info?.stage) {
+        root.append(Object.assign(document.createElement('div'), { className: 'intro-stage', textContent: String(info.stage) }));
+    }
+    if (access && info) {
+        // The intro is hidden from screen readers; the flags stay on the page for them.
+        const said = flagsText(info.access);
+        if (said && !document.getElementById('intro-access'))
+            document.body.append(Object.assign(document.createElement('p'), { id: 'intro-access', className: 'intro-sr', textContent: `This toy has: ${said}.` }));
+    }
+    if (RM.matches) {
+        // Reduced motion: no flash, the name fades in and out.
+        if (access)
+            placeBlock(root);
+        await play(text, p => ({ opacity: p }), 300);
+        // A slow load shows a still line and one word at the foot; nothing moves.
+        const foot = Object.assign(document.createElement('span'), { className: 'intro-wait', textContent: 'Loading' });
+        (loader || root).append(foot);
+        await Promise.all([held, loadHold(loadLine(root, foot, true), frames(1200))]);
+        await play(root, p => ({ opacity: 1 - p }), 300);
+        root.remove();
+        loadAt = 0;
+        note = { text: '', k: 0, n: 0 };
+        return;
+    }
+    const emblem = text.querySelector<HTMLElement>('.intro-emblem'), name = /** @type {HTMLElement} */ text.querySelector<HTMLElement>('.intro-name') as HTMLElement;
+    const sub = /** @type {HTMLElement | null} */ text.querySelector<HTMLElement>('.intro-sub') as HTMLElement | null;
+    // The number stays off unless a page asks for it: box, subtitles or foot.
+    const numAt = root.dataset.numAt || 'none';
+    let num = null;
+    if (info?.number && (numAt === 'subs' || numAt === 'bottom')) {
+        num = Object.assign(document.createElement('span'), { className: 'intro-num', textContent: `#${info.number}` });
+        if (numAt === 'bottom')
+            root.append(num);
+        else
+            (nl || name).after(num);
+    }
+    // The emblem sits in a badge whose white box is the flash.
+    let badge = null;
+    if (emblem) {
+        badge = document.createElement('span');
+        badge.className = 'intro-badge';
+        emblem.before(badge);
+        badge.append(emblem);
+        if (info?.number && numAt === 'box')
+            badge.dataset.num = `#${info.number}`;
+    }
+    // A toy with sound ends its titles with a quiet headphones line.
+    let snd = null;
+    if (row) {
+        snd = row;
+        // The sound line waits for its row, then lands with its own Signal flash.
+        row.classList.add('snd-wait');
+    }
+    else if (info?.sound && (soundNote.glyph || soundNote.words)) {
+        snd = document.createElement('span');
+        snd.className = 'intro-snd';
+        const icon = soundNote.glyph ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="2.5" y="13.5" width="5" height="8" rx="1.2" fill="currentColor"/><rect x="16.5" y="13.5" width="5" height="8" rx="1.2" fill="currentColor"/></svg>' : '';
+        snd.innerHTML = icon + (soundNote.words ? `<span>${soundNote.words}</span>` : '');
+        text.append(snd);
+    }
+    const big = badge || name;
+    // The load line sits on the loader, or at the foot of the flash box; it shows only for a slow load.
+    const line = loadLine(root, loader || big);
+    // The subtitles and the notes sit at the foot, away from the logo.
+    if (!V.layout) {
+        const make = (tag: string, className: string) => Object.assign(document.createElement(tag), { className });
+        const foot = make('div', 'intro-foot'), notes = make('div', 'intro-notes'), left = make('span', 'intro-notes-l');
+        // A stacked look keeps the subtitles in the column.
+        if (!V.stack)
+            foot.append(...text.querySelectorAll<HTMLElement>('.intro-tag'));
+        if (num)
+            left.append(num);
+        // The access row stays in the column; the old sound line goes to the foot.
+        notes.append(left, ...(snd && !row ? [snd] : []));
+        foot.append(notes);
+        text.append(foot);
+    }
+    // Each line starts closed in the variety's own way, then opens on its beat.
+    const lines = [badge ? name : null, nl, numAt === 'subs' ? num : null, sub,
+        text.querySelector<HTMLElement>('.intro-tag:not(.intro-tag--nl)'), text.querySelector<HTMLElement>('.intro-tag--nl'), snd, numAt === 'bottom' ? num : null];
+    const lags = [0, T.nlLag, T.nlLag, T.subLag, T.tagLag, T.tagNlLag, T.sndLag, T.sndLag];
+    const R = REVEAL[V.reveal ?? 'unfurl'] || REVEAL.unfurl;
+    lines.forEach(el => { if (el)
+        Object.assign(/** @type {HTMLElement} */ (el as HTMLElement).style, R.shut); });
+    // Each line can sit higher or lower than its place in the column.
+    ([[name, T.nameY], [nl, T.nlY], [text.querySelector<HTMLElement>('.intro-tag:not(.intro-tag--nl)'), T.tagY], [text.querySelector<HTMLElement>('.intro-tag--nl'), T.tagNlY], [snd, T.sndY]] as [HTMLElement | null, number][])
+        .forEach(([el, y]) => { if (el && y)
+        el.style.translate = `0 ${y}cqh`; });
+    // The logo never moves: CSS pins it to one point on the screen.
+    const fit = () => { fitIntro(root, T); if (access)
+        placeBlock(root); };
+    fit();
+    document.fonts?.ready.then(fit);
+    // A try-out: the name can share the flash, boxed and blown up with the mark.
+    const both = nameFlash && badge;
+    const box = (on: boolean) => {
+        if (badge) {
+            badge.classList.toggle('is-flash', on);
+            badge.style.setProperty('--box', on ? '1' : '0');
+        }
+        else
+            name.classList.toggle('is-flash', on);
+        if (both) {
+            name.classList.toggle('is-flash', on);
+            name.style.clipPath = on ? 'none' : R.shut.clipPath;
+        }
+    };
+    const blow = both ? text : big;
+    // The box flashes on and holds.
+    // Strobe's blinks take their frames out of the lead, so the box lands on the beat.
+    const blinks = V.flash === 'strobe' ? Math.min(2, Math.floor(T.lead / 2)) : 0;
+    await wait(T.lead - 2 * blinks);
+    await gate('glass');
+    if (blinks) {
+        for (let k = 0; k < blinks; k++) {
+            box(true);
+            text.style.opacity = '1';
+            await wait(1);
+            box(false);
+            await wait(1);
+        }
+    }
+    box(true);
+    text.style.opacity = '1';
+    if (V.flash === 'rings' && badge) {
+        // Rings: three outlines close in on the box; the box shows at size.
+        for (const s of [1.5, 2.2, 3]) {
+            const ring = document.createElement('i');
+            ring.className = 'intro-ring';
+            badge.append(ring);
+            play(ring, p => ({ transform: `scale(${(s - (s - 1) * p).toFixed(3)})`, opacity: p < 1 ? 1 : 0 }), ((T.pop + 3) * 1000) / FPS, accel).then(() => ring.remove());
+        }
+    }
+    else {
+        // For a few frames the flash fills the eye, then it snaps to its place.
+        // The cap keeps a clear margin on every side; the logo's point stays put.
+        blow.style.transform = `scale(${popFit(root, big, T.popScale)})`;
+    }
+    await wait(T.pop);
+    await gate('pop');
+    if (V.land === 'stamp') {
+        // Stamp: the box overshoots, bounces once and casts a hard shadow.
+        badge?.classList.add('is-stamp');
+        for (const s of [0.86, 1.07, 0.98]) {
+            blow.style.transform = `scale(${s})`;
+            await wait(1);
+        }
+    }
+    blow.style.transform = '';
+    if (V.flash === 'jitter') {
+        // Jitter: the box slips sideways for a few frames, then holds still.
+        const steps = [7, -5, 3, -2, 0];
+        for (const x of steps) {
+            blow.style.transform = x ? `translateX(${x}px)` : '';
+            await wait(1);
+        }
+        await wait(Math.max(0, T.flash - steps.length));
+    }
+    else {
+        // The text flash wipes only the title in as a box while the logo's box holds.
+        const flashLines = textFlash && badge ? [name] : [];
+        const wipe = { ...T, unfurl: Math.min(T.unfurl, (T.flash * 1000) / FPS) };
+        flashLines.forEach(el => { el.classList.add('is-wipe'); R.open(el, wipe); });
+        await wait(T.flash);
+    }
+    await gate('flash');
+    // The box leaves; the emblem stays, white, and the lines open beneath it.
+    if (V.cut === 'split' && badge) {
+        // Split: the box parts down the middle and its halves slide out.
+        badge.classList.remove('is-flash');
+        play(badge, p => ({ '--split': pct(0.5 * p) }), 200, accel).then(() => { badge.style.setProperty('--box', '0'); badge.style.setProperty('--split', '0%'); });
+    }
+    else if (V.cut === 'bar' && badge) {
+        // Bar: the box drops to a thin bar along its foot, then goes.
+        badge.classList.remove('is-flash');
+        play(badge, p => ({ '--box-y': (1 - 0.95 * p).toFixed(3) }), 160, accel).then(() => wait(2)).then(() => { badge.style.setProperty('--box', '0'); badge.style.setProperty('--box-y', '1'); });
+    }
+    else
+        box(false);
+    if (both)
+        box(false);
+    // After a text flash the title drops its box as the logo drops its box.
+    lines.forEach(el => el?.classList.remove('is-wipe'));
+    // Each line opens a beat after the one above; the last one is awaited.
+    let last = null, first = true;
+    for (let k = 0; k < lines.length; k++) {
+        if (!lines[k] || (textFlash && V.flash !== 'jitter' && lines[k] === name))
+            continue;
+        if (!first)
+            await wait(lags[k]);
+        first = false;
+        last = R.open(lines[k] as HTMLElement, T);
+        // The sound line flashes once, two frames after its row has opened.
+        if (lines[k] === row)
+            Promise.resolve(last).then(() => wait(2)).then(() => { row?.classList.remove('snd-wait'); row?.querySelector<HTMLElement>('.acc-i.acc-snd')?.classList.add('flashin'); });
+    }
+    await last;
+    await gate('lines');
+    // Most varieties hold for reading time; a fixed-hold variety holds to T.hold.
+    if (V.read) {
+        const chars = [info?.tag, info?.tagNl].join('').length;
+        await Promise.all([loadHold(line, LOAD_GRACE), wait(frames(Math.min(T.readCap, T.readBase + T.readPer * chars)))]);
+    }
+    else
+        await Promise.all([held, loadHold(line, LOAD_GRACE)]);
+    await gate('hold');
+    // Each variety leaves its own way, then the glass fades away whole.
+    const shown = lines.filter((el): el is HTMLElement => !!el).reverse();
+    const each = async (step: (el: HTMLElement) => Promise<unknown>) => {
+        let end = null;
+        for (const el of [...shown, badge].filter((el): el is HTMLElement => !!el)) {
+            end = step(el);
+            await wait(1);
+        }
+        await end;
+    };
+    const exit = V.exit || 'wipe';
+    if (exit === 'wipe')
+        await play(text, p => ({ clipPath: `inset(0 0 0 ${pct(p)})` }), T.wipe, accel);
+    // Lines erase right to left, bottom first, a frame apart.
+    if (exit === 'erase')
+        await each(el => play(el, p => ({ clipPath: `inset(0 ${pct(p)} 0 0)` }), T.wipe, accel));
+    if (exit === 'drop')
+        await each(el => play(el, p => ({ clipPath: `inset(${pct(p)} 0 0 0)`, transform: `translateY(${(0.6 * p).toFixed(3)}em)` }), T.wipe, accel));
+    if (exit === 'fold')
+        await each(el => play(el, p => ({ transformOrigin: '50% 0', transform: `perspective(30em) rotateX(${(90 * p).toFixed(2)}deg)` }), T.wipe, accel));
+    // The cut takes one frame; the rest of the exit beat stays dark.
+    if (exit === 'cut') {
+        box(true);
+        await wait(1);
+        text.style.opacity = '0';
+        await wait(frames(T.wipe) - 1);
+    }
+    if (exit === 'crt') {
+        // The column collapses to a line, then the line shrinks to a dot.
+        text.style.transformOrigin = '50% 50%';
+        await play(text, p => ({ transform: `scaleY(${Math.max(0.01, 1 - p).toFixed(3)})` }), T.wipe * 0.6, accel);
+        await play(text, p => ({ transform: `scale(${(1 - p).toFixed(3)}, 0.01)` }), T.wipe * 0.4, accel);
+    }
+    if (exit === 'blow')
+        await keys(text, [{ transform: 'none' }, { transform: 'scale(1.06)' }, { transform: 'scale(1.14)', opacity: 0.5 }, { transform: 'scale(1.2)', opacity: 0 }]);
+    if (exit === 'scan') {
+        // The bar sweeps back up and takes the column with it.
+        const bar = scanBar(text);
+        await Promise.all([
+            play(text, p => ({ clipPath: `inset(0 0 ${pct(p)} 0)` }), T.wipe, accel),
+            play(bar, p => ({ top: `calc(${pct(1 - p)} - 0.14em)` }), T.wipe, accel),
+        ]);
+    }
+    if (exit === 'glitch') {
+        await keys(text, [
+            { transform: 'none' },
+            { clipPath: 'inset(0 0 55% 0)', transform: 'translateX(8px)' },
+            { clipPath: 'inset(40% 0 18% 0)', transform: 'translateX(-12px)' },
+            { clipPath: 'inset(78% 0 0 0)', transform: 'translateX(16px)' },
+            { clipPath: 'inset(100% 0 0 0)', transform: 'none' },
+        ]);
+    }
+    if (exit === 'punch')
+        await play(text, p => ({ transform: `scale(${(1 + 1.2 * p).toFixed(3)})`, filter: `blur(${(10 * p).toFixed(2)}px)`, opacity: 1 - p }), T.wipe, accel);
+    await gate('wipe');
+    await play(root, p => ({ opacity: 1 - p }), T.fade, settle);
+    // The speaker button pulses once if sound is still off.
+    const spk = document.getElementById('snd');
+    if (info?.sound && soundNote.nudge && spk && spk.getAttribute('aria-pressed') !== 'true') {
+        spk.classList.add('is-nudge');
+        setTimeout(() => spk.classList.remove('is-nudge'), 2400);
+    }
+    root.remove();
+    // The intro lab plays many intros on one page; each starts from nothing.
+    loadAt = 0;
+    note = { text: '', k: 0, n: 0 };
+}

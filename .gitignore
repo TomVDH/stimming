@@ -34,3 +34,10 @@ __pycache__/
 /shared/menu/wordmark.js
 /shared/menu/navigation.js
 /shared/ui-motion.js
+
+# Core shell modules build from their sibling TypeScript sources.
+/shared/stim.js
+/shared/signal-core.js
+/shared/signal.js
+/shared/signal-tray.js
+/shared/intro.js

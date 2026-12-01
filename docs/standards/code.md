@@ -65,7 +65,7 @@ Every toy page that uses them carries this importmap, word for word:
 ## Shared code
 
 - `shared/` holds the shell and the shared modules. Rules for working there: `shared/AGENTS.md`.
-- The shell's API is the JSDoc in `shared/stim.js`. Read it; this file lists no exports.
+- The shell's API and types live in `shared/stim.ts`. Read it; this file lists no exports.
 - A toy chat that needs a change in `shared/` opens its own bean and gets Tom's yes first.
 - A toy adopts a shared module in that toy's own chat, never from a workbench chat.
 - One module at a time. A reference toy proves it first. The audit order: `docs/code-health.md`.
@@ -131,7 +131,7 @@ Every toy page that uses them carries this importmap, word for word:
 - A toy id is its folder name and its `toys.json` key: lowercase, one word.
 - Script under about 800 lines stays inline in `index.html`. Past that, split into `<id>/main.js` and named modules. An old toy splits only when it is ported.
 - Dev pages: `spike-*.html`, `probe-*.html`, `lab.html`, all `noindex`. A probe page goes when its check ends. Pages does not publish them (`stimming-z9je` builds this).
-- Handwritten `shared/*.js` files carry `// @ts-check` and JSDoc on their exports. The live menu and UI timing build from sibling TypeScript sources without bundling. `npm run check` checks the site, strict menu project and each TypeScript toy.
+- Handwritten `shared/*.js` files carry `// @ts-check` and JSDoc on their exports. The core shell, live menu and UI timing build from sibling TypeScript sources without bundling. `npm run check` checks the site, strict shell and menu projects, and each TypeScript toy.
 - Prettier and ESLint (`stimming-chp1` sets them up) run only on files a chat creates or owns. Never reformat a shared or old file whole.
 
 ## Comments
