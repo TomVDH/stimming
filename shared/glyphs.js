@@ -38,6 +38,9 @@ export const GLYPHS = [
   'M9.6 1.8L4.2 9H8L6.4 14.2L11.8 7H8Z',
 ];
 
+// The page's pick: the way back and the annex fleuron show the same glyph.
+export const PICK = Math.floor(Math.random() * GLYPHS.length);
+
 /** One glyph as an SVG: a white line over a wider ink casing. */
-export const glyphSvg = (i = Math.floor(Math.random() * GLYPHS.length)) =>
+export const glyphSvg = (i = PICK) =>
   `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="case" d="${GLYPHS[i]}"/><path d="${GLYPHS[i]}"/></svg>`;

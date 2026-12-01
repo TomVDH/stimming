@@ -268,7 +268,7 @@ No type scale exists as tokens. Each size is a literal in its rule. These are th
 - **Prose** (B612, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:138`). `em` is not italic; it turns `--fg`.
 - **Label** (Iosevka Term Slab ExtraBold, 14 px, caps): all bar control text (`shared/signal.css`).
 - **Toy label** (Iosevka Term Slab 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:144`). The Series switch and the Lab link use 12 px at 0.12em.
-- **Keycap**: hairline keycaps in the toy's ink, in the main controls and in How to play (`shared/signal.css`).
+- **Keycap**: hairline keycaps in the toy's ink, in How to play. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
 
 Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its translation are set in B612 (`shared/intro.css:179-181`). Their size is `--copy`, `clamp(13px, min(3.6cqw, 1.9cqh), 18px)`.
 
@@ -333,7 +333,7 @@ The system is a hybrid, and each layer has its own device.
 
 Two shape families exist, and they do not mix.
 
-- **No box** for the bar: words and icons stand on the stage; keycaps are hairline. Sheets have no edge (`docs/plans/bar-v3.md`).
+- **No box** for the bar: words and icons stand on the stage; the main controls are bare glyphs. Sheets have no edge (`docs/plans/bar-v3.md`).
 - **Soft** for containers of play: the stage has an 18 px radius; a menu tile's hit area has 16 px.
 - **Pills** (999 px) remain on the menu's quiet text controls (Series switch, Lab back link).
 - **The hexagon** is the series shape: a hexagon crop at 80% inside a thin hexagon outline (1.1 wide in a 100 box) in the series colour (`shared/series/shots.js:352-355`, `:386`).
@@ -514,6 +514,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-30 | Tom: "instead of i we'd want a book icon", laid out apart from the rest. About is a book in a keycap filled with the toy's ink, alone at the bar's end after a slash. | |
 | 2026-11-30 | Tom: the notch looks out of place; "no more notch", a gentle diamond floats at the top, and pointing plays the Signal Stim flash with the Stimmings logo. All UI runs at 30 fps. Then: forty glyphs picked at random; the negative wave plays out, a flash, and the copy turns to MAIN MENU, staggered and kinetic. | |
 | 2026-11-30 | Tom: Bar v3's style is renamed "Signal Stim" across the project. The rename covers names in the docs and code comments; file names (`shared/signal.*`) and `sg-` classes stay. Old reviews and plans keep the old name as history. | |
+| 2026-11-30 | Tom: no outlines on the bar's buttons; "if anything, the diamond will make a return". The main controls are bare glyphs, About sits on a filled diamond, and the flash fills a diamond. The annex fleuron matches the way back's glyph. MUSINGS walks to the annex at the About key's pace. | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.

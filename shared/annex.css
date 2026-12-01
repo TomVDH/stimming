@@ -142,7 +142,7 @@
 /* A pointer makes it morph into another shape, and gives it the toy's ink. */
 .about .ax-fleuron { display: flex; align-items: center; justify-content: center; gap: 14px; width: fit-content; margin: clamp(40px, 7vw, 96px) auto 0; padding: 10px 14px; color: color-mix(in oklch, var(--fg) 46%, transparent); }
 .about .ax-fleuron svg { display: block; width: 34px; height: 34px; overflow: visible; }
-.about .ax-fleuron path { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; transition: stroke 0.2s ease; }
+.about .ax-fleuron path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: stroke 0.2s ease; }
 .about .ax-fleuron:hover path { stroke: var(--ax-ink); }
 
 /* The foot stands tall, with air above and under it, so nothing crowds it (Tom, 2026-11-30). */

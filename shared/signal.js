@@ -563,7 +563,8 @@ export function mountSignal(id, spec, ui, core) {
     // Musings is the annex under the stage; a toy with no annex shows only the menu link.
     if (hasAnnex) {
       const pipe = h('i', 'sg-pipe', letters('|'));
-      const musings = h('a', 'sg-go', letters('MUSINGS >'));
+      // It takes the About key's hook, so the annex walks down at the same pace.
+      const musings = h('a', 'sg-go sg-about', letters('MUSINGS >'));
       musings.setAttribute('href', '#');
       musings.setAttribute('aria-label', 'Musings');
       musings.addEventListener('click', e => { e.preventDefault(); toAnnex(); });

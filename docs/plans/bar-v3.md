@@ -144,7 +144,7 @@ Tom, 2026-11-28: on a toy that takes the scroll, drag or wheel, a scroll down in
 Tom's pick, 2026-11-29: Bookends, "for now". Bean `stimming-5yz1`. Pilot: Pin art.
 
 - The bar shows About on every page that has a `section.about`; the shell builds the annex there (`shared/annex.js`). The toy sets no flag.
-- About is a book in a keycap filled with the toy's ink, in its own group at the bar's end, after a slash (Tom, 2026-11-30: "instead of i we'd want a book icon", laid out apart from the rest). It was the `i` keycap among the main controls. Bookends, with the monogram and an About word as the bar's ends, came first and is gone.
+- About is a book on a filled diamond in the toy's ink (Tom, 2026-11-30), in its own group at the bar's end, after a slash (Tom, 2026-11-30: "instead of i we'd want a book icon", laid out apart from the rest). It was the `i` keycap among the main controls. Bookends, with the monogram and an About word as the bar's ends, came first and is gone.
 - A click scrolls the annex into view, smoothly, or at once under reduced motion. Focus moves to the annex heading.
 - A toy hooks in with nothing: the shell's annex is on every toy page (`docs/plans/annex.md`).
 
@@ -160,8 +160,8 @@ toy controls // [settings] [sound] [i] [?]
 |---|---|
 | Separators | A slash parts the groups. A double slash comes before the main controls. Nothing parts the controls inside a group. |
 | Gap | Every mark has 13 px of air each side: 26 px between two marks in a group. |
-| Main controls | Hairline keycaps, as in How to play, in the toy's ink. Order (Tom, 2026-11-29): Settings, Dev with `?dev`, Sound, How to play (`?`). About stands after them in its own group (2026-11-30). |
-| About | A book in a keycap filled with the toy's ink, alone at the bar's end (2026-11-30; it was the `i` keycap). |
+| Main controls | Bare glyphs in the toy's ink, with no outline (Tom, 2026-11-30). Pointing fills a diamond with the flash: its sides close in from the left and right points. Tried the same day: diamond caps, chamfered caps. Order (Tom, 2026-11-29): Settings, Dev with `?dev`, Sound, How to play (`?`). About stands after them in its own group (2026-11-30). |
+| About | A book on a filled diamond in the toy's ink, alone at the bar's end (2026-11-30; it was the `i` keycap). |
 | Way back | The diamond at the stage's top (The way back, above). Tried and dropped: the monogram in the bar, a corner icon, a watermark, a breadcrumb, a back keycap, a spine, a notch with ears (2026-11-29 to 30). |
 | How to play | The sheet is up to 860 px wide; its rows flow into columns of 250 px or more. |
 
