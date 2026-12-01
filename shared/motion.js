@@ -29,11 +29,11 @@ export function setMotion(reduce) {
 export function motionToggle(btn) {
   const sys = motionSystem(), on = sys || motionChosen();
   // The access motion glyph, one word and a 1/0 switch (Tom, 2026-11-30).
-  // The lit digit is the state; the other one is dim.
+  // The lit digit is the state: 1 is full motion, 0 is reduced motion.
   const dim = '<span style="opacity: 0.35">';
   // The glyph: the view, and a circle gesture beside it (accesslab/glyphs.js g-motion).
   const glyph = '<svg viewBox="0 0 24 16" aria-hidden="true"><rect x="2.5" y="4" width="8.5" height="8" rx="1"/><path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/></svg>';
-  const d1 = on ? '<span class="is-lit">' : dim, d0 = on ? dim : '<span class="is-lit">';
+  const d1 = on ? dim : '<span class="is-lit">', d0 = on ? '<span class="is-lit">' : dim;
   btn.innerHTML = `${glyph}<span>Motion</span><span class="mo-sw" aria-hidden="true">${d1}1</span><span class="mo-sl">/</span>${d0}0</span></span>`;
   btn.querySelector('svg')?.setAttribute('style', 'width: 27px; height: 18px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;');
   btn.style.gap = '0.6em';
