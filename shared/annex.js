@@ -615,12 +615,10 @@ export function mountAnnex(id, toy, home) {
     } catch { /* The annex stands without its cloud. */ }
   };
 
-  // The parts below the title enter as Star Chart's article lines do (Tom, 2026-11-30).
-  // Each line is a white bar for three frames, then its text; one line every three frames.
-  // A line waits until it scrolls into view, so a long annex does not play out unseen.
+  // The parts below the title in view at entry enter as Star Chart's article lines do (Tom, 2026-11-30).
+  // Each is a white bar for three frames, then its text; one part every three frames.
+  // The parts below the fold come in out of the menu's grainy blur as they scroll into view.
   let linesDone = false;
-  /** @type {IntersectionObserver | null} */
-  let lineIo = null;
   const lineList = () => {
     const out = [];
     for (const el of about.querySelectorAll('.ax-col > :not(.ax-top, .ax-title)')) {
@@ -638,31 +636,27 @@ export function mountAnnex(id, toy, home) {
   const runLines = () => {
     if (linesDone || RM.matches) return;
     linesDone = true;
-    /** @type {HTMLElement[]} */
-    const queue = [];
-    let busy = false;
-    const pump = () => {
-      const el = queue.shift();
-      if (!el) { busy = false; return; }
-      busy = true;
-      el.classList.remove('ax-shut');
-      el.classList.add('ax-wipe');
-      setTimeout(() => el.classList.remove('ax-wipe'), 3 * FRAME);
-      setTimeout(pump, 3 * FRAME);
-    };
-    // A part that loaded late joins the list here, shut first.
+    // A part that loaded late joins the list here.
     const all = lineList();
-    all.forEach(el => el.classList.add('ax-shut'));
-    lineIo = new IntersectionObserver(entries => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        lineIo?.unobserve(e.target);
-        queue.push(/** @type {HTMLElement} */ (e.target));
-      }
-      queue.sort((a, b) => all.indexOf(a) - all.indexOf(b));
-      if (!busy) pump();
+    const inView = (/** @type {HTMLElement} */ el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+    const now = all.filter(inView), later = all.filter(el => !inView(el));
+    now.forEach((el, k) => {
+      el.classList.add('ax-shut');
+      setTimeout(() => { el.classList.remove('ax-shut'); el.classList.add('ax-wipe'); }, k * 3 * FRAME);
+      setTimeout(() => el.classList.remove('ax-wipe'), (k + 1) * 3 * FRAME);
     });
-    all.forEach(el => lineIo?.observe(el));
+    later.forEach(el => { el.classList.remove('ax-shut'); el.classList.add('ax-fade'); });
+    // A part shows once its top passes the view's foot, so a fast jump past it still shows it.
+    let left = later, tick = false;
+    const check = () => {
+      tick = false;
+      const foot = innerHeight * 0.92;
+      left = left.filter(el => { if (el.getBoundingClientRect().top >= foot) return true; el.classList.add('ax-in'); return false; });
+      if (!left.length) removeEventListener('scroll', onScroll);
+    };
+    const onScroll = () => { if (!tick) { tick = true; raf(check); } };
+    addEventListener('scroll', onScroll, { passive: true });
+    check();
   };
 
   /** Shows the annex. With `play`, the emblem sharpens first and the title lands. @param {boolean} play */

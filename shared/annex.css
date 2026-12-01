@@ -235,6 +235,16 @@
 .about .ax-wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; text-shadow: none; }
 .about .ax-wipe :is(*, *::before, *::after) { color: var(--bg) !important; border-color: transparent !important; text-shadow: none !important; }
 .about .ax-wipe :is(img, svg, canvas, video) { opacity: 0; }
+/* A part below the fold comes in out of grainy blur, as the menu's toys did, at 30 fps. */
+.about .ax-fade { position: relative; transition: opacity 0.5s steps(15, end), filter 0.6s steps(18, end); }
+.about .ax-fade:not(.ax-in) { opacity: 0; filter: blur(14px); }
+.about .ax-fade::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask: radial-gradient(closest-side, #000 35%, transparent); mask: radial-gradient(closest-side, #000 35%, transparent);
+  opacity: 0.55; transition: opacity 0.8s steps(24, end) 0.15s;
+}
+.about .ax-fade.ax-in::after { opacity: 0; }
 /* Every part outside the title waits for the title to land, an article too. */
 .ax-play .about :is(.ax-col > :not(.ax-title), .ax-tech) { animation: ax-hide 1.467s steps(1, end); }
 @keyframes ax-badge {
