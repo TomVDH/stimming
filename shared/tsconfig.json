@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "checkJs": false
+  },
+  "include": [
+    "stim.ts",
+    "signal-core.ts",
+    "signal.ts",
+    "signal-tray.ts",
+    "intro.ts",
+    "types/*.d.ts",
+    "../tests/shell-types.ts"
+  ]
+}

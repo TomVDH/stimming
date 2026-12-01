@@ -1,11 +1,11 @@
 ---
 # stimming-7myo
 title: 'Menu: readiness-driven preloader'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-01T18:28:08Z
-updated_at: 2026-12-01T18:46:12Z
+updated_at: 2026-12-01T19:11:08Z
 ---
 
 Approved stage 1: preserve logo look, gate entry on readiness, resume restored menus. Pause for Tom before TypeScript stages.
@@ -14,7 +14,7 @@ Approved stage 1: preserve logo look, gate entry on readiness, resume restored m
 - [x] Isolate menu work and record baseline checks.
 - [x] Show the logo during readiness and preserve restored menus.
 - [x] Finish automated checks and review the diff.
-- [ ] Tom checks the menu in the in-app pane before stage 2.
+- [x] Tom approved the combined menu preview.
 
 ## Baseline
 Build passes. Type check has one existing shared/wayback.js:40 Event versus MouseEvent error. No toy port edits.
@@ -37,3 +37,6 @@ Tom requests one full logo wiggle before readiness can reveal the menu. Dependen
 
 ## One-wave correction
 Tom saw two wiggles. Removed per-letter repeats and stopped moving the animated logo between DOM parents. One 1.2-second wave per letter, staggered 140ms; slow loads hold the resting mark. Tom authorizes proceeding to the menu TypeScript stage while the shell is inventory-only.
+
+## Summary of Changes
+Readiness-driven loading and one slower logo wave implemented. Tom approved the preview; PR #115 merged. Code review waived by Tom.

@@ -5,7 +5,7 @@ Read ADJUDANT.md first. It is generated; do not edit it.
 `stimming` · type: `coding` · vault: [[stimming/brief|stimming]]
 
 Small interactive desk toys for the office: one menu, and one self-contained page per toy on a shared shell.
-Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A TypeScript toy builds from `<id>/src/`; Railgun is the first. Terms: `GLOSSARY.md`.
+Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A TypeScript toy builds from `<id>/src/`; Railgun is the first. The core shell and live menu build from sibling `.ts` sources; edit those, not generated `.js`. Terms: `GLOSSARY.md`.
 
 ## Hard rules
 
@@ -61,8 +61,8 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 
 | Task | Command |
 |---|---|
-| Dev server | `npm ci` once, then `npm run dev` (serves on port 8000, rebuilds TypeScript toys), then <http://localhost:8000/>. `python3 -m http.server 8000` works after `npm run build`. |
-| Build TypeScript toys | `npm run build` |
+| Dev server | `npm ci` once, then `npm run dev` (serves on port 8000, rebuilds TypeScript toys, shell and menu), then <http://localhost:8000/>. `python3 -m http.server 8000` works after `npm run build`. |
+| Build TypeScript sources | `npm run build` |
 | Minify the assembled site (elective, off) | `node tools/minify.mjs _site [--dry]` |
 | Type check | `npm run check` |
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" [--hunks <patch>] -- <paths>` |

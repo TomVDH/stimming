@@ -1,11 +1,11 @@
 ---
 # stimming-3bfa
 title: 'Menu: migrate live UI to TypeScript and centralize frame rate'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-01T18:45:41Z
-updated_at: 2026-12-01T18:55:57Z
+updated_at: 2026-12-01T19:11:08Z
 ---
 
 Approved stage 2. Live menu TypeScript port and shared 30fps UI value. Based on feature/stimming-7myo, which fixes the logo to one slower wave.
@@ -16,6 +16,9 @@ Approved stage 2. Live menu TypeScript port and shared 30fps UI value. Based on 
 - [x] Inventory shell complexity in docs/plans/shell-typescript.md; defer shell port.
 - [x] Build and 10 focused tests pass. Strict menu and 16 toy projects pass.
 - [x] Confirm review URL returns HTTP 200.
-- [ ] Frame check in the in-app pane: single slower logo wave, Back, dial/All/Lab, shell UI motion and reduced motion.
+- [x] Tom approved the menu preview; agent did not run a browser.
 
 Full check retains the pre-existing shared/wayback.js:40 Event/MouseEvent error. No browser tool available; no rendered validation claimed. No dependency additions. CSS frame sampling falls back to native timing on browsers without linear() support. Icon implementations remain behind a declaration boundary. WebGL target/program types use existing helper return types; DOM assertions identify known markup. Shell migration stops at inventory; FPS connections are the only shell behavior change.
+
+## Summary of Changes
+Live menu port and shared 30fps UI value implemented. PR #116 merged after Tom approved the preview. Code review waived by Tom.

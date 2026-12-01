@@ -7,7 +7,7 @@ When this file and the shipped code disagree on a fact, the code wins: fix this 
 ## Scope
 
 - This standard applies to toys. Every toy moves to TypeScript, one toy at a time, in its own chat.
-- The live menu and shared UI timing use strict TypeScript. Sibling `.js` files are generated at their existing URLs. Icon implementations, renderer helpers, legacy menus and the core shell remain JavaScript until their separate ports.
+- The core shell, live menu and shared UI timing use strict TypeScript. Sibling `.js` files are generated at their existing URLs. Icon implementations, renderer helpers, annex and legacy menus remain JavaScript until their separate ports.
 - Port a toy when its chat does real work on it. Never port toys as a sweep.
 - A new toy starts in TypeScript from its first commit (`docs/plans/release-ready.md`, check 3).
 
@@ -74,7 +74,7 @@ Report per toy: bean id, commit, file count in `src/`, strict errors fixed, any 
 - No `any`. Use `unknown` and narrow it.
 - No `!` non-null assertion, except on a DOM lookup that the page's own HTML guarantees.
 - Use `as` casts only at boundaries: DOM lookups, JSON, WebGL extension objects.
-- The bar spec and shell calls get their types from the JSDoc in `shared/stim.js`. Do not copy those types into the toy.
+- The bar spec and shell calls get their types from `shared/stim.ts` through the existing `.js` import paths. Do not copy those types into the toy.
 - Export a type from the module that owns the value. Other modules import it from there.
 - Comments follow `.claude/rules/adjudant-code.md`.
 
@@ -88,3 +88,9 @@ Report per toy: bean id, commit, file count in `src/`, strict errors fixed, any 
 ## Live menu build
 
 `shared/menu/{dial,loading,startup,icons-menu,wordmark,navigation}.ts` and `shared/ui-motion.ts` build without bundling. Their sibling `.js` outputs are ignored. Preserve module URLs and shared state identity. `shared/menu/tsconfig.json` checks this boundary strictly; `icons/all.d.ts` describes the existing JavaScript icon registry. Run `npm run build` before serving a fresh checkout with Python. `npm run dev` watches both menu and toy sources.
+
+## Core shell build
+
+`shared/{stim,signal-core,signal,signal-tray,intro}.ts` build to sibling JavaScript modules without bundling. `shared/tsconfig.json` checks the shell and its API fixtures. `shell-types.ts` holds the shared toy-data and browser-global contracts; it has no runtime output. `stim.ts` owns the public bar spec and infers setting values from the supplied rows. Action lookups use verbs declared in that bar spec. Unknown ids still return null at runtime.
+
+Keep the lazy Signal and Tone imports, shared toy-data promise, audio registry and control state at their current URLs. Toy imports and DOM/CSS hooks do not change for this port.
