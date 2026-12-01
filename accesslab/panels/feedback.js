@@ -23,18 +23,22 @@ const STYLE = `
 .inv > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
 .inv #frame { flex: none; height: clamp(420px, 64vh, 760px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
 /* The toy waits behind its still until Play (Tom, 2026-11-30). */
-.inv .frameBox { position: relative; flex: none; }
+/* The cover is the live site's Resume veil (shared/annex.css .ax-veil): a blur and slab caps. */
+.inv .frameBox { position: relative; flex: none; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
+.inv .frameBox.idle #frame { visibility: hidden; }
 .inv .playToy {
-  position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; display: grid; place-items: center; isolation: isolate;
-  border: 0; border-radius: 18px; cursor: pointer; color: var(--fg); font-size: 0;
-  background: #000 var(--still, none) center / cover no-repeat;
+  appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: grid; place-items: center;
+  margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
-.inv .playToy::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: oklch(0.1 0.01 275 / 0.45); }
-.inv .playToy::after {
-  content: "▶  Play"; position: relative; padding: 12px 18px; border: 1px solid currentColor; border-radius: 999px; background: oklch(0.12 0.01 275 / 0.85);
-  font: 800 12px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase;
+.inv .playToy span {
+  display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px;
+  font: 800 20px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--fg); -webkit-text-stroke: 3.5px oklch(0.1 0.012 275); paint-order: stroke fill;
 }
-.inv .playToy:hover::after, .inv .playToy:focus-visible::after { background: var(--fg); color: #000; }
+.inv .playToy svg { width: 13px; height: 13px; fill: currentColor; }
+.inv .playToy:is(:hover, :focus-visible) span { background: linear-gradient(#fff, #fff) 0 50% / 100% calc(100% - 16px) no-repeat; color: var(--bg); -webkit-text-stroke: 0; }
+.inv .playToy:focus-visible { outline: none; }
 .inv .playToy[hidden] { display: none; }
 .inv.ov .frameBox { display: none; }
 .inv .stack { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
@@ -150,7 +154,7 @@ const MARKUP = `<div class="inv" id="inv">
     <button type="button" id="ovBtn">Overview</button>
   </header>
   <div id="overview" aria-live="polite"></div>
-  <div class="frameBox" id="frameBox"><iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe><button type="button" class="playToy" id="playToy">Play the toy</button></div>
+  <div class="frameBox" id="frameBox"><iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe><button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button></div>
   <div class="stack mono" id="stack" aria-label="Detected stack"></div>
   <div class="logos" aria-label="Logos">
     <figure><div class="tile" id="iconTile"><iframe id="menuFrame" title="Menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon</figcaption></figure>
@@ -497,11 +501,13 @@ function showFrame() {
   const url = `../${current}/`;
   // The toy loads only on Play, and without its annex.
   const frame = /** @type {HTMLIFrameElement} */ ($('frame')), play = /** @type {HTMLButtonElement} */ ($('playToy'));
+  const box = /** @type {HTMLElement} */ ($('frameBox'));
   frame.src = 'about:blank';
-  play.style.setProperty('--still', `url("../shared/stills/${current}.webp")`);
+  box.style.setProperty('--still', `url("../shared/stills/${current}.webp")`);
+  box.classList.add('idle');
   play.setAttribute('aria-label', `Play ${toys[current]?.name || current}`);
   play.hidden = false;
-  play.onclick = () => { play.hidden = true; frame.src = `${url}?toyonly`; frame.focus(); };
+  play.onclick = () => { play.hidden = true; box.classList.remove('idle'); frame.src = `${url}?toyonly`; frame.focus(); };
   /** @type {HTMLAnchorElement} */ ($('open')).href = url;
   $('stack').textContent = 'Reading the page…';
   const id = current, build = rec.build;
