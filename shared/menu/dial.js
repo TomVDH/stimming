@@ -1222,8 +1222,15 @@ async function boot() {
   // A and B lead; C and untiered toys come less; S comes least.
   const TIER_ODDS = { S: 0.33, A: 1, B: 1, C: 0.35 };
   const UNTIERED_ODDS = 0.35;
-  // Stage scales the tier odds: concept and alpha are rare, beta is mini-rare.
-  const STAGE_ODDS = { concept: 0.2, alpha: 0.2, beta: 0.5 };
+  // Concept and alpha toys are rare: each hand holds one, sometimes two (Tom, 2026-11-30).
+  const RARE_STAGES = new Set(['concept', 'alpha']);
+  const TWO_RARES = 0.3;
+  /** @param {any} t */
+  const isRare = t => RARE_STAGES.has(t?.stage);
+  // Beta toys are mini-rare: the stage scales the tier odds.
+  const STAGE_ODDS = { beta: 0.5 };
+  /** @param {any} t */
+  const oddsOf = t => (TIER_ODDS[t?.tier] ?? UNTIERED_ODDS) * (STAGE_ODDS[t?.stage] ?? 1);
 
   injectSprite(document);
   const liveTitleEl = document.getElementById('title');
@@ -1403,7 +1410,7 @@ async function boot() {
     fl.innerHTML = alignedFlashHTML(toy);
     cell.append(live, fl);
     // A rare or mini-rare toy shows a soft glow in its ink for 3 s (Tom, 2026-11-30).
-    if (toy.stage in STAGE_ODDS) {
+    if (isRare(toy) || toy.stage in STAGE_ODDS) {
       const glow = Object.assign(document.createElement('div'), { className: 'sm-rare' });
       glow.setAttribute('aria-hidden', 'true');
       glow.addEventListener('animationend', () => glow.remove(), { once: true });
@@ -1586,7 +1593,15 @@ async function boot() {
     bumpSleep();
     const next = [];
     if (pinId && byId[pinId]) next.push(byId[pinId]);
-    while (next.length < SIZE) {
+    // Rares are drawn apart, by tier odds, then dropped into random places.
+    const rares = [];
+    const want = (Math.random() < TWO_RARES ? 2 : 1) - next.filter(isRare).length;
+    const pool = ALL.filter(t => isRare(t) && !next.includes(t));
+    for (let tries = 0; rares.length < want && pool.length && tries < 200; tries++) {
+      const r = pool[Math.floor(Math.random() * pool.length)];
+      if (!rares.includes(r) && Math.random() <= (TIER_ODDS[r.tier] ?? UNTIERED_ODDS)) rares.push(r);
+    }
+    while (next.length < SIZE - rares.length) {
       if (!queue.length) {
         let seen = [];
         try { seen = JSON.parse(localStorage.getItem('stimming.seen') || '[]'); } catch {}
@@ -1597,11 +1612,13 @@ async function boot() {
         ];
       }
       const pick = queue.shift();
+      if (!pick || isRare(pick)) continue;
       // A toy that loses its roll sits out this line.
-      const odds = (TIER_ODDS[pick?.tier] ?? UNTIERED_ODDS) * (STAGE_ODDS[pick?.stage] ?? 1);
-      if (pick && Math.random() > odds) continue;
-      if (pick && !next.includes(pick)) next.push(pick);
+      if (Math.random() > oddsOf(pick)) continue;
+      if (!next.includes(pick)) next.push(pick);
     }
+    const first = pinId && byId[pinId] ? 1 : 0;
+    for (const r of rares) next.splice(first + Math.floor(Math.random() * (next.length - first + 1)), 0, r);
     hand = next;
     try {
       const prev = JSON.parse(localStorage.getItem('stimming.seen') || '[]');
