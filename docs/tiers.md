@@ -3,6 +3,7 @@
 Tom's tiers, 2026-11-30. Only Tom places a toy in a tier.
 The source is the `tier` field in `toys.json` (`"S"`, `"A"`, `"B"`, `"C"` or null). Change both together. C is the lowest tier for now (Tom).
 Tom’s verdicts of 2026-11-30, word for word: bean `stimming-czwd`.
+An S tier toy plays the Punch intro; every other toy plays Signal (Tom, 2026-11-30). `?intro=<variety>` forces one for checks.
 An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standards/code.md`).
 
 ## S tier

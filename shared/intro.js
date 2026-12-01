@@ -211,13 +211,14 @@ export const SOUND_NOTE = { glyph: true, words: 'Best with sound', nudge: false 
 // Each variety may change the timing, the flash, how the box leaves, how lines open and the exit.
 // read: true holds for reading time; false holds to T.hold from the start.
 export const DEFAULT_VARIETY = 'signal';
-// A page that names no variety plays this one now and then.
-export const RARE = { variety: 'punch', odds: 0.1 };
+// An S tier toy plays Punch; every other toy plays Signal (Tom, 2026-11-30).
+export const S_TIER_VARIETY = 'punch';
 // ?intro=<variety> forces one, for checks.
-function pickVariety() {
+/** @param {string | null | undefined} tier */
+function pickVariety(tier) {
   const q = new URLSearchParams(location.search).get('intro');
   if (q && VARIETIES[q]) return q;
-  return Math.random() < RARE.odds ? RARE.variety : DEFAULT_VARIETY;
+  return tier === 'S' ? S_TIER_VARIETY : DEFAULT_VARIETY;
 }
 // Classic's beats; the restyle looks share this one table.
 const CLASSIC = { lead: 4, pop: 9, flash: 16, unfurl: 400, nlLag: 5, subLag: 5, tagLag: 5, tagNlLag: 5, sndLag: 5, readBase: 1000, readPer: 15, readCap: 2200, wipe: 400, fade: 600 };
@@ -261,7 +262,7 @@ export const VARIETIES = {
     label: 'Glitch: bands slip, then lock', group: 'New',
     timing: { flash: 10 }, flash: 'jitter', reveal: 'glitch', exit: 'glitch', read: true,
   },
-  // Punch: its own motion in Signal's look; it plays one time in ten (Tom, 2026-11-25).
+  // Punch: its own motion in Signal's look; every S tier toy plays it (Tom, 2026-11-30).
   punch: look('signal', 'Punch: rings close in, lines zoom out of blur, in Signal’s look', { tagY: 0, tagNlY: 0, blur: 60, dim: 0.3 },
     { group: 'Shipped', stack: true, ink: true, fonts: { fd: SLAB, fn: 'B612', fs: 'B612', fsn: 'B612' }, timing: { ...CLASSIC, unfurl: 260, wipe: 280 }, flash: 'rings', reveal: 'punch', exit: 'punch' }),
   squad: {
@@ -508,12 +509,15 @@ export function placeBlock(root) {
  * @property {boolean} [access] The access row, tech tags and block placement. The lab builds its own.
  */
 /** @param {IntroOptions} [options] */
-export async function intro({ ready = Promise.resolve(), min, timing = {}, id, gate = () => {}, soundNote = SOUND_NOTE, variety = pickVariety(), nameFlash = false, textFlash = false, fill = null, access = true } = {}) {
+export async function intro({ ready = Promise.resolve(), min, timing = {}, id, gate = () => {}, soundNote = SOUND_NOTE, variety, nameFlash = false, textFlash = false, fill = null, access = true } = {}) {
   const root = /** @type {HTMLElement | null} */ (document.querySelector('.intro'));
   if (!root) return;
+  // The tier comes from toys.json, which this module fetches on load.
+  if (!variety) variety = pickVariety((await entry(id))?.tier);
   const V = VARIETIES[variety] || VARIETIES[DEFAULT_VARIETY];
   const T = { ...tableOf(variety), ...timing };
   root.classList.add('is-live');
+  root.dataset.variety = variety;
   if (V.look) root.dataset.look = V.look;
   if (V.layout) root.dataset.layout = V.layout;
   const text = /** @type {HTMLElement} */ (root.querySelector('.intro-text'));
