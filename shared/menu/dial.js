@@ -1249,7 +1249,7 @@ async function boot() {
     <header class="sm-top-wrap">
       <div class="sm-top">
         <div class="sm-brand" id="sm-brand">
-          <p class="sm-tagline">delightful and effective ways to deny shareholder value</p>
+          <p class="sm-tagline">delightful and effective<br>ways to deny<br>shareholder<br>value</p>
         </div>
         <nav class="bar sm-top-actions" aria-label="Menu actions">
           <span class="sm-reroll-wrap" id="sm-reroll-wrap">
