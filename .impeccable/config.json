@@ -20,6 +20,24 @@
         ],
         "createdAt": "2026-11-27T22:26:19.697Z",
         "reason": "Agent: detector flags section.about, which shared/stim.css hides with display:none; no text or border is rendered. Reassess if the content zone is enabled."
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "shared/menu/dial.css"
+        ],
+        "createdAt": "2026-12-01T18:33:33.989Z",
+        "reason": "Tom approved the tagline rainbow sweep and sheen in docs/menu.md; this task preserves that existing design."
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(0.3, 1.5, 0.5, 1)",
+        "files": [
+          "shared/menu/dial.css"
+        ],
+        "createdAt": "2026-12-01T18:41:28.827Z",
+        "reason": "Existing dial hover and catalogue scale motion predates this change. The approved preloader plan preserves existing appearance and entry motion."
       }
     ]
   }

@@ -36,8 +36,17 @@
       Promise.all(['700 1em B612', '400 1em B612', '500 1em "Iosevka Term Slab"', '800 1em "Iosevka Term Slab"', '400 1em "Iosevka Term Slab"', '500 1em B612'].map(f => document.fonts.load(f))).then(show, show);
       setTimeout(show, 1200);
     }
-    // A script that stalls leaves the whole shelf, as a failed one does.
-    setTimeout(() => { const r = document.documentElement, d = r.dataset; if (d.view && d.view !== 'raw' && !d.dial) { delete d.view; r.classList.remove('js-reveal'); } }, 8000);
+    // The deadline includes modules, data, fonts, and the first frame.
+    document.documentElement.dataset.menuStart = String(performance.now());
+    setTimeout(() => {
+      const r = document.documentElement, d = r.dataset;
+      if (d.view && d.view !== 'raw' && d.menuReady !== 'true') {
+        d.menuFailed = '';
+        dispatchEvent(new Event('menu-load-failed'));
+        delete d.view; delete d.dial;
+        r.classList.remove('js-reveal');
+      }
+    }, 8000);
   }
 </script>
 <style>
@@ -2168,8 +2177,7 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
 </div>
 <!-- Signal Dial: the default menu. Legacy Clock/Dozen/Drum displays are parked. A failed load leaves the fallback shelf. -->
 <script type="module" src="shared/favicon.js"></script>
-<script type="module" src="shared/menu/icons-menu.js"></script>
-<script type="module" src="shared/menu/dial.js" onerror="delete document.documentElement.dataset.view"></script>
+<script type="module" src="shared/menu/loading.js" onerror="delete document.documentElement.dataset.view"></script>
 
 <!-- The visitor's reduced motion choice applies before any script here reads motion. -->
 <script src="shared/motion-boot.js"></script>
