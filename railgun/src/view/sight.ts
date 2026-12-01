@@ -232,7 +232,7 @@ export function sightKey() {
     const box = (a: number, b: number, w: number, h: number, fill?: boolean) => { if (fill) { if (h > 0) x.fillRect(a, b, w, h); } else { lw(1.1); x.strokeRect(a, b, w, h); } };
     const dot = (a: number, b: number, r: number) => { x.beginPath(); x.arc(a, b, r, 0, Math.PI * 2); x.fill(); };
     const word = (a: number, b: number, str: string, sz: number, align: CanvasTextAlign = 'center', ls = 0.45, wt = 500) => {
-      x.font = `${wt} ${sz * k}px Gabarito, sans-serif`;
+      x.font = `${wt} ${sz * k}px B612, sans-serif`;
       x.letterSpacing = `${ls * sz * k}px`;
       x.textAlign = align;
       // Letter spacing trails the last glyph; centred and right text shift back.
@@ -310,7 +310,7 @@ export function sightKey() {
   x.filter = `blur(${0.8 * k}px)`;
   x.globalCompositeOperation = 'lighter';
   x.fillStyle = '#00f';
-  x.font = `600 ${26 * k}px Gabarito, sans-serif`;
+  x.font = `600 ${26 * k}px B612, sans-serif`;
   x.letterSpacing = `${0.55 * 26 * k}px`;
   x.textAlign = 'center';
   x.fillText('SCINFAXI', m.W / 2 + 0.275 * 26 * k, (m.phone ? 92 : 50) * k);

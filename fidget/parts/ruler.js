@@ -61,7 +61,7 @@ export default {
       const lens = el('path', { fill: css(C.cream), opacity: 0 }, svg);
       const INK = css([0.3, 0.04, 265]);
       const marks = el('path', { fill: 'none', stroke: INK, 'stroke-width': 1.3 }, svg);
-      const labels = el('g', { fill: INK, 'font-family': 'Gabarito, system-ui, sans-serif', 'font-weight': 700, 'font-size': 17, 'text-anchor': 'middle' }, svg);
+      const labels = el('g', { fill: INK, 'font-family': 'B612, system-ui, sans-serif', 'font-weight': 700, 'font-size': 17, 'text-anchor': 'middle' }, svg);
       const texts = [];
       const clampG = el('g', {}, svg);
       const jaw = skin(svg, clampG, 'rect', { x: 10, y: 20, width: 120, height: 60, rx: 12 }, mat(C.coral, 0), { rim: 2.5, shadow: { b: 5, y: 7, o: 0.55 } });

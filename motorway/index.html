@@ -37,7 +37,7 @@
   position: absolute; inset: 0; pointer-events: none; overflow: hidden; --flag: oklch(0.9 0.12 72); --glow: transparent;
   --ink: oklch(0.95 0.005 260); --mute: oklch(0.78 0.01 260); --jam: oklch(0.72 0.17 32);
   --halo: 0 0 1px oklch(0.07 0.01 260), 0 0 2px oklch(0.07 0.01 260), 0 0 4px oklch(0.07 0.01 260 / 0.85);
-  font-family: Gabarito, system-ui, sans-serif; color: var(--ink); text-shadow: var(--halo);
+  font-family: B612, system-ui, sans-serif; color: var(--ink); text-shadow: var(--halo);
 }
 /* Jam points: hairline circles sized by queue; the worst three get a leader line and a label. */
 .pc { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform, opacity; }
@@ -78,7 +78,7 @@
 .strip .cursor line { stroke: var(--ink); stroke-width: 0.75; }
 .strip .cursor circle { fill: var(--ink); }
 .strip .cap { display: flex; gap: 12px; align-items: baseline; margin-top: 6px; font-size: 10.5px; color: var(--mute); }
-.strip .cap button { pointer-events: auto; background: none; border: 0; padding: 0; font: 600 11px Gabarito, system-ui, sans-serif; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-shadow: var(--halo); }
+.strip .cap button { pointer-events: auto; background: none; border: 0; padding: 0; font: 600 11px B612, system-ui, sans-serif; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-shadow: var(--halo); }
 @media (max-width: 640px) {
   .study { top: 52px; }
   .study .lede .k { font-size: 34px; }
@@ -1249,16 +1249,16 @@ const GX = 22 * JAM.dir, JZ = JAM.side * sep / 2;
   panel(6.2, 3.0, across(-2.2), (g, W, H) => {
     g.fillStyle = '#1d7a3e'; rr(g, 22, 22, 92, 50, 6); g.fill();
     g.strokeStyle = '#f4f6f8'; g.lineWidth = 3; rr(g, 26, 26, 84, 42, 4); g.stroke();
-    g.fillStyle = '#f4f6f8'; g.font = '700 34px Gabarito, system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillStyle = '#f4f6f8'; g.font = '700 34px B612, system-ui, sans-serif'; g.textAlign = 'center';
     g.fillText('E19', 68, 48);
-    g.textAlign = 'left'; g.font = '600 46px Gabarito, system-ui, sans-serif'; g.fillText('Antwerpen', 132, 48);
+    g.textAlign = 'left'; g.font = '600 46px B612, system-ui, sans-serif'; g.fillText('Antwerpen', 132, 48);
     for (const x of [W * 0.3, W * 0.7]) arrowDown(g, x, H * 0.52, H * 0.36);
   });
   // The exit panel: the town, the next one, and the slant arrow.
   panel(5.6, 3.0, across(5.2), (g, W, H) => {
     g.textAlign = 'left';
-    g.font = '600 40px Gabarito, system-ui, sans-serif'; g.fillText('Mechelen-Noord', 26, H * 0.34);
-    g.font = '500 32px Gabarito, system-ui, sans-serif'; g.globalAlpha = 0.9; g.fillText('Bonheiden', 26, H * 0.66); g.globalAlpha = 1;
+    g.font = '600 40px B612, system-ui, sans-serif'; g.fillText('Mechelen-Noord', 26, H * 0.34);
+    g.font = '500 32px B612, system-ui, sans-serif'; g.globalAlpha = 0.9; g.fillText('Bonheiden', 26, H * 0.66); g.globalAlpha = 1;
     arrowExit(g, W - 52, H * 0.66, 58);
   });
 }
@@ -1574,10 +1574,10 @@ const marks = MARKS.map(([names, lo, la]) => {
   const lift = { MECHELEN: 0.8, BONHEIDEN: 1.5, LEUVEN: 1.25, BRUSSEL: 1.1 }[name] ?? 1;
   return { name: tc(name).toUpperCase(), rest: rest.join('  ·  ').toUpperCase(), label, stem, v: new THREE.Vector3(x, 0, z), o: 0, lift, aspect: 4 };
 });
-// The name in heavy Gabarito; the other languages in a quiet line under it.
+// The name in heavy B612; the other languages in a quiet line under it.
 function drawFlag(m) {
   const H = 256, c = document.createElement('canvas'), g = c.getContext('2d');
-  const big = '800 150px Gabarito, system-ui, sans-serif', small = '600 54px Gabarito, system-ui, sans-serif';
+  const big = '800 150px B612, system-ui, sans-serif', small = '600 54px B612, system-ui, sans-serif';
   g.font = big; const w1 = g.measureText(m.name).width;
   g.font = small; const w2 = m.rest ? g.measureText(m.rest).width : 0;
   c.width = Math.ceil(Math.max(w1, w2) + 24); c.height = H;

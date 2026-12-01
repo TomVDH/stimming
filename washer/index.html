@@ -991,7 +991,7 @@ function compass(g, data) {
   const main = [0, 1, 2, 3].map(i => kite(i * PI / 2, 398, 104));
   const halves = k => [[k[0], k[1], k[2]], [k[0], k[1], k[3]]];
   const letters = () => {
-    g.font = '800 60px Gabarito, sans-serif';
+    g.font = '800 60px B612, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     ['N', 'E', 'S', 'W'].forEach((ch, i) => {
@@ -1977,7 +1977,7 @@ act.look = () => { if (ready && !raf && !tmo) render(); };
 
 /* ---------- ready ---------- */
 // The compass letters wait for the font, but never long.
-try { await Promise.race([document.fonts.load('800 60px Gabarito'), new Promise(r => setTimeout(r, 900))]); } catch { /* The fallback face draws instead. */ }
+try { await Promise.race([document.fonts.load('800 60px B612'), new Promise(r => setTimeout(r, 900))]); } catch { /* The fallback face draws instead. */ }
 makePic();
 layout();
 teaser();

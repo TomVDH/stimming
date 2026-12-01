@@ -627,10 +627,10 @@ function shake(side = 0) {
   wake();
 }
 
-/* ---------- type: a word in Gabarito, pressed in from behind ---------- */
+/* ---------- type: a word in B612, pressed in from behind ---------- */
 // Letters stand TEXT_D pitches out of the face.
 // The ink canvas has PPU pixels per pin pitch.
-const TEXT_D = 4.4, PPU = 10, WORD_MAX = 14, FONT = '900 100px Gabarito, sans-serif';
+const TEXT_D = 4.4, PPU = 10, WORD_MAX = 14, FONT = '900 100px B612, sans-serif';
 // Lines sit this many ems apart.
 const PITCH = 0.98;
 // Letters, digits and a few marks press; space stays the brush key.
@@ -756,7 +756,7 @@ function stampSound() {
   const a = live();
   if (a) knock(a, a.currentTime + LEAD, 0.55);
 }
-// A late font sets the word again in Gabarito.
+// A late font sets the word again in B612.
 document.fonts?.load(FONT).then(() => { if (word && ready) setWord(word); }).catch(() => {});
 
 /* ---------- flip: the board turns over to show its back ---------- */

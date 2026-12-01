@@ -111,7 +111,7 @@ function rulerMap() {
   g.fillStyle = '#17181c';
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = '#cfd3da';
-  g.font = '600 22px Gabarito, sans-serif';
+  g.font = '600 22px B612, sans-serif';
   g.textBaseline = 'top';
   const cm = c.width / 210;
   for (let i = 0; i <= 210; i++) {

@@ -10,7 +10,7 @@
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Bold.woff2) format("woff2"); }
 :root { --bg: oklch(0.16 0.012 275); --fg: oklch(0.95 0.008 275); --muted: oklch(0.6 0.02 275); --focus: oklch(0.84 0.13 205); --mono: "Iosevka Term Slab", ui-monospace, monospace; }
-html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Gabarito", system-ui, sans-serif; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: "B612", system-ui, sans-serif; }
 main { box-sizing: border-box; width: 100%; max-width: 900px; margin: 0 auto; padding: clamp(24px, 5vw, 56px) 16px 80px; display: grid; gap: clamp(48px, 8vw, 88px); }
 .place { --c: var(--muted); display: grid; gap: 22px; }
 /* The Wave divider, as the Lab will show it. */
@@ -18,7 +18,7 @@ main { box-sizing: border-box; width: 100%; max-width: 900px; margin: 0 auto; pa
 .wave::before, .wave::after { content: ""; flex: 1; min-width: 12px; height: 8px; background: color-mix(in oklch, var(--c) 65%, transparent); -webkit-mask: var(--wave) 0 0 / 24px 8px repeat-x; mask: var(--wave) 0 0 / 24px 8px repeat-x; }
 .wave .at { display: inline-flex; align-items: center; gap: 10px; }
 .wave svg { display: block; width: 34px; height: 34px; }
-.wave .nm { font: 800 clamp(17px, 2.4vw, 22px)/1 "Gabarito", system-ui, sans-serif; letter-spacing: -0.01em; color: var(--c); white-space: nowrap; }
+.wave .nm { font: 800 clamp(17px, 2.4vw, 22px)/1 "B612", system-ui, sans-serif; letter-spacing: -0.01em; color: var(--c); white-space: nowrap; }
 /* The sheet: one row per treatment, one column per motif. */
 .row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(6px, 1.6vw, 14px); }
 .row + .row { margin-top: 6px; }

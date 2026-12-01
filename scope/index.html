@@ -2203,7 +2203,7 @@ function paintHud() {
       const fs = Math.round(clamp(d * 0.34, 12, 18));
       g.save(); g.translate(cx + 6.6 * d, cy); g.rotate(-Math.PI / 2);
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = `800 ${fs}px Gabarito, system-ui, sans-serif`; g.fillStyle = grey(0.8 * ba);
+      g.font = `800 ${fs}px B612, system-ui, sans-serif`; g.fillStyle = grey(0.8 * ba);
       g.fillText(song.title.toUpperCase(), 0, -fs * 0.6);
       g.font = `700 ${Math.max(10, fs - 3)}px ${MONO}`; g.fillStyle = grey(0.55 * ba);
       g.fillText(song.artist.toUpperCase(), 0, fs * 0.7);
@@ -2310,7 +2310,7 @@ function paintHud() {
   // They sit under the bar's top strip.
   const pad = 18, top = hudTop;
   g.textBaseline = 'top'; g.textAlign = 'left';
-  g.fillStyle = grey(0.92); g.font = `800 ${big}px Gabarito, system-ui, sans-serif`;
+  g.fillStyle = grey(0.92); g.font = `800 ${big}px B612, system-ui, sans-serif`;
   const label = tape ? (tape.fullOn ? 'FULL' : 'TAPE') : mode === 'pen' ? 'PEN' : 'KNOT';
   g.fillText(label, pad, top);
   if (mode === 'knot' && knot && !tape) {

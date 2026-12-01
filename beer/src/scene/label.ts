@@ -35,8 +35,8 @@ export function drawLabel(b: LabelBeer, onChange: () => void, current: () => str
   const name = b.name.toUpperCase();
   const text = (str: string, x: number, y: number, maxW: number, size: number, weight = 800, col = ink) => {
     let fs = size;
-    c.font = `${weight} ${fs}px Gabarito, sans-serif`;
-    while (c.measureText(str).width > maxW && fs > 12) { fs -= 2; c.font = `${weight} ${fs}px Gabarito, sans-serif`; }
+    c.font = `${weight} ${fs}px B612, sans-serif`;
+    while (c.measureText(str).width > maxW && fs > 12) { fs -= 2; c.font = `${weight} ${fs}px B612, sans-serif`; }
     c.fillStyle = col;
     c.fillText(str, x, y);
   };

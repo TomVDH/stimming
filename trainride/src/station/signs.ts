@@ -27,7 +27,7 @@ export function drawSign(name: string) {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   let fs = 92;
-  do c.font = `700 ${fs}px Gabarito, sans-serif`; while (c.measureText(name).width > 900 && (fs -= 4) > 40);
+  do c.font = `700 ${fs}px B612, sans-serif`; while (c.measureText(name).width > 900 && (fs -= 4) > 40);
   c.fillText(name, 512, 94);
   tSign.needsUpdate = true;
 }

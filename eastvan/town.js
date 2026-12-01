@@ -16,7 +16,7 @@ const SIGN = {
   'Comparison Goods': ['#ffb3d6', '#2c1830'], 'Service Commercial': ['#a8ecf0', '#122a33'],
   'Automotive Goods & Services': ['#ffe9a8', '#2b2b2b'], Vacant: ['#e8e2d6', '#3a3a3a'], plate: ['#efe3c4', '#1d3a2c'],
 };
-const FONT = '"Gabarito", system-ui, sans-serif';
+const FONT = '"B612", system-ui, sans-serif';
 // All signs of a module as one mesh: one canvas, one draw call.
 function signMesh(signs) {
   const ROW = 96, W = 2048, cells = [];
@@ -55,7 +55,7 @@ function signMesh(signs) {
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.8, blending: THREE.NoBlending });
   return new THREE.Mesh(mergeGeometries(geos), mat);
 }
-// Signs wait for the page font, so the names draw in Gabarito.
+// Signs wait for the page font, so the names draw in B612.
 export const signsReady = document.fonts ? document.fonts.load(`700 40px ${FONT}`).catch(() => {}) : Promise.resolve();
 
 /* ---------- geometry from parts ---------- */

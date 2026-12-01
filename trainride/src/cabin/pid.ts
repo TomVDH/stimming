@@ -30,7 +30,7 @@ export function drawPid(s: number) {
   c.clearRect(0, 0, W2, H2);
   c.textBaseline = 'alphabetic';
   c.fillStyle = '#6a6f76';
-  c.font = '500 34px Gabarito, sans-serif';
+  c.font = '500 34px B612, sans-serif';
   // Only the stop's name, centred, while the train pulls in.
   if (name) { c.textAlign = 'center'; c.fillText(name, W2 / 2, 90); }
   tPid.needsUpdate = true;

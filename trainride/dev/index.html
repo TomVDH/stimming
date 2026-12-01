@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../../shared/fonts/fonts.css">
 <style>
 /* Dev page: the line from above, and the strip the toy renders from. */
-body { margin: 0; background: oklch(0.14 0.01 260); color: oklch(0.92 0.01 260); font: 13px/1.4 Gabarito, system-ui, sans-serif; }
+body { margin: 0; background: oklch(0.14 0.01 260); color: oklch(0.92 0.01 260); font: 13px/1.4 B612, system-ui, sans-serif; }
 header { padding: 14px 16px 6px; }
 h1 { font-size: 17px; margin: 0; }
 p { margin: 4px 0 0; color: oklch(0.68 0.015 260); }
@@ -39,7 +39,7 @@ el('polyline', { points: plan.track.map(p => p.join(',')).join(' '), fill: 'none
 plan.stations.forEach(([n, x, y], i) => {
   const tail = n === 'Unterterzen';
   el('circle', { cx: x, cy: y, r: tail ? 5 : 7, fill: tail ? '#888' : '#fff', stroke: '#111', 'stroke-width': 2 });
-  const tx = el('text', { x: x + 10, y: y + (i % 2 ? 16 : -8), fill: tail ? '#aaa' : '#fff', 'font-size': 20, 'font-family': 'Gabarito, sans-serif', 'paint-order': 'stroke', stroke: '#111', 'stroke-width': 4 });
+  const tx = el('text', { x: x + 10, y: y + (i % 2 ? 16 : -8), fill: tail ? '#aaa' : '#fff', 'font-size': 20, 'font-family': 'B612, sans-serif', 'paint-order': 'stroke', stroke: '#111', 'stroke-width': 4 });
   tx.textContent = tail ? `${n} (loop tail)` : `${i + 1} ${n}`;
 });
 // The strip: route.png decoded, coloured by height above or below the eye.
@@ -59,7 +59,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   o.data[j] = lake ? 50 : 60 + 160 * t; o.data[j + 1] = lake ? 100 : 110 + 110 * t; o.data[j + 2] = lake ? 150 : 60 + 170 * t; o.data[j + 3] = 255;
 }
 g.putImageData(o, 0, 0);
-g.fillStyle = '#fff'; g.font = '11px Gabarito';
+g.fillStyle = '#fff'; g.font = '11px B612';
 for (const [n, s] of meta.stations) { const x = s / meta.L * W; g.fillRect(x, H - 14, 1.5, 14); }
 </script>
 </body>

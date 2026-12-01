@@ -702,7 +702,7 @@ async function start() {
   // Counters need stencil bridges, or the middles fall out.
   const BRIDGED = new Set('ABDOPQR04689');
   const FACE = Math.atan2(camera.position.x, camera.position.z);
-  const fontReady = document.fonts.load('900 100px Gabarito').catch(() => {});
+  const fontReady = document.fonts.load('900 100px B612').catch(() => {});
   const plate = new THREE.Group();
   const plateIron = new THREE.MeshStandardMaterial({ color: okColor(0.2, 0.012, 50), roughness: 0.75, metalness: 0.35, alphaTest: 0.5, side: THREE.DoubleSide });
   const plateGlow = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1.0, side: THREE.DoubleSide });
@@ -714,7 +714,7 @@ async function start() {
   function buildWord(text) {
     const cv = document.createElement('canvas'), ctx = cv.getContext('2d', { willReadFrequently: true });
     let F = 200;
-    const fit = () => { ctx.font = `900 ${F}px Gabarito`; ctx.letterSpacing = `${F * 0.05}px`; return ctx.measureText(text); };
+    const fit = () => { ctx.font = `900 ${F}px B612`; ctx.letterSpacing = `${F * 0.05}px`; return ctx.measureText(text); };
     let m = fit();
     // Font size sets the cap height to the letter height.
     F *= (LETTER * PX) / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);

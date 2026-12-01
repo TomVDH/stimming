@@ -11,7 +11,7 @@
 /* Range lab: shape the railgun's far ranges, then copy the config into ranges.js. */
 :root { --bg: oklch(0.13 0.01 260); --panel: oklch(0.16 0.012 260); --ink: oklch(0.93 0.01 260); --muted: oklch(0.66 0.015 260); --line: oklch(0.28 0.015 260); --acc: oklch(0.8 0.12 75); }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.35 Gabarito, system-ui, sans-serif; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.35 B612, system-ui, sans-serif; }
 body { display: grid; grid-template-columns: minmax(0, 1fr) 310px; min-height: 100vh; }
 main { padding: 12px 16px 24px; display: grid; gap: 14px; align-content: start; min-width: 0; }
 aside { border-left: 1px solid var(--line); position: sticky; top: 0; height: 100vh; overflow: auto; background: var(--panel); }
@@ -57,7 +57,7 @@ p.note { color: var(--muted); margin: 4px 0; }
 .pair { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .hint { color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; min-height: 1.4em; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-kbd { font: 11px Gabarito, sans-serif; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+kbd { font: 11px B612, sans-serif; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 @media (max-width: 960px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; border-left: 0; border-top: 1px solid var(--line); } .pair { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -413,13 +413,13 @@ const ink = 'oklch(0.93 0.01 260 / 0.75)', faint = 'oklch(0.93 0.01 260 / 0.22)'
 function gunOverlay() {
   const c = panels.gun.over, g = c.getContext('2d'), d = dpr();
   g.clearRect(0, 0, c.width, c.height);
-  g.font = `${11 * d}px Gabarito, sans-serif`; g.fillStyle = 'oklch(1 0 0 / 0.7)';
+  g.font = `${11 * d}px B612, sans-serif`; g.fillStyle = 'oklch(1 0 0 / 0.7)';
   g.fillText(`${view.lens === 'wide' ? 'Landscape' : 'Phone'} lens · true scale`, 8 * d, 16 * d);
 }
 function panoOverlay(win) {
   const c = panels.pano.over, g = c.getContext('2d'), d = dpr();
   g.clearRect(0, 0, c.width, c.height);
-  g.font = `${10 * d}px Gabarito, sans-serif`;
+  g.font = `${10 * d}px B612, sans-serif`;
   const X = b => (win[0] - b) / (win[0] - win[1]) * c.width, Y = e => (1 - (e - win[2]) / (win[3] - win[2])) * c.height;
   g.fillStyle = ink; g.strokeStyle = faint; g.lineWidth = d;
   for (let b = -20; b <= 70; b += 10) { g.beginPath(); g.moveTo(X(b), c.height); g.lineTo(X(b), c.height - 6 * d); g.stroke(); g.fillText(`${b}°`, X(b) + 2 * d, c.height - 3 * d); }
@@ -456,7 +456,7 @@ function mapOverlay() {
   g.strokeStyle = faint; g.lineWidth = d;
   const pxPerM = c.width / (MAP_BOX[2] - MAP_BOX[0]);
   for (let r = 50000; r <= 300000; r += 50000) { g.beginPath(); g.arc(ex, ey, r * pxPerM, 0, 2 * Math.PI); g.stroke(); }
-  g.fillStyle = faint; g.font = `${10 * d}px Gabarito, sans-serif`;
+  g.fillStyle = faint; g.font = `${10 * d}px B612, sans-serif`;
   for (let r = 100000; r <= 300000; r += 100000) g.fillText(`${r / 1000} km`, ex + 3 * d, ey - r * pxPerM - 3 * d);
   g.fillStyle = 'oklch(0.85 0.12 75)'; g.beginPath(); g.arc(ex, ey, 4 * d, 0, 2 * Math.PI); g.fill();
   ranges.forEach((r, i) => {
@@ -474,7 +474,7 @@ function mapOverlay() {
     if (on && radialForm(r.form)) { g.setLineDash([4 * d, 3 * d]); g.beginPath(); g.arc(...h.dot, r.rc * pxPerM, 0, 2 * Math.PI); g.stroke(); g.setLineDash([]); }
     g.fillStyle = 'oklch(0.13 0.01 260 / 0.8)'; g.beginPath(); g.arc(...h.dot, (on ? 11 : 9) * d, 0, 2 * Math.PI); g.fill();
     g.strokeStyle = on ? 'oklch(1 0 0)' : css(cc, 0.9); g.lineWidth = (on ? 2 : 1.5) * d; g.stroke();
-    g.fillStyle = css(cc); g.font = `600 ${11 * d}px Gabarito, sans-serif`; g.textAlign = 'center';
+    g.fillStyle = css(cc); g.font = `600 ${11 * d}px B612, sans-serif`; g.textAlign = 'center';
     g.fillText(String(i), h.dot[0], h.dot[1] + 4 * d); g.textAlign = 'left';
   });
 }

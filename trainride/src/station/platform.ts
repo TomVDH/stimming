@@ -315,7 +315,7 @@ const drawSect = () => {
   'ABCD'.split('').forEach((l, i) => {
     c.fillStyle = '#2d327d'; c.fillRect(i * 128, 0, 128, 128);
     c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeRect(i * 128 + 10, 10, 108, 108);
-    c.fillStyle = '#fff'; c.font = '700 84px Gabarito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#fff'; c.font = '700 84px B612, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(l, i * 128 + 64, 70);
   });
   tSect.needsUpdate = true;

@@ -285,7 +285,7 @@ export async function tube(host, span) {
       let seed = 7;
       for (const ch of words.name) seed = Math.imul(seed, 31) + ch.codePointAt(0) | 0;
       const rows = names.map((row, i) => letters(row, nameSize, seed + i * 101));
-      pen.font = `400 ${tagSize}px B612, Gabarito, system-ui, sans-serif`;
+      pen.font = `400 ${tagSize}px B612, system-ui, sans-serif`;
       if ('letterSpacing' in pen) pen.letterSpacing = `${0.02 * tagSize}px`;
       const tags = words.tag ? wrap(words.tag, face * 0.38 * k) : [];
       const nameStep = nameSize * 1.1, tagStep = tagSize * 1.45, gap = tags.length ? tagSize * 2.1 : 0;
@@ -311,7 +311,7 @@ export async function tube(host, span) {
           // A short hairline parts the name from the motto.
           pen.fillRect(mid - 11 * k, y + gap * 0.42, 22 * k, Math.max(1.5, 1.5 * k));
           y += gap;
-          pen.font = `400 ${tagSize}px B612, Gabarito, system-ui, sans-serif`;
+          pen.font = `400 ${tagSize}px B612, system-ui, sans-serif`;
           if ('letterSpacing' in pen) pen.letterSpacing = `${0.02 * tagSize}px`;
           for (const row of tags) { y += tagStep; pen.fillText(row, mid, y - tagSize * 0.45); }
         }

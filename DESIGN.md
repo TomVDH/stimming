@@ -41,36 +41,36 @@ typography:
     lineHeight: 1
     letterSpacing: "-0.02em"
   display:
-    fontFamily: "Gabarito, Avenir Next, Segoe UI, system-ui, sans-serif"
+    fontFamily: "B612, Avenir Next, Segoe UI, system-ui, sans-serif"
     fontSize: "clamp(44px, 8vw, 96px)"
     fontWeight: 700
     lineHeight: 0.9
     letterSpacing: "-0.04em"
   intro-name:
-    fontFamily: "Gabarito, system-ui, sans-serif"
+    fontFamily: "B612, system-ui, sans-serif"
     fontSize: "clamp(30px, min(9cqw, 7.5cqh), 84px)"
     fontWeight: 800
     lineHeight: 1.12
     letterSpacing: "-0.035em"
   headline:
-    fontFamily: "Gabarito, Avenir Next, Segoe UI, system-ui, sans-serif"
+    fontFamily: "B612, Avenir Next, Segoe UI, system-ui, sans-serif"
     fontSize: "clamp(17px, 2.4vw, 22px)"
     fontWeight: 800
     lineHeight: 1
     letterSpacing: "-0.01em"
   title:
-    fontFamily: "Gabarito, Avenir Next, Segoe UI, system-ui, sans-serif"
+    fontFamily: "B612, Avenir Next, Segoe UI, system-ui, sans-serif"
     fontSize: "clamp(18px, 1.8vw, 22px)"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.015em"
   body:
-    fontFamily: "Gabarito, Avenir Next, Segoe UI, system-ui, sans-serif"
+    fontFamily: "B612, Avenir Next, Segoe UI, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 500
     lineHeight: 1.35
   prose:
-    fontFamily: "Gabarito, Avenir Next, Segoe UI, system-ui, sans-serif"
+    fontFamily: "B612, Avenir Next, Segoe UI, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 500
     lineHeight: 1.6
@@ -81,7 +81,7 @@ typography:
     lineHeight: 1
     letterSpacing: "0.07em"
   toy-label:
-    fontFamily: "B612, Gabarito, system-ui, sans-serif"
+    fontFamily: "B612, system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 500
     letterSpacing: "0.06em"
@@ -160,7 +160,7 @@ Where the code and a ruling disagree, see "Drift and gaps" at the end.
 Stimming is a dark shelf of toys. The page itself stays quiet: near-black violet ground, white type, hairlines. The colour belongs to the toys, to their icons and to the nine letters of the wordmark.
 Tom's taste line governs every surface: "Daring, zany and original. Never skeuomorphic or fussy." Harmonograph and Music box were "way too involved". Bare-minimal is "too minimal". A menu concept must stay usable first.
 
-Two voices share the screen. Gabarito speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (every bar control, keycaps). Iosevka Term Slab also sets the Stimming wordmark (Tom, 2026-11-25). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Term Slab, as the wordmark.
+Two voices share the screen. B612 speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (every bar control, keycaps). Iosevka Term Slab also sets the Stimming wordmark (Tom, 2026-11-25). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Term Slab, as the wordmark.
 One device ties the intro and the controls together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A picked control inverts into it.
 
 A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; a notch at its top edge leads back to Stimming. Writing lives under the stage, in the annex (`shared/annex.js`, `docs/plans/annex.md`).
@@ -247,8 +247,8 @@ Tokens on `:root` in `shared/stim.css:13-24`. The bar page tokens (`--slab`, `--
 
 ## Typography
 
-**Display Font:** Gabarito (with "Avenir Next", "Segoe UI", system-ui, sans-serif). Variable, 400 to 900. Self-hosted in `shared/fonts/`.
-**Body Font:** Gabarito (same stack, token `--sans`).
+**Display Font:** B612 (with "Avenir Next", "Segoe UI", system-ui, sans-serif). Weights 400 and 700. Self-hosted in `shared/fonts/`. Gabarito is retired (Tom, 2026-11-30).
+**Body Font:** B612 (same stack, token `--sans`).
 **Label/Mono Font:** Iosevka Term Slab (with ui-monospace, monospace). Self-hosted in `shared/fonts/`, weights 400, 500, 700 and 800 (`shared/stim.css:155-158`). Token `--slab` on `.stim-bar`.
 **Wordmark Font:** Iosevka Term Slab (Tom, 2026-11-25), the label face, at the wordmark's per-letter weights.
 **Heading Font:** B612 (with `--sans`). Self-hosted in `shared/fonts/`, weights 400 and 700. It sets every heading.
@@ -260,12 +260,12 @@ Tokens on `:root` in `shared/stim.css:13-24`. The bar page tokens (`--slab`, `--
 No type scale exists as tokens. Each size is a literal in its rule. These are the sizes in use.
 
 - **Wordmark** (B612, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the bar's notch it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
-- **Display** (Gabarito 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:115`). Hidden today with its section.
+- **Display** (B612 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:115`). Hidden today with its section.
 - **Intro name** (Iosevka Term Slab 800, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, 0): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
-- **Headline** (Gabarito 800, `clamp(17px, 2.4vw, 22px)`, 1, -0.01em): the series name in a Wave divider (`index.html:190`), in the series colour.
-- **Title** (Gabarito 600, `clamp(18px, 1.8vw, 22px)`, 1.2, -0.015em): the vignette heading (`shared/stim.css:137`).
-- **Body** (Gabarito 500, 14 px, 1.35): the toy page default (`shared/stim.css:27`). The menu sets 16 px / 1.3 (`index.html:24`).
-- **Prose** (Gabarito, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:138`). `em` is not italic; it turns `--fg`.
+- **Headline** (B612 800, `clamp(17px, 2.4vw, 22px)`, 1, -0.01em): the series name in a Wave divider (`index.html:190`), in the series colour.
+- **Title** (B612 600, `clamp(18px, 1.8vw, 22px)`, 1.2, -0.015em): the vignette heading (`shared/stim.css:137`).
+- **Body** (B612 500, 14 px, 1.35): the toy page default (`shared/stim.css:27`). The menu sets 16 px / 1.3 (`index.html:24`).
+- **Prose** (B612, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:138`). `em` is not italic; it turns `--fg`.
 - **Label** (Iosevka Term Slab ExtraBold, 14 px, caps): all bar control text (`shared/signal.css`).
 - **Toy label** (Iosevka Term Slab 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:144`). The Series switch and the Lab link use 12 px at 0.12em.
 - **Keycap**: hairline keycaps in the toy's ink, in the main controls and in How to play (`shared/signal.css`).
@@ -274,7 +274,7 @@ Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its
 
 ### Named Rules
 
-**The Two Voices Rule.** Gabarito is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round Gabarito pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in mixed case (Tom, 2026-11-24).
+**The Two Voices Rule.** B612 is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round B612 pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in mixed case (Tom, 2026-11-24).
 
 **The Askew Mark Rule.** The wordmark's letters never sit straight. Each has its own weight, tilt (-8 to 7 degrees) and lift (-0.05 to 0.04 em), from `MARK`.
 
@@ -283,7 +283,7 @@ Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its
 **The menu: the Clock** (`shared/menu/clock.css`, `clock.js`, `tube.js`; the default view since 2026-11-16)
 - One centred column: wordmark, tagline, clock, footer.
 - The clock is a square that takes the window height left after the wordmark, the tagline and the Re-roll: at most 660 px and 92% of the width, at least 200 px. In the Clock view the wordmark, the tagline and the gaps also scale with the window's height, so the whole clock shows with no scroll. Twelve toys stand on its hours: each tile is 19% of the square, on a ring at 40.5% from the middle. Tiles show no label; the toy in hand grows to 1.18.
-- The middle holds the words of the toy in hand: its name (Gabarito 800, 17 to 32 px), a 22 px hairline, its motto (slab, 10.5 to 12.5 px). They are the only white in the clock. With no toy in hand the middle is empty.
+- The middle holds the words of the toy in hand: its name (B612 800, 17 to 32 px), a 22 px hairline, its motto (slab, 10.5 to 12.5 px). They are the only white in the clock. With no toy in hand the middle is empty.
 - The words are part of the tube: the toy's still or loop, in colour, as a CRT with the grain of an image tube (a slight bulge, quiet scan lines, halation, fine uneven grain). The words burn in white with a soft band round each letter. The tube has no hard edge; it is wider than the clock and fades out past the ring of toys. A change of toy takes 0.42 s: the new picture fades in from a little close up and settles.
 - The selection is a soft wedge where the tube masks its picture away, from the middle out to the toy in hand; the icon stands on the clear page. It turns to the pointer.
 - The intro: a shaded comet runs once round the toys' track (1.6 s), its tail in the wordmark's hues, and drops each toy off at its hour. The clock has no rim and no minute marks. On a fresh page the tube first blinks (snow, then off to a dot), then the comet runs. A Re-roll runs the comet alone.
@@ -412,7 +412,7 @@ The writing under a toy: a short heading, two plain paragraphs, a small figure (
 ### Do:
 - **Do** keep every surface dark, and write every colour in OKLCH.
 - **Do** take colour from the toy's `accent`, the series `color` or the wordmark's letters. Keep shell chrome neutral or white.
-- **Do** set control text in Iosevka Term Slab caps (500, 11 px, 0.07em) and writing in Gabarito.
+- **Do** set control text in Iosevka Term Slab caps (500, 11 px, 0.07em) and writing in B612.
 - **Do** box a thing only when it is a control. Leave the logo and the toy name unboxed; they share the stage-text halo.
 - **Do** show a pick as the flash box: `--fg` fill, `--bg` text.
 - **Do** build a toy page on Bar v3: one `bar` spec to `initPage`. Bar v2 is gone (2026-11-30).
@@ -446,7 +446,7 @@ Recorded as found. Nothing here is fixed.
 | # | Finding | Where |
 |---|---|---|
 | 1 | `AGENTS.md` says the main shelf uses skeleton v1, except Galaxy. Every toy page passes a `bar` spec; the v1 header went on 2026-11-30. | `AGENTS.md` Layout; `*/index.html` |
-| 2 | One control language is live: the Bar v3 bar. Bar v2's square slab chips and the v1 round Gabarito pills are gone (2026-11-30). | `shared/signal.css` |
+| 2 | One control language is live: the Bar v3 bar. Bar v2's square slab chips and the v1 round B612 pills are gone (2026-11-30). | `shared/signal.css` |
 | 3 | The menu does not link `stim.css`. It has its own token block with other values: `--fg` 0.95 (shell 0.94), `--muted` 0.6 (shell 0.64), body 16 px / 1.3 (shell 14 px / 1.35). It has no `--surface`, `--line` or `--stage`. | `index.html:13-28` |
 | 4 | No type scale. Sizes are literals: 9, 9.5, 10, 11, 12, 13, 14, 15, 16 and 22 px, plus clamps. | both stylesheets |
 | 5 | No spacing scale and no radius tokens. Radii in use: 2, 4, 5, 6, 10, 12, 14, 16, 18 and 999 px. | both stylesheets |

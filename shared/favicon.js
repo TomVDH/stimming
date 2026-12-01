@@ -15,7 +15,7 @@ function nextStep() {
   }
 }
 
-// Draw on a canvas, so the S uses the page's own Gabarito.
+// Draw on a canvas, so the S uses the page's own B612.
 function draw(link, hue) {
   const c = document.createElement('canvas');
   c.width = c.height = SIZE;
@@ -25,7 +25,7 @@ function draw(link, hue) {
   g.arc(SIZE / 2, SIZE / 2, SIZE / 2, 0, Math.PI * 2);
   g.fill();
   g.fillStyle = `oklch(0.78 0.17 ${hue})`;
-  g.font = `800 ${SIZE * 0.72}px Gabarito, system-ui, sans-serif`;
+  g.font = `800 ${SIZE * 0.72}px B612, system-ui, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText('S', SIZE / 2, SIZE * 0.53);
@@ -36,10 +36,10 @@ const hue = (nextStep() * 360) / HUES + 20;
 const link = /** @type {HTMLLinkElement} */ (document.querySelector('link[rel="icon"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' })));
 link.type = 'image/png';
 draw(link, hue);
-// Draw again once Gabarito loads; the first draw may use a fallback face.
+// Draw again once B612 loads; the first draw may use a fallback face.
 // A toy emblem, once shown, stays.
 let toyShown = false;
-document.fonts?.load(`800 ${SIZE * 0.72}px Gabarito`, 'S').then(() => toyShown || draw(link, hue)).catch(() => {});
+document.fonts?.load(`800 ${SIZE * 0.72}px B612`, 'S').then(() => toyShown || draw(link, hue)).catch(() => {});
 
 // A toy page shows its full-colour menu icon, rendered by tools/favicons.mjs.
 // One small image per page: no per-frame cost. A missing file keeps the S.

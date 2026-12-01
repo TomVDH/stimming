@@ -72,7 +72,7 @@ export default {
         const a = (k / 60) * TAU, big = k % 5 === 0, [x1, y1] = at(big ? 122 : 131, a), [x2, y2] = at(139, a);
         el('line', { x1, y1, x2, y2, 'stroke-width': big ? 4.5 : 2 }, ticks);
       }
-      const nums = el('g', { fill: INK, 'font-family': 'Gabarito, system-ui, sans-serif', 'font-weight': 700, 'font-size': 23, 'text-anchor': 'middle' }, svg);
+      const nums = el('g', { fill: INK, 'font-family': 'B612, system-ui, sans-serif', 'font-weight': 700, 'font-size': 23, 'text-anchor': 'middle' }, svg);
       for (let k = 1; k <= 12; k++) {
         const [x, y] = at(103, (k / 12) * TAU);
         el('text', { x, y, dy: '0.36em' }, nums).textContent = String(k * 5);

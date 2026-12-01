@@ -7,7 +7,7 @@
   --ink: oklch(0.05 0.01 275);
   --focus: oklch(0.84 0.13 205);
   --warn: oklch(0.72 0.19 25);
-  --sans: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --slab: "Iosevka Term Slab", ui-monospace, monospace;
   --acc-ink: #fff;
   color-scheme: dark;

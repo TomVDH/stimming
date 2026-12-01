@@ -1,6 +1,4 @@
-/* Gabarito and B612 load from the repo: no font host blocks the first paint. */
-@font-face { font-family: "Gabarito"; font-weight: 400 900; font-display: swap; src: url(fonts/Gabarito-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: "Gabarito"; font-weight: 400 900; font-display: swap; src: url(fonts/Gabarito.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* B612 loads from the repo: no font host blocks the first paint. */
 @font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url(fonts/B612-Regular.woff2) format("woff2"); }
 @font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url(fonts/B612-Bold.woff2) format("woff2"); }
 /* Stimmings intro: dark blurred glass, the emblem in a white flash box, then the name.
@@ -134,7 +132,7 @@
 .intro-text {
   --g-xs: calc(clamp(3px, 0.6cqh, 6px) * var(--copy-k, 1) * var(--gap-k, 1)); --g-s: calc(clamp(5px, 0.9cqh, 10px) * var(--copy-k, 1) * var(--gap-k, 1)); --g-m: calc(clamp(16px, 2.8cqh, 30px) * var(--copy-k, 1) * var(--gap-k, 1)); --g-l: calc(clamp(10px, 1.8cqh, 20px) * var(--copy-k, 1) * var(--gap-k, 1));
   display: grid; justify-items: center; text-align: center; line-height: 1.3; color: #fff; opacity: 0;
-  font-family: var(--intro-detail, var(--sans, "Gabarito", system-ui, sans-serif)); font-size: calc(var(--copy) * var(--copy-k, 1));
+  font-family: var(--intro-detail, var(--sans, "B612", system-ui, sans-serif)); font-size: calc(var(--copy) * var(--copy-k, 1));
   max-width: 100%; height: 100%; box-sizing: border-box; align-content: start;
   /* The column hangs from the logo's fixed point; the copy can never push the logo. */
   padding: calc(var(--origin) - var(--logo-box) / 2) 16px 0;
@@ -218,7 +216,7 @@
 .intro-nl { font-family: var(--intro-nl, "Iosevka Term Slab Nerd Font", monospace); }
 .intro-tag { font-family: var(--intro-tag, "Iosevka Term Slab Nerd Font", monospace); }
 .intro-sub { font-family: var(--intro-tag, "Iosevka Term Slab Nerd Font", monospace); }
-/* The subtitle translation keeps the detail font, Gabarito. */
+/* The subtitle translation keeps the detail font, B612. */
 .intro-tag--nl { font-family: var(--intro-tag-nl, inherit); }
 
 /* ---------- The block, the access row and the tech tags ---------- */
@@ -288,7 +286,7 @@
 
 /* Poster: the title leads on near-black glass. */
 .intro[data-look="poster"] { background: oklch(0.05 0.01 275 / 0.6); }
-.intro[data-look="poster"] .intro-name { font-family: var(--intro-display, "Gabarito", system-ui, sans-serif); font-weight: 900; letter-spacing: -0.045em; line-height: 0.98; }
+.intro[data-look="poster"] .intro-name { font-family: var(--intro-display, "B612", system-ui, sans-serif); font-weight: 900; letter-spacing: -0.045em; line-height: 0.98; }
 .intro[data-look="poster"] .intro-nl { margin-top: var(--g-s); opacity: 0.7; }
 .intro[data-look="poster"] .intro-tag--nl { font-family: var(--intro-tag-nl, "Iosevka Term Slab Nerd Font", monospace); }
 .intro[data-look="poster"] .intro-snd { font-family: var(--intro-tag, "Iosevka Term Slab Nerd Font", monospace); font-weight: 500; opacity: 0.55; }

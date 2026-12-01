@@ -16,7 +16,7 @@
   --muted: oklch(0.6 0.02 275);
   --line: oklch(0.26 0.014 275);
   --intro-bg: oklch(0.16 0.012 275);
-  --sans: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -138,7 +138,7 @@ h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em
     <g class="bulbs">${BULBS.map((x, i) => `<circle cx="${x}" cy="59" r="3.8" fill="${LIVE[i] ? BULB_ON : BULB_DEAD}"/>`).join('')}</g>
     <path d="${PANEL}" transform="translate(3 3)" fill="oklch(0.42 0.05 55)"/>
     ${body(PANEL, u, 'cream')}
-    <text x="64" y="33.5" transform="skewX(-10) translate(4.4 0)" text-anchor="middle" font-family="Gabarito, sans-serif" font-weight="900" font-size="23" letter-spacing="0.5" fill="${RED}">WASH</text>`;
+    <text x="64" y="33.5" transform="skewX(-10) translate(4.4 0)" text-anchor="middle" font-family="B612, sans-serif" font-weight="900" font-size="23" letter-spacing="0.5" fill="${RED}">WASH</text>`;
 
   // The pylon's life: the chase, the stutter, the trier and the pointer glow.
   // to(p) maps a tile point into the pylon's own frame.

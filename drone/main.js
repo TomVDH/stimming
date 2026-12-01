@@ -492,7 +492,7 @@ function marks(x, W, H) {
   x.lineWidth = 1.4;
   x.lineCap = 'square';
   x.lineJoin = 'round';
-  x.font = `500 ${fs}px Gabarito, sans-serif`;
+  x.font = `500 ${fs}px B612, sans-serif`;
   x.letterSpacing = `${.45 * fs}px`;
   x.textBaseline = 'middle';
   // Letter spacing trails the last glyph; centred and right text shift back.
@@ -632,9 +632,9 @@ function marks(x, W, H) {
     x.stroke();
     x.textAlign = 'center';
     // The live value reads larger and heavier than the scale.
-    x.font = `700 ${fs * 1.2}px Gabarito, sans-serif`;
+    x.font = `700 ${fs * 1.2}px B612, sans-serif`;
     text(fmt(value), (bx - side * 8 + inner) / 2, cy);
-    x.font = `500 ${fs}px Gabarito, sans-serif`;
+    x.font = `500 ${fs}px B612, sans-serif`;
     if (sub) text(sub, (bx - side * 8 + inner) / 2, cy + bh * 1.2);
   }
   const vs = Math.abs(hud.vs) < .05 ? 0 : hud.vs;

@@ -34,7 +34,7 @@ function nsMark(g: CanvasRenderingContext2D, x: number, y: number, w: number) {
 function nmbsMark(g: CanvasRenderingContext2D, x: number, y: number) {
   g.lineWidth = 8;
   g.beginPath(); g.ellipse(x, y, 50, 33, 0, 0, TAU); g.stroke();
-  g.font = '800 46px Gabarito, sans-serif';
+  g.font = '800 46px B612, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText('B', x, y + 2);
 }
@@ -49,7 +49,7 @@ function nmbsMark(g: CanvasRenderingContext2D, x: number, y: number) {
     const g = c.getContext('2d')!;
     g.clearRect(0, 0, 256, 128);
     g.fillStyle = '#fff';
-    g.font = '700 70px Gabarito, sans-serif';
+    g.font = '700 70px B612, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('45', 66, 68);
     g.fillText('46', 190, 68);
@@ -71,13 +71,13 @@ function nmbsMark(g: CanvasRenderingContext2D, x: number, y: number) {
     g.fillStyle = g.strokeStyle = '#fff';
     g.lineWidth = 4;
     g.beginPath(); g.arc(52, 60, 34, 0, TAU); g.stroke();
-    g.font = '700 34px Gabarito, sans-serif';
+    g.font = '700 34px B612, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('E2', 52, 62);
     g.textAlign = 'left';
-    g.font = '600 30px Gabarito, sans-serif';
+    g.font = '600 30px B612, sans-serif';
     g.fillText('43R-00 1907  AS2', 104, 42);
-    g.font = '500 24px Gabarito, sans-serif';
+    g.font = '500 24px B612, sans-serif';
     g.fillText('TEMPERED · 6 mm · M 117', 104, 84);
     if (TRAIN === 'ns') nsMark(g, 505, 180, 150);
     else if (TRAIN === 'nmbs') nmbsMark(g, 505, 180);
@@ -94,7 +94,7 @@ function nmbsMark(g: CanvasRenderingContext2D, x: number, y: number) {
         g.stroke();
       }
     }
-    g.font = '600 26px Gabarito, sans-serif';
+    g.font = '600 26px B612, sans-serif';
     g.textAlign = 'right';
     g.fillText(TRAIN === 'ns' ? 'NS' : TRAIN === 'nmbs' ? 'NMBS SNCB' : 'SBB CFF FFS', 416, 181);
     tStamp.needsUpdate = true;

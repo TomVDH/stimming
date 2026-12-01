@@ -9,12 +9,12 @@
 <style>
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
 :root { --bg: oklch(0.16 0.012 275); --fg: oklch(0.95 0.008 275); --muted: oklch(0.6 0.02 275); --focus: oklch(0.84 0.13 205); --mono: "Iosevka Term Slab", ui-monospace, monospace; }
-html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Gabarito", system-ui, sans-serif; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: "B612", system-ui, sans-serif; }
 /* The knobs stay on top while the sheet scrolls. */
 .knobs { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; padding: 12px 16px; background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(8px); }
 .knob { display: inline-flex; align-items: center; gap: 6px; }
 .knob > span { font: 500 11px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
-.knob button { font: 600 13px/1 "Gabarito", system-ui, sans-serif; color: var(--muted); background: none; border: 1px solid oklch(0.32 0.02 275); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.knob button { font: 600 13px/1 "B612", system-ui, sans-serif; color: var(--muted); background: none; border: 1px solid oklch(0.32 0.02 275); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
 .knob button[aria-pressed="true"] { color: var(--bg); background: var(--fg); border-color: var(--fg); }
 .knob button:focus-visible, .cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 main { box-sizing: border-box; width: 100%; max-width: 900px; margin: 0 auto; padding: clamp(20px, 4vw, 44px) 16px 80px; display: grid; gap: clamp(44px, 7vw, 80px); }
@@ -24,7 +24,7 @@ main { box-sizing: border-box; width: 100%; max-width: 900px; margin: 0 auto; pa
 .wave::before, .wave::after { content: ""; flex: 1; min-width: 12px; height: 8px; background: color-mix(in oklch, var(--c) 65%, transparent); -webkit-mask: var(--wave) 0 0 / 24px 8px repeat-x; mask: var(--wave) 0 0 / 24px 8px repeat-x; }
 .wave .at { display: inline-flex; align-items: center; gap: 10px; }
 .wave svg { display: block; width: 46px; height: 46px; }
-.wave .nm { font: 800 clamp(17px, 2.4vw, 22px)/1 "Gabarito", system-ui, sans-serif; letter-spacing: -0.01em; color: var(--c); white-space: nowrap; }
+.wave .nm { font: 800 clamp(17px, 2.4vw, 22px)/1 "B612", system-ui, sans-serif; letter-spacing: -0.01em; color: var(--c); white-space: nowrap; }
 .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 1.6vw, 14px); }
 .cell { all: unset; box-sizing: border-box; display: grid; justify-items: center; gap: 10px; padding: clamp(8px, 1.8vw, 16px) 4px 10px; border-radius: 16px; border: 1px solid transparent; cursor: pointer; min-width: 0; }
 .cell:hover { background: oklch(0.2 0.014 275); }
@@ -36,7 +36,7 @@ main { box-sizing: border-box; width: 100%; max-width: 900px; margin: 0 auto; pa
 /* The stage: one icon as large as the window allows. A click on any icon puts it here. */
 .stage { display: grid; justify-items: center; gap: 12px; scroll-margin-top: 150px; }
 .stage svg { display: block; width: min(86vw, 62vh, 560px); height: auto; aspect-ratio: 1; }
-.stage b { font: 800 clamp(20px, 3vw, 28px)/1 "Gabarito", system-ui, sans-serif; letter-spacing: -0.01em; color: var(--c); }
+.stage b { font: 800 clamp(20px, 3vw, 28px)/1 "B612", system-ui, sans-serif; letter-spacing: -0.01em; color: var(--c); }
 .stage small { font: 500 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 /* The set: the picked icon of every series, side by side. */
 .set { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 6px; }

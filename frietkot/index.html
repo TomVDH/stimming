@@ -1940,14 +1940,14 @@ function drawSign() {
   // Panels are sign-written: heavy painted capitals instead of thin tube.
   const panel = typeof signKey !== 'undefined' && signKey !== 'neon';
   fitText(g, SIGN.top, cf, cp, 1500);
-  if (panel) { g.font = '800 170px "Gabarito"'; }
+  if (panel) { g.font = '800 170px "B612"'; }
   g.fillText(SIGN.top, 1024, 105);
   fitText(g, SIGN.name, sf, sp, 1900);
   g.fillText(SIGN.name, 1024, 262);
   signTex.needsUpdate = true;
 }
 function loadSign() {
-  return Promise.all([document.fonts.load(`${SCRIPT[1]}px "${SCRIPT[0]}"`), document.fonts.load(`${CAPS[1]}px "${CAPS[0]}"`), document.fonts.load('800 170px "Gabarito"')]).catch(() => {}).then(() => drawSign());
+  return Promise.all([document.fonts.load(`${SCRIPT[1]}px "${SCRIPT[0]}"`), document.fonts.load(`${CAPS[1]}px "${CAPS[0]}"`), document.fonts.load('800 170px "B612"')]).catch(() => {}).then(() => drawSign());
 }
 
 /* ---------- weather ---------- */

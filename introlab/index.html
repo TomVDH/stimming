@@ -12,7 +12,7 @@
 /* Intro lab: replay the toy intro and tune each beat live. */
 :root {
   --bg: oklch(0.16 0.012 275); --fg: oklch(0.95 0.008 275); --muted: oklch(0.62 0.02 275);
-  --line: oklch(0.3 0.015 275); --sans: "Gabarito", system-ui, sans-serif;
+  --line: oklch(0.3 0.015 275); --sans: "B612", system-ui, sans-serif;
   --mono: "Iosevka Term Slab Nerd Font", ui-monospace, monospace; --tuned: oklch(0.86 0.15 128);
 }
 * { box-sizing: border-box; }
@@ -289,7 +289,7 @@ document.getElementById('next').addEventListener('click', () => stepV(1));
 // Font candidates by kind. Each entry: family, then its weights on Google Fonts.
 // Iosevka faces come from Fontsource on jsDelivr ('fs:' plus the package name).
 const FONTS = {
-  House: [['Gabarito', '400;500;600;700;800;900']],
+  House: [['B612', '400;500;600;700;800;900']],
   // B612 is the face Airbus drew for cockpit displays.
   Cockpit: [['B612', '400;700'], ['B612 Mono', '400;700']],
   Stencil: [['Big Shoulders Stencil Display', '400;600;700;800;900'], ['Saira Stencil One', '400'], ['Stardos Stencil', '400;700']],
@@ -323,7 +323,7 @@ const FONTS = {
 };
 const familyOf = key => key.includes('|') ? key.split('|')[1] : key;
 const weightsOf = Object.fromEntries(Object.values(FONTS).flat().map(([k, w]) => [familyOf(k), [k, w]]));
-const loaded = new Set(['Gabarito']);
+const loaded = new Set(['B612']);
 function useFont(family, prop) {
   if (!loaded.has(family) && weightsOf[family]) {
     loaded.add(family);
@@ -351,7 +351,7 @@ for (const sel of Object.values(FSEL)) {
 }
 // Old saves kept a name font and a detail font.
 const sf = saved.fonts || { fd: saved.fd, fn: saved.ft, fs: saved.fd };
-for (const [k, sel] of Object.entries(FSEL)) sel.value = sf[k] && weightsOf[sf[k]] ? sf[k] : 'Gabarito';
+for (const [k, sel] of Object.entries(FSEL)) sel.value = sf[k] && weightsOf[sf[k]] ? sf[k] : 'B612';
 fsame.checked = saved.fsame ?? true;
 // own keeps the user's font picks while a look shows its own fonts.
 const own = { fonts: Object.fromEntries(Object.entries(FSEL).map(([k, el]) => [k, el.value])), fsame: fsame.checked };

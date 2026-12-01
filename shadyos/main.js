@@ -1090,7 +1090,7 @@ whenVisible(stage, v => { visible = v; if (v) wake(); else if (raf) { cancelAnim
 /* ---------- start ---------- */
 const [content] = await Promise.all([
   loadContent(),
-  ...['600 12px Gabarito', '700 12px Gabarito', `500 12px ${MONO}`, `700 12px ${MONO}`].map(f => document.fonts.load(f).catch(() => {})),
+  ...['600 12px B612', '700 12px B612', `500 12px ${MONO}`, `700 12px ${MONO}`].map(f => document.fonts.load(f).catch(() => {})),
 ]);
 C = content.C; contentError = content.error;
 new ResizeObserver(() => resize()).observe(stage);

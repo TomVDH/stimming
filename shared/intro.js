@@ -231,7 +231,7 @@ export const VARIETIES = {
   label: look('label', 'Label: lines hang left of the logo box', { nameK: 0.8, padK: 0.6, tagY: 0, tagNlY: 0 },
     { fonts: { fd: 'B612', fn: SLAB, fs: SLAB, fsn: SLAB } }),
   poster: look('poster', 'Poster: the title leads, near-black glass', { nameK: 1.45, logoK: 0.85, padK: 1.35, blur: 48, dim: 0.28 },
-    { fonts: { fd: 'Gabarito', fn: SLAB, fs: SLAB, fsn: SLAB } }),
+    { fonts: { fd: 'B612', fn: SLAB, fs: SLAB, fsn: SLAB } }),
   plate: look('plate', 'Plate: the title sits on a white plate', { nameK: 0.8, blur: 30, dim: 0.38 },
     { fonts: { fd: 'B612', fn: SLAB, fs: SLAB, fsn: SLAB } }),
   signal: look('signal', 'Signal: white flash, then the logo takes the toy’s accent', { tagY: 0, tagNlY: 0, blur: 60, dim: 0.3 },

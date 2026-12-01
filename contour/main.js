@@ -175,7 +175,7 @@ function resize(force = false) {
 }
 
 /* ---------- labels ---------- */
-const LABEL_FONT = `600 ${FONT_PX}px Gabarito, "Avenir Next", system-ui, sans-serif`;
+const LABEL_FONT = `600 ${FONT_PX}px B612, "Avenir Next", system-ui, sans-serif`;
 const labels = makeLabels(T, {
   max: MAX_LABELS,
   measure: t => { ictx.font = LABEL_FONT; return ictx.measureText(t).width + 2; },

@@ -58,7 +58,7 @@ export default {
       // The band shades toward its edges like a drum.
       el('rect', { x: 0, y: 72, width: 160, height: 30, fill: css(C.cream) }, inCap);
       const marks = el('path', { fill: 'none', stroke: ink, 'stroke-width': 1.3, 'stroke-linecap': 'round' }, inCap);
-      const lg = el('g', { fill: ink, 'font-family': 'Gabarito, sans-serif', 'font-weight': 800, 'font-size': 17, 'text-anchor': 'middle' }, inCap);
+      const lg = el('g', { fill: ink, 'font-family': 'B612, sans-serif', 'font-weight': 800, 'font-size': 17, 'text-anchor': 'middle' }, inCap);
       const labels = [];
       for (let m = 0; m <= 60; m += 5) {
         const t = el('text', { x: 0, y: 90, dy: '0.36em' }, lg);

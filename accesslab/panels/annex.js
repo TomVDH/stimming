@@ -782,7 +782,7 @@ function annexBodyHTML(/** @type {any} */ it, /** @type {any} */ ax = null) {
     + `<div><dt>Sound</dt><dd>${esc(soundText)}</dd></div>`;
   const embStyle = it.emblem ? `--e: url(${ROOT}${esc(it.emblem)})` : '';
   const tier = t.tech?.webgpu ? 'webgpu' : (t.tech?.tier || 'canvas');
-  const libs = [...(TIER_LIB[tier] || TIER_LIB.canvas), ...(t.sound ? [['Sound', 'Tone.js 15.0.4, synthesized', 'MIT']] : []), ['Type', 'Gabarito, B612, Iosevka Term Slab', 'SIL OFL']];
+  const libs = [...(TIER_LIB[tier] || TIER_LIB.canvas), ...(t.sound ? [['Sound', 'Tone.js 15.0.4, synthesized', 'MIT']] : []), ['Type', 'B612, B612, Iosevka Term Slab', 'SIL OFL']];
   const sibs = siblingsOf(it);
   return `<div class="ax-page">
     <div class="ax-scene">

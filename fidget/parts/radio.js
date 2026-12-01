@@ -45,7 +45,7 @@ export default {
       const tab = el('rect', { x: 34, y: 18, width: 52, height: 11, rx: 5.5 }, tg);
       el('rect', { x: 34, y: 18, width: 52, height: 11, rx: 5.5, fill: 'none', stroke: '#000', 'stroke-opacity': 0.2, 'stroke-width': 1 }, tg);
       // The number is cut in: dark glyph, lit lower edge.
-      const num = { x: 60, dy: '0.36em', 'font-family': 'Gabarito, sans-serif', 'font-weight': 800, 'font-size': 30, 'text-anchor': 'middle' };
+      const num = { x: 60, dy: '0.36em', 'font-family': 'B612, sans-serif', 'font-weight': 800, 'font-size': 30, 'text-anchor': 'middle' };
       el('text', { ...num, y: 56, fill: '#fff', 'fill-opacity': 0.55 }, tg).textContent = String(i + 1);
       el('text', { ...num, y: 54.5, fill: css([0.46, 0.03, 80]) }, tg).textContent = String(i + 1);
 

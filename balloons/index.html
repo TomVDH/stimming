@@ -467,7 +467,7 @@ function squeakStop() {
 }
 
 /* ---------- glyphs: raster, distance field, puffed mesh ---------- */
-const FONT = '"Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif';
+const FONT = '"B612", "Avenir Next", "Segoe UI", system-ui, sans-serif';
 // Font, fattening stroke, blur and mesh step are in raster pixels.
 const FPX = 200, FAT = 0.07, BLUR = 3.4, STEP = 2;
 // Seam width and depth, puff and crimp pitch are in cap heights.
@@ -2076,9 +2076,9 @@ function failed() {
   ui.hideControls();
 }
 async function fontReady() {
-  const link = document.querySelector('link[href*="Gabarito"]');
+  const link = document.querySelector('link[href*="B612"]');
   if (link && !link.sheet) await Promise.race([new Promise(r => link.addEventListener('load', r, { once: true })), wait(2500)]);
-  try { await Promise.race([document.fonts.load(`600 ${FPX}px Gabarito`), wait(2500)]); } catch (err) { /* the fallback face draws instead */ }
+  try { await Promise.race([document.fonts.load(`600 ${FPX}px B612`), wait(2500)]); } catch (err) { /* the fallback face draws instead */ }
 }
 async function start() {
   try {

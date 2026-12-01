@@ -145,7 +145,7 @@ const INFO = {
 };
 
 const CSS = `
-.bi { position: absolute; z-index: 6; right: 4%; top: 9%; width: min(400px, 44%); color: var(--bi-cream); font: 400 14px/1.55 Gabarito, system-ui, sans-serif; pointer-events: none; }
+.bi { position: absolute; z-index: 6; right: 4%; top: 9%; width: min(400px, 44%); color: var(--bi-cream); font: 400 14px/1.55 B612, system-ui, sans-serif; pointer-events: none; }
 .bi::before { content: ''; position: absolute; inset: -60px -40px -60px -70px; background: radial-gradient(closest-side, rgba(8, 5, 3, 0.82), rgba(8, 5, 3, 0.55) 60%, transparent); z-index: -1; }
 .bi.art { top: 6%; bottom: 14%; pointer-events: auto; }
 .bi .col { max-height: 100%; overflow: auto; padding-right: 8px; scrollbar-width: thin; }
@@ -156,7 +156,7 @@ const CSS = `
 .bi .row { display: flex; gap: 12px; padding: 3px 0; border-top: 1px solid rgba(251, 248, 239, 0.12); }
 .bi .row b { width: 84px; flex: none; font-weight: 600; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.62; padding-top: 2px; }
 /* Small type in Duvel red is hard to read on near-black: headings take a lifted red. */
-.bi h3 { margin: 20px 0 6px; font: 700 15px/1.2 Gabarito, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bi-head, #f04a4f); }
+.bi h3 { margin: 20px 0 6px; font: 700 15px/1.2 B612, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bi-head, #f04a4f); }
 .bi h3 .nl { color: var(--bi-cream); }
 .bi p { margin: 0 0 9px; }
 .bi .src, .bi .mark { font-size: 11px; opacity: 0.7; margin-top: 14px; }

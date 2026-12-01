@@ -56,7 +56,7 @@ const STYLE = `
 .sc-foot { position: absolute; left: 640px; right: var(--m); bottom: var(--m); display: flex; align-items: center; justify-content: space-between; }
 .sc-facts { display: flex; align-items: center; gap: 8px; font: 400 19px/1 B612, sans-serif; color: #f3f1ec99; }
 /* The wordmark closes the foot row at the right margin. */
-.sc-wm { display: flex; align-items: baseline; gap: 0.01em; font: 500 46px/0.8 Gabarito, sans-serif; letter-spacing: -0.02em; }
+.sc-wm { display: flex; align-items: baseline; gap: 0.01em; font: 500 46px/0.8 B612, sans-serif; letter-spacing: -0.02em; }
 .sc-wm .l { display: inline-block; color: var(--c); font-weight: var(--w); transform-origin: 50% 70%; }
 `;
 
@@ -153,7 +153,7 @@ async function emblemBox(url) {
  */
 export async function drawCard(host, id, t) {
   install();
-  await Promise.all(['800 74px "SC Slab"', '400 24px B612', '500 46px Gabarito'].map(f => document.fonts.load(f)));
+  await Promise.all(['800 74px "SC Slab"', '400 24px B612', '500 46px B612'].map(f => document.fonts.load(f)));
   const emblem = t.emblem ? `${ROOT}${t.emblem}` : null;
   const [still, wm, box] = await Promise.all([loadStill(id), wordmark(), emblem ? emblemBox(emblem) : null]);
   const [c1, c2] = meshColours(t.accent);

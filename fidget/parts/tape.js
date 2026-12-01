@@ -32,7 +32,7 @@ export default {
       const tsh = el('path', { fill: '#000', opacity: 0.45, filter: blur(defs, 2.5), transform: 'translate(0 4)' }, svg);
       const tape = el('path', { fill: grad(defs, 'linearGradient', DOWN, [[0, tone(0.05, 0.7)], [0.35, tone(0)], [1, tone(-0.16, 1.05)]]).url, stroke: tone(-0.3), 'stroke-width': 1 }, svg);
       const marks = el('path', { fill: 'none', stroke: ink, 'stroke-width': 1.6 }, svg);
-      const labels = el('g', { fill: css([0.55, 0.17, 30]), 'font-family': 'Gabarito, sans-serif', 'font-weight': 700, 'font-size': 10, 'text-anchor': 'middle' }, svg);
+      const labels = el('g', { fill: css([0.55, 0.17, 30]), 'font-family': 'B612, sans-serif', 'font-weight': 700, 'font-size': 10, 'text-anchor': 'middle' }, svg);
       const texts = [];
       const cg = el('g', {}, svg);
       skin(svg, cg, 'rect', { x: 6, y: 6, width: 108, height: 98, rx: 30 }, mat(C.coral, 0.06), { rim: 3, shadow: { b: 5, y: 6, o: 0.6 } });

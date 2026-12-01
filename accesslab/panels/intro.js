@@ -216,7 +216,7 @@ const TLINES = /** @type {[string, string, string][]} */ ([
   ['row', 'Access row', '.acc'], ['note', 'Load note', '.intro-loader .intro-note'],
 ]);
 // The fonts the intro loads; an empty value keeps the effect's own.
-const TFONTS = /** @type {[string, string][]} */ ([['', 'As made'], ['"Iosevka Term Slab Nerd Font", monospace', 'Slab'], ['"B612", sans-serif', 'B612'], ['"Gabarito", system-ui, sans-serif', 'Gabarito'], ['system-ui, sans-serif', 'System']]);
+const TFONTS = /** @type {[string, string][]} */ ([['', 'As made'], ['"Iosevka Term Slab Nerd Font", monospace', 'Slab'], ['"B612", sans-serif', 'B612'], ['"B612", system-ui, sans-serif', 'B612'], ['system-ui, sans-serif', 'System']]);
 const TCASE = /** @type {[string, string][]} */ ([['', 'As made'], ['uppercase', 'Caps'], ['none', 'As typed'], ['lowercase', 'Lower']]);
 // Sliders: [min, max, step, unit].
 const TKNOB = /** @type {Record<string, [string, number, number, number, string]>} */ ({ fw: ['Weight', 300, 900, 100, ''], ls: ['Letter spacing', -0.1, 0.4, 0.005, 'em'], ws: ['Word spacing', -0.4, 0.6, 0.01, 'em'], lh: ['Line height', 0.8, 1.8, 0.02, ''] });

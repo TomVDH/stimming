@@ -47,7 +47,7 @@ export default {
       skin(svg, svg, 'circle', { cx: CX, cy: CX, r: 194 }, mat(C.navy, 0), { rim: 3, shadow: { b: 9, y: 11, o: 0.6 } });
       const sky = C.sky, tone = (dl, k = 1) => css([sky[0] + dl, sky[1] * k, sky[2]]);
       el('circle', { cx: CX, cy: CX, r: 170, fill: grad(defs, 'linearGradient', DOWN, [[0, tone(0.06, 0.8)], [1, tone(-0.08)]]).url }, svg);
-      const font = { 'font-family': 'Gabarito, sans-serif', 'font-weight': 800, 'text-anchor': 'middle' };
+      const font = { 'font-family': 'B612, sans-serif', 'font-weight': 800, 'text-anchor': 'middle' };
       const nums = el('g', { ...font, fill: css([0.3, 0.05, 262]), 'font-size': 34 }, svg);
       A.forEach((a, i) => {
         const [x, y] = at(HR, a);

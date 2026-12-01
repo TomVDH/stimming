@@ -290,7 +290,7 @@ export function makeMachines(scene, { wake }) {
   const dialTex = canvasTex(256, 256, (g, w) => {
     g.fillStyle = '#f1e9d6'; g.beginPath(); g.arc(w / 2, w / 2, w / 2, 0, TAU); g.fill();
     g.strokeStyle = '#2a2420'; g.fillStyle = '#2a2420'; g.lineCap = 'round';
-    g.font = 'bold 22px Gabarito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 22px B612, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     // Ticks sweep 252 degrees, matching the needle; the last band is red.
     for (let i = 0; i <= 50; i++) {
       const a = (-126 + i / 50 * 252) * Math.PI / 180, big = i % 5 === 0;
@@ -302,7 +302,7 @@ export function makeMachines(scene, { wake }) {
       g.stroke();
       if (big) { g.fillStyle = i >= 40 ? '#c4362a' : '#2a2420'; g.fillText(String(i / 5), w / 2 + Math.sin(a) * 74, w / 2 - Math.cos(a) * 74); }
     }
-    g.font = 'bold 16px Gabarito, sans-serif'; g.fillStyle = '#2a2420';
+    g.font = 'bold 16px B612, sans-serif'; g.fillStyle = '#2a2420';
     g.fillText('MEGAJOULES', w / 2, w / 2 + 46);
   });
   const panel = new THREE.Group();
@@ -338,14 +338,14 @@ export function makeMachines(scene, { wake }) {
     // An atom: three orbits and a nucleus.
     for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(110, h / 2, 70, 24, k * Math.PI / 3, 0, TAU); g.stroke(); }
     g.fillStyle = '#c4362a'; g.beginPath(); g.arc(110, h / 2, 12, 0, TAU); g.fill();
-    g.fillStyle = '#2a2420'; g.font = 'bold 54px Gabarito, sans-serif'; g.textBaseline = 'middle';
+    g.fillStyle = '#2a2420'; g.font = 'bold 54px B612, sans-serif'; g.textBaseline = 'middle';
     g.fillText('STROBE', 200, h / 2 - 34); g.fillText('LAB 7', 200, h / 2 + 30);
   }, -16.2, 2.7);
   sign(1.0, 0.6, (g, w) => {
     g.fillStyle = '#e8b725'; g.fillRect(0, 0, w, 400);
-    g.fillStyle = '#1d1a16'; g.font = 'bold 70px Gabarito, sans-serif'; g.textAlign = 'center';
+    g.fillStyle = '#1d1a16'; g.font = 'bold 70px B612, sans-serif'; g.textAlign = 'center';
     g.fillText('DANGER', w / 2, 90);
-    g.font = 'bold 40px Gabarito, sans-serif'; g.fillText('HIGH VOLTAGE', w / 2, 150);
+    g.font = 'bold 40px B612, sans-serif'; g.fillText('HIGH VOLTAGE', w / 2, 150);
     g.beginPath(); g.moveTo(w / 2 + 10, 170); g.lineTo(w / 2 - 30, 240); g.lineTo(w / 2, 236); g.lineTo(w / 2 - 14, 296); g.lineTo(w / 2 + 34, 220); g.lineTo(w / 2 + 4, 224); g.closePath(); g.fill();
   }, -12.6, 2.9);
 

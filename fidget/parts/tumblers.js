@@ -64,7 +64,7 @@ export default {
       el('rect', { ...box, rx: 9 }, clip);
       const g = el('g', { 'clip-path': `url(#${clip.id})` }, svg);
       el('rect', { ...box, fill: drum }, g);
-      const dg = el('g', { fill: INK, 'font-size': FS, 'font-weight': 700, 'font-family': 'Gabarito, system-ui, sans-serif', 'text-anchor': 'middle' }, g);
+      const dg = el('g', { fill: INK, 'font-size': FS, 'font-weight': 700, 'font-family': 'B612, system-ui, sans-serif', 'text-anchor': 'middle' }, g);
       const digits = [];
       for (let k = 0; k < N; k++) { const d = el('text', { y: f2(0.355 * FS), opacity: 0 }, dg); d.textContent = String(k); digits.push(d); }
       // The shade curves the digits away; a gloss band catches the light.

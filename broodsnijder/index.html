@@ -76,7 +76,7 @@
 .cutcard i {
   /* The English line: plain heavy capitals, no box and no bars (Tom: the slatted strip was poor). */
   position: relative; display: block; margin-top: 0.55em; padding-left: 0.1em;
-  font: 800 clamp(13px, 2.3vw, 26px)/1.1 "Gabarito", sans-serif; font-style: normal;
+  font: 800 clamp(13px, 2.3vw, 26px)/1.1 "B612", sans-serif; font-style: normal;
   letter-spacing: 0.22em; text-transform: uppercase;
   text-shadow: 0 0.08em 0 oklch(0.1 0.02 30), 0 0 0.5em oklch(0.1 0.02 30 / 0.7);
 }
@@ -109,7 +109,7 @@
 .cutcard[data-style="count"] { left: 50%; bottom: 50%; transform: translate(-50%, 50%); color: oklch(0.98 0.01 90); text-shadow: 0.05em 0.05em 0 oklch(0.5 0.21 27); }
 .cutcard[data-style="count"].on { animation: cutcard-count 0.2s steps(5, jump-none) both; }
 .cutcard[data-style="count"] .slab, .cutcard[data-style="count"] i { display: none; }
-.cutcard[data-style="count"] b { font: 900 clamp(90px, 26vw, 300px)/0.8 "Gabarito", sans-serif; font-style: italic; -webkit-mask-image: none; mask-image: none; filter: none; }
+.cutcard[data-style="count"] b { font: 900 clamp(90px, 26vw, 300px)/0.8 "B612", sans-serif; font-style: italic; -webkit-mask-image: none; mask-image: none; filter: none; }
 @keyframes cutcard-count { from { transform: translate(-50%, 50%) scale(2.6); opacity: 0; } to { transform: translate(-50%, 50%) scale(1); opacity: 1; } }
 @keyframes cutcard-slam {
   0% { transform: rotate(-4deg) scale(2.4); opacity: 0; animation-timing-function: steps(4, jump-none); }

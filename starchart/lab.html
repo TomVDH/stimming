@@ -24,7 +24,7 @@
   --cool: oklch(0.78 0.09 220);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 Gabarito, system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 B612, system-ui, sans-serif; }
 button, select, input[type=number] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
 input[type=number] { width: 72px; cursor: text; }
 button:hover, select:hover { background: var(--hover); }
@@ -782,7 +782,7 @@ function drawZoom() {
   cv.width = w * dpr; cv.height = h * dpr;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.clearRect(0, 0, w, h);
-  cx.font = '11px Gabarito, system-ui';
+  cx.font = '11px B612, system-ui';
   // Stop columns and their names.
   ZK.forEach((s, i) => {
     cx.strokeStyle = 'oklch(0.36 0.02 260 / 0.6)'; cx.beginPath(); cx.moveTo(x(i), 10); cx.lineTo(x(i), h - 28); cx.stroke();
@@ -952,7 +952,7 @@ function envAt(lt, x) {
 function drawEnv() {
   const cv = $('eg'), cx = cv.getContext('2d'), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
-  cx.font = '11px Gabarito, system-ui'; cx.fillStyle = 'oklch(0.6 0.02 260)';
+  cx.font = '11px B612, system-ui'; cx.fillStyle = 'oklch(0.6 0.02 260)';
   const T = 35, X = s => 30 + s / T * (w - 60), Y = v => h - 22 - v * (h - 36);
   for (let s = 0; s <= T; s += 5) { cx.fillText(s + ' s', X(s) - 6, h - 6); cx.strokeStyle = 'oklch(0.36 0.02 260 / 0.4)'; cx.beginPath(); cx.moveTo(X(s), 8); cx.lineTo(X(s), h - 22); cx.stroke(); }
   if (!lastTap) { cx.fillText('Tap to see its shape.', 40, 24); return; }
@@ -983,7 +983,7 @@ function meter() {
 function drawMeter() {
   const cv = $('mg'), cx = cv.getContext('2d'), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
-  cx.font = '11px Gabarito, system-ui';
+  cx.font = '11px B612, system-ui';
   const Y = v => 8 + (1 - (Math.max(-60, Math.min(0, v)) + 60) / 60) * (h - 24);
   for (const d of [0, -12, -24, -36, -48, -60]) { cx.fillStyle = 'oklch(0.6 0.02 260)'; cx.fillText(d + ' dB', 2, Y(d) + 4); cx.strokeStyle = 'oklch(0.36 0.02 260 / 0.4)'; cx.beginPath(); cx.moveTo(44, Y(d)); cx.lineTo(w, Y(d)); cx.stroke(); }
   for (const [k, col] of [['M', 'oklch(0.95 0.01 260 / 0.6)'], ['C', 'oklch(0.78 0.09 220)'], ['T', 'oklch(0.82 0.13 80)']]) {

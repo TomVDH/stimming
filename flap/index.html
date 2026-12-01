@@ -503,9 +503,9 @@ function placeCursor() {
 }
 // Caps sit centred on the split, whatever the font metrics.
 async function fitFont() {
-  try { await document.fonts.load('600 100px Gabarito'); } catch (err) { return; }
+  try { await document.fonts.load('600 100px B612'); } catch (err) { return; }
   const g = document.createElement('canvas').getContext('2d');
-  g.font = '600 100px Gabarito';
+  g.font = '600 100px B612';
   const t = g.measureText('H');
   if (!t.fontBoundingBoxAscent) return;
   board.style.setProperty('--fy', ((t.actualBoundingBoxAscent / 2 - (t.fontBoundingBoxAscent - t.fontBoundingBoxDescent) / 2) / 100).toFixed(4) + 'em');

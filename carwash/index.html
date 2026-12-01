@@ -2625,9 +2625,9 @@ const signTex = gl.createTexture();
 function paintWord(g, text, cx, cy, size, maxW, seed) {
   let s = seed;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  g.font = `800 ${size}px Gabarito, sans-serif`;
+  g.font = `800 ${size}px B612, sans-serif`;
   const k = Math.min(1, maxW / Math.max(1, g.measureText(text).width));
-  g.font = `800 ${Math.floor(size * k)}px Gabarito, sans-serif`;
+  g.font = `800 ${Math.floor(size * k)}px B612, sans-serif`;
   let x = cx - g.measureText(text).width / 2;
   for (const ch of text) {
     const w = g.measureText(ch).width;
@@ -2642,7 +2642,7 @@ function paintWord(g, text, cx, cy, size, maxW, seed) {
 }
 // Neon: each circuit's tubes as round strokes in its own channel.
 function tubeWord(g, parts, cx, cy, size) {
-  g.font = `600 ${size}px Gabarito, sans-serif`;
+  g.font = `600 ${size}px B612, sans-serif`;
   let x = cx - g.measureText(parts.map(p => p[0]).join('')).width / 2;
   for (const [text, colour] of parts) {
     g.strokeStyle = colour;
@@ -2692,7 +2692,7 @@ function drawAtlas() {
 }
 drawAtlas();
 // The page font may land late; the words redraw with it.
-document.fonts?.load('800 84px Gabarito').then(() => { drawAtlas(); if (ready) draw(); }).catch(() => {});
+document.fonts?.load('800 84px B612').then(() => { drawAtlas(); if (ready) draw(); }).catch(() => {});
 
 /* ---------- colour ---------- */
 // Every light is an OKLCH token, fitted into sRGB, in linear light.

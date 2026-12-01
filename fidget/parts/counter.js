@@ -51,7 +51,7 @@ export default {
         el('rect', { x, y: 84, width: 17, height: 26, rx: 3 }, clip);
         const g = el('g', { 'clip-path': `url(#${id})` }, svg);
         el('rect', { x, y: 84, width: 17, height: 26, fill: css(C.cream) }, g);
-        const col = el('g', { fill: ink, 'font-family': 'Gabarito, system-ui, sans-serif', 'font-weight': 700, 'font-size': 17, 'text-anchor': 'middle' }, g);
+        const col = el('g', { fill: ink, 'font-family': 'B612, system-ui, sans-serif', 'font-weight': 700, 'font-size': 17, 'text-anchor': 'middle' }, g);
         // Extra digits at both ends let the rolls wrap.
         for (let n = -1; n <= 11; n++) el('text', { x: f2(x + 8.5), y: f2(DY + 6 + n * DH) }, col).textContent = String(mod(n, 10));
         // The drum curves away at top and bottom.

@@ -53,7 +53,7 @@ export default {
         tk += `M${PX + 7} ${y}h${big ? 15 : 8}`;
       });
       el('path', { d: tk, fill: 'none', stroke: ink, 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: 0.8 }, svg);
-      const nums = el('g', { fill: ink, 'font-family': 'Gabarito, sans-serif', 'font-weight': 700, 'font-size': 13, 'text-anchor': 'end' }, svg);
+      const nums = el('g', { fill: ink, 'font-family': 'B612, sans-serif', 'font-weight': 700, 'font-size': 13, 'text-anchor': 'end' }, svg);
       LABELS.forEach(b => {
         const y = PY - rOf(b) - WH / 2;
         el('text', { x: PX - 8, y: f2(y), dy: '0.36em' }, nums).textContent = String(b);

@@ -1253,8 +1253,8 @@ function drawLabel(b) {
   const name = b.name.toUpperCase();
   const text = (str, x, y, maxW, size, weight = 800, col = ink) => {
     let fs = size;
-    c.font = `${weight} ${fs}px Gabarito, sans-serif`;
-    while (c.measureText(str).width > maxW && fs > 12) { fs -= 2; c.font = `${weight} ${fs}px Gabarito, sans-serif`; }
+    c.font = `${weight} ${fs}px B612, sans-serif`;
+    while (c.measureText(str).width > maxW && fs > 12) { fs -= 2; c.font = `${weight} ${fs}px B612, sans-serif`; }
     c.fillStyle = col;
     c.fillText(str, x, y);
   };
@@ -1938,7 +1938,7 @@ try {
 }
 markReady();
 wake();
-// The label redraws once Gabarito has loaded.
+// The label redraws once B612 has loaded.
 document.fonts.ready.then(() => { drawLabel(beer); live(); });
 
 canvas.addEventListener('pointerdown', down);
