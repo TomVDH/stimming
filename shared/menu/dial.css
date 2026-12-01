@@ -241,18 +241,27 @@
 /* The tagline's first entry: one rainbow sweep, stepped at 30 fps. */
 .sm-tagline.is-wave { animation: sm-tag-wave 1.6s steps(48, end) both; }
 /* The boot wordmark: white, lit and lined like the CRT, centred in the dial. */
-.sm-boot { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.sm-boot { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; border-radius: 50%; opacity: 0; }
+/* Scanlines lie over the whole screen and fade out to its rim; no box shows. */
+.sm-boot::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: repeating-linear-gradient(0deg, oklch(0.08 0.01 275 / 0.55) 0 1px, transparent 1px 3px);
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent);
+  mask: radial-gradient(closest-side, #000 55%, transparent);
+  pointer-events: none;
+}
 .sm-boot-mark {
   --fg: oklch(0.97 0.01 275);
   display: inline-flex;
   align-items: baseline;
   gap: 0.01em;
-  font: 400 clamp(30px, 7cqw, 52px)/1 var(--slab);
+  font: 400 clamp(40px, 9.5cqw, 72px)/1 var(--slab);
   letter-spacing: -0.02em;
-  opacity: 0;
-  /* Fine scanlines shade the letters into the screen. */
-  -webkit-mask: repeating-linear-gradient(0deg, #000 0 2px, rgb(0 0 0 / 0.55) 2px 3px);
-  mask: repeating-linear-gradient(0deg, #000 0 2px, rgb(0 0 0 / 0.55) 2px 3px);
+  /* The light adds to the screen, as a CRT's phosphor does. */
+  mix-blend-mode: screen;
 }
 .sm-boot-mark span {
   display: inline-block;
@@ -261,8 +270,9 @@
   transform: translateY(var(--y)) rotate(var(--r));
   text-shadow: 0 0 10px currentColor, 0 0 26px color-mix(in oklch, currentColor 45%, transparent);
 }
-.sm-boot.is-in .sm-boot-mark { animation: sm-boot-in 0.9s steps(27, end) both; }
-.sm-boot.is-out .sm-boot-mark { animation: sm-boot-out 0.6s steps(18, end) both; }
+/* The whole screen fades in and out, scanlines and all. */
+.sm-boot.is-in { animation: sm-boot-in 0.9s steps(27, end) both; }
+.sm-boot.is-out { animation: sm-boot-out 0.6s steps(18, end) both; }
 /* The wave is the toy-page wordmark's hover wave, slower letter to letter. */
 .sm-boot.is-wave .sm-boot-mark span { animation: sm-boot-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 110ms); }
 @keyframes sm-boot-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }

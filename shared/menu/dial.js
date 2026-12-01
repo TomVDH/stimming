@@ -2041,8 +2041,8 @@ async function boot() {
       bootState = 'dealt';
       dealNow();
       box.classList.replace('is-in', 'is-out');
-      // Letter waves bubble up too; only the mark's fade removes the box.
-      box.addEventListener('animationend', e => { if (e.target === mark) box.remove(); });
+      // Letter waves bubble up too; only the box's own fade removes it.
+      box.addEventListener('animationend', e => { if (e.target === box) box.remove(); });
     });
     at(waveEnd + 500, () => done());
     return true;
