@@ -58,7 +58,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 - Dev (`?dev`) is a popover, not a sheet (Tom, 2026-11-23: the full sheet hid the toy). It docks at the right or left of the stage, below the way back's line, and stops above the bar. It lays no glass: the stage stays in view and live. A stage press does not close it.
 - Dev rows: label, control, value. A slider shows its value. Each `group` is one line that opens its rows, one group at a time. One group shows its rows at once.
 - Dev keeps its side (`stimming.devdock`) and each toy's open group (`stimming.<id>.devgroup`). Under 640 px it is a drawer above the bar, at most half the stage. It scrolls inside itself.
-- How to play takes two taps (Tom, 2026-11-30): the first opens on the toy's quip (`quip` in `toys.json`, else its motto), the second lands the controls, the third closes.
+- How to play takes two taps (Tom, 2026-11-30): the first opens on the toy's help quip (`helpQuip` in `toys.json`; a toy with none opens on its controls), the second lands the controls, the third closes.
 - How to play, behind the `?` keycap: each input as a drawing (a mouse, touch points) or a hairline keycap, then what it does. A toy may pass `help: [[input, instruction], ...]`, one instruction per row with the verb first; without it the `keys` entries and the action keys make the list. Keycaps show only here.
 
 ## The way back: the diamond

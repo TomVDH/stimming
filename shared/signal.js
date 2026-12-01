@@ -529,13 +529,13 @@ export function mountSignal(id, spec, ui, core) {
         options.forEach(o => { if (o.key) row(String(o.key), String(o.label).toLowerCase()); });
       }
       sheet.el.append(how);
-      // Two taps (Tom, 2026-11-30): the first opens on the toy's quip, the second lands the controls, the third closes.
-      // The quip is the toy's `quip` in toys.json, else its motto; with neither, the first tap shows the controls.
+      // Two taps (Tom, 2026-11-30): the first opens on the toy's help quip, the second lands the controls, the third closes.
+      // The help quip is the toy's `helpQuip` in toys.json; a toy with none opens on its controls.
       const quip = text('p', 'sg-quip', '');
       sheet.el.insertBefore(quip, how);
       info.addEventListener('click', e => {
         if (sheet.el.hidden) {
-          quip.textContent = toy.quip || toy.tag || '';
+          quip.textContent = toy.helpQuip || '';
           sheet.el.dataset.step = quip.textContent ? '1' : '2';
           return;
         }

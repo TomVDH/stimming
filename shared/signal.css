@@ -128,7 +128,7 @@
 .sg-ui .sg-bar .sg-read .sg-btn:is(:hover, [aria-expanded="true"], .is-on, .is-cut)::before { background: var(--fg); }
 /* The flash is a diamond: its sides close in from the left and right points. */
 .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 38px; height: 38px; translate: -50% -50%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-/* How to play, first tap: the toy's quip alone; second tap: the controls (Tom, 2026-11-30). */
+/* How to play, first tap: the toy's help quip alone; second tap: the controls (Tom, 2026-11-30). */
 .sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; max-width: 34ch; font: 400 15px/1.45 "B612", var(--sans, system-ui); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
 .sg-ui .sg-sheet--how[data-step="1"] .sg-how, .sg-ui .sg-sheet--how:not([data-step="1"]) .sg-quip { display: none; }
 /* How to play flows into columns, so a long list stays short. */
