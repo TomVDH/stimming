@@ -3,7 +3,7 @@
 :root { --pg: clamp(18px, 3vw, 44px); }
 /* On a chrome page the gutter is the only side margin: the body's own 8 px goes, and the content takes --pg. */
 html[data-page] body { padding-inline: 0; }
-html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; padding-inline: var(--pg); }
+html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; max-width: none; margin-inline: 0; padding-inline: var(--pg); }
 
 /* ---------- header ---------- */
 /* The wordmark at the left gutter, the page's name held at the right, both on the gutter's top line. */
