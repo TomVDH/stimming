@@ -646,6 +646,8 @@ export function mountSignal(id, spec, ui, core) {
 
     // A sheet is one object: its box lands from the bar up and parts over its rows.
     // It grows from its own button; on the way out it drops to a line.
+    /** @type {ResizeObserver | null} */
+    let glassFit = null;
     const land = async (api, on) => {
       const el = api.el;
       const me = el._run = (el._run || 0) + 1;
@@ -659,7 +661,12 @@ export function mountSignal(id, spec, ui, core) {
       glass.toggleAttribute('data-on', on && !api.pop);
       if (on && !api.pop) {
         el.scrollTop = 0;
-        glass.style.height = `${el.offsetHeight + bar.offsetHeight + 130}px`;
+        // The glass follows the open sheet's height, so a sheet that changes its rows keeps its blur fitted.
+        const fitGlass = () => { if (open === api) glass.style.height = `${el.offsetHeight + bar.offsetHeight + 130}px`; };
+        fitGlass();
+        glassFit?.disconnect();
+        glassFit = new ResizeObserver(fitGlass);
+        glassFit.observe(el);
         const a = api.anchor.getBoundingClientRect(), b = el.getBoundingClientRect();
         el.style.transformOrigin = `${Math.round(a.left + a.width / 2 - b.left)}px 100%`;
       }
