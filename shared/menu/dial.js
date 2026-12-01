@@ -1282,22 +1282,22 @@ async function boot() {
     </main>
 
     <footer class="sm-foot">
-      <div class="bar sm-foot-meta">
-        <div class="sm-foot-row"><button class="w sm-attr" type="button" data-motion>Reduced motion</button></div>
-        <div class="sm-foot-row">
+      <div class="sm-foot-left">
+        <span class="sm-sig" id="sm-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
+          <span class="sm-sig-mark" id="sm-sig-mark"></span>
+          <span class="sm-sig-label" aria-hidden="true">
+            <span class="sm-sig-pre">yet another...</span>
+            <span class="sm-sig-main">${onnoName}</span>
+            <span class="sm-sig-post">concoction.</span>
+          </span>
+        </span>
+        <div class="bar sm-foot-meta">
           <span class="sm-ai-note" aria-label="Copyleft 2026, GPL-3.0"><svg class="sm-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span>
           <span class="sl">/</span>
           <a class="w sm-attr" href="${rootUrl('credits/')}">Attributions</a>
         </div>
       </div>
-      <span class="sm-sig" id="sm-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
-        <span class="sm-sig-mark" id="sm-sig-mark"></span>
-        <span class="sm-sig-label" aria-hidden="true">
-          <span class="sm-sig-pre">yet another...</span>
-          <span class="sm-sig-main">${onnoName}</span>
-          <span class="sm-sig-post">concoction.</span>
-        </span>
-      </span>
+      <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-motion>Reduced motion</button></div>
     </footer>
 
     <section class="sm-sheet" id="sm-sheet" hidden aria-label="All toys">
@@ -2002,8 +2002,9 @@ async function boot() {
     if (instant) return;
     rollIn(liveTitleEl, 0, 1000, 14);
     rollIn(app.querySelector('.sm-top-actions'), 700);
-    rollIn(app.querySelector('.sm-foot-meta'), 950);
+    rollIn(app.querySelector('.sm-foot-left .sm-foot-meta'), 950);
     rollIn(document.getElementById('sm-sig'), 1200);
+    rollIn(app.querySelector('.sm-foot-motion'), 1200);
     if (!taglineEl) return;
     taglineEl.style.opacity = '0';
     setTimeout(() => {
