@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-01T18:28:08Z
-updated_at: 2026-12-01T18:43:29Z
+updated_at: 2026-12-01T18:46:12Z
 ---
 
 Approved stage 1: preserve logo look, gate entry on readiness, resume restored menus. Pause for Tom before TypeScript stages.
@@ -34,3 +34,6 @@ NEXT: Tom reviews stage 1, then menu TypeScript migration starts.
 
 ## Review amendment
 Tom requests one full logo wiggle before readiness can reveal the menu. Dependencies still load concurrently. The last letter completing its first animation iteration releases the gate; reduced motion skips it, and failure releases pending work. Browser Back still restores without replay. Syntax and eight lifecycle/watchdog tests pass; type check retains only the baseline wayback.js error.
+
+## One-wave correction
+Tom saw two wiggles. Removed per-letter repeats and stopped moving the animated logo between DOM parents. One 1.2-second wave per letter, staggered 140ms; slow loads hold the resting mark. Tom authorizes proceeding to the menu TypeScript stage while the shell is inventory-only.

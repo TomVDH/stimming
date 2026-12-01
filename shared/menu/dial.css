@@ -284,9 +284,9 @@
 .sm-boot[data-calm] { opacity: 1; animation: none !important; }
 .sm-boot[data-calm] .sm-boot-mark span { animation: none !important; }
 .sm-boot[data-hidden], .sm-boot[data-hidden] .sm-boot-mark span { animation-play-state: paused !important; }
-.sm-loader { pointer-events: none; }
-/* The wave repeats until the menu can accept input. */
-.sm-boot.is-wave .sm-boot-mark span { animation: sm-boot-wave 0.9s steps(1, end) infinite both; animation-delay: calc(var(--i) * 110ms); }
+.sm-loader { z-index: 21; pointer-events: none; }
+/* One complete wave precedes entry; slow loads hold its resting pose. */
+.sm-boot.is-wave .sm-boot-mark span { animation: sm-boot-wave 1.2s steps(1, end) 1 both; animation-delay: calc(var(--i) * 140ms); }
 @keyframes sm-boot-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
 @keyframes sm-boot-out { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(4px); } }
 /* A copy of stim-wave in shared/stim.css; the menu does not load that file. */

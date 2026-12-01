@@ -75,7 +75,7 @@ addEventListener('menu-load-failed', () => state.fail());
 addEventListener('pageshow', event => {
   if (!event.persisted || root.dataset.menuReady !== 'true') return;
   clearTimeout(removeTimer);
-  box?.remove();
+  box?.remove(); loader?.remove();
 });
 
 export const menuLoading = {
@@ -88,8 +88,7 @@ export const menuLoading = {
     app.dataset.boot = '';
     app.dataset.bootHand = '';
     app.setAttribute('aria-busy', 'true');
-    if (box) app.querySelector('#sm-dial-mid')?.append(box);
-    loader?.remove();
+    // Keep the logo mounted; moving it restarts CSS animations.
   },
   ready() {
     if (!state.ready()) return false;
@@ -99,13 +98,13 @@ export const menuLoading = {
     for (const { marker } of borrowed) marker.remove();
     if (app) { app.inert = false; app.removeAttribute('aria-busy'); }
     if (box) {
-      if (calm.matches) box.remove();
+      if (calm.matches) { box.remove(); loader?.remove(); }
       else {
         box.classList.replace('is-in', 'is-out');
-        removeTimer = window.setTimeout(() => box?.remove(), 600);
+        removeTimer = window.setTimeout(() => { box?.remove(); loader?.remove(); }, 600);
       }
     }
-    loader?.remove();
+    if (!box) loader?.remove();
     return true;
   },
 };
@@ -132,7 +131,7 @@ if (enabled && root.dataset.menuFailed === undefined) {
     // The last letter completes one full staggered wave.
     const lastLetter = mark.lastElementChild;
     if (!lastLetter) finishWiggle();
-    lastLetter?.addEventListener('animationiteration', () => finishWiggle(), { once: true });
+    lastLetter?.addEventListener('animationend', () => finishWiggle(), { once: true });
     syncMotion();
     calm.addEventListener('change', syncMotion);
     document.addEventListener('visibilitychange', syncMotion);
