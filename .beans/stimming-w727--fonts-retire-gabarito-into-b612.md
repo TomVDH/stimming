@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-01T03:06:38Z
-updated_at: 2026-12-01T03:10:12Z
+updated_at: 2026-12-01T03:13:06Z
 ---
 
 Tom, 2026-11-30: retire Gabarito; the site runs on B612 and Iosevka Term Slab. Step one before ?fontflip.
@@ -18,3 +18,5 @@ Tom, 2026-11-30: retire Gabarito; the site runs on B612 and Iosevka Term Slab. S
 icons/history snapshots keep their old fonts.
 
 railgun/stormlab.html keeps Gabarito in its UI font for now: the railgun clouds gate covers that page.
+
+railgun/stormlab.html moved to B612 too (Tom: fix).
