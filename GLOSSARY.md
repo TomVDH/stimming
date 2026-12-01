@@ -55,27 +55,27 @@ _Avoid_: stage (for the release stage, a load stage or an intro beat)
 **Release stage**:
 A toy's maturity mark in `toys.json`: alpha, beta or none.
 
-**Bar v3**:
-The control bar at the foot of the stage, built from the toy's `bar` spec (`shared/signal-core.js`, `shared/signal.js`). Bar v2, the corners shell before it, is gone (2026-11-30).
-_Avoid_: v3 (alone), Signal (for the bar, in prose to visitors)
+**Signal Stim**:
+The control bar style at the foot of the stage, formerly Signal Stim (renamed by Tom, 2026-11-30), built from the toy's `bar` spec (`shared/signal-core.js`, `shared/signal.js`). Bar v2, the corners shell before it, is gone (2026-11-30).
+_Avoid_: Signal Stim (old name), v3 (alone), Signal (alone, in prose to visitors)
 
 **Old bar**:
 The earlier control bar under the stage. Some pages still use it.
 _Avoid_: v1, skeleton v1
 
 **Sheet**:
-A Bar v3 panel that opens on click: Settings, a choice list or How to play.
+A Signal Stim panel that opens on click: Settings, a choice list or How to play.
 _Avoid_: sheet (for the icon sheet)
 
 **Tray**:
-A Bar v3 sheet that shows a toy's pieces as one ribbon of tiles, group by group (`shared/signal-tray.js`). Star Chart's star tray is the reference.
+A Signal Stim sheet that shows a toy's pieces as one ribbon of tiles, group by group (`shared/signal-tray.js`). Star Chart's star tray is the reference.
 _Avoid_: picker, carousel
 
 **Settings**:
 The sheet for anyone who plays the toy: comfort, controls, performance.
 
 **Dev**:
-The tuning popover for the people who build the toy, shown only with `?dev`. In Bar v3 it is a popover at one side of the stage.
+The tuning popover for the people who build the toy, shown only with `?dev`. In Signal Stim it is a popover at one side of the stage.
 
 **Content zone**:
 The writing under the stage: idea, making-of, changes and credits.

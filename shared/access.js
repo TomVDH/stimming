@@ -2,7 +2,7 @@
 // Access glyphs, flags and tech tags for the intro and the workbenches.
 // Plan: docs/plans/access.md. Data: each toy's "access" and "tech" in toys.json.
 
-// Glyphs: 24 by 16 hairlines in Bar v3's How to play idiom.
+// Glyphs: 24 by 16 hairlines in Signal Stim's How to play idiom.
 // The left half is the subject, the right half the modifier.
 export const SPRITE = `<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
     <symbol id="g-flash" viewBox="0 0 24 16"><rect fill="currentColor" stroke="none" x="2.5" y="4" width="8" height="8"/><path d="M15 4.5v7M18 4.5v7M21 4.5v7"/></symbol>

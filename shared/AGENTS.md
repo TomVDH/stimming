@@ -42,7 +42,7 @@ Code every toy uses. A change here reaches every page.
 - `stim.js` imports culori by the importmap URL, so it loads once.
 - Quality: High renders at the screen's pixel ratio (up to 3) with no budget; Standard keeps each toy's caps. A new quality choice clears the slow-frame step.
 
-## Shell (Bar v3, Signal)
+## Shell (Signal Stim, Signal)
 
 - Spec: `docs/plans/bar-v3.md`. Every page with a `bar` spec gets it; no toy sets a flag.
 - `signal-core.js` holds the bar's state with no markup: the handles `initPage` returns, the keys, the stored values. `signal.js` and `signal.css` draw it.

@@ -1,5 +1,5 @@
 // @ts-check
-// Bar v3 tray: one ribbon of tiles, group by group, on a band of soft glass.
+// Signal Stim tray: one ribbon of tiles, group by group, on a band of soft glass.
 // Spec: docs/plans/bar-v3.md, Tray. Star Chart's star tray is the reference.
 // signal.js builds it from an action's `tray: { ribbon: true }` spec.
 

@@ -168,7 +168,7 @@ A toy page puts play first. The stage fills the first screen. The controls sit i
 **Key Characteristics:**
 - Dark only. Every colour is OKLCH.
 - The shell has no accent colour of its own. Each toy brings one (`accent` in `toys.json`).
-- One bar at the foot of the stage (Bar v3, the Signal bar). No boxes: words and icons stand on the stage, the words with a dark edge. White is a flash; the toy's ink is a state that holds. No hard shadows anywhere.
+- One bar at the foot of the stage (Signal Stim). No boxes: words and icons stand on the stage, the words with a dark edge. White is a flash; the toy's ink is a state that holds. No hard shadows anywhere.
 - The flash box: white fill, dark ink, used for the intro logo and for every picked control.
 - Motion in the shell runs in steps at 30 fps, not in smooth curves.
 - No tap flash and no selection. Keyboard focus shows a ring in `--focus` on `:focus-visible` only (bean `stimming-knup`).
@@ -300,7 +300,7 @@ Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its
 **A toy page** (`shared/stim.css:51`, `:105`, `:119-124`)
 - `.wrap` is a grid with `clamp(20px, 3.4vw, 40px)` gaps and 8 px above and below the first screen. Body gutters are 8 px or the safe-area inset, whichever is larger.
 - The stage fills the first screen: `max(280px, calc(100svh - var(--chrome, 176px)))`. `stim.js` measures `--chrome`.
-- Bar v3 lays one bar at the stage's foot and a diamond at its top (`docs/plans/bar-v3.md`). Bar v2's corners are gone (2026-11-30).
+- Signal Stim lays one bar at the stage's foot and a diamond at its top (`docs/plans/bar-v3.md`). Bar v2's corners are gone (2026-11-30).
 - Under the stage: `section.about`, 1160 px at most. The vignette is two equal columns that become one at 760 px (`shared/stim.css:132-144`).
 - The page never scrolls sideways.
 
@@ -342,7 +342,7 @@ Two shape families exist, and they do not mix.
 
 ## Components
 
-### Bar (Bar v3, the Signal bar)
+### Bar (Signal Stim)
 
 The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the code is `shared/signal.js` and `shared/signal.css`.
 
@@ -355,17 +355,17 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 - **Presence:** the bar leaves after 8 s with no input and returns on the next one.
 - **Behind it:** the stage is blurred under the bar's own box, 14 px, with no darkening and no tint (Tom, 2026-11-30). It is still no box: no fill, no border.
 
-**The Lab Voice Rule.** A workbench control that sits over a stage or a preview uses the Signal bar's own parts and sheet (`shared/signal.css`). It never gets its own box or backing; it has only the bar's own blur. It stands at the top, because the toy's bar holds the foot. A held pick wears the toy's ink. It leaves so the thing under judgement is clear, and the pointer at the top edge calls it back. Control rows on a desk page are slab caps with hairlines between rows and no box round them. First use: the Annex tab's full-screen bar (`accesslab/panels/annex.js`).
+**The Lab Voice Rule.** A workbench control that sits over a stage or a preview uses Signal Stim's own parts and sheet (`shared/signal.css`). It never gets its own box or backing; it has only the bar's own blur. It stands at the top, because the toy's bar holds the foot. A held pick wears the toy's ink. It leaves so the thing under judgement is clear, and the pointer at the top edge calls it back. Control rows on a desk page are slab caps with hairlines between rows and no box round them. First use: the Annex tab's full-screen bar (`accesslab/panels/annex.js`).
 
 ### Choice: segments, stepper, tray
 
 - **Segments** (four options or fewer, short names): one row of words; the pick wears the toy's ink.
 - **Stepper** (more, or long names): `‹ Name ›`, one name at a time.
-- **Tray:** Bar v3 draws one shared ribbon tray. See Tray (Bar v3) below.
+- **Tray:** Signal Stim draws one shared ribbon tray. See Tray (Signal Stim) below.
 
 ### Navigation: logo and name
 
-- **Bar v3:** one of forty small line glyphs (`shared/glyphs.js`, picked at random) floats at the stage's top; pointing plays the wordmark's wave in the open, then lands the bar's white box with its arrival beat and turns the copy to `< MAIN MENU | MUSINGS >` letter by letter (`docs/plans/bar-v3.md`, The way back).
+- **Signal Stim:** one of forty small line glyphs (`shared/glyphs.js`, picked at random) floats at the stage's top; pointing plays the wordmark's wave in the open, then lands the bar's white box with its arrival beat and turns the copy to `< MAIN MENU | MUSINGS >` letter by letter (`docs/plans/bar-v3.md`, The way back).
 - **Brand link:** a back arrow and the mark at 22 px, on the Credits page (`shared/stim.css:54-72`). The v1 toy header is gone (2026-11-30).
 - **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:74-103`).
 - **Menu:** no nav bar. The Clock's only link is Credits, in its footer quips; the whole shelf (`?all`) holds a Lab link, a Clock link and a Credits link in its footer.
@@ -415,7 +415,7 @@ The writing under a toy: a short heading, two plain paragraphs, a small figure (
 - **Do** set control text in Iosevka Term Slab caps (500, 11 px, 0.07em) and writing in B612.
 - **Do** box a thing only when it is a control. Leave the logo and the toy name unboxed; they share the stage-text halo.
 - **Do** show a pick as the flash box: `--fg` fill, `--bg` text.
-- **Do** build a toy page on Bar v3: one `bar` spec to `initPage`. Bar v2 is gone (2026-11-30).
+- **Do** build a toy page on Signal Stim: one `bar` spec to `initPage`. Bar v2 is gone (2026-11-30).
 - **Do** keep the intro logo's centre on `--origin`. Nothing moves it.
 - **Do** draw a menu icon as one bold object: one gradient body, `lit`, then a `rim` line 2 wide.
 - **Do** give every series the same thin ring in its own colour.
@@ -446,7 +446,7 @@ Recorded as found. Nothing here is fixed.
 | # | Finding | Where |
 |---|---|---|
 | 1 | `AGENTS.md` says the main shelf uses skeleton v1, except Galaxy. Every toy page passes a `bar` spec; the v1 header went on 2026-11-30. | `AGENTS.md` Layout; `*/index.html` |
-| 2 | One control language is live: the Bar v3 bar. Bar v2's square slab chips and the v1 round B612 pills are gone (2026-11-30). | `shared/signal.css` |
+| 2 | One control language is live: the Signal Stim bar. Bar v2's square slab chips and the v1 round B612 pills are gone (2026-11-30). | `shared/signal.css` |
 | 3 | The menu does not link `stim.css`. It has its own token block with other values: `--fg` 0.95 (shell 0.94), `--muted` 0.6 (shell 0.64), body 16 px / 1.3 (shell 14 px / 1.35). It has no `--surface`, `--line` or `--stage`. | `index.html:13-28` |
 | 4 | No type scale. Sizes are literals: 9, 9.5, 10, 11, 12, 13, 14, 15, 16 and 22 px, plus clamps. | both stylesheets |
 | 5 | No spacing scale and no radius tokens. Radii in use: 2, 4, 5, 6, 10, 12, 14, 16, 18 and 999 px. | both stylesheets |
@@ -477,7 +477,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 |---|---|---|
 | 2026-11-16 | Tom: "we're completely redoing the style and ux of the bars". | 1, 2, 6, 7, 17, 20, 22 |
 | 2026-11-16 | Tom's ingredients for the bar redo, picked in a dialog: one bar (the Dock probe), no boxes (the Bare probe), built from the intro's flash beats, and controls that leave while you touch the stage and then return. Tuck and Askew are not picked. | 2, 22 |
-| 2026-11-16 | Tom on the Signal bar (one bar, no boxes, the intro's flash beats, leave then return): "i like signal a lot -- needs some iterations". Signal is the base of the bar redo. | 2, 22 |
+| 2026-11-16 | Tom on Signal Stim (one bar, no boxes, the intro's flash beats, leave then return): "i like signal a lot -- needs some iterations". Signal is the base of the bar redo. | 2, 22 |
 | 2026-11-16 | Tom's picks for Signal round 2, in a dialog: iterate the type and weight, the sheets, the motion beats and the toy's ink; the sheets keep the soft glass. Then: "we'll keep bare too". Bare stays beside Signal. | 2, 22 |
 | 2026-11-16 | Tom on Signal round 2: the layout is "great"; the flash reveals and the transitions into sheets are "perfect"; the button and control interactions get a redo with the skills. He asks for colour variations and accents, toys with diverse menus (Cauldron, Train ride), and no automatic fade: the bar leaves only after 8 s of inactivity. | 2, 6, 20, 22 |
 | 2026-11-17 | Tom's colour pick for Signal: Accent Toy, Ink Marks. The toy's own accent inks the icons, the slider fill and a held pick. Words stay white, and the flash stays white. | 2 |
@@ -488,20 +488,20 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-17 | Tom makes it exact: "the toy icon i mean". The monogram is the toy's own emblem in its ink. And: "the key caps only show with the info thing -- and they are gentle". Signal has no key strip; keycaps show only in the How to play sheet, as hairline boxes. | 2 |
 | 2026-11-17 | Tom: "white square fill monogram like intro". The monogram top left is a white square with the toy's emblem cut out dark, the intro's flash box at rest. Tom also asks for ten toys to take the new bar first, with a redo of their controls in the same pass (proposal in epic `stimming-a5rs`). | 2 |
 | 2026-11-17 | Tom confirms the ten: Cauldron, Train ride, Railgun, Galaxy, Window seat, Fire, Googly eyes, Prism, Bubbles, Frietkot. He also asks for a larger icon in the monogram; it fills 90% of the square. | 2 |
-| 2026-11-17 | Tom says yes to the shell port, and: "we will pull out bar v2 when we have signed off barv3 per toy". Signal is Bar v3 (`docs/plans/bar-v3.md`); a toy opts in, and Bar v2 stays until every toy is signed off. Cauldron is the first toy on it. | 1, 2 |
+| 2026-11-17 | Tom says yes to the shell port, and: "we will pull out bar v2 when we have signed off barv3 per toy". Signal is Signal Stim (`docs/plans/bar-v3.md`); a toy opts in, and Bar v2 stays until every toy is signed off. Cauldron is the first toy on it. | 1, 2 |
 | 2026-11-17 | Tom asks for an STE100-inspired rewrite of all copy, with "ultimate clarity and consistency -- esp with the controls", and for a redo of the mouse and keycap icons. Cauldron is first: its labels, help and other copy are rewritten; Tom sets two labels himself: "Ingredients for T -- Throw Out for C". How to play draws each input. | 2 |
 | 2026-11-17 | Tom on Train ride: "make it swiss red and white this one". Its accent is `oklch(0.52 0.21 29)`; its picks are white on red. | 19 |
-| 2026-11-17 | Tom on Railgun's copy: "Yes, apply". Time of day; Aim: Auto, Manual; Shot: Single, Salvo; Medium; one instruction per help row. Reset stays on the bar: the toy shows it only after a kill, and Bar v3 now follows that. | 19 |
+| 2026-11-17 | Tom on Railgun's copy: "Yes, apply". Time of day; Aim: Auto, Manual; Shot: Single, Salvo; Medium; one instruction per help row. Reset stays on the bar: the toy shows it only after a kill, and Signal Stim now follows that. | 19 |
 | 2026-11-17 | Tom on Galaxy's copy: "Yes, apply". Objects for the list; Black hole for Supermassive; Speed for Gravity; nine help rows, one instruction each. | 19 |
 | 2026-11-17 | Tom on Window seat's copy: "Yes, apply". Wing light; Clouds: Clear, Broken, Overcast; Towns: Few, Some, Many; Seat in whole words; Settings in three groups (Outside, Cabin, Sights); fourteen help rows. | 19 |
 | 2026-11-17 | Tom on Fire's copy: "Yes, apply". Size for Intensity; Fuel for Base; Reset moves from the bar into Settings; ten help rows; add salt, not flick. | 19 |
 | 2026-11-17 | Tom on Googly eyes' copy: "Yes, apply". Shuffle, Shake and Blink stay; eleven help rows; a circle drawing for the dizzy gesture. | 19 |
-| 2026-11-17 | Tom on Prism: "Yes, sheet + copy". The Pieces palette is a Bar v3 sheet: no box, the soft glass, tap or drag. Fifteen help rows. | 19 |
+| 2026-11-17 | Tom on Prism: "Yes, sheet + copy". The Pieces palette is a Signal Stim sheet: no box, the soft glass, tap or drag. Fifteen help rows. | 19 |
 | 2026-11-17 | Tom on Bubble wand's copy: "Go". Pop all for Clear; five help rows; a drawing for a pointer move. | 19 |
 | 2026-11-17 | Tom on Frietkot: "Yes, both". Weather goes on the bar as the toy's list (Changing, Dry, Drizzle, Rain, Fog); Neon colour; Settings in two groups (Place, Lens); two help rows. | 19 |
-| 2026-11-17 | Tom: "SIGNAL IS THE NEW DEFAULT AND WILL NOT BE A SWITCH -- afer we're done we're pulling out ALL legacy bars". Bar v3 is the one bar; no toy sets a flag; Bar v2 and the Classic pages' bar go when the rollout is done. | 19 |
+| 2026-11-17 | Tom: "SIGNAL IS THE NEW DEFAULT AND WILL NOT BE A SWITCH -- afer we're done we're pulling out ALL legacy bars". Signal Stim is the one bar; no toy sets a flag; Bar v2 and the Classic pages' bar go when the rollout is done. | 19 |
 | 2026-11-28 | Tom says yes to one shared tray in the Signal language, lifted from Star Chart's star tray. The four toy trays move to it one at a time, each after his look. | 2 |
-| 2026-11-29 | Tom on the Annex tab's full-screen controls as a Signal bar at the top: "Keep it". Lab controls take the Signal bar's voice (the Lab Voice Rule). | |
+| 2026-11-29 | Tom on the Annex tab's full-screen controls as a Signal Stim at the top: "Keep it". Lab controls take Signal Stim's voice (the Lab Voice Rule). | |
 | 2026-11-29 | Tom: the annex lab must mix transition and title. Every title works under every transition. | |
 | 2026-11-29 | Tom keeps Switch off, Flash wave, Intro, again and Cut-out on the Annex tab. Monogram: "Too plain". | |
 | 2026-11-29 | Tom on the way into the annex: "bookend for now 1". On a page with an annex the monogram opens the bar and About closes it; other toys keep the monogram top left. Spec: `docs/plans/bar-v3.md`, About. | 2 |
@@ -510,16 +510,17 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-29 | Tom: "Go for all toys -- 4 by 4". The refined bar reaches all 150 bar toys and becomes the bar itself. | 2 |
 | 2026-11-29 | Tom picks the way back: a notch cut into the stage's top edge, with ears ("keep wit ears"). The monogram leaves the toy page. New key order: Settings, Sound, i, ?. | 2 |
 | 2026-11-29 | Tom: "a project wide block for mobile screen devices on all toys -- saying that mobile optimizations are under way and are expected for Stimming 1.3". A phone (touch, short side under 600 px) gets a block from `initPage` in `shared/stim.js`; `?phone` shows it anywhere. | |
-| 2026-11-30 | Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Bar v3", "we will sunset and take off any of the classic variations -- ALL of them". Bar v3 keeps the state in its own core (`shared/signal-core.js`); Bar v2 and every Classic page are gone. | 2 |
+| 2026-11-30 | Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Signal Stim", "we will sunset and take off any of the classic variations -- ALL of them". Signal Stim keeps the state in its own core (`shared/signal-core.js`); Bar v2 and every Classic page are gone. | 2 |
 | 2026-11-30 | Tom: "instead of i we'd want a book icon", laid out apart from the rest. About is a book in a keycap filled with the toy's ink, alone at the bar's end after a slash. | |
-| 2026-11-30 | Tom: the notch looks out of place; "no more notch", a gentle diamond floats at the top, and pointing plays the Bar v3 flash with the Stimmings logo. All UI runs at 30 fps. Then: forty glyphs picked at random; the negative wave plays out, a flash, and the copy turns to MAIN MENU, staggered and kinetic. | |
+| 2026-11-30 | Tom: the notch looks out of place; "no more notch", a gentle diamond floats at the top, and pointing plays the Signal Stim flash with the Stimmings logo. All UI runs at 30 fps. Then: forty glyphs picked at random; the negative wave plays out, a flash, and the copy turns to MAIN MENU, staggered and kinetic. | |
+| 2026-11-30 | Tom: Bar v3's style is renamed "Signal Stim" across the project. The rename covers names in the docs and code comments; file names (`shared/signal.*`) and `sg-` classes stay. Old reviews and plans keep the old name as history. | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.
 - Rows 6, 17 and 20 become requirements of the redo: a keyboard focus mark, 34 px touch targets, 4.5:1 text.
 - No bar value (chip height, label sizes, the 2 px slab radius, corner insets) becomes a scale token before the redo.
 
-### Tray (Bar v3)
+### Tray (Signal Stim)
 
 One ribbon of tiles, group by group, on a band of soft glass. Star Chart's star tray is the reference. Code: `shared/signal-tray.js`, `shared/signal-tray.css`. Full contract: `docs/plans/bar-v3.md`, Tray.
 

@@ -172,7 +172,7 @@
 .about .ax-meta-foot > i { padding: 0 3px; }
 .about .ax-credit span { display: inline-flex; align-items: center; gap: 5px; }
 .about .ax-credit i { font-style: normal; color: oklch(0.95 0.008 275 / 0.3); }
-/* Every control here has Bar v3's control size: 44 px tall, 13 px at each side (Tom, 2026-11-30: one size across the project). */
+/* Every control here has Signal Stim's control size: 44 px tall, 13 px at each side (Tom, 2026-11-30: one size across the project). */
 .about .ax-credit :is(a, .ax-motion) { display: inline-flex; align-items: center; height: 44px; padding: 0 13px; color: oklch(0.95 0.008 275 / 0.84); text-decoration: none; }
 .about .ax-motion { appearance: none; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 /* The white box sits 6 px in from the top and the foot, as on the bar: the control is 44 px, the box 32 px. */

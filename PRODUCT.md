@@ -23,7 +23,7 @@ A toy page has two parts:
 
 | Part | Job |
 |---|---|
-| Player | The toy itself on a full stage, with the Bar v3 controls. |
+| Player | The toy itself on a full stage, with the Signal Stim controls. |
 | Content zone | The page under the stage, in fixed short sections: idea, making-of, changes, credits. Nothing is written on the stage. |
 
 Success: the visitor plays first, with nothing in the way. A curious visitor finds the content zone and reads it with ease.

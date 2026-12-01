@@ -1,14 +1,14 @@
-# Bar v3: the Signal bar
+# Signal Stim: Signal Stim
 
 Status: active. Bean: `stimming-hvtr`; the pull-out of Bar v2: `stimming-9x7u`; the last v1 pages: `stimming-x2mg`. Every toy page is on it.
 Tom's rulings: `DESIGN.md`, Rulings, 2026-11-16 and 2026-11-17. The bar lab (`barlab/`) is gone (Tom, 2026-11-30: "take barlab off altogether"); a change of look is tried on a small toy, such as Pop field.
 
-Bar v3 replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Classic page went on 2026-11-30 (Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Bar v3"; bean `stimming-9x7u`).
+Signal Stim replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Classic page went on 2026-11-30 (Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Signal Stim"; bean `stimming-9x7u`).
 
 ## What a toy does
 
 - The toy passes one `bar` spec: `initPage({ id, bar })`. It sets no flag.
-- `initPage` returns the handles from the core (below). Bar v3 draws from the same spec and acts through the same handles.
+- `initPage` returns the handles from the core (below). Signal Stim draws from the same spec and acts through the same handles.
 
 ## The core
 
@@ -62,7 +62,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 
 ## The way back: the diamond
 
-A small line glyph floats at the stage's top, centred, cased in ink (Tom, 2026-11-30: "no more notch"). It is one of forty in `shared/glyphs.js`, picked at random on each load. Pointing or focus runs Bar v3's own beats at 30 fps (Tom, 2026-11-30): the wordmark (21 px, no chevron, a dark edge) shows in the open and its wave plays out in full. At 36 frames the white box lands as the bar first arrives (oversize, snap, hold), and the copy turns to two links, `< MAIN MENU | MUSINGS >` (Tom, 2026-11-30), one letter a frame, with a kick and a settle. MAIN MENU goes to the menu; MUSINGS scrolls to the annex. A toy with no annex shows only `< MAIN MENU`. Leaving plays the bar's exit: the box drops to a line, and the line closes. With reduced motion, pointing shows the links at once. The link keeps the wordmark's width, so nothing moves. A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
+A small line glyph floats at the stage's top, centred, cased in ink (Tom, 2026-11-30: "no more notch"). It is one of forty in `shared/glyphs.js`, picked at random on each load. Pointing or focus runs Signal Stim's own beats at 30 fps (Tom, 2026-11-30): the wordmark (21 px, no chevron, a dark edge) shows in the open and its wave plays out in full. At 36 frames the white box lands as the bar first arrives (oversize, snap, hold), and the copy turns to two links, `< MAIN MENU | MUSINGS >` (Tom, 2026-11-30), one letter a frame, with a kick and a settle. MAIN MENU goes to the menu; MUSINGS scrolls to the annex. A toy with no annex shows only `< MAIN MENU`. Leaving plays the bar's exit: the box drops to a line, and the line closes. With reduced motion, pointing shows the links at once. The link keeps the wordmark's width, so nothing moves. A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
 
 ## Floors
 
@@ -80,7 +80,7 @@ A small line glyph floats at the stage's top, centred, cased in ink (Tom, 2026-1
 ## Signal is the default (Tom, 2026-11-17)
 
 Tom: "SIGNAL IS THE NEW DEFAULT AND WILL NOT BE A SWITCH -- afer we're done we're pulling out ALL legacy bars".
-A toy with a bar spec gets Bar v3; it sets no flag. The old bar was pulled out on 2026-11-30, the last stage of `docs/plans/bar-v3-rollout.md`.
+A toy with a bar spec gets Signal Stim; it sets no flag. The old bar was pulled out on 2026-11-30, the last stage of `docs/plans/bar-v3-rollout.md`.
 The v1 header went the same day (`stimming-x2mg`): every Lab page that passed no `bar` spec now passes one. `initPage` without a spec draws nothing; a page with no stage, such as a contact sheet, carries its own back link.
 
 ## Where the bar stands: `ui.cover()`
@@ -94,12 +94,12 @@ const stop = ui.onCover(fit);  // fit runs when the boxes change
 
 - `top` and `bottom` are the strips at the top and the foot that hold every bar part. `rects` has each part's box.
 - The parts are the way back and the bar.
-- Bar v3 mounts after a toy's first fit. The first `cover()` can be all zero; `onCover` then fires.
+- Signal Stim mounts after a toy's first fit. The first `cover()` can be all zero; `onCover` then fires.
 - The boxes are layout boxes: a bar in a beat, or a bar that has left, still counts.
 - `?qa` on a toy's address puts the bar's handles on `globalThis.__stimUI`, for a test script.
 - An action leaves the bar while the toy sets its handle's `hidden`, and returns with it. Railgun shows Reset only after a kill.
 - A group wider than the stage wraps its own parts. Window seat on a phone has three rows.
-- An action may open a tray: `tray: { title, hint, touchHint, options, onPick }`. Bar v3 draws it as a grid sheet; the action's handle gets `tray.open(on)` and `tray.isOpen`. Each option carries `data-value`, so the toy can start a drag from it. Prism's Pieces is the first.
+- An action may open a tray: `tray: { title, hint, touchHint, options, onPick }`. Signal Stim draws it as a grid sheet; the action's handle gets `tray.open(on)` and `tray.isOpen`. Each option carries `data-value`, so the toy can start a drag from it. Prism's Pieces is the first.
 - `tray: { ribbon: true, ... }` draws the shared ribbon tray instead. See Tray below.
 - How to play has a drawing for each of: click, drag, hold, hold and drag, release, scroll, circle, move, and their touch forms. An option's colour dot keeps its colour.
 
@@ -132,7 +132,7 @@ actions: [{ verb: 'star', label, tray: {
 | Beats | Lands in 5 frames, leaves in 2. A pick holds 2 frames, then the tray leaves. Reduced motion shows and hides at once. |
 
 - A choice with `ribbon: true` opens the tray from its button; a pick sets the choice. `onTrayPick(value, tile)` takes the pick instead, with its tile. `onTrayOpen(on)` hears it open and close, so a toy can draw its swatches then. No toy catches the `.sg-pick` click.
-- The action's handle: `ui.action(verb).tray` gives `open(on)`, `toggle()`, `isOpen`, `sync()` and `order`. It comes with the Signal bar, so it is null before the bar mounts.
+- The action's handle: `ui.action(verb).tray` gives `open(on)`, `toggle()`, `isOpen`, `sync()` and `order`. It comes with Signal Stim, so it is null before the bar mounts.
 - The tray is built once and outlives a bar draw: its scroll and open state hold.
 - A tray closed by any input returns focus to the stage.
 - The toy styles only its own preview, such as Star Chart's glyph colour. It never restyles the tray.

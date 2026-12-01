@@ -147,7 +147,7 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
   .brand:hover .mark span, .brand:focus-visible .mark span { animation: none; }
 }
 
-/* ---------- the bar: Bar v3 draws it (shared/signal.css) ---------- */
+/* ---------- the bar: Signal Stim draws it (shared/signal.css) ---------- */
 /* Only pages that pass a bar spec get .stim-bar. */
 /* The wordmark asks 400 to 900 per letter; 400 and 800 join the controls' 500 and 700. */
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url(fonts/IosevkaTermSlab-Regular.woff2) format("woff2"); }
@@ -170,7 +170,7 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
 @media (pointer: coarse) { .stim-bar { --chip: 36px; } }
 /* With no bar under the stage, the page bottom matches the fit margin. */
 .stim-bar .wrap { padding-bottom: 8px; }
-/* The frame holds the stage; Bar v3 lies over it. */
+/* The frame holds the stage; Signal Stim lies over it. */
 .stim-frame { position: relative; min-width: 0; container: stim / inline-size; }
 
 /* A trial (Tom, 2026-11-16): every heading in B612.

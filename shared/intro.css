@@ -238,7 +238,7 @@
 .intro .acc-i.acc-snd .g { color: #fff; }
 .intro .acc-flags + .acc-i.acc-snd { margin-top: 1.1em; }
 /* The sound line waits for its row, then lands with its own Signal flash box. */
-/* Bar v3's beat at 30 fps: oversize for one frame, snaps to size, holds, parts in three. */
+/* Signal Stim's beat at 30 fps: oversize for one frame, snaps to size, holds, parts in three. */
 .intro .acc.snd-wait .acc-i.acc-snd { opacity: 0; }
 .intro .acc .acc-i.acc-snd.flashin { opacity: 0.62; animation: snd-show 0.3s steps(1, end) both; }
 /* Shadows draw the box's side margins: a shadow adds no scroll width, so the fit ignores it. */

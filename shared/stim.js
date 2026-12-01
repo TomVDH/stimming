@@ -18,7 +18,7 @@ import { converter, toGamut, formatRgb } from 'https://cdn.jsdelivr.net/npm/culo
 import { progress, loadNote } from './intro.js';
 // Every toy page gets the S favicon.
 import { toyFavicon } from './favicon.js';
-// Bar v3 keeps the bar's state in its core; signal.js draws it.
+// Signal Stim keeps the bar's state in its core; signal.js draws it.
 import { barCore } from './signal-core.js';
 const TONE_URL = 'https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm';
 
@@ -66,7 +66,7 @@ const MARK = [
   ['n', '0.86 0.16 84', 800, -4, 0.01], ['g', '0.74 0.2 28', 600, 3, -0.03], ['s', '0.7 0.21 358', 500, -6, 0.02],
 ];
 export const SOUND_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h2.6l3.9-3.2v10.4L5.6 12H3z"/><path class="on" d="M12.8 8.1a3 3 0 0 1 0 3.8M15.1 6.1a6 6 0 0 1 0 7.8"/><path class="off" d="M13.2 8l4 4M17.2 8l-4 4"/></svg>';
-// The wordmark's letters as spans; Bar v3's notch uses them.
+// The wordmark's letters as spans; Signal Stim's notch uses them.
 export const markLetters = () => MARK.map(([ch, c, w, r, y], i) => `<span style="--i: ${i}; --c: oklch(${c}); --w: ${w}; --r: ${r}deg; --y: ${y}em">${ch}</span>`).join('');
 
 /* ---------- fit: the stage fills the first screen ---------- */
@@ -122,17 +122,17 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
     });
     // ?qa hands the bar's handles to a test script.
     if (new URLSearchParams(location.search).has('qa')) /** @type {any} */ (globalThis).__stimUI = built.ui;
-    // Bar v3, the Signal bar, is the bar of every toy (Tom, 2026-11-17).
+    // Signal Stim, is the bar of every toy (Tom, 2026-11-17).
     document.documentElement.classList.add('stim-signal');
     // The address is built here, so a strict TypeScript toy does not pull the module into its own check.
     import(new URL('./signal.js', import.meta.url).href).then(m => m.mountSignal(id, bar, built.ui, built.core))
-      .catch(err => console.error('Bar v3 did not load.', err));
+      .catch(err => console.error('Signal Stim did not load.', err));
   }
   fitStage();
   return ui ? { sound, ...ui } : { sound };
 }
 
-/* ---------- the bar: Bar v3 ---------- */
+/* ---------- the bar: Signal Stim ---------- */
 // One bar at the foot of the stage; its state lives in shared/signal-core.js.
 // Spec: docs/plans/bar-v3.md.
 
@@ -144,10 +144,10 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
  * @property {boolean} [silent] Hides the sound button.
  * @property {string} [home] The menu address for the back link.
  * @property {BarSpec | null} [bar] The bar spec; without it the page has no bar.
- * @property {boolean} [signal] Not read: Bar v3 is the default. A toy does not set it.
+ * @property {boolean} [signal] Not read: Signal Stim is the default. A toy does not set it.
  */
 /**
- * One bar spec: every control Bar v3 draws over the stage.
+ * One bar spec: every control Signal Stim draws over the stage.
  * @typedef {object} BarSpec
  * @property {ChoiceSpec} [choice] One choice group, first in the bar.
  * @property {ActionSpec[]} [actions] Action buttons, after the choice.
@@ -187,7 +187,7 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
  * @property {string} [label] Replaces the label the verb gives.
  * @property {string} [key] A shortcut key.
  * @property {boolean} [hold] Runs onDown on press and onUp on release.
- * @property {{ title?: string, hint?: string, touchHint?: string, options: ChoiceOption[], onPick: (value: string) => void }} [tray] Bar v3 opens these options in a sheet; the handle gets `tray.open(on)` and `tray.isOpen`.
+ * @property {{ title?: string, hint?: string, touchHint?: string, options: ChoiceOption[], onPick: (value: string) => void }} [tray] Signal Stim opens these options in a sheet; the handle gets `tray.open(on)` and `tray.isOpen`.
  * @property {() => void} [onPress]
  * @property {() => void} [onDown]
  * @property {() => void} [onUp]

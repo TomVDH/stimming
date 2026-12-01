@@ -1,5 +1,5 @@
 // @ts-check
-// Bar v3 core: the state of every bar control, with no markup.
+// Signal Stim core: the state of every bar control, with no markup.
 // initPage builds it and hands its handles to the toy.
 // shared/signal.js draws the bar from the same spec and acts through these handles.
 // Spec: docs/plans/bar-v3.md. The handles came from Bar v2; their names stay.
@@ -112,7 +112,7 @@ function makeAction(a, bindKey, changed) {
     // A hidden action leaves the bar until the toy shows it again.
     get hidden() { return hidden; },
     set hidden(h) { if (hidden === !!h) return; hidden = !!h; changed(); },
-    /** @type {any} Bar v3 sets it when the action opens a tray. */
+    /** @type {any} Signal Stim sets it when the action opens a tray. */
     tray: null,
   };
 }
@@ -274,7 +274,7 @@ export function barCore(stage, spec, { id, silent = false, home = '../index.html
     coverRO = new ResizeObserver(coverTell);
     for (const el of [stage, ...coverParts()]) coverRO.observe(el);
   };
-  // Bar v3 mounts after a toy's first fit; it says so when it has drawn or changed size.
+  // Signal Stim mounts after a toy's first fit; it says so when it has drawn or changed size.
   frame.addEventListener('stim:bar', () => { if (!coverFns.size) return; coverWatch(); coverTell(); });
   /**
    * Runs fn each time the covered boxes change: a resize, a bar that wraps, the bar's arrival.
@@ -301,7 +301,7 @@ export function barCore(stage, spec, { id, silent = false, home = '../index.html
     setting: sid => settings.get(sid) ?? null,
     // The key strip is gone: How to play lists the keys.
     keys: { show() {}, hide() {}, shown: false },
-    // Bar v3 draws the sound button unless the page is silent.
+    // Signal Stim draws the sound button unless the page is silent.
     soundButton: { hidden: silent },
     // toys.json gives the name, the accent and the tags.
     /** @param {any} info */
@@ -311,7 +311,7 @@ export function barCore(stage, spec, { id, silent = false, home = '../index.html
     // The controls come back, for a toy that recovers.
     showControls() { bare = false; changed(); },
   };
-  // Bar v3 reads the bar's state here.
+  // Signal Stim reads the bar's state here.
   const core = {
     frame, stage, home,
     get toy() { return toy; },

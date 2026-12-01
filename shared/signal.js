@@ -1,5 +1,5 @@
 // @ts-check
-// Bar v3, the Signal bar: one bar at the foot of the stage, no boxes, in the intro's beats.
+// Signal Stim: one bar at the foot of the stage, no boxes, in the intro's beats.
 // Spec: docs/plans/bar-v3.md.
 // It is the bar of every toy with a bar spec; no toy sets a flag (Tom, 2026-11-17).
 // It draws from the bar spec and acts through the core's handles (signal-core.js).
@@ -131,7 +131,7 @@ const optHTML = o => `${o.dot ? `<i class="sg-dot" style="background: ${o.dot}">
 const actLabel = a => a.label || (a.verb === 'add' ? `+ ${a.noun ?? 'One'}` : a.verb.charAt(0).toUpperCase() + a.verb.slice(1));
 
 /**
- * Draws the Signal bar over the stage that the core has framed.
+ * Draws Signal Stim over the stage that the core has framed.
  * @param {string} id The toy's id in toys.json.
  * @param {any} spec The toy's bar spec, as passed to initPage.
  * @param {any} ui The core's handles that initPage returns.
