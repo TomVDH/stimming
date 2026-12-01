@@ -1448,7 +1448,7 @@
     "series": "science",
     "stage": null,
     "version": "1.5",
-    "emblem": null,
+    "emblem": "shared/emblems/schlieren.svg",
     "accent": "linear-gradient(100deg, oklch(0.62 0.012 255), oklch(0.95 0.04 85))",
     "sound": false,
     "access": {
