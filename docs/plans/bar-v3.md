@@ -33,7 +33,7 @@ Bar v3 replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Classic
 | Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the main controls (Settings, Dev with `?dev`, Sound, About, How to play). The way back is a diamond at the stage's top. Separators, gaps and the main controls: see The refined bar below. |
 | Behind it | The stage is blurred under the bar's own box (`backdrop-filter: blur(14px)`), with no darkening and no tint (Tom, 2026-11-30). The flash box still inverts only the bar's own words. |
 | Surface | No boxes. Words and icons stand on the stage. The words carry a dark edge; the icons carry none (Tom, 2026-11-30): the blur behind the bar keeps them legible. |
-| Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. |
+| Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. Sheet titles and group headings (Settings, Dev) are in the alternate font, B612 Bold caps (Tom, 2026-11-30); `?fontflip` swaps them with the rest. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |
 | Hover | The white flash box closes in from the sides (Tom's pick). |
 | Press | The white box lands oversize on pointer down for one frame, holds at size, and parts on release. A key press shows no box. |

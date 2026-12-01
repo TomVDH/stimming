@@ -234,6 +234,10 @@
 .sg-dev-gh { width: calc(100% + 20px); margin: 0 -10px; justify-content: flex-start; height: 34px; padding: 0 10px; font-size: 11px; letter-spacing: 0.2em; }
 .sg-dev-gh small { margin-left: auto; font-size: 10px; letter-spacing: 0.08em; opacity: 0.6; }
 .sg-dev-gh .sg-caret { rotate: 90deg; margin-left: 4px; }
+/* Sheet titles and group headings are in the alternate font, B612 (Tom, 2026-11-30). */
+/* ?fontflip swaps the two families, so a flip sets them in Iosevka. */
+.sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span) { font-family: "B612", var(--slab); font-weight: 700; letter-spacing: 0.14em; }
+.sg-ui .sg-sheet-hd em { font-family: var(--slab); }
 .sg-dev-gh[aria-expanded="true"] .sg-caret { rotate: 180deg; }
 /* An open group holds no white box: its name takes the toy's ink. */
 .sg-dev .sg-dev-gh[aria-expanded="true"]:not(.is-cut) { --sg-split: 50%; }
