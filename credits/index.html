@@ -10,88 +10,170 @@
 <!-- The shared header and footer for pages that are not toys. -->
 <script type="module" src="../shared/pagechrome.js"></script>
 <style>
-/* Credits page.
-   CREDITS.md is the record; this page shows each of its rows in public.
-   A new row in CREDITS.md comes here in the same commit. */
+/* CREDITS.md is the record. Add every new row here. */
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
-/* The Signal tokens, as in shared/signal.css. */
-:root { --ink: oklch(0.05 0.01 275); --sheet: oklch(0.12 0.012 275 / 0.98); --slab: "Iosevka Term Slab", ui-monospace, monospace; }
-/* A label: Signal slab caps. */
-.cap, .toc a, h2, .meta dt { font: 800 11px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
-
-@property --split { syntax: "<percentage>"; inherits: true; initial-value: 52%; }
-
-/* Credits are for copying: text selection comes back here. */
-main, main * { -webkit-user-select: text !important; user-select: text !important; }
-main ::selection { background: oklch(0.84 0.13 205 / 0.35); }
-/* Keyboard focus: an ink bar at the link foot. Never a ring. */
-a:focus-visible { outline: none !important; box-shadow: 0 3px 0 var(--focus), 0 5px 0 var(--ink); }
-
-.page { max-width: 880px; margin: 0 auto; padding-block: 28px 72px; }
-/* The shell's header is a flex row; this one stacks. */
-.page > header { display: block; margin-bottom: clamp(24px, 4vw, 40px); }
-
-h1 { font: 700 clamp(32px, 5vw, 48px)/1 "B612", var(--sans); letter-spacing: -0.02em; margin: 0 0 12px; }
-/* The annex's font rules (Tom, 2026-11-30): the title in Iosevka Term Slab caps, section labels in slab caps, entry names in slab mixed case; prose stays B612. */
-/* stim.css sets every heading in B612 with !important, so these need it too. */
-.page h1 { font-family: "Iosevka Term Slab", ui-monospace, monospace !important; font-weight: 800; line-height: 0.9; letter-spacing: 0; text-transform: uppercase; }
-.page h2 { font-family: var(--slab) !important; }
-.cr h3 { font-family: var(--slab) !important; font-weight: 700; letter-spacing: 0; text-transform: none; }
-.lead { font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 58ch; margin: 0; }
-.lead em { font-style: normal; color: var(--fg); }
-
-/* Contents: one slab-caps row of section links. */
-.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 28px 0 0; padding: 0; list-style: none; }
-.toc a { padding-block: 6px; }
-
-section { margin-top: clamp(40px, 6vw, 64px); scroll-margin-top: 24px; }
-h2 { font-size: 12px; margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--fg); }
-.sub { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 10px 0; max-width: 64ch; }
-
-/* One entry: what and who on the left, licence and use on the right. */
-.cr { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 4px 32px; padding: 12px 0; }
-.cr + .cr, .sub + .cr { border-top: 1px solid oklch(0.24 0.014 275); }
-.cr h3 { font: 500 15px/1.3 var(--sans); letter-spacing: -0.01em; margin: 0; }
-/* The flash box, as in shared/signal.css: white sides close on the middle.
-   Difference blending turns the words under it dark. */
-.cr h3 a, .toc a { position: relative; isolation: isolate; color: var(--fg); text-decoration: none; --split: 52%; transition: --split 0.1s steps(3, end); }
-.toc a { color: var(--muted); }
-:is(.cr h3, .toc) a::after { content: ""; position: absolute; inset: 0 -5px; pointer-events: none; mix-blend-mode: difference;
-  background: linear-gradient(90deg, #fff calc(50% - var(--split)), transparent 0 calc(50% + var(--split)), #fff 0); }
-@media (hover: hover) and (pointer: fine) {
-  :is(.cr h3, .toc) a:hover { --split: 0%; color: var(--fg); }
+:root {
+  --ink: oklch(0.05 0.01 275);
+  --slab: "Iosevka Term Slab", ui-monospace, monospace;
+  --card: oklch(0.185 0.014 275);
+  --quiet-line: oklch(0.28 0.016 275);
 }
-.by { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
-.note { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
-/* A long list spans the entry, in columns. */
-.list { grid-column: 1 / -1; columns: 2 300px; column-gap: 32px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; color: var(--muted); }
-.list li { break-inside: avoid; margin-bottom: 6px; }
-.list a { color: var(--fg); text-decoration: none; }
-.list a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.note code { font: 500 12px var(--slab); color: oklch(0.78 0.015 275); }
-.meta { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; align-content: start; }
-.meta dt { line-height: 1.75; color: var(--muted); }
-.meta dd { margin: 0; font-size: 13px; line-height: 1.35; }
-.meta a, .by a, .note a, .lead a, .foot a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-.meta a:hover, .by a:hover, .note a:hover, .lead a:hover, .foot a:hover { text-decoration-color: currentColor; }
+.cap, .toc a, .meta dt, .todo-label, summary {
+  font-family: var(--slab); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.page, .layout, main, section, .cr, .cr-main, .meta dd { min-width: 0; }
+main, main *, header, header * { -webkit-user-select: text !important; user-select: text !important; }
+::selection { background: oklch(0.84 0.13 205 / 0.35); }
+a:focus-visible, summary:focus-visible {
+  outline: none !important; box-shadow: 0 3px 0 var(--focus), 0 5px 0 var(--ink);
+}
+a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 4px; }
+a:hover { text-decoration-color: currentColor; }
 
-.foot { margin-top: clamp(48px, 8vw, 88px); padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: var(--muted); max-width: 64ch; }
+.page { padding-block: clamp(36px, 6vw, 80px) 0; }
+.intro {
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+  gap: clamp(32px, 6vw, 96px); align-items: end;
+  padding-bottom: clamp(36px, 5vw, 68px); border-bottom: 1px solid var(--fg);
+}
+h1 {
+  margin: 0 0 24px; max-width: 12ch;
+  font: 800 clamp(40px, 6vw, 76px)/0.95 var(--slab); letter-spacing: 0;
+  text-transform: uppercase; text-wrap: balance;
+}
+/* The annex uses slab headings and B612 prose. */
+/* stim.css sets headings in B612 with !important. */
+.page h1, .page h2 { font-family: var(--slab) !important; }
+.lead { max-width: 48ch; margin: 0; color: var(--muted); font-size: clamp(15px, 1.4vw, 18px); line-height: 1.6; }
+.lead + .lead { margin-top: 10px; font-size: 14px; }
+.about-credits h2, .thanks h2 { margin: 0 0 14px; font: 800 20px/1.25 var(--slab); letter-spacing: 0; text-transform: uppercase; }
 
-/* Reduced motion: the box lands at once. */
-@media (prefers-reduced-motion: reduce) { :is(.cr h3, .toc) a { transition: none; } }
+/* Tom's frames hold labels only. */
+.todo-slot {
+  box-sizing: border-box; min-height: 112px; padding: 12px;
+  border: 1px dashed oklch(0.48 0.018 275); border-radius: 16px;
+  background: oklch(0.17 0.012 275);
+}
+.todo-label {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 8px;
+  background: var(--fg); color: var(--bg); font-size: 11px; line-height: 1;
+}
 
-@media (max-width: 640px) {
-  .cr { grid-template-columns: 1fr; }
-  .meta { margin-top: 8px; }
+.layout {
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: clamp(36px, 5vw, 80px);
+  max-width: 1500px; margin: clamp(40px, 6vw, 80px) auto 0;
+}
+.section-index { position: sticky; top: 24px; align-self: start; }
+.section-index .cap { margin: 0 0 12px; color: var(--fg); font-size: 11px; line-height: 1; }
+.toc { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.toc a {
+  box-sizing: border-box; display: flex; align-items: center; min-height: 42px;
+  border-bottom: 1px solid var(--line); color: var(--muted); text-decoration: none;
+  font-size: 11px; line-height: 1.4; transition: color 120ms steps(3, end);
+}
+.toc a:hover { color: var(--fg); }
+
+.credit-section { scroll-margin-top: 24px; }
+.credit-section + .credit-section { margin-top: clamp(64px, 8vw, 112px); }
+.section-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 0.42fr);
+  gap: clamp(24px, 4vw, 52px); align-items: start; margin-bottom: 24px;
+}
+.section-head h2 {
+  margin: 0; font: 800 clamp(30px, 4vw, 48px)/1.1 var(--slab); letter-spacing: 0;
+  text-transform: uppercase; text-wrap: balance;
+}
+.section-head .todo-slot { min-height: 76px; }
+.sub { max-width: 58ch; margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+
+.cr {
+  display: flex; flex-direction: column; box-sizing: border-box; padding: 20px;
+  border: 1px solid var(--quiet-line); border-radius: 16px; background: var(--card);
+}
+.cr-main { margin-bottom: 22px; }
+.cr h3 {
+  margin: 0; font: 700 17px/1.35 var(--slab); letter-spacing: 0;
+  font-family: var(--slab) !important; text-transform: none; overflow-wrap: anywhere;
+}
+.cr h3 a { text-decoration: none; }
+.cr h3 a:hover { text-decoration: underline; }
+.by { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.note { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.note code, .by code { font: 500 12px var(--slab); color: var(--fg); }
+.meta { display: grid; grid-template-columns: 72px minmax(0, 1fr); margin: auto 0 0; font-size: 13px; }
+.meta dt, .meta dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--quiet-line); }
+.meta dt { padding-right: 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.meta dd { line-height: 1.45; overflow-wrap: anywhere; }
+.meta a, .by a, .note a { text-decoration-thickness: 1px; }
+
+.credit-details { margin-top: 4px; border-top: 1px solid var(--quiet-line); }
+.credit-details summary {
+  box-sizing: border-box; min-height: 46px; padding-block: 14px;
+  color: var(--fg); font-size: 11px; line-height: 1.4; cursor: pointer;
+}
+.credit-details summary::marker { color: var(--muted); }
+.list { margin: 0; padding: 4px 0 8px; list-style: none; }
+.list li { break-inside: avoid; margin-bottom: 12px; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.list a { color: var(--fg); }
+
+.thanks {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 0.65fr);
+  gap: clamp(32px, 6vw, 96px); margin-top: clamp(72px, 10vw, 140px); padding-top: 28px;
+  border-top: 1px solid var(--fg); scroll-margin-top: 24px;
+}
+.thanks h2 { font-size: clamp(30px, 4vw, 48px); }
+.thanks .todo-slot { min-height: 144px; }
+.foot { max-width: 64ch; margin: 48px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr; gap: 48px; }
+  .section-index { position: static; }
+  .toc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .toc a { min-height: 44px; }
+}
+@media (max-width: 720px) {
+  .intro, .section-head, .thanks { grid-template-columns: 1fr; }
+  .intro { align-items: start; gap: 32px; }
+  h1 { margin-bottom: 18px; }
+  .about-credits { max-width: 480px; }
+  .section-head { gap: 20px; }
+  .section-head .todo-slot { min-height: 64px; }
+  .thanks { gap: 20px; }
+}
+@media (max-width: 420px) {
+  .page { padding-top: 32px; }
+  .layout { margin-top: 36px; }
+  .toc { column-gap: 16px; }
+  .cr { padding: 16px; }
+}
+@media (pointer: coarse) {
+  .toc a, .credit-details summary { min-height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc a { transition: none; }
 }
 </style>
 
 <div class="page">
-<header>
-  <h1>Attributions</h1>
-  <p class="lead">The outside work in Stimmings: who made it, its licence, and the toys that use it.</p>
-  <p class="lead">Made with the help of AI.</p>
+<header class="intro">
+  <div class="intro-copy">
+    <h1>Attributions</h1>
+    <p class="lead">The outside work in Stimmings: who made it, its licence, and the toys that use it.</p>
+    <p class="lead">Made with the help of AI.</p>
+  </div>
+  <section class="about-credits" aria-labelledby="h-about-credits">
+    <h2 id="h-about-credits">About these credits</h2>
+    <div class="todo-slot" aria-label="Empty lead paragraph placeholder">
+      <span class="todo-label">TODO (Tom)</span>
+    </div>
+  </section>
+</header>
+
+<div class="layout">
+<nav class="section-index" aria-label="Attribution sections">
+  <p class="cap">Sections</p>
   <ul class="toc">
     <li><a href="#code">Code</a></li>
     <li><a href="#ported">Ported code</a></li>
@@ -100,175 +182,205 @@ h2 { font-size: 12px; margin: 0; padding-bottom: 12px; border-bottom: 1px solid 
     <li><a href="#data">Data</a></li>
     <li><a href="#images">Models and images</a></li>
     <li><a href="#music">Sound and music</a></li>
+    <li><a href="#thanks">Thanks</a></li>
   </ul>
-</header>
+</nav>
 
 <main>
-<section id="code" aria-labelledby="h-code">
-  <h2 id="h-code">Code libraries</h2>
-  <p class="sub">Loaded from jsDelivr and cdnjs at fixed versions.</p>
+<section class="credit-section" id="code" aria-labelledby="h-code">
+  <header class="section-head">
+    <div>
+      <h2 id="h-code">Code</h2>
+      <p class="sub">Loaded from jsDelivr and cdnjs at fixed versions.</p>
+    </div>
+    <div class="todo-slot" aria-label="Empty Code section note placeholder"><span class="todo-label">TODO (Tom)</span></div>
+  </header>
+  <div class="entries">
 
   <article class="cr">
-    <div><h3><a href="https://threejs.org/">three.js</a></h3><p class="by">by the three.js authors</p><p class="note">0.170.0 for WebGL scenes, 0.186.1 for WebGPU.</p></div>
+    <div class="cr-main"><h3><a href="https://threejs.org/">three.js</a></h3><p class="by">by the three.js authors</p><p class="note">0.170.0 for WebGL scenes, 0.186.1 for WebGPU.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/mrdoob/three.js/blob/dev/LICENSE">MIT</a></dd><dt>Used in</dt><dd>Most 3D toys</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://gsap.com/">GSAP</a></h3><p class="by">by GreenSock, now part of Webflow</p><p class="note">3.13.0.</p></div>
+    <div class="cr-main"><h3><a href="https://gsap.com/">GSAP</a></h3><p class="by">by GreenSock, now part of Webflow</p><p class="note">3.13.0.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://gsap.com/standard-license/">GSAP Standard License</a></dd><dt>Used in</dt><dd>The menu, Morpher, East Van, Ten seconds, Lava lamp, Coast and meteor, Phaeton, Pop field</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://tonejs.github.io/">Tone.js</a></h3><p class="by">by Yotam Mann and contributors</p><p class="note">15.0.4.</p></div>
+    <div class="cr-main"><h3><a href="https://tonejs.github.io/">Tone.js</a></h3><p class="by">by Yotam Mann and contributors</p><p class="note">15.0.4.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/Tonejs/Tone.js/blob/main/LICENSE.md">MIT</a></dd><dt>Used in</dt><dd>Toys with sound</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://culorijs.org/">culori</a></h3><p class="by">by Dan Burzo and contributors</p><p class="note">4.0.1.</p></div>
+    <div class="cr-main"><h3><a href="https://culorijs.org/">culori</a></h3><p class="by">by Dan Burzo and contributors</p><p class="note">4.0.1.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/Evercoder/culori/blob/main/LICENSE">MIT</a></dd><dt>Used in</dt><dd>The shared shell, Pop field</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://github.com/jwagner/simplex-noise.js">simplex-noise</a></h3><p class="by">by Jonas Wagner</p><p class="note">4.0.3.</p></div>
+    <div class="cr-main"><h3><a href="https://github.com/jwagner/simplex-noise.js">simplex-noise</a></h3><p class="by">by Jonas Wagner</p><p class="note">4.0.3.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/jwagner/simplex-noise.js/blob/main/LICENSE">MIT</a></dd><dt>Used in</dt><dd>Calving, Fireworks, Fruit slice, Lantern lake, Ten seconds, Coast and meteor, Neon Hum, Night vision, Pop field, Railgun, Washing line</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://github.com/KilledByAPixel/ZzFX">ZzFX</a></h3><p class="by">by Frank Force</p><p class="note">1.3.2.</p></div>
+    <div class="cr-main"><h3><a href="https://github.com/KilledByAPixel/ZzFX">ZzFX</a></h3><p class="by">by Frank Force</p><p class="note">1.3.2.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/KilledByAPixel/ZzFX/blob/master/LICENSE">MIT</a></dd><dt>Used in</dt><dd>Fireworks</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://github.com/nodeca/js-yaml">js-yaml</a></h3><p class="by">by Vitaly Puzrin and contributors</p><p class="note">4.1.0.</p></div>
+    <div class="cr-main"><h3><a href="https://github.com/nodeca/js-yaml">js-yaml</a></h3><p class="by">by Vitaly Puzrin and contributors</p><p class="note">4.1.0.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/nodeca/js-yaml/blob/master/LICENSE">MIT</a></dd><dt>Used in</dt><dd>ShadyOS</dd></dl>
   </article>
+  </div>
 </section>
 
-<section id="ported" aria-labelledby="h-ported">
-  <h2 id="h-ported">Ported and adapted code</h2>
+<section class="credit-section" id="ported" aria-labelledby="h-ported">
+  <header class="section-head">
+    <div><h2 id="h-ported">Ported code</h2></div>
+    <div class="todo-slot" aria-label="Empty Ported code section note placeholder"><span class="todo-label">TODO (Tom)</span></div>
+  </header>
+  <div class="entries">
 
   <article class="cr">
-    <div><h3><a href="https://github.com/pbakaus/radiant">Rain on Glass, from Radiant</a></h3><p class="by">by Paul Bakaus, a rewrite of <a href="https://github.com/codrops/RainEffect">RainEffect</a> by Lucas Bebber on Codrops</p><p class="note">The rainfall and the drop bitmap follow it.</p></div>
+    <div class="cr-main"><h3><a href="https://github.com/pbakaus/radiant">Rain on Glass, from Radiant</a></h3><p class="by">by Paul Bakaus, a rewrite of <a href="https://github.com/codrops/RainEffect">RainEffect</a> by Lucas Bebber on Codrops</p><p class="note">The rainfall and the drop bitmap follow it.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/pbakaus/radiant/blob/main/LICENSE">MIT</a>, © 2025 Paul Bakaus. RainEffect: not stated</dd><dt>Used in</dt><dd>Rain on glass</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://github.com/HuberyLL/ponlai">Foam pattern, from Ponlai</a></h3><p class="by">Ponlai's <code>FoamPattern.ts</code>, which adapts <a href="https://github.com/dgreenheck/tidewater">tidewater</a> by Daniel Greenheck</p><p class="note">Ported to GLSL.</p></div>
+    <div class="cr-main"><h3><a href="https://github.com/HuberyLL/ponlai">Foam pattern, from Ponlai</a></h3><p class="by">Ponlai's <code>FoamPattern.ts</code>, which adapts <a href="https://github.com/dgreenheck/tidewater">tidewater</a> by Daniel Greenheck</p><p class="note">Ported to GLSL.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>MIT, © 2026 DRG Software Solutions LLC</dd><dt>Used in</dt><dd>Ship launch</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://threejs.org/examples/#webgpu_volume_fire">Volume fire, from the three.js examples</a></h3><p class="by">by the three.js authors</p><p class="note">The fire and smoke shading starts from this example.</p></div>
+    <div class="cr-main"><h3><a href="https://threejs.org/examples/#webgpu_volume_fire">Volume fire, from the three.js examples</a></h3><p class="by">by the three.js authors</p><p class="note">The fire and smoke shading starts from this example.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/mrdoob/three.js/blob/dev/LICENSE">MIT</a></dd><dt>Used in</dt><dd>Fire, Soup cauldron, Jet hover, smoke in other toys</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://github.com/ashima/webgl-noise">webgl-noise</a></h3><p class="by">by Ian McEwan and Stefan Gustavson, Ashima Arts</p><p class="note">Simplex noise in GLSL.</p></div>
+    <div class="cr-main"><h3><a href="https://github.com/ashima/webgl-noise">webgl-noise</a></h3><p class="by">by Ian McEwan and Stefan Gustavson, Ashima Arts</p><p class="note">Simplex noise in GLSL.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/ashima/webgl-noise/blob/master/LICENSE">MIT</a>, © 2011 Ashima Arts</dd><dt>Used in</dt><dd>Wind map, Soup cauldron, Pop field</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://www.shadertoy.com/view/4djSRW">Hash without Sine</a></h3><p class="by">by Dave Hoskins</p><p class="note">Small random-number functions for shaders.</p></div>
+    <div class="cr-main"><h3><a href="https://www.shadertoy.com/view/4djSRW">Hash without Sine</a></h3><p class="by">by Dave Hoskins</p><p class="note">Small random-number functions for shaders.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>MIT, © 2014 David Hoskins</dd><dt>Used in</dt><dd>Many toys</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://github.com/TheRealMJP/BakingLab">ACES fit, from BakingLab</a></h3><p class="by">by Stephen Hill, in MJP's BakingLab</p><p class="note">A film-like tone curve for bright light.</p></div>
+    <div class="cr-main"><h3><a href="https://github.com/TheRealMJP/BakingLab">ACES fit, from BakingLab</a></h3><p class="by">by Stephen Hill, in MJP's BakingLab</p><p class="note">A film-like tone curve for bright light.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://github.com/TheRealMJP/BakingLab/blob/master/LICENSE">MIT</a></dd><dt>Used in</dt><dd>The shared output pass, Zena, Wind farm</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://iquilezles.org/articles/">Shape and blend formulas</a></h3><p class="by">after Inigo Quilez</p><p class="note">Ray tests for capsules and cones, and the smooth minimum.</p></div>
+    <div class="cr-main"><h3><a href="https://iquilezles.org/articles/">Shape and blend formulas</a></h3><p class="by">after Inigo Quilez</p><p class="note">Ray tests for capsules and cones, and the smooth minimum.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>Published formulas</dd><dt>Used in</dt><dd>Honey coil, Jacob's ladder, East Van Alley, Frietkot</dd></dl>
   </article>
+  </div>
 </section>
 
-<section id="type" aria-labelledby="h-type">
-  <h2 id="h-type">Type</h2>
-
+<section class="credit-section" id="type" aria-labelledby="h-type">
+  <header class="section-head">
+    <div><h2 id="h-type">Type</h2></div>
+    <div class="todo-slot" aria-label="Empty Type section note placeholder"><span class="todo-label">TODO (Tom)</span></div>
+  </header>
+  <div class="entries">
   <article class="cr">
+    <div class="cr-main"><h3><a href="https://github.com/polarsys/b612">B612</a></h3><p class="by">by Intactile Design for Airbus, © 2012 The B612 Project Authors</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://openfontlicense.org/">SIL Open Font License 1.1</a></dd><dt>Used in</dt><dd>Every page</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://github.com/polarsys/b612">B612</a></h3><p class="by">by Intactile Design for Airbus, © 2012 The B612 Project Authors</p></div>
+    <div class="cr-main"><h3><a href="https://github.com/be5invis/Iosevka">Iosevka Term Slab</a></h3><p class="by">by Renzhi Li (Belleve Invis), © 2015–2023</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://openfontlicense.org/">SIL Open Font License 1.1</a></dd><dt>Used in</dt><dd>Every page</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://github.com/be5invis/Iosevka">Iosevka Term Slab</a></h3><p class="by">by Renzhi Li (Belleve Invis), © 2015–2023</p></div>
-    <dl class="meta"><dt>Licence</dt><dd><a href="https://openfontlicense.org/">SIL Open Font License 1.1</a></dd><dt>Used in</dt><dd>Every page</dd></dl>
-  </article>
-  <article class="cr">
-    <div><h3><a href="https://fonts.google.com/specimen/Tilt+Neon">Tilt Neon</a> and <a href="https://fonts.google.com/specimen/Courgette">Courgette</a></h3><p class="by">by Andy Clymer, and by Karolina Lach</p><p class="note">Served by Google Fonts.</p></div>
+    <div class="cr-main"><h3><a href="https://fonts.google.com/specimen/Tilt+Neon">Tilt Neon</a> and <a href="https://fonts.google.com/specimen/Courgette">Courgette</a></h3><p class="by">by Andy Clymer, and by Karolina Lach</p><p class="note">Served by Google Fonts.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://openfontlicense.org/">SIL Open Font License 1.1</a></dd><dt>Used in</dt><dd>Frietkot</dd></dl>
   </article>
+  </div>
 </section>
 
-<section id="access" aria-labelledby="h-access">
-  <h2 id="h-access">Access</h2>
+<section class="credit-section" id="access" aria-labelledby="h-access">
+  <header class="section-head">
+    <div><h2 id="h-access">Access</h2></div>
+    <div class="todo-slot" aria-label="Empty Access section note placeholder"><span class="todo-label">TODO (Tom)</span></div>
+  </header>
+  <div class="entries">
 
   <article class="cr">
-    <div><h3><a href="https://colorsym.com/">ColorSym</a></h3><p class="by">by Chris Eastridge and Luis Francisco</p><p class="note">Symbols that name colours without colour. Source: <a href="https://github.com/luisfrancisco/colorsym">github.com/luisfrancisco/colorsym</a>.</p></div>
+    <div class="cr-main"><h3><a href="https://colorsym.com/">ColorSym</a></h3><p class="by">by Chris Eastridge and Luis Francisco</p><p class="note">Symbols that name colours without colour. Source: <a href="https://github.com/luisfrancisco/colorsym">github.com/luisfrancisco/colorsym</a>.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>Symbols: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Font: <a href="https://openfontlicense.org/">SIL OFL 1.1</a>.</dd><dt>Used in</dt><dd>The toy desk, redrawn</dd></dl>
   </article>
+  </div>
 </section>
 
-<section id="data" aria-labelledby="h-data">
-  <h2 id="h-data">Data</h2>
+<section class="credit-section" id="data" aria-labelledby="h-data">
+  <header class="section-head">
+    <div><h2 id="h-data">Data</h2></div>
+    <div class="todo-slot" aria-label="Empty Data section note placeholder"><span class="todo-label">TODO (Tom)</span></div>
+  </header>
+  <div class="entries">
 
   <article class="cr">
-    <div><h3><a href="https://codeberg.org/astronexus/hyg">HYG star database v4.4</a></h3><p class="by">by David Nash (astronexus)</p><p class="note">Cut down to the stars the sky needs. The cut carries the same licence.</p></div>
+    <div class="cr-main"><h3><a href="https://codeberg.org/astronexus/hyg">HYG star database v4.4</a></h3><p class="by">by David Nash (astronexus)</p><p class="note">Cut down to the stars the sky needs. The cut carries the same licence.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></dd><dt>Used in</dt><dd>Observatory</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://opendata.vancouver.ca/">City of Vancouver Open Data</a></h3><p class="by">by the City of Vancouver</p><p class="note">Contains information licensed under the Open Government Licence – Vancouver. Building footprints, parcels, public trees, street-lighting poles, storefronts, heritage sites, property tax build years and 2022 LiDAR, round Commercial Drive and East 4th Avenue. Shop signs show business names on record; the names belong to their businesses. The toy is not endorsed by the City of Vancouver.</p></div>
+    <div class="cr-main"><h3><a href="https://opendata.vancouver.ca/">City of Vancouver Open Data</a></h3><p class="by">by the City of Vancouver</p><p class="note">Contains information licensed under the Open Government Licence – Vancouver. Building footprints, parcels, public trees, street-lighting poles, storefronts, heritage sites, property tax build years and 2022 LiDAR, round Commercial Drive and East 4th Avenue. Shop signs show business names on record; the names belong to their businesses. The toy is not endorsed by the City of Vancouver.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://opendata.vancouver.ca/pages/licence/">Open Government Licence – Vancouver 1.0</a></dd><dt>Used in</dt><dd>East Van</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></h3><p class="by">© OpenStreetMap contributors</p><p class="note">Streets, buildings, water, rail and place names, through the Overpass API.</p></div>
+    <div class="cr-main"><h3><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></h3><p class="by">© OpenStreetMap contributors</p><p class="note">Streets, buildings, water, rail and place names, through the Overpass API.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></dd><dt>Used in</dt><dd>East Van, Canal at dusk, Dijkstra, Lit motorway, Train Ride, Border Run</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://www.swisstopo.admin.ch/en/geodata-free">swisstopo SWISSIMAGE and swissALTI3D</a></h3><p class="by">© swisstopo</p><p class="note">The aerial photo along the line, recoloured in the land's own palette, and the ground height beside it.</p></div>
+    <div class="cr-main"><h3><a href="https://www.swisstopo.admin.ch/en/geodata-free">swisstopo SWISSIMAGE and swissALTI3D</a></h3><p class="by">© swisstopo</p><p class="note">The aerial photo along the line, recoloured in the land's own palette, and the ground height beside it.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices">swisstopo open data</a></dd><dt>Used in</dt><dd>Train Ride</dd></dl>
   </article>
   <article class="cr">
-    <div><h3>Swiss land use and forest data</h3><p class="by">Federal Office for Agriculture (BLW), via <a href="https://geodienste.ch/">geodienste.ch</a>; Federal Office for the Environment (BAFU), via swisstopo</p><p class="note">Farmland use, and the National Forest Inventory's forest mix and tree heights.</p></div>
+    <div class="cr-main"><h3>Swiss land use and forest data</h3><p class="by">Federal Office for Agriculture (BLW), via <a href="https://geodienste.ch/">geodienste.ch</a>; Federal Office for the Environment (BAFU), via swisstopo</p><p class="note">Farmland use, and the National Forest Inventory's forest mix and tree heights.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>Swiss federal open data</dd><dt>Used in</dt><dd>Train Ride</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://www.pdok.nl/">Dutch open geodata via PDOK</a></h3><p class="by">AHN (Rijkswaterstaat); Luchtfoto, Beeldmateriaal Nederland; Basisregistratie Gewaspercelen (RVO)</p><p class="note">Ground and roof heights, the aerial photo and the farm parcels along the line from Schiphol.</p></div>
+    <div class="cr-main"><h3><a href="https://www.pdok.nl/">Dutch open geodata via PDOK</a></h3><p class="by">AHN (Rijkswaterstaat); Luchtfoto, Beeldmateriaal Nederland; Basisregistratie Gewaspercelen (RVO)</p><p class="note">Ground and roof heights, the aerial photo and the farm parcels along the line from Schiphol.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> (AHN, BRP); <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (Luchtfoto)</dd><dt>Used in</dt><dd>Border Run</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://www.vlaanderen.be/digitaal-vlaanderen">Flemish open geodata</a></h3><p class="by">Bron: Digitaal Vlaanderen (Digitaal Hoogtemodel Vlaanderen II, Orthofotomozaïek zomer 2024); Bron: Agentschap Landbouw en Zeevisserij (Landbouwgebruikspercelen)</p><p class="note">Ground and roof heights, the aerial photo and the farm parcels along the line in Flanders.</p></div>
+    <div class="cr-main"><h3><a href="https://www.vlaanderen.be/digitaal-vlaanderen">Flemish open geodata</a></h3><p class="by">Bron: Digitaal Vlaanderen (Digitaal Hoogtemodel Vlaanderen II, Orthofotomozaïek zomer 2024); Bron: Agentschap Landbouw en Zeevisserij (Landbouwgebruikspercelen)</p><p class="note">Ground and roof heights, the aerial photo and the farm parcels along the line in Flanders.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://www.vlaanderen.be/digitaal-vlaanderen/onze-oplossingen/open-data/modellicenties-voor-open-data">Modellicentie voor gratis hergebruik</a></dd><dt>Used in</dt><dd>Border Run</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://datastore.brussels/">Brussels open geodata</a></h3><p class="by">UrbIS, Brussels Region (UrbIS DTM)</p><p class="note">Ground heights along the line in the Brussels Region.</p></div>
+    <div class="cr-main"><h3><a href="https://datastore.brussels/">Brussels open geodata</a></h3><p class="by">UrbIS, Brussels Region (UrbIS DTM)</p><p class="note">Ground heights along the line in the Brussels Region.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></dd><dt>Used in</dt><dd>Border Run</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://esa-worldcover.org/">ESA WorldCover 2021</a></h3><p class="by">© ESA WorldCover project 2021; contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium</p><p class="note">Tree cover along the line, both sides of the border.</p></div>
+    <div class="cr-main"><h3><a href="https://esa-worldcover.org/">ESA WorldCover 2021</a></h3><p class="by">© ESA WorldCover project 2021; contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium</p><p class="note">Tree cover along the line, both sides of the border.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd><dt>Used in</dt><dd>Border Run</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://commons.wikimedia.org/wiki/File:Makrofon_DB_Baureihe_628.ogg">Makrofon DB Baureihe 628.ogg</a></h3><p class="by">© <a href="https://commons.wikimedia.org/wiki/User:MdE">MdE</a> at Wikimedia Commons, CC-BY-SA 3.0</p><p class="note">The oncoming train's horn: the outside blast, cut to 3.3 s and mixed to mono.</p></div>
+    <div class="cr-main"><h3><a href="https://commons.wikimedia.org/wiki/File:Makrofon_DB_Baureihe_628.ogg">Makrofon DB Baureihe 628.ogg</a></h3><p class="by">© <a href="https://commons.wikimedia.org/wiki/User:MdE">MdE</a> at Wikimedia Commons, CC-BY-SA 3.0</p><p class="note">The oncoming train's horn: the outside blast, cut to 3.3 s and mixed to mono.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></dd><dt>Used in</dt><dd>Train Ride</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a></h3><p class="by">by Mapzen, on the AWS Open Data registry</p><p class="note">Ground height for the map out of the window, and far from the line in Train Ride. Canada's land comes from the NRCan Canadian Digital Elevation Model: contains information licensed under the Open Government Licence – Canada. Full source list: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Tilezen attribution</a>.</p></div>
+    <div class="cr-main"><h3><a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a></h3><p class="by">by Mapzen, on the AWS Open Data registry</p><p class="note">Ground height for the map out of the window, and far from the line in Train Ride. Canada's land comes from the NRCan Canadian Digital Elevation Model: contains information licensed under the Open Government Licence – Canada. Full source list: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Tilezen attribution</a>.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>Per source; <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a> for CDEM</dd><dt>Used in</dt><dd>Window seat, Train Ride</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://github.com/trebonian/visual6502">Visual 6502 chip layouts</a></h3><p class="by">MOS 6502 by Greg James, Brian Silverman and Barry Silverman; Motorola 6800 by Ijor</p><p class="note">Drawn as vectors; the contacts are derived.</p></div>
+    <div class="cr-main"><h3><a href="https://github.com/trebonian/visual6502">Visual 6502 chip layouts</a></h3><p class="by">MOS 6502 by Greg James, Brian Silverman and Barry Silverman; Motorola 6800 by Ijor</p><p class="note">Drawn as vectors; the contacts are derived.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a></dd><dt>Used in</dt><dd>Wafer hunt</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://esa-worldcover.org/">ESA WorldCover 2021 v200</a></h3><p class="by">© ESA WorldCover project 2021</p><p class="note">Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium. Land cover for the map out of the window.</p></div>
+    <div class="cr-main"><h3><a href="https://esa-worldcover.org/">ESA WorldCover 2021 v200</a></h3><p class="by">© ESA WorldCover project 2021</p><p class="note">Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium. Land cover for the map out of the window.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd><dt>Used in</dt><dd>Window seat</dd></dl>
   </article>
+  </div>
 </section>
 
-<section id="images" aria-labelledby="h-images">
-  <h2 id="h-images">Models and images</h2>
+<section class="credit-section" id="images" aria-labelledby="h-images">
+  <header class="section-head">
+    <div><h2 id="h-images">Models and images</h2></div>
+    <div class="todo-slot" aria-label="Empty Models and images section note placeholder"><span class="todo-label">TODO (Tom)</span></div>
+  </header>
+  <div class="entries">
 
   <article class="cr">
-    <div><h3><a href="https://simpleicons.org/">Simple Icons</a></h3><p class="by">by the Simple Icons collaborators</p><p class="note">Three service marks, for Spotify, Apple Music and YouTube, on the links of a toy's song. The marks are the trademarks of their owners.</p></div>
+    <div class="cr-main"><h3><a href="https://simpleicons.org/">Simple Icons</a></h3><p class="by">by the Simple Icons collaborators</p><p class="note">Three service marks, for Spotify, Apple Music and YouTube, on the links of a toy's song. The marks are the trademarks of their owners.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></dd><dt>Used in</dt><dd>Every toy's annex</dd></dl>
   </article>
 
   <!-- star-catalog-photos -->
   <article class="cr">
-    <div><h3>Star catalog article photos</h3><p class="by">from Wikimedia Commons</p><p class="note">Each cropped to 16:10, resized and dithered in code.</p></div>
+    <div class="cr-main"><h3>Star catalog article photos</h3><p class="by">from Wikimedia Commons</p><p class="note">Each cropped to 16:10, resized and dithered in code.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>Each file's own: public domain, CC0, CC BY or CC BY-SA</dd><dt>Used in</dt><dd>Star catalog</dd></dl>
+    <details class="credit-details">
+      <summary>Browse 105 image credits</summary>
     <ul class="list">
       <li><a href="https://commons.wikimedia.org/wiki/File:Best_image_of_bright_quasar_3C_273_(10953173335).jpg">3C 273</a>, by ESA/Hubble &amp; NASA, CC BY 2.0</li>
       <li><a href="https://commons.wikimedia.org/wiki/File:Quasar_3C_273.jpg">3C 273</a>, by NASA, ESA, A. Martel (JHU), H. Ford (JHU), M. Clampin (STScI), G. Hartig (STScI), G. Illingworth (UCO/Lick Observatory), the ACS Science Team, Public domain</li>
@@ -376,40 +488,53 @@ h2 { font-size: 12px; margin: 0; padding-bottom: 12px; border-bottom: 1px solid 
       <li><a href="https://commons.wikimedia.org/wiki/File:Sig12-014.png">Zeta Ophiuchi</a>, by NASA/JPL-Caltech, Public domain</li>
       <li><a href="https://commons.wikimedia.org/wiki/File:Zeta_Ophiuchi_Star_from_the_Observatorio_El_Sauce_Harris_Telescope_courtesy_Adam_Block.jpg">Zeta Ophiuchi</a>, by Adam Block, CC BY-SA 4.0</li>
     </ul>
+    </details>
   </article>
   <!-- /star-catalog-photos -->
 
   <article class="cr">
-    <div><h3><a href="https://sketchfab.com/3d-models/pine-tree-ps1-low-poly-d71ceeb303644e649d09fe8038aa5e47">Pine Tree – PS1 Low Poly</a></h3><p class="by">by Wersaus33</p><p class="note">Changed in code: the bark is recoloured, the texture filtered smooth, and flat stand-in cards are baked from it.</p></div>
+    <div class="cr-main"><h3><a href="https://sketchfab.com/3d-models/pine-tree-ps1-low-poly-d71ceeb303644e649d09fe8038aa5e47">Pine Tree – PS1 Low Poly</a></h3><p class="by">by Wersaus33</p><p class="note">Changed in code: the bark is recoloured, the texture filtered smooth, and flat stand-in cards are baked from it.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></dd><dt>Used in</dt><dd>Observatory</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://commons.wikimedia.org/wiki/File:Cadiz_Wilderness_(26961228066).jpg">Cadiz Wilderness</a></h3><p class="by">by Bob Wick, Bureau of Land Management California, 2014</p><p class="note">Cropped to the range, the sky masked out, and graded in code for each time of day.</p></div>
+    <div class="cr-main"><h3><a href="https://commons.wikimedia.org/wiki/File:Cadiz_Wilderness_(26961228066).jpg">Cadiz Wilderness</a></h3><p class="by">by Bob Wick, Bureau of Land Management California, 2014</p><p class="note">Cropped to the range, the sky masked out, and graded in code for each time of day.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>Public domain, a work of a US federal agency</dd><dt>Used in</dt><dd>Jet hover</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://polyhaven.com/">Poly Haven textures</a></h3><p class="by">by Rob Tuytel (Asphalt 02, White Planks Clean, Concrete Floor 02, Bark Brown 02) and Charlotte Baglioni (Leafy Grass); Lichen Rock, Seaside Rock, Rough Wood and Grass Ground</p><p class="note">Ground, wood, stone and bark, recompressed for the web.</p></div>
+    <div class="cr-main"><h3><a href="https://polyhaven.com/">Poly Haven textures</a></h3><p class="by">by Rob Tuytel (Asphalt 02, White Planks Clean, Concrete Floor 02, Bark Brown 02) and Charlotte Baglioni (Leafy Grass); Lichen Rock, Seaside Rock, Rough Wood and Grass Ground</p><p class="note">Ground, wood, stone and bark, recompressed for the web.</p></div>
     <dl class="meta"><dt>Licence</dt><dd><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></dd><dt>Used in</dt><dd>East Van, Washing line</dd></dl>
   </article>
   <article class="cr">
-    <div><h3>Akula-class submarine, low poly</h3><p class="by">from Buoy Business</p><p class="note">Used with permission.</p></div>
+    <div class="cr-main"><h3>Akula-class submarine, low poly</h3><p class="by">from Buoy Business</p><p class="note">Used with permission.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>Used with permission</dd><dt>Used in</dt><dd>Ice breach</dd></dl>
   </article>
+  </div>
 </section>
 
-<section id="music" aria-labelledby="h-music">
-  <h2 id="h-music">Sound and music</h2>
+<section class="credit-section" id="music" aria-labelledby="h-music">
+  <header class="section-head">
+    <div><h2 id="h-music">Sound and music</h2></div>
+    <div class="todo-slot" aria-label="Empty Sound and music section note placeholder"><span class="todo-label">TODO (Tom)</span></div>
+  </header>
+  <div class="entries">
 
   <article class="cr">
-    <div><h3><a href="https://onlinesequencer.net/">Song arrangements from Online Sequencer</a></h3><p class="by">by Online Sequencer users</p><p class="note">Fan arrangements of songs that belong to their writers and labels. Each shows its title and artist on screen while it plays. Ask and a song comes down.</p></div>
+    <div class="cr-main"><h3><a href="https://onlinesequencer.net/">Song arrangements from Online Sequencer</a></h3><p class="by">by Online Sequencer users</p><p class="note">Fan arrangements of songs that belong to their writers and labels. Each shows its title and artist on screen while it plays. Ask and a song comes down.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>Not stated; the songs are under copyright</dd><dt>Used in</dt><dd>Oscilloscope</dd></dl>
   </article>
   <article class="cr">
-    <div><h3><a href="https://onlinesequencer.net/app/instruments/">Online Sequencer instrument samples</a></h3><p class="by">from Online Sequencer</p><p class="note">Cut to the notes each song uses, for the Oscilloscope's full mix.</p></div>
+    <div class="cr-main"><h3><a href="https://onlinesequencer.net/app/instruments/">Online Sequencer instrument samples</a></h3><p class="by">from Online Sequencer</p><p class="note">Cut to the notes each song uses, for the Oscilloscope's full mix.</p></div>
     <dl class="meta"><dt>Licence</dt><dd>Not stated</dd><dt>Used in</dt><dd>Oscilloscope</dd></dl>
   </article>
+  </div>
+</section>
+
+<section class="thanks" id="thanks" aria-labelledby="h-thanks">
+  <h2 id="h-thanks">Thanks</h2>
+  <div class="todo-slot" aria-label="Empty thanks placeholder"><span class="todo-label">TODO (Tom)</span></div>
 </section>
 </main>
+</div>
 
 <p class="foot">Something missing, wrong, or yours and you want it down? Open an issue on <a href="https://github.com/TomVDH/stimming/issues">GitHub</a>.</p>
 </div>
