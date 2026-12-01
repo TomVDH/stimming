@@ -1218,12 +1218,12 @@ async function boot() {
     .sort((a, b) => a.number - b.number);
   if (ALL.length < SIZE) return fail();
   const byId = Object.fromEntries(ALL.map(t => [t.id, t]));
-  // The chance that a rare toy (toys.json "rare": true) is dealt when its turn comes (Tom, 2026-11-30).
-  const RARE_ODDS = 0.2;
   // The chance a toy is dealt when its turn comes, by tier (Tom, 2026-11-30).
-  // A and B lead; C and untiered toys come less; S comes least, about one or two a hand.
+  // A and B lead; C and untiered toys come less; S comes least.
   const TIER_ODDS = { S: 0.33, A: 1, B: 1, C: 0.35 };
   const UNTIERED_ODDS = 0.35;
+  // Stage scales the tier odds: concept and alpha are rare, beta is mini-rare.
+  const STAGE_ODDS = { concept: 0.2, alpha: 0.2, beta: 0.5 };
 
   injectSprite(document);
   const liveTitleEl = document.getElementById('title');
@@ -1402,8 +1402,8 @@ async function boot() {
     fl.setAttribute('aria-hidden', 'true');
     fl.innerHTML = alignedFlashHTML(toy);
     cell.append(live, fl);
-    // A rare or S tier toy shows a soft glow in its ink for 3 s (Tom, 2026-11-30).
-    if (toy.rare || toy.tier === 'S') {
+    // A rare or mini-rare toy shows a soft glow in its ink for 3 s (Tom, 2026-11-30).
+    if (toy.stage in STAGE_ODDS) {
       const glow = Object.assign(document.createElement('div'), { className: 'sm-rare' });
       glow.setAttribute('aria-hidden', 'true');
       glow.addEventListener('animationend', () => glow.remove(), { once: true });
@@ -1598,7 +1598,7 @@ async function boot() {
       }
       const pick = queue.shift();
       // A toy that loses its roll sits out this line.
-      const odds = pick?.rare ? RARE_ODDS : TIER_ODDS[pick?.tier] ?? UNTIERED_ODDS;
+      const odds = (TIER_ODDS[pick?.tier] ?? UNTIERED_ODDS) * (STAGE_ODDS[pick?.stage] ?? 1);
       if (pick && Math.random() > odds) continue;
       if (pick && !next.includes(pick)) next.push(pick);
     }

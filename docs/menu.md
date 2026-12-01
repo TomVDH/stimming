@@ -34,8 +34,8 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 ### Deal
 - The Clock deals twelve toys from a shuffled line. No toy comes back before every other toy had a turn.
 - The last three hands are kept in `stimming.seen`, across loads. A new line puts their toys last.
-- The deal follows Tom's tiers (Tom, 2026-11-30). When its turn comes, a toy is dealt by chance: A and B always, C and untiered 0.35, S 0.33; a rare toy (`"rare": true`) 0.2. Else it sits out that line. A hand of 12 holds about 6 A and B toys, 5 C and untiered, and 1 or 2 S. Gas giant dive and Tornado alley are rare.
-- A rare or S tier toy shows a soft glow in its ink behind it for 3 s when it is dealt.
+- The deal follows Tom's tiers (Tom, 2026-11-30). When its turn comes, a toy is dealt by chance: A and B always, C and untiered 0.35, S 0.33. The stage scales that chance: concept and alpha toys are rare (x 0.2), beta toys are mini-rare (x 0.5). Else it sits out that line. There is no separate rare flag.
+- A rare or mini-rare toy shows a soft glow in its ink behind it for 3 s when it is dealt.
 - Trial (Tom, 2026-11-23): `?dial=24` shows a 24-hour face. 24 toys stand at 15° steps, even hours on an outer ring (42%), odd hours on an inner ring (30%). The toys are 14% wide and the middle is smaller. The comet runs between the rings. The phone grid keeps twelve. Capture: `docs/qa/clock/01-dial24.jpg`.
 - Re-roll (key R) shows after 5 s, under the clock, in the middle (Tom, 2026-11-25); the clock leaves room for it. It keeps its font and scales with the clock. It sends the old dozen back into blur in the comet's order, then runs the comet.
 - The Clock has no link to `?all` or `?lab`. Both are flags.

@@ -1830,8 +1830,7 @@
       "webgpu": false
     },
     "tier": "S",
-    "sub": null,
-    "rare": true
+    "sub": null
   },
   "subway": {
     "name": "Subway",
@@ -4402,8 +4401,7 @@
       "webgpu": false
     },
     "tier": "S",
-    "sub": null,
-    "rare": true
+    "sub": null
   },
   "launch": {
     "name": "Ten seconds",
