@@ -1417,7 +1417,7 @@
     "series": "science",
     "stage": null,
     "version": "1.5",
-    "emblem": null,
+    "emblem": "shared/emblems/windtunnel.svg",
     "accent": "linear-gradient(100deg, oklch(0.96 0.02 85), oklch(0.8 0.1 220))",
     "sound": false,
     "access": {
@@ -1510,7 +1510,7 @@
     "series": "dark",
     "stage": null,
     "version": "1.5",
-    "emblem": null,
+    "emblem": "shared/emblems/steelwool.svg",
     "accent": "oklch(0.79 0.17 62)",
     "sound": false,
     "access": {
@@ -3831,7 +3831,7 @@
     "series": "poke",
     "stage": null,
     "version": null,
-    "emblem": null,
+    "emblem": "shared/emblems/musicbox.svg",
     "accent": "oklch(0.87 0.13 90)",
     "sound": false,
     "access": {
@@ -4684,7 +4684,7 @@
     "series": "maths",
     "stage": null,
     "version": null,
-    "emblem": null,
+    "emblem": "shared/emblems/turing.svg",
     "accent": "linear-gradient(135deg, oklch(0.78 0.14 75), oklch(0.5 0.115 56))",
     "sound": false,
     "access": {
