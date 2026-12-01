@@ -1,6 +1,6 @@
 # TypeScript feasibility
 
-Status: superseded by path (b), Railgun pilot in progress · Beans: `stimming-35mm`, `stimming-h9ve`
+Status: history. The rules now live in [docs/standards/typescript.md](../standards/typescript.md). Path (a) and the Fog horn pilot below are superseded by path (b) · Beans: `stimming-35mm`, `stimming-h9ve`
 
 Bean: `stimming-35mm` (epic `stimming-3s8z`). Written 2026-11-14.
 Tom picked path (a) on 2026-11-14 (`docs/code-health.md`, decisions 8 to 10). Steps 1 to 3 and the pilot are done (bean `stimming-bn47`).

@@ -6,7 +6,7 @@ When this file and the shipped code disagree on a fact, the code wins: fix this 
 ## Base
 
 - Plain HTML and JS, moving to TypeScript one toy at a time (Tom, 2026-11-16). One folder per toy: `<id>/index.html`.
-- A TypeScript toy keeps its source in `<id>/src/` (entry `main.ts`, strict, its own `tsconfig.json`). `tools/build.mjs` bundles it with esbuild to `<id>/dist/main.js` (git-ignored); the page loads that bundle. Bare imports stay on the importmap. Railgun is the pilot: `railgun/src/README.md`.
+- A TypeScript toy keeps its source in `<id>/src/` (entry `main.ts`, strict, its own `tsconfig.json`). `tools/build.mjs` bundles it with esbuild to `<id>/dist/main.js` (git-ignored); the page loads that bundle. Bare imports stay on the importmap. Port steps and type rules: `docs/standards/typescript.md`.
 - `package.json` holds dev tools only. The site loads nothing from `node_modules/`.
 - A toy page loads only from its own folder, `shared/`, jsDelivr and cdnjs.
 

@@ -27,6 +27,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | Work on | Read |
 |---|---|
 | Any code | `docs/standards/code.md` |
+| A TypeScript port or toy | `docs/standards/typescript.md` |
 | Beans, git, QA, sign-off | `docs/standards/process.md` |
 | Instruction files, skills, memory | `docs/standards/agents.md` |
 | A toy | `docs/toys/<id>.md` (when it exists) |
