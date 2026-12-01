@@ -31,3 +31,7 @@ html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; paddin
   background: linear-gradient(90deg, oklch(0.42 0.14 328 / 0.5), oklch(0.46 0.1 205 / 0.36) 50%, oklch(0.44 0.13 42 / 0.5));
   -webkit-mask: linear-gradient(to top, #000, transparent); mask: linear-gradient(to top, #000, transparent);
 }
+
+/* The dial's cloud, when WebGL2 runs it, stands in for the glow. */
+.pc-cloud { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: min(46vh, 420px); z-index: -1; display: block; pointer-events: none; }
+.pc-foot.pc-has-cloud::before { display: none; }
