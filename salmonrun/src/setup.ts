@@ -1,0 +1,128 @@
+import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { initPage, pageReady, stage } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+
+// The one view: side-on to the lower step log, from its near bank.
+// eye and look are world metres; x runs downstream, y up, z to the viewer.
+// The Dev camera rows move it; Copy prints its line for here.
+export const CAM = { ex: -5.2, ey: 2.3, ez: 8.5, lx: -6.4, ly: 0.6, lz: -1, fov: 38 };
+export type CamKey = keyof typeof CAM;
+
+// The Dev rows' hooks; view/camera, view/tracers, water/surface and loop.ts fill them.
+export const camHooks: { set?(key: CamKey, v: number): void; copy?(): void } = {};
+export const modelHooks: { view?(v: string): void; mesh?(on: boolean): void; tracers?(on: boolean): void; flow?(q: number): void } = {};
+
+// The discharge in cubic metres per second: a fall flow.
+export const FLOW = 2.4;
+
+// One Dev slider for the camera.
+const camRow = (key: CamKey, label: string, min: number, max: number, step: number) =>
+  ({ type: 'slider' as const, id: `cam-${key}`, group: 'Camera', label, min, max, step, value: CAM[key], onInput: (v: number) => camHooks.set?.(key, v) });
+
+// Dev is always on while the weir is remodelled.
+// Tom, 2026-11-29: "can we get dev mode always on here".
+// The shell reads ?dev from the address, so the page adds it first.
+{
+  const u = new URL(location.href);
+  if (!u.searchParams.has('dev')) { u.searchParams.set('dev', ''); history.replaceState(history.state, '', u); }
+}
+
+// A still view: no actions and no pieces; Dev holds the model views, the flow and the camera.
+export const ui = initPage({
+  id: 'salmonrun',
+  bar: {
+    dev: [
+      { type: 'choice', id: 'model-view', group: 'Model', label: 'View', display: 'segments', value: 'scene',
+        options: [{ value: 'scene', label: 'Scene' }, { value: 'depth', label: 'Depth' }, { value: 'speed', label: 'Speed' }, { value: 'froude', label: 'Froude' }],
+        onPick: (v: string) => modelHooks.view?.(v) },
+      { type: 'toggle', id: 'model-mesh', group: 'Model', label: 'Mesh', value: false, onToggle: (on: boolean) => modelHooks.mesh?.(on) },
+      { type: 'toggle', id: 'model-tracers', group: 'Model', label: 'Tracers', value: false, onToggle: (on: boolean) => modelHooks.tracers?.(on) },
+      { type: 'slider', id: 'model-flow', group: 'Model', label: 'Discharge (m³/s)', min: 0.25, max: 8, step: 0.25, value: FLOW, onInput: (v: number) => modelHooks.flow?.(v) },
+      camRow('ex', 'Eye downstream', -24, 24, 0.1),
+      camRow('ey', 'Eye up', 0.1, 12, 0.05),
+      camRow('ez', 'Eye toward you', -12, 16, 0.1),
+      camRow('lx', 'Look downstream', -24, 24, 0.1),
+      camRow('ly', 'Look up', -2, 4, 0.05),
+      camRow('lz', 'Look toward you', -12, 12, 0.1),
+      camRow('fov', 'Lens (fov)', 15, 80, 0.5),
+      { type: 'button', id: 'cam-copy', group: 'Camera', label: 'Camera line', text: 'Copy', onClick: () => camHooks.copy?.() },
+    ],
+  },
+});
+
+// The intro holds until the page, its font and the first frame are in.
+// The cap keeps a failed boot from holding the intro.
+playIntro({ ready: pageReady(12000) });
+
+export const stageEl = document.getElementById('stage')!;
+const failEl = stageEl.querySelector<HTMLElement>('.fail')!;
+
+export let renderer: WebGLRenderer;
+
+// Shows the fail line and hides the canvas and the controls.
+// Without a text, the line keeps its WebGL 2 text.
+export function fail(text?: string): void {
+  if (text) failEl.textContent = text;
+  failEl.hidden = false;
+  // A failure frees the intro, so the fail line shows.
+  stage('first-frame');
+  if (renderer) renderer.domElement.style.visibility = 'hidden';
+  ui.hideControls();
+}
+
+try {
+  renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  fail();
+  throw err;
+}
+renderer.setClearColor(0x1b2420, 1);
+stageEl.prepend(renderer.domElement);
+
+// The solve needs a float target it can draw to.
+export const fullFloat = renderer.extensions.has('EXT_color_buffer_float');
+if (!fullFloat && !renderer.extensions.has('EXT_color_buffer_half_float')) {
+  fail();
+  throw new Error('salmonrun: no float render target');
+}
+
+let failed = false;
+// A boot failure shows the line and logs the error once.
+export function bootFail(err: unknown): void {
+  if (failed) return;
+  failed = true;
+  fail('Salmon run could not start.');
+  console.error(err);
+}
+// Until the boot ends, the first uncaught error is a boot failure.
+// preventDefault stops a second report of that error.
+const onError = (e: ErrorEvent): void => {
+  if (failed) return;
+  e.preventDefault();
+  bootFail(e.error ?? e.message);
+};
+addEventListener('error', onError);
+// main.ts ends the boot after the first frame.
+export function booted(): void {
+  removeEventListener('error', onError);
+}
+
+// A lost context shows the fail line.
+// preventDefault lets the browser give the context back.
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  fail('Salmon run lost its WebGL context. Reload the page.');
+});
+
+export const scene = new Scene();
+export const camera = new PerspectiveCamera(CAM.fov, 1, 0.1, 200);
+
+// Each module adds the GPU objects it owns with onLeave.
+const leaveFns: (() => void)[] = [];
+export const onLeave = (fn: () => void): void => { leaveFns.push(fn); };
+// A page that goes into the back-forward cache keeps everything.
+addEventListener('pagehide', (e) => {
+  if (e.persisted) return;
+  for (const fn of leaveFns) fn();
+  renderer.dispose();
+});

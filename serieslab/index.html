@@ -5,9 +5,7 @@
 <meta name="robots" content="noindex">
 <title>Series lab</title>
 <meta name="color-scheme" content="dark">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
 <style>
 /* The menu tokens, copied from the root index. */
 :root {
@@ -15,7 +13,7 @@
   --fg: oklch(0.95 0.008 275);
   --muted: oklch(0.6 0.02 275);
   --focus: oklch(0.84 0.13 205);
-  --sans: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --tile: clamp(104px, 28vw, 150px);
   color-scheme: dark;
 }
@@ -161,6 +159,9 @@ main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 120px; }
 // The lab borrows real tiles and defs from the menu, then lays them out per direction.
 const html = await fetch('../index.html').then(r => r.text());
 const doc = new DOMParser().parseFromString(html, 'text/html');
+// Icon markup lives in shared/menu/icons/; the lab fills the tiles at rest.
+const { icons } = await import('../shared/menu/icons/all.js');
+for (const [id, m] of Object.entries(icons)) { const s = doc.getElementById(id)?.querySelector('.obj svg'); if (s && m.markup) s.innerHTML = m.markup; }
 const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json())));
 const defs = doc.querySelector('svg.defs');
 if (defs) document.body.prepend(document.importNode(defs, true));

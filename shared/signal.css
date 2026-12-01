@@ -1,0 +1,393 @@
+/* Signal Stim. shared/signal.js adds this sheet when a toy opts in.
+   One bar at the foot, no boxes, the intro's flash beats (Tom, 2026-11-16 and 2026-11-17).
+   White is the flash: a press, or a thing that lands. The toy's ink is a state that holds.
+   Floors: a keyboard focus mark, 44 px controls, 4.5:1 text. */
+
+/* Bar v2 still builds and keeps its keys and handles; stim.css hides its layer. */
+
+@property --sg-split { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+.sg-ui {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  /* The layer clips to the stage, so the glass keeps the stage's corners. */
+  overflow: hidden; border-radius: 18px;
+  --ink: oklch(0.05 0.01 275);
+  --sheet: oklch(0.12 0.012 275 / 0.98);
+  --slab: "Iosevka Term Slab", ui-monospace, monospace;
+  --h: 44px; --pad: 12px; --edge: 3.5px;
+  font: 800 14px/1 "Iosevka Term Slab Nerd Font", var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg);
+}
+.sg-ui > * { pointer-events: auto; }
+@media (pointer: coarse) { .sg-ui { --h: 46px; } }
+/* A toy that cannot run keeps only the way back. */
+.sg-ui[data-bare] > :not(.sg-home) { display: none; }
+
+/* ---------- the button: a word or an icon, no box ---------- */
+.sg-btn {
+  appearance: none; box-sizing: border-box; position: relative; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: var(--h); min-width: var(--h); margin: 0; padding: 0 11px;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; text-decoration: none;
+  color: inherit; background: none; border: 0; border-radius: 0; cursor: pointer;
+  --sg-split: 50%; transition: --sg-split 0.1s steps(3, end);
+}
+.sg-btn > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.sg-btn svg { flex: none; width: 18px; height: 18px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink); }
+.sg-btn svg .solid { fill: currentColor; stroke: none; }
+/* Option art keeps its own colours, also on the white box: it stands above the blend. */
+.sg-btn svg.sg-art { position: relative; z-index: 2; width: 24px; height: 24px; stroke: none; }
+.sg-ico { padding: 0; width: var(--h); text-transform: none; }
+.sg-snd[aria-pressed="true"] .off, .sg-snd[aria-pressed="false"] .on { display: none; }
+/* Sound that is off rests white. */
+.sg-snd[aria-pressed="false"] svg { color: var(--fg); opacity: 0.75; }
+.sg-caret { width: 0; height: 0; border: 4px solid transparent; border-bottom-color: currentColor; border-top: 0; }
+.sg-pick[aria-expanded="true"] .sg-caret { rotate: 180deg; }
+.sg-ui [data-disabled] { opacity: 0.4; pointer-events: none; }
+
+/* The flash box: white sides that close on the middle, as in the intro.
+   Difference blending turns the words under it dark, frame by frame. */
+.sg-box, .sg-btn::after {
+  content: ""; position: absolute; pointer-events: none; mix-blend-mode: difference;
+  background: linear-gradient(90deg, #fff calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #fff 0);
+}
+.sg-box { inset: 3px -10px; z-index: 2; }
+.sg-box--sheet { inset: 0; }
+.sg-btn::after { inset: 6px 2px; z-index: 1; transform: scale(var(--sg-k, 1)); }
+.sg-sheet .sg-btn::after { inset: 2px 0; }
+/* The white box is a press, an open sheet or a held action. */
+.sg-btn:is([aria-expanded="true"], .is-on, .is-cut) { --sg-split: 0%; }
+.sg-btn.is-cut { transition: none; }
+/* Hover (Tom's pick): the white box closes in from the sides. */
+@media (hover: hover) and (pointer: fine) {
+  .sg-btn:not([aria-pressed="true"]:not(.sg-snd)):hover { --sg-split: 0%; }
+  .sg-btn:not([aria-pressed="true"]:not(.sg-snd)):hover :is(svg, span) { color: var(--fg); }
+  /* The slider answers the pointer too: its thumb takes the ink. */
+  .sg-slider:hover input::-webkit-slider-thumb { background: var(--acc-ink); }
+  .sg-slider:hover input::-moz-range-thumb { background: var(--acc-ink); }
+}
+/* Keyboard focus: an ink bar at the control's foot, clear of the letters. Never a ring. */
+.sg-btn:not([aria-pressed="true"]:not(.sg-snd)):focus-visible {
+  background: var(--acc-img) 50% calc(100% - 3px) / calc(100% - 18px) 4px no-repeat, linear-gradient(var(--ink), var(--ink)) 50% calc(100% - 1px) / calc(100% - 14px) 8px no-repeat;
+}
+.sg-btn:is(.is-cut, [aria-expanded="true"], .is-on) { background-size: 0 0 !important; }
+/* Under the white box a mark is plain white, so the blend turns it dark. */
+.sg-btn:is([aria-expanded="true"], .is-on, .is-cut) :is(svg, span) { color: var(--fg); }
+/* Only the flash of a whole bar or sheet covers art; there it is a dark shape for those frames. */
+.sg-ui .is-boxed svg.sg-art { filter: brightness(0) invert(1); }
+.sg-ui .is-boxed { --acc-img: linear-gradient(var(--fg), var(--fg)); --acc-fill: linear-gradient(var(--fg), var(--fg)); --acc-on: var(--fg); }
+.sg-ui .is-boxed :is(svg, span) { color: var(--fg) !important; }
+/* A pick that holds wears the toy's ink, as the intro's logo does at rest. */
+/* A toggle action that is on holds the toy's ink, as a pick does. */
+:is(.sg-opt, .sg-seg .sg-btn, .sg-act)[aria-pressed="true"] { color: var(--acc-on); background: var(--acc-fill); }
+:is(.sg-opt, .sg-seg .sg-btn, .sg-act)[aria-pressed="true"] :is(span, svg) { color: var(--acc-on); -webkit-text-stroke: 0; filter: none; }
+
+/* ---------- the bar ---------- */
+.sg-bar {
+  position: absolute; left: var(--pad); right: var(--pad); bottom: var(--pad); z-index: 2;
+  width: fit-content; max-width: calc(100% - 2 * var(--pad)); margin-inline: auto;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  /* The bar is one blend group, so its flash box inverts only its own words. */
+  isolation: isolate; transform-origin: 50% 50%;
+}
+.sg-bar[data-off] { visibility: hidden; pointer-events: none; }
+/* The blur is feathered, and shows only while the bar is in use (Tom, 2026-11-30). */
+/* It reaches past the bar and fades out on three sides; the stage's foot ends it. */
+.sg-bar::before {
+  content: ""; position: absolute; inset: -34px -56px calc(-1 * var(--pad)); z-index: -1; pointer-events: none;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, transparent, #000 48px);
+  mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, transparent, #000 48px);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  /* Out of use it is hidden, so it costs nothing. The fade runs at 30 fps. */
+  opacity: 0; visibility: hidden; transition: opacity 0.2s steps(6, end), visibility 0s linear 0.2s;
+}
+.sg-bar:is(:hover, :active, :has(:focus-visible), :has([aria-expanded="true"]))::before { opacity: 1; visibility: visible; transition: opacity 0.2s steps(6, end), visibility 0s; }
+.sg-home[data-off] { visibility: hidden; pointer-events: none; }
+/* A group wider than the stage wraps its own parts, so no part leaves the stage. */
+.sg-grp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; max-width: 100%; }
+/* The slash of the breadcrumb parts the groups; a bar on two rows drops it. */
+/* A group shows only with a part to show; a slash needs a shown group before it. */
+.sg-grp:not(:has(> :not([hidden]))) { display: none; }
+.sg-grp:has(> :not([hidden])) ~ .sg-grp::before { content: "/"; margin: 0 8px; color: var(--fg); opacity: 0.6; font-weight: 500; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+.sg-bar.is-wrapped .sg-grp:has(> :not([hidden])) ~ .sg-grp::before { display: none; }
+/* The bar: one separator set and one gap (Tom, 2026-11-29).
+   Every mark has 13 px of air each side, the half gap between two icons.
+   A slash parts the groups; a double slash comes before the main controls. */
+.sg-ui .sg-bar .sg-btn:not(.sg-ico) { padding: 0 13px; }
+.sg-ui .sg-bar .sg-seg { gap: 0; }
+.sg-ui .sg-bar .sg-slider { padding: 0 13px; }
+.sg-ui .sg-grp:has(> :not([hidden])) ~ .sg-grp::before { margin: 0 6px; }
+.sg-ui .sg-grp:has(> :not([hidden])) ~ .sg-sys::before { content: "//"; letter-spacing: -0.08em; }
+/* The main controls are hairline keycaps, as in How to play. */
+.sg-ui .sg-sys .sg-btn svg, .sg-ui .sg-cap { box-sizing: border-box; width: 26px; height: 26px; border: 1.5px solid currentColor; border-radius: 4px; }
+.sg-ui .sg-sys .sg-btn svg { padding: 4px; }
+/* About stands apart: its own group at the bar's end, a book in a keycap filled with the toy's ink (Tom, 2026-11-30). */
+.sg-ui .sg-read .sg-btn svg { box-sizing: border-box; width: 26px; height: 26px; padding: 4px; border: 1.5px solid var(--acc-ink); border-radius: 4px; background: var(--acc-ink); color: var(--acc-on, var(--bg)); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.sg-ui .sg-cap { display: inline-grid; place-items: center; font: 800 14px/1 var(--slab); color: var(--acc-ink); }
+/* Thin ink edges keep the bar glyphs readable on bright toys. */
+.sg-ui .sg-bar:not(.is-boxed) .sg-btn svg { filter: drop-shadow(0.5px 0 0 #000) drop-shadow(-0.5px 0 0 #000) drop-shadow(0 0.5px 0 #000) drop-shadow(0 -0.5px 0 #000); }
+.sg-ui .sg-bar .sg-cap { -webkit-text-stroke: 1px #000; paint-order: stroke fill; }
+/* The main controls are bare glyphs; their hit areas have no border. */
+.sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn svg, .sg-ui .sg-bar .sg-cap { position: relative; z-index: 1; width: 26px; height: 26px; padding: 4px; border: 0; border-radius: 0; background: none; }
+.sg-ui .sg-bar .sg-cap { padding: 0; }
+/* About is a filled diamond in the toy's ink; the glyph stays upright on it. */
+.sg-ui .sg-bar .sg-read .sg-btn svg { padding: 6px; }
+.sg-ui .sg-bar .sg-read .sg-btn::before {
+  content: ""; position: absolute; left: 50%; top: 50%; z-index: 0; width: 24px; height: 24px;
+  translate: -50% -50%; rotate: 45deg; background: var(--acc-ink); pointer-events: none;
+}
+.sg-ui .sg-bar .sg-read .sg-btn:is(:hover, [aria-expanded="true"], .is-on, .is-cut)::before { background: var(--fg); }
+/* The flash is a diamond: its sides close in from the left and right points. */
+.sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 38px; height: 38px; translate: -50% -50%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+/* How to play, first tap: the toy's help quip alone; second tap: the controls (Tom, 2026-11-30). */
+.sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; font: 400 15px/1.45 "B612", var(--sans, system-ui); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
+.sg-ui .sg-sheet--how[data-step="1"] .sg-how, .sg-ui .sg-sheet--how:not([data-step="1"]) .sg-quip { display: none; }
+/* One highlight height for everything that lights: 32 px, with equal air above and under (Tom, 2026-11-30). */
+/* A word button keeps its full hit height; clear borders hold the highlight in to 32 px. */
+.sg-ui :is(.sg-bar, .sg-sheet) .sg-btn:not(.sg-ico, .sg-dev-gh) {
+  height: var(--h); min-height: 0; border-block: calc((var(--h) - 32px) / 2) solid transparent; background-clip: padding-box;
+}
+.sg-ui :is(.sg-bar, .sg-sheet) .sg-btn:not(.sg-ico, .sg-dev-gh)::after { inset: 0 2px; }
+.sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { width: 32px; height: 32px; }
+/* How to play flows into columns, so a long list stays short. */
+.sg-ui .sg-sheet--how { width: min(860px, calc(100% - 2 * var(--pad))); }
+/* The quip step is as narrow as Settings, so the quip sits centred, its lines left-aligned (Tom, 2026-11-30). */
+.sg-ui .sg-sheet--how[data-step="1"] { width: min(420px, calc(100% - 2 * var(--pad))); }
+/* Two pips at the header's right say which step shows; the lit one wears the toy's ink. */
+.sg-ui .sg-pips { display: none; gap: 6px; margin-left: auto; }
+.sg-ui .sg-sheet--how[data-two] .sg-pips { display: inline-flex; }
+.sg-ui .sg-pips i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in oklch, var(--fg) 28%, transparent); }
+.sg-ui .sg-sheet--how[data-step="1"] .sg-pips i:first-child, .sg-ui .sg-sheet--how[data-step="2"] .sg-pips i:last-child { background: var(--acc-ink); }
+.sg-ui .sg-how { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); column-gap: 28px; }
+.sg-ui .sg-how-row { grid-column: auto; grid-template-columns: minmax(84px, max-content) 1fr; column-gap: 12px; }
+/* Each word carries a dark edge, so it reads on any scene. */
+.sg-bar :is(.sg-btn > span, .sg-slider > span) { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+.sg-seg { display: inline-flex; gap: 2px; }
+.sg-seg .sg-btn { height: calc(var(--h) - 10px); min-width: 36px; padding: 0 10px; }
+.sg-bar .sg-seg .sg-btn { height: calc(var(--h) - 8px); }
+
+/* The slider: a line with a dark casing; its fill is the toy's ink. */
+.sg-slider { box-sizing: border-box; display: inline-flex; align-items: center; gap: 10px; height: var(--h); padding: 0 11px; white-space: nowrap; }
+.sg-slider input {
+  -webkit-appearance: none; appearance: none; width: 124px; height: var(--h); margin: 0; cursor: pointer; background:
+    var(--acc-img) 0 50% / var(--v, 0%) 3px no-repeat,
+    linear-gradient(oklch(0.94 0.008 275 / 0.5), oklch(0.94 0.008 275 / 0.5)) 0 50% / 100% 3px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 7px no-repeat;
+}
+.sg-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 22px; background: var(--fg); border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--ink); }
+.sg-slider input::-moz-range-thumb { width: 10px; height: 22px; background: var(--fg); border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--ink); }
+/* The thumb answers the grip and the keyboard at once. */
+.sg-slider input:is(:active, :focus-visible)::-webkit-slider-thumb { height: 28px; background: var(--acc-ink); }
+.sg-slider input:is(:active, :focus-visible)::-moz-range-thumb { height: 28px; background: var(--acc-ink); }
+
+/* A narrow stage: the row of options folds into its list; the slider joins Settings. */
+.sg-narrow, .sg-row.sg-row--main { display: none; }
+@container stim (width < 640px) {
+  .sg-wide, .sg-grp.sg-main { display: none; }
+  .sg-narrow { display: inline-flex; }
+  .sg-row.sg-row--main { display: flex; }
+  .sg-grp:has(> :not([hidden])) ~ .sg-grp::before { margin: 0 2px; }
+  .sg-bar .sg-btn { padding: 0 9px; }
+  .sg-bar .sg-ico { padding: 0; width: 42px; min-width: 42px; }
+}
+
+/* The name of an icon button: a bare word above it. */
+.sg-tip {
+  position: absolute; bottom: calc(var(--pad) + var(--barh, var(--h)) + 2px); z-index: 4; transform: translateX(-50%);
+  font-size: 12px; letter-spacing: 0.1em; white-space: nowrap; pointer-events: none;
+  -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill;
+}
+.sg-tip[hidden], .sg-btn[hidden] { display: none; }
+/* An option's colour dot sits above the flash box, so the box does not invert it. */
+.sg-dot { position: relative; z-index: 2; flex: none; width: 10px; height: 10px; box-shadow: 0 0 0 1px var(--ink); }
+
+/* ---------- sheets: no box; the rows stand on a soft glass with no edge ---------- */
+.sg-glass {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 0; z-index: 1; opacity: 0; pointer-events: none;
+  -webkit-backdrop-filter: blur(28px) brightness(0.34); backdrop-filter: blur(28px) brightness(0.34);
+  -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 130px), transparent); mask-image: linear-gradient(to top, #000 calc(100% - 130px), transparent);
+  transition: opacity 0.1s steps(3, end);
+}
+.sg-glass[data-on] { opacity: 1; pointer-events: auto; }
+.sg-sheet {
+  position: absolute; z-index: 3; box-sizing: border-box; left: var(--pad); right: var(--pad); margin-inline: auto;
+  bottom: calc(var(--pad) + var(--barh, var(--h)) + 14px);
+  width: min(620px, calc(100% - 2 * var(--pad))); max-height: calc(100% - 2 * var(--pad) - var(--barh, var(--h)) - var(--h) - 60px);
+  overflow-y: auto; overscroll-behavior: contain; isolation: isolate; transform-origin: 50% 100%;
+}
+.sg-sheet--rows { width: min(420px, calc(100% - 2 * var(--pad))); }
+.sg-sheet[hidden] { display: none; }
+/* A closing sheet stays for its two frames. */
+.sg-sheet.is-closing { display: block !important; pointer-events: none; }
+.sg-sheet-hd { display: flex; align-items: center; height: 30px; padding: 0 10px; font-size: 11px; letter-spacing: 0.2em; }
+/* A tray's hint sits at the right of its heading. A tray option can leave by a drag. */
+.sg-sheet-hd em { margin-left: auto; font-style: normal; font-size: 10px; letter-spacing: 0.12em; opacity: 0.7; }
+.sg-tray .sg-opt { cursor: grab; touch-action: none; }
+.sg-group { grid-column: 1 / -1; padding: 10px 10px 4px; font-size: 11px; letter-spacing: 0.2em; }
+.sg-rows > .sg-group { padding-inline: 0; }
+.sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 0 4px; }
+.sg-opt { justify-content: flex-start; width: 100%; min-width: 0; height: calc(var(--h) - 6px); padding: 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; }
+.sg-opt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sg-rows { display: grid; padding: 0 10px; }
+.sg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--h); height: auto; padding: 0; font-size: 13px; font-weight: 700; }
+/* A word button in a row lines up with the row labels. */
+.sg-word { height: calc(var(--h) - 6px); }
+.sg-row > .sg-word:first-child { margin-left: -11px; }
+/* A long choice steps: one name between two arrows. */
+.sg-step { display: inline-flex; align-items: center; }
+.sg-step .sg-ico { width: calc(var(--h) - 8px); min-width: 34px; height: calc(var(--h) - 8px); font-size: 20px; line-height: 1; }
+.sg-step-now { min-width: 104px; padding: 0 4px; text-align: center; white-space: nowrap; }
+/* How to play: one row per input. The input is a drawing or a keycap; then what it does.
+   The drawings and the keycaps share one hairline, and they show only here (Tom: gentle). */
+/* One input column for the whole list: it takes the widest input, so four keycaps fit. */
+.sg-how { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; column-gap: 14px; padding: 0 10px 4px; }
+.sg-how-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: calc(var(--h) - 8px); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: none; }
+.sg-input { display: inline-flex; align-items: center; gap: 6px; }
+.sg-input svg { flex: none; width: 39px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.sg-input svg .solid { fill: currentColor; stroke: none; }
+.sg-input small { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.sg-input kbd {
+  box-sizing: border-box; min-width: 26px; height: 26px; display: inline-grid; place-items: center; padding: 0 6px;
+  font: 700 12px/1 "Iosevka Term Slab Nerd Font", var(--slab); letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--fg); border: 1.5px solid currentColor; border-radius: 4px;
+}
+
+/* ---------- Dev: a popover at one side of the stage ---------- */
+/* No glass: the stage stays in view and live (Tom, 2026-11-23). It never covers the bar. */
+.sg-sheet.sg-dev {
+  display: flex; flex-direction: column; overflow: hidden;
+  top: calc(var(--pad) + var(--h) + 8px); bottom: auto; left: auto; right: var(--pad); margin: 0;
+  width: min(340px, calc(100% - 2 * var(--pad)));
+  max-height: calc(100% - 2 * var(--pad) - var(--h) - 22px - var(--barh, var(--h)));
+  /* Only the panel has a backing, so its rows read on any scene. */
+  background: oklch(0.1 0.012 275 / 0.8);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  transform-origin: 50% 0;
+}
+.sg-sheet.sg-dev[data-dock="left"] { right: auto; left: var(--pad); }
+.sg-sheet.sg-dev[hidden] { display: none; }
+.sg-sheet.sg-dev.is-closing { display: flex !important; }
+.sg-dev .sg-sheet-hd { flex: none; height: 36px; padding: 0 0 0 10px; }
+.sg-dev .sg-sheet-hd .sg-ico { width: 36px; min-width: 36px; height: 36px; }
+.sg-dev .sg-sheet-hd .sg-ico:first-of-type { margin-left: auto; }
+.sg-dev .sg-sheet-hd svg { width: 16px; height: 16px; }
+.sg-dev-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 8px; scrollbar-width: thin; }
+.sg-dev-body > .sg-group { padding-inline: 0; }
+/* A group is one line; it opens its rows below it. */
+.sg-dev-gh { width: calc(100% + 20px); margin: 0 -10px; justify-content: flex-start; height: 34px; padding: 0 10px; font-size: 11px; letter-spacing: 0.2em; }
+.sg-dev-gh small { margin-left: auto; font-size: 10px; letter-spacing: 0.08em; opacity: 0.6; }
+.sg-dev-gh .sg-caret { rotate: 90deg; margin-left: 4px; }
+/* Sheet titles and group headings are in the alternate font, B612 (Tom, 2026-11-30). */
+/* ?fontflip swaps the two families, so a flip sets them in Iosevka. */
+.sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span) { font-family: "B612", var(--slab); font-weight: 700; letter-spacing: 0.14em; }
+.sg-ui .sg-sheet-hd em { font-family: var(--slab); }
+.sg-dev-gh[aria-expanded="true"] .sg-caret { rotate: 180deg; }
+/* An open group holds no white box: its name takes the toy's ink. */
+.sg-dev .sg-dev-gh[aria-expanded="true"]:not(.is-cut) { --sg-split: 50%; }
+.sg-dev .sg-dev-gh[aria-expanded="true"]:not(.is-cut):hover { --sg-split: 0%; }
+.sg-dev-gh[aria-expanded="true"] > span { color: var(--acc-ink); }
+.sg-dev-rows { padding-bottom: 8px; }
+.sg-dev-rows[hidden] { display: none; }
+/* One row: label, control, value. */
+.sg-dev-row {
+  display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 5.5ch; align-items: center; column-gap: 10px;
+  min-height: 32px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em;
+}
+.sg-dev-lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.85; }
+.sg-dev-v { justify-self: end; font-weight: 500; font-variant-numeric: tabular-nums; text-transform: none; opacity: 0.75; }
+/* A control with no value takes the value's column too. */
+.sg-dev-row > .sg-dev-wide { grid-column: 2 / -1; justify-self: start; }
+.sg-dev-row input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; cursor: pointer; background:
+    var(--acc-img) 0 50% / var(--v, 0%) 2px no-repeat,
+    linear-gradient(oklch(0.94 0.008 275 / 0.35), oklch(0.94 0.008 275 / 0.35)) 0 50% / 100% 2px no-repeat;
+}
+.sg-dev-row input::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 16px; background: var(--fg); border: 0; border-radius: 0; }
+.sg-dev-row input::-moz-range-thumb { width: 8px; height: 16px; background: var(--fg); border: 0; border-radius: 0; }
+.sg-dev-row input:is(:active, :focus-visible)::-webkit-slider-thumb { height: 20px; background: var(--acc-ink); }
+.sg-dev-row input:is(:active, :focus-visible)::-moz-range-thumb { height: 20px; background: var(--acc-ink); }
+.sg-dev-row input:focus-visible { outline: none; }
+.sg-dev-row .sg-seg .sg-btn { height: 26px; min-width: 30px; padding: 0 8px; font-size: 11px; }
+.sg-dev-row .sg-word { height: 28px; padding: 0 8px; margin-left: -8px; font-size: 11px; }
+.sg-dev-row .sg-step .sg-ico { width: 26px; min-width: 26px; height: 26px; font-size: 16px; }
+.sg-dev-row .sg-step-now { min-width: 0; font-size: 11px; }
+/* A narrow stage: a drawer above the bar, at most half the stage. */
+@container stim (width < 640px) {
+  .sg-sheet.sg-dev, .sg-sheet.sg-dev[data-dock="left"] {
+    top: auto; left: var(--pad); right: var(--pad); width: auto;
+    bottom: calc(var(--pad) + var(--barh, var(--h)) + 10px); max-height: 48%;
+    transform-origin: 50% 100%;
+  }
+  .sg-dev-dock { display: none; }
+  .sg-dev .sg-sheet-hd .sg-ico:last-child { margin-left: auto; }
+  .sg-dev-row { min-height: 40px; }
+  .sg-dev-row input[type="range"] { height: 40px; }
+}
+
+/* ---------- the way back: a glyph at the stage's top (Tom, 2026-11-30) ---------- */
+/* The block keeps the wordmark's width; the links overflow it. */
+.sg-home {
+  position: absolute; top: var(--pad); left: 50%; translate: -50% 0; z-index: 2;
+  display: inline-flex; align-items: center; height: var(--h); padding: 0 13px;
+  isolation: isolate; color: var(--fg); text-decoration: none; text-transform: none;
+}
+/* The way back takes the bar's blur: feathered, and only while it is in use (Tom, 2026-11-30). */
+/* It starts at the stage's top and fades out under and beside the glyph. */
+.sg-home::before {
+  content: ""; position: absolute; inset: calc(-1 * var(--pad)) -56px -34px; z-index: -1; pointer-events: none;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to top, transparent, #000 48px);
+  mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to top, transparent, #000 48px);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  opacity: 0; visibility: hidden; transition: opacity 0.2s steps(6, end), visibility 0s linear 0.2s;
+}
+.sg-home:is(:hover, :active, :has(:focus-visible))::before { opacity: 1; visibility: visible; transition: opacity 0.2s steps(6, end), visibility 0s; }
+/* The two links are wider than the wordmark, so the blur widens under them. */
+.sg-home[data-phase="menu"]::before { left: -120px; right: -120px; }
+/* At rest only a small line glyph shows, cased in ink for any scene. */
+/* The glyph is one of forty, picked at random (shared/glyphs.js). */
+.sg-dia { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; translate: -50% -50%; }
+.sg-dia svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sg-dia .case { stroke: var(--ink); stroke-width: 4.5; }
+.sg-word { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.sg-home .mark { position: relative; z-index: 3; display: inline-flex; align-items: baseline; font: 700 21px/1 var(--slab); letter-spacing: -0.02em; visibility: hidden; }
+.sg-home .mark span { display: inline-block; color: var(--fg); font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
+/* The two links sit over the wordmark, in the bar's type, wider than it. */
+/* They take the pointer only once they show. */
+.sg-mm { position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0; display: flex; align-items: stretch; white-space: nowrap; pointer-events: none; }
+.sg-home[data-phase="menu"] .sg-mm { pointer-events: auto; }
+.sg-mm .sg-go { display: inline-flex; align-items: center; padding: 0 12px; color: var(--fg); text-decoration: none; }
+.sg-pipe { display: inline-flex; align-items: center; font-style: normal; font-weight: 500; }
+.sg-mm span { display: inline-block; opacity: 0; }
+.sg-pipe span { --o: 0.6; }
+.sg-home .sg-box { inset: 3px 0; }
+/* Open, each side starts past the edge, so no hairline shows. Closed, the sides meet. */
+.sg-home .sg-box { background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.06), transparent 0 calc(50% + var(--sg-split) * 1.06), #fff 0); }
+/* shared/signal.js plays the box's beats; the phase sets what shows. */
+.sg-home[data-phase="mark"] .sg-dia, .sg-home[data-phase="menu"] .sg-dia { visibility: hidden; }
+.sg-home[data-phase="mark"] .mark { visibility: visible; }
+/* Phase mark: the shell's wave plays out in full, in the open, with a dark edge. */
+.sg-home .mark span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+/* The logo stays above the flash to preserve its colours. */
+.sg-home[data-phase="mark"] .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
+.sg-home .sg-box--mark { inset: 3px -13px; }
+/* The glyph's box: a 32 px square, flashed as the bar arrives and leaves. */
+.sg-home .sg-box--glyph { inset: auto; left: 50%; top: 50%; width: 32px; height: 32px; translate: -50% -50%; }
+.sg-home:is([data-phase="mark"], [data-phase="menu"]) .sg-box--glyph { display: none; }
+/* Phase menu: the links show whole, under the box's landing, as the bar's words do. */
+.sg-home[data-phase="menu"] .sg-mm span { opacity: var(--o, 1); }
+.sg-mm :is(.sg-go, .sg-pipe) span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+/* Once landed, each link takes the bar's hover: the white box closes in from the sides. */
+.sg-go { position: relative; --sg-split: 50%; transition: --sg-split 0.1s steps(3, end); }
+.sg-go::after {
+  content: ""; position: absolute; inset: 3px 2px; pointer-events: none; mix-blend-mode: difference;
+  background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.06), transparent 0 calc(50% + var(--sg-split) * 1.06), #fff 0);
+}
+.sg-home[data-landed] .sg-go:is(:hover, :focus-visible) { --sg-split: 0%; }
+/* The current page is a part with no link: once landed it holds the white box, as a held pick does. */
+.sg-home[data-landed] .sg-go.is-here { --sg-split: 0%; }
+/* Keyboard focus: an ink bar at the foot. Never a ring. */
+.sg-go:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--acc-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-ui *, .sg-ui *::before, .sg-ui *::after { transition: none !important; animation: none !important; }
+}

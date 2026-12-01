@@ -6,10 +6,19 @@
 <style>html { background: oklch(0.12 0.012 60); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lichtenberg burn</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Lichtenberg burn">
+<meta property="og:description" content="Lightning taking the path of least patience">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/lichtenberg/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/lichtenberg.jpg?v=e3bc0b48">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lichtenberg burn: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
@@ -26,13 +35,13 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Lichtenberg burn</span><span class="intro-sub">Stimming Lab</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Lichtenberg burn</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
     <div class="stage stage--lichtenberg" id="stage" tabindex="0" role="application" aria-label="A painted panel. Press and hold to send a high-voltage spark tree across it; release to freeze the burn.">
-      <p class="fail" hidden>Lichtenberg burn needs WebGL 2, which this browser has turned off.</p>
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -56,6 +65,7 @@
 <script type="module">
 import { initPage, whenVisible, fitCanvas, onQuality, oklchLinear, reduced, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 const stage = document.getElementById('stage');
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -86,14 +96,6 @@ const ui = initPage({ id: 'lichtenberg', bar: {
 branching = ui.setting('branching')?.value ?? branching;
 emberLife = ui.setting('embers')?.value ?? emberLife;
 glow = ui.setting('glow')?.value ?? glow;
-// Touch screens have no Space key, so its entry hides.
-const COARSE = matchMedia('(pointer: coarse)');
-function touchKeys() {
-  const row = [...stage.parentElement.querySelectorAll('.s2-keys > div')][3];
-  if (row) row.hidden = COARSE.matches;
-}
-touchKeys();
-COARSE.addEventListener?.('change', touchKeys);
 
 let markReady;
 const glReady = new Promise(r => { markReady = r; });
@@ -519,13 +521,14 @@ void main() {
   o = vec4(mix(c, cold, uAcrylic), 1.0);
 }`;
 // Bloom: a soft threshold, then a 13-tap downsample.
-const DOWN_FS = HEAD + `
+const DOWN_FS = HEAD + FLASHGUARD + `
 in vec2 vUv;
 out vec4 o;
 uniform sampler2D uSrc;
 uniform vec2 uTex;
 uniform float uThr;
-vec3 tap(vec2 d) { return texture(uSrc, vUv + d * uTex).rgb; }
+// The guard keeps broken light out of the bloom.
+vec3 tap(vec2 d) { return fgSafe(texture(uSrc, vUv + d * uTex).rgb); }
 void main() {
   vec3 a = tap(vec2(-2, 2)), b = tap(vec2(0, 2)), c = tap(vec2(2, 2));
   vec3 d = tap(vec2(-2, 0)), e = tap(vec2(0, 0)), f = tap(vec2(2, 0));

@@ -1,0 +1,77 @@
+{
+  "dummy": "Test copy for the annex lab. Tom has not approved one word of it.",
+  "pairing": {
+    "title": "Soda Popinski",
+    "artist": "Javelin",
+    "apple": "https://music.apple.com/us/album/soda-popinski/502056691?i=502057086"
+  },
+  "idea": [
+    "A sheet of bubble wrap that never runs out. You press a bubble, it gives way with a small crack, and the next one waits beside it. Nothing is won and nothing is counted.",
+    "The motto says the rest: one is none. Nobody stops at the first bubble. The toy is for the minute between two meetings, when your hands want a job and your head does not."
+  ],
+  "how": [
+    "The sheet is one grid of soft domes. Each dome is a small piece of geometry with its own state: full, pressed or flat. A press pushes the top in, lets the air out and leaves a crumpled skin behind.",
+    "The light does most of the work. A key lamp sits high and to one side, so each full bubble holds a bright spot and a flat one goes dull. That difference is how you read the sheet at a glance and find the bubbles that are left.",
+    "A drag pops a line, and a long hold bursts a big one with more force. When the last bubble goes, the sheet rolls away and a fresh one comes in. The arrow keys move a mark from bubble to bubble, so the toy works without a pointer.",
+    "Sound is off until you ask for it. With sound on, every pop is made on the spot from a short burst of noise and a low thump, so no two are the same."
+  ],
+  "tech": [
+    "three",
+    "culori"
+  ],
+  "credits": [
+    {
+      "label": "Pop sounds",
+      "text": "Dummy row: made in the toy, no recording",
+      "licence": "None"
+    },
+    {
+      "label": "Bubble shape",
+      "text": "Dummy row: measured from a real sheet on the desk",
+      "licence": "Own work"
+    },
+    {
+      "label": "Test players",
+      "text": "Dummy row: three colleagues and one very patient cat",
+      "licence": ""
+    }
+  ],
+  "notes": [
+    {
+      "date": "2026-11-24",
+      "kind": "change",
+      "title": "Access check",
+      "text": "No flash, a calm motion level, and a colour hint that does not carry the meaning alone."
+    },
+    {
+      "date": "2026-11-17",
+      "kind": "version",
+      "title": "Version 1.5",
+      "text": "The toy moves to the Signal bar. Hold now bursts a big bubble."
+    },
+    {
+      "date": "2026-11-09",
+      "kind": "change",
+      "title": "Keys",
+      "text": "The arrow keys select a bubble; Space and Enter pop it."
+    },
+    {
+      "date": "2026-11-04",
+      "kind": "change",
+      "title": "A softer skin",
+      "text": "A popped bubble keeps a crumpled skin in place of a clean hole."
+    },
+    {
+      "date": "2026-11-03",
+      "kind": "change",
+      "title": "Shared library set",
+      "text": "The toy moves to the pinned three.js build and the shared shell."
+    },
+    {
+      "date": "2026-10-28",
+      "kind": "version",
+      "title": "Version 1.0",
+      "text": "The first sheet: click to pop, drag to pop a line."
+    }
+  ]
+}

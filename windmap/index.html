@@ -6,10 +6,19 @@
 <style>html { background: oklch(0.15 0.012 250); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wind map</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Wind map">
+<meta property="og:description" content="The air is never actually still">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/windmap/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/windmap.jpg?v=61ad1d00">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wind map: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <script type="importmap">
@@ -45,13 +54,13 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/windmap.svg)"></span><span class="intro-name">Wind map</span><span class="intro-sub">Stimming No. 34</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/windmap.svg)"></span><span class="intro-name">Wind map</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--windmap" id="stage" tabindex="0" role="application" aria-label="A wind chart with no land. Silk lines trace the wind. Circle to spin up a storm; tap for a gust.">
-      <p class="fail" hidden>Wind map needs WebGL2, which this browser has turned off.</p>
+    <div class="stage stage--windmap" id="stage" tabindex="0" role="application" aria-label="A wind chart with no land. Silk lines trace the wind. Drag in circles to spin a storm. Click to add a gust. Hold to add a high. Drag a straight line to draw a jet. Drag a storm to move it. Drag off the globe to turn it. Press Space to add a cyclone.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -63,6 +72,7 @@
 <script type="module">
 import { initPage, audioKit, fitCanvas, whenVisible, reduced, onReducedChange, linFit, css, quality, onQuality, stage as mark, pageReady } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 mark('libs');
 // The intro holds until the page, the font and the first frame are ready.
@@ -108,18 +118,22 @@ const ui = initPage({ id: 'windmap', bar: {
   ],
   reset: () => clearAll(),
   settings: [
-    { type: 'choice', id: 'look', label: 'Look', value: opts.look, options: [
+    { type: 'choice', id: 'look', group: 'Lines', label: 'Look', value: opts.look, options: [
       { value: 'silk', label: 'Silk', dot: 'oklch(0.95 0.01 250)' },
       { value: 'heat', label: 'Heat', dot: 'oklch(0.8 0.15 110)' },
       { value: 'dye', label: 'Dye', dot: 'conic-gradient(oklch(0.78 0.13 20), oklch(0.78 0.13 140), oklch(0.78 0.13 260), oklch(0.78 0.13 20))' },
     ], persist: true, onPick: v => setLook(v) },
-    { type: 'choice', id: 'count', label: 'Particles', value: opts.count, options: COUNT_OPTS, persist: true, onPick: v => setCount(v) },
-    { type: 'choice', id: 'trail', label: 'Trails', value: opts.trail, options: [{ value: 'short', label: 'Short' }, { value: 'long', label: 'Long' }], persist: true, onPick: v => { opts.trail = v; wake(); } },
-    { type: 'choice', id: 'hemi', label: 'Hemisphere', value: opts.hemi, options: [{ value: 'north', label: 'North' }, { value: 'south', label: 'South' }], persist: true, onPick: v => { opts.hemi = v; wake(); } },
-    { type: 'toggle', id: 'marks', label: 'H and L marks', value: opts.marks, persist: true, onToggle: on => { opts.marks = on; render(); wake(); } },
+    { type: 'choice', id: 'count', group: 'Lines', label: 'Particles', value: opts.count, options: COUNT_OPTS, persist: true, onPick: v => setCount(v) },
+    { type: 'choice', id: 'trail', group: 'Lines', label: 'Trails', value: opts.trail, options: [{ value: 'short', label: 'Short' }, { value: 'long', label: 'Long' }], persist: true, onPick: v => { opts.trail = v; wake(); } },
+    { type: 'choice', id: 'hemi', group: 'Chart', label: 'Hemisphere', value: opts.hemi, options: [{ value: 'north', label: 'North' }, { value: 'south', label: 'South' }], persist: true, onPick: v => { opts.hemi = v; wake(); } },
+    { type: 'toggle', id: 'marks', group: 'Chart', label: 'H and L marks', value: opts.marks, persist: true, onToggle: on => { opts.marks = on; render(); wake(); } },
   ],
   quality: true,
-  keys: [['drag', 'circle to spin a storm'], ['click', 'gust'], ['hold', 'high'], ['space', 'cyclone']],
+  keys: [['drag', 'spin a storm'], ['click', 'add a gust'], ['hold', 'add a high'], ['space', 'add a cyclone']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['circle', 'Spin a storm'], ['click', 'Add a gust'], ['hold', 'Add a high'], ['drag', 'Draw a jet'],
+    ['drag', 'Move a storm'], ['drag fast', 'Throw a storm'], ['drag', 'Turn the globe'],
+    ['space', 'Add a cyclone'], ['esc', 'Stop adding cyclones']],
 } });
 let reduce = reduced();
 onReducedChange(v => { reduce = v; wake(); });
@@ -229,6 +243,7 @@ void main() {
 const SEG_FS = `#version 300 es
 precision highp float;
 in vec2 vP; flat in vec4 vSeg; flat in vec4 vCol; out vec4 o;
+${FLASHGUARD}
 void main() {
   vec2 a = vSeg.xy, b = vSeg.zw; float w = vCol.a;
   vec2 d = b - a; float L = length(d);
@@ -239,7 +254,7 @@ void main() {
     float h = w * 1.2;
     k = exp(-q * q) * clamp((s + h) / (2.0 * h), 0.0, 1.0) * clamp((L + h - s) / (2.0 * h), 0.0, 1.0);
   }
-  o = vec4(vCol.rgb * k, 1.0);
+  o = vec4(fgSafe(vCol.rgb * k), 1.0);
 }`;
 
 // The status queries wait in programs(), so the driver compiles in parallel.
@@ -626,8 +641,10 @@ void main() {
 const BRIGHT_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uSrc; in vec2 vUv; out vec4 o;
+${FLASHGUARD}
 void main() {
-  vec3 c = texture(uSrc, vUv).rgb;
+  // The guard keeps broken light out of the bloom.
+  vec3 c = fgSafe(texture(uSrc, vUv).rgb);
   o = vec4(c * smoothstep(0.45, 0.9, max(c.r, max(c.g, c.b))), 1.0);
 }`;
 // A nine-tap Gaussian in five reads, along one axis.
@@ -1657,23 +1674,22 @@ function resize(force = false, keep = false) {
 
 /* ---------- bar ---------- */
 function setLook(v) { opts.look = v; save('look', v); bakeRamp(); wake(); }
-// Quick toggles keep their chip pressed while on, and persist.
-const chipFor = re => [...document.querySelectorAll('.stim-ui .s2-chip')].find(b => re.test(b.textContent));
-function setIso(on) { opts.iso = on; save('iso', on ? '1' : '0'); chipFor(/isobars/i)?.setAttribute('aria-pressed', String(on)); render(); wake(); }
-function setFronts(on) { opts.chart = on; save('chart', on ? '1' : '0'); chipFor(/fronts/i)?.setAttribute('aria-pressed', String(on)); render(); wake(); }
-// The chips show their saved state from the first frame.
-chipFor(/isobars/i)?.setAttribute('aria-pressed', String(opts.iso));
-chipFor(/fronts/i)?.setAttribute('aria-pressed', String(opts.chart));
+// Quick toggles keep their action pressed while on, and persist.
+const pressAct = (verb, on) => { const a = ui.action(verb); if (a) a.pressed = on; };
+function setIso(on) { opts.iso = on; save('iso', on ? '1' : '0'); pressAct('isobars', on); render(); wake(); }
+function setFronts(on) { opts.chart = on; save('chart', on ? '1' : '0'); pressAct('fronts', on); render(); wake(); }
+// The actions show their saved state from the first frame.
+pressAct('isobars', opts.iso);
+pressAct('fronts', opts.chart);
 function setWind(v) { opts.wind = v; save('wind', v); wake(); }
 function setCount(v) { opts.count = v; seedState(); clearAcc(); preroll(1); render(); wake(); }
 function clearAll() { vortices.forEach(v => { v.dying = true; v.held = false; }); gusts.length = 0; jets.length = 0; clearAcc(); wake(); }
 // + Cyclone arms placement: each tap on the map drops a storm there.
 // It stays armed until + Cyclone is pressed again or Escape.
 let placing = false, hoverW = null;
-const addChip = () => [...document.querySelectorAll('.stim-ui .s2-chip')].find(b => /cyclone/i.test(b.textContent));
 function setPlacing(on) {
   placing = on;
-  addChip()?.setAttribute('aria-pressed', String(on));
+  pressAct('add', on);
   stage.classList.toggle('placing', on);
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && placing) setPlacing(false); });

@@ -23,6 +23,13 @@ jobs:
         with:
           # The new tags read each toy's commit history.
           fetch-depth: 0
+      # TypeScript toys: each <toy>/src/main.ts becomes <toy>/dist/main.js.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - name: Assemble the site
         run: |
           mkdir -p _site
@@ -32,7 +39,8 @@ jobs:
             case "$d" in _site|node_modules) continue ;; esac
             [ -f "$d/index.html" ] || [ "$d" = shared ] || continue
             mkdir -p "_site/$d"
-            find "$d" -type f ! -name '*.md' -exec cp --parents {} _site/ \;
+            # A TypeScript toy publishes its bundle (dist/), not its source (src/).
+            find "$d" -type f ! -name '*.md' ! -name '*.ts' ! -path '*/src/*' ! -name tsconfig.json -exec cp --parents {} _site/ \;
           done
           cp toys.json series.json .nojekyll _site/
           python3 tools/updates.py > _site/updates.json
@@ -40,6 +48,9 @@ jobs:
           # Its own charset, title and styles stay in the head; the first element opens the body.
           { printf '<!doctype html>\n<html lang="en">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'; cat index.html; } > _site/index.html
           find _site -maxdepth 1 | sort
+      # Minify is off until a full check (Tom, 2026-11-30). Repo variable MINIFY=on turns it on.
+      - if: vars.MINIFY == 'on'
+        run: node tools/minify.mjs _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

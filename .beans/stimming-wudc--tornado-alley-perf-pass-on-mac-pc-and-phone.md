@@ -1,0 +1,94 @@
+---
+# stimming-wudc
+title: 'Tornado alley: perf pass on Mac, PC and phone'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-11-29T05:54:26Z
+updated_at: 2026-11-29T07:39:10Z
+parent: stimming-dwwg
+---
+
+Tom, 2026-11-28: "This and Tornado Alley are in need of major performance improvements". Slow on this Mac in the pane, on the RTX 3070 PC and on a phone or laptop. Follows stimming-2ftc.
+
+Rules: one perf change at a time. Do not change the look unless Tom picks it. Tom judges each change live, in motion.
+
+- [x] Time the frame by pass in the pane (M3 Pro)
+- [ ] One change at a time; ms before and after here
+- [ ] Tom checks each live
+
+## Profile (2026-11-28, Apple M3 Pro, in-app pane)
+
+Three F4.5, `?qa&tor=F4.5,F4.5,F4.5&glass=0&age=50`. Wall clock, each frame waited out with a pixel read, history on. At 1.8 MP: frame 69 to 73 ms, the storm pass 46 to 48 ms (about 65 %). The slow-frame ladder drops the canvas to 1,008 x 752 (0.76 MP): frame 41 ms, the pass 26 ms.
+
+## Change 1: the storm pass at 0.35 of the frame, not 0.5
+
+The history's jitter builds the detail back over a few frames. Changes the look: softer until it settles.
+
+| Storm pass size | Frame 1.8 MP | Pass 1.8 MP |
+|---|---|---|
+| 0.5 | 69 to 73 | 48 |
+| 0.4 | 58.6 | 32.4 |
+| 0.35 | 54.4 to 54.7 | 28.4 |
+
+At 0.76 MP: frame 41 to 30 ms, the pass 26 to 17 ms.
+
+Tom, 2026-11-28: change 1 judged live, "Yes, commit it".
+
+## Scene split (2026-11-28, M3 Pro, 1.8 MP, after change 1)
+
+Each draw's program tagged; one group's draws skipped at a time; wall clock with a pixel read.
+
+| Skipped | Frame ms |
+|---|---|
+| Nothing | 43 to 47 |
+| The 18 object passes (farm, line, plain, cars, infra, debris, trees) | 26.6 |
+| Ground and storm composite passes too | 26.6 |
+| Vehicle meshes | about 2 less |
+
+- The 18 object passes cost about 17 ms, about 38 % of the frame. No single one leads: each is about 1 ms, inside the noise alone.
+- Why: each object pass is a full-screen draw, run once per layer it fills (two for each object pass, 36 draws). Each run computes all four layer outputs and keeps one (`passFS` in `shared/environment.js`). On Apple's tiled GPU each blended full-screen draw also loads and stores its target.
+- Lever: one draw per pass that writes every layer it fills at once (multiple render targets). It halves the object draws and their shader work. Expected: about 8 ms. Look-neutral. Tornado alley is the only toy with layer passes. The change is in `shared/environment.js`: its own bean and Tom's yes first.
+
+## Fault and fix (2026-11-29)
+
+The farm and plain boxes (stimming-3p2g) stalled the live loop: the probe's read-back blocked 20 to 470 ms a time. Boxes are off again. Lesson: time the free loop, not only frames forced one by one.
+
+Tom's real setup differs from the QA runs: quality High, wet glass on, tube funnels, lens 50. There the toy runs at about 68 ms a frame (15 fps) at 1.8 MP on the M3 Pro. Tom, 2026-11-29: "Can we get a better deep assesment on how the performance, rendering and quality can be improved here".
+
+A far-bake slice every second frame was timed (mean of 16 frames, three rounds): every frame 55.2 / 58.1 / 56.0 ms, every second 47.9 / 61.5 / 50.5 ms, every fourth 52.0 / 49.7 / 49.8 ms. About 5 ms, noisy. Not kept; not judged.
+
+## Cheap faults (Tom, 2026-11-29: "fix the cheap Tornado faults now")
+
+The list is F1 to F8 in docs/plans/render-assessment.md. One commit a fault.
+
+- F2: the Shells funnel compiles again. `uGod` sat under `#ifdef TUBE`; the post step of both programs reads it. Seen live with `?funnel=shells`: two funnels draw.
+
+- F1: the storm's sub-pixel jitter uses the R2 sequence. The old pair (0.618, 0.382) sums to 1, so every offset had y = -x. Checked by number: old max |x + y| is 0.000 over 16 frames, new 0.805. The picture draws as before; Tom judges the edges live.
+- Correction: the free-loop frame times of this night (68 to 82 ms) were read while the in-app pane was hidden. A hidden pane throttles the frame clock (bursts, gaps of about 1 s). Those readings are void. The box probe's stall stands: it was timed inside the call (20 to 470 ms per `getBufferSubData`).
+
+- F5: the vehicle renderer makes, clears and reads no target without a live vehicle (144 MB at 1.8 MP, 4 clears a frame). A group with no vehicle reads as the blank. Checked with the pickup run under a held clock: far at 247 m and 90 m, near at 36 m, past the eye, chasers out to 1.8 km; each draws, no picture stays behind, no GL error.
+
+- F8: the near ears' loop. An ear lies at most 1.283 x aspect metres to the side (1.056 from its spread, 0.227 from the yaw); the road's gap reaches 2.8 m. Under aspect 2.18 none can draw, so the loop returns at once (test at 2.15). Over it, the tip's screen test runs before the gust's noise; the tip's height takes no lean, so the picture is the same. At aspect 2.54 the scene compiles and draws. The ears show for almost no viewer; Tom decides if they come back.
+- F7 (wires) is not cheap: the height test needs the sway's result. F6 (pane copy) is left: shared runner, glass is on in Tom's setup. F3 and F4 wait for Tom's yes on shared/environment.js.
+
+- F3, F4: fixed through `on` rules (stimming-oasg). Idle, 10 of the 37 layer draws skip.
+
+## The bench (Tom, 2026-11-29: "Yes, build it")
+
+`tornado/?bench` (bench.js, benchmode.js). Default settings: stored ones are neither read nor written. 1.5 MP, three F4.5 at 50 s, clock held, 30 forced frames a part with a one-pixel read. Parts switch through `benchOff` and `benchRes` in main.js. First run, M3 Pro, ms median:
+
+| Part | ms | vs base |
+|---|---|---|
+| All | 42.6 | |
+| No storm draw | 21.1 | -21.5 |
+| No far-bake slice | 32.0 | -10.6 |
+| No object passes | 28.1 | -14.5 |
+| No ground pass | 38.9 | -3.7 |
+| Storm at 0.25 / 0.50 | 26.8 / 56.5 | -15.8 / +13.9 |
+| Shells funnel | 39.8 | -2.8 |
+| Lens 50 mm | 52.4 | +9.8 |
+| Glass on | 42.5 | -0.1 |
+| All again | 50.6 | +8.0: the machine was busy |
+
+Still to do: run it on the PC and a phone.

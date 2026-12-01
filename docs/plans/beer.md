@@ -1,5 +1,7 @@
 # Beer pour (`beer`) implementation plan
 
+Status: active · Bean: `stimming-fvs3`
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. One session builds this toy, task by task. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** A high-fidelity pour of real Belgian beers. Each beer has its own bottle and its own glass. Bubbles stream up, the head climbs, swells and settles, and every sip leaves a lacing ring.
@@ -150,3 +152,74 @@ On a slate table stand the beer's own glass, full and backlit, and its bottle. T
 
 - [ ] Real label art from Tom; glass prints (wordmarks, gold rims).
 - [ ] Performance ladder; Q1 to Q10 in the pane; record the cost.
+
+## Refinement pass (2026-11-23)
+
+Status: done · Bean: `stimming-tptn` (task, under `stimming-fvs3`)
+
+Tom, 2026-11-23: "we'd like to spin up the beer pour toy and really refine and bring about all new shader improvements there".
+The effect families and their best toys come from [shared-kit.md](shared-kit.md).
+
+| # | Lift | From | Status |
+|---|---|---|---|
+| 1 | Condensation: fog, beads, stick-slip runs on the glass below the cold beer | `shared/glassrain.js`, `shared/wetglass.js` (imported) | Done |
+| 2 | Light through the head with Fire's smoke shading; round bubbles pressed on the glass; lacing rings after each sip | `cloudbottle/scene.js` `K3 lighting` (marked copy) | Done |
+| 3 | Bubbles as gas lenses: dark rim, bright core, key glint | The drop lens in `shared/glassrain.js` (`grLens`) | Done |
+| 4 | Finish: `ouAces`, grain from `gdHash`, a lens flare from the lamp | `shared/output.js`, `shared/grade.js`, `shared/flare.js` (`flBuoy`) | Done |
+| 5 | Sound, muted by default | `beer/sound.js`, after `milkcrown/sound.js` | Done |
+
+Also: the jet carries capillary ripples that grow into beads as it falls. Cold glass is on by default.
+
+- [x] Lifts 1 to 5, checked at 1280 x 800, 375 x 812, 812 x 375 and in reduced motion; idle sleep holds.
+- [x] Tom's look at the captures (`docs/qa/beer/r00` to `r07`): "Yes, push it".
+- [x] Tom's answer on the brand names below: "Keep the names" (2026-11-23). Names, prints, labels and shapes stay.
+
+### Brand names and trade dress (hard rule 11)
+
+Tom's 2026-11-09 exception allows real beer names in this toy; the toy's own name stays generic. AGENTS.md does not list that exception. What shows today:
+
+| # | What shows | Where | Generic replacement, if Tom wants one |
+|---|---|---|---|
+| 1 | 25 real beer names in the stepper | `catalogue.js`, the Beer choice | A style name per beer: Strong golden, Coachman amber, Abbey blond, Trappist tripel, Old kriek |
+| 2 | Wordmarks printed on the glass: "Duvel" in red italic serif, "Pauwel Kwak" in white script, "AVERBODE" with a compass star | `LOGOS` in `index.html` | No print, or a plain etched mark (a ring or a star) |
+| 3 | Bottle labels with the beer's name in capitals | `drawLabel()` | The style name on a plain label in the beer's colours |
+| 4 | Glass and bottle outlines measured from product photos; Kwak's coachman glass in its wooden stand | `data/silhouettes.json`, `data/bottles.json`, `buildStand()` | Keep the shapes (glass types are generic) and drop only the names, or soften the most recognisable ones |
+
+Tom, 2026-11-23: "Keep the names". All four rows stay as they are.
+
+### Shared modules (no edit here; hard rule 3)
+
+- `shared/wetglass.js`: `wgPane` takes a fixed light direction for the bead glint. A curved glass would want the light per pixel; a `L` argument would help.
+- The `K3 lighting` copy is the tenth; `shared/volume.js` (shared-kit.md, item 1) would end it.
+
+## Depth and table pass (2026-11-23)
+
+Status: done · Bean: `stimming-kq75` (task, under `stimming-fvs3`)
+
+Tom, 2026-11-23: "Table and beer depth".
+
+| Part | Change |
+|---|---|
+| Beer depth | A depth gain on the view path for pale beers (1.15 at EBC 8, 1 from EBC 30). Sharper caustic streaks in the body. The sides darken toward amber where the bowl bends the view off the backlight. |
+| Surge | The fine-bubble haze after a pour clears with a 4.5 s time constant (was 9 s), so the depth shows sooner. |
+| Wet glass | The first fog is thinner (0.2, was 0.42), so the beer reads through it. |
+| Table | The key softbox lights a soft warm pool. Its shadow of the glass falls back and right, in frame, with a bright amber caustic line from the beer and a dim shadow from the head. |
+
+- [x] Checked at 1280 x 800, 375 x 812, 812 x 375, reduced motion and Kwak; console clean; pour median 7.8 ms.
+- [x] Tom's look at r08 to r14: "Yes, push it".
+
+
+## Refactor pass (2026-11-28)
+
+Status: done, open points in the toy doc · Bean: `stimming-d4j8` (task)
+
+Tom: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader".
+
+| Stage | Result |
+|---|---|
+| 0 | Shader strings, vessel maths and helpers are modules. |
+| 1 to 4 | The glass is three's physical transmission, after Snow globe: a thin bowl shell, a solid foot, a rim shell. Print, lacing and the wet wall sit on it. |
+| 5 | `model.js`: the pour as formulas that conserve liquid. Test: `node beer/model.test.mjs`. |
+| 6 | The live solver. Tom found the first build viscous and asked for an underwater pour after Ink Water. `plume.js` is that: a grid fluid on the GPU. Tom: "Yes, make it default". `fluid.js` stays for the surface line. |
+
+Physics notes and sources: the toy doc's table, and the comments in `model.js`.

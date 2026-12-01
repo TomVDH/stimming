@@ -6,10 +6,19 @@
 <style>html { background: oklch(0.16 0.012 275); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pendulum wave</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Pendulum wave">
+<meta property="og:description" content="Mathematical harmony doesn't have to be ugly.">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/pendulum/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/pendulum.jpg?v=e88a095e">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pendulum wave: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <!-- Staged loading: the importmap comes first, then every module downloads in parallel. -->
@@ -24,7 +33,7 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
 <style>
-/* Pendulum wave: a row of strings under the corner controls. */
+/* Pendulum wave: a row of strings that keeps clear of the bar. */
 :root { --stage: oklch(0.205 0.012 272); }
 .stage canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
@@ -33,14 +42,15 @@
 .stage canvas.on { opacity: 1; }
 .stage.grab canvas { cursor: grab; }
 .stage.held canvas { cursor: grabbing; }
-/* The Release chip shows the pattern it lifts next. */
-.s2-chip .pat { width: 20px; height: 12px; margin-right: 6px; vertical-align: -2px; fill: currentColor; flex: none; }
-/* The Iso chip carries a cube; its cuts take the chip's own backing. */
-.s2-chip .cube { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; fill: currentColor; stroke: none; flex: none; }
-.s2-chip .cube .cut { fill: none; stroke: var(--glass); stroke-width: 1.4; }
-.s2-chip[aria-pressed="true"] .cube .cut { stroke: var(--fg); }
+/* Bar v3's button draws both glyphs solid; its own gap spaces them. */
+.sg-ui .sg-btn .pat { width: 20px; height: 12px; fill: currentColor; stroke: none; }
+.sg-ui .sg-btn .cube { fill: currentColor; stroke: none; }
+/* Bar v3's button has no backing: the cuts take its dark edge. */
+.sg-ui .sg-btn .cube .cut { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+/* A held button wears the toy's ink, and so do its cuts. */
+.sg-ui .sg-btn[aria-pressed="true"] .cube .cut { stroke: var(--acc-ink); }
 /* The warp readout: a solid tag, top centre, while time runs fast. */
-/* The script sets its top, so it never sits under a corner. */
+/* The script sets its top, so it never sits under a bar part. */
 .warp {
   position: absolute; top: 14px; left: 50%; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 9px 5px 8px; border-radius: 2px; background: var(--fg); color: var(--stage);
@@ -60,9 +70,9 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--pendulum" id="stage" tabindex="0" role="application" aria-label="Pendulum wave. Drag a ball to swing it, or drag across the strings to lift a row. Hold the stage or Shift to rush time. Space releases the row, Escape stops it, V swaps the view.">
+    <div class="stage stage--pendulum" id="stage" tabindex="0" role="application" aria-label="A row of pendulums on a beam. Each ball swings at its own pace. Drag a ball to swing it. Drag across the strings to lift the balls. Hold the stage to rush time. Hold Shift to rush time. Press Space to release the row. Press Escape to stop the row. Press V to switch the isometric view on and off.">
       <span class="warp" id="warp" aria-hidden="true"><svg viewBox="0 0 14 10"><path d="M0 0l7 5-7 5zM7 0l7 5-7 5z"/></svg>1×</span>
-      <p class="fail" hidden>Pendulum wave needs WebGL, which this browser has turned off.</p>
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Pendulum wave</h1><div class="vignette" hidden></div></section>
@@ -86,16 +96,15 @@ const ui = initPage({ id: 'pendulum', bar: {
   actions: [
     { verb: 'release', label: '<svg class="pat" viewBox="0 0 20 12" aria-hidden="true"></svg>Release', key: 'Space', onPress: () => release() },
     { verb: 'stop', key: 'Escape', onPress: () => stop() },
-    { verb: 'iso', label: `${CUBE}Iso`, key: 'V', onPress: () => setView(!isoOn) },
+    { verb: 'iso', label: `${CUBE}Isometric`, key: 'V', onPress: () => setView(!isoOn) },
   ],
   quality: true,
-  keys: [['drag a ball', 'swing it'], ['drag across', 'lift a row'], [coarse ? 'hold' : 'hold / shift', 'rush time']],
+  keys: [['drag', 'swing a ball'], ['drag', 'lift balls by their strings'], ['hold', 'rush time'], ...(coarse ? [] : [['shift', 'hold to rush time']])],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['drag', 'Swing a ball'], ['drag', 'Lift balls by their strings'], ['hold', 'Rush time'], ['shift', 'Hold to rush time'],
+    ['space', 'Release the row'], ['esc', 'Stop the row'], ['V', 'Switch the isometric view on and off']],
 } });
-const chipFor = key => document.querySelector(`.stim-ui .s2-chip[aria-keyshortcuts="${key}"]`);
-const relBtn = chipFor('Space'), stopBtn = chipFor('Escape'), viewBtn = chipFor('V');
-// The Stop chip prints the short key name.
-stopBtn.querySelector('.s2-kbd').textContent = 'Esc';
-viewBtn.setAttribute('aria-label', 'Isometric view');
+const relBtn = ui.action('release'), viewBtn = ui.action('iso');
 ui.action('stop').disabled = true;
 const panel = document.getElementById('stage');
 let reduce = reduced();
@@ -205,8 +214,7 @@ function showPattern() {
     const v = f(i, 7), h = Math.max(1, Math.abs(v) * 5);
     bars += `<rect x="${i * 3}" y="${(v >= 0 ? 6 - h : 6).toFixed(2)}" width="2" height="${h.toFixed(2)}"/>`;
   }
-  relBtn.querySelector('.pat').innerHTML = bars;
-  relBtn.setAttribute('aria-label', `Release, ${name} pattern`);
+  relBtn.label = `<svg class="pat" viewBox="0 0 20 12" aria-hidden="true">${bars}</svg>Release`;
 }
 showPattern();
 
@@ -518,9 +526,9 @@ let ray = null, ndc = null, tmp = null, look = null, ready = false, lowDpr = fal
 // The camera sits past the long end, off-axis, above the bar.
 // Wide and tall panels each get their own yaw and lens.
 const YAW = [0.4, 0.14], FOV = [28, 40], EYE = -0.06, AIM0 = [0, -0.76, 0];
-const layer = panel.parentElement?.querySelector(':scope > .stim-ui');
-const corners = () => (layer ? [...layer.querySelectorAll(':scope > :is(.s2-tl, .s2-tr, .s2-bl, .s2-br)')] : []);
 let yaw = YAW[0], yLo = -0.8, yHi = 0.8;
+// The bar's strips at the last fit; -1 means no fit yet.
+let barTop = -1, barFoot = -1;
 let frame0 = [];
 
 // A lacquered bead: a sphere with a cut groove, a flat top and a neck.
@@ -771,38 +779,34 @@ function place(d, box) {
   }
   return (box[2] - box[0]) / 2 <= 0.88 && box[3] - box[1] <= yHi - yLo;
 }
-// Corner rows reserve a band at the stage top and one at its foot.
-// Offsets ignore the corners' slide-in transform.
-function bands(h) {
-  let top = 0, foot = 0;
-  for (const el of corners()) {
-    if (!el.offsetHeight || !el.childElementCount) continue;
-    const y0 = el.offsetTop, y1 = y0 + el.offsetHeight;
-    if (y1 < h / 2) top = Math.max(top, y1);
-    else foot = Math.max(foot, h - y0);
+// The warp tag sits beside the top bar parts, or under them.
+function placeWarp(w, c) {
+  const tops = c.rects.filter(r => r.y1 <= c.top);
+  let room = Infinity, y0 = c.top;
+  for (const r of tops) {
+    room = Math.min(room, Math.max(r.x0 - w / 2, w / 2 - r.x1));
+    y0 = Math.min(y0, r.y0);
   }
-  // The key strip reserves its band too, so it never covers the lowest bead.
-  // Its keycaps reach about 6 px above the strip's own box.
-  const keys = layer?.querySelector(':scope > .s2-keys');
-  if (keys?.offsetHeight) foot = Math.max(foot, h - keys.offsetTop + 6);
-  return [top, foot];
-}
-// The warp tag sits between the top corners, or under them when the gap is tight.
-function placeWarp(w, top) {
-  const [tl, tr] = corners();
-  const left = tl ? tl.offsetLeft + tl.offsetWidth : 0, right = tr ? tr.offsetLeft : w;
-  const room = Math.min(w / 2 - left, right - w / 2);
-  const y = room > 48 && tl ? tl.offsetTop + (tl.offsetHeight - 22) / 2 : top + 8;
+  const y = tops.length && room > 48 ? y0 + (c.top - y0 - 22) / 2 : c.top + 8;
   warpEl.style.top = `${Math.round(y)}px`;
 }
 // Both views fit the row into the same screen box.
+// The bar's top and foot strips bound that box.
 function fit(w, h) {
   pw = w;
   ph = h;
-  const [top, foot] = bands(h);
-  placeWarp(w, top);
-  yHi = Math.min(0.88, 1 - (2 * (top + 8)) / h);
-  yLo = Math.max(-0.9, -1 + (2 * (foot + 8)) / h);
+  const c = ui.cover();
+  barTop = c.top;
+  barFoot = c.bottom;
+  placeWarp(w, c);
+  yHi = Math.min(0.88, 1 - (2 * (barTop + 8)) / h);
+  yLo = Math.max(-0.9, -1 + (2 * (barFoot + 8)) / h);
+  // A stage lower than the two strips keeps a least box.
+  if (yHi - yLo < 0.5) {
+    const mid = clamp((yHi + yLo) / 2, -0.65, 0.63);
+    yHi = mid + 0.25;
+    yLo = mid - 0.25;
+  }
   look.set(...AIM0);
   fitPersp(w, h);
   fitIso(w / h);
@@ -1127,23 +1131,24 @@ function showStop(on) {
   stopLive = on;
   ui.action('stop').disabled = !on;
 }
-// The Iso chip swaps the swinging camera for a fixed iso view.
+// The Isometric chip swaps the swinging camera for a fixed isometric view.
 let isoOn = store.get(VIEW_KEY) === 'iso';
 function setView(on) {
   isoOn = on;
   store.set(VIEW_KEY, on ? 'iso' : 'persp');
-  viewBtn.setAttribute('aria-pressed', String(on));
+  viewBtn.pressed = on;
   if (!persp) return;
   camera = on ? iso : persp;
   if (ready) draw(false);
 }
-viewBtn.setAttribute('aria-pressed', String(isoOn));
+viewBtn.pressed = isoOn;
 nextN = savedN;
 whenVisible(panel, on => { onScreen = on; if (on) wake(); });
 
 /* ---------- start: WebGL setup in idle slices ---------- */
 function failed() {
   panel.querySelector('.fail').hidden = false;
+  ui.hideControls();
 }
 // The row drops in once the intro card has gone.
 function introGone() {
@@ -1252,15 +1257,13 @@ async function start() {
     if (ready) draw(false);
   }, 2.2e6);
   if (pw === 1) fit(16, 9);
-  // Corner rows that move or resize refit the row.
-  if (layer) {
-    const refit = () => { if (pw > 1) { fit(pw, ph); if (ready) draw(false); } };
-    const ro = new ResizeObserver(refit);
-    corners().forEach(el => ro.observe(el));
-    const keys = layer.querySelector(':scope > .s2-keys');
-    if (keys) ro.observe(keys);
-    new MutationObserver(refit).observe(layer.parentElement, { attributes: true, attributeFilter: ['data-narrow', 'data-stack', 'data-tight'] });
-  }
+  // Bar v3 mounts late and can wrap; new strips refit the row.
+  ui.onCover(() => {
+    const c = ui.cover();
+    if (pw <= 1 || (c.top === barTop && c.bottom === barFoot)) return;
+    fit(pw, ph);
+    if (ready) draw(false);
+  });
   await idle();
   // Async compile keeps the physical-material build off the main thread.
   await renderer.compileAsync(scene, camera);

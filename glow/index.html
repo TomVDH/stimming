@@ -7,9 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Glow paper</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
@@ -22,67 +19,17 @@
 }
 .stage--glow canvas.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .stage--glow canvas { transition: none; } }
-/* Settings opens a column of tweaks at the right edge. */
-.adder { position: relative; }
-.add {
-  position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 20;
-  display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px;
-  background: oklch(0.19 0.012 160 / 0.94); border: 1px solid var(--line); border-radius: 14px;
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  opacity: 0; visibility: hidden; transform: translateY(4px);
-  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s linear 0.14s;
-}
-.adder.is-open .add { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-@media (hover: hover) { .adder:hover .add { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; } }
-.sets .group { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 13px; color: var(--muted); }
-.sets .group .choices { gap: 4px; flex-wrap: nowrap; }
-.sets .group .chip { padding: 4px 9px; }
-#setBtn svg { stroke-linecap: round; }
-/* Settings and the (i) sit together at the right edge. */
-.edge { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 </style>
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Glow paper</span><span class="intro-sub">Stimming Lab</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Glow paper</span></div></div>
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--glow" id="stage" tabindex="0" role="application" aria-label="A dark sheet of glow paper. Hold and drag the UV torch to write; the trace glows and fades.">
-      <p class="fail" hidden>Glow paper needs WebGL2, which this browser has turned off.</p>
-    </div>
-    <div class="bar">
-      <div class="choices" id="tint" role="group" aria-label="Glow">
-        <button class="chip" type="button" data-value="green" aria-pressed="true"><span class="dot" style="background:oklch(0.86 0.2 150)"></span>Green</button>
-        <button class="chip" type="button" data-value="aqua" aria-pressed="false"><span class="dot" style="background:oklch(0.85 0.13 188)"></span>Aqua</button>
-        <button class="chip" type="button" data-value="blue" aria-pressed="false"><span class="dot" style="background:oklch(0.76 0.13 238)"></span>Blue</button>
-      </div>
-      <label class="slider"><span>Fade</span><input type="range" id="fade" min="0" max="1" step="0.01" value="0.5" aria-label="Fade: how long the glow lasts"></label>
-      <div class="actions">
-        <button class="chip" id="flash" type="button">Flash</button>
-        <button class="chip" id="clear" type="button">Clear</button>
-      </div>
-      <div class="edge">
-        <div class="adder" id="setter">
-          <button class="chip icon" id="setBtn" type="button" aria-expanded="false" aria-controls="sets" aria-label="Settings" title="Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.5" cy="11.5" r="1.5"/></svg></button>
-          <div class="add sets" id="sets" role="group" aria-label="Settings">
-            <div class="group"><span>Torch</span><div class="choices" id="size" role="group" aria-label="Torch size">
-              <button class="chip" type="button" data-value="pen" aria-pressed="false">Pen</button>
-              <button class="chip" type="button" data-value="torch" aria-pressed="true">Torch</button>
-              <button class="chip" type="button" data-value="lamp" aria-pressed="false">Lamp</button>
-            </div></div>
-          </div>
-        </div>
-        <dl class="how" aria-label="How to play">
-          <div><dt>Drag</dt><dd>write with the torch</dd></div>
-          <div><dt>Hold</dt><dd>soak one spot</dd></div>
-          <div><dt><span class="fine">Click</span><span class="touch">Tap</span></dt><dd>a dot</dd></div>
-          <div class="fine"><dt><kbd>Space</kbd> + arrows</dt><dd>write</dd></div>
-        </dl>
-      </div>
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -104,8 +51,9 @@
 }
 </script>
 <script type="module">
-import { initPage, choices, fitCanvas, whenVisible, reduced, onReducedChange, linFit, quality, qualitySetting, onQuality, audioKit } from '../shared/stim.js';
+import { initPage, fitCanvas, whenVisible, reduced, onReducedChange, linFit, quality, onQuality, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let markReady;
@@ -113,9 +61,6 @@ const firstFrame = new Promise(r => (markReady = r));
 // The intro holds until the page, the font and the first frame are ready.
 const loaded = new Promise(r => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
 const introDone = playIntro({ ready: Promise.all([loaded, document.fonts.ready, Promise.race([firstFrame, wait(6000)])]) });
-initPage({ id: 'glow' });
-// Settings holds the site-wide Quality choice.
-qualitySetting(document.getElementById('sets'));
 
 const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -132,6 +77,27 @@ const opts = {
 };
 let reduce = reduced();
 onReducedChange(v => { reduce = v; });
+// The shell builds the bar from this spec; Settings holds Torch and Quality.
+initPage({ id: 'glow', bar: {
+  choice: {
+    label: 'Glow', value: opts.tint,
+    options: [
+      { value: 'green', label: 'Green', dot: 'oklch(0.86 0.2 150)' },
+      { value: 'aqua', label: 'Aqua', dot: 'oklch(0.85 0.13 188)' },
+      { value: 'blue', label: 'Blue', dot: 'oklch(0.76 0.13 238)' },
+    ],
+    onPick: v => { opts.tint = v; save('tint', v); render(); poke(); },
+  },
+  slider: { label: 'Fade', min: 0, max: 1, step: 0.01, value: opts.fade, onInput: v => { opts.fade = v; save('fade', v); poke(); } },
+  actions: [{ verb: 'flash', label: 'Flash', onPress: () => flashSheet() }, { verb: 'clear', onPress: () => clearSheet() }],
+  settings: [{
+    type: 'choice', id: 'size', label: 'Torch', value: opts.size,
+    options: [{ value: 'pen', label: 'Pen' }, { value: 'torch', label: 'Torch' }, { value: 'lamp', label: 'Lamp' }],
+    onPick: v => { opts.size = v; save('size', v); torch.r = SIZES[v] * Math.min(W, H); render(); poke(); },
+  }],
+  quality: true,
+  help: [['drag', 'Write with the torch'], ['hold', 'Soak one spot'], ['click', 'Make a dot'], ['space + ← → ↑ ↓', 'Write']],
+} });
 // Each phosphor glows in one hue; the torch makes it fluoresce paler.
 const TINTS = {
   green: { glow: [0.86, 0.2, 150], fluo: [0.96, 0.11, 140] },
@@ -335,7 +301,9 @@ void main() {
 const BRIGHT_FS = `#version 300 es
 precision highp float;
 uniform sampler2D uSrc; in vec2 vUv; out vec4 o;
-void main() { vec3 c = texture(uSrc, vUv).rgb; float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(0.12, 0.7, l), 1.0); }`;
+${FLASHGUARD}
+// The guard keeps broken light out of the bloom.
+void main() { vec3 c = fgSafe(texture(uSrc, vUv).rgb); float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(0.12, 0.7, l), 1.0); }`;
 // A nine-tap blur runs once per axis.
 const BLUR_FS = `#version 300 es
 precision highp float;
@@ -712,21 +680,9 @@ stage.addEventListener('keydown', e => {
 stage.addEventListener('keyup', e => { if ((e.key === ' ' || e.key === 'Enter') && keyOn) { keyOn = false; click(false); poke(); } });
 stage.addEventListener('blur', () => { if (keyOn) click(false); keyOn = false; poke(); });
 
-/* ---------- bar ---------- */
-function popover(box, btn) {
-  const set = on => { box.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', String(on)); };
-  btn.addEventListener('click', () => set(!box.classList.contains('is-open')));
-  document.addEventListener('pointerdown', e => { if (!box.contains(e.target)) set(false); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
-}
-popover(document.getElementById('setter'), document.getElementById('setBtn'));
-const fadeEl = document.getElementById('fade');
-fadeEl.value = String(opts.fade);
-fadeEl.addEventListener('input', () => { opts.fade = +fadeEl.value; save('fade', opts.fade); poke(); });
-choices(document.getElementById('tint'), v => { opts.tint = v; save('tint', v); render(); poke(); }).set(opts.tint);
-choices(document.getElementById('size'), v => { opts.size = v; save('size', v); torch.r = SIZES[v] * Math.min(W, H); render(); poke(); }).set(opts.size);
+/* ---------- bar actions ---------- */
 // Flash charges the whole sheet; the light itself lasts an instant.
-document.getElementById('flash').addEventListener('click', () => {
+function flashSheet() {
   if (!acc.length) return;
   lift(); clearUntil = -1;
   fillPass(0.32);
@@ -734,9 +690,9 @@ document.getElementById('flash').addEventListener('click', () => {
   flashSound();
   lastCharge = t;
   poke();
-});
+}
 // Clear fades the plate out fast, then empties it.
-document.getElementById('clear').addEventListener('click', () => { lift(); clearUntil = t + 0.6; poke(); });
+function clearSheet() { lift(); clearUntil = t + 0.6; poke(); }
 
 /* ---------- start ---------- */
 new ResizeObserver(() => resize()).observe(stage);

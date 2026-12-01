@@ -6,9 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frietkot voices</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
 <script type="importmap">
 {
   "imports": {
@@ -33,7 +31,7 @@
   --dim: oklch(0.62 0.012 90);
   --fry: oklch(0.88 0.17 95);
   --rec: oklch(0.64 0.22 25);
-  --sans: "Gabarito", system-ui, sans-serif;
+  --sans: "B612", system-ui, sans-serif;
   --slab: "Iosevka Term Slab", ui-monospace, monospace;
 }
 * { box-sizing: border-box; }
@@ -1212,7 +1210,7 @@ function draw(now) {
     const line = $('#name').value.trim();
     if (line) {
       g.textAlign = 'center';
-      g.font = `700 ${Math.round(H * 0.05)}px "Gabarito", sans-serif`;
+      g.font = `700 ${Math.round(H * 0.05)}px "B612", sans-serif`;
       const tw = g.measureText(line).width;
       g.fillStyle = 'rgba(0,0,0,0.6)';
       g.fillRect(W / 2 - tw / 2 - fs * 0.5, H * 0.16, tw + fs, H * 0.075);

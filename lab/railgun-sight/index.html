@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
 <title>Railgun sight mockups</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
 <script type="importmap">
 {
   "imports": {
@@ -30,7 +30,7 @@
     --fg: oklch(0.94 0.008 275);
     --muted: oklch(0.64 0.02 275);
     --focus: oklch(0.84 0.13 205);
-    --sans: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
     --slab: "Iosevka Term Slab", ui-monospace, monospace;
     color-scheme: dark;
   }
@@ -776,7 +776,7 @@ function nvKey(inner, W, H, words = []) {
       x.globalCompositeOperation = blur ? 'source-over' : 'lighter';
       x.fillStyle = col; x.strokeStyle = col; x.lineWidth = grow * 2; x.lineJoin = 'round';
       for (const w of words) {
-        x.font = `${w.w} ${w.size}px Gabarito, sans-serif`;
+        x.font = `${w.w} ${w.size}px B612, sans-serif`;
         x.letterSpacing = `${w.ls * w.size}px`;
         x.textAlign = w.anchor === 'middle' ? 'center' : w.anchor === 'end' ? 'right' : 'left';
         // Letter spacing trails the last glyph; centred and right text shift back by half or all of it.

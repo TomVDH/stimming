@@ -1,5 +1,7 @@
 # Bench (`bench`) implementation plan
 
+Status: cut (Tom, 2026-11-29); the toy is removed · Bean: `stimming-yaug`
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. One fresh session builds this toy, task by task. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** One backlit beaker, two experiments. Electrolysis: switch on the current, and bubbles stream from two electrodes while the indicator blooms into a rainbow from acid to base. Clock: pour one clear liquid into another, wait, and the beaker snaps to ink black.
@@ -170,4 +172,4 @@ Scalars travel through a second advection program on the same velocity. Add ligh
 
 ## Kit handoff
 
-K5, marked, with scalar advection and bubble splats. Kelvin dropper does not need it. Chromatography (38) or Marbling's own rework could copy it.
+K5, marked, with scalar advection and bubble splats. Chromatography (38) or Marbling's own rework could copy it.

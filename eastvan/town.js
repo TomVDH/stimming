@@ -9,7 +9,97 @@ import { COL } from './lot.js';
 import { lin, lift, lerp, paint, PAINT, glowMat, beamGeo } from './kit.js';
 
 
+/* ---------- signs: real names, painted into one texture ---------- */
+// Ink and board colours for each kind of trade.
+const SIGN = {
+  'Food & Beverage': ['#ffd27a', '#3a1f1a'], 'Convenience Goods': ['#c9f2a8', '#16301f'],
+  'Comparison Goods': ['#ffb3d6', '#2c1830'], 'Service Commercial': ['#a8ecf0', '#122a33'],
+  'Automotive Goods & Services': ['#ffe9a8', '#2b2b2b'], Vacant: ['#e8e2d6', '#3a3a3a'], plate: ['#efe3c4', '#1d3a2c'],
+};
+const FONT = '"B612", system-ui, sans-serif';
+// All signs of a module as one mesh: one canvas, one draw call.
+function signMesh(signs) {
+  const ROW = 96, W = 2048, cells = [];
+  let x = 0, y = 0;
+  for (const q of signs) {
+    const w = Math.min(W, Math.max(ROW * 2, Math.round(ROW * q.s[0] / q.s[1])));
+    if (x + w > W) { x = 0; y += ROW; }
+    cells.push({ q, x, y, w }); x += w;
+  }
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = Math.max(ROW, 2 ** Math.ceil(Math.log2(y + ROW)));
+  const g = cv.getContext('2d');
+  for (const { q, x: cx, y: cy, w } of cells) {
+    const [ink, board] = SIGN[q.text === 'FOR LEASE' ? 'Vacant' : q.style] || SIGN['Service Commercial'];
+    g.fillStyle = board; g.fillRect(cx, cy, w, ROW);
+    g.strokeStyle = ink; g.globalAlpha = 0.5; g.lineWidth = 3; g.strokeRect(cx + 5, cy + 5, w - 10, ROW - 10); g.globalAlpha = 1;
+    // The name shrinks until it fits the board.
+    let size = ROW * 0.56;
+    g.font = `700 ${size}px ${FONT}`;
+    while (g.measureText(q.text).width > w - 28 && size > 14) { size -= 2; g.font = `700 ${size}px ${FONT}`; }
+    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = ink; g.shadowBlur = q.kind === 'plate' ? 0 : 10;
+    g.fillText(q.text, cx + w / 2, cy + ROW / 2 + 2);
+    g.shadowBlur = 0;
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const geos = cells.map(({ q, x: cx, y: cy, w }) => {
+    const geo = new THREE.PlaneGeometry(q.s[0], q.s[1]), uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (cx + uv.getX(i) * w) / cv.width, 1 - (cy + (1 - uv.getY(i)) * ROW) / cv.height);
+    // The plane faces along nrm: [x, z] in the module's frame.
+    geo.rotateY(Math.atan2(q.nrm[0], q.nrm[1]));
+    return geo.translate(...q.p);
+  });
+  // The signs glow a little: the alpha is the lens's glow mask.
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.8, blending: THREE.NoBlending });
+  return new THREE.Mesh(mergeGeometries(geos), mat);
+}
+// Signs wait for the page font, so the names draw in B612.
+export const signsReady = document.fonts ? document.fonts.load(`700 40px ${FONT}`).catch(() => {}) : Promise.resolve();
+
 /* ---------- geometry from parts ---------- */
+// A measured roof: a height grid of [x, z, h] cells.
+// The top is a smooth surface through the cell corners; the walls drop
+// from each open edge to the ground. Both come back painted.
+function roofGrid(q) {
+  const s = q.cell, H = new Map(), key = (a, b) => a * 100003 + b;
+  for (const [x, z, h] of q.cells) H.set(key(Math.round(x / s), Math.round(z / s)), h);
+  // A corner's height is the mean of the cells round it.
+  const corner = (a, b) => {
+    let t = 0, n = 0;
+    for (const [da, db] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const h = H.get(key(a + da, b + db)); if (h !== undefined) { t += h; n++; } }
+    return q.y + t / n;
+  };
+  // The walls drop to base, where the outline's own walls stop.
+  const top = [], wall = [], y0 = q.y + (q.base ?? 0);
+  const P = (a, b, y) => [(a - 0.5) * s, y, (b - 0.5) * s];
+  const tri = (out, p, r, t) => out.push(...p, ...r, ...t);
+  for (const k of H.keys()) {
+    const i = Math.round(k / 100003), j = k - i * 100003;
+    const c00 = P(i, j, corner(i, j)), c10 = P(i + 1, j, corner(i + 1, j)), c01 = P(i, j + 1, corner(i, j + 1)), c11 = P(i + 1, j + 1, corner(i + 1, j + 1));
+    tri(top, c00, c01, c10); tri(top, c10, c01, c11);
+    // Each open side gets a wall, wound to face outward.
+    const quad = (a, b, flip) => {
+      const A = [a[0], y0, a[2]], B = [b[0], y0, b[2]];
+      if (flip) { tri(wall, A, b, B); tri(wall, A, a, b); } else { tri(wall, A, B, b); tri(wall, A, b, a); }
+    };
+    if (!H.has(key(i - 1, j))) quad(c00, c01, false);
+    if (!H.has(key(i + 1, j))) quad(c10, c11, true);
+    if (!H.has(key(i, j - 1))) quad(c00, c10, true);
+    if (!H.has(key(i, j + 1))) quad(c01, c11, false);
+  }
+  // Merged parts must share attributes, so the grid carries an empty uv.
+  const geo = arr => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(arr.length / 3 * 2), 2));
+    g.computeVertexNormals();
+    return g;
+  };
+  return [paint(geo(top), COL[q.top]), paint(geo(wall), COL[q.c])];
+}
+
 const roofEave = q => { const hw = q.s[0] / 2 + q.over, slope = q.s[1] / (q.s[0] / 2); return { hw, slope, y: q.p[1] + q.s[1] - slope * hw }; };
 function geomsOf(q) {
   const out = [];
@@ -24,6 +114,7 @@ function geomsOf(q) {
     const g = new THREE.TorusGeometry(q.r, q.tube, 6, 20);
     add(q.ax === 'z' ? g : g.rotateX(Math.PI / 2), ...q.p);
   } else if (q.t === 'slab') add(new THREE.BoxGeometry(...q.s).rotateX(q.rx), ...q.p);
+  else if (q.t === 'roofgrid') return roofGrid(q);
   else if (q.t === 'poly') {
     // A ground outline [x, z], pushed up to a height.
     const sh = new THREE.Shape(q.ring.map(([x, z]) => new THREE.Vector2(x, -z)));
@@ -155,6 +246,8 @@ export function buildModule(mod, placed = { offset: [0, 0, 0], yaw: 0 }, life = 
   const crown = mesh(bins.crown, PAINT, true), pivot = PARTS.find(q => q.k === 'crown')?.pivot;
   if (crown && pivot) { crown.geometry.translate(-pivot[0], -pivot[1], -pivot[2]); crown.position.set(...pivot); }
   for (const m of [mesh(bins.paint, PAINT, true), mesh(bins.ground, PAINT, false), mesh(bins.glow, glow, false, false), crown, flowers]) if (m) body.add(m);
+  const signs = PARTS.filter(q => q.t === 'sign');
+  if (signs.length) body.add(signMesh(signs));
   for (const s of Object.values(sw)) s.mat = glowMat(s.gain);
   for (const id in sw) if (sw[id].geos.length) body.add(mesh(sw[id].geos, sw[id].mat, false, false));
   for (const id in mv) {

@@ -1,0 +1,11 @@
+/* Fruit: the flipbook previews on the shared Bar v3 tray (shared/signal-tray.css).
+   The webp is a strip of 49 frames; the middle frame faces front. */
+.fruit-portrait { background-size: 4900% 100%; background-position: 50% 0; background-repeat: no-repeat; }
+.sgt-tile:is(:hover, :focus-visible) .fruit-portrait { animation: fruit-preview-turn 3.2s linear infinite; }
+@keyframes fruit-preview-turn {
+  0% { background-position: 50% 0; animation-timing-function: steps(24); }
+  25% { background-position: 100% 0; animation-timing-function: steps(48); }
+  75% { background-position: 0% 0; animation-timing-function: steps(24); }
+  100% { background-position: 50% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sgt-tile .fruit-portrait { animation: none; } }

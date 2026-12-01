@@ -1,0 +1,290 @@
+// The sea: a ring mesh under the camera, shaped by a live FFT ocean.
+// The ocean follows Buoy Business; the mirror and the glint come from the shared water bundle.
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
+import type { Texture, WebGLRenderer } from 'three';
+import { WATER } from '../../../shared/water.js';
+import { createFFT } from './fft.ts';
+import { createFoamFluid, FLUID_L } from './foamfluid.ts';
+import { SKYFN, skyU } from '../scene/sky.ts';
+import { TUNE } from '../tune.ts';
+import { CASCADES, fillH0, seaAt } from './spectrum.ts';
+
+// Rings grow by GROW per step, so triangles stay about one size on screen.
+const RINGS = 460, SEGS = 512, R0 = 3, GROW = 1.02;
+export function ringMesh() {
+  const pos = new Float32Array((RINGS + 1) * SEGS * 3), idx = new Uint32Array(RINGS * SEGS * 6);
+  for (let i = 0, o = 0; i <= RINGS; i++) {
+    const r = R0 * (GROW ** i - 1);
+    for (let j = 0; j < SEGS; j++, o += 3) {
+      const a = j / SEGS * Math.PI * 2;
+      pos[o] = Math.cos(a) * r;
+      pos[o + 2] = Math.sin(a) * r;
+    }
+  }
+  for (let i = 0, o = 0; i < RINGS; i++) for (let j = 0; j < SEGS; j++) {
+    const a = i * SEGS + j, b = i * SEGS + (j + 1) % SEGS, c = a + SEGS, d = b + SEGS;
+    idx[o++] = a; idx[o++] = b; idx[o++] = c;
+    idx[o++] = b; idx[o++] = d; idx[o++] = c;
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  g.setIndex(new BufferAttribute(idx, 1));
+  return g;
+}
+
+// The sea's shift at a point: x and z sideways, y up.
+export const DISP = /* glsl */`
+uniform sampler2D uC0, uC1, uC2, uFoamMap;
+uniform vec3 uSizes;
+uniform float uChopK;
+vec3 disp(vec2 p, float f1, float f2) {
+  vec3 d = texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uSizes.y).rgb * f1 + texture2D(uC2, p / uSizes.z).rgb * f2;
+  return vec3(d.r * uChopK, d.b, d.g * uChopK);
+}`;
+// Hero rollers: a few long-crested waves in one direction carry the sea's weight.
+// The FFT stays as surface detail on top.
+// Each roller: direction x and z, length in metres, relative height.
+const ROLLERS = [[0.939, 0.343, 260, 1], [0.892, 0.453, 190, 0.6], [0.982, 0.189, 140, 0.4], [0.825, 0.565, 95, 0.25]];
+const HERO = /* glsl */`
+uniform float uTime, uHero, uFft;
+// One roller: xy is its direction, z its length, w its relative height.
+vec3 roller(vec2 p, vec4 w, float r) {
+  float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
+  float ph = k * run - om * uTime;
+  // A group travels at half the wave speed, so big sets arrive and pass.
+  float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
+  // The height changes along the crest, so no crest is endless.
+  float along = 0.75 + 0.25 * sin(k * 0.21 * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
+  // A roller fades out where the mesh is too coarse for it.
+  float a = uHero * w.w * grp * along * smoothstep(14.0 * w.z, 7.0 * w.z, r);
+  float side = -1.6 * a * sin(ph);
+  return vec3(w.x * side, a * cos(ph), w.y * side);
+}
+vec3 wave(vec2 p, float f1, float f2, float r) {
+  return disp(p, f1, f2) * uFft
+    + ${ROLLERS.map(w => `roller(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
+}`;
+const VS = /* glsl */`
+varying vec3 vW;
+varying vec2 vP;
+${DISP}
+${HERO}
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  // A cascade fades out of the mesh where the rings are too wide for it.
+  float r = length(position.xz);
+  vec3 s = wave(w.xz, smoothstep(900.0, 300.0, r), smoothstep(150.0, 50.0, r), r);
+  vP = w.xz;
+  vW = vec3(w.x + s.x, s.y, w.z + s.z);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+}`;
+// Roller foam, shared with the foam fluid: it needs uTime and the water bundle.
+const SPILL = /* glsl */`
+float vn(vec2 p) { return wtNoised(p).x; }
+// Foam of one roller: x is the breaking crest, y the trail behind it.
+vec2 spill(vec2 p, vec4 w, float r) {
+  float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
+  float ph = k * run - om * uTime;
+  float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
+  float along = 0.75 + 0.25 * sin(k * 0.21 * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
+  // Only the tallest waves of a group break.
+  float big = smoothstep(0.45, 0.85, grp * along) * smoothstep(14.0 * w.z, 7.0 * w.z, r) * sqrt(w.w);
+  // A crest breaks in pieces along its length.
+  big *= smoothstep(0.3, 0.6, vn(p * 0.015 + w.z));
+  // t is 0 on the crest and grows behind it.
+  float t = fract(-ph / 6.2832);
+  return big * vec2(smoothstep(0.93, 1.0, cos(ph + 0.2)), exp(-t * 5.0) * (1.0 - smoothstep(0.85, 1.0, t)));
+}
+vec2 spillAll(vec2 p, float r) {
+  return ${ROLLERS.map(w => `spill(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
+}`;
+const FS = /* glsl */`
+precision highp float;
+uniform float uFocal, uHs, uFoam, uBreak, uFogNear, uFogFar;
+uniform sampler2D uFluid;
+uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
+varying vec3 vW;
+varying vec2 vP;
+${WATER}
+${DISP}
+${HERO}
+${SKYFN}
+${SPILL}
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 17.3; a *= 0.5; }
+  return s / 0.9375;
+}
+void main() {
+  vec3 d = vW - cameraPosition;
+  float dist = length(d);
+  d /= dist;
+  // Far detail fades out, so the far sea never shimmers.
+  float far1 = smoothstep(3500.0, 1500.0, dist), far2 = smoothstep(900.0, 300.0, dist);
+  float e = 0.6 + dist * 0.0009;
+  vec3 c = wave(vP, far1, far2, dist);
+  vec3 px = vec3(e, 0.0, 0.0) + wave(vP + vec2(e, 0.0), far1, far2, dist) - c;
+  vec3 pz = vec3(0.0, 0.0, e) + wave(vP + vec2(0.0, e), far1, far2, dist) - c;
+  vec3 nF = normalize(cross(pz, px));
+  // The broad normal skips the short waves; the mirror reads it as soft gradients.
+  float eb = 3.0 + dist * 0.004;
+  vec3 cb = wave(vP, far1, 0.0, dist);
+  vec3 bx = vec3(eb, 0.0, 0.0) + wave(vP + vec2(eb, 0.0), far1, 0.0, dist) - cb;
+  vec3 bz = vec3(0.0, 0.0, eb) + wave(vP + vec2(0.0, eb), far1, 0.0, dist) - cb;
+  vec3 nB = normalize(cross(bz, bx));
+  vec3 n = normalize(mix(nB, nF, 0.3));
+  n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(600.0, 4000.0, dist) * 0.45));
+
+  /* ---- foam amount ---- */
+  // Rollers: a soft cap on each breaking crest, and a long trail behind it.
+  vec2 sp = spillAll(vP, dist);
+  // Small whitecaps: where the FFT surface folds, and where it folded before.
+  float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
+  float hRel = c.y / max(uHs * 0.3, 0.1);
+  float upper = smoothstep(0.0, 0.6, hRel);
+  float caps = clamp((0.72 - J) * 2.0, 0.0, 1.0) * mix(0.3, 1.0, upper) + texture2D(uFoamMap, vP / uSizes.x).r * 0.45;
+  // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
+  vec2 fu = vP / ${FLUID_L.toFixed(1)} + 0.5;
+  float inFluid = smoothstep(0.0, 0.06, 0.5 - max(abs(fu.x - 0.5), abs(fu.y - 0.5)));
+  vec2 dye = texture2D(uFluid, fu).rg * inFluid;
+  float amount = clamp(uBreak * (sp.x * 0.9 + sp.y * 0.75) * (1.0 - inFluid) + caps * uFoam, 0.0, 1.05);
+
+  /* ---- foam pattern ---- */
+  // Long smears run along the wind; a warped fine noise breaks them softly.
+  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
+  float smear = fbm(wq * vec2(0.035, 0.2) + vec2(uTime * 0.05, 0.0));
+  float bub = fbm(vP * 0.8 + smear * 2.0 - uTime * 0.04);
+  float pat = mix(0.5, mix(smear, bub, 0.45), 0.25 + 0.75 * far2);
+  // A wide ramp: foam thins out as a smear, never as a hard edge.
+  float foam = smoothstep(1.3 - amount, 1.9 - amount, pat + 0.25);
+  // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
+  foam = max(foam, smoothstep(0.12, 0.55, dye.r) * (0.45 + 0.55 * dye.g)) * 0.92;
+  amount = max(amount, dye.r);
+  // Air under the surface turns the water milky green round the foam.
+  float veil = smoothstep(0.25, 1.0, amount);
+
+  /* ---- water ---- */
+  // Gusts ruffle the water in long patches; between them it lies slick.
+  float rough = smoothstep(0.35, 0.7, vn(wq * vec2(0.006, 0.02) + vec2(uTime * 0.03, 0.0)) * 0.6 + vn(wq * vec2(0.02, 0.07) - vec2(uTime * 0.05, 0.0)) * 0.4);
+  rough = mix(0.5, rough, far1);
+  float sig2 = 0.0004 + rough * 0.006 + ((1.0 - far2) * 0.004 + (1.0 - far1) * 0.006) * uHs;
+  // Slick water mirrors at a low angle; ruffled water mirrors less, and wider.
+  float F = (0.02 + 0.98 * pow(1.0 - max(dot(-d, n), 0.0), 5.0)) * mix(1.0, 0.55, rough);
+  vec3 r = reflect(d, n);
+  r.y = abs(r.y);
+  // The mirror shows the same sky as the dome, clouds and all; ruffled water blurs it.
+  vec3 sk = mix(skyColor(r, 3), skyColor(vec3(r.x, 0.5, r.z), 2), rough * 0.7) * 0.7;
+  // Relief: troughs darken and crests brighten, so height reads from far away.
+  float hk = smoothstep(-0.4 * uHs, 0.4 * uHs, c.y);
+  vec3 body = uDeep * (0.5 + 0.5 * hk);
+  // Light passes through the thin tops of steep waves: a bottle-green glow.
+  float crest = smoothstep(0.05 * uHs, 0.8 * uHs, c.y) * clamp((1.0 - nB.y) * 6.0, 0.0, 1.0);
+  float toKey = 0.35 + 0.65 * pow(max(dot(normalize(d.xz), normalize(uKeyDir.xz + 1e-4)), 0.0), 2.0);
+  body += vec3(0.012, 0.07, 0.056) * uKey * crest * toKey;
+  // The flare shines through the wave faces between the eye and the flame.
+  vec3 toF = uSFlamePos[0] - vW;
+  float dF = length(toF);
+  float thru = pow(max(dot(d, toF / dF), 0.0), 3.0);
+  float face = clamp((1.0 - nB.y) * 5.0, 0.0, 1.0) * smoothstep(-0.2 * uHs, 0.6 * uHs, c.y);
+  vec3 flameIn = uSFlameCol[0] * 4.0 * 90000.0 / (dF * dF + 90000.0);
+  body += vec3(0.05, 0.22, 0.2) * flameIn * (0.3 + thru) * face;
+  body = mix(body, uFoamCol * vec3(0.1, 0.24, 0.22), veil * 0.45);
+  // The key light: a wide soft sheen, and a tight glint on the fine waves.
+  vec3 rF = reflect(d, nF);
+  rF.y = abs(rF.y);
+  vec3 spec = uKey * F * (0.08 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + 1.35 * wtGlint(rF, uKeyDir, sig2, 0.03));
+  // Foam is matt: it hides the mirror and the glint.
+  vec3 col = mix(body, sk, F * (1.0 - 0.5 * veil)) + spec * (1.0 - foam);
+  col = mix(col, uFoamCol * (0.55 + 0.2 * hk + 0.25 * bub), foam);
+  // From below, the surface is a dim green ceiling that the flare and the key shine through.
+  if (!gl_FrontFacing) col = uDeep * 2.5 + vec3(0.05, 0.22, 0.2) * (flameIn * (0.5 + thru) + uKey * 0.04) + uFoamCol * foam * 0.12;
+  // The same fog as the scene, so the sea meets the sky at the horizon.
+  col = mix(col, uBand, smoothstep(uFogNear, uFogFar, dist));
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+const v3 = () => ({ value: new Vector3() });
+const tex = () => ({ value: null as Texture | null });
+export const seaU = {
+  uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
+  uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
+  uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
+  uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
+  uFogNear: { value: 300 }, uFogFar: { value: 15000 },
+  ...skyU,
+  uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
+};
+export const sea = new Mesh(ringMesh(), new ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: seaU, side: DoubleSide }));
+sea.frustumCulled = false;
+
+// The Weather slider's start: a fresh breeze.
+export const WEATHER0 = 0.35;
+let weather = WEATHER0, stale = true, foamLife = 3, lastT = 0;
+export function setWeather(k: number) { weather = k; stale = true; }
+export const seaWeather = () => weather;
+// A Dev row changed: the next frame works the sea state out again.
+export function retune() { stale = true; }
+// Heavy water moves slower than real waves of the same size.
+const SLOW = 0.6;
+export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; }
+
+// The rollers' height at a point, for the camera; it matches roller() in the shader.
+export function rollerHeight(x: number, z: number) {
+  const t = seaU.uTime.value;
+  // The clouds keep their own clock, so their speed can change with no jump.
+  skyU.uST.value += Math.max(0, t - lastT) * TUNE.cloudSpeed;
+  let h = 0;
+  for (const [dx, dz, len, rel] of ROLLERS) {
+    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
+    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
+    const along = 0.75 + 0.25 * Math.sin(k * 0.21 * (dx * z - dz * x) + len * 1.7);
+    h += seaU.uHero.value * rel * grp * along * Math.cos(k * run - om * t);
+  }
+  return h;
+}
+
+let fft: ReturnType<typeof createFFT> | null = null;
+let fluid: ReturnType<typeof createFoamFluid> | null = null;
+// Runs the wave transform for this frame; call it before the scene draws.
+export function runSea(renderer: WebGLRenderer) {
+  if (!fft) {
+    fft = createFFT(renderer);
+    seaU.uC0.value = fft.out(0);
+    seaU.uC1.value = fft.out(1);
+    seaU.uC2.value = fft.out(2);
+    fluid = createFoamFluid(renderer, `uniform float uTime;\n${WATER}\n${SPILL}`, seaU.uTime);
+  }
+  if (stale) {
+    // A new weather value changes each wave's size and keeps its phase.
+    const s = seaAt(weather);
+    fft.cascades.forEach((c, i) => { fillH0(c.data, i, s.systems); c.h0.needsUpdate = true; });
+    seaU.uChopK.value = s.chop;
+    // Heavy weather: the rollers grow and the FFT drops to detail.
+    const sm = Math.min(1, Math.max(0, (weather - 0.3) / 0.7)), ease = sm * sm * (3 - 2 * sm);
+    seaU.uHero.value = 4.5 * weather ** 1.4 * TUNE.waves;
+    seaU.uFft.value = 1 - 0.5 * ease;
+    seaU.uHs.value = s.hs * seaU.uFft.value + seaU.uHero.value * 1.2;
+    // Rollers start to break in a strong wind; the small whitecaps follow the FFT's share.
+    const br = Math.min(1, Math.max(0, (weather - 0.3) / 0.5));
+    seaU.uBreak.value = br * br * (3 - 2 * br) * TUNE.foam;
+    seaU.uFoam.value = 0.8 * seaU.uFft.value * TUNE.foam;
+    foamLife = s.foamLife;
+    seaU.uChop.value = 0.03 + 0.08 * weather;
+    // The sky is never clear here: broken cloud in a breeze, a full deck in a storm.
+    skyU.uSCover.value = (0.55 + 0.45 * weather) * (1 - TUNE.clear);
+    stale = false;
+  }
+  // The foam fades by sea time, so a sleeping sea keeps its foam.
+  const t = seaU.uTime.value;
+  // The clouds keep their own clock, so their speed can change with no jump.
+  skyU.uST.value += Math.max(0, t - lastT) * TUNE.cloudSpeed;
+  const lastT0 = lastT;
+  fft.run(t, Math.max(0, t - lastT), seaU.uChopK.value, foamLife);
+  lastT = t;
+  seaU.uFoamMap.value = fft.foam();
+  const dt = Math.max(0, t - lastT0);
+  fluid!.step(dt, seaU.uBreak.value);
+  seaU.uFluid.value = fluid!.texture();
+}

@@ -1,5 +1,7 @@
 # Ulam spiral (`ulam`) implementation plan
 
+Status: cut (Tom, 2026-11-29); the toy is removed · Bean: `stimming-6ibd`
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. One fresh session builds this toy, task by task. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** A million numbers spiral out from the centre, and the primes glow. Zoom from ten cells to a million, morph the spiral's shape, and let a sweeping beam sing the primes it crosses.
@@ -13,7 +15,7 @@
 | | |
 |---|---|
 | Size, estimate | S · $10 to $15 |
-| Kits | none; shares a host scaffold with Collatz coral |
+| Kits | none |
 | Before the build | nothing. D6 (digits) defaults off. |
 
 ## The shot
@@ -156,4 +158,4 @@ The CPU finds the primes the beam crosses from a per-frame list of visible prime
 
 ## Kit handoff
 
-None. If Collatz coral is built first, copy its host scaffold (orthographic camera, pan and zoom, bloom).
+None.

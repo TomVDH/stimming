@@ -1,0 +1,290 @@
+/* The annex: the page under a toy's stage. Plan: docs/plans/annex.md. */
+/* shared/annex.js loads this sheet and sets the classes on <html>. */
+
+.stim-annex .about {
+  --ax-ink: var(--fg);
+  --ax-slab: "Iosevka Term Slab", ui-monospace, monospace;
+  /* The emblem's side. The two names are sized from it: its drawing is as tall as the two names together. */
+  --ib: clamp(80px, 10.2vw, 128px);
+  display: block; position: relative; z-index: 2; box-sizing: border-box;
+  width: 100%; max-width: none; min-height: 100svh; margin: 0; border: 0;
+  padding: clamp(24px, 4vw, 48px) clamp(12px, 5vw, 72px) 0;
+  background: var(--bg);
+  /* The annex keeps the page's 8 px gutter at its foot, so its foot is rounded as the stage is (Tom, 2026-11-30). */
+  border-radius: 0 0 18px 18px; overflow: clip;
+}
+/* The intro owns the screen first: no annex, so no scroll, until it has gone. */
+.stim-annex.ax-hold .about { display: none; }
+/* The wave covers the stage first; the annex shows when the wave is whole. */
+.stim-annex:not(.ax-rm, .ax-read) .about { visibility: hidden; }
+
+/* The stage holds its place while the wave runs over it. */
+.stim-annex:not(.ax-rm, .ax-read) main { position: sticky; top: var(--ax-top, 8px); }
+
+/* The held toy: a blur over the stage, no darkening, and one Play control in the bar's voice. */
+.ax-veil { appearance: none; position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ax-veil span { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px; font: 800 20px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg); -webkit-text-stroke: 3.5px oklch(0.1 0.012 275); paint-order: stroke fill; }
+.ax-veil svg { width: 13px; height: 13px; fill: currentColor; }
+.ax-veil:is(:hover, :focus-visible) span { background: linear-gradient(#fff, #fff) 0 50% / 100% calc(100% - 16px) no-repeat; color: var(--bg); -webkit-text-stroke: 0; }
+.ax-veil:focus-visible { outline: none; }
+/* Over the held stage the bars have nothing to drive. */
+.ax-held .sg-ui { visibility: hidden; }
+
+/* Flash wave: square tiles over the whole window. */
+.ax-wave { position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; pointer-events: none; }
+:is(.ax-rm, .ax-read) .ax-wave { display: none; }
+
+.about .ax-col { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100svh - clamp(24px, 4vw, 48px)); }
+
+/* Title: Intro, again. Both rows run from the left gutter to the right gutter. */
+.about .ax-title { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, auto); align-items: center; column-gap: clamp(12px, 1.8vw, 22px); }
+/* One row: the emblem, the two names in one column, the right column at the names' own height (Tom, 2026-11-30). */
+/* Every size follows the emblem's measure, so the block holds its shape at any width. */
+.about .ax-names { grid-column: 2; align-self: center; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.about .ax-badge { position: relative; display: block; grid-column: 1; grid-row: 1; align-self: center; width: var(--ib); aspect-ratio: 1; transform-origin: 0 0; margin-block: calc(var(--ib) * -0.07); }
+/* The live menu icon lies over the emblem, hidden until the emblem has landed (shared/annex.js). */
+.about .ax-live { position: absolute; inset: 0; display: block; opacity: 0; pointer-events: none; }
+.about .ax-live svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.about .ax-badge.ax-live-on .ax-live { opacity: 1; pointer-events: auto; }
+.about .ax-badge.ax-live-on .ax-emblem { visibility: hidden; }
+.about .ax-emblem { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; background: var(--ax-ink); -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance; }
+/* The shell sets every heading in B612; the annex name is slab caps, as in the intro. */
+.about .ax-title h1 { font-family: var(--ax-slab) !important; }
+.about .ax-title h1 { margin: 0; width: fit-content; max-width: 100%; font: 800 calc(var(--ib) * 0.62)/0.8 var(--ax-slab); letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+/* annex.js sets the name's size so it fits on one line; .ax-fit holds it there. */
+.about .ax-title h1.ax-fit { white-space: nowrap; overflow-wrap: normal; }
+/* The Flemish name stands close under the English one, in the same slab face, smaller and greyer. */
+.about .ax-nl { margin: calc(var(--ib) * 0.08) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.19)/1 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7em; }
+.about .ax-nl b { font-weight: 700; }
+/* Where there is room, the Dutch name and its sounds share one line. */
+@media (min-width: 721px) { .about .ax-nl { flex-wrap: nowrap; white-space: nowrap; } }
+.about .ax-nl span { white-space: nowrap; font: 400 0.8em/1 "B612", var(--sans); letter-spacing: 0.01em; text-transform: none; opacity: 0.8; }
+/* The tech line, under the names at the left gutter: the house tech tag as in the intro, then names parted by slashes. */
+.about .ax-tech { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: clamp(16px, 2.2vw, 26px) 0 0; font: 700 12px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.about .ax-tech[hidden] { display: none; }
+.about .ax-tech .tags { display: inline-flex; gap: 3px; margin-right: 4px; }
+.about .ax-tech .tag { display: inline-flex; align-items: center; height: 1.65em; padding: 0 0.45em; border: 1px solid oklch(0.95 0.008 275 / 0.55); border-radius: 2.5px; letter-spacing: 0.06em; color: var(--fg); }
+.about .ax-tech .tag.now { background: oklch(0.92 0.008 275 / 0.85); border-color: transparent; color: var(--bg); }
+.about .ax-tech .tag.off { opacity: 0.55; text-decoration: line-through; }
+.about .ax-tech i { font-style: normal; color: oklch(0.95 0.008 275 / 0.3); }
+/* The aside, at the right gutter: the series on top, level with the title's top edge; the motto under it. */
+/* The right column spans the title: the series on the top line, the motto on the bottom line (Tom, 2026-11-30). */
+.about .ax-aside { grid-column: 3; grid-row: 1; height: calc(var(--ib) * 0.8); align-self: center; justify-self: end; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 10px; box-sizing: content-box; max-width: min(36vw, 32em); padding-left: clamp(16px, 3vw, 48px); text-align: right; }
+.about .ax-tag { margin: 0; font-family: "B612", var(--sans); letter-spacing: 0.01em; font-size: clamp(13px, 1.3vw, 16px); line-height: 1.5; }
+.about .ax-tag span { display: block; }
+.about .ax-tag span + span { color: var(--muted); }
+/* The top row: the way back, at the left gutter. */
+.about .ax-top { display: flex; align-items: center; margin-bottom: clamp(14px, 2.4vw, 28px); }
+/* The series is the page's rubric: its name in slab caps, then its icon, large. */
+.about .ax-series { display: flex; align-items: center; gap: 14px; margin: 0; width: fit-content; font: 800 clamp(13px, 1.4vw, 17px)/1.2 var(--ax-slab); letter-spacing: 0.14em; text-transform: uppercase; }
+.about .ax-series[hidden] { display: none; }
+.about .ax-ser-icon { order: 2; flex: none; width: clamp(30px, 3.3vw, 42px); aspect-ratio: 1; }
+.about .ax-ser-icon svg { display: block; width: 100%; height: 100%; }
+/* The divider under the title block: the same dotted line as the ledger's leaders (Tom, 2026-11-30). */
+/* The space above it and the space under it are equal: --ax-gap. */
+.about { --ax-gap: clamp(24px, 3vw, 38px); }
+.about .ax-rule { height: 0; margin: var(--ax-gap) 0 0; border: 0; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); background: none; }
+/* The line is hidden for now (Tom, 2026-11-30); its space stays, so the parts below keep their place. */
+.about .ax-rule { border-bottom-color: transparent; }
+/* The audioscape, under the divider, at the left gutter: a Signal strip, all in slab caps at one size. */
+.about .ax-pair { display: block; margin-top: var(--ax-gap); font: 700 12px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.about .ax-pair[hidden] { display: none; }
+.about .ax-pair p { margin: 0; }
+/* The label stands on top of the strip, in the toy's ink. */
+/* The strip's label and the Attributions heading are one size and one voice. */
+.about .ax-pair-lab { margin-bottom: 12px !important; font-size: 14px; font-weight: 800; color: var(--ax-ink); }
+.about .ax-pair-row { display: flex; align-items: center; gap: 9px; }
+/* The cover is square, as a Signal tile. */
+.about .ax-pair-cover { flex: none; width: 56px; aspect-ratio: 1; overflow: hidden; border-radius: 2px; background: oklch(0.2 0.012 275); }
+.about .ax-pair-cover[hidden] { display: none; }
+.about .ax-pair-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.about .ax-pair-body { display: grid; gap: 10px; min-width: 0; }
+/* The words start 7 px in, on the same edge as the word inside the Play box. */
+.about .ax-pair-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-left: 7px; }
+.about .ax-pair-line b { font-weight: 800; color: var(--fg); }
+.about .ax-pair-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+/* Play: slab caps in the toy's ink; white is the flash; the ink fill holds while it plays. */
+.about .ax-pair-play { appearance: none; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 7px; margin: 0; border: 0; background: none; color: var(--ax-ink); cursor: pointer; font: 800 12px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
+.about .ax-pair-play[hidden] { display: none; }
+.about .ax-pair-play svg { width: 8px; height: 8px; fill: currentColor; }
+.about .ax-pair-play:hover { background: #fff; color: var(--bg); }
+.about .ax-pair-play[aria-pressed="true"] { background: var(--ax-ink); color: var(--bg); }
+/* The wave: grey bars; the played part takes the toy's ink. */
+.about .ax-bars { position: relative; flex: none; width: 222px; height: 22px; line-height: 0; }
+.about .ax-bars svg { display: block; fill: color-mix(in oklch, var(--fg) 26%, transparent); }
+.about .ax-bars-on { position: absolute; inset: 0 auto 0 0; width: calc(var(--pp, 0) * 100%); overflow: hidden; }
+.about .ax-bars-on svg { fill: var(--ax-ink); }
+.about .ax-pair-links { display: inline-flex; flex-wrap: wrap; }
+.about .ax-pair-links a { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; color: var(--muted); text-decoration: none; }
+.about .ax-pair-links svg { width: 16px; height: 16px; fill: currentColor; }
+.about .ax-pair-links a:hover { background: #fff; color: var(--bg); }
+@media (max-width: 720px) {
+  .about .ax-title { grid-template-columns: auto minmax(0, 1fr); }
+  .about .ax-aside { grid-column: 1 / -1; grid-row: 2; height: auto; justify-self: start; justify-items: start; margin-top: 18px; padding-left: 0; max-width: none; text-align: left; }
+  .about .ax-ser-icon { order: 0; }
+  .about .ax-bars { width: 160px; overflow: hidden; }
+}
+
+/* The bare annex: one line. */
+.about .ax-empty { flex: 1; display: grid; align-items: center; min-height: 34svh; }
+.about .ax-empty p { margin: 0; font-size: clamp(22px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--muted); text-wrap: balance; }
+
+/* The toy's own attributions: a ledger across the page (Tom's pick, 2026-11-30). */
+/* Each row: the name with its version, a dotted leader, the owner, the licence. */
+.about .ax-attr { position: relative; padding: 0 0 clamp(28px, 5vw, 56px); }
+.about .ax-attr[hidden] { display: none; }
+.about .ax-attr h2 { margin: 0 0 12px; font: 800 14px/1 var(--ax-slab) !important; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-ink); }
+/* The content's headings are Iosevka Term Slab in mixed case, not caps (Tom, 2026-11-30). */
+/* stim.css sets every heading in B612 with !important, so this one needs it too. */
+.about .ax-col > :not(.ax-title) :is(h2, h3, h4), .about .ax-col > :is(h2, h3, h4) { font-family: var(--ax-slab) !important; text-transform: none !important; letter-spacing: 0 !important; }
+.about .ax-attr ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 22px; }
+.about .ax-attr li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 15px; line-height: 1.4; }
+.about .ax-attr-what { flex: none; font-weight: 600; color: var(--fg); text-decoration: none; }
+.about a.ax-attr-what:hover { background: #fff; color: var(--bg); }
+.about .ax-attr-ver { flex: none; font: 500 12px/1 var(--ax-slab); letter-spacing: 0.06em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.about .ax-attr-ver:empty { display: none; }
+/* The leader fills the room between the name and the owner. */
+.about .ax-attr-ver::after, .about .ax-attr-what:has(+ .ax-attr-ver:empty)::after { content: none; }
+.about .ax-attr-by { flex: 1; display: flex; align-items: baseline; gap: 10px; min-width: 0; justify-content: flex-end; color: var(--muted); font-size: 14px; text-align: right; }
+.about .ax-attr-by::before { content: ""; flex: 1; min-width: 24px; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); translate: 0 -3px; }
+/* The licence takes the second line, under the owner (Tom, 2026-11-30). */
+.about .ax-attr-lic { flex: 0 0 100%; text-align: right; font: 700 11px/1.6 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 720px) { .about .ax-attr li { flex-wrap: wrap; } .about .ax-attr-by { flex-basis: 100%; justify-content: flex-start; text-align: left; } .about .ax-attr-by::before { display: none; } .about .ax-attr-lic { text-align: left; } }
+
+/* The fleuron: one small wire shape, centred between the last part and the foot (Tom, 2026-11-30). */
+/* A pointer makes it morph into another shape, and gives it the toy's ink. */
+.about .ax-fleuron { display: flex; align-items: center; justify-content: center; gap: 14px; width: fit-content; margin: clamp(40px, 7vw, 96px) auto 0; padding: 10px 14px; color: color-mix(in oklch, var(--fg) 46%, transparent); }
+.about .ax-fleuron svg { display: block; width: 34px; height: 34px; overflow: visible; }
+.about .ax-fleuron path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: stroke 0.2s ease; }
+.about .ax-fleuron:hover path { stroke: var(--ax-ink); }
+
+/* The foot stands tall, with air above and under it, so nothing crowds it (Tom, 2026-11-30). */
+.about .ax-foot { display: block; padding: clamp(48px, 8vw, 110px) 0 clamp(40px, 5.5vw, 72px); }
+/* The way back stands above the title: slab caps, no box, the arrow in the toy's ink. */
+/* A pointer turns it into the flash box. */
+.about .ax-play { appearance: none; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 44px; padding: 0 13px; margin: 0 0 0 -13px; border: 0; background: none; color: var(--fg); cursor: pointer; font: 800 13px/1 var(--ax-slab); letter-spacing: 0.12em; text-transform: uppercase; }
+.about .ax-play svg { width: 14px; height: 14px; fill: none; stroke: var(--ax-ink); stroke-width: 2; stroke-linecap: square; }
+.about .ax-play:hover { background: linear-gradient(#fff, #fff) 0 50% / 100% calc(100% - 12px) no-repeat; color: var(--bg); }
+.about .ax-play:hover svg { stroke: currentColor; }
+
+/* The menu's footer line, here for now (Tom, 2026-11-30): the licence, the note, the credits, the maker's mark. */
+.about .ax-credit { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; font: 700 clamp(9.5px, min(0.82vw, 1.3vh), 11px)/1 var(--ax-slab); letter-spacing: 0.1em; text-transform: uppercase; color: oklch(0.95 0.008 275 / 0.62); text-shadow: 0 1px 10px oklch(0.10 0.015 275 / 0.85); }
+/* The wordmark over the foot's left part: the way to the menu. A pointer sends the shell's wave through it. */
+.about .ax-foot-left { display: grid; justify-items: start; gap: 18px; }
+.about .ax-credit a.ax-word { display: inline-flex; height: auto; padding: 0; text-transform: none; letter-spacing: 0; text-shadow: none; }
+.about .ax-credit a.ax-word:hover { background: none; color: inherit; }
+.about .ax-word[hidden] { display: none; }
+/* The footer's own span rule must not reach the mark: its letters sit as close as on the menu. */
+.about .ax-credit .ax-word .mark { gap: 0.01em; letter-spacing: -0.02em; font-size: clamp(22px, 2.4vw, 30px); }
+/* The letters keep the shell's own box, so each one's weight, tilt and lift are the menu's. */
+.about .ax-credit .ax-word .mark span { display: inline-block; padding: 0; }
+.about .ax-word:is(:hover, :focus-visible) .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
+/* The line's words stand on the foot's bottom line, level with the chip's foot. */
+.about .ax-meta-foot { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 -17px -13px; }
+.about .ax-meta-foot > span { padding: 0 13px; }
+.about .ax-meta-foot > i { padding: 0 3px; }
+.about .ax-credit span { display: inline-flex; align-items: center; gap: 5px; }
+.about .ax-credit i { font-style: normal; color: oklch(0.95 0.008 275 / 0.3); }
+/* Every control here has Signal Stim's control size: 44 px tall, 13 px at each side (Tom, 2026-11-30: one size across the project). */
+.about .ax-credit :is(a, .ax-motion) { display: inline-flex; align-items: center; height: 44px; padding: 0 13px; color: oklch(0.95 0.008 275 / 0.84); text-decoration: none; }
+.about .ax-motion { appearance: none; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+/* The white box sits 6 px in from the top and the foot, as on the bar: the control is 44 px, the box 32 px. */
+.about .ax-credit :is(a, .ax-motion):hover, .about .ax-motion[aria-pressed="true"] { background: linear-gradient(#fff, #fff) 0 50% / 100% calc(100% - 12px) no-repeat; color: var(--bg); text-shadow: none; }
+.about .ax-motion:disabled { cursor: default; }
+.about .ax-cl { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* The maker's chip, as on the menu's dial: outlined at rest; a pointer lights it and brings the words. */
+.about .ax-credit .ax-sig { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; cursor: default; text-transform: none; text-shadow: none; }
+.about .ax-sig:focus-visible { outline: none; box-shadow: none; }
+.about .ax-sig .onno { display: inline-flex; line-height: 0; }
+.about .ax-sig .onno svg { height: clamp(36px, 4.4svh, 48px); width: auto; display: block; transition: translate 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.about .ax-sig .onno path { transition: fill 0.35s ease, stroke 0.35s ease; }
+.about .ax-sig .onno .cm-capsule { fill: none; stroke: oklch(0.80 0.014 275 / 0.78); stroke-width: 16px; }
+.about .ax-sig .onno :is(.cm-band, .cm-grey) { fill: none; stroke: oklch(0.80 0.014 275 / 0.72); stroke-width: 10px; }
+.about .ax-sig .onno .cm-fig { fill: oklch(0.92 0.008 275) !important; stroke: none; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno svg { translate: 0 -2px; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-capsule { fill: none; stroke: #fff; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-band { stroke: none; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-band:nth-of-type(2) { fill: oklch(0.66 0.22 25); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-band:nth-of-type(3) { fill: oklch(0.86 0.17 90); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-band:nth-of-type(4) { fill: oklch(0.74 0.15 220); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-fig { fill: #fff !important; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .onno .cm-grey { fill: #fff; stroke: none; }
+.about .ax-credit .ax-sig-label { display: grid; justify-items: stretch; gap: 1px; pointer-events: none; color: var(--fg); }
+.about .ax-credit :is(.ax-sig-pre, .ax-sig-post) { display: block; font: 500 clamp(7.5px, 0.68vw, 9px)/1.15 var(--ax-slab); letter-spacing: 0.08em; color: oklch(0.95 0.008 275 / 0.6); opacity: 0; translate: 0 3px; filter: blur(3px); transition: opacity 0.28s ease, translate 0.38s cubic-bezier(0.16, 1, 0.3, 1), filter 0.28s ease; }
+.about .ax-credit .ax-sig-pre { justify-self: start; transition-delay: 80ms; }
+.about .ax-credit .ax-sig-post { justify-self: end; transition-delay: 0ms; }
+.about .ax-credit .ax-sig-main { display: flex; gap: 0; font: 700 clamp(12px, 1.08vw, 15px)/1.1 var(--ax-slab); letter-spacing: 0.04em; color: var(--fg); }
+.about .ax-credit .ax-sig-main span { display: inline-block; opacity: 0; translate: 0 5px; filter: blur(4px); transition: opacity 0.3s ease, translate 0.42s cubic-bezier(0.16, 1, 0.3, 1), filter 0.32s ease; transition-delay: calc((9 - var(--i)) * 14ms); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .ax-sig-pre { opacity: 1; translate: 0 0; filter: none; transition-delay: 0ms; }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .ax-sig-main span { opacity: 1; translate: 0 0; filter: none; transition-delay: calc(30ms + var(--i) * 24ms); }
+.about .ax-sig:is(:hover, :focus-visible, :focus) .ax-sig-post { opacity: 1; translate: 0 0; filter: none; transition-delay: 210ms; }
+@media (prefers-reduced-motion: reduce) { .about .ax-sig * { transition: none !important; } }
+
+/* The menu's rainbow cloud rises from the annex's foot. */
+.about .ax-cloud { position: absolute; left: 0; right: 0; bottom: 0; z-index: 0; display: block; width: 100%; height: min(46vh, 420px); pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
+.about .ax-cloud.on { opacity: 1; }
+.about .ax-col { position: relative; z-index: 1; }
+
+.about :is(a, button, h1):focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); border-radius: 4px; }
+
+/* The landing, at 30 frames a second. */
+/* The emblem starts on the wave's last picture, in the flash box. */
+/* The white flash boxes are on (Tom, 2026-11-30, back after a pause). */
+/* `ax-flash` on <html> (FLASH in annex.js) turns them on. */
+/* The emblem grows and shrinks by its own size, not by a scale, so the browser draws it sharp at every step. */
+.ax-play .about .ax-emblem { animation: ax-emblem-step 0.8s steps(1, end) backwards; }
+.ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end); }
+.ax-play .about :is(.ax-nl, .ax-series, .ax-tag span) { animation: ax-hide var(--d) steps(1, end); }
+.ax-flash.ax-play .about .ax-badge { animation: ax-badge 0.8s steps(1, end) backwards; }
+.ax-flash.ax-play .about .ax-emblem { animation: ax-emblem 0.8s steps(1, end) backwards; }
+.ax-flash.ax-play .about .ax-title h1 { animation: ax-hide 0.6s steps(1, end), ax-name 0.2s 0.6s steps(1, end); }
+.ax-flash.ax-play .about :is(.ax-nl, .ax-series, .ax-tag span) { animation: ax-hide var(--d) steps(1, end), ax-wipe 0.067s var(--d) steps(1, end); }
+.ax-play .about .ax-nl { --d: 0.933s; }
+.ax-play .about .ax-series { --d: 1.067s; }
+.ax-play .about .ax-tag span:first-child { --d: 1.2s; }
+.ax-play .about .ax-tag span:last-child { --d: 1.333s; }
+/* The page holds still while the annex enters; the gutter stays, so nothing shifts. */
+.ax-lock { overflow: hidden; scrollbar-gutter: stable; }
+/* A line waiting to enter is cut away; it enters as a white bar for three frames (shared/annex.js). */
+.about .ax-shut { clip-path: inset(0 100% 0 0); }
+.about .ax-wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; text-shadow: none; }
+.about .ax-wipe :is(*, *::before, *::after) { color: var(--bg) !important; border-color: transparent !important; text-shadow: none !important; }
+.about .ax-wipe :is(img, svg, canvas, video) { opacity: 0; }
+/* A part below the fold comes in out of grainy blur, as the menu's toys did, at 30 fps. */
+.about .ax-fade { position: relative; transition: opacity 0.5s steps(15, end), filter 0.6s steps(18, end); }
+.about .ax-fade:not(.ax-in) { opacity: 0; filter: blur(14px); }
+.about .ax-fade::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask: radial-gradient(closest-side, #000 35%, transparent); mask: radial-gradient(closest-side, #000 35%, transparent);
+  opacity: 0.55; transition: opacity 0.8s steps(24, end) 0.15s;
+}
+.about .ax-fade.ax-in::after { opacity: 0; }
+/* Every part outside the title waits for the title to land, an article too. */
+.ax-play .about :is(.ax-col > :not(.ax-title), .ax-tech) { animation: ax-hide 1.467s steps(1, end); }
+@keyframes ax-badge {
+  0% { background: #fff; box-shadow: 0 0 0 calc(var(--ib) * 0.07) #fff; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
+  25% { background: transparent; box-shadow: none; transform: translate(var(--ex), var(--ey)) scale(var(--es)); }
+  50% { transform: translate(calc(var(--ex) * 0.8), calc(var(--ey) * 0.8)) scale(calc(1 + (var(--es) - 1) * 0.8)); }
+  54.2% { transform: translate(calc(var(--ex) * 0.6), calc(var(--ey) * 0.6)) scale(calc(1 + (var(--es) - 1) * 0.6)); }
+  58.3% { transform: translate(calc(var(--ex) * 0.4), calc(var(--ey) * 0.4)) scale(calc(1 + (var(--es) - 1) * 0.4)); }
+  62.5% { transform: translate(calc(var(--ex) * 0.2), calc(var(--ey) * 0.2)) scale(calc(1 + (var(--es) - 1) * 0.2)); }
+  66.7%, 100% { transform: none; }
+}
+/* The emblem's steps to its place, with no white box: its own box shrinks, so the mask stays sharp. */
+@keyframes ax-emblem-step {
+  0%, 25% { transform: translate(var(--ex), var(--ey)); width: calc(var(--ib) * var(--es)); height: calc(var(--ib) * var(--es)); }
+  50% { transform: translate(calc(var(--ex) * 0.8), calc(var(--ey) * 0.8)); width: calc(var(--ib) * (1 + (var(--es) - 1) * 0.8)); height: calc(var(--ib) * (1 + (var(--es) - 1) * 0.8)); }
+  54.2% { transform: translate(calc(var(--ex) * 0.6), calc(var(--ey) * 0.6)); width: calc(var(--ib) * (1 + (var(--es) - 1) * 0.6)); height: calc(var(--ib) * (1 + (var(--es) - 1) * 0.6)); }
+  58.3% { transform: translate(calc(var(--ex) * 0.4), calc(var(--ey) * 0.4)); width: calc(var(--ib) * (1 + (var(--es) - 1) * 0.4)); height: calc(var(--ib) * (1 + (var(--es) - 1) * 0.4)); }
+  62.5% { transform: translate(calc(var(--ex) * 0.2), calc(var(--ey) * 0.2)); width: calc(var(--ib) * (1 + (var(--es) - 1) * 0.2)); height: calc(var(--ib) * (1 + (var(--es) - 1) * 0.2)); }
+  66.7%, 100% { transform: none; width: 100%; height: 100%; }
+}
+@keyframes ax-emblem { 0% { background: var(--bg); } 25%, 100% { background: var(--ax-ink); } }
+@keyframes ax-name { 0%, 100% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.1em #fff; } }
+@keyframes ax-hide { 0%, 100% { opacity: 0; } }
+@keyframes ax-wipe { 0%, 100% { color: var(--bg); background: #fff; box-shadow: 0 0 0 0.18em #fff; } }
+
+/* The shared footer in the annex: the annex's own gutters and cloud hold, so the footer adds neither. */
+.about .pc-foot { --pad: 0px; width: 100%; align-self: stretch; justify-self: stretch; margin-top: 0; padding-top: clamp(48px, 8vw, 110px); padding-bottom: clamp(40px, 5.5vw, 72px); }
+.about .pc-foot::before { display: none; }

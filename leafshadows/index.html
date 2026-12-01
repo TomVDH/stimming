@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.24 0.02 70); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leaf shadows</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Leaf shadows">
+<meta property="og:description" content="The afternoon, slowed down">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/leafshadows/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/leafshadows.jpg?v=2e5d5898">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Leaf shadows: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<!-- Staged loading: the importmap comes first, then every module downloads in parallel. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="../shared/intro.js">
+<link rel="modulepreload" href="./render.js">
+<link rel="modulepreload" href="./shaders.js">
+<link rel="modulepreload" href="./tree.js">
+<link rel="modulepreload" href="./sound.js">
+<link rel="modulepreload" href="../shared/gl.js">
+<style>
+/* Leaf shadows: late sun through leaves on a plaster wall. */
+:root { --stage: oklch(0.24 0.02 70); }
+.stage--leafshadows { background: var(--stage); cursor: default; }
+.stage--leafshadows canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 1.2s ease; touch-action: none;
+}
+.stage--leafshadows canvas.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stage--leafshadows canvas { transition: none; } }
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Leaf shadows</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--leafshadows" id="stage" tabindex="0" role="application" aria-label="Late afternoon sun through the leaves of a tree, dappled on a warm plaster wall. Each gap in the leaves throws a soft round spot of sun; near leaves cast crisp shadows. The Breeze slider sways the branches, from still to a gusty shiver. Move over the wall to cast your hand's shadow among the leaves. Tap or press Space to send a gust through.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2 with float targets.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Leaf shadows</h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -6,10 +6,19 @@
 <style>html { background: oklch(0.14 0.014 265); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ten seconds</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Ten seconds">
+<meta property="og:description" content="Ten seconds, a desk toy from Stimmings.">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/launch/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/launch.jpg?v=e362142f">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ten seconds: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <script type="importmap">
@@ -72,13 +81,13 @@
 </head>
 <body>
 <div class="intro" data-done aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/launch.svg)"></span><span class="intro-name">Ten seconds</span><span class="intro-sub">Stimming No. 38</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/launch.svg)"></span><span class="intro-name">Ten seconds</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--launch" id="stage" tabindex="0" role="application" aria-label="A reed marsh before dawn. A rocket waits on the far shore. Drag to look around.">
-      <p class="fail" hidden>Ten seconds needs WebGL 2, which this browser has turned off.</p>
+    <div class="stage stage--launch" id="stage" tabindex="0" role="application" aria-label="A reed marsh before dawn. A rocket waits on the far shore. Click to launch the rocket. Click during the flight to zoom in or out. Drag to look around. Press Space to launch the rocket. Press Space during the flight to zoom in or out.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
       <p class="cue" aria-live="polite"></p>
     </div>
   </main>
@@ -91,6 +100,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import '../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -129,18 +139,21 @@ const ui = initPage({ id: 'launch', bar: {
   slider: { label: 'Dawn', min: 0, max: 1, step: 0.005, value: opts.dawn, onInput: v => { opts.dawn = v; store.set('dawn', v); setDawn(); } },
   actions: [{ verb: 'launch', label: 'Launch', onPress: () => act.launch() }],
   settings: [
-    { type: 'toggle', id: 'letterbox', label: 'Letterbox', value: false, persist: true, onToggle: on => setBox(on) },
+    { type: 'toggle', id: 'letterbox', group: 'Frame', label: 'Letterbox', value: false, persist: true, onToggle: on => setBox(on) },
     // Bokeh on three.js's BokehShader2: a round or a five-blade disc.
-    { type: 'choice', id: 'shape', label: 'Bokeh', value: 'round', persist: true,
+    { type: 'choice', id: 'shape', group: 'Lens', label: 'Bokeh', value: 'round', persist: true,
       options: [{ value: 'round', label: 'Round' }, { value: 'pentagon', label: 'Pentagon' }],
       onPick: () => setLens() },
     // Fine control for the near reeds: blur size, focus (far left is auto), highlight discs.
-    { type: 'slider', id: 'aperture', label: 'Aperture', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => draw() },
-    { type: 'slider', id: 'focus', label: 'Focus', min: 0, max: 1, step: 0.01, value: 0, persist: true, onInput: () => wake() },
-    { type: 'slider', id: 'glow', label: 'Highlights', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => draw() },
+    { type: 'slider', id: 'aperture', group: 'Lens', label: 'Aperture', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => draw() },
+    { type: 'slider', id: 'focus', group: 'Lens', label: 'Focus', min: 0, max: 1, step: 0.01, value: 0, persist: true, onInput: () => wake() },
+    { type: 'slider', id: 'glow', group: 'Lens', label: 'Highlights', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => draw() },
   ],
   quality: true,
-  keys: [['click', 'launch'], ['click', 'zoom in or out'], ['drag', 'look around']],
+  keys: [['click', 'launch the rocket'], ['click', 'switch the zoom on and off'], ['drag', 'look around']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['click', 'Launch the rocket'], ['click', 'Switch the zoom on and off'], ['drag', 'Look around'],
+    ['space', 'Launch the rocket'], ['space', 'Switch the zoom on and off']],
 } });
 
 const stage = document.getElementById('stage');
@@ -2648,7 +2661,7 @@ stage.addEventListener('pointercancel', end);
 stage.addEventListener('lostpointercapture', end);
 // Space launches; the shell ignores it while a sheet has focus.
 document.addEventListener('keydown', e => {
-  if (e.code !== 'Space' || e.repeat || e.target.closest?.('input, button, .s2-sheet')) return;
+  if (e.code !== 'Space' || e.repeat || e.target.closest?.('input, button')) return;
   e.preventDefault();
   if (flight) snapZoom(!zoomed); else act.launch();
 });

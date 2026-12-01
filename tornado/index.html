@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.12 0.02 70); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tornado alley</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Tornado alley">
+<meta property="og:description" content="Good weather for staying indoors">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/tornado/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/tornado.jpg?v=dd73198d">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tornado alley: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="../shared/intro.js">
+<link rel="modulepreload" href="../shared/environment.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm">
+<link rel="modulepreload" href="../shared/weather.js">
+<link rel="modulepreload" href="../shared/sky.js">
+<link rel="modulepreload" href="../shared/water.js">
+<link rel="modulepreload" href="../shared/glassrain.js">
+<link rel="modulepreload" href="../shared/bokeh.js">
+<link rel="modulepreload" href="../shared/wetglass.js">
+<link rel="modulepreload" href="../shared/precip.js">
+<link rel="modulepreload" href="../shared/flare.js">
+<link rel="modulepreload" href="../shared/glow.js">
+<link rel="modulepreload" href="../shared/grade.js">
+<link rel="modulepreload" href="../shared/output.js">
+<link rel="modulepreload" href="../shared/detail.js">
+<style>
+/* Tornado alley: a wide, still shot of the plains under a supercell. */
+:root { --stage: oklch(0.12 0.02 70); }
+.stage--tornado canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.8s ease; touch-action: none;
+}
+.stage--tornado canvas.on { opacity: 1; }
+.stage--tornado { cursor: crosshair; }
+@media (prefers-reduced-motion: reduce) { .stage--tornado canvas { transition: none; } }
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Tornado alley</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--tornado" id="stage" tabindex="0" role="application" aria-label="A wide, still view of flat wheat fields under a huge storm cloud. A straight road runs to the horizon past telephone poles and a far farm. Click the plain to add a tornado. Drag a tornado to steer it. Double-click a tornado to rope it out. Scroll over a tornado to change its F-scale. Press 0 to 5 to set the F-scale. Press Space to add a tornado.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Tornado alley</h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

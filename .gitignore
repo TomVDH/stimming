@@ -13,3 +13,33 @@ updates.json
 
 # East Van: the LiDAR tile is 1 to 2 GB; only its bake is committed.
 eastvan/bake/raw/lidar/
+
+# Train ride bakes: raw downloads stay local; only the baked maps are committed.
+/*/bake/raw/
+
+# Dev tools for the type check (npm run check); the site never loads them.
+node_modules/
+
+# Python bytecode from the bake tools.
+__pycache__/
+
+# Built from <toy>/src by tools/build.mjs; the Pages workflow builds it.
+/*/dist/
+
+# Live menu and UI timing outputs; edit the sibling TypeScript sources.
+/shared/menu/dial.js
+/shared/menu/loading.js
+/shared/menu/startup.js
+/shared/menu/icons-menu.js
+/shared/menu/wordmark.js
+/shared/menu/navigation.js
+/shared/ui-motion.js
+
+# Core shell modules build from their sibling TypeScript sources.
+/shared/stim.js
+/shared/signal-core.js
+/shared/signal.js
+/shared/signal-tray.js
+/shared/intro.js
+
+/shared/mobile.js

@@ -6,10 +6,19 @@
 <style>html { background: oklch(0.16 0.012 275); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Galaxy</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Galaxy">
+<meta property="og:description" content="And off we fly at critical speed">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/galaxy/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/galaxy.jpg?v=15e436e3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Galaxy: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <script type="importmap">
@@ -42,6 +51,9 @@
 .space.grab canvas { cursor: grab; }
 .space.held canvas { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .space canvas { transition: none; } }
+/* The tray draws each object as a thin line icon. */
+.sgt-tray .sgt-well > svg { fill: none; stroke: currentColor; stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink, var(--fg)); }
+.sgt-tray .sgt-well > svg .solid { fill: currentColor; stroke: none; }
 </style>
 </head>
 <body>
@@ -51,8 +63,8 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--galaxy space" id="space" tabindex="0" role="application" aria-label="Galaxy simulation. Drag to fling stars, tap to place the object chosen in Add: a star, binary, pulsar, supernova, white hole, magnetar, wormhole, nebula, comet, red giant, globular cluster, kilonova, gamma-ray burst, cosmic string, dark nebula, dark well or supermassive black hole. Hold to grow a star cluster and drag to throw it. Drag an object to move it. Scroll or pinch to zoom. Objects that meet merge, and seven merged objects collapse into a black hole. Space places one, C clears, R resets.">
-      <p class="fail" hidden>Galaxy needs WebGPU, which this browser doesn't have.</p>
+    <div class="stage stage--galaxy space" id="space" tabindex="0" role="application" aria-label="A galaxy of stars. Click to add the object from the Objects list. Hold to grow a star cluster. Drag to throw it. Drag an object to move it. Scroll to zoom the view. Objects that touch merge. Seven merged objects make a black hole. Press Space to add an object at the centre. Press C to clear the sky. Press R to reset the toy.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGPU.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -62,12 +74,12 @@
 </div>
 
 <script type="module">
-import { initPage, sound, oklchLinear, onQuality, pixelRatio, stage, pageReady } from '../shared/stim.js';
+import { initPage, sound, oklchLinear, onQuality, pixelRatio, stage, pageReady, buildSteps } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 stage('libs');
 // The intro holds until the page, its font and the first frame are in.
 playIntro({ ready: pageReady() });
-// The Add choice: what a click on the sky places.
+// The Objects choice: what a click on the sky adds.
 const KINDS = [
   { value: 'star', label: 'Star', icon: '<svg viewBox="0 0 16 16"><circle class="solid" cx="8" cy="8" r="3.4"/><path d="M8 1.2v2M8 12.8v2M1.2 8h2M12.8 8h2"/></svg>' },
   { value: 'binary', label: 'Binary star', icon: '<svg viewBox="0 0 16 16"><circle class="solid" cx="4.6" cy="9.6" r="2.4"/><circle class="solid" cx="11.4" cy="6.4" r="1.8"/><path d="M1.8 6.2a7 3.6 -24 0 1 12.8 -2.6M14.2 9.8a7 3.6 -24 0 1 -12.8 2.6"/></svg>' },
@@ -85,15 +97,22 @@ const KINDS = [
   { value: 'string', label: 'Cosmic string', icon: '<svg viewBox="0 0 16 16"><path d="M1.5 12.5c2-1 2.5-3.5 4.5-4.5s3 1 5-1 2.5-3.5 3.5-4.5"/></svg>' },
   { value: 'dark', label: 'Dark nebula', icon: '<svg viewBox="0 0 16 16"><path class="solid" d="M3.6 12c-2-0.2-2.4-3-0.6-3.6-0.2-2.8 3.2-3.8 4.6-1.8 1.2-2.6 5.4-1.6 4.8 1.4 2.2 0.4 2 3.8-0.2 4z"/></svg>' },
   { value: 'well', label: 'Dark well', icon: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="3.2"/><circle class="solid" cx="8" cy="8" r="1"/></svg>' },
-  { value: 'super', label: 'Supermassive', icon: '<svg viewBox="0 0 16 16"><circle class="solid" cx="8" cy="8" r="3"/><ellipse cx="8" cy="8" rx="7" ry="2.4" transform="rotate(-18 8 8)"/></svg>' },
+  { value: 'super', label: 'Black hole', icon: '<svg viewBox="0 0 16 16"><circle class="solid" cx="8" cy="8" r="3"/><ellipse cx="8" cy="8" rx="7" ry="2.4" transform="rotate(-18 8 8)"/></svg>' },
 ];
+// The tray shows the objects in four groups; Black hole stays last.
+const GROUPS = [['Stars', 'star binary giant globe pulsar magnetar'], ['Clouds', 'nebula dark comet'],
+  ['Blasts', 'nova kilo grb'], ['Strange', 'white worm string well super']];
+const TRAY_KINDS = GROUPS.flatMap(([group, ids]) => ids.split(' ').map(id => {
+  const k = KINDS.find(o => o.value === id);
+  return { ...k, group, preview: k.icon, size: 0.5 };
+}));
 // Clear and Reset bind once the sim exists.
 const act = { clear() {}, reset() {} };
 const ui = initPage({ id: 'galaxy', bar: {
-  choice: { label: 'Add', display: 'tray', value: 'star', options: KINDS,
+  choice: { label: 'Objects', display: 'tray', ribbon: true, value: 'star', options: TRAY_KINDS,
     onPick: v => { pick = v; panel.focus({ preventScroll: true }); } },
-  // Gravity sets the pace of every orbit.
-  slider: { label: 'Gravity', min: 0.3, max: 1.2, step: 0.05, value: 0.3, onInput: v => { pace = v; } },
+  // Speed sets the pace of every orbit.
+  slider: { label: 'Speed', min: 0.3, max: 1.2, step: 0.05, value: 0.3, onInput: v => { pace = v; } },
   actions: [{ verb: 'clear', key: 'C', onPress: () => act.clear() }],
   // Streaks set how long stars and effects linger; zero turns them off.
   settings: [
@@ -102,7 +121,10 @@ const ui = initPage({ id: 'galaxy', bar: {
   ],
   reset: () => act.reset(),
   quality: true,
-  keys: [['click', 'place'], ['hold + drag', 'throw a cluster'], ['drag', 'move'], ['scroll', 'zoom']],
+  keys: [['click', 'add an object'], ['hold + drag', 'throw a star cluster'], ['drag', 'move an object'], ['scroll', 'zoom the view']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['click', 'Add an object'], ['hold', 'Grow a star cluster'], ['hold + drag', 'Throw the star cluster'], ['drag', 'Move an object'],
+    ['scroll', 'Zoom the view'], ['space', 'Add an object at the centre'], ['+ -', 'Zoom the view'], ['C', 'Clear the sky'], ['R', 'Reset the toy']],
 } });
 
 const panel = document.getElementById('space');
@@ -295,7 +317,7 @@ const STAR_TYPES = [
   { m: 9, col: oklchLinear(0.78, 0.16, 50) },
 ];
 const PULSAR_M = 8, WHITE_M = 14, NOVA_M = 16;
-// The sim runs at this share of real time until Gravity changes it.
+// The sim runs at this share of real time until Speed changes it.
 const PACE = 0.3;
 // A binary's two stars start this far apart.
 const BIN_D = 1.6;
@@ -345,7 +367,7 @@ const holeRadius = m => Math.min(0.55, HOLE_R * Math.sqrt(m / BH_M));
 let running = false, ready = false, shown = !document.querySelector('.intro');
 curtain.then(() => { shown = true; });
 let renderer = null, camera = null;
-// Object timelines (fuses, bursts) run on their own clock, apart from Gravity.
+// Object timelines (fuses, bursts) run on their own clock, apart from Speed.
 let clockT = 0;
 let simT = 0, ring = SEED, fling = null, hold = null, lowDpr = false, pick = 'star', pace = PACE;
 // Streak lengths in seconds: stars and objects, then effects.
@@ -357,14 +379,19 @@ const wells = [];
 async function start() {
   if (!(await hasWebGPU())) return noWebGPU();
 
+  // Each library that lands moves the intro's load line.
+  let libs = 0;
+  const got = m => { stage('libs', ++libs / 5); return m; };
   const [THREE, TSL, { bloom }, { default: AfterImageNode }, { snoise }] = await Promise.all([
-    import('three/webgpu'),
-    import('three/tsl'),
-    import('three/addons/tsl/display/BloomNode.js'),
-    import('three/addons/tsl/display/AfterImageNode.js'),
-    import('three/addons/tsl/math/curlNoise.js'),
+    import('three/webgpu').then(got),
+    import('three/tsl').then(got),
+    import('three/addons/tsl/display/BloomNode.js').then(got),
+    import('three/addons/tsl/display/AfterImageNode.js').then(got),
+    import('three/addons/tsl/math/curlNoise.js').then(got),
   ]);
   stage('build');
+  // The build: the device, the compute compile, the draw compile, then two frames before the third shows.
+  const built = buildSteps(5);
   const {
     Fn, If, uniform, instancedArray, instanceIndex, hash, vec3, vec4, float, uint, select, uv, smoothstep,
     mix, sqrt, cos, sin, log, exp, cross, inverseSqrt, varying, atomicAdd, atomicStore, atomicLoad, pass, max, atan,
@@ -387,6 +414,7 @@ async function start() {
 
   renderer = new THREE.WebGPURenderer({ antialias: false });
   await renderer.init();
+  built();
   // WebGPURenderer can fall back to WebGL 2; this toy does not.
   if (!renderer.backend.isWebGPUBackend) {
     renderer.dispose();
@@ -1146,7 +1174,11 @@ async function start() {
   const uDampStars = uniform(0);
   const starExposure = TSL.nodeObject(new Exposure(sceneColor, uDampStars));
   const lit = starExposure.add(vec4(exposure.rgb, 0));
-  const glow = bloom(lit, 0.45, 0.35, 0.4);
+  // The guard keeps broken light out of the bloom.
+  const fgCh = (x) => TSL.select(TSL.floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),
+    TSL.float(0), TSL.clamp(x, 0, 60000));
+  const fgSafe = (c) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));
+  const glow = bloom(vec4(fgSafe(lit.rgb), lit.a), 0.45, 0.35, 0.4);
   renderPipeline.outputNode = lit.add(glow);
 
   /* ---------- camera: tilted toward the plane, drifting slowly ---------- */
@@ -1823,6 +1855,7 @@ async function start() {
   resize();
   // Shaders compile off the critical path, so loading never freezes.
   await renderer.compileComputeAsync([seedPass, updatePass, resetPass, countPass, gasClear, ...gasPasses]);
+  built();
   seed();
   syncWells();
   // The hole's sprites compile now, drawn at zero size.
@@ -1833,6 +1866,7 @@ async function start() {
   gas.visible = true;
   shellFx.visible = true;
   await Promise.all([scenePass.compileAsync(renderer), diskPass.compileAsync(renderer)]);
+  built();
   shadow.visible = disk.visible = jets.visible = false;
   beams.forEach(b => { b.visible = false; });
   tails.forEach(t => { t.visible = false; });
@@ -2043,7 +2077,7 @@ async function start() {
     }
     renderPipeline.render();
     sample(now);
-    if (++frames === 3) { canvas.classList.add('on'); stage('first-frame'); }
+    if (++frames === 3) { canvas.classList.add('on'); stage('first-frame'); } else if (frames < 3) built();
   }
 
   // The loop runs only while the panel is on screen.

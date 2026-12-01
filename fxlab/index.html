@@ -6,43 +6,105 @@
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
 <title>FX lab</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../accesslab/desk.css">
 <style>
 /* FX lab: shared/environment.js runs every shared shader on one scene, each on a switch. A second mode checks a toy's copy against a module. */
-:root { --bg: oklch(0.13 0.01 260); --ink: oklch(0.93 0.01 260); --muted: oklch(0.66 0.015 260); --line: oklch(0.3 0.015 260); --acc: oklch(0.8 0.12 75); --bad: oklch(0.72 0.17 25); --good: oklch(0.8 0.14 150); }
+/* Palette and type come from the toy desk's desk.css. */
+:root { --main: oklch(0.85 0.1 200); --acc: oklch(0.8 0.12 75); --good: oklch(0.8 0.14 150); --well: oklch(0.11 0.01 275); }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.35 Gabarito, system-ui, sans-serif; }
-body { display: grid; grid-template-columns: 1fr 300px; grid-template-rows: 100%; }
+html, body { margin: 0; height: 100%; }
+body { padding: 0; font: 500 14px/1.35 var(--sans); }
+body { display: grid; grid-template-columns: 1fr 360px; grid-template-rows: auto auto minmax(0, 1fr); }
+/* The desk's bar and facts line span both columns. */
+body > .top, body > .facts { grid-column: 1 / -1; padding-inline: clamp(16px, 2.5vw, 48px); }
+body > .facts { padding-block: 10px; border-bottom: 1px solid var(--line); }
+.facts b { color: var(--fg); font-weight: 800; }
+.toy small { margin-left: 2px; }
+.who [data-step][hidden] { display: none; }
+/* More: the lab's other views, then the other benches. */
+.more .views { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .view { position: relative; overflow: hidden; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
-.tag { position: absolute; top: 12px; padding: 4px 9px; border-radius: 999px; background: oklch(0.13 0.01 260 / 0.7); font-weight: 600; pointer-events: none; }
-.tag.a { left: 12px; } .tag.b { right: 12px; }
+.side { position: absolute; top: 12px; padding: 4px 9px; border-radius: 999px; background: oklch(0.16 0.012 275 / 0.75); font-weight: 600; pointer-events: none; }
+.side.a { left: 12px; } .side.b { right: 12px; }
 .split { position: absolute; top: 0; bottom: 0; width: 22px; margin-left: -11px; cursor: ew-resize; touch-action: none; }
 .split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 10px; width: 2px; background: oklch(1 0 0 / 0.55); }
-aside { overflow: auto; border-left: 1px solid var(--line); padding: 12px 14px 24px; }
-h1 { font-size: 16px; margin: 0 0 4px; }
-h2 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
+aside { overflow: auto; border-left: 1px solid var(--line); padding: 8px 18px 24px; }
+h1 { margin: 0 0 8px; font: 800 20px/1 "B612", var(--sans); letter-spacing: -0.01em; }
+h2 { margin: 20px 0 8px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 p.note { color: var(--muted); margin: 0 0 6px; }
 .row { display: grid; grid-template-columns: 78px 1fr 44px; align-items: center; gap: 8px; margin: 4px 0; }
 .row span { color: var(--muted); }
-.row output { text-align: right; font-variant-numeric: tabular-nums; }
+.row output { text-align: right; font: 500 12px/1 var(--slab); }
 .row.wide { grid-template-columns: 78px 1fr; }
+.ctl select { margin: 4px 0; }
 input[type=range] { width: 100%; accent-color: var(--acc); }
-select { width: 100%; font: inherit; color: var(--ink); background: oklch(0.18 0.01 260); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
-.seg { display: flex; gap: 4px; flex-wrap: wrap; }
-.seg button { font: inherit; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
-.seg button[aria-pressed=true] { color: var(--ink); border-color: var(--ink); }
-pre { white-space: pre-wrap; font-size: 11px; color: var(--muted); background: oklch(0.17 0.01 260); padding: 8px; border-radius: 6px; margin: 0; }
-.diff { margin-top: 8px; font-variant-numeric: tabular-nums; }
-.diff.ok { color: var(--good); } .diff.off { color: var(--bad); }
-.err { color: var(--bad); white-space: pre-wrap; font-size: 11px; }
-.card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 6px; margin: 8px 0; }
-.card .head { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin-bottom: 4px; }
-.card .head small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 11px; }
+select { width: 100%; font: inherit; color: var(--fg); background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.seg { display: flex; flex-wrap: wrap; align-items: center; margin-left: -9px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+/* Choices are Bar v3 words: the flash box closes in on hover and on the pressed one. */
+.seg button { appearance: none; position: relative; isolation: isolate; height: 32px; padding: 0 9px; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
+.seg button::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+.seg button:hover::before, .seg button[aria-pressed=true]::before { clip-path: inset(0 0); }
+.seg button:hover, .seg button[aria-pressed=true] { color: var(--bg); }
+.seg button:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
+@media (prefers-reduced-motion: reduce) { .seg button::before { transition: none; } }
+/* The desk's control grid: a 48 px label column, a row per concern. */
+.ctl { display: grid; margin-bottom: 8px; }
+.ctl > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.ctl > .r[hidden] { display: none; }
+.ctl > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.ctl .row { margin: 6px 0; }
+.ctl .note { margin: 2px 0 6px; font-size: 12px; }
+.ctl .read { margin: 4px 0 6px; }
+pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted); background: var(--well); padding: 8px; border-radius: 6px; margin: 0; }
+.diff { margin-top: 8px; font: 500 12px/1.3 var(--slab); }
+.diff.ok { color: var(--good); } .diff.off { color: var(--warn); }
+.err { color: var(--warn); white-space: pre-wrap; font-size: 11px; }
+/* Cards and lists: hairline rows, as on the desk. */
+.card { padding: 12px 0 8px; border-bottom: 1px solid var(--line); }
+.card:first-child { border-top: 1px solid var(--line); }
+.card .head { display: flex; align-items: center; gap: 10px; font: 700 15px/1.2 var(--sans); cursor: pointer; margin-bottom: 6px; }
+.card .head small { margin-left: auto; color: var(--muted); font: 500 11px/1 var(--slab); }
 .card.off .row { opacity: 0.35; }
 input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; margin: 0; }
+/* Each card's toys: who loads the module, what each passes, own copies. */
+.toys { margin: 8px 0 0; }
+.toys summary { cursor: pointer; color: var(--muted); font: 800 10.5px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; list-style: none; padding: 8px 0; }
+.toys summary:hover { color: var(--fg); }
+.toys summary::-webkit-details-marker { display: none; }
+.toys summary::before { content: '▸ '; } .toys[open] summary::before { content: '▾ '; }
+.toys summary b { color: var(--fg); font-weight: 800; }
+.toys .u { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; align-items: center; gap: 0 8px; min-height: 34px; padding: 4px 0; border-top: 1px solid var(--line); }
+.toys .u a { color: var(--fg); font-size: 14px; text-decoration: none; } .toys .u a.main { color: var(--main); }
+.toys .u a:hover, .toys .cp a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.toys .u small { color: var(--muted); text-align: right; font: 500 11px/1 var(--slab); }
+.toys .v { grid-column: 1 / -1; font: 10.5px/1.4 var(--slab); color: var(--muted); }
+.toys .v i { font-style: normal; color: var(--acc); }
+.toys h3 { margin: 10px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.toys .cp { padding: 10px 0; border-top: 1px solid var(--line); }
+.toys .cp a { color: var(--fg); font-size: 14px; text-decoration: none; } .toys .cp a.main { color: var(--main); }
+.toys .cp small { color: var(--muted); font: 10.5px/1.2 var(--slab); }
+.toys .cp pre { margin-top: 6px; padding: 8px 10px; font-size: 10.5px; }
+/* Ticks: one per toy at the value it passes; red past the slider. */
+.ticks { position: relative; height: 11px; margin: -2px 52px 2px 86px; }
+.ticks i { position: absolute; top: 0; width: 3px; height: 9px; margin-left: -1.5px; border-radius: 1px; background: var(--muted); cursor: pointer; }
+.ticks i.main { background: var(--main); } .ticks i.out { background: var(--warn); height: 11px; }
+.ticks i:hover { outline: 1px solid var(--fg); }
+.run { margin: 0 0 4px 86px; font-size: 10.5px; color: var(--muted); }
+.run b { color: var(--fg); font-weight: 500; cursor: help; }
+.toys .u .w { grid-column: 3; justify-self: end; height: 28px; margin-right: -11px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+.read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; margin: 8px 0 0; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.read b { color: var(--fg); font-weight: 500; }
+.ticks i.preset { background: var(--acc); height: 5px; top: 4px; }
+.ex { display: grid; grid-template-columns: 110px 1fr 30px; gap: 8px; align-items: center; min-height: 26px; border-bottom: 1px solid var(--line); font-size: 11px; }
+.ex code { font: 10.5px/1.2 var(--slab); }
+.ex .meter { height: 4px; background: var(--line); position: relative; }
+.ex .meter i { position: absolute; inset: 0 auto 0 0; background: var(--acc); }
+.ex output { text-align: right; color: var(--muted); font: 500 11px/1 var(--slab); }
+.skip { padding: 6px 0 6px 118px; border-bottom: 1px solid var(--line); font: 500 10.5px/1.4 var(--slab); color: var(--warn); }
 [hidden] { display: none !important; }
-@media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: auto auto 55vh auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
 </style>
 <script type="importmap">
 {
@@ -58,50 +120,81 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 </script>
 </head>
 <body>
+<!-- One bar, as on the toy desk: the module and its steps, the modes, then More. -->
+<header class="top">
+  <div class="who">
+    <button class="w" type="button" data-step="-1" aria-label="Previous module" title="Previous module (←)">‹</button>
+    <button class="toy" type="button" id="who" popovertarget="picker" title="Pick a module (/)"></button>
+    <button class="w" type="button" data-step="1" aria-label="Next module" title="Next module (→)">›</button>
+  </div>
+  <nav class="bar tabs" id="mode" aria-label="Views"><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button></nav>
+  <button class="w more" type="button" popovertarget="more">More</button>
+</header>
+<div class="facts" id="head"></div>
+<div class="pop picker" id="picker" popover>
+  <div class="strip" id="strip" aria-label="Modules"></div>
+</div>
+<div class="pop more" id="more" popover>
+  <div class="list views" id="views"><button class="w" type="button" data-v="stack">All together</button><button class="w" type="button" data-v="check">All checks</button></div>
+  <nav class="list" aria-label="Pages">
+    <a class="w" href="../accesslab/">Toy desk</a><a class="w" href="../glasslab/">Glass lab</a>
+    <a class="w" href="../introlab/">Intro lab</a>
+  </nav>
+</div>
 <div class="view" id="view">
   <canvas id="cv"></canvas>
   <div class="split" id="split"></div>
-  <div class="tag a" id="tagA"></div>
-  <div class="tag b" id="tagB"></div>
+  <div class="side a" id="tagA"></div>
+  <div class="side b" id="tagB"></div>
 </div>
 <aside>
-  <h1>FX lab</h1>
-  <div class="seg" id="mode" style="margin:6px 0 8px"><button data-v="stack" aria-pressed="true">All effects</button><button data-v="check" aria-pressed="false">Check a copy</button></div>
   <div id="pStack">
-    <p class="note">One window, every shared shader. Switch each on or off. Drag the light.</p>
-    <h2>Look</h2>
-    <div class="seg" id="looks"></div>
-    <div class="seg" style="margin-top:6px"><button id="pause" aria-pressed="false">Pause</button></div>
-    <h2>Scene</h2>
-    <div class="seg" id="scene"><button data-v="harbour" aria-pressed="true">Harbour</button><button data-v="sea" aria-pressed="false">Open sea</button></div>
-    <h2>Weather</h2>
-    <label class="row"><span>Dry to storm</span><input type="range" id="wx" min="0" max="1" step="0.01" value="0.5"><output id="wxOut">0.5</output></label>
-    <h2>Quality</h2>
-    <div class="seg" id="qual"><button data-v="standard" aria-pressed="false">Standard</button><button data-v="high" aria-pressed="false">High</button></div>
-    <div class="seg" style="margin-top:6px"><button id="slow" aria-pressed="false">Act as a slow device</button></div>
-    <p class="note" id="perf" style="margin-top:6px"></p>
+    <p class="note">Every shared module on one scene, as a toy runs them together. Switch each on or off; drag the light.</p>
+    <!-- Controls: the desk's grid, one labelled row per concern. -->
+    <div class="ctl">
+    <div class="r"><span class="lab">Look</span><div><div class="seg" id="looks"></div><div class="seg"><button id="pause" aria-pressed="false">Pause</button></div></div></div>
+    <div class="r"><span class="lab">Scene</span><div class="seg" id="scene"><button data-v="harbour" aria-pressed="true">Harbour</button><button data-v="sea" aria-pressed="false">Open sea</button></div></div>
+    <div class="r"><span class="lab">Sky</span><label class="row"><span>Dry to storm</span><input type="range" id="wx" min="0" max="1" step="0.01" value="0.5"><output id="wxOut">0.5</output></label></div>
+    <div class="r"><span class="lab">GPU</span><div><div class="seg" id="qual"><button data-v="standard" aria-pressed="false">Standard</button><button data-v="high" aria-pressed="false">High</button></div><div class="seg"><button id="slow" aria-pressed="false">Act as a slow device</button></div><p class="note" id="perf"></p></div></div>
+    </div>
     <h2>Shaders</h2>
     <div id="cards"></div>
   </div>
+  <div id="pBench" hidden>
+    <p class="note" id="benchNote"></p>
+    <div class="ctl">
+    <div class="r" id="benchDay"><span class="lab">Ease</span><div>
+      <div class="seg" id="presets"></div>
+      <div class="read" id="dread"></div>
+    </div></div>
+    <div class="r" id="benchCloud" hidden><span class="lab">Phase</span><div>
+      <canvas id="plot" width="600" height="160" style="position:static;width:100%;height:80px;margin-top:8px;cursor:default"></canvas>
+      <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Amber</span>: the lab phase. Grey: clPhase() as shipped. Log scale, 0° to 180°.</p>
+      <div class="read" id="cread"></div>
+    </div></div>
+    <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
+      <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
+    </div>
+    </div>
+    <div id="benchCard"></div>
+  </div>
   <div id="pCheck" hidden>
-  <p class="note">A is a toy's own copy. B is the shared module. Drag the light. Drag the line to move the split.</p>
-  <h2>Effect</h2>
-  <div class="row wide"><span>Effect</span><select id="fx"></select></div>
-  <div class="row wide"><span>Copy (A)</span><select id="preset"></select></div>
-  <div class="row wide"><span>Side B runs in</span><div class="seg" id="bmode"><button data-v="raw" aria-pressed="true">Raw WebGL2</button><button data-v="three" aria-pressed="false">three.js</button></div></div>
-  <div class="row wide"><span>View</span><div class="seg" id="vmode"><button data-v="0" aria-pressed="true">Split</button><button data-v="1" aria-pressed="false">Difference × 32</button></div></div>
-  <div class="diff" id="diff"></div>
-  <div class="err" id="err"></div>
-  <div class="seg" style="margin-top:8px"><button id="check">Check all copies</button></div>
-  <pre id="checkOut" hidden></pre>
-  <h2>Scene</h2>
-  <div class="row wide"><span>Backdrop</span><select id="back"></select></div>
-  <div class="row wide"><span>Light</span><select id="light"></select></div>
+  <div class="seg" id="backCopies" hidden><button type="button">‹ Copies</button></div>
+  <p class="note">Left: the toy's own code. Right: the shared module, fed the same inputs. Drag the line to move the split; drag the picture to move the light.</p>
+  <div class="ctl">
+  <div class="r"><span class="lab">Effect</span><select id="fx"></select></div>
+  <div class="r"><span class="lab">Toy</span><select id="preset" title="The toy's own copy, on the left"></select></div>
+  <div class="r"><span class="lab">Shared</span><div class="seg" id="bmode" title="What the shared module, on the right, runs in"><button data-v="raw" aria-pressed="true">Raw WebGL2</button><button data-v="three" aria-pressed="false">three.js</button></div></div>
+  <div class="r"><span class="lab">View</span><div class="seg" id="vmode"><button data-v="0" aria-pressed="true">Side by side</button><button data-v="1" aria-pressed="false" title="Each pixel's difference, 32 times brighter">Show differences</button></div></div>
+  <div class="r"><span class="lab">Back</span><select id="back"></select></div>
+  <div class="r"><span class="lab">Light</span><select id="light"></select></div>
+  <div class="r"><span class="lab">Check</span><div><div class="seg"><button id="check">Run every check</button></div><div class="diff" id="diff"></div><div class="err" id="err"></div><pre id="checkOut" hidden></pre></div></div>
+  </div>
   <h2>Both sides</h2>
   <div id="knobs"></div>
-  <h2 id="bOnlyH">Side B only</h2>
+  <h2 id="bOnlyH">Shared module only</h2>
   <div id="knobsB"></div>
-  <h2>Side B source</h2>
+  <h2>Shared module code</h2>
   <pre id="code"></pre>
   </div>
 </aside>
@@ -120,6 +213,10 @@ import { OUTPUT } from '../shared/output.js';
 import { PRECIP } from '../shared/precip.js';
 import { GLOW } from '../shared/glow.js';
 import { environment, ENV_DEFAULTS } from '../shared/environment.js';
+import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
+import { BENCH, CURVES, POST, bench as makeBench } from './bench.js';
+import { clShaftGate } from '../shared/clouds.js';
+import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), view = $('view');
@@ -130,7 +227,7 @@ const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
 const KNOBS = {
   gain: ['Gain', 0, 3, 0.01, 1], size: ['Size', 0.1, 2, 0.01, 1], band: ['Band', 0, 1, 0.01, 0], hard: ['Hard', 0, 1, 0.01, 0],
   streak: ['Streak', 0, 3, 0.01, 1], ghost: ['Ghosts', 0, 3, 0.01, 1], spread: ['Spread', 0.3, 2, 0.01, 1], warm: ['Warmth', -1, 1, 0.01, 0],
-  len: ['Length', 0.05, 1.5, 0.01, 0.35], thin: ['Thinness', 20, 400, 1, 160], extra: ['More ghosts', 0, 3, 0.01, 0],
+  len: ['Length', 0.05, 1.5, 0.01, 0.35], thin: ['Thinness', 20, 400, 1, 160], extra: ['More ghosts', 0, 3, 0.01, 0], orb: ['Orb', 0, 3, 0.01, 1],
   kVeil: ['Veil', 0, 3, 0.01, 1], kStreak: ['Streak', 0, 3, 0.01, 1], kGhost: ['Ghosts', 0, 3, 0.01, 1], bSize: ['Size', 0.1, 2, 0.01, 1],
   tintK: ['Tint', 0, 40, 0.1, 1], vig: ['Vignette', 0, 1, 0.01, 0.5], vigIn: ['Inner edge', 0, 1, 0.01, 0.4], grain: ['Grain', 0, 0.3, 0.001, 0.03],
   seed: ['Grain seed', 0, 20, 1, 0], box: ['Letterbox', 0, 1, 1, 0], flick: ['Flicker', -0.1, 0.1, 0.001, 0],
@@ -292,6 +389,31 @@ vec3 warm(vec3 c) { float g = min(c.g, c.r); return vec3(c.r, g, min(c.b, g)); }
   add += col * flGhosts(uv, uSrc, uAsp, 1.0, uSpread, 0.0) * 0.06 * uGhost;
   // This flare adds light before bloom; it does not screen.
   return base + add;`,
+  },
+  {
+    id: 'buoy', name: 'Buoy Business', a: 'Havoc', b: 'flBuoy()', light: 'white',
+    knobs: { orb: 0.6, streak: 0.2, ghost: 0.25, size: 1, spread: 1, len: 0.22, thin: 209, warm: 0 },
+    // A: Havoc's lensflare.js and orbNode, line by line, at its look values.
+    A: `
+  vec3 tint = mix(uCol, uWarm > 0.0 ? vec3(1.0, 0.42, 0.1) : vec3(1.0, 0.93, 0.8), clamp(abs(uWarm), 0.0, 1.0));
+  vec3 t = max(tint, 0.0);
+  float g = min(t.y, t.x);
+  vec3 col = vec3(t.x, g, min(t.z, g));
+  vec2 d = uv - uSrc;
+  float ax = d.x * uAsp, ay = d.y;
+  float line = exp(abs(ay) * -uThin) + exp(abs(ay) * (uThin * -0.08)) * 0.3;
+  vec3 acc = col * line * exp(-(abs(ax) / uLen)) * (1.4 * 4.0) * uStreak;
+  vec2 toCentre = (vec2(0.5) - uSrc) * uSpread;
+  vec3 gh[3]; gh[0] = vec3(0.7, 0.05, 0.9); gh[1] = vec3(1.4, 0.09, 0.6); gh[2] = vec3(2.2, 0.15, 0.4);
+  for (int i = 0; i < 3; i++) {
+    vec2 q = (uv - (uSrc + toCentre * gh[i].x)) * vec2(uAsp, 1.0);
+    acc += col * exp(dot(q, q) / -(gh[i].y * gh[i].y)) * (2.2 * gh[i].z * 1.5) * uGhost;
+  }
+  float r = length(vec2(d.x * uAsp * 0.6, d.y));
+  acc += uCol * uOrb * exp(-(r * 20.0 / uSize));
+  return base + acc;`,
+    B: `
+  return base + flBuoy(uv, uSrc, uAsp, uCol, uSize, vec3(uOrb, uStreak, uGhost), vec4(uThin, uLen, FL_BB.z, uSpread), uWarm);`,
   },
 ];
 
@@ -814,7 +936,7 @@ window.fxlab = { checkAll };
 let mode = 'stack';
 const touch = () => {
   if (mode === 'stack') { current().touch(); return; }
-  if (!dirty) { dirty = true; requestAnimationFrame(() => draw()); }
+  if (!dirty) { dirty = true; requestAnimationFrame(() => (mode === 'bench' ? drawBench() : draw())); }
 };
 
 /* ---------- panel ---------- */
@@ -852,10 +974,10 @@ function usePreset(p) {
   touch();
 }
 function tags() {
-  $('tagA').textContent = 'A · ' + preset.a;
-  $('tagB').textContent = 'B · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
+  $('tagA').textContent = 'Toy · ' + preset.a;
+  $('tagB').textContent = 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
   $('split').style.left = split * 100 + '%';
-  const off = vMode !== 0 || mode === 'stack';
+  const off = vMode !== 0 || mode !== 'check';
   $('split').hidden = $('tagA').hidden = $('tagB').hidden = off;
 }
 function seg(id, on) {
@@ -1070,6 +1192,81 @@ const S = env.state, D = env.detail, motion = env.motion, DEF = ENV_DEFAULTS;
 S.light = src;
 S.look = 'Everything';
 
+// The audit's record per module file; tools/stackaudit.mjs --write makes it.
+const DATA = await fetch('data.json').then(r => r.json()).catch(() => ({}));
+const TOYS = DATA.files ?? {};
+// A grade site's tint is three numbers; the knobs take them one by one.
+for (const x of TOYS['grade.js']?.sites ?? []) if (Array.isArray(x.values.tint)) ['tintR', 'tintG', 'tintB'].forEach((n, i) => { x.values[n] = x.values.tint[i]; });
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// A read value prints as is; a run-time one prints its expression in amber.
+const show = v => (v && typeof v === 'object' && !Array.isArray(v) ? (v.expr ? `<i>${esc(v.expr)}</i>` : Object.entries(v).map(([k, x]) => `${k} ${show(x)}`).join(', ')) : Array.isArray(v) ? `(${v.map(show).join(', ')})` : esc(typeof v === 'number' ? +v.toFixed(4) : v));
+// A site loads when one of its values is a number an FX knob takes.
+const loadable = (site, arg) => Object.values(arg).some(([a]) => typeof site.values[a] === 'number');
+// The fold under a card: toys first, main shelf on top, then own copies.
+function toysFold(file, ctx = STACK) {
+  const t = TOYS[file];
+  if (!t) return null;
+  const d = document.createElement('details');
+  d.className = 'toys';
+  const main = t.users.filter(u => u.shelf === 'main').length;
+  d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
+    + toyHtml(t, ctx) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
+  d.addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (b) ctx.load(t.sites[+b.dataset.load]); });
+  // The open state stays across a rebuild.
+  d.open = !!openToys[file];
+  d.addEventListener('toggle', () => { openToys[file] = d.open; });
+  return d;
+}
+const openToys = {};
+// One row per toy: its calls, the values each passes, and Load.
+function toyHtml(t, ctx) {
+  return t.users.map(u => {
+    const mine = t.sites.filter(x => x.id === u.id);
+    return `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
+      + mine.map(x => `${loadable(x, ctx.arg) ? `<button class="w" type="button" data-load="${t.sites.indexOf(x)}">Load</button>` : ''}<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${Object.entries(x.values).map(([k, v]) => `${k} ${show(v)}`).join(' · ')}</div>`).join('') + '</div>';
+  }).join('');
+}
+// One row per own copy: the toy, where the copy sits, its code.
+const copyHtml = hand => hand.map(h => `<div class="cp"><a class="${h.shelf}" href="../${h.id}/" target="_blank">${esc(h.name)}</a> <small>${h.note ? esc(h.note) + ' · ' : ''}${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('');
+// An FX knob that is a module argument: the site key, and the scale from knob to argument.
+const ARG = { thr: ['threshold', 1], bloom: ['strength', 1], vig: ['vig', 1], grain: ['grain', 1], expo: ['exposure', 1], flSize: ['size', 1], hour: ['skHour', 1], clouds: ['skCover', 1], haze: ['hazeD', 0.0008] };
+const nameOf = (file, id) => TOYS[file]?.users.find(u => u.id === id)?.name ?? id;
+const shelfOf = (file, id) => TOYS[file]?.users.find(u => u.id === id)?.shelf ?? 'lab';
+// Load: every FX knob a site's values reach takes them.
+function loadSite(site) {
+  for (const [k, [arg, sc]] of Object.entries(ARG)) { const v = site.values[arg]; if (typeof v === 'number') S[k] = v / sc; }
+  buildCards();
+  touch();
+}
+// The stack's knobs and loader; the bench passes its own.
+const STACK = { arg: ARG, load: s => loadSite(s) };
+// The ticks and the run-time line under one knob.
+function ticksFor(file, k, lo, hi, ctx = STACK) {
+  if (!ctx.arg[k] || !TOYS[file]) return [];
+  const [arg, sc] = ctx.arg[k], box = document.createElement('div'), run = [];
+  box.className = 'ticks';
+  for (const site of TOYS[file].sites) {
+    const v = site.values[arg];
+    if (v == null) continue;
+    if (typeof v !== 'number') { run.push(`${nameOf(file, site.id)}: ${v.expr ?? '?'}`); continue; }
+    const x = v / sc, t = (x - lo) / (hi - lo), i = document.createElement('i');
+    i.style.left = `${Math.min(1, Math.max(0, t)) * 100}%`;
+    i.className = (shelfOf(file, site.id) === 'main' ? 'main' : '') + (t < 0 || t > 1 ? ' out' : '');
+    i.title = `${nameOf(file, site.id)}: ${+x.toFixed(4)} (${site.file.slice(site.id.length + 1)}:${site.line}). Click to load.`;
+    i.addEventListener('click', () => ctx.load(site));
+    box.append(i);
+  }
+  const out = box.children.length ? [box] : [];
+  if (run.length) {
+    const r = document.createElement('div');
+    r.className = 'run';
+    const n = new Set(run.map(x => x.split(':')[0])).size;
+    r.innerHTML = `At run time: <b title="${esc(run.join('\n'))}">${n} toy${n > 1 ? 's' : ''}</b>`;
+    out.push(r);
+  }
+  return out;
+}
+
 // One card per effect: a switch and its sliders.
 const CARDS = [
   { id: 'glass', name: 'Wet glass', file: 'wetglass.js', knobs: [['wet', 'Rain', 0, 1.4, 0.05], ['wind', 'Wind', 0, 45, 0.5], ['zoom', 'Drop size', 0.4, 3, 0.05], ['fog', 'Fog', 0, 1, 0.05], ['patch', 'Fog patches', 0, 1, 0.05], ['defocus', 'Scatter', 0, 1, 0.05], ['rad', 'Disc size', 0.3, 2.5, 0.05]] },
@@ -1114,8 +1311,10 @@ function buildCards() {
       out.textContent = S[k];
       inp.addEventListener('input', () => { S[k] = +inp.value; out.textContent = inp.value; touch(); });
       row.append(nm, inp, out);
-      card.append(row);
+      card.append(row, ...ticksFor(c.file, k, lo, hi));
     }
+    const fold = toysFold(c.file);
+    if (fold) card.append(fold);
     host.append(card);
   }
 }
@@ -1183,7 +1382,7 @@ function checkGlass() {
   touch();
   return { m, share: over / (640 * 360) * 100 };
 }
-seg('mode', v => { mode = v; $('pStack').hidden = v !== 'stack'; $('pCheck').hidden = v !== 'check'; });
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; compareFrom = null; setMode(b.dataset.v, b.dataset.t ?? tab); });
 seg('scene', v => { sceneId = v; });
 // weather.js: one value drives the glass and the water together.
 $('wx').addEventListener('input', () => {
@@ -1226,6 +1425,315 @@ function shot(name) {
 }
 Object.assign(window.fxlab, { state: S, env, checkGlass, bench, shot });
 
+/* ---------- bench: one module on its own scene ---------- */
+const B = await makeBench(gl);
+// ?m= opens a module on the bench; the last mode and module stay across loads.
+const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
+let benchId = qm ?? kept.m ?? 'daytime';
+// The picker's groups, in step order.
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Matter', ['smoke']], ['Plain', ['plain']]];
+const ORDER = GROUPS.flatMap(([, ks]) => ks);
+if (!ORDER.includes(benchId)) benchId = 'daytime';
+const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
+let tab = ['tune', 'toys', 'copies'].includes(kept.t) ? kept.t : 'tune';
+// A check opened from Copies keeps the Copies tab lit and offers a way back.
+let compareFrom = null;
+function compare(id) {
+  const p = PRESETS.find(x => x.id === id), fx = p.fx || 'flare';
+  $('fx').value = fx; useFx(fx);
+  $('preset').value = id; usePreset(p);
+  compareFrom = benchId;
+  setMode('check', 'copies');
+}
+$('backCopies').addEventListener('click', () => setMode('bench', 'copies'));
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; compareFrom = null; $('more').hidePopover?.(); setMode(b.dataset.v); });
+function setMode(v, t = tab) {
+  mode = v; tab = t;
+  if (v !== 'check') compareFrom = null;
+  $('backCopies').hidden = !compareFrom;
+  for (const x of document.querySelectorAll('#mode button, #views button')) {
+    const lit = compareFrom ? x.dataset.t === 'copies' : x.dataset.v === v && (v !== 'bench' || x.dataset.t === tab);
+    x.setAttribute('aria-pressed', String(lit));
+  }
+  $('pStack').hidden = v !== 'stack'; $('pCheck').hidden = v !== 'check'; $('pBench').hidden = v !== 'bench';
+  localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
+  history.replaceState(null, '', v === 'bench' ? `?m=${benchId}` : location.pathname);
+  if (v === 'bench') benchPanel(); else bar();
+  tags(); touch();
+}
+const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
+// The bar, the facts line and the picker follow the mode and module.
+function bar() {
+  const bench = mode === 'bench' || !!compareFrom, i = ORDER.indexOf(benchId);
+  $('who').innerHTML = bench ? `${modName(benchId)} <small>${i + 1} / ${ORDER.length}</small>` : `${mode === 'stack' ? 'All together' : 'All checks'} <small>▾ pick a module</small>`;
+  for (const b of document.querySelectorAll('[data-step]')) b.hidden = !bench;
+  // The module tabs show only while a module is open; the name opens the picker.
+  $('mode').hidden = !bench;
+  let facts;
+  if (mode === 'stack') {
+    const toys = new Set(Object.values(DATA.files ?? {}).flatMap(f => f.users.map(u => u.id)));
+    facts = ['shared/environment.js', plural(Object.keys(DATA.files ?? {}).length, 'module'), plural(toys.size, 'toy')];
+  } else if (mode === 'check' && !compareFrom) {
+    facts = [plural(PRESETS.length, 'copy').replace('copys', 'copies'), plural(new Set(PRESETS.map(p => p.fx || 'flare')).size, 'effect')];
+  } else if (benchId === 'plain') {
+    const p = DATA.plain ?? {};
+    facts = [Object.keys(p).map(f => `shared/${f}`).join(', '), plural(new Set(Object.values(p).flatMap(x => x.users.map(u => u.id))).size, 'toy')];
+  } else {
+    const f = DATA.files?.[BENCH[benchId].file];
+    facts = [`shared/${BENCH[benchId].file}`];
+    if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`, plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
+  }
+  $('head').innerHTML = facts.map(f => `<span>${f}</span>`).join('');
+  const plain = benchId === 'plain', file = plain ? null : TOYS[BENCH[benchId].file];
+  $('nToys').textContent = plain ? new Set(Object.values(DATA.plain ?? {}).flatMap(x => x.users.map(u => u.id))).size : file?.users.length ?? 0;
+  $('nCopies').textContent = plain ? (DATA.plainHand ?? []).length : file?.hand.length ?? 0;
+  $('strip').innerHTML = GROUPS.map(([g, ks]) => `<p class="hd">${g}</p>` + ks.map(k => `<button type="button" data-id="${k}" aria-current="${bench && k === benchId}"><span class="nil"></span><span>${modName(k)}</span></button>`).join('')).join('');
+}
+// A picked module opens on the bench.
+function go(k) {
+  if (!ORDER.includes(k)) return;
+  benchId = k;
+  $('picker').hidePopover?.();
+  setMode('bench');
+}
+$('strip').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); });
+const step = d => go(ORDER[(ORDER.indexOf(benchId) + d + ORDER.length) % ORDER.length]);
+for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => step(Number(b.dataset.step));
+// Arrows step through modules on the bench; slash opens the picker. Inputs keep their keys.
+addEventListener('keydown', e => {
+  if (e.target.closest?.('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (mode === 'bench' && e.key === 'ArrowLeft') step(-1);
+  else if (mode === 'bench' && e.key === 'ArrowRight') step(1);
+  else if (e.key === '/') { e.preventDefault(); $('picker').showPopover?.(); }
+});
+// Each module keeps its own values, so two modules may share a knob name.
+const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Object.fromEntries(m.knobs.map(([k, , , , , d]) => [k, d]))]));
+bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on';
+// The post cards switch each part of the chain on the picture.
+const postOn = { glow: true, grade: true, output: true };
+const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : POST);
+// A bench knob carries the toys' value under its own name.
+const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; if (id === 'output' && typeof site.values.curve === 'string' && site.values.curve !== 'parts') bval.output.curve = site.values.curve; if (id === 'flare' && site.values.mode) bval.flare.call = site.values.mode; benchPanel(); touch(); } });
+function drawBench() {
+  dirty = false;
+  // Plain modules have no picture.
+  if (benchId === 'plain') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  B.draw(benchId, bval[benchId], w, h, pfT, postNow(), src);
+}
+// Plain modules: each export, how many toys import it, and who skips a common one.
+function plainCard() {
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.innerHTML = '<div class="head"><span>Plain modules</span><small>no picture</small></div>';
+  for (const [file, x] of Object.entries(DATA.plain ?? {})) {
+    const n = x.users.length, via = x.users.filter(u => !u.calls.length), direct = n - via.length;
+    const h = document.createElement('h2');
+    h.textContent = `shared/${file} · ${n} toy${n === 1 ? '' : 's'}${via.length ? `, ${via.length} through another module` : ''}`;
+    card.append(h);
+    for (const e of x.exports) {
+      const by = x.users.filter(u => u.calls.includes(e)), row = document.createElement('div');
+      row.className = 'ex';
+      row.innerHTML = `<code>${esc(e)}</code><div class="meter"><i style="width:${direct ? (by.length / direct) * 100 : 0}%"></i></div><output>${by.length}</output>`;
+      row.title = by.map(u => u.name).join(', ') || 'No toy imports it.';
+      card.append(row);
+      // An export most toys import names the toys that skip it.
+      const skip = x.users.filter(u => u.calls.length && !u.calls.includes(e));
+      if (direct > 4 && by.length / direct >= 0.8 && skip.length) {
+        const k = document.createElement('div'); k.className = 'skip'; k.textContent = `Skipped by: ${skip.map(u => u.name).join(', ')}`; card.append(k);
+      }
+    }
+  }
+  return card;
+}
+// Each tab asks one question of the module.
+const NOTES = {
+  tune: 'Move the knobs. A tick marks the value a toy passes; click it to load that toy.',
+  toys: 'Every toy that uses this module, with the values it passes. Load puts a toy\'s values on the picture.',
+  copies: 'Toys that carry their own copy of this code instead of the shared module. Compare runs a copy beside the module.',
+};
+function benchList() {
+  const plain = benchId === 'plain', box = document.createElement('div');
+  box.className = 'toys';
+  if (tab === 'copies') {
+    const hand = plain ? DATA.plainHand ?? [] : TOYS[BENCH[benchId].file]?.hand ?? [];
+    // A check runs a toy's copy beside the shared module.
+    const checks = PRESETS.filter(p => (p.fx || 'flare') === benchId);
+    box.innerHTML = (checks.length ? '<h3>Side-by-side checks</h3>' + checks.map(p => `<div class="u"><span>${esc(p.name)}</span><small>${esc(p.a)}</small><button class="w" type="button" data-cmp="${p.id}">Compare</button></div>`).join('') + '<h3>Own copies in toys</h3>' : '')
+      + (hand.length ? copyHtml(hand) : '<p class="note">No toy has its own copy.</p>');
+    box.addEventListener('click', e => { const b = e.target.closest('[data-cmp]'); if (b) compare(b.dataset.cmp); });
+  } else if (plain) {
+    box.innerHTML = Object.entries(DATA.plain ?? {}).map(([file, x]) => `<h3>shared/${esc(file)}</h3>` + x.users.map(u => `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${u.calls.length ? esc(u.calls.join(', ')) : 'through another module'}</small></div>`).join('')).join('');
+  } else {
+    const t = TOYS[BENCH[benchId].file], ctx = benchCtx(benchId);
+    box.innerHTML = t ? toyHtml(t, ctx) : '<p class="note">No toy uses it.</p>';
+    // A toy with a bloom and no guard: the audit lists it as a skip.
+    if (t?.skip?.length) box.insertAdjacentHTML('afterbegin', '<h3>Bloom with no guard</h3>' + t.skip.map(u => `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>loads no flash guard</small></div>`).join('') + '<h3>Toys that load it</h3>');
+    box.addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (b) ctx.load(t.sites[+b.dataset.load]); });
+  }
+  return box;
+}
+function benchPanel() {
+  bar();
+  $('benchNote').textContent = NOTES[tab];
+  if (tab !== 'tune') {
+    for (const id of ['benchDay', 'benchCloud', 'benchPf']) $(id).hidden = true;
+    $('benchCard').replaceChildren(benchList());
+    return;
+  }
+  if (benchId === 'plain') {
+    for (const id of ['benchDay', 'benchCloud', 'benchPf']) $(id).hidden = true;
+    $('benchCard').replaceChildren(plainCard());
+    return;
+  }
+  const m = BENCH[benchId], ctx = benchCtx(benchId);
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.innerHTML = `<div class="head"><span>${m.name}</span><small>shared/${m.file}</small></div>`;
+  // The post cards: which parts run, and the output curve.
+  if (m.post) {
+    const on = document.createElement('div');
+    on.className = 'seg'; on.style.margin = '2px 0 8px -9px';
+    on.replaceChildren(...['glow', 'grade', 'output'].map(k => {
+      const b = document.createElement('button');
+      b.textContent = BENCH[k].name; b.setAttribute('aria-pressed', String(postOn[k]));
+      b.addEventListener('click', () => { postOn[k] = !postOn[k]; benchPanel(); touch(); });
+      return b;
+    }));
+    card.append(on);
+  }
+  // A module with two calls: the call picks which knobs show.
+  if (m.calls) {
+    const seg = document.createElement('div');
+    seg.className = 'seg'; seg.style.margin = '2px 0 8px -9px';
+    seg.replaceChildren(...m.calls.map(([k, l]) => {
+      const b = document.createElement('button');
+      b.textContent = l; b.setAttribute('aria-pressed', String(bval[benchId].call === k));
+      b.addEventListener('click', () => { bval[benchId].call = k; benchPanel(); touch(); });
+      return b;
+    }));
+    card.append(seg);
+  }
+  if (m.curve) {
+    const row = document.createElement('label');
+    row.className = 'row wide';
+    row.innerHTML = `<span>Curve</span><select>${CURVES.map(([k, l]) => `<option value="${k}"${k === bval.output.curve ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    row.querySelector('select').addEventListener('change', e => { bval.output.curve = e.target.value; touch(); });
+    card.append(row);
+    // Toys that call the parts in their own order share one count.
+    const count = {};
+    for (const x of TOYS['output.js']?.sites ?? []) {
+      const own = x.values.curve === 'parts';
+      (count[own ? 'own order' : x.values.curve] ||= []).push(own ? `${nameOf('output.js', x.id)}: ${x.values.parts.join(', ')}` : nameOf('output.js', x.id));
+    }
+    const r = document.createElement('div');
+    r.className = 'run';
+    r.innerHTML = Object.entries(count).map(([c, ids]) => `${esc(c)}: <b title="${esc(ids.join('\n'))}">${ids.length}</b>`).join(' · ');
+    card.append(r);
+  }
+  for (const [k, label, lo, hi, step, , note, only] of m.knobs) {
+    if (only && only !== bval[benchId].call) continue;
+    const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
+    row.className = 'row';
+    nm.textContent = label;
+    Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: bval[benchId][k] });
+    inp.dataset.k = k;
+    // A value shows as many places as its step.
+    const fmt = x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
+    out.textContent = fmt(bval[benchId][k]);
+    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
+    row.append(nm, inp, out);
+    const extra = ticksFor(m.file, k, lo, hi, ctx);
+    // The hour knob also marks the module's own presets.
+    if (k === 'hour') {
+      const box = extra[0]?.classList.contains('ticks') ? extra[0] : Object.assign(document.createElement('div'), { className: 'ticks' });
+      if (!extra.includes(box)) extra.unshift(box);
+      for (const [n, h] of Object.entries(HOURS)) { const i = document.createElement('i'); i.className = 'preset'; i.style.left = `${(h - lo) / (hi - lo) * 100}%`; i.title = `HOURS.${n} = ${h}`; box.append(i); }
+    }
+    if (benchId === 'precip' && k in PF_SNOW) {
+      const box = extra[0]?.classList.contains('ticks') ? extra[0] : Object.assign(document.createElement('div'), { className: 'ticks' });
+      if (!extra.includes(box)) extra.unshift(box);
+      for (const [n, pr] of Object.entries(PF)) { const i = document.createElement('i'); i.className = 'preset'; i.style.left = `${Math.min(1, Math.max(0, (pr[k] - lo) / (hi - lo))) * 100}%`; i.title = `${n}.${k} = ${+pr[k].toFixed(4)}`; box.append(i); }
+    }
+    card.append(row, ...extra);
+    if (note) { const n = document.createElement('p'); n.className = 'note'; n.style.margin = '0 0 4px 86px'; n.style.fontSize = '10.5px'; n.textContent = note; card.append(n); }
+  }
+  $('benchCard').replaceChildren(card);
+  $('benchDay').hidden = benchId !== 'daytime';
+  $('benchCloud').hidden = benchId !== 'clouds';
+  $('benchPf').hidden = benchId !== 'precip';
+  if (benchId === 'clouds') cloudPanel();
+  if (benchId === 'daytime') {
+    $('presets').replaceChildren(...[...Object.keys(HOURS), 'now'].map(n => {
+      const b = document.createElement('button');
+      b.textContent = n === 'now' ? 'Now' : n;
+      b.title = n === 'now' ? 'The device clock: localHour()' : `HOURS.${n} = ${HOURS[n]}`;
+      b.addEventListener('click', () => ease(n === 'now' ? localHour() : HOURS[n]));
+      return b;
+    }));
+    readout();
+  }
+}
+// dayClock() eases the hour; the loop runs only while the hour moves.
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let clock = dayClock({ hour: bval.daytime.hour, tau: bval.daytime.tau }), clockTau = bval.daytime.tau, easing = false, last = 0;
+function ease(to) {
+  if (clockTau !== bval.daytime.tau) { clock = dayClock({ hour: bval.daytime.hour, tau: bval.daytime.tau }); clockTau = bval.daytime.tau; }
+  if (!easing) { clock.to(bval.daytime.hour); clock.snap(); }
+  clock.to(to);
+  if (reducedMotion.matches) clock.snap();
+  if (!easing) { easing = true; last = performance.now(); requestAnimationFrame(tick); }
+}
+function tick(now) {
+  const moving = clock.step(Math.min(0.1, (now - last) / 1000)) && mode === 'bench' && !document.hidden;
+  last = now;
+  bval.daytime.hour = clock.hour;
+  const inp = document.querySelector('#benchCard [data-k="hour"]');
+  if (inp) { inp.value = bval.daytime.hour; inp.nextElementSibling.textContent = bval.daytime.hour.toFixed(2); }
+  readout(); touch();
+  if (moving) requestAnimationFrame(tick); else easing = false;
+}
+// Play runs the drops; the loop stops on Pause, another module or mode, or a hidden page.
+let pfT = 0, pfPlaying = false, pfLast = 0;
+function pfTick(now) {
+  if (!pfPlaying || mode !== 'bench' || benchId !== 'precip' || document.hidden) { pfPlaying = false; pfButton(); return; }
+  pfT += Math.min(0.05, (now - pfLast) / 1000);
+  pfLast = now;
+  drawBench();
+  requestAnimationFrame(pfTick);
+}
+function pfButton() { $('pfPlay').textContent = pfPlaying ? 'Pause' : 'Play'; $('pfPlay').setAttribute('aria-pressed', String(pfPlaying)); }
+$('pfPlay').addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
+// The module's presets also mark the knobs.
+const PF = { PF_SNOW, PF_RAIN };
+for (const b of $('pfSeg').querySelectorAll('[data-p]')) b.addEventListener('click', () => { Object.assign(bval.precip, PF[b.dataset.p]); benchPanel(); touch(); });
+// The Clouds readout, and the lab's phase lobes against the shipped curve.
+const hgJs = (mu, g) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * mu, 1.5);
+function cloudPanel() {
+  const v = bval.clouds, d = dayAt(v.cHour), gate = clShaftGate(d.sun[1], 1 - d.day);
+  const ship = mu => hgJs(mu, 0.72) * 0.65 + hgJs(mu, -0.2) * 0.35, lab = mu => hgJs(mu, v.gF) * (1 - v.lobe) + hgJs(mu, v.gB) * v.lobe;
+  $('cread').innerHTML = [['sun y', d.sun[1].toFixed(2)], ['gate', gate.toFixed(2)], ['k', (gate * v.gain).toFixed(2)], ['clPhase(1)', ship(1).toFixed(1)], ['lab (1)', lab(1).toFixed(1)]]
+    .map(([n, x]) => `<span>${n} <b>${x}</b></span>`).join('');
+  const c = $('plot'), x = c.getContext('2d'), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H);
+  // A log scale from 0.1 to 100 fits both lobes.
+  const y = q => H - (Math.log10(Math.max(q, 0.1)) + 1) / 3 * H;
+  x.strokeStyle = 'oklch(0.29 0.016 275)'; x.lineWidth = 1;
+  for (const q of [0.1, 1, 10, 100]) { x.beginPath(); x.moveTo(0, y(q)); x.lineTo(W, y(q)); x.stroke(); }
+  for (const [f, col] of [[ship, 'oklch(0.64 0.02 275)'], [lab, 'oklch(0.8 0.12 75)']]) {
+    x.strokeStyle = col; x.lineWidth = 3; x.beginPath();
+    for (let i = 0; i <= 180; i++) { const mu = Math.cos(i * Math.PI / 180), px = i / 180 * W; i ? x.lineTo(px, y(f(mu))) : x.moveTo(px, y(f(mu))); }
+    x.stroke();
+  }
+}
+function readout() {
+  const d = dayAt(bval.daytime.hour), f = x => x.toFixed(2), deg = x => `${(x * 180 / Math.PI).toFixed(1)}°`;
+  $('dread').innerHTML = [['day', f(d.day)], ['stars', f(d.stars)], ['lamps', f(d.lamps)], ['level', f(d.level)], ['sunUp', f(d.sunUp)], ['moonUp', f(d.moonUp)], ['elevation', deg(d.elevation)], ['light', d.light.map(f).join(' ')], ['ambient', d.ambient.map(x => x.toFixed(3)).join(' ')]]
+    .map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('');
+}
+
 /* ---------- pointer ---------- */
 function drag(el, move) {
   el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); move(e); e.preventDefault(); });
@@ -1239,6 +1747,7 @@ new ResizeObserver(touch).observe(view);
 useFx('flare');
 useLook('Everything');
 syncQuality();
+setMode(qm ? 'bench' : kept.mode ?? 'stack');
 </script>
 </body>
 </html>

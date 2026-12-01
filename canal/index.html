@@ -7,9 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Canal at dusk</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
@@ -26,7 +23,6 @@
 .stage--canal[data-letterbox] canvas { clip-path: inset(var(--box, 0px) 0); }
 @media (prefers-reduced-motion: reduce) { .stage--canal canvas { transition: none; } }
 /* The camera rocker: four places in one slab, on the right edge. */
-.stim-ui > .cn-rock { top: 50%; right: 12px; transform: translateY(-50%); perspective: 260px; }
 .cn-pad {
   display: flex; flex-direction: column; background: var(--glass); border: 1px solid var(--line); border-radius: 2px;
   box-shadow: var(--hard); transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -57,13 +53,13 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Canal at dusk</span><span class="intro-sub">Stimming Lab</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Canal at dusk</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--canal" id="stage" tabindex="0" role="application" aria-label="A canal at blue hour. Gabled houses stand doubled in the water. Drag to look along the canal.">
-      <p class="fail" hidden>Canal at dusk needs WebGL 2, which this browser has turned off.</p>
+    <div class="stage stage--canal" id="stage" tabindex="0" role="application" aria-label="A canal at blue hour. Gabled houses stand doubled in the water. Click a lamp to switch it on and off. Drag to look around. Scroll to zoom the view. Press Space to add a boat.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -88,6 +84,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import '../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -118,7 +115,9 @@ const ui = initPage({ id: 'canal', bar: {
   ],
   quality: true,
   actions: [{ verb: 'add', noun: 'Boat', key: ' ', onPress: () => act.boat() }],
-  keys: [['click', 'a lamp'], ['drag', 'look round'], ['scroll', 'zoom'], ['space', 'boat']],
+  keys: [['click', 'switch a lamp on and off'], ['drag', 'look around'], ['scroll', 'zoom the view'], ['space', 'add a boat']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['click', 'Switch a lamp on and off'], ['drag', 'Look around'], ['scroll', 'Zoom the view'], ['pinch', 'Zoom the view'], ['space', 'Add a boat']],
 } });
 
 // Seeded random keeps the street the same on every load.
@@ -3320,12 +3319,6 @@ rock.addEventListener('keydown', e => {
   act.view(v);
   rock.querySelector(`[data-v="${v}"]`).focus();
 });
-{
-  const slot = document.createElement('div');
-  slot.className = 'cn-rock';
-  slot.append(rock);
-  document.querySelector('.stim-ui')?.append(slot);
-}
 /* ---------- end camera rocker ---------- */
 setDusk(ui.slider?.value ?? 0.35);
 // The saved weather applies at once on load, with no easing.

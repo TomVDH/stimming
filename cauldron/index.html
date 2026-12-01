@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.07 0.01 40); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Soup cauldron</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Soup cauldron">
+<meta property="og:description" content="Toss it in and see what floats">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/cauldron/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/cauldron.jpg?v=eed770ec">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Soup cauldron: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<link rel="stylesheet" href="./tray.css">
+<style>
+/* Soup cauldron: one big iron pot over a fire, seen from a little above. */
+:root { --stage: oklch(0.07 0.01 40); }
+.stage--cauldron canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.8s ease; touch-action: none;
+}
+.stage--cauldron canvas.on { opacity: 1; }
+.stage--cauldron { cursor: grab; }
+.stage--cauldron.is-stirring { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .stage--cauldron canvas { transition: none; } }
+/* Tray portraits: a strip of 49 frames; the middle frame faces front. It turns under the pointer. */
+.pot-portrait { display: grid; place-items: center; }
+.pot-portrait > svg { width: 100%; height: 100%; }
+.pot-portrait.baked { background-size: 4900% 100%; background-position: 50% 0; background-repeat: no-repeat; }
+.sgt-tile:is(:hover, :focus-visible) .pot-portrait.baked { animation: pot-portrait-turn 3.2s linear infinite; }
+@keyframes pot-portrait-turn {
+  0% { background-position: 50% 0; animation-timing-function: steps(24); }
+  25% { background-position: 100% 0; animation-timing-function: steps(48); }
+  75% { background-position: 0% 0; animation-timing-function: steps(24); }
+  100% { background-position: 50% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sgt-tile .pot-portrait { animation: none; } }
+</style>
+</head>
+<body>
+<div class="intro" data-done aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Soup cauldron</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--cauldron" id="stage" tabindex="0" role="application" aria-label="A pot of soup on a fire. Click the soup to add an ingredient. Drag the ladle on the rim to stir. Hold the left or right arrow key to stir.">
+      <canvas id="view" class="on"></canvas>
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGPU or WebGL 2 with float targets.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Soup cauldron</h1>
+    <div class="vignette">
+      <div>
+        <h2>Why stirred soup sinks in the middle</h2>
+        <p>Stir a pot and every bit of soup tries to carry on in a straight line. The wall stops it and turns it, so the soup piles up against the iron and falls away at the centre. When the whole pot turns at one speed, the surface takes the shape of a parabola. In 1687 Isaac Newton used a spinning bucket of water to argue that turning is real: the water knows it spins, because its surface curves.</p>
+        <p>Heat comes in through the iron at the bottom. The soup there turns to steam, and the bubbles rise and burst at the top. In thin broth they are small and quick. Thick soup holds each bubble under a heavy skin until it is big enough to break through, so it rises slowly and bursts with a low plop.</p>
+      </div>
+      <figure>
+        <svg viewBox="0 0 240 170" role="img" aria-label="A cut through a pot of soup. The surface curves down into a bowl at the middle and rises at the walls. Curved arrows show the soup turning, and steam rises above it.">
+          <path d="M28 46h184c0 62-28 104-92 104S28 108 28 46Z" fill="oklch(0.2 0.01 260)"/>
+          <path d="M38 52c18 2 36 30 82 30s64-28 82-30c-2 54-26 88-82 88S40 106 38 52Z" fill="oklch(0.66 0.15 60)"/>
+          <path d="M38 52c18 2 36 30 82 30s64-28 82-30" fill="none" stroke="oklch(0.9 0.08 80)" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="22" y="40" width="196" height="9" rx="4.5" fill="oklch(0.32 0.01 260)"/>
+          <g fill="none" stroke="oklch(0.94 0.02 90)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M68 104c16 10 88 10 104 0"/>
+            <path d="M164 98l9 6-9 7"/>
+            <path d="M172 118c-16 9-88 9-104 0"/>
+            <path d="M76 112l-9 6 9 6"/>
+          </g>
+          <g fill="none" stroke="oklch(0.8 0.02 80)" stroke-width="2" stroke-linecap="round" opacity="0.7">
+            <path d="M92 32c-6-6 6-10 0-18"/>
+            <path d="M120 30c-6-6 6-10 0-18"/>
+            <path d="M148 32c-6-6 6-10 0-18"/>
+          </g>
+        </svg>
+      </figure>
+    </div>
+  </section>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<script type="module" src="./dist/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flare stack: water spike</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<style>
+/* Spike stimming-z1lv: a physically based sea. A dev page, not a toy. */
+html, body { margin: 0; height: 100%; background: #05080c; color: #d8dde3; font: 12px/1.4 ui-monospace, monospace; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+form { position: fixed; left: 12px; top: 12px; display: grid; grid-template-columns: auto 160px; gap: 4px 10px; padding: 10px 12px; background: #0b1016cc; border-radius: 6px; }
+form b { grid-column: 1 / -1; font-weight: 600; }
+#fail { position: fixed; left: 12px; bottom: 12px; color: #ff9a8a; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<form id="panel">
+  <b>Water spike (stimming-z1lv)</b>
+  <label for="elev">Sun height</label><input id="elev" type="range" min="-2" max="70" step="0.5" value="18">
+  <label for="azim">Sun bearing</label><input id="azim" type="range" min="-180" max="180" step="1" value="0">
+  <label for="wind">Weather</label><input id="wind" type="range" min="0" max="1" step="0.01" value="0.45">
+  <label for="ev">Exposure</label><input id="ev" type="range" min="-4" max="4" step="0.1" value="0">
+  <label for="water">Water</label><select id="water"><option value="ocean">Open ocean</option><option value="north">North Sea</option></select>
+  <label for="breakup">Foam breakup</label><input id="breakup" type="range" min="0" max="1" step="0.02" value="1">
+  <label for="foam">Foam</label><input id="foam" type="checkbox" checked>
+</form>
+<p id="fail" hidden>The spike needs WebGL 2 with float render targets.</p>
+<script type="module" src="./dist/spikewater.js"></script>
+</body>
+</html>

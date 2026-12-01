@@ -6,10 +6,19 @@
 <style>html { background: oklch(0.1 0.01 265); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Smoke ring cannon</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Smoke ring cannon">
+<meta property="og:description" content="Air, briefly convinced it has a shape">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/vortex/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/vortex.jpg?v=159f47da">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Smoke ring cannon: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <!-- Staged loading: the importmap comes first, then every module downloads in parallel. -->
@@ -42,13 +51,13 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/vortex.svg)"></span><span class="intro-name">Smoke ring cannon</span><span class="intro-sub">Stimming No. 35</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/vortex.svg)"></span><span class="intro-name">Smoke ring cannon</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--vortex" id="stage" tabindex="0" role="application" aria-label="Smoke rings fly through haze and flare as they cross a laser sheet. Click or tap to fire a ring toward that point.">
-      <p class="fail" hidden>Smoke ring cannon needs WebGL 2 with float render targets, which this browser does not give.</p>
+    <div class="stage stage--vortex" id="stage" tabindex="0" role="application" aria-label="Smoke rings fly through haze and flare as they cross a laser sheet. Click to fire a ring toward that point. Drag to aim the cannon. Hold to charge a wider, faster ring. Press Space to fire a pair of rings.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2 with float targets.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -60,6 +69,7 @@
 <script type="module">
 import { initPage, whenVisible, fitCanvas, onQuality, oklchLinear, reduced, onReducedChange, audioKit, stage as mark, pageReady } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 mark('libs');
 
 const stage = document.getElementById('stage');
@@ -92,7 +102,10 @@ const ui = initPage({ id: 'vortex', bar: {
   ],
   reset: () => act.reset(),
   quality: true,
-  keys: [['click', 'fire'], ['drag', 'aim'], ['hold', 'charge'], ['space', 'pair']],
+  keys: [['click', 'fire a ring'], ['drag', 'aim the cannon'], ['hold', 'charge a ring'], ['space', 'fire a pair of rings']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['click', 'Fire a ring'], ['drag', 'Aim the cannon'], ['hold', 'Charge a ring'], ['release', 'Fire the ring'],
+    ['space', 'Fire a pair of rings'], ['P', 'Fire a pair of rings'], ['C', 'Collide two rings'], ['X', 'Clear the rings']],
 } });
 let sheetMode = 'across', haze = ui.slider?.value ?? 0.5;
 let laser = ui.setting('laser')?.value ?? 'green', smoke = ui.setting('smoke')?.value ?? 'light';
@@ -745,13 +758,15 @@ void main() {
 const BRIGHT_FS = HEAD + `
 in vec2 vUv;
 out vec4 o;
+${FLASHGUARD}
 uniform sampler2D uSrc;
 uniform vec2 uTexel;
 void main() {
   vec3 c = vec3(0.0);
   for (int i = 0; i < 4; i++) {
     vec2 off = vec2((i & 1) == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * uTexel;
-    c += texture(uSrc, vUv + off).rgb;
+    // The guard keeps broken light out of the bloom.
+    c += fgSafe(texture(uSrc, vUv + off).rgb);
   }
   c *= 0.25;
   float l = max(c.r, max(c.g, c.b));

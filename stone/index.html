@@ -7,9 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Worry stone</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
@@ -26,13 +23,13 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Worry stone</span><span class="intro-sub">Stimming Lab</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Worry stone</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--stone" id="stage" tabindex="0" role="application" aria-label="A rough stone, close up. Drag on the stone to rub and polish it. Move the pointer to move the light. Click to splash it with water.">
-      <p class="fail" hidden>Worry stone needs WebGL 2, which this browser has turned off.</p>
+    <div class="stage stage--stone" id="stage" tabindex="0" role="application" aria-label="A rough stone, close up. Drag on the stone to rub it. Move the pointer to move the light. Click to splash the stone. Press 1, 2 or 3 to pick a stone. Press W to wet the stone. Press N to add a stone.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -56,6 +53,8 @@
 <script type="module">
 import { initPage, whenVisible, pixelRatio, onQuality, reduced, onReducedChange, audioKit, stage as mark, pageReady } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
+import { OUTPUT } from '../shared/output.js';
+import { FLASHGUARD } from '../shared/flashguard.js';
 
 const stage = document.getElementById('stage');
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -82,7 +81,10 @@ const ui = initPage({ id: 'stone', bar: {
   ],
   reset: () => act.reset(),
   quality: true,
-  keys: [['drag', 'rub'], ['move', 'tilt the light'], ['click', 'splash'], ['w', 'wet']],
+  keys: [['drag', 'rub the stone'], ['move', 'move the light'], ['click', 'splash the stone'], ['w', 'wet the stone']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['drag', 'Rub the stone'], ['move', 'Move the light'], ['click', 'Splash the stone'],
+    ['1 2 3', 'Pick a stone'], ['W', 'Wet the stone'], ['N', 'Add a stone']],
 } });
 grit = ui.setting('grit')?.value ?? 1;
 
@@ -507,10 +509,13 @@ in vec2 vUv;
 uniform sampler2D uSrc;
 uniform vec2 uTexel;
 out vec4 o;
+${FLASHGUARD}
+// The guard keeps broken light out of the bloom.
+vec3 tap(vec2 d) { return fgSafe(texture(uSrc, vUv + uTexel * d).rgb); }
 void main() {
   // Four bilinear taps average a 4 x 4 block of the source.
-  vec3 c = 0.25 * (texture(uSrc, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture(uSrc, vUv + uTexel * vec2(1.0, -1.0)).rgb
-    + texture(uSrc, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture(uSrc, vUv + uTexel * vec2(1.0, 1.0)).rgb);
+  vec3 c = 0.25 * (tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0))
+    + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0)));
   float l = max(c.r, max(c.g, c.b));
   // A soft knee keeps the threshold from drawing hard edges.
   float k = clamp(l - 0.6, 0.0, 0.8);
@@ -536,7 +541,7 @@ uniform sampler2D uHdr, uBloom;
 uniform vec2 uRes;
 uniform float uBloomK;
 out vec4 o;
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 // An integer hash per pixel for the grain.
 float ih(vec2 p) {
   uvec2 q = uvec2(p);
@@ -549,7 +554,7 @@ void main() {
   vec3 col = texture(uHdr, uv).rgb + texture(uBloom, uv).rgb * uBloomK;
   vec2 q = (uv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   col *= 1.0 - 0.55 * smoothstep(0.35, 1.15, length(q));
-  col = pow(aces(col * 1.1), vec3(1.0 / 2.2));
+  col = pow(ouAces(col * 1.1), vec3(1.0 / 2.2));
   col += (ih(gl_FragCoord.xy) - 0.5) * 0.022;
   o = vec4(col, 1.0);
 }`;

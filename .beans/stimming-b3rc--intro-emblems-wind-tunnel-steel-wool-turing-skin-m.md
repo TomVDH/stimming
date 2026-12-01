@@ -1,0 +1,19 @@
+---
+# stimming-b3rc
+title: 'Intro emblems: Wind tunnel, Steel wool, Turing skin, Music box'
+status: completed
+type: task
+created_at: 2026-12-01T05:39:16Z
+updated_at: 2026-12-01T05:39:16Z
+---
+
+Tom, 2026-11-30: wire emblems for these four.
+
+- [x] Wind tunnel and Steel wool: the flat drafts (spike a)
+- [x] Turing skin and Music box: no drafts existed; made from their menu icons in greys
+- [x] toys.json points at all four; checked, Music box intro seen
+- [ ] Tom judges the two new ones
+
+## Summary of Changes
+
+Four files in shared/emblems and four toys.json values.

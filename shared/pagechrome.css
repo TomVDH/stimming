@@ -1,0 +1,37 @@
+/* The header and footer for pages that are not toys (shared/pagechrome.js; Tom, 2026-11-30). */
+/* One gutter, the menu dial's --pad, at the top, the sides and the foot. */
+:root { --pg: clamp(18px, 3vw, 44px); }
+/* On a chrome page the gutter is the only side margin: the body's own 8 px goes, and the content takes --pg. */
+html[data-page] body { padding-inline: 0; }
+html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; max-width: none; margin-inline: 0; padding-inline: var(--pg); }
+
+/* ---------- header ---------- */
+/* The wordmark at the left gutter, the page's name held at the right, both on the gutter's top line. */
+.pc-head { position: relative; z-index: 6; box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: var(--pg) var(--pg) 0; }
+.pc-head .pc-brand { text-decoration: none; }
+.pc-head .pc-brand .mark { font-size: clamp(26px, 3vw, 38px); }
+.pc-here {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
+  font: 800 13px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--bg); background: #fff;
+}
+
+/* ---------- footer ---------- */
+/* The dial's footer reads its tokens from .sm-app; a chrome page gives them to the footer itself. */
+.pc-foot {
+  --bg: oklch(0.16 0.012 275); --fg: oklch(0.95 0.008 275); --muted: oklch(0.64 0.02 275); --focus: oklch(0.84 0.13 205);
+  --slab: "Iosevka Term Slab", ui-monospace, monospace; --b612: "B612", system-ui, sans-serif;
+  --pad: var(--pg); --h: 44px; --ui-fs: clamp(12px, min(1.05vw, 1.6vh), 14px);
+  box-sizing: border-box; position: relative; z-index: 1; margin-top: clamp(64px, 10vw, 140px); color: var(--fg); font-family: var(--b612);
+}
+.pc-foot *, .pc-foot *::before, .pc-foot *::after { box-sizing: border-box; }
+/* The glow runs straight along the foot in the dial's three hues, not as its cloud. */
+.pc-foot::before {
+  content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: min(44vh, 380px); pointer-events: none;
+  background: linear-gradient(90deg, oklch(0.42 0.14 328 / 0.5), oklch(0.46 0.1 205 / 0.36) 50%, oklch(0.44 0.13 42 / 0.5));
+  -webkit-mask: linear-gradient(to top, #000, transparent); mask: linear-gradient(to top, #000, transparent);
+}
+
+/* The dial's cloud, when WebGL2 runs it, stands in for the glow. */
+.pc-cloud { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: min(46vh, 420px); z-index: -1; display: block; pointer-events: none; }
+.pc-foot.pc-has-cloud::before { display: none; }

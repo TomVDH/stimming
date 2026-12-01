@@ -14,9 +14,10 @@ export const BEERS = [
   "tint": null,
   "haze": 0.04,
   "foam": "#FBF8EF",
-  "half": 80,
-  "power": 1.5,
-  "cell": 0.14,
+  "half": 160,
+  "power": 1.9,
+  "headK": 1.7,
+  "cell": 0.045,
   "rock": 0.5,
   "fizz": 1,
   "glass": {

@@ -5,9 +5,7 @@
 <meta name="robots" content="noindex">
 <title>Series brand lab</title>
 <meta name="color-scheme" content="dark">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Gabarito:wght@400..900&display=swap">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
 <style>
 /* The menu tokens and type, copied from the root index. */
 :root {
@@ -16,7 +14,7 @@
   --muted: oklch(0.6 0.02 275);
   --focus: oklch(0.84 0.13 205);
   --shadow: oklch(0.07 0.01 260);
-  --sans: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --mono: "Iosevka Term Slab Nerd Font", "Iosevka Term Slab", ui-monospace, monospace;
   color-scheme: dark;
 }
@@ -175,6 +173,9 @@ a.toy:hover .ic, .shelf.lit li.on .ic { rotate: -6deg; scale: 1.15; }
 // The lab borrows the menu head and the Lab shelf, then tries series treatments on them.
 const html = await fetch('../index.html').then(r => r.text());
 const doc = new DOMParser().parseFromString(html, 'text/html');
+// Icon markup lives in shared/menu/icons/; the lab fills the tiles at rest.
+const { icons } = await import('../shared/menu/icons/all.js');
+for (const [id, m] of Object.entries(icons)) { const s = doc.getElementById(id)?.querySelector('.obj svg'); if (s && m.markup) s.innerHTML = m.markup; }
 const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json())));
 const NS = 'http://www.w3.org/2000/svg';
 const defs = doc.querySelector('svg.defs');

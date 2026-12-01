@@ -1,0 +1,103 @@
+/* Star catalog: the star card. Three styles; Dev picks one.
+   Two faces (Tom, 2026-11-24): the name is Iosevka, as in the bar; the rest is B612, the Airbus face. */
+.sl-card {
+  --ink: oklch(0.12 0.01 275); --fg: #fff;
+  /* The name grows faster than the base; a short screen caps it. */
+  --c-name: clamp(24px, min(0.75rem + 2.4vw, 7.5vh), 60px);
+  position: absolute; left: 6%; top: 58%; z-index: 2; max-width: min(46ch, 88%); pointer-events: none; color: var(--fg);
+  /* One fluid base: 12 px on a phone, 14 px at 1280, 17 px on a large screen; each line is a step of it. */
+  font-size: clamp(12px, 0.5rem + 0.36vw + 0.2vh, 17px);
+  transition: opacity 1.2s ease;
+}
+.sl-card p { margin: 0; }
+.sl-card.out { opacity: 0; }
+/* It stands where the view leaves sky (Tom, 2026-11-24); the full star and far out keep Frietkot's place. */
+/* The long lens: the open corner under the limb, at the bottom right, clear of the time clock. */
+.sl-card[data-view="long"] { left: auto; right: 5%; top: auto; bottom: 26%; }
+/* The wide view: the sky to the right of the upright limb. */
+.sl-card[data-view="wide"] { left: auto; right: 9%; top: 40%; }
+@media (max-width: 640px) { .sl-card, .sl-card[data-view] { left: 7%; right: auto; top: 30%; bottom: auto; } }
+
+/* ---- intro: the intro's type and moves ---- */
+/* A soft dark shade keeps white type legible over a bright disk. */
+.sl-card--intro, .sl-card--stamp {
+  font-family: var(--sans, "B612", system-ui, sans-serif); line-height: 1.3;
+  text-shadow: 0 1px 2px oklch(0 0 0 / 0.55), 0 0 18px oklch(0 0 0 / 0.4);
+}
+.sl-card .c-name { font-family: "Iosevka Term Slab Nerd Font", "Iosevka Term Slab", ui-monospace, monospace; font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; }
+/* The type: wide-tracked B612 capitals. */
+.sl-card .c-type { margin-top: 0.7em; font-family: "B612", sans-serif; font-size: 0.93em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+.sl-card .c-latin { margin-top: 0.35em; font-family: "B612", sans-serif; font-size: 1.07em; font-weight: 400; opacity: 0.86; }
+/* The facts: a label column in B612 capitals, then the values. */
+.sl-card .c-facts { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.1em; row-gap: 0.2em; margin-top: 1em; }
+.sl-card .c-row { display: contents; }
+.sl-card .c-k { font-family: "B612", sans-serif; font-size: 0.79em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.62; align-self: baseline; }
+.sl-card .c-v { font-family: "B612", sans-serif; font-size: 1em; font-weight: 400; align-self: baseline; }
+/* A line opens in three film frames, as the intro's lines do. */
+.sl-card .c-name, .sl-card .c-type, .sl-card .c-latin, .sl-card .c-k, .sl-card .c-v { clip-path: inset(-0.3em -0.3em -0.3em -0.3em); transition: clip-path 0.1s steps(3, end); }
+.sl-card .is-shut, .sl-card .is-shut > span { clip-path: inset(0 100% 0 0); }
+/* The flash: the name in a white box with its text cut out, like the intro's title. */
+.sl-card .c-name.is-flash { width: fit-content; padding: 0.06em 0.22em 0.2em; margin: -0.06em -0.22em -0.2em; color: var(--ink); background: var(--fg); text-shadow: none; }
+/* The wipe: a line shows as a white bar for a beat before its text. */
+.sl-card .is-wipe, .sl-card .is-wipe > span { color: var(--ink); background: var(--fg); box-shadow: 0 0 0 0.18em var(--fg); text-shadow: none; opacity: 1; }
+
+/* ---- stamp: the name in a white box with a hard offset shadow ---- */
+.sl-card--stamp .c-name { width: fit-content; padding: 0.08em 0.24em 0.18em; color: var(--ink); background: var(--fg); text-shadow: none; box-shadow: 0.32em 0.32em 0 oklch(1 0 0 / 0.28); }
+.sl-card--stamp .c-name.is-land { animation: sl-stamp 0.1s steps(3, end); }
+.sl-card--stamp .c-type { margin-top: 1em; }
+@keyframes sl-stamp { from { transform: scale(1.14); opacity: 0; } }
+
+/* ---- caption: Frietkot's camcorder caption, typed ---- */
+.sl-card--caption { color: oklch(0.96 0.02 90);
+  font-family: "Iosevka Term Slab", ui-monospace, monospace; font-weight: 500; letter-spacing: 0.04em;
+  text-shadow: 0 0 6px oklch(0.9 0.08 80 / 0.55), 1px 1px 0 oklch(0.1 0.02 262 / 0.8); }
+.sl-card--caption p { white-space: pre; }
+.sl-card--caption .e1 { font-size: var(--c-name); }
+.sl-card--caption .e2 { font-size: 1.43em; margin-top: 0.35em; opacity: 0.85; }
+.sl-card--caption .e3 { font-size: 1em; margin-top: 0.15em; opacity: 0.8; }
+.sl-card--caption :not(.e3) + .e3 { margin-top: 0.7em; }
+.sl-card--caption .cur { display: inline-block; width: 0.6em; animation: sl-blink 0.9s steps(1) infinite; }
+@keyframes sl-blink { 50% { opacity: 0; } }
+@media (max-width: 640px) { .sl-card--caption p { white-space: pre-wrap; } }
+
+/* ---- our Sun at the star's scale, above the card (Tom, 2026-11-24) ---- */
+.sl-card .c-sun {
+  position: absolute; left: 0; bottom: 100%; margin-bottom: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  transition: opacity 0.3s steps(3, end);
+}
+.sl-card .c-sun.is-shut { opacity: 0; }
+/* The diagram stands over its ratio; a body too large to fit shows only its edge, so the box clips. */
+.sl-card .c-sun svg { display: block; overflow: hidden; flex: none; }
+/* The Sun is always a plain white disc; the object an outline (Tom, 2026-11-25). */
+.sl-card .c-sun .c-sun-sol { fill: oklch(1 0 0 / 0.9); stroke: none; }
+.sl-card .c-sun .c-sun-obj { fill: none; stroke: oklch(1 0 0 / 0.85); stroke-width: 1.5; }
+/* A body too large for the box: its edge as a bright arc over a faint fill. */
+.sl-card .c-sun .c-sun-obj.is-arc { fill: oklch(1 0 0 / 0.05); stroke: oklch(1 0 0 / 0.9); stroke-width: 1.5; }
+.sl-card .c-sun-k {
+  font-family: "B612", sans-serif; font-size: 0.79em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+  opacity: 0.7; white-space: nowrap; text-shadow: 0 1px 2px oklch(0 0 0 / 0.6);
+}
+
+.sl-card .c-hint {
+  margin-top: 1.1em; font-family: "B612", sans-serif; font-size: 0.79em; font-weight: 700; letter-spacing: 0.16em;
+  text-transform: uppercase; opacity: 0.7; transition: opacity 0.3s ease; text-shadow: 0 1px 2px oklch(0 0 0 / 0.6);
+}
+.sl-card .c-hint.is-shut { opacity: 0; clip-path: none; }
+/* The keycap: the article's small key, filled white, its letter in ink (Tom, 2026-11-25). */
+.sl-card .c-hint kbd {
+  display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin-right: 0.6em; vertical-align: middle;
+  font-family: "Iosevka Term Slab", ui-monospace, monospace; font-weight: 800; font-size: 0.95em; letter-spacing: 0;
+  color: var(--ink); background: var(--fg); border: 1px solid var(--fg); border-radius: 3px; box-sizing: border-box; text-shadow: none;
+}
+
+/* A short screen: the card stands on the bar, its rows close up, and the Sun diagram goes. */
+/* It keeps clear of the monogram at the top left. */
+@media (max-height: 480px) {
+  .sl-card { left: max(6%, 84px); }
+  .sl-card, .sl-card[data-view] { top: auto; bottom: 66px; }
+  .sl-card .c-facts { row-gap: 0; margin-top: 0.7em; }
+  .sl-card .c-hint { margin-top: 0.8em; }
+  .sl-card .c-sun { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .sl-card, .sl-card * { transition: none; animation: none; } }

@@ -24,9 +24,7 @@
 </style>
 <title>Morphset</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600&display=swap">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
 <style>
 /* Layout: header row, 5-column grid of square mark cells, 3-panel lab strip. */
 :root {
@@ -37,7 +35,7 @@
   --muted: oklch(0.64 0.02 275);
   --focus: oklch(0.84 0.13 205);
   --glow-a: 0.5;
-  --sans: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --num: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: dark;
 }
@@ -140,7 +138,7 @@ main { display: grid; gap: clamp(28px, 5vw, 56px); }
   <header>
     <h1 class="name">Morphset</h1>
     <div class="tools">
-      <a class="home" href="../index.html">Stimming</a>
+      <a class="home" href="../index.html">Stimmings</a>
       <span class="fps" id="fps">-- fps</span>
       <button class="play" id="play" type="button" aria-pressed="false" aria-label="Play all marks">
         <svg class="i-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor"/></svg>

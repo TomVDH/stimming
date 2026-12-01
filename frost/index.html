@@ -7,13 +7,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frost</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Frost: a night window at full width under the shared header. */
+/* Frost: a night window at full width. */
 :root { --stage: oklch(0.2 0.05 262); }
 .stage canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
@@ -27,27 +24,14 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Frost</span><span class="intro-sub">Stimming Lab</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Frost</span></div></div>
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--frost" id="stage" tabindex="0" role="application" aria-label="A window pane at night, growing frost. Tap to seed a crystal, drag to lay a trail of seeds, press and hold to breathe the frost away. Arrow keys lay a trail, Enter seeds or breathes when held, Space seeds at random, C thaws the pane.">
       <canvas aria-hidden="true"></canvas>
-      <p class="fail" hidden>Frost needs WebGL 2 with float textures, which this browser has turned off.</p>
-    </div>
-    <div class="bar">
-      <div class="actions">
-        <button class="chip" id="thaw" type="button" aria-keyshortcuts="C">Thaw</button>
-      </div>
-      <dl class="how" aria-label="How to play">
-        <div><dt><span class="fine">Click</span><span class="touch">Tap</span></dt><dd>seed</dd></div>
-        <div><dt>Drag</dt><dd>trail</dd></div>
-        <div><dt>Hold</dt><dd>breathe</dd></div>
-        <div class="fine"><dt><kbd>Space</kbd></dt><dd>seed</dd></div>
-        <div class="fine"><dt><kbd>C</kbd></dt><dd>thaw</dd></div>
-      </dl>
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2 with float targets.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Frost</h1><div class="vignette" hidden></div></section>
@@ -55,7 +39,12 @@
 
 <script type="module">
 import { initPage, sound } from '../shared/stim.js';
-initPage({ id: 'frost' });
+import { FLASHGUARD } from '../shared/flashguard.js';
+// The shell builds the bar from this spec; Thaw runs thawAll below.
+const ui = initPage({ id: 'frost', bar: {
+  actions: [{ verb: 'thaw', label: 'Thaw', onPress: () => thawAll() }],
+  help: [['click', 'Seed frost'], ['drag', 'Trail frost'], ['hold', 'Breathe on the glass'], ['space', 'Seed frost'], ['C', 'Thaw']],
+} });
 const panel = document.getElementById('stage'), canvas = panel.querySelector('canvas');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
@@ -277,6 +266,7 @@ uniform vec2 uRes;
 uniform float uA;
 uniform vec3 uSkyTop, uSkyLow, uMoon, uHaze, uFar, uMid, uNear, uSnowHi, uSnowLo, uTreeSnow, uWarm, uAmber;
 out vec4 o;
+${FLASHGUARD}
 float h1(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
 float h2(vec2 p) {
   vec3 q = fract(p.xyx * 0.1031);
@@ -380,7 +370,8 @@ void main() {
   vec3 nearSnow = mix(uSnowLo * 0.7, uSnowLo * 1.25, smoothstep(g2 - 0.12, g2, p.y));
   col = mix(col, nearSnow, 1.0 - smoothstep(g2 - aa, g2 + aa, p.y));
   col = forest(col, p, 2, 0.14, 0.5, 0.95, 23.0, uNear, mix(uNear, uTreeSnow, 0.7));
-  o = vec4(col, 1.0);
+  // The guard keeps broken light out of the three blurs.
+  o = vec4(fgSafe(col), 1.0);
 }`;
 const BLUR_FS = `#version 300 es
 precision highp float;
@@ -1335,8 +1326,6 @@ addEventListener('keyup', e => {
   clearTimeout(enterT);
   if (ptr < 0) breath.on = false;
 });
-const thawB = document.getElementById('thaw');
-thawB.addEventListener('click', thawAll);
 sound.onChange(on => {
   if (on) audio();
   else if (ac) ac.suspend()?.catch(() => {});
@@ -1347,7 +1336,7 @@ function failed() {
   ready = false;
   canvas.hidden = true;
   panel.querySelector('.fail').hidden = false;
-  thawB.disabled = true;
+  ui.action('thaw').disabled = true;
 }
 function syncGPU() {
   const px = new Float32Array(4);

@@ -1,0 +1,102 @@
+// The bar: the Hour choice, the Cut action, the Weather slider, Settings, and the camera rows in the Dev sheet.
+import { initPage } from '../../../shared/stim.js';
+import { HOURS } from '../../../shared/daytime.js';
+import { renderer, save, TOY } from '../setup.ts';
+import { TUNE } from '../tune.ts';
+import type { TuneKey } from '../tune.ts';
+import { clock, far0, FAR_KM, hour0, setFar, setHour } from '../scene/world.ts';
+import type { FarKey, HourKey } from '../scene/world.ts';
+import { retune, setWeather, WEATHER0 } from '../sea/sea.ts';
+import { aim, CAM, CUTS, setCut } from '../view.ts';
+import type { CamKey } from '../view.ts';
+import { setFps, wake } from '../loop.ts';
+import { flameDev } from '../scene/flame.ts';
+import { precipDev, setPrecip } from '../scene/precip.ts';
+import type { FallKey } from '../scene/precip.ts';
+import { grainU } from '../post/grain.ts';
+import { blast, resetBlast, triggerBlast } from '../scene/blast.ts';
+
+const LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', golden: 'Golden', dusk: 'Dusk', blue: 'Blue', night: 'Night' };
+const pick = (v: string) => { setHour(v as HourKey); save('hour', v); wake(); };
+const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
+  onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
+});
+
+const tuneRow = (id: TuneKey, label: string, min: number, max: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step: 0.01, value: TUNE[id], persist: true, group,
+  onInput: (v: number) => { TUNE[id] = v; retune(); wake(); },
+});
+// The Weather slider brings the rain: dry, drizzle, rain, then a downpour.
+// A pick in the Dev sheet holds until the slider moves again.
+const rainAt = (k: number) => {
+  const kind: FallKey = k < 0.45 ? 'none' : k < 0.6 ? 'drizzle' : k < 0.85 ? 'rain' : 'downpour';
+  setPrecip(kind);
+  if (ready) ui.setting?.('precip.kind')?.set(kind);
+};
+// A cut loads its point of view, and the Dev rows follow it.
+// The shell may fire a stored pick before ui exists; ready guards that.
+let ready = false;
+const cut = (id: string) => {
+  setCut(id);
+  if (!ready) return;
+  for (const k of Object.keys(CAM) as CamKey[]) ui.setting?.(k)?.set(CAM[k]);
+  wake();
+};
+const nextCut = () => {
+  const i = CUTS.findIndex(c => c.id === ui.setting?.('cut')?.value);
+  ui.setting?.('cut')?.set(CUTS[(i + 1) % CUTS.length].id, true);
+};
+
+export const ui = initPage({ id: TOY, silent: true, bar: {
+  choice: {
+    label: 'Hour', value: hour0,
+    options: (['now', ...Object.keys(HOURS)] as HourKey[]).map(value => ({ value, label: LABEL[value] })),
+    onPick: pick,
+  },
+  actions: [{ verb: 'cut', label: 'Cut', key: 'C', onPress: nextCut }],
+  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); rainAt(v); wake(); } },
+  settings: [{
+    id: 'cut', label: 'Camera cut', type: 'choice' as const, display: 'stepper' as const, value: CUTS[0].id, persist: true,
+    options: CUTS.map(c => ({ value: c.id, label: c.label })), onPick: cut,
+  }, {
+    id: 'far', label: 'Far rig', type: 'choice' as const, value: far0, persist: true,
+    options: (Object.keys(FAR_KM) as FarKey[]).map(value => ({ value, label: `${FAR_KM[value]} km` })),
+    onPick: (v: string) => { setFar(v as FarKey); wake(); },
+  }],
+  quality: true,
+  reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },
+  dev: [
+    // The Hour row sets any hour; the bar's Hour choice takes over again on a pick.
+    { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: 12, group: 'Time',
+      onInput: (v: number) => { clock.follow(false); clock.to(v); wake(); } },
+    tuneRow('clear', 'Clear sky', 0, 1, 'Sky'),
+    tuneRow('cloudLight', 'Cloud light', 0, 3),
+    tuneRow('cloudSpeed', 'Cloud speed', 0, 4),
+    tuneRow('waves', 'Wave height', 0, 2, 'Weather'),
+    tuneRow('foam', 'Foam', 0, 2),
+    tuneRow('haze', 'Haze', 0.2, 3),
+    ...precipDev(wake),
+    { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
+      onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
+    camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
+    camRow('dist', 'Camera distance', 80, 5000, 1),
+    camRow('y', 'Camera height', 2, 320, 0.5),
+    camRow('ly', 'Look at height', -80, 140, 0.5),
+    camRow('fov', 'Lens', 12, 70, 1),
+    camRow('pan', 'Pan', -30, 30, 0.5),
+    camRow('roll', 'Roll', -15, 15, 0.5),
+    { id: 'grain', label: 'Grain', type: 'slider' as const, min: 0, max: 0.12, step: 0.005, value: grainU.uGrain.value, persist: true,
+      onInput: (v: number) => { grainU.uGrain.value = v; wake(); } },
+    { id: 'fps', label: 'FPS', type: 'choice' as const, display: 'segments' as const, value: '30', persist: true, group: 'Performance',
+      options: [{ value: '24', label: '24' }, { value: '30', label: '30' }, { value: '75', label: '75' }],
+      onPick: (v: string) => { setFps(+v); wake(); } },
+    ...flameDev(wake),
+    // The blast is a Dev tool for now: the first press blows the far rig up; the next one puts it back.
+    { id: 'blow', label: 'Far rig', type: 'button' as const, text: 'Blow up / reset', group: 'Blast',
+      onClick: () => { if (blast.t < 0) triggerBlast(); else resetBlast(); wake(); } },
+  ],
+} });
+// The stored cut sets the first point of view.
+ready = true;
+cut(ui.setting?.('cut')?.value ?? CUTS[0].id);

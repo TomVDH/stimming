@@ -6,10 +6,19 @@
 <style>html { background: oklch(0.14 0.014 265); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fireworks</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Fireworks">
+<meta property="og:description" content="Expensive noise that justifies itself in two seconds">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/fireworks/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/fireworks.jpg?v=7dcea554">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fireworks: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <script type="importmap">
@@ -49,7 +58,8 @@
 }
 .stage--fireworks canvas.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .stage--fireworks canvas { transition: none; } }
-/* The bill: a cheeky running cost of the show, under the top-right cluster. */
+/* The bill: a cheeky running cost of the show, under the top bar parts. */
+/* Script sets top from ui.cover(); this rule is the fallback. */
 .bill {
   position: absolute; top: calc(12px + var(--chip, 26px) + 12px); right: 14px; z-index: 3; padding: 5px 10px; border: 0; border-radius: 999px;
   font: 700 15px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: 0.01em;
@@ -64,13 +74,13 @@
 </head>
 <body>
 <div class="intro" data-done aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/fireworks.svg)"></span><span class="intro-name">Fireworks</span><span class="intro-sub">Stimming No. 37</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/fireworks.svg)"></span><span class="intro-name">Fireworks</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--fireworks" id="stage" tabindex="0" role="application" aria-label="A dark bay at night. Press the sky to launch a shell.">
-      <p class="fail" hidden>Fireworks needs WebGL 2, which this browser has turned off.</p>
+    <div class="stage stage--fireworks" id="stage" tabindex="0" role="application" aria-label="A dark bay at night. Click the sky to launch a shell. Hold to launch a bigger shell. Drag to move the launch point. Press Space to launch a random shell. Press the arrow keys to select the next shell. Press S to start Showtime.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -85,6 +95,7 @@ mark('libs');
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import '../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -3148,7 +3159,7 @@ stage.addEventListener('lostpointercapture', cancel);
 // Space launches a shell at a random point; the arrows step the shell.
 // Keys inside a control, a sheet or a field stay with it.
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('.stim-ui, input, textarea, select, button, a')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, button, a')) return;
   if (e.code === 'Space') {
     e.preventDefault();
     launch(new THREE.Vector2((rnd() - 0.5) * 1.2, horizonNdc + (0.3 + rnd() * 0.55) * (0.92 - horizonNdc)), 1 + rnd() * 0.6);
@@ -3213,20 +3224,27 @@ const setSmoke = v => { opts.smoke = v; save('smoke', v); SU.uSmokeK.value = v =
 const setBill = v => { save('bill', v); billEl.hidden = v !== 'on'; shown = spent; billEl.textContent = money(spent); };
 const setWater = v => { water.material.uniforms.uRipple.value = v === 'ripple' ? 2 : 1; draw(); };
 const ui = initPage({ id: 'fireworks', bar: {
-  choice: { label: 'Shell', display: 'tray', value: opts.shell,
-    options: SHELL_LIST.map(([value, label]) => ({ value, label, icon: shellIcon(value) })),
+  choice: { label: 'Shell', display: 'tray', ribbon: true, value: opts.shell,
+    options: SHELL_LIST.map(([value, label]) => ({ value, label, icon: shellIcon(value), preview: shellIcon(value), size: 0.68 })),
     onPick: v => { setShell(v); stage.focus({ preventScroll: true }); } },
   slider: { label: 'Distance', min: 0, max: 1, step: 0.01, value: opts.dist, onInput: setDist },
   actions: [{ verb: 'showtime', label: 'Showtime', key: 'S', onPress: () => showtime() }],
   settings: [
-    { type: 'choice', id: 'weather', label: 'Sky', value: opts.sky, options: [{ value: 'drift', label: 'Drift' }, { value: 'clear', label: 'Clear' }, { value: 'cloud', label: 'Cloud' }], onPick: v => { setSky(v); save('weather', v); updateLights(); draw(); } },
+    { type: 'choice', id: 'weather', label: 'Sky', value: opts.sky, options: [{ value: 'drift', label: 'Changing' }, { value: 'clear', label: 'Clear' }, { value: 'cloud', label: 'Cloud' }], onPick: v => { setSky(v); save('weather', v); updateLights(); draw(); } },
     { type: 'choice', id: 'smoke', label: 'Smoke', value: opts.smoke, options: [{ value: 'thin', label: 'Thin' }, { value: 'thick', label: 'Thick' }], onPick: setSmoke },
     { type: 'choice', id: 'water', label: 'Water', value: 'calm', options: [{ value: 'calm', label: 'Calm' }, { value: 'ripple', label: 'Ripple' }], onPick: setWater },
     { type: 'choice', id: 'bill', label: 'Bill', value: saved('bill') === 'on' ? 'on' : 'off', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], onPick: setBill },
   ],
   quality: true,
-  keys: [['click', 'launch'], ['hold', 'bigger shell'], ['space', 'random shell'], ['← →', 'shell']],
+  keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['click', 'Launch a shell'], ['hold', 'Launch a bigger shell'], ['drag', 'Move the launch point'],
+    ['space', 'Launch a random shell'], ['← →', 'Select the next shell'], ['S', 'Start Showtime']],
 } });
+// The bill sits 12 px under the top bar parts.
+const placeBill = () => { billEl.style.top = `${ui.cover().top + 12}px`; };
+placeBill();
+ui.onCover(placeBill);
 placeBarges();
 SU.uSmokeK.value = opts.smoke === 'thick' ? 1.15 : 0.75;
 /* ---------- weather ---------- */
@@ -3348,7 +3366,7 @@ function devPanel() {
   css.textContent = `
   .fxdev { position: fixed; top: 12px; right: 12px; z-index: 50; width: 300px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto;
     padding: 10px 12px 12px; border-radius: 10px; background: oklch(0.14 0.012 275 / 0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    color: oklch(0.92 0.01 275); font: 500 12px/1.3 Gabarito, system-ui, sans-serif; box-shadow: 0 8px 30px oklch(0 0 0 / 0.5); }
+    color: oklch(0.92 0.01 275); font: 500 12px/1.3 B612, system-ui, sans-serif; box-shadow: 0 8px 30px oklch(0 0 0 / 0.5); }
   .fxdev[hidden] { display: none; }
   .fxdev header { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
   .fxdev header b { flex: 1; font-size: 13px; letter-spacing: 0.04em; }

@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.1 0.02 255); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Koterij</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<style>
+/* Koterij: a row house from the back garden, and its pile of extensions. */
+:root { --stage: oklch(0.12 0.02 255); }
+.stage--koterij { cursor: pointer; }
+.stage--koterij canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.8s ease; touch-action: none;
+}
+.stage--koterij canvas.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stage--koterij canvas { transition: none; } }
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Koterij</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--koterij" id="stage" tabindex="0" role="application" aria-label="The back of a narrow row house, seen from its garden at dusk. Click to drop an extension against the house. Press Space or Enter to drop an extension.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs Canvas.</p>
+      <p class="sr" id="say" aria-live="polite"></p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Koterij</h1>
+  </section>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<script type="module">
+import { initPage, whenVisible, reduced, css, stage as mark, pageReady } from '../shared/stim.js';
+import { detail } from '../shared/detail.js';
+import { intro as playIntro } from '../shared/intro.js';
+
+const stage = document.getElementById('stage');
+const say = document.getElementById('say');
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const mix = (a, b, t) => a + (b - a) * t;
+const TAU = Math.PI * 2;
+
+playIntro({ ready: pageReady(9000) });
+mark('build');
+
+/* ---------- random ---------- */
+// One seed draws one house; a second stream draws the pieces.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const newSeed = () => (Math.random() * 0xffffffff) >>> 0;
+let seed = newSeed(), R = rng(seed ^ 0x9e3779b9);
+const pick = (r, list) => list[Math.floor(r() * list.length)];
+const span = (r, a, b) => a + (b - a) * r();
+
+/* ---------- bar ---------- */
+// The handler binds once the state exists.
+const act = { reset() {} };
+const ui = initPage({ id: 'koterij', silent: true, bar: {
+  reset: () => act.reset(),
+  quality: true,
+  keys: [['click', 'add a piece'], ['space', 'add a piece']],
+  help: [['click', 'Drop a piece where you point'], ['space', 'Drop a piece'], ['enter', 'Drop a piece']],
+} });
+
+/* ---------- canvas ---------- */
+const cv = document.createElement('canvas');
+stage.prepend(cv);
+const g = cv.getContext('2d', { alpha: false });
+if (!g) {
+  stage.querySelector('.fail').hidden = false;
+  ui.hideControls();
+  mark('first-frame');
+  throw new Error('Koterij needs a 2D canvas.');
+}
+const layer = (cw = 1, ch = 1) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(cw)), height: Math.max(1, Math.round(ch)) });
+const D = detail({ maxDpr: 2, budget: 3.2e6, onChange: () => { resize(); wake(); } });
+
+/* ---------- layout ---------- */
+// The scene is in metres, y up, origin at the wall foot.
+const PLOT = 6, HALF = PLOT / 2, EYE = 1.6, TOP = 9.4, MAXN = 16;
+let w = 0, h = 0, dpr = 1, s = 1, gx = 0, gy = 0, bg = null;
+function layout() {
+  s = Math.min(w / 6.5, h / 13.4);
+  gx = w / 2;
+  gy = h - 2.7 * s - (h - 13.4 * s) * 0.55;
+}
+const scene = c => c.setTransform(dpr * s, 0, 0, -dpr * s, dpr * gx, dpr * gy);
+const yMax = () => gy / s;
+
+/* ---------- drawing helpers ---------- */
+const box = (c, x, y, bw, bh, fill) => { c.fillStyle = fill; c.fillRect(x, y, bw, bh); };
+function poly(c, pts, fill) {
+  c.beginPath();
+  c.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+  c.closePath();
+  if (fill) { c.fillStyle = fill; c.fill(); }
+}
+function line(c, x0, y0, x1, y1, col, lw) {
+  c.strokeStyle = col;
+  c.lineWidth = lw;
+  c.beginPath();
+  c.moveTo(x0, y0);
+  c.lineTo(x1, y1);
+  c.stroke();
+}
+function shade(c, x, y, bw, bh, top, bottom) {
+  const gr = c.createLinearGradient(0, y + bh, 0, y);
+  gr.addColorStop(0, top);
+  gr.addColorStop(1, bottom);
+  c.fillStyle = gr;
+  c.fillRect(x, y, bw, bh);
+}
+// Brick: mortar courses, then single bricks a shade off.
+function brick(c, r, x, y, bw, bh, n) {
+  for (let yy = y + 0.08; yy < y + bh; yy += 0.08) line(c, x, yy, x + bw, yy, 'rgba(0,0,0,0.13)', 0.012);
+  for (let i = 0; i < n; i++) {
+    const bx = x + r() * (bw - 0.22), by = y + Math.floor(r() * (bh / 0.08 - 1)) * 0.08 + 0.012;
+    c.fillStyle = r() < 0.5 ? `rgba(0,0,0,${0.06 + r() * 0.12})` : `rgba(255,220,190,${0.03 + r() * 0.07})`;
+    c.fillRect(bx, by, 0.2, 0.06);
+  }
+}
+function windowAt(c, x, y, bw, bh, lit, frame) {
+  box(c, x - 0.1, y + bh, bw + 0.2, 0.16, css([0.34, 0.012, 80]));
+  box(c, x - 0.08, y - 0.09, bw + 0.16, 0.09, css([0.56, 0.012, 85]));
+  box(c, x, y, bw, bh, frame);
+  const gl = c.createLinearGradient(0, y + bh, 0, y);
+  if (lit) {
+    gl.addColorStop(0, css([0.8, 0.12, 75]));
+    gl.addColorStop(1, css([0.66, 0.13, 62]));
+  } else {
+    gl.addColorStop(0, css([0.3, 0.035, 245]));
+    gl.addColorStop(1, css([0.15, 0.02, 255]));
+  }
+  c.fillStyle = gl;
+  c.fillRect(x + 0.07, y + 0.07, bw - 0.14, bh - 0.14);
+  if (lit) box(c, x + 0.07, y + 0.07, (bw - 0.14) * 0.3, bh - 0.14, css([0.72, 0.08, 70], 0.55));
+  box(c, x + bw / 2 - 0.025, y, 0.05, bh, frame);
+  if (bh > 1.2) box(c, x, y + bh * 0.68, bw, 0.05, frame);
+}
+
+/* ---------- the house ---------- */
+const BRICKS = [[0.4, 0.085, 35], [0.37, 0.075, 28], [0.44, 0.08, 48], [0.52, 0.065, 80], [0.36, 0.05, 20]];
+const ROOFS = [[0.3, 0.06, 32], [0.25, 0.015, 255], [0.33, 0.07, 40]];
+function houseSpec(r, ours) {
+  return {
+    brick: pick(r, BRICKS),
+    roof: pick(r, ROOFS),
+    eave: ours ? 7.2 : span(r, 6.5, 7.7),
+    roofH: span(r, 2.0, 2.5),
+    chim: span(r, 0.5, 4.6),
+    wide: r() < 0.5,
+    door: r() < 0.5 ? 0 : 1,
+    lit: ours ? 1 : (r() < 0.3 ? 1 : 0),
+    litAt: r() < 0.5 ? 0 : 1,
+    velux: r() < 0.6,
+    frame: r() < 0.7 ? [0.72, 0.008, 90] : [0.3, 0.03, 60],
+  };
+}
+function paintHouse(c, r, x0, P, ours) {
+  const top = P.eave + P.roofH, frame = css(P.frame);
+  box(c, x0, 0, PLOT, P.eave, css(P.brick));
+  brick(c, r, x0, 0, PLOT, P.eave, ours ? 300 : 110);
+  // Damp at the foot, soot under the gutter.
+  shade(c, x0, 0, PLOT, 1.4, 'rgba(0,0,0,0)', 'rgba(0,10,5,0.3)');
+  shade(c, x0, P.eave - 1, PLOT, 1, 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0)');
+  // The roof slope, seen square on, with its tile rows.
+  shade(c, x0 - 0.04, P.eave, PLOT + 0.08, P.roofH, css([P.roof[0] + 0.07, P.roof[1], P.roof[2]]), css(P.roof));
+  for (let yy = P.eave + 0.2; yy < top; yy += 0.2) line(c, x0, yy, x0 + PLOT, yy, 'rgba(0,0,0,0.22)', 0.02);
+  box(c, x0 - 0.04, top - 0.1, PLOT + 0.08, 0.14, css([P.roof[0] + 0.1, P.roof[1], P.roof[2]]));
+  if (P.velux) {
+    box(c, x0 + 3.6, P.eave + 0.7, 0.8, 1.0, css([0.26, 0.01, 250]));
+    box(c, x0 + 3.66, P.eave + 0.76, 0.68, 0.88, css([0.36, 0.04, 240]));
+  }
+  box(c, x0 + P.chim, top - 0.4, 0.75, 1.3, css([P.brick[0] - 0.05, P.brick[1], P.brick[2]]));
+  box(c, x0 + P.chim - 0.05, top + 0.85, 0.85, 0.1, css([0.4, 0.01, 80]));
+  box(c, x0 + P.chim + 0.14, top + 0.95, 0.18, 0.28, css([0.42, 0.08, 40]));
+  box(c, x0 + P.chim + 0.44, top + 0.95, 0.18, 0.28, css([0.42, 0.08, 40]));
+  // Zinc gutter and its downpipe.
+  box(c, x0, P.eave - 0.14, PLOT, 0.16, css([0.5, 0.012, 240]));
+  box(c, x0 + (P.door ? 0.2 : PLOT - 0.3), 0, 0.1, P.eave - 0.1, css([0.44, 0.012, 240]));
+  // Upper floor.
+  const lit = [];
+  const win = (x, y, bw, bh, i) => {
+    const on = !!P.lit && P.litAt === i;
+    windowAt(c, x0 + x, y, bw, bh, on, frame);
+    if (on) lit.push([x0 + x + bw / 2, y + bh / 2]);
+  };
+  if (P.wide) { win(0.8, 3.9, 2.6, 1.6, 0); win(4.3, 4.3, 0.8, 1.1, 1); }
+  else { win(0.75, 3.9, 1.5, 1.7, 0); win(3.75, 3.9, 1.5, 1.7, 1); }
+  // Ground floor: the back door and the kitchen window.
+  const dx = P.door ? 4.3 : 0.75;
+  box(c, x0 + dx - 0.08, 2.15, 1.11, 0.16, css([0.34, 0.012, 80]));
+  box(c, x0 + dx, 0, 0.95, 2.15, frame);
+  box(c, x0 + dx + 0.12, 1.0, 0.71, 1.0, css([0.2, 0.025, 250]));
+  box(c, x0 + dx + 0.12, 0.14, 0.71, 0.7, 'rgba(0,0,0,0.12)');
+  windowAt(c, x0 + (P.door ? 0.9 : 2.5), 1.0, 2.6, 1.35, false, frame);
+  line(c, x0, 0, x0, top, 'rgba(0,0,0,0.45)', 0.04);
+  return { lit, doorX: x0 + dx + 0.475 };
+}
+
+/* ---------- background ---------- */
+// Sky, row, house and garden paint once per size and seed.
+let doorX = 0;
+function buildBackground() {
+  bg = layer(cv.width, cv.height);
+  const c = bg.getContext('2d'), r = rng(seed);
+  const sky = c.createLinearGradient(0, 0, 0, gy * dpr);
+  sky.addColorStop(0, css([0.2, 0.035, 262]));
+  sky.addColorStop(0.55, css([0.34, 0.04, 285]));
+  sky.addColorStop(1, css([0.5, 0.07, 55]));
+  c.fillStyle = sky;
+  c.fillRect(0, 0, bg.width, bg.height);
+  scene(c);
+  const xr = gx / s, n = Math.ceil((xr - HALF) / PLOT), glows = [];
+  for (let i = -n; i <= n; i++) {
+    if (!i) continue;
+    const rr = rng(seed + i * 7919), P = houseSpec(rr, false), x0 = -HALF + i * PLOT;
+    const out = paintHouse(c, rr, x0, P, false);
+    // Neighbours stand back in the dusk.
+    box(c, x0 - 0.05, 0, PLOT + 0.1, P.eave + P.roofH + 1.4, css([0.16, 0.03, 262], 0.42));
+    for (const l of out.lit) glows.push([l[0], l[1], 0.5]);
+  }
+  const mine = paintHouse(c, r, -HALF, houseSpec(r, true), true);
+  doorX = mine.doorX;
+  for (const l of mine.lit) glows.push([l[0], l[1], 1]);
+  // Each lit window spills a little warm light.
+  c.globalCompositeOperation = 'lighter';
+  for (const [x, y, k] of glows) {
+    const gl = c.createRadialGradient(x, y, 0.2, x, y, 2.6);
+    gl.addColorStop(0, css([0.6, 0.11, 70], 0.2 * k));
+    gl.addColorStop(1, css([0.6, 0.11, 70], 0));
+    c.fillStyle = gl;
+    c.fillRect(x - 2.6, y - 2.6, 5.2, 5.2);
+  }
+  c.globalCompositeOperation = 'source-over';
+  // The garden floor: a point at depth k draws at (x k, EYE (1 - k)).
+  const yb = -(h - gy) / s - 0.2, kb = 1 - yb / EYE;
+  shade(c, -xr - 1, yb, 2 * xr + 2, -yb, css([0.3, 0.06, 140]), css([0.19, 0.045, 145]));
+  for (let i = 0; i < 260; i++) {
+    const k = 1 + r() * (kb - 1), x = (r() * 2 - 1) * HALF * k;
+    c.fillStyle = r() < 0.5 ? css([0.36, 0.07, 135], 0.16) : 'rgba(0,0,0,0.1)';
+    c.fillRect(x, EYE * (1 - k), 0.25 * k, 0.03 * k);
+  }
+  // Terrace slabs at the wall, and the path from the back door.
+  const slab = css([0.47, 0.012, 85]), joint = 'rgba(0,0,0,0.28)';
+  poly(c, [-HALF, 0, HALF, 0, HALF * 1.28, EYE * -0.28, -HALF * 1.28, EYE * -0.28], slab);
+  for (let x = -HALF + 0.6; x < HALF; x += 0.6) line(c, x, 0, x * 1.28, EYE * -0.28, joint, 0.02);
+  line(c, -HALF * 1.13, EYE * -0.13, HALF * 1.13, EYE * -0.13, joint, 0.02);
+  const pa = doorX - 0.5, pb = doorX + 0.5;
+  poly(c, [pa * 1.28, EYE * -0.28, pb * 1.28, EYE * -0.28, pb * kb, yb, pa * kb, yb], slab);
+  for (let k = 1.5; k < kb; k *= 1.22) line(c, pa * k, EYE * (1 - k), pb * k, EYE * (1 - k), joint, 0.02 * k);
+  shade(c, -xr - 1, yb, 2 * xr + 2, -yb, 'rgba(0,0,0,0.12)', 'rgba(0,0,0,0.3)');
+  // Concrete-panel fences run from the wall toward the eye.
+  for (const sd of [-1, 1]) {
+    const K = Math.max(kb + 0.5, xr / HALF + 0.5, 4), fx = k => sd * HALF * k, fb = k => EYE * (1 - k), ft = k => EYE + 0.25 * k;
+    const gr = c.createLinearGradient(sd * HALF, 0, fx(K), 0);
+    gr.addColorStop(0, css([0.35, 0.012, 250]));
+    gr.addColorStop(1, css([0.19, 0.015, 255]));
+    poly(c, [fx(1), fb(1), fx(1), ft(1), fx(K), ft(K), fx(K), fb(K)], gr);
+    for (const f of [0.33, 0.66]) line(c, fx(1), mix(fb(1), ft(1), f), fx(K), mix(fb(K), ft(K), f), 'rgba(0,0,0,0.25)', 0.025);
+    for (let k = 1; k < K; k *= 1.32) box(c, fx(k) - 0.05 * k, fb(k), 0.1 * k, ft(k) - fb(k) + 0.06 * k, css([0.28, 0.012, 250]));
+    line(c, fx(1), ft(1), fx(K), ft(K), css([0.5, 0.012, 250], 0.6), 0.035);
+  }
+  // A soft dark frame, in pixels.
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const v = c.createRadialGradient(bg.width / 2, bg.height * 0.5, Math.min(bg.width, bg.height) * 0.35, bg.width / 2, bg.height * 0.5, Math.hypot(bg.width, bg.height) * 0.6);
+  v.addColorStop(0, 'rgba(6,8,16,0)');
+  v.addColorStop(1, 'rgba(6,8,16,0.5)');
+  c.fillStyle = v;
+  c.fillRect(0, 0, bg.width, bg.height);
+}
+
+/* ---------- pieces ---------- */
+const FELT = css([0.2, 0.01, 260]), WOOD = css([0.42, 0.05, 65]);
+const NAMES = { annex: 'An annex', veranda: 'A veranda', loft: 'A pigeon loft', sheet: 'A corrugated roof', shed: 'A shed' };
+const KINDS = Object.keys(NAMES);
+/** @type {any[]} */
+let pieces = [];
+let lastKind = '';
+// Each kind rolls its size and its look once, at the drop.
+const MAKE = {
+  annex: r => ({ w: span(r, 2.2, 3.4), h: span(r, 2.3, 2.8), slope: 0.06, col: pick(r, [[0.42, 0.085, 35], [0.55, 0.065, 80], [0.56, 0.01, 90], [0.68, 0.008, 90]]), wide: r() < 0.5, flue: r() < 0.35, at: span(r, 0.2, 0.8), bseed: (r() * 1e9) | 0 }),
+  veranda: r => ({ w: span(r, 2.6, 3.8), h: span(r, 2.2, 2.6), slope: 0.28, col: pick(r, [[0.78, 0.005, 90], [0.28, 0.01, 250], [0.34, 0.05, 50]]), sill: r() < 0.5 ? 0.6 : 0.08, lamp: r() < 0.25 }),
+  loft: r => ({ w: span(r, 1.6, 2.4), h: span(r, 1.5, 2.0), slope: 0.16, col: pick(r, [[0.42, 0.07, 150], [0.45, 0.04, 230], [0.5, 0.03, 80]]), birds: [r(), r()].slice(0, Math.floor(r() * 3)) }),
+  sheet: r => ({ w: span(r, 2.4, 4.0), h: span(r, 1.9, 2.4), slope: 0.24, col: pick(r, [[0.55, 0.012, 230], [0.46, 0.09, 50], [0.5, 0.08, 150]]), mid: r() < 0.5, panel: r() < 0.45 ? (r() < 0.5 ? -1 : 1) : 0, rust: [r(), r(), r()] }),
+  shed: r => ({ w: span(r, 1.6, 2.4), h: span(r, 1.9, 2.2), slope: 0.2, col: pick(r, [[0.28, 0.03, 50], [0.36, 0.07, 35], [0.45, 0.015, 80]]), at: span(r, 0.15, 0.85), pane: r() < 0.6 }),
+};
+// The roof height at world x: roofs lean, so a pile sits on its high side.
+function surfAt(p, x) {
+  const f = clamp((x - (p.x - p.w / 2)) / p.w);
+  return p.rest + p.h - p.slope * (p.dir > 0 ? f : 1 - f);
+}
+const under = (x, list) => list.reduce((m, q) => (x >= q.x - q.w / 2 && x <= q.x + q.w / 2 ? Math.max(m, surfAt(q, x)) : m), 0);
+
+function drop(wx) {
+  const T = now();
+  if (pieces.length >= MAXN) return refuse(T);
+  let kind = pick(R, KINDS);
+  while (kind === lastKind) kind = pick(R, KINDS);
+  const p = { kind, ...MAKE[kind](R), dir: R() < 0.5 ? -1 : 1 };
+  p.x = clamp(wx, -HALF + p.w / 2 + 0.08, HALF - p.w / 2 - 0.08);
+  const a = p.x - p.w / 2 + 0.05, b = p.x + p.w / 2 - 0.05;
+  let rest = 0, lo = b, hi = a;
+  for (let i = 0; i <= 12; i++) rest = Math.max(rest, under(mix(a, b, i / 12), pieces));
+  if (rest + p.h > TOP) return refuse(T);
+  lastKind = kind;
+  // The reach of the support under the span sets the lean and the legs.
+  for (let i = 0; i <= 12; i++) {
+    const x = mix(a, b, i / 12);
+    if (rest - under(x, pieces) < 0.3) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+  }
+  p.rest = rest;
+  p.lean = (R() - 0.5) * 0.022 - clamp(((b - hi) - (lo - a)) * 0.012, -0.016, 0.016);
+  p.legs = [];
+  for (const dx of [-p.w / 2 + 0.16, p.w / 2 - 0.16]) {
+    const gap = rest - under(p.x + dx, pieces);
+    if (gap > 0.07) p.legs.push({ dx, len: gap });
+  }
+  p.below = pieces.filter(q => q.x + q.w / 2 > a && q.x - q.w / 2 < b);
+  p.born = T;
+  p.shook = -9;
+  p.v = 0;
+  if (reduced()) Object.assign(p, { y: rest, ang: p.lean, angV: 0, state: 'rest' });
+  else Object.assign(p, { y: Math.max(yMax() + 0.4, rest + 0.6), ang: (R() - 0.5) * 0.04, angV: 0, state: 'fall' });
+  pieces.push(p);
+  say.textContent = `${NAMES[kind]} lands.`;
+  wake();
+}
+// A full plot answers with a shudder.
+function refuse(T) {
+  if (!reduced()) for (const q of pieces) { q.shook = T; q.amp = 0.5; }
+  wake();
+}
+
+/* ---------- motion ---------- */
+const G = 9.81;
+/** @type {any[]} */
+let dust = [];
+let thudAt = -9, thudAmp = 0;
+function land(p, T) {
+  const vi = Math.abs(p.v);
+  p.y = p.rest;
+  if (p.state === 'fall') {
+    // One low bounce; the weight goes into the pile and the ground.
+    p.state = 'bounce';
+    p.v = Math.min(1.1, vi * 0.09);
+    p.angV += (R() < 0.5 ? -1 : 1) * vi * 0.008;
+    for (const q of p.below) if (surfAt(q, clamp(p.x, q.x - q.w / 2, q.x + q.w / 2)) > p.rest - 0.5) { q.shook = T; q.amp = clamp(vi / 9); }
+    thudAt = T;
+    thudAmp = clamp(vi / 12) * (p.rest ? 0.6 : 1) * (p.w * p.h / 7);
+    for (let i = 0; i < 12; i++) {
+      const sd = i & 1 ? 1 : -1;
+      dust.push({ x: p.x + sd * p.w / 2 * (0.6 + R() * 0.5), y: p.rest + R() * 0.15, vx: sd * (0.5 + R() * 1.6), vy: 0.2 + R() * 0.7, r: 0.12 + R() * 0.2, at: T, life: 0.8 + R() * 0.7 });
+    }
+  } else {
+    p.state = 'settle';
+    p.v = 0;
+  }
+}
+function step(dt, T) {
+  for (const p of pieces) {
+    if (p.state === 'rest') continue;
+    if (p.state !== 'settle') {
+      p.v -= G * dt;
+      p.y += p.v * dt;
+      // A piece rides down on a piece still in the air under it.
+      let floor = p.rest, rider = null;
+      for (const q of p.below) {
+        const f = q.y + (p.rest - q.rest);
+        if (q.state !== 'rest' && f > floor) { floor = f; rider = q; }
+      }
+      if (p.y <= floor) {
+        if (rider && floor > p.rest + 0.002) { p.y = floor; p.v = rider.v; }
+        else land(p, T);
+      }
+    }
+    if (p.state !== 'fall') {
+      // A stiff, damped spring pulls the piece to its lean.
+      p.angV += ((p.lean - p.ang) * 120 - p.angV * 11) * dt;
+      p.ang += p.angV * dt;
+      if (p.state === 'settle' && Math.abs(p.ang - p.lean) < 3e-4 && Math.abs(p.angV) < 3e-3) { p.ang = p.lean; p.state = 'rest'; }
+    }
+  }
+  for (const d of dust) {
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    d.vx *= 1 - 2.4 * dt;
+    d.vy *= 1 - 1.8 * dt;
+  }
+  dust = dust.filter(d => T - d.at < d.life);
+}
+const busy = T => pieces.some(p => p.state !== 'rest' || T - p.born < 0.3 || T - p.shook < 0.7) || dust.length > 0 || T - thudAt < 0.7 || T - veilAt < VEIL;
+
+/* ---------- piece drawing ---------- */
+// Local frame: origin at the foot centre, y up.
+const roofY = (p, x) => p.h - p.slope * (p.dir > 0 ? x / p.w + 0.5 : 0.5 - x / p.w);
+function roof(c, p, over, thick, fill, edge) {
+  const a = -p.w / 2 - over, b = p.w / 2 + over;
+  poly(c, [a, roofY(p, a), b, roofY(p, b), b, roofY(p, b) - thick, a, roofY(p, a) - thick], fill);
+  if (edge) line(c, a, roofY(p, a) - thick, b, roofY(p, b) - thick, edge, 0.035);
+}
+function body(c, p, thick) {
+  const a = -p.w / 2, b = p.w / 2;
+  poly(c, [a, 0, a, roofY(p, a) - thick, b, roofY(p, b) - thick, b, 0]);
+}
+function eave(c, p) {
+  shade(c, -p.w / 2, p.h - 1, p.w, 1, 'rgba(0,0,0,0.38)', 'rgba(0,0,0,0)');
+  shade(c, -p.w / 2, 0, p.w, 0.5, 'rgba(0,0,0,0)', 'rgba(0,0,0,0.22)');
+}
+function legs(c, p) {
+  for (const l of p.legs) {
+    if (l.len < 0.5) {
+      // Short gaps take a stack of concrete blocks.
+      for (let y = 0; y < l.len; y += 0.19) {
+        box(c, l.dx - 0.2, -y - 0.19, 0.4, 0.19, css([0.5, 0.01, 90]));
+        box(c, l.dx - 0.2, -y - 0.19, 0.4, 0.025, 'rgba(0,0,0,0.3)');
+      }
+    } else {
+      box(c, l.dx - 0.055, -l.len, 0.11, l.len, WOOD);
+      box(c, l.dx - 0.055, -l.len, 0.035, l.len, 'rgba(0,0,0,0.25)');
+      line(c, l.dx, -0.5, l.dx - Math.sign(l.dx) * 0.45, 0, WOOD, 0.07);
+    }
+  }
+}
+const DRAW = {
+  annex(c, p) {
+    c.save();
+    body(c, p, 0.16);
+    c.clip();
+    box(c, -p.w / 2, 0, p.w, p.h, css(p.col));
+    brick(c, rng(p.bseed), -p.w / 2, 0, p.w, p.h, 46);
+    eave(c, p);
+    c.restore();
+    const ww = p.wide ? 1.4 : 0.9, wh = p.wide ? 0.75 : 1.0, wx = mix(-p.w / 2 + 0.25, p.w / 2 - ww - 0.25, p.at);
+    windowAt(c, wx, p.h - 0.6 - wh, ww, wh, false, css([0.7, 0.008, 90]));
+    if (p.flue) {
+      const fx = -wx * 0.6;
+      box(c, fx - 0.06, roofY(p, fx) - 0.05, 0.12, 0.75, css([0.5, 0.012, 240]));
+      box(c, fx - 0.13, roofY(p, fx) + 0.7, 0.26, 0.07, css([0.42, 0.012, 240]));
+    }
+    roof(c, p, 0.1, 0.16, FELT, css([0.52, 0.012, 240]));
+  },
+  veranda(c, p) {
+    const fr = css(p.col), a = -p.w / 2, n = Math.max(3, Math.round(p.w / 0.8));
+    c.save();
+    body(c, p, 0.1);
+    c.clip();
+    const gl = c.createLinearGradient(0, p.h, 0, 0);
+    if (p.lamp) { gl.addColorStop(0, css([0.5, 0.08, 70], 0.75)); gl.addColorStop(1, css([0.62, 0.11, 68], 0.8)); }
+    else { gl.addColorStop(0, css([0.46, 0.045, 225], 0.72)); gl.addColorStop(1, css([0.22, 0.03, 250], 0.82)); }
+    c.fillStyle = gl;
+    c.fillRect(a, 0, p.w, p.h);
+    poly(c, [a, p.h * 0.55, a + p.w * 0.5, p.h, a + p.w * 0.72, p.h, a, p.h * 0.25], 'rgba(255,255,255,0.05)');
+    if (p.sill > 0.2) { box(c, a, 0, p.w, p.sill, css([0.4, 0.08, 35])); brick(c, rng(7), a, 0, p.w, p.sill, 8); }
+    for (let i = 0; i <= n; i++) box(c, a + (p.w - 0.07) * i / n, 0, 0.07, p.h, fr);
+    box(c, a, Math.max(p.sill, 0), p.w, 0.07, fr);
+    box(c, a, p.h - p.slope - 0.75, p.w, 0.06, fr);
+    c.restore();
+    // Clear ribbed sheet for the roof.
+    roof(c, p, 0.12, 0.1, css([0.6, 0.03, 215], 0.85), fr);
+    for (let x = a; x < p.w / 2; x += 0.16) line(c, x, roofY(p, x), x, roofY(p, x) - 0.1, 'rgba(255,255,255,0.14)', 0.02);
+  },
+  loft(c, p) {
+    const a = -p.w / 2;
+    c.save();
+    body(c, p, 0.1);
+    c.clip();
+    box(c, a, 0, p.w, p.h, css(p.col));
+    for (let y = 0.14; y < p.h; y += 0.14) line(c, a, y, p.w / 2, y, 'rgba(0,0,0,0.2)', 0.014);
+    // The wire front, and the landing board under it.
+    const my = p.h * 0.5, mh = p.h * 0.28;
+    box(c, a + 0.14, my, p.w - 0.28, mh, css([0.13, 0.015, 250]));
+    for (let x = a + 0.2; x < p.w / 2 - 0.14; x += 0.07) line(c, x, my, x, my + mh, css([0.6, 0.01, 90], 0.45), 0.012);
+    eave(c, p);
+    c.restore();
+    box(c, a + 0.06, my - 0.06, p.w - 0.12, 0.06, css([0.6, 0.03, 80]));
+    box(c, a + 0.2, 0.04, 0.5, my - 0.2, 'rgba(0,0,0,0.16)');
+    roof(c, p, 0.12, 0.1, FELT, css([0.36, 0.01, 260]));
+    for (const b of p.birds) {
+      const x = (b - 0.5) * p.w * 0.7, y = roofY(p, x);
+      c.fillStyle = css([0.58, 0.015, 250]);
+      c.beginPath();
+      c.ellipse(x, y + 0.08, 0.13, 0.08, 0, 0, TAU);
+      c.fill();
+      c.beginPath();
+      c.arc(x + p.dir * 0.11, y + 0.17, 0.05, 0, TAU);
+      c.fill();
+    }
+  },
+  sheet(c, p) {
+    const a = -p.w / 2, posts = [a + 0.14, p.w / 2 - 0.14];
+    if (p.mid) posts.push(0);
+    // The space under the sheet stands in shade.
+    c.save();
+    body(c, p, 0.14);
+    c.clip();
+    box(c, a, 0, p.w, p.h, 'rgba(4,6,12,0.34)');
+    if (p.panel) {
+      const px = p.panel < 0 ? a + 0.14 : 0;
+      box(c, px, 0, p.w / 2 - 0.14, 1.1, css([0.4, 0.04, 70]));
+      for (let x = px + 0.15; x < px + p.w / 2 - 0.14; x += 0.15) line(c, x, 0, x, 1.1, 'rgba(0,0,0,0.22)', 0.014);
+    }
+    c.restore();
+    for (const x of posts) { box(c, x - 0.05, 0, 0.1, roofY(p, x) - 0.2, WOOD); box(c, x - 0.05, 0, 0.03, roofY(p, x) - 0.2, 'rgba(0,0,0,0.25)'); }
+    roof(c, { ...p, h: p.h - 0.14 }, 0, 0.1, WOOD);
+    roof(c, p, 0.2, 0.15, css(p.col));
+    for (let x = a - 0.2, i = 0; x < p.w / 2 + 0.2; x += 0.075, i++) line(c, x, roofY(p, x), x, roofY(p, x) - 0.15, i & 1 ? 'rgba(0,0,0,0.26)' : 'rgba(255,255,255,0.12)', 0.03);
+    for (const k of p.rust) { const x = a + k * (p.w - 0.5); poly(c, [x, roofY(p, x), x + 0.5, roofY(p, x + 0.5), x + 0.42, roofY(p, x + 0.42) - 0.15, x + 0.1, roofY(p, x + 0.1) - 0.15], css([0.4, 0.1, 48], 0.4)); }
+  },
+  shed(c, p) {
+    const a = -p.w / 2;
+    c.save();
+    body(c, p, 0.1);
+    c.clip();
+    box(c, a, 0, p.w, p.h, css(p.col));
+    for (let x = a + 0.16; x < p.w / 2; x += 0.16) line(c, x, 0, x, p.h, 'rgba(0,0,0,0.24)', 0.016);
+    eave(c, p);
+    c.restore();
+    // A plank door with its Z brace.
+    const dx = mix(a + 0.12, p.w / 2 - 0.92, p.at), dk = 'rgba(0,0,0,0.32)';
+    box(c, dx, 0.05, 0.8, 1.6, 'rgba(255,240,220,0.05)');
+    c.strokeStyle = dk;
+    c.lineWidth = 0.03;
+    c.strokeRect(dx, 0.05, 0.8, 1.6);
+    line(c, dx, 0.3, dx + 0.8, 0.3, dk, 0.06);
+    line(c, dx, 1.4, dx + 0.8, 1.4, dk, 0.06);
+    line(c, dx, 0.3, dx + 0.8, 1.4, dk, 0.06);
+    if (p.pane && p.w > 1.9) { const wx = dx > 0 - 0.4 ? a + 0.2 : p.w / 2 - 0.65; box(c, wx, 1.05, 0.45, 0.45, css([0.6, 0.01, 90])); box(c, wx + 0.05, 1.1, 0.35, 0.35, css([0.17, 0.02, 250])); }
+    roof(c, p, 0.12, 0.1, FELT, css([0.36, 0.01, 260]));
+  },
+};
+
+/* ---------- draw ---------- */
+let veil = null, veilAt = -9;
+const VEIL = 0.5;
+function draw(T) {
+  // A landing nudges the whole picture by a pixel or two.
+  const u = T - thudAt, ty = u < 0.7 ? Math.sin(u * 40) * Math.exp(-u * 9) * thudAmp * 2.2 * dpr : 0;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.drawImage(bg, 0, Math.round(ty));
+  scene(g);
+  g.translate(0, -ty / (dpr * s));
+  for (const p of pieces) {
+    const sh = T - p.shook, k = sh < 0.7 ? Math.sin(sh * 55) * Math.exp(-sh * 8) * p.amp * 0.022 : 0;
+    g.save();
+    g.translate(p.x + k, p.y);
+    g.rotate(p.ang);
+    g.globalAlpha = reduced() ? clamp((T - p.born) / 0.25) : 1;
+    legs(g, p);
+    DRAW[p.kind](g, p);
+    g.restore();
+  }
+  for (const d of dust) {
+    const f = (T - d.at) / d.life;
+    g.globalAlpha = (1 - f) * (1 - f) * 0.2;
+    g.fillStyle = css([0.72, 0.02, 80]);
+    g.beginPath();
+    g.arc(d.x, d.y, d.r + f * 0.45, 0, TAU);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  // After Reset the old plot fades off the new one.
+  if (veil && T - veilAt < VEIL) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1 - (T - veilAt) / VEIL;
+    g.drawImage(veil, 0, 0);
+    g.globalAlpha = 1;
+  } else veil = null;
+}
+
+/* ---------- size ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  const nw = Math.max(1, r.width), nh = Math.max(1, r.height), nd = D.dpr(nw, nh);
+  if (nw === w && nh === h && nd === dpr) return;
+  w = nw;
+  h = nh;
+  dpr = nd;
+  cv.width = Math.max(1, Math.round(w * dpr));
+  cv.height = Math.max(1, Math.round(h * dpr));
+  veil = null;
+  layout();
+  buildBackground();
+}
+
+/* ---------- clock ---------- */
+// Logical seconds; time stops while the stage is hidden.
+let pausedAt = 0, pausedFor = 0, paused = false;
+const now = () => ((paused ? pausedAt : performance.now()) - pausedFor) / 1000;
+
+/* ---------- frame loop ---------- */
+// The loop runs only while a piece, dust or a fade moves.
+let raf = 0, last = 0, visible = !document.hidden, ready = false;
+function wake() {
+  if (!raf && visible && ready) raf = requestAnimationFrame(frame);
+}
+function frame(ms) {
+  raf = 0;
+  const raw = last ? (ms - last) / 1000 : 0;
+  last = ms;
+  if (raw > 0 && raw < 0.25) D.frame(raw);
+  const T = now();
+  let more = false;
+  try {
+    // Two sub-steps keep the stiff lean spring stable on slow frames.
+    const dt = clamp(raw, 0, 0.05) / 2;
+    step(dt, T);
+    step(dt, T);
+    draw(T);
+    more = busy(T);
+  } finally {
+    if (more) raf = requestAnimationFrame(frame);
+    else last = 0;
+  }
+}
+
+/* ---------- input ---------- */
+// A press that moves under 8 px is a tap; a tap drops a piece.
+const presses = new Map();
+cv.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  try { cv.setPointerCapture(e.pointerId); } catch { /* A synthetic pointer has no capture. */ }
+  presses.set(e.pointerId, [e.clientX, e.clientY]);
+});
+cv.addEventListener('pointerup', e => {
+  const at = presses.get(e.pointerId);
+  presses.delete(e.pointerId);
+  if (!at || Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 8) return;
+  drop((e.clientX - cv.getBoundingClientRect().left - gx) / s);
+});
+const lose = e => presses.delete(e.pointerId);
+cv.addEventListener('pointercancel', lose);
+cv.addEventListener('lostpointercapture', lose);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+// Space and Enter drop a piece, except on a control or in a sheet.
+addEventListener('keydown', e => {
+  if (e.key !== ' ' && e.key !== 'Enter') return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+  if (e.target.closest?.('button, a, input, textarea, select, [contenteditable]')) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  drop((R() * 2 - 1) * HALF);
+});
+
+/* ---------- actions ---------- */
+// Reset clears the plot and draws a new house.
+act.reset = () => {
+  const T = now();
+  if (!reduced() && ready) {
+    veil = layer(cv.width, cv.height);
+    veil.getContext('2d').drawImage(cv, 0, 0);
+    veilAt = T;
+  }
+  pieces = [];
+  dust = [];
+  lastKind = '';
+  thudAt = -9;
+  seed = newSeed();
+  R = rng(seed ^ 0x9e3779b9);
+  buildBackground();
+  say.textContent = 'A new house.';
+  if (ready) draw(T);
+  wake();
+};
+
+/* ---------- ready ---------- */
+// The intro holds until the first frame draws.
+resize();
+draw(now());
+cv.classList.add('on');
+ready = true;
+mark('first-frame');
+
+// Resizes land on the next frame, one at a time.
+let sizeRaf = 0;
+new ResizeObserver(() => {
+  cancelAnimationFrame(sizeRaf);
+  sizeRaf = requestAnimationFrame(() => { resize(); draw(now()); wake(); });
+}).observe(stage);
+// A hidden tab stops the clock and the loop.
+whenVisible(stage, v => {
+  if (v === visible) return;
+  visible = v;
+  if (!v) {
+    pausedAt = performance.now();
+    paused = true;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    return;
+  }
+  if (paused) { pausedFor += performance.now() - pausedAt; paused = false; }
+  last = 0;
+  draw(now());
+  wake();
+});
+</script>
+</body>
+</html>

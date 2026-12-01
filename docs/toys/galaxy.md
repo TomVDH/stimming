@@ -4,7 +4,7 @@
 | | |
 |---|---|
 | Dutch | Heelal /ˈheːlɑl/ |
-| Motto | And off we fly at critical speed / En we vliegen weg met kritieke snelheid |
+| Motto | A lot of stars for a Tuesday afternoon. |
 | Shelf | Main, number 6 |
 | Stage | None |
 | Series | None |
@@ -16,20 +16,21 @@
 
 ## Idea
 
-About 330,000 stars (about 200,000 on a phone) orbit a few heavy wells on a black panel. A tap places an object from the Add tray; a hold and drag flings a cluster of stars.
+About 330,000 stars (about 200,000 on a phone) orbit a few heavy wells on a black panel. A tap adds an object from the Objects list; a hold and drag flings a cluster of stars.
 Wells merge, and a merger can fall into a black hole with a lensed disk and jets. Without WebGPU, the panel shows one line.
 
 ## Controls
 
 <!-- gen:bar -->
-Bar: v2 (`galaxy/index.html:88`). Galaxy is the reference port for Bar v2.
+Bar: v3, the Signal bar, over Bar v2 (`galaxy/index.html:89`, `signal: true`). Galaxy is the reference port for Bar v2.
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Add`, tray, 17 icons, default `star` |
+| Top left (choice) | `Objects`, ribbon tray, 17 icons in four groups (Stars, Clouds, Blasts, Strange), default `star`; the last is `Black hole` |
 | Bottom left (actions) | `Clear` (C) |
-| Bottom right (slider) | `Gravity`, 0.3 to 1.2, default 0.3: the sim pace |
-| Key strip | click place; hold and drag throw a cluster; drag move; scroll zoom |
+| Bottom right (slider) | `Speed`, 0.3 to 1.2, default 0.3: the sim pace |
+| Key strip (Bar v2) | click add an object; hold and drag throw a star cluster; drag move an object; scroll zoom the view |
+| How to play (Bar v3) | Click: Add an object. Hold: Grow a star cluster. Hold and drag: Throw the star cluster. Drag: Move an object. Scroll: Zoom the view. Space: Add an object at the centre. + and -: Zoom the view. C: Clear the sky. R: Reset the toy. |
 | Settings | `Star streaks` (0 to 1, 0.18), `Effect streaks` (0 to 1.2, 0.18), Quality; Reset in the footer |
 | Dev (`?dev`) | None |
 <!-- /gen:bar -->
@@ -60,7 +61,7 @@ The star sim runs as compute passes, which WebGL2 cannot run at this size. `docs
 <!-- gen:shared -->
 | Module | Imports |
 |---|---|
-| `shared/stim.js` | `initPage`, `sound`, `oklchLinear`, `onQuality`, `pixelRatio`, `stage`, `pageReady` |
+| `shared/stim.js` | `initPage`, `sound`, `oklchLinear`, `onQuality`, `pixelRatio`, `stage`, `pageReady`, `buildSteps` |
 | `shared/intro.js` | `intro` |
 <!-- /gen:shared -->
 
@@ -119,7 +120,7 @@ Drift (see `docs/plans/modularize.md`):
 | Idle | Runs only while the panel shows and the tab is visible |
 | Phones | 196,608 stars, 16,384 disk and 4,096 jet particles |
 | Reduced motion | Half-speed sim, no camera drift |
-| Start-up | Compute and render shaders compile behind the intro |
+| Start-up | Compute and render shaders compile behind the intro. The intro's load line counts the five libraries, then five build steps: the device, the compute compile, the draw compile, two frames |
 
 ## State and storage
 

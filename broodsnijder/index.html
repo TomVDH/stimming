@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.15 0.015 60); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bread Machine</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<!-- Staged loading: the importmap comes first, then every module downloads in parallel. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="../shared/intro.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="./loaf.js">
+<link rel="modulepreload" href="./machine.js">
+<link rel="modulepreload" href="./bag.js">
+<link rel="modulepreload" href="./film.js">
+<link rel="modulepreload" href="./tray.js">
+<link rel="modulepreload" href="./arrivals.js">
+<link rel="modulepreload" href="./board.js">
+<link rel="modulepreload" href="./finishes.js">
+<style>
+/* Bread Machine: the bread slicer on a bakery counter. */
+:root { --stage: oklch(0.15 0.015 60); }
+.stage--broodsnijder { background: var(--stage); }
+.stage--broodsnijder.grab { cursor: grab; }
+.stage--broodsnijder.tap { cursor: pointer; }
+.stage--broodsnijder.drag { cursor: grabbing; }
+.stage--broodsnijder canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.8s ease, clip-path 0.16s ease-out; touch-action: none;
+  clip-path: inset(0);
+}
+.stage--broodsnijder canvas.on { opacity: 1; }
+/* Film bars: a cut shot crops the picture to 2.39 to 1. */
+.stage--broodsnijder[data-cine] canvas { clip-path: inset(var(--box, 0px) 0); }
+@media (prefers-reduced-motion: reduce) { .stage--broodsnijder canvas { transition: none; } }
+/* The card: heavy Japanese on a red brush slab, the English under it. It sits in the film frame. */
+.cutcard {
+  position: absolute; left: 6%; bottom: calc(var(--box, 0px) + 7%); max-width: 88%;
+  display: none; pointer-events: none; transform: rotate(-4deg); transform-origin: left bottom;
+  color: oklch(0.98 0.01 90); text-shadow: 0 0.06em 0 oklch(0.12 0.02 30);
+}
+/* The slam moves on film frames: six steps at 24 a second, as the picture does. */
+.cutcard.on { display: block; animation: cutcard-slam 0.25s both; }
+.cutcard .slab {
+  position: absolute; inset: -12% -7% 18% -9%; background: oklch(0.52 0.21 28);
+  clip-path: polygon(0 22%, 6% 6%, 31% 12%, 58% 0, 83% 9%, 100% 4%, 97% 46%, 100% 88%, 71% 96%, 44% 90%, 17% 100%, 2% 86%);
+}
+.cutcard b {
+  /* System Japanese faces only: the heaviest gothic the device has. No font is downloaded. */
+  position: relative; display: block; font: 900 clamp(40px, 11vw, 132px)/1 "Hiragino Sans", "Hiragino Kaku Gothic StdN", "Yu Gothic", "Noto Sans JP", sans-serif;
+  letter-spacing: 0.04em;
+  /* Stencil: one bridge down the middle of each glyph and one across; a rough filter frays the edge like spray paint. */
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 0.47em, transparent 0.47em 0.52em), linear-gradient(#000 0 47%, transparent 47% 51.5%, #000 51.5%);
+  -webkit-mask-composite: source-in;
+  mask-image: repeating-linear-gradient(90deg, #000 0 0.47em, transparent 0.47em 0.52em), linear-gradient(#000 0 47%, transparent 47% 51.5%, #000 51.5%);
+  mask-composite: intersect;
+  filter: url(#cut-spray);
+  text-shadow: none;
+}
+.cutcard i {
+  /* The English line: plain heavy capitals, no box and no bars (Tom: the slatted strip was poor). */
+  position: relative; display: block; margin-top: 0.55em; padding-left: 0.1em;
+  font: 800 clamp(13px, 2.3vw, 26px)/1.1 "B612", sans-serif; font-style: normal;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  text-shadow: 0 0.08em 0 oklch(0.1 0.02 30), 0 0 0.5em oklch(0.1 0.02 30 / 0.7);
+}
+/* The slab frays with the text. */
+.cutcard .slab { filter: url(#cut-spray); }
+/* The wanted poster: the western special's card. Aged paper, a double rule, wood-type capitals. */
+.cutcard[data-style="poster"] {
+  left: 50%; bottom: calc(var(--box, 0px) + 6%); transform: translateX(-50%) rotate(1.5deg); transform-origin: center bottom;
+  padding: 0.9em 2.2em 0.8em; text-align: center; color: oklch(0.24 0.04 55); text-shadow: none;
+  background: oklch(0.84 0.07 82); outline: 3px double oklch(0.3 0.04 55); outline-offset: -9px;
+}
+.cutcard[data-style="poster"].on { animation: cutcard-poster 0.3s steps(7, jump-none) both; }
+.cutcard[data-style="poster"] .slab { display: none; }
+.cutcard[data-style="poster"] b {
+  font: 800 clamp(34px, 9vw, 110px)/0.95 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase;
+  -webkit-mask-image: none; mask-image: none; filter: url(#cut-spray);
+}
+.cutcard[data-style="poster"] i { margin-top: 0.5em; padding: 0.5em 0 0; border-top: 2px solid currentColor; font: 700 clamp(10px, 1.6vw, 18px)/1.2 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.2em; text-shadow: none; }
+/* The poster is nailed up: it drops into place. */
+@keyframes cutcard-poster { from { transform: translateX(-50%) translateY(-40%) rotate(-6deg); opacity: 0; } to { transform: translateX(-50%) rotate(1.5deg); opacity: 1; } }
+/* The score screen: the 8-bit special's card. Blocky capitals with a hard offset shadow; it blinks on. */
+.cutcard[data-style="pixel"] { left: 50%; bottom: calc(var(--box, 0px) + 12%); transform: translateX(-50%); text-align: center; padding: 1em 1.6em; background: oklch(0.16 0.06 280); outline: 4px solid oklch(0.92 0.17 98); outline-offset: -10px; color: oklch(0.92 0.17 98); text-shadow: 0.09em 0.09em 0 oklch(0.25 0.12 290); }
+.cutcard[data-style="pixel"].on { animation: cutcard-blink 0.5s steps(1, end) both; }
+.cutcard[data-style="pixel"] .slab { display: none; }
+.cutcard[data-style="pixel"] b { font: 800 clamp(30px, 8vw, 96px)/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; -webkit-mask-image: none; mask-image: none; filter: none; }
+.cutcard[data-style="pixel"] i { margin-top: 0.6em; color: oklch(0.97 0.01 100); font: 700 clamp(11px, 1.9vw, 22px)/1.2 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.22em; text-shadow: 0.1em 0.1em 0 oklch(0.25 0.12 290); }
+/* It flashes on and off twice, then stays. */
+@keyframes cutcard-blink { 0% { opacity: 1; } 20% { opacity: 0; } 40% { opacity: 1; } 60% { opacity: 0; } 80%, 100% { opacity: 1; } }
+/* The count: the ring special's numeral. One huge figure, mid-frame, that punches in. */
+.cutcard[data-style="count"] { left: 50%; bottom: 50%; transform: translate(-50%, 50%); color: oklch(0.98 0.01 90); text-shadow: 0.05em 0.05em 0 oklch(0.5 0.21 27); }
+.cutcard[data-style="count"].on { animation: cutcard-count 0.2s steps(5, jump-none) both; }
+.cutcard[data-style="count"] .slab, .cutcard[data-style="count"] i { display: none; }
+.cutcard[data-style="count"] b { font: 900 clamp(90px, 26vw, 300px)/0.8 "B612", sans-serif; font-style: italic; -webkit-mask-image: none; mask-image: none; filter: none; }
+@keyframes cutcard-count { from { transform: translate(-50%, 50%) scale(2.6); opacity: 0; } to { transform: translate(-50%, 50%) scale(1); opacity: 1; } }
+@keyframes cutcard-slam {
+  0% { transform: rotate(-4deg) scale(2.4); opacity: 0; animation-timing-function: steps(4, jump-none); }
+  67% { transform: rotate(-4deg) scale(0.93); opacity: 1; animation-timing-function: steps(2, jump-none); }
+  100% { transform: rotate(-4deg) scale(1); opacity: 1; }
+}
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Bread Machine</span></div></div>
+</div>
+
+<!-- The spray filter: it frays the edges of the stencil card. -->
+<svg width="0" height="0" aria-hidden="true" style="position: absolute">
+  <filter id="cut-spray" x="-5%" y="-10%" width="110%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--broodsnijder" id="stage" tabindex="0" role="application" aria-label="A cream enamel bread slicer on a bakery counter, with a loaf in front of it. Drag the loaf into the cradle behind the blades. Drag the lever down: the blades shake and cut the loaf. The slices slide out and fan apart. Tap the slices to push them into the paper bag. Press Space to do the next step.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Bread Machine</h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

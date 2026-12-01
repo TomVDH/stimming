@@ -1,5 +1,7 @@
 # Ink in water (`ink`) implementation plan
 
+Status: done · Bean: `stimming-x4qk`
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. One fresh session builds this toy, task by task. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** Drop ink into a tall, still tank. It falls as a vortex ring, breaks into mushroom fingers, and colours mix the way real inks do.
@@ -159,4 +161,4 @@ Vorticity confinement (`curlPass`, `uVorticity`) stays; it keeps the fine curls.
 
 ## Kit handoff
 
-K3, marked, with the grid size, dye channels, buoyancy sign and pressure iterations as named constants at the top of the section. Dry ice fog copies it from here, not from Fire.
+K3, marked, with the grid size, dye channels, buoyancy sign and pressure iterations as named constants at the top of the section.

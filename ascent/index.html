@@ -6,9 +6,6 @@
 <style>html { background: oklch(0.14 0.014 265); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ascent</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <style>
 /* Ascent: a rocket's flight from dawn to deep space, on hull cameras. */
@@ -25,8 +22,8 @@
 <body>
 <div class="wrap">
   <main>
-    <div class="stage stage--ascent" id="stage" tabindex="0" role="application" aria-label="The rocket's flight from max-q to deep space, on cameras fixed to its hull.">
-      <p class="fail" hidden>This page needs WebGL 2, which this browser has turned off.</p>
+    <div class="stage stage--ascent" id="stage" tabindex="0" role="application" aria-label="The rocket's flight from max-q to deep space, on cameras fixed to its hull. Press Space to pause and play the flight. Press the left and right arrows to skip 5 seconds. Press 1 to 8 to choose a camera.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
       <p class="clock" aria-live="off"></p>
     </div>
   </main>
@@ -52,6 +49,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import '../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -93,11 +91,11 @@ const ui = initPage({ id: 'ascent', silent: true, bar: {
     { type: 'toggle', id: 'clock', label: 'Clock', value: true, persist: true, onToggle: on => { state.clock = on; clock.hidden = !on; } },
   ],
   quality: true,
-  keys: [['space', 'pause'], ['← →', 'skip 5 s'], ['1–8', 'camera']],
+  keys: [['space', 'pause and play the flight'], ['← →', 'skip 5 seconds'], ['1-8', 'choose a camera']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['space', 'Pause and play the flight'], ['← →', 'Skip 5 seconds'], ['1-8', 'Choose a camera']],
 } });
-// The shell gives no label setter; the chip's label span holds the verb.
-const pauseLabel = [...document.querySelectorAll('.s2-chip .s2-label')].find(l => l.textContent === 'Pause');
-function syncPlay() { if (pauseLabel) pauseLabel.textContent = state.playing ? 'Pause' : 'Play'; }
+function syncPlay() { const a = ui.action('pause'); if (a) a.label = state.playing ? 'Pause' : 'Play'; }
 
 const stage = document.getElementById('stage');
 const clock = stage.querySelector('.clock');

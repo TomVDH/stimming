@@ -1,0 +1,147 @@
+# Code standards
+
+Rules for code in Stimming. Terms follow `GLOSSARY.md`. Decisions and history: [[stimming/decisions]].
+When this file and the shipped code disagree on a fact, the code wins: fix this file. Code that looks wrong is a bug bean.
+
+## Base
+
+- Plain HTML and JS, moving to TypeScript one toy at a time (Tom, 2026-11-16). One folder per toy: `<id>/index.html`.
+- A TypeScript toy keeps its source in `<id>/src/` (entry `main.ts`, strict, its own `tsconfig.json`). `tools/build.mjs` bundles it with esbuild to `<id>/dist/main.js` (git-ignored); the page loads that bundle. Bare imports stay on the importmap. Port steps and type rules: `docs/standards/typescript.md`.
+- `package.json` holds dev tools only. The site loads nothing from `node_modules/`.
+- A toy page loads only from its own folder, `shared/`, jsDelivr and cdnjs.
+
+## Stack types
+
+A new toy picks one type in its bean, before its first line of code. Use the lightest type that draws the idea.
+
+| Type | Renderer | Pick it for | Reference toy |
+|---|---|---|---|
+| Sketch | DOM, SVG or Canvas 2D | Shapes, type, a few thousand objects at most | `fidget` |
+| Shader | Raw WebGL2, GLSL | Per-pixel maths seen flat | `vortex` |
+| Environment | Raw WebGL2 on `shared/environment.js` | A place: sky, water, weather, glass | `foghorn` |
+| Scene | three.js 0.170, WebGL | A camera that moves through lit 3D objects | `glass` |
+| Compute | three.js 0.186.1, WebGPU and TSL | Over 100k agents, a fluid or a grid sim | `galaxy` |
+
+- Offer WebGPU wherever it helps performance. The renderer guide and costs: `docs/stack.md`.
+- Raw WebGL2: a full-screen triangle, `fitCanvas`, `whenVisible`, the site quality. Use `shared/gl.js`.
+- three.js: named imports only; dispose geometry, materials and renderer on leave.
+- One WebGL context per toy, released on leave.
+
+## Libraries
+
+Tom picked one set. Add no other library, and bump no version, without Tom.
+
+| Role | Library |
+|---|---|
+| Rendering | Raw WebGL2; three.js 0.170.0 (Galaxy, Fire, Ink Water, Spark wheel, Cauldron and Beer pour use 0.186.1 WebGPU) |
+| Colour | culori 4.0.1 |
+| Sound | Tone.js 15.0.4 |
+| Motion | GSAP 3.13.0 (the menu uses the cdnjs UMD build) |
+| Noise | simplex-noise 4.0.3 |
+| YAML | js-yaml 4.1.0, ShadyOS only, `dist/js-yaml.mjs` by full URL |
+| Sound effects | ZzFX 1.3.2, Fireworks only, `zzfx@1.3.2/ZzFX.js` by full URL |
+
+Every toy page that uses them carries this importmap, word for word:
+
+```html
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+```
+
+- A Compute toy maps `three`, `three/webgpu`, `three/tsl`, `three/addons/` and `three.core.js` to three 0.186.1 instead. Copy that block word for word from `galaxy/index.html`.
+- `shared/stim.js` imports culori by the same URL, so it loads once.
+- A bump: Tom's yes, a chore bean, one library at a time. Its reference toy proves it with a same-frame check. Then every importmap changes in one commit.
+
+## Shared code
+
+- `shared/` holds the shell and the shared modules. Rules for working there: `shared/AGENTS.md`.
+- The shell's API and types live in `shared/stim.ts`. Read it; this file lists no exports.
+- A toy chat that needs a change in `shared/` opens its own bean and gets Tom's yes first.
+- A toy adopts a shared module in that toy's own chat, never from a workbench chat.
+- One module at a time. A reference toy proves it first. The audit order: `docs/code-health.md`.
+- Small-scale volumetric smoke, fog, steam or cloud uses Fire's smoke shading (`shared/fire.js`, `volume()`). Tom, 2026-11-23: "whenever we use volumetric clouds or smoke etc on smaller scale -- that shader comes in". A raw WebGL2 toy copies the lighting as a marked `K3 lighting` section; start from `cloudbottle/scene.js`. Its fluid port is `cloudbottle/fluid.js`.
+
+## Toy page
+
+- Controls: Signal Stim. The toy passes one `bar` spec to `initPage`; the shell builds every control. Spec: `docs/plans/bar-v3.md`.
+- Never build a new page on the old bar. Never restyle the shared bar from a toy.
+- A heavy toy reports load progress: `stage(name)` and `buildSteps(n, notes)` in `shared/stim.js`. Notes name each step in plain words; the intro shows them above the load line.
+- Settings persist under `stimming.<id>.<key>`.
+- Never build a toy's own Quality chips. Size canvases with `fitCanvas()` or `pixelRatio()`; call `onQuality(resize)`.
+- A toy may keep its own Low tier in front of Standard.
+- Sound: Web Audio, muted by default (Star Chart plays by default: Tom, 2026-11-25), starts after a gesture, remembered in `stimming.<id>.sound`. Tone.js comes from `audioKit()`: `await kit.tone()`, connect to `kit.out`.
+- Delayed sound runs on the audio clock (`ac.currentTime + delay`), keeps a handle per node, and cancels when the tab hides.
+- Pointer: a press becomes a drag after 8 px or a hold after 260 ms; otherwise a tap. Capture on press; `pointercancel` and `lostpointercapture` end every gesture.
+
+- Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). `shared/fontflip.js` swaps them site-wide: `?fontflip` (or `?fontflip?alc`) keeps all caps, `?fontflip?reg` sets regular case, `?fontflip=0` ends it. The choice lasts for the tab's session.
+
+## Builds
+
+- A toy has one page: `<id>/index.html`. There are no Classic builds (Tom, 2026-11-30: "we will sunset and take off any of the classic variations -- ALL of them").
+- A port replaces the old page; git keeps the history.
+- A Compute toy with no `navigator.gpu` shows its still and one line.
+- Minify is elective and off (Tom, 2026-11-30: a full check comes first). `tools/minify.mjs` minifies the assembled site; Pages runs it only when the repo variable `MINIFY` is `on`. `MINIFY=1 npm run build` minifies TypeScript bundles. Never commit minified source.
+
+## `toys.json`
+
+- The one source for each toy's name, Dutch name, IPA, motto, help quip, number, series, release stage, toy version, emblem, accent, sound, access record, tech tags, tier and lab tag. Add a new toy here.
+- One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `helpQuip`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `tech`, `tier`, `sub`. Use null, not a missing key.
+- `tier` is Tom's tier: `"S"`, `"A"`, `"B"`, `"C"` or null (`docs/tiers.md`). Only Tom sets it. `tech.tier` is a different thing: the renderer.
+- `helpQuip` is the help's small intro quip: the `?` key shows it first, before the controls (Tom, 2026-11-30). It is not the motto. Null opens straight on the controls.
+- `stage` is `"concept"`, `"alpha"`, `"beta"` or null. In the Lab, it wins over the name tag's `.alpha` or `.beta` class.
+- `"archive": true` takes a toy off both shelves; it shows only in the Archive section of All Toys. Only Tom archives a toy.
+- `access` is the toy's access record (`docs/plans/access.md`, section 2); the intro shows its flags. `tech` comes from `node tools/techtags.mjs --write`; never edit it by hand.
+- Main shelf first by number, then the Lab by name.
+- `version` is a string. Main shelf toys start at `"1.5"`; Lab toys hold null.
+- Docs carry no counts or lists of toys. `toys.json` is the list.
+
+## Frame loop and performance
+
+| State | Rule |
+|---|---|
+| Lively (input, or an event in flight) | Full frame rate |
+| Drifting (ambient motion only) | 30 fps |
+| Asleep | 60 s after the last input, ease to a stop over 2 s; the loop stops. Input wakes it. |
+| Hidden | The loop and the sim clock stop at once (`whenVisible`) |
+| Reduced motion | No ambient drift; gestures still answer, more softly |
+
+- Budgets: 30 fps or better. First frame under 3 s on a cold load (`tools/loadtime.mjs`). Toy's own files (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces (replaces the 1 MB cap). Idle: no rAF loop and no running audio nodes.
+- Slow-frame step: after 4 s, a frame-time average above 1/38 s for 2 s steps down one rung (pixel ratio, then effect buffers, then counts). It never steps up live and never writes `stimming.quality`. A toy may remember its rung per device and lower it after sustained fast frames, for the next visit only (Tom, 2026-11-25). On High it falls back to Standard.
+- Same frame: a shift of 1/255 on a few pixels. A larger change needs Tom's look.
+
+## Errors
+
+- Wrap `step()` and `render()` in `try`/`finally`.
+- Raw WebGL2 toys handle context loss with `onContextLoss` from `shared/gl.js`. three.js toys listen for `webglcontextlost`.
+- Any boot failure (CDN, shader compile, device) shows the stage's `.fail` line. Never a blank stage or a stuck intro.
+- The console stays clean at load and in play. A known warning carries a comment.
+
+## Files and names
+
+- A toy id is its folder name and its `toys.json` key: lowercase, one word.
+- Script under about 800 lines stays inline in `index.html`. Past that, split into `<id>/main.js` and named modules. An old toy splits only when it is ported.
+- Dev pages: `spike-*.html`, `probe-*.html`, `lab.html`, all `noindex`. A probe page goes when its check ends. Pages does not publish them (`stimming-z9je` builds this).
+- Handwritten `shared/*.js` files carry `// @ts-check` and JSDoc on their exports. The core shell, live menu and UI timing build from sibling TypeScript sources without bundling. `npm run check` checks the site, strict shell and menu projects, and each TypeScript toy.
+- Prettier and ESLint (`stimming-chp1` sets them up) run only on files a chat creates or owns. Never reformat a shared or old file whole.
+
+## Comments
+
+ASD-STE100, double density: one fact per line, twelve words or fewer, active voice, present tense. A why-comment stays; a comment that restates the next line goes. Full register: `.claude/rules/adjudant-code.md`.
+
+## Assets, privacy, browsers
+
+- Procedural first. A downloaded model, texture, sound or font needs Tom's yes (file, source, size, licence) and a row in `CREDITS.md`.
+- No analytics, cookies or trackers. `localStorage` holds settings only.
+- Scripts come from jsDelivr and cdnjs only, at pinned versions. Each page carries a Content-Security-Policy meta tag (`stimming-oqrt` rolls it out).
+- Support: the latest Chrome desktop, Safari desktop, iOS Safari and Firefox.
+- Never use brand names for toys. Exceptions: Domino Day, Strandbeest, and Zena for now.

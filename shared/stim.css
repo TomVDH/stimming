@@ -1,5 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap");
-/* Stimming shared shell.
+/* B612 loads from the repo: no font host blocks the first paint. */
+@font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url(fonts/B612-Regular.woff2) format("woff2"); }
+@font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url(fonts/B612-Bold.woff2) format("woff2"); }
+/* Stimmings shared shell.
    Every toy page links this file before its own styles.
    Toy styles come later, so a toy rule of equal weight wins. */
 
@@ -19,15 +21,15 @@ img { max-width: 100%; }
   --focus: oklch(0.84 0.13 205);
   --pick: oklch(0.7 0.18 320 / 0.35);
   --stage: oklch(0.2 0.012 270);
-  --sans: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
 }
 
 body {
   background: var(--bg); color: var(--fg); font: 500 14px/1.35 var(--sans);
   -webkit-font-smoothing: antialiased;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
 }
 /* No browser interaction markers: no ring, tap flash, callout or selection. */
 *, *::before, *::after {
@@ -42,45 +44,12 @@ input, textarea, select { -webkit-user-select: text !important; user-select: tex
 img, svg { -webkit-user-drag: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ---------- page: header, stage, bar, vignette ---------- */
+/* ---------- page: header, stage, vignette ---------- */
 /* The first screen spans the viewport; the writing below keeps a reading width. */
-.wrap { margin: 0 auto; padding-block: 28px 56px; display: grid; gap: clamp(20px, 3.4vw, 40px); }
+.wrap { margin: 0 auto; padding-block: 8px 56px; display: grid; gap: clamp(20px, 3.4vw, 40px); }
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 h1 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
-.tools { display: flex; align-items: center; gap: 8px; }
-.home { font-size: 14px; color: var(--muted); text-decoration: none; border-radius: 4px; transition: color 0.2s ease; }
-.home:hover { color: var(--fg); }
-/* The sound toggle sits as quietly as the home link. */
-.snd {
-  display: grid; place-items: center; width: 28px; height: 28px; margin-block: -4px; padding: 0;
-  color: var(--muted); background: none; border: 0; border-radius: 6px; cursor: pointer;
-  -webkit-tap-highlight-color: transparent; transition: color 0.2s ease;
-}
-.snd:hover { color: var(--fg); }
-.snd svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.snd[aria-pressed="true"] .off, .snd[aria-pressed="false"] .on { display: none; }
-
-/* ---------- brand: the Stimming mark leads back to the list ---------- */
-header[data-shell] { min-height: 28px; }
-header[data-shell] .tools { display: flex; align-items: center; gap: 12px; }
-/* A quiet pill beside the sound button, for a toy's own header link. */
-.ver {
-  font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1;
-  color: var(--muted); text-decoration: none; padding: 6px 10px 5px; border: 1px solid var(--line); border-radius: 999px;
-  transition: color 0.2s ease, border-color 0.2s ease;
-}
-.ver:hover, .ver:focus-visible { color: var(--fg); border-color: var(--fg); }
-/* Fresh or Classic: one link to the other build, with the intro's flash box. */
-/* --ver-split parts the box down the middle, as the intro's box does. */
-@property --ver-split { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
-.ver--build {
-  font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; text-transform: none;
-  padding: 5px 8px 6px; border: 0; border-radius: 0; color: var(--muted);
-  background: linear-gradient(90deg, #fff calc(50% - var(--ver-split)), transparent 0 calc(50% + var(--ver-split)), #fff 0);
-  transition: --ver-split 0.2s cubic-bezier(0.55, 0, 1, 0.45), color 0.1s linear 0.06s;
-}
-/* On a classic page the box stays lit, so the old build is plain to see. */
-.ver--build:hover, .ver--build:focus-visible, [data-legacy] .ver--build { --ver-split: 0%; color: oklch(0.16 0.012 275); }
+/* ---------- brand: the Stimmings mark leads back to the list ---------- */
 .brand {
   display: inline-flex; align-items: center; gap: 8px; margin: -6px -8px -6px -4px; padding: 6px 8px 6px 4px;
   color: var(--fg); text-decoration: none; border-radius: 10px; -webkit-tap-highlight-color: transparent;
@@ -93,8 +62,8 @@ header[data-shell] .tools { display: flex; align-items: center; gap: 12px; }
 /* Letters rest white and askew.
    Hovering the mark sends one wave through it: each letter lifts, flashes its colour and settles.
    Header motion runs at 30 fps: keyframes are sampled per frame and held. */
-/* The Stimming mark is set in B612, as on the menu. */
-.mark { display: inline-flex; align-items: baseline; gap: 0.01em; font-family: "B612", var(--sans); font-size: 22px; line-height: 1; letter-spacing: -0.02em; }
+/* The Stimmings mark is set in Iosevka Term Slab, as on the menu (Tom, 2026-11-25). */
+.mark { display: inline-flex; align-items: baseline; gap: 0.01em; font-family: "Iosevka Term Slab", ui-monospace, monospace; font-size: 22px; line-height: 1; letter-spacing: -0.02em; }
 .mark span { display: inline-block; color: var(--fg); font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
 .brand:hover .mark span, .brand:focus-visible .mark span {
   animation: stim-wave 0.9s steps(1, end) both;
@@ -144,7 +113,7 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
 .display { margin: 0; font-size: clamp(44px, 8vw, 96px); font-weight: 700; letter-spacing: -0.04em; line-height: 0.9; text-wrap: balance; }
 .about .vignette { margin-top: 0; padding-top: 0; border-top: 0; }
 
-/* The stage fills the first screen; stim.js sets --chrome to the header and bar height. */
+/* The stage fills the first screen; stim.js sets --chrome to the height above it. */
 .stage {
   position: relative; width: 100%; height: max(280px, calc(100svh - var(--chrome, 176px)));
   border-radius: 18px; overflow: hidden; background: var(--stage);
@@ -156,119 +125,6 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
   position: absolute; inset: 0; margin: 0; padding: 16px; display: grid; place-items: center; text-align: center;
   font-size: 14px; color: oklch(0.64 0.02 275);
 }
-
-/* ---------- control bar: choices, then actions, then the how-to line ---------- */
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
-/* Under a stage, the bar sits inset on its lower edge with no band behind it.
-   A toy that needs its whole stage adds .bar--below to keep the bar under it. */
-.stage + .bar:not(.bar--below) {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
-  padding: 14px 16px; pointer-events: none;
-}
-/* Each control on the stage carries its own dark, lightly frosted backing. */
-.stage + .bar:not(.bar--below) :is(.chip, .how-btn, .slider) {
-  background-color: oklch(0.15 0.012 275 / 0.84);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-}
-.stage + .bar:not(.bar--below) .slider { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; }
-.stage + .bar:not(.bar--below) > * { pointer-events: auto; }
-/* A soft scrim under a stage bar keeps its chips readable over any scene. */
-.stage + .bar:not(.bar--below)::before {
-  content: ""; position: absolute; inset: -36px 0 0; z-index: -1; pointer-events: none;
-  border-radius: 0 0 18px 18px; background: linear-gradient(oklch(0.12 0.01 275 / 0), oklch(0.12 0.01 275 / 0.6));
-}
-/* A bar below the stage keeps the same inset as a bar on it. */
-.bar--below { padding-inline: 16px; }
-.bar .choices, .bar .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; cursor: pointer;
-  font: inherit; font-size: 13px; color: var(--muted);
-  background: transparent; border: 1px solid var(--line); border-radius: 999px;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.chip:hover { color: var(--fg); border-color: var(--muted); }
-.chip:active { transform: scale(0.94); transition-duration: 0.08s; }
-/* A chosen chip is lit; a chosen palette chip also shows its colour dot. */
-.chip[aria-pressed="true"] { color: var(--fg); border-color: var(--fg); }
-.chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--fg)); flex: none; }
-.chip.icon { padding: 6px 8px; }
-.chip.icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
-.chip:disabled, .chip[aria-disabled="true"] { opacity: 0.45; cursor: default; }
-.chip:disabled:hover, .chip[aria-disabled="true"]:hover { color: var(--muted); border-color: var(--line); }
-.chip:disabled:active, .chip[aria-disabled="true"]:active { transform: none; }
-
-/* A slider stays only where it is the toy's main control. */
-.slider { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.slider input { width: 120px; accent-color: var(--fg); }
-
-/* The how-to line is as quiet as the home link. */
-.how {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 0 0 0 auto;
-  font-size: 13px; color: var(--muted);
-}
-.how div { display: flex; align-items: baseline; gap: 6px; }
-.how dt { font-weight: 600; }
-.how dd { margin: 0; }
-.how kbd { font: inherit; font-size: 12px; line-height: 1; padding: 2px 6px 3px; border: 1px solid var(--line); border-radius: 5px; }
-/* Mouse gestures get a keycap with a small mouse in it. */
-.how kbd.mouse { display: inline-grid; place-items: center; padding: 2px 5px; vertical-align: -3px; }
-.how kbd.mouse svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.how kbd.mouse .hit { fill: currentColor; stroke: none; }
-/* Touch screens hide keys and hover; mice hide touch gestures. */
-@media (hover: none) { .how .fine { display: none; } }
-@media (hover: hover) { .how .touch { display: none; } }
-@media (max-width: 640px) { .how { margin-left: 0; } }
-/* When the keys do not fit beside the controls, they stack in an even grid. */
-.bar.is-stacked .how {
-  flex-basis: 100%; margin-left: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 6px 18px;
-}
-
-/* The how-to keys hide behind an (i) at the far right of the bar. */
-.how-tip { position: relative; margin-left: auto; }
-.how-btn {
-  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
-  font: 700 14px/1 var(--sans, "Gabarito", system-ui, sans-serif); color: var(--muted);
-  background: none; border: 1px solid var(--line); border-radius: 50%; cursor: help;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-.how-tip:hover .how-btn, .how-btn:focus-visible, .how-tip.is-open .how-btn { color: var(--fg); border-color: var(--fg); }
-.how-tip .how {
-  position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 20; margin: 0;
-  display: grid; gap: 9px; padding: 13px 15px; white-space: nowrap;
-  background: oklch(0.19 0.012 275 / 0.94); border: 1px solid var(--line); border-radius: 12px;
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  opacity: 0; visibility: hidden; transform: translateY(4px);
-  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s linear 0.14s;
-}
-.how-tip:hover .how, .how-tip:focus-within .how, .how-tip.is-open .how {
-  opacity: 1; visibility: visible; transform: none; transition-delay: 0s;
-}
-.how-tip .how dt { color: var(--fg); }
-@media (prefers-reduced-motion: reduce) { .how-tip .how { transition: none; transform: none; } }
-
-/* The shared Settings tray sits just before the (i). Toys with their own Settings keep theirs. */
-.stim-edge { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.stim-edge .how-tip { margin-left: 0; }
-.stim-set { position: relative; }
-.stim-set-btn svg { stroke-linecap: round; }
-.stim-set.is-open .stim-set-btn { color: var(--fg); border-color: var(--fg); }
-.stim-sets {
-  position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 20;
-  display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px;
-  background: oklch(0.19 0.012 275 / 0.94); border: 1px solid var(--line); border-radius: 14px;
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  opacity: 0; visibility: hidden; transform: translateY(4px);
-  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s linear 0.14s;
-}
-.stim-set.is-open .stim-sets { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-@media (hover: hover) { .stim-set:hover .stim-sets { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; } }
-/* The Quality group keeps one row in any Settings tray. */
-.stim-q.group { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 13px; color: var(--muted); white-space: nowrap; }
-.stim-q.group .choices { display: flex; gap: 4px; flex-wrap: nowrap; }
-.stim-q.group .choices .chip { padding: 4px 9px; }
-@media (prefers-reduced-motion: reduce) { .stim-sets { transition: none; transform: none; } }
 
 /* ---------- vignette: a short note and a small figure under the toy ---------- */
 .vignette {
@@ -285,30 +141,24 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
 .vignette figcaption { font-size: 13px; color: var(--muted); }
 @media (max-width: 760px) { .vignette { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---------- touch and motion ---------- */
-@media (pointer: coarse) {
-  .snd { width: 40px; height: 40px; margin-block: -10px; }
-  .chip { padding: 10px 16px; }
-  .chip.icon { padding: 10px 12px; }
-  .ver--build { padding: 9px 9px; margin-block: -6px; }
-}
+/* ---------- motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .chip, .home, .snd, .brand .back, .ver--build { transition: none; }
+  .brand .back { transition: none; }
   .brand:hover .mark span, .brand:focus-visible .mark span { animation: none; }
 }
 
-/* The intro can nudge the speaker button once when a toy is best with sound. */
-@keyframes snd-nudge { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: scale(1.35); } 30%, 60% { transform: scale(1); } }
-#snd.is-nudge { animation: snd-nudge 2.2s steps(22, jump-end); color: var(--fg); }
-@media (prefers-reduced-motion: reduce) { #snd.is-nudge { animation: none; outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 6px; } }
-
-/* ---------- bar v2: the Corners shell ---------- */
-/* Spec: docs/plans/bar-v2.md. Only pages that pass bar get .stim2. */
+/* ---------- the bar: Signal Stim draws it (shared/signal.css) ---------- */
+/* Only pages that pass a bar spec get .stim-bar. */
+/* The wordmark asks 400 to 900 per letter; 400 and 800 join the controls' 500 and 700. */
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url(fonts/IosevkaTermSlab-Regular.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url(fonts/IosevkaTermSlab-Bold.woff2) format("woff2"); }
-.stim2 {
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
+/* Tokens the bar pages and their toys read. */
+.stim-bar {
   --slab: "Iosevka Term Slab", ui-monospace, monospace;
   --glass: oklch(0.13 0.012 275 / 0.86);
+  /* The shell draws no hard shadow. Some toys still read these three. */
   --shadow: 3px 3px 0 oklch(0.07 0.01 275);
   --hard: 5px 5px 0 oklch(0.05 0.01 275);
   --lift: 2px 2px 0 oklch(0.05 0.01 275);
@@ -316,183 +166,13 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
   --halo: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9);
   --chip: 26px;
 }
-/* Coarse pointers get 36 px chips, so joined blocks keep 34 px targets. */
-@media (pointer: coarse) { .stim2 { --chip: 36px; } .stim2 .stim-ui { font-size: 12px; } .stim2 :is(.s2-tag, .s2-lab) { font-size: 10px; } }
+/* Coarse pointers get 36 px chips. */
+@media (pointer: coarse) { .stim-bar { --chip: 36px; } }
 /* With no bar under the stage, the page bottom matches the fit margin. */
-.stim2 .wrap { padding-bottom: 20px; }
-
-/* The frame holds the stage; the layer lies over it. */
+.stim-bar .wrap { padding-bottom: 8px; }
+/* The frame holds the stage; Signal Stim lies over it. */
 .stim-frame { position: relative; min-width: 0; container: stim / inline-size; }
-.stim-ui {
-  position: absolute; inset: 0; z-index: 5; pointer-events: none;
-  font: 500 11px/1 var(--slab); letter-spacing: 0.07em; text-transform: uppercase;
-}
-.stim-ui > div { position: absolute; display: flex; align-items: center; gap: 6px; }
-/* Corners size to their content, so the shell can measure collisions. */
-.stim-ui > :is(.s2-tl, .s2-tr, .s2-bl, .s2-br) { width: max-content; }
-.stim-ui > * > * { pointer-events: auto; }
-.s2-tl { top: 12px; left: 12px; }
-.s2-tr { top: 12px; right: 12px; }
-.s2-bl { bottom: 12px; left: 12px; }
-.s2-br { bottom: 12px; right: 12px; }
-.stim-ui > :empty { display: none; }
-/* A toy that cannot run keeps only the back block and the name. */
-.stim-ui[data-bare] > :not(.s2-tl), .stim-ui[data-bare] .s2-tl > :not(.s2-back, .s2-name) { display: none; }
 
-/* Chips: square slabs on dark glass. A box always means a control. */
-.s2-chip, .stim-ui .snd, .s2-set, .s2-info, .stim-ui .ver--build {
-  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: var(--chip); min-width: var(--chip); margin: 0; padding: 0 10px;
-  font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; text-decoration: none;
-  color: var(--muted); background: var(--glass); border: 1px solid var(--line); border-radius: 2px;
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-}
-/* Hover lifts a control onto a hard shadow; a pick inverts it. */
-/* Touch screens get no hover state, so a tap never leaves a lift behind. */
-@media (hover: hover) {
-  :is(.s2-chip, .stim-ui .snd, .s2-set, .s2-info, .s2-seg, .s2-step):hover {
-    color: var(--fg); border-color: oklch(0.94 0.008 275 / 0.45); transform: translate(-1px, -1px); box-shadow: var(--lift);
-  }
-}
-/* The pick outranks hover, so a hovered pick keeps its ink. */
-.stim-ui :is(.s2-chip[aria-pressed="true"], .s2-set[aria-expanded="true"], .s2-tray[aria-expanded="true"]) {
-  color: var(--bg); background: var(--fg); border-color: var(--fg); box-shadow: var(--shadow);
-}
-/* A held chip takes the whole gesture: no scroll, no select, no callout. */
-.stim-ui .s2-chip[data-hold] { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.stim-ui .s2-chip[data-hold][aria-pressed="true"] { transform: translate(1px, 1px); box-shadow: none; }
-:is(.s2-chip, .s2-seg, .s2-step, .s2-tray)[aria-disabled="true"]:hover { transform: none; box-shadow: none; }
-.s2-chip[aria-disabled="true"] { opacity: 0.4; cursor: default; }
-.stim-ui .s2-icon { width: var(--chip); padding: 0; text-transform: none; }
-.stim-ui svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.s2-info { font-weight: 700; }
-
-/* The logo: the colour mark, unboxed, at the far left. Hover shows the way back. */
-/* No shadow on the logo or the name, anywhere (Tom). */
-.s2-back, .s2-back *, .s2-name { text-shadow: none !important; filter: none !important; }
-.s2-back {
-  display: inline-flex; align-items: center; height: var(--chip); padding: 0 2px; color: var(--fg);
-  text-decoration: none; -webkit-tap-highlight-color: transparent;
-}
-.s2-arrow { display: inline-block; width: 0; overflow: hidden; font: 700 16px/1 var(--slab); opacity: 0; transition: width 0.18s ease, opacity 0.18s ease; }
-.s2-back:is(:hover, :focus-visible) .s2-arrow { width: 0.75em; opacity: 1; }
-.s2-back .mark { font: 700 calc(var(--chip) * 0.7)/1 "B612", var(--sans); letter-spacing: -0.02em; text-transform: none; }
-/* The mark rests white; hover, focus or a tap waves it into colour. */
-.s2-back .mark span { color: var(--fg); transition: color 0.2s ease; }
-.s2-back:is(:hover, :focus-visible, :active) .mark span {
-  color: var(--c); animation: stim-wave 0.9s steps(1, end) backwards; animation-delay: calc(var(--i) * 33.333ms);
-}
-/* The name follows the logo as a breadcrumb, unboxed. */
-.s2-name {
-  display: inline-flex; align-items: center; gap: 8px; height: var(--chip); margin-right: 6px;
-  color: var(--fg); font-weight: 700; letter-spacing: 0.1em; white-space: nowrap; cursor: default;
-}
-.s2-name::before { content: "/"; color: var(--muted); font-weight: 500; }
-.s2-tag { font-size: 9px; font-weight: 500; letter-spacing: 0.14em; color: var(--muted); padding: 2px 4px; border: 1px solid var(--line); border-radius: 2px; text-shadow: none; }
-.stim-ui .ver--build { font-weight: 700; background-color: var(--glass); }
-
-@media (prefers-reduced-motion: reduce) {
-  .stim-ui *, .stim-ui *::before, .stim-ui *::after { transition: none !important; animation: none !important; }
-}
-
-/* Choice: one joined block with hairlines; the pick is the flash box. */
-.s2-seg, .s2-step { display: inline-flex; background: var(--glass); border: 1px solid var(--line); border-radius: 2px; transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
-/* A joined chip is never narrower than it is tall, so touch targets hold. */
-:is(.s2-seg, .s2-step) .s2-chip, :is(.s2-seg, .s2-step) .s2-chip:hover { height: calc(var(--chip) - 2px); min-width: calc(var(--chip) - 2px); justify-content: center; background: none; border: 0; border-radius: 0; box-shadow: none; transform: none; }
-.s2-seg .s2-chip + .s2-chip { border-left: 1px solid var(--line); }
-.s2-seg .s2-chip[aria-pressed="true"] { background: var(--fg); box-shadow: none; }
-:is(.s2-seg, .s2-step)[aria-disabled="true"], .s2-tray[aria-disabled="true"] { opacity: 0.4; }
-:is(.s2-seg, .s2-step)[aria-disabled="true"] .s2-chip { cursor: default; }
-.s2-step .s2-icon { color: var(--fg); font-size: 14px; }
-.s2-ico { display: inline-flex; }
-.s2-step-now { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 96px; padding: 0 4px; color: var(--fg); }
-.s2-dot { width: 8px; height: 8px; flex: none; }
-
-/* Sheets drop below a corner, with a hard shadow. */
-.stim-ui > .s2-sheet {
-  top: calc(12px + var(--chip) + 8px); z-index: 2; pointer-events: auto;
-  display: grid; align-items: stretch; gap: 0; box-sizing: border-box; width: 280px; max-width: calc(100% - 20px);
-  color: var(--fg); background: oklch(0.12 0.012 275 / 0.97); border: 1px solid var(--fg); box-shadow: var(--hard);
-  /* A short stage scrolls the sheet inside its own box. */
-  max-height: calc(100% - 2 * 12px - var(--chip) - 8px); overflow-y: auto; overscroll-behavior: contain;
-}
-.stim-ui > .s2-sheet--left { left: 12px; }
-.stim-ui > .s2-sheet--right { right: 12px; }
-/* On a narrow stage the tray chip sits bottom left, so its sheet rises. */
-.stim-frame[data-narrow] > .stim-ui > .s2-sheet--left { top: auto; bottom: calc(12px + var(--chip) + 8px); }
-.s2-hd { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--line); font-weight: 700; letter-spacing: 0.14em; }
-/* Every keycap shares one look: slab caps in a hairline box. */
-.s2-hd em, .s2-kbd, .s2-keys kbd { font: 700 9px/1 var(--slab); letter-spacing: 0.06em; padding: 2px 4px; border: 1px solid currentColor; border-radius: 2px; }
-.s2-hd em { font-style: normal; color: var(--muted); }
-.s2-grid { display: grid; grid-template-columns: repeat(auto-fill, var(--chip)); gap: 6px; padding: 10px 12px 12px; }
-.s2-grid .s2-chip svg .solid { fill: currentColor; stroke: none; }
-
-/* Actions carry their key on mouse screens only. */
-.s2-kbd { color: inherit; opacity: 0.6; }
-@media (hover: none), (pointer: coarse) { .s2-kbd { display: none; } }
-.s2-chip svg .solid { fill: currentColor; stroke: none; }
-
-/* Slider: a 2 px track with a bar thumb. */
-.s2-slider {
-  box-sizing: border-box; display: inline-flex; align-items: center; gap: 10px; height: var(--chip); padding: 0 10px;
-  color: var(--muted); background: var(--glass); border: 1px solid var(--line); border-radius: 2px;
-}
-.s2-slider input {
-  -webkit-appearance: none; appearance: none; width: 96px; height: 14px; margin: 0; cursor: pointer; background:
-    linear-gradient(var(--fg), var(--fg)) 0 50% / var(--v, 0%) 2px no-repeat,
-    linear-gradient(var(--line), var(--line)) 0 50% / 100% 2px no-repeat;
-}
-.s2-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 6px; height: 12px; background: var(--fg); border: 0; border-radius: 0; }
-.s2-slider input::-moz-range-thumb { width: 6px; height: 12px; background: var(--fg); border: 0; border-radius: 0; }
-.s2-slider[data-disabled] { opacity: 0.4; }
-
-/* Settings: sections of rows, then the Reset footer. */
-.s2-sec { display: grid; gap: 10px; padding: 10px 12px 12px; }
-.s2-sec + .s2-sec { border-top: 1px solid var(--line); }
-.s2-lab { font-size: 9.5px; letter-spacing: 0.14em; color: var(--muted); opacity: 0.75; }
-.s2-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--fg); letter-spacing: 0.06em; }
-.s2-row.s2-slider { height: auto; padding: 0; background: none; border: 0; }
-.s2-row.s2-slider input { width: 110px; }
-.s2-row .s2-chip { font-size: 10px; padding: 0 8px; }
-.s2-ft { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
-.s2-ft .s2-chip { flex: 1; }
-
-/* Key strip: keycaps and verbs, no backing, bottom centre. */
-.stim-ui > .s2-keys {
-  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 1;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; margin: 0; pointer-events: none;
-  width: max-content; max-width: calc(100% - 24px);
-  font-size: 10px; letter-spacing: 0.08em; color: oklch(0.94 0.008 275 / 0.62);
-  transition: opacity 0.6s ease;
-}
-.stim-ui:has(> .s2-bl:not(:empty), > .s2-br:not(:empty)) > .s2-keys { bottom: calc(12px + var(--chip) + 14px); }
-/* A stacked narrow stage lifts the bottom right one row. */
-.stim-frame[data-stack] > .stim-ui > .s2-br { bottom: calc(12px + var(--chip) + 8px); }
-.stim-frame[data-stack] > .stim-ui > .s2-keys { bottom: calc(12px + 2 * var(--chip) + 22px); }
-.s2-keys, .s2-keys * { pointer-events: none; }
-.s2-keys > div { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.s2-keys dt, .s2-keys dd { margin: 0; }
-.s2-keys dd { text-transform: none; }
-/* A dark halo and glass keycaps keep the strip legible on bright stages. */
-.stim-ui > .s2-keys { text-shadow: var(--halo); }
-.s2-keys kbd { font-size: 10px; padding: 3px 5px; color: oklch(0.94 0.008 275 / 0.92); background: var(--glass); border-color: oklch(0.94 0.008 275 / 0.45); text-shadow: none; }
-.s2-keys.is-faded { opacity: 0; }
-
-/* Narrow stages: an empty toy section hides; the name goes below 360 px. */
-.s2-sec:not(:has(.s2-row)) { display: none; }
-/* A crowded top row drops the name; the shell measures it. */
-.stim-frame[data-tight] .s2-name { display: none; }
-@container stim (width < 300px) { .s2-back .mark span:not(:first-child) { display: none; } }
-
-/* Entrance: the corners wait out the intro, then slide in from their edges. */
-.stim-ui > :is(.s2-tl, .s2-tr, .s2-bl, .s2-br) { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease; }
-.stim-ui > .s2-tr { transition-delay: 60ms; }
-.stim-ui > .s2-bl { transition-delay: 120ms; }
-.stim-ui > .s2-br { transition-delay: 180ms; }
-.stim-ui[data-wait] > :is(.s2-tl, .s2-tr, .s2-bl, .s2-br, .s2-keys) { opacity: 0; }
-.stim-ui[data-wait] > .s2-tl { transform: translate(-6px, -6px); }
-.stim-ui[data-wait] > .s2-tr { transform: translate(6px, -6px); }
-.stim-ui[data-wait] > .s2-bl { transform: translate(-6px, 6px); }
-.stim-ui[data-wait] > .s2-br { transform: translate(6px, 6px); }
-.stim-ui[data-wait] > * > * { pointer-events: none; }
+/* A trial (Tom, 2026-11-16): every heading in B612.
+   Delete this block to end the trial. */
+:is(h1, h2, h3, h4, .display) { font-family: "B612", var(--sans) !important; }

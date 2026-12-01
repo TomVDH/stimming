@@ -1,0 +1,21 @@
+{
+  "name": "stimming",
+  "private": true,
+  "description": "Dev tools and the TypeScript build. The site loads nothing from node_modules.",
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/build.mjs --dev",
+    "build": "node tools/build.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "devDependencies": {
+    "@types/culori": "4.0.1",
+    "@types/three": "0.170.0",
+    "esbuild": "0.25.10",
+    "gsap": "3.13.0",
+    "simplex-noise": "4.0.3",
+    "three": "0.170.0",
+    "tone": "15.0.4",
+    "typescript": "6.0.3"
+  }
+}

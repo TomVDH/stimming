@@ -6,10 +6,19 @@
 <style>html { background: oklch(0.16 0.012 275); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Washing line</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Washing line">
+<meta property="og:description" content="Washing line, a desk toy from Stimmings.">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/washline/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/washline.jpg?v=5b3252d8">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Washing line: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
@@ -29,13 +38,13 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Washing line</span><span class="intro-sub">Stimming Lab</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Washing line</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--washline" id="stage" tabindex="0" role="application" aria-label="A pulley line crosses a narrow street between two windows, with washing pegged on it. Drag sideways to reel the line. Move the Sun slider behind the line and the cloth glows.">
-      <p class="fail" hidden>Washing line needs WebGL 2, which this browser doesn't have.</p>
+    <div class="stage stage--washline" id="stage" tabindex="0" role="application" aria-label="A pulley line crosses a cliff top at dawn, with washing pegged on it. Click a peg to unclip it. Drag a piece to pull it. Drag anywhere else to reel the line. Move the Sun slider behind the line to make the cloth glow.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -60,15 +69,17 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import '../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { initPage, whenVisible, reduced, onReducedChange, oklchLinear, pixelRatio, onQuality } from '../shared/stim.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { gradePass } from '../shared/grade.js';
+import { detail } from '../shared/detail.js';
+import { initPage, whenVisible, reduced, onReducedChange, oklchLinear, onQuality } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { H, WIND, makeLine, makePiece, hang, reel, stepWorld, unpeg, roomAtNear, cull, ropeAt } from './core.js';
 import { makeLook } from './cloth.js';
-import alley from './places/alley.js';
-import garden from './places/garden.js';
-import beach from './places/beach.js';
+import cliff from './places/cliff.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let markReady;
@@ -83,17 +94,11 @@ const lin = ([L, C, h]) => oklchLinear(L, C, h).map(v => Math.max(0, v));
 const v3 = a => new THREE.Vector3(...a);
 
 /* ---------- the bar ---------- */
-const PLACES = { alley, garden, beach };
-// The address (?place=) or the last visit picks the first place.
-const firstPlace = (() => {
-  let saved = null;
-  try { saved = localStorage.getItem('stimming.washline.place'); } catch { /* storage can be blocked */ }
-  return [new URLSearchParams(location.search).get('place'), saved].find(v => PLACES[v]) || 'alley';
-})();
+// One place: the cliff top at dawn. The older places live in git history.
+const PLACE = cliff;
 // Handlers bind once the scene exists.
-const act = { place() {}, sun() {}, wind() {}, add() {}, release() {} };
+const act = { sun() {}, wind() {}, add() {}, release() {} };
 const ui = initPage({ id: 'washline', silent: true, bar: {
-  choice: { label: 'Place', value: firstPlace, options: Object.values(PLACES).map(p => ({ value: p.id, label: p.name })), onPick: v => act.place(v) },
   slider: { label: 'Sun', min: 0, max: 1, step: 0.001, value: 0.95, onInput: v => act.sun(v) },
   settings: [
     { type: 'choice', id: 'wind', label: 'Wind', value: 'breeze', persist: true, onPick: v => act.wind(v),
@@ -104,7 +109,9 @@ const ui = initPage({ id: 'washline', silent: true, bar: {
     { verb: 'release', onPress: () => act.release() },
   ],
   quality: true,
-  keys: [['click', 'unclip'], ['drag', 'pull'], ['drag line', 'reel']],
+  keys: [['click', 'unclip a peg'], ['drag', 'pull a piece'], ['drag', 'reel the line']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['click', 'Unclip a peg'], ['drag', 'Pull a piece'], ['drag', 'Reel the line']],
 } });
 
 const stage = document.getElementById('stage');
@@ -131,18 +138,25 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 900);
-const composer = new EffectComposer(renderer);
+// Four samples smooth every edge, from rooftops to the line.
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.5, 1.4);
 composer.addPass(bloom);
+// A place may ask for a grade: vignette and film grain, before tone mapping.
+const grade = new ShaderPass(gradePass());
+grade.enabled = false;
+composer.addPass(grade);
 composer.addPass(new OutputPass());
+// Quality and a slow-frame watch give one detail level; a place may follow it.
+const D = detail({ maxDpr: 2, onChange: () => resize() });
 
 /* ---------- sky ---------- */
 // A gradient by ray height, a sun disc and a soft glow around it.
 const skyU = {
   uInv: { value: new THREE.Matrix4() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Vector3() },
   uZen: { value: new THREE.Vector3() }, uHor: { value: new THREE.Vector3() }, uB: { value: 0 },
-  uCloud: { value: 0 }, uDrift: { value: new THREE.Vector2() },
+  uCloud: { value: 0 }, uDrift: { value: new THREE.Vector2() }, uWarm: { value: 1 }, uCurve: { value: 0.45 },
 };
 const sky = new THREE.Mesh(
   new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)),
@@ -150,7 +164,7 @@ const sky = new THREE.Mesh(
     vertexShader: /* glsl */ `varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
     fragmentShader: /* glsl */ `
       varying vec2 vP;
-      uniform mat4 uInv; uniform vec3 uSun, uSunCol, uZen, uHor; uniform float uB, uCloud; uniform vec2 uDrift;
+      uniform mat4 uInv; uniform vec3 uSun, uSunCol, uZen, uHor; uniform float uB, uCloud, uWarm, uCurve; uniform vec2 uDrift;
       float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -161,10 +175,10 @@ const sky = new THREE.Mesh(
         vec4 w = uInv * vec4(vP, 1.0, 1.0);
         vec3 ray = normalize(w.xyz / w.w - cameraPosition);
         float e = max(ray.y, 0.0), cs = max(dot(ray, uSun), 0.0);
-        vec3 col = mix(uHor, uZen, pow(e, 0.45));
+        vec3 col = mix(uHor, uZen, pow(e, uCurve));
         // A low sun warms the sky around it and along the horizon.
-        col = mix(col, col * vec3(1.12, 0.94, 0.78), uB * 0.6 * (1.0 - e));
-        col += uSunCol * uB * (0.06 * pow(cs, 4.0) + 0.22 * pow(cs, 40.0)) * (1.0 - 0.6 * e);
+        col = mix(col, col * vec3(1.12, 0.94, 0.78), uB * 0.6 * uWarm * (1.0 - e));
+        col += uSunCol * uB * (0.06 * pow(cs, 4.0) + 0.22 * pow(cs, 40.0)) * (1.0 - 0.6 * e) * mix(0.35, 1.0, uWarm);
         vec3 sun = uSunCol * (0.08 * pow(cs, 6.0) + 0.35 * pow(cs, 60.0) + 12.0 * smoothstep(0.99955, 0.9998, cs));
         // Cumulus on a flat deck: grey bellies, bright tops, a lit rim near the sun.
         float d = 0.0;
@@ -198,8 +212,8 @@ const WARM = v3(lin([0.9, 0.11, 60])), WHITE = v3(lin([0.98, 0.025, 85]));
 
 /* ---------- the place ---------- */
 const P = { place: null, set: null, line: null, look: null, d: 12 };
-function buildPlace(id) {
-  const pl = PLACES[id] || alley;
+function buildPlace() {
+  const pl = PLACE;
   if (P.set) {
     scene.remove(P.set);
     P.look.dispose();
@@ -211,8 +225,10 @@ function buildPlace(id) {
     });
   }
   P.place = pl;
-  try { localStorage.setItem('stimming.washline.place', pl.id); } catch { /* storage can be blocked */ }
   skyU.uCloud.value = pl.sky.clouds || 0;
+  skyU.uWarm.value = pl.sky.warm ?? 1;
+  // A lower curve brings the zenith colour nearer the horizon.
+  skyU.uCurve.value = pl.sky.curve ?? 0.45;
   P.sky = { zen: v3(lin(pl.sky.zen)), hor: v3(lin(pl.sky.hor)), haze: v3(lin(pl.sky.haze)) };
   skyU.uZen.value.copy(v3(lin(pl.sky.zen)));
   skyU.uHor.value.copy(v3(lin(pl.sky.hor)));
@@ -223,6 +239,9 @@ function buildPlace(id) {
   P.look = makeLook(scene, P.line, { cord: pl.cord, peg: lin([0.62, 0.08, 65]), amb: { hi: lin(pl.amb.hi), lo: lin(pl.amb.lo) } });
   // The set builds after the look, so its still cloth can glow too.
   P.set = pl.build(scene, P.look);
+  P.set.userData.level?.(D.level);
+  grade.enabled = !!pl.grade;
+  if (pl.grade) for (const [k, v] of Object.entries({ uVig: pl.grade.vig, uVigIn: pl.grade.vigIn, uGrain: pl.grade.grain })) grade.uniforms[k].value = v;
   P.flyers = [];
   P.pending = null;
   // The wardrobe hangs left to right with small gaps.
@@ -233,18 +252,26 @@ function buildPlace(id) {
   settle(2.5);
 }
 
-const GAP = 0.14, MAX_ON = 6;
+const GAP = 0.14, MAX_ON = 8;
+// Light through a colour: a touch paler and richer than its face.
+const thru = c => lin([Math.min(0.95, c[0] + 0.05), c[1] * 1.4, c[2]]);
+// A piece may carry a second colour, a shape, a pattern and its own weight.
 function hangPiece(it, s0) {
-  const c = makePiece({ w: it.w, h: it.h, col: 0 });
+  const c = makePiece({ w: it.w, h: it.h, col: 0, kgm2: it.kg, bend: it.bend });
   hang(P.line, c, s0);
-  P.look.addPiece(c, { alb: lin(it.c), tr: lin([Math.min(0.95, it.c[0] + 0.05), it.c[1] * 1.4, it.c[2]]) });
+  const c2 = it.c2 || it.c;
+  P.look.addPiece(c, { alb: lin(it.c), tr: thru(it.c), alb2: lin(c2), tr2: thru(c2), shape: it.shape || 0, pat: it.pat || 0, patS: it.s || 0.1 });
   return c;
 }
-// A new piece takes a size from the wardrobe and a colour from the palette.
+const pickOf = a => a[Math.floor(Math.random() * a.length)];
+// A new piece: a garment from the wardrobe, a little resized, in palette colours.
+// A garment with its own colours keeps them, as jeans stay denim.
 function newPiece() {
-  const pl = P.place, base = pl.wash[Math.floor(Math.random() * pl.wash.length)], k = 0.85 + Math.random() * 0.3;
+  const pl = P.place, base = pickOf(pl.wardrobe || pl.wash), k = 0.88 + Math.random() * 0.24;
   const pal = pl.palette || pl.wash.map(w => w.c);
-  return { w: Math.min(1.6, base.w * k), h: base.h * k, c: pal[Math.floor(Math.random() * pal.length)] };
+  let c = base.c || pickOf(pal), c2 = base.c2 || pickOf(pal);
+  while (!base.c2 && c2 === c && pal.length > 1) c2 = pickOf(pal);
+  return { ...base, w: Math.min(1.6, base.w * k), h: base.h * k, c, c2 };
 }
 const onLine = () => P.line.pieces.filter(c => c.pegs.length).length;
 function syncBar() {
@@ -277,6 +304,8 @@ function syncLight() {
   sunLight.intensity = 3.2;
   hemi.intensity = (P.place.fill ?? 1.35) - 0.3 * SUN.b;
   renderer.toneMappingExposure = 1 - 0.3 * SUN.b;
+  // A place may set its own light, such as a sun under the horizon.
+  P.place.light?.(SUN, { sunLight, hemi, renderer, bloom });
   camera.updateMatrixWorld();
   skyU.uInv.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
 }
@@ -300,8 +329,9 @@ function tick(dt) {
 function draw() {
   P.look.sync(camera, view.h, P.flyers);
   // A place may move things of its own, such as the sea.
-  P.set.userData.tick?.(st.t, SUN, camera, view.h, P.sky);
+  P.set.userData.tick?.(st.t, SUN, camera, view.h, P.sky, wind());
   syncLight();
+  grade.uniforms.uSeed.value = (grade.uniforms.uSeed.value + 1) % 64;
   composer.render();
   if (!canvas.classList.contains('on')) { canvas.classList.add('on'); markReady(); }
 }
@@ -310,11 +340,15 @@ function draw() {
 function resize() {
   const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
   view.w = w; view.h = h;
-  const dpr = pixelRatio(w, h, { maxDpr: 2 });
+  const dpr = D.dpr(w, h);
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
   composer.setPixelRatio(dpr);
   composer.setSize(w, h);
+  grade.uniforms.uRes.value = [w * dpr, h * dpr];
+  P.set.userData.level?.(D.level);
+  // A place may set its own depth range; the rest share this one.
+  camera.near = 0.1; camera.far = 900;
   P.place.frame(camera, w / h);
   kick();
 }
@@ -337,6 +371,8 @@ function frame(now) {
     const idle = now - st.lastInput;
     if (idle > 1500 && now - lastDraw < 31) return;
     const dt = lastT ? Math.min(1 / 15, (now - lastT) / 1000) : 1 / 60;
+    // Only full-rate frames count toward the slow-frame watch.
+    if (lastT && idle <= 1500) D.frame((now - lastT) / 1000);
     lastT = now;
     st.windScale = 1 - smooth(60000, 63000, idle);
     accum += dt;
@@ -454,7 +490,6 @@ stage.addEventListener('pointerup', end);
 stage.addEventListener('pointercancel', end);
 
 /* ---------- controls ---------- */
-act.place = v => { buildPlace(v); resize(); wake(); };
 act.sun = v => { setSun(v); wake(); };
 act.wind = v => { if (WIND[v]) st.wind = v; wake(); };
 // + Piece reels the line out until the near end is free, then hangs it.
@@ -472,7 +507,7 @@ act.release = () => {
   wake();
 };
 
-buildPlace(firstPlace);
+buildPlace();
 new ResizeObserver(() => resize()).observe(stage);
 onQuality(() => resize());
 resize();

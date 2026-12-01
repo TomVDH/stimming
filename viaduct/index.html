@@ -7,9 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Night viaduct</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
@@ -46,30 +43,13 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Night viaduct</span><span class="intro-sub">Stimming Lab</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Night viaduct</span></div></div>
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--viaduct" id="stage" tabindex="0" role="application" aria-label="A viaduct at night. Pick a scene below.">
-      <p class="fail" hidden>Night viaduct needs WebGL 2, which this browser has turned off.</p>
-    </div>
-    <div class="bar">
-      <div class="choices" id="scene" role="group" aria-label="Scene">
-        <button class="chip" type="button" data-value="pass" aria-pressed="true">Pass</button>
-        <button class="chip" type="button" data-value="port" aria-pressed="false">Port</button>
-      </div>
-      <div class="actions" data-moves>
-        <button class="chip" id="train" type="button" title="Send a train">+ Train</button>
-      </div>
-      <dl class="how" aria-label="How to play">
-        <div data-moves data-scene="port"><dt><span class="fine">Click</span><span class="touch">Tap</span> water</dt><dd>ripple</dd></div>
-        <div data-moves data-scene="port"><dt><span class="fine">Click</span><span class="touch">Tap</span> sky</dt><dd>train</dd></div>
-        <div data-moves data-scene="pass"><dt><span class="fine">Click</span><span class="touch">Tap</span></dt><dd>train</dd></div>
-        <div data-moves data-scene="port"><dt>Drag</dt><dd>searchlight</dd></div>
-        <div class="fine" data-moves><dt><kbd>Space</kbd></dt><dd>train</dd></div>
-      </dl>
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -94,15 +74,25 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import '../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { initPage, choices, whenVisible, pixelRatio, quality, onQuality, qualitySetting } from '../shared/stim.js';
+import { initPage, whenVisible, pixelRatio, quality, onQuality } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 
-initPage({ id: 'viaduct' });
-// Settings holds the site-wide Quality choice.
-qualitySetting();
+// The shell builds the bar from this spec; Settings holds Quality.
+const ui = initPage({ id: 'viaduct', bar: {
+  choice: {
+    label: 'Scene', value: 'port',
+    options: [{ value: 'pass', label: 'Pass' }, { value: 'port', label: 'Port' }],
+    onPick: id => show(id),
+  },
+  actions: [{ verb: 'add', noun: 'Train', onPress: () => { cur?.tap?.(); wake(); } }],
+  quality: true,
+  help: [['click', 'Send a train (Pass)'], ['click the water', 'Make a ripple (Port)'], ['click the sky', 'Send a train (Port)'],
+    ['drag', 'Swing the searchlight (Port)'], ['space', 'Send a train'], ['1', 'Go to Pass'], ['2', 'Go to Port']],
+} });
 const stage = document.getElementById('stage');
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const SCENES = { pass: () => import('./pass.js'), port: () => import('./port.js') };
@@ -355,7 +345,6 @@ function endPress(tap) {
 stage.addEventListener('pointerup', () => endPress(true));
 stage.addEventListener('pointercancel', () => endPress(false));
 stage.addEventListener('lostpointercapture', () => { if (press) endPress(false); });
-document.getElementById('train').addEventListener('click', () => { cur?.tap?.(); wake(); });
 
 async function show(id) {
   const ticket = ++loading;
@@ -379,9 +368,8 @@ async function show(id) {
   store.set('stimming.viaduct.scene', id);
   stage.dataset.scene = id;
   canvas.classList.add('on');
-  // Only scenes that move show the motion controls.
-  // Entries marked for one scene show only on that scene.
-  for (const el of document.querySelectorAll('[data-moves]')) el.hidden = !cur.update || (!!el.dataset.scene && el.dataset.scene !== id);
+  // Only scenes that move show the train button.
+  ui.action('add').hidden = !cur.update;
   markReady();
   wake();
 }
@@ -464,17 +452,16 @@ function tuneScene(id) {
 addEventListener('keydown', e => { if (TUNING && e.code === 'KeyT' && !e.target.closest?.('input')) tunePanel && (tunePanel.hidden = !tunePanel.hidden); });
 /* ---------- end tune panel ---------- */
 
-const pick = choices(document.getElementById('scene'), id => show(id));
 const first = new URLSearchParams(location.search).get('scene') || store.get('stimming.viaduct.scene');
 const start = SCENES[first] ? first : 'port';
-pick.set(start);
+ui.choice.set(start);
 new ResizeObserver(resize).observe(stage);
 // A new quality choice clears the slow-frame steps.
 onQuality(() => { rung = 0; cur?.lower?.(0); retarget(); resize(); });
 addEventListener('keydown', e => {
   if (e.target.closest?.('input, textarea')) return;
   const id = { Digit1: 'pass', Digit2: 'port' }[e.code];
-  if (id && id !== pick.value) { pick.set(id, true); }
+  if (id && id !== ui.choice.value) { ui.choice.set(id, true); }
   if (e.code === 'Space' && cur?.tap && !e.target.closest?.('button')) { e.preventDefault(); cur.tap(); }
   wake();
 });

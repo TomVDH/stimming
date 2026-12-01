@@ -7,13 +7,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zipper</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Zipper: the cloth panel at full width under the shared header. */
+/* Zipper: the cloth panel at full width. */
 /* The cloth looks the same in both themes. */
 :root { --stage: oklch(0.54 0.18 264); }
 .stage--zipper canvas {
@@ -27,22 +24,13 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Zipper</span><span class="intro-sub">Stimming Lab</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Zipper</span></div></div>
 </div>
 
 <div class="wrap">
-  <header data-shell></header>
   <main>
     <div class="stage stage--zipper" id="panel" tabindex="0" role="slider" aria-label="Zipper" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Closed">
       <canvas aria-hidden="true"></canvas>
-    </div>
-    <div class="bar">
-      <dl class="how" aria-label="How to play">
-        <div><dt>Drag</dt><dd>zip</dd></div>
-        <div><dt>Flick</dt><dd>coast</dd></div>
-        <div class="fine"><dt><kbd>Space</kbd></dt><dd>run the length</dd></div>
-        <div class="fine"><dt><kbd>Arrows</kbd></dt><dd>step</dd></div>
-      </dl>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Zipper</h1><div class="vignette" hidden></div></section>
@@ -50,7 +38,10 @@
 
 <script type="module">
 import { initPage, sound } from '../shared/stim.js';
-initPage({ id: 'zipper' });
+// The shell builds the bar from this spec.
+initPage({ id: 'zipper', bar: {
+  help: [['drag', 'Zip'], ['drag fast', 'Coast'], ['space', 'Run the length'], ['← → ↑ ↓', 'Step']],
+} });
 (() => {
 'use strict';
 const TAU = Math.PI * 2, PI = Math.PI, D2R = PI / 180;

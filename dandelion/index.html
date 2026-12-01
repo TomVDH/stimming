@@ -7,9 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dandelion</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
@@ -27,13 +24,13 @@
 </head>
 <body>
 <div class="intro" aria-hidden="true">
-  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Dandelion</span><span class="intro-sub">Stimming Lab</span></div></div>
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Dandelion</span></div></div>
 </div>
 
 <div class="wrap">
   <main>
-    <div class="stage stage--dandelion" id="stage" tabindex="0" role="application" aria-label="A dandelion seed head in a golden meadow. Drag across it to blow the seeds away, or press and hold for a stronger gust. Hold Blow or Space for a steady gust, the arrow keys blow that way, and Regrow or R grows a new head.">
-      <p class="fail" hidden>Dandelion needs WebGL 2, which this browser has turned off.</p>
+    <div class="stage stage--dandelion" id="stage" tabindex="0" role="application" aria-label="A dandelion seed head in a golden meadow. Drag across it to blow the seeds away. Hold still to blow a strong gust. Hold Space to blow a steady gust. Press an arrow key to blow that way. Press R to grow a new head.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name"><h1 class="display" id="toy-name">Dandelion</h1><div class="vignette" hidden></div></section>
@@ -53,7 +50,10 @@ const ui = initPage({ id: 'dandelion', bar: {
     { verb: 'regrow', key: 'R', onPress: () => regrow() },
   ],
   quality: true,
-  keys: [['drag', 'blow'], ['hold', 'strong gust'], ['← ↑ → ↓', 'blow that way']],
+  keys: [['drag', 'blow the seeds away'], ['hold', 'blow a strong gust'], ['← ↑ → ↓', 'blow that way']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['drag', 'Blow the seeds away'], ['hold', 'Blow a strong gust'], ['space', 'Blow a steady gust'],
+    ['← ↑ → ↓', 'Blow that way'], ['R', 'Grow a new head']],
 } });
 // Both actions wait for the scene.
 ui.action('blow').disabled = true;
@@ -1088,7 +1088,7 @@ function blowUp() { if (kb?.key === 'blow') kb.held = false; }
 // Arrow keys blow that way and aim the Blow chip.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || !ARROWS[e.key]) return;
-  if (e.target.closest?.('input, textarea, select, [contenteditable], .s2-sheet')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   e.preventDefault();
   if (e.repeat || !ready) return;
   kdir = ARROWS[e.key];
@@ -1114,7 +1114,7 @@ async function start() {
     [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }] = await Promise.all([
       import('three/addons/postprocessing/EffectComposer.js'),
       import('three/addons/postprocessing/RenderPass.js'),
-      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('../shared/flashguard-three.js').then(() => import('three/addons/postprocessing/UnrealBloomPass.js')),
       import('three/addons/postprocessing/ShaderPass.js'),
     ]);
   } catch (err) {

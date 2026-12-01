@@ -7,9 +7,7 @@
 <title>Icon spike: Frietkot 2</title>
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&display=swap">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
 <style>
 /* The page copies the menu tokens; it is dark only. */
 :root {
@@ -17,7 +15,7 @@
   --fg: oklch(0.95 0.008 275);
   --muted: oklch(0.6 0.02 275);
   --line: oklch(0.26 0.014 275);
-  --sans: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -294,7 +292,7 @@ h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em
             const B = (x, yy) => proj(x, yy, 10.06, y);
             el('path', { d: `M${pts([B(-17, 19), B(3, 19), B(3, 26), B(-17, 26)])}Z`, fill: `oklch(${f(0.42 + 0.48 * st.lamps)} 0.04 85)` }, deco);
             const t0 = B(-7, 23.5);
-            el('text', { x: f(t0[0]), y: f(t0[1] + 1.4), 'font-family': 'Gabarito', 'font-weight': 800, 'font-size': 5.2, 'text-anchor': 'middle', fill: 'oklch(0.45 0.18 25)', transform: `skewY(${f(Math.atan2(B(3, 19)[1] - B(-17, 19)[1], B(3, 19)[0] - B(-17, 19)[0]) * 57.3)})`, 'transform-origin': `${f(t0[0])} ${f(t0[1])}` }, deco).textContent = 'FRITUUR';
+            el('text', { x: f(t0[0]), y: f(t0[1] + 1.4), 'font-family': 'B612', 'font-weight': 800, 'font-size': 5.2, 'text-anchor': 'middle', fill: 'oklch(0.45 0.18 25)', transform: `skewY(${f(Math.atan2(B(3, 19)[1] - B(-17, 19)[1], B(3, 19)[0] - B(-17, 19)[0]) * 57.3)})`, 'transform-origin': `${f(t0[0])} ${f(t0[1])}` }, deco).textContent = 'FRITUUR';
           }
           // Three lamps under the board, each throwing a cone up its face.
           lampsG.innerHTML = '';

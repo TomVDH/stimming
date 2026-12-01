@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Icon spike: Flare stack 3</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* The page copies the menu tokens; it is dark only. */
+:root {
+  --bg: oklch(0.16 0.012 275);
+  --fg: oklch(0.95 0.008 275);
+  --muted: oklch(0.6 0.02 275);
+  --line: oklch(0.26 0.014 275);
+  --intro-bg: oklch(0.16 0.012 275);
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 500 14px/1.35 var(--sans);
+  padding: clamp(28px, 5vw, 56px) max(16px, 3vw) 72px; -webkit-font-smoothing: antialiased;
+}
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.lede { margin: 0 0 clamp(28px, 4vw, 44px); color: var(--muted); font-size: 13px; }
+section { margin-bottom: clamp(36px, 5vw, 56px); }
+h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.dir { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.dir header { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.dir header b { font-size: 15px; font-weight: 800; }
+.dir header span { color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Icon tiles: 128 and 64 on the menu ground; a hairline marks the square. */
+.icons { display: flex; align-items: end; gap: 12px; }
+.tile { display: grid; place-items: center; outline: 1px dashed oklch(0.3 0.015 275); outline-offset: 0; cursor: pointer; touch-action: none; }
+.tile:focus-visible { outline: 2px solid oklch(0.84 0.13 205); }
+.tile svg { display: block; overflow: visible; }
+.t128, .t128 svg { width: 128px; height: 128px; }
+.t64, .t64 svg { width: 64px; height: 64px; }
+.t256, .t256 svg { width: 256px; height: 256px; }
+.big { margin-bottom: 4px; }
+/* Emblems: the flash box and the dark glass, as the intro shows them. */
+.emb { display: flex; gap: 12px; }
+.emb > div { position: relative; display: grid; place-items: center; width: 100px; height: 100px; overflow: hidden; }
+.emb i { position: relative; display: block; width: 76px; aspect-ratio: 1; background: currentColor; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; }
+.flash { background: #fff; color: var(--intro-bg); }
+.glass { color: #fff; background: oklch(0.3 0.06 300); }
+.glass::before {
+  content: ""; position: absolute; inset: -20%;
+  background:
+    radial-gradient(circle at 30% 30%, oklch(0.75 0.15 60) 0 18%, transparent 19%),
+    radial-gradient(circle at 75% 40%, oklch(0.7 0.17 340) 0 16%, transparent 17%),
+    radial-gradient(circle at 50% 80%, oklch(0.72 0.12 200) 0 20%, transparent 21%);
+}
+.glass::after { content: ""; position: absolute; inset: 0; backdrop-filter: blur(14px) brightness(0.45); -webkit-backdrop-filter: blur(14px) brightness(0.45); background: oklch(0.1 0.01 275 / 0.2); }
+.glass i { z-index: 1; }
+.idea { margin: 0; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Icon spike: Flare stack 3</h1>
+<p class="lede">Flare stack, round 3. A chunky rig at 30 degrees: four fat legs, a thick orange deck, a banded stack and a tall flame. A: free on the ground. D: in a block of slate sea. The pointer makes the flare roar and leans the flame.</p>
+<div id="out"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script>
+(() => {
+  const { gsap } = window;
+  // Menu motion runs at 30 fps.
+  gsap.ticker.fps(30);
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f = n => +n.toFixed(2);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const poly = pts => 'M' + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
+  const EMB_HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">';
+  // Linear and radial gradients as markup; the stops take OKLCH by style.
+  const lg = (id, stops, a = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</linearGradient>`;
+  const rg = (id, stops, a = 'cx="0.5" cy="0.5" r="0.5"') => `<radialGradient id="${id}" ${a}>${stops.map(([o, c, op = 1]) => `<stop offset="${o}" style="stop-color: ${c}; stop-opacity: ${op}"/>`).join('')}</radialGradient>`;
+  const blur = (id, s) => `<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${s}"/></filter>`;
+  // The menu's shared light: a rim and a soft top-left glint.
+  const light = u => lg(`${u}rim`, [[0, '#fff', 0.62], [0.5, '#fff', 0]], 'x1="0" y1="0" x2="1" y2="1"') + rg(`${u}lit`, [[0, '#fff', 0.38], [1, '#fff', 0]], 'cx="0.32" cy="0.26" r="0.7"');
+  // A body in the menu's language: gradient, then lit, then a rim 2 wide.
+  const body = (d, u, fill, extra = '') => `<path d="${d}" fill="url(#${u}${fill})"${extra}/><path d="${d}" fill="url(#${u}lit)"/><path d="${d}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>`;
+  // A small looping clock that runs only while a tile is live.
+  const clock = fn => {
+    let on = false;
+    const tick = () => fn(gsap.ticker.time);
+    return { start() { if (!on) { on = true; gsap.ticker.add(tick); } }, stop() { if (on) { on = false; gsap.ticker.remove(tick); } } };
+  };
+
+  // The toy's tokens: a safety-orange rig, a white stack with red bands, a hot flame, a slate sea.
+  const FLAME = [[0, 'oklch(0.97 0.12 100)'], [0.45, 'oklch(0.85 0.18 78)'], [1, 'oklch(0.64 0.22 42)']];
+  const O_TOP = [[0, 'oklch(0.84 0.15 68)'], [1, 'oklch(0.7 0.18 50)']];
+  const O_LEFT = 'oklch(0.6 0.18 44)', O_RIGHT = 'oklch(0.42 0.15 36)';
+  const S_LEFT = 'oklch(0.4 0.035 250)', S_RIGHT = 'oklch(0.26 0.03 255)';
+  const W_LEFT = 'oklch(0.93 0.012 250)', W_RIGHT = 'oklch(0.7 0.02 255)';
+  const R_LEFT = 'oklch(0.62 0.22 28)', R_RIGHT = 'oklch(0.46 0.19 26)';
+
+  // A chunky rig at 30 degrees: gx runs right and down, gy left and down, gz up.
+  const BASE = 104;
+  const P = (gx, gy, gz = 0) => [64 + (gx - gy) * 0.866, BASE + (gx + gy) * 0.5 - gz];
+  // A box by its middle, half sizes and heights: the top, the left face, the right face.
+  const faces = (cx, cy, h0, z0, z1, h1 = h0) => ({
+    top: poly([P(cx - h1, cy - h1, z1), P(cx + h1, cy - h1, z1), P(cx + h1, cy + h1, z1), P(cx - h1, cy + h1, z1)]),
+    left: poly([P(cx - h1, cy + h1, z1), P(cx + h1, cy + h1, z1), P(cx + h0, cy + h0, z0), P(cx - h0, cy + h0, z0)]),
+    right: poly([P(cx + h1, cy + h1, z1), P(cx + h1, cy - h1, z1), P(cx + h0, cy - h0, z0), P(cx + h0, cy + h0, z0)]),
+  });
+  const solid = (b, l, r, top) => `<path d="${b.left}" fill="${l}"/><path d="${b.right}" fill="${r}"/>${top}`;
+  // Four fat legs, a thick deck, a tapered stack. The stack stands a little back on the deck.
+  const LEG = [[-21, -21], [-21, 21], [21, -21], [21, 21]].map(([x, y]) => faces(x, y, 7, 0, 36));
+  const DECK = faces(0, 0, 31, 36, 48);
+  const STACK = faces(-5, -5, 10, 48, 84, 5);
+  const BAND = [[56, 62], [70, 76]].map(([a, b]) => {
+    const w = z => 10 - 5 * (z - 48) / 36;
+    return faces(-5, -5, w(a), a, b, w(b));
+  });
+  // The flame, drawn round its base at the stack's mouth.
+  const TIP = P(-5, -5, 84);
+  const FIRE = 'M0 3C-10 3 -11 -9 -5 -17C-4 -12 0 -12 -1 -25C8 -17 11 -7 7 0C5 3 2 3 0 3Z';
+  const CORE = 'M0 2C-5 2 -6 -4 -3 -9C-2 -6 0 -6 0 -13C4 -9 6 -4 4 0C3 2 1 2 0 2Z';
+  const FS = 1.7;
+  const RING = P(17, 15, 48);
+  // The rig, drawn back to front; the flame sits in its own group for the motion.
+  const rigArt = u => `<defs>${lg(`${u}otop`, O_TOP, 'x1="0" y1="0" x2="0.5" y2="1"')}
+      ${lg(`${u}flame`, FLAME, 'x1="0" y1="1" x2="0" y2="0"')}${rg(`${u}halo`, [[0, 'oklch(0.85 0.19 70)', 0.75], [1, 'oklch(0.7 0.2 50)', 0]])}</defs>
+    ${LEG.map(b => solid(b, S_LEFT, S_RIGHT, '')).join('')}
+    ${solid(DECK, O_LEFT, O_RIGHT, body(DECK.top, u, 'otop'))}
+    <ellipse cx="${f(RING[0])}" cy="${f(RING[1])}" rx="11" ry="6.4" fill="none" stroke="oklch(0.96 0.12 100)" stroke-width="3"/>
+    ${solid(STACK, W_LEFT, W_RIGHT, '')}
+    ${BAND.map(b => solid(b, R_LEFT, R_RIGHT, '')).join('')}
+    <path d="${STACK.left}" fill="url(#${u}lit)"/><path d="${STACK.left}${STACK.right}" fill="none" stroke="url(#${u}rim)" stroke-width="2" stroke-linejoin="round"/>
+    <g class="fl" transform="translate(${f(TIP[0])} ${f(TIP[1])})"><circle r="${f(22 * FS)}" cy="${f(-10 * FS)}" fill="url(#${u}halo)"/>
+      <g transform="scale(${FS})"><path d="${FIRE}" fill="url(#${u}flame)"/><path d="${CORE}" fill="oklch(0.98 0.08 100)"/></g></g>`;
+  // The pointer comes near: the flare roars up and flickers. Its side leans the flame, as a wind.
+  // At rest a steady flame burns.
+  const burn = svg => {
+    const fl = svg.querySelector('.fl');
+    const st = { s: 0.8, v: 0, lean: 0, leanTo: 0, live: false };
+    const draw = () => fl.setAttribute('transform', `translate(${f(TIP[0])} ${f(TIP[1])}) rotate(${f(st.lean)}) scale(${f(0.8 + st.s * 0.2)} ${f(st.s)})`);
+    const step = t => {
+      const to = st.live ? 1.08 + 0.09 * Math.sin(t * 9) + 0.05 * Math.sin(t * 23.7) : 0.8;
+      st.v = (st.v + (to - st.s) * 0.22) * 0.72;
+      st.s += st.v;
+      st.lean += (st.leanTo - st.lean) * 0.16;
+      draw();
+      if (!st.live && Math.abs(st.v) < 0.003 && Math.abs(to - st.s) < 0.005 && Math.abs(st.lean) < 0.1) loop.stop();
+    };
+    const loop = clock(step);
+    draw();
+    return {
+      enter(p) { st.live = true; st.v += 0.14; loop.start(); if (p) this.move(p); },
+      move(p) { if (!p) return; st.leanTo = clamp((p[0] - TIP[0]) / 50, -1, 1) * -24; loop.start(); },
+      leave() { st.live = false; st.leanTo = 0; loop.start(); },
+    };
+  };
+  // The white shapes of the emblem: tops and the flame in white, the faces in greys.
+  const emb = () => `${LEG.map(b => solid(b, '#8a8a8a', '#5c5c5c', '')).join('')}
+    ${solid(DECK, '#b4b4b4', '#7c7c7c', `<path d="${DECK.top}" fill="#fff"/>`)}
+    ${solid(STACK, '#f0f0f0', '#a8a8a8', '')}
+    <g transform="translate(${f(TIP[0])} ${f(TIP[1])}) scale(${FS})"><path d="${FIRE}" fill="#fff"/></g>`;
+
+  const DIRS = [];
+
+  /* ================= Current ================= */
+
+  // The toy has no menu icon yet: the card shows an empty tile.
+  DIRS.push({
+    l: 'Current', name: 'Menu icon',
+    idea: 'No menu icon yet: the toy has no Lab tile.',
+    art(svg) {
+      svg.innerHTML = '<rect x="16" y="16" width="96" height="96" fill="oklch(0.2 0.014 275)"/>';
+      return { enter() {}, move() {}, leave() {} };
+    },
+  });
+
+  /* ================= A: Shaded object ================= */
+
+  // The rig with its flare, free on the ground.
+  DIRS.push({
+    l: 'A', name: 'Shaded object',
+    box: [8, -12, 112, 148],
+    idea: 'A chunky rig at 30 degrees: four fat steel legs, a thick safety-orange deck with a yellow helideck ring, and a white stack with red bands. A tall flame burns on the stack. The pointer comes near: the flare roars up and flickers; its side leans the flame.',
+    art(svg, u) {
+      svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 3)}</defs>
+        <ellipse cx="64" cy="${BASE + 8}" rx="50" ry="22" fill="oklch(0.05 0.01 240)" opacity="0.55" filter="url(#${u}b)"/>
+        ${rigArt(u)}`;
+      return burn(svg);
+    },
+    emblem: `${EMB_HEAD}<g transform="translate(64 64) scale(0.8) translate(-64 -62)">${emb()}</g></svg>`,
+  });
+
+  /* ================= D: Isometric block ================= */
+
+  // A block of slate sea; the rig stands in it.
+  const SEAB = faces(0, 0, 40, -16, 0);
+  DIRS.push({
+    l: 'D', name: 'Isometric block',
+    box: [-6, -12, 140, 164],
+    idea: 'The block is the sea: slate water with a light top and a rim on its top edges. The orange rig stands in it on its four legs, and the flare burns. The pointer makes the flare roar; its side leans the flame.',
+    art(svg, u) {
+      const [N2, E2, S2, W2] = [P(-40, -40), P(40, -40), P(40, 40), P(-40, 40)];
+      svg.innerHTML = `<defs>${light(u)}${blur(`${u}b`, 3)}
+          ${lg(`${u}top`, [[0, 'oklch(0.56 0.07 212)'], [1, 'oklch(0.38 0.07 224)']], 'x1="0" y1="0" x2="0.4" y2="1"')}</defs>
+        <path d="${SEAB.left}${SEAB.right}" fill="oklch(0.05 0.01 240)" opacity="0.5" filter="url(#${u}b)" transform="translate(0 5)"/>
+        <path d="${SEAB.left}" fill="oklch(0.31 0.06 228)"/><path d="${SEAB.right}" fill="oklch(0.2 0.05 232)"/>
+        <path d="${SEAB.top}" fill="url(#${u}top)"/><path d="${SEAB.top}" fill="url(#${u}lit)"/>
+        <path d="M${f(W2[0])} ${f(W2[1])}L${f(N2[0])} ${f(N2[1])}L${f(E2[0])} ${f(E2[1])}" stroke="#fff" stroke-opacity="0.3" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        <path d="M${f(W2[0])} ${f(W2[1])}L${f(S2[0])} ${f(S2[1])}L${f(E2[0])} ${f(E2[1])}" stroke="#fff" stroke-opacity="0.6" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        <ellipse cx="64" cy="${BASE + 4}" rx="34" ry="15" fill="oklch(0.12 0.03 230)" opacity="0.45" filter="url(#${u}b)"/>
+        ${rigArt(u)}`;
+      return burn(svg);
+    },
+    emblem: `${EMB_HEAD}<g transform="translate(64 64) scale(0.7) translate(-64 -70)"><path d="${SEAB.left}" fill="#5a5a5a"/><path d="${SEAB.right}" fill="#3a3a3a"/><path d="${SEAB.top}" fill="#8a8a8a"/>${emb()}</g></svg>`,
+  });
+
+  /* ================= Gallery ================= */
+  const NAME = 'Flare stack';
+  // Every icon is framed to its drawing, so its long side fills 110 of 128.
+  const fitIcon = (svg, box) => {
+    if (!box) return;
+    const side = Math.max(box[2], box[3]), size = (side * 128) / 110, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+    svg.setAttribute('viewBox', `${f(cx - size / 2)} ${f(cy - size / 2)} ${f(size)} ${f(size)}`);
+  };
+  const local = (svg, e) => {
+    const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+    return [v.x + ((e.clientX - r.left) / r.width) * v.width, v.y + ((e.clientY - r.top) / r.height) * v.height];
+  };
+  const out = document.getElementById('out');
+  const sec = document.createElement('section');
+  sec.id = 'row-flarestack';
+  sec.innerHTML = `<h2>${NAME}</h2><div class="row"></div>`;
+  out.append(sec);
+  let uid = 0;
+  window.EMBLEMS = {};
+  for (const D of DIRS) {
+    const file = `flarestack3-${D.l.toLowerCase()}`;
+    // The emblem rides in the page, so it also shows from a file.
+    if (D.emblem) window.EMBLEMS[file] = D.emblem;
+    const url = D.emblem ? `'data:image/svg+xml,${encodeURIComponent(D.emblem)}'` : '';
+    const card = document.createElement('article');
+    card.className = 'dir';
+    card.id = file;
+    card.innerHTML = `<header>${D.l === 'Current' ? `<b>${D.l}</b>` : `<b>${D.l}</b><span>· ${D.name}</span>`}</header>
+      <div class="tile t256 big" tabindex="0" aria-label="${NAME} ${D.l}, 256"></div>
+      <div class="icons"><div class="tile t128" tabindex="0" aria-label="${NAME} ${D.l}, 128"></div><div class="tile t64" tabindex="0" aria-label="${NAME} ${D.l}, 64"></div></div>
+      ${url ? `<div class="emb"><div class="flash"><i style="--emblem: url(${url})"></i></div><div class="glass"><i style="--emblem: url(${url})"></i></div></div>` : ''}
+      ${D.idea ? `<p class="idea">${D.idea}</p>` : ''}`;
+    sec.querySelector('.row').append(card);
+    card.querySelectorAll('.tile').forEach(tileEl => {
+      const svg = el('svg', { viewBox: '0 0 128 128', 'aria-hidden': 'true' }, tileEl);
+      const c = D.art(svg, `u${++uid}`);
+      fitIcon(svg, D.box);
+      if (reduce) return;
+      tileEl.addEventListener('pointerenter', e => c.enter(local(svg, e)));
+      tileEl.addEventListener('pointermove', e => c.move(local(svg, e)));
+      tileEl.addEventListener('pointerleave', () => c.leave());
+      tileEl.addEventListener('focus', () => c.enter(null));
+      tileEl.addEventListener('blur', () => c.leave());
+    });
+  }
+  // A dump page lists the emblems for export.
+  if (new URLSearchParams(location.search).has('dump')) {
+    const pre = document.createElement('pre');
+    pre.id = 'dump';
+    pre.textContent = JSON.stringify(window.EMBLEMS);
+    document.body.append(pre);
+  }
+})();
+</script>
+</body>
+</html>

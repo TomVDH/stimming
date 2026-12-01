@@ -1,0 +1,14 @@
+{
+  "names": { "Zürich Hauptbahnhof": "Zürich HB" },
+  "terminus": "Zürich HB",
+  "end": "Murg",
+  "start": 2380,
+  "major": ["Zürich Enge", "Thalwil", "Horgen", "Wädenswil", "Richterswil", "Pfäffikon SZ", "Lachen SZ", "Ziegelbrücke"],
+  "halts": ["Au ZH", "Bäch SZ", "Freienbach SBB", "Altendorf", "Siebnen-Wangen", "Schübelbach-Buttikon", "Reichenburg", "Bilten", "Weesen", "Mühlehorn", "Murg"],
+  "stretches": [["Pfäffikon SZ", 0], ["Altendorf", 600], ["Ziegelbrücke", 0], ["Weesen", 800]],
+  "city": { "from": -2600, "to": 3400, "lights": 6000, "reach": 3200 },
+  "sectors": [[5000, 1.0, "white", 0.5], [34000, 0.8, "warm", 0.35], [57000, 0.22, "sodium", 0.15], [null, 0.1, "warm", 0.012]],
+  "motorway": [34500, 56500],
+  "ferry": { "station": "Horgen", "offset": 250 },
+  "farLights": { "station": "Murg", "at": 68500 }
+}

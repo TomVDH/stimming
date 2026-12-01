@@ -14,6 +14,8 @@
 // render() leaves its own program, framebuffer, viewport and texture units 0 and 1 bound.
 // It turns blending off and binds no vertex array. Set yours again after it.
 // Sources: Lichtenberg and Dijkstra (the chain), the night-scene kit (orbs).
+// The chain reads its source through the flash guard: broken light makes no blot.
+import { FLASHGUARD } from './flashguard.js';
 
 export const GLOW = /* glsl */`
 // A 13-tap downsample: it halves a frame with no flicker and no squares.
@@ -63,11 +65,17 @@ in vec2 vUv;
 out vec4 o;
 ${GLOW}`;
 const DOWN = `${HEAD}
+${FLASHGUARD}
 uniform sampler2D uSrc;
 uniform vec2 uTex;
 uniform float uThr, uCap;
+vec3 tap(vec2 o) { return fgSafe(texture(uSrc, vUv + o * uTex).rgb); }
 void main() {
-  vec3 s = gwDown(uSrc, vUv, uTex);
+  // gwDown with each of its 13 taps guarded.
+  vec3 s = tap(vec2(0.0)) * 0.125
+    + (tap(vec2(-2.0, 2.0)) + tap(vec2(2.0, 2.0)) + tap(vec2(-2.0, -2.0)) + tap(vec2(2.0, -2.0))) * 0.03125
+    + (tap(vec2(0.0, 2.0)) + tap(vec2(-2.0, 0.0)) + tap(vec2(2.0, 0.0)) + tap(vec2(0.0, -2.0))) * 0.0625
+    + (tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0)) + tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0))) * 0.125;
   o = vec4(uThr > 0.0 ? gwBright(s, uThr, uCap) : s, 1.0);
 }`;
 const UP = `${HEAD}

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Flash guard test</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<style>body { font: 14px/1.5 monospace; background: #111; color: #ddd; padding: 16px; } .ok { color: #7d7; } .bad { color: #f77; }</style>
+</head>
+<body>
+<pre id="out">Running…</pre>
+<script type="module">
+// A frame of soft light holds one NaN pixel and one Inf pixel.
+// Each bloom path must give finite light only, with no black blot.
+// The unguarded runs show that this GPU spreads the broken pixels.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { bloomChain } from '../shared/glow.js';
+
+const W = 64, H = 64;
+const lines = [], results = {};
+const log = (name, pass, note) => { results[name] = pass; lines.push(`<span class="${pass ? 'ok' : 'bad'}">${pass ? 'PASS' : 'FAIL'}</span> ${name}: ${note}`); };
+// The source: light 2.0 everywhere, NaN at (20, 32), Inf at (44, 32).
+const GEN = `
+uniform float uZero;
+vec3 gen(vec2 px) {
+  vec2 p = floor(px);
+  if (p == vec2(20.0, 32.0)) return vec3(uZero / uZero);
+  if (p == vec2(44.0, 32.0)) return vec3(1.0 / uZero);
+  return vec3(2.0);
+}`;
+// Counts broken values and dark values in a float readback.
+const scan = px => {
+  let bad = 0, dark = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    for (let k = 0; k < 3; k++) if (!Number.isFinite(px[i + k])) bad++;
+    if (Math.max(px[i], px[i + 1], px[i + 2]) < 0.05) dark++;
+  }
+  return { bad, dark };
+};
+
+/* ---------- raw WebGL2: bloomChain ---------- */
+{
+  const gl = document.createElement('canvas').getContext('webgl2');
+  gl.getExtension('EXT_color_buffer_float');
+  const prog = fs => {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, fs]]) {
+      const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(p, sh);
+    }
+    gl.linkProgram(p); return p;
+  };
+  const rt = (w, h) => {
+    const tex = gl.createTexture(), fb = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return { tex, fb, w, h };
+  };
+  const read = (fb, w, h) => { const px = new Float32Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, px); return px; };
+  const src = rt(W, H);
+  const gp = prog(`#version 300 es\nprecision highp float;\n${GEN}\nout vec4 o;\nvoid main(){ o = vec4(gen(gl_FragCoord.xy), 1.0); }`);
+  gl.useProgram(gp); gl.uniform1f(gl.getUniformLocation(gp, 'uZero'), 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, src.fb); gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // An unguarded blur of the same source.
+  const blur = rt(W, H), bp = prog(`#version 300 es\nprecision highp float;\nuniform sampler2D t;\nout vec4 o;\nvoid main(){ vec2 uv = gl_FragCoord.xy / 64.0; vec3 s = vec3(0.0); for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) s += texture(t, uv + vec2(i, j) / 64.0).rgb; o = vec4(s / 49.0, 1.0); }`);
+  gl.useProgram(bp); gl.bindTexture(gl.TEXTURE_2D, src.tex);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, blur.fb); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const raw = scan(read(blur.fb, W, H));
+  lines.push(`info raw blur without the guard: ${raw.bad} broken values (the hazard on this GPU)`);
+  const chain = bloomChain(gl);
+  const out = chain.render(src.tex, W, H, { threshold: 0, levels: 3 });
+  const ofb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, ofb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0);
+  const r = scan(read(ofb, W / 2, H / 2));
+  log('bloomChain', r.bad === 0 && r.dark === 0, `${r.bad} broken values, ${r.dark} dark pixels`);
+}
+
+/* ---------- three.js: UnrealBloomPass ---------- */
+{
+  const renderer = new THREE.WebGLRenderer();
+  renderer.setSize(W, H, false);
+  const gen = { uniforms: { tDiffuse: { value: null }, uZero: { value: 0 } }, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `${GEN}\nvoid main(){ gl_FragColor = vec4(gen(gl_FragCoord.xy), 1.0); }` };
+  const run = bloom => {
+    const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }));
+    composer.setSize(W, H);
+    composer.addPass(new ShaderPass(gen));
+    composer.addPass(bloom);
+    composer.renderToScreen = false;
+    composer.render();
+    const gl = renderer.getContext(), px = new Float32Array(W * H * 4);
+    renderer.setRenderTarget(composer.readBuffer);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.FLOAT, px);
+    renderer.setRenderTarget(null);
+    return scan(px);
+  };
+  // A pass built before the guard loads keeps the old shader.
+  const before = run(new UnrealBloomPass(new THREE.Vector2(W, H), 1, 0.5, 0.5));
+  lines.push(`info UnrealBloomPass without the guard: ${before.bad} broken values, ${before.dark} dark pixels`);
+  await import('../shared/flashguard-three.js');
+  const after = run(new UnrealBloomPass(new THREE.Vector2(W, H), 1, 0.5, 0.5));
+  log('UnrealBloomPass + flashguard-three', after.bad <= 3 && after.dark <= 2, `${after.bad} broken values, ${after.dark} dark pixels (the NaN pixel itself may stay)`);
+}
+
+document.getElementById('out').innerHTML = lines.join('\n');
+window.flashguard = results;
+</script>
+</body>
+</html>
