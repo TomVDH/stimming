@@ -205,7 +205,7 @@
   pointer-events: auto;
   display: grid;
   justify-items: start;
-  gap: clamp(5px, 0.8vh, 8px);
+  gap: clamp(9px, 1.3vh, 14px);
   flex: none;
 }
 .sm-brand .title {
@@ -229,13 +229,19 @@
   white-space: nowrap;
   font: 500 clamp(14.5px, min(1.6vw, 2vh), 20px)/1.25 var(--b612);
   letter-spacing: 0.005em;
+  color: oklch(0.72 0.018 275);
+}
+/* After the first sweep, the sheen runs only over "deny shareholder value" (Tom, 2026-11-30). */
+.sm-tag-hot, .sm-tagline.is-wave {
   color: transparent;
   background: linear-gradient(100deg, oklch(0.72 0.018 275) 42%, oklch(0.86 0.13 330) 47%, oklch(0.88 0.12 200) 50%, oklch(0.90 0.13 110) 53%, oklch(0.72 0.018 275) 58%) 100% 0 / 340% 100%;
   -webkit-background-clip: text;
   background-clip: text;
-  animation: sm-tag-sheen 24s steps(720, end) 4s infinite;
 }
-.sm-app[data-sheet-open] .sm-tagline { animation-play-state: paused; }
+.sm-tag-hot { animation: sm-tag-sheen 24s steps(720, end) 4s infinite; }
+/* During the first sweep the whole tagline carries one gradient. */
+.sm-tagline.is-wave .sm-tag-hot { background: none; animation: none; }
+.sm-app[data-sheet-open] .sm-tag-hot { animation-play-state: paused; }
 /* Boot: the corner wordmark, tagline and dial copy wait for the boot show. */
 .sm-app[data-boot] :is(.sm-brand .title, .sm-tagline, .sm-copy, .sm-top-actions, .sm-foot-meta, .sm-sig) { opacity: 0; pointer-events: none; }
 /* The needle waits until the dial has dealt. */
@@ -370,9 +376,10 @@
 .sm-foot > * { pointer-events: auto; }
 .sm-foot-meta {
   display: flex;
+  flex-direction: column;
   grid-column: 1;
   justify-self: start;
-  align-items: center;
+  align-items: flex-start;
   margin-left: -13px;
   /* The text baseline sits on the gutter line, level with the chip's foot. */
   margin-bottom: calc(0.335em - 17px);
@@ -400,6 +407,9 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* Motion stands over the copyleft and Attributions line (Tom, 2026-11-30). */
+.sm-foot-row { display: flex; align-items: center; }
+.sm-foot-meta .sm-attr[data-motion] { height: 34px; }
 /* Motion's switch reads as a boxed 1 and 0, in the footer's text colour (Tom, 2026-11-30). */
 /* The switch shows the state, so the button skips the flash box. */
 .sm-foot-meta .sm-attr[data-motion]::before { display: none; }
@@ -1184,6 +1194,6 @@
   .sm-lab-gate, .sm-lab-eyebrow, .sm-lab-title, .sm-lab-title::after, .sm-lab-form, .sm-lab-go::after,
   .sm-title.is-unfurl, .sm-acc .acc-snd.is-flash::before { animation: none !important; clip-path: none !important; }
   .sm-lab-title::after, .sm-lab-go::after { display: none !important; }
-  .sm-tagline { animation: none !important; background: none !important; color: oklch(0.72 0.018 275) !important; }
+  .sm-tagline, .sm-tag-hot { animation: none !important; background: none !important; color: oklch(0.72 0.018 275) !important; }
   .sm-cell, .sm-cell .sm-live, .w, .w::before, .sm-card, .sm-card-ic, .sm-card-name::before, .sm-reroll-wrap, .sm-sig-pre, .sm-sig-post, .sm-sig-main span, .sm-sig .onno svg, .sm-sig .onno path { transition: none !important; }
 }

@@ -92,7 +92,8 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 - The Clock shows no site version. `?all` keeps it.
 - `clock.js` builds the footer from its own markup.
 - Boot (Tom, 2026-11-30): on load only the dial's screen shows: a white wordmark, lit and scan-lined, fades in at its centre and runs the toy-page wordmark wave (`stim-wave`) twice, 110 ms letter to letter. Re-roll, All Toys, the corner wordmark, the tagline, the footer and the chip wait, and the needle sleeps. As the wave ends the dial deals at 110 ms a cell. The screen clears, then the chrome rolls in, one part after another, at 30 fps: wordmark, tagline (one rainbow sweep), top bar, footer, chip. The needle wakes when the deal ends. A key or a press skips the show. Reduced motion, `?toy`, `?all` and `?lab` skip it.
-- The dial footer's left side is one line (Tom, 2026-11-30): copyleft, Attributions, then Motion with a boxed 1/0 switch, all in the footer's text colour. The AI note is on the credits page.
+- The dial footer's left side has two lines (Tom, 2026-11-30): Motion with a boxed 1/0 switch, over the copyleft and Attributions, all in the footer's text colour. The AI note is on the credits page.
+- The tagline's first sweep at boot covers all of it; after that the slow sheen runs only over "deny shareholder value" (Tom, 2026-11-30).
 - Never clip on the root: the body then clips at its 8 px margin and boxes the glow.
 
 ## Wordmark

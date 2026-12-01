@@ -1249,7 +1249,7 @@ async function boot() {
     <header class="sm-top-wrap">
       <div class="sm-top">
         <div class="sm-brand" id="sm-brand">
-          <p class="sm-tagline">delightful and effective<br>ways to deny<br>shareholder<br>value</p>
+          <p class="sm-tagline">delightful and effective<br>ways to <span class="sm-tag-hot">deny<br>shareholder<br>value</span></p>
         </div>
         <nav class="bar sm-top-actions" aria-label="Menu actions">
           <span class="sm-reroll-wrap" id="sm-reroll-wrap">
@@ -1283,11 +1283,12 @@ async function boot() {
 
     <footer class="sm-foot">
       <div class="bar sm-foot-meta">
-        <span class="sm-ai-note" aria-label="Copyleft 2026, GPL-3.0"><svg class="sm-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span>
-        <span class="sl">/</span>
-        <a class="w sm-attr" href="${rootUrl('credits/')}">Attributions</a>
-        <span class="sl">/</span>
-        <button class="w sm-attr" type="button" data-motion>Reduced motion</button>
+        <div class="sm-foot-row"><button class="w sm-attr" type="button" data-motion>Reduced motion</button></div>
+        <div class="sm-foot-row">
+          <span class="sm-ai-note" aria-label="Copyleft 2026, GPL-3.0"><svg class="sm-cl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.4 5.7a3.1 3.1 0 1 1 0 4.6"/></svg>2026 · GPL-3.0</span>
+          <span class="sl">/</span>
+          <a class="w sm-attr" href="${rootUrl('credits/')}">Attributions</a>
+        </div>
       </div>
       <span class="sm-sig" id="sm-sig" tabindex="0" aria-label="yet another onnøzelaer concoction">
         <span class="sm-sig-mark" id="sm-sig-mark"></span>
