@@ -22,7 +22,7 @@ A hand moves the pins, jams or walls off streets with a drag, and blacks out a b
 ## Controls
 
 <!-- gen:bar -->
-Bar: v3 (`dijkstra/main.js:28`).
+Bar: v3 (`dijkstra/src/main.ts:38`).
 
 | Slot | Holds |
 |---|---|
@@ -73,17 +73,18 @@ Local copies of shared code (drift), from `docs/plans/modularize.md`:
 |---|---|---|---|
 | `compile`, `locate`, `nextFrame`, `target`, `free`, `bind`, `to`, `tri`, the 3 s compile poll, `TRI` (family A) | Was `index.html:1105` to `:1217` | `shared/gl.js` (step 4) | Done 2026-11-16 (`stimming-f4rc`). The poll is `linked(..., { limit: 3000 })` |
 | `aces()`, `srgb()`, `hash()` in `FINAL_FS` | Was `index.html:1090` | `shared/output.js` (step 3) | Done 2026-11-16. Dijkstra is the reference port for `ouSrgb` |
-| The dither, `(ouHash - 0.5) * 0.012` | `main.js:1031` | `ouDither` | Stays: `ouDither` uses 1/255, so the frame would change |
-| `hash2` (in `LUT`), `vhash` and `vnoise` (in `FINAL_FS`) | `main.js:693`, `:983` | `shared/noise.js` (step 9) | Open: waits for its reference port, `frost` |
-| The mask's depth-stencil buffer | `main.js:1100` | `target(..., { depth })` gives depth only | Stays by hand; `free` deletes it as `mask.depth` |
+| The dither, `(ouHash - 0.5) * 0.012` | `src/main.ts:1099` | `ouDither` | Stays: `ouDither` uses 1/255, so the frame would change |
+| `hash2` (in `LUT`), `vhash` and `vnoise` (in `FINAL_FS`) | `src/main.ts:757`, `:1044` | `shared/noise.js` (step 9) | Open: waits for its reference port, `frost` |
+| The mask's depth-stencil buffer | `src/main.ts:1171` | `target(..., { depth })` gives depth only | Stays by hand; `free` deletes it as `mask.depth` |
 
 ## Files
 
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 69 | The page: markup, stage style, `<script type="module" src="main.js">` |
-| `main.js` | 1886 | The toy's module; `npm run check` type-checks it |
+| `index.html` | 78 | The page: markup, stage style, `<script type="module" src="./dist/main.js">` |
+| `src/main.ts` | 1973 | The toy's strict TypeScript module; `npm run check` type-checks it |
+| `tsconfig.json` | 12 | The toy's strict TypeScript project |
 | `maps/index.json`, `maps/<city>.json` | 179 grabs, 52 MB | OpenStreetMap squares: streets, buildings, water, green, rivers |
 | `maps/fetch.py` | 306 | Fetches and packs the grabs. It names its sources |
 <!-- /gen:files -->
@@ -102,14 +103,14 @@ Targets are RGBA16F, except the area mask and its blurred levels (RGBA8).
 | 5. Path | `scene` | `CAPSULE_VS` + `PATH_FS`, instanced, MAX blend | The shortest path: it sweeps on in 0.22 s, flashes, then pulses |
 | 6. Pins | `scene` | `NODE_VS` + `MARK_FS`, instanced, additive | Source, destination and district pins |
 | 7. Bloom | `mips`, five levels; `ups`, four | `DOWN_FS` (threshold 0.02 on the first), `UP_FS` | Every lit line spills light onto the ground |
-| 8. Final | Screen | `TRI_VS` + `FINAL_FS` (`main.js:976`) | Shades ground, roofs, water and green under the light; haze, vignette, `ouAces`, `ouSrgb`, dither |
+| 8. Final | Screen | `TRI_VS` + `FINAL_FS` (`src/main.ts:1044`) | Shades ground, roofs, water and green under the light; haze, vignette, `ouAces`, `ouSrgb`, dither |
 
 Instance data, in stage CSS pixels: twelve floats per edge and per node, eight per path segment and per pin.
-The heat ramp is a 256 × 1 RGBA16F texture (`lutData`, `main.js:667`), made from the map's OKLCH stops by `linFit`.
+The heat ramp is a 256 × 1 RGBA16F texture (`lutData`, `src/main.ts:735`), made from the map's OKLCH stops by `linFit`.
 
 ### Uniforms
 
-Colours are OKLCH in `STYLES` (`main.js:649`), one set per map; `applyLook` makes them linear with `linFit`.
+Colours are OKLCH in `STYLES` (`src/main.ts:717`), one set per map; `applyLook` makes them linear with `linFit`.
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
@@ -140,11 +141,11 @@ The shell shows the Sound button because `toys.json` sets `sound: true`. The but
 
 | | |
 |---|---|
-| Pixel ratio | `fitCanvas(canvas, { maxDpr: 2, budget: 4.2e6 })` (`main.js:1580`): hairlines need the screen's own pixels. It follows the site quality |
+| Pixel ratio | `fitCanvas(canvas, { maxDpr: 2, budget: 4.2e6 })` (`src/main.ts:1659`): hairlines need the screen's own pixels. It follows the site quality |
 | Slow-frame step | None |
 | Idle | The loop runs while the front moves, a drag is live or the path pulses, and for 60 s after the last input; ambient motion eases out over the last 2 s. It stops off screen or in a hidden tab |
 | Reduced motion | The flood runs at 0.6 of its pace; no flicker; the path does not sweep on, flashes at 0.3 and pulses at half speed |
-| Context loss | `onContextLoss` (`main.js:1834`): the loop stops; on restore every GL object is built again and the frame goes on where it stopped |
+| Context loss | `onContextLoss` (`src/main.ts:1922`): the loop stops; on restore every GL object is built again and the frame goes on where it stopped |
 | Measured | Not measured |
 
 ## State and storage

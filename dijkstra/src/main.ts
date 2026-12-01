@@ -148,7 +148,7 @@ interface Web {
   onPath?: Uint8Array; onNode?: Uint8Array;
 }
 // The web: node positions, edges, and fan faces for the heat map.
-let web: Web;
+let web!: Web;
 // Dart throwing with a cell size that varies by noise.
 function sites(W: number, H: number, rnd: Rnd, rMin: number, rMax: number) {
   const n2 = noise2(rnd);
@@ -645,20 +645,20 @@ function walk(g: Web, alg: string, s: number, t: number, done: Uint8Array) {
     return;
   }
   const rnd = mulberry(s * 7919 + t * 31 + 1);
-  const left = new Map(), stack = [s];
+  const left = new Map<number, number[]>(), stack = [s];
   let clock = 0;
   while (stack.length) {
     const u = stack[stack.length - 1];
     if (u === t) break;
-    if (!left.has(u)) {
-      const slots = [];
+    let slots = left.get(u);
+    if (!slots) {
+      slots = [];
       for (let k = g.row[u]; k < g.row[u + 1]; k++) slots.push(k);
       for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
       left.set(u, slots);
     }
-    const slots = left.get(u);
     let next = -1;
-    while (slots.length) { const k = slots.pop(); if (!done[g.nb[k]] && !cut[g.ne[k]]) { next = g.nb[k]; break; } }
+    while (slots.length) { const k = slots[slots.length - 1]; slots.pop(); if (!done[g.nb[k]] && !cut[g.ne[k]]) { next = g.nb[k]; break; } }
     if (next < 0) { stack.pop(); continue; }
     done[next] = 1; par[next] = u;
     clock += L * 0.5;
@@ -667,7 +667,7 @@ function walk(g: Web, alg: string, s: number, t: number, done: Uint8Array) {
   }
 }
 // Two Dijkstra fronts, one from each end, stop where they meet.
-function bidi(g, s, t, dnS) {
+function bidi(g: Web, s: number, t: number, dnS: Uint8Array) {
   const { dist, par, tEnter, tent0, cut } = g, N = g.N;
   const dS = new Float32Array(N).fill(Infinity), dT = new Float32Array(N).fill(Infinity);
   const pS = new Int32Array(N).fill(-1), pT = new Int32Array(N).fill(-1), dnT = new Uint8Array(N);
@@ -695,7 +695,7 @@ function bidi(g, s, t, dnS) {
   for (let i = 0; i < N; i++) par[i] = dnS[i] ? pS[i] : dnT[i] ? pT[i] : -1;
   if (ms < 0) return;
   // The two half trees join through the meeting edge.
-  const a = [];
+  const a: number[] = [];
   for (let v = ms; v >= 0; v = pS[v]) a.unshift(v);
   for (let v = mt; v >= 0; v = pT[v]) a.push(v);
   g.pathList = a;
@@ -705,7 +705,16 @@ function bidi(g, s, t, dnS) {
 /* ---------- colour ---------- */
 // Each web has a look: heat ramp stops near to far, and OKLCH ground colours.
 // The style index picks the shader branch; cold is the unlit line colour and its level.
-const STYLES = {
+interface Style {
+  i: number;
+  spill: number;
+  soil: number[];
+  roof: number[];
+  amb: number[];
+  cold: number[];
+  lut: number[][];
+}
+const STYLES: Record<string, Style> = {
   cells: {
     i: 0, spill: 0.8, soil: [0.2, 0.01, 260], roof: [0.5, 0.016, 245], amb: [0.62, 0.02, 250, 1.0], cold: [0.5, 0.03, 255, 0.3],
     lut: [[0, 0.96, 0.02, 90], [0.18, 0.84, 0.06, 195], [0.45, 0.66, 0.08, 235], [0.75, 0.48, 0.08, 275], [1, 0.36, 0.06, 300]],
@@ -723,7 +732,7 @@ const STYLES = {
     lut: [[0, 0.96, 0.02, 120], [0.2, 0.86, 0.06, 150], [0.45, 0.72, 0.08, 175], [0.75, 0.56, 0.07, 205], [1, 0.42, 0.06, 240]],
   },
 };
-function lutData(stops) {
+function lutData(stops: number[][]) {
   const out = new Float32Array(256 * 4);
   for (let i = 0; i < 256; i++) {
     const t = i / 255;
@@ -1094,15 +1103,18 @@ void main() {
 /* ---------- WebGL ---------- */
 const canvas = document.createElement('canvas');
 stage.prepend(canvas);
-/** @type {WebGL2RenderingContext | null} */
-let gl = null;
-/** @type {Record<string, import('../../shared/gl.js').Prog> | null} */
-let P = null;
-let triVao = null, lutT = null;
-let scene = null, mips = [], ups = [];
-const vbo = {};
+let gl!: WebGL2RenderingContext;
+let P: Record<string, Prog> | null = null;
+let triVao: WebGLVertexArrayObject | null = null, lutT: WebGLTexture;
+let scene: GLTarget | null = null, mips: GLTarget[] = [], ups: GLTarget[] = [];
+interface Vbo {
+  a: WebGLVertexArrayObject | null;
+  b: WebGLBuffer | null;
+  n: number;
+}
+const vbo: Record<string, Vbo> = {};
 // One vertex array per draw kind; instanced kinds step per instance.
-function vao(name, sizes, instanced) {
+function vao(name: string, sizes: number[], instanced: boolean) {
   const a = gl.createVertexArray(), b = gl.createBuffer();
   gl.bindVertexArray(a);
   gl.bindBuffer(gl.ARRAY_BUFFER, b);
@@ -1116,17 +1128,17 @@ function vao(name, sizes, instanced) {
   });
   vbo[name] = { a, b, n: 0 };
 }
-function fillVbo(name, data, n) {
+function fillVbo(name: string, data: Float32Array, n: number) {
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo[name].b);
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
   vbo[name].n = n;
 }
 async function initGL() {
-  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
   if (!gl) throw new Error('WebGL 2 unavailable');
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('float targets unavailable');
   gl.getExtension('OES_texture_float_linear');
-  const sh = (vs, fs) => program(gl, vs, fs);
+  const sh = (vs: string, fs: string) => program(gl, vs, fs);
   // The driver links in parallel; after 3 s the link check blocks.
   P = await linked(gl, {
     edge: sh(CAPSULE_VS, EDGE_FS), node: sh(NODE_VS, NODE_FS),
@@ -1139,7 +1151,7 @@ async function initGL() {
   vao('path', [4, 4], true);
   vao('mark', [4, 4], true);
   vao('area', [3], false);
-  lutT = gl.createTexture();
+  lutT = gl.createTexture() as WebGLTexture;
   gl.bindTexture(gl.TEXTURE_2D, lutT);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -1148,7 +1160,7 @@ async function initGL() {
 }
 // Screen targets: the scene at full size, five bloom levels below it.
 // The area mask has a stencil, and three blurred levels for shading.
-let mask = null, maskB = [];
+let mask: GLTarget | null = null, maskB: GLTarget[] = [];
 function allocScreen() {
   const W = canvas.width, H = canvas.height;
   if (scene && scene.w === W && scene.h === H) return;
@@ -1177,17 +1189,18 @@ let W = 0, src = -1, tgt = -1, seed = 4242;
 let simT = 0, frameNo = 0, ambT = 0;
 // The lock: the time the path snapped on, or -1 while the front is short of it.
 let lockT = -1;
-let path = [], pathLen = 0, pathBirth = new Map();
+let path: number[] = [], pathLen = 0, pathBirth = new Map<number, number>();
 const BAND = 26, TAIL = 200;
 const speed = () => 170 * speedK * (reduced() ? 0.6 : 1);
 let view = { w: 1, h: 1, dpr: 1 };
 
 // Pins are kept as fractions, so a new web keeps them in place.
-let srcAt = null, tgtAt = null;
+type Point = [number, number];
+let srcAt: Point | null = null, tgtAt: Point | null = null;
 // Districts: up to five sources, kept as fractions too.
 const MAXD = 5;
-let srcs = [], srcsAt = [];
-function nearest(x, y) {
+let srcs: number[] = [], srcsAt: Point[] = [];
+function nearest(x: number, y: number) {
   const g = web;
   let best = -1, bd = Infinity;
   for (let i = 0; i < g.N; i++) {
@@ -1198,8 +1211,8 @@ function nearest(x, y) {
   return best;
 }
 // Two random pins, far apart, away from the stage edges.
-function randomPins() {
-  const g = web, pool = [];
+function randomPins(): [number, number] {
+  const g = web, pool: number[] = [];
   for (let i = 0; i < g.N; i++) {
     if (g.kind[i] < 0.5) continue;
     const fx = g.X[i] / g.W, fy = g.Y[i] / g.H;
@@ -1216,8 +1229,8 @@ function randomPins() {
   return [s, t];
 }
 // Districts spread out: each new source takes the farthest of a few tries.
-function spreadPins(n, keep = []) {
-  const g = web, pool = [];
+function spreadPins(n: number, keep: number[] = []) {
+  const g = web, pool: number[] = [];
   for (let i = 0; i < g.N; i++) {
     if (g.kind[i] < 0.5) continue;
     const fx = g.X[i] / g.W, fy = g.Y[i] / g.H;
@@ -1235,13 +1248,13 @@ function spreadPins(n, keep = []) {
   }
   return out;
 }
-function setSrcs(list) {
+function setSrcs(list: number[]) {
   srcs = list.filter(i => i >= 0);
-  srcsAt = srcs.map(i => [web.X[i] / web.W, web.Y[i] / web.H]);
+  srcsAt = srcs.map((i): Point => [web.X[i] / web.W, web.Y[i] / web.H]);
 }
 // Light runs along each edge over its time span.
 // Dijkstra and Two-way use true costs; other searches use the gap in their own clock.
-function spanOf(e, a, b) {
+function spanOf(e: number, a: number, b: number) {
   const g = web;
   if (algo === 'dijkstra' || algo === 'bidi' || algo === 'districts') return g.w[e];
   const A = g.dist[a], B = g.dist[b];
@@ -1251,7 +1264,7 @@ function spanOf(e, a, b) {
 }
 // Arrival times change per search, so every buffer refills.
 function upload() {
-  const g = web, D = i => (g.dist[i] === Infinity ? 1e9 : g.dist[i]);
+  const g = web, D = (i: number) => (g.dist[i] === Infinity ? 1e9 : g.dist[i]);
   const ed = new Float32Array(g.E * 12);
   for (let e = 0; e < g.E; e++) {
     const a = g.ea[e], b = g.eb[e];
@@ -1274,7 +1287,7 @@ function upload() {
 // The path comes from the search; new segments flash once.
 // Path edges and nodes are marked, so the rest can recede.
 function route() {
-  const g = web, old = pathBirth, next = new Map();
+  const g = web, old = pathBirth, next = new Map<number, number>();
   path = g.pathList || [];
   g.onPath = new Uint8Array(g.E);
   g.onNode = new Uint8Array(g.N);
@@ -1300,7 +1313,7 @@ function route() {
   fillVbo('path', pd, path.length - 1);
 }
 function marks() {
-  const g = web, m = [];
+  const g = web, m: number[] = [];
   if (algo === 'districts') srcs.forEach((q, k) => m.push(g.X[q], g.Y[q], 0, 1, k, 0, 0, 0));
   else {
     if (src >= 0) m.push(g.X[src], g.Y[src], 0, 1, -1, 0, 0, 0);
@@ -1308,9 +1321,9 @@ function marks() {
   }
   fillVbo('mark', new Float32Array(m), m.length / 8);
 }
-function pin(which, i) {
+function pin(which: 'src' | 'tgt', i: number) {
   if (i < 0) return;
-  const at = [web.X[i] / web.W, web.Y[i] / web.H];
+  const at: Point = [web.X[i] / web.W, web.Y[i] / web.H];
   if (which === 'src') { src = i; srcAt = at; } else { tgt = i; tgtAt = at; }
 }
 // Replay runs the search from W = 0; the path waits for the light.
@@ -1332,7 +1345,7 @@ function settle() {
   marks();
 }
 // A dragged destination drops its path; the search replays on release.
-function carry(i) {
+function carry(i: number) {
   if (i < 0 || i === tgt || i === src) return;
   pin('tgt', i);
   web.pathList = null;
@@ -1356,7 +1369,7 @@ const done = () => !web || W >= web.maxD + TAIL;
 // A second stroke jams it harder; a third closes it with a wall.
 const JAM = [1, 3, 8];
 let strokeNo = 0;
-function brush(x, y) {
+function brush(x: number, y: number) {
   const g = web, r = COARSE.matches ? 14 : 10;
   let hit = false;
   for (let e = 0; e < g.E; e++) {
@@ -1377,7 +1390,7 @@ function brush(x, y) {
 
 /* ---------- blackout ---------- */
 // A double tap cuts the power round a point: its streets flash and go dark.
-function blackout(x, y) {
+function blackout(x: number, y: number) {
   const g = web, r = COARSE.matches ? 46 : 58;
   let hit = false;
   for (let e = 0; e < g.E; e++) {
@@ -1398,7 +1411,7 @@ function blackout(x, y) {
 // Fans from each ring's first point; the stencil makes them an even-odd fill.
 function areaMasks() {
   // A lost context has no programs; the restore draws the masks.
-  if (!P) return;
+  if (!P || !mask) return;
   to(gl, mask);
   gl.clearColor(0, 0, 0, 0);
   gl.clearStencil(0);
@@ -1406,9 +1419,9 @@ function areaMasks() {
   const A = web.areas;
   if (A) {
     // One vertex list; each draw is a run of rings with its colour channel.
-    const v = [], runs = [];
+    const v: number[] = [], runs: { first: number; n: number; chan: number; stencil: boolean }[] = [];
     // Each ring takes a tone from its first point, so it never flickers.
-    const add = (rings, chan, stencil) => {
+    const add = (rings: Float32Array[], chan: number, stencil: boolean) => {
       const first = v.length / 3;
       for (const r of rings) {
         const t = (Math.sin(r[0] * 12.9898 + r[1] * 78.233) * 43758.5453) % 1;
@@ -1470,7 +1483,7 @@ function areaMasks() {
 }
 
 /* ---------- drawing ---------- */
-function common(q) {
+function common(q: Prog) {
   gl.uniform4f(q.u.uMap, 2 / view.w, -2 / view.h, -1, 1);
   if (q.u.uLut) bind(gl, q, 'uLut', 7, lutT);
   gl.uniform1f(q.u.uW, W);
@@ -1494,11 +1507,11 @@ function recede() {
 // Five district hues, muted, spaced round the wheel.
 const OWN = new Float32Array([[0.8, 0.09, 75], [0.78, 0.08, 195], [0.74, 0.1, 15], [0.76, 0.08, 290], [0.8, 0.09, 140]]
   .flatMap(c => linFit(c[0], c[1], c[2])));
-let COLD, SOIL, ROOF, HOT, AMB, look = STYLES.streets;
+let COLD: number[], SOIL: number[], ROOF: number[], HOT: number[], AMB: number[], look = STYLES.streets;
 // A map kind brings its colours, ground and heat ramp.
 function applyLook() {
   look = STYLES[kind];
-  const lin = v => linFit(v[0], v[1], v[2]);
+  const lin = (v: number[]) => linFit(v[0], v[1], v[2]);
   COLD = lin(look.cold).map(v => v * look.cold[3]);
   SOIL = lin(look.soil);
   ROOF = lin(look.roof);
@@ -1506,7 +1519,7 @@ function applyLook() {
   gl.bindTexture(gl.TEXTURE_2D, lutT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 256, 1, 0, gl.RGBA, gl.FLOAT, lutData(look.lut));
 }
-function instanced(name, q, R) {
+function instanced(name: string, q: Prog, R: number) {
   if (!vbo[name].n) return;
   gl.useProgram(q.p);
   common(q);
@@ -1515,11 +1528,12 @@ function instanced(name, q, R) {
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, vbo[name].n);
 }
 function render() {
+  if (!P || !scene || !mask) return;
   // The scene holds only light; the final pass shades the ground.
   to(gl, scene);
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
-  let q;
+  let q: Prog;
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE);
   // MAX blending keeps joints and crossings from beading.
@@ -1578,6 +1592,7 @@ function render() {
   frameNo++;
 }
 function bloomPass() {
+  if (!P || !scene) return;
   const d = P.down;
   gl.useProgram(d.p);
   let src = scene;
@@ -1602,15 +1617,20 @@ function bloomPass() {
 
 /* ---------- city grabs ---------- */
 // Grabs are OpenStreetMap squares, cached in maps/ by maps/fetch.py.
-let cityIndex = null, grab = null;
-const grabs = new Map();
-const listGrabs = () => (cityIndex ||= fetch('maps/index.json').then(r => r.json()).catch(() => []));
-function loadGrab(id) {
-  if (!grabs.has(id)) grabs.set(id, fetch(`maps/${id}.json`).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))));
-  return grabs.get(id);
+interface CityRow { id: string }
+let cityIndex: Promise<CityRow[]> | null = null, grab: CityGrab | null = null;
+const grabs = new Map<string, Promise<CityGrab>>();
+const listGrabs = () => (cityIndex ||= fetch('maps/index.json').then(r => r.json() as Promise<CityRow[]>).catch(() => []));
+function loadGrab(id: string): Promise<CityGrab> {
+  let pending = grabs.get(id);
+  if (!pending) {
+    pending = fetch(`maps/${id}.json`).then(r => (r.ok ? r.json() as Promise<CityGrab> : Promise.reject(new Error(String(r.status)))));
+    grabs.set(id, pending);
+  }
+  return pending;
 }
 // The current grab stays; a fresh pick is any other city.
-async function pickGrab(fresh) {
+async function pickGrab(fresh: boolean) {
   if (grab && !fresh) return grab;
   const list = await listGrabs();
   if (!list.length) return null;
@@ -1629,7 +1649,7 @@ stage.append(credit);
 function showCredit() {
   const on = kind === 'streets' && web?.areas && grab;
   credit.hidden = !on;
-  if (on) credit.textContent = `${grab.name} · © OpenStreetMap`;
+  if (on && grab) credit.textContent = `${grab.name} · © OpenStreetMap`;
 }
 
 /* ---------- layout ---------- */
@@ -1645,12 +1665,12 @@ async function layout() {
   else if (resized) areaMasks();
 }
 // The first frame: a seeded source and target per orientation.
-function defaults(w, h) {
+function defaults(w: number, h: number): { s: Point; t: Point } {
   return h > w ? { s: [0.5, 0.8], t: [0.42, 0.18] } : { s: [0.22, 0.6], t: [0.8, 0.28] };
 }
 // A build that a newer one overtakes is dropped.
 let buildNo = 0;
-async function makeWeb(w, h, finished, fresh = false) {
+async function makeWeb(w: number, h: number, finished: boolean, fresh = false) {
   const no = ++buildNo;
   const g = kind === 'streets' ? await pickGrab(fresh) : null;
   if (no !== buildNo) return;
@@ -1684,7 +1704,7 @@ function wake() {
 // Lively while the front runs or a drag is live; drifting while the path pulses.
 const lively = () => !done() || drag || (lockT >= 0 && simT - lockT < 0.8 + RECEDE);
 const busy = (now = performance.now()) => visible && (lively() || now - inputAt < 60000);
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   try {
     // A lost context leaves no programs; the frame draws nothing.
@@ -1708,12 +1728,29 @@ function still() { if (P && web) render(); }
 // Press a pin to drag it. A tap sets the source; a long press sets the destination.
 // A drag from open ground walls off the streets it crosses.
 const HOLD = 380;
-/** @type {{ id: number, x0: number, y0: number, lx: number, ly: number, mode: string, moved: boolean, timer?: ReturnType<typeof setTimeout> } | null} */
-let ptr = null;
-let drag = false, lastTap = null;
-const local = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-function pinAt(x, y) {
-  const g = web, d = i => (i < 0 ? Infinity : Math.hypot(g.X[i] - x, g.Y[i] - y));
+interface PointerState {
+  id: number;
+  x0: number;
+  y0: number;
+  lx: number;
+  ly: number;
+  mode: string;
+  moved: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+}
+interface LastTap {
+  t: number;
+  x: number;
+  y: number;
+  src: number;
+  srcAt: Point | null;
+  srcs: number[];
+}
+let ptr: PointerState | null = null;
+let drag = false, lastTap: LastTap | null = null;
+const local = (e: PointerEvent): Point => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function pinAt(x: number, y: number) {
+  const g = web, d = (i: number) => (i < 0 ? Infinity : Math.hypot(g.X[i] - x, g.Y[i] - y));
   if (algo === 'districts') {
     let k = -1, bd = COARSE.matches ? 26 : 16;
     srcs.forEach((q, j) => { if (d(q) < bd) { bd = d(q); k = j; } });
@@ -1723,7 +1760,7 @@ function pinAt(x, y) {
   if (Math.min(ds, dt) > (COARSE.matches ? 26 : 16)) return null;
   return dt <= ds ? 'tgt' : 'src';
 }
-function down(e) {
+function down(e: PointerEvent) {
   if (ptr || e.button > 0 || !web) return;
   try { canvas.setPointerCapture(e.pointerId); } catch { /* A synthetic pointer has no capture. */ }
   const [x, y] = local(e);
@@ -1744,7 +1781,7 @@ function down(e) {
   }
   live();
 }
-function move(e) {
+function move(e: PointerEvent) {
   const [x, y] = local(e);
   if (!ptr) { if (web) canvas.style.cursor = pinAt(x, y) ? 'grab' : ''; return; }
   if (e.pointerId !== ptr.id) return;
@@ -1769,7 +1806,7 @@ function move(e) {
   ptr.lx = x; ptr.ly = y;
   live();
 }
-function up(e) {
+function up(e: PointerEvent | null) {
   if (!ptr || (e && e.pointerId !== ptr.id)) return;
   clearTimeout(ptr.timer);
   const m = ptr.mode, tap = m === 'press' && e?.type === 'pointerup', x0 = ptr.x0, y0 = ptr.y0, wasMoved = ptr.moved;
@@ -1872,7 +1909,7 @@ try {
   gl.finish();
   canvas.classList.add('on');
 } catch (err) {
-  /** @type {HTMLElement} */ (stage.querySelector('.fail')).hidden = false;
+  (stage.querySelector('.fail') as HTMLElement).hidden = false;
   ui.hideControls?.();
   mark('first-frame');
   throw err;
@@ -1902,7 +1939,7 @@ onContextLoss(canvas, {
   },
   failed(err) {
     console.error(err);
-    /** @type {HTMLElement} */ (stage.querySelector('.fail')).hidden = false;
+    (stage.querySelector('.fail') as HTMLElement).hidden = false;
     ui.hideControls?.();
   },
 });
@@ -1914,7 +1951,7 @@ canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('lostpointercapture', up);
 // T shows or hides the tree.
 document.addEventListener('keydown', e => {
-  if (e.code !== 'KeyT' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /** @type {Element} */ (e.target).closest?.('input, textarea')) return;
+  if (e.code !== 'KeyT' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('input, textarea')) return;
   ui.setting('tree')?.set(!treeOn, true);
 });
 // Space plays the search again.
@@ -1929,7 +1966,7 @@ let resizeT = 0;
 new ResizeObserver(() => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (P) layout().then(still); }, 120); }).observe(stage);
 onQuality(() => { if (P) layout().then(still); });
 // A hidden tab stops the loop and the clocks with it.
-whenVisible(stage, v => {
+whenVisible(stage, (v: boolean) => {
   visible = v;
   if (!v) { cancelAnimationFrame(raf); raf = 0; return; }
   if (busy()) wake(); else still();
