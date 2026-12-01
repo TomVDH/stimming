@@ -1222,13 +1222,13 @@ async function boot() {
   // A and B lead; C and untiered toys come less; S comes least.
   const TIER_ODDS = { S: 0.33, A: 1, B: 1, C: 0.35 };
   const UNTIERED_ODDS = 0.35;
-  // Rares and mini-rares are dealt apart, far less than the rest (Tom, 2026-11-30).
-  // Concept and alpha toys are rare: one in about one hand of ten.
-  // Beta toys are mini-rare: one in about one hand of four.
+  // Rares and mini-rares are dealt apart, less than the rest (Tom, 2026-11-30).
+  // Concept and alpha toys are rare: one in about one hand of seven.
+  // Beta toys are mini-rare: one in about one hand of three.
   const RARE_STAGES = new Set(['concept', 'alpha']);
   const MINI_STAGES = new Set(['beta']);
-  const RARE_HAND = 0.1;
-  const MINI_HAND = 0.25;
+  const RARE_HAND = 0.15;
+  const MINI_HAND = 0.35;
   /** @param {any} t */
   const isRare = t => RARE_STAGES.has(t?.stage);
   /** @param {any} t */

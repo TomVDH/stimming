@@ -2088,7 +2088,7 @@
     "helpQuip": "Drag to turn the star, then click it somewhere sore.",
     "number": 75,
     "series": "vistas",
-    "stage": "alpha",
+    "stage": null,
     "version": "1.5",
     "emblem": "shared/emblems/starchart.svg",
     "accent": "oklch(0.8 0.15 80)",
