@@ -303,6 +303,7 @@ Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its
 - Signal Stim lays one bar at the stage's foot and a diamond at its top (`docs/plans/bar-v3.md`). Bar v2's corners are gone (2026-11-30).
 - Under the stage: `section.about`, 1160 px at most. The vignette is two equal columns that become one at 760 px (`shared/stim.css:132-144`).
 - The page never scrolls sideways.
+- The wheel scrolls slow and heavy across the whole project (Tom, 2026-11-30): `shared/heavyscroll.js` eases the page, or the panel under the pointer, to its target with GSAP over 1.2 s (`power3.out`). Keys, the scrollbar and touch keep the browser's own scroll; reduced motion turns it off. Credits runs no script and keeps the browser's scroll.
 
 **Responsive behaviour**
 - The bar measures itself; a breakpoint alone never decides. Under 640 px the main slider joins Settings, and a row of options folds into its list; a bar on two rows drops its slashes (`docs/plans/bar-v3.md`).

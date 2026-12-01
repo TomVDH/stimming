@@ -5,6 +5,8 @@
 // The visitor's reduced motion choice applies before any other module reads motion.
 import './motion.js';
 import './fontflip.js';
+// The wheel scrolls slower and heavier, across the whole project (Tom, 2026-11-30).
+import './heavyscroll.js';
 // Every audio context the page makes is kept in a list, so the annex can silence the toy.
 {
   const w = /** @type {any} */ (window), AC = w.AudioContext;
