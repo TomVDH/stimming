@@ -7,7 +7,7 @@ When this file and the shipped code disagree on a fact, the code wins: fix this 
 ## Scope
 
 - This standard applies to toys. Every toy moves to TypeScript, one toy at a time, in its own chat.
-- The core shell, live menu and shared UI timing use strict TypeScript. Sibling `.js` files are generated at their existing URLs. Icon implementations, renderer helpers, annex and legacy menus remain JavaScript until their separate ports.
+- The core shell, live menu and shared UI timing use strict TypeScript. Sibling `.js` files are generated at their existing URLs. Domino, Glass and Fruit icons and their kit/mount helpers also use TypeScript. Other icon implementations, renderer helpers, annex and legacy menus remain JavaScript until their separate ports.
 - Port a toy when its chat does real work on it. Never port toys as a sweep.
 - A new toy starts in TypeScript from its first commit (`docs/plans/release-ready.md`, check 3).
 
@@ -87,7 +87,7 @@ Report per toy: bean id, commit, file count in `src/`, strict errors fixed, any 
 
 ## Live menu build
 
-`shared/menu/{dial,loading,startup,icons-menu,wordmark,navigation}.ts` and `shared/ui-motion.ts` build without bundling. Their sibling `.js` outputs are ignored. Preserve module URLs and shared state identity. `shared/menu/tsconfig.json` checks this boundary strictly; `icons/all.d.ts` describes the existing JavaScript icon registry. Run `npm run build` before serving a fresh checkout with Python. `npm run dev` watches both menu and toy sources.
+`shared/menu/{dial,loading,startup,icons-menu,wordmark,navigation}.ts` and `shared/ui-motion.ts` build without bundling. Their sibling `.js` outputs are ignored. Preserve module URLs and shared state identity. `shared/menu/tsconfig.json` checks this boundary strictly; `icons/all.d.ts` describes the existing JavaScript icon registry. The icon proof builds `shared/menu/icons/{domino,glass,fruit,kit,mount}.ts` to the same sibling JavaScript URLs. The menu config explicitly includes these sources and the compile-only API fixture, overriding the root icon exclusion. The remaining JavaScript icons continue using the same helpers. Run `npm run build` before serving a fresh checkout with Python. `npm run dev` watches both menu and toy sources.
 
 ## Core shell build
 

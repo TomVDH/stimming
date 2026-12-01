@@ -58,7 +58,7 @@ const extraOptions = (toy, name) => ({
   entryPoints: [join(root, toy, 'src', `${name}.ts`)],
   outfile: join(root, toy, 'dist', `${name}.js`),
 });
-const menuEntries = ['shared/menu/dial.ts', 'shared/menu/loading.ts', 'shared/menu/startup.ts', 'shared/menu/icons-menu.ts', 'shared/menu/wordmark.ts', 'shared/menu/navigation.ts', 'shared/ui-motion.ts', 'shared/mobile.ts', 'shared/stim.ts', 'shared/signal-core.ts', 'shared/signal.ts', 'shared/signal-tray.ts', 'shared/intro.ts'];
+const menuEntries = ['shared/menu/icons/kit.ts', 'shared/menu/icons/mount.ts', 'shared/menu/icons/fruit.ts', 'shared/menu/icons/domino.ts', 'shared/menu/icons/glass.ts', 'shared/menu/dial.ts', 'shared/menu/loading.ts', 'shared/menu/startup.ts', 'shared/menu/icons-menu.ts', 'shared/menu/wordmark.ts', 'shared/menu/navigation.ts', 'shared/ui-motion.ts', 'shared/mobile.ts', 'shared/stim.ts', 'shared/signal-core.ts', 'shared/signal.ts', 'shared/signal-tray.ts', 'shared/intro.ts'];
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
