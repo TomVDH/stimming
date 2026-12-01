@@ -442,6 +442,8 @@ export function mountAnnex(id, toy, home) {
     fitName();
     const mainTop = main.getBoundingClientRect().top + scrollY;
     travel = Math.max(1, about.getBoundingClientRect().top + scrollY);
+    // The first scroll down stops at the annex's top while the entry has yet to play.
+    if (!once && !RM.matches) root.dataset.axStop = '';
     root.classList.toggle('ax-read', wasRead);
     root.style.setProperty('--ax-top', `${Math.round(mainTop)}px`);
     wave = null;
@@ -681,6 +683,7 @@ export function mountAnnex(id, toy, home) {
   const open = play => {
     read = true;
     once = true;
+    delete root.dataset.axStop;
     if (play && !RM.matches) lock();
     // The icon loads while the crush runs, so the swap does not wait.
     prepIcon();

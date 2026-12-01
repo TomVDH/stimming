@@ -1,22 +1,21 @@
 // Heavy scroll for the whole project (Tom, 2026-11-30: "slower more heavier GSAP scroll").
-// A wheel turn eases the scroller under the pointer to its target with GSAP.
-// The scroller is the page, or a panel that scrolls on its own, such as the menu's grid.
+// The scroller under the pointer follows the wheel's target, slow and with weight.
+// Each frame closes a share of the gap, so a stream of wheel events never restarts the motion.
+// The annex holds the page's frame calls for the toy, so this keeps the real one from the start.
 // The real scroll position moves, so sticky parts, scroll events and the annex's entry work as before.
 // Keys, the scrollbar and touch keep the browser's own scroll.
-// This file has no static import, so it runs from stim.js and from the menu alike.
+// This file has no import, so it runs from stim.js and from the menu alike.
 (() => {
-  // The importmap's URL, so a page that already uses GSAP loads it once.
-  const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm';
-  // How long a wheel turn takes to settle, and its ease: slow, with weight.
-  const DURATION = 1.2, EASE = 'power3.out';
+  // How fast the gap closes, per second: lower is heavier.
+  const PULL = 7;
   const RM = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
-  /** @type {any} */
-  let gsap = null;
+  const frame = window.requestAnimationFrame.bind(window);
 
-  /** @typedef {{ proxy: { y: number }, to: (y: number) => void, target: number, moving: boolean }} Lane */
-  /** @type {WeakMap<Element, Lane>} */
-  const lanes = new WeakMap();
+  /** @typedef {{ el: Element, y: number, to: number, at: number }} Glide */
+  /** @type {Map<Element, Glide>} */
+  const glides = new Map();
+  let running = false, last = 0;
 
   /** The element the wheel scrolls: the nearest panel that scrolls, else the page. @param {EventTarget | null} t */
   const scrollerOf = t => {
@@ -24,66 +23,63 @@
       const oy = getComputedStyle(el).overflowY;
       if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) return el;
     }
-    // A page that does not scroll itself has no lane.
+    // A page that does not scroll itself has no glide.
     if (getComputedStyle(root).overflowY === 'hidden' || getComputedStyle(document.body).overflowY === 'hidden') return null;
     return root;
   };
   const posOf = (/** @type {Element} */ el) => (el === root ? scrollY : el.scrollTop);
   const maxOf = (/** @type {Element} */ el) => (el === root ? root.scrollHeight - innerHeight : el.scrollHeight - el.clientHeight);
 
-  const laneOf = (/** @type {Element} */ el) => {
-    let lane = lanes.get(el);
-    if (lane) return lane;
-    const proxy = { y: posOf(el) };
-    /** @type {Lane} */
-    const made = { proxy, target: proxy.y, moving: false, to: () => {} };
-    made.to = gsap.quickTo(proxy, 'y', {
-      duration: DURATION, ease: EASE,
-      onUpdate: () => {
-        if (lanes.get(el) !== made) return;
-        // A page that locks ends this glide; the next wheel turn starts a new one.
-        if (el === root && root.classList.contains('ax-lock')) { made.moving = false; lanes.delete(el); return; }
-        made.moving = true; if (el === root) scrollTo(0, proxy.y); else el.scrollTop = proxy.y;
-      },
-      onComplete: () => { made.moving = false; },
-    });
-    lanes.set(el, made);
-    return made;
+  const step = (/** @type {number} */ now) => {
+    // A long stall counts as one slow frame, so the page never leaps.
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    const share = 1 - Math.exp(-PULL * dt);
+    for (const g of glides.values()) {
+      // A glide gives way at once: to a page that locks, and to any scroll it did not make.
+      if ((g.el === root && root.classList.contains('ax-lock')) || Math.abs(posOf(g.el) - g.at) > 2) { glides.delete(g.el); continue; }
+      // The glide keeps its own exact position, since the browser may round what it shows.
+      g.y += (g.to - g.y) * share;
+      const done = Math.abs(g.to - g.y) < 0.5;
+      if (done) g.y = g.to;
+      if (g.el === root) scrollTo({ top: g.y, behavior: 'instant' }); else g.el.scrollTop = g.y;
+      g.at = posOf(g.el);
+      if (done) glides.delete(g.el);
+    }
+    running = glides.size > 0;
+    if (running) frame(step);
   };
-  /** @type {Lane[]} */
-  const all = [];
 
   addEventListener('wheel', e => {
-    if (!gsap || RM.matches || e.defaultPrevented || e.ctrlKey || e.shiftKey) return;
+    if (RM.matches || e.defaultPrevented || e.ctrlKey || e.shiftKey) return;
     // A sideways turn and a page that holds still keep the browser's own way.
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || root.classList.contains('ax-lock')) return;
     const el = scrollerOf(e.target);
     if (!el) return;
-    const lane = laneOf(el);
-    if (!all.includes(lane)) all.push(lane);
+    const here = posOf(el), old = glides.get(el);
+    const live = old && Math.abs(here - old.at) <= 2 ? old : null;
+    // A turn adds to a glide that still runs; else it starts from where the page is.
+    // A turn the other way starts from here, so the page answers at once.
+    const base = live && Math.sign(live.to - here) === Math.sign(e.deltaY) ? live.to : here;
     // A line or page delta becomes pixels.
     const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
-    // A scroll from elsewhere (keys, the scrollbar, the annex's walk) resets the start.
-    if (!lane.moving) { lane.proxy.y = posOf(el); lane.target = lane.proxy.y; }
-    const next = Math.min(Math.max(0, maxOf(el)), Math.max(0, lane.target + dy));
+    // Until the annex has played, a turn on the page stops at its top (`data-ax-stop`, shared/annex.js).
+    // So nothing runs past it and has to jump back.
+    // The top is read at each turn, since the page's size changes as it loads.
+    const annex = el === root && 'axStop' in root.dataset ? document.querySelector('section.about') : null;
+    const stop = annex ? Math.ceil(annex.getBoundingClientRect().top + scrollY) : 0;
+    const end = here < stop ? Math.min(stop, maxOf(el)) : maxOf(el);
+    const to = Math.min(Math.max(0, end), Math.max(0, base + dy));
     // At an end the turn goes to the browser, so an outer scroller can take it.
-    if (next === lane.target) return;
-    lane.target = next;
+    // While a glide runs, or at the annex's first stop, the turn is held, so nothing runs past.
+    if (to === base) { if (live || (annex && dy > 0 && here >= stop - 2)) e.preventDefault(); return; }
     e.preventDefault();
-    lane.to(next);
+    if (live) live.to = to;
+    else glides.set(el, { el, y: here, to, at: here });
+    if (!running) { running = true; last = performance.now(); frame(step); }
   }, { passive: false });
 
-  // Keys and the scrollbar take the scroll back at once.
-  const release = () => all.forEach(l => { l.moving = false; });
-  addEventListener('keydown', release);
-  addEventListener('pointerdown', release);
-
-  // GSAP loads when the page is idle; until then the wheel scrolls as the browser does.
-  const load = () => {
-    const w = /** @type {any} */ (window);
-    if (w.gsap) { gsap = w.gsap; return; }
-    import(GSAP_URL).then(m => { gsap = m.gsap || m.default; }).catch(() => {});
-  };
-  if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 1500 });
-  else setTimeout(load, 600);
+  // Keys, a press and a touch take the scroll back at once.
+  const release = () => glides.clear();
+  for (const type of ['keydown', 'pointerdown', 'touchstart']) addEventListener(type, release, { passive: true });
 })();
