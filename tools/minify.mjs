@@ -11,8 +11,9 @@ const dry = args.includes('--dry');
 const dir = args.find((a) => !a.startsWith('--')) ?? '_site';
 
 const base = { minify: true, target: 'es2022', legalComments: 'none', charset: 'utf8' };
-// Some pages read function names, for example to build worker source.
-const js = { ...base, keepNames: true };
+// Some modules read function names, for example to build worker source.
+// keepNames adds global helpers, so classic scripts go without it.
+const esm = { ...base, keepNames: true, format: 'esm' };
 
 // A static import or export line makes the code a module.
 const isModule = (code) => /^\s*(import\s*[\w{*'"]|export\s)/m.test(code);
@@ -20,11 +21,11 @@ const isModule = (code) => /^\s*(import\s*[\w{*'"]|export\s)/m.test(code);
 // A classic script keeps its top-level names: other scripts read them as globals.
 async function minifyJs(code, module) {
   try {
-    return (await esbuild.transform(code, { ...js, ...(module ? { format: 'esm' } : {}) })).code;
+    return (await esbuild.transform(code, module ? esm : base)).code;
   } catch (err) {
     // Top-level await fails as a classic script: try again as a module.
     if (module) throw err;
-    return (await esbuild.transform(code, { ...js, format: 'esm' })).code;
+    return (await esbuild.transform(code, esm)).code;
   }
 }
 
