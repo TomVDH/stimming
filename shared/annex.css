@@ -39,6 +39,11 @@
 /* Title: Intro, again. Both rows run from the left gutter to the right gutter. */
 .about .ax-title { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, auto); align-items: center; column-gap: clamp(12px, 1.8vw, 22px); }
 .about .ax-badge { position: relative; display: block; grid-row: 1 / span 2; align-self: center; width: var(--ib); aspect-ratio: 1; transform-origin: 0 0; }
+/* The live menu icon lies over the emblem, hidden until the emblem has landed (shared/annex.js). */
+.about .ax-live { position: absolute; inset: 0; display: block; opacity: 0; pointer-events: none; }
+.about .ax-live svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.about .ax-badge.ax-live-on .ax-live { opacity: 1; pointer-events: auto; }
+.about .ax-badge.ax-live-on .ax-emblem { visibility: hidden; }
 .about .ax-emblem { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; background: var(--ax-ink); -webkit-mask: var(--ax-emblem) center / contain no-repeat; mask: var(--ax-emblem) center / contain no-repeat; mask-mode: luminance; }
 /* The shell sets every heading in B612; the annex name is slab caps, as in the intro. */
 .about .ax-title h1 { font-family: var(--ax-slab) !important; }

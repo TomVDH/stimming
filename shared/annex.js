@@ -667,11 +667,38 @@ export function mountAnnex(id, toy, home) {
   const lock = () => { root.classList.add('ax-lock'); clearTimeout(lockSafe); lockSafe = setTimeout(unlock, 8000); };
   const unlock = () => { clearTimeout(lockSafe); root.classList.remove('ax-lock'); };
 
+  // The live menu icon takes the flat emblem's place once the emblem has landed (Tom, 2026-11-30).
+  // It is the menu's own icon (shared/menu/icons/mount.js), live under the pointer.
+  // A toy with no icon module keeps the flat emblem.
+  /** @type {Promise<any> | null} */
+  let liveIcon = null;
+  let iconLive = false, iconUntil = 0;
+  const prepIcon = () => (liveIcon ??= (async () => {
+    const host = document.createElement('span');
+    host.className = 'ax-live';
+    host.setAttribute('aria-hidden', 'true');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    host.append(svg);
+    badge.append(host);
+    try {
+      const { mountIcon } = await import(new URL('./menu/icons/mount.js', import.meta.url).href);
+      const icon = await mountIcon(svg, id);
+      // GSAP's ticker may wait in the hold's list; a wake makes it ask for frames again, now through the pass.
+      host.addEventListener('pointerenter', e => { if (RM.matches) return; iconLive = true; /** @type {any} */ (window).gsap?.ticker.wake(); icon.enter(icon.local(e)); });
+      host.addEventListener('pointermove', e => { if (!RM.matches) icon.move(icon.local(e)); });
+      host.addEventListener('pointerleave', () => { iconLive = false; iconUntil = performance.now() + 2000; icon.leave(); });
+      return icon;
+    } catch { host.remove(); return null; }
+  })());
+  const showIcon = () => prepIcon().then(icon => { if (icon) badge.classList.add('ax-live-on'); });
+
   /** Shows the annex. With `play`, the emblem sharpens first and the title lands. @param {boolean} play */
   const open = play => {
     read = true;
     once = true;
     if (play && !RM.matches) lock();
+    // The icon loads while the crush runs, so the swap does not wait.
+    prepIcon();
     if (play) {
       // A new line each time the annex opens, never the same twice in a row.
       at = (at + 1 + Math.floor(Math.random() * (LINES.length - 1))) % LINES.length;
@@ -686,6 +713,8 @@ export function mountAnnex(id, toy, home) {
       if (play) setTimeout(runLines, 1467);
       else runLines();
       root.classList.add('ax-read');
+      // The emblem steps to its place in 0.8 s; then the live icon stands in.
+      if (play) setTimeout(showIcon, 800); else showIcon();
       root.classList.toggle('ax-play', play);
       startCloud();
       loadAttr();
@@ -738,7 +767,8 @@ export function mountAnnex(id, toy, home) {
     if (held || !stage) return;
     held = true;
     // A frame the toy asks for from now on waits in a list until the toy resumes.
-    window.requestAnimationFrame = cb => { waiting.push(cb); return 0; };
+    // The live menu icon's frames pass while the pointer is on it, and for 2 s after, so it can settle.
+    window.requestAnimationFrame = cb => (iconLive || performance.now() < iconUntil ? raf(cb) : (waiting.push(cb), 0));
     /** @type {any} */ (window).__stimAudio?.forEach((/** @type {AudioContext} */ c) => {
       if (c.state === 'running') { hushed.push(c); c.suspend?.().catch?.(() => {}); }
     });
@@ -771,7 +801,7 @@ export function mountAnnex(id, toy, home) {
     ticking = false;
     const p = Math.min(1, Math.max(0, scrollY / travel));
     // With reduced motion there is no wave; the toy is held once its stage has left the screen.
-    if (RM.matches) { lastP = p; if (p >= 1) hold(); return; }
+    if (RM.matches) { lastP = p; if (p >= 1) { hold(); showIcon(); } return; }
     if (p >= 1 && !read) open(lastP >= 0 && lastP < 1);
     // After a resume, the toy is held again each time the annex is reached.
     else if (p >= 1 && read) hold();
