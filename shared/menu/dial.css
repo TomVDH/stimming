@@ -289,10 +289,9 @@
 .sm-foot > * { pointer-events: auto; }
 .sm-foot-meta {
   display: flex;
-  flex-direction: column;
   grid-column: 1;
   justify-self: start;
-  align-items: flex-start;
+  align-items: center;
   margin-left: -13px;
   /* The text baseline sits on the gutter line, level with the chip's foot. */
   margin-bottom: calc(0.335em - 17px);
@@ -320,16 +319,14 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.sm-foot-row { display: flex; align-items: center; }
-/* Motion stands over the credit line; its switch reads as a boxed 1 and 0 (Tom, 2026-11-30). */
-.sm-foot-meta .sm-attr[data-motion] { height: 34px; }
-/* The switch shows the state, so the button keeps its colour and skips the flash box. */
+/* Motion's switch reads as a boxed 1 and 0, in the footer's text colour (Tom, 2026-11-30). */
+/* The switch shows the state, so the button skips the flash box. */
 .sm-foot-meta .sm-attr[data-motion]::before { display: none; }
-.sm-foot-meta .sm-attr[data-motion]:is(:hover, [aria-pressed="true"]) { color: #fff; text-shadow: inherit; }
+.sm-foot-meta .sm-attr[data-motion]:is(:hover, [aria-pressed="true"]) { color: oklch(0.95 0.008 275 / 0.84); text-shadow: inherit; }
 .sm-foot-meta .mo-sl { display: none; }
-.sm-foot-meta .mo-sw { display: inline-flex; margin-left: 0.3em; border: 1px solid oklch(0.95 0.008 275 / 0.5); border-radius: 3px; }
+.sm-foot-meta .mo-sw { display: inline-flex; margin-left: 0.3em; border: 1px solid currentColor; border-radius: 3px; }
 .sm-foot-meta .mo-sw > span { padding: 0.35em 0.6em; opacity: 0.45 !important; }
-.sm-foot-meta .mo-sw > .is-lit { opacity: 1 !important; background: oklch(0.95 0.008 275); color: var(--bg); }
+.sm-foot-meta .mo-sw > .is-lit { opacity: 1 !important; color: var(--bg); background: oklch(0.95 0.008 275 / 0.84); }
 .sm-foot-meta .sl { padding: 0 3px; color: oklch(0.95 0.008 275 / 0.3); }
 /* The footer's controls have Bar v3's control size: 44 px tall, 13 px at each side (Tom, 2026-11-30: one size across the project). */
 .sm-foot-meta .sm-attr {
