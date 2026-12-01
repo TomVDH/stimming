@@ -67,7 +67,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 24 | `balloons` | Scene | Map | `audioKit()`, `detail()`, `oklchLinear`, `noise.js` | |
 | 25 | `bubbles` | Scene, to **Shader** (after a check) | Map | `detail()` | |
 | 26 | `lava` | Shader | | `output.js` | |
-| 27 | `eyes` | Shader | | `audioKit()`, `gl.js`, `oklchLinear`, `output.js` | Reference port for `audioKit()` |
+| 27 | `eyes` | Shader | | `audioKit()`, `gl.js`, `oklchLinear`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-nrlz`). Reference port for `audioKit()` |
 | 28 | `sonar` | Shader | | `gl.js`, `noise.js` | |
 | 29 | `trails` | Shader | | `gl.js` | |
 | 30 | `shadyos` | Shader | | | Docs and type check only |

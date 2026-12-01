@@ -24,7 +24,7 @@ The eyes watch the pointer, blink, stare at a partner, get bored and get dizzy w
 ## Controls
 
 <!-- gen:bar -->
-Bar: v3, the Signal bar, over Bar v2 (`eyes/main.js:8`, `signal: true`).
+Bar: v3, the Signal bar, over Bar v2 (`eyes/src/main.ts:8`, `signal: true`).
 
 | Slot | Holds |
 |---|---|
@@ -70,11 +70,11 @@ Local copies of shared code (drift), from `docs/plans/modularize.md`. Each one w
 
 | Copy | Where | Module | Reference port |
 |---|---|---|---|
-| `lin()`, the OKLCH matrix | `main.js:36` | `oklchLinear` (step 2) | `rain` |
-| `srgb()` with clamp, `knee()` | `main.js:678` (GLSL `COMMON`) | `shared/output.js` (step 3) | `stone` |
-| `compile`, `uni`, the parallel-compile poll (family C) | `main.js:881` | `shared/gl.js` (step 4) | `bismuth` |
+| `lin()`, the OKLCH matrix | `src/main.ts:40` | `oklchLinear` (step 2) | `rain` |
+| `srgb()` with clamp, `knee()` | `src/main.ts:686` (GLSL `COMMON`) | `shared/output.js` (step 3) | `stone` |
+| `compile`, `uni`, the parallel-compile poll (family C) | `src/main.ts:904` | `shared/gl.js` (step 4) | `bismuth` |
 | Hoskins `hash` | GLSL `COMMON` | `shared/noise.js` (step 9) | `frost` |
-| `bus`, `burst`, `track`, `jit`, `level` | `main.js:70` to `:106` | `shared/voices.js` (step 7, waits for Tom) | `fireworks` |
+| `bus`, `burst`, `track`, `jit`, `level` | `src/main.ts:70` to `:110` | `shared/voices.js` (step 7, waits for Tom) | `fireworks` |
 
 `linear()` keeps its own gamut loop on top of `lin()`: chroma shrinks by 0.9 until the colour fits. culori fits another way, so only `lin()` can move.
 
@@ -83,8 +83,9 @@ Local copies of shared code (drift), from `docs/plans/modularize.md`. Each one w
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 47 | The page: markup, stage style, one `<script type="module" src="main.js">` |
-| `main.js` | 1330 | The toy's module; `npm run check` type-checks it |
+| `index.html` | 56 | The page: markup, stage style, one `<script type="module" src="./dist/main.js">` |
+| `src/main.ts` | 1356 | The toy's strict TypeScript module; `npm run check` type-checks it |
+| `tsconfig.json` | 12 | The toy's strict TypeScript project |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -93,11 +94,11 @@ One pass to the screen, no render targets. Blending is premultiplied (`ONE`, `ON
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| 1. Stage | Screen | `TRI` + `BG_FS` (`:684`) | Dusky radial gradient, two coloured pools of light, dither |
-| 2. Shadows | Screen | `EYE_VS` + `SHADOW_FS` (`:726`) | A soft shadow for each eye, away from the key light; larger for a lifted eye |
-| 3. Eyes | Screen | `EYE_VS` + `EYE_FS` (`:744`) | Rim (coloured plastic or white flange), the dome with backing, pupil and caustic, then the lid |
+| 1. Stage | Screen | `TRI` + `BG_FS` (`:698`) | Dusky radial gradient, two coloured pools of light, dither |
+| 2. Shadows | Screen | `EYE_VS` + `SHADOW_FS` (`:740`) | A soft shadow for each eye, away from the key light; larger for a lifted eye |
+| 3. Eyes | Screen | `EYE_VS` + `EYE_FS` (`:758`) | Rim (coloured plastic or white flange), the dome with backing, pupil and caustic, then the lid |
 | 4. Lifted eye | Screen | Passes 2 and 3 again for one eye | A held eye draws last, so it shades the eyes under it |
-| 5. Gaze mark | Screen | `RING_VS` + `RING_FS` (`:867`) | Keyboard only: a small ring in the focus colour |
+| 5. Gaze mark | Screen | `RING_VS` + `RING_FS` (`:871`) | Keyboard only: a small ring in the focus colour |
 
 Instance data: 20 floats per eye, 48 eyes at most (`writeInst`).
 
@@ -121,7 +122,7 @@ Rim and lid colours come from eight series hues (`HUES`), one per eye, never twi
 
 | | |
 |---|---|
-| Graph | `audioKit({ keys })` (`main.js:75`). The keys are B, D, the arrows, Space and Enter |
+| Graph | `audioKit({ keys })` (`src/main.ts:79`). The keys are B, D, the arrows, Space and Enter |
 | Engine | Raw Web Audio |
 | Voices | Tick: a pupil hits its dome; two noise bursts and a short triangle, higher for small eyes, panned by place. Rattle: a rolling pupil ticks soft. Pip: each blink, a rising sine on a pentatonic scale, lower for big eyes |
 | Limits | 24 voices at most; hits in one frame queue a few milliseconds apart |
@@ -131,8 +132,8 @@ Rim and lid colours come from eight series hues (`HUES`), one per eye, never twi
 
 | | |
 |---|---|
-| Pixel ratio | `pixelRatio(w, h, { maxDpr: 2, budget: 1.4e6, low })` (`:1024`) |
-| Slow-frame step | Own watch: 24 net frames over 30 ms drop one quality step; a new quality choice clears it (`:1324`) |
+| Pixel ratio | `pixelRatio(w, h, { maxDpr: 2, budget: 1.4e6, low })` (`:1047`) |
+| Slow-frame step | Own watch: 24 net frames over 30 ms drop one quality step; a new quality choice clears it (`:1078`) |
 | Idle | The loop stops after 12 quiet frames. Idle life (`plan`) can wake it every 2.2 to 5.5 s |
 | Reduced motion | No opening ripple and no idle life; short blinks; the board shake shows at 0.3; no dizzy wobble |
 | Measured | Not measured yet |

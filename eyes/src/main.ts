@@ -1,7 +1,7 @@
 // Googly eyes: the toy's module, loaded by index.html.
 // npm run check type-checks this file.
-import { initPage, sound, audioKit, onQuality, pixelRatio, stage, idle, pageReady } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
+import { initPage, sound, audioKit, onQuality, pixelRatio, stage, idle, pageReady } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
 stage('libs');
 // The intro holds until the page, its font and the first frame are in.
 const introDone = playIntro({ ready: pageReady() });
@@ -18,18 +18,18 @@ const ui = initPage({ id: 'eyes', bar: {
     ['← → ↑ ↓', 'Move the point the eyes watch'], ['shift ← → ↑ ↓', 'Move an eye'], ['enter', 'Blink an eye'],
     ['B', 'Blink all the eyes'], ['D', 'Make the eyes dizzy'], ['space', 'Shake the eyes']],
 } });
-const panel = document.getElementById('stage'), canvas = panel.querySelector('canvas');
+const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
 RM.addEventListener?.('change', e => { reduce = e.matches; plan(); });
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
-const lerp = (a, b, t) => a + (b - a) * t;
-const rand = (a, b) => a + Math.random() * (b - a);
-const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const sstep = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const clock = () => performance.now() / 1000;
 const nextFrame = () => new Promise(r => requestAnimationFrame(r));
-const rng = s => () => {
+const rng = (s: number) => () => {
   s = (s + 0x6d2b79f5) | 0;
   let t = Math.imul(s ^ (s >>> 15), 1 | s);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -37,7 +37,7 @@ const rng = s => () => {
 };
 
 /* ---------- colour: OKLCH in, linear sRGB out ---------- */
-function lin(L, C, h) {
+function lin(L: number, C: number, h: number) {
   const a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
@@ -49,18 +49,18 @@ function lin(L, C, h) {
   ];
 }
 // Chroma shrinks until the colour fits sRGB.
-function linear(L, C, h) {
+function linear(L: number, C: number, h: number) {
   let c = lin(L, C, h);
   for (let i = 0; i < 24 && (Math.min(...c) < -1e-4 || Math.max(...c) > 1.0001); i++) c = lin(L, (C *= 0.9), h);
   return c.map(v => clamp(v));
 }
 // Series hues: pink, orange, yellow, lime, teal, blue, violet, coral.
-const HUES = [[0.7, 0.22, 355], [0.76, 0.17, 52], [0.88, 0.17, 96], [0.84, 0.2, 138], [0.78, 0.13, 192], [0.64, 0.19, 258], [0.62, 0.23, 302], [0.67, 0.2, 25]].map(c => linear(...c));
-const LOOK = {
+const HUES = [[0.7, 0.22, 355], [0.76, 0.17, 52], [0.88, 0.17, 96], [0.84, 0.2, 138], [0.78, 0.13, 192], [0.64, 0.19, 258], [0.62, 0.23, 302], [0.67, 0.2, 25]].map(([L, C, h]) => linear(L, C, h));
+const LOOK: Record<string, number[]> = {
   uBgIn: linear(0.25, 0.06, 292), uBgOut: linear(0.12, 0.03, 284),
   uGlowA: linear(0.36, 0.13, 342), uGlowB: linear(0.34, 0.09, 205),
 };
-const SKIN = {
+const SKIN: Record<string, number[]> = {
   uWhite: linear(0.965, 0.012, 95), uPupil: linear(0.17, 0.015, 280), uCaus: linear(0.98, 0.035, 85),
   uEnvA: linear(0.68, 0.22, 345), uEnvB: linear(0.78, 0.13, 195), uEnvTop: linear(0.44, 0.035, 270), uEnvLow: linear(0.14, 0.025, 285),
 };
@@ -70,7 +70,7 @@ const SHADE = linear(0.09, 0.035, 290), FOCUS = linear(0.84, 0.13, 205);
 /* ---------- sound: synthesised, started by the first gesture ---------- */
 const MAXV = 24, LEAD = 0.004;
 let voices = 0, clickGate = 0, pipGate = 0;
-const jit = x => 1 + (Math.random() * 2 - 1) * x;
+const jit = (x: number) => 1 + (Math.random() * 2 - 1) * x;
 // Busy moments soften each voice; the compressor catches the rest.
 const level = () => 1 / (1 + 0.07 * voices);
 
@@ -78,8 +78,7 @@ const level = () => 1 / (1 + 0.07 * voices);
 // Only these keys count as a gesture.
 const kit = audioKit({ keys: new Set(['b', 'B', 'd', 'D', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter']) });
 const live = kit.live;
-/** @param {AudioScheduledSourceNode} src @param {...AudioNode} tails */
-function track(src, ...tails) {
+function track(src: AudioScheduledSourceNode, ...tails: AudioNode[]) {
   voices++;
   src.onended = () => { voices--; tails.forEach(n => n.disconnect()); };
 }
@@ -87,15 +86,14 @@ function track(src, ...tails) {
 const rest = () => kit.rest(() => !raf && !ptr);
 
 // Each voice pans with its place on the stage.
-/** @param {BaseAudioContext} a @param {number} x */
-function bus(a, x) {
+function bus(a: BaseAudioContext, x: number) {
   const p = a.createStereoPanner ? a.createStereoPanner() : a.createGain();
   if ('pan' in p) p.pan.value = clamp(x, -1, 1) * 0.6;
-  p.connect(kit.out);
+  p.connect(kit.out as GainNode);
   return p;
 }
 // A noise burst through one filter; it tidies itself up.
-function burst(a, dst, t, type, f, q, g, tau, len) {
+function burst(a: BaseAudioContext, dst: AudioNode, t: number, type: BiquadFilterType, f: number, q: number, g: number, tau: number, len: number) {
   const src = a.createBufferSource(), fl = a.createBiquadFilter(), ng = a.createGain();
   src.buffer = kit.noise;
   fl.type = type;
@@ -111,7 +109,7 @@ function burst(a, dst, t, type, f, q, g, tau, len) {
 // A pupil hitting its dome makes a dry plastic tick.
 // Small eyes tick higher.
 // Hits in one frame queue a few milliseconds apart.
-function tick(e, s, roll, off) {
+function tick(e: Eye, s: number, roll: boolean, off: number) {
   const a = live();
   if (!a || voices >= MAXV) return;
   const t0 = a.currentTime + LEAD + off, t = Math.max(t0, clickGate);
@@ -136,7 +134,7 @@ function tick(e, s, roll, off) {
 // A blink: a soft rising pip on a pentatonic scale.
 // Big eyes pip lower than small eyes.
 const SCALE = [0, 2, 4, 7, 9];
-function pip(e) {
+function pip(e: Eye) {
   const a = live();
   if (!a || voices >= MAXV) return;
   const t0 = a.currentTime + LEAD, t = Math.max(t0, pipGate);
@@ -157,15 +155,32 @@ function pip(e) {
 }
 
 /* ---------- the eyes: a packed cluster in CSS pixels, y down ---------- */
+type LookTarget =
+  | { eye: Eye; until: number; reach?: number }
+  | { eye?: undefined; x: number; y: number; until: number; reach?: number };
+interface Eye {
+  x: number; y: number; vx: number; vy: number;
+  ox: number; oy: number; ovx: number; ovy: number;
+  bax: number; bay: number; R: number; dome: number; pr: number;
+  m: number; L: number; c: number;
+  rim: number[] | null; lidCol: number[]; lidRest: number; tilt: number;
+  px: number; py: number; pvx: number; pvy: number; tx: number; ty: number;
+  att: number; hit: number; hitAt: number; roll: number; tickNext: number; spin: number;
+  wx: number; wy: number; wvx: number; wvy: number; sx: number; sy: number;
+  q: number; qv: number; lift: number; held: boolean; hx: number; hy: number;
+  lid: number; blink: number; blinkAt: number; blinkDur: number; blinks: number; hold: number;
+  bored: boolean; lazy: boolean; lookQ: LookTarget[]; partner: Eye | null;
+  phase: number; seed: number;
+}
 // Accelerations are in pixels per second squared at stage scale one.
 const GRAV = 1700, PULL = 7800, WHIRL = 5200, JMAX = 4000, AMAX = 40000;
 const REST = 0.42, MU = 0.3, ROLL = 1.6, ZETA = 0.17, CLICK_V = 70, BOUNCE_V = 40;
 const COH = 5, BW = 32, BZ = 0.3, WW = 24, WZ = 0.22, QW = 26, QZ = 0.3, SUB = 1 / 240, FILL = 0.6, STRIDE = 20;
-let eyes = [], W = 0, H = 0, S = 1, pr = 1, tall = false;
+let eyes: Eye[] = [], W = 0, H = 0, S = 1, pr = 1, tall = false;
 let seed = (Math.random() * 2 ** 31) | 0;
 const board = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
 
-function setSize(e) {
+function setSize(e: Eye) {
   e.m = e.R * e.R;
   e.L = (e.dome - e.pr) * e.R * 0.985;
   e.c = 2 * ZETA * Math.sqrt((PULL * S) / e.L);
@@ -189,8 +204,8 @@ function buildEyes() {
     prev = hue;
     const rimmed = R() < 0.5, sleepy = R() < 0.26, dome = rimmed ? 0.77 + 0.05 * R() : 0.88 + 0.03 * R();
     const e = {
-      x: W / 2 + Math.cos(a) * t * W * 0.4, y: H / 2 + Math.sin(a) * t * H * 0.4, vx: 0, vy: 0, ox: 0, oy: 0, bax: 0, bay: 0,
-      R: u * k, dome, pr: dome * (0.4 + 0.22 * R()),
+      x: W / 2 + Math.cos(a) * t * W * 0.4, y: H / 2 + Math.sin(a) * t * H * 0.4, vx: 0, vy: 0, ox: 0, oy: 0, ovx: 0, ovy: 0, bax: 0, bay: 0,
+      R: u * k, dome, pr: dome * (0.4 + 0.22 * R()), m: 0, L: 0, c: 0,
       rim: rimmed ? HUES[hue] : null, lidCol: HUES[rimmed ? hue : (hue + 2) % HUES.length],
       lidRest: sleepy ? 0.16 + 0.22 * R() : 0, tilt: (R() - 0.5) * (sleepy ? 0.6 : 0.2),
       px: 0, py: 0, pvx: 0, pvy: 0, tx: 0, ty: 0, att: 0, hit: 0, hitAt: 0, roll: 0, tickNext: 0, spin: 1,
@@ -209,7 +224,7 @@ function buildEyes() {
   partners();
 }
 // Pulls to the middle and pushes apart until the eyes nest.
-function pack(iters) {
+function pack(iters: number) {
   const cx = W / 2, cy = H / 2, ax = W / 2, ay = H / 2, lr = Math.sqrt(ax * ay);
   const kx = (lr / ax) ** 2, ky = (lr / ay) ** 2;
   for (let it = 0; it < iters; it++) {
@@ -250,11 +265,11 @@ function walls() {
   }
 }
 // Bar v2's corner rows, in stage pixels; Bar v3 has none, so the list stays empty.
-/** @type {{ x0: number, y0: number, x1: number, y1: number }[]} */
-const corners = [];
+interface Corner { x0: number; y0: number; x1: number; y1: number }
+const corners: Corner[] = [];
 // An eye's centre stays out of a corner row, so half of it always shows.
 // The eye leaves by the row's inner edge, the one nearest its centre.
-function clearCorner(e, c) {
+function clearCorner(e: Eye, c: Corner) {
   const g = e.R * 0.5, x0 = c.x0 - g, x1 = c.x1 + g, y0 = c.y0 - g, y1 = c.y1 + g;
   if (e.x <= x0 || e.x >= x1 || e.y <= y0 || e.y >= y1) return;
   const out = [c.x0 > 1 ? e.x - x0 : Infinity, c.x1 < W - 1 ? x1 - e.x : Infinity, c.y0 > 1 ? e.y - y0 : Infinity, c.y1 < H - 1 ? y1 - e.y : Infinity];
@@ -263,7 +278,7 @@ function clearCorner(e, c) {
 }
 // Close neighbours pair up, so partners always face each other.
 function partners() {
-  const pairs = [];
+  const pairs: [number, Eye, Eye][] = [];
   for (let i = 0; i < eyes.length; i++) {
     for (let j = i + 1; j < eyes.length; j++) {
       const a = eyes[i], b = eyes[j];
@@ -279,7 +294,7 @@ function partners() {
     if (!b.partner) b.partner = a;
   }
 }
-function layout(w, h) {
+function layout(w: number, h: number) {
   const oW = W, oH = H;
   W = w;
   H = h;
@@ -307,23 +322,26 @@ function layout(w, h) {
 }
 
 /* ---------- gaze, blinks and moods ---------- */
-let gaze = null, gazeUntil = Infinity, lastMove = -1e9, lastInput = -1e9, kbd = false;
-let spinAcc = 0, lastHead = null, spinCool = 0, whirl = 0, dz = null, woozy = 0, cross = 0, startled = -1e9;
-const mark = { x: 0, y: 0 }, kicks = [];
+interface Point { x: number; y: number }
+interface Dizzy { t0: number; dir: number }
+interface Kick { at: number; x: number; y: number }
+let gaze: Point | null = null, gazeUntil = Infinity, lastMove = -1e9, lastInput = -1e9, kbd = false;
+let spinAcc = 0, lastHead: number | null = null, spinCool = 0, whirl = 0, dz: Dizzy | null = null, woozy = 0, cross = 0, startled = -1e9;
+const mark = { x: 0, y: 0 }, kicks: Kick[] = [];
 
-function look(x, y) {
+function look(x: number, y: number) {
   gaze = { x, y };
   gazeUntil = Infinity;
   lastMove = lastInput = clock();
   for (const e of eyes) e.bored = false;
 }
 // The eyes keep watching the last spot for a moment.
-function loseGaze(after) {
+function loseGaze(after: number) {
   gazeUntil = clock() + after;
   setTimeout(wake, after * 1000 + 30);
 }
 // Sets one eye's pupil target and its interest in it.
-function aim(e, t, dt) {
+function aim(e: Eye, t: number, dt: number) {
   while (e.lookQ.length && t > e.lookQ[0].until) e.lookQ.shift();
   const cx = e.x + board.x + e.wx, cy = e.y + board.y + e.wy, lk = e.lookQ[0];
   let att = 0, vx = 0, vy = 0, reach = 1;
@@ -352,13 +370,13 @@ function aim(e, t, dt) {
   return Math.abs(att - e.att) > 0.01 || e.lookQ.length > 0;
 }
 // One blink: a quick shut, a beat, then a springy open.
-function lidCurve(k) {
+function lidCurve(k: number) {
   if (k < 0.34) { const u = k / 0.34; return u * u * (3 - 2 * u); }
   if (k < 0.46) return 1;
   const v = (k - 0.46) / 0.54 - 1;
   return -(2.70158 * v * v * v + 1.70158 * v * v);
 }
-function startBlink(e, times = 1) {
+function startBlink(e: Eye, times = 1) {
   e.blink = 0;
   e.hold = 0;
   e.blinks = times - 1;
@@ -369,13 +387,13 @@ function startBlink(e, times = 1) {
   pip(e);
 }
 // A wave of blinks spreads out from one point.
-function wave(x, y) {
+function wave(x: number, y: number) {
   const t = clock(), v = 1200 * S;
   for (const e of eyes) e.blinkAt = t + 0.01 + Math.hypot(e.x - x, e.y - y) / v;
   lastInput = t;
   wake();
 }
-function glance(e, t) {
+function glance(e: Eye, t: number) {
   e.lookQ = [];
   let at = t;
   for (let i = 0, n = 2 + ((Math.random() * 2) | 0); i < n; i++) {
@@ -384,7 +402,7 @@ function glance(e, t) {
     e.lookQ.push({ x: Math.cos(a), y: Math.sin(a), until: at });
   }
 }
-function stare(a, b, t) {
+function stare(a: Eye, b: Eye | null, t: number) {
   if (!b) return;
   const until = t + rand(1.2, 2);
   a.lookQ = [{ eye: b, until }];
@@ -393,7 +411,7 @@ function stare(a, b, t) {
 }
 // Circling turns the pointer's heading.
 // Enough turns make the eyes dizzy.
-function spinFeed(vx, vy) {
+function spinFeed(vx: number, vy: number) {
   if (Math.hypot(vx, vy) < 420 * S) { lastHead = null; return; }
   const h = Math.atan2(vy, vx);
   if (lastHead !== null) {
@@ -403,7 +421,7 @@ function spinFeed(vx, vy) {
   }
   lastHead = h;
 }
-function goDizzy(dir) {
+function goDizzy(dir: number) {
   if (dz || !eyes.length) return;
   const t = clock();
   dz = { t0: t, dir };
@@ -413,7 +431,7 @@ function goDizzy(dir) {
   lastInput = t;
   wake();
 }
-function stepMood(dt, t) {
+function stepMood(dt: number, t: number) {
   spinAcc *= Math.exp(-dt / 0.9);
   let drive = clamp((Math.abs(spinAcc) - 1.1 * Math.PI) / (1.5 * Math.PI));
   if (!dz && drive > 0) for (const e of eyes) e.spin = Math.sign(spinAcc) * (0.8 + 0.4 * e.seed);
@@ -441,7 +459,7 @@ function stepMood(dt, t) {
 
 /* ---------- physics ---------- */
 // Bodies move by position: a pull inward, then pushes apart.
-function stepBodies(dt) {
+function stepBodies(dt: number) {
   const cx = W / 2, cy = H / 2, ax = W / 2, ay = H / 2, lr = Math.sqrt(ax * ay);
   const kx = COH * (lr / ax) ** 2, ky = COH * (lr / ay) ** 2, damp = Math.exp(-dt * 8);
   let moving = false;
@@ -478,7 +496,7 @@ function stepBodies(dt) {
 }
 // The pupils: free discs in their domes, stepped at 240 Hz.
 const jolt = { x: 0, y: 0 };
-function stepPupils(dt) {
+function stepPupils(dt: number) {
   const n = Math.max(1, Math.round(dt / SUB)), h = dt / n;
   const G = GRAV * S, A0 = PULL * S, AW = WHIRL * S, bounceV = BOUNCE_V * S, rollV = 200 * S;
   let moving = false;
@@ -545,7 +563,7 @@ function stepPupils(dt) {
   }
   return moving || Math.abs(board.x - board.tx) + Math.abs(board.y - board.ty) > 0.05 || Math.abs(board.vx) + Math.abs(board.vy) > 1;
 }
-function stepLids(dt, t) {
+function stepLids(dt: number, t: number) {
   const wide = sstep(0, 0.5, t - startled);
   let busy = wide < 1;
   for (const e of eyes) {
@@ -583,7 +601,7 @@ function shake() {
   lastInput = t;
   wake();
 }
-function kick(kx, ky, v) {
+function kick(kx: number, ky: number, v: number) {
   board.vx += kx * v;
   board.vy += ky * v;
   // Sleepy eyes pop wide open for a moment.
@@ -596,7 +614,7 @@ function kick(kx, ky, v) {
     e.pvy -= ky * v + jy;
   }
 }
-function step(dt) {
+function step(dt: number) {
   const t = clock();
   let busy = !!ptr || kicks.length > 0;
   if (gaze && t > gazeUntil) gaze = null;
@@ -616,7 +634,8 @@ function step(dt) {
   } else board.tx = board.ty = 0;
   if (kgrab && t > kgrabUntil) { kgrab.held = false; kgrab = null; partners(); }
   while (kicks.length && t >= kicks[0].at) {
-    const k = kicks.shift();
+    const k = kicks[0];
+    kicks.shift();
     kick(k.x, k.y, 520 * S);
   }
   if (stepMood(dt, t)) busy = true;
@@ -871,26 +890,35 @@ void main() {
   o = vec4(srgb(uCol) * a, a);
 }`;
 
-let gl = null, P = null, emptyVao = null, eyeVao = null, quadBuf = null, instBuf = null, ready = false;
+interface Program {
+  p: WebGLProgram;
+  v: WebGLShader;
+  f: WebGLShader;
+  u: Record<string, WebGLUniformLocation | null>;
+}
+interface Programs { bg: Program; shadow: Program; eye: Program; ring: Program }
+let gl: WebGL2RenderingContext, P: Programs;
+let emptyVao: WebGLVertexArrayObject | null = null, eyeVao: WebGLVertexArrayObject | null = null;
+let quadBuf: WebGLBuffer | null = null, instBuf: WebGLBuffer | null = null, ready = false;
 const inst = new Float32Array(STRIDE * 48);
-function compile(vs, fs) {
-  const sh = (type, src) => {
-    const s = gl.createShader(type);
+function compile(vs: string, fs: string): Program {
+  const sh = (type: number, src: string) => {
+    const s = gl.createShader(type) as WebGLShader;
     gl.shaderSource(s, src);
     gl.compileShader(s);
     return s;
   };
-  const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);
+  const p = gl.createProgram() as WebGLProgram, v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);
   gl.attachShader(p, v);
   gl.attachShader(p, f);
   gl.linkProgram(p);
   return { p, v, f, u: {} };
 }
-function uni(prog, names) {
+function uni(prog: Program, names: string[]) {
   for (const n of names) prog.u[n] = gl.getUniformLocation(prog.p, n);
 }
 async function initGL() {
-  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
   if (!gl) throw new Error('WebGL 2 unavailable');
   const par = gl.getExtension('KHR_parallel_shader_compile');
   const progs = { bg: compile(TRI, BG_FS), shadow: compile(EYE_VS, SHADOW_FS), eye: compile(EYE_VS, EYE_FS), ring: compile(RING_VS, RING_FS) };
@@ -933,15 +961,15 @@ async function initGL() {
   gl.bindVertexArray(null);
 }
 // Points the instance attributes at one eye onwards.
-function bindInst(base) {
+function bindInst(base: number) {
   gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
   for (let k = 1; k <= 5; k++) gl.vertexAttribPointer(k, 4, gl.FLOAT, false, STRIDE * 4, (base * STRIDE + (k - 1) * 4) * 4);
 }
 // Packs every eye into the instance buffer; a held eye goes last.
 function writeInst() {
   const vis = reduce ? 0.3 : 1;
-  let o = 0, top = null;
-  const put = e => {
+  let o = 0, top: Eye | null = null;
+  const put = (e: Eye) => {
     const sc = (1 + 0.11 * e.lift) * pr, rim = e.rim || SKIN.uWhite;
     inst[o] = (e.x + (board.x + e.wx) * vis + e.sx) * pr;
     inst[o + 1] = (e.y + (board.y + e.wy) * vis + e.sy) * pr;
@@ -987,7 +1015,7 @@ function draw() {
   gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst, 0, n * STRIDE);
   gl.bindVertexArray(eyeVao);
-  const pass = (prog, ext, from, count) => {
+  const pass = (prog: Program, ext: number, from: number, count: number) => {
     gl.useProgram(prog.p);
     gl.uniform2f(prog.u.uRes, cw, ch);
     gl.uniform1f(prog.u.uExt, ext);
@@ -1040,7 +1068,7 @@ function wake() {
     raf = requestAnimationFrame(frame);
   }
 }
-function frame(ms) {
+function frame(ms: number) {
   // A wake() call during the frame finds raf set and does nothing.
   raf = -1;
   const raw = Math.max(0, (ms - last) / 1000), dt = clamp(raw, 1 / 240, 1 / 30);
@@ -1059,15 +1087,25 @@ function frame(ms) {
 }
 
 /* ---------- input ---------- */
-let rect = null, ptr = null, kgrab = null, kgrabUntil = 0;
+interface PointerState {
+  id: number;
+  touch: boolean;
+  x0: number;
+  y0: number;
+  eye: Eye | null;
+  mode: 'press' | 'eye' | 'board';
+  dx: number;
+  dy: number;
+}
+let rect: DOMRect | null = null, ptr: PointerState | null = null, kgrab: Eye | null = null, kgrabUntil = 0;
 const pv = { x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, t: 0 };
 addEventListener('scroll', () => { rect = null; }, { passive: true });
-function local(e) {
+function local(e: PointerEvent): [number, number] {
   const r = rect || (rect = panel.getBoundingClientRect());
   return [e.clientX - r.left, e.clientY - r.top];
 }
 // Tracks the pointer's velocity and acceleration, smoothed over ~25 ms.
-function feel(x, y, ts) {
+function feel(x: number, y: number, ts: number) {
   const dtm = (ts - pv.t) / 1000;
   if (pv.t && dtm > 0.0005 && dtm < 0.1) {
     const k = clamp(dtm / 0.025), vx = lerp(pv.vx, (x - pv.x) / dtm, k), vy = lerp(pv.vy, (y - pv.y) / dtm, k);
@@ -1085,34 +1123,34 @@ function feel(x, y, ts) {
   pv.t = ts;
 }
 // The eye under a point, using where it is drawn.
-function pick(x, y, wide) {
+function pick(x: number, y: number, wide: boolean) {
   const vis = reduce ? 0.3 : 1;
-  let best = null, bd = wide ? 1.12 : 1;
+  let best: Eye | null = null, bd = wide ? 1.12 : 1;
   for (const e of eyes) {
     const d = Math.hypot(x - (e.x + (board.x + e.wx) * vis + e.sx), y - (e.y + (board.y + e.wy) * vis + e.sy)) / e.R;
     if (d < bd) { bd = d; best = e; }
   }
   return best;
 }
-function nearest(x, y) {
-  let best = null, bd = Infinity;
+function nearest(x: number, y: number) {
+  let best: Eye | null = null, bd = Infinity;
   for (const e of eyes) {
     const d = Math.hypot(x - e.x, y - e.y) - e.R;
     if (d < bd) { bd = d; best = e; }
   }
   return best;
 }
-function grab(e) {
+function grab(e: Eye) {
   e.held = true;
   e.hx = e.x;
   e.hy = e.y;
 }
-function drop(e) {
+function drop(e: Eye) {
   e.held = false;
   e.qv -= 2.4;
   partners();
 }
-function blinkOne(e) {
+function blinkOne(e: Eye) {
   e.blinkAt = 0;
   startBlink(e, Math.random() < 0.2 ? 2 : 1);
   // Now and then its partner copies it.
@@ -1141,12 +1179,12 @@ panel.addEventListener('pointermove', e => {
     [x, y] = local(c);
     feel(x, y, c.timeStamp);
   }
-  if (mine) {
+  if (mine && ptr) {
     if (ptr.mode === 'press' && Math.hypot(x - ptr.x0, y - ptr.y0) > (ptr.touch ? 10 : 5)) {
       ptr.mode = ptr.eye ? 'eye' : 'board';
       if (ptr.eye) grab(ptr.eye);
     }
-    if (ptr.mode === 'eye') {
+    if (ptr.mode === 'eye' && ptr.eye) {
       ptr.eye.hx = x - ptr.dx;
       ptr.eye.hy = y - ptr.dy;
     }
@@ -1157,7 +1195,7 @@ panel.addEventListener('pointermove', e => {
   if (sound.on && kit.ac && kit.ac.state === 'suspended' && navigator.userActivation?.hasBeenActive !== false) kit.wake();
   wake();
 });
-function release(e) {
+function release(e: PointerEvent) {
   if (!ptr || e.pointerId !== ptr.id) return;
   const p = ptr;
   ptr = null;
@@ -1169,13 +1207,15 @@ function release(e) {
   if (p.touch) loseGaze(2.2);
   wake();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => panel.addEventListener(t, release));
+panel.addEventListener('pointerup', release);
+panel.addEventListener('pointercancel', release);
+panel.addEventListener('lostpointercapture', release);
 panel.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptr) loseGaze(1); });
 panel.addEventListener('contextmenu', e => e.preventDefault());
 
 // Arrow keys move the gaze mark.
 // Shift with an arrow drags the eye nearest the mark.
-const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const ARROWS: Record<string, number[]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 function blinkAll() {
   if (kbd) wave(mark.x, mark.y);
   else if (gaze) wave(gaze.x, gaze.y);
@@ -1184,7 +1224,7 @@ function blinkAll() {
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || !ready) return;
   // Keys inside a shell sheet belong to the sheet.
-  const tgt = /** @type {Element} */ (e.target);
+  const tgt = e.target as Element;
   if (tgt.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
   if (k === ' ') {
@@ -1235,7 +1275,7 @@ panel.addEventListener('blur', () => { if (kbd) { kbd = false; loseGaze(1); if (
 function failed() {
   ready = false;
   canvas.hidden = true;
-  /** @type {HTMLElement} */ (panel.querySelector('.fail')).hidden = false;
+  (panel.querySelector('.fail') as HTMLElement).hidden = false;
   for (const v of ['shuffle', 'shake', 'blink']) ui.action(v).disabled = true;
 }
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; cancelAnimationFrame(raf); raf = 0; });
