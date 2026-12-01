@@ -91,6 +91,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 - The credit chip sits in the middle. On hover or focus its bands light and "onnøzelaer" rises in under it, letter by letter, out of a blur, in a kept place. Under that, one row of quips in lower-case mono: "some of these are very wonky and may suffer from *ss performance", a faded dash, "made with the help of ai", a faded dash, and a "credits" link to `credits/`. A phone stacks them and drops the dash.
 - The Clock shows no site version. `?all` keeps it.
 - `clock.js` builds the footer from its own markup.
+- The dial footer's left side has two lines (Tom, 2026-11-30): Motion, with a boxed 1/0 switch, over the copyleft and Attributions. The AI note is on the credits page.
 - Never clip on the root: the body then clips at its 8 px margin and boxes the glow.
 
 ## Wordmark
