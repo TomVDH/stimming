@@ -529,6 +529,22 @@ export function mountSignal(id, spec, ui, core) {
         options.forEach(o => { if (o.key) row(String(o.key), String(o.label).toLowerCase()); });
       }
       sheet.el.append(how);
+      // Two taps (Tom, 2026-11-30): the first opens on the toy's quip, the second lands the controls, the third closes.
+      // The quip is the toy's `quip` in toys.json, else its motto; with neither, the first tap shows the controls.
+      const quip = text('p', 'sg-quip', '');
+      sheet.el.insertBefore(quip, how);
+      info.addEventListener('click', e => {
+        if (sheet.el.hidden) {
+          quip.textContent = toy.quip || toy.tag || '';
+          sheet.el.dataset.step = quip.textContent ? '1' : '2';
+          return;
+        }
+        if (sheet.el.dataset.step !== '1') return;
+        // The sheet's own click would close it; this tap turns the page instead.
+        e.stopImmediatePropagation();
+        sheet.el.dataset.step = '2';
+        land(sheet, true);
+      }, { capture: true });
       sys.push(info);
     }
     // About takes the visitor down to the annex under the stage (Tom, 2026-11-28).
@@ -556,7 +572,9 @@ export function mountSignal(id, spec, ui, core) {
       ...(hasAnnex ? [{ text: 'MUSINGS >', label: 'Musings', cls: 'sg-about', onClick: toAnnex }] : []),
     ] });
     // About is a book in a filled keycap, in its own group at the bar's end (Tom, 2026-11-30).
-    const about = hasAnnex ? aboutPart('sg-ico', BOOK_SVG, 'About') : null;
+    // Hidden for now: the way back's glyph covers the annex (Tom, 2026-11-30). True brings the book back.
+    const SHOW_ABOUT = false;
+    const about = hasAnnex && SHOW_ABOUT ? aboutPart('sg-ico', BOOK_SVG, 'About') : null;
     // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, How to play.
     const RANK = ['Settings', 'Dev', 'Sound', 'How to play'];
     sys.sort((a, b) => RANK.indexOf(a.getAttribute('aria-label')) - RANK.indexOf(b.getAttribute('aria-label')));
@@ -577,6 +595,9 @@ export function mountSignal(id, spec, ui, core) {
       bar.classList.toggle('is-boxed', split < 50);
       bar.style.transform = sx === 1 && sy === 1 ? '' : `scale(${sx}, ${sy})`;
       bar.toggleAttribute('data-off', off);
+      // The way back leaves and returns with the bar (Tom, 2026-11-30).
+      notch.toggleAttribute('data-off', off);
+      notch.inert = off;
       bar.inert = off;
     };
     // A newer sequence stops the one in flight.
@@ -609,7 +630,7 @@ export function mountSignal(id, spec, ui, core) {
     // The bar stays while you play. It leaves after 8 s with no input.
     // It never leaves under the pointer, under focus, or with a sheet open.
     // A mouse click also leaves focus on a button; only keyboard focus counts.
-    const busy = () => !!open || bar.matches(':hover') || !!layer.querySelector(':focus-visible');
+    const busy = () => !!open || bar.matches(':hover') || notch.matches(':hover') || !!layer.querySelector(':focus-visible');
     const arm = () => {
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => { if (busy()) return arm(); if (shown) leave(); }, 8000);

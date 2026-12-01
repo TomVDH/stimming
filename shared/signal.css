@@ -91,6 +91,7 @@
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
 .sg-bar[data-off] { visibility: hidden; pointer-events: none; }
+.sg-home[data-off] { visibility: hidden; pointer-events: none; }
 /* A group wider than the stage wraps its own parts, so no part leaves the stage. */
 .sg-grp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; max-width: 100%; }
 /* The slash of the breadcrumb parts the groups; a bar on two rows drops it. */
@@ -127,6 +128,9 @@
 .sg-ui .sg-bar .sg-read .sg-btn:is(:hover, [aria-expanded="true"], .is-on, .is-cut)::before { background: var(--fg); }
 /* The flash is a diamond: its sides close in from the left and right points. */
 .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 38px; height: 38px; translate: -50% -50%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+/* How to play, first tap: the toy's quip alone; second tap: the controls (Tom, 2026-11-30). */
+.sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; max-width: 34ch; font: 400 15px/1.45 "B612", var(--sans, system-ui); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
+.sg-ui .sg-sheet--how[data-step="1"] .sg-how, .sg-ui .sg-sheet--how:not([data-step="1"]) .sg-quip { display: none; }
 /* How to play flows into columns, so a long list stays short. */
 .sg-ui .sg-sheet--how { width: min(860px, calc(100% - 2 * var(--pad))); }
 .sg-ui .sg-how { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); column-gap: 28px; }
@@ -302,6 +306,15 @@
   display: inline-flex; align-items: center; height: var(--h); padding: 0 13px;
   isolation: isolate; color: var(--fg); text-decoration: none; text-transform: none;
 }
+/* The stage is blurred behind the way back, as behind the bar (Tom, 2026-11-30): a box round the glyph at rest. */
+.sg-home::before {
+  content: ""; position: absolute; left: 50%; top: 0; z-index: -1; width: var(--h); height: var(--h); translate: -50% 0; pointer-events: none;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+/* While the wordmark waves, the box spans it; once the links land, they carry their own. */
+.sg-home[data-phase="mark"]::before { width: 100%; }
+.sg-home[data-phase="menu"]::before { display: none; }
+.sg-home[data-phase="menu"] .sg-mm { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 /* At rest only a small line glyph shows, cased in ink for any scene. */
 /* The glyph is one of forty, picked at random (shared/glyphs.js). */
 .sg-dia { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; translate: -50% -50%; }
