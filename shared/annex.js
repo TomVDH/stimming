@@ -130,9 +130,11 @@ export function mountAnnex(id, toy, home) {
     </div>
     <header class="ax-title">
       <span class="ax-badge" aria-hidden="true"><span class="ax-emblem"></span></span>
-      <h1 id="toy-name">${esc(name)}</h1>
-      ${toy.nl ? `<p class="ax-nl" lang="nl"><b>${esc(toy.nl)}</b>${toy.ipa ? `<span>/${esc(toy.ipa)}/</span>` : ''}</p>` : ''}
-      <p class="ax-tech" hidden></p>
+      <div class="ax-names">
+        <h1 id="toy-name">${esc(name)}</h1>
+        ${toy.nl ? `<p class="ax-nl" lang="nl"><b>${esc(toy.nl)}</b>${toy.ipa ? `<span>/${esc(toy.ipa)}/</span>` : ''}</p>` : ''}
+        <p class="ax-tech" hidden></p>
+      </div>
       <div class="ax-aside">
         <p class="ax-series" hidden><span class="ax-ser-icon" aria-hidden="true"></span><span class="ax-ser-name"></span></p>
           ${toy.tag || toy.tagNl ? `<p class="ax-tag">${toy.tag ? `<span>${esc(toy.tag)}</span>` : ''}${toy.tagNl ? `<span>${esc(toy.tagNl)}</span>` : ''}</p>` : ''}
@@ -420,7 +422,7 @@ export function mountAnnex(id, toy, home) {
     h1.style.fontSize = '';
     h1.classList.add('ax-fit');
     // The name's line ends where the motto's column starts, or at the right gutter.
-    const title = /** @type {HTMLElement} */ (h1.parentElement), tag = title.querySelector('.ax-aside');
+    const title = /** @type {HTMLElement} */ (h1.closest('.ax-title')), tag = title.querySelector('.ax-aside');
     const gap = parseFloat(getComputedStyle(title).columnGap) || 0;
     const tagLeft = tag ? tag.getBoundingClientRect().left : 0;
     const end = tag && tagLeft > h1.getBoundingClientRect().left ? tagLeft - gap : title.getBoundingClientRect().right;
