@@ -1,11 +1,11 @@
 ---
 # stimming-gy55
 title: 'Tools: publish-time minify (esbuild)'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-01T02:13:16Z
-updated_at: 2026-12-01T02:15:37Z
+updated_at: 2026-12-01T02:18:08Z
 ---
 
 The Pages build minifies JS, CSS and inline HTML scripts/styles in _site and drops comments. Source stays untouched. Tom, 2026-11-30: publish only, inline JS/CSS only, no new library.
@@ -14,4 +14,8 @@ The Pages build minifies JS, CSS and inline HTML scripts/styles in _site and dro
 - [x] Workflow step and build.mjs minify
 - [x] Test on a scratch _site
 - [x] Docs
-- [ ] Live check after deploy
+- [x] Live check after deploy
+
+## Summary of Changes
+
+tools/minify.mjs minifies JS, CSS and inline scripts and styles in _site with esbuild and removes comments. Pages runs it after assembly. build.mjs minifies TypeScript bundles outside --dev. First deploy: 1166 files, 33.75 MB to 23.62 MB. Menu, Railgun, Star Chart, Cauldron and Window seat load live with no console errors.
