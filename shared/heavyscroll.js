@@ -39,7 +39,12 @@
     const made = { proxy, target: proxy.y, moving: false, to: () => {} };
     made.to = gsap.quickTo(proxy, 'y', {
       duration: DURATION, ease: EASE,
-      onUpdate: () => { made.moving = true; if (el === root) scrollTo(0, proxy.y); else el.scrollTop = proxy.y; },
+      onUpdate: () => {
+        if (lanes.get(el) !== made) return;
+        // A page that locks ends this glide; the next wheel turn starts a new one.
+        if (el === root && root.classList.contains('ax-lock')) { made.moving = false; lanes.delete(el); return; }
+        made.moving = true; if (el === root) scrollTo(0, proxy.y); else el.scrollTop = proxy.y;
+      },
       onComplete: () => { made.moving = false; },
     });
     lanes.set(el, made);

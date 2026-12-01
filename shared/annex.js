@@ -648,7 +648,8 @@ export function mountAnnex(id, toy, home) {
   // The page holds still from the annex's arrival until its title and the parts in view have entered (Tom, 2026-11-30).
   // The root stops scrolling; the gutter stays, so nothing shifts. A safety timer always lets go.
   let lockSafe = 0;
-  const lock = () => { root.classList.add('ax-lock'); clearTimeout(lockSafe); lockSafe = setTimeout(unlock, 8000); };
+  // The page rests on the annex's top while it is held, however far the last scroll ran (Tom, 2026-11-30).
+  const lock = () => { root.classList.add('ax-lock'); scrollTo(0, Math.ceil(travel)); clearTimeout(lockSafe); lockSafe = setTimeout(unlock, 8000); };
   const unlock = () => { clearTimeout(lockSafe); root.classList.remove('ax-lock'); };
 
   // The live menu icon takes the flat emblem's place once the emblem has landed (Tom, 2026-11-30).
