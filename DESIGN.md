@@ -365,7 +365,7 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 
 ### Navigation: logo and name
 
-- **Bar v3:** a diamond floats at the stage's top; pointing flashes the white box with `‹ Stimmings` (`docs/plans/bar-v3.md`, The way back).
+- **Bar v3:** a diamond floats at the stage's top; pointing flashes the white box with the wordmark in its rainbow hues (`docs/plans/bar-v3.md`, The way back).
 - **Brand link:** a back arrow and the mark at 22 px, on the Credits page (`shared/stim.css:54-72`). The v1 toy header is gone (2026-11-30).
 - **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:74-103`).
 - **Menu:** no nav bar. The Clock's only link is Credits, in its footer quips; the whole shelf (`?all`) holds a Lab link, a Clock link and a Credits link in its footer.

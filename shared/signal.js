@@ -551,8 +551,7 @@ export function mountSignal(id, spec, ui, core) {
     const notch = h('a', 'sg-home');
     notch.setAttribute('href', core.home);
     notch.setAttribute('aria-label', `${toy.name}. Back to Stimmings`);
-    const word = h('span', 'sg-word', '<span class="sg-chev">‹</span>');
-    word.append(h('span', 'mark', markLetters()));
+    const word = h('span', 'sg-word', `<span class="mark">${markLetters()}</span>`);
     word.setAttribute('aria-hidden', 'true');
     notch.append(h('i', 'sg-dia'), word, h('i', 'sg-box'));
     // About is a book in a filled keycap, in its own group at the bar's end (Tom, 2026-11-30).

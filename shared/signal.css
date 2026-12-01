@@ -290,15 +290,17 @@
   position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; translate: -50% -50%; rotate: 45deg;
   border: 1.5px solid var(--fg); box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink);
 }
-.sg-word { display: inline-flex; align-items: baseline; gap: 6px; visibility: hidden; }
-.sg-chev { font: 800 16px/1 var(--slab); }
-.sg-home .mark { display: inline-flex; align-items: baseline; font: 700 16px/1 var(--slab); letter-spacing: -0.02em; }
+.sg-word { position: relative; z-index: 3; display: inline-flex; align-items: center; visibility: hidden; }
+.sg-home .mark { display: inline-flex; align-items: baseline; font: 700 21px/1 var(--slab); letter-spacing: -0.02em; }
 .sg-home .mark span { display: inline-block; color: var(--fg); font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
-.sg-home .sg-box { inset: 6px 2px; }
+/* The box lies under the letters, so each letter keeps its own hue. */
+.sg-home .sg-box { inset: 4px 0; z-index: 1; mix-blend-mode: normal; }
 /* Pointing: the white box closes in, and the wordmark replaces the diamond. */
 .sg-home:is(:hover, :focus-visible) { --sg-split: 0%; }
 .sg-home:is(:hover, :focus-visible) .sg-dia { visibility: hidden; }
 .sg-home:is(:hover, :focus-visible) .sg-word { visibility: visible; }
+/* Each letter holds its rainbow hue, darkened to read on the white. */
+.sg-home:is(:hover, :focus-visible) .mark span { color: color-mix(in oklch, var(--c) 78%, var(--ink)); }
 /* Keyboard focus: an ink bar at the foot. Never a ring. */
 .sg-home:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--acc-ink); }
 

@@ -62,7 +62,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 
 ## The way back: the diamond
 
-A small hairline diamond floats at the stage's top, centred, cased in ink (Tom, 2026-11-30: "no more notch"). Pointing or focus closes the bar's white flash box over it at 30 fps and shows `‹ Stimmings` in the shell's wordmark, dark on the white. The link keeps the wordmark's width, so nothing moves. A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
+A small hairline diamond floats at the stage's top, centred, cased in ink (Tom, 2026-11-30: "no more notch"). Pointing or focus closes the bar's white flash box over it at 30 fps and shows the shell's wordmark on the white, each letter in its rainbow hue, centred in the box (Tom, 2026-11-30: no chevron, a little bigger). The link keeps the wordmark's width, so nothing moves. A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
 
 ## Floors
 
