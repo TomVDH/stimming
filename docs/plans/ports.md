@@ -42,7 +42,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 
 | No. | Toy | Type | Map | Shared modules | Other |
 |---|---|---|---|---|---|
-| 1 | `morpher` | Scene, to **Shader** | Map | `detail()`, `oklchLinear` | |
+| 1 | `morpher` | Scene, to **Shader** | Map | `detail()`, `oklchLinear` | TypeScript in `src/` since 2026-12-01 (`stimming-mk01`) |
 | 2 | `pop` | Scene, to **Shader** (last) | | | Fail line; bloom needs `bloomPass` (waits) |
 | 3 | `fidget` | Sketch | | `oklchLinear` | TypeScript in `src/` since 2026-11-30 (`stimming-tla0`) |
 | 4 | `domino` | Scene | Map | `oklchLinear` | |
