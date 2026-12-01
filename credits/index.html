@@ -33,6 +33,11 @@ a:focus-visible { outline: none !important; box-shadow: 0 3px 0 var(--focus), 0 
 .page > header { display: block; margin-bottom: clamp(24px, 4vw, 40px); }
 
 h1 { font: 700 clamp(32px, 5vw, 48px)/1 "B612", var(--sans); letter-spacing: -0.02em; margin: 0 0 12px; }
+/* The annex's font rules (Tom, 2026-11-30): the title in Iosevka Term Slab caps, section labels in slab caps, entry names in slab mixed case; prose stays B612. */
+/* stim.css sets every heading in B612 with !important, so these need it too. */
+.page h1 { font-family: "Iosevka Term Slab", ui-monospace, monospace !important; font-weight: 800; line-height: 0.9; letter-spacing: 0; text-transform: uppercase; }
+.page h2 { font-family: var(--slab) !important; }
+.cr h3 { font-family: var(--slab) !important; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .lead { font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 58ch; margin: 0; }
 .lead em { font-style: normal; color: var(--fg); }
 
