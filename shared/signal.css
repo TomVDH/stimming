@@ -129,10 +129,17 @@
 /* The flash is a diamond: its sides close in from the left and right points. */
 .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 38px; height: 38px; translate: -50% -50%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 /* How to play, first tap: the toy's help quip alone; second tap: the controls (Tom, 2026-11-30). */
-.sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; max-width: 34ch; font: 400 15px/1.45 "B612", var(--sans, system-ui); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
+.sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; font: 400 15px/1.45 "B612", var(--sans, system-ui); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
 .sg-ui .sg-sheet--how[data-step="1"] .sg-how, .sg-ui .sg-sheet--how:not([data-step="1"]) .sg-quip { display: none; }
 /* How to play flows into columns, so a long list stays short. */
 .sg-ui .sg-sheet--how { width: min(860px, calc(100% - 2 * var(--pad))); }
+/* The quip step is as narrow as Settings, so the quip sits centred, its lines left-aligned (Tom, 2026-11-30). */
+.sg-ui .sg-sheet--how[data-step="1"] { width: min(420px, calc(100% - 2 * var(--pad))); }
+/* Two pips at the header's right say which step shows; the lit one wears the toy's ink. */
+.sg-ui .sg-pips { display: none; gap: 6px; margin-left: auto; }
+.sg-ui .sg-sheet--how[data-two] .sg-pips { display: inline-flex; }
+.sg-ui .sg-pips i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in oklch, var(--fg) 28%, transparent); }
+.sg-ui .sg-sheet--how[data-step="1"] .sg-pips i:first-child, .sg-ui .sg-sheet--how[data-step="2"] .sg-pips i:last-child { background: var(--acc-ink); }
 .sg-ui .sg-how { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); column-gap: 28px; }
 .sg-ui .sg-how-row { grid-column: auto; grid-template-columns: minmax(84px, max-content) 1fr; column-gap: 12px; }
 /* Each word carries a dark edge, so it reads on any scene. */

@@ -533,10 +533,14 @@ export function mountSignal(id, spec, ui, core) {
       // The help quip is the toy's `helpQuip` in toys.json; a toy with none opens on its controls.
       const quip = text('p', 'sg-quip', '');
       sheet.el.insertBefore(quip, how);
+      const pips = h('span', 'sg-pips', '<i></i><i></i>');
+      pips.setAttribute('aria-hidden', 'true');
+      sheet.el.querySelector('.sg-sheet-hd')?.append(pips);
       info.addEventListener('click', e => {
         if (sheet.el.hidden) {
           quip.textContent = toy.helpQuip || '';
           sheet.el.dataset.step = quip.textContent ? '1' : '2';
+          sheet.el.toggleAttribute('data-two', !!quip.textContent);
           return;
         }
         if (sheet.el.dataset.step !== '1') return;
