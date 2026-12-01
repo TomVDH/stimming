@@ -11,6 +11,6 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["shared/**/*.js", "shared/types/*.d.ts", "rain/*.js", "dijkstra/*.js"],
+  "include": ["shared/**/*.js", "shared/types/*.d.ts", "dijkstra/*.js"],
   "exclude": ["shared/menu/icons/**", "shared/menu/icons-menu.js"]
 }

@@ -30,7 +30,8 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-import { initPage, sound, onQuality, pixelRatio, stage, idle, oklchLinear } from '../shared/stim.js';
+import { initPage, sound, onQuality, pixelRatio, stage, idle, oklchLinear, pageReady } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
 stage('libs');
 // Space steps the weather; arrows wipe stripes. The page binds both below.
 const ui = initPage({ id: 'rain', bar: {
@@ -43,29 +44,29 @@ const ui = initPage({ id: 'rain', bar: {
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click', 'Wipe a spot'], ['drag', 'Wipe the fog'], ['← → ↑ ↓', 'Wipe a stripe'], ['space', 'Select the next weather']],
 } });
-const panel = document.getElementById('pane'), canvas = panel.querySelector('canvas');
+const panel = document.getElementById('pane')!, canvas = panel.querySelector('canvas')!;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
 RM.addEventListener?.('change', e => { reduce = e.matches; rainLevel(); });
 const TAU = Math.PI * 2;
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
-const lerp = (a, b, t) => a + (b - a) * t;
-const rand = (a, b) => a + Math.random() * (b - a);
-const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const sstep = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const nextFrame = () => new Promise(r => requestAnimationFrame(r));
 // Seeded random keeps the street the same across resizes.
-const rng = s => () => {
+const rng = (s: number) => () => {
   s = (s + 0x6d2b79f5) | 0;
   let t = Math.imul(s ^ (s >>> 15), 1 | s);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const hash2 = (x, y) => {
+const hash2 = (x: number, y: number) => {
   let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
-function vnoise(x, y) {
+function vnoise(x: number, y: number) {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
   const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
   return lerp(lerp(hash2(ix, iy), hash2(ix + 1, iy), sx), lerp(hash2(ix, iy + 1), hash2(ix + 1, iy + 1), sx), sy);
@@ -73,12 +74,12 @@ function vnoise(x, y) {
 
 /* ---------- colour: OKLCH in, linear sRGB out ---------- */
 // Chroma shrinks until the colour fits sRGB.
-function linear(L, C, h) {
+function linear(L: number, C: number, h: number) {
   let c = oklchLinear(L, C, h);
   for (let i = 0; i < 24 && (Math.min(...c) < -1e-4 || Math.max(...c) > 1.0001); i++) c = oklchLinear(L, (C *= 0.9), h);
   return c.map(v => clamp(v));
 }
-const SKY = {
+const SKY: Record<string, number[]> = {
   uSkyTop: linear(0.27, 0.06, 272),
   uSkyMid: linear(0.38, 0.075, 298),
   uGlow: linear(0.54, 0.085, 42),
@@ -98,20 +99,20 @@ const LIT = {
 const BW = 0.085, NB = 40, YS = 0.62;
 const roofs = new Float32Array(NB);
 let lightData = new Float32Array(0), nLights = 0, sceneA = 0;
-function buildScene(A) {
+function buildScene(A: number) {
   sceneA = A;
   const R = rng(20261102);
   for (let i = 0; i < NB; i++) {
     const h = R();
     roofs[i] = 0.26 + 0.18 * h * h - (R() < 0.18 ? 0.07 : 0);
   }
-  const L = [];
+  const L: number[] = [];
   // Twelve floats per light: place, size, phase, colour, rate, drift, flicker, stretch.
-  const put = (x, y, rad, col, k, amp, v = 0, tall = 1) => {
+  const put = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v = 0, tall = 1) => {
     L.push(x, y, rad, R() * TAU, col[0] * k, col[1] * k, col[2] * k, 0.4 + R() * 1.1, v, amp, tall, 0);
   };
   // The wet street mirrors each light as a dim upright streak.
-  const mirror = (x, y, rad, col, k, amp, v = 0) => put(x, YS + (YS - y) * 0.45 + 0.05, rad * 0.9, col, k * 0.16, amp * 1.6, v, 2.2);
+  const mirror = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v = 0) => put(x, YS + (YS - y) * 0.45 + 0.05, rad * 0.9, col, k * 0.16, amp * 1.6, v, 2.2);
   const nb = Math.min(NB, Math.ceil(A / BW));
   for (let n = Math.round(20 * A), i = 0; i < n; i++) {
     const b = Math.floor(R() * nb), x = (b + 0.15 + 0.7 * R()) * BW;
@@ -158,15 +159,18 @@ function buildScene(A) {
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
 const MAXV = 12, LEAD = 0.004;
-let ac = null, out = null, noise = null, askedAt = -1e9, voices = 0, dripNext = 0;
-let amb = null, bedF = null, patG = null, windG = null, windF = null, sq = null, sqNext = 0;
-const jit = x => 1 + (Math.random() * 2 - 1) * x;
+interface Squeaker { o: OscillatorNode; bp: BiquadFilterNode; g: GainNode }
+let ac: AudioContext | null = null, out: GainNode | null = null, noise: AudioBuffer | null = null;
+let askedAt = -1e9, voices = 0, dripNext = 0;
+let amb: GainNode | null = null, bedF: AudioParam | null = null, patG: GainNode | null = null;
+let windG: GainNode | null = null, windF: AudioParam | null = null, sq: Squeaker | null = null, sqNext = 0;
+const jit = (x: number) => 1 + (Math.random() * 2 - 1) * x;
 // Busy moments soften each voice; the compressor catches the rest.
 const level = () => 1 / (1 + 0.08 * voices);
 
 function audio() {
   if (!ac) {
-    const AC = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
+    const AC = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     try { ac = new AC(); } catch (err) { return; }
     const comp = ac.createDynamicsCompressor();
@@ -180,8 +184,8 @@ function audio() {
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    ambience();
-    squeaker();
+    ambience(ac, out);
+    squeaker(ac, out);
   }
   // Off screen, the rain stays silent until the window returns.
   if (!running) { ac.suspend()?.catch(() => {}); return; }
@@ -192,29 +196,29 @@ function live() {
   if (!sound.on || !ac || ac.state === 'closed') return null;
   return ac.state === 'running' || performance.now() - askedAt < 250 ? ac : null;
 }
-function track(src, ...tails) {
+function track(src: AudioScheduledSourceNode, ...tails: AudioNode[]) {
   voices++;
   src.onended = () => { voices--; tails.forEach(n => n.disconnect()); };
 }
 const GESTURE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter']);
-function unlock(e) {
-  if (!sound.on || (e.type === 'keydown' && !GESTURE_KEYS.has(e.key))) return;
+function unlock(e: Event) {
+  if (!sound.on || (e.type === 'keydown' && !GESTURE_KEYS.has((e as KeyboardEvent).key))) return;
   // A touch counts as a gesture only once the finger lifts.
-  if (!ac && e.type === 'pointerdown' && e.pointerType !== 'mouse') return;
+  if (!ac && e.type === 'pointerdown' && (e as PointerEvent).pointerType !== 'mouse') return;
   audio();
 }
 // Touchend is the gesture iOS needs.
 ['pointerdown', 'pointerup', 'keydown', 'touchend'].forEach(t => addEventListener(t, unlock, { capture: true, passive: true }));
 
 // Scales a buffer channel to a target loudness.
-function norm(d, rms) {
+function norm(d: Float32Array, rms: number) {
   let s = 0;
   for (let i = 0; i < d.length; i++) s += d[i] * d[i];
   const k = rms / Math.sqrt(s / d.length || 1);
   for (let i = 0; i < d.length; i++) d[i] *= k;
 }
 // The rain bed: pink noise, a high hiss and a sparse patter.
-function ambience() {
+function ambience(ac: AudioContext, out: GainNode) {
   const sr = ac.sampleRate;
   const bed = ac.createBuffer(2, Math.round(sr * 5.3), sr);
   for (let c = 0; c < 2; c++) {
@@ -244,7 +248,7 @@ function ambience() {
   amb = ac.createGain();
   amb.gain.value = 0;
   amb.connect(out);
-  const loop = (buf, rate, off) => {
+  const loop = (buf: AudioBuffer, rate: number, off: number) => {
     const s = ac.createBufferSource();
     s.buffer = buf;
     s.loop = true;
@@ -252,14 +256,14 @@ function ambience() {
     s.start(0, off);
     return s;
   };
-  const filter = (type, f, q) => {
+  const filter = (type: BiquadFilterType, f: number, q: number) => {
     const b = ac.createBiquadFilter();
     b.type = type;
     b.frequency.value = f;
     b.Q.value = q;
     return b;
   };
-  const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+  const gain = (v: number) => { const g = ac.createGain(); g.gain.value = v; return g; };
   const lp = filter('lowpass', 1500, 0.4), bedG = gain(0.42), hissG = gain(0.07);
   patG = gain(0.45);
   bedF = lp.frequency;
@@ -273,7 +277,7 @@ function ambience() {
   windF = wb.frequency;
   loop(bed, 0.6, 1.3).connect(wb).connect(windG).connect(out);
   // Slow sine swells keep the rain from sounding like a loop.
-  const lfo = (f, depth, param) => {
+  const lfo = (f: number, depth: number, param: AudioParam) => {
     const o = ac.createOscillator();
     o.frequency.value = f;
     o.connect(gain(depth)).connect(param);
@@ -287,8 +291,8 @@ function ambience() {
   rainLevel(true);
 }
 // Heavier rain is louder and brighter.
-function rainLevel(fade) {
-  if (!amb) return;
+function rainLevel(fade = false) {
+  if (!amb || !ac || !bedF || !patG || !windG || !windF) return;
   const t = ac.currentTime, k = wx.gain * (reduce ? 0.8 : 1);
   amb.gain.setTargetAtTime(k, t, fade ? 0.9 : 0.4);
   bedF.setTargetAtTime(wx.bed, t, 0.5);
@@ -297,7 +301,7 @@ function rainLevel(fade) {
   windF.setTargetAtTime(280 + 620 * windGoal, t, 0.5);
 }
 // A sawtooth through a narrow band: the glass's squeak.
-function squeaker() {
+function squeaker(ac: AudioContext, out: GainNode) {
   const o = ac.createOscillator(), v = ac.createOscillator(), vg = ac.createGain();
   const bp = ac.createBiquadFilter(), g = ac.createGain();
   o.type = 'sawtooth';
@@ -315,7 +319,7 @@ function squeaker() {
   sq = { o, bp, g };
 }
 // Glass squeaks in short chirps while the finger keeps moving.
-function squeak(speed) {
+function squeak(speed: number) {
   const a = live();
   if (!a || !sq) return;
   const t = a.currentTime + LEAD;
@@ -336,14 +340,14 @@ function squeak(speed) {
   sqNext = t + dur + rand(0.12, 0.55);
 }
 // A running drop ticks: a rising plink over a tiny click.
-function drip(x, size) {
+function drip(x: number, size: number) {
   const a = live();
-  if (!a || voices >= MAXV) return;
+  if (!a || voices >= MAXV || !out) return;
   const t = a.currentTime + LEAD;
   if (t < dripNext) return;
   dripNext = t + rand(0.08, 0.28);
   const f = (1 - 0.35 * size) * jit(0.12), g = level() * (0.45 + 0.55 * size) * jit(0.15);
-  let end = out, pan = null;
+  let end: AudioNode = out, pan: StereoPannerNode | null = null;
   if (a.createStereoPanner) {
     pan = a.createStereoPanner();
     pan.pan.value = clamp(x * 1.6 - 0.8, -0.8, 0.8);
@@ -379,45 +383,52 @@ const MAX_DROPS = 1600, REF = 1160 * 652, VIS = 0.43;
 // RK turns one of its radius pixels into ours; speeds stay in pixels.
 let W = 0, H = 0, S = 1, RK = 0.73, R_MIN = 15, R_MAX = 36, G = 42, area = 1, pr = 1;
 // Each weather sets drop and mist rates per second and the sound.
-const WEATHER = {
+interface Weather { rain: number; mist: number; gain: number; bed: number; pat: number }
+const WEATHER: Record<string, Weather> = {
   drizzle: { rain: 10, mist: 110, gain: 0.4, bed: 1100, pat: 0.3 },
   rain: { rain: 30, mist: 260, gain: 0.62, bed: 1500, pat: 0.45 },
   storm: { rain: 72, mist: 560, gain: 1, bed: 2300, pat: 0.7 },
 };
-let drops = [], born = [], wx = WEATHER.rain, rainAcc = 0, mistAcc = 0;
+interface Drop {
+  x: number; y: number; r: number; sx: number; sy: number;
+  m: number; mx: number; last: number; next: number; parent: Drop | null;
+  dead: boolean; shrink: number; ran: boolean; fresh: boolean;
+  leg: number; jag: number; bias: number; rot: number; lean: number;
+}
+let drops: Drop[] = [], born: Drop[] = [], wx = WEATHER.rain, rainAcc = 0, mistAcc = 0;
 // Wind runs from still air to a side window at speed.
 // At full wind the path tilts 1.28 radians, nearly level.
 const WIND_TILT = 1.28, UPWIND = 0.35;
 let wind = 0, windGoal = 0, windT = 0;
 // The airflow bends across the glass and shifts, so paths arc.
-const flowAt = (x, y) => wind * (WIND_TILT + 0.55 * (2 * vnoise(x / (260 * S), y / (260 * S) + windT * 0.22) - 1));
+const flowAt = (x: number, y: number) => wind * (WIND_TILT + 0.55 * (2 * vnoise(x / (260 * S), y / (260 * S) + windT * 0.22) - 1));
 // Wind lowers the top speed, so paths stay watchable.
 const topSpeed = () => (40 - 24 * wind) * S;
 // Queued instances, six floats each, in device pixels.
-const mistQ = [], eraseQ = [];
+const mistQ: number[] = [], eraseQ: number[] = [];
 const rates = () => {
   const k = reduce ? 0.45 : 1;
   return { rain: wx.rain * k, mist: wx.mist * k };
 };
 // A new drop checks once for drops it lands on.
-function makeDrop(o) {
+function makeDrop(o: Partial<Drop>): Drop | null {
   if (drops.length + born.length >= MAX_DROPS) return null;
   return Object.assign({ x: 0, y: 0, r: R_MIN, sx: 0, sy: 0, m: 0, mx: 0, last: 0, next: 0, parent: null, dead: false, shrink: 0, ran: false, fresh: true, leg: 0, jag: 0, bias: rand(-1, 1), rot: 0, lean: 0 }, o);
 }
 // Sprite quads cover the bitmap's middle, where the water is.
-function stamp(q, x, y, r, sx = 0, sy = 0) {
+function stamp(q: number[], x: number, y: number, r: number, sx = 0, sy = 0) {
   const h = 0.78 * r * (1 + sy) * pr;
   q.push(x * pr, y * pr, 0.52 * r * (1 + sx) * pr, 0, h, h);
 }
 const sprayR = () => 1.8 + 2.4 * Math.random() ** 2;
-function burst(n) {
+function burst(n: number) {
   for (let i = 0; i < n; i++) stamp(mistQ, Math.random() * W, Math.random() * H, sprayR());
 }
 
 // Collisions look up neighbours on a coarse grid.
 let gcols = 0, grows = 0;
-const grid = [];
-const gx = x => clamp(Math.floor(x / G) + 1, 0, gcols - 1), gy = y => clamp(Math.floor(y / G) + 1, 0, grows - 1);
+const grid: Drop[][] = [];
+const gx = (x: number) => clamp(Math.floor(x / G) + 1, 0, gcols - 1), gy = (y: number) => clamp(Math.floor(y / G) + 1, 0, grows - 1);
 function buildGrid() {
   gcols = Math.ceil(W / G) + 3;
   grows = Math.ceil(H / G) + 3;
@@ -427,7 +438,7 @@ function buildGrid() {
   for (const d of drops) if (!d.dead) grid[gy(d.y) * gcols + gx(d.x)].push(d);
 }
 // The larger drop takes most of the other's water and its speed.
-function merge(a, b) {
+function merge(a: Drop, b: Drop) {
   const moving = a.m > S || b.m > S;
   a.r = Math.min(R_MAX, Math.sqrt(a.r * a.r + 0.8 * b.r * b.r));
   // It jogs toward the drop it swallows, and speeds up.
@@ -437,7 +448,7 @@ function merge(a, b) {
   b.dead = true;
   if (moving && a.r > R_MAX * 0.5 && Math.random() < 0.3) drip(a.x / W, (a.r - R_MIN) / (R_MAX - R_MIN));
 }
-function collide(d) {
+function collide(d: Drop) {
   const cx = gx(d.x), cy = gy(d.y);
   for (let j = Math.max(0, cy - 1); j <= Math.min(grows - 1, cy + 1); j++) {
     for (let i = Math.max(0, cx - 1); i <= Math.min(gcols - 1, cx + 1); i++) {
@@ -453,7 +464,7 @@ function collide(d) {
 }
 // One step of the rain, in sixtieths of a second.
 // Speeds are pixels per sixtieth; d.r / RK is a model radius.
-function step(dt) {
+function step(dt: number) {
   const ts = dt * 60, slow = reduce ? 0.55 : 1, rt = rates();
   // The slider's wind arrives gradually, and gusts come and go.
   windT += dt;
@@ -567,7 +578,7 @@ function step(dt) {
 const FC = 4, FOG_TIME = 28;
 let FW = 0, FH = 0, fog = new Float32Array(0), fogRate = new Float32Array(0), fogBytes = new Uint8Array(0);
 let fogLive = true, fogDirty = true;
-function regridFog(w, h) {
+function regridFog(w: number, h: number) {
   const ow = FW, oh = FH, old = fog;
   FW = Math.max(8, Math.round(w / FC));
   FH = Math.max(8, Math.round(h / FC));
@@ -592,7 +603,7 @@ function regridFog(w, h) {
   }
 }
 // Thins the fog under a soft round brush, in CSS pixels.
-function fogCut(x, y, rad, k) {
+function fogCut(x: number, y: number, rad: number, k: number) {
   if (!FW) return;
   k = Math.min(k, 0.95);
   const cw = W / FW, ch = H / FH, gx = x / cw - 0.5, gy = y / ch - 0.5, rx = rad / cw, ry = rad / ch;
@@ -608,7 +619,7 @@ function fogCut(x, y, rad, k) {
   }
   fogLive = true;
 }
-function fogStep(dt) {
+function fogStep(dt: number) {
   if (!fogLive) return;
   const k = dt / FOG_TIME;
   let open = false;
@@ -622,8 +633,8 @@ function fogStep(dt) {
 }
 
 /* ---------- wiping ---------- */
-const brush = type => clamp(Math.sqrt(W * H) * 0.036, 20, 36) * (type === 'touch' ? 1.2 : 1);
-function wipeAt(x, y, R) {
+const brush = (type = '') => clamp(Math.sqrt(W * H) * 0.036, 20, 36) * (type === 'touch' ? 1.2 : 1);
+function wipeAt(x: number, y: number, R: number) {
   fogCut(x, y, R, 0.55);
   eraseQ.push(x * pr, y * pr, R * pr, 0, R * pr, R * pr);
   for (const d of drops) {
@@ -638,24 +649,28 @@ function wipeAt(x, y, R) {
     d.fresh = true;
   }
 }
-function wipeSeg(x0, y0, x1, y1, R) {
+function wipeSeg(x0: number, y0: number, x1: number, y1: number, R: number) {
   const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (R * 0.3)));
   for (let k = 1; k <= n; k++) wipeAt(lerp(x0, x1, k / n), lerp(y0, y1, k / n), R);
 }
 // Arrow keys sweep stripes outward from the middle.
-const sweeps = [], lanes = { h: 0, v: 0 };
-function laneAt(n, span, R) {
+interface Sweep {
+  horiz: boolean; dir: number; lane: number; R: number;
+  t: number; dur: number; bow: number; px: number | null; py: number | null;
+}
+const sweeps: Sweep[] = [], lanes = { h: 0, v: 0 };
+function laneAt(n: number, span: number, R: number) {
   const gap = 1.7 * R, most = Math.max(0, Math.floor((span / 2 - R * 0.6) / gap)), i = n % (2 * most + 1);
   return span / 2 + (i === 0 ? 0 : i % 2 ? (i + 1) / 2 : -i / 2) * gap;
 }
-function sweep(key) {
+function sweep(key: string) {
   if (!W) return;
   const R = brush() * 1.15, horiz = key === 'ArrowLeft' || key === 'ArrowRight';
   const dir = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
   const lane = horiz ? laneAt(lanes.h++, H, R) : laneAt(lanes.v++, W, R);
   sweeps.push({ horiz, dir, lane, R, t: 0, dur: 0.6, bow: rand(-0.35, 0.35) * R, px: null, py: null });
 }
-function stepSweeps(dt) {
+function stepSweeps(dt: number) {
   for (let i = sweeps.length - 1; i >= 0; i--) {
     const s = sweeps[i];
     s.t = Math.min(1, s.t + dt / s.dur);
@@ -664,7 +679,7 @@ function stepSweeps(dt) {
     // A hand's stroke bows a little.
     const b = s.lane + Math.sin(e * Math.PI) * s.bow;
     const x = s.horiz ? a : b, y = s.horiz ? b : a;
-    if (s.px != null) {
+    if (s.px != null && s.py != null) {
       wipeSeg(s.px, s.py, x, y, s.R);
       squeak(Math.hypot(x - s.px, y - s.py) / Math.max(dt, 1e-3));
     }
@@ -675,7 +690,7 @@ function stepSweeps(dt) {
 }
 
 /* ---------- layout ---------- */
-function layoutGlass(w, h) {
+function layoutGlass(w: number, h: number) {
   const oW = W, oH = H, oS = S;
   W = w;
   H = h;
@@ -695,7 +710,8 @@ function seedGlass() {
   drops = [];
   for (let n = Math.round(240 * area), i = 0; i < n; i++) {
     const r = R_MIN * 0.5 + (R_MAX * 0.75 - R_MIN * 0.5) * Math.random() ** 3;
-    drops.push(makeDrop({ x: Math.random() * W, y: Math.random() * H, r }));
+    const d = makeDrop({ x: Math.random() * W, y: Math.random() * H, r });
+    if (d) drops.push(d);
   }
   // A few seconds of rain have already run.
   for (let k = 0; k < 150; k++) step(1 / 60);
@@ -885,29 +901,44 @@ function dropBitmap() {
   return px;
 }
 
-let gl = null, FLOAT = false, P = null, emptyVao = null, bokehVao = null, dropVao = null;
-let quadBuf = null, lightBuf = null, instBuf = null, instCap = 0, fogTex = null, dropTex = null;
-let sharp = null, soft = null, mist = null, wet = null, ready = false;
+interface Program {
+  p: WebGLProgram;
+  v: WebGLShader;
+  f: WebGLShader;
+  u: Record<string, WebGLUniformLocation | null>;
+}
+interface Programs { bg: Program; bokeh: Program; drop: Program; comp: Program }
+interface Target {
+  tex: WebGLTexture | null;
+  fb: WebGLFramebuffer | null;
+  w: number;
+  h: number;
+}
+let gl: WebGL2RenderingContext, FLOAT = false, P: Programs;
+let emptyVao: WebGLVertexArrayObject | null = null, bokehVao: WebGLVertexArrayObject | null = null, dropVao: WebGLVertexArrayObject | null = null;
+let quadBuf: WebGLBuffer | null = null, lightBuf: WebGLBuffer | null = null, instBuf: WebGLBuffer | null = null, instCap = 0;
+let fogTex: WebGLTexture | null = null, dropTex: WebGLTexture | null = null;
+let sharp: Target, soft: Target, mist: Target, wet: Target, ready = false;
 let inst = new Float32Array(6 * 4096);
 
-function compile(vs, fs) {
-  const sh = (type, src) => {
-    const s = gl.createShader(type);
+function compile(vs: string, fs: string): Program {
+  const sh = (type: number, src: string) => {
+    const s = gl.createShader(type) as WebGLShader;
     gl.shaderSource(s, src);
     gl.compileShader(s);
     return s;
   };
-  const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);
+  const p = gl.createProgram() as WebGLProgram, v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);
   gl.attachShader(p, v);
   gl.attachShader(p, f);
   gl.linkProgram(p);
   return { p, v, f, u: {} };
 }
-function uni(prog, names) {
+function uni(prog: Program, names: string[]) {
   for (const n of names) prog.u[n] = gl.getUniformLocation(prog.p, n);
 }
 async function initGL() {
-  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
   if (!gl) throw new Error('WebGL 2 unavailable');
   const par = gl.getExtension('KHR_parallel_shader_compile');
   // Float targets keep bright lights from clipping.
@@ -989,7 +1020,7 @@ async function initGL() {
   fogDirty = true;
   if (nLights) uploadLights();
 }
-function texParams(min) {
+function texParams(min: number) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, min === gl.NEAREST ? gl.NEAREST : gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -1001,7 +1032,7 @@ function uploadLights() {
   gl.useProgram(P.bg.p);
   gl.uniform1fv(P.bg.u.uRoof, roofs);
 }
-function target(w, h, fmt, filter, mips) {
+function target(w: number, h: number, fmt: number, filter: number, mips = false): Target {
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texStorage2D(gl.TEXTURE_2D, mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, fmt, w, h);
@@ -1013,7 +1044,7 @@ function target(w, h, fmt, filter, mips) {
   gl.clear(gl.COLOR_BUFFER_BIT);
   return { tex, fb, w, h };
 }
-function freeTarget(t) {
+function freeTarget(t: Target | undefined) {
   if (!t) return;
   gl.deleteTexture(t.tex);
   gl.deleteFramebuffer(t.fb);
@@ -1050,7 +1081,7 @@ function fit() {
 }
 
 /* ---------- drawing ---------- */
-function backdrop(t, blur, time) {
+function backdrop(t: Target, blur: number, time: number) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
   gl.viewport(0, 0, t.w, t.h);
   gl.disable(gl.BLEND);
@@ -1070,19 +1101,19 @@ function backdrop(t, blur, time) {
   gl.bindVertexArray(bokehVao);
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nLights);
 }
-function dropAttribs(base) {
+function dropAttribs(base: number) {
   gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
   gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, base * 24);
   gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 24, base * 24 + 16);
 }
-function drawRange(mode, base, n) {
+function drawRange(mode: number, base: number, n: number) {
   if (!n) return;
   gl.uniform1i(P.drop.u.uMode, mode);
   dropAttribs(base);
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
 }
 let decayAcc = 0;
-function render(now, dt = 0) {
+function render(now: number, dt = 0) {
   const cw = canvas.width, ch = canvas.height;
   const time = ((now / 1000) % 5000) * (reduce ? 0.5 : 1);
   backdrop(sharp, 0, time);
@@ -1167,7 +1198,7 @@ function render(now, dt = 0) {
 
 /* ---------- one loop, running while the window is in view ---------- */
 let raf = 0, last = 0, running = false, onScreen = false, lowDpr = false, slow = 0, frames = 0;
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!running || !ready) return;
   const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, 1 / 20);
@@ -1201,13 +1232,14 @@ function sync() {
 }
 
 /* ---------- input ---------- */
-let rect = null;
+let rect: DOMRect | null = null;
 addEventListener('scroll', () => { rect = null; }, { passive: true });
-function local(e) {
+function local(e: PointerEvent): [number, number] {
   const r = rect || (rect = panel.getBoundingClientRect());
   return [e.clientX - r.left, e.clientY - r.top];
 }
-const strokes = new Map();
+interface Stroke { x: number; y: number; t: number; R: number; v: number }
+const strokes = new Map<number, Stroke>();
 panel.addEventListener('pointerdown', e => {
   if (!ready || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const [x, y] = local(e);
@@ -1231,32 +1263,34 @@ panel.addEventListener('pointermove', e => {
   }
   squeak(s.v);
 });
-const lift = e => strokes.delete(e.pointerId);
+const lift = (e: PointerEvent) => strokes.delete(e.pointerId);
 panel.addEventListener('pointerup', lift);
 panel.addEventListener('pointercancel', lift);
 panel.addEventListener('contextmenu', e => e.preventDefault());
 
 // Space steps to the next weather and wraps round.
 const nextWeather = () => {
+  const choice = ui.choice;
+  if (!choice) return;
   const keys = Object.keys(WEATHER);
-  ui.choice.set(keys[(keys.indexOf(ui.choice.value) + 1) % keys.length], true);
+  choice.set(keys[(keys.indexOf(choice.value) + 1) % keys.length], true);
 };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-  if (/** @type {Element} */ (e.target).closest?.('input, textarea, select, [contenteditable]')) return;
+  if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
   if (e.key.startsWith('Arrow')) {
     e.preventDefault();
     if (ready) sweep(e.key);
   } else if (e.key === ' ') {
     // Buttons and links keep Space for themselves.
-    if (/** @type {Element} */ (e.target).closest?.('button, a')) return;
+    if ((e.target as Element).closest?.('button, a')) return;
     e.preventDefault();
     if (!e.repeat) nextWeather();
   }
 });
 // A new quality choice clears the slow-frame step.
 onQuality(() => { lowDpr = false; slow = 0; fit(); });
-sound.onChange(on => {
+sound.onChange((on: boolean) => {
   if (on) audio();
   else if (ac) ac.suspend()?.catch(() => {});
 });
@@ -1266,7 +1300,7 @@ function failed() {
   ready = false;
   sync();
   canvas.hidden = true;
-  /** @type {HTMLElement} */ (panel.querySelector('.fail')).hidden = false;
+  (panel.querySelector('.fail') as HTMLElement).hidden = false;
   ui.hideControls();
 }
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; sync(); });
@@ -1300,3 +1334,7 @@ async function boot() {
 }
 if (document.readyState === 'complete') boot();
 else addEventListener('load', boot, { once: true });
+
+
+// The intro holds until the page, its font and the first frame are in.
+playIntro({ ready: pageReady() });

@@ -24,7 +24,7 @@ A finger or the arrow keys wipe the fog away, and the glass squeaks. The Wind sl
 ## Controls
 
 <!-- gen:bar -->
-Bar: v3, the Signal bar, over Bar v2 (`rain/main.js:36`). Copy rewritten 2026-11-17.
+Bar: v3, the Signal bar, over Bar v2 (`rain/src/main.ts:37`). Copy rewritten 2026-11-17.
 
 | Slot | Holds |
 |---|---|
@@ -70,11 +70,11 @@ Local copies of shared code (drift), from `docs/plans/modularize.md`:
 | Copy | Where | Module | State |
 |---|---|---|---|
 | `lin()`, the OKLCH matrix | Was `main.js:73` | `oklchLinear` (step 2) | Done: Rain is the reference port |
-| `srgb()` with clamp, `knee()` | `main.js:826` (GLSL in `COMP_FS`) | `shared/output.js` (step 3) | Open: waits for its reference port, `stone` |
-| `compile`, `uni`, the parallel-compile poll, `target`, `texParams` (family C) | `main.js:891` to `:1018` | `shared/gl.js` (step 4) | Open: waits for its reference port, `bismuth` |
+| `srgb()` with clamp, `knee()` | `src/main.ts:826` (GLSL in `COMP_FS`) | `shared/output.js` (step 3) | Open: waits for its reference port, `stone` |
+| `compile`, `uni`, the parallel-compile poll, `target`, `texParams` (family C) | `src/main.ts:924` to `:1050` | `shared/gl.js` (step 4) | Open: waits for its reference port, `bismuth` |
 | Hoskins `hash`, `vnoise` | GLSL in `COMP_FS` | `shared/noise.js` (step 9) | Open: waits for `frost` |
-| `audio`, `live`, `unlock` (a hand copy of the audio kit) | `main.js:165` to `:203` | `audioKit()` (step 1, proved by `eyes`) | Open. Not in Rain's row of `docs/plans/ports.md`; Tom decides |
-| `jit`, `level`, `track` | `main.js:161` to `:196` | `shared/voices.js` (step 7) | Waits for Tom |
+| `audio`, `live`, `unlock` (a hand copy of the audio kit) | `src/main.ts:171` to `:208` | `audioKit()` (step 1, proved by `eyes`) | Open. Not in Rain's row of `docs/plans/ports.md`; Tom decides |
+| `jit`, `level`, `track` | `src/main.ts:167` to `:202` | `shared/voices.js` (step 7) | Waits for Tom |
 
 `linear()` keeps its own gamut loop on top of `oklchLinear`: chroma shrinks by 0.9 until the colour fits. culori fits another way, so only the matrix moved.
 
@@ -83,12 +83,13 @@ Local copies of shared code (drift), from `docs/plans/modularize.md`:
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 55 | The page: markup, stage style, `<script type="module" src="main.js">`, then the three-line intro script |
-| `main.js` | 1300 | The toy's module; `npm run check` type-checks it |
+| `index.html` | 58 | The page: markup, stage style, `<script type="module" src="./dist/main.js">` |
+| `src/main.ts` | 1340 | The toy and intro modules; `npm run check` type-checks them |
+| `tsconfig.json` | 12 | The toy's strict TypeScript project |
 <!-- /gen:files -->
 
-The intro script stays inline in the page, after `main.js`, so the modules run in the same order as before the move.
-`main.js` keeps the MIT notice for the parts that follow Radiant's Rain on Glass and Codrops' RainEffect.
+The intro call stays at the end of `src/main.ts`, after the toy code, so the modules run in the same order as before the move.
+`src/main.ts` keeps the MIT notice for the parts that follow Radiant's Rain on Glass and Codrops' RainEffect.
 
 ## Render pipeline
 
@@ -100,7 +101,7 @@ Two half-size and quarter-size backdrops, two full-size water maps, then one com
 | 2. Soft street | `soft`, quarter size | The same, with `uBlur` 1 | The street as the fog shows it: wide soft bokeh |
 | 3. Mist | `mist`, full size, kept | `DROP_VS` + `DROP_FS`, modes 0, 1, 2 | Spray stamps add; moving drops and wipes erase; every 0.5 s a faint sheet dries the old mist |
 | 4. Wet | `wet`, full size, cleared | `DROP_VS` + `DROP_FS`, mode 0 | Every live drop stamps the drop bitmap: lens offset in R and G, depth in B, mask in A |
-| 5. Composite | Screen | `TRI` + `COMP_FS` (`:808`) | Fog mixes sharp to soft and lifts the darks to a haze; drops refract `sharp` with a rim and a hot highlight; vignette, `knee`, `srgb`, dither |
+| 5. Composite | Screen | `TRI` + `COMP_FS` (`:826`) | Fog mixes sharp to soft and lifts the darks to a haze; drops refract `sharp` with a rim and a hot highlight; vignette, `knee`, `srgb`, dither |
 
 Instance data: six floats per stamp (place, size, turn, height up and down), in device pixels. The fog is a CPU grid of 4 px cells, sent as an R8 texture.
 
@@ -120,7 +121,7 @@ Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut l
 | `uA` | `float` | Panel aspect | |
 | `uBlur` | `float` | Edge softness | 0.026 sharp, 0.09 soft |
 
-`BOKEH_VS` (the lights): `uBlur` is 0 for the sharp pass and 1 for the soft pass; `uT` is the time in seconds, half speed with reduced motion. Light colours (`LIT`): lamp, warm, cool, head, tail, teal, rose, blue, go, each an OKLCH value in `main.js:88`.
+`BOKEH_VS` (the lights): `uBlur` is 0 for the sharp pass and 1 for the soft pass; `uT` is the time in seconds, half speed with reduced motion. Light colours (`LIT`): lamp, warm, cool, head, tail, teal, rose, blue, go, each an OKLCH value in `src/main.ts:91`.
 
 `DROP_FS`:
 
@@ -141,7 +142,7 @@ Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut l
 
 | | |
 |---|---|
-| Graph | Own context (drift): `audio()`, `live()`, `unlock()` (`main.js:165`). Compressor -12, 6, 4, 0.002, 0.12; output gain 0.55 |
+| Graph | Own context (drift): `audio()`, `live()`, `unlock()` (`src/main.ts:171`). Compressor -12, 6, 4, 0.002, 0.12; output gain 0.55 |
 | Engine | Raw Web Audio |
 | Voices | Bed: 5.3 s of pink noise, low-passed, with a high hiss and an LFO on each. Patter: 7.1 s of tiny damped rings. Wind: slowed noise through a band that climbs with the slider. Squeak: a sawtooth through a narrow band, in short chirps while a wipe moves fast. Drip: a rising plink and a click when a big drop runs or merges, panned by place |
 | Limits | 12 drip voices; a drip waits 0.08 to 0.28 s after the last |
@@ -153,8 +154,8 @@ Weather sets the bed level, the low-pass and the patter: Drizzle 0.4, Rain 0.62,
 
 | | |
 |---|---|
-| Pixel ratio | `pixelRatio(w, h, { maxDpr: 1.5, budget: 1.4e6, low })` (`main.js:1035`) |
-| Slow-frame step | Own watch: after 30 frames, more than 40 net frames over 24 ms set `lowDpr`; a new quality choice clears it (`:1256`) |
+| Pixel ratio | `pixelRatio(w, h, { maxDpr: 1.5, budget: 1.4e6, low })` (`src/main.ts:1068`) |
+| Slow-frame step | Own watch: after 30 frames, more than 40 net frames over 24 ms set `lowDpr`; a new quality choice clears it (`:1292`) |
 | Idle | Never while in view: the rain falls on its own. The loop stops off screen or in a hidden tab |
 | Reduced motion | Rain and mist at 0.45 of the rate, drops slide at 0.55 of the speed, the street's lights flicker at half speed, the bed at 0.8 of its level |
 | Measured | `docs/plans/loading.md` (2026-11-09): 17 requests, 430 KB, stage shows at 0.5 / 0.7 s, intro lifts at 5.0 / 5.6 s, no long tasks |
