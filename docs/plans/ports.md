@@ -69,7 +69,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 26 | `lava` | Shader | | `output.js` | |
 | 27 | `eyes` | Shader | | `audioKit()`, `gl.js`, `oklchLinear`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-nrlz`). Reference port for `audioKit()` |
 | 28 | `sonar` | Shader | | `gl.js`, `noise.js` | |
-| 29 | `trails` | Shader | | `gl.js` | |
+| 29 | `trails` | Shader | | `gl.js` | TypeScript in `src/` since 2026-12-01 (`stimming-e4a3`) |
 | 30 | `shadyos` | Shader | | | Docs and type check only |
 | 31 | `chamber` | Shader | | `gl.js` | Bug `stimming-yc2u` |
 | 32 | `ink` | Compute | | | Still frame without WebGPU |
