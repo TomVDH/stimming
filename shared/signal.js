@@ -6,6 +6,7 @@
 // So the spec, the keys, the stored values and the toy's code stay as they are.
 // Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings).
 import { sound, quality, setQuality, keyWord, onTouch, SOUND_SVG, SLIDERS, markLetters } from './stim.js';
+import { glyphSvg } from './glyphs.js';
 import { makeTray } from './signal-tray.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -551,9 +552,42 @@ export function mountSignal(id, spec, ui, core) {
     const notch = h('a', 'sg-home');
     notch.setAttribute('href', core.home);
     notch.setAttribute('aria-label', `${toy.name}. Back to Stimmings`);
-    const word = h('span', 'sg-word', `<span class="mark">${markLetters()}</span>`);
+    // After the wave, the copy turns to MAIN MENU, one letter at a time.
+    const menuLetters = [...'MAIN MENU'].map((ch, i) => `<span style="--i: ${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+    const word = h('span', 'sg-word', `<span class="mark">${markLetters()}</span><span class="sg-mm">${menuLetters}</span>`);
     word.setAttribute('aria-hidden', 'true');
-    notch.append(h('i', 'sg-dia'), word, h('i', 'sg-box'));
+    const homeBox = h('i', 'sg-box');
+    notch.append(h('i', 'sg-dia', glyphSvg()), word, homeBox);
+    // The way back plays the bar's own beats, frame by frame at 30 fps.
+    // The phase sets what shows: the glyph, the wordmark, or MAIN MENU.
+    let homeRun = 0;
+    const homeSeq = async (list, phase) => {
+      const me = ++homeRun;
+      notch.dataset.phase = phase;
+      for (const [split, sx, sy, hold = 1] of list) {
+        if (me !== homeRun) return false;
+        homeBox.style.setProperty('--sg-split', `${split}%`);
+        homeBox.style.transform = sx === 1 && sy === 1 ? '' : `scale(${sx}, ${sy})`;
+        await fr(hold);
+      }
+      return me === homeRun;
+    };
+    // The bar's first arrival: the box lands oversize, snaps to size and holds.
+    const LAND = [[0, 1.3, 1.3, 2], [0, 0.95, 0.95], [0, 1.03, 1.03], [0, 1, 1]];
+    const homeIn = async () => {
+      if (RM.matches) { homeSeq([[0, 1, 1]], 'menu'); return; }
+      // The wave runs 0.9 s plus its stagger, so the flash comes at 36 frames.
+      if (!await homeSeq([...LAND, [0, 1, 1, 31]], 'mark')) return;
+      homeSeq(LAND, 'menu');
+    };
+    // The bar's exit: the box drops to a line, then the line closes.
+    const homeOut = async () => {
+      if (RM.matches || await homeSeq([[0, 1, 0.3], [0, 1, 0.08], [0, 0.4, 0.08]], notch.dataset.phase)) homeSeq([[50, 1, 1]], '');
+    };
+    notch.addEventListener('pointerenter', homeIn);
+    notch.addEventListener('pointerleave', () => { if (!notch.matches(':focus-visible')) homeOut(); });
+    notch.addEventListener('focus', () => { if (notch.matches(':focus-visible')) homeIn(); });
+    notch.addEventListener('blur', () => { if (!notch.matches(':hover')) homeOut(); });
     // About is a book in a filled keycap, in its own group at the bar's end (Tom, 2026-11-30).
     const about = hasAnnex ? aboutPart('sg-ico', BOOK_SVG, 'About') : null;
     // The order of the main controls (Tom, 2026-11-29): Settings, Dev, Sound, How to play.

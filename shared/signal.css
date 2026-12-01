@@ -283,24 +283,36 @@
   position: absolute; top: var(--pad); left: 50%; translate: -50% 0; z-index: 2;
   display: inline-flex; align-items: center; height: var(--h); padding: 0 13px;
   isolation: isolate; color: var(--fg); text-decoration: none; text-transform: none;
-  --sg-split: 50%; transition: --sg-split 0.1s steps(3, end);
 }
-/* At rest only a hairline diamond shows, cased in ink for any scene. */
-.sg-dia {
-  position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; translate: -50% -50%; rotate: 45deg;
-  border: 1.5px solid var(--fg); box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink);
-}
-.sg-word { position: relative; z-index: 3; display: inline-flex; align-items: center; visibility: hidden; }
+/* At rest only a small line glyph shows, cased in ink for any scene. */
+/* The glyph is one of forty, picked at random (shared/glyphs.js). */
+.sg-dia { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; translate: -50% -50%; }
+.sg-dia svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sg-dia .case { stroke: var(--ink); stroke-width: 4.5; }
+.sg-word { position: relative; display: inline-flex; align-items: center; justify-content: center; visibility: hidden; }
 .sg-home .mark { display: inline-flex; align-items: baseline; font: 700 21px/1 var(--slab); letter-spacing: -0.02em; }
 .sg-home .mark span { display: inline-block; color: var(--fg); font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
-/* The box lies under the letters, so each letter keeps its own hue. */
-.sg-home .sg-box { inset: 4px 0; z-index: 1; mix-blend-mode: normal; }
-/* Pointing: the white box closes in, and the wordmark replaces the diamond. */
-.sg-home:is(:hover, :focus-visible) { --sg-split: 0%; }
-.sg-home:is(:hover, :focus-visible) .sg-dia { visibility: hidden; }
-.sg-home:is(:hover, :focus-visible) .sg-word { visibility: visible; }
-/* Each letter holds its rainbow hue, darkened to read on the white. */
-.sg-home:is(:hover, :focus-visible) .mark span { color: color-mix(in oklch, var(--c) 78%, var(--ink)); }
+/* MAIN MENU sits over the wordmark, in the bar's type. */
+.sg-mm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.sg-mm span { display: inline-block; opacity: 0; }
+.sg-home .sg-box { inset: 4px 0; }
+/* Open, each side starts past the edge, so no hairline shows. Closed, the sides meet. */
+.sg-home .sg-box { background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.06), transparent 0 calc(50% + var(--sg-split) * 1.06), #fff 0); }
+/* shared/signal.js plays the box's beats; the phase sets what shows. */
+.sg-home[data-phase="mark"] .sg-dia, .sg-home[data-phase="menu"] .sg-dia { visibility: hidden; }
+.sg-home[data-phase="mark"] .sg-word, .sg-home[data-phase="menu"] .sg-word { visibility: visible; }
+/* Phase mark: the shell's wave plays out in full, in negative under the box. */
+.sg-home[data-phase="mark"] .mark span { animation: stim-wave 0.9s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
+/* Phase menu: MAIN MENU lands one letter a frame, with a kick and a settle. */
+.sg-home[data-phase="menu"] .mark { visibility: hidden; }
+.sg-home[data-phase="menu"] .sg-mm span { animation: sg-home-kin 0.3s steps(1, end) both; animation-delay: calc(var(--i) * 33.333ms); }
+@keyframes sg-home-kin {
+  0% { opacity: 0; transform: translateY(0.7em) skewX(-14deg) scale(1.4); }
+  11% { opacity: 1; transform: translateY(-0.25em) skewX(8deg) scale(1.15); }
+  22% { opacity: 1; transform: translateY(0.08em) skewX(-3deg) scale(0.96); }
+  33%, 100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sg-home[data-phase="menu"] .sg-mm span { opacity: 1; } }
 /* Keyboard focus: an ink bar at the foot. Never a ring. */
 .sg-home:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--acc-ink); }
 

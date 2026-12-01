@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-01T03:15:01Z
-updated_at: 2026-12-01T03:16:22Z
+updated_at: 2026-12-01T03:22:57Z
 ---
 
 Tom, 2026-11-30: no more notch. A gentle diamond floats at the stage's top. Pointing plays the Bar v3 flash with the Stimmings logo. UI at 30 fps.
@@ -19,3 +19,7 @@ Tom, 2026-11-30: no more notch. A gentle diamond floats at the stage's top. Poin
 ## Summary of Changes
 
 The notch is gone. A hairline diamond floats at the stage top. Pointing or focus closes the white flash box at 30 fps over the wordmark.
+
+## Follow-up (Tom, 2026-11-30)
+
+Forty random glyphs replace the diamond. Pointing plays the negative wave, a flash, then MAIN MENU, staggered and kinetic.

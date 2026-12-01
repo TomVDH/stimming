@@ -365,7 +365,7 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 
 ### Navigation: logo and name
 
-- **Bar v3:** a diamond floats at the stage's top; pointing flashes the white box with the wordmark in its rainbow hues (`docs/plans/bar-v3.md`, The way back).
+- **Bar v3:** one of forty small line glyphs (`shared/glyphs.js`, picked at random) floats at the stage's top; pointing lands the bar's white box with its arrival beat, plays the wordmark's wave in negative, lands again, and turns the copy to MAIN MENU letter by letter (`docs/plans/bar-v3.md`, The way back).
 - **Brand link:** a back arrow and the mark at 22 px, on the Credits page (`shared/stim.css:54-72`). The v1 toy header is gone (2026-11-30).
 - **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:74-103`).
 - **Menu:** no nav bar. The Clock's only link is Credits, in its footer quips; the whole shelf (`?all`) holds a Lab link, a Clock link and a Credits link in its footer.
@@ -512,7 +512,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-29 | Tom: "a project wide block for mobile screen devices on all toys -- saying that mobile optimizations are under way and are expected for Stimming 1.3". A phone (touch, short side under 600 px) gets a block from `initPage` in `shared/stim.js`; `?phone` shows it anywhere. | |
 | 2026-11-30 | Tom: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Bar v3", "we will sunset and take off any of the classic variations -- ALL of them". Bar v3 keeps the state in its own core (`shared/signal-core.js`); Bar v2 and every Classic page are gone. | 2 |
 | 2026-11-30 | Tom: "instead of i we'd want a book icon", laid out apart from the rest. About is a book in a keycap filled with the toy's ink, alone at the bar's end after a slash. | |
-| 2026-11-30 | Tom: the notch looks out of place; "no more notch", a gentle diamond floats at the top, and pointing plays the Bar v3 flash with the Stimmings logo. All UI runs at 30 fps. | |
+| 2026-11-30 | Tom: the notch looks out of place; "no more notch", a gentle diamond floats at the top, and pointing plays the Bar v3 flash with the Stimmings logo. All UI runs at 30 fps. Then: forty glyphs picked at random; the negative wave plays out, a flash, and the copy turns to MAIN MENU, staggered and kinetic. | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.
