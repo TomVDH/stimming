@@ -10,7 +10,7 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
 
   | Address | `data-view` | Shows |
   |---|---|---|
-  | `./` | `dial` | Signal Dial: twelve main-shelf toys on a dial over an unblurred WebGL2 CRT, with top-left fidget wordmark + OKLCH mesh, top-right Re-roll `[R]` / All Toys, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
+  | `./` | `dial` | Signal Dial: twelve main-shelf toys on a dial over an unblurred WebGL2 CRT, with top-left fidget wordmark + OKLCH mesh, top-right Re-roll `[R]`, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
   | `./?all` | `all` | Opens directly into the full-viewport All Toys page (floating dark blurred transparent-gradient header, `All`, horizontal `Series coming soon`, `Lab`, and `×` close). |
   | `./?lab` | `lab` | Opens directly into the Lab password gate (`celestible`, bare monochrome Signal flashes over crusty CRT grain). `lab/` redirects here. |
   | `./?raw` | `raw` | Leaves the fallback HTML shelf for local workbenches (`menulab/`). |
@@ -22,6 +22,10 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
 
 Sources: `shared/menu/dial.css`, `shared/menu/dial.ts`. `npm run build` emits `dial.js` at its existing URL. The loader, startup state, icon orchestration, wordmark and navigation also build from sibling `.ts` sources. Legacy Clock files (`shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`) are parked and no longer linked from `index.html`.
 When nothing is selected (after load, on Re-roll, after the pointer leaves the dial, or after 15 s of inactivity), the readout and picture smoothly fade to black while gentle CRT grain stays softly alive in the center of the dial.
+
+- The deal uses 24 curated main-shelf toys: two dials with no repeated toy. The selection balances simple, early and science toys with larger toys that have meaningful context or annex content.
+- The first deal is free. Re-roll works once per local calendar day, then its button and `R` shortcut wait until the next day. `stimming.reroll.day` stores the last used local date.
+- `?godmode` restores the All Toys button and `A` shortcut, and permits unlimited Re-rolls. Direct `?all` and `?lab` addresses still work.
 
 - Readout: the name, the motto, then Play. The motto always holds two lines, so Play keeps one height (Tom, 2026-11-30). Play is a plain word: no line and no glow under it (Tom, 2026-11-30).
 - The access flags (`#sm-acc`) stand over "Best with sound" (`#sm-snd`) at the foot of the dial's middle (`.sm-acc-foot`), under Play, with clear air between them so the sound note keeps its emphasis (Tom, 2026-11-30).

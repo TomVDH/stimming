@@ -1,6 +1,7 @@
 import { UI_FPS } from '../ui-motion.js';
 import type { MenuToy, ToyData, SeriesData, GradientStop } from './types.js';
 import { menuLoading, fontsReady, firstWiggle } from './loading.js';
+import { SHOWCASE_IDS, createRerollLimiter } from './controls.js';
 // Signal Dial: the production Stimmings main menu.
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
 // interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
@@ -17,6 +18,8 @@ const LAB_PASS = 'celestible';
 const HEX_PREVIEW_KEYS = ['eastvan', 'goo', 'science', 'maths', 'dark'];
 const root = document.documentElement;
 const initView = root.dataset.view;
+const urlParams = new URLSearchParams(location.search);
+const godmode = urlParams.has('godmode');
 const fail = () => menuLoading.fail();
 // Unified 30 fps frame clock: all menu WebGL layers tick in lockstep and sleep at 0 rAF when idle.
 function createMenuClock() {
@@ -1381,13 +1384,14 @@ async function boot() {
         a.remove();
     });
     const labById = Object.fromEntries([...LAB, ...ARCHIVE].map(t => [t.id, t]));
-    const ALL: MenuToy[] = Object.entries(toysData)
+    const CATALOGUE: MenuToy[] = Object.entries(toysData)
         .filter(([id, t]) => t.number != null && liveTiles.has(id))
         .map(([id, t]) => ({ id, ...t, href: liveTiles.get(id)?.getAttribute('href') || `${id}/index.html`, emblemUrl: t.emblem ? rootUrl(t.emblem) : '', ink: inkOf(t.accent || '') }))
         .sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+    const ALL = CATALOGUE.filter(t => SHOWCASE_IDS.includes(t.id));
     if (ALL.length < SIZE)
         return fail();
-    const byId = Object.fromEntries(ALL.map(t => [t.id, t]));
+    const byId = Object.fromEntries(CATALOGUE.map(t => [t.id, t]));
     // The chance a toy is dealt when its turn comes, by tier (Tom, 2026-11-30).
     // A and B lead; C and untiered toys come less; S comes least.
     const TIER_ODDS = { S: 0.33, A: 1, B: 1, C: 0.35 };
@@ -1422,9 +1426,8 @@ async function boot() {
         <nav class="bar sm-top-actions" aria-label="Menu actions">
           <span class="sm-reroll-wrap" id="sm-reroll-wrap">
             <button type="button" class="w" data-act="reroll" title="Re-roll (R)">Re-roll<kbd class="sm-kbd">R</kbd></button>
-            <span class="sl">/</span>
           </span>
-          <button type="button" class="w" data-sheet="all" aria-expanded="false">All Toys</button>
+          ${godmode ? '<span class="sl">/</span><button type="button" class="w" data-sheet="all" aria-expanded="false">All Toys</button>' : ''}
         </nav>
       </div>
     </header>
@@ -1495,6 +1498,16 @@ async function boot() {
     const handNeedle =  document.getElementById('sm-hand') as HTMLElement;
     const deckEl =  document.getElementById('sm-deck') as HTMLElement;
     const rerollWrap =  document.getElementById('sm-reroll-wrap') as HTMLElement;
+    const rerollButton = rerollWrap.querySelector('button') as HTMLButtonElement;
+    let rerollStorage: Storage | null = null;
+    try { rerollStorage = localStorage; }
+    catch { }
+    const reroll = createRerollLimiter(rerollStorage, godmode);
+    const syncReroll = () => {
+        rerollButton.disabled = !reroll.available();
+        rerollButton.title = rerollButton.disabled ? 'Next re-roll tomorrow' : 'Re-roll (R)';
+    };
+    syncReroll();
     const titleBoxEl =  app.querySelector('.sm-title-box') as HTMLElement;
     const titleEl =  document.getElementById('sm-title') as HTMLElement;
     const mottoEl =  document.getElementById('sm-motto') as HTMLElement;
@@ -1956,7 +1969,7 @@ async function boot() {
     }
     function renderSheet() {
         clearSheetTiles();
-        sheetHd.innerHTML = `<button type="button" class="w" data-ser="all" aria-pressed="${seriesFilter === 'all'}">All ${ALL.length}</button>`
+        sheetHd.innerHTML = `<button type="button" class="w" data-ser="all" aria-pressed="${seriesFilter === 'all'}">All ${CATALOGUE.length}</button>`
             + `<span class="sl">/</span>`
             + `<span class="sm-series-soon" aria-disabled="true"><span class="sm-hex-stack" aria-hidden="true">${getHexStackHTML()}</span><span>Series coming soon</span></span>`
             + `<span class="sl sm-div">|</span>`
@@ -2035,7 +2048,7 @@ async function boot() {
             mountSheetObserver(labTiles);
         }
         else {
-            ALL.forEach(t => frag.append(makeSheetCard(t)));
+            CATALOGUE.forEach(t => frag.append(makeSheetCard(t)));
             if (ARCHIVE.length) {
                 frag.append(makeRubricHeader('Archive'));
                 const note = Object.assign(document.createElement('p'), { className: 'sm-rubric-note' });
@@ -2076,7 +2089,7 @@ async function boot() {
     }
     
     function step(dir: number) {
-        const list = sheetOpen ? ALL : hand;
+        const list = sheetOpen ? CATALOGUE : hand;
         if (!list.length)
             return;
         if (isStandby || !active) {
@@ -2148,12 +2161,18 @@ async function boot() {
         }
     });
     sheetEl.querySelector('[data-close]')?.addEventListener('click', () => toggleSheet(false));
+    function requestReroll() {
+        if (!reroll.consume())
+            return;
+        if (sheetOpen)
+            toggleSheet(false);
+        deal();
+        syncReroll();
+    }
     app.addEventListener('click', e => {
         const targetEl =  e.target as Element;
         if (targetEl.closest('[data-act="reroll"]')) {
-            if (sheetOpen)
-                toggleSheet(false);
-            deal();
+            requestReroll();
             return;
         }
         if (targetEl.closest('[data-sheet="all"]')) {
@@ -2212,12 +2231,10 @@ async function boot() {
             return;
         }
         if (k === 'r') {
-            if (sheetOpen)
-                toggleSheet(false);
-            deal();
+            requestReroll();
             return;
         }
-        if (k === 'a') {
+        if (k === 'a' && godmode) {
             seriesFilter = 'all';
             toggleSheet();
             return;
@@ -2274,7 +2291,6 @@ async function boot() {
             taglineEl.addEventListener('animationend', () => taglineEl.classList.remove('is-wave'), { once: true });
         }, 500);
     }
-    const urlParams = new URLSearchParams(location.search);
     await Promise.all([fontsReady, firstWiggle]);
     if (!menuLoading.pending)
         return;
