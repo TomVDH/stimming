@@ -85,7 +85,7 @@ import { initPage, whenVisible, reduced, onReducedChange, audioKit, stage as mar
 import { intro as playIntro } from '../shared/intro.js';
 import { OUTPUT } from '../shared/output.js';
 import { detail } from '../shared/detail.js';
-import { program, linked, target, free, TRI_VS } from '../shared/gl.js';
+import { program, linked, target, free, onContextLoss, TRI_VS } from '../shared/gl.js';
 
 const stage = document.getElementById('stage');
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -877,31 +877,39 @@ void main() {
   o = vec4(s.cov, s.hgt * s.cov, 0.0, 1.0);
 }`;
 
-let P;
-try {
+// Every GL object dies with the context, so initGL builds them all again after a restore.
+let P, vao, goldT, seamTex;
+let hdr = [null, null], hi = 0;
+let lost = false;
+// Each seam row: its arc, then 32 arrival times along it.
+const SEAM_W = 2 + NS, SEAM_H = MAXS * MAXS;
+async function initGL() {
+  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('Kintsugi needs WebGL 2 with float targets.');
   P = await linked(gl, { main: program(gl, TRI_VS, MAIN_FS), post: program(gl, TRI_VS, POST_FS), merge: program(gl, TRI_VS, MERGE_FS) });
+  vao = gl.createVertexArray();
+  // The gold map holds every past break.
+  // Red holds cover; green holds ridge height.
+  goldT = target(gl, GOLD, GOLD, { format: gl.RGBA8, clear: true });
+  seamTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, seamTex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, SEAM_W, SEAM_H);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  hdr = [null, null];
+  hi = 0;
+}
+try {
+  await initGL();
 } catch (err) {
   console.error(err);
   failed('Kintsugi could not build its shaders.');
 }
-const vao = gl.createVertexArray();
 const draw3 = () => { gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3); };
 
 /* ---------- textures ---------- */
-// The gold map holds every past break.
-// Red holds cover; green holds ridge height.
-const goldT = target(gl, GOLD, GOLD, { format: gl.RGBA8, clear: true });
-// Each seam row: its arc, then 32 arrival times along it.
-const SEAM_W = 2 + NS, SEAM_H = MAXS * MAXS;
-const seamTex = gl.createTexture();
-gl.bindTexture(gl.TEXTURE_2D, seamTex);
-gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, SEAM_W, SEAM_H);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
 const seamZero = new Float32Array(SEAM_W * SEAM_H * 4);
 // Without a net, every cell counts as every other's neighbour.
 const NBR_ALL = new Int32Array(MAXS).fill((1 << MAXS) - 1);
-let hdr = [null, null], hi = 0;
 
 /* ---------- vectors and turns ---------- */
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -1447,6 +1455,7 @@ function setRound(p, rd) {
 }
 // One break joins the gold map for good.
 function merge(rd) {
+  if (lost) return;
   gl.bindFramebuffer(gl.FRAMEBUFFER, goldT.fb);
   gl.viewport(0, 0, GOLD, GOLD);
   gl.useProgram(P.merge.p);
@@ -1459,11 +1468,13 @@ function merge(rd) {
   gl.blendEquation(gl.FUNC_ADD);
 }
 function clearGold() {
+  if (lost) return;
   gl.bindFramebuffer(gl.FRAMEBUFFER, goldT.fb);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
 }
 function upload(rd) {
+  if (lost) return;
   gl.bindTexture(gl.TEXTURE_2D, seamTex);
   gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SEAM_W, SEAM_H, gl.RGBA, gl.FLOAT, rd ? rd.seamData : seamZero);
 }
@@ -1487,6 +1498,8 @@ function loadBowl() {
 /* ---------- render ---------- */
 const uni = { rot: new Float32Array(MAXS * 9), pos: new Float32Array(MAXS * 3), bnd: new Float32Array(MAXS * 4) };
 function resize() {
+  // A lost context rebuilds its targets on restore.
+  if (lost) return;
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, r.width), h = Math.max(1, r.height), dpr = D.dpr(w, h);
   canvas.width = Math.max(1, Math.round(w * dpr));
@@ -1511,6 +1524,7 @@ function shardUniforms() {
   return round.list.length;
 }
 function draw(jitter = [0, 0]) {
+  if (lost) return;
   const u = P.main.u;
   const write = hdr[hi], prev = hdr[1 - hi];
   gl.bindFramebuffer(gl.FRAMEBUFFER, write.fb);
@@ -1647,7 +1661,7 @@ function mendNow() {
 let raf = 0, last = 0, visible = !document.hidden, ready = false;
 const HALTON = [[0, 0], [0.5, -0.17], [-0.25, 0.33], [0.25, -0.39], [-0.375, 0.11], [0.125, 0.44], [-0.125, -0.28], [0.375, 0.22], [-0.44, -0.06]];
 function wake() {
-  if (!raf && visible && ready) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  if (!raf && visible && ready && !lost) { last = performance.now(); raf = requestAnimationFrame(tick); }
 }
 function tick(now) {
   raf = 0;
@@ -1777,6 +1791,27 @@ mark('first-frame');
 wake();
 
 new ResizeObserver(() => { resize(); if (ready) wake(); }).observe(stage);
+// A lost context stops the loop; a restore builds the GL state again and carries on.
+onContextLoss(canvas, {
+  lost() { lost = true; cancelAnimationFrame(raf); raf = 0; },
+  async restored() {
+    await initGL();
+    lost = false;
+    upload(null);
+    loadBowl();
+    // A break in flight keeps its seams.
+    if (round) upload(round);
+    resize();
+    acc = 0;
+    draw();
+    wake();
+  },
+  failed(err) {
+    console.error(err);
+    stage.querySelector('.fail').hidden = false;
+    ui.hideControls?.();
+  },
+});
 onReducedChange(() => { tq.az = L0.az; tq.el = L0.el; wake(); });
 // A hidden tab stops the loop; the break waits where it was.
 whenVisible(stage, v => {
