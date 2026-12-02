@@ -6,6 +6,10 @@ import { accentToHex, GRADIENT_SCHEMES, hexToOklch, randomColour, schemeGradient
 import { glyph } from '../access-data.js';
 import { annexToMarkdown, buildAnnexJson, countAnnexWords, parseAnnexMarkdown, renderAnnexHTML } from '../annex-md.js';
 import { buildPreviewSpec, computeAccentVars, createPreviewEye, patchIntroDOM, patchSignalDOM, syncPreviewEyes } from '../feedback-preview.js';
+import {
+  CATALOG_META_KEYS, COPY_META_KEYS, MOVES, STAGES, TECH_TIERS, TIERS,
+  diffMeta, metaValueEqual, normalizeMetaFromToy, normalizeNumber, normalizePairings, normalizeTech,
+} from '../inventory-model.js';
 import { countControlEdits, inputPreview, renderControlPanel } from './feedback-controls.js';
 
 /** @type {any} */
@@ -174,7 +178,11 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .field > span { padding-top: 10px; color: var(--muted); font: 700 10.5px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
 .inv .field .seg { margin-left: -11px; }
 .inv .fieldPair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; align-items: start; }
-.inv .field input[data-changed="true"], .inv .copyGrid :is(input, textarea)[data-changed="true"] { border-color: var(--draft); }
+.inv .field :is(input, select)[data-changed="true"], .inv .copyGrid :is(input, textarea)[data-changed="true"] { border-color: var(--draft); }
+.inv .field input[data-invalid="true"] { border-color: var(--flag); }
+.inv .metaFields { display: grid; gap: 14px; }
+.inv .metaGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; align-items: start; }
+.inv .metaGrid .spanAll { grid-column: 1 / -1; }
 
 /* Review by area: compact 2-column ledger (area+flag left, notes+items right). */
 .inv .areaList { display: grid; gap: 0; }
@@ -223,11 +231,18 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 
 /* Annex Markdown editor and live preview. */
 .inv .axWrap { display: grid; gap: 12px; }
-.inv .axBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.inv .axBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .inv .axBar .seg { margin-left: -10px; }
+.inv .axCols { display: inline-flex; align-items: center; gap: 6px; }
+.inv .axCols .seg { margin-left: 0; }
+.inv .axCols .seg button { height: 32px; padding: 0 9px; font-size: 11px; }
 .inv .axBar .axMeta { margin-left: auto; font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; color: var(--muted); }
 .inv .axBar .axMeta[data-target="good"] { color: var(--good); }
-.inv .axPair { font: 500 11px/1.4 var(--slab); color: var(--muted); padding: 8px 0 0; border-top: 1px solid var(--line); }
+.inv .axPair { display: grid; gap: 8px; padding: 10px 0 2px; border-top: 1px solid var(--line); }
+.inv .axPairHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.inv .axPairHead button { margin-right: -10px; height: 30px; font-size: 11px; }
+.inv .axPairRows { display: grid; gap: 6px; }
+.inv .axSongRow { display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(110px, 1fr) repeat(3, minmax(100px, 0.9fr)) 34px; gap: 6px; align-items: center; }
 .inv .axPanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .inv .axPanes[data-mode="write"] { grid-template-columns: minmax(0, 1fr); }
 .inv .axPanes[data-mode="write"] .axOut, .inv .axPanes[data-mode="write"] .axJson { display: none; }
@@ -391,14 +406,16 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
   .inv .iconDock.expanded .logoMenu .tile { width: min(260px, 100%); height: auto; aspect-ratio: 1; }
   .inv .reviewDock.pinned .stageWell { height: clamp(190px, 26vh, 260px); }
   .inv .reviewDock.pinned .tile, .inv .reviewDock.pinned .logoMenu .tile { width: 64px; height: 64px; }
-  .inv .accGrid, .inv .fieldPair { grid-template-columns: minmax(0, 1fr); }
+  .inv .accGrid, .inv .metaGrid, .inv .fieldPair { grid-template-columns: minmax(0, 1fr); }
   .inv .ctl-gridPrimary, .inv .ctl-gridSchema { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inv .axSongRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   .inv.splitLayout { grid-template-columns: minmax(0, 1fr); }
   .inv.splitLayout .stageWrap, .inv.splitLayout .iconDock, .inv.splitLayout form { grid-column: 1; grid-row: auto; }
   .inv.splitLayout .stageWrap { position: static; }
   .inv .axPanes, .inv .copyGrid { grid-template-columns: minmax(0, 1fr); }
+  .inv .axSongRow { grid-template-columns: minmax(0, 1fr); }
   .inv .area { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .inv .field { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .inv .field > span { padding-top: 0; }
@@ -539,11 +556,12 @@ const MARKUP = `<div class="inv" id="inv">
             <button type="button" data-mode="preview" aria-pressed="false">Preview</button>
             <button type="button" data-mode="json" aria-pressed="false">JSON</button>
           </div>
+          <div class="axCols"><span class="label">Cols</span><div class="seg" id="axCols" role="group" aria-label="Annex columns"><button type="button" data-cols="1" aria-pressed="true">1</button><button type="button" data-cols="2" aria-pressed="false">2</button><button type="button" data-cols="3" aria-pressed="false">3</button><button type="button" data-cols="4" aria-pressed="false">4</button></div></div>
           <button type="button" id="axCopyJson">Copy annex.json</button>
           <button type="button" id="axReset" disabled>Reset to file</button>
           <span class="axMeta" id="axWordCount">0 words · target 150–400</span>
         </div>
-        <div class="axPair" id="axPair" hidden></div>
+        <div class="axPair" id="axPair"></div>
         <div class="axPanes" id="axPanes" data-mode="split">
           <div class="axIn"><textarea class="axMd" id="axMd" rows="9" aria-label="Annex Markdown content" placeholder="## Heading&#10;&#10;Paragraph with **bold**, *italic* or \`code\`.&#10;&#10;![Alt text](annex/shot.webp &quot;Caption&quot;)&#10;&#10;&gt; Quote&#10;&gt; -- Attribution"></textarea></div>
           <div class="axOut" id="axOut" aria-live="polite"></div>
@@ -553,8 +571,8 @@ const MARKUP = `<div class="inv" id="inv">
     </details>
 
     <details id="metaBox" class="workspace" data-key="meta">
-      <summary><span class="label">Series &amp; shelf</span><span class="sum" id="metaSum"></span></summary>
-      <div class="body" id="meta"></div>
+      <summary><span class="label">Catalog &amp; JSON metadata</span><span class="sum" id="metaSum"></span></summary>
+      <div class="body metaFields" id="meta"></div>
     </details>
 
     <details id="modBox" class="workspace" data-key="mod">
@@ -579,7 +597,6 @@ const VERDICT_WORD = /** @type {Record<string, string>} */ ({ keep: 'Good', poli
 const KINDS = ['bug', 'gaffe'];
 const SEVERITIES = ['blocker', 'major', 'minor', 'polish'];
 const SIZES = ['S', 'M', 'L'];
-const MOVES = ['none', 'to-main', 'to-lab', 'to-slate'];
 const MOVE_WORD = /** @type {Record<string, string>} */ ({ none: 'None', 'to-main': 'To-main', 'to-lab': 'To-lab', 'to-slate': 'To-slate' });
 const PRIORITIES = ['now', 'next', 'later', 'never'];
 const EFFORTS = ['S', 'M', 'L', 'XL'];
@@ -621,6 +638,12 @@ let rec;
 /** @type {any} */
 let currentAnnexFile = null;
 let currentAnnexBaseline = '';
+let currentAnnexColumns = 1;
+/** @type {any[]} */
+let currentAnnexPairings = [];
+let annexCols = 1;
+/** @type {any[]} */
+let annexPairings = [];
 
 // Live Bar v3 preview cleanup handles.
 let barPulse = 0;
@@ -833,8 +856,14 @@ function defaultAccess(/** @type {any} */ t) {
 
 function snapshot(/** @type {string} */ id) {
   const t = toys[id];
-  return { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, helpQuip: t.helpQuip, accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
-    number: t.number, series: t.series, stage: t.stage, version: t.version, sound: t.sound, access: t.access ? structuredClone(t.access) : null, done: done.has(id) };
+  return {
+    name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, helpQuip: t.helpQuip,
+    accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
+    number: t.number, series: t.series, tier: t.tier, stage: t.stage, version: t.version,
+    sub: t.sub, sound: Boolean(t.sound), slate: Boolean(t.slate), archive: Boolean(t.archive),
+    tech: normalizeTech(t.tech),
+    access: t.access ? structuredClone(t.access) : null, done: done.has(id),
+  };
 }
 
 function blank(/** @type {string} */ id) {
@@ -842,7 +871,7 @@ function blank(/** @type {string} */ id) {
   return {
     schema: SCHEMA, id, date: '', build: 'fresh', snapshot: snapshot(id), stack: null,
     verdict: '', summary: '',
-    meta: { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, accent: t.accent, accentBase: '', series: t.series ?? '', notes: '' },
+    meta: normalizeMetaFromToy(t),
     areas: Object.fromEntries(AREAS.map(a => [a, { ok: true, notes: '' }])),
     access: defaultAccess(t),
     triage: { priority: '', effort: '', risk: '', heavy: false, tags: '' },
@@ -857,6 +886,7 @@ function upgrade(/** @type {any} */ r, /** @type {string} */ id) {
   const b = blank(id);
   const out = { ...b, ...r, schema: SCHEMA };
   for (const k of ['meta', 'triage', 'modular']) out[k] = { ...b[k], ...(r[k] || {}) };
+  out.meta.tech = normalizeTech(r.meta?.tech, b.meta.tech);
   out.access = {
     ...b.access,
     ...(r.access || {}),
@@ -1145,6 +1175,98 @@ function previewToy() {
 
 // ---- Annex Markdown editor and live preview. ----
 
+function annexBaselineState() {
+  const md = /** @type {HTMLTextAreaElement} */ ($('axMd')).value;
+  return {
+    markdown: md,
+    columns: annexCols,
+    pairings: normalizePairings(annexPairings),
+    dirty: md !== currentAnnexBaseline
+      || annexCols !== currentAnnexColumns
+      || JSON.stringify(normalizePairings(annexPairings)) !== JSON.stringify(currentAnnexPairings),
+  };
+}
+
+function syncAnnexRecord(touchRecord = true) {
+  const stateNow = annexBaselineState();
+  rec.annex = stateNow.dirty
+    ? {
+        markdown: stateNow.markdown,
+        body: parseAnnexMarkdown(stateNow.markdown),
+        columns: stateNow.columns,
+        pairings: stateNow.pairings,
+      }
+    : null;
+  renderAnnexPreview(stateNow.markdown);
+  if (touchRecord) touch();
+}
+
+function renderAnnexCols() {
+  const host = document.getElementById('axCols');
+  if (!host) return;
+  for (const b of host.querySelectorAll('button')) {
+    const val = Number(/** @type {HTMLElement} */ (b).dataset.cols || 1);
+    b.setAttribute('aria-pressed', String(val === annexCols));
+  }
+}
+
+function renderAnnexPairings() {
+  const pairEl = $('axPair');
+  const head = document.createElement('div');
+  head.className = 'axPairHead';
+  const title = Object.assign(document.createElement('span'), { className: 'label', textContent: `Song suggestions (${annexPairings.length}/4)` });
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.textContent = '+ Add song';
+  add.disabled = annexPairings.length >= 4;
+  add.onclick = () => {
+    if (annexPairings.length >= 4) return;
+    annexPairings.push({ title: '', artist: '', apple: '', spotify: '', youtube: '' });
+    renderAnnexPairings();
+    syncAnnexRecord();
+  };
+  head.append(title, add);
+
+  const rowsWrap = document.createElement('div');
+  rowsWrap.className = 'axPairRows';
+  annexPairings.forEach((pr, idx) => {
+    const row = document.createElement('div');
+    row.className = 'axSongRow';
+    const makeInput = (/** @type {keyof typeof pr} */ key, /** @type {string} */ placeholder) => {
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = pr[key] || '';
+      inp.placeholder = placeholder;
+      inp.setAttribute('aria-label', `Song ${idx + 1} ${String(key)}`);
+      inp.oninput = () => {
+        pr[key] = inp.value;
+        syncAnnexRecord();
+      };
+      return inp;
+    };
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'del';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', `Remove song ${idx + 1}`);
+    remove.onclick = () => {
+      annexPairings.splice(idx, 1);
+      renderAnnexPairings();
+      syncAnnexRecord();
+    };
+    row.append(
+      makeInput('title', 'Title *'),
+      makeInput('artist', 'Artist *'),
+      makeInput('apple', 'Apple Music URL'),
+      makeInput('spotify', 'Spotify URL'),
+      makeInput('youtube', 'YouTube URL'),
+      remove,
+    );
+    rowsWrap.append(row);
+  });
+  pairEl.replaceChildren(head, ...(annexPairings.length ? [rowsWrap] : []));
+}
+
 function renderAnnexPreview(/** @type {string} */ markdown) {
   const blocks = parseAnnexMarkdown(markdown);
   const words = countAnnexWords(blocks);
@@ -1152,46 +1274,54 @@ function renderAnnexPreview(/** @type {string} */ markdown) {
   const jsonEl = $('axJson');
   const countEl = $('axWordCount');
   const resetBtn = /** @type {HTMLButtonElement} */ ($('axReset'));
+  const cleanPairings = normalizePairings(annexPairings);
   if (blocks.length) {
     const html = renderAnnexHTML(blocks, `../${current}/`, `../shared/stills/${current}.webp`);
-    const cols = Math.max(1, Math.min(4, Number(currentAnnexFile?.columns) || 1));
-    const colStyle = cols > 1 ? ` style="--ax-cols:${cols}"` : '';
+    const colStyle = annexCols > 1 ? ` style="--ax-cols:${annexCols}"` : '';
     out.innerHTML = `<div class="about"><div class="ax-col"><article class="ax-article"${colStyle}>${html}</article></div></div>`;
   } else {
     out.innerHTML = '<p class="axEmpty">No annex copy yet.</p>';
   }
-  const payload = buildAnnexJson(currentAnnexFile, markdown);
+  const payload = buildAnnexJson(currentAnnexFile, markdown, { columns: annexCols, pairings: cleanPairings });
   jsonEl.textContent = JSON.stringify(payload, null, 2);
   countEl.textContent = `${words} word${words === 1 ? '' : 's'} · ${blocks.length} block${blocks.length === 1 ? '' : 's'} · target 150–400`;
   countEl.dataset.target = words >= 150 && words <= 400 ? 'good' : '';
-  const dirty = markdown !== currentAnnexBaseline;
+  const dirty = markdown !== currentAnnexBaseline
+    || annexCols !== currentAnnexColumns
+    || JSON.stringify(cleanPairings) !== JSON.stringify(currentAnnexPairings);
   resetBtn.disabled = !dirty;
   $('annexSum').textContent = [
     dirty ? 'edited' : blocks.length ? 'from annex.json' : 'empty',
     words ? `${words} words` : '',
-    Array.isArray(currentAnnexFile?.pairings) && currentAnnexFile.pairings.length ? `songs: ${Math.min(4, currentAnnexFile.pairings.length)}` : currentAnnexFile?.pairing?.title ? `song: ${currentAnnexFile.pairing.title}` : '',
+    annexCols > 1 ? `${annexCols} cols` : '',
+    cleanPairings.length ? `songs: ${cleanPairings.length}` : '',
   ].filter(Boolean).join(' · ');
 }
 
 function loadAnnexFor(/** @type {string} */ id) {
   currentAnnexFile = null;
   currentAnnexBaseline = '';
+  currentAnnexColumns = 1;
+  currentAnnexPairings = [];
   const mdEl = /** @type {HTMLTextAreaElement} */ ($('axMd'));
-  const pairEl = $('axPair');
-  pairEl.hidden = true;
-  mdEl.value = rec.annex?.markdown ?? '';
+  mdEl.value = typeof rec.annex?.markdown === 'string' ? rec.annex.markdown : '';
+  annexCols = rec.annex?.columns ? Math.max(1, Math.min(4, Number(rec.annex.columns))) : 1;
+  annexPairings = Array.isArray(rec.annex?.pairings) ? structuredClone(rec.annex.pairings) : [];
+  renderAnnexCols();
+  renderAnnexPairings();
   renderAnnexPreview(mdEl.value);
   annexOf(id).then(ax => {
     if (id !== current || !$('inv')) return;
     currentAnnexFile = ax;
     currentAnnexBaseline = annexToMarkdown(ax);
-    const pairings = Array.isArray(ax?.pairings) ? ax.pairings.slice(0, 4) : ax?.pairing ? [ax.pairing] : [];
-    if (pairings.some(pr => pr?.title && pr?.artist)) {
-      pairEl.textContent = `Song suggestions in annex.json: ${pairings.filter(pr => pr?.title && pr?.artist).map(pr => `${pr.title} by ${pr.artist}`).join(' · ')}`;
-      pairEl.hidden = false;
-    }
+    currentAnnexColumns = Math.max(1, Math.min(4, Number(ax?.columns) || 1));
+    currentAnnexPairings = normalizePairings(Array.isArray(ax?.pairings) ? ax.pairings : ax?.pairing ? [ax.pairing] : []);
     const active = typeof rec.annex?.markdown === 'string' ? rec.annex.markdown : currentAnnexBaseline;
+    annexCols = rec.annex?.columns !== undefined ? Math.max(1, Math.min(4, Number(rec.annex.columns) || 1)) : currentAnnexColumns;
+    annexPairings = Array.isArray(rec.annex?.pairings) ? structuredClone(rec.annex.pairings) : structuredClone(currentAnnexPairings);
     mdEl.value = active;
+    renderAnnexCols();
+    renderAnnexPairings();
     renderAnnexPreview(active);
   });
 }
@@ -1486,6 +1616,136 @@ function renderAccess() {
   $('accessFields').replaceChildren(tools, grid, field('Motor', motor, 'hold'), noteBox);
 }
 
+function renderCatalogMeta() {
+  const snap = rec.snapshot;
+  const tools = document.createElement('div');
+  tools.className = 'secTools';
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.id = 'metaReset';
+  reset.textContent = 'Reset catalog metadata to toys.json';
+  reset.disabled = !Object.keys(diffMeta(rec.meta, snap, CATALOG_META_KEYS)).length;
+  reset.onclick = () => {
+    const base = normalizeMetaFromToy(toys[current]);
+    for (const k of CATALOG_META_KEYS) rec.meta[k] = structuredClone(/** @type {any} */ (base)[k]);
+    renderCatalogMeta();
+    paintLogos();
+    summaries();
+    touch();
+  };
+  tools.append(reset);
+
+  const grid = document.createElement('div');
+  grid.className = 'metaGrid';
+  const markChanged = (/** @type {HTMLElement} */ el, /** @type {string} */ key) => {
+    el.dataset.changed = String(!metaValueEqual(key, rec.meta[key], snap[key]));
+  };
+
+  const seriesSel = pickList(['', ...Object.keys(series)], rec.meta.series ?? '', v => {
+    rec.meta.series = v || null;
+    markChanged(seriesSel, 'series');
+    paintLogos();
+  });
+  markChanged(seriesSel, 'series');
+
+  const tierSeg = seg(['', ...TIERS], rec.meta.tier ?? '', v => { rec.meta.tier = v || null; }, false, { '': 'None' });
+  const stageSeg = seg(['', ...STAGES], rec.meta.stage ?? '', v => { rec.meta.stage = v || null; }, false, { '': 'None' });
+
+  const numInput = document.createElement('input');
+  numInput.type = 'text';
+  numInput.inputMode = 'numeric';
+  numInput.value = rec.meta.number == null ? '' : String(rec.meta.number);
+  numInput.placeholder = 'Lab (none)';
+  const syncNum = () => {
+    const parsed = normalizeNumber(numInput.value);
+    numInput.dataset.invalid = String(Number.isNaN(parsed));
+    markChanged(numInput, 'number');
+  };
+  syncNum();
+  numInput.oninput = () => {
+    const parsed = normalizeNumber(numInput.value);
+    rec.meta.number = Number.isNaN(parsed) ? numInput.value.trim() : parsed;
+    syncNum();
+    summaries();
+    touch();
+  };
+
+  const textMeta = (/** @type {string} */ key, /** @type {string} */ hint, onChange = () => {}) => {
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = rec.meta[key] ?? '';
+    inp.placeholder = hint;
+    markChanged(inp, key);
+    inp.oninput = () => {
+      rec.meta[key] = inp.value.trim() || null;
+      markChanged(inp, key);
+      onChange();
+      summaries();
+      touch();
+    };
+    return inp;
+  };
+
+  const flags = document.createElement('div');
+  flags.className = 'seg';
+  flags.append(
+    check(Boolean(rec.meta.sound), 'Sound', v => { rec.meta.sound = v; }),
+    check(Boolean(rec.meta.slate), 'Slate', v => { rec.meta.slate = v; }),
+    check(Boolean(rec.meta.archive), 'Archive', v => { rec.meta.archive = v; }),
+  );
+
+  const curTech = normalizeTech(rec.meta.tech);
+  const techTier = pickList(TECH_TIERS, curTech.tier, v => {
+    rec.meta.tech = normalizeTech({ ...rec.meta.tech, tier: v });
+    markChanged(techTier, 'tech');
+  });
+  markChanged(techTier, 'tech');
+
+  const techGpu = document.createElement('div');
+  techGpu.className = 'seg';
+  techGpu.append(check(Boolean(curTech.webgpu), 'WebGPU', v => {
+    rec.meta.tech = normalizeTech({ ...rec.meta.tech, webgpu: v });
+  }));
+
+  const techAlso = document.createElement('input');
+  techAlso.type = 'text';
+  techAlso.value = (curTech.also || []).join(', ');
+  techAlso.placeholder = 'Optional extra tech tags (comma-separated)';
+  markChanged(techAlso, 'tech');
+  techAlso.oninput = () => {
+    rec.meta.tech = normalizeTech({ ...rec.meta.tech, also: techAlso.value });
+    markChanged(techAlso, 'tech');
+    summaries();
+    touch();
+  };
+
+  const alsoField = field('Tech also', techAlso);
+  alsoField.classList.add('spanAll');
+
+  grid.append(
+    field('Series', seriesSel),
+    field('Shelf number', numInput),
+    field('Tier', tierSeg),
+    field('Stage', stageSeg),
+    field('Version', textMeta('version', 'e.g. 1.5')),
+    field('Subtitle', textMeta('sub', 'e.g. Stimmings Lab')),
+    field('Emblem path', textMeta('emblem', `shared/emblems/${current}.svg`, paintLogos)),
+    field('Flags', flags),
+    field('Tech tier', techTier),
+    field('WebGPU', techGpu),
+    alsoField,
+  );
+
+  const metaItems = document.createElement('div');
+  metaItems.className = 'items';
+  renderAreaItems('meta', metaItems);
+  $('meta').replaceChildren(
+    tools,
+    grid,
+    field('Notes', text(rec.meta.notes, 'Name, emblem, series, shelf fit', v => { rec.meta.notes = v; }, false, 2)),
+    metaItems);
+}
+
 function renderForm() {
   renderCurrentCopy();
   renderAccess();
@@ -1541,16 +1801,7 @@ function renderForm() {
     return box;
   }));
 
-  const metaItems = document.createElement('div');
-  metaItems.className = 'items';
-  renderAreaItems('meta', metaItems);
-  const metaPair = document.createElement('div');
-  metaPair.className = 'fieldPair';
-  metaPair.append(field('Series', pickList(['', ...Object.keys(series)], rec.meta.series ?? '', v => { rec.meta.series = v; summaries(); paintLogos(); })));
-  $('meta').replaceChildren(
-    metaPair,
-    field('Notes', text(rec.meta.notes, 'Name, emblem, series fit', v => { rec.meta.notes = v; }, false, 2)),
-    metaItems);
+  renderCatalogMeta();
 
   const md = rec.modular;
   const moves = document.createElement('div');
@@ -1653,7 +1904,7 @@ async function overview() {
 // ---- Logos and single live menu iframe. ----
 
 function paintLogos() {
-  const emb = toys[current].emblem;
+  const emb = rec.meta.emblem !== undefined ? rec.meta.emblem : toys[current].emblem;
   const accent = rec.meta.accent || toys[current].accent || '#fff';
   $('iconAccent').style.background = accent;
   for (const id of ['embTile', 'flashTile']) {
@@ -1743,7 +1994,7 @@ function summaries() {
     ideas ? `${ideas} idea${ideas > 1 ? 's' : ''}` : '',
   ].filter(Boolean).join(' · ') || 'all ok';
 
-  const copyEdits = META.map(([k]) => k).filter(k => (rec.meta[k] ?? '') !== (snap[k] ?? '')).length;
+  const copyEdits = Object.keys(diffMeta(rec.meta, snap, COPY_META_KEYS)).length;
   $('copySum').textContent = copyEdits ? `${copyEdits} edit${copyEdits > 1 ? 's' : ''}` : 'matches toys.json';
   const copyReset = /** @type {HTMLButtonElement|null} */ (document.getElementById('copyReset'));
   if (copyReset) copyReset.disabled = !copyEdits;
@@ -1761,8 +2012,10 @@ function summaries() {
   const accessReset = /** @type {HTMLButtonElement|null} */ (document.getElementById('accessReset'));
   if (accessReset) accessReset.disabled = !accessChanged(ac, toys[current]);
 
-  const metaEdits = (rec.meta.series ?? '') !== (snap.series ?? '') ? 1 : 0;
-  $('metaSum').textContent = [metaEdits ? 'series edited' : '', rec.shelfMove !== 'none' ? rec.shelfMove : '', rec.meta.notes ? 'notes' : ''].filter(Boolean).join(' · ') || 'no changes';
+  const metaEdits = Object.keys(diffMeta(rec.meta, snap, CATALOG_META_KEYS)).length;
+  $('metaSum').textContent = [metaEdits ? `${metaEdits} edit${metaEdits > 1 ? 's' : ''}` : '', rec.shelfMove !== 'none' ? rec.shelfMove : '', rec.meta.notes ? 'notes' : ''].filter(Boolean).join(' · ') || 'matches toys.json';
+  const metaReset = /** @type {HTMLButtonElement|null} */ (document.getElementById('metaReset'));
+  if (metaReset) metaReset.disabled = !metaEdits;
   const moves = [md.toTypeScript && 'to TS', md.bar === 'to-signal' && 'to Signal bar', md.dropLegacy && 'drop Classic', ...md.adopt];
   $('modSum').textContent = moves.filter(Boolean).join(' · ') || 'nothing';
   const co = rec.controls.observed, ce = rec.controls.edits;
@@ -1967,20 +2220,26 @@ function wire() {
     if (b?.dataset.mode) setAxMode(b.dataset.mode);
   });
   const axMd = /** @type {HTMLTextAreaElement} */ ($('axMd'));
-  axMd.addEventListener('input', () => {
-    const markdown = axMd.value;
-    rec.annex = markdown === currentAnnexBaseline ? null : { markdown, body: parseAnnexMarkdown(markdown) };
-    renderAnnexPreview(markdown);
-    touch();
+  axMd.addEventListener('input', () => syncAnnexRecord());
+  $('axCols').addEventListener('click', e => {
+    const b = /** @type {HTMLElement|null} */ (e.target instanceof Element ? e.target.closest('button') : null);
+    if (!b?.dataset.cols) return;
+    annexCols = Math.max(1, Math.min(4, Number(b.dataset.cols) || 1));
+    renderAnnexCols();
+    syncAnnexRecord();
   });
   $('axReset').onclick = () => {
     rec.annex = null;
     axMd.value = currentAnnexBaseline;
+    annexCols = currentAnnexColumns;
+    annexPairings = structuredClone(currentAnnexPairings);
+    renderAnnexCols();
+    renderAnnexPairings();
     renderAnnexPreview(currentAnnexBaseline);
     touch();
   };
   $('axCopyJson').onclick = async () => {
-    const payload = JSON.stringify(buildAnnexJson(currentAnnexFile, axMd.value), null, 2) + '\n';
+    const payload = JSON.stringify(buildAnnexJson(currentAnnexFile, axMd.value, { columns: annexCols, pairings: annexPairings }), null, 2) + '\n';
     try {
       await navigator.clipboard.writeText(payload);
       desk.toast(`Copied ${current}/annex.json`);
@@ -2128,7 +2387,25 @@ export default {
   yaml(/** @type {any} */ it) {
     if (!toys[it.id] || !store.get(it.id) && !saved[it.id]) return null;
     const r = recordFor(it.id), snap = snapshot(it.id);
-    const edits = Object.fromEntries([...META.map(([k]) => k), 'series'].filter(k => (r.meta[k] ?? '') !== (snap[k] ?? '')).map(k => [k, r.meta[k]]));
+    const metaDiff = diffMeta(r.meta, snap);
+    const edits = Object.fromEntries(Object.entries(metaDiff).map(([k, v]) => [k, v.to]));
+    /** @type {Record<string, any>} */
+    const ctlEdits = {};
+    if (r.controls.edits.index !== null) ctlEdits.index = r.controls.edits.index;
+    /** @type {Record<string, any>} */
+    const panelEdits = {};
+    if (r.controls.edits.panel.helpQuip !== null) panelEdits.helpQuip = r.controls.edits.panel.helpQuip;
+    if (r.controls.edits.panel.entries !== null) panelEdits.entries = r.controls.edits.panel.entries;
+    if (Object.keys(panelEdits).length) ctlEdits.panel = panelEdits;
+    const controls = { observed: r.controls.observed, edits: ctlEdits };
+    const annex = r.annex
+      ? {
+          markdown: typeof r.annex.markdown === 'string' ? r.annex.markdown : '',
+          body: Array.isArray(r.annex.body) ? r.annex.body : parseAnnexMarkdown(r.annex.markdown || ''),
+          columns: r.annex.columns || 1,
+          pairings: normalizePairings(r.annex.pairings),
+        }
+      : null;
     return {
       state: state[it.id] || 'draft', build: null,
       verdict: r.verdict, summary: r.summary,
@@ -2139,8 +2416,8 @@ export default {
       ideas: r.expansions.filter((/** @type {any} */ x) => x.text?.trim()),
       access: accessChanged(r.access, toys[it.id]) ? r.access : null,
       meta: { edits, notes: r.meta.notes, shelfMove: r.shelfMove === 'none' ? null : r.shelfMove },
-      controls: r.controls,
-      annex: r.annex?.body?.length ? r.annex.body : null,
+      controls,
+      annex,
       modular: { toTypeScript: r.modular.toTypeScript || null, bar: r.modular.bar === 'none' ? null : r.modular.bar, dropLegacy: r.modular.dropLegacy || null, adopt: r.modular.adopt, extract: r.modular.extract, notes: r.modular.notes },
       date: r.date,
     };

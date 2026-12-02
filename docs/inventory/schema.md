@@ -1,7 +1,7 @@
 # Toy inventory (schema 3)
 
 Tom's verdict on each toy, in one fixed format. The master improvement plan reads it.
-Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers and shared modules across every toy. Records: `docs/inventory/<id>.json`. Collate: `node tools/inventory.mjs` writes `docs/inventory.json`.
+Capture: Feedback Lab (`accesslab/`). Records: `docs/inventory/<id>.json`. Collate: `node tools/inventory.mjs` writes `docs/inventory.json`. Apply data edits: `node tools/apply-inventory.mjs [--dry] [paths...]` populates `toys.json` and `<id>/annex.json` from saved records, exported `inventory-export.json`, or exported YAML (`<id>.yaml` / `stimmings-desk.yaml`).
 `docs/toys/<id>.md` says how a toy works. This record says what Tom thinks of it.
 
 ## Record
@@ -13,18 +13,26 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
   "date": "2026-11-17",
   "build": "fresh",
   "snapshot": { "name": "Pop field", "nl": "Bubbelplastiek", "ipa": "…", "tag": "One is none.", "tagNl": "…",
-                "shelf": "main", "number": 2, "series": "poke", "stage": null, "version": "1.5",
-                "sound": true, "legacy": true, "done": true },
+                "helpQuip": "…", "accent": "oklch(0.8 0.14 250)", "emblem": "shared/emblems/pop.svg",
+                "shelf": "main", "number": 2, "series": "poke", "tier": "S", "stage": null, "version": "1.5",
+                "sub": null, "sound": true, "slate": false, "archive": false,
+                "tech": { "tier": "three", "webgpu": false }, "access": {}, "done": true },
   "stack": { "renderer": ["three WebGL"], "libraries": ["culori", "three"], "three": "0.170.0",
              "shared": ["intro", "stim"], "bar": "Signal bar", "sound": "Web Audio", "typescript": false, "files": ["index.html"] },
   "verdict": "polish",
   "summary": "One line.",
-  "meta": { "name": "Pop field", "nl": "Bubbelplastiek", "ipa": "…", "tag": "…", "tagNl": "…", "series": "poke", "notes": "" },
+  "meta": {
+    "name": "Pop field", "nl": "Bubbelplastiek", "ipa": "…", "tag": "…", "tagNl": "…", "accent": "…", "accentBase": "",
+    "series": "poke", "tier": "S", "stage": null, "number": 2, "version": "1.5", "sub": null,
+    "emblem": "shared/emblems/pop.svg", "sound": true, "slate": false, "archive": false,
+    "tech": { "tier": "three", "webgpu": false }, "notes": ""
+  },
   "areas": {
     "icon": { "ok": true, "notes": "" }, "intro": { "ok": true, "notes": "" }, "bar": { "ok": true, "notes": "" },
     "controls": { "ok": true, "notes": "" }, "graphics": { "ok": true, "notes": "" },
     "sound": { "ok": true, "notes": "" }, "perf": { "ok": true, "notes": "" }
   },
+  "access": { "flash": "none", "flashOn": "input", "motor": ["taps"], "colour": "none", "sound": "extra", "motion": "calm", "calm": true, "notes": "" },
   "triage": { "priority": "next", "effort": "M", "risk": "low", "heavy": false, "tags": "phone, perf" },
   "modular": { "toTypeScript": false, "bar": "none", "dropLegacy": false, "adopt": ["gl"], "extract": "", "notes": "" },
   "controls": {
@@ -32,6 +40,7 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
                   "panel": { "helpQuip": null, "entries": [] } },
     "edits": { "index": null, "panel": { "helpQuip": null, "entries": null } }
   },
+  "annex": { "markdown": "## Notes\n\nBody copy.", "body": [{ "h": "Notes" }, { "p": "Body copy." }], "columns": 1, "pairings": [] },
   "findings":   [ { "area": "bar", "kind": "bug", "severity": "minor", "text": "" } ],
   "expansions": [ { "area": "graphics", "size": "M", "text": "" } ],
   "shelfMove": "none"
@@ -46,11 +55,13 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
 | `snapshot` | The `toys.json` entry and the sign-off at capture time. The record stands alone. |
 | `stack` | Read from the page and its local modules at save time. Tom does not edit it. `bar` is `Signal bar`, `Signal bar, no controls` or `own bar`. |
 | `verdict` | `keep`, `polish`, `rework` or `cut`. Empty until Tom picks. |
-| `meta` | Tom's wanted name, Dutch name, IPA, mottos, accent and series. `accentBase` stores the editable solid base used by gradient generation; it is review tooling, not a `toys.json` field. Other values that differ from `snapshot` are edits to make in `toys.json`. |
+| `meta` | Editable `toys.json` copy (`name`, `nl`, `ipa`, `tag`, `tagNl`, `accent`) and catalog fields (`series`, `tier`, `stage`, `number`, `version`, `sub`, `emblem`, `sound`, `slate`, `archive`, `tech`). `accentBase` and `notes` are review tooling, stripped when applying to `toys.json`. Values differing from `snapshot` are edits in `metaEdits` and `feedback.meta.edits`. |
+| `access` | Accessibility markers (`flash`, `flashOn`, `motor`, `colour`, `sound`, `motion`, `calm`) and review `notes`. Changes populate `toys.json` with `checked: true` and `notes` stripped. |
 | `areas` | Seven areas. `ok: false` marks an area that needs work. |
 | `triage` | `priority` (`now`, `next`, `later`, `never`), `effort` (`S`, `M`, `L`, `XL`), `risk` (`low`, `mid`, `high`), `heavy` (true when the toy needs a big GPU: intensive or poorly optimized), free `tags`. |
 | `modular` | Moves: `toTypeScript`, `bar` (`none` or `to-signal`: move to the shared Signal bar), `dropLegacy` (old records only: the Classic builds are gone). `adopt`: shared modules to adopt. `extract`: code to lift into `shared/`. |
-| `controls` | `observed` records the current interface and How to play panel. `edits` holds requested replacements, never live configuration. |
+| `controls` | `observed` records the current interface and How to play panel. `edits` holds requested replacements (`panel.helpQuip` also populates `toys.json`). |
+| `annex` | `null` when unchanged, or `{ markdown, body, columns, pairings }`. Populates `<id>/annex.json` via `buildAnnexJson` while preserving existing `tech`, `credits`, and `notes`. |
 | `findings` | Bugs and gaffes. One row each. `area` can also be `meta`. |
 | `expansions` | Ideas that add to the toy. One row each. |
 | `shelfMove` | `none`, `to-main`, `to-lab` or `to-slate`. A wish only; Tom moves toys. |

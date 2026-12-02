@@ -1,6 +1,7 @@
 // @ts-check
 // Feedback Lab Annex helpers backed by the toy pages' shared renderer (shared/annex-content.js).
 import { escapeAnnexHtml, parseAnnexMarkdown, renderAnnexHTML, renderAnnexInline, safeAnnexUrl } from '../shared/annex-content.js';
+import { normalizePairings } from './inventory-model.js';
 
 /** @typedef {import('../shared/annex-content.js').AnnexBlock} AnnexBlock */
 
@@ -69,19 +70,30 @@ export function countAnnexWords(blocks) {
 }
 
 /**
- * Builds a clean annex.json payload from Markdown and existing fields.
+ * Builds a clean annex.json payload from Markdown, overrides, and existing fields.
  * @param {any} existing
  * @param {string} markdown
+ * @param {{ columns?: number, pairings?: any[], notes?: any[] }} [overrides]
  * @returns {Record<string, any>}
  */
-export function buildAnnexJson(existing, markdown) {
+export function buildAnnexJson(existing, markdown, overrides = {}) {
   /** @type {Record<string, any>} */
   const out = {};
   const body = parseAnnexMarkdown(markdown);
   if (body.length) out.body = body;
-  if (Number(existing?.columns) > 1) out.columns = Math.max(1, Math.min(4, Number(existing.columns)));
-  if (Array.isArray(existing?.pairings) && existing.pairings.length) out.pairings = structuredClone(existing.pairings.slice(0, 4));
-  else if (existing?.pairing?.title && existing?.pairing?.artist) out.pairing = structuredClone(existing.pairing);
-  if (Array.isArray(existing?.notes) && existing.notes.length) out.notes = structuredClone(existing.notes);
+  const cols = Number(overrides?.columns !== undefined ? overrides.columns : existing?.columns);
+  if (cols > 1) out.columns = Math.max(1, Math.min(4, Math.round(cols)));
+  if (overrides?.pairings !== undefined) {
+    const cleaned = normalizePairings(overrides.pairings);
+    if (cleaned.length) out.pairings = cleaned;
+  } else if (Array.isArray(existing?.pairings) && existing.pairings.length) {
+    out.pairings = structuredClone(existing.pairings.slice(0, 4));
+  } else if (existing?.pairing?.title && existing?.pairing?.artist) {
+    out.pairing = structuredClone(existing.pairing);
+  }
+  if (Array.isArray(existing?.tech) && existing.tech.length) out.tech = structuredClone(existing.tech);
+  if (Array.isArray(existing?.credits) && existing.credits.length) out.credits = structuredClone(existing.credits);
+  const notes = overrides?.notes !== undefined ? overrides.notes : existing?.notes;
+  if (Array.isArray(notes) && notes.length) out.notes = structuredClone(notes);
   return out;
 }

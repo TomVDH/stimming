@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateControls } from '../accesslab/control-schema.js';
+import { MOVES, validateAnnex, validateMeta } from '../accesslab/inventory-model.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dev = process.argv.includes('--dev');
@@ -65,7 +66,13 @@ const saveInventory = async (req, res, id) => {
     const record = JSON.parse(text);
     if (record.id !== id || record.schema !== 3) { res.writeHead(400).end('Review id or schema does not match'); return; }
     const errors = [];
-    validateControls(id, record.controls, (recordId, message) => errors.push(`${recordId}: ${message}`));
+    const bad = (recordId, message) => errors.push(`${recordId}: ${message}`);
+    if (record.shelfMove !== undefined && !MOVES.includes(record.shelfMove)) {
+      bad(id, `shelfMove "${record.shelfMove}" is not one of ${MOVES.join(', ')}`);
+    }
+    validateControls(id, record.controls, bad);
+    validateMeta(id, record.meta, bad);
+    validateAnnex(id, record.annex, bad);
     if (errors.length) { res.writeHead(400).end(errors.join('\n')); return; }
     const file = join(root, 'docs', 'inventory', `${id}.json`);
     const temp = `${file}.tmp`;

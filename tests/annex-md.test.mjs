@@ -77,3 +77,35 @@ test('buildAnnexJson preserves pairing while updating parsed body blocks', () =>
     pairing: existing.pairing,
   });
 });
+
+test('buildAnnexJson preserves legacy tech/credits/notes and applies column and pairing overrides', () => {
+  const existing = {
+    pairing: { title: 'Old Song', artist: 'Old Artist' },
+    tech: ['three.js'],
+    credits: [{ label: 'Terrain', text: 'Open Data' }],
+    notes: [{ date: '2026-11-09', kind: 'change', title: 'Update', text: 'Refined.' }],
+  };
+  const updated = buildAnnexJson(existing, '## Story\n\nTwo columns.', {
+    columns: 2,
+    pairings: [
+      { title: '  Track A  ', artist: '  Artist A ', apple: ' https://music.apple.com/x ', spotify: '' },
+      { title: '', artist: 'Ignored' },
+    ],
+  });
+  assert.deepEqual(updated, {
+    body: [{ h: 'Story' }, { p: 'Two columns.' }],
+    columns: 2,
+    pairings: [{ title: 'Track A', artist: 'Artist A', apple: 'https://music.apple.com/x' }],
+    tech: ['three.js'],
+    credits: [{ label: 'Terrain', text: 'Open Data' }],
+    notes: [{ date: '2026-11-09', kind: 'change', title: 'Update', text: 'Refined.' }],
+  });
+
+  const cleared = buildAnnexJson(existing, '## Story\n\nSingle column.', { columns: 1, pairings: [] });
+  assert.deepEqual(cleared, {
+    body: [{ h: 'Story' }, { p: 'Single column.' }],
+    tech: ['three.js'],
+    credits: [{ label: 'Terrain', text: 'Open Data' }],
+    notes: [{ date: '2026-11-09', kind: 'change', title: 'Update', text: 'Refined.' }],
+  });
+});
