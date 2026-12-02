@@ -69,8 +69,8 @@ const STYLE = `
 .inv .logos figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
 .inv .logos figcaption { font: 800 10px/1.2 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .inv .tile { width: 96px; height: 96px; position: relative; overflow: hidden; background: oklch(0.12 0.006 275); border-radius: 14px; display: grid; place-items: center; }
-.inv .tile.large { width: 192px; height: 192px; }
-.inv .previewDock.pinned .tile.large { width: 120px; height: 120px; }
+.inv .tile.large { width: 400px; height: 400px; }
+.inv .previewDock.pinned .tile.large { width: 400px; height: 400px; }
 .inv .tile.small { width: 60px; height: 60px; border-radius: 0; }
 .inv .tile i { display: block; width: 70%; aspect-ratio: 1; background: #fff; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; -webkit-mask: var(--emblem) center / contain no-repeat; }
 .inv .tile.flash { background: #fff; }
@@ -179,6 +179,7 @@ const STYLE = `
   .inv .reviewLock.pinned { top: 100px; }
   .inv .previewDock { grid-template-columns: 1fr; }
   .inv .previewDock > :is(.frameBox, .iconHero, .logos) { grid-column: 1; grid-row: auto; }
+  .inv .previewDock .tile.large { width: min(400px, 100%); height: auto; aspect-ratio: 1; }
   .inv .previewDock.pinned #frame { height: 26vh; }
   .inv .previewDock.pinned .logos { flex-direction: row; }
   .inv .previewDock.pinned .tile { width: 60px; height: 60px; }
