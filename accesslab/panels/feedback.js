@@ -3,6 +3,7 @@
 // The code is inventorylab's own; the desk's strip is its list, and the desk's head its title.
 // Drafts share inventorylab's keys (stimming.inventory.<id>), so either page continues the other.
 import { INVENTORY_SCHEMA, blankControls, upgradeControls } from '../control-schema.js';
+import { accentToHex, gradientFromAccent, hexToOklch, randomColour, randomGradient } from '../accent.js';
 import { renderControlPanel } from './feedback-controls.js';
 
 /** @type {any} */
@@ -87,6 +88,13 @@ const STYLE = `
 .inv .copyGrid > div { display: grid; gap: 5px; }
 .inv .copyGrid dt { color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: .08em; text-transform: uppercase; }
 .inv .copyGrid dd { margin: 0; color: var(--fg); font-size: 15px; line-height: 1.45; }
+.inv .copyGrid .accentEdit { grid-column: 1 / -1; }
+.inv .accentLine { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 10px; align-items: center; }
+.inv .accentPreview { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 6px; }
+.inv .accentPicker { appearance: none; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+.inv .accentPicker::-webkit-color-swatch-wrapper { padding: 3px; }
+.inv .accentPicker::-webkit-color-swatch { border: 0; border-radius: 3px; }
+.inv .accentActions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .inv .copyGrid input[data-changed="true"] { border-color: var(--draft); }
 .inv .sectionHead { display: grid; gap: 6px; }
 .inv .sectionHead h2 { margin: 0; font: 600 22px/1.2 var(--sans); letter-spacing: 0; color: var(--fg); }
@@ -204,7 +212,7 @@ const MARKUP = `<div class="inv" id="inv">
   <div class="frameBox" id="frameBox"><iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe><button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button></div>
   <div class="stack mono" id="stack" aria-label="Detected stack"></div>
   <div class="logos" aria-label="Logos">
-    <figure><div class="tile" id="iconTile"><iframe id="menuFrame" title="Menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon</figcaption></figure>
+    <figure><div class="tile" id="iconTile"><iframe id="menuFrame" title="Menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon · hover</figcaption></figure>
     <figure><div class="tile" id="embTile"></div><figcaption>Intro emblem</figcaption></figure>
     <figure><div class="tile small flash" id="flashTile"></div><figcaption>Flash</figcaption></figure>
     <figure class="accent"><div class="bar" id="accBar"></div>
@@ -690,7 +698,36 @@ function renderCurrentCopy() {
     };
     value.append(control); box.append(term, value); out.push(box);
   }
+  out.push(renderAccentEditor());
   $('currentCopy').replaceChildren(...out);
+}
+
+function renderAccentEditor() {
+  const box = document.createElement('div'); box.className = 'accentEdit';
+  const term = document.createElement('dt'); term.textContent = 'Accent / gradient'; term.id = 'copy-label-accent';
+  const value = document.createElement('dd');
+  const preview = document.createElement('span'); preview.className = 'accentPreview'; preview.style.background = rec.meta.accent || 'none';
+  const control = document.createElement('input');
+  control.type = 'text'; control.value = rec.meta.accent || ''; control.placeholder = rec.snapshot.accent || 'oklch(0.8 0.15 80)';
+  control.setAttribute('aria-labelledby', 'copy-label-accent');
+  const picker = document.createElement('input'); picker.type = 'color'; picker.value = accentToHex(rec.meta.accent);
+  picker.className = 'accentPicker'; picker.setAttribute('aria-label', 'Pick a solid accent colour');
+  /** @param {string} accent */
+  const apply = accent => {
+    rec.meta.accent = accent; control.value = accent; preview.style.background = accent || 'none'; picker.value = accentToHex(accent);
+    control.dataset.changed = String(accent !== (rec.snapshot.accent || ''));
+    summaries(); paintLogos(); touch();
+  };
+  control.dataset.changed = String((rec.meta.accent || '') !== (rec.snapshot.accent || ''));
+  control.oninput = () => apply(control.value);
+  picker.oninput = () => apply(hexToOklch(picker.value) || picker.value);
+  const buttons = document.createElement('div'); buttons.className = 'accentActions';
+  /** @param {string} label @param {() => string} fn */
+  const action = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => apply(fn()); return b; };
+  buttons.append(action('Random solid', () => randomColour()), action('Random gradient', () => randomGradient()),
+    action('From toy accent', () => gradientFromAccent(rec.snapshot.accent)));
+  const line = document.createElement('div'); line.className = 'accentLine'; line.append(preview, control, picker);
+  value.append(line, buttons); box.append(term, value); return box;
 }
 
 function captureControls() {
@@ -879,7 +916,7 @@ let menuFrame;
 let menuDoc = null;
 /** @type {[HTMLElement, string][]} */
 let touched = [];
-const NAKED = 'display: block !important; position: static !important; transform: none !important; filter: none !important; opacity: 1 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; animation: none !important; transition: none !important; contain: none !important; width: auto !important; height: auto !important; min-height: 0 !important;';
+const NAKED = 'display: block !important; position: static !important; transform: none !important; filter: none !important; opacity: 1 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; contain: none !important; width: auto !important; height: auto !important; min-height: 0 !important;';
 
 function restyle(/** @type {HTMLElement} */ el, /** @type {string} */ css) {
   touched.push([el, el.style.cssText]);
