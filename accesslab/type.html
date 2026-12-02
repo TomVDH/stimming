@@ -88,6 +88,7 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
     </div>
 
     <section class="mixer" id="mixer" aria-label="Font selector">
+      <div class="bar preset-bar" id="groupBar" role="tablist" aria-label="Font groups"></div>
       <div class="bar preset-bar" id="presets"></div>
       <div class="roles" id="roles"></div>
       <div class="bar mixer-foot">
@@ -108,25 +109,48 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
   </div>
 </div>
 <script type="module">
-// Curated open-source catalog: local repo fonts + Google Fonts loaded directly into the live Pop field iframe.
+// Curated open-source font catalog organized into focused groups so the selector never overloads.
 const CATALOG = [
-  { id: 'B612', label: 'B612 (Airbus · local)', stack: '"B612", system-ui, sans-serif', local: true },
-  { id: 'Iosevka Term Slab', label: 'Iosevka Term Slab (local)', stack: '"Iosevka Term Slab", ui-monospace, monospace', local: true },
-  { id: 'Iosevka Charon', label: 'Iosevka Charon (sans)', stack: '"Iosevka Charon", system-ui, sans-serif', gf: 'Iosevka+Charon:wght@300;400;500;700' },
-  { id: 'Iosevka Charon Mono', label: 'Iosevka Charon Mono', stack: '"Iosevka Charon Mono", ui-monospace, monospace', gf: 'Iosevka+Charon+Mono:wght@300;400;500;700' },
-  { id: 'B612 Mono', label: 'B612 Mono (Airbus)', stack: '"B612 Mono", ui-monospace, monospace', gf: 'B612+Mono:wght@400;700' },
-  { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700' },
-  { id: 'Barlow', label: 'Barlow', stack: '"Barlow", system-ui, sans-serif', gf: 'Barlow:wght@400;500;600;700;800' },
-  { id: 'Barlow Semi Condensed', label: 'Barlow Semi Condensed', stack: '"Barlow Semi Condensed", system-ui, sans-serif', gf: 'Barlow+Semi+Condensed:wght@400;500;600;700;800' },
-  { id: 'Atkinson Hyperlegible Next', label: 'Atkinson Hyperlegible Next', stack: '"Atkinson Hyperlegible Next", system-ui, sans-serif', gf: 'Atkinson+Hyperlegible+Next:wght@300;400;500;600;700;800' },
-  { id: 'IBM Plex Sans', label: 'IBM Plex Sans', stack: '"IBM Plex Sans", system-ui, sans-serif', gf: 'IBM+Plex+Sans:wght@400;500;600;700' },
-  { id: 'IBM Plex Mono', label: 'IBM Plex Mono', stack: '"IBM Plex Mono", ui-monospace, monospace', gf: 'IBM+Plex+Mono:wght@400;500;700' },
-  { id: 'JetBrains Mono', label: 'JetBrains Mono', stack: '"JetBrains Mono", ui-monospace, monospace', gf: 'JetBrains+Mono:wght@400;500;700;800' },
-  { id: 'Archivo', label: 'Archivo', stack: '"Archivo", system-ui, sans-serif', gf: 'Archivo:wght@400;500;600;700;800' },
-  { id: 'Geist', label: 'Geist', stack: '"Geist", system-ui, sans-serif', gf: 'Geist:wght@400;500;600;700;800' },
-  { id: 'Geist Mono', label: 'Geist Mono', stack: '"Geist Mono", ui-monospace, monospace', gf: 'Geist+Mono:wght@400;500;700;800' },
+  // Group: core (Airbus + Iosevka family)
+  { id: 'B612', label: 'B612 (Airbus · local)', stack: '"B612", system-ui, sans-serif', local: true, groups: ['core', 'clarity'] },
+  { id: 'B612 Mono', label: 'B612 Mono (Airbus)', stack: '"B612 Mono", ui-monospace, monospace', gf: 'B612+Mono:wght@400;700', groups: ['core'] },
+  { id: 'Iosevka Term Slab', label: 'Iosevka Term Slab (local)', stack: '"Iosevka Term Slab", ui-monospace, monospace', local: true, groups: ['core', 'daring', 'clarity', 'signage'] },
+  { id: 'Iosevka Charon', label: 'Iosevka Charon (sans)', stack: '"Iosevka Charon", system-ui, sans-serif', gf: 'Iosevka+Charon:wght@300;400;500;700', groups: ['core'] },
+  { id: 'Iosevka Charon Mono', label: 'Iosevka Charon Mono', stack: '"Iosevka Charon Mono", ui-monospace, monospace', gf: 'Iosevka+Charon+Mono:wght@300;400;500;700', groups: ['core'] },
+
+  // Group: daring (Playful & daring ink-trap / retro-futuristic)
+  { id: 'Bricolage Grotesque', label: 'Bricolage Grotesque', stack: '"Bricolage Grotesque", system-ui, sans-serif', gf: 'Bricolage+Grotesque:wght@400;500;600;700;800', groups: ['daring'] },
+  { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700', groups: ['daring'] },
+  { id: 'Familjen Grotesk', label: 'Familjen Grotesk', stack: '"Familjen Grotesk", system-ui, sans-serif', gf: 'Familjen+Grotesk:wght@400;500;600;700', groups: ['daring'] },
+  { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800', groups: ['daring'] },
+  { id: 'Martian Mono', label: 'Martian Mono', stack: '"Martian Mono", ui-monospace, monospace', gf: 'Martian+Mono:wght@400;500;700;800', groups: ['daring'] },
+  { id: 'Azeret Mono', label: 'Azeret Mono', stack: '"Azeret Mono", ui-monospace, monospace', gf: 'Azeret+Mono:wght@400;500;700;800', groups: ['daring'] },
+
+  // Group: clarity (Cockpit & extreme accessibility)
+  { id: 'Atkinson Hyperlegible Next', label: 'Atkinson Hyperlegible Next', stack: '"Atkinson Hyperlegible Next", system-ui, sans-serif', gf: 'Atkinson+Hyperlegible+Next:wght@300;400;500;600;700;800', groups: ['clarity'] },
+  { id: 'Atkinson Hyperlegible Mono', label: 'Atkinson Hyperlegible Mono', stack: '"Atkinson Hyperlegible Mono", ui-monospace, monospace', gf: 'Atkinson+Hyperlegible+Mono:wght@400;500;700;800', groups: ['clarity'] },
+  { id: 'IBM Plex Sans', label: 'IBM Plex Sans', stack: '"IBM Plex Sans", system-ui, sans-serif', gf: 'IBM+Plex+Sans:wght@400;500;600;700', groups: ['clarity'] },
+  { id: 'IBM Plex Mono', label: 'IBM Plex Mono', stack: '"IBM Plex Mono", ui-monospace, monospace', gf: 'IBM+Plex+Mono:wght@400;500;700', groups: ['clarity'] },
+  { id: 'JetBrains Mono', label: 'JetBrains Mono', stack: '"JetBrains Mono", ui-monospace, monospace', gf: 'JetBrains+Mono:wght@400;500;700;800', groups: ['clarity'] },
+
+  // Group: signage (Condensed & industrial signage matching Iosevka verticality)
+  { id: 'Barlow', label: 'Barlow', stack: '"Barlow", system-ui, sans-serif', gf: 'Barlow:wght@400;500;600;700;800', groups: ['signage'] },
+  { id: 'Barlow Semi Condensed', label: 'Barlow Semi Condensed', stack: '"Barlow Semi Condensed", system-ui, sans-serif', gf: 'Barlow+Semi+Condensed:wght@400;500;600;700;800', groups: ['signage'] },
+  { id: 'Archivo', label: 'Archivo', stack: '"Archivo", system-ui, sans-serif', gf: 'Archivo:wght@400;500;600;700;800', groups: ['signage'] },
+  { id: 'Schibsted Grotesk', label: 'Schibsted Grotesk', stack: '"Schibsted Grotesk", system-ui, sans-serif', gf: 'Schibsted+Grotesk:wght@400;500;600;700;800', groups: ['signage'] },
+  { id: 'Instrument Sans', label: 'Instrument Sans', stack: '"Instrument Sans", system-ui, sans-serif', gf: 'Instrument+Sans:wght@400;500;600;700', groups: ['signage'] },
+  { id: 'Spline Sans Mono', label: 'Spline Sans Mono', stack: '"Spline Sans Mono", ui-monospace, monospace', gf: 'Spline+Sans+Mono:wght@400;500;600;700', groups: ['signage'] },
+  { id: 'Chivo Mono', label: 'Chivo Mono', stack: '"Chivo Mono", ui-monospace, monospace', gf: 'Chivo+Mono:wght@400;500;700;800', groups: ['signage'] },
 ];
 const BY_ID = Object.fromEntries(CATALOG.map(f => [f.id, f]));
+
+const GROUPS = [
+  { id: 'core', label: 'Core & Iosevka' },
+  { id: 'daring', label: 'Playful & Daring' },
+  { id: 'clarity', label: 'Cockpit & Clarity' },
+  { id: 'signage', label: 'Signage & Condensed' },
+  { id: 'all', label: `All (${CATALOG.length})` },
+];
 
 const ROLES = [
   { key: 'page', label: 'Page & prose', hint: 'B612 voice · helper, annex' },
@@ -140,6 +164,7 @@ const DEFAULT = {
   bar:  { font: 'Iosevka Term Slab', custom: '', w: 'auto', ls: '' },
   head: { font: '@page', custom: '', w: 'auto', ls: '' },
   data: { font: '@bar', custom: '', w: 'auto', ls: '' },
+  group: 'core',
   regCase: false,
   dev: false,
   card: true,
@@ -147,51 +172,36 @@ const DEFAULT = {
   freezeIntro: false,
 };
 
-const PRESETS = [
-  ['Current (B612 + Slab)', {}],
-  ['Iosevka Trio (Charon + Slab)', {
-    page: { font: 'Iosevka Charon' },
-    bar:  { font: 'Iosevka Term Slab' },
-    head: { font: '@page' },
-    data: { font: 'Iosevka Charon Mono' },
-  }],
-  ['Pure Charon', {
-    page: { font: 'Iosevka Charon' },
-    bar:  { font: 'Iosevka Charon Mono' },
-    head: { font: '@page' },
-    data: { font: '@bar' },
-  }],
-  ['B612 + Charon Mono', {
-    page: { font: 'B612' },
-    bar:  { font: 'Iosevka Charon Mono' },
-    head: { font: '@page' },
-    data: { font: '@bar' },
-  }],
-  ['B612 + B612 Mono', {
-    page: { font: 'B612' },
-    bar:  { font: 'B612 Mono' },
-    head: { font: '@page' },
-    data: { font: '@bar' },
-  }],
-  ['Space Grotesk + Charon Mono', {
-    page: { font: 'Space Grotesk' },
-    bar:  { font: 'Iosevka Charon Mono' },
-    head: { font: '@page' },
-    data: { font: '@bar' },
-  }],
-  ['Barlow Semi + Term Slab', {
-    page: { font: 'Barlow' },
-    bar:  { font: 'Iosevka Term Slab' },
-    head: { font: 'Barlow Semi Condensed' },
-    data: { font: '@bar' },
-  }],
-  ['Atkinson Next + Charon Mono', {
-    page: { font: 'Atkinson Hyperlegible Next' },
-    bar:  { font: 'Iosevka Charon Mono' },
-    head: { font: '@page' },
-    data: { font: '@bar' },
-  }],
-];
+const PRESETS_BY_GROUP = {
+  core: [
+    ['Current (B612 + Slab)', {}],
+    ['Iosevka Trio (Charon + Mono + Slab)', { page: { font: 'Iosevka Charon' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'Iosevka Charon Mono' } }],
+    ['Pure Charon', { page: { font: 'Iosevka Charon' }, bar: { font: 'Iosevka Charon Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['B612 + Charon Mono', { page: { font: 'B612' }, bar: { font: 'Iosevka Charon Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['B612 + B612 Mono', { page: { font: 'B612' }, bar: { font: 'B612 Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+  ],
+  daring: [
+    ['Bricolage + Term Slab', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Space Grotesk + Martian Mono', { page: { font: 'Space Grotesk' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Familjen + Azeret Mono', { page: { font: 'Familjen Grotesk' }, bar: { font: 'Azeret Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Bricolage + Martian Mono', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Syne Heads + Familjen + Martian', { page: { font: 'Familjen Grotesk' }, bar: { font: 'Martian Mono' }, head: { font: 'Syne' }, data: { font: '@bar' } }],
+  ],
+  clarity: [
+    ['Atkinson Next + Atkinson Mono', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Atkinson Hyperlegible Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Atkinson Next + Term Slab', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'Atkinson Hyperlegible Mono' } }],
+    ['IBM Plex Sans + Plex Mono', { page: { font: 'IBM Plex Sans' }, bar: { font: 'IBM Plex Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['B612 + Atkinson Mono', { page: { font: 'B612' }, bar: { font: 'Atkinson Hyperlegible Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['IBM Plex + Term Slab', { page: { font: 'IBM Plex Sans' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'JetBrains Mono' } }],
+  ],
+  signage: [
+    ['Barlow Semi + Term Slab', { page: { font: 'Barlow' }, bar: { font: 'Iosevka Term Slab' }, head: { font: 'Barlow Semi Condensed' }, data: { font: '@bar' } }],
+    ['Instrument + Spline Mono', { page: { font: 'Instrument Sans' }, bar: { font: 'Spline Sans Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Schibsted + Chivo Mono', { page: { font: 'Schibsted Grotesk' }, bar: { font: 'Chivo Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Archivo + Spline Mono', { page: { font: 'Archivo' }, bar: { font: 'Spline Sans Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Barlow + Chivo Mono', { page: { font: 'Barlow' }, bar: { font: 'Chivo Mono' }, head: { font: 'Barlow Semi Condensed' }, data: { font: '@bar' } }],
+  ],
+};
 
 const STORE = 'stimming.typeprobe.v2';
 const MOTION_KEY = 'stimming.motion';
@@ -208,6 +218,7 @@ let state = (() => {
         bar:  { ...DEFAULT.bar,  ...(raw.bar || {}) },
         head: { ...DEFAULT.head, ...(raw.head || {}) },
         data: { ...DEFAULT.data, ...(raw.data || {}) },
+        group: GROUPS.some(g => g.id === raw.group) ? raw.group : 'core',
         regCase: Boolean(raw.regCase),
         dev: Boolean(raw.dev),
         card: raw.card === undefined ? true : Boolean(raw.card),
@@ -270,7 +281,12 @@ function ensureFrameFont(doc, info) {
   link.id = safeId;
   link.rel = 'stylesheet';
   link.href = primaryHref;
-  link.onload = () => { statusEl.textContent = `Loaded ${info.name}`; };
+  link.onload = () => {
+    statusEl.textContent = `Loaded ${info.name}`;
+    const win = /** @type {any} */ (frame.contentWindow);
+    const active = doc.querySelector('.intro[data-probe-freeze]');
+    if (active) setTimeout(() => win?.__probeFitIntro?.(active), 80);
+  };
   link.onerror = () => {
     if (link.dataset.retried) { statusEl.textContent = `Local/fallback: ${info.name}`; return; }
     link.dataset.retried = '1';
@@ -350,21 +366,11 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
   ${decl(state.data, d)}
 }
 
-/* Frozen real Intro overlay: locks every intro line open and legible while testing fonts. */
-#probe-frozen-intro {
-  position: absolute !important; inset: 0 !important; z-index: 25 !important;
-  opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
-  background: oklch(0.11 0.012 275 / 0.88) !important;
-  -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important;
-}
-#probe-frozen-intro * {
-  animation: none !important; transition: none !important;
-  opacity: 1 !important; visibility: visible !important; clip-path: none !important;
-}
-#probe-frozen-intro .intro-box { opacity: 0 !important; }
-#probe-frozen-intro .intro-loader, #probe-frozen-intro .intro-wait, #probe-frozen-intro .intro-note { display: none !important; }
-#probe-frozen-intro .intro-nl .ipa { opacity: 0.6 !important; }
-#probe-frozen-intro .intro-tag--nl { opacity: 0.62 !important; }
+/* Consistent gutters across narrow (Iosevka) and wide (B612) fonts: replace ch/em tracks with fixed px. */
+.about .ax-col { max-width: 1040px !important; width: 100% !important; }
+.about .ax-aside { max-width: min(36vw, 400px) !important; }
+.sg-ui .sg-how-row { grid-template-columns: 96px minmax(0, 1fr) !important; column-gap: 14px !important; }
+.sg-dev-row { grid-template-columns: 112px minmax(0, 1fr) 52px !important; }
 
 /* Spike legibility scrim over bright Pop field bubbles. */
 html.probe-dim .stim-frame > .stage { position: relative; }
@@ -376,7 +382,7 @@ html.probe-dim .stim-frame > .stage::after {
 /* Star Chart style floating info/article card with Bar v3 feathered blur on interaction. */
 .probe-card {
   position: absolute; left: 5%; top: 14%; z-index: 5; isolation: isolate;
-  max-width: min(390px, 86%); padding: 12px 14px; color: var(--fg);
+  width: min(390px, 86%); max-width: min(390px, 86%); padding: 12px 14px; color: var(--fg);
   font-size: clamp(13px, 1.35vw, 15px);
   text-shadow: 0 1px 12px oklch(0.06 0.01 275 / 0.92), 0 0 2px oklch(0.04 0.01 275 / 0.85);
 }
@@ -405,7 +411,7 @@ html.probe-dim .stim-frame > .stage::after {
 .probe-card .c-name { font-size: clamp(32px, 4.6vw, 54px); font-weight: 800; line-height: 1.02; letter-spacing: 0.01em; text-transform: uppercase; }
 .probe-card .c-type { margin-top: 0.7em; font-size: 0.9em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
 .probe-card .c-latin { margin-top: 0.35em; font-size: 1.05em; font-weight: 400; opacity: 0.86; }
-.probe-card .c-facts { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.15em; row-gap: 0.26em; margin-top: 1em; }
+.probe-card .c-facts { display: grid; grid-template-columns: 108px minmax(0, 1fr); column-gap: 16px; row-gap: 5px; margin-top: 14px; }
 .probe-card .c-row { display: contents; }
 .probe-card .c-k { font-size: 0.78em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.68; align-self: baseline; }
 .probe-card .c-v { font-size: 1em; font-weight: 400; align-self: baseline; font-variant-numeric: tabular-nums; }
@@ -425,8 +431,8 @@ html.probe-dim .stim-frame > .stage::after {
 .probe-card .c-article p { font-size: 0.94em; line-height: 1.5; color: color-mix(in oklch, var(--fg) 90%, transparent); }
 @media (max-width: 640px) { .probe-card { left: 6%; top: 12%; } }
 
-/* Pop field mock blog post inside the real Annex column (matches shared/annex-lorem.js grammar). */
-.about .axl { margin: var(--ax-gap, 28px) 0 0; font-size: 17px; line-height: 1.65; color: var(--fg); max-width: 66ch; }
+/* Pop field mock blog post inside the real Annex column (fixed 720 px measure so gutters never jump). */
+.about .axl { margin: var(--ax-gap, 28px) 0 0; font-size: 17px; line-height: 1.65; color: var(--fg); max-width: 720px; width: 100%; }
 .about .axl-kicker { margin: 0 0 8px !important; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ax-ink); }
 .about .axl h2 { margin: 0.1em 0 0.45em; font-size: clamp(28px, 4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.01em; text-transform: uppercase; text-wrap: balance; }
 .about .axl h3 { margin: 1.9em 0 0.6em; font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ax-ink); }
@@ -435,7 +441,7 @@ html.probe-dim .stim-frame > .stage::after {
 .about .axl-drop::first-letter { float: left; margin: 0.08em 0.12em 0 0; font-size: 3.8em; font-weight: 800; line-height: 0.82; color: var(--ax-ink); }
 .about .axl blockquote { margin: 1.6em 0; padding: 0.2em 0 0.2em 0.9em; border-left: 4px solid var(--ax-ink); font-size: clamp(21px, 2.4vw, 28px); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; color: var(--fg); }
 .about .axl-notes { display: grid; gap: 14px; margin-top: 1em; }
-.about .axl-entry { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 6px 20px; padding-top: 12px; border-top: 1px dotted color-mix(in oklch, var(--fg) 26%, transparent); align-items: baseline; }
+.about .axl-entry { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 24px; padding-top: 12px; border-top: 1px dotted color-mix(in oklch, var(--fg) 26%, transparent); align-items: baseline; }
 .about .axl-entry:first-child { border-top: 0; padding-top: 0; }
 .about .axl-when { margin: 0 !important; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ax-ink); font-variant-numeric: tabular-nums; }
 .about .axl-entry-body h4 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--fg); }
@@ -450,54 +456,62 @@ ${state.regCase ? '*, *::before, *::after { text-transform: none !important; }' 
 let headObs = null;
 /** @type {MutationObserver | null} */
 let bodyObs = null;
-/** @type {HTMLElement | null} */
-let capturedIntro = null;
+let frozenRunning = false;
 const popAnnexPromise = fetch('../pop/annex.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
 
-function captureRealIntro(doc) {
-  const live = doc.querySelector('.intro:not(#probe-frozen-intro)');
-  if (!(live instanceof HTMLElement)) return;
-  const name = live.querySelector('.intro-name');
-  if (!name?.textContent?.trim()) return;
-  const clone = /** @type {HTMLElement} */ (live.cloneNode(true));
-  clone.id = 'probe-frozen-intro';
-  clone.classList.remove('is-out', 'is-exit', 'is-fade');
-  clone.classList.add('is-live');
-  clone.style.removeProperty('opacity');
-  clone.style.removeProperty('display');
-  capturedIntro = clone;
-}
-
-function buildFallbackIntro(doc) {
-  const wrap = doc.createElement('div');
-  wrap.id = 'probe-frozen-intro';
-  wrap.className = 'intro is-live';
-  wrap.dataset.look = 'signal';
-  wrap.style.setProperty('--ink', 'oklch(0.9 0.2 128)');
-  const emb = new URL('../shared/emblems/pop.svg', location.href).href;
-  wrap.innerHTML = `<div class="intro-text">
-    <span class="intro-badge"><span class="intro-logo" style="-webkit-mask-image:url('${emb}');mask-image:url('${emb}')"></span></span>
-    <span class="intro-name">Pop field</span>
-    <span class="intro-nl" lang="nl">Bubbelplastiek <span class="ipa">/ˈbʏbəlplɑsˌtik/</span></span>
-    <span class="intro-tag">Just one more. Obviously.</span>
-    <span class="intro-tag intro-tag--nl" lang="nl">Ééntje is geentje.</span>
-    <span class="acc"><span class="acc-i"><b>Calm</b> motion · colour hint · sound optional</span></span>
-  </div>`;
-  return wrap;
-}
-
+// Runs the real shared/intro.js inside the live iframe and pauses it cleanly at the exact hold beat.
 function syncFrozenIntro(doc) {
-  captureRealIntro(doc);
-  const existing = doc.getElementById('probe-frozen-intro');
+  const win = /** @type {any} */ (frame.contentWindow);
+  if (!win) return;
   if (!state.freezeIntro) {
-    existing?.remove();
+    frozenRunning = false;
+    win.__probeIntroRelease?.();
+    win.__probeIntroRelease = null;
+    doc.querySelectorAll('.intro[data-probe-freeze]').forEach(el => el.remove());
     return;
   }
-  const host = doc.querySelector('.stim-frame') || doc.querySelector('.stage') || doc.body;
-  if (!host) return;
-  if (!existing) {
-    host.append(capturedIntro ? doc.importNode(capturedIntro, true) : buildFallbackIntro(doc));
+  const active = doc.querySelector('.intro[data-probe-freeze]');
+  if (active) {
+    // Re-fit the real intro whenever fonts change so typography stays centered and proportioned.
+    win.__probeFitIntro?.(active);
+    return;
   }
+  if (frozenRunning) return;
+  frozenRunning = true;
+  // Remove any finished intro, then mount Pop field's exact original .intro markup and run shared/intro.js.
+  doc.querySelectorAll('.intro').forEach(el => el.remove());
+  const root = doc.createElement('div');
+  root.className = 'intro';
+  root.setAttribute('aria-hidden', 'true');
+  root.setAttribute('data-probe-freeze', '1');
+  root.innerHTML = '<div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/pop.svg)"></span><span class="intro-name">Pop field</span></div></div>';
+  doc.body.prepend(root);
+
+  const runner = doc.createElement('script');
+  runner.type = 'module';
+  runner.textContent = `
+    import { intro, fitIntro } from '../shared/intro.js';
+    const root = document.querySelector('.intro[data-probe-freeze]');
+    window.__probeFitIntro = el => { try { fitIntro(el); } catch {} };
+    if (root) {
+      let release = null;
+      const holdForever = new Promise(r => { release = r; });
+      window.__probeIntroRelease = () => { release?.(); root.remove(); };
+      intro({
+        id: 'pop',
+        ready: Promise.resolve(),
+        min: 3600000,
+        gate: phase => {
+          if (phase === 'hold') {
+            try { fitIntro(root); } catch {}
+            return holdForever;
+          }
+        },
+      });
+    }
+  `;
+  doc.head.append(runner);
+  runner.remove();
 }
 
 function mountStarCard(doc) {
@@ -635,7 +649,7 @@ function loadToyFrame() {
   headObs = null;
   bodyObs?.disconnect();
   bodyObs = null;
-  capturedIntro = null;
+  frozenRunning = false;
   statusEl.textContent = 'Loading Pop field…';
   frame.onload = () => {
     const doc = frame.contentDocument;
@@ -657,23 +671,57 @@ function loadToyFrame() {
   frame.src = `../pop/?qa${state.dev ? '&dev' : ''}`;
 }
 
-// Render presets bar.
-const presetHost = document.getElementById('presets');
-PRESETS.forEach(([label, patch], i) => {
-  if (i) presetHost.append(Object.assign(document.createElement('span'), { className: 'sl', textContent: '/' }));
-  const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: label });
-  b.onclick = () => {
-    const keepDev = state.dev, keepReg = state.regCase, keepCard = state.card, keepDim = state.dimBg, keepIntro = state.freezeIntro;
-    state = { ...structuredClone(DEFAULT), dev: keepDev, regCase: keepReg, card: keepCard, dimBg: keepDim, freezeIntro: keepIntro };
-    for (const [k, v] of Object.entries(patch)) state[k] = { ...state[k], ...v };
-    buildRoles();
-    applyToFrame();
-    statusEl.textContent = `Preset: ${label}`;
-  };
-  presetHost.append(b);
-});
+// Render master font group toggle + group-filtered presets.
+function visibleCatalog(selectedFont) {
+  const list = state.group === 'all' ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
+  if (selectedFont && !selectedFont.startsWith('@') && BY_ID[selectedFont] && !list.some(f => f.id === selectedFont)) {
+    return [BY_ID[selectedFont], ...list];
+  }
+  return list;
+}
 
-// Render 4 role editors.
+function buildGroups() {
+  const host = document.getElementById('groupBar');
+  host.replaceChildren();
+  GROUPS.forEach((g, i) => {
+    if (i) host.append(Object.assign(document.createElement('span'), { className: g.id === 'all' ? 'sl sl-sys' : 'sl', textContent: g.id === 'all' ? '//' : '/' }));
+    const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: g.label });
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(state.group === g.id));
+    b.setAttribute('aria-pressed', String(state.group === g.id));
+    b.onclick = () => {
+      state.group = g.id;
+      try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
+      buildGroups();
+      buildPresets();
+      buildRoles();
+    };
+    host.append(b);
+  });
+}
+
+function buildPresets() {
+  const host = document.getElementById('presets');
+  host.replaceChildren();
+  const list = state.group === 'all'
+    ? [PRESETS_BY_GROUP.core[0], PRESETS_BY_GROUP.core[1], PRESETS_BY_GROUP.daring[0], PRESETS_BY_GROUP.clarity[0], PRESETS_BY_GROUP.signage[0]]
+    : (PRESETS_BY_GROUP[state.group] || PRESETS_BY_GROUP.core);
+  list.forEach(([label, patch], i) => {
+    if (i) host.append(Object.assign(document.createElement('span'), { className: 'sl', textContent: '/' }));
+    const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: label });
+    b.onclick = () => {
+      const keep = { group: state.group, dev: state.dev, regCase: state.regCase, card: state.card, dimBg: state.dimBg, freezeIntro: state.freezeIntro };
+      state = { ...structuredClone(DEFAULT), ...keep };
+      for (const [k, v] of Object.entries(patch)) state[k] = { ...state[k], ...v };
+      buildRoles();
+      applyToFrame();
+      statusEl.textContent = `Preset: ${label}`;
+    };
+    host.append(b);
+  });
+}
+
+// Render 4 role editors filtered by the active master group.
 function buildRoles() {
   const host = document.getElementById('roles');
   host.replaceChildren(...ROLES.map(({ key, label, hint, follow }) => {
@@ -692,7 +740,7 @@ function buildRoles() {
       sel.append(new Option('Follow Page font', '@page', false, s.font === '@page'));
       sel.append(new Option('Follow Bar font', '@bar', false, s.font === '@bar'));
     }
-    CATALOG.forEach(f => sel.append(new Option(f.label, f.id, false, f.id === s.font)));
+    visibleCatalog(s.font).forEach(f => sel.append(new Option(f.label, f.id, false, f.id === s.font)));
     sel.onchange = () => { s.font = sel.value; s.custom = ''; custom.value = ''; applyToFrame(); };
     pick.append(sel);
 
@@ -801,13 +849,15 @@ document.getElementById('copyBtn').onclick = async () => {
 };
 
 document.getElementById('resetBtn').onclick = () => {
-  const keepDev = state.dev, keepCard = state.card, keepDim = state.dimBg, keepIntro = state.freezeIntro;
-  state = { ...structuredClone(DEFAULT), dev: keepDev, card: keepCard, dimBg: keepDim, freezeIntro: keepIntro };
+  const keep = { group: state.group, dev: state.dev, card: state.card, dimBg: state.dimBg, freezeIntro: state.freezeIntro };
+  state = { ...structuredClone(DEFAULT), ...keep };
   regCaseBtn.setAttribute('aria-pressed', 'false');
-  buildRoles(); applyToFrame();
+  buildGroups(); buildPresets(); buildRoles(); applyToFrame();
   statusEl.textContent = 'Reset to current Stimming fonts';
 };
 
+buildGroups();
+buildPresets();
 buildRoles();
 loadToyFrame();
 </script>
