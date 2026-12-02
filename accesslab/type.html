@@ -97,7 +97,7 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
       <div class="bar preset-bar" id="presets"></div>
       <div class="roles" id="roles"></div>
       <div class="bar mixer-foot">
-        <button class="w" type="button" id="flipBtn" aria-pressed="false" title="Replaces ?fontflip: swaps Page and Bar fonts">Fontflip</button>
+        <button class="w" type="button" id="flipBtn" aria-pressed="false" title="Swaps Body copy and Headers & titles">Fontflip</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="regCaseBtn" aria-pressed="false" title="Replaces ?fontflip?reg: removes all-caps">Regular case</button>
         <span class="sl">/</span>
@@ -149,6 +149,7 @@ const CATALOG = [
 const BY_ID = Object.fromEntries(CATALOG.map(f => [f.id, f]));
 
 const GROUPS = [
+  { id: 'palettes', label: 'Role palettes' },
   { id: 'core', label: 'Core & Iosevka' },
   { id: 'daring', label: 'Playful & Daring' },
   { id: 'clarity', label: 'Cockpit & Clarity' },
@@ -157,10 +158,10 @@ const GROUPS = [
 ];
 
 const ROLES = [
-  { key: 'page', label: 'Page & prose', hint: 'B612 voice · articles, helper, annex' },
-  { key: 'bar', label: 'Bar & wordmark', hint: 'Slab voice · Bar v3, titles, cards' },
-  { key: 'head', label: 'Sheet & group heads', hint: 'Settings, How to play, labels', follow: true },
-  { key: 'data', label: 'Keycaps & small UI', hint: 'kbd, dev rows, clock, dates', follow: true },
+  { key: 'bar', label: 'Headers & titles', hint: 'Wordmark, object names, cards, annex titles' },
+  { key: 'page', label: 'Body copy', hint: 'Articles, prose, helper text, descriptions' },
+  { key: 'head', label: 'Labels', hint: 'Sheet, group and tray headings, fact keys', follow: true },
+  { key: 'data', label: 'Info spans', hint: 'Keycaps, metadata, clocks, dev values', follow: true },
 ];
 
 const DEFAULT = {
@@ -182,6 +183,13 @@ const DEFAULT = {
 };
 
 const PRESETS_BY_GROUP = {
+  palettes: [
+    ['Stimming', { page: { font: 'B612' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Technical', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Space Grotesk' }, head: { font: '@bar' }, data: { font: 'Atkinson Hyperlegible Mono' } }],
+    ['Industrial', { page: { font: 'B612' }, bar: { font: 'Barlow Semi Condensed' }, head: { font: '@bar' }, data: { font: 'Spline Sans Mono' } }],
+    ['Editorial', { page: { font: 'B612' }, bar: { font: 'Syne' }, head: { font: '@page' }, data: { font: 'Iosevka Term Slab' } }],
+    ['Retro', { page: { font: 'B612' }, bar: { font: 'Bricolage Grotesque' }, head: { font: '@page' }, data: { font: 'Martian Mono' } }],
+  ],
   core: [
     ['Current (B612 + Slab)', {}],
     ['Iosevka Trio (Charon + Mono + Slab)', { page: { font: 'Iosevka Charon' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'Iosevka Charon Mono' } }],
@@ -487,7 +495,7 @@ function loadSandbox() {
 
 // Render master font group toggle + group-filtered presets + role selectors.
 function visibleCatalog(selectedFont) {
-  const list = state.group === 'all' ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
+  const list = ['all', 'palettes'].includes(state.group) ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
   if (selectedFont && !selectedFont.startsWith('@') && BY_ID[selectedFont] && !list.some(f => f.id === selectedFont)) {
     return [BY_ID[selectedFont], ...list];
   }
@@ -653,7 +661,7 @@ flipBtn.onclick = () => {
   state.flipped = !state.flipped;
   flipBtn.setAttribute('aria-pressed', String(state.flipped));
   applyToFrame();
-  statusEl.textContent = state.flipped ? 'Fontflip on (Page ↔ Bar swapped)' : 'Fontflip off';
+  statusEl.textContent = state.flipped ? 'Fontflip on (Body ↔ Titles swapped)' : 'Fontflip off';
 };
 
 const regCaseBtn = document.getElementById('regCaseBtn');
@@ -685,7 +693,7 @@ for (const key of ['textEdge', 'iconEdge']) {
 }
 
 document.getElementById('randBtn').onclick = () => {
-  const pool = state.group === 'all' ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
+  const pool = ['all', 'palettes'].includes(state.group) ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
   const sans = pool.filter(f => !f.mono);
   const mono = pool.filter(f => f.mono);
   const pick = list => list[Math.floor(Math.random() * list.length)].id;

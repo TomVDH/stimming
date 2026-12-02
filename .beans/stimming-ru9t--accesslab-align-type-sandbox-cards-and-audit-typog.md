@@ -23,6 +23,8 @@ Finish the Font Forge card and typography follow-up.
 - [x] Add independent text-edge and icon-edge switches
 - [x] Keep ? under icon edge and preserve unedged SVG weight
 - [x] Trim redundant font families and presets from Font Forge
+- [x] Organize typography by titles, body, labels, info spans, and exceptions
+- [x] Add five curated role palettes
 - [x] Run build, type checks, and relevant tests
 - [ ] In-app browser check with Tom
 

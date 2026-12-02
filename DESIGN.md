@@ -276,7 +276,7 @@ Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its
 
 **The Two Voices Rule.** B612 is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round B612 pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in mixed case (Tom, 2026-11-24).
 
-**The Font Role Rule.** Font Forge tries candidates in four roles: page and prose, bar and wordmark, sheet and group headings, and keycaps and small UI. Tray names follow the bar; tray titles and group names follow headings. Handel Gothic is limited to numerals and numeric punctuation, with Iosevka Term Slab for letters (Tom, 2026-12-01). A candidate reaches production only when Tom chooses it. Production self-hosts WOFF2 with only the weights in use, readable fallbacks and no runtime faux weight or width changes.
+**The Font Role Rule.** Font Forge tries candidates in four roles: headers and titles, body copy, labels, and info spans. Tray names follow the bar; tray titles and group names follow headings. Handel Gothic is limited to numerals and numeric punctuation, with Iosevka Term Slab for letters (Tom, 2026-12-01). Font Forge's independent Handel numbers mode can overlay those numerals on any trial pairing. A candidate reaches production only when Tom chooses it. Production self-hosts WOFF2 with only the weights in use, readable fallbacks and no runtime faux weight or width changes.
 
 **The Askew Mark Rule.** The wordmark's letters never sit straight. Each has its own weight, tilt (-8 to 7 degrees) and lift (-0.05 to 0.04 em), from `MARK`.
 
