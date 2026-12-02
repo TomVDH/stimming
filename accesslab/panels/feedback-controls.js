@@ -704,8 +704,12 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
 
     const schemaGrid = el('div', 'ctl-gridSchema');
     schemaGrid.append(
-      cell('Location', selectBox(CONTROL_LOCATIONS, x.location, v => editField(cur => { cur.location = v; }, true), `Control ${i + 1} location`)),
-      cell('Kind', selectBox(CONTROL_KINDS, x.kind, v => editField(cur => { cur.kind = v; }, true), `Control ${i + 1} kind`)),
+      cell('Where it appears', selectBox(CONTROL_LOCATIONS, x.location, v => editField(cur => { cur.location = v; }, true), `Control ${i + 1} location`, {
+        bar: 'Control bar', settings: 'Settings panel', canvas: 'Toy surface', system: 'Shell controls',
+      }), '', 'Choose the surface where players find this control.'),
+      cell('Control type', selectBox(CONTROL_KINDS, x.kind, v => editField(cur => { cur.kind = v; }, true), `Control ${i + 1} type`, {
+        action: 'Button / action', choice: 'Choice', slider: 'Slider', setting: 'Setting row', gesture: 'Gesture', system: 'System control',
+      }), '', 'Choose what the control does: action, choice, slider, setting row, gesture or system control.'),
       cell('ID', textInput(x.id, 'control-id', v => editField(cur => { cur.id = v; }), `Control ${i + 1} id`, 'mono')));
 
     editor.append(primaryGrid, schemaGrid);

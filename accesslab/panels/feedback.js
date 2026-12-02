@@ -62,6 +62,15 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 /* Full-width desktop top dock: live toy stage with icons beside it. */
 .inv .reviewDock { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px; align-items: start; }
 .inv .reviewDock.pinned { position: sticky; top: 52px; z-index: 12; padding: 10px 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.inv.splitLayout { display: grid; grid-template-columns: minmax(240px, 0.78fr) minmax(340px, 1.22fr); gap: 0 28px; align-items: start; }
+.inv.splitLayout > .invHead, .inv.splitLayout > #overview { grid-column: 1 / -1; }
+.inv.splitLayout > .reviewDock { display: contents; }
+.inv.splitLayout .stageWrap { grid-column: 1; grid-row: 3; position: sticky; top: 58px; margin-top: 12px; }
+.inv.splitLayout .stageWell { height: clamp(560px, 78vh, 900px); }
+.inv.splitLayout .stageWell[data-ratio="desktop"] .frameBox { width: min(100cqw, calc(100cqh * 375 / 812)); height: min(100cqh, calc(100cqw * 812 / 375)); }
+.inv.splitLayout .iconDock { display: none; }
+.inv.splitLayout form { grid-column: 2; grid-row: 3; }
+.inv.splitLayout #stageRatio [data-ratio="desktop"] { display: none; }
 .inv .stageWrap { display: grid; gap: 0; min-width: 0; }
 .inv .stageWell { container-type: size; height: clamp(340px, 42vh, 420px); display: grid; place-items: center; }
 .inv .frameBox { position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
@@ -131,7 +140,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv #overview .toys { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 10px; }
 .inv #overview .toys button { height: 28px; text-transform: none; font: 400 13px/1 var(--sans); letter-spacing: 0; border: 1px solid var(--line); }
 .inv #overview .toys button.lab { border-style: dashed; }
-.inv.ov > :is(.reviewDock, form), .inv.ov #open, .inv.ov #pinPreview, .inv.ov #collapseAll, .inv.ov #stageRatio { display: none; }
+.inv.ov > :is(.reviewDock, form), .inv.ov #open, .inv.ov #previewToy, .inv.ov #pinPreview, .inv.ov #collapseAll, .inv.ov #stageRatio, .inv.ov #splitLayout { display: none; }
 .inv:not(.ov) #overview { display: none; }
 
 /* Stacked fields below the stage with ergonomic max measure. */
@@ -228,8 +237,8 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .axPanes[data-mode="json"] .axIn, .inv .axPanes[data-mode="json"] .axOut { display: none; }
 .inv .axPanes[data-mode="split"] .axJson { display: none; }
 .inv .axMd { min-height: 240px; max-height: 520px; font: 500 13px/1.55 var(--slab); }
-.inv .axOut { padding: 14px 16px; border: 1px solid var(--line); border-radius: 2px; background: var(--panel-deep); min-height: 240px; overflow: auto; font: 400 15px/1.6 var(--sans); color: var(--fg); max-width: 68ch; }
-.inv .axOut h3 { margin: 20px 0 8px; font: 700 16px/1.25 var(--sans); color: var(--fg); }
+.inv .axOut { padding: 14px 16px; border: 1px solid var(--line); border-radius: 2px; background: var(--panel-deep); min-height: 240px; overflow: auto; font: 400 17px/1.65 var(--sans); color: var(--fg); max-width: 68ch; }
+.inv .axOut h3 { margin: 20px 0 8px; font: 800 20px/1.2 var(--slab); letter-spacing: 0; text-transform: none; color: var(--fg); }
 .inv .axOut h3:first-child { margin-top: 0; }
 .inv .axOut p { margin: 0 0 12px; color: color-mix(in oklab, var(--fg) 88%, var(--muted)); }
 .inv .axOut p:last-child { margin-bottom: 0; }
@@ -373,7 +382,6 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .ctl-arrows .ctl-keycap:nth-child(2) { grid-column: 2; grid-row: 1; }
 .inv .ctl-arrows .ctl-keycap:nth-child(3) { grid-column: 2; grid-row: 2; }
 .inv .ctl-arrows .ctl-keycap:nth-child(4) { grid-column: 3; grid-row: 2; }
-.inv .ctl-legendArrows { display: inline-grid; vertical-align: middle; }
 .inv .ctl-keyLegend { display: grid; gap: 3px; padding: 0 0 6px; color: var(--muted); }
 .inv .ctl-keyLegendLine { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; font: 400 11px/1.5 var(--sans); }
 .inv .ctl-dim { color: var(--dim); }
@@ -397,6 +405,9 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
   .inv .ctl-gridPrimary, .inv .ctl-gridSchema { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
+  .inv.splitLayout { grid-template-columns: minmax(0, 1fr); }
+  .inv.splitLayout .stageWrap, .inv.splitLayout .iconDock, .inv.splitLayout form { grid-column: 1; grid-row: auto; }
+  .inv.splitLayout .stageWrap { position: static; }
   .inv .axPanes, .inv .copyGrid { grid-template-columns: minmax(0, 1fr); }
   .inv .area { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .inv .field { grid-template-columns: minmax(0, 1fr); gap: 5px; }
@@ -492,6 +503,13 @@ const MARKUP = `<div class="inv" id="inv">
       </div>
     </section>
 
+    <details id="copyBox" class="workspace" data-key="copy">
+      <summary><span class="label">Toy copy &amp; accent</span><span class="sum" id="copySum"></span></summary>
+      <div class="body">
+        <div class="secTools"><button type="button" id="copyReset" disabled>Reset copy to toys.json</button></div>
+        <dl class="copyGrid" id="currentCopy"></dl>
+      </div>
+    </details>
 
     <details id="barBox" class="workspace" data-key="barpreview">
       <summary><span class="label">Bar, controls &amp; help</span><span class="sum" id="barSum"></span></summary>
@@ -517,14 +535,6 @@ const MARKUP = `<div class="inv" id="inv">
     <details id="accessBox" class="workspace" data-key="access">
       <summary><span class="label">Accessibility</span><span class="sum" id="accessSum"></span></summary>
       <div class="body accFields" id="accessFields"></div>
-    </details>
-
-    <details id="copyBox" class="workspace" data-key="copy">
-      <summary><span class="label">Toy copy &amp; accent</span><span class="sum" id="copySum"></span></summary>
-      <div class="body">
-        <div class="secTools"><button type="button" id="copyReset" disabled>Reset copy to toys.json</button></div>
-        <dl class="copyGrid" id="currentCopy"></dl>
-      </div>
     </details>
 
     <details id="annexBox" class="workspace" data-key="annex">
@@ -1895,6 +1905,25 @@ function wire() {
     const b = /** @type {HTMLElement|null} */ (e.target instanceof Element ? e.target.closest('button') : null);
     if (b?.dataset.ratio) setStageRatio(b.dataset.ratio);
   });
+  const splitButton = /** @type {HTMLButtonElement} */ ($('splitLayout'));
+  const paintSplit = () => {
+    const split = desk.keep.get('splitLayout', false);
+    $('inv').classList.toggle('splitLayout', split);
+    splitButton.setAttribute('aria-pressed', String(split));
+  };
+  splitButton.onclick = () => {
+    const split = !desk.keep.get('splitLayout', false);
+    if (split) {
+      desk.keep.set('splitPreviousRatio', desk.keep.get('stageRatio', 'desktop'));
+      setStageRatio('phone');
+    } else {
+      setStageRatio(desk.keep.get('splitPreviousRatio', 'desktop'));
+    }
+    desk.keep.set('splitLayout', split);
+    paintSplit();
+  };
+  if (desk.keep.get('splitLayout', false)) setStageRatio('phone');
+  paintSplit();
 
   $('iconAccent').onclick = () => {
     const copyBox = /** @type {HTMLDetailsElement|null} */ (document.getElementById('copyBox'));

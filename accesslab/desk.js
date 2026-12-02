@@ -152,7 +152,7 @@ function drawTabs() {
 function drawHead() {
   const it = desk.item, i = items.indexOf(it);
   document.documentElement.style.setProperty('--acc-ink', config.ink?.(it) || '#fff');
-  $('who').innerHTML = `${it.emblem ? `<i style="--em: url(${config.root}${it.emblem})"></i>` : ''}${esc(it.name)} <small>${i + 1} / ${items.length}</small>`;
+  $('who').innerHTML = `${it.emblem ? `<i style="--em: url(${config.root}${it.emblem})"></i>` : ''}<span class="toyName">${esc(it.name)}</span><small>${i + 1} / ${items.length}</small>`;
   $('head').innerHTML = `${it.sub ? `<span class="nl">${it.sub}</span>` : ''}${config.facts?.(it) || ''}`;
 }
 

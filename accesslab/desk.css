@@ -50,10 +50,11 @@ body > main > * { min-width: 0; }
 
 /* ---------- the bar: the toy and its steps, the tabs, More ---------- */
 .top { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; min-height: 52px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.who { display: flex; align-items: center; margin-left: -11px; font: 800 18px/1 var(--slab); }
-.toy { appearance: none; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border: 0; border-radius: 2px; background: none; color: var(--fg); font: 700 20px/1 var(--sans); letter-spacing: -0.015em; cursor: pointer; }
+.who { display: flex; align-items: center; flex: 0 0 380px; width: 380px; margin-left: -11px; font: 800 18px/1 var(--slab); }
+.toy { appearance: none; display: inline-flex; flex: 1; min-width: 0; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border: 0; border-radius: 2px; background: none; color: var(--fg); font: 700 20px/1 var(--sans); letter-spacing: -0.015em; cursor: pointer; white-space: nowrap; overflow: hidden; }
 .toy:hover, .toy:focus-visible { background: var(--line); outline: none; }
 .toy i { width: 22px; height: 22px; background: var(--acc-ink); -webkit-mask: var(--em) center / contain no-repeat; mask: var(--em) center / contain no-repeat; }
+.toyName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .toy small { font: 500 12px/1 var(--slab); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--muted); }
 .tabs { flex: 1; margin-left: 0; }
 .tabs .w small { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; opacity: 0.7; }
@@ -123,6 +124,9 @@ body > main > * { min-width: 0; }
 @media (max-width: 960px) {
   .top { justify-content: space-between; }
   .tabs { order: 3; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -11px; }
+}
+@media (max-width: 500px) {
+  .who { flex-basis: 100%; width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) { .w::before { transition: none; } }
