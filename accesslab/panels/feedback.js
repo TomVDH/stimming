@@ -25,15 +25,23 @@ const STYLE = `
 .inv .reviewLock > header h1 small { margin-left: 8px; color: var(--dim); }
 .inv .reviewLock > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
 .inv #frame { flex: none; height: clamp(360px, 48vh, 600px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
-.inv .previewDock { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.inv .previewDock { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; align-items: stretch; }
 .inv .previewDock > .frameBox { grid-column: 1; grid-row: 1 / 3; align-self: start; }
-.inv .previewDock > .iconHero { grid-column: 2; grid-row: 1; align-self: start; }
+.inv .previewDock > .iconHero { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-height: 0; }
 .inv .previewDock > .logos { grid-column: 2; grid-row: 2; }
 .inv .reviewLock.pinned { position: sticky; top: 52px; z-index: 12; background: var(--bg); border-bottom: 1px solid var(--line); }
 .inv .previewDock.pinned { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; }
 .inv .previewDock.pinned #frame { height: min(38vh, 360px); }
 .inv .previewDock.pinned .logos { align-self: end; padding: 0; }
 .inv .previewDock.pinned .frameBox { min-height: 0; }
+.inv.devLight { --bg: oklch(0.91 0.012 275); --fg: oklch(0.2 0.015 275); --muted: oklch(0.38 0.02 275); --dim: oklch(0.48 0.02 275); --line: oklch(0.72 0.016 275); }
+.inv.devLight button::before { background: var(--fg); }
+.inv.devLight button:is(:hover, [aria-pressed="true"]) { color: var(--bg); }
+.inv.devLight .tile { background: oklch(0.82 0.012 275); }
+.inv.devLight .tile i { background: var(--fg); }
+.inv.devLight .tile.flash { background: #fff; }
+.inv.devLight .verdictPanel { border: 1px solid var(--line); }
+.inv.devLight .actions { background: var(--bg); }
 /* The toy waits behind its still until Play (Tom, 2026-11-30). */
 /* The cover is the live site's Resume veil (shared/annex.css .ax-veil): a blur and slab caps. */
 .inv .frameBox { position: relative; flex: none; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
@@ -65,13 +73,13 @@ const STYLE = `
 .inv .stackBox > summary { display: flex; gap: 12px; padding: 12px 0; cursor: pointer; }
 .inv .stackBox .sum { color: var(--muted); font: 500 11px/1.3 var(--slab); }
 .inv .stackBox .stack { border: 0; padding: 0 0 16px; }
-.inv .logos { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-start; padding: 16px 0 4px; }
+.inv .logos { display: grid; grid-template-columns: repeat(3, 96px); gap: 12px; align-items: start; padding: 0; }
 .inv .logos figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
-.inv .logos figcaption { font: 800 10px/1.2 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.inv .logos figcaption { min-height: 24px; font: 800 10px/1.2 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .inv .tile { width: 96px; height: 96px; position: relative; overflow: hidden; background: oklch(0.12 0.006 275); border-radius: 14px; display: grid; place-items: center; }
-.inv .tile.large { width: 400px; height: 400px; }
-.inv .previewDock.pinned .tile.large { width: 400px; height: 400px; }
-.inv .tile.small { width: 60px; height: 60px; border-radius: 0; }
+.inv .tile.large { flex: 1; width: 400px; height: auto; min-height: 0; }
+.inv .previewDock.pinned .tile.large { width: 400px; height: auto; }
+.inv .tile.small { width: 96px; height: 96px; border-radius: 14px; }
 .inv .tile i { display: block; width: 70%; aspect-ratio: 1; background: #fff; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; -webkit-mask: var(--emblem) center / contain no-repeat; }
 .inv .tile.flash { background: #fff; }
 .inv .tile.flash i { background: oklch(0.12 0.006 275); }
@@ -181,7 +189,7 @@ const STYLE = `
   .inv .previewDock > :is(.frameBox, .iconHero, .logos) { grid-column: 1; grid-row: auto; }
   .inv .previewDock .tile.large { width: min(400px, 100%); height: auto; aspect-ratio: 1; }
   .inv .previewDock.pinned #frame { height: 26vh; }
-  .inv .previewDock.pinned .logos { flex-direction: row; }
+  .inv .previewDock.pinned .logos { grid-template-columns: repeat(3, 60px); }
   .inv .previewDock.pinned .tile { width: 60px; height: 60px; }
   .inv .sectionHead h2 { font-size: 20px; }
   .inv .copyGrid { grid-template-columns: minmax(0, 1fr); }
@@ -196,7 +204,8 @@ const STYLE = `
 }
 @media (max-height: 500px) {
   .inv .previewDock.pinned #frame { height: 140px; }
-  .inv .previewDock.pinned .tile { width: 48px; height: 48px; }
+  .inv .previewDock.pinned .logos { grid-template-columns: repeat(3, 64px); }
+  .inv .previewDock.pinned .tile { width: 64px; height: 64px; }
   .inv .previewDock.pinned figcaption { display: none; }
 }
 @media (pointer: coarse) {
@@ -249,6 +258,7 @@ const MARKUP = `<div class="inv" id="inv">
     <h1 id="invTitle">Toy</h1>
     <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
     <button type="button" id="pinPreview" aria-pressed="false">Pin preview</button>
+    <button type="button" id="lightUI" aria-pressed="false">Light UI</button>
     <button type="button" id="ovBtn">Overview</button>
   </header>
   <div id="overview" aria-live="polite"></div>
@@ -1000,8 +1010,7 @@ function showIcon() {
       restyle(/** @type {HTMLElement} */ (n), NAKED);
     }
     for (const c of /** @type {HTMLElement[]} */ ([...a.children])) if (!c.matches('.obj')) restyle(c, 'display: none !important;');
-    const size = `${frame.clientWidth}px`;
-    restyle(a, `position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; width: ${size} !important; height: ${size} !important; margin: 0 !important; padding: 0 !important; opacity: 1 !important; filter: none !important; transform: none !important;`);
+    restyle(a, 'position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; opacity: 1 !important; filter: none !important; transform: none !important;');
   }
 }
 
@@ -1125,6 +1134,15 @@ function wire() {
   };
   pin.onclick = () => { desk.keep.set('pinPreview', !desk.keep.get('pinPreview', false)); paintPin(); };
   paintPin();
+  const light = /** @type {HTMLButtonElement} */ ($('lightUI'));
+  const paintLight = () => {
+    const on = desk.keep.get('lightUI', false);
+    $('inv').classList.toggle('devLight', on);
+    light.setAttribute('aria-pressed', String(on));
+    light.textContent = on ? 'Dark UI' : 'Light UI';
+  };
+  light.onclick = () => { desk.keep.set('lightUI', !desk.keep.get('lightUI', false)); paintLight(); };
+  paintLight();
   $('summary').addEventListener('input', e => { rec.summary = /** @type {HTMLInputElement} */ (e.target).value; touch(); });
   $('tags').addEventListener('input', e => { rec.triage.tags = /** @type {HTMLInputElement} */ (e.target).value; touch(); });
   // Open sections stay open from toy to toy.
