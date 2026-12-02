@@ -3,7 +3,7 @@
 // The code is inventorylab's own; the desk's strip is its list, and the desk's head its title.
 // Drafts share inventorylab's keys (stimming.inventory.<id>), so either page continues the other.
 import { INVENTORY_SCHEMA, blankControls, upgradeControls } from '../control-schema.js';
-import { accentToHex, gradientFromAccent, hexToOklch, randomColour } from '../accent.js';
+import { accentToHex, GRADIENT_SCHEMES, hexToOklch, randomColour, schemeGradient } from '../accent.js';
 import { renderControlPanel } from './feedback-controls.js';
 
 /** @type {any} */
@@ -95,7 +95,8 @@ const STYLE = `
 .inv .accentPicker { appearance: none; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
 .inv .accentPicker::-webkit-color-swatch-wrapper { padding: 3px; }
 .inv .accentPicker::-webkit-color-swatch { border: 0; border-radius: 3px; }
-.inv .accentActions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0; }
+.inv .accentActions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0; align-items: center; }
+.inv .accentActions select { width: min(240px, 100%); }
 .inv .copyGrid input[data-changed="true"] { border-color: var(--draft); }
 .inv .sectionHead { display: grid; gap: 6px; }
 .inv .sectionHead h2 { margin: 0; font: 600 22px/1.2 var(--sans); letter-spacing: 0; color: var(--fg); }
@@ -737,8 +738,14 @@ function renderAccentEditor() {
   const baseLine = document.createElement('div'); baseLine.className = 'accentBase';
   baseLine.append(picker, baseInput, button('Randomize base', () => applyBase(randomColour())));
   const actions = document.createElement('div'); actions.className = 'accentActions';
-  actions.append(button('Gradient from base', () => applyResult(gradientFromAccent(rec.meta.accentBase))),
-    button('Use solid base', () => applyResult(rec.meta.accentBase)));
+  const scheme = document.createElement('select'); scheme.setAttribute('aria-label', 'Gradient colour scheme');
+  for (const [id, label] of Object.entries(GRADIENT_SCHEMES)) scheme.append(new Option(label, id));
+  const generate = button('Generate gradient', () => applyResult(schemeGradient(rec.meta.accentBase, scheme.value)));
+  const surprise = button('Random scheme', () => {
+    const names = Object.keys(GRADIENT_SCHEMES); scheme.value = names[Math.floor(Math.random() * names.length)];
+    applyResult(schemeGradient(rec.meta.accentBase, scheme.value));
+  });
+  actions.append(scheme, generate, surprise, button('Use solid base', () => applyResult(rec.meta.accentBase)));
   value.append(baseLabel, baseLine, resultLabel, preview, result, actions); box.append(term, value); return box;
 }
 

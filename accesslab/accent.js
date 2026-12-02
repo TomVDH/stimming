@@ -29,6 +29,53 @@ export function gradientFromAccent(accent, random = Math.random) {
     return `linear-gradient(135deg, ${colour(clamp(base.l - 0.12, 0.48, 0.82), clamp(base.c * 1.08, 0.06, 0.2), base.h - direction * 18)}, ${colour(base.l, base.c, base.h)} 52%, ${colour(clamp(base.l + 0.1, 0.58, 0.92), clamp(base.c * 0.82, 0.05, 0.18), base.h + direction * 32)})`;
 }
 
+export const GRADIENT_SCHEMES = {
+    accent: 'Soft accent',
+    monochrome: 'Monochrome',
+    shades: 'Tints & shades',
+    analogous: 'Analogous',
+    complementary: 'Complementary',
+    split: 'Split complementary',
+    triadic: 'Triadic',
+    tetradic: 'Tetradic',
+    square: 'Square',
+    warm: 'Warm',
+    cool: 'Cool',
+    pastel: 'Pastel',
+    vivid: 'Vivid',
+    neutral: 'Neutral',
+    negative: 'Negative',
+};
+
+const gradient = stops => `linear-gradient(135deg, ${stops.map((c, i) => `${c} ${Math.round(i / (stops.length - 1) * 100)}%`).join(', ')})`;
+
+export function schemeGradient(accent, scheme, random = Math.random) {
+    const p = parseOklch(accent) || parseOklch(randomColour(random));
+    const at = (l = p.l, c = p.c, h = p.h) => colour(clamp(l, 0.18, 0.96), clamp(c, 0, 0.3), h);
+    const stopSet = {
+        accent: [at(p.l - 0.1, p.c * 1.05, p.h - 18), at(), at(p.l + 0.1, p.c * 0.82, p.h + 32)],
+        monochrome: [at(p.l - 0.18, p.c * 0.72), at(), at(p.l + 0.16, p.c * 0.6)],
+        shades: [at(0.32, p.c * 1.05), at(0.62, p.c), at(0.9, p.c * 0.42)],
+        analogous: [at(p.l, p.c, p.h - 36), at(p.l + 0.06, p.c * 0.9, p.h), at(p.l - 0.02, p.c, p.h + 36)],
+        complementary: [at(), at(p.l, p.c, p.h + 180)],
+        split: [at(), at(p.l + 0.08, p.c * 0.9, p.h + 150), at(p.l - 0.04, p.c, p.h + 210)],
+        triadic: [at(), at(p.l, p.c, p.h + 120), at(p.l, p.c, p.h + 240)],
+        tetradic: [at(), at(p.l, p.c, p.h + 60), at(p.l, p.c, p.h + 180), at(p.l, p.c, p.h + 240)],
+        square: [at(), at(p.l, p.c, p.h + 90), at(p.l, p.c, p.h + 180), at(p.l, p.c, p.h + 270)],
+        warm: [at(p.l - 0.08, p.c, 10), at(p.l + 0.06, p.c, 45), at(p.l + 0.12, p.c * 0.8, 80)],
+        cool: [at(p.l - 0.06, p.c, 200), at(p.l + 0.05, p.c, 240), at(p.l + 0.1, p.c * 0.8, 280)],
+        pastel: [at(0.84, Math.min(p.c, 0.07), p.h - 24), at(0.92, Math.min(p.c, 0.055), p.h), at(0.86, Math.min(p.c, 0.07), p.h + 24)],
+        vivid: [at(0.56, Math.max(p.c, 0.22), p.h - 30), at(0.7, Math.max(p.c, 0.24), p.h), at(0.6, Math.max(p.c, 0.22), p.h + 30)],
+        neutral: [at(0.3, 0.018), at(0.62, 0.012), at(0.9, 0.008)],
+        negative: [at(1 - p.l, p.c, p.h + 180), at(0.5 + (0.5 - p.l) * 0.5, p.c * 0.8, p.h + 180), at(p.l, p.c, p.h)],
+    };
+    if (scheme === 'random') {
+        const names = Object.keys(GRADIENT_SCHEMES);
+        scheme = names[Math.floor(random() * names.length)];
+    }
+    return gradient(stopSet[scheme] || stopSet.accent);
+}
+
 export function hexToOklch(hex) {
     const m = String(hex).match(/^#([\da-f]{6})$/i);
     if (!m) return null;

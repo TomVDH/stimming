@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accentToHex, gradientFromAccent, hexToOklch, parseOklch, randomColour, randomGradient } from '../accesslab/accent.js';
+import { accentToHex, GRADIENT_SCHEMES, gradientFromAccent, hexToOklch, parseOklch, randomColour, randomGradient, schemeGradient } from '../accesslab/accent.js';
 
 test('accent colour conversion handles black, white and sRGB red', () => {
   assert.equal(accentToHex('oklch(0 0 0)'), '#000000');
@@ -29,4 +29,23 @@ test('accent-derived gradients retain the toy accent hue at their centre', () =>
   const gradient = gradientFromAccent('oklch(0.8 0.15 80)', () => 0.5);
   assert.match(gradient, /oklch\(0.8 0.15 80\) 52%/);
   assert.equal((gradient.match(/oklch\(/g) || []).length, 3);
+});
+
+test('every colour-theory scheme generates a valid gradient from the editable base', () => {
+  for (const scheme of Object.keys(GRADIENT_SCHEMES)) {
+    const gradient = schemeGradient('oklch(0.8 0.15 80)', scheme, () => 0.5);
+    assert.match(gradient, /^linear-gradient\(135deg, /, scheme);
+    assert.ok((gradient.match(/oklch\(/g) || []).length >= 2, scheme);
+    assert.doesNotMatch(gradient, /NaN|Infinity/, scheme);
+  }
+});
+
+test('complementary, triadic and four-colour schemes have the expected stop counts', () => {
+  const base = 'oklch(0.8 0.15 80)';
+  assert.equal((schemeGradient(base, 'complementary').match(/oklch\(/g) || []).length, 2);
+  assert.equal((schemeGradient(base, 'triadic').match(/oklch\(/g) || []).length, 3);
+  assert.equal((schemeGradient(base, 'tetradic').match(/oklch\(/g) || []).length, 4);
+  assert.equal((schemeGradient(base, 'square').match(/oklch\(/g) || []).length, 4);
+  assert.match(schemeGradient(base, 'complementary'), /oklch\(0.8 0.15 260\)/);
+  assert.match(schemeGradient(base, 'negative'), /oklch\(0.2 0.15 260\)/);
 });
