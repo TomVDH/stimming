@@ -157,24 +157,26 @@
   transition: transform 140ms var(--ease);
 }
 .w:active { transform: scale(0.96); }
-.w::before {
+.w::after {
   content: "";
   position: absolute;
-  inset: 6px 0;
-  z-index: -1;
+  inset: 6px 2px;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: difference;
   background: #fff;
   clip-path: inset(0 50%);
   transition: clip-path 0.1s steps(3, end);
 }
 @media (hover: hover) and (pointer: fine) {
-  .w:hover::before { clip-path: inset(0 0); }
-  .w:hover { color: var(--bg); }
+  .w:hover::after { clip-path: inset(0 0); }
+  .w:hover { color: var(--fg); }
 }
-.w:is([aria-pressed="true"], [aria-expanded="true"])::before { clip-path: inset(0 0); }
-.w:is([aria-pressed="true"], [aria-expanded="true"]) { color: var(--bg); }
+.w:is([aria-pressed="true"], [aria-expanded="true"])::after { clip-path: inset(0 0); }
+.w:is([aria-pressed="true"], [aria-expanded="true"]) { color: var(--fg); }
 .w:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .w.is-muted { color: var(--muted); }
-.w.is-muted:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { color: var(--bg); }
+.w.is-muted:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { color: var(--fg); }
 
 /* ---------- Top bar (floats over Dial corner space) ---------- */
 .sm-stage {
@@ -414,7 +416,7 @@
 .sm-foot-motion { grid-column: 2; justify-self: end; margin-left: 0; margin-right: -13px; }
 /* Motion's switch reads as a boxed 1 and 0, in the footer's text colour (Tom, 2026-11-30). */
 /* The switch shows the state, so the button skips the flash box. */
-.sm-foot-meta .sm-attr[data-motion]::before { display: none; }
+.sm-foot-meta .sm-attr[data-motion]::after { display: none; }
 .sm-foot-meta .sm-attr[data-motion]:is(:hover, [aria-pressed="true"]) { color: oklch(0.95 0.008 275 / 0.84); text-shadow: inherit; }
 .sm-foot-meta .mo-sl { display: none; }
 .sm-foot-meta .mo-sw { display: inline-flex; margin-left: 0.3em; border: 1px solid oklch(0.95 0.008 275 / 0.28); border-radius: 3px; }
@@ -429,9 +431,9 @@
   letter-spacing: 0.1em;
   color: oklch(0.95 0.008 275 / 0.84);
 }
-.sm-foot-meta .sm-attr:hover { color: var(--bg); text-shadow: none; }
-/* The reduced motion toggle, on: dark text on the flash box. */
-.sm-foot-meta .sm-attr[aria-pressed="true"] { color: var(--bg); text-shadow: none; }
+.sm-foot-meta .sm-attr:hover { color: var(--fg); text-shadow: none; }
+/* The reduced motion toggle keeps white text under difference blending. */
+.sm-foot-meta .sm-attr[aria-pressed="true"] { color: var(--fg); text-shadow: none; }
 
 /* Bottom-right larger outlined onnøzelaer chip (outlined except solid faces, stacked hover reveal) */
 .sm-sig {
@@ -789,10 +791,10 @@
   text-shadow: none;
   transition: transform 140ms var(--ease), color 100ms steps(2, end), box-shadow 120ms steps(3, end);
 }
-.sm-gate .w::before { inset: 4px 0; clip-path: inset(0 50%); background: #fff; transition: clip-path 0.1s steps(3, end); }
+.sm-gate .w::after { inset: 4px 2px; clip-path: inset(0 50%); background: #fff; transition: clip-path 0.1s steps(3, end); }
 @media (hover: hover) and (pointer: fine) {
-  .sm-gate .w:hover { color: var(--bg); }
-  .sm-gate .w:hover::before { clip-path: inset(0 0); }
+  .sm-gate .w:hover { color: var(--fg); }
+  .sm-gate .w:hover::after { clip-path: inset(0 0); }
 }
 .sm-gate .w:focus-visible { box-shadow: inset 0 -3px 0 var(--focus); }
 
@@ -870,7 +872,7 @@
 }
 .sm-sheet-hd { margin-left: -14px; font-size: clamp(11.5px, 1vw, 13.5px); gap: 0 2px; }
 .sm-sheet-hd .w { padding: 0 14px; height: 36px; }
-.sm-sheet-hd .w::before { inset: 3px 0; }
+.sm-sheet-hd .w::after { inset: 3px 2px; }
 .sm-sheet-hd .sl { padding: 0 6px; }
 .sm-series-soon {
   display: inline-flex;
@@ -1196,5 +1198,5 @@
   .sm-title.is-unfurl, .sm-acc .acc-snd.is-flash::before { animation: none !important; clip-path: none !important; }
   .sm-lab-title::after, .sm-lab-go::after { display: none !important; }
   .sm-tagline, .sm-tag-hot { animation: none !important; background: none !important; color: oklch(0.72 0.018 275) !important; }
-  .sm-cell, .sm-cell .sm-live, .w, .w::before, .sm-card, .sm-card-ic, .sm-card-name::before, .sm-reroll-wrap, .sm-sig-pre, .sm-sig-post, .sm-sig-main span, .sm-sig .onno svg, .sm-sig .onno path { transition: none !important; }
+  .sm-cell, .sm-cell .sm-live, .w, .w::after, .sm-card, .sm-card-ic, .sm-card-name::before, .sm-reroll-wrap, .sm-sig-pre, .sm-sig-post, .sm-sig-main span, .sm-sig .onno svg, .sm-sig .onno path { transition: none !important; }
 }

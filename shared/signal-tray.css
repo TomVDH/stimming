@@ -82,19 +82,17 @@
   font: inherit; text-transform: inherit; -webkit-user-drag: none;
 }
 .sgt-tile:focus { outline: none; }
-/* The flash box: a hairline frame round the preview and its name.
-   On hover it closes in from the sides in three film frames, as the bar's does. */
-.sgt-tile::before {
-  content: ""; position: absolute; inset: 2px 1px; pointer-events: none;
-  border: 1px solid oklch(1 0 0 / 0.5); background: oklch(1 0 0 / 0.06);
-  opacity: 0; transform: scaleX(1.12); transition: opacity 0.1s steps(3, end), transform 0.1s steps(3, end);
+/* The white flash opens from the centre in three film frames.
+   Difference blending keeps the name and preview dark on white. */
+.sgt-tile::after {
+  content: ""; position: absolute; inset: 2px 1px; pointer-events: none; mix-blend-mode: difference;
+  background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end);
 }
 @media (hover: hover) {
-  .sgt-tile:hover::before { opacity: 1; transform: none; }
+  .sgt-tile:hover::after { clip-path: inset(0 0); }
 }
-.sgt-tile:focus-visible::before { opacity: 1; transform: none; }
-/* The picked tile keeps a quieter frame. */
-.sgt-tile[aria-pressed="true"]::before { opacity: 1; transform: none; border-color: oklch(1 0 0 / 0.28); background: none; }
+/* The picked tile keeps a quieter frame and its accent name tab. */
+.sgt-tile[aria-pressed="true"]::after { clip-path: inset(0 0); border: 1px solid oklch(1 0 0 / 0.28); background: none; }
 /* The preview slot: an SVG glyph, a webp flipbook or a canvas swatch. */
 .sgt-well { display: grid; place-items: center; width: 100%; height: var(--well); }
 .sgt-well > * { display: block; width: var(--s); height: var(--s); overflow: visible; transform-origin: 50% 50%; }
@@ -124,4 +122,4 @@
   .sgt-tile { --well: 80px; --small: 20px; }
   .sgt-ladder { padding: 0 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .sgt-glass, .sgt-tile::before { transition: none; } .sgt-well > * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sgt-glass, .sgt-tile::after { transition: none; } .sgt-well > * { animation: none !important; } }
