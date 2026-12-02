@@ -14,6 +14,7 @@ Finish the Font Forge card and typography follow-up.
 - [x] Align the sandbox card shade with production
 - [x] Audit typography consistency and record recommendations
 - [x] Answer the early Volvo V40 dashboard font question
+- [x] Add Handel Gothic D Light and a V40 Dash preset to Font Forge
 - [x] Run build, type checks, and relevant tests
 - [ ] In-app browser check with Tom
 
