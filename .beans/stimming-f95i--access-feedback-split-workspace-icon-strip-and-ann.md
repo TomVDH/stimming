@@ -17,3 +17,4 @@ Reorganize the Feedback desk into a side-by-side workspace on wide screens with 
 - [ ] Verify in-app browser layout and interactions with Tom
 
 - [x] Calm low-glare Light UI, zero-jump in-place form state updates, Accessibility markers and note, and Desktop/Phone/Square stage ratio flipper
+- [x] Remove orphaned `#splitLayout` toolbar button after stacked full-width stage + Pin stage replaced it
