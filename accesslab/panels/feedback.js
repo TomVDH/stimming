@@ -74,8 +74,8 @@ const STYLE = `
 .inv .stackBox .sum { color: var(--muted); font: 500 11px/1.3 var(--slab); }
 .inv .stackBox .stack { border: 0; padding: 0 0 16px; }
 .inv .logos { display: grid; grid-template-columns: repeat(3, 96px); gap: 12px; align-items: start; padding: 0; }
-.inv .logos figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
-.inv .logos figcaption { min-height: 24px; font: 800 10px/1.2 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.inv .previewDock figure { margin: 0; min-width: 0; display: grid; gap: 6px; justify-items: start; }
+.inv .previewDock figcaption { min-height: 24px; font: 800 10px/1.2 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .inv .tile { width: 96px; height: 96px; position: relative; overflow: hidden; background: oklch(0.12 0.006 275); border-radius: 14px; display: grid; place-items: center; }
 .inv .tile.large { flex: 1; width: 400px; height: auto; min-height: 0; }
 .inv .previewDock.pinned .tile.large { width: 400px; height: auto; }
@@ -1027,8 +1027,8 @@ async function loadMenu(/** @type {HTMLIFrameElement} */ f) {
   const css = doc.createElement('style');
   css.textContent = `
     html, body { background: transparent !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
-    a.toy .obj { width: 100% !important; height: 100% !important; max-width: none !important; }
-    a.toy .obj svg { width: 90% !important; height: 90% !important; }
+    a.toy .obj { display: grid !important; place-items: center !important; width: 100% !important; height: 100% !important; max-width: none !important; overflow: visible !important; }
+    a.toy .obj svg { display: block !important; width: 90% !important; height: 90% !important; max-width: 100% !important; max-height: 100% !important; overflow: visible !important; }
     a.toy .obj .series, a.toy .obj::after { display: none !important; }`;
   doc.head.append(css);
   // A click plays with the icon; it never opens the toy.
