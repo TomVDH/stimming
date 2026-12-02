@@ -40,20 +40,17 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .label { font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .inv .mono { font: 500 11px/1.4 var(--slab); font-variant-numeric: tabular-nums; }
 
-/* Top toolbar for the current toy. */
-.inv .invHead { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
-.inv .invHead h1 { font: 800 12px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); margin: 0 auto 0 0; }
-.inv .invHead h1 small { margin-left: 8px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* Top toolbar: viewport switcher on left, desk controls on right, single compact row. */
+.inv .invHead { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.inv .invHead .seg { margin-left: -10px; }
+.inv .invHead .headSep { margin-left: auto; }
+.inv .invHead .verTag { font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; padding: 0 4px; }
 
 /* Full-width desktop top dock: live toy stage with icons beside it. */
 .inv .reviewDock { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px; align-items: start; }
-.inv .reviewDock.pinned { position: sticky; top: 52px; z-index: 12; padding: 10px 0 14px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.inv .stageWrap { display: grid; gap: 8px; min-width: 0; }
-.inv .stageBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.inv .stageBar .label { margin-right: auto; }
-.inv .stageBar .seg { margin-right: -10px; }
-.inv .stageWell { container-type: size; height: clamp(360px, 50vh, 560px); display: grid; place-items: center; }
-.inv .reviewDock.pinned .stageWell { height: clamp(220px, 34vh, 320px); }
+.inv .reviewDock.pinned { position: sticky; top: 52px; z-index: 12; padding: 10px 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.inv .stageWrap { display: grid; gap: 0; min-width: 0; }
+.inv .stageWell { container-type: size; height: clamp(340px, 42vh, 420px); display: grid; place-items: center; }
 .inv .frameBox { position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
 .inv .stageWell[data-ratio="phone"] .frameBox { width: min(100cqw, calc(100cqh * 375 / 812)); height: min(100cqh, calc(100cqw * 812 / 375)); }
 .inv .stageWell[data-ratio="square"] .frameBox { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
@@ -76,20 +73,19 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .playToy[hidden] { display: none; }
 
 /* Icons column beside the desktop stage: one live menu iframe plus emblem and flash. */
-.inv .iconDock { display: grid; gap: 12px; min-width: 0; }
+.inv .iconDock { display: grid; gap: 10px; min-width: 0; }
 .inv .iconDockHead { display: flex; align-items: center; gap: 8px; height: 34px; }
 .inv .iconDockHead .label { margin-right: auto; }
 .inv .iconDockHead button { margin-right: -10px; }
-.inv .iconAccent { width: 34px; height: 10px; border-radius: 2px; }
-.inv .logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
+.inv .iconAccent { appearance: none; width: 38px; height: 14px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; }
+.inv .iconAccent::before { display: none; }
+.inv .logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .inv .logoMenu { grid-column: 1 / -1; }
-.inv .logos figure { margin: 0; min-width: 0; display: grid; gap: 6px; justify-items: start; }
+.inv .logos figure { margin: 0; min-width: 0; display: grid; gap: 5px; justify-items: start; }
 .inv .logos figcaption { font: 800 10px/1.2 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.inv .tile { width: 96px; height: 96px; position: relative; overflow: hidden; background: oklch(0.12 0.008 275); border-radius: 14px; display: grid; place-items: center; }
-.inv .logoMenu .tile { width: 216px; height: 216px; }
+.inv .tile { width: 92px; height: 92px; position: relative; overflow: hidden; background: oklch(0.12 0.008 275); border-radius: 14px; display: grid; place-items: center; }
+.inv .logoMenu .tile { width: 204px; height: 204px; }
 .inv .iconDock.expanded .logoMenu .tile { width: 100%; height: auto; aspect-ratio: 1; }
-.inv .reviewDock.pinned .logoMenu .tile { width: 148px; height: 148px; }
-.inv .reviewDock.pinned .tile { width: 76px; height: 76px; }
 .inv .tile i { display: block; width: 70%; aspect-ratio: 1; background: var(--emb-ink, #fff); mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; -webkit-mask: var(--emblem) center / contain no-repeat; }
 .inv .tile.flash { background: #fff; }
 .inv .tile.flash i { background: oklch(0.12 0.006 275); }
@@ -122,7 +118,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv #overview .toys { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 10px; }
 .inv #overview .toys button { height: 28px; text-transform: none; font: 500 12px/1 var(--sans); letter-spacing: 0; border: 1px solid var(--line); }
 .inv #overview .toys button.lab { border-style: dashed; }
-.inv.ov > :is(.reviewDock, .stackBox, form), .inv.ov #open, .inv.ov #pinPreview, .inv.ov #collapseAll { display: none; }
+.inv.ov > :is(.reviewDock, form), .inv.ov #open, .inv.ov #pinPreview, .inv.ov #collapseAll, .inv.ov #stageRatio { display: none; }
 .inv:not(.ov) #overview { display: none; }
 
 /* Stacked fields below the stage with ergonomic max measure. */
@@ -365,7 +361,13 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 
 const MARKUP = `<div class="inv" id="inv">
   <header class="invHead">
-    <h1 id="invTitle">Toy</h1>
+    <div class="seg" id="stageRatio" role="group" aria-label="Viewport aspect ratio">
+      <button type="button" data-ratio="desktop" aria-pressed="true">Desktop</button>
+      <button type="button" data-ratio="phone" aria-pressed="false">Phone</button>
+      <button type="button" data-ratio="square" aria-pressed="false">Square</button>
+    </div>
+    <span class="verTag" id="invTitle"></span>
+    <span class="headSep" aria-hidden="true"></span>
     <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
     <button type="button" id="pinPreview" aria-pressed="false">Pin stage</button>
     <button type="button" id="collapseAll">Collapse all</button>
@@ -375,14 +377,6 @@ const MARKUP = `<div class="inv" id="inv">
   <div id="overview" aria-live="polite"></div>
   <div class="reviewDock" id="reviewDock">
     <div class="stageWrap">
-      <div class="stageBar">
-        <span class="label">Viewport</span>
-        <div class="seg" id="stageRatio">
-          <button type="button" data-ratio="desktop" aria-pressed="true">Desktop</button>
-          <button type="button" data-ratio="phone" aria-pressed="false">Phone</button>
-          <button type="button" data-ratio="square" aria-pressed="false">Square</button>
-        </div>
-      </div>
       <div class="stageWell" id="stageWell" data-ratio="desktop">
         <div class="frameBox" id="frameBox">
           <iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe>
@@ -392,8 +386,8 @@ const MARKUP = `<div class="inv" id="inv">
     </div>
     <aside class="iconDock" id="iconDock" aria-label="Toy icon previews">
       <div class="iconDockHead">
-        <span class="label">Icons &amp; emblem</span>
-        <span class="iconAccent" id="iconAccent" title="Current toy accent"></span>
+        <span class="label">Icons</span>
+        <button type="button" class="iconAccent" id="iconAccent" title="Edit toy accent colour" aria-label="Edit toy accent colour"></button>
         <button type="button" id="expandIcon" aria-pressed="false">Large icon</button>
       </div>
       <div class="logos">
@@ -403,7 +397,6 @@ const MARKUP = `<div class="inv" id="inv">
       </div>
     </aside>
   </div>
-  <details class="stackBox" data-key="stack"><summary><span class="label">Technical stack</span><span class="sum" id="stackSummary">Reading the page…</span></summary><div class="stack mono" id="stack" aria-label="Detected stack"></div></details>
 
   <form id="form" autocomplete="off">
     <section class="verdictPanel" aria-labelledby="verdictTitle">
@@ -489,6 +482,11 @@ const MARKUP = `<div class="inv" id="inv">
     <details id="modBox" class="workspace" data-key="mod">
       <summary><span class="label">Modularize</span><span class="sum" id="modSum"></span></summary>
       <div class="body" id="modular"></div>
+    </details>
+
+    <details class="workspace stackBox" data-key="stack">
+      <summary><span class="label">Technical stack</span><span class="sum" id="stackSummary">Reading the page…</span></summary>
+      <div class="body"><div class="stack mono" id="stack" aria-label="Detected stack"></div></div>
     </details>
 
     <div class="actions">
@@ -818,7 +816,7 @@ function select(/** @type {string} */ id) {
   rec.snapshot = snapshot(id);
   const t = toys[id];
   if (rec.controls.observed.source === 'none') rec.controls.observed.panel.helpQuip = t.helpQuip ?? null;
-  $('invTitle').replaceChildren(t.name, Object.assign(document.createElement('small'), { textContent: t.version ? `${id} · v${t.version}` : id }));
+  $('invTitle').textContent = t.version ? `${id} · v${t.version}` : id;
   rec.build = 'fresh';
   showFrame();
   renderForm();
@@ -1621,6 +1619,14 @@ function wire() {
     const b = /** @type {HTMLElement|null} */ (e.target instanceof Element ? e.target.closest('button') : null);
     if (b?.dataset.ratio) setStageRatio(b.dataset.ratio);
   });
+
+  $('iconAccent').onclick = () => {
+    const copyBox = /** @type {HTMLDetailsElement|null} */ (document.getElementById('copyBox'));
+    if (copyBox) copyBox.open = true;
+    const picker = /** @type {HTMLElement|null} */ (document.querySelector('#currentCopy .accentPicker'));
+    picker?.scrollIntoView({ block: 'center' });
+    picker?.focus();
+  };
 
   const expand = /** @type {HTMLButtonElement} */ ($('expandIcon'));
   const paintExpand = () => {
