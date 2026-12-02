@@ -11,7 +11,18 @@ export const CATALOG_META_KEYS = ['series', 'tier', 'stage', 'number', 'version'
 export const ALL_META_KEYS = [...COPY_META_KEYS, ...CATALOG_META_KEYS];
 export const NULLABLE_TEXT_META_KEYS = ['nl', 'ipa', 'tag', 'tagNl', 'series', 'tier', 'stage', 'version', 'sub', 'emblem'];
 export const BOOLEAN_META_KEYS = ['sound', 'slate', 'archive'];
-export const ACCESS_KEYS = ['flash', 'flashOn', 'motor', 'colour', 'sound', 'motion', 'calm'];
+export const ACCESS_GATES = ['auto', 'on', 'off'];
+export const ACCESS_FLASH = ['none', 'soft', 'strobe'];
+export const ACCESS_FLASH_ON = ['input', 'auto'];
+export const ACCESS_PATTERNS = ['none', 'mild', 'strong'];
+export const ACCESS_MOTION = ['none', 'calm', 'strong'];
+export const ACCESS_CONTRAST = ['normal', 'low', 'glare'];
+export const ACCESS_COLOUR = ['none', 'hint', 'needed'];
+export const ACCESS_SOUND = ['none', 'extra', 'needed'];
+export const ACCESS_SOUND_RISK = ['sudden', 'sustained', 'high'];
+export const ACCESS_MOTOR = ['taps', 'hold', 'drag', 'multi', 'keys', 'tilt'];
+export const ACCESS_PACE = ['free', 'timed', 'fast'];
+export const ACCESS_KEYS = ['gate', 'flash', 'flashOn', 'pattern', 'motion', 'contrast', 'colour', 'sound', 'soundRisk', 'motor', 'pace', 'calm'];
 
 /**
  * Normalizes a toy tech object to canonical shape.
@@ -260,6 +271,128 @@ export function validateAnnex(id, annex, bad) {
 }
 
 /**
+ * Normalizes accessibility markers for a toy with full defaults.
+ * @param {any} src
+ * @param {any} [toy]
+ */
+export function normalizeAccess(src, toy = null) {
+  const a = src && typeof src === 'object' ? src : {};
+  return {
+    gate: String(a.gate || 'auto'),
+    flash: String(a.flash || 'none'),
+    flashOn: String(a.flashOn || 'input'),
+    pattern: String(a.pattern || 'none'),
+    motion: String(a.motion || 'calm'),
+    contrast: String(a.contrast || 'normal'),
+    colour: String(a.colour || 'none'),
+    sound: String(a.sound || (toy?.sound ? 'extra' : 'none')),
+    soundRisk: Array.isArray(a.soundRisk) ? [...a.soundRisk] : [],
+    motor: Array.isArray(a.motor) ? [...a.motor] : [],
+    pace: String(a.pace || 'free'),
+    calm: Boolean(a.calm),
+  };
+}
+
+/**
+ * Compares two access objects across all normalized markers regardless of array order.
+ * @param {any} a
+ * @param {any} b
+ * @param {any} [toy]
+ */
+export function accessMarkersEqual(a, b, toy = null) {
+  const na = normalizeAccess(a, toy);
+  const nb = normalizeAccess(b, toy);
+  for (const key of ACCESS_KEYS) {
+    if (key === 'motor' || key === 'soundRisk') {
+      const la = [...(na[key] || [])].sort();
+      const lb = [...(nb[key] || [])].sort();
+      if (JSON.stringify(la) !== JSON.stringify(lb)) return false;
+    } else if (na[/** @type {keyof typeof na} */ (key)] !== nb[/** @type {keyof typeof nb} */ (key)]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Builds a clean toys.json access record, omitting review notes and optional defaults.
+ * @param {any} src
+ * @param {any} [toy]
+ * @param {boolean} [stampChecked]
+ */
+export function cleanAccessForToys(src, toy = null, stampChecked = true) {
+  const norm = normalizeAccess(src, toy);
+  /** @type {Record<string, any>} */
+  const out = {
+    flash: norm.flash,
+    flashOn: norm.flashOn,
+    motor: norm.motor,
+    colour: norm.colour,
+    sound: norm.sound,
+    motion: norm.motion,
+    calm: norm.calm,
+  };
+  if (norm.gate !== 'auto') out.gate = norm.gate;
+  if (norm.pattern !== 'none') out.pattern = norm.pattern;
+  if (norm.contrast !== 'normal') out.contrast = norm.contrast;
+  if (norm.soundRisk.length) out.soundRisk = norm.soundRisk;
+  if (norm.pace !== 'free') out.pace = norm.pace;
+  if (stampChecked) out.checked = true;
+  else if (toy?.access?.checked !== undefined) out.checked = toy.access.checked;
+  return out;
+}
+
+/**
+ * Validates accessibility markers on a review or toys.json record.
+ * @param {string} id
+ * @param {any} access
+ * @param {(id: string, msg: string) => void} bad
+ */
+export function validateAccess(id, access, bad) {
+  if (access === undefined || access === null) return;
+  if (typeof access !== 'object' || Array.isArray(access)) {
+    bad(id, 'access is not an object or null');
+    return;
+  }
+  const enumChecks = /** @type {[string, string[]][]} */ ([
+    ['gate', ACCESS_GATES],
+    ['flash', ACCESS_FLASH],
+    ['flashOn', ACCESS_FLASH_ON],
+    ['pattern', ACCESS_PATTERNS],
+    ['motion', ACCESS_MOTION],
+    ['contrast', ACCESS_CONTRAST],
+    ['colour', ACCESS_COLOUR],
+    ['sound', ACCESS_SOUND],
+    ['pace', ACCESS_PACE],
+  ]);
+  for (const [key, allowed] of enumChecks) {
+    if (access[key] !== undefined && !allowed.includes(access[key])) {
+      bad(id, `access.${key} "${access[key]}" is not one of ${allowed.join(', ')}`);
+    }
+  }
+  const listChecks = /** @type {[string, string[]][]} */ ([
+    ['soundRisk', ACCESS_SOUND_RISK],
+    ['motor', ACCESS_MOTOR],
+  ]);
+  for (const [key, allowed] of listChecks) {
+    if (access[key] === undefined) continue;
+    if (!Array.isArray(access[key])) {
+      bad(id, `access.${key} is not a list`);
+      continue;
+    }
+    for (const item of access[key]) {
+      if (!allowed.includes(item)) bad(id, `access.${key} entry "${item}" is not one of ${allowed.join(', ')}`);
+    }
+  }
+  if (access.calm !== undefined && typeof access.calm !== 'boolean') {
+    bad(id, 'access.calm is not true or false');
+  }
+  if (access.notes !== undefined && typeof access.notes !== 'string') {
+    bad(id, 'access.notes is not a string');
+  }
+}
+
+/**
  * Projects unsaved Feedback edits onto a cloned toys.json record for live previews.
  * @param {any} toy
  * @param {any} draft
@@ -289,32 +422,10 @@ export function projectDraftToy(toy, draft) {
     merged.helpQuip = nextQuip;
   }
 
-  const dAcc = draft.access;
-  if (dAcc && typeof dAcc === 'object') {
-    const curAcc = merged.access || {};
-    /** @type {Record<string, any>} */
-    const nextAcc = {
-      flash: String(dAcc.flash || curAcc.flash || 'none'),
-      flashOn: String(dAcc.flashOn || curAcc.flashOn || 'input'),
-      motor: Array.isArray(dAcc.motor) ? [...dAcc.motor] : (Array.isArray(curAcc.motor) ? [...curAcc.motor] : []),
-      colour: String(dAcc.colour || curAcc.colour || 'none'),
-      sound: String(dAcc.sound || curAcc.sound || (merged.sound ? 'extra' : 'none')),
-      motion: String(dAcc.motion || curAcc.motion || 'calm'),
-      calm: dAcc.calm !== undefined ? Boolean(dAcc.calm) : Boolean(curAcc.calm),
-      ...(curAcc.checked !== undefined ? { checked: curAcc.checked } : {}),
-    };
-    const accessChanged = ACCESS_KEYS.some(key => {
-      if (key === 'motor') {
-        return JSON.stringify([...(curAcc.motor || [])].sort()) !== JSON.stringify([...nextAcc.motor].sort());
-      }
-      const def = key === 'flash' || key === 'colour' ? 'none'
-        : key === 'flashOn' ? 'input'
-          : key === 'sound' ? (merged.sound ? 'extra' : 'none')
-            : key === 'motion' ? 'calm' : false;
-      return (curAcc[key] ?? def) !== nextAcc[key];
-    });
-    if (accessChanged) {
-      merged.access = nextAcc;
+  if (draft.access && typeof draft.access === 'object') {
+    const changed = !accessMarkersEqual(draft.access, merged.access, merged);
+    if (changed) {
+      merged.access = cleanAccessForToys(draft.access, merged, false);
       hasEdits = true;
     }
   }

@@ -15,9 +15,30 @@ export const REC = {
   domino: { flash: 'none', motor: ['drag'], colour: 'hint', motion: 'strong' },
 };
 /** @type {Record<string, string>} */
-export const WORD = { flash: 'Flashing', taps: 'Fast taps', hold: 'Long hold', drag: 'Precise drag', multi: 'Multi-touch', keys: 'Keys', colour: 'Colour', motion: 'Strong motion', sound: 'Sound' };
+export const WORD = {
+  flash: 'Flashing', taps: 'Fast taps', hold: 'Long hold', drag: 'Precise drag',
+  multi: 'Multi-touch', keys: 'Keys', tilt: 'Device tilt',
+  pattern: 'Patterns', contrast: 'Contrast', pace: 'Timed',
+  sudden: 'Sudden sound', sustained: 'Sustained sound', high: 'High pitch',
+  colour: 'Colour', motion: 'Strong motion', sound: 'Sound',
+};
 /** @type {Record<string, string>} */
-const GLYPH_ALIAS = { multi: 'taps', keys: 'hold' };
+const GLYPH_ALIAS = { multi: 'taps', keys: 'hold', sudden: 'soundRisk', sustained: 'soundRisk', high: 'soundRisk' };
+/** @type {Record<string, string>} */
+const MOTOR_DETAIL = {
+  taps: 'Repeated or brisk tapping',
+  hold: 'Hold down a control or button',
+  drag: 'Precise dragging or aiming',
+  multi: 'Two or more touch points',
+  keys: 'Keyboard input used in play',
+  tilt: 'Tilting or shaking the device',
+};
+/** @type {Record<string, { label: string, detail: string, severity: 'warn' | 'info' }>} */
+const SOUND_RISK_META = {
+  sudden: { label: 'Sudden loud sounds', detail: 'Sharp transient volume spikes', severity: 'warn' },
+  sustained: { label: 'Sustained drone or hum', detail: 'Continuous audio while active', severity: 'info' },
+  high: { label: 'High-pitched tones', detail: 'Bright or piercing frequencies', severity: 'info' },
+};
 
 /**
  * Reports whether access markers exist in live toys.json or the fallback table.
@@ -79,11 +100,105 @@ export function flags(id, toy) {
   const r = toy?.access || /** @type {any} */ (REC)[id], out = /** @type {[string, string[]?][]} */ ([]);
   if (!r) return out;
   if (r.flash === 'strobe') out.push(['flash']);
+  if (r.pattern === 'strong') out.push(['pattern']);
   const motor = Array.isArray(r.motor) ? r.motor : [];
   motor.forEach((/** @type {string} */ m) => out.push([m]));
   if (r.colour === 'needed') out.push(['colour', /** @type {string[]} */ (marksOf(toy?.accent || ''))]);
   if (r.motion === 'strong') out.push(['motion']);
+  const risks = Array.isArray(r.soundRisk) ? r.soundRisk : [];
+  risks.forEach((/** @type {string} */ k) => out.push([k]));
+  if (r.contrast === 'glare') out.push(['contrast']);
+  if (r.pace === 'fast') out.push(['pace']);
   return out;
 }
 /** Glyph and word per flag, as the intro's access row shows them. @param {string} id @param {any} toy */
 export const flagsHTML = (id, toy) => flags(id, toy).map(([k, m]) => `<span class="acc-i">${glyph(GLYPH_ALIAS[k] || k)}<b>${WORD[k] || k}</b>${m ? `<span class="marks">${m.map(mark).join('')}</span>` : ''}</span>`).join('');
+
+/**
+ * Decides whether a toy serves its pre-play accessibility gate.
+ * @param {string} id @param {any} [toy]
+ */
+export function shouldGate(id, toy = null) {
+  const r = toy?.access || /** @type {any} */ (REC)[id];
+  if (!r || r.gate === 'off') return false;
+  if (r.gate === 'on') return true;
+  return r.flash === 'strobe'
+    || r.motion === 'strong'
+    || r.pattern === 'strong'
+    || (Array.isArray(r.soundRisk) && r.soundRisk.length > 0);
+}
+
+/**
+ * Collects every active accessibility note to show on a toy's gate screen.
+ * @param {string} id @param {any} [toy]
+ * @returns {Array<{ key: string, glyph: string, label: string, detail: string, severity: 'warn' | 'info', marks?: string[] }>}
+ */
+export function gateItems(id, toy = null) {
+  const r = toy?.access || /** @type {any} */ (REC)[id];
+  if (!r) return [];
+  /** @type {Array<{ key: string, glyph: string, label: string, detail: string, severity: 'warn' | 'info', marks?: string[] }>} */
+  const items = [];
+  if (r.flash === 'strobe') {
+    items.push({
+      key: 'flash', glyph: 'flash', label: 'Fast flashing light',
+      detail: r.flashOn === 'auto' ? 'Flashes on its own without input' : 'Triggered by input; rapid bursts possible',
+      severity: 'warn',
+    });
+  } else if (r.flash === 'soft') {
+    items.push({
+      key: 'flash-soft', glyph: 'flash', label: 'Soft flashes',
+      detail: r.flashOn === 'auto' ? 'Occasional luminance shifts on its own' : 'Gentle luminance shifts on input',
+      severity: 'info',
+    });
+  }
+  if (r.pattern === 'strong') {
+    items.push({ key: 'pattern', glyph: 'pattern', label: 'Intense visual patterns', detail: 'High-contrast stripes, grids, or moire', severity: 'warn' });
+  } else if (r.pattern === 'mild') {
+    items.push({ key: 'pattern-mild', glyph: 'pattern', label: 'Repeating visual patterns', detail: 'Moderate rhythmic patterns', severity: 'info' });
+  }
+  if (r.motion === 'strong') {
+    items.push({ key: 'motion', glyph: 'motion', label: 'Strong motion', detail: 'Large camera moves, spin, zoom, or shake', severity: 'warn' });
+  }
+  if (r.contrast === 'glare') {
+    items.push({ key: 'contrast-glare', glyph: 'contrast', label: 'Bright glare and bloom', detail: 'High-luminance peaks against a dark scene', severity: 'info' });
+  } else if (r.contrast === 'low') {
+    items.push({ key: 'contrast-low', glyph: 'contrast', label: 'Low-contrast dim scene', detail: 'Subtle detail in low ambient light', severity: 'info' });
+  }
+  for (const risk of Array.isArray(r.soundRisk) ? r.soundRisk : []) {
+    const meta = SOUND_RISK_META[risk];
+    if (meta) items.push({ key: `soundRisk-${risk}`, glyph: 'soundRisk', ...meta });
+  }
+  if (r.sound === 'needed') {
+    items.push({ key: 'sound-needed', glyph: 'sound', label: 'Sound needed', detail: 'Audio carries key information', severity: 'info' });
+  }
+  const marks = /** @type {string[]} */ (marksOf(toy?.accent || ''));
+  if (r.colour === 'needed') {
+    items.push({ key: 'colour-needed', glyph: 'colour', label: 'Colour needed', detail: 'Meaning depends on telling hues apart', severity: 'info', marks });
+  } else if (r.colour === 'hint') {
+    items.push({ key: 'colour-hint', glyph: 'colour', label: 'Colour hints', detail: 'Hue used as a secondary visual cue', severity: 'info', marks });
+  }
+  for (const m of Array.isArray(r.motor) ? r.motor : []) {
+    items.push({ key: `motor-${m}`, glyph: GLYPH_ALIAS[m] || m, label: WORD[m] || m, detail: MOTOR_DETAIL[m] || 'Specific motor input', severity: 'info' });
+  }
+  if (r.pace === 'fast') {
+    items.push({ key: 'pace-fast', glyph: 'pace', label: 'Fast reaction pace', detail: 'Quick responses required', severity: 'warn' });
+  } else if (r.pace === 'timed') {
+    items.push({ key: 'pace-timed', glyph: 'pace', label: 'Timed interactions', detail: 'Runs on timed windows or intervals', severity: 'info' });
+  }
+  return items;
+}
+
+/**
+ * Renders the full pre-play accessibility gate summary HTML for a toy.
+ * @param {string} id @param {any} [toy]
+ */
+export function gateHTML(id, toy = null) {
+  const r = toy?.access || /** @type {any} */ (REC)[id] || {};
+  const items = gateItems(id, toy);
+  const mode = r.gate === 'on' ? 'Always gated' : r.gate === 'off' ? 'Gate off' : 'Auto gate';
+  const rows = items.length
+    ? `<div class="is-gate-list">${items.map(it => `<div class="is-gate-row${it.severity === 'warn' ? ' is-warn' : ''}">${glyph(it.glyph)}<span class="is-gate-copy"><b>${it.label}</b><small>${it.detail}</small></span>${it.marks?.length ? `<span class="marks">${it.marks.map(mark).join('')}</span>` : ''}</div>`).join('')}</div>`
+    : '<p class="is-gate-empty">No sensory or motor flags are set on this toy.</p>';
+  const calmNote = r.calm ? 'Calm mode softens flashes, motion, and audio bursts.' : 'Calm mode does not currently modify this toy.';
+  return `<div class="is-gate-head"><span class="t">Accessibility check</span><span class="is-gate-mode">${mode}</span></div>${rows}<p class="is-gate-calm">${calmNote}</p>`;
+}

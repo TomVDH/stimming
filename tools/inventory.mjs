@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { INVENTORY_SCHEMA, upgradeControls, validateControls } from '../accesslab/control-schema.js';
-import { MOVES, diffMeta, validateAnnex, validateMeta } from '../accesslab/inventory-model.js';
+import { MOVES, diffMeta, validateAccess, validateAnnex, validateMeta } from '../accesslab/inventory-model.js';
 
 const DIR = 'docs/inventory';
 const OUT = 'docs/inventory.json';
@@ -32,6 +32,7 @@ export function validateRecord(r, file, bad) {
   if (![2, INVENTORY_SCHEMA].includes(r.schema)) bad(id, `schema ${r.schema} is not 2 or ${INVENTORY_SCHEMA}`);
   r.controls = upgradeControls(r.controls);
   validateControls(id, r.controls, bad);
+  validateAccess(id, r.access, bad);
   validateMeta(id, r.meta, bad);
   validateAnnex(id, r.annex, bad);
   if (file && `${r.id}.json` !== file) bad(id, `file name ${file} does not match id`);

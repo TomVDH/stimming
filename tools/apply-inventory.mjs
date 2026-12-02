@@ -7,9 +7,9 @@ import { pathToFileURL } from 'node:url';
 import { annexToMarkdown, buildAnnexJson } from '../accesslab/annex-md.js';
 import { validateControls } from '../accesslab/control-schema.js';
 import {
-  ACCESS_KEYS, ALL_META_KEYS, MOVES,
-  diffMeta, normalizeMetaValue, normalizeNumber, normalizePairings,
-  validateAnnex, validateMeta,
+  ALL_META_KEYS, MOVES,
+  accessMarkersEqual, cleanAccessForToys, diffMeta, normalizeMetaValue, normalizeNumber, normalizePairings,
+  validateAccess, validateAnnex, validateMeta,
 } from '../accesslab/inventory-model.js';
 import { parseYAML } from '../accesslab/yaml.js';
 
@@ -77,52 +77,6 @@ function collectInputEntries(inputs, root) {
 }
 
 /**
- * Builds a clean toys.json access object with review-only fields removed.
- * @param {any} src
- * @param {any} toy
- */
-function cleanAccess(src, toy) {
-  const base = toy?.access || {};
-  const motor = Array.isArray(src?.motor) ? [...src.motor] : (Array.isArray(base.motor) ? [...base.motor] : []);
-  return {
-    flash: String(src?.flash || base.flash || 'none'),
-    flashOn: String(src?.flashOn || base.flashOn || 'input'),
-    motor,
-    colour: String(src?.colour || base.colour || 'none'),
-    sound: String(src?.sound || base.sound || (toy?.sound ? 'extra' : 'none')),
-    motion: String(src?.motion || base.motion || 'calm'),
-    calm: src?.calm !== undefined ? Boolean(src.calm) : Boolean(base.calm),
-    checked: true,
-  };
-}
-
-/**
- * Checks whether access markers changed relative to a toys.json entry.
- * @param {any} a
- * @param {any} toy
- */
-function accessMarkersDiffer(a, toy) {
-  if (!a || typeof a !== 'object') return false;
-  const current = toy?.access || {};
-  const next = cleanAccess(a, toy);
-  for (const key of ACCESS_KEYS) {
-    if (key === 'motor') {
-      const m1 = [...(current.motor || [])].sort();
-      const m2 = [...next.motor].sort();
-      if (JSON.stringify(m1) !== JSON.stringify(m2)) return true;
-      continue;
-    }
-    const def = key === 'flash' || key === 'colour' ? 'none'
-      : key === 'flashOn' ? 'input'
-        : key === 'sound' ? (toy?.sound ? 'extra' : 'none')
-          : key === 'motion' ? 'calm'
-            : false;
-    if ((current[key] ?? def) !== next[key]) return true;
-  }
-  return false;
-}
-
-/**
  * Extracts and validates clean toys.json, annex.json, and brief deltas for one entry.
  * @param {{ source: string, format: 'json' | 'yaml', id: string, payload: any }} entry
  * @param {any} toy
@@ -147,6 +101,7 @@ export function normalizeRecordPatch(entry, toy) {
     if (payload.shelfMove !== undefined && !MOVES.includes(payload.shelfMove)) {
       bad(id, `shelfMove "${payload.shelfMove}" is invalid`);
     }
+    validateAccess(id, payload.access, bad);
     validateMeta(id, payload.meta, bad);
     validateAnnex(id, payload.annex, bad);
     if (payload.controls) validateControls(id, payload.controls, bad);
@@ -162,8 +117,8 @@ export function normalizeRecordPatch(entry, toy) {
       helpQuipPatch = String(quipEdit) === '' ? null : String(quipEdit);
     }
 
-    if (payload.access && (accessMarkersDiffer(payload.access, toy) || (!toy?.access && payload.access.checked === true))) {
-      accessPatch = cleanAccess(payload.access, toy);
+    if (payload.access && (!accessMarkersEqual(payload.access, toy?.access, toy) || (!toy?.access && payload.access.checked === true))) {
+      accessPatch = cleanAccessForToys(payload.access, toy, true);
     }
 
     if (payload.annex && typeof payload.annex === 'object') {
@@ -210,7 +165,8 @@ export function normalizeRecordPatch(entry, toy) {
       helpQuipPatch = String(quipEdit) === '' ? null : String(quipEdit);
     }
     if (payload.access && typeof payload.access === 'object') {
-      accessPatch = cleanAccess(payload.access, toy);
+      validateAccess(id, payload.access, bad);
+      accessPatch = cleanAccessForToys(payload.access, toy, true);
     }
     if (payload.annex !== undefined && payload.annex !== null) {
       if (Array.isArray(payload.annex)) {

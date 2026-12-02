@@ -3,7 +3,7 @@
 // The gate, Calm, Hold, every variety, three access-row layouts, the old intro lab's knobs.
 // The judgement writes the inventory record's intro area, so Feedback shows it too.
 import { INVENTORY_SCHEMA } from '../control-schema.js';
-import { flagsHTML, techHTML, glyph, inkOf } from '../access-data.js';
+import { flagsHTML, gateHTML, glyph, inkOf, shouldGate, techHTML } from '../access-data.js';
 import { projectDraftToy } from '../inventory-model.js';
 import { patchIntroDOM } from '../feedback-preview.js';
 
@@ -65,11 +65,24 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-load span.on { background: #fff; color: var(--bg); }
 .is-load span.done { color: var(--fg); }
 .is-load b { padding: 5px 7px; color: var(--fg); font-weight: 800; }
-.is-gate { position: absolute; inset: 0; z-index: 4; display: none; align-content: center; justify-items: start; gap: 16px; padding: 0 clamp(20px, 8%, 120px);
-  background: oklch(0.1 0.01 275 / 0.3); -webkit-backdrop-filter: blur(36px) brightness(0.42); backdrop-filter: blur(36px) brightness(0.42); }
+.is-gate { position: absolute; inset: 0; z-index: 4; display: none; align-content: center; justify-items: start; gap: 14px; padding: 48px clamp(20px, 8%, 120px) 24px; overflow-y: auto;
+  background: oklch(0.1 0.01 275 / 0.38); -webkit-backdrop-filter: blur(36px) brightness(0.42); backdrop-filter: blur(36px) brightness(0.42); }
 .is-gate.on { display: grid; }
-.is-gate .t { font: 800 clamp(26px, 4vw, 48px)/1.02 "B612", var(--sans); letter-spacing: -0.03em; }
-.is-gate .g { width: 72px; height: 48px; }
+.is-gate-body { display: grid; gap: 12px; max-width: 620px; width: 100%; }
+.is-gate-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
+.is-gate .t { font: 800 clamp(24px, 3.6vw, 42px)/1.04 "B612", var(--sans); letter-spacing: -0.03em; }
+.is-gate-mode { font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); padding: 4px 7px; }
+.is-gate-list { display: grid; gap: 8px; }
+.is-gate-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 10px; background: oklch(0.13 0.01 275 / 0.55); border: 1px solid var(--line); }
+.is-gate-row.is-warn { border-color: oklch(0.68 0.16 40 / 0.65); }
+.is-gate-row .g { width: 24px; height: 16px; flex: none; margin-top: 2px; color: var(--acc-ink, var(--fg)); }
+.is-gate-row.is-warn .g { color: oklch(0.8 0.16 55); }
+.is-gate-copy { display: grid; gap: 2px; min-width: 0; }
+.is-gate-copy b { font: 800 11px/1.2 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); }
+.is-gate-copy small { font: 400 12.5px/1.35 var(--sans); color: var(--muted); }
+.is-gate-row .marks { display: inline-flex; gap: 3px; margin-left: auto; color: var(--fg); align-self: center; }
+.is-gate-row .marks svg { width: 16px; height: 16px; }
+.is-gate-empty, .is-gate-calm { margin: 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 .is-gate label { display: inline-flex; gap: 10px; align-items: center; font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
 .is-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding-top: 4px; }
 .is-judge input { flex: 1 1 320px; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: 500 15px/1.4 var(--sans); padding: 6px 0; }
@@ -300,7 +313,7 @@ function barHTML() {
       + sl + lab('Icon') + set('ic', [['og', 'OG'], ['mono', 'Mono'], ['gradient', 'Gradient'], ['flat', 'Flat']], S.ic || 'gradient'))
     + row('r-align', 'Align', set('al', [['centre', 'Centre'], ['bc', 'Bottom centre'], ['left', 'Centre, content left'], ['bl', 'Bottom left']], S.align || 'centre'))
     + row('r-test', 'Test', lab('Load') + set('slow', [[0, 'Now'], [3000, '3 s'], [8000, '8 s'], [20000, '20 s'], [-1, 'Hold']], S.slow || 0) + w('notes', 'Load notes', S.notes !== false, 'Step names over the load line')
-      + sl + w('gate', 'Strobe gate', !S.noGate, 'The Fast flashing light question before a strobe toy') + w('calm', 'Calm intro', !!S.calm, 'The intro under reduced motion: no flash, no steps') + w('draft', 'Draft edits', S.draft !== false, 'Apply unsaved Feedback copy, accent, emblem and access edits')));
+      + sl + w('gate', 'Access gate', !S.noGate, 'Serve the accessibility gate when the toy requires it') + w('showgate', 'Preview gate', undefined, 'Open the accessibility gate now with this toy\'s full list') + w('calm', 'Calm intro', !!S.calm, 'The intro under reduced motion: no flash, no steps') + w('draft', 'Draft edits', S.draft !== false, 'Apply unsaved Feedback copy, accent, emblem and access edits')));
 }
 /** The fold round Look, Align and Test. @param {string} rows */
 function moreHTML(rows) {
@@ -372,9 +385,11 @@ function knobsHTML() {
     }).join('');
 }
 
-// The gate: a choice before a toy that strobes.
-const ask = (/** @type {number} */ my) => new Promise(res => {
+// The gate: full sensory and motor accessibility check before play.
+const ask = (/** @type {number} */ my, /** @type {string} */ id, /** @type {any} */ toy) => new Promise(res => {
   const g = $('.is-gate');
+  const body = g.querySelector('.is-gate-body');
+  if (body) body.innerHTML = gateHTML(id, toy);
   g.classList.add('on');
   strip('gate');
   const on = (/** @type {Event} */ e) => {
@@ -638,7 +653,7 @@ function applyDraftIntro(/** @type {HTMLElement} */ root, /** @type {any} */ t) 
   patchIntroDOM(document, info);
 }
 
-async function run() {
+async function run(forceGate = false) {
   const my = ++gen, it = item, stage = $('.is-stage');
   if (!stage) return;
   const { toy: draftToy, hasEdits } = projectDraftToy(it.raw, readRec());
@@ -660,8 +675,8 @@ async function run() {
   img.src = `${ROOT}shared/stills/${it.id}.webp`;
   if (it.group === 'unlisted') { strip(''); return; }
   let calm = !!(S.calm || S.always);
-  // Gate off skips the question, for quick passes in the lab.
-  if (!calm && !S.noGate && t.access?.flash === 'strobe') calm = await ask(my);
+  // Gate off skips automatic asks; Preview gate forces it open with all items.
+  if (forceGate || (!calm && !S.noGate && shouldGate(it.id, t))) calm = await ask(my, it.id, t);
   if (my !== gen) return;
   const root = document.createElement('div');
   root.className = 'intro';
@@ -815,6 +830,7 @@ export default {
       if (!$('.is-knobs').hidden) $('.is-knobs').innerHTML = knobsHTML();
       if (ds.a === 'full') return setFull(!document.body.classList.contains('is-full'));
       if (ds.a === 'knobs') { $('.is-ctl').innerHTML = barHTML(); return; }
+      if (ds.a === 'showgate') { run(true); return; }
       run();
     });
     host.addEventListener('input', (/** @type {Event} */ e) => {
@@ -858,7 +874,7 @@ export default {
     try { S.always = localStorage.getItem('stimming.accesslab.calm') === '1'; } catch { S.always = false; }
     host.innerHTML = '<div class="is-wrap">'
       + `<div class="is-stage"><img alt=""><div class="is-strip"></div><div class="is-load" aria-live="polite"></div><div class="is-og" hidden><iframe title="Menu tile" scrolling="no" data-src="${ROOT}index.html?raw"></iframe></div>`
-      + `<div class="is-gate">${glyph('flash')}<div class="t">Fast flashing light</div><div class="bar"><button class="w" type="button" data-go="calm">Play calm</button><span class="sl">/</span><button class="w" type="button" data-go="made">Play as made</button></div>`
+      + `<div class="is-gate"><div class="is-gate-body"></div><div class="bar"><button class="w" type="button" data-go="calm">Play calm</button><span class="sl">/</span><button class="w" type="button" data-go="made">Play as made</button></div>`
       + `<label><input type="checkbox" data-always${S.always ? ' checked' : ''}> Always calm</label></div></div>`
       + '<div class="is-ctl"></div>'
       + `<div class="is-judge">${judgeHTML()}</div>`

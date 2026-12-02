@@ -340,3 +340,69 @@ test('diffMeta handles legacy records with partial meta keys cleanly', () => {
   const legacyMeta = { name: toy.name, nl: toy.nl, ipa: toy.ipa, tag: toy.tag, tagNl: toy.tagNl, accent: toy.accent, series: toy.series };
   assert.deepEqual(diffMeta(legacyMeta, toy), {});
 });
+
+test('applyInventory round-trips expanded access gate and sensory categories and omits defaults', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'stim-acc-'));
+  try {
+    const toy = makeToyFixture();
+    mkdirSync(join(dir, 'docs', 'inventory'), { recursive: true });
+    writeFileSync(join(dir, 'toys.json'), JSON.stringify({ pop: toy }, null, 2) + '\n');
+
+    const rec = makeBaseRecord(toy);
+    rec.access.gate = 'on';
+    rec.access.pattern = 'strong';
+    rec.access.contrast = 'glare';
+    rec.access.soundRisk = ['sudden', 'high'];
+    rec.access.motor = ['taps', 'tilt'];
+    rec.access.pace = 'fast';
+    rec.access.notes = 'Private review note';
+    writeFileSync(join(dir, 'docs', 'inventory', 'pop.json'), JSON.stringify(rec, null, 2) + '\n');
+
+    const res = applyInventory({ root: dir });
+    assert.deepEqual(res.updatedToys, ['pop']);
+    const next = JSON.parse(readFileSync(join(dir, 'toys.json'), 'utf8')).pop;
+    assert.equal(next.access.gate, 'on');
+    assert.equal(next.access.pattern, 'strong');
+    assert.equal(next.access.contrast, 'glare');
+    assert.deepEqual(next.access.soundRisk, ['sudden', 'high']);
+    assert.deepEqual(next.access.motor, ['taps', 'tilt']);
+    assert.equal(next.access.pace, 'fast');
+    assert.equal(next.access.checked, true);
+    assert.equal('notes' in next.access, false);
+
+    // Resetting back to defaults via YAML omits optional non-default keys.
+    const yamlPath = join(dir, 'pop.yaml');
+    writeFileSync(yamlPath, toYAML({
+      id: 'pop',
+      name: 'Pop field',
+      group: 'main',
+      feedback: {
+        access: {
+          gate: 'auto',
+          flash: 'none',
+          flashOn: 'input',
+          pattern: 'none',
+          motion: 'calm',
+          contrast: 'normal',
+          colour: 'none',
+          sound: 'extra',
+          soundRisk: [],
+          motor: ['taps'],
+          pace: 'free',
+          calm: true,
+        },
+      },
+    }));
+    const resetRes = applyInventory({ root: dir, inputs: [yamlPath] });
+    assert.deepEqual(resetRes.updatedToys, ['pop']);
+    const cleared = JSON.parse(readFileSync(join(dir, 'toys.json'), 'utf8')).pop;
+    assert.equal('gate' in cleared.access, false);
+    assert.equal('pattern' in cleared.access, false);
+    assert.equal('contrast' in cleared.access, false);
+    assert.equal('soundRisk' in cleared.access, false);
+    assert.equal('pace' in cleared.access, false);
+    assert.equal(cleared.access.checked, true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

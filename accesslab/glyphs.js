@@ -18,6 +18,16 @@ export const SPRITE = `<svg class="defs" aria-hidden="true">
     <symbol id="g-sound" viewBox="0 0 24 16"><path d="M5.5 11.5V8a6.5 6.5 0 0 1 13 0v3.5"/><rect fill="currentColor" stroke="none" x="4.2" y="9.2" width="3.2" height="5" rx="0.9"/><rect fill="currentColor" stroke="none" x="16.6" y="9.2" width="3.2" height="5" rx="0.9"/></symbol>
     <!-- Motion: the view, and Bar v3's circle gesture beside it. -->
     <symbol id="g-motion" viewBox="0 0 24 16"><rect x="2.5" y="4" width="8.5" height="8" rx="1"/><path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/></symbol>
+    <!-- Pattern: parallel high-contrast bars. -->
+    <symbol id="g-pattern" viewBox="0 0 24 16"><rect x="3" y="3.5" width="3" height="9" fill="currentColor" stroke="none"/><rect x="8.5" y="3.5" width="3" height="9" fill="currentColor" stroke="none"/><rect x="14" y="3.5" width="3" height="9" fill="currentColor" stroke="none"/><path d="M19.5 3.5v9"/></symbol>
+    <!-- Contrast: half-filled luminance disc. -->
+    <symbol id="g-contrast" viewBox="0 0 24 16"><circle cx="12" cy="8" r="5"/><path d="M12 3a5 5 0 0 0 0 10z" fill="currentColor" stroke="none"/></symbol>
+    <!-- Pace: timer dial and sweep hand. -->
+    <symbol id="g-pace" viewBox="0 0 24 16"><circle cx="12" cy="8.5" r="4.8"/><path d="M10.2 2h3.6M12 8.5V5.5M12 8.5l2.5 1.5"/></symbol>
+    <!-- Tilt: angled handset with tilt arc. -->
+    <symbol id="g-tilt" viewBox="0 0 24 16"><rect x="7" y="4" width="6" height="9" rx="1" transform="rotate(-18 10 8.5)"/><path d="M15.5 5a4.5 4.5 0 0 1 2 6"/></symbol>
+    <!-- Sound risk: headphones with three burst ticks. -->
+    <symbol id="g-soundRisk" viewBox="0 0 24 16"><path d="M4.5 11.5V8a5.5 5.5 0 0 1 11 0v3.5"/><rect fill="currentColor" stroke="none" x="3.5" y="9.2" width="2.6" height="4.6" rx="0.8"/><rect fill="currentColor" stroke="none" x="13.9" y="9.2" width="2.6" height="4.6" rx="0.8"/><path d="M19 4.5v7M21.5 5.5v5"/></symbol>
 
     <!-- ColorSym, after Chris Eastridge and Luis Francisco, CC BY-SA 4.0. -->
     <symbol id="cs-R" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.4" fill="currentColor"/></symbol>

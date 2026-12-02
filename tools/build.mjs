@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateControls } from '../accesslab/control-schema.js';
-import { MOVES, validateAnnex, validateMeta } from '../accesslab/inventory-model.js';
+import { MOVES, validateAccess, validateAnnex, validateMeta } from '../accesslab/inventory-model.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dev = process.argv.includes('--dev');
@@ -71,6 +71,7 @@ const saveInventory = async (req, res, id) => {
       bad(id, `shelfMove "${record.shelfMove}" is not one of ${MOVES.join(', ')}`);
     }
     validateControls(id, record.controls, bad);
+    validateAccess(id, record.access, bad);
     validateMeta(id, record.meta, bad);
     validateAnnex(id, record.annex, bad);
     if (errors.length) { res.writeHead(400).end(errors.join('\n')); return; }

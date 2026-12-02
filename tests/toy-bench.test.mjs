@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { projectDraftToy } from '../accesslab/inventory-model.js';
-import { flags, flagsHTML, hasAccess, techHTML } from '../accesslab/access-data.js';
+import { projectDraftToy, validateAccess } from '../accesslab/inventory-model.js';
+import { flags, flagsHTML, gateHTML, gateItems, hasAccess, shouldGate, techHTML } from '../accesslab/access-data.js';
 
 function makeSampleToy() {
   return {
@@ -140,4 +140,69 @@ test('access-data reads live toy.access and toy.tech before falling back to stat
 
   const fallbackTech = techHTML('morpher');
   assert.match(fallbackTech, />3D</);
+});
+
+test('shouldGate and gateHTML handle auto/on/off policies and all sensory categories', () => {
+  assert.equal(shouldGate('safe', { access: { gate: 'auto', flash: 'none', motion: 'calm' } }), false);
+  assert.equal(shouldGate('strobe', { access: { gate: 'auto', flash: 'strobe', motion: 'calm' } }), true);
+  assert.equal(shouldGate('motion', { access: { gate: 'auto', flash: 'none', motion: 'strong' } }), true);
+  assert.equal(shouldGate('pattern', { access: { gate: 'auto', pattern: 'strong' } }), true);
+  assert.equal(shouldGate('audio', { access: { gate: 'auto', soundRisk: ['sudden'] } }), true);
+  assert.equal(shouldGate('forced', { access: { gate: 'on', flash: 'none', motion: 'calm' } }), true);
+  assert.equal(shouldGate('suppressed', { access: { gate: 'off', flash: 'strobe', motion: 'strong' } }), false);
+
+  const richToy = {
+    accent: 'oklch(0.75 0.16 140)',
+    access: {
+      gate: 'on',
+      flash: 'soft',
+      flashOn: 'auto',
+      pattern: 'strong',
+      motion: 'strong',
+      contrast: 'glare',
+      colour: 'needed',
+      sound: 'needed',
+      soundRisk: ['sudden', 'high'],
+      motor: ['hold', 'tilt'],
+      pace: 'fast',
+      calm: true,
+    },
+  };
+  const items = gateItems('rich', richToy);
+  const keys = items.map(i => i.key);
+  assert.deepEqual(keys, [
+    'flash-soft',
+    'pattern',
+    'motion',
+    'contrast-glare',
+    'soundRisk-sudden',
+    'soundRisk-high',
+    'sound-needed',
+    'colour-needed',
+    'motor-hold',
+    'motor-tilt',
+    'pace-fast',
+  ]);
+  const html = gateHTML('rich', richToy);
+  assert.match(html, /Always gated/);
+  assert.match(html, /Intense visual patterns/);
+  assert.match(html, /Bright glare and bloom/);
+  assert.match(html, /Sudden loud sounds/);
+  assert.match(html, /High-pitched tones/);
+  assert.match(html, /Device tilt/);
+  assert.match(html, /Fast reaction pace/);
+  assert.match(html, /Calm mode softens/);
+});
+
+test('validateAccess rejects invalid gate and sensory category values', () => {
+  const errs = [];
+  validateAccess('test', {
+    gate: 'sometimes',
+    pattern: 'wild',
+    contrast: 'neon',
+    soundRisk: ['loud'],
+    motor: ['voice'],
+    pace: 'instant',
+  }, (id, msg) => errs.push(`${id}: ${msg}`));
+  assert.equal(errs.length, 6);
 });
