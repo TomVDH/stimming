@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-02T05:04:11Z
-updated_at: 2026-12-02T05:09:29Z
+updated_at: 2026-12-02T05:21:34Z
 ---
 
 Reorganize the Feedback desk into a side-by-side workspace on wide screens with a sticky live toy and compact expandable icon strip on the left, spacious Verdict/Notes/Copy/Annex editing on the right, and a dependency-free Annex Markdown parser targeting annex.json body blocks.
@@ -15,3 +15,5 @@ Reorganize the Feedback desk into a side-by-side workspace on wide screens with 
 - [x] Reorganize accesslab/panels/feedback.js into side-by-side workspace with compact expandable icon strip, spacious notes/inputs and Annex Markdown editor + live preview
 - [x] Run npm test, npm run check, and syntax checks
 - [ ] Verify in-app browser layout and interactions with Tom
+
+- [x] Calm low-glare Light UI, zero-jump in-place form state updates, Accessibility markers and note, and Desktop/Phone/Square stage ratio flipper

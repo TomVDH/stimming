@@ -3,6 +3,7 @@
 // Drafts share inventorylab keys (stimming.inventory.<id>) so both pages stay in sync.
 import { INVENTORY_SCHEMA, blankControls, upgradeControls } from '../control-schema.js';
 import { accentToHex, GRADIENT_SCHEMES, hexToOklch, randomColour, schemeGradient } from '../accent.js';
+import { glyph } from '../access-data.js';
 import { annexToMarkdown, buildAnnexJson, countAnnexWords, parseAnnexMarkdown, renderAnnexHTML } from '../annex-md.js';
 import { renderControlPanel } from './feedback-controls.js';
 
@@ -10,14 +11,30 @@ import { renderControlPanel } from './feedback-controls.js';
 let desk = null;
 
 const STYLE = `
+html { scrollbar-gutter: stable; }
+html.inv-light {
+  --bg: oklch(0.84 0.008 275);
+  --line: oklch(0.70 0.012 275);
+  --fg: oklch(0.20 0.014 275);
+  --muted: oklch(0.39 0.016 275);
+  --focus: oklch(0.44 0.14 220);
+  --warn: oklch(0.50 0.19 25);
+  color-scheme: light;
+}
+html.inv-light .w::before { background: var(--fg); }
+html.inv-light .w:hover, html.inv-light .w[aria-pressed="true"], html.inv-light .w[aria-selected="true"] { color: var(--bg); }
+html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv { --panel: oklch(0.185 0.011 275); --panel-deep: oklch(0.135 0.01 275); --dim: oklch(0.56 0.016 275); --flag: oklch(0.74 0.18 25); --draft: oklch(0.82 0.13 85); --good: oklch(0.78 0.13 155); --mono: var(--slab);
   display: flex; flex-direction: column; gap: 18px; font: 14px/1.45 var(--sans);
   scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .inv :is(button, input, select, textarea) { font: inherit; color: inherit; }
 .inv ::selection { background: color-mix(in oklch, var(--acc-ink, var(--fg)) 32%, transparent); color: var(--fg); }
 /* Buttons follow Signal Stim: bare slab caps, stepped 3-frame white flash hover, no bounce. */
-.inv button { appearance: none; position: relative; isolation: isolate; border: 0; background: none; height: 34px; padding: 0 10px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.inv button { appearance: none; position: relative; isolation: isolate; border: 0; background: none; height: 34px; padding: 0 10px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .inv button::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+.inv button:disabled { opacity: 0.35; cursor: default; }
+.inv button:disabled::before { display: none; }
+.inv button:disabled:hover { color: var(--muted); }
 .inv :focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .inv .label { font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .inv .mono { font: 500 11px/1.4 var(--slab); font-variant-numeric: tabular-nums; }
@@ -31,13 +48,20 @@ const STYLE = `
 
 /* Side-by-side workspace on wide viewports. */
 .inv .workGrid { display: grid; grid-template-columns: minmax(400px, 0.9fr) minmax(460px, 1.1fr); gap: 36px; align-items: start; }
-.inv .leftCol { display: grid; gap: 18px; min-width: 0; }
-.inv .leftCol.pinned { position: sticky; top: 64px; max-height: calc(100vh - 78px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 4px; }
+.inv .leftCol { display: grid; gap: 18px; min-width: 0; padding-right: 6px; scrollbar-gutter: stable; }
+.inv .leftCol.pinned { position: sticky; top: 64px; max-height: calc(100vh - 78px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .inv .rightCol { display: grid; gap: 0; min-width: 0; }
 
-/* Toy viewport and Play veil. */
-.inv #frame { flex: none; height: clamp(320px, 46vh, 520px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
-.inv .frameBox { position: relative; flex: none; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
+/* Toy viewport, aspect-ratio well, and Play veil. */
+.inv .stageWrap { display: grid; gap: 8px; }
+.inv .stageBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.inv .stageBar .label { margin-right: auto; }
+.inv .stageBar .seg { margin-right: -10px; }
+.inv .stageWell { container-type: size; height: clamp(320px, 46vh, 520px); display: grid; place-items: center; }
+.inv .frameBox { position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
+.inv .stageWell[data-ratio="phone"] .frameBox { width: min(100cqw, calc(100cqh * 375 / 812)); height: min(100cqh, calc(100cqw * 812 / 375)); }
+.inv .stageWell[data-ratio="square"] .frameBox { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
+.inv #frame { border: 0; width: 100%; height: 100%; background: #000; border-radius: inherit; display: block; }
 .inv .frameBox.idle #frame { visibility: hidden; }
 .inv .playToy {
   appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: grid; place-items: center;
@@ -140,9 +164,11 @@ const STYLE = `
 .inv .areaList { display: grid; gap: 0; }
 .inv .area { display: grid; gap: 8px; padding: 14px 0 16px; border-top: 1px solid var(--line); }
 .inv .area.needsFix { border-top-color: var(--flag); }
-.inv .areaHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.inv .areaHead .flag { margin: 0 auto 0 -10px; color: var(--fg); }
-.inv .areaHead .flag[data-ok="false"] { color: var(--flag); }
+.inv .areaHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inv .areaName { font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); min-width: 78px; }
+.inv .areaHead .flag { margin-right: auto; }
+.inv .areaHead .flag[aria-pressed="true"] { color: var(--bg); }
+.inv .areaHead .flag[aria-pressed="true"]::before { background: var(--flag); clip-path: inset(0 0); }
 .inv .areaHead .add { display: flex; gap: 0; margin-right: -10px; }
 .inv .area > textarea { min-height: 56px; }
 .inv .area > .items { display: grid; gap: 6px; padding-top: 4px; }
@@ -151,6 +177,14 @@ const STYLE = `
 .inv .item .tag { align-self: center; color: var(--muted); }
 .inv .item.bug .tag { color: var(--flag); }
 .inv .item textarea { min-height: 38px; }
+
+/* Accessibility markers and note. */
+.inv .accFields { display: grid; gap: 12px; }
+.inv .accFields .field { grid-template-columns: 112px minmax(0, 1fr); }
+.inv .accFields .field > span { display: inline-flex; align-items: center; gap: 6px; padding-top: 9px; }
+.inv .accFields .g { width: 20px; height: 14px; color: var(--muted); }
+.inv .accNote { display: grid; gap: 6px; padding-top: 6px; }
+.inv .accNote textarea { min-height: 76px; }
 
 /* Toy copy and accent editor. */
 .inv .copyGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0; }
@@ -227,12 +261,20 @@ const STYLE = `
   .inv button:hover { color: var(--bg); }
 }
 
-/* Light UI toggle for glare checks. */
-.inv.devLight { --bg: oklch(0.92 0.01 275); --panel: oklch(0.87 0.01 275); --panel-deep: oklch(0.96 0.006 275); --fg: oklch(0.18 0.015 275); --muted: oklch(0.36 0.02 275); --dim: oklch(0.45 0.02 275); --line: oklch(0.74 0.016 275); background: var(--bg); color: var(--fg); padding: 14px; }
+/* Calm low-glare light polarity with zero padding or layout shift. */
+.inv.devLight {
+  --bg: oklch(0.84 0.008 275); --panel: oklch(0.79 0.009 275); --panel-deep: oklch(0.875 0.007 275);
+  --fg: oklch(0.20 0.014 275); --muted: oklch(0.39 0.016 275); --dim: oklch(0.45 0.016 275); --line: oklch(0.70 0.012 275);
+  --flag: oklch(0.50 0.19 25); --draft: oklch(0.54 0.14 75); --good: oklch(0.46 0.13 155); --focus: oklch(0.44 0.14 220);
+  background: var(--bg); color: var(--fg);
+}
 .inv.devLight button::before { background: var(--fg); }
 .inv.devLight button:is(:hover, [aria-pressed="true"]) { color: var(--bg); }
-.inv.devLight .tile { background: oklch(0.82 0.012 275); }
-.inv.devLight .tile.flash { background: #fff; }
+.inv.devLight button:disabled:hover { color: var(--muted); }
+.inv.devLight .areaHead .flag[aria-pressed="true"]::before { background: var(--flag); }
+.inv.devLight .areaHead .flag[aria-pressed="true"] { color: oklch(0.96 0.005 275); }
+.inv.devLight .tile { background: oklch(0.76 0.009 275); }
+.inv.devLight .tile.flash { background: oklch(0.95 0.004 275); }
 .inv.devLight .actions { background: var(--bg); }
 
 /* Controls workspace (feedback-controls.js). */
@@ -263,8 +305,9 @@ const STYLE = `
 /* Responsive collapse under 1100 px and narrow screens. */
 @media (max-width: 1100px) {
   .inv .workGrid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .inv .leftCol { padding-right: 0; }
   .inv .leftCol.pinned { position: sticky; top: 52px; z-index: 12; max-height: none; overflow: visible; padding: 8px 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
-  .inv .leftCol.pinned #frame { height: clamp(190px, 28vh, 280px); }
+  .inv .leftCol.pinned .stageWell { height: clamp(190px, 28vh, 280px); }
   .inv .leftCol.pinned .iconDock { padding-top: 10px; }
   .inv .leftCol.pinned .tile { width: 64px; height: 64px; }
   .inv .leftCol.pinned .stackBox { display: none; }
@@ -272,8 +315,8 @@ const STYLE = `
 @media (max-width: 720px) {
   .inv .axPanes { grid-template-columns: minmax(0, 1fr); }
   .inv .copyGrid { grid-template-columns: minmax(0, 1fr); }
-  .inv .field { grid-template-columns: minmax(0, 1fr); gap: 5px; }
-  .inv .field > span { padding-top: 0; }
+  .inv .field, .inv .accFields .field { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .inv .field > span, .inv .accFields .field > span { padding-top: 0; }
   .inv .item { grid-template-columns: 70px 80px minmax(0, 1fr) 34px; gap: 4px; }
   .inv .ctl-grid { grid-template-columns: 70px 80px minmax(0, 1fr) auto; gap: 4px; }
   .inv .ctl-line { grid-template-columns: 90px minmax(0, 1fr) auto; }
@@ -283,7 +326,7 @@ const STYLE = `
   .inv .keys { flex-basis: 100%; margin-left: 0; }
 }
 @media (max-height: 500px) {
-  .inv .leftCol.pinned #frame { height: 140px; }
+  .inv .leftCol.pinned .stageWell { height: 140px; }
   .inv .leftCol.pinned .iconDock { display: none; }
 }
 @media (pointer: coarse) {
@@ -299,16 +342,28 @@ const MARKUP = `<div class="inv" id="inv">
   <header class="invHead">
     <h1 id="invTitle">Toy</h1>
     <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
-    <button type="button" id="pinPreview" aria-pressed="true">Unpin stage</button>
+    <button type="button" id="pinPreview" aria-pressed="true">Pin stage</button>
     <button type="button" id="lightUI" aria-pressed="false">Light UI</button>
-    <button type="button" id="ovBtn">Overview</button>
+    <button type="button" id="ovBtn" aria-pressed="false">Overview</button>
   </header>
   <div id="overview" aria-live="polite"></div>
   <div class="workGrid">
     <aside class="leftCol" id="leftCol" aria-label="Toy and icon previews">
-      <div class="frameBox" id="frameBox">
-        <iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe>
-        <button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button>
+      <div class="stageWrap">
+        <div class="stageBar">
+          <span class="label">Viewport</span>
+          <div class="seg" id="stageRatio">
+            <button type="button" data-ratio="desktop" aria-pressed="true">Desktop</button>
+            <button type="button" data-ratio="phone" aria-pressed="false">Phone</button>
+            <button type="button" data-ratio="square" aria-pressed="false">Square</button>
+          </div>
+        </div>
+        <div class="stageWell" id="stageWell" data-ratio="desktop">
+          <div class="frameBox" id="frameBox">
+            <iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe>
+            <button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button>
+          </div>
+        </div>
       </div>
       <div class="iconDock" id="iconDock">
         <div class="iconDockHead">
@@ -349,6 +404,11 @@ const MARKUP = `<div class="inv" id="inv">
           <div class="areaList" id="areas"></div>
         </section>
 
+        <details id="accessBox" class="workspace" data-key="access" open>
+          <summary><span class="label">Accessibility</span><span class="sum" id="accessSum"></span></summary>
+          <div class="body accFields" id="accessFields"></div>
+        </details>
+
         <details id="copyBox" class="workspace" data-key="copy" open>
           <summary><span class="label">Toy copy &amp; accent</span><span class="sum" id="copySum"></span></summary>
           <div class="body"><dl class="copyGrid" id="currentCopy"></dl></div>
@@ -365,7 +425,7 @@ const MARKUP = `<div class="inv" id="inv">
                 <button type="button" data-mode="json" aria-pressed="false">JSON</button>
               </div>
               <button type="button" id="axCopyJson">Copy annex.json</button>
-              <button type="button" id="axReset" hidden>Reset to file</button>
+              <button type="button" id="axReset" disabled>Reset to file</button>
               <span class="axMeta" id="axWordCount">0 words · target 150–400</span>
             </div>
             <div class="axPair" id="axPair" hidden></div>
@@ -423,6 +483,13 @@ const MOVES = ['none', 'to-main', 'to-lab'];
 const PRIORITIES = ['now', 'next', 'later', 'never'];
 const EFFORTS = ['S', 'M', 'L', 'XL'];
 const RISKS = ['low', 'mid', 'high'];
+const ACCESS_FLASH = ['none', 'soft', 'strobe'];
+const ACCESS_FLASH_ON = ['input', 'auto'];
+const ACCESS_MOTOR = ['taps', 'hold', 'drag', 'multi', 'keys'];
+const ACCESS_MOTOR_WORD = /** @type {Record<string, string>} */ ({ taps: 'Fast taps', hold: 'Long hold', drag: 'Precise drag', multi: 'Multi-touch', keys: 'Keys' });
+const ACCESS_COLOUR = ['none', 'hint', 'needed'];
+const ACCESS_SOUND = ['none', 'extra', 'needed'];
+const ACCESS_MOTION = ['none', 'calm', 'strong'];
 const SHARED = ['stim', 'intro', 'gl', 'environment', 'fire', 'daytime', 'detail', 'sky', 'water', 'wetglass',
   'precip', 'weather', 'flare', 'glow', 'grade', 'output', 'bokeh', 'air', 'glassrain', 'rocket', 'signal'];
 
@@ -634,10 +701,24 @@ function renderStack(/** @type {any} */ s) {
 
 // ---- Records. ----
 
+function defaultAccess(/** @type {any} */ t) {
+  const a = t?.access || {};
+  return {
+    flash: a.flash || 'none',
+    flashOn: a.flashOn || 'input',
+    motor: Array.isArray(a.motor) ? [...a.motor] : [],
+    colour: a.colour || 'none',
+    sound: a.sound || (t?.sound ? 'extra' : 'none'),
+    motion: a.motion || 'calm',
+    calm: Boolean(a.calm),
+    notes: '',
+  };
+}
+
 function snapshot(/** @type {string} */ id) {
   const t = toys[id];
   return { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, helpQuip: t.helpQuip, accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
-    number: t.number, series: t.series, stage: t.stage, version: t.version, sound: t.sound, done: done.has(id) };
+    number: t.number, series: t.series, stage: t.stage, version: t.version, sound: t.sound, access: t.access ? structuredClone(t.access) : null, done: done.has(id) };
 }
 
 function blank(/** @type {string} */ id) {
@@ -647,6 +728,7 @@ function blank(/** @type {string} */ id) {
     verdict: '', summary: '',
     meta: { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, accent: t.accent, accentBase: '', series: t.series ?? '', notes: '' },
     areas: Object.fromEntries(AREAS.map(a => [a, { ok: true, notes: '' }])),
+    access: defaultAccess(t),
     triage: { priority: '', effort: '', risk: '', heavy: false, tags: '' },
     modular: { toTypeScript: false, bar: 'none', dropLegacy: false, adopt: [], extract: '', notes: '' },
     controls: blankControls(),
@@ -659,6 +741,11 @@ function upgrade(/** @type {any} */ r, /** @type {string} */ id) {
   const b = blank(id);
   const out = { ...b, ...r, schema: SCHEMA };
   for (const k of ['meta', 'triage', 'modular']) out[k] = { ...b[k], ...(r[k] || {}) };
+  out.access = {
+    ...b.access,
+    ...(r.access || {}),
+    motor: Array.isArray(r.access?.motor) ? [...r.access.motor] : [...b.access.motor],
+  };
   out.controls = upgradeControls(r.controls);
   out.areas = Object.fromEntries(AREAS.map(a => [a, { ...b.areas[a], ...(r.areas?.[a] || {}) }]));
   return out;
@@ -678,6 +765,7 @@ async function probeSaved() {
   const found = [...listing.matchAll(/href="(?:[^"]*\/)?([\w-]+)\.json"/g)].map(m => m[1]).filter(id => toys[id]);
   await Promise.all(found.map(async id => { const r = await load(`../docs/inventory/${id}.json`, 'json'); if (r) saved[id] = r; }));
   for (const id of ids) state[id] = store.get(id) && !isSame(id) ? 'draft' : saved[id] ? 'saved' : undefined;
+  saving = null;
   desk?.refresh('all');
 }
 
@@ -686,6 +774,7 @@ function renderList() { desk?.refresh(); }
 function select(/** @type {string} */ id) {
   if (id === 'overview') return overview();
   $('inv')?.classList.remove('ov');
+  $('ovBtn')?.setAttribute('aria-pressed', 'false');
   current = id;
   rec = recordFor(id);
   rec.snapshot = snapshot(id);
@@ -749,14 +838,14 @@ function renderAnnexPreview(/** @type {string} */ markdown) {
   const out = $('axOut');
   const jsonEl = $('axJson');
   const countEl = $('axWordCount');
-  const resetBtn = $('axReset');
+  const resetBtn = /** @type {HTMLButtonElement} */ ($('axReset'));
   if (blocks.length) out.innerHTML = renderAnnexHTML(blocks, `../${current}/`);
   else out.innerHTML = '<p class="axEmpty">No annex copy yet.</p>';
   const payload = buildAnnexJson(currentAnnexFile, markdown);
   jsonEl.textContent = JSON.stringify(payload, null, 2);
   countEl.textContent = `${words} word${words === 1 ? '' : 's'} · ${blocks.length} block${blocks.length === 1 ? '' : 's'} · target 150–400`;
   const dirty = markdown !== currentAnnexBaseline;
-  resetBtn.hidden = !dirty;
+  resetBtn.disabled = !dirty;
   $('annexSum').textContent = [
     dirty ? 'edited' : blocks.length ? 'from annex.json' : 'empty',
     words ? `${words} words` : '',
@@ -791,21 +880,29 @@ function loadAnnexFor(/** @type {string} */ id) {
 function seg(/** @type {string[]} */ words, /** @type {string} */ value, /** @type {(w: string) => void} */ pick, toggle = true, /** @type {Record<string, string>} */ label = {}) {
   const host = document.createElement('div');
   host.className = 'seg';
-  host.append(...words.map(w => {
+  let active = value;
+  const buttons = words.map(w => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label[w] ?? w;
-    b.setAttribute('aria-pressed', String(w === value));
-    b.onclick = () => { pick(toggle && w === value ? '' : w); renderForm(); touch(); };
+    b.setAttribute('aria-pressed', String(w === active));
+    b.onclick = () => {
+      active = toggle && w === active ? '' : w;
+      pick(active);
+      buttons.forEach((btn, i) => btn.setAttribute('aria-pressed', String(words[i] === active)));
+      summaries();
+      touch();
+    };
     return b;
-  }));
+  });
+  host.append(...buttons);
   return host;
 }
 
 function pickList(/** @type {string[]} */ words, /** @type {string} */ value, /** @type {(v: string) => void} */ set) {
   const s = document.createElement('select');
   s.append(...words.map(w => new Option(w || '–', w, false, w === value)));
-  s.onchange = () => { set(s.value); touch(); };
+  s.onchange = () => { set(s.value); summaries(); touch(); };
   return s;
 }
 
@@ -814,33 +911,43 @@ function text(/** @type {string} */ value, /** @type {string} */ hint, /** @type
   if (t instanceof HTMLInputElement) t.type = 'text'; else t.rows = rows;
   t.value = value;
   t.placeholder = hint;
-  t.oninput = () => { set(t.value); touch(); };
+  t.oninput = () => { set(t.value); summaries(); touch(); };
   return t;
 }
 
-function field(/** @type {string} */ label, /** @type {Node} */ control) {
+function field(/** @type {string} */ label, /** @type {Node} */ control, /** @type {string} */ icon = '') {
   const row = document.createElement('label');
   row.className = 'field';
-  row.append(Object.assign(document.createElement('span'), { textContent: label }), control);
+  const name = document.createElement('span');
+  if (icon) name.innerHTML = `${glyph(icon)}${label}`;
+  else name.textContent = label;
+  row.append(name, control);
   return row;
 }
 
 function check(/** @type {boolean} */ on, /** @type {string} */ label, /** @type {(v: boolean) => void} */ set) {
+  let stateOn = on;
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = label;
-  b.setAttribute('aria-pressed', String(on));
-  b.onclick = () => { set(!on); renderForm(); touch(); };
+  b.setAttribute('aria-pressed', String(stateOn));
+  b.onclick = () => {
+    stateOn = !stateOn;
+    set(stateOn);
+    b.setAttribute('aria-pressed', String(stateOn));
+    summaries();
+    touch();
+  };
   return b;
 }
 
-function del(/** @type {() => void} */ fn) {
+function del(/** @type {() => void} */ fn, /** @type {() => void} */ redraw) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'del';
   b.textContent = '×';
   b.setAttribute('aria-label', 'Remove row');
-  b.onclick = () => { fn(); renderForm(); touch(); };
+  b.onclick = () => { fn(); redraw(); touch(); };
   return b;
 }
 
@@ -848,26 +955,33 @@ function setSeg(/** @type {string} */ id, /** @type {string[]} */ words, /** @ty
   $(id).replaceWith(Object.assign(seg(words, value, pick, true, label), { id }));
 }
 
-function item(/** @type {'bug'|'idea'} */ kind, /** @type {any} */ x, /** @type {any[]} */ list, /** @type {number} */ i) {
+function item(/** @type {'bug'|'idea'} */ kind, /** @type {any} */ x, /** @type {any[]} */ list, /** @type {number} */ i, /** @type {() => void} */ redraw) {
   const row = document.createElement('div');
   row.className = `item ${kind}`;
   row.append(
     kind === 'bug' ? pickList(KINDS, x.kind, v => { x.kind = v; }) : Object.assign(document.createElement('span'), { className: 'tag mono', textContent: 'idea' }),
     kind === 'bug' ? pickList(SEVERITIES, x.severity, v => { x.severity = v; }) : pickList(SIZES, x.size, v => { x.size = v; }),
     text(x.text, kind === 'bug' ? 'What goes wrong' : 'What it adds', v => { x.text = v; }, false, 1),
-    del(() => list.splice(i, 1)));
+    del(() => list.splice(i, 1), redraw));
   return row;
 }
 
-function addButton(/** @type {string} */ area, /** @type {string} */ label, /** @type {() => void} */ add) {
+function renderAreaItems(/** @type {string} */ area, /** @type {HTMLElement} */ items) {
+  const redraw = () => renderAreaItems(area, items);
+  items.replaceChildren();
+  rec.findings.forEach((/** @type {any} */ f, /** @type {number} */ i) => { if (f.area === area) items.append(item('bug', f, rec.findings, i, redraw)); });
+  rec.expansions.forEach((/** @type {any} */ x, /** @type {number} */ i) => { if (x.area === area) items.append(item('idea', x, rec.expansions, i, redraw)); });
+}
+
+function addButton(/** @type {string} */ label, /** @type {() => void} */ add, /** @type {HTMLElement} */ items, /** @type {string} */ area) {
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = label;
   b.onclick = () => {
     add();
-    renderForm();
+    renderAreaItems(area, items);
     touch();
-    const rows = document.querySelectorAll(`.area[data-area="${area}"] .item textarea`);
+    const rows = items.querySelectorAll('.item textarea');
     /** @type {HTMLElement|undefined} */ (rows[rows.length - 1])?.focus();
   };
   return b;
@@ -962,8 +1076,35 @@ function captureControls() {
   return structuredClone(data);
 }
 
+function renderAccess() {
+  const a = rec.access;
+  const motor = document.createElement('div');
+  motor.className = 'seg';
+  motor.append(...ACCESS_MOTOR.map(m => check(a.motor.includes(m), ACCESS_MOTOR_WORD[m] || m, on => {
+    a.motor = on ? [...a.motor.filter((/** @type {string} */ x) => x !== m), m] : a.motor.filter((/** @type {string} */ x) => x !== m);
+  })));
+  const calm = document.createElement('div');
+  calm.className = 'seg';
+  calm.append(check(!!a.calm, 'Honours Calm', v => { a.calm = v; }));
+  const noteBox = document.createElement('label');
+  noteBox.className = 'accNote';
+  noteBox.append(
+    Object.assign(document.createElement('span'), { className: 'label', textContent: 'Accessibility notes' }),
+    text(a.notes || '', 'Epilepsy triggers, contrast, colour-blind cues, motor or keyboard alternatives…', v => { a.notes = v; }, false, 3));
+  $('accessFields').replaceChildren(
+    field('Flash', seg(ACCESS_FLASH, a.flash, v => { a.flash = v || 'none'; }, false), 'flash'),
+    field('Flash trigger', seg(ACCESS_FLASH_ON, a.flashOn, v => { a.flashOn = v || 'input'; }, false)),
+    field('Motor', motor, 'hold'),
+    field('Colour', seg(ACCESS_COLOUR, a.colour, v => { a.colour = v || 'none'; }, false), 'colour'),
+    field('Sound', seg(ACCESS_SOUND, a.sound, v => { a.sound = v || 'none'; }, false), 'sound'),
+    field('Motion', seg(ACCESS_MOTION, a.motion, v => { a.motion = v || 'calm'; }, false), 'motion'),
+    field('Calm mode', calm),
+    noteBox);
+}
+
 function renderForm() {
   renderCurrentCopy();
+  renderAccess();
   const tr = rec.triage;
   setSeg('verdict', VERDICTS, rec.verdict, w => { rec.verdict = w; }, VERDICT_WORD);
   setSeg('priority', PRIORITIES, tr.priority, w => { tr.priority = w; });
@@ -982,27 +1123,27 @@ function renderForm() {
     box.dataset.area = a;
     const head = document.createElement('div');
     head.className = 'areaHead';
+    const areaName = Object.assign(document.createElement('span'), { className: 'areaName', textContent: a });
     const flag = document.createElement('button');
     flag.type = 'button';
     flag.className = 'flag';
+    flag.textContent = 'Fix';
     const mark = () => {
-      flag.textContent = rec.areas[a].ok ? a : `${a} · Fix`;
-      flag.dataset.ok = String(rec.areas[a].ok);
+      flag.setAttribute('aria-pressed', String(!rec.areas[a].ok));
       box.classList.toggle('needsFix', !rec.areas[a].ok);
     };
     mark();
-    flag.title = 'Toggle Fix flag for this area';
+    flag.setAttribute('aria-label', `Flag ${a} for fix`);
     flag.onclick = () => { rec.areas[a].ok = !rec.areas[a].ok; mark(); touch(); };
+    const items = document.createElement('div');
+    items.className = 'items';
+    renderAreaItems(a, items);
     const add = document.createElement('div');
     add.className = 'add';
     add.append(
-      addButton(a, '+ bug', () => rec.findings.push({ area: a, kind: 'bug', severity: 'minor', text: '' })),
-      addButton(a, '+ idea', () => rec.expansions.push({ area: a, size: 'M', text: '' })));
-    head.append(flag, add);
-    const items = document.createElement('div');
-    items.className = 'items';
-    rec.findings.forEach((/** @type {any} */ f, /** @type {number} */ i) => { if (f.area === a) items.append(item('bug', f, rec.findings, i)); });
-    rec.expansions.forEach((/** @type {any} */ x, /** @type {number} */ i) => { if (x.area === a) items.append(item('idea', x, rec.expansions, i)); });
+      addButton('+ bug', () => rec.findings.push({ area: a, kind: 'bug', severity: 'minor', text: '' }), items, a),
+      addButton('+ idea', () => rec.expansions.push({ area: a, size: 'M', text: '' }), items, a));
+    head.append(areaName, flag, add);
     const note = text(rec.areas[a].notes, `Notes on ${a}…`, v => { rec.areas[a].notes = v; }, false, 2);
     note.setAttribute('aria-label', `${a} notes`);
     box.append(head, note, items);
@@ -1011,7 +1152,7 @@ function renderForm() {
 
   const metaItems = document.createElement('div');
   metaItems.className = 'items';
-  rec.findings.forEach((/** @type {any} */ f, /** @type {number} */ i) => { if (f.area === 'meta') metaItems.append(item('bug', f, rec.findings, i)); });
+  renderAreaItems('meta', metaItems);
   $('meta').replaceChildren(
     field('Series', pickList(['', ...Object.keys(series)], rec.meta.series ?? '', v => { rec.meta.series = v; summaries(); paintLogos(); })),
     field('Shelf', seg(MOVES, rec.shelfMove, w => { rec.shelfMove = w; }, false)),
@@ -1046,6 +1187,7 @@ let ovRun = 0;
 async function overview() {
   const run = ++ovRun;
   $('inv').classList.add('ov');
+  $('ovBtn')?.setAttribute('aria-pressed', 'true');
   /** @type {HTMLIFrameElement} */ ($('frame')).src = 'about:blank';
   $('invTitle').replaceChildren('Overview', Object.assign(document.createElement('small'), { textContent: 'libraries and modules, every toy' }));
   const out = $('overview');
@@ -1186,11 +1328,29 @@ async function loadMenu(/** @type {HTMLIFrameElement} */ f) {
   showIcon();
 }
 
+function accessChanged(/** @type {any} */ a, /** @type {any} */ toy) {
+  const base = defaultAccess(toy);
+  return a.flash !== base.flash || a.flashOn !== base.flashOn || a.colour !== base.colour
+    || a.sound !== base.sound || a.motion !== base.motion || Boolean(a.calm) !== Boolean(base.calm)
+    || JSON.stringify([...(a.motor || [])].sort()) !== JSON.stringify([...(base.motor || [])].sort())
+    || Boolean((a.notes || '').trim());
+}
+
 function summaries() {
-  const snap = rec.snapshot, md = rec.modular;
+  const snap = rec.snapshot, md = rec.modular, ac = rec.access;
   const copyEdits = META.map(([k]) => k).filter(k => (rec.meta[k] ?? '') !== (snap[k] ?? '')).length
     + (rec.controls.edits.panel.helpQuip !== null && rec.controls.edits.panel.helpQuip !== (snap.helpQuip ?? '') ? 1 : 0);
   $('copySum').textContent = copyEdits ? `${copyEdits} edit${copyEdits > 1 ? 's' : ''}` : 'matches toys.json';
+  const flags = [
+    ac.flash !== 'none' && `${ac.flash} flash`,
+    ...(ac.motor || []).map((/** @type {string} */ m) => ACCESS_MOTOR_WORD[m] || m),
+    ac.colour === 'needed' && 'colour needed',
+    ac.sound === 'needed' && 'sound needed',
+    ac.motion === 'strong' && 'strong motion',
+    ac.calm && 'calm',
+    (ac.notes || '').trim() && 'note',
+  ].filter(Boolean);
+  $('accessSum').textContent = flags.join(' · ') || 'no markers';
   const metaEdits = (rec.meta.series ?? '') !== (snap.series ?? '') ? 1 : 0;
   $('metaSum').textContent = [metaEdits ? 'series edited' : '', rec.shelfMove !== 'none' ? rec.shelfMove : '', rec.meta.notes ? 'notes' : ''].filter(Boolean).join(' · ') || 'no changes';
   const moves = [md.toTypeScript && 'to TS', md.bar === 'to-signal' && 'to Signal bar', md.dropLegacy && 'drop Classic', ...md.adopt];
@@ -1276,17 +1436,29 @@ function wire() {
     const pinned = desk.keep.get('pinPreview', true);
     $('leftCol').classList.toggle('pinned', pinned);
     pin.setAttribute('aria-pressed', String(pinned));
-    pin.textContent = pinned ? 'Unpin stage' : 'Pin stage';
   };
   pin.onclick = () => { desk.keep.set('pinPreview', !desk.keep.get('pinPreview', true)); paintPin(); };
   paintPin();
+
+  const stageWell = $('stageWell');
+  const stageRatio = $('stageRatio');
+  const setStageRatio = (/** @type {string} */ ratio) => {
+    const next = ['desktop', 'phone', 'square'].includes(ratio) ? ratio : 'desktop';
+    stageWell.dataset.ratio = next;
+    desk.keep.set('stageRatio', next);
+    for (const b of stageRatio.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.ratio === next));
+  };
+  setStageRatio(desk.keep.get('stageRatio', 'desktop'));
+  stageRatio.addEventListener('click', e => {
+    const b = /** @type {HTMLElement|null} */ (e.target instanceof Element ? e.target.closest('button') : null);
+    if (b?.dataset.ratio) setStageRatio(b.dataset.ratio);
+  });
 
   const expand = /** @type {HTMLButtonElement} */ ($('expandIcon'));
   const paintExpand = () => {
     const large = desk.keep.get('expandIcon', false);
     $('iconDock').classList.toggle('expanded', large);
     expand.setAttribute('aria-pressed', String(large));
-    expand.textContent = large ? 'Compact icon' : 'Large icon';
   };
   expand.onclick = () => { desk.keep.set('expandIcon', !desk.keep.get('expandIcon', false)); paintExpand(); };
   paintExpand();
@@ -1295,8 +1467,8 @@ function wire() {
   const paintLight = () => {
     const on = desk.keep.get('lightUI', false);
     $('inv').classList.toggle('devLight', on);
+    document.documentElement.classList.toggle('inv-light', on);
     light.setAttribute('aria-pressed', String(on));
-    light.textContent = on ? 'Dark UI' : 'Light UI';
   };
   light.onclick = () => { desk.keep.set('lightUI', !desk.keep.get('lightUI', false)); paintLight(); };
   paintLight();
@@ -1429,6 +1601,7 @@ export default {
     return true;
   },
   unmount() {
+    document.documentElement.classList.remove('inv-light');
     const f = /** @type {HTMLIFrameElement | null} */ (document.getElementById('frame'));
     if (f) f.src = 'about:blank';
     const bar = /** @type {HTMLIFrameElement | null} */ (document.getElementById('barFrame'));
@@ -1453,6 +1626,7 @@ export default {
       notes: Object.fromEntries(AREAS.filter(a => r.areas[a].ok && r.areas[a].notes).map(a => [a, r.areas[a].notes])),
       findings: r.findings.filter((/** @type {any} */ f) => f.text?.trim()),
       ideas: r.expansions.filter((/** @type {any} */ x) => x.text?.trim()),
+      access: accessChanged(r.access, toys[it.id]) ? r.access : null,
       meta: { edits, notes: r.meta.notes, shelfMove: r.shelfMove === 'none' ? null : r.shelfMove },
       controls: r.controls,
       annex: r.annex?.body?.length ? r.annex.body : null,
