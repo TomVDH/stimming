@@ -28,7 +28,7 @@ const select = (words, value, set, label, names = {}) => {
 const row = (label, control) => {
     const r = el('label', 'field'); r.append(el('span', '', label), control); return r;
 };
-const optionsText = options => (options || []).map(o => [o.value, o.label, o.key || ''].join(' | ')).join('\n');
+const optionsText = options => (options || []).map(o => [o.value, o.label, ...(o.key ? [o.key] : [])].join(' | ')).join('\n');
 const parseOptions = text => text.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
     const [value = '', label = '', key = ''] = line.split('|').map(x => x.trim());
     return { value, label, ...(key ? { key } : {}) };
@@ -103,8 +103,8 @@ export function renderControlPanel(host, rec, touch, capture) {
             head.lastElementChild.setAttribute('aria-label', `Remove control ${i + 1}`);
             item.append(head);
             if (x.options !== undefined) {
-                const t = el('textarea'); t.rows = 2; t.value = optionsText(x.options);
-                t.placeholder = 'value | label | optional key'; t.setAttribute('aria-label', `Control ${i + 1} options`);
+                const t = el('textarea'); t.rows = Math.min(8, Math.max(2, (x.options?.length || 0) + 1)); t.value = optionsText(x.options);
+                t.placeholder = 'One per line: value | label | optional key'; t.setAttribute('aria-label', `Control ${i + 1} options`);
                 t.oninput = () => { x.options = parseOptions(t.value); touch(); };
                 item.append(t);
             }

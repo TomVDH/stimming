@@ -155,11 +155,16 @@ const STYLE = `
 .inv .ctl-line { display: grid; grid-template-columns: 110px minmax(0, 1fr) 50px; gap: 8px; }
 .inv .ctl-line code { color: var(--muted); }
 .inv .ctl-control { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
-.inv .ctl-grid { display: grid; grid-template-columns: 90px 90px minmax(80px, 1fr) minmax(120px, 2fr) 60px 90px 30px; gap: 4px; }
+.inv .ctl-grid { display: grid; grid-template-columns: 100px 110px minmax(0, 1fr) 30px; gap: 8px; }
+.inv .ctl-grid > :nth-child(4) { grid-column: 1 / 4; grid-row: 2; }
+.inv .ctl-grid > :nth-child(5) { grid-column: 1; grid-row: 3; }
+.inv .ctl-grid > :nth-child(6) { grid-column: 2 / 4; grid-row: 3; }
+.inv .ctl-grid > :nth-child(7) { grid-column: 4; grid-row: 1; }
+.inv .ctl-control textarea { min-height: 54px; }
 .inv .ctl-entry { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(140px, 3fr) 30px 30px 30px; gap: 4px; align-items: center; }
 .inv .ctl-entry:has(> code) { grid-template-columns: 110px minmax(0, 1fr); }
 @media (max-width: 640px) {
-  .inv .ctl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inv .ctl-grid { grid-template-columns: 70px 80px minmax(0, 1fr) 30px; gap: 4px; }
   .inv .ctl-entry { grid-template-columns: repeat(3, 30px); }
   .inv .ctl-entry input { grid-column: 1 / -1; }
 }
