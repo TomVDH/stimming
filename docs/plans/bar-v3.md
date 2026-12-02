@@ -35,7 +35,7 @@ Signal Stim replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Cl
 | Surface | No boxes. Words and icons stand on the stage. The words carry a dark edge; the icons carry none (Tom, 2026-11-30): the blur behind the bar keeps them legible. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. Sheet titles and group headings (Settings, Dev) are in the alternate font, B612 Bold caps (Tom, 2026-11-30); `?fontflip` swaps them with the rest. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |
-| Hover | The white flash box opens outward from the centre in 3 frames at 30 fps: `clip-path: inset(0 50%)` to `inset(0 0)`, `0.1s steps(3, end)`. Probe `?hoverentry` plays the bar's 9-frame first-arrival beat on word buttons instead. Every button, including menu footer controls, takes Signal Stim's hover treatment (Tom, 2026-12-01). |
+| Hover | The white flash box opens outward from the centre in 3 frames at 30 fps: `clip-path: inset(0 50%)` to `inset(0 0)`, `0.1s steps(3, end)`. Probe `?hoverentry` plays the bar's 9-frame first-arrival beat on word buttons instead. Every button, including menu footer controls, takes Signal Stim's hover treatment (Tom, 2026-12-01), except the main controls after `//`. |
 | Highlight height | Everything that lights is 32 px tall, with equal air above and under: the flash box, a held pick, the icon diamond and the way back's boxes (Tom, 2026-11-30). The hit area stays 44 px. |
 | Press | The white box lands oversize on pointer down for one frame, holds at size, and parts on release. A key press shows no box. |
 | Focus | An ink bar at the control's foot. Never a ring. |
@@ -162,7 +162,7 @@ toy controls // [settings] [sound] [i] [?]
 |---|---|
 | Separators | A slash parts the groups. A double slash comes before the main controls. Nothing parts the controls inside a group. |
 | Gap | Every mark has 13 px of air each side: 26 px between two marks in a group. |
-| Main controls | Bare glyphs in the toy's ink, with thin black icon edges and no button borders (Tom, 2026-12-01). Pointing opens a diamond with the flash from its centre in 3 frames. Tried the same day: diamond caps, chamfered caps. Order (Tom, 2026-11-30): How to play (`?`), Settings, Dev with `?dev`, Sound. About stands after them in its own group (2026-11-30). |
+| Main controls | Bare glyphs in the toy's ink, with thin black icon edges and no button borders (Tom, 2026-12-01). Pointing fills a diamond with the flash: its sides close in from the left and right points. Tried the same day: diamond caps, chamfered caps. Order (Tom, 2026-11-30): How to play (`?`), Settings, Dev with `?dev`, Sound. About stands after them in its own group (2026-11-30). |
 | About | A book on a filled diamond in the toy's ink, alone at the bar's end (2026-11-30; it was the `i` keycap). Hidden for now (Tom, 2026-11-30): the way back's MUSINGS link covers it; `SHOW_ABOUT` in `shared/signal.js` brings it back. |
 | Way back | The diamond at the stage's top (The way back, above). Tried and dropped: the monogram in the bar, a corner icon, a watermark, a breadcrumb, a back keycap, a spine, a notch with ears (2026-11-29 to 30). |
 | How to play | The sheet is up to 860 px wide; its rows flow into columns of 250 px or more. |
