@@ -129,6 +129,26 @@
 .about .ax-empty { flex: 1; display: grid; align-items: center; min-height: 34svh; }
 .about .ax-empty p { margin: 0; font-size: clamp(22px, 3vw, 36px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--muted); text-wrap: balance; }
 
+/* The article takes Markdown or structured blocks, with optional columns. */
+.about .ax-article { margin: var(--ax-gap) 0 0; font: 400 17px/1.65 "B612", var(--sans); color: var(--fg); }
+.about .ax-article > :first-child { margin-top: 0; }
+.about .ax-article p { margin: 0 0 1.05em; }
+.about .ax-article h3 { margin: 1.8em 0 0.5em; font-size: 20px; line-height: 1.2; font-weight: 800; color: var(--ax-ink); break-after: avoid; }
+.about .ax-article a { color: var(--ax-ink); text-underline-offset: 3px; }
+.about .ax-article :is(ul, ol) { margin: 0 0 1.05em; padding-left: 1.4em; }
+.about .ax-article blockquote { margin: 1.6em 0; padding-left: 0.9em; border-left: 4px solid var(--ax-ink); font: 700 clamp(22px, 2.6vw, 30px)/1.25 var(--ax-slab); }
+.about .ax-article blockquote footer { margin-top: 8px; font: 500 13px/1.4 "B612", var(--sans); color: var(--muted); }
+.about .ax-article code { font: 0.9em/1.5 var(--ax-slab); }
+.about .ax-fig { margin: 1.6em 0; break-inside: avoid; }
+.about .ax-fig img { display: block; width: 100%; height: auto; background: var(--stage); }
+.about .ax-fig figcaption { margin-top: 8px; font: 500 13px/1.45 "B612", var(--sans); color: var(--muted); }
+.about .ax-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: clamp(24px, 4vw, 56px); }
+.about .ax-columns > div > :first-child { margin-top: 0; }
+@media (min-width: 721px) {
+  .about .ax-article[style] { column-count: var(--ax-cols); column-gap: clamp(24px, 4vw, 56px); }
+  .about .ax-article[style] > :is(p, ul, ol, blockquote) { break-inside: avoid; }
+}
+
 /* The toy's own attributions: a ledger across the page (Tom's pick, 2026-11-30). */
 /* Each row: the name with its version, a dotted leader, the owner, the licence. */
 .about .ax-attr { position: relative; padding: 0 0 clamp(28px, 5vw, 56px); }

@@ -43,14 +43,16 @@ Bar v2 rule 4 now reads: the page scrolls past the stage only into the annex, ne
 
 ## Content standard (Tom: "Yes, write it", 2026-11-30)
 
-This section replaces the `idea`, `how` and `tech` fields in the Data section below. The shell does not read `body` yet.
+This section replaces the `idea`, `how` and `tech` fields in the Data section below. The shell reads `body`, `markdown` and the legacy paragraph arrays.
 
 Each toy keeps its content in `<id>/annex.json`.
 
 | Field | Holds | Rules |
 |---|---|---|
 | No field | The intro | The intro is the menu quip from `toys.json` (Tom: "Reuse menu quip", 2026-11-30). `annex.json` holds no second copy. |
-| `body` | Free-form blocks, in order | Block types: `p` (paragraph), `h` (small heading), `img` (`src`, `alt`, `caption`), `quote` (`text`, `by`). Open: a `loop` block (a short muted video). |
+| `body` | Free-form blocks, in order | Block types: `p` (paragraph), `h` (small heading), `img` (`src`, `alt`, `caption`), `quote` (`text`, `by`), `columns` (up to four arrays of blocks). Open: a `loop` block (a short muted video). |
+| `markdown` | Markdown instead of `body` | Headings, paragraphs, images, quotes, lists, links, emphasis and inline code. |
+| `columns` | Optional flowed column count | One to four columns on wide screens, one on phones. Explicit `columns` blocks use a responsive grid instead. |
 | `pairing` | The song | As above. Tom's picks only. |
 | `notes` | The change log | Open: keep or drop. |
 | Credits | Not in this file | The credits page stays the one source. |
@@ -69,7 +71,7 @@ Each toy keeps its content in `<id>/annex.json`.
 
 Rules for the body:
 
-1. Images live in `<id>/annex/` as WebP, each under about 300 KB. They count toward the toy's size budget (AGENTS.md rule 12). Every image has `alt`; `caption` is optional.
+1. Images live in `<id>/annex/` as WebP, each under about 300 KB. They count toward the toy's size budget (AGENTS.md rule 12). Every image has `alt`; `caption` is optional. The source `still` uses `shared/stills/<id>.webp`; Pop field's mock article uses this as its placeholder image.
 2. Length: about 150 to 400 words. An empty body keeps the random one line.
 3. Voice: plain, first person, no marketing. Only Tom's words go live. A draft carries `"dummy": true`, as on Pop field.
 4. Order on the page: title, intro (the menu quip), song, body, attributions, foot.

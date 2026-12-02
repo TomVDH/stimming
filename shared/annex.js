@@ -5,6 +5,7 @@
 import { pageFoot } from './pagefoot.js';
 import { GLYPHS, PICK } from './glyphs.js';
 import { techHTML, TAG_NAME } from './access.js';
+import { parseAnnexMarkdown, renderAnnexHTML } from './annex-content.js';
 
 // The annex keeps the browser's own frame calls: while the toy is held, the page's are stopped.
 const raf = window.requestAnimationFrame.bind(window);
@@ -176,6 +177,33 @@ export function mountAnnex(id, toy, home) {
     const mark = new DOMParser().parseFromString(html, 'text/html').querySelector('footer.credit .onno');
     if (mark) about.querySelector('.ax-sig')?.append(document.importNode(mark, true));
   }).catch(() => {});
+
+  let bodyAsked = false;
+  const loadBody = () => {
+    if (bodyAsked) return;
+    bodyAsked = true;
+    fetch(new URL(`../${id}/annex.json`, import.meta.url)).then(r => (r.ok ? r.json() : null)).then(ax => {
+      /** @type {import('./annex-content.js').AnnexBlock[]} */
+      let blocks = [];
+      let legacy = false;
+      if (typeof ax?.markdown === 'string') blocks = parseAnnexMarkdown(ax.markdown);
+      else if (Array.isArray(ax?.body)) blocks = ax.body;
+      else {
+        legacy = true;
+        if (Array.isArray(ax?.idea)) blocks.push({ h: 'Idea' }, ...ax.idea.map((/** @type {string} */ p) => ({ p })));
+        if (Array.isArray(ax?.how)) blocks.push({ h: 'How it works' }, ...ax.how.map((/** @type {string} */ p) => ({ p })));
+      }
+      // Pop field's mock article uses the toy's still as its placeholder picture.
+      if (legacy && id === 'pop' && blocks.length) blocks.splice(2, 0, { img: 'still', alt: `${name} on the Stimming shelf`, caption: 'A still from Pop field.' });
+      if (!blocks.length) return;
+      const article = document.createElement('article');
+      article.className = 'ax-article';
+      const columns = Math.max(1, Math.min(4, Number(ax?.columns) || 1));
+      if (columns > 1) article.style.setProperty('--ax-cols', String(columns));
+      article.innerHTML = renderAnnexHTML(blocks, new URL(`../${id}/`, import.meta.url).href, new URL(`stills/${id}.webp`, import.meta.url).href);
+      about.querySelector('.ax-empty')?.replaceWith(article);
+    }).catch(() => {});
+  };
 
   // The music: one piece to play beside the toy (Tom, 2026-11-30).
   // It comes from the toy's annex.json: `pairing: { title, artist, spotify, apple, youtube }`.
@@ -713,6 +741,7 @@ export function mountAnnex(id, toy, home) {
       root.classList.toggle('ax-play', play);
       startCloud();
       loadAttr();
+      loadBody();
       loadPair();
     };
     if (!play || !wave || !img || detail === 8) { show(); return; }
