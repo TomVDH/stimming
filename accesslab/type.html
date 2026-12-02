@@ -126,7 +126,6 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
 const CATALOG = [
   // Group: core (Airbus + Iosevka family)
   { id: 'B612', label: 'B612 (Airbus · local)', stack: '"B612", system-ui, sans-serif', local: true, mono: false, groups: ['core', 'clarity'] },
-  { id: 'B612 Mono', label: 'B612 Mono (Airbus)', stack: '"B612 Mono", ui-monospace, monospace', gf: 'B612+Mono:wght@400;700', mono: true, groups: ['core'] },
   { id: 'Iosevka Term Slab', label: 'Iosevka Term Slab (local)', stack: '"Iosevka Term Slab", ui-monospace, monospace', local: true, mono: true, groups: ['core', 'daring', 'clarity', 'signage'] },
   { id: 'Iosevka Charon', label: 'Iosevka Charon (sans)', stack: '"Iosevka Charon", system-ui, sans-serif', gf: 'Iosevka+Charon:wght@300;400;500;700', mono: false, groups: ['core'] },
   { id: 'Iosevka Charon Mono', label: 'Iosevka Charon Mono', stack: '"Iosevka Charon Mono", ui-monospace, monospace', gf: 'Iosevka+Charon+Mono:wght@300;400;500;700', mono: true, groups: ['core'] },
@@ -134,28 +133,18 @@ const CATALOG = [
   // Group: daring (Playful & daring ink-trap / retro-futuristic)
   { id: 'Bricolage Grotesque', label: 'Bricolage Grotesque', stack: '"Bricolage Grotesque", system-ui, sans-serif', gf: 'Bricolage+Grotesque:wght@400;500;600;700;800', mono: false, groups: ['daring'] },
   { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
-  { id: 'Familjen Grotesk', label: 'Familjen Grotesk', stack: '"Familjen Grotesk", system-ui, sans-serif', gf: 'Familjen+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
   { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800', mono: false, groups: ['daring'] },
   { id: 'Handel Gothic D', label: 'Handel Gothic D Light (numerals)', stack: '"Handel Gothic D", "Iosevka Term Slab", ui-monospace, monospace', local: true, mono: false, groups: ['daring'] },
   { id: 'Handel Gothic D Narrow', label: 'Handel Gothic D Light Narrow (numerals)', stack: '"Handel Gothic D Narrow", "Iosevka Term Slab", ui-monospace, monospace', local: true, mono: false, groups: ['daring'] },
   { id: 'Martian Mono', label: 'Martian Mono', stack: '"Martian Mono", ui-monospace, monospace', gf: 'Martian+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
-  { id: 'Azeret Mono', label: 'Azeret Mono', stack: '"Azeret Mono", ui-monospace, monospace', gf: 'Azeret+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
 
   // Group: clarity (Cockpit & extreme accessibility)
   { id: 'Atkinson Hyperlegible Next', label: 'Atkinson Hyperlegible Next', stack: '"Atkinson Hyperlegible Next", system-ui, sans-serif', gf: 'Atkinson+Hyperlegible+Next:wght@300;400;500;600;700;800', mono: false, groups: ['clarity'] },
   { id: 'Atkinson Hyperlegible Mono', label: 'Atkinson Hyperlegible Mono', stack: '"Atkinson Hyperlegible Mono", ui-monospace, monospace', gf: 'Atkinson+Hyperlegible+Mono:wght@400;500;700;800', mono: true, groups: ['clarity'] },
-  { id: 'IBM Plex Sans', label: 'IBM Plex Sans', stack: '"IBM Plex Sans", system-ui, sans-serif', gf: 'IBM+Plex+Sans:wght@400;500;600;700', mono: false, groups: ['clarity'] },
-  { id: 'IBM Plex Mono', label: 'IBM Plex Mono', stack: '"IBM Plex Mono", ui-monospace, monospace', gf: 'IBM+Plex+Mono:wght@400;500;700', mono: true, groups: ['clarity'] },
-  { id: 'JetBrains Mono', label: 'JetBrains Mono', stack: '"JetBrains Mono", ui-monospace, monospace', gf: 'JetBrains+Mono:wght@400;500;700;800', mono: true, groups: ['clarity'] },
 
   // Group: signage (Condensed & industrial signage matching Iosevka verticality)
-  { id: 'Barlow', label: 'Barlow', stack: '"Barlow", system-ui, sans-serif', gf: 'Barlow:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
   { id: 'Barlow Semi Condensed', label: 'Barlow Semi Condensed', stack: '"Barlow Semi Condensed", system-ui, sans-serif', gf: 'Barlow+Semi+Condensed:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
-  { id: 'Archivo', label: 'Archivo', stack: '"Archivo", system-ui, sans-serif', gf: 'Archivo:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
-  { id: 'Schibsted Grotesk', label: 'Schibsted Grotesk', stack: '"Schibsted Grotesk", system-ui, sans-serif', gf: 'Schibsted+Grotesk:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
-  { id: 'Instrument Sans', label: 'Instrument Sans', stack: '"Instrument Sans", system-ui, sans-serif', gf: 'Instrument+Sans:wght@400;500;600;700', mono: false, groups: ['signage'] },
   { id: 'Spline Sans Mono', label: 'Spline Sans Mono', stack: '"Spline Sans Mono", ui-monospace, monospace', gf: 'Spline+Sans+Mono:wght@400;500;600;700', mono: true, groups: ['signage'] },
-  { id: 'Chivo Mono', label: 'Chivo Mono', stack: '"Chivo Mono", ui-monospace, monospace', gf: 'Chivo+Mono:wght@400;500;700;800', mono: true, groups: ['signage'] },
 ];
 const BY_ID = Object.fromEntries(CATALOG.map(f => [f.id, f]));
 
@@ -198,29 +187,22 @@ const PRESETS_BY_GROUP = {
     ['Iosevka Trio (Charon + Mono + Slab)', { page: { font: 'Iosevka Charon' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'Iosevka Charon Mono' } }],
     ['Pure Charon', { page: { font: 'Iosevka Charon' }, bar: { font: 'Iosevka Charon Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['B612 + Charon Mono', { page: { font: 'B612' }, bar: { font: 'Iosevka Charon Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['B612 + B612 Mono', { page: { font: 'B612' }, bar: { font: 'B612 Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
   ],
   daring: [
     ['V40 Dash (Handel Light)', { page: { font: 'B612' }, bar: { font: 'Handel Gothic D Narrow' }, head: { font: '@bar' }, data: { font: '@bar' } }],
     ['Bricolage + Term Slab', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Space Grotesk + Martian Mono', { page: { font: 'Space Grotesk' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Familjen + Azeret Mono', { page: { font: 'Familjen Grotesk' }, bar: { font: 'Azeret Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Bricolage + Martian Mono', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Syne Heads + Familjen + Martian', { page: { font: 'Familjen Grotesk' }, bar: { font: 'Martian Mono' }, head: { font: 'Syne' }, data: { font: '@bar' } }],
+    ['Syne Heads + Bricolage + Martian', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Martian Mono' }, head: { font: 'Syne' }, data: { font: '@bar' } }],
   ],
   clarity: [
     ['Atkinson Next + Atkinson Mono', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Atkinson Hyperlegible Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Atkinson Next + Term Slab', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'Atkinson Hyperlegible Mono' } }],
-    ['IBM Plex Sans + Plex Mono', { page: { font: 'IBM Plex Sans' }, bar: { font: 'IBM Plex Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['B612 + Atkinson Mono', { page: { font: 'B612' }, bar: { font: 'Atkinson Hyperlegible Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['IBM Plex + Term Slab', { page: { font: 'IBM Plex Sans' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'JetBrains Mono' } }],
   ],
   signage: [
-    ['Barlow Semi + Term Slab', { page: { font: 'Barlow' }, bar: { font: 'Iosevka Term Slab' }, head: { font: 'Barlow Semi Condensed' }, data: { font: '@bar' } }],
-    ['Instrument + Spline Mono', { page: { font: 'Instrument Sans' }, bar: { font: 'Spline Sans Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Schibsted + Chivo Mono', { page: { font: 'Schibsted Grotesk' }, bar: { font: 'Chivo Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Archivo + Spline Mono', { page: { font: 'Archivo' }, bar: { font: 'Spline Sans Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Barlow + Chivo Mono', { page: { font: 'Barlow' }, bar: { font: 'Chivo Mono' }, head: { font: 'Barlow Semi Condensed' }, data: { font: '@bar' } }],
+    ['Barlow Semi + Term Slab', { page: { font: 'Barlow Semi Condensed' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Barlow Semi + Spline Mono', { page: { font: 'Barlow Semi Condensed' }, bar: { font: 'Spline Sans Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
   ],
 };
 
@@ -255,6 +237,10 @@ let state = (() => {
   } catch {}
   return structuredClone(DEFAULT);
 })();
+for (const key of ['page', 'bar', 'head', 'data']) {
+  const font = state[key].font;
+  if (!font.startsWith('@') && !BY_ID[font]) state[key].font = DEFAULT[key].font;
+}
 
 // Default to reduced motion (0) on first open; uses the site's exact stimming.motion switch.
 try {
