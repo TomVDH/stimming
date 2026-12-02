@@ -88,6 +88,12 @@ const STYLE = `
 .inv:not(.ov) #overview { display: none; }
 .inv form { padding: 24px 0 0; display: grid; gap: 28px; }
 .inv .currentCopy { display: grid; gap: 12px; padding: 20px 0 4px; border-top: 1px solid var(--line); }
+.inv .verdictPanel { display: grid; gap: 16px; margin-top: 12px; padding: 20px; background: #fff; color: var(--bg); border-radius: 8px; }
+.inv .verdictPanel .sectionHead h2, .inv .verdictPanel .sectionHead p, .inv .verdictPanel .label, .inv .verdictPanel button { color: var(--bg); }
+.inv .verdictPanel button::before { background: var(--bg); }
+.inv .verdictPanel button:is(:hover, [aria-pressed="true"]) { color: #fff; }
+.inv .verdictPanel input { background: oklch(0.94 0.008 275); border-color: oklch(0.75 0.01 275); color: var(--bg); }
+.inv .verdictPanel input:focus { background: #fff; border-color: var(--bg); }
 .inv .copyGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; margin: 0; }
 .inv .copyGrid > div { display: grid; gap: 5px; }
 .inv .copyGrid dt { color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: .08em; text-transform: uppercase; }
@@ -246,16 +252,18 @@ const MARKUP = `<div class="inv" id="inv">
       <p>Edit the live titles, translations, subtitles, and How to play helper.</p>
     </div>
     <dl class="copyGrid" id="currentCopy"></dl>
+    <section class="verdictPanel" aria-labelledby="verdictTitle">
+      <div class="sectionHead">
+        <h2 id="verdictTitle">Overall verdict</h2>
+        <p>Judge the toy first. Triage and tags set up the work that follows.</p>
+      </div>
+      <div class="quick">
+        <div class="grp"><span class="label">Verdict</span><div class="seg" id="verdict"></div></div>
+        <div class="grp wide"><span class="label">Summary</span><input type="text" id="summary" placeholder="One line on the toy"></div>
+      </div>
+    </section>
   </section>
   <form id="form" autocomplete="off">
-    <div class="sectionHead">
-      <h2>Overall verdict</h2>
-      <p>Judge the toy first. Triage and tags set up the work that follows.</p>
-    </div>
-    <section class="quick" aria-label="Verdict and triage">
-      <div class="grp"><span class="label">Verdict</span><div class="seg" id="verdict"></div></div>
-      <div class="grp wide"><span class="label">Summary</span><input type="text" id="summary" placeholder="One line on the toy"></div>
-    </section>
     <details id="triBox" data-key="triage"><summary><span class="label">Triage</span><span class="sum" id="triSum"></span></summary>
       <div class="body quick">
         <div class="grp"><span class="label">Priority</span><div class="seg" id="priority"></div></div>
