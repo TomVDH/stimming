@@ -354,6 +354,7 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 - **Held pick:** the toy's ink as fill; its text reaches 4.5:1.
 - **Focus:** an ink bar at the control's foot. Never a ring.
 - **One control size, across the project (Tom, 2026-11-30):** a control outside the bar, such as a footer link or toggle, has the bar's own size: 44 px tall, 13 px of padding at each side.
+- **One button hover, across the project (Tom, 2026-12-01):** every button takes Signal Stim's centre-out white fill, 3 frames, 32 px height, 2 px side inset and difference-blended dark content.
 - **Presence:** the bar leaves after 8 s with no input and returns on the next one.
 - **Behind it:** the stage is blurred under the bar's own box, 14 px, with no darkening and no tint (Tom, 2026-11-30). It is still no box: no fill, no border.
 
