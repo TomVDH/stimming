@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SHOWCASE_IDS, createRerollLimiter, localDay } from '../shared/menu/controls.js';
+
+function storage() {
+  const values = new Map();
+  return {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+}
+
+test('the showcase fills exactly two dials without repetition', () => {
+  assert.equal(SHOWCASE_IDS.length, 24);
+  assert.equal(new Set(SHOWCASE_IDS).size, 24);
+  const toys = JSON.parse(readFileSync(new URL('../toys.json', import.meta.url), 'utf8'));
+  for (const id of SHOWCASE_IDS) {
+    assert.ok(toys[id], `${id} exists`);
+    assert.notEqual(toys[id].number, null, `${id} is on the main shelf`);
+    assert.notEqual(toys[id].archive, true, `${id} is not archived`);
+  }
+});
+
+test('localDay uses the local calendar date', () => {
+  assert.equal(localDay(new Date(2026, 0, 2, 23, 59)), '2026-01-02');
+  assert.equal(localDay(new Date(2026, 11, 31)), '2026-12-31');
+});
+
+test('one re-roll is available per local day', () => {
+  let now = new Date(2026, 11, 1, 12);
+  const limiter = createRerollLimiter(storage(), false, () => now);
+  assert.equal(limiter.available(), true);
+  assert.equal(limiter.consume(), true);
+  assert.equal(limiter.available(), false);
+  assert.equal(limiter.consume(), false);
+  now = new Date(2026, 11, 2, 0);
+  assert.equal(limiter.available(), true);
+  assert.equal(limiter.consume(), true);
+});
+
+test('godmode permits unlimited re-rolls without writing state', () => {
+  const store = storage();
+  const limiter = createRerollLimiter(store, true);
+  assert.equal(limiter.consume(), true);
+  assert.equal(limiter.consume(), true);
+  assert.equal(limiter.available(), true);
+  assert.equal(store.getItem('stimming.reroll.day'), null);
+});
+
+test('unavailable storage leaves re-roll usable', () => {
+  const broken = {
+    getItem() { throw new Error('blocked'); },
+    setItem() { throw new Error('blocked'); },
+  };
+  const limiter = createRerollLimiter(broken);
+  assert.equal(limiter.available(), true);
+  assert.equal(limiter.consume(), true);
+  assert.equal(createRerollLimiter(null).consume(), true);
+});
