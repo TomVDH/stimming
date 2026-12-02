@@ -30,7 +30,7 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
 .mixer[hidden] { display: none; }
 .preset-bar { margin-left: -11px; }
 .preset-bar .w { height: 32px; font-size: 11px; }
-.preset-bar .sl { padding: 0 3px; }
+.preset-bar .sl, .mixer-foot .sl { display: none; }
 .preset-bar .sl-sys { letter-spacing: -0.08em; padding: 0 6px; }
 
 .roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; }
@@ -52,7 +52,9 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
 
 .mixer-foot { margin-left: -11px; }
 .mixer-foot .w { height: 32px; font-size: 11px; }
-.status { margin-left: auto; font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
+.context-label { padding: 0 11px; font: 700 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+#copyBtn { margin-left: auto; }
+.status { margin-left: 0; font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .stage-host { position: relative; min-height: 0; width: 100%; height: 100%; background: var(--bg); }
 #toyFrame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
@@ -97,11 +99,18 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
       <div class="bar preset-bar" id="presets"></div>
       <div class="roles" id="roles"></div>
       <div class="bar mixer-foot">
-        <button class="w" type="button" id="flipBtn" aria-pressed="false" title="Replaces ?fontflip: swaps Page and Bar fonts">Fontflip</button>
+        <span class="context-label">Contextual exceptions</span>
+        <button class="w" type="button" id="flipBtn" aria-pressed="false" title="Swaps Body copy and Headers & titles">Swap titles/body</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="regCaseBtn" aria-pressed="false" title="Replaces ?fontflip?reg: removes all-caps">Regular case</button>
         <span class="sl">/</span>
-        <button class="w" type="button" id="randBtn" title="Randomize fonts within the selected group">Randomize group</button>
+        <button class="w" type="button" id="handelBtn" aria-pressed="false" title="Uses Handel only for digits and numeric punctuation">Handel numbers</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="textEdgeBtn" aria-pressed="true" title="Toggles black text outlines in the bar and object tray">Text edge</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="iconEdgeBtn" aria-pressed="true" title="Toggles black outlines around bar icons">Icon edge</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="randBtn" title="Randomize fonts within the selected group">Randomize</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="copyBtn">Copy CSS</button>
         <span class="sl">/</span>
@@ -120,7 +129,6 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
 const CATALOG = [
   // Group: core (Airbus + Iosevka family)
   { id: 'B612', label: 'B612 (Airbus · local)', stack: '"B612", system-ui, sans-serif', local: true, mono: false, groups: ['core', 'clarity'] },
-  { id: 'B612 Mono', label: 'B612 Mono (Airbus)', stack: '"B612 Mono", ui-monospace, monospace', gf: 'B612+Mono:wght@400;700', mono: true, groups: ['core'] },
   { id: 'Iosevka Term Slab', label: 'Iosevka Term Slab (local)', stack: '"Iosevka Term Slab", ui-monospace, monospace', local: true, mono: true, groups: ['core', 'daring', 'clarity', 'signage'] },
   { id: 'Iosevka Charon', label: 'Iosevka Charon (sans)', stack: '"Iosevka Charon", system-ui, sans-serif', gf: 'Iosevka+Charon:wght@300;400;500;700', mono: false, groups: ['core'] },
   { id: 'Iosevka Charon Mono', label: 'Iosevka Charon Mono', stack: '"Iosevka Charon Mono", ui-monospace, monospace', gf: 'Iosevka+Charon+Mono:wght@300;400;500;700', mono: true, groups: ['core'] },
@@ -128,30 +136,21 @@ const CATALOG = [
   // Group: daring (Playful & daring ink-trap / retro-futuristic)
   { id: 'Bricolage Grotesque', label: 'Bricolage Grotesque', stack: '"Bricolage Grotesque", system-ui, sans-serif', gf: 'Bricolage+Grotesque:wght@400;500;600;700;800', mono: false, groups: ['daring'] },
   { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
-  { id: 'Familjen Grotesk', label: 'Familjen Grotesk', stack: '"Familjen Grotesk", system-ui, sans-serif', gf: 'Familjen+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
   { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800', mono: false, groups: ['daring'] },
   { id: 'Martian Mono', label: 'Martian Mono', stack: '"Martian Mono", ui-monospace, monospace', gf: 'Martian+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
-  { id: 'Azeret Mono', label: 'Azeret Mono', stack: '"Azeret Mono", ui-monospace, monospace', gf: 'Azeret+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
 
   // Group: clarity (Cockpit & extreme accessibility)
   { id: 'Atkinson Hyperlegible Next', label: 'Atkinson Hyperlegible Next', stack: '"Atkinson Hyperlegible Next", system-ui, sans-serif', gf: 'Atkinson+Hyperlegible+Next:wght@300;400;500;600;700;800', mono: false, groups: ['clarity'] },
   { id: 'Atkinson Hyperlegible Mono', label: 'Atkinson Hyperlegible Mono', stack: '"Atkinson Hyperlegible Mono", ui-monospace, monospace', gf: 'Atkinson+Hyperlegible+Mono:wght@400;500;700;800', mono: true, groups: ['clarity'] },
-  { id: 'IBM Plex Sans', label: 'IBM Plex Sans', stack: '"IBM Plex Sans", system-ui, sans-serif', gf: 'IBM+Plex+Sans:wght@400;500;600;700', mono: false, groups: ['clarity'] },
-  { id: 'IBM Plex Mono', label: 'IBM Plex Mono', stack: '"IBM Plex Mono", ui-monospace, monospace', gf: 'IBM+Plex+Mono:wght@400;500;700', mono: true, groups: ['clarity'] },
-  { id: 'JetBrains Mono', label: 'JetBrains Mono', stack: '"JetBrains Mono", ui-monospace, monospace', gf: 'JetBrains+Mono:wght@400;500;700;800', mono: true, groups: ['clarity'] },
 
   // Group: signage (Condensed & industrial signage matching Iosevka verticality)
-  { id: 'Barlow', label: 'Barlow', stack: '"Barlow", system-ui, sans-serif', gf: 'Barlow:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
   { id: 'Barlow Semi Condensed', label: 'Barlow Semi Condensed', stack: '"Barlow Semi Condensed", system-ui, sans-serif', gf: 'Barlow+Semi+Condensed:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
-  { id: 'Archivo', label: 'Archivo', stack: '"Archivo", system-ui, sans-serif', gf: 'Archivo:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
-  { id: 'Schibsted Grotesk', label: 'Schibsted Grotesk', stack: '"Schibsted Grotesk", system-ui, sans-serif', gf: 'Schibsted+Grotesk:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
-  { id: 'Instrument Sans', label: 'Instrument Sans', stack: '"Instrument Sans", system-ui, sans-serif', gf: 'Instrument+Sans:wght@400;500;600;700', mono: false, groups: ['signage'] },
   { id: 'Spline Sans Mono', label: 'Spline Sans Mono', stack: '"Spline Sans Mono", ui-monospace, monospace', gf: 'Spline+Sans+Mono:wght@400;500;600;700', mono: true, groups: ['signage'] },
-  { id: 'Chivo Mono', label: 'Chivo Mono', stack: '"Chivo Mono", ui-monospace, monospace', gf: 'Chivo+Mono:wght@400;500;700;800', mono: true, groups: ['signage'] },
 ];
 const BY_ID = Object.fromEntries(CATALOG.map(f => [f.id, f]));
 
 const GROUPS = [
+  { id: 'palettes', label: 'Role palettes' },
   { id: 'core', label: 'Core & Iosevka' },
   { id: 'daring', label: 'Playful & Daring' },
   { id: 'clarity', label: 'Cockpit & Clarity' },
@@ -160,10 +159,10 @@ const GROUPS = [
 ];
 
 const ROLES = [
-  { key: 'page', label: 'Page & prose', hint: 'B612 voice · articles, helper, annex' },
-  { key: 'bar', label: 'Bar & wordmark', hint: 'Slab voice · Bar v3, titles, cards' },
-  { key: 'head', label: 'Sheet & group heads', hint: 'Settings, How to play, labels', follow: true },
-  { key: 'data', label: 'Keycaps & small UI', hint: 'kbd, dev rows, clock, dates', follow: true },
+  { key: 'bar', label: 'Headers & titles' },
+  { key: 'page', label: 'Body copy' },
+  { key: 'head', label: 'Labels', follow: true },
+  { key: 'data', label: 'Info spans', follow: true },
 ];
 
 const DEFAULT = {
@@ -175,6 +174,9 @@ const DEFAULT = {
   group: 'core',
   flipped: false,
   regCase: false,
+  handelNumbers: false,
+  textEdge: true,
+  iconEdge: true,
   dev: false,
   cardMode: 'article',
   dimBg: false,
@@ -182,33 +184,33 @@ const DEFAULT = {
 };
 
 const PRESETS_BY_GROUP = {
+  palettes: [
+    ['Stimming', { page: { font: 'B612' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Technical', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Space Grotesk' }, head: { font: '@bar' }, data: { font: 'Atkinson Hyperlegible Mono' } }],
+    ['Industrial', { page: { font: 'B612' }, bar: { font: 'Barlow Semi Condensed' }, head: { font: '@bar' }, data: { font: 'Spline Sans Mono' } }],
+    ['Editorial', { page: { font: 'B612' }, bar: { font: 'Syne' }, head: { font: '@page' }, data: { font: 'Iosevka Term Slab' } }],
+    ['Retro', { page: { font: 'B612' }, bar: { font: 'Bricolage Grotesque' }, head: { font: '@page' }, data: { font: 'Martian Mono' } }],
+  ],
   core: [
     ['Current (B612 + Slab)', {}],
     ['Iosevka Trio (Charon + Mono + Slab)', { page: { font: 'Iosevka Charon' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'Iosevka Charon Mono' } }],
     ['Pure Charon', { page: { font: 'Iosevka Charon' }, bar: { font: 'Iosevka Charon Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['B612 + Charon Mono', { page: { font: 'B612' }, bar: { font: 'Iosevka Charon Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['B612 + B612 Mono', { page: { font: 'B612' }, bar: { font: 'B612 Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
   ],
   daring: [
     ['Bricolage + Term Slab', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Space Grotesk + Martian Mono', { page: { font: 'Space Grotesk' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Familjen + Azeret Mono', { page: { font: 'Familjen Grotesk' }, bar: { font: 'Azeret Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Bricolage + Martian Mono', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Syne Heads + Familjen + Martian', { page: { font: 'Familjen Grotesk' }, bar: { font: 'Martian Mono' }, head: { font: 'Syne' }, data: { font: '@bar' } }],
+    ['Syne Heads + Bricolage + Martian', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Martian Mono' }, head: { font: 'Syne' }, data: { font: '@bar' } }],
   ],
   clarity: [
     ['Atkinson Next + Atkinson Mono', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Atkinson Hyperlegible Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Atkinson Next + Term Slab', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'Atkinson Hyperlegible Mono' } }],
-    ['IBM Plex Sans + Plex Mono', { page: { font: 'IBM Plex Sans' }, bar: { font: 'IBM Plex Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['B612 + Atkinson Mono', { page: { font: 'B612' }, bar: { font: 'Atkinson Hyperlegible Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['IBM Plex + Term Slab', { page: { font: 'IBM Plex Sans' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'JetBrains Mono' } }],
   ],
   signage: [
-    ['Barlow Semi + Term Slab', { page: { font: 'Barlow' }, bar: { font: 'Iosevka Term Slab' }, head: { font: 'Barlow Semi Condensed' }, data: { font: '@bar' } }],
-    ['Instrument + Spline Mono', { page: { font: 'Instrument Sans' }, bar: { font: 'Spline Sans Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Schibsted + Chivo Mono', { page: { font: 'Schibsted Grotesk' }, bar: { font: 'Chivo Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Archivo + Spline Mono', { page: { font: 'Archivo' }, bar: { font: 'Spline Sans Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Barlow + Chivo Mono', { page: { font: 'Barlow' }, bar: { font: 'Chivo Mono' }, head: { font: 'Barlow Semi Condensed' }, data: { font: '@bar' } }],
+    ['Barlow Semi + Term Slab', { page: { font: 'Barlow Semi Condensed' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
+    ['Barlow Semi + Spline Mono', { page: { font: 'Barlow Semi Condensed' }, bar: { font: 'Spline Sans Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
   ],
 };
 
@@ -231,6 +233,9 @@ let state = (() => {
         group: GROUPS.some(g => g.id === raw.group) ? raw.group : 'core',
         flipped: Boolean(raw.flipped),
         regCase: Boolean(raw.regCase),
+        handelNumbers: Boolean(raw.handelNumbers),
+        textEdge: raw.textEdge === undefined ? true : Boolean(raw.textEdge),
+        iconEdge: raw.iconEdge === undefined ? true : Boolean(raw.iconEdge),
         dev: Boolean(raw.dev),
         cardMode: ['article', 'card', 'none'].includes(raw.cardMode) ? raw.cardMode : 'article',
         dimBg: Boolean(raw.dimBg),
@@ -240,6 +245,10 @@ let state = (() => {
   } catch {}
   return structuredClone(DEFAULT);
 })();
+for (const key of ['page', 'bar', 'head', 'data']) {
+  const font = state[key].font;
+  if (!font.startsWith('@') && !BY_ID[font]) state[key].font = DEFAULT[key].font;
+}
 
 // Default to reduced motion (0) on first open; uses the site's exact stimming.motion switch.
 try {
@@ -317,6 +326,8 @@ const LOCAL_FONT_CSS = (() => {
     `@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url("${u('IosevkaTermSlab-Medium.woff2')}") format("woff2"); }`,
     `@font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url("${u('IosevkaTermSlab-Bold.woff2')}") format("woff2"); }`,
     `@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url("${u('IosevkaTermSlab-ExtraBold.woff2')}") format("woff2"); }`,
+    `@font-face { font-family: "Handel Gothic D"; font-weight: 400; font-display: swap; unicode-range: U+0030-0039, U+002E, U+002C, U+002B, U+002D, U+002F, U+003A, U+0025, U+00D7, U+2212; src: url("${new URL('./fonts/HandelGothicD-Light.ttf', location.href).href}") format("truetype"); }`,
+    `@font-face { font-family: "Handel Gothic D Narrow"; font-weight: 400; font-display: swap; unicode-range: U+0030-0039, U+002E, U+002C, U+002B, U+002D, U+002F, U+003A, U+0025, U+00D7, U+2212; src: url("${new URL('./fonts/HandelGothicD-Light-Narrow.ttf', location.href).href}") format("truetype"); }`,
   ].join('\n');
 })();
 
@@ -344,7 +355,7 @@ ${LOCAL_FONT_CSS}
 
 /* Bar v3, Ribbon tray, Wordmark, Intro display, Star Chart display & Annex slab titles */
 .mark, .sg-home .mark, .sg-ui, .sg-bar, .sg-btn, .sg-opt, .sg-row, .sg-tip,
-.sgt-tray, .sgt-tile, .sgt-label, .sgt-letter,
+.sgt-tray, .sgt-tile, .sgt-name, .sgt-page, .sgt-label, .sgt-letter,
 .intro .intro-name, .intro[data-look] .intro-name,
 .sl-card .c-name, .sl-art .a-name, .sl-art .a-eggs, .sl-art .a-egg,
 .about .ax-title h1, .about .ax-nl, .about .ax-nl b, .about .ax-series, .about .ax-play, .ax-veil span,
@@ -365,7 +376,7 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
 }
 
 /* Sheet titles, Ribbon titles, Group headings, Star Chart fact keys & Annex rubrics */
-.sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .sgt-title,
+.sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .sgt-info, .sgt-seg-name, .sgt-title,
 .sl-card .c-type, .sl-card .c-k, .sl-art .a-type, .sl-art .a-k, .sl-art .a-hint, .sl-card .c-hint,
 .about .ax-pair-lab, .about .ax-attr h2, .about .axl-kicker {
   ${decl(state.head, h)}
@@ -408,6 +419,28 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
 .about .axl-entry-body p { margin: 0 !important; font-size: 15px; line-height: 1.55; }
 @media (max-width: 680px) { .about .axl-entry { grid-template-columns: minmax(0, 1fr); } }
 
+${state.handelNumbers ? `
+.sg-ui .sg-step-now, .sg-ui .sg-dev-v, .sl-clock, .sl-card :is(.c-v, .c-sun-k), .sl-art .a-v,
+.sgt-tray .sgt-name[data-kind="star"] {
+  font-family: "Handel Gothic D Narrow", ${d.stack} !important;
+}` : ''}
+${state.textEdge ? '' : `
+.sg-bar :is(.sg-btn > span, .sg-slider > span), .sg-tip,
+.sg-home .mark span, .sg-mm :is(.sg-go, .sg-pipe) span,
+.sgt-tray :is(.sgt-info, .sgt-name, .sgt-seg-name, .sgt-page), .sgt-about {
+  -webkit-text-stroke: 0 !important; text-shadow: none !important;
+}`}
+.sg-ui .sg-bar .sg-btn svg { stroke-width: 1.75; }
+.sg-ui .sg-bar .sg-cap { -webkit-text-stroke-width: ${state.iconEdge ? '0.6px' : '0'} !important; }
+${state.iconEdge ? `
+.sg-ui .sg-bar:not(.is-boxed) .sg-btn svg {
+  filter: drop-shadow(0.35px 0 0 #000) drop-shadow(-0.35px 0 0 #000)
+    drop-shadow(0 0.35px 0 #000) drop-shadow(0 -0.35px 0 #000)
+    drop-shadow(0.25px 0.25px 0 #000) drop-shadow(-0.25px 0.25px 0 #000)
+    drop-shadow(0.25px -0.25px 0 #000) drop-shadow(-0.25px -0.25px 0 #000);
+}` : `
+.sg-ui .sg-bar .sg-btn svg { filter: none !important; }
+`}
 ${state.regCase
   ? '*, *::before, *::after { text-transform: none !important; }'
   : '.sg-ui .sg-how-row { text-transform: uppercase !important; letter-spacing: 0.06em !important; }'}
@@ -476,7 +509,7 @@ function loadSandbox() {
 
 // Render master font group toggle + group-filtered presets + role selectors.
 function visibleCatalog(selectedFont) {
-  const list = state.group === 'all' ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
+  const list = ['all', 'palettes'].includes(state.group) ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
   if (selectedFont && !selectedFont.startsWith('@') && BY_ID[selectedFont] && !list.some(f => f.id === selectedFont)) {
     return [BY_ID[selectedFont], ...list];
   }
@@ -527,13 +560,13 @@ function buildPresets() {
 
 function buildRoles() {
   const host = document.getElementById('roles');
-  host.replaceChildren(...ROLES.map(({ key, label, hint, follow }) => {
+  host.replaceChildren(...ROLES.map(({ key, label, follow }) => {
     const s = state[key];
     const box = document.createElement('div');
     box.className = 'role';
     const hd = document.createElement('div');
     hd.className = 'role-hd';
-    hd.innerHTML = `<span class="hd">${label}</span><small>${hint}</small>`;
+    hd.innerHTML = `<span class="hd">${label}</span>`;
 
     const pick = document.createElement('div');
     pick.className = 'role-pick';
@@ -552,7 +585,7 @@ function buildRoles() {
     const custom = document.createElement('input');
     custom.type = 'text';
     custom.value = s.custom;
-    custom.placeholder = 'Custom Google/local font…';
+    custom.placeholder = 'Custom font…';
     custom.setAttribute('aria-label', `${label} custom font`);
     custom.onchange = () => { s.custom = custom.value.trim(); applyToFrame(); };
     custom.onkeydown = e => { if (e.key === 'Enter') { s.custom = custom.value.trim(); applyToFrame(); } };
@@ -642,7 +675,7 @@ flipBtn.onclick = () => {
   state.flipped = !state.flipped;
   flipBtn.setAttribute('aria-pressed', String(state.flipped));
   applyToFrame();
-  statusEl.textContent = state.flipped ? 'Fontflip on (Page ↔ Bar swapped)' : 'Fontflip off';
+  statusEl.textContent = state.flipped ? 'Fontflip on (Body ↔ Titles swapped)' : 'Fontflip off';
 };
 
 const regCaseBtn = document.getElementById('regCaseBtn');
@@ -653,8 +686,28 @@ regCaseBtn.onclick = () => {
   applyToFrame();
 };
 
+const handelBtn = document.getElementById('handelBtn');
+handelBtn.setAttribute('aria-pressed', String(state.handelNumbers));
+handelBtn.onclick = () => {
+  state.handelNumbers = !state.handelNumbers;
+  handelBtn.setAttribute('aria-pressed', String(state.handelNumbers));
+  applyToFrame();
+  statusEl.textContent = state.handelNumbers ? 'Handel numerals on' : 'Handel numerals off';
+};
+
+for (const key of ['textEdge', 'iconEdge']) {
+  const btn = document.getElementById(`${key}Btn`);
+  btn.setAttribute('aria-pressed', String(state[key]));
+  btn.onclick = () => {
+    state[key] = !state[key];
+    btn.setAttribute('aria-pressed', String(state[key]));
+    applyToFrame();
+    statusEl.textContent = `${key === 'textEdge' ? 'Text' : 'Icon'} edge ${state[key] ? 'on' : 'off'}`;
+  };
+}
+
 document.getElementById('randBtn').onclick = () => {
-  const pool = state.group === 'all' ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
+  const pool = ['all', 'palettes'].includes(state.group) ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
   const sans = pool.filter(f => !f.mono);
   const mono = pool.filter(f => f.mono);
   const pick = list => list[Math.floor(Math.random() * list.length)].id;
@@ -682,6 +735,9 @@ document.getElementById('resetBtn').onclick = () => {
   state = { ...structuredClone(DEFAULT), ...keep };
   flipBtn.setAttribute('aria-pressed', 'false');
   regCaseBtn.setAttribute('aria-pressed', 'false');
+  handelBtn.setAttribute('aria-pressed', 'false');
+  textEdgeBtn.setAttribute('aria-pressed', 'true');
+  iconEdgeBtn.setAttribute('aria-pressed', 'true');
   buildGroups(); buildPresets(); buildRoles(); applyToFrame();
   statusEl.textContent = 'Reset to current Stimming fonts';
 };

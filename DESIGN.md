@@ -268,7 +268,7 @@ No type scale exists as tokens. Each size is a literal in its rule. These are th
 - **Body** (B612 500, 14 px, 1.35): the toy page default (`shared/stim.css:27`). The menu sets 16 px / 1.3 (`index.html:24`).
 - **Prose** (B612, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:138`). `em` is not italic; it turns `--fg`.
 - **Label** (Iosevka Term Slab ExtraBold, 14 px, caps): all bar control text (`shared/signal.css`).
-- **Toy label** (Iosevka Term Slab 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:144`). The Series switch and the Lab link use 12 px at 0.12em.
+- **Toy label** (B612 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:202`). The Series switch and the Lab link use Iosevka Term Slab at 12 px and 0.12em.
 - **Keycap**: hairline keycaps in the toy's ink, in How to play. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
 
 Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its translation are set in B612 (`shared/intro.css:179-181`). Their size is `--copy`, `clamp(13px, min(3.6cqw, 1.9cqh), 18px)`.
@@ -276,6 +276,8 @@ Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its
 ### Named Rules
 
 **The Two Voices Rule.** B612 is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round B612 pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in mixed case (Tom, 2026-11-24).
+
+**The Font Role Rule.** Font Forge tries candidates in four roles: headers and titles, body copy, labels, and info spans. Buttons take the title or label family, never the body family. Short machine labels use weight 700 or 800 and restrained tracking; variants come from size, weight and state rather than another font. Tray names follow the bar; tray titles and group names follow headings. Handel Gothic is limited to numerals and numeric punctuation, with Iosevka Term Slab for letters (Tom, 2026-12-01). Font Forge's independent Handel numbers mode can overlay those numerals on any trial pairing. A candidate reaches production only when Tom chooses it. Production self-hosts WOFF2 with only the weights in use, readable fallbacks and no runtime faux weight or width changes.
 
 **The Askew Mark Rule.** The wordmark's letters never sit straight. Each has its own weight, tilt (-8 to 7 degrees) and lift (-0.05 to 0.04 em), from `MARK`.
 
@@ -416,7 +418,7 @@ The writing under a toy: a short heading, two plain paragraphs, a small figure (
 ### Do:
 - **Do** keep every surface dark, and write every colour in OKLCH.
 - **Do** take colour from the toy's `accent`, the series `color` or the wordmark's letters. Keep shell chrome neutral or white.
-- **Do** set control text in Iosevka Term Slab caps (500, 11 px, 0.07em) and writing in B612.
+- **Do** set bar control text in Iosevka Term Slab caps (800, 14 px, 0.06em) and writing in B612.
 - **Do** box a thing only when it is a control. Leave the logo and the toy name unboxed; they share the stage-text halo.
 - **Do** show a pick as the flash box: `--fg` fill, `--bg` text.
 - **Do** build a toy page on Signal Stim: one `bar` spec to `initPage`. Bar v2 is gone (2026-11-30).
