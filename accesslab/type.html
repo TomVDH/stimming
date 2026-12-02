@@ -71,6 +71,8 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
         <span class="sl">/</span>
         <button class="w" type="button" id="cardBtn" aria-pressed="true">Info card</button>
         <span class="sl">/</span>
+        <button class="w" type="button" id="dimBtn" aria-pressed="true">Dim bg</button>
+        <span class="sl">/</span>
         <button class="w" type="button" id="annexBtn">Annex</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="devBtn" aria-pressed="false">?dev</button>
@@ -141,6 +143,7 @@ const DEFAULT = {
   regCase: false,
   dev: false,
   card: true,
+  dimBg: true,
   freezeIntro: false,
 };
 
@@ -208,6 +211,7 @@ let state = (() => {
         regCase: Boolean(raw.regCase),
         dev: Boolean(raw.dev),
         card: raw.card === undefined ? true : Boolean(raw.card),
+        dimBg: raw.dimBg === undefined ? true : Boolean(raw.dimBg),
         freezeIntro: Boolean(raw.freezeIntro),
       };
     }
@@ -315,7 +319,7 @@ ${LOCAL_FONT_CSS}
 .intro .intro-name, .intro[data-look] .intro-name,
 .about .ax-title h1, .about .ax-nl, .about .ax-nl b, .about .ax-series, .about .ax-play, .ax-veil span,
 .about .ax-credit .ax-word .mark, .about .ax-sig-main,
-.probe-card .c-name, .about .axl h2, .about .axl h3, .about .axl blockquote, .about .axl-drop::first-letter {
+.probe-card .c-name, .probe-card .c-more, .about .axl h2, .about .axl h3, .about .axl blockquote, .about .axl-drop::first-letter {
   ${decl(state.bar, b)}
 }
 
@@ -325,7 +329,7 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
 .sg-ui .sg-quip, .sg-ui .sg-how-row > span, .sgt-about,
 .about .ax-tag, .about .ax-nl span, .about .ax-empty p, .about .ax-attr li, .about .ax-attr-what, .about .ax-attr-by,
 .about .axl, .about .axl p, .about .axl-stand, .about .axl-fig figcaption, .about .axl-entry-body h4, .about .axl-entry-body p,
-.probe-card .c-latin, .probe-card .c-v {
+.probe-card .c-latin, .probe-card .c-v, .probe-card .c-article p {
   ${decl(state.page, p)}
 }
 
@@ -362,14 +366,41 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
 #probe-frozen-intro .intro-nl .ipa { opacity: 0.6 !important; }
 #probe-frozen-intro .intro-tag--nl { opacity: 0.62 !important; }
 
-/* Star Chart style floating info card over the live Pop field stage (from starchart/card.css). */
+/* Spike legibility scrim over bright Pop field bubbles. */
+html.probe-dim .stim-frame > .stage { position: relative; }
+html.probe-dim .stim-frame > .stage::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: oklch(0.07 0.012 275 / 0.46);
+}
+
+/* Star Chart style floating info/article card with Bar v3 feathered blur on interaction. */
 .probe-card {
-  position: absolute; left: 5%; top: 18%; z-index: 5; pointer-events: none;
-  max-width: min(360px, 86%); color: var(--fg);
+  position: absolute; left: 5%; top: 14%; z-index: 5; isolation: isolate;
+  max-width: min(390px, 86%); padding: 12px 14px; color: var(--fg);
   font-size: clamp(13px, 1.35vw, 15px);
-  text-shadow: 0 1px 14px oklch(0.06 0.01 275 / 0.92), 0 0 2px oklch(0.04 0.01 275 / 0.85);
+  text-shadow: 0 1px 12px oklch(0.06 0.01 275 / 0.92), 0 0 2px oklch(0.04 0.01 275 / 0.85);
 }
 .probe-card[hidden] { display: none; }
+/* Feathered Bar v3 blur + dark veil (no box edge); deepens at 30 fps on hover or open article. */
+.probe-card::before {
+  content: ""; position: absolute; inset: -34px -48px; z-index: -1; pointer-events: none;
+  background: oklch(0.08 0.012 275 / 0.54);
+  -webkit-backdrop-filter: blur(14px) brightness(0.58); backdrop-filter: blur(14px) brightness(0.58);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 58px, #000 calc(100% - 58px), transparent),
+    linear-gradient(to bottom, transparent, #000 46px, #000 calc(100% - 46px), transparent);
+  mask-image:
+    linear-gradient(to right, transparent, #000 58px, #000 calc(100% - 58px), transparent),
+    linear-gradient(to bottom, transparent, #000 46px, #000 calc(100% - 46px), transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  opacity: 0.78;
+  transition: opacity 0.2s steps(6, end), background 0.2s steps(6, end);
+}
+.probe-card:is(:hover, :focus-within, .is-open)::before {
+  opacity: 1;
+  background: oklch(0.07 0.012 275 / 0.76);
+  -webkit-backdrop-filter: blur(18px) brightness(0.42); backdrop-filter: blur(18px) brightness(0.42);
+}
 .probe-card p { margin: 0; }
 .probe-card .c-name { font-size: clamp(32px, 4.6vw, 54px); font-weight: 800; line-height: 1.02; letter-spacing: 0.01em; text-transform: uppercase; }
 .probe-card .c-type { margin-top: 0.7em; font-size: 0.9em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
@@ -378,7 +409,21 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
 .probe-card .c-row { display: contents; }
 .probe-card .c-k { font-size: 0.78em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.68; align-self: baseline; }
 .probe-card .c-v { font-size: 1em; font-weight: 400; align-self: baseline; font-variant-numeric: tabular-nums; }
-@media (max-width: 640px) { .probe-card { left: 6%; top: 14%; } }
+.probe-card .c-more {
+  appearance: none; position: relative; isolation: isolate; margin: 12px 0 0 -10px; padding: 0 10px; height: 32px;
+  border: 0; background: none; color: var(--fg); cursor: pointer;
+  font-family: var(--slab); font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.probe-card .c-more::before {
+  content: ""; position: absolute; inset: 4px 0; z-index: -1; background: #fff;
+  clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end);
+}
+.probe-card .c-more:is(:hover, [aria-expanded="true"])::before { clip-path: inset(0 0); }
+.probe-card .c-more:is(:hover, [aria-expanded="true"]) { color: var(--bg); text-shadow: none; }
+.probe-card .c-article { margin-top: 10px; padding-top: 10px; border-top: 1px solid oklch(0.94 0.008 275 / 0.22); display: grid; gap: 8px; }
+.probe-card .c-article[hidden] { display: none; }
+.probe-card .c-article p { font-size: 0.94em; line-height: 1.5; color: color-mix(in oklch, var(--fg) 90%, transparent); }
+@media (max-width: 640px) { .probe-card { left: 6%; top: 12%; } }
 
 /* Pop field mock blog post inside the real Annex column (matches shared/annex-lorem.js grammar). */
 .about .axl { margin: var(--ax-gap, 28px) 0 0; font-size: 17px; line-height: 1.65; color: var(--fg); max-width: 66ch; }
@@ -474,10 +519,27 @@ function mountStarCard(doc) {
         <div class="c-row"><span class="c-k">Gesture</span><span class="c-v">Press, drag, hold</span></div>
         <div class="c-row"><span class="c-k">Sound</span><span class="c-v">Live Web Audio</span></div>
         <div class="c-row"><span class="c-k">Version</span><span class="c-v">1.5 · Signal bar</span></div>
+      </div>
+      <button type="button" class="c-more" aria-expanded="false">Read article</button>
+      <div class="c-article" hidden>
+        <p>Bubble wrap is one of the few objects that becomes more valuable when you destroy it. Full domes shine; spent ones go dull, leaving a tiny history of pressure written in plastic.</p>
+        <p>Drag across a row to pop a line, or hold a press to burst a larger cluster. Eighteen materials shift the light, the burst, and the live Web Audio pop.</p>
       </div>`;
+    const more = card.querySelector('.c-more');
+    const body = card.querySelector('.c-article');
+    if (more instanceof HTMLButtonElement && body instanceof HTMLElement) {
+      more.onclick = () => {
+        const open = body.hidden;
+        body.hidden = !open;
+        card.classList.toggle('is-open', open);
+        more.setAttribute('aria-expanded', String(open));
+        more.textContent = open ? 'Close article' : 'Read article';
+      };
+    }
     host.append(card);
   }
   card.hidden = !state.card;
+  doc.documentElement.classList.toggle('probe-dim', state.dimBg);
 }
 
 async function mountPopAnnex(doc) {
@@ -601,8 +663,8 @@ PRESETS.forEach(([label, patch], i) => {
   if (i) presetHost.append(Object.assign(document.createElement('span'), { className: 'sl', textContent: '/' }));
   const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: label });
   b.onclick = () => {
-    const keepDev = state.dev, keepReg = state.regCase, keepCard = state.card, keepIntro = state.freezeIntro;
-    state = { ...structuredClone(DEFAULT), dev: keepDev, regCase: keepReg, card: keepCard, freezeIntro: keepIntro };
+    const keepDev = state.dev, keepReg = state.regCase, keepCard = state.card, keepDim = state.dimBg, keepIntro = state.freezeIntro;
+    state = { ...structuredClone(DEFAULT), dev: keepDev, regCase: keepReg, card: keepCard, dimBg: keepDim, freezeIntro: keepIntro };
     for (const [k, v] of Object.entries(patch)) state[k] = { ...state[k], ...v };
     buildRoles();
     applyToFrame();
@@ -679,6 +741,14 @@ cardBtn.onclick = () => {
   applyToFrame();
 };
 
+const dimBtn = document.getElementById('dimBtn');
+dimBtn.setAttribute('aria-pressed', String(state.dimBg));
+dimBtn.onclick = () => {
+  state.dimBg = !state.dimBg;
+  dimBtn.setAttribute('aria-pressed', String(state.dimBg));
+  applyToFrame();
+};
+
 document.getElementById('annexBtn').onclick = () => {
   const doc = frame.contentDocument;
   const win = frame.contentWindow;
@@ -731,8 +801,8 @@ document.getElementById('copyBtn').onclick = async () => {
 };
 
 document.getElementById('resetBtn').onclick = () => {
-  const keepDev = state.dev, keepCard = state.card, keepIntro = state.freezeIntro;
-  state = { ...structuredClone(DEFAULT), dev: keepDev, card: keepCard, freezeIntro: keepIntro };
+  const keepDev = state.dev, keepCard = state.card, keepDim = state.dimBg, keepIntro = state.freezeIntro;
+  state = { ...structuredClone(DEFAULT), dev: keepDev, card: keepCard, dimBg: keepDim, freezeIntro: keepIntro };
   regCaseBtn.setAttribute('aria-pressed', 'false');
   buildRoles(); applyToFrame();
   statusEl.textContent = 'Reset to current Stimming fonts';
