@@ -640,8 +640,9 @@ function syncBarPreview() {
     css.textContent = `
       html, body, body > .wrap, .stim-frame { height: 100% !important; overflow: hidden !important; }
       body > .wrap { padding: 0 !important; display: block !important; }
-      .wrap > header, .about, .intro, .stim-frame > .stage { display: none !important; }
-      .sg-ui { visibility: visible !important; }
+      .wrap > header, .about, .intro { display: none !important; }
+      .stim-frame > .stage { display: block !important; height: 100% !important; visibility: hidden !important; }
+      .sg-ui, .sg-bar[data-off], .sg-home[data-off] { visibility: visible !important; pointer-events: auto !important; }
     `;
     doc.head.append(css);
   };
