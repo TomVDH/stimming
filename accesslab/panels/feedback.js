@@ -29,9 +29,10 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
   scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .inv :is(button, input, select, textarea) { font: inherit; color: inherit; }
 .inv ::selection { background: color-mix(in oklch, var(--acc-ink, var(--fg)) 32%, transparent); color: var(--fg); }
-/* Buttons follow Signal Stim: bare slab caps, stepped 3-frame white flash hover. */
-.inv button { appearance: none; position: relative; isolation: isolate; border: 0; background: none; height: 34px; padding: 0 10px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.inv button::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+/* Buttons and toolbar links use the de-facto center-out 3-step hover fill. */
+.inv button, .inv .invHead a { appearance: none; position: relative; isolation: isolate; border: 0; background: none; height: 34px; padding: 0 10px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none; }
+.inv .invHead a { color: var(--fg); }
+.inv button::before, .inv .invHead a::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
 .inv button:disabled { opacity: 0.35; cursor: default; }
 .inv button:disabled::before { display: none; }
 .inv button:disabled:hover { color: var(--muted); }
@@ -43,8 +44,6 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .invHead { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
 .inv .invHead h1 { font: 800 12px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); margin: 0 auto 0 0; }
 .inv .invHead h1 small { margin-left: 8px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
-.inv .invHead a { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; text-underline-offset: 3px; }
-.inv .invHead a:hover { text-decoration: underline; }
 
 /* Full-width desktop top dock: live toy stage with icons beside it. */
 .inv .reviewDock { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px; align-items: start; }
@@ -126,73 +125,78 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv.ov > :is(.reviewDock, .stackBox, form), .inv.ov #open, .inv.ov #pinPreview, .inv.ov #collapseAll { display: none; }
 .inv:not(.ov) #overview { display: none; }
 
-/* Stacked fields below the stage. */
-.inv form { display: grid; gap: 0; }
+/* Stacked fields below the stage with ergonomic max measure. */
+.inv form { display: grid; gap: 0; max-width: 1240px; width: 100%; }
 .inv section { display: grid; gap: 12px; }
 .inv .verdictPanel { display: grid; gap: 14px; padding: 18px 0 22px; border-top: 1px solid var(--line); }
 .inv .verdictHead { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; }
 .inv .verdictHead .seg { margin-right: -10px; }
 .inv .sectionHead h2 { margin: 0; font: 700 18px/1.2 var(--sans); letter-spacing: -0.015em; color: var(--fg); }
 .inv .noteField { display: grid; gap: 6px; }
-.inv .noteField textarea { min-height: 78px; font-size: 14px; line-height: 1.5; }
+.inv .noteField textarea { min-height: 76px; font-size: 14.5px; line-height: 1.5; }
 .inv .triageBar { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: end; padding-top: 12px; border-top: 1px solid var(--line); }
 .inv .triageBar .grp { display: grid; gap: 4px; }
 .inv .triageBar .grp .seg { margin-left: -10px; }
 .inv .triageBar .tagsGrp { flex: 1 1 220px; }
 .inv .seg { display: flex; flex-wrap: wrap; gap: 0; }
+.inv .secTools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.inv .secTools > :first-child { margin-left: -10px; }
 
-/* Form controls use Stimming's 2 px slab radius and hairline borders. */
+/* Form controls use Stimming's 2 px slab radius and auto-grow cleanly. */
 .inv :is(input[type="text"], textarea, select) {
-  width: 100%; min-width: 0; min-height: 38px; box-sizing: border-box;
+  width: 100%; min-width: 0; min-height: 36px; box-sizing: border-box;
   background: var(--panel-deep); border: 1px solid var(--line); border-radius: 2px;
-  padding: 8px 10px; color: var(--fg); caret-color: var(--acc-ink, var(--fg)); line-height: 1.45;
+  padding: 7px 10px; color: var(--fg); caret-color: var(--acc-ink, var(--fg)); line-height: 1.45;
 }
 .inv :is(input[type="text"], textarea)::placeholder { color: var(--muted); opacity: 1; }
 .inv :is(input[type="text"], textarea, select):focus { outline: none; border-color: var(--focus); background: color-mix(in oklab, var(--fg) 3%, var(--panel-deep)); }
 .inv select option { background: var(--bg); }
-.inv textarea { resize: vertical; min-height: 58px; }
+.inv textarea { resize: vertical; min-height: 54px; max-height: 360px; field-sizing: content; }
 .inv .field { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; }
 .inv .field > span { padding-top: 10px; color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; }
 .inv .field .seg { margin-left: -10px; }
+.inv .fieldPair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; align-items: start; }
 .inv .field input[data-changed="true"], .inv .copyGrid :is(input, textarea)[data-changed="true"] { border-color: var(--draft); }
 
-/* Review by area: flat hairline ledger inside collapsible section. */
+/* Review by area: compact 2-column ledger (area+flag left, notes+items right). */
 .inv .areaList { display: grid; gap: 0; }
-.inv .area { display: grid; gap: 8px; padding: 14px 0 16px; border-top: 1px solid var(--line); }
+.inv .area { display: grid; grid-template-columns: 164px minmax(0, 1fr); gap: 10px 20px; align-items: start; padding: 14px 0 16px; border-top: 1px solid var(--line); }
 .inv .area:first-child { border-top: 0; padding-top: 4px; }
 .inv .area.needsFix { border-top-color: var(--flag); }
-.inv .areaHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.inv .areaName { font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); min-width: 82px; }
-.inv .areaHead .flag { margin-right: auto; }
-.inv .areaHead .flag[aria-pressed="true"] { color: var(--bg); }
-.inv .areaHead .flag[aria-pressed="true"]::before { background: var(--flag); clip-path: inset(0 0); }
-.inv .areaHead .add { display: flex; gap: 0; margin-right: -10px; }
-.inv .area > textarea { min-height: 54px; }
-.inv .area > .items { display: grid; gap: 6px; padding-top: 4px; }
-.inv .area > .items:empty { display: none; }
-.inv .item { display: grid; grid-template-columns: 78px 92px minmax(0, 1fr) 34px; gap: 6px; align-items: start; }
+.inv .areaSide { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.inv .areaName { font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); min-width: 78px; }
+.inv .areaSide .flag[aria-pressed="true"] { color: var(--bg); }
+.inv .areaSide .flag[aria-pressed="true"]::before { background: var(--flag); clip-path: inset(0 0); }
+.inv .areaMain { display: grid; gap: 8px; min-width: 0; }
+.inv .areaMain > textarea { min-height: 46px; }
+.inv .areaFoot { display: flex; align-items: center; gap: 2px; margin-left: -10px; }
+.inv .areaMain > .items { display: grid; gap: 6px; }
+.inv .areaMain > .items:empty { display: none; }
+.inv .item { display: grid; grid-template-columns: 82px 96px minmax(0, 1fr) 34px; gap: 6px; align-items: start; }
 .inv .item .tag { align-self: center; color: var(--muted); }
 .inv .item.bug .tag { color: var(--flag); }
-.inv .item textarea { min-height: 38px; }
+.inv .item textarea { min-height: 36px; }
 
-/* Accessibility markers and note. */
-.inv .accFields { display: grid; gap: 12px; }
+/* Accessibility markers: 2-column matrix for compact choices, full width for motor & note. */
+.inv .accFields { display: grid; gap: 14px; }
+.inv .accGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; align-items: start; }
 .inv .accFields .field > span { display: inline-flex; align-items: center; gap: 6px; padding-top: 9px; }
 .inv .accFields .g { width: 20px; height: 14px; color: var(--muted); }
-.inv .accNote { display: grid; gap: 6px; padding-top: 6px; }
-.inv .accNote textarea { min-height: 76px; }
+.inv .accNote { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.inv .accNote textarea { min-height: 74px; }
 
 /* Toy copy and accent editor. */
 .inv .copyGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
 .inv .copyGrid > div { display: grid; gap: 6px; }
 .inv .copyGrid > .spanAll { grid-column: 1 / -1; }
-.inv .copyGrid dt { color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
+.inv .copyGrid dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
+.inv .copyGrid dt .editMark { color: var(--draft); font-weight: 800; }
 .inv .copyGrid dd { margin: 0; color: var(--fg); }
 .inv .copyGrid .accentEdit { grid-column: 1 / -1; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--line); }
 .inv .accentEdit dd { display: grid; gap: 10px; }
-.inv .accentBase { display: grid; grid-template-columns: 40px minmax(180px, 340px) auto; gap: 10px; align-items: center; }
+.inv .accentBase { display: grid; grid-template-columns: 40px minmax(180px, 340px) auto auto; gap: 8px 10px; align-items: center; justify-content: start; }
 .inv .accentBase input[type="text"], .inv .accentEdit > dd > input { font: 500 12px/1.4 var(--slab); }
-.inv .accentPreview { display: block; width: 100%; height: 34px; border-radius: 2px; }
+.inv .accentPreview { display: block; width: 100%; height: 32px; border-radius: 2px; }
 .inv .accentPicker { appearance: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 2px; background: none; cursor: pointer; }
 .inv .accentPicker::-webkit-color-swatch-wrapper { padding: 3px; }
 .inv .accentPicker::-webkit-color-swatch { border: 0; border-radius: 1px; }
@@ -204,6 +208,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .axBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .inv .axBar .seg { margin-left: -10px; }
 .inv .axBar .axMeta { margin-left: auto; font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; color: var(--muted); }
+.inv .axBar .axMeta[data-target="good"] { color: var(--good); }
 .inv .axPair { font: 500 11px/1.4 var(--slab); color: var(--muted); padding: 8px 0 0; border-top: 1px solid var(--line); }
 .inv .axPanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .inv .axPanes[data-mode="write"] { grid-template-columns: minmax(0, 1fr); }
@@ -213,7 +218,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .axPanes[data-mode="json"] { grid-template-columns: minmax(0, 1fr); }
 .inv .axPanes[data-mode="json"] .axIn, .inv .axPanes[data-mode="json"] .axOut { display: none; }
 .inv .axPanes[data-mode="split"] .axJson { display: none; }
-.inv .axMd { min-height: 240px; font: 500 13px/1.55 var(--slab); }
+.inv .axMd { min-height: 240px; max-height: 520px; font: 500 13px/1.55 var(--slab); }
 .inv .axOut { padding: 14px 16px; border: 1px solid var(--line); border-radius: 2px; background: var(--panel-deep); min-height: 240px; overflow: auto; font: 400 15px/1.6 var(--sans); color: var(--fg); max-width: 68ch; }
 .inv .axOut h3 { margin: 20px 0 8px; font: 700 16px/1.25 var(--slab); color: var(--fg); }
 .inv .axOut h3:first-child { margin-top: 0; }
@@ -238,7 +243,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv details[open] > summary::before { content: "–"; }
 .inv details > summary .sum { margin-left: auto; color: var(--muted); font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; }
 .inv details > .body { display: grid; gap: 16px; padding: 4px 0 26px; }
-.inv details.workspace > summary { padding: 16px 0; align-items: center; }
+.inv details.workspace > summary { padding: 15px 0; align-items: center; }
 .inv details.workspace > summary .label { font: 700 17px/1.2 var(--sans); letter-spacing: -0.015em; text-transform: none; color: var(--fg); }
 
 /* Live Bar v3 preview frame sized for Settings, How to play and trays. */
@@ -246,18 +251,23 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .barLive iframe { display: block; width: 100%; height: 100%; border: 0; }
 
 /* Sticky save action bar. */
-.inv .actions { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; position: sticky; bottom: 0; z-index: 4; background: var(--bg); padding: 12px 0; border-top: 1px solid var(--line); }
+.inv .actions { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; position: sticky; bottom: 0; z-index: 4; background: var(--bg); padding: 12px 0; border-top: 1px solid var(--line); }
 .inv .actions button { color: var(--fg); }
 .inv .actions button:first-child { margin-left: -10px; }
+.inv .actions button.primary { color: var(--fg); }
 .inv .actions button.ask { color: var(--warn); }
 .inv .actions button.ask:hover { color: var(--bg); }
-.inv .status, .inv .keys { font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; color: var(--muted); }
+.inv .status { display: inline-flex; align-items: center; gap: 7px; font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; color: var(--muted); }
+.inv .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex: none; }
+.inv .status[data-state="saved"]::before { background: var(--good); }
+.inv .status[data-state="draft"]::before { background: var(--draft); }
+.inv .count, .inv .keys { font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; color: var(--muted); }
 .inv .keys { margin-left: auto; color: var(--dim); }
 .inv button[aria-pressed="true"]::before { clip-path: inset(0 0); }
 .inv button[aria-pressed="true"] { color: var(--bg); }
 @media (hover: hover) and (pointer: fine) {
-  .inv button:hover::before { clip-path: inset(0 0); }
-  .inv button:hover { color: var(--bg); }
+  .inv button:hover::before, .inv .invHead a:hover::before { clip-path: inset(0 0); }
+  .inv button:hover, .inv .invHead a:hover { color: var(--bg); }
 }
 
 /* Calm low-glare light polarity with zero padding or layout shift. */
@@ -267,37 +277,49 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
   --flag: oklch(0.50 0.19 25); --draft: oklch(0.54 0.14 75); --good: oklch(0.46 0.13 155); --focus: oklch(0.44 0.14 220);
   background: var(--bg); color: var(--fg);
 }
-.inv.devLight button::before { background: var(--fg); }
-.inv.devLight button:is(:hover, [aria-pressed="true"]) { color: var(--bg); }
+.inv.devLight button::before, .inv.devLight .invHead a::before { background: var(--fg); }
+.inv.devLight button:is(:hover, [aria-pressed="true"]), .inv.devLight .invHead a:hover { color: var(--bg); }
 .inv.devLight button:disabled:hover { color: var(--muted); }
-.inv.devLight .areaHead .flag[aria-pressed="true"]::before { background: var(--flag); }
-.inv.devLight .areaHead .flag[aria-pressed="true"] { color: oklch(0.96 0.005 275); }
+.inv.devLight .areaSide .flag[aria-pressed="true"]::before { background: var(--flag); }
+.inv.devLight .areaSide .flag[aria-pressed="true"] { color: oklch(0.96 0.005 275); }
 .inv.devLight .tile { background: oklch(0.76 0.009 275); }
 .inv.devLight .tile.flash { background: oklch(0.95 0.004 275); }
 .inv.devLight .actions { background: var(--bg); }
 
-/* Controls workspace (feedback-controls.js). */
+/* Controls workspace (feedback-controls.js): labeled grid cells and tabular rows. */
 .inv .ctl { display: grid; gap: 20px; }
-.inv .ctl-source, .inv .ctl-inline { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: end; }
-.inv .ctl-source .field { grid-template-columns: 56px minmax(150px, 220px); }
+.inv .ctl-source { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.inv .ctl-source .field { grid-template-columns: 62px minmax(160px, 220px); align-items: center; }
+.inv .ctl-source .field > span { padding-top: 0; }
 .inv .ctl-source select { width: auto; }
 .inv .ctl > .status:empty { display: none; }
+.inv .ctl > .status::before { display: none; }
 .inv .ctl-empty, .inv .ctl-current { margin: 0; color: var(--muted); }
-.inv .ctl button:disabled { opacity: 0.35; cursor: default; }
-.inv .ctl-observed, .inv .ctl-edit, .inv .ctl-panel { display: grid; gap: 10px; }
+.inv .ctl-current { color: var(--fg); padding: 8px 0; }
+.inv .ctl-secHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.inv .ctl-secHead > .label { margin-right: auto; }
+.inv .ctl-secHead > button:last-child { margin-right: -10px; }
+.inv .ctl-p2 { padding-top: 12px; border-top: 1px solid var(--line); }
+.inv .ctl-observed, .inv .ctl-edit, .inv .ctl-panel { display: grid; gap: 8px; }
 .inv .ctl > section + section { border-top: 1px solid var(--line); padding-top: 18px; }
-.inv .ctl-line { display: grid; grid-template-columns: 110px minmax(0, 1fr) 50px auto; gap: 8px; align-items: center; }
-.inv .is-deleted > :not(button) { opacity: 0.5; text-decoration: line-through; }
-.inv .ctl-line code { color: var(--muted); }
+.inv .ctl-line { display: grid; grid-template-columns: 148px minmax(0, 1fr) 64px 140px; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.inv .ctl-line.ctl-cols { border-top: 0; padding: 2px 0 4px; }
+.inv .ctl-line .ctl-del { justify-self: end; margin-right: -10px; }
+.inv .ctl-key { font: 500 11px/1 var(--slab); color: var(--muted); }
+.inv .is-deleted > :not(button) { opacity: 0.48; text-decoration: line-through; }
 .inv .ctl-control { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
-.inv .ctl-grid { display: grid; grid-template-columns: 100px 110px minmax(0, 1fr) auto; gap: 8px; }
-.inv .ctl-grid > :nth-child(4) { grid-column: 1 / 4; grid-row: 2; }
-.inv .ctl-grid > :nth-child(5) { grid-column: 1; grid-row: 3; }
-.inv .ctl-grid > :nth-child(6) { grid-column: 2 / 4; grid-row: 3; }
-.inv .ctl-grid > :nth-child(7) { grid-column: 4; grid-row: 1; }
-.inv .ctl-control textarea { min-height: 54px; }
-.inv .ctl-entry { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(140px, 3fr) 30px 30px auto; gap: 4px; align-items: center; }
-.inv .ctl-entry:has(> code) { grid-template-columns: 110px minmax(0, 1fr) auto; }
+.inv .ctl-itemHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.inv .ctl-itemHead .ctl-del { margin-right: -10px; }
+.inv .ctl-idx { color: var(--muted); }
+.inv .ctl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
+.inv .ctl-cell { display: grid; gap: 5px; min-width: 0; }
+.inv .ctl-span2 { grid-column: span 2; }
+.inv .ctl-full { grid-column: 1 / -1; }
+.inv .ctl-control textarea { min-height: 54px; font: 500 12px/1.45 var(--slab); }
+.inv .ctl-entry { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(200px, 2.6fr) 34px 34px 140px; gap: 6px 8px; align-items: center; padding: 4px 0; }
+.inv .ctl-entry.ctl-readonly { grid-template-columns: 148px minmax(0, 1fr) 140px; padding: 6px 0; border-top: 1px solid var(--line); }
+.inv .ctl-entry.ctl-cols { border-top: 0; padding: 2px 0 4px; }
+.inv .ctl-entry .ctl-del { justify-self: end; margin-right: -10px; }
 
 /* Responsive collapse on medium and narrow screens. */
 @media (max-width: 960px) {
@@ -309,18 +331,23 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
   .inv .iconDock.expanded .logoMenu .tile { width: min(260px, 100%); height: auto; aspect-ratio: 1; }
   .inv .reviewDock.pinned .stageWell { height: clamp(190px, 26vh, 260px); }
   .inv .reviewDock.pinned .tile, .inv .reviewDock.pinned .logoMenu .tile { width: 64px; height: 64px; }
+  .inv .accGrid, .inv .fieldPair { grid-template-columns: minmax(0, 1fr); }
+  .inv .ctl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
-  .inv .axPanes { grid-template-columns: minmax(0, 1fr); }
-  .inv .copyGrid { grid-template-columns: minmax(0, 1fr); }
+  .inv .axPanes, .inv .copyGrid { grid-template-columns: minmax(0, 1fr); }
+  .inv .area { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .inv .field { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .inv .field > span { padding-top: 0; }
+  .inv .accentBase { grid-template-columns: 40px minmax(0, 1fr); }
   .inv .item { grid-template-columns: 70px 80px minmax(0, 1fr) 34px; gap: 4px; }
-  .inv .ctl-grid { grid-template-columns: 70px 80px minmax(0, 1fr) auto; gap: 4px; }
-  .inv .ctl-line { grid-template-columns: 90px minmax(0, 1fr) auto; }
-  .inv .ctl-line code { display: none; }
-  .inv .ctl-entry { grid-template-columns: 30px 30px minmax(0, 1fr); }
+  .inv .ctl-line { grid-template-columns: 110px minmax(0, 1fr) auto; }
+  .inv .ctl-line .ctl-key, .inv .ctl-cols { display: none; }
+  .inv .ctl-grid { grid-template-columns: minmax(0, 1fr); }
+  .inv .ctl-span2 { grid-column: auto; }
+  .inv .ctl-entry { grid-template-columns: 34px 34px minmax(0, 1fr); }
   .inv .ctl-entry input { grid-column: 1 / -1; }
+  .inv .ctl-entry.ctl-readonly { grid-template-columns: 100px minmax(0, 1fr) auto; }
   .inv .keys { flex-basis: 100%; margin-left: 0; }
 }
 @media (max-height: 500px) {
@@ -328,11 +355,11 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
   .inv .reviewDock.pinned .iconDock { display: none; }
 }
 @media (pointer: coarse) {
-  .inv button { min-height: 40px; }
+  .inv button, .inv .invHead a { min-height: 40px; }
   .inv :is(input[type="text"], select) { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .inv button::before { transition: none; }
+  .inv button::before, .inv .invHead a::before { transition: none; }
 }
 `;
 
@@ -399,7 +426,13 @@ const MARKUP = `<div class="inv" id="inv">
 
     <details id="barBox" class="workspace" data-key="barpreview">
       <summary><span class="label">Bar Preview</span><span class="sum" id="barSum">Open to load live Bar v3</span></summary>
-      <div class="body"><div class="barLive"><iframe id="barFrame" title="Live Bar v3 preview"></iframe></div></div>
+      <div class="body">
+        <div class="secTools">
+          <button type="button" id="barDev" aria-pressed="false">Include ?dev</button>
+          <button type="button" id="barReload">Reload bar</button>
+        </div>
+        <div class="barLive"><iframe id="barFrame" title="Live Bar v3 preview"></iframe></div>
+      </div>
     </details>
 
     <details id="areaBox" class="workspace" data-key="areas">
@@ -414,7 +447,10 @@ const MARKUP = `<div class="inv" id="inv">
 
     <details id="copyBox" class="workspace" data-key="copy">
       <summary><span class="label">Toy copy &amp; accent</span><span class="sum" id="copySum"></span></summary>
-      <div class="body"><dl class="copyGrid" id="currentCopy"></dl></div>
+      <div class="body">
+        <div class="secTools"><button type="button" id="copyReset" disabled>Reset copy to toys.json</button></div>
+        <dl class="copyGrid" id="currentCopy"></dl>
+      </div>
     </details>
 
     <details id="controlBox" class="workspace" data-key="controls">
@@ -456,11 +492,11 @@ const MARKUP = `<div class="inv" id="inv">
     </details>
 
     <div class="actions">
-      <button type="button" id="save">Save toy JSON</button>
+      <button type="button" id="save" class="primary">Save toy JSON</button>
       <button type="button" id="exportAll">Export all JSON</button>
       <button type="button" id="clear">Clear</button>
-      <span class="status" id="status"></span>
-      <span class="status" id="count"></span>
+      <span class="status" id="status" data-state="none"></span>
+      <span class="count" id="count"></span>
       <span class="keys">Alt+J next · Alt+K previous</span>
     </div>
   </form>
@@ -875,7 +911,8 @@ function syncBarPreview() {
     }, 5000);
   };
 
-  frame.src = `../${id}/?toyonly&qa`;
+  const dev = desk.keep.get('barDev', false);
+  frame.src = `../${id}/?toyonly&qa${dev ? '&dev' : ''}`;
 }
 
 function showFrame() {
@@ -909,6 +946,7 @@ function renderAnnexPreview(/** @type {string} */ markdown) {
   const payload = buildAnnexJson(currentAnnexFile, markdown);
   jsonEl.textContent = JSON.stringify(payload, null, 2);
   countEl.textContent = `${words} word${words === 1 ? '' : 's'} · ${blocks.length} block${blocks.length === 1 ? '' : 's'} · target 150–400`;
+  countEl.dataset.target = words >= 150 && words <= 400 ? 'good' : '';
   const dirty = markdown !== currentAnnexBaseline;
   resetBtn.disabled = !dirty;
   $('annexSum').textContent = [
@@ -1066,7 +1104,9 @@ function renderCurrentCopy() {
   for (const [key, label, multiline] of /** @type {[string, string, boolean][]} */ (fields)) {
     const box = document.createElement('div');
     if (multiline) box.className = 'spanAll';
-    const term = document.createElement('dt'); term.textContent = label;
+    const term = document.createElement('dt');
+    const mark = Object.assign(document.createElement('span'), { className: 'editMark', textContent: 'edited' });
+    term.append(label, mark);
     const value = document.createElement('dd');
     const control = document.createElement(multiline ? 'textarea' : 'input');
     if (control instanceof HTMLInputElement) control.type = 'text'; else control.rows = 2;
@@ -1075,11 +1115,16 @@ function renderCurrentCopy() {
     control.placeholder = rec.snapshot[key] || `Add ${label.toLowerCase()}`;
     control.setAttribute('aria-labelledby', `copy-label-${key}`);
     term.id = `copy-label-${key}`;
-    control.dataset.changed = String(control.value !== (rec.snapshot[key] ?? ''));
+    const setChanged = () => {
+      const changed = control.value !== (rec.snapshot[key] ?? '');
+      control.dataset.changed = String(changed);
+      mark.hidden = !changed;
+    };
+    setChanged();
     control.oninput = () => {
       if (key === 'helpQuip') rec.controls.edits.panel.helpQuip = control.value;
       else rec.meta[key] = control.value;
-      control.dataset.changed = String(control.value !== (rec.snapshot[key] ?? ''));
+      setChanged();
       summaries(); paintLogos(); touch();
     };
     value.append(control); box.append(term, value); out.push(box);
@@ -1090,7 +1135,9 @@ function renderCurrentCopy() {
 
 function renderAccentEditor() {
   const box = document.createElement('div'); box.className = 'accentEdit';
-  const term = document.createElement('dt'); term.textContent = 'Accent & gradient'; term.id = 'copy-label-accent';
+  const term = document.createElement('dt'); term.id = 'copy-label-accent';
+  const mark = Object.assign(document.createElement('span'), { className: 'editMark', textContent: 'edited' });
+  term.append('Accent & gradient', mark);
   const value = document.createElement('dd');
   const original = String(rec.snapshot.accent || '').match(/oklch\([^)]*\)/i)?.[0] || 'oklch(0.8 0.15 80)';
   const base = rec.meta.accentBase ||= original;
@@ -1103,11 +1150,16 @@ function renderAccentEditor() {
   const resultLabel = document.createElement('span'); resultLabel.className = 'label'; resultLabel.textContent = 'Resulting accent or gradient';
   const result = document.createElement('input'); result.type = 'text'; result.value = rec.meta.accent || '';
   result.setAttribute('aria-label', 'Resulting accent CSS');
-  result.dataset.changed = String((rec.meta.accent || '') !== (rec.snapshot.accent || ''));
+  const syncChanged = (/** @type {string} */ accent) => {
+    const changed = accent !== (rec.snapshot.accent || '');
+    result.dataset.changed = String(changed);
+    mark.hidden = !changed;
+  };
+  syncChanged(rec.meta.accent || '');
   /** @param {string} accent */
   const applyResult = accent => {
     rec.meta.accent = accent; result.value = accent; preview.style.background = accent || 'none';
-    result.dataset.changed = String(accent !== (rec.snapshot.accent || ''));
+    syncChanged(accent);
     summaries(); paintLogos(); touch();
   };
   /** @param {string} accent */
@@ -1121,7 +1173,7 @@ function renderAccentEditor() {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; return b;
   };
   const baseLine = document.createElement('div'); baseLine.className = 'accentBase';
-  baseLine.append(picker, baseInput, button('Randomize base', () => applyBase(randomColour())));
+  baseLine.append(picker, baseInput, button('Randomize', () => applyBase(randomColour())), button('Use solid', () => applyResult(rec.meta.accentBase)));
   const actions = document.createElement('div'); actions.className = 'accentActions';
   const scheme = document.createElement('select'); scheme.setAttribute('aria-label', 'Gradient colour scheme');
   for (const [id, label] of Object.entries(GRADIENT_SCHEMES)) scheme.append(new Option(label, id));
@@ -1130,7 +1182,7 @@ function renderAccentEditor() {
     const names = Object.keys(GRADIENT_SCHEMES); scheme.value = names[Math.floor(Math.random() * names.length)];
     applyResult(schemeGradient(rec.meta.accentBase, scheme.value));
   });
-  actions.append(scheme, generate, surprise, button('Use solid base', () => applyResult(rec.meta.accentBase)));
+  actions.append(scheme, generate, surprise);
   value.append(baseLabel, baseLine, resultLabel, preview, result, actions); box.append(term, value); return box;
 }
 
@@ -1144,28 +1196,45 @@ function captureControls() {
 
 function renderAccess() {
   const a = rec.access;
+  const tools = document.createElement('div');
+  tools.className = 'secTools';
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.id = 'accessReset';
+  reset.textContent = 'Reset markers to toys.json';
+  reset.disabled = !accessChanged(a, toys[current]);
+  reset.onclick = () => {
+    rec.access = defaultAccess(toys[current]);
+    renderAccess();
+    summaries();
+    touch();
+  };
+  tools.append(reset);
+
+  const grid = document.createElement('div');
+  grid.className = 'accGrid';
+  const calm = document.createElement('div');
+  calm.className = 'seg';
+  calm.append(check(!!a.calm, 'Honours Calm', v => { a.calm = v; }));
+  grid.append(
+    field('Flash', seg(ACCESS_FLASH, a.flash, v => { a.flash = v || 'none'; }, false), 'flash'),
+    field('Flash trigger', seg(ACCESS_FLASH_ON, a.flashOn, v => { a.flashOn = v || 'input'; }, false)),
+    field('Colour', seg(ACCESS_COLOUR, a.colour, v => { a.colour = v || 'none'; }, false), 'colour'),
+    field('Sound', seg(ACCESS_SOUND, a.sound, v => { a.sound = v || 'none'; }, false), 'sound'),
+    field('Motion', seg(ACCESS_MOTION, a.motion, v => { a.motion = v || 'calm'; }, false), 'motion'),
+    field('Calm mode', calm));
+
   const motor = document.createElement('div');
   motor.className = 'seg';
   motor.append(...ACCESS_MOTOR.map(m => check(a.motor.includes(m), ACCESS_MOTOR_WORD[m] || m, on => {
     a.motor = on ? [...a.motor.filter((/** @type {string} */ x) => x !== m), m] : a.motor.filter((/** @type {string} */ x) => x !== m);
   })));
-  const calm = document.createElement('div');
-  calm.className = 'seg';
-  calm.append(check(!!a.calm, 'Honours Calm', v => { a.calm = v; }));
   const noteBox = document.createElement('label');
   noteBox.className = 'accNote';
   noteBox.append(
     Object.assign(document.createElement('span'), { className: 'label', textContent: 'Accessibility notes' }),
     text(a.notes || '', 'Epilepsy triggers, contrast, colour-blind cues, motor or keyboard alternatives…', v => { a.notes = v; }, false, 3));
-  $('accessFields').replaceChildren(
-    field('Flash', seg(ACCESS_FLASH, a.flash, v => { a.flash = v || 'none'; }, false), 'flash'),
-    field('Flash trigger', seg(ACCESS_FLASH_ON, a.flashOn, v => { a.flashOn = v || 'input'; }, false)),
-    field('Motor', motor, 'hold'),
-    field('Colour', seg(ACCESS_COLOUR, a.colour, v => { a.colour = v || 'none'; }, false), 'colour'),
-    field('Sound', seg(ACCESS_SOUND, a.sound, v => { a.sound = v || 'none'; }, false), 'sound'),
-    field('Motion', seg(ACCESS_MOTION, a.motion, v => { a.motion = v || 'calm'; }, false), 'motion'),
-    field('Calm mode', calm),
-    noteBox);
+  $('accessFields').replaceChildren(tools, grid, field('Motor', motor, 'hold'), noteBox);
 }
 
 function renderForm() {
@@ -1187,8 +1256,8 @@ function renderForm() {
     const box = document.createElement('div');
     box.className = `area${rec.areas[a].ok ? '' : ' needsFix'}`;
     box.dataset.area = a;
-    const head = document.createElement('div');
-    head.className = 'areaHead';
+    const side = document.createElement('div');
+    side.className = 'areaSide';
     const areaName = Object.assign(document.createElement('span'), { className: 'areaName', textContent: a });
     const flag = document.createElement('button');
     flag.type = 'button';
@@ -1201,27 +1270,35 @@ function renderForm() {
     mark();
     flag.setAttribute('aria-label', `Flag ${a} for fix`);
     flag.onclick = () => { rec.areas[a].ok = !rec.areas[a].ok; mark(); summaries(); touch(); };
+    side.append(areaName, flag);
+
+    const main = document.createElement('div');
+    main.className = 'areaMain';
+    const note = text(rec.areas[a].notes, `Notes on ${a}…`, v => { rec.areas[a].notes = v; }, false, 1);
+    note.setAttribute('aria-label', `${a} notes`);
     const items = document.createElement('div');
     items.className = 'items';
     renderAreaItems(a, items);
-    const add = document.createElement('div');
-    add.className = 'add';
-    add.append(
+    const foot = document.createElement('div');
+    foot.className = 'areaFoot';
+    foot.append(
       addButton('+ bug', () => rec.findings.push({ area: a, kind: 'bug', severity: 'minor', text: '' }), items, a),
       addButton('+ idea', () => rec.expansions.push({ area: a, size: 'M', text: '' }), items, a));
-    head.append(areaName, flag, add);
-    const note = text(rec.areas[a].notes, `Notes on ${a}…`, v => { rec.areas[a].notes = v; }, false, 2);
-    note.setAttribute('aria-label', `${a} notes`);
-    box.append(head, note, items);
+    main.append(note, items, foot);
+    box.append(side, main);
     return box;
   }));
 
   const metaItems = document.createElement('div');
   metaItems.className = 'items';
   renderAreaItems('meta', metaItems);
-  $('meta').replaceChildren(
+  const metaPair = document.createElement('div');
+  metaPair.className = 'fieldPair';
+  metaPair.append(
     field('Series', pickList(['', ...Object.keys(series)], rec.meta.series ?? '', v => { rec.meta.series = v; summaries(); paintLogos(); })),
-    field('Shelf', seg(MOVES, rec.shelfMove, w => { rec.shelfMove = w; }, false)),
+    field('Shelf', seg(MOVES, rec.shelfMove, w => { rec.shelfMove = w; }, false)));
+  $('meta').replaceChildren(
+    metaPair,
     field('Notes', text(rec.meta.notes, 'Name, emblem, series fit', v => { rec.meta.notes = v; }, false, 2)),
     metaItems);
 
@@ -1419,6 +1496,8 @@ function summaries() {
   const copyEdits = META.map(([k]) => k).filter(k => (rec.meta[k] ?? '') !== (snap[k] ?? '')).length
     + (rec.controls.edits.panel.helpQuip !== null && rec.controls.edits.panel.helpQuip !== (snap.helpQuip ?? '') ? 1 : 0);
   $('copySum').textContent = copyEdits ? `${copyEdits} edit${copyEdits > 1 ? 's' : ''}` : 'matches toys.json';
+  const copyReset = /** @type {HTMLButtonElement|null} */ (document.getElementById('copyReset'));
+  if (copyReset) copyReset.disabled = !copyEdits;
 
   const flags = [
     ac.flash !== 'none' && `${ac.flash} flash`,
@@ -1430,6 +1509,8 @@ function summaries() {
     (ac.notes || '').trim() && 'note',
   ].filter(Boolean);
   $('accessSum').textContent = flags.join(' · ') || 'no markers';
+  const accessReset = /** @type {HTMLButtonElement|null} */ (document.getElementById('accessReset'));
+  if (accessReset) accessReset.disabled = !accessChanged(ac, toys[current]);
 
   const metaEdits = (rec.meta.series ?? '') !== (snap.series ?? '') ? 1 : 0;
   $('metaSum').textContent = [metaEdits ? 'series edited' : '', rec.shelfMove !== 'none' ? rec.shelfMove : '', rec.meta.notes ? 'notes' : ''].filter(Boolean).join(' · ') || 'no changes';
@@ -1450,7 +1531,9 @@ function touch() {
 }
 
 function status(/** @type {string} */ msg = '') {
-  $('status').textContent = msg || (state[current] === 'draft' ? 'Draft, not saved to a file' : state[current] === 'saved' ? 'Saved' : 'Not started');
+  const el = $('status');
+  el.textContent = msg || (state[current] === 'draft' ? 'Draft, not saved to a file' : state[current] === 'saved' ? 'Saved' : 'Not started');
+  el.dataset.state = state[current] || 'none';
 }
 
 async function finished(/** @type {any} */ r = rec) {
@@ -1600,6 +1683,22 @@ function wire() {
 
   // Start all collapsible headers collapsed on load; load live Bar v3 only on open.
   $('barBox').addEventListener('toggle', () => syncBarPreview());
+  const barDev = /** @type {HTMLButtonElement} */ ($('barDev'));
+  const paintBarDev = () => barDev.setAttribute('aria-pressed', String(desk.keep.get('barDev', false)));
+  paintBarDev();
+  barDev.onclick = () => { desk.keep.set('barDev', !desk.keep.get('barDev', false)); paintBarDev(); syncBarPreview(); };
+  $('barReload').onclick = () => syncBarPreview();
+
+  $('copyReset').onclick = () => {
+    const snap = rec.snapshot;
+    for (const [k] of META) rec.meta[k] = snap[k] ?? '';
+    rec.meta.accentBase = '';
+    rec.controls.edits.panel.helpQuip = null;
+    renderCurrentCopy();
+    summaries();
+    paintLogos();
+    touch();
+  };
 
   $('save').onclick = save;
   $('exportAll').onclick = async () => {
