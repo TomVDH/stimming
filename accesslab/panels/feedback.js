@@ -3,7 +3,7 @@
 // The code is inventorylab's own; the desk's strip is its list, and the desk's head its title.
 // Drafts share inventorylab's keys (stimming.inventory.<id>), so either page continues the other.
 import { INVENTORY_SCHEMA, blankControls, upgradeControls } from '../control-schema.js';
-import { accentToHex, gradientFromAccent, hexToOklch, randomColour, randomGradient } from '../accent.js';
+import { accentToHex, gradientFromAccent, hexToOklch, randomColour } from '../accent.js';
 import { renderControlPanel } from './feedback-controls.js';
 
 /** @type {any} */
@@ -52,6 +52,10 @@ const STYLE = `
 [data-info]:hover { color: var(--fg); text-decoration: underline dotted var(--dim); text-underline-offset: 3px; }
 #tip { position: fixed; z-index: 500; max-width: 320px; padding: 6px 9px; background: oklch(0.19 0.008 275); border: 1px solid var(--muted); color: var(--fg); font: 12px/1.4 var(--sans); pointer-events: none; }
 #tip[hidden] { display: none; }
+.inv .stackBox { border-top: 1px solid var(--line); }
+.inv .stackBox > summary { display: flex; gap: 12px; padding: 12px 0; cursor: pointer; }
+.inv .stackBox .sum { color: var(--muted); font: 500 11px/1.3 var(--slab); }
+.inv .stackBox .stack { border: 0; padding: 0 0 16px; }
 .inv .logos { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-start; padding: 16px 0 4px; }
 .inv .logos figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
 .inv .logos figcaption { font: 800 10px/1.2 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
@@ -64,11 +68,6 @@ const STYLE = `
 /* The menu loads wide once, off screen, then shrinks to one tile. */
 .inv #menuFrame { border: 0; background: transparent; position: fixed; left: -4000px; top: 0; width: 1280px; height: 900px; visibility: hidden; }
 .inv #menuFrame.on { position: absolute; inset: 0; left: 0; width: 96px; height: 96px; visibility: visible; }
-.inv .accent { display: grid; grid-template-columns: 28px auto; gap: 8px; align-items: stretch; }
-.inv .accent .bar { width: 24px; height: 96px; margin: 0; }
-.inv .accent .chips { display: grid; gap: 6px; align-content: start; }
-.inv .accent .chip { width: 96px; height: 20px; }
-.inv .accent code { font: 500 10px/1.3 var(--slab); color: var(--muted); max-width: 260px; word-break: break-all; }
 .inv #overview { padding: 4px 0 24px; display: grid; gap: 20px; }
 .inv #overview .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px 28px; align-items: start; }
 .inv #overview section { display: grid; gap: 0; }
@@ -80,7 +79,7 @@ const STYLE = `
 .inv #overview .toys { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 10px; }
 .inv #overview .toys button { height: 26px; text-transform: none; font: 500 12px/1 var(--sans); letter-spacing: 0; border: 1px solid var(--line); }
 .inv #overview .toys button.lab { border-style: dashed; }
-.inv.ov > :is(#frame, .stack, .logos, .currentCopy, form), .inv.ov #open { display: none; }
+.inv.ov > :is(#frame, .stackBox, .logos, .currentCopy, form), .inv.ov #open { display: none; }
 .inv:not(.ov) #overview { display: none; }
 .inv form { padding: 24px 0 0; display: grid; gap: 28px; }
 .inv .currentCopy { display: grid; gap: 12px; padding: 20px 0 4px; border-top: 1px solid var(--line); }
@@ -90,8 +89,8 @@ const STYLE = `
 .inv .copyGrid dd { margin: 0; color: var(--fg); font-size: 15px; line-height: 1.45; }
 .inv .copyGrid .accentEdit { grid-column: 1 / -1; padding-top: 4px; }
 .inv .accentEdit dd { display: grid; gap: 10px; }
-.inv .accentLine { display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: 10px; align-items: center; }
-.inv .accentLine input[type="text"] { font: 500 12px/1.4 var(--slab); }
+.inv .accentBase { display: grid; grid-template-columns: 42px minmax(180px, 320px) auto; gap: 10px; align-items: center; }
+.inv .accentBase input[type="text"], .accentEdit > dd > input { font: 500 12px/1.4 var(--slab); }
 .inv .accentPreview { display: block; width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 6px; }
 .inv .accentPicker { appearance: none; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
 .inv .accentPicker::-webkit-color-swatch-wrapper { padding: 3px; }
@@ -212,15 +211,12 @@ const MARKUP = `<div class="inv" id="inv">
   </header>
   <div id="overview" aria-live="polite"></div>
   <div class="frameBox" id="frameBox"><iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe><button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button></div>
-  <div class="stack mono" id="stack" aria-label="Detected stack"></div>
   <div class="logos" aria-label="Logos">
     <figure><div class="tile" id="iconTile"><iframe id="menuFrame" title="Menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon · hover</figcaption></figure>
     <figure><div class="tile" id="embTile"></div><figcaption>Intro emblem</figcaption></figure>
     <figure><div class="tile small flash" id="flashTile"></div><figcaption>Flash</figcaption></figure>
-    <figure class="accent"><div class="bar" id="accBar"></div>
-      <div class="chips"><figcaption>Accent</figcaption><div class="chip" id="accChip"></div><code id="accVal"></code>
-        <figcaption>Series</figcaption><div class="chip" id="serChip"></div><code id="serVal"></code></div></figure>
   </div>
+  <details class="stackBox"><summary><span class="label">Technical stack</span><span class="sum" id="stackSummary">Reading the page…</span></summary><div class="stack mono" id="stack" aria-label="Detected stack"></div></details>
   <section class="currentCopy" aria-labelledby="currentCopyTitle">
     <div class="sectionHead">
       <h2 id="currentCopyTitle">Toy copy</h2>
@@ -488,6 +484,7 @@ function renderStack(/** @type {any} */ s) {
     div.append(Object.assign(document.createElement('b'), { textContent: k }), span);
     return div;
   };
+  $('stackSummary').textContent = [...s.renderer, s.bar, s.sound, s.typescript ? 'TypeScript' : 'JavaScript'].join(' · ');
   $('stack').replaceChildren(
     part('render', s.renderer),
     part('libs', s.libraries.map((/** @type {string} */ l) => l.replace(/^three\/addons:/, ''))),
@@ -512,7 +509,7 @@ function blank(/** @type {string} */ id) {
   return {
     schema: SCHEMA, id, date: '', build: 'fresh', snapshot: snapshot(id), stack: null,
     verdict: '', summary: '',
-    meta: { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, accent: t.accent, series: t.series ?? '', notes: '' },
+    meta: { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, accent: t.accent, accentBase: '', series: t.series ?? '', notes: '' },
     areas: Object.fromEntries(AREAS.map(a => [a, { ok: true, notes: '' }])),
     triage: { priority: '', effort: '', risk: '', heavy: false, tags: '' },
     modular: { toTypeScript: false, bar: 'none', dropLegacy: false, adopt: [], extract: '', notes: '' },
@@ -584,6 +581,7 @@ function showFrame() {
   play.hidden = false;
   play.onclick = () => { play.hidden = true; box.classList.remove('idle'); frame.src = `${url}?toyonly&qa`; frame.focus(); };
   /** @type {HTMLAnchorElement} */ ($('open')).href = url;
+  $('stackSummary').textContent = 'Reading the page…';
   $('stack').textContent = 'Reading the page…';
   const id = current, build = rec.build;
   stackOf(id, build).then(s => { if (id === current && build === rec.build) { rec.stack = s; renderStack(s); } });
@@ -706,30 +704,42 @@ function renderCurrentCopy() {
 
 function renderAccentEditor() {
   const box = document.createElement('div'); box.className = 'accentEdit';
-  const term = document.createElement('dt'); term.textContent = 'Accent / gradient'; term.id = 'copy-label-accent';
+  const term = document.createElement('dt'); term.textContent = 'Accent & gradient'; term.id = 'copy-label-accent';
   const value = document.createElement('dd');
+  const original = String(rec.snapshot.accent || '').match(/oklch\([^)]*\)/i)?.[0] || 'oklch(0.8 0.15 80)';
+  const base = rec.meta.accentBase ||= original;
+  const baseLabel = document.createElement('span'); baseLabel.className = 'label'; baseLabel.textContent = 'Base accent';
+  const baseInput = document.createElement('input'); baseInput.type = 'text'; baseInput.value = base;
+  baseInput.setAttribute('aria-label', 'Editable base accent in OKLCH');
+  const picker = document.createElement('input'); picker.type = 'color'; picker.value = accentToHex(base);
+  picker.className = 'accentPicker'; picker.setAttribute('aria-label', 'Pick the base accent colour');
   const preview = document.createElement('span'); preview.className = 'accentPreview'; preview.style.background = rec.meta.accent || 'none';
-  const control = document.createElement('input');
-  control.type = 'text'; control.value = rec.meta.accent || ''; control.placeholder = rec.snapshot.accent || 'oklch(0.8 0.15 80)';
-  control.setAttribute('aria-labelledby', 'copy-label-accent');
-  const picker = document.createElement('input'); picker.type = 'color'; picker.value = accentToHex(rec.meta.accent);
-  picker.className = 'accentPicker'; picker.setAttribute('aria-label', 'Pick a solid accent colour');
+  const resultLabel = document.createElement('span'); resultLabel.className = 'label'; resultLabel.textContent = 'Resulting accent or gradient';
+  const result = document.createElement('input'); result.type = 'text'; result.value = rec.meta.accent || '';
+  result.setAttribute('aria-label', 'Resulting accent CSS');
+  result.dataset.changed = String((rec.meta.accent || '') !== (rec.snapshot.accent || ''));
   /** @param {string} accent */
-  const apply = accent => {
-    rec.meta.accent = accent; control.value = accent; preview.style.background = accent || 'none'; picker.value = accentToHex(accent);
-    control.dataset.changed = String(accent !== (rec.snapshot.accent || ''));
+  const applyResult = accent => {
+    rec.meta.accent = accent; result.value = accent; preview.style.background = accent || 'none';
+    result.dataset.changed = String(accent !== (rec.snapshot.accent || ''));
     summaries(); paintLogos(); touch();
   };
-  control.dataset.changed = String((rec.meta.accent || '') !== (rec.snapshot.accent || ''));
-  control.oninput = () => apply(control.value);
-  picker.oninput = () => apply(hexToOklch(picker.value) || picker.value);
-  const buttons = document.createElement('div'); buttons.className = 'accentActions';
-  /** @param {string} label @param {() => string} fn */
-  const action = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => apply(fn()); return b; };
-  buttons.append(action('Random solid', () => randomColour()), action('Random gradient', () => randomGradient()),
-    action('From toy accent', () => gradientFromAccent(rec.snapshot.accent)));
-  const line = document.createElement('div'); line.className = 'accentLine'; line.append(control, picker);
-  value.append(preview, line, buttons); box.append(term, value); return box;
+  /** @param {string} accent */
+  const applyBase = accent => {
+    rec.meta.accentBase = accent; baseInput.value = accent; picker.value = accentToHex(accent); applyResult(accent);
+  };
+  baseInput.oninput = () => applyBase(baseInput.value);
+  picker.oninput = () => applyBase(hexToOklch(picker.value) || picker.value);
+  result.oninput = () => applyResult(result.value);
+  const button = (/** @type {string} */ label, /** @type {() => void} */ fn) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; return b;
+  };
+  const baseLine = document.createElement('div'); baseLine.className = 'accentBase';
+  baseLine.append(picker, baseInput, button('Randomize base', () => applyBase(randomColour())));
+  const actions = document.createElement('div'); actions.className = 'accentActions';
+  actions.append(button('Gradient from base', () => applyResult(gradientFromAccent(rec.meta.accentBase))),
+    button('Use solid base', () => applyResult(rec.meta.accentBase)));
+  value.append(baseLabel, baseLine, resultLabel, preview, result, actions); box.append(term, value); return box;
 }
 
 function captureControls() {
@@ -901,13 +911,6 @@ function paintLogos() {
       tile.replaceChildren(i);
     } else tile.replaceChildren(Object.assign(document.createElement('span'), { className: 'none', textContent: id === 'embTile' ? 'No emblem' : '–' }));
   }
-  const acc = rec.meta.accent || '';
-  $('accBar').style.background = acc;
-  $('accChip').style.background = acc;
-  $('accVal').textContent = acc || '–';
-  const ser = series[rec.meta.series];
-  $('serChip').style.background = ser?.color || 'none';
-  $('serVal').textContent = ser ? `${ser.name} · ${ser.color}` : '–';
 }
 
 // The live menu runs in one frame; only the current toy's tile shows.
