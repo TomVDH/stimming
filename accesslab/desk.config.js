@@ -1,7 +1,7 @@
 // @ts-check
 // The project config: the one file another project replaces. TEMPLATE.md says how.
 // Stimmings: the items are toys from toys.json, plus toy folders toys.json lacks yet.
-import { inkOf, flagsHTML, techHTML, glyph, REC } from './access-data.js';
+import { inkOf, flagsHTML, techHTML, glyph, hasAccess } from './access-data.js';
 
 /**
  * @typedef {object} Item
@@ -33,8 +33,8 @@ export default {
   /** The item's ink: the first stop of its accent. @param {Item} it */
   ink: it => inkOf(it.accent || ''),
   /** The line under the name: access flags, sound, tech tags. @param {Item} it */
-  facts: it => (it.group === 'unlisted' ? '' : (REC[/** @type {keyof typeof REC} */ (it.id)] ? flagsHTML(it.id, it.raw) || '<span>No access flags</span>' : '<span>Access not checked</span>')
-    + (it.raw.sound ? `<span class="acc-i" style="color: var(--muted)">${glyph('sound')}<b>Sound</b></span>` : '') + techHTML(it.id)),
+  facts: it => (it.group === 'unlisted' ? '' : (hasAccess(it.id, it.raw) ? flagsHTML(it.id, it.raw) || '<span>No access flags</span>' : '<span>Access not checked</span>')
+    + (it.raw.sound ? `<span class="acc-i" style="color: var(--muted)">${glyph('sound')}<b>Sound</b></span>` : '') + techHTML(it.id, false, it.raw)),
 
   /** @returns {Promise<Item[]>} */
   async items() {

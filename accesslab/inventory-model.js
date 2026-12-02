@@ -258,3 +258,66 @@ export function validateAnnex(id, annex, bad) {
     bad(id, 'annex.notes is not a list');
   }
 }
+
+/**
+ * Projects unsaved Feedback edits onto a cloned toys.json record for live previews.
+ * @param {any} toy
+ * @param {any} draft
+ * @returns {{ toy: any, hasEdits: boolean }}
+ */
+export function projectDraftToy(toy, draft) {
+  const merged = structuredClone(toy && typeof toy === 'object' ? toy : {});
+  if (!draft || typeof draft !== 'object') return { toy: merged, hasEdits: false };
+  let hasEdits = false;
+
+  const metaDiff = diffMeta(draft.meta, draft.snapshot || toy);
+  for (const [key, delta] of Object.entries(metaDiff)) {
+    if (key === 'number' && Number.isNaN(normalizeNumber(delta.to))) continue;
+    if (key === 'slate' || key === 'archive') {
+      if (delta.to === true) merged[key] = true;
+      else delete merged[key];
+    } else {
+      merged[key] = delta.to;
+    }
+    hasEdits = true;
+  }
+
+  const quipEdit = draft.controls?.edits?.panel?.helpQuip;
+  if (quipEdit !== null && quipEdit !== undefined) {
+    const nextQuip = String(quipEdit) === '' ? null : String(quipEdit);
+    if (merged.helpQuip !== nextQuip) hasEdits = true;
+    merged.helpQuip = nextQuip;
+  }
+
+  const dAcc = draft.access;
+  if (dAcc && typeof dAcc === 'object') {
+    const curAcc = merged.access || {};
+    /** @type {Record<string, any>} */
+    const nextAcc = {
+      flash: String(dAcc.flash || curAcc.flash || 'none'),
+      flashOn: String(dAcc.flashOn || curAcc.flashOn || 'input'),
+      motor: Array.isArray(dAcc.motor) ? [...dAcc.motor] : (Array.isArray(curAcc.motor) ? [...curAcc.motor] : []),
+      colour: String(dAcc.colour || curAcc.colour || 'none'),
+      sound: String(dAcc.sound || curAcc.sound || (merged.sound ? 'extra' : 'none')),
+      motion: String(dAcc.motion || curAcc.motion || 'calm'),
+      calm: dAcc.calm !== undefined ? Boolean(dAcc.calm) : Boolean(curAcc.calm),
+      ...(curAcc.checked !== undefined ? { checked: curAcc.checked } : {}),
+    };
+    const accessChanged = ACCESS_KEYS.some(key => {
+      if (key === 'motor') {
+        return JSON.stringify([...(curAcc.motor || [])].sort()) !== JSON.stringify([...nextAcc.motor].sort());
+      }
+      const def = key === 'flash' || key === 'colour' ? 'none'
+        : key === 'flashOn' ? 'input'
+          : key === 'sound' ? (merged.sound ? 'extra' : 'none')
+            : key === 'motion' ? 'calm' : false;
+      return (curAcc[key] ?? def) !== nextAcc[key];
+    });
+    if (accessChanged) {
+      merged.access = nextAcc;
+      hasEdits = true;
+    }
+  }
+
+  return { toy: merged, hasEdits };
+}

@@ -2,7 +2,10 @@
 // Intro panel: the real shared/intro.js on an inline stage over the toy's still.
 // The gate, Calm, Hold, every variety, three access-row layouts, the old intro lab's knobs.
 // The judgement writes the inventory record's intro area, so Feedback shows it too.
-import { flagsHTML, techHTML, glyph, inkOf, REC } from '../access-data.js';
+import { INVENTORY_SCHEMA } from '../control-schema.js';
+import { flagsHTML, techHTML, glyph, inkOf } from '../access-data.js';
+import { projectDraftToy } from '../inventory-model.js';
+import { patchIntroDOM } from '../feedback-preview.js';
 
 const INTRO = new URL('../../shared/intro.js', import.meta.url).href;
 const ROOT = new URL('../../', import.meta.url).href;
@@ -278,10 +281,10 @@ const $ = (/** @type {string} */ sel) => /** @type {HTMLElement} */ (document.qu
 // The row: access flags, then sound, then tech tags.
 // The row: access flags, then Best with sound on its own line below them.
 // Tech tags sit apart, in the intro's bottom-left corner.
-const rowHTML = (/** @type {any} */ it) => {
-  const f = flagsHTML(it.id, it.raw);
+const rowHTML = (/** @type {any} */ it, /** @type {any} */ toy = it.raw) => {
+  const f = flagsHTML(it.id, toy);
   return (f ? `<span class="acc-flags">${f}</span>` : '')
-    + (it.raw.sound ? `<span class="acc-i snd">${glyph('sound')}<b>Best with sound</b></span>` : '');
+    + (toy.sound ? `<span class="acc-i snd">${glyph('sound')}<b>Best with sound</b></span>` : '');
 };
 
 function barHTML() {
@@ -297,7 +300,7 @@ function barHTML() {
       + sl + lab('Icon') + set('ic', [['og', 'OG'], ['mono', 'Mono'], ['gradient', 'Gradient'], ['flat', 'Flat']], S.ic || 'gradient'))
     + row('r-align', 'Align', set('al', [['centre', 'Centre'], ['bc', 'Bottom centre'], ['left', 'Centre, content left'], ['bl', 'Bottom left']], S.align || 'centre'))
     + row('r-test', 'Test', lab('Load') + set('slow', [[0, 'Now'], [3000, '3 s'], [8000, '8 s'], [20000, '20 s'], [-1, 'Hold']], S.slow || 0) + w('notes', 'Load notes', S.notes !== false, 'Step names over the load line')
-      + sl + w('gate', 'Strobe gate', !S.noGate, 'The Fast flashing light question before a strobe toy') + w('calm', 'Calm intro', !!S.calm, 'The intro under reduced motion: no flash, no steps')));
+      + sl + w('gate', 'Strobe gate', !S.noGate, 'The Fast flashing light question before a strobe toy') + w('calm', 'Calm intro', !!S.calm, 'The intro under reduced motion: no flash, no steps') + w('draft', 'Draft edits', S.draft !== false, 'Apply unsaved Feedback copy, accent, emblem and access edits')));
 }
 /** The fold round Look, Align and Test. @param {string} rows */
 function moreHTML(rows) {
@@ -326,7 +329,7 @@ function readRec() {
   return local && (!file || (local.edited || 0) > (file.edited || 0)) ? local : file ? structuredClone(file) : null;
 }
 function judge(/** @type {boolean | null} */ ok, /** @type {string} [note] */ note) {
-  const r = readRec() || { schema: 2, id: item.id, areas: {} };
+  const r = readRec() || { schema: INVENTORY_SCHEMA, id: item.id, areas: {} };
   r.areas ||= {};
   const was = r.areas.intro || { ok: true, notes: '' };
   r.areas.intro = { ok: ok === null ? was.ok : ok, notes: note ?? was.notes ?? '' };
@@ -606,9 +609,41 @@ function flashWhenOpen(/** @type {HTMLElement} */ root, /** @type {HTMLElement} 
   };
   look();
 }
+function applyDraftIntro(/** @type {HTMLElement} */ root, /** @type {any} */ t) {
+  const info = {
+    ...t,
+    tag: t.tag || (S.static ? 'A motto line, to see the layout' : ''),
+    tagNl: t.tagNl || (S.static ? 'Een mottolijn, om de opmaak te zien' : ''),
+  };
+  root.style.setProperty('--acc-ink', inkOf(t.accent || ''));
+  root.style.setProperty('--ink-flat', inkOf(t.accent || ''));
+  root.style.setProperty('--ink-grad', t.accent || '#fff');
+  const text = root.querySelector('.intro-text');
+  if (text) {
+    const nameEl = text.querySelector('.intro-name');
+    let subEl = /** @type {HTMLElement | null} */ (text.querySelector('.intro-sub'));
+    if (t.sub) {
+      if (!subEl && nameEl) {
+        subEl = document.createElement('span');
+        subEl.className = 'intro-sub';
+        nameEl.after(subEl);
+      }
+      if (subEl && subEl.textContent !== t.sub) subEl.textContent = t.sub;
+    } else {
+      subEl?.remove();
+    }
+    const emb = /** @type {HTMLElement | null} */ (text.querySelector('.intro-emblem'));
+    if (t.emblem && emb) emb.style.setProperty('--emblem', `url(${ROOT}${t.emblem})`);
+  }
+  patchIntroDOM(document, info);
+}
+
 async function run() {
-  const my = ++gen, it = item, t = it.raw, stage = $('.is-stage');
+  const my = ++gen, it = item, stage = $('.is-stage');
   if (!stage) return;
+  const { toy: draftToy, hasEdits } = projectDraftToy(it.raw, readRec());
+  const useDraft = S.draft !== false && hasEdits;
+  const t = useDraft ? draftToy : it.raw;
   resume = null;
   applyType();
   $('.is-ctl').innerHTML = barHTML();
@@ -626,7 +661,7 @@ async function run() {
   if (it.group === 'unlisted') { strip(''); return; }
   let calm = !!(S.calm || S.always);
   // Gate off skips the question, for quick passes in the lab.
-  if (!calm && !S.noGate && /** @type {any} */ (REC)[it.id]?.flash === 'strobe') calm = await ask(my);
+  if (!calm && !S.noGate && t.access?.flash === 'strobe') calm = await ask(my);
   if (my !== gen) return;
   const root = document.createElement('div');
   root.className = 'intro';
@@ -639,9 +674,9 @@ async function run() {
   // OG: the full-colour menu icon sits in the emblem; it shows at rest only.
   const emblem = t.emblem ? '<span class="intro-emblem"></span>' : '';
   // The Calm intro has no audio beat, so the row is in the markup.
-  const calmRow = calm ? `<span class="intro-snd acc acc--${S.layout}">${rowHTML(it)}</span>` : '';
+  const calmRow = calm ? `<span class="intro-snd acc acc--${S.layout}">${rowHTML(it, t)}</span>` : '';
   root.innerHTML = `<div class="intro-mark"><div class="intro-text">${emblem}<span class="intro-name"></span>${t.sub ? '<span class="intro-sub"></span>' : ''}${calmRow}</div></div>`
-    + `<div class="intro-tech">${techHTML(it.id)}</div>`;
+    + `<div class="intro-tech">${techHTML(it.id, false, t)}</div>`;
   stage.append(root);
   new MutationObserver(() => toLoader(root)).observe(root, { subtree: true, childList: true });
   cutOg(it.id);
@@ -649,7 +684,8 @@ async function run() {
   const gate = (/** @type {string} */ ph) => {
     if (my !== gen) return new Promise(() => {});
     strip(ph);
-    if (ph === 'glass') { const row = /** @type {HTMLElement | null} */ (root.querySelector('.intro-snd')); if (row) { row.innerHTML = rowHTML(it); place(root, row); row.classList.add('snd-wait'); flashWhenOpen(root, row, my); } }
+    if (useDraft && ['glass', 'flash', 'lines'].includes(ph)) applyDraftIntro(root, t);
+    if (ph === 'glass') { const row = /** @type {HTMLElement | null} */ (root.querySelector('.intro-snd')); if (row) { row.innerHTML = rowHTML(it, t); place(root, row); row.classList.add('snd-wait'); flashWhenOpen(root, row, my); } }
     // The hold beat is the fallback, for a reveal that never reports open.
     if (ph === 'hold') flashSound(root, my);
     // A refit during the pop measures the blown-up box; this undoes it.
@@ -660,7 +696,7 @@ async function run() {
     // Step through stops on every step; a stop mark stops on one.
     if (S.step || S.stopAt === ph) return pause(my);
   };
-  if (calm) requestAnimationFrame(() => { const row = /** @type {HTMLElement | null} */ (root.querySelector('.acc')); if (row) place(root, row); });
+  if (calm) requestAnimationFrame(() => { if (useDraft) applyDraftIntro(root, t); const row = /** @type {HTMLElement | null} */ (root.querySelector('.acc')); if (row) place(root, row); });
   // The Calm intro has no beats; the live tile takes the emblem's place once it fades in.
   if (calm) setTimeout(() => { if (my === gen) placeOg(); }, 450);
   // Static fills every line, so the layout shows whole.
@@ -772,6 +808,7 @@ export default {
       if (ds.a === 'notes') S.notes = S.notes === false;
       if (ds.slow !== undefined) S.slow = +ds.slow;
       if (ds.a === 'calm') S.calm = !S.calm;
+      if (ds.a === 'draft') S.draft = S.draft === false;
       if (ds.a === 'step') S.step = !S.step;
       if (ds.a === 'knobs') { const k = $('.is-knobs'); k.hidden = !k.hidden; k.innerHTML = knobsHTML(); }
       keepS();

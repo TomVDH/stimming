@@ -15,7 +15,15 @@ export const REC = {
   domino: { flash: 'none', motor: ['drag'], colour: 'hint', motion: 'strong' },
 };
 /** @type {Record<string, string>} */
-export const WORD = { flash: 'Flashing', taps: 'Fast taps', hold: 'Long hold', drag: 'Precise drag', colour: 'Colour', motion: 'Strong motion', sound: 'Sound' };
+export const WORD = { flash: 'Flashing', taps: 'Fast taps', hold: 'Long hold', drag: 'Precise drag', multi: 'Multi-touch', keys: 'Keys', colour: 'Colour', motion: 'Strong motion', sound: 'Sound' };
+/** @type {Record<string, string>} */
+const GLYPH_ALIAS = { multi: 'taps', keys: 'hold' };
+
+/**
+ * Reports whether access markers exist in live toys.json or the fallback table.
+ * @param {string} id @param {any} [toy]
+ */
+export const hasAccess = (id, toy = null) => Boolean(toy?.access || /** @type {any} */ (REC)[id]);
 
 // Tech tags from tools/techtags.mjs; `node tools/hubdata.mjs` rewrites this line.
 const PACK = { morpher: "three", pop: "three", fidget: "dom", domino: "three", pins: "three", galaxy: "three+gpu", prism: "three", kaleido: "webgl2", ferro: "three", neon: "webgl2", magnet: "three", soap: "three", glass: "three", chladni: "webgl2", pendulum: "three", pool: "webgl2", putty: "webgl2", scope: "webgl2", walker: "three", fire: "three+gpu", rain: "webgl2", tvtree: "three", balloons: "three", bubbles: "three", lava: "webgl2", eyes: "webgl2", sonar: "webgl2", trails: "webgl2", shadyos: "webgl2", chamber: "webgl2", ink: "three+gpu", window: "three", windmap: "webgl2", vortex: "webgl2", dijkstra: "webgl2", fireworks: "three", launch: "three", frietkot: "three", railgun: "three", trainride: "three", washline: "three", cauldron: "three+gpu", meshball: "webgl2", washer: "webgl2", spark: "three+gpu", oilslick: "webgl2", ladder: "webgl2", windtunnel: "webgl2", schlieren: "webgl2", lichtenberg: "webgl2", steelwool: "webgl2", postcard: "dom", motorway: "three", foil: "webgl2", kintsugi: "webgl2", crossing: "canvas2d", marble: "webgl2", rupert: "webgl2", bowl: "webgl2", observatory: "three", nvg: "three", plasma: "webgl2", drone: "three", snow: "three", tornado: "webgl2", windfarm: "three", subway: "three", carwash: "webgl2", harmono: "canvas2d", wires: "webgl2", contour: "webgl2", sorting: "webgl2", aquarium: "three", ascent: "three", beer: "three", bench: "webgl2", bismuth: "webgl2", bread: "three", breakers: "webgl2", calaeno: "three", calmjar: "webgl2", calving: "three", canal: "three", chemgarden: "three", chocolate: "webgl2", chromatography: "webgl2", meteor: "three", coil: "three", cuttle: "webgl2", dandelion: "three", deepvent: "webgl2", eclipse: "webgl2", desirepaths: "webgl2", dichroic: "webgl2", doubleslit: "webgl2", hookloop: "three", epicycles: "webgl2", eventhorizon: "webgl2", eastvan: "three", fireflies: "webgl2", aurora: "webgl2", flametest: "webgl2", foghorn: "webgl2", forge: "three", fruit: "three", frost: "webgl2", gasgiant: "webgl2", gears: "canvas2d", geoboard: "three", glow: "webgl2", tide: "webgl2", glowworm: "webgl2", greenwave: "three", cloudbottle: "webgl2", honey: "webgl2", hotice: "webgl2", humpyard: "three", hurricane: "webgl2", icebreach: "three", ice: "three", cube: "three", interchange: "webgl2", jellyfish: "three", jethover: "three+gpu", lanterns: "webgl2", lavacoast: "webgl2", lavaskin: "webgl2", leafshadows: "webgl2", milkcrown: "webgl2", flock: "webgl2", musicbox: "canvas2d", viaduct: "three", orbits: "webgl2", opal: "webgl2", peapod: "three", peel: "webgl2", phaeton: "three", pickle: "three", piwalk: "webgl2", purr: "webgl2", rainstick: "webgl2", rosewindow: "webgl2", rubens: "webgl2", sequin: "webgl2", shiplaunch: "three", slime: "webgl2", starchart: "webgl2", spillway: "webgl2", top: "three", flap: "canvas2d", steelline: "webgl2", steelworks: "three", stirbar: "webgl2", harp: "canvas2d", moire: "webgl2", tablecloth: "three", terrarium: "three", tesseract: "three", traffic: "webgl2", turing: "webgl2", ulam: "three", volcano: "three", waterwheel: "webgl2", wavemachine: "three", spectrogram: "webgl2", bz: "webgl2", wheat: "webgl2", whiteout: "webgl2", stone: "webgl2", supercon: "three", wreckingball: "three", sand: "webgl2", zipper: "canvas2d" };
@@ -27,15 +35,15 @@ export const TAG = { dom: 'DOM', canvas2d: '2D', webgl2: 'GL', three: '3D', webg
 export const TAG_NAME = { dom: 'DOM, SVG, CSS', canvas2d: 'Canvas 2D', webgl2: 'WebGL2', three: 'three.js', webgpu: 'WebGPU' };
 /**
  * Outline: supported. Filled: runs now. A WebGPU toy without WebGPU runs GL.
- * @param {string} id @param {boolean} [noGpu]
+ * @param {string} id @param {boolean} [noGpu] @param {any} [toy]
  */
-export function techHTML(id, noGpu = false) {
-  const t = TECH[id];
-  if (!t) return '';
+export function techHTML(id, noGpu = false, toy = null) {
+  const t = toy?.tech || /** @type {any} */ (TECH)[id];
+  if (!t || !TAG[t.tier]) return '';
   const tag = (/** @type {string} */ k, /** @type {string} */ cls) => `<span class="tag ${cls}" title="${TAG_NAME[k]}">${TAG[k]}</span>`;
   if (!t.webgpu) return `<span class="tags">${tag(t.tier, 'now')}</span>`;
-  // @ts-ignore navigator.gpu is not in every lib.
-  return navigator.gpu && !noGpu ? `<span class="tags">${tag(t.tier, '')}${tag('webgpu', 'now')}</span>`
+  const hasGpu = typeof navigator !== 'undefined' && Boolean(/** @type {any} */ (navigator).gpu);
+  return hasGpu && !noGpu ? `<span class="tags">${tag(t.tier, '')}${tag('webgpu', 'now')}</span>`
     : `<span class="tags">${tag(t.tier, '')}${tag('webgpu', 'off')}${tag('webgl2', 'now')}</span>`;
 }
 
@@ -68,13 +76,14 @@ export const glyph = id => `<svg class="g" aria-hidden="true"><use href="#g-${id
  * @returns {[string, string[]?][]}
  */
 export function flags(id, toy) {
-  const r = /** @type {any} */ (REC)[id], out = /** @type {[string, string[]?][]} */ ([]);
+  const r = toy?.access || /** @type {any} */ (REC)[id], out = /** @type {[string, string[]?][]} */ ([]);
   if (!r) return out;
   if (r.flash === 'strobe') out.push(['flash']);
-  r.motor.forEach((/** @type {string} */ m) => out.push([m]));
+  const motor = Array.isArray(r.motor) ? r.motor : [];
+  motor.forEach((/** @type {string} */ m) => out.push([m]));
   if (r.colour === 'needed') out.push(['colour', /** @type {string[]} */ (marksOf(toy?.accent || ''))]);
   if (r.motion === 'strong') out.push(['motion']);
   return out;
 }
 /** Glyph and word per flag, as the intro's access row shows them. @param {string} id @param {any} toy */
-export const flagsHTML = (id, toy) => flags(id, toy).map(([k, m]) => `<span class="acc-i">${glyph(k)}<b>${WORD[k]}</b>${m ? `<span class="marks">${m.map(mark).join('')}</span>` : ''}</span>`).join('');
+export const flagsHTML = (id, toy) => flags(id, toy).map(([k, m]) => `<span class="acc-i">${glyph(GLYPH_ALIAS[k] || k)}<b>${WORD[k] || k}</b>${m ? `<span class="marks">${m.map(mark).join('')}</span>` : ''}</span>`).join('');

@@ -86,8 +86,8 @@ export function meshColours(accent = '') {
   return m ? [cs[0], `oklch(${(+m[1] - 0.08).toFixed(2)} ${m[2]} ${(+m[3] + 40) % 360})`] : [cs[0], cs[0]];
 }
 
-/** The tier the toy runs on, then GPU when it can use WebGPU. @param {string} id */
-const tech = id => { const t = /** @type {any} */ (TECH)[id]; return t ? `<b>${TAG[t.tier]}</b>${t.webgpu ? `<b>${TAG.webgpu}</b>` : ''}` : ''; };
+/** The tier the toy runs on, then GPU when it can use WebGPU. @param {string} id @param {any} [toy] */
+const tech = (id, toy = null) => { const t = toy?.tech || /** @type {any} */ (TECH)[id]; return t && TAG[t.tier] ? `<b>${TAG[t.tier]}</b>${t.webgpu ? `<b>${TAG.webgpu}</b>` : ''}` : ''; };
 
 /** The still's mask: a ramp in from an arced right edge, thresholded by an 8 x 8 Bayer matrix in 4 px cells. */
 function ditherMask(w = 620, h = 630, cell = 4) {
@@ -161,7 +161,7 @@ export async function drawCard(host, id, t) {
     ${still ? `<img class="sc-still" alt="" src="${still}">` : ''}
     <div class="sc-mesh" style="--c1: ${c1}; --c2: ${c2}"></div>
     <div class="sc-name">${emblem ? `<div class="sc-ic" style="--emblem: url(${emblem})"></div>` : ''}<div class="sc-t">${t.name}</div>${t.tag ? `<div class="sc-tag">${t.tag}</div>` : ''}</div>
-    <div class="sc-foot"><div class="sc-facts">${t.sub || ''}</div><div class="sc-end"><div class="sc-badges">${tech(id)}</div><div class="sc-wm">${wm}</div></div></div>
+    <div class="sc-foot"><div class="sc-facts">${t.sub || ''}</div><div class="sc-end"><div class="sc-badges">${tech(id, t)}</div><div class="sc-wm">${wm}</div></div></div>
   </div>`;
   const card = /** @type {HTMLElement} */ (host.firstElementChild);
   // A long title steps down until it fits its column on one line.
