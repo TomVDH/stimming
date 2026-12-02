@@ -53,6 +53,10 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .invHead .status[data-state="saved"]::before { background: var(--good); }
 .inv .invHead .status[data-state="draft"]::before { background: var(--draft); }
 .inv .invHead button.ask { color: var(--warn); }
+.top .feedbackActions { display: flex; flex: none; align-items: center; gap: 0; margin-left: auto; }
+.top .feedbackActions .feedbackAction { width: 40px; justify-content: center; padding: 0; }
+.top .feedbackActions .feedbackAction svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.top .feedbackActions .feedbackAction.ask { color: var(--warn); }
 
 /* Full-width desktop top dock: live toy stage with icons beside it. */
 .inv .reviewDock { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px; align-items: start; }
@@ -1696,6 +1700,32 @@ async function save() {
 // ---- Wiring. ----
 
 function wire() {
+  const actions = /** @type {HTMLDivElement|null} */ ($('inv').querySelector('.actions'));
+  const top = document.querySelector('.top');
+  if (actions && top) {
+    const headerActions = document.createElement('div');
+    headerActions.className = 'feedbackActions';
+    headerActions.setAttribute('role', 'group');
+    headerActions.setAttribute('aria-label', 'Feedback actions');
+    const icons = {
+      save: '<path d="M4 3h13l3 3v15H4zM8 3v7h9V3M8 21v-7h11v7"/>',
+      exportAll: '<path d="M12 14V3m-4 4 4-4 4 4M5 13v7h14v-7"/>',
+      clear: '<path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/>',
+    };
+    const labels = { save: 'Save toy JSON', exportAll: 'Export all JSON', clear: 'Clear draft' };
+    for (const id of ['save', 'exportAll', 'clear']) {
+      const button = /** @type {HTMLButtonElement|null} */ (actions.querySelector(`#${id}`));
+      if (!button) continue;
+      button.className = 'w feedbackAction';
+      button.setAttribute('aria-label', labels[id]);
+      button.title = labels[id];
+      button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[id]}</svg>`;
+      headerActions.append(button);
+    }
+    const more = top.querySelector('.more');
+    top.insertBefore(headerActions, more);
+  }
+
   const pin = /** @type {HTMLButtonElement} */ ($('pinPreview'));
   const paintPin = () => {
     const pinned = desk.keep.get('pinPreview', false);
@@ -1819,9 +1849,21 @@ function wire() {
   };
   let asking = 0;
   const clear = $('clear');
-  const unask = () => { clearTimeout(asking); asking = 0; clear.textContent = 'Clear'; clear.classList.remove('ask'); };
+  const unask = () => {
+    clearTimeout(asking);
+    asking = 0;
+    clear.setAttribute('aria-label', 'Clear draft');
+    clear.title = 'Clear draft';
+    clear.classList.remove('ask');
+  };
   clear.onclick = () => {
-    if (!asking) { clear.textContent = 'Clear draft? Yes'; clear.classList.add('ask'); asking = setTimeout(unask, 4000); return; }
+    if (!asking) {
+      clear.setAttribute('aria-label', 'Confirm clear draft');
+      clear.title = 'Click again to clear this draft';
+      clear.classList.add('ask');
+      asking = setTimeout(unask, 4000);
+      return;
+    }
     unask();
     const id = current, prev = store.get(id), was = state[id];
     store.drop(id);
@@ -1886,6 +1928,7 @@ export default {
   },
   unmount() {
     document.documentElement.classList.remove('inv-light');
+    document.querySelector('.top .feedbackActions')?.remove();
     stopBarPreview();
     const f = /** @type {HTMLIFrameElement | null} */ (document.getElementById('frame'));
     if (f) f.src = 'about:blank';

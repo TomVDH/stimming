@@ -14,5 +14,6 @@ Add a compact keycap legend and improve the Help editor's visual previews for ty
 - [x] Add MKB and Mobile gesture modes with scroll and pinch zoom mapping.
 - [x] Add Windows and Mac modifier key legend and previews.
 - [x] Move save, export and double-confirmed clear actions into the top bar.
+- [x] Show those actions as icon-only controls in the sticky desk header.
 - [x] Wait for saved inventory records before Export all filters changed toys.
 - [ ] Review the Accesslab Help panel in the in-app browser.
