@@ -35,7 +35,7 @@ Signal Stim replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Cl
 | Surface | No boxes. Words and icons stand on the stage. The words carry a dark edge; the icons carry none (Tom, 2026-11-30): the blur behind the bar keeps them legible. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. Sheet titles and group headings (Settings, Dev) are in the alternate font, B612 Bold caps (Tom, 2026-11-30); `?fontflip` swaps them with the rest. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |
-| Hover | The white flash box closes in from the sides (Tom's pick). |
+| Hover | The white flash box opens outward from the centre in 3 frames at 30 fps: `clip-path: inset(0 50%)` to `inset(0 0)`, `0.1s steps(3, end)`. |
 | Highlight height | Everything that lights is 32 px tall, with equal air above and under: the flash box, a held pick, the icon diamond and the way back's boxes (Tom, 2026-11-30). The hit area stays 44 px. |
 | Press | The white box lands oversize on pointer down for one frame, holds at size, and parts on release. A key press shows no box. |
 | Focus | An ink bar at the control's foot. Never a ring. |
@@ -64,7 +64,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 
 ## The way back: the diamond
 
-A small line glyph floats at the stage's top, centred, cased in ink, with the bar's feathered blur while it is in use (Tom, 2026-11-30: "no more notch"). It leaves and returns with the bar, and takes the same flash beats in a 32 px box over the glyph (Tom, 2026-11-30). It is one of forty in `shared/glyphs.js`, picked at random on each load. Pointing or focus runs Signal Stim's own beats at 30 fps (Tom, 2026-11-30): the wordmark (21 px, no chevron, a dark edge) arrives under the bar's flash box, which lands and parts, while its wave starts at once and plays out in full (Tom, 2026-11-30). At 36 frames the white box lands as the bar first arrives (oversize, snap, hold), and the copy turns to two links, `< MAIN MENU | MUSINGS >` (Tom, 2026-11-30). They arrive as the bar does (Tom, 2026-11-30: same design language, exactly): the box holds three frames over them, then parts, and the words stand white with a dark edge. Each link then takes the bar's hover: the white box closes in from the sides. MAIN MENU goes to the menu; MUSINGS scrolls to the annex. A toy with no annex shows only `< MAIN MENU`. Leaving plays the bar's exit: the box drops to a line, and the line closes. With reduced motion, pointing shows the links at once, with no box. The link keeps the wordmark's width, so nothing moves. A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
+A small line glyph floats at the stage's top, centred, cased in ink, with the bar's feathered blur while it is in use (Tom, 2026-11-30: "no more notch"). It leaves and returns with the bar, and takes the same flash beats in a 32 px box over the glyph (Tom, 2026-11-30). It is one of forty in `shared/glyphs.js`, picked at random on each load. Pointing or focus runs Signal Stim's own beats at 30 fps (Tom, 2026-11-30): the wordmark (21 px, no chevron, a dark edge) arrives under the bar's flash box, which lands and parts, while its wave starts at once and plays out in full (Tom, 2026-11-30). At 36 frames the white box lands as the bar first arrives (oversize, snap, hold), and the copy turns to two links, `< MAIN MENU | MUSINGS >` (Tom, 2026-11-30). They arrive as the bar does (Tom, 2026-11-30: same design language, exactly): the box holds three frames over them, then parts, and the words stand white with a dark edge. Each link then takes the bar's hover: the white box opens outward from the centre. MAIN MENU goes to the menu; MUSINGS scrolls to the annex. A toy with no annex shows only `< MAIN MENU`. Leaving plays the bar's exit: the box drops to a line, and the line closes. With reduced motion, pointing shows the links at once, with no box. The link keeps the wordmark's width, so nothing moves. A click goes to the menu. It always stays. The toy's monogram is gone from the toy page.
 
 ## Floors
 
@@ -125,7 +125,7 @@ actions: [{ verb: 'star', label, tray: {
 | Heading | The name of the pointed, focused or picked tile. An option's `about` adds one line under it. |
 | Tile | A preview slot over the name. The slot holds an SVG glyph, a webp flipbook or a canvas swatch. `size` (0 to 1) scales it in its well. |
 | Picked | The name is a full-width tab at the frame's foot: `--acc-fill`, its text `--acc-on`, as a held pick does (Tom, 2026-11-28). Never a literal colour. |
-| Hover | The flash box closes in from the sides in 3 frames. |
+| Hover | The white flash box opens outward from the centre in 3 frames. |
 | Focus | An ink bar at the name's foot. Never a ring, on a tile or on a page arrow. |
 | Groups | `group` on an option starts a stretch of the ribbon. Its name stands over its first tile, in B612 caps. A stretch with no name keeps the row, so tiles align. A wider gap parts the groups. |
 | Ends | Page arrows show only where more lies. The ribbon's ends fade there. An arrow takes no focus. |
@@ -162,7 +162,7 @@ toy controls // [settings] [sound] [i] [?]
 |---|---|
 | Separators | A slash parts the groups. A double slash comes before the main controls. Nothing parts the controls inside a group. |
 | Gap | Every mark has 13 px of air each side: 26 px between two marks in a group. |
-| Main controls | Bare glyphs in the toy's ink, with thin black icon edges and no button borders (Tom, 2026-12-01). Pointing fills a diamond with the flash: its sides close in from the left and right points. Tried the same day: diamond caps, chamfered caps. Order (Tom, 2026-11-30): How to play (`?`), Settings, Dev with `?dev`, Sound. About stands after them in its own group (2026-11-30). |
+| Main controls | Bare glyphs in the toy's ink, with thin black icon edges and no button borders (Tom, 2026-12-01). Pointing opens a diamond with the flash from its centre in 3 frames. Tried the same day: diamond caps, chamfered caps. Order (Tom, 2026-11-30): How to play (`?`), Settings, Dev with `?dev`, Sound. About stands after them in its own group (2026-11-30). |
 | About | A book on a filled diamond in the toy's ink, alone at the bar's end (2026-11-30; it was the `i` keycap). Hidden for now (Tom, 2026-11-30): the way back's MUSINGS link covers it; `SHOW_ABOUT` in `shared/signal.js` brings it back. |
 | Way back | The diamond at the stage's top (The way back, above). Tried and dropped: the monogram in the bar, a corner icon, a watermark, a breadcrumb, a back keycap, a spine, a notch with ears (2026-11-29 to 30). |
 | How to play | The sheet is up to 860 px wide; its rows flow into columns of 250 px or more. |

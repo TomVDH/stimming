@@ -56,9 +56,12 @@
 /* The white box is a press, an open sheet or a held action. */
 .sg-btn:is([aria-expanded="true"], .is-on, .is-cut) { --sg-split: 0%; }
 .sg-btn.is-cut { transition: none; }
-/* Hover (Tom's pick): the white box closes in from the sides. */
+/* Hover opens a white fill from the centre in three frames. */
 @media (hover: hover) and (pointer: fine) {
+  .sg-btn::after { background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+  .sg-btn:is([aria-expanded="true"], .is-on, .is-cut)::after { clip-path: inset(0 0); }
   .sg-btn:not([aria-pressed="true"]:not(.sg-snd)):hover { --sg-split: 0%; }
+  .sg-btn:not([aria-pressed="true"]:not(.sg-snd)):hover::after { clip-path: inset(0 0); }
   .sg-btn:not([aria-pressed="true"]:not(.sg-snd)):hover :is(svg, span) { color: var(--fg); }
   /* The slider answers the pointer too: its thumb takes the ink. */
   .sg-slider:hover input::-webkit-slider-thumb { background: var(--acc-ink); }
@@ -136,8 +139,16 @@
   translate: -50% -50%; rotate: 45deg; background: var(--acc-ink); pointer-events: none;
 }
 .sg-ui .sg-bar .sg-read .sg-btn:is(:hover, [aria-expanded="true"], .is-on, .is-cut)::before { background: var(--fg); }
-/* The flash is a diamond: its sides close in from the left and right points. */
+/* The flash is a diamond. Hover opens it from the centre. */
 .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 38px; height: 38px; translate: -50% -50%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+@media (hover: hover) and (pointer: fine) {
+  .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after {
+    clip-path: polygon(50% 0, 50% 50%, 50% 100%, 50% 50%); transition: clip-path 0.1s steps(3, end);
+  }
+  .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn:is(:hover, [aria-expanded="true"], .is-on, .is-cut)::after {
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+}
 /* How to play, first tap: the toy's help quip alone; second tap: the controls (Tom, 2026-11-30). */
 .sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; font: 400 15px/1.45 "B612", var(--sans, system-ui); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
 .sg-ui .sg-sheet--how[data-step="1"] .sg-how, .sg-ui .sg-sheet--how:not([data-step="1"]) .sg-quip { display: none; }
@@ -376,11 +387,15 @@
 /* Phase menu: the links show whole, under the box's landing, as the bar's words do. */
 .sg-home[data-phase="menu"] .sg-mm span { opacity: var(--o, 1); }
 .sg-mm :is(.sg-go, .sg-pipe) span { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
-/* Once landed, each link takes the bar's hover: the white box closes in from the sides. */
+/* Once landed, each link takes the bar's centre-out hover. */
 .sg-go { position: relative; --sg-split: 50%; transition: --sg-split 0.1s steps(3, end); }
 .sg-go::after {
   content: ""; position: absolute; inset: 3px 2px; pointer-events: none; mix-blend-mode: difference;
   background: linear-gradient(90deg, #fff calc(50% - var(--sg-split) * 1.06), transparent 0 calc(50% + var(--sg-split) * 1.06), #fff 0);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sg-go::after { background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+  .sg-home[data-landed] .sg-go:is(:hover, :focus-visible)::after, .sg-home[data-landed] .sg-go.is-here::after { clip-path: inset(0 0); }
 }
 .sg-home[data-landed] .sg-go:is(:hover, :focus-visible) { --sg-split: 0%; }
 /* The current page is a part with no link: once landed it holds the white box, as a held pick does. */
