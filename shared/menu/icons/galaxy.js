@@ -1,84 +1,68 @@
-// Menu icon: galaxy. The menu boot and mountIcon() draw it into an svg.
+// Menu icon: Galaxy's MENU 6 tile from 2026-11-02.
 import { context } from './kit.js';
 
-// The tile's svg attributes, for pages that draw the icon elsewhere.
-export const attrs = {"viewBox":"0 0 128 128","data-box":"11 32 106 64"};
+export const attrs = { viewBox: '0 0 128 128', 'data-box': '7 7 114 114' };
 
-export const markup = `
-              <!-- The black hole: a tilted disk with streaks, two jets and a shadow. -->
-              <g class="gx-tilt" transform="rotate(-16 64 64)">
-                <g clip-path="url(#c-gx-back)">
-                  <path class="gx-disk" d="M9 64A55 13.2 0 1 0 119 64A55 13.2 0 1 0 9 64ZM43 64A21 5.04 0 1 0 85 64A21 5.04 0 1 0 43 64Z" fill="url(#g-gx-disk)" fill-rule="evenodd"/>
-                  <g fill="none" stroke="oklch(0.99 0.02 90 / 0.55)" stroke-width="1.1" stroke-linecap="round">
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="28" ry="6.72" stroke-dasharray="5 9"/>
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="37" ry="8.88" stroke-dasharray="9 11"/>
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="47" ry="11.28" stroke-dasharray="6 14"/>
-                  </g>
-                </g>
-                <path class="gx-jet" d="M61 64L64 31L67 64Z" fill="url(#g-gx-jet)"/>
-                <path class="gx-jet" d="M61 64L64 31L67 64Z" fill="url(#g-gx-jet)" transform="rotate(180 64 64)"/>
-              </g>
-              <circle cx="64" cy="64" r="19.6" fill="none" stroke="oklch(0.9 0.1 80)" stroke-width="3.2"/>
-              <circle cx="64" cy="64" r="16" fill="oklch(0.09 0.012 275)"/>
-              <circle cx="64" cy="64" r="16.7" fill="none" stroke="oklch(0.97 0.03 230)" stroke-width="1.1"/>
-              <!-- The near half of the disk crosses in front of the shadow. -->
-              <g class="gx-tilt" transform="rotate(-16 64 64)">
-                <g clip-path="url(#c-gx-front)">
-                  <path class="gx-disk" d="M9 64A55 13.2 0 1 0 119 64A55 13.2 0 1 0 9 64ZM43 64A21 5.04 0 1 0 85 64A21 5.04 0 1 0 43 64Z" fill="url(#g-gx-disk)" fill-rule="evenodd"/>
-                  <g fill="none" stroke="oklch(0.99 0.02 90 / 0.55)" stroke-width="1.1" stroke-linecap="round">
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="28" ry="6.72" stroke-dasharray="5 9"/>
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="37" ry="8.88" stroke-dasharray="9 11"/>
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="47" ry="11.28" stroke-dasharray="6 14"/>
-                  </g>
-                </g>
-              </g>
-            `;
+export const markup = '';
 
 export function draw(svg) {
-  const { gsap, d, ring, $, $$, toys, loop } = context(svg, 'galaxy');
-  // Galaxy: the pointer tilts the black hole's disk; it feeds while hovered.
-  {
-    const f = n => +n.toFixed(2);
-    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-    const R0 = 21, R1 = 55;
-    const REST = { tilt: -16, incl: 0.24, jet: 0.5 };
-    // Streak rings: radius, dash, gap, laps per flow loop.
-    const STREAKS = [[28, 5, 9, 3], [37, 9, 11, 2], [47, 6, 14, 1]];
-    // An elliptic ring: outer and inner edge, squashed by k.
-    const annulus = (ro, ri, k) => `M${64 - ro} 64A${ro} ${f(ro * k)} 0 1 0 ${64 + ro} 64A${ro} ${f(ro * k)} 0 1 0 ${64 - ro} 64ZM${64 - ri} 64A${ri} ${f(ri * k)} 0 1 0 ${64 + ri} 64A${ri} ${f(ri * k)} 0 1 0 ${64 - ri} 64Z`;
-    const jetD = (j, w) => { const L = 16 + 34 * j; return `M${64 - w} 64L64 ${f(64 - L)}L${64 + w} 64Z`; };
-    const q = s => [...$$(`#galaxy ${s}`)];
-    const tilts = q('.gx-tilt'), disks = q('.gx-disk'), sks = q('.gx-sk'), jets = q('.gx-jet');
-    const st = { ...REST, flow: 0 };
-    const draw = () => {
-      tilts.forEach(g => g.setAttribute('transform', `rotate(${f(st.tilt)} 64 64)`));
-      const d = annulus(R1, R0, st.incl);
-      disks.forEach(p => p.setAttribute('d', d));
-      sks.forEach((e, i) => {
-        const [r, da, ga, n] = STREAKS[i % STREAKS.length];
-        e.setAttribute('ry', f(r * st.incl));
-        // Whole dash periods keep the flow loop seamless.
-        e.setAttribute('stroke-dashoffset', f(-st.flow * (da + ga) * n));
-      });
-      jets.forEach(j => j.setAttribute('d', jetD(st.jet, 3)));
-    };
-    let flow = null;
-    const aim = p => p && gsap.to(st, {
-      tilt: REST.tilt + clamp((p[0] - 64) * 0.3, -14, 14), incl: clamp(REST.incl - (p[1] - 64) * 0.005, 0.1, 0.46),
-      duration: 0.5, ease: 'power3.out', overwrite: 'auto', onUpdate: draw,
-    });
-    toys.galaxy = {
-      enter(p) {
-        aim(p || [52, 40]);
-        gsap.to(st, { jet: 1, duration: 0.7, ease: 'power2.out', overwrite: 'auto', onUpdate: draw });
-        if (!flow) flow = gsap.fromTo(st, { flow: 0 }, { flow: 1, duration: 2.2, ease: 'none', repeat: -1, onUpdate: draw });
-      },
-      move: aim,
-      leave() {
-        flow?.kill(); flow = null;
-        gsap.to(st, { ...REST, flow: st.flow > 0.5 ? 1 : 0, duration: 1.1, ease: 'power3.out', overwrite: 'auto', onUpdate: draw, onComplete() { st.flow = 0; draw(); } });
-      },
-    };
+  const { gsap, $, toys } = context(svg, 'galaxy');
+  const art = $('galaxy').querySelector('svg');
+  const arms = [];
+  const dust = [];
+  const points = [];
+  for (let arm = 0; arm < 3; arm++) {
+    const pts = [];
+    for (let t = 0; t <= 2.6; t += 0.08) {
+      const r = Math.min(52, 10 * Math.exp(0.7 * t));
+      const a = t + arm * Math.PI * 2 / 3;
+      pts.push([64 + r * Math.cos(a), 64 + r * Math.sin(a)]);
+    }
+    arms.push(`<path d="M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}" fill="none" stroke="url(#gx-arm)" stroke-width="7" stroke-linecap="round"/>`);
+    for (let i = 3; i < pts.length - 1; i += 2) {
+      const [x, y] = pts[i];
+      const seed = arm * 100 + i;
+      const dx = Math.sin(seed * 12.9898) * 1.1;
+      const dy = Math.cos(seed * 7.233) * 1.1;
+      dust.push(`<circle cx="${(x + dx).toFixed(1)}" cy="${(y + dy).toFixed(1)}" r="${(0.45 + (seed % 5) * 0.12).toFixed(2)}" fill="oklch(0.94 0.05 82)" opacity="0.72"/>`);
+    }
   }
-  return toys["galaxy"];
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.399;
+    const r = 49 + (i % 2) * 7;
+    points.push(`<circle cx="${(64 + r * Math.cos(a)).toFixed(1)}" cy="${(64 + r * Math.sin(a)).toFixed(1)}" r="${i % 2 ? 1.1 : 0.7}" fill="#f5e7bf" opacity="0.8"/>`);
+  }
+  art.innerHTML = `<defs>
+    <radialGradient id="gx-core" cx="50%" cy="50%" r="50%"><stop stop-color="#fff7d1"/><stop offset="0.38" stop-color="#f0bd75"/><stop offset="1" stop-color="#e87858" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gx-arm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0bd75"/><stop offset="0.48" stop-color="#91a8da"/><stop offset="1" stop-color="#64c8bb"/></linearGradient>
+  </defs><g class="gx-spin">${arms.join('')}${dust.join('')}${points.join('')}</g>
+  <circle cx="64" cy="64" r="9" fill="url(#gx-core)"/><circle cx="64" cy="64" r="2.4" fill="#fff4d2"/>`;
+
+  const spin = art.querySelector('.gx-spin');
+  const state = { angle: 0, lastAngle: null, velocity: 0 };
+  let inertia = null;
+  const setAngle = () => spin.setAttribute('transform', `rotate(${state.angle.toFixed(2)} 64 64)`);
+  const track = p => {
+    if (!p) return;
+    const a = Math.atan2(p[1] - 64, p[0] - 64);
+    if (state.lastAngle !== null) {
+      let delta = a - state.lastAngle;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      state.velocity = delta * 180 / Math.PI;
+      state.angle += state.velocity;
+      setAngle();
+    }
+    state.lastAngle = a;
+  };
+  toys.galaxy = {
+    enter(p) { inertia?.kill(); inertia = null; state.lastAngle = null; track(p || [64, 18]); },
+    move: track,
+    leave() {
+      state.lastAngle = null;
+      inertia?.kill();
+      inertia = gsap.to(state, { angle: state.angle + state.velocity * 5, velocity: 0, duration: 1.8, ease: 'power3.out', overwrite: true, onUpdate: setAngle, onComplete() { inertia = null; } });
+    },
+  };
+  return toys.galaxy;
 }
