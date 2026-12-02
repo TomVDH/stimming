@@ -219,7 +219,8 @@ export function buildAnnexJson(existing, markdown) {
   const out = {};
   const body = parseAnnexMarkdown(markdown);
   if (body.length) out.body = body;
-  if (existing?.pairing?.title && existing?.pairing?.artist) out.pairing = structuredClone(existing.pairing);
+  if (Array.isArray(existing?.pairings) && existing.pairings.length) out.pairings = structuredClone(existing.pairings.slice(0, 4));
+  else if (existing?.pairing?.title && existing?.pairing?.artist) out.pairing = structuredClone(existing.pairing);
   if (Array.isArray(existing?.notes) && existing.notes.length) out.notes = structuredClone(existing.notes);
   return out;
 }

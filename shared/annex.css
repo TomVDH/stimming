@@ -92,7 +92,14 @@
 .about .ax-pair p { margin: 0; }
 /* The label stands on top of the strip, in the toy's ink. */
 /* The strip's label and the Attributions heading are one size and one voice. */
-.about .ax-pair-lab { margin-bottom: 12px !important; font-size: 14px; font-weight: 800; color: var(--ax-ink); }
+.about .ax-pair-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.about .ax-pair-lab { font-size: 14px; font-weight: 800; color: var(--ax-ink); }
+.about .ax-pair-nav { display: inline-flex; align-items: center; gap: 5px; color: var(--fg); font: 700 12px/1 var(--ax-slab); font-variant-numeric: tabular-nums; }
+.about .ax-pair-nav button { appearance: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.about .ax-pair-nav button:hover { background: #fff; color: var(--bg); }
+.about .ax-pair-nav button:focus-visible { outline: 2px solid var(--ax-ink); outline-offset: 2px; }
+.about .ax-pair-nav button svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
+.about .ax-pair-nav span { min-width: 34px; text-align: center; }
 .about .ax-pair-row { display: flex; align-items: center; gap: 9px; }
 /* The cover is square, as a Signal tile. */
 .about .ax-pair-cover { flex: none; width: 56px; aspect-ratio: 1; overflow: hidden; border-radius: 2px; background: oklch(0.2 0.012 275); }

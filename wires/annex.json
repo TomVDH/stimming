@@ -1,7 +1,14 @@
 {
-  "pairing": {
-    "title": "Only in the West",
-    "artist": "Yeek",
-    "apple": "https://music.apple.com/us/album/only-in-the-west/1693657473?i=1693657477"
-  }
+  "pairings": [
+    {
+      "title": "Only in the West",
+      "artist": "Yeek",
+      "apple": "https://music.apple.com/us/album/only-in-the-west/1693657473?i=1693657477"
+    },
+    {
+      "title": "Destination Never",
+      "artist": "MRD",
+      "apple": "https://music.apple.com/ca/album/destination-never/1754345883?i=1754346627"
+    }
+  ]
 }

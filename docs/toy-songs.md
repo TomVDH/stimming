@@ -1,6 +1,6 @@
 # Song picks per toy
 
-One indie, niche song per toy on the main shelf and the Lab Slate. Belgian toys get Belgian artists. Suggestions only: no toy plays these.
+One indie, niche song per toy on the main shelf and the Lab Slate. Keep extra songs Tom suggests as additional picks. Belgian toys get Belgian artists. Suggestions only: no toy plays these.
 
 | Toy | Song |
 |---|---|
@@ -48,6 +48,7 @@ One indie, niche song per toy on the main shelf and the Lab Slate. Belgian toys 
 | Oil slick | Lush, "Sweetness and Light" |
 | Jacob's ladder | Suicide, "Ghost Rider" |
 | Wind tunnel | Seefeel, "Climactic Phase #3" |
+| East Van Alley | Yeek, "Only in the West"; MRD, "Destination Never" |
 | Schlieren candle | Jessica Pratt, "Back, Baby" |
 | Lichtenberg burn | Fuck Buttons, "Bright Tomorrow" |
 | Steel wool | Liars, "Mr Your On Fire Mr" |

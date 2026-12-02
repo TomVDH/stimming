@@ -177,8 +177,8 @@ export function mountAnnex(id, toy, home) {
     if (mark) about.querySelector('.ax-sig')?.append(document.importNode(mark, true));
   }).catch(() => {});
 
-  // The music: one piece to play beside the toy (Tom, 2026-11-30).
-  // It comes from the toy's annex.json: `pairing: { title, artist, spotify, apple, youtube }`.
+  // The music: up to four pieces to play beside the toy.
+  // It comes from `pairings`; old `pairing` records still work.
   // Only `title` and `artist` must be there; a missing link becomes a search for the piece.
   // An Apple Music song link also brings the cover and a 30 second preview, played by the page's own control.
   /** @type {HTMLAudioElement | null} */
@@ -188,99 +188,116 @@ export function mountAnnex(id, toy, home) {
     if (pairAsked) return;
     pairAsked = true;
     fetch(new URL(`../${id}/annex.json`, import.meta.url)).then(r => (r.ok ? r.json() : null)).then(ax => {
-      const pr = ax?.pairing;
-      if (!pr?.title || !pr?.artist) return;
+      const candidates = Array.isArray(ax?.pairings) ? ax.pairings : ax?.pairing ? [ax.pairing] : [];
+      const songs = candidates.filter(pr => pr?.title && pr?.artist).slice(0, 4);
+      if (!songs.length) return;
       const box = /** @type {HTMLElement} */ (about.querySelector('.ax-pair'));
-      const q = encodeURIComponent(`${pr.title} ${pr.artist}`);
-      const links = [
-        ['Spotify', pr.spotify || `https://open.spotify.com/search/${q}`],
-        ['Apple Music', pr.apple || `https://music.apple.com/us/search?term=${q}`],
-        ['YouTube', pr.youtube || `https://www.youtube.com/results?search_query=${q}`],
-      ];
       // A drawn wave stands for the piece: 56 bars, the same for the same title each time.
-      let seed = 0;
-      for (const ch of `${pr.title}${pr.artist}`) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
-      const bars = Array.from({ length: 56 }, (_, n) => {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        // The bars swell and fall in three slow waves, so it reads as sound, not as noise.
-        const swell = 0.35 + 0.65 * Math.abs(Math.sin((n / 56) * Math.PI * 3 + 0.6));
-        const tall = Math.max(2, Math.round((4 + (seed / 4294967296) * 16) * swell));
-        return `<rect x="${n * 4}" y="${(22 - tall) / 2}" width="2" height="${tall}"/>`;
-      }).join('');
-      const wave = `<svg viewBox="0 0 222 22" width="222" height="22" aria-hidden="true">${bars}</svg>`;
-      box.innerHTML = `<p class="ax-pair-lab">${TUNES[Math.floor(Math.random() * TUNES.length)]}</p>
-        <div class="ax-pair-row"><span class="ax-pair-cover" hidden></span>
-        <div class="ax-pair-body">
-          <p class="ax-pair-line"><b>${esc(pr.title)}</b><span>${esc(pr.artist)}</span></p>
-          <div class="ax-pair-ctl">
-            <button type="button" class="ax-pair-play" aria-pressed="false" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg><span>Play</span></button>
-            <span class="ax-bars">${wave}<span class="ax-bars-on">${wave}</span></span>
-            <span class="ax-pair-links">${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MARKS[/** @type {keyof typeof MARKS} */ (l)]}"/></svg></a>`).join('')}</span>
-          </div>
-        </div></div>`;
-      // A link opens the service's own app when the visitor has it, and the web page when not.
-      // Spotify's app answers `spotify:`; Apple's Music app answers `music://` on Apple machines. YouTube has no desktop app.
-      const sp = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/.exec(pr.spotify || '');
-      const apps = {
-        Spotify: sp ? `spotify:${sp[1]}:${sp[2]}` : `spotify:search:${q}`,
-        'Apple Music': /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? String(links[1][1]).replace(/^https:/, 'music:') : '',
-      };
-      box.querySelectorAll('.ax-pair-links a').forEach(el => {
-        const link = /** @type {HTMLAnchorElement} */ (el);
-        const app = apps[/** @type {keyof typeof apps} */ (link.getAttribute('aria-label') || '')];
-        if (!app) return;
-        link.dataset.app = app;
-        link.addEventListener('click', e => {
-          // A click with a modifier key keeps the browser's own way: a new tab on the web page.
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-          e.preventDefault();
-          // The app takes the window's focus when it opens. No loss of focus in 0.9 s means no app: open the web page.
-          let gone = false;
-          const left = () => { gone = true; };
-          addEventListener('blur', left, { once: true });
-          location.href = app;
-          setTimeout(() => {
-            removeEventListener('blur', left);
-            if (!gone && !document.hidden) window.open(link.href, '_blank', 'noopener');
-          }, 900);
-        });
-      });
-      box.hidden = false;
-      // Apple's public lookup gives the cover and the preview for the song's id.
-      const song = /[?&]i=(\d+)/.exec(pr.apple || '')?.[1];
-      if (!song) return;
-      fetch(`https://itunes.apple.com/lookup?id=${song}`).then(r => r.json()).then(d => {
-        const hit = d?.results?.[0];
-        if (!hit) return;
-        const cover = /** @type {HTMLElement} */ (box.querySelector('.ax-pair-cover'));
-        if (hit.artworkUrl100) {
-          const im = new Image();
-          im.alt = '';
-          im.loading = 'lazy';
-          im.src = String(hit.artworkUrl100).replace('100x100bb', '300x300bb');
-          cover.append(im);
-          cover.hidden = false;
-        }
-        if (!hit.previewUrl) return;
-        const btn = /** @type {HTMLButtonElement} */ (box.querySelector('.ax-pair-play'));
-        const word = /** @type {HTMLElement} */ (btn.querySelector('span'));
-        const audio = new Audio();
-        audio.preload = 'none';
-        audio.src = hit.previewUrl;
-        pairAudio = audio;
-        const show = () => {
-          const on = !audio.paused && !audio.ended;
-          btn.setAttribute('aria-pressed', String(on));
-          word.textContent = on ? 'Pause' : 'Play';
+      let index = 0, request = 0;
+      const render = () => {
+        const run = ++request;
+        pairAudio?.pause();
+        pairAudio = null;
+        box.style.setProperty('--pp', '0');
+        const pr = songs[index];
+        const q = encodeURIComponent(`${pr.title} ${pr.artist}`);
+        const links = [
+          ['Spotify', pr.spotify || `https://open.spotify.com/search/${q}`],
+          ['Apple Music', pr.apple || `https://music.apple.com/us/search?term=${q}`],
+          ['YouTube', pr.youtube || `https://www.youtube.com/results?search_query=${q}`],
+        ];
+        let seed = 0;
+        for (const ch of `${pr.title}${pr.artist}`) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+        const bars = Array.from({ length: 56 }, (_, n) => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          const swell = 0.35 + 0.65 * Math.abs(Math.sin((n / 56) * Math.PI * 3 + 0.6));
+          const tall = Math.max(2, Math.round((4 + (seed / 4294967296) * 16) * swell));
+          return `<rect x="${n * 4}" y="${(22 - tall) / 2}" width="2" height="${tall}"/>`;
+        }).join('');
+        const wave = `<svg viewBox="0 0 222 22" width="222" height="22" aria-hidden="true">${bars}</svg>`;
+        const nav = songs.length > 1 ? `<div class="ax-pair-nav" role="group" aria-label="Song suggestions">
+          <button type="button" data-step="-1" aria-label="Previous song"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8 2 4 6l4 4"/></svg></button>
+          <span aria-live="polite">${index + 1} / ${songs.length}</span>
+          <button type="button" data-step="1" aria-label="Next song"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg></button>
+        </div>` : '';
+        box.innerHTML = `<div class="ax-pair-head"><p class="ax-pair-lab">${TUNES[Math.floor(Math.random() * TUNES.length)]}</p>${nav}</div>
+          <div class="ax-pair-row"><span class="ax-pair-cover" hidden></span>
+          <div class="ax-pair-body">
+            <p class="ax-pair-line" aria-live="polite"><b>${esc(pr.title)}</b><span>${esc(pr.artist)}</span></p>
+            <div class="ax-pair-ctl">
+              <button type="button" class="ax-pair-play" aria-pressed="false" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg><span>Play</span></button>
+              <span class="ax-bars">${wave}<span class="ax-bars-on">${wave}</span></span>
+              <span class="ax-pair-links">${links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MARKS[/** @type {keyof typeof MARKS} */ (l)]}"/></svg></a>`).join('')}</span>
+            </div>
+          </div></div>`;
+        box.querySelectorAll('.ax-pair-nav button').forEach(button => button.addEventListener('click', () => {
+          index = (index + Number(button.getAttribute('data-step')) + songs.length) % songs.length;
+          render();
+        }));
+        // A link opens the service's app when available, then falls back to its web page.
+        const sp = /open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/.exec(pr.spotify || '');
+        const apps = {
+          Spotify: sp ? `spotify:${sp[1]}:${sp[2]}` : `spotify:search:${q}`,
+          'Apple Music': /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? String(links[1][1]).replace(/^https:/, 'music:') : '',
         };
-        // The wave fills with the toy's ink as the preview runs.
-        audio.addEventListener('timeupdate', () => box.style.setProperty('--pp', String(audio.duration ? audio.currentTime / audio.duration : 0)));
-        for (const ev of ['play', 'pause', 'ended']) audio.addEventListener(ev, show);
-        audio.addEventListener('ended', () => box.style.setProperty('--pp', '0'));
-        btn.addEventListener('click', () => { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); });
-        btn.setAttribute('aria-label', `Play a preview of ${pr.title}`);
-        btn.hidden = false;
-      }).catch(() => {});
+        box.querySelectorAll('.ax-pair-links a').forEach(el => {
+          const link = /** @type {HTMLAnchorElement} */ (el);
+          const app = apps[/** @type {keyof typeof apps} */ (link.getAttribute('aria-label') || '')];
+          if (!app) return;
+          link.dataset.app = app;
+          link.addEventListener('click', e => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            let gone = false;
+            const left = () => { gone = true; };
+            addEventListener('blur', left, { once: true });
+            location.href = app;
+            setTimeout(() => {
+              removeEventListener('blur', left);
+              if (!gone && !document.hidden) window.open(link.href, '_blank', 'noopener');
+            }, 900);
+          });
+        });
+        box.hidden = false;
+        const song = /[?&]i=(\d+)/.exec(pr.apple || '')?.[1];
+        if (!song) return;
+        fetch(`https://itunes.apple.com/lookup?id=${song}`).then(r => r.json()).then(d => {
+          if (run !== request) return;
+          const hit = d?.results?.[0];
+          if (!hit) return;
+          const cover = /** @type {HTMLElement} */ (box.querySelector('.ax-pair-cover'));
+          if (hit.artworkUrl100) {
+            const im = new Image();
+            im.alt = '';
+            im.loading = 'lazy';
+            im.src = String(hit.artworkUrl100).replace('100x100bb', '300x300bb');
+            cover.append(im);
+            cover.hidden = false;
+          }
+          if (!hit.previewUrl) return;
+          const btn = /** @type {HTMLButtonElement} */ (box.querySelector('.ax-pair-play'));
+          const word = /** @type {HTMLElement} */ (btn.querySelector('span'));
+          const audio = new Audio();
+          audio.preload = 'none';
+          audio.src = hit.previewUrl;
+          pairAudio = audio;
+          const show = () => {
+            if (run !== request) return;
+            const on = !audio.paused && !audio.ended;
+            btn.setAttribute('aria-pressed', String(on));
+            word.textContent = on ? 'Pause' : 'Play';
+          };
+          audio.addEventListener('timeupdate', () => {
+            if (run === request) box.style.setProperty('--pp', String(audio.duration ? audio.currentTime / audio.duration : 0));
+          });
+          for (const ev of ['play', 'pause', 'ended']) audio.addEventListener(ev, show);
+          audio.addEventListener('ended', () => { if (run === request) box.style.setProperty('--pp', '0'); });
+          btn.addEventListener('click', () => { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); });
+          btn.setAttribute('aria-label', `Play a preview of ${pr.title}`);
+          btn.hidden = false;
+        }).catch(() => {});
+      };
+      render();
     }).catch(() => {});
   };
 

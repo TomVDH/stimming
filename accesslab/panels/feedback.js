@@ -1177,7 +1177,7 @@ function renderAnnexPreview(/** @type {string} */ markdown) {
   $('annexSum').textContent = [
     dirty ? 'edited' : blocks.length ? 'from annex.json' : 'empty',
     words ? `${words} words` : '',
-    currentAnnexFile?.pairing?.title ? `song: ${currentAnnexFile.pairing.title}` : '',
+    Array.isArray(currentAnnexFile?.pairings) && currentAnnexFile.pairings.length ? `songs: ${Math.min(4, currentAnnexFile.pairings.length)}` : currentAnnexFile?.pairing?.title ? `song: ${currentAnnexFile.pairing.title}` : '',
   ].filter(Boolean).join(' · ');
 }
 
@@ -1193,8 +1193,9 @@ function loadAnnexFor(/** @type {string} */ id) {
     if (id !== current || !$('inv')) return;
     currentAnnexFile = ax;
     currentAnnexBaseline = annexToMarkdown(ax);
-    if (ax?.pairing?.title && ax?.pairing?.artist) {
-      pairEl.textContent = `Pairing in annex.json: ${ax.pairing.title} by ${ax.pairing.artist}`;
+    const pairings = Array.isArray(ax?.pairings) ? ax.pairings.slice(0, 4) : ax?.pairing ? [ax.pairing] : [];
+    if (pairings.some(pr => pr?.title && pr?.artist)) {
+      pairEl.textContent = `Song suggestions in annex.json: ${pairings.filter(pr => pr?.title && pr?.artist).map(pr => `${pr.title} by ${pr.artist}`).join(' · ')}`;
       pairEl.hidden = false;
     }
     const active = typeof rec.annex?.markdown === 'string' ? rec.annex.markdown : currentAnnexBaseline;
