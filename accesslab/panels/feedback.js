@@ -946,7 +946,7 @@ function showIcon() {
     restyle(/** @type {HTMLElement} */ (n), NAKED);
   }
   for (const c of /** @type {HTMLElement[]} */ ([...a.children])) if (!c.matches('.obj')) restyle(c, 'display: none !important;');
-  restyle(a, 'position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; width: 128px !important; height: 128px !important; margin: 0 !important; padding: 0 !important; opacity: 1 !important; filter: none !important; transform: none !important; transition: none !important;');
+  restyle(a, 'position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; width: 96px !important; height: 96px !important; margin: 0 !important; padding: 0 !important; opacity: 1 !important; filter: none !important; transform: none !important;');
 }
 
 async function loadMenu() {
