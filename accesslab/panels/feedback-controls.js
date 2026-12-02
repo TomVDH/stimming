@@ -169,10 +169,20 @@ const selectBox = (/** @type {string[]} */ words, /** @type {string} */ value, /
   return s;
 };
 
-const cell = (/** @type {string} */ label, /** @type {Node} */ control, cls = '') => {
+const cell = (/** @type {string} */ label, /** @type {Node} */ control, cls = '', hint = '') => {
   const wrap = el('label', `ctl-cell ${cls}`.trim());
   wrap.append(el('span', 'hd', label), control);
+  if (hint) wrap.append(el('span', 'ctl-hint', hint));
   return wrap;
+};
+
+const previewEye = () => {
+  const eye = el('svg', 'ctl-previewEye');
+  eye.setAttribute('viewBox', '0 0 24 24');
+  eye.setAttribute('aria-hidden', 'true');
+  eye.innerHTML = '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>';
+  eye.title = 'Loaded in toy preview';
+  return eye;
 };
 
 const kbdBadge = (/** @type {string} */ text) => el('kbd', 'sg-kbd', text);
@@ -370,12 +380,7 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     tabCountEls[id] = num;
     b.append(document.createTextNode(label + ' '), num);
     if (opts.previewed && ['bar', 'settings', 'help'].includes(id)) {
-      const eye = el('svg', 'ctl-previewEye');
-      eye.setAttribute('viewBox', '0 0 24 24');
-      eye.setAttribute('aria-hidden', 'true');
-      eye.innerHTML = '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>';
-      eye.title = 'Loaded in toy preview';
-      b.append(eye);
+      b.append(previewEye());
     }
     nav.append(b);
   });
@@ -431,6 +436,7 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     const p1Changed = e.panel.helpQuip !== null && helpCur !== helpBase;
     p1Mark.hidden = !p1Changed;
     p1Title.append('How to play · pane 1 ', p1Mark);
+    if (opts.previewed) p1Title.append(previewEye());
     const resetHelp = wordBtn('Reset helper', () => {
       e.panel.helpQuip = null;
       rerender('help', true);
@@ -576,11 +582,12 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
   // Header strip with contextual + Add buttons.
   const head = el('div', 'ctl-secHead');
   const titleMap = /** @type {Record<string, string>} */ ({
-    bar: 'Bar & canvas controls',
-    settings: 'Settings sheet rows',
-    system: 'Shell chrome & source',
+    bar: 'Control bar & toy-surface actions',
+    settings: 'Settings panel rows',
+    system: 'Built-in shell controls',
   });
   const headLabel = el('span', 'hd', `${titleMap[activeTab]}${o.captured && !manual ? ` · ${o.captured}` : ''}`);
+  if (opts.previewed && ['bar', 'settings'].includes(activeTab)) headLabel.append(previewEye());
   head.append(headLabel);
 
   const addNew = (/** @type {string} */ kind, /** @type {string} */ location, /** @type {string} */ prefix) => {
@@ -666,7 +673,8 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     const paintSummary = (/** @type {any} */ cur) => {
       const st = manual ? (cur.delete ? 'deleted' : 'unchanged') : controlRowState(obs, cur);
       rowWrap.classList.toggle('is-deleted', !!cur.delete);
-      titleEl.textContent = cur.label || cur.id || 'Untitled control';
+      titleEl.replaceChildren(document.createTextNode(cur.label || cur.id || 'Untitled control'));
+      if (opts.previewed && ['bar', 'settings'].includes(activeTab)) titleEl.append(previewEye());
       liveEl.textContent = cur.value && cur.value !== cur.label ? `· ${cur.value}` : '';
       liveEl.hidden = !liveEl.textContent;
       const metaParts = [cur.location !== activeTab ? `${cur.location} · ${cur.kind}` : cur.kind];

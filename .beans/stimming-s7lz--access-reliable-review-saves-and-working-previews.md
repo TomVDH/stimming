@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-02T04:13:14Z
-updated_at: 2026-12-02T08:59:42Z
+updated_at: 2026-12-02T09:11:55Z
 ---
 
 Fix and clarify review persistence; add sticky toy preview, deletion markers for settings fields, and icon/bar previews in the Feedback desk.
@@ -37,3 +37,5 @@ Fixed by sizing the full `html > body > .wrap > main > .stim-frame > .stage` cha
 
 - [x] Add a temporary live viewport preview for edited toy copy, accent and Help intro.
 - [x] Explain control type and location in plain language, including the toy surface.
+
+- [x] Add loaded-preview eyes to the visible Settings rows and Help intro heading.

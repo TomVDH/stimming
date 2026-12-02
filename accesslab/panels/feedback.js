@@ -1134,6 +1134,7 @@ function previewToy() {
   $('previewToy').setAttribute('aria-pressed', 'false');
   play.hidden = true;
   box.classList.remove('idle');
+  drawControls();
   frame.onload = () => {
     void applyFeedbackPreview(id, run).then(applied => {
       if (id !== current || run !== previewRun) return;
