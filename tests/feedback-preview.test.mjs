@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blankControls } from '../accesslab/control-schema.js';
-import { buildPreviewSpec, computeAccentVars, createPreviewEye, syncPreviewEyes } from '../accesslab/feedback-preview.js';
+import { buildPreviewSpec, computeAccentVars, createPreviewEye, patchIntroDOM, syncPreviewEyes } from '../accesslab/feedback-preview.js';
 
 test('computeAccentVars keeps light accents on dark ink and falls back for dark gradients', () => {
   const solid = computeAccentVars('oklch(0.84 0.14 90)');
@@ -116,4 +116,121 @@ test('createPreviewEye uses the SVG namespace and syncPreviewEyes toggles live s
   syncPreviewEyes(/** @type {any} */ (root), true);
   assert.equal(eye.classList.contains('is-live'), true);
   assert.equal(eye.querySelector('title').textContent, 'Active in toy preview');
+});
+
+test('patchIntroDOM deduplicates intro-nl and keeps Dutch+IPA directly after the title', () => {
+  const mkEl = (tag, cls = '') => {
+    const node = {
+      tagName: tag.toUpperCase(),
+      className: cls,
+      attrs: {},
+      children: [],
+      parentNode: null,
+      text: '',
+      style: { setProperty() {} },
+      get classList() {
+        return { contains: c => node.className.split(/\s+/).includes(c) };
+      },
+      get textContent() {
+        return node.children.length ? node.children.map(c => c.textContent).join('') : node.text;
+      },
+      set textContent(v) {
+        node.children = [];
+        node.text = String(v ?? '');
+      },
+      get nextElementSibling() {
+        if (!node.parentNode) return null;
+        const sibs = node.parentNode.children.filter(c => c.tagName);
+        return sibs[sibs.indexOf(node) + 1] || null;
+      },
+      setAttribute(k, v) { node.attrs[k] = v; },
+      append(...items) {
+        for (const item of items) {
+          item.parentNode = node;
+          node.children.push(item);
+        }
+      },
+      replaceChildren(...items) {
+        for (const c of node.children) c.parentNode = null;
+        node.children = [];
+        node.text = '';
+        node.append(...items);
+      },
+      after(...items) {
+        if (!node.parentNode) return;
+        const list = node.parentNode.children;
+        for (const item of items) {
+          if (item.parentNode) {
+            const oldIdx = item.parentNode.children.indexOf(item);
+            if (oldIdx >= 0) item.parentNode.children.splice(oldIdx, 1);
+          }
+          item.parentNode = node.parentNode;
+        }
+        const idx = list.indexOf(node);
+        list.splice(idx + 1, 0, ...items);
+      },
+      remove() {
+        if (!node.parentNode) return;
+        const idx = node.parentNode.children.indexOf(node);
+        if (idx >= 0) node.parentNode.children.splice(idx, 1);
+        node.parentNode = null;
+      },
+      matches(sel) {
+        const parts = sel.split(':not(');
+        const base = parts[0].slice(1);
+        const hasBase = node.className.split(/\s+/).includes(base);
+        if (!hasBase) return false;
+        if (parts[1]) {
+          const notCls = parts[1].slice(1, -1);
+          return !node.className.split(/\s+/).includes(notCls);
+        }
+        return true;
+      },
+      querySelector(sel) { return node.querySelectorAll(sel)[0] || null; },
+      querySelectorAll(sel) {
+        const out = [];
+        const walk = cur => {
+          if (!cur.children) return;
+          for (const c of cur.children) {
+            if (c.tagName && c.matches(sel)) out.push(c);
+            walk(c);
+          }
+        };
+        walk(node);
+        return out;
+      },
+    };
+    return node;
+  };
+  const fakeDoc = {
+    createElement: tag => mkEl(tag),
+    createTextNode: text => ({ textContent: text, parentNode: null }),
+  };
+
+  const intro = mkEl('div', 'intro');
+  const text = mkEl('div', 'intro-text');
+  const name = mkEl('span', 'intro-name');
+  const nl1 = mkEl('span', 'intro-nl');
+  const tagEn = mkEl('span', 'intro-tag');
+  const tagNl = mkEl('span', 'intro-tag intro-tag--nl');
+  const nl2 = mkEl('span', 'intro-nl');
+  text.append(name, nl1, tagEn, tagNl, nl2);
+  intro.append(text);
+  const doc = {
+    ...fakeDoc,
+    querySelector: sel => (sel === '.intro' ? intro : null),
+  };
+
+  patchIntroDOM(/** @type {any} */ (doc), {
+    name: 'Morpher',
+    nl: 'Vloeivorm',
+    ipa: "'vlui,vɔrm",
+    tag: 'Having a bit of a shape crisis.',
+    tagNl: 'We beginnen allemaal ergens...',
+  });
+
+  const classes = text.children.map(c => c.className);
+  assert.deepEqual(classes, ['intro-name', 'intro-nl', 'intro-tag', 'intro-tag intro-tag--nl']);
+  assert.equal(text.querySelectorAll('.intro-nl').length, 1);
+  assert.equal(text.children[1].textContent, "Vloeivorm /'vlui,vɔrm/");
 });

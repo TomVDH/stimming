@@ -163,26 +163,34 @@ export function patchIntroDOM(doc, info) {
   if (name.textContent !== info.name) name.textContent = String(info.name ?? '');
   const accent = String(info.accent || '');
   if (accent) intro.style.setProperty('--ink', accent);
-  const nl = text.querySelector('.intro-nl');
+  const nls = [...text.querySelectorAll('.intro-nl')];
+  const nl = nls[0] || null;
+  for (let i = 1; i < nls.length; i++) nls[i].remove();
+  let nlLine = nl;
   if (info.nl) {
-    const line = nl || doc.createElement('span');
-    line.className = 'intro-nl';
-    line.setAttribute('lang', 'nl');
-    if (line.textContent !== `${info.nl}${info.ipa ? ` /${info.ipa}/` : ''}`) {
-      line.replaceChildren(doc.createTextNode(`${info.nl}${info.ipa ? ' ' : ''}`));
+    nlLine = nl || doc.createElement('span');
+    nlLine.className = 'intro-nl';
+    nlLine.setAttribute('lang', 'nl');
+    if (nlLine.textContent !== `${info.nl}${info.ipa ? ` /${info.ipa}/` : ''}`) {
+      nlLine.replaceChildren(doc.createTextNode(`${info.nl}${info.ipa ? ' ' : ''}`));
       if (info.ipa) {
         const ipa = doc.createElement('span');
         ipa.className = 'ipa';
         ipa.textContent = `/${info.ipa}/`;
-        line.append(ipa);
+        nlLine.append(ipa);
       }
     }
-    if (!nl) name.after(line);
+    if (name.nextElementSibling !== nlLine) name.after(nlLine);
   } else {
     nl?.remove();
+    nlLine = null;
   }
-  const english = text.querySelector('.intro-tag:not(.intro-tag--nl)');
-  const dutch = text.querySelector('.intro-tag--nl');
+  const enTags = [...text.querySelectorAll('.intro-tag:not(.intro-tag--nl)')];
+  const nlTags = [...text.querySelectorAll('.intro-tag--nl')];
+  for (let i = 1; i < enTags.length; i++) enTags[i].remove();
+  for (let i = 1; i < nlTags.length; i++) nlTags[i].remove();
+  const english = enTags[0] || null;
+  const dutch = nlTags[0] || null;
   const setTag = (
     /** @type {Element | null} */ existing,
     /** @type {string | null | undefined} */ value,
@@ -195,10 +203,10 @@ export function patchIntroDOM(doc, info) {
     tag.className = cls;
     tag.setAttribute('lang', lang);
     if (tag.textContent !== value) tag.textContent = value;
-    if (!existing) after.after(tag);
+    if (after.nextElementSibling !== tag) after.after(tag);
     return tag;
   };
-  const anchor = text.querySelector('.intro-sub') || name;
+  const anchor = text.querySelector('.intro-sub') || nlLine || name;
   const en = setTag(english, info.tag, 'intro-tag', 'en', anchor);
   setTag(dutch, info.tagNl, 'intro-tag intro-tag--nl', 'nl', en || anchor);
 }
