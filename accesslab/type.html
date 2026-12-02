@@ -67,6 +67,8 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
       <div class="bar" role="toolbar" aria-label="Probe controls">
         <button class="w mo-btn" type="button" id="motionBtn"></button>
         <span class="sl">/</span>
+        <button class="w" type="button" id="introBtn" aria-pressed="false">Freeze intro</button>
+        <span class="sl">/</span>
         <button class="w" type="button" id="cardBtn" aria-pressed="true">Info card</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="annexBtn">Annex</button>
@@ -139,6 +141,7 @@ const DEFAULT = {
   regCase: false,
   dev: false,
   card: true,
+  freezeIntro: false,
 };
 
 const PRESETS = [
@@ -205,6 +208,7 @@ let state = (() => {
         regCase: Boolean(raw.regCase),
         dev: Boolean(raw.dev),
         card: raw.card === undefined ? true : Boolean(raw.card),
+        freezeIntro: Boolean(raw.freezeIntro),
       };
     }
   } catch {}
@@ -293,34 +297,70 @@ function buildFrameCSS() {
 
   return `
 ${LOCAL_FONT_CSS}
-:root { --sans: ${p.stack} !important; --slab: ${b.stack} !important; --intro-display: ${h.stack} !important; --intro-detail: ${p.stack} !important; }
+:root {
+  --sans: ${p.stack} !important;
+  --slab: ${b.stack} !important;
+  --intro-display: ${b.stack} !important;
+  --intro-detail: ${p.stack} !important;
+  --intro-nl: ${p.stack} !important;
+  --intro-tag: ${p.stack} !important;
+  --intro-tag-nl: ${p.stack} !important;
+}
 .sg-ui { --slab: ${b.stack} !important; }
 .stim-annex .about { --ax-slab: ${b.stack} !important; }
 
-/* Bar, wordmark & display slab voice */
-.mark, .sg-ui, .sg-bar, .sg-btn, .sg-opt, .sg-row, .sg-tip, .about .ax-title h1, .about .ax-nl, .about .ax-series, .ax-veil span,
+/* Bar v3, Ribbon tray, Wordmark, Intro display & Annex display slab voice */
+.mark, .sg-home .mark, .sg-ui, .sg-bar, .sg-btn, .sg-opt, .sg-row, .sg-tip,
+.sgt-tray, .sgt-tile, .sgt-label, .sgt-letter,
+.intro .intro-name, .intro[data-look] .intro-name,
+.about .ax-title h1, .about .ax-nl, .about .ax-nl b, .about .ax-series, .about .ax-play, .ax-veil span,
+.about .ax-credit .ax-word .mark, .about .ax-sig-main,
 .probe-card .c-name, .about .axl h2, .about .axl h3, .about .axl blockquote, .about .axl-drop::first-letter {
   ${decl(state.bar, b)}
 }
 
-/* Page & prose voice */
-body, .intro-tag, .intro-nl, .sg-ui .sg-quip, .sg-ui .sg-how-row > span, .about .ax-tag, .about .ax-nl span,
-.about .axl, .about .axl p, .about .axl-stand, .about .axl-fig figcaption,
+/* Page, Intro copy, How to play prose, Ribbon description & Annex body voice */
+body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[data-look] .intro-tag,
+.intro .intro-tag--nl, .intro[data-look] .intro-tag--nl, .intro .intro-sub, .intro[data-look] .intro-sub,
+.sg-ui .sg-quip, .sg-ui .sg-how-row > span, .sgt-about,
+.about .ax-tag, .about .ax-nl span, .about .ax-empty p, .about .ax-attr li, .about .ax-attr-what, .about .ax-attr-by,
+.about .axl, .about .axl p, .about .axl-stand, .about .axl-fig figcaption, .about .axl-entry-body h4, .about .axl-entry-body p,
 .probe-card .c-latin, .probe-card .c-v {
   ${decl(state.page, p)}
 }
 
-/* Sheet titles & group headings */
-.intro-name, .sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .about .ax-pair-lab, .about .ax-attr h2,
+/* Sheet titles, Ribbon titles, Group headings, Star Chart kickers & Annex rubrics */
+.sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .sgt-title,
+.about .ax-pair-lab, .about .ax-attr h2,
 .probe-card .c-type, .probe-card .c-k, .about .axl-kicker {
   ${decl(state.head, h)}
 }
 
-/* Keycaps & small UI data */
-.sg-ui .sg-input kbd, .sg-ui .sg-cap, .sg-dev-row, .sg-dev-lb, .sg-dev-v, .about .ax-tech, .about .ax-pair, .about .ax-pair-play,
-.about .axl-when, .about .ax-attr-ver, .about .ax-attr-lic {
+/* Keycaps, Dev drawer rows, Intro tags/access/loader & Annex metadata/footer */
+.sg-ui .sg-input kbd, .sg-ui .sg-input small, .sg-ui .sg-cap, .sg-ui .sg-sheet-hd em,
+.sg-dev-row, .sg-dev-lb, .sg-dev-v, .sg-dev-gh small,
+.intro .acc, .intro .intro-tech .tag, .intro-snd, .intro-num, .intro-loader > .intro-note, .intro-loader > .intro-wait,
+.about .ax-tech, .about .ax-tech .tag, .about .ax-pair, .about .ax-pair-line, .about .ax-pair-play,
+.about .ax-attr-ver, .about .ax-attr-lic, .about .ax-credit, .about .ax-sig-pre, .about .ax-sig-post,
+.about .axl-when {
   ${decl(state.data, d)}
 }
+
+/* Frozen real Intro overlay: locks every intro line open and legible while testing fonts. */
+#probe-frozen-intro {
+  position: absolute !important; inset: 0 !important; z-index: 25 !important;
+  opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+  background: oklch(0.11 0.012 275 / 0.88) !important;
+  -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important;
+}
+#probe-frozen-intro * {
+  animation: none !important; transition: none !important;
+  opacity: 1 !important; visibility: visible !important; clip-path: none !important;
+}
+#probe-frozen-intro .intro-box { opacity: 0 !important; }
+#probe-frozen-intro .intro-loader, #probe-frozen-intro .intro-wait, #probe-frozen-intro .intro-note { display: none !important; }
+#probe-frozen-intro .intro-nl .ipa { opacity: 0.6 !important; }
+#probe-frozen-intro .intro-tag--nl { opacity: 0.62 !important; }
 
 /* Star Chart style floating info card over the live Pop field stage (from starchart/card.css). */
 .probe-card {
@@ -365,7 +405,55 @@ ${state.regCase ? '*, *::before, *::after { text-transform: none !important; }' 
 let headObs = null;
 /** @type {MutationObserver | null} */
 let bodyObs = null;
+/** @type {HTMLElement | null} */
+let capturedIntro = null;
 const popAnnexPromise = fetch('../pop/annex.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+
+function captureRealIntro(doc) {
+  const live = doc.querySelector('.intro:not(#probe-frozen-intro)');
+  if (!(live instanceof HTMLElement)) return;
+  const name = live.querySelector('.intro-name');
+  if (!name?.textContent?.trim()) return;
+  const clone = /** @type {HTMLElement} */ (live.cloneNode(true));
+  clone.id = 'probe-frozen-intro';
+  clone.classList.remove('is-out', 'is-exit', 'is-fade');
+  clone.classList.add('is-live');
+  clone.style.removeProperty('opacity');
+  clone.style.removeProperty('display');
+  capturedIntro = clone;
+}
+
+function buildFallbackIntro(doc) {
+  const wrap = doc.createElement('div');
+  wrap.id = 'probe-frozen-intro';
+  wrap.className = 'intro is-live';
+  wrap.dataset.look = 'signal';
+  wrap.style.setProperty('--ink', 'oklch(0.9 0.2 128)');
+  const emb = new URL('../shared/emblems/pop.svg', location.href).href;
+  wrap.innerHTML = `<div class="intro-text">
+    <span class="intro-badge"><span class="intro-logo" style="-webkit-mask-image:url('${emb}');mask-image:url('${emb}')"></span></span>
+    <span class="intro-name">Pop field</span>
+    <span class="intro-nl" lang="nl">Bubbelplastiek <span class="ipa">/ˈbʏbəlplɑsˌtik/</span></span>
+    <span class="intro-tag">Just one more. Obviously.</span>
+    <span class="intro-tag intro-tag--nl" lang="nl">Ééntje is geentje.</span>
+    <span class="acc"><span class="acc-i"><b>Calm</b> motion · colour hint · sound optional</span></span>
+  </div>`;
+  return wrap;
+}
+
+function syncFrozenIntro(doc) {
+  captureRealIntro(doc);
+  const existing = doc.getElementById('probe-frozen-intro');
+  if (!state.freezeIntro) {
+    existing?.remove();
+    return;
+  }
+  const host = doc.querySelector('.stim-frame') || doc.querySelector('.stage') || doc.body;
+  if (!host) return;
+  if (!existing) {
+    host.append(capturedIntro ? doc.importNode(capturedIntro, true) : buildFallbackIntro(doc));
+  }
+}
 
 function mountStarCard(doc) {
   const host = doc.querySelector('.stim-frame') || doc.querySelector('.stage');
@@ -477,6 +565,7 @@ function applyToFrame() {
   if (doc.head.lastElementChild !== st) doc.head.append(st);
   mountStarCard(doc);
   mountPopAnnex(doc);
+  syncFrozenIntro(doc);
 }
 
 function loadToyFrame() {
@@ -484,6 +573,7 @@ function loadToyFrame() {
   headObs = null;
   bodyObs?.disconnect();
   bodyObs = null;
+  capturedIntro = null;
   statusEl.textContent = 'Loading Pop field…';
   frame.onload = () => {
     const doc = frame.contentDocument;
@@ -497,8 +587,9 @@ function loadToyFrame() {
     bodyObs = new MutationObserver(() => {
       mountStarCard(doc);
       mountPopAnnex(doc);
+      syncFrozenIntro(doc);
     });
-    bodyObs.observe(doc.body, { childList: true, subtree: true });
+    bodyObs.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-look'] });
     statusEl.textContent = `Pop field live (${motionOn() ? 'Motion 0' : 'Motion 1'})`;
   };
   frame.src = `../pop/?qa${state.dev ? '&dev' : ''}`;
@@ -510,8 +601,8 @@ PRESETS.forEach(([label, patch], i) => {
   if (i) presetHost.append(Object.assign(document.createElement('span'), { className: 'sl', textContent: '/' }));
   const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: label });
   b.onclick = () => {
-    const keepDev = state.dev, keepReg = state.regCase, keepCard = state.card;
-    state = { ...structuredClone(DEFAULT), dev: keepDev, regCase: keepReg, card: keepCard };
+    const keepDev = state.dev, keepReg = state.regCase, keepCard = state.card, keepIntro = state.freezeIntro;
+    state = { ...structuredClone(DEFAULT), dev: keepDev, regCase: keepReg, card: keepCard, freezeIntro: keepIntro };
     for (const [k, v] of Object.entries(patch)) state[k] = { ...state[k], ...v };
     buildRoles();
     applyToFrame();
@@ -572,6 +663,14 @@ function buildRoles() {
 }
 
 // Wire top and footer actions.
+const introBtn = document.getElementById('introBtn');
+introBtn.setAttribute('aria-pressed', String(state.freezeIntro));
+introBtn.onclick = () => {
+  state.freezeIntro = !state.freezeIntro;
+  introBtn.setAttribute('aria-pressed', String(state.freezeIntro));
+  applyToFrame();
+};
+
 const cardBtn = document.getElementById('cardBtn');
 cardBtn.setAttribute('aria-pressed', String(state.card));
 cardBtn.onclick = () => {
@@ -632,8 +731,8 @@ document.getElementById('copyBtn').onclick = async () => {
 };
 
 document.getElementById('resetBtn').onclick = () => {
-  const keepDev = state.dev, keepCard = state.card;
-  state = { ...structuredClone(DEFAULT), dev: keepDev, card: keepCard };
+  const keepDev = state.dev, keepCard = state.card, keepIntro = state.freezeIntro;
+  state = { ...structuredClone(DEFAULT), dev: keepDev, card: keepCard, freezeIntro: keepIntro };
   regCaseBtn.setAttribute('aria-pressed', 'false');
   buildRoles(); applyToFrame();
   statusEl.textContent = 'Reset to current Stimming fonts';
