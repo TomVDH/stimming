@@ -1,13 +1,24 @@
 {
-  "dummy": "Test copy for the annex lab. Tom has not approved one word of it.",
   "pairing": {
     "title": "Soda Popinski",
     "artist": "Javelin",
     "apple": "https://music.apple.com/us/album/soda-popinski/502056691?i=502057086"
   },
   "idea": [
-    "A sheet of bubble wrap that never runs out. You press a bubble, it gives way with a small crack, and the next one waits beside it. Nothing is won and nothing is counted.",
-    "The motto says the rest: one is none. Nobody stops at the first bubble. The toy is for the minute between two meetings, when your hands want a job and your head does not."
+    "Here’s a shower thought: bubble wrap is one of the few objects that becomes more valuable when you destroy it.",
+    "The sheet arrives doing a useful job. It protects something. Then the box is open, the thing is safe, and the bubble wrap begins its second career as a tiny field of irresistible opportunities. You press one. It cracks. Your thumb understands immediately.",
+    "Nothing has improved. You have not learned anything. There is no score, no streak, no little badge saying “Certified Bubble Technician.” You have simply converted a smooth dome into a crumpled skin, and somehow that is enough.",
+    "That is the feeling behind Pop field: an endless sheet of digital bubble wrap, waiting for your thumb to develop ambitions.",
+    "You can pop one bubble. Obviously, you cannot pop only one bubble. The neighbouring dome catches the light, and now it looks strangely presumptuous. So you pop that one too. Then you drag through a whole row, because civilization advances through efficiency. Then you discover that holding a press bursts a larger cluster, and briefly become the god of a very small, soft planet.",
+    "The interesting part is how completely the activity defeats optimization. There is no best route through the field. You cannot min-max relaxation. Nobody needs a spreadsheet comparing bubble-popping strategies, although someone, somewhere, would absolutely make the conditional formatting very satisfying.",
+    "A normal interface wants you to finish something. Clear the notification. Complete the form. Close the tab. Pop field offers completion and then quietly refills the sheet. The work renews itself, but without the emotional blackmail. There is no red number hovering over it. The bubbles do not mind waiting. They have no quarterly targets.",
+    "Perhaps that is why the popped skin matters. A clean hole would make the sheet feel empty. A crumpled bubble records that something happened here. It is a tiny history of pressure, written in plastic. Full domes shine; spent ones go dull. You can read your own restlessness across the surface.",
+    "Sound makes it even better. Each pop is generated in the moment: a short crack, a low thump, a little variation. No recording is being rewound and replayed at you. The sound happens because you did the thing. Cause and effect remain happily married.",
+    "There are eighteen materials, which sounds ridiculous until you try them. Glossy, metallic, strange, luminous: the same gesture keeps changing its personality. The light follows your pointer, as though the sheet is paying attention. You are no longer merely popping bubbles. You are investigating the material properties of not working for thirty seconds.",
+    "And perhaps that is the whole appeal. Your hands get a job, but your head gets the afternoon off.",
+    "We spend much of the day manipulating systems that ask for judgment. Should I reply? Is this finished? Did I choose correctly? Bubble wrap asks none of those questions. Press. Release. Small crack. Next.",
+    "It is destruction without consequence, progress without purpose, and tidying up in reverse.",
+    "Just one more, obviously."
   ],
   "how": [
     "The sheet is one grid of soft domes. Each dome is a small piece of geometry with its own state: full, pressed or flat. A press pushes the top in, lets the air out and leaves a crumpled skin behind.",
@@ -19,23 +30,7 @@
     "three",
     "culori"
   ],
-  "credits": [
-    {
-      "label": "Pop sounds",
-      "text": "Dummy row: made in the toy, no recording",
-      "licence": "None"
-    },
-    {
-      "label": "Bubble shape",
-      "text": "Dummy row: measured from a real sheet on the desk",
-      "licence": "Own work"
-    },
-    {
-      "label": "Test players",
-      "text": "Dummy row: three colleagues and one very patient cat",
-      "licence": ""
-    }
-  ],
+  "credits": [],
   "notes": [
     {
       "date": "2026-11-24",
