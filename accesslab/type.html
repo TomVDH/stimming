@@ -360,7 +360,7 @@ ${LOCAL_FONT_CSS}
 .sl-card .c-name, .sl-art .a-name, .sl-art .a-eggs, .sl-art .a-egg,
 .about .ax-title h1, .about .ax-nl, .about .ax-nl b, .about .ax-series, .about .ax-play, .ax-veil span,
 .about .ax-credit .ax-word .mark, .about .ax-sig-main,
-.about .axl h2, .about .axl h3, .about .axl blockquote, .about .axl-drop::first-letter {
+.about .ax-article h3, .about .ax-article blockquote {
   ${decl(state.bar, b)}
 }
 
@@ -371,14 +371,14 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
 .sl-card .c-latin, .sl-card .c-v, .sl-art, .sl-art .a-latin, .sl-art .a-v, .sl-art .a-text, .sl-art .a-src, .sl-art .a-egg-rows dd,
 .sl-art :is(.a-photo, .a-inline) figcaption,
 .about .ax-tag, .about .ax-nl span, .about .ax-empty p, .about .ax-attr li, .about .ax-attr-what, .about .ax-attr-by,
-.about .axl, .about .axl p, .about .axl-stand, .about .axl-fig figcaption, .about .axl-entry-body h4, .about .axl-entry-body p {
+.about .ax-article, .about .ax-article p, .about .ax-article li, .about .ax-article blockquote footer, .about .ax-fig figcaption {
   ${decl(state.page, p)}
 }
 
 /* Sheet titles, Ribbon titles, Group headings, Star Chart fact keys & Annex rubrics */
 .sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .sgt-info, .sgt-seg-name, .sgt-title,
 .sl-card .c-type, .sl-card .c-k, .sl-art .a-type, .sl-art .a-k, .sl-art .a-hint, .sl-card .c-hint,
-.about .ax-pair-lab, .about .ax-attr h2, .about .axl-kicker {
+.about .ax-pair-lab, .about .ax-attr h2 {
   ${decl(state.head, h)}
 }
 
@@ -389,7 +389,7 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
 .intro .acc, .intro .intro-tech .tag, .intro-snd, .intro-num, .intro-loader > .intro-note, .intro-loader > .intro-wait,
 .about .ax-tech, .about .ax-tech .tag, .about .ax-pair, .about .ax-pair-line, .about .ax-pair-play,
 .about .ax-attr-ver, .about .ax-attr-lic, .about .ax-credit, .about .ax-sig-pre, .about .ax-sig-post,
-.about .axl-when {
+.about .ax-article code {
   ${decl(state.data, d)}
 }
 
@@ -401,23 +401,6 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
 .sl-art { width: min(560px, 88%) !important; }
 .sl-art .a-facts { grid-template-columns: 124px minmax(0, 1fr) !important; column-gap: 16px !important; }
 .sl-card .c-facts { grid-template-columns: 108px minmax(0, 1fr) !important; column-gap: 16px !important; }
-
-/* Pop field mock blog post inside the real Annex column (fixed 720 px measure). */
-.about .axl { margin: var(--ax-gap, 28px) 0 0; font-size: 17px; line-height: 1.65; color: var(--fg); max-width: 720px; width: 100%; }
-.about .axl-kicker { margin: 0 0 8px !important; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ax-ink); }
-.about .axl h2 { margin: 0.1em 0 0.45em; font-size: clamp(28px, 4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.01em; text-transform: uppercase; text-wrap: balance; }
-.about .axl h3 { margin: 1.9em 0 0.6em; font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ax-ink); }
-.about .axl p { margin: 0 0 1.05em; color: color-mix(in oklch, var(--fg) 90%, var(--muted)); }
-.about .axl-stand { font-size: 21px; line-height: 1.45; color: var(--muted) !important; text-wrap: pretty; margin-bottom: 1.3em !important; }
-.about .axl-drop::first-letter { float: left; margin: 0.08em 0.12em 0 0; font-size: 3.8em; font-weight: 800; line-height: 0.82; color: var(--ax-ink); }
-.about .axl blockquote { margin: 1.6em 0; padding: 0.2em 0 0.2em 0.9em; border-left: 4px solid var(--ax-ink); font-size: clamp(21px, 2.4vw, 28px); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; color: var(--fg); }
-.about .axl-notes { display: grid; gap: 14px; margin-top: 1em; }
-.about .axl-entry { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 24px; padding-top: 12px; border-top: 1px dotted color-mix(in oklch, var(--fg) 26%, transparent); align-items: baseline; }
-.about .axl-entry:first-child { border-top: 0; padding-top: 0; }
-.about .axl-when { margin: 0 !important; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ax-ink); font-variant-numeric: tabular-nums; }
-.about .axl-entry-body h4 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--fg); }
-.about .axl-entry-body p { margin: 0 !important; font-size: 15px; line-height: 1.55; }
-@media (max-width: 680px) { .about .axl-entry { grid-template-columns: minmax(0, 1fr); } }
 
 ${state.handelNumbers ? `
 .sg-ui .sg-step-now, .sg-ui .sg-dev-v, .sl-clock, .sl-card :is(.c-v, .c-sun-k), .sl-art .a-v,

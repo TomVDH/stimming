@@ -237,20 +237,10 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .axPanes[data-mode="json"] .axIn, .inv .axPanes[data-mode="json"] .axOut { display: none; }
 .inv .axPanes[data-mode="split"] .axJson { display: none; }
 .inv .axMd { min-height: 240px; max-height: 520px; font: 500 13px/1.55 var(--slab); }
-.inv .axOut { padding: 14px 16px; border: 1px solid var(--line); border-radius: 2px; background: var(--panel-deep); min-height: 240px; overflow: auto; font: 400 17px/1.65 var(--sans); color: var(--fg); max-width: 68ch; }
-.inv .axOut h3 { margin: 20px 0 8px; font: 800 20px/1.2 var(--slab); letter-spacing: 0; text-transform: none; color: var(--fg); }
-.inv .axOut h3:first-child { margin-top: 0; }
-.inv .axOut p { margin: 0 0 12px; color: color-mix(in oklab, var(--fg) 88%, var(--muted)); }
-.inv .axOut p:last-child { margin-bottom: 0; }
-.inv .axOut ul, .inv .axOut ol { margin: 0 0 12px; padding-left: 20px; color: color-mix(in oklab, var(--fg) 88%, var(--muted)); }
-.inv .axOut blockquote { margin: 14px 0; padding: 10px 14px; background: var(--panel); color: var(--fg); }
-.inv .axOut blockquote footer { margin-top: 6px; font: 500 12px/1.3 var(--slab); color: var(--muted); }
-.inv .axOut figure.ax-fig { margin: 14px 0; display: grid; gap: 6px; }
-.inv .axOut figure.ax-fig img { max-width: 100%; border-radius: 2px; }
-.inv .axOut figure.ax-fig figcaption { font: 500 12px/1.35 var(--slab); color: var(--muted); }
-.inv .axOut code { font: 500 12px/1 var(--slab); padding: 2px 5px; border-radius: 2px; background: var(--panel); }
-.inv .axOut a { color: var(--acc-ink, var(--fg)); text-underline-offset: 3px; }
-.inv .axEmpty { color: var(--muted); font-style: italic; }
+.inv .axOut { padding: 18px 20px; border: 1px solid var(--line); border-radius: 2px; background: var(--panel-deep); min-height: 240px; overflow: auto; }
+.inv .axOut .about { --ax-ink: var(--acc-ink, var(--fg)); --ax-gap: 0px; --stage: var(--panel); display: block; margin: 0; padding: 0; border: 0; max-width: none; background: none; }
+.inv .axOut .about .ax-col { min-height: 0; max-width: none; margin: 0; }
+.inv .axEmpty { color: var(--muted); font-style: italic; margin: 0; }
 .inv .axJson { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 2px; background: var(--panel-deep); font: 500 12px/1.5 var(--slab); white-space: pre-wrap; overflow: auto; max-height: 360px; }
 
 /* Collapsible hairline workspace sections. */
@@ -1162,8 +1152,14 @@ function renderAnnexPreview(/** @type {string} */ markdown) {
   const jsonEl = $('axJson');
   const countEl = $('axWordCount');
   const resetBtn = /** @type {HTMLButtonElement} */ ($('axReset'));
-  if (blocks.length) out.innerHTML = renderAnnexHTML(blocks, `../${current}/`);
-  else out.innerHTML = '<p class="axEmpty">No annex copy yet.</p>';
+  if (blocks.length) {
+    const html = renderAnnexHTML(blocks, `../${current}/`, `../shared/stills/${current}.webp`);
+    const cols = Math.max(1, Math.min(4, Number(currentAnnexFile?.columns) || 1));
+    const colStyle = cols > 1 ? ` style="--ax-cols:${cols}"` : '';
+    out.innerHTML = `<div class="about"><div class="ax-col"><article class="ax-article"${colStyle}>${html}</article></div></div>`;
+  } else {
+    out.innerHTML = '<p class="axEmpty">No annex copy yet.</p>';
+  }
   const payload = buildAnnexJson(currentAnnexFile, markdown);
   jsonEl.textContent = JSON.stringify(payload, null, 2);
   countEl.textContent = `${words} word${words === 1 ? '' : 's'} · ${blocks.length} block${blocks.length === 1 ? '' : 's'} · target 150–400`;

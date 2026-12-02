@@ -109,72 +109,7 @@ window.__probeFreezeIntro = on => {
   });
 };
 
-// Inject Pop field's mock blog post into the Annex once shared/annex.js builds .ax-empty.
-const popAnnexPromise = fetch('../pop/annex.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-async function mountAnnexPost() {
-  const about = document.querySelector('section.about');
-  const slot = about?.querySelector('.ax-empty');
-  if (!about || !slot || document.getElementById('probe-pop-article')) return;
-  const ax = await popAnnexPromise;
-  if (!ax || !slot.isConnected) return;
-  const art = document.createElement('article');
-  art.id = 'probe-pop-article';
-  art.className = 'axl axl-essay';
-  const kicker = document.createElement('p');
-  kicker.className = 'axl-kicker';
-  kicker.textContent = toyId === 'pop' ? 'The idea · Pop field' : 'Sample annex essay · Pop field copy';
-  const h2 = document.createElement('h2');
-  h2.textContent = 'Destruction without consequence';
-  art.append(kicker, h2);
-  (ax.idea || []).forEach((para, idx) => {
-    if (idx === 10) {
-      const q = document.createElement('blockquote');
-      q.textContent = para;
-      art.append(q);
-      return;
-    }
-    const p = document.createElement('p');
-    if (idx === 0) p.className = 'axl-stand';
-    else if (idx === 1) p.className = 'axl-drop';
-    p.textContent = para;
-    art.append(p);
-  });
-  if (ax.how?.length) {
-    const h3 = document.createElement('h3');
-    h3.textContent = 'Making of';
-    art.append(h3);
-    for (const para of ax.how) {
-      const p = document.createElement('p');
-      p.textContent = para;
-      art.append(p);
-    }
-  }
-  if (ax.notes?.length) {
-    const h3 = document.createElement('h3');
-    h3.textContent = 'Field notes';
-    const notes = document.createElement('div');
-    notes.className = 'axl-notes';
-    for (const n of ax.notes) {
-      const entry = document.createElement('div');
-      entry.className = 'axl-entry';
-      const when = document.createElement('p');
-      when.className = 'axl-when';
-      when.textContent = n.date;
-      const body = document.createElement('div');
-      body.className = 'axl-entry-body';
-      const h4 = document.createElement('h4');
-      h4.textContent = n.title;
-      const p = document.createElement('p');
-      p.textContent = n.text;
-      body.append(h4, p);
-      entry.append(when, body);
-      notes.append(entry);
-    }
-    art.append(h3, notes);
-  }
-  slot.replaceWith(art);
-}
-new MutationObserver(() => mountAnnexPost()).observe(document.body, { childList: true, subtree: true });
+// shared/annex.js renders the toy's real annex.json via shared/annex-content.js (.about .ax-article).
 
 if (toyId === 'starchart') {
   // Real Star Chart UI modules, zero WebGL rendering.
