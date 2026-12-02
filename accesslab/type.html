@@ -67,6 +67,10 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
       <div class="bar" role="toolbar" aria-label="Probe controls">
         <button class="w mo-btn" type="button" id="motionBtn"></button>
         <span class="sl">/</span>
+        <button class="w" type="button" id="cardBtn" aria-pressed="true">Info card</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="annexBtn">Annex</button>
+        <span class="sl">/</span>
         <button class="w" type="button" id="devBtn" aria-pressed="false">?dev</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="reloadBtn">Reload</button>
@@ -134,6 +138,7 @@ const DEFAULT = {
   data: { font: '@bar', custom: '', w: 'auto', ls: '' },
   regCase: false,
   dev: false,
+  card: true,
 };
 
 const PRESETS = [
@@ -199,6 +204,7 @@ let state = (() => {
         data: { ...DEFAULT.data, ...(raw.data || {}) },
         regCase: Boolean(raw.regCase),
         dev: Boolean(raw.dev),
+        card: raw.card === undefined ? true : Boolean(raw.card),
       };
     }
   } catch {}
@@ -292,24 +298,64 @@ ${LOCAL_FONT_CSS}
 .stim-annex .about { --ax-slab: ${b.stack} !important; }
 
 /* Bar, wordmark & display slab voice */
-.mark, .sg-ui, .sg-bar, .sg-btn, .sg-opt, .sg-row, .sg-tip, .about .ax-title h1, .about .ax-nl, .about .ax-series, .ax-veil span {
+.mark, .sg-ui, .sg-bar, .sg-btn, .sg-opt, .sg-row, .sg-tip, .about .ax-title h1, .about .ax-nl, .about .ax-series, .ax-veil span,
+.probe-card .c-name, .about .axl h2, .about .axl h3, .about .axl blockquote, .about .axl-drop::first-letter {
   ${decl(state.bar, b)}
 }
 
 /* Page & prose voice */
-body, .intro-tag, .intro-nl, .sg-ui .sg-quip, .sg-ui .sg-how-row > span, .about .ax-tag, .about .ax-nl span, .about .ax-body p, .about .ax-body li, .about .ax-note p {
+body, .intro-tag, .intro-nl, .sg-ui .sg-quip, .sg-ui .sg-how-row > span, .about .ax-tag, .about .ax-nl span,
+.about .axl, .about .axl p, .about .axl-stand, .about .axl-fig figcaption,
+.probe-card .c-latin, .probe-card .c-v {
   ${decl(state.page, p)}
 }
 
 /* Sheet titles & group headings */
-.intro-name, .sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .about h2, .about h3, .about .ax-pair-lab, .about .ax-h {
+.intro-name, .sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .about .ax-pair-lab, .about .ax-attr h2,
+.probe-card .c-type, .probe-card .c-k, .about .axl-kicker {
   ${decl(state.head, h)}
 }
 
 /* Keycaps & small UI data */
-.sg-ui .sg-input kbd, .sg-ui .sg-cap, .sg-dev-row, .sg-dev-lb, .sg-dev-v, .about .ax-tech, .about .ax-pair, .about .ax-pair-play, .about .ax-note-date {
+.sg-ui .sg-input kbd, .sg-ui .sg-cap, .sg-dev-row, .sg-dev-lb, .sg-dev-v, .about .ax-tech, .about .ax-pair, .about .ax-pair-play,
+.about .axl-when, .about .ax-attr-ver, .about .ax-attr-lic {
   ${decl(state.data, d)}
 }
+
+/* Star Chart style floating info card over the live Pop field stage (from starchart/card.css). */
+.probe-card {
+  position: absolute; left: 5%; top: 18%; z-index: 5; pointer-events: none;
+  max-width: min(360px, 86%); color: var(--fg);
+  font-size: clamp(13px, 1.35vw, 15px);
+  text-shadow: 0 1px 14px oklch(0.06 0.01 275 / 0.92), 0 0 2px oklch(0.04 0.01 275 / 0.85);
+}
+.probe-card[hidden] { display: none; }
+.probe-card p { margin: 0; }
+.probe-card .c-name { font-size: clamp(32px, 4.6vw, 54px); font-weight: 800; line-height: 1.02; letter-spacing: 0.01em; text-transform: uppercase; }
+.probe-card .c-type { margin-top: 0.7em; font-size: 0.9em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+.probe-card .c-latin { margin-top: 0.35em; font-size: 1.05em; font-weight: 400; opacity: 0.86; }
+.probe-card .c-facts { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.15em; row-gap: 0.26em; margin-top: 1em; }
+.probe-card .c-row { display: contents; }
+.probe-card .c-k { font-size: 0.78em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.68; align-self: baseline; }
+.probe-card .c-v { font-size: 1em; font-weight: 400; align-self: baseline; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .probe-card { left: 6%; top: 14%; } }
+
+/* Pop field mock blog post inside the real Annex column (matches shared/annex-lorem.js grammar). */
+.about .axl { margin: var(--ax-gap, 28px) 0 0; font-size: 17px; line-height: 1.65; color: var(--fg); max-width: 66ch; }
+.about .axl-kicker { margin: 0 0 8px !important; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ax-ink); }
+.about .axl h2 { margin: 0.1em 0 0.45em; font-size: clamp(28px, 4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.01em; text-transform: uppercase; text-wrap: balance; }
+.about .axl h3 { margin: 1.9em 0 0.6em; font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ax-ink); }
+.about .axl p { margin: 0 0 1.05em; color: color-mix(in oklch, var(--fg) 90%, var(--muted)); }
+.about .axl-stand { font-size: 21px; line-height: 1.45; color: var(--muted) !important; text-wrap: pretty; margin-bottom: 1.3em !important; }
+.about .axl-drop::first-letter { float: left; margin: 0.08em 0.12em 0 0; font-size: 3.8em; font-weight: 800; line-height: 0.82; color: var(--ax-ink); }
+.about .axl blockquote { margin: 1.6em 0; padding: 0.2em 0 0.2em 0.9em; border-left: 4px solid var(--ax-ink); font-size: clamp(21px, 2.4vw, 28px); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; color: var(--fg); }
+.about .axl-notes { display: grid; gap: 14px; margin-top: 1em; }
+.about .axl-entry { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 6px 20px; padding-top: 12px; border-top: 1px dotted color-mix(in oklch, var(--fg) 26%, transparent); align-items: baseline; }
+.about .axl-entry:first-child { border-top: 0; padding-top: 0; }
+.about .axl-when { margin: 0 !important; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ax-ink); font-variant-numeric: tabular-nums; }
+.about .axl-entry-body h4 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--fg); }
+.about .axl-entry-body p { margin: 0 !important; font-size: 15px; line-height: 1.55; }
+@media (max-width: 680px) { .about .axl-entry { grid-template-columns: minmax(0, 1fr); } }
 
 ${state.regCase ? '*, *::before, *::after { text-transform: none !important; }' : ''}
 `.trim();
@@ -317,6 +363,104 @@ ${state.regCase ? '*, *::before, *::after { text-transform: none !important; }' 
 
 /** @type {MutationObserver | null} */
 let headObs = null;
+/** @type {MutationObserver | null} */
+let bodyObs = null;
+const popAnnexPromise = fetch('../pop/annex.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+
+function mountStarCard(doc) {
+  const host = doc.querySelector('.stim-frame') || doc.querySelector('.stage');
+  if (!host) return;
+  let card = doc.getElementById('probe-star-card');
+  if (!card) {
+    card = doc.createElement('aside');
+    card.id = 'probe-star-card';
+    card.className = 'probe-card';
+    card.setAttribute('aria-label', 'Star Chart style info fields');
+    card.innerHTML = `
+      <p class="c-name">Pop field</p>
+      <p class="c-type">Glossy polymer · Poke series</p>
+      <p class="c-latin">Bubbelplastiek · /ˈbʏbəlplɑsˌtik/</p>
+      <div class="c-facts">
+        <div class="c-row"><span class="c-k">Materials</span><span class="c-v">18 finishes</span></div>
+        <div class="c-row"><span class="c-k">Domes</span><span class="c-v">144 per sheet</span></div>
+        <div class="c-row"><span class="c-k">Gesture</span><span class="c-v">Press, drag, hold</span></div>
+        <div class="c-row"><span class="c-k">Sound</span><span class="c-v">Live Web Audio</span></div>
+        <div class="c-row"><span class="c-k">Version</span><span class="c-v">1.5 · Signal bar</span></div>
+      </div>`;
+    host.append(card);
+  }
+  card.hidden = !state.card;
+}
+
+async function mountPopAnnex(doc) {
+  const about = doc.querySelector('section.about');
+  const slot = about?.querySelector('.ax-empty');
+  if (!about || !slot || doc.getElementById('probe-pop-article')) return;
+  const ax = await popAnnexPromise;
+  if (!ax || !slot.isConnected) return;
+  const art = doc.createElement('article');
+  art.id = 'probe-pop-article';
+  art.className = 'axl axl-essay';
+
+  const kicker = doc.createElement('p');
+  kicker.className = 'axl-kicker';
+  kicker.textContent = 'The idea · Pop field';
+  const h2 = doc.createElement('h2');
+  h2.textContent = 'Destruction without consequence';
+  art.append(kicker, h2);
+
+  const idea = ax.idea || [];
+  idea.forEach((para, idx) => {
+    if (idx === 10) {
+      const q = doc.createElement('blockquote');
+      q.textContent = para;
+      art.append(q);
+      return;
+    }
+    const p = doc.createElement('p');
+    if (idx === 0) p.className = 'axl-stand';
+    else if (idx === 1) p.className = 'axl-drop';
+    p.textContent = para;
+    art.append(p);
+  });
+
+  if (ax.how?.length) {
+    const h3 = doc.createElement('h3');
+    h3.textContent = 'Making of';
+    art.append(h3);
+    for (const para of ax.how) {
+      const p = doc.createElement('p');
+      p.textContent = para;
+      art.append(p);
+    }
+  }
+
+  if (ax.notes?.length) {
+    const h3 = doc.createElement('h3');
+    h3.textContent = 'Field notes';
+    const notes = doc.createElement('div');
+    notes.className = 'axl-notes';
+    for (const n of ax.notes) {
+      const entry = doc.createElement('div');
+      entry.className = 'axl-entry';
+      const when = doc.createElement('p');
+      when.className = 'axl-when';
+      when.textContent = n.date;
+      const body = doc.createElement('div');
+      body.className = 'axl-entry-body';
+      const h4 = doc.createElement('h4');
+      h4.textContent = n.title;
+      const p = doc.createElement('p');
+      p.textContent = n.text;
+      body.append(h4, p);
+      entry.append(when, body);
+      notes.append(entry);
+    }
+    art.append(h3, notes);
+  }
+
+  slot.replaceWith(art);
+}
 
 function applyToFrame() {
   try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
@@ -331,21 +475,30 @@ function applyToFrame() {
   st.textContent = buildFrameCSS();
   // Keep our probe sheet last so late-loaded signal.css / annex.css never override it.
   if (doc.head.lastElementChild !== st) doc.head.append(st);
+  mountStarCard(doc);
+  mountPopAnnex(doc);
 }
 
 function loadToyFrame() {
   headObs?.disconnect();
   headObs = null;
+  bodyObs?.disconnect();
+  bodyObs = null;
   statusEl.textContent = 'Loading Pop field…';
   frame.onload = () => {
     const doc = frame.contentDocument;
-    if (!doc?.head) return;
+    if (!doc?.head || !doc.body) return;
     applyToFrame();
     headObs = new MutationObserver(() => {
       const st = doc.getElementById('stim-type-probe');
       if (st && doc.head.lastElementChild !== st) doc.head.append(st);
     });
     headObs.observe(doc.head, { childList: true });
+    bodyObs = new MutationObserver(() => {
+      mountStarCard(doc);
+      mountPopAnnex(doc);
+    });
+    bodyObs.observe(doc.body, { childList: true, subtree: true });
     statusEl.textContent = `Pop field live (${motionOn() ? 'Motion 0' : 'Motion 1'})`;
   };
   frame.src = `../pop/?qa${state.dev ? '&dev' : ''}`;
@@ -357,8 +510,8 @@ PRESETS.forEach(([label, patch], i) => {
   if (i) presetHost.append(Object.assign(document.createElement('span'), { className: 'sl', textContent: '/' }));
   const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: label });
   b.onclick = () => {
-    const keepDev = state.dev, keepReg = state.regCase;
-    state = { ...structuredClone(DEFAULT), dev: keepDev, regCase: keepReg };
+    const keepDev = state.dev, keepReg = state.regCase, keepCard = state.card;
+    state = { ...structuredClone(DEFAULT), dev: keepDev, regCase: keepReg, card: keepCard };
     for (const [k, v] of Object.entries(patch)) state[k] = { ...state[k], ...v };
     buildRoles();
     applyToFrame();
@@ -419,6 +572,30 @@ function buildRoles() {
 }
 
 // Wire top and footer actions.
+const cardBtn = document.getElementById('cardBtn');
+cardBtn.setAttribute('aria-pressed', String(state.card));
+cardBtn.onclick = () => {
+  state.card = !state.card;
+  cardBtn.setAttribute('aria-pressed', String(state.card));
+  applyToFrame();
+};
+
+document.getElementById('annexBtn').onclick = () => {
+  const doc = frame.contentDocument;
+  const win = frame.contentWindow;
+  if (!doc || !win) return;
+  // Click Bar v3's real About book button when available, else toggle scroll between top and Annex.
+  const book = doc.querySelector('.sg-read .sg-btn');
+  const about = doc.querySelector('section.about');
+  if (win.scrollY > 120) {
+    win.scrollTo({ top: 0, behavior: 'instant' });
+  } else if (book instanceof HTMLElement && !doc.documentElement.classList.contains('ax-read')) {
+    book.click();
+  } else if (about) {
+    about.scrollIntoView({ behavior: 'instant' });
+  }
+};
+
 const devBtn = document.getElementById('devBtn');
 devBtn.setAttribute('aria-pressed', String(state.dev));
 devBtn.onclick = () => { state.dev = !state.dev; devBtn.setAttribute('aria-pressed', String(state.dev)); loadToyFrame(); };
@@ -455,8 +632,8 @@ document.getElementById('copyBtn').onclick = async () => {
 };
 
 document.getElementById('resetBtn').onclick = () => {
-  const keepDev = state.dev;
-  state = { ...structuredClone(DEFAULT), dev: keepDev };
+  const keepDev = state.dev, keepCard = state.card;
+  state = { ...structuredClone(DEFAULT), dev: keepDev, card: keepCard };
   regCaseBtn.setAttribute('aria-pressed', 'false');
   buildRoles(); applyToFrame();
   statusEl.textContent = 'Reset to current Stimming fonts';
