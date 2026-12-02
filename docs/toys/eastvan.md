@@ -56,7 +56,7 @@ To write.
 ## Files
 
 <!-- gen:files -->
-To write.
+The toy loads its baked city data from `data/drive.json` and `data/lidar.json`. The bake scripts and raw inputs are removed; their source notes remain in `eastvan/CREDITS.md`.
 <!-- /gen:files -->
 
 ## Render pipeline

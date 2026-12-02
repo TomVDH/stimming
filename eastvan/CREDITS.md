@@ -2,12 +2,14 @@
 
 Every asset that is not written for this toy has a row here.
 
+The bake pipeline is retired. Its scripts and raw inputs were removed; the paths below identify the original sources of the baked data still used by the toy.
+
 ## City data: the Drive
 
 Contains information licensed under the [Open Government Licence – Vancouver](https://opendata.vancouver.ca/pages/licence/) (version 1.0).
 
 All five extracts cover 170 m around Commercial Drive and East 4th Avenue.
-`eastvan/bake/drive.py` fetches them and bakes `eastvan/data/drive.json`, the file the page loads.
+The retired pipeline baked these extracts into `eastvan/data/drive.json`, the file the page loads.
 
 | File | Source | Author | Licence | Fetched |
 |---|---|---|---|---|
@@ -17,15 +19,15 @@ All five extracts cover 170 m around Commercial Drive and East 4th Avenue.
 | `bake/raw/poles.geojson` | <https://opendata.vancouver.ca/explore/dataset/street-lighting-poles/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-11-10 |
 | `bake/raw/stores.geojson` | <https://opendata.vancouver.ca/explore/dataset/storefronts-inventory/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-11-10 |
 
-| `bake/raw/lidar/494000_5457000.zip` (not in git; 1 GB) | <https://opendata.vancouver.ca/explore/dataset/lidar-2022/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-11-14 |
+| `bake/raw/lidar/494000_5457000.zip` (retired raw input; 1 GB) | <https://opendata.vancouver.ca/explore/dataset/lidar-2022/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-11-14 |
 
 | `bake/raw/heritage.geojson` | <https://opendata.vancouver.ca/explore/dataset/heritage-sites/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-11-14 |
 | `bake/raw/tax.json` (build years) | <https://opendata.vancouver.ca/explore/dataset/property-tax-report/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-11-14 |
 | `bake/raw/osm.json` (building floors, roofs, start dates, names; named places) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-11-14 |
 
-`bake/raw/stores.geojson` now carries `business_name` (refetched 2026-11-14).
+`bake/raw/stores.geojson` carried `business_name` (refetched 2026-11-14).
 
-`eastvan/bake/lidar.py` bakes the LiDAR tile to `eastvan/data/lidar.json`: roof heights per building on a half-metre grid, and the height and spread of each street tree.
+`eastvan/bake/lidar.py` baked the LiDAR tile to `eastvan/data/lidar.json`: roof heights per building on a half-metre grid, and the height and spread of each street tree.
 
 Notes:
 - Shop signs show the business names on record (Tom, 2026-11-14), as plain text, with no logos. The names belong to their businesses.
