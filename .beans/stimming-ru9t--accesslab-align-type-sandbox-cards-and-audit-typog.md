@@ -21,6 +21,7 @@ Finish the Font Forge card and typography follow-up.
 - [x] Add an independent Handel numbers mode to Font Forge
 - [x] Cover the shared object tray, including Galaxy and mobile
 - [x] Add independent text-edge and icon-edge switches
+- [x] Keep ? under icon edge and preserve unedged SVG weight
 - [x] Run build, type checks, and relevant tests
 - [ ] In-app browser check with Tom
 
