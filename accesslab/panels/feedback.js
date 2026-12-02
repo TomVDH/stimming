@@ -23,7 +23,7 @@ const STYLE = `
 .inv > header h1 { font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 auto 0 0; }
 .inv > header h1 small { margin-left: 8px; color: var(--dim); }
 .inv > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
-.inv #frame { flex: none; height: clamp(420px, 64vh, 760px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
+.inv #frame { flex: none; height: clamp(360px, 48vh, 600px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
 /* The toy waits behind its still until Play (Tom, 2026-11-30). */
 /* The cover is the live site's Resume veil (shared/annex.css .ax-veil): a blur and slab caps. */
 .inv .frameBox { position: relative; flex: none; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
@@ -51,10 +51,10 @@ const STYLE = `
 [data-info]:hover { color: var(--fg); text-decoration: underline dotted var(--dim); text-underline-offset: 3px; }
 #tip { position: fixed; z-index: 500; max-width: 320px; padding: 6px 9px; background: oklch(0.19 0.008 275); border: 1px solid var(--muted); color: var(--fg); font: 12px/1.4 var(--sans); pointer-events: none; }
 #tip[hidden] { display: none; }
-.inv .logos { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.inv .logos { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-start; padding: 16px 0 4px; }
 .inv .logos figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
 .inv .logos figcaption { font: 800 10px/1.2 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.inv .tile { width: 128px; height: 128px; position: relative; overflow: hidden; background: oklch(0.12 0.006 275); border-radius: 14px; display: grid; place-items: center; }
+.inv .tile { width: 96px; height: 96px; position: relative; overflow: hidden; background: oklch(0.12 0.006 275); border-radius: 14px; display: grid; place-items: center; }
 .inv .tile.small { width: 60px; height: 60px; border-radius: 0; }
 .inv .tile i { display: block; width: 70%; aspect-ratio: 1; background: #fff; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; -webkit-mask: var(--emblem) center / contain no-repeat; }
 .inv .tile.flash { background: #fff; }
@@ -62,9 +62,9 @@ const STYLE = `
 .inv .tile .none { color: var(--dim); font: 500 10px/1.3 var(--slab); text-align: center; padding: 8px; }
 /* The menu loads wide once, off screen, then shrinks to one tile. */
 .inv #menuFrame { border: 0; background: transparent; position: fixed; left: -4000px; top: 0; width: 1280px; height: 900px; visibility: hidden; }
-.inv #menuFrame.on { position: absolute; inset: 0; left: 0; width: 128px; height: 128px; visibility: visible; }
+.inv #menuFrame.on { position: absolute; inset: 0; left: 0; width: 96px; height: 96px; visibility: visible; }
 .inv .accent { display: grid; grid-template-columns: 28px auto; gap: 8px; align-items: stretch; }
-.inv .accent .bar { width: 28px; height: 128px; margin: 0; }
+.inv .accent .bar { width: 24px; height: 96px; margin: 0; }
 .inv .accent .chips { display: grid; gap: 6px; align-content: start; }
 .inv .accent .chip { width: 96px; height: 20px; }
 .inv .accent code { font: 500 10px/1.3 var(--slab); color: var(--muted); max-width: 260px; word-break: break-all; }
@@ -79,25 +79,34 @@ const STYLE = `
 .inv #overview .toys { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 10px; }
 .inv #overview .toys button { height: 26px; text-transform: none; font: 500 12px/1 var(--sans); letter-spacing: 0; border: 1px solid var(--line); }
 .inv #overview .toys button.lab { border-style: dashed; }
-.inv.ov > :is(#frame, .stack, .logos, form), .inv.ov #open { display: none; }
+.inv.ov > :is(#frame, .stack, .logos, .currentCopy, form), .inv.ov #open { display: none; }
 .inv:not(.ov) #overview { display: none; }
-.inv form { padding: 18px 0 0; display: grid; gap: 24px; }
+.inv form { padding: 24px 0 0; display: grid; gap: 28px; }
+.inv .currentCopy { display: grid; gap: 12px; padding: 20px 0 4px; border-top: 1px solid var(--line); }
+.inv .copyGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; margin: 0; }
+.inv .copyGrid > div { display: grid; gap: 5px; }
+.inv .copyGrid dt { color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: .08em; text-transform: uppercase; }
+.inv .copyGrid dd { margin: 0; color: var(--fg); font-size: 15px; line-height: 1.45; }
+.inv .copyGrid dd.empty { color: var(--dim); }
+.inv .sectionHead { display: grid; gap: 6px; }
+.inv .sectionHead h2 { margin: 0; font: 600 22px/1.2 var(--sans); letter-spacing: 0; color: var(--fg); }
+.inv .sectionHead p { margin: 0; max-width: 65ch; color: var(--muted); font-size: 13px; }
 .inv section { display: grid; gap: 10px; }
 .inv .quick { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; }
 .inv .quick .grp { display: grid; gap: 5px; }
 .inv .quick .wide { flex: 1 1 260px; }
-.inv .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px 32px; align-items: start; }
+.inv .cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, .8fr); gap: 24px 48px; align-items: start; }
 .inv .side { display: grid; gap: 12px; }
 .inv .seg { display: flex; flex-wrap: wrap; gap: 2px; }
-.inv :is(input[type="text"], textarea, select) { width: 100%; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 5px 2px; color: var(--fg); }
-.inv :is(input[type="text"], textarea, select):focus { outline: none; border-color: var(--focus); }
+.inv :is(input[type="text"], textarea, select) { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; background: color-mix(in oklab, var(--fg) 3%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; color: var(--fg); }
+.inv :is(input[type="text"], textarea, select):focus { outline: none; border-color: var(--focus); background: color-mix(in oklab, var(--fg) 5%, transparent); }
 .inv select option { background: var(--bg); }
 .inv textarea { resize: vertical; min-height: 28px; }
 .inv .field { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: center; }
 .inv .field > span { color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; }
 /* A meta field that differs from toys.json shows a left rule. */
 .inv .field input[data-changed="true"] { box-shadow: inset 2px 0 var(--draft); padding-left: 8px; }
-.inv .area { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 6px 8px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.inv .area { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 16px 0; border-top: 1px solid var(--line); }
 .inv .area > .flag { justify-self: start; }
 .inv .area > .flag[data-ok="false"] { color: var(--flag); }
 .inv .area > .add { display: flex; gap: 2px; }
@@ -116,8 +125,13 @@ const STYLE = `
 .inv details > summary::before { content: "+"; color: var(--dim); width: 10px; }
 .inv details[open] > summary::before { content: "–"; }
 .inv details > summary .sum { color: var(--muted); font: 500 11px/1.3 var(--slab); }
-.inv details > .body { display: grid; gap: 8px; padding: 4px 0 14px; }
+.inv details > .body { display: grid; gap: 12px; padding: 8px 0 20px; }
 .inv details > .body.quick { display: flex; }
+.inv details.workspace { border-top: 1px solid var(--fg); }
+.inv details.workspace > summary { padding: 20px 0; align-items: center; }
+.inv details.workspace > summary .label { font: 600 20px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+.inv details.workspace > summary .sum { margin-left: auto; }
+.inv details.workspace > .body { padding-bottom: 28px; }
 .inv .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; position: sticky; bottom: 0; z-index: 2; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--line); }
 .inv .actions button { color: var(--fg); }
 .inv .actions button.ask { color: var(--warn); }
@@ -130,7 +144,13 @@ const STYLE = `
   .inv button:hover::before { clip-path: inset(0 0); }
   .inv button:hover { color: var(--bg); }
 }
+@media (max-width: 1000px) {
+  .inv .cols { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 640px) {
+  .inv #frame { height: 320px; }
+  .inv .sectionHead h2 { font-size: 20px; }
+  .inv .copyGrid { grid-template-columns: minmax(0, 1fr); }
   .inv .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
   .inv .quick .wide { grid-column: 1 / -1; }
   .inv .area { grid-template-columns: 82px minmax(0, 1fr); }
@@ -142,19 +162,20 @@ const STYLE = `
 }
 @media (pointer: coarse) {
   .inv button { min-height: 36px; }
-  .inv :is(input[type="text"], select) { min-height: 36px; }
+  .inv :is(input[type="text"], select) { min-height: 44px; }
 }
-.inv .ctl { display: grid; gap: 14px; }
+.inv .ctl { display: grid; gap: 22px; }
 .inv .ctl-source, .inv .ctl-inline { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: end; }
 .inv .ctl-source .field { grid-template-columns: 52px minmax(150px, 220px); }
 .inv .ctl-source select { width: auto; }
 .inv .ctl > .status:empty { display: none; }
 .inv .ctl-empty, .inv .ctl-current { margin: 0; color: var(--muted); }
 .inv .ctl button:disabled { opacity: .35; cursor: default; }
-.inv .ctl-observed, .inv .ctl-edit, .inv .ctl-panel { display: grid; gap: 6px; }
+.inv .ctl-observed, .inv .ctl-edit, .inv .ctl-panel { display: grid; gap: 12px; }
+.inv .ctl > section + section { border-top: 1px solid var(--line); padding-top: 22px; }
 .inv .ctl-line { display: grid; grid-template-columns: 110px minmax(0, 1fr) 50px; gap: 8px; }
 .inv .ctl-line code { color: var(--muted); }
-.inv .ctl-control { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
+.inv .ctl-control { display: grid; gap: 10px; padding: 16px 0; border-top: 1px solid var(--line); }
 .inv .ctl-grid { display: grid; grid-template-columns: 100px 110px minmax(0, 1fr) 30px; gap: 8px; }
 .inv .ctl-grid > :nth-child(4) { grid-column: 1 / 4; grid-row: 2; }
 .inv .ctl-grid > :nth-child(5) { grid-column: 1; grid-row: 3; }
@@ -190,7 +211,18 @@ const MARKUP = `<div class="inv" id="inv">
       <div class="chips"><figcaption>Accent</figcaption><div class="chip" id="accChip"></div><code id="accVal"></code>
         <figcaption>Series</figcaption><div class="chip" id="serChip"></div><code id="serVal"></code></div></figure>
   </div>
+  <section class="currentCopy" aria-labelledby="currentCopyTitle">
+    <div class="sectionHead">
+      <h2 id="currentCopyTitle">Current toy copy</h2>
+      <p>Live values from toys.json. Requested changes stay below in Meta and Controls.</p>
+    </div>
+    <dl class="copyGrid" id="currentCopy"></dl>
+  </section>
   <form id="form" autocomplete="off">
+    <div class="sectionHead">
+      <h2>Overall verdict</h2>
+      <p>Judge the toy first. Triage and tags set up the work that follows.</p>
+    </div>
     <section class="quick" aria-label="Verdict and triage">
       <div class="grp"><span class="label">Verdict</span><div class="seg" id="verdict"></div></div>
       <div class="grp wide"><span class="label">Summary</span><input type="text" id="summary" placeholder="One line on the toy"></div>
@@ -203,17 +235,20 @@ const MARKUP = `<div class="inv" id="inv">
         <div class="grp"><span class="label">GPU</span><div class="seg" id="heavy"></div></div>
       </div></details>
     <div class="cols">
-      <section aria-label="Notes by area">
-        <span class="label">Notes by area · click a name to flag it</span>
+      <section aria-label="Notes by area" class="reviewAreas">
+        <div class="sectionHead">
+          <h2>Review by area</h2>
+          <p>Flag what needs work, then add bugs and ideas in context.</p>
+        </div>
         <div id="areas"></div>
       </section>
       <div class="side">
-        <details id="metaBox" data-key="meta"><summary><span class="label">Meta</span><span class="sum" id="metaSum"></span></summary><div class="body" id="meta"></div></details>
-        <details id="controlBox" data-key="controls"><summary><span class="label">Controls</span><span class="sum" id="controlSum"></span></summary><div class="body" id="controls"></div></details>
+        <details id="metaBox" data-key="meta"><summary><span class="label">Metadata edits</span><span class="sum" id="metaSum"></span></summary><div class="body" id="meta"></div></details>
         <details id="modBox" data-key="mod"><summary><span class="label">Modularize</span><span class="sum" id="modSum"></span></summary><div class="body" id="modular"></div></details>
         <label class="field"><span>Tags</span><input type="text" id="tags" placeholder="phone, perf, needs-asset"></label>
       </div>
     </div>
+    <details id="controlBox" class="workspace" data-key="controls"><summary><span class="label">Controls &amp; How to play</span><span class="sum" id="controlSum"></span></summary><div class="body" id="controls"></div></details>
     <div class="actions">
       <button type="button" id="save">Save file</button>
       <button type="button" id="exportAll">Export all</button>
@@ -632,6 +667,19 @@ function addButton(/** @type {string} */ area, /** @type {string} */ label, /** 
   return b;
 }
 
+function renderCurrentCopy() {
+  const fields = [['name', 'English title'], ['nl', 'Dutch title'], ['ipa', 'IPA'], ['tag', 'English subtitle'], ['tagNl', 'Dutch subtitle'], ['helpQuip', 'How to play helper']];
+  const out = [];
+  for (const [key, label] of fields) {
+    const box = document.createElement('div');
+    const term = document.createElement('dt'); term.textContent = label;
+    const value = document.createElement('dd'); value.textContent = rec.snapshot[key] || 'Not set';
+    if (!rec.snapshot[key]) value.className = 'empty';
+    box.append(term, value); out.push(box);
+  }
+  $('currentCopy').replaceChildren(...out);
+}
+
 function captureControls() {
   const frame = /** @type {HTMLIFrameElement} */ ($('frame'));
   const win = /** @type {any} */ (frame.contentWindow);
@@ -641,6 +689,7 @@ function captureControls() {
 }
 
 function renderForm() {
+  renderCurrentCopy();
   const tr = rec.triage;
   setSeg('verdict', VERDICTS, rec.verdict, w => { rec.verdict = w; }, VERDICT_WORD);
   setSeg('priority', PRIORITIES, tr.priority, w => { tr.priority = w; });

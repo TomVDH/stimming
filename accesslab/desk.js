@@ -58,6 +58,7 @@ const state = {
   tab: q.get('tab') || keep.get('tab', panels[0].id),
   filter: keep.get('filter', 'all'),
 };
+if (state.tab !== 'yaml' && !panels.some(p => p.id === state.tab)) state.tab = panels[0].id;
 if (!byId[state.id]) state.id = items[0].id;
 if (state.tab !== 'yaml' && !panels.some(p => p.id === state.tab)) state.tab = panels[0].id;
 
