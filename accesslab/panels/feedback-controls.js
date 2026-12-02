@@ -45,14 +45,6 @@ const deleteButton = (x, label, redraw) => {
     return b;
 };
 
-const previewGroup = (title, list) => {
-    const group = el('section', 'ctl-previewGroup');
-    group.append(el('span', 'label', title));
-    if (!list.length) group.append(el('p', 'status', 'Nothing shown.'));
-    for (const x of list) group.append(el('span', 'ctl-previewItem', `${x.label}${x.value && x.value !== x.label ? ` · ${x.value}` : ''}${x.key ? ` [${x.key}]` : ''}`));
-    return group;
-};
-
 export function renderControlPanel(host, rec, touch, capture) {
     const c = rec.controls, o = c.observed, e = c.edits;
     const redraw = () => { touch(); renderControlPanel(host, rec, touch, capture); };
@@ -142,16 +134,6 @@ export function renderControlPanel(host, rec, touch, capture) {
         }));
         box.append(list);
     }
-
-    const effective = (e.index ?? o.index).filter(x => !x.delete);
-    const preview = el('section', 'ctl-preview');
-    preview.append(el('span', 'label', 'Control preview · reflects edits and deletion marks'));
-    const previewRow = el('div', 'ctl-previewRow');
-    previewRow.append(previewGroup('Bar', effective.filter(x => x.location === 'bar')),
-        previewGroup('Settings', effective.filter(x => x.location === 'settings')),
-        previewGroup('Canvas & system', effective.filter(x => ['canvas', 'system'].includes(x.location))));
-    preview.append(previewRow);
-    box.append(preview);
 
     const panel = el('section', 'ctl-panel');
     panel.append(el('span', 'label', 'How to play · pane 1'));

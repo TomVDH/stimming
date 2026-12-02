@@ -225,12 +225,8 @@ const STYLE = `
 .inv .ctl > section + section { border-top: 1px solid var(--line); padding-top: 22px; }
 .inv .ctl-line { display: grid; grid-template-columns: 110px minmax(0, 1fr) 50px auto; gap: 8px; align-items: center; }
 .inv .is-deleted > :not(button) { opacity: .5; text-decoration: line-through; }
-.inv .ctl-preview { display: grid; gap: 12px; }
-.inv .ctl-previewRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.inv .ctl-previewGroup { display: flex; flex-wrap: wrap; align-content: start; gap: 4px; }
-.inv .ctl-previewGroup > .label { flex-basis: 100%; margin-bottom: 4px; }
-.inv .ctl-previewGroup > .status { flex-basis: 100%; }
-.inv .ctl-previewItem { padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; font: 800 11px/1 var(--slab); letter-spacing: .06em; text-transform: uppercase; }
+.inv .barLive { height: 280px; overflow: hidden; border-radius: 12px; background: var(--stage, #000); }
+.inv .barLive iframe { display: block; width: 100%; height: 100%; border: 0; }
 .inv .ctl-line code { color: var(--muted); }
 .inv .ctl-control { display: grid; gap: 10px; padding: 16px 0; border-top: 1px solid var(--line); }
 .inv .ctl-grid { display: grid; grid-template-columns: 100px 110px minmax(0, 1fr) auto; gap: 8px; }
@@ -245,7 +241,6 @@ const STYLE = `
   .inv .ctl-grid { grid-template-columns: 70px 80px minmax(0, 1fr) auto; gap: 4px; }
   .inv .ctl-line { grid-template-columns: 90px minmax(0, 1fr) auto; }
   .inv .ctl-line code { display: none; }
-  .inv .ctl-previewRow { grid-template-columns: 1fr; }
   .inv .ctl-entry { grid-template-columns: 30px 30px minmax(0, 1fr); }
   .inv .ctl-entry input { grid-column: 1 / -1; }
 }
@@ -315,6 +310,7 @@ const MARKUP = `<div class="inv" id="inv">
       </div>
     </div>
     <details id="controlBox" class="workspace" data-key="controls"><summary><span class="label">Controls &amp; How to play</span><span class="sum" id="controlSum"></span></summary><div class="body" id="controls"></div></details>
+    <details id="barBox" class="workspace" data-key="barpreview"><summary><span class="label">Bar Preview</span><span class="sum">Actual Bar v3 · live controls</span></summary><div class="body"><div class="barLive"><iframe id="barFrame" title="Actual Bar v3 preview"></iframe></div></div></details>
     <div class="actions">
       <button type="button" id="save">Save toy JSON</button>
       <button type="button" id="exportAll">Export all JSON</button>
@@ -627,6 +623,29 @@ function select(/** @type {string} */ id) {
   renderForm();
   showIcon();
   renderList();
+  syncBarPreview();
+}
+
+function syncBarPreview() {
+  const box = /** @type {HTMLDetailsElement|null} */ ($('barBox'));
+  const frame = /** @type {HTMLIFrameElement|null} */ ($('barFrame'));
+  if (!box || !frame) return;
+  if (!box.open) { frame.src = 'about:blank'; return; }
+  const id = current;
+  frame.onload = () => {
+    if (id !== current) return;
+    const doc = frame.contentDocument;
+    if (!doc) return;
+    const css = doc.createElement('style');
+    css.textContent = `
+      html, body, body > .wrap, .stim-frame { height: 100% !important; overflow: hidden !important; }
+      body > .wrap { padding: 0 !important; display: block !important; }
+      .wrap > header, .about, .intro, .stim-frame > .stage { display: none !important; }
+      .sg-ui { visibility: visible !important; }
+    `;
+    doc.head.append(css);
+  };
+  frame.src = `../${current}/?toyonly&qa`;
 }
 
 function showFrame() {
@@ -1151,7 +1170,10 @@ function wire() {
   for (const d of document.querySelectorAll('.inv details[data-key]')) {
     const k = `stimming.inventorylab.open.${/** @type {HTMLElement} */ (d).dataset.key}`;
     try { /** @type {HTMLDetailsElement} */ (d).open = localStorage.getItem(k) === '1'; } catch {}
-    d.addEventListener('toggle', () => { try { localStorage.setItem(k, /** @type {HTMLDetailsElement} */ (d).open ? '1' : '0'); } catch {} });
+    d.addEventListener('toggle', () => {
+      try { localStorage.setItem(k, /** @type {HTMLDetailsElement} */ (d).open ? '1' : '0'); } catch {}
+      if (d.id === 'barBox') syncBarPreview();
+    });
   }
   $('save').onclick = save;
   $('exportAll').onclick = async () => {
@@ -1235,6 +1257,8 @@ export default {
     // A toy left running does per-frame work; the blank page stops it.
     const f = /** @type {HTMLIFrameElement | null} */ (document.getElementById('frame'));
     if (f) f.src = 'about:blank';
+    const bar = /** @type {HTMLIFrameElement | null} */ (document.getElementById('barFrame'));
+    if (bar) bar.src = 'about:blank';
     ovRun++;
   },
   status(/** @type {any} */ it) {
