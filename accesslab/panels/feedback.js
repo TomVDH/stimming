@@ -440,6 +440,8 @@ const MARKUP = `<div class="inv" id="inv">
       <button type="button" data-ratio="square" aria-pressed="false">Square</button>
     </div>
     <span class="sl" aria-hidden="true">/</span>
+    <button type="button" id="splitLayout" aria-pressed="false">Split layout</button>
+    <span class="sl" aria-hidden="true">/</span>
     <span class="verTag" id="invTitle"></span>
     <span class="headSep" aria-hidden="true"></span>
     <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
