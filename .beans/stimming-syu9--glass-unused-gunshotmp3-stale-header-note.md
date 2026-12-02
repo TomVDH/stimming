@@ -1,10 +1,10 @@
 ---
 # stimming-syu9
 title: 'glass: unused gunshot.mp3; stale header note'
-status: todo
+status: completed
 type: bug
 created_at: 2026-11-15T07:10:42Z
-updated_at: 2026-11-15T07:10:42Z
+updated_at: 2026-12-02T20:40:00Z
 parent: stimming-3s8z
 ---
 
