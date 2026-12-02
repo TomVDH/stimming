@@ -18,6 +18,9 @@ Finish the Font Forge card and typography follow-up.
 - [x] Add a thinner, 7% narrower Handel trial derivative
 - [x] Cover tray names, titles, group heads, and arrows with Font Forge roles
 - [x] Limit Handel trials to numerals and numeric punctuation
+- [x] Add an independent Handel numbers mode to Font Forge
+- [x] Cover the shared object tray, including Galaxy and mobile
+- [x] Add independent text-edge and icon-edge switches
 - [x] Run build, type checks, and relevant tests
 - [ ] In-app browser check with Tom
 
@@ -30,3 +33,16 @@ Finish the Font Forge card and typography follow-up.
 - Review 7.5 to 9 px footer labels and their contrast before changing more sizes.
 - Corrected docs that gave bar controls the wrong size and toy labels the wrong family.
 - Early Volvo dashboard lettering is closest to Handel Gothic, possibly Volvo-modified, not Volvo Broad.
+
+## Control copy levels
+
+1. Bar controls: Iosevka 800, 14 px, uppercase.
+2. Sheet titles and group headings: B612 700, 11 px, uppercase.
+3. Options and help rows: 13 px, uppercase; help quips stay B612 400, 15 px, sentence case.
+4. Tray object title: Iosevka 800, 24 to 36 px, uppercase.
+5. Tray group name: B612 700, 9 px, uppercase, 0.22 em tracking.
+6. Tray tile name: Iosevka 800, 10.5 px, uppercase.
+7. Tray description: B612 500, 14 px, 13 px on mobile.
+8. Dev rows and metadata: 10 to 12 px by role.
+
+Galaxy uses the same shared ribbon tray as Star Chart. No separate legacy object menu remains in this revision. Mobile uses the same tray with an 80 px preview well and 20 px minimum preview.

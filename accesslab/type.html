@@ -101,6 +101,12 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
         <span class="sl">/</span>
         <button class="w" type="button" id="regCaseBtn" aria-pressed="false" title="Replaces ?fontflip?reg: removes all-caps">Regular case</button>
         <span class="sl">/</span>
+        <button class="w" type="button" id="handelBtn" aria-pressed="false" title="Uses Handel only for digits and numeric punctuation">Handel numbers</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="textEdgeBtn" aria-pressed="true" title="Toggles black text outlines in the bar and object tray">Text edge</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="iconEdgeBtn" aria-pressed="true" title="Toggles black outlines around bar icons">Icon edge</button>
+        <span class="sl">/</span>
         <button class="w" type="button" id="randBtn" title="Randomize fonts within the selected group">Randomize group</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="copyBtn">Copy CSS</button>
@@ -177,6 +183,9 @@ const DEFAULT = {
   group: 'core',
   flipped: false,
   regCase: false,
+  handelNumbers: false,
+  textEdge: true,
+  iconEdge: true,
   dev: false,
   cardMode: 'article',
   dimBg: false,
@@ -234,6 +243,9 @@ let state = (() => {
         group: GROUPS.some(g => g.id === raw.group) ? raw.group : 'core',
         flipped: Boolean(raw.flipped),
         regCase: Boolean(raw.regCase),
+        handelNumbers: Boolean(raw.handelNumbers),
+        textEdge: raw.textEdge === undefined ? true : Boolean(raw.textEdge),
+        iconEdge: raw.iconEdge === undefined ? true : Boolean(raw.iconEdge),
         dev: Boolean(raw.dev),
         cardMode: ['article', 'card', 'none'].includes(raw.cardMode) ? raw.cardMode : 'article',
         dimBg: Boolean(raw.dimBg),
@@ -328,7 +340,7 @@ const LOCAL_FONT_CSS = (() => {
 function buildFrameCSS() {
   const p = resolveFont('page'), b = resolveFont('bar'), h = resolveFont('head'), d = resolveFont('data');
   const decl = (slot, info) => [
-    `font-family: ${info.stack} !important;`,
+    `font-family: ${state.handelNumbers ? `"Handel Gothic D Narrow", ${info.stack}` : info.stack} !important;`,
     slot.w && slot.w !== 'auto' ? `font-weight: ${slot.w} !important;` : '',
     slot.ls !== '' && !Number.isNaN(Number(slot.ls)) ? `letter-spacing: ${slot.ls}em !important;` : '',
   ].filter(Boolean).join(' ');
@@ -413,6 +425,13 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
 .about .axl-entry-body p { margin: 0 !important; font-size: 15px; line-height: 1.55; }
 @media (max-width: 680px) { .about .axl-entry { grid-template-columns: minmax(0, 1fr); } }
 
+${state.textEdge ? '' : `
+.sg-bar :is(.sg-btn > span, .sg-slider > span), .sg-ui .sg-bar .sg-cap, .sg-tip,
+.sg-home .mark span, .sg-mm :is(.sg-go, .sg-pipe) span,
+.sgt-tray :is(.sgt-info, .sgt-name, .sgt-seg-name, .sgt-page), .sgt-about {
+  -webkit-text-stroke: 0 !important; text-shadow: none !important;
+}`}
+${state.iconEdge ? '' : '.sg-ui .sg-bar .sg-btn svg { filter: none !important; }'}
 ${state.regCase ? '*, *::before, *::after { text-transform: none !important; }' : ''}
 `.trim();
 }
@@ -656,6 +675,26 @@ regCaseBtn.onclick = () => {
   applyToFrame();
 };
 
+const handelBtn = document.getElementById('handelBtn');
+handelBtn.setAttribute('aria-pressed', String(state.handelNumbers));
+handelBtn.onclick = () => {
+  state.handelNumbers = !state.handelNumbers;
+  handelBtn.setAttribute('aria-pressed', String(state.handelNumbers));
+  applyToFrame();
+  statusEl.textContent = state.handelNumbers ? 'Handel numerals on' : 'Handel numerals off';
+};
+
+for (const key of ['textEdge', 'iconEdge']) {
+  const btn = document.getElementById(`${key}Btn`);
+  btn.setAttribute('aria-pressed', String(state[key]));
+  btn.onclick = () => {
+    state[key] = !state[key];
+    btn.setAttribute('aria-pressed', String(state[key]));
+    applyToFrame();
+    statusEl.textContent = `${key === 'textEdge' ? 'Text' : 'Icon'} edge ${state[key] ? 'on' : 'off'}`;
+  };
+}
+
 document.getElementById('randBtn').onclick = () => {
   const pool = state.group === 'all' ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
   const sans = pool.filter(f => !f.mono);
@@ -685,6 +724,9 @@ document.getElementById('resetBtn').onclick = () => {
   state = { ...structuredClone(DEFAULT), ...keep };
   flipBtn.setAttribute('aria-pressed', 'false');
   regCaseBtn.setAttribute('aria-pressed', 'false');
+  handelBtn.setAttribute('aria-pressed', 'false');
+  textEdgeBtn.setAttribute('aria-pressed', 'true');
+  iconEdgeBtn.setAttribute('aria-pressed', 'true');
   buildGroups(); buildPresets(); buildRoles(); applyToFrame();
   statusEl.textContent = 'Reset to current Stimming fonts';
 };
