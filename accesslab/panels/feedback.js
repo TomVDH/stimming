@@ -1058,6 +1058,22 @@ function download(/** @type {string} */ name, /** @type {any} */ data) {
 // File System Access writes into docs/inventory/; other browsers get a download.
 async function save() {
   const r = await finished();
+  const accept = () => {
+    saved[current] = r;
+    rec = structuredClone(r);
+    store.set(current, rec);
+    state[current] = 'saved';
+    renderList();
+  };
+  try {
+    const response = await fetch(`/__inventory/${current}`, { method: 'PUT', body: JSON.stringify(r) });
+    if (response.ok) {
+      accept();
+      desk.toast(`Saved ${current}.json and rebuilt the master`);
+      return status('Saved docs/inventory/' + current + '.json and docs/inventory.json · commit to publish');
+    }
+    if (response.status !== 404) return status(`Save failed: ${await response.text()}`);
+  } catch {}
   const pick = /** @type {any} */ (window).showDirectoryPicker;
   if (pick) {
     try {
@@ -1066,13 +1082,9 @@ async function save() {
       const w = await fh.createWritable();
       await w.write(JSON.stringify(r, null, 2) + '\n');
       await w.close();
-      saved[current] = r;
-      rec = structuredClone(r);
-      store.set(current, rec);
-      state[current] = 'saved';
-      renderList();
+      accept();
       desk.toast(`Saved ${dirHandle.name}/${current}.json`);
-      return status(`Saved to ${dirHandle.name}/${current}.json`);
+      return status(`Saved to ${dirHandle.name}/${current}.json · run node tools/inventory.mjs`);
     } catch (e) {
       if (/** @type {any} */ (e)?.name === 'AbortError') return status('Save cancelled');
     }

@@ -129,6 +129,6 @@ Export all writes `project`, `date` and `items:`, one entry per touched item. Ha
 | Panel | Reads | Writes |
 |---|---|---|
 | Icon | `icons/sheet.html` (GALLERY), `icons/rounds.json`, `icons/picks.json`, `icons/history/menu.json`, `icons/index.html`, the menu | `stimming.icons.marks`, `stimming.icons.cuts`: the sheet's keys |
-| Feedback | All of inventorylab, ported: the toy, its stack, its logos, the full schema-3 form, runtime Signal control capture, the overview; `docs/inventory/*.json` (dev server), `series.json`, the menu | `stimming.inventory.<id>`; Save file writes `docs/inventory/<id>.json` |
+| Feedback | All of inventorylab, ported: the toy, its stack, its logos, the full schema-3 form, runtime Signal control capture, the overview; `docs/inventory/*.json` (dev server), `series.json`, the menu | `stimming.inventory.<id>` drafts; Save toy JSON writes `docs/inventory/<id>.json` and rebuilds `docs/inventory.json` on `npm run dev` |
 | Intro | `shared/intro.js`, `toys.json`, `access-data.js` | The inventory record's `intro` area; `stimming.desk.intro.<id>` for the look it was judged in |
 | Share | `share-card.js`: `toys.json`, the emblem, the still, the menu wordmark, `access-data.js` | Nothing |

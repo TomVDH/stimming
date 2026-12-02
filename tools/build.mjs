@@ -2,9 +2,12 @@
 // Run: node tools/build.mjs          (build once, write to disk)
 // Run: node tools/build.mjs --dev    (serve the repo on port 8000, rebuild on change)
 import * as esbuild from 'esbuild';
-import { readdirSync, existsSync } from 'node:fs';
+import { createServer, request } from 'node:http';
+import { readdirSync, existsSync, writeFileSync, renameSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateControls } from '../accesslab/control-schema.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dev = process.argv.includes('--dev');
@@ -51,6 +54,31 @@ const options = (toy) => ({
 
 if (!toys.length) console.log('No TypeScript toys found.');
 
+const saveInventory = async (req, res, id) => {
+  if (!/^[a-z0-9-]+$/.test(id)) { res.writeHead(400).end('Invalid toy id'); return; }
+  let text = '';
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 2_000_000) { res.writeHead(413).end('Review is too large'); return; }
+  }
+  try {
+    const record = JSON.parse(text);
+    if (record.id !== id || record.schema !== 3) { res.writeHead(400).end('Review id or schema does not match'); return; }
+    const errors = [];
+    validateControls(id, record.controls, (recordId, message) => errors.push(`${recordId}: ${message}`));
+    if (errors.length) { res.writeHead(400).end(errors.join('\n')); return; }
+    const file = join(root, 'docs', 'inventory', `${id}.json`);
+    const temp = `${file}.tmp`;
+    writeFileSync(temp, JSON.stringify(record, null, 2) + '\n');
+    renameSync(temp, file);
+    const collate = spawnSync(process.execPath, [join(root, 'tools', 'inventory.mjs')], { cwd: root, encoding: 'utf8' });
+    if (collate.status !== 0) throw new Error(collate.stderr || 'Master inventory rebuild failed');
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ file: `docs/inventory/${id}.json`, master: 'docs/inventory.json' }));
+  } catch (error) {
+    res.writeHead(400, { 'content-type': 'text/plain' }).end(String(error?.message || error));
+  }
+};
+
 // A toy may build more pages than main.ts: each extra entry writes <toy>/dist/<name>.js.
 const extras = { observatory: ['viewer', 'sim/main', 'viewer-modern'], flarestack: ['spikewater'] };
 const extraOptions = (toy, name) => ({
@@ -72,9 +100,18 @@ if (!dev) {
 } else {
   const contexts = await Promise.all(builds.map((o) => esbuild.context(o)));
   await Promise.all(contexts.map((c) => c.watch()));
-  // One context serves the whole repo; every context writes its bundle to disk.
+  // The local proxy adds review writes to esbuild's read-only file server.
   const first = contexts[0] ?? (await esbuild.context({ logLevel: 'info' }));
-  // The server listens on this machine only.
-  const { port: p } = await first.serve({ servedir: root, port, host: '127.0.0.1' });
-  console.log(`Serving ${root} on http://localhost:${p}/`);
+  const { port: upstream } = await first.serve({ servedir: root, port: 0, host: '127.0.0.1' });
+  const server = createServer((req, res) => {
+    const save = req.method === 'PUT' && req.url?.match(/^\/__inventory\/([a-z0-9-]+)$/);
+    if (save) { saveInventory(req, res, save[1]); return; }
+    const proxy = request({ host: '127.0.0.1', port: upstream, path: req.url, method: req.method, headers: req.headers }, response => {
+      res.writeHead(response.statusCode || 502, response.headers);
+      response.pipe(res);
+    });
+    proxy.on('error', () => res.writeHead(502).end('Local file server unavailable'));
+    req.pipe(proxy);
+  });
+  server.listen(port, '127.0.0.1', () => console.log(`Serving ${root} on http://localhost:${port}/`));
 }
