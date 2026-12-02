@@ -299,6 +299,7 @@ function inputPreview(/** @type {string} */ input, /** @type {boolean} */ mobile
  *   expanded?: Set<number>,
  *   helpDevice?: 'mouse'|'mobile',
  *   setHelpDevice?: (device: 'mouse'|'mobile') => void,
+ *   previewed?: boolean,
  * }} [opts]
  */
 export function renderControlPanel(host, rec, touch, capture, opts = {}) {
@@ -363,10 +364,19 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     if (idx) nav.append(el('span', 'sl', '/'));
     const b = wordBtn('', () => rerender(id, false), activeTab === id);
     b.setAttribute('role', 'tab');
+    b.dataset.controlTab = id;
     b.setAttribute('aria-selected', String(activeTab === id));
     const num = el('small', 'ctl-cnt');
     tabCountEls[id] = num;
     b.append(document.createTextNode(label + ' '), num);
+    if (opts.previewed && ['bar', 'settings', 'help'].includes(id)) {
+      const eye = el('svg', 'ctl-previewEye');
+      eye.setAttribute('viewBox', '0 0 24 24');
+      eye.setAttribute('aria-hidden', 'true');
+      eye.innerHTML = '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>';
+      eye.title = 'Loaded in toy preview';
+      b.append(eye);
+    }
     nav.append(b);
   });
 

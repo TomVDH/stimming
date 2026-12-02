@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-02T04:13:14Z
-updated_at: 2026-12-02T05:30:12Z
+updated_at: 2026-12-02T08:59:42Z
 ---
 
 Fix and clarify review persistence; add sticky toy preview, deletion markers for settings fields, and icon/bar previews in the Feedback desk.
@@ -34,3 +34,6 @@ Root causes found in `syncBarPreview()` inside `accesslab/panels/feedback.js`:
 3. Without a keep-alive event while open, Signal Stim's 8 s idle timer hid the bar; and the 280 px iframe height cramped Settings and How to play sheets.
 
 Fixed by sizing the full `html > body > .wrap > main > .stim-frame > .stage` chain to 100%, removing `.intro` from the iframe DOM so Signal Stim runs its native `arrive(true)`, raising the preview height to `clamp(360px, 46vh, 460px)`, keeping it awake only while open, and unloading cleanly (`about:blank`, clearing timers and observer) on close, toy switch, or unmount. Restored the full-width desktop stage with icons beside, stacked fields below, all headers collapsed by default with `Collapse all`, and Bar Preview moved up under Verdict & notes.
+
+- [x] Add a temporary live viewport preview for edited toy copy, accent and Help intro.
+- [x] Explain control type and location in plain language, including the toy surface.

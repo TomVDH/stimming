@@ -2,7 +2,7 @@
 // Feedback panel: live toy, icon strip, real Bar v3 preview, review notes, accessibility and Annex Markdown.
 // Drafts share inventorylab keys (stimming.inventory.<id>) so both pages stay in sync.
 import { INVENTORY_SCHEMA, blankControls, upgradeControls } from '../control-schema.js';
-import { accentToHex, GRADIENT_SCHEMES, hexToOklch, randomColour, schemeGradient } from '../accent.js';
+import { accentToHex, GRADIENT_SCHEMES, hexToOklch, parseOklch, randomColour, schemeGradient } from '../accent.js';
 import { glyph } from '../access-data.js';
 import { annexToMarkdown, buildAnnexJson, countAnnexWords, parseAnnexMarkdown, renderAnnexHTML } from '../annex-md.js';
 import { countControlEdits, renderControlPanel } from './feedback-controls.js';
@@ -342,6 +342,9 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .ctl-gridPrimary { display: grid; grid-template-columns: minmax(0, 2fr) minmax(100px, 0.8fr) minmax(130px, 1fr); gap: 10px 12px; }
 .inv .ctl-gridSchema { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
 .inv .ctl-cell { display: grid; gap: 5px; min-width: 0; }
+.inv .ctl-hint { color: var(--muted); font: 400 11px/1.35 var(--sans); }
+.inv .ctl-previewEye { width: 14px; height: 14px; flex: none; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px #fff); }
+.inv #previewToy > svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px #fff); }
 .inv .ctl-opts { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .inv .ctl-optFoot { margin-left: -11px; }
 .inv .ctl-optRow { display: grid; grid-template-columns: minmax(140px, 1.8fr) minmax(72px, 0.6fr) minmax(110px, 1.1fr) auto; gap: 8px; align-items: center; }
@@ -422,9 +425,12 @@ const MARKUP = `<div class="inv" id="inv">
       <button type="button" data-ratio="square" aria-pressed="false">Square</button>
     </div>
     <span class="sl" aria-hidden="true">/</span>
+    <button type="button" id="splitLayout" aria-pressed="false">Split layout</button>
+    <span class="sl" aria-hidden="true">/</span>
     <span class="verTag" id="invTitle"></span>
     <span class="headSep" aria-hidden="true"></span>
     <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
+    <button type="button" id="previewToy" aria-pressed="false" title="Reload the viewport with current copy, accent and Help intro">Preview</button>
     <span class="sl" aria-hidden="true">/</span>
     <button type="button" id="pinPreview" aria-pressed="false">Pin stage</button>
     <button type="button" id="collapseAll">Collapse all</button>
@@ -615,6 +621,10 @@ let barCheckTimer = 0;
 /** @type {MutationObserver | null} */
 let barObserver = null;
 let barPreviewStatus = '';
+let previewRun = 0;
+let previewActiveId = '';
+let previewObserver = /** @type {MutationObserver|null} */ (null);
+let previewTimer = 0;
 /** @type {any} */
 let liveBarInspect = null;
 /** @type {Set<number>} */
@@ -915,6 +925,30 @@ function stopBarPreview() {
   setBarStatus('');
 }
 
+function paintBarAccent() {
+  const layer = /** @type {HTMLIFrameElement|null} */ (document.getElementById('barFrame'))?.contentDocument?.querySelector('.sg-ui');
+  if (!layer || !rec) return;
+  const accent = rec.meta.accent || rec.snapshot?.accent || 'var(--fg)';
+  const stops = accent.match(/oklch\([^)]*\)/gi) || [];
+  const gradient = accent.includes('gradient(');
+  const img = gradient ? accent : `linear-gradient(${accent}, ${accent})`;
+  let fill = img;
+  let on = 'var(--bg)';
+  const contrast = (value) => {
+    const l = parseOklch(value)?.l;
+    return l == null ? 21 : (l ** 3 + 0.05) / 0.0541;
+  };
+  if (stops.length && Math.min(...stops.map(contrast)) < 4.5) {
+    const best = stops.reduce((a, b) => (parseOklch(a)?.l || 0) > (parseOklch(b)?.l || 0) ? a : b);
+    fill = `linear-gradient(${best}, ${best})`;
+    if (contrast(best) < 4.5) on = 'var(--fg)';
+  }
+  layer.style.setProperty('--acc-ink', stops[0] && gradient ? stops[0] : accent);
+  layer.style.setProperty('--acc-img', img);
+  layer.style.setProperty('--acc-fill', fill);
+  layer.style.setProperty('--acc-on', on);
+}
+
 function syncBarPreview() {
   stopBarPreview();
   const box = /** @type {HTMLDetailsElement|null} */ (document.getElementById('barBox'));
@@ -963,6 +997,7 @@ function syncBarPreview() {
       const layer = doc.querySelector('.sg-ui');
       const bar = doc.querySelector('.sg-bar');
       if (!layer || !bar) return false;
+      paintBarAccent();
       const bare = layer.hasAttribute('data-bare');
       setBarStatus(bare ? 'Controls hidden (data-bare)' : 'Live Bar v3');
       win.dispatchEvent(new Event('resize'));
@@ -997,6 +1032,13 @@ function showFrame() {
   const url = `../${current}/`;
   const frame = /** @type {HTMLIFrameElement} */ ($('frame')), play = /** @type {HTMLButtonElement} */ ($('playToy'));
   const box = /** @type {HTMLElement} */ ($('frameBox'));
+  previewRun++;
+  previewActiveId = '';
+  previewObserver?.disconnect();
+  previewObserver = null;
+  clearTimeout(previewTimer);
+  $('previewToy').setAttribute('aria-pressed', 'false');
+  frame.onload = null;
   frame.src = 'about:blank';
   box.style.setProperty('--still', `url("../shared/stills/${current}.webp")`);
   box.classList.add('idle');
@@ -1008,6 +1050,107 @@ function showFrame() {
   $('stack').textContent = 'Reading the page…';
   const id = current, build = rec.build;
   stackOf(id, build).then(s => { if (id === current && build === rec.build) { rec.stack = s; renderStack(s); } });
+}
+
+async function applyFeedbackPreview(/** @type {string} */ id, /** @type {number} */ run) {
+  const frame = /** @type {HTMLIFrameElement} */ ($('frame'));
+  const win = /** @type {any} */ (frame.contentWindow);
+  if (!win) return false;
+  const all = await Promise.resolve(win.__stimToys);
+  if (id !== current || run !== previewRun) return false;
+  const api = win.__stimUI;
+  if (!api?.applyToy) return false;
+  const base = all?.[id] || toys[id] || {};
+  const info = {
+    ...base,
+    name: rec.meta.name ?? base.name,
+    nl: rec.meta.nl ?? base.nl,
+    ipa: rec.meta.ipa ?? base.ipa,
+    tag: rec.meta.tag ?? base.tag,
+    tagNl: rec.meta.tagNl ?? base.tagNl,
+    accent: rec.meta.accent || base.accent,
+    ...(rec.controls.edits.panel.helpQuip !== null
+      ? { helpQuip: rec.controls.edits.panel.helpQuip || null }
+      : {}),
+  };
+  api.applyToy(info);
+  const doc = frame.contentDocument;
+  if (!doc) return false;
+  const paintIntro = () => {
+    const intro = doc.querySelector('.intro');
+    const text = intro?.querySelector('.intro-text');
+    const name = text?.querySelector('.intro-name');
+    if (!intro || !text || !name) return;
+    if (name.textContent !== info.name) name.textContent = String(info.name ?? '');
+    const accent = String(info.accent || '');
+    if (accent) intro.style.setProperty('--ink', accent);
+    const nl = text.querySelector('.intro-nl');
+    if (info.nl) {
+      const line = nl || doc.createElement('span');
+      line.className = 'intro-nl';
+      line.lang = 'nl';
+      if (line.textContent !== `${info.nl}${info.ipa ? ` /${info.ipa}/` : ''}`) {
+        line.replaceChildren(doc.createTextNode(`${info.nl}${info.ipa ? ' ' : ''}`));
+        if (info.ipa) {
+          const ipa = doc.createElement('span');
+          ipa.className = 'ipa';
+          ipa.textContent = `/${info.ipa}/`;
+          line.append(ipa);
+        }
+      }
+      if (!nl) name.after(line);
+    } else nl?.remove();
+    const english = text.querySelector('.intro-tag:not(.intro-tag--nl)');
+    const dutch = text.querySelector('.intro-tag--nl');
+    const setTag = (/** @type {Element|null} */ existing, /** @type {string|null|undefined} */ value, /** @type {string} */ cls, /** @type {string} */ lang, /** @type {Element} */ after) => {
+      if (!value) { existing?.remove(); return null; }
+      const tag = existing || doc.createElement('span');
+      tag.className = cls;
+      tag.setAttribute('lang', lang);
+      if (tag.textContent !== value) tag.textContent = value;
+      if (!existing) after.after(tag);
+      return tag;
+    };
+    const anchor = text.querySelector('.intro-sub') || name;
+    const en = setTag(english, info.tag, 'intro-tag', 'en', anchor);
+    setTag(dutch, info.tagNl, 'intro-tag intro-tag--nl', 'nl', en || anchor);
+  };
+  paintIntro();
+  win.dispatchEvent(new win.Event('resize'));
+  previewObserver?.disconnect();
+  previewObserver = new MutationObserver(paintIntro);
+  previewObserver.observe(doc.body, { childList: true, subtree: true, characterData: true });
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => { previewObserver?.disconnect(); previewObserver = null; }, 8000);
+  return true;
+}
+
+function previewToy() {
+  const id = current, run = ++previewRun;
+  const frame = /** @type {HTMLIFrameElement} */ ($('frame'));
+  const box = /** @type {HTMLElement} */ ($('frameBox'));
+  const play = /** @type {HTMLButtonElement} */ ($('playToy'));
+  previewActiveId = id;
+  $('previewToy').setAttribute('aria-pressed', 'false');
+  play.hidden = true;
+  box.classList.remove('idle');
+  frame.onload = () => {
+    void applyFeedbackPreview(id, run).then(applied => {
+      if (id !== current || run !== previewRun) return;
+      if (applied) {
+        $('previewToy').setAttribute('aria-pressed', 'true');
+        drawControls();
+        status('Preview applied · temporary');
+      }
+      else {
+        previewActiveId = '';
+        $('previewToy').setAttribute('aria-pressed', 'false');
+        drawControls();
+        status('This toy has no live Signal bar to preview');
+      }
+    });
+  };
+  frame.src = `../${id}/?toyonly&qa&feedbackPreview=${run}`;
 }
 
 // ---- Annex Markdown editor and live preview. ----
@@ -1202,6 +1345,7 @@ function renderCurrentCopy() {
       rec.meta[key] = control.value;
       setChanged();
       summaries(); paintLogos(); touch();
+      if (previewActiveId === current) void applyFeedbackPreview(current, previewRun);
     };
     value.append(control); box.append(term, value); out.push(box);
   }
@@ -1235,8 +1379,10 @@ function renderAccentEditor() {
   /** @param {string} accent */
   const applyResult = accent => {
     rec.meta.accent = accent; result.value = accent; preview.style.background = accent || 'none';
+    paintBarAccent();
     syncChanged(accent);
     summaries(); paintLogos(); touch();
+    if (previewActiveId === current) void applyFeedbackPreview(current, previewRun);
   };
   /** @param {string} accent */
   const applyBase = accent => {
@@ -1266,13 +1412,17 @@ function drawControls() {
   const host = document.getElementById('controls');
   if (!host || !rec) return;
   renderControlPanel(host, rec, touch, captureControls, {
-    onSummary: summaries,
+    onSummary: () => {
+      summaries();
+      if (previewActiveId === current) void applyFeedbackPreview(current, previewRun);
+    },
     tab: desk.keep.get('ctlTab', 'bar'),
     setTab: t => desk.keep.set('ctlTab', t),
     liveData: liveBarInspect,
     expanded: ctlExpanded,
     helpDevice: desk.keep.get('helpDevice', 'mouse'),
     setHelpDevice: device => desk.keep.set('helpDevice', device),
+    previewed: previewActiveId === current,
   });
 }
 
@@ -1840,6 +1990,10 @@ function wire() {
   };
 
   $('save').onclick = save;
+  const previewButton = /** @type {HTMLButtonElement} */ ($('previewToy'));
+  previewButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg><span>Preview</span>';
+  previewButton.setAttribute('aria-label', 'Preview current changes in the toy viewport');
+  previewButton.onclick = previewToy;
   $('exportAll').onclick = async () => {
     await saving;
     const all = await Promise.all(ids.filter(id => state[id]).map(id => finished(id === current ? rec : recordFor(id))));
@@ -1929,6 +2083,9 @@ export default {
   unmount() {
     document.documentElement.classList.remove('inv-light');
     document.querySelector('.top .feedbackActions')?.remove();
+    previewObserver?.disconnect();
+    previewObserver = null;
+    clearTimeout(previewTimer);
     stopBarPreview();
     const f = /** @type {HTMLIFrameElement | null} */ (document.getElementById('frame'));
     if (f) f.src = 'about:blank';
