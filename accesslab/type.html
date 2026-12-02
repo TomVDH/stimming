@@ -131,6 +131,7 @@ const CATALOG = [
   { id: 'Familjen Grotesk', label: 'Familjen Grotesk', stack: '"Familjen Grotesk", system-ui, sans-serif', gf: 'Familjen+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
   { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800', mono: false, groups: ['daring'] },
   { id: 'Handel Gothic D', label: 'Handel Gothic D Light (local)', stack: '"Handel Gothic D", system-ui, sans-serif', local: true, mono: false, groups: ['daring'] },
+  { id: 'Handel Gothic D Narrow', label: 'Handel Gothic D Light Narrow (trial)', stack: '"Handel Gothic D Narrow", system-ui, sans-serif', local: true, mono: false, groups: ['daring'] },
   { id: 'Martian Mono', label: 'Martian Mono', stack: '"Martian Mono", ui-monospace, monospace', gf: 'Martian+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
   { id: 'Azeret Mono', label: 'Azeret Mono', stack: '"Azeret Mono", ui-monospace, monospace', gf: 'Azeret+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
 
@@ -191,7 +192,7 @@ const PRESETS_BY_GROUP = {
     ['B612 + B612 Mono', { page: { font: 'B612' }, bar: { font: 'B612 Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
   ],
   daring: [
-    ['V40 Dash (Handel Light)', { page: { font: 'B612' }, bar: { font: 'Handel Gothic D' }, head: { font: '@bar' }, data: { font: '@bar' } }],
+    ['V40 Dash (Handel Light)', { page: { font: 'B612' }, bar: { font: 'Handel Gothic D Narrow' }, head: { font: '@bar' }, data: { font: '@bar' } }],
     ['Bricolage + Term Slab', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Space Grotesk + Martian Mono', { page: { font: 'Space Grotesk' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Familjen + Azeret Mono', { page: { font: 'Familjen Grotesk' }, bar: { font: 'Azeret Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
@@ -320,6 +321,7 @@ const LOCAL_FONT_CSS = (() => {
     `@font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url("${u('IosevkaTermSlab-Bold.woff2')}") format("woff2"); }`,
     `@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url("${u('IosevkaTermSlab-ExtraBold.woff2')}") format("woff2"); }`,
     `@font-face { font-family: "Handel Gothic D"; font-weight: 400; font-display: swap; src: url("${new URL('./fonts/HandelGothicD-Light.ttf', location.href).href}") format("truetype"); }`,
+    `@font-face { font-family: "Handel Gothic D Narrow"; font-weight: 400; font-display: swap; src: url("${new URL('./fonts/HandelGothicD-Light-Narrow.ttf', location.href).href}") format("truetype"); }`,
   ].join('\n');
 })();
 
