@@ -91,6 +91,6 @@ Report per toy: bean id, commit, file count in `src/`, strict errors fixed, any 
 
 ## Core shell build
 
-`shared/{stim,signal-core,signal,signal-tray,intro}.ts` build to sibling JavaScript modules without bundling. `shared/tsconfig.json` checks the shell and its API fixtures. `shell-types.ts` holds the shared toy-data and browser-global contracts; it has no runtime output. `stim.ts` owns the public bar spec and infers setting values from the supplied rows. Action lookups use verbs declared in that bar spec. Unknown ids still return null at runtime.
+`shared/{stim,control-inspect,signal-core,signal,signal-tray,intro}.ts` build to sibling JavaScript modules without bundling. `shared/tsconfig.json` checks the shell and its API fixtures. `shell-types.ts` holds the shared toy-data and browser-global contracts; it has no runtime output. `stim.ts` owns the public bar spec and infers setting values from the supplied rows. Action lookups use verbs declared in that bar spec. Unknown ids still return null at runtime.
 
 Keep the lazy Signal and Tone imports, shared toy-data promise, audio registry and control state at their current URLs. Toy imports and DOM/CSS hooks do not change for this port.

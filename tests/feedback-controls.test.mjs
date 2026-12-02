@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { blankControls, upgradeControls, validateControls } from '../accesslab/control-schema.js';
+import { toYAML } from '../accesslab/yaml.js';
+import { inspectBar } from '../shared/control-inspect.js';
+
+test('schema 3 adds empty control observations and sparse edits', () => {
+  const upgraded = upgradeControls(undefined);
+  assert.deepEqual(upgraded, blankControls());
+  upgraded.edits.panel.helpQuip = '';
+  assert.equal(upgraded.edits.panel.helpQuip, '');
+  const errors = [];
+  validateControls('test', upgraded, (id, message) => errors.push(`${id}: ${message}`));
+  assert.deepEqual(errors, []);
+});
+
+test('control validation rejects bad rows and accepts complete replacements', () => {
+  const controls = blankControls();
+  controls.edits.index = [{ kind: 'gesture', id: 'orbit', location: 'canvas', label: 'Orbit' }];
+  controls.edits.panel.entries = [{ input: 'drag', label: 'Orbit' }];
+  const errors = [];
+  validateControls('test', controls, (id, message) => errors.push(message));
+  assert.deepEqual(errors, []);
+  controls.edits.index[0].kind = 'unknown';
+  validateControls('test', controls, (id, message) => errors.push(message));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /kind/);
+});
+
+test('YAML prunes empty observations but preserves an empty helper edit', () => {
+  const text = toYAML({ feedback: { summary: '', controls: blankControls() } });
+  assert.doesNotMatch(text, /summary|index|panel|edits/);
+  const edited = toYAML({ feedback: { controls: { edits: { panel: { helpQuip: '', entries: [] } } } } });
+  assert.match(edited, /helpQuip: ""/);
+  assert.match(edited, /entries: \[\]/);
+});
+
+test('Signal inspection serializes computed labels, options, system rows and help fallback', () => {
+  const spec = {
+    choice: { label: 'Mode', options: [{ value: 'a', label: 'A', key: '1' }, { value: 'b', label: 'B' }] },
+    actions: [{ verb: 'star', label: '<svg></svg><span>Sun</span>', key: 'S', onPress() {} }],
+    slider: { label: 'Zoom' },
+    settings: [{ type: 'choice', id: 'motion', label: 'Motion', group: 'Picture', value: 'calm', options: [{ value: 'calm', label: 'Calm' }] }],
+    quality: true,
+    reset() {},
+    keys: [['drag', 'Turn']],
+  };
+  const result = inspectBar(spec, verb => verb === 'star' ? '<svg></svg><span>Vega</span>' : undefined, 'Choose a star.', true);
+  const star = result.index.find(x => x.id === 'star');
+  assert.equal(star.label, 'Vega');
+  assert.equal(result.index.find(x => x.id === 'motion').options[0].label, 'Calm');
+  assert.ok(result.index.some(x => x.id === 'sound'));
+  assert.ok(result.index.some(x => x.id === 'quality'));
+  assert.deepEqual(result.panel.entries, [
+    { input: 'drag', label: 'Turn' },
+    { input: 'S', label: 'sun' },
+    { input: '1', label: 'a' },
+  ]);
+  assert.equal(result.panel.helpQuip, 'Choose a star.');
+  assert.doesNotThrow(() => JSON.stringify(result));
+});

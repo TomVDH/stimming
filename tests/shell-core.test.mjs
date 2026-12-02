@@ -67,3 +67,13 @@ test('choice shortcuts respect disabled controls and typing fields', () => {
   event('keydown', { key: 'b' });
   assert.deepEqual(calls, ['b']);
 });
+
+test('bar UI exposes a current serializable control inspection', () => {
+  const { ui } = harness({ actions: [{ verb: 'star', label: 'Sun', key: 'S' }], help: [['click', 'Flare']] });
+  ui.applyToy({ name: 'Star Chart', helpQuip: 'Pick a star.' });
+  ui.action('star').label = '<svg></svg><span>Vega</span>';
+  const result = ui.inspect();
+  assert.equal(result.index[0].label, 'Vega');
+  assert.equal(result.panel.helpQuip, 'Pick a star.');
+  assert.deepEqual(result.panel.entries, [{ input: 'click', label: 'Flare' }]);
+});

@@ -37,6 +37,7 @@ __pycache__/
 
 # Core shell modules build from their sibling TypeScript sources.
 /shared/stim.js
+/shared/control-inspect.js
 /shared/signal-core.js
 /shared/signal.js
 /shared/signal-tray.js

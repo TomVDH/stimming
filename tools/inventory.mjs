@@ -3,6 +3,7 @@
 // Format: docs/inventory/schema.md. Usage: node tools/inventory.mjs
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { INVENTORY_SCHEMA, upgradeControls, validateControls } from '../accesslab/control-schema.js';
 
 const DIR = 'docs/inventory';
 const OUT = 'docs/inventory.json';
@@ -27,7 +28,9 @@ const word = (/** @type {string} */ id, /** @type {string} */ field, /** @type {
 const records = readdirSync(DIR).filter(f => f.endsWith('.json')).map(f => {
   const r = JSON.parse(readFileSync(join(DIR, f), 'utf8'));
   const id = r.id ?? f;
-  if (r.schema !== 2) bad(id, `schema ${r.schema} is not 2`);
+  if (![2, INVENTORY_SCHEMA].includes(r.schema)) bad(id, `schema ${r.schema} is not 2 or ${INVENTORY_SCHEMA}`);
+  r.controls = upgradeControls(r.controls);
+  validateControls(id, r.controls, bad);
   if (`${r.id}.json` !== f) bad(id, `file name ${f} does not match id`);
   word(id, 'verdict', r.verdict, VERDICTS);
   word(id, 'shelfMove', r.shelfMove, MOVES);
@@ -69,11 +72,13 @@ for (const r of records) {
   tally(`verdict ${r.verdict || 'none'}`);
   tally(`priority ${r.triage.priority || 'none'}`);
   if (Object.keys(r.metaEdits).length) tally('meta edits');
+  const edits = r.controls.edits;
+  if (edits.index !== null || edits.panel.helpQuip !== null || edits.panel.entries !== null) tally('control edits');
   if (r.triage.heavy) tally('needs big GPU');
   for (const f of r.findings) tally(f.severity);
   for (const x of r.expansions) tally(`expansion ${x.size}`);
 }
 
-writeFileSync(OUT, JSON.stringify({ schema: 2, generated: new Date().toISOString().slice(0, 10), count, toys: records }, null, 2) + '\n');
+writeFileSync(OUT, JSON.stringify({ schema: INVENTORY_SCHEMA, generated: new Date().toISOString().slice(0, 10), count, toys: records }, null, 2) + '\n');
 console.log(`${records.length} records to ${OUT}`);
 for (const [k, n] of Object.entries(count).sort()) console.log(`  ${k.padEnd(18)} ${n}`);

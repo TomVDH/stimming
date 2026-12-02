@@ -194,8 +194,9 @@ details > .body { display: grid; gap: 6px; padding: 4px 10px 10px; }
 
 <script type="module">
 // @ts-check
-// Inventory workbench: one schema-2 record per toy. Format: docs/inventory/schema.md.
-const SCHEMA = 2;
+import { INVENTORY_SCHEMA, blankControls, upgradeControls } from '../accesslab/control-schema.js';
+// Inventory workbench: one schema-3 record per toy. Format: docs/inventory/schema.md.
+const SCHEMA = INVENTORY_SCHEMA;
 const KEY = 'stimming.inventory.';
 const AREAS = ['icon', 'intro', 'bar', 'controls', 'graphics', 'sound', 'perf'];
 const FINDING_AREAS = ['meta', ...AREAS];
@@ -428,7 +429,7 @@ function renderStack(/** @type {any} */ s) {
 
 function snapshot(/** @type {string} */ id) {
   const t = toys[id];
-  return { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
+  return { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, helpQuip: t.helpQuip, accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
     number: t.number, series: t.series, stage: t.stage, version: t.version, sound: t.sound, done: done.has(id) };
 }
 
@@ -441,6 +442,7 @@ function blank(/** @type {string} */ id) {
     areas: Object.fromEntries(AREAS.map(a => [a, { ok: true, notes: '' }])),
     triage: { priority: '', effort: '', risk: '', heavy: false, tags: '' },
     modular: { toTypeScript: false, bar: 'none', dropLegacy: false, adopt: [], extract: '', notes: '' },
+    controls: blankControls(),
     findings: [], expansions: [], shelfMove: 'none',
   };
 }
@@ -450,6 +452,7 @@ function upgrade(/** @type {any} */ r, /** @type {string} */ id) {
   const b = blank(id);
   const out = { ...b, ...r, schema: SCHEMA };
   for (const k of ['meta', 'triage', 'modular']) out[k] = { ...b[k], ...(r[k] || {}) };
+  out.controls = upgradeControls(r.controls);
   out.areas = Object.fromEntries(AREAS.map(a => [a, { ...b.areas[a], ...(r.areas?.[a] || {}) }]));
   return out;
 }

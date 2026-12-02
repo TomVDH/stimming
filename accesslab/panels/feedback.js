@@ -2,6 +2,8 @@
 // Feedback panel: all of inventorylab, inside the desk. Format: docs/inventory/schema.md.
 // The code is inventorylab's own; the desk's strip is its list, and the desk's head its title.
 // Drafts share inventorylab's keys (stimming.inventory.<id>), so either page continues the other.
+import { INVENTORY_SCHEMA, blankControls, upgradeControls } from '../control-schema.js';
+import { renderControlPanel } from './feedback-controls.js';
 
 /** @type {any} */
 let desk = null;
@@ -142,6 +144,21 @@ const STYLE = `
   .inv button { min-height: 36px; }
   .inv :is(input[type="text"], select) { min-height: 36px; }
 }
+.inv .ctl { display: grid; gap: 14px; }
+.inv .ctl-actions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.inv .ctl-actions select { width: auto; }
+.inv .ctl-observed, .inv .ctl-edit, .inv .ctl-panel { display: grid; gap: 6px; }
+.inv .ctl-line { display: grid; grid-template-columns: 110px minmax(0, 1fr) 50px; gap: 8px; }
+.inv .ctl-line code { color: var(--muted); }
+.inv .ctl-control { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
+.inv .ctl-grid { display: grid; grid-template-columns: 90px 90px minmax(80px, 1fr) minmax(120px, 2fr) 60px 90px 30px; gap: 4px; }
+.inv .ctl-entry { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(140px, 3fr) 30px 30px 30px; gap: 4px; align-items: center; }
+.inv .ctl-entry:has(> code) { grid-template-columns: 110px minmax(0, 1fr); }
+@media (max-width: 640px) {
+  .inv .ctl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inv .ctl-entry { grid-template-columns: repeat(3, 30px); }
+  .inv .ctl-entry input { grid-column: 1 / -1; }
+}
 @media (prefers-reduced-motion: reduce) {
   .inv button, .inv button::before { transition: none; }
 }
@@ -183,6 +200,7 @@ const MARKUP = `<div class="inv" id="inv">
       </section>
       <div class="side">
         <details id="metaBox" data-key="meta"><summary><span class="label">Meta</span><span class="sum" id="metaSum"></span></summary><div class="body" id="meta"></div></details>
+        <details id="controlBox" data-key="controls"><summary><span class="label">Controls</span><span class="sum" id="controlSum"></span></summary><div class="body" id="controls"></div></details>
         <details id="modBox" data-key="mod"><summary><span class="label">Modularize</span><span class="sum" id="modSum"></span></summary><div class="body" id="modular"></div></details>
         <label class="field"><span>Tags</span><input type="text" id="tags" placeholder="phone, perf, needs-asset"></label>
       </div>
@@ -197,8 +215,8 @@ const MARKUP = `<div class="inv" id="inv">
     </div>
   </form>
 </div>`;
-// Inventory workbench: one schema-2 record per toy. Format: docs/inventory/schema.md.
-const SCHEMA = 2;
+// Inventory workbench: one schema-3 record per toy. Format: docs/inventory/schema.md.
+const SCHEMA = INVENTORY_SCHEMA;
 const KEY = 'stimming.inventory.';
 const AREAS = ['icon', 'intro', 'bar', 'controls', 'graphics', 'sound', 'perf'];
 const FINDING_AREAS = ['meta', ...AREAS];
@@ -431,7 +449,7 @@ function renderStack(/** @type {any} */ s) {
 
 function snapshot(/** @type {string} */ id) {
   const t = toys[id];
-  return { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
+  return { name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, helpQuip: t.helpQuip, accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
     number: t.number, series: t.series, stage: t.stage, version: t.version, sound: t.sound, done: done.has(id) };
 }
 
@@ -444,6 +462,7 @@ function blank(/** @type {string} */ id) {
     areas: Object.fromEntries(AREAS.map(a => [a, { ok: true, notes: '' }])),
     triage: { priority: '', effort: '', risk: '', heavy: false, tags: '' },
     modular: { toTypeScript: false, bar: 'none', dropLegacy: false, adopt: [], extract: '', notes: '' },
+    controls: blankControls(),
     findings: [], expansions: [], shelfMove: 'none',
   };
 }
@@ -453,6 +472,7 @@ function upgrade(/** @type {any} */ r, /** @type {string} */ id) {
   const b = blank(id);
   const out = { ...b, ...r, schema: SCHEMA };
   for (const k of ['meta', 'triage', 'modular']) out[k] = { ...b[k], ...(r[k] || {}) };
+  out.controls = upgradeControls(r.controls);
   out.areas = Object.fromEntries(AREAS.map(a => [a, { ...b.areas[a], ...(r.areas?.[a] || {}) }]));
   return out;
 }
@@ -489,6 +509,7 @@ function select(/** @type {string} */ id) {
   rec = recordFor(id);
   rec.snapshot = snapshot(id);
   const t = toys[id];
+  if (rec.controls.observed.source === 'none') rec.controls.observed.panel.helpQuip = t.helpQuip ?? null;
   $('invTitle').replaceChildren(t.name, Object.assign(document.createElement('small'), { textContent: t.version ? `${id} · v${t.version}` : id }));
   rec.build = 'fresh';
   showFrame();
@@ -507,7 +528,7 @@ function showFrame() {
   box.classList.add('idle');
   play.setAttribute('aria-label', `Play ${toys[current]?.name || current}`);
   play.hidden = false;
-  play.onclick = () => { play.hidden = true; box.classList.remove('idle'); frame.src = `${url}?toyonly`; frame.focus(); };
+  play.onclick = () => { play.hidden = true; box.classList.remove('idle'); frame.src = `${url}?toyonly&qa`; frame.focus(); };
   /** @type {HTMLAnchorElement} */ ($('open')).href = url;
   $('stack').textContent = 'Reading the page…';
   const id = current, build = rec.build;
@@ -602,6 +623,14 @@ function addButton(/** @type {string} */ area, /** @type {string} */ label, /** 
   return b;
 }
 
+function captureControls() {
+  const frame = /** @type {HTMLIFrameElement} */ ($('frame'));
+  const win = /** @type {any} */ (frame.contentWindow);
+  if (!win?.__stimUI?.inspect) throw new Error('Play and finish loading first');
+  const data = win.__stimUI.inspect();
+  return structuredClone(data);
+}
+
 function renderForm() {
   const tr = rec.triage;
   setSeg('verdict', VERDICTS, rec.verdict, w => { rec.verdict = w; }, VERDICT_WORD);
@@ -680,6 +709,7 @@ function renderForm() {
     field('Adopt', adopt),
     field('Extract', text(md.extract, 'Code to lift into shared/', v => { md.extract = v; })),
     field('Notes', text(md.notes, 'Split, drift, dead code', v => { md.notes = v; })));
+  renderControlPanel($('controls'), rec, touch, captureControls);
   summaries();
   paintLogos();
   status();
@@ -850,6 +880,9 @@ function summaries() {
   const moves = [md.toTypeScript && 'to TS', md.bar === 'to-signal' && 'to Signal bar', md.dropLegacy && 'drop Classic', ...md.adopt];
   $('modSum').textContent = moves.filter(Boolean).join(' · ') || 'nothing';
   const t = rec.triage;
+  const co = rec.controls.observed, ce = rec.controls.edits;
+  const controlEdits = (ce.index !== null ? 1 : 0) + (ce.panel.helpQuip !== null ? 1 : 0) + (ce.panel.entries !== null ? 1 : 0);
+  $('controlSum').textContent = [`${co.index.length} controls`, `${co.panel.entries.length} help rows`, controlEdits ? `${controlEdits} edits` : ''].filter(Boolean).join(' · ');
   $('triSum').textContent = [t.priority, t.effort, t.risk && `${t.risk} risk`, t.heavy && 'big GPU'].filter(Boolean).join(' · ') || 'not set';
 }
 
@@ -1023,6 +1056,7 @@ export default {
       findings: r.findings.filter((/** @type {any} */ f) => f.text?.trim()),
       ideas: r.expansions.filter((/** @type {any} */ x) => x.text?.trim()),
       meta: { edits, notes: r.meta.notes, shelfMove: r.shelfMove === 'none' ? null : r.shelfMove },
+      controls: r.controls,
       modular: { toTypeScript: r.modular.toTypeScript || null, bar: r.modular.bar === 'none' ? null : r.modular.bar, dropLegacy: r.modular.dropLegacy || null, adopt: r.modular.adopt, extract: r.modular.extract, notes: r.modular.notes },
       date: r.date,
     };

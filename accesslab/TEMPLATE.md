@@ -104,20 +104,32 @@ feedback:
   verdict: polish
   needsWork:
     intro: Row sits too low
+  controls:
+    observed:
+      source: signal
+      panel:
+        helpQuip: Take a breath.
+        entries:
+          - input: drag
+            label: Turn the toy
+    edits:
+      panel:
+        helpQuip: ""
+        entries: null
 intro:
   verdict: needs work
   note: Row sits too low
   seenWith: { effect: signal, layout: stack, calm: false }
 ```
 
-Export all writes `project`, `date` and `items:`, one entry per touched item. Hand the file to the agent that makes the fixes; it is the brief.
+Export all writes `project`, `date` and `items:`, one entry per touched item. Hand the file to the agent that makes the fixes; it is the brief, not runtime configuration. Feedback separates `observed` toy data and implementation facts from requested `edits` and review-only findings.
 
 ## Stimming's panels
 
 | Panel | Reads | Writes |
 |---|---|---|
 | Icon | `icons/sheet.html` (GALLERY), `icons/rounds.json`, `icons/picks.json`, `icons/history/menu.json`, `icons/index.html`, the menu | `stimming.icons.marks`, `stimming.icons.cuts`: the sheet's keys |
-| Feedback | All of inventorylab, ported: the toy, its stack, its logos, the full schema-2 form, the overview; `docs/inventory/*.json` (dev server), `series.json`, the menu | `stimming.inventory.<id>`; Save file writes `docs/inventory/<id>.json` |
+| Feedback | All of inventorylab, ported: the toy, its stack, its logos, the full schema-3 form, runtime Signal control capture, the overview; `docs/inventory/*.json` (dev server), `series.json`, the menu | `stimming.inventory.<id>`; Save file writes `docs/inventory/<id>.json` |
 | Intro | `shared/intro.js`, `toys.json`, `access-data.js` | The inventory record's `intro` area; `stimming.desk.intro.<id>` for the look it was judged in |
 | Share | `share-card.js`: `toys.json`, the emblem, the still, the menu wordmark, `access-data.js` | Nothing |
 | Annex | `series.json`, `shared/series/shots.js`, `access-data.js`, live toy page or still | `stimming.desk.annex` (view state) and `stimming.desk.annex.<id>` (verdict, note, seen-with) |
