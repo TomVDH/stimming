@@ -8,367 +8,99 @@
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
 <link rel="stylesheet" href="desk.css">
 <style>
-/* Single zero-motion Pop field font probe: static still, real Bar v3 surfaces and real annex prose. */
-:root {
-  --pop-acc: oklch(0.9 0.2 128);
-  --pop-on: oklch(0.14 0.02 128);
-  /* Live role tokens driven by the controls below. */
-  --f-mark: "Iosevka Term Slab", ui-monospace, monospace;
-  --w-mark: 800; --ls-mark: -0.02em; --sz-mark: 1; --tt-mark: none;
+/* Full-viewport layout: compact Stimming control dock over the actual live Pop field page. */
+html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: var(--bg); color: var(--fg); font: 400 14px/1.4 var(--sans); }
+.shell { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100svh; width: 100%; }
 
-  --f-head: "B612", system-ui, sans-serif;
-  --w-head: 700; --ls-head: -0.025em; --sz-head: 1; --tt-head: none;
+/* Top dock uses desk.css tokens strictly so zero system-serif fallback can appear. */
+.dock { background: var(--bg); border-bottom: 1px solid var(--line); padding: 0 clamp(12px, 2vw, 28px); display: grid; gap: 0; z-index: 10; }
+.dock-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 48px; }
+.dock-title { margin: 0; font: 700 16px/1 var(--sans); letter-spacing: -0.015em; color: var(--fg); }
+.dock-title small { margin-left: 6px; font: 500 11px/1 var(--slab); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.dock-top .bar { margin-left: auto; margin-right: -11px; }
+.dock-top .w { height: 38px; font-size: 12px; }
+.dock-top .mo-btn { gap: 7px; }
+.dock-top .mo-btn svg { width: 22px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.dock-top .mo-sw { font-variant-numeric: tabular-nums; }
+.dock-top .mo-dim { opacity: 0.35; }
+.dock-top .sl-sys { letter-spacing: -0.08em; }
 
-  --f-grp: "B612", system-ui, sans-serif;
-  --w-grp: 700; --ls-grp: 0.14em; --sz-grp: 1; --tt-grp: uppercase;
+/* Collapsible font selector drawer. */
+.mixer { display: grid; gap: 10px; padding: 8px 0 12px; border-top: 1px solid var(--line); }
+.mixer[hidden] { display: none; }
+.preset-bar { margin-left: -11px; }
+.preset-bar .w { height: 32px; font-size: 11px; }
+.preset-bar .sl { padding: 0 3px; }
 
-  --f-bar: "Iosevka Term Slab", ui-monospace, monospace;
-  --w-bar: 800; --ls-bar: 0.06em; --sz-bar: 1; --tt-bar: uppercase;
-
-  --f-data: "Iosevka Term Slab", ui-monospace, monospace;
-  --w-data: 700; --ls-data: 0.04em; --sz-data: 1; --tt-data: uppercase;
-
-  --f-body: "B612", system-ui, sans-serif;
-  --w-body: 400; --ls-body: 0em; --sz-body: 1; --tt-body: none;
-}
-
-/* Hard no-motion floor across the entire probe. */
-.probe, .probe * { animation: none !important; transition: none !important; }
-
-.probe-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-height: 52px; border-bottom: 1px solid var(--line); }
-.probe-top h1 { margin: 0; font: 700 18px/1 var(--sans); letter-spacing: -0.015em; }
-.probe-top .bar { margin-left: auto; }
-.probe-status { font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
-
-/* Control deck: presets + 6 independently controllable font slots. */
-.mixer { display: grid; gap: 14px; padding: 14px 0 18px; border-bottom: 1px solid var(--line); }
-.preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; margin-left: -11px; }
-.preset-row .w { height: 34px; font-size: 11.5px; }
-.preset-row .sl { padding: 0 4px; }
-
-.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; }
-.slot { display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
-.slot-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.slot-hd .hd { color: var(--fg); }
-.slot-hd small { font: 500 10.5px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
-.slot-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); gap: 6px; }
-.slot-tune { display: grid; grid-template-columns: 74px 72px 68px auto; gap: 6px; align-items: center; }
+.roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; }
+.role { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); min-width: 0; }
+.role-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.role-hd .hd { color: var(--fg); }
+.role-hd small { font: 500 10px/1 var(--slab); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.role-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.role-tune { display: grid; grid-template-columns: minmax(0, 1fr) 70px 66px; gap: 5px; }
 .mixer :is(select, input[type="text"], input[type="number"]) {
-  width: 100%; min-width: 0; height: 32px; padding: 0 8px;
-  background: oklch(0.13 0.01 275); color: var(--fg);
+  width: 100%; min-width: 0; height: 30px; padding: 0 7px;
+  background: oklch(0.125 0.01 275); color: var(--fg);
   border: 1px solid var(--line); border-radius: 2px;
-  font: 500 12px/1 var(--slab); font-variant-numeric: tabular-nums;
+  font: 500 11.5px/1 var(--slab); font-variant-numeric: tabular-nums;
 }
-.mixer select option { background: var(--bg); }
+.mixer input::placeholder { color: var(--muted); opacity: 0.85; }
+.mixer select option { background: var(--bg); color: var(--fg); }
 .mixer :is(select, input):focus { outline: none; border-color: var(--focus); }
-.slot-tune .w { height: 32px; padding: 0 8px; font-size: 11px; justify-self: end; }
-.mixer-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-left: -11px; }
-.mixer-foot .w { height: 34px; font-size: 11.5px; }
-.mixer-foot .probe-status { margin-left: auto; }
 
-/* ---------- Preview canvas (no-motion Pop field page) ---------- */
-.probe { display: grid; gap: 22px; max-width: 1180px; width: 100%; }
+.mixer-foot { margin-left: -11px; }
+.mixer-foot .w { height: 32px; font-size: 11px; }
+.status { margin-left: auto; font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
 
-/* 1. Toy page header with Stimmings wordmark + surface switcher. */
-.p-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.p-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); text-decoration: none; }
-.p-brand svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.p-mark {
-  display: inline-flex; align-items: baseline; gap: 0.01em;
-  font-family: var(--f-mark); font-size: calc(24px * var(--sz-mark)); line-height: 1;
-  letter-spacing: var(--ls-mark); text-transform: var(--tt-mark);
-}
-.p-mark span { display: inline-block; font-weight: var(--w-mark); transform: translateY(var(--y)) rotate(var(--r)); }
-.p-title-big {
-  margin: 0; display: flex; align-items: baseline; gap: 0.01em;
-  font-family: var(--f-mark); font-size: calc(clamp(42px, 6vw, 72px) * var(--sz-mark)); line-height: 1;
-  letter-spacing: var(--ls-mark); text-transform: var(--tt-mark);
-}
-.p-title-big span { display: inline-block; font-weight: var(--w-mark); transform: translateY(var(--y)) rotate(var(--r)); }
+/* Full-bleed iframe hosting the actual Pop field toy page, unchanged. */
+.stage-host { position: relative; min-height: 0; width: 100%; height: 100%; background: var(--bg); }
+#toyFrame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
 
-/* 2. Static Pop field stage with Bar v3 + switchable static overlays. */
-.p-stage {
-  position: relative; height: clamp(460px, 60vh, 620px);
-  border-radius: 18px; overflow: hidden;
-  background: oklch(0.12 0.01 275) url(../shared/stills/pop.webp) center / cover no-repeat;
-}
-.p-stage.dim::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(to top, oklch(0.08 0.01 275 / 0.86) 0%, oklch(0.08 0.01 275 / 0.35) 55%, oklch(0.08 0.01 275 / 0.12) 100%);
-}
-.p-home {
-  position: absolute; left: 14px; top: 14px; z-index: 4;
-  width: 34px; height: 34px; display: grid; place-items: center; color: var(--fg); opacity: 0.9;
-}
-.p-home svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; }
-
-/* Static Intro card overlay. */
-.p-intro {
-  position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 14px;
-  padding: 28px; text-align: center; background: oklch(0.11 0.01 275 / 0.72);
-}
-.p-intro[hidden] { display: none; }
-.p-emb-box { width: 92px; height: 92px; background: #fff; display: grid; place-items: center; }
-.p-emb-box i {
-  width: 66%; aspect-ratio: 1; background: oklch(0.12 0.008 275);
-  mask: url(../shared/emblems/pop.svg) center / contain no-repeat;
-  -webkit-mask: url(../shared/emblems/pop.svg) center / contain no-repeat;
-}
-.p-intro-name {
-  margin: 0; color: var(--fg);
-  font-family: var(--f-head); font-weight: var(--w-head); font-size: calc(clamp(38px, 6vw, 68px) * var(--sz-head));
-  line-height: 1.04; letter-spacing: var(--ls-head); text-transform: var(--tt-head);
-}
-.p-intro-nl {
-  margin: 0; color: color-mix(in oklch, var(--fg) 84%, transparent);
-  font-family: var(--f-body); font-weight: var(--w-body); font-size: calc(16px * var(--sz-body));
-  letter-spacing: var(--ls-body); text-transform: var(--tt-body);
-}
-.p-intro-nl small {
-  margin-left: 8px; opacity: 0.68;
-  font-family: var(--f-data); font-weight: 500; font-size: calc(12px * var(--sz-data)); letter-spacing: var(--ls-data);
-}
-.p-intro-tag {
-  margin: 0; color: var(--pop-acc);
-  font-family: var(--f-body); font-weight: var(--w-body); font-size: calc(15px * var(--sz-body));
-  letter-spacing: var(--ls-body); text-transform: var(--tt-body);
-}
-
-/* Static Bar v3 footer over Pop field still. */
-.p-bar {
-  position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5;
-  width: fit-content; max-width: calc(100% - 24px); margin-inline: auto;
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0;
-  font-family: var(--f-bar); font-weight: var(--w-bar); font-size: calc(14px * var(--sz-bar)); line-height: 1;
-  letter-spacing: var(--ls-bar); text-transform: var(--tt-bar); color: var(--fg);
-}
-.p-bar-item {
-  height: 44px; padding: 0 13px; display: inline-flex; align-items: center; gap: 7px;
-  -webkit-text-stroke: 3.5px oklch(0.05 0.01 275); paint-order: stroke fill;
-}
-.p-bar-item.on { background: #fff; color: oklch(0.14 0.012 275); -webkit-text-stroke: 0; }
-.p-bar-item.pick { background: var(--pop-acc); color: var(--pop-on); -webkit-text-stroke: 0; }
-.p-bar-sl { padding: 0 6px; opacity: 0.65; font-weight: 500; -webkit-text-stroke: 3px oklch(0.05 0.01 275); paint-order: stroke fill; }
-.p-bar-sl.sys { letter-spacing: -0.08em; }
-.p-bar-ico { width: 42px; height: 44px; padding: 0; justify-content: center; }
-.p-bar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Static Bar v3 sheets (Settings / How to play / Material tray / Dev). */
-.p-sheet {
-  position: absolute; left: 12px; right: 12px; bottom: 70px; z-index: 4; margin-inline: auto;
-  width: min(500px, calc(100% - 24px)); padding: 14px 16px 16px;
-  background: oklch(0.11 0.012 275 / 0.90); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-  display: grid; gap: 10px;
-}
-.p-sheet[hidden] { display: none; }
-.p-sheet-hd {
-  margin: 0; display: flex; align-items: baseline; justify-content: space-between;
-  font-family: var(--f-grp); font-weight: var(--w-grp); font-size: calc(11.5px * var(--sz-grp)); line-height: 1;
-  letter-spacing: var(--ls-grp); text-transform: var(--tt-grp); color: var(--fg);
-}
-.p-sheet-hd em {
-  font-style: normal; opacity: 0.68;
-  font-family: var(--f-data); font-weight: 500; font-size: calc(10px * var(--sz-data)); letter-spacing: var(--ls-data);
-}
-.p-grp {
-  margin: 6px 0 0; color: var(--muted);
-  font-family: var(--f-grp); font-weight: var(--w-grp); font-size: calc(10.5px * var(--sz-grp)); line-height: 1;
-  letter-spacing: var(--ls-grp); text-transform: var(--tt-grp);
-}
-.p-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px;
-  font-family: var(--f-bar); font-weight: var(--w-bar); font-size: calc(13px * var(--sz-bar)); line-height: 1;
-  letter-spacing: var(--ls-bar); text-transform: var(--tt-bar);
-}
-.p-seg { display: inline-flex; gap: 2px; }
-.p-seg span { padding: 7px 10px; color: var(--muted); }
-.p-seg span.on { background: var(--pop-acc); color: var(--pop-on); }
-
-.p-quip {
-  margin: 0; color: var(--fg);
-  font-family: var(--f-body); font-weight: var(--w-body); font-size: calc(14px * var(--sz-body)); line-height: 1.5;
-  letter-spacing: var(--ls-body); text-transform: var(--tt-body);
-}
-.p-how { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; align-items: center; padding-top: 6px; border-top: 1px solid oklch(0.32 0.015 275 / 0.6); }
-.p-how kbd {
-  box-sizing: border-box; min-width: 26px; height: 26px; display: inline-grid; place-items: center; padding: 0 7px;
-  font-family: var(--f-data); font-weight: var(--w-data); font-size: calc(11.5px * var(--sz-data)); line-height: 1;
-  letter-spacing: var(--ls-data); text-transform: var(--tt-data);
-  color: var(--fg); border: 1.5px solid currentColor; border-radius: 4px;
-}
-.p-how span {
-  font-family: var(--f-body); font-weight: var(--w-body); font-size: calc(13.5px * var(--sz-body)); line-height: 1.3;
-  letter-spacing: var(--ls-body); text-transform: var(--tt-body);
-}
-
-/* Static Dev side drawer inside the stage. */
-.p-dev {
-  position: absolute; top: 14px; right: 14px; z-index: 4; width: min(320px, calc(100% - 28px));
-  padding: 12px 14px; background: oklch(0.1 0.012 275 / 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  display: grid; gap: 8px;
-}
-.p-dev[hidden] { display: none; }
-.p-dev-row { display: grid; grid-template-columns: 1fr 90px 44px; align-items: center; gap: 10px; min-height: 26px; }
-.p-dev-lb {
-  font-family: var(--f-data); font-weight: var(--w-data); font-size: calc(11.5px * var(--sz-data)); line-height: 1;
-  letter-spacing: var(--ls-data); text-transform: var(--tt-data); opacity: 0.9;
-}
-.p-dev-bar { height: 2px; background: linear-gradient(90deg, var(--pop-acc) 0 64%, oklch(0.94 0.008 275 / 0.3) 64% 100%); }
-.p-dev-v {
-  justify-self: end; opacity: 0.78;
-  font-family: var(--f-data); font-weight: 500; font-size: calc(11px * var(--sz-data)); font-variant-numeric: tabular-nums;
-}
-
-/* 3. Real Pop field Annex prose & notes below the stage. */
-.p-annex { display: grid; grid-template-columns: minmax(0, 66ch) minmax(240px, 1fr); gap: 28px 44px; padding-top: 18px; border-top: 1px solid var(--line); align-items: start; }
-.p-annex h2 {
-  margin: 0 0 10px; color: var(--fg);
-  font-family: var(--f-head); font-weight: var(--w-head); font-size: calc(26px * var(--sz-head)); line-height: 1.15;
-  letter-spacing: var(--ls-head); text-transform: var(--tt-head);
-}
-.p-annex h3 {
-  margin: 22px 0 8px; color: var(--muted);
-  font-family: var(--f-grp); font-weight: var(--w-grp); font-size: calc(11px * var(--sz-grp)); line-height: 1;
-  letter-spacing: var(--ls-grp); text-transform: var(--tt-grp);
-}
-.p-annex p {
-  margin: 0 0 13px; color: color-mix(in oklch, var(--fg) 88%, var(--muted));
-  font-family: var(--f-body); font-weight: var(--w-body); font-size: calc(15px * var(--sz-body)); line-height: 1.62;
-  letter-spacing: var(--ls-body); text-transform: var(--tt-body);
-}
-.p-notes { display: grid; gap: 12px; }
-.p-note { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
-.p-note:first-of-type { border-top: 0; padding-top: 0; }
-.p-note-meta {
-  font-family: var(--f-data); font-weight: 500; font-size: calc(11px * var(--sz-data)); line-height: 1;
-  letter-spacing: var(--ls-data); text-transform: var(--tt-data); color: var(--muted); font-variant-numeric: tabular-nums;
-}
-.p-note-title {
-  font-family: var(--f-head); font-weight: var(--w-head); font-size: calc(14.5px * var(--sz-head)); line-height: 1.25;
-  letter-spacing: var(--ls-head); text-transform: var(--tt-head); color: var(--fg);
-}
-.p-note p { margin: 0; font-size: calc(13.5px * var(--sz-body)); line-height: 1.5; }
-
-@media (max-width: 1020px) {
-  .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .p-annex { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 680px) {
-  .slots { grid-template-columns: minmax(0, 1fr); }
-}
+@media (max-width: 1120px) { .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .roles { grid-template-columns: minmax(0, 1fr); } }
 </style>
-<main>
-  <header class="probe-top">
-    <h1>Type probe · Pop field (no motion)</h1>
-    <nav class="bar" aria-label="Pages">
-      <a class="w" href="./">Toy desk</a><span class="sl">/</span><a class="w" href="access.html">Access kit</a>
-    </nav>
+<div class="shell">
+  <header class="dock">
+    <div class="dock-top">
+      <h1 class="dock-title">Pop field <small>Type probe</small></h1>
+      <div class="bar" role="toolbar" aria-label="Probe controls">
+        <button class="w mo-btn" type="button" id="motionBtn"></button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="devBtn" aria-pressed="false">?dev</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="reloadBtn">Reload</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="toggleMixer" aria-pressed="true">Fonts</button>
+        <span class="sl sl-sys">//</span>
+        <a class="w" href="./">Toy desk</a>
+        <span class="sl">/</span>
+        <a class="w" href="access.html">Access kit</a>
+      </div>
+    </div>
+
+    <section class="mixer" id="mixer" aria-label="Font selector">
+      <div class="bar preset-bar" id="presets"></div>
+      <div class="roles" id="roles"></div>
+      <div class="bar mixer-foot">
+        <button class="w" type="button" id="swapBtn">Swap page ↔ bar</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="regCaseBtn" aria-pressed="false">Regular case</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="copyBtn">Copy CSS</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="resetBtn">Reset</button>
+        <span class="status" id="fontStatus">Ready</span>
+      </div>
+    </section>
   </header>
 
-  <section class="mixer" aria-label="Font controls">
-    <div class="bar preset-row" id="presets"></div>
-    <div class="slots" id="slots"></div>
-    <div class="bar mixer-foot">
-      <button class="w" type="button" id="swapBtn">Swap head ↔ bar</button>
-      <span class="sl">/</span>
-      <button class="w" type="button" id="randBtn">Random combo</button>
-      <span class="sl">/</span>
-      <button class="w" type="button" id="copyBtn">Copy CSS</button>
-      <span class="sl">/</span>
-      <button class="w" type="button" id="resetBtn">Reset</button>
-      <span class="probe-status" id="fontStatus">Local fonts ready</span>
-    </div>
-  </section>
-
-  <section class="probe" aria-label="No-motion Pop field preview">
-    <div class="p-head">
-      <a class="p-brand" href="#preview" aria-label="Stimmings">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>
-        <span class="p-mark" id="brandMark"></span>
-      </a>
-      <div class="bar" id="overlayMode" role="group" aria-label="Stage overlay">
-        <button class="w" type="button" data-ov="howto" aria-pressed="true">How to play</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" data-ov="settings" aria-pressed="false">Settings</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" data-ov="intro" aria-pressed="false">Intro</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" data-ov="dev" aria-pressed="false">Dev</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" data-ov="bar" aria-pressed="false">Bar only</button>
-      </div>
-    </div>
-
-    <div class="p-stage dim" id="stage">
-      <span class="p-home" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2l7 7-7 7-7-7z"/></svg></span>
-
-      <div class="p-intro" id="ov-intro" hidden>
-        <div class="p-emb-box"><i></i></div>
-        <h2 class="p-intro-name">Pop field</h2>
-        <p class="p-intro-nl">Bubbelplastiek <small>/ˈbʏbəlplɑsˌtik/</small></p>
-        <p class="p-intro-tag">Just one more. Obviously.</p>
-      </div>
-
-      <div class="p-sheet" id="ov-howto">
-        <p class="p-sheet-hd">How to play <em>Pop field · v1.5</em></p>
-        <p class="p-quip">Press a bubble. Dragging across a row saves you some time.</p>
-        <div class="p-how">
-          <kbd>Click</kbd><span>Pop a bubble</span>
-          <kbd>Drag</kbd><span>Pop a line of bubbles</span>
-          <kbd>Hold</kbd><span>Burst a big bubble</span>
-          <kbd>← → ↑ ↓</kbd><span>Select a bubble</span>
-          <kbd>Space</kbd><span>Pop the bubble</span>
-          <kbd>S</kbd><span>Shuffle the sheet</span>
-          <kbd>R</kbd><span>Reset the toy</span>
-        </div>
-      </div>
-
-      <div class="p-sheet" id="ov-settings" hidden>
-        <p class="p-sheet-hd">Settings <em>Pop field</em></p>
-        <p class="p-grp">Picture</p>
-        <div class="p-row"><span>Quality</span><span class="p-seg"><span class="on">Standard</span><span>High</span></span></div>
-        <div class="p-row"><span>Finish</span><span class="p-seg"><span class="on">Gloss</span><span>Chrome</span><span>Disco</span></span></div>
-        <p class="p-grp">Sheet</p>
-        <div class="p-row"><span>Reset</span><span class="p-seg"><span>R</span></span></div>
-      </div>
-
-      <div class="p-dev" id="ov-dev" hidden>
-        <p class="p-sheet-hd">Dev <em>Pop field</em></p>
-        <p class="p-grp">Light</p>
-        <div class="p-dev-row"><span class="p-dev-lb">Key elevation</span><span class="p-dev-bar"></span><span class="p-dev-v">0.64</span></div>
-        <div class="p-dev-row"><span class="p-dev-lb">Spec intensity</span><span class="p-dev-bar"></span><span class="p-dev-v">1.25</span></div>
-        <p class="p-grp">Grid</p>
-        <div class="p-dev-row"><span class="p-dev-lb">Dome tension</span><span class="p-dev-bar"></span><span class="p-dev-v">0.82</span></div>
-        <div class="p-dev-row"><span class="p-dev-lb">Burst radius</span><span class="p-dev-bar"></span><span class="p-dev-v">3.00</span></div>
-      </div>
-
-      <div class="p-bar" aria-label="Static Pop field Bar v3">
-        <span class="p-bar-item">‹</span>
-        <span class="p-bar-item pick">Gloss</span>
-        <span class="p-bar-item">›</span>
-        <span class="p-bar-sl">/</span>
-        <span class="p-bar-item">Shuffle</span>
-        <span class="p-bar-sl sys">//</span>
-        <span class="p-bar-item p-bar-ico" title="Sound"><svg viewBox="0 0 20 20"><path d="M4 8h3l4-3v10l-4-3H4zM14 7.5a3.5 3.5 0 0 1 0 5"/></svg></span>
-        <span class="p-bar-item p-bar-ico" id="bar-settings" title="Settings"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2"/></svg></span>
-        <span class="p-bar-item p-bar-ico on" id="bar-howto" title="How to play"><svg viewBox="0 0 20 20"><path d="M7.5 7.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.8-1.1 1.8"/><circle cx="10" cy="15" r="0.8"/></svg></span>
-      </div>
-    </div>
-
-    <div class="p-annex">
-      <article id="annexProse">
-        <h2 class="p-title-big" id="bigMark"></h2>
-        <h3>The idea</h3>
-        <p>Loading Pop field annex…</p>
-      </article>
-      <aside class="p-notes" id="annexNotes">
-        <h3>Notes &amp; pairing</h3>
-      </aside>
-    </div>
-  </section>
-</main>
+  <div class="stage-host">
+    <iframe id="toyFrame" title="Full Pop field toy page" allow="autoplay; fullscreen"></iframe>
+  </div>
+</div>
 <script type="module">
-// Curated open-source font catalog: local repo fonts + Google Fonts loaded on demand.
+// Curated open-source catalog: local repo fonts + Google Fonts loaded directly into the live Pop field iframe.
 const CATALOG = [
   { id: 'B612', label: 'B612 (Airbus · local)', stack: '"B612", system-ui, sans-serif', local: true },
   { id: 'Iosevka Term Slab', label: 'Iosevka Term Slab (local)', stack: '"Iosevka Term Slab", ui-monospace, monospace', local: true },
@@ -378,299 +110,359 @@ const CATALOG = [
   { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700' },
   { id: 'Barlow', label: 'Barlow', stack: '"Barlow", system-ui, sans-serif', gf: 'Barlow:wght@400;500;600;700;800' },
   { id: 'Barlow Semi Condensed', label: 'Barlow Semi Condensed', stack: '"Barlow Semi Condensed", system-ui, sans-serif', gf: 'Barlow+Semi+Condensed:wght@400;500;600;700;800' },
-  { id: 'Atkinson Hyperlegible Next', label: 'Atkinson Hyperlegible Next', stack: '"Atkinson Hyperlegible Next", system-ui, sans-serif', gf: 'Atkinson+Hyperlegible+Next:wght@400;500;600;700;800' },
+  { id: 'Atkinson Hyperlegible Next', label: 'Atkinson Hyperlegible Next', stack: '"Atkinson Hyperlegible Next", system-ui, sans-serif', gf: 'Atkinson+Hyperlegible+Next:wght@300;400;500;600;700;800' },
   { id: 'IBM Plex Sans', label: 'IBM Plex Sans', stack: '"IBM Plex Sans", system-ui, sans-serif', gf: 'IBM+Plex+Sans:wght@400;500;600;700' },
   { id: 'IBM Plex Mono', label: 'IBM Plex Mono', stack: '"IBM Plex Mono", ui-monospace, monospace', gf: 'IBM+Plex+Mono:wght@400;500;700' },
   { id: 'JetBrains Mono', label: 'JetBrains Mono', stack: '"JetBrains Mono", ui-monospace, monospace', gf: 'JetBrains+Mono:wght@400;500;700;800' },
-  { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800' },
   { id: 'Archivo', label: 'Archivo', stack: '"Archivo", system-ui, sans-serif', gf: 'Archivo:wght@400;500;600;700;800' },
   { id: 'Geist', label: 'Geist', stack: '"Geist", system-ui, sans-serif', gf: 'Geist:wght@400;500;600;700;800' },
   { id: 'Geist Mono', label: 'Geist Mono', stack: '"Geist Mono", ui-monospace, monospace', gf: 'Geist+Mono:wght@400;500;700;800' },
 ];
 const BY_ID = Object.fromEntries(CATALOG.map(f => [f.id, f]));
 
-const SLOTS = [
-  { key: 'mark', label: 'Wordmark', hint: 'Stimmings mark' },
-  { key: 'head', label: 'Display & headings', hint: 'Intro name, titles' },
-  { key: 'grp', label: 'Sheet & group headers', hint: 'Settings, The idea' },
-  { key: 'bar', label: 'Bar v3 controls', hint: 'Gloss, Shuffle, rows' },
-  { key: 'data', label: 'Keycaps & small UI', hint: 'Kbd, dev, dates' },
-  { key: 'body', label: 'Body & Annex prose', hint: 'Helper, essays' },
+const ROLES = [
+  { key: 'page', label: 'Page & prose', hint: 'B612 voice · helper, annex' },
+  { key: 'bar', label: 'Bar & wordmark', hint: 'Slab voice · Bar v3, titles' },
+  { key: 'head', label: 'Sheet & group heads', hint: 'Settings, How to play, h2/h3', follow: true },
+  { key: 'data', label: 'Keycaps & small UI', hint: 'kbd, dev rows, tech, dates', follow: true },
 ];
 
 const DEFAULT = {
-  mark: { font: 'Iosevka Term Slab', custom: '', w: 800, ls: -0.02, sz: 100, caps: false },
-  head: { font: 'B612', custom: '', w: 700, ls: -0.025, sz: 100, caps: false },
-  grp:  { font: 'B612', custom: '', w: 700, ls: 0.14, sz: 100, caps: true },
-  bar:  { font: 'Iosevka Term Slab', custom: '', w: 800, ls: 0.06, sz: 100, caps: true },
-  data: { font: 'Iosevka Term Slab', custom: '', w: 700, ls: 0.04, sz: 100, caps: true },
-  body: { font: 'B612', custom: '', w: 400, ls: 0, sz: 100, caps: false },
+  page: { font: 'B612', custom: '', w: 'auto', ls: '' },
+  bar:  { font: 'Iosevka Term Slab', custom: '', w: 'auto', ls: '' },
+  head: { font: '@page', custom: '', w: 'auto', ls: '' },
+  data: { font: '@bar', custom: '', w: 'auto', ls: '' },
+  regCase: false,
+  dev: false,
 };
 
 const PRESETS = [
   ['Current (B612 + Slab)', {}],
   ['Iosevka Trio (Charon + Slab)', {
-    head: { font: 'Iosevka Charon', w: 700, ls: -0.02 },
-    grp:  { font: 'Iosevka Charon', w: 700, ls: 0.14, caps: true },
-    data: { font: 'Iosevka Charon Mono', w: 700, ls: 0.04, caps: true },
-    body: { font: 'Iosevka Charon', w: 400, ls: 0 },
+    page: { font: 'Iosevka Charon' },
+    bar:  { font: 'Iosevka Term Slab' },
+    head: { font: '@page' },
+    data: { font: 'Iosevka Charon Mono' },
   }],
   ['Pure Charon', {
-    mark: { font: 'Iosevka Charon Mono', w: 700, ls: -0.02 },
-    head: { font: 'Iosevka Charon', w: 700, ls: -0.02 },
-    grp:  { font: 'Iosevka Charon', w: 700, ls: 0.14, caps: true },
-    bar:  { font: 'Iosevka Charon Mono', w: 700, ls: 0.06, caps: true },
-    data: { font: 'Iosevka Charon Mono', w: 500, ls: 0.04, caps: true },
-    body: { font: 'Iosevka Charon', w: 400, ls: 0 },
+    page: { font: 'Iosevka Charon' },
+    bar:  { font: 'Iosevka Charon Mono' },
+    head: { font: '@page' },
+    data: { font: '@bar' },
   }],
   ['B612 + Charon Mono', {
-    mark: { font: 'Iosevka Term Slab', w: 800, ls: -0.02 },
-    bar:  { font: 'Iosevka Charon Mono', w: 700, ls: 0.06, caps: true },
-    data: { font: 'Iosevka Charon Mono', w: 700, ls: 0.04, caps: true },
+    page: { font: 'B612' },
+    bar:  { font: 'Iosevka Charon Mono' },
+    head: { font: '@page' },
+    data: { font: '@bar' },
   }],
   ['B612 + B612 Mono', {
-    bar:  { font: 'B612 Mono', w: 700, ls: 0.06, caps: true },
-    data: { font: 'B612 Mono', w: 700, ls: 0.04, caps: true },
+    page: { font: 'B612' },
+    bar:  { font: 'B612 Mono' },
+    head: { font: '@page' },
+    data: { font: '@bar' },
   }],
   ['Space Grotesk + Charon Mono', {
-    head: { font: 'Space Grotesk', w: 700, ls: -0.03 },
-    grp:  { font: 'Space Grotesk', w: 700, ls: 0.14, caps: true },
-    bar:  { font: 'Iosevka Charon Mono', w: 700, ls: 0.06, caps: true },
-    data: { font: 'Iosevka Charon Mono', w: 700, ls: 0.04, caps: true },
-    body: { font: 'Space Grotesk', w: 400, ls: 0 },
+    page: { font: 'Space Grotesk' },
+    bar:  { font: 'Iosevka Charon Mono' },
+    head: { font: '@page' },
+    data: { font: '@bar' },
   }],
   ['Barlow Semi + Term Slab', {
-    head: { font: 'Barlow Semi Condensed', w: 700, ls: -0.015 },
-    grp:  { font: 'Barlow Semi Condensed', w: 700, ls: 0.14, caps: true },
-    body: { font: 'Barlow', w: 400, ls: 0 },
+    page: { font: 'Barlow' },
+    bar:  { font: 'Iosevka Term Slab' },
+    head: { font: 'Barlow Semi Condensed' },
+    data: { font: '@bar' },
   }],
   ['Atkinson Next + Charon Mono', {
-    head: { font: 'Atkinson Hyperlegible Next', w: 700, ls: -0.02 },
-    grp:  { font: 'Atkinson Hyperlegible Next', w: 700, ls: 0.14, caps: true },
-    bar:  { font: 'Iosevka Charon Mono', w: 700, ls: 0.06, caps: true },
-    data: { font: 'Iosevka Charon Mono', w: 700, ls: 0.04, caps: true },
-    body: { font: 'Atkinson Hyperlegible Next', w: 400, ls: 0 },
+    page: { font: 'Atkinson Hyperlegible Next' },
+    bar:  { font: 'Iosevka Charon Mono' },
+    head: { font: '@page' },
+    data: { font: '@bar' },
   }],
 ];
 
-const STORE = 'stimming.typeprobe.v1';
-const loadedGF = new Set();
+const STORE = 'stimming.typeprobe.v2';
+const MOTION_KEY = 'stimming.motion';
 const statusEl = document.getElementById('fontStatus');
-
-function loadFont(name) {
-  const clean = (name || '').trim();
-  if (!clean) return;
-  const entry = BY_ID[clean];
-  if (entry?.local || loadedGF.has(clean)) return;
-  loadedGF.add(clean);
-  const spec = entry?.gf || `${encodeURIComponent(clean).replace(/%20/g, '+')}:wght@400;500;600;700;800`;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
-  link.onload = () => { statusEl.textContent = `Loaded ${clean}`; };
-  link.onerror = () => { statusEl.textContent = `Using local or fallback for ${clean}`; };
-  document.head.append(link);
-}
-
-function fontStack(slot) {
-  const custom = slot.custom.trim();
-  if (custom) {
-    loadFont(custom);
-    return `"${custom.replace(/"/g, '')}", system-ui, sans-serif`;
-  }
-  const entry = BY_ID[slot.font];
-  if (entry) {
-    loadFont(entry.id);
-    return entry.stack;
-  }
-  return `"${slot.font}", system-ui, sans-serif`;
-}
+const frame = /** @type {HTMLIFrameElement} */ (document.getElementById('toyFrame'));
+const realRM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let state = (() => {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
-    if (raw) return Object.fromEntries(SLOTS.map(s => [s.key, { ...DEFAULT[s.key], ...(raw[s.key] || {}) }]));
+    if (raw) {
+      return {
+        page: { ...DEFAULT.page, ...(raw.page || {}) },
+        bar:  { ...DEFAULT.bar,  ...(raw.bar || {}) },
+        head: { ...DEFAULT.head, ...(raw.head || {}) },
+        data: { ...DEFAULT.data, ...(raw.data || {}) },
+        regCase: Boolean(raw.regCase),
+        dev: Boolean(raw.dev),
+      };
+    }
   } catch {}
   return structuredClone(DEFAULT);
 })();
 
-function applyState() {
-  const root = document.documentElement.style;
-  for (const { key } of SLOTS) {
-    const s = state[key];
-    root.setProperty(`--f-${key}`, fontStack(s));
-    root.setProperty(`--w-${key}`, String(s.w));
-    root.setProperty(`--ls-${key}`, `${s.ls}em`);
-    root.setProperty(`--sz-${key}`, String((s.sz || 100) / 100));
-    root.setProperty(`--tt-${key}`, s.caps ? 'uppercase' : 'none');
-  }
-  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
+// Default to reduced motion (0) on first open of the probe; uses the site's exact stimming.motion switch.
+try {
+  if (localStorage.getItem(MOTION_KEY) === null) localStorage.setItem(MOTION_KEY, 'reduce');
+} catch {}
+
+const motionOn = () => {
+  try { return realRM || localStorage.getItem(MOTION_KEY) === 'reduce'; } catch { return realRM; }
+};
+
+const MOTION_GLYPH = '<svg viewBox="0 0 24 16" aria-hidden="true"><rect x="2.5" y="4" width="8.5" height="8" rx="1"/><path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/></svg>';
+const motionBtn = /** @type {HTMLButtonElement} */ (document.getElementById('motionBtn'));
+function paintMotion() {
+  const rm = motionOn();
+  motionBtn.innerHTML = `${MOTION_GLYPH}<span>Motion</span><span class="mo-sw"><span class="${rm ? 'mo-dim' : ''}">1</span>/<span class="${rm ? '' : 'mo-dim'}">0</span></span>`;
+  motionBtn.setAttribute('aria-pressed', String(rm));
+  motionBtn.disabled = realRM;
+  motionBtn.title = realRM ? 'System prefers reduced motion' : `Reduced motion is ${rm ? 'on (0)' : 'off (1)'}`;
+}
+motionBtn.onclick = () => {
+  if (realRM) return;
+  try {
+    if (motionOn()) localStorage.removeItem(MOTION_KEY);
+    else localStorage.setItem(MOTION_KEY, 'reduce');
+  } catch {}
+  paintMotion();
+  loadToyFrame();
+};
+paintMotion();
+
+// Resolve a role's effective font name and CSS font-family stack.
+function resolveFont(key) {
+  const s = state[key];
+  const custom = (s.custom || '').trim();
+  if (custom) return { name: custom, stack: `"${custom.replace(/"/g, '')}", system-ui, sans-serif`, local: false };
+  if (s.font === '@page') return resolveFont('page');
+  if (s.font === '@bar') return resolveFont('bar');
+  const entry = BY_ID[s.font];
+  if (entry) return { name: entry.id, stack: entry.stack, local: !!entry.local, gf: entry.gf };
+  return { name: s.font, stack: `"${s.font}", system-ui, sans-serif`, local: false };
 }
 
-// Render presets.
+function ensureFrameFont(doc, info) {
+  if (!info?.name || info.local) return;
+  const safeId = `gf-${info.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  if (doc.getElementById(safeId)) return;
+  const qName = encodeURIComponent(info.name).replace(/%20/g, '+');
+  const primaryHref = `https://fonts.googleapis.com/css2?family=${info.gf || `${qName}:wght@400;500;700`}&display=swap`;
+  const link = doc.createElement('link');
+  link.id = safeId;
+  link.rel = 'stylesheet';
+  link.href = primaryHref;
+  link.onload = () => { statusEl.textContent = `Loaded ${info.name}`; };
+  link.onerror = () => {
+    if (link.dataset.retried) { statusEl.textContent = `Local/fallback: ${info.name}`; return; }
+    link.dataset.retried = '1';
+    link.href = `https://fonts.googleapis.com/css2?family=${qName}&display=swap`;
+  };
+  doc.head.append(link);
+}
+
+const LOCAL_FONT_CSS = (() => {
+  const u = f => new URL(`../shared/fonts/${f}`, location.href).href;
+  return [
+    `@font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url("${u('B612-Regular.woff2')}") format("woff2"); }`,
+    `@font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url("${u('B612-Bold.woff2')}") format("woff2"); }`,
+    `@font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url("${u('IosevkaTermSlab-Regular.woff2')}") format("woff2"); }`,
+    `@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url("${u('IosevkaTermSlab-Medium.woff2')}") format("woff2"); }`,
+    `@font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url("${u('IosevkaTermSlab-Bold.woff2')}") format("woff2"); }`,
+    `@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url("${u('IosevkaTermSlab-ExtraBold.woff2')}") format("woff2"); }`,
+  ].join('\n');
+})();
+
+function buildFrameCSS() {
+  const p = resolveFont('page'), b = resolveFont('bar'), h = resolveFont('head'), d = resolveFont('data');
+  const decl = (slot, info) => [
+    `font-family: ${info.stack} !important;`,
+    slot.w && slot.w !== 'auto' ? `font-weight: ${slot.w} !important;` : '',
+    slot.ls !== '' && !Number.isNaN(Number(slot.ls)) ? `letter-spacing: ${slot.ls}em !important;` : '',
+  ].filter(Boolean).join(' ');
+
+  return `
+${LOCAL_FONT_CSS}
+:root { --sans: ${p.stack} !important; --slab: ${b.stack} !important; --intro-display: ${h.stack} !important; --intro-detail: ${p.stack} !important; }
+.sg-ui { --slab: ${b.stack} !important; }
+.stim-annex .about { --ax-slab: ${b.stack} !important; }
+
+/* Bar, wordmark & display slab voice */
+.mark, .sg-ui, .sg-bar, .sg-btn, .sg-opt, .sg-row, .sg-tip, .about .ax-title h1, .about .ax-nl, .about .ax-series, .ax-veil span {
+  ${decl(state.bar, b)}
+}
+
+/* Page & prose voice */
+body, .intro-tag, .intro-nl, .sg-ui .sg-quip, .sg-ui .sg-how-row > span, .about .ax-tag, .about .ax-nl span, .about .ax-body p, .about .ax-body li, .about .ax-note p {
+  ${decl(state.page, p)}
+}
+
+/* Sheet titles & group headings */
+.intro-name, .sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .about h2, .about h3, .about .ax-pair-lab, .about .ax-h {
+  ${decl(state.head, h)}
+}
+
+/* Keycaps & small UI data */
+.sg-ui .sg-input kbd, .sg-ui .sg-cap, .sg-dev-row, .sg-dev-lb, .sg-dev-v, .about .ax-tech, .about .ax-pair, .about .ax-pair-play, .about .ax-note-date {
+  ${decl(state.data, d)}
+}
+
+${state.regCase ? '*, *::before, *::after { text-transform: none !important; }' : ''}
+`.trim();
+}
+
+/** @type {MutationObserver | null} */
+let headObs = null;
+
+function applyToFrame() {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
+  const doc = frame.contentDocument;
+  if (!doc?.head) return;
+  for (const k of ['page', 'bar', 'head', 'data']) ensureFrameFont(doc, resolveFont(k));
+  let st = doc.getElementById('stim-type-probe');
+  if (!st) {
+    st = doc.createElement('style');
+    st.id = 'stim-type-probe';
+  }
+  st.textContent = buildFrameCSS();
+  // Keep our probe sheet last so late-loaded signal.css / annex.css never override it.
+  if (doc.head.lastElementChild !== st) doc.head.append(st);
+}
+
+function loadToyFrame() {
+  headObs?.disconnect();
+  headObs = null;
+  statusEl.textContent = 'Loading Pop field…';
+  frame.onload = () => {
+    const doc = frame.contentDocument;
+    if (!doc?.head) return;
+    applyToFrame();
+    headObs = new MutationObserver(() => {
+      const st = doc.getElementById('stim-type-probe');
+      if (st && doc.head.lastElementChild !== st) doc.head.append(st);
+    });
+    headObs.observe(doc.head, { childList: true });
+    statusEl.textContent = `Pop field live (${motionOn() ? 'Motion 0' : 'Motion 1'})`;
+  };
+  frame.src = `../pop/?qa${state.dev ? '&dev' : ''}`;
+}
+
+// Render presets bar.
 const presetHost = document.getElementById('presets');
 PRESETS.forEach(([label, patch], i) => {
   if (i) presetHost.append(Object.assign(document.createElement('span'), { className: 'sl', textContent: '/' }));
   const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: label });
   b.onclick = () => {
-    state = structuredClone(DEFAULT);
+    const keepDev = state.dev, keepReg = state.regCase;
+    state = { ...structuredClone(DEFAULT), dev: keepDev, regCase: keepReg };
     for (const [k, v] of Object.entries(patch)) state[k] = { ...state[k], ...v };
-    buildSlots();
-    applyState();
+    buildRoles();
+    applyToFrame();
     statusEl.textContent = `Preset: ${label}`;
   };
   presetHost.append(b);
 });
 
-// Render 6 freely controllable role slots.
-function buildSlots() {
-  const host = document.getElementById('slots');
-  host.replaceChildren(...SLOTS.map(({ key, label, hint }) => {
+// Render 4 role editors.
+function buildRoles() {
+  const host = document.getElementById('roles');
+  host.replaceChildren(...ROLES.map(({ key, label, hint, follow }) => {
     const s = state[key];
     const box = document.createElement('div');
-    box.className = 'slot';
+    box.className = 'role';
     const hd = document.createElement('div');
-    hd.className = 'slot-hd';
+    hd.className = 'role-hd';
     hd.innerHTML = `<span class="hd">${label}</span><small>${hint}</small>`;
 
-    const row = document.createElement('div');
-    row.className = 'slot-row';
+    const pick = document.createElement('div');
+    pick.className = 'role-pick';
     const sel = document.createElement('select');
     sel.setAttribute('aria-label', `${label} font`);
+    if (follow) {
+      sel.append(new Option('Follow Page font', '@page', false, s.font === '@page'));
+      sel.append(new Option('Follow Bar font', '@bar', false, s.font === '@bar'));
+    }
     CATALOG.forEach(f => sel.append(new Option(f.label, f.id, false, f.id === s.font)));
-    sel.onchange = () => { s.font = sel.value; s.custom = ''; custom.value = ''; applyState(); };
+    sel.onchange = () => { s.font = sel.value; s.custom = ''; custom.value = ''; applyToFrame(); };
+    pick.append(sel);
 
+    const tune = document.createElement('div');
+    tune.className = 'role-tune';
     const custom = document.createElement('input');
     custom.type = 'text';
     custom.value = s.custom;
-    custom.placeholder = 'Any Google/local font…';
-    custom.setAttribute('aria-label', `${label} custom font name`);
-    custom.onchange = () => { s.custom = custom.value.trim(); applyState(); };
-    custom.onkeydown = e => { if (e.key === 'Enter') { s.custom = custom.value.trim(); applyState(); } };
-    row.append(sel, custom);
+    custom.placeholder = 'Custom Google/local font…';
+    custom.setAttribute('aria-label', `${label} custom font`);
+    custom.onchange = () => { s.custom = custom.value.trim(); applyToFrame(); };
+    custom.onkeydown = e => { if (e.key === 'Enter') { s.custom = custom.value.trim(); applyToFrame(); } };
 
-    const tune = document.createElement('div');
-    tune.className = 'slot-tune';
     const w = document.createElement('select');
     w.setAttribute('aria-label', `${label} weight`);
-    [300, 400, 500, 600, 700, 800, 900].forEach(n => w.append(new Option(`w${n}`, String(n), false, n === Number(s.w))));
-    w.onchange = () => { s.w = Number(w.value); applyState(); };
+    ['auto', '300', '400', '500', '600', '700', '800'].forEach(v =>
+      w.append(new Option(v === 'auto' ? 'w auto' : `w${v}`, v, false, v === String(s.w))));
+    w.onchange = () => { s.w = w.value; applyToFrame(); };
 
     const ls = document.createElement('input');
-    ls.type = 'number'; ls.step = '0.01'; ls.min = '-0.08'; ls.max = '0.3'; ls.value = String(s.ls);
-    ls.title = 'Letter-spacing (em)'; ls.setAttribute('aria-label', `${label} tracking in em`);
-    ls.oninput = () => { s.ls = Number(ls.value || 0); applyState(); };
+    ls.type = 'number'; ls.step = '0.01'; ls.min = '-0.08'; ls.max = '0.3'; ls.value = s.ls;
+    ls.placeholder = 'ls em'; ls.title = 'Letter-spacing override (em)';
+    ls.setAttribute('aria-label', `${label} letter spacing`);
+    ls.oninput = () => { s.ls = ls.value; applyToFrame(); };
 
-    const sz = document.createElement('input');
-    sz.type = 'number'; sz.step = '5'; sz.min = '70'; sz.max = '140'; sz.value = String(s.sz);
-    sz.title = 'Scale (%)'; sz.setAttribute('aria-label', `${label} size percent`);
-    sz.oninput = () => { s.sz = Number(sz.value || 100); applyState(); };
-
-    const caps = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: 'Caps' });
-    caps.setAttribute('aria-pressed', String(s.caps));
-    caps.onclick = () => { s.caps = !s.caps; caps.setAttribute('aria-pressed', String(s.caps)); applyState(); };
-
-    tune.append(w, ls, sz, caps);
-    box.append(hd, row, tune);
+    tune.append(custom, w, ls);
+    box.append(hd, pick, tune);
     return box;
   }));
 }
 
-// Toolbar actions.
+// Wire top and footer actions.
+const devBtn = document.getElementById('devBtn');
+devBtn.setAttribute('aria-pressed', String(state.dev));
+devBtn.onclick = () => { state.dev = !state.dev; devBtn.setAttribute('aria-pressed', String(state.dev)); loadToyFrame(); };
+
+document.getElementById('reloadBtn').onclick = () => loadToyFrame();
+
+const mixerEl = document.getElementById('mixer');
+const toggleMixer = document.getElementById('toggleMixer');
+toggleMixer.onclick = () => {
+  const show = mixerEl.hidden;
+  mixerEl.hidden = !show;
+  toggleMixer.setAttribute('aria-pressed', String(show));
+};
+
 document.getElementById('swapBtn').onclick = () => {
-  const a = { font: state.head.font, custom: state.head.custom };
-  state.head.font = state.bar.font; state.head.custom = state.bar.custom;
-  state.bar.font = a.font; state.bar.custom = a.custom;
-  buildSlots(); applyState();
-  statusEl.textContent = 'Swapped Display ↔ Bar fonts';
+  const prev = { font: state.page.font, custom: state.page.custom };
+  state.page.font = state.bar.font; state.page.custom = state.bar.custom;
+  state.bar.font = prev.font; state.bar.custom = prev.custom;
+  buildRoles(); applyToFrame();
+  statusEl.textContent = 'Swapped Page ↔ Bar';
 };
-document.getElementById('randBtn').onclick = () => {
-  const pick = list => list[Math.floor(Math.random() * list.length)].id;
-  const sans = CATALOG.filter(f => !f.stack.includes('monospace'));
-  const mono = CATALOG.filter(f => f.stack.includes('monospace'));
-  const s = pick(sans), m = pick(mono);
-  state.mark.font = m; state.mark.custom = '';
-  state.bar.font = m; state.bar.custom = '';
-  state.data.font = m; state.data.custom = '';
-  state.head.font = s; state.head.custom = '';
-  state.grp.font = s; state.grp.custom = '';
-  state.body.font = s; state.body.custom = '';
-  buildSlots(); applyState();
-  statusEl.textContent = `Combo: ${s} + ${m}`;
+
+const regCaseBtn = document.getElementById('regCaseBtn');
+regCaseBtn.setAttribute('aria-pressed', String(state.regCase));
+regCaseBtn.onclick = () => {
+  state.regCase = !state.regCase;
+  regCaseBtn.setAttribute('aria-pressed', String(state.regCase));
+  applyToFrame();
 };
-document.getElementById('resetBtn').onclick = () => {
-  state = structuredClone(DEFAULT);
-  buildSlots(); applyState();
-  statusEl.textContent = 'Reset to current Stimming defaults';
-};
+
 document.getElementById('copyBtn').onclick = async () => {
-  const lines = SLOTS.map(({ key }) => {
-    const s = state[key];
-    return `  --f-${key}: ${fontStack(s)}; /* w${s.w}, ls ${s.ls}em, ${s.sz}%${s.caps ? ', uppercase' : ''} */`;
-  });
-  const css = `:root {\n${lines.join('\n')}\n}\n`;
-  try { await navigator.clipboard.writeText(css); statusEl.textContent = 'Copied CSS tokens'; }
+  try { await navigator.clipboard.writeText(buildFrameCSS() + '\n'); statusEl.textContent = 'Copied CSS overrides'; }
   catch { statusEl.textContent = 'Copy blocked by browser'; }
 };
 
-// Render static Stimmings wordmarks (same rest angles as shared/stim.js, zero animation).
-const MARK = [
-  ['S', -8, 0.02], ['t', 6, -0.04], ['i', -3, 0.03], ['m', 4, -0.02],
-  ['m', -5, 0.04], ['i', 7, -0.05], ['n', -4, 0.01], ['g', 3, -0.03],
-];
-const markHTML = MARK.map(([ch, r, y]) => `<span style="--r:${r}deg;--y:${y}em">${ch}</span>`).join('');
-document.getElementById('brandMark').innerHTML = markHTML;
-document.getElementById('bigMark').innerHTML = markHTML;
-
-// Overlay switcher on the static Pop field stage.
-const ovIds = ['howto', 'settings', 'intro', 'dev'];
-const stage = document.getElementById('stage');
-const setOverlay = mode => {
-  ovIds.forEach(id => { document.getElementById(`ov-${id}`).hidden = id !== mode; });
-  stage.classList.toggle('dim', mode === 'howto' || mode === 'settings');
-  document.getElementById('bar-howto').classList.toggle('on', mode === 'howto');
-  document.getElementById('bar-settings').classList.toggle('on', mode === 'settings');
-  document.querySelectorAll('#overlayMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ov === mode)));
+document.getElementById('resetBtn').onclick = () => {
+  const keepDev = state.dev;
+  state = { ...structuredClone(DEFAULT), dev: keepDev };
+  regCaseBtn.setAttribute('aria-pressed', 'false');
+  buildRoles(); applyToFrame();
+  statusEl.textContent = 'Reset to current Stimming fonts';
 };
-document.getElementById('overlayMode').addEventListener('click', e => {
-  const b = e.target instanceof Element ? e.target.closest('button') : null;
-  if (b?.dataset.ov) setOverlay(b.dataset.ov);
-});
-setOverlay('howto');
 
-// Load real Pop field annex prose + notes (read-only fetch, zero hardcoding drift).
-fetch('../pop/annex.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(ax => {
-  if (!ax) return;
-  const prose = document.getElementById('annexProse');
-  const h2 = prose.querySelector('#bigMark');
-  const frag = document.createDocumentFragment();
-  if (h2) frag.append(h2);
-  const addSec = (title, paras) => {
-    const h = document.createElement('h3'); h.textContent = title; frag.append(h);
-    for (const text of paras) { const p = document.createElement('p'); p.textContent = text; frag.append(p); }
-  };
-  addSec('The idea', (ax.idea || []).slice(0, 5));
-  addSec('Making of', (ax.how || []).slice(0, 3));
-  prose.replaceChildren(frag);
-
-  const notes = document.getElementById('annexNotes');
-  const nFrag = document.createDocumentFragment();
-  if (ax.pairing?.title) {
-    const h = document.createElement('h3'); h.textContent = 'Listening'; nFrag.append(h);
-    const p = document.createElement('p'); p.textContent = `${ax.pairing.title} by ${ax.pairing.artist}`; nFrag.append(p);
-  }
-  const nh = document.createElement('h3'); nh.textContent = 'Notes'; nFrag.append(nh);
-  for (const n of (ax.notes || []).slice(0, 5)) {
-    const card = document.createElement('div'); card.className = 'p-note';
-    card.innerHTML = `<span class="p-note-meta">${n.date} · ${n.kind}</span><span class="p-note-title"></span><p></p>`;
-    card.querySelector('.p-note-title').textContent = n.title;
-    card.querySelector('p').textContent = n.text;
-    nFrag.append(card);
-  }
-  notes.replaceChildren(nFrag);
-}).catch(() => {});
-
-buildSlots();
-applyState();
+buildRoles();
+loadToyFrame();
 </script>
 </html>
