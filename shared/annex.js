@@ -449,6 +449,7 @@ export function mountAnnex(id, toy, home) {
     root.classList.toggle('ax-read', wasRead);
     root.style.setProperty('--ax-top', `${Math.round(mainTop)}px`);
     wave = null;
+    detail = 0;
     if (RM.matches) { lastP = -1; return; }
 
     const w = innerWidth, h = innerHeight;
@@ -475,8 +476,8 @@ export function mountAnnex(id, toy, home) {
         if (!g[r * n + c] || r0 + r >= rows || c0 + c >= cols) continue;
         const t = (r0 + r) * cols + c0 + c;
         em[t] = 1;
-        // Emblem tiles go after the wave has passed.
-        th[t] = 0.86 + ((th[t] * 7.13) % 1) * 0.08;
+        // Emblem tiles finish before the scroll-driven sharpening starts.
+        th[t] = 0.72 + ((th[t] * 7.13) % 1) * 0.08;
       }
     }
     wave = { cols, rows, cell, w, h, th, cur: new Uint8Array(count), em, until: new Float64Array(count), ctx, fresh: true, n, c0, r0 };
@@ -490,10 +491,13 @@ export function mountAnnex(id, toy, home) {
     lastP = -1;
   };
 
+  let detail = 0;
+
   /** Paints the tiles for scroll value p. A tile that changes is white for two frames. @param {number} p */
   const draw = p => {
     const wv = wave;
     if (!wv) return;
+    detail = 0;
     const now = performance.now();
     const { cols, cell, th, cur, em, until, ctx } = wv;
     let next = Infinity;
@@ -510,13 +514,14 @@ export function mountAnnex(id, toy, home) {
     }
     wv.fresh = false;
     clearTimeout(waveTimer);
-    if (next < Infinity) waveTimer = setTimeout(() => draw(Math.max(0, lastP)), Math.max(16, next - now + 2));
+    if (next < Infinity) waveTimer = setTimeout(() => { if (!detail) draw(Math.max(0, lastP)); }, Math.max(16, next - now + 2));
   };
 
   /** Draws the emblem at a finer grid: each tile splits in `mul` parts a side. @param {number} mul */
   const sharpen = mul => {
     const wv = wave;
     if (!wv) return;
+    detail = mul;
     const { ctx, cell, n, c0, r0 } = wv;
     const m = n * mul, s = cell / mul, g = sample(m);
     ctx.fillStyle = bg;
@@ -710,9 +715,9 @@ export function mountAnnex(id, toy, home) {
       loadAttr();
       loadPair();
     };
-    if (!play || !wave || !img) { show(); return; }
+    if (!play || !wave || !img || detail === 8) { show(); return; }
     clearTimeout(waveTimer);
-    // The picture sharpens through four levels, eight frames each, then the real emblem takes over (Tom, 2026-11-30).
+    // A direct jump keeps the timed sharpening as its fallback.
     const HOLD = 8;
     sharpen(1);
     seq = [
@@ -784,6 +789,7 @@ export function mountAnnex(id, toy, home) {
     seq.forEach(clearTimeout);
     seq = [];
     root.classList.remove('ax-read', 'ax-play');
+    detail = 0;
     if (wave) wave.fresh = true;
   };
 
@@ -792,14 +798,24 @@ export function mountAnnex(id, toy, home) {
     const p = Math.min(1, Math.max(0, scrollY / travel));
     // With reduced motion there is no wave; the toy is held once its stage has left the screen.
     if (RM.matches) { lastP = p; if (p >= 1) { hold(); showIcon(); } return; }
-    if (p >= 1 && !read) open(lastP >= 0 && lastP < 1);
+    const moved = p !== lastP;
+    if (p >= 1 && !read) {
+      const play = lastP >= 0 && lastP < 1;
+      // A scrubbed arrival already owns its sharpening; finish it at once.
+      if (play && detail) sharpen(8);
+      open(play);
+    }
     // After a resume, the toy is held again each time the annex is reached.
     else if (p >= 1 && read) hold();
     // The transition plays once for each page load; after that the page scrolls plainly both ways (Tom, 2026-11-30).
     else if (p < 1 && read && !once) close();
-    const moved = p !== lastP;
+    if (!read && p < 1 && moved) {
+      // The last fifth of the scroll scrubs all four pixel sizes.
+      const level = p >= 0.94 ? 4 : p >= 0.88 ? 2 : p >= 0.82 ? 1 : 0;
+      if (level !== detail) { if (level) sharpen(level); else draw(p); }
+      else if (!detail) draw(p);
+    }
     lastP = p;
-    if (!read && moved) draw(p);
   };
 
   addEventListener('scroll', () => {
