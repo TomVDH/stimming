@@ -72,6 +72,10 @@ body > main > * { min-width: 0; }
 .pop::backdrop { background: oklch(0 0 0 / 0.25); }
 .picker { width: min(760px, calc(100vw - 32px)); display: none; gap: 10px; }
 .picker:popover-open { display: grid; }
+.pickerFilters { flex-wrap: nowrap; gap: 2px; margin: -2px 0 0 -7px; padding: 0 0 7px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.pickerFilters::-webkit-scrollbar { display: none; }
+.pickerFilters .w { height: 34px; padding: 0 9px; gap: 6px; font-size: 11px; }
+.pickerFilters .w small { font: 500 10px/1 var(--slab); letter-spacing: 0; text-transform: none; opacity: 0.72; }
 .pop.more { inset: 56px clamp(16px, 2.5vw, 48px) auto auto; min-width: 220px; display: none; gap: 4px; }
 .pop.more:popover-open { display: grid; justify-items: start; }
 .more .list { display: grid; justify-items: start; font: 800 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; margin-left: -11px; }

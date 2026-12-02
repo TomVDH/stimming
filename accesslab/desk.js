@@ -58,6 +58,7 @@ const state = {
   tab: q.get('tab') || keep.get('tab', panels[0].id),
   filter: keep.get('filter', 'all'),
 };
+let searching = false;
 if (state.tab !== 'yaml' && !panels.some(p => p.id === state.tab)) state.tab = panels[0].id;
 if (!byId[state.id]) state.id = items[0].id;
 if (state.tab !== 'yaml' && !panels.some(p => p.id === state.tab)) state.tab = panels[0].id;
@@ -75,7 +76,7 @@ const desk = {
     // A setup can refresh before the first draw.
     if (!$('strip').firstElementChild) return;
     drawTabs(); drawFilter();
-    if (state.filter === 'todo') drawStrip(); else markStrip();
+    if (state.filter === 'todo' || searching) drawStrip(); else markStrip();
   },
   /** The YAML of one item: every panel's part. @param {string} id */
   yamlOf(id) {
@@ -108,12 +109,24 @@ $('links').innerHTML = config.links.map(([l, h]) => `<a class="w" href="${h}">${
 function drawFilter() {
   const count = (/** @type {string} */ g) => items.filter(i => i.group === g).length;
   const opts = /** @type {[string, string][]} */ ([['all', `All ${items.length}`], ...config.groups.filter(([g]) => count(g)).map(([g, l]) => [g, `${l} ${count(g)}`]), ['todo', `Untouched ${items.filter(i => !desk.touched(i.id)).length}`]]);
-  $('filter').innerHTML = words(opts, 'data-f', v => v === state.filter);
+  const filter = $('filter');
+  filter.classList.add('pickerFilters');
+  filter.setAttribute('role', 'group');
+  filter.setAttribute('aria-label', 'Filter toys by shelf or review state');
+  filter.innerHTML = opts.map(([value, label]) => {
+    const match = label.match(/^(.*) (\d+)$/);
+    return `<button class="w" type="button" data-f="${esc(value)}" aria-pressed="${value === state.filter}"><span>${esc(match?.[1] || label)}</span>${match ? `<small>${match[2]}</small>` : ''}</button>`;
+  }).join('');
 }
 function drawStrip() {
   const q = find.value.trim().toLowerCase();
+  const stateMatches = (/** @type {any} */ item) => {
+    const feedback = desk.yamlOf(item.id).feedback;
+    const reviewState = feedback?.state || (desk.touched(item.id) ? 'started' : 'untouched');
+    return reviewState.includes(q);
+  };
   const list = items.filter(i => (state.filter === 'all' || (state.filter === 'todo' ? !desk.touched(i.id) : i.group === state.filter))
-    && (!q || i.name.toLowerCase().includes(q) || i.id.includes(q)));
+    && (!q || i.name.toLowerCase().includes(q) || i.id.includes(q) || stateMatches(i)));
   if (!list.length) { $('strip').innerHTML = '<span class="none">No toy matches</span>'; return; }
   const label = Object.fromEntries(config.groups);
   $('strip').innerHTML = list.map((it, n) => `${!n || list[n - 1].group !== it.group ? `<p class="hd">${label[it.group] || it.group}</p>` : ''}<button type="button" class="${it.group === 'unlisted' ? 'un' : ''}${desk.touched(it.id) ? ' touched' : ''}" data-id="${it.id}" aria-current="${it.id === state.id}">${it.emblem ? `<i style="--em: url(${config.root}${it.emblem})"></i>` : '<span class="nil"></span>'}<span>${esc(it.name)}</span></button>`).join('');
@@ -183,9 +196,9 @@ $('strip').addEventListener('click', e => { const b = /** @type {HTMLElement} */
 // The picker opens on the find field, the current toy in view.
 picker.addEventListener('toggle', e => {
   if (/** @type {ToggleEvent} */ (e).newState === 'open') { centreStrip(); find.focus(); return; }
-  if (find.value) { find.value = ''; drawStrip(); }
+  if (find.value) { find.value = ''; searching = false; drawStrip(); }
 });
-find.addEventListener('input', drawStrip);
+find.addEventListener('input', () => { searching = Boolean(find.value.trim()); drawStrip(); });
 // Enter takes the first match; Down moves into the strip.
 find.addEventListener('keydown', e => {
   const first = /** @type {HTMLElement | null} */ ($('strip').querySelector('button[data-id]'));
