@@ -66,14 +66,16 @@ const STYLE = `
 .inv .logos figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
 .inv .logos figcaption { font: 800 10px/1.2 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .inv .tile { width: 96px; height: 96px; position: relative; overflow: hidden; background: oklch(0.12 0.006 275); border-radius: 14px; display: grid; place-items: center; }
+.inv .tile.large { width: 192px; height: 192px; }
+.inv .previewDock.pinned .tile.large { width: 120px; height: 120px; }
 .inv .tile.small { width: 60px; height: 60px; border-radius: 0; }
 .inv .tile i { display: block; width: 70%; aspect-ratio: 1; background: #fff; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; -webkit-mask: var(--emblem) center / contain no-repeat; }
 .inv .tile.flash { background: #fff; }
 .inv .tile.flash i { background: oklch(0.12 0.006 275); }
 .inv .tile .none { color: var(--dim); font: 500 10px/1.3 var(--slab); text-align: center; padding: 8px; }
 /* The menu loads wide once, off screen, then shrinks to one tile. */
-.inv #menuFrame { border: 0; background: transparent; position: fixed; left: -4000px; top: 0; width: 1280px; height: 900px; visibility: hidden; }
-.inv #menuFrame.on { position: absolute; inset: 0; left: 0; width: 96px; height: 96px; visibility: visible; }
+.inv .menuFrame { border: 0; background: transparent; position: fixed; left: -4000px; top: 0; width: 1280px; height: 900px; visibility: hidden; }
+.inv .menuFrame.on { position: absolute; inset: 0; left: 0; width: 100%; height: 100%; visibility: visible; }
 .inv #overview { padding: 4px 0 24px; display: grid; gap: 20px; }
 .inv #overview .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px 28px; align-items: start; }
 .inv #overview section { display: grid; gap: 0; }
@@ -248,7 +250,8 @@ const MARKUP = `<div class="inv" id="inv">
   <div class="previewDock" id="previewDock">
   <div class="frameBox" id="frameBox"><iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe><button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button></div>
   <div class="logos" aria-label="Toy icon previews">
-    <figure><div class="tile" id="iconTile"><iframe id="menuFrame" title="Menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon · hover</figcaption></figure>
+    <figure><div class="tile large"><iframe class="menuFrame" id="menuFrameLarge" title="Large menu icon" tabindex="-1"></iframe><span class="none" id="iconLargeNone">Loading the menu…</span></div><figcaption>Menu icon · large</figcaption></figure>
+    <figure><div class="tile" id="iconTile"><iframe class="menuFrame" id="menuFrame" title="True-size menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon · true size</figcaption></figure>
     <figure><div class="tile" id="embTile"></div><figcaption>Intro emblem</figcaption></figure>
     <figure><div class="tile small flash" id="flashTile"></div><figcaption>Flash</figcaption></figure>
   </div>
@@ -959,12 +962,9 @@ function paintLogos() {
   }
 }
 
-// The live menu runs in one frame; only the current toy's tile shows.
-// A tile keeps its own listeners and gradients, so its hover is the menu's own.
-/** @type {HTMLIFrameElement} */
-let menuFrame;
-/** @type {Document|null} */
-let menuDoc = null;
+// Two live menu frames show the current icon at large and true sizes.
+/** @type {HTMLIFrameElement[]} */
+let menuFrames = [];
 /** @type {[HTMLElement, string][]} */
 let touched = [];
 const NAKED = 'display: block !important; position: static !important; transform: none !important; filter: none !important; opacity: 1 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; contain: none !important; width: auto !important; height: auto !important; min-height: 0 !important;';
@@ -975,46 +975,51 @@ function restyle(/** @type {HTMLElement} */ el, /** @type {string} */ css) {
 }
 
 function showIcon() {
-  if (!menuDoc) return;
   for (const [el, css] of touched) el.style.cssText = css;
   touched = [];
-  const a = /** @type {HTMLElement|null} */ (menuDoc.querySelector(`a.toy#${CSS.escape(current)}`));
-  $('iconNone').hidden = !!a;
-  $('iconNone').textContent = 'Not on the menu';
-  menuFrame.style.visibility = a ? '' : 'hidden';
-  if (!a) return;
-  const chain = new Set();
-  for (let n = a.parentElement; n && n !== menuDoc.documentElement; n = n.parentElement) chain.add(n);
-  for (const n of chain) {
-    for (const c of /** @type {HTMLElement[]} */ ([...n.children])) {
-      if (c !== a && !chain.has(c) && !c.matches('svg.defs, script, style, link')) restyle(c, 'display: none !important;');
+  for (const frame of menuFrames) {
+    const doc = frame.contentDocument;
+    if (!doc) continue;
+    const none = frame.id === 'menuFrameLarge' ? $('iconLargeNone') : $('iconNone');
+    const a = /** @type {HTMLElement|null} */ (doc.querySelector(`a.toy#${CSS.escape(current)}`));
+    none.hidden = !!a;
+    none.textContent = 'Not on the menu';
+    frame.style.visibility = a ? '' : 'hidden';
+    if (!a) continue;
+    const chain = new Set();
+    for (let n = a.parentElement; n && n !== doc.documentElement; n = n.parentElement) chain.add(n);
+    for (const n of chain) {
+      for (const c of /** @type {HTMLElement[]} */ ([...n.children])) {
+        if (c !== a && !chain.has(c) && !c.matches('svg.defs, script, style, link')) restyle(c, 'display: none !important;');
+      }
+      restyle(/** @type {HTMLElement} */ (n), NAKED);
     }
-    restyle(/** @type {HTMLElement} */ (n), NAKED);
+    for (const c of /** @type {HTMLElement[]} */ ([...a.children])) if (!c.matches('.obj')) restyle(c, 'display: none !important;');
+    const size = `${frame.clientWidth}px`;
+    restyle(a, `position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; width: ${size} !important; height: ${size} !important; margin: 0 !important; padding: 0 !important; opacity: 1 !important; filter: none !important; transform: none !important;`);
   }
-  for (const c of /** @type {HTMLElement[]} */ ([...a.children])) if (!c.matches('.obj')) restyle(c, 'display: none !important;');
-  restyle(a, 'position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; width: 96px !important; height: 96px !important; margin: 0 !important; padding: 0 !important; opacity: 1 !important; filter: none !important; transform: none !important;');
 }
 
-async function loadMenu() {
-  const f = menuFrame;
+async function loadMenu(/** @type {HTMLIFrameElement} */ f) {
   f.src = '../index.html?raw';
   await new Promise(r => { f.addEventListener('load', r, { once: true }); setTimeout(r, 6000); });
   // The menu's script fits each icon at full width first.
   await new Promise(r => setTimeout(r, 900));
   // The panel can close while the menu loads.
-  if (f !== menuFrame || !f.isConnected) return;
-  menuDoc = menuFrame.contentDocument;
-  if (!menuDoc) { $('iconNone').textContent = 'Menu did not load'; return; }
-  const css = menuDoc.createElement('style');
+  if (!menuFrames.includes(f) || !f.isConnected) return;
+  const doc = f.contentDocument;
+  const none = f.id === 'menuFrameLarge' ? $('iconLargeNone') : $('iconNone');
+  if (!doc) { none.textContent = 'Menu did not load'; return; }
+  const css = doc.createElement('style');
   css.textContent = `
     html, body { background: transparent !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
     a.toy .obj { width: 100% !important; height: 100% !important; max-width: none !important; }
     a.toy .obj svg { width: 90% !important; height: 90% !important; }
     a.toy .obj .series, a.toy .obj::after { display: none !important; }`;
-  menuDoc.head.append(css);
+  doc.head.append(css);
   // A click plays with the icon; it never opens the toy.
-  menuDoc.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
-  menuFrame.classList.add('on');
+  doc.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  f.classList.add('on');
   showIcon();
 }
 
@@ -1186,15 +1191,14 @@ export default {
   mount(/** @type {HTMLElement} */ host, /** @type {any} */ it) {
     if (!toys[it.id]) { host.innerHTML = '<p class="hd">Not in toys.json yet: no inventory record.</p>'; return; }
     host.innerHTML = MARKUP;
-    menuFrame = /** @type {HTMLIFrameElement} */ ($('menuFrame'));
-    menuDoc = null;
+    menuFrames = [$('menuFrameLarge'), $('menuFrame')];
     touched = [];
     wire();
     select(it.id);
-    loadMenu();
+    menuFrames.forEach(loadMenu);
     reread(it.id);
   },
-  // A step keeps the menu frame, so the 1.4 MB menu loads once.
+  // A step keeps both menu frames, so the menu loads once per size.
   step(/** @type {any} */ it) {
     if (!toys[it.id] || !$('inv')) return false;
     ovRun++;
