@@ -22,16 +22,17 @@
   --acc-ink: oklch(0.74 0.21 20);
   color-scheme: dark;
 }
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Regular.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Bold.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
-body { font: 500 16px/1.3 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; padding: 32px 16px 72px; }
+body { font: 400 15px/1.4 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; padding: 32px 16px 72px; }
 .defs { position: absolute; width: 0; height: 0; }
 main { max-width: 1180px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; margin-left: clamp(0px, 6vw, 72px); }
-h1 { font: 700 clamp(28px, 4vw, 40px)/1 "B612", var(--sans); margin: 0; letter-spacing: -0.02em; }
-.hd { font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0 0 16px; }
+h1 { font: 700 clamp(28px, 4vw, 40px)/1 var(--sans); margin: 0; letter-spacing: -0.02em; }
+.hd { font: 700 11px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 16px; }
 
 /* ---------- glyphs: hairline drawings on a 24 by 16 grid, as Bar v3's How to play ---------- */
 .g { flex: none; width: 27px; height: 18px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink); }

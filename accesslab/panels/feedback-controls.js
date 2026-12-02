@@ -2,21 +2,157 @@
 // Bar controls, settings and How to play editor inside the Feedback desk.
 import { CONTROL_KINDS, CONTROL_LOCATIONS, CONTROL_SOURCES, blankControls } from '../control-schema.js';
 
+const TABS = ['bar', 'settings', 'help', 'system'];
+const SOURCE_NAMES = /** @type {Record<string, string>} */ ({
+  signal: 'Signal capture',
+  manual: 'Manual entry',
+  own: 'Own bar',
+  none: 'No controls',
+});
+
+// Pure data and diff helpers (schema-3 compatible).
+
+/**
+ * Maps a control entry to its player-facing menu tab.
+ * @param {any} x
+ * @returns {'bar' | 'settings' | 'system'}
+ */
+export function controlBucket(x) {
+  if (x.location === 'bar' || x.location === 'canvas') return 'bar';
+  if (x.location === 'settings') return 'settings';
+  if (x.location === 'system' && (x.id === 'quality' || x.id === 'reset')) return 'settings';
+  return 'system';
+}
+
+const canonicalOptions = (/** @type {any[]|undefined} */ opts) =>
+  opts === undefined ? undefined : opts.map(o => ({
+    value: String(o.value ?? ''),
+    label: String(o.label ?? ''),
+    ...(o.group ? { group: String(o.group) } : {}),
+    ...(o.key ? { key: String(o.key) } : {}),
+  }));
+
+const canonicalControl = (/** @type {any} */ x) => ({
+  kind: String(x.kind ?? ''),
+  id: String(x.id ?? ''),
+  location: String(x.location ?? ''),
+  label: String(x.label ?? ''),
+  ...(x.group ? { group: String(x.group) } : {}),
+  ...(x.key ? { key: String(x.key) } : {}),
+  ...(x.control ? { control: String(x.control) } : {}),
+  ...(x.options !== undefined ? { options: canonicalOptions(x.options) } : {}),
+  ...(x.delete ? { delete: true } : {}),
+});
+
+const canonicalEntry = (/** @type {any} */ x) => ({
+  input: String(x.input ?? ''),
+  label: String(x.label ?? ''),
+  ...(x.delete ? { delete: true } : {}),
+});
+
+/**
+ * Returns the edit state of a control row against its observed baseline.
+ * @param {any} obs
+ * @param {any} cur
+ * @returns {'unchanged' | 'edited' | 'added' | 'deleted'}
+ */
+export function controlRowState(obs, cur) {
+  if (cur?.delete) return 'deleted';
+  if (!obs) return 'added';
+  return JSON.stringify(canonicalControl(obs)) === JSON.stringify(canonicalControl(cur)) ? 'unchanged' : 'edited';
+}
+
+/**
+ * Returns the edit state of a help row against its observed baseline.
+ * @param {any} obs
+ * @param {any} cur
+ * @returns {'unchanged' | 'edited' | 'added' | 'deleted'}
+ */
+export function helpRowState(obs, cur) {
+  if (cur?.delete) return 'deleted';
+  if (!obs) return 'added';
+  return JSON.stringify(canonicalEntry(obs)) === JSON.stringify(canonicalEntry(cur)) ? 'unchanged' : 'edited';
+}
+
+/**
+ * Collapses sparse edits back to null whenever they match observed data identically.
+ * @param {any} rec
+ */
+export function collapseCleanEdits(rec) {
+  const o = rec.controls.observed, e = rec.controls.edits;
+  if (e.index !== null && e.index.length === o.index.length
+    && e.index.every((/** @type {any} */ x, /** @type {number} */ i) => controlRowState(o.index[i], x) === 'unchanged')) {
+    e.index = null;
+  }
+  if (e.panel.entries !== null && e.panel.entries.length === o.panel.entries.length
+    && e.panel.entries.every((/** @type {any} */ x, /** @type {number} */ i) => helpRowState(o.panel.entries[i], x) === 'unchanged')) {
+    e.panel.entries = null;
+  }
+}
+
+/**
+ * Checks whether live Signal inspect output differs from the saved observed snapshot.
+ * @param {any} observed
+ * @param {any} live
+ */
+export function diffLiveInspect(observed, live) {
+  if (!live) return false;
+  const norm = (/** @type {any} */ d) => JSON.stringify({
+    index: (d.index || []).map(canonicalControl),
+    helpQuip: d.panel?.helpQuip ?? null,
+    entries: (d.panel?.entries || []).map(canonicalEntry),
+  });
+  return norm(observed) !== norm(live);
+}
+
+/**
+ * Turns an option label into a clean slug value.
+ * @param {string} label
+ */
+export function slugifyOptionValue(label) {
+  return String(label || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/**
+ * Counts player-meaningful edit slots across controls, help helper and help rows.
+ * @param {any} rec
+ */
+export function countControlEdits(rec) {
+  const o = rec.controls.observed, e = rec.controls.edits;
+  let n = 0;
+  if (e.index !== null) {
+    e.index.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
+      if (controlRowState(o.index[i], x) !== 'unchanged') n++;
+    });
+  }
+  if (e.panel.helpQuip !== null) n++;
+  if (e.panel.entries !== null) {
+    e.panel.entries.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
+      if (helpRowState(o.panel.entries[i], x) !== 'unchanged') n++;
+    });
+  }
+  return n;
+}
+
+// DOM element builders.
+
 const el = (/** @type {string} */ tag, cls = '', value = '') => {
   const n = document.createElement(tag);
-  n.className = cls;
+  if (cls) n.className = cls;
   if (value) n.textContent = value;
   return n;
 };
-const button = (/** @type {string} */ label, /** @type {() => void} */ fn, /** @type {boolean|null} */ pressed = null) => {
-  const b = /** @type {HTMLButtonElement} */ (el('button', '', label));
+
+const wordBtn = (/** @type {string} */ label, /** @type {() => void} */ fn, /** @type {boolean|null} */ pressed = null, cls = '') => {
+  const b = /** @type {HTMLButtonElement} */ (el('button', `w ${cls}`.trim(), label));
   b.type = 'button';
   if (pressed !== null) b.setAttribute('aria-pressed', String(pressed));
   b.onclick = fn;
   return b;
 };
-const input = (/** @type {string|undefined} */ value, /** @type {string} */ hint, /** @type {(v: string) => void} */ set, label = hint) => {
-  const t = /** @type {HTMLInputElement} */ (el('input'));
+
+const textInput = (/** @type {string|undefined} */ value, /** @type {string} */ hint, /** @type {(v: string) => void} */ set, label = hint, cls = '') => {
+  const t = /** @type {HTMLInputElement} */ (el('input', cls));
   t.type = 'text';
   t.value = value ?? '';
   t.placeholder = hint;
@@ -24,146 +160,160 @@ const input = (/** @type {string|undefined} */ value, /** @type {string} */ hint
   t.oninput = () => set(t.value);
   return t;
 };
-const select = (/** @type {string[]} */ words, /** @type {string} */ value, /** @type {(v: string) => void} */ set, /** @type {string} */ label, /** @type {Record<string, string>} */ names = {}) => {
+
+const selectBox = (/** @type {string[]} */ words, /** @type {string} */ value, /** @type {(v: string) => void} */ set, /** @type {string} */ label, /** @type {Record<string, string>} */ names = {}) => {
   const s = /** @type {HTMLSelectElement} */ (el('select'));
   s.setAttribute('aria-label', label);
   s.append(...words.map(w => new Option(names[w] || w, w, false, w === value)));
   s.onchange = () => set(s.value);
   return s;
 };
-const row = (/** @type {string} */ label, /** @type {Node} */ control) => {
-  const r = el('label', 'field');
-  r.append(el('span', '', label), control);
-  return r;
-};
-// Stacks a small slab-caps label above an individual control input.
+
 const cell = (/** @type {string} */ label, /** @type {Node} */ control, cls = '') => {
   const wrap = el('label', `ctl-cell ${cls}`.trim());
-  wrap.append(el('span', 'label', label), control);
+  wrap.append(el('span', 'hd', label), control);
   return wrap;
 };
-const optionsText = (/** @type {any[]|undefined} */ options) =>
-  (options || []).map(o => [o.value, o.label, ...(o.key ? [o.key] : [])].join(' | ')).join('\n');
-const parseOptions = (/** @type {string} */ text) => text.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
-  const [value = '', label = '', key = ''] = line.split('|').map(x => x.trim());
-  return { value, label, ...(key ? { key } : {}) };
-});
 
-const SOURCE_NAMES = /** @type {Record<string, string>} */ ({
-  signal: 'Signal capture',
-  manual: 'Manual entry',
-  own: 'Own bar',
-  none: 'No controls',
-});
-const TABS = ['bar', 'settings', 'help', 'all'];
-const isUserControl = (/** @type {any} */ x) => x.location === 'bar' || x.location === 'canvas';
-const isSettingControl = (/** @type {any} */ x) => x.location === 'settings' || x.location === 'system';
-
-const matchesTab = (/** @type {string} */ tab, /** @type {any} */ x) =>
-  tab === 'bar' ? isUserControl(x) : tab === 'settings' ? isSettingControl(x) : true;
-
-const deleteButton = (/** @type {any} */ x, /** @type {string} */ label, /** @type {() => void} */ redraw) => {
-  const b = button(x.delete ? 'Restore' : 'Mark for deletion', () => {
-    x.delete = !x.delete;
-    if (!x.delete) delete x.delete;
-    redraw();
-  }, !!x.delete);
-  b.className = 'ctl-del';
-  b.setAttribute('aria-label', `${x.delete ? 'Restore' : 'Mark for deletion'}: ${label}`);
-  return b;
-};
+const kbdBadge = (/** @type {string} */ text) => el('kbd', 'sg-kbd', text);
 
 /**
- * Renders the bar controls, settings and How to play editor with a user controls menu.
+ * Renders the unified Bar controls, settings and How to play editor.
  * @param {HTMLElement} host
  * @param {any} rec
  * @param {() => void} touch
  * @param {() => Promise<any> | any} capture
- * @param {{ onSummary?: () => void, tab?: string, setTab?: (t: string) => void }} [opts]
+ * @param {{
+ *   onSummary?: () => void,
+ *   tab?: string,
+ *   setTab?: (t: string) => void,
+ *   liveData?: any,
+ *   expanded?: Set<number>,
+ * }} [opts]
  */
 export function renderControlPanel(host, rec, touch, capture, opts = {}) {
   const c = rec.controls, o = c.observed, e = c.edits;
+  const expanded = opts.expanded ?? new Set();
   let activeTab = TABS.includes(opts.tab || '') ? /** @type {string} */ (opts.tab) : 'bar';
-  const notify = () => { opts.onSummary?.(); touch(); };
-  const redraw = (nextTab = activeTab) => {
-    activeTab = nextTab;
-    opts.setTab?.(activeTab);
-    opts.onSummary?.();
-    touch();
-    renderControlPanel(host, rec, touch, capture, { ...opts, tab: activeTab });
+  const manual = ['manual', 'own'].includes(o.source);
+
+  const ensureIndex = () => {
+    if (manual) return o.index;
+    e.index ??= structuredClone(o.index);
+    return e.index;
   };
-  const switchTab = (/** @type {string} */ nextTab) => {
-    activeTab = nextTab;
-    opts.setTab?.(activeTab);
-    renderControlPanel(host, rec, touch, capture, { ...opts, tab: activeTab });
+  const ensureEntries = () => {
+    if (manual) return o.panel.entries;
+    e.panel.entries ??= structuredClone(o.panel.entries);
+    return e.panel.entries;
   };
 
-  const manual = ['manual', 'own'].includes(o.source);
-  const hasEdits = e.index !== null || e.panel.helpQuip !== null || e.panel.entries !== null;
-  const activeIndex = e.index ?? o.index;
-  const userCount = activeIndex.filter(isUserControl).length;
-  const settingsCount = activeIndex.filter(isSettingControl).length;
-  const helpEntries = e.panel.entries ?? o.panel.entries;
-  const helpBase = rec.snapshot?.helpQuip ?? o.panel.helpQuip ?? '';
-  const helpCurrent = e.panel.helpQuip ?? helpBase;
-  const helpCount = helpEntries.length + (helpCurrent.trim() ? 1 : 0);
+  const commitInline = () => {
+    if (!manual) collapseCleanEdits(rec);
+    updateBarCounts();
+    opts.onSummary?.();
+    touch();
+  };
+
+  const rerender = (nextTab = activeTab, dirty = true) => {
+    activeTab = nextTab;
+    opts.setTab?.(activeTab);
+    if (!manual) collapseCleanEdits(rec);
+    if (dirty) {
+      opts.onSummary?.();
+      touch();
+    }
+    renderControlPanel(host, rec, touch, capture, { ...opts, tab: activeTab, expanded });
+  };
+
+  const applyLive = (/** @type {any} */ data) => {
+    rec.controls.observed = { source: 'signal', captured: new Date().toISOString().slice(0, 10), ...structuredClone(data) };
+    expanded.clear();
+    rerender(activeTab, true);
+  };
 
   const box = el('div', 'ctl');
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
 
-  // Top bar: user controls menu on the left, source & capture tools on the right.
-  const nav = el('div', 'ctl-nav');
-  const menu = el('div', 'seg ctl-menu');
-  menu.setAttribute('role', 'tablist');
-  menu.setAttribute('aria-label', 'User controls menu');
-  const tabDefs = [
-    ['bar', `User controls · ${userCount}`],
-    ['settings', `Settings · ${settingsCount}`],
-    ['help', `Help text · ${helpCount}`],
-    ['all', `All · ${activeIndex.length}`],
-  ];
-  for (const [id, label] of tabDefs) {
-    const b = button(label, () => switchTab(id), activeTab === id);
+  // Shell bar menu: Bar / Settings / Help / System // Sync / Reset edits.
+  const nav = el('div', 'bar ctl-bar');
+  nav.setAttribute('role', 'tablist');
+  nav.setAttribute('aria-label', 'Bar controls menu');
+
+  /** @type {Record<string, HTMLElement>} */
+  const tabCountEls = {};
+  const tabLabels = /** @type {[string, string][]} */ ([
+    ['bar', 'Bar'],
+    ['settings', 'Settings'],
+    ['help', 'Help'],
+    ['system', 'System'],
+  ]);
+  tabLabels.forEach(([id, label], idx) => {
+    if (idx) nav.append(el('span', 'sl', '/'));
+    const b = wordBtn('', () => rerender(id, false), activeTab === id);
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', String(activeTab === id));
-    menu.append(b);
-  }
+    const num = el('small', 'ctl-cnt');
+    tabCountEls[id] = num;
+    b.append(document.createTextNode(label + ' '), num);
+    nav.append(b);
+  });
 
-  const source = el('div', 'ctl-source');
-  source.append(row('Source', select(CONTROL_SOURCES, o.source, v => { o.source = v; redraw(); }, 'Control source', SOURCE_NAMES)));
-  if (!manual) {
-    const cap = button('Capture from toy', async () => {
-      cap.disabled = true; cap.textContent = 'Capturing…'; status.textContent = '';
-      try {
-        const data = await capture();
-        rec.controls.observed = { source: 'signal', captured: new Date().toISOString().slice(0, 10), ...data };
-        redraw();
-      } catch (err) {
-        cap.textContent = 'Capture from toy'; cap.disabled = false;
+  const liveDiffers = !manual && diffLiveInspect(o, opts.liveData);
+  const canQuickCapture = !manual && (liveDiffers || o.source === 'none');
+  nav.append(el('span', 'sl sl-sys', '//'));
+
+  if (canQuickCapture) {
+    const syncBtn = wordBtn(liveDiffers ? 'Sync live bar' : 'Capture live bar', async () => {
+      if (opts.liveData) { applyLive(opts.liveData); return; }
+      syncBtn.disabled = true; syncBtn.textContent = 'Capturing…'; status.textContent = '';
+      try { applyLive(await capture()); } catch (err) {
+        syncBtn.textContent = 'Capture live bar'; syncBtn.disabled = false;
         status.textContent = String(/** @type {any} */ (err)?.message || err);
       }
-    });
-    source.append(cap);
+    }, null, liveDiffers ? 'ctl-sync' : '');
+    nav.append(syncBtn);
   }
-  const discardAll = button('Discard all edits', () => { rec.controls.edits = blankControls().edits; redraw(); });
-  discardAll.disabled = !hasEdits;
-  source.append(discardAll);
 
-  nav.append(menu, source);
+  const resetBtn = wordBtn('Reset edits', () => {
+    rec.controls.edits = blankControls().edits;
+    expanded.clear();
+    rerender(activeTab, true);
+  });
+  nav.append(resetBtn);
+
+  const updateBarCounts = () => {
+    const list = e.index ?? o.index;
+    const entries = e.panel.entries ?? o.panel.entries;
+    const helpBase = rec.snapshot?.helpQuip ?? o.panel.helpQuip ?? '';
+    const helpCur = e.panel.helpQuip ?? helpBase;
+    tabCountEls.bar.textContent = String(list.filter((/** @type {any} */ x) => controlBucket(x) === 'bar').length);
+    tabCountEls.settings.textContent = String(list.filter((/** @type {any} */ x) => controlBucket(x) === 'settings').length);
+    tabCountEls.help.textContent = String(entries.length + (helpCur.trim() ? 1 : 0));
+    tabCountEls.system.textContent = String(list.filter((/** @type {any} */ x) => controlBucket(x) === 'system').length);
+    const edits = countControlEdits(rec);
+    resetBtn.disabled = edits === 0;
+    resetBtn.textContent = edits ? `Reset ${edits} edit${edits === 1 ? '' : 's'}` : 'Reset edits';
+  };
+  updateBarCounts();
+
   box.append(nav, status);
 
+  // ---- Help tab: Pane 1 helper text + Pane 2 inline keycap/gesture rows ----
   if (activeTab === 'help') {
     const panel = el('section', 'ctl-panel');
+    const helpBase = rec.snapshot?.helpQuip ?? o.panel.helpQuip ?? '';
+    const helpCur = e.panel.helpQuip ?? helpBase;
     const p1Head = el('div', 'ctl-secHead');
-    const p1Title = el('span', 'label');
+    const p1Title = el('span', 'hd');
     const p1Mark = el('span', 'editMark', 'edited');
-    const p1Changed = e.panel.helpQuip !== null && helpCurrent !== helpBase;
+    const p1Changed = e.panel.helpQuip !== null && helpCur !== helpBase;
     p1Mark.hidden = !p1Changed;
-    p1Title.append('How to play · pane 1 (helper text) ', p1Mark);
-    const resetHelp = button('Reset helper', () => {
+    p1Title.append('How to play · pane 1 ', p1Mark);
+    const resetHelp = wordBtn('Reset helper', () => {
       e.panel.helpQuip = null;
-      redraw('help');
+      rerender('help', true);
     });
     resetHelp.disabled = e.panel.helpQuip === null;
     p1Head.append(p1Title, resetHelp);
@@ -171,7 +321,7 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     const quip = /** @type {HTMLTextAreaElement} */ (el('textarea', 'ctl-quip'));
     quip.id = 'ctl-helpQuip';
     quip.rows = 2;
-    quip.value = helpCurrent;
+    quip.value = helpCur;
     quip.placeholder = helpBase || 'Short player hint shown at the top of How to play…';
     quip.setAttribute('aria-label', 'How to play helper text');
     quip.dataset.changed = String(p1Changed);
@@ -182,181 +332,358 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
       quip.dataset.changed = String(dirty);
       p1Mark.hidden = !dirty;
       resetHelp.disabled = e.panel.helpQuip === null;
-      discardAll.disabled = !(e.index !== null || e.panel.helpQuip !== null || e.panel.entries !== null);
-      notify();
+      commitInline();
     };
     panel.append(p1Head, quip);
 
-    const manualEntries = manual && e.panel.entries === null;
-    const entries = e.panel.entries ?? (manualEntries ? o.panel.entries : null);
     const p2Head = el('div', 'ctl-secHead ctl-p2');
-    p2Head.append(el('span', 'label', 'How to play · pane 2 (keys & gestures)'));
-    if (!manual) {
-      p2Head.append(button(entries === null ? 'Change help rows' : 'Discard help-row edits', () => {
-        e.panel.entries = entries === null ? structuredClone(o.panel.entries) : null;
-        redraw('help');
-      }, entries !== null));
-    }
-    if (entries !== null) {
-      p2Head.append(button('+ Add help row', () => {
-        entries.push({ input: '', label: '' });
-        redraw('help');
+    p2Head.append(
+      el('span', 'hd', 'How to play · pane 2'),
+      wordBtn('+ Help row', () => {
+        ensureEntries().push({ input: '', label: '' });
+        rerender('help', true);
       }));
-    }
     panel.append(p2Head);
 
-    const shown = entries ?? o.panel.entries;
-    if (shown.length) {
-      const hdr = el('div', `ctl-entry ctl-cols${entries === null ? ' ctl-readonly' : ''}`);
-      hdr.append(el('span', 'label', 'Input / Key'), el('span', 'label', 'Instruction'));
-      if (entries !== null) hdr.append(el('span', 'label', 'Move'), el('span', 'label', ''));
-      hdr.append(el('span', 'label', 'Action'));
-      panel.append(hdr);
-    }
-    shown.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
-      const item = el('div', `ctl-entry${entries === null ? ' ctl-readonly' : ''}${x.delete ? ' is-deleted' : ''}`);
-      if (entries !== null) {
-        const up = button('↑', () => { if (i) [entries[i - 1], entries[i]] = [x, entries[i - 1]]; redraw('help'); });
-        const down = button('↓', () => { if (i < entries.length - 1) [entries[i + 1], entries[i]] = [x, entries[i + 1]]; redraw('help'); });
+    const shown = e.panel.entries ?? o.panel.entries;
+    if (!shown.length) {
+      panel.append(el('p', 'ctl-empty', 'No help rows yet. Click + Help row to add one.'));
+    } else {
+      const cols = el('div', 'ctl-helpRow ctl-helpCols');
+      cols.append(el('span', 'hd', 'Keycap'), el('span', 'hd', 'Input / Key'), el('span', 'hd', 'Instruction'), el('span', 'hd', 'Order & action'));
+      panel.append(cols);
+
+      shown.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
+        const obs = manual ? null : o.panel.entries[i];
+        const state = manual ? (x.delete ? 'deleted' : 'unchanged') : helpRowState(obs, x);
+        const rowEl = el('div', `ctl-helpRow${x.delete ? ' is-deleted' : ''}`);
+        const preview = el('span', 'ctl-kbdCell');
+        const paintPreview = (/** @type {string} */ val) => {
+          preview.replaceChildren(val.trim() ? kbdBadge(val.trim()) : el('span', 'mono ctl-dim', '–'));
+        };
+        paintPreview(x.input);
+
+        const inKey = textInput(x.input, 'Gesture or key', v => {
+          const list = ensureEntries();
+          list[i].input = v;
+          paintPreview(v);
+          commitInline();
+        }, `Help row ${i + 1} input`, 'mono');
+
+        const inLab = textInput(x.label, 'What it does', v => {
+          const list = ensureEntries();
+          list[i].label = v;
+          commitInline();
+        }, `Help row ${i + 1} instruction`);
+
+        const acts = el('div', 'ctl-rowActs');
+        const up = wordBtn('↑', () => {
+          const list = ensureEntries();
+          if (i) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+          rerender('help', true);
+        });
+        const down = wordBtn('↓', () => {
+          const list = ensureEntries();
+          if (i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
+          rerender('help', true);
+        });
+        up.disabled = i === 0;
+        down.disabled = i === shown.length - 1;
         up.setAttribute('aria-label', `Move help row ${i + 1} up`);
         down.setAttribute('aria-label', `Move help row ${i + 1} down`);
-        up.disabled = i === 0;
-        down.disabled = i === entries.length - 1;
-        const rm = deleteButton(x, x.label || `help row ${i + 1}`, () => redraw('help'));
-        rm.setAttribute('aria-label', `${x.delete ? 'Restore' : 'Mark for deletion'}: help row ${i + 1}`);
-        item.append(
-          input(x.input, 'Gesture or keycaps', v => { x.input = v; notify(); }, `Help row ${i + 1} input`),
-          input(x.label, 'Instruction', v => { x.label = v; notify(); }, `Help row ${i + 1} instruction`),
-          up, down, rm);
-      } else {
-        item.append(el('code', 'ctl-key', x.input), el('span', 'ctl-name', x.label));
-        const mark = button('Mark for deletion', () => {
-          e.panel.entries = structuredClone(o.panel.entries);
-          e.panel.entries[i].delete = true;
-          redraw('help');
-        });
-        mark.className = 'ctl-del';
-        mark.setAttribute('aria-label', `Mark for deletion: ${x.label}`);
-        item.append(mark);
-      }
-      panel.append(item);
-    });
-    if (!shown.length) panel.append(el('p', 'ctl-empty', 'No current help rows.'));
+
+        if (state === 'added' || manual) {
+          const rm = wordBtn('Remove', () => {
+            ensureEntries().splice(i, 1);
+            rerender('help', true);
+          });
+          acts.append(up, down, rm);
+        } else {
+          if (state === 'edited') {
+            acts.append(wordBtn('Undo', () => {
+              const list = ensureEntries();
+              list[i] = structuredClone(obs);
+              rerender('help', true);
+            }));
+          }
+          acts.append(up, down, wordBtn(x.delete ? 'Restore' : 'Delete', () => {
+            const list = ensureEntries();
+            list[i].delete = !list[i].delete;
+            if (!list[i].delete) delete list[i].delete;
+            rerender('help', true);
+          }, !!x.delete, 'ctl-del'));
+        }
+        rowEl.append(preview, inKey, inLab, acts);
+        panel.append(rowEl);
+      });
+    }
     box.append(panel);
     host.replaceChildren(box);
     return;
   }
 
-  // Controls view: User controls (bar + canvas), Settings (settings + system), or All.
-  const tabTitle = activeTab === 'bar' ? 'user controls' : activeTab === 'settings' ? 'settings' : 'controls';
-  const observedPairs = o.index.map((/** @type {any} */ x, /** @type {number} */ i) => ({ x, i })).filter(({ x }) => matchesTab(activeTab, x));
+  // ---- Controls ledger (Bar, Settings, System) ----
+  const activeList = e.index ?? o.index;
+  const pairs = activeList
+    .map((/** @type {any} */ x, /** @type {number} */ i) => ({ x, i, obs: manual ? null : o.index[i] }))
+    .filter(({ x }) => controlBucket(x) === activeTab);
 
-  if (o.source === 'none' && !o.index.length && !o.panel.entries.length && e.index === null) {
-    box.append(el('p', 'ctl-empty', 'Capture from the live bar above, or switch Source to Manual entry.'));
+  // Header strip with contextual + Add buttons.
+  const head = el('div', 'ctl-secHead');
+  const titleMap = /** @type {Record<string, string>} */ ({
+    bar: 'Bar & canvas controls',
+    settings: 'Settings sheet rows',
+    system: 'Shell chrome & source',
+  });
+  const headLabel = el('span', 'hd', `${titleMap[activeTab]}${o.captured && !manual ? ` · ${o.captured}` : ''}`);
+  head.append(headLabel);
+
+  const addNew = (/** @type {string} */ kind, /** @type {string} */ location, /** @type {string} */ prefix) => {
+    const list = ensureIndex();
+    const idx = list.length;
+    list.push({ kind, id: `${prefix}-${idx + 1}`, location, label: '' });
+    expanded.add(idx);
+    rerender(activeTab, true);
+  };
+  if (activeTab === 'bar') {
+    head.append(
+      wordBtn('+ Bar control', () => addNew('action', 'bar', 'bar')),
+      wordBtn('+ Gesture', () => addNew('gesture', 'canvas', 'gesture')));
+  } else if (activeTab === 'settings') {
+    head.append(wordBtn('+ Setting', () => addNew('setting', 'settings', 'setting')));
+  } else {
+    head.append(wordBtn('+ System row', () => addNew('system', 'system', 'system')));
+  }
+  box.append(head);
+
+  if (o.source === 'none' && !activeList.length) {
+    const emptyBar = el('div', 'ctl-emptyRow');
+    emptyBar.append(
+      el('p', 'ctl-empty', 'Open the live bar to auto-read controls, or switch to Manual entry for a custom bar.'),
+      wordBtn('Switch to Manual entry', () => {
+        o.source = 'manual';
+        o.captured = new Date().toISOString().slice(0, 10);
+        rerender(activeTab, true);
+      }));
+    box.append(emptyBar);
+  } else if (!pairs.length) {
+    box.append(el('p', 'ctl-empty', `No ${titleMap[activeTab].toLowerCase()} yet.`));
   }
 
-  if (!manual && observedPairs.length) {
-    const observed = el('section', 'ctl-observed');
-    const obsHead = el('div', 'ctl-secHead');
-    obsHead.append(
-      el('span', 'label', `Observed ${tabTitle}${o.captured ? ` · ${o.captured}` : ''}`),
-      button(e.index === null ? 'Change control list' : 'Discard list edits', () => {
-        e.index = e.index === null ? structuredClone(o.index) : null;
-        redraw();
-      }, e.index !== null));
-    observed.append(obsHead);
-    const cols = el('div', 'ctl-line ctl-cols');
-    cols.append(el('span', 'label', 'Where · Kind'), el('span', 'label', 'Label & display'), el('span', 'label', 'Key'), el('span', 'label', 'Action'));
-    observed.append(cols);
-    for (const { x, i } of observedPairs) {
-      const edit = e.index?.[i];
-      const line = el('div', `ctl-line${edit?.delete ? ' is-deleted' : ''}`);
-      line.append(
-        el('span', 'mono ctl-kind', `${x.location} · ${x.kind}`),
-        el('span', 'ctl-name', `${x.label}${x.value && x.value !== x.label ? ` · ${x.value}` : ''}`),
-        el('code', 'ctl-key', x.key || '–'));
-      const mark = button(edit?.delete ? 'Restore' : 'Mark for deletion', () => {
-        e.index ??= structuredClone(o.index);
-        e.index[i].delete = !e.index[i].delete;
-        if (!e.index[i].delete) delete e.index[i].delete;
-        redraw();
-      }, !!edit?.delete);
-      mark.className = 'ctl-del';
-      mark.setAttribute('aria-label', `${edit?.delete ? 'Restore' : 'Mark for deletion'}: ${x.label}`);
-      line.append(mark);
-      if (x.options?.length) line.title = x.options.map((/** @type {any} */ v) => v.label).join(', ');
-      observed.append(line);
-    }
-    box.append(observed);
-  } else if (!manual) {
-    const bar = el('div', 'ctl-secHead');
-    bar.append(
-      el('span', 'label', o.index.length ? `No observed ${tabTitle} in this group` : `Observed ${tabTitle}`),
-      button(e.index === null ? 'Change control list' : 'Discard list edits', () => {
-        e.index = e.index === null ? structuredClone(o.index) : null;
-        redraw();
-      }, e.index !== null));
-    box.append(bar);
-  } else if (!o.index.length) {
-    o.captured = new Date().toISOString().slice(0, 10);
-  }
+  /**
+   * Builds a single expandable ledger row with in-place summary updates.
+   * @param {{ x: any, i: number, obs: any }} entry
+   */
+  const buildRow = ({ x, i, obs }) => {
+    const isOpen = expanded.has(i);
+    const rowWrap = el('div', `ctl-row${isOpen ? ' is-open' : ''}${x.delete ? ' is-deleted' : ''}`);
+    const rowHead = el('div', 'ctl-rowHead');
+    const mainInfo = el('div', 'ctl-rowMain');
+    const titleEl = el('span', 'ctl-rowTitle');
+    const liveEl = el('span', 'mono ctl-rowLive');
+    const metaEl = el('span', 'mono ctl-rowMeta');
+    const kbdHost = el('span', 'ctl-rowKbd');
+    const badgeEl = el('span', 'ctl-badge');
+    mainInfo.append(titleEl, liveEl, metaEl, kbdHost, badgeEl);
 
-  const index = e.index ?? (manual ? o.index : null);
-  if (index !== null) {
-    const list = el('section', 'ctl-edit');
-    const head = el('div', 'ctl-secHead');
-    head.append(el('span', 'label', manual ? `Edit ${tabTitle}` : `Replacement ${tabTitle}`));
-    const addControl = (/** @type {string} */ kind, /** @type {string} */ location, /** @type {string} */ prefix) => {
-      index.push({ kind, id: `${prefix}-${index.length + 1}`, location, label: '' });
-      redraw();
+    const acts = el('div', 'ctl-rowActs');
+    const editBtn = wordBtn(isOpen ? 'Done' : 'Edit', () => {
+      const openNow = !expanded.has(i);
+      if (openNow) expanded.add(i); else expanded.delete(i);
+      rowWrap.classList.toggle('is-open', openNow);
+      editor.hidden = !openNow;
+      editBtn.textContent = openNow ? 'Done' : 'Edit';
+      editBtn.setAttribute('aria-pressed', String(openNow));
+    }, isOpen);
+
+    const undoBtn = wordBtn('Undo', () => {
+      const list = ensureIndex();
+      list[i] = structuredClone(obs);
+      rerender(activeTab, true);
+    });
+
+    const delBtn = (!manual && obs)
+      ? wordBtn(x.delete ? 'Restore' : 'Delete', () => {
+          const list = ensureIndex();
+          list[i].delete = !list[i].delete;
+          if (!list[i].delete) delete list[i].delete;
+          rerender(activeTab, true);
+        }, !!x.delete, 'ctl-del')
+      : wordBtn('Remove', () => {
+          ensureIndex().splice(i, 1);
+          expanded.delete(i);
+          rerender(activeTab, true);
+        });
+
+    acts.append(editBtn, undoBtn, delBtn);
+    rowHead.append(mainInfo, acts);
+
+    const paintSummary = (/** @type {any} */ cur) => {
+      const st = manual ? (cur.delete ? 'deleted' : 'unchanged') : controlRowState(obs, cur);
+      rowWrap.classList.toggle('is-deleted', !!cur.delete);
+      titleEl.textContent = cur.label || cur.id || 'Untitled control';
+      liveEl.textContent = cur.value && cur.value !== cur.label ? `· ${cur.value}` : '';
+      liveEl.hidden = !liveEl.textContent;
+      const metaParts = [cur.location !== activeTab ? `${cur.location} · ${cur.kind}` : cur.kind];
+      if (cur.options?.length) metaParts.push(`${cur.options.length} opt${cur.options.length === 1 ? '' : 's'}`);
+      metaEl.textContent = metaParts.join(' · ');
+      kbdHost.replaceChildren(...(cur.key ? [kbdBadge(cur.key)] : []));
+      badgeEl.dataset.state = st;
+      badgeEl.textContent = st === 'unchanged' ? '' : st;
+      badgeEl.hidden = st === 'unchanged';
+      undoBtn.hidden = manual || st !== 'edited';
     };
-    if (activeTab === 'bar') {
-      head.append(
-        button('+ Add bar control', () => addControl('action', 'bar', 'bar')),
-        button('+ Add gesture', () => addControl('gesture', 'canvas', 'gesture')));
-    } else if (activeTab === 'settings') {
-      head.append(button('+ Add setting', () => addControl('setting', 'settings', 'setting')));
-    } else {
-      head.append(button('+ Add control', () => addControl('action', 'bar', 'control')));
-    }
-    list.append(head);
+    paintSummary(x);
 
-    const editablePairs = index.map((/** @type {any} */ x, /** @type {number} */ i) => ({ x, i })).filter(({ x }) => matchesTab(activeTab, x));
-    if (!editablePairs.length) {
-      list.append(el('p', 'ctl-empty', `No ${tabTitle} in this list yet.`));
-    }
-    for (const { x, i } of editablePairs) {
-      const item = el('div', `ctl-control${x.delete ? ' is-deleted' : ''}`);
-      const top = el('div', 'ctl-itemHead');
-      top.append(
-        el('span', 'mono ctl-idx', `#${i + 1}${x.value && x.value !== x.label ? ` · live: ${x.value}` : ''}`),
-        deleteButton(x, x.label || `control ${i + 1}`, () => redraw()));
-      const grid = el('div', 'ctl-grid');
-      grid.append(
-        cell('Kind', select(CONTROL_KINDS, x.kind, v => { x.kind = v; redraw(); }, `Control ${i + 1} kind`)),
-        cell('Location', select(CONTROL_LOCATIONS, x.location, v => { x.location = v; redraw(); }, `Control ${i + 1} location`)),
-        cell('ID', input(x.id, 'control-id', v => { x.id = v; notify(); }, `Control ${i + 1} id`)),
-        cell('Visible label', input(x.label, 'Visible label', v => { x.label = v; notify(); }, `Control ${i + 1} visible label`), 'ctl-span2'),
-        cell('Key', input(x.key || '', 'Key', v => { if (v) x.key = v; else delete x.key; notify(); }, `Control ${i + 1} key`)),
-        cell('Group', input(x.group || '', 'Group', v => { if (v) x.group = v; else delete x.group; notify(); }, `Control ${i + 1} group`)));
-      item.append(top, grid);
-      if (x.options !== undefined || x.kind === 'choice') {
-        const t = /** @type {HTMLTextAreaElement} */ (el('textarea'));
-        t.rows = Math.min(8, Math.max(2, (x.options?.length || 0) + 1));
-        t.value = optionsText(x.options);
-        t.placeholder = 'value | label | optional key';
-        t.setAttribute('aria-label', `Control ${i + 1} options`);
-        t.oninput = () => {
-          const parsed = parseOptions(t.value);
-          if (parsed.length) x.options = parsed;
-          else delete x.options;
-          notify();
-        };
-        item.append(cell('Options (value | label | key)', t, 'ctl-full'));
+    // Inline editor panel (expanded on demand).
+    const editor = el('div', 'ctl-editor');
+    editor.hidden = !isOpen;
+
+    const getCur = () => (e.index ?? o.index)[i];
+    const editField = (/** @type {(cur: any) => void} */ mutate, structural = false) => {
+      const list = ensureIndex();
+      mutate(list[i]);
+      if (structural) { rerender(activeTab, true); return; }
+      paintSummary(list[i]);
+      commitInline();
+    };
+
+    const primaryGrid = el('div', 'ctl-gridPrimary');
+    primaryGrid.append(
+      cell('Visible label', textInput(x.label, 'Label shown to player', v => editField(cur => { cur.label = v; }), `Control ${i + 1} visible label`), 'ctl-span2'),
+      cell('Key', textInput(x.key || '', 'Shortcut', v => editField(cur => { if (v) cur.key = v; else delete cur.key; }), `Control ${i + 1} key`, 'mono')),
+      cell('Group', textInput(x.group || '', 'Optional group', v => editField(cur => { if (v) cur.group = v; else delete cur.group; }), `Control ${i + 1} group`)));
+
+    const schemaGrid = el('div', 'ctl-gridSchema');
+    schemaGrid.append(
+      cell('Location', selectBox(CONTROL_LOCATIONS, x.location, v => editField(cur => { cur.location = v; }, true), `Control ${i + 1} location`)),
+      cell('Kind', selectBox(CONTROL_KINDS, x.kind, v => editField(cur => { cur.kind = v; }, true), `Control ${i + 1} kind`)),
+      cell('ID', textInput(x.id, 'control-id', v => editField(cur => { cur.id = v; }), `Control ${i + 1} id`, 'mono')));
+
+    editor.append(primaryGrid, schemaGrid);
+
+    // Structured options sub-editor (no pipe-delimited text).
+    const hasOptions = x.options !== undefined || x.kind === 'choice';
+    const optSection = el('div', 'ctl-opts');
+    if (hasOptions) {
+      const optHead = el('div', 'ctl-secHead');
+      optHead.append(
+        el('span', 'hd', 'Options'),
+        wordBtn('+ Option', () => editField(cur => {
+          cur.options ??= [];
+          cur.options.push({ value: '', label: '' });
+        }, true)));
+      optSection.append(optHead);
+
+      const listOpts = x.options || [];
+      if (!listOpts.length) {
+        optSection.append(el('p', 'ctl-empty', 'No options yet.'));
+      } else {
+        const hdr = el('div', 'ctl-optRow ctl-optCols');
+        hdr.append(el('span', 'hd', 'Label'), el('span', 'hd', 'Key'), el('span', 'hd', 'Value'), el('span', 'hd', 'Order'));
+        optSection.append(hdr);
+        listOpts.forEach((/** @type {any} */ opt, /** @type {number} */ oi) => {
+          const oRow = el('div', 'ctl-optRow');
+          let customValue = Boolean(opt.value && opt.value !== slugifyOptionValue(opt.label));
+          const valInput = textInput(opt.value, 'value-id', v => {
+            customValue = true;
+            editField(cur => { cur.options[oi].value = v; });
+          }, `Option ${oi + 1} value`, 'mono');
+          const labInput = textInput(opt.label, 'Option label', v => {
+            editField(cur => {
+              cur.options[oi].label = v;
+              if (!customValue) {
+                const slug = slugifyOptionValue(v);
+                cur.options[oi].value = slug;
+                valInput.value = slug;
+              }
+            });
+          }, `Option ${oi + 1} label`);
+          const keyInput = textInput(opt.key || '', 'Key', v => {
+            editField(cur => {
+              if (v) cur.options[oi].key = v;
+              else delete cur.options[oi].key;
+            });
+          }, `Option ${oi + 1} key`, 'mono');
+          const oActs = el('div', 'ctl-rowActs');
+          const oUp = wordBtn('↑', () => editField(cur => {
+            if (oi) [cur.options[oi - 1], cur.options[oi]] = [cur.options[oi], cur.options[oi - 1]];
+          }, true));
+          const oDown = wordBtn('↓', () => editField(cur => {
+            if (oi < cur.options.length - 1) [cur.options[oi + 1], cur.options[oi]] = [cur.options[oi], cur.options[oi + 1]];
+          }, true));
+          const oRm = wordBtn('×', () => editField(cur => {
+            cur.options.splice(oi, 1);
+            if (!cur.options.length && cur.kind !== 'choice') delete cur.options;
+          }, true));
+          oUp.disabled = oi === 0;
+          oDown.disabled = oi === listOpts.length - 1;
+          oUp.setAttribute('aria-label', `Move option ${oi + 1} up`);
+          oDown.setAttribute('aria-label', `Move option ${oi + 1} down`);
+          oRm.setAttribute('aria-label', `Remove option ${oi + 1}`);
+          oActs.append(oUp, oDown, oRm);
+          oRow.append(labInput, keyInput, valInput, oActs);
+          optSection.append(oRow);
+        });
       }
-      list.append(item);
+      editor.append(optSection);
+    } else if (x.kind === 'setting' || x.kind === 'action') {
+      const optFoot = el('div', 'ctl-optFoot');
+      optFoot.append(wordBtn('+ Add options list', () => editField(cur => {
+        cur.options = [{ value: '', label: '' }];
+      }, true)));
+      editor.append(optFoot);
     }
-    box.append(list);
+
+    void getCur;
+    rowWrap.append(rowHead, editor);
+    return rowWrap;
+  };
+
+  if (pairs.length) {
+    const ledger = el('div', 'ctl-ledger');
+    if (activeTab === 'settings') {
+      // Group settings cleanly by group name (Picture, Motion, System, etc.).
+      /** @type {Map<string, typeof pairs>} */
+      const groups = new Map();
+      for (const entry of pairs) {
+        const g = entry.x.group || (entry.x.location === 'system' ? 'System' : 'General');
+        groups.set(g, [...(groups.get(g) || []), entry]);
+      }
+      const showHeaders = groups.size > 1 || [...groups.keys()][0] !== 'General';
+      for (const [groupName, items] of groups) {
+        if (showHeaders) ledger.append(el('p', 'hd ctl-grpHd', groupName));
+        for (const entry of items) ledger.append(buildRow(entry));
+      }
+    } else {
+      for (const entry of pairs) ledger.append(buildRow(entry));
+    }
+    box.append(ledger);
+  }
+
+  // System tab also hosts the Source selector and manual capture utility.
+  if (activeTab === 'system') {
+    const sysFoot = el('div', 'ctl-sysFoot');
+    const srcLabel = el('label', 'field');
+    srcLabel.append(
+      el('span', 'hd', 'Source'),
+      selectBox(CONTROL_SOURCES, o.source, v => {
+        o.source = v;
+        if (['manual', 'own'].includes(v) && !o.captured) o.captured = new Date().toISOString().slice(0, 10);
+        rerender('system', true);
+      }, 'Control source', SOURCE_NAMES));
+    sysFoot.append(srcLabel);
+    if (!manual) {
+      const capBtn = wordBtn('Re-capture from toy', async () => {
+        capBtn.disabled = true; capBtn.textContent = 'Capturing…'; status.textContent = '';
+        try { applyLive(await capture()); } catch (err) {
+          capBtn.textContent = 'Re-capture from toy'; capBtn.disabled = false;
+          status.textContent = String(/** @type {any} */ (err)?.message || err);
+        }
+      });
+      sysFoot.append(capBtn);
+    }
+    box.append(sysFoot);
   }
 
   host.replaceChildren(box);

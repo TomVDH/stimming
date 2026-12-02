@@ -8,7 +8,7 @@ const STYLE = `
 /* The frame keeps the card's 1200 x 630 shape at any width. */
 .sh-frame { position: relative; width: 100%; max-width: 1200px; aspect-ratio: 1200 / 630; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
 .sh-frame > .sh-host { position: absolute; left: 0; top: 0; width: 1200px; height: 630px; transform-origin: 0 0; }
-.sh-note { margin: 0; color: var(--muted); font: 500 13px/1.4 var(--sans); }
+.sh-note { margin: 0; color: var(--muted); font: 400 13px/1.4 var(--sans); }
 `;
 
 /** @type {ResizeObserver | null} */

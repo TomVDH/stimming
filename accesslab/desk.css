@@ -12,11 +12,15 @@
   --acc-ink: #fff;
   color-scheme: dark;
 }
+/* Load every shipped Iosevka Term Slab weight so slab controls, keycaps and tags never faux-bold. */
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Regular.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Bold.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
-body { font: 500 16px/1.3 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; padding: 0 clamp(16px, 2.5vw, 48px) 96px; }
+/* B612 ships 400 and 700: keep body copy at 400 and headings at 700. */
+body { font: 400 15px/1.4 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; padding: 0 clamp(16px, 2.5vw, 48px) 96px; }
 /* A grid track grows to its widest child; minmax(0, 1fr) keeps the strip inside. */
 /* Scoped to the desk: panels may hold a main of their own. */
 body > main { max-width: 2400px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -34,22 +38,30 @@ body > main > * { min-width: 0; }
 .w:disabled::before { display: none; }
 .w:disabled:hover { color: var(--fg); }
 .w:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
-.hd { margin: 0; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+/* Sheet titles and group headings use B612 Bold in tracked caps (Signal Stim rule, 2026-11-30). */
+.hd { margin: 0; font: 700 11px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+/* Hairline keycap matching Signal Stim's How to play rows. */
+.kbd, kbd.sg-kbd {
+  box-sizing: border-box; min-width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0 6px;
+  font: 700 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--fg); border: 1.5px solid currentColor; border-radius: 4px; white-space: nowrap;
+}
 
 /* ---------- the bar: the toy and its steps, the tabs, More ---------- */
 .top { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; min-height: 52px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .who { display: flex; align-items: center; margin-left: -11px; font: 800 18px/1 var(--slab); }
-.toy { appearance: none; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: 800 20px/1 "B612", var(--sans); letter-spacing: -0.01em; cursor: pointer; }
+.toy { appearance: none; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border: 0; border-radius: 2px; background: none; color: var(--fg); font: 700 20px/1 var(--sans); letter-spacing: -0.015em; cursor: pointer; }
 .toy:hover, .toy:focus-visible { background: var(--line); outline: none; }
 .toy i { width: 22px; height: 22px; background: var(--acc-ink); -webkit-mask: var(--em) center / contain no-repeat; mask: var(--em) center / contain no-repeat; }
-.toy small { font: 500 12px/1 var(--slab); letter-spacing: 0.04em; color: var(--muted); }
+.toy small { font: 500 12px/1 var(--slab); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--muted); }
 .tabs { flex: 1; margin-left: 0; }
 .tabs .w small { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; opacity: 0.7; }
 .top .more { font: 800 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; margin-right: -11px; }
 
 /* ---------- the facts line under the bar ---------- */
 .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 18px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.facts .nl { font: 600 14px/1 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); opacity: 0.86; }
+.facts .nl { font: 700 14px/1 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); opacity: 0.86; }
 .facts .nl .ipa { font-weight: 400; opacity: 0.6; }
 .facts .acc-i { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
 .facts .acc-i b { font-weight: 800; }
@@ -64,14 +76,14 @@ body > main > * { min-width: 0; }
 .pop.more:popover-open { display: grid; justify-items: start; }
 .more .list { display: grid; justify-items: start; font: 800 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; margin-left: -11px; }
 .more > .w { margin-left: -11px; border-top: 1px solid var(--line); font: 800 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
-.find { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: oklch(0.11 0.01 275); color: var(--fg); font: 500 16px/1 var(--sans); }
+.find { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 2px; background: oklch(0.11 0.01 275); color: var(--fg); font: 400 15px/1 var(--sans); }
 .find:focus-visible { outline: none; border-color: var(--focus); }
 
 /* ---------- the strip: every item's emblem, in the picker ---------- */
 .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px 8px; max-height: min(60vh, 560px); overflow: hidden auto; scrollbar-width: thin; align-content: start; }
 .strip .hd { grid-column: 1 / -1; padding: 10px 0 4px; }
 .strip .hd:first-child { padding-top: 2px; }
-.strip button { display: flex; align-items: center; gap: 10px; min-width: 0; height: 34px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--fg); font: 500 14px/1 var(--sans); text-align: left; cursor: pointer; position: relative; }
+.strip button { display: flex; align-items: center; gap: 10px; min-width: 0; height: 34px; padding: 0 8px; border: 0; border-radius: 2px; background: none; color: var(--fg); font: 400 14px/1 var(--sans); text-align: left; cursor: pointer; position: relative; }
 .strip button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .strip i { flex: none; width: 20px; height: 20px; background: var(--muted); -webkit-mask: var(--em) center / contain no-repeat; mask: var(--em) center / contain no-repeat; }
 .strip button:hover, .strip button:focus-visible { background: var(--line); outline: none; }
