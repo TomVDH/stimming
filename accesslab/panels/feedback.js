@@ -26,7 +26,8 @@ const STYLE = `
 .inv > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
 .inv #frame { flex: none; height: clamp(360px, 48vh, 600px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
 .inv .previewDock { position: relative; }
-.inv .previewDock.pinned { position: sticky; top: 64px; z-index: 12; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.inv .reviewLock.pinned { position: sticky; top: 52px; z-index: 12; background: var(--bg); border-bottom: 1px solid var(--line); }
+.inv .previewDock.pinned { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; }
 .inv .previewDock.pinned #frame { height: min(38vh, 360px); }
 .inv .previewDock.pinned .logos { align-self: end; padding: 0; }
 .inv .previewDock.pinned .frameBox { min-height: 0; }
@@ -170,7 +171,8 @@ const STYLE = `
 }
 @media (max-width: 640px) {
   .inv #frame { height: 320px; }
-  .inv .previewDock.pinned { top: 100px; grid-template-columns: 1fr; }
+  .inv .reviewLock.pinned { top: 100px; }
+  .inv .previewDock.pinned { grid-template-columns: 1fr; }
   .inv .previewDock.pinned #frame { height: 26vh; }
   .inv .previewDock.pinned .logos { flex-direction: row; }
   .inv .previewDock.pinned .tile { width: 60px; height: 60px; }
@@ -184,6 +186,11 @@ const STYLE = `
   .inv .item { grid-template-columns: 64px 76px minmax(0, 1fr) 30px; gap: 4px; }
   .inv .field { grid-template-columns: 64px minmax(0, 1fr); }
   .inv .keys { flex-basis: 100%; margin-left: 0; }
+}
+@media (max-height: 500px) {
+  .inv .previewDock.pinned #frame { height: 140px; }
+  .inv .previewDock.pinned .tile { width: 48px; height: 48px; }
+  .inv .previewDock.pinned figcaption { display: none; }
 }
 @media (pointer: coarse) {
   .inv button { min-height: 36px; }
@@ -230,6 +237,7 @@ const STYLE = `
 `;
 
 const MARKUP = `<div class="inv" id="inv">
+  <div class="reviewLock" id="reviewLock">
   <header>
     <h1 id="invTitle">Toy</h1>
     <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
@@ -246,6 +254,7 @@ const MARKUP = `<div class="inv" id="inv">
   </div>
   </div>
   <details class="stackBox"><summary><span class="label">Technical stack</span><span class="sum" id="stackSummary">Reading the page…</span></summary><div class="stack mono" id="stack" aria-label="Detected stack"></div></details>
+  </div>
   <section class="currentCopy" aria-labelledby="currentCopyTitle">
     <div class="sectionHead">
       <h2 id="currentCopyTitle">Toy copy</h2>
@@ -1100,6 +1109,7 @@ function wire() {
   const paintPin = () => {
     const pinned = desk.keep.get('pinPreview', false);
     $('previewDock').classList.toggle('pinned', pinned);
+    $('reviewLock').classList.toggle('pinned', pinned);
     pin.setAttribute('aria-pressed', String(pinned));
     pin.textContent = pinned ? 'Unpin preview' : 'Pin preview';
   };
