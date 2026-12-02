@@ -20,10 +20,10 @@ const STYLE = `
 .inv :focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .inv .label { font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .inv .mono { font: 500 11px/1.4 var(--slab); }
-.inv > header { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 0 0 10px; }
-.inv > header h1 { font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 auto 0 0; }
-.inv > header h1 small { margin-left: 8px; color: var(--dim); }
-.inv > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
+.inv .reviewLock > header { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 0 0 10px; }
+.inv .reviewLock > header h1 { font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 auto 0 0; }
+.inv .reviewLock > header h1 small { margin-left: 8px; color: var(--dim); }
+.inv .reviewLock > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
 .inv #frame { flex: none; height: clamp(360px, 48vh, 600px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
 .inv .previewDock { position: relative; }
 .inv .reviewLock.pinned { position: sticky; top: 52px; z-index: 12; background: var(--bg); border-bottom: 1px solid var(--line); }
