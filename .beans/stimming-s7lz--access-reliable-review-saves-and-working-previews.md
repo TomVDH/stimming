@@ -20,7 +20,14 @@ Fix and clarify review persistence; add sticky toy preview, deletion markers for
 
 ## Verification
 
-Syntax, full Node suite (405 tests), and TypeScript checks pass. Browser interaction and responsive visual checks still need Tom in the in-app browser pane.
+Syntax, full Node suite (420 tests, including `tests/feedback-preview.test.mjs`), and TypeScript checks pass. Browser interaction and responsive visual checks still need Tom in the browser.
+
+## Preview Eye & Live Patch Fix
+
+Root causes fixed in `accesslab/feedback-preview.js`, `accesslab/panels/feedback-controls.js`, and `accesslab/panels/feedback.js`:
+1. `previewEye()` called `document.createElement('svg')` instead of `document.createElementNS('http://www.w3.org/2000/svg', 'svg')`, so eye icons rendered blank.
+2. Toy copy & accent fields and collapsed section headings lacked preview eyes, and control eyes only appeared after clicking Preview.
+3. `shared/signal.ts` caches `toy` once from `__stimToys`, so `api.applyToy()` did not update live bar accent or Help pane 1 quip. Added accesslab-only `patchSignalDOM()` and `buildPreviewSpec()` to patch `.intro`, `.sg-ui` accent tokens, Bar/Settings labels and deletions, and Help pane 1 and 2 in both `#frame` and `#barFrame`.
 
 ## Persistence
 

@@ -1,6 +1,7 @@
 // @ts-check
 // Bar controls, settings and How to play editor inside the Feedback desk.
 import { CONTROL_KINDS, CONTROL_LOCATIONS, CONTROL_SOURCES, blankControls } from '../control-schema.js';
+import { createPreviewEye } from '../feedback-preview.js';
 
 const TABS = ['bar', 'settings', 'help', 'system'];
 const SOURCE_NAMES = /** @type {Record<string, string>} */ ({
@@ -176,15 +177,6 @@ const cell = (/** @type {string} */ label, /** @type {Node} */ control, cls = ''
   return wrap;
 };
 
-const previewEye = () => {
-  const eye = el('svg', 'ctl-previewEye');
-  eye.setAttribute('viewBox', '0 0 24 24');
-  eye.setAttribute('aria-hidden', 'true');
-  eye.innerHTML = '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>';
-  eye.title = 'Loaded in toy preview';
-  return eye;
-};
-
 const kbdBadge = (/** @type {string} */ text) => el('kbd', 'sg-kbd', text);
 const modifierKey = (/** @type {string} */ key) => ({
   control: 'Ctrl', ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift',
@@ -233,7 +225,7 @@ const TOUCH_GESTURES = {
 };
 const INPUT_KINDS = ['hold + drag', 'two-finger drag', 'scroll up', 'scroll down', 'pinch out', 'pinch in', 'release', 'right-drag', 'right-click', 'double-click', 'long-press', 'double-tap', 'click', 'tap', 'drag', 'hold', 'scroll', 'pinch', 'circle', 'move'];
 
-function inputPreview(/** @type {string} */ input, /** @type {boolean} */ mobile) {
+export function inputPreview(/** @type {string} */ input, /** @type {boolean} */ mobile) {
   const wrap = el('span', 'sg-input');
   const word = input.toLowerCase().trim();
   if (/^(ctrl|control|alt|shift|cmd|command|option|opt)$/.test(word)) {
@@ -379,8 +371,8 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     const num = el('small', 'ctl-cnt');
     tabCountEls[id] = num;
     b.append(document.createTextNode(label + ' '), num);
-    if (opts.previewed && ['bar', 'settings', 'help'].includes(id)) {
-      b.append(previewEye());
+    if (['bar', 'settings', 'help'].includes(id)) {
+      b.append(createPreviewEye(Boolean(opts.previewed)));
     }
     nav.append(b);
   });
@@ -435,8 +427,7 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     const p1Mark = el('span', 'editMark', 'edited');
     const p1Changed = e.panel.helpQuip !== null && helpCur !== helpBase;
     p1Mark.hidden = !p1Changed;
-    p1Title.append('How to play · pane 1 ', p1Mark);
-    if (opts.previewed) p1Title.append(previewEye());
+    p1Title.append('How to play · pane 1 ', p1Mark, createPreviewEye(Boolean(opts.previewed)));
     const resetHelp = wordBtn('Reset helper', () => {
       e.panel.helpQuip = null;
       rerender('help', true);
@@ -474,8 +465,10 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
         rerender('help', false);
       }, helpDevice === device));
     }
+    const p2Title = el('span', 'hd');
+    p2Title.append('How to play · pane 2 ', createPreviewEye(Boolean(opts.previewed)));
     p2Head.append(
-      el('span', 'hd', 'How to play · pane 2'),
+      p2Title,
       devicePicker,
       wordBtn('+ Help row', () => {
         ensureEntries().push({ input: '', label: '' });
@@ -587,7 +580,7 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
     system: 'Built-in shell controls',
   });
   const headLabel = el('span', 'hd', `${titleMap[activeTab]}${o.captured && !manual ? ` · ${o.captured}` : ''}`);
-  if (opts.previewed && ['bar', 'settings'].includes(activeTab)) headLabel.append(previewEye());
+  if (['bar', 'settings'].includes(activeTab)) headLabel.append(createPreviewEye(Boolean(opts.previewed)));
   head.append(headLabel);
 
   const addNew = (/** @type {string} */ kind, /** @type {string} */ location, /** @type {string} */ prefix) => {
@@ -674,7 +667,9 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
       const st = manual ? (cur.delete ? 'deleted' : 'unchanged') : controlRowState(obs, cur);
       rowWrap.classList.toggle('is-deleted', !!cur.delete);
       titleEl.replaceChildren(document.createTextNode(cur.label || cur.id || 'Untitled control'));
-      if (opts.previewed && ['bar', 'settings'].includes(activeTab)) titleEl.append(previewEye());
+      if (['bar', 'settings'].includes(activeTab) && cur.location !== 'canvas') {
+        titleEl.append(createPreviewEye(Boolean(opts.previewed)));
+      }
       liveEl.textContent = cur.value && cur.value !== cur.label ? `· ${cur.value}` : '';
       liveEl.hidden = !liveEl.textContent;
       const metaParts = [cur.location !== activeTab ? `${cur.location} · ${cur.kind}` : cur.kind];
