@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-02T04:13:14Z
-updated_at: 2026-12-02T04:30:55Z
+updated_at: 2026-12-02T05:30:12Z
 ---
 
 Fix and clarify review persistence; add sticky toy preview, deletion markers for settings fields, and icon/bar previews in the Feedback desk.
@@ -25,3 +25,12 @@ Syntax, full Node suite (405 tests), and TypeScript checks pass. Browser interac
 ## Persistence
 
 `npm run dev` accepts local-only review writes. Save toy JSON writes `docs/inventory/<id>.json`, validates controls, and rebuilds `docs/inventory.json`. The endpoint passed a real write-and-collate check with a temporary record. Commit and push remain explicit.
+
+## Bar Preview Fix & Layout Pass
+
+Root causes found in `syncBarPreview()` inside `accesslab/panels/feedback.js`:
+1. Injected CSS omitted `body > .wrap > main { height: 100% !important }`, causing `.stim-frame` and `.stage { height: 100% }` to collapse to 0 px and clip `.sg-ui` under `overflow: hidden`.
+2. Hiding `.intro` with CSS kept it in the DOM, leaving `shared/signal.ts` stuck in `set({ off: true })` (`bar.inert = true`, `data-off`) until its 12 s timeout.
+3. Without a keep-alive event while open, Signal Stim's 8 s idle timer hid the bar; and the 280 px iframe height cramped Settings and How to play sheets.
+
+Fixed by sizing the full `html > body > .wrap > main > .stim-frame > .stage` chain to 100%, removing `.intro` from the iframe DOM so Signal Stim runs its native `arrive(true)`, raising the preview height to `clamp(360px, 46vh, 460px)`, keeping it awake only while open, and unloading cleanly (`about:blank`, clearing timers and observer) on close, toy switch, or unmount. Restored the full-width desktop stage with icons beside, stacked fields below, all headers collapsed by default with `Collapse all`, and Bar Preview moved up under Verdict & notes.

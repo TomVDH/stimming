@@ -1,5 +1,5 @@
 // @ts-check
-// Feedback panel: toy review, copy edits, live previews and Annex Markdown editor.
+// Feedback panel: live toy, icon strip, real Bar v3 preview, review notes, accessibility and Annex Markdown.
 // Drafts share inventorylab keys (stimming.inventory.<id>) so both pages stay in sync.
 import { INVENTORY_SCHEMA, blankControls, upgradeControls } from '../control-schema.js';
 import { accentToHex, GRADIENT_SCHEMES, hexToOklch, randomColour, schemeGradient } from '../accent.js';
@@ -25,11 +25,11 @@ html.inv-light .w::before { background: var(--fg); }
 html.inv-light .w:hover, html.inv-light .w[aria-pressed="true"], html.inv-light .w[aria-selected="true"] { color: var(--bg); }
 html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv { --panel: oklch(0.185 0.011 275); --panel-deep: oklch(0.135 0.01 275); --dim: oklch(0.56 0.016 275); --flag: oklch(0.74 0.18 25); --draft: oklch(0.82 0.13 85); --good: oklch(0.78 0.13 155); --mono: var(--slab);
-  display: flex; flex-direction: column; gap: 18px; font: 14px/1.45 var(--sans);
+  display: flex; flex-direction: column; gap: 16px; font: 14px/1.45 var(--sans);
   scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .inv :is(button, input, select, textarea) { font: inherit; color: inherit; }
 .inv ::selection { background: color-mix(in oklch, var(--acc-ink, var(--fg)) 32%, transparent); color: var(--fg); }
-/* Buttons follow Signal Stim: bare slab caps, stepped 3-frame white flash hover, no bounce. */
+/* Buttons follow Signal Stim: bare slab caps, stepped 3-frame white flash hover. */
 .inv button { appearance: none; position: relative; isolation: isolate; border: 0; background: none; height: 34px; padding: 0 10px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .inv button::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
 .inv button:disabled { opacity: 0.35; cursor: default; }
@@ -40,24 +40,21 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .mono { font: 500 11px/1.4 var(--slab); font-variant-numeric: tabular-nums; }
 
 /* Top toolbar for the current toy. */
-.inv .invHead { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
+.inv .invHead { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
 .inv .invHead h1 { font: 800 12px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); margin: 0 auto 0 0; }
 .inv .invHead h1 small { margin-left: 8px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .inv .invHead a { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; text-underline-offset: 3px; }
 .inv .invHead a:hover { text-decoration: underline; }
 
-/* Side-by-side workspace on wide viewports. */
-.inv .workGrid { display: grid; grid-template-columns: minmax(400px, 0.9fr) minmax(460px, 1.1fr); gap: 36px; align-items: start; }
-.inv .leftCol { display: grid; gap: 18px; min-width: 0; padding-right: 6px; scrollbar-gutter: stable; }
-.inv .leftCol.pinned { position: sticky; top: 64px; max-height: calc(100vh - 78px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.inv .rightCol { display: grid; gap: 0; min-width: 0; }
-
-/* Toy viewport, aspect-ratio well, and Play veil. */
-.inv .stageWrap { display: grid; gap: 8px; }
+/* Full-width desktop top dock: live toy stage with icons beside it. */
+.inv .reviewDock { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px; align-items: start; }
+.inv .reviewDock.pinned { position: sticky; top: 52px; z-index: 12; padding: 10px 0 14px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.inv .stageWrap { display: grid; gap: 8px; min-width: 0; }
 .inv .stageBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .inv .stageBar .label { margin-right: auto; }
 .inv .stageBar .seg { margin-right: -10px; }
-.inv .stageWell { container-type: size; height: clamp(320px, 46vh, 520px); display: grid; place-items: center; }
+.inv .stageWell { container-type: size; height: clamp(360px, 50vh, 560px); display: grid; place-items: center; }
+.inv .reviewDock.pinned .stageWell { height: clamp(220px, 34vh, 320px); }
 .inv .frameBox { position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
 .inv .stageWell[data-ratio="phone"] .frameBox { width: min(100cqw, calc(100cqh * 375 / 812)); height: min(100cqh, calc(100cqw * 812 / 375)); }
 .inv .stageWell[data-ratio="square"] .frameBox { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
@@ -79,20 +76,21 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .playToy:focus-visible { outline: none; box-shadow: none; }
 .inv .playToy[hidden] { display: none; }
 
-/* Unboxed icon strip separated by hairlines. */
-.inv .iconDock { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
-.inv .iconDockHead { display: flex; align-items: center; gap: 10px; }
+/* Icons column beside the desktop stage: one live menu iframe plus emblem and flash. */
+.inv .iconDock { display: grid; gap: 12px; min-width: 0; }
+.inv .iconDockHead { display: flex; align-items: center; gap: 8px; height: 34px; }
 .inv .iconDockHead .label { margin-right: auto; }
 .inv .iconDockHead button { margin-right: -10px; }
-.inv .iconAccent { width: 36px; height: 10px; border-radius: 2px; }
-.inv .logos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.inv .iconDock.expanded .logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.inv .iconDock.expanded .logoMenu { grid-column: 1 / -1; }
-.inv .logos figure { margin: 0; min-width: 0; display: grid; gap: 7px; justify-items: start; }
-.inv .iconDock.expanded .logoMenu { justify-items: center; }
+.inv .iconAccent { width: 34px; height: 10px; border-radius: 2px; }
+.inv .logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
+.inv .logoMenu { grid-column: 1 / -1; }
+.inv .logos figure { margin: 0; min-width: 0; display: grid; gap: 6px; justify-items: start; }
 .inv .logos figcaption { font: 800 10px/1.2 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .inv .tile { width: 96px; height: 96px; position: relative; overflow: hidden; background: oklch(0.12 0.008 275); border-radius: 14px; display: grid; place-items: center; }
-.inv .iconDock.expanded .logoMenu .tile { width: min(280px, 100%); height: auto; aspect-ratio: 1; }
+.inv .logoMenu .tile { width: 216px; height: 216px; }
+.inv .iconDock.expanded .logoMenu .tile { width: 100%; height: auto; aspect-ratio: 1; }
+.inv .reviewDock.pinned .logoMenu .tile { width: 148px; height: 148px; }
+.inv .reviewDock.pinned .tile { width: 76px; height: 76px; }
 .inv .tile i { display: block; width: 70%; aspect-ratio: 1; background: var(--emb-ink, #fff); mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; -webkit-mask: var(--emblem) center / contain no-repeat; }
 .inv .tile.flash { background: #fff; }
 .inv .tile.flash i { background: oklch(0.12 0.006 275); }
@@ -100,11 +98,11 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .menuFrame { border: 0; background: transparent; position: fixed; left: -4000px; top: 0; width: 1280px; height: 900px; visibility: hidden; }
 .inv .menuFrame.on { position: absolute; inset: 0; left: 0; width: 100%; height: 100%; visibility: visible; }
 
-/* Stack details under the icon strip. */
+/* Stack details under the top dock. */
 .inv .stackBox { border-top: 1px solid var(--line); }
 .inv .stackBox > summary { display: flex; gap: 12px; padding: 12px 0; cursor: pointer; }
 .inv .stackBox .sum { color: var(--muted); font: 500 11px/1.3 var(--slab); }
-.inv .stack { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 0 12px; color: var(--muted); }
+.inv .stack { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 0 14px; color: var(--muted); }
 .inv .stack b { color: var(--dim); font-weight: 500; margin-right: 5px; }
 .inv .stack span { color: var(--fg); }
 .inv .stack i { font-style: normal; }
@@ -113,7 +111,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 #tip { position: fixed; z-index: 500; max-width: 320px; padding: 6px 9px; background: oklch(0.19 0.008 275); border: 1px solid var(--muted); color: var(--fg); font: 12px/1.4 var(--sans); pointer-events: none; }
 #tip[hidden] { display: none; }
 
-/* Overview mode hides the split review workspace. */
+/* Overview mode hides the review workspace. */
 .inv #overview { padding: 4px 0 24px; display: grid; gap: 20px; }
 .inv #overview .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px 28px; align-items: start; }
 .inv #overview section { display: grid; gap: 0; }
@@ -125,26 +123,25 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv #overview .toys { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 10px; }
 .inv #overview .toys button { height: 28px; text-transform: none; font: 500 12px/1 var(--sans); letter-spacing: 0; border: 1px solid var(--line); }
 .inv #overview .toys button.lab { border-style: dashed; }
-.inv.ov > .workGrid, .inv.ov #open, .inv.ov #pinPreview { display: none; }
+.inv.ov > :is(.reviewDock, .stackBox, form), .inv.ov #open, .inv.ov #pinPreview, .inv.ov #collapseAll { display: none; }
 .inv:not(.ov) #overview { display: none; }
 
-/* Verdict and top notes: unboxed, hairline-separated, flush with the column edge. */
-.inv .verdictPanel { display: grid; gap: 16px; padding: 0 0 24px; }
+/* Stacked fields below the stage. */
+.inv form { display: grid; gap: 0; }
+.inv section { display: grid; gap: 12px; }
+.inv .verdictPanel { display: grid; gap: 14px; padding: 18px 0 22px; border-top: 1px solid var(--line); }
 .inv .verdictHead { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; }
 .inv .verdictHead .seg { margin-right: -10px; }
-.inv .sectionHead { display: grid; gap: 4px; }
 .inv .sectionHead h2 { margin: 0; font: 700 18px/1.2 var(--sans); letter-spacing: -0.015em; color: var(--fg); }
 .inv .noteField { display: grid; gap: 6px; }
-.inv .noteField textarea { min-height: 88px; font-size: 14px; line-height: 1.5; }
-.inv .triageBar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; padding-top: 14px; border-top: 1px solid var(--line); }
+.inv .noteField textarea { min-height: 78px; font-size: 14px; line-height: 1.5; }
+.inv .triageBar { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: end; padding-top: 12px; border-top: 1px solid var(--line); }
 .inv .triageBar .grp { display: grid; gap: 4px; }
 .inv .triageBar .grp .seg { margin-left: -10px; }
-.inv .triageBar .tagsGrp { flex: 1 1 200px; }
+.inv .triageBar .tagsGrp { flex: 1 1 220px; }
 .inv .seg { display: flex; flex-wrap: wrap; gap: 0; }
 
 /* Form controls use Stimming's 2 px slab radius and hairline borders. */
-.inv form { display: grid; gap: 0; }
-.inv section { display: grid; gap: 12px; }
 .inv :is(input[type="text"], textarea, select) {
   width: 100%; min-width: 0; min-height: 38px; box-sizing: border-box;
   background: var(--panel-deep); border: 1px solid var(--line); border-radius: 2px;
@@ -153,24 +150,24 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv :is(input[type="text"], textarea)::placeholder { color: var(--muted); opacity: 1; }
 .inv :is(input[type="text"], textarea, select):focus { outline: none; border-color: var(--focus); background: color-mix(in oklab, var(--fg) 3%, var(--panel-deep)); }
 .inv select option { background: var(--bg); }
-.inv textarea { resize: vertical; min-height: 60px; }
-.inv .field { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: start; }
-.inv .field > span { padding-top: 11px; color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; }
+.inv textarea { resize: vertical; min-height: 58px; }
+.inv .field { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; }
+.inv .field > span { padding-top: 10px; color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; }
 .inv .field .seg { margin-left: -10px; }
 .inv .field input[data-changed="true"], .inv .copyGrid :is(input, textarea)[data-changed="true"] { border-color: var(--draft); }
 
-/* Review by area: flat hairline ledger, no stacked cards. */
-.inv .reviewAreas { padding: 24px 0 12px; border-top: 1px solid var(--line); gap: 14px; }
+/* Review by area: flat hairline ledger inside collapsible section. */
 .inv .areaList { display: grid; gap: 0; }
 .inv .area { display: grid; gap: 8px; padding: 14px 0 16px; border-top: 1px solid var(--line); }
+.inv .area:first-child { border-top: 0; padding-top: 4px; }
 .inv .area.needsFix { border-top-color: var(--flag); }
 .inv .areaHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.inv .areaName { font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); min-width: 78px; }
+.inv .areaName { font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); min-width: 82px; }
 .inv .areaHead .flag { margin-right: auto; }
 .inv .areaHead .flag[aria-pressed="true"] { color: var(--bg); }
 .inv .areaHead .flag[aria-pressed="true"]::before { background: var(--flag); clip-path: inset(0 0); }
 .inv .areaHead .add { display: flex; gap: 0; margin-right: -10px; }
-.inv .area > textarea { min-height: 56px; }
+.inv .area > textarea { min-height: 54px; }
 .inv .area > .items { display: grid; gap: 6px; padding-top: 4px; }
 .inv .area > .items:empty { display: none; }
 .inv .item { display: grid; grid-template-columns: 78px 92px minmax(0, 1fr) 34px; gap: 6px; align-items: start; }
@@ -180,22 +177,20 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 
 /* Accessibility markers and note. */
 .inv .accFields { display: grid; gap: 12px; }
-.inv .accFields .field { grid-template-columns: 112px minmax(0, 1fr); }
 .inv .accFields .field > span { display: inline-flex; align-items: center; gap: 6px; padding-top: 9px; }
 .inv .accFields .g { width: 20px; height: 14px; color: var(--muted); }
 .inv .accNote { display: grid; gap: 6px; padding-top: 6px; }
 .inv .accNote textarea { min-height: 76px; }
 
 /* Toy copy and accent editor. */
-.inv .copyGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0; }
+.inv .copyGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
 .inv .copyGrid > div { display: grid; gap: 6px; }
 .inv .copyGrid > .spanAll { grid-column: 1 / -1; }
 .inv .copyGrid dt { color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
 .inv .copyGrid dd { margin: 0; color: var(--fg); }
 .inv .copyGrid .accentEdit { grid-column: 1 / -1; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--line); }
 .inv .accentEdit dd { display: grid; gap: 10px; }
-.inv .accentBase { display: grid; grid-template-columns: 40px minmax(160px, 1fr) auto; gap: 10px; align-items: center; }
-.inv .accentBase button { margin-right: -10px; }
+.inv .accentBase { display: grid; grid-template-columns: 40px minmax(180px, 340px) auto; gap: 10px; align-items: center; }
 .inv .accentBase input[type="text"], .inv .accentEdit > dd > input { font: 500 12px/1.4 var(--slab); }
 .inv .accentPreview { display: block; width: 100%; height: 34px; border-radius: 2px; }
 .inv .accentPicker { appearance: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 2px; background: none; cursor: pointer; }
@@ -204,7 +199,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .accentActions { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
 .inv .accentActions select { width: min(230px, 100%); }
 
-/* Annex Markdown editor and live preview: slab panes, no nested cards. */
+/* Annex Markdown editor and live preview. */
 .inv .axWrap { display: grid; gap: 12px; }
 .inv .axBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .inv .axBar .seg { margin-left: -10px; }
@@ -243,8 +238,12 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv details[open] > summary::before { content: "–"; }
 .inv details > summary .sum { margin-left: auto; color: var(--muted); font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; }
 .inv details > .body { display: grid; gap: 16px; padding: 4px 0 26px; }
-.inv details.workspace > summary { padding: 18px 0; align-items: center; }
+.inv details.workspace > summary { padding: 16px 0; align-items: center; }
 .inv details.workspace > summary .label { font: 700 17px/1.2 var(--sans); letter-spacing: -0.015em; text-transform: none; color: var(--fg); }
+
+/* Live Bar v3 preview frame sized for Settings, How to play and trays. */
+.inv .barLive { height: clamp(360px, 46vh, 460px); overflow: hidden; border-radius: 18px; background: oklch(0.14 0.012 275); }
+.inv .barLive iframe { display: block; width: 100%; height: 100%; border: 0; }
 
 /* Sticky save action bar. */
 .inv .actions { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; position: sticky; bottom: 0; z-index: 4; background: var(--bg); padding: 12px 0; border-top: 1px solid var(--line); }
@@ -289,8 +288,6 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .ctl > section + section { border-top: 1px solid var(--line); padding-top: 18px; }
 .inv .ctl-line { display: grid; grid-template-columns: 110px minmax(0, 1fr) 50px auto; gap: 8px; align-items: center; }
 .inv .is-deleted > :not(button) { opacity: 0.5; text-decoration: line-through; }
-.inv .barLive { height: 280px; overflow: hidden; border-radius: 18px; background: var(--stage, #000); }
-.inv .barLive iframe { display: block; width: 100%; height: 100%; border: 0; }
 .inv .ctl-line code { color: var(--muted); }
 .inv .ctl-control { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
 .inv .ctl-grid { display: grid; grid-template-columns: 100px 110px minmax(0, 1fr) auto; gap: 8px; }
@@ -302,21 +299,22 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .ctl-entry { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(140px, 3fr) 30px 30px auto; gap: 4px; align-items: center; }
 .inv .ctl-entry:has(> code) { grid-template-columns: 110px minmax(0, 1fr) auto; }
 
-/* Responsive collapse under 1100 px and narrow screens. */
-@media (max-width: 1100px) {
-  .inv .workGrid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-  .inv .leftCol { padding-right: 0; }
-  .inv .leftCol.pinned { position: sticky; top: 52px; z-index: 12; max-height: none; overflow: visible; padding: 8px 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
-  .inv .leftCol.pinned .stageWell { height: clamp(190px, 28vh, 280px); }
-  .inv .leftCol.pinned .iconDock { padding-top: 10px; }
-  .inv .leftCol.pinned .tile { width: 64px; height: 64px; }
-  .inv .leftCol.pinned .stackBox { display: none; }
+/* Responsive collapse on medium and narrow screens. */
+@media (max-width: 960px) {
+  .inv .reviewDock { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .inv .logos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .inv .logoMenu { grid-column: auto; }
+  .inv .logoMenu .tile { width: 96px; height: 96px; }
+  .inv .iconDock.expanded .logoMenu { grid-column: 1 / -1; }
+  .inv .iconDock.expanded .logoMenu .tile { width: min(260px, 100%); height: auto; aspect-ratio: 1; }
+  .inv .reviewDock.pinned .stageWell { height: clamp(190px, 26vh, 260px); }
+  .inv .reviewDock.pinned .tile, .inv .reviewDock.pinned .logoMenu .tile { width: 64px; height: 64px; }
 }
 @media (max-width: 720px) {
   .inv .axPanes { grid-template-columns: minmax(0, 1fr); }
   .inv .copyGrid { grid-template-columns: minmax(0, 1fr); }
-  .inv .field, .inv .accFields .field { grid-template-columns: minmax(0, 1fr); gap: 5px; }
-  .inv .field > span, .inv .accFields .field > span { padding-top: 0; }
+  .inv .field { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .inv .field > span { padding-top: 0; }
   .inv .item { grid-template-columns: 70px 80px minmax(0, 1fr) 34px; gap: 4px; }
   .inv .ctl-grid { grid-template-columns: 70px 80px minmax(0, 1fr) auto; gap: 4px; }
   .inv .ctl-line { grid-template-columns: 90px minmax(0, 1fr) auto; }
@@ -326,8 +324,8 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
   .inv .keys { flex-basis: 100%; margin-left: 0; }
 }
 @media (max-height: 500px) {
-  .inv .leftCol.pinned .stageWell { height: 140px; }
-  .inv .leftCol.pinned .iconDock { display: none; }
+  .inv .reviewDock.pinned .stageWell { height: 140px; }
+  .inv .reviewDock.pinned .iconDock { display: none; }
 }
 @media (pointer: coarse) {
   .inv button { min-height: 40px; }
@@ -342,132 +340,130 @@ const MARKUP = `<div class="inv" id="inv">
   <header class="invHead">
     <h1 id="invTitle">Toy</h1>
     <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
-    <button type="button" id="pinPreview" aria-pressed="true">Pin stage</button>
+    <button type="button" id="pinPreview" aria-pressed="false">Pin stage</button>
+    <button type="button" id="collapseAll">Collapse all</button>
     <button type="button" id="lightUI" aria-pressed="false">Light UI</button>
     <button type="button" id="ovBtn" aria-pressed="false">Overview</button>
   </header>
   <div id="overview" aria-live="polite"></div>
-  <div class="workGrid">
-    <aside class="leftCol" id="leftCol" aria-label="Toy and icon previews">
-      <div class="stageWrap">
-        <div class="stageBar">
-          <span class="label">Viewport</span>
-          <div class="seg" id="stageRatio">
-            <button type="button" data-ratio="desktop" aria-pressed="true">Desktop</button>
-            <button type="button" data-ratio="phone" aria-pressed="false">Phone</button>
-            <button type="button" data-ratio="square" aria-pressed="false">Square</button>
-          </div>
-        </div>
-        <div class="stageWell" id="stageWell" data-ratio="desktop">
-          <div class="frameBox" id="frameBox">
-            <iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe>
-            <button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button>
-          </div>
+  <div class="reviewDock" id="reviewDock">
+    <div class="stageWrap">
+      <div class="stageBar">
+        <span class="label">Viewport</span>
+        <div class="seg" id="stageRatio">
+          <button type="button" data-ratio="desktop" aria-pressed="true">Desktop</button>
+          <button type="button" data-ratio="phone" aria-pressed="false">Phone</button>
+          <button type="button" data-ratio="square" aria-pressed="false">Square</button>
         </div>
       </div>
-      <div class="iconDock" id="iconDock">
-        <div class="iconDockHead">
-          <span class="label">Icons &amp; emblem</span>
-          <span class="iconAccent" id="iconAccent" title="Current toy accent"></span>
-          <button type="button" id="expandIcon" aria-pressed="false">Large icon</button>
-        </div>
-        <div class="logos" aria-label="Toy icon previews">
-          <figure class="logoMenu"><div class="tile" id="iconTile"><iframe class="menuFrame" id="menuFrame" title="Live menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon</figcaption></figure>
-          <figure><div class="tile" id="embTile"></div><figcaption>Intro emblem</figcaption></figure>
-          <figure><div class="tile flash" id="flashTile"></div><figcaption>Flash box</figcaption></figure>
+      <div class="stageWell" id="stageWell" data-ratio="desktop">
+        <div class="frameBox" id="frameBox">
+          <iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe>
+          <button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button>
         </div>
       </div>
-      <details class="stackBox"><summary><span class="label">Technical stack</span><span class="sum" id="stackSummary">Reading the page…</span></summary><div class="stack mono" id="stack" aria-label="Detected stack"></div></details>
-    </aside>
-    <div class="rightCol">
-      <form id="form" autocomplete="off">
-        <section class="verdictPanel" aria-labelledby="verdictTitle">
-          <div class="verdictHead">
-            <div class="sectionHead"><h2 id="verdictTitle">Verdict &amp; notes</h2></div>
-            <div class="seg" id="verdict"></div>
-          </div>
-          <label class="noteField">
-            <span class="label">Summary</span>
-            <textarea id="summary" rows="3" placeholder="Main impression, what works, what feels off…"></textarea>
-          </label>
-          <div class="triageBar">
-            <div class="grp"><span class="label">Priority</span><div class="seg" id="priority"></div></div>
-            <div class="grp"><span class="label">Effort</span><div class="seg" id="effort"></div></div>
-            <div class="grp"><span class="label">Risk</span><div class="seg" id="risk"></div></div>
-            <div class="grp"><span class="label">GPU</span><div class="seg" id="heavy"></div></div>
-            <label class="grp tagsGrp"><span class="label">Tags</span><input type="text" id="tags" placeholder="phone, perf, needs-asset"></label>
-          </div>
-        </section>
-
-        <section aria-label="Notes by area" class="reviewAreas">
-          <div class="sectionHead"><h2>Review by area</h2></div>
-          <div class="areaList" id="areas"></div>
-        </section>
-
-        <details id="accessBox" class="workspace" data-key="access" open>
-          <summary><span class="label">Accessibility</span><span class="sum" id="accessSum"></span></summary>
-          <div class="body accFields" id="accessFields"></div>
-        </details>
-
-        <details id="copyBox" class="workspace" data-key="copy" open>
-          <summary><span class="label">Toy copy &amp; accent</span><span class="sum" id="copySum"></span></summary>
-          <div class="body"><dl class="copyGrid" id="currentCopy"></dl></div>
-        </details>
-
-        <details id="annexBox" class="workspace" data-key="annex">
-          <summary><span class="label">Annex &amp; musings</span><span class="sum" id="annexSum"></span></summary>
-          <div class="body axWrap">
-            <div class="axBar">
-              <div class="seg" id="axMode">
-                <button type="button" data-mode="split" aria-pressed="true">Split</button>
-                <button type="button" data-mode="write" aria-pressed="false">Write</button>
-                <button type="button" data-mode="preview" aria-pressed="false">Preview</button>
-                <button type="button" data-mode="json" aria-pressed="false">JSON</button>
-              </div>
-              <button type="button" id="axCopyJson">Copy annex.json</button>
-              <button type="button" id="axReset" disabled>Reset to file</button>
-              <span class="axMeta" id="axWordCount">0 words · target 150–400</span>
-            </div>
-            <div class="axPair" id="axPair" hidden></div>
-            <div class="axPanes" id="axPanes" data-mode="split">
-              <div class="axIn"><textarea class="axMd" id="axMd" rows="9" aria-label="Annex Markdown content" placeholder="## Heading&#10;&#10;Paragraph with **bold**, *italic* or \`code\`.&#10;&#10;![Alt text](annex/shot.webp &quot;Caption&quot;)&#10;&#10;&gt; Quote&#10;&gt; -- Attribution"></textarea></div>
-              <div class="axOut" id="axOut" aria-live="polite"></div>
-              <pre class="axJson" id="axJson"></pre>
-            </div>
-          </div>
-        </details>
-
-        <details id="metaBox" class="workspace" data-key="meta">
-          <summary><span class="label">Series &amp; shelf</span><span class="sum" id="metaSum"></span></summary>
-          <div class="body" id="meta"></div>
-        </details>
-
-        <details id="modBox" class="workspace" data-key="mod">
-          <summary><span class="label">Modularize</span><span class="sum" id="modSum"></span></summary>
-          <div class="body" id="modular"></div>
-        </details>
-
-        <details id="controlBox" class="workspace" data-key="controls">
-          <summary><span class="label">Controls &amp; How to play</span><span class="sum" id="controlSum"></span></summary>
-          <div class="body" id="controls"></div>
-        </details>
-
-        <details id="barBox" class="workspace" data-key="barpreview">
-          <summary><span class="label">Bar Preview</span><span class="sum">Actual Signal Stim · live controls</span></summary>
-          <div class="body"><div class="barLive"><iframe id="barFrame" title="Actual Signal Stim bar preview"></iframe></div></div>
-        </details>
-
-        <div class="actions">
-          <button type="button" id="save">Save toy JSON</button>
-          <button type="button" id="exportAll">Export all JSON</button>
-          <button type="button" id="clear">Clear</button>
-          <span class="status" id="status"></span>
-          <span class="status" id="count"></span>
-          <span class="keys">Alt+J next · Alt+K previous</span>
-        </div>
-      </form>
     </div>
+    <aside class="iconDock" id="iconDock" aria-label="Toy icon previews">
+      <div class="iconDockHead">
+        <span class="label">Icons &amp; emblem</span>
+        <span class="iconAccent" id="iconAccent" title="Current toy accent"></span>
+        <button type="button" id="expandIcon" aria-pressed="false">Large icon</button>
+      </div>
+      <div class="logos">
+        <figure class="logoMenu"><div class="tile" id="iconTile"><iframe class="menuFrame" id="menuFrame" title="Live menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon</figcaption></figure>
+        <figure><div class="tile" id="embTile"></div><figcaption>Intro emblem</figcaption></figure>
+        <figure><div class="tile flash" id="flashTile"></div><figcaption>Flash box</figcaption></figure>
+      </div>
+    </aside>
   </div>
+  <details class="stackBox" data-key="stack"><summary><span class="label">Technical stack</span><span class="sum" id="stackSummary">Reading the page…</span></summary><div class="stack mono" id="stack" aria-label="Detected stack"></div></details>
+
+  <form id="form" autocomplete="off">
+    <section class="verdictPanel" aria-labelledby="verdictTitle">
+      <div class="verdictHead">
+        <div class="sectionHead"><h2 id="verdictTitle">Verdict &amp; notes</h2></div>
+        <div class="seg" id="verdict"></div>
+      </div>
+      <label class="noteField">
+        <span class="label">Summary</span>
+        <textarea id="summary" rows="3" placeholder="Main impression, what works, what feels off…"></textarea>
+      </label>
+      <div class="triageBar">
+        <div class="grp"><span class="label">Priority</span><div class="seg" id="priority"></div></div>
+        <div class="grp"><span class="label">Effort</span><div class="seg" id="effort"></div></div>
+        <div class="grp"><span class="label">Risk</span><div class="seg" id="risk"></div></div>
+        <div class="grp"><span class="label">GPU</span><div class="seg" id="heavy"></div></div>
+        <label class="grp tagsGrp"><span class="label">Tags</span><input type="text" id="tags" placeholder="phone, perf, needs-asset"></label>
+      </div>
+    </section>
+
+    <details id="barBox" class="workspace" data-key="barpreview">
+      <summary><span class="label">Bar Preview</span><span class="sum" id="barSum">Open to load live Bar v3</span></summary>
+      <div class="body"><div class="barLive"><iframe id="barFrame" title="Live Bar v3 preview"></iframe></div></div>
+    </details>
+
+    <details id="areaBox" class="workspace" data-key="areas">
+      <summary><span class="label">Review by area</span><span class="sum" id="areaSum"></span></summary>
+      <div class="body"><div class="areaList" id="areas"></div></div>
+    </details>
+
+    <details id="accessBox" class="workspace" data-key="access">
+      <summary><span class="label">Accessibility</span><span class="sum" id="accessSum"></span></summary>
+      <div class="body accFields" id="accessFields"></div>
+    </details>
+
+    <details id="copyBox" class="workspace" data-key="copy">
+      <summary><span class="label">Toy copy &amp; accent</span><span class="sum" id="copySum"></span></summary>
+      <div class="body"><dl class="copyGrid" id="currentCopy"></dl></div>
+    </details>
+
+    <details id="controlBox" class="workspace" data-key="controls">
+      <summary><span class="label">Controls &amp; How to play</span><span class="sum" id="controlSum"></span></summary>
+      <div class="body" id="controls"></div>
+    </details>
+
+    <details id="annexBox" class="workspace" data-key="annex">
+      <summary><span class="label">Annex &amp; musings</span><span class="sum" id="annexSum"></span></summary>
+      <div class="body axWrap">
+        <div class="axBar">
+          <div class="seg" id="axMode">
+            <button type="button" data-mode="split" aria-pressed="true">Split</button>
+            <button type="button" data-mode="write" aria-pressed="false">Write</button>
+            <button type="button" data-mode="preview" aria-pressed="false">Preview</button>
+            <button type="button" data-mode="json" aria-pressed="false">JSON</button>
+          </div>
+          <button type="button" id="axCopyJson">Copy annex.json</button>
+          <button type="button" id="axReset" disabled>Reset to file</button>
+          <span class="axMeta" id="axWordCount">0 words · target 150–400</span>
+        </div>
+        <div class="axPair" id="axPair" hidden></div>
+        <div class="axPanes" id="axPanes" data-mode="split">
+          <div class="axIn"><textarea class="axMd" id="axMd" rows="9" aria-label="Annex Markdown content" placeholder="## Heading&#10;&#10;Paragraph with **bold**, *italic* or \`code\`.&#10;&#10;![Alt text](annex/shot.webp &quot;Caption&quot;)&#10;&#10;&gt; Quote&#10;&gt; -- Attribution"></textarea></div>
+          <div class="axOut" id="axOut" aria-live="polite"></div>
+          <pre class="axJson" id="axJson"></pre>
+        </div>
+      </div>
+    </details>
+
+    <details id="metaBox" class="workspace" data-key="meta">
+      <summary><span class="label">Series &amp; shelf</span><span class="sum" id="metaSum"></span></summary>
+      <div class="body" id="meta"></div>
+    </details>
+
+    <details id="modBox" class="workspace" data-key="mod">
+      <summary><span class="label">Modularize</span><span class="sum" id="modSum"></span></summary>
+      <div class="body" id="modular"></div>
+    </details>
+
+    <div class="actions">
+      <button type="button" id="save">Save toy JSON</button>
+      <button type="button" id="exportAll">Export all JSON</button>
+      <button type="button" id="clear">Clear</button>
+      <span class="status" id="status"></span>
+      <span class="status" id="count"></span>
+      <span class="keys">Alt+J next · Alt+K previous</span>
+    </div>
+  </form>
 </div>`;
 
 const SCHEMA = INVENTORY_SCHEMA;
@@ -520,6 +516,12 @@ let rec;
 /** @type {any} */
 let currentAnnexFile = null;
 let currentAnnexBaseline = '';
+
+// Live Bar v3 preview cleanup handles.
+let barPulse = 0;
+let barCheckTimer = 0;
+/** @type {MutationObserver | null} */
+let barObserver = null;
 
 const store = {
   get(/** @type {string} */ id) { try { return JSON.parse(localStorage.getItem(KEY + id) || 'null'); } catch { return null; } },
@@ -790,27 +792,90 @@ function select(/** @type {string} */ id) {
   syncBarPreview();
 }
 
+// ---- Live Bar v3 preview (actual shell Signal Stim, unloaded when closed). ----
+
+function stopBarPreview() {
+  clearInterval(barPulse);
+  barPulse = 0;
+  clearTimeout(barCheckTimer);
+  barCheckTimer = 0;
+  barObserver?.disconnect();
+  barObserver = null;
+  const frame = /** @type {HTMLIFrameElement|null} */ (document.getElementById('barFrame'));
+  if (frame) {
+    frame.onload = null;
+    if (frame.getAttribute('src') !== 'about:blank') frame.src = 'about:blank';
+  }
+  const sum = document.getElementById('barSum');
+  if (sum) sum.textContent = 'Open to load live Bar v3';
+}
+
 function syncBarPreview() {
-  const box = /** @type {HTMLDetailsElement|null} */ ($('barBox'));
-  const frame = /** @type {HTMLIFrameElement|null} */ ($('barFrame'));
-  if (!box || !frame) return;
-  if (!box.open) { frame.src = 'about:blank'; return; }
+  stopBarPreview();
+  const box = /** @type {HTMLDetailsElement|null} */ (document.getElementById('barBox'));
+  const frame = /** @type {HTMLIFrameElement|null} */ (document.getElementById('barFrame'));
+  const sum = document.getElementById('barSum');
+  if (!box || !frame || !box.open || !current) return;
   const id = current;
+  if (sum) sum.textContent = 'Loading live Bar v3…';
+
   frame.onload = () => {
-    if (id !== current) return;
+    if (id !== current || !box.open) { stopBarPreview(); return; }
     const doc = frame.contentDocument;
-    if (!doc) return;
+    const win = frame.contentWindow;
+    if (!doc || !win) return;
+    // Give the full chain (.wrap > main > .stim-frame > .stage) explicit 100% height so .sg-ui never clips to 0 px.
     const css = doc.createElement('style');
     css.textContent = `
-      html, body, body > .wrap, .stim-frame { height: 100% !important; overflow: hidden !important; }
-      body > .wrap { padding: 0 !important; display: block !important; }
+      html, body, body > .wrap, body > .wrap > main, .stim-frame {
+        height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important;
+      }
+      body > .wrap, body > .wrap > main { display: block !important; width: 100% !important; }
       .wrap > header, .about, .intro { display: none !important; }
-      .stim-frame > .stage { display: block !important; height: 100% !important; visibility: hidden !important; }
-      .sg-ui, .sg-bar[data-off], .sg-home[data-off] { visibility: visible !important; pointer-events: auto !important; }
+      .stim-frame > .stage {
+        display: block !important; width: 100% !important; height: 100% !important;
+        min-height: 0 !important; border-radius: 0 !important;
+        background: var(--stage, oklch(0.16 0.012 275)) !important;
+      }
+      .stim-frame > .stage > * { visibility: hidden !important; pointer-events: none !important; }
+      .sg-ui { border-radius: 0 !important; }
     `;
     doc.head.append(css);
+
+    // Removing .intro from the DOM triggers Signal Stim's own arrive(true) and clears bar.inert.
+    const dropIntro = () => doc.querySelectorAll('.intro').forEach(el => el.remove());
+    dropIntro();
+
+    const inspectBarReady = () => {
+      dropIntro();
+      const layer = doc.querySelector('.sg-ui');
+      const bar = doc.querySelector('.sg-bar');
+      if (!layer || !bar) return false;
+      const bare = layer.hasAttribute('data-bare');
+      if (sum) sum.textContent = bare ? 'Controls hidden (data-bare)' : 'Live Bar v3';
+      win.dispatchEvent(new Event('resize'));
+      return true;
+    };
+
+    if (!inspectBarReady()) {
+      barObserver = new MutationObserver(() => {
+        if (inspectBarReady()) { barObserver?.disconnect(); barObserver = null; }
+      });
+      barObserver.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-bare'] });
+      barCheckTimer = setTimeout(() => {
+        if (id !== current || !box.open) return;
+        if (!inspectBarReady() && sum) sum.textContent = 'No Signal bar on this toy';
+      }, 3500);
+    }
+
+    // Keep Signal Stim's 8 s idle timer awake while Bar Preview stays open.
+    barPulse = setInterval(() => {
+      if (id !== current || !box.open || !frame.isConnected) { stopBarPreview(); return; }
+      try { win.dispatchEvent(new Event('pointermove')); } catch {}
+    }, 5000);
   };
-  frame.src = `../${current}/?toyonly&qa`;
+
+  frame.src = `../${id}/?toyonly&qa`;
 }
 
 function showFrame() {
@@ -875,7 +940,7 @@ function loadAnnexFor(/** @type {string} */ id) {
   });
 }
 
-// ---- Form parts. ----
+// ---- Form parts (in-place state updates prevent layout jumping). ----
 
 function seg(/** @type {string[]} */ words, /** @type {string} */ value, /** @type {(w: string) => void} */ pick, toggle = true, /** @type {Record<string, string>} */ label = {}) {
   const host = document.createElement('div');
@@ -947,7 +1012,7 @@ function del(/** @type {() => void} */ fn, /** @type {() => void} */ redraw) {
   b.className = 'del';
   b.textContent = '×';
   b.setAttribute('aria-label', 'Remove row');
-  b.onclick = () => { fn(); redraw(); touch(); };
+  b.onclick = () => { fn(); redraw(); summaries(); touch(); };
   return b;
 }
 
@@ -980,6 +1045,7 @@ function addButton(/** @type {string} */ label, /** @type {() => void} */ add, /
   b.onclick = () => {
     add();
     renderAreaItems(area, items);
+    summaries();
     touch();
     const rows = items.querySelectorAll('.item textarea');
     /** @type {HTMLElement|undefined} */ (rows[rows.length - 1])?.focus();
@@ -1134,7 +1200,7 @@ function renderForm() {
     };
     mark();
     flag.setAttribute('aria-label', `Flag ${a} for fix`);
-    flag.onclick = () => { rec.areas[a].ok = !rec.areas[a].ok; mark(); touch(); };
+    flag.onclick = () => { rec.areas[a].ok = !rec.areas[a].ok; mark(); summaries(); touch(); };
     const items = document.createElement('div');
     items.className = 'items';
     renderAreaItems(a, items);
@@ -1186,6 +1252,7 @@ function renderForm() {
 let ovRun = 0;
 async function overview() {
   const run = ++ovRun;
+  stopBarPreview();
   $('inv').classList.add('ov');
   $('ovBtn')?.setAttribute('aria-pressed', 'true');
   /** @type {HTMLIFrameElement} */ ($('frame')).src = 'about:blank';
@@ -1338,9 +1405,21 @@ function accessChanged(/** @type {any} */ a, /** @type {any} */ toy) {
 
 function summaries() {
   const snap = rec.snapshot, md = rec.modular, ac = rec.access;
+  const flagged = AREAS.filter(a => !rec.areas[a].ok).length;
+  const noted = AREAS.filter(a => (rec.areas[a].notes || '').trim()).length;
+  const bugs = rec.findings.filter((/** @type {any} */ f) => f.area !== 'meta' && (f.text || '').trim()).length;
+  const ideas = rec.expansions.filter((/** @type {any} */ x) => (x.text || '').trim()).length;
+  $('areaSum').textContent = [
+    flagged ? `${flagged} flagged` : '',
+    noted ? `${noted} note${noted > 1 ? 's' : ''}` : '',
+    bugs ? `${bugs} bug${bugs > 1 ? 's' : ''}` : '',
+    ideas ? `${ideas} idea${ideas > 1 ? 's' : ''}` : '',
+  ].filter(Boolean).join(' · ') || 'all ok';
+
   const copyEdits = META.map(([k]) => k).filter(k => (rec.meta[k] ?? '') !== (snap[k] ?? '')).length
     + (rec.controls.edits.panel.helpQuip !== null && rec.controls.edits.panel.helpQuip !== (snap.helpQuip ?? '') ? 1 : 0);
   $('copySum').textContent = copyEdits ? `${copyEdits} edit${copyEdits > 1 ? 's' : ''}` : 'matches toys.json';
+
   const flags = [
     ac.flash !== 'none' && `${ac.flash} flash`,
     ...(ac.motor || []).map((/** @type {string} */ m) => ACCESS_MOTOR_WORD[m] || m),
@@ -1351,6 +1430,7 @@ function summaries() {
     (ac.notes || '').trim() && 'note',
   ].filter(Boolean);
   $('accessSum').textContent = flags.join(' · ') || 'no markers';
+
   const metaEdits = (rec.meta.series ?? '') !== (snap.series ?? '') ? 1 : 0;
   $('metaSum').textContent = [metaEdits ? 'series edited' : '', rec.shelfMove !== 'none' ? rec.shelfMove : '', rec.meta.notes ? 'notes' : ''].filter(Boolean).join(' · ') || 'no changes';
   const moves = [md.toTypeScript && 'to TS', md.bar === 'to-signal' && 'to Signal bar', md.dropLegacy && 'drop Classic', ...md.adopt];
@@ -1433,12 +1513,17 @@ async function save() {
 function wire() {
   const pin = /** @type {HTMLButtonElement} */ ($('pinPreview'));
   const paintPin = () => {
-    const pinned = desk.keep.get('pinPreview', true);
-    $('leftCol').classList.toggle('pinned', pinned);
+    const pinned = desk.keep.get('pinPreview', false);
+    $('reviewDock').classList.toggle('pinned', pinned);
     pin.setAttribute('aria-pressed', String(pinned));
   };
-  pin.onclick = () => { desk.keep.set('pinPreview', !desk.keep.get('pinPreview', true)); paintPin(); };
+  pin.onclick = () => { desk.keep.set('pinPreview', !desk.keep.get('pinPreview', false)); paintPin(); };
   paintPin();
+
+  $('collapseAll').onclick = () => {
+    for (const d of document.querySelectorAll('.inv details[open]')) /** @type {HTMLDetailsElement} */ (d).open = false;
+    stopBarPreview();
+  };
 
   const stageWell = $('stageWell');
   const stageRatio = $('stageRatio');
@@ -1513,18 +1598,8 @@ function wire() {
     }
   };
 
-  // Persist open/closed state for workspace sections.
-  for (const d of document.querySelectorAll('.inv details[data-key]')) {
-    const k = `stimming.inventorylab.open.${/** @type {HTMLElement} */ (d).dataset.key}`;
-    try {
-      const stored = localStorage.getItem(k);
-      if (stored !== null) /** @type {HTMLDetailsElement} */ (d).open = stored === '1';
-    } catch {}
-    d.addEventListener('toggle', () => {
-      try { localStorage.setItem(k, /** @type {HTMLDetailsElement} */ (d).open ? '1' : '0'); } catch {}
-      if (d.id === 'barBox') syncBarPreview();
-    });
-  }
+  // Start all collapsible headers collapsed on load; load live Bar v3 only on open.
+  $('barBox').addEventListener('toggle', () => syncBarPreview());
 
   $('save').onclick = save;
   $('exportAll').onclick = async () => {
@@ -1602,10 +1677,9 @@ export default {
   },
   unmount() {
     document.documentElement.classList.remove('inv-light');
+    stopBarPreview();
     const f = /** @type {HTMLIFrameElement | null} */ (document.getElementById('frame'));
     if (f) f.src = 'about:blank';
-    const bar = /** @type {HTMLIFrameElement | null} */ (document.getElementById('barFrame'));
-    if (bar) bar.src = 'about:blank';
     ovRun++;
   },
   status(/** @type {any} */ it) {
