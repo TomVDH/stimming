@@ -136,7 +136,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .triageBar .tagsGrp { flex: 1 1 220px; }
 .inv .seg { display: flex; flex-wrap: wrap; gap: 0; }
 .inv .secTools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.inv .secTools > :first-child { margin-left: -10px; }
+.inv .secTools > button:first-child { margin-left: -10px; }
 
 /* Form controls use Stimming's 2 px slab radius and auto-grow cleanly. */
 .inv :is(input[type="text"], textarea, select) {
@@ -243,7 +243,11 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv details.workspace > summary .label { font: 700 17px/1.2 var(--sans); letter-spacing: -0.015em; text-transform: none; color: var(--fg); }
 
 /* Live Bar v3 preview frame sized for Settings, How to play and trays. */
-.inv .barLive { height: clamp(360px, 46vh, 460px); overflow: hidden; border-radius: 18px; background: oklch(0.14 0.012 275); }
+.inv .barWork { display: grid; gap: 18px; }
+.inv .barPreviewWrap { display: grid; gap: 10px; }
+.inv .barPreviewWrap .secTools .label { margin-right: 4px; }
+.inv .barPreviewWrap .secTools .barState { margin-left: auto; color: var(--muted); }
+.inv .barLive { height: clamp(360px, 46vh, 460px); overflow: hidden; border-radius: 18px; background: oklch(0.11 0.01 275); }
 .inv .barLive iframe { display: block; width: 100%; height: 100%; border: 0; }
 
 /* Sticky save action bar. */
@@ -282,19 +286,25 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv.devLight .tile.flash { background: oklch(0.95 0.004 275); }
 .inv.devLight .actions { background: var(--bg); }
 
-/* Controls workspace (feedback-controls.js): labeled grid cells and tabular rows. */
-.inv .ctl { display: grid; gap: 20px; }
-.inv .ctl-source { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
-.inv .ctl-source .field { grid-template-columns: 62px minmax(160px, 220px); align-items: center; }
+/* Controls workspace (feedback-controls.js): user controls menu, labeled cells and tabular rows. */
+.inv .ctl { display: grid; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.inv .ctl-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.inv .ctl-menu { margin-left: -10px; }
+.inv .ctl-source { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.inv .ctl-source .field { grid-template-columns: 58px minmax(150px, 210px); align-items: center; }
 .inv .ctl-source .field > span { padding-top: 0; }
 .inv .ctl-source select { width: auto; }
+.inv .ctl-source > button:last-child { margin-right: -10px; }
 .inv .ctl > .status:empty { display: none; }
 .inv .ctl > .status::before { display: none; }
 .inv .ctl-empty, .inv .ctl-current { margin: 0; color: var(--muted); }
 .inv .ctl-current { color: var(--fg); padding: 8px 0; }
 .inv .ctl-secHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.inv .ctl-secHead > .label { margin-right: auto; }
+.inv .ctl-secHead > .label { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; }
+.inv .ctl-secHead .editMark { color: var(--draft); font-weight: 800; }
 .inv .ctl-secHead > button:last-child { margin-right: -10px; }
+.inv .ctl-quip { min-height: 62px; }
+.inv .ctl-quip[data-changed="true"] { border-color: var(--draft); }
 .inv .ctl-p2 { padding-top: 12px; border-top: 1px solid var(--line); }
 .inv .ctl-observed, .inv .ctl-edit, .inv .ctl-panel { display: grid; gap: 8px; }
 .inv .ctl > section + section { border-top: 1px solid var(--line); padding-top: 18px; }
@@ -418,13 +428,18 @@ const MARKUP = `<div class="inv" id="inv">
     </section>
 
     <details id="barBox" class="workspace" data-key="barpreview">
-      <summary><span class="label">Bar Preview</span><span class="sum" id="barSum">Open to load live Bar v3</span></summary>
-      <div class="body">
-        <div class="secTools">
-          <button type="button" id="barDev" aria-pressed="false">Include ?dev</button>
-          <button type="button" id="barReload">Reload bar</button>
+      <summary><span class="label">Bar, controls &amp; help</span><span class="sum" id="barSum"></span></summary>
+      <div class="body barWork">
+        <div class="barPreviewWrap">
+          <div class="secTools">
+            <span class="label">Live bar</span>
+            <button type="button" id="barDev" aria-pressed="false">Include ?dev</button>
+            <button type="button" id="barReload">Reload bar</button>
+            <span class="barState mono" id="barState">Closed</span>
+          </div>
+          <div class="barLive"><iframe id="barFrame" title="Live Bar v3 preview"></iframe></div>
         </div>
-        <div class="barLive"><iframe id="barFrame" title="Live Bar v3 preview"></iframe></div>
+        <div id="controls"></div>
       </div>
     </details>
 
@@ -444,11 +459,6 @@ const MARKUP = `<div class="inv" id="inv">
         <div class="secTools"><button type="button" id="copyReset" disabled>Reset copy to toys.json</button></div>
         <dl class="copyGrid" id="currentCopy"></dl>
       </div>
-    </details>
-
-    <details id="controlBox" class="workspace" data-key="controls">
-      <summary><span class="label">Controls &amp; How to play</span><span class="sum" id="controlSum"></span></summary>
-      <div class="body" id="controls"></div>
     </details>
 
     <details id="annexBox" class="workspace" data-key="annex">
@@ -556,6 +566,7 @@ let barPulse = 0;
 let barCheckTimer = 0;
 /** @type {MutationObserver | null} */
 let barObserver = null;
+let barPreviewStatus = '';
 
 const store = {
   get(/** @type {string} */ id) { try { return JSON.parse(localStorage.getItem(KEY + id) || 'null'); } catch { return null; } },
@@ -828,6 +839,13 @@ function select(/** @type {string} */ id) {
 
 // ---- Live Bar v3 preview (actual shell Signal Stim, unloaded when closed). ----
 
+function setBarStatus(/** @type {string} */ msg) {
+  barPreviewStatus = msg;
+  const el = document.getElementById('barState');
+  if (el) el.textContent = msg || 'Closed';
+  if (rec && document.getElementById('barSum')) summaries();
+}
+
 function stopBarPreview() {
   clearInterval(barPulse);
   barPulse = 0;
@@ -840,36 +858,42 @@ function stopBarPreview() {
     frame.onload = null;
     if (frame.getAttribute('src') !== 'about:blank') frame.src = 'about:blank';
   }
-  const sum = document.getElementById('barSum');
-  if (sum) sum.textContent = 'Open to load live Bar v3';
+  setBarStatus('');
 }
 
 function syncBarPreview() {
   stopBarPreview();
   const box = /** @type {HTMLDetailsElement|null} */ (document.getElementById('barBox'));
   const frame = /** @type {HTMLIFrameElement|null} */ (document.getElementById('barFrame'));
-  const sum = document.getElementById('barSum');
   if (!box || !frame || !box.open || !current) return;
   const id = current;
-  if (sum) sum.textContent = 'Loading live Bar v3…';
+  const stillUrl = new URL(`../shared/stills/${id}.webp`, location.href).href;
+  setBarStatus('Loading live Bar v3…');
 
   frame.onload = () => {
     if (id !== current || !box.open) { stopBarPreview(); return; }
     const doc = frame.contentDocument;
     const win = frame.contentWindow;
     if (!doc || !win) return;
-    // Give the full chain (.wrap > main > .stim-frame > .stage) explicit 100% height so .sg-ui never clips to 0 px.
+    // Show only Bar v3 and its sheets over a faint static still; hide the top main-menu glyph.
     const css = doc.createElement('style');
     css.textContent = `
       html, body, body > .wrap, body > .wrap > main, .stim-frame {
         height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important;
       }
       body > .wrap, body > .wrap > main { display: block !important; width: 100% !important; }
-      .wrap > header, .about, .intro { display: none !important; }
+      .wrap > header, .about, .intro, .sg-home { display: none !important; }
       .stim-frame > .stage {
+        position: relative !important;
         display: block !important; width: 100% !important; height: 100% !important;
         min-height: 0 !important; border-radius: 0 !important;
-        background: var(--stage, oklch(0.16 0.012 275)) !important;
+        background: oklch(0.11 0.01 275) !important;
+      }
+      .stim-frame > .stage::before {
+        content: "" !important; position: absolute !important; inset: 0 !important;
+        background: url("${stillUrl}") center / cover no-repeat !important;
+        opacity: 0.24 !important; filter: saturate(0.8) !important;
+        pointer-events: none !important;
       }
       .stim-frame > .stage > * { visibility: hidden !important; pointer-events: none !important; }
       .sg-ui { border-radius: 0 !important; }
@@ -886,7 +910,7 @@ function syncBarPreview() {
       const bar = doc.querySelector('.sg-bar');
       if (!layer || !bar) return false;
       const bare = layer.hasAttribute('data-bare');
-      if (sum) sum.textContent = bare ? 'Controls hidden (data-bare)' : 'Live Bar v3';
+      setBarStatus(bare ? 'Controls hidden (data-bare)' : 'Live Bar v3');
       win.dispatchEvent(new Event('resize'));
       return true;
     };
@@ -898,7 +922,7 @@ function syncBarPreview() {
       barObserver.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-bare'] });
       barCheckTimer = setTimeout(() => {
         if (id !== current || !box.open) return;
-        if (!inspectBarReady() && sum) sum.textContent = 'No Signal bar on this toy';
+        if (!inspectBarReady()) setBarStatus('No Signal bar on this toy');
       }, 3500);
     }
 
@@ -1096,7 +1120,6 @@ function renderCurrentCopy() {
     ['ipa', 'IPA', false],
     ['tag', 'English subtitle', false],
     ['tagNl', 'Dutch subtitle', false],
-    ['helpQuip', 'How to play helper', true],
   ];
   const out = [];
   for (const [key, label, multiline] of /** @type {[string, string, boolean][]} */ (fields)) {
@@ -1109,7 +1132,7 @@ function renderCurrentCopy() {
     const control = document.createElement(multiline ? 'textarea' : 'input');
     if (control instanceof HTMLInputElement) control.type = 'text'; else control.rows = 2;
     control.id = `copy-${key}`;
-    control.value = key === 'helpQuip' ? rec.controls.edits.panel.helpQuip ?? rec.snapshot.helpQuip ?? '' : rec.meta[key] ?? '';
+    control.value = rec.meta[key] ?? '';
     control.placeholder = rec.snapshot[key] || `Add ${label.toLowerCase()}`;
     control.setAttribute('aria-labelledby', `copy-label-${key}`);
     term.id = `copy-label-${key}`;
@@ -1120,8 +1143,7 @@ function renderCurrentCopy() {
     };
     setChanged();
     control.oninput = () => {
-      if (key === 'helpQuip') rec.controls.edits.panel.helpQuip = control.value;
-      else rec.meta[key] = control.value;
+      rec.meta[key] = control.value;
       setChanged();
       summaries(); paintLogos(); touch();
     };
@@ -1185,11 +1207,11 @@ function renderAccentEditor() {
 }
 
 function captureControls() {
-  const frame = /** @type {HTMLIFrameElement} */ ($('frame'));
-  const win = /** @type {any} */ (frame.contentWindow);
-  if (!win?.__stimUI?.inspect) throw new Error('Play and finish loading first');
-  const data = win.__stimUI.inspect();
-  return structuredClone(data);
+  const barWin = /** @type {any} */ (/** @type {HTMLIFrameElement|null} */ (document.getElementById('barFrame'))?.contentWindow);
+  const stageWin = /** @type {any} */ (/** @type {HTMLIFrameElement|null} */ (document.getElementById('frame'))?.contentWindow);
+  const inspect = barWin?.__stimUI?.inspect || stageWin?.__stimUI?.inspect;
+  if (!inspect) throw new Error('Wait for the live bar to load or press Play first');
+  return structuredClone(inspect());
 }
 
 function renderAccess() {
@@ -1316,7 +1338,11 @@ function renderForm() {
     field('Adopt', adopt),
     field('Extract', text(md.extract, 'Code to lift into shared/', v => { md.extract = v; }, false, 2)),
     field('Notes', text(md.notes, 'Split, drift, dead code', v => { md.notes = v; }, false, 2)));
-  renderControlPanel($('controls'), rec, touch, captureControls);
+  renderControlPanel($('controls'), rec, touch, captureControls, {
+    onSummary: summaries,
+    tab: desk.keep.get('ctlTab', 'bar'),
+    setTab: t => desk.keep.set('ctlTab', t),
+  });
   summaries();
   paintLogos();
   status();
@@ -1491,8 +1517,7 @@ function summaries() {
     ideas ? `${ideas} idea${ideas > 1 ? 's' : ''}` : '',
   ].filter(Boolean).join(' · ') || 'all ok';
 
-  const copyEdits = META.map(([k]) => k).filter(k => (rec.meta[k] ?? '') !== (snap[k] ?? '')).length
-    + (rec.controls.edits.panel.helpQuip !== null && rec.controls.edits.panel.helpQuip !== (snap.helpQuip ?? '') ? 1 : 0);
+  const copyEdits = META.map(([k]) => k).filter(k => (rec.meta[k] ?? '') !== (snap[k] ?? '')).length;
   $('copySum').textContent = copyEdits ? `${copyEdits} edit${copyEdits > 1 ? 's' : ''}` : 'matches toys.json';
   const copyReset = /** @type {HTMLButtonElement|null} */ (document.getElementById('copyReset'));
   if (copyReset) copyReset.disabled = !copyEdits;
@@ -1515,8 +1540,15 @@ function summaries() {
   const moves = [md.toTypeScript && 'to TS', md.bar === 'to-signal' && 'to Signal bar', md.dropLegacy && 'drop Classic', ...md.adopt];
   $('modSum').textContent = moves.filter(Boolean).join(' · ') || 'nothing';
   const co = rec.controls.observed, ce = rec.controls.edits;
+  const controlCount = (ce.index ?? co.index).length;
+  const helpCount = (ce.panel.entries ?? co.panel.entries).length;
   const controlEdits = (ce.index !== null ? 1 : 0) + (ce.panel.helpQuip !== null ? 1 : 0) + (ce.panel.entries !== null ? 1 : 0);
-  $('controlSum').textContent = [`${co.index.length} controls`, `${co.panel.entries.length} help rows`, controlEdits ? `${controlEdits} edits` : ''].filter(Boolean).join(' · ');
+  $('barSum').textContent = [
+    barPreviewStatus || 'open for live bar',
+    `${controlCount} control${controlCount === 1 ? '' : 's'}`,
+    `${helpCount} help row${helpCount === 1 ? '' : 's'}`,
+    controlEdits ? `${controlEdits} edit${controlEdits > 1 ? 's' : ''}` : '',
+  ].filter(Boolean).join(' · ');
 }
 
 function touch() {
@@ -1699,7 +1731,6 @@ function wire() {
     const snap = rec.snapshot;
     for (const [k] of META) rec.meta[k] = snap[k] ?? '';
     rec.meta.accentBase = '';
-    rec.controls.edits.panel.helpQuip = null;
     renderCurrentCopy();
     summaries();
     paintLogos();
