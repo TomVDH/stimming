@@ -47,7 +47,8 @@ test('Signal inspection serializes computed labels, options, system rows and hel
   };
   const result = inspectBar(spec, verb => verb === 'star' ? '<svg></svg><span>Vega</span>' : undefined, 'Choose a star.', true);
   const star = result.index.find(x => x.id === 'star');
-  assert.equal(star.label, 'Vega');
+  assert.equal(star.label, 'Star');
+  assert.equal(star.value, 'Vega');
   assert.equal(result.index.find(x => x.id === 'motion').options[0].label, 'Calm');
   assert.ok(result.index.some(x => x.id === 'sound'));
   assert.ok(result.index.some(x => x.id === 'quality'));

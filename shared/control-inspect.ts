@@ -13,6 +13,7 @@ export interface ControlIndexEntry {
     label: string;
     group?: string;
     key?: string;
+    value?: string;
     control?: string;
     options?: ControlOption[];
 }
@@ -23,6 +24,7 @@ export interface ControlInspection {
 
 const plain = (html: string) => html.replace(/<[^>]+>/g, '').trim();
 const actionLabel = (a: ActionSpec) => a.label || (a.verb === 'add' ? `+ ${a.noun ?? 'One'}` : a.verb.charAt(0).toUpperCase() + a.verb.slice(1));
+const actionName = (a: ActionSpec) => a.tray?.title || a.verb.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 const optionsOf = (options: ChoiceOption[]): ControlOption[] => options.map(o => ({
     value: String(o.value), label: o.label,
     ...(o.group ? { group: o.group } : {}), ...(o.key ? { key: o.key } : {}),
@@ -35,7 +37,7 @@ export function inspectBar(spec: BarSpec, currentLabel: (verb: string) => string
         ...(spec.choice.closeKey ? { key: spec.choice.closeKey } : {}), options: optionsOf(spec.choice.options),
     });
     for (const a of spec.actions || []) index.push({
-        kind: 'action', id: a.verb, location: 'bar', label: plain(currentLabel(a.verb) ?? actionLabel(a)),
+        kind: 'action', id: a.verb, location: 'bar', label: actionName(a), value: plain(currentLabel(a.verb) ?? actionLabel(a)),
         ...(a.key || a.tray?.closeKey ? { key: a.key || a.tray?.closeKey } : {}),
         ...(a.tray ? { options: optionsOf(a.tray.options) } : {}),
     });

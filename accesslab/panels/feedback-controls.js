@@ -71,7 +71,7 @@ export function renderControlPanel(host, rec, touch, capture) {
         observed.append(el('span', 'label', `Current controls${o.captured ? ` · ${o.captured}` : ''}`));
         for (const x of o.index) {
             const line = el('div', 'ctl-line');
-            line.append(el('span', 'mono', `${x.location} · ${x.kind}`), el('span', '', x.label), el('code', '', x.key || ''));
+            line.append(el('span', 'mono', `${x.location} · ${x.kind}`), el('span', '', `${x.label}${x.value && x.value !== x.label ? ` · ${x.value}` : ''}`), el('code', '', x.key || ''));
             if (x.options?.length) line.title = x.options.map(v => v.label).join(', ');
             observed.append(line);
         }
@@ -102,6 +102,7 @@ export function renderControlPanel(host, rec, touch, capture) {
                 button('×', () => { index.splice(i, 1); redraw(); }));
             head.lastElementChild.setAttribute('aria-label', `Remove control ${i + 1}`);
             item.append(head);
+            if (x.value && x.value !== x.label) item.append(el('p', 'status', `Current display: ${x.value}`));
             if (x.options !== undefined) {
                 const t = el('textarea'); t.rows = Math.min(8, Math.max(2, (x.options?.length || 0) + 1)); t.value = optionsText(x.options);
                 t.placeholder = 'One per line: value | label | optional key'; t.setAttribute('aria-label', `Control ${i + 1} options`);

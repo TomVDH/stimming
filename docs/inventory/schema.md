@@ -59,7 +59,7 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
 
 Schema 3 separates facts from requests. `controls.observed` describes the interface Tom reviewed. `controls.edits` describes work to do. Verdicts, findings, priorities, and notes remain review-only.
 
-A control index row has `kind` (`action`, `choice`, `slider`, `setting`, `gesture`, or `system`), a stable `id`, `location` (`bar`, `settings`, `canvas`, or `system`), and its visible `label`. Optional `group`, `key`, `control`, and `options` describe the implementation. Options hold string `value` and `label`, with optional `group` and `key`.
+A control index row has `kind` (`action`, `choice`, `slider`, `setting`, `gesture`, or `system`), a stable `id`, `location` (`bar`, `settings`, `canvas`, or `system`), and its stable `label`. Optional `value` records the current dynamic display separately. Optional `group`, `key`, `control`, and `options` describe the implementation. Options hold string `value` and `label`, with optional `group` and `key`.
 
 `observed.panel.helpQuip` comes from `toys.json`. `observed.panel.entries` holds ordered `{ input, label }` rows from `bar.help`, or the effective fallback from `bar.keys`, action keys, and option keys. Signal capture includes computed labels and player-facing settings. Dev controls stay out. Canvas gestures and own-bar controls can be entered manually.
 
@@ -83,7 +83,8 @@ feedback:
         - kind: action
           id: turn
           location: bar
-          label: ×10
+          label: Turn
+          value: ×10
           key: T
       panel:
         helpQuip: Drag to turn the star, then click it somewhere sore.
