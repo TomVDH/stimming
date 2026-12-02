@@ -28,6 +28,7 @@ Finish the Font Forge card and typography follow-up.
 - [x] Simplify the drawer and restrict Handel to its exception toggle
 - [x] Record button font practice
 - [x] Run build, type checks, and relevant tests
+- [x] Refine icon edging without changing the approved text edge
 - [ ] In-app browser check with Tom
 
 ## Typography audit
