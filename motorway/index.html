@@ -350,6 +350,16 @@ const JAM = (() => {
 })();
 
 /* ---------- shared GLSL ---------- */
+// One fog function serves the common block and the sprite shader.
+const FOG_GLSL = /* glsl */`
+float fogT(vec3 w) {
+  vec3 r = w - cameraPosition;
+  float L = length(r);
+  float h0 = max(cameraPosition.y, 0.0), h1 = max(w.y, 0.0), dh = h1 - h0;
+  float tau = abs(dh) < 1.0 ? uFogD * L * exp(-h0 / uFogH)
+    : uFogD * L * uFogH / dh * (exp(-h0 / uFogH) - exp(-h1 / uFogH));
+  return exp(-tau);
+}`;
 const COMMON = /* glsl */`
 uniform float uNow, uSwT, uOffT, uOn, uHot, uRipV, uRush, uHour, uInstant, uStyle, uBootK, uCutT, uCutV;
 uniform vec2 uRip, uCut;
@@ -394,14 +404,7 @@ vec4 lampNight(vec2 xz, float rnd) {
   return vec4(c, (0.1 + 0.9 * w * w) * level);
 }
 // Transmittance through exponential height fog, camera to w.
-float fogT(vec3 w) {
-  vec3 r = w - cameraPosition;
-  float L = length(r);
-  float h0 = max(cameraPosition.y, 0.0), h1 = max(w.y, 0.0), dh = h1 - h0;
-  float tau = abs(dh) < 1.0 ? uFogD * L * exp(-h0 / uFogH)
-    : uFogD * L * uFogH / dh * (exp(-h0 / uFogH) - exp(-h1 / uFogH));
-  return exp(-tau);
-}
+${FOG_GLSL}
 `;
 
 /* ---------- scene ---------- */
@@ -835,13 +838,7 @@ const sprMat = new THREE.ShaderMaterial({
     varying float vGain;
     varying vec4 vSt;
     varying vec3 vW;
-    float fogT(vec3 w) {
-      vec3 r = w - cameraPosition;
-      float L = length(r);
-      float h0 = max(cameraPosition.y, 0.0), h1 = max(w.y, 0.0), dh = h1 - h0;
-      float tau = abs(dh) < 1.0 ? uFogD * L * exp(-h0 / uFogH) : uFogD * L * uFogH / dh * (exp(-h0 / uFogH) - exp(-h1 / uFogH));
-      return exp(-tau);
-    }
+    ${FOG_GLSL}
     void main() {
       float r = length(vQ);
       if (r > 1.0) discard;
@@ -2520,7 +2517,8 @@ whenVisible(stage, vis => {
   wake();
 });
 new ResizeObserver(() => resize()).observe(stage);
-onQuality(() => resize());
+// A new quality choice clears the slow-frame step.
+onQuality(() => { rung = 0; watchFrom = 0; watchN = 0; watchSum = 0; prevDraw = 0; resize(); });
 onReducedChange(() => wake());
 
 /* ---------- input ---------- */

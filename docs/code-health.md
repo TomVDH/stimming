@@ -84,7 +84,6 @@ Steps 7, 8 and 10 (`voices.js`, `bloomPass`, `pointer.js`) wait for Tom.
 | `stimming-gty9` | bismuth | The slow-frame step never fires |
 | `stimming-3vjf` | bread | The slow-frame step never fires |
 | `stimming-iizo` | windfarm | A quality change does not reset the slow-frame step |
-| `stimming-h9xj` | motorway | Same; also `fogT` is defined twice |
 | `stimming-8jxr` | harp | A quality change does not reset the slow-frame step |
 | `stimming-x3eq` | zipper | A quality change does not reset the slow-frame step |
 | `stimming-k8rj` | sand | A quality change does not reset the slow-frame step |
