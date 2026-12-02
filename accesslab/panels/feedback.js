@@ -88,13 +88,15 @@ const STYLE = `
 .inv .copyGrid > div { display: grid; gap: 5px; }
 .inv .copyGrid dt { color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: .08em; text-transform: uppercase; }
 .inv .copyGrid dd { margin: 0; color: var(--fg); font-size: 15px; line-height: 1.45; }
-.inv .copyGrid .accentEdit { grid-column: 1 / -1; }
-.inv .accentLine { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 10px; align-items: center; }
-.inv .accentPreview { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 6px; }
+.inv .copyGrid .accentEdit { grid-column: 1 / -1; padding-top: 4px; }
+.inv .accentEdit dd { display: grid; gap: 10px; }
+.inv .accentLine { display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: 10px; align-items: center; }
+.inv .accentLine input[type="text"] { font: 500 12px/1.4 var(--slab); }
+.inv .accentPreview { display: block; width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 6px; }
 .inv .accentPicker { appearance: none; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
 .inv .accentPicker::-webkit-color-swatch-wrapper { padding: 3px; }
 .inv .accentPicker::-webkit-color-swatch { border: 0; border-radius: 3px; }
-.inv .accentActions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.inv .accentActions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0; }
 .inv .copyGrid input[data-changed="true"] { border-color: var(--draft); }
 .inv .sectionHead { display: grid; gap: 6px; }
 .inv .sectionHead h2 { margin: 0; font: 600 22px/1.2 var(--sans); letter-spacing: 0; color: var(--fg); }
@@ -726,8 +728,8 @@ function renderAccentEditor() {
   const action = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => apply(fn()); return b; };
   buttons.append(action('Random solid', () => randomColour()), action('Random gradient', () => randomGradient()),
     action('From toy accent', () => gradientFromAccent(rec.snapshot.accent)));
-  const line = document.createElement('div'); line.className = 'accentLine'; line.append(preview, control, picker);
-  value.append(line, buttons); box.append(term, value); return box;
+  const line = document.createElement('div'); line.className = 'accentLine'; line.append(control, picker);
+  value.append(preview, line, buttons); box.append(term, value); return box;
 }
 
 function captureControls() {
