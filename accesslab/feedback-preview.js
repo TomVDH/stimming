@@ -341,19 +341,23 @@ export function patchSignalDOM(doc, spec, renderHelpInput) {
       }
     });
 
-    // Rebuild lightweight preview rows for newly added settings.
-    for (const stale of rowsHost.querySelectorAll(':scope > [data-fb-added]')) stale.remove();
-    for (const added of spec.controls.addedSettings) {
-      const row = doc.createElement('div');
-      row.className = 'sg-row';
-      row.dataset.fbAdded = '1';
-      const label = doc.createElement('span');
-      label.textContent = added.label || added.id || 'New setting';
-      const badge = doc.createElement('span');
-      badge.style.opacity = '0.55';
-      badge.textContent = added.options?.length ? added.options.map((/** @type {any} */ o) => o.label || o.value).filter(Boolean).join(' / ') : 'Preview';
-      row.append(label, badge);
-      rowsHost.append(row);
+    // Rebuild lightweight preview rows only when added settings change.
+    const addedKey = JSON.stringify(spec.controls.addedSettings.map(a => [a.id, a.label, a.options || null]));
+    if (rowsHost.dataset.fbAddedKey !== addedKey) {
+      rowsHost.dataset.fbAddedKey = addedKey;
+      for (const stale of rowsHost.querySelectorAll(':scope > [data-fb-added]')) stale.remove();
+      for (const added of spec.controls.addedSettings) {
+        const row = doc.createElement('div');
+        row.className = 'sg-row';
+        row.dataset.fbAdded = '1';
+        const label = doc.createElement('span');
+        label.textContent = added.label || added.id || 'New setting';
+        const badge = doc.createElement('span');
+        badge.style.opacity = '0.55';
+        badge.textContent = added.options?.length ? added.options.map((/** @type {any} */ o) => o.label || o.value).filter(Boolean).join(' / ') : 'Preview';
+        row.append(label, badge);
+        rowsHost.append(row);
+      }
     }
   }
 
@@ -366,11 +370,13 @@ export function patchSignalDOM(doc, spec, renderHelpInput) {
       const quipEl = /** @type {HTMLElement | null} */ (howSheet.querySelector('.sg-quip'));
       if (!quipEl) return;
       const text = active.info.helpQuip || '';
-      quipEl.textContent = text;
-      howSheet.toggleAttribute('data-two', Boolean(text));
+      if (quipEl.textContent !== text) quipEl.textContent = text;
+      const hasTwo = Boolean(text);
+      if (howSheet.hasAttribute('data-two') !== hasTwo) howSheet.toggleAttribute('data-two', hasTwo);
       if (resetStep) {
-        howSheet.dataset.step = text ? '1' : '2';
-      } else if (!text && howSheet.dataset.step === '1') {
+        const nextStep = hasTwo ? '1' : '2';
+        if (howSheet.dataset.step !== nextStep) howSheet.dataset.step = nextStep;
+      } else if (!hasTwo && howSheet.dataset.step === '1') {
         howSheet.dataset.step = '2';
       }
     };
@@ -388,21 +394,25 @@ export function patchSignalDOM(doc, spec, renderHelpInput) {
     const howList = /** @type {HTMLElement | null} */ (howSheet.querySelector('.sg-how'));
     if (howList) {
       if (howList.dataset.fbOrigHtml === undefined) howList.dataset.fbOrigHtml = howList.innerHTML;
-      if (spec.help.entriesEdited) {
-        const rows = spec.help.entries.map((/** @type {{ input: string, label: string }} */ entry) => {
-          const row = doc.createElement('div');
-          row.className = 'sg-how-row';
-          const inputNode = doc.importNode(renderHelpInput(entry.input, false), true);
-          inputNode.setAttribute('role', 'img');
-          inputNode.setAttribute('aria-label', entry.input.toLowerCase());
-          const verb = doc.createElement('span');
-          verb.textContent = entry.label;
-          row.append(inputNode, verb);
-          return row;
-        });
-        howList.replaceChildren(...rows);
-      } else if (howList.innerHTML !== howList.dataset.fbOrigHtml) {
-        howList.innerHTML = howList.dataset.fbOrigHtml;
+      const entriesKey = spec.help.entriesEdited ? JSON.stringify(spec.help.entries) : '';
+      if (howList.dataset.fbEntriesKey !== entriesKey) {
+        howList.dataset.fbEntriesKey = entriesKey;
+        if (spec.help.entriesEdited) {
+          const rows = spec.help.entries.map((/** @type {{ input: string, label: string }} */ entry) => {
+            const row = doc.createElement('div');
+            row.className = 'sg-how-row';
+            const inputNode = doc.importNode(renderHelpInput(entry.input, false), true);
+            inputNode.setAttribute('role', 'img');
+            inputNode.setAttribute('aria-label', entry.input.toLowerCase());
+            const verb = doc.createElement('span');
+            verb.textContent = entry.label;
+            row.append(inputNode, verb);
+            return row;
+          });
+          howList.replaceChildren(...rows);
+        } else if (howList.innerHTML !== howList.dataset.fbOrigHtml) {
+          howList.innerHTML = howList.dataset.fbOrigHtml;
+        }
       }
     }
   }

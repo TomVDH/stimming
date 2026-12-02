@@ -1056,11 +1056,22 @@ function showFrame() {
   stackOf(id, build).then(s => { if (id === current && build === rec.build) { rec.stack = s; renderStack(s); } });
 }
 
+function patchActivePreview() {
+  if (previewActiveId !== current || !rec) return;
+  const frame = /** @type {HTMLIFrameElement|null} */ (document.getElementById('frame'));
+  const doc = frame?.contentDocument;
+  if (!doc) return;
+  const spec = buildPreviewSpec(rec, toys[current] || {});
+  patchIntroDOM(doc, spec.info);
+  patchSignalDOM(doc, spec, inputPreview);
+  previewObserver?.takeRecords();
+}
+
 async function applyFeedbackPreview(/** @type {string} */ id, /** @type {number} */ run) {
   const frame = /** @type {HTMLIFrameElement} */ ($('frame'));
   const win = /** @type {any} */ (frame.contentWindow);
   const doc = frame.contentDocument;
-  if (!win || !doc) return false;
+  if (!win || !doc || !doc.body) return false;
   const all = await Promise.resolve(win.__stimToys);
   if (id !== current || run !== previewRun) return false;
   const api = win.__stimUI;
@@ -1076,7 +1087,15 @@ async function applyFeedbackPreview(/** @type {string} */ id, /** @type {number}
     try {
       const latest = buildPreviewSpec(rec, base);
       patchIntroDOM(doc, latest.info);
-      patchSignalDOM(doc, latest, inputPreview);
+      const barPatched = patchSignalDOM(doc, latest, inputPreview);
+      // Stop observing once the intro clears and Signal Stim is mounted.
+      if (barPatched && !doc.querySelector('.intro')) {
+        previewObserver?.disconnect();
+        previewObserver = null;
+        clearTimeout(previewTimer);
+      } else {
+        previewObserver?.takeRecords();
+      }
     } finally {
       patching = false;
     }
@@ -1084,9 +1103,13 @@ async function applyFeedbackPreview(/** @type {string} */ id, /** @type {number}
   paintAll();
   win.dispatchEvent(new win.Event('resize'));
   previewObserver?.disconnect();
-  previewObserver = new MutationObserver(paintAll);
-  previewObserver.observe(doc.body, { childList: true, subtree: true, characterData: true });
+  previewObserver = null;
   clearTimeout(previewTimer);
+  if (doc.querySelector('.intro') || !doc.querySelector('.sg-ui')) {
+    previewObserver = new MutationObserver(paintAll);
+    previewObserver.observe(doc.body, { childList: true, subtree: true });
+    previewTimer = setTimeout(() => { previewObserver?.disconnect(); previewObserver = null; }, 12000);
+  }
   return true;
 }
 
@@ -1312,7 +1335,7 @@ function renderCurrentCopy() {
       setChanged();
       summaries(); paintLogos(); touch();
       patchBarFramePreview();
-      if (previewActiveId === current) void applyFeedbackPreview(current, previewRun);
+      patchActivePreview();
     };
     value.append(control); box.append(term, value); out.push(box);
   }
@@ -1349,7 +1372,7 @@ function renderAccentEditor() {
     paintBarAccent();
     syncChanged(accent);
     summaries(); paintLogos(); touch();
-    if (previewActiveId === current) void applyFeedbackPreview(current, previewRun);
+    patchActivePreview();
   };
   /** @param {string} accent */
   const applyBase = accent => {
@@ -1382,7 +1405,7 @@ function drawControls() {
     onSummary: () => {
       summaries();
       patchBarFramePreview();
-      if (previewActiveId === current) void applyFeedbackPreview(current, previewRun);
+      patchActivePreview();
     },
     tab: desk.keep.get('ctlTab', 'bar'),
     setTab: t => desk.keep.set('ctlTab', t),
@@ -1956,7 +1979,7 @@ function wire() {
     summaries();
     paintLogos();
     patchBarFramePreview();
-    if (previewActiveId === current) void applyFeedbackPreview(current, previewRun);
+    patchActivePreview();
     touch();
   };
 
