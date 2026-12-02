@@ -78,7 +78,7 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
         <span class="sl sc-only">/</span>
         <button class="w sc-only" type="button" id="cardBtn" aria-pressed="false">Info card</button>
         <span class="sl">/</span>
-        <button class="w" type="button" id="dimBtn" aria-pressed="true">Dim bg</button>
+        <button class="w" type="button" id="dimBtn" aria-pressed="false">Dim bg</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="annexBtn">Annex</button>
         <span class="sl">/</span>
@@ -177,7 +177,7 @@ const DEFAULT = {
   regCase: false,
   dev: false,
   cardMode: 'article',
-  dimBg: true,
+  dimBg: false,
   freezeIntro: false,
 };
 
@@ -233,7 +233,7 @@ let state = (() => {
         regCase: Boolean(raw.regCase),
         dev: Boolean(raw.dev),
         cardMode: ['article', 'card', 'none'].includes(raw.cardMode) ? raw.cardMode : 'article',
-        dimBg: raw.dimBg === undefined ? true : Boolean(raw.dimBg),
+        dimBg: Boolean(raw.dimBg),
         freezeIntro: Boolean(raw.freezeIntro),
       };
     }
