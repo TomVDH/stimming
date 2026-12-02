@@ -6,6 +6,7 @@
   },
   "include": [
     "stim.ts",
+    "control-inspect.ts",
     "signal-core.ts",
     "signal.ts",
     "signal-tray.ts",

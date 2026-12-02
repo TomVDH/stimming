@@ -1,4 +1,5 @@
 import type { ToyInfo } from './shell-types.js';
+import { inspectBar } from './control-inspect.js';
 
 // Signal Stim core: the state of every bar control, with no markup.
 // initPage builds it and hands its handles to the toy.
@@ -346,6 +347,7 @@ export function barCore(stage: HTMLElement, spec: import('./stim.js').BarSpec, {
         // toys.json gives the name, the accent and the tags.
         
         applyToy(info: ToyInfo | null) { toy = info ?? null; changed(); },
+        inspect() { return inspectBar(spec, verb => actions.get(verb)?.label, toy?.helpQuip ?? null, !silent); },
         // Only the way back stays, for a toy that cannot run.
         hideControls() { bare = true; changed(); },
         // The controls come back, for a toy that recovers.

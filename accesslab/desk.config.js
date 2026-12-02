@@ -26,7 +26,7 @@ export default {
   // Groups in strip order, with their filter word.
   groups: [['main', 'Main'], ['lab', 'Lab'], ['unlisted', 'Unlisted']],
   // Panel modules from ./panels/, in tab order.
-  panels: ['icons', 'feedback', 'intro', 'share', 'annex'],
+  panels: ['feedback', 'intro', 'share', 'icons'],
   // The item a bare address opens.
   first: 'railgun',
 

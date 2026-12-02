@@ -1,4 +1,4 @@
-# Toy inventory (schema 2)
+# Toy inventory (schema 3)
 
 Tom's verdict on each toy, in one fixed format. The master improvement plan reads it.
 Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers and shared modules across every toy. Records: `docs/inventory/<id>.json`. Collate: `node tools/inventory.mjs` writes `docs/inventory.json`.
@@ -8,7 +8,7 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
 
 ```json
 {
-  "schema": 2,
+  "schema": 3,
   "id": "pop",
   "date": "2026-11-17",
   "build": "fresh",
@@ -27,6 +27,11 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
   },
   "triage": { "priority": "next", "effort": "M", "risk": "low", "heavy": false, "tags": "phone, perf" },
   "modular": { "toTypeScript": false, "bar": "none", "dropLegacy": false, "adopt": ["gl"], "extract": "", "notes": "" },
+  "controls": {
+    "observed": { "source": "signal", "captured": "2026-12-01", "index": [],
+                  "panel": { "helpQuip": null, "entries": [] } },
+    "edits": { "index": null, "panel": { "helpQuip": null, "entries": null } }
+  },
   "findings":   [ { "area": "bar", "kind": "bug", "severity": "minor", "text": "" } ],
   "expansions": [ { "area": "graphics", "size": "M", "text": "" } ],
   "shelfMove": "none"
@@ -45,9 +50,58 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
 | `areas` | Seven areas. `ok: false` marks an area that needs work. |
 | `triage` | `priority` (`now`, `next`, `later`, `never`), `effort` (`S`, `M`, `L`, `XL`), `risk` (`low`, `mid`, `high`), `heavy` (true when the toy needs a big GPU: intensive or poorly optimized), free `tags`. |
 | `modular` | Moves: `toTypeScript`, `bar` (`none` or `to-signal`: move to the shared Signal bar), `dropLegacy` (old records only: the Classic builds are gone). `adopt`: shared modules to adopt. `extract`: code to lift into `shared/`. |
+| `controls` | `observed` records the current interface and How to play panel. `edits` holds requested replacements, never live configuration. |
 | `findings` | Bugs and gaffes. One row each. `area` can also be `meta`. |
 | `expansions` | Ideas that add to the toy. One row each. |
 | `shelfMove` | `none`, `to-main` or `to-lab`. A wish only; Tom moves toys. |
+
+## Control observations and edits
+
+Schema 3 separates facts from requests. `controls.observed` describes the interface Tom reviewed. `controls.edits` describes work to do. Verdicts, findings, priorities, and notes remain review-only.
+
+A control index row has `kind` (`action`, `choice`, `slider`, `setting`, `gesture`, or `system`), a stable `id`, `location` (`bar`, `settings`, `canvas`, or `system`), and its stable `label`. Optional `value` records the current dynamic display separately. Optional `group`, `key`, `control`, and `options` describe the implementation. Options hold string `value` and `label`, with optional `group` and `key`.
+
+`observed.panel.helpQuip` comes from `toys.json`. `observed.panel.entries` holds ordered `{ input, label }` rows from `bar.help`, or the effective fallback from `bar.keys`, action keys, and option keys. Signal capture includes computed labels and player-facing settings. Dev controls stay out. Canvas gestures and own-bar controls can be entered manually.
+
+`edits.index` and `edits.panel.entries` are complete ordered replacements when non-null. `edits.panel.helpQuip: ""` removes pane 1; null means no edit. Metadata and helper edits target `toys.json`. Control labels and help entries target the toy's bar spec or toy code. Exported YAML is a brief for the fixing agent; Stimming never reads it as runtime configuration.
+
+Schema-2 records upgrade in memory with empty observations and no edits. The collator accepts schemas 2 and 3 and writes a schema-3 aggregate without rewriting source records.
+
+### Star Chart example
+
+Current values come from `toys.json` and `starchart/main.js`. The edits below illustrate the format; they are not approved copy.
+
+```yaml
+feedback:
+  meta:
+    edits:
+      tagNl: Kies een ster. Het is al oud nieuws.
+  controls:
+    observed:
+      source: signal
+      index:
+        - kind: action
+          id: turn
+          location: bar
+          label: Turn
+          value: ×10
+          key: T
+      panel:
+        helpQuip: Drag to turn the star, then click it somewhere sore.
+        entries:
+          - input: drag
+            label: Turn the star
+          - input: T
+            label: Turn speed
+    edits:
+      panel:
+        helpQuip: Turn the star, find an active region, and set it alight.
+        entries:
+          - input: drag
+            label: Turn the star
+          - input: T
+            label: Change turn speed
+```
 
 ## Areas
 
