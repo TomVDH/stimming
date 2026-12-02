@@ -47,6 +47,12 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .invHead .sl { color: var(--dim); padding: 0 4px; font: 500 12px/1 var(--slab); }
 .inv .invHead .headSep { margin-left: auto; }
 .inv .invHead .verTag { font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; padding: 0 6px; }
+.inv .invHead .actions { display: contents; }
+.inv .invHead .status, .inv .invHead .count { font: 500 10px/1.3 var(--slab); color: var(--muted); white-space: nowrap; }
+.inv .invHead .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); display: inline-block; margin-right: 5px; }
+.inv .invHead .status[data-state="saved"]::before { background: var(--good); }
+.inv .invHead .status[data-state="draft"]::before { background: var(--draft); }
+.inv .invHead button.ask { color: var(--warn); }
 
 /* Full-width desktop top dock: live toy stage with icons beside it. */
 .inv .reviewDock { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px; align-items: start; }
@@ -252,13 +258,8 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .barLive { height: clamp(360px, 46vh, 460px); overflow: hidden; border-radius: 18px; background: oklch(0.11 0.01 275); }
 .inv .barLive iframe { display: block; width: 100%; height: 100%; border: 0; }
 
-/* Sticky save action bar. */
-.inv .actions { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; position: sticky; bottom: 0; z-index: 4; background: var(--bg); padding: 12px 0; border-top: 1px solid var(--line); }
-.inv .actions button { color: var(--fg); }
-.inv .actions button:first-child { margin-left: -10px; }
-.inv .actions button.primary { color: var(--fg); }
-.inv .actions button.ask { color: var(--warn); }
-.inv .actions button.ask:hover { color: var(--bg); }
+/* Save actions sit in the top toolbar. */
+.inv .actions { display: contents; }
 .inv .status { display: inline-flex; align-items: center; gap: 7px; font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; color: var(--muted); }
 .inv .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex: none; }
 .inv .status[data-state="saved"]::before { background: var(--good); }
@@ -346,6 +347,24 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .ctl-helpRow.ctl-helpCols { border-top: 0; padding: 2px 0 4px; }
 .inv .ctl-helpRow.is-deleted input { opacity: 0.48; text-decoration: line-through; }
 .inv .ctl-kbdCell { display: inline-flex; align-items: center; min-height: 26px; }
+.inv .ctl-kbdCell .sg-input { display: inline-flex; align-items: center; gap: 6px; }
+.inv .ctl-kbdCell .sg-input svg { flex: none; width: 39px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.inv .ctl-kbdCell .sg-input svg .solid { fill: currentColor; stroke: none; }
+.inv .ctl-kbdCell .sg-input small { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.inv .ctl-device { margin-left: auto; }
+.inv .ctl-keycap { box-sizing: border-box; display: inline-flex; min-width: 25px; height: 25px; padding: 0 6px; align-items: center; justify-content: center; border: 1px solid color-mix(in oklab, var(--fg) 62%, var(--line)); border-radius: 4px; background: linear-gradient(180deg, color-mix(in oklab, var(--fg) 9%, var(--panel)) 0%, var(--panel-deep) 100%); box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent), 0 1px 0 color-mix(in oklab, black 45%, transparent); color: var(--fg); font: 500 12px/1 var(--slab); text-align: center; }
+.inv .ctl-keycap.is-backspace { min-width: 34px; padding-left: 10px; padding-right: 5px; font-size: 15px; }
+.inv .ctl-keycap.is-spacebar { width: 58px; min-width: 58px; height: 18px; }
+.inv .ctl-keyRow { display: inline-flex; gap: 3px; align-items: center; }
+.inv .ctl-arrows { display: grid; grid-template-columns: repeat(3, 22px); gap: 2px; }
+.inv .ctl-arrows .ctl-keycap { min-width: 22px; width: 22px; height: 20px; padding: 0; }
+.inv .ctl-arrows .ctl-keycap:nth-child(1) { grid-column: 1; grid-row: 2; }
+.inv .ctl-arrows .ctl-keycap:nth-child(2) { grid-column: 2; grid-row: 1; }
+.inv .ctl-arrows .ctl-keycap:nth-child(3) { grid-column: 2; grid-row: 2; }
+.inv .ctl-arrows .ctl-keycap:nth-child(4) { grid-column: 3; grid-row: 2; }
+.inv .ctl-legendArrows { display: inline-grid; vertical-align: middle; }
+.inv .ctl-keyLegend { display: grid; gap: 3px; padding: 0 0 6px; color: var(--muted); }
+.inv .ctl-keyLegendLine { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; font: 400 11px/1.5 var(--sans); }
 .inv .ctl-dim { color: var(--dim); }
 
 .inv .ctl-sysFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -408,6 +427,14 @@ const MARKUP = `<div class="inv" id="inv">
     <button type="button" id="lightUI" aria-pressed="false">Light UI</button>
     <span class="sl" aria-hidden="true">//</span>
     <button type="button" id="ovBtn" aria-pressed="false">Overview</button>
+    <span class="sl" aria-hidden="true">//</span>
+    <div class="actions">
+      <button type="button" id="save" class="primary">Save toy JSON</button>
+      <button type="button" id="exportAll">Export all JSON</button>
+      <button type="button" id="clear">Clear</button>
+      <span class="status" id="status" data-state="none"></span>
+      <span class="count" id="count"></span>
+    </div>
   </header>
   <div id="overview" aria-live="polite"></div>
   <div class="reviewDock" id="reviewDock">
@@ -524,14 +551,6 @@ const MARKUP = `<div class="inv" id="inv">
       <div class="body"><div class="stack mono" id="stack" aria-label="Detected stack"></div></div>
     </details>
 
-    <div class="actions">
-      <button type="button" id="save" class="primary">Save toy JSON</button>
-      <button type="button" id="exportAll">Export all JSON</button>
-      <button type="button" id="clear">Clear</button>
-      <span class="status" id="status" data-state="none"></span>
-      <span class="count" id="count"></span>
-      <span class="keys">Alt+J next · Alt+K previous</span>
-    </div>
   </form>
 </div>`;
 
@@ -1248,6 +1267,8 @@ function drawControls() {
     setTab: t => desk.keep.set('ctlTab', t),
     liveData: liveBarInspect,
     expanded: ctlExpanded,
+    helpDevice: desk.keep.get('helpDevice', 'mouse'),
+    setHelpDevice: device => desk.keep.set('helpDevice', device),
   });
 }
 
@@ -1790,6 +1811,7 @@ function wire() {
 
   $('save').onclick = save;
   $('exportAll').onclick = async () => {
+    await saving;
     const all = await Promise.all(ids.filter(id => state[id]).map(id => finished(id === current ? rec : recordFor(id))));
     download('inventory-export.json', all);
     desk.toast(`Downloaded inventory-export.json · ${all.length} toys`);
