@@ -485,9 +485,11 @@ const MARKUP = `<div class="inv" id="inv">
         <div class="grp"><span class="label">Effort</span><div class="seg" id="effort"></div></div>
         <div class="grp"><span class="label">Risk</span><div class="seg" id="risk"></div></div>
         <div class="grp"><span class="label">GPU</span><div class="seg" id="heavy"></div></div>
+        <div class="grp"><span class="label">Shelf move</span><div class="seg" id="shelfMove"></div></div>
         <label class="grp tagsGrp"><span class="label">Tags</span><input type="text" id="tags" placeholder="phone, perf, needs-asset"></label>
       </div>
     </section>
+
 
     <details id="barBox" class="workspace" data-key="barpreview">
       <summary><span class="label">Bar, controls &amp; help</span><span class="sum" id="barSum"></span></summary>
@@ -573,7 +575,8 @@ const VERDICT_WORD = /** @type {Record<string, string>} */ ({ keep: 'Good', poli
 const KINDS = ['bug', 'gaffe'];
 const SEVERITIES = ['blocker', 'major', 'minor', 'polish'];
 const SIZES = ['S', 'M', 'L'];
-const MOVES = ['none', 'to-main', 'to-lab'];
+const MOVES = ['none', 'to-main', 'to-lab', 'to-slate'];
+const MOVE_WORD = /** @type {Record<string, string>} */ ({ none: 'None', 'to-main': 'To-main', 'to-lab': 'To-lab', 'to-slate': 'To-slate' });
 const PRIORITIES = ['now', 'next', 'later', 'never'];
 const EFFORTS = ['S', 'M', 'L', 'XL'];
 const RISKS = ['low', 'mid', 'high'];
@@ -1493,6 +1496,9 @@ function renderForm() {
   renderAccess();
   const tr = rec.triage;
   setSeg('verdict', VERDICTS, rec.verdict, w => { rec.verdict = w; }, VERDICT_WORD);
+  const shelfMove = seg(MOVES, rec.shelfMove, w => { rec.shelfMove = w; }, false, MOVE_WORD);
+  shelfMove.id = 'shelfMove';
+  $('shelfMove').replaceWith(shelfMove);
   setSeg('priority', PRIORITIES, tr.priority, w => { tr.priority = w; });
   setSeg('effort', EFFORTS, tr.effort, w => { tr.effort = w; });
   setSeg('risk', RISKS, tr.risk, w => { tr.risk = w; });
@@ -1545,9 +1551,7 @@ function renderForm() {
   renderAreaItems('meta', metaItems);
   const metaPair = document.createElement('div');
   metaPair.className = 'fieldPair';
-  metaPair.append(
-    field('Series', pickList(['', ...Object.keys(series)], rec.meta.series ?? '', v => { rec.meta.series = v; summaries(); paintLogos(); })),
-    field('Shelf', seg(MOVES, rec.shelfMove, w => { rec.shelfMove = w; }, false)));
+  metaPair.append(field('Series', pickList(['', ...Object.keys(series)], rec.meta.series ?? '', v => { rec.meta.series = v; summaries(); paintLogos(); })));
   $('meta').replaceChildren(
     metaPair,
     field('Notes', text(rec.meta.notes, 'Name, emblem, series fit', v => { rec.meta.notes = v; }, false, 2)),

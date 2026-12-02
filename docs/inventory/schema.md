@@ -53,7 +53,7 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
 | `controls` | `observed` records the current interface and How to play panel. `edits` holds requested replacements, never live configuration. |
 | `findings` | Bugs and gaffes. One row each. `area` can also be `meta`. |
 | `expansions` | Ideas that add to the toy. One row each. |
-| `shelfMove` | `none`, `to-main` or `to-lab`. A wish only; Tom moves toys. |
+| `shelfMove` | `none`, `to-main`, `to-lab` or `to-slate`. A wish only; Tom moves toys. |
 
 ## Control observations and edits
 
