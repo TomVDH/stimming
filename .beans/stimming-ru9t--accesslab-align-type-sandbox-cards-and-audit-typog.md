@@ -25,6 +25,8 @@ Finish the Font Forge card and typography follow-up.
 - [x] Trim redundant font families and presets from Font Forge
 - [x] Organize typography by titles, body, labels, info spans, and exceptions
 - [x] Add five curated role palettes
+- [x] Simplify the drawer and restrict Handel to its exception toggle
+- [x] Record button font practice
 - [x] Run build, type checks, and relevant tests
 - [ ] In-app browser check with Tom
 

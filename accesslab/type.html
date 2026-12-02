@@ -30,7 +30,7 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
 .mixer[hidden] { display: none; }
 .preset-bar { margin-left: -11px; }
 .preset-bar .w { height: 32px; font-size: 11px; }
-.preset-bar .sl { padding: 0 3px; }
+.preset-bar .sl, .mixer-foot .sl { display: none; }
 .preset-bar .sl-sys { letter-spacing: -0.08em; padding: 0 6px; }
 
 .roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; }
@@ -52,7 +52,9 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
 
 .mixer-foot { margin-left: -11px; }
 .mixer-foot .w { height: 32px; font-size: 11px; }
-.status { margin-left: auto; font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
+.context-label { padding: 0 11px; font: 700 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+#copyBtn { margin-left: auto; }
+.status { margin-left: 0; font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .stage-host { position: relative; min-height: 0; width: 100%; height: 100%; background: var(--bg); }
 #toyFrame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
@@ -97,7 +99,8 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
       <div class="bar preset-bar" id="presets"></div>
       <div class="roles" id="roles"></div>
       <div class="bar mixer-foot">
-        <button class="w" type="button" id="flipBtn" aria-pressed="false" title="Swaps Body copy and Headers & titles">Fontflip</button>
+        <span class="context-label">Contextual exceptions</span>
+        <button class="w" type="button" id="flipBtn" aria-pressed="false" title="Swaps Body copy and Headers & titles">Swap titles/body</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="regCaseBtn" aria-pressed="false" title="Replaces ?fontflip?reg: removes all-caps">Regular case</button>
         <span class="sl">/</span>
@@ -107,7 +110,7 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
         <span class="sl">/</span>
         <button class="w" type="button" id="iconEdgeBtn" aria-pressed="true" title="Toggles black outlines around bar icons">Icon edge</button>
         <span class="sl">/</span>
-        <button class="w" type="button" id="randBtn" title="Randomize fonts within the selected group">Randomize group</button>
+        <button class="w" type="button" id="randBtn" title="Randomize fonts within the selected group">Randomize</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="copyBtn">Copy CSS</button>
         <span class="sl">/</span>
@@ -134,8 +137,6 @@ const CATALOG = [
   { id: 'Bricolage Grotesque', label: 'Bricolage Grotesque', stack: '"Bricolage Grotesque", system-ui, sans-serif', gf: 'Bricolage+Grotesque:wght@400;500;600;700;800', mono: false, groups: ['daring'] },
   { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
   { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800', mono: false, groups: ['daring'] },
-  { id: 'Handel Gothic D', label: 'Handel Gothic D Light (numerals)', stack: '"Handel Gothic D", "Iosevka Term Slab", ui-monospace, monospace', local: true, mono: false, groups: ['daring'] },
-  { id: 'Handel Gothic D Narrow', label: 'Handel Gothic D Light Narrow (numerals)', stack: '"Handel Gothic D Narrow", "Iosevka Term Slab", ui-monospace, monospace', local: true, mono: false, groups: ['daring'] },
   { id: 'Martian Mono', label: 'Martian Mono', stack: '"Martian Mono", ui-monospace, monospace', gf: 'Martian+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
 
   // Group: clarity (Cockpit & extreme accessibility)
@@ -158,10 +159,10 @@ const GROUPS = [
 ];
 
 const ROLES = [
-  { key: 'bar', label: 'Headers & titles', hint: 'Wordmark, object names, cards, annex titles' },
-  { key: 'page', label: 'Body copy', hint: 'Articles, prose, helper text, descriptions' },
-  { key: 'head', label: 'Labels', hint: 'Sheet, group and tray headings, fact keys', follow: true },
-  { key: 'data', label: 'Info spans', hint: 'Keycaps, metadata, clocks, dev values', follow: true },
+  { key: 'bar', label: 'Headers & titles' },
+  { key: 'page', label: 'Body copy' },
+  { key: 'head', label: 'Labels', follow: true },
+  { key: 'data', label: 'Info spans', follow: true },
 ];
 
 const DEFAULT = {
@@ -197,7 +198,6 @@ const PRESETS_BY_GROUP = {
     ['B612 + Charon Mono', { page: { font: 'B612' }, bar: { font: 'Iosevka Charon Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
   ],
   daring: [
-    ['V40 Dash (Handel Light)', { page: { font: 'B612' }, bar: { font: 'Handel Gothic D Narrow' }, head: { font: '@bar' }, data: { font: '@bar' } }],
     ['Bricolage + Term Slab', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Space Grotesk + Martian Mono', { page: { font: 'Space Grotesk' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
     ['Bricolage + Martian Mono', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
@@ -546,13 +546,13 @@ function buildPresets() {
 
 function buildRoles() {
   const host = document.getElementById('roles');
-  host.replaceChildren(...ROLES.map(({ key, label, hint, follow }) => {
+  host.replaceChildren(...ROLES.map(({ key, label, follow }) => {
     const s = state[key];
     const box = document.createElement('div');
     box.className = 'role';
     const hd = document.createElement('div');
     hd.className = 'role-hd';
-    hd.innerHTML = `<span class="hd">${label}</span><small>${hint}</small>`;
+    hd.innerHTML = `<span class="hd">${label}</span>`;
 
     const pick = document.createElement('div');
     pick.className = 'role-pick';
@@ -571,7 +571,7 @@ function buildRoles() {
     const custom = document.createElement('input');
     custom.type = 'text';
     custom.value = s.custom;
-    custom.placeholder = 'Custom Google/local font…';
+    custom.placeholder = 'Custom font…';
     custom.setAttribute('aria-label', `${label} custom font`);
     custom.onchange = () => { s.custom = custom.value.trim(); applyToFrame(); };
     custom.onkeydown = e => { if (e.key === 'Enter') { s.custom = custom.value.trim(); applyToFrame(); } };
