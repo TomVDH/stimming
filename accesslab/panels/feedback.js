@@ -26,8 +26,8 @@ const STYLE = `
 .inv .reviewLock > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
 .inv #frame { flex: none; height: clamp(360px, 48vh, 600px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
 .inv .previewDock { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
-.inv .previewDock > .frameBox { grid-column: 1; grid-row: 1 / 3; }
-.inv .previewDock > .iconHero { grid-column: 2; grid-row: 1; }
+.inv .previewDock > .frameBox { grid-column: 1; grid-row: 1 / 3; align-self: start; }
+.inv .previewDock > .iconHero { grid-column: 2; grid-row: 1; align-self: start; }
 .inv .previewDock > .logos { grid-column: 2; grid-row: 2; }
 .inv .reviewLock.pinned { position: sticky; top: 52px; z-index: 12; background: var(--bg); border-bottom: 1px solid var(--line); }
 .inv .previewDock.pinned { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; }
