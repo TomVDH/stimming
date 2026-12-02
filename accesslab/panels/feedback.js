@@ -87,7 +87,7 @@ const STYLE = `
 .inv .copyGrid > div { display: grid; gap: 5px; }
 .inv .copyGrid dt { color: var(--muted); font: 800 10px/1 var(--slab); letter-spacing: .08em; text-transform: uppercase; }
 .inv .copyGrid dd { margin: 0; color: var(--fg); font-size: 15px; line-height: 1.45; }
-.inv .copyGrid dd.empty { color: var(--dim); }
+.inv .copyGrid input[data-changed="true"] { border-color: var(--draft); }
 .inv .sectionHead { display: grid; gap: 6px; }
 .inv .sectionHead h2 { margin: 0; font: 600 22px/1.2 var(--sans); letter-spacing: 0; color: var(--fg); }
 .inv .sectionHead p { margin: 0; max-width: 65ch; color: var(--muted); font-size: 13px; }
@@ -213,8 +213,8 @@ const MARKUP = `<div class="inv" id="inv">
   </div>
   <section class="currentCopy" aria-labelledby="currentCopyTitle">
     <div class="sectionHead">
-      <h2 id="currentCopyTitle">Current toy copy</h2>
-      <p>Live values from toys.json. Requested changes stay below in Meta and Controls.</p>
+      <h2 id="currentCopyTitle">Toy copy</h2>
+      <p>Edit the live titles, translations, subtitles, and How to play helper.</p>
     </div>
     <dl class="copyGrid" id="currentCopy"></dl>
   </section>
@@ -243,7 +243,7 @@ const MARKUP = `<div class="inv" id="inv">
         <div id="areas"></div>
       </section>
       <div class="side">
-        <details id="metaBox" data-key="meta"><summary><span class="label">Metadata edits</span><span class="sum" id="metaSum"></span></summary><div class="body" id="meta"></div></details>
+        <details id="metaBox" data-key="meta"><summary><span class="label">Series &amp; shelf</span><span class="sum" id="metaSum"></span></summary><div class="body" id="meta"></div></details>
         <details id="modBox" data-key="mod"><summary><span class="label">Modularize</span><span class="sum" id="modSum"></span></summary><div class="body" id="modular"></div></details>
         <label class="field"><span>Tags</span><input type="text" id="tags" placeholder="phone, perf, needs-asset"></label>
       </div>
@@ -673,9 +673,22 @@ function renderCurrentCopy() {
   for (const [key, label] of fields) {
     const box = document.createElement('div');
     const term = document.createElement('dt'); term.textContent = label;
-    const value = document.createElement('dd'); value.textContent = rec.snapshot[key] || 'Not set';
-    if (!rec.snapshot[key]) value.className = 'empty';
-    box.append(term, value); out.push(box);
+    const value = document.createElement('dd');
+    const control = document.createElement('input');
+    control.type = 'text';
+    control.id = `copy-${key}`;
+    control.value = key === 'helpQuip' ? rec.controls.edits.panel.helpQuip ?? rec.snapshot.helpQuip ?? '' : rec.meta[key] ?? '';
+    control.placeholder = rec.snapshot[key] || `Add ${label.toLowerCase()}`;
+    control.setAttribute('aria-labelledby', `copy-label-${key}`);
+    term.id = `copy-label-${key}`;
+    control.dataset.changed = String(control.value !== (rec.snapshot[key] ?? ''));
+    control.oninput = () => {
+      if (key === 'helpQuip') rec.controls.edits.panel.helpQuip = control.value;
+      else rec.meta[key] = control.value;
+      control.dataset.changed = String(control.value !== (rec.snapshot[key] ?? ''));
+      summaries(); paintLogos(); touch();
+    };
+    value.append(control); box.append(term, value); out.push(box);
   }
   $('currentCopy').replaceChildren(...out);
 }
@@ -728,23 +741,11 @@ function renderForm() {
     return box;
   }));
 
-  // Meta: edits against toys.json, the shelf wish, and meta bugs.
-  const snap = rec.snapshot;
+  // Series, shelf wishes, and meta bugs.
   const metaItems = document.createElement('div');
   metaItems.className = 'items';
   rec.findings.forEach((/** @type {any} */ f, /** @type {number} */ i) => { if (f.area === 'meta') metaItems.append(item('bug', f, rec.findings, i)); });
   $('meta').replaceChildren(
-    ...META.map(([k, label]) => {
-      const input = /** @type {HTMLInputElement} */ (text(rec.meta[k] ?? '', snap[k] ?? '', v => {
-        rec.meta[k] = v;
-        input.dataset.changed = String(v !== (snap[k] ?? ''));
-        summaries();
-        paintLogos();
-      }, true));
-      input.dataset.changed = String((rec.meta[k] ?? '') !== (snap[k] ?? ''));
-      input.title = `toys.json: ${snap[k] ?? ''}`;
-      return field(label, input);
-    }),
     field('Series', pickList(['', ...Object.keys(series)], rec.meta.series ?? '', v => { rec.meta.series = v; summaries(); paintLogos(); })),
     field('Shelf', seg(MOVES, rec.shelfMove, w => { rec.shelfMove = w; }, false)),
     field('Notes', text(rec.meta.notes, 'Name, emblem, series fit', v => { rec.meta.notes = v; })),

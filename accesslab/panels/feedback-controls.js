@@ -119,20 +119,8 @@ export function renderControlPanel(host, rec, touch, capture) {
 
     const panel = el('section', 'ctl-panel');
     panel.append(el('span', 'label', 'How to play · pane 1'));
-    if (manual && e.panel.helpQuip === null) {
-        panel.append(row('Current helper', input(o.panel.helpQuip ?? '', 'No helper text', v => { o.panel.helpQuip = v; touch(); })));
-        panel.append(button('Change helper', () => { e.panel.helpQuip = o.panel.helpQuip ?? ''; redraw(); }));
-    } else {
-        panel.append(el('p', 'ctl-current', o.panel.helpQuip || 'No current helper text'));
-        if (e.panel.helpQuip === null) panel.append(button('Change helper', () => { e.panel.helpQuip = o.panel.helpQuip ?? ''; redraw(); }));
-        else {
-            panel.append(row('Replacement', input(e.panel.helpQuip, 'Empty removes pane 1', v => { e.panel.helpQuip = v; touch(); })));
-            const actions = el('div', 'ctl-inline');
-            actions.append(button('Remove helper', () => { e.panel.helpQuip = ''; redraw(); }),
-                button('Discard helper edit', () => { e.panel.helpQuip = null; redraw(); }));
-            panel.append(actions);
-        }
-    }
+    panel.append(el('p', 'ctl-current', e.panel.helpQuip ?? o.panel.helpQuip ?? 'No helper text'));
+    panel.append(button('Edit helper in Toy copy', () => document.getElementById('copy-helpQuip')?.focus()));
 
     panel.append(el('span', 'label', 'How to play · pane 2'));
     const manualEntries = manual && e.panel.entries === null;
