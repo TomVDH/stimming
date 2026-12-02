@@ -13,5 +13,6 @@ Make the annex transition depixelation follow actual scroll position.
 - [x] Trace the current annex transition and scroll handling
 - [x] Tie depixelation progress to scroll position
 - [x] Render Markdown, columns, images, and Pop field's legacy article
+- [x] Write and wire Star Chart's Markdown article
 - [x] Update matching documentation and run checks
 - [ ] In-app browser scroll check with Tom
