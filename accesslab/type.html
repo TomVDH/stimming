@@ -130,8 +130,8 @@ const CATALOG = [
   { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
   { id: 'Familjen Grotesk', label: 'Familjen Grotesk', stack: '"Familjen Grotesk", system-ui, sans-serif', gf: 'Familjen+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
   { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800', mono: false, groups: ['daring'] },
-  { id: 'Handel Gothic D', label: 'Handel Gothic D Light (local)', stack: '"Handel Gothic D", system-ui, sans-serif', local: true, mono: false, groups: ['daring'] },
-  { id: 'Handel Gothic D Narrow', label: 'Handel Gothic D Light Narrow (trial)', stack: '"Handel Gothic D Narrow", system-ui, sans-serif', local: true, mono: false, groups: ['daring'] },
+  { id: 'Handel Gothic D', label: 'Handel Gothic D Light (numerals)', stack: '"Handel Gothic D", "Iosevka Term Slab", ui-monospace, monospace', local: true, mono: false, groups: ['daring'] },
+  { id: 'Handel Gothic D Narrow', label: 'Handel Gothic D Light Narrow (numerals)', stack: '"Handel Gothic D Narrow", "Iosevka Term Slab", ui-monospace, monospace', local: true, mono: false, groups: ['daring'] },
   { id: 'Martian Mono', label: 'Martian Mono', stack: '"Martian Mono", ui-monospace, monospace', gf: 'Martian+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
   { id: 'Azeret Mono', label: 'Azeret Mono', stack: '"Azeret Mono", ui-monospace, monospace', gf: 'Azeret+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
 
@@ -320,8 +320,8 @@ const LOCAL_FONT_CSS = (() => {
     `@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url("${u('IosevkaTermSlab-Medium.woff2')}") format("woff2"); }`,
     `@font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url("${u('IosevkaTermSlab-Bold.woff2')}") format("woff2"); }`,
     `@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url("${u('IosevkaTermSlab-ExtraBold.woff2')}") format("woff2"); }`,
-    `@font-face { font-family: "Handel Gothic D"; font-weight: 400; font-display: swap; src: url("${new URL('./fonts/HandelGothicD-Light.ttf', location.href).href}") format("truetype"); }`,
-    `@font-face { font-family: "Handel Gothic D Narrow"; font-weight: 400; font-display: swap; src: url("${new URL('./fonts/HandelGothicD-Light-Narrow.ttf', location.href).href}") format("truetype"); }`,
+    `@font-face { font-family: "Handel Gothic D"; font-weight: 400; font-display: swap; unicode-range: U+0030-0039, U+002E, U+002C, U+002B, U+002D, U+002F, U+003A, U+0025, U+00D7, U+2212; src: url("${new URL('./fonts/HandelGothicD-Light.ttf', location.href).href}") format("truetype"); }`,
+    `@font-face { font-family: "Handel Gothic D Narrow"; font-weight: 400; font-display: swap; unicode-range: U+0030-0039, U+002E, U+002C, U+002B, U+002D, U+002F, U+003A, U+0025, U+00D7, U+2212; src: url("${new URL('./fonts/HandelGothicD-Light-Narrow.ttf', location.href).href}") format("truetype"); }`,
   ].join('\n');
 })();
 

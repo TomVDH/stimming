@@ -17,6 +17,7 @@ Finish the Font Forge card and typography follow-up.
 - [x] Add Handel Gothic D Light and a V40 Dash preset to Font Forge
 - [x] Add a thinner, 7% narrower Handel trial derivative
 - [x] Cover tray names, titles, group heads, and arrows with Font Forge roles
+- [x] Limit Handel trials to numerals and numeric punctuation
 - [x] Run build, type checks, and relevant tests
 - [ ] In-app browser check with Tom
 
