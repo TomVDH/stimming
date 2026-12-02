@@ -121,7 +121,7 @@ opts.light = ui.setting('light').value;
 const qs = new URLSearchParams(location.search);
 for (const k of Object.keys(opts)) if (qs.has(k)) opts[k] = typeof opts[k] === 'number' ? +qs.get(k) : qs.get(k);
 let reduce = reduced();
-onReducedChange(v => { reduce = v; });
+onReducedChange(v => { reduce = v; if (!v) wake(); });
 
 /* ---------- WebGL2 ---------- */
 mark('build');
@@ -385,7 +385,7 @@ function segPass(count) {
 /* ---------- tracks ---------- */
 // U is one chamber unit in pixels: a hundredth of the short side.
 // A unit is about 2.5 mm, so the view spans about 25 cm.
-let W = 1, H = 1, dpr = 1, U = 1, t = 0;
+let W = 1, H = 1, dpr = 1, U = 1, t = 0, lastEvent = 0;
 const source = { x: 0, y: 0, placed: false };
 // A track is a list of segments: ax, ay, bx, by, strength, width.
 // It grows in over GROW seconds, as droplets form on the ions.
@@ -421,7 +421,7 @@ function walk(o) {
   return { seg: new Float32Array(seg), kids };
 }
 // Kind is a, b, m or d: alpha, beta, muon or delta ray.
-function add(seg, delay = 0, kind = 'b') { if (seg.length) tracks.push({ seg, age: -delay, fresh: 1, born: false, kind }); }
+function add(seg, delay = 0, kind = 'b') { if (seg.length) { tracks.push({ seg, age: -delay, fresh: 1, born: false, kind }); lastEvent = t; } }
 
 // A low-energy electron knocked loose: short, curly, tight in the magnet.
 function delta(x, y, th, delay) {
@@ -589,6 +589,8 @@ function clatter() {
 
 /* ---------- loop ---------- */
 let raf = 0, last = 0, visible = true, ready = false;
+// Reduced motion stops spawns, so the loop sleeps once tracks fade.
+const idle = () => !visible || (reduce && !tracks.length && !swirls.length && t - lastEvent > opts.life * 2.4);
 function frameFn(now) {
   raf = 0;
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
@@ -596,8 +598,8 @@ function frameFn(now) {
   step(dt);
   render();
   hum();
-  if (visible) raf = requestAnimationFrame(frameFn);
-  else kit.rest(() => !visible);
+  if (!idle()) raf = requestAnimationFrame(frameFn);
+  else kit.rest(idle);
 }
 function wake() { if (visible && ready && !raf) { last = 0; raf = requestAnimationFrame(frameFn); } }
 
@@ -605,7 +607,7 @@ function step(dt) {
   t += dt;
   for (let i = swirls.length - 1; i >= 0; i--) if ((swirls[i].age += dt) >= swirls[i].life) swirls.splice(i, 1);
   mistPass(dt);
-  spawn(dt);
+  if (!reduce) spawn(dt);
   deposit(dt);
 }
 // Each growing track adds its share of trail; a new one adds its flash.
@@ -692,6 +694,7 @@ stage.addEventListener('pointermove', e => {
   if (Math.hypot(dx, dy) < 2.5 * U) return;
   // A drag pushes the air along its path.
   swirls.push({ x, y, vx: dx / dtm * 0.5, vy: dy / dtm * 0.5, age: 0, life: 1.3 });
+  lastEvent = t;
   if (swirls.length > MAXSW) swirls.shift();
   down.lx = x; down.ly = y; down.lt = now;
   wake();
@@ -723,7 +726,12 @@ gl.finish();
 ready = true;
 mark('first-frame');
 requestAnimationFrame(() => canvas.classList.add('on'));
-whenVisible(stage, v => { visible = v; if (v) wake(); else kit.rest(() => true); });
+whenVisible(stage, v => {
+  visible = v;
+  if (v) { wake(); return; }
+  if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  kit.rest(() => true);
+});
 wake();
 </script>
 </body>
