@@ -3,21 +3,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Type probe · Pop field</title>
+<title>Font Forge · Stimming</title>
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
 <link rel="stylesheet" href="desk.css">
 <style>
-/* Full-viewport layout: compact Stimming control dock over the actual live Pop field page. */
+/* Full-viewport layout: compact Stimming Font Forge dock over the inert real-UI toy sandbox. */
 html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: var(--bg); color: var(--fg); font: 400 14px/1.4 var(--sans); }
 .shell { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100svh; width: 100%; }
 
-/* Top dock uses desk.css tokens strictly so zero system-serif fallback can appear. */
 .dock { background: var(--bg); border-bottom: 1px solid var(--line); padding: 0 clamp(12px, 2vw, 28px); display: grid; gap: 0; z-index: 10; }
-.dock-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 48px; }
+.dock-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; }
 .dock-title { margin: 0; font: 700 16px/1 var(--sans); letter-spacing: -0.015em; color: var(--fg); }
-.dock-title small { margin-left: 6px; font: 500 11px/1 var(--slab); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.dock-top .toy-bar { margin-left: 4px; }
 .dock-top .bar { margin-left: auto; margin-right: -11px; }
+.dock-top .toy-bar.bar { margin-left: 0; margin-right: 0; }
 .dock-top .w { height: 38px; font-size: 12px; }
 .dock-top .mo-btn { gap: 7px; }
 .dock-top .mo-btn svg { width: 22px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
@@ -25,12 +25,13 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
 .dock-top .mo-dim { opacity: 0.35; }
 .dock-top .sl-sys { letter-spacing: -0.08em; }
 
-/* Collapsible font selector drawer. */
+/* Collapsible Font Forge mixer drawer. */
 .mixer { display: grid; gap: 10px; padding: 8px 0 12px; border-top: 1px solid var(--line); }
 .mixer[hidden] { display: none; }
 .preset-bar { margin-left: -11px; }
 .preset-bar .w { height: 32px; font-size: 11px; }
 .preset-bar .sl { padding: 0 3px; }
+.preset-bar .sl-sys { letter-spacing: -0.08em; padding: 0 6px; }
 
 .roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; }
 .role { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); min-width: 0; }
@@ -53,7 +54,6 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
 .mixer-foot .w { height: 32px; font-size: 11px; }
 .status { margin-left: auto; font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
 
-/* Full-bleed iframe hosting the actual Pop field toy page, unchanged. */
 .stage-host { position: relative; min-height: 0; width: 100%; height: 100%; background: var(--bg); }
 #toyFrame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
 
@@ -63,21 +63,26 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
 <div class="shell">
   <header class="dock">
     <div class="dock-top">
-      <h1 class="dock-title">Pop field <small>Type probe</small></h1>
-      <div class="bar" role="toolbar" aria-label="Probe controls">
+      <h1 class="dock-title">Font Forge</h1>
+      <div class="bar toy-bar" id="toySwitch" role="tablist" aria-label="Sandbox toy">
+        <button class="w" type="button" data-toy="starchart" role="tab" aria-selected="true" aria-pressed="true">Star Chart</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" data-toy="pop" role="tab" aria-selected="false" aria-pressed="false">Pop field</button>
+      </div>
+      <div class="bar" role="toolbar" aria-label="Sandbox controls">
         <button class="w mo-btn" type="button" id="motionBtn"></button>
         <span class="sl">/</span>
         <button class="w" type="button" id="introBtn" aria-pressed="false">Freeze intro</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="cardBtn" aria-pressed="true">Info card</button>
+        <span class="sl sc-only">/</span>
+        <button class="w sc-only" type="button" id="articleBtn" aria-pressed="true">Sun article</button>
+        <span class="sl sc-only">/</span>
+        <button class="w sc-only" type="button" id="cardBtn" aria-pressed="false">Info card</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="dimBtn" aria-pressed="true">Dim bg</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="annexBtn">Annex</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="devBtn" aria-pressed="false">?dev</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="reloadBtn">Reload</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="toggleMixer" aria-pressed="true">Fonts</button>
         <span class="sl sl-sys">//</span>
@@ -92,9 +97,11 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
       <div class="bar preset-bar" id="presets"></div>
       <div class="roles" id="roles"></div>
       <div class="bar mixer-foot">
-        <button class="w" type="button" id="swapBtn">Swap page ↔ bar</button>
+        <button class="w" type="button" id="flipBtn" aria-pressed="false" title="Replaces ?fontflip: swaps Page and Bar fonts">Fontflip</button>
         <span class="sl">/</span>
-        <button class="w" type="button" id="regCaseBtn" aria-pressed="false">Regular case</button>
+        <button class="w" type="button" id="regCaseBtn" aria-pressed="false" title="Replaces ?fontflip?reg: removes all-caps">Regular case</button>
+        <span class="sl">/</span>
+        <button class="w" type="button" id="randBtn" title="Randomize fonts within the selected group">Randomize group</button>
         <span class="sl">/</span>
         <button class="w" type="button" id="copyBtn">Copy CSS</button>
         <span class="sl">/</span>
@@ -105,42 +112,42 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: 
   </header>
 
   <div class="stage-host">
-    <iframe id="toyFrame" title="Full Pop field toy page" allow="autoplay; fullscreen"></iframe>
+    <iframe id="toyFrame" title="Inert real-UI toy sandbox"></iframe>
   </div>
 </div>
 <script type="module">
 // Curated open-source font catalog organized into focused groups so the selector never overloads.
 const CATALOG = [
   // Group: core (Airbus + Iosevka family)
-  { id: 'B612', label: 'B612 (Airbus · local)', stack: '"B612", system-ui, sans-serif', local: true, groups: ['core', 'clarity'] },
-  { id: 'B612 Mono', label: 'B612 Mono (Airbus)', stack: '"B612 Mono", ui-monospace, monospace', gf: 'B612+Mono:wght@400;700', groups: ['core'] },
-  { id: 'Iosevka Term Slab', label: 'Iosevka Term Slab (local)', stack: '"Iosevka Term Slab", ui-monospace, monospace', local: true, groups: ['core', 'daring', 'clarity', 'signage'] },
-  { id: 'Iosevka Charon', label: 'Iosevka Charon (sans)', stack: '"Iosevka Charon", system-ui, sans-serif', gf: 'Iosevka+Charon:wght@300;400;500;700', groups: ['core'] },
-  { id: 'Iosevka Charon Mono', label: 'Iosevka Charon Mono', stack: '"Iosevka Charon Mono", ui-monospace, monospace', gf: 'Iosevka+Charon+Mono:wght@300;400;500;700', groups: ['core'] },
+  { id: 'B612', label: 'B612 (Airbus · local)', stack: '"B612", system-ui, sans-serif', local: true, mono: false, groups: ['core', 'clarity'] },
+  { id: 'B612 Mono', label: 'B612 Mono (Airbus)', stack: '"B612 Mono", ui-monospace, monospace', gf: 'B612+Mono:wght@400;700', mono: true, groups: ['core'] },
+  { id: 'Iosevka Term Slab', label: 'Iosevka Term Slab (local)', stack: '"Iosevka Term Slab", ui-monospace, monospace', local: true, mono: true, groups: ['core', 'daring', 'clarity', 'signage'] },
+  { id: 'Iosevka Charon', label: 'Iosevka Charon (sans)', stack: '"Iosevka Charon", system-ui, sans-serif', gf: 'Iosevka+Charon:wght@300;400;500;700', mono: false, groups: ['core'] },
+  { id: 'Iosevka Charon Mono', label: 'Iosevka Charon Mono', stack: '"Iosevka Charon Mono", ui-monospace, monospace', gf: 'Iosevka+Charon+Mono:wght@300;400;500;700', mono: true, groups: ['core'] },
 
   // Group: daring (Playful & daring ink-trap / retro-futuristic)
-  { id: 'Bricolage Grotesque', label: 'Bricolage Grotesque', stack: '"Bricolage Grotesque", system-ui, sans-serif', gf: 'Bricolage+Grotesque:wght@400;500;600;700;800', groups: ['daring'] },
-  { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700', groups: ['daring'] },
-  { id: 'Familjen Grotesk', label: 'Familjen Grotesk', stack: '"Familjen Grotesk", system-ui, sans-serif', gf: 'Familjen+Grotesk:wght@400;500;600;700', groups: ['daring'] },
-  { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800', groups: ['daring'] },
-  { id: 'Martian Mono', label: 'Martian Mono', stack: '"Martian Mono", ui-monospace, monospace', gf: 'Martian+Mono:wght@400;500;700;800', groups: ['daring'] },
-  { id: 'Azeret Mono', label: 'Azeret Mono', stack: '"Azeret Mono", ui-monospace, monospace', gf: 'Azeret+Mono:wght@400;500;700;800', groups: ['daring'] },
+  { id: 'Bricolage Grotesque', label: 'Bricolage Grotesque', stack: '"Bricolage Grotesque", system-ui, sans-serif', gf: 'Bricolage+Grotesque:wght@400;500;600;700;800', mono: false, groups: ['daring'] },
+  { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
+  { id: 'Familjen Grotesk', label: 'Familjen Grotesk', stack: '"Familjen Grotesk", system-ui, sans-serif', gf: 'Familjen+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
+  { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800', mono: false, groups: ['daring'] },
+  { id: 'Martian Mono', label: 'Martian Mono', stack: '"Martian Mono", ui-monospace, monospace', gf: 'Martian+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
+  { id: 'Azeret Mono', label: 'Azeret Mono', stack: '"Azeret Mono", ui-monospace, monospace', gf: 'Azeret+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
 
   // Group: clarity (Cockpit & extreme accessibility)
-  { id: 'Atkinson Hyperlegible Next', label: 'Atkinson Hyperlegible Next', stack: '"Atkinson Hyperlegible Next", system-ui, sans-serif', gf: 'Atkinson+Hyperlegible+Next:wght@300;400;500;600;700;800', groups: ['clarity'] },
-  { id: 'Atkinson Hyperlegible Mono', label: 'Atkinson Hyperlegible Mono', stack: '"Atkinson Hyperlegible Mono", ui-monospace, monospace', gf: 'Atkinson+Hyperlegible+Mono:wght@400;500;700;800', groups: ['clarity'] },
-  { id: 'IBM Plex Sans', label: 'IBM Plex Sans', stack: '"IBM Plex Sans", system-ui, sans-serif', gf: 'IBM+Plex+Sans:wght@400;500;600;700', groups: ['clarity'] },
-  { id: 'IBM Plex Mono', label: 'IBM Plex Mono', stack: '"IBM Plex Mono", ui-monospace, monospace', gf: 'IBM+Plex+Mono:wght@400;500;700', groups: ['clarity'] },
-  { id: 'JetBrains Mono', label: 'JetBrains Mono', stack: '"JetBrains Mono", ui-monospace, monospace', gf: 'JetBrains+Mono:wght@400;500;700;800', groups: ['clarity'] },
+  { id: 'Atkinson Hyperlegible Next', label: 'Atkinson Hyperlegible Next', stack: '"Atkinson Hyperlegible Next", system-ui, sans-serif', gf: 'Atkinson+Hyperlegible+Next:wght@300;400;500;600;700;800', mono: false, groups: ['clarity'] },
+  { id: 'Atkinson Hyperlegible Mono', label: 'Atkinson Hyperlegible Mono', stack: '"Atkinson Hyperlegible Mono", ui-monospace, monospace', gf: 'Atkinson+Hyperlegible+Mono:wght@400;500;700;800', mono: true, groups: ['clarity'] },
+  { id: 'IBM Plex Sans', label: 'IBM Plex Sans', stack: '"IBM Plex Sans", system-ui, sans-serif', gf: 'IBM+Plex+Sans:wght@400;500;600;700', mono: false, groups: ['clarity'] },
+  { id: 'IBM Plex Mono', label: 'IBM Plex Mono', stack: '"IBM Plex Mono", ui-monospace, monospace', gf: 'IBM+Plex+Mono:wght@400;500;700', mono: true, groups: ['clarity'] },
+  { id: 'JetBrains Mono', label: 'JetBrains Mono', stack: '"JetBrains Mono", ui-monospace, monospace', gf: 'JetBrains+Mono:wght@400;500;700;800', mono: true, groups: ['clarity'] },
 
   // Group: signage (Condensed & industrial signage matching Iosevka verticality)
-  { id: 'Barlow', label: 'Barlow', stack: '"Barlow", system-ui, sans-serif', gf: 'Barlow:wght@400;500;600;700;800', groups: ['signage'] },
-  { id: 'Barlow Semi Condensed', label: 'Barlow Semi Condensed', stack: '"Barlow Semi Condensed", system-ui, sans-serif', gf: 'Barlow+Semi+Condensed:wght@400;500;600;700;800', groups: ['signage'] },
-  { id: 'Archivo', label: 'Archivo', stack: '"Archivo", system-ui, sans-serif', gf: 'Archivo:wght@400;500;600;700;800', groups: ['signage'] },
-  { id: 'Schibsted Grotesk', label: 'Schibsted Grotesk', stack: '"Schibsted Grotesk", system-ui, sans-serif', gf: 'Schibsted+Grotesk:wght@400;500;600;700;800', groups: ['signage'] },
-  { id: 'Instrument Sans', label: 'Instrument Sans', stack: '"Instrument Sans", system-ui, sans-serif', gf: 'Instrument+Sans:wght@400;500;600;700', groups: ['signage'] },
-  { id: 'Spline Sans Mono', label: 'Spline Sans Mono', stack: '"Spline Sans Mono", ui-monospace, monospace', gf: 'Spline+Sans+Mono:wght@400;500;600;700', groups: ['signage'] },
-  { id: 'Chivo Mono', label: 'Chivo Mono', stack: '"Chivo Mono", ui-monospace, monospace', gf: 'Chivo+Mono:wght@400;500;700;800', groups: ['signage'] },
+  { id: 'Barlow', label: 'Barlow', stack: '"Barlow", system-ui, sans-serif', gf: 'Barlow:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
+  { id: 'Barlow Semi Condensed', label: 'Barlow Semi Condensed', stack: '"Barlow Semi Condensed", system-ui, sans-serif', gf: 'Barlow+Semi+Condensed:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
+  { id: 'Archivo', label: 'Archivo', stack: '"Archivo", system-ui, sans-serif', gf: 'Archivo:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
+  { id: 'Schibsted Grotesk', label: 'Schibsted Grotesk', stack: '"Schibsted Grotesk", system-ui, sans-serif', gf: 'Schibsted+Grotesk:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
+  { id: 'Instrument Sans', label: 'Instrument Sans', stack: '"Instrument Sans", system-ui, sans-serif', gf: 'Instrument+Sans:wght@400;500;600;700', mono: false, groups: ['signage'] },
+  { id: 'Spline Sans Mono', label: 'Spline Sans Mono', stack: '"Spline Sans Mono", ui-monospace, monospace', gf: 'Spline+Sans+Mono:wght@400;500;600;700', mono: true, groups: ['signage'] },
+  { id: 'Chivo Mono', label: 'Chivo Mono', stack: '"Chivo Mono", ui-monospace, monospace', gf: 'Chivo+Mono:wght@400;500;700;800', mono: true, groups: ['signage'] },
 ];
 const BY_ID = Object.fromEntries(CATALOG.map(f => [f.id, f]));
 
@@ -153,21 +160,23 @@ const GROUPS = [
 ];
 
 const ROLES = [
-  { key: 'page', label: 'Page & prose', hint: 'B612 voice · helper, annex' },
-  { key: 'bar', label: 'Bar & wordmark', hint: 'Slab voice · Bar v3, titles' },
-  { key: 'head', label: 'Sheet & group heads', hint: 'Settings, How to play, h2/h3', follow: true },
-  { key: 'data', label: 'Keycaps & small UI', hint: 'kbd, dev rows, tech, dates', follow: true },
+  { key: 'page', label: 'Page & prose', hint: 'B612 voice · articles, helper, annex' },
+  { key: 'bar', label: 'Bar & wordmark', hint: 'Slab voice · Bar v3, titles, cards' },
+  { key: 'head', label: 'Sheet & group heads', hint: 'Settings, How to play, labels', follow: true },
+  { key: 'data', label: 'Keycaps & small UI', hint: 'kbd, dev rows, clock, dates', follow: true },
 ];
 
 const DEFAULT = {
+  toy: 'starchart',
   page: { font: 'B612', custom: '', w: 'auto', ls: '' },
   bar:  { font: 'Iosevka Term Slab', custom: '', w: 'auto', ls: '' },
   head: { font: '@page', custom: '', w: 'auto', ls: '' },
   data: { font: '@bar', custom: '', w: 'auto', ls: '' },
   group: 'core',
+  flipped: false,
   regCase: false,
   dev: false,
-  card: true,
+  cardMode: 'article',
   dimBg: true,
   freezeIntro: false,
 };
@@ -203,7 +212,7 @@ const PRESETS_BY_GROUP = {
   ],
 };
 
-const STORE = 'stimming.typeprobe.v2';
+const STORE = 'stimming.fontforge.v1';
 const MOTION_KEY = 'stimming.motion';
 const statusEl = document.getElementById('fontStatus');
 const frame = /** @type {HTMLIFrameElement} */ (document.getElementById('toyFrame'));
@@ -214,14 +223,16 @@ let state = (() => {
     const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (raw) {
       return {
+        toy: raw.toy === 'pop' ? 'pop' : 'starchart',
         page: { ...DEFAULT.page, ...(raw.page || {}) },
         bar:  { ...DEFAULT.bar,  ...(raw.bar || {}) },
         head: { ...DEFAULT.head, ...(raw.head || {}) },
         data: { ...DEFAULT.data, ...(raw.data || {}) },
         group: GROUPS.some(g => g.id === raw.group) ? raw.group : 'core',
+        flipped: Boolean(raw.flipped),
         regCase: Boolean(raw.regCase),
         dev: Boolean(raw.dev),
-        card: raw.card === undefined ? true : Boolean(raw.card),
+        cardMode: ['article', 'card', 'none'].includes(raw.cardMode) ? raw.cardMode : 'article',
         dimBg: raw.dimBg === undefined ? true : Boolean(raw.dimBg),
         freezeIntro: Boolean(raw.freezeIntro),
       };
@@ -230,7 +241,7 @@ let state = (() => {
   return structuredClone(DEFAULT);
 })();
 
-// Default to reduced motion (0) on first open of the probe; uses the site's exact stimming.motion switch.
+// Default to reduced motion (0) on first open; uses the site's exact stimming.motion switch.
 try {
   if (localStorage.getItem(MOTION_KEY) === null) localStorage.setItem(MOTION_KEY, 'reduce');
 } catch {}
@@ -255,13 +266,16 @@ motionBtn.onclick = () => {
     else localStorage.setItem(MOTION_KEY, 'reduce');
   } catch {}
   paintMotion();
-  loadToyFrame();
+  loadSandbox();
 };
 paintMotion();
 
-// Resolve a role's effective font name and CSS font-family stack.
 function resolveFont(key) {
-  const s = state[key];
+  // Fontflip swaps the two core voices (Page <-> Bar) just as ?fontflip did.
+  const effectiveKey = state.flipped
+    ? (key === 'page' ? 'bar' : key === 'bar' ? 'page' : key)
+    : key;
+  const s = state[effectiveKey];
   const custom = (s.custom || '').trim();
   if (custom) return { name: custom, stack: `"${custom.replace(/"/g, '')}", system-ui, sans-serif`, local: false };
   if (s.font === '@page') return resolveFont('page');
@@ -284,8 +298,7 @@ function ensureFrameFont(doc, info) {
   link.onload = () => {
     statusEl.textContent = `Loaded ${info.name}`;
     const win = /** @type {any} */ (frame.contentWindow);
-    const active = doc.querySelector('.intro[data-probe-freeze]');
-    if (active) setTimeout(() => win?.__probeFitIntro?.(active), 80);
+    setTimeout(() => win?.__probeFitIntro?.(), 80);
   };
   link.onerror = () => {
     if (link.dataset.retried) { statusEl.textContent = `Local/fallback: ${info.name}`; return; }
@@ -329,36 +342,39 @@ ${LOCAL_FONT_CSS}
 .sg-ui { --slab: ${b.stack} !important; }
 .stim-annex .about { --ax-slab: ${b.stack} !important; }
 
-/* Bar v3, Ribbon tray, Wordmark, Intro display & Annex display slab voice */
+/* Bar v3, Ribbon tray, Wordmark, Intro display, Star Chart display & Annex slab titles */
 .mark, .sg-home .mark, .sg-ui, .sg-bar, .sg-btn, .sg-opt, .sg-row, .sg-tip,
 .sgt-tray, .sgt-tile, .sgt-label, .sgt-letter,
 .intro .intro-name, .intro[data-look] .intro-name,
+.sl-card .c-name, .sl-art .a-name, .sl-art .a-eggs, .sl-art .a-egg,
 .about .ax-title h1, .about .ax-nl, .about .ax-nl b, .about .ax-series, .about .ax-play, .ax-veil span,
 .about .ax-credit .ax-word .mark, .about .ax-sig-main,
-.probe-card .c-name, .probe-card .c-more, .about .axl h2, .about .axl h3, .about .axl blockquote, .about .axl-drop::first-letter {
+.about .axl h2, .about .axl h3, .about .axl blockquote, .about .axl-drop::first-letter {
   ${decl(state.bar, b)}
 }
 
-/* Page, Intro copy, How to play prose, Ribbon description & Annex body voice */
+/* Page, Intro copy, Star Chart articles/facts, How to play prose & Annex body */
 body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[data-look] .intro-tag,
 .intro .intro-tag--nl, .intro[data-look] .intro-tag--nl, .intro .intro-sub, .intro[data-look] .intro-sub,
 .sg-ui .sg-quip, .sg-ui .sg-how-row > span, .sgt-about,
+.sl-card .c-latin, .sl-card .c-v, .sl-art, .sl-art .a-latin, .sl-art .a-v, .sl-art .a-text, .sl-art .a-src, .sl-art .a-egg-rows dd,
+.sl-art :is(.a-photo, .a-inline) figcaption,
 .about .ax-tag, .about .ax-nl span, .about .ax-empty p, .about .ax-attr li, .about .ax-attr-what, .about .ax-attr-by,
-.about .axl, .about .axl p, .about .axl-stand, .about .axl-fig figcaption, .about .axl-entry-body h4, .about .axl-entry-body p,
-.probe-card .c-latin, .probe-card .c-v, .probe-card .c-article p {
+.about .axl, .about .axl p, .about .axl-stand, .about .axl-fig figcaption, .about .axl-entry-body h4, .about .axl-entry-body p {
   ${decl(state.page, p)}
 }
 
-/* Sheet titles, Ribbon titles, Group headings, Star Chart kickers & Annex rubrics */
+/* Sheet titles, Ribbon titles, Group headings, Star Chart fact keys & Annex rubrics */
 .sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .sgt-title,
-.about .ax-pair-lab, .about .ax-attr h2,
-.probe-card .c-type, .probe-card .c-k, .about .axl-kicker {
+.sl-card .c-type, .sl-card .c-k, .sl-art .a-type, .sl-art .a-k, .sl-art .a-hint, .sl-card .c-hint,
+.about .ax-pair-lab, .about .ax-attr h2, .about .axl-kicker {
   ${decl(state.head, h)}
 }
 
-/* Keycaps, Dev drawer rows, Intro tags/access/loader & Annex metadata/footer */
+/* Keycaps, Dev drawer rows, Star Chart clock/sun ratio, Intro tags & Annex metadata/footer */
 .sg-ui .sg-input kbd, .sg-ui .sg-input small, .sg-ui .sg-cap, .sg-ui .sg-sheet-hd em,
 .sg-dev-row, .sg-dev-lb, .sg-dev-v, .sg-dev-gh small,
+.sl-clock, .sl-card .c-sun-k, .sl-card .c-hint kbd, .sl-art .a-hint kbd,
 .intro .acc, .intro .intro-tech .tag, .intro-snd, .intro-num, .intro-loader > .intro-note, .intro-loader > .intro-wait,
 .about .ax-tech, .about .ax-tech .tag, .about .ax-pair, .about .ax-pair-line, .about .ax-pair-play,
 .about .ax-attr-ver, .about .ax-attr-lic, .about .ax-credit, .about .ax-sig-pre, .about .ax-sig-post,
@@ -366,72 +382,16 @@ body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[d
   ${decl(state.data, d)}
 }
 
-/* Consistent gutters across narrow (Iosevka) and wide (B612) fonts: replace ch/em tracks with fixed px. */
+/* Consistent pixel-locked gutters across narrow (Iosevka) and wide (B612) fonts. */
 .about .ax-col { max-width: 1040px !important; width: 100% !important; }
 .about .ax-aside { max-width: min(36vw, 400px) !important; }
 .sg-ui .sg-how-row { grid-template-columns: 96px minmax(0, 1fr) !important; column-gap: 14px !important; }
 .sg-dev-row { grid-template-columns: 112px minmax(0, 1fr) 52px !important; }
+.sl-art { width: min(560px, 88%) !important; }
+.sl-art .a-facts { grid-template-columns: 124px minmax(0, 1fr) !important; column-gap: 16px !important; }
+.sl-card .c-facts { grid-template-columns: 108px minmax(0, 1fr) !important; column-gap: 16px !important; }
 
-/* Spike legibility scrim over bright Pop field bubbles. */
-html.probe-dim .stim-frame > .stage { position: relative; }
-html.probe-dim .stim-frame > .stage::after {
-  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: oklch(0.07 0.012 275 / 0.46);
-}
-
-/* Star Chart style floating info/article card with Bar v3 feathered blur on interaction. */
-.probe-card {
-  position: absolute; left: 5%; top: 14%; z-index: 5; isolation: isolate;
-  width: min(390px, 86%); max-width: min(390px, 86%); padding: 12px 14px; color: var(--fg);
-  font-size: clamp(13px, 1.35vw, 15px);
-  text-shadow: 0 1px 12px oklch(0.06 0.01 275 / 0.92), 0 0 2px oklch(0.04 0.01 275 / 0.85);
-}
-.probe-card[hidden] { display: none; }
-/* Feathered Bar v3 blur + dark veil (no box edge); deepens at 30 fps on hover or open article. */
-.probe-card::before {
-  content: ""; position: absolute; inset: -34px -48px; z-index: -1; pointer-events: none;
-  background: oklch(0.08 0.012 275 / 0.54);
-  -webkit-backdrop-filter: blur(14px) brightness(0.58); backdrop-filter: blur(14px) brightness(0.58);
-  -webkit-mask-image:
-    linear-gradient(to right, transparent, #000 58px, #000 calc(100% - 58px), transparent),
-    linear-gradient(to bottom, transparent, #000 46px, #000 calc(100% - 46px), transparent);
-  mask-image:
-    linear-gradient(to right, transparent, #000 58px, #000 calc(100% - 58px), transparent),
-    linear-gradient(to bottom, transparent, #000 46px, #000 calc(100% - 46px), transparent);
-  -webkit-mask-composite: source-in; mask-composite: intersect;
-  opacity: 0.78;
-  transition: opacity 0.2s steps(6, end), background 0.2s steps(6, end);
-}
-.probe-card:is(:hover, :focus-within, .is-open)::before {
-  opacity: 1;
-  background: oklch(0.07 0.012 275 / 0.76);
-  -webkit-backdrop-filter: blur(18px) brightness(0.42); backdrop-filter: blur(18px) brightness(0.42);
-}
-.probe-card p { margin: 0; }
-.probe-card .c-name { font-size: clamp(32px, 4.6vw, 54px); font-weight: 800; line-height: 1.02; letter-spacing: 0.01em; text-transform: uppercase; }
-.probe-card .c-type { margin-top: 0.7em; font-size: 0.9em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
-.probe-card .c-latin { margin-top: 0.35em; font-size: 1.05em; font-weight: 400; opacity: 0.86; }
-.probe-card .c-facts { display: grid; grid-template-columns: 108px minmax(0, 1fr); column-gap: 16px; row-gap: 5px; margin-top: 14px; }
-.probe-card .c-row { display: contents; }
-.probe-card .c-k { font-size: 0.78em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.68; align-self: baseline; }
-.probe-card .c-v { font-size: 1em; font-weight: 400; align-self: baseline; font-variant-numeric: tabular-nums; }
-.probe-card .c-more {
-  appearance: none; position: relative; isolation: isolate; margin: 12px 0 0 -10px; padding: 0 10px; height: 32px;
-  border: 0; background: none; color: var(--fg); cursor: pointer;
-  font-family: var(--slab); font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-}
-.probe-card .c-more::before {
-  content: ""; position: absolute; inset: 4px 0; z-index: -1; background: #fff;
-  clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end);
-}
-.probe-card .c-more:is(:hover, [aria-expanded="true"])::before { clip-path: inset(0 0); }
-.probe-card .c-more:is(:hover, [aria-expanded="true"]) { color: var(--bg); text-shadow: none; }
-.probe-card .c-article { margin-top: 10px; padding-top: 10px; border-top: 1px solid oklch(0.94 0.008 275 / 0.22); display: grid; gap: 8px; }
-.probe-card .c-article[hidden] { display: none; }
-.probe-card .c-article p { font-size: 0.94em; line-height: 1.5; color: color-mix(in oklch, var(--fg) 90%, transparent); }
-@media (max-width: 640px) { .probe-card { left: 6%; top: 12%; } }
-
-/* Pop field mock blog post inside the real Annex column (fixed 720 px measure so gutters never jump). */
+/* Pop field mock blog post inside the real Annex column (fixed 720 px measure). */
 .about .axl { margin: var(--ax-gap, 28px) 0 0; font-size: 17px; line-height: 1.65; color: var(--fg); max-width: 720px; width: 100%; }
 .about .axl-kicker { margin: 0 0 8px !important; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ax-ink); }
 .about .axl h2 { margin: 0.1em 0 0.45em; font-size: clamp(28px, 4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.01em; text-transform: uppercase; text-wrap: balance; }
@@ -454,224 +414,65 @@ ${state.regCase ? '*, *::before, *::after { text-transform: none !important; }' 
 
 /** @type {MutationObserver | null} */
 let headObs = null;
-/** @type {MutationObserver | null} */
-let bodyObs = null;
-let frozenRunning = false;
-const popAnnexPromise = fetch('../pop/annex.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-
-// Runs the real shared/intro.js inside the live iframe and pauses it cleanly at the exact hold beat.
-function syncFrozenIntro(doc) {
-  const win = /** @type {any} */ (frame.contentWindow);
-  if (!win) return;
-  if (!state.freezeIntro) {
-    frozenRunning = false;
-    win.__probeIntroRelease?.();
-    win.__probeIntroRelease = null;
-    doc.querySelectorAll('.intro[data-probe-freeze]').forEach(el => el.remove());
-    return;
-  }
-  const active = doc.querySelector('.intro[data-probe-freeze]');
-  if (active) {
-    // Re-fit the real intro whenever fonts change so typography stays centered and proportioned.
-    win.__probeFitIntro?.(active);
-    return;
-  }
-  if (frozenRunning) return;
-  frozenRunning = true;
-  // Remove any finished intro, then mount Pop field's exact original .intro markup and run shared/intro.js.
-  doc.querySelectorAll('.intro').forEach(el => el.remove());
-  const root = doc.createElement('div');
-  root.className = 'intro';
-  root.setAttribute('aria-hidden', 'true');
-  root.setAttribute('data-probe-freeze', '1');
-  root.innerHTML = '<div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(../shared/emblems/pop.svg)"></span><span class="intro-name">Pop field</span></div></div>';
-  doc.body.prepend(root);
-
-  const runner = doc.createElement('script');
-  runner.type = 'module';
-  runner.textContent = `
-    import { intro, fitIntro } from '../shared/intro.js';
-    const root = document.querySelector('.intro[data-probe-freeze]');
-    window.__probeFitIntro = el => { try { fitIntro(el); } catch {} };
-    if (root) {
-      let release = null;
-      const holdForever = new Promise(r => { release = r; });
-      window.__probeIntroRelease = () => { release?.(); root.remove(); };
-      intro({
-        id: 'pop',
-        ready: Promise.resolve(),
-        min: 3600000,
-        gate: phase => {
-          if (phase === 'hold') {
-            try { fitIntro(root); } catch {}
-            return holdForever;
-          }
-        },
-      });
-    }
-  `;
-  doc.head.append(runner);
-  runner.remove();
-}
-
-function mountStarCard(doc) {
-  const host = doc.querySelector('.stim-frame') || doc.querySelector('.stage');
-  if (!host) return;
-  let card = doc.getElementById('probe-star-card');
-  if (!card) {
-    card = doc.createElement('aside');
-    card.id = 'probe-star-card';
-    card.className = 'probe-card';
-    card.setAttribute('aria-label', 'Star Chart style info fields');
-    card.innerHTML = `
-      <p class="c-name">Pop field</p>
-      <p class="c-type">Glossy polymer · Poke series</p>
-      <p class="c-latin">Bubbelplastiek · /ˈbʏbəlplɑsˌtik/</p>
-      <div class="c-facts">
-        <div class="c-row"><span class="c-k">Materials</span><span class="c-v">18 finishes</span></div>
-        <div class="c-row"><span class="c-k">Domes</span><span class="c-v">144 per sheet</span></div>
-        <div class="c-row"><span class="c-k">Gesture</span><span class="c-v">Press, drag, hold</span></div>
-        <div class="c-row"><span class="c-k">Sound</span><span class="c-v">Live Web Audio</span></div>
-        <div class="c-row"><span class="c-k">Version</span><span class="c-v">1.5 · Signal bar</span></div>
-      </div>
-      <button type="button" class="c-more" aria-expanded="false">Read article</button>
-      <div class="c-article" hidden>
-        <p>Bubble wrap is one of the few objects that becomes more valuable when you destroy it. Full domes shine; spent ones go dull, leaving a tiny history of pressure written in plastic.</p>
-        <p>Drag across a row to pop a line, or hold a press to burst a larger cluster. Eighteen materials shift the light, the burst, and the live Web Audio pop.</p>
-      </div>`;
-    const more = card.querySelector('.c-more');
-    const body = card.querySelector('.c-article');
-    if (more instanceof HTMLButtonElement && body instanceof HTMLElement) {
-      more.onclick = () => {
-        const open = body.hidden;
-        body.hidden = !open;
-        card.classList.toggle('is-open', open);
-        more.setAttribute('aria-expanded', String(open));
-        more.textContent = open ? 'Close article' : 'Read article';
-      };
-    }
-    host.append(card);
-  }
-  card.hidden = !state.card;
-  doc.documentElement.classList.toggle('probe-dim', state.dimBg);
-}
-
-async function mountPopAnnex(doc) {
-  const about = doc.querySelector('section.about');
-  const slot = about?.querySelector('.ax-empty');
-  if (!about || !slot || doc.getElementById('probe-pop-article')) return;
-  const ax = await popAnnexPromise;
-  if (!ax || !slot.isConnected) return;
-  const art = doc.createElement('article');
-  art.id = 'probe-pop-article';
-  art.className = 'axl axl-essay';
-
-  const kicker = doc.createElement('p');
-  kicker.className = 'axl-kicker';
-  kicker.textContent = 'The idea · Pop field';
-  const h2 = doc.createElement('h2');
-  h2.textContent = 'Destruction without consequence';
-  art.append(kicker, h2);
-
-  const idea = ax.idea || [];
-  idea.forEach((para, idx) => {
-    if (idx === 10) {
-      const q = doc.createElement('blockquote');
-      q.textContent = para;
-      art.append(q);
-      return;
-    }
-    const p = doc.createElement('p');
-    if (idx === 0) p.className = 'axl-stand';
-    else if (idx === 1) p.className = 'axl-drop';
-    p.textContent = para;
-    art.append(p);
-  });
-
-  if (ax.how?.length) {
-    const h3 = doc.createElement('h3');
-    h3.textContent = 'Making of';
-    art.append(h3);
-    for (const para of ax.how) {
-      const p = doc.createElement('p');
-      p.textContent = para;
-      art.append(p);
-    }
-  }
-
-  if (ax.notes?.length) {
-    const h3 = doc.createElement('h3');
-    h3.textContent = 'Field notes';
-    const notes = doc.createElement('div');
-    notes.className = 'axl-notes';
-    for (const n of ax.notes) {
-      const entry = doc.createElement('div');
-      entry.className = 'axl-entry';
-      const when = doc.createElement('p');
-      when.className = 'axl-when';
-      when.textContent = n.date;
-      const body = doc.createElement('div');
-      body.className = 'axl-entry-body';
-      const h4 = doc.createElement('h4');
-      h4.textContent = n.title;
-      const p = doc.createElement('p');
-      p.textContent = n.text;
-      body.append(h4, p);
-      entry.append(when, body);
-      notes.append(entry);
-    }
-    art.append(h3, notes);
-  }
-
-  slot.replaceWith(art);
-}
 
 function applyToFrame() {
   try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
   const doc = frame.contentDocument;
+  const win = /** @type {any} */ (frame.contentWindow);
   if (!doc?.head) return;
   for (const k of ['page', 'bar', 'head', 'data']) ensureFrameFont(doc, resolveFont(k));
   let st = doc.getElementById('stim-type-probe');
-  if (!st) {
-    st = doc.createElement('style');
-    st.id = 'stim-type-probe';
-  }
+  if (!st) { st = doc.createElement('style'); st.id = 'stim-type-probe'; }
   st.textContent = buildFrameCSS();
-  // Keep our probe sheet last so late-loaded signal.css / annex.css never override it.
   if (doc.head.lastElementChild !== st) doc.head.append(st);
-  mountStarCard(doc);
-  mountPopAnnex(doc);
-  syncFrozenIntro(doc);
+  doc.documentElement.classList.toggle('probe-dim', state.dimBg);
+  win?.__probeFreezeIntro?.(state.freezeIntro);
+  win?.__probeFitIntro?.();
 }
 
-function loadToyFrame() {
+function paintToyChrome() {
+  const isSC = state.toy === 'starchart';
+  document.querySelectorAll('#toySwitch button').forEach(b => {
+    const on = b.dataset.toy === state.toy;
+    b.setAttribute('aria-selected', String(on));
+    b.setAttribute('aria-pressed', String(on));
+  });
+  document.querySelectorAll('.sc-only').forEach(el => { /** @type {HTMLElement} */ (el).hidden = !isSC; });
+  document.getElementById('articleBtn').setAttribute('aria-pressed', String(state.cardMode === 'article'));
+  document.getElementById('cardBtn').setAttribute('aria-pressed', String(state.cardMode === 'card'));
+}
+
+function loadSandbox() {
   headObs?.disconnect();
   headObs = null;
-  bodyObs?.disconnect();
-  bodyObs = null;
-  frozenRunning = false;
-  statusEl.textContent = 'Loading Pop field…';
+  paintToyChrome();
+  const name = state.toy === 'pop' ? 'Pop field' : 'Star Chart';
+  statusEl.textContent = `Loading ${name} sandbox…`;
   frame.onload = () => {
     const doc = frame.contentDocument;
-    if (!doc?.head || !doc.body) return;
+    const win = /** @type {any} */ (frame.contentWindow);
+    if (!doc?.head) return;
     applyToFrame();
     headObs = new MutationObserver(() => {
       const st = doc.getElementById('stim-type-probe');
       if (st && doc.head.lastElementChild !== st) doc.head.append(st);
     });
     headObs.observe(doc.head, { childList: true });
-    bodyObs = new MutationObserver(() => {
-      mountStarCard(doc);
-      mountPopAnnex(doc);
-      syncFrozenIntro(doc);
-    });
-    bodyObs.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-look'] });
-    statusEl.textContent = `Pop field live (${motionOn() ? 'Motion 0' : 'Motion 1'})`;
+    if (state.toy === 'starchart') {
+      // Wait one tick for async article/card init inside the sandbox, then sync mode.
+      setTimeout(() => {
+        if (state.cardMode !== 'article') win?.__probeCardMode?.(state.cardMode);
+        if (state.freezeIntro) win?.__probeFreezeIntro?.(true);
+      }, 220);
+    } else if (state.freezeIntro) {
+      setTimeout(() => win?.__probeFreezeIntro?.(true), 120);
+    }
+    statusEl.textContent = `${name} sandbox ready (${motionOn() ? 'Motion 0' : 'Motion 1'})`;
   };
-  frame.src = `../pop/?qa${state.dev ? '&dev' : ''}`;
+  frame.src = `type-sandbox.html?toy=${state.toy}${state.dev ? '&dev' : ''}`;
 }
 
-// Render master font group toggle + group-filtered presets.
+// Render master font group toggle + group-filtered presets + role selectors.
 function visibleCatalog(selectedFont) {
   const list = state.group === 'all' ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
   if (selectedFont && !selectedFont.startsWith('@') && BY_ID[selectedFont] && !list.some(f => f.id === selectedFont)) {
@@ -710,9 +511,10 @@ function buildPresets() {
     if (i) host.append(Object.assign(document.createElement('span'), { className: 'sl', textContent: '/' }));
     const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: label });
     b.onclick = () => {
-      const keep = { group: state.group, dev: state.dev, regCase: state.regCase, card: state.card, dimBg: state.dimBg, freezeIntro: state.freezeIntro };
-      state = { ...structuredClone(DEFAULT), ...keep };
+      const keep = { toy: state.toy, group: state.group, dev: state.dev, regCase: state.regCase, cardMode: state.cardMode, dimBg: state.dimBg, freezeIntro: state.freezeIntro };
+      state = { ...structuredClone(DEFAULT), ...keep, flipped: false };
       for (const [k, v] of Object.entries(patch)) state[k] = { ...state[k], ...v };
+      flipBtn.setAttribute('aria-pressed', 'false');
       buildRoles();
       applyToFrame();
       statusEl.textContent = `Preset: ${label}`;
@@ -721,7 +523,6 @@ function buildPresets() {
   });
 }
 
-// Render 4 role editors filtered by the active master group.
 function buildRoles() {
   const host = document.getElementById('roles');
   host.replaceChildren(...ROLES.map(({ key, label, hint, follow }) => {
@@ -772,7 +573,15 @@ function buildRoles() {
   }));
 }
 
-// Wire top and footer actions.
+// Wire toy switcher and dock controls.
+document.getElementById('toySwitch').addEventListener('click', e => {
+  const b = e.target instanceof Element ? e.target.closest('button') : null;
+  if (!b?.dataset.toy || b.dataset.toy === state.toy) return;
+  state.toy = b.dataset.toy;
+  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
+  loadSandbox();
+});
+
 const introBtn = document.getElementById('introBtn');
 introBtn.setAttribute('aria-pressed', String(state.freezeIntro));
 introBtn.onclick = () => {
@@ -781,13 +590,14 @@ introBtn.onclick = () => {
   applyToFrame();
 };
 
-const cardBtn = document.getElementById('cardBtn');
-cardBtn.setAttribute('aria-pressed', String(state.card));
-cardBtn.onclick = () => {
-  state.card = !state.card;
-  cardBtn.setAttribute('aria-pressed', String(state.card));
-  applyToFrame();
+const setCardMode = mode => {
+  state.cardMode = state.cardMode === mode ? 'none' : mode;
+  paintToyChrome();
+  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
+  /** @type {any} */ (frame.contentWindow)?.__probeCardMode?.(state.cardMode);
 };
+document.getElementById('articleBtn').onclick = () => setCardMode('article');
+document.getElementById('cardBtn').onclick = () => setCardMode('card');
 
 const dimBtn = document.getElementById('dimBtn');
 dimBtn.setAttribute('aria-pressed', String(state.dimBg));
@@ -801,23 +611,20 @@ document.getElementById('annexBtn').onclick = () => {
   const doc = frame.contentDocument;
   const win = frame.contentWindow;
   if (!doc || !win) return;
-  // Click Bar v3's real About book button when available, else toggle scroll between top and Annex.
   const book = doc.querySelector('.sg-read .sg-btn');
   const about = doc.querySelector('section.about');
-  if (win.scrollY > 120) {
-    win.scrollTo({ top: 0, behavior: 'instant' });
-  } else if (book instanceof HTMLElement && !doc.documentElement.classList.contains('ax-read')) {
-    book.click();
-  } else if (about) {
-    about.scrollIntoView({ behavior: 'instant' });
-  }
+  if (win.scrollY > 120) win.scrollTo({ top: 0, behavior: 'instant' });
+  else if (book instanceof HTMLElement && !doc.documentElement.classList.contains('ax-read')) book.click();
+  else if (about) about.scrollIntoView({ behavior: 'instant' });
 };
 
 const devBtn = document.getElementById('devBtn');
 devBtn.setAttribute('aria-pressed', String(state.dev));
-devBtn.onclick = () => { state.dev = !state.dev; devBtn.setAttribute('aria-pressed', String(state.dev)); loadToyFrame(); };
-
-document.getElementById('reloadBtn').onclick = () => loadToyFrame();
+devBtn.onclick = () => {
+  state.dev = !state.dev;
+  devBtn.setAttribute('aria-pressed', String(state.dev));
+  loadSandbox();
+};
 
 const mixerEl = document.getElementById('mixer');
 const toggleMixer = document.getElementById('toggleMixer');
@@ -827,12 +634,13 @@ toggleMixer.onclick = () => {
   toggleMixer.setAttribute('aria-pressed', String(show));
 };
 
-document.getElementById('swapBtn').onclick = () => {
-  const prev = { font: state.page.font, custom: state.page.custom };
-  state.page.font = state.bar.font; state.page.custom = state.bar.custom;
-  state.bar.font = prev.font; state.bar.custom = prev.custom;
-  buildRoles(); applyToFrame();
-  statusEl.textContent = 'Swapped Page ↔ Bar';
+const flipBtn = document.getElementById('flipBtn');
+flipBtn.setAttribute('aria-pressed', String(state.flipped));
+flipBtn.onclick = () => {
+  state.flipped = !state.flipped;
+  flipBtn.setAttribute('aria-pressed', String(state.flipped));
+  applyToFrame();
+  statusEl.textContent = state.flipped ? 'Fontflip on (Page ↔ Bar swapped)' : 'Fontflip off';
 };
 
 const regCaseBtn = document.getElementById('regCaseBtn');
@@ -843,14 +651,34 @@ regCaseBtn.onclick = () => {
   applyToFrame();
 };
 
+document.getElementById('randBtn').onclick = () => {
+  const pool = state.group === 'all' ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
+  const sans = pool.filter(f => !f.mono);
+  const mono = pool.filter(f => f.mono);
+  const pick = list => list[Math.floor(Math.random() * list.length)].id;
+  const p = pick(sans.length ? sans : pool);
+  const b = pick(mono.length ? mono : pool);
+  state.flipped = false;
+  flipBtn.setAttribute('aria-pressed', 'false');
+  state.page = { ...DEFAULT.page, font: p };
+  state.bar = { ...DEFAULT.bar, font: b };
+  state.head = { ...DEFAULT.head, font: Math.random() < 0.75 ? '@page' : pick(sans.length ? sans : pool) };
+  state.data = { ...DEFAULT.data, font: Math.random() < 0.75 ? '@bar' : pick(mono.length ? mono : pool) };
+  buildRoles();
+  applyToFrame();
+  const gLabel = GROUPS.find(g => g.id === state.group)?.label || state.group;
+  statusEl.textContent = `Random (${gLabel}): ${p} + ${b}`;
+};
+
 document.getElementById('copyBtn').onclick = async () => {
   try { await navigator.clipboard.writeText(buildFrameCSS() + '\n'); statusEl.textContent = 'Copied CSS overrides'; }
   catch { statusEl.textContent = 'Copy blocked by browser'; }
 };
 
 document.getElementById('resetBtn').onclick = () => {
-  const keep = { group: state.group, dev: state.dev, card: state.card, dimBg: state.dimBg, freezeIntro: state.freezeIntro };
+  const keep = { toy: state.toy, group: state.group, dev: state.dev, cardMode: state.cardMode, dimBg: state.dimBg, freezeIntro: state.freezeIntro };
   state = { ...structuredClone(DEFAULT), ...keep };
+  flipBtn.setAttribute('aria-pressed', 'false');
   regCaseBtn.setAttribute('aria-pressed', 'false');
   buildGroups(); buildPresets(); buildRoles(); applyToFrame();
   statusEl.textContent = 'Reset to current Stimming fonts';
@@ -859,6 +687,6 @@ document.getElementById('resetBtn').onclick = () => {
 buildGroups();
 buildPresets();
 buildRoles();
-loadToyFrame();
+loadSandbox();
 </script>
 </html>

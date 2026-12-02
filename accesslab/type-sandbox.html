@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Type sandbox</title>
+<style>html { background: oklch(0.16 0.012 275); }</style>
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<script type="importmap">
+{
+  "imports": {
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm"
+  }
+}
+</script>
+<style>
+/* Inert zero-WebGL stage: static toy still behind 100% real shell, Bar v3, cards and Annex UI. */
+.stage {
+  background-color: oklch(0.08 0.01 275);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+/* Dim scrim over bright stills when toggled on from Font Forge. */
+html.probe-dim .stim-frame > .stage::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: oklch(0.06 0.012 275 / 0.44);
+}
+/* Star Chart bar glyph styling (matches starchart/index.html). */
+.sl-bar-glyph { width: 18px; height: 18px; flex: none; }
+/* Pop field dome preview swatch inside the real Bar v3 ribbon tray (no WebGL). */
+.pop-dome {
+  display: block; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, oklch(0.98 0.02 275 / 0.85), var(--c) 46%, oklch(0.18 0.04 275 / 0.92) 100%);
+  box-shadow: inset 0 -6px 12px oklch(0 0 0 / 0.35), 0 4px 12px oklch(0 0 0 / 0.35);
+}
+/* Subtle feathered Bar v3 blur enhancement on Star Chart info & article cards when hovered/open. */
+.sl-card::before, .sl-art::before {
+  -webkit-backdrop-filter: blur(14px) brightness(0.62);
+  backdrop-filter: blur(14px) brightness(0.62);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 54px, #000 calc(100% - 54px), transparent),
+    linear-gradient(to bottom, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+  mask-image:
+    linear-gradient(to right, transparent, #000 54px, #000 calc(100% - 54px), transparent),
+    linear-gradient(to bottom, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  transition: opacity 0.2s steps(6, end);
+}
+.sl-card:hover::before, .sl-art:is(:hover, :focus-within)::before {
+  -webkit-backdrop-filter: blur(18px) brightness(0.46);
+  backdrop-filter: blur(18px) brightness(0.46);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <div class="stage" id="stage"></div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name"></h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+<script type="module">
+import { initPage, pageReady } from '../shared/stim.js';
+import { intro, fitIntro } from '../shared/intro.js';
+
+const params = new URLSearchParams(location.search);
+const toyId = params.get('toy') === 'pop' ? 'pop' : 'starchart';
+const stage = /** @type {HTMLElement} */ (document.getElementById('stage'));
+
+// Keep this sandbox 100% inert: no link ever navigates away.
+document.addEventListener('click', e => {
+  const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+  if (a) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+stage.style.backgroundImage = `url("../shared/stills/${toyId}.webp")`;
+document.title = toyId === 'pop' ? 'Pop field · sandbox' : 'Star Chart · sandbox';
+document.getElementById('toy-name').textContent = toyId === 'pop' ? 'Pop field' : 'Star Chart';
+
+// Real Intro freeze hook: runs shared/intro.js paused cleanly at the authentic 'hold' beat.
+let introRelease = null;
+let introRunning = false;
+window.__probeFitIntro = () => {
+  const active = document.querySelector('.intro[data-probe-freeze]');
+  if (active instanceof HTMLElement) { try { fitIntro(active); } catch {} }
+};
+window.__probeFreezeIntro = on => {
+  if (!on) {
+    introRunning = false;
+    introRelease?.();
+    introRelease = null;
+    document.querySelectorAll('.intro[data-probe-freeze]').forEach(el => el.remove());
+    return;
+  }
+  const active = document.querySelector('.intro[data-probe-freeze]');
+  if (active instanceof HTMLElement) { try { fitIntro(active); } catch {} return; }
+  if (introRunning) return;
+  introRunning = true;
+  document.querySelectorAll('.intro').forEach(el => el.remove());
+  const root = document.createElement('div');
+  root.className = 'intro';
+  root.setAttribute('aria-hidden', 'true');
+  root.setAttribute('data-probe-freeze', '1');
+  const emb = toyId === 'pop' ? '../shared/emblems/pop.svg' : '../shared/emblems/starchart.svg';
+  const label = toyId === 'pop' ? 'Pop field' : 'Star Chart';
+  root.innerHTML = `<div class="intro-mark"><div class="intro-text"><span class="intro-emblem" style="--emblem: url(${emb})"></span><span class="intro-name">${label}</span></div></div>`;
+  document.body.prepend(root);
+  const holdForever = new Promise(r => { introRelease = r; });
+  intro({
+    id: toyId,
+    ready: Promise.resolve(),
+    min: 3600000,
+    gate: phase => {
+      if (phase === 'hold') {
+        try { fitIntro(root); } catch {}
+        return holdForever;
+      }
+    },
+  });
+};
+
+// Inject Pop field's mock blog post into the Annex once shared/annex.js builds .ax-empty.
+const popAnnexPromise = fetch('../pop/annex.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+async function mountAnnexPost() {
+  const about = document.querySelector('section.about');
+  const slot = about?.querySelector('.ax-empty');
+  if (!about || !slot || document.getElementById('probe-pop-article')) return;
+  const ax = await popAnnexPromise;
+  if (!ax || !slot.isConnected) return;
+  const art = document.createElement('article');
+  art.id = 'probe-pop-article';
+  art.className = 'axl axl-essay';
+  const kicker = document.createElement('p');
+  kicker.className = 'axl-kicker';
+  kicker.textContent = toyId === 'pop' ? 'The idea · Pop field' : 'Sample annex essay · Pop field copy';
+  const h2 = document.createElement('h2');
+  h2.textContent = 'Destruction without consequence';
+  art.append(kicker, h2);
+  (ax.idea || []).forEach((para, idx) => {
+    if (idx === 10) {
+      const q = document.createElement('blockquote');
+      q.textContent = para;
+      art.append(q);
+      return;
+    }
+    const p = document.createElement('p');
+    if (idx === 0) p.className = 'axl-stand';
+    else if (idx === 1) p.className = 'axl-drop';
+    p.textContent = para;
+    art.append(p);
+  });
+  if (ax.how?.length) {
+    const h3 = document.createElement('h3');
+    h3.textContent = 'Making of';
+    art.append(h3);
+    for (const para of ax.how) {
+      const p = document.createElement('p');
+      p.textContent = para;
+      art.append(p);
+    }
+  }
+  if (ax.notes?.length) {
+    const h3 = document.createElement('h3');
+    h3.textContent = 'Field notes';
+    const notes = document.createElement('div');
+    notes.className = 'axl-notes';
+    for (const n of ax.notes) {
+      const entry = document.createElement('div');
+      entry.className = 'axl-entry';
+      const when = document.createElement('p');
+      when.className = 'axl-when';
+      when.textContent = n.date;
+      const body = document.createElement('div');
+      body.className = 'axl-entry-body';
+      const h4 = document.createElement('h4');
+      h4.textContent = n.title;
+      const p = document.createElement('p');
+      p.textContent = n.text;
+      body.append(h4, p);
+      entry.append(when, body);
+      notes.append(entry);
+    }
+    art.append(h3, notes);
+  }
+  slot.replaceWith(art);
+}
+new MutationObserver(() => mountAnnexPost()).observe(document.body, { childList: true, subtree: true });
+
+if (toyId === 'starchart') {
+  // Real Star Chart UI modules, zero WebGL rendering.
+  const [
+    { STARS },
+    { chartItems },
+    { glyph },
+    { cardLines },
+    { makeCard, CARD_STYLES },
+    { makeArticle, loadArticles },
+    { makeRail },
+    { makeClock },
+  ] = await Promise.all([
+    import('../starchart/sun.js'),
+    import('../starchart/chart.js'),
+    import('../starchart/glyphs.js'),
+    import('../starchart/facts.js'),
+    import('../starchart/card.js'),
+    import('../starchart/article.js'),
+    import('../starchart/rail.js'),
+    import('../starchart/clock.js'),
+  ]);
+
+  const PICKS = [
+    ['zetaoph', 'Zeta Ophiuchi', 'oklch(0.7 0.16 275)'], ['regulus', 'Regulus', 'oklch(0.82 0.09 245)'],
+    ['vega', 'Vega', 'oklch(0.94 0.02 250)'], ['sirius', 'Sirius', 'oklch(0.9 0.04 250)'],
+    ['procyon', 'Procyon', 'oklch(0.9 0.07 90)'], ['przyb', "Przybylski's star", 'oklch(0.9 0.09 100)'],
+    ['sun', 'Sun', 'oklch(0.82 0.15 80)'], ['epseri', 'Epsilon Eridani', 'oklch(0.7 0.17 50)'],
+    ['proxima', 'Proxima', 'oklch(0.62 0.19 35)'], ['luhman', 'Luhman 16', 'oklch(0.5 0.12 10)'],
+    ['wise', 'WISE 0855', 'oklch(0.4 0.04 10)'], ['ttauri', 'T Tauri', 'oklch(0.72 0.15 60)'],
+    ['fomalhaut', 'Fomalhaut', 'oklch(0.93 0.03 240)'], ['j1407', 'J1407b', 'oklch(0.78 0.15 58)'],
+    ['arcturus', 'Arcturus', 'oklch(0.7 0.15 50)'], ['polaris', 'Polaris', 'oklch(0.92 0.06 95)'],
+    ['hubblev1', 'Hubble V1', 'oklch(0.86 0.1 80)'], ['gaiabh1', 'Gaia BH1', 'oklch(0.84 0.13 80)'],
+    ['betalyr', 'Beta Lyrae', 'oklch(0.84 0.08 240)'], ['s5hvs1', 'S5-HVS1', 'oklch(0.9 0.05 245)'],
+    ['rigel', 'Rigel', 'oklch(0.8 0.1 240)'], ['mira', 'Mira', 'oklch(0.62 0.19 30)'],
+    ['betelgeuse', 'Betelgeuse', 'oklch(0.68 0.18 45)'], ['rlep', 'R Leporis', 'oklch(0.52 0.2 25)'],
+    ['vycma', 'VY CMa', 'oklch(0.5 0.17 28)'], ['st218', 'Stephenson 2-18', 'oklch(0.42 0.15 25)'],
+    ['wohg64', 'WOH G64', 'oklch(0.66 0.15 55)'], ['quasi', 'Quasi-star', 'oklch(0.6 0.19 35)'],
+    ['wr140', 'WR 140', 'oklch(0.84 0.07 255)'], ['vfts352', 'VFTS 352', 'oklch(0.76 0.13 270)'],
+    ['xxtri', 'XX Trianguli', 'oklch(0.7 0.15 55)'], ['etacar', 'Eta Carinae', 'oklch(0.74 0.11 60)'],
+    ['v838', 'V838 Monocerotis', 'oklch(0.6 0.17 35)'], ['epsaur', 'Epsilon Aurigae', 'oklch(0.9 0.07 90)'],
+    ['mothra', 'Mothra', 'oklch(0.86 0.12 85)'], ['uhz1', 'UHZ1', 'oklch(0.65 0.18 305)'],
+    ['momz14', 'MoM-z14', 'oklch(0.55 0.16 25)'], ['eincross', 'Einstein Cross', 'oklch(0.86 0.06 250)'],
+    ['earendel', 'Earendel', 'oklch(0.85 0.08 250)'], ['powehi', 'Pōwehi', 'oklch(0.72 0.16 55)'],
+    ['gargantua', 'Gargantua', 'oklch(0.82 0.11 70)'], ['wr124', 'WR 124', 'oklch(0.78 0.12 270)'],
+    ['siriusb', 'Sirius B', 'oklch(0.88 0.06 210)'], ['neutron', 'Pulsar', 'oklch(0.72 0.15 270)'],
+    ['magnetar', 'SGR 1806-20', 'oklch(0.74 0.14 295)'], ['crab', 'Crab Nebula', 'oklch(0.72 0.14 40)'],
+    ['ring', 'Ring Nebula', 'oklch(0.8 0.11 175)'], ['tzo', 'Thorne–Żytkow', 'oklch(0.58 0.17 35)'],
+    ['cygx1', 'Cygnus X-1', 'oklch(0.78 0.1 255)'], ['sgra', 'Sagittarius A*', 'oklch(0.75 0.15 60)'],
+    ['qso', '3C 273', 'oklch(0.86 0.06 260)'],
+  ].filter(([id]) => STARS[id]).map(([value, name, colour]) => ({ value, name, colour, rsun: STARS[value].rsun }));
+
+  const RATES = [['real', 'Real time'], ['x5', '×5'], ['x10', '×10'], ['x25', '×25'], ['x100', '×100']];
+  const ACT_STEPS = [['quiet', 'Quiet'], ['active', 'Active'], ['stormy', 'Stormy']];
+  const TRAY = chartItems(PICKS);
+
+  const st = { star: 'sun', rate: 'x10', cardStyle: 'intro', zoom: 2 };
+  const curPick = () => PICKS.find(x => x.value === st.star) || PICKS[0];
+  const starLabel = () => {
+    const p = curPick();
+    return glyph(p.value).replace('<svg class="sl-glyph"', `<svg class="sl-glyph sl-bar-glyph" style="color: color-mix(in oklch, ${p.colour}, white 25%)"`) + `<span>${p.name}</span>`;
+  };
+  const rateLabel = () => `Turn · ${(RATES.find(r => r[0] === st.rate) || RATES[2])[1]}`;
+
+  const barTint = () => {
+    const el = document.querySelector('.sg-ui');
+    const p = curPick();
+    if (!el || !p) return;
+    el.style.setProperty('--sc-acc', p.colour);
+    el.style.setProperty('--acc-ink', p.colour);
+    el.style.setProperty('--acc-img', `linear-gradient(${p.colour}, ${p.colour})`);
+    el.style.setProperty('--acc-fill', `linear-gradient(${p.colour}, ${p.colour})`);
+    el.style.setProperty('--acc-on', 'var(--bg)');
+  };
+
+  let ui, card, article, rail, clock;
+  const openCard = () => {
+    article.close();
+    const p = curPick();
+    card.show(cardLines(st.star, p.name), st.cardStyle, st.star === 'sun' ? null : { k: p.rsun }, true);
+  };
+  const openArticle = () => {
+    card.clear();
+    const p = curPick();
+    article.open(st.star, cardLines(st.star, p.name));
+  };
+  const infoPress = () => {
+    if (article.isOpen()) article.close();
+    else if (card.isOpen()) openArticle();
+    else openCard();
+  };
+  const pickStar = v => {
+    const wasArt = article.isOpen();
+    const wasCard = card.isOpen();
+    st.star = v;
+    const act = ui.action('star');
+    if (act) act.label = starLabel();
+    barTint();
+    if (wasArt) openArticle();
+    else if (wasCard) openCard();
+  };
+
+  ui = initPage({
+    id: 'starchart',
+    bar: {
+      actions: [
+        { verb: 'star', label: starLabel(), onPress: () => ui.action('star')?.tray?.toggle(), tray: {
+          ribbon: true, title: 'Star', options: TRAY, closeKey: 'S', get: () => st.star, onPick: pickStar,
+          onOpen: on => { if (on) { rail?.hide(); card?.clear(); clock?.hide(); } },
+        } },
+        { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => {
+          const i = RATES.findIndex(r => r[0] === st.rate);
+          st.rate = RATES[(i + 1) % RATES.length][0];
+          const act = ui.action('turn');
+          if (act) act.label = rateLabel();
+          clock?.show(curPick().name, { kind: 'rot', days: 25, rate: 10000, t: 42000, phase: 0.25 });
+        } },
+        { verb: 'info', label: 'Info', key: 'I', onPress: infoPress },
+      ],
+      settings: [
+        { type: 'choice', id: 'activityStep', group: 'Star', label: 'Activity', value: 'active', options: ACT_STEPS.map(([value, label]) => ({ value, label })), onPick() {} },
+        { type: 'choice', id: 'volDetail', group: 'Picture', label: 'Volume detail', value: 'std', options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick() {} },
+        { type: 'choice', id: 'holeRes', group: 'Picture', label: 'Black hole detail', value: '75', options: [{ value: '50', label: '50%' }, { value: '75', label: '75%' }, { value: '100', label: '100%' }], onPick() {} },
+        { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', value: 'lively', options: [{ value: 'lively', label: 'Lively' }, { value: 'calm', label: 'Calm' }], onPick() {} },
+        { type: 'toggle', id: 'sndHum', group: 'Sound', label: 'Choir', value: true, onToggle() {} },
+        { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir level', min: 0, max: 2, step: 0.05, value: 1, onInput() {} },
+        { type: 'toggle', id: 'sndRumble', group: 'Sound', label: 'Space rumble', value: true, onToggle() {} },
+        { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble level', min: 0, max: 2, step: 0.05, value: 1, onInput() {} },
+      ],
+      quality: true,
+      dev: [
+        { type: 'slider', id: 'fxCorona', group: 'Post', label: 'Corona glow', min: 0, max: 2, step: 0.05, value: 1, onInput() {} },
+        { type: 'slider', id: 'fxHaze', group: 'Post', label: 'Volumetric haze', min: 0, max: 2, step: 0.05, value: 0.85, onInput() {} },
+        { type: 'button', id: 'fxReset', group: 'Post', label: 'Defaults', text: 'Reset', onClick() {} },
+        { type: 'choice', id: 'fpsCap', group: 'Frames', label: 'Frame cap', value: '0', options: [['0', 'Unlimited'], ['60', '60'], ['30', '30'], ['24', '24']].map(([value, label]) => ({ value, label })), onPick() {} },
+        { type: 'slider', id: 'frameBlend', group: 'Frames', label: 'Frame blending', min: 0, max: 0.9, step: 0.05, value: 0, onInput() {} },
+        { type: 'slider', id: 'motionBlur', group: 'Frames', label: 'Motion blur', min: 0, max: 1, step: 0.05, value: 0, onInput() {} },
+        { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', min: 0.3, max: 3, step: 0.05, value: 2, onInput() {} },
+        { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: v => { st.cardStyle = v; if (card.isOpen()) openCard(); } },
+        { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', text: 'Show', onClick: openCard },
+        { type: 'slider', id: 'sndFxLvl', group: 'Sound', label: 'Interaction level', min: 0, max: 2, step: 0.05, value: 1, onInput() {} },
+        { type: 'toggle', id: 'sndBlast', group: 'Sound', label: 'Tap: brass blast', value: true, onToggle() {} },
+      ],
+      keys: [['click', 'flare'], ['drag', 'turn'], ['L', 'long, wide or full view']],
+      help: [
+        ['click', 'Flare a region or lift a prominence'],
+        ['drag', 'Turn the star'],
+        ['scroll', 'Zoom'],
+        ['L', 'Next view'],
+        ['S', 'Star chart'],
+        ['1', 'Main sequence and brown dwarfs, 1 to 0'],
+        ['[', 'Previous or next star, [ and ]'],
+        ['T', 'Turn speed'],
+        ['I', 'Star card; again for the article'],
+      ],
+    },
+  });
+
+  const frameEl = stage.closest('.stim-frame') || stage.parentElement;
+  frameEl.addEventListener('stim:bar', barTint);
+  barTint();
+
+  clock = makeClock({ frame: frameEl, cover: () => ui.cover?.() || { top: 58, bottom: 56 } });
+  rail = makeRail({ frame: frameEl, mid: 2, notches: [0, 1], max: 5, text: () => 'full', cover: () => ui.cover?.() || { top: 58, bottom: 56 }, onPick() {} });
+  card = makeCard({ stage });
+  article = makeArticle({ stage });
+
+  window.__probeCardMode = mode => {
+    if (mode === 'article') openArticle();
+    else if (mode === 'card') openCard();
+    else { article.close(); card.clear(); }
+  };
+
+  await loadArticles();
+  openArticle();
+} else {
+  // Real Pop field UI sandbox, zero WebGL rendering.
+  const MATS = [
+    ['gloss', 'Gloss', 'oklch(0.84 0.16 145)'], ['rubber', 'Rubber', 'oklch(0.72 0.17 25)'],
+    ['foil', 'Foil', 'oklch(0.86 0.06 230)'], ['jelly', 'Jelly', 'oklch(0.76 0.21 335)'],
+    ['soap', 'Soap', 'oklch(0.86 0.12 210)'], ['toon', 'Toon', 'oklch(0.86 0.18 90)'],
+    ['glass', 'Glass', 'oklch(0.88 0.07 205)'], ['candy', 'Candy', 'oklch(0.78 0.21 15)'],
+    ['latex', 'Latex', 'oklch(0.68 0.19 295)'], ['pixel', 'Pixel', 'oklch(0.82 0.19 135)'],
+    ['lava', 'Lava', 'oklch(0.72 0.22 35)'], ['ice', 'Ice', 'oklch(0.88 0.09 225)'],
+    ['holo', 'Hologram', 'oklch(0.84 0.16 310)'], ['paper', 'Paper', 'oklch(0.88 0.04 85)'],
+    ['gum', 'Gum', 'oklch(0.78 0.18 355)'], ['topo', 'Contours', 'oklch(0.82 0.14 165)'],
+    ['popcorn', 'Popcorn', 'oklch(0.89 0.12 95)'], ['disco', 'Disco', 'oklch(0.90 0.06 260)'],
+  ];
+  const options = MATS.map(([value, label, colour]) => {
+    const preview = document.createElement('span');
+    preview.className = 'pop-dome';
+    preview.style.setProperty('--c', colour);
+    return { value, label, preview, size: 0.63 };
+  });
+
+  const ui = initPage({
+    id: 'pop',
+    bar: {
+      choice: { label: 'Material', display: 'stepper', value: 'gloss', ribbon: true, options, onPick() {}, onTrayPick() {} },
+      actions: [{ verb: 'shuffle', key: 'S', onPress() {} }],
+      quality: true,
+      reset() {},
+      dev: [
+        { type: 'slider', id: 'keyElev', group: 'Light', label: 'Key elevation', min: 0, max: 1, step: 0.02, value: 0.64, onInput() {} },
+        { type: 'slider', id: 'specGain', group: 'Light', label: 'Spec intensity', min: 0, max: 2, step: 0.05, value: 1.25, onInput() {} },
+        { type: 'slider', id: 'domeTens', group: 'Grid', label: 'Dome tension', min: 0.2, max: 1.5, step: 0.05, value: 0.82, onInput() {} },
+      ],
+      keys: [['click', 'pop a bubble'], ['drag', 'pop a line of bubbles'], ['hold', 'burst a big bubble'], ['← → ↑ ↓', 'select a bubble']],
+      help: [
+        ['click', 'Pop a bubble'], ['drag', 'Pop a line of bubbles'], ['hold', 'Burst a big bubble'],
+        ['hold', 'Pop a bubble with more force'], ['move', 'Move the light'], ['← → ↑ ↓', 'Select a bubble'],
+        ['space', 'Pop the bubble'], ['enter', 'Pop the bubble'], ['S', 'Shuffle the sheet'], ['R', 'Reset the toy'],
+      ],
+    },
+  });
+  void ui;
+  window.__probeCardMode = () => {};
+}
+
+// Keep Signal Stim's 8 s idle timer awake while testing fonts in the sandbox.
+setInterval(() => { try { window.dispatchEvent(new Event('pointermove')); } catch {} }, 5000);
+pageReady();
+mountAnnexPost();
+</script>
+</body>
+</html>
