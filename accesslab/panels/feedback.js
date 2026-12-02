@@ -25,6 +25,11 @@ const STYLE = `
 .inv > header h1 small { margin-left: 8px; color: var(--dim); }
 .inv > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
 .inv #frame { flex: none; height: clamp(360px, 48vh, 600px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
+.inv .previewDock { position: relative; }
+.inv .previewDock.pinned { position: sticky; top: 64px; z-index: 12; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.inv .previewDock.pinned #frame { height: min(38vh, 360px); }
+.inv .previewDock.pinned .logos { align-self: end; padding: 0; }
+.inv .previewDock.pinned .frameBox { min-height: 0; }
 /* The toy waits behind its still until Play (Tom, 2026-11-30). */
 /* The cover is the live site's Resume veil (shared/annex.css .ax-veil): a blur and slab caps. */
 .inv .frameBox { position: relative; flex: none; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
@@ -79,7 +84,7 @@ const STYLE = `
 .inv #overview .toys { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 10px; }
 .inv #overview .toys button { height: 26px; text-transform: none; font: 500 12px/1 var(--sans); letter-spacing: 0; border: 1px solid var(--line); }
 .inv #overview .toys button.lab { border-style: dashed; }
-.inv.ov > :is(#frame, .stackBox, .logos, .currentCopy, form), .inv.ov #open { display: none; }
+.inv.ov > :is(.previewDock, .stackBox, .currentCopy, form), .inv.ov #open, .inv.ov #pinPreview { display: none; }
 .inv:not(.ov) #overview { display: none; }
 .inv form { padding: 24px 0 0; display: grid; gap: 28px; }
 .inv .currentCopy { display: grid; gap: 12px; padding: 20px 0 4px; border-top: 1px solid var(--line); }
@@ -159,6 +164,10 @@ const STYLE = `
 }
 @media (max-width: 640px) {
   .inv #frame { height: 320px; }
+  .inv .previewDock.pinned { top: 100px; grid-template-columns: 1fr; }
+  .inv .previewDock.pinned #frame { height: 26vh; }
+  .inv .previewDock.pinned .logos { flex-direction: row; }
+  .inv .previewDock.pinned .tile { width: 60px; height: 60px; }
   .inv .sectionHead h2 { font-size: 20px; }
   .inv .copyGrid { grid-template-columns: minmax(0, 1fr); }
   .inv .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
@@ -183,20 +192,30 @@ const STYLE = `
 .inv .ctl button:disabled { opacity: .35; cursor: default; }
 .inv .ctl-observed, .inv .ctl-edit, .inv .ctl-panel { display: grid; gap: 12px; }
 .inv .ctl > section + section { border-top: 1px solid var(--line); padding-top: 22px; }
-.inv .ctl-line { display: grid; grid-template-columns: 110px minmax(0, 1fr) 50px; gap: 8px; }
+.inv .ctl-line { display: grid; grid-template-columns: 110px minmax(0, 1fr) 50px auto; gap: 8px; align-items: center; }
+.inv .is-deleted > :not(button) { opacity: .5; text-decoration: line-through; }
+.inv .ctl-preview { display: grid; gap: 12px; }
+.inv .ctl-previewRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.inv .ctl-previewGroup { display: flex; flex-wrap: wrap; align-content: start; gap: 4px; }
+.inv .ctl-previewGroup > .label { flex-basis: 100%; margin-bottom: 4px; }
+.inv .ctl-previewGroup > .status { flex-basis: 100%; }
+.inv .ctl-previewItem { padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; font: 800 11px/1 var(--slab); letter-spacing: .06em; text-transform: uppercase; }
 .inv .ctl-line code { color: var(--muted); }
 .inv .ctl-control { display: grid; gap: 10px; padding: 16px 0; border-top: 1px solid var(--line); }
-.inv .ctl-grid { display: grid; grid-template-columns: 100px 110px minmax(0, 1fr) 30px; gap: 8px; }
+.inv .ctl-grid { display: grid; grid-template-columns: 100px 110px minmax(0, 1fr) auto; gap: 8px; }
 .inv .ctl-grid > :nth-child(4) { grid-column: 1 / 4; grid-row: 2; }
 .inv .ctl-grid > :nth-child(5) { grid-column: 1; grid-row: 3; }
 .inv .ctl-grid > :nth-child(6) { grid-column: 2 / 4; grid-row: 3; }
 .inv .ctl-grid > :nth-child(7) { grid-column: 4; grid-row: 1; }
 .inv .ctl-control textarea { min-height: 54px; }
-.inv .ctl-entry { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(140px, 3fr) 30px 30px 30px; gap: 4px; align-items: center; }
-.inv .ctl-entry:has(> code) { grid-template-columns: 110px minmax(0, 1fr); }
+.inv .ctl-entry { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(140px, 3fr) 30px 30px auto; gap: 4px; align-items: center; }
+.inv .ctl-entry:has(> code) { grid-template-columns: 110px minmax(0, 1fr) auto; }
 @media (max-width: 640px) {
-  .inv .ctl-grid { grid-template-columns: 70px 80px minmax(0, 1fr) 30px; gap: 4px; }
-  .inv .ctl-entry { grid-template-columns: repeat(3, 30px); }
+  .inv .ctl-grid { grid-template-columns: 70px 80px minmax(0, 1fr) auto; gap: 4px; }
+  .inv .ctl-line { grid-template-columns: 90px minmax(0, 1fr) auto; }
+  .inv .ctl-line code { display: none; }
+  .inv .ctl-previewRow { grid-template-columns: 1fr; }
+  .inv .ctl-entry { grid-template-columns: 30px 30px minmax(0, 1fr); }
   .inv .ctl-entry input { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -208,14 +227,17 @@ const MARKUP = `<div class="inv" id="inv">
   <header>
     <h1 id="invTitle">Toy</h1>
     <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
+    <button type="button" id="pinPreview" aria-pressed="false">Pin preview</button>
     <button type="button" id="ovBtn">Overview</button>
   </header>
   <div id="overview" aria-live="polite"></div>
+  <div class="previewDock" id="previewDock">
   <div class="frameBox" id="frameBox"><iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe><button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button></div>
-  <div class="logos" aria-label="Logos">
+  <div class="logos" aria-label="Toy icon previews">
     <figure><div class="tile" id="iconTile"><iframe id="menuFrame" title="Menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon · hover</figcaption></figure>
     <figure><div class="tile" id="embTile"></div><figcaption>Intro emblem</figcaption></figure>
     <figure><div class="tile small flash" id="flashTile"></div><figcaption>Flash</figcaption></figure>
+  </div>
   </div>
   <details class="stackBox"><summary><span class="label">Technical stack</span><span class="sum" id="stackSummary">Reading the page…</span></summary><div class="stack mono" id="stack" aria-label="Detected stack"></div></details>
   <section class="currentCopy" aria-labelledby="currentCopyTitle">
@@ -257,8 +279,8 @@ const MARKUP = `<div class="inv" id="inv">
     </div>
     <details id="controlBox" class="workspace" data-key="controls"><summary><span class="label">Controls &amp; How to play</span><span class="sum" id="controlSum"></span></summary><div class="body" id="controls"></div></details>
     <div class="actions">
-      <button type="button" id="save">Save file</button>
-      <button type="button" id="exportAll">Export all</button>
+      <button type="button" id="save">Save toy JSON</button>
+      <button type="button" id="exportAll">Export all JSON</button>
       <button type="button" id="clear">Clear</button>
       <span class="status" id="status"></span>
       <span class="status" id="count"></span>
@@ -1041,17 +1063,28 @@ async function save() {
       store.set(current, rec);
       state[current] = 'saved';
       renderList();
-      return status(`Written to ${dirHandle.name}/${current}.json`);
+      desk.toast(`Saved ${dirHandle.name}/${current}.json`);
+      return status(`Saved to ${dirHandle.name}/${current}.json`);
     } catch (e) {
       if (/** @type {any} */ (e)?.name === 'AbortError') return status('Save cancelled');
     }
   }
   download(`${current}.json`, r);
+  desk.toast(`Downloaded ${current}.json`);
   status(`Downloaded ${current}.json; move it to docs/inventory/`);
 }
 
 // ---- Wiring: per mount, since the panel's elements are new each time. ----
 function wire() {
+  const pin = /** @type {HTMLButtonElement} */ ($('pinPreview'));
+  const paintPin = () => {
+    const pinned = desk.keep.get('pinPreview', false);
+    $('previewDock').classList.toggle('pinned', pinned);
+    pin.setAttribute('aria-pressed', String(pinned));
+    pin.textContent = pinned ? 'Unpin preview' : 'Pin preview';
+  };
+  pin.onclick = () => { desk.keep.set('pinPreview', !desk.keep.get('pinPreview', false)); paintPin(); };
+  paintPin();
   $('summary').addEventListener('input', e => { rec.summary = /** @type {HTMLInputElement} */ (e.target).value; touch(); });
   $('tags').addEventListener('input', e => { rec.triage.tags = /** @type {HTMLInputElement} */ (e.target).value; touch(); });
   // Open sections stay open from toy to toy.
@@ -1064,7 +1097,8 @@ function wire() {
   $('exportAll').onclick = async () => {
     const all = await Promise.all(ids.filter(id => state[id]).map(id => finished(id === current ? rec : recordFor(id))));
     download('inventory-export.json', all);
-    status(`Exported ${all.length} records`);
+    desk.toast(`Downloaded inventory-export.json · ${all.length} toys`);
+    status(`Downloaded inventory-export.json with ${all.length} records`);
   };
   // Clear asks in place; a second click within 4 s clears, with Undo.
   let asking = 0;

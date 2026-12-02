@@ -63,7 +63,7 @@ A control index row has `kind` (`action`, `choice`, `slider`, `setting`, `gestur
 
 `observed.panel.helpQuip` comes from `toys.json`. `observed.panel.entries` holds ordered `{ input, label }` rows from `bar.help`, or the effective fallback from `bar.keys`, action keys, and option keys. Signal capture includes computed labels and player-facing settings. Dev controls stay out. Canvas gestures and own-bar controls can be entered manually.
 
-`edits.index` and `edits.panel.entries` are complete ordered replacements when non-null. `edits.panel.helpQuip: ""` removes pane 1; null means no edit. Metadata and helper edits target `toys.json`. Control labels and help entries target the toy's bar spec or toy code. Exported YAML is a brief for the fixing agent; Stimming never reads it as runtime configuration.
+`edits.index` and `edits.panel.entries` are complete ordered replacements when non-null. A row with `delete: true` is marked for removal and stays visible in the desk until restored. `edits.panel.helpQuip: ""` removes pane 1; null means no edit. Metadata and helper edits target `toys.json`. Control labels and help entries target the toy's bar spec or toy code. Exported YAML is a brief for the fixing agent; Stimming never reads it as runtime configuration.
 
 Schema-2 records upgrade in memory with empty observations and no edits. The collator accepts schemas 2 and 3 and writes a schema-3 aggregate without rewriting source records.
 

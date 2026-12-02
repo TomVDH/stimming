@@ -35,6 +35,24 @@ const parseOptions = text => text.split('\n').map(line => line.trim()).filter(Bo
 });
 const SOURCE_NAMES = { signal: 'Signal capture', manual: 'Manual entry', own: 'Own bar', none: 'No controls' };
 
+const deleteButton = (x, label, redraw) => {
+    const b = button(x.delete ? 'Restore' : 'Mark for deletion', () => {
+        x.delete = !x.delete;
+        if (!x.delete) delete x.delete;
+        redraw();
+    }, !!x.delete);
+    b.setAttribute('aria-label', `${x.delete ? 'Restore' : 'Mark for deletion'}: ${label}`);
+    return b;
+};
+
+const previewGroup = (title, list) => {
+    const group = el('section', 'ctl-previewGroup');
+    group.append(el('span', 'label', title));
+    if (!list.length) group.append(el('p', 'status', 'Nothing shown.'));
+    for (const x of list) group.append(el('span', 'ctl-previewItem', `${x.label}${x.value && x.value !== x.label ? ` · ${x.value}` : ''}${x.key ? ` [${x.key}]` : ''}`));
+    return group;
+};
+
 export function renderControlPanel(host, rec, touch, capture) {
     const c = rec.controls, o = c.observed, e = c.edits;
     const redraw = () => { touch(); renderControlPanel(host, rec, touch, capture); };
@@ -69,12 +87,21 @@ export function renderControlPanel(host, rec, touch, capture) {
     if (!manual && o.index.length) {
         const observed = el('div', 'ctl-observed');
         observed.append(el('span', 'label', `Current controls${o.captured ? ` · ${o.captured}` : ''}`));
-        for (const x of o.index) {
-            const line = el('div', 'ctl-line');
+        o.index.forEach((x, i) => {
+            const edit = e.index?.[i];
+            const line = el('div', `ctl-line${edit?.delete ? ' is-deleted' : ''}`);
             line.append(el('span', 'mono', `${x.location} · ${x.kind}`), el('span', '', `${x.label}${x.value && x.value !== x.label ? ` · ${x.value}` : ''}`), el('code', '', x.key || ''));
+            const mark = button(edit?.delete ? 'Restore' : 'Mark for deletion', () => {
+                e.index ??= structuredClone(o.index);
+                e.index[i].delete = !e.index[i].delete;
+                if (!e.index[i].delete) delete e.index[i].delete;
+                redraw();
+            }, !!edit?.delete);
+            mark.setAttribute('aria-label', `${edit?.delete ? 'Restore' : 'Mark for deletion'}: ${x.label}`);
+            line.append(mark);
             if (x.options?.length) line.title = x.options.map(v => v.label).join(', ');
             observed.append(line);
-        }
+        });
         box.append(observed);
     }
 
@@ -91,7 +118,7 @@ export function renderControlPanel(host, rec, touch, capture) {
         list.append(el('span', 'label', manual ? 'Current controls' : 'Replacement controls'));
         if (!manual) list.append(el('p', 'status', 'This ordered list replaces the current control index.'));
         index.forEach((x, i) => {
-            const item = el('div', 'ctl-control');
+            const item = el('div', `ctl-control${x.delete ? ' is-deleted' : ''}`);
             const head = el('div', 'ctl-grid');
             head.append(select(CONTROL_KINDS, x.kind, v => { x.kind = v; touch(); }, `Control ${i + 1} kind`),
                 select(CONTROL_LOCATIONS, x.location, v => { x.location = v; touch(); }, `Control ${i + 1} location`),
@@ -99,8 +126,7 @@ export function renderControlPanel(host, rec, touch, capture) {
                 input(x.label, 'Visible label', v => { x.label = v; touch(); }, `Control ${i + 1} visible label`),
                 input(x.key || '', 'Key', v => { if (v) x.key = v; else delete x.key; touch(); }, `Control ${i + 1} key`),
                 input(x.group || '', 'Group', v => { if (v) x.group = v; else delete x.group; touch(); }, `Control ${i + 1} group`),
-                button('×', () => { index.splice(i, 1); redraw(); }));
-            head.lastElementChild.setAttribute('aria-label', `Remove control ${i + 1}`);
+                deleteButton(x, x.label || `control ${i + 1}`, redraw));
             item.append(head);
             if (x.value && x.value !== x.label) item.append(el('p', 'status', `Current display: ${x.value}`));
             if (x.options !== undefined) {
@@ -117,6 +143,16 @@ export function renderControlPanel(host, rec, touch, capture) {
         box.append(list);
     }
 
+    const effective = (e.index ?? o.index).filter(x => !x.delete);
+    const preview = el('section', 'ctl-preview');
+    preview.append(el('span', 'label', 'Control preview · reflects edits and deletion marks'));
+    const previewRow = el('div', 'ctl-previewRow');
+    previewRow.append(previewGroup('Bar', effective.filter(x => x.location === 'bar')),
+        previewGroup('Settings', effective.filter(x => x.location === 'settings')),
+        previewGroup('Canvas & system', effective.filter(x => ['canvas', 'system'].includes(x.location))));
+    preview.append(previewRow);
+    box.append(preview);
+
     const panel = el('section', 'ctl-panel');
     panel.append(el('span', 'label', 'How to play · pane 1'));
     panel.append(el('p', 'ctl-current', e.panel.helpQuip ?? o.panel.helpQuip ?? 'No helper text'));
@@ -129,19 +165,28 @@ export function renderControlPanel(host, rec, touch, capture) {
     else if (!manual) panel.append(button('Discard help-row edits', () => { e.panel.entries = null; redraw(); }));
     const shown = entries ?? o.panel.entries;
     shown.forEach((x, i) => {
-        const item = el('div', 'ctl-entry');
+        const item = el('div', `ctl-entry${x.delete ? ' is-deleted' : ''}`);
         if (entries !== null) {
             item.append(input(x.input, 'Gesture or keycaps', v => { x.input = v; touch(); }, `Help row ${i + 1} input`),
                 input(x.label, 'Instruction', v => { x.label = v; touch(); }, `Help row ${i + 1} instruction`),
                 button('↑', () => { if (i) [entries[i - 1], entries[i]] = [x, entries[i - 1]]; redraw(); }),
                 button('↓', () => { if (i < entries.length - 1) [entries[i + 1], entries[i]] = [x, entries[i + 1]]; redraw(); }),
-                button('×', () => { entries.splice(i, 1); redraw(); }));
+                deleteButton(x, x.label || `help row ${i + 1}`, redraw));
             item.children[2].setAttribute('aria-label', `Move help row ${i + 1} up`);
             item.children[3].setAttribute('aria-label', `Move help row ${i + 1} down`);
-            item.children[4].setAttribute('aria-label', `Remove help row ${i + 1}`);
+            item.children[4].setAttribute('aria-label', `${x.delete ? 'Restore' : 'Mark for deletion'}: help row ${i + 1}`);
             item.children[2].disabled = i === 0;
             item.children[3].disabled = i === entries.length - 1;
-        } else item.append(el('code', '', x.input), el('span', '', x.label));
+        } else {
+            item.append(el('code', '', x.input), el('span', '', x.label));
+            const mark = button('Mark for deletion', () => {
+                e.panel.entries = structuredClone(o.panel.entries);
+                e.panel.entries[i].delete = true;
+                redraw();
+            });
+            mark.setAttribute('aria-label', `Mark for deletion: ${x.label}`);
+            item.append(mark);
+        }
         panel.append(item);
     });
     if (entries !== null) panel.append(button('+ Add help row', () => { entries.push({ input: '', label: '' }); redraw(); }));

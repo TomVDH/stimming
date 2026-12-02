@@ -34,6 +34,7 @@ export function validateControls(id, controls, bad) {
     const entries = (list, field, panel = false) => {
         if (!Array.isArray(list)) { bad(id, `${field} is not a list`); return; }
         for (const x of list) {
+            if (x.delete !== undefined && typeof x.delete !== 'boolean') bad(id, `${field} deletion marker is not boolean`);
             if (panel) {
                 if (typeof x.input !== 'string' || !x.input || typeof x.label !== 'string' || !x.label)
                     bad(id, `${field} needs input and label text`);

@@ -27,6 +27,19 @@ test('control validation rejects bad rows and accepts complete replacements', ()
   assert.match(errors[0], /kind/);
 });
 
+test('deletion markers survive validation and YAML export', () => {
+  const controls = blankControls();
+  controls.edits.index = [{ kind: 'setting', id: 'motion', location: 'settings', label: 'Motion', delete: true }];
+  controls.edits.panel.entries = [{ input: 'drag', label: 'Orbit', delete: true }];
+  const errors = [];
+  validateControls('test', controls, (id, message) => errors.push(message));
+  assert.deepEqual(errors, []);
+  assert.equal(toYAML({ controls }).match(/delete: true/g)?.length, 2);
+  controls.edits.index[0].delete = 'yes';
+  validateControls('test', controls, (id, message) => errors.push(message));
+  assert.match(errors[0], /deletion marker/);
+});
+
 test('YAML prunes empty observations but preserves an empty helper edit', () => {
   const text = toYAML({ feedback: { summary: '', controls: blankControls() } });
   assert.doesNotMatch(text, /summary|index|panel|edits/);
