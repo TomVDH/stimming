@@ -1878,10 +1878,9 @@ function dotGrid(c) {
   c.fillStyle = gridPat;
   c.fillRect(0, 0, cw, ch);
 }
-let geomDirty = true, cost = 0, slowN = 0;
+let geomDirty = true, slowN = 0;
 function render() {
   pipStamp++;
-  const t0 = performance.now();
   if (geomDirty) {
     pieces.forEach(build);
     trace();
@@ -1912,9 +1911,6 @@ function render() {
   placeGlass();
   if (sel >= 0 && ringA > 0) ring(pieces[sel]);
   placeDrop();
-  // Slow frames drop the pixel ratio to 1.
-  cost = lerp(cost, performance.now() - t0, 0.2);
-  if (!lowDpr && cost > 14 && ++slowN > 20) { lowDpr = true; requestAnimationFrame(fit); }
 }
 
 /* ---------- the remove button ---------- */
@@ -2708,7 +2704,7 @@ async function boot() {
   let fitT = 0;
   new ResizeObserver(() => { clearTimeout(fitT); fitT = setTimeout(fit, 140); }).observe(panel);
   // A new quality setting clears the slow-frame step.
-  onQuality(() => { lowDpr = false; slowN = 0; fit(); });
+  onQuality(() => { lowDpr = false; slowN = 0; gapAvg = 16; lastDraw = 0; fit(); });
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); }).observe(panel);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 }

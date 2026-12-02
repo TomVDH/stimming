@@ -88,7 +88,6 @@ Steps 7, 8 and 10 (`voices.js`, `bloomPass`, `pointer.js`) wait for Tom.
 | `stimming-8jxr` | harp | A quality change does not reset the slow-frame step |
 | `stimming-x3eq` | zipper | A quality change does not reset the slow-frame step |
 | `stimming-k8rj` | sand | A quality change does not reset the slow-frame step |
-| `stimming-68g3` | prism | Two slow-frame watches |
 | `stimming-syu9` | glass | Unused `gunshot.mp3`; stale header note in `AGENTS.md` |
 | `stimming-orpt` | phaeton | MSAA runs twice |
 | `stimming-e0qw` | postcard | In `toys.json` with no folder |
