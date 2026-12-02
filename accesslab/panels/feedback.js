@@ -145,8 +145,12 @@ const STYLE = `
   .inv :is(input[type="text"], select) { min-height: 36px; }
 }
 .inv .ctl { display: grid; gap: 14px; }
-.inv .ctl-actions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.inv .ctl-actions select { width: auto; }
+.inv .ctl-source, .inv .ctl-inline { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: end; }
+.inv .ctl-source .field { grid-template-columns: 52px minmax(150px, 220px); }
+.inv .ctl-source select { width: auto; }
+.inv .ctl > .status:empty { display: none; }
+.inv .ctl-empty, .inv .ctl-current { margin: 0; color: var(--muted); }
+.inv .ctl button:disabled { opacity: .35; cursor: default; }
 .inv .ctl-observed, .inv .ctl-edit, .inv .ctl-panel { display: grid; gap: 6px; }
 .inv .ctl-line { display: grid; grid-template-columns: 110px minmax(0, 1fr) 50px; gap: 8px; }
 .inv .ctl-line code { color: var(--muted); }
