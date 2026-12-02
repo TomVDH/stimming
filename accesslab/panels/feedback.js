@@ -30,10 +30,10 @@ const STYLE = `
 .inv .previewDock > .iconHero { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-height: 0; }
 .inv .previewDock > .logos { grid-column: 2; grid-row: 2; }
 .inv .reviewLock.pinned { position: sticky; top: 52px; z-index: 12; background: var(--bg); border-bottom: 1px solid var(--line); }
-.inv .previewDock.pinned { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; }
-.inv .previewDock.pinned #frame { height: min(38vh, 360px); }
+.inv .previewDock.pinned { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: min(38vh, 360px); gap: 12px; padding: 10px 0; }
+.inv .previewDock.pinned #frame { height: 100%; }
 .inv .previewDock.pinned .logos { align-self: end; padding: 0; }
-.inv .previewDock.pinned .frameBox { min-height: 0; }
+.inv .previewDock.pinned .frameBox { height: 100%; min-height: 0; }
 .inv.devLight { --bg: oklch(0.91 0.012 275); --fg: oklch(0.2 0.015 275); --muted: oklch(0.38 0.02 275); --dim: oklch(0.48 0.02 275); --line: oklch(0.72 0.016 275); }
 .inv.devLight button::before { background: var(--fg); }
 .inv.devLight button:is(:hover, [aria-pressed="true"]) { color: var(--bg); }
@@ -186,6 +186,7 @@ const STYLE = `
   .inv #frame { height: 320px; }
   .inv .reviewLock.pinned { top: 100px; }
   .inv .previewDock { grid-template-columns: 1fr; }
+  .inv .previewDock.pinned { height: auto; }
   .inv .previewDock > :is(.frameBox, .iconHero, .logos) { grid-column: 1; grid-row: auto; }
   .inv .previewDock .tile.large { width: min(400px, 100%); height: auto; aspect-ratio: 1; }
   .inv .previewDock.pinned #frame { height: 26vh; }
@@ -203,6 +204,7 @@ const STYLE = `
   .inv .keys { flex-basis: 100%; margin-left: 0; }
 }
 @media (max-height: 500px) {
+  .inv .previewDock.pinned { height: 160px; }
   .inv .previewDock.pinned #frame { height: 140px; }
   .inv .previewDock.pinned .logos { grid-template-columns: repeat(3, 64px); }
   .inv .previewDock.pinned .tile { width: 64px; height: 64px; }
