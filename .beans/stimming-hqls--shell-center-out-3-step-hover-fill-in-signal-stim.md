@@ -12,5 +12,6 @@ Adopt Tom's de-facto center-out white hover fill across Signal Stim: 3 stepped f
 
 - [x] Update bar, sheet, way-back, main-icon diamond, and tray hover styles
 - [x] Update DESIGN.md and docs/plans/bar-v3.md
+- [x] Add ?hoverentry probe for the bar-entry beat on word-button hover
 - [x] Run required build, type check, and shell tests
 - [ ] In-app browser hover check with Tom

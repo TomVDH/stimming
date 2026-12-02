@@ -147,6 +147,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     document.head.append(css);
     document.documentElement.classList.add('stim-signal');
     const layer = h('div', 'sg-ui');
+    layer.toggleAttribute('data-hover-entry', new URLSearchParams(location.search).has('hoverentry'));
     frame.append(layer);
     
     let toy: ToyInfo = { name: id };

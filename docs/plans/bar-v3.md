@@ -35,7 +35,7 @@ Signal Stim replaced Bar v2 (`docs/plans/bar-v2.md`). Bar v2's code and every Cl
 | Surface | No boxes. Words and icons stand on the stage. The words carry a dark edge; the icons carry none (Tom, 2026-11-30): the blur behind the bar keeps them legible. |
 | Type | Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch. Sheet titles and group headings (Settings, Dev) are in the alternate font, B612 Bold caps (Tom, 2026-11-30); `?fontflip` swaps them with the rest. |
 | Colour | White is the flash: a press, or a thing that lands. The toy's accent is a state that holds: the icons, the slider fill, a held pick. Words stay white. |
-| Hover | The white flash box opens outward from the centre in 3 frames at 30 fps: `clip-path: inset(0 50%)` to `inset(0 0)`, `0.1s steps(3, end)`. |
+| Hover | The white flash box opens outward from the centre in 3 frames at 30 fps: `clip-path: inset(0 50%)` to `inset(0 0)`, `0.1s steps(3, end)`. Probe `?hoverentry` plays the bar's 9-frame first-arrival beat on word buttons instead. |
 | Highlight height | Everything that lights is 32 px tall, with equal air above and under: the flash box, a held pick, the icon diamond and the way back's boxes (Tom, 2026-11-30). The hit area stays 44 px. |
 | Press | The white box lands oversize on pointer down for one frame, holds at size, and parts on release. A key press shows no box. |
 | Focus | An ink bar at the control's foot. Never a ring. |
