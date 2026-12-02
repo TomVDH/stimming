@@ -826,7 +826,7 @@ export function mountAnnex(id, toy, home) {
     ticking = false;
     const p = Math.min(1, Math.max(0, scrollY / travel));
     // With reduced motion there is no wave; the toy is held once its stage has left the screen.
-    if (RM.matches) { lastP = p; if (p >= 1) { hold(); showIcon(); } return; }
+    if (RM.matches) { lastP = p; if (p >= 1) { if (!read) open(false); else hold(); } return; }
     const moved = p !== lastP;
     if (p >= 1 && !read) {
       const play = lastP >= 0 && lastP < 1;
