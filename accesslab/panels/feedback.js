@@ -25,7 +25,10 @@ const STYLE = `
 .inv .reviewLock > header h1 small { margin-left: 8px; color: var(--dim); }
 .inv .reviewLock > header a { font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); text-decoration: none; }
 .inv #frame { flex: none; height: clamp(360px, 48vh, 600px); border: 0; width: 100%; background: #000; border-radius: 18px; display: block; }
-.inv .previewDock { position: relative; }
+.inv .previewDock { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.inv .previewDock > .frameBox { grid-column: 1; grid-row: 1 / 3; }
+.inv .previewDock > .iconHero { grid-column: 2; grid-row: 1; }
+.inv .previewDock > .logos { grid-column: 2; grid-row: 2; }
 .inv .reviewLock.pinned { position: sticky; top: 52px; z-index: 12; background: var(--bg); border-bottom: 1px solid var(--line); }
 .inv .previewDock.pinned { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; }
 .inv .previewDock.pinned #frame { height: min(38vh, 360px); }
@@ -174,7 +177,8 @@ const STYLE = `
 @media (max-width: 640px) {
   .inv #frame { height: 320px; }
   .inv .reviewLock.pinned { top: 100px; }
-  .inv .previewDock.pinned { grid-template-columns: 1fr; }
+  .inv .previewDock { grid-template-columns: 1fr; }
+  .inv .previewDock > :is(.frameBox, .iconHero, .logos) { grid-column: 1; grid-row: auto; }
   .inv .previewDock.pinned #frame { height: 26vh; }
   .inv .previewDock.pinned .logos { flex-direction: row; }
   .inv .previewDock.pinned .tile { width: 60px; height: 60px; }
@@ -249,8 +253,8 @@ const MARKUP = `<div class="inv" id="inv">
   <div id="overview" aria-live="polite"></div>
   <div class="previewDock" id="previewDock">
   <div class="frameBox" id="frameBox"><iframe id="frame" title="Toy" allow="autoplay; fullscreen; gyroscope; accelerometer"></iframe><button type="button" class="playToy" id="playToy"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Play</span></button></div>
+  <figure class="iconHero"><div class="tile large"><iframe class="menuFrame" id="menuFrameLarge" title="Large menu icon" tabindex="-1"></iframe><span class="none" id="iconLargeNone">Loading the menu…</span></div><figcaption>Menu icon · large</figcaption></figure>
   <div class="logos" aria-label="Toy icon previews">
-    <figure><div class="tile large"><iframe class="menuFrame" id="menuFrameLarge" title="Large menu icon" tabindex="-1"></iframe><span class="none" id="iconLargeNone">Loading the menu…</span></div><figcaption>Menu icon · large</figcaption></figure>
     <figure><div class="tile" id="iconTile"><iframe class="menuFrame" id="menuFrame" title="True-size menu icon" tabindex="-1"></iframe><span class="none" id="iconNone">Loading the menu…</span></div><figcaption>Menu icon · true size</figcaption></figure>
     <figure><div class="tile" id="embTile"></div><figcaption>Intro emblem</figcaption></figure>
     <figure><div class="tile small flash" id="flashTile"></div><figcaption>Flash</figcaption></figure>
