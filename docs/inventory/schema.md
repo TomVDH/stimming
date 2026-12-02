@@ -46,7 +46,7 @@ Capture: `inventorylab/`. Its entry 0 is an overview of the libraries, renderers
 | `snapshot` | The `toys.json` entry and the sign-off at capture time. The record stands alone. |
 | `stack` | Read from the page and its local modules at save time. Tom does not edit it. `bar` is `Signal bar`, `Signal bar, no controls` or `own bar`. |
 | `verdict` | `keep`, `polish`, `rework` or `cut`. Empty until Tom picks. |
-| `meta` | Tom's wanted name, Dutch name, IPA, mottos, accent and series. A value that differs from `snapshot` is an edit to make in `toys.json`. |
+| `meta` | Tom's wanted name, Dutch name, IPA, mottos, accent and series. `accentBase` stores the editable solid base used by gradient generation; it is review tooling, not a `toys.json` field. Other values that differ from `snapshot` are edits to make in `toys.json`. |
 | `areas` | Seven areas. `ok: false` marks an area that needs work. |
 | `triage` | `priority` (`now`, `next`, `later`, `never`), `effort` (`S`, `M`, `L`, `XL`), `risk` (`low`, `mid`, `high`), `heavy` (true when the toy needs a big GPU: intensive or poorly optimized), free `tags`. |
 | `modular` | Moves: `toTypeScript`, `bar` (`none` or `to-signal`: move to the shared Signal bar), `dropLegacy` (old records only: the Classic builds are gone). `adopt`: shared modules to adopt. `extract`: code to lift into `shared/`. |
