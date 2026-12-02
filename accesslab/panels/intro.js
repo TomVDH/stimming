@@ -149,7 +149,7 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-stage .intro-probe.o { height: var(--origin); }
 /* The loader: the load note over the load line, at the foot's centre. */
 /* Reduced motion's still line takes the same place, width and type. */
-.is-stage .intro-wait { bottom: var(--foot-y); width: var(--loader-w); max-width: calc(100cqw - 32px); font: 800 var(--loader-fs)/1.25 "Iosevka Term Slab Nerd Font", monospace; letter-spacing: 0.12em; }
+.is-stage .intro-wait { bottom: var(--foot-y); width: var(--loader-w); max-width: calc(100cqw - 32px); font: 800 var(--loader-fs)/1.25 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); }
 /* One width and one type in every variety; the logo and the words never set them. */
 /* The rail: the row the tech tags sit on. A tag is 1.8em at 0.85 of --tech-fs. */
 .is-stage .intro { --loader-w: clamp(180px, 24cqw, 280px); --loader-fs: clamp(10px, 1.3cqh, 12px); --loader-h: calc(var(--loader-fs) * 2.4 + var(--load-h)); --foot-y: max(14px, 2.4cqh);
@@ -159,7 +159,7 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
   height: var(--loader-h); display: grid; align-content: end; gap: calc(var(--loader-fs) * 0.8); pointer-events: none; }
 .is-stage .intro-loader > .intro-load { position: relative; inset: auto; display: block; width: 100%; }
 /* The note spans the line: the step at the left, its count at the right. */
-.is-stage .intro-loader > .intro-note { position: relative; inset: auto; font: 800 var(--loader-fs)/1.25 "Iosevka Term Slab Nerd Font", monospace; letter-spacing: 0.12em; }
+.is-stage .intro-loader > .intro-note { position: relative; inset: auto; font: 800 var(--loader-fs)/1.25 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); }
 /* The foot's lines sit one gap above the loader, so they never move when it shows. */
 .is-stage .intro .intro-foot { bottom: calc(var(--foot-y) + var(--rail-h) / 2 + var(--loader-h) + var(--g-m, 16px)); }
 /* Knobs: a Bar v3 Dev popover at the right; no glass, the intro stays in view. */
@@ -216,7 +216,7 @@ const TLINES = /** @type {[string, string, string][]} */ ([
   ['row', 'Access row', '.acc'], ['note', 'Load note', '.intro-loader .intro-note'],
 ]);
 // The fonts the intro loads; an empty value keeps the effect's own.
-const TFONTS = /** @type {[string, string][]} */ ([['', 'As made'], ['"Iosevka Term Slab Nerd Font", monospace', 'Slab'], ['"B612", sans-serif', 'B612'], ['"B612", system-ui, sans-serif', 'B612'], ['system-ui, sans-serif', 'System']]);
+const TFONTS = /** @type {[string, string][]} */ ([['', 'As made'], ['"Iosevka Term Slab", ui-monospace, monospace', 'Slab'], ['"B612", system-ui, sans-serif', 'B612'], ['system-ui, sans-serif', 'System']]);
 const TCASE = /** @type {[string, string][]} */ ([['', 'As made'], ['uppercase', 'Caps'], ['none', 'As typed'], ['lowercase', 'Lower']]);
 // Sliders: [min, max, step, unit].
 const TKNOB = /** @type {Record<string, [string, number, number, number, string]>} */ ({ fw: ['Weight', 300, 900, 100, ''], ls: ['Letter spacing', -0.1, 0.4, 0.005, 'em'], ws: ['Word spacing', -0.4, 0.6, 0.01, 'em'], lh: ['Line height', 0.8, 1.8, 0.02, ''] });

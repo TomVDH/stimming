@@ -1,6 +1,5 @@
-/* B612 loads from the repo: no font host blocks the first paint. */
-@font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url(fonts/B612-Regular.woff2) format("woff2"); }
-@font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url(fonts/B612-Bold.woff2) format("woff2"); }
+/* Fonts load from the one shared sheet: no font host blocks first paint. */
+@import url("fonts/fonts.css");
 /* Stimmings shared shell.
    Every toy page links this file before its own styles.
    Toy styles come later, so a toy rule of equal weight wins. */
@@ -22,11 +21,15 @@ img { max-width: 100%; }
   --pick: oklch(0.7 0.18 320 / 0.35);
   --stage: oklch(0.2 0.012 270);
   --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --slab: "Iosevka Term Slab", ui-monospace, monospace;
+  --track-bar: 0.06em;
+  --track-label: 0.14em;
+  --track-display: -0.02em;
   color-scheme: dark;
 }
 
 body {
-  background: var(--bg); color: var(--fg); font: 500 14px/1.35 var(--sans);
+  background: var(--bg); color: var(--fg); font: 400 14px/1.35 var(--sans);
   -webkit-font-smoothing: antialiased;
   padding-left: max(8px, env(safe-area-inset-left, 0px));
   padding-right: max(8px, env(safe-area-inset-right, 0px));
@@ -48,7 +51,7 @@ img, svg { -webkit-user-drag: none; }
 /* The first screen spans the viewport; the writing below keeps a reading width. */
 .wrap { margin: 0 auto; padding-block: 8px 56px; display: grid; gap: clamp(20px, 3.4vw, 40px); }
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-h1 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+h1 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 700; letter-spacing: var(--track-display); line-height: 1; }
 /* ---------- brand: the Stimmings mark leads back to the list ---------- */
 .brand {
   display: inline-flex; align-items: center; gap: 8px; margin: -6px -8px -6px -4px; padding: 6px 8px 6px 4px;
@@ -63,7 +66,7 @@ h1 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 600; letter-sp
    Hovering the mark sends one wave through it: each letter lifts, flashes its colour and settles.
    Header motion runs at 30 fps: keyframes are sampled per frame and held. */
 /* The Stimmings mark is set in Iosevka Term Slab, as on the menu (Tom, 2026-11-25). */
-.mark { display: inline-flex; align-items: baseline; gap: 0.01em; font-family: "Iosevka Term Slab", ui-monospace, monospace; font-size: 22px; line-height: 1; letter-spacing: -0.02em; }
+.mark { display: inline-flex; align-items: baseline; gap: 0.01em; font-family: var(--slab); font-size: 22px; line-height: 1; letter-spacing: var(--track-display); }
 .mark span { display: inline-block; color: var(--fg); font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
 .brand:hover .mark span, .brand:focus-visible .mark span {
   animation: stim-wave 0.9s steps(1, end) both;
@@ -132,7 +135,7 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
   align-items: center; margin-top: clamp(28px, 5vw, 56px); padding-top: clamp(24px, 4vw, 40px);
   border-top: 1px solid var(--line);
 }
-.vignette h2 { margin: 0 0 12px; font-size: clamp(18px, 1.8vw, 22px); font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
+.vignette h2 { margin: 0 0 12px; font-size: clamp(18px, 1.8vw, 22px); font-weight: 700; letter-spacing: var(--track-display); line-height: 1.2; text-wrap: balance; }
 .vignette p { margin: 0; max-width: 58ch; font-size: 15px; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
 .vignette p + p { margin-top: 12px; }
 .vignette em { font-style: normal; color: var(--fg); }
@@ -149,14 +152,8 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
 
 /* ---------- the bar: Signal Stim draws it (shared/signal.css) ---------- */
 /* Only pages that pass a bar spec get .stim-bar. */
-/* The wordmark asks 400 to 900 per letter; 400 and 800 join the controls' 500 and 700. */
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url(fonts/IosevkaTermSlab-Regular.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url(fonts/IosevkaTermSlab-Bold.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
 /* Tokens the bar pages and their toys read. */
 .stim-bar {
-  --slab: "Iosevka Term Slab", ui-monospace, monospace;
   --glass: oklch(0.13 0.012 275 / 0.86);
   /* The shell draws no hard shadow. Some toys still read these three. */
   --shadow: 3px 3px 0 oklch(0.07 0.01 275);
@@ -172,7 +169,3 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
 .stim-bar .wrap { padding-bottom: 8px; }
 /* The frame holds the stage; Signal Stim lies over it. */
 .stim-frame { position: relative; min-width: 0; container: stim / inline-size; }
-
-/* A trial (Tom, 2026-11-16): every heading in B612.
-   Delete this block to end the trial. */
-:is(h1, h2, h3, h4, .display) { font-family: "B612", var(--sans) !important; }

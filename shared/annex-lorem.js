@@ -137,16 +137,16 @@ const BUILD = {
 
 const CSS = `
 /* The article spans the annex column, so its edges are the site's gutter. */
-.about .axl { margin: var(--ax-gap) 0 0; font: 400 17px/1.65 "B612", var(--sans); color: var(--fg); }
-.about .axl h2 { margin: 0.2em 0 0.3em; font: 800 clamp(28px, 4vw, 44px)/1.02 var(--ax-slab); letter-spacing: -0.01em; text-transform: uppercase; text-wrap: balance; }
-.about .axl h3 { margin: 1.8em 0 0.5em; font: 800 20px/1.2 var(--ax-slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ax-ink); }
+.about .axl { margin: var(--ax-gap) 0 0; font: 400 17px/1.65 var(--sans); color: var(--fg); }
+.about .axl h2 { margin: 0.2em 0 0.3em; font: 800 clamp(28px, 4vw, 44px)/1.02 var(--slab); letter-spacing: var(--track-display, -0.02em); text-transform: uppercase; text-wrap: balance; }
+.about .axl h3 { margin: 1.8em 0 0.5em; font: 800 20px/1.2 var(--slab); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--ax-ink); }
 .about .axl p { margin: 0 0 1.05em; }
 .about .axl img { display: block; width: 100%; height: auto; background: oklch(0.2 0.01 275); }
 .about .axl-fig { margin: 1.6em 0; }
-.about .axl-fig figcaption { margin-top: 8px; font: 500 13px/1.45 "B612", var(--sans); color: var(--muted); }
-.about .axl-kicker { margin: 0 !important; font: 800 12px/1 var(--ax-slab); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ax-ink); }
+.about .axl-fig figcaption { margin-top: 8px; font: 400 13px/1.45 var(--sans); color: var(--muted); }
+.about .axl-kicker { margin: 0 !important; font: 800 12px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: var(--ax-ink); }
 .about .axl-stand { font-size: 21px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
-.about .axl blockquote { margin: 1.6em 0; padding: 0.2em 0 0.2em 0.9em; border-left: 4px solid var(--ax-ink); font: 700 clamp(22px, 2.6vw, 30px)/1.25 var(--ax-slab); letter-spacing: -0.01em; text-wrap: balance; }
+.about .axl blockquote { margin: 1.6em 0; padding: 0.2em 0 0.2em 0.9em; border-left: 4px solid var(--ax-ink); font: 700 clamp(22px, 2.6vw, 30px)/1.25 var(--slab); letter-spacing: var(--track-display, -0.02em); text-wrap: balance; }
 .about .axl-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .about .axl-pair .axl-fig { margin: 1.2em 0; }
 .about .axl-pair img { aspect-ratio: 4 / 3; object-fit: cover; }
@@ -189,11 +189,11 @@ const CSS = `
 .about .axl-when { grid-column: 1; font: 800 13px/1.5 var(--ax-slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ax-ink); }
 .about .axl-when i { font-style: normal; color: var(--muted); }
 .about .axl-entry-body { grid-column: 2; }
-.about .axl-margin { grid-column: 3; grid-row: 1; align-self: start; margin-top: 0.2em; font: italic 500 14px/1.4 "B612", var(--sans); color: var(--muted); border-left: 2px solid var(--ax-ink); padding-left: 10px; }
+.about .axl-margin { grid-column: 3; grid-row: 1; align-self: start; margin-top: 0.2em; font: italic 400 14px/1.4 var(--sans); color: var(--muted); border-left: 2px solid var(--ax-ink); padding-left: 10px; }
 .about .axl-tape { position: relative; width: 78%; margin: 1.4em auto 1.6em; padding: 10px 10px 30px; background: oklch(0.93 0.01 85); transform: rotate(-1.2deg); box-shadow: 0 8px 24px oklch(0 0 0 / 0.4); }
 .about .axl-tape.axl-tilt { transform: rotate(1.6deg); }
 .about .axl-tape::before { content: ""; position: absolute; left: 40%; top: -12px; width: 22%; height: 24px; background: oklch(0.9 0.05 95 / 0.6); transform: rotate(2deg); }
-.about .axl-tape figcaption { position: absolute; left: 12px; right: 12px; bottom: 6px; font: 500 13px/1.3 "B612", var(--sans); color: oklch(0.3 0.02 60); }
+.about .axl-tape figcaption { position: absolute; left: 12px; right: 12px; bottom: 6px; font: 400 13px/1.3 var(--sans); color: oklch(0.3 0.02 60); }
 @media (max-width: 900px) {
   .about .axl-facts { float: none; width: auto; margin: 1.4em 0; }
   .about .axl-entry { grid-template-columns: 7.5em 1fr; }

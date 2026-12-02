@@ -11,16 +11,13 @@
 <script type="module" src="../shared/pagechrome.js"></script>
 <style>
 /* CREDITS.md is the record. Add every new row here. */
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
 :root {
   --ink: oklch(0.05 0.01 275);
-  --slab: "Iosevka Term Slab", ui-monospace, monospace;
   --card: oklch(0.185 0.014 275);
   --quiet-line: oklch(0.28 0.016 275);
 }
 .cap, .toc a, .meta dt, summary {
-  font-family: var(--slab); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  font-family: var(--slab); font-weight: 800; letter-spacing: var(--track-bar); text-transform: uppercase;
 }
 .page, .layout, main, section, .cr, .cr-main, .meta dd { min-width: 0; }
 main, main *, header, header * { -webkit-user-select: text !important; user-select: text !important; }
@@ -41,8 +38,7 @@ h1 {
   text-transform: uppercase; text-wrap: balance;
 }
 /* The annex uses slab headings and B612 prose. */
-/* stim.css sets headings in B612 with !important. */
-.page h1, .page h2 { font-family: var(--slab) !important; }
+.page h1, .page h2 { font-family: var(--slab); }
 .lead { max-width: 48ch; margin: 0; color: var(--muted); font-size: clamp(15px, 1.4vw, 18px); line-height: 1.6; }
 .lead + .lead { margin-top: 10px; font-size: 14px; }
 
@@ -73,13 +69,13 @@ h1 {
 .cr::before { content: ""; grid-area: 1 / 2; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); translate: 0 -3px; }
 .cr h3 {
   grid-area: 1 / 1; margin: 0; color: var(--fg); font: 700 15px/1.4 var(--slab); letter-spacing: 0;
-  font-family: var(--slab) !important; text-transform: none;
+  text-transform: none;
 }
 .cr h3 a { text-decoration: none; }
 .cr h3 a:hover { background: #fff; color: var(--bg); }
 .by { grid-area: 1 / 3; margin: 0; color: var(--muted); font-size: 14px; text-align: right; }
 .meta dd { margin: 0; }
-.meta dd:first-of-type { grid-column: 1 / -1; grid-row: 2; text-align: right; font: 700 11px/1.6 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.meta dd:first-of-type { grid-column: 1 / -1; grid-row: 2; text-align: right; font: 700 11px/1.6 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .meta dt, .meta dd:last-of-type, .note { display: none; }
 .cr .credit-details, .cr .list { grid-column: 1 / -1; }
 .by code { font: 500 12px var(--slab); color: var(--fg); }

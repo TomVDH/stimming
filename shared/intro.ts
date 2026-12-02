@@ -247,7 +247,7 @@ function pickVariety(tier: string | null | undefined) {
 const CLASSIC = { lead: 4, pop: 9, flash: 16, unfurl: 400, nlLag: 5, subLag: 5, tagLag: 5, tagNlLag: 5, sndLag: 5, readBase: 1000, readPer: 15, readCap: 2200, wipe: 400, fade: 600 };
 // A look restyles Classic: look names its CSS block, style holds sizes and places.
 // stack keeps the subtitles under the translation; fonts fill the lab's four slots.
-const SLAB = 'Iosevka Term Slab Nerd Font';
+const SLAB = 'Iosevka Term Slab';
 const look = (key: string, label: string, style: Partial<Timing>, more: Partial<Variety> = {}) => ({ label, group: 'Restyle', timing: CLASSIC, look: key, style, exit: 'wipe', read: true, ...more });
 export const VARIETIES: Record<string, Variety> = {
     brut: look('brut', 'Brut: one stack, slab caps, hard shadow', { tagY: 0, tagNlY: 0, blur: 18, dim: 0.32 }, { stack: true, fonts: { fd: SLAB, fn: 'B612', fs: 'B612', fsn: 'B612' } }),

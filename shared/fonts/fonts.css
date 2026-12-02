@@ -1,3 +1,7 @@
-/* B612 from the repo, for a page with no shared shell. */
+/* Self-hosted fonts for Stimmings (the one canonical font sheet). */
 @font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url(B612-Regular.woff2) format("woff2"); }
 @font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url(B612-Bold.woff2) format("woff2"); }
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url(IosevkaTermSlab-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(IosevkaTermSlab-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url(IosevkaTermSlab-Bold.woff2) format("woff2"); }
+@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }

@@ -17,6 +17,7 @@
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/MorphSVGPlugin.min.js">
 <link rel="preload" as="font" type="font/woff2" href="shared/fonts/B612-Bold.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="shared/fonts/IosevkaTermSlab-Medium.woff2" crossorigin>
+<link rel="stylesheet" href="shared/fonts/fonts.css">
 <link rel="modulepreload" href="shared/menu/dial.js">
 <link rel="modulepreload" href="shared/access.js">
 <link rel="modulepreload" href="shared/series/shots.js">
@@ -33,7 +34,7 @@
       d.fonts = 'wait';
       // A wait too short to see ends with no fade.
       const show = () => { if (d.fonts !== 'wait') return; if (performance.now() - t0 > 120) { d.fonts = 'in'; setTimeout(() => delete d.fonts, 400); } else delete d.fonts; };
-      Promise.all(['700 1em B612', '400 1em B612', '500 1em "Iosevka Term Slab"', '800 1em "Iosevka Term Slab"', '400 1em "Iosevka Term Slab"', '500 1em B612'].map(f => document.fonts.load(f))).then(show, show);
+      Promise.all(['700 1em B612', '400 1em B612', '500 1em "Iosevka Term Slab"', '700 1em "Iosevka Term Slab"', '800 1em "Iosevka Term Slab"', '400 1em "Iosevka Term Slab"'].map(f => document.fonts.load(f))).then(show, show);
       setTimeout(show, 1200);
     }
     // The deadline includes modules, data, fonts, and the first frame.
@@ -59,10 +60,14 @@
   --focus: oklch(0.84 0.13 205);
   --pick: oklch(0.7 0.18 320 / 0.35);
   --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --slab: "Iosevka Term Slab", ui-monospace, monospace;
+  --track-bar: 0.06em;
+  --track-label: 0.14em;
+  --track-display: -0.02em;
   color-scheme: dark;
 }
 body {
-  background: var(--bg); color: var(--fg); font: 500 16px/1.3 var(--sans);
+  background: var(--bg); color: var(--fg); font: 400 16px/1.3 var(--sans);
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   -webkit-font-smoothing: antialiased;
@@ -133,7 +138,7 @@ main > .shelf { max-width: calc(6 * 150px + 5 * 28px); }
 /* The tagline sits under the title; a slow sheen of colour passes through it. */
 .tagline {
   margin: calc(-1 * clamp(20px, 4.2vw, 50px)) 0 0; max-width: 46ch; text-align: center; text-wrap: balance;
-  font-size: clamp(14px, 1.6vw, 18px); font-weight: 500; line-height: 1.45; letter-spacing: 0.005em;
+  font-size: clamp(14px, 1.6vw, 18px); font-weight: 400; line-height: 1.45; letter-spacing: 0.005em;
   color: transparent; -webkit-background-clip: text; background-clip: text;
   background: linear-gradient(100deg, var(--muted) 38%, oklch(0.88 0.13 330) 45%, oklch(0.9 0.12 200) 50%, oklch(0.93 0.14 110) 55%, var(--muted) 62%) 100% 0 / 320% 100%;
   -webkit-background-clip: text; background-clip: text;
@@ -141,7 +146,7 @@ main > .shelf { max-width: calc(6 * 150px + 5 * 28px); }
 }
 @keyframes tag-sheen { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
 /* The version shows beside the mark on hover: the number only. */
-.ver { position: absolute; bottom: calc(9px + 16px + 12px); left: calc(50% + 50px); font-size: 12px; font-weight: 700; letter-spacing: 0.18em; color: #fff; font-variant-numeric: tabular-nums;
+.ver { position: absolute; bottom: calc(9px + 16px + 12px); left: calc(50% + 50px); font-size: 12px; font-weight: 700; letter-spacing: var(--track-label); color: #fff; font-variant-numeric: tabular-nums;
   text-shadow: 0 0 6px oklch(1 0 0 / 0.75), 0 0 18px oklch(0.9 0.05 280 / 0.5); opacity: 0; transition: opacity 0.3s ease; cursor: default; }
 .onno:hover + .ver, .ver:hover { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .tagline { animation: none; background: none; color: var(--muted); } }
@@ -149,7 +154,7 @@ main > .shelf { max-width: calc(6 * 150px + 5 * 28px); }
 body { overflow-x: clip; }
 .credit { position: relative; isolation: isolate; }
 /* A quiet Lab link sits under the mark; the Lab view hides it. */
-.lab-link { font-family: "Iosevka Term Slab", ui-monospace, monospace; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color 0.2s ease; }
+.lab-link { font-family: var(--slab); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color 0.2s ease; }
 .lab-link:hover { color: var(--fg); }
 :root[data-view="lab"] .lab-link { visibility: hidden; }
 .credit::before {
@@ -183,23 +188,15 @@ a.toy { cursor: pointer; }
 }
 .js-reveal .toy.is-in .obj::after { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .js-reveal .toy:not(.is-in) { opacity: 1; filter: none; } .js-reveal .toy .obj::after { display: none; } }
-/* Toy labels set in the self-hosted Iosevka Term Slab, all caps. */
-/* B612 loads from the repo: no font host blocks the first paint. */
-@font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url(shared/fonts/B612-Regular.woff2) format("woff2"); }
-@font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url(shared/fonts/B612-Bold.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url(shared/fonts/IosevkaTermSlab-Regular.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url(shared/fonts/IosevkaTermSlab-Bold.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url(shared/fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
-/* The wordmark and the tagline take Iosevka Term Slab (Tom, 2026-11-25). */
-.title { font-family: "Iosevka Term Slab", ui-monospace, monospace; }
+/* The wordmark takes Iosevka Term Slab (Tom, 2026-11-25). */
+.title { font-family: var(--slab); }
 /* Words wait for their fonts, so no fallback face shows first and then changes.
    After a wait that shows, they fade in. Without script nothing waits. */
 :root[data-fonts="wait"] :is(.title, .tagline, .name, .credit > span:first-child) { opacity: 0; }
 :root[data-fonts="in"] :is(.title, .tagline, .name, .credit > span:first-child) { transition: opacity 0.25s ease-out; }
 /* The tagline and the toy titles are B612, the Airbus face (Tom, 2026-11-25). */
-.tagline { font-family: "B612", var(--sans, system-ui), sans-serif; }
-.name { font-family: "B612", var(--sans, system-ui), sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+.tagline { font-family: var(--sans); }
+.name { font-family: var(--sans); font-size: 13px; font-weight: 400; letter-spacing: var(--track-bar); text-transform: uppercase; }
 /* A toy still in alpha or beta wears a quiet tag; its brackets fade further. */
 .name .beta, .name .alpha { margin-left: 0.5em; color: var(--muted); }
 .name .beta i, .name .alpha i { font-style: normal; opacity: 0.4; }
@@ -224,7 +221,7 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
 .web circle { fill: var(--series); }
 .web .tag {
   position: absolute; translate: -50% 0; white-space: nowrap; display: flex; gap: 8px; align-items: center;
-  padding: 7px 12px 7px 9px; border-radius: 999px; font: 600 14px/1 var(--sans); opacity: 0; transition: opacity 0.25s;
+  padding: 7px 12px 7px 9px; border-radius: 999px; font: 700 14px/1 var(--sans); opacity: 0; transition: opacity 0.25s;
   background: color-mix(in oklch, var(--series) 18%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--series) 55%, transparent);
 }
 .web .tag img { width: 18px; }

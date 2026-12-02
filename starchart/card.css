@@ -24,15 +24,15 @@
   font-family: var(--sans, "B612", system-ui, sans-serif); line-height: 1.3;
   text-shadow: 0 1px 2px oklch(0 0 0 / 0.55), 0 0 18px oklch(0 0 0 / 0.4);
 }
-.sl-card .c-name { font-family: "Iosevka Term Slab Nerd Font", "Iosevka Term Slab", ui-monospace, monospace; font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; }
+.sl-card .c-name { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; }
 /* The type: wide-tracked B612 capitals. */
-.sl-card .c-type { margin-top: 0.7em; font-family: "B612", sans-serif; font-size: 0.93em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
-.sl-card .c-latin { margin-top: 0.35em; font-family: "B612", sans-serif; font-size: 1.07em; font-weight: 400; opacity: 0.86; }
+.sl-card .c-type { margin-top: 0.7em; font-family: var(--sans, "B612", sans-serif); font-size: 0.93em; font-weight: 700; letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; }
+.sl-card .c-latin { margin-top: 0.35em; font-family: var(--sans, "B612", sans-serif); font-size: 1.07em; font-weight: 400; opacity: 0.86; }
 /* The facts: a label column in B612 capitals, then the values. */
 .sl-card .c-facts { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.1em; row-gap: 0.2em; margin-top: 1em; }
 .sl-card .c-row { display: contents; }
-.sl-card .c-k { font-family: "B612", sans-serif; font-size: 0.79em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.62; align-self: baseline; }
-.sl-card .c-v { font-family: "B612", sans-serif; font-size: 1em; font-weight: 400; align-self: baseline; }
+.sl-card .c-k { font-family: var(--sans, "B612", sans-serif); font-size: 0.79em; font-weight: 700; letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; opacity: 0.62; align-self: baseline; }
+.sl-card .c-v { font-family: var(--sans, "B612", sans-serif); font-size: 1em; font-weight: 400; align-self: baseline; }
 /* A line opens in three film frames, as the intro's lines do. */
 .sl-card .c-name, .sl-card .c-type, .sl-card .c-latin, .sl-card .c-k, .sl-card .c-v { clip-path: inset(-0.3em -0.3em -0.3em -0.3em); transition: clip-path 0.1s steps(3, end); }
 .sl-card .is-shut, .sl-card .is-shut > span { clip-path: inset(0 100% 0 0); }
@@ -74,19 +74,19 @@
 /* A body too large for the box: its edge as a bright arc over a faint fill. */
 .sl-card .c-sun .c-sun-obj.is-arc { fill: oklch(1 0 0 / 0.05); stroke: oklch(1 0 0 / 0.9); stroke-width: 1.5; }
 .sl-card .c-sun-k {
-  font-family: "B612", sans-serif; font-size: 0.79em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+  font-family: var(--sans, "B612", sans-serif); font-size: 0.79em; font-weight: 700; letter-spacing: var(--track-label, 0.14em); text-transform: uppercase;
   opacity: 0.7; white-space: nowrap; text-shadow: 0 1px 2px oklch(0 0 0 / 0.6);
 }
 
 .sl-card .c-hint {
-  margin-top: 1.1em; font-family: "B612", sans-serif; font-size: 0.79em; font-weight: 700; letter-spacing: 0.16em;
+  margin-top: 1.1em; font-family: var(--sans, "B612", sans-serif); font-size: 0.79em; font-weight: 700; letter-spacing: var(--track-label, 0.14em);
   text-transform: uppercase; opacity: 0.7; transition: opacity 0.3s ease; text-shadow: 0 1px 2px oklch(0 0 0 / 0.6);
 }
 .sl-card .c-hint.is-shut { opacity: 0; clip-path: none; }
 /* The keycap: the article's small key, filled white, its letter in ink (Tom, 2026-11-25). */
 .sl-card .c-hint kbd {
   display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin-right: 0.6em; vertical-align: middle;
-  font-family: "Iosevka Term Slab", ui-monospace, monospace; font-weight: 800; font-size: 0.95em; letter-spacing: 0;
+  font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-weight: 800; font-size: 0.95em; letter-spacing: 0;
   color: var(--ink); background: var(--fg); border: 1px solid var(--fg); border-radius: 3px; box-sizing: border-box; text-shadow: none;
 }
 

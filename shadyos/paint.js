@@ -3,7 +3,7 @@
 
 export const PD = 2;
 export const SANS = 'B612, system-ui, sans-serif';
-export const MONO = '"Iosevka Term Slab Nerd Font", ui-monospace, monospace';
+export const MONO = '"Iosevka Term Slab", ui-monospace, monospace';
 export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = t => t * t * (3 - 2 * t);

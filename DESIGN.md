@@ -247,11 +247,12 @@ Tokens on `:root` in `shared/stim.css:13-24`. The bar page tokens (`--slab`, `--
 
 ## Typography
 
-**Display Font:** B612 (with "Avenir Next", "Segoe UI", system-ui, sans-serif). Weights 400 and 700. Self-hosted in `shared/fonts/`. Gabarito is retired (Tom, 2026-11-30).
-**Body Font:** B612 (same stack, token `--sans`).
-**Label/Mono Font:** Iosevka Term Slab (with ui-monospace, monospace). Self-hosted in `shared/fonts/`, weights 400, 500, 700 and 800 (`shared/stim.css:155-158`). Token `--slab` on `.stim-bar`.
+**Display Font:** B612 (with "Avenir Next", "Segoe UI", system-ui, sans-serif). Weights 400 and 700. Self-hosted in `shared/fonts/fonts.css`. Gabarito is retired (Tom, 2026-11-30).
+**Body Font:** B612 (same stack, token `--sans` on `:root` in `shared/stim.css`).
+**Label/Mono Font:** Iosevka Term Slab (with ui-monospace, monospace). Self-hosted in `shared/fonts/fonts.css`, weights 400, 500, 700 and 800. Token `--slab` on `:root` in `shared/stim.css`.
 **Wordmark Font:** Iosevka Term Slab (Tom, 2026-11-25), the label face, at the wordmark's per-letter weights.
-**Heading Font:** B612 (with `--sans`). Self-hosted in `shared/fonts/`, weights 400 and 700. It sets every heading.
+**Tracking Tokens:** `--track-bar: 0.06em` (bar, controls, keycaps), `--track-label: 0.14em` (small-caps section and fact labels), `--track-display: -0.02em` (wordmark and large titles).
+**Heading Font:** B612 (`--sans`) by default through body inheritance; components that use Iosevka Term Slab headings (Intro, Annex, Star Chart, Attributions) set `var(--slab)` directly with no global `!important` override.
 
 **Character:** A round, friendly sans for the page, set tight and heavy at size. A slab monospace in caps for anything that acts like a machine label.
 
@@ -457,7 +458,7 @@ Recorded as found. Nothing here is fixed.
 | 8 | `--pick` and `--surface` are defined, and the shell uses neither. Only Fidget parts, lab pages and Viaduct read them. | `shared/stim.css:15`, `:20` |
 | 9 | B612 is now the heading font; the wordmark moved to Iosevka Term Slab on 2026-11-25. The trial notes in `clock.css`, `stim.css` and `tube.js` go with bean `stimming-im51`. | `shared/stim.css:1`, `:68` |
 | 10 | The wordmark asks for weights 400 to 900 per letter. Iosevka Term Slab loads at 400, 500, 700 and 800, so 600 and 900 take the nearest. | `shared/stim.js:46-50` |
-| 11 | Iosevka has three `@font-face` blocks under two family names. `bar-v2.md` section 2 says they move into `stim.css`; the other two remain. The menu tagline is B612 since 2026-11-25. | `shared/stim.css:155-158`; `index.html:139-143`; `shared/intro.css:5-8` |
+| 11 | Resolved on 2026-12-02 (`stimming-as4a`): all B612 and Iosevka Term Slab `@font-face` rules live in `shared/fonts/fonts.css`, `--sans` and `--slab` live on `:root` in `shared/stim.css`, and the `"Iosevka Term Slab Nerd Font"` + `local()` split is removed. | `shared/fonts/fonts.css`; `shared/stim.css`; `shared/intro.css`; `index.html` |
 | 12 | Literal colours stand in for tokens: `#fff` for the flash, `--intro-bg` repeats `--bg`, each page repeats `oklch(0.16 0.012 275)` in a `<style>` tag, `.fail` repeats `--muted`, and the bar glass and the phone block backing are literals. | `shared/intro.css:11`; `shared/stim.css:128`, `:162`, `:186` |
 | 13 | Some menu icon gradients are hex, not OKLCH. | `index.html:212-217` |
 | 14 | `--stage` sits at hue 270; the other neutrals sit at 275. | `shared/stim.css:21` |
@@ -517,6 +518,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-30 | Tom: the notch looks out of place; "no more notch", a gentle diamond floats at the top, and pointing plays the Signal Stim flash with the Stimmings logo. All UI runs at 30 fps. Then: forty glyphs picked at random; the negative wave plays out, a flash, and the copy turns to MAIN MENU, staggered and kinetic. | |
 | 2026-11-30 | Tom: Bar v3's style is renamed "Signal Stim" across the project. The rename covers names in the docs and code comments; file names (`shared/signal.*`) and `sg-` classes stay. Old reviews and plans keep the old name as history. | |
 | 2026-11-30 | Tom: no outlines on the bar's buttons; "if anything, the diamond will make a return". The main controls are bare glyphs, About sits on a filled diamond, and the flash fills a diamond. The annex fleuron matches the way back's glyph. MUSINGS walks to the annex at the About key's pace. | |
+| 2026-12-02 | Tom: "from now on page 2 of help is all caps (keycap labels)" and approves typography unification (`stimming-as4a`): one `shared/fonts/fonts.css` sheet for B612 and Iosevka Term Slab, canonical `--sans` and `--slab` tokens on `:root`, no global heading `!important` override, B612 weights snapped to 400 and 700, and three tracking stops (`0.06em`, `0.14em`, `-0.02em`). | 11 |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The seven bar rows wait for the redo. No one fixes them on the present bars.

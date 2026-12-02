@@ -32,7 +32,7 @@ Code every toy uses. A change here reaches every page.
 | `loadwatch.js` | Load watch for heavy toys: a visible, stored load step. A load that died shows on the next open. Opt-in per toy. |
 | `menu/` | Signal Dial (`dial.js`, `dial.css`), the live main menu. Menu icons: `icons/`, one module per toy, drawn by `icons-menu.js`; `icons/mount.js` draws one on any page. Legacy Clock files (`clock.js`, `clock.css`, `tube.js`, `mesh.js`) are parked. Rules: `docs/menu.md`. |
 | `series/shots.js` | Series shots and `shotIcon()`. |
-| `fonts/` | Gabarito, B612, Iosevka Term Slab. A page off the shell links `fonts/fonts.css`. |
+| `fonts/` | B612 (400, 700) and Iosevka Term Slab (400, 500, 700, 800). `fonts/fonts.css` is the one canonical font sheet; `stim.css`, `intro.css`, `index.html`, and pages off the shell load it. |
 | `stills/`, `loops/` | Tube pictures. Rules: `docs/menu.md`. |
 | `cards/` | Share cards, one og:image per main-shelf toy, 1200 x 630 JPEG. `tools/sharecards.mjs` writes them from `accesslab/share-card.js`; never edit one by hand. Each toy page points at its card through `tools/ogtags.mjs`. |
 

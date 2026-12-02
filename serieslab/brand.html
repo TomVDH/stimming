@@ -15,18 +15,13 @@
   --focus: oklch(0.84 0.13 205);
   --shadow: oklch(0.07 0.01 260);
   --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --mono: "Iosevka Term Slab Nerd Font", "Iosevka Term Slab", ui-monospace, monospace;
+  --mono: "Iosevka Term Slab", ui-monospace, monospace;
   color-scheme: dark;
 }
-@font-face { font-family: "Iosevka Term Slab Nerd Font"; font-weight: 400; font-display: swap; src: local("IosevkaTermSlabNerdFont-Regular"), url(../shared/fonts/IosevkaTermSlab-Regular.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab Nerd Font"; font-weight: 500; font-display: swap; src: local("IosevkaTermSlabNerdFont-Medium"), url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab Nerd Font"; font-weight: 700; font-display: swap; src: local("IosevkaTermSlabNerdFont-Bold"), url(../shared/fonts/IosevkaTermSlab-Bold.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab Nerd Font"; font-weight: 800; font-display: swap; src: local("IosevkaTermSlabNerdFont-ExtraBold"), url(../shared/fonts/IosevkaTermSlab-ExtraBold.woff2) format("woff2"); }
-@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }
 * { box-sizing: border-box; }
 .defs { position: absolute; width: 0; height: 0; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
-body { font: 500 16px/1.3 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; padding: 0 16px; }
+body { font: 400 16px/1.3 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; padding: 0 16px; }
 
 /* The lab switch: one row for the label, one for the iconlet. */
 .pick { position: sticky; top: 0; z-index: 20; display: grid; gap: 8px; justify-items: center; padding: 12px 0; margin: 0 -16px; background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(10px); }

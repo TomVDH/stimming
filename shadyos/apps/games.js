@@ -31,7 +31,7 @@ export const mines = {
     toolbar(r, 34);
     const left = MINES - win.cells.filter(c => c.flag).length;
     rr(r.x + 10, r.y + 7, 42, 20, 4); g.fillStyle = 'oklch(0.15 0.02 20)'; g.fill();
-    txt(String(left).padStart(3, '0'), r.x + 31, r.y + 22, 14, 'oklch(0.7 0.22 25)', { w: 800, align: 'center', font: '"Iosevka Term Slab Nerd Font", monospace' });
+    txt(String(left).padStart(3, '0'), r.x + 31, r.y + 22, 14, 'oklch(0.7 0.22 25)', { w: 800, align: 'center', font: '"Iosevka Term Slab", ui-monospace, monospace' });
     button(win, 'new', r.x + r.w / 2 - 30, r.y + 6, 60, 22, ctx.C.apps.mines.new_game, true);
     glyph('eye', r.x + r.w - 26, r.y + 17, win.over ? 0.5 : 0.42);
     const ox = r.x + (r.w - N * CELL) / 2, oy = r.y + 44;

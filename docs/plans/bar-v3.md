@@ -60,7 +60,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 - Dev rows: label, control, value. A slider shows its value. Each `group` is one line that opens its rows, one group at a time. One group shows its rows at once.
 - Dev keeps its side (`stimming.devdock`) and each toy's open group (`stimming.<id>.devgroup`). Under 640 px it is a drawer above the bar, at most half the stage. It scrolls inside itself.
 - How to play takes two taps (Tom, 2026-11-30): the first opens on the toy's help quip (`helpQuip` in `toys.json`; a toy with none opens on its controls), the second lands the controls, the third closes. The quip step is as narrow as Settings, so the quip sits centred with its lines left-aligned; two pips at the header's right show the step, the lit one in the toy's ink.
-- How to play, behind the `?` keycap: each input as a drawing (a mouse, touch points) or a hairline keycap, then what it does. A toy may pass `help: [[input, instruction], ...]`, one instruction per row with the verb first; without it the `keys` entries and the action keys make the list. Keycaps show only here.
+- How to play, behind the `?` keycap: each input as a drawing (a mouse, touch points) or a hairline keycap, then what it does. Page 2 rows (keycap labels and instructions) are set in tracked all caps (Tom, 2026-12-02). A toy may pass `help: [[input, instruction], ...]`, one instruction per row with the verb first; without it the `keys` entries and the action keys make the list. Keycaps show only here.
 
 ## The way back: the diamond
 

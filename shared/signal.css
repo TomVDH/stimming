@@ -12,9 +12,8 @@
   overflow: hidden; border-radius: 18px;
   --ink: oklch(0.05 0.01 275);
   --sheet: oklch(0.12 0.012 275 / 0.98);
-  --slab: "Iosevka Term Slab", ui-monospace, monospace;
   --h: 44px; --pad: 12px; --edge: 3.5px;
-  font: 800 14px/1 "Iosevka Term Slab Nerd Font", var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg);
+  font: 800 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--fg);
 }
 .sg-ui > * { pointer-events: auto; }
 @media (pointer: coarse) { .sg-ui { --h: 46px; } }
@@ -139,7 +138,7 @@
 /* The flash is a diamond: its sides close in from the left and right points. */
 .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 38px; height: 38px; translate: -50% -50%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 /* How to play, first tap: the toy's help quip alone; second tap: the controls (Tom, 2026-11-30). */
-.sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; font: 400 15px/1.45 "B612", var(--sans, system-ui); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
+.sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; font: 400 15px/1.45 var(--sans, "B612", system-ui, sans-serif); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
 .sg-ui .sg-sheet--how[data-step="1"] .sg-how, .sg-ui .sg-sheet--how:not([data-step="1"]) .sg-quip { display: none; }
 /* One highlight height for everything that lights: 32 px, with equal air above and under (Tom, 2026-11-30). */
 /* A word button keeps its full hit height; clear borders hold the highlight in to 32 px. */
@@ -193,7 +192,7 @@
 /* The name of an icon button: a bare word above it. */
 .sg-tip {
   position: absolute; bottom: calc(var(--pad) + var(--barh, var(--h)) + 2px); z-index: 4; transform: translateX(-50%);
-  font-size: 12px; letter-spacing: 0.1em; white-space: nowrap; pointer-events: none;
+  font-size: 12px; letter-spacing: var(--track-bar, 0.06em); white-space: nowrap; pointer-events: none;
   -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill;
 }
 .sg-tip[hidden], .sg-btn[hidden] { display: none; }
@@ -218,14 +217,14 @@
 .sg-sheet[hidden] { display: none; }
 /* A closing sheet stays for its two frames. */
 .sg-sheet.is-closing { display: block !important; pointer-events: none; }
-.sg-sheet-hd { display: flex; align-items: center; height: 30px; padding: 0 10px; font-size: 11px; letter-spacing: 0.2em; }
+.sg-sheet-hd { display: flex; align-items: center; height: 30px; padding: 0 10px; font-size: 11px; letter-spacing: var(--track-label, 0.14em); }
 /* A tray's hint sits at the right of its heading. A tray option can leave by a drag. */
-.sg-sheet-hd em { margin-left: auto; font-style: normal; font-size: 10px; letter-spacing: 0.12em; opacity: 0.7; }
+.sg-sheet-hd em { margin-left: auto; font-style: normal; font-size: 10px; letter-spacing: var(--track-label, 0.14em); opacity: 0.7; }
 .sg-tray .sg-opt { cursor: grab; touch-action: none; }
-.sg-group { grid-column: 1 / -1; padding: 10px 10px 4px; font-size: 11px; letter-spacing: 0.2em; }
+.sg-group { grid-column: 1 / -1; padding: 10px 10px 4px; font-size: 11px; letter-spacing: var(--track-label, 0.14em); }
 .sg-rows > .sg-group { padding-inline: 0; }
 .sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 0 4px; }
-.sg-opt { justify-content: flex-start; width: 100%; min-width: 0; height: calc(var(--h) - 6px); padding: 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; }
+.sg-opt { justify-content: flex-start; width: 100%; min-width: 0; height: calc(var(--h) - 6px); padding: 0 10px; font-size: 13px; font-weight: 700; letter-spacing: var(--track-bar, 0.06em); }
 .sg-opt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sg-rows { display: grid; padding: 0 10px; }
 .sg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--h); height: auto; padding: 0; font-size: 13px; font-weight: 700; }
@@ -240,14 +239,15 @@
    The drawings and the keycaps share one hairline, and they show only here (Tom: gentle). */
 /* One input column for the whole list: it takes the widest input, so four keycaps fit. */
 .sg-how { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; column-gap: 14px; padding: 0 10px 4px; }
-.sg-how-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: calc(var(--h) - 8px); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: none; }
+/* How to play page 2 (Tom, 2026-12-02): keycap labels and instructions in all caps. */
+.sg-how-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: calc(var(--h) - 8px); font-size: 13px; font-weight: 700; letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; }
 .sg-input { display: inline-flex; align-items: center; gap: 6px; }
 .sg-input svg { flex: none; width: 39px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
 .sg-input svg .solid { fill: currentColor; stroke: none; }
-.sg-input small { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.sg-input small { font-size: 10px; font-weight: 700; letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; opacity: 0.85; }
 .sg-input kbd {
   box-sizing: border-box; min-width: 26px; height: 26px; display: inline-grid; place-items: center; padding: 0 6px;
-  font: 700 12px/1 "Iosevka Term Slab Nerd Font", var(--slab); letter-spacing: 0.04em; text-transform: uppercase;
+  font: 700 12px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase;
   color: var(--fg); border: 1.5px solid currentColor; border-radius: 4px;
 }
 
@@ -273,13 +273,12 @@
 .sg-dev-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 8px; scrollbar-width: thin; }
 .sg-dev-body > .sg-group { padding-inline: 0; }
 /* A group is one line; it opens its rows below it. */
-.sg-dev-gh { width: calc(100% + 20px); margin: 0 -10px; justify-content: flex-start; height: 34px; padding: 0 10px; font-size: 11px; letter-spacing: 0.2em; }
-.sg-dev-gh small { margin-left: auto; font-size: 10px; letter-spacing: 0.08em; opacity: 0.6; }
+.sg-dev-gh { width: calc(100% + 20px); margin: 0 -10px; justify-content: flex-start; height: 34px; padding: 0 10px; font-size: 11px; letter-spacing: var(--track-label, 0.14em); }
+.sg-dev-gh small { margin-left: auto; font-size: 10px; letter-spacing: var(--track-bar, 0.06em); opacity: 0.6; }
 .sg-dev-gh .sg-caret { rotate: 90deg; margin-left: 4px; }
 /* Sheet titles and group headings are in the alternate font, B612 (Tom, 2026-11-30). */
-/* ?fontflip swaps the two families, so a flip sets them in Iosevka. */
-.sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span) { font-family: "B612", var(--slab); font-weight: 700; letter-spacing: 0.14em; }
-.sg-ui .sg-sheet-hd em { font-family: var(--slab); }
+.sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span) { font-family: var(--sans, "B612", sans-serif); font-weight: 700; letter-spacing: var(--track-label, 0.14em); }
+.sg-ui .sg-sheet-hd em { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); }
 .sg-dev-gh[aria-expanded="true"] .sg-caret { rotate: 180deg; }
 /* An open group holds no white box: its name takes the toy's ink. */
 .sg-dev .sg-dev-gh[aria-expanded="true"]:not(.is-cut) { --sg-split: 50%; }
@@ -290,7 +289,7 @@
 /* One row: label, control, value. */
 .sg-dev-row {
   display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 5.5ch; align-items: center; column-gap: 10px;
-  min-height: 32px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em;
+  min-height: 32px; font-size: 11.5px; font-weight: 700; letter-spacing: var(--track-bar, 0.06em);
 }
 .sg-dev-lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.85; }
 .sg-dev-v { justify-self: end; font-weight: 500; font-variant-numeric: tabular-nums; text-transform: none; opacity: 0.75; }

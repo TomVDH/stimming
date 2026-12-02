@@ -12,7 +12,7 @@ html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; max-wi
 .pc-head .pc-brand .mark { font-size: clamp(26px, 3vw, 38px); }
 .pc-here {
   display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
-  font: 800 13px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase;
+  font: 800 13px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase;
   color: var(--bg); background: #fff;
 }
 
@@ -20,9 +20,9 @@ html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; max-wi
 /* The dial's footer reads its tokens from .sm-app; a chrome page gives them to the footer itself. */
 .pc-foot {
   --bg: oklch(0.16 0.012 275); --fg: oklch(0.95 0.008 275); --muted: oklch(0.64 0.02 275); --focus: oklch(0.84 0.13 205);
-  --slab: "Iosevka Term Slab", ui-monospace, monospace; --b612: "B612", system-ui, sans-serif;
+  --b612: var(--sans);
   --pad: var(--pg); --h: 44px; --ui-fs: clamp(12px, min(1.05vw, 1.6vh), 14px);
-  box-sizing: border-box; position: relative; z-index: 1; margin-top: clamp(64px, 10vw, 140px); color: var(--fg); font-family: var(--b612);
+  box-sizing: border-box; position: relative; z-index: 1; margin-top: clamp(64px, 10vw, 140px); color: var(--fg); font-family: var(--sans);
 }
 .pc-foot *, .pc-foot *::before, .pc-foot *::after { box-sizing: border-box; }
 /* The glow runs straight along the foot in the dial's three hues, not as its cloud. */
