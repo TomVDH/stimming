@@ -13,6 +13,7 @@
   --ink: oklch(0.05 0.01 275);
   --sheet: oklch(0.12 0.012 275 / 0.98);
   --h: 44px; --pad: 12px; --edge: 3.5px;
+  --sg-squircle: polygon(100.0% 50.0%, 99.6% 71.7%, 98.5% 80.0%, 96.7% 85.9%, 94.0% 90.5%, 90.5% 94.0%, 85.9% 96.7%, 80.0% 98.5%, 71.7% 99.6%, 50.0% 100.0%, 28.3% 99.6%, 20.0% 98.5%, 14.1% 96.7%, 9.5% 94.0%, 6.0% 90.5%, 3.3% 85.9%, 1.5% 80.0%, 0.4% 71.7%, 0.0% 50.0%, 0.4% 28.3%, 1.5% 20.0%, 3.3% 14.1%, 6.0% 9.5%, 9.5% 6.0%, 14.1% 3.3%, 20.0% 1.5%, 28.3% 0.4%, 50.0% 0.0%, 71.7% 0.4%, 80.0% 1.5%, 85.9% 3.3%, 90.5% 6.0%, 94.0% 9.5%, 96.7% 14.1%, 98.5% 20.0%, 99.6% 28.3%);
   font: 800 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--fg);
 }
 .sg-ui > * { pointer-events: auto; }
@@ -145,15 +146,17 @@
 /* The main controls are bare glyphs; their hit areas have no border. */
 .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn svg, .sg-ui .sg-bar .sg-cap { position: relative; z-index: 1; width: 26px; height: 26px; padding: 4px; border: 0; border-radius: 0; background: none; }
 .sg-ui .sg-bar .sg-cap { padding: 0; }
-/* About is a filled diamond in the toy's ink; the glyph stays upright on it. */
+/* About sits on a filled squircle in the toy's ink; ?diamond switches back to rotated diamonds. */
 .sg-ui .sg-bar .sg-read .sg-btn svg { padding: 6px; }
 .sg-ui .sg-bar .sg-read .sg-btn::before {
-  content: ""; position: absolute; left: 50%; top: 50%; z-index: 0; width: 24px; height: 24px;
-  translate: -50% -50%; rotate: 45deg; background: var(--acc-ink); pointer-events: none;
+  content: ""; position: absolute; left: 50%; top: 50%; z-index: 0; width: 26px; height: 26px;
+  translate: -50% -50%; clip-path: var(--sg-squircle); background: var(--acc-ink); pointer-events: none;
 }
 .sg-ui .sg-bar .sg-read .sg-btn:is(:hover, [aria-expanded="true"], .is-on, .is-cut)::before { background: var(--fg); }
-/* The flash is a diamond: its sides close in from the left and right points. */
-.sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 38px; height: 38px; translate: -50% -50%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(90deg, #fff calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #fff 0); }
+/* The right-of-// flash plate defaults to a squircle; ?diamond keeps the polygon diamond. */
+.sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { inset: auto; left: 50%; top: 50%; width: 32px; height: 32px; translate: -50% -50%; clip-path: var(--sg-squircle); background: linear-gradient(90deg, #fff calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #fff 0); }
+.sg-ui[data-bar-shape="diamond"] .sg-bar .sg-read .sg-btn::before { width: 24px; height: 24px; rotate: 45deg; clip-path: none; }
+.sg-ui[data-bar-shape="diamond"] .sg-bar :is(.sg-sys, .sg-read) .sg-btn::after { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 /* How to play, first tap: the toy's help quip alone; second tap: the controls (Tom, 2026-11-30). */
 .sg-ui .sg-quip { margin: 0; padding: 4px 10px 12px; font: 400 15px/1.45 var(--sans, "B612", system-ui, sans-serif); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
 .sg-ui .sg-sheet--how[data-step="1"] .sg-how, .sg-ui .sg-sheet--how:not([data-step="1"]) .sg-quip { display: none; }
