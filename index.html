@@ -80,7 +80,8 @@ body {
 }
 /* Real fields keep typing and copying. */
 input, textarea, select { -webkit-user-select: text !important; user-select: text !important; }
-:focus, :focus-visible { outline: none !important; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 ::selection { background: transparent; }
 img, svg { -webkit-user-drag: none; }
 .defs { position: absolute; width: 0; height: 0; }

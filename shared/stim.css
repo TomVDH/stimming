@@ -42,7 +42,8 @@ body {
 }
 /* Real fields keep typing and copying. */
 input, textarea, select { -webkit-user-select: text !important; user-select: text !important; }
-:focus, :focus-visible { outline: none !important; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 ::selection { background: transparent; }
 img, svg { -webkit-user-drag: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -123,6 +124,7 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
 }
+.stage:focus-visible { outline: none; }
 /* On the dark stage the fail line keeps the dark muted tone. */
 .fail {
   position: absolute; inset: 0; margin: 0; padding: 16px; display: grid; place-items: center; text-align: center;

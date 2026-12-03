@@ -574,6 +574,15 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 const show = () => heads.forEach(([g, head, rows]) => { head.setAttribute('aria-expanded', String(g === at)); rows.hidden = g !== at; });
                 show();
             }
+            const exitDev = btn('sg-word', 'Exit dev');
+            exitDev.classList.add('sg-dev-wide');
+            exitDev.addEventListener('click', () => {
+                const u = new URL(location.href);
+                u.searchParams.delete('dev');
+                u.hash = '';
+                location.assign(u.href);
+            });
+            body.append(box('sg-dev-row', text('span', 'sg-dev-lb', 'Dev mode'), exitDev));
             sys.push(dev);
         }
         // (i) opens How to play: every gesture and every key. Keycaps show nowhere else.

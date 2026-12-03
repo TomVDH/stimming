@@ -1031,6 +1031,7 @@
 .sm-card.is-act .sm-card-name { color: var(--bg); }
 .sm-card.is-act .sm-card-name::before { clip-path: inset(0 0); }
 .sm-card:focus-within .sm-card-name { box-shadow: inset 0 -3px 0 var(--focus); }
+.sm-card-ic > a.toy:focus-visible { outline: none; }
 .sm-card-stage { opacity: 0.52; font-weight: 500; margin-left: 0.45em; }
 .sm-card:hover .sm-card-stage, .sm-card.is-act .sm-card-stage { opacity: 0.72; }
 

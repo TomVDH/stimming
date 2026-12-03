@@ -82,6 +82,7 @@
   100% { --sg-split: 50%; transform: scale(1); }
 }
 /* Keyboard focus: an ink bar at the control's foot, clear of the letters. Never a ring. */
+.sg-btn:focus-visible { outline: none; }
 .sg-btn:not([aria-pressed="true"]:not(.sg-snd)):focus-visible {
   background: var(--acc-img) 50% calc(100% - 3px) / calc(100% - 18px) 4px no-repeat, linear-gradient(var(--ink), var(--ink)) 50% calc(100% - 1px) / calc(100% - 14px) 8px no-repeat;
 }
@@ -96,6 +97,7 @@
 /* A toggle action that is on holds the toy's ink, as a pick does. */
 :is(.sg-opt, .sg-seg .sg-btn, .sg-act)[aria-pressed="true"] { color: var(--acc-on); background: var(--acc-fill); }
 :is(.sg-opt, .sg-seg .sg-btn, .sg-act)[aria-pressed="true"] :is(span, svg) { color: var(--acc-on); -webkit-text-stroke: 0; filter: none; }
+:is(.sg-opt, .sg-seg .sg-btn, .sg-act)[aria-pressed="true"]:focus-visible { box-shadow: inset 0 -4px 0 var(--acc-on); }
 
 /* ---------- the bar ---------- */
 .sg-bar {
@@ -195,6 +197,7 @@
 .sg-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 22px; background: var(--fg); border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--ink); }
 .sg-slider input::-moz-range-thumb { width: 10px; height: 22px; background: var(--fg); border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--ink); }
 /* The thumb answers the grip and the keyboard at once. */
+.sg-slider input:focus-visible { outline: none; }
 .sg-slider input:is(:active, :focus-visible)::-webkit-slider-thumb { height: 28px; background: var(--acc-ink); }
 .sg-slider input:is(:active, :focus-visible)::-moz-range-thumb { height: 28px; background: var(--acc-ink); }
 
