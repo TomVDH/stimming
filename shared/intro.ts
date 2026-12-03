@@ -21,7 +21,7 @@ import { UI_FPS } from './ui-motion.js';
 // Toy pages retain the shared/intro.js import URL.
 // The visitor's reduced motion choice applies before the intro reads motion.
 import './motion.js';
-import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph } from './access.js';
+import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph, calm, setCalm, setSessionCalm, shouldGate, gateHTML, gateChoice, rememberGate } from './access.js';
 // The root toys.json holds each toy's name, subtitle, emblem, accent and Dutch name.
 // The page's own intro text stays when toys.json cannot load.
 const TOYS = new URL('../toys.json', import.meta.url);
@@ -520,6 +520,47 @@ export function placeBlock(root: HTMLElement) {
 // id, done and gate let the intro lab play any toy; pages leave them out.
 // gate(phase) is awaited as each phase shows, so the lab can pause there.
 
+// The pre-play gate holds before the intro plays and waits for Calm or Play.
+function askGate(root: HTMLElement, accessRecord: unknown, resolvedId: string) {
+    return new Promise<void>(resolve => {
+        const wasHidden = root.getAttribute('aria-hidden');
+        // Reveal the gate dialog to assistive technology while it is active.
+        root.removeAttribute('aria-hidden');
+        root.classList.add('is-gated');
+        const gateEl = document.createElement('div');
+        gateEl.className = 'intro-gate';
+        gateEl.setAttribute('role', 'dialog');
+        gateEl.setAttribute('aria-modal', 'true');
+        gateEl.setAttribute('aria-labelledby', 'intro-gate-title');
+        gateEl.innerHTML = `<div class="intro-gate-body">${gateHTML(accessRecord)}</div>`
+            + `<div class="intro-gate-act"><button class="intro-gate-btn" type="button" data-go="calm">Play calm</button><span class="intro-gate-sl" aria-hidden="true">/</span><button class="intro-gate-btn" type="button" data-go="made">Play as made</button></div>`
+            + `<label class="intro-gate-always"><input type="checkbox" data-always><span>Always calm</span></label>`;
+        root.append(gateEl);
+        const always = gateEl.querySelector<HTMLInputElement>('[data-always]');
+        gateEl.querySelector<HTMLButtonElement>('[data-go="calm"]')?.focus({ preventScroll: true });
+        gateEl.addEventListener('click', e => {
+            const btn = (e.target as Element).closest<HTMLElement>('[data-go]');
+            if (!btn)
+                return;
+            if (btn.dataset.go === 'calm') {
+                if (always?.checked)
+                    setCalm(true);
+                else {
+                    setSessionCalm(true);
+                    if (resolvedId)
+                        rememberGate(resolvedId, 'calm');
+                }
+            }
+            else if (resolvedId)
+                rememberGate(resolvedId, 'made');
+            gateEl.remove();
+            root.classList.remove('is-gated');
+            if (wasHidden != null)
+                root.setAttribute('aria-hidden', wasHidden);
+            resolve();
+        });
+    });
+}
 /** @param {IntroOptions} [options] */
 export async function intro({ ready = Promise.resolve(), min, timing = {}, id, gate = () => { }, soundNote = SOUND_NOTE, variety, nameFlash = false, textFlash = false, fill = null, access = true }: IntroOptions = {}) {
     const root = /** @type {HTMLElement | null} */ document.querySelector<HTMLElement>('.intro') as HTMLElement | null;
@@ -625,8 +666,17 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         const said = flagsText(info.access);
         if (said && !document.getElementById('intro-access'))
             document.body.append(Object.assign(document.createElement('p'), { id: 'intro-access', className: 'intro-sr', textContent: `This toy has: ${said}.` }));
+        const resolvedId = id || toyId();
+        const prevGate = resolvedId ? gateChoice(resolvedId) : null;
+        let explicitCalmOff = false;
+        try { explicitCalmOff = localStorage.getItem('stimming.calm') === '0'; } catch { }
+        // Session Calm persists per toy unless site Calm is explicitly off.
+        if (prevGate === 'calm' && !calm() && !explicitCalmOff)
+            setSessionCalm(true);
+        if (!calm() && shouldGate(info.access) && !prevGate)
+            await askGate(root, info.access, resolvedId);
     }
-    if (RM.matches) {
+    if (RM.matches || (access && calm())) {
         // Reduced motion: no flash, the name fades in and out.
         if (access)
             placeBlock(root);

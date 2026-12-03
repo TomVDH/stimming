@@ -26,6 +26,44 @@
   animation: intro-failsafe 0.6s ease 10s forwards;
 }
 .intro.is-live { animation: none; }
+.intro.is-gated { pointer-events: auto; }
+.intro.is-gated .intro-mark { opacity: 0; }
+
+/* ---------- Pre-play accessibility gate ---------- */
+.intro-gate {
+  position: absolute; inset: 0; z-index: 4; display: grid; align-content: center; justify-items: start; gap: 14px;
+  padding: 48px clamp(20px, 8%, 120px) 24px; overflow-y: auto;
+  background: oklch(0.1 0.01 275 / 0.42);
+}
+.intro-gate-body { display: grid; gap: 12px; width: 100%; max-width: 620px; }
+.intro-gate-title { display: inline-flex; align-items: center; gap: 0.4em; margin: 0; font: 800 clamp(24px, 3.6vw, 42px)/1.04 var(--sans, "B612", sans-serif); letter-spacing: -0.03em; color: var(--fg, #fff); }
+.intro-gate-title.is-warn .g { width: 1.05em; height: 0.7em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink, #fff); }
+.intro-gate-list { display: grid; gap: 8px; }
+.intro-gate-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 10px; background: oklch(0.13 0.01 275 / 0.65); border: 1px solid oklch(0.29 0.016 275); }
+.intro-gate-row.is-warn { border-color: oklch(0.68 0.16 40 / 0.65); }
+.intro-gate-row .g { width: 24px; height: 16px; flex: none; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink, #fff); }
+.intro-gate-row.is-warn .g { color: oklch(0.8 0.16 55); }
+.intro-gate-copy { display: grid; gap: 2px; min-width: 0; }
+.intro-gate-copy b { font: 800 11px/1.2 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg, #fff); }
+.intro-gate-copy small { font: 400 12.5px/1.35 var(--sans, "B612", sans-serif); color: var(--muted, oklch(0.64 0.02 275)); }
+.intro-gate-empty, .intro-gate-calm { margin: 0; font: 400 13px/1.4 var(--sans, "B612", sans-serif); color: var(--muted, oklch(0.64 0.02 275)); }
+.intro-gate-act { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-left: -13px; }
+.intro-gate-sl { color: var(--muted, oklch(0.64 0.02 275)); font: 500 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); }
+.intro-gate-btn {
+  appearance: none; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
+  height: 44px; padding: 0 13px; margin: 0; border: 0; background: none; cursor: pointer;
+  font: 800 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--fg, #fff);
+}
+.intro-gate-btn::after {
+  content: ""; position: absolute; inset: 6px 2px; z-index: 1; pointer-events: none; mix-blend-mode: difference;
+  background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end);
+}
+@media (hover: hover) and (pointer: fine) {
+  .intro-gate-btn:hover::after { clip-path: inset(0 0); }
+}
+.intro-gate-btn:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--focus, oklch(0.84 0.13 205)); }
+.intro-gate-always { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font: 800 11px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, oklch(0.64 0.02 275)); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .intro-gate-btn::after { transition: none; } }
 
 /* ---------- The preloader ---------- */
 /* Before the script runs: a hairline waits where the foot of the flash box will be.

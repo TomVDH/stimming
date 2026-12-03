@@ -12,7 +12,7 @@ import { UI_STEP } from './ui-motion.js';
 // It draws from the bar spec and acts through the core's handles (signal-core.js).
 // So the spec, the keys, the stored values and the toy's code stay as they are.
 // Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings).
-import { sound, quality, setQuality, keyWord, onTouch, SOUND_SVG, SLIDERS } from './stim.js';
+import { sound, quality, setQuality, calm, setCalm, onCalm, keyWord, onTouch, SOUND_SVG, SLIDERS } from './stim.js';
 import { wayBack } from './wayback.js';
 import { makeTray } from './signal-tray.js';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -492,25 +492,24 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             syncers.push(() => snd.setAttribute('aria-pressed', String(sound.on)));
             sys.push(snd);
         }
-        // Settings: the main slider on a narrow stage, the toy's rows, Quality, Reset.
-        const hasRows = !!(spec.settings?.length || spec.quality || spec.reset);
-        if (hasRows || slider) {
-            const set = btn(hasRows ? 'sg-ico' : 'sg-ico sg-narrow', SLIDERS, 'Settings');
-            const sheet = sheetPart('sg-sheet--rows', 'Settings', set);
-            const rows = h('div', 'sg-rows');
-            if (slider && spec.slider && ui.slider)
-                rows.append(rangePart(spec.slider.label, spec.slider, ui.slider, 'sg-row sg-row--main'));
-            addRows(rows, spec.settings);
-            if (spec.quality)
-                rows.append(box('sg-row', text('span', '', 'Quality'), segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality)));
-            if (spec.reset) {
-                const reset = btn('sg-word', 'Reset');
-                reset.addEventListener('click', () => { spec.reset?.(); sync(); sheet.open(false); });
-                rows.append(box('sg-row', reset));
-            }
-            sheet.el.append(rows);
-            sys.push(set);
+        // Settings: slider on narrow stage, toy rows, Reset, then Site choices.
+        const settingsBtn = btn('sg-ico', SLIDERS, 'Settings');
+        const sheet = sheetPart('sg-sheet--rows', 'Settings', settingsBtn);
+        const rows = h('div', 'sg-rows');
+        if (slider && spec.slider && ui.slider)
+            rows.append(rangePart(spec.slider.label, spec.slider, ui.slider, 'sg-row sg-row--main'));
+        addRows(rows, spec.settings);
+        if (spec.reset) {
+            const reset = btn('sg-word', 'Reset');
+            reset.addEventListener('click', () => { spec.reset?.(); sync(); sheet.open(false); });
+            rows.append(box('sg-row', reset));
         }
+        rows.append(text('div', 'sg-group', 'Site'));
+        if (spec.quality)
+            rows.append(box('sg-row', text('span', '', 'Quality'), segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality)));
+        rows.append(box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)));
+        sheet.el.append(rows);
+        sys.push(settingsBtn);
         // Dev rows show only with ?dev.
         // Dev is a popover at one side of the stage (Tom, 2026-11-23: the full sheet hid the toy).
         if (spec.dev?.length && new URLSearchParams(location.search).has('dev')) {
@@ -575,6 +574,15 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 const show = () => heads.forEach(([g, head, rows]) => { head.setAttribute('aria-expanded', String(g === at)); rows.hidden = g !== at; });
                 show();
             }
+            const exitDev = btn('sg-word', 'Exit dev');
+            exitDev.classList.add('sg-dev-wide');
+            exitDev.addEventListener('click', () => {
+                const u = new URL(location.href);
+                u.searchParams.delete('dev');
+                u.hash = '';
+                location.assign(u.href);
+            });
+            body.append(box('sg-dev-row', text('span', 'sg-dev-lb', 'Dev mode'), exitDev));
             sys.push(dev);
         }
         // (i) opens How to play: every gesture and every key. Keycaps show nowhere else.
@@ -911,6 +919,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     // So no timer polls an idle page.
     core.onChange(() => { sync(); layer.toggleAttribute('data-bare', core.bare); });
     sound.onChange(() => sync());
+    onCalm(() => sync());
     // toys.json gives the name, the accent and the emblem.
     Promise.resolve(globalThis.__stimToys).catch(() => null).then(toys => {
         if (toys?.[id])

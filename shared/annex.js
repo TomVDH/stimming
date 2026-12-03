@@ -5,7 +5,9 @@
 import { pageFoot } from './pagefoot.js';
 import { GLYPHS, PICK } from './glyphs.js';
 import { techHTML, TAG_NAME } from './access.js';
-import { parseAnnexMarkdown, renderAnnexHTML } from './annex-content.js';
+import { parseAnnexMarkdown, renderAnnexHTML, toggleDevUrl } from './annex-content.js';
+
+export { toggleDevUrl };
 
 // The annex keeps the browser's own frame calls: while the toy is held, the page's are stopped.
 const raf = window.requestAnimationFrame.bind(window);
@@ -417,6 +419,20 @@ export function mountAnnex(id, toy, home) {
   };
 
   const badge = /** @type {HTMLElement} */ (about.querySelector('.ax-badge'));
+  // Five emblem clicks inside 2 s toggle ?dev and reload into dev mode.
+  /** @type {number[]} */
+  const devClicks = [];
+  badge.addEventListener('click', () => {
+    const now = performance.now();
+    while (devClicks.length && now - devClicks[0] > 2000) devClicks.shift();
+    devClicks.push(now);
+    if (devClicks.length < 5) return;
+    devClicks.length = 0;
+    const next = toggleDevUrl(location.href);
+    if (RM.matches) { location.assign(next.url); return; }
+    badge.classList.add('ax-dev-hit');
+    setTimeout(() => location.assign(next.url), 160);
+  });
   about.querySelector('.ax-play')?.addEventListener('click', () => {
     scrollTo({ top: 0, behavior: RM.matches ? 'auto' : 'smooth' });
     /** @type {HTMLElement | null} */ (document.querySelector('.stage'))?.focus({ preventScroll: true });

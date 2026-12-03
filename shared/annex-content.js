@@ -119,3 +119,15 @@ export function renderAnnexHTML(blocks, assetBase = '', still = '') {
     return `<p>${renderAnnexInline(b.p)}</p>`;
   }).join('\n');
 }
+
+/** Adds or drops `?dev` in a toy address and clears any hash. @param {string} href */
+export function toggleDevUrl(href) {
+  const u = new URL(href);
+  u.hash = '';
+  if (u.searchParams.has('dev')) {
+    u.searchParams.delete('dev');
+    return { url: u.href, dev: false };
+  }
+  u.searchParams.set('dev', '');
+  return { url: u.href.replace(/([?&])dev=(?=&|$)/, '$1dev'), dev: true };
+}
