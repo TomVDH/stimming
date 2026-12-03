@@ -37,7 +37,7 @@ About 2,900 lines are copied word for word across three or more toys. Many more 
 | 3 | Flat three.js toys | Move all five to raw WebGL2, each after a same-frame check. Pop goes last |
 | 4 | WebGPU fallback | A Compute toy without WebGPU goes to its `legacy.html` when one exists; otherwise its still and one line (2026-11-16) |
 | 5 | Module order | Invisible steps first: audio kit, colour helper, tone curve |
-| 6 | New modules | `gl.js` and `noise.js` may exist. `voices.js`, `bloomPass` and `pointer.js` wait |
+| 6 | New modules | `gl.js`, `noise.js`, `voices.js`, and `pointer.js` built in `shared/`; `bloomPass` waits |
 | 7 | Toy docs | About ten main shelf docs by hand, then a generator for the factual sections |
 | 8 | TypeScript | Every toy moves to TypeScript: `.ts` in `<id>/src/`, bundled by esbuild to `<id>/dist/main.js`, built in the Pages workflow (Tom, 2026-11-16; replaces JSDoc-only, no build step). Railgun is the pilot. `shared/` keeps JSDoc types until it moves |
 | 9 | Dev tools | A `package.json` with TypeScript, esbuild and library types is approved. `node_modules/` stays git-ignored. `npm run build` bundles the TypeScript toys; the Pages workflow runs it |
@@ -73,9 +73,11 @@ One module at a time. One reference toy proves it first. Other toys adopt it in 
 | 4 | `shared/gl.js` (new) | `bismuth` | Must give the same frame |
 | 5 | `detail()` with steps | `subway` | None |
 | 6 | `fitRenderer` in `stim.js` | `pins` | None |
-| 9 | `shared/noise.js` (new) | `frost` | Must give the same frame |
+| 7 | `shared/voices.js` (built) | `fireworks` | None |
+| 9 | `shared/noise.js` (built) | `frost` | Must give the same frame |
+| 10 | `shared/pointer.js` (built) | Next picked toy | Feel check |
 
-Steps 7, 8 and 10 (`voices.js`, `bloomPass`, `pointer.js`) wait for Tom.
+Step 8 (`bloomPass`) waits for Tom.
 
 ## Open bugs from the audit
 

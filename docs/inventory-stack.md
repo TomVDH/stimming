@@ -152,9 +152,9 @@ A toy matches the pattern and does not load the module. Confirm each in the toy 
 
 | Candidate | Toys | Status | What repeats |
 |---|---|---|---|
-| `voices.js` (synth voices) | 125 | Waits for Tom (code-health decision 6) | `createOscillator` voices, envelopes and gain chains |
-| `pointer.js` (tap, drag, hold) | 109 | Waits for Tom (decision 6) | Pointer capture with the 8 px and 260 ms rule |
-| `noise.js` (GLSL noise) | 91 | Approved to exist (decision 6), not built | `hash`, value noise, `snoise`, `fbm` copies |
+| `voices.js` (synth voices) | 125 | Built in `shared/` (adopt per toy) | `createOscillator` voices, envelopes and gain chains |
+| `pointer.js` (tap, drag, hold) | 109 | Built in `shared/` (adopt per toy) | Pointer capture with the 8 px and 260 ms rule |
+| `noise.js` (GLSL noise) | 91 | Built in `shared/` (adopt per toy) | `hash`, value noise, `snoise`, `fbm` copies |
 | Dispose kit (three.js leave) | 62 | New | Geometry, material, target and renderer teardown |
 | `bloomPass` (three.js post chain) | 50 | Waits for Tom (decision 6) | `EffectComposer` plus `RenderPass`, `UnrealBloomPass`, `OutputPass`, in 44 toys |
 | `envmap` (three.js room light) | 31 | New | `RoomEnvironment` and `PMREMGenerator` |
