@@ -4,10 +4,12 @@ title: 'Volume kit: one 3D grid fluid, copied in 15 toys'
 status: draft
 type: feature
 created_at: 2026-11-29T19:04:36Z
-updated_at: 2026-11-29T19:04:36Z
+updated_at: 2026-12-03T15:50:00Z
 ---
 
 15 toys define the same 3D grid fluid on a texture atlas: tuv() (atlas address), S() (trilinear tap), Pr() (pressure tap) and lightT() (light march). Found by the 2026-11-29 GLSL name scan (docs/inventory-stack.md, Gaps).
+
+Plan: docs/plans/shared-modules.md (Phase 4).
 
 Files: beer/body.js, cloudbottle/fluid.js, cloudbottle/scene.js, forge/steam.js, icebreach/plume.js, lavacoast/shaders.js, pickle/steam.js, shiplaunch/mist.js, starchart/fluid.js, starchart/render.js, steelworks/fume.js, supercon/vapour.js, tablecloth/fire.js, volcano/plume.js, wheat/shaders.js, whiteout/shaders.js, wreckingball/dust.js.
 
