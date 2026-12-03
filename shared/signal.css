@@ -3,8 +3,6 @@
    White is the flash: a press, or a thing that lands. The toy's ink is a state that holds.
    Floors: a keyboard focus mark, 44 px controls, 4.5:1 text. */
 
-/* Bar v2 still builds and keeps its keys and handles; stim.css hides its layer. */
-
 @property --sg-split { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
 .sg-ui {
   position: absolute; inset: 0; z-index: 6; pointer-events: none;
@@ -142,9 +140,12 @@
 /* About stands apart: its own group at the bar's end, a book in a keycap filled with the toy's ink (Tom, 2026-11-30). */
 .sg-ui .sg-read .sg-btn svg { box-sizing: border-box; width: 26px; height: 26px; padding: 4px; border: 1.5px solid var(--acc-ink); border-radius: 4px; background: var(--acc-ink); color: var(--acc-on, var(--bg)); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .sg-ui .sg-cap { display: inline-grid; place-items: center; font: 800 14px/1 var(--slab); color: var(--acc-ink); }
-/* Thin ink edges keep the bar glyphs readable on bright toys. */
-.sg-ui .sg-bar:not(.is-boxed) .sg-btn svg { filter: drop-shadow(0.5px 0 0 #000) drop-shadow(-0.5px 0 0 #000) drop-shadow(0 0.5px 0 #000) drop-shadow(0 -0.5px 0 #000); }
-.sg-ui .sg-bar .sg-cap { -webkit-text-stroke: 1px #000; paint-order: stroke fill; }
+/* Bar glyphs wear the same dark stroke casing as bar text. */
+.sg-ui .sg-bar .sg-btn svg .sg-case,
+.sg-ui .sg-bar .sg-btn svg .sg-case * { stroke: var(--ink); stroke-width: calc(1.75px + var(--edge)); fill: none; vector-effect: non-scaling-stroke; }
+.sg-ui .sg-bar :is(.sg-opt, .sg-seg .sg-btn, .sg-act)[aria-pressed="true"] svg .sg-case,
+.sg-ui .sg-bar :is(.sg-opt, .sg-seg .sg-btn, .sg-act)[aria-pressed="true"] svg .sg-case * { stroke: none; }
+.sg-ui .sg-bar .sg-cap { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
 /* The main controls are bare glyphs; their hit areas have no border. */
 .sg-ui .sg-bar :is(.sg-sys, .sg-read) .sg-btn svg, .sg-ui .sg-bar .sg-cap { position: relative; z-index: 1; width: 26px; height: 26px; padding: 4px; border: 0; border-radius: 0; background: none; }
 .sg-ui .sg-bar .sg-cap { padding: 0; }
