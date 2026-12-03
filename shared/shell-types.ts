@@ -3,7 +3,7 @@ export interface ToyInfo {
   tier?: string | null; sub?: string | null; emblem?: string | null;
   tag?: string | null; tagNl?: string | null; nl?: string | null; ipa?: string | null;
   number?: number | null; sound?: boolean; stage?: string | null;
-  access?: Record<string, boolean>; tech?: Record<string, unknown>;
+  access?: Record<string, unknown> | null; tech?: Record<string, unknown>;
   [key: string]: unknown;
 }
 declare global {
@@ -13,5 +13,8 @@ declare global {
     __stimAudio?: Set<AudioContext>;
     webkitAudioContext?: typeof AudioContext;
   }
-  interface WindowEventMap { 'stim:quality': CustomEvent<import('./stim.js').Quality>; }
+  interface WindowEventMap {
+    'stim:quality': CustomEvent<import('./stim.js').Quality>;
+    'stim:calm': CustomEvent<boolean>;
+  }
 }

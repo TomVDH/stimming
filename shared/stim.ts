@@ -168,6 +168,7 @@ const toysData = () => (globalThis.__stimToys ||= fetch(new URL('../toys.json', 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 export const reduced = () => RM.matches;
 export const onReducedChange = (fn: (reduced: boolean) => void) => RM.addEventListener?.('change', e => fn(e.matches));
+export { calm, setCalm, onCalm } from './access.js';
 /* ---------- sound toggle ---------- */
 // The bar's Sound button is the one source of truth for sound.
 const listeners = new Set<(on: boolean) => void>();

@@ -31,7 +31,7 @@ function keyBinder() {
     document.addEventListener('keydown', e => {
         if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented)
             return;
-        if ( /** @type {Element} */(e.target as Element).closest?.('input, textarea, select, [contenteditable], .sg-sheet'))
+        if ((e.target as Element).closest?.('input, textarea, select, [contenteditable], .sg-sheet, .intro-gate') || document.querySelector?.('.intro.is-gated'))
             return;
         const fn = map.get(e.key.toLowerCase());
         if (!fn)
