@@ -1,6 +1,6 @@
 # Bar v2 Implementation Plan
 
-Status: done · Bean: `stimming-tbpn`
+Status: done, retired 2026-11-30 (Bar v2 removed; bean `stimming-9x7u`) · Bean: `stimming-tbpn`
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
