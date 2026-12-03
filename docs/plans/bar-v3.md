@@ -162,7 +162,7 @@ toy controls // [settings] [sound] [i] [?]
 |---|---|
 | Separators | A slash parts the groups. A double slash comes before the main controls. Nothing parts the controls inside a group. |
 | Gap | Every mark has 13 px of air each side: 26 px between two marks in a group. |
-| Main controls | Bare glyphs in the toy's ink, with thin black icon edges and no button borders (Tom, 2026-12-01). Pointing fills a diamond with the flash: its sides close in from the left and right points. Tried the same day: diamond caps, chamfered caps. Order (Tom, 2026-11-30): How to play (`?`), Settings, Dev with `?dev`, Sound. About stands after them in its own group (2026-11-30). |
+| Main controls | Bare glyphs in the toy's ink, wearing the same `--edge` `var(--ink)` dark stroke casing as bar text and no button borders (Tom, 2026-12-01, 2026-12-03). Pointing fills a squircle hover plate by default (`?diamond` switches back to the diamond plate). Tried the same day: diamond caps, chamfered caps. Order (Tom, 2026-11-30): How to play (`?`), Settings, Dev with `?dev`, Sound. About stands after them in its own group (2026-11-30). |
 | About | A book on a filled diamond in the toy's ink, alone at the bar's end (2026-11-30; it was the `i` keycap). Hidden for now (Tom, 2026-11-30): the way back's MUSINGS link covers it; `SHOW_ABOUT` in `shared/signal.js` brings it back. |
 | Way back | The diamond at the stage's top (The way back, above). Tried and dropped: the monogram in the bar, a corner icon, a watermark, a breadcrumb, a back keycap, a spine, a notch with ears (2026-11-29 to 30). |
 | How to play | The sheet is up to 860 px wide; its rows flow into columns of 250 px or more. |

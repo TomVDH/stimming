@@ -672,6 +672,20 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         const grp = (cls: string, kids: (HTMLElement | null)[]) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
         const flash = h('i', 'sg-box');
         const bar = box('sg-bar', grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), grp('sg-read', [about]), flash);
+        // Clone bar icon shapes into a dark casing layer matching bar text stroke.
+        const caseBarIcons = (root: HTMLElement) => {
+            root.querySelectorAll<SVGSVGElement>(':scope > .sg-grp:not(.sg-read) .sg-btn svg:not(.sg-art)').forEach(svg => {
+                if (svg.querySelector('.sg-case'))
+                    return;
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', 'sg-case');
+                g.setAttribute('aria-hidden', 'true');
+                for (const child of [...svg.children])
+                    g.append(child.cloneNode(true));
+                svg.prepend(g);
+            });
+        };
+        caseBarIcons(bar);
         const glass = h('div', 'sg-glass');
         layer.append(notch, glass, bar, ...sheets.map(s => s.el));
         /* ---------- the bar's beats ---------- */
