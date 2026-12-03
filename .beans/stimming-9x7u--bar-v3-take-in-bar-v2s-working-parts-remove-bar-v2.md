@@ -1,11 +1,11 @@
 ---
 # stimming-9x7u
 title: 'Bar v3: take in Bar v2''s working parts; remove Bar v2'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T19:16:32Z
-updated_at: 2026-11-30T19:54:09Z
+updated_at: 2026-12-03T16:20:00Z
 ---
 
 Tom, 2026-11-30: "strip out any old bar v2 code", "bar v3 will just integrate whatever came from bar v2 and become Bar v3". Ruling of 2026-11-17: pull out all legacy bars once the rollout is done.
@@ -22,3 +22,5 @@ Facts (2026-11-30): Bar v3 (shared/signal.js) is a skin over Bar v2's build (bui
 - [x] 6. docs/plans/bar-v3.md, DESIGN.md (the Bar v2 components), AGENTS.md lines that turn false
 
 2026-11-30, after the agent's report: the annex now reads the wordmark from .sg-notch .mark, so the notch drops its last Bar v2 class (s2-back); annex.css drops .stim-ui. Checked on Pop field: the footer wordmark shows, no .s2-back left, the bar draws. Left for later, by the agent's report: workbenches that read Bar v2 parts (barlab, accesslab annex panel, annexlab, inventorylab, overview, introlab's Classic notice); the v1 header path for about 20 Lab pages with no bar spec.
+
+2026-12-03 closing cleanup: removed unused `signal?: boolean` from `shared/stim.ts`, updated `tests/fixtures/page.html`, `tools/techtags.mjs`, `annexlab/index.html`, `overview/index.html`, `.impeccable/design.json`, `docs/plans/bar-v2-plan.md`, and `stimming-04og`. Kept `--shadow`, `--hard`, `--lift`, and `--halo` in `shared/stim.css` because `serieslab/brand.html`, `canal/index.html`, `prism/index.html`, `annexlab/index.html`, and `motorway/index.html` still read them.

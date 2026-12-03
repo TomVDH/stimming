@@ -488,7 +488,7 @@
     "typographyMeta": {
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "The Stimming mark in B612: menu title, toy header, Bar v2 logo. Each letter has its own weight, tilt and lift."
+        "purpose": "The Stimming mark in Iosevka Term Slab: menu title, toy header, Bar v3 notch logo. Each letter has its own weight, tilt and lift."
       },
       "display": {
         "displayName": "Display",
@@ -516,7 +516,7 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "All Bar v2 control text: slab caps. 12 px on coarse pointers."
+        "purpose": "All Bar v3 (Signal Stim) control text: slab caps. 12 px on coarse pointers."
       },
       "toy-label": {
         "displayName": "Toy label",
@@ -531,17 +531,17 @@
       {
         "name": "lift",
         "value": "2px 2px 0 oklch(0.05 0.01 275)",
-        "purpose": "A hovered Bar v2 control, with translate(-1px, -1px). Mouse screens only."
+        "purpose": "Legacy hover shadow token retained for toys still reading --lift; Bar v3 draws no hard shadows."
       },
       {
         "name": "shadow",
         "value": "3px 3px 0 oklch(0.07 0.01 275)",
-        "purpose": "A picked chip, an open Settings or tray button."
+        "purpose": "Legacy state shadow token retained for toys still reading --shadow; Bar v3 draws no hard shadows."
       },
       {
         "name": "hard",
         "value": "5px 5px 0 oklch(0.05 0.01 275)",
-        "purpose": "Sheets: Settings, Dev and the choice tray."
+        "purpose": "Legacy sheet shadow token retained for toys still reading --hard; Bar v3 sheets draw no hard shadows."
       },
       {
         "name": "halo",
@@ -563,7 +563,7 @@
       {
         "name": "control-state",
         "value": "0.15s ease",
-        "purpose": "Bar v2 colour, border, lift and shadow changes."
+        "purpose": "Bar v3 (Signal Stim) colour, border and state changes."
       },
       {
         "name": "quiet-link",
@@ -578,7 +578,7 @@
       {
         "name": "corner-entrance",
         "value": "0.5s cubic-bezier(0.2, 0.8, 0.2, 1)",
-        "purpose": "Bar v2 corners slide in 6 px from their edges after the intro, 60 ms apart."
+        "purpose": "Bar v3 (Signal Stim) dock fades and steps in after the intro."
       },
       {
         "name": "build-split",
@@ -623,7 +623,7 @@
   },
   "components": [
     {
-      "name": "Chip (Bar v2)",
+      "name": "Chip (Bar v3 / Signal Stim)",
       "kind": "button",
       "refersTo": "chip",
       "description": "The one control shape: a square slab on dark glass. Hover lifts it onto a hard shadow; a pick inverts it into the flash box.",
@@ -631,7 +631,7 @@
       "css": ".ds-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 26px; min-width: 26px; margin: 0; padding: 0 10px; font: 500 11px/1 \"Iosevka Term Slab\", ui-monospace, monospace; letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap; color: var(--muted, oklch(0.64 0.02 275)); background: oklch(0.13 0.012 275 / 0.86); border: 1px solid var(--line, oklch(0.29 0.016 275)); border-radius: 2px; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; } @media (hover: hover) { .ds-chip:hover { color: var(--fg, oklch(0.94 0.008 275)); border-color: oklch(0.94 0.008 275 / 0.45); transform: translate(-1px, -1px); box-shadow: 2px 2px 0 oklch(0.05 0.01 275); } } .ds-chip[aria-pressed=\"true\"] { color: var(--bg, oklch(0.16 0.012 275)); background: var(--fg, oklch(0.94 0.008 275)); border-color: var(--fg, oklch(0.94 0.008 275)); box-shadow: 3px 3px 0 oklch(0.07 0.01 275); } .ds-chip:focus-visible { outline: none; }"
     },
     {
-      "name": "Segments (Bar v2 choice)",
+      "name": "Segments (Bar v3 / Signal Stim choice)",
       "kind": "chip",
       "refersTo": "chip-picked",
       "description": "A choice of five options or fewer: one joined block with hairlines. The picked option is the flash box.",
@@ -639,7 +639,7 @@
       "css": ".ds-seg { display: inline-flex; background: oklch(0.13 0.012 275 / 0.86); border: 1px solid var(--line, oklch(0.29 0.016 275)); border-radius: 2px; transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; } @media (hover: hover) { .ds-seg:hover { border-color: oklch(0.94 0.008 275 / 0.45); transform: translate(-1px, -1px); box-shadow: 2px 2px 0 oklch(0.05 0.01 275); } } .ds-seg-opt { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px; margin: 0; padding: 0 10px; font: 500 11px/1 \"Iosevka Term Slab\", ui-monospace, monospace; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted, oklch(0.64 0.02 275)); background: none; border: 0; border-radius: 0; cursor: pointer; } .ds-seg-opt + .ds-seg-opt { border-left: 1px solid var(--line, oklch(0.29 0.016 275)); } .ds-seg-opt[aria-pressed=\"true\"] { color: var(--bg, oklch(0.16 0.012 275)); background: var(--fg, oklch(0.94 0.008 275)); } .ds-seg-opt:focus-visible { outline: none; }"
     },
     {
-      "name": "Slider (Bar v2)",
+      "name": "Slider (Bar v3 / Signal Stim)",
       "kind": "input",
       "refersTo": "slider",
       "description": "The toy's one main slider: a word label, a 2 px track and a bar thumb. No number shows.",
@@ -647,7 +647,7 @@
       "css": ".ds-slider { box-sizing: border-box; display: inline-flex; align-items: center; gap: 10px; height: 26px; padding: 0 10px; font: 500 11px/1 \"Iosevka Term Slab\", ui-monospace, monospace; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted, oklch(0.64 0.02 275)); background: oklch(0.13 0.012 275 / 0.86); border: 1px solid var(--line, oklch(0.29 0.016 275)); border-radius: 2px; } .ds-slider input { -webkit-appearance: none; appearance: none; width: 96px; height: 14px; margin: 0; cursor: pointer; background: linear-gradient(var(--fg, oklch(0.94 0.008 275)), var(--fg, oklch(0.94 0.008 275))) 0 50% / var(--v, 0%) 2px no-repeat, linear-gradient(var(--line, oklch(0.29 0.016 275)), var(--line, oklch(0.29 0.016 275))) 0 50% / 100% 2px no-repeat; } .ds-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 6px; height: 12px; background: var(--fg, oklch(0.94 0.008 275)); border: 0; border-radius: 0; } .ds-slider input::-moz-range-thumb { width: 6px; height: 12px; background: var(--fg, oklch(0.94 0.008 275)); border: 0; border-radius: 0; } .ds-slider input:focus-visible { outline: none; }"
     },
     {
-      "name": "Settings sheet (Bar v2)",
+      "name": "Settings sheet (Bar v3 / Signal Stim)",
       "kind": "card",
       "refersTo": "sheet",
       "description": "A sheet drops below its corner with a hard shadow: header with an esc keycap, sections of rows, a Reset footer.",
@@ -663,7 +663,7 @@
       "css": ".ds-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; margin: 0; font: 500 10px/1 \"Iosevka Term Slab\", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: oklch(0.94 0.008 275 / 0.62); text-shadow: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9); } .ds-keys > div { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .ds-keys dt, .ds-keys dd { margin: 0; } .ds-keys dd { text-transform: none; } .ds-keys kbd { font: 700 10px/1 \"Iosevka Term Slab\", ui-monospace, monospace; letter-spacing: 0.06em; padding: 3px 5px; color: oklch(0.94 0.008 275 / 0.92); background: oklch(0.13 0.012 275 / 0.86); border: 1px solid oklch(0.94 0.008 275 / 0.45); border-radius: 2px; text-shadow: none; }"
     },
     {
-      "name": "Logo and toy name (Bar v2)",
+      "name": "Logo and toy name (Bar v3 / Signal Stim)",
       "kind": "nav",
       "refersTo": "chip",
       "description": "The wordmark, unboxed, then the toy name as a breadcrumb. Hover shows the way back and colours the letters. The 27-step wave keyframes of the source are left out here.",
@@ -695,24 +695,24 @@
       "css": ".ds-toy { display: grid; justify-items: center; gap: 10px; width: 150px; color: var(--fg, oklch(0.94 0.008 275)); text-decoration: none; border-radius: 16px; text-align: center; cursor: pointer; } .ds-toy-obj { width: 100%; aspect-ratio: 1; display: grid; place-items: center; } .ds-toy-obj svg { width: 70%; height: 70%; overflow: visible; } .ds-toy-cut { fill: var(--bg, oklch(0.16 0.012 275)); } .ds-toy-name { font-family: \"Iosevka Term Slab\", ui-monospace, monospace; font-size: 13px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; } .ds-toy:focus-visible { outline: none; }"
     },
     {
-      "name": "Pill chip (v1 bar, kept for old pages)",
+      "name": "Pill chip (v1 bar, retired)",
       "kind": "chip",
       "refersTo": "pill-chip",
-      "description": "The older control: a round Gabarito pill. A pressed pill is lit. It stays only on pages that have not moved to Bar v2.",
+      "description": "The older v1 control: a round Gabarito pill, replaced by Signal Stim (Bar v3).",
       "html": "<button class=\"ds-pill\" type=\"button\" aria-pressed=\"true\">Honey</button> <button class=\"ds-pill\" type=\"button\" aria-pressed=\"false\">Clear</button>",
       "css": ".ds-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; cursor: pointer; font: 500 13px/1.35 \"Gabarito\", \"Avenir Next\", \"Segoe UI\", system-ui, sans-serif; color: var(--muted, oklch(0.64 0.02 275)); background: transparent; border: 1px solid var(--line, oklch(0.29 0.016 275)); border-radius: 999px; transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); } .ds-pill:hover { color: var(--fg, oklch(0.94 0.008 275)); border-color: var(--muted, oklch(0.64 0.02 275)); } .ds-pill:active { transform: scale(0.94); transition-duration: 0.08s; } .ds-pill[aria-pressed=\"true\"] { color: var(--fg, oklch(0.94 0.008 275)); border-color: var(--fg, oklch(0.94 0.008 275)); } .ds-pill:focus-visible { outline: none; }"
     }
   ],
   "narrative": {
     "northStar": "",
-    "overview": "Stimming is a dark shelf of toys. The page itself stays quiet: near-black violet ground, white type, hairlines. The colour belongs to the toys, to their icons and to the eight letters of the wordmark.\nTom's taste line governs every surface: \"Daring, zany and original. Never skeuomorphic or fussy.\" Harmonograph and Music box were \"way too involved\". Bare-minimal is \"too minimal\". A menu concept must stay usable first.\n\nTwo voices share the screen. Gabarito speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (toy labels, every Bar v2 control, keycaps). B612 carries the Stimming wordmark only, plus parts of the intro.\nOne device ties the intro, the controls and the build link together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A picked control inverts into it.\n\nA toy page puts play first. The stage fills the first screen. The controls sit in its four corners. Writing lives under the stage, and that zone is hidden today.",
+    "overview": "Stimming is a dark shelf of toys. The page itself stays quiet: near-black violet ground, white type, hairlines. The colour belongs to the toys, to their icons and to the eight letters of the wordmark.\nTom's taste line governs every surface: \"Daring, zany and original. Never skeuomorphic or fussy.\" Harmonograph and Music box were \"way too involved\". Bare-minimal is \"too minimal\". A menu concept must stay usable first.\n\nTwo voices share the screen. B612 speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (toy labels, every Bar v3 Signal Stim control, keycaps) and the Stimming wordmark. B612 also appears in parts of the intro.\nOne device ties the intro, the controls and the build link together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A picked control inverts into it.\n\nA toy page puts play first. The stage fills the first screen, with the Bar v3 dock at its foot. Writing lives under the stage, and that zone is hidden today.",
     "keyCharacteristics": [
       "Dark only. Every colour is OKLCH.",
       "The shell has no accent colour of its own. Each toy brings one (`accent` in `toys.json`).",
-      "Square slab controls on dark glass, with hard offset shadows as a state signal.",
+      "Bar v3 (Signal Stim) dock controls with crisp ink casing and zero hard offset shadows.",
       "The flash box: white fill, dark ink, used for the intro logo and for every picked control.",
       "Motion in the shell runs in steps at 30 fps, not in smooth curves.",
-      "No browser interaction markers show: no ring, no tap flash, no selection."
+      "No browser tap flash or text selection; keyboard focus shows cleanly via `:focus-visible`."
     ],
     "rules": [
       {
@@ -732,7 +732,7 @@
       },
       {
         "name": "The Two Voices Rule",
-        "body": "Gabarito is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round Gabarito pills were \"off-brand\" (`docs/plans/bar-v2.md`, Why 2).",
+        "body": "B612 is for names and writing. Iosevka Term Slab in caps is for labels and controls (`docs/plans/bar-v3.md`).",
         "section": "typography"
       },
       {
@@ -742,22 +742,22 @@
       },
       {
         "name": "The Shadow Is State Rule",
-        "body": "A hard shadow means hovered, picked or open. Nothing wears one at rest except a sheet.",
+        "body": "Bar v3 draws no hard offset shadows; active controls use the toy accent and ink bars (`docs/plans/bar-v3.md`). Legacy `--shadow`, `--hard`, and `--lift` CSS tokens stay only for individual toys that still read them.",
         "section": "elevation"
       },
       {
         "name": "The Hard Shadow Scope Rule",
-        "body": "Hard offset shadows belong to Bar v2 controls and sheets. A menu icon never has one: no dark copy and no slab offset behind the shape (Tom, 2026-11-09). A soft halo is fine there.",
+        "body": "A menu icon never has a hard offset shadow: no dark copy and no slab offset behind the shape (Tom, 2026-11-09). A soft halo is fine there.",
         "section": "elevation"
       }
     ],
     "dos": [
       "**Do** keep every surface dark, and write every colour in OKLCH.",
       "**Do** take colour from the toy's `accent`, the series `color` or the wordmark's letters. Keep shell chrome neutral or white.",
-      "**Do** set control text in Iosevka Term Slab caps (500, 11 px, 0.07em) and writing in Gabarito.",
+      "**Do** set control text in Iosevka Term Slab caps (500, 11 px, 0.07em) and writing in B612.",
       "**Do** box a thing only when it is a control. Leave the logo and the toy name unboxed and without shadow.",
       "**Do** show a pick as the flash box: `--fg` fill, `--bg` text.",
-      "**Do** build a new toy page on Bar v2: one `bar` spec to `initPage`, five visible controls at most, the rest in Settings.",
+      "**Do** build a new toy page on Bar v3 (Signal Stim): one `bar` spec to `initPage`, five visible controls at most, the rest in Settings.",
       "**Do** keep the intro logo's centre on `--origin`. Nothing moves it.",
       "**Do** draw a menu icon as one bold object: one gradient body, `lit`, then a `rim` line 2 wide.",
       "**Do** give every series the same thin ring in its own colour.",

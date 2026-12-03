@@ -19,7 +19,7 @@
   --done: oklch(0.82 0.15 155);
   --beta: oklch(0.83 0.14 80);
   --alpha: oklch(0.76 0.14 300);
-  --v2: oklch(0.8 0.12 230);
+  --v3: oklch(0.8 0.12 230);
   --tom: oklch(0.8 0.15 40);
   --mono: "Iosevka Term Slab", ui-monospace, monospace;
   color-scheme: dark;
@@ -73,7 +73,7 @@ tr.shelf-row .label { color: var(--muted); }
 .ser { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); }
 .ser::before { content: ""; width: 7px; height: 7px; transform: rotate(45deg); background: var(--c); }
 .bar { font: 500 11px/1 var(--mono); letter-spacing: 0.06em; }
-.bar.v2 { color: var(--v2); }
+.bar.v3 { color: var(--v3); }
 .bar.v1 { color: var(--faint); }
 .status { color: var(--muted); }
 .status .id { color: var(--faint); margin-left: 6px; letter-spacing: 0.04em; text-transform: none; }
@@ -94,7 +94,7 @@ ul.rows .d { color: var(--muted); overflow-wrap: anywhere; }
 ul.rows .id { color: var(--faint); letter-spacing: 0.02em; text-transform: none; font-size: 10.5px; white-space: nowrap; }
 .prog { display: flex; align-items: center; gap: 8px; align-self: center; }
 .prog .track { flex: 1; height: 4px; border-radius: 2px; background: var(--panel-2); overflow: hidden; }
-.prog .fill { display: block; height: 100%; background: var(--v2); }
+.prog .fill { display: block; height: 100%; background: var(--v3); }
 .prog .n { font: 500 10.5px/1 var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
 .pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px 24px; }
 .pool h4 { margin: 0 0 6px; font: 500 11px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
@@ -161,14 +161,14 @@ ul.rows .id { color: var(--faint); letter-spacing: 0.02em; text-transform: none;
 // The page reads names, series and shelves live from the site files.
 // Bar version, beans and status lines come from the table below.
 
-// id: [Bar v2, bean, status]
+// id: [Bar v3, bean, status]
 const TOY = {
   morpher:   [1, 'stimming-qc8b', ''],
   pop:       [1, 'stimming-wzxt', ''],
   fidget:    [1, 'stimming-marx', 'Diegetic shuffle built'],
   domino:    [1, 'stimming-8o1b', 'Ported; rewind proposal waits'],
   pins:      [1, 'stimming-i8rd', 'Diegetic frame built'],
-  galaxy:    [1, 'stimming-ocok', 'Bar v2 reference port'],
+  galaxy:    [1, 'stimming-ocok', 'Bar v3 reference port'],
   prism:     [1, 'stimming-ubwe', 'Ported; lamp switch proposal waits'],
   kaleido:   [1, 'stimming-5a8x', 'Ported; zooms in too far'],
   ferro:     [1, 'stimming-2pgq', 'Ported; field dial proposal waits'],
@@ -205,29 +205,29 @@ const TOY = {
   bread:     [1, 'stimming-m9cd', 'Look waits on Tom'],
   chocolate: [1, 'stimming-kzm6', 'Built; Dutch name waits'],
   canal:     [1, 'stimming-afnz', 'Built'],
-  oilslick:  [0, 'stimming-er83', 'Built; Bar v2 to do'],
-  sequin:    [0, 'stimming-8dc4', 'QA left; Bar v2 to do'],
+  oilslick:  [0, 'stimming-er83', 'Built; Bar v3 to do'],
+  sequin:    [0, 'stimming-8dc4', 'QA left; Bar v3 to do'],
   foil:      [0, 'stimming-faow', 'Sound and QA left'],
-  glow:      [0, 'stimming-p00s', 'QA left; Bar v2 to do'],
-  tesseract: [0, null, 'Old Lab toy; Bar v2 to do'],
-  sand:      [0, null, 'Old Lab toy; Bar v2 to do'],
-  slime:     [0, null, 'Old Lab toy; Bar v2 to do'],
+  glow:      [0, 'stimming-p00s', 'QA left; Bar v3 to do'],
+  tesseract: [0, null, 'Old Lab toy; Bar v3 to do'],
+  sand:      [0, null, 'Old Lab toy; Bar v3 to do'],
+  slime:     [0, null, 'Old Lab toy; Bar v3 to do'],
   cube:      [0, 'stimming-9ld8', 'Up for retirement'],
-  harp:      [0, null, 'Old Lab toy; Bar v2 to do'],
-  zipper:    [0, null, 'Old Lab toy; Bar v2 to do'],
-  top:       [0, null, 'Old Lab toy; Bar v2 to do'],
-  plasma:    [0, null, 'Old Lab toy; Bar v2 to do'],
-  marble:    [0, null, 'Old Lab toy; Bar v2 to do'],
-  snow:      [0, null, 'Old Lab toy; Bar v2 to do'],
-  flock:     [0, 'stimming-gljn', 'Bar v2 port in progress'],
+  harp:      [0, null, 'Old Lab toy; Bar v3 to do'],
+  zipper:    [0, null, 'Old Lab toy; Bar v3 to do'],
+  top:       [0, null, 'Old Lab toy; Bar v3 to do'],
+  plasma:    [0, null, 'Old Lab toy; Bar v3 to do'],
+  marble:    [0, null, 'Old Lab toy; Bar v3 to do'],
+  snow:      [0, null, 'Old Lab toy; Bar v3 to do'],
+  flock:     [0, 'stimming-gljn', 'Bar v3 port in progress'],
   coil:      [1, 'stimming-gg7y', 'Ported; first tap stalls'],
-  frost:     [0, null, 'Old Lab toy; Bar v2 to do'],
-  gears:     [0, null, 'Old Lab toy; Bar v2 to do'],
+  frost:     [0, null, 'Old Lab toy; Bar v3 to do'],
+  gears:     [0, null, 'Old Lab toy; Bar v3 to do'],
   harmono:   [0, 'stimming-9ld8', 'Up for retirement'],
-  flap:      [0, null, 'Old Lab toy; Bar v2 to do'],
+  flap:      [0, null, 'Old Lab toy; Bar v3 to do'],
   dandelion: [1, 'stimming-jmpi', 'Ported; bud proposal waits'],
   musicbox:  [0, 'stimming-9ld8', 'Up for retirement'],
-  orbits:    [0, null, 'Old Lab toy; Bar v2 to do'],
+  orbits:    [0, null, 'Old Lab toy; Bar v3 to do'],
   viaduct:   [0, 'stimming-3cmz', 'Port framing waits on Tom'],
   windfarm:  [0, 'stimming-mku0', 'Blockout; turbines and wind to build'],
   subway:    [0, 'stimming-ucbp', 'Browser check and device fps left'],
@@ -317,18 +317,18 @@ const BEANS = [
   ['Glow paper', 'stimming-p00s', 8, 10, 'QA'],
   ['Chocolate tempering', 'stimming-kzm6', 8, 10, 'Dutch name'],
   ['Rubens tube', 'stimming-eaj6', 8, 13, 'Frame and sound checks'],
-  ['Washing line', 'stimming-d1vq', 7, 16, 'Gusts, sound, Bar v2'],
+  ['Washing line', 'stimming-d1vq', 7, 16, 'Gusts, sound, Bar v3'],
   ['Smoke ring cannon', 'stimming-g0wy', 7, 7, 'Sign-off'],
   ['Bismuth crystals', 'stimming-g3d9', 6, 12, 'Sound, icon'],
   ['Broodautomaat', 'stimming-m9cd', 6, 11, 'Stills, sound, Settings'],
-  ['Bench', 'stimming-yaug', 6, 9, 'Bar v2, Dutch name'],
+  ['Bench', 'stimming-yaug', 6, 9, 'Bar v3, Dutch name'],
   ['Beer pour', 'stimming-fvs3', 5, 24, 'Stills, foam model'],
   ['Ulam spiral', 'stimming-6ibd', 2, 10, 'Checkpoint, Sacks and Hex'],
   ['Sunbeam dust', 'stimming-tsoh', 1, 7, 'Rig stills, GPU motes'],
 ];
 
 const SITE = [
-  ['Bar v2 migration', 'Every toy onto the Corners shell', 'stimming-80dc'],
+  ['Bar v3 rollout', 'Signal Stim on every toy; Bar v2 removed', 'stimming-9x7u'],
   ['Toy annex', 'Flash cut transition and the content kit', 'stimming-z0il'],
   ['Smoother loading', 'Five load stages in stim.js', 'stimming-bg6j'],
   ['Sound notice', 'Best with sound in the intro flash', 'stimming-tiox'],
@@ -393,8 +393,8 @@ function rows({ toys, series, menu }) {
   const all = { ...toys, ...EXTRA };
   const list = Object.entries(all).map(([id, t]) => {
     const m = menu.get(id);
-    const [v2, bean, status] = TOY[id] ?? [null, null, ''];
-    return { id, ...t, shelf: m ? m.shelf : 'off', done: !!m?.done, v2, bean, status };
+    const [v3, bean, status] = TOY[id] ?? [null, null, ''];
+    return { id, ...t, shelf: m ? m.shelf : 'off', done: !!m?.done, v3, bean, status };
   });
   const order = { main: 0, lab: 1, off: 2 };
   list.sort((a, b) => order[a.shelf] - order[b.shelf] || (a.number ?? 999) - (b.number ?? 999) || a.name.localeCompare(b.name));
@@ -425,7 +425,7 @@ function renderToys(list, series, filter) {
       <td class="c-toy"><a class="toy" href="../${esc(t.id)}/"><span class="sw" ${sw}></span><span class="nm">${esc(t.name)}</span>${t.nl && t.nl !== t.name ? `<span class="nl">${esc(t.nl)}</span>` : ''}</a></td>
       <td class="c-stage">${stagePill(t)}</td>
       <td class="c-ser">${s ? `<span class="ser" style="--c:${esc(s.color)}">${esc(s.name)}</span>` : ''}</td>
-      <td class="c-bar"><span class="bar ${t.v2 ? 'v2' : 'v1'}">${t.v2 == null ? '' : t.v2 ? 'v2' : 'v1'}</span></td>
+      <td class="c-bar"><span class="bar ${t.v3 ? 'v3' : 'v1'}">${t.v3 == null ? '' : t.v3 ? 'v3' : 'v1'}</span></td>
       <td class="c-status"><span class="status">${esc(t.status)}</span></td>
     </tr>`;
   }
@@ -444,8 +444,8 @@ const rowWG = ([t, id]) => `<li><span class="t" style="grid-column: 1 / 3">${esc
 const rowOI = ([t, d]) => `<li><span class="t">${esc(t)}</span><span class="d">${esc(d)}</span><span class="id"></span></li>`;
 
 function renderIdeas(list) {
-  const v1 = list.filter(t => t.v2 === 0).map(t => t.name);
-  const site = SITE.map(r => r[2] === 'stimming-80dc' ? [r[0], `${v1.length} toys left: ${v1.join(', ')}`, r[2]] : r);
+  const v1 = list.filter(t => t.v3 === 0).map(t => t.name);
+  const site = SITE.map(r => r[2] === 'stimming-9x7u' ? [r[0], `${v1.length} toys left: ${v1.join(', ')}`, r[2]] : r);
   const poolN = Object.values(POOL).flat().length;
   $('#ideas').innerHTML = [
     card('Waiting on Tom', WAITING, { row: rowTD, cls: 'tom' }),
@@ -470,7 +470,7 @@ function renderCounts(list, poolN) {
     [n('lab'), 'Lab'],
     [n('off'), 'Off menu'],
     [list.filter(t => t.done).length, 'Signed off'],
-    [`${list.filter(t => t.v2).length}<small>/${list.length}</small>`, 'On Bar v2'],
+    [`${list.filter(t => t.v3).length}<small>/${list.length}</small>`, 'On Bar v3'],
     [WAITING.length + DIEGETIC.length, 'Waiting on Tom'],
     [BEANS.length, 'Open toy beans'],
     [PLANNED.length + poolN, 'Ideas not built'],

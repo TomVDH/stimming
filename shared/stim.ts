@@ -6,7 +6,6 @@ id: string;
 silent?: boolean;
 home?: string;
 bar?: BarSpec | null;
-signal?: boolean;
 }
 export interface BarSpec {
 choice?: ChoiceSpec;

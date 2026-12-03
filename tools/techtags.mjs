@@ -30,7 +30,7 @@ function files(dir, depth = 0) {
   return readdirSync(dir).flatMap(name => {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) return name === 'dist' || name === 'node_modules' ? [] : files(p, depth + 1);
-    return ['.html', '.js', '.mjs', '.ts'].includes(extname(name)) && name !== 'legacy.html' ? [p] : [];
+    return ['.html', '.js', '.mjs', '.ts'].includes(extname(name)) ? [p] : [];
   });
 }
 
