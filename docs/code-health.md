@@ -6,7 +6,7 @@ The detail lives in the plans; this page links them and does not repeat them.
 | Strand | Question it answers | Plan |
 |---|---|---|
 | Stack types | Which renderer and libraries does a toy use? | [stack-types.md](plans/stack-types.md), [stack.md](stack.md) |
-| Shared modules | Which copied code moves into `shared/`? | [modularize.md](plans/modularize.md), [shared-shaders.md](plans/shared-shaders.md) |
+| Shared modules | Which copied code moves into `shared/`? | [modularize.md](plans/modularize.md), [shared-shaders.md](plans/shared-shaders.md), [shared-modules.md](plans/shared-modules.md) |
 | Toy docs | What does each toy's reference page hold? | [toy-docs.md](plans/toy-docs.md), [template](toys/_template.md) |
 | TypeScript | How do we get type checks? | [typescript.md](plans/typescript.md) |
 | Port complexity | How large are the remaining toy and icon ports? | [Complexity snapshot](plans/typescript-complexity.md) |

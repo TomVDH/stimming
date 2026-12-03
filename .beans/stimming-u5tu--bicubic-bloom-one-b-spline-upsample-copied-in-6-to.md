@@ -4,10 +4,12 @@ title: 'Bicubic bloom: one B-spline upsample, copied in 6 toys'
 status: draft
 type: feature
 created_at: 2026-11-29T19:04:36Z
-updated_at: 2026-11-29T19:04:36Z
+updated_at: 2026-12-03T15:50:00Z
 ---
 
 6 toys patch the same B-spline bicubic upsample into their bloom: bsw() (B-spline weights) and bic() (bicubic tap). Found by the 2026-11-29 GLSL name scan (docs/inventory-stack.md, Gaps).
+
+Plan: docs/plans/shared-modules.md (Phase 2).
 
 Files: fireworks/index.html, ice/index.html, launch/index.html, meteor/index.html, observatory/src/post/bloom.ts, railgun/src/post/bloom.ts (spark/legacy.html too).
 
