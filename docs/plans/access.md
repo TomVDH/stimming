@@ -10,6 +10,7 @@ Workbenches, `noindex`, over <http://localhost:8000/accesslab/>:
 | Page | What |
 |---|---|
 | `accesslab/index.html` | The toy desk: one toy at a time, four tabs (Feedback, Intro, Share, Icon) and a YAML tab |
+| `accesslab/signal.html` | Signal Stim kitchen sink: ink, type, hover, live bar beats and tray, gates side by side, annex |
 | `accesslab/access.html` | The access kit: glyphs, tech tags, menu tiles, ColorSym |
 
 Tom, 2026-11-24: "the icon -- feedback -- and intro labs go together -- per toy -- neat and easy -- we can produce a yaml with all the necessary stuff -- and lets ensure we template its use ... this template can become a bedrock for future projects".
