@@ -4,8 +4,8 @@ title: 'Border Run: share card and og tags'
 status: todo
 type: task
 created_at: 2026-11-30T08:20:47Z
-updated_at: 2026-11-30T08:20:47Z
-parent: stimming-qvct
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-obhy
 ---
 
 The toy has no share card yet.

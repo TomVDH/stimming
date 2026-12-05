@@ -1,10 +1,10 @@
 ---
 # stimming-nh74
 title: 'Subway and Train ride: no first frame in headless Chromium on D3D11'
-status: todo
+status: scrapped
 type: bug
 created_at: 2026-11-16T09:34:02Z
-updated_at: 2026-11-16T09:34:02Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-3s8z
 ---
 
@@ -27,3 +27,7 @@ The D3D compiler (fxc) tries to unroll the fixed-count loops in Subway's shaders
 Fix in Subway: each loop count adds a uniform zero (`DYN(n)`), so fxc keeps the loops. First frame with the pane on screen: 4.1 s; the committed page had a blank stage after 61 s. An isolated link took 0.8 s for the cabin shader.
 
 Not checked: Train ride. Its chat can test the same fix.
+
+## Reasons for Scrapping
+
+2026-12-05 bean audit: headless checks are banned (Tom, 2026-11-23).

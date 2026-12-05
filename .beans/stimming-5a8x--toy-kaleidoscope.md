@@ -1,11 +1,15 @@
 ---
 # stimming-5a8x
 title: 'Toy: Kaleidoscope'
-status: todo
+status: completed
 type: epic
 created_at: 2026-11-03T09:55:39Z
-updated_at: 2026-11-03T09:55:39Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-ft0e
 ---
 
 Toy `kaleido/`, steered by its own session ("Toy: Kaleidoscope"). Child beans hold its open work; the toy session creates them. Review notes: `.playwright-mcp/toy-review.md`. Status: paused by Tom.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: a holder epic with no open child.

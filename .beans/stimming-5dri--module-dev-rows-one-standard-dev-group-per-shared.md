@@ -5,7 +5,8 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T08:31:46Z
-updated_at: 2026-11-30T08:47:14Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-3s8z
 ---
 
 Tom, 2026-11-30: "for our modules -- ensure that their implementation in toys come with standardized, neatly grouped and cleanly mapped controls for the dev mode".

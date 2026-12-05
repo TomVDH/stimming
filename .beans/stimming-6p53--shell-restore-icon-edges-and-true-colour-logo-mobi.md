@@ -4,7 +4,8 @@ title: 'Shell: restore icon edges and true-colour logo; mobile entry notice'
 status: in-progress
 type: feature
 created_at: 2026-12-01T19:22:18Z
-updated_at: 2026-12-01T19:22:18Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-0cau
 ---
 
 Tom requested thin black bar icon outlines, a true-colour home logo during its reveal, and a dismissible mobile construction notice. Implement sequentially, with no code review.

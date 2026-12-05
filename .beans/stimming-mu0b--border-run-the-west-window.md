@@ -4,8 +4,8 @@ title: 'Border Run: the west window'
 status: todo
 type: task
 created_at: 2026-11-30T08:21:01Z
-updated_at: 2026-11-30T08:21:01Z
-parent: stimming-qvct
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-obhy
 ---
 
 Tom, 2026-11-29: "We'll do both sides of train for this one -- but we'll start with one". The east window (left of travel, southbound) is built; raw data for both sides is downloaded.
