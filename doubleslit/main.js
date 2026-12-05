@@ -59,8 +59,10 @@ const ui = initPage({ id: ID, bar: {
   keys: [['click', 'fire'], ['hold', 'stream']],
   help: [
     ['click', 'Tap the plate to fire one photon'],
-    ['hold', 'Hold to stream photons; Space does the same'],
-    ['1', 'Press 1 to cover a slit and 2 to open both'],
+    ['hold', 'Hold to stream photons'],
+    ['space', 'Hold to stream photons'],
+    ['1', 'Cover a slit'],
+    ['2', 'Open both slits'],
     ['C', 'Press C to clear the plate'],
   ],
 } });

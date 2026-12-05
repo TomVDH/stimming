@@ -49,7 +49,7 @@ const ui = initPage({ id: ID, bar: {
   reset: () => reset(),
   keys: [['drag', 'turn the tube'], ['click', 'shake'], ['F', 'flip']],
   help: [['drag', 'Turn the rain stick'], ['click', 'Shake the rain stick'], ['F', 'Turn the rain stick over'],
-    ['space', 'Shake the rain stick'], ['← →', 'Tilt the rain stick'], ['Beads', 'Change the number of beads']],
+    ['space', 'Shake the rain stick'], ['← →', 'Tilt the rain stick']],
 } });
 
 const introDone = playIntro({ ready: pageReady() });

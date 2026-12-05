@@ -66,7 +66,9 @@ const ui = initPage({ id: ID, bar: {
   help: [
     ['hold', 'Hold to raise a hill; drag to raise a ridge'],
     ['right-drag', 'Dig with the right button or with Alt held; a hollow fills as a lake'],
-    ['S', 'Press S to smooth the land, R to raise, D to dig'],
+    ['R', 'Pick the Raise tool'],
+    ['D', 'Pick the Dig tool'],
+    ['S', 'Pick the Smooth tool'],
     ['N', 'Press N for a new land'],
   ],
 } });

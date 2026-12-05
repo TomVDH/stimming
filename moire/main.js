@@ -69,7 +69,8 @@ const ui = initPage({ id: ID, bar: {
   reset: () => resetVeils(),
   keys: [['drag', 'slide'], ['click', 'push'], ['arrows', 'nudge'], ['G', 'gust']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['drag', 'Slide the front veil'], ['click', 'Push the cloth'], ['arrows', 'Nudge the veil; up and down twist it'], ['G', 'Gust while you hold it']],
+  help: [['drag', 'Slide the front veil'], ['click', 'Push the cloth'], ['arrows', 'Nudge the veil; up and down twist it'], ['G', 'Gust while you hold it'],
+    ['1 2 3', 'Pick the cloth: voile, silk or mesh']],
 } });
 
 /* ---------- WebGL2 ---------- */

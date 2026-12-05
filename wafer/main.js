@@ -83,7 +83,7 @@ const ui = initPage({ id: 'wafer', bar: {
   quality: true,
   keys: [['drag', 'pan the wafer'], ['scroll', 'zoom in or out'], ['double-click', 'zoom in'], ['click', 'spot a doodle']],
   help: [['drag', 'Pan the wafer'], ['arrows', 'Pan the wafer'], ['scroll', 'Zoom in or out'], ['pinch', 'Zoom in or out'], ['+ -', 'Zoom in or out'],
-    ['double-click', 'Zoom in'], ['click', 'Mark a doodle you spotted'], ['H', 'Fly toward a hidden doodle'], ['F', 'Fit the whole strip']],
+    ['double-click', 'Zoom in'], ['click', 'Mark a doodle you spotted'], ['H', 'Fly toward a hidden doodle'], ['F', 'Fit the whole strip'], ['M', 'Show and hide the metal layers']],
 } });
 let metalOn = ui.setting('metal')?.value ?? true;
 const introDone = playIntro({ ready: pageReady() });
