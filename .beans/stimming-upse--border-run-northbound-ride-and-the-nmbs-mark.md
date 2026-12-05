@@ -4,8 +4,8 @@ title: 'Border Run: northbound ride and the NMBS mark'
 status: todo
 type: task
 created_at: 2026-11-30T08:21:01Z
-updated_at: 2026-11-30T08:21:01Z
-parent: stimming-qvct
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-obhy
 ---
 
 Tom, 2026-11-29: "NS and NMBS logo on the window depending on which direction we're taking -- variable can be NS or NMBS train". ride.json train sets the mark today (ns); ?train=nmbs overrides.

@@ -1,11 +1,11 @@
 ---
 # stimming-6r9n
 title: 'Foghorn: port to TypeScript'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-01T04:49:26Z
-updated_at: 2026-12-01T05:04:01Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-3s8z
 ---
 
@@ -27,3 +27,7 @@ Port foghorn/main.js to strict TypeScript without changing behaviour.
 `npm run build` passes. `foghorn/tsconfig.json` reports ok. The root project fails only on the known `shared/wayback.js:40` diagnostic, with no Foghorn error.
 
 Resolved 60 toy-side strict diagnostics. `src/` holds only `main.ts`. Six type assertions cover the shared environment boundary, one guaranteed fail element, two live-audio outputs, the time choice, and the present ship query value. One non-null assertion covers the guaranteed stage element.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: foghorn/src is on main. The frame check moved to stimming-wvhi.

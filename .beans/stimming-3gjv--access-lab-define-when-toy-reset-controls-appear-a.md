@@ -5,7 +5,8 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-02T09:00:59Z
-updated_at: 2026-12-02T09:02:19Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-a5rs
 ---
 
 ## Goal

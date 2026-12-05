@@ -4,7 +4,8 @@ title: 'Bicubic bloom: one B-spline upsample, copied in 6 toys'
 status: draft
 type: feature
 created_at: 2026-11-29T19:04:36Z
-updated_at: 2026-12-03T15:50:00Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-3s8z
 ---
 
 6 toys patch the same B-spline bicubic upsample into their bloom: bsw() (B-spline weights) and bic() (bicubic tap). Found by the 2026-11-29 GLSL name scan (docs/inventory-stack.md, Gaps).

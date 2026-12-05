@@ -1,10 +1,10 @@
 ---
 # stimming-at4b
 title: 'Tesseract: port to TypeScript'
-status: in-progress
+status: completed
 type: task
 created_at: 2026-12-02T06:36:03Z
-updated_at: 2026-12-02T06:36:03Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-3s8z
 ---
 
@@ -18,3 +18,7 @@ Mechanically port both inline modules in order to strict TypeScript without visu
 - [ ] Frame check in the in-app pane
 
 Strict TypeScript passes. No Tesseract toy doc exists. No shared modules or runtime assets changed.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: tesseract/src is on main. The frame check moved to stimming-wvhi.

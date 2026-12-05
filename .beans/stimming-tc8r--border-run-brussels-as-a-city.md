@@ -4,8 +4,8 @@ title: 'Border Run: Brussels as a city'
 status: todo
 type: task
 created_at: 2026-11-30T08:21:00Z
-updated_at: 2026-11-30T08:21:00Z
-parent: stimming-qvct
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-obhy
 ---
 
 Tom, 2026-11-30: Brussels reads as countryside after stage 2; filed for later ("file beans for future work").

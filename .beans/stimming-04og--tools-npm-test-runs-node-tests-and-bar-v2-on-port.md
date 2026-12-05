@@ -4,7 +4,7 @@ title: 'Tools: npm test runs node tests and Bar v3 checks on port 8000'
 status: todo
 type: task
 created_at: 2026-11-17T05:22:22Z
-updated_at: 2026-12-03T16:20:00Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-51dy
 ---
 

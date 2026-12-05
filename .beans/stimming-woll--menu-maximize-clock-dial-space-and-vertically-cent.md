@@ -5,7 +5,8 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-25T23:18:35Z
-updated_at: 2026-11-25T23:21:42Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-0cau
 ---
 
 Tom asked (2026-11-25) for the Clock menu circle to use a larger proportional chunk of the viewport, maximize space smartly, and sit vertically centered in the viewport.

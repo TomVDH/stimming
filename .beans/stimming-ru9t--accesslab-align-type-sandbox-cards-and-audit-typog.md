@@ -1,11 +1,11 @@
 ---
 # stimming-ru9t
 title: 'Accesslab: align type sandbox cards and audit typography'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-02T06:49:13Z
-updated_at: 2026-12-02T06:49:13Z
+updated_at: 2026-12-05T20:15:00Z
 ---
 
 Finish the Font Forge card and typography follow-up.
@@ -53,3 +53,7 @@ Finish the Font Forge card and typography follow-up.
 8. Dev rows and metadata: 10 to 12 px by role.
 
 Galaxy uses the same shared ribbon tray as Star Chart. No separate legacy object menu remains in this revision. Mobile uses the same tray with an 80 px preview well and 20 px minimum preview.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: the work is on main (merge fdbb242). Any open live check moved to stimming-yg2v.

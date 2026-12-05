@@ -1,11 +1,11 @@
 ---
 # stimming-tjwb
 title: 'Accesslab: add toggleable split review layout'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-02T08:05:35Z
-updated_at: 2026-12-02T08:14:55Z
+updated_at: 2026-12-05T20:15:00Z
 ---
 
 Add an optional two-column Feedback layout with a tall phone viewport on the left and review content on the right. Preserve the current layout as the default.
@@ -23,3 +23,7 @@ Add an optional two-column Feedback layout with a tall phone viewport on the lef
 ## Header stability
 
 - [x] Keep the toy picker at a stable width and truncate long names.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: the work is on main (f4c2b0b, f727787). Any open live check moved to stimming-yg2v.
