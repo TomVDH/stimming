@@ -1,0 +1,23 @@
+---
+# stimming-kdwr
+title: 'Scramble crossing: MVP in Slate'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-06T20:17:43Z
+updated_at: 2026-12-06T20:25:24Z
+parent: stimming-p0bu
+---
+
+An ambient junction seen from above: walk lights go green at once, crowds stream through each other, then cars. Eight real junctions from OpenStreetMap (4 Asian, 4 Belgian). Stack type: Scene (three.js 0.170, TypeScript in scramble/src). Idea 380 in docs/toy-ideas.md. Plan: docs/plans/scramble.md. Slate. Tom judges each step live.
+
+- [x] Tom approves the shape and the plan (2026-12-06)
+- [x] 1 Ginza stage: ground, roads, zebras, buildings, sun shadows, top-down view (built; Tom judges)
+- [ ] 2 Iso view in the bar
+- [ ] 3 The crowd: wait, cross, form lanes
+- [ ] 4 Signal cycle, walk lights, tap a corner for a bigger crowd
+- [ ] 5 Time of day: lamps and lit windows
+- [ ] 6 Cars in the car phase
+- [ ] 7 The other seven junctions, one at a time
+- [ ] 8 Hardening: idle sleep, reduced motion, phone sizes
+- [ ] 9 Toy doc complete; Slate tile on its own bean with Tom's yes

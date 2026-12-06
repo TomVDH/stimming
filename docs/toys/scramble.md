@@ -1,0 +1,160 @@
+<!--
+Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em dashes.
+-->
+
+# Scramble crossing (`scramble/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None yet |
+| Motto | None yet |
+| Shelf | Lab, tag "Stimmings Lab", Slate |
+| Stage | None |
+| Series | None |
+| Accent | `oklch(0.86 0.02 90)` |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+Idea 380, a real city junction from above. All walk lights go green at once, and crowds from four corners stream through each other. Tom wants it as an ambient piece: the city, the lights and the shadows count as much as the people. Bean `stimming-kdwr`. Plan: [scramble.md](../plans/scramble.md).
+
+## Rules
+
+- The toy reads only baked site files. It never calls OpenStreetMap.
+- A change to a site file comes from `scramble/bake/bake.mjs`, never by hand.
+
+## Direction
+
+- Ambient: a thing to leave on the screen for a while (Tom, 2026-12-06).
+- Top-down view and an iso view.
+- Eight real junctions: four Asian, four Belgian.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | None |
+| Slider | None |
+| How to play | None |
+| Settings | Quality, then Reset |
+| Dev (`?dev`) | Time: Hour. Camera: Camera height, Lens, Bearing |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Nothing yet |
+| Drag | Nothing yet |
+| Keys | Nothing yet |
+| Wheel, pinch, tilt | Nothing yet |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+Real sun shadows and two camera views need a 3D scene (`docs/stack.md`, decision guide 2).
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onQuality`, `pixelRatio` |
+| `shared/intro.js` | `intro` |
+| `shared/daytime.js` | `dayAt`, `HOURS` |
+<!-- /gen:shared -->
+
+None.
+
+## Files
+
+<!-- gen:files -->
+| File | Role |
+|---|---|
+| `index.html` | The page |
+| `bake/bake.mjs` | OSM to site file, and the site list |
+| `sites/<id>.json` | One baked junction |
+| `src/main.ts` | Boot |
+| `src/setup.ts` | Renderer, intro, storage |
+| `src/world.ts` | Scene, sun, sky fill, hour, shown site |
+| `src/view.ts` | Camera and canvas size |
+| `src/loop.ts` | Drawing on demand |
+| `src/city/site.ts` | Site type and loader |
+| `src/city/build.ts` | City meshes |
+| `src/ui/bar.ts` | Bar spec |
+| `src/qa.ts` | QA hooks under `?qa` |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Shadow | Sun shadow map, 4096 | Depth | Buildings cast onto everything |
+| Scene | Screen | `MeshStandardMaterial`, vertex colours | Ground, roads, zebras, buildings; ACES tone map |
+
+### Uniforms
+
+None.
+
+## Sound
+
+None.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `pixelRatio()` |
+| Slow-frame step | None |
+| Idle | No loop: a frame draws only on resize, a visible tab or a Dev change |
+| Reduced motion | Nothing moves yet |
+| Start-up | Shell default |
+| Measured | Not yet |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.scramble.*` | Shell settings and Dev rows |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| OpenStreetMap contributors, via Overpass | Map data: `sites/*.json` | ODbL 1.0 | Credits page (`CREDITS.md`) |
+| three.js 0.170.0 | Library | MIT | Credits page |
+
+## Tests and QA
+
+Checked in the in-app pane at 800 x 600 and 375 x 812. No tests yet.
+
+## Known issues
+
+- Buildings mapped as OSM relations are missing (`stimming-kdwr`).
+- No favicon yet: `shared/favicons/scramble.png` returns 404 until Tom runs `tools/favicons.mjs`.
+
+## Legacy build
+
+None.
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-p0bu` |
+| Plans | `docs/plans/scramble.md` |
+| Version | None |

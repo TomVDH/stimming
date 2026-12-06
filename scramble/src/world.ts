@@ -1,0 +1,56 @@
+// The scene: the camera, the sun, the sky fill and the city.
+import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene } from 'three';
+import { dayAt, HOURS } from '../../shared/daytime.js';
+import { qs } from './setup.ts';
+import { buildCity, TOKYO } from './city/build.ts';
+import type { City } from './city/build.ts';
+import type { Site } from './city/site.ts';
+
+export const scene = new Scene();
+export const camera = new PerspectiveCamera(35, 1, 10, 4000);
+
+const back = new Color();
+scene.background = back;
+
+// The sun casts every shadow; one map covers the visible city.
+const SHADOW = 300;
+const sun = new DirectionalLight(0xffffff, 1);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+const sc = sun.shadow.camera;
+sc.left = sc.bottom = -SHADOW;
+sc.right = sc.top = SHADOW;
+sc.near = 10;
+sc.far = 2000;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.6;
+const fill = new HemisphereLight(0xffffff, 0x50483e, 1);
+scene.add(sun, sun.target, fill);
+
+// QA can pick an hour with ?hour=<preset or number>.
+const asked = qs.get('hour');
+export let hour: number = asked && asked in HOURS ? HOURS[asked as keyof typeof HOURS] : asked ? +asked || HOURS.afternoon : HOURS.afternoon;
+
+// Sets the sun, the fill and the sky colour from one hour.
+export function setHour(h: number) {
+  hour = h;
+  const d = dayAt(h);
+  // The sun stands far out along its direction; the target stays at the centre.
+  sun.position.set(d.sun[0] * 800, Math.max(0.05, d.sun[1]) * 800, d.sun[2] * 800);
+  sun.color.setRGB(d.light[0], d.light[1], d.light[2]);
+  sun.intensity = 3.2 * d.level * Math.max(d.sunUp, d.moonUp);
+  // The sky fill keeps a third of the zenith's blue, so shade stays grey.
+  const a = d.ambient, g = (a[0] + a[1] + a[2]) / 3;
+  fill.color.setRGB(g + (a[0] - g) / 3, g + (a[1] - g) / 3, g + (a[2] - g) / 3).multiplyScalar(1 / Math.max(1e-3, g));
+  fill.intensity = 0.25 + 0.5 * d.day;
+  const s = d.sky.mid;
+  back.setRGB(s[0], s[1], s[2]);
+}
+setHour(hour);
+
+let city: City | null = null;
+export function showSite(site: Site) {
+  if (city) { scene.remove(city.group); city.dispose(); }
+  city = buildCity(site, TOKYO);
+  scene.add(city.group);
+}
