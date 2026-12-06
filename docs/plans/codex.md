@@ -79,9 +79,25 @@ The shared ribbon tray, as the star tray. Each tile is a live icon over its titl
 
 Mocks: `starchart/spike-codex.html` (`noindex`). Real `sg-` parts and the real tray; sample entries; Star Chart's ink.
 
+## Round 2: one icon, one term
+
+Tom, 2026-12-06: "unsure of these -- a lot of icon repeticion -- lets explroe further".
+
+- Each icon owns one glossary term, and no term shares it. 31 terms in five chapters: Starlight, Birth, Endings, Black holes, Near the Sun.
+- Names, facts and eggs carry no icon. Each hangs off its object and wears the object's ink.
+- Seven icons are not Star Chart terms: Aurora, Shield, Plume, Edge, Web, Visitor, Pillar. They suit Planetarium and Deep Field.
+
+Mocks: `starchart/spike-codex-2.html` (`noindex`).
+
+| Mock | Shape | Terms show as |
+|---|---|---|
+| C · Plate | No sheet: one term at a time on the stage, in the star card's language (the flash, the line wipes) | A large live icon beside the term; ‹ › and the arrow keys step |
+| D · Index | A sheet: the term list down the left, grouped by chapter; the open term at the right | One live icon at a time, in the open term |
+| E · Drawer | A sheet: every term's icon at once, as the tray's tiles, in chapter groups | A grid of 31 live tiles; the heading shows the pointed or picked term |
+
 ## Open for Tom
 
-1. Mock A or mock B.
+1. Which mock: A, B, C, D or E.
 2. Eggs in the codex: all shown, as in the article today. A found-only list needs a record of finds in `localStorage`, which holds settings only.
 3. Which icons go into in-toy UI, and their shared home.
 4. The bar key: C, or none.
