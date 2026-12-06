@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T23:20:44Z
-updated_at: 2026-12-06T23:28:29Z
+updated_at: 2026-12-06T23:33:04Z
 parent: stimming-e35i
 ---
 
@@ -19,7 +19,8 @@ Soft volumetric puffs in a shell round the star, turning slowly, so they sometim
 - [x] Check each star pick against its real setting and the audit (stimming-4vft)
 - [x] Plan to Tom; his yes on stars, look and cost
 - [x] Step 1: the puff field on VY CMa, judged live by Tom ("Good, commit")
-- [ ] Step 2: the other stars, one at a time, judged live
+- [x] Betelgeuse (0.4), judged live by Tom ("Good, commit")
+- [ ] Step 2: Mira, T Tauri, R Leporis, WR 124, one at a time, judged live
 - [x] Dev rows Puffs and Puff speed
 - [ ] Reduced motion and Calm checked live
 - [x] Doc lines in docs/toys/starchart.md (VY CMa)
