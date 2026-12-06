@@ -3537,14 +3537,18 @@ void main() {
     float ra = max(rp, uCam.z * uRes.y);
     // In the deep the glow's floor shrinks to a pixel; the wide halo fades out.
     float q = uDeep;
+    // Coming in, the flare swells and burns hotter, to 1.6 times by x4 (Tom, 2026-12-06).
+    // It holds its reach until then and gives way to the disk only near the full star.
+    float hold = smoothstep(0.1, 0.4, uCam.w);
+    float swell = hold * (1.0 + 1.0 * (1.0 - uCam.w));
     // A round, globular glow, the eye's bloom on a point of light.
-    fl += hm * (gc * 0.8 * exp(-dl / (ra * 1.6 + max(14.0 * q, 1.0) * uSc)) + gw * 0.5 * q * exp(-dl / (ra * 6.0 + 70.0 * q * uSc))) * uCam.w;
+    fl += hm * (gc * 0.8 * exp(-dl / (ra * 1.6 + max(14.0 * q, 1.0) * uSc)) + gw * 0.5 * q * exp(-dl / (ra * 6.0 + 70.0 * q * uSc))) * swell;
     // The orb spans about twice the glare, at half strength over the far glow.
     float fall = uRes.y / (ra * 2.2 + max(10.0 * q, 1.0) * uSc);
     // The streak reaches farther as the glare grows; it still ends inside the frame.
     float grow = min(0.35, ra / uRes.y * 0.9);
     // The lens's orb, streak and ghosts dim and shorten in the deep; none at the end.
-    fl += hm * lensFlare(src, 1.6 * uCam.w * q * q, fall, FL_BB.y * (1.0 + 2.6 * uCam.w) * (1.0 + 2.0 * grow) * mix(0.3, 1.0, q), 0.42 + 0.2 * uCam.w + grow, 0.5);
+    fl += hm * lensFlare(src, 1.6 * swell * q * q, fall, FL_BB.y * (1.0 + 2.6 * hold) * (1.0 + 2.0 * grow) * mix(0.3, 1.0, q), 0.42 + 0.2 * hold + grow, 0.5);
   }
   // Screen blend: the flare washes the frame; light past white stays as it is.
   c += min(fl, vec3(1.0)) * max(1.0 - c, 0.0);
