@@ -132,6 +132,8 @@ const ui = initPage({ id: 'washer', bar: {
   ],
   quality: true,
   keys: [['hold + drag', 'spray'], ['r', 'reset'], ['1-4', 'surface']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4', 'Change the surface'], ['R', 'Reset the floor']],
 } });
 for (const k of Object.keys(tune)) tune[k] = ui.setting(k)?.value ?? tune[k];
 
