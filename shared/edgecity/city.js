@@ -5,7 +5,7 @@
 import { Group, Mesh, Matrix4, Quaternion, Vector3, Vector2 } from 'three';
 import { makeGrid, drawRoads, GRID_YAW } from '../megacity/roads.js';
 import { builder, cityMaterial } from '../megacity/protos.js';
-import { KINDS, pickKind } from './models.js';
+import { KINDS, MEGAS, MEGA_KINDS, pickKind } from './models.js';
 
 /**
  * Districts, near to far. A block holds a square of lots; far blocks hold more,
@@ -38,9 +38,12 @@ const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
  * @param {number} [o.inlandH] The tallest building inland, outside the core, in metres.
  * @param {number} [o.ramp] How far inland the heights rise, in metres.
  * @param {number} [o.plaza] The share of lots left open.
+ * @param {number} [o.megas] How many megastructures stand in the far big blocks, each kind once.
+ * @param {number[]} [o.megaCone] The bearings they may stand at, [from, to] in radians; 0 is straight ahead, plus is right.
+ * @param {number} [o.fan] The grid's half-width per metre ahead; 3 covers 71 degrees each side.
  */
-export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = [[6400, 1100, 1600, 1000]], shoreH = 30, inlandH = 340, ramp = 3200, plaza = 0.45 } = {}) {
-  const r = rng(seed), group = new Group(), grid = makeGrid({ districts: EDGE_DISTRICTS, land });
+export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = [[6400, 1100, 1600, 1000]], shoreH = 30, inlandH = 340, ramp = 3200, plaza = 0.45, megas = 4, megaCone = [-Math.PI, Math.PI], fan = 3 } = {}) {
+  const r = rng(seed), group = new Group(), grid = makeGrid({ districts: EDGE_DISTRICTS, land, fan });
   const u = {
     uFogC: U.uFogC, uSky: U.uSky, uCam: U.uCam, uKeyD: U.uKeyD ?? { value: new Vector3(0, 1, 0) }, uKeyC: U.uKeyC ?? { value: new Vector3() },
     uCityFog: { value: 0.0011 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1e5 }, uPx: { value: 0.001 }, uT: { value: 0 },
@@ -67,9 +70,37 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
   /* ---------- the buildings ---------- */
   // Three builders, by LOD: full, middle and far.
   const out = [builder(), builder(), builder()];
+  const lodAt = (pu, pv) => { const dist = Math.hypot(pu, pv); return dist < 3200 ? 0 : dist < 6500 ? 1 : 2; };
+  // A box in a frame on the grid: x along u or along v, z across.
+  const putter = (pu, pv, alongU, into) => /** @type {import('./models.js').Put} */ ((x, z, y, bw, bh, bd, kind, col) => {
+    if (bw <= 0 || bh <= 0 || bd <= 0) return;
+    const du = alongU ? x : z, dv = alongU ? z : x, wu = alongU ? bw : bd, wv = alongU ? bd : bw, [X, Z] = grid.xz(pu + du, pv + dv);
+    // The grid's turn sends a box's x along v and its z along u.
+    M.compose(P.set(X, y + bh / 2, Z), Q, S.set(wv, bh, wu));
+    into.box(M, col, kind);
+  });
   let count = 0;
+
+  // Megastructures first: each takes a whole big block, at least 2.5 km from the next.
+  // They stand clear of the cores, so they rise above their neighbours.
+  const megaBlocks = new Set(), placed = [], kinds = Object.keys(MEGAS).sort(() => r() - 0.5);
+  const big = EDGE_DISTRICTS.filter(d => d.cell >= 440).flatMap(d => grid.blocks(d.id).map(c => ({ d, c, o: r() })));
+  for (const { d, c } of big.sort((a, b) => a.o - b.o)) {
+    if (placed.length >= Math.min(megas, kinds.length)) break;
+    const span = c.cell - c.road, b = Math.atan2(c.v, c.u);
+    if (b < megaCone[0] || b > megaCone[1] || placed.some(([u, v]) => Math.hypot(c.u - u, c.v - v) < 2500)) continue;
+    if (cores.some(([u, v, cr]) => Math.hypot(c.u - u, c.v - v) < cr * 1.2)) continue;
+    if (![[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].every(([x, y]) => land(c.u + x * span / 2, c.v + y * span / 2))) continue;
+    const id = /** @type {keyof typeof MEGAS} */ (kinds[placed.length]), [lo, hi] = MEGAS[id], lod = lodAt(c.u, c.v), t = Math.round(225 + 25 * r());
+    MEGA_KINDS[id](putter(c.u, c.v, r() < 0.5, out[lod]), span, span, lo + (hi - lo) * r(), r, lod, [t, t, t]);
+    megaBlocks.add(`${d.id}:${c.j}:${c.k}`);
+    placed.push([c.u, c.v]);
+    count++;
+  }
+
   for (const d of EDGE_DISTRICTS) for (const c of grid.blocks(d.id)) {
-    const span = c.cell - c.road, n = Math.max(1, Math.min(6, Math.round(span / d.lot))), gap = n > 1 ? Math.min(10, span * 0.04) : 0, ps = (span - gap * (n - 1)) / n;
+    if (megaBlocks.has(`${d.id}:${c.j}:${c.k}`)) continue;
+    const span = c.cell - c.road, n = Math.max(1, Math.min(6, Math.round(span / d.lot))), gap = n > 1 ? Math.max(16, span * 0.09) : 0, ps = (span - gap * (n - 1)) / n;
     const taken = new Uint8Array(n * n);
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
       if (taken[a * n + b]) continue;
@@ -81,19 +112,11 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
       // The whole footprint stands on land, or the lot stays open.
       if (![[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].every(([x, y]) => land(pu + x * su / 2, pv + y * sv / 2))) continue;
       if (r() < plaza) continue;
-      const top = ceiling(pu, pv), h = Math.max(12, top * (0.35 + 0.65 * r() ** 1.6)), dist = Math.hypot(pu, pv), lod = dist < 3200 ? 0 : dist < 6500 ? 1 : 2;
+      const top = ceiling(pu, pv), h = Math.max(12, top * (0.35 + 0.65 * r() ** 1.6)), lod = lodAt(pu, pv);
       // The long side runs along u or v, as the lot is.
-      const alongU = su > sv || (su === sv && r() < 0.5), w = Math.max(su, sv), dd = Math.min(su, sv), into = out[lod];
-      const t = Math.round(205 + 45 * r()), tone = [t, t, t];
-      /** @type {import('./models.js').Put} */
-      const put = (x, z, y, bw, bh, bd, kind, col) => {
-        if (bw <= 0 || bh <= 0 || bd <= 0) return;
-        const du = alongU ? x : z, dv = alongU ? z : x, wu = alongU ? bw : bd, wv = alongU ? bd : bw, [X, Z] = grid.xz(pu + du, pv + dv);
-        // The grid's turn sends a box's x along v and its z along u.
-        M.compose(P.set(X, y + bh / 2, Z), Q, S.set(wv, bh, wu));
-        into.box(M, col, kind);
-      };
-      KINDS[pickKind(h, r)](put, w, dd, h, r, lod, tone);
+      const alongU = su > sv || (su === sv && r() < 0.5), w = Math.max(su, sv), dd = Math.min(su, sv);
+      const t = Math.round(205 + 45 * r());
+      KINDS[pickKind(h, r)](putter(pu, pv, alongU, out[lod]), w, dd, h, r, lod, [t, t, t]);
       count++;
     }
   }

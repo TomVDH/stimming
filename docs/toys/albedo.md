@@ -23,14 +23,14 @@ Little interactivity: a couple of small animations. It is likely the last XXXXL 
 
 A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.170, TypeScript.
 
-- The city is Edge City (`shared/edgecity/`, Tom, 2026-12-06: "Edge City first"): white slabs and monoliths, low on the shore, rising to a core 6.5 km out and a lower one to the right. About 930 buildings, 33,000 triangles, built in about 20 ms. Tom, 2026-12-06: "way too dense and not very tall", then "a bit more sparse": the lots are now wider, 45 percent stay open, and the core peaks at about 1.3 km. The Dev toggle Edge City off shows the Megacity (mid to giant districts, seed 90210) to compare.
+- The city is Edge City (`shared/edgecity/`, Tom, 2026-12-06: "Edge City first"): white slabs and monoliths, low on the shore, rising to a core 6.5 km out and a lower one to the right. Four megastructures stand clear of the cores, inside the frame: an arch, a sky slab, a wall and an arcology. About 1,100 buildings, 41,000 triangles, built in about 20 ms. Tom, 2026-12-06: "way too dense and not very tall", then "a bit more sparse", then "a bit more empty space between buildings": the lots are wider with 16 to 37 m between them, 45 percent stay open, and the core peaks at about 1.3 km. The Dev toggle Edge City off shows the Megacity (mid to giant districts, seed 90210) to compare.
 - An island city state across the water, after Singapore's bay (Tom, 2026-12-06: "use an island city state layout so we can have water that the city is on the other side of"). Both cities take the island's `land(u, v)` test. Its coast is about 2.3 km out; its west end stands left in the frame, with open water past it.
 - The camera stands 60 m up on a bare quay on our shore.
 - The water is Flare Stack's FFT sea (Tom, 2026-12-06: "lets try and bring stack flare water in here"): a calm sea state, held still at one moment. Broad and fine normals, slick and ruffled patches, a sun glint, Fresnel. Its mirror is the city: a `Reflector` render, read along the bent ray and blurred on ruffled water. The FFT runs once per sea state, not per frame.
 - The look is Albedo's own day material in place of the Megacity's night shader.
 - A still frame. It draws on load, resize, a quality change or a Dev row; no frame loop. Each draw renders the scene twice: once for the reflection.
 - The sky is `shared/atmosphere.js` at 17:00 on 21 June in Brussels. The sun stands behind the camera, to the left.
-- Dev rows under `?dev`: Light (hour, exposure, seeing, white haze, bounce fill), Camera (height, turn, tilt, lens), Lock in (Copy view JSON), Water (sea state, moment, mirror reach), City (Edge City on, or the Megacity).
+- Dev rows under `?dev`: Light (hour, exposure, seeing, white haze, bounce fill), Camera (height, turn, tilt, lens; Top down, a plan view from 20 km up for Dev: Tom, 2026-12-06), Lock in (Copy view JSON), Water (sea state, moment, mirror reach), City (Edge City on, or the Megacity).
 
 | File | What |
 |---|---|
@@ -47,7 +47,7 @@ A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.1
 
 - Tom's verdict on Edge City: heights, spacing, the kinds.
 - The water: ruffled patches read as dark blots close to the quay on a tall screen.
-- Next (Tom, 2026-12-06): a megastructure here and there. Later: aircraft, airships or carriers in the sky; atmospheric haze, distance, time of day.
+- Later (Tom, 2026-12-06): aircraft, airships or carriers in the sky; atmospheric haze, distance, time of day.
 - Strict type check: `shared/megacity/*.js` fails strict mode, so the toy has no `tsconfig.json` yet. The fix is type shims in `shared/megacity/`, which needs its own bean and Tom's yes.
 - A finished-building kind, coral accents, the small animations.
 - A live menu icon (icons react to the pointer).

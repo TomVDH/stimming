@@ -113,3 +113,51 @@ export function pickKind(h, r) {
   for (const [id, p] of list) { x -= /** @type {number} */ (p); if (x < 0) return /** @type {keyof typeof KINDS} */ (id); }
   return /** @type {keyof typeof KINDS} */ (list[0][0]);
 }
+
+/* ---------- megastructures: one to a big block, a few to a city ---------- */
+
+/** @type {Kind} A gate: two white piers joined high up by a glass span. */
+function arch(put, w, d, h, r, lod, tone) {
+  const pw = w * (0.13 + 0.05 * r()), pd = d * (0.3 + 0.1 * r()), x = (w * 0.92 - pw) / 2, beam = h * (0.1 + 0.04 * r()), inner = 2 * x - pw;
+  for (const s of [-1, 1]) put(s * x, 0, 0, pw, h, pd, MASS, tone);
+  if (lod > 1) { put(0, 0, h - beam, inner, beam, pd, MASS, tone); return; }
+  // The span: a glass band between two white chords, face to face with both piers.
+  const chord = beam * 0.25;
+  put(0, 0, h - beam, inner, chord, pd, MASS, tone);
+  put(0, 0, h - beam + chord, inner, beam - 2 * chord, pd, WALL, GLAZED);
+  put(0, 0, h - chord, inner, chord, pd, MASS, tone);
+}
+
+/** @type {Kind} A sky slab: a long glass block held high on white cores. */
+function skyslab(put, w, d, h, r, lod, tone) {
+  const sw = w * 0.92, sd = d * (0.22 + 0.08 * r()), base = h * (0.62 + 0.1 * r()), n = 3 + Math.floor(r() * 2), cw = sd * 0.7;
+  for (let i = 0; i < n; i++) put(-sw / 2 + cw / 2 + i * (sw - cw) / (n - 1), 0, 0, cw, base, cw, MASS, tone);
+  put(0, 0, base, sw, h - base, sd, WALL, RIBBON);
+  if (lod < 2) put(0, 0, h, sw, 6, sd, MASS, tone);
+}
+
+/** @type {Kind} A wall: one vast white blade, split by a glass seam. */
+function wall(put, w, d, h, r, lod, tone) {
+  const ww = w * (0.8 + 0.12 * r()), wd = d * (0.1 + 0.05 * r());
+  if (lod > 1) { put(0, 0, 0, ww, h, wd, MASS, tone); return; }
+  const s = ww * 0.04, side = (ww - s) / 2;
+  put(-(s + side) / 2, 0, 0, side, h, wd, MASS, tone);
+  put((s + side) / 2, 0, 0, side, h, wd, MASS, tone);
+  put(0, 0, 0, s, h * 0.94, wd - 6, WALL, GLAZED);
+  put(0, 0, h * 0.94, s, h * 0.06, wd, MASS, tone);
+}
+
+/** @type {Kind} An arcology: a terraced white mountain with glass on every step. */
+function arcology(put, w, d, h, r, lod, tone) {
+  const n = lod > 1 ? 3 : 6, step = h / n;
+  for (let i = 0; i < n; i++) {
+    const k = 1 - i / (n + 0.6), band = lod > 1 ? 0 : step * 0.3;
+    put(0, 0, i * step, w * 0.92 * k, step - band, d * 0.92 * k, MASS, tone);
+    if (band) put(0, 0, i * step + step - band, w * 0.92 * k, band, d * 0.92 * k, WALL, RIBBON);
+  }
+}
+
+/** Every megastructure, with its height range in metres. */
+export const MEGAS = { arch: [950, 1150], skyslab: [700, 850], wall: [750, 900], arcology: [500, 620] };
+/** @type {Record<keyof typeof MEGAS, Kind>} */
+export const MEGA_KINDS = { arch, skyslab, wall, arcology };

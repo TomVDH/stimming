@@ -6,7 +6,7 @@ import { buildSteps, initPage, onQuality, whenVisible } from '../../shared/stim.
 import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
 import { light, sky, SKY } from './sky.ts';
 import { makeCity } from './city.ts';
-import { aim, CAM, camera, resize, viewJSON } from './view.ts';
+import { aim, CAM, camera, resize, setTop, viewJSON } from './view.ts';
 import { retuneSea, runSea, SEA, sizeWater, water } from './water.ts';
 import type { CamKey } from './view.ts';
 
@@ -48,6 +48,8 @@ initPage({ id: TOY, silent: true, bar: {
     camRow('turn', 'Turn', -60, 60, 0.5, 'Camera'),
     camRow('tilt', 'Tilt', -30, 30, 0.25, 'Camera'),
     camRow('lens', 'Lens', 12, 80, 1, 'Camera'),
+    { id: 'top', label: 'Top down', type: 'toggle' as const, value: false, group: 'Camera',
+      onToggle: (on: boolean) => { setTop(on); redraw(); } },
     { id: 'copyView', label: 'Camera', type: 'button' as const, text: 'Copy view JSON', group: 'Lock in',
       onClick: () => { const t = viewJSON(); console.info(t); navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ }); } },
     { id: 'sea', label: 'Sea state', type: 'slider' as const, min: 0, max: 0.6, step: 0.01, value: SEA.state, group: 'Water',

@@ -60,8 +60,9 @@ export function makeCity(edge: boolean): { group: Group, free: () => void } {
   const kept: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(o: T) => { kept.push(o); return o; };
   // Edge City's main core stands 10 degrees right of the fan's axis, 6.5 km out; a lower one stands farther right.
+  // The megastructures stand inside the frame of a wide screen.
   const city = edge
-    ? makeEdgeCity(U, keep, { seed: 2207, land: onIsland, cores: [[6400, 1100, 1500, 1000], [8200, 4600, 1300, 560]] })
+    ? makeEdgeCity(U, keep, { seed: 2207, land: onIsland, cores: [[6400, 1100, 1500, 1000], [8200, 4600, 1300, 560]], megas: 4, megaCone: [-0.3, 0.55] })
     : makeMegacity(U, keep, { districts: ['mid', 'tower', 'down', 'giant'], props: false, seed: 90210, land: onIsland });
   const meshes: Mesh[] = [];
   city.group.traverse(o => { if (o instanceof Mesh) meshes.push(o); });
