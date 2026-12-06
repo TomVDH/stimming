@@ -87,6 +87,35 @@ Every toy page that uses them carries this importmap, word for word:
 
 - Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
 
+## Controls
+
+Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move to these rules one at a time, in their own beans.
+
+- How to play lists every input: each action key, each choice key, each key the toy binds itself. `node tools/helpcheck.mjs` reports a gap.
+- Help rows: one input and one instruction per row, verb first. The key is in the keycap, so the words do not repeat it. Input words come from the shell's list (`POINTER_WORD` in `shared/stim.ts`). Write click and drag; the shell gives the touch word.
+- Reserved keys:
+
+| Key | Means on every toy |
+|---|---|
+| Space | The toy's main verb, a press or a hold |
+| Enter | The same as Space, or picks the focused thing |
+| Esc | The shell's: it closes a sheet, the tray, Dev or the gate. A toy never binds it |
+| 1 to 9, 0 | Pick the bar's choice options, in order |
+| ← → ↑ ↓ | Move, aim or select inside the toy |
+| R | Reset: back to the start. Nothing else |
+| C | Clear: empty what the player added. Nothing else |
+| S | Shuffle. Nothing else |
+| Shift | A modifier: more, finer or faster |
+| Ctrl, Cmd, Alt | Never bound |
+
+- Any other action takes the first free letter of its label.
+- Verbs: Clear empties, Reset returns to the start, Shuffle randomizes, `+ Noun` adds. New, Restart and Rebuild become Reset or Shuffle.
+- Reset is always in Settings. The bar shows a Reset action only after the player changes the scene, last among the actions (`stimming-3gjv`).
+- A key that changes what the toy is has a bar action, a choice option or a Settings row. A small extra may stay keyboard-only; `access.motor` then lists `keys`.
+- A right-click verb has a long-press form. A double-click verb has a second way in. The wheel is for zoom only.
+- The intro's gate shows for `flash: "strobe"` and `gate: "on"` only, as `docs/plans/access.md` says. While it shows, it takes every key. The shell still gates `motion: "strong"` toys and lets keys through until `stimming-q5bo` and `stimming-k3yh` land.
+- Toy keys go through a shell key handle that skips modifiers, repeats, text fields, open sheets and the gate. The handle comes with `stimming-k3yh`; until then a toy's own `keydown` handler does these checks itself.
+
 ## Builds
 
 - A toy has one page: `<id>/index.html`. There are no Classic builds (Tom, 2026-11-30: "we will sunset and take off any of the classic variations -- ALL of them").

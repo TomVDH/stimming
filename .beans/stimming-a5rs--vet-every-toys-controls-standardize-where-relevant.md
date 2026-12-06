@@ -128,3 +128,18 @@ Tom: "lab toys are EXCLUDED from band work except the slate". A controls sweep c
 The 2026-12-05 pass touched ten non-Slate Lab toys: ascent, forge, spillway, ladder, calaeno, salmonrun, geoboard, eventhorizon, drone, piwalk. Those commits stay as they are. Tom decides.
 
 Tom, 2026-12-06, on the band changes already made to non-Slate Lab toys (ten from this epic; Phaeton, Zipper and String harp from 3s8z): "Keep them".
+
+## Rulings (Tom, 2026-12-06)
+
+Tom accepted every recommendation of the controls audit (https://claude.ai/artifact/79W3ZNi7UPdVS4Ums2Ce44). The rules are in `docs/standards/code.md`, section Controls.
+
+| # | Ruling |
+|---|---|
+| D1 | Reset is always in Settings; the bar shows it only after a change (`stimming-3gjv`) |
+| D2 | R is Reset, C is Clear, S is Shuffle, on every toy |
+| D3 | Small extras may stay keyboard-only; a key that changes what the toy is gets a bar route |
+| D4 | Digits pick the choice options on every toy with a choice |
+| D5 | A shell key handle; the gate takes every key (`stimming-k3yh`) |
+| G1 | The gate is lighter and unboxed (`stimming-q5bo`) |
+| G2 | The gate covers strobe toys only (`stimming-q5bo`) |
+
