@@ -51,14 +51,18 @@ export function draw(svg) {
   const axis = svg.querySelector('.axis'), near = svg.querySelector('.near'), far = svg.querySelector('.far');
   const star = svg.querySelector('.star'), skirt = svg.querySelector('.skirt');
   // a: the axis turn from rest. tip: how far the near lobe leans out. s: the lobes' swell. flare: the star.
+  // pre and pulse belong to the loop while the pointer stays.
   const REST = { a: 0, tip: 0, s: 1, flare: 0 };
-  const st = { ...REST };
+  const st = { ...REST, pre: 0, pulse: 0 };
   const paint = () => {
-    axis.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(AXIS + st.a)})`);
+    // The axis precesses slowly, only while the star is flaring.
+    const wob = Math.sin(st.pre * 2 * Math.PI) * st.flare, s = st.s * (1 + 0.025 * st.pulse * st.flare);
+    axis.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(AXIS + st.a + 5 * wob)})`);
     // Leaning the axis toward the eye grows the near lobe and shrinks the far one.
-    near.setAttribute('transform', `scale(${f(st.s * (1 + 0.08 * st.tip))} ${f(st.s)})`);
-    far.setAttribute('transform', `scale(${f(st.s * (1 - 0.1 * st.tip))} ${f(st.s)})`);
-    star.setAttribute('r', f(18 + 10 * st.flare));
+    const tip = st.tip + 0.25 * Math.cos(st.pre * 2 * Math.PI) * st.flare - 0.25 * st.flare;
+    near.setAttribute('transform', `scale(${f(s * (1 + 0.08 * tip))} ${f(s)})`);
+    far.setAttribute('transform', `scale(${f(s * (1 - 0.1 * tip))} ${f(s)})`);
+    star.setAttribute('r', f(18 + 10 * st.flare + 5 * st.pulse * st.flare));
     star.setAttribute('opacity', f(0.85 + 0.15 * st.flare));
     skirt.setAttribute('ry', f(30 + 6 * st.flare));
   };
@@ -71,15 +75,23 @@ export function draw(svg) {
     const dx = p[0] - C[0], dy = p[1] - C[1];
     tw({ a: clamp((dx - dy) * 0.18, -16, 16), tip: clamp(-(dx + dy) / 60, -1, 1) }, 2.2, 'power2.inOut');
   };
+  let run = null, live = false;
   return {
     enter(p) {
+      live = true;
       // The star brightens as in its great eruption; the lobes swell a little.
       tw({ flare: 1, s: 1.04 }, 2.4, 'power1.inOut');
       aim(p);
+      // While the pointer stays, the axis precesses and the star throbs.
+      run ??= gsap.timeline({ repeat: -1, onUpdate: paint })
+        .fromTo(st, { pre: 0 }, { pre: 1, duration: 14, ease: 'none' }, 0)
+        .to(st, { pulse: 1, duration: 3.5, ease: 'sine.inOut', yoyo: true, repeat: 3 }, 0);
     },
     move: aim,
     leave() {
-      tw({ ...REST }, 2.4, 'power2.inOut');
+      live = false;
+      // The loop fades with the flare, then stops.
+      gsap.to(st, { ...REST, duration: 2.4, ease: 'power2.inOut', overwrite: 'auto', onUpdate: paint, onComplete() { if (!live) { run?.kill(); run = null; } } });
     },
   };
 }
