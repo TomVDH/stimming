@@ -2595,27 +2595,25 @@ vec3 helio(vec2 P) {
   float turb = 0.45 + 1.1 * fbm(vec3(P / (55.0 * AU), uTime * 0.004));
   // The tail thins and fades far behind.
   float tail = exp(-max(d - 150.0 * AU, 0.0) / (260.0 * AU));
-  vec3 col = (vec3(0.95, 0.7, 0.48) * sheath * turb * 0.05 * near + vec3(0.55, 0.7, 1.0) * wall * 0.06) * tail;
-  // Inside the sheath, wisps fill the frame and flow in toward the Sun as the eye pulls out.
-  // Three layers cycle in scale, so new wisps keep arriving at the edges.
-  float inside = smoothstep(60.0, 95.0, e) * smoothstep(160.0, 118.0, e);
+  vec3 col = (vec3(0.95, 0.7, 0.48) * sheath * turb * 0.12 * near + vec3(0.55, 0.7, 1.0) * wall * 0.35) * tail;
+  // Inside the sheath, wisps stream past the eye in toward the Sun as it pulls out.
+  // Log-polar flow: a wisp slides inward as the view widens; two layers give depth.
+  float inside = smoothstep(55.0, 90.0, e) * smoothstep(160.0, 118.0, e);
   if (inside > 0.0) {
     vec2 q = (P - uView.xy) / uView.w;
     float rq = length(q);
     vec2 rd = q / max(rq, 1e-3);
-    float u = log2(e) * 3.0;
+    float u = log2(e);
     float w = 0.0;
-    for (int i = 0; i < 3; i++) {
-      float ph = u - float(i) / 3.0, f = fract(ph), cyc = floor(ph);
-      // A layer's wisps shrink from full size to half, then hand over to the next.
-      float sc = 0.55 * exp2(-f);
-      // Stretched along the radius, so they read as streaming past.
-      vec2 a = vec2(dot(q, rd) * 0.45, dot(q, vec2(-rd.y, rd.x))) / sc;
-      float k = fbm(vec3(a * 2.0 + cyc * 7.3, uTime * 0.03 + float(i) * 4.1));
-      w += smoothstep(0.35, 0.75, k) * sin(3.14159 * f);
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      // The near layer moves faster and is coarser than the far one.
+      float sp = mix(2.5, 1.4, fi), ang = mix(5.0, 11.0, fi);
+      float k = fbm(vec3(rd * ang + fi * 9.1, (log2(rq) + u * sp) * 1.3 + uTime * 0.02));
+      w += smoothstep(0.45, 0.8, k) * mix(1.0, 0.6, fi);
     }
-    // The wisps stay off the middle, where the Sun's light sits.
-    col += vec3(0.95, 0.72, 0.5) * w * 0.16 * inside * smoothstep(0.1, 0.6, rq);
+    // The wisps stay off the middle, where the Sun's light sits, and fill the edges.
+    col += vec3(0.95, 0.72, 0.5) * w * 0.22 * inside * smoothstep(0.12, 0.7, rq);
   }
   // Crossing the heliopause, the hydrogen wall sweeps across the frame from the nose side.
   float sweep = smoothstep(105.0, 125.0, e) * smoothstep(175.0, 145.0, e);
@@ -2624,7 +2622,7 @@ vec3 helio(vec2 P) {
     float front = mix(1.6, -1.6, smoothstep(110.0, 165.0, e));
     float sheet = exp(-pow((dot(q, n) - front) / 0.35, 2.0));
     float veil = 0.6 + 0.8 * fbm(vec3(q * 3.0, uTime * 0.02));
-    col += vec3(0.55, 0.7, 1.0) * sheet * veil * 0.12 * sweep;
+    col += vec3(0.55, 0.7, 1.0) * sheet * veil * 0.4 * sweep;
   }
   return col;
 }
@@ -3431,6 +3429,17 @@ void main() {
   // Gate weave: the frame drifts a fraction of a pixel, as film does in a gate.
   vec2 weave = uFilm.y > 0.0 ? (vec2(vn(vec3(uFrame * 0.37, 1.0, 0.0)), vn(vec3(uFrame * 0.37, 5.0, 0.0))) - 0.5) * uFilm.y / uRes : vec2(0.0);
   vec2 uv = vUv + weave;
+  // The heliopause crossing, felt first hand (Tom, 2026-12-06).
+  // xh is 0 as the eye passes the heliopause's nose, in steps of 14 AU.
+  float xh = uHelio > 0.0 ? (uView.w / AU - 121.0) / 14.0 : 9.0;
+  float hit = uHelio * exp(-xh * xh);
+  // A shock ripple runs out through the frame as the boundary passes.
+  if (hit > 0.01) {
+    vec2 qr = uv - 0.5;
+    uv += qr * sin(length(qr) * 38.0 - xh * 7.0) * 0.006 * hit;
+  }
+  // Inside the sheath the gas veils the far stars; past it they come clear.
+  float hIn = uHelio * smoothstep(55.0, 90.0, uView.w / AU) * smoothstep(1.0, -0.4, xh);
   vec2 P = uView.xy + (uv * 2.0 - 1.0) * uView.zw;
   float r = length(P);
   // Massive-scale, slow, two-layer thermal distortion over the limb and corona (Tom, 2026-11-24).
@@ -3484,10 +3493,10 @@ void main() {
     // The stars show clearly only at the deepest zoom (Tom, 2026-12-06).
     // At x32 they hold 0.3 of their light; the deep lifts them to full.
     float sk = uCam.w * uCam.w * uCam.w * mix(0.3, 1.0, smoothstep(1.0, 0.0, uDeep));
-    c += starfield(gl_FragCoord.xy) * 0.8 * sk * smoothstep(R, R * 1.04, r);
+    c += starfield(gl_FragCoord.xy) * 0.8 * sk * smoothstep(R, R * 1.04, r) * (1.0 - 0.7 * hIn);
   }
   // The Sun's heliosphere grows in deep out.
-  if (uHelio > 0.0) c += helio(P) * uHelio;
+  if (uHelio > 0.0) c += helio(P) * uHelio + vec3(0.55, 0.7, 1.0) * 0.06 * hit;
   // A runaway's bow shock grows in as the view pulls back; a wake shows from the full star.
   // A lensed arc shows at every zoom: the far star is a pip on it (Tom, 2026-11-24).
   // A lensed far star's scene comes in as the star shrinks to a pip, and draws over it with no seam.
