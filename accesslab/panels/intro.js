@@ -19,7 +19,7 @@ window.matchMedia = real;
 
 const STYLE = `
 .is-wrap { display: grid; gap: 10px; }
-.is-stage { position: relative; height: clamp(420px, 64vh, 760px); border-radius: 18px; overflow: hidden; isolation: isolate;
+.is-stage { position: relative; height: clamp(420px, 64vh, 760px); border-radius: var(--r-stage); overflow: hidden; isolation: isolate;
   background: radial-gradient(60% 60% at 40% 45%, color-mix(in oklch, var(--acc-ink) 35%, oklch(0.2 0.02 275)), oklch(0.08 0.01 275)); }
 .is-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* The intro is fixed to the page in the shell; here it fills the stage. */

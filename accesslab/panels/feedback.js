@@ -93,7 +93,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv.splitLayout #stageRatio [data-ratio="desktop"] { display: none; }
 .inv .stageWrap { display: grid; gap: 0; min-width: 0; }
 .inv .stageWell { container-type: size; height: clamp(340px, 42vh, 420px); display: grid; place-items: center; }
-.inv .frameBox { position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
+.inv .frameBox { position: relative; width: 100%; height: 100%; border-radius: var(--r-stage); overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
 .inv .stageWell[data-ratio="phone"] .frameBox { width: min(100cqw, calc(100cqh * 375 / 812)); height: min(100cqh, calc(100cqw * 812 / 375)); }
 .inv .stageWell[data-ratio="square"] .frameBox { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
 .inv #frame { border: 0; width: 100%; height: 100%; background: #000; border-radius: inherit; display: block; }
@@ -125,7 +125,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .logoMenu { grid-column: 1 / -1; }
 .inv .logos figure { margin: 0; min-width: 0; display: grid; gap: 5px; justify-items: start; }
 .inv .logos figcaption { font: 700 10px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-.inv .tile { width: 92px; height: 92px; position: relative; overflow: hidden; background: oklch(0.12 0.008 275); border-radius: 14px; display: grid; place-items: center; }
+.inv .tile { width: 92px; height: 92px; position: relative; overflow: hidden; background: oklch(0.12 0.008 275); border-radius: var(--r-cell); display: grid; place-items: center; }
 .inv .logoMenu .tile { width: 204px; height: 204px; }
 .inv .iconDock.expanded .logoMenu .tile { width: 100%; height: auto; aspect-ratio: 1; }
 .inv .tile i { display: block; width: 70%; aspect-ratio: 1; background: var(--emb-ink, #fff); mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; -webkit-mask: var(--emblem) center / contain no-repeat; }
@@ -290,7 +290,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .barPreviewWrap { display: grid; gap: 10px; }
 .inv .barPreviewWrap .secTools .label { margin-right: 4px; }
 .inv .barPreviewWrap .secTools .barState { margin-left: auto; color: var(--muted); }
-.inv .barLive { height: clamp(360px, 46vh, 460px); overflow: hidden; border-radius: 18px; background: oklch(0.11 0.01 275); }
+.inv .barLive { height: clamp(360px, 46vh, 460px); overflow: hidden; border-radius: var(--r-stage); background: oklch(0.11 0.01 275); }
 .inv .barLive iframe { display: block; width: 100%; height: 100%; border: 0; }
 
 /* Save actions sit in the top toolbar. */

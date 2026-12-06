@@ -19,7 +19,7 @@ const STYLE = `
 .ic-round { display: block; width: 100%; height: 170px; border: 0; background: transparent; }
 .ic-round.wait { opacity: 0; height: 40px; }
 .ic-cell { position: relative; display: grid; gap: 8px; width: 128px; }
-.ic-cell .box { position: relative; width: 128px; height: 128px; border-radius: 14px; overflow: hidden; background: oklch(0.12 0.01 275); }
+.ic-cell .box { position: relative; width: 128px; height: 128px; border-radius: var(--r-cell); overflow: hidden; background: oklch(0.12 0.01 275); }
 .ic-cell .box img { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* An earlier menu tile runs live in a snapshot of its day; the still shows until it loads. */
 .ic-cell .box .ic-past { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; background: transparent; }
