@@ -7,36 +7,14 @@
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
 <link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/signal.css">
 <link rel="stylesheet" href="../shared/annex.css">
-<style id="ks-btn-css">
-/* The Signal Stim button, copied from shared/signal.css. */
-@property --ks-split { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
-.ks-row { display: flex; flex-wrap: wrap; align-items: center; margin-left: -13px; font: 800 14px/1 var(--slab, "Iosevka Term Slab", monospace); letter-spacing: 0.06em; text-transform: uppercase; }
+<style id="ks-scope">
+/* Page controls are the real Signal Stim button from shared/signal.css. */
+.ks-row { --h: 44px; --ink: oklch(0.05 0.01 275); display: flex; flex-wrap: wrap; align-items: center; margin-left: -13px; font: 800 14px/1 var(--slab, "Iosevka Term Slab", monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--fg); }
+@media (pointer: coarse) { .ks-row { --h: 46px; } }
+.ks-row .sg-btn:not(.sg-ico) { padding: 0 13px; }
 .ks-sl { padding: 0 6px; color: var(--muted); font-weight: 500; }
-.ks-btn {
-  appearance: none; box-sizing: border-box; position: relative; isolation: isolate;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: 44px; min-width: 44px; margin: 0; padding: 0 13px;
-  font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; text-decoration: none;
-  color: var(--fg); background: none; border: 0; border-radius: 0; cursor: pointer;
-}
-@media (pointer: coarse) { .ks-btn { height: 46px; min-width: 46px; } }
-/* The flash: 32 px in a 44 px button, 2 px side inset, difference blend. */
-.ks-btn::after {
-  content: ""; position: absolute; inset: 6px 2px; z-index: 1; pointer-events: none;
-  mix-blend-mode: difference; background: #fff; clip-path: inset(0 50%);
-  transition: clip-path 0.1s steps(3, end);
-}
-@media (hover: hover) and (pointer: fine) { .ks-btn:not([aria-pressed="true"]):hover::after { clip-path: inset(0 0); } }
-.ks-btn.is-on::after { clip-path: inset(0 0); }
-/* A held pick wears the toy's ink. */
-.ks-btn[aria-pressed="true"] { color: var(--acc-on); background: var(--acc-fill); }
-.ks-btn[aria-pressed="true"]::after { display: none; }
-/* Focus is an ink bar at the foot. Never a ring. */
-.ks-btn:focus-visible { outline: none; }
-.ks-btn:not([aria-pressed="true"]):focus-visible { background: var(--acc-img) 50% calc(100% - 3px) / calc(100% - 18px) 4px no-repeat; }
-.ks-btn[aria-pressed="true"]:focus-visible { box-shadow: inset 0 -4px 0 var(--acc-on); }
-@media (prefers-reduced-motion: reduce) { .ks-btn::after { transition: none; } }
 </style>
 <style>
 :root {
@@ -66,7 +44,6 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 .ks-sw i { flex: none; width: 56px; height: 24px; }
 .ks-marks { display: flex; flex-wrap: wrap; gap: 6px; }
 .ks-marks i { width: 24px; height: 24px; }
-.ks-kbd { box-sizing: border-box; min-width: 26px; height: 26px; display: inline-grid; place-items: center; padding: 0 6px; font: 700 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; border: 1.5px solid currentColor; border-radius: 4px; }
 .ks-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .ks-acc .acc-i { display: inline-flex; align-items: center; gap: 8px; font: 800 12px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
 .ks-acc .g { width: 24px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink); }
@@ -94,20 +71,20 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 <body>
 <header class="ks-top">
   <nav class="ks-row" aria-label="Sections">
-    <a class="ks-btn" href="./">‹ Toy desk</a>
+    <a class="sg-btn" href="./"><span>‹ Toy desk</span></a>
     <span class="ks-sl">/</span>
-    <a class="ks-btn" href="#beats">Beats</a>
-    <a class="ks-btn" href="#gates">Gates</a>
-    <a class="ks-btn" href="#hover">Hover</a>
-    <a class="ks-btn" href="#annex">Annex</a>
-    <a class="ks-btn" href="#type">Type</a>
-    <a class="ks-btn" href="#ink">Ink</a>
+    <a class="sg-btn" href="#beats"><span>Beats</span></a>
+    <a class="sg-btn" href="#gates"><span>Gates</span></a>
+    <a class="sg-btn" href="#hover"><span>Hover</span></a>
+    <a class="sg-btn" href="#annex"><span>Annex</span></a>
+    <a class="sg-btn" href="#type"><span>Type</span></a>
+    <a class="sg-btn" href="#ink"><span>Ink</span></a>
   </nav>
   <div class="ks-row" aria-label="Toy ink">
     <i class="ks-dot" aria-hidden="true"></i>
-    <button class="ks-btn" type="button" id="ks-prev" aria-label="Previous toy">‹</button>
-    <span class="ks-btn ks-now" id="ks-now" aria-live="polite"></span>
-    <button class="ks-btn" type="button" id="ks-next" aria-label="Next toy">›</button>
+    <button class="sg-btn" type="button" id="ks-prev" aria-label="Previous toy"><span>‹</span></button>
+    <span class="sg-btn ks-now" id="ks-now" aria-live="polite"></span>
+    <button class="sg-btn" type="button" id="ks-next" aria-label="Next toy"><span>›</span></button>
   </div>
 </header>
 
@@ -117,16 +94,16 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   <section id="beats">
     <p class="ks-hd">01 Beats</p>
     <div class="ks-row">
-      <button class="ks-btn" type="button" id="ks-land">Land</button>
-      <span class="ks-btn" aria-disabled="true" style="cursor:default;color:var(--muted);">Leave · 8 s idle</span>
+      <button class="sg-btn" type="button" id="ks-land"><span>Land</span></button>
+      <span class="sg-btn" aria-disabled="true" style="cursor:default;color:var(--muted);"><span>Leave · 8 s idle</span></span>
       <span class="ks-sl">/</span>
-      <button class="ks-btn" type="button" data-open="settings">Settings</button>
-      <button class="ks-btn" type="button" data-open="help">How to play</button>
-      <button class="ks-btn" type="button" data-open="tray">Tray</button>
-      <button class="ks-btn" type="button" data-open="dev">Dev</button>
-      <button class="ks-btn" type="button" data-open="close">Close</button>
+      <button class="sg-btn" type="button" data-open="settings"><span>Settings</span></button>
+      <button class="sg-btn" type="button" data-open="help"><span>How to play</span></button>
+      <button class="sg-btn" type="button" data-open="tray"><span>Tray</span></button>
+      <button class="sg-btn" type="button" data-open="dev"><span>Dev</span></button>
+      <button class="sg-btn" type="button" data-open="close"><span>Close</span></button>
       <span class="ks-sl">/</span>
-      <span class="ks-btn" style="cursor:default;color:var(--muted);">Way back ↑</span>
+      <span class="sg-btn" style="cursor:default;color:var(--muted);"><span>Way back ↑</span></span>
     </div>
     <div id="ks-live-host"></div>
   </section>
@@ -134,8 +111,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   <section id="gates">
     <p class="ks-hd">02 Gates</p>
     <div class="ks-row">
-      <button class="ks-btn" type="button" id="ks-strobe" aria-pressed="true">Strobe</button>
-      <button class="ks-btn" type="button" id="ks-multi" aria-pressed="false">Many flags</button>
+      <button class="sg-btn sg-act" type="button" id="ks-strobe" aria-pressed="true"><span>Strobe</span></button>
+      <button class="sg-btn sg-act" type="button" id="ks-multi" aria-pressed="false"><span>Many flags</span></button>
     </div>
     <div class="ks-pair">
       <div><span class="ks-lab">Approved · first gate · access.html</span><div class="ks-surf" id="ks-g-orig"></div></div>
@@ -149,7 +126,7 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   <section id="hover">
     <p class="ks-hd">03 Hover</p>
     <div class="ks-rows">
-      <div class="ks-r"><span class="ks-lab">Word flash · 3 frames</span><div class="ks-row"><button class="ks-btn" type="button">Pulse</button><button class="ks-btn" type="button">Drop</button><button class="ks-btn" type="button">Reset</button><span class="ks-sl">/</span><button class="ks-btn" type="button" id="ks-replay-flash">Replay</button></div></div>
+      <div class="ks-r"><span class="ks-lab">Word flash · 3 frames</span><div class="ks-row"><button class="sg-btn" type="button"><span>Pulse</span></button><button class="sg-btn" type="button"><span>Drop</span></button><button class="sg-btn" type="button"><span>Reset</span></button><span class="ks-sl">/</span><button class="sg-btn" type="button" id="ks-replay-flash"><span>Replay</span></button></div></div>
       <div class="ks-r"><span class="ks-lab">After // · squircle</span><div class="ks-mini" data-shape="squircle"></div></div>
       <div class="ks-r"><span class="ks-lab">After // · diamond</span><div class="ks-mini" data-shape="diamond"></div></div>
       <div class="ks-r"><span class="ks-lab">?hoverentry</span><div class="ks-mini" data-shape="squircle" data-entry></div></div>
@@ -169,8 +146,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
       <div class="ks-r"><span class="ks-lab">Wordmark</span><a class="brand" href="#type" style="display:inline-flex;margin:0;padding:4px 0;"><span class="mark" id="ks-wordmark" style="font-size:clamp(32px,5vw,52px);"></span></a></div>
       <div class="ks-r"><span class="ks-lab">Display · B612 800</span><div style="font:800 clamp(30px,5vw,56px)/1.02 var(--sans);letter-spacing:-0.035em;" id="ks-name"></div></div>
       <div class="ks-r"><span class="ks-lab">Body · B612 400</span><div style="color:var(--muted);max-width:56ch;" id="ks-tag"></div></div>
-      <div class="ks-r"><span class="ks-lab">Control · Slab 800 14</span><div class="ks-row"><button class="ks-btn" type="button">Clear</button><button class="ks-btn" type="button">Shuffle</button><span class="ks-sl">/</span><button class="ks-btn" type="button" aria-pressed="true">Held</button></div></div>
-      <div class="ks-r"><span class="ks-lab">Keycap</span><div class="ks-row" style="gap:8px;margin:0;"><kbd class="ks-kbd">Space</kbd><kbd class="ks-kbd">R</kbd><kbd class="ks-kbd">Esc</kbd></div></div>
+      <div class="ks-r"><span class="ks-lab">Control · Slab 800 14</span><div class="ks-row"><button class="sg-btn" type="button"><span>Clear</span></button><button class="sg-btn" type="button"><span>Shuffle</span></button><span class="ks-sl">/</span><button class="sg-btn sg-act" type="button" aria-pressed="true"><span>Held</span></button></div></div>
+      <div class="ks-r"><span class="ks-lab">Keycap</span><div class="ks-row" style="gap:8px;margin:0;"><span class="sg-input"><kbd>Space</kbd></span><span class="sg-input"><kbd>R</kbd></span><span class="sg-input"><kbd>Esc</kbd></span></div></div>
       <div class="ks-r"><span class="ks-lab">Access · tech</span><div class="ks-acc" id="ks-acc"></div></div>
     </div>
   </section>
@@ -328,12 +305,12 @@ document.addEventListener('click', e => {
 $('#ks-land').addEventListener('click', () => { mountLive(); setTimeout(copyBars, 900); });
 $('#ks-replay-flash').addEventListener('click', e => {
   const row = e.currentTarget.parentElement;
-  const bs = [...row.querySelectorAll('.ks-btn:not(#ks-replay-flash)')];
+  const bs = [...row.querySelectorAll('.sg-btn:not(#ks-replay-flash)')];
   bs.forEach((x, i) => setTimeout(() => { x.classList.add('is-on'); setTimeout(() => x.classList.remove('is-on'), 400); }, i * 200));
 });
 
 // The gates sit in shadow roots, so the live bar does not wait on an intro.
-const BTN = $('#ks-btn-css').textContent;
+const BTN = $('#ks-scope').textContent;
 // ?vs= loads a candidate page from this site into the slot beside the approved gate.
 const vs = new URLSearchParams(location.search).get('vs');
 if (vs) {
@@ -358,13 +335,13 @@ function renderGates(id, toy) {
   const still = `url(../shared/stills/${id}.webp)`;
   for (const s of ['#ks-g-orig', '#ks-g-live', '#ks-g-intro']) $(s).style.backgroundImage = still;
   const ink = `--ink:${toy.accent || '#fff'};--acc-ink:${inkOf(toy.accent || '')}`;
-  shade($('#ks-g-orig'), [], `
+  shade($('#ks-g-orig'), ['signal.css'], `
     .gate { position: absolute; inset: 0; display: grid; align-content: center; justify-items: start; gap: 16px; padding: 40px 48px; background: oklch(0.1 0.01 275 / 0.42); backdrop-filter: blur(36px) brightness(0.45); -webkit-backdrop-filter: blur(36px) brightness(0.45); color: var(--fg); }
     .g { width: 54px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink); }
     .t { font: 800 34px/1.05 var(--sans); letter-spacing: -0.02em; }
     label { display: inline-flex; gap: 10px; align-items: center; font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
     input { accent-color: var(--fg); margin: 0; }`,
-    `<div class="gate">${glyph('flash')}<div class="t">Fast flashing light</div><div class="ks-row"><button class="ks-btn" type="button">Play calm</button><span class="ks-sl">/</span><button class="ks-btn" type="button">Play as made</button></div><label><input type="checkbox"> Always calm</label></div>`);
+    `<div class="gate">${glyph('flash')}<div class="t">Fast flashing light</div><div class="ks-row"><button class="sg-btn" type="button"><span>Play calm</span></button><span class="ks-sl">/</span><button class="sg-btn" type="button"><span>Play as made</span></button></div><label><input type="checkbox"> Always calm</label></div>`);
   shade($('#ks-g-live'), ['intro.css'], INTRO_CSS,
     `<div class="intro is-live" style="${ink}"><div class="intro-gate"><div class="intro-gate-body">${gateHTML(gateMode === 'strobe' ? STROBE : MULTI)}</div><div class="intro-gate-act"><button class="intro-gate-btn" type="button">Play calm</button><span class="intro-gate-sl" aria-hidden="true">/</span><button class="intro-gate-btn" type="button">Play as made</button></div><label class="intro-gate-always"><input type="checkbox"><span>Always calm</span></label></div></div>`);
   const num = toy.number != null ? String(toy.number).padStart(2, '0') : '';
