@@ -56,8 +56,11 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 .ks-rows { display: grid; }
 .ks-r { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 24px; align-items: center; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 700px) { .ks-r { grid-template-columns: minmax(0, 1fr); } }
-.ks-sw { display: flex; align-items: center; gap: 14px; font: 400 12px/1.3 var(--slab); color: var(--muted); }
-.ks-sw i { flex: none; width: 56px; height: 24px; }
+/* Tokens: a grid of swatches, each with its name and value. */
+.ks-sws { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px 16px; padding: 8px 0 16px; border-bottom: 1px solid var(--line); }
+.ks-sw { display: grid; gap: 6px; min-width: 0; font: 400 12px/1.3 var(--slab); color: var(--muted); overflow-wrap: anywhere; }
+/* A hairline keeps the dark swatches visible on the dark ground. */
+.ks-sw i { height: 48px; box-shadow: inset 0 0 0 1px var(--line); }
 .ks-marks { display: flex; flex-wrap: wrap; gap: 6px; }
 .ks-marks i { width: 24px; height: 24px; }
 .ks-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
@@ -192,19 +195,15 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   </section>
 
   <section id="type">
-    <p class="ks-hd">06 Type</p>
+    <p class="ks-hd">06 Type and ink</p>
     <div class="ks-rows">
       <div class="ks-r"><span class="ks-lab">Wordmark</span><a class="brand" href="#type" style="display:inline-flex;margin:0;padding:4px 0;"><span class="mark" id="ks-wordmark" style="font-size:clamp(32px,5vw,52px);"></span></a></div>
       <div class="ks-r"><span class="ks-lab">Display · B612 800</span><div style="font:800 clamp(30px,5vw,56px)/1.02 var(--sans);letter-spacing:-0.035em;" id="ks-name"></div></div>
       <div class="ks-r"><span class="ks-lab">Body · B612 400</span><div style="color:var(--muted);max-width:56ch;" id="ks-tag"></div></div>
       <div class="ks-r"><span class="ks-lab">Access · tech</span><div class="ks-acc" id="ks-acc"></div></div>
+      <div class="ks-r"><span class="ks-lab">Wordmark letters</span><div class="ks-marks" id="ks-marks"></div></div>
     </div>
-  </section>
-
-  <section id="ink">
-    <p class="ks-hd">07 Ink</p>
-    <div class="ks-rows" id="ks-tokens"></div>
-    <div class="ks-r"><span class="ks-lab">Wordmark letters</span><div class="ks-marks" id="ks-marks"></div></div>
+    <div class="ks-sws" id="ks-tokens"></div>
   </section>
 </main>
 
@@ -237,7 +236,7 @@ const MARK = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 25
 $('#ks-marks').innerHTML = MARK.map(c => `<i style="background:${c}"></i>`).join('');
 
 function renderTokens(id, toy) {
-  const row = (lab, bg, val) => `<div class="ks-r"><span class="ks-lab">${lab}</span><span class="ks-sw"><i style="background:${bg}"></i>${val}</span></div>`;
+  const row = (lab, bg, val) => `<div class="ks-sw"><i style="background:${bg}"></i><span class="ks-lab">${lab}</span>${val}</div>`;
   $('#ks-tokens').innerHTML = [
     row('--acc-ink', 'var(--acc-ink)', inkOf(toy.accent || '')),
     row('--acc-fill', 'var(--acc-fill)', toy.accent || 'none'),

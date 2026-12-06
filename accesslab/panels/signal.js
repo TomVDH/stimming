@@ -10,7 +10,7 @@ const STYLE = `
 
 // The kitchen sink's sections, in page order; one shows at a time.
 /** @type {[string, string][]} */
-const VIEWS = [['beats', 'Beats'], ['parts', 'Parts'], ['sheets', 'Sheets'], ['gates', 'Gates'], ['annex', 'Annex'], ['type', 'Type'], ['ink', 'Ink']];
+const VIEWS = [['beats', 'Beats'], ['parts', 'Parts'], ['sheets', 'Sheets'], ['gates', 'Gates'], ['annex', 'Annex'], ['type', 'Type and ink']];
 const isView = (/** @type {any} */ v) => VIEWS.some(([id]) => id === v);
 let view = 'beats';
 
@@ -40,7 +40,9 @@ export default {
     const st = document.createElement('style');
     st.textContent = STYLE;
     document.head.append(st);
-    const q = new URLSearchParams(location.search).get('view');
+    // Ink merged into Type; an old ?view=ink opens Type and ink.
+    const raw = new URLSearchParams(location.search).get('view');
+    const q = raw === 'ink' ? 'type' : raw;
     view = isView(q) ? /** @type {string} */ (q) : desk.keep.get('signal.view', 'beats');
     if (!isView(view)) view = 'beats';
   },

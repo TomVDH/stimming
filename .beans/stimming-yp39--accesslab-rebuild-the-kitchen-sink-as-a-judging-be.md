@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T19:52:42Z
+updated_at: 2026-12-06T19:54:27Z
 parent: stimming-wr49
 ---
 
@@ -40,3 +40,5 @@ Step 2 done (2026-12-06): one view at a time. The desk's Signal tab shows a word
 Sheets view done (2026-12-06): four stages, each with its own real bar and one sheet open (Settings, How to play, Tray, Dev); Open all reopens them. Order: Beats, Parts, Sheets, Gates, Annex, Type, Ink.
 
 Gates tightened (2026-12-06): Approved and Live side by side; the candidate cell shows only with ?vs=. Gates view 2,573 px to 1,076 px at 1280 px.
+
+Type and ink merged (2026-12-06): one view; tokens as a swatch grid with a hairline on each swatch, so --bg and --ink show. ?view=ink opens it.
