@@ -940,13 +940,29 @@ function flareStrands(fl, B, out, n) {
   const rib = C.ribbon(t) * B.ribbon * fl.k * big * (1 + 2.5 * face);
   if (rib > 0.001) {
     for (const s of [-1, 1]) {
-      // Each ribbon bows sideways on the surface, so the pair never runs straight.
-      const bow = 6 + 10 * hash(fl.seed, s + 3, 17);
-      // Two knotted strips per ribbon: a bright core and a ragged outer edge.
+      // Each ribbon is a J: it runs along the neutral line and hooks in round the rope's foot.
+      // The two hooks curl at opposite ends, as in real two-ribbon flares.
+      // Each ribbon wanders at its own rate, starts at its own point and parts by its own amount.
+      const fq = 5 + 4 * hash(fl.seed, s + 3, 23), ph = hash(fl.seed, s + 3, 17) * 6.3;
+      const st0 = -len / 2 + len * 0.3 * hash(fl.seed, s + 3, 29), gap = sep * (0.8 + 0.4 * hash(fl.seed, s + 3, 37));
+      const pt = (u, k) => {
+        const m = (Math.sin(u * fq + ph) + 0.5 * Math.sin(u * fq * 2.3 + ph * 1.7)) * 0.4 * gap * (1.1 - u);
+        if (u < 0.74) return [s * (gap + 3 * k + m), s * (st0 + u / 0.74 * (len / 2 - st0))];
+        // The hook: an arc of 160 degrees round a point inside the ribbon's end.
+        const a = (u - 0.74) / 0.26 * 2.8, rr = 0.6 * gap + 2 * k;
+        return [s * (0.4 * gap + rr * Math.cos(a) + m), s * (len / 2 + rr * Math.sin(a))];
+      };
+      // A bright core of short knotted pieces, and a dimmer ragged edge with no hook.
       for (let k = 0; k < 2; k++) {
-        const wob = (hash(fl.seed, k, s + 5) - 0.5) * (4 + 4 * k);
-        const A = foot(rg, s * (sep + 3 * k + wob), -len / 2 + k * 6), Bf = foot(rg, s * (sep + 3 * k - wob), len / 2 - k * 8);
-        n = put(out, n, A, 0.9, Bf, 0, 3.5 + 2.5 * k, rib * (k === 0 ? 1.4 : 0.6), hash(fl.seed, k, s + 9) * 7, 0, bow, 0, s * 1.5708, 7);
+        const N = k === 0 ? 7 : 4, end = k === 0 ? 1 : 0.7;
+        for (let i = 0; i < N; i++) {
+          const u0 = i / N * end, u1 = (i + 1.08) / N * end;
+          const P0 = pt(u0, k), P1 = pt(Math.min(u1, end), k);
+          // Bright knots and dim stretches, so no piece runs as an even line.
+          const knot = 0.25 + 1.3 * Math.pow(hash(fl.seed, i + 11 * k, s + 21), 1.6);
+          n = put(out, n, foot(rg, P0[0], P0[1]), 0.9, foot(rg, P1[0], P1[1]), 0, (4.5 + 3.5 * k) * (0.6 + 0.9 * hash(fl.seed, i, s + 31)),
+            rib * (k === 0 ? 1.15 : 0.5) * knot, hash(fl.seed, i + k, s + 9) * 7, 0, 2 + 3 * hash(fl.seed, i, s + 41), 0, s * 1.5708, 7);
+        }
       }
     }
   }
