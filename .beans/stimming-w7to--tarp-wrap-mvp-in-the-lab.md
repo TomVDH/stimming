@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-11-30T10:23:34Z
+updated_at: 2026-12-06T22:16:21Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -221,3 +221,14 @@ Tom: 'do we have some other names for this toy we can come up with -- lets try a
 ## Alpha (2026-11-30)
 
 - [x] Tom (via the archive chat): 'leaky condo as an alpha'. toys.json stage alpha; the Lab tile carries the Alpha tag. It stays in the Lab, with no number.
+
+## Live judging pass (2026-12-06)
+
+Tom saw the scene in motion for the first time (plain URL, full motion).
+
+- [x] Opening shot: Tom, 2026-12-06: "Needs changes"; "the street in front can be redone -- perhaps to the right of the main building in front is a construction lot -- need to more smartly fill up the initial scene"
+- [x] Lot design: docs/plans/tarpwrap-lot.md; Tom: "Low lot", "New, full fidelity", "Yes, build it"
+- [x] Lot built: tarpwrap/lot.js (fence, gate, formwork, rebar cages, two cabins, stair, excavator, flood tower, glow pools); wired in main.js
+- [x] Tom judged the lot live: "Looks good" (2026-12-06)
+- [ ] Street dressing, its own change (parked cars, cones, puddles): Tom on the street, 2026-12-06: "Too empty" (fill it; do not rebuild it)
+- [ ] Then (Tom): "go back into the procedural buildigns part of this place -- and we need to make those into shared modules as well". Needs its own bean (shared/).

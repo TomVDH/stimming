@@ -30,6 +30,7 @@ import { makeCity } from './city.js';
 import { makeFacade } from './facade.js';
 import { makeBlock } from './block.js';
 import { makeStreet, STREET_LAMP } from './street.js';
+import { makeLot } from './lot.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -432,7 +433,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], street2 = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], street2 = null, lot = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
 const points = [], bake = { rt: null, parts: [], scene: new Scene(), cam: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 // Each program keeps only the functions it calls: the D3D11 compiler pays for all it is given.
 const P = pruneGLSL;
@@ -522,6 +523,9 @@ function build() {
   // The street: sidewalks, kerbs, road lines, power poles, wires, lamps.
   street2 = makeStreet(keep, STREET.c);
   scene.add(street2.group);
+  // A low construction lot fills the gap right of the block.
+  lot = makeLot(keep, { warm: WARM, cold: COLD, aniso: renderer.capabilities.getMaxAnisotropy() });
+  scene.add(lot.group);
   // A neighbour on the street, built as the hero is: walls, tubes, decks, lamps, tarp.
   // It is taller than the hero, so a pan up has something to climb.
   const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8);
@@ -859,6 +863,7 @@ function render() {
   U.uStreetC.value.set(STREET.c.r, STREET.c.g, STREET.c.b).multiplyScalar(STREET.k * 0.04 * LOOK.street * k);
   street.intensity = 1.1 * LOOK.street * k;
   street2.setLevel(LOOK.street * k);
+  lot.setLevel(LOOK.lamps * k);
   for (const [l, base] of points) l.intensity = base * LOOK.lamps * k;
   mirrorMat.uniforms.uDim.value = 0.9 * LOOK.mirror;
   big.group.visible = LOOK.big;
@@ -1083,7 +1088,7 @@ try {
   const watch = loadWatch(ID, renderer.domElement);
   // A load that died last time starts lighter.
   if (watch.crashed) { rung = 1; resize(); }
-  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', [street2.group, ...blocks.flatMap(b => [b.group, b.tarp])]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
+  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', [street2.group, lot.group, ...blocks.flatMap(b => [b.group, b.tarp])]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
   const stepDone = buildSteps(PARTS.length + 1, [...PARTS.map(p => p[0]), 'The picture']);
   for (const [note, objs] of PARTS) {
     watch.step(note);
