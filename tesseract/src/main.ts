@@ -20,10 +20,10 @@ const ui = initPage({ id: 'tesseract', bar: {
     options: [{ value: '0', label: 'Hypercube' }, { value: '1', label: '24-cell' }, { value: '2', label: '16-cell' }],
     onPick: v => setShape(Number(v)),
   },
-  actions: [{ verb: 'evert', label: 'Inside out', onPress: () => insideOut() }, { verb: 'slice', label: 'Slice', onPress: () => { if (ready) setSlice(!slicing); } }],
+  actions: [{ verb: 'evert', label: 'Invert', onPress: () => insideOut() }, { verb: 'slice', label: 'Slice', onPress: () => { if (ready) setSlice(!slicing); } }],
   quality: true,
   help: [['drag', 'Turn'], ['shift + drag', 'Turn in the fourth dimension'], ['two-finger drag', 'Turn in the fourth dimension'],
-    ['double-click', 'Square up'], ['drag the rail', 'Set the slice depth'], ['I', 'Inside out'], ['S', 'Slice']],
+    ['double-click', 'Square up'], ['drag the rail', 'Set the slice depth'], ['I', 'Turn it inside out'], ['S', 'Slice']],
 } });
 const stage = document.getElementById('stage')!;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
