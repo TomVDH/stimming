@@ -593,6 +593,8 @@ const FX = [
   ['fxCorona', 'Volume', 'Corona (full view)', 0, 4, 1, 1, 'The star\'s outer atmosphere, seen on the full view.'],
   ['fxDenoise', 'Volume', 'Haze denoise', 0, 1.1, 1, 1, 'Blends a live march with past frames at rest, so its speckle settles: Beta Lyrae\'s gas and the pulsar\'s beams. The baked haze needs none.'],
   ['fxBend', 'Volume', 'Corona bend', 0, 3, 1, 3, 'How much the corona\'s streamers curve on the full view.'],
+  ['fxVeil', 'Volume', 'Puffs', 0, 3, 1, 1, 'How thick the dust puffs in front of a dusty star are, on the full view. 0 is off.'],
+  ['fxVeilSpeed', 'Volume', 'Puff speed', 0, 4, 1, 1, 'How fast the dust puffs turn round the star.'],
   // The black holes and the quasar have their own volume; the star rows above grey out there.
   ['fxHCloud', 'Black hole', 'Cloud density', 0, 4, 1, 2, 'How thick the cloud layer round a black hole\'s disc is.'],
   ['fxHCLight', 'Black hole', 'Cloud light', 0, 4, 1, 2, 'How brightly the clouds glow with the disc\'s light.'],
@@ -637,11 +639,14 @@ let devKind = '';
 function devRows(star) {
   const hole = star.hole;
   const k = hole ? (hole.qso ? 'qso' : 'hole') : star.bin || star.ns ? 'live' : 'star';
-  if (k === devKind || !ui?.setting) return;
-  devKind = k;
+  // The puff rows follow the star, not only its kind.
+  const key = k + (star.veil ? '+veil' : '');
+  if (key === devKind || !ui?.setting) return;
+  devKind = key;
   const on = (ids, yes) => { for (const id of ids) { const h = ui.setting(id); if (h) h.disabled = !yes; } };
   on(['fxVol', 'fxVolLight', 'fxCorona', 'fxBend'], !hole);
   on(['fxDenoise'], k === 'live');
+  on(['fxVeil', 'fxVeilSpeed'], !!star.veil);
   on(['fxHCloud', 'fxHCLight', 'fxHDisc'], k !== 'star');
   on(['fxHSmooth'], !!hole);
   on(['fxHTorus', 'fxHBlr', 'fxHWinds', 'fxHJet'], k === 'qso');
@@ -1291,7 +1296,7 @@ const frameState = {
   fx1: new Float32Array(4), fx2: new Float32Array(4), fx3: new Float32Array(4), fx4: new Float32Array(4), fx5: new Float32Array(4),
   egg: new Float32Array(16), dim: new Float32Array(8),
   hole: new Float32Array(4), holeSky: new Float32Array(2), holeF: new Float32Array(2), holeV: new Float32Array(4), holeQ: new Float32Array(4),
-  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, clump: new Float32Array(8), clump2: new Float32Array(8), acc: new Float32Array(4), acc2: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
+  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, veil: new Float32Array(4), clump: new Float32Array(8), clump2: new Float32Array(8), acc: new Float32Array(4), acc2: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
   bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48),
 };
 // The view on the last frame: motion blur maps each pixel to where it stood then.
@@ -1594,6 +1599,12 @@ function makeFrame() {
   f.volDens = (1.3 + 0.6 * weight('long')) * (1 + 0.3 * star.dust) * fxv('fxVol');
   f.volDens *= (1 - 0.95 * far) * (hole ? 0 : 1) * (star.bin ? 0.3 : 1);
   f.volLight = 1.3 * star.disk[0] / (1 + star.dust) * fxv('fxVolLight') * f.off;
+  // Dust puffs on the full view: they fade in from the wide view and out by x4.
+  // One turn of the inner layer takes about six minutes on the scene clock.
+  const vl = hole ? null : star.veil;
+  const vw = vl ? weight('full') * (1 - ease(clamp(far / 0.35))) * fxv('fxVeil') : 0;
+  if (vw > 0) f.veil.set([vl.dens * vw, st.time * 2 * Math.PI / 360 * fxv('fxVeilSpeed'), 1.1 * star.disk[0] * vl.light * fxv('fxVolLight') * f.off, 0]);
+  else f.veil.fill(0);
   // The 3D corona shows in the full view; its light follows the star's own corona.
   f.corona = hole ? 0 : weight('full') * fxv('fxCorona') * star.disk[3] * 6 * f.off;
   f.bend = fxv('fxBend');

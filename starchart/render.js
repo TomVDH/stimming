@@ -10,6 +10,7 @@ import { R, BCRIT, STRIDE, MAX_STRANDS, NR, MAX_FLARES, STARS } from './sun.js';
 export const MAX_CME = 4;
 import { TDE_STRIDE, MAX_TDE } from './tde.js';
 import { MAX_INFALL } from './infall.js';
+import { VOL_NOISE } from '../shared/volnoise.js';
 // Each simulated swirl particle draws as this many dots.
 const SWIRL_COPIES = 6;
 import { fluidPrograms, makeFluid } from './fluid.js';
@@ -1879,9 +1880,34 @@ uniform vec4 uBin, uBinD, uBinN, uGas, uPath[12];
 uniform vec4 uLh;
 // The same flash weight: a fast spin may not strobe the forward lobe.
 uniform float uFlashW;
+// Dust puffs: density, turn angle, light, and the billow noise.
+uniform vec4 uVeil;
+uniform sampler3D uVeilN;
+// The camera's turn: the puffs hang in space.
+uniform mat3 uCamM;
 in vec2 vUv;
 out vec4 o;
 ${VOLFN}
+// One rigid layer of puffs, turned by angle a about the upright axis.
+float veilL(vec3 w, float a, float s, vec3 o) {
+  float c = cos(a), sn = sin(a);
+  vec3 q = vec3(c * w.x + sn * w.z, w.y, c * w.z - sn * w.x);
+  vec4 n = texture(uVeilN, q / s + o);
+  // Fine Worley erodes the billows, so the edges fray.
+  return smoothstep(0.64, 0.84, n.r - 0.3 * (1.0 - n.g));
+}
+// The puffs' density at p, in a shell from 1.2 to 3.4 radii.
+// Two layers turn at their own rates, so they slide past each other.
+float veil(vec3 p) {
+  vec3 w = uCamM * p / R;
+  float r = length(w);
+  float sh = smoothstep(1.2, 1.6, r) * smoothstep(3.4, 2.6, r);
+  if (sh <= 0.0) return 0.0;
+  float k = smoothstep(2.0, 2.7, r), d = 0.0;
+  if (k < 1.0) d += (1.0 - k) * veilL(w, uVeil.y, 3.3, vec3(0.0));
+  if (k > 0.0) d += k * veilL(w, uVeil.y * 0.6, 3.7, vec3(0.37, 0.61, 0.13));
+  return uVeil.x * sh * d;
+}
 // Less haze straight in front of the disk, so the star's face stays clear.
 float face(vec3 p) { return 1.0 - 0.5 * smoothstep(0.2 * R, 1.2 * R, p.z) * smoothstep(1.1 * R, 0.6 * R, length(p.xy)); }
 // The density: a shell of haze round the star, and clouds of dust in it.
@@ -1990,7 +2016,7 @@ void main() {
   // The corona reaches far, so the march does too when it shows.
   // A binary's gas reaches past its partner, so the march does too, in more steps.
   bool bin = uGas.x > 0.0, lh = uLh.w > 0.0;
-  float reach = bin ? 7.6 * R : lh ? 6.5 * R : uCorona > 0.0 ? 3.4 * R : 2.2 * R;
+  float reach = bin ? 7.6 * R : lh ? 6.5 * R : uCorona > 0.0 || uVeil.x > 0.0 ? 3.4 * R : 2.2 * R;
   float z1 = r < R ? sqrt(R * R - r * r) : -reach;
   float z0 = reach;
   // The bake carries the haze and the corona: more steps, and no dither to hide.
@@ -2004,7 +2030,7 @@ void main() {
   // The baked march on fewer steps takes a still dither, so no slices show.
   float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float j = bk ? (uVolK < 1.0 ? ign : 0.5) : fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.618034 * floor(uTime * 30.0));
-  float T = 1.0;
+  float T = 1.0, Tp = 1.0;
   float acc = 0.0, accG = 0.0, accL = 0.0;
   for (int i = 0; i < 72; i++) {
     if (i >= N) break;
@@ -2060,6 +2086,21 @@ void main() {
       float cz = normalize(p).z;
       acc += T * (bk ? b.b : corona(p)) * (0.75 * (1.0 + cz * cz)) * dt * 0.0009 * uCorona;
     }
+    if (uVeil.x > 0.0) {
+      float dp = veil(p);
+      if (dp > 0.002) {
+        float rr = length(p);
+        // One tap toward the star shades the far side of each puff.
+        float tau = veil(p * (1.0 - 0.35 * R / rr)) * 0.35 * 3.0;
+        float lit = exp(-tau) + 0.3 * exp(-tau * 0.25) + 0.06;
+        float al = 1.0 - exp(-dp * 5.0 * dt / R);
+        // Dust scatters forward, so puffs near the line to the star glow at their edges.
+        acc += T * al * uVeil.z * R * R / (rr * rr) * lit * hg(normalize(p).z, 0.45) * 12.56637;
+        T *= 1.0 - al;
+        Tp *= 1.0 - al;
+        if (T < 0.02) break;
+      }
+    }
     float d = bk ? (rq > R && rq < RB ? uDens * face(p) * hazeF(b.r, rq) : 0.0) : dens(p, false);
     if (d < 0.002) continue;
     float rr = length(p);
@@ -2074,8 +2115,18 @@ void main() {
     if (T < 0.02) break;
   }
   // Blue holds the lighthouse: the final pass keeps it over the disk, where its flash peaks.
-  o = vec4(acc, accG, accL, T);
+  // With puffs on, blue holds their cover instead.
+  o = vec4(acc, accG, uVeil.x > 0.0 ? 1.0 - Tp : accL, T);
 }`;
+
+// The puffs' billow noise: the shared volume noise, baked once into 64³.
+const VB_N = 64;
+const NO_VEIL = new Float32Array(4);
+const VBAKE = `${HEAD}
+uniform float uZ;
+out vec4 o;
+${VOL_NOISE}
+void main() { o = volAt(vec3(gl_FragCoord.xy / ${VB_N}.0, uZ)); }`;
 
 // The haze keeps a running blend of its frames, so the march's moving dither averages out (Tom, 2026-11-24).
 // uW is the history's weight: high while the view rests, low while it moves.
@@ -2412,6 +2463,8 @@ uniform vec4 uAcc, uAcc2;
 uniform mat3 uCamM;
 uniform vec2 uRes, uC;
 uniform float uFrame, uTime, uExpo, uSc, uRow, uLens, uHaze, uFull;
+// 1 while dust puffs show: the volume's blue holds their cover.
+uniform float uVeilF;
 // The deep: 1 to x32, 0 at the farthest zoom; the flare dims and shrinks to a dot.
 uniform float uDeep;
 // The Sun's heliosphere: 0 off, 1 full.
@@ -2448,10 +2501,11 @@ float kern(vec2 fc) {
 }
 vec2 sig(vec2 uv, float kx) {
   vec4 v = texture(uVol, uv);
-  float lb = v.b;
+  float pc = uVeilF > 0.0 ? v.b : 0.0;
+  float lb = v.b - pc;
   // No haze over the disk, save on dusty stars: it read as blobs on every star.
   float off = smoothstep(R * 0.97, R * 1.03, length(uView.xy + (uv * 2.0 - 1.0) * uView.zw));
-  v = mix(vec4(0.0, 0.0, 0.0, 1.0), v, max(off, min(uFilm.w, 1.0)));
+  v = mix(vec4(0.0, 0.0, 0.0, 1.0 - pc), v, max(off, min(uFilm.w, 1.0)));
   // The volume dims what lies behind it and adds the star light it scatters.
   vec3 h = (texture(uHdr, uv).rgb + texture(uRays, uv).rgb * uMix.x * uFx1.y) * v.a + texture(uBloom, uv).rgb * 0.38 * uFx1.x;
   // The volume's green holds a binary's glowing gas: it takes the cool ramp.
@@ -3673,6 +3727,7 @@ export async function makeRender(gl, opts = {}) {
     hbake: program(gl, TRI_VS, HBAKE),
     qbake: program(gl, TRI_VS, QBAKE),
     nbake: program(gl, TRI_VS, NBAKE),
+    vbake: program(gl, TRI_VS, VBAKE),
     dirt: program(gl, TRI_VS, DIRT),
     blur: program(gl, TRI_VS, BLUR),
     acc: program(gl, TRI_VS, ACC),
@@ -3869,6 +3924,29 @@ export async function makeRender(gl, opts = {}) {
     p.next = end;
     if (p.next >= NB_N) { nebT[nk] = p.t; delete nebProg[nk]; return p.t; }
     return null;
+  }
+  // The puffs' noise bakes once, on the first star that has puffs.
+  let veilT = null;
+  function veilTex() {
+    if (veilT) return veilT;
+    veilT = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, veilT);
+    gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA8, VB_N, VB_N, VB_N);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const b = P.vbake;
+    gl.useProgram(b.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFb);
+    gl.viewport(0, 0, VB_N, VB_N);
+    gl.bindVertexArray(empty);
+    for (let k = 0; k < VB_N; k++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, veilT, 0, k);
+      gl.uniform1f(b.u.uZ, (k + 0.5) / VB_N);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
+    return veilT;
   }
   // Lazy on-demand compilation/baking only: eager background warming saturated Windows D3D11 FXC and 3D Worley bakes.
   function warm() { return Promise.resolve(); }
@@ -4110,10 +4188,12 @@ export async function makeRender(gl, opts = {}) {
     } else clearTo(rays, 0, 0, 0, 0);
 
     // The volume only when something lives in it: haze, corona, gas or beams.
-    const volOn = v.volDens > 0 || v.corona > 0 || v.gas[0] > 0 || v.lh[3] > 0;
+    const veilOn = v.veil?.[0] > 0;
+    const volOn = v.volDens > 0 || v.corona > 0 || v.gas[0] > 0 || v.lh[3] > 0 || veilOn;
     const vp = P.vol;
     if (volOn) {
     rebake(v);
+    if (veilOn) veilTex();
     gl.useProgram(vp.p);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, noise);
@@ -4138,6 +4218,13 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(vp.u.uPath, v.path);
     gl.uniform4fv(vp.u.uLh, v.lh);
     gl.uniform1f(vp.u.uFlashW, v.flashW);
+    gl.uniform4fv(vp.u.uVeil, veilOn ? v.veil : NO_VEIL);
+    if (veilOn) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_3D, veilTex());
+      gl.uniform1i(vp.u.uVeilN, 2);
+      gl.uniformMatrix3fv(vp.u.uCamM, false, v.camM);
+    }
     tri(gl, volA, empty);
     const bp = P.blur;
     gl.useProgram(bp.p);
@@ -4184,6 +4271,7 @@ export async function makeRender(gl, opts = {}) {
     if (v.probe) { gl.uniform4fv(f.u.uProbe, v.probe); gl.uniform4fv(f.u.uProbe2, v.probe2); }
     gl.uniform1f(f.u.uLens, v.lens);
     gl.uniform1f(f.u.uFull, v.full);
+    gl.uniform1f(f.u.uVeilF, v.veil?.[0] > 0 ? 1 : 0);
     gl.uniform4fv(f.u.uCam, v.cam);
     gl.uniform1f(f.u.uDeep, v.deep ?? 1);
     gl.uniform1f(f.u.uHelio, v.helio ?? 0);

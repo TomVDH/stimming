@@ -45,6 +45,7 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // field, beam: a neutron star's field lines and pulsar beams. twist: the field's twist, in radians.
 // quake: a magnetar's giant flare: the gap between flares in s, its light.
 // puff: a red supergiant's tap lifts a plume that cools into dust; its weight.
+// veil: dust puffs round a star that truly sits in dust: density and light.
 // clumps: a hot star's tap throws a burst of wind clumps; its weight.
 // burst: a young star's tap lights its accretion funnels; its weight.
 // oblate: how much wider the equator is than the poles, seen side-on.
@@ -391,6 +392,8 @@ export const STARS = {
   // VY Canis Majoris: a red hypergiant, 1420 suns wide, in its own dust.
   vycma: {
     ...FLARE, day: 20000, ribbon: 1, bubble: 0.12, lump: [0.08, 1.6, 0.8, 0.4], puff: 1.2,
+    // Hubble shows knots and arcs of dust close round it.
+    veil: { dens: 0.6, light: 1 },
     row: 4, rsun: 1420, expo: 0.95, hotW: 1, coolW: 1.1, loop: 0.18, prom: 0.55, dust: 1, rays: 0.75,
     hal: [0.9, 0.25, 0.1], streak: [1, 0.45, 0.28],
     disk: [1.9, 1.5, 0, 0.16], disk2: [140, 0.45, 0.2, 0.05], tex: [5, 2.5, 0, 0.65],
