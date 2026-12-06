@@ -3,12 +3,12 @@
 <!-- gen:identity -->
 | | |
 |---|---|
-| Dutch | None yet |
-| Motto | None yet |
-| Shelf | Not on a shelf yet: the Lab entry is its own bean (step 10) |
-| Stage | None |
+| Dutch | Planetarium |
+| Motto | Every world keeps its own hours. |
+| Shelf | Lab, Other, until `stimming-gy43` adds the Out there series |
+| Stage | Alpha |
 | Series | Out there (planned, `stimming-gy43`) |
-| Accent | None yet |
+| Accent | `oklch(0.74 0.1 240)`, Earth blue |
 | Sound | No |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
 | Signed off | No |
@@ -161,7 +161,8 @@ None. Muted by default; no layers until Tom names them.
 
 ## Known issues
 
-- The favicon is the shell's S until `tools/favicons.mjs` renders the Limb icon (step 10). The shell's probe for `shared/favicons/planetarium.png` logs a 404.
+- The favicon is the shell's S until Tom runs `tools/favicons.mjs` for the Limb icon. Until then the shell's probe for `shared/favicons/planetarium.png` logs a 404.
+- The menu icon is Limb (`shared/menu/icons/planetarium.js`), from the Star Chart icon round. The spike copy stays in `icons/spike/starchart-1/limb.js` while that round runs.
 - On a phone, the card's rows cross the centred globe (Star Chart's phone placement).
 
 ## Legacy build

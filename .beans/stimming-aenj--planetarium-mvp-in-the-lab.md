@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-06T23:23:12Z
+updated_at: 2026-12-06T23:35:07Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -36,3 +36,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: step 1 scaffold committed (Tom approved): page, backend, bar (World, Turn), tray, grey test globes. Info, the card, ⊕ and the orbit mark land with the kit. The 30° grid on the test globes goes with the surfaces.
 
 - 2026-12-06: step 1 kit half committed (Tom: yes): the catalog kit (stimming-2gks), Info (I: card, again the article, Escape shuts), the compare mark, the orbit mark, the turn clock on T. On phones the card rows cross the globe (Star Chart placement). Tom asked for the icon next.
+
+- 2026-12-06: step 10 part: the Lab entry and the Limb icon (stimming-6ke7), Tom's picks. The favicon waits for Tom's tools/favicons.mjs run.

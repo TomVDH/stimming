@@ -157,6 +157,7 @@ import * as i_carwash from './carwash.js';
 import * as i_cauldron from './cauldron.js';
 import * as i_rupert from './rupert.js';
 import * as i_calaeno from './calaeno.js';
+import * as i_planetarium from './planetarium.js';
 import * as i_ladder from './ladder.js';
 import * as i_kintsugi from './kintsugi.js';
 import * as i_honey from './honey.js';
@@ -326,6 +327,7 @@ export const icons = {
   "cauldron": i_cauldron,
   "rupert": i_rupert,
   "calaeno": i_calaeno,
+  "planetarium": i_planetarium,
   "ladder": i_ladder,
   "kintsugi": i_kintsugi,
   "honey": i_honey,

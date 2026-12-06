@@ -4042,6 +4042,37 @@
     "tier": null,
     "sub": "Stimmings Lab"
   },
+  "planetarium": {
+    "name": "Planetarium",
+    "nl": "Planetarium",
+    "ipa": "ˌplaːneːˈtaːrijʏm",
+    "tag": "Every world keeps its own hours.",
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "alpha",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.74 0.1 240)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": false,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "tier": "S",
+    "sub": "Stimmings Lab"
+  },
   "purr": {
     "name": "Purr",
     "nl": null,
