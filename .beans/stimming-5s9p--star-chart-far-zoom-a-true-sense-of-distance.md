@@ -1,0 +1,24 @@
+---
+# stimming-5s9p
+title: 'Star Chart: far zoom, a true sense of distance'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-06T21:51:40Z
+updated_at: 2026-12-06T23:00:39Z
+parent: stimming-e35i
+---
+
+Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out further, past the Sun's heliopause (an egg). Other objects gain a far stage. At max zoom the object is a dot among the stars, with an accurate look for its kind.
+
+## Plan (draft, Tom picks the first part)
+- [x] 1. Deep zoom: past x32 a wiggle at the end unlocks a deep pull-back (log scale, to about x100,000)
+- [ ] 2. Scale cues: the flare, glow and streak shrink with distance; the eye adapts back down; the star dims on an inverse-square magnitude curve; the far stars thicken and drift with depth
+- [ ] 3. Sun egg: the heliopause, a faint bubble with its nose to the interstellar wind
+- [ ] 4. Far stages for other objects (bow shocks, Mira's tail, nebulae, rings, companions)
+- [ ] 5. End state: a dot among the stars, its look by kind
+- [ ] Doc lines in docs/toys/starchart.md (Zoom row, line 38, Real light) fixed with each change
+
+## Notes
+- Tom (2026-12-06): the far flare takes its size from brightness, not the disk; it can stand larger than the star; near in the disk outgrows it.
+- Tom (2026-12-06): farther out the flare dims and shrinks; max zoom is a dot among the stars. The max zoom end will link to the coming deep field toy.

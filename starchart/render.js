@@ -2412,6 +2412,8 @@ uniform vec4 uAcc, uAcc2;
 uniform mat3 uCamM;
 uniform vec2 uRes, uC;
 uniform float uFrame, uTime, uExpo, uSc, uRow, uLens, uHaze, uFull;
+// The deep: 1 to x32, 0 at the farthest zoom; the flare dims and shrinks to a dot.
+uniform float uDeep;
 // Device pixels per CSS pixel: screen-fixed effects keep their size in CSS pixels.
 uniform float uDpr;
 // The star switch's fade: 1 is full light, 0 is black.
@@ -3453,13 +3455,19 @@ void main() {
     float hm = uHoleF.x > 0.0 ? mix(smoothstep(rp * 0.9, rp * 1.6, dl), 1.0, smoothstep(24.0 * uSc, 6.0 * uSc, rp)) : 1.0;
     // A pulsar strobes far out: dim between beams, a blinding burst as one crosses the eye.
     hm *= uPulse < 0.0 ? 1.0 : 0.12 + 5.0 * uPulse;
+    // The glare takes its size from the star's brightness, not its disk (Tom, 2026-12-06).
+    // Far out it stands larger than the disk; near in the disk outgrows it.
+    float ra = max(rp, uCam.z * uRes.y);
+    // In the deep the glow's floor shrinks to a pixel; the wide halo fades out.
+    float q = uDeep;
     // A round, globular glow, the eye's bloom on a point of light.
-    fl += hm * (gc * 0.8 * exp(-dl / (rp * 1.6 + 14.0 * uSc)) + gw * 0.5 * exp(-dl / (rp * 6.0 + 70.0 * uSc))) * uCam.w;
-    // The orb spans about twice the disk, at half strength over the far glow.
-    float fall = uRes.y / (rp * 2.2 + 10.0 * uSc);
-    // The streak reaches farther as the disk grows on screen; it still ends inside the frame.
-    float grow = min(0.35, rp / uRes.y * 0.9);
-    fl += hm * lensFlare(src, 1.6 * uCam.w, fall, FL_BB.y * (1.0 + 2.6 * uCam.w) * (1.0 + 2.0 * grow), 0.42 + 0.2 * uCam.w + grow, 0.5);
+    fl += hm * (gc * 0.8 * exp(-dl / (ra * 1.6 + max(14.0 * q, 1.0) * uSc)) + gw * 0.5 * q * exp(-dl / (ra * 6.0 + 70.0 * q * uSc))) * uCam.w;
+    // The orb spans about twice the glare, at half strength over the far glow.
+    float fall = uRes.y / (ra * 2.2 + max(10.0 * q, 1.0) * uSc);
+    // The streak reaches farther as the glare grows; it still ends inside the frame.
+    float grow = min(0.35, ra / uRes.y * 0.9);
+    // The lens's orb, streak and ghosts dim and shorten in the deep; none at the end.
+    fl += hm * lensFlare(src, 1.6 * uCam.w * q * q, fall, FL_BB.y * (1.0 + 2.6 * uCam.w) * (1.0 + 2.0 * grow) * mix(0.3, 1.0, q), 0.42 + 0.2 * uCam.w + grow, 0.5);
   }
   // Screen blend: the flare washes the frame; light past white stays as it is.
   c += min(fl, vec3(1.0)) * max(1.0 - c, 0.0);
@@ -4085,6 +4093,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform1f(f.u.uLens, v.lens);
     gl.uniform1f(f.u.uFull, v.full);
     gl.uniform4fv(f.u.uCam, v.cam);
+    gl.uniform1f(f.u.uDeep, v.deep ?? 1);
     gl.uniform2fv(f.u.uSway, v.sway);
     gl.uniform2fv(f.u.uHoleF, v.holeF);
     gl.uniform4fv(f.u.uBow, v.bow);

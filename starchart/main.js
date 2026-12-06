@@ -227,6 +227,11 @@ const view = { cx: 0, cy: R, hw: 280, hh: 175, W: 1, H: 1, asp: 1.6 };
 // The pull-back moves about as fast per step as the views before it.
 const VIEWS = ['long', 'wide', 'full'];
 const Z_MAX = 6;
+// Past x32 a second push goes on into the deep (Tom, 2026-12-06).
+// z 10 stands about a million times back.
+const Z_DEEP = 10;
+// The deep pulls back 3.75 doublings a step, three times the near rate.
+const DEEP_RATE = 3.75;
 const fit = { long: { cx: 0, cy: 0, hw: 280, psi: 0 }, longH: { cx: 0, cy: 0, hw: 280 }, wide: { cx: 0, cy: R, hw: 520 }, full: { cx: 0, cy: 0, hw: 1100 } };
 // Every visit opens far out and glides in to the full star (Tom, 2026-11-24).
 const z0 = Z_MAX;
@@ -254,7 +259,7 @@ const weight = name => {
   return z <= 1 ? ease(clamp(z)) : 1 - ease(clamp(z - 1));
 };
 // How far the full view pulls back at z.
-const pullBack = z => 2 ** (Math.max(0, z - 2) * 1.25);
+const pullBack = z => 2 ** (clamp(z - 2, 0, Z_MAX - 2) * 1.25 + Math.max(0, z - Z_MAX) * DEEP_RATE);
 // A far galaxy has no near view: its zoom stops at the full view (Tom, 2026-11-25).
 const zLo = () => STARS[shown]?.far ? 2 : 0;
 // How far out the view is: 0 on the full star, 1 at x32.
@@ -263,8 +268,16 @@ const farAt = z => ease(clamp((z - 2) / 4));
 const realAt = z => ease(clamp((z - 1.2) / 4));
 // Far out the drag no longer turns the star; the mouse sways the lens instead.
 const canTurn = () => cam.mode !== 'long' && farAt(cam.z) < 0.5;
+// The far glare's radius, a share of the frame's height, by brightness (Tom, 2026-12-06).
+// Brightness falls with the square of distance: 1.5 magnitudes a doubling.
+// The radius drops in step with the magnitude; at the deep end it is about a pixel.
+const GLARE_A = 0.039, GLARE_END = 21;
+const glareAt = z => GLARE_A * fxv('fxFarSize') * Math.max(0, 1 - Math.log2(pullBack(z)) / GLARE_END);
+// The deep: 1 up to x32, 0 at the farthest zoom (Tom, 2026-12-06).
+// Past x32 the flare dims and shrinks until the star is a dot among the stars.
+const deepAt = z => 1 - clamp((z - Z_MAX) / (Z_DEEP - Z_MAX));
 // A pull-back as words: x5.7, x32.
-const pullText = z => { const k = pullBack(z); return `×${k < 9.95 ? k.toFixed(1) : Math.round(k)}`; };
+const pullText = z => { const k = pullBack(z); return `×${k < 9.95 ? k.toFixed(1) : Math.round(k).toLocaleString('en')}`; };
 function fitView(w, h, top = 0, bottom = 0) {
   const asp = w / h;
   const narrow = asp < 0.8;
@@ -300,7 +313,7 @@ function fitView(w, h, top = 0, bottom = 0) {
 // The stops as frame numbers: log width, then the centre over the width.
 // Past the full star only the width grows, so the centre holds.
 function stops() {
-  return Array.from({ length: Z_MAX + 1 }, (_, i) => {
+  return Array.from({ length: Z_DEEP + 1 }, (_, i) => {
     // A black hole's full view stands farther back, so its whole disc fits.
     const f = i === 0 && STARS[shown].hole ? fit.longH : fit[VIEWS[Math.min(2, i)]], hw = f.hw * pullBack(i) * (i >= 2 ? STARS[shown].reach : 1);
     return [Math.log(hw), f.cx / f.hw, f.cy / f.hw];
@@ -322,7 +335,7 @@ function pchip(ys, z) {
 }
 // Places the view at cam.z on the curve through the stops.
 function applyView() {
-  const P = stops(), z = clamp(cam.z, 0, Z_MAX);
+  const P = stops(), z = clamp(cam.z, 0, Z_DEEP);
   view.hw = Math.exp(pchip(P.map(p => p[0]), z));
   view.cx = pchip(P.map(p => p[1]), z) * view.hw;
   view.cy = pchip(P.map(p => p[2]), z) * view.hw;
@@ -361,9 +374,10 @@ function toggleLens() {
 const NOTCH = 2, NOTCH_REACH = 0.4, MAGNETS = [0, 1, NOTCH];
 // A magnet catches 0.16 s after the input pauses, and settles in half the time (Tom: snappier).
 // Sticky stops (Tom, 2026-11-24): the full star on the way in, the half view both ways.
+// x32 on the way out holds too; the next push goes into the deep (Tom, 2026-12-06).
 // A gesture that crosses one stops there; a later, separate gesture goes on.
 // Each entry: the stop, then the travel that it catches (-1 in, +1 out).
-const STICKY = [[NOTCH, -1], [1, -1], [1, 1]];
+const STICKY = [[NOTCH, -1], [1, -1], [1, 1], [Z_MAX, 1]];
 // A pause of GAP ms ends a gesture; PUSH is the travel that leaves the stop.
 const GAP = 220, PUSH = 0.25;
 // A hand gesture leads the view by three quarters of a stop at most: three wheel ticks.
@@ -401,7 +415,7 @@ function zoomBy(dz) {
 }
 // Every zoom input sets the target here; the followers carry the view.
 function springTo(z) {
-  z = clamp(z, zLo(), Z_MAX);
+  z = clamp(z, zLo(), Z_DEEP);
   // A glide-in ends at any new target, and so does a magnet's quick catch.
   cam.glide = false;
   cam.snap = false;
@@ -419,7 +433,7 @@ function springTo(z) {
     readHover();
     arrive();
   } else cam.moving = true;
-  rail?.show(cam.z, cam.to);
+  rail?.show(Math.min(cam.z, Z_MAX), cam.to);
   // Only zooming closer than the full star wakes rested audio (Tom, 2026-11-25).
   poke(z < NOTCH - 1e-3);
 }
@@ -446,7 +460,7 @@ function stepFollow(dt) {
   const T = ZOOM_T * gv('zoomWeight', 2) * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.5 : 1);
   [cam.aim, cam.va] = follow(cam.aim, cam.to, cam.va, T, dt, true);
   [cam.z, cam.v] = follow(cam.z, cam.aim, cam.v, T, dt, true);
-  cam.z = clamp(cam.z, zLo(), Z_MAX);
+  cam.z = clamp(cam.z, zLo(), Z_DEEP);
   if (Math.abs(cam.to - cam.z) < 2e-4 && Math.abs(cam.v) < 2e-3 && Math.abs(cam.va) < 2e-3) {
     cam.z = cam.aim = cam.to; cam.v = cam.va = 0; cam.moving = false;
   }
@@ -456,7 +470,8 @@ function stepZoom(dt) {
   if (cam.glide) stepGlide(); else stepFollow(dt);
   arrive();
   applyView();
-  rail.show(cam.z, cam.to);
+  // In the deep the mark rests at the rail's far end.
+  rail.show(Math.min(cam.z, Z_MAX), cam.to);
   return true;
 }
 const mul = (A, B) => A.map(row => [0, 1, 2].map(c => row[0] * B[0][c] + row[1] * B[1][c] + row[2] * B[2][c]));
@@ -561,6 +576,7 @@ const FX = [
   ['fxOrb', 'Flare', 'Orb', 0, 3, 1, 1, 'The soft round glow of the lens flare.'],
   ['fxStreak', 'Flare', 'Streak', 0, 3, 1, 1, 'The thin horizontal anamorphic streak.'],
   ['fxGhost', 'Flare', 'Ghosts', 0, 3, 1, 1, 'The rimmed discs a bright light throws across the frame.'],
+  ['fxFarSize', 'Flare', 'Far size', 0, 3, 1, 1, 'How large the far star\'s glare stands; it shrinks with distance, not with the disk.'],
   ['fxReal', 'Real light', 'Exposure lift', 0, 2, 1, 1, 'How much brighter the star burns as you zoom out.'],
   ['fxGlare', 'Real light', 'Glare', 0, 3, 1, 1, 'The glare that spreads past the star\'s edge when far out.'],
 ];
@@ -1523,7 +1539,8 @@ function makeFrame() {
   const far = eye.far;
   f.far = far;
   // The pulsar bends its own light in the disk pass, so the final pass shifts nothing.
-  f.cam.set([st.yaw, st.pitch, 0, far]);
+  f.cam.set([st.yaw, st.pitch, glareAt(cam.z), far]);
+  f.deep = deepAt(cam.z);
   f.nsBend.set([pulsarTurns(star) ? 1 : 0, star.ns?.u ?? 0]);
   f.sway.set([sway.x, sway.y]);
   // Real light (Tom, 2026-11-24): up close the star is masked so the corona shows.
