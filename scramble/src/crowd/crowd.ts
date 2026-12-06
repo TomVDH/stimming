@@ -30,6 +30,25 @@ const rnd = Math.random;
 // A rough bell curve in -1..1.
 const bell = () => (rnd() + rnd() + rnd()) / 1.5 - 1;
 
+// Walker bodies: one instanced mesh with a clothes colour per walker.
+export function bodies(max: number) {
+  // A walker is a capsule 1.65 m tall, squashed to an oval seen from above.
+  const geo = new CapsuleGeometry(0.21, 1.23, 2, 8);
+  geo.translate(0, 0.825, 0);
+  const mat = new MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
+  const mesh = new InstancedMesh(geo, mat, max);
+  mesh.castShadow = true;
+  mesh.receiveShadow = false;
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  const col = new Color(), colors = new Float32Array(max * 3);
+  for (let i = 0; i < max; i++) {
+    col.setHex(CLOTHES[Math.floor(rnd() * CLOTHES.length)]).toArray(colors, i * 3);
+  }
+  mesh.instanceColor = new InstancedBufferAttribute(colors, 3);
+  return mesh;
+}
+
 export class Crowd {
   readonly mesh: InstancedMesh;
   private n = 0;
@@ -68,20 +87,7 @@ export class Crowd {
   private up = new Vector3(0, 1, 0);
 
   constructor(private crossings: Crossing[]) {
-    // A walker is a capsule 1.65 m tall, squashed to an oval seen from above.
-    const geo = new CapsuleGeometry(0.21, 1.23, 2, 8);
-    geo.translate(0, 0.825, 0);
-    const mat = new MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
-    this.mesh = new InstancedMesh(geo, mat, MAX);
-    this.mesh.castShadow = true;
-    this.mesh.receiveShadow = false;
-    this.mesh.count = 0;
-    this.mesh.frustumCulled = false;
-    const col = new Color(), colors = new Float32Array(MAX * 3);
-    for (let i = 0; i < MAX; i++) {
-      col.setHex(CLOTHES[Math.floor(rnd() * CLOTHES.length)]).toArray(colors, i * 3);
-    }
-    this.mesh.instanceColor = new InstancedBufferAttribute(colors, 3);
+    this.mesh = bodies(MAX);
   }
 
   // Adds one walker to the back of the crowd at a kerb end.

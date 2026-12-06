@@ -98,9 +98,11 @@ None.
 | `src/city/site.ts` | Site type and loader |
 | `src/city/build.ts` | City meshes |
 | `src/city/surface.ts` | Road surface lookups; crossings stretched to the kerbs |
+| `src/city/pavement.ts` | Pavement runs beside roads 6 m and wider; building lookups |
 | `src/crowd/junction.ts` | The central junction's crossings |
 | `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, instanced bodies |
 | `src/crowd/cycle.ts` | Gather and walk timer |
+| `src/crowd/street.ts` | Street walkers: one pavement run end to end, then a new start |
 | `src/ui/bar.ts` | Bar spec |
 | `src/qa.ts` | QA hooks under `?qa` |
 <!-- /gen:files -->
@@ -112,6 +114,7 @@ None.
 | Shadow | Sun shadow map, 4096 | Depth | Buildings cast onto everything |
 | Scene | Screen | `MeshStandardMaterial`, vertex colours | Ground, roads, zebras, buildings; ACES tone map |
 | Walkers | Same pass | `InstancedMesh` of capsules, instance colours | Up to 1600 walkers; they cast shadows |
+| Street walkers | Same pass | A second `InstancedMesh` of the same capsules | Up to 2400 (Ginza: about 1300); they cast shadows |
 
 ### Uniforms
 
@@ -148,7 +151,7 @@ None.
 
 ## Tests and QA
 
-`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `?qa` adds `__qa.run(s)` and `__qa.crowd()` to step the sim in a hidden pane.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre. `?qa` adds `__qa.run(s)` and `__qa.crowd()` to step the sim in a hidden pane.
 
 ## Known issues
 

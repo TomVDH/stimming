@@ -8,6 +8,8 @@ import type { Site } from './city/site.ts';
 import { findCrossings } from './crowd/junction.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { Cycle } from './crowd/cycle.ts';
+import { findPavements } from './city/pavement.ts';
+import { Street } from './crowd/street.ts';
 
 export const scene = new Scene();
 // Top looks straight down in perspective; Iso is a parallel view from a corner.
@@ -56,12 +58,14 @@ setHour(hour);
 let city: City | null = null;
 let crowd: Crowd | null = null;
 let cycle: Cycle | null = null;
+let street: Street | null = null;
 // The sim runs in fixed steps of 1/30 s, so its feel never hangs on the frame rate.
 const DT = 1 / 30;
 let acc = 0;
 export function showSite(site: Site) {
   if (city) { scene.remove(city.group); city.dispose(); }
   if (crowd) { scene.remove(crowd.mesh); crowd.dispose(); }
+  if (street) { scene.remove(street.mesh); street.dispose(); }
   city = buildCity(site, TOKYO);
   scene.add(city.group);
   crowd = new Crowd(findCrossings(site, city.surface));
@@ -70,11 +74,15 @@ export function showSite(site: Site) {
   for (let t = 0; t < 9; t += DT) cycle.step(DT);
   crowd.sync();
   scene.add(crowd.mesh);
+  street = new Street(findPavements(site, city.surface));
+  street.sync();
+  scene.add(street.mesh);
 }
-export const qaCrowd = () => ({ stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t });
+export const qaCrowd = () => ({ stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t, street: street?.n });
 export function stepWorld(dt: number) {
-  if (!cycle || !crowd) return;
+  if (!cycle || !crowd || !street) return;
   acc = Math.min(acc + dt, 0.2);
-  while (acc >= DT) { cycle.step(DT); acc -= DT; }
+  while (acc >= DT) { cycle.step(DT); street.step(DT); acc -= DT; }
   crowd.sync();
+  street.sync();
 }
