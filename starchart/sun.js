@@ -247,6 +247,8 @@ export const STARS = {
   // A ringed dust disk circles it at a slant; a jet leaves each pole.
   ttauri: {
     ...FLARE, flare: 1.3, cme: [1, 1, 1, 0], burst: 1.2, spots: 1.8, day: 2.8, ribbon: 2.1, sat: 1.3, bubble: 0.28, yso: [0.28, 0.9, 0.34, 1], grav: [0.28, 0.9, 0.34, 0],
+    // A young star still inside the cloud it formed from.
+    veil: { dens: 0.45, light: 1 },
     row: 15, rsun: 3, expo: 1, hotW: 1, coolW: 1.2, loop: 0.95, prom: 0.95, dust: 0.4, rays: 0.85,
     hal: [1, 0.45, 0.15], streak: [1, 0.65, 0.35],
     disk: [1.8, 0.8, 0.08, 0.4], disk2: [70, 1, 0.6, 0.16], tex: [90, 12, 0.18, 0.6],
