@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T21:25:31Z
+updated_at: 2026-12-06T21:28:19Z
 parent: stimming-e35i
 ---
 
@@ -75,7 +75,7 @@ Only the chart's own objects, no planets (Tom, via round 2).
 - [x] Icon 21: Plume, an ice moon vents into space
 - [x] Icon 22: Aurora, curtains of light over a dark world
 - [x] Icon 23: Collapse, a star dies in one flash
-- [ ] Icon 24: Heliopause, a probe crosses the sun's edge
+- [x] Icon 24: Heliopause, a probe crosses the sun's edge
 - [ ] Icon 25: Shield, a world's field turns the wind
 - [ ] Icon 26: Web, threads of galaxies meet at a knot
 
