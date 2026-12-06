@@ -942,6 +942,8 @@ function flareAt(rg) {
   launchCme(rg, fl.k);
   if (STARS[shown].superflare) sup = { rg, t: 0, k: fl.k * STARS[shown].superflare };
   if (STARS[shown].puff) puff = { rg, t: 0, k: fl.k * STARS[shown].puff };
+  // A magnetar's tap sets off its giant flare now, once the last flash has died.
+  if (STARS[shown].quake && quakeOf === shown && quakeAge() > 3) quakeFrom = st.time - 8;
   poke();
 }
 // A tap's flare throws a CME out into space.
@@ -1543,6 +1545,8 @@ function makeFrame() {
 }
 // The magnetar's flare clock: the star it runs for, and when it started.
 let quakeOf = '', quakeFrom = 0;
+// Seconds since the magnetar's last giant flare began.
+function quakeAge() { const gap = STARS[shown].quake.gap; return ((st.time - quakeFrom - 8) % gap + gap) % gap; }
 // The view the card and the article last stood in.
 let infoView = '';
 function draw() {
