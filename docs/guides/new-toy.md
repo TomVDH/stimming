@@ -36,6 +36,7 @@ One commit holds the page, the source, the entry, the toy doc and the bean. Mode
 | `docs/toys/<id>.md` | From `docs/toys/_template.md`; every section, "None." where empty; Attributions from the first commit | `docs/plans/toy-docs.md` |
 
 - The bar: one `bar` spec to `initPage`. The shell builds every control. Tuning goes in `dev` rows under `?dev` (`bar-v3.md`; `shared/AGENTS.md`, Shell).
+- A control outside the bar uses the real `sg-` parts (`code.md`, Toy page).
 - A heavy toy reports load with `stage()` and `buildSteps(n, notes)` (`code.md`, Toy page).
 - Settings persist under `stimming.<id>.<key>`.
 

@@ -29,6 +29,7 @@ When a guide and a standard disagree, the standard wins: fix the guide in the sa
 | May I do this without Tom? | `docs/standards/process.md`, Who decides |
 | Which renderer and library? | `docs/standards/code.md`, Stack types and Libraries; costs in `docs/stack.md` |
 | How does the bar work? | `docs/plans/bar-v3.md`; types in `shared/stim.ts` |
+| How must a control look, in or out of the bar? | `DESIGN.md` (Signal Stim); the parts in `shared/signal.css` |
 | What does this toy look like, and what is out? | `docs/toys/<id>.md`, Rules and Direction; `DESIGN.md` |
 | What does Tom think of this toy? | `docs/inventory/<id>.json`; tier in `docs/tiers.md` |
 | Which shared module is proved? | `docs/plans/ports.md`, Proved modules; `shared/AGENTS.md` |

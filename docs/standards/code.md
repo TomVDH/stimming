@@ -75,6 +75,7 @@ Every toy page that uses them carries this importmap, word for word:
 
 - Controls: Signal Stim. The toy passes one `bar` spec to `initPage`; the shell builds every control. Spec: `docs/plans/bar-v3.md`.
 - Never build a new page on the old bar. Never restyle the shared bar from a toy.
+- A control outside the bar (a lab, a desk, an overlay) uses the real `sg-` parts from `shared/signal.css` inside `.sg-ui`: 44 px, slab caps, the hover flash, a held pick in the toy's ink. Never hand-copy a part. Rule: `DESIGN.md`, The Lab Voice Rule.
 - A heavy toy reports load progress: `stage(name)` and `buildSteps(n, notes)` in `shared/stim.js`. Notes name each step in plain words; the intro shows them above the load line.
 - Settings persist under `stimming.<id>.<key>`.
 - Never build a toy's own Quality chips. Size canvases with `fitCanvas()` or `pixelRatio()`; call `onQuality(resize)`.

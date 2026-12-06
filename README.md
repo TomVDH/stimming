@@ -15,7 +15,7 @@ Then open <http://localhost:8000/>. Libraries load from jsDelivr and cdnjs, so t
 
 | Address | View |
 |---|---|
-| `./` | The Clock: twelve toys on a dial. R deals twelve more. |
+| `./` | The Signal Dial: twelve toys on a dial. R deals twelve more. |
 | `./?all` | The whole main shelf |
 | `./?lab` | The Lab: toys that wait for their turn |
 
