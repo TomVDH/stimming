@@ -46,7 +46,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv button:disabled:hover { color: var(--muted); }
 .inv :focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 /* Group labels follow Signal Stim's B612 Bold tracked-caps rule (Tom, 2026-11-30). */
-.inv .label { font: 700 10.5px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.inv .label { font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .inv .mono { font: 500 11px/1.4 var(--slab); font-variant-numeric: tabular-nums; }
 
 /* Top toolbar: Stimming shell bar with slash separators. */

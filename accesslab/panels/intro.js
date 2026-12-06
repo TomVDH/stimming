@@ -45,9 +45,9 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 /* Controls: one labelled row per concern. */
 .is-ctl { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; }
 /* A label sits on its row's first line, so a wrapped row reads under it. */
-.is-ctl > .lab { padding-top: 12px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.is-ctl > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .is-ctl > .bar .w { height: 34px; }
-.is-ctl .lab-i { padding: 0 4px 0 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; color: var(--muted); }
+.is-ctl .lab-i { padding: 0 4px 0 11px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); color: var(--muted); }
 /* Look, Align and Test fold into one row; its closed line names the picks. */
 /* A details box hides its content from subgrid, so both grids fix the label column. */
 .is-more { grid-column: 1 / -1; }
@@ -57,7 +57,7 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-more > summary b { font-weight: 800; color: var(--fg); }
 .is-more > summary span { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; }
 .is-more > summary:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
-.is-more > .in > .lab { padding-top: 12px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.is-more > .in > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .is-more > .in > .bar .w { height: 34px; }
 /* Load simulation: the shell's five stages, read out in the stage's top-right corner. */
 .is-load { position: absolute; right: 14px; top: 12px; z-index: 5; display: flex; gap: 2px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); filter: drop-shadow(0 0 2px var(--ink)); }
