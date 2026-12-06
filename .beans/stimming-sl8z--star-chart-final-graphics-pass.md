@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T19:29:24Z
-updated_at: 2026-12-06T22:19:46Z
+updated_at: 2026-12-06T22:28:41Z
 parent: stimming-e35i
 ---
 
@@ -62,3 +62,5 @@ Seen by the audit, left to `stimming-4vft`: the bow-tie haze wings on every star
 - 2026-12-06: Star weather (Tom: "dont we have more extreme and accurate star weather"). Item 2, a real CME: stimming-4did. Next: item 1, the flare's two parallel ribbon lines on the surface.
 
 - Item 1, the flare ribbons: stimming-getp (Tom: good enough).
+
+- Item 4, first type: Proxima's superflare, stimming-2j84. Next types: magnetar tap, supergiant dust puff, wind clumps, young star burst.

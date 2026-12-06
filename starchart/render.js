@@ -2399,6 +2399,8 @@ uniform float uPulse;
 uniform vec4 uQuake;
 // CMEs: the direction in the view and the front's distance; the age in s, light and seed.
 uniform vec4 uCme[${MAX_CME}], uCme2[${MAX_CME}];
+// A flare star's superflare: the site's direction in the view, and its light.
+uniform vec4 uSuper;
 // The camera's turn: a nebula that hangs in space turns with a drag.
 uniform mat3 uCamM;
 uniform vec2 uRes, uC;
@@ -3138,6 +3140,18 @@ vec3 cme(vec2 P, float r) {
   }
   return acc;
 }
+// A superflare's white-light flash, about 9,000 K, so blue-white on a red star.
+// It floods the disk round the site, lights the whole face, and glows past the limb.
+vec3 superflare(vec2 P, float r) {
+  float L = uSuper.w;
+  // Angular distance on the surface from the site, in radians.
+  vec3 np = vec3(P, sqrt(max(R * R - r * r, 0.0))) / R;
+  float ang = acos(clamp(dot(np, uSuper.xyz), -1.0, 1.0));
+  float disk = (0.25 + 1.3 * exp(-ang * ang / 0.2)) * step(r, R);
+  // Past the limb the glow shows only while the site faces the eye.
+  float glow = 0.55 * exp(-max(r - R, 0.0) / (0.3 * R)) * smoothstep(-0.3, 0.3, uSuper.z) * step(R, r);
+  return vec3(0.82, 0.9, 1.0) * (disk + glow) * L;
+}
 // The star's own light at a point: full on the disk, falling off above it.
 float starLight(vec2 P) {
   // A black hole's shadow gives no light; its disc, round the shadow, lights the glass.
@@ -3289,6 +3303,7 @@ void main() {
 #endif
   if (uQuake.x + uQuake.z + uQuake.w > 0.0) c += quake(P, r);
   c += cme(P, r);
+  if (uSuper.w > 0.0) c += superflare(P, r);
   // The lens: each saturated core throws the anamorphic flare.
   vec3 fl = vec3(0.0);
   for (int k = 0; k < ${MAX_FLARES}; k++) {
@@ -3952,6 +3967,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(f.u.uQuake, v.quake);
     gl.uniform4fv(f.u.uCme, v.cme);
     gl.uniform4fv(f.u.uCme2, v.cme2);
+    gl.uniform4fv(f.u.uSuper, v.sup);
     gl.uniformMatrix3fv(f.u.uCamM, false, v.camM);
     gl.uniform4fv(f.u.uFilm, v.film);
     gl.uniform4fv(f.u.uFx1, v.fx1);

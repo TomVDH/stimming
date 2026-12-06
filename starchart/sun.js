@@ -150,7 +150,8 @@ export const STARS = {
   },
   // Proxima: a small red flare star, a seventh of the sun's width.
   proxima: {
-    ...FLARE, spots: 1.5, day: 83, ribbon: 2.4, sat: 1.4, bubble: 0.3,
+    // superflare: a tap's white-light flash, after the 2016 superflare (about 68 times brighter).
+    ...FLARE, spots: 1.5, day: 83, ribbon: 2.4, sat: 1.4, bubble: 0.3, superflare: 1.6,
     row: 1, rsun: 0.154, expo: 1, hotW: 1, coolW: 1.2, loop: 0.8, prom: 0.9, dust: 0, rays: 0.7,
     hal: [1, 0.3, 0.1], streak: [1, 0.5, 0.3],
     disk: [1.7, 0.8, 0.1, 0.45], disk2: [40, 1.2, 0.7, 0.15], tex: [120, 12, 0.2, 0.7],
