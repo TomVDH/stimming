@@ -8,8 +8,8 @@ import {
 // The blank: length and start radius in scene units.
 export const LEN = 3;
 export const R0 = 0.42;
-// The tool rest: its height under the axis and its distance in front of it.
-export const REST_Y = -0.06;
+// The tool rest: the height of its top under the axis, and its distance in front.
+export const REST_Y = -0.11;
 export const REST_Z = R0 + 0.14;
 
 export const scene = new Scene();
@@ -39,7 +39,7 @@ box(5.2, 0.22, 0.7, 0, -1.0, 0);
 box(0.9, 1.2, 0.9, -2.15, -0.35, 0);
 box(0.6, 0.95, 0.6, 2.05, -0.45, 0);
 // The tool rest: a post on the bed and a bar along the piece.
-box(0.14, 0.86, 0.14, 0, -0.52, REST_Z + 0.04);
+box(0.14, 0.72, 0.14, 0, -0.53, REST_Z + 0.04);
 box(LEN + 0.2, 0.06, 0.07, 0, REST_Y - 0.03, REST_Z + 0.04, steel);
 
 // The parts that turn with the piece.

@@ -32,6 +32,8 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 - Free turning; Reset gives a fresh blank (Tom, 2026-12-06).
 - A small dim workshop with one warm practical lamp. No neon.
 - Three views: an angled close view on the wood, an iso view and a wide view (Tom, 2026-12-06).
+- PBR and fidelity on the wood, the chisel and the lathe, one pass each (Tom, 2026-12-06).
+- The gouge lies on the tool rest and never passes through it. The handle tips down to put the edge at centre height; it swings and rolls a little with the cut.
 
 ## Controls
 
@@ -67,7 +69,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 <!-- /gen:stack -->
 
 A lit turned solid with a changing profile needs real 3D shading, so three.js 0.170 (`docs/stack.md`).
-The grain is procedural: no texture files.
+The grain is procedural: no texture files. The gouge handle draws its ash streaks into a small canvas at start.
 
 ## Shared modules
 
@@ -92,7 +94,8 @@ None copied.
 | `src/piece.ts` | | The turned mesh from the profile, and the cut flag per ring |
 | `src/wood.ts` | | The grain shader, drawn in code |
 | `src/env.ts` | | A room environment for reflections, built at start |
-| `src/tool.ts` | | The chisel and the pointer |
+| `src/tool.ts` | | The pointer, the cut, and the gouge seated on the rest |
+| `src/chisel.ts` | | The spindle gouge: fluted bar, fingernail grind, brass ferrule, ash handle |
 | `src/scene/world.ts` | | Scene, lights, the lathe block-out |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/ui/bar.ts` | | The bar spec |
