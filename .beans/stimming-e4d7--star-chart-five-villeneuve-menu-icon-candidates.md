@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T23:23:15Z
+updated_at: 2026-12-06T23:24:30Z
 parent: stimming-e35i
 ---
 
@@ -100,7 +100,7 @@ Round 7: objects from the three sister toys, five each (Tom, 2026-12-06).
 
 - [x] Icon 38: Crab (Star Chart, the Crab Nebula)
 - [x] Icon 39: Ring (Star Chart, the Ring Nebula)
-- [ ] Icon 40: Mira (Star Chart, the star with a tail)
+- [x] Icon 40: Mira (Star Chart, the star with a tail)
 - [ ] Icon 41: Rings (Star Chart, J1407b's ring system)
 - [ ] Icon 42: Echo (Star Chart, V838 Monocerotis light echo)
 - [ ] Icon 43: Saturn (Planetarium)
