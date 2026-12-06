@@ -207,7 +207,8 @@ export const ui = initPage({ id: 'railgun', bar: {
   ],
   // Reset runs the days faster and faster, then cuts back to the start.
   // Reset waits right of Sight; it shows and glows after a kill.
-  actions: [{ verb: 'sight', key: 'V', onPress: () => toggleSight() }, { verb: 'reset', key: 'R', onPress: () => resetToy() }],
+  // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
+  actions: [{ verb: 'sight', key: 'V', onPress: () => toggleSight() }, { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => resetToy() }],
   quality: true,
   keys: [['hold', 'charge the gun'], ['release', 'fire the shot'], ['arrows', 'turn the gun']],
   // Bar v3 lists every input in How to play: one instruction per row.
