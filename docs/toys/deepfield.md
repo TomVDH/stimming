@@ -42,6 +42,7 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web.
 - Turn is the galaxy's own spin on a flat rotation curve. The arm pattern turns rigid; stars and dust flow through it and never wind up.
 - The cosmic web fills space with no edge. Far out it turns to an even speckle.
 - Easter egg (Tom, 2026-12-06): past the web's x32, an interpretive view of what lies outside; a further push alludes, at random, to string universes, quantum foam or the multiverse. See the plan.
+- Its first step is built: from x32 to x128 the web pulls back to the edge of what we can see. The observable universe shows as a ball, 14.3 Gpc in radius, with nothing round it.
 
 ## Controls
 
@@ -63,7 +64,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Click or tap | Nothing yet (the taps are step 8) |
 | Drag | Tilts the object up to 18 degrees each way; it eases home in about 2 s |
 | Keys | `-` and `=` zoom; L glides to the next stop; `[` and `]` step objects; O opens the tray; T steps the turn |
-| Wheel, pinch, tilt | One zoom through four stops: long lens, wide, full, x32. Star Chart's followers, magnets and sticky stops |
+| Wheel, pinch, tilt | One zoom through four stops: long lens, wide, full, x32. Star Chart's followers, magnets and sticky stops. On the cosmic web a second push past x32 goes on to x128 |
 
 ## Renderer and libraries
 
@@ -96,16 +97,17 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 61 | The page |
-| `src/main.ts` | 260 | Boot, camera, turn, input |
-| `src/objects.ts` | 91 | The three objects' specs and stops |
+| `src/main.ts` | 267 | Boot, camera, turn, input |
+| `src/objects.ts` | 93 | The three objects' specs and stops |
 | `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
 | `src/post.ts` | 128 | Bloom, grade, grain, film curve |
 | `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
-| `src/view/zoom.ts` | 136 | Zoom maths: followers, stops, frames |
+| `src/view/zoom.ts` | 140 | Zoom maths: followers, stops, frames |
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
 | `src/objects/galaxy.ts` | 167 | The disc galaxy's volume march |
 | `src/objects/stars.ts` | 161 | Resolved stars, young clusters, knots |
 | `src/objects/web.ts` | 122 | The cosmic web's points and gas |
+| `src/objects/edge.ts` | 48 | The observable universe as a ball, past the web's x32 |
 | `src/objects/sky.ts` | 58 | The sky: near stars, far galaxies |
 | `src/ui/bar.ts` | 51 | The bar and the tray glyphs |
 <!-- /gen:files -->
@@ -118,6 +120,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky |
 | Stars | HDR | `SpriteNodeMaterial`, additive (`stars.ts`) | Resolved stars, clusters and knots, dimmed by the dust column |
 | Web | HDR | Two `SpriteNodeMaterial` sets, additive (`web.ts`) | Gas glow, then galaxy points |
+| Edge | HDR | `MeshBasicNodeMaterial`, front faces of a sphere, additive (`edge.ts`) | Past the web's x32: the ball's foam and its limb-bright skin, solved per pixel |
 | Bloom | 5 levels down, 4 up | `post.ts` | Threshold 0.55, cap 8 |
 | Final | Screen | `RenderPipeline` (`post.ts`) | Bloom at 0.4, vignette, grain, film curve, sRGB, dither |
 
@@ -170,7 +173,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 
 ## Tests and QA
 
-- `tests/deepfield-zoom.test.mjs`: the followers, the glide, the stops, L, the sticky full view.
+- `tests/deepfield-zoom.test.mjs`: the followers, the glide, the stops, L, the sticky full view, the web's far limit.
 - Check both backends: `?gpu` and `?gl`. The console stays clean.
 
 ## Known issues

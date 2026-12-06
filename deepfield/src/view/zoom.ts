@@ -3,6 +3,8 @@
 // z counts doublings outward: 0 is the long lens, 7 is x32.
 
 export const LONG = 0, WIDE = 1, FULL = 2, OUT = 7;
+// The web goes on past x32 to x128: the edge of what we can see (Tom, 2026-12-06).
+export const EDGE = 9;
 // The glide in from x32 to the full view, as Star Chart.
 export const GLIDE_MS = 6500;
 // Each follower's time constant at Zoom weight 1; the house weight is 2.
@@ -42,16 +44,18 @@ export function glideAt(k: number): [number, number] {
 export type Zoom = ReturnType<typeof createZoom>;
 
 // now: a clock in ms; later: a timer, for the magnets. Both are stand-ins in tests.
-export function createZoom(opts: { calm: () => boolean; now?: () => number; later?: (fn: () => void, ms: number) => unknown; cancel?: (id: unknown) => void }) {
+// max: the farthest z for the object shown.
+export function createZoom(opts: { calm: () => boolean; max?: () => number; now?: () => number; later?: (fn: () => void, ms: number) => unknown; cancel?: (id: unknown) => void }) {
   const now = opts.now ?? (() => performance.now());
   const later = opts.later ?? ((fn, ms) => setTimeout(fn, ms));
   const cancel = opts.cancel ?? (id => clearTimeout(id as number));
+  const max = opts.max ?? (() => OUT);
   const cam = { z: OUT, aim: OUT, to: OUT, v: 0, va: 0, moving: false, snap: false, glide: null as null | { from: number; t0: number } };
   const stick = { at: null as number | null, dir: 0, armed: false, push: 0, last: 0 };
   let settle: unknown = null;
 
   function springTo(z: number) {
-    z = clamp(z, LONG, OUT);
+    z = clamp(z, LONG, max());
     cam.glide = null;
     cam.snap = false;
     cam.to = z;
@@ -112,7 +116,7 @@ export function createZoom(opts: { calm: () => boolean; now?: () => number; late
     const T = ZOOM_T * WEIGHT * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.5 : 1);
     [cam.aim, cam.va] = follow(cam.aim, cam.to, cam.va, T, dt, true);
     [cam.z, cam.v] = follow(cam.z, cam.aim, cam.v, T, dt, true);
-    cam.z = clamp(cam.z, LONG, OUT);
+    cam.z = clamp(cam.z, LONG, max());
     if (Math.abs(cam.to - cam.z) < 2e-4 && Math.abs(cam.v) < 2e-3 && Math.abs(cam.va) < 2e-3) {
       cam.z = cam.aim = cam.to; cam.v = cam.va = 0; cam.moving = false;
     }

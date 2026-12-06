@@ -219,7 +219,7 @@ Waits: the other 29 objects, the lens and cluster taps, eggs, sound, photos.
 
 Tom: "have the cosmic web zoom out a little more -- after -- go to zany, interpretative, the theorized of what is out side of that -- and then if you keep zooming out we coud allude to string univeres, quantum or multiverse -- at random -- let's go with that as an ulta easter egg to this one".
 
-- The cosmic web's zoom runs a little past x32.
+- The cosmic web's zoom runs a little past x32. Built: a second push goes on to x128, where the observable universe shows as a ball (14.3 Gpc radius), the web a fine foam inside, the first light a warm skin at its limb.
 - Past that, a zany, interpretive view of what theory puts outside the universe.
 - A further push alludes to one of three, picked at random each time: string universes, quantum foam, the multiverse.
 - It is an ultra egg of the cosmic web only.

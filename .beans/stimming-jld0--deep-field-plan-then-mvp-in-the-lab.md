@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-06T23:32:59Z
+updated_at: 2026-12-06T23:42:59Z
 parent: stimming-f492
 blocked_by:
     - stimming-aenj
@@ -46,3 +46,6 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
 - Built: the page, both backends, the bar (Object tray, Turn, Motion), four zoom stops with the glide in, sway, L and drag tilt; the Milky Way and the Sombrero as marched volumes with resolved stars; the cosmic web; the sky.
 - Waits: the kit card, rail and clock; the Sombrero guide image (Tom's yes); the deep field lens craft; the taps; Dev rows; phone checks; the Lab entry.
 - [ ] Easter egg past the web's x32: an interpretive beyond, then string universes, quantum foam or the multiverse at random (Tom, 2026-12-06)
+  - [x] Step 1: the web pulls back to x128; the observable universe shows as a ball (Tom: "Good, commit")
+  - [ ] Step 2: the interpretive beyond
+  - [ ] Step 3: string universes, quantum foam or the multiverse, at random

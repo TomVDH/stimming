@@ -30,6 +30,8 @@ export type Web = {
   kind: 'web';
   // The repeating box, in Mpc.
   L: number;
+  // The observable universe's radius, in Mpc.
+  edge: number;
   view: { inc: number; pa: number };
   stops: { long: Frame; wide: Frame; full: Frame };
 };
@@ -74,7 +76,7 @@ const SOMBRERO: Disc = {
 
 // The cosmic web fills space, with no edge.
 const WEB: Web = {
-  kind: 'web', L: 1000,
+  kind: 'web', L: 1000, edge: 14300,
   view: { inc: 60, pa: 0 },
   stops: {
     long: { at: [0, 0, 0], hw: 16 },

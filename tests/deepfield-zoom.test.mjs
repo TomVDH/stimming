@@ -2,7 +2,7 @@
 // Run: node --test tests/deepfield-zoom.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { follow, frameAt, glideAt, createZoom, LONG, WIDE, FULL, OUT } from '../deepfield/src/view/zoom.ts';
+import { follow, frameAt, glideAt, createZoom, LONG, WIDE, FULL, OUT, EDGE } from '../deepfield/src/view/zoom.ts';
 
 const stops = { long: { at: [8, 0, 0], hw: 1.4 }, wide: { at: [3, 0, 0], hw: 6.5 }, full: { at: [0, 0, 0], hw: 17.5 } };
 
@@ -57,4 +57,27 @@ test('the full view catches a zoom that crosses it', () => {
   t += 1000;
   zoom.zoomBy(-4);
   assert.equal(zoom.cam.z, FULL);
+});
+
+test('x32 catches the way out; a second push goes on only where the object allows', () => {
+  let t = 0;
+  const zoom = createZoom({ calm: () => true, now: () => t, later: () => 0, cancel: () => {} });
+  zoom.springTo(OUT);
+  t += 1000;
+  zoom.zoomBy(2);
+  assert.equal(zoom.cam.z, OUT);
+  let far = EDGE;
+  const web = createZoom({ calm: () => true, max: () => far, now: () => t, later: () => 0, cancel: () => {} });
+  web.springTo(OUT - 1);
+  t += 1000;
+  web.zoomBy(2);
+  assert.equal(web.cam.z, OUT);
+  t += 1000;
+  web.zoomBy(1);
+  t += 1000;
+  web.zoomBy(1);
+  assert.ok(web.cam.z > OUT && web.cam.z <= EDGE);
+  far = OUT;
+  web.springTo(EDGE);
+  assert.equal(web.cam.z, OUT);
 });

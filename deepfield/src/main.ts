@@ -3,12 +3,13 @@ import { pageReady, stage as mark, buildSteps, reduced } from '../../shared/stim
 import { intro as playIntro } from '../../shared/intro.js';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { createView, FOV } from './view/view.ts';
-import { createZoom, frameAt, follow, clamp, FULL, OUT, type Frame } from './view/zoom.ts';
+import { createZoom, frameAt, follow, clamp, FULL, OUT, EDGE, type Frame } from './view/zoom.ts';
 import { bakeNoise } from './objects/noise.ts';
 import { createGalaxy, type Galaxy } from './objects/galaxy.ts';
 import { createSky } from './objects/sky.ts';
 import { createStars, type Stars } from './objects/stars.ts';
 import { createWeb } from './objects/web.ts';
+import { createEdge } from './objects/edge.ts';
 import { OBJECTS, byId, type Disc, type Obj, type Web } from './objects.ts';
 import { createBar, RATES } from './ui/bar.ts';
 
@@ -60,6 +61,8 @@ try {
   const webObj = OBJECTS.find(o => o.spec.kind === 'web')!;
   const web = createWeb(webObj.spec as Web, gl ? 100000 : 260000, 777);
   view.scene.add(web.group);
+  const edge = createEdge((webObj.spec as Web).edge, noise);
+  view.scene.add(edge.mesh);
   OBJECTS.filter(o => o.spec.kind === 'disc').forEach((o, i) => {
     const g = createGalaxy(o.spec as Disc, noise);
     const s = createStars(o.spec as Disc, noise, g.omegaP, g.omK, gl ? 60000 : 160000, 101 + i * 7919);
@@ -70,14 +73,15 @@ try {
   steps();
   // Every galaxy compiles before the first frame.
   for (const g of galaxies.values()) g.mesh.visible = true;
-  web.group.visible = true;
+  web.group.visible = edge.mesh.visible = true;
   for (const s of stars.values()) s.sprite.visible = true;
   await view.start();
   steps();
 
-  const zoom = createZoom({ calm });
   // tau: the turn so far, in base turns at the half-light radius.
   let obj: Obj = byId(st.id), tau = 0, swayT = 0;
+  // Only the web goes on past x32.
+  const zoom = createZoom({ calm, max: () => (obj.spec.kind === 'web' ? EDGE : OUT) });
   const tilt = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, held: false };
 
   const show = (id: string, glide = true) => {
@@ -86,7 +90,7 @@ try {
     save('object', obj.id);
     for (const [k, g] of galaxies) g.mesh.visible = k === obj.id;
     for (const [k, s] of stars) s.sprite.visible = k === obj.id;
-    web.group.visible = obj.id === webObj.id;
+    web.group.visible = edge.mesh.visible = obj.id === webObj.id;
     tilt.x = tilt.y = tilt.vx = tilt.vy = tilt.tx = tilt.ty = 0;
     if (glide) zoom.glideIn();
     bar.refresh();
@@ -151,11 +155,14 @@ try {
       web.U.fade.value = clamp((FULL + 2.6 - zoom.cam.z) / 2);
     }
     const isWeb = obj.id === webObj.id;
+    // Past x32 the observable universe shows as a ball; nothing lies round it.
+    const ball = isWeb ? clamp((zoom.cam.z - OUT) / 0.4) : 0;
+    edge.U.fade.value = ball;
     sky.U.pxDeg.value = view.pxDeg;
     // Far out the web turns to an even speckle of galaxies.
-    sky.U.deep.value = isWeb ? 0.8 * clamp((zoom.cam.z - FULL - 1.5) / 2.5) : 0.35 + 0.65 * out;
+    sky.U.deep.value = isWeb ? 0.8 * clamp((zoom.cam.z - FULL - 1.5) / 2.5) * (1 - ball) : 0.35 + 0.65 * out;
     sky.U.stars.value = isWeb ? 0 : 1;
-    sky.U.even.value = isWeb ? 0.5 * clamp((zoom.cam.z - FULL - 1) / 3) : 0;
+    sky.U.even.value = isWeb ? 0.5 * clamp((zoom.cam.z - FULL - 1) / 3) * (1 - ball) : 0;
   };
 
   // The turn: each galaxy's own spin; two flow phases carry the dust.
@@ -246,7 +253,7 @@ try {
   });
 
   // Test hooks for ?dev: the view, the galaxies, the sky and the zoom.
-  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, web, sky, zoom, st } });
+  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, web, edge, sky, zoom, st } });
   // The first view waits at x32 until the intro has gone, then glides in.
   show(obj.id, false);
   canvas.classList.add('on');
