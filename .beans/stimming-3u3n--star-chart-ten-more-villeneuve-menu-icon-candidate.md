@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:17:23Z
-updated_at: 2026-12-06T21:04:09Z
+updated_at: 2026-12-06T21:12:15Z
 parent: stimming-e35i
 ---
 
@@ -28,6 +28,7 @@ Round 2 of Villeneuve-mood candidates. One module each in icons/spike/starchart-
 - [x] Icon 11: XX Trianguli, in place of Comet (built to the Horizon, Limb and Transit bar)
 - [x] Each icon reacts to enter, move, leave; idle does no frame work; reduced motion is still
 - [x] Motion pass on every icon: richer pointer play, a slow loop while the pointer stays (Tom: "want a interactivity or passive animation pass on all of them")
+- [x] Detail pass on every round 2 icon to the Horizon, Limb and Transit bar (Tom: "the fidelity of horizon limb and transit have not been matched since")
 - [ ] All ten judged by Tom, committed and pushed
 
 ## Notes
