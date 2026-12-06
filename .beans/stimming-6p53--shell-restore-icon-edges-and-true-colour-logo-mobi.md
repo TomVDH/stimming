@@ -1,10 +1,11 @@
 ---
 # stimming-6p53
 title: 'Shell: restore icon edges and true-colour logo; mobile entry notice'
-status: in-progress
+status: todo
 type: feature
+priority: normal
 created_at: 2026-12-01T19:22:18Z
-updated_at: 2026-12-05T20:45:00Z
+updated_at: 2026-12-06T07:24:54Z
 parent: stimming-0cau
 ---
 
@@ -25,3 +26,5 @@ NEXT: Tom checks the toy bar, home reveal and mobile notice in the worktree prev
 Bean audit, 2026-12-05 (Signal Stim init prompt): the mobile entry notice (shared/mobile.ts, shared/mobile.css, 7fc34285) departs from house style: a one-off wireframe doodle, a full-width white button with a diagonal arrow and a cyan hover.
 
 - [ ] Realign the notice to Signal Stim after the kitchen sink sign-off (stimming-wr49); Tom's yes before the shared/ edit
+
+Parked 2026-12-06, docs/plans/equalize.md

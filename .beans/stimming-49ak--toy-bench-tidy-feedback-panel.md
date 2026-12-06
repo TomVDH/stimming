@@ -1,11 +1,11 @@
 ---
 # stimming-49ak
 title: 'Toy bench: tidy Feedback panel'
-status: in-progress
+status: todo
 type: task
 priority: normal
 created_at: 2026-11-28T20:46:39Z
-updated_at: 2026-12-06T04:53:12Z
+updated_at: 2026-12-06T07:24:54Z
 parent: stimming-0cau
 ---
 
@@ -32,3 +32,5 @@ Pop field, Feedback tab, on Tom's server. Layout and reading only; no save, expo
 - 375 x 812: the tab row clips YAML at the right edge (nav scrolls, 33 px hidden, no cue). The toolbar wraps to four rows with stray / and // separators at the row ends. The sticky header is three rows. The verdict form stacks cleanly.
 - 812 x 375: no overflow. The sticky header is 81 px of 375. The stage is taller than the window; Play sits at the fold.
 - Not checked: save, persistence, overview, delete.
+
+Parked 2026-12-06, docs/plans/equalize.md

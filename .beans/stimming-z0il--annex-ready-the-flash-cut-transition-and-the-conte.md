@@ -1,11 +1,11 @@
 ---
 # stimming-z0il
 title: 'Annex: ready the flash-cut transition and the content kit'
-status: in-progress
+status: todo
 type: task
 priority: normal
 created_at: 2026-11-29T04:50:38Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-06T07:24:54Z
 parent: stimming-0cau
 ---
 
@@ -72,3 +72,5 @@ Transition change 1, cut line (white edge flash at mid travel): Tom dropped it (
 2026-11-30: the shell port is bean stimming-1aqq.
 
 - [ ] Content standard: written in docs/plans/annex.md (Tom: 'Yes, write it', 2026-11-30). Intro is the menu quip (Tom, 2026-11-30). Open: a loop block, notes kept or dropped. Next: the shell reads intro and body.
+
+Parked 2026-12-06, docs/plans/equalize.md

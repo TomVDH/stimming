@@ -1,11 +1,11 @@
 ---
 # stimming-ls6f
 title: 'Toy bench: redesign for ease of use, shared layouts and principles across sub labs'
-status: in-progress
+status: todo
 type: feature
 priority: normal
 created_at: 2026-12-06T05:19:31Z
-updated_at: 2026-12-06T05:22:57Z
+updated_at: 2026-12-06T07:24:54Z
 parent: stimming-0cau
 ---
 
@@ -19,3 +19,5 @@ First step: the plan only. No edits to the bench until Tom says yes.
 
 Plan: docs/plans/toybench.md (proposed).
 - [ ] Tom's yes on the plan
+
+Parked 2026-12-06, docs/plans/equalize.md

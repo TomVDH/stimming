@@ -1,11 +1,11 @@
 ---
 # stimming-1aqq
 title: 'Annex: port the bare annex and Flash wave to every toy page'
-status: in-progress
+status: todo
 type: task
 priority: normal
 created_at: 2026-11-30T09:14:49Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-06T07:24:54Z
 parent: stimming-0cau
 ---
 
@@ -114,3 +114,5 @@ Tom, 2026-11-30: "Yes, port it". The shared shell gives every toy page an annex 
 2026-11-30: Tom's song for Rose window: Tan m'abelis, Ensemble Céladon (his Apple Music link). rosewindow/annex.json added.
 
 2026-11-30: Tom's song for Star Chart: Heat Death, Kodomo (his Apple Music link). It replaces Noveria (Sam Hulick), set earlier by another session.
+
+Parked 2026-12-06, docs/plans/equalize.md
