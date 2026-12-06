@@ -6,6 +6,7 @@ Workbench for the shared shader bundles (`docs/plans/shared-shaders.md`). `noind
 - FX lab runs the whole stack. The bench draws in raw WebGL2 and three 0.170. Fire draws on its own WebGPU canvas with three 0.186.1 (`firebench.js`). The importmap maps 0.186.1 in a scope, so both load on one page.
 - Glass rain's knobs are its roots (`DEV_ROWS.glass`). A toy call (Train Ride, Window seat) drives them through `DEV_WIRES`: each row names only the roots it moves (→ Strip, Trail), with the maths folded under Maths; the roots follow, read-only. No prose in the notes (Tom, 2026-12-06). Module frees the roots. The blend is Train Ride's (`bokeh.js` fog blur, tint, veil) or Window seat's; the toys' cabin light stays out. Bean `stimming-fz7i` moves the blend into `shared/glassrain.js`.
 - Glow has a toy picker in place of the pips: one call per main-shelf and Slate toy (`DEV_WIRES.glow`). Its rows are the toy's own: Quality, Slow-frame step, and the like. Strength stays free: each toy mixes its own, not mapped yet. The bench chain runs six levels, as some toys do.
+- No prose on the page: no tab intros, no knob notes, no help lines (Tom, 2026-12-06). Labels, numbers and errors only.
 - Precip and Glass rain share one Play clock.
 - A WebGPU card loads on first open. Its loop runs only on Play, while its module is open.
 - Each module has three tabs. Tune: its own test scene and knobs, with a tick per toy value. Toys: each toy that loads it, the values it passes, Load. Copies: side-by-side checks (Compare) and own copies found in toys.

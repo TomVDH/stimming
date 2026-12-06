@@ -166,7 +166,6 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 </div>
 <aside>
   <div id="pStack">
-    <p class="note">Every shared module on one scene, as a toy runs them together. Switch each on or off; drag the light.</p>
     <!-- Controls: the desk's grid, one labelled row per concern. -->
     <div class="ctl">
     <div class="r"><span class="lab">Look</span><div><div class="seg" id="looks"></div><div class="seg"><button id="pause" aria-pressed="false">Pause</button></div></div></div>
@@ -178,7 +177,6 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <div id="cards"></div>
   </div>
   <div id="pBench" hidden>
-    <p class="note" id="benchNote"></p>
     <div class="ctl">
     <div class="r" id="benchDay"><span class="lab">Ease</span><div>
       <div class="seg" id="presets"></div>
@@ -186,7 +184,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     </div></div>
     <div class="r" id="benchCloud" hidden><span class="lab">Phase</span><div>
       <canvas id="plot" width="600" height="160" style="position:static;width:100%;height:80px;margin-top:8px;cursor:default"></canvas>
-      <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Amber</span>: the lab phase. Grey: clPhase() as shipped. Log scale, 0° to 180°.</p>
+      <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Lab</span> · Shipped</p>
       <div class="read" id="cread"></div>
     </div></div>
     <div class="r" id="benchFire" hidden><span class="lab">Run</span><div>
@@ -202,7 +200,6 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
   </div>
   <div id="pCheck" hidden>
   <div class="seg" id="backCopies" hidden><button type="button">‹ Copies</button></div>
-  <p class="note">Left: the toy's own code. Right: the shared module, fed the same inputs. Drag the line to move the split; drag the picture to move the light.</p>
   <div class="ctl">
   <div class="r"><span class="lab">Effect</span><select id="fx"></select></div>
   <div class="r"><span class="lab">Toy</span><select id="preset" title="The toy's own copy, on the left"></select></div>
@@ -1586,12 +1583,6 @@ function plainCard() {
   }
   return card;
 }
-// Each tab asks one question of the module.
-const NOTES = {
-  tune: 'Move the knobs. A tick marks the value a toy passes; click it to load that toy.',
-  toys: 'Every toy that uses this module, with the values it passes. Load puts a toy\'s values on the picture.',
-  copies: 'Toys that carry their own copy of this code instead of the shared module. Compare runs a copy beside the module.',
-};
 function benchList() {
   const plain = benchId === 'plain', box = document.createElement('div');
   box.className = 'toys';
@@ -1615,7 +1606,6 @@ function benchList() {
 }
 function benchPanel() {
   bar();
-  $('benchNote').textContent = tab === 'tune' && BENCH[benchId]?.wires ? '' : NOTES[tab];
   if (tab !== 'tune') {
     for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass']) $(id).hidden = true;
     $('benchCard').replaceChildren(benchList());
@@ -1707,7 +1697,7 @@ function benchPanel() {
     }
     const r = document.createElement('h3'); r.className = 'wires'; r.textContent = 'Module settings'; card.append(r);
   }
-  for (const [k, label, lo, hi, step, , note, only] of m.knobs) {
+  for (const [k, label, lo, hi, step, , , only] of m.knobs) {
     if (only && only !== bval[benchId].call) continue;
     const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
     row.className = 'row';
@@ -1737,7 +1727,6 @@ function benchPanel() {
       for (const [n, pr] of Object.entries(PF)) { const i = document.createElement('i'); i.className = 'preset'; i.style.left = `${Math.min(1, Math.max(0, (pr[k] - lo) / (hi - lo))) * 100}%`; i.title = `${n}.${k} = ${+pr[k].toFixed(4)}`; box.append(i); }
     }
     card.append(row, ...extra);
-    if (note) { const n = document.createElement('p'); n.className = 'note'; n.style.margin = '0 0 4px 86px'; n.style.fontSize = '10.5px'; n.textContent = note; card.append(n); }
     if (lock || free) { const n = document.createElement('p'); n.className = 'note lock'; n.textContent = lock || 'Free'; card.append(n); }
   }
   $('benchCard').replaceChildren(card);
@@ -1797,7 +1786,7 @@ function fireShow() {
     $('fireNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
     fireLoad = fireBench(cv).then(f => {
       F = f;
-      $('fireNote').textContent = f ? 'shared/fire.js on WebGPU, three.js 0.186.1. The default grid: 100 × 100 × 200 cells.' : 'Fire needs WebGPU. This browser has none.';
+      $('fireNote').textContent = f ? '' : 'Fire needs WebGPU. This browser has none.';
       if (!f) return;
       f.set(bval.fire);
       fireSize = '';

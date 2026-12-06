@@ -18,15 +18,15 @@ import { VOL_NOISE } from '../shared/volnoise.js';
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 
-// Each bench module: its file, and knobs as key, label, low, high, step, default, note.
+// Each bench module: its file, and knobs as key, label, low, high, step, default.
 // The output curves: the select's value, then its label.
 export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)']];
 // The post chain's module defaults, for every scene but the post cards.
 export const POST = { threshold: 0.8, cap: 6, levels: 5, falloff: 0, knee: 0, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
-// A module's Dev rows as bench knobs; the bench shows only the notes it names.
+// A module's Dev rows as bench knobs, with no notes.
 // A knob keeps its call at index 7, so the call switch still works.
-const bare = (mod, notes = {}) => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, notes[k] ?? '', c] : notes[k] ? [k, l, lo, hi, st, d, notes[k]] : [k, l, lo, hi, st, d]));
-const row = (mod, key, note) => bare(mod, note ? { [key]: note } : {}).find(([k]) => k === key);
+const bare = mod => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]));
+const row = (mod, key) => bare(mod).find(([k]) => k === key);
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
@@ -38,48 +38,45 @@ export const BENCH = {
   grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
   output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
-  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: bare('flare', {
-    size: 'flFlare: the whole flare. flBuoy: the orb only.', veil: 'The gains have no module default; the lab starts at a toy\u2019s middle.',
-    warmth: 'Above 0 pulls to orange; below 0, to cream.', thin: 'FL_BB.x: the streak line.', len: 'FL_BB.y', orbFall: 'FL_BB.z: low is a wide orb.', spread: 'FL_BB.w: ghosts along the line.',
-  }) },
+  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: bare('flare') },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: { name: 'Flash guard', file: 'flashguard.js', calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
-    ['nan', 'NaN pixels', 0, 6, 1, 2, 'One pixel each of 0 / 0, as a driver can give.'],
-    ['inf', 'Inf pixels', 0, 6, 1, 2, 'One pixel each of 1 / 0: light past the half-float 65504.'],
-    ['spread', 'Blur levels', 1, 6, 1, 5, 'A toy\u2019s own blur: each level spreads a bad pixel wider.'],
-    ['strength', 'Blur strength', 0, 1, 0.01, 0.35, 'The lab blur adds the whole frame, with no threshold.'],
+    ['nan', 'NaN pixels', 0, 6, 1, 2],
+    ['inf', 'Inf pixels', 0, 6, 1, 2],
+    ['spread', 'Blur levels', 1, 6, 1, 5],
+    ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
   ] },
-  daytime: { name: 'Daytime', file: 'daytime.js', knobs: bare('daytime', { tau: 'dayClock() eases the hour; press a preset to see it.', cell: 'photocell() width: how fast each lamp comes on.' }) },
+  daytime: { name: 'Daytime', file: 'daytime.js', knobs: bare('daytime') },
   // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js', half: true, knobs: [
-    ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0, 'Turns the view off the sun.'],
+    ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],
     // The module's own knobs come from the toys' Dev rows.
-    row('clouds', 'gain', 'The toy\u2019s gain; k = gain × clShaftGate().'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'),
-    ['cover', 'Cover', 0, 1, 0.01, 0.45, 'Lab only: the test deck\u2019s coverage.'],
-    ['gF', 'Forward g', 0, 0.95, 0.01, 0.72], ['gB', 'Back g', -0.9, 0, 0.01, -0.2], ['lobe', 'Back share', 0, 1, 0.01, 0.35, 'Lobes: a lab copy of clPhase(). Module defaults give the shipped maths.'],
+    row('clouds', 'gain'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'),
+    ['cover', 'Cover', 0, 1, 0.01, 0.45],
+    ['gF', 'Forward g', 0, 0.95, 0.01, 0.72], ['gB', 'Back g', -0.9, 0, 0.01, -0.2], ['lobe', 'Back share', 0, 1, 0.01, 0.35],
   ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: { name: 'Smoke', file: 'smoke.js', half: true, knobs: [
-    ...bare('smoke', { ambient: 'Ticks show the floor a toy reaches, after its own scale.' }),
-    ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6, 'Lab only: 0 lights the plume from the front; ±3.14 from behind.'],
-    ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1, 'Lab only: the test plume.'],
+    ...bare('smoke'),
+    ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6],
+    ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
   ] },
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js', half: true, calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
-    ['slice', 'Slice', 0, 1, 0.01, 0.5, 'The z of the slice; the cube tiles in z too.'],
-    ['tiles', 'Tiles', 1, 4, 1, 2, 'How often the cube repeats down the frame.'],
+    ['slice', 'Slice', 0, 1, 0.01, 0.5],
+    ['tiles', 'Tiles', 1, 4, 1, 2],
   ] },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js', gpu: true, knobs: [
-    ['emitTemperature', 'Heat', 0, 12, 0.1, 5.5, 'Zero stops the burner. Fire’s own sliders set these knobs.'], ['emitDensity', 'Smoke', 0, 16, 0.1, 7],
+    ['emitTemperature', 'Heat', 0, 12, 0.1, 5.5], ['emitDensity', 'Smoke', 0, 16, 0.1, 7],
     ['buoyancy', 'Lift', 0, 8, 0.05, 3], ['weight', 'Smoke weight', 0, 1, 0.01, 0.15],
     ['turbulence', 'Turbulence', 0, 10, 0.1, 3.2], ['vorticity', 'Vorticity', 0, 10, 0.1, 3], ['swirl', 'Swirl', 0, 4, 0.05, 0],
     ['cooling', 'Cooling', 0, 3, 0.01, 0.77], ['dissipation', 'Smoke loss', 0, 2, 0.01, 0.42], ['velDamping', 'Damping', 0, 2, 0.01, 0.25],
-    ['intensity', 'Brightness', 0, 100, 1, 40], ['glowSpread', 'Glow spread', 1, 10, 0.1, 5, 'Low values give a wider glow.'],
+    ['intensity', 'Brightness', 0, 100, 1, 40], ['glowSpread', 'Glow spread', 1, 10, 0.1, 5],
     ['shadowAbsorption', 'Self-shadow', 0, 6, 0.05, 2], ['shadowAmbient', 'Shadow fill', 0, 1, 0.01, 0.5],
     ['asymmetry', 'Phase g', -0.9, 0.9, 0.01, 0], ['powder', 'Powder', 0, 1, 0.01, 0.59], ['multiScattering', 'Multi-scatter', 0, 1, 0.01, 1],
-    ['steps', 'March steps', 8, 48, 1, 22, 'setSteps(): Fire’s quality steps use 12 to 22.'],
+    ['steps', 'March steps', 8, 48, 1, 22],
   ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
@@ -89,8 +86,8 @@ export const BENCH = {
   ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   precip: { name: 'Precip', file: 'precipfield.js', anim: true, knobs: [
-    ...bare('precip', { expo: 'The streak: one exposure of travel.' }),
-    ['count', 'Drops', 500, 20000, 100, 6000, 'Lab only, like the focus and the lens.'], ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
+    ...bare('precip'),
+    ['count', 'Drops', 500, 20000, 100, 6000], ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
   ] },
 };
 
