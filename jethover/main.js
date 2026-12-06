@@ -399,11 +399,9 @@ function applyTune() {
   U.heatBlur.value = tune.heatBlur; U.gasBlur.value = tune.gasBlur;
   U.vol.value = 0.32 * tune.gasK; U.occ.value = 0.6 * tune.occK;
   post.glow.strength.value = 0.55 * tune.bloom;
-  // The haze follows both gases.
-  // The flame's heat stays inside its glow, so alone it bends nothing you see.
-  // The pad gas carries the hot air out over the ground, in rising cells.
-  gas.u.heatGain.value = 5 * tune.heatK; gas.u.shimSize.value = 0.5 * tune.shimSize; gas.u.shimSpeed.value = 3.2 * tune.hSpeed;
-  // The exhaust gas: fine cells that run down with the jets.
+  // The haze follows the exhaust gas: fine cells that run down with the jets.
+  // The pad gas gives no heat: its cells pocked the whole frame (Tom, 2026-12-06).
+  gas.u.heatGain.value = 0;
   gasF.u.heatGain.value = 5 * tune.heatK; gasF.u.shimSize.value = 0.25 * tune.shimSize; gasF.u.shimSpeed.value = -6 * tune.hSpeed;
   const h2 = heat2.u;
   h2.curlK.value = 6 * tune.fSwirl; h2.lift.value = 14 * tune.fLift; h2.cool.value = 0.5 * tune.fCool; h2.damp.value = 0.15 * tune.fDrag;
