@@ -1,11 +1,11 @@
 ---
 # stimming-hc7k
 title: 'Controls: help coverage check and the missing help rows'
-status: in-progress
+status: todo
 type: task
 priority: normal
 created_at: 2026-12-05T20:50:00Z
-updated_at: 2026-12-06T05:36:21Z
+updated_at: 2026-12-06T07:23:56Z
 parent: stimming-a5rs
 ---
 
@@ -20,3 +20,5 @@ Tom, 2026-12-05: "start 7 and 1". The controls audit (https://claude.ai/artifact
 - [ ] Tom reads the new rows in How to play
 - [x] Help rows for washer, ladder, windtunnel, schlieren, lichtenberg, steelwool and flarestack (Tom, 2026-12-05: "Yes, apply all"). Calaeno and salmonrun pass `help: []`: no input to list. Checked on localhost:8000: the rows show; console clean. Balloons `tap` stays a touch-only row on purpose
 - [ ] Salmon run's stage label says a touch makes a ripple; no code answers a touch
+
+Parked 2026-12-06, docs/plans/equalize.md. Open: Tom reads the new How to play rows; Tom rules on Salmon run's ripple line (add the ripple, or drop the line).
