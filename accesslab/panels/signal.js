@@ -26,7 +26,8 @@ function fit() {
   // The frame's vh follows its own height, so the desk lends its vh.
   doc.documentElement.style.setProperty('--ks-vh', `${innerHeight / 100}px`);
   // The body holds only its content, so a short view shrinks the frame.
-  const size = () => { f.style.height = `${doc.body.offsetHeight}px`; };
+  // Round up, so a fractional body height leaves no inner scroll.
+  const size = () => { f.style.height = `${Math.ceil(doc.body.getBoundingClientRect().height)}px`; };
   ro?.disconnect();
   ro = new win.ResizeObserver(size);
   ro.observe(doc.body);

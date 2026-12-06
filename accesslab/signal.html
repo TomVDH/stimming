@@ -26,7 +26,8 @@
 .ks-sl { padding: 0 6px; color: var(--muted); font-weight: 500; }
 .sg-ui.ks-part { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0; pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
 .ks-part .sg-rows, .ks-part .sg-grid { flex: 1 1 100%; max-width: 420px; padding: 0; }
-.ks-part .sg-grid { max-width: 560px; }
+/* Without min-width 0, the grid counts columns from its max width. */
+.ks-part .sg-grid { max-width: 560px; min-width: 0; }
 </style>
 <style>
 :root {
@@ -47,7 +48,8 @@ section { display: grid; gap: 16px; min-width: 0; scroll-margin-top: 64px; }
 /* An idle view leaves the screen but keeps its layout. */
 /* So the live bar measures its real width while Parts shows. */
 main { position: relative; }
-section.ks-off { position: absolute; top: 0; left: -200vw; width: 100%; visibility: hidden; }
+/* Zero height keeps a long idle view from scrolling the page. */
+section.ks-off { position: absolute; top: 0; left: -200vw; width: 100%; height: 0; overflow: hidden; visibility: hidden; }
 .ks-hd { margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); font: 700 11px/1 var(--sans); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: var(--muted); }
 h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spacing: -0.02em; }
 .ks-lab { font: 800 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: var(--muted); }
@@ -56,6 +58,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 .ks-rows { display: grid; }
 .ks-r { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 24px; align-items: center; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 700px) { .ks-r { grid-template-columns: minmax(0, 1fr); } }
+/* The brand hugs its mark, as in a toy header. */
+.ks-r > .brand { justify-self: start; }
 /* Tokens: a grid of swatches, each with its name and value. */
 .ks-sws { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px 16px; padding: 8px 0 16px; border-bottom: 1px solid var(--line); }
 .ks-sw { display: grid; gap: 6px; min-width: 0; font: 400 12px/1.3 var(--slab); color: var(--muted); overflow-wrap: anywhere; }
@@ -69,7 +73,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 .ks-acc .g .solid { fill: currentColor; stroke: none; }
 
 /* A small stage that holds a copy of the live bar. */
-.ks-mini { position: relative; min-height: 92px; display: grid; align-items: end; padding: 24px 0 12px; border-radius: 18px; background: oklch(0.11 0.01 275) center / cover no-repeat; }
+/* The stage clips the bar, so a phone frame cannot slide sideways. */
+.ks-mini { position: relative; min-height: 92px; display: grid; align-items: end; padding: 24px 0 12px; border-radius: 18px; overflow: clip; background: oklch(0.11 0.01 275) center / cover no-repeat; }
 /* The copy sits in flow, so the stage grows to fit a bar on two rows. */
 .ks-mini .sg-ui { position: relative; inset: auto; overflow: visible; }
 .ks-mini .sg-bar { position: relative; left: auto; right: auto; bottom: auto; }
