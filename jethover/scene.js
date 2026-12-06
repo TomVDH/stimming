@@ -189,8 +189,8 @@ function apronMaterial(U) {
   const m = new THREE.MeshBasicNodeMaterial({ fog: false });
   m.colorNode = Fn(() => {
     const P = positionWorld;
-    const p = P.xz;
-    const r = p.length();
+    const p = P.xz.add(U.scroll);
+    const r = P.xz.length();
     const Vr = P.sub(cameraPosition);
     const dist = Vr.length();
     const V = Vr.div(dist);
@@ -378,6 +378,9 @@ export function buildCraft() {
     nozzles.push({ at: n, pivot, exit: new THREE.Vector3(0, -SWIVEL, 0) });
   }
   // Gear: a nose leg and two mains, plain and dark.
+  // The gear is one group, so the flight scene can raise it.
+  const gear = new THREE.Group();
+  grp.add(gear);
   const leg = new THREE.CylinderGeometry(0.09, 0.09, 1.4, 12);
   const oleo = new THREE.CylinderGeometry(0.05, 0.05, 0.5, 10);
   const wheel = new THREE.CylinderGeometry(0.27, 0.27, 0.2, 20);
@@ -389,33 +392,33 @@ export function buildCraft() {
     const l = new THREE.Mesh(leg, dark);
     l.scale.y = (h - 0.4) / 1.4;
     l.position.set(x, -0.5 - (h - 0.4) / 2, z);
-    grp.add(l);
+    gear.add(l);
     // The bright oleo strut runs from the leg to the axle.
     const o = new THREE.Mesh(oleo, steel);
     o.position.set(x, -0.5 - h + 0.25, z);
-    grp.add(o);
+    gear.add(o);
     // A drag brace leans back from the leg to the body.
     const b = new THREE.Mesh(oleo, dark);
     b.scale.y = 1.5;
     b.position.set(x - 0.28, -0.82, z);
     b.rotation.z = -0.75;
-    grp.add(b);
+    gear.add(b);
     const w = new THREE.Mesh(wheel, dark);
     w.position.set(x, -0.5 - h, z);
-    grp.add(w);
+    gear.add(w);
     const hb = new THREE.Mesh(hub, steel);
     hb.position.copy(w.position);
-    grp.add(hb);
+    gear.add(hb);
     // An open door hangs beside each leg.
     const gd = new THREE.Mesh(gearDoor, paint);
     gd.position.set(x + 0.1, -0.78, z + (z < 0 ? -0.22 : 0.22));
     gd.rotation.x = z === 0 ? 0 : (z < 0 ? 0.25 : -0.25);
-    grp.add(gd);
+    gear.add(gd);
   }
   // The landing light on the nose leg.
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.92, 0.78).multiplyScalar(5.0), fog: false }));
   lamp.position.set(4.42, -1.05, 0);
-  grp.add(lamp);
+  gear.add(lamp);
   // Wingtip lights: red to port, green to starboard.
   const dot3 = new THREE.SphereGeometry(0.06, 8, 6);
   for (const [z, col] of [[-5.72, 0xff2a1a], [5.72, 0x2aff6a]]) {
@@ -500,7 +503,7 @@ export function buildCraft() {
   const tail = new THREE.Mesh(dot3, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.98, 0.94).multiplyScalar(2.0), fog: false }));
   tail.position.set(-7.75, 0.2, 0);
   grp.add(tail);
-  return { grp, uGlow, nozzles };
+  return { grp, uGlow, nozzles, gear };
 }
 
 
@@ -595,6 +598,11 @@ export const VEHICLES = {
     build: buildCraft, slots: [[NOZ[0], 'hot'], [NOZ[1], 'hot'], [FAN, 'fan'], [null, null]],
     r: 0.5, len: 3.8, hoverY: 6.1, nozDY: 1.62, distK: 1, aimY: 3.6, tightW: 10, lampK: 1,
   },
+  // Level flight: the jet again, gear up, nozzles aft, the lift fan shut.
+  flight: {
+    build: buildCraft, slots: [[NOZ[0], 'hot'], [NOZ[1], 'hot'], [null, null], [null, null]],
+    r: 0.5, len: 3.8, hoverY: 14, nozDY: 1.62, distK: 1, aimY: 11, tightW: 18, lampK: 1, flight: true,
+  },
   carry: {
     build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
     r: CARRY_R, len: 9, hoverY: 17, nozDY: 4.3, distK: 2.7, aimY: 9.5, tightW: 34, lampK: 2.2,
@@ -610,6 +618,8 @@ export function buildScene(vehicle = 'jet') {
     noz: [0, 1, 2, 3].map(() => uniform(new THREE.Vector4())),
     hotCol: uniform(new THREE.Color(1.0, 0.42, 0.12)),
     haze: uniform(0.0026),
+    // The flight scene slides the ground under the craft.
+    scroll: uniform(new THREE.Vector2()),
   };
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), apronMaterial(U));
   apron.rotation.x = -Math.PI / 2;

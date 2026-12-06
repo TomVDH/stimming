@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-06T22:58:45Z
+updated_at: 2026-12-06T23:03:11Z
 parent: stimming-oh7b
 ---
 
@@ -143,4 +143,5 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] The jet's defaults are Tom's Dev values (Tom, 2026-12-06: "new defautl for jet")
 
 - [x] The first plume's fade and colours stretch with Length (Tom, 2026-12-06: "not all length related things are syned")
-- [ ] Forward flight: thrusters in line with the fuselage, less smoke, an afterburner (Tom, 2026-12-06: "can we get the jet to fly horizontally with thrusters in line with fuselage"). Needs a design talk first
+- [x] Flight scene, step 1 (Tom, 2026-12-06: "can we get the jet to fly horizontally with thrusters in line with fuselage", "Separate scene"): third stop on the V key; level and side-on, gear up, nozzles aft, ground sliding, exhaust box aft, little soot, hold for the afterburner. Tom to judge
+- [ ] Flight scene, next: air streaming past the exhaust, a longer trail, shock diamonds in the afterburner, flight sound, speed feel

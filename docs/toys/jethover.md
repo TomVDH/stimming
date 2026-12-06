@@ -38,12 +38,14 @@ Tom sized the full toy XXL. This build is the MVP: one shot, the hover. The plan
 
 ## Vehicles
 
-Two vehicles, one at a time (Tom, 2026-11-30: "add new vehicle -- huge carryall with 4 filthy and big thrusters").
+Two vehicles and one flight scene, one at a time (Tom, 2026-11-30: "add new vehicle -- huge carryall with 4 filthy and big thrusters").
 
 | Vehicle | Model | Jets | Hover | Camera |
 |---|---|---|---|---|
 | Jet | The generic VTOL jet | Two hot nozzles (0.5 m), the cold lift fan | 6.1 m | 150 m out |
 | Carryall | A heavy lifter of my own design: a 30 m box-girder spine, flank tanks, a gondola with lit windows, a slung crate, four thruster pods on booms; filthy paint with rust, soot runs and a near-black underside | Four hot thrusters (1.3 m), 22 x 13 m apart | 17 m | 2.7 times further out |
+
+**Flight** is a scene of its own on the same V key, after the carryall (Tom, 2026-12-06: "can we get the jet to fly horizontally with thrusters in line with fuselage", "Separate scene"). Step 1, an MVP: the jet flies level and side-on at 14 m, nose to the right, gear up, the lift fan shut, the two nozzles turned aft. The ground slides under it at 42 to 72 m/s with the throttle (`U.scroll`). No pad gas runs. The exhaust box is 16 x 5 x 5 m, lies aft of the nozzles and rides at their height. The flame is short and cool at the cruise setting; a hold is the afterburner and runs it to full length (9 m by default). Soot Amount is 0.25. A drag moves the jet a little across and up; the throttle lifts nothing. Dev values persist under `dev3f.*`. `?scene=flight` (or `jet`, `carry`) picks a scene for one load and stores nothing. Open: air does not yet stream past the exhaust, the box keeps its wall fade, shock diamonds and the sound are the hover's.
 
 `scene.js` `VEHICLES` holds each vehicle's model, jet slots, hover, camera and lamp gain. The gas, the apron and the lamps take four jet slots. The exhaust box spans the hot nozzles and holds about 420,000 cells, so the carryall's cells are coarser than the jet's. The carryall starts with more, darker, longer-lived soot. Each vehicle stores its own Dev values.
 
