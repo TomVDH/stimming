@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:46:44Z
+updated_at: 2026-12-06T20:48:36Z
 parent: stimming-e35i
 ---
 
@@ -50,4 +50,4 @@ Only the chart's own objects, no planets (Tom, via round 2).
 - [x] Icon 10: Gaia BH1
 - [x] Eta Carinae raised to the Horizon, Limb and Transit detail
 - [x] Cygnus X-1 raised to that detail
-- [ ] VY Canis Majoris raised to that detail
+- [x] VY Canis Majoris raised to that detail
