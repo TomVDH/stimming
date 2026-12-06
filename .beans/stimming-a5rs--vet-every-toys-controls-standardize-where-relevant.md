@@ -22,7 +22,7 @@ Rewritten for Bar v3 (Signal Stim) on 2026-12-05, bean `stimming-lvkh`. Checks 1
 4. Settings holds what a player wants. Tuning for builders sits in Dev (`?dev`), in groups.
 5. Labels: one or two words, and the same word for the same thing across toys.
 6. How to play: the toy passes `help`, one instruction per row, verb first. Every action key and option key has a row. A row says click or drag, never tap or swipe; the shell gives the touch word. `node tools/helpcheck.mjs` reports each break.
-7. The toy changes the bar only through its handles: `hidden`, `disabled`, `pressed` and `label` on `ui.action(verb)`, and `ui.cover()` for space. Its own CSS never targets `sg-` classes. Check the real page at 1280 px, 375 x 812 and 812 x 375.
+7. The toy changes the bar only through its handles: `hidden`, `disabled`, `pressed` and `label` on `ui.action(verb)`, and `ui.cover()` for space. A toy may style its own icon inside a label. It never changes the bar's own parts. It may set a bar colour only when the held pick still reaches 4.5:1. Check the real page at 1280 px, 375 x 812 and 812 x 375 (Tom, 2026-12-05: "Yes, keep and reword").
 8. Contrast: the shell takes a held pick's fill and text from the accent's stops (`setAcc` in `shared/signal.js`), so the text reaches 4.5:1. A toy that sets `--acc-*` on the bar must still reach 4.5:1.
 
 ## The first ten (Tom confirmed, 2026-11-17: "Yes, these ten")
@@ -65,9 +65,9 @@ A static read of each toy's `bar` spec (bean `stimming-lvkh`). 147 of 148 toys p
 | 6 | washer, ladder, windtunnel, schlieren, lichtenberg, steelwool, calaeno, salmonrun, flarestack | No help rows. |
 | 6 | tarpwrap, drone | Help is built in code; the check cannot read it. |
 | 6 | balloons | A `tap` row hides on a desktop. It is touch-only on purpose (`stimming-hc7k`). |
-| 7, 8 | scope | Sets `--acc-ink` and `--acc-fill` on `.sg-ui` with `!important`. Measure the held pick. |
-| 7 | domino, pendulum, pool | Style their own icon inside a bar button (`.sg-btn .cube`, `.pat`, `svg.solid`). |
-| 7 | prism | Hides `.sg-tray` and `.sg-glass` while a piece is carried. |
+| 7, 8 | scope | Passes. Sets a teal bar colour on purpose; the held pick measures 14.3:1. |
+| 7 | domino, pendulum, pool | Passes. Each styles its own icon inside a label. |
+| 7 | prism | Passes. Hides the tray and its glass while a piece is carried, so the table shows; the drag lives on. |
 
 Tom, 2026-12-05: "Keep the rules". Checks 3 and 5 stand as written. The labels in the rows for checks 3 and 5 change, also the ones that came in on Tom's yes. Each new word needs Tom's yes before the edit.
 
