@@ -44,6 +44,10 @@ body { font: 400 15px/1.45 var(--sans); padding: 0 clamp(16px, 2.5vw, 48px) 96px
 .ks-now { min-width: 15ch; justify-content: center; }
 main { max-width: 1320px; margin: 32px auto 0; display: grid; gap: 64px; }
 section { display: grid; gap: 16px; min-width: 0; scroll-margin-top: 64px; }
+/* An idle view leaves the screen but keeps its layout. */
+/* So the live bar measures its real width while Parts shows. */
+main { position: relative; }
+section.ks-off { position: absolute; top: 0; left: -200vw; width: 100%; visibility: hidden; }
 .ks-hd { margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); font: 700 11px/1 var(--sans); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: var(--muted); }
 h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spacing: -0.02em; }
 .ks-lab { font: 800 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: var(--muted); }
@@ -408,9 +412,19 @@ const step = n => {
   curId = list[(at + n + list.length) % list.length][0];
   applyToy();
 };
-// The desk frame sends each new toy; a toy not in toys.json keeps the last one.
+// One section shows at a time; ?view= picks it, the desk changes it.
+const showView = id => {
+  const all = [...document.querySelectorAll('main > section')];
+  const pick = all.some(s => s.id === id) ? id : all[0].id;
+  for (const s of all) s.classList.toggle('ks-off', s.id !== pick);
+};
+showView(new URLSearchParams(location.search).get('view'));
+// The desk frame sends each new toy and view.
+// A toy not in toys.json keeps the last one.
 addEventListener('message', e => {
-  if (e.origin !== location.origin || e.data?.ks !== 'toy' || !toys[e.data.id]) return;
+  if (e.origin !== location.origin) return;
+  if (e.data?.ks === 'view') showView(e.data.id);
+  if (e.data?.ks !== 'toy' || !toys[e.data.id]) return;
   curId = e.data.id;
   applyToy();
 });

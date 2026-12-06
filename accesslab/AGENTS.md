@@ -6,7 +6,7 @@ Two workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9e
 |---|---|
 | `index.html` | The toy desk: one toy at a time; Feedback, Intro, Share, Icon and Signal tabs; one YAML per toy |
 | `access.html` | The access kit: glyphs, tech tags, tiles, ColorSym |
-| `signal.html` | The Signal Stim kitchen sink. It shows in the desk's Signal tab, in a frame (`?embed`); a bare visit goes to `./?tab=signal` |
+| `signal.html` | The Signal Stim kitchen sink. It shows in the desk's Signal tab, in a frame (`?embed`), one view at a time (`?view=`); a bare visit goes to `./?tab=signal` |
 
 - The desk is a template. Read `TEMPLATE.md` before you add a panel or reuse it.
 - `desk.config.js` is the only project file the core reads. A new panel is a new file in `panels/`.

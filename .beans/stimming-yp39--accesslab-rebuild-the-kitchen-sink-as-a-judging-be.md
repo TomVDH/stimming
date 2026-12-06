@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T19:42:20Z
+updated_at: 2026-12-06T19:48:01Z
 parent: stimming-wr49
 ---
 
@@ -34,3 +34,5 @@ Parked 2026-12-06, docs/plans/equalize.md. Done: steps 1 to 6 (tag line, order, 
 Tom: bring in the shared toy bench header; modularize the bench; no confusing things. Proposal: the kitchen sink becomes the desk's Signal panel (accesslab/panels/signal.js). The desk core gives the header, the toy picker, keys and More. Steps: 1 panel shell, same look inside, signal.html redirects to ./?tab=signal; 2 sections become one words row, one view at a time (?view=); 3 a toy change re-inks in place (step()).
 
 Step 1 built, not committed: accesslab/panels/signal.js frames signal.html?embed; desk.config adds the Signal tab and drops the Signal kit link; signal.html redirects bare visits to ./?tab=signal; --ks-vh stops the fitted frame's vh loop. Toy change re-inks in place; frame height holds.
+
+Step 2 done (2026-12-06): one view at a time. The desk's Signal tab shows a words row (Beats, Parts, Gates, Annex, Type, Ink); ?view= and the desk keep hold the pick. Idle views sit off-screen with their layout, so the live bar measures its real width.
