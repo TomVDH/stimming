@@ -1,0 +1,32 @@
+// The tray icons: one shaded mono icon per kind of world.
+// One ink in three flat tones on a 64 unit square, lit from the top left.
+import type { WorldId } from '../world/bodies.ts';
+
+const I = 'currentColor';
+let uid = 0;
+
+// A body: a pale disc, a mid disc and a bright cap.
+const body = (x: number, y: number, r: number) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="${I}" opacity="0.28"/>`
+  + `<circle cx="${x - r * 0.18}" cy="${y - r * 0.18}" r="${r * 0.7}" fill="${I}" opacity="0.5"/>`
+  + `<circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.38}" fill="${I}" opacity="0.9"/>`;
+// Half a tilted ring: the far half draws before the body, the near half after it.
+const ring = (x: number, y: number, rx: number, ry: number, rot: number, near: boolean) =>
+  `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M${-rx} 0 A${rx} ${ry} 0 0 ${near ? 0 : 1} ${rx} 0" stroke="${I}" stroke-width="3" opacity="${near ? 0.85 : 0.35}"/></g>`;
+// Cloud bands across a disc, over its shading.
+const bands = (x: number, y: number, r: number) => {
+  const id = `pl-g${uid++}`;
+  let s = '';
+  for (let i = 1; i < 7; i += 2) s += `<rect x="${x - r}" y="${y - r + i * r * 2 / 7}" width="${2 * r}" height="${r * 2 / 7}" fill="${I}" opacity="0.22"/>`;
+  return `<clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>${body(x, y, r)}<g clip-path="url(#${id})">${s}</g>`;
+};
+
+const DRAW: Record<WorldId, () => string> = {
+  earth: () => body(32, 32, 21),
+  saturn: () => ring(32, 32, 30, 8, -14, false) + bands(32, 32, 15) + ring(32, 32, 30, 8, -14, true),
+};
+
+// A world's icon as an SVG string.
+export function glyph(id: WorldId, cls = 'pl-glyph') {
+  return `<svg class="${cls}" viewBox="0 0 64 64" fill="none" stroke-linecap="round" aria-hidden="true" focusable="false">${DRAW[id]()}</svg>`;
+}

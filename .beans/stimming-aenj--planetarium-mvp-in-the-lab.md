@@ -1,10 +1,11 @@
 ---
 # stimming-aenj
 title: 'Planetarium: MVP in the Lab'
-status: todo
+status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-06T21:53:50Z
+updated_at: 2026-12-06T23:05:36Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -14,3 +15,22 @@ blocked_by:
 Build what `docs/plans/planetarium.md` gives as the MVP.
 A Lab toy in TypeScript from its first commit, series `outthere`. Sound muted by default. Under 2.5 MB.
 The reference toy for the catalog kit.
+
+## Steps (docs/plans/planetarium.md, MVP)
+
+- [ ] 1. Scaffold and kit: page, backend pick, bar (World, Turn, Info), tray with Earth and Saturn, grey spheres in side light; the kit (stimming-2gks); Tom judges the card, the ⊕ mark and the orbit mark
+- [ ] 2. The camera: four stops, night-side swing, sway, glide in, rail, L; Tom judges in motion on grey spheres
+- [ ] 3. Earth's surface: guide maps (Tom's yes per file), relief, oceans with sun glint, night lights
+- [ ] 4. Earth's air and clouds: air rim, cloud shell and its shadows, backlit crescent at the long lens
+- [ ] 5. The Moon: sub-view, map, crater relief at the terminator, true distance on Earth's pull back, Moons ribbon, tap on its point
+- [ ] 6. Saturn's bands and storm: flow map, jets, storm, turn
+- [ ] 7. Saturn's rings: profile, lit and dark faces, grain glitter, shadows both ways, blade at the long lens; moons as named points
+- [ ] 8. The taps: Earth lightning and aurora; Saturn storm oval; Moon impact
+- [ ] 9. Finish: turn clock; article for the three bodies; Dev rows; frame loop, reduced motion, ladder; both backends; phone sizes
+- [ ] 10. Docs and Lab entry: toy doc; toys.json entry and Lab tile in their own menu bean after stimming-gy43, Tom's yes; Limb icon
+
+## Notes
+
+- 2026-12-06: Star Chart's card.* and article.* hold uncommitted edits. Tom: scaffold first; the kit lands when those files are clean.
+
+- 2026-12-06: step 1 scaffold committed (Tom approved): page, backend, bar (World, Turn), tray, grey test globes. Info, the card, ⊕ and the orbit mark land with the kit. The 30° grid on the test globes goes with the surfaces.
