@@ -54,13 +54,14 @@ export function draw(svg) {
   const wide = svg.querySelector('.wide'), core = svg.querySelector('.core'), flow = svg.querySelector('.flow'), spot = svg.querySelector('.spot');
   const gasg = svg.querySelector('.gasg'), arms = svg.querySelector('.arms'), pglow = svg.querySelector('.pglow'), jets = svg.querySelector('.jets');
   // ph: orbital phase in degrees. pour: the stream's flow. run: the flow's travel. turn: the disc's spiral arms.
-  const REST = { ph: 0, pour: 0 };
-  const st = { ...REST, run: 0, turn: 0 };
+  // inc: how far the orbit leans toward the eye. sw: a slow sway while the pointer stays.
+  const REST = { ph: 0, pour: 0, inc: 0.18 };
+  const st = { ...REST, run: 0, turn: 0, sw: 0 };
   let front = null;
   const paint = () => {
     // The orbit tilts toward the eye, so depth shows as a small rise and a size change.
-    const a = st.ph * DEG, c = Math.cos(a), z = Math.sin(a);
-    const d = [B[0] - DD * c, B[1] - DD * z * 0.18], p = [B[0] + DP * c, B[1] + DP * z * 0.18];
+    const a = (st.ph + 9 * Math.sin(st.sw * 2 * Math.PI) * st.pour) * DEG, c = Math.cos(a), z = Math.sin(a);
+    const d = [B[0] - DD * c, B[1] - DD * z * st.inc], p = [B[0] + DP * c, B[1] + DP * z * st.inc];
     const sd = 1 - 0.07 * z, sp = 1 + 0.07 * z * DP / DD;
     donor.setAttribute('transform', `translate(${f(d[0])} ${f(d[1])}) scale(${f(sd)})`);
     partner.setAttribute('transform', `translate(${f(p[0])} ${f(p[1])}) scale(${f(sp)})`);
@@ -100,7 +101,8 @@ export function draw(svg) {
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer turns the pair on their orbit, a slow swing each way.
-  const aim = p => p && tw({ ph: clamp((p[0] - 64) * 0.7, -35, 35) }, 2.4, 'power2.inOut');
+  // Its height leans the orbit toward the eye or away.
+  const aim = p => p && tw({ ph: clamp((p[0] - 64) * 0.7, -35, 35), inc: REST.inc + clamp((p[1] - 64) * 0.004, -0.1, 0.14) }, 2.4, 'power2.inOut');
   let run = null, live = false;
   return {
     enter(p) {
@@ -109,7 +111,9 @@ export function draw(svg) {
       // Gas runs down the stream and the arms turn while the pointer stays.
       run ??= gsap.timeline({ repeat: -1, onUpdate: paint })
         .fromTo(st, { run: 0 }, { run: 1, duration: 0.9, ease: 'none', repeat: 9 }, 0)
-        .fromTo(st, { turn: 0 }, { turn: 1, duration: 9, ease: 'none' }, 0);
+        .fromTo(st, { turn: 0 }, { turn: 1, duration: 9, ease: 'none' }, 0)
+        // The pair sways a little on its orbit, round where the pointer holds it.
+        .fromTo(st, { sw: 0 }, { sw: 1, duration: 9, ease: 'none' }, 0);
       aim(p);
     },
     move: aim,
