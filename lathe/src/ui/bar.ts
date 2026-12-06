@@ -55,6 +55,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { GRAIN.shutter = v; wake(); } },
     { id: 'skin', label: 'Old skin', type: 'slider' as const, min: 0.3, max: 1, step: 0.01, value: woodU.uSkin.value, persist: true,
       onInput: (v: number) => { woodU.uSkin.value = v; wake(); } },
+    { id: 'bump', label: 'Relief', type: 'slider' as const, min: 0, max: 0.02, step: 0.0005, value: woodU.uBump.value, persist: true,
+      onInput: (v: number) => { woodU.uBump.value = v; wake(); } },
     { id: 'rings', label: 'Rings', type: 'slider' as const, min: 4, max: 60, step: 0.5, value: woodU.uRings.value,
       onInput: (v: number) => { woodU.uRings.value = v; wake(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',

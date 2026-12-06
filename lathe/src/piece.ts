@@ -9,12 +9,16 @@ const N = 360;
 const S = 72;
 // Stations each side that set a normal.
 const SPAN = 3;
+// Stations each side that can shade a groove.
+const WIN = 12;
 export const profile = makeProfile(N, LEN, R0, 0.05);
 
 const pos = new Float32Array(N * (S + 1) * 3);
 const nrm = new Float32Array(N * (S + 1) * 3);
 // 1 where a cut took the old skin off.
 const fresh = new Float32Array(N * (S + 1));
+// Light a groove still gets, 1 on open wood.
+const shade = new Float32Array(N * (S + 1)).fill(1);
 const idx = new Uint32Array((N - 1) * S * 6);
 const cos = new Float32Array(S + 1), sin = new Float32Array(S + 1);
 for (let j = 0; j <= S; j++) { cos[j] = Math.cos(j / S * Math.PI * 2); sin[j] = Math.sin(j / S * Math.PI * 2); }
@@ -27,10 +31,11 @@ for (let i = 0, k = 0; i < N - 1; i++) {
 }
 
 const geo = new BufferGeometry();
-const aPos = new BufferAttribute(pos, 3), aNrm = new BufferAttribute(nrm, 3), aCut = new BufferAttribute(fresh, 1);
+const aPos = new BufferAttribute(pos, 3), aNrm = new BufferAttribute(nrm, 3), aCut = new BufferAttribute(fresh, 1), aAO = new BufferAttribute(shade, 1);
 geo.setAttribute('position', aPos);
 geo.setAttribute('normal', aNrm);
 geo.setAttribute('aCut', aCut);
+geo.setAttribute('aAO', aAO);
 geo.setIndex(new BufferAttribute(idx, 1));
 const body = new Mesh(geo, woodMaterial(false));
 // The mesh never leaves the view; culling would cost a bounds pass each cut.
@@ -52,7 +57,7 @@ spinning.add(endL, endR);
 export function rebuild() {
   const p = profile;
   if (p.hi < p.lo) return;
-  const a = Math.max(0, p.lo - SPAN), b = Math.min(N - 1, p.hi + SPAN);
+  const a = Math.max(0, p.lo - WIN), b = Math.min(N - 1, p.hi + WIN);
   const dx = LEN / (N - 1);
   for (let i = a; i <= b; i++) {
     const x = stationX(p, i), r = p.r[i];
@@ -63,6 +68,13 @@ export function rebuild() {
     // The skin fades out over the first half millimetre of a cut.
     const f = Math.min(1, Math.max(0, (R0 - r) / 0.012));
     fresh.fill(f, i * (S + 1), (i + 1) * (S + 1));
+    // Walls that rise close by hide the sky from a groove floor.
+    let o = 0;
+    for (let n = Math.max(0, i - WIN); n <= Math.min(N - 1, i + WIN); n++) {
+      const rise = p.r[n] - r;
+      if (rise > 0) o += rise / (Math.abs(n - i) * dx + 0.03);
+    }
+    shade.fill(1 / (1 + o / (2 * WIN)), i * (S + 1), (i + 1) * (S + 1));
     for (let j = 0; j <= S; j++) {
       const o = (i * (S + 1) + j) * 3;
       pos[o] = x; pos[o + 1] = r * cos[j]; pos[o + 2] = r * sin[j];
@@ -73,6 +85,7 @@ export function rebuild() {
   aPos.clearUpdateRanges(); aPos.addUpdateRange(from, count); aPos.needsUpdate = true;
   aNrm.clearUpdateRanges(); aNrm.addUpdateRange(from, count); aNrm.needsUpdate = true;
   aCut.clearUpdateRanges(); aCut.addUpdateRange(from / 3, count / 3); aCut.needsUpdate = true;
+  aAO.clearUpdateRanges(); aAO.addUpdateRange(from / 3, count / 3); aAO.needsUpdate = true;
   endL.scale.setScalar(p.r[0]);
   endR.scale.setScalar(p.r[N - 1]);
   clean(p);

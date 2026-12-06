@@ -1,11 +1,12 @@
 // Wood drawn in code: growth rings round an offset pith, pores and ray flecks.
 // The grain lives in piece space, so it turns with the piece.
-import { Color, Matrix4, MeshStandardMaterial, Vector2 } from 'three';
+import { Color, Matrix4, MeshPhysicalMaterial, Vector2 } from 'three';
 import type { WebGLProgramParametersWithUniforms } from 'three';
+import { room } from './env.ts';
 
 // Beech: pale pink tan early wood, a little darker late wood, small dark flecks.
 export const BEECH = {
-  early: new Color('#dcb48c'), late: new Color('#bf9068'), fleck: new Color('#9a6a46'),
+  early: new Color('#d6a77a'), late: new Color('#a8724a'), fleck: new Color('#8a5a38'),
   rings: 22, wobble: 0.035,
 };
 
@@ -22,6 +23,8 @@ export const woodU = {
   uBlur: { value: 0 },
   // The uncut surface is duller than fresh wood.
   uSkin: { value: 0.72 },
+  // Relief depth of pores and fibres, in scene units.
+  uBump: { value: 0.0025 },
 };
 
 // Dev tuning: the shutter scales the smear.
@@ -41,62 +44,104 @@ float wNoise(vec3 x) {
              mix(mix(wHash(i + vec3(0, 0, 1)), wHash(i + vec3(1, 0, 1)), f.x),
                  mix(wHash(i + vec3(0, 1, 1)), wHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
+// The wood at a point: colour, relief height and roughness.
+struct Wd { vec3 c; float h; float r; };
 // Piece space: x runs along the grain, the pith runs parallel to x.
-vec3 wood(vec3 p) {
+// fine fades the pores out where a pixel covers several of them.
+Wd wood(vec3 p, float fine) {
   vec3 s = p + uSeed;
   vec2 q = p.yz - uPith;
   float d = length(q) + uWobble * (wNoise(s * vec3(0.7, 2.5, 2.5)) - 0.5) * 2.0;
   float ring = fract(d * uRings);
   // Late wood: a band that darkens toward the ring line, then a sharp edge.
   float late = smoothstep(0.5, 0.95, ring) * (1.0 - smoothstep(0.95, 1.0, ring));
-  // Pores: long thin streaks along the grain.
-  float pore = wNoise(s * vec3(6.0, 160.0, 160.0));
+  // Fibres: long streaks along the grain, coarse enough to hold at any zoom.
+  float fibre = wNoise(s * vec3(3.0, 55.0, 55.0));
+  // Pores: finer streaks, faded out when they would shimmer.
+  float pore = mix(0.5, wNoise(s * vec3(6.0, 160.0, 160.0)), fine);
   // Rays: short dark flecks, the mark of beech.
   float fleck = smoothstep(0.8, 0.92, wNoise(s * vec3(55.0, 120.0, 120.0)));
-  vec3 c = mix(uEarly, uLate, late * 0.85);
-  c *= 0.9 + 0.14 * pore;
-  return mix(c, uFleck, fleck * 0.55);
+  // Colour drifts slowly through the blank, as in a real board.
+  float drift = wNoise(s * vec3(0.6, 3.0, 3.0));
+  vec3 c = mix(uEarly, uLate, late);
+  c *= (0.9 + 0.14 * pore) * (0.92 + 0.14 * drift) * (0.95 + 0.08 * fibre);
+  c = mix(c, uFleck, fleck * 0.55);
+  // Pores and fibres sit low; late wood is harder and stands proud.
+  float h = 0.45 * fibre + 0.35 * pore + 0.2 * late;
+  // Late wood and flecks are a little glossier; pores are dull.
+  float r = 0.5 - 0.08 * late - 0.06 * fleck + 0.12 * (1.0 - pore);
+  return Wd(c, h, r);
 }
-// The grain smeared over the turn of one frame.
-vec3 woodTurned(vec3 p) {
-  if (uBlur < 0.002) return wood(p);
+// The grain smeared over the turn of one frame; relief fades with the smear.
+Wd woodTurned(vec3 p, float fine) {
+  Wd w = wood(p, fine);
+  if (uBlur < 0.002) return w;
   vec3 sum = vec3(0.0);
   for (int k = 0; k < 6; k++) {
     float a = (float(k) / 5.0 - 0.5) * uBlur;
     float c = cos(a), s = sin(a);
-    sum += wood(vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z));
+    sum += wood(vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z), fine).c;
   }
-  return sum / 6.0;
+  w.c = sum / 6.0;
+  w.h *= 1.0 - smoothstep(0.0, 0.4, uBlur);
+  return w;
 }
 `;
 
 // end: the material for a sawn end face, which shows end grain.
 export function woodMaterial(end: boolean) {
-  const m = new MeshStandardMaterial({ roughness: 0.8, metalness: 0 });
+  // Sheen gives cut fibres their soft, velvet edge light.
+  const m = new MeshPhysicalMaterial({
+    roughness: 0.6, metalness: 0, sheen: end ? 0 : 0.15, sheenRoughness: 0.6,
+    sheenColor: new Color('#f3d9b8'), envMap: room, envMapIntensity: 0.3,
+  });
   m.onBeforeCompile = (sh: WebGLProgramParametersWithUniforms) => {
     Object.assign(sh.uniforms, woodU);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 uniform mat4 uPieceInv;
 varying vec3 vPP;
-${end ? '' : 'attribute float aCut;'}
-varying float vCut;`)
+${end ? '' : 'attribute float aCut;\nattribute float aAO;'}
+varying float vCut;
+varying float vAO;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vPP = (uPieceInv * modelMatrix * vec4(transformed, 1.0)).xyz;
-vCut = ${end ? '0.0' : 'aCut'};`);
+vCut = ${end ? '0.0' : 'aCut'};
+vAO = ${end ? '1.0' : 'aAO'};`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec2 uPith;
-uniform float uSeed, uRings, uWobble, uBlur, uSkin;
+uniform float uSeed, uRings, uWobble, uBlur, uSkin, uBump;
 uniform vec3 uEarly, uLate, uFleck;
 varying vec3 vPP;
 varying float vCut;
+varying float vAO;
 ${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-// Fresh wood is bright; the old skin and the sawn ends are dull.
-diffuseColor.rgb = woodTurned(vPP) * mix(uSkin, 1.0, vCut) * ${end ? '0.78' : '1.0'};`)
+float fine = clamp(1.6 - length(fwidth(vPP)) * 160.0, 0.0, 1.0);
+Wd wd = woodTurned(vPP, fine);
+// The sawn skin is rough and grey; a cut shows clean fibre.
+float skin = 1.0 - vCut;
+float saw = wNoise((vPP + uSeed) * vec3(9.0, 40.0, 40.0));
+wd.h += skin * 0.8 * saw;
+${end ? `// End grain: open pores read as dots, and the face drinks the light.
+float dots = smoothstep(0.55, 0.85, wNoise((vPP + uSeed) * vec3(4.0, 220.0, 220.0)));
+wd.c *= 0.78 * (1.0 - 0.25 * dots * fine);
+wd.h += 0.6 * dots * fine;` : ''}
+// Fresh wood is bright; the old skin is dull. Grooves take less light.
+diffuseColor.rgb = wd.c * mix(uSkin, 1.0, vCut) * mix(1.0, vAO, 0.8);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = ${end ? '0.95' : 'mix(0.88, 0.5, vCut)'};`);
+roughnessFactor = ${end ? '0.95' : 'mix(0.9, wd.r, vCut)'};`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+// Relief from the grain height, by screen derivatives: no normal map.
+{
+  vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+  float hx = dFdx(wd.h), hy = dFdy(wd.h);
+  vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+  float det = dot(dpx, r1);
+  vec3 g = sign(det) * (hx * r1 + hy * r2) * uBump;
+  normal = normalize(abs(det) * normal - g);
+}`);
   };
   return m;
 }

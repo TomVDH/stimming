@@ -45,7 +45,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Hold and move to cut; higher cuts deeper; 1 2 3 for the view; R for a fresh blank |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Lathe: spin. Chisel: feed, nose half width, reach. Wood: spin blur, old skin, rings. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
+| Dev (`?dev`) | Lathe: spin. Chisel: feed, nose half width, reach. Wood: spin blur, old skin, relief, rings. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -62,7 +62,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | three |
+| Libraries | three; addon `RoomEnvironment` |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
@@ -91,6 +91,7 @@ None copied.
 | `src/profile.ts` | | The radius profile and the cut; pure |
 | `src/piece.ts` | | The turned mesh from the profile, and the cut flag per ring |
 | `src/wood.ts` | | The grain shader, drawn in code |
+| `src/env.ts` | | A room environment for reflections, built at start |
 | `src/tool.ts` | | The chisel and the pointer |
 | `src/scene/world.ts` | | Scene, lights, the lathe block-out |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
@@ -101,7 +102,7 @@ None copied.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Screen | `MeshStandardMaterial`; the piece patches it with `onBeforeCompile` | The lathe, the piece and the chisel, ACES tone map |
+| Scene | Screen | `MeshStandardMaterial`; the piece uses `MeshPhysicalMaterial` with sheen, patched with `onBeforeCompile`, and reflects a `RoomEnvironment` | The lathe, the piece and the chisel, ACES tone map |
 
 ### Uniforms
 
@@ -112,10 +113,13 @@ The wood (`src/wood.ts`). Grain lives in piece space: x runs along the grain.
 | `uPith` | vec2 | The pith, off the spin axis; each blank picks a new one | 0.7 to 1.9 from the axis |
 | `uRings` | float | Growth rings per scene unit | 22, 0.8 to 1.2 times per blank |
 | `uWobble` | float | How far the rings wander | 0.035 |
-| `uEarly`, `uLate`, `uFleck` | vec3 | Beech colours: early wood, late wood, ray flecks | `#dcb48c`, `#bf9068`, `#9a6a46` |
+| `uEarly`, `uLate`, `uFleck` | vec3 | Beech colours: early wood, late wood, ray flecks | `#d6a77a`, `#a8724a`, `#8a5a38` |
+| `uBump` | float | Relief depth of fibres, pores and the sawn skin, by screen derivatives | 0.0025 |
 | `uSkin` | float | Brightness of the uncut surface against fresh wood | 0.72 |
 | `uBlur` | float | The angle the piece turns in one frame; the grain smears over it in 6 taps | 0 at rest |
 | `uPieceInv` | mat4 | World to piece space, each frame | |
+
+Per-ring attributes: `aCut` (1 where a cut took the skin off) and `aAO` (light a groove still gets, from the walls within 12 stations).
 
 ## Sound
 
