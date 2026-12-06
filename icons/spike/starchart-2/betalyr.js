@@ -21,6 +21,11 @@ export const markup = `<defs>
   <linearGradient id="scy-gas" class="gasg" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color: oklch(0.9 0.05 230); stop-opacity: 0.85"/><stop offset="0.6" style="stop-color: oklch(0.88 0.06 80); stop-opacity: 0.75"/><stop offset="1" style="stop-color: oklch(0.95 0.07 80)"/></linearGradient>
   <radialGradient id="scy-spot"><stop offset="0" style="stop-color: #fff"/><stop offset="0.3" style="stop-color: oklch(0.95 0.07 85); stop-opacity: 0.8"/><stop offset="1" style="stop-color: oklch(0.8 0.1 70); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scy-haze"><stop offset="0" style="stop-color: oklch(0.5 0.06 240); stop-opacity: 0.3"/><stop offset="0.6" style="stop-color: oklch(0.3 0.04 250); stop-opacity: 0.12"/><stop offset="1" style="stop-color: oklch(0.2 0.02 260); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scy-cell"><stop offset="0" style="stop-color: #fff; stop-opacity: 0.5"/><stop offset="1" style="stop-color: oklch(0.95 0.04 235); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scy-limb"><stop offset="0.6" style="stop-color: oklch(0.35 0.1 262); stop-opacity: 0"/><stop offset="0.9" style="stop-color: oklch(0.35 0.1 262); stop-opacity: 0.22"/><stop offset="1" style="stop-color: oklch(0.3 0.1 265); stop-opacity: 0.45"/></radialGradient>
+  <radialGradient id="scy-core" cx="0.42" cy="0.4" r="0.45"><stop offset="0" style="stop-color: #fff; stop-opacity: 0.6"/><stop offset="1" style="stop-color: #fff; stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scy-ring"><stop offset="0.7" style="stop-color: oklch(0.92 0.06 240); stop-opacity: 0"/><stop offset="0.78" style="stop-color: oklch(0.94 0.05 238); stop-opacity: 0.6"/><stop offset="1" style="stop-color: oklch(0.75 0.09 250); stop-opacity: 0"/></radialGradient>
+  <clipPath id="scy-sclip"><circle r="${RD}"/></clipPath>
   <clipPath id="scy-dclip"><ellipse rx="${RX}" ry="${RY}"/></clipPath>
 </defs>
 <ellipse cx="64" cy="64" rx="64" ry="46" fill="url(#scy-haze)"/>
@@ -34,6 +39,12 @@ export const markup = `<defs>
       <ellipse rx="12" ry="${f(RY * 12 / RX)}" stroke-width="3" stroke-dasharray="14 30 20 20" opacity="0.16"/>
     </g></g>
     <ellipse rx="6" ry="4" fill="url(#scy-spot)"/>
+    <!-- The hot inner band is two strokes, not a blur: a moving blur flickers. -->
+    <ellipse rx="9" ry="${f(RY * 9 / RX)}" fill="none" stroke="oklch(0.98 0.04 88)" stroke-width="3.4" opacity="0.2"/>
+    <ellipse class="hot" rx="9" ry="${f(RY * 9 / RX)}" fill="none" stroke="oklch(0.99 0.03 90)" stroke-width="1" opacity="0.55"/>
+    <!-- A hard edge line, then a faint ring just outside it. -->
+    <ellipse rx="${RX - 1}" ry="${RY - 0.5}" fill="none" stroke="oklch(0.85 0.08 70)" stroke-width="0.8" opacity="0.3"/>
+    <ellipse rx="${RX + 3}" ry="${RY + 1.5}" fill="none" stroke="oklch(0.8 0.08 65)" stroke-width="0.8" opacity="0.14"/>
   </g>
   <path class="gas wide" fill="url(#scy-gas)" opacity="0.32"/>
   <path class="gas core" fill="url(#scy-gas)" opacity="0.85"/>
@@ -41,9 +52,20 @@ export const markup = `<defs>
   <circle class="spot" r="7" fill="url(#scy-spot)"/>
   <g class="donor">
     <circle r="${RD * 1.5}" fill="url(#scy-halo)"/>
+    <circle class="ring" r="${RD / 0.78}" fill="url(#scy-ring)" opacity="0.6"/>
     <circle r="${RD}" fill="url(#scy-body)"/>
+    <g clip-path="url(#scy-sclip)"><g class="cells">
+      <circle cx="-6" cy="-7" r="9" fill="url(#scy-cell)"/>
+      <circle cx="8" cy="2" r="7" fill="url(#scy-cell)" opacity="0.8"/>
+      <circle cx="-3" cy="9" r="6" fill="url(#scy-cell)" opacity="0.6"/>
+      <circle cx="11" cy="-10" r="5" fill="url(#scy-cell)" opacity="0.5"/>
+    </g></g>
+    <circle r="${RD}" fill="url(#scy-limb)"/>
+    <circle r="${RD}" fill="url(#scy-core)"/>
     <circle r="${RD}" fill="url(#scy-lit)"/>
     <circle r="${RD}" fill="none" stroke="url(#scy-rim)" stroke-width="2"/>
+    <circle r="${RD + 0.8}" fill="none" stroke="oklch(0.96 0.04 238)" stroke-width="0.9" opacity="0.4"/>
+    <circle class="ring2" r="${RD + 3.4}" fill="none" stroke="oklch(0.9 0.06 242)" stroke-width="0.8" opacity="0.18"/>
   </g>
 </g>`;
 
@@ -52,6 +74,7 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const bodies = svg.querySelector('.bodies'), donor = svg.querySelector('.donor'), partner = svg.querySelector('.partner');
   const wide = svg.querySelector('.wide'), core = svg.querySelector('.core'), flow = svg.querySelector('.flow'), spot = svg.querySelector('.spot');
+  const cells = svg.querySelector('.cells'), ring = svg.querySelector('.ring'), hot = svg.querySelector('.hot');
   const gasg = svg.querySelector('.gasg'), arms = svg.querySelector('.arms'), pglow = svg.querySelector('.pglow'), jets = svg.querySelector('.jets');
   // ph: orbital phase in degrees. pour: the stream's flow. run: the flow's travel. turn: the disc's spiral arms.
   // inc: how far the orbit leans toward the eye. sw: a slow sway while the pointer stays.
@@ -96,6 +119,10 @@ export function draw(svg) {
     arms.setAttribute('transform', `scale(1 ${f(RY / RX)}) rotate(${f(st.turn * 360)}) scale(1 ${f(RX / RY)})`);
     pglow.setAttribute('opacity', f(0.75 + 0.25 * st.pour));
     jets.setAttribute('opacity', f(0.6 + 0.4 * st.pour));
+    // The donor's cells drift a little as it pours.
+    cells.setAttribute('transform', `translate(${f(2.5 * st.pour)} ${f(-1.5 * st.pour)})`);
+    ring.setAttribute('opacity', f(0.6 + 0.3 * st.pour));
+    hot.setAttribute('opacity', f(0.5 + 0.3 * st.pour));
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
