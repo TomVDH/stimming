@@ -243,9 +243,9 @@ const DEEP_RATE = 3.75;
 // It leaves x32 at the near curve's pace, so the move has no kink there.
 // On the Sun it slows round the heliopause, so the crossing takes several ticks (Tom, 2026-12-06).
 const L_END = 20, HELIO_L = 14;
-function deepTable(slow) {
+function deepTable(slow, at = HELIO_L) {
   const N = 600, h = (L_END - 5) / N, g0 = 1 / 1.875;
-  const G = L => Math.exp(-((L - HELIO_L) ** 2));
+  const G = L => Math.exp(-((L - at) ** 2));
   const k = L => Math.exp(-(L - 5) / 1.5);
   // Steps of z per doubling: c, the slow bump, and the start's pace fading out.
   const a = L => g0 * k(L), b = L => 1 + slow * G(L) - k(L);
@@ -256,12 +256,16 @@ function deepTable(slow) {
   for (let i = 0; i < N; i++) { const L = 5 + (i + 0.5) * h; Ls.push(5 + (i + 1) * h); zs.push(zs[i] + (a(L) + c * b(L)) * h); }
   return { Ls, zs };
 }
-const DEEP = { base: deepTable(0), sun: deepTable(3) };
+// A star with a far stage slows the deep round it: the doublings, then how much (Tom, 2026-12-06).
+// The Sun slows round its heliopause.
+const DEEP_STAGE = { sun: [HELIO_L, 1.2] };
+const DEEP = { base: deepTable(0) };
+for (const [id, [L, k]] of Object.entries(DEEP_STAGE)) DEEP[id] = deepTable(k, L);
 // The z at L doublings on a deep table.
 const zAtL = (t, L) => t.zs[Math.round((L - 5) / (L_END - 5) * (t.zs.length - 1))];
 // Doublings from the full star at a deep z, read off the shown star's table.
 function deepL(z) {
-  const { Ls, zs } = DEEP[shown === 'sun' ? 'sun' : 'base'];
+  const { Ls, zs } = DEEP[shown] ?? DEEP.base;
   if (z <= Z_MAX) return 5;
   let lo = 0, hi = zs.length - 1;
   if (z >= zs[hi]) return L_END;
@@ -410,18 +414,17 @@ function toggleLens() {
 // The wheel, a pinch and the - and = keys move the zoom by dz.
 // Magnet notches: a pause near a stop settles the zoom on it (Tom, 2026-11-24).
 // All three show on the rail: the full star's large, the quarter's and the half's small (Tom, 2026-11-24).
-const NOTCH = 2, NOTCH_REACH = 0.4, MAGNETS = [0, 1, NOTCH];
-// A magnet catches 0.16 s after the input pauses, and settles in half the time (Tom: snappier).
+const NOTCH = 2, NOTCH_REACH = 0.2, MAGNETS = [0, 1, NOTCH];
+// A magnet catches 0.16 s after the input pauses, and settles gently (Tom, 2026-12-06: far lighter).
 // Sticky stops (Tom, 2026-11-24): the full star on the way in, the half view both ways.
-// x32 on the way out holds too; the next push goes into the deep (Tom, 2026-12-06).
 // A gesture that crosses one stops there; a later, separate gesture goes on.
 // Each entry: the stop, then the travel that it catches (-1 in, +1 out).
-const STICKY = [[NOTCH, -1], [1, -1], [1, 1], [Z_MAX, 1]];
+const STICKY = [[NOTCH, -1], [1, -1], [1, 1]];
 // A pause of GAP ms ends a gesture; PUSH is the travel that leaves the stop.
-const GAP = 220, PUSH = 0.25;
-// A hand gesture leads the view by three quarters of a stop at most: three wheel ticks.
+const GAP = 220, PUSH = 0.06;
+// A hand gesture leads the view by one stop at most.
 // A fling cannot run the target to the end, so the view stops close to the hand.
-const LEAD = 0.75;
+const LEAD = 1;
 const stick = { at: null, dir: 0, armed: false, push: 0, last: 0 };
 let settle = 0;
 function zoomBy(dz) {
@@ -489,14 +492,14 @@ function follow(x, X, v, T, dt, firm = false) {
   if (firm && (X - x) * (nx - X) > 0) return [X, 0];
   return [nx, nv];
 }
-// Each follower's time constant at Zoom weight 1; the house weight 2 settles a stop in about 2.1 s (Tom, 2026-11-26).
-const ZOOM_T = 0.22;
+// Each follower's time constant at Zoom weight 1; the house weight 2 settles a stop in about 1.8 s (Tom, 2026-12-06).
+const ZOOM_T = 0.19;
 // Zooming in is gently heavier than zooming out.
 const ZOOM_IN = 1.18;
 // Steps both followers; true while the zoom moves.
 // Steps the two followers toward the target.
 function stepFollow(dt) {
-  const T = ZOOM_T * gv('zoomWeight', 2) * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.5 : 1);
+  const T = ZOOM_T * gv('zoomWeight', 2) * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.85 : 1);
   [cam.aim, cam.va] = follow(cam.aim, cam.to, cam.va, T, dt, true);
   [cam.z, cam.v] = follow(cam.z, cam.aim, cam.v, T, dt, true);
   cam.z = clamp(cam.z, zLo(), Z_DEEP);
