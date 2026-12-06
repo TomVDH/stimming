@@ -162,7 +162,7 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 <script type="module">
 import { markLetters } from '../shared/mark.js';
 import { barCore } from '../shared/signal-core.js';
-import { mountSignal } from '../shared/signal.js';
+import { mountSignal, setAcc as applyAccent } from '../shared/signal.js';
 import { SPRITE, injectSprite, flagsHTML, techHTML, gateHTML, glyph, inkOf } from '../shared/access.js';
 import { parseAnnexMarkdown, renderAnnexHTML } from '../shared/annex-content.js';
 
@@ -177,24 +177,6 @@ const list = Object.entries(toys).filter(([, t]) => t.accent).sort((a, b) => (a[
 let at = Math.max(0, list.findIndex(([id]) => id === 'fireworks'));
 const cur = () => list[at][0];
 
-// The toy's ink, as shared/signal.js derives it, for 4.5:1 text.
-const L = c => Number(c.match(/oklch\(([\d.]+)/)?.[1] ?? 0.94);
-const onDark = l => (l ** 3 + 0.05) / 0.0541;
-function applyAccent(el, acc) {
-  const a = acc || 'var(--fg)';
-  const stops = acc?.match(/oklch\([^)]*\)/g) || [];
-  const img = a.includes('gradient(') ? a : `linear-gradient(${a}, ${a})`;
-  let fill = img, on = 'var(--bg)';
-  if (stops.length && Math.min(...stops.map(c => onDark(L(c)))) < 4.5) {
-    const best = stops.reduce((p, c) => (L(c) > L(p) ? c : p));
-    fill = `linear-gradient(${best}, ${best})`;
-    if (onDark(L(best)) < 4.5) on = 'var(--fg)';
-  }
-  el.style.setProperty('--acc-ink', stops[0] && a.includes('gradient(') ? stops[0] : a);
-  el.style.setProperty('--acc-img', img);
-  el.style.setProperty('--acc-fill', fill);
-  el.style.setProperty('--acc-on', on);
-}
 
 const NEUTRALS = [
   ['--bg', 'oklch(0.16 0.012 275)'], ['--surface', 'oklch(0.195 0.014 275)'], ['--stage', 'oklch(0.2 0.012 270)'],

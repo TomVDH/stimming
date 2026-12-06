@@ -35,7 +35,7 @@ const onDark = (L: number) => (L ** 3 + 0.05) / 0.0541;
  * @param {HTMLElement} el
  * @param {string | null | undefined} acc
  */
-function setAcc(el: HTMLElement, acc: string | null | undefined) {
+export function setAcc(el: HTMLElement, acc: string | null | undefined) {
     const a = acc || 'var(--fg)';
     const stops = acc?.match(/oklch\([^)]*\)/g) || [];
     const img = a.includes('gradient(') ? a : `linear-gradient(${a}, ${a})`;
