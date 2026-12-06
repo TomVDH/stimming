@@ -61,7 +61,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     toolRow('feed', 'Feed', 0.05, 2, 0.01, 'Chisel'),
     toolRow('half', 'Nose half width', 0.01, 0.2, 0.005),
     toolRow('reach', 'Reach', 0.1, 1.5, 0.01),
-    { id: 'shutter', label: 'Spin blur', type: 'slider' as const, min: 0, max: 3, step: 0.05, value: GRAIN.shutter, persist: true, group: 'Wood',
+    { id: 'shutter', label: 'Spin blur', type: 'slider' as const, min: 0, max: 5, step: 0.05, value: GRAIN.shutter, persist: true, group: 'Wood',
       onInput: (v: number) => { GRAIN.shutter = v; wake(); } },
     { id: 'skin', label: 'Old skin', type: 'slider' as const, min: 0.3, max: 1, step: 0.01, value: woodU.uSkin.value, persist: true,
       onInput: (v: number) => { woodU.uSkin.value = v; wake(); } },

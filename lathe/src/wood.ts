@@ -27,7 +27,7 @@ export const woodU = {
   uBump: { value: 0.0025 },
 };
 
-// Dev tuning: the shutter scales the smear.
+// Dev tuning: the smear angle is 0.4 rad per turn a second, times shutter.
 export const GRAIN = { shutter: 1 };
 
 const NOISE = /* glsl */ `
@@ -58,7 +58,7 @@ Wd wood(vec3 p, float fine) {
   // Fibres: long streaks along the grain, coarse enough to hold at any zoom.
   float fibre = wNoise(s * vec3(3.0, 55.0, 55.0));
   // Pores: finer streaks, faded out when they would shimmer.
-  float pore = mix(0.5, wNoise(s * vec3(6.0, 160.0, 160.0)), fine);
+  float pore = fine > 0.0 ? mix(0.5, wNoise(s * vec3(6.0, 160.0, 160.0)), fine) : 0.5;
   // Rays: short dark flecks, the mark of beech.
   float fleck = smoothstep(0.8, 0.92, wNoise(s * vec3(55.0, 120.0, 120.0)));
   // Colour drifts slowly through the blank, as in a real board.
@@ -72,17 +72,25 @@ Wd wood(vec3 p, float fine) {
   float r = 0.5 - 0.08 * late - 0.06 * fleck + 0.12 * (1.0 - pore);
   return Wd(c, h, r);
 }
-// The grain smeared over the turn of one frame; relief fades with the smear.
+// The grain smeared over the blur angle; relief fades with the smear.
 Wd woodTurned(vec3 p, float fine) {
   Wd w = wood(p, fine);
   if (uBlur < 0.002) return w;
+  // A wide smear needs more taps; each pixel shifts its taps by a random step.
+  int n = int(clamp(ceil(uBlur * 8.0), 3.0, 12.0));
+  float j = wHash(vec3(floor(gl_FragCoord.xy), 7.0));
   vec3 sum = vec3(0.0);
-  for (int k = 0; k < 6; k++) {
-    float a = (float(k) / 5.0 - 0.5) * uBlur;
+  float rough = 0.0;
+  for (int k = 0; k < 12; k++) {
+    if (k >= n) break;
+    float a = ((float(k) + j) / float(n) - 0.5) * uBlur;
     float c = cos(a), s = sin(a);
-    sum += wood(vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z), fine).c;
+    Wd t = wood(vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z), fine);
+    sum += t.c;
+    rough += t.r;
   }
-  w.c = sum / 6.0;
+  w.c = sum / float(n);
+  w.r = rough / float(n);
   w.h *= 1.0 - smoothstep(0.0, 0.4, uBlur);
   return w;
 }
@@ -123,7 +131,7 @@ Wd wd = woodTurned(vPP, fine);
 // The sawn skin is rough and grey; a cut shows clean fibre.
 float skin = 1.0 - vCut;
 float saw = wNoise((vPP + uSeed) * vec3(9.0, 40.0, 40.0));
-wd.h += skin * 0.8 * saw;
+wd.h += skin * 0.8 * saw * (1.0 - smoothstep(0.0, 0.4, uBlur));
 ${end ? `// End grain: open pores read as dots, and the face drinks the light.
 float dots = smoothstep(0.55, 0.85, wNoise((vPP + uSeed) * vec3(4.0, 220.0, 220.0)));
 wd.c *= 0.78 * (1.0 - 0.25 * dots * fine);

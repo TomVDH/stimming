@@ -30,7 +30,7 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 
 - A close 3D view of a real lathe, seen a little from above and in front (Tom, 2026-12-06).
 - Free turning; Reset gives a fresh blank (Tom, 2026-12-06).
-- A Motor switch starts and stops the lathe. It runs up over 3.5 s and down over 5 s. Wood that does not turn does not cut. The feed is slow, and a deep cut drags the gouge along the rest (Tom, 2026-12-06).
+- A Motor switch starts and stops the lathe. It runs up over 3.5 s and down over 5 s. Wood that does not turn does not cut. Spin blur follows the speed: short streaks in the run-up, a soft smear at full speed. The feed is slow, and a deep cut drags the gouge along the rest (Tom, 2026-12-06).
 - A small dim workshop with one warm practical lamp. No neon.
 - Three views: an angled close view on the wood, an iso view and a wide view (Tom, 2026-12-06).
 - PBR and fidelity on the wood, the chisel and the lathe, one pass each (Tom, 2026-12-06).
@@ -127,7 +127,7 @@ The wood (`src/wood.ts`). Grain lives in piece space: x runs along the grain.
 | `uEarly`, `uLate`, `uFleck` | vec3 | Beech colours: early wood, late wood, ray flecks | `#d6a77a`, `#a8724a`, `#8a5a38` |
 | `uBump` | float | Relief depth of fibres, pores and the sawn skin, by screen derivatives | 0.0025 |
 | `uSkin` | float | Brightness of the uncut surface against fresh wood | 0.72 |
-| `uBlur` | float | The angle the piece turns in one frame; the grain smears over it in 6 taps | 0 at rest |
+| `uBlur` | float | The smear angle: 0.4 rad per turn a second, times Spin blur. The grain smears over it in 3 to 12 taps, each pixel shifted by a random step; relief fades with it | 0 at rest |
 | `uPieceInv` | mat4 | World to piece space, each frame | |
 
 Per-ring attributes: `aCut` (1 where a cut took the skin off) and `aAO` (light a groove still gets, from the walls within 12 stations).

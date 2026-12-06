@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-06T20:47:33Z
+updated_at: 2026-12-06T20:52:36Z
 parent: stimming-p0bu
 ---
 
@@ -28,3 +28,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - PBR and fidelity, one pass each: wood, chisel (seated on the rest), rig.
 
 - Motor switch (Space), run-up 3.5 s, run-down 5 s, feed 0.12, drag under load (Tom: wood shaved too fast, no motor control).
+
+- Spin blur follows motor speed, 3 to 12 jittered taps (Tom: wants rotational blur).

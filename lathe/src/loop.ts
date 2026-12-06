@@ -47,7 +47,8 @@ function loop(now: number) {
     try {
       const turn = state.spin * Math.PI * 2 * step;
       spinning.rotation.x -= turn;
-      woodU.uBlur.value = Math.min(Math.PI * 2, turn * GRAIN.shutter);
+      // Spin blur follows the speed: streaks in the run-up, a full smear at speed.
+      woodU.uBlur.value = Math.min(Math.PI * 2, 0.4 * state.spin * GRAIN.shutter);
       stepTool(step);
     } finally { draw(); }
     lastDraw = now;
