@@ -4030,6 +4030,67 @@
     }
    ]
   },
+  "glassrain.js": {
+   "users": [
+    {
+     "id": "beer",
+     "name": "Beer pour",
+     "shelf": "main"
+    },
+    {
+     "id": "benelux",
+     "name": "Border Run",
+     "shelf": "main"
+    },
+    {
+     "id": "carwash",
+     "name": "Car wash",
+     "shelf": "main"
+    },
+    {
+     "id": "gasgiant",
+     "name": "Gas giant dive",
+     "shelf": "main"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main"
+    },
+    {
+     "id": "trainride",
+     "name": "Train Ride",
+     "shelf": "main"
+    },
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "hurricane",
+     "name": "Hurricane eye",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "precipfield.js": {
    "users": [
     {

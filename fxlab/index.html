@@ -185,6 +185,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="seg"><button id="firePlay" aria-pressed="false">Play</button><button id="fireClear">Clear</button></div>
       <p class="note" id="fireNote"></p>
     </div></div>
+    <div class="r" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
     <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
       <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
     </div>
@@ -1445,7 +1446,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Matter', ['smoke', 'fire']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1595,12 +1596,12 @@ function benchPanel() {
   bar();
   $('benchNote').textContent = NOTES[tab];
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass']) $(id).hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass']) $(id).hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
   }
@@ -1681,6 +1682,7 @@ function benchPanel() {
   $('benchCloud').hidden = benchId !== 'clouds';
   $('benchPf').hidden = benchId !== 'precip';
   $('benchFire').hidden = benchId !== 'fire';
+  $('benchGlass').hidden = benchId !== 'glass';
   if (benchId === 'clouds') cloudPanel();
   if (benchId === 'daytime') {
     $('presets').replaceChildren(...[...Object.keys(HOURS), 'now'].map(n => {
@@ -1712,17 +1714,17 @@ function tick(now) {
   readout(); touch();
   if (moving) requestAnimationFrame(tick); else easing = false;
 }
-// Play runs the drops; the loop stops on Pause, another module or mode, or a hidden page.
+// Play runs the drops or the runs; the loop stops on Pause, another module or mode, or a hidden page.
 let pfT = 0, pfPlaying = false, pfLast = 0;
 function pfTick(now) {
-  if (!pfPlaying || mode !== 'bench' || benchId !== 'precip' || document.hidden) { pfPlaying = false; pfButton(); return; }
+  if (!pfPlaying || mode !== 'bench' || !BENCH[benchId]?.anim || document.hidden) { pfPlaying = false; pfButton(); return; }
   pfT += Math.min(0.05, (now - pfLast) / 1000);
   pfLast = now;
   drawBench();
   requestAnimationFrame(pfTick);
 }
-function pfButton() { $('pfPlay').textContent = pfPlaying ? 'Pause' : 'Play'; $('pfPlay').setAttribute('aria-pressed', String(pfPlaying)); }
-$('pfPlay').addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
+function pfButton() { for (const b of [$('pfPlay'), $('glassPlay')]) { b.textContent = pfPlaying ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(pfPlaying)); } }
+for (const b of [$('pfPlay'), $('glassPlay')]) b.addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
 // Fire loads on first open; its loop runs only on Play, while Fire is open.
 /** @type {Awaited<ReturnType<typeof fireBench>> | undefined} */
 let F, fireLoad = null, fireSize = '';

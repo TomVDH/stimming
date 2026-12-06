@@ -11,6 +11,7 @@ import { PRECIPFIELD } from '../shared/precipfield.js';
 import { FLARE } from '../shared/flare.js';
 import { DEV_ROWS } from '../shared/devrows.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
+import { GLASS_RAIN } from '../shared/glassrain.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -69,8 +70,18 @@ export const BENCH = {
     ['asymmetry', 'Phase g', -0.9, 0.9, 0.01, 0], ['powder', 'Powder', 0, 1, 0.01, 0.59], ['multiScattering', 'Multi-scatter', 0, 1, 0.01, 1],
     ['steps', 'March steps', 8, 48, 1, 22, 'setSteps(): Fire’s quality steps use 12 to 22.'],
   ] },
+  // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
+  glass: { name: 'Glass rain', file: 'glassrain.js', anim: true, knobs: [
+    ['wet', 'Wet', 0, 1.4, 0.01, 0.9], ['dens', 'Bead density', 0, 2, 0.01, 0.4, 'Train Ride passes 0.4; the module default is 1.'],
+    ['wind', 'Wind (km/h)', 0, 45, 0.5, 6, 'Above 5 it strips big beads; above 18 runs slide freely.'],
+    ['angle', 'Run angle', -1.2, 1.2, 0.01, 0, '0 runs straight down; speed tilts the runs aft.'],
+    ['speed', 'Run speed', 0, 3, 0.01, 1, 'Flow per second. A toy integrates flow on the CPU.'],
+    ['fog', 'Fog', 0, 1, 0.01, 0.25], ['patch', 'Fog patches', 0, 1, 0.01, 0.3, 'grFog() grow: patches spread from the frame.'],
+    ['scale', 'Pane (m)', 0.3, 3, 0.01, 1, 'Lab only: the frame height in metres.'],
+    ['hour', 'Hour', 0, 24, 0.05, 19.5, 'Lab only: the view behind is the Daytime test scene.'],
+  ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
-  precip: { name: 'Precip', file: 'precipfield.js', knobs: [
+  precip: { name: 'Precip', file: 'precipfield.js', anim: true, knobs: [
     ...bare('precip', { expo: 'The streak: one exposure of travel.' }),
     ['count', 'Drops', 500, 20000, 100, 6000, 'Lab only, like the focus and the lens.'], ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
   ] },
@@ -307,6 +318,44 @@ void main() { o = vec4(vCol * pfCover(vQ, vLen, vW), 1.0); }`;
 // The lamp, in metres; the view looks down -z with focal length F.
 const LAMP = [0.8, 2.0, -4.5], LAMP_C = [300, 210, 120], PF_F = 1.6;
 
+// The Glass rain card: the view behind, seen through beads, runs and fog.
+const GR_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uScene;
+uniform vec2 uRes, uM;
+uniform float uWet, uWind, uDens, uFlow, uFog, uPatch, uScale;
+${GLASS_RAIN}
+// The lab's fog blur: 12 taps on a ring. Toys use bokeh.js.
+vec3 labBlur(vec2 uv, float r, float asp) {
+  vec3 s = texture(uScene, uv).rgb;
+  for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; s += texture(uScene, uv + r * vec2(cos(a) / asp, sin(a))).rgb; }
+  return s / 13.0;
+}
+void main() {
+  float asp = uRes.x / uRes.y;
+  vec2 hs = 0.5 * vec2(asp, 1.0) * uScale, p = (vUv - 0.5) * 2.0 * hs;
+  vec2 off = vec2(0.0);
+  float cv = 0.0, rm = 0.0, spec = 0.0, clear = 0.0;
+  vec3 Ls = vec3(0.28, 0.5, 0.82);
+  // Train Ride's call: the drops run at 0.45 of the pane scale.
+  vec2 pr = p * 0.45;
+  grBeads(pr, uWet, 1.0 - 0.5 * smoothstep(5.0, 40.0, uWind), uDens, Ls, off, rm, spec, cv);
+  grRuns(pr, uM, uFlow, uWet, 1.0 + uWind / 18.0, 1.0 - smoothstep(4.0, 18.0, uWind), Ls, off, rm, spec, cv, clear);
+  off /= 0.45;
+  // The frame is the pane's edge; edge is negative inside.
+  vec2 e = abs(p) - hs;
+  float fg = clamp(grFog(p, uFog, max(e.x, e.y), uPatch) * (1.0 - clear * 0.95) * (1.0 - cv * 0.8), 0.0, 1.0);
+  vec2 su = vUv + off / (2.0 * hs);
+  vec3 sharp = texture(uScene, su).rgb;
+  vec3 blur = fg > 0.02 ? labBlur(su, 0.02, asp) : sharp;
+  vec3 c = mix(sharp, blur, smoothstep(0.05, 0.55, fg)) * vec3(0.8, 0.84, 0.81);
+  c = c * (1.0 - 0.8 * fg) + blur * fg;
+  c *= 1.0 - 0.7 * rm;
+  c += vec3(1.6, 1.5, 1.3) * spec;
+  o = vec4(c, 1.0);
+}`;
+
 // The post chain: bloom, grade, then one output curve; each part can switch off.
 const FINAL_FS = `#version 300 es
 precision highp float;
@@ -361,7 +410,7 @@ void main() {
  * @param {WebGL2RenderingContext} gl
  */
 export async function bench(gl) {
-  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP) });
+  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP) });
   const bloom = bloomChain(gl), vao = gl.createVertexArray();
   /** @type {ReturnType<typeof target>[]} The lab blur's levels: down, then up. */
   let labD = [], labU = [];
@@ -392,7 +441,7 @@ export async function bench(gl) {
     return n > 1 ? labU[0] : labD[0];
   };
   /** @type {ReturnType<typeof target> | null} */
-  let sceneT = null;
+  let sceneT = null, glassT = null;
   return {
     /**
      * Draws one module's scene to the canvas.
@@ -437,7 +486,7 @@ export async function bench(gl) {
       gl.uniform3fv(u.uSunD, d.sun); gl.uniform3fv(u.uMoonD, d.moon);
       gl.uniform3fv(u.uKey, d.light.map(x => x * d.level)); gl.uniform3fv(u.uAmb, d.ambient);
       gl.uniform1f(u.uStars, d.stars); gl.uniform1f(u.uSunUp, d.sunUp); gl.uniform1f(u.uMoonUp, d.moonUp);
-      gl.uniform1fv(u.uLamp, MARKS.map(m => photocell(d.lamps, m, v.cell)));
+      gl.uniform1fv(u.uLamp, MARKS.map(m => photocell(d.lamps, m, v.cell ?? 0.025)));
       tri(gl, sceneT, vao);
       // The drops add onto the scene target.
       if (id === 'precip') {
@@ -454,12 +503,27 @@ export async function bench(gl) {
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, v.count);
         gl.disable(gl.BLEND);
       }
+      // Glass rain reads the scene through the pane into its own target.
+      let srcT = sceneT;
+      if (id === 'glass') {
+        if (!glassT || glassT.w !== sw || glassT.h !== sh) { if (glassT) free(gl, glassT); glassT = target(gl, sw, sh); }
+        const g = P.gr, w = g.u;
+        gl.useProgram(g.p);
+        bind(gl, g, 'uScene', 0, sceneT);
+        gl.uniform2f(w.uRes, sw, sh);
+        gl.uniform2f(w.uM, Math.sin(v.angle), -Math.cos(v.angle));
+        gl.uniform1f(w.uFlow, t * v.speed);
+        for (const [n, key] of [['uWet', 'wet'], ['uWind', 'wind'], ['uDens', 'dens'], ['uFog', 'fog'], ['uPatch', 'patch'], ['uScale', 'scale']]) gl.uniform1f(w[n], v[key]);
+        gl.bindVertexArray(vao);
+        tri(gl, glassT, vao);
+        srcT = glassT;
+      }
       // The Flash guard card skips the shared chain: that chain is always guarded.
       const on = guard && v.call !== 'off', q = guard ? { ...post, glow: true, strength: v.strength } : post;
-      const bt = guard ? labBlur(sceneT.tex, sw, sh, v.spread, on) : q.glow ? bloom.render(sceneT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels }) : sceneT.tex;
+      const bt = guard ? labBlur(sceneT.tex, sw, sh, v.spread, on) : q.glow ? bloom.render(srcT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels }) : srcT.tex;
       gl.bindVertexArray(vao);
       gl.useProgram(P.final.p);
-      bind(gl, P.final, 'uScene', 0, sceneT);
+      bind(gl, P.final, 'uScene', 0, srcT);
       bind(gl, P.final, 'uBloom', 1, bt);
       const f = P.final.u;
       gl.uniform2f(f.uRes, W, H);

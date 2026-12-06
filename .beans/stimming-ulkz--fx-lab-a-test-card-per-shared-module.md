@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-05T20:15:00Z
-updated_at: 2026-12-06T08:41:00Z
+updated_at: 2026-12-06T08:43:56Z
 parent: stimming-3s8z
 ---
 
@@ -58,3 +58,13 @@ Tom, 2026-12-06: "the fx lab should be able to field everything in our stack".
 - [x] tools/stackaudit.mjs lists fire.js; fxlab/data.json gains only the fire.js record (a full --write rewrites 34k lines of docs/inventory-stack.json).
 - [ ] Toys tab shows 1 toy: the audit misses toys that load fire.js from sub-files (beer/src, tablecloth, jethover, starchart).
 - [x] Tom's look at the card (2026-12-06: "Looks right").
+
+## Glass rain card (2026-12-06)
+
+Tom, 2026-12-06: "Glass rain next".
+
+- [x] A bench card: the Daytime test scene seen through grBeads, grRuns and grFog, then the shared post chain. The fog blur is a lab blur, not bokeh.js.
+- [x] 9 knobs: wet, bead density, wind, run angle, run speed, fog, fog patches; pane size and hour are lab only.
+- [x] Play shares Precip's clock; the loop stops on another module.
+- [x] fxlab/data.json gains the glassrain.js record: 11 toys.
+- [ ] Tom's look at the card.
