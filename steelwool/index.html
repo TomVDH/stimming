@@ -120,7 +120,8 @@ const ui = initPage({ id: 'steelwool', bar: {
   ], onPick: v => { grade = v; act.grade(); } },
   actions: [
     { verb: 'blow', key: 'Space', hold: true, onDown: () => act.blow(true), onUp: () => act.blow(false) },
-    { verb: 'reset', key: 'R', onPress: () => act.reset() },
+    // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
+    { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() },
   ],
   settings: [
     { type: 'slider', id: 'sparks', label: 'Sparks', min: 0, max: 1, step: 0.05, value: 1, persist: true, onInput: v => { sparkAmt = v; } },
@@ -1191,15 +1192,23 @@ function frame(t) {
 // A still hold of 280 ms blows instead.
 let holdTo = 0;
 const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+// Reset shows once a touch or a blow changes the pad; a new pad hides it.
+function showReset(on) {
+  const a = ui.action('reset');
+  if (a) a.hidden = !on;
+}
+showReset(false);
 function contact(x, y, big) {
   const [px, py] = toPad(x, y);
   const hit = burn.touch(px, py, big ? 0.03 : 0.017, big ? 1.2 : 1.1);
   if (!hit) return false;
+  showReset(true);
   if (big) { burstAt(x, y, 26); flashAt(x, y); zapSound(x); } else { burstAt(x, y, 3, 3.1); scrapeSound(x); }
   wake();
   return true;
 }
 function startBlow(x, y, src) {
+  showReset(true);
   const [px, py] = src === 'key' ? (burn.burning ? [burn.cx, burn.cy] : [0, 0]) : toPad(x, y);
   blow.x = px; blow.y = py;
   blow.r = src === 'key' ? 0.95 : 0.42;
@@ -1285,8 +1294,8 @@ function preburn() {
   burn.touch(px, py, 0.03, 1.2);
   for (let i = 0; i < 150; i++) burn.step(1 / 60);
 }
-act.grade = () => { padSeed = 1 + Math.floor(Math.random() * 2147483000); newPad(padSeed); thumpSound(); if (ready) render(); wake(); };
-act.reset = () => { padSeed = 1 + Math.floor(Math.random() * 2147483000); newPad(padSeed); thumpSound(); if (ready) render(); wake(); };
+act.grade = () => { showReset(false); padSeed = 1 + Math.floor(Math.random() * 2147483000); newPad(padSeed); thumpSound(); if (ready) render(); wake(); };
+act.reset = () => { showReset(false); padSeed = 1 + Math.floor(Math.random() * 2147483000); newPad(padSeed); thumpSound(); if (ready) render(); wake(); };
 act.blow = on => { if (on) startBlow(0, 0, 'key'); else endBlow('key'); };
 
 /* ---------- ready ---------- */
