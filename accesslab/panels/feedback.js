@@ -2104,7 +2104,8 @@ async function save() {
       desk.toast(`Saved ${current}.json and rebuilt the master`);
       return status('Saved docs/inventory/' + current + '.json and docs/inventory.json · commit to publish');
     }
-    if (response.status !== 404) return status(`Save failed: ${await response.text()}`);
+    // A plain static server refuses the PUT; then the file picker takes over.
+    if (![404, 405, 501].includes(response.status)) return status(`Save failed: ${await response.text()}`);
   } catch {}
   const pick = /** @type {any} */ (window).showDirectoryPicker;
   if (pick) {
