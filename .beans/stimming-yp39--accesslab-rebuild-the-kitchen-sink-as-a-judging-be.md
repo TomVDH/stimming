@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T20:02:29Z
+updated_at: 2026-12-06T20:05:55Z
 parent: stimming-wr49
 ---
 
@@ -22,7 +22,7 @@ Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul
 - [x] Show the real annex: Pop field's own page in an iframe, scrolled to its annex (the hand-made sample looked wrong, Tom 2026-12-05)
 - [ ] Organize by part (Tom, 2026-12-06): 1 Parts section (hover minis, controls, keycaps; then segments, stepper, slider, settings rows, choice tiles: done); 2 Live; 3 Sheets; 4 Gates tightened; 5 Annex; 6 Type and ink
 - [ ] Live bar follows the toy: remount with teardown, one sheet at a time, ?toy=
-- [ ] Phone: one-row header, measured scroll margin, Strobe off the screen edge
+- [x] Phone header: the desk's tab row centres the held tab, clear of the edge fade (the kitchen sink's own header is hidden in the desk)
 - [x] Display sample and label to B612 700 (800 was a faked bold)
 - [x] Visible --bg swatch (hairline, from the Type and ink merge)
 - [x] Way back label: the Annex row names the Credits brand link; the way back is the stage-top diamond

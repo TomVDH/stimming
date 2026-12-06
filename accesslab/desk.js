@@ -168,7 +168,12 @@ function centreStrip() {
 }
 function drawTabs() {
   const tabs = [...panels.map(p => [p.id, p.label, p.status?.(desk.item, desk) || '']), ['yaml', 'YAML', '']];
-  $('tabs').innerHTML = tabs.map(([id, l, s], i) => `${i ? '<span class="sl">/</span>' : ''}<button class="w" type="button" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${l}${s ? ` <small>${esc(s)}</small>` : ''}</button>`).join('');
+  const row = $('tabs');
+  row.innerHTML = tabs.map(([id, l, s], i) => `${i ? '<span class="sl">/</span>' : ''}<button class="w" type="button" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${l}${s ? ` <small>${esc(s)}</small>` : ''}</button>`).join('');
+  // On a narrow screen the held tab can sit under the edge fade.
+  // The row centres it and scrolls only itself, so the page stays put.
+  const held = /** @type {HTMLElement | null} */ (row.querySelector('[aria-selected="true"]'));
+  if (held) row.scrollLeft = held.offsetLeft - row.offsetLeft - (row.clientWidth - held.offsetWidth) / 2;
   tabFade?.update();
 }
 function drawHead() {
