@@ -47,16 +47,20 @@ export function draw(svg) {
   const head = svg.querySelector('.head'), face = svg.querySelector('.face'), halo = svg.querySelector('.halo');
   const fog = svg.querySelector('.fog'), hard = svg.querySelector('.hard');
   // a: the ion tail, straight away from the sun. b: the dust tail, which lags. len: tail reach. glow: the sun's heat.
+  // w and puff belong to the loop while the pointer stays.
   const REST = { a: 38, b: 50, len: 0.86, glow: 0 };
-  const st = { ...REST };
+  const st = { ...REST, w: 0, puff: 0 };
   const paint = () => {
     const r = st.a * DEG, hx = C[0] - BACK * Math.cos(r), hy = C[1] - BACK * Math.sin(r);
     head.setAttribute('transform', `translate(${f(hx)} ${f(hy)})`);
     face.setAttribute('transform', `rotate(${f(st.a)})`);
-    ion.setAttribute('transform', `translate(${f(hx)} ${f(hy)}) rotate(${f(st.a)})`);
-    dust.setAttribute('transform', `translate(${f(hx)} ${f(hy)}) rotate(${f(st.b)})`);
-    reach.forEach(g => g.setAttribute('transform', `scale(${f(st.len)} 1)`));
-    halo.setAttribute('opacity', f(0.45 + 0.4 * st.glow));
+    // The solar wind flicks the ion tail fast; the heavy dust tail sways slowly.
+    const wv = 2 * Math.PI * st.w;
+    ion.setAttribute('transform', `translate(${f(hx)} ${f(hy)}) rotate(${f(st.a + 3 * Math.sin(wv * 3) * st.glow)})`);
+    dust.setAttribute('transform', `translate(${f(hx)} ${f(hy)}) rotate(${f(st.b + 2.5 * Math.sin(wv) * st.glow)})`);
+    reach[0].setAttribute('transform', `scale(${f(st.len)} 1)`);
+    reach[1].setAttribute('transform', `scale(${f(st.len * (1 + 0.07 * st.puff * st.glow))} 1)`);
+    halo.setAttribute('opacity', f(0.45 + 0.4 * st.glow + 0.15 * st.puff * st.glow));
     hard.setAttribute('opacity', f(0.7 + 0.3 * st.glow));
     fog.setAttribute('opacity', f(0.65 + 0.35 * st.glow));
   };
@@ -75,16 +79,24 @@ export function draw(svg) {
     const dx = C[0] - p[0], dy = C[1] - p[1];
     if (dx * dx + dy * dy < 64) return;
     const t = Math.atan2(dy, dx) / DEG;
+    // A nearer sun drives longer tails.
+    tw({ len: Math.max(0.9, Math.min(1.15, 1.25 - Math.hypot(dx, dy) / 120)) }, 2.2, 'power1.inOut');
     gsap.to(st, { a: near(t, st.a), duration: 1.6, ease: 'power2.out', overwrite: 'auto', onUpdate: paint });
     gsap.to(st, { b: near(t, st.b), duration: 2.5, ease: 'power2.out', overwrite: 'auto', onUpdate: paint });
   };
+  let run = null;
   return {
     enter(p) {
       tw({ len: 1, glow: 1 }, 2.2, 'power1.inOut');
       aim(p);
+      // While the pointer stays, the tails stir and the coma puffs.
+      run ??= gsap.timeline({ repeat: -1, onUpdate: paint })
+        .fromTo(st, { w: 0 }, { w: 1, duration: 9, ease: 'none' }, 0)
+        .to(st, { puff: 1, duration: 2.25, ease: 'sine.inOut', yoyo: true, repeat: 3 }, 0);
     },
     move: aim,
     leave() {
+      run?.kill(); run = null;
       gsap.killTweensOf(st);
       gsap.to(st, { ...REST, a: near(REST.a, st.a), b: near(REST.b, st.b), duration: 2.2, ease: 'power2.inOut', onUpdate: paint });
     },
