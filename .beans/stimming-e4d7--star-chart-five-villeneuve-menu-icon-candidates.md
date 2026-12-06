@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:52:16Z
+updated_at: 2026-12-06T20:52:26Z
 parent: stimming-e35i
 ---
 
@@ -18,7 +18,7 @@ Five candidate icons, one module each, in a new icon gallery. The live icon stay
 - [x] Each icon reacts to enter, move, leave; idle does no frame work; reduced motion is still
 - [x] Live check on Tom's server, one still per icon
 - [x] Tom has seen them; commit and push
-- [ ] Tom picks one
+- [x] Tom picks one: the live icon stays; he calls it the grail (2026-12-06)
 
 ## Round 1 verdict (Tom, 2026-12-06)
 
