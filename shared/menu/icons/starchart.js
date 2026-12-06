@@ -1,84 +1,69 @@
-// Menu icon: Star Chart. The menu boot and mountIcon() draw it into an svg.
+// Menu icon: Star Chart. One brilliant star, its light split into long spikes.
+// The menu boot and mountIcon() draw it into an svg.
 import { context } from './kit.js';
 
 // The tile's svg attributes, for pages that draw the icon elsewhere.
-export const attrs = {"viewBox":"0 0 128 128","data-box":"9 27 110 74"};
+export const attrs = { viewBox: '0 0 128 128', 'data-box': '9 9 110 110' };
 
-export const markup = `
-              <!-- The black hole: a tilted disk with streaks, two jets and a shadow. -->
-              <g class="gx-tilt" transform="rotate(-16 64 64)">
-                <g clip-path="url(#c-gx-back)">
-                  <path class="gx-disk" d="M9 64A55 13.2 0 1 0 119 64A55 13.2 0 1 0 9 64ZM43 64A21 5.04 0 1 0 85 64A21 5.04 0 1 0 43 64Z" fill="url(#g-gx-disk)" fill-rule="evenodd"/>
-                  <g fill="none" stroke="oklch(0.99 0.02 90 / 0.55)" stroke-width="1.1" stroke-linecap="round">
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="28" ry="6.72" stroke-dasharray="5 9"/>
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="37" ry="8.88" stroke-dasharray="9 11"/>
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="47" ry="11.28" stroke-dasharray="6 14"/>
-                  </g>
-                </g>
-                <path class="gx-jet" d="M61 64L64 31L67 64Z" fill="url(#g-gx-jet)"/>
-                <path class="gx-jet" d="M61 64L64 31L67 64Z" fill="url(#g-gx-jet)" transform="rotate(180 64 64)"/>
-              </g>
-              <circle cx="64" cy="64" r="19.6" fill="none" stroke="oklch(0.9 0.1 80)" stroke-width="3.2"/>
-              <circle cx="64" cy="64" r="16" fill="oklch(0.09 0.012 275)"/>
-              <circle cx="64" cy="64" r="16.7" fill="none" stroke="oklch(0.97 0.03 230)" stroke-width="1.1"/>
-              <!-- The near half of the disk crosses in front of the shadow. -->
-              <g class="gx-tilt" transform="rotate(-16 64 64)">
-                <g clip-path="url(#c-gx-front)">
-                  <path class="gx-disk" d="M9 64A55 13.2 0 1 0 119 64A55 13.2 0 1 0 9 64ZM43 64A21 5.04 0 1 0 85 64A21 5.04 0 1 0 43 64Z" fill="url(#g-gx-disk)" fill-rule="evenodd"/>
-                  <g fill="none" stroke="oklch(0.99 0.02 90 / 0.55)" stroke-width="1.1" stroke-linecap="round">
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="28" ry="6.72" stroke-dasharray="5 9"/>
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="37" ry="8.88" stroke-dasharray="9 11"/>
-                    <ellipse class="gx-sk" cx="64" cy="64" rx="47" ry="11.28" stroke-dasharray="6 14"/>
-                  </g>
-                </g>
-              </g>
-            `;
+const C = [64, 64];
+const f = n => +n.toFixed(2);
+const DEG = Math.PI / 180;
+// The spikes: angle, reach, base width. Three long lines through the star, one short cross line.
+const SPIKES = [[90, 1, 4.4], [30, 1, 4.4], [150, 1, 4.4], [0, 0.5, 3.2]];
+// One spike line: a long thin diamond through the star.
+const spike = (a, L, w) => {
+  const d = [Math.cos(a * DEG), Math.sin(a * DEG)], n = [-d[1], d[0]];
+  const p = (u, v) => `${f(C[0] + d[0] * u + n[0] * v)} ${f(C[1] + d[1] * u + n[1] * v)}`;
+  return `M${p(L, 0)}L${p(0, w)}L${p(-L, 0)}L${p(0, -w)}Z`;
+};
+export const markup = `<defs>
+  <radialGradient id="starchart-haze" gradientUnits="userSpaceOnUse" cx="${C[0]}" cy="${C[1]}" r="64"><stop offset="0" style="stop-color: oklch(0.55 0.05 240); stop-opacity: 0.4"/><stop offset="0.45" style="stop-color: oklch(0.32 0.04 250); stop-opacity: 0.14"/><stop offset="1" style="stop-color: oklch(0.18 0.02 260); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="starchart-spike" class="sg" gradientUnits="userSpaceOnUse" cx="${C[0]}" cy="${C[1]}" r="60"><stop offset="0" style="stop-color: #fff"/><stop offset="0.3" style="stop-color: oklch(0.95 0.04 230); stop-opacity: 0.85"/><stop offset="0.7" style="stop-color: oklch(0.85 0.06 240); stop-opacity: 0.35"/><stop offset="1" style="stop-color: oklch(0.75 0.06 250); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="starchart-star"><stop offset="0" style="stop-color: #fff"/><stop offset="0.3" style="stop-color: oklch(0.97 0.03 220); stop-opacity: 0.9"/><stop offset="0.5" style="stop-color: oklch(0.85 0.06 235); stop-opacity: 0.3"/><stop offset="1" style="stop-color: oklch(0.7 0.06 245); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="starchart-gal"><stop offset="0" style="stop-color: oklch(0.9 0.05 70); stop-opacity: 0.8"/><stop offset="1" style="stop-color: oklch(0.6 0.06 40); stop-opacity: 0"/></radialGradient>
+</defs>
+<circle cx="${C[0]}" cy="${C[1]}" r="64" fill="url(#starchart-haze)"/>
+<!-- The spikes: each a wide faint band and a thin bright line. -->
+<g class="spikes">${SPIKES.map((s, i) => `<path class="sp" data-i="${i}" data-w="2.6" fill="url(#starchart-spike)" opacity="0.22"/><path class="sp" data-i="${i}" data-w="0.8" fill="url(#starchart-spike)" opacity="0.95"/>`).join('')}</g>
+<circle class="halo" cx="${C[0]}" cy="${C[1]}" r="52" fill="url(#starchart-star)" opacity="0.5"/>
+<circle class="glow" cx="${C[0]}" cy="${C[1]}" r="30" fill="url(#starchart-star)"/>
+<circle cx="${C[0]}" cy="${C[1]}" r="7" fill="#fff"/>`;
 
 export function draw(svg) {
-  const { gsap, d, ring, $, $$, toys, loop } = context(svg, 'starchart');
-  // Star Chart: the pointer tilts the black hole's disk; it feeds while hovered.
-  {
-    const f = n => +n.toFixed(2);
-    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-    const R0 = 21, R1 = 55;
-    const REST = { tilt: -16, incl: 0.24, jet: 0.5 };
-    // Streak rings: radius, dash, gap, laps per flow loop.
-    const STREAKS = [[28, 5, 9, 3], [37, 9, 11, 2], [47, 6, 14, 1]];
-    // An elliptic ring: outer and inner edge, squashed by k.
-    const annulus = (ro, ri, k) => `M${64 - ro} 64A${ro} ${f(ro * k)} 0 1 0 ${64 + ro} 64A${ro} ${f(ro * k)} 0 1 0 ${64 - ro} 64ZM${64 - ri} 64A${ri} ${f(ri * k)} 0 1 0 ${64 + ri} 64A${ri} ${f(ri * k)} 0 1 0 ${64 - ri} 64Z`;
-    const jetD = (j, w) => { const L = 16 + 34 * j; return `M${64 - w} 64L64 ${f(64 - L)}L${64 + w} 64Z`; };
-    const q = s => [...$$(`#starchart ${s}`)];
-    const tilts = q('.gx-tilt'), disks = q('.gx-disk'), sks = q('.gx-sk'), jets = q('.gx-jet');
-    const st = { ...REST, flow: 0 };
-    const draw = () => {
-      tilts.forEach(g => g.setAttribute('transform', `rotate(${f(st.tilt)} 64 64)`));
-      const d = annulus(R1, R0, st.incl);
-      disks.forEach(p => p.setAttribute('d', d));
-      sks.forEach((e, i) => {
-        const [r, da, ga, n] = STREAKS[i % STREAKS.length];
-        e.setAttribute('ry', f(r * st.incl));
-        // Whole dash periods keep the flow loop seamless.
-        e.setAttribute('stroke-dashoffset', f(-st.flow * (da + ga) * n));
-      });
-      jets.forEach(j => j.setAttribute('d', jetD(st.jet, 3)));
-    };
-    let flow = null;
-    const aim = p => p && gsap.to(st, {
-      tilt: REST.tilt + clamp((p[0] - 64) * 0.3, -14, 14), incl: clamp(REST.incl - (p[1] - 64) * 0.005, 0.1, 0.46),
-      duration: 0.5, ease: 'power3.out', overwrite: 'auto', onUpdate: draw,
+  const { gsap, reduce, toys } = context(svg, 'starchart');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const sps = [...svg.querySelectorAll('.sp')], glow = svg.querySelector('.glow'), halo = svg.querySelector('.halo'), sg = svg.querySelector('.sg');
+  // roll: the turn of the spikes. b: the star's light. run: the shimmer, in loops.
+  const REST = { roll: 0, b: 0 };
+  const st = { ...REST, run: 0 };
+  const paint = () => {
+    const L = 56 + 8 * st.b, T = 2 * Math.PI * st.run;
+    // Each spike shimmers on its own beat; the shimmer scales with the light.
+    sps.forEach(e => {
+      const i = +e.dataset.i, [a, k, w] = SPIKES[i], s = 1 + 0.14 * st.b * Math.sin(T * (i + 2) + i * 1.7);
+      e.setAttribute('d', spike(a + st.roll, L * k * s, w * +e.dataset.w));
     });
-    toys.starchart = {
-      enter(p) {
-        aim(p || [52, 40]);
-        gsap.to(st, { jet: 1, duration: 0.7, ease: 'power2.out', overwrite: 'auto', onUpdate: draw });
-        if (!flow) flow = gsap.fromTo(st, { flow: 0 }, { flow: 1, duration: 2.2, ease: 'none', repeat: -1, onUpdate: draw });
-      },
-      move: aim,
-      leave() {
-        flow?.kill(); flow = null;
-        gsap.to(st, { ...REST, flow: st.flow > 0.5 ? 1 : 0, duration: 1.1, ease: 'power3.out', overwrite: 'auto', onUpdate: draw, onComplete() { st.flow = 0; draw(); } });
-      },
-    };
-  }
-  return toys["starchart"];
+    sg.setAttribute('r', f(L));
+    glow.setAttribute('r', f(30 + 6 * st.b * (1 + 0.15 * Math.sin(T * 3))));
+    halo.setAttribute('opacity', f(0.5 + 0.3 * st.b));
+  };
+  paint();
+  if (reduce) return (toys.starchart = { enter() {}, move() {}, leave() {} });
+  const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
+  // The spikes turn a little after the pointer, as the telescope rolls.
+  const aim = p => p && tw({ roll: clamp((p[0] - C[0]) * 0.3, -16, 16) }, 2.6, 'power2.inOut');
+  let shimmer = null;
+  return (toys.starchart = {
+    enter(p) {
+      tw({ b: 1 }, 2.2, 'power1.inOut');
+      // Whole beats per loop, so each loop joins the next.
+      shimmer ??= gsap.to(st, { run: '+=1', duration: 6, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
+    move: aim,
+    leave() {
+      shimmer?.kill(); shimmer = null;
+      tw({ ...REST }, 2.6, 'power2.inOut');
+    },
+  });
 }
