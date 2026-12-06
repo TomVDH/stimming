@@ -21,19 +21,36 @@ export const markup = `<defs>
   <radialGradient id="scw-body" cx="0.42" cy="0.4" r="0.66"><stop offset="0" style="stop-color: #fff"/><stop offset="0.45" style="stop-color: oklch(0.86 0.08 285)"/><stop offset="1" style="stop-color: oklch(0.55 0.16 290)"/></radialGradient>
   <radialGradient id="scw-wind"><stop offset="0.25" style="stop-color: oklch(0.8 0.1 290); stop-opacity: 0.6"/><stop offset="1" style="stop-color: oklch(0.45 0.12 300); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scw-knot" cx="0.3" cy="0.5" r="0.7"><stop offset="0" style="stop-color: oklch(0.92 0.08 350)"/><stop offset="0.45" style="stop-color: oklch(0.7 0.17 0); stop-opacity: 0.8"/><stop offset="1" style="stop-color: oklch(0.5 0.15 5); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scw-cell"><stop offset="0" style="stop-color: #fff; stop-opacity: 0.5"/><stop offset="1" style="stop-color: oklch(0.9 0.06 285); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scw-limb"><stop offset="0.6" style="stop-color: oklch(0.35 0.14 292); stop-opacity: 0"/><stop offset="1" style="stop-color: oklch(0.32 0.14 295); stop-opacity: 0.45"/></radialGradient>
+  <radialGradient id="scw-core" cx="0.42" cy="0.4" r="0.45"><stop offset="0" style="stop-color: #fff; stop-opacity: 0.6"/><stop offset="1" style="stop-color: #fff; stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scw-ring"><stop offset="0.66" style="stop-color: oklch(0.9 0.08 288); stop-opacity: 0"/><stop offset="0.75" style="stop-color: oklch(0.92 0.07 288); stop-opacity: 0.6"/><stop offset="1" style="stop-color: oklch(0.7 0.12 292); stop-opacity: 0"/></radialGradient>
+  <clipPath id="scw-clip"><circle cx="${C[0]}" cy="${C[1]}" r="${RS}"/></clipPath>
   <radialGradient id="scw-haze"><stop offset="0" style="stop-color: oklch(0.42 0.1 350); stop-opacity: 0.4"/><stop offset="0.6" style="stop-color: oklch(0.28 0.06 340); stop-opacity: 0.16"/><stop offset="1" style="stop-color: oklch(0.18 0.02 290); stop-opacity: 0"/></radialGradient>
 </defs>
 <ellipse cx="${C[0]}" cy="${C[1]}" rx="62" ry="48" fill="url(#scw-haze)" transform="rotate(${AXIS} ${C[0]} ${C[1]})"/>
 <g class="shell">${KNOTS.map(() => '<ellipse class="knot" fill="url(#scw-knot)"/>').join('')}</g>
 <circle class="wind" cx="${C[0]}" cy="${C[1]}" r="${RS * 2.6}" fill="url(#scw-wind)"/>
+<circle class="ring" cx="${C[0]}" cy="${C[1]}" r="${RS / 0.75}" fill="url(#scw-ring)" opacity="0.6"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RS}" fill="url(#scw-body)"/>
+<g clip-path="url(#scw-clip)"><g class="cells">
+  <circle cx="${C[0] - 4}" cy="${C[1] - 4}" r="5" fill="url(#scw-cell)"/>
+  <circle cx="${C[0] + 4}" cy="${C[1] + 2}" r="4" fill="url(#scw-cell)" opacity="0.7"/>
+  <circle cx="${C[0] - 1}" cy="${C[1] + 6}" r="3.5" fill="url(#scw-cell)" opacity="0.6"/>
+</g></g>
+<circle cx="${C[0]}" cy="${C[1]}" r="${RS}" fill="url(#scw-limb)"/>
+<circle cx="${C[0]}" cy="${C[1]}" r="${RS}" fill="url(#scw-core)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RS}" fill="url(#scw-lit)"/>
-<circle cx="${C[0]}" cy="${C[1]}" r="${RS}" fill="none" stroke="url(#scw-rim)" stroke-width="2"/>`;
+<circle cx="${C[0]}" cy="${C[1]}" r="${RS}" fill="none" stroke="url(#scw-rim)" stroke-width="2"/>
+<!-- A hard edge line, then a faint ring just outside it. -->
+<circle cx="${C[0]}" cy="${C[1]}" r="${RS + 0.8}" fill="none" stroke="oklch(0.95 0.05 288)" stroke-width="0.8" opacity="0.45"/>
+<circle class="ring2" cx="${C[0]}" cy="${C[1]}" r="${RS + 3.2}" fill="none" stroke="oklch(0.88 0.08 290)" stroke-width="0.8" opacity="0.2"/>`;
 
 export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const knots = [...svg.querySelectorAll('.knot')], wind = svg.querySelector('.wind');
+  const ring = svg.querySelector('.ring'), cells = svg.querySelector('.cells');
   // a: the shell's axis. blow: the wind's strength. t: the knots' drift clock.
   // gust: the wind's pulse while the pointer stays.
   const REST = { a: AXIS, blow: 0 };
@@ -52,6 +69,9 @@ export function draw(svg) {
     });
     wind.setAttribute('opacity', f(0.7 + 0.3 * st.blow - 0.2 * st.gust * st.blow));
     wind.setAttribute('r', f(RS * (2.6 + 0.5 * st.gust * st.blow)));
+    ring.setAttribute('opacity', f(0.6 + 0.3 * st.blow));
+    // The surface boils a little in the wind's gusts.
+    cells.setAttribute('transform', `translate(${f(1.5 * st.blow)} ${f(-st.gust * st.blow)})`);
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
