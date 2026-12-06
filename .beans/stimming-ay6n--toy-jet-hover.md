@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-06T21:31:39Z
+updated_at: 2026-12-06T21:35:26Z
 parent: stimming-oh7b
 ---
 
@@ -127,7 +127,7 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] First plume width on Dev: the strip spans 4.5 nozzle radii each side, doubled on 2026-11-30 when it took the fluid's Nozzle radius (Tom, 2026-12-06: "do we have a setting for width?")
 - [x] Dev panel grouped by what each row acts on; Show heat paints the live heat sum (Tom, 2026-12-06: "pls group and clean up crrent dev settings")
 - [x] Thrust vectoring on the jet (Tom, 2026-12-06: "lets have a slight trust vectoring on the demo jet"): nozzles on pivots lean against the drift push, 8 degrees at most, with a 1.5 degree trim
-- [ ] Throttle sim on the climb: more flow speed and soot (Tom, 2026-12-06: "that should icnrease flow speed and soot amount")
+- [x] Throttle sim on the climb: more flow speed and soot (Tom, 2026-12-06: "that should icnrease flow speed and soot amount"): power over hover (held throttle plus climb) runs the exhaust up to 1.4x faster with 2x soot; two half steps past 1.15x
 - [ ] Craft pass 2
 - [ ] Shock diamonds in the fluid flame
 - [ ] Translucency

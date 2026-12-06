@@ -30,7 +30,7 @@ let frozen = reduced();
 
 /* ---------- the engine and the craft ---------- */
 // rpm lags the throttle: it spools up fast and runs down slow.
-const eng = { base: saved('throttle') != null && baseSaved >= 0.2 && baseSaved <= 0.75 ? baseSaved : BASE0, rpm: 0, hand: false, key: false, blip: 0 };
+const eng = { base: saved('throttle') != null && baseSaved >= 0.2 && baseSaved <= 0.75 ? baseSaved : BASE0, rpm: 0, hand: false, key: false, blip: 0, climb: 0 };
 eng.rpm = eng.base;
 const HOVER_Y = V.hoverY;
 // The nose points at the camera, turned a little off the axis.
@@ -369,6 +369,9 @@ function step(dt) {
   const ty = craft.ty + (eng.rpm - eng.base) * 2.4 + (eng.base - BASE0) * 1.2;
   craft.vy += ((ty - craft.y) * 2.2 - craft.vy * 2.4) * live;
   craft.y += craft.vy * live;
+  // The climb asks for more power: 2 m/s up is full climb.
+  const cl = clamp(craft.vy / 2, 0, 1);
+  eng.climb += (cl - eng.climb) * (1 - Math.exp(-live / (cl > eng.climb ? 0.25 : 0.9)));
   const push = (craft.tx - craft.x) * 0.9 - craft.vx * 1.6;
   craft.vx += push * live;
   craft.x += craft.vx * live;
@@ -389,6 +392,12 @@ function step(dt) {
   flick = frozen && !busy ? 1 : 0.92 + 0.08 * Math.sin(clock * 37.0) * Math.sin(clock * 23.0 + 1.3) + 0.04 * Math.sin(clock * 61.0);
   shake = Math.max(0, eng.rpm - 0.8) * (frozen ? 0 : 1);
   pose();
+  // Power over the hover setting runs the exhaust faster and sootier.
+  const over = Math.max(0, eng.rpm + 0.4 * eng.climb - eng.base);
+  const flowK = 1 + 0.7 * over;
+  gasF.u.coreSoot.value = 2400 * tune.xSoot * (1 + 1.5 * over);
+  // A fast exhaust takes two half steps, so its jets do not break into puffs.
+  const subs = flowK > 1.15 ? 2 : 1;
   // The gas steps on a fixed clock, two steps a frame at most.
   simAcc = Math.min(simAcc + tdt, SIM_DT * 2);
   while (simAcc >= SIM_DT) {
@@ -398,7 +407,7 @@ function step(dt) {
     gas.step(SIM_DT * gk);
     gasF.u.time.value = gasClock;
     // The exhaust runs at real time, so the flame and soot rush with the jets.
-    gasF.step(SIM_DT * tune.speedK * tune.xSSpeed);
+    for (let k = 0; k < subs; k++) gasF.step(SIM_DT * tune.speedK * tune.xSSpeed * flowK / subs);
     simAcc -= SIM_DT;
   }
   snd.update(eng.rpm, clamp(craft.x / 8, -1, 1), dt, eng.hand || eng.key || eng.blip > 0);
@@ -433,7 +442,6 @@ function applyTune() {
   gasF.u.occFloor.value = 1; gasF.u.occMin.value = 0.06; gasF.u.occGain.value = 7 * tune.sDark;
   // The smoke enters with the heat; the flame cools to soot on its way down.
   gasF.u.tailSoot.value = 0;
-  gasF.u.coreSoot.value = 2400 * tune.xSoot;
   // The Exhaust rows shape the gas, as on the bench.
   gasF.u.jetSpread.value = tune.xSpread;
   gasF.u.turbulence.value = 1.5 * tune.xTurb; gasF.u.vorticity.value = 4 * tune.xTurb;
