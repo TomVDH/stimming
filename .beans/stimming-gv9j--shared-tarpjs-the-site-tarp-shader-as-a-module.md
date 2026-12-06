@@ -1,10 +1,11 @@
 ---
 # stimming-gv9j
 title: 'Shared: tarp.js, the site tarp shader as a module'
-status: in-progress
+status: todo
 type: task
+priority: normal
 created_at: 2026-11-30T08:54:51Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-06T07:23:56Z
 parent: stimming-3s8z
 ---
 
@@ -16,3 +17,5 @@ Tom, 2026-11-30: 'close out with a new module for that tarp shader'. That is his
 - [ ] Dev rows group in shared/devrows.js and an fxlab card: not asked, not done.
 
 Notes: the hero and neighbour shaders are a move of the same lines. The facade's slowest wind wave now runs at 0.525 rad/s, was 0.52. Checked as a still in the pane: it compiles and draws; not compared pixel for pixel (the page is not deterministic), not judged in motion, not on Windows.
+
+Parked 2026-12-06, docs/plans/equalize.md
