@@ -37,18 +37,18 @@ export function draw(svg) {
     stars.forEach(e => {
       const [x, y, r, ph] = STARS[+e.dataset.i];
       // Near stars shift more than the haze; each shimmers on its own beat.
-      const w = Math.sin(2 * Math.PI * (st.run + ph)), s = 1 + st.b * (0.12 + 0.1 * w);
+      const w = Math.sin(2 * Math.PI * (st.run + ph)), s = 1 + st.b * (0.16 + 0.2 * w);
       e.setAttribute('transform', `translate(${f(x + st.ox * r)} ${f(y + st.oy * r)}) scale(${f(s)})`);
-      e.setAttribute('opacity', f(1 - 0.12 * st.b * (1 - w) / 2));
+      e.setAttribute('opacity', f(1 - 0.3 * st.b * (1 - w) / 2));
     });
     haze.setAttribute('transform', `translate(${f(-0.4 * st.ox)} ${f(-0.4 * st.oy)})`);
-    haze.setAttribute('opacity', f(0.85 + 0.15 * st.b));
+    haze.setAttribute('opacity', f(0.7 + 0.3 * st.b));
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The stars slide a little across the haze as we move.
-  const aim = p => p && tw({ ox: clamp((p[0] - C[0]) * 0.08, -4, 4), oy: clamp((p[1] - C[1]) * 0.08, -4, 4) }, 2.6, 'power2.inOut');
+  const aim = p => p && tw({ ox: clamp((p[0] - C[0]) * 0.14, -7, 7), oy: clamp((p[1] - C[1]) * 0.14, -7, 7) }, 2.6, 'power2.inOut');
   let shimmer = null;
   return {
     enter(p) {

@@ -77,7 +77,7 @@ export function draw(svg) {
       spin?.kill(); spin = null;
       // The world turns on to show its heart again; a long way left takes longer.
       const home = Math.ceil(st.run - 0.001);
-      tw({ ...REST, run: home }, 1.6 + 6 * (home - st.run), 'power2.out');
+      tw({ ...REST, run: home }, 1.6 + 2.6 * (home - st.run), 'power2.inOut');
     },
   };
 }

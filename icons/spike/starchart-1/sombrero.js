@@ -17,7 +17,7 @@ export const markup = `<defs>
   <clipPath id="sc7b-front" clipPathUnits="userSpaceOnUse"><rect x="-70" y="0" width="140" height="40"/></clipPath>
 </defs>
 <circle class="glow" cx="64" cy="64" r="64" fill="url(#sc7b-haze)" opacity="0.7"/>
-<g transform="translate(64 64) rotate(${TILT})">
+<g class="gal" transform="translate(64 64) rotate(${TILT})">
   <ellipse class="dk" rx="${RX}" fill="url(#sc7b-disc)" clip-path="url(#sc7b-back)"/>
   <ellipse class="bulge" rx="40" ry="30" fill="url(#sc7b-bulge)"/>
   <ellipse class="dk" rx="${RX}" fill="url(#sc7b-disc)" clip-path="url(#sc7b-front)" opacity="0.6"/>
@@ -27,25 +27,35 @@ export const markup = `<defs>
 export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const disc = [...svg.querySelectorAll('.dk')], lane = svg.querySelector('.ln'), bulge = svg.querySelector('.bulge'), glow = svg.querySelector('.glow');
+  const gal = svg.querySelector('.gal'), disc = [...svg.querySelectorAll('.dk')], lane = svg.querySelector('.ln'), bulge = svg.querySelector('.bulge'), glow = svg.querySelector('.glow');
   // open: how far the disc opens toward us, in degrees. b: the light.
   const REST = { open: 9, b: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
+    // A slow sway while hovered; it scales with the light.
+    gal.setAttribute('transform', `translate(64 64) rotate(${f(TILT + 4 * Math.sin(2 * Math.PI * st.run) * st.b)})`);
     const ry = RX * Math.sin(st.open * Math.PI / 180);
     disc.forEach(e => e.setAttribute('ry', f(ry)));
     lane.setAttribute('ry', f(ry * 0.95));
-    bulge.setAttribute('rx', f(40 + 3 * st.b)); bulge.setAttribute('ry', f(30 + 2 * st.b));
+    bulge.setAttribute('rx', f(40 + 6 * st.b)); bulge.setAttribute('ry', f(30 + 5 * st.b));
     glow.setAttribute('opacity', f(0.7 + 0.3 * st.b));
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer high or low tips the disc a little more open or edge on.
-  const aim = p => p && tw({ open: clamp(9 + (C[1] - p[1]) * 0.12, 4, 16) }, 2.6, 'power2.inOut');
+  const aim = p => p && tw({ open: clamp(9 + (C[1] - p[1]) * 0.25, 3, 22) }, 2.6, 'power2.inOut');
+  let sway = null;
   return {
-    enter(p) { tw({ b: 1 }, 2.2, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ b: 1 }, 2.2, 'power1.inOut');
+      sway ??= gsap.to(st, { run: '+=1', duration: 9, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.6, 'power2.inOut'); },
+    leave() {
+      sway?.kill(); sway = null;
+      tw({ ...REST }, 2.6, 'power2.inOut');
+    },
   };
 }

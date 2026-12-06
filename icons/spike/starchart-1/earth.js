@@ -77,7 +77,7 @@ export function draw(svg) {
       round?.kill(); round = null;
       // The Moon glides on round to its rest place; a long way left takes longer.
       const home = Math.ceil(st.run - 0.001);
-      tw({ ...REST, run: home }, 1.6 + 6 * (home - st.run), 'power2.out');
+      tw({ ...REST, run: home }, 1.6 + 2.6 * (home - st.run), 'power2.inOut');
     },
   };
 }
