@@ -5,14 +5,14 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T05:15:08Z
+updated_at: 2026-12-06T05:16:08Z
 parent: stimming-wr49
 ---
 
 Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul; it becomes a judging bench. Source: the impeccable critique of 2026-12-05 (19/40). One visual change per step; Tom looks between steps.
 
 - [x] Fix the blank tag specimens: read toy.tag and toy.tagNl, as shared/intro.js does
-- [ ] Put the judging surfaces first: live bar, gates, beats; tokens last
+- [x] Put the judging surfaces first: live bar, gates, beats; tokens last
 - [ ] Add a candidate slot beside the live bar and the approved gate; mark the approved look
 - [ ] Load shared/signal.css and real sg- markup; drop the ks- copies of button, keycap and ink logic
 - [ ] Pin each hover state on with a class; crop each stage to its group; re-clone on resize

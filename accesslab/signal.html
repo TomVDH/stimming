@@ -95,12 +95,12 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   <nav class="ks-row" aria-label="Sections">
     <a class="ks-btn" href="./">‹ Toy desk</a>
     <span class="ks-sl">/</span>
-    <a class="ks-btn" href="#ink">Ink</a>
-    <a class="ks-btn" href="#type">Type</a>
-    <a class="ks-btn" href="#hover">Hover</a>
     <a class="ks-btn" href="#beats">Beats</a>
     <a class="ks-btn" href="#gates">Gates</a>
+    <a class="ks-btn" href="#hover">Hover</a>
     <a class="ks-btn" href="#annex">Annex</a>
+    <a class="ks-btn" href="#type">Type</a>
+    <a class="ks-btn" href="#ink">Ink</a>
   </nav>
   <div class="ks-row" aria-label="Toy ink">
     <i class="ks-dot" aria-hidden="true"></i>
@@ -111,38 +111,10 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 </header>
 
 <main>
-  <section id="ink">
-    <p class="ks-hd">01 Ink</p>
-    <h1>Signal Stim</h1>
-    <div class="ks-rows" id="ks-tokens"></div>
-    <div class="ks-r"><span class="ks-lab">Wordmark letters</span><div class="ks-marks" id="ks-marks"></div></div>
-  </section>
-
-  <section id="type">
-    <p class="ks-hd">02 Type</p>
-    <div class="ks-rows">
-      <div class="ks-r"><span class="ks-lab">Wordmark</span><a class="brand" href="#type" style="display:inline-flex;margin:0;padding:4px 0;"><span class="mark" id="ks-wordmark" style="font-size:clamp(32px,5vw,52px);"></span></a></div>
-      <div class="ks-r"><span class="ks-lab">Display · B612 800</span><div style="font:800 clamp(30px,5vw,56px)/1.02 var(--sans);letter-spacing:-0.035em;" id="ks-name"></div></div>
-      <div class="ks-r"><span class="ks-lab">Body · B612 400</span><div style="color:var(--muted);max-width:56ch;" id="ks-tag"></div></div>
-      <div class="ks-r"><span class="ks-lab">Control · Slab 800 14</span><div class="ks-row"><button class="ks-btn" type="button">Clear</button><button class="ks-btn" type="button">Shuffle</button><span class="ks-sl">/</span><button class="ks-btn" type="button" aria-pressed="true">Held</button></div></div>
-      <div class="ks-r"><span class="ks-lab">Keycap</span><div class="ks-row" style="gap:8px;margin:0;"><kbd class="ks-kbd">Space</kbd><kbd class="ks-kbd">R</kbd><kbd class="ks-kbd">Esc</kbd></div></div>
-      <div class="ks-r"><span class="ks-lab">Access · tech</span><div class="ks-acc" id="ks-acc"></div></div>
-    </div>
-  </section>
-
-  <section id="hover">
-    <p class="ks-hd">03 Hover</p>
-    <div class="ks-rows">
-      <div class="ks-r"><span class="ks-lab">Word flash · 3 frames</span><div class="ks-row"><button class="ks-btn" type="button">Pulse</button><button class="ks-btn" type="button">Drop</button><button class="ks-btn" type="button">Reset</button><span class="ks-sl">/</span><button class="ks-btn" type="button" id="ks-replay-flash">Replay</button></div></div>
-      <div class="ks-r"><span class="ks-lab">After // · squircle</span><div class="ks-mini" data-shape="squircle"></div></div>
-      <div class="ks-r"><span class="ks-lab">After // · diamond</span><div class="ks-mini" data-shape="diamond"></div></div>
-      <div class="ks-r"><span class="ks-lab">?hoverentry</span><div class="ks-mini" data-shape="squircle" data-entry></div></div>
-      <div class="ks-r"><span class="ks-lab">Focus · ink bar</span><div class="ks-mini" data-shape="squircle" data-focus></div></div>
-    </div>
-  </section>
+  <h1>Signal Stim</h1>
 
   <section id="beats">
-    <p class="ks-hd">04 Beats</p>
+    <p class="ks-hd">01 Beats</p>
     <div class="ks-row">
       <button class="ks-btn" type="button" id="ks-land">Land</button>
       <span class="ks-btn" aria-disabled="true" style="cursor:default;color:var(--muted);">Leave · 8 s idle</span>
@@ -159,7 +131,7 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   </section>
 
   <section id="gates">
-    <p class="ks-hd">05 Gates</p>
+    <p class="ks-hd">02 Gates</p>
     <div class="ks-row">
       <button class="ks-btn" type="button" id="ks-strobe" aria-pressed="true">Strobe</button>
       <button class="ks-btn" type="button" id="ks-multi" aria-pressed="false">Many flags</button>
@@ -172,10 +144,39 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
     </div>
   </section>
 
+  <section id="hover">
+    <p class="ks-hd">03 Hover</p>
+    <div class="ks-rows">
+      <div class="ks-r"><span class="ks-lab">Word flash · 3 frames</span><div class="ks-row"><button class="ks-btn" type="button">Pulse</button><button class="ks-btn" type="button">Drop</button><button class="ks-btn" type="button">Reset</button><span class="ks-sl">/</span><button class="ks-btn" type="button" id="ks-replay-flash">Replay</button></div></div>
+      <div class="ks-r"><span class="ks-lab">After // · squircle</span><div class="ks-mini" data-shape="squircle"></div></div>
+      <div class="ks-r"><span class="ks-lab">After // · diamond</span><div class="ks-mini" data-shape="diamond"></div></div>
+      <div class="ks-r"><span class="ks-lab">?hoverentry</span><div class="ks-mini" data-shape="squircle" data-entry></div></div>
+      <div class="ks-r"><span class="ks-lab">Focus · ink bar</span><div class="ks-mini" data-shape="squircle" data-focus></div></div>
+    </div>
+  </section>
+
   <section id="annex" class="ks-annex">
-    <p class="ks-hd">06 Annex</p>
+    <p class="ks-hd">04 Annex</p>
     <div class="ks-r" style="border-bottom:0;"><span class="ks-lab">Way back</span><a class="brand" href="../index.html"><svg class="back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 5 7.5 10l5 5"/></svg><span class="mark" id="ks-brand"></span></a></div>
     <div class="an-body" id="ks-annex"></div>
+  </section>
+
+  <section id="type">
+    <p class="ks-hd">05 Type</p>
+    <div class="ks-rows">
+      <div class="ks-r"><span class="ks-lab">Wordmark</span><a class="brand" href="#type" style="display:inline-flex;margin:0;padding:4px 0;"><span class="mark" id="ks-wordmark" style="font-size:clamp(32px,5vw,52px);"></span></a></div>
+      <div class="ks-r"><span class="ks-lab">Display · B612 800</span><div style="font:800 clamp(30px,5vw,56px)/1.02 var(--sans);letter-spacing:-0.035em;" id="ks-name"></div></div>
+      <div class="ks-r"><span class="ks-lab">Body · B612 400</span><div style="color:var(--muted);max-width:56ch;" id="ks-tag"></div></div>
+      <div class="ks-r"><span class="ks-lab">Control · Slab 800 14</span><div class="ks-row"><button class="ks-btn" type="button">Clear</button><button class="ks-btn" type="button">Shuffle</button><span class="ks-sl">/</span><button class="ks-btn" type="button" aria-pressed="true">Held</button></div></div>
+      <div class="ks-r"><span class="ks-lab">Keycap</span><div class="ks-row" style="gap:8px;margin:0;"><kbd class="ks-kbd">Space</kbd><kbd class="ks-kbd">R</kbd><kbd class="ks-kbd">Esc</kbd></div></div>
+      <div class="ks-r"><span class="ks-lab">Access · tech</span><div class="ks-acc" id="ks-acc"></div></div>
+    </div>
+  </section>
+
+  <section id="ink">
+    <p class="ks-hd">06 Ink</p>
+    <div class="ks-rows" id="ks-tokens"></div>
+    <div class="ks-r"><span class="ks-lab">Wordmark letters</span><div class="ks-marks" id="ks-marks"></div></div>
   </section>
 </main>
 
