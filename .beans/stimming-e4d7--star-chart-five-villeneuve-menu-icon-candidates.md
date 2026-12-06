@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:38:58Z
+updated_at: 2026-12-06T20:42:34Z
 parent: stimming-e35i
 ---
 
@@ -47,4 +47,4 @@ Only the chart's own objects, no planets (Tom, via round 2).
 - [x] Icon 7: Eta Carinae
 - [x] Icon 8: Cygnus X-1
 - [x] Icon 9: VY Canis Majoris
-- [ ] Icon 10: Gaia BH1
+- [x] Icon 10: Gaia BH1
