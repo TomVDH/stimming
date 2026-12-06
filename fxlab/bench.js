@@ -29,7 +29,8 @@ const row = (mod, key, note) => bare(mod, note ? { [key]: note } : {}).find(([k]
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
-  glow: { name: 'Glow', file: 'glow.js', post: true, knobs: [...bare('glow', { strength: 'The toy adds bloom × strength itself.' }),
+  // Glow's toy calls replace the pips: the picker sets the roots each toy passes.
+  glow: { name: 'Glow', file: 'glow.js', post: true, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow', { strength: 'The toy adds bloom × strength itself.' }),
     // Opt-in render() options; no toy row yet.
     ['falloff', 'Falloff', 0, 1, 0.01, 0, 'Higher keeps the glow tight; the wide haze fades.'],
     ['knee', 'Knee', 0, 1, 0.01, 0, 'Higher eases light in past the threshold.']] },
@@ -439,7 +440,8 @@ void main() {
  */
 export async function bench(gl) {
   const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP) });
-  const bloom = bloomChain(gl), vao = gl.createVertexArray();
+  // Six levels: some toys run six.
+  const bloom = bloomChain(gl, { max: 6 }), vao = gl.createVertexArray();
   /** @type {ReturnType<typeof target>[]} The lab blur's levels: down, then up. */
   let labD = [], labU = [];
   // Runs the lab blur on a w x h source; returns its top level.

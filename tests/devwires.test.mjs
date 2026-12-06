@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 
-// Every call accounts for every root: fixed or driven, never both.
-test('each call fixes or drives every root of its module', () => {
+// Every call accounts for every root: fixed, driven or free, once.
+test('each call fixes, drives or frees every root of its module', () => {
   for (const [mod, calls] of Object.entries(DEV_WIRES)) {
     const roots = DEV_ROWS[mod].rows.map(r => r[0]);
     for (const [name, c] of Object.entries(calls)) {
@@ -11,7 +11,9 @@ test('each call fixes or drives every root of its module', () => {
       const out = c.drive(sem, 0, {});
       for (const k of Object.keys(out)) assert.ok(roots.includes(k), `${mod}.${name} drives an unknown root ${k}`);
       for (const k of Object.keys(c.fixed)) assert.ok(roots.includes(k), `${mod}.${name} fixes an unknown root ${k}`);
-      for (const k of roots) assert.ok((k in out) !== (k in c.fixed), `${mod}.${name}: root ${k} must be fixed or driven, once`);
+      const free = c.free ?? {};
+      for (const k of Object.keys(free)) assert.ok(roots.includes(k), `${mod}.${name} frees an unknown root ${k}`);
+      for (const k of roots) assert.equal(+(k in out) + +(k in c.fixed) + +(k in free), 1, `${mod}.${name}: root ${k} must be fixed, driven or free, once`);
       for (const [root, src] of c.wires) {
         assert.ok(root in out, `${mod}.${name}: the wire on ${root} names a root drive() skips`);
         assert.ok(src in sem, `${mod}.${name}: the wire on ${root} names an unknown row ${src}`);
@@ -33,4 +35,16 @@ test('Train Ride at 27 m/s gives its own root values', () => {
   // One second at speed adds 0.25 + 27 / 14 to the flow.
   const r2 = c.drive({ speed: 27, wet: 1, fog: 0.15, rainT: 30 }, 1, mem);
   assert.ok(Math.abs(r2.flow - (0.25 + 27 / 14)) < 1e-9);
+});
+
+// Glow calls copy each toy's render() line.
+test('Glow calls match their toys', () => {
+  const g = DEV_WIRES.glow;
+  assert.deepEqual(g.starchart.drive({ rung: 0 }), { levels: 5 });
+  assert.deepEqual(g.starchart.drive({ rung: 2 }), { levels: 3 });
+  assert.equal(g.starchart.fixed.threshold, 0.9);
+  assert.deepEqual(g.eclipse.drive({ expo: 0.5, rung: 0 }), { threshold: 2.4, cap: 80, levels: 6 });
+  assert.deepEqual(g.ladder.drive({ level: 2 }), { levels: 4 });
+  assert.deepEqual(g.sorting.drive({ rung: 0, narrow: 1 }), { levels: 4 });
+  assert.deepEqual(g.fireflies.fixed, { cap: 24, levels: 5, threshold: 0.9 });
 });

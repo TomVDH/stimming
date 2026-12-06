@@ -28,7 +28,7 @@ export const DEV_ROWS = {
   glow: { group: 'Glow', rows: [
     ['threshold', 'Threshold', 0, 2, 0.001, 0.8, 'Light above this level blooms.'],
     ['cap', 'Cap', 1, 64, 0.1, 6, 'The most one pixel adds to the bloom.'],
-    ['levels', 'Levels', 2, 5, 1, 5, 'Blur steps. More steps make a wider glow.'],
+    ['levels', 'Levels', 2, 6, 1, 5, 'Blur steps. More steps make a wider glow.'],
     ['strength', 'Strength', 0, 2, 0.001, 0.6, 'How much bloom the toy mixes in.'],
   ] },
   grade: { group: 'Grade', rows: [
@@ -130,13 +130,115 @@ export const DEV_ROWS = {
  * @property {DevArg[]} rows Semantic rows, in the toy's units.
  * @property {Record<string, number>} fixed Roots the toy passes as constants.
  * @property {[string, string, string][]} wires Root, semantic key, formula.
+ * @property {Record<string, string>} [free] Roots the toy sets in a way not mapped yet, with the reason.
  * @property {(s: Record<string, number>, dt: number, mem: Record<string, number>) => Record<string, number>} drive
  */
 
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+// Glow calls: each toy's bloom.render() arguments.
+// Sources: fxlab/data.json, each toy's levels line, its bloomChain max.
+/** @typedef {{ row: DevArg, wires: [string, string, string][], drive: (s: Record<string, number>) => Record<string, number> }} GlowPart */
+/** @type {Record<string, DevArg>} */
+const GLOW_ROW = {
+  level: ['level', 'Quality', 0, 2, 1, 1, 'Low 0, Standard 1, High 2. Low drops the widest glow.'],
+  rung: ['rung', 'Slow-frame step', 0, 3, 1, 0, 'Slow frames step the toy down. 0 runs at full speed.'],
+};
+/** Quality sets the levels. @param {(l: number) => number} f @param {string} text @returns {GlowPart} */
+const gQ = (f, text) => ({ row: GLOW_ROW.level, wires: [['levels', 'level', text]], drive: s => ({ levels: f(s.level) }) });
+/** glowDetail(): 3 levels on Low, 5 above. */
+const gDetail = gQ(l => (l > 0 ? 5 : 3), 'levels = Low ? 3 : 5');
+/** The slow-frame step sets the levels. @param {number} n @param {number} lo @param {number} hi @returns {GlowPart} */
+const gRung = (n, lo, hi) => ({ row: GLOW_ROW.rung, wires: [['levels', 'rung', `levels = step ≥ ${n} ? ${lo} : ${hi}`]], drive: s => ({ levels: s.rung >= n ? lo : hi }) });
+const STRENGTH = { strength: 'Each toy mixes the bloom by its own amount. Not mapped yet.' };
+/**
+ * One toy's Glow call.
+ * @param {string} name
+ * @param {number} max The toy's bloomChain max: render() never runs more levels.
+ * @param {Record<string, number>} fixed
+ * @param {GlowPart[]} parts
+ * @returns {DevCall}
+ */
+const glowCall = (name, max, fixed, parts = []) => {
+  const wires = parts.flatMap(p => p.wires), driven = new Set(wires.map(w => w[0]));
+  // render() defaults: cap 6, levels the chain's max.
+  const all = { cap: 6, levels: max, ...fixed };
+  return {
+  name,
+  rows: parts.map(p => p.row).filter((r, i, a) => a.indexOf(r) === i),
+  fixed: Object.fromEntries(Object.entries(all).filter(([k]) => !driven.has(k))),
+  wires,
+  free: STRENGTH,
+  drive(s) {
+    const o = Object.assign({}, ...parts.map(p => p.drive(s)));
+    if ('levels' in o) o.levels = Math.min(max, o.levels);
+    return o;
+  },
+  };
+};
+const R23 = gRung(2, 3, 5), R246 = gRung(2, 4, 6);
+
 /** @type {Record<string, Record<string, DevCall>>} Semantic controls per module, per toy. */
 export const DEV_WIRES = {
+  // Main shelf and Slate toys only.
+  glow: {
+    bowl: glowCall('Singing bowl', 5, { threshold: 1.1 }, [gDetail]),
+    bz: glowCall('BZ reaction', 5, { threshold: 0.9, cap: 6 }, [R23]),
+    carwash: glowCall('Car wash', 5, { threshold: 0 }, [gDetail]),
+    cloudbottle: glowCall('Cloud in a bottle', 5, { threshold: 0.7, cap: 6 }, [R23]),
+    desirepaths: glowCall('Desire paths', 5, { threshold: 1.4, cap: 12 }, [R23]),
+    eclipse: glowCall('Desert eclipse', 6, {}, [{
+      row: ['expo', 'Exposure', 0.2, 3, 0.01, 0.8, 'The eye adapts to the light: lower in the bright crescent.'],
+      wires: [['threshold', 'expo', 'threshold = 1.2 / exposure'], ['cap', 'expo', 'cap = 40 / exposure']],
+      drive: s => ({ threshold: 1.2 / s.expo, cap: 40 / s.expo }),
+    }, R246]),
+    dichroic: glowCall('Dichroic glass', 6, { threshold: 1.2, cap: 12 }, [R23]),
+    doubleslit: glowCall('Double slit', 5, { threshold: 0.55, cap: 8 }, [R23]),
+    epicycles: glowCall('Epicycles', 6, { threshold: 0.35, cap: 10 }, [R246]),
+    eventhorizon: glowCall('Event horizon', 5, { threshold: 0.7, cap: 8 }, [gRung(2, 4, 5)]),
+    fireflies: glowCall('Firefly sync', 5, { threshold: 0.9, cap: 24 }),
+    gasgiant: glowCall('Gas giant dive', 5, { threshold: 1.1, cap: 8 }, [gDetail]),
+    glowworm: glowCall('Glowworm cave', 5, { threshold: 0.35, cap: 8 }, [R23]),
+    honey: glowCall('Honey coil', 5, { threshold: 1.4 }, [gQ(l => (l > 1 ? 5 : 4), 'levels = High ? 5 : 4')]),
+    hurricane: glowCall('Hurricane eye', 5, { threshold: 1.2, cap: 8 }, [R23]),
+    interchange: glowCall('Interchange trails', 6, { threshold: 0.9, cap: 8 }, [R246]),
+    ladder: glowCall("Jacob's ladder", 5, { threshold: 2.2, cap: 30 }, [gQ(l => Math.min(4, l > 0 ? 5 : 3), 'levels = Low ? 3 : 4')]),
+    lavacoast: glowCall('Lava coast', 6, { threshold: 1.1, cap: 40 }, [R246]),
+    leafshadows: glowCall('Leaf shadows', 6, { threshold: 1.6, cap: 20 }, [gRung(3, 3, 5)]),
+    meshball: glowCall('Mesh ball', 5, {}, [{
+      row: ['hdr', 'Float targets', 0, 1, 1, 1, '1 when the GPU draws to float targets, as most do.'],
+      wires: [['threshold', 'hdr', 'threshold = float ? 1 : 0.8']],
+      drive: s => ({ threshold: s.hdr ? 1 : 0.8 }),
+    }, gDetail]),
+    milkcrown: glowCall('Milk crown', 5, { threshold: 1.1, cap: 8 }, [R23]),
+    moire: glowCall('Moire veils', 5, { threshold: 1, cap: 8 }),
+    opal: glowCall('Opal turn', 6, { threshold: 1.1, cap: 14 }, [R23]),
+    piwalk: glowCall('Pi walk', 6, { threshold: 0.6, cap: 6 }, [R246]),
+    purr: glowCall('Purr', 5, { threshold: 0.85 }, [gDetail]),
+    rosewindow: glowCall('Rose window', 6, { threshold: 1.1, cap: 24 }, [gRung(3, 4, 6)]),
+    rupert: glowCall("Rupert's drop", 5, { threshold: 1 }, [gDetail]),
+    sorting: glowCall('Sorting sounds', 6, { threshold: 0.5, cap: 10 }, [{
+      row: GLOW_ROW.rung, wires: [['levels', 'rung', 'levels = step ≥ 2 or narrow ? 4 : 6']], drive: () => ({}),
+    }, {
+      row: ['narrow', 'Narrow screen', 0, 1, 1, 0, '1 below 640 px wide.'],
+      wires: [['levels', 'narrow', '']],
+      drive: s => ({ levels: s.rung >= 2 || s.narrow ? 4 : 6 }),
+    }]),
+    spectrogram: glowCall('Spectrogram', 5, { threshold: 0.32, cap: 8 }, [R23]),
+    spillway: glowCall('Spillway', 5, { threshold: 1.1, cap: 8 }, [R23]),
+    starchart: glowCall('Star Chart', 5, { threshold: 0.9, cap: 6 }, [R23]),
+    steelline: glowCall('Steel line', 5, { threshold: 1, cap: 14 }, [R23]),
+    steelwool: glowCall('Steel wool', 5, { threshold: 1, cap: 16 }, [gDetail]),
+    stirbar: glowCall('Stir vortex', 5, { threshold: 0.75, cap: 6 }, [R23]),
+    tide: glowCall('Glowing tide', 5, { threshold: 0.45, cap: 6 }, [R23]),
+    traffic: glowCall('Traffic wave', 6, { threshold: 1, cap: 8 }, [R246]),
+    washer: glowCall('Pressure washer', 5, { threshold: 0.95, cap: 8 }, [gDetail]),
+    waterwheel: glowCall('Water wheel', 5, { threshold: 1, cap: 10 }, [R23]),
+    wheat: glowCall('Wheat storm', 6, { threshold: 1.4, cap: 60 }, [R246]),
+    whiteout: glowCall('Whiteout', 5, { threshold: 0.9, cap: 10 }, [R23]),
+    // Its own Dev rows can move these; the values are its defaults.
+    wires: glowCall('East Van Alley', 5, { threshold: 0.001, cap: 64 }, [gDetail]),
+  },
   glass: {
     // trainride/src/cabin/window.ts and runFlow() in trainride/src/ride/ride.ts.
     train: {

@@ -1534,8 +1534,9 @@ addEventListener('keydown', e => {
 // Each module keeps its own values, so two modules may share a knob name.
 const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Object.fromEntries(m.knobs.map(([k, , , , , d]) => [k, d]))]));
 bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on'; bval.glass.call = 'train';
-// Semantic values live per call; the roots stay in bval.glass.
-bval.glass.sem = Object.fromEntries(Object.entries(DEV_WIRES.glass).map(([c, w]) => [c, Object.fromEntries(w.rows.map(([k, , , , , d]) => [k, d]))]));
+bval.glow.call = 'roots';
+// Semantic values live per call; the roots stay in bval[id].
+for (const [id, b] of Object.entries(BENCH)) if (b.wires) bval[id].sem = Object.fromEntries(Object.entries(DEV_WIRES[b.wires]).map(([c, w]) => [c, Object.fromEntries(w.rows.map(([k, , , , , d]) => [k, d]))]));
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
 const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : POST);
@@ -1549,6 +1550,9 @@ function drawBench() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  // A wired post card sets its roots here; Glass rain drives its own, with time.
+  const pm = BENCH[benchId];
+  if (pm?.post && pm.wires) { const v = bval[benchId], wc = DEV_WIRES[pm.wires][v.call]; if (wc) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], 0, {})); }
   B.draw(benchId, bval[benchId], w, h, pfT, postNow(), src);
   // Driven roots move with the toy's call: the knobs show the values the shader got.
   if (BENCH[benchId].wires) for (const inp of document.querySelectorAll('#benchCard input[disabled][data-k]')) {
@@ -1610,7 +1614,7 @@ function benchList() {
 }
 function benchPanel() {
   bar();
-  $('benchNote').textContent = NOTES[tab];
+  $('benchNote').textContent = tab === 'tune' && BENCH[benchId]?.wires ? 'Pick a toy to see its own settings. Module frees every knob.' : NOTES[tab];
   if (tab !== 'tune') {
     for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass']) $(id).hidden = true;
     $('benchCard').replaceChildren(benchList());
@@ -1638,7 +1642,14 @@ function benchPanel() {
     card.append(on);
   }
   // A module with two calls: the call picks which knobs show.
-  if (m.calls) {
+  // Many calls: one toy picker.
+  if (m.calls?.length > 4) {
+    const row = document.createElement('label');
+    row.className = 'row wide';
+    row.innerHTML = `<span>Toy</span><select>${m.calls.map(([k, l]) => `<option value="${k}"${k === bval[benchId].call ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    row.querySelector('select').addEventListener('change', e => { bval[benchId].call = e.target.value; benchPanel(); touch(); });
+    card.append(row);
+  } else if (m.calls) {
     const seg = document.createElement('div');
     seg.className = 'seg'; seg.style.margin = '2px 0 8px -9px';
     seg.replaceChildren(...m.calls.map(([k, l]) => {
@@ -1692,7 +1703,7 @@ function benchPanel() {
         d.className = 'maths'; s.textContent = 'Maths'; t.textContent = maths.join('\n');
         d.append(s, t); card.append(d);
       }
-      for (const w of ws) by[w[0]] = label;
+      for (const w of wc.wires) if (w[1] === k) (by[w[0]] ??= []).push(label);
     }
     const r = document.createElement('h3'); r.className = 'wires'; r.textContent = 'Module settings'; card.append(r);
   }
@@ -1707,11 +1718,13 @@ function benchPanel() {
     const fmt = x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
     out.textContent = fmt(bval[benchId][k]);
     // A root a toy drives or fixes follows the toy, so its knob is read-only.
-    const lock = wc && (by[k] ? `Set by ${by[k]}` : k in wc.fixed ? `Fixed by ${wc.name}` : '');
+    const lock = wc && (by[k] ? `Set by ${by[k].join(' and ')}` : k in wc.fixed ? `Fixed by ${wc.name}` : '');
+    const free = wc?.free?.[k] ?? '';
     if (lock) { inp.disabled = true; row.dataset.lock = lock; nm.title = lock; }
     inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
     row.append(nm, inp, out);
-    const extra = ticksFor(m.file, k, lo, hi, ctx);
+    // A wired card has its toy picker instead of pips.
+    const extra = m.wires ? [] : ticksFor(m.file, k, lo, hi, ctx);
     // The hour knob also marks the module's own presets.
     if (k === 'hour') {
       const box = extra[0]?.classList.contains('ticks') ? extra[0] : Object.assign(document.createElement('div'), { className: 'ticks' });
@@ -1725,7 +1738,7 @@ function benchPanel() {
     }
     card.append(row, ...extra);
     if (note) { const n = document.createElement('p'); n.className = 'note'; n.style.margin = '0 0 4px 86px'; n.style.fontSize = '10.5px'; n.textContent = note; card.append(n); }
-    if (lock) { const n = document.createElement('p'); n.className = 'note lock'; n.textContent = lock; card.append(n); }
+    if (lock || free) { const n = document.createElement('p'); n.className = 'note lock'; n.textContent = lock || `Free: ${free}`; card.append(n); }
   }
   $('benchCard').replaceChildren(card);
   $('benchDay').hidden = benchId !== 'daytime';
