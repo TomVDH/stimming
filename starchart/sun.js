@@ -49,6 +49,7 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // clumps: a hot star's tap throws a burst of wind clumps; its weight.
 // burst: a young star's tap lights its accretion funnels; its weight.
 // cme: a tap's CME: speed, width, light, and the chance its field holds it back.
+// flare: a tap's flare strength, after the star's field: ribbons, rope, loops, core and bubble.
 // A star with no cme row throws none: hot, dead and far lensed stars, brown dwarfs.
 // oblate: how much wider the equator is than the poles, seen side-on.
 // grav: the spin axis in the star's frame, and the gravity darkening at its equator.
@@ -71,12 +72,12 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // kind 4, the Crab Nebula: its filament cage round the pulsar; size is the half length in R.
 // beat: a pulsing star: the period in days, the radius swell and the light swell, each a fraction.
 // bin: a binary partner in a thick disc: separation, disc radius and thickness in R; mass ratio; the orbit's tilt toward the eye; jet, light and heat.
-const FLARE = { starspot: [0, 0, 0, 0], discE: [0, 0, 0, 0], ns: null, hole: null, reach: 1, jet: 0, wind: [0, 0, 0, 0], core: 0, ring: null, bin: null, bow: null, day: 0, spots: 0, rope: 1, ribbon: 1.6, rain: 0.9, sat: 1, bubble: 0.22, field: 0, beam: 0, oblate: 0, grav: [0, 1, 0, 0], clouds: [0, 0, 0, 0], yso: [0, 1, 0, 0], lump: [0, 0, 0, 0] };
+const FLARE = { starspot: [0, 0, 0, 0], discE: [0, 0, 0, 0], ns: null, hole: null, reach: 1, jet: 0, wind: [0, 0, 0, 0], core: 0, ring: null, bin: null, bow: null, day: 0, spots: 0, flare: 1, rope: 1, ribbon: 1.6, rain: 0.9, sat: 1, bubble: 0.22, field: 0, beam: 0, oblate: 0, grav: [0, 1, 0, 0], clouds: [0, 0, 0, 0], yso: [0, 1, 0, 0], lump: [0, 0, 0, 0] };
 export const STARS = {
   // The Vela pulsar: a neutron star 24 km across, a city's width, spinning.
   // Field lines, two beam cones, bent light, and a wind nebula round it.
   neutron: {
-    ...FLARE, ribbon: 2, rain: 0, bubble: 0.1, field: 1, beam: 1,
+    ...FLARE, flare: 0.4, ribbon: 2, rain: 0, bubble: 0.1, field: 1, beam: 1,
     // True physics (Tom, 2026-11-24): its gravity bends its own light; the striped wind spirals out.
     // u: compactness, the Schwarzschild radius over the radius. rl: the light cylinder in R, not to scale.
     ns: { u: 0.34, rl: 2.2, wind: 1, beam: 1 },
@@ -89,7 +90,7 @@ export const STARS = {
   // The Ring Nebula (M57): a white dwarf of 125,000 K in the gas it blew off 1,600 years ago.
   // The nebula stands 24 R out here; the true ring is about 1 light year wide.
   ring: {
-    ...FLARE, day: 1, rain: 0, bubble: 0.1, reach: 18,
+    ...FLARE, flare: 0.4, day: 1, rain: 0, bubble: 0.1, reach: 18,
     bow: { kind: 5, heading: 0, size: 24, col: [0.3, 0.85, 0.75] },
     row: 6, rsun: 0.02, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1,
     hal: [0.55, 0.85, 1], streak: [0.55, 0.85, 1],
@@ -100,7 +101,7 @@ export const STARS = {
   // The pulsar turns 30 times a second; on screen it turns in 0.3 s, so its beams blend to a glow.
   // The nebula stands 280 R out so the pulsar reads as a pinprick inside a vast remnant.
   crab: {
-    ...FLARE, ribbon: 2, rain: 0, bubble: 0.1, field: 1, beam: 1, reach: 180,
+    ...FLARE, flare: 0.4, ribbon: 2, rain: 0, bubble: 0.1, field: 1, beam: 1, reach: 180,
     ns: { u: 0.34, rl: 2.2, wind: 1, beam: 1, spin: 0.3, real: 0.0333924 },
     bow: { kind: 4, heading: 0.45, size: 280, col: [1, 0.4, 0.2] },
     row: 5, rsun: 1.44e-5, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 0.7,
@@ -113,7 +114,7 @@ export const STARS = {
   // Its twisted field snaps in starquakes: the giant flare of 27 December 2004.
   // spin: one turn on screen in s; real: the true spin in s.
   magnetar: {
-    ...FLARE, ribbon: 2, rain: 0, bubble: 0.1, field: 2.2, twist: 0.9, beam: 0,
+    ...FLARE, flare: 0.4, ribbon: 2, rain: 0, bubble: 0.1, field: 2.2, twist: 0.9, beam: 0,
     ns: { u: 0.34, rl: 3, wind: 0, beam: 0, spin: 7.56, real: 7.55592 },
     quake: { gap: 45, light: 1 },
     row: 5, rsun: 1.44e-5, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 0.9,
@@ -124,7 +125,7 @@ export const STARS = {
   // WR 124: a Wolf-Rayet star, twelve suns wide, hidden in its own dense wind.
   // The wind's clumps stream out; the nebula M1-67 shows as the view pulls back.
   wr124: {
-    ...FLARE, clumps: 1.4, rain: 0, bubble: 0.3, wind: [1, 1, 2.4, 9],
+    ...FLARE, flare: 0.25, clumps: 1.4, rain: 0, bubble: 0.3, wind: [1, 1, 2.4, 9],
     row: 20, rsun: 11.93, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1.2,
     hal: [0.6, 0.6, 1], streak: [0.6, 0.72, 1],
     disk: [1.4, 0.12, 0.3, 0.3], disk2: [260, 0, 0, 0], tex: [40, 4, 0, 0.3],
@@ -133,7 +134,7 @@ export const STARS = {
   // A Thorne-Zytkow object: the 1977 prediction, a red supergiant round a neutron star.
   // No one is confirmed; this is the model. A cutaway shows the core through the disk.
   tzo: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 13000, ribbon: 1.2, bubble: 0.15, core: 1,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 13000, ribbon: 1.2, bubble: 0.15, core: 1,
     row: 21, rsun: 1000, expo: 1, hotW: 1, coolW: 1.1, loop: 0.3, prom: 0.6, dust: 0.35, rays: 0.8,
     hal: [1, 0.3, 0.12], streak: [1, 0.5, 0.3],
     disk: [1.85, 1.3, 0, 0.3], disk2: [150, 0.6, 0.3, 0.05], tex: [6, 2.8, 0, 0.8],
@@ -141,7 +142,7 @@ export const STARS = {
   },
   // Sirius B: a white dwarf, a star's mass in a ball smaller than the earth.
   siriusb: {
-    ...FLARE, day: 1, rain: 0, bubble: 0.1,
+    ...FLARE, flare: 0.4, day: 1, rain: 0, bubble: 0.1,
     row: 6, rsun: 0.0084, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1,
     hal: [0.6, 0.85, 0.95], streak: [0.6, 0.85, 1],
     disk: [1.2, 0.3, 0.2, 0.4], disk2: [40, 0.1, 0, 0], tex: [80, 6, 0, 0.6],
@@ -157,7 +158,7 @@ export const STARS = {
   // Proxima: a small red flare star, a seventh of the sun's width.
   proxima: {
     // superflare: a tap's white-light flash, after the 2016 superflare (about 68 times brighter).
-    ...FLARE, cme: [1.2, 0.8, 1, 0.67], spots: 1.5, day: 83, ribbon: 2.4, sat: 1.4, bubble: 0.3, superflare: 1.6,
+    ...FLARE, flare: 1.3, cme: [1.2, 0.8, 1, 0.67], spots: 1.5, day: 83, ribbon: 2.4, sat: 1.4, bubble: 0.3, superflare: 1.6,
     row: 1, rsun: 0.154, expo: 1, hotW: 1, coolW: 1.2, loop: 0.8, prom: 0.9, dust: 0, rays: 0.7,
     hal: [1, 0.3, 0.1], streak: [1, 0.5, 0.3],
     disk: [1.7, 0.8, 0.1, 0.45], disk2: [40, 1.2, 0.7, 0.15], tex: [120, 12, 0.2, 0.7],
@@ -166,7 +167,7 @@ export const STARS = {
   // Zeta Ophiuchi: an O star, eight suns wide, hot violet blue.
   // It is a runaway: its bow shock glows ahead of it, seen as the view pulls back.
   zetaoph: {
-    ...FLARE, clumps: 0.6, day: 1.0, rain: 0.2, oblate: 0.15, grav: [0, 1, 0, 0.35],
+    ...FLARE, flare: 0.25, clumps: 0.6, day: 1.0, rain: 0.2, oblate: 0.15, grav: [0, 1, 0, 0.35],
     bow: { kind: 0, heading: 2.35, size: 6, col: [1, 0.36, 0.3] },
     row: 8, rsun: 8, expo: 0.95, hotW: 1, coolW: 0.8, loop: 0.5, prom: 0.45, dust: 0, rays: 1.25,
     hal: [0.5, 0.6, 1], streak: [0.5, 0.65, 1],
@@ -176,7 +177,7 @@ export const STARS = {
   // S5-HVS1: an A star that Sagittarius A* threw out of the galaxy's centre at 1,755 km/s.
   // A long faint wake trails behind it; the wake is the toy's, not observed.
   s5hvs1: {
-    ...FLARE, day: 1.0, rain: 0.3,
+    ...FLARE, flare: 0.25, day: 1.0, rain: 0.3,
     bow: { kind: 1, heading: 0.35, size: 40, col: [0.6, 0.76, 1] },
     row: 10, rsun: 2, expo: 1, hotW: 1, coolW: 1, loop: 0.4, prom: 0.4, dust: 0, rays: 1,
     hal: [0.8, 0.85, 1], streak: [0.75, 0.82, 1],
@@ -186,7 +187,7 @@ export const STARS = {
   // Regulus: a B star, four suns wide, spun almost to breaking.
   // Seen side-on: its equator is a third wider than its poles, and darker.
   regulus: {
-    ...FLARE, day: 0.66, rain: 0.3, oblate: 0.32, grav: [0, 1, 0, 0.5],
+    ...FLARE, flare: 0.25, day: 0.66, rain: 0.3, oblate: 0.32, grav: [0, 1, 0, 0.5],
     row: 9, rsun: 4.2, expo: 1, hotW: 1, coolW: 0.85, loop: 0.5, prom: 0.5, dust: 0, rays: 1.1,
     hal: [0.6, 0.72, 1], streak: [0.55, 0.75, 1],
     disk: [1.45, 0.5, 0.06, 0.42], disk2: [85, 0.3, 0.3, 0.07], tex: [100, 9, 0.08, 0.45],
@@ -196,7 +197,7 @@ export const STARS = {
   // Shown side-on (Tom), not pole-on as from the earth.
   // Its equator is a fifth wider than its poles, and 2000 K cooler.
   vega: {
-    ...FLARE, day: 0.52, oblate: 0.19, grav: [0, 1, 0, 0.45],
+    ...FLARE, flare: 0.25, day: 0.52, oblate: 0.19, grav: [0, 1, 0, 0.45],
     row: 10, rsun: 2.7, expo: 1, hotW: 1, coolW: 1, loop: 0.4, prom: 0.45, dust: 0, rays: 1,
     hal: [0.8, 0.85, 1], streak: [0.75, 0.82, 1],
     disk: [1.4, 0.4, 0.1, 0.4], disk2: [70, 0.35, 0.3, 0.06], tex: [120, 10, 0.05, 0.5],
@@ -204,7 +205,7 @@ export const STARS = {
   },
   // Sirius: a white star, near twice the sun's width.
   sirius: {
-    ...FLARE, day: 5.5,
+    ...FLARE, flare: 0.25, day: 5.5,
     row: 7, rsun: 1.71, expo: 1, hotW: 1, coolW: 1, loop: 0.45, prom: 0.5, dust: 0, rays: 1,
     hal: [0.75, 0.8, 1], streak: [0.7, 0.8, 1],
     disk: [1.4, 0.45, 0.1, 0.4], disk2: [70, 0.1, 0.3, 0.06], tex: [120, 10, 0.05, 0.55],
@@ -212,7 +213,7 @@ export const STARS = {
   },
   // Procyon: an F star, twice the sun's width, cream white.
   procyon: {
-    ...FLARE, cme: [0.9, 1, 0.7, 0], spots: 0.3, day: 23,
+    ...FLARE, flare: 0.6, cme: [0.9, 1, 0.7, 0], spots: 0.3, day: 23,
     row: 11, rsun: 2.05, expo: 1, hotW: 1, coolW: 1.05, loop: 0.75, prom: 0.75, dust: 0, rays: 0.95,
     hal: [1, 0.7, 0.4], streak: [1, 0.85, 0.6],
     disk: [1.8, 0.6, 0.1, 0.38], disk2: [60, 0.7, 0.4, 0.1], tex: [150, 14, 0.12, 0.55],
@@ -220,7 +221,7 @@ export const STARS = {
   },
   // Epsilon Eridani: a young K star, spotty and active, three quarters of the sun.
   epseri: {
-    ...FLARE, cme: [1.1, 0.9, 1, 0.5], spots: 1.3, day: 11.2, ribbon: 1.9, sat: 1.2,
+    ...FLARE, flare: 1.2, cme: [1.1, 0.9, 1, 0.5], spots: 1.3, day: 11.2, ribbon: 1.9, sat: 1.2,
     row: 12, rsun: 0.74, expo: 1, hotW: 1, coolW: 1.15, loop: 1, prom: 0.95, dust: 0, rays: 0.8,
     hal: [1, 0.38, 0.12], streak: [1, 0.6, 0.32],
     disk: [1.9, 0.85, 0.1, 0.4], disk2: [48, 1, 0.6, 0.14], tex: [140, 14, 0.2, 0.62],
@@ -245,7 +246,7 @@ export const STARS = {
   // T Tauri: a young star, three suns wide, still wrapped in its birth dust.
   // A ringed dust disk circles it at a slant; a jet leaves each pole.
   ttauri: {
-    ...FLARE, cme: [1, 1, 1, 0], burst: 1.2, spots: 1.8, day: 2.8, ribbon: 2.1, sat: 1.3, bubble: 0.28, yso: [0.28, 0.9, 0.34, 1], grav: [0.28, 0.9, 0.34, 0],
+    ...FLARE, flare: 1.3, cme: [1, 1, 1, 0], burst: 1.2, spots: 1.8, day: 2.8, ribbon: 2.1, sat: 1.3, bubble: 0.28, yso: [0.28, 0.9, 0.34, 1], grav: [0.28, 0.9, 0.34, 0],
     row: 15, rsun: 3, expo: 1, hotW: 1, coolW: 1.2, loop: 0.95, prom: 0.95, dust: 0.4, rays: 0.85,
     hal: [1, 0.45, 0.15], streak: [1, 0.65, 0.35],
     disk: [1.8, 0.8, 0.08, 0.4], disk2: [70, 1, 0.6, 0.16], tex: [90, 12, 0.18, 0.6],
@@ -253,7 +254,7 @@ export const STARS = {
   },
   // Fomalhaut: an A star 25 light years off, ringed by a belt of icy dust that Hubble and JWST imaged.
   fomalhaut: {
-    ...FLARE, day: 1.0, rain: 0.3,
+    ...FLARE, flare: 0.25, day: 1.0, rain: 0.3,
     // Fomalhaut and its dust belts (Tom, 2026-11-24), scaled from 133 to 158 AU down to 6 radii.
     // cx, cy: the belt's centre, a little off the star; inner, outer: the inner belt's and main belt's radii.
     ring: { tau: 1, ratio: 0.41, angle: 0.27, glow: 1.2, cx: 0.55, cy: 0.15, inner: 3.4, outer: 6 }, reach: 2.4,
@@ -265,7 +266,7 @@ export const STARS = {
   // J1407b: vast 37+ ring system (0.6 AU wide) round a hidden companion eclipsing V1400 Centauri in 2007.
   // Rings sit centred left of the K5 star so their right wing sweeps across and eclipses its face.
   j1407: {
-    ...FLARE, cme: [1, 1, 1, 0], spots: 1.2, day: 3.2, ribbon: 1.8, sat: 1.1,
+    ...FLARE, flare: 1.2, cme: [1, 1, 1, 0], spots: 1.2, day: 3.2, ribbon: 1.8, sat: 1.1,
     ring: { tau: 1, ratio: 0.34, angle: 0.28, glow: 1.45, cx: -2.55, cy: -0.38, cz: 1.5, inner: 0.42, outer: 6.2, bands: 1 }, reach: 3.9,
     row: 31, rsun: 0.96, expo: 1, hotW: 1, coolW: 1, loop: 0.4, prom: 0.4, dust: 0.08, rays: 0.85,
     hal: [1, 0.45, 0.15], streak: [1, 0.65, 0.35],
@@ -274,7 +275,7 @@ export const STARS = {
   },
   // Arcturus: an orange giant, 25 suns wide.
   arcturus: {
-    ...FLARE, cme: [0.7, 1.25, 0.7, 0], spots: 0.4, day: 730, bubble: 0.18, lump: [0.015, 2.2, 1.2, 0.15],
+    ...FLARE, flare: 0.5, cme: [0.7, 1.25, 0.7, 0], spots: 0.4, day: 730, bubble: 0.18, lump: [0.015, 2.2, 1.2, 0.15],
     row: 16, rsun: 25.4, expo: 1, hotW: 1, coolW: 1.1, loop: 0.45, prom: 0.6, dust: 0.15, rays: 0.85,
     hal: [1, 0.4, 0.14], streak: [1, 0.6, 0.32],
     disk: [1.85, 1, 0.02, 0.32], disk2: [110, 0.6, 0.35, 0.07], tex: [30, 6, 0.05, 0.7],
@@ -283,7 +284,7 @@ export const STARS = {
   // Beta Lyrae: a blue-white giant pours gas onto a heavier partner hidden in a thick disc.
   // The donor turns once per orbit, 12.94 days; its partner circles it about four radii out.
   betalyr: {
-    ...FLARE, day: 12.94, rain: 0.3, reach: 3.1,
+    ...FLARE, flare: 0.25, day: 12.94, rain: 0.3, reach: 3.1,
     bin: { a: 5, rd: 1.8, th: 0.6, q: 0.226, tilt: 0.42, jet: 0.6, light: 1, heat: 1 },
     row: 23, rsun: 15, expo: 1, hotW: 1, coolW: 1, loop: 0.35, prom: 0.3, dust: 0, rays: 1,
     hal: [0.6, 0.72, 1], streak: [0.6, 0.76, 1],
@@ -292,7 +293,7 @@ export const STARS = {
   },
   // Rigel: a blue supergiant, 79 suns wide.
   rigel: {
-    ...FLARE, clumps: 0.8, day: 160, rain: 0.3,
+    ...FLARE, flare: 0.25, clumps: 0.8, day: 160, rain: 0.3,
     row: 2, rsun: 78.9, expo: 1, hotW: 1, coolW: 0.8, loop: 0.55, prom: 0.55, dust: 0, rays: 1.1,
     hal: [0.55, 0.7, 1], streak: [0.5, 0.75, 1],
     disk: [1.5, 0.55, 0.05, 0.42], disk2: [95, 0.3, 0.3, 0.08], tex: [60, 8, 0.1, 0.4],
@@ -302,7 +303,7 @@ export const STARS = {
   // Its Great Eruption of the 1840s threw off the Homunculus, marched in the final pass (runaway kind 6).
   // The nebula's lobes stand 22 R out; the full view stands 18 times back.
   etacar: {
-    ...FLARE, clumps: 1.0, day: 2022, rain: 0.5, bubble: 0.2, reach: 18,
+    ...FLARE, flare: 0.25, clumps: 1.0, day: 2022, rain: 0.5, bubble: 0.2, reach: 18,
     bow: { kind: 6, heading: 0, size: 22, col: [1, 0.7, 0.44] },
     row: 2, rsun: 240, expo: 1, hotW: 1, coolW: 0.8, loop: 0.6, prom: 0.7, dust: 0.3, rays: 1.2,
     hal: [0.6, 0.75, 1], streak: [0.55, 0.78, 1],
@@ -311,7 +312,7 @@ export const STARS = {
   },
   // Betelgeuse: a red supergiant, 760 suns wide, with a handful of giant cells.
   betelgeuse: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 13000, ribbon: 1.2, bubble: 0.15, lump: [0.06, 1.4, 1, 0.35], puff: 1,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 13000, ribbon: 1.2, bubble: 0.15, lump: [0.06, 1.4, 1, 0.35], puff: 1,
     // Dust clumps form a few radii out; one caused the Great Dimming.
     veil: { dens: 0.4, light: 1 },
     row: 3, rsun: 764, expo: 1, hotW: 1, coolW: 1.1, loop: 0.3, prom: 0.65, dust: 0.45, rays: 0.8,
@@ -323,7 +324,7 @@ export const STARS = {
   // It beats every 3.97 days; it turns every 100 days, too slowly to show at the beat's pace.
   // The true swing is now under 0.05 magnitude; the toy's beat is about three times larger.
   polaris: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 0, rain: 0.4, bubble: 0.2,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 0, rain: 0.4, bubble: 0.2,
     beat: { days: 3.97, swell: 0.05, light: 0.15 },
     row: 11, rsun: 46.27, expo: 1, hotW: 1, coolW: 1.05, loop: 0.5, prom: 0.6, dust: 0.05, rays: 1,
     hal: [1, 0.75, 0.45], streak: [1, 0.85, 0.6],
@@ -342,7 +343,7 @@ export const STARS = {
   // Hubble V1: the Cepheid in the Andromeda Galaxy that set the distance to the galaxies (Hubble, 1923).
   // It beats every 31.4 days; its light swings about a magnitude, so 45 percent each way here.
   hubblev1: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 0, rain: 0.4, bubble: 0.2,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 0, rain: 0.4, bubble: 0.2,
     beat: { days: 31.4, swell: 0.08, light: 0.45 },
     row: 11, rsun: 150, expo: 1, hotW: 1, coolW: 1.05, loop: 0.5, prom: 0.6, dust: 0.08, rays: 1,
     hal: [1, 0.62, 0.3], streak: [1, 0.78, 0.5],
@@ -352,7 +353,7 @@ export const STARS = {
   // Gaia BH1: a sun-like star round a dormant black hole of 9.6 suns, every 186 days, 1.4 AU apart.
   // Framed after NOIRLab's view: G star prominent beside the orbiting dark hole (32 R out, full view 24x).
   gaiabh1: {
-    ...FLARE, cme: [1, 1, 1, 0], spots: 0.8, day: 25, reach: 24,
+    ...FLARE, flare: 0.9, cme: [1, 1, 1, 0], spots: 0.8, day: 25, reach: 24,
     bow: { kind: 8, heading: 0.42, orbit: 186, size: 32, col: [0, 0, 0] },
     row: 0, rsun: 0.99, expo: 1, hotW: 1, coolW: 1.15, loop: 0.9, prom: 0.9, dust: 0, rays: 0.9,
     hal: [1, 0.45, 0.14], streak: [1, 0.72, 0.36],
@@ -363,7 +364,7 @@ export const STARS = {
   // It ploughs through the gas at 130 km/s: a bow shock ahead, a tail 13 light years long.
   // The tail is the toy's, not to scale; its blue is GALEX's ultraviolet light.
   mira: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 0, ribbon: 1.2, bubble: 0.15, lump: [0.05, 1.5, 0.9, 0.35], reach: 3,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 0, ribbon: 1.2, bubble: 0.15, lump: [0.05, 1.5, 0.9, 0.35], reach: 3,
     beat: { days: 332, swell: 0.1, light: 0.45 },
     bow: { kind: 3, heading: 0.2, size: 2.6, col: [0.55, 0.78, 1] },
     row: 3, rsun: 332, expo: 1, hotW: 1, coolW: 1.1, loop: 0.25, prom: 0.5, dust: 0.5, rays: 0.8,
@@ -375,7 +376,7 @@ export const STARS = {
   // Soot in its air filters out the blue; it is reddest when dimmest.
   // It beats every 427 days, its light swinging more than its size.
   rlep: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 0, ribbon: 1, bubble: 0.12, lump: [0.06, 1.5, 0.8, 0.4],
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 0, ribbon: 1, bubble: 0.12, lump: [0.06, 1.5, 0.8, 0.4],
     beat: { days: 427, swell: 0.06, light: 0.5 },
     row: 30, rsun: 800, expo: 1, hotW: 1, coolW: 1.1, loop: 0.15, prom: 0.45, dust: 0.9, rays: 0.7,
     hal: [1, 0.2, 0.12], streak: [1, 0.35, 0.25],
@@ -386,7 +387,7 @@ export const STARS = {
   // Now a cool red supergiant, 470 suns wide here, in thick dust. Pulled back, the flash's light echo grows through its shells.
   // The echo stands 40 R out; the full view stands 30 times back.
   v838: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 0, ribbon: 1, bubble: 0.12, lump: [0.06, 1.5, 0.8, 0.4], reach: 30,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 0, ribbon: 1, bubble: 0.12, lump: [0.06, 1.5, 0.8, 0.4], reach: 30,
     bow: { kind: 7, heading: 0, size: 40, col: [1, 0.6, 0.4] },
     row: 30, rsun: 470, expo: 1, hotW: 1, coolW: 1.1, loop: 0.15, prom: 0.4, dust: 1.1, rays: 0.7,
     hal: [1, 0.22, 0.12], streak: [1, 0.38, 0.26],
@@ -395,7 +396,7 @@ export const STARS = {
   },
   // VY Canis Majoris: a red hypergiant, 1420 suns wide, in its own dust.
   vycma: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 20000, ribbon: 1, bubble: 0.12, lump: [0.08, 1.6, 0.8, 0.4], puff: 1.2,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 20000, ribbon: 1, bubble: 0.12, lump: [0.08, 1.6, 0.8, 0.4], puff: 1.2,
     // Hubble shows knots and arcs of dust close round it.
     veil: { dens: 0.6, light: 1 },
     row: 4, rsun: 1420, expo: 0.95, hotW: 1, coolW: 1.1, loop: 0.18, prom: 0.55, dust: 1, rays: 0.75,
@@ -437,7 +438,7 @@ export const STARS = {
   // Stephenson 2-18: the largest known star, about 1,840 suns wide, 3,200 K.
   // It sheds mass fast, so its dust is the thickest here; few, broad cells.
   st218: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 25000, ribbon: 0.9, bubble: 0.1, lump: [0.1, 1.2, 0.7, 0.45], puff: 1.2,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 25000, ribbon: 0.9, bubble: 0.1, lump: [0.1, 1.2, 0.7, 0.45], puff: 1.2,
     row: 24, rsun: 1840, expo: 0.9, hotW: 1, coolW: 1.1, loop: 0.14, prom: 0.5, dust: 1.25, rays: 0.7,
     hal: [0.85, 0.2, 0.1], streak: [1, 0.4, 0.26],
     disk: [1.9, 1.6, 0, 0.14], disk2: [150, 0.45, 0.2, 0.05], tex: [4, 2, 0, 0.75],
@@ -447,7 +448,7 @@ export const STARS = {
   // VLTI imaged it in 2024: an egg-shaped glow inside a ragged dust torus.
   // The thick dust hides the surface; the glow stretches across, the torus stands upright.
   wohg64: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 25000, ribbon: 0.9, bubble: 0.1, oblate: 0.3, lump: [0.05, 1.4, 0.7, 0.3], reach: 1.7, puff: 1,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 25000, ribbon: 0.9, bubble: 0.1, oblate: 0.3, lump: [0.05, 1.4, 0.7, 0.3], reach: 1.7, puff: 1,
     ring: { tau: 1, ratio: 0.62, angle: 1.35, glow: 1.6, cx: 0.05, cy: -0.05, inner: 0, outer: 2.3, cloud: 0, width: 0.3, clump: 1.5 },
     row: 25, rsun: 1540, expo: 1, hotW: 1, coolW: 1.1, loop: 0.1, prom: 0.35, dust: 1.4, rays: 0.8,
     hal: [1, 0.45, 0.12], streak: [1, 0.6, 0.3],
@@ -458,7 +459,7 @@ export const STARS = {
   // A black hole at its heart feeds on the envelope instead of fusion.
   // Drawn in cutaway, as the Thorne-Zytkow object is; 18,000 suns sits between the models.
   quasi: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 50000, ribbon: 1, bubble: 0.1, core: 2, lump: [0.05, 1.8, 0.6, 0.3],
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 50000, ribbon: 1, bubble: 0.1, core: 2, lump: [0.05, 1.8, 0.6, 0.3],
     row: 26, rsun: 18000, expo: 1, hotW: 1, coolW: 1.1, loop: 0.2, prom: 0.5, dust: 0.05, rays: 0.9,
     hal: [1, 0.35, 0.12], streak: [1, 0.55, 0.3],
     disk: [1.85, 1.2, 0, 0.3], disk2: [160, 0.6, 0.3, 0.05], tex: [3, 1.6, 0, 0.7],
@@ -469,7 +470,7 @@ export const STARS = {
   // The disk is the O star, 35 suns wide, veiled by the pair's winds.
   // shells: their light, their spacing in R, the orbit in days.
   wr140: {
-    ...FLARE, clumps: 1.2, rain: 0, bubble: 0.3, wind: [0.8, 0.6, 0, 9], reach: 2.6,
+    ...FLARE, flare: 0.25, clumps: 1.2, rain: 0, bubble: 0.3, wind: [0.8, 0.6, 0, 9], reach: 2.6,
     shells: { light: 2.6, gap: 0.62, orbit: 2895 },
     row: 27, rsun: 35, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1.2,
     hal: [0.6, 0.65, 1], streak: [0.65, 0.75, 1],
@@ -481,7 +482,7 @@ export const STARS = {
   // pair: the twin's place in R and its size; the radius is not in the article: 7 suns is the toy's.
   // The centres stand 17.6 suns apart (Almeida 2015): 2.43 R, so a narrow waist shows.
   vfts352: {
-    ...FLARE, day: 1.124, rain: 0, bubble: 0.2, pair: { at: [2.43, 0, 0], size: 1, neck: 1, cool: 0 }, reach: 1.75,
+    ...FLARE, flare: 0.25, day: 1.124, rain: 0, bubble: 0.2, pair: { at: [2.43, 0, 0], size: 1, neck: 1, cool: 0 }, reach: 1.75,
     row: 8, rsun: 7, expo: 0.95, hotW: 1, coolW: 0.8, loop: 0, prom: 0, dust: 0, rays: 1.25,
     hal: [0.5, 0.6, 1], streak: [0.5, 0.65, 1],
     disk: [1.5, 0.3, 0.05, 0.3], disk2: [100, 0.1, 0, 0.04], tex: [80, 9, 0.04, 0.38],
@@ -490,7 +491,7 @@ export const STARS = {
   // XX Trianguli: an orange giant, 9 to 11 suns wide, blotched with giant spots.
   // Doppler images show dark polar caps and a spot wider than the whole Sun.
   xxtri: {
-    ...FLARE, cme: [1, 1, 1, 0], spots: 1.5, day: 24, ribbon: 1.6, bubble: 0.2, starspot: [1, 1.0, 0.75, 0.6],
+    ...FLARE, flare: 1.5, cme: [1, 1, 1, 0], spots: 1.5, day: 24, ribbon: 1.6, bubble: 0.2, starspot: [1, 1.0, 0.75, 0.6],
     row: 16, rsun: 10, expo: 1, hotW: 1, coolW: 1.1, loop: 0.6, prom: 0.7, dust: 0.1, rays: 0.85,
     hal: [1, 0.4, 0.14], streak: [1, 0.6, 0.32],
     disk: [1.85, 1, 0.02, 0.32], disk2: [100, 0.6, 0.4, 0.1], tex: [40, 7, 0.08, 0.7],
@@ -500,7 +501,7 @@ export const STARS = {
   // Every 27 years a disc 3.8 AU wide and 0.475 AU thick crosses it for about two years.
   // Disc centre sits left of the supergiant (after Spitzer's view); full view stands 3.6 times back.
   epsaur: {
-    ...FLARE, cme: [0.55, 1.4, 0.55, 0], day: 0, rain: 0.3, bubble: 0.15, discE: [1, -1.55, 2.95, 0.42], reach: 3.6,
+    ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 0, rain: 0.3, bubble: 0.15, discE: [1, -1.55, 2.95, 0.42], reach: 3.6,
     row: 11, rsun: 200, expo: 1, hotW: 1, coolW: 1, loop: 0.35, prom: 0.4, dust: 0.1, rays: 1,
     hal: [1, 0.85, 0.6], streak: [1, 0.9, 0.7],
     disk: [1.6, 0.6, 0.05, 0.35], disk2: [110, 0.3, 0.3, 0.06], tex: [30, 6, 0.06, 0.5],
@@ -555,7 +556,7 @@ export const STARS = {
   // A galaxy cluster magnifies it; far out its host galaxy shows as the Sunrise Arc.
   // The full view stands 400 times back: the star is a pip on the Sunrise Arc (Tom, 2026-11-24).
   earendel: {
-    ...FLARE, day: 0, rain: 0.3, bubble: 0.2, reach: 400,
+    ...FLARE, flare: 0.25, day: 0, rain: 0.3, bubble: 0.2, reach: 400,
     bow: { kind: 2, heading: 2.6, size: 520, col: [1, 0.38, 0.3] },
     row: 2, rsun: 200, expo: 1, hotW: 1, coolW: 0.8, loop: 0.45, prom: 0.5, dust: 0, rays: 1.15,
     hal: [0.55, 0.7, 1], streak: [0.5, 0.75, 1],
@@ -947,7 +948,8 @@ function flareStrands(fl, B, out, n) {
   // Face-on, the ribbons stand against the bright disk, so they burn harder (Tom, 2026-11-24).
   const face = fl.face || 0;
   // A larger tap site is a larger flare: it burns brighter too.
-  const big = Math.sqrt(rg.sz || 1);
+  // The star's field sets how hard it burns.
+  const big = Math.sqrt(rg.sz || 1) * B.flare;
   const rib = C.ribbon(t) * B.ribbon * fl.k * big * (1 + 2.5 * face);
   if (rib > 0.001) {
     for (const s of [-1, 1]) {
@@ -1065,7 +1067,7 @@ export function flareView(fl, star) {
   const hr = C.ropeH(t, h0, rg.sz || 1);
   return {
     c: rg.c,
-    bubble: [0.75 * hr, 0.6 * hr + 14, B.bubble * sstep(0.2, 0.9, t) * Math.exp(-t / 4) * fl.k],
-    kernel: [rg.span[1] * 0.25, C.kernel(t) * B.sat * fl.k],
+    bubble: [0.75 * hr, 0.6 * hr + 14, B.bubble * sstep(0.2, 0.9, t) * Math.exp(-t / 4) * fl.k * B.flare],
+    kernel: [rg.span[1] * 0.25, C.kernel(t) * B.sat * fl.k * B.flare],
   };
 }
