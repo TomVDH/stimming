@@ -16,18 +16,24 @@ export const markup = `<defs>
   <radialGradient id="scb-core" cx="0.4" cy="0.36" r="0.7"><stop offset="0" style="stop-color: oklch(0.99 0.02 230)"/><stop offset="0.55" style="stop-color: oklch(0.82 0.08 235)"/><stop offset="1" style="stop-color: oklch(0.5 0.1 250)"/></radialGradient>
   <linearGradient id="scb-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color: oklch(0.99 0.02 230)"/><stop offset="0.55" style="stop-color: oklch(0.9 0.06 230); stop-opacity: 0.8"/><stop offset="1" style="stop-color: oklch(0.72 0.08 235); stop-opacity: 0"/></linearGradient>
   <radialGradient id="scb-fog"><stop offset="0" style="stop-color: oklch(0.6 0.04 235); stop-opacity: 0.5"/><stop offset="0.6" style="stop-color: oklch(0.36 0.03 240); stop-opacity: 0.22"/><stop offset="1" style="stop-color: oklch(0.2 0.02 250); stop-opacity: 0"/></radialGradient>
-  <filter id="scb-soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2"/></filter>
+  <linearGradient id="scb-cross" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: oklch(0.85 0.06 232); stop-opacity: 0"/><stop offset="0.5" style="stop-color: oklch(0.95 0.04 230); stop-opacity: 0.9"/><stop offset="1" style="stop-color: oklch(0.85 0.06 232); stop-opacity: 0"/></linearGradient>
+  <linearGradient id="scb-fall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color: #000"/><stop offset="0.5" style="stop-color: #fff"/><stop offset="1" style="stop-color: #000"/></linearGradient>
+  <mask id="scb-len" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#scb-fall)"/></mask>
+  <radialGradient id="scb-halo"><stop offset="0.3" style="stop-color: oklch(0.92 0.06 230); stop-opacity: 0.8"/><stop offset="1" style="stop-color: oklch(0.8 0.08 235); stop-opacity: 0"/></radialGradient>
 </defs>
 <ellipse class="fog" cx="${C[0]}" cy="${C[1]}" rx="58" ry="50" fill="url(#scb-fog)"/>
 <g class="beams">
   <g class="reach">
-    <path d="${WIDE}" fill="url(#scb-beam)" opacity="0.6" filter="url(#scb-soft)"/>
-    <path d="${WIDE}" fill="url(#scb-beam)" opacity="0.45" filter="url(#scb-soft)" transform="rotate(180 ${C[0]} ${C[1]})"/>
+    <!-- The soft shaft fades by gradient and mask: a moving blur flickers. -->
+    <g mask="url(#scb-len)" opacity="0.6">
+      <path d="${WIDE}" fill="url(#scb-cross)"/>
+      <path d="${WIDE}" fill="url(#scb-cross)" transform="rotate(180 ${C[0]} ${C[1]})"/>
+    </g>
     <path class="hard" d="${BEAM}" fill="url(#scb-beam)"/>
     <path class="hard" d="${BEAM}" fill="url(#scb-beam)" transform="rotate(180 ${C[0]} ${C[1]})"/>
   </g>
 </g>
-<circle class="halo" cx="${C[0]}" cy="${C[1]}" r="${RC * 2.2}" fill="oklch(0.9 0.06 230)" opacity="0.35" filter="url(#scb-soft)"/>
+<circle class="halo" cx="${C[0]}" cy="${C[1]}" r="${RC * 2.6}" fill="url(#scb-halo)" opacity="0.35"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RC}" fill="url(#scb-core)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RC}" fill="url(#scb-lit)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RC}" fill="none" stroke="url(#scb-rim)" stroke-width="2"/>`;
