@@ -583,6 +583,7 @@ const FX = [
   ['fxHal', 'Post', 'Halation', 0, 3, 1, 1, 'The red glow film gives round bright light.'],
   ['fxSplit', 'Post', 'Colour split', 0, 4, 1, 3, 'Red and blue fringes toward the frame\'s edge, as a lens splits colour.'],
   ['fxShimmer', 'Post', 'Heat shimmer', 0, 4, 1, 3, 'Hot air above the limb bends what lies behind it. Stars only.'],
+  ['fxWarble', 'Post', 'Heat warble', 0, 3, 1, 1, 'A faint, slow warble over the whole frame, at every zoom.'],
   ['fxDirt', 'Post', 'Lens dirt', 0, 4, 1, 4, 'Smudges on the glass that catch the star\'s light.'],
   ['fxRoll', 'Post', 'Highlight roll-off', 0, 2, 1, 1, 'The brightest parts fade to warm white, as on film.'],
   ['fxVig', 'Post', 'Vignette', 0, 2, 1, 1, 'The frame darkens toward its corners.'],
@@ -1571,6 +1572,8 @@ function makeFrame() {
   // The pulsar bends its own light in the disk pass, so the final pass shifts nothing.
   f.cam.set([st.yaw, st.pitch, glareAt(cam.z), far]);
   f.deep = deepAt(cam.z);
+  // The frame's heat warble: none under reduced motion or Calm, none round a black hole.
+  f.warble = calm || star.hole ? 0 : fxv('fxWarble');
   // The Sun's heliosphere: on in the deep, long before its sheath reaches the frame.
   f.helio = shown === 'sun' ? ease(clamp((deepL(cam.z) - 9) / 2)) : 0;
   f.nsBend.set([pulsarTurns(star) ? 1 : 0, star.ns?.u ?? 0]);

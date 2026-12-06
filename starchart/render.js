@@ -2416,6 +2416,8 @@ uniform float uFrame, uTime, uExpo, uSc, uRow, uLens, uHaze, uFull;
 uniform float uDeep;
 // The Sun's heliosphere: 0 off, 1 full.
 uniform float uHelio;
+// The frame's faint heat warble, in pixels; 0 is off.
+uniform float uWarble;
 // Device pixels per CSS pixel: screen-fixed effects keep their size in CSS pixels.
 uniform float uDpr;
 // The star switch's fade: 1 is full light, 0 is black.
@@ -3440,6 +3442,15 @@ void main() {
   }
   // Inside the sheath the gas veils the far stars; past it they come clear.
   float hIn = uHelio * smoothstep(55.0, 90.0, uView.w / AU) * smoothstep(1.0, -0.4, xh);
+  // A faint heat warble over the whole frame, at every zoom (Tom, 2026-12-06).
+  // Two slow screen layers bend the frame by about a pixel; the fine one rises.
+  if (uWarble > 0.0) {
+    vec2 sp = gl_FragCoord.xy / (uDpr * 170.0);
+    vec2 w1 = vec2(vn(vec3(sp, uTime * 0.12)), vn(vec3(sp + 4.7, uTime * 0.12))) - 0.5;
+    vec2 sp2 = gl_FragCoord.xy / (uDpr * 55.0) - vec2(0.0, uTime * 0.05);
+    vec2 w2 = vec2(vn(vec3(sp2, uTime * 0.2)), vn(vec3(sp2 + 9.1, uTime * 0.2))) - 0.5;
+    uv += (w1 * 1.4 + w2 * 0.6) * uWarble * uDpr / uRes;
+  }
   vec2 P = uView.xy + (uv * 2.0 - 1.0) * uView.zw;
   float r = length(P);
   // Massive-scale, slow, two-layer thermal distortion over the limb and corona (Tom, 2026-11-24).
@@ -4176,6 +4187,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(f.u.uCam, v.cam);
     gl.uniform1f(f.u.uDeep, v.deep ?? 1);
     gl.uniform1f(f.u.uHelio, v.helio ?? 0);
+    gl.uniform1f(f.u.uWarble, v.warble ?? 0);
     gl.uniform2fv(f.u.uSway, v.sway);
     gl.uniform2fv(f.u.uHoleF, v.holeF);
     gl.uniform4fv(f.u.uBow, v.bow);
