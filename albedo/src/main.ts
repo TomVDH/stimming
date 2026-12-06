@@ -12,7 +12,7 @@ import type { CamKey } from './view.ts';
 
 const scene = new Scene();
 scene.add(...sky, water);
-let city: { group: Group, free: () => void } | null = null, giants = true, ready = false, visible = true, raf = 0;
+let city: { group: Group, free: () => void } | null = null, edge = true, ready = false, visible = true, raf = 0;
 
 const draw = () => { runSea(renderer); renderer.render(scene, camera); };
 // One frame, on the next paint.
@@ -22,7 +22,7 @@ const redraw = () => {
 };
 const build = () => {
   if (city) { scene.remove(city.group); city.free(); }
-  city = makeCity(giants);
+  city = makeCity(edge);
   scene.add(city.group);
 };
 
@@ -56,8 +56,8 @@ initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { SEA.time = v; retuneSea(); redraw(); } },
     { id: 'reach', label: 'Mirror reach, m', type: 'slider' as const, min: 200, max: 8000, step: 50, value: SEA.reach, group: 'Water',
       onInput: (v: number) => { SEA.reach = v; retuneSea(); redraw(); } },
-    { id: 'giants', label: 'Giants', type: 'toggle' as const, value: giants, group: 'City',
-      onToggle: (on: boolean) => { giants = on; build(); redraw(); } },
+    { id: 'edge', label: 'Edge City', type: 'toggle' as const, value: edge, group: 'City',
+      onToggle: (on: boolean) => { edge = on; build(); redraw(); } },
   ],
 } });
 

@@ -1,16 +1,20 @@
 ---
 # stimming-g5jf
 title: 'Edge City: a futuristic slab city kit on the Megacity''s practices'
-status: draft
+status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-06T23:38:36Z
-updated_at: 2026-12-06T23:38:36Z
+updated_at: 2026-12-06T23:50:17Z
 ---
 
 Tom, 2026-12-06: "we need to wield our practices for megacity to get edgecity on the way -- that's a futuristic, more slab, more monolithic -- but also a little less mega than megacity".
 
 First user: Albedo (stimming-rdgr). Built on the Megacity's practices: street grid, merged builder, LODs, shader attributes.
 
-- [ ] Plan with Tom: scale, model kinds, where it lives
-- [ ] Spike in Albedo
+- [x] Where it lives: shared/edgecity/, on the Megacity's grid, merger and shader (Tom, 2026-12-06: "ok")
+- [x] Spike in Albedo: seven kinds of plain boxes (bar, slab, monolith, stepped, twin, podium, cantilever); heights low on the shore, rising to cores
+- [x] Tom, 2026-12-06: "way too dense and not very tall": wider lots, core to about 1.3 km; then "a bit more sparse": 45% of lots open
+- [ ] A megastructure here and there (Tom, 2026-12-06)
+- [ ] Glass and white read at distance (the slots, the ribbons)
 - [ ] Tom's verdict

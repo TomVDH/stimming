@@ -1,8 +1,9 @@
-// The city: the shared Megacity, drawn in Albedo's white daylight.
-// The Megacity's own shader is for night; this file swaps in a day one.
+// The city: Edge City, or the Megacity to compare, drawn in Albedo's white daylight.
+// Both share the Megacity's night shader; this file swaps in a day one.
 import { DoubleSide, Mesh, ShaderMaterial } from 'three';
 import type { Group } from 'three';
 import { makeMegacity } from '../../shared/megacity/city.js';
+import { makeEdgeCity } from '../../shared/edgecity/city.js';
 import { landGeometry, onIsland } from './island.ts';
 import { U } from './setup.ts';
 
@@ -32,10 +33,12 @@ void main() {
     c = vec3(0.86) * lit * (0.9 + 0.1 * step(0.14, fract(vP.y / 3.6)));
   } else if (kind > 0.5 && abs(vUp) < 0.5) {
     // Glass: ribbon windows take the sky; the bands between stay white.
-    vec2 g = vec2(vInfo.y / 3.0, vInfo.z / 3.6), f = fract(g), fw = fwidth(g);
-    float pane = step(0.04, f.x) * step(f.x, 0.96) * step(0.42, f.y) * step(f.y, 0.88);
+    // Edge City's full glazing (red byte 2) keeps only thin mullions and floor lines.
+    bool glazed = floor(vCol.r * 255.0 + 0.5) == 2.0;
+    vec2 g = vec2(vInfo.y / (glazed ? 1.5 : 3.0), vInfo.z / 3.6), f = fract(g), fw = fwidth(g);
+    float pane = glazed ? step(0.05, f.x) * step(f.x, 0.95) * step(0.08, f.y) * step(f.y, 0.96) : step(0.04, f.x) * step(f.x, 0.96) * step(0.42, f.y) * step(f.y, 0.88);
     // Far off, the grid goes to its mean.
-    pane = mix(0.42, pane, clamp(1.6 - max(fw.x, fw.y) * 2.4, 0.0, 1.0));
+    pane = mix(glazed ? 0.8 : 0.42, pane, clamp(1.6 - max(fw.x, fw.y) * 2.4, 0.0, 1.0));
     vec3 R = reflect(-V, N);
     float fres = 0.12 + 0.88 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
     vec3 glass = mix(uFogC, uGlass, smoothstep(0.0, 0.5, R.y)) * vec3(0.86, 0.96, 1.0) * mix(0.55, 1.0, fres);
@@ -51,13 +54,15 @@ void main() {
 }`;
 
 // Builds the city on the island, and the land under it.
-// Giants are the 1.6 to 5.5 km towers of the far district.
-// The near district lies under water, so it is left out.
+// The Megacity keeps its giants; its near district lies under water.
 // free() releases this build's geometry and materials.
-export function makeCity(giants: boolean): { group: Group, free: () => void } {
+export function makeCity(edge: boolean): { group: Group, free: () => void } {
   const kept: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(o: T) => { kept.push(o); return o; };
-  const city = makeMegacity(U, keep, { districts: giants ? ['mid', 'tower', 'down', 'giant'] : ['mid', 'tower', 'down'], props: false, seed: 90210, land: onIsland });
+  // Edge City's main core stands 10 degrees right of the fan's axis, 6.5 km out; a lower one stands farther right.
+  const city = edge
+    ? makeEdgeCity(U, keep, { seed: 2207, land: onIsland, cores: [[6400, 1100, 1500, 1000], [8200, 4600, 1300, 560]] })
+    : makeMegacity(U, keep, { districts: ['mid', 'tower', 'down', 'giant'], props: false, seed: 90210, land: onIsland });
   const meshes: Mesh[] = [];
   city.group.traverse(o => { if (o instanceof Mesh) meshes.push(o); });
   // The day material keeps the city's vertex shader and its uniform objects.

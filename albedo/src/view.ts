@@ -9,7 +9,8 @@ import { renderer, stage, U } from './setup.ts';
 export const CAM = { h: 60, turn: 8, tilt: 3.5, lens: 38 };
 export type CamKey = keyof typeof CAM;
 
-export const camera = new PerspectiveCamera(CAM.lens, 1, 2, 90000);
+// The near plane stands at 20 m: nothing is closer, and the far city keeps its depth precision.
+export const camera = new PerspectiveCamera(CAM.lens, 1, 20, 90000);
 let aspect = 1;
 
 export function aim() {
