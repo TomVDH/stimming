@@ -8,10 +8,13 @@ import {
   MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, Matrix4, Quaternion, Vector3, Color, DoubleSide,
 } from 'three';
 import { pruneGLSL } from '../../glsl-prune.js';
-import { TARP_WIND } from '../../tarp.js';
+import { TARP, TARP_WIND } from '../../tarp.js';
+import { pfFloat as pf } from '../../precipfield.js';
 import { sideWall } from './wall.js';
 
 const BAY = 2.4, LIFT = 2, FOOT = 2, INNER = -1.2, WALL = -1.35, TUBE_R = 0.024;
+// Leaky condo's hero sheet: its seams and threads are the defaults.
+const HERO_BAYS = 7, HERO_TOP = 10;
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -50,18 +53,55 @@ void main() {
 }`;
 
 /**
+ * The tarp's fragment shader: lamps behind the sheet glow through it.
+ * Leaky condo's hero sheet uses it too.
+ * @param {number} n How many lamps the sheet takes.
+ * @param {{ seams?: number, threads?: number[] }} [o] Lapped seams across; scrim threads across and down.
+ * @returns {string}
+ */
+export function tarpFS(n, { seams = HERO_BAYS / 2, threads = [HERO_BAYS * BAY / 0.05, (HERO_TOP - 0.86) / 0.05] } = {}) {
+  return /* glsl */`
+#define LAMPS ${n}
+uniform vec3 uLampP[LAMPS];
+uniform vec3 uLampC[LAMPS];
+uniform vec3 uStreetP, uStreetC, uSky, uFogC, uCam, uKeyD, uKeyC;
+uniform float uFogD, uDim, uFlip, uHalfW;
+varying vec3 vP;
+varying vec3 vN;
+varying vec2 vUv;
+${TARP}
+void main() {
+  vec3 P = vec3(vP.x, vP.y * uFlip, vP.z);
+  vec3 N = normalize(vec3(vN.x, vN.y * uFlip, vN.z));
+  vec3 Nf = N.z < 0.0 ? -N : N;
+  vec2 cell = vec2(${pf(BAY)}, ${pf(LIFT)});
+  float grime = tpGrime(vUv);
+  // One lapped seam every two bays; a scrim thread every 5 cm.
+  float thick = tpThick(vUv, grime, ${pf(seams)}, vec2(${pf(threads[0])}, ${pf(threads[1])}));
+  // Lamp light comes through the sheet from behind.
+  vec3 through = vec3(0.0);
+  for (int i = 0; i < LAMPS; i++) through += tpLamp(P, N, uLampP[i], uLampC[i], cell, uHalfW, ${pf(TUBE_R)});
+  through *= thick * TP_TINT;
+  vec3 outside = tpOutside(P, Nf, uCam, uStreetP, uStreetC, uSky, uKeyD, uKeyC, grime);
+  vec3 c = (through + outside) * uDim;
+  float fog = 1.0 - exp(-uFogD * length(uCam - P));
+  gl_FragColor = vec4(mix(c, uFogC, fog), 1.0);
+}`;
+}
+
+/**
  * A wrapped neighbour block. It faces +z, as the hero does.
  * @param {Record<string, { value: any }>} U The scene's shared uniforms.
  * U carries uSky, uFogC, uFogD, uKeyD, uKeyC, uStreetC, uCam and uStreetP.
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
  * @param {object} o
- * @param {string} o.fs The hero's tarp fragment shader, built for 8 lamps.
+ * @param {string} [o.fs] The tarp's fragment shader for 8 lamps; tarpFS(8) by default.
  * @param {number} o.x @param {number} o.z The block's place: the centre of its tarp, on the street line.
  * @param {number} o.bays @param {number} o.lifts The scaffold's size; a lift is 2 m.
  * @param {number} [o.deep] @param {number} [o.seed] @param {number} [o.aniso]
  * @param {Color} o.warm @param {Color} o.cold Lamp colours, linear.
  */
-export function makeBlock(U, keep, { fs, x, z, bays, lifts, deep = 13, seed = 1, aniso = 4, warm, cold }) {
+export function makeBlock(U, keep, { fs = tarpFS(8), x, z, bays, lifts, deep = 13, seed = 1, aniso = 4, warm, cold }) {
   const r = rng(seed), group = new Group();
   const W = bays * BAY, TOP = FOOT + lifts * LIFT, ROOF_Y = TOP + 0.6;
   const floors = Math.max(2, Math.round(ROOF_Y / 2.65)), roof = floors * 2.65;

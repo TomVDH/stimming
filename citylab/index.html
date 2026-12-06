@@ -56,6 +56,11 @@ import { makeVehicle, STREET, TRUCKS, PLANT } from '../shared/megacity/vehicles.
 import { builder, cityMaterial, lodOf } from '../shared/megacity/protos.js';
 import { makeAtmos, ATMOS } from '../shared/megacity/atmos.js';
 import { makeRig, RIGS } from '../shared/megacity/rigs.js';
+import { makeBlock } from '../shared/megacity/near/block.js';
+import { sideWall, ROOF, DEEP } from '../shared/megacity/near/wall.js';
+import { makeFacade } from '../shared/megacity/near/facade.js';
+import { makeStreet } from '../shared/megacity/near/street.js';
+import { makeLot } from '../shared/megacity/near/lot.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
@@ -83,16 +88,9 @@ const MODELS = {
   plant: { label: 'Plant', cls: 'near', make: makeVehicle, variants: { all: { label: 'Line-up', lineup: 'plant' }, ...PLANT }, high: true, close: true },
   // A prop for the air is live: the bench shows it whole, and runs its clock.
   atmos: { label: 'Atmos', cls: 'mid', make: (k, o) => makeAtmos(k, o, BU), variants: ATMOS, live: true },
+  // The near kit: close-up parts, built as Leaky condo builds them.
+  near: { label: 'Near', cls: 'near', make: (k, o) => o.make(k), variants: {}, near: true, high: true, close: true },
 };
-// The Kind row shows how many variants each kind has.
-for (const [k, m] of Object.entries(MODELS)) {
-  const b = document.createElement('button'), n = Object.values(m.variants).filter(v => !v.lineup).length;
-  b.dataset.v = k;
-  b.textContent = `${m.label} ${n}`;
-  b.disabled = !n;
-  b.setAttribute('aria-pressed', String(k === 'tower'));
-  document.getElementById('models').append(b);
-}
 
 const trash = [];
 const keep = o => { trash.push(o); return o; };
@@ -109,6 +107,54 @@ scene.add(person);
 // The LOD row shows a model as the city draws it: folded, in the city's shader.
 const BU = { uFogC: { value: new Vector3() }, uSky: { value: new Vector3() }, uCam: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 1, 0) }, uKeyC: { value: new Vector3() }, uCityFog: { value: 0 }, uLampK: { value: 1 }, uWinK: { value: 1 }, uWrapK: { value: 1 }, uCloud: { value: 1e9 }, uPx: { value: 0.001 }, uT: { value: 0 } };
 const cityMat = cityMaterial(BU, o => o);
+
+// The near kit's lamps take Leaky condo's palette, in linear light.
+const WARM = new Color(0.9904, 0.5603, 0.2077), COLD = new Color(0.5207, 0.777, 0.9641), SODIUM = new Color(0.9258, 0.3575, 0.0786);
+// Its shaders take three more uniforms than the city's.
+const NU = { ...BU, uKeyC: { value: new Vector3() }, uFogD: { value: 0 }, uStreetC: { value: new Vector3() }, uStreetP: { value: new Vector3(6, 9.1, 12.9) } };
+const aniso = renderer.capabilities.getMaxAnisotropy();
+let lampK = 1;
+const meshes = g => { let n = 0; g.traverse(o => { if (o.isMesh) n++; }); return n; };
+// A near part stands still: its shaders work in the world frame.
+const near = (group, h, r, note, more = {}) => ({ group, h, r, note, calls: meshes(group), fixed: true, top: { rotation: { y: 0 } }, steel: { color: { set() {} } }, ...more });
+// A part that is not centred moves into a holder.
+const centred = (g, x, z) => { const o = new Group(); g.position.set(x, 0, z); o.add(g); return o; };
+MODELS.near.variants = {
+  block: { label: 'Block', make(keep) {
+    const b = makeBlock(NU, keep, { x: 0, z: 0, bays: 7, lifts: 12, deep: 15, seed: 5, aniso, warm: WARM, cold: COLD });
+    const g = new Group().add(b.group, b.tarp), go = t => b.update(t, 1, 0, lampK);
+    go(0);
+    return near(g, b.roof, b.wide / 2, `Leaky condo's neighbour: 7 bays, 12 lifts, ${b.top} m to the tarp top`, { update: still ? undefined : go, level: () => go(t) });
+  } },
+  wall: { label: 'Side wall', make(keep) {
+    return near(sideWall(0, DEEP / 2, keep, aniso, { face: 1 }), ROOF, DEEP / 2, `the hero block's side wall, ${DEEP} m deep, ${ROOF} m tall`);
+  } },
+  facade: { label: 'Facade', make(keep) {
+    const f = makeFacade(NU, keep);
+    f.group.updateMatrixWorld(true);
+    f.placed();
+    const go = t => { f.update(t, 1); f.u.uLamps.value = lampK; f.u.uFlood.value = 0.5 * lampK; };
+    go(0);
+    return near(f.group, f.tall, f.wide / 2, `a tower in tarp on two faces, ${f.wide} m wide, ${f.tall} m tall, no cloth sim`, { update: still ? undefined : go, level: () => go(t) });
+  } },
+  street: { label: 'Street', make(keep) {
+    const st = makeStreet(keep, SODIUM);
+    return near(centred(st.group, -10, -7.5), 9, 25, 'the hero street, 160 m long: sidewalks, poles, wires, sodium lamps', { level: k => st.setLevel(k) });
+  } },
+  lot: { label: 'Lot', make(keep) {
+    const lt = makeLot(keep, { warm: WARM, cold: COLD, aniso });
+    return near(centred(lt.group, -22.25, 11.15), 8, 12, 'the construction lot: fence, gate, formwork, rebar, cabins, excavator, flood tower', { level: k => lt.setLevel(k) });
+  } },
+};
+// The Kind row shows how many variants each kind has.
+for (const [k, m] of Object.entries(MODELS)) {
+  const b = document.createElement('button'), n = Object.values(m.variants).filter(v => !v.lineup).length;
+  b.dataset.v = k;
+  b.textContent = `${m.label} ${n}`;
+  b.disabled = !n;
+  b.setAttribute('aria-pressed', String(k === 'tower'));
+  document.getElementById('models').append(b);
+}
 let model = null, beside = null, far = 400;
 function build() {
   if (model) scene.remove(model.group);
@@ -120,7 +166,7 @@ function build() {
   const n = m.cranes && state.cranes !== 'auto' ? { cranes: Number(state.cranes) } : {};
   model = m.make(keep, { ...v, ...n, paint: parseInt(state.paint, 16) });
   let lodNote = '';
-  if (state.lod !== 'full' && !m.live) {
+  if (state.lod !== 'full' && !m.live && !m.near) {
     // Fold the model at this level; the cranes hold one slew.
     model.top.rotation.y = 0.7;
     const b = builder();
@@ -143,7 +189,7 @@ function build() {
   pad.scale.setScalar(Math.max(0.4, h / 130, (model.r || 0) / 110));
   camera.position.set(d * 0.5, m.high ? d * 0.42 : h * 0.4, d * 0.86);
   orbit.target.set(m.beside ? 60 : 0, h * 0.47, 0);
-  document.getElementById('note').textContent = `${model.parts} parts${lodNote} · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
+  document.getElementById('note').textContent = `${model.calls != null ? `${model.calls} meshes` : `${model.parts} parts`}${lodNote} · ${model.note}${beside ? ' · beside it: the 151 m tower' : ''}`;
 }
 // The Variant row lists the current model's variants.
 function variants() {
@@ -151,6 +197,8 @@ function variants() {
   row.querySelectorAll('button').forEach(b => b.remove());
   row.hidden = !list;
   document.getElementById('cranes').hidden = !MODELS[state.model].cranes;
+  // A near part has no LODs, no paint and no turntable.
+  for (const k of ['lod', 'paint', 'turn', 'swing']) document.querySelector(`[data-set="${k}"]`).hidden = !!MODELS[state.model].near;
   if (!list) return;
   state.variant = Object.keys(list)[0];
   for (const [k, v] of Object.entries(list)) {
@@ -179,6 +227,12 @@ function light() {
   BU.uSky.value.set(sky.color.r, sky.color.g, sky.color.b).multiplyScalar(sky.intensity * (night ? 0.5 : 0.8));
   BU.uKeyC.value.set(key.color.r, key.color.g, key.color.b).multiplyScalar(key.intensity * 1.2);
   BU.uKeyD.value.copy(key.position).normalize();
+  // The near kit's lamps and its street lamp light only at night.
+  lampK = night ? 1 : 0;
+  // A tarp glows from behind; the bench's strong key washes it out.
+  NU.uKeyC.value.copy(BU.uKeyC.value).multiplyScalar(night ? 0.08 : 0.3);
+  NU.uStreetC.value.set(SODIUM.r, SODIUM.g, SODIUM.b).multiplyScalar(0.04 * lampK);
+  model?.level?.(lampK);
 }
 for (const row of document.querySelectorAll('.row')) row.addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -209,7 +263,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   t += dt;
-  if (state.turn === 'on') model.group.rotation.y += dt * 0.12;
+  if (state.turn === 'on' && !model.fixed) model.group.rotation.y += dt * 0.12;
   // A parked crane slews free: slow, wide, with a small second sway.
   model.update?.(t);
   if (state.swing === 'on') model.top.rotation.y = 0.95 * Math.sin(t * 0.09) + 0.14 * Math.sin(t * 0.23 + 1);
@@ -217,7 +271,7 @@ function frame(now) {
   BU.uCam.value.copy(camera.position);
   BU.uPx.value = 2 / (camera.projectionMatrix.elements[5] * renderer.domElement.height);
   renderer.render(scene, camera);
-  calm = moved || state.turn === 'on' || state.swing === 'on' || model.update ? 0 : calm + dt;
+  calm = moved || (!model.fixed && (state.turn === 'on' || state.swing === 'on')) || model.update ? 0 : calm + dt;
   busy = false;
   if (calm < 0.5 && !document.hidden) raf = requestAnimationFrame(frame);
 }

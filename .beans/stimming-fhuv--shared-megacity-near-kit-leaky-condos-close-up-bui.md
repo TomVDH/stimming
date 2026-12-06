@@ -1,11 +1,11 @@
 ---
 # stimming-fhuv
 title: 'Shared: Megacity near kit, Leaky condo''s close-up buildings as a module'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-06T22:20:33Z
-updated_at: 2026-12-06T22:29:55Z
+updated_at: 2026-12-06T22:39:07Z
 parent: stimming-3s8z
 ---
 
@@ -54,6 +54,10 @@ Leaky condo draws the same frame.
 - [x] C1: docs; commit and push
 - [x] C2: git mv the bench to citylab/index.html; fix its import paths; citylab/AGENTS.md (paths unchanged: same depth; title City lab)
 - [x] C2: same bench in the pane; console clean; docs; desk More link; tools/query-flags.mjs skips citylab; commit and push
-- [ ] C3: tarpFS into near/block.js; Leaky condo imports it; same frame
-- [ ] C3: the five near kinds on the bench; Tom judges live
-- [ ] C3: docs; commit and push
+- [x] C3: tarpFS into near/block.js; Leaky condo imports it; same frame (shader text byte-equal for 5 and 8 lamps)
+- [x] C3: the five near kinds on the bench; Tom judges live (2026-12-06: "Looks good")
+- [x] C3: docs; commit and push
+
+## Summary of Changes
+
+Three changes, each its own commit. 1: Leaky condo's near parts (block, wall, facade, street, lot) moved to shared/megacity/near/ with @ts-check; same frame. 2: the Megacity bench moved from tarpwrap/lab.html to citylab/ (City lab), linked from the desk's More list. 3: the tarp fragment shader moved to near/block.js as tarpFS (byte-equal text); the bench has a Near kind with Block, Side wall, Facade, Street and Lot. Tom: "Looks good".

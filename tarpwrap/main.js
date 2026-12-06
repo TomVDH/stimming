@@ -20,7 +20,6 @@ import { loadWatch } from '../shared/loadwatch.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { PRECIPFIELD, PF_RAIN, PF_SNOW, pfFloat as pf } from '../shared/precipfield.js';
 import { CLOUDS } from '../shared/clouds.js';
-import { TARP } from '../shared/tarp.js';
 import { SMOKE } from '../shared/smoke.js';
 import { AIR } from '../shared/air.js';
 import { ATMOSPHERE, atmosphereAt, SUN_E } from '../shared/atmosphere.js';
@@ -28,7 +27,7 @@ import { daysEvents, PLACES } from '../shared/sunmoon.js';
 import { sideWall, ROOF, DEEP } from '../shared/megacity/near/wall.js';
 import { makeCity } from './city.js';
 import { makeFacade } from '../shared/megacity/near/facade.js';
-import { makeBlock } from '../shared/megacity/near/block.js';
+import { makeBlock, tarpFS } from '../shared/megacity/near/block.js';
 import { makeStreet, STREET_LAMP } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
@@ -45,6 +44,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /* ---------- layout ---------- */
 // The outer tubes and the tarp stand at z = 0; the wall is behind.
 const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
+// The hero sheet's lapped seams and scrim threads; neighbours take the same.
+const SHEET = { seams: BAYS / 2, threads: [WIDE / 0.05, (TOP - 0.86) / 0.05] };
 // The side wall, and the scaffold that turns the corner along it.
 const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET_BAYS = 2;
 // The opening shot: the whole block, wide, with the far skyline in the top right.
@@ -188,34 +189,6 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-// n: how many lamps the sheet takes. The hero has five; a neighbour has eight.
-const tarpFS = n => /* glsl */`
-#define LAMPS ${n}
-uniform vec3 uLampP[LAMPS];
-uniform vec3 uLampC[LAMPS];
-uniform vec3 uStreetP, uStreetC, uSky, uFogC, uCam, uKeyD, uKeyC;
-uniform float uFogD, uDim, uFlip, uHalfW;
-varying vec3 vP;
-varying vec3 vN;
-varying vec2 vUv;
-${TARP}
-void main() {
-  vec3 P = vec3(vP.x, vP.y * uFlip, vP.z);
-  vec3 N = normalize(vec3(vN.x, vN.y * uFlip, vN.z));
-  vec3 Nf = N.z < 0.0 ? -N : N;
-  vec2 cell = vec2(${pf(BAY)}, ${pf(LIFT)});
-  float grime = tpGrime(vUv);
-  // One lapped seam every two bays; a scrim thread every 5 cm.
-  float thick = tpThick(vUv, grime, ${pf(BAYS / 2)}, vec2(${pf(WIDE / 0.05)}, ${pf((TOP - 0.86) / 0.05)}));
-  // Lamp light comes through the sheet from behind.
-  vec3 through = vec3(0.0);
-  for (int i = 0; i < LAMPS; i++) through += tpLamp(P, N, uLampP[i], uLampC[i], cell, uHalfW, ${pf(TUBE_R)});
-  through *= thick * TP_TINT;
-  vec3 outside = tpOutside(P, Nf, uCam, uStreetP, uStreetC, uSky, uKeyD, uKeyC, grime);
-  vec3 c = (through + outside) * uDim;
-  float fog = 1.0 - exp(-uFogD * length(uCam - P));
-  gl_FragColor = vec4(mix(c, uFogC, fog), 1.0);
-}`;
 
 const SKY_VS = /* glsl */`
 varying vec3 vD;
@@ -528,7 +501,7 @@ function build() {
   scene.add(lot.group);
   // A neighbour on the street, built as the hero is: walls, tubes, decks, lamps, tarp.
   // It is taller than the hero, so a pan up has something to climb.
-  const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8);
+  const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8, SHEET);
   for (const b of [
     // The two on the right stood right behind the hero in the default view; Tom took them out.
     { x: -32.5, z: -1, bays: 7, lifts: 12, deep: 15, seed: 5 },
@@ -625,7 +598,7 @@ function build() {
   tarpGeo.setAttribute('uv', new BufferAttribute(uv, 2));
   tarpGeo.setIndex(new BufferAttribute(sim.tris, 1));
   const sheet = (dim, flip) => keep(new ShaderMaterial({
-    vertexShader: TARP_VS, fragmentShader: P(tarpFS(LAMPS.length)), side: DoubleSide,
+    vertexShader: TARP_VS, fragmentShader: P(tarpFS(LAMPS.length, SHEET)), side: DoubleSide,
     uniforms: { ...U, uDim: { value: dim }, uFlip: { value: flip }, uHalfW: { value: WIDE / 2 } },
   }));
   tarp = new Mesh(tarpGeo, sheet(1, 1));

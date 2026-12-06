@@ -75,7 +75,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `shared/atmosphere.js` | `ATMOSPHERE`, `atmosphereAt`, `SUN_E` |
 | `shared/air.js` | `AIR` |
 | `shared/clouds.js` | `CLOUDS` (the phase `clPhase` only; the sun shafts do not apply at night) |
-| `shared/megacity/near/` | The near kit (Tom, 2026-12-06: "Near kit, not hero"): `makeBlock`, `sideWall`, `ROOF`, `DEEP`, `makeFacade`, `makeStreet`, `STREET_LAMP`, `makeLot`. The rows under Files say what each part draws. |
+| `shared/megacity/near/` | The near kit (Tom, 2026-12-06: "Near kit, not hero"): `makeBlock`, `tarpFS`, `sideWall`, `ROOF`, `DEEP`, `makeFacade`, `makeStreet`, `STREET_LAMP`, `makeLot`. The rows under Files say what each part draws. |
 
 ## Files
 
@@ -84,7 +84,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `tarpwrap/index.html` | The page. |
 | `tarpwrap/sim.js` | The tarp: a Verlet grid, the storm wind, the gust fronts. No imports. Test: `node --test tests/tarpwrap.test.mjs`. |
 | `shared/megacity/near/facade.js` | A tarp on a huge facade with no cloth sim (`makeFacade`): the sheet's shape, its lamps and its gust fronts are formulas in one fragment shader on a flat quad. |
-| `shared/megacity/near/block.js` | A neighbour block at the hero's fidelity (`makeBlock`): side walls from `wall.js`, scaffold tubes, decks, lamps, and a tarp on the hero's fragment shader. The tarp's shape is a formula in the vertex shader, so it costs no CPU. |
+| `shared/megacity/near/block.js` | A neighbour block at the hero's fidelity (`makeBlock`): side walls from `wall.js`, scaffold tubes, decks, lamps, and a tarp on `tarpFS`, the fragment shader the hero sheet takes too. The tarp's shape is a formula in the vertex shader, so it costs no CPU. |
 | `shared/megacity/near/street.js` | The hero street (`makeStreet`): sidewalks, kerbs, worn road lines, wooden power poles with wires, and sodium lamps with a pool on the road. `STREET_LAMP` is the main lamp's place. |
 | `shared/megacity/near/lot.js` | The construction lot right of the block (`makeLot`): fence and gate, formwork, rebar cages, two cabins with a stair, an excavator, a flood tower. All parts merge to one mesh a material. `setLevel(k)` sets its lamps. Design: `docs/plans/tarpwrap-lot.md`. |
 | `shared/megacity/near/wall.js` | The side wall: a painted canvas and its sills, balconies, downpipe and vents. |
@@ -102,7 +102,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `shared/megacity/atmos.js` | Props for the air (`makeAtmos`, `ATMOS`), twelve (Tom, 2026-11-30: "atmospheric props ... skylights, sky lasers, emitters ... at least 10"): searchlights, sky lasers, rotating beacon, strobe mast, flare stack, flood tower, steam vents, light screen, welding bay, helipad, tethered balloon, approach lights. Each returns a still `body`, a `live` part and `update(t)`. A beam is an additive cone with its own shader; it takes the city haze and cloud base. The steam is plain translucent balls, not the shared smoke shading. |
 | `shared/megacity/rigs.js` | Site machines (`makeRig`, `RIGS`): flat-top and climbing tower cranes, hammerhead, guy derrick, crawler, mobile, gantry, piling rig, concrete pump, hoist mast, and a tower crane coming down. With the four in `CRANES` they make the bench's fifteen cranes. |
 | `citylab/` | The bench for the Megacity models (`noindex`), a workbench of its own since 2026-12-06: `citylab/AGENTS.md`. |
-| `tarpwrap/main.js` | The scene, the tarp and rain shaders, the loop, the pointer. |
+| `tarpwrap/main.js` | The scene, the tarp's vertex shader, the rain shaders, the loop, the pointer. The tarp's fragment shader is `tarpFS`, from the near kit. |
 | `shared/tarp.js` | The tarp's GLSL as a shared module (Tom, 2026-11-30: "a new module for that tarp shader"): `TARP_WIND` and `TARP`. The hero sheet, the neighbour (`block.js`) and the huge facade (`facade.js`) call it. |
 
 ## How it works
