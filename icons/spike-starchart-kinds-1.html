@@ -37,6 +37,8 @@ h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em
 .tile { display: grid; place-items: center; outline: 1px dashed oklch(0.3 0.015 275); cursor: pointer; touch-action: none; }
 .tile:focus-visible { outline: 2px solid oklch(0.84 0.13 205); }
 .tile svg { display: block; overflow: visible; }
+/* Only the square takes the pointer; art that spills out never does. */
+.tile svg { pointer-events: none; }
 .t128, .t128 svg { width: 128px; height: 128px; }
 .t64, .t64 svg { width: 64px; height: 64px; }
 .t256, .t256 svg { width: 256px; height: 256px; }
