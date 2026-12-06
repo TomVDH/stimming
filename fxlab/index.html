@@ -1455,7 +1455,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1535,6 +1535,7 @@ addEventListener('keydown', e => {
 const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Object.fromEntries(m.knobs.map(([k, , , , , d]) => [k, d]))]));
 bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on'; bval.glass.call = 'train';
 bval.glow.call = 'roots';
+bval.noise.call = 'all';
 // Semantic values live per call; the roots stay in bval[id].
 for (const [id, b] of Object.entries(BENCH)) if (b.wires) bval[id].sem = Object.fromEntries(Object.entries(DEV_WIRES[b.wires]).map(([c, w]) => [c, Object.fromEntries(w.rows.map(([k, , , , , d]) => [k, d]))]));
 // The post cards switch each part of the chain on the picture.

@@ -1,9 +1,11 @@
 // The far rig blows up: a slow fireball, a rolling column, then smoke.
 // The smoke is a real volume: each ray is marched through Worley billows.
-// The noise and the billow recipe follow Railgun's blast (railgun/storms.js, railgun/src/fx/blast.ts).
+// The billow recipe follows Railgun's blast (railgun/src/fx/blast.ts).
+// The noise is the shared volume noise (shared/volnoise.ts).
 import { DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
 import type { Texture, WebGLRenderer } from 'three';
-import { volTex } from './volnoise.ts';
+import * as THREE from 'three';
+import { volTex } from '../../../shared/volnoise.js';
 
 // The card's width and height in metres; it bounds what the march can show.
 const W = 5600, H = 2300;
@@ -31,7 +33,7 @@ export const sink = (t: number) => t < 3 ? 0 : 1 - Math.exp(-(t - 3) / 25);
 
 // Takes the shared billow noise before the first blast; call it with the renderer.
 export function bakeBlast(renderer: WebGLRenderer) {
-  if (!blastU.uVol.value) blastU.uVol.value = volTex(renderer);
+  if (!blastU.uVol.value) blastU.uVol.value = volTex(THREE, renderer);
 }
 
 // The card stands between the camera and the blast, so the fire covers the far rig.

@@ -32,6 +32,7 @@
     "shared/signal-core.js",
     "shared/signal.js",
     "shared/signal-tray.js",
-    "shared/intro.js"
+    "shared/intro.js",
+    "shared/volnoise.js"
   ]
 }

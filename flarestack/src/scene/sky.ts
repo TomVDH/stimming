@@ -3,7 +3,8 @@
 import { BackSide, HalfFloatType, LinearFilter, Mesh, RGBAFormat, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderTarget } from 'three';
 import type { Camera, Texture, WebGLRenderer } from 'three';
 import { SKY } from '../../../shared/sky.js';
-import { volTex } from './volnoise.ts';
+import * as THREE from 'three';
+import { volTex } from '../../../shared/volnoise.js';
 
 const v3 = () => ({ value: new Vector3() });
 // uSFlamePos and uSFlameCol: the two flare flames, for their light on the clouds.
@@ -180,7 +181,7 @@ const size = new Vector2();
 export function renderClouds(renderer: WebGLRenderer, camera: Camera) {
   renderer.getDrawingBufferSize(size);
   // The march draws at two thirds of the frame, so the billows keep their edges.
-  if (!cloudU.uVol.value) cloudU.uVol.value = volTex(renderer);
+  if (!cloudU.uVol.value) cloudU.uVol.value = volTex(THREE, renderer);
   const w = Math.max(1, Math.round(size.x * 0.66)), h = Math.max(1, Math.round(size.y * 0.66));
   if (!target || target.width !== w || target.height !== h) {
     target?.dispose();

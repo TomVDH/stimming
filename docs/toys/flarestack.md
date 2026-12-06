@@ -26,7 +26,7 @@ The sea is Buoy Business's FFT ocean, run live (Tom, 2026-11-29: "this is maybe 
 - One visual change per step. Tom judges each step live before the next one starts.
 - Rigs are built in code. A downloaded model needs Tom's yes.
 - No sound layer without Tom's ask.
-- Copy lines from another toy into this toy; never edit `shared/` from this toy's chat.
+- Flare stack is the reference toy for the shared fx and weather modules (Tom, 2026-12-06). A part is built here first, with its inputs as arguments. It moves into `shared/` after Tom's yes, on its own bean. Lines from other toys are copied; their files never change.
 
 ## Direction
 
@@ -75,8 +75,13 @@ The camera looks at lit 3D rigs, and the shared GLSL bundles run in three.js 0.1
 |---|---|
 | `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `pixelRatio`, `onQuality` |
 | `shared/intro.js` | `intro` |
-| `shared/daytime.js` | `dayClock`, `HOURS` |
+| `shared/daytime.js` | `dayClock`, `HOURS`, `photocell` |
 | `shared/water.js` | `WATER` (glint, noise) |
+| `shared/sky.js` | `SKY` |
+| `shared/precipfield.js` | `PRECIPFIELD`, `PF_RAIN`, `PF_SNOW` |
+| `shared/grade.js` | `GRADE` |
+| `shared/volnoise.js` | `volTex` (built from `volnoise.ts`) |
+| `shared/air.js` | `AIR`, `R_EARTH`, `sunLight` (`spikewater.ts` only) |
 <!-- /gen:shared -->
 
 Local copies of shared code: none.
@@ -92,12 +97,11 @@ Local copies of shared code: none.
 | `src/state.ts` | Frame loop state |
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
-| `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on a baked 3D Worley noise (recipe after Railgun's blast), a fire that cools over a minute, a flash; it also gives the blast's light and the rig's sink |
+| `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on the shared volume noise (recipe after Railgun's blast), a fire that cools over a minute, a flash; it also gives the blast's light and the rig's sink |
 | `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
 | `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 40 steps at two thirds size in its own target; the shape comes from the baked Perlin-Worley volume with fine Worley erosion; three light steps toward the key and one upward for light that leaks through thin cloud; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
 | `src/scene/lightning.ts` | Far lightning above Weather 0.5: strikes 6 to 14 km out in front of the camera, most inside the cloud, some as a bolt to the sea; two strokes at most, 0.4 s apart; none with reduced motion |
-| `src/scene/volnoise.ts` | The baked 3D billow noise (64 cubed) that the clouds and the blast share; GLSL copied from `railgun/storms.js` |
 | `src/scene/world.ts` | Scene, lights, clock |
 | `src/sea/sea.ts` | The sea's ring mesh and its shader |
 | `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |

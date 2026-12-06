@@ -1,0 +1,19 @@
+---
+# stimming-ficy
+title: 'Flare stack: storm sky from the toys'' best parts'
+status: todo
+type: task
+created_at: 2026-12-06T21:40:33Z
+updated_at: 2026-12-06T21:40:33Z
+parent: stimming-dx20
+---
+
+Tom, 2026-12-06: the weather, the storm sky first. Other toys (Tornado alley, Window seat, Gas giant dive, Calaeno, Railgun, Tarp wrap, Wind farm, Wheat) hold the sky work: take the best, lift it into shared/, mothball the copies later. One visual change per step; Tom judges each live.
+
+- [ ] W1 Storm deck: base sinks to about 550 m above Weather 0.5; ragged striated underside, dark lumps, slate palette (Tornado deckN, stormLit; Wheat deck), shared/smoke.js light
+- [ ] W2 Torn scud at about 300 m (Tarp wrap SKY_FS), in the dome and the mirror
+- [ ] W3 Far rain shafts (Window seat rainShaft), slanted down the wind, lit by flashes and flares
+- [ ] W4 Near rain without scratches: deeper box, drops show where light falls (Frietkot)
+- [ ] W5 Lightning in the deck: Window seat's flash term, gasgiant bolts.js timing (two strokes at most), Wheat makeChannel bolt
+- [ ] W6 Spray off the crests in high wind (Wind farm spray veil)
+- [ ] Lifts: shared/stormdeck.ts, shared/rainshaft.ts, shared/flash.ts, each its own bean after Tom's yes

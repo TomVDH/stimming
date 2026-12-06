@@ -64,7 +64,7 @@ No port is needed. Each source already takes its inputs as arguments, or nearly 
 | # | Module | Source (lines) | Feeds | Evidence |
 |---|---|---|---|---|
 | 1 | three.js bloom with lens dirt, grade, depth of field | `observatory/src/post/bloom.ts` (95), `grade.ts` (62), `dof.ts` (122); Railgun's twin | three-post, `stimming-u5tu`, shared-kit 5 | Near copy in 2 toys; reads no toy state; 45 local bloom setups wait |
-| 2 | Volume noise bake | `flarestack/src/scene/volnoise.ts` (63) | volume, `stimming-y6mo` | GLSL word for word with Railgun's bake |
+| 2 | Volume noise bake | Done 2026-12-06: `shared/volnoise.ts` (`stimming-alwb`), from `flarestack/src/scene/volnoise.ts` | volume, `stimming-y6mo` | GLSL word for word with Railgun's bake. Copies to mothball, each in its toy's chat: `railgun/storms.js` `VOL_NOISE` with `railgun/src/fx/volnoise.ts` (96 cubed), `calaeno/trail.js` `bakeVol` |
 | 3 | 2D stable fluid | `flarestack/src/sea/foamfluid.ts` (163); `salmonrun/src/sim/fine.ts` (135) | fluid (2D) | The same pass set in 2 toys |
 | 4 | FFT ocean | `flarestack/src/sea/fft.ts` (170), `spectrum.ts` (92) | water v2 | Free; `spikewater.ts` reuses it |
 | 5 | TSL kit: noise, ACES and grade, wet pane | `beer/src/shaders/noise.ts` (52), `wet.ts` (127), `beer/src/post/grade.ts` (44) | TSL twins of noise, output, grade, glassrain | Cauldron holds near copies |

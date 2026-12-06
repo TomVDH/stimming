@@ -11,6 +11,7 @@
     "signal.ts",
     "signal-tray.ts",
     "intro.ts",
+    "volnoise.ts",
     "types/*.d.ts",
     "../tests/shell-types.ts"
   ]

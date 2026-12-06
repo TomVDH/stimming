@@ -13,6 +13,7 @@ import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
 import { GLASS_RAIN } from '../shared/glassrain.js';
 import { BOKEH } from '../shared/bokeh.js';
+import { VOL_NOISE } from '../shared/volnoise.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -63,6 +64,11 @@ export const BENCH = {
     ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6, 'Lab only: 0 lights the plume from the front; ±3.14 from behind.'],
     ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1, 'Lab only: the test plume.'],
   ] },
+  // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
+  noise: { name: 'Volume noise', file: 'volnoise.js', half: true, calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
+    ['slice', 'Slice', 0, 1, 0.01, 0.5, 'The z of the slice; the cube tiles in z too.'],
+    ['tiles', 'Tiles', 1, 4, 1, 2, 'How often the cube repeats down the frame.'],
+  ] },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js', gpu: true, knobs: [
@@ -97,6 +103,21 @@ uniform float uStars, uSunUp, uMoonUp;
 uniform float uLamp[6];
 uniform int uMode;
 uniform vec2 uTorch;
+// The volume noise card: slice, tiles, channel (0 all three).
+uniform vec3 uNs;
+${VOL_NOISE}
+// One slice per channel, side by side; or one channel across the frame.
+vec3 noiseScene(float asp) {
+  int ch = int(uNs.z + 0.5);
+  float w = ch == 0 ? asp / 3.0 : asp, x = vUv.x * asp;
+  float k = ch == 0 ? min(floor(x / w), 2.0) : float(ch - 1);
+  float cx = ch == 0 ? x - k * w : x;
+  // A thin dark gap splits the three panels.
+  if (ch == 0 && (cx < 0.004 || cx > w - 0.004)) return vec3(0.0);
+  vec4 n = volAt(vec3(vec2(cx, vUv.y) * uNs.y, uNs.x));
+  float v = k < 0.5 ? n.r : k < 1.5 ? n.g : n.b;
+  return vec3(v * v);
+}
 // The Flash guard card: NaN and Inf pixel counts, and a zero the driver cannot fold.
 uniform vec2 uBad;
 uniform float uZero;
@@ -257,6 +278,7 @@ void main() {
   vec2 p = vec2(vUv.x * asp, vUv.y);
   if (uMode == 3) { o = vec4(pfScene(p, asp), 1.0); return; }
   if (uMode == 5) { o = vec4(flScene(p, asp), 1.0); return; }
+  if (uMode == 6) { o = vec4(noiseScene(asp), 1.0); return; }
   // The test card, in linear light: lamps from dim to hot, a neon line, colour patches, a grey ramp to 4.
   if (uMode == 4) {
     vec3 c = mix(vec3(0.012, 0.014, 0.03), vec3(0.002, 0.002, 0.006), vUv.y);
@@ -505,8 +527,9 @@ export async function bench(gl) {
       const guard = id === 'guard';
       gl.uniform2f(u.uBad, guard ? v.nan : 0, guard ? v.inf : 0);
       gl.uniform1f(u.uZero, 0);
-      gl.uniform1i(u.uMode, id === 'flare' ? 5 : BENCH[id].post || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
+      gl.uniform1i(u.uMode, id === 'noise' ? 6 : id === 'flare' ? 5 : BENCH[id].post || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
       gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
+      if (id === 'noise') gl.uniform3f(u.uNs, v.slice, v.tiles, ['all', 'r', 'g', 'b'].indexOf(v.call));
       if (id === 'smoke') {
         const ce = Math.cos(v.lightEl);
         gl.uniform3f(u.uSmL, Math.sin(v.lightAz) * ce, Math.sin(v.lightEl), Math.cos(v.lightAz) * ce);
