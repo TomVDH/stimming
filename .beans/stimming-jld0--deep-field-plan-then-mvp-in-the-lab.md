@@ -1,11 +1,11 @@
 ---
 # stimming-jld0
 title: 'Deep Field: plan, then MVP in the Lab'
-status: todo
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-06T22:52:49Z
+updated_at: 2026-12-06T23:32:59Z
 parent: stimming-f492
 blocked_by:
     - stimming-aenj
@@ -29,14 +29,20 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
 
 ## MVP (`docs/plans/deepfield.md`): Milky Way, Sombrero, cosmic web
 
-- [ ] 0. Gate: Planetarium's MVP done, the kit landed (`stimming-2gks`)
+- [x] 0. Gate: lifted by Tom (2026-12-06, "Get an MVP"); the card, rail and clock still wait for the kit (`stimming-2gks`)
 - [ ] 1. Scaffold: page, backend pick, bar, tray, stand-ins, kit card (spiral mark, look-back line)
 - [ ] 2. The camera: four stops, glide in, sway, rail, L, drag tilt
-- [ ] 3. The Milky Way's stars and turn
-- [ ] 4. The Milky Way's dust and gas
+- [x] 3. The Milky Way's stars and turn
+- [x] 4. The Milky Way's dust and gas (Star Chart's 3C 273 craft in TSL)
 - [ ] 5. The Sombrero (guide image: Tom's yes per file)
 - [ ] 6. The deep field backdrop at x32
-- [ ] 7. The cosmic web
+- [x] 7. The cosmic web
 - [ ] 8. The taps: supernova and echo, sound ring
 - [ ] 9. Finish: clock, articles, Dev rows, frame loop, both backends, phones
 - [ ] 10. Toy doc; Lab entry and Edge icon (own bean, Tom's yes)
+
+## Progress (2026-12-06)
+
+- Built: the page, both backends, the bar (Object tray, Turn, Motion), four zoom stops with the glide in, sway, L and drag tilt; the Milky Way and the Sombrero as marched volumes with resolved stars; the cosmic web; the sky.
+- Waits: the kit card, rail and clock; the Sombrero guide image (Tom's yes); the deep field lens craft; the taps; Dev rows; phone checks; the Lab entry.
+- [ ] Easter egg past the web's x32: an interpretive beyond, then string universes, quantum foam or the multiverse at random (Tom, 2026-12-06)

@@ -1,0 +1,260 @@
+// Deep Field: galaxies and larger things, seen from Earth. The entry point.
+import { pageReady, stage as mark, buildSteps, reduced } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { Quaternion, Vector3 } from 'three/webgpu';
+import { createView, FOV } from './view/view.ts';
+import { createZoom, frameAt, follow, clamp, FULL, OUT, type Frame } from './view/zoom.ts';
+import { bakeNoise } from './objects/noise.ts';
+import { createGalaxy, type Galaxy } from './objects/galaxy.ts';
+import { createSky } from './objects/sky.ts';
+import { createStars, type Stars } from './objects/stars.ts';
+import { createWeb } from './objects/web.ts';
+import { OBJECTS, byId, type Disc, type Obj, type Web } from './objects.ts';
+import { createBar, RATES } from './ui/bar.ts';
+
+// The intro plays on the full page; it holds until the first frame.
+const introDone: Promise<unknown> = document.querySelector('.intro') ? playIntro({ ready: pageReady(15000) }) : Promise.resolve();
+mark('build');
+
+const TAU = Math.PI * 2;
+// At x1 one base turn takes 900 s, so x10 turns once in 90 s.
+const BASE_S = 900;
+// Real time: the Milky Way turns once in about 230 million years.
+const REAL_S = 230e6 * 3.156e7;
+// A flow phase lasts 0.15 of a base turn, then resets unseen.
+const FLOW_P = 0.15;
+// The drag tilts the object up to 18 degrees each way.
+const TILT_MAX = 18 * Math.PI / 180;
+// The long lens sways by half a percent of the view.
+const SWAY = 0.005;
+
+const KEY = 'stimming.deepfield.';
+const load = (k: string, d: string) => { try { return localStorage.getItem(KEY + k) ?? d; } catch { return d; } };
+const save = (k: string, v: string) => { try { localStorage.setItem(KEY + k, v); } catch { /* Storage may be off. */ } };
+
+const stageEl = document.getElementById('stage') as HTMLElement;
+const canvas = document.getElementById('view') as HTMLCanvasElement;
+const st = {
+  id: OBJECTS.some(o => o.id === load('object', '')) ? load('object', '') : 'milkyway',
+  rate: RATES.some(r => r[0] === load('rate', '')) ? load('rate', '') : 'x10',
+  motion: load('motion', 'lively'),
+};
+const calm = () => st.motion === 'calm' || reduced();
+
+const H = { pick: (_id: string) => {}, poke: () => {} };
+const bar = createBar({
+  objects: OBJECTS, get: () => st.id, pick: id => H.pick(id), rate: () => st.rate,
+  cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); },
+  motion: st.motion, onMotion: v => { st.motion = v; H.poke(); },
+});
+
+try {
+  const view = await createView(canvas);
+  const steps = buildSteps(6, ['Baking the dust', 'Baking the dust', 'Baking the dust', 'Baking the dust', 'Building the galaxies', 'Compiling the light']);
+  const noise = await bakeNoise(() => steps());
+  const sky = createSky();
+  view.scene.backgroundNode = sky.node;
+  const galaxies = new Map<string, Galaxy>(), stars = new Map<string, Stars>();
+  // WebGL2 draws fewer stars.
+  const gl = !(view.renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend;
+  const webObj = OBJECTS.find(o => o.spec.kind === 'web')!;
+  const web = createWeb(webObj.spec as Web, gl ? 100000 : 260000, 777);
+  view.scene.add(web.group);
+  OBJECTS.filter(o => o.spec.kind === 'disc').forEach((o, i) => {
+    const g = createGalaxy(o.spec as Disc, noise);
+    const s = createStars(o.spec as Disc, noise, g.omegaP, g.omK, gl ? 60000 : 160000, 101 + i * 7919);
+    galaxies.set(o.id, g);
+    stars.set(o.id, s);
+    view.scene.add(g.mesh, s.sprite);
+  });
+  steps();
+  // Every galaxy compiles before the first frame.
+  for (const g of galaxies.values()) g.mesh.visible = true;
+  web.group.visible = true;
+  for (const s of stars.values()) s.sprite.visible = true;
+  await view.start();
+  steps();
+
+  const zoom = createZoom({ calm });
+  // tau: the turn so far, in base turns at the half-light radius.
+  let obj: Obj = byId(st.id), tau = 0, swayT = 0;
+  const tilt = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, held: false };
+
+  const show = (id: string, glide = true) => {
+    obj = byId(id);
+    st.id = obj.id;
+    save('object', obj.id);
+    for (const [k, g] of galaxies) g.mesh.visible = k === obj.id;
+    for (const [k, s] of stars) s.sprite.visible = k === obj.id;
+    web.group.visible = obj.id === webObj.id;
+    tilt.x = tilt.y = tilt.vx = tilt.vy = tilt.tx = tilt.ty = 0;
+    if (glide) zoom.glideIn();
+    bar.refresh();
+    view.poke();
+  };
+  H.pick = id => { if (id !== obj.id) show(id); };
+  H.poke = () => view.poke();
+
+  // The arm pattern's angle in turns; the long lens and wide stops ride with it.
+  const patOf = () => {
+    const g = galaxies.get(obj.id);
+    return g ? (g.omegaP * tau) % 1 : 0;
+  };
+  const turnAt = (f: Frame, a: number): Frame => {
+    const c = Math.cos(a), s = Math.sin(a), [x, y, z] = f.at;
+    return { at: [x * c - z * s, y, x * s + z * c], hw: f.hw };
+  };
+
+  const d = new Vector3(), u = new Vector3(), rt = new Vector3(), at = new Vector3(), q = new Quaternion();
+  const place = () => {
+    const spec = obj.spec, a = patOf() * TAU;
+    const stops = { long: turnAt(spec.stops.long, a), wide: turnAt(spec.stops.wide, a), full: spec.stops.full };
+    const f = frameAt(zoom.cam.z, stops);
+    const inc = spec.view.inc * Math.PI / 180, pa = spec.view.pa * Math.PI / 180;
+    // From the object toward the eye; up runs along the sky's north.
+    d.set(0, Math.cos(inc), Math.sin(inc));
+    u.set(0, Math.sin(inc), -Math.cos(inc));
+    // The drag turns the eye round the object: yaw about up, then pitch about right.
+    q.setFromAxisAngle(u, tilt.x); d.applyQuaternion(q);
+    rt.crossVectors(u, d).normalize();
+    q.setFromAxisAngle(rt, tilt.y); d.applyQuaternion(q); u.applyQuaternion(q);
+    q.setFromAxisAngle(d, pa); u.applyQuaternion(q);
+    rt.crossVectors(u, d).normalize();
+    at.set(...f.at);
+    // The long lens sways a little; reduced motion keeps it still.
+    const sw = calm() ? 0 : clamp(1 - zoom.cam.z) * SWAY * f.hw;
+    at.addScaledVector(rt, sw * (0.6 * Math.sin(swayT / 13.7) + 0.4 * Math.sin(swayT / 7.9 + 1.3)));
+    at.addScaledVector(u, sw * (0.6 * Math.sin(swayT / 11.3 + 0.7) + 0.4 * Math.sin(swayT / 6.1 + 2.1)));
+    // The frame's half width fits the shorter side of the stage.
+    const half = Math.tan(FOV * Math.PI / 360), fit = Math.min(half, half * view.camera.aspect);
+    const dist = f.hw / fit;
+    view.camera.position.copy(at).addScaledVector(d, dist);
+    view.camera.up.copy(u);
+    view.camera.lookAt(at);
+    view.camera.near = dist * 0.01;
+    view.camera.far = dist * 50;
+    view.camera.updateProjectionMatrix();
+    const s = stars.get(obj.id);
+    if (s) {
+      view.camera.getWorldDirection(s.fwd);
+      s.U.px.value = 2 * half / Math.max(1, canvas.clientHeight);
+      s.U.zoomK.value = clamp(1 - zoom.cam.z / FULL);
+      s.U.fade.value = clamp((FULL + 1.5 - zoom.cam.z) / 1.2);
+    }
+    const out = clamp((zoom.cam.z - FULL) / (OUT - FULL));
+    if (obj.id === webObj.id) {
+      web.target.copy(at);
+      view.camera.getWorldDirection(web.fwd);
+      web.U.dist.value = dist;
+      web.U.hw.value = f.hw;
+      web.U.px.value = 2 * half / Math.max(1, canvas.clientHeight);
+      web.U.fade.value = clamp((FULL + 2.6 - zoom.cam.z) / 2);
+    }
+    const isWeb = obj.id === webObj.id;
+    sky.U.pxDeg.value = view.pxDeg;
+    // Far out the web turns to an even speckle of galaxies.
+    sky.U.deep.value = isWeb ? 0.8 * clamp((zoom.cam.z - FULL - 1.5) / 2.5) : 0.35 + 0.65 * out;
+    sky.U.stars.value = isWeb ? 0 : 1;
+    sky.U.even.value = isWeb ? 0.5 * clamp((zoom.cam.z - FULL - 1) / 3) : 0;
+  };
+
+  // The turn: each galaxy's own spin; two flow phases carry the dust.
+  const turn = (dt: number) => {
+    const mult = RATES.find(r => r[0] === st.rate)?.[2] ?? 10;
+    const rate = mult > 0 ? mult / BASE_S : 1 / REAL_S;
+    tau += dt * rate * view.awake();
+    const g = galaxies.get(obj.id);
+    if (!g) return;
+    const c = tau / FLOW_P, fA = c % 1, fB = (c + 0.5) % 1;
+    g.U.pat.value = patOf();
+    const s = stars.get(obj.id);
+    if (s) { s.U.pat.value = g.U.pat.value; s.U.tau.value = tau % 600; s.U.dustK.value = g.U.dustK.value; }
+    g.U.tA.value = fA * FLOW_P;
+    g.U.tB.value = fB * FLOW_P;
+    g.U.wA.value = 1 - Math.abs(2 * fA - 1);
+    g.U.offA.value = (Math.floor(c) * 0.618034) % 1;
+    g.U.offB.value = (Math.floor(c + 0.5) * 0.618034 + 0.5) % 1;
+  };
+
+  view.setLively(() => zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
+  view.onFrame(dt => {
+    zoom.step(dt);
+    const T = tilt.held ? 0.08 : 0.45;
+    [tilt.x, tilt.vx] = follow(tilt.x, tilt.tx, tilt.vx, T, dt);
+    [tilt.y, tilt.vy] = follow(tilt.y, tilt.ty, tilt.vy, T, dt);
+    swayT += dt * view.awake();
+    turn(dt);
+    place();
+  });
+
+  /* ---------- input ---------- */
+  const zoomBy = (dz: number) => { zoom.zoomBy(dz); view.poke(); };
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const px = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    zoomBy(-clamp(e.deltaY * px, -120, 120) * 0.0025);
+  }, { passive: false });
+  // One pointer tilts; two pinch the zoom.
+  const pts = new Map<number, { x: number; y: number }>();
+  let pinch = 0;
+  const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { pinch = spread(); tilt.held = false; tilt.tx = tilt.ty = 0; }
+    else if (pts.size === 1) { tilt.held = true; stageEl.classList.add('is-tilting'); }
+    view.poke();
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    const r = canvas.getBoundingClientRect(), dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 2) {
+      const s = spread();
+      if (pinch > 0 && s > 0) zoomBy(Math.log2(pinch / s));
+      pinch = s;
+    } else if (tilt.held) {
+      const k = 2.2 * TILT_MAX / Math.min(r.width, r.height);
+      tilt.tx = clamp(tilt.tx - dx * k, -TILT_MAX, TILT_MAX);
+      tilt.ty = clamp(tilt.ty - dy * k, -TILT_MAX, TILT_MAX);
+    }
+    view.poke();
+  });
+  const up = (e: PointerEvent) => {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = 0;
+    if (pts.size === 0) {
+      // The tilt eases home in about 2 s, with no overshoot.
+      tilt.held = false; tilt.tx = tilt.ty = 0;
+      stageEl.classList.remove('is-tilting');
+    }
+    view.poke();
+  };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return;
+    const step = (k: number) => { const i = OBJECTS.findIndex(o => o.id === obj.id); show(OBJECTS[(i + k + OBJECTS.length) % OBJECTS.length].id); };
+    if (e.key === '-' || e.key === '_') zoomBy(0.25);
+    else if (e.key === '=' || e.key === '+') zoomBy(-0.25);
+    else if (e.key === 'l' || e.key === 'L') { zoom.toggleLens(); view.poke(); }
+    else if (e.key === '[') step(-1);
+    else if (e.key === ']') step(1);
+    else return;
+    e.preventDefault();
+  });
+
+  // Test hooks for ?dev: the view, the galaxies, the sky and the zoom.
+  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, web, sky, zoom, st } });
+  // The first view waits at x32 until the intro has gone, then glides in.
+  show(obj.id, false);
+  canvas.classList.add('on');
+  mark('first-frame');
+  await introDone;
+  setTimeout(() => { zoom.glideIn(); view.poke(); }, 400);
+} catch (err) {
+  // No WebGPU, no WebGL2 or no float targets: the stage says so.
+  console.error(err);
+  stageEl.querySelector('.fail')?.removeAttribute('hidden');
+}

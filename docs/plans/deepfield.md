@@ -1,6 +1,6 @@
 # Deep Field (`deepfield`) plan
 
-Status: active (Tom approved 2026-12-06); the build waits for Planetarium's MVP · Bean: `stimming-jld0` · Epic: `stimming-f492`
+Status: active (Tom approved 2026-12-06); the MVP build runs (Tom lifted the gate, 2026-12-06) · Bean: `stimming-jld0` · Epic: `stimming-f492`
 
 ## Context
 
@@ -138,14 +138,14 @@ three.js 0.186.1 WebGPU and TSL, strict TypeScript from the first commit (`deepf
 | Part | Build |
 |---|---|
 | Guide | One small image per galaxy (about 512 px webp, 30 to 80 KB; NASA public domain, ESA/Hubble or ESA/Webb CC BY 4.0), read once at load, deprojected by the galaxy's tilt into a face-on density map for stars and one for dust. The Milky Way has no outside photo, so it is procedural. The cosmic web is procedural |
-| Stars | Instanced points, up to about 1 million on WebGPU and 250,000 on WebGL2. Each has a seed: radius, height, phase, age, drawn from the guide's star map. Old stars gold in the bulge and halo, young stars blue in the arms. A point glows with a hard core and a soft halo, no spikes |
-| Dust and gas | A 3D volume baked once at load (the guide's dust map, with Worley billows in the disc for fine detail), marched in TSL. Dust absorbs, so lanes go dark in front of the light behind them. Pink knots glow where stars form. Small-scale haze uses Fire's smoke shading (`shared/fire.js`, `volume()`) |
+| Stars | Instanced points: 160,000 on WebGPU and 60,000 on WebGL2 in the MVP. Each has a seed: radius, height, phase, age. Old stars gold in the bulge and halo, young stars blue in the arms. Young stars are born in clusters on an arm, drift and fade together, and reset unseen; half the clusters carry a pink knot. The dust column at each star dims it. A point glows with a hard core and a soft halo, no spikes |
+| Dust and gas | Star Chart's 3C 273 craft (QBAKE, the Epsilon Aurigae march), ported to TSL (Tom, 2026-12-06). A tiling noise volume (64³: Worley F1 and value noise) is baked once at load on the CPU. The march shears it live into billows along the arms, in two flow phases that reset unseen. The march splits at the dust layer, jitters with interleaved gradient noise, absorbs with Beer-Lambert (blue more than red) and shades each billow one step toward the core. Lanes sit on each arm's inner edge. Guide images come later, with Tom's yes per file |
 | Core | A bright compact core; on the Milky Way, Sagittarius A* as one point |
 | Edge-on | The same model seen from the side: the Sombrero's dark dust ring across its bright bulge and halo, globular clusters as points round it |
-| Cosmic web | Galaxy points placed on filaments from a tiling 3D Worley pattern baked once, so the web repeats with no seam and has no edge; knots where threads meet, empty voids; a faint gas glow along the threads |
-| Deep field | The x32 backdrop: three hashed layers of galaxies (specks, small, a few large), Star Chart's lens-scene craft written in TSL under a K mark |
+| Cosmic web | 1,600 knots in a 1 Gpc box, each joined to its three nearest. Galaxy points sit in the knots (Plummer balls by mass) and along the threads; a few stand in the voids. The box repeats round the aim point, so the web has no edge. A faint gas glow runs along the threads and thins away close in. The heaviest knot is a rich cluster at the long lens |
+| Deep field | The sky at infinity: hashed cells on a cube, one layer of near stars and one of far galaxies (specks, small discs, a few larger ones). The far galaxies brighten toward x32. Star Chart's lens-scene craft comes later |
 | Events | Supernova and echo, sound ring (MVP); time-delayed lens supernova, jellyfish infall (later) |
-| Post | Three's TSL post: bloom, tone map, the grade, fine grain, faint lens dirt; Star Chart's film look |
+| Post | Cauldron's TSL post under a K mark: bloom, the grade, fine grain, the film curve, one sRGB step. Lens dirt comes later |
 
 Seeds and crafts are copied as logic under K marks. A toy never imports from another toy.
 
@@ -201,7 +201,7 @@ Lively on input, a glide or an event. Drifting at 30 fps (the turn). Asleep 60 s
 
 The Milky Way (the default), the Sombrero, the cosmic web. Each step is one thing Tom judges live in the pane, one visual change at a time.
 
-0. **Gate.** Planetarium's MVP is done and the kit has landed (`stimming-2gks`), unless Tom says otherwise.
+0. **Gate.** Lifted by Tom (2026-12-06): "Get an MVP". The card, the rail and the clock still wait for the kit (`stimming-2gks`).
 1. **Scaffold.** The page, the backend pick, the bar (Object, Turn, Info), the tray with three glyphs, grey stand-ins. The kit card with the spiral mark and the look-back line. Tom judges the card.
 2. **The camera.** Four stops on each object, the glide in from x32, the sway, the rail, L, the drag tilt. Tom judges it in motion, on stand-ins.
 3. **The Milky Way's stars.** Bulge, bar, arms, populations by colour, the turn on its rotation curve.
@@ -214,6 +214,15 @@ The Milky Way (the default), the Sombrero, the cosmic web. Each step is one thin
 10. **Docs and Lab entry.** The toy doc. The `toys.json` entry, the Lab tile and the Edge icon are a menu change: their own bean and Tom's yes. Series `outthere` after the menu session's work (`stimming-gy43`).
 
 Waits: the other 29 objects, the lens and cluster taps, eggs, sound, photos.
+
+## Easter egg: past the web (Tom, 2026-12-06)
+
+Tom: "have the cosmic web zoom out a little more -- after -- go to zany, interpretative, the theorized of what is out side of that -- and then if you keep zooming out we coud allude to string univeres, quantum or multiverse -- at random -- let's go with that as an ulta easter egg to this one".
+
+- The cosmic web's zoom runs a little past x32.
+- Past that, a zany, interpretive view of what theory puts outside the universe.
+- A further push alludes to one of three, picked at random each time: string universes, quantum foam, the multiverse.
+- It is an ultra egg of the cosmic web only.
 
 ## Calls in this plan (Tom can change them)
 
