@@ -91,10 +91,44 @@ function fill(t: Tris, ring: [number, number][], y: number) {
   }
 }
 
+// The road surface: segments with a half width, in a grid for quick lookups.
+const CELL = 24;
+class Surface {
+  private cells = new Map<string, number[]>();
+  private segs: number[] = [];
+  add(pts: [number, number][], half: number) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      const id = this.segs.length;
+      this.segs.push(ax, az, bx, bz, half);
+      const x0 = Math.floor((Math.min(ax, bx) - half) / CELL), x1 = Math.floor((Math.max(ax, bx) + half) / CELL);
+      const z0 = Math.floor((Math.min(az, bz) - half) / CELL), z1 = Math.floor((Math.max(az, bz) + half) / CELL);
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+        const k = `${x},${z}`;
+        const list = this.cells.get(k);
+        if (list) list.push(id); else this.cells.set(k, [id]);
+      }
+    }
+  }
+  // True when the point lies on a road, inside its kerbs.
+  has(x: number, z: number) {
+    const list = this.cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`);
+    if (!list) return false;
+    for (const id of list) {
+      const [ax, az, bx, bz, h] = this.segs.slice(id, id + 5);
+      const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+      if (Math.hypot(x - ax - t * dx, z - az - t * dz) <= h) return true;
+    }
+    return false;
+  }
+}
+
 // Zebra bars across one crossing line: 0.45 m paint, 0.45 m gap.
 // Each bar spans the crossing's width and lies across the walking line.
+// A bar off the road surface is left out, so paint stops at the kerb.
 const ZEBRA_W = 4.5, BAR = 0.45, PITCH = 0.9;
-function zebra(t: Tris, pts: [number, number][], y: number) {
+function zebra(t: Tris, pts: [number, number][], y: number, road: Surface) {
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
     const L = Math.hypot(bx - ax, bz - az);
@@ -103,7 +137,8 @@ function zebra(t: Tris, pts: [number, number][], y: number) {
     const n = Math.floor((L - BAR) / PITCH);
     const s0 = (L - n * PITCH - BAR) / 2;
     for (let k = 0; k <= n; k++) {
-      const s = s0 + k * PITCH, e = s + BAR;
+      const s = s0 + k * PITCH, e = s + BAR, m = s + BAR / 2;
+      if (!road.has(ax + dx * m, az + dz * m)) continue;
       const p0x = ax + dx * s, p0z = az + dz * s, p1x = ax + dx * e, p1z = az + dz * e;
       t.up([p0x + nx, y, p0z + nz], [p0x - nx, y, p0z - nz], [p1x - nx, y, p1z - nz]);
       t.up([p0x + nx, y, p0z + nz], [p1x - nx, y, p1z - nz], [p1x + nx, y, p1z + nz]);
@@ -147,7 +182,12 @@ export function buildCity(site: Site, pal: Palette): City {
 
   // Roads first, then areas over them, then paint on top.
   const roads = new Tris().colour(pal.asphalt);
-  for (const r of site.roads) ribbon(roads, pairs(r, u, 1), r[0] * u, 0.02);
+  const surface = new Surface();
+  for (const r of site.roads) {
+    const p = pairs(r, u, 1);
+    ribbon(roads, p, r[0] * u, 0.02);
+    surface.add(p, r[0] * u / 2);
+  }
   for (const a of site.areas) {
     roads.colour(a[0] ? pal.walk : pal.asphalt);
     fill(roads, pairs(a, u, 1), a[0] ? 0.03 : 0.025);
@@ -156,7 +196,7 @@ export function buildCity(site: Site, pal: Palette): City {
   for (const r of site.rails) { const p = pairs(r, u); ribbon(roads, p, 0.18, 0.035); }
 
   const paint = new Tris().colour(pal.paint);
-  for (const c of site.cross) zebra(paint, pairs(c, u), 0.05);
+  for (const c of site.cross) zebra(paint, pairs(c, u), 0.05, surface);
 
   const blds = new Tris();
   site.blds.forEach((b, i) => {

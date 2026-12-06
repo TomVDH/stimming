@@ -26,6 +26,7 @@ Idea 380, a real city junction from above. All walk lights go green at once, and
 
 - The toy reads only baked site files. It never calls OpenStreetMap.
 - A change to a site file comes from `scramble/bake/bake.mjs`, never by hand.
+- Default views change only from Tom's Copy view JSON (Tom, 2026-12-06: "have a json copy for it to lock it in").
 
 ## Direction
 
@@ -45,7 +46,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | 1 2: top or iso view |
 | Settings | Quality, then Reset |
-| Dev (`?dev`) | Time: Hour. Top camera: height, lens, bearing. Iso camera: span, height, bearing |
+| Dev (`?dev`) | Time: Hour. Top camera: height, lens, bearing, east, south. Iso camera: span, height, bearing, east, south. Lock in: Copy view JSON |
 <!-- /gen:bar -->
 
 | Gesture | Does |

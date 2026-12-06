@@ -29,6 +29,7 @@ export const SITES = {
 const WIDTH = { motorway: 22, trunk: 20, primary: 18, secondary: 15, tertiary: 12, unclassified: 8, residential: 7, living_street: 6, service: 5, pedestrian: 8 };
 const FOOT = new Set(['footway', 'path', 'steps', 'cycleway', 'corridor', 'elevator', 'bridleway', 'track']);
 const RAIL = new Set(['tram', 'rail', 'light_rail']);
+const DUAL = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary']);
 
 const underground = (t) => t.tunnel === 'yes' || t.indoor === 'yes' || t.location === 'underground' || /^-/.test(t.layer ?? '');
 const num = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
@@ -98,7 +99,9 @@ export function bake(id, s, osm) {
         site.cross.push(flat(simplify(pts, 0.3)));
       } else if (!FOOT.has(t.highway) && t.area !== 'yes' && t.bridge !== 'yes') {
         const cls = t.highway.replace('_link', '');
-        const w = num(t.width) || (num(t.lanes) ? num(t.lanes) * 3.2 + 1 : WIDTH[cls] ?? 6);
+        let w = num(t.width) || (num(t.lanes) ? num(t.lanes) * 3.2 + 1 : WIDTH[cls] ?? 6);
+        // One half of a dual road widens to close the gap to its twin.
+        if (t.oneway === 'yes' && DUAL.has(cls)) w += 2.4;
         site.roads.push([Math.round(w * 10), ...flat(simplify(pts, 0.3))]);
       }
     }

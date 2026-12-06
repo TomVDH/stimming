@@ -2,7 +2,7 @@
 import { initPage } from '../../../shared/stim.js';
 import { save, saved, TOY } from '../setup.ts';
 import { hour, setHour } from '../world.ts';
-import { aim, CAM, isView, setView, VIEWS } from '../view.ts';
+import { aim, CAM, isView, setView, viewJSON, VIEWS } from '../view.ts';
 import type { CamKey, ViewKey } from '../view.ts';
 import { redraw } from '../loop.ts';
 
@@ -10,6 +10,12 @@ const camRow = (id: CamKey, label: string, min: number, max: number, step: numbe
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); redraw(); },
 });
+
+// The clipboard needs a secure page; the console keeps a copy either way.
+const copy = (text: string) => {
+  console.info(text);
+  navigator.clipboard?.writeText(text).catch(() => { /* the console copy stands */ });
+};
 
 const kept = saved('view');
 const view0: ViewKey = isView(kept) ? kept : 'top';
@@ -36,8 +42,14 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('h', 'Top height', 120, 1200, 1, 'Top camera'),
     camRow('fov', 'Top lens', 10, 70, 1),
     camRow('az', 'Top bearing', -180, 180, 1),
+    camRow('tx', 'Top east', -150, 150, 1),
+    camRow('tz', 'Top south', -150, 150, 1),
     camRow('span', 'Iso span', 80, 700, 1, 'Iso camera'),
     camRow('elev', 'Iso height', 10, 89, 0.5),
     camRow('isoAz', 'Iso bearing', -180, 180, 1),
+    camRow('ix', 'Iso east', -150, 150, 1),
+    camRow('iz', 'Iso south', -150, 150, 1),
+    { id: 'copyView', label: 'Both views', type: 'button' as const, text: 'Copy view JSON', group: 'Lock in',
+      onClick: () => { copy(viewJSON()); } },
   ],
 } });
