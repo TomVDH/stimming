@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T20:00:47Z
+updated_at: 2026-12-06T20:01:59Z
 parent: stimming-wr49
 ---
 
@@ -23,7 +23,9 @@ Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul
 - [ ] Organize by part (Tom, 2026-12-06): 1 Parts section (hover minis, controls, keycaps; then segments, stepper, slider, settings rows, choice tiles: done); 2 Live; 3 Sheets; 4 Gates tightened; 5 Annex; 6 Type and ink
 - [ ] Live bar follows the toy: remount with teardown, one sheet at a time, ?toy=
 - [ ] Phone: one-row header, measured scroll margin, Strobe off the screen edge
-- [ ] Small fixes: Display label to B612 700, Way back label, visible --bg swatch
+- [x] Display sample and label to B612 700 (800 was a faked bold)
+- [x] Visible --bg swatch (hairline, from the Type and ink merge)
+- [ ] Way back label
 - [ ] Tom signs off the bench
 
 ## Parked
