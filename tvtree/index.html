@@ -78,8 +78,7 @@ const ui = initPage({ id: 'tvtree', bar: {
   actions: [
     { verb: 'shuffle', key: 'S', onPress: run('shuffle') },
     { verb: 'eyes', key: 'E', onPress: run('eyes') },
-    // Lights out reads Lights on while every set is dark.
-    { verb: 'lights', label: 'Lights out', key: 'O', onPress: run('power') },
+    { verb: 'lights', label: 'Lights', key: 'O', onPress: run('power') },
   ],
   settings: [
     // The contact sheet shows every channel at once.
@@ -2403,7 +2402,6 @@ function powerAll(on) {
   for (const s of sets) setTimeout(() => powerSet(s, on), waveDelay(s, 140));
 }
 // Eyes is disabled while it would do nothing.
-// Lights out reads Lights on while every set is dark.
 let actState = '';
 function syncActs() {
   const calm = party.phase === 'idle' && !watch.on;
@@ -2412,7 +2410,6 @@ function syncActs() {
   if (st === actState) return;
   actState = st;
   ui.action('eyes').disabled = !eyes;
-  ui.action('lights').label = any ? 'Lights out' : 'Lights on';
 }
 // The shell binds S, E and O; T, P and L bind here.
 const ACT_KEYS = { t: 'tune', p: 'power', l: 'lantern' };
