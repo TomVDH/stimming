@@ -2496,11 +2496,12 @@ float ringGhost(vec2 uv, vec2 at, float asp, float r) {
 }
 // src is in pixels; g scales the whole flare; fall sets the orb's width.
 // len sets the streak's falloff; reach, in frame heights, is where it ends.
-vec3 lensFlare(vec2 src, float g, float fall, float len, float reach) {
+// ob scales the orb alone.
+vec3 lensFlare(vec2 src, float g, float fall, float len, float reach, float ob) {
   vec2 uv = gl_FragCoord.xy / uRes, s = src / uRes;
   float asp = uRes.x / uRes.y;
   vec2 d = flOffset(uv, s, asp, 1.0);
-  vec3 orb = mix(uStreak, vec3(1.0), 0.45) * flOrb(d, fall) * SL_FLARE.x * uFx5.y;
+  vec3 orb = mix(uStreak, vec3(1.0), 0.45) * flOrb(d, fall) * SL_FLARE.x * uFx5.y * ob;
   // The streak tapers out before the frame's edge, as a real lens streak does.
   float cut = smoothstep(reach, reach * 0.45, abs(d.x));
   vec3 line = uStreak * flLine(d, FL_BB.x, len) * cut * SL_FLARE.y * uFx2.x;
@@ -3211,14 +3212,16 @@ void main() {
     float S = uSat[k].z;
     if (S <= 0.0) continue;
     // A stronger core throws a longer streak.
-    fl += lensFlare(uSat[k].xy, min(S, 1.5), FL_BB.z, FL_BB.y * (1.2 + 1.6 * min(S, 1.5)), 0.3 + 0.2 * min(S, 1.5));
+    fl += lensFlare(uSat[k].xy, min(S, 1.5), FL_BB.z, FL_BB.y * (1.2 + 1.6 * min(S, 1.5)), 0.3 + 0.2 * min(S, 1.5), 1.0);
   }
   // The glare is white at its heart and takes the star's own colour farther out.
   vec3 gc = grade(vec2(3.0, 0.2)), gw = grade(vec2(0.9, 0.15));
   // Real light: the star's glare spreads past the limb and covers the corona.
   if (uFx5.w > 0.0) {
     float past = max(dl - rp, 0.0);
-    fl += (gc * 0.6 * exp(-past / (rp * 0.35 + 8.0 * uSc)) + gw * 0.45 * exp(-past / (rp * 1.5 + 40.0 * uSc))) * uFx5.w;
+    // The far glow takes over from the wide glare, so one soft glow shows.
+    float wide = 1.0 - smoothstep(0.0, 0.5, uCam.w);
+    fl += (gc * 0.6 * exp(-past / (rp * 0.35 + 8.0 * uSc)) + gw * 0.45 * wide * exp(-past / (rp * 1.5 + 40.0 * uSc))) * uFx5.w;
   }
   // The far star: the disk shrinks to a hard core; the flare grows in round it.
   if (uCam.w > 0.0) {
@@ -3228,11 +3231,11 @@ void main() {
     hm *= uPulse < 0.0 ? 1.0 : 0.12 + 5.0 * uPulse;
     // A round, globular glow, the eye's bloom on a point of light.
     fl += hm * (gc * 0.8 * exp(-dl / (rp * 1.6 + 14.0 * uSc)) + gw * 0.5 * exp(-dl / (rp * 6.0 + 70.0 * uSc))) * uCam.w;
-    // The orb spans about twice the disk.
+    // The orb spans about twice the disk, at half strength over the far glow.
     float fall = uRes.y / (rp * 2.2 + 10.0 * uSc);
     // The streak reaches farther as the disk grows on screen; it still ends inside the frame.
     float grow = min(0.35, rp / uRes.y * 0.9);
-    fl += hm * lensFlare(src, 1.6 * uCam.w, fall, FL_BB.y * (1.0 + 2.6 * uCam.w) * (1.0 + 2.0 * grow), 0.42 + 0.2 * uCam.w + grow);
+    fl += hm * lensFlare(src, 1.6 * uCam.w, fall, FL_BB.y * (1.0 + 2.6 * uCam.w) * (1.0 + 2.0 * grow), 0.42 + 0.2 * uCam.w + grow, 0.5);
   }
   // Screen blend: the flare washes the frame; light past white stays as it is.
   c += min(fl, vec3(1.0)) * max(1.0 - c, 0.0);
