@@ -26,7 +26,8 @@ const yankSpeed = () => 0.6 * Math.pow(8 / 0.6, speed);
 const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'yank', label: 'Yank', key: 'Space', onPress: () => doYank() },
-    { verb: 'reset', label: 'Reset', key: 'R', onPress: () => doReset() },
+    // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
+    { verb: 'reset', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', key: 'R', onPress: () => doReset() },
   ],
   slider: { label: 'Speed', min: 0, max: 1, step: 0.01, value: speed, onInput: v => { speed = v; save('speed', v); } },
   quality: true,
@@ -126,6 +127,7 @@ function doYank() {
 function doReset() {
   if (!ready || failed || pointer.id != null) return;
   if (startReset(sim)) poke();
+  syncReset();
 }
 
 /* ---------- view ---------- */
@@ -153,13 +155,23 @@ function fit(force = false) {
 // The candle sleeps 60 s after the last input; reduced motion has no drift.
 let raf = 0, timer = 0, last = 0, visible = true, clock = 0, lastInput = performance.now(), wasLive = false;
 function lively() { return busy(sim) || pointer.id != null; }
+// Reset shows while the table is pulled; a reset under way hides it.
+let resetOn = null;
+function syncReset() {
+  const on = sim.dirty && !sim.reset;
+  if (on === resetOn) return;
+  resetOn = on;
+  const a = ui.action('reset');
+  if (a) a.hidden = !on;
+}
+syncReset();
 function frame(now) {
   raf = 0;
   const idle = (now - lastInput) / 1000;
   // A frame stamp can predate the wake, so dt never goes below zero.
   const dt = last ? clamp((now - last) / 1000, 0, 1 / 20) : 1 / 60;
   last = now;
-  try { tick(dt, idle); render(); }
+  try { tick(dt, idle); render(); syncReset(); }
   finally {
     const more = lively();
     // The candle drifts; a pulled table waits for its reset at the same rate.
