@@ -79,6 +79,8 @@ export interface RidePack {
   gantries?: boolean;
   // Stations under a train shed: an iron and glass vault over the platform.
   sheds?: string[];
+  // Underground stations: a concrete hall round the platform, lit at any hour.
+  underground?: string[];
   // Train liveries along the line: from a route metre on, 'swiss', 'ns' or 'sncb'.
   liveries?: [number, string][];
   // The railway whose mark the pane carries: 'ns', 'nmbs'; absent, the Swiss one.

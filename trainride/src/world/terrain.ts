@@ -3,7 +3,7 @@ import '../sky/haze.ts';
 import * as THREE from 'three';
 import { WATER } from '../../../shared/water.js';
 import { NG, NOISE, f8, out } from './base.ts';
-import { LAND, OUTU } from './land.ts';
+import { LAND, OUTU, UGX, UGZ } from './land.ts';
 import { CAS, LANDTILE } from './tiles.ts';
 import { BRL, HAZE, terrain } from '../sky/haze.ts';
 
@@ -42,6 +42,9 @@ const land = new THREE.Mesh(terrain, new THREE.ShaderMaterial({
   uniform float uScale, uCalm;
   // The near tunnel's mouths in world x.
   uniform vec2 uTun;
+  // The near platform, and 1 when its station is under ground.
+  uniform vec2 uStn;
+  uniform float uUnder;
   // Terrain shadow: a short march toward the sun, soft-edged.
   // The march starts on the smooth map, a little up: small bumps must not shade themselves.
   float sunShadow(vec3 P) {
@@ -190,6 +193,8 @@ const land = new THREE.Mesh(terrain, new THREE.ShaderMaterial({
   void main() {
     // Inside a tunnel the tube holds the line: no land shows within its walls.
     if (vP.x > uTun.x && vP.x < uTun.y && vP.z > -10.5) discard;
+    // Nor within an underground station's hall.
+    if (uUnder > 0.5 && abs(vP.x - uStn.x) < ${UGX + 2}.0 && vP.z > ${UGZ}.0) discard;
     // Under a rail bridge a road, a river or a dip passes below: the ground there is dug out.
     if (brIn(vP.x) > 0.0 && vP.z < -8.0 && vP.z > -42.0 && vP.y > brFloor(vP.z) - 0.05) discard;
     vec3 V = normalize(cameraPosition - vP);

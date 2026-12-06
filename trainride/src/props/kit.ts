@@ -3,7 +3,7 @@ import '../world/bake.ts';
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { NG, NOISE, TILE, f8, out } from '../world/base.ts';
-import { LAND, OUTU, ROAD } from '../world/land.ts';
+import { LAND, OUTU, ROAD, UGX, UGZ } from '../world/land.ts';
 import { BRL, HAZE, PBRL } from '../sky/haze.ts';
 
 /* Props: trees, Swiss houses, fences, bales, poles and a country road. */
@@ -104,12 +104,15 @@ export function placer(data: ArrayLike<number>, body: string, R = 30): Placer {
     ${body}
     uniform mat4 uCullVP;
     uniform vec2 uTun;
+    uniform float uUnder;
     void main() {
       vec4 r = place(texelFetch(tIn, ivec2(gl_FragCoord.xy), 0));
       if (r.w > 0.0) {
         float y0 = r.y == 0.0 ? land(r.xz) : r.y;
         // Nothing stands inside the near tunnel's tube.
         if (r.x > uTun.x - 2.0 && r.x < uTun.y + 2.0 && r.z > -12.0 && y0 < 6.5) r = vec4(0.0);
+        // Nor inside an underground station's hall.
+        if (uUnder > 0.5 && abs(r.x - uStn.x) < ${UGX + 2}.0 && r.z > ${UGZ}.0 && y0 < 6.5) r = vec4(0.0);
         vec4 k = uCullVP * vec4(r.x, y0 + 6.0, r.z, 1.0);
         if (k.w < -${R}.0 || abs(k.x) > k.w + ${(1.6 * R).toFixed(1)} || abs(k.y) > k.w + ${(1.6 * R).toFixed(1)}) r = vec4(0.0);
       }

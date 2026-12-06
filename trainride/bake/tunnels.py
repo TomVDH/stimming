@@ -2,6 +2,7 @@
 
 Reads raw/rail.json, raw/track.json and the toy's route.json (route.py). Lists [start, end, name] in route metres.
 config: open_start (metres; the terminus hall and yard stand in the open up to here, default 2100).
+config: underground (route.json station names; a tunnel runs on through these stations).
 """
 import json
 import numpy as np
@@ -28,7 +29,9 @@ for i in range(len(pts) - 1):
     # Runs closer than 40 m join: a short gap is a cutting between two bores.
     if runs and cum[i] - runs[-1][1] < 40: runs[-1][1] = cum[i + 1]; runs[-1][2] = runs[-1][2] or nm
     else: runs.append([float(cum[i]), float(cum[i + 1]), nm])
-st = [s for _, s in json.loads((toy / 'route.json').read_text())['stations']]
+# An underground station keeps its tunnel; every other station needs open air.
+under = set(cfg.get('underground', []))
+st = [s for n, s in json.loads((toy / 'route.json').read_text())['stations'] if n not in under]
 out = []
 for a, b, nm in runs:
     # The terminus hall and its yard stand in the open.

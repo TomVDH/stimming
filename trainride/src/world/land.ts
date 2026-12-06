@@ -382,6 +382,9 @@ const aerTex = (a: Aerial | null) => {
   return t;
 };
 const tAerN = aerTex(ROUTE.aerN), tAerF = aerTex(ROUTE.aerF);
+// An underground hall reaches UGX metres either side of its station.
+// It reaches out to world z UGZ.
+export const UGX = 175, UGZ = -45;
 export const OUTU = {
   tH: { value: tH },
   tF: { value: tF },
@@ -436,6 +439,8 @@ export const OUTU = {
   tSect: { value: null as THREE.Texture | null },
   // uHall is 1 under the Zurich HB hall; uIsl is 1 where an island platform stands behind.
   uHall: { value: 0 },
+  // uUnder is 1 at an underground station.
+  uUnder: { value: 0 },
   // The near tunnel's two mouths, in world x.
   uTun: { value: new THREE.Vector2(-1e9, -1e9) },
   // The two rail bridges nearest the eye, as world x from and to; and what each crosses.

@@ -75,6 +75,9 @@
   "sheds": [
     "Antwerpen-Centraal"
   ],
+  "underground": [
+    "Brussel-Centraal"
+  ],
   "liveries": [
     [
       0,

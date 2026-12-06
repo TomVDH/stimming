@@ -42,7 +42,8 @@ void main() {
   float y = vW.y;
   // A short platform carries fewer signs.
   if (abs(vW.x - vL.x - uStn.x) > uPlat.y - 8.0) discard;
-  bool hang = uHall < 0.5 && abs(vW.x - uStn.x) < uPlat.x - 6.0;
+  // Under a hall roof or under ground the signs stand on posts.
+  bool hang = uHall < 0.5 && uUnder < 0.5 && abs(vW.x - uStn.x) < uPlat.x - 6.0;
   for (int i = 0; i < 8; i++) {
     float x = vL.x + ((float(i) + 0.5) / 8.0 - 0.5) * uSmear;
     // The panel spans 0.46 m round eye height.

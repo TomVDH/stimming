@@ -25,7 +25,7 @@ The chain runs: `state`, `setup`, `route/load`, then the outside, the line, the 
 | `props/` | The placer kit, trees and shrubs, OSM houses and churches, fences and roadside items, noise walls, trench walls and sign gantries (a line's `walls.json`, `trench.json`, `gantries.json`) |
 | `line/` | The carriage's light on the parapet, the track bed, tunnels, bridges and roads over the line |
 | `life/` | Boats, birds and a plane |
-| `station/` | Platforms, canopies, clocks, station houses, the terminus yard and hall, train sheds (`ride.json` `sheds`) with people (Frietkot's figures, `../../frietkot/figures.js`), benches and departure boards, name signs |
+| `station/` | Platforms, canopies, clocks, station houses, the terminus yard and hall, underground halls (`ride.json` `underground`), train sheds (`ride.json` `sheds`) with people (Frietkot's figures, `../../frietkot/figures.js`), benches and departure boards, name signs |
 | `trains/` | Train sides: the oncoming train and the trains standing at the terminus |
 | `cabin/` | The window and its glass, the passenger display, bokeh, the seat-number plate and the etched railway mark (`ride.json` `train`), the carriage reflection |
 | `view/` | The head and framing; resize and the slow-frame rung |
