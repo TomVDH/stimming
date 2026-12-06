@@ -17,8 +17,13 @@ const inner = k => `M${C[0] - RI} ${C[1]}A${RI} ${f(RI * k)} 0 1 0 ${C[0] + RI} 
 const half = side => `<g class="tilt"><g clip-path="url(#sch-${side})">
   <g mask="url(#sch-fade)">
     <path class="disk" fill="url(#sch-disk)" fill-rule="evenodd"/>
+    <path class="disk" fill="url(#sch-core)" fill-rule="evenodd"/>
     <path class="disk" fill="url(#sch-lit)" fill-rule="evenodd"/>
+    <!-- Two dark dust lanes cross the disk. -->
+    <ellipse class="lane" data-r="35" cx="${C[0]}" cy="${C[1]}" rx="35" fill="none" stroke="oklch(0.3 0.08 40)" stroke-width="2.6" opacity="0.35"/>
+    <ellipse class="lane" data-r="47" cx="${C[0]}" cy="${C[1]}" rx="47" fill="none" stroke="oklch(0.3 0.08 40)" stroke-width="3.4" opacity="0.25"/>
   </g>
+  <ellipse class="lane hot" data-r="27.5" cx="${C[0]}" cy="${C[1]}" rx="27.5" fill="none" stroke="oklch(0.99 0.04 92)" stroke-width="3" opacity="0.6" filter="url(#sch-soft)"/>
   <ellipse class="feed" cx="${C[0]}" cy="${C[1]}" rx="38" fill="none" stroke="oklch(0.99 0.03 90)" stroke-width="2.2" stroke-linecap="round" pathLength="100" stroke-dasharray="12 88" opacity="0"/>
  <!-- The rim runs on the disk's hot inner edge. -->
   <path class="edge" fill="none" stroke="url(#sch-rim)" stroke-width="2"/>
@@ -30,6 +35,7 @@ export const markup = `<defs>
   <linearGradient id="sch-disk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color: oklch(0.97 0.05 88)"/><stop offset="0.3" style="stop-color: oklch(0.85 0.12 75)"/><stop offset="0.7" style="stop-color: oklch(0.62 0.15 52)"/><stop offset="1" style="stop-color: oklch(0.4 0.12 38)"/></linearGradient>
   <radialGradient id="sch-hole" cx="0.4" cy="0.36" r="0.75"><stop offset="0" style="stop-color: oklch(0.16 0.012 270)"/><stop offset="1" style="stop-color: oklch(0.04 0.004 270)"/></radialGradient>
   <radialGradient id="sch-haze"><stop offset="0" style="stop-color: oklch(0.78 0.12 70); stop-opacity: 0.55"/><stop offset="0.5" style="stop-color: oklch(0.55 0.12 48); stop-opacity: 0.22"/><stop offset="1" style="stop-color: oklch(0.32 0.08 35); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="sch-core"><stop offset="0.4" style="stop-color: oklch(0.99 0.04 92); stop-opacity: 0.55"/><stop offset="0.75" style="stop-color: oklch(0.9 0.1 80); stop-opacity: 0"/></radialGradient>
   <radialGradient id="sch-fall"><stop offset="0.72" style="stop-color: #fff"/><stop offset="1" style="stop-color: #000"/></radialGradient>
   <mask id="sch-fade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#sch-fall)"/></mask>
   <clipPath id="sch-back"><rect x="-20" y="-20" width="168" height="84"/></clipPath>
@@ -41,6 +47,7 @@ ${half('back')}
 <circle class="glow" cx="${C[0]}" cy="${C[1]}" r="${RH + 4}" fill="none" stroke="oklch(0.9 0.1 78)" stroke-width="8" opacity="0.4" filter="url(#sch-soft)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RH}" fill="url(#sch-hole)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RH + 1}" fill="none" stroke="oklch(0.97 0.05 88)" stroke-width="1.4"/>
+<circle class="ring2" cx="${C[0]}" cy="${C[1]}" r="${RH + 3.6}" fill="none" stroke="oklch(0.9 0.08 80)" stroke-width="1" opacity="0.35"/>
 ${half('front')}`;
 
 export function draw(svg) {
@@ -48,6 +55,7 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const tilts = [...svg.querySelectorAll('.tilt')], disks = [...svg.querySelectorAll('.disk')];
   const edges = [...svg.querySelectorAll('.edge')], feeds = [...svg.querySelectorAll('.feed')];
+  const lanes = [...svg.querySelectorAll('.lane')], ring2 = svg.querySelector('.ring2');
   const haze = svg.querySelector('.haze'), glow = svg.querySelector('.glow');
   // tilt: the disk's lean. k: how open the disk is. heat: the glow. feed, run: the bright clump.
   const REST = { tilt: -14, k: 0.2, heat: 0, feed: 0 };
@@ -57,6 +65,8 @@ export function draw(svg) {
     const d = annulus(st.k), o = inner(st.k);
     disks.forEach(p => p.setAttribute('d', d));
     edges.forEach(p => p.setAttribute('d', o));
+    lanes.forEach(e => e.setAttribute('ry', f(+e.dataset.r * st.k)));
+    ring2.setAttribute('opacity', f(0.3 + 0.35 * st.heat));
     feeds.forEach(e => {
       e.setAttribute('ry', f(38 * st.k));
       e.setAttribute('stroke-dashoffset', f(-100 * st.run));
