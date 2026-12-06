@@ -20,6 +20,9 @@ Set the reset-button pattern for interactive toys. The reset control appears onl
 - [x] Apply the pattern one toy at a time, with no shared-shell change.
 - [x] Record any toy that cannot expose a reliable changed-state signal for follow-up.
 
+## Ruling
+Tom, 2026-12-06 (controls audit, D1): Reset is always in Settings as well; the bar action is the extra that shows after a change.
+
 ## Scope
 Toy reset controls only. Do not change reset buttons in Access Lab or other workbenches.
 
