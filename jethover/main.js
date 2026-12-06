@@ -244,8 +244,9 @@ async function setup() {
   let ex = 0, ez = 0;
   for (const i of HOT) for (const k of HOT) { q.copy(SLOTS[i][0]).sub(SLOTS[k][0]).applyMatrix4(yawM); ex = Math.max(ex, Math.abs(q.x)); ez = Math.max(ez, Math.abs(q.z)); }
   const fh = Math.ceil(HOVER_Y - NOZ_DY + 6);
-  FBOX = [ex + 7 * V.r + 2, fh, ez + 7 * V.r + 2]; FCENTER = [0, fh / 2, 0];
-  // About 420,000 cells, whatever the box: 0.1 m for the jet.
+  // The box runs wide across the view, so the soot spreads and no wall shows.
+  FBOX = [ex + 19 * V.r + 2, fh, ez + 7 * V.r + 2]; FCENTER = [0, fh / 2, 0];
+  // About 420,000 cells, whatever the box: 0.12 m for the jet.
   const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / 420000));
   gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: FBOX.map(m => Math.round(m / cell)), size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: HOT.length });
   const f = gasF.u;
@@ -255,6 +256,8 @@ async function setup() {
   // Each hot jet feeds heat and smoke inside its driven core, just under the nozzle.
   f.feed.value.set(0, 0);
   f.sootWin.value.set(0.05, 0.9); f.sootR.value.set(0.3, 0.85);
+  // The exhaust smoke fades in a round column, so no box wall shows.
+  f.roundFade.value = 1;
   f.jetSpread.value = 0;
   // Little lift: the soot rushes down with the jet.
   f.buoyancy.value = 0.15; f.weight.value = 0.05;
@@ -274,7 +277,7 @@ async function setup() {
   f.ambient.value.copy(u.ambient.value);
   f.shadowAbsorption.value = 2.2; f.shadowAmbient.value = 0.15; f.asymmetry.value = 0.35;
   f.heatGain.value = 5;
-  volF = gasF.volume({ steps: 56, lift: 0, sceneZ: post.sceneZ });
+  volF = gasF.volume({ steps: 56, lift: 0, sceneZ: post.sceneZ, flowHaze: true });
   volScene.add(volF.mesh);
   heatScene.add(volF.heatMesh);
   // The hot air: a 2D sim in the nozzle plane, after Schlieren candle.
@@ -431,7 +434,7 @@ function applyTune() {
   gasF.u.heatGain.value = 5 * tune.heatK; gasF.u.shimSize.value = 0.25 * tune.shimSize; gasF.u.shimSpeed.value = -6 * tune.hSpeed;
   // The shimmer cells ride the exhaust flow; Speed scales their drift.
   // At 0 the cells stand still and only flicker.
-  gasF.u.shimFlow.value = Math.max(0.001, tune.hFlow);
+  gasF.u.shimFlow.value = tune.hFlow;
   // Fluted glass in the hot jet cores.
   gasF.u.flute.value = tune.flute; gasF.u.fluteW.value = 0.2 * tune.fluteW; gasF.u.fluteLen.value = tune.fluteLen;
   const h2 = heat2.u;

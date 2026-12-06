@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-06T22:24:56Z
+updated_at: 2026-12-06T22:33:58Z
 parent: stimming-oh7b
 ---
 
@@ -137,4 +137,5 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] Fluted glass ribs in the hot jet cores of the heat haze; Smoothing floors at 0.5 so the haze never turns to grain (Tom, 2026-12-06: "remember the fluted glass ribs in the core of the jet", "a very messy pixelated grainy mess"). Dev: Ribs, Rib width. Tom to judge live
 
 - [x] Ribs only in the centre core, tapered, ending well above the pad; Dev: Rib length (Tom, 2026-12-06: "the fltues are only in the centre core of the jet -- and the taper and fan off realistically -- the pipes do not go to the bottom")
-- [ ] The exhaust smoke sits in a narrow corridor with visible box edges (Tom, 2026-12-06: "also narrow smoke sim corridor..")
+- [x] The exhaust smoke sat in a narrow corridor with visible box edges (Tom, 2026-12-06: "also narrow smoke sim corridor.."): the box is 13 m wide and its smoke fades in a round column. Tom to judge live, frame cost too
+- [x] Bug: the pad gas box went black under a low hold (Tom, 2026-12-06: "smoke bug"). Cause: If nodes in the heat march, from the flow-haze commit; now a build-time choice
