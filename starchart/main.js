@@ -677,7 +677,7 @@ const ui = initPage({ id: ID, bar: {
     { type: 'choice', id: 'volDetail', group: 'Picture', label: 'Volume detail', hint: 'The haze, corona and cloud volumes: a quarter, half or the full frame size.', value: 'std', persist: true,
       options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: () => resize(true) },
     // The black holes and the quasar draw at this share of the frame (Tom, 2026-11-24: start at 75).
-    { type: 'choice', id: 'holeRes', group: 'Picture', label: 'Black hole detail', hint: 'The black holes and the quasar: half, three quarters or the full frame size. Full draws straight to the frame.', value: '75', persist: true,
+    { type: 'choice', id: 'holeRes', group: 'Picture', label: 'Hole detail', hint: 'The black holes and the quasar: half, three quarters or the full frame size. Full draws straight to the frame.', value: '75', persist: true,
       options: [{ value: '50', label: '50%' }, { value: '75', label: '75%' }, { value: '100', label: '100%' }], onPick: () => resize(true) },
     // Calm slows the drift and halves its frame rate (Tom, 2026-11-24).
     { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Calm slows the surface, loops and prominences, and draws the drift at 15 frames a second.', value: 'lively', persist: true,
