@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T19:51:39Z
+updated_at: 2026-12-06T19:52:42Z
 parent: stimming-wr49
 ---
 
@@ -38,3 +38,5 @@ Step 1 built, not committed: accesslab/panels/signal.js frames signal.html?embed
 Step 2 done (2026-12-06): one view at a time. The desk's Signal tab shows a words row (Beats, Parts, Gates, Annex, Type, Ink); ?view= and the desk keep hold the pick. Idle views sit off-screen with their layout, so the live bar measures its real width.
 
 Sheets view done (2026-12-06): four stages, each with its own real bar and one sheet open (Settings, How to play, Tray, Dev); Open all reopens them. Order: Beats, Parts, Sheets, Gates, Annex, Type, Ink.
+
+Gates tightened (2026-12-06): Approved and Live side by side; the candidate cell shows only with ?vs=. Gates view 2,573 px to 1,076 px at 1280 px.
