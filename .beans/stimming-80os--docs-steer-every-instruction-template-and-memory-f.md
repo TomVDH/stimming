@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-06T19:05:45Z
-updated_at: 2026-12-06T19:21:06Z
+updated_at: 2026-12-06T19:21:42Z
 parent: stimming-wr49
 ---
 
@@ -21,7 +21,7 @@ Plain fixes (rulings exist):
 - [x] Folder AGENTS.md: shared (signal.* rows, sg- parts need .sg-ui), accesslab, fxlab, menulab, introlab, glasslab, serieslab: Lab Voice pointer
 - [x] .claude/hookify.font-host: drop Gabarito
 - [x] Mark docs/standards/_audit.md and _interview.md as history, out of the standards folder
-- [ ] Memory: drop duplicate server and Playwright files; fix stale entries
+- [x] Memory: drop duplicate server and Playwright files; fix stale entries
 
 Needs Tom's ruling first:
 - [ ] Focus: ink bar everywhere, or a --focus ring off the bar?
