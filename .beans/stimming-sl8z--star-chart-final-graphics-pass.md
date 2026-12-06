@@ -1,11 +1,11 @@
 ---
 # stimming-sl8z
 title: 'Star Chart: final graphics pass'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T19:29:24Z
-updated_at: 2026-12-06T20:26:35Z
+updated_at: 2026-12-06T20:27:12Z
 parent: stimming-e35i
 ---
 
@@ -45,7 +45,8 @@ Seen by the audit, left to `stimming-4vft`: the bow-tie haze wings on every star
 - [x] Read the standards and the toy doc
 - [x] Look at the toy live; restore the keys the check flipped
 - [x] Write the ranked list
-- [ ] Tom picks the first item
+- [x] Tom picks the first item: bloom and glow (G1 to G4 done: 7017144b, 469fe895, b0755900, f4b93557; rays offset 33d7e986)
+- [ ] Next: Cinematic motion blur taps (patch held), then the ranked list
 
 ## Progress
 
@@ -53,3 +54,5 @@ Seen by the audit, left to `stimming-4vft`: the bow-tie haze wings on every star
 - G2 runs in session sc-glow-g2. The G1 and G3 wiring in Star Chart starts after Tom signs off G2, so only one session edits `render.js` at a time.
 
 - Light rays offset (item 11, Tom's ghosting report): bean `stimming-4plk`.
+
+- [x] G4 (bean `stimming-e77n`, Tom signed off 2026-12-06): far out, the wide glare fades out and the far orb is at half strength.
