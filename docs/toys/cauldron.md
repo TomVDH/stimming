@@ -28,7 +28,7 @@ Bar: v3, the Signal bar, over Bar v2 (`signal: true` in `cauldron/index.html`). 
 | Slot | Holds |
 |---|---|
 | Choice | `Ingredients` tray: Any, Solids, Witchy, Odd and Liquids in a scrollable ribbon |
-| Actions | `Throw out` (C): the pot tips about 29 degrees toward the viewer on its front feet, the soup stays level and pours over the front lip onto the coals (hiss, steam, the flames dip), the things slide out, the pot rocks back with a clank and fresh broth fills (Tom, 2026-11-29). Reduced motion keeps the quiet drain |
+| Actions | `Clear` (C): the pot tips about 29 degrees toward the viewer on its front feet, the soup stays level and pours over the front lip onto the coals (hiss, steam, the flames dip), the things slide out, the pot rocks back with a clank and fresh broth fills (Tom, 2026-11-29). Reduced motion keeps the quiet drain |
 | Slider | `Heat`, 0 to 1, default 0.5: flame height, heat, bubbles, steam, the simmer's sound |
 | How to play | Click: add an ingredient, push an ingredient down. Drag: stir with the ladle, move an ingredient, pour the liquid. ← →: stir the soup. T: add an ingredient; hold for more. C: throw out the soup |
 | Settings | Simmer sound (toggle); Quality; Reset in the footer |
