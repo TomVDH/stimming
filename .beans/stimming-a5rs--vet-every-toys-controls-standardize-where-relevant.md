@@ -5,7 +5,7 @@ status: todo
 type: epic
 priority: normal
 created_at: 2026-11-17T08:18:27Z
-updated_at: 2026-12-06T05:00:25Z
+updated_at: 2026-12-06T07:48:25Z
 ---
 
 Tom, 2026-11-17: "we may as well make a bean to fully vet all controls per toy and ensure we have standardized controls where relevant".
@@ -120,3 +120,9 @@ Batch 1's copy is applied (Morpher, Pop field, Fidget board, Domino Day, Pin art
 Tom, 2026-12-05: "standardizing controls and making available controls more sensible". This epic is band 1 of the six bands. Bean audit, 2026-12-05: https://claude.ai/artifact/UtHARbMShUAbT5fPk9fLKd
 
 Applied 2026-12-05 (Tom: "Yes, apply all"): every label in the rows for checks 3 and 5 changed, one child bean and one commit per toy. Two commits carry a placeholder message: d2334130 "test" is Ascent (stimming-5y2q), c5d670e6 "x" is Observatory (stimming-plas). Each was checked on localhost:8000 in the in-app pane: the new word shows and the console is clean. Not played by hand; no phone sizes.
+
+## Scope rule (Tom, 2026-12-06)
+
+Tom: "lab toys are EXCLUDED from band work except the slate". A controls sweep covers main-shelf toys and Slate toys (`"slate": true` in `toys.json`) only (`docs/standards/process.md`). The next sweep skips every other Lab toy.
+
+The 2026-12-05 pass touched ten non-Slate Lab toys: ascent, forge, spillway, ladder, calaeno, salmonrun, geoboard, eventhorizon, drone, piwalk. Those commits stay as they are. Tom decides.
