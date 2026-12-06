@@ -3,15 +3,16 @@
 title: 'Docs: steer every instruction, template and memory file to Signal Stim'
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-06T19:05:45Z
-updated_at: 2026-12-06T19:05:45Z
+updated_at: 2026-12-06T19:18:26Z
 parent: stimming-wr49
 ---
 
 Tom, 2026-12-06: clean up the LLM context, dev docs and templates so all future work adheres to Signal Stim. Source: read-only audit of 2026-12-06 (all root docs, standards, guides, templates, folder AGENTS.md, .claude rules, .impeccable, memory). No scaffold script exists; flarestack/index.html is the clean model.
 
 Plain fixes (rulings exist):
-- [ ] DESIGN.md: frontmatter tokens and components to Signal Stim; pick is the toy's ink, not the flash box; 46 px touch; no box; stale refs (stim-bar, wordmark font, Clock as default, annex.js, icon standard path); close the Drift rows the redo settled
+- [x] DESIGN.md: frontmatter tokens and components to Signal Stim; pick is the toy's ink, not the flash box; 46 px touch; no box; stale refs (stim-bar, wordmark font, Clock as default, annex.js, icon standard path); close the Drift rows the redo settled
 - [ ] .impeccable/design.json: drop chip refs, v1-frost, toy-label font
 - [ ] docs/toys/_template.md: Controls section to the bar-v3 groups; drop Key strip, v1/v2, Legacy build
 - [ ] Pointers: AGENTS.md Read-before-work row, docs/guides/README.md, code.md controls outside the bar, agents.md (DESIGN.md beats generic design skills), guides new-toy and update-toy
@@ -24,5 +25,5 @@ Plain fixes (rulings exist):
 
 Needs Tom's ruling first:
 - [ ] Focus: ink bar everywhere, or a --focus ring off the bar?
-- [ ] Lab control heights: toybench 40/34 px vs One Control Size 44 px; desk.css copies vs sg- parts
+- [x] Lab control heights (Tom, 2026-12-06: 44 px everywhere): toybench 40/34 px vs One Control Size 44 px; desk.css copies vs sg- parts
 - [ ] Optional: a hookify drift rule for .stim-bar, --chip, hard offset shadows, playwright
