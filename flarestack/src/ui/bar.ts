@@ -100,6 +100,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { blastU.uBFireK.value = v; wake(); } },
     { id: 'fireBody', label: 'Fire body', type: 'slider' as const, min: 0, max: 4, step: 0.05, value: blastU.uBBody.value, group: 'Blast',
       onInput: (v: number) => { blastU.uBBody.value = v; wake(); } },
+    { id: 'wreck', label: 'Wreck fire', type: 'slider' as const, min: 0, max: 2, step: 0.05, value: blastU.uBWreck.value, group: 'Blast',
+      onInput: (v: number) => { blastU.uBWreck.value = v; wake(); } },
   ],
 } });
 // The stored cut sets the first point of view.

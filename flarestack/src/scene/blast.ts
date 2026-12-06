@@ -6,6 +6,7 @@ import { DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } fro
 import type { Texture, WebGLRenderer } from 'three';
 import * as THREE from 'three';
 import { volTex } from '../../../shared/volnoise.js';
+import { OIL_BODY, OIL_FIRE } from '../fx/oilfire.ts';
 
 // The card's width and height in metres; it bounds what the march can show.
 const W = 5600, H = 2300;
@@ -16,6 +17,8 @@ export const blastU = {
   uVol: { value: null as Texture | null }, uBKey: { value: new Vector3() }, uBKeyDir: { value: new Vector3(0, 1, 0) }, uBWind: { value: new Vector2(8, 3) },
   // uBFireK is the fire's light gain; uBBody is how much the fire hides what lies behind.
   uBFireK: { value: 0.2 }, uBBody: { value: 1.5 },
+  // uBWreck is the gain of the oil fire at the wreck.
+  uBWreck: { value: 1 },
 };
 export function triggerBlast() { blast.t = 0; }
 export function resetBlast() { blast.t = -1; }
@@ -59,12 +62,12 @@ void main() {
 const FS = /* glsl */`
 precision highp float;
 precision highp sampler3D;
-uniform float uBT, uBFog, uBCover, uBFireK, uBBody;
+uniform float uBT, uBFog, uBCover, uBFireK, uBBody, uBWreck;
 uniform vec3 uBAt, uBHaze, uBKey, uBKeyDir;
 uniform vec2 uBWind;
 uniform sampler3D uVol;
 varying vec3 vP;
-float gC, gR, gRf, gAge, gPool, gMain, gRise;
+float gC, gR, gRf, gAge, gPool, gMain, gRise, gWH, gWEnv;
 vec3 gF;
 float fireEnv(float a) { return 0.8 * exp(-a / 0.6) + 0.9 * exp(-a / 8.0) + 0.12 * exp(-a / 40.0); }
 // Fire colour by heat: ember red, fire orange, then white hot.
@@ -73,11 +76,8 @@ vec3 bbody(float T) {
   c = mix(c, vec3(1.4, 0.42, 0.07) + vec3(1.6, 1.36, 0.96), smoothstep(0.4, 0.75, T));
   return mix(c, vec3(4.0, 3.4, 2.4), smoothstep(0.8, 1.2, T));
 }
-// Oil fire colour by heat: deep red, orange, then yellow; never white.
-vec3 oilbody(float T) {
-  vec3 c = mix(vec3(0.45, 0.04, 0.005), vec3(1.0, 0.28, 0.035), smoothstep(0.1, 0.5, T));
-  return mix(c, vec3(1.25, 0.6, 0.14), smoothstep(0.5, 1.1, T));
-}
+${OIL_BODY}
+${OIL_FIRE}
 // The soot cloud: a cap that rises on a column. Worley cells shape every billow.
 float soot(vec3 p) {
   float t = uBT;
@@ -112,7 +112,9 @@ float soot(vec3 p) {
   if (rs < 1.6 && q.y < gC) {
     vec3 sw = vec3(q.x, q.y - t * 28.0, q.z) / 380.0;
     float sn = 0.7 * texture(uVol, sw).b + 0.3 * texture(uVol, sw * 2.3).g;
-    d = max(d, 0.9 * smoothstep(1.0, 0.6, rs + (0.5 - sn) * 1.1) * smoothstep(0.0, 1.5, t));
+    // The smoke rises from the flame tips, so the wreck fire shows below it.
+    float foot = mix(1.0, smoothstep(0.4 * gWH, gWH, q.y), min(gWEnv, 1.0));
+    d = max(d, 0.9 * smoothstep(1.0, 0.6, rs + (0.5 - sn) * 1.1) * smoothstep(0.0, 1.5, t) * foot);
   }
   d *= gMain;
   // The burning water sends a long trail of smoke down the wind; it climbs and widens as it goes.
@@ -223,11 +225,19 @@ void main() {
   float flash = exp(-t * 6.0) * (exp(-miss * miss * 3.0) + 0.2 * exp(-miss * 1.5));
   vec3 col = vec3(1.0, 0.8, 0.55) * 18.0 * flash;
   float T = 1.0;
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  // The oil fire at the wreck takes over from the fireball and burns for minutes.
+  float wEnv = smoothstep(6.0, 20.0, t) * (1.0 - smoothstep(200.0, 260.0, t)) * uBWreck;
+  float wH = 170.0 * (0.6 + 0.4 * smoothstep(6.0, 30.0, t)) * (1.0 - 0.4 * smoothstep(150.0, 250.0, t));
+  gWH = wH; gWEnv = wEnv;
+  float wz;
+  vec4 wf = oilFire(ro, rd, uBAt, wH, 45.0, t, uBWind, wEnv * 0.6, jit, uVol, wz);
+  vec3 wc = uBAt + vec3(0.0, wH * 0.4, 0.0);
   if (h2 > 0.0) {
     float hw = sqrt(h2);
     const int STEPS = 44;
     float dt = 2.0 * hw / float(STEPS);
-    float tt = tb - hw + dt * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float tt = tb - hw + dt * jit;
     // The soot skin starts thin and thickens as the fire dies; it turns to pale ash as it cools.
     float skin = mix(0.4, 1.0, smoothstep(0.5, 7.0, gAge));
     vec3 alb = mix(vec3(0.1, 0.09, 0.085), vec3(0.36, 0.34, 0.32), smoothstep(4.0, 24.0, gAge));
@@ -235,6 +245,8 @@ void main() {
     float inner = fireEnv(gAge);
     for (int i = 0; i < STEPS; i++) {
       if (T < 0.02) break;
+      // The wreck fire joins the march at its own depth.
+      if (wz >= 0.0 && tt >= wz) { col += T * wf.rgb; T *= wf.a; wz = -1.0; }
       vec3 p = ro + rd * tt;
       vec3 em; float fd, vd, fb;
       fireAt(p, em, fd, vd, fb);
@@ -247,7 +259,9 @@ void main() {
         // One step toward the key light models the billows; the fire lights the soot from inside.
         float sh = d > 0.03 ? soot(p + uBKeyDir * gR * 0.3) : 0.0;
         vec3 b = p - c0;
-        vec3 lit = alb * (uBKey * exp(-sh * 2.6) + uBHaze * 0.5 + vec3(1.0, 0.3, 0.05) * 4.0 * inner * gRf * gRf / (dot(b, b) + gRf * gRf));
+        // The wreck fire lights the smoke close above it.
+        vec3 lit = alb * (uBKey * exp(-sh * 2.6) + uBHaze * 0.5 + vec3(1.0, 0.3, 0.05) * 4.0 * inner * gRf * gRf / (dot(b, b) + gRf * gRf)
+          + vec3(1.0, 0.3, 0.05) * 1.2 * wEnv * 6400.0 / (dot(p - wc, p - wc) + 6400.0));
         lit = mix(lit, uBHaze, uBFog * 0.6);
         // Only the soot takes light; the fire body shows by its own glow.
         col += T * (a * lit * ss / max(ss + fb, 1e-6) + em * dt * 1.6);
@@ -256,6 +270,7 @@ void main() {
       tt += dt;
     }
   }
+  if (wz >= 0.0) { col += T * wf.rgb; T *= wf.a; }
   // Premultiplied: fire light adds to what lies behind; only soot covers it.
   float alpha = 1.0 - T;
   if (alpha < 0.003 && max(col.r, max(col.g, col.b)) < 0.003) discard;
