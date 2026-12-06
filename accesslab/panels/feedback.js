@@ -38,7 +38,8 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv :is(button, input, select, textarea) { font: inherit; color: inherit; }
 .inv ::selection { background: color-mix(in oklch, var(--acc-ink, var(--fg)) 32%, transparent); color: var(--fg); }
 /* Buttons and toolbar links use Stimming slab caps and the center-out 3-step hover fill. */
-.inv button, .inv .invHead a { appearance: none; position: relative; isolation: isolate; border: 0; background: none; height: 36px; padding: 0 11px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none; }
+/* Two button sizes: form words 34 px, bar words 40 px. */
+.inv button, .inv .invHead a { appearance: none; position: relative; isolation: isolate; border: 0; background: none; height: var(--h-compact); padding: 0 11px; font: 800 var(--fs-fact)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none; }
 .inv .invHead a { color: var(--fg); }
 .inv button::before, .inv .invHead a::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
 .inv button:disabled { opacity: 0.35; cursor: default; }
@@ -54,6 +55,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .invHead::-webkit-scrollbar { display: none; }
 .inv .invHead > * { flex: none; }
 .inv .invHead .grp { display: flex; align-items: center; }
+.inv .invHead :is(button, a) { height: var(--h-control); font-size: var(--fs-control); color: var(--fg); }
 /* One separator rule: a slash between groups, never two. */
 .inv .invHead .grp + .grp::before { content: "/"; color: var(--dim); padding: 0 4px; font: 500 var(--fs-fact)/1 var(--slab); }
 .inv .invHead > .grp:first-child { margin-left: -11px; }
@@ -249,12 +251,12 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .axBar .seg { margin-left: -10px; }
 .inv .axCols { display: inline-flex; align-items: center; gap: 6px; }
 .inv .axCols .seg { margin-left: 0; }
-.inv .axCols .seg button { height: 32px; padding: 0 9px; font-size: 11px; }
+.inv .axCols .seg button { height: var(--h-compact); padding: 0 9px; font-size: var(--fs-fact); }
 .inv .axBar .axMeta { margin-left: auto; font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; color: var(--muted); }
 .inv .axBar .axMeta[data-target="good"] { color: var(--good); }
 .inv .axPair { display: grid; gap: 8px; padding: 10px 0 2px; border-top: 1px solid var(--line); }
 .inv .axPairHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.inv .axPairHead button { margin-right: -10px; height: 30px; font-size: 11px; }
+.inv .axPairHead button { margin-right: -10px; height: var(--h-compact); font-size: var(--fs-fact); }
 .inv .axPairRows { display: grid; gap: 6px; }
 .inv .axSongRow { display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(110px, 1fr) repeat(3, minmax(100px, 0.9fr)) 34px; gap: 6px; align-items: center; }
 .inv .axPanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
@@ -325,7 +327,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 /* Controls workspace (feedback-controls.js): single-surface ledger, inline editor and options UI. */
 .inv .ctl { display: grid; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
 .inv .ctl-bar { padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-left: -11px; }
-.inv .ctl-bar .w { height: 36px; font-size: 12px; }
+.inv .ctl-bar .w { height: var(--h-control); font-size: var(--fs-control); }
 .inv .ctl-bar .ctl-cnt { font: 500 11px/1 var(--slab); font-variant-numeric: tabular-nums; opacity: 0.72; }
 .inv .ctl-bar .sl-sys { letter-spacing: -0.08em; padding: 0 8px; }
 .inv .ctl-bar .ctl-sync { color: var(--draft); }
@@ -361,7 +363,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .ctl-badge[data-state="deleted"] { color: var(--flag); }
 .inv .ctl-row.is-deleted .ctl-rowTitle, .inv .ctl-row.is-deleted .ctl-rowLive { opacity: 0.45; text-decoration: line-through; }
 .inv .ctl-rowActs { display: inline-flex; align-items: center; gap: 0; margin-right: -11px; }
-.inv .ctl-rowActs .w { height: 32px; padding: 0 9px; font-size: 11px; }
+.inv .ctl-rowActs .w { height: var(--h-compact); padding: 0 9px; font-size: var(--fs-fact); }
 .inv .ctl-rowActs .w[hidden] { display: none; }
 .inv .ctl-rowActs .ctl-del[aria-pressed="true"] { color: var(--bg); }
 .inv .ctl-rowActs .ctl-del[aria-pressed="true"]::before { background: var(--flag); clip-path: inset(0 0); }
@@ -445,7 +447,8 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
   .inv .reviewDock.pinned .iconDock { display: none; }
 }
 @media (pointer: coarse) {
-  .inv button, .inv .invHead a { min-height: 40px; }
+  .inv button, .inv .invHead a { min-height: var(--h-control); }
+  .inv .invHead :is(button, a), .inv .ctl-bar .w { min-height: var(--h-touch); }
   .inv :is(input[type="text"], select) { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
