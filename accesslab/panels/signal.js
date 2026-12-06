@@ -10,7 +10,7 @@ const STYLE = `
 
 // The kitchen sink's sections, in page order; one shows at a time.
 /** @type {[string, string][]} */
-const VIEWS = [['beats', 'Beats'], ['parts', 'Parts'], ['gates', 'Gates'], ['annex', 'Annex'], ['type', 'Type'], ['ink', 'Ink']];
+const VIEWS = [['beats', 'Beats'], ['parts', 'Parts'], ['sheets', 'Sheets'], ['gates', 'Gates'], ['annex', 'Annex'], ['type', 'Type'], ['ink', 'Ink']];
 const isView = (/** @type {any} */ v) => VIEWS.some(([id]) => id === v);
 let view = 'beats';
 

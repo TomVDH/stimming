@@ -76,6 +76,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 
 /* Toy stages are 16:9 at full width, under a height cap. */
 .ks-live { height: auto !important; width: min(100%, calc(78 * var(--ks-vh, 1vh) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; background: var(--stage) center / cover no-repeat; }
+/* A sheet stage is tall, so a whole sheet shows without its scroll. */
+.ks-sstage { height: 600px !important; width: 100%; background: var(--stage) center / cover no-repeat; }
 .ks-out { position: absolute; top: 18px; right: 18px; z-index: 2; pointer-events: none; font: 800 11px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; color: oklch(0.94 0.008 275 / 0.72); text-shadow: 0 1px 4px oklch(0 0 0 / 0.8); }
 
 .ks-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; }
@@ -153,8 +155,19 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
     </div>
   </section>
 
+  <section id="sheets">
+    <p class="ks-hd">03 Sheets</p>
+    <div class="ks-row"><button class="sg-btn" type="button" id="ks-sheets-open"><span>Open all</span></button></div>
+    <div class="ks-pair">
+      <div><span class="ks-lab">Settings</span><div class="ks-shost" data-sheet="settings"></div></div>
+      <div><span class="ks-lab">How to play</span><div class="ks-shost" data-sheet="help"></div></div>
+      <div><span class="ks-lab">Tray</span><div class="ks-shost" data-sheet="tray"></div></div>
+      <div><span class="ks-lab">Dev</span><div class="ks-shost" data-sheet="dev"></div></div>
+    </div>
+  </section>
+
   <section id="gates">
-    <p class="ks-hd">03 Gates</p>
+    <p class="ks-hd">04 Gates</p>
     <div class="ks-row">
       <button class="sg-btn sg-act" type="button" id="ks-strobe" aria-pressed="true"><span>Strobe</span></button>
       <button class="sg-btn sg-act" type="button" id="ks-multi" aria-pressed="false"><span>Many flags</span></button>
@@ -170,14 +183,14 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 
 
   <section id="annex" class="ks-annex">
-    <p class="ks-hd">04 Annex</p>
+    <p class="ks-hd">05 Annex</p>
     <div class="ks-r" style="border-bottom:0;"><span class="ks-lab">Way back</span><a class="brand" href="../index.html"><svg class="back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 5 7.5 10l5 5"/></svg><span class="mark" id="ks-brand"></span></a></div>
     <span class="ks-lab">Live page · pop/</span>
     <iframe id="ks-annex" src="../pop/" title="Pop field annex" loading="lazy"></iframe>
   </section>
 
   <section id="type">
-    <p class="ks-hd">05 Type</p>
+    <p class="ks-hd">06 Type</p>
     <div class="ks-rows">
       <div class="ks-r"><span class="ks-lab">Wordmark</span><a class="brand" href="#type" style="display:inline-flex;margin:0;padding:4px 0;"><span class="mark" id="ks-wordmark" style="font-size:clamp(32px,5vw,52px);"></span></a></div>
       <div class="ks-r"><span class="ks-lab">Display · B612 800</span><div style="font:800 clamp(30px,5vw,56px)/1.02 var(--sans);letter-spacing:-0.035em;" id="ks-name"></div></div>
@@ -187,7 +200,7 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   </section>
 
   <section id="ink">
-    <p class="ks-hd">06 Ink</p>
+    <p class="ks-hd">07 Ink</p>
     <div class="ks-rows" id="ks-tokens"></div>
     <div class="ks-r"><span class="ks-lab">Wordmark letters</span><div class="ks-marks" id="ks-marks"></div></div>
   </section>
@@ -265,6 +278,17 @@ const spec = {
   annex: true,
 };
 
+// One real bar on a stage, with the Dev key on.
+// The Dev key mounts only under ?dev; the flag leaves the URL after the draw.
+function mountBar(stage) {
+  const had = new URLSearchParams(location.search).has('dev');
+  if (!had) { const u = new URL(location.href); u.searchParams.set('dev', '1'); history.replaceState(null, '', u); }
+  const made = barCore(stage, spec, { id: cur(), home: '../index.html' });
+  mountSignal(cur(), spec, made.ui, made.core);
+  if (!had) setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('dev'); history.replaceState(null, '', u); }, 60);
+  return made.ui;
+}
+
 function mountLive() {
   const host = $('#ks-live-host');
   host.replaceChildren();
@@ -273,13 +297,7 @@ function mountLive() {
   stage.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
   stage.append(out);
   host.append(stage);
-  // The Dev key mounts only under ?dev; the flag leaves the URL after the draw.
-  const had = new URLSearchParams(location.search).has('dev');
-  if (!had) { const u = new URL(location.href); u.searchParams.set('dev', '1'); history.replaceState(null, '', u); }
-  const made = barCore(stage, spec, { id: cur(), home: '../index.html' });
-  ui = made.ui;
-  mountSignal(cur(), spec, made.ui, made.core);
-  if (!had) setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('dev'); history.replaceState(null, '', u); }, 60);
+  ui = mountBar(stage);
   say('Live');
   setTimeout(() => { const sg = $('#ks-live-host .sg-ui'); if (sg) applyAccent(sg, toys[cur()].accent); }, 0);
 }
@@ -308,6 +326,36 @@ function copyBars() {
   }
 }
 
+// The button that opens each sheet on a bar.
+const OPENER = { settings: '.sg-btn[aria-label="Settings"]', help: '.sg-btn[aria-label="How to play"]', dev: '.sg-btn[aria-label="Dev"]', tray: '.sg-pick, .sg-bar .sg-btn[aria-haspopup="dialog"]' };
+function openSheet(layer, kind) {
+  const t = layer.querySelector(OPENER[kind]);
+  // The tray button has no aria-expanded; the tray itself says if it is open.
+  const shut = kind === 'tray' ? !layer.querySelector('.sgt-tray:not([hidden])') : t?.getAttribute('aria-expanded') !== 'true';
+  if (t && shut) t.click();
+}
+
+// Each sheet stage holds its own real bar, with its sheet open.
+function mountSheets() {
+  for (const host of document.querySelectorAll('.ks-shost')) {
+    const stage = document.createElement('div');
+    stage.className = 'stage ks-sstage';
+    stage.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
+    host.replaceChildren(stage);
+    mountBar(stage);
+    const layer = stage.querySelector('.sg-ui');
+    if (layer) applyAccent(layer, toys[cur()].accent);
+  }
+  setTimeout(openSheets, 600);
+}
+function openSheets() {
+  for (const host of document.querySelectorAll('.ks-shost')) {
+    const layer = host.querySelector('.sg-ui');
+    if (layer) openSheet(layer, host.dataset.sheet);
+  }
+}
+$('#ks-sheets-open').addEventListener('click', openSheets);
+
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-open]');
   if (!b) return;
@@ -317,9 +365,7 @@ document.addEventListener('click', e => {
     dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     return;
   }
-  const sel = { settings: '.sg-btn[aria-label="Settings"]', help: '.sg-btn[aria-label="How to play"]', dev: '.sg-btn[aria-label="Dev"]', tray: '.sg-pick, .sg-bar .sg-btn[aria-haspopup="dialog"]' }[b.dataset.open];
-  const t = layer.querySelector(sel);
-  if (t && t.getAttribute('aria-expanded') !== 'true') t.click();
+  openSheet(layer, b.dataset.open);
 });
 $('#ks-land').addEventListener('click', () => { mountLive(); setTimeout(copyBars, 900); });
 $('#ks-replay-flash').addEventListener('click', e => {
@@ -392,7 +438,8 @@ function applyToy() {
   if (sg) applyAccent(sg, toy.accent);
   const stage = $('.ks-live');
   if (stage) stage.style.backgroundImage = `url(../shared/stills/${id}.webp)`;
-  for (const m of document.querySelectorAll('.ks-mini')) m.style.backgroundImage = `url(../shared/stills/${id}.webp)`;
+  for (const m of document.querySelectorAll('.ks-mini, .ks-sstage')) m.style.backgroundImage = `url(../shared/stills/${id}.webp)`;
+  for (const l of document.querySelectorAll('.ks-shost .sg-ui')) applyAccent(l, toy.accent);
   $('#ks-now').textContent = toy.name;
   $('#ks-name').textContent = toy.name;
   $('#ks-tag').textContent = toy.tag || '';
@@ -441,6 +488,7 @@ $('#ks-strobe').addEventListener('click', () => pick('strobe'));
 $('#ks-multi').addEventListener('click', () => pick('multi'));
 
 mountLive();
+mountSheets();
 applyToy();
 setTimeout(copyBars, 900);
 // The live bar folds at its own widths, so the copies follow it.

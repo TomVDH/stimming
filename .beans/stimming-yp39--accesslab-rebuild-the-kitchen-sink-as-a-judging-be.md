@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T19:48:01Z
+updated_at: 2026-12-06T19:51:39Z
 parent: stimming-wr49
 ---
 
@@ -36,3 +36,5 @@ Tom: bring in the shared toy bench header; modularize the bench; no confusing th
 Step 1 built, not committed: accesslab/panels/signal.js frames signal.html?embed; desk.config adds the Signal tab and drops the Signal kit link; signal.html redirects bare visits to ./?tab=signal; --ks-vh stops the fitted frame's vh loop. Toy change re-inks in place; frame height holds.
 
 Step 2 done (2026-12-06): one view at a time. The desk's Signal tab shows a words row (Beats, Parts, Gates, Annex, Type, Ink); ?view= and the desk keep hold the pick. Idle views sit off-screen with their layout, so the live bar measures its real width.
+
+Sheets view done (2026-12-06): four stages, each with its own real bar and one sheet open (Settings, How to play, Tray, Dev); Open all reopens them. Order: Beats, Parts, Sheets, Gates, Annex, Type, Ink.
