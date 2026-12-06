@@ -170,6 +170,12 @@ Parked the same day. No beans.
 
 Container terminal was also proposed; it is Night terminal (205).
 
+Tom's add, 2026-12-06. Working name.
+
+| # | Toy | Group | Idea |
+|---|---|---|---|
+| 385 | **Lonely light** | C | One traffic light in high detail at a small rural crossroads, maybe abandoned. |
+
 ## Built outside the pool
 
 Built toys that never had an idea number. Tom sets the group.

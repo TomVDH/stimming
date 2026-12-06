@@ -3,6 +3,22 @@
 Status: draft, 2026-12-05. Tom cuts and orders. Bean `stimming-fna0`.
 Source: the pool in [toy-ideas.md](toy-ideas.md). Sizes use the scale in [toy-plan.md](toy-plan.md). Tiers: [tiers.md](tiers.md).
 
+## Tom's picks, 2026-12-06
+
+Tom keeps these seven. Each gets its own session that opens with questions to Tom. Epic `stimming-p0bu`. Each toy starts in Slate (`"slate": true`).
+
+| # | Toy | Size | Note |
+|---|---|---|---|
+| 220 | **Night catapult** | XXL | Reuses Jet hover's gas; size needs Tom's tier call |
+| 381 | **Robot car park** | M | |
+| 380 | **Scramble crossing** | M | |
+| 291 | **Pottery wheel** | M | |
+| 290 | **Lathe** | M | |
+| 289 | **Hydraulic press** | M | |
+| 385 | **Lonely light** | M (guess) | New idea; see `toy-ideas.md` |
+
+Every other idea is maybe until Tom cuts it. Tom retired Crossing button to the Archive the same day.
+
 ## How the list was made
 
 1. Start from every numbered idea in the pool.
