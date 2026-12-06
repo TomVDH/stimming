@@ -27,10 +27,14 @@ export const markup = `<defs>
   <radialGradient id="sca-lens"><stop offset="0" style="stop-color: oklch(0.98 0.04 90)"/><stop offset="0.2" style="stop-color: oklch(0.88 0.08 82); stop-opacity: 0.85"/><stop offset="0.55" style="stop-color: oklch(0.6 0.08 70); stop-opacity: 0.3"/><stop offset="1" style="stop-color: oklch(0.4 0.05 60); stop-opacity: 0"/></radialGradient>
   <radialGradient id="sca-knot"><stop offset="0" style="stop-color: oklch(0.95 0.08 70); stop-opacity: 0.9"/><stop offset="1" style="stop-color: oklch(0.8 0.14 45); stop-opacity: 0"/></radialGradient>
   <radialGradient id="sca-star"><stop offset="0" style="stop-color: #fff"/><stop offset="0.3" style="stop-color: oklch(0.95 0.04 230); stop-opacity: 0.85"/><stop offset="1" style="stop-color: oklch(0.8 0.08 240); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="sca-core"><stop offset="0" style="stop-color: #fff; stop-opacity: 0.9"/><stop offset="1" style="stop-color: oklch(0.95 0.05 90); stop-opacity: 0"/></radialGradient>
   <radialGradient id="sca-haze"><stop offset="0" style="stop-color: oklch(0.4 0.06 60); stop-opacity: 0.35"/><stop offset="0.6" style="stop-color: oklch(0.25 0.04 40); stop-opacity: 0.12"/><stop offset="1" style="stop-color: oklch(0.18 0.02 270); stop-opacity: 0"/></radialGradient>
 </defs>
 <circle cx="${C[0]}" cy="${C[1]}" r="64" fill="url(#sca-haze)"/>
 <ellipse class="lens" cx="${C[0]}" cy="${C[1]}" rx="30" ry="22" fill="url(#sca-lens)" transform="rotate(-24 ${C[0]} ${C[1]})"/>
+<ellipse cx="${C[0]}" cy="${C[1]}" rx="9" ry="6.5" fill="url(#sca-core)" transform="rotate(-24 ${C[0]} ${C[1]})"/>
+<!-- The full Einstein ring, only a faint wash. -->
+<circle class="ering" cx="${C[0]}" cy="${C[1]}" r="${RE}" fill="none" stroke="oklch(0.8 0.12 45)" stroke-width="6" opacity="0.05"/>
 <path class="ghost" fill="url(#sca-arc)" opacity="0.4"/>
 <g class="main">
   <path class="veil" fill="url(#sca-arc)" opacity="0.3"/>
@@ -48,7 +52,7 @@ export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const bands = [...svg.querySelectorAll('.band')], ghost = svg.querySelector('.ghost'), veil = svg.querySelector('.veil');
-  const knots = [...svg.querySelectorAll('.knot')];
+  const knots = [...svg.querySelectorAll('.knot')], ering = svg.querySelector('.ering');
   const pip = svg.querySelector('.pip'), glow = svg.querySelector('.glow'), lens = svg.querySelector('.lens');
   // a: the arc's centre angle. s: its span; near alignment it wraps into a ring. mag: the star's magnification.
   // drift and tw belong to the loop while the pointer stays.
@@ -58,6 +62,7 @@ export function draw(svg) {
     const w = 4.6 + 1.4 * (st.s - 90) / 170;
     const d = arc(st.a, st.s, w);
     bands.forEach(p => p.setAttribute('d', d));
+    ering.setAttribute('opacity', f(0.05 + 0.04 * st.mag));
     veil.setAttribute('d', arc(st.a, st.s * 1.06, w * 2.6));
     // Star-forming knots stud the arc, stretched along it.
     knots.forEach((k, i) => {
