@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-06T20:25:24Z
+updated_at: 2026-12-06T20:29:49Z
 parent: stimming-p0bu
 ---
 
@@ -19,5 +19,6 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [ ] 5 Time of day: lamps and lit windows
 - [ ] 6 Cars in the car phase
 - [ ] 7 The other seven junctions, one at a time
+- [ ] Refine: crossing textures, zoom in closer (Tom, later)
 - [ ] 8 Hardening: idle sleep, reduced motion, phone sizes
 - [ ] 9 Toy doc complete; Slate tile on its own bean with Tom's yes

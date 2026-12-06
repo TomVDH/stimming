@@ -77,6 +77,10 @@ All under `scramble/`:
 7. **The other seven junctions.** One at a time, each judged; a Junction choice in the bar.
 8. **Hardening.** The frame loop states (lively, drifting at 30 fps, asleep after 60 s), reduced motion, phone sizes, the console.
 
+Refinements Tom queued after step 1 (2026-12-06: "for refinement later -- crossing textures etc -- can also zoom in closer"):
+- Crossing texture: worn paint and asphalt, in place of flat bars.
+- Zoom in closer.
+
 Later, if Tom asks: C, the GPU crowd on three.js 0.186 WebGPU with a baked fallback.
 
 ## Known gaps
