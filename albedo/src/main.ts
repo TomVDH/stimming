@@ -1,0 +1,80 @@
+// Albedo: a white megacity in the day sun. A still frame for now.
+// The page draws on load, resize, a quality change or a Dev row, never in a loop.
+import { Scene } from 'three';
+import type { Group } from 'three';
+import { buildSteps, initPage, whenVisible } from '../../shared/stim.js';
+import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
+import { light, sky, SKY } from './sky.ts';
+import { makeCity } from './city.ts';
+import { aim, CAM, camera, resize, viewJSON } from './view.ts';
+import type { CamKey } from './view.ts';
+
+const scene = new Scene();
+scene.add(...sky);
+let city: { group: Group, free: () => void } | null = null, giants = true, ready = false, visible = true, raf = 0;
+
+const draw = () => { renderer.render(scene, camera); };
+// One frame, on the next paint.
+const redraw = () => {
+  if (!ready || !visible || raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; draw(); });
+};
+const build = () => {
+  if (city) { scene.remove(city.group); city.free(); }
+  city = makeCity(giants);
+  scene.add(city.group);
+};
+
+const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
+  onInput: (v: number) => { CAM[id] = v; aim(); light(); redraw(); },
+});
+const skyRow = (id: keyof typeof SKY, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: SKY[id], group,
+  onInput: (v: number) => { SKY[id] = v; light(); redraw(); },
+});
+
+initPage({ id: TOY, silent: true, bar: {
+  help: [],
+  quality: true,
+  dev: [
+    skyRow('hour', 'Hour', 5, 21, 0.05, 'Light'),
+    skyRow('expo', 'Exposure', 0.05, 1.5, 0.01, 'Light'),
+    skyRow('haze', 'Seeing, km', 2, 40, 0.5, 'Light'),
+    skyRow('white', 'White haze', 0, 1, 0.01, 'Light'),
+    skyRow('fill', 'Bounce fill', 0, 2, 0.01, 'Light'),
+    camRow('h', 'Height', 20, 600, 1, 'Camera'),
+    camRow('turn', 'Turn', -60, 60, 0.5, 'Camera'),
+    camRow('tilt', 'Tilt', -30, 30, 0.25, 'Camera'),
+    camRow('lens', 'Lens', 12, 80, 1, 'Camera'),
+    { id: 'copyView', label: 'Camera', type: 'button' as const, text: 'Copy view JSON', group: 'Lock in',
+      onClick: () => { const t = viewJSON(); console.info(t); navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ }); } },
+    { id: 'giants', label: 'Giants', type: 'toggle' as const, value: giants, group: 'City',
+      onToggle: (on: boolean) => { giants = on; build(); redraw(); } },
+  ],
+} });
+
+whenVisible(stage, (v: boolean) => { visible = v; if (v) redraw(); });
+new ResizeObserver(() => { resize(); redraw(); }).observe(stage);
+// A lost context waits; a restored one draws again.
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
+canvas.addEventListener('webglcontextrestored', () => { redraw(); });
+addEventListener('pagehide', () => { city?.free(); renderer.dispose(); });
+
+(async () => {
+  const step = buildSteps(3, ['The city', 'The shaders', 'The first frame']);
+  // The intro paints before the city takes the main thread.
+  await wait(60);
+  build();
+  step();
+  resize();
+  light();
+  // A hidden tab never polls the compile, so a timeout caps the wait.
+  await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
+  step();
+  draw();
+  step();
+  ready = true;
+  markReady();
+  requestAnimationFrame(() => canvas.classList.add('on'));
+})().catch(err => { console.error(err); fail(); markReady(); });

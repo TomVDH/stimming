@@ -1,0 +1,73 @@
+// The city: the shared Megacity, drawn in Albedo's white daylight.
+// The Megacity's own shader is for night; this file swaps in a day one.
+import { DoubleSide, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector3 } from 'three';
+import type { Group } from 'three';
+import { makeMegacity } from '../../shared/megacity/city.js';
+import { builder, MASS } from '../../shared/megacity/protos.js';
+import { U } from './setup.ts';
+
+const FS = /* glsl */`
+uniform vec3 uFogC, uSky, uCam, uKeyD, uKeyC, uBounce, uGlass;
+uniform float uHaze;
+varying vec3 vP;
+varying vec3 vN;
+varying float vUp;
+varying vec4 vCol;
+varying vec3 vInfo;
+void main() {
+  float kind = floor(vCol.a * 4.05 + 0.5);
+  // Lamps are off by day; a swollen far lamp would read as a grey dot.
+  if (kind > 2.5 && kind < 3.5) discard;
+  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), V = normalize(uCam - vP);
+  vec3 lit = uKeyC * max(dot(N, uKeyD), 0.0) + uSky * (0.6 + 0.4 * N.y) + uBounce * (0.5 - 0.5 * N.y);
+  // Every part goes white; the bench colour keeps a faint tone.
+  float tone = dot(vCol.rgb, vec3(0.299, 0.587, 0.114));
+  vec3 c = mix(vec3(0.76), vec3(0.9), smoothstep(0.1, 0.7, tone)) * lit;
+  if (kind > 3.5) {
+    // A street: pale concrete and a white dashed line.
+    float dash = step(abs(vInfo.y), 0.3) * step(fract(vInfo.z / 14.0), 0.4);
+    c = mix(vec3(0.55), vec3(0.88), dash) * lit;
+  } else if (kind > 1.5) {
+    // Sheeting: white cloth; each slab edge draws a faint line.
+    c = vec3(0.86) * lit * (0.9 + 0.1 * step(0.14, fract(vP.y / 3.6)));
+  } else if (kind > 0.5 && abs(vUp) < 0.5) {
+    // Glass: ribbon windows take the sky; the bands between stay white.
+    vec2 g = vec2(vInfo.y / 3.0, vInfo.z / 3.6), f = fract(g), fw = fwidth(g);
+    float pane = step(0.04, f.x) * step(f.x, 0.96) * step(0.42, f.y) * step(f.y, 0.88);
+    // Far off, the grid goes to its mean.
+    pane = mix(0.42, pane, clamp(1.6 - max(fw.x, fw.y) * 2.4, 0.0, 1.0));
+    vec3 R = reflect(-V, N);
+    float fres = 0.12 + 0.88 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+    vec3 glass = mix(uFogC, uGlass, smoothstep(0.0, 0.5, R.y)) * vec3(0.86, 0.96, 1.0) * mix(0.55, 1.0, fres);
+    c = mix(c, glass, pane);
+  }
+  // Haze thins with height, so a high roof stands clear.
+  float H = 600.0, dh = vP.y - uCam.y;
+  float dense = abs(dh) > 1.0 ? H * (exp(-uCam.y / H) - exp(-vP.y / H)) / dh : exp(-uCam.y / H);
+  float fog = 1.0 - exp(-uHaze * length(vP - uCam) * dense);
+  vec3 col = mix(c, uFogC, fog);
+  // A swollen strut fades toward the haze behind it.
+  gl_FragColor = vec4(mix(uFogC, col, vInfo.x), 1.0);
+}`;
+
+// Builds the city and the ground under it.
+// Giants are the 1.6 to 5.5 km towers of the far district.
+// free() releases this build's geometry and materials.
+export function makeCity(giants: boolean): { group: Group, free: () => void } {
+  const kept: { dispose(): void }[] = [];
+  const keep = <T extends { dispose(): void }>(o: T) => { kept.push(o); return o; };
+  const city = makeMegacity(U, keep, { districts: giants ? ['near', 'mid', 'tower', 'down', 'giant'] : ['near', 'mid', 'tower', 'down'], props: false, seed: 90210 });
+  const meshes: Mesh[] = [];
+  city.group.traverse(o => { if (o instanceof Mesh) meshes.push(o); });
+  // The day material keeps the city's vertex shader and its uniform objects.
+  const night = meshes[0].material as ShaderMaterial;
+  const mat = keep(new ShaderMaterial({ vertexShader: night.vertexShader, fragmentShader: FS, uniforms: { ...city.u, ...U }, side: DoubleSide }));
+  for (const m of meshes) m.material = mat;
+  // The ground: one flat slab, 60 km wide, under the whole fan.
+  const b = builder();
+  b.box(new Matrix4().compose(new Vector3(0, -0.5, 0), new Quaternion(), new Vector3(60000, 1, 60000)), [150, 150, 150], MASS);
+  const ground = new Mesh(b.finish(keep).geometry, mat);
+  ground.frustumCulled = false;
+  city.group.add(ground);
+  return { group: city.group, free: () => { kept.splice(0).forEach(o => o.dispose()); } };
+}

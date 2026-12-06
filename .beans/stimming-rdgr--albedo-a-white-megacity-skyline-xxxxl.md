@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T21:51:37Z
-updated_at: 2026-11-30T22:05:05Z
+updated_at: 2026-12-06T21:52:26Z
 ---
 
 Tom, 2026-11-30: a new epic toy, close to the Tarp wrap (Leaky condo) far-city work. A city of white in the spirit of a clean, white parkour city; a sweeping, dense megacity skyline. Little interactivity: a couple of small animations. Likely the last XXXXL toy. Name by Claude: Albedo (how much light a surface throws back). Not in toys.json yet; the Lab entry waits for Tom.
@@ -19,3 +19,17 @@ Tom, 2026-11-30: a new epic toy, close to the Tarp wrap (Leaky condo) far-city w
 - [ ] Live menu icon and favicon
 
 2026-11-30: in the Lab. albedo/index.html is a still SVG placeholder (pale sky, three rows of white slabs, the coral spire). The Lab tile is icon D, still. Checked in the pane: the page loads, the intro runs, the skyline shows; the tile sits in the Lab section; one 404 for the missing favicon.
+
+## Spike: the Megacity in white daylight (Tom, 2026-12-06: plan approved)
+
+Scene type (three.js 0.170), TypeScript from the first commit. The city is shared/megacity as it is; the look is Albedo's own material, no shared/ edit.
+
+- [x] albedo/src: renderer, rooftop camera, makeMegacity, Albedo material, physical day sky
+- [x] Still render: once, then on resize, quality and Dev rows only
+- [x] Dev rows: Light (hour, exposure, seeing, white haze, bounce fill), Camera, Lock in, City (Giants)
+- [x] Check in the pane: console clean but the known favicon 404; stills with and without giants; 0 frame requests in 3 s idle
+- [x] Toy doc and tech tags (tech tier three)
+- [ ] Strict type check: shared/megacity/*.js fails strict mode (about 600 errors, none in albedo/src). albedo/tsconfig.json waits for type shims in shared/megacity, which need their own bean and Tom's yes
+- [ ] Tom's verdict: do the construction-site models read as Albedo in white?
+
+Spike notes, 2026-12-06: the suggested exposure from atmosphereAt blows sunlit white out; Albedo runs at 0.42 of it. At 10:30 the walls that face the camera are in shade and the city reads blue-grey; at 17:00 they go white. The curtain walls were 75 percent glass and read dark blue; ribbon windows at 42 percent keep the walls white.

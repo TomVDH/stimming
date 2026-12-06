@@ -2259,7 +2259,7 @@
       "checked": "2026-11-30 code"
     },
     "tech": {
-      "tier": "dom",
+      "tier": "three",
       "webgpu": false
     },
     "tier": "S",
