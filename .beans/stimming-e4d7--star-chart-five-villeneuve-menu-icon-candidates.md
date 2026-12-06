@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:23:45Z
+updated_at: 2026-12-06T20:26:56Z
 parent: stimming-e35i
 ---
 
@@ -31,3 +31,6 @@ Five candidate icons, one module each, in a new icon gallery. The live icon stay
 - [x] Horizon: a little more detail and fidelity (Tom, 2026-12-06)
 
 - [x] Limb flickered: art spilling out of the tile toggled enter and leave; the galleries' icon art now ignores the pointer (Tom, 2026-12-06)
+
+- [x] Shadow and Pillar ungrayed: they stay on the sheet for now (Tom, 2026-12-06)
+- [x] Transit flickered: its smoke no longer uses a moving blur; gradients make it soft (Tom, 2026-12-06)

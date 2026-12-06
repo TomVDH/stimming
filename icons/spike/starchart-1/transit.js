@@ -13,9 +13,8 @@ export const markup = `<defs>
   <radialGradient id="sct-body" cx="0.45" cy="0.42" r="0.62"><stop offset="0" style="stop-color: oklch(0.86 0.13 70)"/><stop offset="0.45" style="stop-color: oklch(0.66 0.19 42)"/><stop offset="0.85" style="stop-color: oklch(0.44 0.16 30)"/><stop offset="1" style="stop-color: oklch(0.3 0.11 25)"/></radialGradient>
   <radialGradient id="sct-halo"><stop offset="0.55" style="stop-color: oklch(0.6 0.18 38); stop-opacity: 0.5"/><stop offset="1" style="stop-color: oklch(0.35 0.12 30); stop-opacity: 0"/></radialGradient>
   <radialGradient id="sct-cell"><stop offset="0" style="stop-color: oklch(0.95 0.08 85); stop-opacity: 0.55"/><stop offset="1" style="stop-color: oklch(0.85 0.12 70); stop-opacity: 0"/></radialGradient>
-  <linearGradient id="sct-band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color: oklch(0.12 0.03 30); stop-opacity: 0"/><stop offset="0.5" style="stop-color: oklch(0.12 0.03 30); stop-opacity: 0.5"/><stop offset="1" style="stop-color: oklch(0.12 0.03 30); stop-opacity: 0"/></linearGradient>
+  <radialGradient id="sct-band"><stop offset="0" style="stop-color: oklch(0.12 0.03 30); stop-opacity: 0.5"/><stop offset="0.6" style="stop-color: oklch(0.12 0.03 30); stop-opacity: 0.3"/><stop offset="1" style="stop-color: oklch(0.12 0.03 30); stop-opacity: 0"/></radialGradient>
   <clipPath id="sct-clip"><circle cx="${C[0]}" cy="${C[1]}" r="${R}"/></clipPath>
-  <filter id="sct-soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>
 </defs>
 <circle class="halo" cx="${C[0]}" cy="${C[1]}" r="${R + 12}" fill="url(#sct-halo)"/>
 <g class="star">
@@ -25,9 +24,10 @@ export const markup = `<defs>
       <circle cx="46" cy="52" r="20" fill="url(#sct-cell)"/>
       <circle cx="80" cy="76" r="17" fill="url(#sct-cell)" opacity="0.7"/>
     </g>
-    <g class="smoke" filter="url(#sct-soft)">
-      <rect x="0" y="84" width="128" height="7" fill="url(#sct-band)"/>
-      <rect x="0" y="97" width="128" height="10" fill="url(#sct-band)"/>
+    <!-- The smoke is soft by gradient: a blur that moves flickers. -->
+    <g class="smoke">
+      <ellipse cx="64" cy="87.5" rx="74" ry="5" fill="url(#sct-band)"/>
+      <ellipse cx="64" cy="102" rx="74" ry="7" fill="url(#sct-band)"/>
     </g>
   </g>
   <circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="url(#sct-lit)"/>
