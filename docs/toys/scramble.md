@@ -34,6 +34,7 @@ Idea 380, a real city junction from above. All walk lights go green at once, and
 - Ambient: a thing to leave on the screen for a while (Tom, 2026-12-06).
 - Top-down view and an iso view. Top: perspective, straight down, north up. Iso: parallel view from the south-east corner, eye at 45 degrees.
 - Eight real junctions: four Asian, four Belgian.
+- Look: a real night city (Tom, 2026-12-06: "B: Real night city"). Real materials, practical lamps and haze; no wall-to-wall neon.
 
 ## Controls
 
@@ -118,6 +119,7 @@ None.
 |---|---|---|---|
 | Shadow | Sun shadow map, 4096 | Depth | Buildings cast onto everything |
 | Scene | Screen | `MeshStandardMaterial`, vertex colours | Ground, roads, zebras, buildings; ACES tone map |
+| Ground | Same pass | The floor material, patched in `onBeforeCompile` | One floor mesh with a kind per vertex (`aKind`): asphalt gets grain, stains and soft repairs; paving gets 0.6 m slabs with joints; kerbs (0.18 m light edges) and rails stay plain. Fine detail fades below about two pixels |
 | Windows | Same pass | The building material, patched in `onBeforeCompile` | Floors 3.4 m, bays 2.6 m from a per-vertex wall distance (`aWin`). About 42 % of windows light up, some offices cool white; ground floors are lit shop fronts. By day the panes read as darker glass |
 | Walkers | Same pass | `InstancedMesh` of capsules, instance colours | Up to 1600 walkers; they cast shadows |
 | Street lamps | Same pass | Instanced poles, arms and heads; pools as instanced quads, additive, a soft round texture stretched along the road | About 760 at Ginza, one every 22 m each side. They fade in with `lamps` from 0.25 to 0.6; pools overlap into one glow along the kerbs |

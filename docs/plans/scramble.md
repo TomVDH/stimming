@@ -85,6 +85,13 @@ All under `scramble/`:
 7. **The other seven junctions.** One at a time, each judged; a Junction choice in the bar.
 8. **Hardening.** The frame loop states (drifting at 30 fps, no sleep: Tom, 2026-12-06), reduced motion, phone sizes, the console.
 
+Look pass (Tom, 2026-12-06: "this is not stylistically very strong sadly.."; he picked "B: Real night city" over a miniature-model look). Step 7 waits until this lands. One change at a time, each judged:
+1. Ground: asphalt grain, paving, kerbs.
+2. Lane markings.
+3. Wet sheen that mirrors the lamps, signals and windows.
+4. Haze and contact shadows.
+5. Facades and roof clutter.
+
 Refinements Tom queued after step 1 (2026-12-06: "for refinement later -- crossing textures etc -- can also zoom in closer"):
 - Crossing texture: worn paint and asphalt, in place of flat bars.
 - Zoom in closer.

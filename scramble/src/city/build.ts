@@ -10,6 +10,7 @@ export interface Palette {
   asphalt: number;
   walk: number;
   paint: number;
+  kerb: number;
   rail: number;
   walls: number[];
   // Height guess in metres for a building with no height tag.
@@ -17,7 +18,7 @@ export interface Palette {
   hMax: number;
 }
 export const TOKYO: Palette = {
-  ground: 0xb8b4ac, asphalt: 0x3a3c40, walk: 0xa9a59d, paint: 0xe8e6df, rail: 0x5a5650,
+  ground: 0xb8b4ac, asphalt: 0x3a3c40, walk: 0xa9a59d, paint: 0xe8e6df, kerb: 0xd2cfc8, rail: 0x5a5650,
   walls: [0xc9c4ba, 0xb3b0aa, 0x9fa3a6, 0xd6d0c4, 0x8e9196, 0xbfb6a6, 0xa8a196, 0xcfcac2],
   hMin: 14, hMax: 48,
 };
@@ -32,8 +33,12 @@ class Tris {
   c: number[] = [];
   // Window data per vertex: distance along the walls, building seed, wall (1) or roof (0).
   w: number[] = [];
+  // Ground kind per vertex, when set: asphalt, paving or plain.
+  k: number[] = [];
+  private kind = -1;
   private col = new Color();
   colour(hex: number, shade = 1) { this.col.setHex(hex).multiplyScalar(shade); return this; }
+  ground(kind: number) { this.kind = kind; return this; }
   // A triangle with window data at each corner.
   triW(a: number[], b: number[], c: number[], wa: number[], wb: number[], wc: number[]) {
     this.tri(a, b, c);
@@ -48,6 +53,7 @@ class Tris {
     nx /= l; ny /= l; nz /= l;
     this.p.push(...a, ...b, ...c);
     for (let i = 0; i < 3; i++) { this.n.push(nx, ny, nz); this.c.push(this.col.r, this.col.g, this.col.b); }
+    if (this.kind >= 0) this.k.push(this.kind, this.kind, this.kind);
   }
   // A flat triangle that always faces up.
   up(a: number[], b: number[], c: number[]) {
@@ -60,6 +66,7 @@ class Tris {
     g.setAttribute('normal', new Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.c, 3));
     if (this.w.length) g.setAttribute('aWin', new Float32BufferAttribute(this.w, 3));
+    if (this.k.length) g.setAttribute('aKind', new Float32BufferAttribute(this.k, 1));
     g.computeBoundingSphere();
     return g;
   }
@@ -152,6 +159,51 @@ function building(t: Tris, ring: [number, number][], h: number, seed: number) {
   fill(t, ring, h, [0, seed, 0]);
 }
 
+// Ground kinds for the ground shader.
+const ASPHALT = 0, PAVING = 1, PLAIN = 2;
+// Kerb stone: a light edge each side of a road. Metres.
+const KERB = 0.18;
+
+// The ground shader: asphalt grain and worn patches, square paving with joints.
+// Detail fades out where it would shimmer, below about two pixels.
+function withGround(m: MeshStandardMaterial) {
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', 'attribute float aKind;\nvarying float vKind;\nvarying vec2 vGp;\n#include <common>')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = aKind;\nvGp = position.xz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `varying float vKind;
+varying vec2 vGp;
+float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// 1 while a pattern of this many metres per cell still spans two pixels.
+float gSharp(vec2 p, float cell) { float w = length(fwidth(p)) / cell; return 1.0 - smoothstep(0.25, 0.6, w); }
+#include <common>`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+vec2 gp = vGp;
+// Broad stains and wear, on every kind.
+float stain = gNoise(gp * 0.05) * 0.6 + gNoise(gp * 0.17) * 0.4;
+if (vKind < 0.5) {
+  // Asphalt: coarse grain, and faint darker repairs with soft, uneven edges.
+  float grain = gNoise(gp * 2.3) * 0.5 + gNoise(gp * 7.1) * 0.5;
+  float mend = smoothstep(0.62, 0.7, gNoise(gp * 0.11 + 7.0)) * smoothstep(0.35, 0.55, gNoise(gp * 0.7));
+  diffuseColor.rgb *= (0.84 + 0.3 * stain) * (1.0 + (grain - 0.5) * 0.22 * gSharp(gp, 0.4)) * (1.0 - 0.1 * mend);
+} else if (vKind < 1.5) {
+  // Paving: 0.6 m slabs, a tint per slab, dark joints.
+  vec2 g = gp / 0.6, f = fract(g), id = floor(g);
+  float s = gSharp(gp, 0.6);
+  float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+  float joint = 1.0 - smoothstep(0.02, 0.07, edge);
+  diffuseColor.rgb *= (0.86 + 0.24 * stain) * (1.0 + (gHash(id) - 0.5) * 0.12 * s) * (1.0 - 0.15 * joint * s);
+}`);
+  };
+  return m;
+}
+
 // Lit windows: the hour sets uLamps, 0 by day and 1 at night.
 export const WINDOWS = { uLamps: { value: 0 } };
 // Floors of 3.4 m, bays of 2.6 m. Some windows stay dark; a few offices glow cool.
@@ -202,24 +254,25 @@ export interface City {
 
 export function buildCity(site: Site, pal: Palette): City {
   const u = site.unit, R = site.r;
-  const ground = new Tris().colour(pal.ground);
+  // One floor mesh: paving, kerbs, asphalt, areas and rails, lowest first.
+  const roads = new Tris().colour(pal.ground).ground(PAVING);
   const S = R * 3;
-  ground.up([-S, 0, -S], [S, 0, -S], [S, 0, S]);
-  ground.up([-S, 0, -S], [S, 0, S], [-S, 0, S]);
-
-  // Roads first, then areas over them, then paint on top.
-  const roads = new Tris().colour(pal.asphalt);
+  roads.up([-S, 0, -S], [S, 0, -S], [S, 0, S]);
+  roads.up([-S, 0, -S], [S, 0, S], [-S, 0, S]);
   const surface = new Surface();
+  roads.colour(pal.kerb).ground(PLAIN);
+  for (const r of site.roads) ribbon(roads, pairs(r, u, 1), r[0] * u + 2 * KERB, 0.012);
+  roads.colour(pal.asphalt).ground(ASPHALT);
   for (const r of site.roads) {
     const p = pairs(r, u, 1);
     ribbon(roads, p, r[0] * u, 0.02);
     surface.add(p, r[0] * u / 2);
   }
   for (const a of site.areas) {
-    roads.colour(a[0] ? pal.walk : pal.asphalt);
+    roads.colour(a[0] ? pal.walk : pal.asphalt).ground(a[0] ? PAVING : ASPHALT);
     fill(roads, pairs(a, u, 1), a[0] ? 0.03 : 0.025);
   }
-  roads.colour(pal.rail);
+  roads.colour(pal.rail).ground(PLAIN);
   for (const r of site.rails) { const p = pairs(r, u); ribbon(roads, p, 0.18, 0.035); }
 
   const paint = new Tris().colour(pal.paint);
@@ -235,7 +288,7 @@ export function buildCity(site: Site, pal: Palette): City {
   });
 
   const mat = (roughness: number) => new MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0 });
-  const parts: [Tris, MeshStandardMaterial, boolean][] = [[ground, mat(0.95), false], [roads, mat(0.9), false], [paint, mat(0.7), false], [blds, withWindows(mat(0.85)), true]];
+  const parts: [Tris, MeshStandardMaterial, boolean][] = [[roads, withGround(mat(0.9)), false], [paint, mat(0.7), false], [blds, withWindows(mat(0.85)), true]];
   const group = new Group();
   const meshes = parts.map(([t, material, cast]) => {
     const m = new Mesh(t.geometry(), material);

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-06T21:26:59Z
+updated_at: 2026-12-06T21:32:12Z
 parent: stimming-p0bu
 ---
 
@@ -22,6 +22,11 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] 5b Lit windows (built; Tom judges)
 - [x] 5c Street lamps (built; Tom judges)
 - [x] 6 Cars in the car phase (built; Tom judges)
+- [x] Look 1 Ground: asphalt grain, paving, kerbs (built; Tom judges)
+- [ ] Look 2 Lane markings
+- [ ] Look 3 Wet sheen
+- [ ] Look 4 Haze and contact shadows
+- [ ] Look 5 Facades and roof clutter
 - [ ] 7 The other seven junctions, one at a time
 - [x] Zebras stop at the kerb; dual roads close their gap; Dev view rows with Copy view JSON (Tom, 2026-12-06)
 - [ ] Refine: crossing textures, zoom in closer (Tom, later)
