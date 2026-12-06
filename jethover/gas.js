@@ -239,6 +239,8 @@ export function createFire({
     // Jet hover: with shimFlow over 0, the shimmer cells ride the gas velocity.
     // shimFlow scales that drift; each cell layer lives shimCycle seconds of gas time.
     shimFlow: uniform(0), shimCycle: uniform(0.15), shimClock: uniform(0),
+    // Jet hover: fluted glass in each hot jet core: strength, flute width in metres.
+    flute: uniform(0), fluteW: uniform(0.2),
     // Jet hover: scale of the summed heat that bends the frame.
     heatGain: uniform(100.0),
     // Jet hover: what each jet core feeds per unit of heat: heat, smoke.
@@ -843,7 +845,27 @@ export function createFire({
       const smoke = dye.r.mul(smoothstep(u.occMin, u.occMin.mul(3.8).add(0.25), dye.r)).mul(u.occGain).mul(smoothstep(0.0, 0.22, min(edge.x, min(float(1).sub(uvw.y), edge.z))))
         // Jet hover: with occFloor, smoke low in the box stops darkening, so no floor edge shows.
         .mul(mix(float(1.0), smoothstep(0.01, 0.05, uvw.y), u.occFloor));
-      return vec3(T.mul(cellNoise).mul(u.heatGain), T.mul(u.heatGain), smoke).mul(seen(positionRay));
+      // The hot jet core bends like fluted glass: smooth ribs that run down the jet.
+      // The ribs lie across the view, so each ray sums one phase.
+      const glass = float(0.0).toVar();
+      If(u.flute.greaterThan(0.0), () => {
+        for (let j = 0; j < 4; j++) {
+          const P = u.jetP[j], A = u.jetA[j].xyz, L = u.jetA[j].w, K = u.jetK[j];
+          const w = positionRay.sub(P);
+          const s0 = w.dot(A);
+          const acr = w.sub(A.mul(s0));
+          const R = K.w.add(s0.max(0.0).mul(0.06));
+          // The ribs fade out down the driven length.
+          const along = smoothstep(-0.1, 0.3, s0).mul(float(1.0).sub(smoothstep(L.mul(0.35), L, s0))).mul(smoothstep(0.0, 1.0, K.y));
+          const inCore = float(1.0).sub(smoothstep(R.mul(0.8), R.mul(1.15), acr.length()));
+          // The flutes waver a little down the jet, as hot glass does.
+          const side = A.cross(cameraPosition.sub(P)).normalize();
+          const fx = acr.dot(side).add(mx_noise_float(vec3(s0.mul(1.5), u.time.mul(3.0), float(j * 7))).mul(0.04));
+          glass.addAssign(fx.div(u.fluteW).mul(6.2832).sin().mul(inCore).mul(along));
+        }
+      });
+      // The ribs keep their own gain, so the shimmer gain does not scale them.
+      return vec3(T.mul(cellNoise).mul(u.heatGain).add(glass.mul(u.flute).mul(5.0)), T.mul(u.heatGain), smoke).mul(seen(positionRay));
     });
     const heatMesh = new THREE.Mesh(new THREE.BoxGeometry(SX, SY, SZ), heatMaterial);
     heatMesh.position.set(CX, CY + lift, CZ);

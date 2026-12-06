@@ -119,9 +119,11 @@ const DEV_ROWS = [
   slider('heatK', 'Heat haze', 'Heat to shimmer', 0, 10, 0.05),
   slider('bendK', 'Heat haze', 'Bend strength', 0, 12, 0.05),
   slider('capK', 'Heat haze', 'Bend limit', 0.1, 20, 0.05),
-  slider('heatBlur', 'Heat haze', 'Smoothing', 0, 8, 0.05),
+  slider('heatBlur', 'Heat haze', 'Smoothing', 0.5, 8, 0.05),
   slider('hFlow', 'Heat haze', 'Speed', 0, 3, 0.05),
   slider('shimSize', 'Heat haze', 'Flicker size', 0.1, 10, 0.05),
+  slider('flute', 'Heat haze', 'Ribs', 0, 5, 0.05),
+  slider('fluteW', 'Heat haze', 'Rib width', 0.3, 4, 0.05),
   { type: 'toggle', id: 'viewHeat', group: 'Heat haze', label: 'Show heat', value: false, onToggle: v => { tune.viewHeat = v; applyTune(); touch(); } },
   slider('expo', 'Look', 'Exposure', 0.2, 4, 0.01),
   slider('bloom', 'Look', 'Bloom', 0, 6, 0.05),
@@ -418,7 +420,8 @@ function step(dt) {
 function applyTune() {
   if (!ready) return;
   const U = post.U;
-  U.heatBlur.value = tune.heatBlur; U.gasBlur.value = tune.gasBlur;
+  // Under 0.5 the march's dither reaches the bend and the haze turns to grain.
+  U.heatBlur.value = Math.max(0.5, tune.heatBlur); U.gasBlur.value = tune.gasBlur;
   U.vol.value = 0.32 * tune.gasK; U.occ.value = 0.6 * tune.occK;
   post.glow.strength.value = 0.55 * tune.bloom;
   // The haze follows the exhaust gas: fine cells that run down with the jets.
@@ -428,6 +431,8 @@ function applyTune() {
   // The shimmer cells ride the exhaust flow; Speed scales their drift.
   // At 0 the cells stand still and only flicker.
   gasF.u.shimFlow.value = Math.max(0.001, tune.hFlow);
+  // Fluted glass in the hot jet cores.
+  gasF.u.flute.value = tune.flute; gasF.u.fluteW.value = 0.2 * tune.fluteW;
   const h2 = heat2.u;
   h2.curlK.value = 6 * tune.fSwirl; h2.lift.value = 14 * tune.fLift; h2.cool.value = 0.5 * tune.fCool; h2.damp.value = 0.15 * tune.fDrag;
   h2.flute.value = 0.12 * tune.flute; h2.fluteW.value = 0.14 * tune.fluteW;

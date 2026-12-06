@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-06T21:43:26Z
+updated_at: 2026-12-06T22:20:15Z
 parent: stimming-oh7b
 ---
 
@@ -133,3 +133,5 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [ ] Translucency
 - [ ] Perf pass if needed; tidy stages/, heat2d.js and the doc's QA captures
 - [ ] Sign-off items for Tom: icon, names, stage label, WebGPU-only line
+
+- [x] Fluted glass ribs in the hot jet cores of the heat haze; Smoothing floors at 0.5 so the haze never turns to grain (Tom, 2026-12-06: "remember the fluted glass ribs in the core of the jet", "a very messy pixelated grainy mess"). Dev: Ribs, Rib width. Tom to judge live
