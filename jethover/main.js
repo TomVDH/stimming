@@ -66,7 +66,7 @@ function toggleLens() {
 /* ---------- dev tuning (?dev) ---------- */
 // Each row scales one value; 1 keeps today's look. The values persist.
 const tune = {
-  bendK: 2, capK: 1.5, heatBlur: 0.5, heatK: 1, hSpeed: 1, hFlow: 1, shim: 1, shimSize: 1, flute: 1, fluteW: 1,
+  bendK: 2, capK: 1.5, heatBlur: 0.5, heatK: 1, hSpeed: 1, hFlow: 1, shim: 1, shimSize: 1, flute: 1, fluteW: 1, fluteLen: 0.4,
   gasBlur: 1, gasK: 1, occK: 1, exSmoke: 1, exHeat: 1, speedK: 1, sunK: 2,
   expo: 1, bloom: 1, grain: 1,
   reach: 3, feather: 0.5, fSwirl: 1, fLift: 1, fCool: 1, fDrag: 1, fJet: 1, fHeat: 1,
@@ -124,6 +124,7 @@ const DEV_ROWS = [
   slider('shimSize', 'Heat haze', 'Flicker size', 0.1, 10, 0.05),
   slider('flute', 'Heat haze', 'Ribs', 0, 5, 0.05),
   slider('fluteW', 'Heat haze', 'Rib width', 0.3, 4, 0.05),
+  slider('fluteLen', 'Heat haze', 'Rib length', 0.1, 1, 0.05),
   { type: 'toggle', id: 'viewHeat', group: 'Heat haze', label: 'Show heat', value: false, onToggle: v => { tune.viewHeat = v; applyTune(); touch(); } },
   slider('expo', 'Look', 'Exposure', 0.2, 4, 0.01),
   slider('bloom', 'Look', 'Bloom', 0, 6, 0.05),
@@ -432,7 +433,7 @@ function applyTune() {
   // At 0 the cells stand still and only flicker.
   gasF.u.shimFlow.value = Math.max(0.001, tune.hFlow);
   // Fluted glass in the hot jet cores.
-  gasF.u.flute.value = tune.flute; gasF.u.fluteW.value = 0.2 * tune.fluteW;
+  gasF.u.flute.value = tune.flute; gasF.u.fluteW.value = 0.2 * tune.fluteW; gasF.u.fluteLen.value = tune.fluteLen;
   const h2 = heat2.u;
   h2.curlK.value = 6 * tune.fSwirl; h2.lift.value = 14 * tune.fLift; h2.cool.value = 0.5 * tune.fCool; h2.damp.value = 0.15 * tune.fDrag;
   h2.flute.value = 0.12 * tune.flute; h2.fluteW.value = 0.14 * tune.fluteW;

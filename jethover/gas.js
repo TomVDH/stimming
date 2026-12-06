@@ -240,7 +240,8 @@ export function createFire({
     // shimFlow scales that drift; each cell layer lives shimCycle seconds of gas time.
     shimFlow: uniform(0), shimCycle: uniform(0.15), shimClock: uniform(0),
     // Jet hover: fluted glass in each hot jet core: strength, flute width in metres.
-    flute: uniform(0), fluteW: uniform(0.2),
+    // fluteLen is the rib length as a share of the jet's driven length.
+    flute: uniform(0), fluteW: uniform(0.2), fluteLen: uniform(0.4),
     // Jet hover: scale of the summed heat that bends the frame.
     heatGain: uniform(100.0),
     // Jet hover: what each jet core feeds per unit of heat: heat, smoke.
@@ -854,13 +855,16 @@ export function createFire({
           const w = positionRay.sub(P);
           const s0 = w.dot(A);
           const acr = w.sub(A.mul(s0));
-          const R = K.w.add(s0.max(0.0).mul(0.06));
-          // The ribs fade out down the driven length.
-          const along = smoothstep(-0.1, 0.3, s0).mul(float(1.0).sub(smoothstep(L.mul(0.35), L, s0))).mul(smoothstep(0.0, 1.0, K.y));
-          const inCore = float(1.0).sub(smoothstep(R.mul(0.8), R.mul(1.15), acr.length()));
-          // The flutes waver a little down the jet, as hot glass does.
+          // The ribs live in the centre core and end well above the pad.
+          // t runs 0 at the nozzle to 1 at the rib tip.
+          const t = s0.div(L.mul(u.fluteLen)).clamp(0.0, 1.0);
+          // The bundle tapers to a tip and thins as it goes.
+          const R = K.w.mul(0.6).mul(float(1.0).sub(t.mul(0.75)));
+          const along = smoothstep(-0.1, 0.3, s0).mul(float(1.0).sub(t).pow(1.5)).mul(smoothstep(0.0, 1.0, K.y));
+          const inCore = float(1.0).sub(smoothstep(R.mul(0.6), R, acr.length()));
+          // The flutes waver more toward the tip, where the jet starts to break up.
           const side = A.cross(cameraPosition.sub(P)).normalize();
-          const fx = acr.dot(side).add(mx_noise_float(vec3(s0.mul(1.5), u.time.mul(3.0), float(j * 7))).mul(0.04));
+          const fx = acr.dot(side).add(mx_noise_float(vec3(s0.mul(1.5), u.time.mul(3.0), float(j * 7))).mul(t.mul(0.16).add(0.03)));
           glass.addAssign(fx.div(u.fluteW).mul(6.2832).sin().mul(inCore).mul(along));
         }
       });
