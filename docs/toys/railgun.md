@@ -43,7 +43,7 @@ Bar: v3, the Signal bar, over Bar v2 (`railgun/src/setup.ts`, `signal: true`). R
 |---|---|
 | Top left (choice) | None |
 | Bottom left (actions) | `Sight` (V): Monolith or NVG sight; `Reset` (R): the rewind. Reset shows only after a kill. |
-| Bottom right (slider) | `Time of day`: starry night to noon |
+| Bottom right (slider) | `Time`: starry night to noon |
 | Key strip (Bar v2) | hold charge the gun; release fire the shot; arrows turn the gun |
 | How to play (Bar v3) | Hold: Charge the gun. Release: Fire the shot. Arrows: Turn the gun. V: Show and hide the sight. R: Reset the toy. |
 | Settings | Aim (Auto, Manual); Shot (Single, Salvo); Letterbox; Resolution; Smoke detail (Low, Medium, High); Quality |

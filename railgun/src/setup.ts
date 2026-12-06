@@ -79,7 +79,7 @@ export const act: { press: PressFn; release: ReleaseFn } = { press() {}, release
 export const FAR_MODE = new URLSearchParams(location.search).get('far') === 'live' ? 'live' : 'bake';
 export const ui = initPage({ id: 'railgun', bar: {
   // Time runs from a starry night to a high noon sun.
-  slider: { label: 'Time of day', min: 0, max: 1, step: 0.002, value: opts.sun, onInput: v => { opts.sun = v; store.set('time', v); setSun(); } },
+  slider: { label: 'Time', min: 0, max: 1, step: 0.002, value: opts.sun, onInput: v => { opts.sun = v; store.set('time', v); setSun(); } },
   // Settings: what anyone playing with the toy may want.
   settings: [
     // Auto: the gun tracks the rock. Manual: the arrow keys lay it.
