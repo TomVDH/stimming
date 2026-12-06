@@ -167,7 +167,7 @@ A toy matches the pattern and does not load the module. Confirm each in the toy 
 
 ## 3. Next
 
-- The remaining five unbuilt shared modules (`three-kit.js`, `three-post.js`, `sdf.js` + `pbr.js`, `fluid.js` + `volume.js`, `samples.js`) are planned in [shared-modules.md](plans/shared-modules.md).
+- Built in part on 2026-12-06: `three-post.ts` (bloom, lens dirt, grade, depth of field) and `volnoise.ts` (the volume noise bake). The rest (`three-kit.js`, `createComposer` and `calmCap`, `sdf.js` + `pbr.js`, `fluid.js` + `volume.js`, `samples.js`) is planned in [shared-modules.md](plans/shared-modules.md).
 - The module bench: `fxlab/` (Toys folds, ticks, One module, Plain). Its plan: `docs/plans/modulelab.md`.
 - The desk's Feedback overview can read `docs/inventory-stack.json` (inventorylab is retired).
 - Each adoption runs in that toy's own chat, one module at a time (`docs/code-health.md`).
