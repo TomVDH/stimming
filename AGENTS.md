@@ -53,7 +53,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | `icons/` | Icon workbench and the icon sheet |
 | `fxlab/`, `introlab/`, `glasslab/`, `menulab/`, `serieslab/` | Workbenches (`noindex`) |
 | `inventorylab/`, `docs/inventory/` | Toy inventory: Tom's verdict per toy, one JSON record each. Format: `docs/inventory/schema.md` |
-| `accesslab/` | The toy desk: one toy at a time, its Feedback, Intro, Share and Icon tabs, a YAML per toy; the access kit and type trials. A template: `accesslab/TEMPLATE.md` |
+| `accesslab/` | The toy desk: one toy at a time, its Feedback, Intro, Share, Icon and Signal tabs, a YAML per toy; the access kit and type trials. A template: `accesslab/TEMPLATE.md` |
 | `tools/` | `commit.sh`, capture scripts, checks |
 | `tests/` | Node tests |
 | `docs/` | Standards, menu, toy docs, plans, QA captures |

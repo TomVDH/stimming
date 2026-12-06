@@ -3,7 +3,7 @@
 Status: active · bean `stimming-9ex4`
 
 The desk walks a list of items, one at a time. Each item gets the same panels as tabs, and one YAML file that holds every panel's work on it.
-Stimming's desk (`accesslab/index.html`) has four panels for each toy: Feedback, Intro, Share, Icon. The access kit (`access.html`) is a separate page.
+Stimming's desk (`accesslab/index.html`) has five panels for each toy: Feedback, Intro, Share, Icon, Signal. Signal frames `signal.html`, because it needs the shell CSS that the desk does not load. The access kit (`access.html`) is a separate page.
 
 Copy this folder for another project. Change the config, keep the core.
 

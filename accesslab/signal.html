@@ -5,6 +5,15 @@
 <meta name="robots" content="noindex">
 <title>Signal Stim kitchen sink</title>
 <meta name="color-scheme" content="dark">
+<script>
+// The kitchen sink lives in the toy desk, as its Signal tab.
+// A bare visit goes there; ?embed keeps this page for the desk's frame.
+{
+  const q = new URLSearchParams(location.search);
+  if (!q.has('embed')) { q.set('tab', 'signal'); location.replace(`./?${q}`); }
+  else document.documentElement.classList.add('ks-embed');
+}
+</script>
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/signal.css">
@@ -62,19 +71,24 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 .ks-mini::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: oklch(0.08 0.01 275 / 0.55); }
 
 /* Toy stages are 16:9 at full width, under a height cap. */
-.ks-live { height: auto !important; width: min(100%, calc(78vh * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; background: var(--stage) center / cover no-repeat; }
+.ks-live { height: auto !important; width: min(100%, calc(78 * var(--ks-vh, 1vh) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; background: var(--stage) center / cover no-repeat; }
 .ks-out { position: absolute; top: 18px; right: 18px; z-index: 2; pointer-events: none; font: 800 11px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; color: oklch(0.94 0.008 275 / 0.72); text-shadow: 0 1px 4px oklch(0 0 0 / 0.8); }
 
 .ks-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; }
 @media (max-width: 960px) { .ks-pair { grid-template-columns: minmax(0, 1fr); } }
 .ks-pair > div { display: grid; gap: 10px; align-content: start; min-width: 0; }
-.ks-surf { position: relative; width: min(100%, calc(78vh * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; border-radius: 18px; overflow: hidden; background: oklch(0.11 0.01 275) center / cover no-repeat; }
+.ks-surf { position: relative; width: min(100%, calc(78 * var(--ks-vh, 1vh) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; border-radius: 18px; overflow: hidden; background: oklch(0.11 0.01 275) center / cover no-repeat; }
 /* A gate needs more height than 16:9 gives on a phone. */
 @media (max-width: 500px) { .ks-surf { aspect-ratio: auto; height: 460px; } }
 .ks-surf iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .ks-phone { display: grid; place-items: center; height: 520px; border-radius: 18px; background: oklch(0.11 0.01 275); }
 .ks-phone > div { position: relative; width: min(100%, 320px); height: 500px; border-radius: 22px; overflow: hidden; background: var(--bg); }
 
+/* In the desk's frame, the desk header replaces this page's header. */
+/* The desk sets --ks-vh: the frame's own vh grows with its page. */
+.ks-embed .ks-top, .ks-embed main > h1 { display: none; }
+.ks-embed body { padding: 0 0 48px; }
+.ks-embed main { margin-top: 0; }
 .ks-annex iframe { display: block; width: 100%; height: 900px; border: 0; border-radius: 18px; background: var(--bg); }
 </style>
 <body>
@@ -189,8 +203,10 @@ $('#ks-brand').innerHTML = markLetters();
 const toys = await fetch('../toys.json', { cache: 'no-cache' }).then(r => r.json());
 globalThis.__stimToys = toys;
 const list = Object.entries(toys).filter(([, t]) => t.accent).sort((a, b) => (a[1].number ?? 9999) - (b[1].number ?? 9999));
-let at = Math.max(0, list.findIndex(([id]) => id === 'fireworks'));
-const cur = () => list[at][0];
+// ?toy= picks the toy; the desk frame always sends it.
+const want = new URLSearchParams(location.search).get('toy') ?? '';
+let curId = toys[want] ? want : 'fireworks';
+const cur = () => curId;
 
 
 const NEUTRALS = [
@@ -387,7 +403,17 @@ $('#ks-annex').addEventListener('load', e => {
   const go = () => { const ax = doc?.querySelector('section.about .ax-col'); if (ax && !doc.querySelector('.intro')) ax.scrollIntoView(); else if (--tries) setTimeout(go, 200); };
   go();
 });
-const step = n => { at = (at + n + list.length) % list.length; applyToy(); };
+const step = n => {
+  const at = list.findIndex(([id]) => id === curId);
+  curId = list[(at + n + list.length) % list.length][0];
+  applyToy();
+};
+// The desk frame sends each new toy; a toy not in toys.json keeps the last one.
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data?.ks !== 'toy' || !toys[e.data.id]) return;
+  curId = e.data.id;
+  applyToy();
+});
 $('#ks-prev').addEventListener('click', () => step(-1));
 $('#ks-next').addEventListener('click', () => step(1));
 

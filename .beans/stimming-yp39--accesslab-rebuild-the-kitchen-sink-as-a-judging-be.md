@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T19:27:53Z
+updated_at: 2026-12-06T19:42:20Z
 parent: stimming-wr49
 ---
 
@@ -28,3 +28,9 @@ Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul
 ## Parked
 
 Parked 2026-12-06, docs/plans/equalize.md. Done: steps 1 to 6 (tag line, order, ?vs slot, real sg- parts, setAcc export, pinned shapes, real annex embed). Step 7 paused before any edit; no uncommitted work. Next: gates and intro as real embeds, or step 7, at Tom's pick.
+
+## Proposal (2026-12-06, waits on Tom)
+
+Tom: bring in the shared toy bench header; modularize the bench; no confusing things. Proposal: the kitchen sink becomes the desk's Signal panel (accesslab/panels/signal.js). The desk core gives the header, the toy picker, keys and More. Steps: 1 panel shell, same look inside, signal.html redirects to ./?tab=signal; 2 sections become one words row, one view at a time (?view=); 3 a toy change re-inks in place (step()).
+
+Step 1 built, not committed: accesslab/panels/signal.js frames signal.html?embed; desk.config adds the Signal tab and drops the Signal kit link; signal.html redirects bare visits to ./?tab=signal; --ks-vh stops the fitted frame's vh loop. Toy change re-inks in place; frame height holds.
