@@ -8,6 +8,12 @@ const P = pts => 'M' + pts.map(p => p.join(' ')).join('L') + 'Z';
 const FIELD = 'x="-70" y="-70" width="240" height="240"';
 // The silhouette ink: one dark tone for every shape against the sky.
 const SIL = 'oklch(0.2 0.045 282)';
+// Out there's night sky: a four-point star, a field of dots, a galaxy band.
+const SPARK = (x, y, r) => `<path d="M${x} ${y - r}l${r * 0.24} ${r * 0.76}l${r * 0.76} ${r * 0.24}l${-r * 0.76} ${r * 0.24}l${-r * 0.24} ${r * 0.76}l${-r * 0.24} ${-r * 0.76}l${-r * 0.76} ${-r * 0.24}l${r * 0.76} ${-r * 0.24}z" fill="oklch(0.98 0.03 260)"/>`;
+const STARS = `<g fill="oklch(1 0 0 / 0.85)">${[[14, 18, 0.8], [30, 9, 0.6], [62, 8, 0.7], [88, 28, 0.6], [20, 44, 0.5], [84, 50, 0.6], [44, 16, 0.5], [92, 10, 0.5], [8, 30, 0.6], [70, 36, 0.4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`;
+// The band runs corner to corner at angle a, with a dark dust lane.
+const BAND = (k, a) => `<g transform="rotate(${a} 50 40)" filter="${k.blur}"><ellipse cx="50" cy="40" rx="120" ry="14" fill="oklch(0.7 0.1 285 / 0.32)"/><ellipse cx="50" cy="40" rx="120" ry="5" fill="oklch(0.93 0.05 270 / 0.42)"/><path d="M-70 41Q0 37 50 42T170 39" stroke="oklch(0.16 0.05 275 / 0.7)" stroke-width="2.2" fill="none"/></g>`;
+const NIGHT = k => k.lin([[0, 'oklch(0.15 0.06 275)'], [0.55, 'oklch(0.3 0.12 272)'], [0.8, 'oklch(0.48 0.14 262)'], [1, 'oklch(0.7 0.11 240)']]);
 
 export const SHOTS = {
   eastvan: [
@@ -316,6 +322,32 @@ export const SHOTS = {
       <ellipse cx="50" cy="44" rx="27" ry="9" fill="oklch(0.86 0.05 325)"/><ellipse cx="50" cy="47" rx="19" ry="4.6" fill="oklch(0.62 0.11 322)"/>
       ${[-20, -10, 0, 10, 20].map((x, i) => `<circle cx="${50 + x}" cy="${(49.4 - Math.abs(x) * 0.12).toFixed(1)}" r="1.9" fill="${i % 2 ? 'oklch(0.9 0.12 200)' : 'oklch(0.96 0.14 95)'}"/>`).join('')}
       <g transform="rotate(-14 50 70)"><path d="M46 60h8v12l5.6 3.2a3.6 3.6 0 0 1 -3.4 6.2H46Z" fill="oklch(0.96 0.015 90)"/><path d="M46 63.4h8M46 66.6h8" stroke="oklch(0.62 0.21 27)" stroke-width="1.4"/></g>`],
+  ],
+  outthere: [
+    // A radio dish on a hill listens to the galaxy band.
+    ['Dish', -1, k => `<rect ${FIELD} fill="${NIGHT(k)}"/>${BAND(k, -32)}${STARS}${SPARK(74, 18, 4.6)}${SPARK(22, 26, 2.8)}
+      <path d="M-70 84Q10 76 52 82T170 78V170H-70Z" fill="${SIL}"/>
+      <path d="${P([[39, 55], [49, 55], [54, 84], [34, 84]])}" fill="${SIL}"/><circle cx="44.2" cy="55.6" r="3.4" fill="${SIL}"/>
+      <g transform="rotate(34 52 44)"><path d="M28 44Q52 72 76 44Z" fill="${SIL}"/>
+        <ellipse cx="52" cy="44" rx="24" ry="5.6" fill="oklch(0.42 0.08 268)" stroke="oklch(0.84 0.1 250)" stroke-width="0.9"/>
+        <path d="M33 44L52 21M71 44L52 21M52 46V21" stroke="${SIL}" stroke-width="1.1" stroke-linecap="round"/><rect x="49.6" y="16.4" width="4.8" height="5.6" rx="1" fill="${SIL}"/></g>`, { zoom: 0.84 }],
+    // An observatory dome on a ridge, its slit open and lit.
+    ['Dome', 1, k => `<rect ${FIELD} fill="${NIGHT(k)}"/>${BAND(k, 28)}${STARS}${SPARK(24, 20, 4.4)}${SPARK(80, 30, 2.6)}
+      <path d="M-70 82L8 74L36 78L68 72L170 80V170H-70Z" fill="${SIL}"/>
+      <path d="${P([[30, 60], [70, 60], [71, 82], [29, 82]])}" fill="oklch(0.25 0.05 275)"/>
+      <path d="M28 61A22 22 0 0 1 72 61Z" fill="oklch(0.34 0.05 272)"/><path d="M33 52A18 18 0 0 1 45 41.4" stroke="oklch(0.74 0.08 255 / 0.75)" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <circle cx="52" cy="50" r="11" fill="oklch(0.86 0.13 72 / 0.32)" filter="${k.blur}"/><path d="${P([[47, 39.4], [55, 40], [57, 61], [49, 61]])}" fill="oklch(0.66 0.15 58)"/>
+      <g transform="rotate(38 52 52)"><rect x="48.6" y="27" width="7" height="27" rx="1.4" fill="${SIL}"/><rect x="47.8" y="25.6" width="8.6" height="3.4" rx="1" fill="${SIL}"/></g>
+      <rect x="45" y="70" width="8" height="12" rx="1" fill="oklch(0.84 0.13 76)"/><path d="${P([[45, 82], [53, 82], [58, 92], [40, 92]])}" fill="oklch(0.84 0.13 76 / 0.28)"/>`, { zoom: 0.9 }],
+    // A space helmet; its gold visor holds the planet's rim.
+    ['Helmet', -1, k => `<rect ${FIELD} fill="${NIGHT(k)}"/>${BAND(k, -28)}${STARS}${SPARK(80, 22, 4)}${SPARK(18, 70, 2.6)}
+      <path d="M33 75h34l3.4 9H29.6Z" fill="oklch(0.62 0.03 260)"/><rect x="29" y="83" width="42" height="5.4" rx="1.6" fill="oklch(0.44 0.03 262)"/>
+      <circle cx="50" cy="50" r="27" fill="${k.rad([[0, 'oklch(0.99 0.005 260)'], [0.7, 'oklch(0.86 0.02 260)'], [1, 'oklch(0.6 0.04 265)']], 0.36, 0.3, 0.8)}"/>
+      <path d="M30 44Q30 33 42 32H58Q70 33 70 44V52Q70 64 58 65H42Q30 64 30 52Z" fill="${k.lin([[0, 'oklch(0.2 0.06 280)'], [0.45, 'oklch(0.5 0.13 60)'], [1, 'oklch(0.86 0.13 84)']])}" stroke="oklch(0.48 0.03 262)" stroke-width="1.6"/>
+      <path d="M31 59Q48 47 69 53" stroke="oklch(0.92 0.08 220)" stroke-width="1.3" fill="none"/><path d="M31 59Q48 47 69 53L69 60Q60 64.6 42 64.6Q32 64 31 59Z" fill="oklch(0.55 0.12 235 / 0.55)"/>
+      <g fill="oklch(1 0 0 / 0.9)"><circle cx="56" cy="38" r="0.7"/><circle cx="62" cy="42" r="0.5"/><circle cx="48" cy="40" r="0.5"/></g>
+      <path d="M35 41Q38 35.6 46 35.2" stroke="oklch(1 0 0 / 0.8)" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <rect x="73" y="42" width="5" height="8" rx="1.4" fill="oklch(0.55 0.03 262)"/><circle cx="75.5" cy="46" r="3.4" fill="oklch(0.95 0.1 95 / 0.45)" filter="${k.blur}"/><circle cx="75.5" cy="46" r="1.5" fill="oklch(0.97 0.1 95)"/>`, { zoom: 0.9 }],
   ],
 };
 

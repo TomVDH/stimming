@@ -71,6 +71,14 @@
     "badge": "shared/series/dark.svg",
     "color": "oklch(0.74 0.14 295)"
   },
+  "outthere": {
+    "name": "Out there",
+    "nl": "Daarbuiten",
+    "kind": "theme",
+    "icon": "Dish",
+    "badge": null,
+    "color": "oklch(0.8 0.11 272)"
+  },
   "wild": {
     "name": "Wild",
     "nl": "Buiten",
