@@ -3356,6 +3356,8 @@ export async function makeRender(gl, opts = {}) {
   tri(gl, dirtT, empty);
   gl.deleteProgram(P.dirt.p);
   const bloom = bloomChain(gl, { max: 5 });
+  // A knee of 1 lifts the threshold by this share.
+  const KNEE_LIFT = 0.12;
   const fluid = opts.fluid ? makeFluid(gl, P, empty) : null;
   // The strand data: four vec4 per instance.
   const data = new Float32Array(MAX_STRANDS * STRIDE);
@@ -3764,7 +3766,9 @@ export async function makeRender(gl, opts = {}) {
     // The fluid probe's plasma joins the light before bloom, so it glows.
     if (fluid && v.fluid) fluid.draw(v.fluid, W, H, hdr);
     // Falloff weights the tight levels over the wide ones, so the glow stays close.
-    const bt = bloom.render(hdr.tex, W, H, { threshold: 0.9, cap: 6, levels: v.bloomLevels, falloff: v.bloomFall ?? 0.4 });
+    // The knee eases light into the glow; the threshold rises with it, so the total holds.
+    const knee = v.bloomKnee ?? 0.5;
+    const bt = bloom.render(hdr.tex, W, H, { threshold: 0.9 * (1 + KNEE_LIFT * knee), cap: 6, levels: v.bloomLevels, falloff: v.bloomFall ?? 0.4, knee });
     // Light rays only where the star has them; else the target holds black.
     const r = P.rays;
     if (v.band.rays > 0) {
