@@ -50,9 +50,14 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .mono { font: 500 11px/1.4 var(--slab); font-variant-numeric: tabular-nums; }
 
 /* Top toolbar: Stimming shell bar with slash separators. */
-.inv .invHead { display: flex; flex-wrap: wrap; gap: 4px 4px; align-items: center; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
-.inv .invHead .seg { margin-left: -11px; }
-.inv .invHead .sl { color: var(--dim); padding: 0 4px; font: 500 12px/1 var(--slab); }
+.inv .invHead { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; padding: 0 0 8px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.inv .invHead::-webkit-scrollbar { display: none; }
+.inv .invHead > * { flex: none; }
+.inv .invHead .grp { display: flex; align-items: center; }
+/* One separator rule: a slash between groups, never two. */
+.inv .invHead .grp + .grp::before { content: "/"; color: var(--dim); padding: 0 4px; font: 500 var(--fs-fact)/1 var(--slab); }
+.inv .invHead > .grp:first-child { margin-left: -11px; }
+.inv .invHead .feedbackMore { display: none; }
 .inv .invHead .headSep { margin-left: auto; }
 .inv .invHead .verTag { font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; padding: 0 6px; }
 .inv .invHead .actions { display: contents; }
@@ -70,6 +75,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .more .feedbackActions { display: grid; justify-items: start; margin-left: -11px; border-top: 1px solid var(--line); font: 800 var(--fs-control)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
 .more .feedbackActions .feedbackAction svg { display: none; }
 .more .feedbackActions .feedbackAction.ask { color: var(--warn); }
+.more .feedbackMore { display: grid; justify-items: start; margin-left: -11px; border-top: 1px solid var(--line); font: 800 var(--fs-control)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
 
 /* Full-width desktop top dock: live toy stage with icons beside it. */
 .inv .reviewDock { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px; align-items: start; }
@@ -152,7 +158,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv #overview .toys { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 10px; }
 .inv #overview .toys button { height: 28px; text-transform: none; font: 400 13px/1 var(--sans); letter-spacing: 0; border: 1px solid var(--line); }
 .inv #overview .toys button.lab { border-style: dashed; }
-.inv.ov > :is(.reviewDock, form), .inv.ov #open, .inv.ov #previewToy, .inv.ov #pinPreview, .inv.ov #collapseAll, .inv.ov #stageRatio, .inv.ov #splitLayout { display: none; }
+.inv.ov > :is(.reviewDock, form), .inv.ov .g-stage, :root:has(.inv.ov) .feedbackMore #collapseAll { display: none; }
 .inv:not(.ov) #overview { display: none; }
 
 /* Stacked fields below the stage with ergonomic max measure. */
@@ -448,26 +454,23 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 `;
 
 const MARKUP = `<div class="inv" id="inv">
-  <header class="invHead">
-    <div class="seg" id="stageRatio" role="group" aria-label="Viewport aspect ratio">
+  <header class="invHead edgeFade">
+    <div class="grp seg g-stage" id="stageRatio" role="group" aria-label="Viewport aspect ratio">
       <button type="button" data-ratio="desktop" aria-pressed="true">Desktop</button>
       <button type="button" data-ratio="phone" aria-pressed="false">Phone</button>
       <button type="button" data-ratio="square" aria-pressed="false">Square</button>
     </div>
-    <span class="sl" aria-hidden="true">/</span>
-    <button type="button" id="splitLayout" aria-pressed="false">Split layout</button>
-    <span class="sl" aria-hidden="true">/</span>
+    <div class="grp g-stage"><button type="button" id="splitLayout" aria-pressed="false">Split layout</button></div>
+    <div class="grp g-stage"><button type="button" id="pinPreview" aria-pressed="false">Pin stage</button></div>
     <span class="verTag" id="invTitle"></span>
     <span class="headSep" aria-hidden="true"></span>
-    <a id="open" target="_blank" rel="noopener">Open tab ↗</a>
-    <button type="button" id="previewToy" aria-pressed="false" title="Reload the viewport with current copy, accent, controls and Help edits">Preview</button>
-    <span class="sl" aria-hidden="true">/</span>
-    <button type="button" id="pinPreview" aria-pressed="false">Pin stage</button>
-    <button type="button" id="collapseAll">Collapse all</button>
-    <button type="button" id="lightUI" aria-pressed="false">Light UI</button>
-    <span class="sl" aria-hidden="true">//</span>
-    <button type="button" id="ovBtn" aria-pressed="false">Overview</button>
-    <span class="sl" aria-hidden="true">//</span>
+    <div class="grp"><button type="button" id="ovBtn" aria-pressed="false">Overview</button></div>
+    <div class="grp g-stage"><a id="open" target="_blank" rel="noopener">Open tab ↗</a></div>
+    <div class="grp g-stage"><button type="button" id="previewToy" aria-pressed="false" title="Reload the viewport with current copy, accent, controls and Help edits">Preview</button></div>
+    <div class="feedbackMore">
+      <button type="button" class="w" id="collapseAll">Collapse all</button>
+      <button type="button" class="w" id="lightUI" aria-pressed="false">Light UI</button>
+    </div>
     <div class="actions">
       <button type="button" id="save" class="primary">Save toy JSON</button>
       <button type="button" id="exportAll">Export all JSON</button>
@@ -663,6 +666,8 @@ let previewObserver = /** @type {MutationObserver|null} */ (null);
 // The width where the header's Feedback icons move into More; desk.css uses it too.
 const phone = matchMedia('(max-width: 500px)');
 let placeActions = () => {};
+/** @type {{ update(): void, stop(): void } | null} */
+let headFade = null;
 let previewTimer = 0;
 /** @type {any} */
 let liveBarInspect = null;
@@ -2149,6 +2154,10 @@ function wire() {
     phone.addEventListener('change', placeActions);
     placeActions();
   }
+  // Collapse all and Light UI live in More.
+  const rare = $('inv').querySelector('.feedbackMore'), menu = document.getElementById('more');
+  if (rare && menu) menu.insertBefore(rare, menu.querySelector(':scope > .w'));
+  headFade = desk.edges(/** @type {HTMLElement} */ ($('inv').querySelector('.invHead')));
 
   const pin = /** @type {HTMLButtonElement} */ ($('pinPreview'));
   const paintPin = () => {
@@ -2384,6 +2393,8 @@ export default {
     select(it.id);
     loadMenu(menuFrame);
     reread(it.id);
+    // The toy's id now sits in the toolbar: check its edges again.
+    headFade?.update();
   },
   step(/** @type {any} */ it) {
     if (!toys[it.id] || !$('inv')) return false;
@@ -2395,6 +2406,9 @@ export default {
   unmount() {
     document.documentElement.classList.remove('inv-light');
     document.querySelector('.feedbackActions')?.remove();
+    document.querySelector('.feedbackMore')?.remove();
+    headFade?.stop();
+    headFade = null;
     phone.removeEventListener('change', placeActions);
     previewObserver?.disconnect();
     previewObserver = null;

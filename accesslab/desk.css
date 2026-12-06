@@ -156,14 +156,16 @@ body > main > * { min-width: 0; }
 /* ---------- YAML ---------- */
 .yaml { margin: 0; padding: 16px 18px; border-radius: var(--r-pop); background: var(--well); font: 500 var(--fs-control)/1.55 var(--slab); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 70vh; overflow: auto; }
 
+/* A row that scrolls sideways fades where more sits past its edge. */
+/* desk.edges() sets more-l and more-r. */
+.edgeFade { --fade-l: 0px; --fade-r: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
+.edgeFade.more-l { --fade-l: var(--s-6); }
+.edgeFade.more-r { --fade-r: var(--s-6); }
+
 /* A narrow screen: the tabs take their own row and scroll across. */
 @media (max-width: 960px) {
   .top { justify-content: space-between; }
   .tabs { order: 3; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -11px; }
-  /* desk.js sets more-l and more-r when tabs sit past that edge. */
-  .tabs { --fade-l: 0px; --fade-r: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
-  .tabs.more-l { --fade-l: var(--s-6); }
-  .tabs.more-r { --fade-r: var(--s-6); }
 }
 /* A phone: the toy block shares its row with More; the Feedback actions sit in More. */
 @media (max-width: 500px) {
