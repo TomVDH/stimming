@@ -561,6 +561,10 @@ const gradeRows = () => [
   } },
 ];
 const gv = (id, d) => ui?.setting?.(id)?.value ?? d;
+// Cinematic mode: the frame cap, frame blending and motion blur it locks.
+const CINEMA = { fpsCap: '30', frameBlend: 0.15, motionBlur: 0.55 };
+// Reads a Frames row; Cinematic mode overrides it.
+const fv = (id, d) => (gv('cinematic', false) ? CINEMA[id] : gv(id, d));
 // A knob's value: its Dev row, else the default.
 // The Dev rows that act on the object in view; the others grey out.
 let devKind = '';
@@ -699,6 +703,8 @@ const ui = initPage({ id: ID, bar: {
     // Calm slows the drift and halves its frame rate (Tom, 2026-11-24).
     { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Calm slows the surface, loops and prominences, and draws the drift at 15 frames a second.', value: 'lively', persist: true,
       options: [{ value: 'lively', label: 'Lively' }, { value: 'calm', label: 'Calm' }], onPick: () => poke() },
+    // Cinematic mode locks the Frames rows (Tom, 2026-12-06).
+    { type: 'toggle', id: 'cinematic', group: 'Picture', label: 'Cinematic mode', hint: 'Locks 30 frames a second, light frame blending and motion blur.', value: false, persist: true, onToggle: () => poke() },
     { type: 'toggle', id: 'sndHum', group: 'Sound', label: 'Choir', value: true, persist: true, onToggle: () => mixSound() },
     { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir level', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
     { type: 'toggle', id: 'sndRumble', group: 'Sound', label: 'Space rumble', value: true, persist: true, onToggle: () => mixSound() },
@@ -1189,7 +1195,7 @@ function makeFrame() {
   const f = frameState;
   // Dev frame blending and motion blur (Tom, 2026-11-24); both off by default.
   // At 0 an option is off: no post data, so no pass, and no move worked out (Tom, 2026-11-25).
-  const blur = Number(gv('motionBlur', 0)), blend = Number(gv('frameBlend', 0));
+  const blur = Number(fv('motionBlur', 0)), blend = Number(fv('frameBlend', 0));
   if (blur > 0) {
     // The first blurred frame has no last view: it starts with none.
     if (!was.ok) Object.assign(was, { cx: view.cx, cy: view.cy, hw: view.hw, hh: view.hh, ok: true });
@@ -1527,7 +1533,7 @@ function frame(now) {
   raf = 0;
   if (!visible || !gl || !started) return;
   // A Dev frame cap or Calm idle drift: pace cleanly on rAF without setTimeout timer jitter.
-  const devCap = Number(gv('fpsCap', '0')) || 0;
+  const devCap = Number(fv('fpsCap', '0')) || 0;
   const calmCap = !busy && calmMotion() ? 15 : 0;
   const cap = devCap && calmCap ? Math.min(devCap, calmCap) : devCap || calmCap;
   const period = cap ? 1000 / cap : Infinity;
