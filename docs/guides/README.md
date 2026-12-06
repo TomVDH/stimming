@@ -34,15 +34,6 @@ When a guide and a standard disagree, the standard wins: fix the guide in the sa
 | Which shared module is proved? | `docs/plans/ports.md`, Proved modules; `shared/AGENTS.md` |
 | Which idea is next? | `docs/toy-shortlist.md`; never an idea in Cut (`docs/toy-ideas.md`) |
 
-## Stale lines to step around
+## Older docs
 
-These lines in older docs are false today. Follow the column on the right. Each one needs a fix in its own commit.
-
-| File | Says | Holds today |
-|---|---|---|
-| `docs/toy-dev-plan.md`, Ground rules | Gabarito; bar chips and `#setBtn`; a GSAP hook in `index.html`; Playwright QA; `python3 -m http.server` | B612 and Iosevka only; a `bar` spec to `initPage`; icon modules in `shared/menu/icons/`; in-app pane only; Tom's `npm run dev` |
-| `docs/plans/README.md`, Start a build | Read the Ground rules in `docs/toy-dev-plan.md` | Read [new-toy.md](new-toy.md) |
-| `docs/plans/release-ready.md`, items 7 and 14, New toys 3 | Bar v2, `tests/bar-v2.html` | Signal Stim (`bar-v3.md`); Bar v2 and its test are gone |
-| `docs/plans/ports.md`, Rules | Check in headless Playwright | Check in the in-app pane (`process.md`, QA) |
-| `docs/standards/code.md`, Files and names | Script under 800 lines stays inline | A new toy starts in `<id>/src/main.ts` (`typescript.md`, Scope) |
-| `docs/standards/process.md`, Shelves; QA | `tools/new-toy.mjs`; `npm test` | Neither exists yet (`stimming-wrxq`, `stimming-04og`) |
+Plans in `docs/plans/` with `Status: done` record how a toy was built then. They may name Bar v2, Gabarito or Playwright. Follow the standards and these guides instead.

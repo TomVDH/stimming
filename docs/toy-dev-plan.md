@@ -1,10 +1,10 @@
 # Development plan: the first four toys
 
 Tom chose the ranked top four from [toy-plan.md](toy-plan.md) on 2026-11-04.
-Ranks 5 to 19 have their own plans in [plans/](plans/README.md). The Ground rules below hold for them too.
+Ranks 5 to 19 have their own plans in [plans/](plans/README.md). All four toys are built. A new toy follows [guides/new-toy.md](guides/new-toy.md).
 Build each toy in its own fresh session, in this order. Open the session with:
 
-> Build **<toy>** from `docs/toy-dev-plan.md`: read the ground rules and the toy's section, then follow the process.
+> Build **<toy>** from `docs/toy-dev-plan.md`: read `docs/guides/new-toy.md` and the toy's section, then follow the guide.
 
 | Order | Toy | id | Size | Estimate | Builds |
 |---|---|---|---|---|---|
@@ -24,85 +24,7 @@ Relative minimalism blended with realistic, sweeping light. Shapes stay simple a
 No props, no fussy detail, nothing skeuomorphic. Cut any object that is only there to say what the place is.
 Lens flares follow Buoy Business (Tom, 2026-11-04): haze veil, soft orb, an anamorphic streak in three bands and warm ghosts on the line through the frame centre, screen-blended. The reference is `POST_FS` in `walker/index.html`; Window seat ports it as one function.
 
-`AGENTS.md` is the house spec. This section is what a new toy needs from it.
-
-### Files
-
-| File | Change |
-|---|---|
-| `<id>/index.html` | New page. Copy the skeleton from `pop/index.html`, the reference port. |
-| `toys.json` | New entry: `name`, `number: null`, `sub: "Stimming Lab"`, `emblem: null`, `sound: true`. Draft `nl` and `ipa` for Tom to review. No motto. |
-| `index.html` (menu) | One Lab `<li>` (pattern near the top of `section.lab`) with a placeholder angular brut SVG icon and a `toys.<id> = { play, rest }` GSAP hook. The hook is required: the menu calls it for every Lab entry without a guard. |
-| `.beans/` | One `feature` bean per toy, committed with the code. |
-
-All four start in the Lab (`?lab`). Tom moves a toy to the main shelf and adds `data-done`.
-
-Commit `index.html` through a private index: `GIT_INDEX_FILE=/tmp/<id>.idx git read-tree HEAD`, then `git apply --cached` of your hunks only. Check that the menu script parses before you push.
-
-### Page
-
-- **Head:**
-  - `color-scheme: dark` plus an inline `html{background:oklch(...)}`
-  - viewport with `viewport-fit=cover`
-  - Gabarito, `../shared/stim.css`, `../shared/intro.css`
-- **Body:**
-  - `.intro` div
-  - `.wrap > header[data-shell]`
-  - `main > .stage.stage--<id>`, with a canvas carrying `tabindex=0`, `role=application` and an `aria-label`
-  - a `.fail` notice for no WebGL2
-- **Bar:**
-  1. `.choices` chips, with `aria-pressed`
-  2. one slider
-  3. at most three actions
-  4. Settings (the `#setBtn` plus `div.sets` pattern in `prism/index.html`)
-  5. `dl.how`, at most four rows
-- **About:** `section.about` with `h1.display`, and a `.vignette` kept `hidden` until Tom asks for one.
-- **Importmap:** the AGENTS.md block, word for word.
-- **Wiring:**
-  1. `playIntro({ ready })` from `../shared/intro.js`
-  2. `initPage({ id })` from `../shared/stim.js`
-- **Reuse from `shared/stim.js`:** `fitCanvas`, `whenVisible`, `reduced` and `onReducedChange`, `choices`, `audioKit` with `kit.tone()`, `linFit` and `css`.
-
-### Behaviour
-
-- **Loading:** `ready` includes shader compilation and one first frame, so no compile work lands after the intro clears.
-  - three.js: `await renderer.compileAsync(scene, camera)`, then one render.
-  - Raw WebGL: one draw, then `gl.finish()`.
-- **Sound:** Tone nodes connect to `kit.out`, as in `pop/index.html`. Muted by default; a gesture starts it; the context suspends when idle.
-- **Frame rate:** 30 fps or better.
-- **Idle:** no per-frame work when the page is hidden or idle.
-- **Reduced motion:** respected.
-- **Comments:** ASD-STE100.
-- **Stage:** no copy on it.
-- **Names:** no brand names.
-
-### Rendering bases
-
-- **Star trails, Sonar, Cloud chamber:** raw WebGL2, following `scope/index.html`.
-  - `target()` makes RGBA16F framebuffers.
-  - `decayPass` ping-pongs with `exp(-dt/τ)`.
-  - `whenVisible` stops the loop.
-- **Night viaduct:** three.js 0.170, following `snow/index.html` (EffectComposer, RenderPass, UnrealBloomPass, OutputPass, snow points). It also uses the sky keyframes and shader haze from `walker/index.html`.
-
-### Process
-
-1. `git pull --ff-only`. Create the bean; keep its checklist current.
-2. Build in this order: stage and render, interaction, bar, sound, then the menu entry and `toys.json`.
-3. Send Tom screenshots at each checkpoint. Tom answers in batches.
-4. QA, then commit one logical change at a time and push.
-5. Write the real session cost into the bean.
-
-### QA
-
-The repo has no test tooling. Use a throwaway Playwright script outside the repo.
-
-1. Serve with `python3 -m http.server 8000`. Open `/<id>/` and `/?lab`.
-2. The console is clean on the toy and on the menu, including when you hover the new Lab icon.
-3. Drive the main gesture and every chip and action.
-4. Take screenshots at 1280px and 375px.
-5. Count fps. Headless Linux uses SwiftShader, so its number is a floor; Tom checks on a real device.
-6. Check that reduced motion and a hidden tab stop the frame loop.
-7. Run `node --check` on the module scripts, and check that the menu script parses.
+The house rules for a new toy now live in [guides/new-toy.md](guides/new-toy.md) and the standards it links. The Look above still holds.
 
 ## 1. Star trails (`trails`)
 

@@ -16,7 +16,7 @@ The decisions behind each column are in [code-health.md](../code-health.md).
 ## Rules
 
 - One toy at a time, in that toy's own chat, when Tom picks it.
-- A port must give the same frame and the same sound. Check it in headless Playwright at 1280 px and 375 px.
+- A port must give the same frame and the same sound. Check it in the in-app pane at 1280 px and 375 x 812 (`docs/standards/process.md`, QA).
 - Only approved modules: `audioKit()`, `oklchLinear`, `output.js`, `gl.js`, `detail()`, `fitRenderer`, `noise.js`, `daytime.js`. Rows marked "waits" need Tom first.
 - Tom sets the version after a port. Nothing raises it on its own.
 

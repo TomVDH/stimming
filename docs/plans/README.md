@@ -11,7 +11,7 @@ Rank 19, "the chemistry bench", is one page with two experiments: Electrolysis a
 
 Open one fresh session per toy with:
 
-> Build **<toy>** from `docs/plans/<id>.md`: read the Ground rules in `docs/toy-dev-plan.md`, the batch rules in `docs/plans/README.md`, then the plan, and follow its tasks.
+> Build **<toy>** from `docs/plans/<id>.md`: read `docs/guides/new-toy.md`, the batch rules in `docs/plans/README.md`, then the plan, and follow its tasks.
 
 The session reads those three files, `shared/stim.js`, and only the source sections its plan names.
 Large pages stay closed.
@@ -78,7 +78,7 @@ Kit rules:
 
 ## Batch rules
 
-These add to the Ground rules in toy-dev-plan.md, which still hold in full, including the Look rule.
+These add to [guides/new-toy.md](../guides/new-toy.md) and to the Look rule in toy-dev-plan.md.
 
 ### Finesse first
 
@@ -144,12 +144,12 @@ Every new toy uses Night viaduct's pointer state machine:
 ### Settings
 
 Each setting persists under `stimming.<id>.<key>`, with the `saved()` and `save()` pair from Star trails.
-Settings use the `#setBtn` and `div.sets` popover from Star trails. Its `popover()` helper closes on an outside press and on Escape.
+Settings rows go in the `bar` spec; the shell builds the sheet (`docs/plans/bar-v3.md`).
 
 ## QA
 
-The repo has no test tooling. Keep the Playwright script in the session scratchpad, outside the repo.
-Launch Chromium with the GPU flags in AGENTS.md; WebGPU toys also need `--enable-unsafe-webgpu`.
+Run these checks by hand in the in-app pane on Tom's dev server (`docs/standards/process.md`, QA). Never launch Playwright or Chromium.
+Q7 counted Bar v2 controls; Signal Stim builds the bar from the spec, so Q7 checks that spec.
 
 | # | Check | Pass |
 |---|---|---|
