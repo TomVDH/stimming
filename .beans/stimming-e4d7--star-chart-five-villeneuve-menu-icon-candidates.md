@@ -1,0 +1,21 @@
+---
+# stimming-e4d7
+title: 'Star Chart: five Villeneuve menu icon candidates'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-06T20:05:14Z
+updated_at: 2026-12-06T20:11:40Z
+parent: stimming-e35i
+---
+
+Tom (2026-12-06): "a series of 5 new designs for star chart icon -- villeneuvian -- interactive like the rest, modularize and follow the principles we have followed so far".
+
+Five candidate icons, one module each, in a new icon gallery. The live icon stays until Tom picks one and says yes.
+
+- [x] Five modules in icons/spike/starchart-1/
+- [x] Gallery icons/spike-starchart-1.html shows all five live
+- [x] Each icon reacts to enter, move, leave; idle does no frame work; reduced motion is still
+- [x] Live check on Tom's server, one still per icon
+- [x] Tom has seen them; commit and push
+- [ ] Tom picks one
