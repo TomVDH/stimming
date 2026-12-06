@@ -1,0 +1,321 @@
+// Shared three.js post: bloom with lens dirt, film grade, depth of field.
+// The maths is Railgun's post, as Observatory trimmed it.
+// Observatory is the reference toy.
+// Plan: docs/plans/ts-shared-fx.md, Track A item 1.
+// The three.js classes pass in, so this module imports no library.
+//
+// Use:
+//   import * as THREE from 'three';
+//   import '../shared/flashguard-three.js';
+//   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+//   composer.addPass(bloomPass(THREE, UnrealBloomPass, { strength, radius, threshold, renderer }));
+// Import flashguard-three.js before the first bloomPass().
+import type { CanvasTexture, IUniform, PerspectiveCamera, WebGLRenderer, WebGLRenderTarget } from 'three';
+import type { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import type { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
+import { quality } from './stim.js';
+
+type Three = typeof import('three');
+
+/* ---------- lens dirt ---------- */
+
+/** The three.js classes that lensDirt() needs. Pass the three.js namespace. */
+export type DirtThree = Pick<Three, 'CanvasTexture' | 'NoColorSpace'>;
+
+// A seeded generator keeps the lens dirt the same on every load.
+function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Lens dirt on a 512 x 320 canvas: smudges, specks, a few hairs. */
+export function lensDirt(three: DirtThree, seed = 7): CanvasTexture {
+  const rnd = rng(seed);
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = 512; c.height = 320;
+  // Without a 2D context the dirt stays blank.
+  if (x) {
+    x.fillStyle = '#000'; x.fillRect(0, 0, 512, 320);
+    for (let i = 0; i < 46; i++) {
+      const px = rnd() * 512, py = rnd() * 320, r = 12 + rnd() * 60, g = x.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, `rgba(255,255,255,${0.04 + rnd() * 0.12})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+    }
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.1 + rnd() * 0.35})`; x.beginPath(); x.arc(rnd() * 512, rnd() * 320, 0.4 + rnd() * 1.4, 0, 7); x.fill(); }
+    x.strokeStyle = 'rgba(255,255,255,0.18)'; x.lineWidth = 0.7;
+    for (let i = 0; i < 4; i++) { x.beginPath(); const sx = rnd() * 512, sy = rnd() * 320; x.moveTo(sx, sy); x.bezierCurveTo(sx + 40 * rnd(), sy + 30 * rnd(), sx + 60 * rnd(), sy - 20 * rnd(), sx + 90 * rnd(), sy + 10 * rnd()); x.stroke(); }
+  }
+  const t = new three.CanvasTexture(c);
+  t.colorSpace = three.NoColorSpace;
+  return t;
+}
+
+/* ---------- bloom ---------- */
+
+/** The three.js classes that bloomPass() needs. Pass the three.js namespace. */
+export type BloomThree = Pick<Three, 'Vector2'> & DirtThree;
+
+/** three types the high pass uniforms as a bare object. */
+export type Bloom = UnrealBloomPass & { highPassUniforms: { smoothWidth: IUniform<number> } };
+
+export interface BloomOptions {
+  strength: number;
+  radius: number;
+  threshold: number;
+  /** Its pixel ratio sets the phone rule: half size below 640 CSS px. */
+  renderer: Pick<WebGLRenderer, 'getPixelRatio'>;
+}
+
+/**
+ * UnrealBloomPass on a float target, with Railgun's look.
+ * Soft knee, round Gaussian layers, B-spline upsample, lens dirt, warm halation.
+ * Size: full on High, 0.7 on Standard, half on phones.
+ * The pass's dispose also frees the lens dirt.
+ */
+export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: BloomOptions): Bloom {
+  const bloom = new Unreal(new three.Vector2(256, 256), o.strength, o.radius, o.threshold) as Bloom;
+  const full = bloom.setSize.bind(bloom);
+  // A wide, soft knee: lit stone blooms only a trace.
+  // Lamps run far past it and bloom in full.
+  bloom.highPassUniforms.smoothWidth.value = 5.0;
+  // The composer passes device pixels.
+  bloom.setSize = (w, h) => {
+    const m = w / o.renderer.getPixelRatio() < 640 ? 0.5 : quality() === 'high' ? 1 : 0.7;
+    full(Math.max(1, w * m), Math.max(1, h * m));
+  };
+  // A sigma of radius / 2.5 gives each layer a round falloff.
+  for (const m of bloom.separableBlurMaterials) {
+    const r = m.defines.KERNEL_RADIUS, sg = r / 2.5;
+    m.uniforms.gaussianCoefficients.value = Array.from({ length: r }, (_, i) => Math.exp(-0.5 * i * i / (sg * sg)));
+  }
+  // A cubic B-spline read of each mip keeps the glow round.
+  const cm = bloom.compositeMaterial;
+  cm.fragmentShader = cm.fragmentShader
+    .replace('void main() {', /* glsl */`vec4 bsw(float v) {
+      vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v, s = n * n * n;
+      float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x;
+      return vec4(x, y, z, 6.0 - x - y - z) / 6.0;
+    }
+    vec4 bic(sampler2D t, vec2 uv) {
+      vec2 ts = vec2(textureSize(t, 0)), p = uv * ts - 0.5, fp = fract(p);
+      p -= fp;
+      vec4 xc = bsw(fp.x), yc = bsw(fp.y);
+      vec4 c = p.xxyy + vec2(-0.5, 1.5).xyxy, w = vec4(xc.xz + xc.yw, yc.xz + yc.yw);
+      vec4 o = (c + vec4(xc.yw, yc.yw) / w) / ts.xxyy;
+      float sx = w.x / (w.x + w.y), sy = w.z / (w.z + w.w);
+      return mix(mix(texture2D(t, o.yw), texture2D(t, o.xw), sx), mix(texture2D(t, o.yz), texture2D(t, o.xz), sx), sy);
+    }
+    void main() {`)
+    .replace(/texture2D\(blurTexture([1-5]), vUv\)/g, 'bic(blurTexture$1, vUv)')
+    // Lens dirt: smudges and specks light up where the bloom is bright.
+    .replace('vec4 bsw(float v) {', 'uniform sampler2D tDirt;\n    uniform float uDirtK;\n    vec4 bsw(float v) {')
+    .replace(/\}\s*$/, '  gl_FragColor.rgb *= 1.0 + uDirtK * texture2D(tDirt, vUv).rgb;\n}');
+  const dirt = lensDirt(three);
+  cm.uniforms.tDirt = { value: dirt };
+  cm.uniforms.uDirtK = { value: 1.6 };
+  cm.needsUpdate = true;
+  // Halation: the widest blur levels bleed warm red, as on film.
+  bloom.bloomTintColors[3].set(1.0, 0.72, 0.55);
+  bloom.bloomTintColors[4].set(1.0, 0.55, 0.38);
+  const free = bloom.dispose.bind(bloom);
+  bloom.dispose = () => { free(); dirt.dispose(); };
+  return bloom;
+}
+
+/* ---------- film grade ---------- */
+
+/** The three.js classes that filmGrade() needs. Pass the three.js namespace. */
+export type GradeThree = Pick<Three, 'Vector2' | 'Vector3'>;
+
+/** The grade's base look: shadow tint, vignette and grain. */
+export interface GradeLook { tint: [number, number, number]; vig: number; vigIn: number; grain: number }
+
+/**
+ * A linear grade before tone mapping: split tone, contrast, vignette, grain.
+ * Set uRes to the frame in device pixels.
+ * Step uSeed each frame to move the grain.
+ */
+export function filmGrade(three: GradeThree, Shader: typeof ShaderPass, { tint, vig, vigIn, grain }: GradeLook): ShaderPass {
+  return new Shader({
+    uniforms: {
+      tDiffuse: { value: null },
+      uRes: { value: new three.Vector2(1, 1) },
+      uTint: { value: new three.Vector3(...tint) },
+      uVig: { value: vig },
+      uVigIn: { value: vigIn },
+      uGrain: { value: grain },
+      uSeed: { value: 0 },
+      // The grain's cell in device pixels: 1 is one hash per pixel.
+      uCell: { value: 1 },
+      // Contrast power, saturation and brightness: Railgun's defaults.
+      uCon: { value: 0.24 }, uSat: { value: 1.06 }, uBri: { value: 0.78 },
+    },
+    vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform vec2 uRes;
+    uniform vec3 uTint;
+    uniform float uVig, uVigIn, uGrain, uSeed, uCell, uCon, uSat, uBri;
+    varying vec2 vUv;
+    float h(vec2 p) {
+      uvec2 q = uvec2(p);
+      uint n = (q.x * 1597334677u) ^ (q.y * 3812015801u);
+      n *= 1597334677u; n ^= n >> 16; n *= 2246822519u; n ^= n >> 13;
+      return float(n) / 4294967295.0;
+    }
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb + uTint;
+      float l0 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c *= mix(vec3(0.9, 0.97, 1.12), vec3(1.1, 1.0, 0.88), smoothstep(0.0, 0.5, sqrt(max(l0, 0.0))));
+      // Contrast: shadows sink and highs lift round a mid grey.
+      float lc = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
+      c *= pow(lc / 0.18, uCon);
+      lc = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      // A restrained palette: colour pulled back, shadows cool, highs warm.
+      c = max(mix(vec3(lc), c, uSat), 0.0) * uBri;
+      c *= mix(vec3(0.94, 0.98, 1.06), vec3(1.04, 1.0, 0.95), smoothstep(0.02, 0.6, lc));
+      // A soft matte floor: the deepest blacks lift a touch.
+      c += vec3(0.004, 0.0045, 0.006) * (1.0 - smoothstep(0.0, 0.05, lc));
+      vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+      c *= 1.0 - uVig * smoothstep(uVigIn, 1.1, length(q));
+      // Grain: one hash per cell, strongest in the shadows.
+      float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      vec2 gp = floor(gl_FragCoord.xy / uCell) + vec2(uSeed * 37.0, uSeed * 91.0);
+      c *= 1.0 + (h(gp) - 0.5) * uGrain * (1.2 - 0.6 * smoothstep(0.0, 0.3, lum)) * 2.0;
+      gl_FragColor = vec4(max(c, 0.0), 1.0);
+    }`,
+  });
+}
+
+/* ---------- depth of field: a gather blur from the scene's depth ---------- */
+// Each pixel gathers a spiral of samples.
+// A sample counts when its own blur circle reaches this pixel.
+// So bright out-of-focus points spread into round discs.
+
+/** The three.js classes that dofPass() needs. Pass the three.js namespace. */
+export type DofThree = Pick<Three, 'DepthTexture' | 'HalfFloatType' | 'ShaderMaterial' | 'Vector2' | 'WebGLRenderTarget'>;
+
+/** The post-processing classes that dofPass() needs, from three/addons/postprocessing/Pass.js. */
+export interface DofAddons { Pass: typeof Pass; FullScreenQuad: typeof FullScreenQuad }
+
+export type Dof = Pass & {
+  /**
+   * focus: metres from the eye.
+   * aperture: the blur at infinity, a share of the frame's height.
+   */
+  set(focus: number, aperture: number): void;
+  /** Compiles the pass's shader once, off screen, before the first use. */
+  warm(r: WebGLRenderer): void;
+};
+
+// Samples in the spiral.
+const DOF_N = 48;
+// The largest blur circle, in pixels at a 752 px tall frame.
+const DOF_MAX_R = 14;
+
+const dofVert = /* glsl */`
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const dofFrag = /* glsl */`
+  uniform sampler2D tColor, tDepth;
+  uniform vec2 uRes;
+  uniform float uNear, uFar, uFocus, uAperture, uMaxR;
+  varying vec2 vUv;
+  // The depth buffer's value to metres from the eye.
+  float metres(float d) { return uNear * uFar / (uFar - d * (uFar - uNear)); }
+  // The blur circle's radius in pixels at a distance.
+  // It grows with the distance from the focus plane, on both sides.
+  float coc(float z) { return min(uMaxR, uAperture * uRes.y * abs(1.0 - uFocus / z)); }
+  // A random turn per pixel.
+  // It breaks the spiral's rings into fine noise.
+  float spin(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832; }
+  void main() {
+    vec4 c0 = texture2D(tColor, vUv);
+    float rot = spin(gl_FragCoord.xy);
+    float z0 = metres(texture2D(tDepth, vUv).x);
+    float r0 = coc(z0);
+    vec3 acc = c0.rgb;
+    float wsum = 1.0;
+    for (int i = 0; i < ${DOF_N}; i++) {
+      float f = (float(i) + 0.5) / float(${DOF_N});
+      float r = sqrt(f) * uMaxR;
+      float a = float(i) * 2.39996 + rot;
+      vec2 uv = vUv + vec2(cos(a), sin(a)) * r / uRes;
+      vec3 c = texture2D(tColor, uv).rgb;
+      float z = metres(texture2D(tDepth, uv).x);
+      // A sample behind this pixel spreads no wider than this pixel's blur.
+      // So a sharp subject keeps its edge over a soft background.
+      float rs = z > z0 ? min(coc(z), r0) : coc(z);
+      float w = smoothstep(r - 1.0, r + 1.0, rs);
+      // Bright samples weigh more, so highlights open into discs.
+      float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      w *= 1.0 + 4.0 * max(0.0, lum - 0.8);
+      acc += c * w;
+      wsum += w;
+    }
+    gl_FragColor = vec4(acc / wsum, c0.a);
+  }`;
+
+/**
+ * The depth of field pass.
+ * It reads the composer's read target and its depth texture.
+ * The composer's target needs a DepthTexture.
+ * warm() expects that target: half float, 4 samples, a depth texture.
+ */
+export function dofPass(three: DofThree, addons: DofAddons, camera: PerspectiveCamera): Dof {
+  const mat = new three.ShaderMaterial({
+    uniforms: {
+      tColor: { value: null }, tDepth: { value: null },
+      uRes: { value: new three.Vector2(1, 1) },
+      uNear: { value: camera.near }, uFar: { value: camera.far },
+      uFocus: { value: 10 }, uAperture: { value: 0.01 }, uMaxR: { value: DOF_MAX_R },
+    },
+    vertexShader: dofVert,
+    fragmentShader: dofFrag,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const quad = new addons.FullScreenQuad(mat);
+  const U = mat.uniforms;
+
+  class DofPass extends addons.Pass {
+    set(focus: number, aperture: number): void {
+      U.uFocus.value = focus;
+      U.uAperture.value = aperture;
+    }
+    setSize(w: number, h: number): void {
+      U.uRes.value.set(w, h);
+      // The largest circle keeps its share of the frame's height.
+      U.uMaxR.value = DOF_MAX_R * h / 752;
+    }
+    render(r: WebGLRenderer, write: WebGLRenderTarget, read: WebGLRenderTarget): void {
+      U.tColor.value = read.texture;
+      U.tDepth.value = read.depthTexture;
+      U.uNear.value = camera.near;
+      U.uFar.value = camera.far;
+      r.setRenderTarget(this.renderToScreen ? null : write);
+      quad.render(r);
+    }
+    warm(r: WebGLRenderer): void {
+      // The GPU builds its draw state per target format.
+      const rt = new three.WebGLRenderTarget(1, 1, { type: three.HalfFloatType, samples: 4, depthTexture: new three.DepthTexture(1, 1) });
+      r.setRenderTarget(rt);
+      quad.render(r);
+      r.setRenderTarget(null);
+      rt.depthTexture?.dispose();
+      rt.dispose();
+    }
+    dispose(): void {
+      mat.dispose();
+      quad.dispose();
+    }
+  }
+  return new DofPass();
+}

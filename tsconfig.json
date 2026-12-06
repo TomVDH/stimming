@@ -33,6 +33,7 @@
     "shared/signal.js",
     "shared/signal-tray.js",
     "shared/intro.js",
-    "shared/volnoise.js"
+    "shared/volnoise.js",
+    "shared/three-post.js"
   ]
 }

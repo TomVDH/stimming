@@ -54,3 +54,4 @@ __pycache__/
 
 # Shared FX modules build from their sibling TypeScript sources.
 /shared/volnoise.js
+/shared/three-post.js

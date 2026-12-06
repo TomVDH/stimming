@@ -35,9 +35,9 @@ Border Run (`benelux`) runs on the Train Ride bundle and owns no entry.
 
 | Fact | Value |
 |---|---|
-| TypeScript in `shared/` | The shell and the menu only: `stim`, `intro`, `signal`, `signal-core`, `signal-tray`, `control-inspect`, `mobile`, `ui-motion`, `shell-types` |
-| FX modules | All plain `.js`. 7 carry `// @ts-check`: atmosphere, clouds, noise, precipfield, smoke, sunmoon, tarp |
-| Build for a shared `.ts` | Works today, by hand in three places: the `menuEntries` list in `tools/build.mjs`, the `include` list in `shared/tsconfig.json`, and `.gitignore` |
+| TypeScript in `shared/` | The shell and the menu: `stim`, `intro`, `signal`, `signal-core`, `signal-tray`, `control-inspect`, `mobile`, `ui-motion`, `shell-types`. FX since 2026-12-06: `volnoise`, `three-post` |
+| Older FX modules | Plain `.js`. 7 carry `// @ts-check`: atmosphere, clouds, noise, precipfield, smoke, sunmoon, tarp |
+| Build for a shared `.ts` | Works today, by hand in four places: the `menuEntries` list in `tools/build.mjs`, the `include` list in `shared/tsconfig.json`, the `exclude` list in the root `tsconfig.json`, and `.gitignore` |
 | GLSL in a shared `.ts` | Template strings only: the unbundled build has no `.glsl` loader |
 
 Plan progress:
@@ -45,7 +45,7 @@ Plan progress:
 | Plan | Built | Not built |
 |---|---|---|
 | [shared-kit.md](shared-kit.md) | 1 K3 lighting, as `shared/smoke.js` (9 adopters, 0 px changed) | 2 WebGL2 fluid, 3 sparks and heat, 4 water v2, 5 post sweep (`bkCoc`, `dirt.js`), 6 wet glass wipe, 7 spectrum, 8 translucent, 9 fibre, 10 sky dome and stars |
-| [shared-modules.md](shared-modules.md) | none of its five phases | three-kit, three-post, sdf, pbr, fluid, volume, samples |
+| [shared-modules.md](shared-modules.md) | Phase 2 in part: `three-post.ts` (bloom, lens dirt, grade, depth of field) | three-kit, the rest of three-post (`createComposer`, `calmCap`), sdf, pbr, fluid, volume, samples |
 
 The copies still grow:
 
@@ -63,7 +63,7 @@ No port is needed. Each source already takes its inputs as arguments, or nearly 
 
 | # | Module | Source (lines) | Feeds | Evidence |
 |---|---|---|---|---|
-| 1 | three.js bloom with lens dirt, grade, depth of field | `observatory/src/post/bloom.ts` (95), `grade.ts` (62), `dof.ts` (122); Railgun's twin | three-post, `stimming-u5tu`, shared-kit 5 | Near copy in 2 toys; reads no toy state; 45 local bloom setups wait |
+| 1 | three.js bloom with lens dirt, grade, depth of field | Done 2026-12-06: `shared/three-post.ts` (`stimming-v8nb`), from `observatory/src/post/bloom.ts`, `grade.ts`, `dof.ts`. Railgun's twin (`railgun/src/post/`) moves in Railgun's own chat | three-post, `stimming-u5tu`, shared-kit 5 | Near copy in 2 toys; reads no toy state; 45 local bloom setups wait |
 | 2 | Volume noise bake | Done 2026-12-06: `shared/volnoise.ts` (`stimming-alwb`), from `flarestack/src/scene/volnoise.ts` | volume, `stimming-y6mo` | GLSL word for word with Railgun's bake. Copies to mothball, each in its toy's chat: `railgun/storms.js` `VOL_NOISE` with `railgun/src/fx/volnoise.ts` (96 cubed), `calaeno/trail.js` `bakeVol` |
 | 3 | 2D stable fluid | `flarestack/src/sea/foamfluid.ts` (163); `salmonrun/src/sim/fine.ts` (135) | fluid (2D) | The same pass set in 2 toys |
 | 4 | FFT ocean | `flarestack/src/sea/fft.ts` (170), `spectrum.ts` (92) | water v2 | Free; `spikewater.ts` reuses it |

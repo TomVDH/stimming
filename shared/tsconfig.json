@@ -12,6 +12,7 @@
     "signal-tray.ts",
     "intro.ts",
     "volnoise.ts",
+    "three-post.ts",
     "types/*.d.ts",
     "../tests/shell-types.ts"
   ]
