@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-06T21:16:51Z
+updated_at: 2026-12-06T21:25:55Z
 parent: stimming-p0bu
 ---
 
@@ -34,3 +34,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - Dust from the cut: grains and haze carried by the air, glowing in the lamp beam (Tom: wants dust flying off and under the lamp).
 
 - Light: cool-over-warm fill 0.6, warm ceiling wash on wall and bench, fog, lighter wall, hung tools mirror less (Tom: wall black, tools weirdly lit).
+
+- Dust floats longer (18-32 s), no early despawn, slower, broader air (Tom: aggressive despawning, too much like a fluid particle system).

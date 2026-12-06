@@ -12,11 +12,11 @@ import { camera, LEN, R0, scene } from './world.ts';
 export const DUST = { amount: 1 };
 
 // Motes are single grains; haze is a soft cloud of many.
-const MOTES = 4000, HAZE = 400, N = MOTES + HAZE;
+const MOTES = 6000, HAZE = 300, N = MOTES + HAZE;
 // Wood volume for one mote and for one haze puff.
-const PER_MOTE = 0.00003, PER_HAZE = 0.0006;
+const PER_MOTE = 0.00006, PER_HAZE = 0.0009;
 // The share of the work's surface speed that the air near it takes.
-const DRAG_AIR = 0.05;
+const DRAG_AIR = 0.03;
 // Where the warm lamp makes a slow updraft: under the shade, in x and z.
 const SHADE = spot.position.clone();
 
@@ -90,18 +90,25 @@ scene.add(cloud);
 let nextMote = 0, nextHaze = MOTES, alive = 0, t = 0;
 let owed = { mote: 0, haze: 0 };
 
+// A free slot from `from` on: dead, or near the end of its life. -1 when the air is full.
+function free(from: number, lo: number, n: number) {
+  for (let k = 0; k < 48; k++) {
+    const i = lo + ((from - lo + k) % n);
+    if (life[i] <= 0 || age[i] > life[i] * 0.92) return i;
+  }
+  return -1;
+}
 function spawn(i: number, x: number, r: number, haze: boolean) {
   if (life[i] <= 0) alive++;
-  // Dust leaves the cut at the front of the work, running down with the surface.
-  pos[i * 3] = x + (Math.random() - 0.5) * 0.08;
-  pos[i * 3 + 1] = (Math.random() - 0.6) * 0.08;
-  pos[i * 3 + 2] = r + 0.01 + Math.random() * 0.03;
-  const s = Math.PI * 2 * state.spin * r * DRAG_AIR * 3;
-  vel[i * 3] = (Math.random() - 0.5) * 0.6;
-  vel[i * 3 + 1] = -s * (0.4 + Math.random() * 0.6);
-  vel[i * 3 + 2] = 0.3 + Math.random() * 0.8;
+  // Dust leaves the cut in a loose puff at the front of the work.
+  pos[i * 3] = x + (Math.random() - 0.5) * 0.12;
+  pos[i * 3 + 1] = (Math.random() - 0.7) * 0.12;
+  pos[i * 3 + 2] = r + 0.01 + Math.random() * 0.06;
+  vel[i * 3] = (Math.random() - 0.5) * 0.3;
+  vel[i * 3 + 1] = -(0.1 + Math.random() * 0.3) * Math.min(1, state.spin);
+  vel[i * 3 + 2] = 0.1 + Math.random() * 0.3;
   age[i] = 0;
-  life[i] = haze ? 3 + Math.random() * 3 : 8 + Math.random() * 8;
+  life[i] = haze ? 6 + Math.random() * 5 : 18 + Math.random() * 14;
   size[i] = haze ? 0.12 + Math.random() * 0.12 : 0.004 + Math.random() * 0.006;
   data[i * 4 + 2] = Math.random();
   data[i * 4 + 3] = haze ? 1 : 0;
@@ -112,13 +119,18 @@ export function puff(vol: number, x: number, r: number) {
   if (vol <= 0) return;
   owed.mote += vol * DUST.amount / PER_MOTE;
   owed.haze += vol * DUST.amount / PER_HAZE;
-  for (let n = 0; owed.mote >= 1 && n < 60; n++, owed.mote--) {
-    spawn(nextMote, x, r, false);
-    nextMote = (nextMote + 1) % MOTES;
+  // A full air takes no more: no grain is cut short.
+  for (let n = 0; owed.mote >= 1 && n < 30; n++, owed.mote--) {
+    const i = free(nextMote, 0, MOTES);
+    if (i < 0) break;
+    spawn(i, x, r, false);
+    nextMote = (i + 1) % MOTES;
   }
-  for (let n = 0; owed.haze >= 1 && n < 4; n++, owed.haze--) {
-    spawn(nextHaze, x, r, true);
-    nextHaze = MOTES + ((nextHaze - MOTES + 1) % HAZE);
+  for (let n = 0; owed.haze >= 1 && n < 3; n++, owed.haze--) {
+    const i = free(nextHaze, MOTES, HAZE);
+    if (i < 0) break;
+    spawn(i, x, r, true);
+    nextHaze = MOTES + ((i - MOTES + 1) % HAZE);
   }
   owed.mote = Math.min(owed.mote, 4);
   owed.haze = Math.min(owed.haze, 1);
@@ -132,13 +144,13 @@ function airAt(x: number, y: number, z: number) {
   // Outside the work the swirl falls off as a free vortex.
   const along = Math.abs(x) < LEN / 2 + 0.2 ? R0 * R0 / d2 : 0;
   air.set(0, -w * z * along, w * y * along);
-  // Eddies: smooth, slow, never still.
-  air.x += 0.1 * (Math.sin(y * 1.7 + t * 0.31) + Math.cos(z * 1.3 - t * 0.23));
-  air.y += 0.07 * (Math.sin(z * 1.9 + t * 0.27) + Math.cos(x * 1.1 + t * 0.19));
-  air.z += 0.08 * (Math.sin(x * 1.5 - t * 0.35) + Math.cos(y * 1.2 + t * 0.17));
+  // Eddies: broad, slow, never still.
+  air.x += 0.05 * (Math.sin(y * 1.1 + t * 0.13) + Math.cos(z * 0.9 - t * 0.11));
+  air.y += 0.035 * (Math.sin(z * 1.3 + t * 0.12) + Math.cos(x * 0.8 + t * 0.09));
+  air.z += 0.04 * (Math.sin(x * 1.0 - t * 0.15) + Math.cos(y * 0.9 + t * 0.08));
   // The hot shade lifts the air under it.
   const dx = x - SHADE.x, dz = z - SHADE.z;
-  if (y < SHADE.y - 0.15) air.y += 0.07 * Math.exp(-(dx * dx + dz * dz) * 3);
+  if (y < SHADE.y - 0.15) air.y += 0.05 * Math.exp(-(dx * dx + dz * dz) * 3);
   // Cool air over the beam holds the dust down under the shade.
   air.y -= Math.max(0, y - 0.8) * 0.4;
   return air;
@@ -147,17 +159,19 @@ function airAt(x: number, y: number, z: number) {
 export function stepDust(dt: number) {
   if (!alive) return;
   t += dt;
-  const relax = 1 - Math.exp(-dt * 2.5);
+  // Grains answer the air slowly, so they glide.
+  const relax = 1 - Math.exp(-dt * 0.9);
   for (let i = 0; i < N; i++) {
     if (life[i] <= 0) continue;
     age[i] += dt;
     if (age[i] >= life[i]) { life[i] = 0; data[i * 4] = 0; alive--; continue; }
     const j = i * 3;
     const a = airAt(pos[j], pos[j + 1], pos[j + 2]);
-    // Each grain eases toward the air speed and settles a little.
-    vel[j] += (a.x - vel[j]) * relax;
-    vel[j + 1] += (a.y - 0.04 - vel[j + 1]) * relax;
-    vel[j + 2] += (a.z - vel[j + 2]) * relax;
+    // Each grain wanders on its own and settles very slowly.
+    const sd = data[i * 4 + 2] * 40, ta = t + sd;
+    vel[j] += (a.x + 0.025 * Math.sin(ta * 0.7 + sd) - vel[j]) * relax;
+    vel[j + 1] += (a.y - 0.012 + 0.02 * Math.sin(ta * 0.53 + 2 * sd) - vel[j + 1]) * relax;
+    vel[j + 2] += (a.z + 0.025 * Math.cos(ta * 0.61 + 3 * sd) - vel[j + 2]) * relax;
     pos[j] += vel[j] * dt;
     pos[j + 1] += vel[j + 1] * dt;
     pos[j + 2] += vel[j + 2] * dt;
@@ -169,14 +183,18 @@ export function stepDust(dt: number) {
     }
     const f = age[i] / life[i];
     const haze = data[i * 4 + 3] > 0.5;
-    // Fade in fast, out slow; haze spreads as it fades.
-    data[i * 4] = Math.min(1, f * 12) * (1 - f) * (haze ? 0.12 : 0.85);
+    // Fade in, hold, then a long soft fade; haze spreads as it fades.
+    data[i * 4] = Math.min(1, f * 10) * (1 - smooth(0.45, 1, f)) * (haze ? 0.1 : 0.85);
     data[i * 4 + 1] = size[i] * (haze ? 1 + f * 2.5 : 1);
   }
   aPos.needsUpdate = true;
   aData.needsUpdate = true;
 }
 export const dustAlive = () => alive > 0;
+function smooth(a: number, b: number, x: number) {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+}
 // The lamp, the lens and the canvas size feed the shader before each draw.
 export function syncDust() {
   u.uCos.value.set(Math.cos(spot.angle), Math.cos(spot.angle * (1 - spot.penumbra)), 0);
