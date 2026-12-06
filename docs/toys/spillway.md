@@ -38,7 +38,7 @@ Bar: v3.
 
 | Slot | Holds |
 |---|---|
-| Actions | Open all (Space): opens or closes all gates |
+| Actions | Open (Space): opens or closes all gates |
 | Slider | Gates: the level of all five |
 | Settings | Quality (shared), Reset |
 | How to play | Drag, click, Space, arrows |
