@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T19:29:24Z
-updated_at: 2026-12-06T21:56:11Z
+updated_at: 2026-12-06T22:14:33Z
 parent: stimming-e35i
 ---
 
@@ -58,3 +58,5 @@ Seen by the audit, left to `stimming-4vft`: the bow-tie haze wings on every star
 - Light rays offset (item 11, Tom's ghosting report): bean `stimming-4plk`.
 
 - [x] G4 (bean `stimming-e77n`, Tom signed off 2026-12-06): far out, the wide glare fades out and the far orb is at half strength.
+
+- 2026-12-06: Star weather (Tom: "dont we have more extreme and accurate star weather"). Item 2, a real CME: stimming-4did. Next: item 1, the flare's two parallel ribbon lines on the surface.

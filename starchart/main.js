@@ -7,7 +7,7 @@ import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
 import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.js';
-import { makeRender } from './render.js';
+import { makeRender, MAX_CME } from './render.js';
 import { makeSound } from './sound.js';
 import { chartItems, fillPortraits } from './chart.js';
 import { glyph } from './glyphs.js';
@@ -125,9 +125,12 @@ const HIT_LIFE = 4;
 const swirlIn = () => { const t = clamp((1.4 - cam.z) / 0.9); return t * t * (3 - 2 * t); };
 // How many swirl particles live: Calm halves them.
 const swirlCount = () => Math.round(MAX_INFALL * Math.min(1, fxv('fxSwirl')) * (calmMotion() ? 0.5 : 1));
+// The CMEs in flight: a direction in the camera's frame, an age, a light and a seed.
+const cmes = [];
 // A new star starts calm: no flare, eruption or falling star carries over unseen.
 function clearActivity() {
   sun.flares.length = 0;
+  cmes.length = 0;
   resetTde(tde);
   infall = null;
   hit = null;
@@ -930,8 +933,28 @@ function flareAt(rg) {
   if (!fl) return;
   const p = regionPoint(rg);
   snd.flare(clamp(toCss(p.v)[0] / cssW * 2 - 1, -1, 1), st.star, fl.k);
+  launchCme(rg, fl.k);
   poke();
 }
+// A tap's flare throws a CME out into space.
+// Its direction stays in the camera's frame, so the star's spin does not bend it.
+function launchCme(rg, k) {
+  if (cmes.length >= MAX_CME) return;
+  const v = toView(rg.c);
+  // CAM turns the camera frame to the view; its transpose turns back.
+  const c = [0, 1, 2].map(i => CAM[0][i] * v[0] + CAM[1][i] * v[1] + CAM[2][i] * v[2]);
+  cmes.push({ c, t: 0, k, seed: Math.random() * 100 });
+}
+// The CME's light ends at CME_END s.
+const CME_END = 26;
+function stepCmes(dt) {
+  for (const m of cmes) m.t += dt;
+  for (let i = cmes.length - 1; i >= 0; i--) if (cmes[i].t >= CME_END) cmes.splice(i, 1);
+}
+// The front's distance from the star's centre, in radii: a fast start, then a coast.
+const cmeFront = t => 1.04 + 0.42 * (t - 1.6 * (1 - Math.exp(-t / 1.6)));
+// The light rises in 0.6 s, holds, and fades from 14 s.
+const cmeLight = m => m.k * clamp(m.t / 0.6) * (1 - clamp((m.t - 14) / (CME_END - 14)));
 // Space flares each region in view in turn, or drops a star into a black hole.
 function flareNext() {
   if (canHoleTap()) { dropAt(cssW * (0.25 + 0.5 * Math.random()), cssH * (0.25 + 0.5 * Math.random())); return; }
@@ -1187,7 +1210,7 @@ const frameState = {
   fx1: new Float32Array(4), fx2: new Float32Array(4), fx3: new Float32Array(4), fx4: new Float32Array(4), fx5: new Float32Array(4),
   egg: new Float32Array(16), dim: new Float32Array(8),
   hole: new Float32Array(4), holeSky: new Float32Array(2), holeF: new Float32Array(2), holeV: new Float32Array(4), holeQ: new Float32Array(4),
-  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
+  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
   bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48),
 };
 // The view on the last frame: motion blur maps each pixel to where it stood then.
@@ -1417,6 +1440,11 @@ function makeFrame() {
     const k = qk.light * (calm ? 0.35 : 1);
     f.quake.set([flash * k, 1 + 3.5 * (1 - Math.exp(-t / 1.5)), ring * k, tail * k]);
   } else { f.quake.fill(0); quakeOf = ''; }
+  f.cme.fill(0); f.cme2.fill(0);
+  cmes.forEach((m, k) => {
+    f.cme.set([...camView(m.c), cmeFront(m.t) * R], k * 4);
+    f.cme2.set([m.t, cmeLight(m) * (calm ? 0.6 : 1), m.seed, 0], k * 4);
+  });
   // Every pulsar flash, near or far, keeps under 2.5 flashes a second: fast spins blend to a glow.
   const flashRate = (egg?.kind === 'voice' ? egg.rate : 1) / spinOf(star);
   f.flashW = star.beam ? 1 - 0.8 * clamp((flashRate - 1.5) / 1) : 1;
@@ -1564,6 +1592,7 @@ function frame(now) {
     const adapting = stepEye(dt);
     stepFlares(sun, dt * flarePace(STARS[shown]) * (calm ? 0.8 : 1));
     stepProms(sun, dt * (calm ? 0.8 : 1));
+    stepCmes(dt * (calm ? 0.6 : 1));
     // The swirl moves with the drift, so it stops when the toy sleeps.
     if (STARS[shown].hole && !calm && swirlIn() > 0 && swirlCount() > 0) {
       infall ??= makeInfall();

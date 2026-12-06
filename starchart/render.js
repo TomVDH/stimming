@@ -6,6 +6,8 @@ import { TRI_VS, program, linked, target, free, bind, tri, to, uniforms, nextFra
 import { bloomChain } from '../shared/glow.js';
 import { idle } from '../shared/stim.js';
 import { R, BCRIT, STRIDE, MAX_STRANDS, NR, MAX_FLARES, STARS } from './sun.js';
+// The most CMEs in flight at once.
+export const MAX_CME = 4;
 import { TDE_STRIDE, MAX_TDE } from './tde.js';
 import { MAX_INFALL } from './infall.js';
 // Each simulated swirl particle draws as this many dots.
@@ -2395,6 +2397,8 @@ uniform vec3 uBowC;
 uniform float uPulse;
 // A magnetar's giant flare: the flash, the fireball's radius in R, its light, the pulsing tail.
 uniform vec4 uQuake;
+// CMEs: the direction in the view and the front's distance; the age in s, light and seed.
+uniform vec4 uCme[${MAX_CME}], uCme2[${MAX_CME}];
 // The camera's turn: a nebula that hangs in space turns with a drag.
 uniform mat3 uCamM;
 uniform vec2 uRes, uC;
@@ -3075,6 +3079,65 @@ vec3 quake(vec2 P, float r) {
   float tail = uQuake.w * exp(-max(r - R, 0.0) / (3.0 * R));
   return hot * (flash + shell * 0.8) + vec3(0.7, 0.62, 1.0) * tail;
 }
+// 2D value noise that wraps every w along x: four hashes, no seam round a circle.
+float vnw(vec2 p, float w) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float x0 = mod(i.x, w), x1 = mod(i.x + 1.0, w);
+  return mix(mix(hash(vec2(x0, i.y)), hash(vec2(x1, i.y)), f.x), mix(hash(vec2(x0, i.y + 1.0)), hash(vec2(x1, i.y + 1.0)), f.x), f.y);
+}
+// A coronal mass ejection, after the ice-cream cone model.
+// A shell on a cone from the star's centre, 0.5 rad half angle, a wide fast CME.
+// It shows the three parts of a white-light CME: a bright front, a dark cavity, a bright core.
+vec3 cme(vec2 P, float r) {
+  vec3 acc = vec3(0.0);
+  vec3 tint = mix(vec3(1.0), grade(vec2(0.9, 0.15)), 0.35);
+  for (int k = 0; k < ${MAX_CME}; k++) {
+    float L = uCme2[k].y;
+    if (L <= 0.0) continue;
+    vec3 n = uCme[k].xyz;
+    float F = uCme[k].w;
+    // sin(0.5): the shell's radius over its centre's distance.
+    const float SW = 0.479;
+    float d = F / (1.0 + SW), rs = d * SW;
+    vec3 C = n * d;
+    vec2 q = P - C.xy;
+    float p = length(q);
+    if (p > rs * 1.35) continue;
+    // The star hides the far side; over the disk only the near side shows.
+    float vis = r < R ? smoothstep(-0.3 * rs, 0.3 * rs, C.z) : 1.0;
+    if (vis <= 0.0) continue;
+    float seed = uCme2[k].z, age = uCme2[k].x;
+    // The column through a shell from 0.8 to 1.0 of rs, over rs: a bright rim, a dark cavity.
+    float shell = (sqrt(max(rs * rs - p * p, 0.0)) - sqrt(max(0.64 * rs * rs - p * p, 0.0))) * 2.0 / rs;
+    // The front frays into loops and fine streaks.
+    // Cheap wrapped 2D noise keeps a sky-wide bubble light on the GPU.
+    float u = atan(q.y, q.x) / 6.2831853 + 0.5;
+    float fil = 0.65 * vnw(vec2(u * 6.0, p / rs * 2.5 + age * 0.08 + seed), 6.0) + 0.35 * vnw(vec2(u * 12.0, p / rs * 5.0 + seed), 12.0);
+    float str = vnw(vec2(u * 24.0, p / rs * 7.0 - seed), 24.0);
+    shell *= (0.25 + 1.6 * fil * fil) * (0.5 + str);
+    // Seen side-on the bubble is open below: its rim fades toward the star.
+    float side = length(n.xy);
+    float front = side > 1e-3 ? dot(q / max(p, 1e-3), n.xy / side) : 1.0;
+    shell *= mix(1.0, smoothstep(-0.75, 0.35, front), smoothstep(0.2, 0.7, side));
+    // The shock runs just ahead of the front: a faint, smooth sheath.
+    float shock = 0.18 * exp(-pow((p - rs * 1.12) / (0.07 * rs), 2.0)) * smoothstep(-0.5, 0.5, front);
+    // The core is the lifted prominence: a knotted twist low in the cavity.
+    vec2 cc = P - n.xy * (d - 0.25 * rs);
+    float cr = 0.28 * rs;
+    // Only pixels near the core pay for its knots.
+    float cd = dot(cc, cc) / (cr * cr), core = 0.0;
+    if (cd < 6.0) {
+      vec2 kq = cc / cr * 1.8 + seed + age * 0.12;
+      float knot = 0.65 * vnw(kq, 1e4) + 0.35 * vnw(kq * 2.03 + 7.1, 1e4);
+      core = exp(-cd) * (0.4 + 1.8 * knot * knot);
+    }
+    // The light thins as the cloud spreads.
+    float fade = L * pow(R / F, 1.1) * vis;
+    acc += (tint * (shell * 0.55 + shock) + vec3(1.0, 0.92, 0.9) * core * 0.9) * fade;
+  }
+  return acc;
+}
 // The star's own light at a point: full on the disk, falling off above it.
 float starLight(vec2 P) {
   // A black hole's shadow gives no light; its disc, round the shadow, lights the glass.
@@ -3225,6 +3288,7 @@ void main() {
   if (uBow.x > 0.0) c += runaway(P) * (uBow.w > 3.5 ? smoothstep(R, R * 1.5, r) : uBow.w > 1.5 && uBow.w < 2.5 ? 0.9 * smoothstep(24.0 * uSc, 5.0 * uSc, rp) : (uBow.w < 0.5 || uBow.w > 2.5 ? smoothstep(0.0, 0.35, uCam.w) * 0.8 : 0.25 + 0.35 * uCam.w) * smoothstep(R, R * 1.1, r));
 #endif
   if (uQuake.x + uQuake.z + uQuake.w > 0.0) c += quake(P, r);
+  c += cme(P, r);
   // The lens: each saturated core throws the anamorphic flare.
   vec3 fl = vec3(0.0);
   for (int k = 0; k < ${MAX_FLARES}; k++) {
@@ -3886,6 +3950,8 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform3fv(f.u.uBowC, v.bowC);
     gl.uniform1f(f.u.uPulse, v.pulse);
     gl.uniform4fv(f.u.uQuake, v.quake);
+    gl.uniform4fv(f.u.uCme, v.cme);
+    gl.uniform4fv(f.u.uCme2, v.cme2);
     gl.uniformMatrix3fv(f.u.uCamM, false, v.camM);
     gl.uniform4fv(f.u.uFilm, v.film);
     gl.uniform4fv(f.u.uFx1, v.fx1);
