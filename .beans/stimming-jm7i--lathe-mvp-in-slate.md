@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-06T20:52:36Z
+updated_at: 2026-12-06T21:05:48Z
 parent: stimming-p0bu
 ---
 
@@ -15,7 +15,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [x] 1 Scaffold and the cut
 - [x] 2 Wood grain (built; Tom judges)
 - [ ] 3 The bite
-- [ ] 4 Shavings
+- [x] 4 Shavings (curls and chips; Tom judges)
 - [ ] 5 Three woods
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)

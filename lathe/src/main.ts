@@ -7,6 +7,7 @@ import { camera, scene } from './scene/world.ts';
 import './scene/rig.ts';
 import './scene/lamp.ts';
 import './scene/room.ts';
+import './scene/shavings.ts';
 import { bindPointer } from './tool.ts';
 import { Mesh } from 'three';
 import { resize } from './view.ts';

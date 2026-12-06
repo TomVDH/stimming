@@ -5,7 +5,8 @@ import { held, qs, renderer } from './setup.ts';
 import { camera, scene, spinning } from './scene/world.ts';
 import { placeGrain, rebuild } from './piece.ts';
 import { GRAIN, woodU } from './wood.ts';
-import { stepTool, toolMoving } from './tool.ts';
+import { cutAt, stepTool, toolMoving } from './tool.ts';
+import { shave, shavingsFlying, stepShavings } from './scene/shavings.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 // Reduced motion lets the lathe run down soon after the hand stops.
@@ -39,17 +40,19 @@ function loop(now: number) {
   const goal = state.motor && !held ? state.rps : 0;
   const rate = state.rps / Math.max(0.1, goal > state.spin ? MOTOR.up : MOTOR.down);
   state.spin = goal > state.spin ? Math.min(goal, state.spin + rate * dt) : Math.max(goal, state.spin - rate * dt);
-  const lively = state.pressed || idle < 1500 || toolMoving();
+  const lively = state.pressed || idle < 1500 || toolMoving() || shavingsFlying();
   if (state.spin === 0 && !lively) { woodU.uBlur.value = 0; draw(); return; }
   // While it only spins, the loop draws at 30 fps.
   if (lively || now - lastDraw >= 1000 / 30 - 2) {
     const step = Math.min(0.1, (now - (lastDraw || now)) / 1000) || dt;
     try {
       const turn = state.spin * Math.PI * 2 * step;
-      spinning.rotation.x -= turn;
+      // The front of the work runs down past the edge.
+      spinning.rotation.x += turn;
       // Spin blur follows the speed: streaks in the run-up, a full smear at speed.
       woodU.uBlur.value = Math.min(Math.PI * 2, 0.4 * state.spin * GRAIN.shutter);
-      stepTool(step);
+      shave(stepTool(step), cutAt.x, cutAt.r, cutAt.side);
+      stepShavings(step);
     } finally { draw(); }
     lastDraw = now;
   }

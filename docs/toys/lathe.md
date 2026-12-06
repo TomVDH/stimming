@@ -30,7 +30,8 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 
 - A close 3D view of a real lathe, seen a little from above and in front (Tom, 2026-12-06).
 - Free turning; Reset gives a fresh blank (Tom, 2026-12-06).
-- A Motor switch starts and stops the lathe. It runs up over 3.5 s and down over 5 s. Wood that does not turn does not cut. Spin blur follows the speed: short streaks in the run-up, a soft smear at full speed. The feed is slow, and a deep cut drags the gouge along the rest (Tom, 2026-12-06).
+- A Motor switch starts and stops the lathe. It runs up over 3.5 s and down over 5 s. Wood that does not turn does not cut. Spin blur follows the speed: short streaks in the run-up, a soft smear at full speed. The front of the work runs down past the edge.
+- The cut throws shavings by the wood it removes: curls lift up off the flute, chips spray down. They tumble, land on the banjo, the bed or the bench, and pile up until Reset. Instanced meshes, 400 curls and 900 chips; the oldest go first (Tom, 2026-12-06). The feed is slow, and a deep cut drags the gouge along the rest (Tom, 2026-12-06).
 - A small dim workshop with one warm practical lamp. No neon.
 - Three views: an angled close view on the wood, an iso view and a wide view (Tom, 2026-12-06).
 - PBR and fidelity on the wood, the chisel and the lathe, one pass each (Tom, 2026-12-06).
@@ -47,11 +48,11 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | View (segments, keys 1 2 3): Close, Iso, Wide; remembered in `stimming.lathe.view` |
-| Actions | `Motor` (Space): switches the motor on or off; the button shows it pressed while on. The lathe starts off. `Reset` (R): a fresh blank |
+| Actions | `Motor` (Space): switches the motor on or off; the button shows it pressed while on. The lathe starts off. `Reset` (R): a fresh blank, and the shavings go |
 | Slider | None |
 | How to play | Space for the motor; hold and move to cut; higher cuts deeper; 1 2 3 for the view; R for a fresh blank |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Lathe: spin, run-up seconds, run-down seconds. Chisel: feed, nose half width, reach. Wood: spin blur, old skin, relief, rings. Light: lamp power, lamp cone, lamp edge, room fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
+| Dev (`?dev`) | Lathe: spin, run-up seconds, run-down seconds. Chisel: feed, nose half width, reach, shavings. Wood: spin blur, old skin, relief, rings. Light: lamp power, lamp cone, lamp edge, room fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -104,6 +105,7 @@ None copied.
 | `src/scene/rig.ts` | | The lathe: bed, headstock, tailstock, banjo, tool rest |
 | `src/scene/lamp.ts` | | The machine lamp on its arm, and its warm spot light with shadows |
 | `src/scene/room.ts` | | The shop: oak bench, pegboard wall, spare gouges on pegs |
+| `src/scene/shavings.ts` | | Curls and chips from the cut: they fly, tumble, land and stay until Reset |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/ui/bar.ts` | | The bar spec |
 <!-- /gen:files -->

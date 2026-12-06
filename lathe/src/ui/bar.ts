@@ -12,9 +12,10 @@ import { GRAIN, woodU } from '../wood.ts';
 import { LAMP, setLamp } from '../scene/lamp.ts';
 import type { LampKey } from '../scene/lamp.ts';
 import { fill } from '../scene/world.ts';
+import { SHAVE, sweep } from '../scene/shavings.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
-const blank = () => { newBlank(); wake(); };
+const blank = () => { newBlank(); sweep(); wake(); };
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
@@ -61,6 +62,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     toolRow('feed', 'Feed', 0.05, 2, 0.01, 'Chisel'),
     toolRow('half', 'Nose half width', 0.01, 0.2, 0.005),
     toolRow('reach', 'Reach', 0.1, 1.5, 0.01),
+    { id: 'shave', label: 'Shavings', type: 'slider' as const, min: 0, max: 4, step: 0.05, value: SHAVE.amount, persist: true,
+      onInput: (v: number) => { SHAVE.amount = v; } },
     { id: 'shutter', label: 'Spin blur', type: 'slider' as const, min: 0, max: 5, step: 0.05, value: GRAIN.shutter, persist: true, group: 'Wood',
       onInput: (v: number) => { GRAIN.shutter = v; wake(); } },
     { id: 'skin', label: 'Old skin', type: 'slider' as const, min: 0.3, max: 1, step: 0.01, value: woodU.uSkin.value, persist: true,

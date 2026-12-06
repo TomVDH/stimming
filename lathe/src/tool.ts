@@ -70,6 +70,8 @@ export function bindPointer(wake: () => void) {
   canvas.addEventListener('pointerleave', () => { if (!state.pressed) { aim.on = false; wake(); } });
 }
 
+// Where the last cut was, and the way the tool moved along the rest.
+export const cutAt = { x: 0, r: 0, side: 0 };
 // Moves the tip, cuts while pressed, and returns the removed volume.
 export function stepTool(dt: number): number {
   const goalR = aim.on ? Math.min(aim.r, BACK) : BACK;
@@ -93,6 +95,7 @@ export function stepTool(dt: number): number {
       const x = n ? x0 + (tip.x - x0) * (s / n) : tip.x;
       vol += cut(profile, { x, tip: edge, half: TOOL.half, bite: Infinity });
     }
+    cutAt.x = tip.x; cutAt.r = edge; cutAt.side = Math.sign(tip.x - x0);
   } else {
     edge = Math.max(tip.r, surface);
   }
