@@ -11,7 +11,7 @@ import {
 import type { Object3D, Texture, WebGLRenderer } from 'three';
 import { reduced } from '../../../shared/stim.js';
 import { disposeSheets, sheetFlame, sheetWind } from './flamesheet.ts';
-import { flareLit, windAt } from './wind.ts';
+import { windAt } from './wind.ts';
 import { seaWeather } from '../sea/sea.ts';
 
 // Grid size in cells, and tiles per atlas row.
@@ -357,8 +357,8 @@ export function addFlame(tip: Object3D, live: boolean) {
       primed = true;
     } else if (!reduced() && dt > 0) {
       time += dt;
-      // A blown-out flare gives no gas light; the gas left in the air burns off.
-      state.level = strength(time, 0) * flareLit(time);
+      // The pilot keeps the flare lit in any weather (Tom, 2026-12-06).
+      state.level = strength(time, 0);
       fluid.step(renderer, dt, time, state.level);
     }
     mat.uniforms.tDye.value = fluid.dye();
@@ -375,7 +375,7 @@ export function addFlame(tip: Object3D, live: boolean) {
     const now = performance.now(), dt = Math.min(0.05, (now - lastS) / 1000);
     lastS = now;
     if (!reduced()) sheet.U.uTime.value += dt;
-    state.level = strength(sheet.U.uTime.value, seed) * flareLit(sheet.U.uTime.value);
+    state.level = strength(sheet.U.uTime.value, seed);
     windAt(sheet.U.uTime.value, sheetWind, FLAME.weatherWind / 8);
     sheet.U.uLevel.value = state.level;
     tip.getWorldPosition(state.pos);
