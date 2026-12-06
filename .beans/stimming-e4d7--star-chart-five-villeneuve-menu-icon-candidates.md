@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:30:20Z
+updated_at: 2026-12-06T20:31:00Z
 parent: stimming-e35i
 ---
 
@@ -37,4 +37,4 @@ Five candidate icons, one module each, in a new icon gallery. The live icon stay
 
 - [x] Limb: no moving blur; the air glow is two wider crescents (Tom, 2026-12-06)
 - [x] Beacon: no moving blur; the soft shaft fades by gradient and mask
-- [ ] Horizon: no moving blur
+- [x] Horizon: no moving blur; the hot band is two strokes, the glow a gradient

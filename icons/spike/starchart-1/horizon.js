@@ -23,7 +23,9 @@ const half = side => `<g class="tilt"><g clip-path="url(#sch-${side})">
     <ellipse class="lane" data-r="35" cx="${C[0]}" cy="${C[1]}" rx="35" fill="none" stroke="oklch(0.3 0.08 40)" stroke-width="2.6" opacity="0.35"/>
     <ellipse class="lane" data-r="47" cx="${C[0]}" cy="${C[1]}" rx="47" fill="none" stroke="oklch(0.3 0.08 40)" stroke-width="3.4" opacity="0.25"/>
   </g>
-  <ellipse class="lane hot" data-r="27.5" cx="${C[0]}" cy="${C[1]}" rx="27.5" fill="none" stroke="oklch(0.99 0.04 92)" stroke-width="3" opacity="0.6" filter="url(#sch-soft)"/>
+  <!-- The hot band is two strokes, not a blur: a moving blur flickers. -->
+  <ellipse class="lane" data-r="27.5" cx="${C[0]}" cy="${C[1]}" rx="27.5" fill="none" stroke="oklch(0.99 0.04 92)" stroke-width="6" opacity="0.18"/>
+  <ellipse class="lane" data-r="27.5" cx="${C[0]}" cy="${C[1]}" rx="27.5" fill="none" stroke="oklch(0.99 0.04 92)" stroke-width="2.4" opacity="0.5"/>
   <ellipse class="feed" cx="${C[0]}" cy="${C[1]}" rx="38" fill="none" stroke="oklch(0.99 0.03 90)" stroke-width="2.2" stroke-linecap="round" pathLength="100" stroke-dasharray="12 88" opacity="0"/>
  <!-- The rim runs on the disk's hot inner edge. -->
   <path class="edge" fill="none" stroke="url(#sch-rim)" stroke-width="2"/>
@@ -40,11 +42,11 @@ export const markup = `<defs>
   <mask id="sch-fade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#sch-fall)"/></mask>
   <clipPath id="sch-back"><rect x="-20" y="-20" width="168" height="84"/></clipPath>
   <clipPath id="sch-front"><rect x="-20" y="64" width="168" height="84"/></clipPath>
-  <filter id="sch-soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>
+  <radialGradient id="sch-glow"><stop offset="0.56" style="stop-color: oklch(0.9 0.1 78); stop-opacity: 0"/><stop offset="0.64" style="stop-color: oklch(0.92 0.09 80); stop-opacity: 0.9"/><stop offset="1" style="stop-color: oklch(0.8 0.12 70); stop-opacity: 0"/></radialGradient>
 </defs>
 <ellipse class="haze" cx="${C[0]}" cy="${C[1]}" rx="64" ry="40" fill="url(#sch-haze)"/>
 ${half('back')}
-<circle class="glow" cx="${C[0]}" cy="${C[1]}" r="${RH + 4}" fill="none" stroke="oklch(0.9 0.1 78)" stroke-width="8" opacity="0.4" filter="url(#sch-soft)"/>
+<circle class="glow" cx="${C[0]}" cy="${C[1]}" r="${RH + 12}" fill="url(#sch-glow)" opacity="0.4"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RH}" fill="url(#sch-hole)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RH + 1}" fill="none" stroke="oklch(0.97 0.05 88)" stroke-width="1.4"/>
 <circle class="ring2" cx="${C[0]}" cy="${C[1]}" r="${RH + 3.6}" fill="none" stroke="oklch(0.9 0.08 80)" stroke-width="1" opacity="0.35"/>
