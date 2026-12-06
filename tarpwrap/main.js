@@ -52,6 +52,77 @@ const SHEET = { seams: BAYS / 2, threads: [WIDE / 0.05, (TOP - 0.86) / 0.05] };
 const PARKED = [{ kind: 'sedan', paint: 0x5a2b29, seed: 4, x: -7.5 }, { kind: 'van', paint: 0xb9b6ab, seed: 9, x: 15 }];
 // The near kerb's face; a car stands 0.2 m out from it.
 const KERB_FACE = 3.36;
+// Puddles in the wet road: x, z, half-length and half-width, in metres.
+// The opening camera sees the road from z 3.4 to about 11.
+const PUDDLES = [
+  [-3.5, 3.9, 1.6, 0.45], [2.5, 3.8, 1.1, 0.35], [8.5, 4.0, 2.0, 0.55], [-10.6, 4.1, 0.7, 0.3], [11.2, 4.3, 0.9, 0.5],
+  [-6.0, 6.6, 1.3, 0.7], [0.5, 7.4, 2.2, 0.9], [5.8, 6.2, 0.8, 0.5], [-2.5, 9.6, 1.5, 0.8], [-9.0, 9.0, 1.0, 0.6],
+  [4.0, 10.2, 1.8, 0.7], [14.0, 8.0, 1.2, 0.6], [19.5, 5.0, 1.4, 0.6], [-13.0, 6.0, 0.8, 0.5],
+];
+// The kinds that fall as water, and how hard they ring a puddle.
+const RINGS = { rain: 1, drizzle: 0.5, downpour: 1.4, sleet: 0.5 };
+const PUD = { uPud: { value: PUDDLES.map(p => new Vector4(...p)) }, uPudK: { value: 1 }, uRing: { value: 0 }, uRT: { value: 0 } };
+const PUD_FS = /* glsl */`
+#define PUDDLES ${PUDDLES.length}
+uniform vec4 uPud[PUDDLES];
+uniform float uPudK, uRing, uRT;
+varying vec3 vPudW;
+float pdHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pdNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(pdHash(i), pdHash(i + vec2(1.0, 0.0)), f.x), mix(pdHash(i + vec2(0.0, 1.0)), pdHash(i + 1.0), f.x), f.y);
+}
+// The water (x) and the damp rim around it (y).
+vec2 pdMask(vec2 p) {
+  // Noise on the distance gives each puddle an uneven edge.
+  float wob = (pdNoise(p * 0.9) - 0.5) * 0.8 + (pdNoise(p * 2.7) - 0.5) * 0.4 + (pdNoise(p * 7.3) - 0.5) * 0.12;
+  float m = 0.0, rim = 0.0;
+  for (int i = 0; i < PUDDLES; i++) {
+    float r = length((p - uPud[i].xy) / uPud[i].zw) + wob;
+    m = max(m, 1.0 - smoothstep(0.85, 1.0, r));
+    rim = max(rim, 1.0 - smoothstep(1.0, 1.5, r));
+  }
+  return vec2(m, rim);
+}
+// Rain rings: one drop a cell, each on its own beat.
+// It returns the slope the rings give the water.
+vec2 pdRings(vec2 p, float t) {
+  vec2 g = vec2(0.0), c = floor(p / 0.45);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 id = c + vec2(float(i), float(j));
+    // uRing sets the share of cells that take a drop.
+    if (pdHash(id + 17.3) > uRing) continue;
+    float ph = fract(t * 0.8 + pdHash(id) * 9.0);
+    vec2 d = p - (id + 0.2 + 0.6 * vec2(pdHash(id + 3.1), pdHash(id + 5.7))) * 0.45;
+    float l = length(d) + 1e-4, x = l - ph * 0.4;
+    float env = (1.0 - ph) * (1.0 - ph) * exp(-x * x * 500.0);
+    g += d / l * cos(x * 45.0) * env;
+  }
+  return g;
+}`;
+// Under the road: a dark floor that shows only through the puddles.
+// Without it a puddle shows the pale sky below the ground.
+const PUD_FLOOR_Y = -12;
+const PUD_FLOOR_VS = /* glsl */`
+varying vec3 vPudW;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vPudW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const PUD_FLOOR_FS = /* glsl */`
+uniform vec3 uCam, uPudGlow;
+${PUD_FS}
+void main() {
+  // The puddle this pixel looks through: the view ray where it meets the road.
+  vec3 r = uCam + (vPudW - uCam) * (uCam.y / (uCam.y - vPudW.y));
+  float m = clamp(pdMask(r.xz).x * uPudK, 0.0, 1.0);
+  if (m < 0.003) discard;
+  // A low glance mirrors the bright sky near the horizon.
+  float steep = smoothstep(0.03, 0.4, normalize(uCam - vPudW).y);
+  gl_FragColor = vec4(uPudGlow * mix(0.9, 0.3, steep), m);
+}`;
 // The side wall, and the scaffold that turns the corner along it.
 const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET_BAYS = 2;
 // The opening shot: the whole block, wide, with the far skyline in the top right.
@@ -62,7 +133,7 @@ const DEV = qs.has('dev');
 const LOOK = {
   rise: 0, up: 38, hold: 30,
   wind: 1, gust: 1, drops: 1, rain: 1, haze: 1,
-  lamps: 1, street: 1, mirror: 1,
+  lamps: 1, street: 1, mirror: 1, puddles: 1,
   hour: 23.5, day: 333, clear: 0.15, glow: 1,
   sky: 1, cloud: 1,
   cityFar: 1, cityTall: 1, cityTurn: 0, cityHaze: 1, cityCloud: 1300, cityLamps: 1, cityWin: 1, cityWrap: 1,
@@ -136,6 +207,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('street', 'Street lamp', 0, 4, 0.01),
     lookRow('rain', 'Light on the rain', 0, 3, 0.01),
     lookRow('mirror', 'Road reflection', 0, 1.1, 0.01),
+    lookRow('puddles', 'Puddles', 0, 1.5, 0.01),
     { id: 'big', label: 'Show it', type: 'toggle', value: LOOK.big, persist: true, group: 'Wrapped tower', onToggle: on => { LOOK.big = on; wake(); } },
     { id: 'bigBanner', label: 'Banner on its front', type: 'toggle', value: LOOK.bigBanner, persist: true, onToggle: on => { LOOK.bigBanner = on; wake(); } },
     lookRow('bigFlood', 'Banner floods', 0, 4, 0.01),
@@ -496,6 +568,40 @@ function build() {
   const road = new Mesh(keep(new PlaneGeometry(24000, 24000)), keep(new MeshStandardMaterial({ color: col(0.16, 0.01, 260), roughness: 0.42, metalness: 0.1, transparent: true, opacity: 0.86 })));
   road.rotation.x = -Math.PI / 2;
   road.renderOrder = 1;
+  const floor = new Mesh(keep(new PlaneGeometry(1200, 1200)), keep(new ShaderMaterial({
+    vertexShader: PUD_FLOOR_VS, fragmentShader: PUD_FLOOR_FS, transparent: true, depthWrite: false,
+    uniforms: { ...PUD, uCam: U.uCam, uPudGlow: U.uFogC },
+  })));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = PUD_FLOOR_Y;
+  floor.renderOrder = -1;
+  scene.add(floor);
+  // In a puddle the road turns darker, glassy and more see-through.
+  // The tarp's mirror copy then shows sharp in it.
+  road.material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, PUD, { uPudGlow: U.uFogC });
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'varying vec3 vPudW;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPudW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', `uniform vec3 uPudGlow;\n${PUD_FS}\nvoid main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 pdM = clamp(pdMask(vPudW.xz) * uPudK, 0.0, 1.0);
+        diffuseColor.rgb *= 1.0 - 0.55 * pdM.x - 0.15 * pdM.y;
+        diffuseColor.a = mix(diffuseColor.a, 0.45, pdM.x);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor * (1.0 - 0.3 * pdM.y), 0.03, pdM.x);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        float pdRing = 0.0;
+        if (pdM.x > 0.01 && uRing > 0.0) {
+          vec2 pg = pdRings(vPudW.xz, uRT) * pdM.x;
+          normal = normalize((viewMatrix * vec4(-0.18 * pg.x, 1.0, -0.18 * pg.y, 0.0)).xyz);
+          pdRing = min(length(pg), 1.0);
+        }`)
+      // A ring's crest catches the glow of the sky.
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += uPudGlow * pdRing * 0.5;`);
+  };
   scene.add(road);
 
   // The city stands behind the block, out to the giants in the cloud.
@@ -854,6 +960,10 @@ function render() {
   lot.setLevel(LOOK.lamps * k);
   for (const [l, base] of points) l.intensity = base * LOOK.lamps * k;
   mirrorMat.uniforms.uDim.value = 0.9 * LOOK.mirror;
+  PUD.uPudK.value = LOOK.puddles;
+  // Steady rain rings about 60 percent of the cells.
+  PUD.uRing.value = (RINGS[LOOK.precip] ?? 0) * LOOK.drops * (AMOUNT[LOOK.amount] ?? AMOUNT.steady) / AMOUNT.steady * 0.6;
+  PUD.uRT.value = clock;
   big.group.visible = LOOK.big;
   big.update(clock, LOOK.wind);
   big.u.uLamps.value = LOOK.bigLamps * k;

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-12-06T22:53:13Z
+updated_at: 2026-12-06T23:08:09Z
 ---
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
@@ -230,5 +230,5 @@ Tom saw the scene in motion for the first time (plain URL, full motion).
 - [x] Lot design: docs/plans/tarpwrap-lot.md; Tom: "Low lot", "New, full fidelity", "Yes, build it"
 - [x] Lot built: tarpwrap/lot.js (fence, gate, formwork, rebar cages, two cabins, stair, excavator, flood tower, glow pools); wired in main.js
 - [x] Tom judged the lot live: "Looks good" (2026-12-06)
-- [ ] Street dressing, its own change (parked cars, cones, puddles): Tom on the street, 2026-12-06: "Too empty" (fill it; do not rebuild it). Parked cars done on stimming-zkn9 ("Looks good"); cones and puddles still to do.
+- [ ] Street dressing, its own change (parked cars, cones, puddles): Tom on the street, 2026-12-06: "Too empty" (fill it; do not rebuild it). Parked cars done on stimming-zkn9 ("Looks good"); puddles done on stimming-tmmp ("Looks good"); cones still to do.
 - [x] Then (Tom): "go back into the procedural buildigns part of this place -- and we need to make those into shared modules as well". Done on stimming-fhuv: shared/megacity/near/, the bench at citylab/ with a Near kind (Tom, 2026-12-06: "Looks good").

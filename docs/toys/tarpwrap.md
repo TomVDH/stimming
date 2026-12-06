@@ -39,7 +39,7 @@ Rain shows where it crosses the light. A drag across the building sends a gust.
 | Bottom right (slider) | None |
 | Key strip | `[DRAG] gust` |
 | Settings | Quality. |
-| Dev (`?dev`) | Nine groups, all rows persist. Time: hour, day of the year. Sky: clear sky, cloud light, cloud speed, city glow. Weather: falling (rain, drizzle, downpour, sleet, snow, hail, none), amount, wind, gust power, haze. Block lights: work lamps, street lamp, light on the rain, road reflection. Wrapped tower: show it, banner on its front, banner floods, banner backlight, lamps behind the sheet. Far city: distance, height, turn, haze, cloud base, lamps, windows, wrapped floors. Camera: position x, height, distance, look-at x, look-at height, lens. Crane shot: rise, travel time, hold time. Picture: exposure, bloom, grain, frame rate (Auto, 24, 30, Unlimited). |
+| Dev (`?dev`) | Nine groups, all rows persist. Time: hour, day of the year. Sky: clear sky, cloud light, cloud speed, city glow. Weather: falling (rain, drizzle, downpour, sleet, snow, hail, none), amount, wind, gust power, haze. Block lights: work lamps, street lamp, light on the rain, road reflection, puddles. Wrapped tower: show it, banner on its front, banner floods, banner backlight, lamps behind the sheet. Far city: distance, height, turn, haze, cloud base, lamps, windows, wrapped floors. Camera: position x, height, distance, look-at x, look-at height, lens. Crane shot: rise, travel time, hold time. Picture: exposure, bloom, grain, frame rate (Auto, 24, 30, Unlimited). |
 
 | Gesture | Does |
 |---|---|
@@ -127,6 +127,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 - **Falling.** Seven kinds, each a `shared/precipfield.js` preset with a count and a light gain: rain, drizzle, downpour, sleet, snow, hail, none. Snow and sleet flutter; all ride the storm wind.
 - **Grain.** Star Chart's film grain, copied as a marked `K1 grain` pass after the tone curve: gaussian, one CSS pixel a grain, a new frame 24 times a second, still while the toy sleeps.
 - **Ground.** A mirror copy of the tarp shows through the wet road.
+- **Puddles** (Tom, 2026-12-06: "Yes, puddles"; "Looks good"). Fourteen puddles lie in the road where the opening camera sees it, z 3.8 to 10.2. `PUDDLES` in `main.js` holds their places and sizes. A patch on the road's material makes a puddle darker, mirror-smooth and more see-through, so the tarp's mirror copy shows sharp in it. Noise gives each rim an uneven edge; a damp band rings it. A dark floor at y -12 shows only through the puddles, so a puddle does not show the sky below the ground. The floor takes the haze colour, brighter at a low glance. Rain rings the puddles: one drop a 0.45 m cell, in a share that the kind, Rain and the Dev row Amount set. Snow, hail and Rain None make no rings. The rings run on the page clock, so they stop when the page sleeps. The Dev row Puddles scales the puddles from 0 to 1.5.
 
 ## Frame loop
 
