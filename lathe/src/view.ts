@@ -13,8 +13,8 @@ type Cam = typeof CAM;
 // Close: angled in on the wood. Iso: high and narrow, nearly flat. Wide: the whole lathe.
 export const VIEWS: { id: string, label: string, cam: Cam }[] = [
   { id: 'close', label: 'Close', cam: { az: -30, dist: 3.1, y: 1.2, lx: 0.1, ly: -0.1, fov: 30, fit: 1.4 } },
-  { id: 'iso', label: 'Iso', cam: { az: -45, dist: 9, y: 6.4, lx: 0, ly: -0.3, fov: 16, fit: 2 } },
-  { id: 'wide', label: 'Wide', cam: { az: 0, dist: 4.6, y: 1.9, lx: 0, ly: -0.15, fov: 32, fit: 2.7 } },
+  { id: 'iso', label: 'Iso', cam: { az: -45, dist: 9.5, y: 6.8, lx: 0, ly: -0.35, fov: 17, fit: 2.4 } },
+  { id: 'wide', label: 'Wide', cam: { az: 0, dist: 5.4, y: 2.0, lx: 0, ly: -0.3, fov: 32, fit: 3.2 } },
 ];
 export function setView(id: string) {
   Object.assign(CAM, (VIEWS.find(v => v.id === id) ?? VIEWS[0]).cam);

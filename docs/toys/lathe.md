@@ -33,6 +33,7 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 - A small dim workshop with one warm practical lamp. No neon.
 - Three views: an angled close view on the wood, an iso view and a wide view (Tom, 2026-12-06).
 - PBR and fidelity on the wood, the chisel and the lathe, one pass each (Tom, 2026-12-06).
+- The lathe is a green-grey cast iron machine: two ground ways, a headstock with a dial and start and stop buttons, an outboard handwheel, a tailstock with a quill, a handwheel and a lock lever, a banjo and a round T rest. The spur, the live centre cone and the handwheel turn with the work.
 - The gouge lies on the tool rest and never passes through it. The handle tips down to put the edge at centre height; it swings and rolls a little with the cut.
 
 ## Controls
@@ -64,7 +65,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | three; addon `RoomEnvironment` |
+| Libraries | three; addons `RoomEnvironment`, `RoundedBoxGeometry` |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
@@ -96,7 +97,8 @@ None copied.
 | `src/env.ts` | | A room environment for reflections, built at start |
 | `src/tool.ts` | | The pointer, the cut, and the gouge seated on the rest |
 | `src/chisel.ts` | | The spindle gouge: fluted bar, fingernail grind, brass ferrule, ash handle |
-| `src/scene/world.ts` | | Scene, lights, the lathe block-out |
+| `src/scene/world.ts` | | Scene, camera, lights, the turning group |
+| `src/scene/rig.ts` | | The lathe: bed, headstock, tailstock, banjo, tool rest |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/ui/bar.ts` | | The bar spec |
 <!-- /gen:files -->

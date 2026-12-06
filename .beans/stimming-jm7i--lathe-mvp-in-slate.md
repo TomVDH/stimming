@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-06T20:02:11Z
+updated_at: 2026-12-06T20:21:43Z
 parent: stimming-p0bu
 ---
 
@@ -17,7 +17,12 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [ ] 3 The bite
 - [ ] 4 Shavings
 - [ ] 5 Three woods
-- [ ] 6 The lathe
+- [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop
 - [ ] 8 Hardening
 - [ ] 9 Toy doc complete; Slate tile on its own bean with Tom's yes
+
+## Tom's passes, 2026-12-06
+
+- Views: Close (angled in on the wood), Iso and Wide, a View choice in the bar.
+- PBR and fidelity, one pass each: wood, chisel (seated on the rest), rig.

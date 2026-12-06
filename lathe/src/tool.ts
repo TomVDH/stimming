@@ -3,7 +3,7 @@ import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { BAR, makeChisel } from './chisel.ts';
 import { cut, radiusAt } from './profile.ts';
 import { profile } from './piece.ts';
-import { camera, LEN, R0, REST_Y, REST_Z, scene } from './scene/world.ts';
+import { camera, LEN, R0, REST_BAR_Z, REST_Y, REST_Z, scene } from './scene/world.ts';
 import { canvas } from './setup.ts';
 import { state } from './state.ts';
 
@@ -26,8 +26,8 @@ const aim = { x: 0, r: BACK, on: false };
 export const chisel = makeChisel();
 chisel.rotation.order = 'YXZ';
 scene.add(chisel);
-// The bar lies on the rest edge nearest the wood.
-const REST_EDGE = REST_Z + 0.005;
+// The bar lies on the top of the rest.
+const REST_EDGE = REST_BAR_Z;
 // The cutting edge sits this far above the bar axis.
 const EDGE_UP = 0.02;
 // The handle swings right of the cut, so the edge stays in view.
