@@ -57,7 +57,10 @@
 <script type="module">
 import { initPage, sound, onQuality, pixelRatio } from '../shared/stim.js';
 // The shell builds every control from this one spec.
+// The bar's Shake runs the Space shake; the toy binds Space for the held shake.
+const act = { shake() {} };
 initPage({ id: 'snow', bar: {
+  actions: [{ verb: 'shake', label: 'Shake', onPress: () => act.shake() }],
   quality: true,
   keys: [['drag', 'shake the globe'], ['space', 'shake the globe'], ['arrows', 'tilt the globe']],
   // Bar v3 lists every input in How to play: one instruction per row.
@@ -1162,6 +1165,12 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => { if (held.delete(e.key)) wake(); });
+act.shake = () => {
+  if (!ready) return;
+  if (shakeT <= 0) shakeAge = 0;
+  shakeT = Math.max(shakeT, 0.95);
+  wake();
+};
 addEventListener('blur', () => { held.clear(); wake(); });
 sound.onChange(on => {
   if (on) audio();
