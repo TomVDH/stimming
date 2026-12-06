@@ -1,0 +1,124 @@
+# TypeScript ports that grow the shared FX
+
+Status: proposed, waits for Tom · Bean: `stimming-bqdb` (epic `stimming-3s8z`)
+
+Tom, 2026-12-06: "a report on the state of typescript porting and to determine which toys, esp larger ones -- benefit from modularizing to typescript so that our shared fx can be expanded as well".
+Snapshot: 2026-12-06, main `e1578cdc`. A report: no change in a toy or in `shared/` here.
+
+This file links two strands and does not repeat them:
+
+- The port inventory: [typescript-complexity.md](typescript-complexity.md) (2026-12-01) and [ports.md](ports.md).
+- The shared FX plans: [shared-kit.md](shared-kit.md) (2026-11-23) and [shared-modules.md](shared-modules.md) (2026-12-03).
+
+## The finding in one paragraph
+
+A split by part is the cheapest moment to write an FX part that takes arguments and reads no toy state.
+The TypeScript toys already hold such parts, but they spread by copy: Observatory copied Railgun's bloom, Flare stack copied Railgun's volume noise.
+Meanwhile the shared FX plans stalled: of the twelve modules they name, only K3 lighting landed (as `shared/smoke.js`).
+So two tracks grow `shared/`: lift the free parts the TypeScript toys already hold (Track A), and port the large FX toys to modules, then lift (Track B).
+
+## 1. Port state
+
+| Fact | Value |
+|---|---|
+| TypeScript toys | 21 of 172, about 90k lines in `src/` |
+| Split by part | 9: railgun, observatory, cauldron, trainride, fidget, beer, fakecash, flarestack, salmonrun |
+| One `main.ts` | 12: bismuth, dijkstra, eyes, foghorn, foil, kaleido, morpher, oilslick, putty, rain, tesseract, trails |
+| Since the 12-01 snapshot | 5 more: bismuth, foil, kaleido, oilslick, tesseract. No port after 2026-12-02 |
+| Open beans | `stimming-wvhi`: frame checks for 13 landed ports. `stimming-axje`: Zena. `stimming-k3u9`: TypeScript starter (draft) |
+| S tier still in JavaScript | starchart, window, tornado, gasgiant, launch, scope, carwash, tarpwrap, broodsnijder, windfarm, jethover, albedo |
+| New toys | The standard says a new toy starts in TypeScript. The toys added after 2026-11-29 (albedo, beiaard, koterij, wafer) are JavaScript. The Band 8 Slate toys come next |
+
+Border Run (`benelux`) runs on the Train Ride bundle and owns no entry.
+
+## 2. Shared FX state
+
+| Fact | Value |
+|---|---|
+| TypeScript in `shared/` | The shell and the menu only: `stim`, `intro`, `signal`, `signal-core`, `signal-tray`, `control-inspect`, `mobile`, `ui-motion`, `shell-types` |
+| FX modules | All plain `.js`. 7 carry `// @ts-check`: atmosphere, clouds, noise, precipfield, smoke, sunmoon, tarp |
+| Build for a shared `.ts` | Works today, by hand in three places: the `menuEntries` list in `tools/build.mjs`, the `include` list in `shared/tsconfig.json`, and `.gitignore` |
+| GLSL in a shared `.ts` | Template strings only: the unbundled build has no `.glsl` loader |
+
+Plan progress:
+
+| Plan | Built | Not built |
+|---|---|---|
+| [shared-kit.md](shared-kit.md) | 1 K3 lighting, as `shared/smoke.js` (9 adopters, 0 px changed) | 2 WebGL2 fluid, 3 sparks and heat, 4 water v2, 5 post sweep (`bkCoc`, `dirt.js`), 6 wet glass wipe, 7 spectrum, 8 translucent, 9 fibre, 10 sky dome and stars |
+| [shared-modules.md](shared-modules.md) | none of its five phases | three-kit, three-post, sdf, pbr, fluid, volume, samples |
+
+The copies still grow:
+
+| Copy | Folders today |
+|---|---|
+| Local `UnrealBloomPass` setup | 45 |
+| Local `vec3 aces()` | 18 |
+| `smin()` | 18 |
+| 3D grid fluid (WebGL2 or three.js 0.170) | 10 toys, 17 files |
+| Own K3 lighting beside `smoke.js` | 6 toys (beer has 4) |
+
+## 3. Track A: lift from the TypeScript toys
+
+No port is needed. Each source already takes its inputs as arguments, or nearly so.
+
+| # | Module | Source (lines) | Feeds | Evidence |
+|---|---|---|---|---|
+| 1 | three.js bloom with lens dirt, grade, depth of field | `observatory/src/post/bloom.ts` (95), `grade.ts` (62), `dof.ts` (122); Railgun's twin | three-post, `stimming-u5tu`, shared-kit 5 | Near copy in 2 toys; reads no toy state; 45 local bloom setups wait |
+| 2 | Volume noise bake | `flarestack/src/scene/volnoise.ts` (63) | volume, `stimming-y6mo` | GLSL word for word with Railgun's bake |
+| 3 | 2D stable fluid | `flarestack/src/sea/foamfluid.ts` (163); `salmonrun/src/sim/fine.ts` (135) | fluid (2D) | The same pass set in 2 toys |
+| 4 | FFT ocean | `flarestack/src/sea/fft.ts` (170), `spectrum.ts` (92) | water v2 | Free; `spikewater.ts` reuses it |
+| 5 | TSL kit: noise, ACES and grade, wet pane | `beer/src/shaders/noise.ts` (52), `wet.ts` (127), `beer/src/post/grade.ts` (44) | TSL twins of noise, output, grade, glassrain | Cauldron holds near copies |
+
+Next in line: `flarestack/src/scene/tarp.ts` (246), `observatory/src/world/impostor.ts` (179).
+Railgun's `fx/` and `clouds/` stay put: they read `state.ts` and the shared uniforms, and the clouds are guarded.
+
+## 4. Track B: port to modules, then lift
+
+Rank weighs four things: FX families the kit lacks, the size of the port, shelf and tier, and whether the toy already has several files.
+
+| # | Toy (shelf, tier) | Size | FX the split carves out |
+|---|---|---|---|
+| 1 | launch + fireworks (Main, S and A), as one pair | 2.6k + 3.4k lines, one inline script each | K2 sky, stars and haze; K6 sparks and the star shader (`shells`); water mirror; smoke train; 2D fluid; bicubic bloom; letterbox grade; depth of field |
+| 2 | forge + steelworks (Lab), as one pair | 2.6k + 2.2k lines, 7 and 8 files | 3D grid fluid; sparks; `heatRGB` and `incand`; heat bend; light shafts; grade |
+| 3 | window (Main, S) | 6.6k lines, 7 files | Open sea reference; two-lobe HG cloud volumes; sky bake and hour table; wet-glass flow and wipe. Calaeno, Railgun's lab and Ascent already import its files |
+| 4 | fruit (Main, A) | 4.8k lines, 28 files | Depth of field; translucency (`BEAD`); fibres (`fuzz.js`); mirror. Already split: the cheapest port |
+| 5 | jethover (Slate, S) | 3.3k lines, TSL | `fire.js` plus marked additions: the hooks `fire.js` needs; `heat2d`; TSL heat bend |
+| 6 | starchart (Main, S) | 11.5k lines, 24 files, XL | Raw WebGL2 K3 fluid; K3 lighting; lens dirt; AgX curve; the grain that Tarp wrap and Bread Machine copied. The largest port; a Star Chart chat is active now |
+| 7 | frietkot (Main, A) | 4.0k lines | Light-shaft march; lit steam; rain curtains; SDF figures (Train Ride imports them) |
+| 8 | tablecloth (Slate, A) | 3.8k lines | A three.js 0.170 port of `fire.js`; GTAO, bloom and grade chain |
+| 9 | wreckingball (Slate) | 1.8k lines | The K3 template; sine-hash grade; sky dome |
+| 10 | spark (Main) | 1.9k lines, TSL | Sparks; blackbody heat colour; TSL fluid |
+
+Next: gasgiant, tornado, pool, canal, calving, volcano.
+
+Large toys with a low FX yield: broodsnijder, shadyos, tvtree, domino, balloons, pop, soap, prism, scope.
+Their size is UI, geometry or game logic, not FX. Port them for the types only, when a chat already works on them.
+
+## 5. One toy, three commits
+
+The standard keeps a port mechanical: "Adopt no shared module in the same commit" ([typescript.md](../standards/typescript.md)). So one toy goes in three steps, each its own commit.
+
+```mermaid
+flowchart LR
+  A["1 Port<br/>one main.ts, same frame"] --> B["2 Split by part<br/>FX part takes arguments,<br/>imports no state.ts"]
+  B --> C["3 Lift<br/>own bean, Tom's yes,<br/>FX lab card, same frame"]
+  C --> S[("shared/")]
+  T["Track A:<br/>TS toys with free parts"] --> C
+```
+
+1. Port: the current checklist in [typescript.md](../standards/typescript.md).
+2. Split: by part of the toy. The FX part gets its inputs as arguments. It reads no `state.ts`, `tune.ts` or `setup.ts`.
+3. Lift: a change in `shared/` needs its own bean and Tom's yes (hard rule 3). The module gets an FX lab card. The source toy proves the same frame first; other toys adopt it later, each in its own chat.
+
+## 6. Open decisions for Tom
+
+1. May a new shared FX module be written in TypeScript, built to a sibling `.js` at the same URL, as the shell is? This changes the contract in [shared-modules.md](shared-modules.md) ("plain ESM `.js`") and code-health decision 8 ("`shared/` keeps JSDoc types").
+2. Add the three-commit pattern (port, split, lift) to [typescript.md](../standards/typescript.md)?
+3. Which goes first: Track A item 1 (three-post from Observatory) or Track B item 1 (launch and fireworks)?
+4. Do the Lab toys (forge, steelworks, canal, calving, volcano) count, or only Main and Slate?
+
+## Method
+
+Three read-only sweeps on 2026-12-06: the 21 TypeScript toys, 32 large Main toys, and 31 Lab, Slate and Archive FX toys.
+Counts are by toy folder. Workbenches, labs, `shared/`, `docs/` and generated bundles are left out.
+"Near copy" means the source says it copied the file, or the function bodies match apart from imports and constants. Confirm each in the toy before a lift.

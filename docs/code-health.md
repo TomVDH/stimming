@@ -10,6 +10,7 @@ The detail lives in the plans; this page links them and does not repeat them.
 | Toy docs | What does each toy's reference page hold? | [toy-docs.md](plans/toy-docs.md), [template](toys/_template.md) |
 | TypeScript | How do we get type checks? | [typescript.md](plans/typescript.md) |
 | Port complexity | How large are the remaining toy and icon ports? | [Complexity snapshot](plans/typescript-complexity.md) |
+| Ports for shared FX | Which TypeScript ports and splits grow `shared/`? | [ts-shared-fx.md](plans/ts-shared-fx.md) |
 | Port list | Which toys get ported, and what each one needs? Main shelf toys start at v1.5 | [ports.md](plans/ports.md) |
 | Release readiness | What must a toy pass before Tom gives it the approved label? | [release-ready.md](plans/release-ready.md) |
 | Inventory | How big is each toy, and which libraries, extensions and shared modules does it use? | [inventory-stack.md](inventory-stack.md), [modulelab.md](plans/modulelab.md) |
