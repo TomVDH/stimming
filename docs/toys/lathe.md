@@ -36,6 +36,7 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 - The lathe is a green-grey cast iron machine: two ground ways, a headstock with a dial and start and stop buttons, an outboard handwheel, a tailstock with a quill, a handwheel and a lock lever, a banjo and a round T rest. The spur, the live centre cone and the handwheel turn with the work.
 - One machine lamp, clamped to the headstock, lights the work warm, about 2700 K, with soft shadows (Tom, 2026-12-06). A low fill, a cool window light and a faint rim keep the shop dim.
 - The lathe stands on an oiled oak bench in front of a dark pegboard wall. Four spare gouges lie on pegs above the tailstock end (2026-12-06).
+- Dust drifts in the shop air and shows only in the lamp beam. The blank shades the dust under it. The dust stops with the lathe; reduced motion slows its drift (2026-12-06).
 - The gouge lies on the tool rest and never passes through it. The handle tips down to put the edge at centre height; it swings and rolls a little with the cut.
 
 ## Controls
@@ -50,7 +51,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Hold and move to cut; higher cuts deeper; 1 2 3 for the view; R for a fresh blank |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Lathe: spin. Chisel: feed, nose half width, reach. Wood: spin blur, old skin, relief, rings. Light: lamp power, lamp cone, lamp edge, room fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
+| Dev (`?dev`) | Lathe: spin. Chisel: feed, nose half width, reach. Wood: spin blur, old skin, relief, rings. Light: lamp power, lamp cone, lamp edge, room fill. Dust: amount, mote size. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -103,6 +104,7 @@ None copied.
 | `src/scene/rig.ts` | | The lathe: bed, headstock, tailstock, banjo, tool rest |
 | `src/scene/lamp.ts` | | The machine lamp on its arm, and its warm spot light with shadows |
 | `src/scene/room.ts` | | The shop: oak bench, pegboard wall, spare gouges on pegs |
+| `src/scene/dust.ts` | | Dust motes that glow only inside the lamp cone |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/ui/bar.ts` | | The bar spec |
 <!-- /gen:files -->
@@ -141,6 +143,7 @@ None yet. Each layer waits for Tom.
 |---|---|
 | Pixel ratio | `pixelRatio()` |
 | Shadows | One 2048 px PCF map from the lamp, radius 4 |
+| Dust | 1200 additive points; each one tests the lamp cone and the blank's shadow in the vertex shader |
 | Slow-frame step | None yet (step 8) |
 | Idle | The spin runs down 60 s after the last input; then the loop stops |
 | Reduced motion | The spin runs down 3 s after the hand stops |

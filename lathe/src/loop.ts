@@ -6,6 +6,7 @@ import { camera, scene, spinning } from './scene/world.ts';
 import { placeGrain, rebuild } from './piece.ts';
 import { GRAIN, woodU } from './wood.ts';
 import { stepTool, toolMoving } from './tool.ts';
+import { driftDust, syncDust } from './scene/dust.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 // Reduced motion lets the lathe run down soon after the hand stops.
@@ -15,7 +16,7 @@ const SPIN_UP = 1.2, SPIN_DOWN = 0.5;
 let lastDraw = 0, lastInput = performance.now();
 
 export function draw() {
-  try { rebuild(); placeGrain(); } finally { renderer.render(scene, camera); }
+  try { rebuild(); placeGrain(); syncDust(); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;
@@ -38,6 +39,7 @@ function loop(now: number) {
       spinning.rotation.x -= turn;
       woodU.uBlur.value = Math.min(Math.PI * 2, turn * GRAIN.shutter);
       stepTool(step);
+      driftDust(step);
     } finally { draw(); }
     lastDraw = now;
   }

@@ -12,6 +12,7 @@ import { GRAIN, woodU } from '../wood.ts';
 import { LAMP, setLamp } from '../scene/lamp.ts';
 import type { LampKey } from '../scene/lamp.ts';
 import { fill } from '../scene/world.ts';
+import { DUST } from '../scene/dust.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 const blank = () => { newBlank(); wake(); };
@@ -69,6 +70,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       })),
     { id: 'fill', label: 'Room fill', type: 'slider' as const, min: 0, max: 1.5, step: 0.01, value: fill.intensity, persist: true,
       onInput: (v: number) => { fill.intensity = v; wake(); } },
+    { id: 'dust', label: 'Dust', type: 'slider' as const, min: 0, max: 3, step: 0.05, value: DUST.amount, persist: true, group: 'Dust',
+      onInput: (v: number) => { DUST.amount = v; wake(); } },
+    { id: 'mote', label: 'Mote size', type: 'slider' as const, min: 0.002, max: 0.03, step: 0.0005, value: DUST.size, persist: true,
+      onInput: (v: number) => { DUST.size = v; wake(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
     camRow('az', 'Camera bearing', -90, 90, 1, 'Camera'),
