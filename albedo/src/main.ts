@@ -7,14 +7,14 @@ import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts'
 import { light, sky, SKY } from './sky.ts';
 import { makeCity } from './city.ts';
 import { aim, CAM, camera, resize, viewJSON } from './view.ts';
-import { sizeWater, water } from './water.ts';
+import { retuneSea, runSea, SEA, sizeWater, water } from './water.ts';
 import type { CamKey } from './view.ts';
 
 const scene = new Scene();
 scene.add(...sky, water);
 let city: { group: Group, free: () => void } | null = null, giants = true, ready = false, visible = true, raf = 0;
 
-const draw = () => { renderer.render(scene, camera); };
+const draw = () => { runSea(renderer); renderer.render(scene, camera); };
 // One frame, on the next paint.
 const redraw = () => {
   if (!ready || !visible || raf) return;
@@ -50,6 +50,12 @@ initPage({ id: TOY, silent: true, bar: {
     camRow('lens', 'Lens', 12, 80, 1, 'Camera'),
     { id: 'copyView', label: 'Camera', type: 'button' as const, text: 'Copy view JSON', group: 'Lock in',
       onClick: () => { const t = viewJSON(); console.info(t); navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ }); } },
+    { id: 'sea', label: 'Sea state', type: 'slider' as const, min: 0, max: 0.6, step: 0.01, value: SEA.state, group: 'Water',
+      onInput: (v: number) => { SEA.state = v; retuneSea(); redraw(); } },
+    { id: 'seaTime', label: 'Moment, s', type: 'slider' as const, min: 0, max: 120, step: 0.5, value: SEA.time, group: 'Water',
+      onInput: (v: number) => { SEA.time = v; retuneSea(); redraw(); } },
+    { id: 'reach', label: 'Mirror reach, m', type: 'slider' as const, min: 200, max: 8000, step: 50, value: SEA.reach, group: 'Water',
+      onInput: (v: number) => { SEA.reach = v; retuneSea(); redraw(); } },
     { id: 'giants', label: 'Giants', type: 'toggle' as const, value: giants, group: 'City',
       onToggle: (on: boolean) => { giants = on; build(); redraw(); } },
   ],
@@ -62,7 +68,7 @@ new ResizeObserver(() => { fit(); redraw(); }).observe(stage);
 onQuality(() => { fit(); redraw(); });
 // A lost context waits; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
-canvas.addEventListener('webglcontextrestored', () => { redraw(); });
+canvas.addEventListener('webglcontextrestored', () => { retuneSea(); redraw(); });
 addEventListener('pagehide', () => { city?.free(); water.dispose(); renderer.dispose(); });
 
 (async () => {
