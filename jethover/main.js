@@ -554,7 +554,8 @@ function frame(now) {
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     lively = step(dt);
     render();
-    D.frame(dt);
+    // Drift frames run at 30 fps by design, so they never count as slow.
+    if (lively) D.frame(dt);
     frameNo++;
     again = lively || snd.busy || (timeK > 0 && !frozen);
   } finally {

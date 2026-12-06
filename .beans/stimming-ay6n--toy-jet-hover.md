@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-11-30T09:18:14Z
+updated_at: 2026-12-06T20:50:31Z
 parent: stimming-oh7b
 ---
 
@@ -107,3 +107,23 @@ Headless Chromium, ANGLE GL, on Tom's PC. Captures in docs/qa/jethover/ (01 bloc
 - [x] The first exhaust, the drawn plume ribbon, blended over the fluid flame; Dev: First plume (Tom, 2026-11-30: "can we get our very first jet exhaust effect in here too? can we blend that with what we currently have")
 
 - [x] The toy's Dev defaults are Tom's bench values (Tom, 2026-11-30: "lab defaults")
+
+## Push to high quality (Tom picked Jet hover, 2026-12-06)
+
+Baseline, in-app pane at 1024 x 768 on Tom's Mac, GPU time per frame (both gas steps and the render, timed to queue done):
+
+| Vehicle | High (ratio 2) | Rung 1 (ratio 1.5) | Rung 3 |
+|---|---|---|---|
+| Jet | 20 to 22 ms | 14 ms | 10 to 11 ms |
+| Carryall | 12.4 ms | | 10.5 ms |
+
+The render is most of it (jet 17.7 ms; gas 4.9 ms, exhaust gas 2.4 ms).
+Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver, so the toy steps down to rung 3 after about 15 s idle on any machine and never steps back up. Fruit slice feeds only lively frames.
+
+- [x] Fix: feed only lively frames to the detail driver (Tom, 2026-12-06: "Yes, fix it"). Checked: 25 s of drift left rung 0; a hold still feeds the average
+- [ ] Tom's verdicts on the five open items: craft pass 1, carryall, first-plume blend, bench exhaust on the jet, soot taper
+- [ ] Craft pass 2
+- [ ] Shock diamonds in the fluid flame
+- [ ] Translucency
+- [ ] Perf pass if needed; tidy stages/, heat2d.js and the doc's QA captures
+- [ ] Sign-off items for Tom: icon, names, stage label, WebGPU-only line

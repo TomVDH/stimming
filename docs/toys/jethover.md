@@ -145,7 +145,7 @@ flowchart LR
 The first frame is a picture: five seconds of gas run before it, so the steam is up.
 Sound follows the hand: it plays while the throttle is worked and through the spool-down, then fades and the audio context sleeps while the hover drifts on.
 
-Slow frames step down: pixel ratio, then the volume march from 72 to 44 steps.
+Slow frames step down: pixel ratio, then the volume march from 72 to 44 steps. Only lively frames count: the 30 fps drift never steps down.
 
 ## QA (2026-11-23, WebGPU build)
 
