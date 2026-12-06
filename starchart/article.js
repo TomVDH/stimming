@@ -147,22 +147,51 @@ export function makeArticle(o) {
       lines.push(fig);
     }
     const name = h('h2', 'a-name', c.name);
+    // The kind and the spectral class, parted by the bar's slash.
     const type = h('p', 'a-type', c.type);
+    const spec = c.rows?.find(([k]) => k === 'spectral class')?.[1];
+    if (spec) type.append(h('i', null, '/'), spec);
     box.append(name, type);
     lines.push(type);
     if (c.latin) { const latin = h('p', 'a-latin', c.latin); box.append(latin); lines.push(latin); }
     // The text scrolls inside its own column when it runs long.
     const body = h('div', 'a-body');
     // Every fact heads the column, so a long list scrolls with the text (Tom, 2026-11-25).
-    if (c.rows?.length) {
+    const rows = (c.rows ?? []).filter(([k]) => k !== 'spectral class');
+    if (rows.length) {
       const facts = h('div', 'a-facts');
-      for (const [k, v] of c.rows) {
+      for (const [k, v] of rows) {
         const r = h('p', 'a-row');
         r.append(h('span', 'a-k', k), h('span', 'a-v', v));
         facts.append(r);
       }
       body.append(facts);
       lines.push(facts);
+    }
+    // Other names and fun facts stand with the facts, above the text (Tom, 2026-12-06).
+    // They do not count toward the text's length.
+    // Each name: the culture, the name, its own script, then its meaning.
+    if (a?.names?.length) {
+      const head = h('h3', 'a-head', 'Other names');
+      const list = h('div', 'a-facts a-names');
+      for (const [who, word, script, means] of a.names) {
+        const v = h('span', 'a-v');
+        v.append(h('b', null, word));
+        if (script) v.append(h('span', 'a-script', script));
+        if (means) v.append(h('span', 'a-mean', means));
+        const r = h('p', 'a-row');
+        r.append(h('span', 'a-k', who), v);
+        list.append(r);
+      }
+      body.append(head, list);
+      lines.push(head, list);
+    }
+    if (a?.fun?.length) {
+      const head = h('h3', 'a-head', 'Fun facts');
+      const list = h('ol', 'a-fun');
+      for (const f of a.fun) list.append(h('li', null, f));
+      body.append(head, list);
+      lines.push(head, list);
     }
     const paras = (a?.text ?? '').split('\n\n').filter(Boolean);
     paras.forEach((para, k) => {
@@ -190,13 +219,17 @@ export function makeArticle(o) {
     // Each egg: what to do, what it is, then its background.
     const eggs = TEXT.EGG_TEXT[id] ?? [];
     if (eggs.length) {
-      const head = h('h3', 'a-eggs', 'Easter eggs');
+      const head = h('h3', 'a-head', eggs.length > 1 ? 'Easter eggs' : 'Easter egg');
       body.append(head);
       lines.push(head);
       for (const egg of eggs) {
         const title = h('h4', 'a-egg', egg.name);
-        const rows = h('dl', 'a-egg-rows');
-        for (const [k, v] of [['Do', egg.how], ['What', egg.what]]) rows.append(h('dt', 'a-k', k), h('dd', null, v));
+        const rows = h('div', 'a-facts');
+        for (const [k, v] of [['Do', egg.how], ['What', egg.what]]) {
+          const r = h('p', 'a-row');
+          r.append(h('span', 'a-k', k), h('span', 'a-v', v));
+          rows.append(r);
+        }
         const bg = h('p', 'a-text', egg.background);
         body.append(title, rows, bg);
         lines.push(title, rows, bg);

@@ -2,6 +2,10 @@
    Two faces (Tom, 2026-11-24): the name is Iosevka, as in the bar; the rest is B612, the Airbus face. */
 .sl-card {
   --ink: oklch(0.12 0.01 275); --fg: #fff;
+  /* The Stage Text Edge Rule (DESIGN.md): slab caps take the stroke, B612 the halo, never both. */
+  --edge: 3.5px; --edge-ink: oklch(0.05 0.01 275);
+  --halo: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9);
+  --hair: oklch(1 0 0 / 0.14);
   /* The name grows faster than the base; a short screen caps it. */
   --c-name: clamp(24px, min(0.75rem + 2.4vw, 7.5vh), 60px);
   position: absolute; left: 6%; top: 58%; z-index: 2; max-width: min(46ch, 88%); pointer-events: none; color: var(--fg);
@@ -19,30 +23,34 @@
 @media (max-width: 640px) { .sl-card, .sl-card[data-view] { left: 7%; right: auto; top: 30%; bottom: auto; } }
 
 /* ---- intro: the intro's type and moves ---- */
-/* A soft dark shade keeps white type legible over a bright disk. */
-.sl-card--intro, .sl-card--stamp {
-  font-family: var(--sans, "B612", system-ui, sans-serif); line-height: 1.3;
-  text-shadow: 0 1px 2px oklch(0 0 0 / 0.55), 0 0 18px oklch(0 0 0 / 0.4);
-}
-.sl-card .c-name { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; }
-/* The type: wide-tracked B612 capitals. */
-.sl-card .c-type { margin-top: 0.7em; font-family: var(--sans, "B612", sans-serif); font-size: 0.93em; font-weight: 700; letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; }
+/* Words stand on the stage with no box. */
+.sl-card--intro, .sl-card--stamp { font-family: var(--sans, "B612", system-ui, sans-serif); line-height: 1.3; }
+/* Slab caps: the name, the kind, the labels and the hint wear the bar's dark stroke. */
+.sl-card :is(.c-name, .c-type, .c-k, .c-hint) { -webkit-text-stroke: var(--edge) var(--edge-ink); paint-order: stroke fill; text-shadow: none; }
+/* B612: the formal name and the values wear the soft halo. */
+.sl-card :is(.c-latin, .c-v) { -webkit-text-stroke: 0; text-shadow: var(--halo); }
+/* The name holds the star's colour, as the article's does. */
+.sl-card .c-name { color: var(--sc-acc, var(--fg)); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; }
+/* The kind: slab caps, the spectral class after the bar's slash. */
+.sl-card .c-type { margin-top: 0.75em; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 0.86em; font-weight: 800; line-height: 1.2; letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; }
+.sl-card .c-type i { margin: 0 0.5em; font-style: normal; font-weight: 500; opacity: 0.6; }
 .sl-card .c-latin { margin-top: 0.35em; font-family: var(--sans, "B612", sans-serif); font-size: 1.07em; font-weight: 400; opacity: 0.86; }
-/* The facts: a label column in B612 capitals, then the values. */
-.sl-card .c-facts { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.1em; row-gap: 0.2em; margin-top: 1em; }
-.sl-card .c-row { display: contents; }
-.sl-card .c-k { font-family: var(--sans, "B612", sans-serif); font-size: 0.79em; font-weight: 700; letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; opacity: 0.62; align-self: baseline; }
-.sl-card .c-v { font-family: var(--sans, "B612", sans-serif); font-size: 1em; font-weight: 400; align-self: baseline; }
+/* The facts: rows of a slab label and a B612 value, a hairline between rows. */
+.sl-card .c-facts { margin-top: 0.9em; }
+.sl-card .c-row { display: grid; grid-template-columns: 9.5em 1fr; align-items: baseline; column-gap: 1em; padding: 0.42em 0; border-top: 1px solid var(--hair); }
+.sl-card .c-row:last-child { border-bottom: 1px solid var(--hair); }
+.sl-card .c-k { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 0.86em; font-weight: 800; line-height: 1.2; letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: oklch(0.8 0.015 275); }
+.sl-card .c-v { font-family: var(--sans, "B612", sans-serif); font-size: 1em; font-weight: 400; line-height: 1.35; }
 /* A line opens in three film frames, as the intro's lines do. */
 .sl-card .c-name, .sl-card .c-type, .sl-card .c-latin, .sl-card .c-k, .sl-card .c-v { clip-path: inset(-0.3em -0.3em -0.3em -0.3em); transition: clip-path 0.1s steps(3, end); }
 .sl-card .is-shut, .sl-card .is-shut > span { clip-path: inset(0 100% 0 0); }
 /* The flash: the name in a white box with its text cut out, like the intro's title. */
-.sl-card .c-name.is-flash { width: fit-content; padding: 0.06em 0.22em 0.2em; margin: -0.06em -0.22em -0.2em; color: var(--ink); background: var(--fg); text-shadow: none; }
+.sl-card .c-name.is-flash { width: fit-content; padding: 0.06em 0.22em 0.2em; margin: -0.06em -0.22em -0.2em; color: var(--ink); background: var(--fg); text-shadow: none; -webkit-text-stroke: 0; }
 /* The wipe: a line shows as a white bar for a beat before its text. */
-.sl-card .is-wipe, .sl-card .is-wipe > span { color: var(--ink); background: var(--fg); box-shadow: 0 0 0 0.18em var(--fg); text-shadow: none; opacity: 1; }
+.sl-card .is-wipe, .sl-card .is-wipe > span { color: var(--ink); background: var(--fg); box-shadow: 0 0 0 0.18em var(--fg); text-shadow: none; -webkit-text-stroke: 0; opacity: 1; }
 
 /* ---- stamp: the name in a white box with a hard offset shadow ---- */
-.sl-card--stamp .c-name { width: fit-content; padding: 0.08em 0.24em 0.18em; color: var(--ink); background: var(--fg); text-shadow: none; box-shadow: 0.32em 0.32em 0 oklch(1 0 0 / 0.28); }
+.sl-card--stamp .c-name { width: fit-content; padding: 0.08em 0.24em 0.18em; color: var(--ink); background: var(--fg); text-shadow: none; -webkit-text-stroke: 0; box-shadow: 0.32em 0.32em 0 oklch(1 0 0 / 0.28); }
 .sl-card--stamp .c-name.is-land { animation: sl-stamp 0.1s steps(3, end); }
 .sl-card--stamp .c-type { margin-top: 1em; }
 @keyframes sl-stamp { from { transform: scale(1.14); opacity: 0; } }
@@ -79,15 +87,15 @@
 }
 
 .sl-card .c-hint {
-  margin-top: 1.1em; font-family: var(--sans, "B612", sans-serif); font-size: 0.79em; font-weight: 700; letter-spacing: var(--track-label, 0.14em);
-  text-transform: uppercase; opacity: 0.7; transition: opacity 0.3s ease; text-shadow: 0 1px 2px oklch(0 0 0 / 0.6);
+  margin-top: 1.1em; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 0.86em; font-weight: 800; letter-spacing: var(--track-bar, 0.06em);
+  text-transform: uppercase; transition: opacity 0.3s ease;
 }
 .sl-card .c-hint.is-shut { opacity: 0; clip-path: none; }
-/* The keycap: the article's small key, filled white, its letter in ink (Tom, 2026-11-25). */
+/* The keycap: a hairline key in the star's colour, as How to play's. */
 .sl-card .c-hint kbd {
-  display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin-right: 0.6em; vertical-align: middle;
-  font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-weight: 800; font-size: 0.95em; letter-spacing: 0;
-  color: var(--ink); background: var(--fg); border: 1px solid var(--fg); border-radius: 3px; box-sizing: border-box; text-shadow: none;
+  display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; margin-right: 0.6em; vertical-align: middle;
+  font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-weight: 800; font-size: 1em; letter-spacing: 0;
+  color: var(--sc-acc, var(--fg)); background: none; border: 1.5px solid currentColor; border-radius: 4px; box-sizing: border-box; -webkit-text-stroke: 0;
 }
 
 /* A short screen: the card stands on the bar, its rows close up, and the Sun diagram goes. */
@@ -95,7 +103,8 @@
 @media (max-height: 480px) {
   .sl-card { left: max(6%, 84px); }
   .sl-card, .sl-card[data-view] { top: auto; bottom: 66px; }
-  .sl-card .c-facts { row-gap: 0; margin-top: 0.7em; }
+  .sl-card .c-facts { margin-top: 0.7em; }
+  .sl-card .c-row { padding: 0.25em 0; }
   .sl-card .c-hint { margin-top: 0.8em; }
   .sl-card .c-sun { display: none; }
 }

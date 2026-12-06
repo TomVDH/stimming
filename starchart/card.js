@@ -52,7 +52,9 @@ export function makeCard(o) {
   // The intro and stamp parts: the name, the type, the formal name, then label and value rows.
   function build(c) {
     const name = h('p', 'c-name', c.name);
+    // The kind and the spectral class, parted by the bar's slash.
     const type = h('p', 'c-type', c.type);
+    if (c.spec) type.append(h('i', null, '/'), c.spec);
     const latin = c.latin ? h('p', 'c-latin', c.latin) : null;
     const rows = c.rows.map(([k, v]) => {
       const r = h('p', 'c-row');
@@ -169,9 +171,14 @@ export function makeCard(o) {
      * @param {boolean} again The i key opened it: the hint says press i again.
      */
     show(c, style = 'intro', sun = null, again = false) {
-      c = { ...c, rows: c.rows.filter(([k]) => CARD_ROWS.has(k)) };
+      const spec = c.rows.find(([k]) => k === 'spectral class')?.[1] ?? null;
+      c = { ...c, spec, rows: c.rows.filter(([k]) => CARD_ROWS.has(k)) };
       clear();
       box = h('div', `sl-card sl-card--${style}`);
+      // The card takes the bar's star colour, as the article does.
+      const ui = (o.stage.closest('.stim-frame') || o.stage.parentElement)?.querySelector('.sg-ui');
+      const ink = ui?.style.getPropertyValue('--sc-acc').trim();
+      if (ink) box.style.setProperty('--sc-acc', ink);
       box.dataset.view = view;
       box.setAttribute('aria-hidden', 'true');
       o.stage.append(box);
