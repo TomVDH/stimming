@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T23:32:43Z
+updated_at: 2026-12-06T23:34:10Z
 parent: stimming-e35i
 ---
 
@@ -107,7 +107,7 @@ Round 7: objects from the three sister toys, five each (Tom, 2026-12-06).
 - [x] Icon 44: Jupiter (Planetarium)
 - [x] Icon 45: Earth (Planetarium, with the Moon)
 - [x] Icon 46: Uranus (Planetarium, on its side)
-- [ ] Icon 47: Pluto (Planetarium, the heart)
+- [x] Icon 47: Pluto (Planetarium, the heart)
 - [ ] Icon 48: Whirlpool (Deep Field, M51 and its companion)
 - [ ] Icon 49: Sombrero (Deep Field)
 - [ ] Icon 50: Hoag (Deep Field, Hoag's Object)
