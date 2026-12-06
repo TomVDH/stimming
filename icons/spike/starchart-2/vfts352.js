@@ -50,10 +50,11 @@ export function draw(svg) {
   const pair = svg.querySelector('.pair'), shapes = [...svg.querySelectorAll('.shape')], clip = svg.querySelector('.clip');
   const back = svg.querySelector('.back'), front = svg.querySelector('.front'), neck = svg.querySelector('.neck'), halo = svg.querySelector('.halo');
   // ph: the orbit's phase, 0 is side on. tilt: the pair's lean. heat: their glow.
+  // orb: the pair's own orbit while the pointer stays, in turns.
   const REST = { ph: 0, tilt: -10, heat: 0 };
-  const st = { ...REST };
+  const st = { ...REST, orb: 0 };
   const paint = () => {
-    const c = Math.cos(st.ph * DEG), z = Math.sin(st.ph * DEG), h = H * Math.abs(c);
+    const a = (st.ph + st.orb * 360) * DEG, c = Math.cos(a), z = Math.sin(a), h = H * Math.abs(c);
     const d = outline(h);
     shapes.forEach(p => p.setAttribute('d', d));
     clip.setAttribute('d', d);
@@ -69,16 +70,25 @@ export function draw(svg) {
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
-  // The pointer turns the pair on their orbit, toward end on at the tile's sides.
-  const aim = p => p && tw({ ph: clamp((p[0] - C[0]) * 1.5, -80, 80), tilt: REST.tilt + clamp((p[1] - C[1]) * 0.2, -10, 10) }, 2.4, 'power2.inOut');
+  // The pointer leads the pair on their orbit and tilts it.
+  const aim = p => p && tw({ ph: clamp((p[0] - C[0]) * 0.7, -40, 40), tilt: REST.tilt + clamp((p[1] - C[1]) * 0.2, -10, 10) }, 2.4, 'power2.inOut');
+  let run = null;
   return {
     enter(p) {
       tw({ heat: 1 }, 1.8, 'power1.inOut');
       aim(p);
+      // While the pointer stays, the pair turn slowly round each other.
+      if (!run) {
+        run = gsap.to(st, { orb: '+=1', duration: 12, ease: 'none', repeat: -1, onUpdate: paint });
+        // The orbit gathers speed slowly, never with a jolt.
+        gsap.fromTo(run, { timeScale: 0 }, { timeScale: 1, duration: 2.5, ease: 'power1.in' });
+      }
     },
     move: aim,
     leave() {
-      tw({ ...REST }, 2.4, 'power2.inOut');
+      run?.kill(); run = null;
+      // Each half turn looks alike, so the pair settle side on at the nearest.
+      tw({ ...REST, orb: Math.round(st.orb * 2) / 2 }, 2.4, 'power2.inOut');
     },
   };
 }
