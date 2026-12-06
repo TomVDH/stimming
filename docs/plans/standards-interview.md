@@ -1,5 +1,7 @@
 # Standards interview log
 
+Status: history · Bean: `stimming-51dy`. A record of the 2026-11-16 rebuild, not a rule. It may name Bar v2, chips or Gabarito: follow `docs/standards/` and `DESIGN.md`.
+
 Working log for epic `stimming-51dy`. One line per answer. The rebuild reads this file.
 
 ## Card 1: frame (2026-11-16)

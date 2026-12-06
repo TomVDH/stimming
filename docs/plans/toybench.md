@@ -44,7 +44,7 @@ Every bench page follows these. They extend DESIGN.md's Lab Voice Rule; they do 
    - Choices are slab caps words with `/` between them.
    - Numbers are a knob row: label, slider, value (`78px 1fr 44px`).
    - On and off is a word that lights, never a checkbox.
-   - Two heights (Tom, 2026-12-05): bar words 40 px, form words 34 px; 46 and 40 on touch.
+   - One height (Tom, 2026-12-06): 44 px everywhere, 46 on touch. It replaces the two heights of 2026-12-05 (40 and 34 px). The desk code still has 40 and 34 until `stimming-6g0x`.
 5. **One label style.** DESIGN.md's Signal Stim rule: B612 700, 11 px, 0.14em, caps, muted (the desk's `.hd`).
 6. **One verdict.** Good / Fix (small) / Fix (big) / Cut, on every tab that judges.
 7. **One save flow.**
@@ -91,7 +91,7 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | 1 | Kit tokens: colours from `stim.css`; spacing, type and radius scales | No (same look) |
 | 2 | Header on the phone: edge fade on the tab row (done, `stimming-gm64`); Feedback's Save, Export and Clear sit in More at 500 px and less, so the header is two rows (`stimming-u8z2`; swapped in for the toy block width, Tom, 2026-12-05) | Yes |
 | 3 | Feedback toolbar: one row, one separator rule (a CSS slash between groups), Collapse all and Light UI to More; the edge fade is a kit helper, `desk.edges()` and `.edgeFade` (`stimming-jmob`) | Yes |
-| 4 | One label style (`stimming-j1zp`); two button sizes, bar words 40 px and form words 34 px (Tom, 2026-12-05; `stimming-tgg6`) | Yes |
+| 4 | One label style (`stimming-j1zp`); two button sizes, bar words 40 px and form words 34 px (Tom, 2026-12-05; `stimming-tgg6`); now one size, 44 px (Tom, 2026-12-06; `stimming-6g0x`) | Yes |
 | 5 | One stage radius, `--r-stage` 18 px (Share's frame was 10 px); cells `--r-cell` 14 px. (`stimming-o1yf`) | Yes |
 | 5b | Toy stages at 16:9, full width, capped at 78vh: Feedback's Desktop frame, the Intro stage and the kitchen sink stages; the kitchen sink gates keep 460 px on a phone (Tom, 2026-12-06; `stimming-1vo8`) | Yes |
 | 5b | Toy viewports at 16:9 (Tom, 2026-12-06), in Feedback, Intro and the kitchen sink; Share keeps 1200:630 (`stimming-1vo8`) | Yes |

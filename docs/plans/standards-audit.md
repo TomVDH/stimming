@@ -1,5 +1,7 @@
 # Standards audit (2026-11-16)
 
+Status: history · Bean: `stimming-51dy`. A record of the 2026-11-16 rebuild, not a rule. It may name Bar v2, chips or Gabarito: follow `docs/standards/` and `DESIGN.md`.
+
 Read-only audit for epic `stimming-51dy`. Every rule in force, with its source and status.
 Status: `current`, `stale` (files no longer match), `contradicts` (names the other source), `history` (a dated story, not a rule), `dup` (same rule in two places).
 `mem/` is Claude's memory folder for this project. The rebuild maps every `current` and `dup` row to one home.
