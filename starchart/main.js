@@ -1460,7 +1460,9 @@ function makeFrame() {
   f.bend = fxv('fxBend');
   // A hit's flash dims the light rays, so it throws no shafts.
   const hitRays = hit && STARS[shown].hole ? 1 - 0.85 * Math.exp(-hit.age / 1.1) : 1;
-  f.fx1.set([fxv('fxBloom'), fxv('fxRays') * hitRays, fxv('fxSplit'), fxv('fxHal')]);
+  // The bloom enters before the exposure, so the lift would grow it.
+  // Divided by the lift, its share holds far out.
+  f.fx1.set([fxv('fxBloom') / lift, fxv('fxRays') * hitRays, fxv('fxSplit'), fxv('fxHal')]);
   f.fx2.set([fxv('fxStreak'), fxv('fxDirt'), fxv('fxRoll'), fxv('fxVig')]);
   // Vega's primes egg pulses the exposure.
   if (egg?.kind === 'primes') f.lift *= 1 + (calm ? 0.25 : 0.45) * primes(egg);
