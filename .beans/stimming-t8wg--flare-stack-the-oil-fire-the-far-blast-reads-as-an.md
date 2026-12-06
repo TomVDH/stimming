@@ -3,8 +3,9 @@
 title: 'Flare stack: the oil fire (the far blast reads as an oil fire, not a bomb)'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-06T21:40:32Z
-updated_at: 2026-12-06T21:40:32Z
+updated_at: 2026-12-06T22:14:04Z
 parent: stimming-6iu3
 ---
 
@@ -12,7 +13,13 @@ Tom, 2026-12-06: focus on the remote explosion; it reads as an oil fire: a gas f
 
 Today: 0 to 20 s reads as a setting sun (white disc, flat glow stripe on the cloud base); 85 s reads as a clip-art mushroom.
 
-- [ ] B1 The blast reads as a blast, not a sun: shorter flash, no white disc, fire colours stay orange-red, the cloud light does not band
+- [x] B1 The blast reads as a blast, not a sun: shorter flash, no white disc, fire colours stay orange-red, the cloud light does not band; the fire rides up in the cap and the stem stays dark (Tom: "looks much better")
 - [ ] B2 The oil fire: a fire 100 to 200 m tall burns at the wreck for minutes after the fireball (Railgun's fire recipe as a steady source)
 - [ ] B3 The black plume replaces the mushroom cap (Calaeno's bent cone march, shared/smoke.js light); it climbs into the deck and smears down the wind
 - [ ] Lift to shared/oilfire.ts after Tom's yes (own bean)
+
+Tom, 2026-12-06, after B1: "fire ejecta and depris -- better dynamic lighting and glow in the sky -- perhaps a shockwave reaching the camera -- and of course burning fires with long black smoke draggig n responsive to weather". One step each, after B3:
+
+- [ ] B4 Fire ejecta and debris
+- [ ] B5 Better dynamic light and glow in the sky
+- [ ] B6 A shockwave that reaches the camera (see stimming-6iu3 step 5)

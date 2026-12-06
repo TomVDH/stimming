@@ -14,12 +14,17 @@ export const blast = { t: -1 };
 export const blastU = {
   uBT: { value: 0 }, uBAt: { value: new Vector3() }, uBHaze: { value: new Vector3() }, uBFog: { value: 0 }, uBCover: { value: 0 },
   uVol: { value: null as Texture | null }, uBKey: { value: new Vector3() }, uBKeyDir: { value: new Vector3(0, 1, 0) }, uBWind: { value: new Vector2(8, 3) },
+  // uBFireK is the fire's light gain; uBBody is how much the fire hides what lies behind.
+  uBFireK: { value: 0.2 }, uBBody: { value: 1.5 },
 };
 export function triggerBlast() { blast.t = 0; }
 export function resetBlast() { blast.t = -1; }
 export function stepBlast(dt: number) { if (blast.t >= 0) blast.t += dt; }
 // The fireball's middle above the sea, and its radius, at t seconds.
 export const ballHeight = (t: number) => 60 + 640 * (1 - Math.exp(-t / 14));
+// The fire's middle: low at the rig, then it rides up inside the rising cap.
+const ease = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+export const fireHeight = (t: number) => { const a = t / 2.5, k = ease(1.2, 6, a); return (40 + 16 * a) * (1 - k) + ballHeight(t) * k; };
 export const ballRadius = (t: number) => 300 * (1 - Math.exp(-t / 3.5)) * (1 + 0.25 * (1 - Math.exp(-t / 20)));
 // How bright the blast is: a short flash, then a fire that cools over a minute.
 const fireEnv = (a: number) => 0.8 * Math.exp(-a / 0.6) + 0.9 * Math.exp(-a / 8) + 0.12 * Math.exp(-a / 40);
@@ -54,18 +59,24 @@ void main() {
 const FS = /* glsl */`
 precision highp float;
 precision highp sampler3D;
-uniform float uBT, uBFog, uBCover;
+uniform float uBT, uBFog, uBCover, uBFireK, uBBody;
 uniform vec3 uBAt, uBHaze, uBKey, uBKeyDir;
 uniform vec2 uBWind;
 uniform sampler3D uVol;
 varying vec3 vP;
-float gC, gR, gRf, gAge, gPool, gMain;
+float gC, gR, gRf, gAge, gPool, gMain, gRise;
+vec3 gF;
 float fireEnv(float a) { return 0.8 * exp(-a / 0.6) + 0.9 * exp(-a / 8.0) + 0.12 * exp(-a / 40.0); }
 // Fire colour by heat: ember red, fire orange, then white hot.
 vec3 bbody(float T) {
   vec3 c = mix(vec3(0.5, 0.05, 0.01), vec3(1.4, 0.42, 0.07), smoothstep(0.1, 0.45, T));
   c = mix(c, vec3(1.4, 0.42, 0.07) + vec3(1.6, 1.36, 0.96), smoothstep(0.4, 0.75, T));
   return mix(c, vec3(4.0, 3.4, 2.4), smoothstep(0.8, 1.2, T));
+}
+// Oil fire colour by heat: deep red, orange, then yellow; never white.
+vec3 oilbody(float T) {
+  vec3 c = mix(vec3(0.45, 0.04, 0.005), vec3(1.0, 0.28, 0.035), smoothstep(0.1, 0.5, T));
+  return mix(c, vec3(1.25, 0.6, 0.14), smoothstep(0.5, 1.1, T));
 }
 // The soot cloud: a cap that rises on a column. Worley cells shape every billow.
 float soot(vec3 p) {
@@ -121,11 +132,14 @@ float soot(vec3 p) {
   }
   return d;
 }
-// The fire ball at the rig. em is its light per metre; fd says where fire clears the soot; vd is its dark veins.
-void fireAt(vec3 p, out vec3 em, out float fd, out float vd) {
-  em = vec3(0.0); fd = 0.0; vd = 0.0;
+// The fire ball: it forms at the rig, then rides up in the cap. em is its light per metre; fd says where fire clears the soot; vd is its dark veins.
+// fb is the fire's own body: soot in the flame hides the sky behind it.
+void fireAt(vec3 p, out vec3 em, out float fd, out float vd, out float fb) {
+  em = vec3(0.0); fd = 0.0; vd = 0.0; fb = 0.0;
   float age = gAge;
-  vec3 qf = p - uBAt - vec3(0.0, 40.0 + 16.0 * age, 0.0);
+  vec3 qf = p - gF;
+  // Once it rises, the fire takes the cap's shape: flat below, round above.
+  qf.y *= mix(1.0, qf.y < 0.0 ? 1.7 : 1.05, gRise);
   vec3 nd = qf / max(length(qf), 1.0);
   // The pull-in is uneven: lobes collapse and bulge. Big heads bulge out from the first moment.
   float pk = smoothstep(1.6, 3.2, age) * (1.0 - smoothstep(7.0, 11.0, age));
@@ -151,8 +165,14 @@ void fireAt(vec3 p, out vec3 em, out float fd, out float vd) {
   float kk = smoothstep(0.6, 1.8, age) * (1.0 - 0.6 * smoothstep(4.0, 7.0, age));
   float T = fireEnv(age) * (0.6 + 0.8 * front) * core * mix(0.25 + 1.3 * fn * fn, 0.1 + 2.1 * knot * knot, kk);
   float dip = 1.0 - 0.45 * smoothstep(0.8, 2.2, age) * (1.0 - smoothstep(3.5, 6.0, age));
-  em = bbody(T) * fire * min(1.0, T * 2.5) * 5.0 * dip / gRf;
-  fd = fire * (1.0 - smoothstep(2.0, 9.0, age)) * max(knot, smoothstep(0.35, 0.6, fn));
+  // White heat shows only in the first second; then the oil burns orange-red.
+  vec3 heat = mix(bbody(T), oilbody(T), smoothstep(0.05, 0.5, age));
+  float glow = min(1.0, T * 2.5);
+  em = heat * fire * glow * 5.0 * dip / gRf;
+  // The fire body fades as the fire cools, so no pale ball stays.
+  fb = fire * glow * uBBody / gRf;
+  // The fire shows through the billows while they climb.
+  fd = fire * (1.0 - smoothstep(5.0, 14.0, age)) * max(knot, smoothstep(0.35, 0.6, fn));
   // Dark soot veins fill the cool cells between the knots.
   float vein = ball * (1.0 - knot) * smoothstep(0.25, 1.4, age) * (1.0 - smoothstep(3.0, 5.5, age));
   vd = vein * (0.6 + 0.9 * smoothstep(0.5, 1.0, rs)) * 3.2 / gRf;
@@ -169,7 +189,7 @@ vec3 poolAt(vec3 p) {
   float lick = texture(uVol, vec3(h / 60.0, q.y / 50.0 - uBT * 0.35)).g;
   float top = 14.0 + 38.0 * lick;
   float f = smoothstep(0.42, 0.62, slick) * smoothstep(1.0, 0.6, rr) * smoothstep(top, top * 0.3, q.y);
-  return bbody(0.35 + 0.5 * lick) * f * gPool * 0.05;
+  return oilbody(0.3 + 0.6 * lick) * f * gPool * 0.0008;
 }
 void main() {
   float t = uBT;
@@ -181,18 +201,27 @@ void main() {
   gR = 300.0 * (1.0 - exp(-t / 3.5)) * (1.0 + 0.25 * (1.0 - exp(-t / 20.0))) + 1.0;
   float pull = smoothstep(2.0, 5.5, gAge) - 0.35 * smoothstep(7.0, 12.0, gAge);
   gRf = 50.0 * (1.0 + 7.0 * (1.0 - exp(-gAge / 1.1))) * (1.0 - 0.45 * pull);
+  // The fire rides up inside the cap and leans with it; the stem stays dark.
+  gRise = smoothstep(1.2, 6.0, gAge);
+  float fy = mix(40.0 + 16.0 * gAge, gC, gRise);
+  // The rising fire fills the cap, so the billows carry it.
+  gRf = mix(gRf, 0.85 * gR, gRise);
+  gF = uBAt + vec3(0.0, fy, 0.0);
+  gF.xz += uBWind * min(t, 90.0) * 0.5 * clamp(fy / 700.0, 0.0, 1.3);
   vec3 ro = cameraPosition, rd = normalize(vP - ro);
   // One sphere bounds the cap, the column and the fire; a ray that misses it does no work.
   // The sphere also takes in the cloud's lean, the burning water and the smoke trail.
   float wl0 = length(uBWind), trail = min(max(t - 6.0, 0.0) * wl0, 2600.0) * step(0.001, gPool);
   vec2 wd0 = uBWind / max(wl0, 0.01);
   vec3 bc = uBAt + vec3(wd0.x, 0.0, wd0.y) * trail * 0.5 + vec3(0.0, gC * 0.5, 0.0);
-  float br = max(max(gC * 0.5 + gR * 1.45 + 60.0 + min(t, 90.0) * 0.5 * wl0, abs(60.0 - gC * 0.5) + gRf * 1.3), trail * 0.5 + 520.0);
+  float br = max(max(gC * 0.5 + gR * 1.45 + 60.0 + min(t, 90.0) * 0.5 * wl0, length(gF - bc) + gRf * 1.3), trail * 0.5 + 520.0);
   float tb = dot(bc - ro, rd), h2 = br * br - dot(bc - ro, bc - ro) + tb * tb;
-  vec3 c0 = uBAt + vec3(0.0, 40.0, 0.0);
+  // The fire lights its own soot from the fire's middle.
+  vec3 c0 = gF;
   float miss = length(cross(rd, c0 - ro)) / (gRf * 2.0 + 80.0);
-  float flash = exp(-t * 3.0) * exp(-miss * miss);
-  vec3 col = vec3(1.0, 0.92, 0.75) * 18.0 * flash;
+  // The flash is short and warm: a bright core with a soft fall, not a disc.
+  float flash = exp(-t * 6.0) * (exp(-miss * miss * 3.0) + 0.2 * exp(-miss * 1.5));
+  vec3 col = vec3(1.0, 0.8, 0.55) * 18.0 * flash;
   float T = 1.0;
   if (h2 > 0.0) {
     float hw = sqrt(h2);
@@ -202,36 +231,40 @@ void main() {
     // The soot skin starts thin and thickens as the fire dies; it turns to pale ash as it cools.
     float skin = mix(0.4, 1.0, smoothstep(0.5, 7.0, gAge));
     vec3 alb = mix(vec3(0.1, 0.09, 0.085), vec3(0.36, 0.34, 0.32), smoothstep(4.0, 24.0, gAge));
-    float inner = 1.2 * exp(-gAge / 1.5) + fireEnv(gAge);
+    // The fire's light on its own soot follows the fire, with no early boost.
+    float inner = fireEnv(gAge);
     for (int i = 0; i < STEPS; i++) {
       if (T < 0.02) break;
       vec3 p = ro + rd * tt;
-      vec3 em; float fd, vd;
-      fireAt(p, em, fd, vd);
-      em += poolAt(p);
+      vec3 em; float fd, vd, fb;
+      fireAt(p, em, fd, vd, fb);
+      em = em * uBFireK + poolAt(p);
       float d = soot(p) * skin * (1.0 - 0.85 * fd);
-      float sig = (d * 0.014 + vd) * mix(1.0, 1.0 - min(1.0, uBCover * 1.25), smoothstep(830.0, 980.0, p.y - uBAt.y));
+      float ss = d * 0.014 + vd;
+      float sig = (ss + fb) * mix(1.0, 1.0 - min(1.0, uBCover * 1.25), smoothstep(830.0, 980.0, p.y - uBAt.y));
       if (sig > 0.00002 || em.r > 0.0) {
         float a = 1.0 - exp(-sig * dt);
         // One step toward the key light models the billows; the fire lights the soot from inside.
         float sh = d > 0.03 ? soot(p + uBKeyDir * gR * 0.3) : 0.0;
         vec3 b = p - c0;
-        vec3 lit = alb * (uBKey * exp(-sh * 2.6) + uBHaze * 0.5 + vec3(1.0, 0.42, 0.1) * 5.0 * inner * gRf * gRf / (dot(b, b) + gRf * gRf));
+        vec3 lit = alb * (uBKey * exp(-sh * 2.6) + uBHaze * 0.5 + vec3(1.0, 0.3, 0.05) * 4.0 * inner * gRf * gRf / (dot(b, b) + gRf * gRf));
         lit = mix(lit, uBHaze, uBFog * 0.6);
-        col += T * (a * lit + em * dt * 1.6);
+        // Only the soot takes light; the fire body shows by its own glow.
+        col += T * (a * lit * ss / max(ss + fb, 1e-6) + em * dt * 1.6);
         T *= 1.0 - a;
       }
       tt += dt;
     }
   }
-  float alpha = max(1.0 - T, min(1.0, flash + max(col.r - 0.02, 0.0)));
-  if (alpha < 0.003) discard;
-  gl_FragColor = vec4(col / max(alpha, 1e-3), alpha);
+  // Premultiplied: fire light adds to what lies behind; only soot covers it.
+  float alpha = 1.0 - T;
+  if (alpha < 0.003 && max(col.r, max(col.g, col.b)) < 0.003) discard;
+  gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 export const blastMesh = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial({
-  vertexShader: VS, fragmentShader: FS, uniforms: blastU, transparent: true, depthWrite: false, side: DoubleSide,
+  vertexShader: VS, fragmentShader: FS, uniforms: blastU, transparent: true, premultipliedAlpha: true, depthWrite: false, side: DoubleSide,
 }));
 blastMesh.frustumCulled = false;
 blastMesh.renderOrder = 5;

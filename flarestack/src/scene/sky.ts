@@ -120,7 +120,8 @@ void main() {
       // A flame lights the cloud from below; the base takes most of it.
       for (int k = 0; k < 2; k++) {
         vec3 q = p - uSFlamePos[k];
-        float fall = 640000.0 / (dot(q, q) + 160000.0);
+        // The cap keeps a light close under the base from a hot band; a rig flare stays under it.
+        float fall = min(640000.0 / (dot(q, q) + 160000.0), 1.0);
         c += uSFlameCol[k] * fall * fall * 8.0 * exp(-h * 3.0);
       }
       // Lightning lights the cloud from inside: a soft ball of light, a kilometre wide.

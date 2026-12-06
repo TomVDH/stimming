@@ -9,7 +9,7 @@ import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
 import { TUNE } from '../tune.ts';
 import { boltMesh, boltU, strike } from './lightning.ts';
-import { BLAST_END, ballHeight, blast, blastLight, blastMesh, blastU, poolFire, sink } from './blast.ts';
+import { BLAST_END, blast, blastLight, blastMesh, blastU, fireHeight, poolFire, sink } from './blast.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);
@@ -38,6 +38,9 @@ scene.add(sea, sky, blastMesh, boltMesh, grain);
 const KEY_GAIN = 6;
 // How bright a flare stands on the cloud base right above it.
 const FLAME_GLOW = 0.22;
+// The blast lights the cloud base at most this many flares bright.
+// A soft cap keeps the lit base from a flat band at the horizon.
+const BLAST_GLOW = 1.5;
 const key = new DirectionalLight(0xffffff, 1);
 const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
 scene.add(key, key.target, fill);
@@ -131,9 +134,9 @@ export function applyDay() {
     blastU.uBWind.value.set(0.939 * wind, 0.343 * wind);
     // The light sits at the fire ball's own height: low at the rig, then it climbs with the fire.
     // Later only the burning water is left, so the light comes down to the sea.
-    const fireY = Math.min(700, 40 + 16 * bt / 2.5 + 0.3 * ballHeight(bt));
+    const fireY = Math.min(700, fireHeight(bt));
     skyU.uSFlamePos.value[1].set(far.position.x, bt < 60 ? fireY : Math.max(20, fireY * (1 - (bt - 60) / 40)), far.position.z);
-    skyU.uSFlameCol.value[1].set(1, 0.45, 0.12).multiplyScalar(FLAME_GLOW * 6 * blastLight(bt));
+    skyU.uSFlameCol.value[1].set(1, 0.35, 0.08).multiplyScalar(FLAME_GLOW * BLAST_GLOW * (1 - Math.exp(-blastLight(bt) / BLAST_GLOW)));
     // The fire warms the fill light on both rigs.
     fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));
     fill.intensity = 1.2 + Math.min(1.5, blastLight(bt) * 0.08);

@@ -45,7 +45,7 @@ Bar: v2.
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
 | Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Quality, Reset |
-| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30) |
+| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30); Fire light (the fire's glow) and Fire body (how much the fire hides what is behind it), not kept |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -97,7 +97,7 @@ Local copies of shared code: none.
 | `src/state.ts` | Frame loop state |
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
-| `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on the shared volume noise (recipe after Railgun's blast), a fire that cools over a minute, a flash; it also gives the blast's light and the rig's sink |
+| `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on the shared volume noise (recipe after Railgun's blast), a fire that rides up inside the rising cap and cools over a minute (the stem stays dark smoke: Tom, 2026-12-06), a flash; it also gives the blast's light and the rig's sink |
 | `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
 | `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 40 steps at two thirds size in its own target; the shape comes from the baked Perlin-Worley volume with fine Worley erosion; three light steps toward the key and one upward for light that leaks through thin cloud; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |

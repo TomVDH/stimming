@@ -14,7 +14,7 @@ import { flameDev } from '../scene/flame.ts';
 import { precipDev, setPrecip } from '../scene/precip.ts';
 import type { FallKey } from '../scene/precip.ts';
 import { grainU } from '../post/grain.ts';
-import { blast, resetBlast, triggerBlast } from '../scene/blast.ts';
+import { blast, blastU, resetBlast, triggerBlast } from '../scene/blast.ts';
 
 const LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', golden: 'Golden', dusk: 'Dusk', blue: 'Blue', night: 'Night' };
 const pick = (v: string) => { setHour(v as HourKey); save('hour', v); wake(); };
@@ -96,6 +96,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     // The blast is a Dev tool for now: the first press blows the far rig up; the next one puts it back.
     { id: 'blow', label: 'Far rig', type: 'button' as const, text: 'Blow up / reset', group: 'Blast',
       onClick: () => { if (blast.t < 0) triggerBlast(); else resetBlast(); wake(); } },
+    { id: 'fireK', label: 'Fire light', type: 'slider' as const, min: 0, max: 0.3, step: 0.005, value: blastU.uBFireK.value, group: 'Blast',
+      onInput: (v: number) => { blastU.uBFireK.value = v; wake(); } },
+    { id: 'fireBody', label: 'Fire body', type: 'slider' as const, min: 0, max: 4, step: 0.05, value: blastU.uBBody.value, group: 'Blast',
+      onInput: (v: number) => { blastU.uBBody.value = v; wake(); } },
   ],
 } });
 // The stored cut sets the first point of view.
