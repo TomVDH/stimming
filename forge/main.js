@@ -72,7 +72,10 @@ const ui = initPage({ id: ID, bar: {
     ['click', 'Click the bellows to pump; the coals flare and the bar heats'],
     ['drag', 'Drag the bar between the fire, the anvil and the trough'],
     ['click', 'Click at the anvil to hammer; hold to keep hammering'],
-    ['space', 'Space strikes, B pumps, 1 to 3 move the bar'],
+    ['space', 'Strike; hold to keep striking'],
+    ['B', 'Pump the bellows'],
+    ['N', 'Take a new bar'],
+    ['1 2 3', 'Move the bar to the fire, the anvil or the trough'],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });

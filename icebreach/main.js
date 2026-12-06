@@ -47,10 +47,12 @@ const ui = initPage({ id: ID, bar: {
   reset: () => resetAll(),
   keys: [['tap', 'surface or dive'], ['hold', 'push slowly'], ['drag', 'look round'], ['space', 'surface']],
   help: [
-    ['tap', 'Tap or click Surface: she comes up through the ice; tap again to dive'],
+    ['click', 'Tap or click Surface: she comes up through the ice; tap again to dive'],
     ['hold', 'Hold to push slowly: the ice bulges and cracks; let go before it breaks and she sinks'],
     ['drag', 'Drag to look round'],
-    ['space', 'Hold Space to surface; D dives; R lays fresh ice'],
+    ['space', 'Hold to surface'],
+    ['D', 'Dive'],
+    ['R', 'Lay fresh ice'],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });

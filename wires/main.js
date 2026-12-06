@@ -73,7 +73,8 @@ const ui = initPage({ id: 'wires', signal: true, bar: {
     ...moduleRows('grade', mods, repaint, { only: ['vig', 'vigIn', 'grain'] }),
     ...moduleRows('output', mods, repaint, { only: ['exposure'] }),
   ],
-  help: [['hold N', 'Timelapse'], ['click', 'Startle the crows'], ['click', 'Pluck a wire'], ['click', 'Swing the sneakers'], ['scroll', 'Read about the crows']],
+  help: [['N', 'Hold for a timelapse'], ['click', 'Startle the crows'], ['click', 'Pluck a wire'], ['click', 'Swing the sneakers'], ['scroll', 'Read about the crows'],
+    ['C', 'Send a car down the street after dark'], ['S', 'Startle the crows']],
 } });
 
 look.sunAz = +ui.setting('sunaz').value;

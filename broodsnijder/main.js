@@ -428,11 +428,13 @@ const ui = initPage({ id: ID, silent: true, bar: {
   keys: [['drag', 'loaf in'], ['pull', 'slice'], ['tap', 'bag'], ['space', 'next']],
   help: [
     ['drag', 'Drag the loaf into the cradle behind the blades'],
-    ['tap', 'Tap the switch on the lever side to turn the machine on'],
-    ['pull', 'Drag the lever down; the cut follows your hand'],
-    ['tap', 'Green cuts the loaf by itself; red stops the blades'],
-    ['tap', 'Tap the slices to push them into the bag'],
-    ['space', 'Space does the next step'],
+    ['click', 'Tap the switch on the lever side to turn the machine on'],
+    ['drag', 'Drag the lever down; the cut follows your hand'],
+    ['click', 'Green cuts the loaf by itself; red stops the blades'],
+    ['click', 'Tap the slices to push them into the bag'],
+    ['space', 'Do the next step'],
+    ['T', 'Open and close the crumb tray'],
+    ['1-0', 'Pick a loaf'],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });

@@ -96,10 +96,13 @@ const ui = initPage({ id: ID, bar: {
   reset: () => resetFruit(),
   keys: [['swipe', 'slice'], ['hold', 'squeeze'], ['flick', 'toss'], ['space', 'slice / join']],
   help: [
-    ['swipe', 'Draw a line through fruit to cut it; the glowing trail shows the cut'],
+    ['drag', 'Draw a line through fruit to cut it; the glowing trail shows the cut'],
     ['hold', 'Hold still on fruit to squeeze; release to spring and squirt'],
-    ['flick', 'When open, flick a piece to throw it and shake its contents out'],
-    ['space', 'Space slices or joins cleanly; F tosses the last-touched open piece; 1 to 0 pick a fruit'],
+    ['drag fast', 'When open, flick a piece to throw it and shake its contents out'],
+    ['space', 'Slice or join cleanly'],
+    ['F', 'Toss the last-touched open piece'],
+    ['S', 'Hold to squeeze'],
+    ['1-0', 'Pick a fruit'],
   ],
 } });
 const flickAction = ui.action('flick');

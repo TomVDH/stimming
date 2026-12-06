@@ -93,6 +93,7 @@ const ui = initPage({ id: ID, bar: {
     ['click', 'Tap to stir the dust in the light'],
     ['Space', 'Press Space to run the day on to dusk'],
     ['arrows', 'Press the arrows to move the sun a quarter hour'],
+    ['N', 'Go to the time now'],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });

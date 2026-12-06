@@ -71,6 +71,8 @@ const ui = initPage({ id: ID, bar: {
     ['drag', 'Drag the knob up or down to set the speed'],
     ['arrows', 'Press the arrows to turn the knob'],
     ['R', 'Press R to rinse the beaker clean'],
+    ['space', 'Drop dye from the pipette'],
+    ['1 2 3', 'Pick the dye: blue, violet or green'],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });
