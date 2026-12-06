@@ -5,7 +5,7 @@ import { state } from '../state.ts';
 import { newBlank } from '../piece.ts';
 import { TOOL } from '../tool.ts';
 import type { ToolKey } from '../tool.ts';
-import { aim, CAM } from '../view.ts';
+import { aim, CAM, setView, VIEWS } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { wake } from '../loop.ts';
 import { GRAIN, woodU } from '../wood.ts';
@@ -13,7 +13,7 @@ import { GRAIN, woodU } from '../wood.ts';
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 const blank = () => { newBlank(); wake(); };
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
-  id, label, type: 'slider' as const, min, max, step, value: CAM[id], persist: true, group,
+  id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
 });
 const toolRow = (id: ToolKey, label: string, min: number, max: number, step: number, group?: string) => ({
@@ -21,9 +21,28 @@ const toolRow = (id: ToolKey, label: string, min: number, max: number, step: num
   onInput: (v: number) => { TOOL[id] = v; wake(); },
 });
 
+// The view persists per browser; storage is optional.
+const VIEW_KEY = `stimming.${TOY}.view`;
+const saved = (() => { try { return localStorage.getItem(VIEW_KEY); } catch { return null; } })();
+const view0 = VIEWS.some(v => v.id === saved) ? saved ?? VIEWS[0].id : VIEWS[0].id;
+// A view loads its point of view, and the Dev rows follow it.
+// The shell may fire a stored pick before ui exists; ready guards that.
+let ready = false;
+const pickView = (id: string) => {
+  setView(id);
+  try { localStorage.setItem(VIEW_KEY, id); } catch { /* storage is optional */ }
+  if (ready) for (const k of Object.keys(CAM) as CamKey[]) ui.setting?.(k)?.set(CAM[k]);
+  wake();
+};
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
+  choice: {
+    label: 'View', value: view0, display: 'segments',
+    options: VIEWS.map((v, i) => ({ value: v.id, label: v.label, key: String(i + 1) })),
+    onPick: pickView,
+  },
   actions: [{ verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: blank }],
-  help: [['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['R', 'Fresh blank']],
+  help: [['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['1 2 3', 'Close, iso or wide view'], ['R', 'Fresh blank']],
   quality: true,
   reset: blank,
   dev: [
@@ -40,10 +59,14 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { woodU.uRings.value = v; wake(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
-    camRow('az', 'Camera bearing', -60, 60, 1, 'Camera'),
-    camRow('dist', 'Camera distance', 2, 10, 0.05),
-    camRow('y', 'Camera height', -1, 6, 0.05),
+    camRow('az', 'Camera bearing', -90, 90, 1, 'Camera'),
+    camRow('dist', 'Camera distance', 1, 14, 0.05),
+    camRow('y', 'Camera height', -1, 10, 0.05),
+    camRow('lx', 'Look along', -1.5, 1.5, 0.01),
     camRow('ly', 'Look at height', -1.5, 1, 0.01),
-    camRow('fov', 'Lens', 15, 70, 1),
+    camRow('fov', 'Lens', 10, 70, 1),
+    camRow('fit', 'Fit width', 0.5, 3, 0.05),
   ],
 } });
+ready = true;
+setView(view0);

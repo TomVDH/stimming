@@ -31,6 +31,7 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 - A close 3D view of a real lathe, seen a little from above and in front (Tom, 2026-12-06).
 - Free turning; Reset gives a fresh blank (Tom, 2026-12-06).
 - A small dim workshop with one warm practical lamp. No neon.
+- Three views: an angled close view on the wood, an iso view and a wide view (Tom, 2026-12-06).
 
 ## Controls
 
@@ -39,19 +40,19 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|
-| Choice | None |
+| Choice | View (segments, keys 1 2 3): Close, Iso, Wide; remembered in `stimming.lathe.view` |
 | Actions | `Reset` (R): a fresh blank |
 | Slider | None |
-| How to play | Hold and move to cut; higher cuts deeper; R for a fresh blank |
+| How to play | Hold and move to cut; higher cuts deeper; 1 2 3 for the view; R for a fresh blank |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Lathe: spin. Chisel: feed, nose half width, reach. Wood: spin blur, old skin, rings. Picture: exposure. Camera: bearing, distance, height, look-at height, lens. |
+| Dev (`?dev`) | Lathe: spin. Chisel: feed, nose half width, reach. Wood: spin blur, old skin, rings. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Hold the chisel to the wood: it cuts while held |
 | Drag | Left and right move along the piece; up cuts deeper, down eases off |
-| Keys | R: a fresh blank |
+| Keys | 1, 2, 3: Close, Iso, Wide view. R: a fresh blank |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -135,6 +136,7 @@ None yet. Each layer waits for Tom.
 
 | Key | Holds |
 |---|---|
+| `stimming.lathe.view` | The view: close, iso or wide |
 | `stimming.lathe.*` | Dev rows that persist |
 
 ## Attributions
