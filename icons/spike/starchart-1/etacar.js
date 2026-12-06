@@ -28,22 +28,39 @@ export const markup = `<defs>
   <radialGradient id="sce-far" gradientUnits="userSpaceOnUse" cx="${C[0]}" cy="${C[1]}" r="62"><stop offset="0" style="stop-color: oklch(0.72 0.1 70)"/><stop offset="0.35" style="stop-color: oklch(0.5 0.1 50)"/><stop offset="1" style="stop-color: oklch(0.22 0.05 38)"/></radialGradient>
   <radialGradient id="sce-skirt"><stop offset="0" style="stop-color: oklch(0.85 0.1 72); stop-opacity: 0.7"/><stop offset="1" style="stop-color: oklch(0.55 0.11 50); stop-opacity: 0"/></radialGradient>
   <radialGradient id="sce-haze"><stop offset="0" style="stop-color: oklch(0.72 0.12 62); stop-opacity: 0.45"/><stop offset="0.55" style="stop-color: oklch(0.45 0.1 45); stop-opacity: 0.16"/><stop offset="1" style="stop-color: oklch(0.3 0.06 38); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="sce-cell"><stop offset="0" style="stop-color: oklch(0.96 0.07 85); stop-opacity: 0.5"/><stop offset="1" style="stop-color: oklch(0.9 0.1 75); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="sce-dust"><stop offset="0" style="stop-color: oklch(0.2 0.05 35); stop-opacity: 0.55"/><stop offset="1" style="stop-color: oklch(0.22 0.05 35); stop-opacity: 0"/></radialGradient>
+  <clipPath id="sce-clip"><path class="clip"/></clipPath>
   <radialGradient id="sce-star"><stop offset="0" style="stop-color: #fff"/><stop offset="0.25" style="stop-color: oklch(0.96 0.05 90); stop-opacity: 0.85"/><stop offset="1" style="stop-color: oklch(0.85 0.12 75); stop-opacity: 0"/></radialGradient>
 </defs>
 <circle class="haze" cx="${C[0]}" cy="${C[1]}" r="62" fill="url(#sce-haze)"/>
+<!-- A faint outer shell of older ejecta. -->
+<path class="shell" fill="none" stroke="oklch(0.8 0.09 65)" stroke-width="1" opacity="0.14"/>
 <path class="far" fill="url(#sce-far)"/>
 <path class="far" fill="url(#sce-lit)" opacity="0.5"/>
-<ellipse class="skirt" rx="44" ry="3.6" fill="url(#sce-skirt)"/>
+<g class="skirt">
+  <ellipse rx="44" ry="3.6" fill="url(#sce-skirt)"/>
+  <ellipse class="line" rx="30" ry="0.7" fill="oklch(0.95 0.07 85)" opacity="0.45"/>
+</g>
 <path class="near" fill="url(#sce-near)"/>
+<!-- Bright knots near the waist and a dark cap, clipped to the near lobe. -->
+<g clip-path="url(#sce-clip)"><g class="mottle">
+  <circle cx="${OFF - 4}" cy="-7" r="12" fill="url(#sce-cell)"/>
+  <circle cx="${OFF + 7}" cy="8" r="9" fill="url(#sce-cell)" opacity="0.75"/>
+  <ellipse cx="${OFF + 24}" cy="0" rx="14" ry="${RB}" fill="url(#sce-dust)"/>
+</g></g>
 <path class="near" fill="url(#sce-lit)"/>
 <path class="near" fill="none" stroke="url(#sce-rim)" stroke-width="2" stroke-linejoin="round"/>
 <circle class="star" cx="${C[0]}" cy="${C[1]}" r="14" fill="url(#sce-star)"/>
+<circle class="ring2" cx="${C[0]}" cy="${C[1]}" r="6.5" fill="none" stroke="oklch(0.97 0.05 88)" stroke-width="0.8" opacity="0.35"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="2.6" fill="#fff"/>`;
 
 export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const fars = [...svg.querySelectorAll('.far')], nears = [...svg.querySelectorAll('.near')];
-  const skirt = svg.querySelector('.skirt');
+  const skirt = svg.querySelector('.skirt'), line = svg.querySelector('.line');
+  const clip = svg.querySelector('.clip'), mottle = svg.querySelector('.mottle');
+  const shell = svg.querySelector('.shell'), ring2 = svg.querySelector('.ring2');
   const star = svg.querySelector('.star'), haze = svg.querySelector('.haze');
   // a: the axis, pointing to the near lobe. up: the star's flare.
   const REST = { a: 118, up: 0 };
@@ -52,6 +69,13 @@ export function draw(svg) {
     const n = lobe(st.a, OFF, RA, RB), b = lobe(st.a, -OFF, RA * 0.96, RB * 0.96);
     nears.forEach(p => p.setAttribute('d', n));
     fars.forEach(p => p.setAttribute('d', b));
+    clip.setAttribute('d', n);
+    // The knots turn with the lobe and drift outward on enter.
+    mottle.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(st.a)}) translate(${f(3 * st.up)} 0)`);
+    shell.setAttribute('d', lobe(st.a, OFF + 4, RA + 7, RB + 6) + lobe(st.a, -OFF - 4, RA + 6, RB + 5));
+    shell.setAttribute('opacity', f(0.12 + 0.14 * st.up));
+    line.setAttribute('opacity', f(0.4 + 0.4 * st.up));
+    ring2.setAttribute('opacity', f(0.3 + 0.35 * st.up));
     skirt.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(st.a + 90)})`);
     star.setAttribute('r', f(14 + 8 * st.up));
     haze.setAttribute('opacity', f(0.7 + 0.3 * st.up));
