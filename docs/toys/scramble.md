@@ -30,7 +30,7 @@ Idea 380, a real city junction from above. All walk lights go green at once, and
 ## Direction
 
 - Ambient: a thing to leave on the screen for a while (Tom, 2026-12-06).
-- Top-down view and an iso view. Top: perspective, straight down, north up. Iso: parallel view from the south-west corner, eye at 45 degrees.
+- Top-down view and an iso view. Top: perspective, straight down, north up. Iso: parallel view from the south-east corner, eye at 45 degrees.
 - Eight real junctions: four Asian, four Belgian.
 
 ## Controls
