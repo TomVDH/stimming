@@ -1559,7 +1559,9 @@ void main() {
   vec2 dir = uC - vUv;
   float len = min(length(dir) * 0.5, 0.45);
   vec2 d = normalize(dir + 1e-6) * len / float(uRayN);
-  vec2 uv = vUv;
+  // Even steps left a bright knot as dotted copies; a per-pixel offset smears them.
+  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec2 uv = vUv + d * j;
   vec3 s = vec3(0.0);
   float w = 1.0;
   // Fewer steps fade faster each step, so the glow keeps its reach.
