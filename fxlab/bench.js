@@ -9,7 +9,7 @@ import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
 import { PRECIPFIELD } from '../shared/precipfield.js';
 import { FLARE } from '../shared/flare.js';
-import { DEV_ROWS } from '../shared/devrows.js';
+import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
 import { GLASS_RAIN } from '../shared/glassrain.js';
 import { BOKEH } from '../shared/bokeh.js';
@@ -72,14 +72,9 @@ export const BENCH = {
     ['steps', 'March steps', 8, 48, 1, 22, 'setSteps(): Fire’s quality steps use 12 to 22.'],
   ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
-  // The call picks a toy; each runs that toy's own call and CPU feed.
-  glass: { name: 'Glass rain', file: 'glassrain.js', anim: true, calls: [['train', 'Train Ride'], ['window', 'Window seat']], knobs: [
-    ['speed', 'Train speed (m/s)', 0, 45, 0.5, 27, 'Train Ride cruises at 27. Speed sets the run angle, flow, trails, stick and strip.', 'train'],
-    ['wet', 'Wet', 0, 1.2, 0.01, 1, 'Rain mode 1, downpour 1.2, drizzle 0.45.', 'train'],
-    ['fog', 'Fog', 0, 0.4, 0.01, 0.15, 'Downpour 0.15, fog mode 0.35.', 'train'],
-    ['rainT', 'Time in rain (s)', 0, 120, 1, 30, 'Patches grow from 18 s to 75 s of rain.', 'train'],
-    ['rain', 'Rain', 0, 1, 0.01, 0.8, '', 'window'],
-    ['storm', 'Storm', 0, 1, 0.01, 0, 'Strips the beads: 0.15 × (1 − 0.6 × storm).', 'window'],
+  // The knobs are the roots; a toy's call drives them through DEV_WIRES.
+  glass: { name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']], knobs: [
+    ...bare('glass'),
     ['hour', 'Hour', 0, 24, 0.05, 19.5, 'Lab only: the view behind is the Daytime test scene.'],
   ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
@@ -320,50 +315,40 @@ void main() { o = vec4(vCol * pfCover(vQ, vLen, vW), 1.0); }`;
 // The lamp, in metres; the view looks down -z with focal length F.
 const LAMP = [0.8, 2.0, -4.5], LAMP_C = [300, 210, 120], PF_F = 1.6;
 
-// The Glass rain card: each toy's own lines, over the Daytime test scene.
+// The Glass rain card: the roots in, then one toy's blend, over the Daytime test scene.
 // Cabin light, reflections and scratches are the toys' scenery; the card leaves them out.
 const GR_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uScene, uBok;
 uniform vec2 uRes, uM;
+uniform vec3 uL;
 uniform int uCall;
-uniform float uRain, uSpeed, uFlow, uFog, uPatch, uStorm, uT, uDay;
+uniform float uWet, uStrip, uDens, uTl0, uStick, uFlow, uFog, uGrow, uScale, uPane, uDay;
 ${GLASS_RAIN}
 void main() {
   float asp = uRes.x / uRes.y;
+  // The frame shows uPane pane units high: Train Ride 1, Window seat 0.56 m.
+  vec2 hs = 0.5 * vec2(asp, 1.0) * uPane, p = (vUv - 0.5) * 2.0 * hs;
   vec2 off = vec2(0.0);
   float cover = 0.0, rim = 0.0, spec = 0.0, clear = 0.0;
+  vec2 pr = p * uScale;
+  grBeads(pr, uWet, uStrip, uDens, uL, off, rim, spec, cover);
+  grRuns(pr, uM, uFlow, uWet, uTl0, uStick, uL, off, rim, spec, cover, clear);
+  off /= uScale;
+  vec2 uv = vUv + off / (2.0 * hs);
   if (uCall == 1) {
-    // Window seat: the pane shows 0.56 m; drops scale by 0.45 / 0.55.
-    vec2 hs = 0.5 * vec2(asp, 1.0) * 0.56, pO = (vUv - 0.5) * 2.0 * hs;
-    vec2 m = normalize(vec2(-1.0, -0.12));
-    vec3 L = vec3(-0.3, 0.6, 0.74);
-    const float RS = 0.818;
-    vec2 pr = pO * RS;
-    grBeads(pr, uRain, 0.15 * (1.0 - 0.6 * uStorm), L, off, rim, spec, cover);
-    grRuns(pr, m, uT * 0.9, uRain, 1.0, L, off, rim, spec, cover, clear);
-    off /= RS;
-    vec3 view = texture(uScene, vUv + off / (2.0 * hs)).rgb;
-    view *= 1.0 - 0.7 * rim;
-    // Stand-in for Window seat's outside glow and cabin light.
-    view += vec3(0.5, 0.48, 0.45) * spec * 0.6;
-    o = vec4(view, 1.0);
+    // Window seat's blend: no fog; a stand-in glint for its outside glow and cabin.
+    vec3 view = texture(uScene, uv).rgb * (1.0 - 0.7 * rim);
+    o = vec4(view + vec3(0.5, 0.48, 0.45) * spec * 0.6, 1.0);
     return;
   }
-  // Train Ride: the eye sits 1 unit from the pane, so p spans the frame height.
-  vec2 p = (vUv - 0.5) * vec2(asp, 1.0);
-  vec2 e = abs(p) - 0.5 * vec2(asp, 1.0);
+  // Train Ride's blend; the Module call uses it too.
+  vec2 e = abs(p) - hs;
   float gdg = max(e.x, e.y);
-  vec3 Ls = vec3(0.28, 0.5, 0.82);
-  vec2 pr = p * 0.45;
-  grBeads(pr, uRain, 1.0 - 0.5 * smoothstep(5.0, 40.0, uSpeed), 0.4, Ls, off, rim, spec, cover);
-  grRuns(pr, uM, uFlow, uRain, 1.0 + uSpeed / 18.0, 1.0 - smoothstep(4.0, 18.0, uSpeed), Ls, off, rim, spec, cover, clear);
-  off /= 0.45;
-  float fog = grFog(p, uFog, gdg, uPatch);
+  float fog = grFog(p, uFog, gdg, uGrow);
   float contact = smoothstep(-0.035, 0.0, gdg);
   fog = clamp(fog * (1.0 - clear * 0.95) * (1.0 - cover * 0.8), 0.0, 1.0);
-  vec2 uv = vUv + off / vec2(asp, 1.0);
   vec3 sharp = texture(uScene, uv).rgb;
   vec3 blur = sharp;
   if (fog > 0.02) blur = mix(sharp, texture(uBok, uv).rgb, smoothstep(0.02, 0.45, fog));
@@ -484,8 +469,10 @@ export async function bench(gl) {
   let sceneT = null, glassT = null;
   /** @type {ReturnType<typeof target>[]} Train Ride's bokeh steps: a quarter, an eighth, a half. */
   let bkT = [];
-  // Train Ride's run feed: speed eases into runS; flow integrates on the clock.
-  const run = { runS: 27, flow: 0, t: 0 };
+  // Each call's wire memory: eased and integrated state, and the last clock.
+  /** @type {Record<string, Record<string, number>>} */
+  const mem = {};
+  let wireT = 0;
   return {
     /**
      * Draws one module's scene to the canvas.
@@ -552,12 +539,12 @@ export async function bench(gl) {
       if (id === 'glass') {
         if (!glassT || glassT.w !== sw || glassT.h !== sh) { if (glassT) free(gl, glassT); glassT = target(gl, sw, sh); }
         const win = v.call === 'window';
+        // A toy's call drives the roots; the bench writes them back to v, so the knobs follow.
+        const dt = Math.min(0.1, Math.max(0, t - wireT));
+        wireT = t;
+        const wc = DEV_WIRES.glass[v.call];
+        if (wc) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], dt, mem[v.call] ??= {}));
         if (!win) {
-          // Train Ride's runFlow(): a 0.3 s lag on speed; paused, the knob sets it at once.
-          const dt = Math.min(0.1, Math.max(0, t - run.t));
-          run.t = t;
-          run.runS = dt > 0 ? run.runS + (v.speed - run.runS) * (1 - Math.exp(-dt / 0.3)) : v.speed;
-          run.flow += dt * (0.25 + run.runS / 14);
           // Train Ride's bokeh at its own sizes.
           if (bkT[0]?.w !== Math.max(1, Math.round(sw / 4)) || bkT[2]?.w !== Math.max(1, Math.round(sw / 2))) {
             for (const x of bkT) free(gl, x);
@@ -578,20 +565,14 @@ export async function bench(gl) {
         const g = P.gr, w = g.u;
         gl.useProgram(g.p);
         bind(gl, g, 'uScene', 0, sceneT);
-        if (!win) bind(gl, g, 'uBok', 1, bkT[2]);
+        // Window seat has no fog; its uBok takes the scene, so no unit holds the target.
+        bind(gl, g, 'uBok', 1, win ? sceneT : bkT[2]);
         gl.uniform2f(w.uRes, sw, sh);
         gl.uniform1i(w.uCall, win ? 1 : 0);
-        const mx = -run.runS / 6, ml = Math.hypot(mx, 1);
-        gl.uniform2f(w.uM, mx / ml, -1 / ml);
-        gl.uniform1f(w.uFlow, run.flow);
-        gl.uniform1f(w.uSpeed, v.speed);
-        gl.uniform1f(w.uRain, win ? v.rain : v.wet);
-        gl.uniform1f(w.uFog, v.fog);
-        // Train Ride: patches grow with the time in rain.
-        const x = Math.min(1, Math.max(0, (v.rainT - 18) / 57));
-        gl.uniform1f(w.uPatch, x * x * (3 - 2 * x));
-        gl.uniform1f(w.uStorm, v.storm);
-        gl.uniform1f(w.uT, t);
+        gl.uniform2f(w.uM, v.mx, v.my);
+        gl.uniform3fv(w.uL, win ? [-0.3, 0.6, 0.74] : [0.28, 0.5, 0.82]);
+        gl.uniform1f(w.uPane, win ? 0.56 : 1);
+        for (const [n, key] of [['uWet', 'wet'], ['uStrip', 'strip'], ['uDens', 'dens'], ['uTl0', 'tl0'], ['uStick', 'stick'], ['uFlow', 'flow'], ['uFog', 'fog'], ['uGrow', 'grow'], ['uScale', 'scale']]) gl.uniform1f(w[n], v[key]);
         gl.uniform1f(w.uDay, d.day);
         tri(gl, glassT, vao);
         srcT = glassT;

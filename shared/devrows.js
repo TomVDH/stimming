@@ -3,6 +3,8 @@
 // Each row sets one module argument. fxlab/bench.js reads the same table.
 // Lab-only knobs stay in bench.js.
 // Wires is the reference.
+// DEV_ROWS lists each module's roots: its arguments, once.
+// DEV_WIRES lists each toy's semantic controls and the roots they drive.
 //
 // Use:
 //   const post = { threshold: 0.8, vig: 0.5, exposure: 1 };
@@ -100,6 +102,90 @@ export const DEV_ROWS = {
     ['rain', 'Rain rings', 0, 1, 0.01, 0, 'How hard the rain falls on the water.'],
     ['ringSize', 'Ring size', 0.1, 3, 0.01, 0.6, '1 makes rings up to 1.4 m wide.'],
   ] },
+  // grBeads(p, wet, strip, dens); grRuns(p, m, flow, wet, tl0, stick); grFog(p, base, edge, grow).
+  glass: { group: 'Glass rain', rows: [
+    ['wet', 'Wet', 0, 1.4, 0.01, 1, 'Drop amount for beads and runs.'],
+    ['strip', 'Strip', 0, 1, 0.01, 1, 'Thins the two larger bead sizes.'],
+    ['dens', 'Density', 0, 2, 0.01, 1, 'Thins all three bead sizes.'],
+    ['tl0', 'Trail', 0, 4, 0.01, 1, 'Scales the run trail length.'],
+    ['stick', 'Stick', 0, 1, 0.01, 0, '0 runs freely; 1 holds, then slips.'],
+    ['flow', 'Flow', 0, 200, 0.01, 0, 'Run distance in pane units. The toy integrates it.'],
+    ['mx', 'Run x', -1, 1, 0.01, 0, 'm.x: the run direction on the pane.'],
+    ['my', 'Run y', -1, 0, 0.01, -1, 'm.y: -1 runs straight down.'],
+    ['fog', 'Fog', 0, 1, 0.01, 0, 'grFog base: the mottled layer.'],
+    ['grow', 'Fog patches', 0, 1, 0.01, 0, 'grFog grow: patches spread from the frame.'],
+    ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'The call\u2019s pane units per drop unit: pr = p \u00d7 scale.'],
+  ] },
+};
+
+/**
+ * A toy's semantic controls for one module: its rows, the roots it fixes, and its wires.
+ * A wire is root, the semantic key that drives it, and its formula as text.
+ * An empty formula shares the line above it.
+ * drive() returns the driven roots; mem keeps eased and integrated state.
+ * @typedef {object} DevCall
+ * @property {string} name The toy.
+ * @property {DevArg[]} rows Semantic rows, in the toy's units.
+ * @property {Record<string, number>} fixed Roots the toy passes as constants.
+ * @property {[string, string, string][]} wires Root, semantic key, formula.
+ * @property {(s: Record<string, number>, dt: number, mem: Record<string, number>) => Record<string, number>} drive
+ */
+
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** @type {Record<string, Record<string, DevCall>>} Semantic controls per module, per toy. */
+export const DEV_WIRES = {
+  glass: {
+    // trainride/src/cabin/window.ts and runFlow() in trainride/src/ride/ride.ts.
+    train: {
+      name: 'Train Ride',
+      rows: [
+        ['speed', 'Train speed (m/s)', 0, 45, 0.5, 27, 'Train Ride cruises at 27.'],
+        ['wet', 'Wet', 0, 1.2, 0.01, 1, 'Rain mode 1, downpour 1.2, drizzle 0.45.'],
+        ['fog', 'Fog', 0, 0.4, 0.01, 0.15, 'Downpour 0.15, fog mode 0.35.'],
+        ['rainT', 'Time in rain (s)', 0, 120, 1, 30],
+      ],
+      fixed: { dens: 0.4, scale: 0.45 },
+      wires: [
+        ['wet', 'wet', 'wet = Wet'],
+        ['strip', 'speed', 'strip = 1 \u2212 0.5 \u00d7 smoothstep(5, 40, speed)'],
+        ['tl0', 'speed', 'tl0 = 1 + speed / 18'],
+        ['stick', 'speed', 'stick = 1 \u2212 smoothstep(4, 18, speed)'],
+        ['mx', 'speed', 'm = normalize(\u2212runS / 6, \u22121); runS eases to speed over 0.3 s'],
+        ['my', 'speed', ''],
+        ['flow', 'speed', 'flow += dt \u00d7 (0.25 + runS / 14)'],
+        ['fog', 'fog', 'fog = Fog'],
+        ['grow', 'rainT', 'grow = smoothstep(18, 75, time in rain)'],
+      ],
+      drive(s, dt, mem) {
+        mem.runS = dt > 0 && mem.runS !== undefined ? mem.runS + (s.speed - mem.runS) * (1 - Math.exp(-dt / 0.3)) : s.speed;
+        mem.flow = (mem.flow ?? 0) + dt * (0.25 + mem.runS / 14);
+        const mx = -mem.runS / 6, l = Math.hypot(mx, 1);
+        return {
+          wet: s.wet, strip: 1 - 0.5 * smooth(5, 40, s.speed), tl0: 1 + s.speed / 18, stick: 1 - smooth(4, 18, s.speed),
+          mx: mx / l, my: -1 / l, flow: mem.flow, fog: s.fog, grow: smooth(18, 75, s.rainT),
+        };
+      },
+    },
+    // window/shader.js: the outer pane at flight speed.
+    window: {
+      name: 'Window seat',
+      rows: [
+        ['rain', 'Rain', 0, 1, 0.01, 0.8],
+        ['storm', 'Storm', 0, 1, 0.01, 0],
+      ],
+      fixed: { dens: 1, tl0: 1, stick: 0, mx: -0.9928, my: -0.1191, fog: 0, grow: 0, scale: 0.818 },
+      wires: [
+        ['wet', 'rain', 'wet = Rain'],
+        ['strip', 'storm', 'strip = 0.15 \u00d7 (1 \u2212 0.6 \u00d7 storm)'],
+        ['flow', 'rain', 'flow = 0.9 \u00d7 time'],
+      ],
+      drive(s, dt, mem) {
+        mem.t = (mem.t ?? 0) + dt;
+        return { wet: s.rain, strip: 0.15 * (1 - 0.6 * s.storm), flow: 0.9 * mem.t };
+      },
+    },
+  },
 };
 
 /**
