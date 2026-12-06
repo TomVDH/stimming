@@ -1010,11 +1010,13 @@ function flareAt(rg) {
 // Its direction stays in the camera's frame, so the star's spin does not bend it.
 // sp scales its speed; core adds to its core's light.
 function launchCme(rg, k, sp = 1, core = 0) {
-  if (cmes.length >= MAX_CME) return;
+  const K = STARS[shown].cme;
+  if (!K || cmes.length >= MAX_CME) return;
   const v = toView(rg.c);
   // CAM turns the camera frame to the view; its transpose turns back.
   const c = [0, 1, 2].map(i => CAM[0][i] * v[0] + CAM[1][i] * v[1] + CAM[2][i] * v[2]);
-  cmes.push({ c, t: 0, k, sp, core, seed: Math.random() * 100 });
+  // A strong field can hold the CME back: it stalls and falls back.
+  cmes.push({ c, t: 0, k: k * K[2], sp: sp * K[0], wide: 0.5 * K[1], fail: Math.random() < K[3], core, seed: Math.random() * 100 });
 }
 // The CME's light ends at CME_END s.
 const CME_END = 26;
@@ -1040,7 +1042,9 @@ function stepCmes(dt) {
 // The front's distance from the star's centre, in radii: a fast start, then a coast.
 const cmeFront = t => 1.04 + 0.42 * (t - 1.6 * (1 - Math.exp(-t / 1.6)));
 // The light rises in 0.6 s, holds, and fades from 14 s.
-const cmeLight = m => m.k * clamp(m.t / 0.6) * (1 - clamp((m.t - 14) / (CME_END - 14)));
+const cmeLight = m => m.k * clamp(m.t / 0.6) * (m.fail ? 1 - clamp((m.t - 6) / 5) : 1 - clamp((m.t - 14) / (CME_END - 14)));
+// A held CME climbs to about 2 R in 2.5 s, then sinks back.
+const cmeAt = m => { const t = m.t * m.sp; return m.fail ? 1.04 + (t / 2.5) * Math.exp(1 - t / 2.5) : cmeFront(t); };
 // Space flares each region in view in turn, or drops a star into a black hole.
 function flareNext() {
   if (canHoleTap()) { dropAt(cssW * (0.25 + 0.5 * Math.random()), cssH * (0.25 + 0.5 * Math.random())); return; }
@@ -1296,7 +1300,7 @@ const frameState = {
   fx1: new Float32Array(4), fx2: new Float32Array(4), fx3: new Float32Array(4), fx4: new Float32Array(4), fx5: new Float32Array(4),
   egg: new Float32Array(16), dim: new Float32Array(8),
   hole: new Float32Array(4), holeSky: new Float32Array(2), holeF: new Float32Array(2), holeV: new Float32Array(4), holeQ: new Float32Array(4),
-  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, veil: new Float32Array(4), clump: new Float32Array(8), clump2: new Float32Array(8), acc: new Float32Array(4), acc2: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
+  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), cmeW: new Float32Array(MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, veil: new Float32Array(4), clump: new Float32Array(8), clump2: new Float32Array(8), acc: new Float32Array(4), acc2: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
   bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48),
 };
 // The view on the last frame: motion blur maps each pixel to where it stood then.
@@ -1540,9 +1544,10 @@ function makeFrame() {
   } else { f.acc.fill(0); f.acc2.fill(0); }
   f.clump.fill(0); f.clump2.fill(0);
   bursts.forEach((m, k) => { f.clump.set([...camView(m.c), m.t], k * 4); f.clump2.set([m.k * (calm ? 0.6 : 1), m.seed, 0, 0], k * 4); });
-  f.cme.fill(0); f.cme2.fill(0);
+  f.cme.fill(0); f.cme2.fill(0); f.cmeW.fill(0.5);
   cmes.forEach((m, k) => {
-    f.cme.set([...camView(m.c), cmeFront(m.t * m.sp) * R], k * 4);
+    f.cme.set([...camView(m.c), cmeAt(m) * R], k * 4);
+    f.cmeW[k] = m.wide;
     f.cme2.set([m.t, cmeLight(m) * (calm ? 0.6 : 1), m.seed, m.core], k * 4);
   });
   // Every pulsar flash, near or far, keeps under 2.5 flashes a second: fast spins blend to a glow.

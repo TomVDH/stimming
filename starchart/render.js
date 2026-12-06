@@ -2450,6 +2450,8 @@ uniform float uPulse;
 uniform vec4 uQuake;
 // CMEs: the direction in the view and the front's distance; the age in s, light and seed.
 uniform vec4 uCme[${MAX_CME}], uCme2[${MAX_CME}];
+// Each CME's half angle, in radians.
+uniform float uCmeW[${MAX_CME}];
 // A flare star's superflare: the site's direction in the view, and its light.
 uniform vec4 uSuper;
 // A supergiant's dust puff: the site's direction in the view, and its age in s; its weight.
@@ -3227,8 +3229,8 @@ vec3 cme(vec2 P, float r) {
     if (L <= 0.0) continue;
     vec3 n = uCme[k].xyz;
     float F = uCme[k].w;
-    // sin(0.5): the shell's radius over its centre's distance.
-    const float SW = 0.479;
+    // The sine of the half angle: the shell's radius over its centre's distance.
+    float SW = sin(uCmeW[k]);
     float d = F / (1.0 + SW), rs = d * SW;
     vec3 C = n * d;
     vec2 q = P - C.xy;
@@ -4284,6 +4286,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(f.u.uQuake, v.quake);
     gl.uniform4fv(f.u.uCme, v.cme);
     gl.uniform4fv(f.u.uCme2, v.cme2);
+    gl.uniform1fv(f.u.uCmeW, v.cmeW);
     gl.uniform4fv(f.u.uSuper, v.sup);
     gl.uniform4fv(f.u.uPuff, v.puff);
     gl.uniform1f(f.u.uPuffW, v.puffW);
