@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T23:18:12Z
+updated_at: 2026-12-06T23:19:36Z
 parent: stimming-e35i
 ---
 
@@ -94,4 +94,4 @@ Round 6: stars themselves (Tom, 2026-12-06). Rounds 4 and 5 suit the sister toys
 - [x] Icon 34: Twin, a blue star and a gold star circle, their light mixing
 - [x] Icon 35: Cluster, a young cluster of blue stars in their own haze
 - [x] Icon 36: Pulse, a star that breathes: it swells, cools, and shrinks
-- [ ] Icon 37: Twinkle, a star low over a dark horizon, flickering through the air
+- [x] Icon 37: Twinkle, a star low over a dark horizon, flickering through the air
