@@ -128,7 +128,7 @@ const ui = initPage({ id: 'soap', bar: {
     options: SOAPS.map((v, i) => ({ value: String(i), label: v.name, key: String(i + 1), dot: swatchCss(v) })),
     onPick: v => setSoap(+v) },
   actions: [
-    { verb: 'new', label: 'New bar', key: 'N', onPress: () => newBar() },
+    { verb: 'new', label: 'New', key: 'N', onPress: () => newBar() },
     { verb: 'blow', label: 'Blow', key: 'B', onPress: () => blow() },
   ],
   quality: true,
