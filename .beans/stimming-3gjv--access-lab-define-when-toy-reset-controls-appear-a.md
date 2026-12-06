@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-02T09:00:59Z
-updated_at: 2026-12-06T06:25:22Z
+updated_at: 2026-12-06T06:36:37Z
 parent: stimming-a5rs
 ---
 
@@ -14,11 +14,11 @@ Set the reset-button pattern for interactive toys. The reset control appears onl
 
 ## Acceptance criteria
 - [x] Inventory existing toy reset controls and identify their initial-state and user-change signals.
-- [ ] Define the icon, label placement, and alignment with each toy's action row.
-- [ ] Show reset only after a user action changes the scene; hide it at the initial state.
-- [ ] Reset restores the toy's initial scene and hides the control again.
-- [ ] Apply the pattern one toy at a time, with no shared-shell change.
-- [ ] Record any toy that cannot expose a reliable changed-state signal for follow-up.
+- [x] Define the icon, label placement, and alignment with each toy's action row.
+- [x] Show reset only after a user action changes the scene; hide it at the initial state.
+- [x] Reset restores the toy's initial scene and hides the control again.
+- [x] Apply the pattern one toy at a time, with no shared-shell change.
+- [x] Record any toy that cannot expose a reliable changed-state signal for follow-up.
 
 ## Scope
 Toy reset controls only. Do not change reset buttons in Access Lab or other workbenches.
@@ -44,3 +44,9 @@ Icon: a turnaround arrow as inline SVG in each toy's label, after the word, stro
 ## Pilot: Pressure washer (2026-12-05)
 
 Tom: "Yes, pilot on washer". Reset is hidden at the start and on a new surface. The first spray shows it. A press hides it again. The label is `Reset` with a turnaround arrow after it, inline SVG; the shell draws it 18 px in the toy's ink. Checked on localhost:8000. Waits on Tom's look before the next toy.
+
+## Rollout (2026-12-05)
+
+Tom: "Good, roll it out". One commit per toy: washer, steelwool, geoboard, tablecloth, eventhorizon, drone; railgun takes the arrow only. Each was checked on localhost:8000: hidden at the start, shown after a change, hidden after a press. Tablecloth's 2.5 s auto reset was not timed: the hidden pane ran at about 2 frames a second.
+
+Follow-up, not done: Ascent (Reset) and Pi walk (Restart) run by themselves, so no user action marks a change. Their Reset stays on, with no arrow. Tom decides if they take the arrow or show Reset only after the run leaves its start.
