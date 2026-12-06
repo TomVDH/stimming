@@ -31,8 +31,8 @@ export const ui = initPage({
       options: NIGHTS.map(n => ({ value: n.id, label: n.label })),
       onPick: (v: string) => skyHooks.night?.(v),
     },
-    // Look through: the way in; view/through.ts names the observatory.
-    actions: [{ verb: 'look', label: 'Look through', key: 'L', onPress: () => lookHooks.go?.() }],
+    // Look: the way in; view/through.ts names the observatory.
+    actions: [{ verb: 'look', label: 'Look', key: 'L', onPress: () => lookHooks.go?.() }],
     // City light: the Bortle class, 1 a pristine sky, 9 a city sky.
     slider: { label: 'City light', min: 1, max: 9, step: 1, value: 2, onInput: (v: number) => skyHooks.sky?.(v) },
     // Site: the latitude the sky turns over; the hill stays.
