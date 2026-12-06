@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:11:40Z
+updated_at: 2026-12-06T20:15:08Z
 parent: stimming-e35i
 ---
 
@@ -19,3 +19,10 @@ Five candidate icons, one module each, in a new icon gallery. The live icon stay
 - [x] Live check on Tom's server, one still per icon
 - [x] Tom has seen them; commit and push
 - [ ] Tom picks one
+
+## Round 1 verdict (Tom, 2026-12-06)
+
+"these are really good". Keep Limb, Transit and Beacon. Shadow and Pillar are cut. "a stab at redoing our current": Horizon, the current black hole redone, joins the gallery.
+
+- [x] Horizon module and gallery card
+- [x] Shadow and Pillar marked cut in the gallery
