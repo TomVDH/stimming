@@ -39,10 +39,10 @@ export const markup = `<defs>
 <rect class="haze" width="128" height="128" fill="url(#scj-haze)"/>
 <g mask="url(#scj-fade)" fill="none" stroke-linecap="round">
   <!-- The ties: faint threads between the far ends. -->
-  <g stroke="oklch(0.75 0.06 290)">${TIES.map(([a, b, bend]) => `<path d="${curve(a, quad(a, b, bend), b)}" stroke-width="3" opacity="0.04"/><path d="${curve(a, quad(a, b, bend), b)}" stroke-width="0.4" opacity="0.2"/><path d="${beads(a, quad(a, b, bend), b, a[0] + b[1])}" stroke="oklch(0.9 0.05 70)" stroke-width="0.7" opacity="0.35"/>`).join('')}</g>
-  <!-- Each thread: a wide glow, a thin core, matter running in, galaxies strung along it. -->
-  <g stroke="url(#scj-band)">${THREADS.map((t, i) => `<path class="th" data-i="${i}" stroke-width="${f(10 * t[2])}" opacity="0.06"/><path class="th" data-i="${i}" stroke-width="${f(3.4 * t[2])}" opacity="0.1"/><path class="th" data-i="${i}" stroke-width="${f(0.8 * t[2])}" opacity="0.45"/><path class="th flow" data-i="${i}" stroke-width="${f(0.9 * t[2])}" stroke-dasharray="1 5" opacity="0.6"/>`).join('')}</g>
-  <g stroke="url(#scj-gal)">${THREADS.map((t, i) => `<path class="gal" data-i="${i}" stroke-width="2.2" opacity="0.14"/><path class="gal" data-i="${i}" stroke-width="0.9" opacity="0.75"/>`).join('')}</g>
+  <g stroke="oklch(0.75 0.06 290)">${TIES.map(([a, b, bend]) => `<path d="${curve(a, quad(a, b, bend), b)}" stroke-width="3" opacity="0.04"/><path d="${beads(a, quad(a, b, bend), b, a[0] + b[1])}" stroke="oklch(0.9 0.05 70)" stroke-width="0.7" opacity="0.35"/>`).join('')}</g>
+  <!-- Each thread: a wide glow, a thin core, galaxies strung along it. -->
+  <g stroke="url(#scj-band)">${THREADS.map((t, i) => `<path class="th" data-i="${i}" stroke-width="${f(10 * t[2])}" opacity="0.06"/><path class="th" data-i="${i}" stroke-width="${f(3.4 * t[2])}" opacity="0.1"/><path class="th" data-i="${i}" stroke-width="${f(0.8 * t[2])}" opacity="0.45"/>`).join('')}</g>
+  <g class="gals" stroke="url(#scj-gal)">${THREADS.map((t, i) => `<path class="gal" data-i="${i}" stroke-width="2.2" opacity="0.14"/><path class="gal" data-i="${i}" stroke-width="0.9" opacity="0.75"/>`).join('')}</g>
 </g>
 <!-- The knot: a cluster of a thousand galaxies, seen as one glow. -->
 <g class="knot">
@@ -59,20 +59,18 @@ export const markup = `<defs>
 export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const ths = [...svg.querySelectorAll('.th')], gals = [...svg.querySelectorAll('.gal')], flows = [...svg.querySelectorAll('.flow')];
+  const ths = [...svg.querySelectorAll('.th')], gals = [...svg.querySelectorAll('.gal')], galg = svg.querySelector('.gals');
   const knot = svg.querySelector('.knot'), kg = svg.querySelector('.kg');
   const grads = [...svg.querySelectorAll('.hz, .bd, .gd')];
-  // kx, ky: the knot's pull. on: the light. run: matter running in, in loops.
+  // kx, ky: the knot's pull. on: the light.
   const REST = { kx: 0, ky: 0, on: 0 };
-  const st = { ...REST, run: 0 };
+  const st = { ...REST };
   const paint = () => {
     const k = [K[0] + st.kx, K[1] + st.ky];
     const parts = THREADS.map(([end, bend], i) => { const c = quad(k, end, bend); return [curve(k, c, end), beads(k, c, end, i * 31)]; });
     ths.forEach(e => e.setAttribute('d', parts[+e.dataset.i][0]));
     gals.forEach(e => e.setAttribute('d', parts[+e.dataset.i][1]));
-    // Dashes run toward the knot as the offset grows.
-    flows.forEach(e => e.setAttribute('stroke-dashoffset', f(12 * st.run)));
-    flows.forEach(e => e.setAttribute('opacity', f(0.2 + 0.5 * st.on)));
+    galg.setAttribute('opacity', f(0.75 + 0.25 * st.on));
     knot.setAttribute('transform', `translate(${f(k[0])} ${f(k[1])})`);
     kg.setAttribute('r', f(16 + 6 * st.on));
     grads.forEach(g => { g.setAttribute('cx', f(k[0])); g.setAttribute('cy', f(k[1])); });
@@ -82,18 +80,9 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The knot leans toward the pointer; the threads bend with it.
   const aim = p => p && tw({ kx: clamp((p[0] - K[0]) * 0.14, -7, 7), ky: clamp((p[1] - K[1]) * 0.14, -7, 7) }, 2.8, 'power2.inOut');
-  let flow = null;
   return {
-    enter(p) {
-      tw({ on: 1 }, 2.4, 'power1.inOut');
-      // One loop moves the dashes two periods, so it joins up.
-      flow ??= gsap.to(st, { run: '+=1', duration: 3, ease: 'none', repeat: -1, onUpdate: paint });
-      aim(p);
-    },
+    enter(p) { tw({ on: 1 }, 2.4, 'power1.inOut'); aim(p); },
     move: aim,
-    leave() {
-      flow?.kill(); flow = null;
-      tw({ ...REST, run: Math.ceil(st.run) }, 3, 'power2.out');
-    },
+    leave() { tw({ ...REST }, 3, 'power2.inOut'); },
   };
 }
