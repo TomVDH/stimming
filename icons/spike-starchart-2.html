@@ -35,6 +35,8 @@ h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em
 .tile { display: grid; place-items: center; outline: 1px dashed oklch(0.3 0.015 275); cursor: pointer; touch-action: none; }
 .tile:focus-visible { outline: 2px solid oklch(0.84 0.13 205); }
 .tile svg { display: block; overflow: visible; }
+/* Only the square takes the pointer; art that spills out never does. */
+.tile svg { pointer-events: none; }
 .t128, .t128 svg { width: 128px; height: 128px; }
 .t64, .t64 svg { width: 64px; height: 64px; }
 .t256, .t256 svg { width: 256px; height: 256px; }
@@ -44,7 +46,7 @@ h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em
 </head>
 <body>
 <h1>Icon spike: Star Chart 2</h1>
-<p class="lede">Ten more candidates in a Villeneuve mood, made one at a time (Tom, 2026-12-06: "make ten more icons in the villeneuvian style for star chart -- one by one -- to preserve quality"). One module each, in <code>icons/spike/starchart-2/</code>. Current is the live menu icon. Round 1: <a href="spike-starchart-1.html" style="color: inherit">Star Chart 1</a>.</p>
+<p class="lede">Ten more candidates in a Villeneuve mood, made one at a time (Tom, 2026-12-06: "make ten more icons in the villeneuvian style for star chart -- one by one -- to preserve quality"). One module each, in <code>icons/spike/starchart-2/</code>. Current is the live menu icon. From icon 2 on, each is one of the chart's own objects (Tom: "let's focus on the objects we have in our star chart"); Ringed is cut. Round 1: <a href="spike-starchart-1.html" style="color: inherit">Star Chart 1</a>.</p>
 <section><div class="row" id="out"></div></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script type="module">
@@ -57,6 +59,8 @@ window.gsap.ticker.fps(30);
 const CARDS = [
   { l: 'Current', file: null, idea: 'The live menu icon: the black hole with its tilted disk.' },
   { l: 'Comet', file: 'comet', idea: 'A heavy comet head in fog; a dust tail and a blue ion tail stream away from the sun. The pointer is the sun: the head turns to it, and the dust tail lags behind the ion tail.' },
+  { l: 'Epsilon Aurigae', file: 'epsaur', idea: 'A yellow-white supergiant held mid-eclipse: a vast dark dust disc slices across its lower half. A faint blue glow at the disc heart marks the hidden partner; the star lights the disc rim. The pointer slides the disc along its orbit, across the star.' },
+  { l: 'Ringed', file: 'ringed', cut: true, idea: 'A vast ringed giant in a warm haze, half in night. The rings cut across it and throw a shadow band on its face; the planet throws its shadow on the far ring. One tiny moon for scale. The pointer is the sun: the day side and both shadows swing to it, and the rings open a little.' },
 ];
 
 // The box a module gives fills 110 of the 128 tile, as the menu fits it.
