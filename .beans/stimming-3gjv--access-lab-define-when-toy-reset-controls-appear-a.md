@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-02T09:00:59Z
-updated_at: 2026-12-06T05:59:21Z
+updated_at: 2026-12-06T06:25:22Z
 parent: stimming-a5rs
 ---
 
@@ -40,3 +40,7 @@ Nine toys have Reset (or Restart) on the bar. Chladni's verb is reset, but its l
 | piwalk | lab | None: the walk runs by itself | Follow-up: Restart may stay on |
 
 Icon: a turnaround arrow as inline SVG in each toy's label, after the word, stroke in `currentColor`. No shared change (check 7 allows a toy's own icon).
+
+## Pilot: Pressure washer (2026-12-05)
+
+Tom: "Yes, pilot on washer". Reset is hidden at the start and on a new surface. The first spray shows it. A press hides it again. The label is `Reset` with a turnaround arrow after it, inline SVG; the shell draws it 18 px in the toy's ink. Checked on localhost:8000. Waits on Tom's look before the next toy.
