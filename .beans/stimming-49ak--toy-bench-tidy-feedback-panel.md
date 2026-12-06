@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:46:39Z
-updated_at: 2026-11-28T20:49:20Z
+updated_at: 2026-12-06T04:53:12Z
 parent: stimming-0cau
 ---
 
@@ -23,3 +23,12 @@ Make a restrained visual cleanup of the toy desk Feedback panel.
 - Full type checking remains blocked by existing errors at `shared/flare.js:188`.
 - The detector reports only the existing 14 px tile-radius advisory.
 - Browser workflow and responsive review remain.
+
+## Pane check (2026-12-05, band 4)
+
+Pop field, Feedback tab, on Tom's server. Layout and reading only; no save, export or delete pressed. No localStorage key changed.
+
+- 1280 x 800: no overflow. One fault: the Technical stack heading starts 2 px right of the other section headings (56 px against 54 px).
+- 375 x 812: the tab row clips YAML at the right edge (nav scrolls, 33 px hidden, no cue). The toolbar wraps to four rows with stray / and // separators at the row ends. The sticky header is three rows. The verdict form stacks cleanly.
+- 812 x 375: no overflow. The sticky header is 81 px of 375. The stage is taller than the window; Play sits at the fold.
+- Not checked: save, persistence, overview, delete.
