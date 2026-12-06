@@ -165,8 +165,9 @@ body > main > * { min-width: 0; }
   .tabs.more-l { --fade-l: var(--s-6); }
   .tabs.more-r { --fade-r: var(--s-6); }
 }
+/* A phone: the toy block shares its row with More; the Feedback actions sit in More. */
 @media (max-width: 500px) {
-  .who { flex-basis: 100%; width: 100%; }
+  .who { flex: 1 1 0; width: auto; min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) { .w::before { transition: none; } }

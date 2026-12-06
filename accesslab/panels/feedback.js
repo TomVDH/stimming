@@ -65,6 +65,11 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .top .feedbackActions .feedbackAction { width: 40px; justify-content: center; padding: 0; }
 .top .feedbackActions .feedbackAction svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .top .feedbackActions .feedbackAction.ask { color: var(--warn); }
+.top .feedbackActions .lbl { display: none; }
+/* On a phone the actions sit in More, as words. */
+.more .feedbackActions { display: grid; justify-items: start; margin-left: -11px; border-top: 1px solid var(--line); font: 800 var(--fs-control)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.more .feedbackActions .feedbackAction svg { display: none; }
+.more .feedbackActions .feedbackAction.ask { color: var(--warn); }
 
 /* Full-width desktop top dock: live toy stage with icons beside it. */
 .inv .reviewDock { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px; align-items: start; }
@@ -655,6 +660,9 @@ let barPreviewStatus = '';
 let previewRun = 0;
 let previewActiveId = '';
 let previewObserver = /** @type {MutationObserver|null} */ (null);
+// The width where the header's Feedback icons move into More; desk.css uses it too.
+const phone = matchMedia('(max-width: 500px)');
+let placeActions = () => {};
 let previewTimer = 0;
 /** @type {any} */
 let liveBarInspect = null;
@@ -2129,11 +2137,17 @@ function wire() {
       button.className = 'w feedbackAction';
       button.setAttribute('aria-label', labels[id]);
       button.title = labels[id];
-      button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[id]}</svg>`;
+      button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[id]}</svg><span class="lbl">${labels[id]}</span>`;
       headerActions.append(button);
     }
-    const more = top.querySelector('.more');
-    top.insertBefore(headerActions, more);
+    const more = top.querySelector('.more'), menu = document.getElementById('more');
+    // A phone header has no room for the icons: they move into More.
+    placeActions = () => {
+      if (phone.matches && menu) menu.insertBefore(headerActions, menu.querySelector(':scope > .w'));
+      else top.insertBefore(headerActions, more);
+    };
+    phone.addEventListener('change', placeActions);
+    placeActions();
   }
 
   const pin = /** @type {HTMLButtonElement} */ ($('pinPreview'));
@@ -2303,12 +2317,16 @@ function wire() {
     clear.setAttribute('aria-label', 'Clear draft');
     clear.title = 'Clear draft';
     clear.classList.remove('ask');
+    const lbl = clear.querySelector('.lbl');
+    if (lbl) lbl.textContent = 'Clear draft';
   };
   clear.onclick = () => {
     if (!asking) {
       clear.setAttribute('aria-label', 'Confirm clear draft');
       clear.title = 'Click again to clear this draft';
       clear.classList.add('ask');
+      const lbl = clear.querySelector('.lbl');
+      if (lbl) lbl.textContent = 'Clear draft? Again';
       asking = setTimeout(unask, 4000);
       return;
     }
@@ -2376,7 +2394,8 @@ export default {
   },
   unmount() {
     document.documentElement.classList.remove('inv-light');
-    document.querySelector('.top .feedbackActions')?.remove();
+    document.querySelector('.feedbackActions')?.remove();
+    phone.removeEventListener('change', placeActions);
     previewObserver?.disconnect();
     previewObserver = null;
     clearTimeout(previewTimer);

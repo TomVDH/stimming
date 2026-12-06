@@ -1,6 +1,6 @@
 # Toy bench: one kit, shared layouts, easier to use
 
-Status: proposed, waits on Tom's yes · Bean: `stimming-ls6f` (band 4, epic `stimming-0cau`)
+Status: active (Tom's yes, 2026-12-05) · Bean: `stimming-ls6f` (band 4, epic `stimming-0cau`)
 
 Tom, 2026-12-05: "I would like the annex band to redesign and make easier to use the entire toy bench, and have shared layouts and principles between all sub labs for the toy bench -- plan needs to be set up".
 
@@ -89,7 +89,7 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | # | Step | Visible |
 |---|---|---|
 | 1 | Kit tokens: colours from `stim.css`; spacing, type and radius scales | No (same look) |
-| 2 | Header on the phone: edge fade on the tab row; toy block shrinks below 960 px | Yes |
+| 2 | Header on the phone: edge fade on the tab row (done, `stimming-gm64`); Feedback's Save, Export and Clear sit in More at 500 px and less, so the header is two rows (`stimming-u8z2`; swapped in for the toy block width, Tom, 2026-12-05) | Yes |
 | 3 | Feedback toolbar: one row, one separator rule, rare actions to More | Yes |
 | 4 | One button and label style across Feedback, Intro, Share and Icon | Yes |
 | 5 | One stage frame: radius and size rule across the tabs | Yes |
