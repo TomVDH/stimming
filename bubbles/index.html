@@ -68,7 +68,7 @@ const ui = initPage({ id: 'bubbles', bar: {
   actions: [
     { verb: 'blow', key: 'Space', hold: true, onDown: () => blowStart(), onUp: () => blowEnd() },
     // The toy's own verb: pop. Its key is P.
-    { verb: 'clear', label: 'Pop all', key: 'P', onPress: () => popAll() },
+    { verb: 'clear', label: 'Pop', key: 'P', onPress: () => popAll() },
   ],
   quality: true,
   keys: coarse
