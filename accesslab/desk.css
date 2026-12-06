@@ -160,6 +160,10 @@ body > main > * { min-width: 0; }
 @media (max-width: 960px) {
   .top { justify-content: space-between; }
   .tabs { order: 3; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -11px; }
+  /* desk.js sets more-l and more-r when tabs sit past that edge. */
+  .tabs { --fade-l: 0px; --fade-r: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
+  .tabs.more-l { --fade-l: var(--s-6); }
+  .tabs.more-r { --fade-r: var(--s-6); }
 }
 @media (max-width: 500px) {
   .who { flex-basis: 100%; width: 100%; }

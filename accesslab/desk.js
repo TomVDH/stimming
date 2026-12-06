@@ -148,6 +148,13 @@ function centreStrip() {
 function drawTabs() {
   const tabs = [...panels.map(p => [p.id, p.label, p.status?.(desk.item, desk) || '']), ['yaml', 'YAML', '']];
   $('tabs').innerHTML = tabs.map(([id, l, s], i) => `${i ? '<span class="sl">/</span>' : ''}<button class="w" type="button" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${l}${s ? ` <small>${esc(s)}</small>` : ''}</button>`).join('');
+  tabEdges();
+}
+// A narrow tab row fades at each edge that has more tabs past it.
+function tabEdges() {
+  const t = $('tabs'), max = t.scrollWidth - t.clientWidth;
+  t.classList.toggle('more-l', t.scrollLeft > 1);
+  t.classList.toggle('more-r', t.scrollLeft < max - 1);
 }
 function drawHead() {
   const it = desk.item, i = items.indexOf(it);
@@ -205,6 +212,8 @@ find.addEventListener('keydown', e => {
   if (e.key === 'Enter' && first) { e.preventDefault(); first.click(); }
   if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
 });
+$('tabs').addEventListener('scroll', tabEdges, { passive: true });
+addEventListener('resize', tabEdges);
 $('tabs').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('[data-tab]'); if (b) { state.tab = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab); draw(); } });
 document.addEventListener('click', e => {
   const b = /** @type {HTMLElement} */ (e.target).closest('[data-step], [data-x]');
