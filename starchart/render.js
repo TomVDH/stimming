@@ -2525,7 +2525,7 @@ vec3 lensFlare(vec2 src, float g, float fall, float len, float reach, float ob) 
   vec3 ghost = (mix(uStreak, uStreak * FL_ORANGE, 0.4) * gh + mix(uStreak.bgr, vec3(0.6, 0.9, 0.8), 0.5) * gc) * SL_FLARE.z * uFx5.z;
   return (orb + line + ghost) * g;
 }
-// A sparse starfield in two layers, most stars faint; yaw and pitch slide it.
+// A sparse starfield in two layers on a magnitude curve; yaw and pitch slide it.
 vec3 starfield(vec2 fc) {
   vec3 acc = vec3(0.0);
   for (int l = 0; l < 2; l++) {
@@ -2534,12 +2534,17 @@ vec3 starfield(vec2 fc) {
     // The sway slides the near layer more than the far one: a little depth.
     vec2 q = (fc - uSway * uRes.y * mix(0.008, 0.003, fine)) / cell + vec2(17.3, 5.1) * float(l) + uCam.xy * vec2(-30.0, 30.0) * mix(1.0, 0.6, fine);
     vec2 id = floor(q), f = fract(q) - 0.5;
-    if (hash(id + float(l) * 13.1) > mix(0.22, 0.07, fine)) continue;
+    if (hash(id + float(l) * 13.1) > mix(0.16, 0.05, fine)) continue;
     vec2 at = (vec2(hash(id + 3.7), hash(id + 9.1)) - 0.5) * 0.8;
     float dd = length((f - at) * cell) / uSc;
-    float b = mix(0.9, 0.35, fine) * pow(hash(id + 21.3), 3.0) + 0.04;
+    // Magnitude 0 to 5; most stars sit near the faint end.
+    float m = 5.0 * pow(hash(id + 21.3), mix(0.45, 0.25, fine));
+    // Five magnitudes span a factor of 100; the floor lifts the faintest over the grain.
+    float b = mix(0.14, 0.08, fine) + 2.4 * pow(10.0, -0.4 * m);
     vec3 col = mix(vec3(1.0, 0.8, 0.62), vec3(0.72, 0.84, 1.0), hash(id + 5.5));
-    acc += col * b * exp(-dd * dd / mix(1.1, 0.5, fine));
+    // A bright star wears a small soft halo.
+    float halo = 0.15 * smoothstep(0.4, 1.2, b) * exp(-dd * dd / 8.0);
+    acc += col * (b * exp(-dd * dd / mix(1.1, 0.5, fine)) + halo);
   }
   return acc;
 }
@@ -3208,7 +3213,11 @@ void main() {
   if (uHoleF.x > 0.0) {
     vec4 hs = texture(uHdr, uv);
     c += mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.62), clamp(hs.a, 0.0, 1.0)) * hs.b;
-  } else if (uCam.w > 0.0) c += starfield(gl_FragCoord.xy) * uCam.w * smoothstep(R, R * 1.04, r);
+  } else if (uCam.w > 0.0) {
+    // The stars show clearly only at the far end of the zoom.
+    float sk = uCam.w * uCam.w * uCam.w;
+    c += starfield(gl_FragCoord.xy) * 0.8 * sk * smoothstep(R, R * 1.04, r);
+  }
   // A runaway's bow shock grows in as the view pulls back; a wake shows from the full star.
   // A lensed arc shows at every zoom: the far star is a pip on it (Tom, 2026-11-24).
   // A lensed far star's scene comes in as the star shrinks to a pip, and draws over it with no seam.
