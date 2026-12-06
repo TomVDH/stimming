@@ -139,6 +139,10 @@ const ui = initPage({ id: 'schlieren', bar: {
   keys: COARSE
     ? [['drag', 'stir'], ['hold still', 'warm'], ['click', 'snap']]
     : [['move', 'stir'], ['hold still', 'warm'], ['click', 'snap'], ['b', 'blow']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  // On touch the shell draws move as a drag and hides the key rows.
+  help: [['move', 'Stir the heat'], ['hold still', 'Warm the air'], ['click', 'Snap your fingers'], ['B', 'Blow on the plume'],
+    ['1 2 3 4', 'Change the source']],
 } });
 const setting = id => ui.setting(id)?.value;
 
