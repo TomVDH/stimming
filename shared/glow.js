@@ -10,6 +10,9 @@
 // Bloom, in a raw WebGL2 toy:
 //   const bloom = bloomChain(gl);         // once
 //   const tex = bloom.render(sceneTex, w, h, { threshold: 0.8 });   // each frame
+//   Opt-in options: falloff 0 to 1 keeps the glow tight; wide levels fade.
+//   knee 0 to 1, a share of threshold, eases light in past it.
+//   Both default to 0: the frame stays as before.
 //   then add texture(tBloom, uv).rgb * strength in the last pass.
 // render() leaves its own program, framebuffer, viewport and texture units 0 and 1 bound.
 // It turns blending off and binds no vertex array. Set yours again after it.
@@ -32,6 +35,14 @@ vec3 gwBright(vec3 s, float thr, float cap) {
   s = min(s, vec3(cap));
   float br = max(s.r, max(s.g, s.b));
   return s * max(br - thr, 0.0) / max(br, 1e-4);
+}
+// A soft knee: light eases in over thr ± knee × thr.
+// Sources: Karis, the Unity bloom knee.
+vec3 gwBrightSoft(vec3 s, float thr, float knee, float cap) {
+  s = min(s, vec3(cap));
+  float br = max(s.r, max(s.g, s.b)), k = thr * knee;
+  float q = clamp(br - thr + k, 0.0, 2.0 * k);
+  return s * max(q * q / (4.0 * k + 1e-5), br - thr) / max(br, 1e-4);
 }
 // A 9-tap tent upsample: it doubles a level and stays round.
 vec3 gwUp(sampler2D t, vec2 uv, vec2 texel) {
@@ -68,7 +79,7 @@ const DOWN = `${HEAD}
 ${FLASHGUARD}
 uniform sampler2D uSrc;
 uniform vec2 uTex;
-uniform float uThr, uCap;
+uniform float uThr, uCap, uKnee;
 vec3 tap(vec2 o) { return fgSafe(texture(uSrc, vUv + o * uTex).rgb); }
 void main() {
   // gwDown with each of its 13 taps guarded.
@@ -76,12 +87,14 @@ void main() {
     + (tap(vec2(-2.0, 2.0)) + tap(vec2(2.0, 2.0)) + tap(vec2(-2.0, -2.0)) + tap(vec2(2.0, -2.0))) * 0.03125
     + (tap(vec2(0.0, 2.0)) + tap(vec2(-2.0, 0.0)) + tap(vec2(2.0, 0.0)) + tap(vec2(0.0, -2.0))) * 0.0625
     + (tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0)) + tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0))) * 0.125;
-  o = vec4(uThr > 0.0 ? gwBright(s, uThr, uCap) : s, 1.0);
+  o = vec4(uThr <= 0.0 ? s : uKnee > 0.0 ? gwBrightSoft(s, uThr, uKnee, uCap) : gwBright(s, uThr, uCap), 1.0);
 }`;
 const UP = `${HEAD}
 uniform sampler2D uSrc, uAdd;
 uniform vec2 uTex;
-void main() { o = vec4(gwUp(uSrc, vUv, uTex) + texture(uAdd, vUv).rgb, 1.0); }`;
+uniform float uGain, uW;
+// Both weights are 1 with no falloff.
+void main() { o = vec4(gwUp(uSrc, vUv, uTex) * uGain + texture(uAdd, vUv).rgb * uW, 1.0); }`;
 
 // A bloom chain for a raw WebGL2 context: halves down, then tents back up.
 // max is the most levels it can run; render() may ask for fewer.
@@ -98,7 +111,7 @@ export function bloomChain(gl, { max = 5 } = {}) {
     }
     gl.linkProgram(p);
     const u = {};
-    for (const n of ['uSrc', 'uAdd', 'uTex', 'uThr', 'uCap']) u[n] = gl.getUniformLocation(p, n);
+    for (const n of ['uSrc', 'uAdd', 'uTex', 'uThr', 'uCap', 'uKnee', 'uGain', 'uW']) u[n] = gl.getUniformLocation(p, n);
     return { p, u };
   };
   const down = program(DOWN), up = program(UP);
@@ -125,8 +138,12 @@ export function bloomChain(gl, { max = 5 } = {}) {
   };
   return {
     // Runs the chain on a w x h source texture. Returns the bloom texture, at half size.
-    render(src, w, h, { threshold = 0.8, cap = 6, levels = max } = {}) {
+    render(src, w, h, { threshold = 0.8, cap = 6, levels = max, falloff = 0, knee = 0 } = {}) {
       const n = Math.max(2, Math.min(max, levels)), sw = w, sh = h;
+      // Level i weighs r^i; the weights sum to n, as with no falloff.
+      const r = 1 - Math.min(1, Math.max(0, falloff)), wt = Array.from({ length: n }, (_, i) => r ** i);
+      const sum = wt.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < n; i++) wt[i] = falloff > 0 ? wt[i] * n / sum : 1;
       for (let i = 0; i < n; i++) {
         w = Math.max(1, w >> 1); h = Math.max(1, h >> 1);
         size(mips[i], w, h);
@@ -138,6 +155,7 @@ export function bloomChain(gl, { max = 5 } = {}) {
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform1i(down.u.uSrc, 0);
       gl.uniform1f(down.u.uCap, cap);
+      gl.uniform1f(down.u.uKnee, Math.min(1, Math.max(0, knee)));
       let from = { tex: src, w: sw, h: sh };
       for (let i = 0; i < n; i++) {
         gl.bindTexture(gl.TEXTURE_2D, from.tex);
@@ -157,6 +175,9 @@ export function bloomChain(gl, { max = 5 } = {}) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, s.tex);
         gl.uniform2f(up.u.uTex, 1 / s.w, 1 / s.h);
+        // The first step brings up the widest level, so it takes that level's weight.
+        gl.uniform1f(up.u.uGain, i === n - 2 ? wt[n - 1] : 1);
+        gl.uniform1f(up.u.uW, wt[i]);
         draw(ups[i]);
       }
       return ups[0].tex;

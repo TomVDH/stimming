@@ -21,7 +21,7 @@ const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 // The output curves: the select's value, then its label.
 export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)']];
 // The post chain's module defaults, for every scene but the post cards.
-export const POST = { threshold: 0.8, cap: 6, levels: 5, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
+export const POST = { threshold: 0.8, cap: 6, levels: 5, falloff: 0, knee: 0, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
 // A module's Dev rows as bench knobs; the bench shows only the notes it names.
 // A knob keeps its call at index 7, so the call switch still works.
 const bare = (mod, notes = {}) => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, notes[k] ?? '', c] : notes[k] ? [k, l, lo, hi, st, d, notes[k]] : [k, l, lo, hi, st, d]));
@@ -29,7 +29,10 @@ const row = (mod, key, note) => bare(mod, note ? { [key]: note } : {}).find(([k]
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
-  glow: { name: 'Glow', file: 'glow.js', post: true, knobs: bare('glow', { strength: 'The toy adds bloom × strength itself.' }) },
+  glow: { name: 'Glow', file: 'glow.js', post: true, knobs: [...bare('glow', { strength: 'The toy adds bloom × strength itself.' }),
+    // Opt-in render() options; no toy row yet.
+    ['falloff', 'Falloff', 0, 1, 0.01, 0, 'Higher keeps the glow tight; the wide haze fades.'],
+    ['knee', 'Knee', 0, 1, 0.01, 0, 'Higher eases light in past the threshold.']] },
   grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
   output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
@@ -579,7 +582,7 @@ export async function bench(gl) {
       }
       // The Flash guard card skips the shared chain: that chain is always guarded.
       const on = guard && v.call !== 'off', q = guard ? { ...post, glow: true, strength: v.strength } : post;
-      const bt = guard ? labBlur(sceneT.tex, sw, sh, v.spread, on) : q.glow ? bloom.render(srcT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels }) : srcT.tex;
+      const bt = guard ? labBlur(sceneT.tex, sw, sh, v.spread, on) : q.glow ? bloom.render(srcT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels, falloff: q.falloff, knee: q.knee }) : srcT.tex;
       gl.bindVertexArray(vao);
       gl.useProgram(P.final.p);
       bind(gl, P.final, 'uScene', 0, srcT);
