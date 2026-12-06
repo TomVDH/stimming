@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T05:47:55Z
+updated_at: 2026-12-06T05:59:55Z
 parent: stimming-wr49
 ---
 
@@ -16,7 +16,8 @@ Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul
 - [x] Add a candidate slot beside the live bar and the approved gate; mark the approved look (?vs=<page>)
 - [x] Load shared/signal.css and real sg- markup; drop the ks- copies of button and keycap
 - [x] Export setAcc from shared/signal.ts and drop the page copy of the ink logic (Tom's yes, 2026-12-05)
-- [ ] Pin each hover state on with a class; crop each stage to its group; re-clone on resize
+- [x] Pin each hover state on with a class; size each stage to its bar; re-clone on resize
+- [ ] Phone: check thin vertical lines seen in the header at 375 px (maybe pane scaling)
 - [ ] Show a fixed sample annex with every block type
 - [ ] Live bar follows the toy: remount with teardown, one sheet at a time, ?toy=
 - [ ] Phone: one-row header, measured scroll margin, Strobe off the screen edge

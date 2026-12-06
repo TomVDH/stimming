@@ -50,7 +50,10 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 .ks-acc .g .solid { fill: currentColor; stroke: none; }
 
 /* A small stage that holds a copy of the live bar. */
-.ks-mini { position: relative; height: 92px; border-radius: 18px; background: oklch(0.11 0.01 275) center / cover no-repeat; }
+.ks-mini { position: relative; min-height: 92px; display: grid; align-items: end; padding: 24px 0 12px; border-radius: 18px; background: oklch(0.11 0.01 275) center / cover no-repeat; }
+/* The copy sits in flow, so the stage grows to fit a bar on two rows. */
+.ks-mini .sg-ui { position: relative; inset: auto; overflow: visible; }
+.ks-mini .sg-bar { position: relative; left: auto; right: auto; bottom: auto; }
 /* The focus copy shows the ink bar that :focus-visible draws. */
 .ks-mini .sg-btn.ks-focus { background: var(--acc-img) 50% calc(100% - 3px) / calc(100% - 18px) 4px no-repeat, linear-gradient(var(--ink, oklch(0.05 0.01 275)), var(--ink, oklch(0.05 0.01 275))) 50% calc(100% - 1px) / calc(100% - 14px) 8px no-repeat; }
 .ks-mini::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: oklch(0.08 0.01 275 / 0.55); }
@@ -127,8 +130,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
     <p class="ks-hd">03 Hover</p>
     <div class="ks-rows">
       <div class="ks-r"><span class="ks-lab">Word flash · 3 frames</span><div class="ks-row"><button class="sg-btn" type="button"><span>Pulse</span></button><button class="sg-btn" type="button"><span>Drop</span></button><button class="sg-btn" type="button"><span>Reset</span></button><span class="ks-sl">/</span><button class="sg-btn" type="button" id="ks-replay-flash"><span>Replay</span></button></div></div>
-      <div class="ks-r"><span class="ks-lab">After // · squircle</span><div class="ks-mini" data-shape="squircle"></div></div>
-      <div class="ks-r"><span class="ks-lab">After // · diamond</span><div class="ks-mini" data-shape="diamond"></div></div>
+      <div class="ks-r"><span class="ks-lab">After // · squircle</span><div class="ks-mini" data-shape="squircle" data-pin></div></div>
+      <div class="ks-r"><span class="ks-lab">After // · diamond</span><div class="ks-mini" data-shape="diamond" data-pin></div></div>
       <div class="ks-r"><span class="ks-lab">?hoverentry</span><div class="ks-mini" data-shape="squircle" data-entry></div></div>
       <div class="ks-r"><span class="ks-lab">Focus · ink bar</span><div class="ks-mini" data-shape="squircle" data-focus></div></div>
     </div>
@@ -268,6 +271,8 @@ function copyBars() {
     mini.replaceChildren(layer);
     mini.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
     if (mini.hasAttribute('data-focus')) copy.querySelectorAll('.sg-act')[0]?.classList.add('ks-focus');
+    // The shape stages hold the first main control's fill on, as a hover does.
+    if (mini.hasAttribute('data-pin')) copy.querySelector('.sg-sys .sg-btn')?.classList.add('is-on');
   }
 }
 
@@ -392,6 +397,9 @@ $('#ks-multi').addEventListener('click', () => pick('multi'));
 mountLive();
 applyToy();
 setTimeout(copyBars, 900);
+// The live bar folds at its own widths, so the copies follow it.
+let reclone = 0;
+new ResizeObserver(() => { clearTimeout(reclone); reclone = setTimeout(copyBars, 200); }).observe($('#ks-live-host'));
 </script>
 </body>
 </html>
