@@ -337,6 +337,10 @@ The system is a hybrid, and each layer has its own device.
 
 **The No Hard Shadow Rule.** No surface wears a hard offset shadow: no control, no sheet, no icon. A soft halo is fine. Light sources (the footer glow, lamps in a toy) may glow.
 
+**The Stage Text Edge Rule (Tom, 2026-12-06: "Split by role").** Text on a stage takes one of two edges, by its role. Never both on one piece of text, never mixed inside one card.
+- **Stroke:** controls and labels. Iosevka Term Slab caps: bar words, keycaps, tray names, card and fact labels. A dark stroke in `--ink` under the fill (`-webkit-text-stroke` with `paint-order: stroke fill`). Its width grows with the text: `0.25em`, the bar's 3.5 px at 14 px.
+- **Halo:** reading text. B612: names, values, sentences, the article, the tray's about text, the annex credit, the logo. The soft `--halo` only, no stroke.
+
 ## Shapes
 
 Two shape families exist, and they do not mix.
@@ -422,7 +426,7 @@ The writing under a toy: a short heading, two plain paragraphs, a small figure (
 - **Do** keep every surface dark, and write every colour in OKLCH.
 - **Do** take colour from the toy's `accent`, the series `color` or the wordmark's letters. Keep shell chrome neutral or white.
 - **Do** set bar control text in Iosevka Term Slab caps (800, 14 px, 0.06em) and writing in B612.
-- **Do** leave controls unboxed: words and icons stand on the stage with a dark edge. The logo and the toy name share the stage-text halo.
+- **Do** leave controls unboxed: words and icons stand on the stage with a dark edge. Reading text, the logo and the toy name share the stage-text halo (The Stage Text Edge Rule).
 - **Do** show a held pick in the toy's ink (`--acc-fill`, `--acc-on`). The white flash box is the hover and press beat only.
 - **Do** build every control from the real `sg-` parts in `shared/signal.css`, inside `.sg-ui`. Never hand-copy them.
 - **Do** build a toy page on Signal Stim: one `bar` spec to `initPage`. Bar v2 is gone (2026-11-30).
@@ -526,6 +530,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-30 | Tom: Bar v3's style is renamed "Signal Stim" across the project. The rename covers names in the docs and code comments; file names (`shared/signal.*`) and `sg-` classes stay. Old reviews and plans keep the old name as history. | |
 | 2026-11-30 | Tom: no outlines on the bar's buttons; "if anything, the diamond will make a return". The main controls are bare glyphs, About sits on a filled diamond, and the flash fills a diamond. The annex fleuron matches the way back's glyph. MUSINGS walks to the annex at the About key's pace. | |
 | 2026-12-02 | Tom: "from now on page 2 of help is all caps (keycap labels)" and approves typography unification (`stimming-as4a`): one `shared/fonts/fonts.css` sheet for B612 and Iosevka Term Slab, canonical `--sans` and `--slab` tokens on `:root`, no global heading `!important` override, B612 weights snapped to 400 and 700, and three tracking stops (`0.06em`, `0.14em`, `-0.02em`). | 11 |
+| 2026-12-06 | Tom: "Split by role" for text edges on the stage, after the Star Chart card read like a game UI ("drop shadow on the isoevka in star facts and thin black outline for the body font"). Iosevka control and label caps take the stroke; B612 reading text takes the halo (The Stage Text Edge Rule). | |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The redo is Signal Stim, the one bar since 2026-11-30.

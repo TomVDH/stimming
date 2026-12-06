@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-06T19:05:45Z
-updated_at: 2026-12-06T19:22:42Z
+updated_at: 2026-12-06T20:43:09Z
 parent: stimming-wr49
 ---
 
@@ -29,3 +29,5 @@ Needs Tom's ruling first:
 - [ ] Optional: a hookify drift rule for .stim-bar, --chip, hard offset shadows, playwright
 
 Lab heights code change: `stimming-6g0x`. The hookify file is git-ignored; edited in place.
+
+- [x] Stage text edge (Tom, 2026-12-06: "Split by role"): DESIGN.md, The Stage Text Edge Rule. Iosevka caps take the stroke, B612 reading text the halo. The 0.25em width is Claude's reading of the bar's 3.5 px at 14 px. Code that does not match yet: tray strokes 2 and 4 px and the about text's own shadow (shared/signal-tray.css:27, 34, 57).
