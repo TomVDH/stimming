@@ -3763,7 +3763,8 @@ export async function makeRender(gl, opts = {}) {
 
     // The fluid probe's plasma joins the light before bloom, so it glows.
     if (fluid && v.fluid) fluid.draw(v.fluid, W, H, hdr);
-    const bt = bloom.render(hdr.tex, W, H, { threshold: 0.9, cap: 6, levels: v.bloomLevels });
+    // Falloff weights the tight levels over the wide ones, so the glow stays close.
+    const bt = bloom.render(hdr.tex, W, H, { threshold: 0.9, cap: 6, levels: v.bloomLevels, falloff: v.bloomFall ?? 0.4 });
     // Light rays only where the star has them; else the target holds black.
     const r = P.rays;
     if (v.band.rays > 0) {

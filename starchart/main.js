@@ -516,6 +516,8 @@ if (new URLSearchParams(location.search).has('qa')) globalThis.__solar = { st, s
 const FX = [
   ['fxExpo', 'Post', 'Exposure', 0.3, 2, 1, 1, 'Overall brightness, before the tone curve.'],
   ['fxBloom', 'Post', 'Bloom', 0, 3, 1, 6, 'The soft glow bright light spills into its surroundings.'],
+  // A share from 0 to 1, not a multiplier; 0.4 is the house look.
+  ['fxBloomFall', 'Post', 'Bloom falloff', 0, 1, 0.4, 1, 'Keeps the glow close: the wide, soft levels fade. 0 spreads it evenly.'],
   ['fxRays', 'Post', 'Light rays', 0, 3, 1, 2, 'Shafts of light streaming out from the star.'],
   ['fxHal', 'Post', 'Halation', 0, 3, 1, 1, 'The red glow film gives round bright light.'],
   ['fxSplit', 'Post', 'Colour split', 0, 4, 1, 3, 'Red and blue fringes toward the frame\'s edge, as a lens splits colour.'],
@@ -1325,6 +1327,7 @@ function makeFrame() {
   } else { f.bin.fill(0); f.binD.fill(0); f.binN.fill(0); f.gas.fill(0); }
   f.data = ren.data;
   f.bloomLevels = D.rung >= 2 ? 3 : 5;
+  f.bloomFall = fxv('fxBloomFall');
   // The slowest rung marches the haze and the light rays in fewer steps.
   f.march = D.rung >= 3 ? 0.56 : 1;
   f.frameNo = calm ? 0 : frameNo;

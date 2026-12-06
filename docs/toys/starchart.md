@@ -282,7 +282,7 @@ The Dev button shows only when `?dev` is added manually to the address (Tom, 202
 
 | Group | Rows |
 |---|---|
-| Post | Exposure, Bloom, Light rays, Halation, Colour split, Heat shimmer, Lens dirt, Highlight roll-off, Vignette, Grain |
+| Post | Exposure, Bloom, Bloom falloff, Light rays, Halation, Colour split, Heat shimmer, Lens dirt, Highlight roll-off, Vignette, Grain |
 | Volume | Haze density, Haze light, Haze denoise (a live march's history weight at rest: 1 is 0.85, 0 is off, 1.1 is 0.935; only Beta Lyrae and the pulsar march live), Corona (full view), Corona bend. They grey out on a black hole |
 | Black hole | Cloud density, Cloud light, Disc light (the flat disc and its photon ring), Cloud smoothing (the frame blend at rest; 0 is off); on the quasar also Dusty torus, Broad-line clouds, Winds, Jet. They grey out on a star |
 | Swirl | Swirl amount (0 is off) and Swirl light, for the gas that falls into a black hole on the close views. They grey out on a star |
