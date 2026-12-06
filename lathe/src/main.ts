@@ -5,9 +5,18 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import './scene/rig.ts';
+import './scene/lamp.ts';
 import { bindPointer } from './tool.ts';
+import { Mesh } from 'three';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
+
+// Every solid part casts and takes shadow, except the lamp itself.
+scene.traverse(o => {
+  if (!(o instanceof Mesh) || o.userData.noShadow) return;
+  o.castShadow = true;
+  o.receiveShadow = true;
+});
 
 onReducedChange(() => wake());
 whenVisible(stage, (v: boolean) => {

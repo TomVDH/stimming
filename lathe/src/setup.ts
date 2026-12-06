@@ -1,5 +1,5 @@
 // The stage, the canvas, the renderer and the intro.
-import { ACESFilmicToneMapping, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, PCFShadowMap, WebGLRenderer } from 'three';
 import { stage as mark, pageReady } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 
@@ -31,3 +31,6 @@ try {
 }
 renderer.toneMapping = ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+// PCF honours the light's shadow radius, for a soft edge.
+renderer.shadowMap.type = PCFShadowMap;

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-06T20:21:43Z
+updated_at: 2026-12-06T20:25:00Z
 parent: stimming-p0bu
 ---
 
@@ -18,7 +18,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [ ] 4 Shavings
 - [ ] 5 Three woods
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
-- [ ] 7 The workshop
+- [ ] 7 The workshop (lamp and shadows done; room and dust open)
 - [ ] 8 Hardening
 - [ ] 9 Toy doc complete; Slate tile on its own bean with Tom's yes
 
