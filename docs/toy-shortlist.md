@@ -5,7 +5,7 @@ Source: the pool in [toy-ideas.md](toy-ideas.md). Sizes use the scale in [toy-pl
 
 ## Tom's picks, 2026-12-06
 
-Tom keeps these seven. Each gets its own session that opens with questions to Tom. Epic `stimming-p0bu`. Each toy starts in Slate (`"slate": true`).
+Tom keeps these eight. Each gets its own session that opens with questions to Tom. Epic `stimming-p0bu`. Each toy starts in Slate (`"slate": true`).
 
 | # | Toy | Size | Note |
 |---|---|---|---|
@@ -16,6 +16,7 @@ Tom keeps these seven. Each gets its own session that opens with questions to To
 | 290 | **Lathe** | M | |
 | 289 | **Hydraulic press** | M | |
 | 385 | **Lonely light** | M (guess) | New idea; see `toy-ideas.md` |
+| 386 | **Candle** | M (guess) | New idea; see `toy-ideas.md` |
 
 Every other idea is maybe until Tom cuts it. Tom retired Crossing button to the Archive the same day.
 
