@@ -5,7 +5,7 @@ Status: active (Tom approved 2026-12-06) · Epic: `stimming-f492` · Decision: `
 ## Intent
 
 Star Chart gets two sister toys on its build. The three share a series of their own.
-Star Chart covers stars. Planetarium covers the Solar System's worlds, with moons as sub-views (plan: `docs/plans/planetarium.md`). Deep Field covers galaxies and larger, stranger things: clusters, lenses, voids, the cosmic web.
+Star Chart covers stars. Planetarium covers the Solar System's worlds, with moons as sub-views (plan: `docs/plans/planetarium.md`). Deep Field covers galaxies and larger, stranger things: clusters, lenses, voids, the cosmic web (plan: `docs/plans/deepfield.md`).
 
 ## Decisions (Tom, 2026-12-06)
 
@@ -57,9 +57,9 @@ flowchart LR
 - One toy at a time (hard rule 5). Each new toy starts in the Lab (hard rule 6).
 - The kit port starts only when `starchart/card.*`, `article.*`, `rail.*` and `clock.*` have no uncommitted edits.
 - The sisters start muted. Sound layers come only when Tom names them.
-- Planetarium is S tier (Tom, 2026-12-06): the S tier budget of hard rule 12. Tom sets `tier` in `toys.json` when the entry lands. Deep Field's plan sets its own tier.
-- Planetarium builds on three.js 0.186.1 WebGPU and TSL, with the WebGL2 fallback. Star Chart stays on raw WebGL2.
-- Far worlds (exoplanets) are out of Planetarium. Deep Field's plan may take some.
+- Both sisters take the S tier budget of hard rule 12 (Tom, 2026-12-06: "star chart as well as deep field can benefit from our most generous space allowances"). Tom sets `tier` in `toys.json` when each entry lands.
+- Both sisters build on three.js 0.186.1 WebGPU and TSL, true 3D, with three's WebGL2 backend as the fallback. Star Chart stays on raw WebGL2.
+- Far worlds (exoplanets) are out of Planetarium. Deep Field also shows Star Chart's far objects; Star Chart keeps its own copies for now.
 - Article photos stream from Commons, as in Star Chart.
 - Deep Field must look different from Galaxy. Its plan checks overlap with Star Chart's quasar and Sagittarius A*.
 
