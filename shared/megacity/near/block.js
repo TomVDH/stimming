@@ -112,7 +112,9 @@ export function makeBlock(U, keep, { fs = tarpFS(8), x, z, bays, lifts, deep = 1
   const stucco = keep(new MeshStandardMaterial({ color: new Color(0.062, 0.068, 0.058).multiplyScalar(0.8 + r() * 0.5), roughness: 0.95 }));
   add(keep(new BoxGeometry(W + 0.8, roof, deep)), stucco, 0, roof / 2, WALL - deep / 2);
   add(keep(new BoxGeometry(W + 1.1, 0.25, deep + 0.3)), keep(new MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.6, metalness: 0.4 })), 0, roof + 0.12, WALL - deep / 2);
-  for (const face of [-1, 1]) group.add(sideWall(face * (W + 0.8) / 2, WALL, keep, aniso, { floors, deep, seed: seed * 13 + face, patch: face < 0 && r() < 0.6, face }));
+  // One clock runs the tarp and the rooms in both walls.
+  const uT = { value: 0 };
+  for (const face of [-1, 1]) group.add(sideWall(face * (W + 0.8) / 2, WALL, keep, aniso, { floors, deep, seed: seed * 13 + face, patch: face < 0 && r() < 0.6, face, clock: uT }));
 
   // Scaffold: every tube is one instance of a unit cylinder.
   const tubes = [];
@@ -180,7 +182,7 @@ export function makeBlock(U, keep, { fs = tarpFS(8), x, z, bays, lifts, deep = 1
     uLampP: { value: lamps.map(l => l.p) }, uLampC: { value: lamps.map(() => new Vector3()) },
     uStreetP: { value: new Vector3() }, uCam: { value: new Vector3() },
     uDim: { value: 1 }, uFlip: { value: 1 }, uHalfW: { value: W / 2 }, uOrigin: { value: origin },
-    uT: { value: 0 }, uWind: { value: 1 }, uGustK: { value: 0 }, uSeed: { value: seed * 1.37 },
+    uT, uWind: { value: 1 }, uGustK: { value: 0 }, uSeed: { value: seed * 1.37 },
   };
   const tarp = new Mesh(geo, keep(new ShaderMaterial({ vertexShader: pruneGLSL(SHEET_VS), fragmentShader: pruneGLSL(fs), uniforms: u, side: DoubleSide })));
   tarp.frustumCulled = false;

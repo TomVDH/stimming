@@ -135,7 +135,9 @@ MODELS.near.variants = {
     return near(g, b.roof, b.wide / 2, `Leaky condo's neighbour: 7 bays, 12 lifts, ${b.top} m to the tarp top`, { update: still ? undefined : go, level: () => go(t) });
   } },
   wall: { label: 'Side wall', make(keep) {
-    return near(sideWall(0, DEEP / 2, keep, aniso, { face: 1 }), ROOF, DEEP / 2, `the hero block's side wall, ${DEEP} m deep, ${ROOF} m tall`);
+    // The screen rooms flicker on the bench's clock.
+    const clock = { value: 0 };
+    return near(sideWall(0, DEEP / 2, keep, aniso, { face: 1, clock }), ROOF, DEEP / 2, `the hero block's side wall, ${DEEP} m deep, ${ROOF} m tall`, { update: still ? undefined : t => { clock.value = t; } });
   } },
   facade: { label: 'Facade', make(keep) {
     const f = makeFacade(NU, keep);

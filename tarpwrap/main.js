@@ -61,6 +61,8 @@ const PUDDLES = [
 ];
 // The kinds that fall as water, and how hard they ring a puddle.
 const RINGS = { rain: 1, drizzle: 0.5, downpour: 1.4, sleet: 0.5 };
+// The rooms behind the side wall's windows run on the page clock.
+const wallClock = { value: 0 };
 const PUD = { uPud: { value: PUDDLES.map(p => new Vector4(...p)) }, uPudK: { value: 1 }, uRing: { value: 0 }, uRT: { value: 0 } };
 const PUD_FS = /* glsl */`
 #define PUDDLES ${PUDDLES.length}
@@ -562,7 +564,7 @@ function build() {
   scene.add(block);
   const cap = new Mesh(keep(new BoxGeometry(WIDE + 1.1, 0.25, DEEP + 0.3)), keep(new MeshStandardMaterial({ color: col(0.2, 0.01, 250), roughness: 0.6, metalness: 0.4 })));
   cap.position.set(0, ROOF + 0.12, WALL - DEEP / 2);
-  scene.add(cap, sideWall(SIDE, WALL, keep, renderer.capabilities.getMaxAnisotropy()));
+  scene.add(cap, sideWall(SIDE, WALL, keep, renderer.capabilities.getMaxAnisotropy(), { clock: wallClock }));
 
   // Wet asphalt; the tarp's mirror copy shows through it.
   const road = new Mesh(keep(new PlaneGeometry(24000, 24000)), keep(new MeshStandardMaterial({ color: col(0.16, 0.01, 260), roughness: 0.42, metalness: 0.1, transparent: true, opacity: 0.86 })));
@@ -965,6 +967,7 @@ function render() {
   // Steady rain rings about 60 percent of the cells.
   PUD.uRing.value = (RINGS[LOOK.precip] ?? 0) * LOOK.drops * (AMOUNT[LOOK.amount] ?? AMOUNT.steady) / AMOUNT.steady * 0.6;
   PUD.uRT.value = clock;
+  wallClock.value = clock;
   big.group.visible = LOOK.big;
   big.update(clock, LOOK.wind);
   big.u.uLamps.value = LOOK.bigLamps * k;
