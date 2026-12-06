@@ -14,11 +14,12 @@ const wilkin = (t, r0) => {
   return a < 1e-3 ? r0 : r0 * Math.sqrt(3 * (1 - a / Math.tan(a))) / Math.sin(a);
 };
 // One shell of the shock round the star, heading +x. lo and hi set its inner and outer edge.
-const shell = (r0, lo, hi, ripple = 0, k = 6) => {
+// ph moves the ripple along the shell.
+const shell = (r0, lo, hi, ripple = 0, k = 6, ph = 0) => {
   const out = [], back = [];
   for (let i = 0; i <= 40; i++) {
     const t = -TMAX + i * 2 * TMAX / 40, w = 1 - (t / TMAX) ** 2;
-    const r = wilkin(t, r0) * (1 + ripple * Math.sin(t * DEG * k)), a = t * DEG;
+    const r = wilkin(t, r0) * (1 + ripple * Math.sin(t * DEG * k + ph)), a = t * DEG;
     const p = s => `${f(-BACK + r * s * Math.cos(a))} ${f(r * s * Math.sin(a))}`;
     out.push(p(1 + hi * w)); back.unshift(p(1 - lo * w));
   }
@@ -56,18 +57,20 @@ export function draw(svg) {
   const arc = svg.querySelector('.arc'), inner = svg.querySelector('.inner'), outer = svg.querySelector('.outer'), swept = svg.querySelector('.swept');
   const grads = [...svg.querySelectorAll('.arcg, .filg, .sweptg')];
   // a: heading in degrees. r0: the shock's stand-off. heat: its glow. ripple: the filaments' wave.
-  const REST = { a: -135, r0: 25, heat: 0, ripple: 0.03 };
+  // ph and breath belong to the loop while the pointer stays.
+  const REST = { a: -135, r0: 25, heat: 0, ripple: 0.03, ph: 0, breath: 0 };
   const st = { ...REST };
   const paint = () => {
     head.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(st.a)})`);
     // The star stays upright while its heading turns.
     spin.setAttribute('transform', `rotate(${f(-st.a)} ${-BACK} 0)`);
-    arc.setAttribute('d', shell(st.r0, 0.3, 0.34));
-    inner.setAttribute('d', shell(st.r0 * 0.98, 0.1, 0.08, st.ripple));
-    outer.setAttribute('d', shell(st.r0 * 1.3, 0.12, 0.3, -st.ripple, 5));
-    swept.setAttribute('d', shell(st.r0, 1, -0.2));
+    const r0 = st.r0 + st.breath;
+    arc.setAttribute('d', shell(r0, 0.3, 0.34));
+    inner.setAttribute('d', shell(r0 * 0.98, 0.1, 0.08, st.ripple, 6, st.ph));
+    outer.setAttribute('d', shell(r0 * 1.3, 0.12, 0.3, -st.ripple, 5, -st.ph * 0.7));
+    swept.setAttribute('d', shell(r0, 1, -0.2));
     // Every glow centres on the apex, so the wings fade behind.
-    const apex = f(-BACK + st.r0);
+    const apex = f(-BACK + r0);
     grads.forEach(g => g.setAttribute('cx', apex));
     arc.setAttribute('opacity', f(0.8 + 0.2 * st.heat));
     inner.setAttribute('opacity', f(0.55 + 0.45 * st.heat));
@@ -82,21 +85,27 @@ export function draw(svg) {
     return t;
   };
   // The star turns its heading to the pointer; the shock swings ahead of it.
+  // A near pointer packs the shock closer, as if the star runs harder.
   const aim = p => {
     if (!p) return;
-    const dx = p[0] - C[0], dy = p[1] - C[1];
-    if (dx * dx + dy * dy < 100) return;
-    tw({ a: near(Math.atan2(dy, dx) / DEG, st.a) }, 2.2, 'power2.inOut');
+    const dx = p[0] - C[0], dy = p[1] - C[1], d = Math.hypot(dx, dy);
+    if (d < 10) return;
+    tw({ a: near(Math.atan2(dy, dx) / DEG, st.a), r0: clamp(17 + d * 0.09, 19, 23) }, 2.2, 'power2.inOut');
   };
+  let run = null;
   return {
     enter(p) {
-      // The star runs harder: the shock packs closer and glows.
       tw({ r0: 21, heat: 1, ripple: clamp(REST.ripple * 1.6, 0, 0.06) }, 2.4, 'power1.inOut');
       aim(p);
+      // While the pointer stays, waves run along the shock and it breathes.
+      run ??= gsap.timeline({ repeat: -1, onUpdate: paint })
+        .to(st, { ph: `+=${2 * Math.PI}`, duration: 7, ease: 'none' }, 0)
+        .to(st, { breath: 1.2, duration: 3.5, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0);
     },
     move: aim,
     leave() {
-      tw({ ...REST, a: near(REST.a, st.a) }, 2.4, 'power2.inOut');
+      run?.kill(); run = null;
+      tw({ ...REST, a: near(REST.a, st.a), ph: st.ph + 0.3 }, 2.4, 'power2.inOut');
     },
   };
 }
