@@ -92,7 +92,8 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | 2 | Header on the phone: edge fade on the tab row (done, `stimming-gm64`); Feedback's Save, Export and Clear sit in More at 500 px and less, so the header is two rows (`stimming-u8z2`; swapped in for the toy block width, Tom, 2026-12-05) | Yes |
 | 3 | Feedback toolbar: one row, one separator rule (a CSS slash between groups), Collapse all and Light UI to More; the edge fade is a kit helper, `desk.edges()` and `.edgeFade` (`stimming-jmob`) | Yes |
 | 4 | One label style (`stimming-j1zp`); two button sizes, bar words 40 px and form words 34 px (Tom, 2026-12-05; `stimming-tgg6`) | Yes |
-| 5 | One stage radius, `--r-stage` 18 px (Share's frame was 10 px); cells `--r-cell` 14 px. Stage sizes stay per tab: each serves its own job (`stimming-o1yf`) | Yes |
+| 5 | One stage radius, `--r-stage` 18 px (Share's frame was 10 px); cells `--r-cell` 14 px. (`stimming-o1yf`) | Yes |
+| 5b | Toy stages at 16:9, full width, capped at 78vh: Feedback's Desktop frame and the Intro stage (Tom, 2026-12-06); the kitchen sink stages next (`stimming-1vo8`) | Yes |
 | 5b | Toy viewports at 16:9 (Tom, 2026-12-06), in Feedback, Intro and the kitchen sink; Share keeps 1200:630 (`stimming-1vo8`) | Yes |
 | 6 | One save flow: one Export all in More; Undo on deletes | Yes |
 | 7 | Keys sheet on `?`; Alt+J/K stop inside text fields | Yes |

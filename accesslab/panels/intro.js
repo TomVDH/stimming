@@ -19,12 +19,13 @@ window.matchMedia = real;
 
 const STYLE = `
 .is-wrap { display: grid; gap: 10px; }
-.is-stage { position: relative; height: clamp(420px, 64vh, 760px); border-radius: var(--r-stage); overflow: hidden; isolation: isolate;
+/* The stage is 16:9 at full width, under a height cap. */
+.is-stage { position: relative; width: min(100%, calc(78vh * 16 / 9)); aspect-ratio: 16 / 9; justify-self: center; border-radius: var(--r-stage); overflow: hidden; isolation: isolate;
   background: radial-gradient(60% 60% at 40% 45%, color-mix(in oklch, var(--acc-ink) 35%, oklch(0.2 0.02 275)), oklch(0.08 0.01 275)); }
 .is-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* The intro is fixed to the page in the shell; here it fills the stage. */
 .is-stage .intro { position: absolute !important; z-index: 2; }
-.is-stage.full { position: fixed; inset: 0; z-index: 90; height: auto; border-radius: 0; }
+.is-stage.full { position: fixed; inset: 0; z-index: 90; width: auto; height: auto; aspect-ratio: auto; border-radius: 0; }
 body.is-full { overflow: hidden; }
 /* Full screen keeps only the Play row, at the top centre, clear of the block. */
 body.is-full .is-ctl { position: fixed; left: 50%; top: 8px; translate: -50% 0; z-index: 210; padding: 0 12px; background: oklch(0.1 0.012 275 / 0.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }

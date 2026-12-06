@@ -94,6 +94,9 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .stageWrap { display: grid; gap: 0; min-width: 0; }
 .inv .stageWell { container-type: size; height: clamp(340px, 42vh, 420px); display: grid; place-items: center; }
 .inv .frameBox { position: relative; width: 100%; height: 100%; border-radius: var(--r-stage); overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
+/* The Desktop well takes the full width at 16:9, under a height cap. */
+.inv:not(.splitLayout) .reviewDock:not(.pinned) .stageWell[data-ratio="desktop"] { height: auto; aspect-ratio: 16 / 9; max-height: 78vh; }
+.inv .stageWell[data-ratio="desktop"] .frameBox { width: min(100cqw, calc(100cqh * 16 / 9)); height: min(100cqh, calc(100cqw * 9 / 16)); }
 .inv .stageWell[data-ratio="phone"] .frameBox { width: min(100cqw, calc(100cqh * 375 / 812)); height: min(100cqh, calc(100cqw * 812 / 375)); }
 .inv .stageWell[data-ratio="square"] .frameBox { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
 .inv #frame { border: 0; width: 100%; height: 100%; background: #000; border-radius: inherit; display: block; }
