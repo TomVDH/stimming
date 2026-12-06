@@ -2401,6 +2401,9 @@ uniform vec4 uQuake;
 uniform vec4 uCme[${MAX_CME}], uCme2[${MAX_CME}];
 // A flare star's superflare: the site's direction in the view, and its light.
 uniform vec4 uSuper;
+// A supergiant's dust puff: the site's direction in the view, and its age in s; its weight.
+uniform vec4 uPuff;
+uniform float uPuffW;
 // The camera's turn: a nebula that hangs in space turns with a drag.
 uniform mat3 uCamM;
 uniform vec2 uRes, uC;
@@ -3152,6 +3155,33 @@ vec3 superflare(vec2 P, float r) {
   float glow = 0.55 * exp(-max(r - R, 0.0) / (0.3 * R)) * smoothstep(-0.3, 0.3, uSuper.z) * step(R, r);
   return vec3(0.82, 0.9, 1.0) * (disk + glow) * L;
 }
+// A red supergiant's dust puff, after Betelgeuse's 2019 surface mass ejection.
+// A hot plume lifts, then cools into dust that dims the disk and drifts out past the limb.
+vec3 dustPuff(vec3 c, vec2 P, float r) {
+  float t = uPuff.w, W = uPuffW;
+  vec3 s = uPuff.xyz;
+  vec3 np = vec3(P, sqrt(max(R * R - r * r, 0.0))) / R;
+  float ang = acos(clamp(dot(np, s), -1.0, 1.0));
+  // The patch grows over about 6 s, to 0.5 rad round the site.
+  float rad = 0.12 + 0.38 * (1.0 - exp(-t / 6.0));
+  vec2 tq = vec2(atan(np.y - s.y, np.x - s.x) / 6.2831853 + 0.5, ang / rad);
+  float mot = 0.55 * vnw(vec2(tq.x * 7.0, tq.y * 2.5 + t * 0.05), 7.0) + 0.45 * vnw(vec2(tq.x * 15.0, tq.y * 5.0), 15.0);
+  // The plume glows hot first, then the dust condenses and darkens it.
+  float hot = exp(-t / 1.2) * smoothstep(0.0, 0.3, t);
+  float dust = smoothstep(0.8, 4.0, t) * (1.0 - smoothstep(18.0, 32.0, t));
+  // A ragged edge, set by the same mottling.
+  float on = step(r, R) * smoothstep(rad, rad * 0.45, ang + (mot - 0.5) * 0.6 * rad) * (0.35 + 1.0 * mot * mot);
+  c += vec3(1.0, 0.72, 0.45) * hot * on * 0.9 * W;
+  // Dust takes more blue than red, so the patch reddens as it darkens.
+  c *= 1.0 - min(0.75 * dust * on * W, 0.85) * vec3(0.8, 0.9, 1.0);
+  // Past the limb the dust cloud rises and spreads; it shows by the starlight it scatters.
+  float h = R * (1.0 + 0.6 * (1.0 - exp(-t / 8.0)));
+  vec2 q = P - s.xy * h;
+  float w = R * (0.25 + 0.3 * (1.0 - exp(-t / 8.0)));
+  float cloud = exp(-dot(q, q) / (w * w)) * (0.4 + 0.9 * mot) * step(R, r) * smoothstep(-0.4, 0.2, s.z);
+  c = mix(c, c * 0.45 + vec3(0.32, 0.16, 0.08), min(cloud * dust * 0.8 * W, 0.8));
+  return c;
+}
 // The star's own light at a point: full on the disk, falling off above it.
 float starLight(vec2 P) {
   // A black hole's shadow gives no light; its disc, round the shadow, lights the glass.
@@ -3304,6 +3334,7 @@ void main() {
   if (uQuake.x + uQuake.z + uQuake.w > 0.0) c += quake(P, r);
   c += cme(P, r);
   if (uSuper.w > 0.0) c += superflare(P, r);
+  if (uPuffW > 0.0) c = dustPuff(c, P, r);
   // The lens: each saturated core throws the anamorphic flare.
   vec3 fl = vec3(0.0);
   for (int k = 0; k < ${MAX_FLARES}; k++) {
@@ -3968,6 +3999,8 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(f.u.uCme, v.cme);
     gl.uniform4fv(f.u.uCme2, v.cme2);
     gl.uniform4fv(f.u.uSuper, v.sup);
+    gl.uniform4fv(f.u.uPuff, v.puff);
+    gl.uniform1f(f.u.uPuffW, v.puffW);
     gl.uniformMatrix3fv(f.u.uCamM, false, v.camM);
     gl.uniform4fv(f.u.uFilm, v.film);
     gl.uniform4fv(f.u.uFx1, v.fx1);

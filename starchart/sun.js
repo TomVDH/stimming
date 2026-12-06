@@ -44,6 +44,7 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // wide, long: the scale body beside the limb and the one in transit.
 // field, beam: a neutron star's field lines and pulsar beams. twist: the field's twist, in radians.
 // quake: a magnetar's giant flare: the gap between flares in s, its light.
+// puff: a red supergiant's tap lifts a plume that cools into dust; its weight.
 // oblate: how much wider the equator is than the poles, seen side-on.
 // grav: the spin axis in the star's frame, and the gravity darkening at its equator.
 // clouds: a brown dwarf's cloud deck: weight, band count, turbulence, drift speed.
@@ -305,7 +306,7 @@ export const STARS = {
   },
   // Betelgeuse: a red supergiant, 760 suns wide, with a handful of giant cells.
   betelgeuse: {
-    ...FLARE, day: 13000, ribbon: 1.2, bubble: 0.15, lump: [0.06, 1.4, 1, 0.35],
+    ...FLARE, day: 13000, ribbon: 1.2, bubble: 0.15, lump: [0.06, 1.4, 1, 0.35], puff: 1,
     row: 3, rsun: 764, expo: 1, hotW: 1, coolW: 1.1, loop: 0.3, prom: 0.65, dust: 0.45, rays: 0.8,
     hal: [1, 0.35, 0.12], streak: [1, 0.55, 0.3],
     disk: [1.9, 1.3, 0, 0.3], disk2: [150, 0.6, 0.3, 0.05], tex: [7, 3, 0, 0.8],
@@ -387,7 +388,7 @@ export const STARS = {
   },
   // VY Canis Majoris: a red hypergiant, 1420 suns wide, in its own dust.
   vycma: {
-    ...FLARE, day: 20000, ribbon: 1, bubble: 0.12, lump: [0.08, 1.6, 0.8, 0.4],
+    ...FLARE, day: 20000, ribbon: 1, bubble: 0.12, lump: [0.08, 1.6, 0.8, 0.4], puff: 1.2,
     row: 4, rsun: 1420, expo: 0.95, hotW: 1, coolW: 1.1, loop: 0.18, prom: 0.55, dust: 1, rays: 0.75,
     hal: [0.9, 0.25, 0.1], streak: [1, 0.45, 0.28],
     disk: [1.9, 1.5, 0, 0.16], disk2: [140, 0.45, 0.2, 0.05], tex: [5, 2.5, 0, 0.65],
@@ -427,7 +428,7 @@ export const STARS = {
   // Stephenson 2-18: the largest known star, about 1,840 suns wide, 3,200 K.
   // It sheds mass fast, so its dust is the thickest here; few, broad cells.
   st218: {
-    ...FLARE, day: 25000, ribbon: 0.9, bubble: 0.1, lump: [0.1, 1.2, 0.7, 0.45],
+    ...FLARE, day: 25000, ribbon: 0.9, bubble: 0.1, lump: [0.1, 1.2, 0.7, 0.45], puff: 1.2,
     row: 24, rsun: 1840, expo: 0.9, hotW: 1, coolW: 1.1, loop: 0.14, prom: 0.5, dust: 1.25, rays: 0.7,
     hal: [0.85, 0.2, 0.1], streak: [1, 0.4, 0.26],
     disk: [1.9, 1.6, 0, 0.14], disk2: [150, 0.45, 0.2, 0.05], tex: [4, 2, 0, 0.75],
@@ -437,7 +438,7 @@ export const STARS = {
   // VLTI imaged it in 2024: an egg-shaped glow inside a ragged dust torus.
   // The thick dust hides the surface; the glow stretches across, the torus stands upright.
   wohg64: {
-    ...FLARE, day: 25000, ribbon: 0.9, bubble: 0.1, oblate: 0.3, lump: [0.05, 1.4, 0.7, 0.3], reach: 1.7,
+    ...FLARE, day: 25000, ribbon: 0.9, bubble: 0.1, oblate: 0.3, lump: [0.05, 1.4, 0.7, 0.3], reach: 1.7, puff: 1,
     ring: { tau: 1, ratio: 0.62, angle: 1.35, glow: 1.6, cx: 0.05, cy: -0.05, inner: 0, outer: 2.3, cloud: 0, width: 0.3, clump: 1.5 },
     row: 25, rsun: 1540, expo: 1, hotW: 1, coolW: 1.1, loop: 0.1, prom: 0.35, dust: 1.4, rays: 0.8,
     hal: [1, 0.45, 0.12], streak: [1, 0.6, 0.3],
