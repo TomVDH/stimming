@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-06T19:05:45Z
-updated_at: 2026-12-06T19:18:26Z
+updated_at: 2026-12-06T19:18:53Z
 parent: stimming-wr49
 ---
 
@@ -14,7 +14,7 @@ Tom, 2026-12-06: clean up the LLM context, dev docs and templates so all future 
 Plain fixes (rulings exist):
 - [x] DESIGN.md: frontmatter tokens and components to Signal Stim; pick is the toy's ink, not the flash box; 46 px touch; no box; stale refs (stim-bar, wordmark font, Clock as default, annex.js, icon standard path); close the Drift rows the redo settled
 - [ ] .impeccable/design.json: drop chip refs, v1-frost, toy-label font
-- [ ] docs/toys/_template.md: Controls section to the bar-v3 groups; drop Key strip, v1/v2, Legacy build
+- [x] docs/toys/_template.md: Controls section to the bar-v3 groups; drop Key strip, v1/v2 (Legacy build stays: toy-docs.md section 13)
 - [ ] Pointers: AGENTS.md Read-before-work row, docs/guides/README.md, code.md controls outside the bar, agents.md (DESIGN.md beats generic design skills), guides new-toy and update-toy
 - [ ] GLOSSARY.md: botched Signal Stim rename, Old bar, Flash box, workbench list
 - [ ] PRODUCT.md 46 px touch; AGENTS.md and README views (Dial), accesslab tabs, sharecards caveat

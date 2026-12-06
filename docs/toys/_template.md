@@ -40,16 +40,16 @@ State each point as it stands. "None." if there is none.
 ## Controls
 
 <!-- gen:bar -->
-Bar: v2 \| v1 \| own shell.
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
-| Slot | Holds |
+| Group | Holds |
 |---|---|
-| Top left (choice) | Kind (segments, stepper, tray) and the options |
-| Bottom left (actions) | Verbs |
-| Bottom right (slider) | Label and what it moves |
-| Key strip | `[KEY] verb` entries |
-| Settings | Rows |
-| Dev (`?dev`) | Rows |
+| Choice | Kind (segments, stepper, tray) and the options \| None |
+| Actions | `Verb` (KEY): what it does |
+| Slider | Label: what it moves \| None |
+| How to play | The help quip, then the controls in caps |
+| Settings | Rows, then Quality and Reset |
+| Dev (`?dev`) | Rows, by group |
 <!-- /gen:bar -->
 
 | Gesture | Does |
