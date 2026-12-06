@@ -91,6 +91,9 @@ const ui = initPage({ id: 'lichtenberg', bar: {
   ],
   quality: true,
   keys: [['hold', 'burn'], ['release', 'freeze'], ['click', 'zap'], ['space', 'burn']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['hold', 'Burn a spark tree'], ['release', 'Freeze the burn'], ['click', 'Zap the board'], ['space', 'Burn a spark tree'],
+    ['C', 'Clear the board']],
 } });
 
 branching = ui.setting('branching')?.value ?? branching;
