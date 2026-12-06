@@ -3,7 +3,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Vector2, Vector3, Vector4, Matrix4, Quaternion, Plane, Raycaster,
   BufferGeometry, BufferAttribute, InstancedBufferGeometry, PlaneGeometry, BoxGeometry, CylinderGeometry, SphereGeometry,
-  Mesh, InstancedMesh, ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial,
+  Group, Mesh, InstancedMesh, ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial,
   PointLight, DirectionalLight, HemisphereLight,
   DoubleSide, BackSide, AdditiveBlending, ACESFilmicToneMapping, DynamicDrawUsage, HalfFloatType,
   WebGLRenderTarget, OrthographicCamera, RepeatWrapping, LinearFilter,
@@ -30,6 +30,7 @@ import { makeFacade } from '../shared/megacity/near/facade.js';
 import { makeBlock, tarpFS } from '../shared/megacity/near/block.js';
 import { makeStreet, STREET_LAMP } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
+import { makeCar } from '../shared/cars.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -46,6 +47,11 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
 // The hero sheet's lapped seams and scrim threads; neighbours take the same.
 const SHEET = { seams: BAYS / 2, threads: [WIDE / 0.05, (TOP - 0.86) / 0.05] };
+// Parked cars in the near lane, by the block and by the lot.
+// The block's middle stays clear, so its lit bottom lift shows.
+const PARKED = [{ kind: 'sedan', paint: 0x5a2b29, seed: 4, x: -7.5 }, { kind: 'van', paint: 0xb9b6ab, seed: 9, x: 15 }];
+// The near kerb's face; a car stands 0.2 m out from it.
+const KERB_FACE = 3.36;
 // The side wall, and the scaffold that turns the corner along it.
 const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET_BAYS = 2;
 // The opening shot: the whole block, wide, with the far skyline in the top right.
@@ -406,7 +412,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], street2 = null, lot = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], street2 = null, lot = null, cars = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
 const points = [], bake = { rt: null, parts: [], scene: new Scene(), cam: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 // Each program keeps only the functions it calls: the D3D11 compiler pays for all it is given.
 const P = pruneGLSL;
@@ -499,6 +505,15 @@ function build() {
   // A low construction lot fills the gap right of the block.
   lot = makeLot(keep, { warm: WARM, cold: COLD, aniso: renderer.capabilities.getMaxAnisotropy() });
   scene.add(lot.group);
+  // Traffic keeps right, so cars on the block's side face -x.
+  cars = new Group();
+  for (const p of PARKED) {
+    const c = makeCar(keep, p);
+    c.group.position.set(p.x, 0, KERB_FACE + 0.2 + c.width / 2);
+    c.group.rotation.y = Math.PI;
+    cars.add(c.group);
+  }
+  scene.add(cars);
   // A neighbour on the street, built as the hero is: walls, tubes, decks, lamps, tarp.
   // It is taller than the hero, so a pan up has something to climb.
   const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8, SHEET);
@@ -1061,7 +1076,7 @@ try {
   const watch = loadWatch(ID, renderer.domElement);
   // A load that died last time starts lighter.
   if (watch.crashed) { rung = 1; resize(); }
-  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', [street2.group, lot.group, ...blocks.flatMap(b => [b.group, b.tarp])]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
+  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', [street2.group, lot.group, cars, ...blocks.flatMap(b => [b.group, b.tarp])]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
   const stepDone = buildSteps(PARTS.length + 1, [...PARTS.map(p => p[0]), 'The picture']);
   for (const [note, objs] of PARTS) {
     watch.step(note);

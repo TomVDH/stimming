@@ -61,6 +61,7 @@ import { sideWall, ROOF, DEEP } from '../shared/megacity/near/wall.js';
 import { makeFacade } from '../shared/megacity/near/facade.js';
 import { makeStreet } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
+import { makeCar, CARS } from '../shared/cars.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
@@ -89,7 +90,9 @@ const MODELS = {
   // A prop for the air is live: the bench shows it whole, and runs its clock.
   atmos: { label: 'Atmos', cls: 'mid', make: (k, o) => makeAtmos(k, o, BU), variants: ATMOS, live: true },
   // The near kit: close-up parts, built as Leaky condo builds them.
-  near: { label: 'Near', cls: 'near', make: (k, o) => o.make(k), variants: {}, near: true, high: true, close: true },
+  near: { label: 'Near', cls: 'near', make: (k, o) => o.make(k), variants: {}, hide: ['lod', 'paint', 'turn', 'swing'], near: true, high: true, close: true },
+  // Shared cars (shared/cars.js): close-up parked cars, not the city's.
+  cars: { label: 'Cars', cls: 'near', make: (k, o) => car(k, o), variants: Object.fromEntries(Object.entries(CARS).map(([id, v]) => [id, { label: v.label, kind: id }])), hide: ['lod'], high: true, close: true },
 };
 
 const trash = [];
@@ -117,6 +120,11 @@ let lampK = 1;
 const meshes = g => { let n = 0; g.traverse(o => { if (o.isMesh) n++; }); return n; };
 // A near part stands still: its shaders work in the world frame.
 const near = (group, h, r, note, more = {}) => ({ group, h, r, note, calls: meshes(group), fixed: true, top: { rotation: { y: 0 } }, steel: { color: { set() {} } }, ...more });
+// A car on the turntable; the Paint row repaints its body.
+function car(keep, { kind, paint }) {
+  const c = makeCar(keep, { kind, paint, seed: 3 });
+  return { group: c.group, h: c.height, r: c.length / 2, calls: meshes(c.group), note: `${c.length} m long, ${c.width} m wide, ${c.height} m tall`, top: { rotation: { y: 0 } }, steel: c.body };
+}
 // A part that is not centred moves into a holder.
 const centred = (g, x, z) => { const o = new Group(); g.position.set(x, 0, z); o.add(g); return o; };
 MODELS.near.variants = {
@@ -166,7 +174,7 @@ function build() {
   const n = m.cranes && state.cranes !== 'auto' ? { cranes: Number(state.cranes) } : {};
   model = m.make(keep, { ...v, ...n, paint: parseInt(state.paint, 16) });
   let lodNote = '';
-  if (state.lod !== 'full' && !m.live && !m.near) {
+  if (state.lod !== 'full' && !m.live && !m.hide?.includes('lod')) {
     // Fold the model at this level; the cranes hold one slew.
     model.top.rotation.y = 0.7;
     const b = builder();
@@ -197,8 +205,8 @@ function variants() {
   row.querySelectorAll('button').forEach(b => b.remove());
   row.hidden = !list;
   document.getElementById('cranes').hidden = !MODELS[state.model].cranes;
-  // A near part has no LODs, no paint and no turntable.
-  for (const k of ['lod', 'paint', 'turn', 'swing']) document.querySelector(`[data-set="${k}"]`).hidden = !!MODELS[state.model].near;
+  // Near parts hide these rows; cars hide only the LOD row.
+  for (const k of ['lod', 'paint', 'turn', 'swing']) document.querySelector(`[data-set="${k}"]`).hidden = !!MODELS[state.model].hide?.includes(k);
   if (!list) return;
   state.variant = Object.keys(list)[0];
   for (const [k, v] of Object.entries(list)) {
