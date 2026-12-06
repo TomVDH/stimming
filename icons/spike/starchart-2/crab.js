@@ -55,42 +55,51 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const turn = svg.querySelector('.turn'), glow = svg.querySelector('.glow'), fils = svg.querySelector('.fils');
   const wisps = [...svg.querySelectorAll('.wisp')], star = svg.querySelector('.star');
-  // a: the nebula's turn. sx: its depth squash. lit: the heart's light. w0, w1: the two wisps.
-  const REST = { a: 0, sx: 1, lit: 0 };
-  const st = { ...REST, w0: 0, w1: 0 };
+  // a: the nebula's turn. sx: its depth squash. lit: the heart's light. g: its growth.
+  // px, py: the pointer's parallax. w0, w1, beat: the loop while the pointer stays.
+  const REST = { a: 0, sx: 1, lit: 0, g: 1, px: 0, py: 0 };
+  const st = { ...REST, w0: 0, w1: 0, beat: 0 };
   const wisp = (e, t) => {
     const s = 0.5 + 1.6 * t;
     e.setAttribute('transform', `translate(${C[0]} ${C[1]}) scale(${f(s)}) translate(${-C[0]} ${-C[1]})`);
     e.setAttribute('opacity', f(st.lit * Math.sin(Math.PI * t) * 0.9));
   };
   const paint = () => {
-    turn.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(st.a)}) scale(${f(st.sx)} 1) translate(${-C[0]} ${-C[1]})`);
+    turn.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(st.a)}) scale(${f(st.sx * st.g)} ${f(st.g)}) translate(${-C[0]} ${-C[1]})`);
     glow.setAttribute('opacity', f(0.75 + 0.25 * st.lit));
+    // The deep glow and the near filaments part a little, for depth.
+    glow.setAttribute('transform', `translate(${f(st.px * 3)} ${f(st.py * 3)})`);
+    fils.setAttribute('transform', `translate(${f(-st.px * 1.5)} ${f(-st.py * 1.5)})`);
     fils.setAttribute('opacity', f(0.75 + 0.25 * st.lit));
-    star.setAttribute('r', f(6 + 3 * st.lit));
+    star.setAttribute('r', f(6 + 3 * st.lit + 2.5 * st.beat * st.lit));
     wisp(wisps[0], st.w0); wisp(wisps[1], st.w1);
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer turns the remnant a little, as if the eye moved round it.
-  const aim = p => p && tw({ a: clamp((p[0] - C[0]) * 0.25, -12, 12), sx: 1 - clamp(Math.abs(p[1] - C[1]) * 0.003, 0, 0.12) }, 2);
+  const aim = p => p && tw({
+    a: clamp((p[0] - C[0]) * 0.25, -12, 12), sx: 1 - clamp(Math.abs(p[1] - C[1]) * 0.003, 0, 0.12),
+    px: clamp((p[0] - C[0]) / 50, -1, 1), py: clamp((p[1] - C[1]) / 50, -1, 1),
+  }, 2);
   let run = null, live = false;
   return {
     enter(p) {
       live = true;
-      tw({ lit: 1 }, 1.8, 'power1.inOut');
+      tw({ lit: 1, g: 1.04 }, 2.4, 'power1.inOut');
       // Wisps leave the pulsar one after another while the pointer stays.
       run ??= gsap.timeline({ repeat: -1, onUpdate: paint })
         .fromTo(st, { w0: 0 }, { w0: 1, duration: 3, ease: 'power1.out' }, 0)
-        .fromTo(st, { w1: 0 }, { w1: 1, duration: 3, ease: 'power1.out' }, 1.5);
+        .fromTo(st, { w1: 0 }, { w1: 1, duration: 3, ease: 'power1.out' }, 1.5)
+        // The pulsar beats softly, once per wisp.
+        .to(st, { beat: 1, duration: 0.75, ease: 'sine.inOut', yoyo: true, repeat: 5 }, 0);
       aim(p);
     },
     move: aim,
     leave() {
       live = false;
       // The wisps stop once the heart has dimmed, unless the pointer came back.
-      gsap.to(st, { ...REST, duration: 2.2, ease: 'power2.inOut', overwrite: 'auto', onUpdate: paint, onComplete() { if (!live) { run?.kill(); run = null; } } });
+      gsap.to(st, { ...REST, duration: 2.2, ease: 'power2.inOut', overwrite: 'auto', onUpdate: paint, onComplete() { if (!live) { run?.kill(); run = null; st.beat = 0; paint(); } } });
     },
   };
 }
