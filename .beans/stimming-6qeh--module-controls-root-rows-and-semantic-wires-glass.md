@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:44:44Z
-updated_at: 2026-12-06T19:48:22Z
+updated_at: 2026-12-06T19:53:02Z
 parent: stimming-3s8z
 ---
 
@@ -20,3 +20,5 @@ Shape: DEV_ROWS[mod] lists the roots (module arguments). DEV_WIRES[mod][call] li
 - [x] Rule line in docs/standards/code.md and shared/AGENTS.md
 - [ ] Tom's look
 - [ ] Other modules, one at a time
+
+- [x] Plain-word notes (Tom, 2026-12-06: "can the info quips and the display of things be made INUITIVE"): each row says what it does and which settings it sets; the maths folds under Maths; locks read Set by / Fixed by.

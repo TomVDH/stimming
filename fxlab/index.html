@@ -84,7 +84,10 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .toys h3 { margin: 10px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 /* A wired module: semantic rows with their formulas, then the roots they drive. */
 .card h3.wires { margin: 12px 0 6px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.card p.note.wire { margin: 0 0 6px 86px; font: 10.5px/1.45 var(--slab); white-space: pre-line; }
+.card p.note.wire { margin: 0 0 2px 86px; font: 10.5px/1.45 var(--slab); }
+.card details.maths { margin: 0 0 8px 86px; font: 10px/1.45 var(--slab); color: var(--muted); }
+.card details.maths summary { cursor: pointer; }
+.card details.maths div { white-space: pre-line; }
 .card p.note.lock { margin: -2px 0 4px 86px; font: 10px/1.3 var(--slab); color: var(--acc); }
 .card .row input:disabled { opacity: 0.55; }
 .toys .cp { padding: 10px 0; border-top: 1px solid var(--line); }
@@ -1667,7 +1670,7 @@ function benchPanel() {
   const wc = m.wires ? DEV_WIRES[m.wires][bval[benchId].call] : null;
   const by = {};
   if (wc) {
-    const h = document.createElement('h3'); h.className = 'wires'; h.textContent = `${wc.name} \u00b7 semantic`; card.append(h);
+    const h = document.createElement('h3'); h.className = 'wires'; h.textContent = `${wc.name} controls`; card.append(h);
     const sv = bval[benchId].sem[bval[benchId].call];
     for (const [k, label, lo, hi, step, , hint] of wc.rows) {
       const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
@@ -1677,12 +1680,21 @@ function benchPanel() {
       out.textContent = fmt(sv[k]);
       inp.addEventListener('input', () => { sv[k] = +inp.value; out.textContent = fmt(inp.value); touch(); });
       row.append(nm, inp, out);
+      // Plain words first: what it does, then which settings it moves.
+      const ws = wc.wires.filter(w => w[1] === k), names = ws.map(w => m.knobs.find(x => x[0] === w[0])?.[1] ?? w[0]);
       const info = document.createElement('p'); info.className = 'note wire';
-      info.textContent = [hint, ...wc.wires.filter(w => w[1] === k).map(w => w[2])].filter(Boolean).join('\n');
+      info.textContent = [hint, names.length ? `Sets ${names.join(', ')}.` : ''].filter(Boolean).join(' ');
       card.append(row, info);
-      for (const w of wc.wires) if (w[1] === k) by[w[0]] = label;
+      // The maths stays one click away.
+      const maths = ws.map(w => w[2]).filter(Boolean);
+      if (maths.length) {
+        const d = document.createElement('details'), s = document.createElement('summary'), t = document.createElement('div');
+        d.className = 'maths'; s.textContent = 'Maths'; t.textContent = maths.join('\n');
+        d.append(s, t); card.append(d);
+      }
+      for (const w of ws) by[w[0]] = label;
     }
-    const r = document.createElement('h3'); r.className = 'wires'; r.textContent = 'Roots \u00b7 module arguments'; card.append(r);
+    const r = document.createElement('h3'); r.className = 'wires'; r.textContent = 'Module settings'; card.append(r);
   }
   for (const [k, label, lo, hi, step, , note, only] of m.knobs) {
     if (only && only !== bval[benchId].call) continue;
@@ -1695,7 +1707,7 @@ function benchPanel() {
     const fmt = x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
     out.textContent = fmt(bval[benchId][k]);
     // A root a toy drives or fixes follows the toy, so its knob is read-only.
-    const lock = wc && (by[k] ? `\u2190 ${by[k]}` : k in wc.fixed ? `fixed by ${wc.name}` : '');
+    const lock = wc && (by[k] ? `Set by ${by[k]}` : k in wc.fixed ? `Fixed by ${wc.name}` : '');
     if (lock) { inp.disabled = true; row.dataset.lock = lock; nm.title = lock; }
     inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
     row.append(nm, inp, out);
