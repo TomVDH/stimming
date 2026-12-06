@@ -84,8 +84,7 @@ pegMap.wrapS = pegMap.wrapT = RepeatWrapping;
 // One tile holds two holes a side, about 2.5 cm apart.
 pegMap.repeat.set(24, 12);
 const wall = new Mesh(new PlaneGeometry(12, 6), new MeshPhysicalMaterial({
-  // The colour dims the board, so the wall sits back in the dark.
-  color: 0x6e6e6e, map: pegMap, bumpMap: pegMap, bumpScale: 1.5, roughness: 0.85, envMap: room, envMapIntensity: 0.15,
+  color: 0xb0a090, map: pegMap, bumpMap: pegMap, bumpScale: 1.5, roughness: 0.85, envMap: room, envMapIntensity: 0.25,
 }));
 wall.position.set(0, BENCH_Y + 3, WALL_Z);
 scene.add(wall);
@@ -99,6 +98,13 @@ sizes.forEach((s, i) => {
   tool.scale.setScalar(s);
   tool.rotation.set(0, Math.PI / 2, rnd(-0.3, 0.3));
   tool.position.set(x, y, WALL_Z + 0.08);
+  // On the dark wall the steel mirrors the room less than the tool in hand.
+  tool.traverse(o => {
+    if (!(o instanceof Mesh)) return;
+    const m = (o.material as MeshPhysicalMaterial).clone();
+    m.envMapIntensity *= 0.35;
+    o.material = m;
+  });
   scene.add(tool);
   // Two pegs hold each tool: one under the steel, one under the handle.
   for (const dx of [0.4 * s, 1.3 * s]) {

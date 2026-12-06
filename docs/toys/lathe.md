@@ -37,8 +37,8 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 - Three views: an angled close view on the wood, an iso view and a wide view (Tom, 2026-12-06).
 - PBR and fidelity on the wood, the chisel and the lathe, one pass each (Tom, 2026-12-06).
 - The lathe is a green-grey cast iron machine: two ground ways, a headstock with a dial and start and stop buttons, an outboard handwheel, a tailstock with a quill, a handwheel and a lock lever, a banjo and a round T rest. The spur, the live centre cone and the handwheel turn with the work.
-- One machine lamp, clamped to the headstock, lights the work warm, about 2700 K, with soft shadows (Tom, 2026-12-06). A low fill, a cool window light and a faint rim keep the shop dim.
-- The lathe stands on an oiled oak bench in front of a dark pegboard wall. Four spare gouges lie on pegs above the tailstock end (2026-12-06).
+- One machine lamp, clamped to the headstock, lights the work warm, about 2700 K, with soft shadows (Tom, 2026-12-06). A cool sky fill over warm wood, a cool window light, a faint rim and a soft warm ceiling wash on the wall and bench keep the shop dim but readable. Fog fades the far shop into warm dark (Tom, 2026-12-06: "a more gentle fill and mood scene light").
+- The lathe stands on an oiled oak bench in front of a brown pegboard wall. Four spare gouges lie on pegs above the tailstock end; their steel mirrors the room at a third of the strength of the tool in hand (2026-12-06).
 - The gouge lies on the tool rest and never passes through it. The handle tips down to put the edge at centre height; it swings and rolls a little with the cut.
 
 ## Controls
