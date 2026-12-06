@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T21:12:17Z
+updated_at: 2026-12-06T21:15:11Z
 parent: stimming-e35i
 ---
 
@@ -68,9 +68,9 @@ Only the chart's own objects, no planets (Tom, via round 2).
 
 "Keep going with ten more". Concepts, not chart objects, one at a time.
 
-- [x] Icon 17: Ember, the last star cooling in the dark
-- [x] Icon 18: Orbit, a lone moon on a vast orbit
-- [ ] Icon 19: Visitor, a rock from another star passes through
+- [x] Icon 17: Ember, the last star cooling in the dark: cut (Tom, "bad")
+- [x] Icon 18: Orbit, a lone moon on a vast orbit: "has potential" (Tom)
+- [x] Icon 19: Visitor, a rock from another star passes through: cut (Tom, "bad")
 - [ ] Icon 20: First Light, the first star clears the fog
 - [ ] Icon 21: Plume, an ice moon vents into space
 - [ ] Icon 22: Web, threads of galaxies meet at a knot
