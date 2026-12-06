@@ -956,12 +956,13 @@ function flareAt(rg) {
 }
 // A tap's flare throws a CME out into space.
 // Its direction stays in the camera's frame, so the star's spin does not bend it.
-function launchCme(rg, k) {
+// sp scales its speed; core adds to its core's light.
+function launchCme(rg, k, sp = 1, core = 0) {
   if (cmes.length >= MAX_CME) return;
   const v = toView(rg.c);
   // CAM turns the camera frame to the view; its transpose turns back.
   const c = [0, 1, 2].map(i => CAM[0][i] * v[0] + CAM[1][i] * v[1] + CAM[2][i] * v[2]);
-  cmes.push({ c, t: 0, k, seed: Math.random() * 100 });
+  cmes.push({ c, t: 0, k, sp, core, seed: Math.random() * 100 });
 }
 // The CME's light ends at CME_END s.
 const CME_END = 26;
@@ -976,6 +977,11 @@ function stepCmes(dt) {
   for (let i = bursts.length - 1; i >= 0; i--) if ((bursts[i].t += dt) >= 10.5) bursts.splice(i, 1);
   // The accretion burst rises in 1 s and fades out by 20 s.
   if (accr && (accr.t += dt) >= 20) accr = null;
+  // An erupting prominence leaves as a slow CME's core, 2 s into its lift.
+  for (const p of sun.proms) {
+    if (p.erupt < 0) p.cmed = false;
+    else if (!p.cmed && p.erupt >= 2) { p.cmed = true; launchCme(p, 1.2, 0.6, 1.2); }
+  }
   for (const m of cmes) m.t += dt;
   for (let i = cmes.length - 1; i >= 0; i--) if (cmes[i].t >= CME_END) cmes.splice(i, 1);
 }
@@ -1484,8 +1490,8 @@ function makeFrame() {
   bursts.forEach((m, k) => { f.clump.set([...camView(m.c), m.t], k * 4); f.clump2.set([m.k * (calm ? 0.6 : 1), m.seed, 0, 0], k * 4); });
   f.cme.fill(0); f.cme2.fill(0);
   cmes.forEach((m, k) => {
-    f.cme.set([...camView(m.c), cmeFront(m.t) * R], k * 4);
-    f.cme2.set([m.t, cmeLight(m) * (calm ? 0.6 : 1), m.seed, 0], k * 4);
+    f.cme.set([...camView(m.c), cmeFront(m.t * m.sp) * R], k * 4);
+    f.cme2.set([m.t, cmeLight(m) * (calm ? 0.6 : 1), m.seed, m.core], k * 4);
   });
   // Every pulsar flash, near or far, keeps under 2.5 flashes a second: fast spins blend to a glow.
   const flashRate = (egg?.kind === 'voice' ? egg.rate : 1) / spinOf(star);

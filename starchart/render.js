@@ -3143,7 +3143,10 @@ vec3 cme(vec2 P, float r) {
     }
     // The light thins as the cloud spreads.
     float fade = L * pow(R / F, 1.1) * vis;
-    acc += (tint * (shell * 0.55 + shock) + vec3(1.0, 0.92, 0.9) * core * 0.9) * fade;
+    // A prominence's CME carries the prominence as its core: brighter, and warm.
+    float pc = uCme2[k].w;
+    vec3 coreC = mix(vec3(1.0, 0.92, 0.9), vec3(1.0, 0.6, 0.48), 0.35 * min(pc, 1.0));
+    acc += (tint * (shell * 0.55 + shock) + coreC * core * 0.9 * (1.0 + pc)) * fade;
   }
   return acc;
 }
