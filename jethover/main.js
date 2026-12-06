@@ -120,7 +120,7 @@ const DEV_ROWS = [
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
-  choice: { label: 'Time of day', value: time0, options: [
+  choice: { label: 'Time', value: time0, options: [
     { value: 'dawn', label: 'Dawn', key: '1' },
     { value: 'day', label: 'Day', key: '2' },
     { value: 'dusk', label: 'Dusk', key: '3' },

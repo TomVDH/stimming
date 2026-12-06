@@ -53,7 +53,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 | Slot | Holds |
 |---|---|
-| Choice | Time of day: Dawn, Day, Dusk, Night (keys 1 to 4); stored as `stimming.jethover.time` |
+| Choice | Time: Dawn, Day, Dusk, Night (keys 1 to 4); stored as `stimming.jethover.time` |
 | Actions | Reheat (Space, hold): full throttle; Lens (L): wide or tight; Vehicle (V): the jet or the carryall, stored as `stimming.jethover.vehicle`; a change reloads the page |
 | Slider | Throttle: the hover setting, 0.2 to 0.75; stored as `stimming.jethover.throttle` |
 | Settings | Quality (shared), Reset (the hover setting back to 0.45, the emitter back to the centre and the hover height) |
