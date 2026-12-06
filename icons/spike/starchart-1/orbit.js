@@ -18,6 +18,14 @@ const sweep = (v, k) => {
   const pts = Array.from({ length: 16 }, (_, i) => at(v - dv * (1 - i / 15)));
   return `M${F[0]} ${F[1]}L` + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
 };
+// Beads at equal steps of time: sparse near the star, crowded far out.
+const BEADS = Array.from({ length: 28 }, (_, i) => {
+  const m = i / 28 * Math.PI * 2;
+  let e = m;
+  for (let n = 0; n < 8; n++) e = m + E * Math.sin(e);
+  const v = 2 * Math.atan(Math.sqrt((1 + E) / (1 - E)) * Math.tan(e / 2)) / DEG;
+  return [at(v), rad(v)];
+});
 const CEN = [F[0] + A * E * Math.cos(M * DEG), F[1] + A * E * Math.sin(M * DEG)];
 
 export const markup = `<defs>
@@ -35,6 +43,8 @@ export const markup = `<defs>
   <!-- The orbit is a soft band and a thin line; it fades out far from the star. -->
   <ellipse cx="${f(CEN[0])}" cy="${f(CEN[1])}" rx="${A}" ry="${f(B)}" transform="rotate(${M} ${f(CEN[0])} ${f(CEN[1])})" fill="none" stroke="url(#scq-line)" stroke-width="3" opacity="0.18"/>
   <ellipse cx="${f(CEN[0])}" cy="${f(CEN[1])}" rx="${A}" ry="${f(B)}" transform="rotate(${M} ${f(CEN[0])} ${f(CEN[1])})" fill="none" stroke="url(#scq-line)" stroke-width="0.8" opacity="0.8"/>
+  <!-- Equal steps of time along the orbit. -->
+  <g class="beads">${BEADS.map(([p, r]) => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(0.9 - r / 300)}" fill="oklch(0.95 0.05 85)" opacity="${f(Math.max(0.12, 0.75 - r / 140))}"/>`).join('')}</g>
 </g>
 <circle class="glow" cx="${F[0]}" cy="${F[1]}" r="13" fill="url(#scq-star)"/>
 <ellipse cx="${F[0]}" cy="${F[1]}" rx="22" ry="1" fill="url(#scq-star)"/>
@@ -50,7 +60,7 @@ export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const world = svg.querySelector('.world'), shade = svg.querySelector('.shade');
-  const sw = svg.querySelector('.sweep'), glow = svg.querySelector('.glow');
+  const sw = svg.querySelector('.sweep'), glow = svg.querySelector('.glow'), beads = svg.querySelector('.beads');
   // v: the world's place on its orbit. k: the sweep's reach.
   const REST = { v: 105, k: 0 };
   const st = { ...REST };
@@ -63,6 +73,7 @@ export function draw(svg) {
     sw.setAttribute('d', sweep(st.v, Math.max(st.k, 0.01)));
     sw.setAttribute('opacity', f(st.k));
     glow.setAttribute('r', f(13 + 4 * st.k));
+    beads.setAttribute('opacity', f(0.6 + 0.4 * st.k));
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
