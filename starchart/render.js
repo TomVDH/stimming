@@ -285,6 +285,8 @@ vec2 holeJet(vec2 b2) {
 // uHoleV: on, cloud density, cloud light, the quasar layer's outer bound in Schwarzschild radii.
 // uHoleQ: on, torus, clouds, winds.
 uniform vec4 uHoleV, uHoleQ;
+// The march offset's frame step: 0 holds it still; the frame blend steps it.
+uniform float uHoleJ;
 uniform highp sampler3D uNoise3;
 // The cloud bake: noise and its emboss in the disc's polar frame.
 uniform highp sampler3D uHoleBake;
@@ -491,7 +493,8 @@ vec4 holeTrace(vec2 P) {
   // A start on the sphere itself would lay the grid in rings round the hole.
   float sPath = b < REXIT ? REXIT - sqrt(REXIT * REXIT - b * b) : 0.0;
   // A still offset per pixel, up to one sample apart: the slices break into fine noise, not ladders.
-  sPath += 0.15 * h13(vec3(gl_FragCoord.xy, 7.0));
+  // The frame blend steps the offset each frame, so the grain averages out.
+  sPath += 0.15 * fract(h13(vec3(gl_FragCoord.xy, 7.0)) + 0.618034 * uHoleJ);
   // Interleaved gradient noise, fixed in time: a still offset for the quasar's samples.
   float jq = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (b < REXIT) {
@@ -3525,6 +3528,8 @@ export async function makeRender(gl, opts = {}) {
   // Lazy on-demand compilation/baking only: eager background warming saturated Windows D3D11 FXC and 3D Worley bakes.
   function warm() { return Promise.resolve(); }
   let holeS = 1, holeT = null;
+  // The holes' frame blend: two history frames at the hole pass's size.
+  let holeH = null, holeOk = false;
   // The haze history is empty until a first frame fills it.
   let histOk = false;
   // The post targets: the final picture and two history frames, made only while a post option is on.
@@ -3553,6 +3558,7 @@ export async function makeRender(gl, opts = {}) {
     holeS = hs;
     free(gl, holeT);
     holeT = null;
+    freeHoleH();
     gl.canvas.width = W; gl.canvas.height = H;
     freePost();
     free(gl, hdr); free(gl, rays); free(gl, volA); free(gl, volB); free(gl, volH); free(gl, volO);
@@ -3565,6 +3571,7 @@ export async function makeRender(gl, opts = {}) {
     volO = target(gl, Math.max(2, W >> shift), Math.max(2, H >> shift));
     histOk = false;
   }
+  function freeHoleH() { if (holeH) { free(gl, holeH[0]); free(gl, holeH[1]); holeH = null; } holeOk = false; }
   // Clears a target to one colour: a skipped pass leaves it neutral.
   function clearTo(t, r, g, b, a) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
@@ -3647,17 +3654,36 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform1f(s.u.uJet, v.jet);
     gl.uniform1i(s.u.uZero, 0);
     // A hole below full detail draws small, then comes up sharp; a star never does.
-    if (v.hole[0] > 0 && holeS < 1) {
-      holeT ??= target(gl, Math.max(2, Math.round(W * holeS)), Math.max(2, Math.round(H * holeS)));
+    // The frame blend also needs the hole in its own target.
+    const blendH = v.hole[0] > 0 && (v.holeHold ?? 0) > 0;
+    gl.uniform1f(s.u.uHoleJ, blendH ? (v.frameNo ?? 0) % 64 : 0);
+    if (v.hole[0] > 0 && (holeS < 1 || blendH)) {
+      const hw = Math.max(2, Math.round(W * holeS)), hh = Math.max(2, Math.round(H * holeS));
+      holeT ??= target(gl, hw, hh);
       // The lensed stars keep their screen size: a pixel is wider here.
       gl.uniform2f(s.u.uHoleSky, v.holeSky[0] / holeS, v.holeSky[1]);
       tri(gl, holeT, empty);
+      let src = holeT;
+      if (blendH) {
+        holeH ??= [target(gl, hw, hh), target(gl, hw, hh)];
+        // This frame mixes with the last blend; the result is the next history.
+        const ap = P.acc;
+        gl.useProgram(ap.p);
+        bind(gl, ap, 'uCur', 0, holeT);
+        bind(gl, ap, 'uHist', 1, holeH[0]);
+        gl.uniform1f(ap.u.uW, holeOk ? v.holeHold : 0);
+        tri(gl, holeH[1], empty);
+        holeH.reverse();
+        holeOk = true;
+        src = holeH[0];
+      } else freeHoleH();
       gl.useProgram(P.up.p);
-      bind(gl, P.up, 'uSrc', 0, holeT);
+      bind(gl, P.up, 'uSrc', 0, src);
       tri(gl, hdr, empty);
     } else {
-      // Off a hole, the small target goes, so it holds no memory.
+      // Off a hole, the small target and the history go, so they hold no memory.
       if (holeT) { free(gl, holeT); holeT = null; }
+      freeHoleH();
       tri(gl, hdr, empty);
     }
 

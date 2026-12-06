@@ -529,6 +529,7 @@ const FX = [
   ['fxHCloud', 'Black hole', 'Cloud density', 0, 4, 1, 2, 'How thick the cloud layer round a black hole\'s disc is.'],
   ['fxHCLight', 'Black hole', 'Cloud light', 0, 4, 1, 2, 'How brightly the clouds glow with the disc\'s light.'],
   ['fxHDisc', 'Black hole', 'Disc light', 0, 3, 1, 2, 'The flat disc under the clouds, and its photon ring.'],
+  ['fxHSmooth', 'Black hole', 'Cloud smoothing', 0, 1.1, 1, 1, 'Blends the hole with past frames while the view rests, so the clouds\' grain settles; 0 is off.'],
   ['fxHTorus', 'Black hole', 'Dusty torus', 0, 3, 1, 2, 'The quasar\'s ring of dust round its disc.'],
   ['fxHBlr', 'Black hole', 'Broad-line clouds', 0, 3, 1, 2, 'The quasar\'s bright clumps that orbit above and below its disc.'],
   ['fxHWinds', 'Black hole', 'Winds', 0, 3, 1, 2, 'The gas the quasar\'s disc blows off its faces.'],
@@ -569,6 +570,7 @@ function devRows(star) {
   on(['fxVol', 'fxVolLight', 'fxCorona', 'fxBend'], !hole);
   on(['fxDenoise'], k === 'live');
   on(['fxHCloud', 'fxHCLight', 'fxHDisc'], k !== 'star');
+  on(['fxHSmooth'], !!hole);
   on(['fxHTorus', 'fxHBlr', 'fxHWinds', 'fxHJet'], k === 'qso');
   on(['fxSwirl', 'fxSwirlLight'], k === 'hole' || k === 'qso');
 }
@@ -1321,6 +1323,8 @@ function makeFrame() {
   const move = Math.abs(cam.z - hold.z) * 10 + (Math.abs(st.yaw - hold.yaw) + Math.abs(st.pitch - hold.pitch)) * 20;
   // Dev Haze denoise scales the history; 1.1 reaches 0.935, 0 turns it off.
   f.volHold = shown === hold.star ? 0.85 * fxv('fxDenoise') * Math.exp(-move * 40) : 0;
+  // The hole's frame blend holds the same way; reduced motion keeps one still frame.
+  f.holeHold = STARS[shown].hole && !calm && shown === hold.star ? 0.85 * fxv('fxHSmooth') * Math.exp(-move * 40) : 0;
   Object.assign(hold, { z: cam.z, yaw: st.yaw, pitch: st.pitch, star: shown });
   // The sun's centre on the screen, in 0 to 1: the light rays aim at it.
   f.centre.set([0.5 - view.cx / view.hw * 0.5, 0.5 - view.cy / view.hh * 0.5]);
