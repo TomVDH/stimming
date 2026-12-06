@@ -39,7 +39,7 @@ Bar: v3 (`src/main.ts:12`).
 | Slot | Holds |
 |---|---|
 | Top left (choice) | None |
-| Bottom left (actions) | None |
+| Bottom left (actions) | Shuffle (S) (Tom, 2026-12-05) |
 | Bottom right (slider) | None |
 | Key strip | drag turn the dial; click flip a switch; click joystick shuffle the board; S shuffle the board |
 | How to play (`help`) | Turn or spin the dial; flip a switch; move the joystick; click it to shuffle; press or lock a key; move the slider; Tab selects; S shuffles; R resets |
