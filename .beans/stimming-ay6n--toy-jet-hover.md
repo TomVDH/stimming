@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-06T22:38:31Z
+updated_at: 2026-12-06T22:58:45Z
 parent: stimming-oh7b
 ---
 
@@ -141,3 +141,6 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] Bug: the pad gas box went black under a low hold (Tom, 2026-12-06: "smoke bug"). Cause: If nodes in the heat march, from the flow-haze commit; now a build-time choice
 
 - [x] The jet's defaults are Tom's Dev values (Tom, 2026-12-06: "new defautl for jet")
+
+- [x] The first plume's fade and colours stretch with Length (Tom, 2026-12-06: "not all length related things are syned")
+- [ ] Forward flight: thrusters in line with the fuselage, less smoke, an afterburner (Tom, 2026-12-06: "can we get the jet to fly horizontally with thrusters in line with fuselage"). Needs a design talk first
