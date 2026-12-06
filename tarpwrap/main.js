@@ -647,7 +647,8 @@ function build() {
     const x = i * BAY - WIDE / 2;
     tube([x, 0, 0], [x, STD_TOP, 0]);
     tube([x, 0, INNER], [x, STD_TOP, INNER]);
-    for (let y = LIFT; y <= TOP; y += LIFT) tube([x, y, INNER - 0.12], [x, y, 0.12]);
+    // A transom stops at the outer standard, behind the sheet.
+    for (let y = LIFT; y <= TOP; y += LIFT) tube([x, y, INNER - 0.12], [x, y, 0]);
   }
   for (let y = LIFT; y <= TOP; y += LIFT) for (const z of [0, INNER]) tube([-WIDE / 2 - 0.15, y, z], [WIDE / 2 + 0.15, y, z]);
   // Guard rails on the inner side, clear of the tarp's shadow bars.

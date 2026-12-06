@@ -2,7 +2,7 @@
 // Run: node --test tests/tarpwrap.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeTarp, settle, gust, stepTarp, windAt, COLS, ROWS, WIDE, TOP, H } from '../tarpwrap/sim.js';
+import { makeTarp, settle, gust, stepTarp, windAt, COLS, ROWS, WIDE, TOP, H, BAY, BAYS, LIFT, LIFTS } from '../tarpwrap/sim.js';
 
 const bounds = s => {
   let lo = Infinity, hi = -Infinity;
@@ -37,7 +37,42 @@ test('ties do not move and tubes stop the sheet', () => {
   assert.ok(tie.length >= 40);
   settle(s, 8 / H);
   for (const [p, x, y] of tie) assert.deepEqual([s.x[p], s.y[p], s.z[p]], [x, y, 0]);
-  for (let p = 0; p < s.n; p++) if (s.tube[p]) assert.ok(s.z[p] >= 0);
+});
+
+// The deepest the sheet may sit over a tube's axis.
+// The page draws the sheet 0.03 out; a tube's radius is 0.024.
+const OVER = -0.006;
+// The sheet's depth where a link crosses a tube line, or null.
+const across = (a0, a1, z0, z1, line) => (a0 - line) * (a1 - line) > 0 || a0 === a1 ? null : z0 + (z1 - z0) * (line - a0) / (a1 - a0);
+const behind = s => {
+  const bad = [];
+  for (let i = 0; i < ROWS; i++) for (let j = 0; j < COLS; j++) {
+    const p = i * COLS + j;
+    if (j < COLS - 1) for (let k = 0; k <= BAYS; k++) {
+      const z = across(s.x[p], s.x[p + 1], s.z[p], s.z[p + 1], k * BAY - WIDE / 2);
+      if (z !== null && z < OVER) bad.push(`standard ${k}: ${z.toFixed(3)}`);
+    }
+    if (i < ROWS - 1) for (let k = 1; k <= LIFTS + 1; k++) {
+      const q = p + COLS;
+      const z = across(s.y[p], s.y[q], s.z[p], s.z[q], k * LIFT);
+      if (z !== null && z < OVER && Math.abs(s.x[p]) <= WIDE / 2) bad.push(`ledger ${k}: ${z.toFixed(3)}`);
+    }
+  }
+  return bad;
+};
+
+test('the sheet never passes behind a tube', () => {
+  const s = makeTarp();
+  settle(s, 2 / H);
+  for (let i = 0; i < 24; i++) {
+    const a = i * 1.3;
+    gust(s, Math.cos(a) * 6, 6 + Math.sin(a) * 3, -Math.cos(a), Math.sin(a * 2), 1);
+    for (let f = 0; f < 6; f++) {
+      settle(s, 0.12 / H);
+      const bad = behind(s);
+      assert.equal(bad.length, 0, `gust ${i}: ${bad.slice(0, 4).join(', ')}`);
+    }
+  }
 });
 
 test('hard gusts from every side stay bounded', () => {

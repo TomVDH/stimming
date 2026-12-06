@@ -108,7 +108,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 
 ## How it works
 
-- **Sheet.** A grid of 57 by 33 points covers seven bays and four lifts; the bottom lift stays open. Ties pin the sheet at each tube crossing. A point on a tube line cannot pass behind the tube. The sheet is cut 3 % wide, so it fills between ties. The cloth kit follows `washline/core.js`.
+- **Sheet.** A grid of 57 by 33 points covers seven bays and four lifts; the bottom lift stays open. Ties pin the sheet at each tube crossing. Within 0.36 m of a tube line (over one point spacing) the sheet cannot pass behind the tube, so no link cuts through it; farther off it may sink 0.3 m toward the wall. A transom stops at the outer standard, behind the sheet. The sheet is cut 3 % wide, so it fills between ties. The cloth kit follows `washline/core.js`.
 - **Wind.** `windAt` gives the wind at a place on the face: a steady flow along the face, a slow swell, and long waves that travel downwind. The part that blows at the wall swings between push and suction. Drag on each triangle moves the sheet.
 - **Gust.** A front carries pressure at its head and suction behind it. It lives 4.5 s. Four fronts at most are live.
 - **Tarp light.** One `ShaderMaterial`. Each lamp lights the sheet from behind with an inverse-square core. The decks keep a lamp's light in its own lift. The tubes cast bars that blur as the sheet lifts off them. The street lamp rakes the outside, so the folds read in the dark parts.
