@@ -2,6 +2,8 @@
 
 Status: built; Tom, 2026-12-06: "Looks good" · Bean: `stimming-w7to`
 
+Moved: the lot is now `shared/megacity/near/lot.js`, in the near kit (stimming-fhuv, 2026-12-06).
+
 Tom, 2026-12-06, on the opening shot: "Needs changes"; "the street in front can be redone -- perhaps to the right of the main building in front is a construction lot -- need to more smartly fill up the initial scene". On the street: "Too empty". On the lot: "Low lot". On the build: "New, full fidelity".
 
 ## Intent

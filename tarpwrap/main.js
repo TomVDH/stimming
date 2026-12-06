@@ -25,12 +25,12 @@ import { SMOKE } from '../shared/smoke.js';
 import { AIR } from '../shared/air.js';
 import { ATMOSPHERE, atmosphereAt, SUN_E } from '../shared/atmosphere.js';
 import { daysEvents, PLACES } from '../shared/sunmoon.js';
-import { sideWall, ROOF, DEEP } from './wall.js';
+import { sideWall, ROOF, DEEP } from '../shared/megacity/near/wall.js';
 import { makeCity } from './city.js';
-import { makeFacade } from './facade.js';
-import { makeBlock } from './block.js';
-import { makeStreet, STREET_LAMP } from './street.js';
-import { makeLot } from './lot.js';
+import { makeFacade } from '../shared/megacity/near/facade.js';
+import { makeBlock } from '../shared/megacity/near/block.js';
+import { makeStreet, STREET_LAMP } from '../shared/megacity/near/street.js';
+import { makeLot } from '../shared/megacity/near/lot.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 

@@ -75,6 +75,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 | `shared/atmosphere.js` | `ATMOSPHERE`, `atmosphereAt`, `SUN_E` |
 | `shared/air.js` | `AIR` |
 | `shared/clouds.js` | `CLOUDS` (the phase `clPhase` only; the sun shafts do not apply at night) |
+| `shared/megacity/near/` | The near kit (Tom, 2026-12-06: "Near kit, not hero"): `makeBlock`, `sideWall`, `ROOF`, `DEEP`, `makeFacade`, `makeStreet`, `STREET_LAMP`, `makeLot`. The rows under Files say what each part draws. |
 
 ## Files
 
@@ -82,11 +83,11 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 |---|---|
 | `tarpwrap/index.html` | The page. |
 | `tarpwrap/sim.js` | The tarp: a Verlet grid, the storm wind, the gust fronts. No imports. Test: `node --test tests/tarpwrap.test.mjs`. |
-| `tarpwrap/facade.js` | A tarp on a huge facade with no cloth sim (`makeFacade`): the sheet's shape, its lamps and its gust fronts are formulas in one fragment shader on a flat quad. |
-| `tarpwrap/block.js` | A neighbour block at the hero's fidelity (`makeBlock`): side walls from `wall.js`, scaffold tubes, decks, lamps, and a tarp on the hero's fragment shader. The tarp's shape is a formula in the vertex shader, so it costs no CPU. |
-| `tarpwrap/street.js` | The hero street (`makeStreet`): sidewalks, kerbs, worn road lines, wooden power poles with wires, and sodium lamps with a pool on the road. `STREET_LAMP` is the main lamp's place. |
-| `tarpwrap/lot.js` | The construction lot right of the block (`makeLot`): fence and gate, formwork, rebar cages, two cabins with a stair, an excavator, a flood tower. All parts merge to one mesh a material. `setLevel(k)` sets its lamps. Design: `docs/plans/tarpwrap-lot.md`. |
-| `tarpwrap/wall.js` | The side wall: a painted canvas and its sills, balconies, downpipe and vents. |
+| `shared/megacity/near/facade.js` | A tarp on a huge facade with no cloth sim (`makeFacade`): the sheet's shape, its lamps and its gust fronts are formulas in one fragment shader on a flat quad. |
+| `shared/megacity/near/block.js` | A neighbour block at the hero's fidelity (`makeBlock`): side walls from `wall.js`, scaffold tubes, decks, lamps, and a tarp on the hero's fragment shader. The tarp's shape is a formula in the vertex shader, so it costs no CPU. |
+| `shared/megacity/near/street.js` | The hero street (`makeStreet`): sidewalks, kerbs, worn road lines, wooden power poles with wires, and sodium lamps with a pool on the road. `STREET_LAMP` is the main lamp's place. |
+| `shared/megacity/near/lot.js` | The construction lot right of the block (`makeLot`): fence and gate, formwork, rebar cages, two cabins with a stair, an excavator, a flood tower. All parts merge to one mesh a material. `setLevel(k)` sets its lamps. Design: `docs/plans/tarpwrap-lot.md`. |
+| `shared/megacity/near/wall.js` | The side wall: a painted canvas and its sills, balconies, downpipe and vents. |
 | `tarpwrap/city.js` | Tarp wrap's own choices for the far city: which districts stand, the props off, the circle kept clear for the wrapped tower. `makeCity(U, keep)` returns `group`, `u`, `update(t)`, `count`. |
 | `shared/megacity/city.js` | The Megacity module's door (Tom, 2026-11-30: "a module for these 'Megacity Procedural'"). `makeMegacity(U, keep, { districts, props, seed, clear, land })` folds each model kind to one geometry a LOD, lets each building claim its blocks on the grid, then draws the streets, the buildings by instance and the traffic. It builds all at once, in about a quarter of a second. |
 | `shared/megacity/protos.js` | The merger (`builder`), the three LODs (`lodOf(class, level)`, `LOD_BASE`) and the city's one shader (`cityMaterial`). `builder().model(root, limits)` folds a bench model into one lean geometry: boxes, four-sided struts, loose meshes; parts under the limits are left out. LOD 0 keeps the finest parts, LOD 1 the middle, LOD 2 only big boxes, crane chords and every lamp. Each vertex carries its kind: mass, wall with windows, lit sheeting, lamp, road. |

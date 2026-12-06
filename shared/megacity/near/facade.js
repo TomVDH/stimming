@@ -1,10 +1,11 @@
-// Tarp wrap: a tarp on a huge facade, with no cloth sim.
+// @ts-check
+// Megacity near kit: a tarp on a huge facade, with no cloth sim.
 // The sheet's shape is a formula in the fragment shader:
 // a belly in each scaffold bay, pushed and pulled by the same wind.
 // A flat quad carries it, so one wrapped tower costs two triangles a face.
 // Far away the fine parts fade to their mean, so it does not shimmer.
-import { pruneGLSL } from '../shared/glsl-prune.js';
-import { TARP, TARP_WIND } from '../shared/tarp.js';
+import { pruneGLSL } from '../../glsl-prune.js';
+import { TARP, TARP_WIND } from '../../tarp.js';
 import { Group, Mesh, PlaneGeometry, BoxGeometry, ShaderMaterial, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, Vector2, Vector3, Vector4, Color } from 'three';
 
 const BAY = 2.4, LIFT = 2, GUSTS = 4;

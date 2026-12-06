@@ -1,8 +1,10 @@
-// Tarp wrap: the side wall of the block.
+// @ts-check
+// Megacity near kit: the side wall of the block.
 // One painted canvas carries stucco, stains, windows and a stripped patch.
 // Sills, balconies, a downpipe and vents stand off it as real boxes.
 import { CanvasTexture, SRGBColorSpace, Mesh, Group, PlaneGeometry, BoxGeometry, CylinderGeometry, MeshStandardMaterial, Color } from 'three';
 
+/** The hero block's roof height and depth, in metres. */
 export const ROOF = 10.6, DEEP = 13;
 const FLOOR = 2.65, FLOORS = 4;
 // Window columns: metres back from the front corner, and the width.

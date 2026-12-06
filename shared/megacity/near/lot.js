@@ -1,4 +1,5 @@
-// Leaky condo: the construction lot right of the block.
+// @ts-check
+// Megacity near kit: the construction lot right of the block.
 // Tom, 2026-12-06: "Low lot", "New, full fidelity".
 // It holds a fence, formwork, rebar, cabins, an excavator, a flood tower.
 // Nothing moves.
@@ -63,7 +64,7 @@ function kit() {
     cyl(mat, r, h, x, y, z, rx = 0, ry = 0, rz = 0, seg = 12) { put(mat, cylGeo(seg), place(x, y, z, rx, ry, rz, r, h, r)); },
     /** A round bar from a to b. */
     rod(mat, r, a, b, seg = 8) {
-      A.set(...a); B.set(...b);
+      A.fromArray(a); B.fromArray(b);
       const len = A.distanceTo(B);
       Q.setFromUnitVectors(UP, D.subVectors(B, A).normalize());
       put(mat, cylGeo(seg), M.compose(P.addVectors(A, B).multiplyScalar(0.5), Q, S.set(r, len, r)));
@@ -183,7 +184,7 @@ function groundCanvases() {
   // The gate is at the canvas top, a little right of centre.
   const gx = W * ((GATE[0] + GATE[1]) / 2 - X0) / (X1 - X0);
   const track = (x0, bend, x1, y1, w) => {
-    for (const [c, k] of [[g, 'rgba(18,15,12,0.55)'], [q, 'rgb(105,105,105)']]) {
+    for (const [c, k] of /** @type {[CanvasRenderingContext2D, string][]} */ ([[g, 'rgba(18,15,12,0.55)'], [q, 'rgb(105,105,105)']])) {
       c.strokeStyle = k; c.lineWidth = w;
       c.beginPath(); c.moveTo(x0, -10); c.quadraticCurveTo(x0 + bend, H * 0.35, x1, y1); c.stroke();
     }
@@ -194,7 +195,7 @@ function groundCanvases() {
   for (let i = 0; i < 16; i++) {
     const x = i < 6 ? gx + (r() - 0.3) * 160 : r() * W, y = i < 6 ? r() * H * 0.5 : r() * H;
     const rx = 10 + r() * 40, ry = rx * (0.4 + r() * 0.5);
-    for (const [c, k] of [[g, 'rgba(14,13,12,0.75)'], [q, 'rgb(22,22,22)']]) {
+    for (const [c, k] of /** @type {[CanvasRenderingContext2D, string][]} */ ([[g, 'rgba(14,13,12,0.75)'], [q, 'rgb(22,22,22)']])) {
       c.fillStyle = k; c.beginPath(); c.ellipse(x, y, rx, ry, r() * 3, 0, Math.PI * 2); c.fill();
     }
   }
@@ -223,6 +224,7 @@ function glowCanvas() {
  * Builds the lot.
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
  * @param {{ warm: Color, cold: Color, aniso?: number }} opts The toy's lamp colours, linear.
+ * @returns {{ group: Group, light: SpotLight, setLevel: (lv: number) => void }} setLevel takes 0 to 1.
  */
 export function makeLot(keep, { warm, cold, aniso = 4 }) {
   const group = new Group(), k = kit();
@@ -576,7 +578,7 @@ export function makeLot(keep, { warm, cold, aniso = 4 }) {
   /* light */
   const light = new SpotLight(cold, FLOOD, FLOOD_REACH, 0.62, 0.75, 2);
   light.position.set(mx + 0.2, 8.0, 0).applyMatrix4(towerFrame);
-  light.target.position.set(...AIM);
+  light.target.position.fromArray(AIM);
   group.add(light, light.target);
   // Glow pools: the spill through the gate, and the door lamps.
   const glows = [

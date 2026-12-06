@@ -1,4 +1,5 @@
-// Tarp wrap: the hero street.
+// @ts-check
+// Megacity near kit: the hero street.
 // Sidewalks and kerbs, road lines, wooden power poles with their wires,
 // and sodium street lamps on some of the poles, each with a pool on the road.
 import {
@@ -16,6 +17,7 @@ export const STREET_LAMP = [-23, 9.1, FAR - 1.3];
 /**
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
  * @param {Color} sodium The lamps' colour, linear.
+ * @returns {{ group: Group, setLevel: (lv: number) => void }}
  */
 export function makeStreet(keep, sodium) {
   const group = new Group();
@@ -70,7 +72,7 @@ export function makeStreet(keep, sodium) {
     // A hanging wire is a parabola, near enough.
     const at = t => [xa + (xb - xa) * t, y - sag * 4 * t * (1 - t), POLE_Z + dz];
     for (let k = 0; k < SEG; k++) {
-      A.set(...at(k / SEG)); B.set(...at((k + 1) / SEG));
+      A.fromArray(at(k / SEG)); B.fromArray(at((k + 1) / SEG));
       D.subVectors(B, A);
       const l = D.length();
       Q.setFromUnitVectors(UP, D.normalize());

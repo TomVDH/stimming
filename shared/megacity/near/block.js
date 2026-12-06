@@ -1,4 +1,5 @@
-// Tarp wrap: a neighbour block, built the way the hero block is built.
+// @ts-check
+// Megacity near kit: a neighbour block, built the way the hero block is built.
 // The same painted side walls, scaffold tubes, decks, lamps and tarp shader.
 // Its tarp has no cloth sim: the sheet's shape is a formula in the vertex shader,
 // so a tall neighbour costs no CPU.
@@ -6,8 +7,8 @@ import {
   Group, Mesh, InstancedMesh, BoxGeometry, CylinderGeometry, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, Matrix4, Quaternion, Vector3, Color, DoubleSide,
 } from 'three';
-import { pruneGLSL } from '../shared/glsl-prune.js';
-import { TARP_WIND } from '../shared/tarp.js';
+import { pruneGLSL } from '../../glsl-prune.js';
+import { TARP_WIND } from '../../tarp.js';
 import { sideWall } from './wall.js';
 
 const BAY = 2.4, LIFT = 2, FOOT = 2, INNER = -1.2, WALL = -1.35, TUBE_R = 0.024;
@@ -51,6 +52,7 @@ void main() {
 /**
  * A wrapped neighbour block. It faces +z, as the hero does.
  * @param {Record<string, { value: any }>} U The scene's shared uniforms.
+ * U carries uSky, uFogC, uFogD, uKeyD, uKeyC, uStreetC, uCam and uStreetP.
  * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
  * @param {object} o
  * @param {string} o.fs The hero's tarp fragment shader, built for 8 lamps.
@@ -90,7 +92,7 @@ export function makeBlock(U, keep, { fs, x, z, bays, lifts, deep = 13, seed = 1,
   const im = new InstancedMesh(keep(new CylinderGeometry(TUBE_R, TUBE_R, 1, 8, 1, true)), steel, tubes.length);
   const M = new Matrix4(), Q = new Quaternion(), A = new Vector3(), B = new Vector3(), UP = new Vector3(0, 1, 0), S = new Vector3();
   tubes.forEach(([a, b], i) => {
-    A.set(...a); B.set(...b);
+    A.fromArray(a); B.fromArray(b);
     const len = A.distanceTo(B);
     Q.setFromUnitVectors(UP, B.clone().sub(A).normalize());
     M.compose(A.add(B).multiplyScalar(0.5), Q, S.set(1, len, 1));
