@@ -12,6 +12,7 @@ import { FLARE } from '../shared/flare.js';
 import { DEV_ROWS } from '../shared/devrows.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
 import { GLASS_RAIN } from '../shared/glassrain.js';
+import { BOKEH } from '../shared/bokeh.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -71,13 +72,14 @@ export const BENCH = {
     ['steps', 'March steps', 8, 48, 1, 22, 'setSteps(): Fire’s quality steps use 12 to 22.'],
   ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
-  glass: { name: 'Glass rain', file: 'glassrain.js', anim: true, knobs: [
-    ['wet', 'Wet', 0, 1.4, 0.01, 0.9], ['dens', 'Bead density', 0, 2, 0.01, 0.4, 'Train Ride passes 0.4; the module default is 1.'],
-    ['wind', 'Wind (km/h)', 0, 45, 0.5, 6, 'Above 5 it strips big beads; above 18 runs slide freely.'],
-    ['angle', 'Run angle', -1.2, 1.2, 0.01, 0, '0 runs straight down; speed tilts the runs aft.'],
-    ['speed', 'Run speed', 0, 3, 0.01, 1, 'Flow per second. A toy integrates flow on the CPU.'],
-    ['fog', 'Fog', 0, 1, 0.01, 0.25], ['patch', 'Fog patches', 0, 1, 0.01, 0.3, 'grFog() grow: patches spread from the frame.'],
-    ['scale', 'Pane (m)', 0.3, 3, 0.01, 1, 'Lab only: the frame height in metres.'],
+  // The call picks a toy; each runs that toy's own call and CPU feed.
+  glass: { name: 'Glass rain', file: 'glassrain.js', anim: true, calls: [['train', 'Train Ride'], ['window', 'Window seat']], knobs: [
+    ['speed', 'Train speed (m/s)', 0, 45, 0.5, 27, 'Train Ride cruises at 27. Speed sets the run angle, flow, trails, stick and strip.', 'train'],
+    ['wet', 'Wet', 0, 1.2, 0.01, 1, 'Rain mode 1, downpour 1.2, drizzle 0.45.', 'train'],
+    ['fog', 'Fog', 0, 0.4, 0.01, 0.15, 'Downpour 0.15, fog mode 0.35.', 'train'],
+    ['rainT', 'Time in rain (s)', 0, 120, 1, 30, 'Patches grow from 18 s to 75 s of rain.', 'train'],
+    ['rain', 'Rain', 0, 1, 0.01, 0.8, '', 'window'],
+    ['storm', 'Storm', 0, 1, 0.01, 0, 'Strips the beads: 0.15 × (1 − 0.6 × storm).', 'window'],
     ['hour', 'Hour', 0, 24, 0.05, 19.5, 'Lab only: the view behind is the Daytime test scene.'],
   ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
@@ -318,43 +320,81 @@ void main() { o = vec4(vCol * pfCover(vQ, vLen, vW), 1.0); }`;
 // The lamp, in metres; the view looks down -z with focal length F.
 const LAMP = [0.8, 2.0, -4.5], LAMP_C = [300, 210, 120], PF_F = 1.6;
 
-// The Glass rain card: the view behind, seen through beads, runs and fog.
+// The Glass rain card: each toy's own lines, over the Daytime test scene.
+// Cabin light, reflections and scratches are the toys' scenery; the card leaves them out.
 const GR_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uScene;
+uniform sampler2D uScene, uBok;
 uniform vec2 uRes, uM;
-uniform float uWet, uWind, uDens, uFlow, uFog, uPatch, uScale;
+uniform int uCall;
+uniform float uRain, uSpeed, uFlow, uFog, uPatch, uStorm, uT, uDay;
 ${GLASS_RAIN}
-// The lab's fog blur: 12 taps on a ring. Toys use bokeh.js.
-vec3 labBlur(vec2 uv, float r, float asp) {
-  vec3 s = texture(uScene, uv).rgb;
-  for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; s += texture(uScene, uv + r * vec2(cos(a) / asp, sin(a))).rgb; }
-  return s / 13.0;
-}
 void main() {
   float asp = uRes.x / uRes.y;
-  vec2 hs = 0.5 * vec2(asp, 1.0) * uScale, p = (vUv - 0.5) * 2.0 * hs;
   vec2 off = vec2(0.0);
-  float cv = 0.0, rm = 0.0, spec = 0.0, clear = 0.0;
+  float cover = 0.0, rim = 0.0, spec = 0.0, clear = 0.0;
+  if (uCall == 1) {
+    // Window seat: the pane shows 0.56 m; drops scale by 0.45 / 0.55.
+    vec2 hs = 0.5 * vec2(asp, 1.0) * 0.56, pO = (vUv - 0.5) * 2.0 * hs;
+    vec2 m = normalize(vec2(-1.0, -0.12));
+    vec3 L = vec3(-0.3, 0.6, 0.74);
+    const float RS = 0.818;
+    vec2 pr = pO * RS;
+    grBeads(pr, uRain, 0.15 * (1.0 - 0.6 * uStorm), L, off, rim, spec, cover);
+    grRuns(pr, m, uT * 0.9, uRain, 1.0, L, off, rim, spec, cover, clear);
+    off /= RS;
+    vec3 view = texture(uScene, vUv + off / (2.0 * hs)).rgb;
+    view *= 1.0 - 0.7 * rim;
+    // Stand-in for Window seat's outside glow and cabin light.
+    view += vec3(0.5, 0.48, 0.45) * spec * 0.6;
+    o = vec4(view, 1.0);
+    return;
+  }
+  // Train Ride: the eye sits 1 unit from the pane, so p spans the frame height.
+  vec2 p = (vUv - 0.5) * vec2(asp, 1.0);
+  vec2 e = abs(p) - 0.5 * vec2(asp, 1.0);
+  float gdg = max(e.x, e.y);
   vec3 Ls = vec3(0.28, 0.5, 0.82);
-  // Train Ride's call: the drops run at 0.45 of the pane scale.
   vec2 pr = p * 0.45;
-  grBeads(pr, uWet, 1.0 - 0.5 * smoothstep(5.0, 40.0, uWind), uDens, Ls, off, rm, spec, cv);
-  grRuns(pr, uM, uFlow, uWet, 1.0 + uWind / 18.0, 1.0 - smoothstep(4.0, 18.0, uWind), Ls, off, rm, spec, cv, clear);
+  grBeads(pr, uRain, 1.0 - 0.5 * smoothstep(5.0, 40.0, uSpeed), 0.4, Ls, off, rim, spec, cover);
+  grRuns(pr, uM, uFlow, uRain, 1.0 + uSpeed / 18.0, 1.0 - smoothstep(4.0, 18.0, uSpeed), Ls, off, rim, spec, cover, clear);
   off /= 0.45;
-  // The frame is the pane's edge; edge is negative inside.
-  vec2 e = abs(p) - hs;
-  float fg = clamp(grFog(p, uFog, max(e.x, e.y), uPatch) * (1.0 - clear * 0.95) * (1.0 - cv * 0.8), 0.0, 1.0);
-  vec2 su = vUv + off / (2.0 * hs);
-  vec3 sharp = texture(uScene, su).rgb;
-  vec3 blur = fg > 0.02 ? labBlur(su, 0.02, asp) : sharp;
-  vec3 c = mix(sharp, blur, smoothstep(0.05, 0.55, fg)) * vec3(0.8, 0.84, 0.81);
-  c = c * (1.0 - 0.8 * fg) + blur * fg;
-  c *= 1.0 - 0.7 * rm;
-  c += vec3(1.6, 1.5, 1.3) * spec;
-  o = vec4(c, 1.0);
+  float fog = grFog(p, uFog, gdg, uPatch);
+  float contact = smoothstep(-0.035, 0.0, gdg);
+  fog = clamp(fog * (1.0 - clear * 0.95) * (1.0 - cover * 0.8), 0.0, 1.0);
+  vec2 uv = vUv + off / vec2(asp, 1.0);
+  vec3 sharp = texture(uScene, uv).rgb;
+  vec3 blur = sharp;
+  if (fog > 0.02) blur = mix(sharp, texture(uBok, uv).rgb, smoothstep(0.02, 0.45, fog));
+  vec3 col = mix(sharp, blur, smoothstep(0.05, 0.55, fog));
+  col *= vec3(0.8, 0.84, 0.81);
+  col *= 1.0 - 0.45 * contact;
+  // Train Ride's veil without its room terms.
+  vec3 veil = blur * 1.1 + vec3(0.006, 0.007, 0.009);
+  col = col * (1.0 - 0.8 * fog) + veil * fog * 0.9;
+  col *= 1.0 - 0.5 * rim * (1.0 - 0.8 * fog);
+  // Stand-in for the warm room light at night; Train Ride's day value.
+  col += mix(vec3(0.35, 0.26, 0.16) * 0.35, vec3(0.6, 0.63, 0.66), uDay) * spec;
+  o = vec4(col, 1.0);
 }`;
+// Train Ride's bokeh: two 4 x 4 box steps to an eighth, then BOKEH at half size.
+const BK_DOWN = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uSrc;
+uniform vec2 uTx;
+void main() {
+  o = vec4(0.25 * (texture(uSrc, vUv + uTx * vec2(-1.0, -1.0)).rgb + texture(uSrc, vUv + uTx * vec2(1.0, -1.0)).rgb
+    + texture(uSrc, vUv + uTx * vec2(-1.0, 1.0)).rgb + texture(uSrc, vUv + uTx * vec2(1.0, 1.0)).rgb), 1.0);
+}`;
+const BK_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uSrc;
+uniform vec2 uRad;
+${BOKEH}
+void main() { o = vec4(bokeh(uSrc, vUv, uRad, 0.0, 0.015, 500.0, 0.3), 1.0); }`;
 
 // The post chain: bloom, grade, then one output curve; each part can switch off.
 const FINAL_FS = `#version 300 es
@@ -410,7 +450,7 @@ void main() {
  * @param {WebGL2RenderingContext} gl
  */
 export async function bench(gl) {
-  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP) });
+  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP) });
   const bloom = bloomChain(gl), vao = gl.createVertexArray();
   /** @type {ReturnType<typeof target>[]} The lab blur's levels: down, then up. */
   let labD = [], labU = [];
@@ -442,6 +482,10 @@ export async function bench(gl) {
   };
   /** @type {ReturnType<typeof target> | null} */
   let sceneT = null, glassT = null;
+  /** @type {ReturnType<typeof target>[]} Train Ride's bokeh steps: a quarter, an eighth, a half. */
+  let bkT = [];
+  // Train Ride's run feed: speed eases into runS; flow integrates on the clock.
+  const run = { runS: 27, flow: 0, t: 0 };
   return {
     /**
      * Draws one module's scene to the canvas.
@@ -507,14 +551,48 @@ export async function bench(gl) {
       let srcT = sceneT;
       if (id === 'glass') {
         if (!glassT || glassT.w !== sw || glassT.h !== sh) { if (glassT) free(gl, glassT); glassT = target(gl, sw, sh); }
+        const win = v.call === 'window';
+        if (!win) {
+          // Train Ride's runFlow(): a 0.3 s lag on speed; paused, the knob sets it at once.
+          const dt = Math.min(0.1, Math.max(0, t - run.t));
+          run.t = t;
+          run.runS = dt > 0 ? run.runS + (v.speed - run.runS) * (1 - Math.exp(-dt / 0.3)) : v.speed;
+          run.flow += dt * (0.25 + run.runS / 14);
+          // Train Ride's bokeh at its own sizes.
+          if (bkT[0]?.w !== Math.max(1, Math.round(sw / 4)) || bkT[2]?.w !== Math.max(1, Math.round(sw / 2))) {
+            for (const x of bkT) free(gl, x);
+            bkT = [4, 8, 2].map(k => target(gl, Math.max(1, Math.round(sw / k)), Math.max(1, Math.round(sh / k))));
+          }
+          gl.useProgram(P.bkDown.p);
+          bind(gl, P.bkDown, 'uSrc', 0, sceneT);
+          gl.uniform2f(P.bkDown.u.uTx, 1 / sw, 1 / sh);
+          tri(gl, bkT[0], vao);
+          bind(gl, P.bkDown, 'uSrc', 0, bkT[0]);
+          gl.uniform2f(P.bkDown.u.uTx, 4 / sw, 4 / sh);
+          tri(gl, bkT[1], vao);
+          gl.useProgram(P.bk.p);
+          bind(gl, P.bk, 'uSrc', 0, bkT[1]);
+          gl.uniform2f(P.bk.u.uRad, 0.024 * sh / sw, 0.024);
+          tri(gl, bkT[2], vao);
+        }
         const g = P.gr, w = g.u;
         gl.useProgram(g.p);
         bind(gl, g, 'uScene', 0, sceneT);
+        if (!win) bind(gl, g, 'uBok', 1, bkT[2]);
         gl.uniform2f(w.uRes, sw, sh);
-        gl.uniform2f(w.uM, Math.sin(v.angle), -Math.cos(v.angle));
-        gl.uniform1f(w.uFlow, t * v.speed);
-        for (const [n, key] of [['uWet', 'wet'], ['uWind', 'wind'], ['uDens', 'dens'], ['uFog', 'fog'], ['uPatch', 'patch'], ['uScale', 'scale']]) gl.uniform1f(w[n], v[key]);
-        gl.bindVertexArray(vao);
+        gl.uniform1i(w.uCall, win ? 1 : 0);
+        const mx = -run.runS / 6, ml = Math.hypot(mx, 1);
+        gl.uniform2f(w.uM, mx / ml, -1 / ml);
+        gl.uniform1f(w.uFlow, run.flow);
+        gl.uniform1f(w.uSpeed, v.speed);
+        gl.uniform1f(w.uRain, win ? v.rain : v.wet);
+        gl.uniform1f(w.uFog, v.fog);
+        // Train Ride: patches grow with the time in rain.
+        const x = Math.min(1, Math.max(0, (v.rainT - 18) / 57));
+        gl.uniform1f(w.uPatch, x * x * (3 - 2 * x));
+        gl.uniform1f(w.uStorm, v.storm);
+        gl.uniform1f(w.uT, t);
+        gl.uniform1f(w.uDay, d.day);
         tri(gl, glassT, vao);
         srcT = glassT;
       }

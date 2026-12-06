@@ -1524,7 +1524,7 @@ addEventListener('keydown', e => {
 });
 // Each module keeps its own values, so two modules may share a knob name.
 const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Object.fromEntries(m.knobs.map(([k, , , , , d]) => [k, d]))]));
-bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on';
+bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on'; bval.glass.call = 'train';
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
 const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : POST);

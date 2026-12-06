@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-05T20:15:00Z
-updated_at: 2026-12-06T08:43:56Z
+updated_at: 2026-12-06T19:42:15Z
 parent: stimming-3s8z
 ---
 
@@ -68,3 +68,12 @@ Tom, 2026-12-06: "Glass rain next".
 - [x] Play shares Precip's clock; the loop stops on another module.
 - [x] fxlab/data.json gains the glassrain.js record: 11 toys.
 - [ ] Tom's look at the card.
+
+## Glass rain card matches the toys (2026-12-06)
+
+Tom: "it is not matching the fog of train ride ... the purpose of this shared module is to give the fidelity we already have in toys"; "Both, card first".
+
+- [x] A Toy switch: Train Ride runs its own lines (runFlow() speed feed, bokeh.js at its sizes, tint, contact, veil, rim); Window seat runs its own call (RS 0.818, strip 0.15, no fog).
+- [x] Train speed is one knob, as in the toy; the old free knobs are gone.
+- [ ] Tom's look at the card.
+- Next: stimming-fz7i moves the glue into the module.
