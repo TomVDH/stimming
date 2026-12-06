@@ -98,7 +98,7 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | 6 | One save flow: one Export all in More; Undo on deletes | Yes |
 | 7 | Keys sheet on `?`; Alt+J/K stop inside text fields | Yes |
 | 8 | Intro knobs open under the header, not over it | Yes |
-| 9 | More lists the other labs | Yes |
+| 9 | More lists the other labs; the Inventory link goes (done, `stimming-m9yi`) | Yes |
 | 10 | fxlab on the kit's Bench layout | Yes |
 | 11 | glasslab on the Bench layout | Yes |
 | 12 | introlab: see question B | Yes |

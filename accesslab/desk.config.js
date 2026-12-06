@@ -22,7 +22,12 @@ export default {
   // Paths here are from the site root; the desk lives one folder down.
   root: '../',
   // The pages beside the desk.
-  links: [['Access kit', 'access.html'], ['Type trials', 'type.html'], ['Icon sheet', '../icons/sheet.html'], ['Inventory', '../inventorylab/']],
+  links: [
+    ['Access kit', 'access.html'], ['Type trials', 'type.html'],
+    ['FX lab', '../fxlab/'], ['Intro lab', '../introlab/'], ['Glass lab', '../glasslab/'],
+    ['Series lab', '../serieslab/'], ['Menu lab', '../menulab/'],
+    ['Icon lab', '../icons/'], ['Icon sheet', '../icons/sheet.html'],
+  ],
   // Groups in strip order, with their filter word.
   groups: [['main', 'Main'], ['lab', 'Lab'], ['unlisted', 'Unlisted']],
   // Panel modules from ./panels/, in tab order.
