@@ -26,6 +26,19 @@ const shell = (r0, lo, hi, ripple = 0, k = 6, ph = 0) => {
   return `M${out.join('L')}L${back.join('L')}Z`;
 };
 
+// The shock front's mid line, open, for the two-stroke hot band.
+const front = (r0, k) => {
+  const pts = [];
+  for (let i = 0; i <= 30; i++) {
+    const t = -TMAX * 0.85 + i * 1.7 * TMAX / 30, r = wilkin(t, r0) * k, a = t * DEG;
+    pts.push(`${f(-BACK + r * Math.cos(a))} ${f(r * Math.sin(a))}`);
+  }
+  return `M${pts.join('L')}`;
+};
+const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// Knots and dust lanes in the shocked gas: never a regular pattern.
+const KNOTS = Array.from({ length: 12 }, (_, i) => ({ t: -80 + 160 * hash(i + 1), k: 1.02 + 0.22 * hash(i + 4), w: 2.5 + 3 * hash(i + 7), dark: i % 3 === 0 }));
+
 export const markup = `<defs>
   <linearGradient id="scz-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color: #fff; stop-opacity: 0.62"/><stop offset="0.5" style="stop-color: #fff; stop-opacity: 0"/></linearGradient>
   <radialGradient id="scz-lit" cx="0.32" cy="0.26" r="0.7"><stop offset="0" style="stop-color: #fff; stop-opacity: 0.4"/><stop offset="1" style="stop-color: #fff; stop-opacity: 0"/></radialGradient>
@@ -34,6 +47,11 @@ export const markup = `<defs>
   <radialGradient id="scz-arc" class="arcg" gradientUnits="userSpaceOnUse" cy="0" r="66"><stop offset="0" style="stop-color: oklch(0.82 0.16 45)"/><stop offset="0.35" style="stop-color: oklch(0.62 0.2 30); stop-opacity: 0.85"/><stop offset="0.75" style="stop-color: oklch(0.45 0.16 25); stop-opacity: 0.35"/><stop offset="1" style="stop-color: oklch(0.35 0.12 25); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scz-fil" class="filg" gradientUnits="userSpaceOnUse" cy="0" r="70"><stop offset="0" style="stop-color: oklch(0.9 0.1 60); stop-opacity: 0.9"/><stop offset="0.5" style="stop-color: oklch(0.7 0.16 40); stop-opacity: 0.45"/><stop offset="1" style="stop-color: oklch(0.5 0.14 30); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scz-swept" class="sweptg" gradientUnits="userSpaceOnUse" cy="0" r="46"><stop offset="0" style="stop-color: oklch(0.55 0.15 30); stop-opacity: 0.55"/><stop offset="1" style="stop-color: oklch(0.3 0.08 28); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scz-knot"><stop offset="0" style="stop-color: oklch(0.92 0.1 60); stop-opacity: 0.75"/><stop offset="1" style="stop-color: oklch(0.7 0.16 40); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scz-lane"><stop offset="0" style="stop-color: oklch(0.16 0.04 25); stop-opacity: 0.6"/><stop offset="1" style="stop-color: oklch(0.16 0.04 25); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scz-core" cx="0.42" cy="0.4" r="0.45"><stop offset="0" style="stop-color: #fff; stop-opacity: 0.7"/><stop offset="1" style="stop-color: #fff; stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scz-glow"><stop offset="0.62" style="stop-color: oklch(0.9 0.08 270); stop-opacity: 0"/><stop offset="0.72" style="stop-color: oklch(0.92 0.07 268); stop-opacity: 0.7"/><stop offset="1" style="stop-color: oklch(0.7 0.12 275); stop-opacity: 0"/></radialGradient>
+  <clipPath id="scz-clip"><path class="clipa"/></clipPath>
   <radialGradient id="scz-haze"><stop offset="0" style="stop-color: oklch(0.42 0.1 28); stop-opacity: 0.35"/><stop offset="0.6" style="stop-color: oklch(0.26 0.05 30); stop-opacity: 0.14"/><stop offset="1" style="stop-color: oklch(0.18 0.02 270); stop-opacity: 0"/></radialGradient>
 </defs>
 <ellipse cx="${C[0]}" cy="${C[1]}" rx="62" ry="58" fill="url(#scz-haze)"/>
@@ -42,11 +60,20 @@ export const markup = `<defs>
   <path class="outer" fill="url(#scz-arc)" opacity="0.3"/>
   <path class="arc" fill="url(#scz-arc)"/>
   <path class="inner" fill="url(#scz-fil)"/>
+  <g clip-path="url(#scz-clip)">${KNOTS.map(k => `<ellipse class="knot" fill="url(#scz-${k.dark ? 'lane' : 'knot'})"/>`).join('')}</g>
+  <!-- The hot front is two strokes, not a blur: a moving blur flickers. -->
+  <path class="hotw" fill="none" stroke="url(#scz-fil)" stroke-width="5" stroke-linecap="round" opacity="0.22"/>
+  <path class="hot" fill="none" stroke="url(#scz-fil)" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
   <circle class="halo" cx="${-BACK}" r="${RS * 3}" fill="url(#scz-halo)"/>
+  <circle class="glow" cx="${-BACK}" r="${RS * 1.08 / 0.72}" fill="url(#scz-glow)" opacity="0.6"/>
   <g class="spin">
     <ellipse cx="${-BACK}" rx="${RS * 1.08}" ry="${RS * 0.94}" fill="url(#scz-body)"/>
+    <ellipse cx="${-BACK}" rx="${RS * 1.08}" ry="${RS * 0.94}" fill="url(#scz-core)"/>
     <ellipse cx="${-BACK}" rx="${RS * 1.08}" ry="${RS * 0.94}" fill="url(#scz-lit)"/>
     <ellipse cx="${-BACK}" rx="${RS * 1.08}" ry="${RS * 0.94}" fill="none" stroke="url(#scz-rim)" stroke-width="2"/>
+    <!-- A hard edge line, then a faint ring just outside it. -->
+    <ellipse cx="${-BACK}" rx="${RS * 1.08 + 0.8}" ry="${RS * 0.94 + 0.8}" fill="none" stroke="oklch(0.95 0.05 270)" stroke-width="0.9" opacity="0.45"/>
+    <ellipse cx="${-BACK}" rx="${RS * 1.08 + 3}" ry="${RS * 0.94 + 3}" fill="none" stroke="oklch(0.88 0.08 272)" stroke-width="0.8" opacity="0.22"/>
   </g>
 </g>`;
 
@@ -56,6 +83,7 @@ export function draw(svg) {
   const head = svg.querySelector('.head'), spin = svg.querySelector('.spin'), halo = svg.querySelector('.halo');
   const arc = svg.querySelector('.arc'), inner = svg.querySelector('.inner'), outer = svg.querySelector('.outer'), swept = svg.querySelector('.swept');
   const grads = [...svg.querySelectorAll('.arcg, .filg, .sweptg')];
+  const clipa = svg.querySelector('.clipa'), hot = svg.querySelector('.hot'), hotw = svg.querySelector('.hotw'), knots = [...svg.querySelectorAll('.knot')], glow = svg.querySelector('.glow');
   // a: heading in degrees. r0: the shock's stand-off. heat: its glow. ripple: the filaments' wave.
   // ph and breath belong to the loop while the pointer stays.
   const REST = { a: -135, r0: 25, heat: 0, ripple: 0.03, ph: 0, breath: 0 };
@@ -66,6 +94,18 @@ export function draw(svg) {
     spin.setAttribute('transform', `rotate(${f(-st.a)} ${-BACK} 0)`);
     const r0 = st.r0 + st.breath;
     arc.setAttribute('d', shell(r0, 0.3, 0.34));
+    clipa.setAttribute('d', shell(r0, 0.3, 0.34));
+    const fd = front(r0, 1.12);
+    hot.setAttribute('d', fd); hotw.setAttribute('d', fd);
+    hot.setAttribute('opacity', f(0.55 + 0.35 * st.heat));
+    // The knots drift a little along the shell as the star runs harder.
+    knots.forEach((e, i) => {
+      const K = KNOTS[i], t = K.t + 5 * st.heat * (i % 2 ? 1 : -1) + 3 * Math.sin(st.ph + i), a = t * DEG, r = wilkin(t, r0) * K.k;
+      const x = -BACK + r * Math.cos(a), y = r * Math.sin(a);
+      e.setAttribute('cx', f(x)); e.setAttribute('cy', f(y));
+      e.setAttribute('rx', f(K.w * 1.6)); e.setAttribute('ry', f(K.w * 0.6));
+      e.setAttribute('transform', `rotate(${f(t + 90)} ${f(x)} ${f(y)})`);
+    });
     inner.setAttribute('d', shell(r0 * 0.98, 0.1, 0.08, st.ripple, 6, st.ph));
     outer.setAttribute('d', shell(r0 * 1.3, 0.12, 0.3, -st.ripple, 5, -st.ph * 0.7));
     swept.setAttribute('d', shell(r0, 1, -0.2));
@@ -75,6 +115,7 @@ export function draw(svg) {
     arc.setAttribute('opacity', f(0.8 + 0.2 * st.heat));
     inner.setAttribute('opacity', f(0.55 + 0.45 * st.heat));
     halo.setAttribute('opacity', f(0.7 + 0.3 * st.heat));
+    glow.setAttribute('opacity', f(0.6 + 0.4 * st.heat));
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
