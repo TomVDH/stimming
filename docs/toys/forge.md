@@ -17,7 +17,7 @@ A coal forge in a dim smithy: the hearth under its hood, a leather bellows, an a
 
 ## Bar v3
 
-Choice Station (Fire, Anvil, Trough; 1 to 3). Slider Hammer, 0.5 to 2 kg. Actions Strike (Space, hold), Pump (B, hold), New bar (N). How to play has four rows.
+Choice Station (Fire, Anvil, Trough; 1 to 3). Slider Hammer, 0.5 to 2 kg. Actions Strike (Space, hold), Pump (B, hold), New (N). How to play has four rows.
 
 ## How it works
 

@@ -62,7 +62,7 @@ const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'strike', label: 'Strike', key: 'Space', hold: true, onDown: () => strikeKey(true), onUp: () => strikeKey(false) },
     { verb: 'pump', label: 'Pump', key: 'b', hold: true, onDown: () => pumpKey(true), onUp: () => pumpKey(false) },
-    { verb: 'new', label: 'New bar', key: 'n', onPress: () => newBar() },
+    { verb: 'new', label: 'New', key: 'n', onPress: () => newBar() },
   ],
   slider: { label: 'Hammer', min: 0.5, max: 2, step: 0.1, value: st.kg, onInput: v => { st.kg = v; save('hammer', v); } },
   quality: true,
