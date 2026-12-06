@@ -99,5 +99,5 @@ No toy has content-zone copy today; `section.about` is hidden on every page.
 ## Accessibility & Inclusion
 
 - Respect `prefers-reduced-motion`: a plain scroll, no pinned or animated stage.
-- Touch targets are 34 px or more on phones.
+- Controls are 44 px tall, and 46 px on touch.
 - The shell measures collisions; no layout relies on a breakpoint alone.
