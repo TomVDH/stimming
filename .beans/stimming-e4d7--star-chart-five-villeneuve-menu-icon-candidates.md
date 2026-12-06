@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T21:22:47Z
+updated_at: 2026-12-06T21:25:31Z
 parent: stimming-e35i
 ---
 
@@ -74,7 +74,16 @@ Only the chart's own objects, no planets (Tom, via round 2).
 - [x] Icon 20: First Light, the first star clears the fog
 - [x] Icon 21: Plume, an ice moon vents into space
 - [x] Icon 22: Aurora, curtains of light over a dark world
-- [ ] Icon 23: Collapse, a star dies in one flash
+- [x] Icon 23: Collapse, a star dies in one flash
 - [ ] Icon 24: Heliopause, a probe crosses the sun's edge
 - [ ] Icon 25: Shield, a world's field turns the wind
 - [ ] Icon 26: Web, threads of galaxies meet at a knot
+
+Round 5: how stars end (Tom, 2026-12-06). One icon per end, after round 4.
+
+- [ ] Icon 27: Hypernova, a supermassive star tears itself apart
+- [ ] Icon 28: Last Breath, a sun-like star sheds its shell round a white dwarf
+- [ ] Icon 29: Fade, a brown dwarf never ignites and cools to dark
+- [ ] Icon 30: Detonation, a white dwarf takes too much and blows apart
+- [ ] Icon 31: Neutron, a core falls in, a neutrino burst, a neutron star spins
+- [ ] Icon 32: Fall, a core falls past its own horizon and a black hole is left
