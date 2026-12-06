@@ -131,6 +131,9 @@ const ui = initPage({ id: 'windtunnel', bar: {
   reset: () => act.reset(),
   quality: true,
   keys: [['drag', 'move'], ['drag around', 'turn'], ['click', 'place'], ['← →', 'turn']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['drag', 'Move the shape'], ['drag around', 'Turn the shape'], ['click', 'Send the shape to a spot'], ['↑ ↓', 'Move the shape'],
+    ['← →', 'Turn the shape'], ['1 2 3 4 5', 'Change the shape'], ['space', 'Puff smoke']],
 } });
 lineSet = ui.setting('lines')?.value ?? 'some';
 const tune = id => ui.setting(id)?.value ?? 1;
