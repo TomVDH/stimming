@@ -108,7 +108,7 @@ export function makePost({ renderer, scene, camera, volScene, heatScene, planeSc
     res: uniform(new THREE.Vector2(1, 1)), amp: uniform(1), bend: uniform(45), time: uniform(0),
     vol: uniform(0.32), seed: uniform(0), grain: uniform(1), asp: uniform(1.6), cap: uniform(3), tap: uniform(3), occ: uniform(0.6),
     heatBlur: uniform(1.5), gasBlur: uniform(1.0), bendT: uniform(12),
-    // Dev view: the 2D plane's heat in red.
+    // Dev view: Show heat paints the heat sum red.
     viewHeat: uniform(0),
     key: uniform(new THREE.Color(0.8, 0.9, 1.06)), pull: uniform(0.3),
   };
@@ -142,8 +142,10 @@ export function makePost({ renderer, scene, camera, volScene, heatScene, planeSc
       .add(heat.sample(screenUV.add(vec2(0.0, d.y))).b.mul(0.15)).add(heat.sample(screenUV.sub(vec2(0.0, d.y))).b.mul(0.15));
   })();
   const behind = exp(sumAt.mul(U.occ).negate());
-  const view = vec3(plane.sample(screenUV).r.mul(3.0).mul(U.viewHeat), 0.0, 0.0);
-  const lit = vec4(sceneCol.rgb.mul(behind).add(gasCol.rgb).add(view), 1.0);
+  // Dev view: the summed heat that bends the frame, in red.
+  // The frame dims to a quarter, so the red reads over the flame.
+  const view = vec3(heat.sample(screenUV).g.mul(12.0).mul(U.viewHeat), 0.0, 0.0);
+  const lit = vec4(sceneCol.rgb.mul(behind).add(gasCol.rgb).mul(float(1.0).sub(U.viewHeat.mul(0.75))).add(view), 1.0);
   const glow = bloom(lit, 0.55, 0.6, 0.85);
   const tone = renderOutput(lit.add(glow));
   // The Villeneuve grade: colour falls toward one cool key; highs go to cream.
