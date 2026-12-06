@@ -1,6 +1,7 @@
 // The scene: the two cameras, the sun, the sky fill and the city.
 import { Color, DirectionalLight, HemisphereLight, OrthographicCamera, PerspectiveCamera, Scene } from 'three';
-import { dayAt, HOURS } from '../../shared/daytime.js';
+import { dayClock, HOURS } from '../../shared/daytime.js';
+import { reduced } from '../../shared/stim.js';
 import { qs } from './setup.ts';
 import { buildCity, TOKYO } from './city/build.ts';
 import type { City } from './city/build.ts';
@@ -35,16 +36,30 @@ sun.shadow.normalBias = 0.6;
 const fill = new HemisphereLight(0xffffff, 0x50483e, 1);
 scene.add(sun, sun.target, fill);
 
-// QA can pick an hour with ?hour=<preset or number>.
+// 'now' follows the device clock; every other value is a preset in HOURS.
+// The toy opens at dusk; QA can ask for a preset or a number with ?hour=.
+export type HourKey = 'now' | keyof typeof HOURS;
+export const isHour = (v: string | null): v is HourKey => v === 'now' || (v != null && v in HOURS);
 const asked = qs.get('hour');
-export let hour: number = asked && asked in HOURS ? HOURS[asked as keyof typeof HOURS] : asked ? +asked || HOURS.afternoon : HOURS.afternoon;
+export const hour0: HourKey = isHour(asked) ? asked : 'dusk';
+export const clock = dayClock({ hour: hour0 === 'now' ? HOURS.dusk : HOURS[hour0], tau: 0.6 });
+let following = false;
 
-// Sets the sun, the fill and the sky colour from one hour.
-export function setHour(h: number) {
-  hour = h;
-  const d = dayAt(h);
-  // The sun stands far out along its direction; the target stays at the centre.
-  sun.position.set(d.sun[0] * 800, Math.max(0.05, d.sun[1]) * 800, d.sun[2] * 800);
+// Eases to a picked hour; snap jumps there at once.
+export function pickHour(v: HourKey | number, snap = false) {
+  following = v === 'now';
+  clock.follow(following);
+  if (v !== 'now') clock.to(v);
+  if (snap || reduced()) { clock.step(0); clock.snap(); }
+  light();
+}
+
+// Sets the key light, the fill and the sky colour from the clock's hour.
+function light() {
+  const d = clock.at();
+  // The sun is the key by day; the moon takes over at night.
+  const from = d.sunUp >= d.moonUp ? d.sun : d.moon;
+  sun.position.set(from[0] * 800, Math.max(0.05, from[1]) * 800, from[2] * 800);
   sun.color.setRGB(d.light[0], d.light[1], d.light[2]);
   sun.intensity = 3.2 * d.level * Math.max(d.sunUp, d.moonUp);
   // The sky fill keeps a third of the zenith's blue, so shade stays grey.
@@ -54,7 +69,7 @@ export function setHour(h: number) {
   const s = d.sky.mid;
   back.setRGB(s[0], s[1], s[2]);
 }
-setHour(hour);
+pickHour(asked && !isHour(asked) && Number.isFinite(+asked) ? +asked : hour0, true);
 
 let city: City | null = null;
 let crowd: Crowd | null = null;
@@ -63,7 +78,7 @@ let street: Street | null = null;
 let signals: Signals | null = null;
 // The sim runs in fixed steps of 1/30 s, so its feel never hangs on the frame rate.
 const DT = 1 / 30;
-let acc = 0;
+let acc = 0, tick = 0;
 export function showSite(site: Site) {
   if (city) { scene.remove(city.group); city.dispose(); }
   if (crowd) { scene.remove(crowd.mesh); crowd.dispose(); }
@@ -90,6 +105,9 @@ export const boostAt = (x: number, z: number) => crowd?.boost(x, z) ?? false;
 export const qaCrowd = () => ({ stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t, street: street?.n, lights: cycle?.lights });
 export function stepWorld(dt: number) {
   if (!cycle || !crowd || !street || !signals) return;
+  // The clock eases a picked hour; 'now' reads the device clock each second.
+  if (clock.step(dt)) light();
+  else if (following && (tick += dt) > 1) { tick = 0; light(); }
   acc = Math.min(acc + dt, 0.2);
   while (acc >= DT) { cycle.step(DT); street.step(DT); acc -= DT; }
   crowd.sync();

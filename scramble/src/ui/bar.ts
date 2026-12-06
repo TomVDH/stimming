@@ -1,7 +1,9 @@
-// The bar: the View choice, Settings with Quality, and camera and hour rows in the Dev sheet.
+// The bar: the View choice, Settings with Hour and Quality, and camera and hour rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
 import { save, saved, TOY } from '../setup.ts';
-import { hour, setHour } from '../world.ts';
+import { HOURS } from '../../../shared/daytime.js';
+import { clock, hour0, isHour, pickHour } from '../world.ts';
+import type { HourKey } from '../world.ts';
 import { aim, CAM, isView, setView, viewJSON, VIEWS } from '../view.ts';
 import type { CamKey, ViewKey } from '../view.ts';
 import { redraw } from '../loop.ts';
@@ -16,6 +18,11 @@ const copy = (text: string) => {
   console.info(text);
   navigator.clipboard?.writeText(text).catch(() => { /* the console copy stands */ });
 };
+
+const HOUR_LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', golden: 'Golden', dusk: 'Dusk', blue: 'Blue', night: 'Night' };
+// The shell fires a stored Hour before the page is ready; that one snaps.
+let ready = false;
+const hourPick = (v: string) => { if (isHour(v)) { pickHour(v, !ready); redraw(); } };
 
 const kept = saved('view');
 const view0: ViewKey = isView(kept) ? kept : 'top';
@@ -34,11 +41,17 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     onPick: pickView,
   },
   help: [['1 2', 'Top or iso view'], ['Tap a corner', 'A bigger crowd at the next green']],
+  settings: [{
+    id: 'hour', label: 'Hour', type: 'choice' as const, display: 'stepper' as const, value: hour0, persist: true,
+    options: (['now', ...Object.keys(HOURS)] as HourKey[]).map(value => ({ value, label: HOUR_LABEL[value] })),
+    onPick: hourPick,
+  }],
   quality: true,
-  reset: () => { ui.choice?.set('top', true); },
+  reset: () => { ui.choice?.set('top', true); ui.setting?.('hour')?.set('dusk', true); },
   dev: [
-    { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: hour, group: 'Time',
-      onInput: (v: number) => { setHour(v); redraw(); } },
+    // The Hour row sets any hour; the Hour setting takes over again on a pick.
+    { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: clock.hour, group: 'Time',
+      onInput: (v: number) => { pickHour(v, true); redraw(); } },
     camRow('h', 'Top height', 120, 1200, 1, 'Top camera'),
     camRow('fov', 'Top lens', 10, 70, 1),
     camRow('az', 'Top bearing', -180, 180, 1),
@@ -53,3 +66,4 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onClick: () => { copy(viewJSON()); } },
   ],
 } });
+ready = true;

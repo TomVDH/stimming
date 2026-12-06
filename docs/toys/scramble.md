@@ -46,7 +46,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | 1 2: top or iso view. Tap a corner: a bigger crowd at the next green |
-| Settings | Quality, then Reset |
+| Settings | Hour (stepper: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night; Dusk by default), Quality, then Reset |
 | Dev (`?dev`) | Time: Hour. Top camera: height, lens, bearing, east, south. Iso camera: span, height, bearing, east, south. Lock in: Copy view JSON |
 <!-- /gen:bar -->
 
@@ -75,9 +75,9 @@ Real sun shadows and two camera views need a 3D scene (`docs/stack.md`, decision
 <!-- gen:shared -->
 | Module | Imports |
 |---|---|
-| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onQuality`, `pixelRatio` |
+| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onQuality`, `pixelRatio`, `reduced`, `onReducedChange` |
 | `shared/intro.js` | `intro` |
-| `shared/daytime.js` | `dayAt`, `HOURS` |
+| `shared/daytime.js` | `dayClock`, `HOURS` |
 <!-- /gen:shared -->
 
 None.
@@ -92,7 +92,7 @@ None.
 | `sites/<id>.json` | One baked junction |
 | `src/main.ts` | Boot |
 | `src/setup.ts` | Renderer, intro, storage |
-| `src/world.ts` | Scene, sun, sky fill, hour, shown site |
+| `src/world.ts` | Scene, sun or moon key, sky fill, the hour clock (`dayClock`, eased; Now follows the device), shown site |
 | `src/view.ts` | Top and Iso cameras, canvas size |
 | `src/loop.ts` | Frame loop: 30 fps while the page shows |
 | `src/city/site.ts` | Site type and loader |
@@ -143,6 +143,7 @@ None.
 | Key | Holds |
 |---|---|
 | `stimming.scramble.view` | Top or iso |
+| `stimming.scramble.hour` | The Hour setting |
 | `stimming.scramble.*` | Shell settings and Dev rows |
 
 ## Attributions
