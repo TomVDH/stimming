@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:17:23Z
-updated_at: 2026-12-06T20:31:26Z
+updated_at: 2026-12-06T20:33:03Z
 parent: stimming-e35i
 ---
 
@@ -17,7 +17,7 @@ Round 2 of Villeneuve-mood candidates. One module each in icons/spike/starchart-
 - [x] Icon 1: Comet (Tom: keep going; next ones at Limb and Transit fidelity)
 - [x] Icon 2: Ringed, cut (Tom: inaccuracies; no planets, only the chart's own objects)
 - [x] Icon 2b: Epsilon Aurigae (pushed for Tom to judge on the sheet)
-- [ ] Icon 3
+- [x] Icon 3: Zeta Ophiuchi (pushed for Tom to judge on the sheet)
 - [ ] Icon 4
 - [ ] Icon 5
 - [ ] Icon 6
