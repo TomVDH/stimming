@@ -57,7 +57,7 @@ const ui = initPage({ id: 'tornado', bar: {
   ],
   slider: { label: 'Storm', min: 0, max: 1, step: 0.01, value: 0.85, onInput: v => act.storm(v) },
   settings: [
-    { type: 'choice', id: 'time', label: 'Time of day', value: 'golden', persist: true, options: [
+    { type: 'choice', id: 'time', label: 'Time', value: 'golden', persist: true, options: [
       { value: 'afternoon', label: 'Afternoon' },
       { value: 'golden', label: 'Golden hour' },
       { value: 'dusk', label: 'Dusk' },
