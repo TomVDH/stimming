@@ -47,22 +47,28 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const echo = svg.querySelector('.echo'), star = svg.querySelector('.star'), lanes = svg.querySelector('.lanes');
   // re: the echo's radius. lit: its light. flash: the star's outburst. turn: the dust's slow swirl.
+  // spin and flick belong to the loop while the pointer stays.
   const REST = { re: 34, lit: 0.45, flash: 0, turn: 0 };
-  const st = { ...REST };
+  const st = { ...REST, spin: 0, flick: 0 };
   const paint = () => {
     // The echo band sits at 0.83 of the gradient's radius.
     echo.setAttribute('r', f(st.re / 0.83));
-    echo.setAttribute('opacity', f(st.lit));
-    star.setAttribute('r', f(9 + 12 * st.flash));
-    lanes.setAttribute('transform', `rotate(${f(st.turn * 14)} ${C[0]} ${C[1]})`);
+    echo.setAttribute('opacity', f(st.lit * (1 - 0.15 * st.flick)));
+    star.setAttribute('r', f(9 + 12 * st.flash + 3 * st.flick * st.turn));
+    lanes.setAttribute('transform', `rotate(${f(st.turn * 14 + st.spin * 360)} ${C[0]} ${C[1]})`);
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The echo reaches out to the pointer's distance from the star.
   const aim = p => p && tw({ re: clamp(Math.hypot(p[0] - C[0], p[1] - C[1]), 12, RD - 4) }, 2.2, 'power2.inOut');
+  let run = null;
   return {
     enter(p) {
+      // While the pointer stays, the dust swirls on and the star flickers.
+      run ??= gsap.timeline({ repeat: -1, onUpdate: paint })
+        .to(st, { spin: '+=0.25', duration: 24, ease: 'none' }, 0)
+        .to(st, { flick: 1, duration: 1.5, ease: 'sine.inOut', yoyo: true, repeat: 15 }, 0);
       // The star flares and settles; the echo brightens and the dust turns a little.
       gsap.timeline({ onUpdate: paint })
         .to(st, { flash: 1, duration: 0.9, ease: 'power2.out' })
@@ -72,8 +78,10 @@ export function draw(svg) {
     },
     move: aim,
     leave() {
+      run?.kill(); run = null;
       gsap.killTweensOf(st);
-      tw({ ...REST }, 2.4, 'power2.inOut');
+      // The swirl glides to a stop where it is.
+      tw({ ...REST, spin: st.spin + 0.004, flick: 0 }, 2.4, 'power2.inOut');
     },
   };
 }
