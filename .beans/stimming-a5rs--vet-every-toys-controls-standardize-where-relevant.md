@@ -68,7 +68,7 @@ A static read of each toy's `bar` spec (bean `stimming-lvkh`). 147 of 148 toys p
 | 7 | domino, pendulum, pool | Style their own icon inside a bar button (`.sg-btn .cube`, `.pat`, `svg.solid`). |
 | 7 | prism | Hides `.sg-tray` and `.sg-glass` while a piece is carried. |
 
-Two rules meet Tom's own yes: check 3 allows one word, and check 5 allows two, but five two-word verbs and Time of day came in on Tom's word. Tom rules: keep the rule and change the labels, or widen the rule.
+Tom, 2026-12-05: "Keep the rules". Checks 3 and 5 stand as written. The labels in the rows for checks 3 and 5 change, also the ones that came in on Tom's yes. Each new word needs Tom's yes before the edit.
 
 ## State of the first ten on 2026-11-17
 
