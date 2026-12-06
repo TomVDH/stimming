@@ -51,8 +51,9 @@ export function draw(svg) {
   const knots = [...svg.querySelectorAll('.knot')];
   const pip = svg.querySelector('.pip'), glow = svg.querySelector('.glow'), lens = svg.querySelector('.lens');
   // a: the arc's centre angle. s: its span; near alignment it wraps into a ring. mag: the star's magnification.
+  // drift and tw belong to the loop while the pointer stays.
   const REST = { a: -55, s: 150, mag: 0 };
-  const st = { ...REST };
+  const st = { ...REST, drift: 0, tw: 0 };
   const paint = () => {
     const w = 4.6 + 1.4 * (st.s - 90) / 170;
     const d = arc(st.a, st.s, w);
@@ -60,7 +61,7 @@ export function draw(svg) {
     veil.setAttribute('d', arc(st.a, st.s * 1.06, w * 2.6));
     // Star-forming knots stud the arc, stretched along it.
     knots.forEach((k, i) => {
-      const g = st.a + st.s * (-0.36 + 0.18 * i + 0.04 * Math.sin(i * 2.3)), r = g * DEG;
+      const g = st.a + st.s * (-0.36 + 0.18 * i + 0.04 * Math.sin(i * 2.3 + st.drift * 2 * Math.PI * st.mag)), r = g * DEG;
       k.setAttribute('transform', `translate(${f(C[0] + RE * Math.cos(r))} ${f(C[1] + RE * Math.sin(r))}) rotate(${f(g + 90)})`);
     });
     // The counter-image is small and faint, across the lens.
@@ -69,7 +70,8 @@ export function draw(svg) {
     // The star sits a little off the arc's middle, on the lens's critical curve.
     const g = (st.a + st.s * 0.08) * DEG;
     pip.setAttribute('transform', `translate(${f(C[0] + RE * Math.cos(g))} ${f(C[1] + RE * Math.sin(g))})`);
-    glow.setAttribute('r', f(7 + 7 * st.mag));
+    // The star twinkles as the lens's grain crosses it.
+    glow.setAttribute('r', f(7 + 7 * st.mag + 3.5 * st.tw * st.mag));
     lens.setAttribute('opacity', f(0.85 + 0.15 * st.mag));
   };
   paint();
@@ -88,14 +90,22 @@ export function draw(svg) {
     if (r > 6) to.a = near(Math.atan2(dy, dx) / DEG, st.a);
     tw(to, 2.2, 'power2.inOut');
   };
+  let run = null, live = false;
   return {
     enter(p) {
+      live = true;
       tw({ mag: 1 }, 1.8, 'power1.inOut');
       aim(p);
+      // While the pointer stays, the knots shimmer along the arc and the star twinkles.
+      run ??= gsap.timeline({ repeat: -1, onUpdate: paint })
+        .fromTo(st, { drift: 0 }, { drift: 1, duration: 10, ease: 'none' }, 0)
+        .to(st, { tw: 1, duration: 1.25, ease: 'sine.inOut', yoyo: true, repeat: 7 }, 0);
     },
     move: aim,
     leave() {
-      tw({ ...REST, a: near(REST.a, st.a) }, 2.4, 'power2.inOut');
+      live = false;
+      // The loop fades with the magnification, then stops.
+      gsap.to(st, { ...REST, a: near(REST.a, st.a), duration: 2.4, ease: 'power2.inOut', overwrite: 'auto', onUpdate: paint, onComplete() { if (!live) { run?.kill(); run = null; } } });
     },
   };
 }
