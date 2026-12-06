@@ -35,7 +35,7 @@ eng.rpm = eng.base;
 const HOVER_Y = V.hoverY;
 // The nose points at the camera, turned a little off the axis.
 const YAW0 = -Math.PI / 2 + 0.32;
-const craft = { y: HOVER_Y, vy: 0, x: 0, vx: 0, tx: 0, ty: HOVER_Y, yaw: 0 };
+const craft = { y: HOVER_Y, vy: 0, x: 0, vx: 0, tx: 0, ty: HOVER_Y, yaw: 0, vec: 0 };
 // The nozzles stand under the craft's centre, near world z -3.1.
 const NOZ_DY = V.nozDY, NOZ_Z = -3.1;
 
@@ -167,6 +167,8 @@ const snd = jetSound(kit);
 
 /* ---------- three ---------- */
 let renderer = null, post = null, S = null, camera = null, P = null, gas = null, vol = null, gasF = null, volF = null, heat2 = null;
+// The swivel pivot for each slot; the carryall has none.
+let PIV = [];
 let volScene = null, heatScene = null, planeScene = null, volLamps = null;
 // Ready once setup has finished; until then nothing draws.
 let ready = false;
@@ -197,6 +199,7 @@ async function setup() {
   stage.append(canvas);
   camera = new THREE.PerspectiveCamera(9, 1.6, 2, 40000);
   S = buildScene(veh);
+  PIV = SLOTS.map(([pt]) => S.craft.nozzles?.find(z => z.at === pt) || null);
   // Three jets: two hot nozzles and the cold lift fan.
   // One drawn plume per slot: the first exhaust, from the Lab build.
   P = makePlumes(4);
@@ -350,6 +353,7 @@ const SIM_DT = 1 / 60;
 const GAS_K = 0.55;
 let gasClock = 0;
 const tmp = new THREE.Vector3(), axis = new THREE.Vector3();
+const DOWN = new THREE.Vector3(0, -1, 0), lean = new THREE.Vector3(), invQ = new THREE.Quaternion();
 const jets = [0, 1, 2, 3].map(() => ({ n: new THREE.Vector3(), c: new THREE.Vector3(), a: new THREE.Vector3(0, -1, 0) }));
 const throttle = () => (eng.hand || eng.key || eng.blip > 0 ? 1 : eng.base);
 
@@ -365,8 +369,11 @@ function step(dt) {
   const ty = craft.ty + (eng.rpm - eng.base) * 2.4 + (eng.base - BASE0) * 1.2;
   craft.vy += ((ty - craft.y) * 2.2 - craft.vy * 2.4) * live;
   craft.y += craft.vy * live;
-  craft.vx += ((craft.tx - craft.x) * 0.9 - craft.vx * 1.6) * live;
+  const push = (craft.tx - craft.x) * 0.9 - craft.vx * 1.6;
+  craft.vx += push * live;
   craft.x += craft.vx * live;
+  // The nozzles lean against the push, 8 degrees at most.
+  craft.vec += (clamp(-push * 0.05, -0.14, 0.14) - craft.vec) * (1 - Math.exp(-live / 0.25));
   craft.yaw += (clamp(craft.tx * 0.05, -0.22, 0.22) - craft.yaw) * (1 - Math.exp(-live * 1.2));
   // Time for the flame runs while the scene drifts or the hand acts.
   // The hour eases toward the picked time of day.
@@ -463,6 +470,11 @@ function pose() {
   const roll = clamp(-craft.vx * 0.05, -0.12, 0.12) + (frozen ? 0 : Math.sin(clock * 0.7) * 0.006);
   const pitch = 0.035 + (frozen ? 0 : Math.sin(clock * 0.53 + 2) * 0.006);
   g.rotation.set(roll, YAW0 + craft.yaw, pitch, 'YZX');
+  // The swivel nozzles take the lean, plus a slow trim fore and aft.
+  invQ.copy(g.quaternion).invert();
+  lean.set(craft.vec, 0, 0).applyQuaternion(invQ);
+  lean.set(lean.x + (frozen ? 0 : Math.sin(clock * 0.7) * 0.026), -1, lean.z).normalize();
+  for (const z of PIV) z?.pivot.quaternion.setFromUnitVectors(DOWN, lean);
   g.updateMatrixWorld(true);
   axis.set(0, -1, 0).transformDirection(g.matrixWorld);
   const thr = eng.rpm * flick;
@@ -478,10 +490,12 @@ function pose() {
       return;
     }
     const fan = kind === 'fan';
-    j.n.copy(pt).applyMatrix4(g.matrixWorld);
-    j.a.copy(axis);
-    const lenG = j.n.y / Math.max(0.2, -axis.y);
-    j.c.copy(j.n).addScaledVector(axis, lenG);
+    // A swivel nozzle aims its own jet; the fan jet keeps the body axis.
+    const z = PIV[i];
+    if (z) { j.n.copy(z.exit).applyMatrix4(z.pivot.matrixWorld); j.a.copy(DOWN).transformDirection(z.pivot.matrixWorld); }
+    else { j.n.copy(pt).applyMatrix4(g.matrixWorld); j.a.copy(axis); }
+    const lenG = j.n.y / Math.max(0.2, -j.a.y);
+    j.c.copy(j.n).addScaledVector(j.a, lenG);
     // The pad gas reaches tune.reach metres; it touches the pad only when lower.
     const len = Math.min(lenG, tune.reach);
     const p = P[i];
@@ -491,15 +505,15 @@ function pose() {
     p.U.gain.value = plumeK * (fan ? 1 : tune.xRibbon);
     p.mesh.visible = fan || tune.xRibbon > 0;
     if (!fan) { p.U.r.value = JET_R; p.U.feather.value = tune.xFeather; p.U.spread.value = 0.11 + tune.xSpread; p.U.wide.value = 4.5 * tune.xRibW; }
-    p.lay(j.n, axis, fan ? len : Math.min(lenG, FL), camera.position);
+    p.lay(j.n, j.a, fan ? len : Math.min(lenG, FL), camera.position);
     // The gas: each jet drives its core down; the hot ones heat it.
     u.jetP[i].value.copy(j.n);
-    u.jetA[i].value.set(axis.x, axis.y, axis.z, len);
+    u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, len);
     u.jetK[i].value.set((fan ? 9 : 16) * (0.35 + 0.75 * eng.rpm), fan ? 0 : (6 + 26 * eng.rpm) * flick, (fan ? 1.2 : 11) * (0.4 + eng.rpm), fan ? 0.75 : Math.max(0.5, V.r));
     // The exhaust sim: the hot jets drive most of the flame's length.
     gasF.u.jetP[i].value.copy(j.n);
     if (!fan) {
-      gasF.u.jetA[i].value.set(axis.x, axis.y, axis.z, Math.min(FL * 0.8, lenG));
+      gasF.u.jetA[i].value.set(j.a.x, j.a.y, j.a.z, Math.min(FL * 0.8, lenG));
       gasF.u.jetK[i].value.set(JSPEED, (6 + 26 * eng.rpm) * flick, 0, JET_R);
     } else {
       gasF.u.jetA[i].value.copy(u.jetA[i].value);
@@ -510,7 +524,7 @@ function pose() {
     S.U.hot[i].value.set(j.c.x, 0, j.c.z, hot);
     S.U.noz[i].value.set(j.n.x, j.n.y, j.n.z, fan ? 0 : 2 + 6 * thr);
     // A lamp under each hot nozzle.
-    S.lamps[i].position.copy(j.n).addScaledVector(axis, 0.7);
+    S.lamps[i].position.copy(j.n).addScaledVector(j.a, 0.7);
     S.lamps[i].intensity = fan ? 0 : (3 + 16 * thr) * flick * V.lampK;
   });
   // One bounce lamp off the apron, between the hot pools; the gas has its own twins.

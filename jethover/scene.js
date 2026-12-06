@@ -344,7 +344,8 @@ export function buildCraft() {
     m.position.set(2.74, 0.0, side * 1.42);
     grp.add(m);
   }
-  // The swivel nozzles: short ducts bent straight down.
+  // The swivel nozzles: short ducts that turn on a pivot at the duct top.
+  const SWIVEL = 1.07;
   const duct = new THREE.CylinderGeometry(NOZ_R * 1.12, NOZ_R * 1.3, 0.9, 28, 1, true);
   const petals = new THREE.CylinderGeometry(NOZ_R, NOZ_R * 1.1, 0.4, 28, 1, true);
   // The hot throat: petals glow round a white-hot centre.
@@ -359,16 +360,22 @@ export function buildCraft() {
   })();
   const mouth = new THREE.CircleGeometry(NOZ_R * 0.97, 32);
   mouth.rotateX(Math.PI / 2);
+  const nozzles = [];
   for (const n of NOZ) {
+    const pivot = new THREE.Group();
+    pivot.position.set(n.x, n.y + SWIVEL, n.z);
+    grp.add(pivot);
     const d = new THREE.Mesh(duct, dark);
-    d.position.set(n.x, n.y + 0.62, n.z);
-    grp.add(d);
+    d.position.y = 0.62 - SWIVEL;
+    pivot.add(d);
     const p = new THREE.Mesh(petals, dark);
-    p.position.set(n.x, n.y + 0.2, n.z);
-    grp.add(p);
+    p.position.y = 0.2 - SWIVEL;
+    pivot.add(p);
     const g = new THREE.Mesh(mouth, glowMat);
-    g.position.set(n.x, n.y + 0.3, n.z);
-    grp.add(g);
+    g.position.y = 0.3 - SWIVEL;
+    pivot.add(g);
+    // The exit sits at the petal rim, in the pivot's frame.
+    nozzles.push({ at: n, pivot, exit: new THREE.Vector3(0, -SWIVEL, 0) });
   }
   // Gear: a nose leg and two mains, plain and dark.
   const leg = new THREE.CylinderGeometry(0.09, 0.09, 1.4, 12);
@@ -468,11 +475,11 @@ export function buildCraft() {
   // Steel rings round each swivel nozzle.
   const ring = new THREE.TorusGeometry(NOZ_R * 1.24, 0.035, 6, 28);
   ring.rotateX(Math.PI / 2);
-  for (const n of NOZ) {
+  for (const { pivot } of nozzles) {
     for (const dy of [0.42, 0.72, 1.02]) {
       const r = new THREE.Mesh(ring, steel);
-      r.position.set(n.x, n.y + dy, n.z);
-      grp.add(r);
+      r.position.y = dy - SWIVEL;
+      pivot.add(r);
     }
   }
   // The lift fan's duct under the body.
@@ -493,7 +500,7 @@ export function buildCraft() {
   const tail = new THREE.Mesh(dot3, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.98, 0.94).multiplyScalar(2.0), fog: false }));
   tail.position.set(-7.75, 0.2, 0);
   grp.add(tail);
-  return { grp, uGlow };
+  return { grp, uGlow, nozzles };
 }
 
 
