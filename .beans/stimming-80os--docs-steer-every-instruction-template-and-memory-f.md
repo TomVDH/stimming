@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-06T19:05:45Z
-updated_at: 2026-12-06T19:21:42Z
+updated_at: 2026-12-06T19:22:42Z
 parent: stimming-wr49
 ---
 
@@ -24,7 +24,7 @@ Plain fixes (rulings exist):
 - [x] Memory: drop duplicate server and Playwright files; fix stale entries
 
 Needs Tom's ruling first:
-- [ ] Focus: ink bar everywhere, or a --focus ring off the bar?
+- [ ] Focus: ink bar everywhere, or a --focus ring off the bar? (Tom, 2026-12-06: skip for now, an accessibility pass later)
 - [x] Lab control heights (Tom, 2026-12-06: 44 px everywhere): toybench 40/34 px vs One Control Size 44 px; desk.css copies vs sg- parts
 - [ ] Optional: a hookify drift rule for .stim-bar, --chip, hard offset shadows, playwright
 
