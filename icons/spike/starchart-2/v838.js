@@ -33,18 +33,26 @@ export const markup = `<defs>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RD + 9}" fill="url(#scm-haze)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RD}" fill="url(#scm-dust)"/>
 <g clip-path="url(#scm-clip)">
+  <circle class="echo2" cx="${C[0]}" cy="${C[1]}" fill="url(#scm-echo)" opacity="0.28"/>
   <circle class="echo" cx="${C[0]}" cy="${C[1]}" fill="url(#scm-echo)"/>
+  <!-- The echo's front is two strokes, not a blur; the lanes break it. -->
+  <circle class="frontw" cx="${C[0]}" cy="${C[1]}" fill="none" stroke="oklch(0.95 0.04 225)" stroke-width="4" opacity="0.12"/>
+  <circle class="front" cx="${C[0]}" cy="${C[1]}" fill="none" stroke="oklch(0.97 0.03 220)" stroke-width="0.9" opacity="0.35"/>
   <g class="lanes">${LANES}</g>
 </g>
 <!-- Dust has no hard edge, so the shared light falls on the star alone. -->
 <circle class="star" cx="${C[0]}" cy="${C[1]}" fill="url(#scm-star)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="4.2" fill="url(#scm-body)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="4.2" fill="url(#scm-lit)"/>
-<circle cx="${C[0]}" cy="${C[1]}" r="4.2" fill="none" stroke="url(#scm-rim)" stroke-width="1.2"/>`;
+<circle cx="${C[0]}" cy="${C[1]}" r="4.2" fill="none" stroke="url(#scm-rim)" stroke-width="1.2"/>
+<!-- A hard edge line, then a faint ring just outside it. -->
+<circle cx="${C[0]}" cy="${C[1]}" r="5" fill="none" stroke="oklch(0.9 0.1 50)" stroke-width="0.7" opacity="0.5"/>
+<circle class="ring2" cx="${C[0]}" cy="${C[1]}" r="7.4" fill="none" stroke="oklch(0.8 0.13 40)" stroke-width="0.7" opacity="0.22"/>`;
 
 export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const echo2 = svg.querySelector('.echo2'), front = svg.querySelector('.front'), frontw = svg.querySelector('.frontw');
   const echo = svg.querySelector('.echo'), star = svg.querySelector('.star'), lanes = svg.querySelector('.lanes');
   // re: the echo's radius. lit: its light. flash: the star's outburst. turn: the dust's slow swirl.
   // spin and flick belong to the loop while the pointer stays.
@@ -54,6 +62,10 @@ export function draw(svg) {
     // The echo band sits at 0.83 of the gradient's radius.
     echo.setAttribute('r', f(st.re / 0.83));
     echo.setAttribute('opacity', f(st.lit * (1 - 0.15 * st.flick)));
+    // An older, fainter echo trails inside; the front rides the bright band.
+    echo2.setAttribute('r', f(st.re * 0.58 / 0.83));
+    front.setAttribute('r', f(st.re * 0.98)); frontw.setAttribute('r', f(st.re * 0.98));
+    front.setAttribute('opacity', f(0.35 * st.lit / 0.45 * 0.7));
     star.setAttribute('r', f(9 + 12 * st.flash + 3 * st.flick * st.turn));
     lanes.setAttribute('transform', `rotate(${f(st.turn * 14 + st.spin * 360)} ${C[0]} ${C[1]})`);
   };
