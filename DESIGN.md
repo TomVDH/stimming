@@ -338,7 +338,7 @@ The system is a hybrid, and each layer has its own device.
 **The No Hard Shadow Rule.** No surface wears a hard offset shadow: no control, no sheet, no icon. A soft halo is fine. Light sources (the footer glow, lamps in a toy) may glow.
 
 **The Stage Text Edge Rule (Tom, 2026-12-06: "Split by role").** Text on a stage takes one of two edges, by its role. Never both on one piece of text, never mixed inside one card.
-- **Stroke:** controls and labels. Iosevka Term Slab caps: bar words, keycaps, tray names, card and fact labels. A dark stroke in `--ink` under the fill (`-webkit-text-stroke` with `paint-order: stroke fill`). Its width grows with the text: `0.25em`, the bar's 3.5 px at 14 px.
+- **Stroke:** controls and labels. Iosevka Term Slab caps: bar words, keycaps, tray names, card and fact labels. A dark stroke in `--ink` under the fill (`-webkit-text-stroke` with `paint-order: stroke fill`). One width at every size: `--edge`, 3.5 px.
 - **Halo:** reading text. B612: names, values, sentences, the article, the tray's about text, the annex credit, the logo. The soft `--halo` only, no stroke.
 
 ## Shapes
