@@ -25,7 +25,7 @@ interface Actions {
 }
 const act: Actions = { time() {}, fog() {}, storm() {}, horn() {} };
 const ui = initPage({ id: 'foghorn', bar: {
-  choice: { label: 'Time of day', value: 'night', options: [
+  choice: { label: 'Time', value: 'night', options: [
     { value: 'dusk', label: 'Dusk', key: '1' },
     { value: 'night', label: 'Night', key: '2' },
     { value: 'dawn', label: 'Dawn', key: '3' },
