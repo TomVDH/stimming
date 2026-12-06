@@ -39,7 +39,7 @@
 
 <script type="module">
 // The toy names its own note player sound(), so the shell's toggle is shellSound.
-import { initPage, sound as shellSound } from '../shared/stim.js';
+import { initPage, onQuality, sound as shellSound } from '../shared/stim.js';
 // The toy's closure below fills in setScale.
 let setScale = v => {};
 // The shell builds the bar from this spec; the scale choice calls setScale.
@@ -860,6 +860,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) wake
 tune();
 layout();
 new ResizeObserver(layout).observe(panel);
+// A new quality choice clears the slow-frame step.
+onQuality(() => { lowDpr = false; slow = 0; layout(); });
 })();
 </script>
 <script type="module">
