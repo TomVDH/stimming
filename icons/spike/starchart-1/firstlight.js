@@ -52,9 +52,9 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const hole = svg.querySelector('.hole'), front = svg.querySelector('.front'), glow = svg.querySelector('.glow');
   const edges = [...svg.querySelectorAll('.edge')], rays = [...svg.querySelectorAll('.ray')];
-  // r: the bubble's reach. ox, oy: where it breaks out fastest. lit: the light.
+  // r: the bubble's reach. ox, oy: where it breaks out fastest. lit: the light. run: the flicker, in loops.
   const REST = { r: 20, ox: 0, oy: 0, lit: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     const x = S[0] + st.ox, y = S[1] + st.oy;
     hole.setAttribute('cx', f(x)); hole.setAttribute('cy', f(y)); hole.setAttribute('r', f(st.r * 1.25));
@@ -63,8 +63,13 @@ export function draw(svg) {
       e.setAttribute('cx', f(x)); e.setAttribute('cy', f(y)); e.setAttribute('r', f(st.r));
       e.setAttribute('opacity', f(+e.dataset.o * (0.7 + 0.6 * st.lit)));
     });
-    rays.forEach(e => e.setAttribute('d', shaft(RAYS[+e.dataset.i], 0.75 + 0.25 * st.lit)));
-    rays.forEach(e => e.setAttribute('opacity', f(0.16 + 0.16 * st.lit)));
+    // Each shaft waxes and wanes on its own beat, as fog drifts across.
+    const T = 2 * Math.PI * st.run;
+    rays.forEach(e => {
+      const i = +e.dataset.i, w = st.lit * Math.sin(T * (1 + i % 3) + i * 2.3);
+      e.setAttribute('d', shaft(RAYS[i], 0.75 + 0.25 * st.lit + 0.06 * w));
+      e.setAttribute('opacity', f(0.16 + 0.16 * st.lit + 0.1 * w));
+    });
     glow.setAttribute('r', f(11 + 5 * st.lit));
   };
   paint();
@@ -72,9 +77,17 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The bubble breaks out fastest toward the pointer.
   const aim = p => p && tw({ ox: clamp((p[0] - S[0]) * 0.12, -6, 6), oy: clamp((p[1] - S[1]) * 0.12, -6, 6) }, 2.6);
+  let loop = null;
   return {
-    enter(p) { tw({ r: 30, lit: 1 }, 3.2, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ r: 30, lit: 1 }, 3.2, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 14, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 3, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 3, 'power2.inOut');
+    },
   };
 }

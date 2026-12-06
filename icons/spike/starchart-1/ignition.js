@@ -64,13 +64,17 @@ export function draw(svg) {
   const core = svg.querySelector('.core'), spark = svg.querySelector('.spark'), glob = svg.querySelector('.glob');
   const rims = [...svg.querySelectorAll('.rim')], neb = svg.querySelector('.neb'), lane = svg.querySelector('.lane');
   // burn: the newborn star's glow. dx, dy: where the dust is thinnest.
+  // run: the glow's flicker, in loops.
   const REST = { burn: 0.2, dx: 0, dy: 0, s: 1 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     const x = G[0] + 4 + st.dx, y = G[1] + 6 + st.dy;
+    // The young star flickers through the dust; the flicker is zero at rest burn.
+    const T = 2 * Math.PI * st.run, e = clamp((st.burn - REST.burn) / (1 - REST.burn), 0, 1);
+    const fl = e * (0.65 * Math.sin(T + 0.8) + 0.35 * Math.sin(3 * T + 2.4));
     core.setAttribute('cx', f(x)); core.setAttribute('cy', f(y));
-    core.setAttribute('r', f(12 + 12 * st.burn));
-    core.setAttribute('opacity', f(0.35 + 0.65 * st.burn));
+    core.setAttribute('r', f(12 + 12 * st.burn + 1.5 * fl));
+    core.setAttribute('opacity', f(clamp(0.35 + 0.65 * st.burn - 0.12 * Math.abs(fl), 0, 1)));
     spark.setAttribute('cx', f(x)); spark.setAttribute('cy', f(y));
     spark.setAttribute('opacity', f(clamp((st.burn - 0.55) * 2.2, 0, 1)));
     // The dust lane draws back a little as the star burns.
@@ -84,9 +88,18 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The glow shows through where the pointer is, within the globule.
   const aim = p => p && tw({ dx: clamp((p[0] - G[0]) * 0.2, -8, 8), dy: clamp((p[1] - G[1]) * 0.2, -8, 8) }, 2.4);
+  let loop = null;
   return {
-    enter(p) { tw({ burn: 1, s: 1.02 }, 3, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ burn: 1, s: 1.02 }, 3, 'power1.inOut');
+      // Whole beats per loop, so each loop joins the next.
+      loop ??= gsap.to(st, { run: '+=1', duration: 9, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.8, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 2.8, 'power2.inOut');
+    },
   };
 }

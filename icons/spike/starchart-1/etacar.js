@@ -62,16 +62,18 @@ export function draw(svg) {
   const clip = svg.querySelector('.clip'), mottle = svg.querySelector('.mottle');
   const shell = svg.querySelector('.shell'), ring2 = svg.querySelector('.ring2');
   const star = svg.querySelector('.star'), haze = svg.querySelector('.haze');
-  // a: the axis, pointing to the near lobe. up: the star's flare.
+  // a: the axis, pointing to the near lobe. up: the star's flare. run: the drift, in loops.
   const REST = { a: 118, up: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     const n = lobe(st.a, OFF, RA, RB), b = lobe(st.a, -OFF, RA * 0.96, RB * 0.96);
     nears.forEach(p => p.setAttribute('d', n));
     fars.forEach(p => p.setAttribute('d', b));
     clip.setAttribute('d', n);
     // The knots turn with the lobe and drift outward on enter.
-    mottle.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(st.a)}) translate(${f(3 * st.up)} 0)`);
+    // While lit, the knots and dust drift slowly inside the lobe.
+    const T = 2 * Math.PI * st.run, dx = 3 * st.up + 2.5 * st.up * Math.sin(T), dy = 1.5 * st.up * Math.sin(2 * T + 1);
+    mottle.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(st.a)}) translate(${f(dx)} ${f(dy)})`);
     shell.setAttribute('d', lobe(st.a, OFF + 4, RA + 7, RB + 6) + lobe(st.a, -OFF - 4, RA + 6, RB + 5));
     shell.setAttribute('opacity', f(0.12 + 0.14 * st.up));
     line.setAttribute('opacity', f(0.4 + 0.4 * st.up));
@@ -91,9 +93,17 @@ export function draw(svg) {
     while (t - REST.a < -180) t += 360;
     tw({ a: Math.max(REST.a - 50, Math.min(REST.a + 50, t)) }, 2.2);
   };
+  let loop = null;
   return {
-    enter(p) { tw({ up: 1 }, 2.4, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ up: 1 }, 2.4, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 14, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.4, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 2.4, 'power2.inOut');
+    },
   };
 }

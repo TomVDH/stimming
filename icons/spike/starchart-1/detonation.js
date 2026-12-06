@@ -49,9 +49,9 @@ export function draw(svg) {
   const q = s => svg.querySelector(s);
   const compG = q('.comp'), side = q('.side'), gas = q('.gas'), br = q('.bridge'), disk = q('.disk');
   const shell = q('.shell'), flash = q('.flash'), glow = q('.glow'), streak = q('.streak'), dot = q('.dot');
-  // a: the companion's place round the dwarf. r, s: the shell's reach and light. b: the flash. gone: the dwarf is spent.
+  // a: the companion's place round the dwarf. r, s: the shell's reach and light. b: the flash. gone: the dwarf is spent. run: the shell's boil, in loops.
   const REST = { a: -38, r: 1, s: 0, b: 0, gone: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     const c = comp(st.a);
     compG.setAttribute('transform', `translate(${f(c[0])} ${f(c[1])})`);
@@ -62,7 +62,9 @@ export function draw(svg) {
     br.setAttribute('d', bridge(c));
     br.setAttribute('opacity', f(1 - st.gone));
     disk.setAttribute('opacity', f(0.6 * (1 - st.gone)));
-    shell.setAttribute('r', f(st.r)); shell.setAttribute('opacity', f(st.s));
+    // The shell's gas boils slowly; the boil scales with gone.
+    const T = 2 * Math.PI * st.run, g = st.gone;
+    shell.setAttribute('r', f(st.r * (1 + 0.04 * g * Math.sin(2 * T)))); shell.setAttribute('opacity', f(st.s * (1 + 0.2 * g * Math.sin(3 * T + 1))));
     flash.setAttribute('opacity', f(0.9 * st.b));
     glow.setAttribute('r', f(6 + 16 * st.b));
     streak.setAttribute('rx', f(12 + 30 * st.b));
@@ -73,7 +75,7 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer moves the companion round its orbit.
   const aim = p => p && tw({ a: clamp(Math.atan2(p[1] - W[1], p[0] - W[0]) / DEG, -80, 20) }, 3, 'power2.inOut');
-  let blast = null;
+  let blast = null, loop = null;
   return {
     enter(p) {
       blast?.kill();
@@ -84,11 +86,13 @@ export function draw(svg) {
         .to(st, { b: 0.1, duration: 2.6, ease: 'power2.inOut' })
         .to(st, { r: 46, duration: 4, ease: 'power3.out' }, 0)
         .to(st, { s: 0.45, duration: 3, ease: 'power1.in' }, 1);
+      loop ??= gsap.to(st, { run: '+=1', duration: 18, ease: 'none', repeat: -1, onUpdate: paint });
       aim(p);
     },
     move: aim,
     leave() {
       blast?.kill(); blast = null;
+      loop?.kill(); loop = null;
       tw({ ...REST, r: st.r }, 2.8, 'power2.inOut');
     },
   };

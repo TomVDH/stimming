@@ -30,12 +30,14 @@ export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sys = svg.querySelector('.sys'), glow = svg.querySelector('.glow');
-  // x: where the world stands against the star. b: the light.
+  // x: where the world stands against the star. b: the light. run: the drift, in loops.
   const REST = { x: 34, b: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
-    const y = C[1] + st.x * Math.tan(TILT * Math.PI / 180);
-    sys.setAttribute('transform', `translate(${f(C[0] + st.x)} ${f(y)}) rotate(${TILT})`);
+    // The rings drift along their own plane, scaled by the light.
+    const x = st.x + 4 * st.b * Math.sin(2 * Math.PI * st.run);
+    const y = C[1] + x * Math.tan(TILT * Math.PI / 180);
+    sys.setAttribute('transform', `translate(${f(C[0] + x)} ${f(y)}) rotate(${TILT})`);
     glow.setAttribute('r', f(40 + 8 * st.b));
   };
   paint();
@@ -43,9 +45,17 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer slides the rings across the face of the star.
   const aim = p => p && tw({ x: clamp((p[0] - C[0]) * 0.6, -30, 30) }, 3, 'power2.inOut');
+  let drift = null;
   return {
-    enter(p) { tw({ b: 1 }, 2.2, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ b: 1 }, 2.2, 'power1.inOut');
+      drift ??= gsap.to(st, { run: '+=1', duration: 24, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 3, 'power2.inOut'); },
+    leave() {
+      drift?.kill(); drift = null;
+      tw({ ...REST }, 3, 'power2.inOut');
+    },
   };
 }

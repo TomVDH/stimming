@@ -29,24 +29,39 @@ export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const q = s => svg.querySelector(s), neb = q('.neb'), glow = q('.glow'), dwarf = q('.dwarf');
-  // b: the light. a: the ring's turn. s: its squash as we look along the barrel.
+  const knots = [...q('.knots').children];
+  // b: the light. a: the ring's turn. s: its squash as we look along the barrel. run: the boil, in loops.
   const REST = { b: 0, a: -12, s: 1 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     const k = 1 + 0.07 * st.b;
     neb.setAttribute('transform', `rotate(${f(st.a)} 64 64) translate(64 64) scale(${f(k)} ${f(k * st.s)}) translate(-64 -64)`);
     neb.setAttribute('opacity', f(0.85 + 0.15 * st.b));
     glow.setAttribute('r', f(5 + 5 * st.b)); glow.setAttribute('opacity', f(0.6 + 0.4 * st.b));
     dwarf.setAttribute('opacity', f(0.7 + 0.3 * st.b));
+    // Each gas knot boils on its own beat, scaled by the light.
+    const T = 2 * Math.PI * st.run;
+    knots.forEach((e, i) => {
+      const [, , r, o] = KNOTS[i], w = st.b * Math.sin(T * (1 + i % 2) + i * 2.3);
+      e.setAttribute('r', f(r * (1 + 0.08 * w))); e.setAttribute('opacity', f(o * (1 + 0.3 * w)));
+    });
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer turns the ring and tips it a little off end on.
   const aim = p => p && tw({ a: clamp(-12 + (p[0] - C[0]) * 0.3, -30, 6), s: clamp(1 - Math.abs(p[1] - C[1]) / 220, 0.75, 1) }, 2.6, 'power2.inOut');
+  let boil = null;
   return {
-    enter(p) { tw({ b: 1 }, 2.4, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ b: 1 }, 2.4, 'power1.inOut');
+      boil ??= gsap.to(st, { run: '+=1', duration: 12, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.6, 'power2.inOut'); },
+    leave() {
+      boil?.kill(); boil = null;
+      tw({ ...REST }, 2.6, 'power2.inOut');
+    },
   };
 }

@@ -43,7 +43,7 @@ export function draw(svg) {
   const cells = svg.querySelector('.cells'), smoke = svg.querySelector('.smoke'), world = svg.querySelector('.world');
   // x: the world on its chord. s: the star's swell. drift: the cells and smoke.
   const REST = { x: 84, s: 1, drift: 0, glow: 0.7 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   // The world crosses on a shallow tilted chord.
   const chord = x => C[1] - 10 + (x - C[0]) * 0.18;
   const paint = () => {
@@ -51,8 +51,10 @@ export function draw(svg) {
     star.setAttribute('transform', `translate(${o}) scale(${f(st.s)}) translate(${-C[0]} ${-C[1]})`);
     halo.setAttribute('opacity', f(st.glow));
     halo.setAttribute('r', f((R + 12) * st.s));
-    cells.setAttribute('transform', `translate(${f(st.drift * 6)} ${f(-st.drift * 3)})`);
-    smoke.setAttribute('transform', `translate(${f(-st.drift * 10)} 0)`);
+    // The surface churns slowly while hovered.
+    const w = 2 * Math.PI * st.run;
+    cells.setAttribute('transform', `translate(${f(st.drift * (6 + 2 * Math.sin(w)))} ${f(st.drift * (-3 + 2 * Math.cos(w)))})`);
+    smoke.setAttribute('transform', `translate(${f(st.drift * (-10 + 3 * Math.sin(w)))} 0)`);
     world.setAttribute('cx', f(st.x));
     world.setAttribute('cy', f(chord(st.x)));
   };
@@ -61,13 +63,16 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer pulls the world along its chord; it moves at a heavy pace.
   const aim = p => p && tw({ x: clamp(p[0], C[0] - R + 8, C[0] + R - 8) }, 1.8);
+  let loop = null;
   return {
     enter(p) {
       tw({ s: 1.04, glow: 1, drift: 1 }, 2.6, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 18, ease: 'none', repeat: -1, onUpdate: paint });
       aim(p);
     },
     move: aim,
     leave() {
+      loop?.kill(); loop = null;
       tw({ ...REST }, 2.2, 'power2.inOut');
     },
   };

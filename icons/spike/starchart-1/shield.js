@@ -54,9 +54,11 @@ export function draw(svg) {
   const wind = svg.querySelector('.wind'), poles = [...svg.querySelectorAll('.pole')];
   // d: how far the field holds the wind off. on: the light.
   const REST = { d: 0.5, on: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
-    const h = hollow(st.d), b = bow(st.d);
+    // The wind gusts on the field while hovered.
+    const g = st.d + (0.06 * Math.sin(2 * Math.PI * st.run) + 0.03 * Math.sin(4 * Math.PI * st.run + 1)) * st.on;
+    const h = hollow(g), b = bow(g);
     hol.setAttribute('d', h);
     rims.forEach(e => e.setAttribute('d', b));
     glows.forEach(e => { e.setAttribute('d', b); e.setAttribute('opacity', f(+e.dataset.o * (0.7 + 0.6 * st.on))); });
@@ -68,9 +70,17 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer on the sun side presses the wind harder; the field gives way.
   const aim = p => p && tw({ d: clamp((p[0] - 20) / 90, 0, 1) }, 2.4, 'power2.inOut');
+  let loop = null;
   return {
-    enter(p) { tw({ on: 1 }, 2.2, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ on: 1 }, 2.2, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 12, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.8, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 2.8, 'power2.inOut');
+    },
   };
 }

@@ -45,28 +45,36 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sun = svg.querySelector('.sun'), glow = svg.querySelector('.glow');
   const lamps = [...svg.querySelectorAll('.lamp')], fog = svg.querySelector('.fog');
-  // x, y: the star behind the crown. up: its rise. drift: the fog.
+  const [low, high] = svg.querySelectorAll('.fog ellipse');
+  // x, y: the star behind the crown. up: its rise. drift: the fog. run: the fog's roll, in loops.
   const REST = { x: 60, y: 24, up: 0, drift: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     sun.setAttribute('transform', `translate(${f(st.x)} ${f(st.y)})`);
     glow.setAttribute('r', f(22 + 14 * st.up));
     lamps.forEach(g => { g.setAttribute('cx', f(st.x)); g.setAttribute('cy', f(st.y)); });
     fog.setAttribute('transform', `translate(${f(st.drift * 8)} ${f(-st.drift * 3)})`);
     fog.setAttribute('opacity', f(0.8 + 0.2 * st.up));
+    // The two fog banks roll past each other, scaled by the rise.
+    const T = 2 * Math.PI * st.run;
+    low.setAttribute('cx', f(64 + 3.5 * st.up * Math.sin(T)));
+    high.setAttribute('cx', f(58 - 3 * st.up * Math.sin(T + 1.3)));
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The star stays near the crown; the pointer leans it left or right.
   const aim = p => p && tw({ x: clamp(66 + (p[0] - 64) * 0.4, 50, 82) }, 1.8);
+  let roll = null;
   return {
     enter(p) {
       tw({ y: 9, up: 1, drift: 1 }, 2.6, 'power1.inOut');
+      roll ??= gsap.to(st, { run: '+=1', duration: 14, ease: 'none', repeat: -1, onUpdate: paint });
       aim(p);
     },
     move: aim,
     leave() {
+      roll?.kill(); roll = null;
       tw({ ...REST }, 2.4, 'power2.inOut');
     },
   };

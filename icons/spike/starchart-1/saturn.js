@@ -36,11 +36,13 @@ export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rgs = [...svg.querySelectorAll('.rg')], shadow = svg.querySelector('.shadow'), glow = svg.querySelector('.glow');
-  // open: how far the rings open toward us, in degrees. b: the light.
+  // open: how far the rings open toward us, in degrees. b: the light. run: the nod, in loops.
   const REST = { open: 15, b: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
-    const ry = RX * Math.sin(st.open * Math.PI / 180);
+    // The rings nod open and shut, scaled by the light.
+    const open = st.open + 2 * st.b * Math.sin(2 * Math.PI * st.run);
+    const ry = RX * Math.sin(open * Math.PI / 180);
     rgs.forEach(e => e.setAttribute('ry', f(ry)));
     shadow.setAttribute('ry', f(ry * 0.55)); shadow.setAttribute('cy', f(-ry * 0.25));
     glow.setAttribute('opacity', f(0.5 + 0.5 * st.b));
@@ -51,9 +53,17 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer high or low opens the rings or closes them edge on.
   const aim = p => p && tw({ open: clamp(15 + (C[1] - p[1]) * 0.25, 4, 27) }, 2.6, 'power2.inOut');
+  let nod = null;
   return {
-    enter(p) { tw({ b: 1 }, 2.2, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ b: 1 }, 2.2, 'power1.inOut');
+      nod ??= gsap.to(st, { run: '+=1', duration: 20, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.8, 'power2.inOut'); },
+    leave() {
+      nod?.kill(); nod = null;
+      tw({ ...REST }, 2.8, 'power2.inOut');
+    },
   };
 }

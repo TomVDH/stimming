@@ -43,17 +43,20 @@ export function draw(svg) {
   const by = (sel, id) => svg.querySelector(`${sel}[data-who="${id}"]`);
   const tails = [...svg.querySelectorAll('.tl')], burst = svg.querySelector('.burst');
   // k: how far the collision has run. a: the pair's turn round each other. b: the light.
+  // run: the tails' sway, in loops.
   const REST = { k: 0, a: 0, b: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     const pos = {};
-    PAIR.forEach(g => {
+    PAIR.forEach((g, i) => {
       const ang = (g.a + st.a + 22 * st.k) * DEG, d = g.d * (1 - 0.25 * st.k);
       const p = [C[0] + Math.cos(ang) * d, C[1] + Math.sin(ang) * d];
       pos[g.id] = p;
       by('.gx', g.id).setAttribute('transform', `translate(${f(p[0])} ${f(p[1])}) rotate(${f(g.tilt + st.a + 22 * st.k)})`);
-      const L = g.L * (1 + 0.3 * st.k), t = tail(p, g.t + st.a, g.bend * (1 + 0.3 * st.k), L, 5 * g.s);
-      tails.filter(e => e.dataset.who === g.id).forEach(e => e.setAttribute('d', e.classList.contains('wide') ? tail(p, g.t + st.a, g.bend * (1 + 0.3 * st.k), L, 11 * g.s).d : t.d));
+      // Each tail sways a few degrees on its own beat; the sway scales with the light.
+      const bend = g.bend * (1 + 0.3 * st.k) + 5 * st.b * Math.sin(2 * Math.PI * st.run + i * 2.2);
+      const L = g.L * (1 + 0.3 * st.k), t = tail(p, g.t + st.a, bend, L, 5 * g.s);
+      tails.filter(e => e.dataset.who === g.id).forEach(e => e.setAttribute('d', e.classList.contains('wide') ? tail(p, g.t + st.a, bend, L, 11 * g.s).d : t.d));
       const tg = by('.tg', g.id);
       tg.setAttribute('x1', f(p[0])); tg.setAttribute('y1', f(p[1])); tg.setAttribute('x2', f(t.end[0])); tg.setAttribute('y2', f(t.end[1]));
     });
@@ -65,10 +68,18 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer turns the pair a little round each other.
   const aim = p => p && tw({ a: clamp((p[0] - C[0]) * 0.15, -10, 10) }, 2.6, 'power2.inOut');
+  let loop = null;
   return {
     // The two close in, their tails pull out, new stars light.
-    enter(p) { tw({ b: 1, k: 1 }, 4, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ b: 1, k: 1 }, 4, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 14, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 3.2, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 3.2, 'power2.inOut');
+    },
   };
 }

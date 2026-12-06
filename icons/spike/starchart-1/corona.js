@@ -60,11 +60,13 @@ export function draw(svg) {
   const rays = [...svg.querySelectorAll('.ray')], moon = svg.querySelector('.moon');
   const bead = svg.querySelector('.bead'), glow = svg.querySelector('.glow'), flare = svg.querySelector('.flare');
   const inner = svg.querySelector('.inner'), haze = svg.querySelector('.haze');
-  // ox, oy: the moon's slip off centre. crown: the streamers' reach.
+  // ox, oy: the moon's slip off centre. crown: the streamers' reach. run: the shimmer, in loops.
   const REST = { ox: -1.2, oy: 1.2, crown: 0.75 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
-    rays.forEach(e => e.setAttribute('d', ray(RAYS[+e.dataset.i], st.crown)));
+    // Each ray shimmers on its own beat; the shimmer scales with the crown.
+    const h = (st.crown - 0.75) * 4, T = 2 * Math.PI * st.run;
+    rays.forEach(e => { const i = +e.dataset.i; e.setAttribute('d', ray(RAYS[i], st.crown * (1 + 0.08 * h * Math.sin(T * (1 + i % 3) + hash(i + 50) * 6.28)))); });
     moon.setAttribute('transform', `translate(${f(C[0] + st.ox)} ${f(C[1] + st.oy)})`);
     // The bead sits on the sun's edge, opposite the moon's slip.
     const m = Math.hypot(st.ox, st.oy) || 1, ux = -st.ox / m, uy = -st.oy / m;
@@ -85,9 +87,17 @@ export function draw(svg) {
     const dx = p[0] - C[0], dy = p[1] - C[1], d = Math.hypot(dx, dy) || 1;
     tw({ ox: -dx / d * 3.4, oy: -dy / d * 3.4 }, 2.2);
   };
+  let loop = null;
   return {
-    enter(p) { tw({ crown: 1 }, 2.6, 'power1.inOut'); aim(p || [96, 30]); },
+    enter(p) {
+      tw({ crown: 1 }, 2.6, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 12, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p || [96, 30]);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.4, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 2.4, 'power2.inOut');
+    },
   };
 }

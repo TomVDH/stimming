@@ -41,9 +41,10 @@ export function draw(svg) {
   const tilts = [...svg.querySelectorAll('.tilt')], disks = [...svg.querySelectorAll('.disk')], haze = svg.querySelector('.haze');
   // a: the bright side of the ring. band: the disk's half height. tilt: the disk's lean.
   const REST = { a: -30, band: 2.2, tilt: -6, glow: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
-    spin.setAttribute('transform', `rotate(${f(st.a)} ${C[0]} ${C[1]})`);
+    // The ring's hot side wanders slowly while hovered.
+    spin.setAttribute('transform', `rotate(${f(st.a + 6 * Math.sin(2 * Math.PI * st.run) * st.glow)} ${C[0]} ${C[1]})`);
     ring.setAttribute('stroke-width', f(2.6 + 1.2 * st.glow));
     bloom.setAttribute('opacity', f(0.45 + 0.45 * st.glow));
     tilts.forEach(t => t.setAttribute('transform', `rotate(${f(st.tilt)} ${C[0]} ${C[1]})`));
@@ -61,13 +62,16 @@ export function draw(svg) {
     while (t - st.a < -180) t += 360;
     tw({ a: t, tilt: clamp(-(p[1] - C[1]) * 0.2, -12, 12) }, 1.8);
   };
+  let loop = null;
   return {
     enter(p) {
       tw({ band: 4.4, glow: 1 }, 2.4, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 16, ease: 'none', repeat: -1, onUpdate: paint });
       aim(p);
     },
     move: aim,
     leave() {
+      loop?.kill(); loop = null;
       let a = REST.a;
       while (a - st.a > 180) a -= 360;
       while (a - st.a < -180) a += 360;

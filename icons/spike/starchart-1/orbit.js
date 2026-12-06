@@ -19,13 +19,16 @@ const sweep = (v, k) => {
   return `M${F[0]} ${F[1]}L` + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
 };
 // Beads at equal steps of time: sparse near the star, crowded far out.
-const BEADS = Array.from({ length: 28 }, (_, i) => {
-  const m = i / 28 * Math.PI * 2;
+const NB = 28;
+// The bead at time step u: its place and its distance.
+const bead = u => {
+  const m = u / NB * Math.PI * 2;
   let e = m;
   for (let n = 0; n < 8; n++) e = m + E * Math.sin(e);
   const v = 2 * Math.atan(Math.sqrt((1 + E) / (1 - E)) * Math.tan(e / 2)) / DEG;
   return [at(v), rad(v)];
-});
+};
+const BEADS = Array.from({ length: NB }, (_, i) => bead(i));
 const CEN = [F[0] + A * E * Math.cos(M * DEG), F[1] + A * E * Math.sin(M * DEG)];
 
 export const markup = `<defs>
@@ -61,9 +64,10 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const world = svg.querySelector('.world'), shade = svg.querySelector('.shade');
   const sw = svg.querySelector('.sweep'), glow = svg.querySelector('.glow'), beads = svg.querySelector('.beads');
-  // v: the world's place on its orbit. k: the sweep's reach.
+  const dots = [...beads.children];
+  // v: the world's place on its orbit. k: the sweep's reach. run: the beads' flow, in bead steps.
   const REST = { v: 105, k: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     const p = at(st.v);
     world.setAttribute('transform', `translate(${f(p[0])} ${f(p[1])})`);
@@ -74,6 +78,12 @@ export function draw(svg) {
     sw.setAttribute('opacity', f(st.k));
     glow.setAttribute('r', f(13 + 4 * st.k));
     beads.setAttribute('opacity', f(0.6 + 0.4 * st.k));
+    // The time beads flow along the orbit at the world's own pace.
+    dots.forEach((e, i) => {
+      const [q, r] = bead(i + st.run);
+      e.setAttribute('cx', f(q[0])); e.setAttribute('cy', f(q[1]));
+      e.setAttribute('r', f(0.9 - r / 300)); e.setAttribute('opacity', f(Math.max(0.12, 0.75 - r / 140)));
+    });
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
@@ -86,9 +96,19 @@ export function draw(svg) {
     while (v < -180) v += 360;
     tw({ v: clamp(v, -128, 128) }, 2.6, 'power2.inOut');
   };
+  let flow = null;
   return {
-    enter(p) { tw({ k: 1 }, 2.2, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ k: 1 }, 2.2, 'power1.inOut');
+      // One bead step per loop, so each loop joins the next.
+      flow ??= gsap.to(st, { run: '+=1', duration: 10, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.8, 'power2.inOut'); },
+    leave() {
+      flow?.kill(); flow = null;
+      // The beads step on to their rest places as the light falls.
+      tw({ ...REST, run: Math.ceil(st.run) }, 2.8, 'power2.inOut');
+    },
   };
 }
