@@ -13,3 +13,4 @@ Workbench for the shared shader bundles (`docs/plans/shared-shaders.md`). `noind
 - A new bundle in `shared/` gets a card in All together. `node tools/stackaudit.mjs --write` writes `data.json`.
 - The look is the toy desk's: `../accesslab/desk.css` tokens, one bar, a facts line, the control grid, hairline rows. The page leads with the picture.
 - A toy adopts a bundle in its own chat, never from here.
+- Controls are the real Signal Stim `sg-` parts from `shared/signal.css`, 44 px tall, inside `.sg-ui`. Never a hand copy (`DESIGN.md`, The Lab Voice Rule).

@@ -6,6 +6,7 @@ Two workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9e
 |---|---|
 | `index.html` | The toy desk: one toy at a time; Feedback, Intro, Share and Icon tabs; one YAML per toy |
 | `access.html` | The access kit: glyphs, tech tags, tiles, ColorSym |
+| `signal.html` | The Signal Stim judging bench: the real parts, beats and gates |
 
 - The desk is a template. Read `TEMPLATE.md` before you add a panel or reuse it.
 - `desk.config.js` is the only project file the core reads. A new panel is a new file in `panels/`.
@@ -13,3 +14,4 @@ Two workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9e
 - Refresh the data with `node tools/hubdata.mjs` when a toy folder or a renderer changes.
 - `share-card.js` draws a toy's 1200 x 630 share card; the Share tab and `docs/qa/share-cards/preview.html` use it.
 - Check in the in-app browser pane at <http://localhost:8000/accesslab/>.
+- Controls are the real Signal Stim `sg-` parts from `shared/signal.css`, 44 px tall, inside `.sg-ui`. Never a hand copy (`DESIGN.md`, The Lab Voice Rule).

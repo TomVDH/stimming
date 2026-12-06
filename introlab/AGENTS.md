@@ -7,3 +7,4 @@ Workbench for the intro (`shared/intro.js`). `noindex`.
 - Static mode holds every line on screen. No knob moves the logo.
 - Slow load shows the load line.
 - A look takes no breathing or pulsing parts.
+- Controls are the real Signal Stim `sg-` parts from `shared/signal.css`, 44 px tall, inside `.sg-ui`. Never a hand copy (`DESIGN.md`, The Lab Voice Rule).

@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-06T19:05:45Z
-updated_at: 2026-12-06T19:20:02Z
+updated_at: 2026-12-06T19:20:29Z
 parent: stimming-wr49
 ---
 
@@ -18,7 +18,7 @@ Plain fixes (rulings exist):
 - [x] Pointers: AGENTS.md Read-before-work row, docs/guides/README.md, code.md controls outside the bar, agents.md (DESIGN.md beats generic design skills), guides new-toy and update-toy
 - [x] GLOSSARY.md: botched Signal Stim rename, Old bar, Flash box, workbench list
 - [x] PRODUCT.md 46 px touch; AGENTS.md and README views (Dial), accesslab tabs, sharecards caveat
-- [ ] Folder AGENTS.md: shared (signal.* rows, sg- parts need .sg-ui), accesslab, fxlab, menulab, introlab, glasslab, serieslab: Lab Voice pointer
+- [x] Folder AGENTS.md: shared (signal.* rows, sg- parts need .sg-ui), accesslab, fxlab, menulab, introlab, glasslab, serieslab: Lab Voice pointer
 - [ ] .claude/hookify.font-host: drop Gabarito
 - [ ] Mark docs/standards/_audit.md and _interview.md as history, out of the standards folder
 - [ ] Memory: drop duplicate server and Playwright files; fix stale entries
