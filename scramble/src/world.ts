@@ -3,7 +3,7 @@ import { Color, DirectionalLight, HemisphereLight, OrthographicCamera, Perspecti
 import { dayClock, HOURS } from '../../shared/daytime.js';
 import { reduced } from '../../shared/stim.js';
 import { qs } from './setup.ts';
-import { buildCity, TOKYO } from './city/build.ts';
+import { buildCity, TOKYO, WINDOWS } from './city/build.ts';
 import type { City } from './city/build.ts';
 import type { Site } from './city/site.ts';
 import { findCrossings, layout } from './crowd/junction.ts';
@@ -68,6 +68,7 @@ function light() {
   fill.intensity = 0.25 + 0.5 * d.day;
   const s = d.sky.mid;
   back.setRGB(s[0], s[1], s[2]);
+  WINDOWS.uLamps.value = d.lamps;
 }
 pickHour(asked && !isHour(asked) && Number.isFinite(+asked) ? +asked : hour0, true);
 

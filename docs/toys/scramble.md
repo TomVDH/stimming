@@ -115,13 +115,16 @@ None.
 |---|---|---|---|
 | Shadow | Sun shadow map, 4096 | Depth | Buildings cast onto everything |
 | Scene | Screen | `MeshStandardMaterial`, vertex colours | Ground, roads, zebras, buildings; ACES tone map |
+| Windows | Same pass | The building material, patched in `onBeforeCompile` | Floors 3.4 m, bays 2.6 m from a per-vertex wall distance (`aWin`). About 42 % of windows light up, some offices cool white; ground floors are lit shop fronts. By day the panes read as darker glass |
 | Walkers | Same pass | `InstancedMesh` of capsules, instance colours | Up to 1600 walkers; they cast shadows |
 | Signals | Same pass | Poles and heads in `MeshStandardMaterial`; lamps in unlit `MeshBasicMaterial`, not tone mapped | Walk lamps sit side by side, so the top view sees both |
 | Street walkers | Same pass | A second `InstancedMesh` of the same capsules | Up to 2400 (Ginza: about 1300); they cast shadows |
 
 ### Uniforms
 
-None.
+| Uniform | Holds |
+|---|---|
+| `uLamps` | Window light, 0 by day and 1 at night: `dayAt(hour).lamps` |
 
 ## Sound
 

@@ -30,8 +30,15 @@ class Tris {
   p: number[] = [];
   n: number[] = [];
   c: number[] = [];
+  // Window data per vertex: distance along the walls, building seed, wall (1) or roof (0).
+  w: number[] = [];
   private col = new Color();
   colour(hex: number, shade = 1) { this.col.setHex(hex).multiplyScalar(shade); return this; }
+  // A triangle with window data at each corner.
+  triW(a: number[], b: number[], c: number[], wa: number[], wb: number[], wc: number[]) {
+    this.tri(a, b, c);
+    this.w.push(...wa, ...wb, ...wc);
+  }
   tri(a: number[], b: number[], c: number[]) {
     // The face turns towards its normal; a back face swaps two corners.
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
@@ -52,6 +59,7 @@ class Tris {
     g.setAttribute('position', new Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.c, 3));
+    if (this.w.length) g.setAttribute('aWin', new Float32BufferAttribute(this.w, 3));
     g.computeBoundingSphere();
     return g;
   }
@@ -85,10 +93,12 @@ function ribbon(t: Tris, pts: [number, number][], w: number, y: number) {
 }
 
 // A flat polygon, triangulated.
-function fill(t: Tris, ring: [number, number][], y: number) {
+function fill(t: Tris, ring: [number, number][], y: number, win?: number[]) {
   const v = ring.map(([x, z]) => new Vector2(x, z));
   for (const [a, b, c] of ShapeUtils.triangulateShape(v, [])) {
+    const n = t.p.length;
     t.up([ring[a][0], y, ring[a][1]], [ring[b][0], y, ring[b][1]], [ring[c][0], y, ring[c][1]]);
+    if (win && t.p.length > n) t.w.push(...win, ...win, ...win);
   }
 }
 
@@ -116,25 +126,71 @@ function zebra(t: Tris, pts: [number, number][], y: number, road: Surface) {
 }
 
 // One building: walls and a flat roof.
-function building(t: Tris, ring: [number, number][], h: number) {
+// Window data runs along the walls, so the shader can lay out floors and bays.
+function building(t: Tris, ring: [number, number][], h: number, seed: number) {
   let area2 = 0;
   for (let i = 0; i < ring.length; i++) {
     const [x0, z0] = ring[i], [x1, z1] = ring[(i + 1) % ring.length];
     area2 += x0 * z1 - x1 * z0;
   }
   const sign = area2 > 0 ? 1 : -1;
+  let u = 0;
   for (let i = 0; i < ring.length; i++) {
     const [x0, z0] = ring[i], [x1, z1] = ring[(i + 1) % ring.length];
+    const u1 = u + Math.hypot(x1 - x0, z1 - z0);
+    const w0 = [u, seed, 1], w1 = [u1, seed, 1];
     // Order (bottom 0, top 0, bottom 1) faces (dz, -dx); the ring's turn picks the side.
     if (sign > 0) {
-      t.tri([x0, 0, z0], [x0, h, z0], [x1, 0, z1]);
-      t.tri([x1, 0, z1], [x0, h, z0], [x1, h, z1]);
+      t.triW([x0, 0, z0], [x0, h, z0], [x1, 0, z1], w0, w0, w1);
+      t.triW([x1, 0, z1], [x0, h, z0], [x1, h, z1], w1, w0, w1);
     } else {
-      t.tri([x0, 0, z0], [x1, 0, z1], [x0, h, z0]);
-      t.tri([x1, 0, z1], [x1, h, z1], [x0, h, z0]);
+      t.triW([x0, 0, z0], [x1, 0, z1], [x0, h, z0], w0, w1, w0);
+      t.triW([x1, 0, z1], [x1, h, z1], [x0, h, z0], w1, w1, w0);
     }
+    u = u1;
   }
-  fill(t, ring, h);
+  fill(t, ring, h, [0, seed, 0]);
+}
+
+// Lit windows: the hour sets uLamps, 0 by day and 1 at night.
+export const WINDOWS = { uLamps: { value: 0 } };
+// Floors of 3.4 m, bays of 2.6 m. Some windows stay dark; a few offices glow cool.
+// By day the panes read as darker glass.
+function withWindows(m: MeshStandardMaterial) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uLamps = WINDOWS.uLamps;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', 'attribute vec3 aWin;\nvarying vec3 vWin;\nvarying float vY;\n#include <common>')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWin = aWin;\nvY = position.y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `uniform float uLamps;
+varying vec3 vWin;
+varying float vY;
+float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+#include <common>`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float pane = 0.0, lit = 0.0;
+vec3 glow = vec3(1.0, 0.68, 0.38);
+if (vWin.z > 0.5) {
+  float fy = vY / 3.4, fu = vWin.x / 2.6;
+  float fl = floor(fy), bay = floor(fu);
+  vec2 f = fract(vec2(fu, fy));
+  if (fl < 0.5) {
+    // The ground floor: shop fronts, most of them lit.
+    pane = step(0.06, f.x) * step(f.x, 0.94) * step(0.05, f.y) * step(f.y, 0.75);
+    lit = step(winHash(vec3(floor(fu / 3.0), 7.0, vWin.y)), 0.8) * 1.4;
+  } else {
+    pane = step(0.2, f.x) * step(f.x, 0.8) * step(0.3, f.y) * step(f.y, 0.78);
+    float h = winHash(vec3(bay, fl, vWin.y));
+    lit = step(h, 0.42) * (0.55 + 0.6 * fract(h * 9.7));
+    glow = mix(glow, vec3(0.78, 0.88, 1.0), step(0.78, winHash(vec3(fl, vWin.y, 3.0))));
+  }
+  diffuseColor.rgb *= 1.0 - 0.3 * pane;
+}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance += glow * pane * lit * uLamps * 1.5;`);
+  };
+  return m;
 }
 
 export interface City {
@@ -175,14 +231,14 @@ export function buildCity(site: Site, pal: Palette): City {
     if (ring.length < 3) return;
     const h = b[0] ? b[0] * u : pal.hMin + (pal.hMax - pal.hMin) * rand(i) ** 1.6;
     blds.colour(pal.walls[Math.floor(rand(i + 0.5) * pal.walls.length)], 0.9 + 0.2 * rand(i + 0.25));
-    building(blds, ring, h);
+    building(blds, ring, h, rand(i + 0.75) * 97);
   });
 
   const mat = (roughness: number) => new MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0 });
-  const parts: [Tris, number, boolean][] = [[ground, 0.95, false], [roads, 0.9, false], [paint, 0.7, false], [blds, 0.85, true]];
+  const parts: [Tris, MeshStandardMaterial, boolean][] = [[ground, mat(0.95), false], [roads, mat(0.9), false], [paint, mat(0.7), false], [blds, withWindows(mat(0.85)), true]];
   const group = new Group();
-  const meshes = parts.map(([t, rough, cast]) => {
-    const m = new Mesh(t.geometry(), mat(rough));
+  const meshes = parts.map(([t, material, cast]) => {
+    const m = new Mesh(t.geometry(), material);
     m.receiveShadow = true;
     m.castShadow = cast;
     group.add(m);
