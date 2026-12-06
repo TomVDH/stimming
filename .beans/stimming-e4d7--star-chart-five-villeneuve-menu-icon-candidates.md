@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T23:19:36Z
+updated_at: 2026-12-06T23:22:21Z
 parent: stimming-e35i
 ---
 
@@ -95,3 +95,21 @@ Round 6: stars themselves (Tom, 2026-12-06). Rounds 4 and 5 suit the sister toys
 - [x] Icon 35: Cluster, a young cluster of blue stars in their own haze
 - [x] Icon 36: Pulse, a star that breathes: it swells, cools, and shrinks
 - [x] Icon 37: Twinkle, a star low over a dark horizon, flickering through the air
+
+Round 7: objects from the three sister toys, five each (Tom, 2026-12-06).
+
+- [x] Icon 38: Crab (Star Chart, the Crab Nebula)
+- [ ] Icon 39: Ring (Star Chart, the Ring Nebula)
+- [ ] Icon 40: Mira (Star Chart, the star with a tail)
+- [ ] Icon 41: Rings (Star Chart, J1407b's ring system)
+- [ ] Icon 42: Echo (Star Chart, V838 Monocerotis light echo)
+- [ ] Icon 43: Saturn (Planetarium)
+- [ ] Icon 44: Jupiter (Planetarium)
+- [ ] Icon 45: Earth (Planetarium, with the Moon)
+- [ ] Icon 46: Uranus (Planetarium, on its side)
+- [ ] Icon 47: Pluto (Planetarium, the heart)
+- [ ] Icon 48: Whirlpool (Deep Field, M51 and its companion)
+- [ ] Icon 49: Sombrero (Deep Field)
+- [ ] Icon 50: Hoag (Deep Field, Hoag's Object)
+- [ ] Icon 51: Mice (Deep Field, two galaxies colliding)
+- [ ] Icon 52: M87 (Deep Field, the jet)
