@@ -75,7 +75,7 @@ const ui = initPage({ id: 'ascent', silent: true, bar: {
   },
   slider: { label: 'Flight', min: T_START, max: EV.end, step: 0.1, value: state.t, onInput: v => { state.t = v; wake(); } },
   actions: [
-    { verb: 'restart', label: 'Restart', onPress: () => { state.t = T_START; state.playing = true; syncPlay(); wake(); } },
+    { verb: 'restart', label: 'Reset', onPress: () => { state.t = T_START; state.playing = true; syncPlay(); wake(); } },
     { verb: 'pause', label: 'Pause', onPress: () => { state.playing = !state.playing; syncPlay(); wake(); } },
   ],
   settings: [
