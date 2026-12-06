@@ -1,19 +1,25 @@
 // Scramble crossing: boot. The bar loads first, so stored Dev values set the camera.
 import './ui/bar.ts';
-import { whenVisible } from '../../shared/stim.js';
+import { onReducedChange, whenVisible } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { canvas, fail, markReady, qs, renderer, stage, wait } from './setup.ts';
 import { iso, scene, showSite, top } from './world.ts';
 import { loadSite } from './city/site.ts';
 import { resize } from './view.ts';
-import { draw, redraw } from './loop.ts';
+import { draw, redraw, wake } from './loop.ts';
 import './qa.ts';
 
-whenVisible(stage, (v: boolean) => { state.visible = v; if (v) redraw(); });
+onReducedChange(() => wake());
+whenVisible(stage, (v: boolean) => {
+  state.visible = v;
+  if (v) { redraw(); wake(); } else { cancelAnimationFrame(state.raf); state.raf = 0; state.lastT = 0; }
+});
 new ResizeObserver(() => { resize(); redraw(); }).observe(stage);
 // A lost context waits; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
-canvas.addEventListener('webglcontextrestored', () => redraw());
+canvas.addEventListener('webglcontextrestored', () => { redraw(); wake(); });
+stage.addEventListener('pointerdown', () => wake());
+stage.addEventListener('keydown', () => wake());
 
 (async () => {
   // QA can open another baked site with ?site=<id>.
@@ -25,4 +31,5 @@ canvas.addEventListener('webglcontextrestored', () => redraw());
   state.ready = true;
   markReady();
   requestAnimationFrame(() => canvas.classList.add('on'));
+  wake();
 })().catch(err => { console.error(err); fail(); markReady(); });

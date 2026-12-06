@@ -93,9 +93,13 @@ None.
 | `src/setup.ts` | Renderer, intro, storage |
 | `src/world.ts` | Scene, sun, sky fill, hour, shown site |
 | `src/view.ts` | Top and Iso cameras, canvas size |
-| `src/loop.ts` | Drawing on demand |
+| `src/loop.ts` | Frame loop: 30 fps, sleep after a quiet minute |
 | `src/city/site.ts` | Site type and loader |
 | `src/city/build.ts` | City meshes |
+| `src/city/surface.ts` | Road surface lookups; crossings stretched to the kerbs |
+| `src/crowd/junction.ts` | The central junction's crossings |
+| `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, instanced bodies |
+| `src/crowd/cycle.ts` | Gather and walk timer |
 | `src/ui/bar.ts` | Bar spec |
 | `src/qa.ts` | QA hooks under `?qa` |
 <!-- /gen:files -->
@@ -106,6 +110,7 @@ None.
 |---|---|---|---|
 | Shadow | Sun shadow map, 4096 | Depth | Buildings cast onto everything |
 | Scene | Screen | `MeshStandardMaterial`, vertex colours | Ground, roads, zebras, buildings; ACES tone map |
+| Walkers | Same pass | `InstancedMesh` of capsules, instance colours | Up to 1600 walkers; they cast shadows |
 
 ### Uniforms
 
@@ -121,8 +126,8 @@ None.
 |---|---|
 | Pixel ratio | `pixelRatio()` |
 | Slow-frame step | None |
-| Idle | No loop: a frame draws only on resize, a visible tab or a Dev change |
-| Reduced motion | Nothing moves yet |
+| Idle | 30 fps while awake; the crowd eases to a stop 60 s after the last input; a hidden tab stops the loop |
+| Reduced motion | The crowd stands still |
 | Start-up | Shell default |
 | Measured | Not yet |
 
@@ -142,7 +147,7 @@ None.
 
 ## Tests and QA
 
-Checked in the in-app pane at 800 x 600 and 375 x 812. No tests yet.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `?qa` adds `__qa.run(s)` and `__qa.crowd()` to step the sim in a hidden pane.
 
 ## Known issues
 

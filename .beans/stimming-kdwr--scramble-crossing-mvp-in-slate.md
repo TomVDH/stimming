@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-06T20:39:20Z
+updated_at: 2026-12-06T20:50:19Z
 parent: stimming-p0bu
 ---
 
@@ -14,7 +14,8 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] Tom approves the shape and the plan (2026-12-06)
 - [x] 1 Ginza stage: ground, roads, zebras, buildings, sun shadows, top-down view (built; Tom judges)
 - [x] 2 Iso view in the bar (built; Tom judges)
-- [ ] 3 The crowd: wait, cross, form lanes
+- [x] 3 The crowd: wait, cross, form lanes (built; Tom judges)
+- [ ] 3b Street life: walkers on the pavements all round (Tom, 2026-12-06)
 - [ ] 4 Signal cycle, walk lights, tap a corner for a bigger crowd
 - [ ] 5 Time of day: lamps and lit windows
 - [ ] 6 Cars in the car phase

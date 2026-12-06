@@ -2,6 +2,7 @@
 // Every part is one merged mesh, so the scene draws in a few calls.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, ShapeUtils, Vector2 } from 'three';
 import type { Site } from './site.ts';
+import { Surface, toKerbs } from './surface.ts';
 
 // The look of each city kind; colours are sRGB hex.
 export interface Palette {
@@ -91,39 +92,6 @@ function fill(t: Tris, ring: [number, number][], y: number) {
   }
 }
 
-// The road surface: segments with a half width, in a grid for quick lookups.
-const CELL = 24;
-class Surface {
-  private cells = new Map<string, number[]>();
-  private segs: number[] = [];
-  add(pts: [number, number][], half: number) {
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
-      const id = this.segs.length;
-      this.segs.push(ax, az, bx, bz, half);
-      const x0 = Math.floor((Math.min(ax, bx) - half) / CELL), x1 = Math.floor((Math.max(ax, bx) + half) / CELL);
-      const z0 = Math.floor((Math.min(az, bz) - half) / CELL), z1 = Math.floor((Math.max(az, bz) + half) / CELL);
-      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
-        const k = `${x},${z}`;
-        const list = this.cells.get(k);
-        if (list) list.push(id); else this.cells.set(k, [id]);
-      }
-    }
-  }
-  // True when the point lies on a road, inside its kerbs.
-  has(x: number, z: number) {
-    const list = this.cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`);
-    if (!list) return false;
-    for (const id of list) {
-      const [ax, az, bx, bz, h] = this.segs.slice(id, id + 5);
-      const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
-      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
-      if (Math.hypot(x - ax - t * dx, z - az - t * dz) <= h) return true;
-    }
-    return false;
-  }
-}
-
 // Zebra bars across one crossing line: 0.45 m paint, 0.45 m gap.
 // Each bar spans the crossing's width and lies across the walking line.
 // A bar off the road surface is left out, so paint stops at the kerb.
@@ -170,6 +138,8 @@ function building(t: Tris, ring: [number, number][], h: number) {
 
 export interface City {
   group: Group;
+  // The road surface, for zebras and walkers.
+  surface: Surface;
   dispose: () => void;
 }
 
@@ -196,7 +166,7 @@ export function buildCity(site: Site, pal: Palette): City {
   for (const r of site.rails) { const p = pairs(r, u); ribbon(roads, p, 0.18, 0.035); }
 
   const paint = new Tris().colour(pal.paint);
-  for (const c of site.cross) zebra(paint, pairs(c, u), 0.05, surface);
+  for (const c of site.cross) zebra(paint, toKerbs(pairs(c, u), surface), 0.05, surface);
 
   const blds = new Tris();
   site.blds.forEach((b, i) => {
@@ -219,6 +189,7 @@ export function buildCity(site: Site, pal: Palette): City {
   });
   return {
     group,
+    surface,
     dispose: () => { for (const m of meshes) { m.geometry.dispose(); (m.material as MeshStandardMaterial).dispose(); } },
   };
 }

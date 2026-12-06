@@ -18,7 +18,7 @@ Tom's choices (2026-12-06):
 My calls (Tom said ook; correct any of them):
 - Id `scramble`, name "Scramble crossing". No Dutch name until Tom gives one.
 - Building height from the OSM `height` or `building:levels` tag; else a seeded guess per city.
-- Signal cycle: about 30 s for walkers, then 20 s for cars.
+- Signal cycle: about 40 s for walkers, then about 20 s for cars. A 38 m diagonal at 1.3 m/s needs 30 s.
 - About 300 to 800 walkers per green.
 - No sound in the MVP. Each sound layer waits for Tom to name it.
 - The Belgian four get scramble paint as a "what if".
@@ -64,13 +64,18 @@ All under `scramble/`:
 | `src/view.ts` | Cameras: Top (perspective, straight down) and Iso (parallel, 45 degrees) |
 | `src/city/site.ts` | The site type and its loader |
 | `src/city/build.ts` | Ground, roads, zebras, rails and buildings as merged meshes |
+| `src/city/surface.ts` | The road surface; crossings stretched to the kerbs |
+| `src/crowd/junction.ts` | The central junction's crossings |
+| `src/crowd/crowd.ts` | The walkers: steering, lanes, instanced bodies |
+| `src/crowd/cycle.ts` | The gather and walk timer |
 | `src/ui/bar.ts` | Bar spec for `initPage` |
 
 ## Steps (Tom judges each one)
 
 1. **Ginza stage.** Ground, roads, zebras, buildings, sun shadows from the afternoon sun, straight down, north up. No people. The lens spans the narrow side, so a phone shows the same junction.
 2. **Iso view.** A View choice in the bar: Top and Iso.
-3. **The crowd.** Walkers wait at the corners, cross on all zebras and the diagonals, and form lanes as they pass.
+3. **The crowd.** Walkers wait at the corners, cross on all zebras and the diagonals, and form lanes as they pass. A plain timer runs it until step 4: 18 s to gather, 40 s to walk.
+3b. **Street life.** Walkers on the pavements all round, so the wide view is alive (Tom, 2026-12-06: "so zoomed out so we'd need pedestrians on the street -- and perhaps vehicles too").
 4. **Signal cycle.** Walk lights and car lights, the 30 s and 20 s phases; a tap on a corner sends a bigger crowd at the next green.
 5. **Time of day.** The Hour choice from `daytime.js`; street lamps and lit windows; dusk by default.
 6. **Cars.** Simple cars in the car phase.
