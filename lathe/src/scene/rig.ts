@@ -6,20 +6,22 @@ import {
 import type { BufferGeometry, Material, Object3D } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { room } from '../env.ts';
+import { groundMaps, paintMaps } from './finish.ts';
 import { LEN, REST_BAR_Z, REST_Y, scene, spinning } from './world.ts';
 
 const BED_Y = -0.95;
 // The headstock face and the tailstock front.
 const HEAD_X = -LEN / 2 - 0.2, TAIL_X = LEN / 2 + 0.2;
 
-// Machine paint on cast iron: a dull green grey with a thin satin coat.
+// Machine paint on cast iron: a dull green grey with a thin satin coat,
+// chipped to bare iron on the edges. The maps carry colour, roughness and metal.
 const paint = new MeshPhysicalMaterial({
-  color: 0x34403b, roughness: 0.58, metalness: 0.1, clearcoat: 0.25, clearcoatRoughness: 0.55,
-  envMap: room, envMapIntensity: 0.45,
+  ...paintMaps([52, 64, 59]), roughness: 1, metalness: 1, bumpScale: 1.2,
+  clearcoat: 0.2, clearcoatRoughness: 0.55, envMap: room, envMapIntensity: 0.45,
 });
-// Ground steel: bed ways, spindle, quill, rest top.
+// Ground steel: bed ways, spindle, quill, rest top; fine grinding streaks.
 const ground = new MeshPhysicalMaterial({
-  color: 0x9a9ea2, metalness: 1, roughness: 0.38, envMap: room, envMapIntensity: 0.7,
+  ...groundMaps(), color: 0x9a9ea2, metalness: 1, roughness: 1, bumpScale: 0.4, envMap: room, envMapIntensity: 0.7,
 });
 // Black oxide steel: handwheels, levers, bolts.
 const oxide = new MeshPhysicalMaterial({

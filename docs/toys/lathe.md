@@ -38,6 +38,7 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 - PBR and fidelity on the wood, the chisel and the lathe, one pass each (Tom, 2026-12-06).
 - The lathe is a green-grey cast iron machine: two ground ways, a headstock with a dial and start and stop buttons, an outboard handwheel, a tailstock with a quill, a handwheel and a lock lever, a banjo and a round T rest. The spur, the live centre cone and the handwheel turn with the work.
 - One machine lamp, clamped to the headstock, lights the work warm, about 2700 K, with soft shadows (Tom, 2026-12-06). A cool sky fill over warm wood, a cool window light, a faint rim and a soft warm ceiling wash on the wall and bench keep the shop dim but readable. Fog fades the far shop into warm dark (Tom, 2026-12-06: "a more gentle fill and mood scene light").
+- The machine paint is satin green grey on cast iron, chipped to bare iron along the edges, with orange peel and a little grime. The ground steel shows fine grinding streaks. Colour, roughness, metal and bump maps are drawn in code at start, as on the bread machine's board (Tom, 2026-12-06: "pbr the machine").
 - The lathe stands on an oiled oak bench in front of a brown pegboard wall. Four spare gouges lie on pegs above the tailstock end; their steel mirrors the room at a third of the strength of the tool in hand (2026-12-06).
 - The gouge lies on the tool rest and never passes through it. The handle tips down to put the edge at centre height; it swings and rolls a little with the cut.
 
@@ -104,6 +105,7 @@ None copied.
 | `src/chisel.ts` | | The spindle gouge: fluted bar, fingernail grind, brass ferrule, ash handle |
 | `src/scene/world.ts` | | Scene, camera, lights, the turning group |
 | `src/scene/rig.ts` | | The lathe: bed, headstock, tailstock, banjo, tool rest |
+| `src/scene/finish.ts` | | Drawn maps for the machine: chipped paint on cast iron, ground steel streaks |
 | `src/scene/lamp.ts` | | The machine lamp on its arm, and its warm spot light with shadows |
 | `src/scene/room.ts` | | The shop: oak bench, pegboard wall, spare gouges on pegs |
 | `src/scene/shavings.ts` | | Curls and chips from the cut: they fly, tumble, land and stay until Reset |
