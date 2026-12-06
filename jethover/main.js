@@ -67,7 +67,7 @@ function toggleLens() {
 // Each row scales one value; 1 keeps today's look. The values persist.
 const tune = {
   bendK: 2, capK: 1.5, heatBlur: 0.5, heatK: 1, hSpeed: 1, shim: 1, shimSize: 1, flute: 1, fluteW: 1,
-  gasBlur: 1, gasK: 1, occK: 1, exSmoke: 1, exHeat: 1, speedK: 1,
+  gasBlur: 1, gasK: 1, occK: 1, exSmoke: 1, exHeat: 1, speedK: 1, sunK: 2,
   expo: 1, bloom: 1, grain: 1,
   reach: 3, feather: 0.5, fSwirl: 1, fLift: 1, fCool: 1, fDrag: 1, fJet: 1, fHeat: 1,
   sLife: 1.5, sDark: 1, sGlow: 1, viewHeat: false,
@@ -110,6 +110,7 @@ const DEV_ROWS = [
   slider('gasBlur', 'Gas', 'Smoothing', 0, 8, 0.05),
   slider('gasK', 'Gas', 'Brightness', 0, 6, 0.05),
   slider('occK', 'Gas', 'Smoke dimming', 0, 10, 0.05),
+  slider('sunK', 'Gas', 'Sunlight', 0, 6, 0.05),
   slider('speedK', 'Gas', 'Gas speed', 0.1, 4, 0.05),
   slider('reach', 'Gas', 'Pad gas reach (m)', 0.5, 20, 0.1),
   { type: 'toggle', id: 'viewHeat', group: 'View', label: 'Show heat', value: false, onToggle: v => { tune.viewHeat = v; applyTune(); touch(); } },
@@ -217,6 +218,8 @@ async function setup() {
   u.shadowAbsorption.value = 2.2; u.shadowAmbient.value = 0.15; u.asymmetry.value = 0.35;
   u.heatGain.value = 5;
   u.skyShadow.value = 1.2;
+  // Pale steam sends most sunlight back; its billows are metres across.
+  u.sunAlbedo.value.setRGB(0.85, 0.82, 0.78); u.sunStep.value = 0.8;
   vol = gas.volume({ steps: 72, lift: 0, sceneZ: post.sceneZ });
   volScene.add(vol.mesh);
   heatScene.add(vol.heatMesh);
@@ -245,6 +248,8 @@ async function setup() {
   f.turbulence.value = 0.75; f.turbFrequency.value = 10.0; f.vorticity.value = 2.0;
   f.velDamping.value = 0.25;
   f.skyShadow.value = 1.2;
+  // The soot column is about a metre across: short shadow steps.
+  f.sunStep.value = 0.3;
   // A low heat cap: the flame runs from pale to orange to dark red.
   f.tMax.value = 1.2;
   // The post chain draws the gas at 0.32, so the glow runs 3.1 times the bench's.
@@ -402,6 +407,8 @@ function applyTune() {
   // Soot: Fire's smoke in the exhaust gas, pale steam toward black.
   const sd = Math.min(1, 0.75 * tune.sDark);
   gasF.u.smokeTint.value.setRGB(0.9 + (0.05 - 0.9) * sd, 0.86 + (0.045 - 0.86) * sd, 0.8 + (0.04 - 0.8) * sd);
+  // Black soot still sends a fifth of the sun back, so it reads grey in daylight.
+  gasF.u.sunAlbedo.value.setRGB(0.85 + (0.22 - 0.85) * sd, 0.82 + (0.2 - 0.82) * sd, 0.78 + (0.18 - 0.78) * sd);
   // The same lifetime scale as the bench.
   gasF.u.dissipation.value = 1.1 / tune.sLife;
   gasF.u.glowGain.value = tune.sGlow;
@@ -428,8 +435,15 @@ function applyTime() {
   gas.u.ambient.value.setRGB(...k.smoke);
   // The exhaust smoke takes more sky light, so its billows read against the plate.
   gasF.u.ambient.value.setRGB(...k.smoke).multiplyScalar(1.8);
+  // The sun of the hour lights both gases, as the rim light lights the craft.
+  const sunDir = tmpSun.copy(S.rim.position).normalize();
+  for (const g of [gas, gasF]) {
+    g.u.sunDir.value.copy(sunDir);
+    g.u.sunCol.value.copy(S.rim.color).multiplyScalar(S.rim.intensity * tune.sunK);
+  }
   plumeK = k.plume;
 }
+const tmpSun = new THREE.Vector3();
 
 // Places the craft, then the jets, pools and lamps from its nozzles.
 function pose() {

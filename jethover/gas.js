@@ -228,6 +228,12 @@ export function createFire({
     glowAge: uniform(2.0),
     // Jet hover: how much smoke above shades the sky light; 0 gives flat light.
     skyShadow: uniform(0.0),
+    // Jet hover: the sun of the hour. sunDir points to the sun; sunCol 0 turns it off.
+    sunDir: uniform(new THREE.Vector3(0, 1, 0)), sunCol: uniform(new THREE.Color(0, 0, 0)),
+    // Jet hover: the share of sunlight the smoke sends back, per channel.
+    sunAlbedo: uniform(new THREE.Color(0.85, 0.85, 0.85)),
+    // Jet hover: the shadow march toward the sun, metres per step.
+    sunStep: uniform(0.4),
     // Jet hover: shimmer cell size in metres and its rise speed.
     shimSize: uniform(0.5), shimSpeed: uniform(3.2),
     // Jet hover: scale of the summed heat that bends the frame.
@@ -720,6 +726,26 @@ export function createFire({
       const up = dyeTexNode.sample(toUVW(positionRay.add(vec3(0.0, 0.35, 0.0))).clamp(0.0, 1.0)).level(0).r
         .add(dyeTexNode.sample(toUVW(positionRay.add(vec3(0.0, 0.9, 0.0))).clamp(0.0, 1.0)).level(0).r);
       const sky = u.ambient.mul(density).mul(up.mul(u.skyShadow).negate().exp().mul(0.85).add(0.15));
+      // Jet hover: the sun of the hour lights the smoke through the smoke between.
+      // Empty air and a dark sun skip the shadow taps.
+      const sunLight = vec3(0.0).toVar();
+      If(density.greaterThan(0.002).and(u.sunCol.r.add(u.sunCol.b).greaterThan(0.0)), () => {
+        const sunTau = float(0.0).toVar();
+        for (const [at, w] of [[0.5, 1.0], [1.5, 1.0], [3.0, 1.5]]) {
+          const q = toUVW(positionRay.add(u.sunDir.mul(u.sunStep.mul(at))));
+          const qe = min(q, vec3(1).sub(q));
+          // Taps outside the box find no smoke.
+          const inBox = smoothstep(0.0, 0.04, min(qe.x, min(qe.y, qe.z)));
+          sunTau.addAssign(dyeTexNode.sample(q.clamp(0.0, 1.0)).level(0).r.mul(inBox).mul(w));
+        }
+        const tauSun = sunTau.mul(u.sunStep).mul(u.shadowAbsorption);
+        // Some light scatters on through thick smoke, so its belly is not flat black.
+        const sunTr = mix(tauSun.negate().exp(), tauSun.mul(0.25).negate().exp(), 0.3);
+        // Smoke between the camera and the sun glows at its edges.
+        const sunCos = cameraPosition.sub(positionRay).normalize().dot(u.sunDir).negate();
+        const sunPhase = mix(float(1.0), henyeyGreenstein(sunCos, float(0.5)).mul(12.56637), 0.6);
+        sunLight.assign(u.sunCol.mul(u.sunAlbedo).mul(density).mul(sunTr).mul(sunPhase));
+      });
       // Jet hover: shock diamonds stand still on each hot jet's axis, in the hot gas only.
       // Each is a rhomb; each is dimmer than the one above it.
       // Between the diamonds the core dims, so they show in a white-hot flame.
@@ -736,7 +762,7 @@ export function createFire({
         const daxis = dr.div(u.dia.z).pow(2.0).mul(-2.5).exp().mul(dk.max(0.0).mul(-0.35).exp()).mul(smoothstep(0.0, 0.3, dsx));
         dgap.mulAssign(float(1.0).sub(daxis.mul(float(1.0).sub(dband)).mul(min(u.dia.x.mul(0.08), 0.9))));
       }
-      return fire.mul(dgap).mul(mix(density.add(0.15), float(1.0), u.flameBody)).mul(u.glowGain).mul(young).add(diamonds).add(sky).mul(seen(positionRay));
+      return fire.mul(dgap).mul(mix(density.add(0.15), float(1.0), u.flameBody)).mul(u.glowGain).mul(young).add(diamonds).add(sky).add(sunLight).mul(seen(positionRay));
     });
 
     // The smoke casts a soft shadow from the key light.
