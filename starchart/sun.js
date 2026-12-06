@@ -382,6 +382,8 @@ export const STARS = {
   // It beats every 427 days, its light swinging more than its size.
   rlep: {
     ...FLARE, promSz: [1.6, 0.6], flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 0, ribbon: 1, bubble: 0.12, lump: [0.06, 1.5, 0.8, 0.4],
+    // A carbon star in soot shells it blew off.
+    veil: { dens: 0.5, light: 1 },
     beat: { days: 427, swell: 0.06, light: 0.5 },
     row: 30, rsun: 800, expo: 1, hotW: 1, coolW: 1.1, loop: 0.15, prom: 0.45, dust: 0.9, rays: 0.7,
     hal: [1, 0.2, 0.12], streak: [1, 0.35, 0.25],
