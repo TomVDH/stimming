@@ -118,6 +118,9 @@ let cardAfter = 0;
 const tde = makeTde();
 // Gas that swirls into a black hole from the full view inward (stimming-840x).
 let infall = null;
+// The last tapped star's hit on the disc: tear point and age in seconds.
+let hit = null;
+const HIT_LIFE = 4;
 // The swirl fades in from z 1.4, past the full view, to full light at z 0.5.
 const swirlIn = () => { const t = clamp((1.4 - cam.z) / 0.9); return t * t * (3 - 2 * t); };
 // How many swirl particles live: Calm halves them.
@@ -127,6 +130,7 @@ function clearActivity() {
   sun.flares.length = 0;
   resetTde(tde);
   infall = null;
+  hit = null;
   for (const p of sun.proms) { p.erupt = -1; p.lit = 0; }
   for (const rg of sun.regions) { rg.lastFlare = -1e9; rg.lit = 0; }
 }
@@ -1167,6 +1171,7 @@ function eggFrame(out, dim) {
 const frameState = {
   view: new Float32Array(4), rot: new Float32Array(9), toSun: new Float32Array(9),
   regs: new Float32Array(4 * NR), spots: new Float32Array(4 * NR), sway: new Float32Array(2), fl: new Float32Array(4 * MAX_FLARES), flB: new Float32Array(4 * MAX_FLARES),
+  hit: new Float32Array([0, 0, 99, 0]), hitCore: 1,
   sat: new Float32Array(4 * MAX_FLARES), time: 0, band: null, count: 0, data: null, bloomLevels: 5, frameNo: 0, sc: 1,
   centre: new Float32Array(2), bodyA: new Float32Array(4), bodyB: new Float32Array(4), bodyK: new Float32Array(2), ship: new Float32Array(4), ship2: new Float32Array(4), dot: new Float32Array(4), probe: new Float32Array(4), probe2: new Float32Array(4), shimmer: 0, lens: 0,
   beam: new Float32Array(4), yso: new Float32Array(4), lump: new Float32Array(4), beat: new Float32Array(4), cam: new Float32Array(4), film: new Float32Array(4), volDens: 1, volLight: 0.4, full: 0, corona: 0, bend: 1, far: 0, off: 1,
@@ -1252,6 +1257,10 @@ function makeFrame() {
   const sg = hole && !calm ? swirlIn() : 0;
   if (sg > 0 && infall) { f.swirlCount = packInfall(infall, swirlCount(), sg * fxv('fxSwirlLight'), swirlIn()); f.swirlBuf = infall.buf; }
   else { f.swirlCount = 0; f.swirlBuf = null; }
+  // Calm halves the hit; reduced motion keeps a gentle ring and no flash.
+  const hs = hole && hit && hit.age < HIT_LIFE ? (calm ? 0.35 : calmMotion() ? 0.5 : 1) : 0;
+  f.hit.set(hs > 0 ? [hit.x, hit.z, hit.age, hs] : [0, 0, 99, 0]);
+  f.hitCore = calm ? 0 : 1;
   // A giant ring system drifts slowly across the star, so its bands sweep the disk.
   const rg = star.ring;
   if (rg) {
@@ -1449,7 +1458,9 @@ function makeFrame() {
   // The 3D corona shows in the full view; its light follows the star's own corona.
   f.corona = hole ? 0 : weight('full') * fxv('fxCorona') * star.disk[3] * 6 * f.off;
   f.bend = fxv('fxBend');
-  f.fx1.set([fxv('fxBloom'), fxv('fxRays'), fxv('fxSplit'), fxv('fxHal')]);
+  // A hit's flash dims the light rays, so it throws no shafts.
+  const hitRays = hit && STARS[shown].hole ? 1 - 0.85 * Math.exp(-hit.age / 1.1) : 1;
+  f.fx1.set([fxv('fxBloom'), fxv('fxRays') * hitRays, fxv('fxSplit'), fxv('fxHal')]);
   f.fx2.set([fxv('fxStreak'), fxv('fxDirt'), fxv('fxRoll'), fxv('fxVig')]);
   // Vega's primes egg pulses the exposure.
   if (egg?.kind === 'primes') f.lift *= 1 + (calm ? 0.25 : 0.45) * primes(egg);
@@ -1548,8 +1559,9 @@ function frame(now) {
     }
     if (STARS[shown].hole && tde.live > 0) {
       stepTde(tde, dt, calm, STARS[shown].jet > 0);
-      for (const ev of tde.events) if (ev.kind === 'tear') snd.tear?.(clamp(ev.x / 14, -1, 1), shown);
+      for (const ev of tde.events) if (ev.kind === 'tear') { snd.tear?.(clamp(ev.x / 14, -1, 1), shown); hit = { x: ev.x, z: ev.z, age: 0 }; }
     }
+    if (hit) { hit.age += dt * (calmMotion() ? 0.6 : 1); if (hit.age >= HIT_LIFE) hit = null; }
     // The S stars follow Turn; each visit starts their clock again.
     // The S stars step only while they show; the clock's years go on regardless.
     if (shown === 'sgra') { const k = dt * drifting * 10 ** (turn.lr - fitLog('sgra')); if (sVis > 0) sst.step(k); sYears += k / YEAR_S; } else { sst.reset(); sYears = 0; }
@@ -1597,7 +1609,7 @@ function frame(now) {
       }
     }
     frameNo++;
-    lively = zooming || turning || swaying || settling || adapting || dipping || glowing || sFading || !!egg || holding || sun.flares.length > 0 || sun.proms.some(p => p.erupt >= 0) || tde.live > 0 || pointer.drag;
+    lively = zooming || turning || swaying || settling || adapting || dipping || glowing || sFading || !!egg || holding || sun.flares.length > 0 || sun.proms.some(p => p.erupt >= 0) || tde.live > 0 || !!hit || pointer.drag;
     busy = lively;
     // A cut voice waits for input; the loop never restarts it.
     if (drifting > 0) { mixSound(); if (soundState !== 'cut') snd.hum(shown); }

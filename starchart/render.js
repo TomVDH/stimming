@@ -179,6 +179,20 @@ const float BCRIT = ${BCRIT.toFixed(3)}, RIN = 3.0, ROUT = 20.0, REXIT = 40.0, S
 // The swirl's cycle in seconds: the gas shears for one cycle, then a fresh copy fades in.
 // The cycle starts later farther out, so no radius fades with all the others at once.
 const float KCYC = 12.0;
+// A tapped star's hit (stimming-csxs): tear point x and z, age in seconds, ring strength.
+uniform vec4 uHit;
+// The hit's core flash strength; reduced motion turns it off.
+uniform float uHitCore;
+// The hit's extra light at disc point q: a short core flash, then a ring that runs out.
+float holeHit(vec2 q) {
+  if (uHit.w <= 0.0) return 0.0;
+  float d = length(q - uHit.xy), t = uHit.z;
+  // The ring runs out at six radii a second and widens as it fades.
+  float w = 0.5 + 0.6 * t;
+  float ring = exp(-pow((d - 6.0 * t) / w, 2.0)) * exp(-t / 1.1);
+  float core = exp(-0.5 * d * d) * exp(-t / 0.22);
+  return uHit.w * (1.6 * ring + 4.0 * uHitCore * core);
+}
 // The view frame to the hole's frame: the star's turn, then the disc's tilt.
 vec3 hFrame(vec3 v) {
   vec3 q = uToSun * v;
@@ -218,7 +232,7 @@ vec3 holeDisc(vec3 p, vec3 v, out float a) {
   float beta = sqrt(0.5 / max(r - 1.0, 0.2));
   vec3 ph = vec3(-p.z, 0.0, p.x) / r;
   float g = sqrt(max(1.0 - 1.0 / r, 0.0)) * sqrt(max(1.0 - beta * beta, 0.0)) / (1.0 + beta * dot(ph, v));
-  float L = I * g * g * g * g * uHole.z;
+  float L = I * g * g * g * g * uHole.z * (1.0 + holeHit(p.xz));
   // Hot, approaching gas takes the cool ramp: bluer and whiter.
   float blue = smoothstep(0.7, 1.6, pow(f, 1.5) * g * uHole.w);
   return vec3(L * (1.0 - blue), L * blue, 0.0);
@@ -347,7 +361,7 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
   float tops = 0.5 + 0.5 * smoothstep(0.0, top, abs(p.y));
   lit *= (0.25 + 0.75 * shade) * tops * (0.6 + 0.3 * strata);
   // Translucent gas: it glows through its depth and dims what lies behind only a little.
-  float lum = 1.4 * pow(f, 2.2) * lit * g * g * g * uHole.z * uHoleV.z;
+  float lum = 1.4 * pow(f, 2.2) * lit * g * g * g * uHole.z * uHoleV.z * (1.0 + holeHit(p.xz));
   ext = d * 0.75;
   return vec2(lum * (1.0 - blue), lum * blue) * d;
 }
@@ -3530,6 +3544,8 @@ export async function makeRender(gl, opts = {}) {
   let holeS = 1, holeT = null;
   // The holes' frame blend: two history frames at the hole pass's size.
   let holeH = null, holeOk = false;
+  // On a hole, the light rays read the frame before the tap's particles draw.
+  let raySrc = null;
   // The haze history is empty until a first frame fills it.
   let histOk = false;
   // The post targets: the final picture and two history frames, made only while a post option is on.
@@ -3564,6 +3580,8 @@ export async function makeRender(gl, opts = {}) {
     free(gl, hdr); free(gl, rays); free(gl, volA); free(gl, volB); free(gl, volH); free(gl, volO);
     hdr = target(gl, W, H);
     rays = target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1));
+    free(gl, raySrc);
+    raySrc = null;
     // The volume marches at half size, a quarter on slow machines; the blur hides the dither.
     volA = target(gl, Math.max(2, W >> shift), Math.max(2, H >> shift));
     volB = target(gl, Math.max(2, W >> shift), Math.max(2, H >> shift));
@@ -3657,6 +3675,8 @@ export async function makeRender(gl, opts = {}) {
     // The frame blend also needs the hole in its own target.
     const blendH = v.hole[0] > 0 && (v.holeHold ?? 0) > 0;
     gl.uniform1f(s.u.uHoleJ, blendH ? (v.frameNo ?? 0) % 64 : 0);
+    gl.uniform4fv(s.u.uHit, v.hit);
+    gl.uniform1f(s.u.uHitCore, v.hitCore ?? 1);
     if (v.hole[0] > 0 && (holeS < 1 || blendH)) {
       const hw = Math.max(2, Math.round(W * holeS)), hh = Math.max(2, Math.round(H * holeS));
       holeT ??= target(gl, hw, hh);
@@ -3686,6 +3706,16 @@ export async function makeRender(gl, opts = {}) {
       freeHoleH();
       tri(gl, hdr, empty);
     }
+
+    // A hole's rays come from its disc and clouds, never from debris or sparks.
+    const holeRays = v.hole[0] > 0 && v.band.rays > 0;
+    if (holeRays) {
+      raySrc ??= target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1));
+      const cp = postProgs().copy;
+      gl.useProgram(cp.p);
+      bind(gl, cp, 'uSrc', 0, hdr);
+      tri(gl, raySrc, empty);
+    } else if (raySrc) { free(gl, raySrc); raySrc = null; }
 
     if (v.count > 0) {
       const p = P.strand;
@@ -3738,7 +3768,7 @@ export async function makeRender(gl, opts = {}) {
     const r = P.rays;
     if (v.band.rays > 0) {
       gl.useProgram(r.p);
-      bind(gl, r, 'uSrc', 0, hdr);
+      bind(gl, r, 'uSrc', 0, holeRays ? raySrc : hdr);
       gl.uniform2fv(r.u.uC, v.centre);
       gl.uniform1f(r.u.uThr, 0.45);
       gl.uniform1i(r.u.uRayN, Math.round(RAY_N * (v.march ?? 1)));
