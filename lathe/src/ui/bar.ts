@@ -1,0 +1,42 @@
+// The bar: the Reset action, Settings, and the tuning rows in the Dev sheet.
+import { initPage } from '../../../shared/stim.js';
+import { renderer, TOY } from '../setup.ts';
+import { state } from '../state.ts';
+import { newBlank } from '../piece.ts';
+import { TOOL } from '../tool.ts';
+import type { ToolKey } from '../tool.ts';
+import { aim, CAM } from '../view.ts';
+import type { CamKey } from '../view.ts';
+import { wake } from '../loop.ts';
+
+const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
+const blank = () => { newBlank(); wake(); };
+const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: CAM[id], persist: true, group,
+  onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
+});
+const toolRow = (id: ToolKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: TOOL[id], persist: true, group,
+  onInput: (v: number) => { TOOL[id] = v; wake(); },
+});
+
+export const ui = initPage({ id: TOY, silent: true, bar: {
+  actions: [{ verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: blank }],
+  help: [['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['R', 'Fresh blank']],
+  quality: true,
+  reset: blank,
+  dev: [
+    { id: 'rps', label: 'Spin, turns a second', type: 'slider' as const, min: 0.5, max: 12, step: 0.1, value: state.rps, persist: true, group: 'Lathe',
+      onInput: (v: number) => { state.rps = v; wake(); } },
+    toolRow('feed', 'Feed', 0.05, 2, 0.01, 'Chisel'),
+    toolRow('half', 'Nose half width', 0.01, 0.2, 0.005),
+    toolRow('reach', 'Reach', 0.1, 1.5, 0.01),
+    { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
+      onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
+    camRow('az', 'Camera bearing', -60, 60, 1, 'Camera'),
+    camRow('dist', 'Camera distance', 2, 10, 0.05),
+    camRow('y', 'Camera height', -1, 6, 0.05),
+    camRow('ly', 'Look at height', -1.5, 1, 0.01),
+    camRow('fov', 'Lens', 15, 70, 1),
+  ],
+} });

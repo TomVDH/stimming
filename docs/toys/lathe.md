@@ -1,0 +1,152 @@
+# Lathe (`lathe/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None |
+| Motto | None |
+| Shelf | Lab, tag "Stimmings Lab", Slate |
+| Stage | None |
+| Series | None |
+| Accent | `oklch(0.74 0.11 70)` |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+Free turning at a wood lathe. The pointer is the chisel: hold it to the spinning wood and the shape comes out.
+The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-06). There is no target and no score.
+
+## Rules
+
+- Lathe shares no code with Pottery wheel. Keep it hard, cutting and mechanical.
+- It must not read as Spark wheel with wood.
+- One visual change per step. Tom judges each step live (`docs/plans/lathe.md`).
+- No sound until Tom names each layer.
+
+## Direction
+
+- A close 3D view of a real lathe, seen a little from above and in front (Tom, 2026-12-06).
+- Free turning; Reset gives a fresh blank (Tom, 2026-12-06).
+- A small dim workshop with one warm practical lamp. No neon.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | `Reset` (R): a fresh blank |
+| Slider | None |
+| How to play | Hold and move to cut; higher cuts deeper; R for a fresh blank |
+| Settings | Quality and Reset |
+| Dev (`?dev`) | Lathe: spin. Chisel: feed, nose half width, reach. Picture: exposure. Camera: bearing, distance, height, look-at height, lens. |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Hold the chisel to the wood: it cuts while held |
+| Drag | Left and right move along the piece; up cuts deeper, down eases off |
+| Keys | R: a fresh blank |
+| Wheel, pinch, tilt | None |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+A lit turned solid with a changing profile needs real 3D shading, so three.js 0.170 (`docs/stack.md`).
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `pixelRatio`, `onQuality` |
+| `shared/intro.js` | `intro` |
+<!-- /gen:shared -->
+
+None copied.
+
+## Files
+
+<!-- gen:files -->
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | | The page |
+| `src/main.ts` | | Boot |
+| `src/setup.ts`, `src/state.ts` | | Renderer, intro, shared state |
+| `src/profile.ts` | | The radius profile and the cut; pure |
+| `src/piece.ts` | | The turned mesh from the profile |
+| `src/tool.ts` | | The chisel and the pointer |
+| `src/scene/world.ts` | | Scene, lights, the lathe block-out |
+| `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
+| `src/ui/bar.ts` | | The bar spec |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Scene | Screen | `MeshStandardMaterial` | The lathe, the piece and the chisel, ACES tone map |
+
+### Uniforms
+
+None.
+
+## Sound
+
+None yet. Each layer waits for Tom.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `pixelRatio()` |
+| Slow-frame step | None yet (step 8) |
+| Idle | The spin runs down 60 s after the last input; then the loop stops |
+| Reduced motion | The spin runs down 3 s after the hand stops |
+| Start-up | Shell default |
+| Measured | Not yet |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.lathe.*` | Dev rows that persist |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| three.js 0.170 | Library | MIT | `CREDITS.md` |
+
+## Tests and QA
+
+`tests/lathe-profile.test.mjs`: the cut and the removed volume.
+
+## Known issues
+
+None.
+
+## Legacy build
+
+None. Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-p0bu` |
+| Plans | `docs/plans/lathe.md` |
+| Version | None |
