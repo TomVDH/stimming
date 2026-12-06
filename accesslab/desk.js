@@ -61,6 +61,8 @@ function edges(el) {
 }
 /** @type {{ update(): void, stop(): void } | undefined} */
 let tabFade;
+/** @type {{ update(): void, stop(): void } | undefined} */
+let headFade;
 
 /** The file save: a download of text. @param {string} name @param {string} text */
 function download(name, text) {
@@ -181,6 +183,9 @@ function drawHead() {
   document.documentElement.style.setProperty('--acc-ink', config.ink?.(it) || '#fff');
   $('who').innerHTML = `${it.emblem ? `<i style="--em: url(${config.root}${it.emblem})"></i>` : ''}<span class="toyName">${esc(it.name)}</span><small>${i + 1} / ${items.length}</small>`;
   $('head').innerHTML = `${it.sub ? `<span class="nl">${it.sub}</span>` : ''}${config.facts?.(it) || ''}`;
+  // A new toy's line starts at its name.
+  $('head').scrollLeft = 0;
+  headFade?.update();
 }
 
 /** @type {Panel | null} */
@@ -233,6 +238,7 @@ find.addEventListener('keydown', e => {
   if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
 });
 tabFade = edges($('tabs'));
+headFade = edges($('head'));
 $('tabs').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('[data-tab]'); if (b) { state.tab = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab); draw(); } });
 document.addEventListener('click', e => {
   const b = /** @type {HTMLElement} */ (e.target).closest('[data-step], [data-x]');

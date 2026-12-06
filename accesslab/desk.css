@@ -170,6 +170,9 @@ body > main > * { min-width: 0; }
 /* A phone: the toy block shares its row with More; the Feedback actions sit in More. */
 @media (max-width: 500px) {
   .who { flex: 1 1 0; width: auto; min-width: 0; }
+  /* The toy line keeps one row and scrolls across, as the tabs do. */
+  .facts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .facts > * { flex: none; }
 }
 
 @media (prefers-reduced-motion: reduce) { .w::before { transition: none; } }
