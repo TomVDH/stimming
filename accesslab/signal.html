@@ -123,7 +123,7 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
     <div class="ks-rows">
       <div class="ks-r"><span class="ks-lab">Wordmark</span><a class="brand" href="#type" style="display:inline-flex;margin:0;padding:4px 0;"><span class="mark" id="ks-wordmark" style="font-size:clamp(32px,5vw,52px);"></span></a></div>
       <div class="ks-r"><span class="ks-lab">Display · B612 800</span><div style="font:800 clamp(30px,5vw,56px)/1.02 var(--sans);letter-spacing:-0.035em;" id="ks-name"></div></div>
-      <div class="ks-r"><span class="ks-lab">Body · B612 400</span><div style="color:var(--muted);max-width:56ch;" id="ks-motto"></div></div>
+      <div class="ks-r"><span class="ks-lab">Body · B612 400</span><div style="color:var(--muted);max-width:56ch;" id="ks-tag"></div></div>
       <div class="ks-r"><span class="ks-lab">Control · Slab 800 14</span><div class="ks-row"><button class="ks-btn" type="button">Clear</button><button class="ks-btn" type="button">Shuffle</button><span class="ks-sl">/</span><button class="ks-btn" type="button" aria-pressed="true">Held</button></div></div>
       <div class="ks-r"><span class="ks-lab">Keycap</span><div class="ks-row" style="gap:8px;margin:0;"><kbd class="ks-kbd">Space</kbd><kbd class="ks-kbd">R</kbd><kbd class="ks-kbd">Esc</kbd></div></div>
       <div class="ks-r"><span class="ks-lab">Access · tech</span><div class="ks-acc" id="ks-acc"></div></div>
@@ -362,7 +362,8 @@ function renderGates(id, toy) {
       ${em ? `<div class="intro-badge is-flash" data-num="${num}"><span class="intro-emblem" style="--emblem:${em}"></span></div>` : ''}
       <div class="intro-name">${toy.name}</div>
       ${toy.nl ? `<div class="intro-nl">${toy.nl}${toy.ipa ? ` <span class="ipa">/${toy.ipa}/</span>` : ''}</div>` : ''}
-      ${toy.motto ? `<div class="intro-tag">${toy.motto}</div>` : ''}
+      ${toy.tag ? `<span class="intro-tag" lang="en">${toy.tag}</span>` : ''}
+      ${toy.tagNl ? `<span class="intro-tag intro-tag--nl" lang="nl">${toy.tagNl}</span>` : ''}
       <div class="acc"><div class="acc-flags">${flagsHTML(toy.access || STROBE)}</div></div>
     </div></div>
     <div class="intro-stage">${toy.stage || 'Beta'}</div>
@@ -383,7 +384,7 @@ async function renderAnnex(id, toy) {
       if (typeof data.markdown === 'string' && data.markdown.trim()) { host.innerHTML = renderAnnexHTML(parseAnnexMarkdown(data.markdown), `../${id}/`, `../shared/stills/${id}.webp`); return; }
     }
   } catch { /* A toy with no annex shows its name only. */ }
-  host.innerHTML = renderAnnexHTML(parseAnnexMarkdown(`## ${toy.name}\n\n${toy.motto || ''}`), `../${id}/`, `../shared/stills/${id}.webp`);
+  host.innerHTML = renderAnnexHTML(parseAnnexMarkdown(`## ${toy.name}\n\n${toy.tag || ''}`), `../${id}/`, `../shared/stills/${id}.webp`);
 }
 
 function applyToy() {
@@ -396,7 +397,7 @@ function applyToy() {
   for (const m of document.querySelectorAll('.ks-mini')) m.style.backgroundImage = `url(../shared/stills/${id}.webp)`;
   $('#ks-now').textContent = toy.name;
   $('#ks-name').textContent = toy.name;
-  $('#ks-motto').textContent = toy.motto || '';
+  $('#ks-tag').textContent = toy.tag || '';
   $('#ks-acc').innerHTML = flagsHTML(toy.access || MULTI) + techHTML(toy.tech || { tier: 'three', webgpu: true });
   renderTokens(id, toy);
   renderGates(id, toy);

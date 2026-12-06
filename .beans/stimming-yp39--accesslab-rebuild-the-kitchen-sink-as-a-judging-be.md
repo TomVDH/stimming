@@ -1,0 +1,23 @@
+---
+# stimming-yp39
+title: 'Accesslab: rebuild the kitchen sink as a judging bench'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-06T05:14:42Z
+updated_at: 2026-12-06T05:15:08Z
+parent: stimming-wr49
+---
+
+Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul; it becomes a judging bench. Source: the impeccable critique of 2026-12-05 (19/40). One visual change per step; Tom looks between steps.
+
+- [x] Fix the blank tag specimens: read toy.tag and toy.tagNl, as shared/intro.js does
+- [ ] Put the judging surfaces first: live bar, gates, beats; tokens last
+- [ ] Add a candidate slot beside the live bar and the approved gate; mark the approved look
+- [ ] Load shared/signal.css and real sg- markup; drop the ks- copies of button, keycap and ink logic
+- [ ] Pin each hover state on with a class; crop each stage to its group; re-clone on resize
+- [ ] Show a fixed sample annex with every block type
+- [ ] Live bar follows the toy: remount with teardown, one sheet at a time, ?toy=
+- [ ] Phone: one-row header, measured scroll margin, Strobe off the screen edge
+- [ ] Small fixes: Display label to B612 700, Way back label, visible --bg swatch
+- [ ] Tom signs off the bench
