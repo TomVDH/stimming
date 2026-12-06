@@ -5,7 +5,8 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-05T20:04:00Z
-updated_at: 2026-12-05T22:14:41Z
+updated_at: 2026-12-06T04:45:00Z
+parent: stimming-wr49
 ---
 
 Add accesslab/signal.html (linked in desk.config.js beside Access kit and Type trials) showing all Signal Stim and shell surfaces live side by side so new overlays and UI changes can be judged against house style.

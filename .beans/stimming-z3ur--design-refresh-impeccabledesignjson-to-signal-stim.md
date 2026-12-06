@@ -5,7 +5,8 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-05T20:40:17Z
-updated_at: 2026-12-05T22:14:41Z
+updated_at: 2026-12-06T04:45:00Z
+parent: stimming-wr49
 ---
 
 The sidecar is a 2026-11-16 Bar v2 snapshot. Bring it in line with DESIGN.md: Signal Stim hover, control size, no boxes, 30 fps beats.
