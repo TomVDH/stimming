@@ -54,34 +54,42 @@ export function draw(svg) {
   const DEG = Math.PI / 180;
   const disc = svg.querySelector('.disc'), billow = svg.querySelector('.billow'), cav = svg.querySelector('.cav');
   const edgeg = svg.querySelector('.edgeg'), halo = svg.querySelector('.halo'), cells = svg.querySelector('.cells');
-  // t: the disc's slide along its orbit. glow: the star's light. turn: the billows' drift.
-  const REST = { t: 0, glow: 0, turn: 0 };
+  // t: the disc's slide along its orbit. lift: its height. glow: the star's light. turn: the billows' drift.
+  // spin and pulse belong to the loop while the pointer stays.
+  const REST = { t: 0, lift: 0, glow: 0, turn: 0, spin: 0, pulse: 0 };
   const st = { ...REST };
   const paint = () => {
-    const x = D[0] + st.t * Math.cos(LEAN * DEG), y = D[1] + st.t * Math.sin(LEAN * DEG);
+    const x = D[0] + st.t * Math.cos(LEAN * DEG), y = D[1] + st.t * Math.sin(LEAN * DEG) + st.lift;
     disc.setAttribute('transform', `translate(${f(x)} ${f(y)}) rotate(${LEAN})`);
-    billow.setAttribute('transform', `scale(1 ${f(RY / RX)}) rotate(${f(st.turn * 40)}) scale(1 ${f(RX / RY)})`);
+    billow.setAttribute('transform', `scale(1 ${f(RY / RX)}) rotate(${f(st.turn * 40 + st.spin * 360)}) scale(1 ${f(RX / RY)})`);
     // The edge light comes from the star, so it brightens on the near side.
     const lx = S[0] - x, ly = S[1] - y, c = Math.cos(-LEAN * DEG), s = Math.sin(-LEAN * DEG);
     edgeg.setAttribute('cx', f(lx * c - ly * s)); edgeg.setAttribute('cy', f(lx * s + ly * c));
-    edgeg.setAttribute('r', f(44 + 12 * st.glow));
-    cav.setAttribute('opacity', f(0.7 + 0.3 * st.glow));
-    halo.setAttribute('opacity', f(0.75 + 0.25 * st.glow));
-    cells.setAttribute('transform', `translate(${f(-st.turn * 3)} ${f(st.turn)})`);
+    edgeg.setAttribute('r', f(44 + 12 * st.glow + 5 * st.pulse));
+    cav.setAttribute('opacity', f(0.7 + 0.3 * st.glow - 0.15 * st.pulse));
+    halo.setAttribute('opacity', f(0.75 + 0.25 * st.glow - 0.12 * st.pulse));
+    cells.setAttribute('transform', `translate(${f(-st.turn * 3 + 2 * Math.sin(st.spin * 6.283))} ${f(st.turn + Math.cos(st.spin * 6.283))})`);
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
-  // The pointer slides the disc along its orbit, across the star.
-  const aim = p => p && tw({ t: clamp((p[0] - 64) * 0.7, -26, 30) }, 2.2, 'power2.inOut');
+  // The pointer slides the disc along its orbit and lifts it a little.
+  const aim = p => p && tw({ t: clamp((p[0] - 64) * 0.7, -26, 30), lift: clamp((p[1] - 64) * 0.12, -6, 6) }, 2.2, 'power2.inOut');
+  let run = null;
   return {
     enter(p) {
       tw({ glow: 1, turn: 1 }, 2.5, 'power1.inOut');
       aim(p);
+      // While the pointer stays, the billows turn and the star breathes.
+      run ??= gsap.timeline({ repeat: -1, onUpdate: paint })
+        .to(st, { spin: '+=1', duration: 16, ease: 'none' }, 0)
+        .to(st, { pulse: 1, duration: 4, ease: 'sine.inOut', yoyo: true, repeat: 3 }, 0);
     },
     move: aim,
     leave() {
-      tw({ ...REST }, 2.4, 'power2.inOut');
+      run?.kill(); run = null;
+      // The billows glide to a stop where they are.
+      tw({ ...REST, spin: st.spin + 0.03 }, 2.4, 'power2.out');
     },
   };
 }
