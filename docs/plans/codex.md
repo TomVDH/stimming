@@ -1,6 +1,6 @@
 # Codex: a small book of fun bits per toy
 
-Status: active (plan; Tom has not picked a mock) · Bean: `stimming-8c2z` · Icons: `stimming-e4d7`
+Status: active, parked (Tom, 2026-12-06: "park this for now"); no mock picked · Bean: `stimming-8c2z` · Icons: `stimming-e4d7`
 
 ## Ask
 

@@ -1,11 +1,11 @@
 ---
 # stimming-8c2z
 title: 'Star Chart: a per-toy codex, plan and two mocks'
-status: in-progress
+status: todo
 type: task
-priority: normal
+priority: deferred
 created_at: 2026-12-06T23:22:18Z
-updated_at: 2026-12-06T23:35:29Z
+updated_at: 2026-12-06T23:36:52Z
 ---
 
 Tom (2026-12-06): "these icons will serve all sorts of purposes -- some for menu, some for in ui -- but I think we want a little codex per toy here that can benefit from them -- e.g. for popular names, did you knows and all sorts of fun things -- like a glossary".
@@ -27,3 +27,7 @@ A codex per toy: popular names, did-you-know facts, a glossary, eggs. Entries ca
 - [x] Three new mocks in starchart/spike-codex-2.html: C Plate, D Index, E Drawer
 - [x] Checked at desktop and 375 x 812 on port 8000
 - [ ] Tom picks a mock
+
+## Parked (Tom, 2026-12-06)
+
+"park this for now". Mocks stay on the noindex spike pages. Next: Tom picks a mock (A to E).
