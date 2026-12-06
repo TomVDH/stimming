@@ -104,9 +104,13 @@ const lookRow = (id, label, min, max, step, group, cam) => ({
 });
 // Time of day: k is how much of their night level the lamps show.
 const TOD = { dirty: true, k: 1 };
+// Rain is the bar's choice; it keeps the pick under the old Settings key.
+const AMOUNT_KEY = `stimming.${ID}.amount`;
+try { const v = localStorage.getItem(AMOUNT_KEY); if (['none', 'light', 'steady', 'heavy'].includes(v)) LOOK.amount = v; } catch { /* storage is off */ }
 const ui = initPage({ id: ID, silent: true, bar: {
+  choice: { label: 'Rain', value: LOOK.amount, options: [{ value: 'none', label: 'None' }, { value: 'light', label: 'Light' }, { value: 'steady', label: 'Steady' }, { value: 'heavy', label: 'Heavy' }],
+    onPick: v => { LOOK.amount = v; try { localStorage.setItem(AMOUNT_KEY, v); } catch { /* storage is off */ } wake(); } },
   quality: true,
-  settings: [{ id: 'amount', label: 'Precipitation', type: 'choice', value: LOOK.amount, persist: true, hint: 'How much rain falls', options: [{ value: 'none', label: 'None' }, { value: 'light', label: 'Light' }, { value: 'steady', label: 'Steady' }, { value: 'heavy', label: 'Heavy' }], onPick: v => { LOOK.amount = v; wake(); } }],
   // Dev rows, grouped: when, the sky, the weather, each lit thing, the camera, the picture.
   dev: [
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time'),
