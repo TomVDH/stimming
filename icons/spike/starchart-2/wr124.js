@@ -35,8 +35,9 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const knots = [...svg.querySelectorAll('.knot')], wind = svg.querySelector('.wind');
   // a: the shell's axis. blow: the wind's strength. t: the knots' drift clock.
+  // gust: the wind's pulse while the pointer stays.
   const REST = { a: AXIS, blow: 0 };
-  const st = { ...REST, t: 0 };
+  const st = { ...REST, t: 0, gust: 0 };
   const paint = () => {
     knots.forEach((k, i) => {
       const K = KNOTS[i];
@@ -45,19 +46,22 @@ export function draw(svg) {
       const r = K.r + st.blow * (u - 0.5) * 16, g = (K.a + st.a) * DEG;
       const x = C[0] + r * Math.cos(g), y = C[1] + r * Math.sin(g) * 0.82;
       k.setAttribute('cx', f(x)); k.setAttribute('cy', f(y));
-      k.setAttribute('rx', f(K.w * (1.3 + 0.9 * st.blow))); k.setAttribute('ry', f(K.w * 0.75));
+      k.setAttribute('rx', f(K.w * (1.3 + 0.9 * st.blow + 0.4 * st.gust * st.blow))); k.setAttribute('ry', f(K.w * 0.75));
       k.setAttribute('transform', `rotate(${f(Math.atan2(y - C[1], x - C[0]) / DEG)} ${f(x)} ${f(y)})`);
       k.setAttribute('opacity', f(K.o * (1 - st.blow + st.blow * fade)));
     });
-    wind.setAttribute('opacity', f(0.7 + 0.3 * st.blow));
+    wind.setAttribute('opacity', f(0.7 + 0.3 * st.blow - 0.2 * st.gust * st.blow));
+    wind.setAttribute('r', f(RS * (2.6 + 0.5 * st.gust * st.blow)));
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The shell's crowded axis turns toward the pointer.
+  // A near pointer blows the wind harder.
   const aim = p => {
     if (!p) return;
     const dx = p[0] - C[0], dy = p[1] - C[1];
+    if (live) tw({ blow: clamp(1.45 - Math.hypot(dx, dy) / 90, 0.75, 1.3) }, 2, 'power1.inOut');
     if (dx * dx + dy * dy < 100) return;
     let t = Math.atan2(dy, dx) / DEG;
     // Both ends of the axis are alike, so it turns the shorter way.
@@ -71,7 +75,10 @@ export function draw(svg) {
       live = true;
       tw({ blow: 1 }, 2, 'power1.inOut');
       // The knots stream out on the wind while the pointer stays.
-      run ??= gsap.to(st, { t: '+=1', duration: 7, ease: 'none', repeat: -1, onUpdate: paint });
+      run ??= gsap.timeline({ repeat: -1, onUpdate: paint })
+        .to(st, { t: '+=1', duration: 7, ease: 'none' }, 0)
+        // The wind gusts twice per cycle.
+        .to(st, { gust: 1, duration: 1.75, ease: 'sine.inOut', yoyo: true, repeat: 3 }, 0);
       aim(p);
     },
     move: aim,
