@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:17:23Z
-updated_at: 2026-12-06T20:42:14Z
+updated_at: 2026-12-06T20:44:14Z
 parent: stimming-e35i
 ---
 
@@ -21,7 +21,7 @@ Round 2 of Villeneuve-mood candidates. One module each in icons/spike/starchart-
 - [x] Icon 4: Crab Nebula (pushed for Tom to judge on the sheet)
 - [x] Icon 5: Beta Lyrae (pushed for Tom to judge on the sheet)
 - [x] Icon 6: Eta Carinae (pushed for Tom to judge on the sheet)
-- [ ] Icon 7
+- [x] Icon 7: VFTS 352 (pushed for Tom to judge on the sheet)
 - [ ] Icon 8
 - [ ] Icon 9
 - [ ] Icon 10
