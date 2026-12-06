@@ -177,6 +177,9 @@ float cells(vec3 p) {
 // The disc lies in y = 0 of the hole's frame, from the ISCO to ROUT.
 // The quasar bakes' domains: radius from r0 to r1, height within y, d layers.
 const QB = { r0: 23.4, r1: 39.8, y: 5.25, d: 32 }, QC = { r0: 8, r1: 28, y: 11, d: 48 };
+// T Tauri's disk bake: from 1.2 to 6 radii, heights to 1.6 scale heights each way.
+// k: the scale height at one radius, in R; it grows as x^1.25.
+const YB = { x0: 1.2, x1: 6.0, h: 1.6, k: 0.11 };
 const HOLE = `
 const float BCRIT = ${BCRIT.toFixed(3)}, RIN = 3.0, ROUT = 20.0, REXIT = 40.0, SKYD = 40.0, TAU = 6.2831853;
 // The swirl's cycle in seconds: the gas shears for one cycle, then a fresh copy fades in.
@@ -995,26 +998,49 @@ void main() {
   if (uYso.w > 0.0) {
     // The axis's sign is free: flipping it keeps the plane and the near half in front.
     vec3 a = uYso.z < 0.0 ? -uYso.xyz : uYso.xyz;
-    // The disk plane under this pixel; the eye looks along z.
-    float z = -(P.x * a.x + P.y * a.y) / max(a.z, 0.15);
-    vec3 X = vec3(P, z);
-    float rho = length(X);
+    // A baked dust volume, marched front to back through a slab round the plane.
+    // Heights are in R; the disk flares as x^1.25.
+    vec2 pr = P / R;
+    float hz = a.z < 0.0 ? min(a.z, -0.12) : max(a.z, 0.12);
+    float h0 = dot(pr, a.xy);
+    float Hb = ${YB.k} * pow(${YB.x1.toFixed(1)}, 1.25) * ${YB.h.toFixed(1)};
+    float zA = (-Hb - h0) / hz, zB = (Hb - h0) / hz;
+    float zHi = max(zA, zB), zLo = min(zA, zB);
+    // The star hides the disk behind it.
+    if (r < R) zLo = max(zLo, sqrt(max(1.0 - dot(pr, pr), 0.0)));
     vec3 e1 = normalize(cross(a, vec3(0.0, 0.0, 1.0)) + 1e-5);
     vec3 e2 = cross(a, e1);
-    // The disk turns faster near the star, as orbits do.
-    float phi = atan(dot(X, e2), dot(X, e1)) + uTime * 0.02 * pow(R / max(rho, R), 1.5);
-    float x = rho / R;
-    // Dust from an inner rim at 1.3 radii; dark gaps where young planets clear lanes.
-    float sig = smoothstep(1.2, 1.5, x) * exp(-(x - 1.3) / 2.2);
-    sig *= 1.0 - 0.75 * exp(-pow((x - 2.05) / 0.08, 2.0)) - 0.6 * exp(-pow((x - 2.9) / 0.12, 2.0));
-    sig *= 0.65 + 0.7 * fbm(vec3(cos(phi) * x * 2.0, sin(phi) * x * 2.0, x * 0.5));
-    float tau = sig * 1.4 / max(a.z, 0.2);
-    // The near half of the disk crosses the star and dims it.
-    if (r < R && z > 0.0) hot *= exp(-tau);
-    float seen = r < R && z < 0.0 ? 0.0 : 1.0;
-    // Starlight scatters off the dust; the inner rim glows hottest.
-    cool += uYso.w * seen * sig * (1.6 * pow(1.3 / max(x, 1.3), 1.5) + 1.2 * exp(-pow((x - 1.32) / 0.08, 2.0)));
-    hot += uYso.w * seen * sig * 0.35 * pow(1.3 / max(x, 1.3), 2.0);
+    float T = 1.0, scHot = 0.0, scCool = 0.0;
+    if (zHi > zLo + 1e-3) {
+      const int NY = 32;
+      float dt = (zHi - zLo) / float(NY);
+      float jq = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+      for (int i = uZero; i < NY; i++) {
+        vec3 X = vec3(pr, zHi - (float(i) + 0.5 + jq) * dt);
+        float h = dot(X, a);
+        vec3 pl = X - h * a;
+        float x = length(pl);
+        if (x < ${YB.x0.toFixed(1)} || x > ${YB.x1.toFixed(1)}) continue;
+        float H = ${YB.k} * pow(x, 1.25);
+        float yu = h / (H * ${YB.h.toFixed(1)});
+        if (abs(yu) > 1.0) continue;
+        // The disk turns faster near the star, as orbits do.
+        float phi = atan(dot(pl, e2), dot(pl, e1)) + uTime * 0.02 * pow(1.0 / x, 1.5);
+        vec2 t = texture(uBandBake, vec3(phi / TAU, (x - ${YB.x0.toFixed(1)}) / ${(YB.x1 - YB.x0).toFixed(1)}, yu * 0.5 + 0.5)).rg;
+        if (t.x < 0.004) continue;
+        // Density per R: the column through the disk keeps with its thickness.
+        float dd = t.x / H;
+        float lit = 0.08 + exp(-1.6 * t.y);
+        // Starlight scatters off the dust; the inner rim glows hottest.
+        float sw = T * dd * dt * 0.8 * uYso.w * lit;
+        scCool += sw * (1.6 * pow(1.3 / max(x, 1.3), 1.5) + 1.8 * exp(-pow((x - 1.32) / 0.08, 2.0)));
+        scHot += sw * 0.35 * pow(1.3 / max(x, 1.3), 2.0);
+        T *= exp(-dd * dt * 1.8);
+        if (T < 0.015) break;
+      }
+    }
+    hot = hot * T + scHot;
+    cool = cool * T + scCool;
     // The jets: a thin flow with bright knots that travel outward.
     vec2 ax = length(a.xy) > 1e-3 ? normalize(a.xy) : vec2(0.0, 1.0);
     float s = dot(P, ax), c = P.x * ax.y - P.y * ax.x;
@@ -1687,7 +1713,7 @@ const QB_W = 512, QB_H = 96;
 const QBAKE = `${HEAD}
 precision highp sampler3D;
 uniform sampler3D uNoise3;
-// 0 bakes the quasar band, 1 its broad-line clouds, 2 Epsilon Aurigae's dusty disc.
+// 0 bakes the quasar band, 1 its broad-line clouds, 2 Epsilon Aurigae's dusty disc, 3 T Tauri's disk.
 uniform int uWhich;
 // This layer's height place, 0 at the bottom, 1 at the top.
 uniform float uLayer;
@@ -1761,9 +1787,31 @@ float epsDust(float rf, float phi, float yu) {
   float billow = smoothstep(0.58 + 0.28 * fill, 0.32 + 0.28 * fill, w);
   return clamp(billow * lanes * gap * mix(1.0, fing, taper * 0.75) * smoothstep(0.08, 0.22, rf) * smoothstep(1.08, 0.72, rf) * feather, 0.0, 1.0);
 }
+// T Tauri's ringed disk, after HL Tauri's ALMA picture: x in R, yu the height over the scale height.
+// The dust takes the quasar band's billows; two gaps and two bright rings run round it.
+float ysoDust(float x, float phi, float yu) {
+  float pt = phi + 1.2 * log(x);
+  vec3 q = vec3(cos(pt) * x * 3.0, yu * 1.6, sin(pt) * x * 3.0);
+  // Worley cells with clear gaps that close in the disk's middle plane.
+  float feather = exp(-2.2 * yu * yu);
+  float w = 0.75 * wor(q * 0.9) + 0.25 * hn(q * 1.8 + 5.1);
+  float billow = smoothstep(0.6 + 0.3 * feather, 0.36 + 0.3 * feather, w);
+  // Outward the dust breaks into trailing spiral fingers.
+  float fing = smoothstep(0.35, 0.85, 0.5 + 0.5 * sin(14.0 * pt + 4.0 * hn(q * 0.3)));
+  billow *= mix(1.0, fing, smoothstep(3.6, 5.2, x));
+  // Dust from an inner rim at 1.3 radii; it thins outward.
+  float sig = smoothstep(1.2, 1.5, x) * exp(-(x - 1.3) / 2.2) * smoothstep(${YB.x1.toFixed(1)}, ${(YB.x1 - 0.8).toFixed(1)}, x);
+  sig *= 1.0 - 0.85 * exp(-pow((x - 2.05) / 0.09, 2.0)) - 0.7 * exp(-pow((x - 2.9) / 0.13, 2.0));
+  sig *= 1.0 + 0.35 * exp(-pow((x - 2.45) / 0.15, 2.0)) + 0.25 * exp(-pow((x - 3.4) / 0.2, 2.0));
+  return clamp(sig * billow * feather, 0.0, 1.0);
+}
 void main() {
   float a = gl_FragCoord.x / ${QB_W}.0 * TAU, fy = gl_FragCoord.y / ${QB_H}.0;
-  if (uWhich == 2) {
+  if (uWhich == 3) {
+    float x = ${YB.x0.toFixed(1)} + fy * ${(YB.x1 - YB.x0).toFixed(1)}, yu = uLayer * 2.0 - 1.0;
+    // The shade: dust a step toward the star.
+    o = vec4(ysoDust(x, a, yu), ysoDust(max(x - 0.25, 1.0), a, yu * 0.9), 0.0, 1.0);
+  } else if (uWhich == 2) {
     float rf = 0.06 + fy * 1.04, yu = uLayer * 2.0 - 1.0;
     float dd = epsDust(rf, a, yu);
     // One step inward toward the central B5V star bakes directional self-shading.
@@ -2506,6 +2554,7 @@ vec2 sig(vec2 uv, float kx) {
   float pc = uVeilF > 0.0 ? v.b : 0.0;
   float lb = v.b - pc;
   // No haze over the disk, save on dusty stars: it read as blobs on every star.
+  // The puffs' cover stays over the disk.
   float off = smoothstep(R * 0.97, R * 1.03, length(uView.xy + (uv * 2.0 - 1.0) * uView.zw));
   v = mix(vec4(0.0, 0.0, 0.0, 1.0 - pc), v, max(off, min(uFilm.w, 1.0)));
   // The volume dims what lies behind it and adds the star light it scatters.
@@ -3888,6 +3937,8 @@ export async function makeRender(gl, opts = {}) {
   const bandB = qbakeTex(QB.d, 0), blrB = qbakeTex(QC.d, 1);
   // Epsilon Aurigae's polar Worley disc bakes lazily on first show.
   let epsB = null;
+  // T Tauri's disk bakes lazily on first show.
+  let ysoB = null;
   await settled(gl); step();
 
   let hdr = null, rays = null, volA = null, volB = null, volH = null, volO = null, W = 0, H = 0;
@@ -4013,6 +4064,7 @@ export async function makeRender(gl, opts = {}) {
     if (!hdr) return;
     // A nebula's dust bakes once, the first time its star shows.
     if (v.band.discE[0] > 0 && !epsB) epsB = qbakeTex(32, 2);
+    if (v.yso[3] > 0 && !ysoB) ysoB = qbakeTex(32, 3);
     const nk = v.bow[0] > 0 ? Math.round(v.bow[3]) : 0;
     if (NEB_KIND[nk] !== undefined && !nebT[nk]) {
       const baked = nebStep(nk, opts.portrait ? 8 : NB_N);
@@ -4058,7 +4110,7 @@ export async function makeRender(gl, opts = {}) {
     gl.bindTexture(gl.TEXTURE_3D, holeB);
     gl.uniform1i(s.u.uHoleBake, 6);
     gl.activeTexture(gl.TEXTURE7);
-    gl.bindTexture(gl.TEXTURE_3D, v.band.discE[0] > 0 ? epsB : bandB);
+    gl.bindTexture(gl.TEXTURE_3D, v.band.discE[0] > 0 ? epsB : v.yso[3] > 0 ? ysoB : bandB);
     gl.uniform1i(s.u.uBandBake, 7);
     gl.activeTexture(gl.TEXTURE8);
     gl.bindTexture(gl.TEXTURE_3D, blrB);
