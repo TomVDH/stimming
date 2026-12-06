@@ -76,8 +76,11 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .toys summary::before { content: '▸ '; } .toys[open] summary::before { content: '▾ '; }
 .toys summary b { color: var(--fg); font-weight: 800; }
 .toys .u { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; align-items: center; gap: 0 8px; min-height: 34px; padding: 4px 0; border-top: 1px solid var(--line); }
-.toys .u a { color: var(--fg); font-size: 14px; text-decoration: none; } .toys .u a.main { color: var(--main); }
-.toys .u a:hover, .toys .cp a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.toys .nm { color: var(--fg); font-size: 14px; } .toys .nm.main { color: var(--main); }
+.toys a.go { margin-left: 6px; padding: 2px 4px; color: var(--muted); font-size: 13px; text-decoration: none; }
+.toys a.go:hover { color: var(--fg); }
+.toys .u.pick { cursor: pointer; }
+.toys .u.pick:hover, .toys .u.pick:focus-visible { background: oklch(1 0 0 / 0.04); outline: none; }
 .toys .u small { color: var(--muted); text-align: right; font: 500 11px/1 var(--slab); }
 .toys .v { grid-column: 1 / -1; font: 10.5px/1.4 var(--slab); color: var(--muted); }
 .toys .v i { font-style: normal; color: var(--acc); }
@@ -91,7 +94,6 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .card p.note.lock { margin: -2px 0 4px 86px; font: 10px/1.3 var(--slab); color: var(--acc); }
 .card .row input:disabled { opacity: 0.55; }
 .toys .cp { padding: 10px 0; border-top: 1px solid var(--line); }
-.toys .cp a { color: var(--fg); font-size: 14px; text-decoration: none; } .toys .cp a.main { color: var(--main); }
 .toys .cp small { color: var(--muted); font: 10.5px/1.2 var(--slab); }
 .toys .cp pre { margin-top: 6px; padding: 8px 10px; font-size: 10.5px; }
 /* Ticks: one per toy at the value it passes; red past the slider. */
@@ -1232,23 +1234,32 @@ function toysFold(file, ctx = STACK) {
   const main = t.users.filter(u => u.shelf === 'main').length;
   d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
     + toyHtml(t, ctx) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
-  d.addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (b) ctx.load(t.sites[+b.dataset.load]); });
+  onPick(d, t, ctx);
   // The open state stays across a rebuild.
   d.open = !!openToys[file];
   d.addEventListener('toggle', () => { openToys[file] = d.open; });
   return d;
 }
 const openToys = {};
-// One row per toy: its calls, the values each passes, and Load.
+// A toy's name, then an arrow that opens the toy.
+const nameHtml = u => `<span><span class="nm ${u.shelf}">${esc(u.name)}</span><a class="go" href="../${u.id}/" target="_blank" aria-label="Open ${esc(u.name)}" title="Open the toy">\u2197</a></span>`;
+// One row per toy: its calls and the values each passes.
+// A row the card can pick takes a click.
 function toyHtml(t, ctx) {
   return t.users.map(u => {
-    const mine = t.sites.filter(x => x.id === u.id);
-    return `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
-      + mine.map(x => `${loadable(x, ctx.arg) ? `<button class="w" type="button" data-load="${t.sites.indexOf(x)}">Load</button>` : ''}<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${Object.entries(x.values).map(([k, v]) => `${k} ${show(v)}`).join(' · ')}</div>`).join('') + '</div>';
+    const mine = t.sites.filter(x => x.id === u.id), pick = ctx.can(u.id, t);
+    return `<div class="u${pick ? ' pick' : ''}"${pick ? ` data-pick="${u.id}" tabindex="0" role="button"` : ''}>${nameHtml(u)}<small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
+      + mine.map(x => `<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${Object.entries(x.values).map(([k, v]) => `${k} ${show(v)}`).join(' · ')}</div>`).join('') + '</div>';
   }).join('');
 }
+// A click or Enter on a row picks its toy; the arrow still opens it.
+function onPick(box, t, ctx) {
+  const go = e => { if (e.target.closest('a')) return; const r = e.target.closest('[data-pick]'); if (r) { e.preventDefault(); ctx.pick(r.dataset.pick, t); } };
+  box.addEventListener('click', go);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+}
 // One row per own copy: the toy, where the copy sits, its code.
-const copyHtml = hand => hand.map(h => `<div class="cp"><a class="${h.shelf}" href="../${h.id}/" target="_blank">${esc(h.name)}</a> <small>${h.note ? esc(h.note) + ' · ' : ''}${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('');
+const copyHtml = hand => hand.map(h => `<div class="cp">${nameHtml(h)} <small>${h.note ? esc(h.note) + ' · ' : ''}${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('');
 // An FX knob that is a module argument: the site key, and the scale from knob to argument.
 const ARG = { thr: ['threshold', 1], bloom: ['strength', 1], vig: ['vig', 1], grain: ['grain', 1], expo: ['exposure', 1], flSize: ['size', 1], hour: ['skHour', 1], clouds: ['skCover', 1], haze: ['hazeD', 0.0008] };
 const nameOf = (file, id) => TOYS[file]?.users.find(u => u.id === id)?.name ?? id;
@@ -1260,7 +1271,8 @@ function loadSite(site) {
   touch();
 }
 // The stack's knobs and loader; the bench passes its own.
-const STACK = { arg: ARG, load: s => loadSite(s) };
+const firstSite = (t, id, arg) => t.sites.find(x => x.id === id && loadable(x, arg));
+const STACK = { arg: ARG, load: s => loadSite(s), can: (id, t) => !!firstSite(t, id, ARG), pick: (id, t) => loadSite(firstSite(t, id, ARG)) };
 // The ticks and the run-time line under one knob.
 function ticksFor(file, k, lo, hi, ctx = STACK) {
   if (!ctx.arg[k] || !TOYS[file]) return [];
@@ -1539,7 +1551,26 @@ for (const [id, b] of Object.entries(BENCH)) if (b.wires) bval[id].sem = Object.
 const postOn = { glow: true, grade: true, output: true };
 const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : POST);
 // A bench knob carries the toys' value under its own name.
-const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; if (id === 'output' && typeof site.values.curve === 'string' && site.values.curve !== 'parts') bval.output.curve = site.values.curve; if (id === 'flare' && site.values.mode) bval.flare.call = site.values.mode; benchPanel(); touch(); } });
+// A toy id whose card call has another name.
+const CALL_OF = { trainride: 'train' };
+const callOf = (id, toy) => { const w = BENCH[id].wires, k = CALL_OF[toy] ?? toy; return w && DEV_WIRES[w][k] ? k : null; };
+const benchCtx = id => {
+  const arg = Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]]));
+  const load = site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; if (id === 'output' && typeof site.values.curve === 'string' && site.values.curve !== 'parts') bval.output.curve = site.values.curve; if (id === 'flare' && site.values.mode) bval.flare.call = site.values.mode; benchPanel(); touch(); };
+  return {
+    arg, load,
+    can: (toy, t) => !!callOf(id, toy) || !!firstSite(t, toy, arg),
+    // A wired card takes the toy's call; another card takes its values.
+    // Either way the Tune tab opens on the result.
+    pick: (toy, t) => {
+      const k = callOf(id, toy);
+      if (k) bval[id].call = k;
+      else { if (BENCH[id].wires) bval[id].call = 'roots'; load(firstSite(t, toy, arg)); }
+      setMode('bench', 'tune');
+      touch();
+    },
+  };
+};
 function drawBench() {
   dirty = false;
   // Plain modules have no picture.
@@ -1594,13 +1625,13 @@ function benchList() {
       + (hand.length ? copyHtml(hand) : '<p class="note">No toy has its own copy.</p>');
     box.addEventListener('click', e => { const b = e.target.closest('[data-cmp]'); if (b) compare(b.dataset.cmp); });
   } else if (plain) {
-    box.innerHTML = Object.entries(DATA.plain ?? {}).map(([file, x]) => `<h3>shared/${esc(file)}</h3>` + x.users.map(u => `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${u.calls.length ? esc(u.calls.join(', ')) : 'through another module'}</small></div>`).join('')).join('');
+    box.innerHTML = Object.entries(DATA.plain ?? {}).map(([file, x]) => `<h3>shared/${esc(file)}</h3>` + x.users.map(u => `<div class="u">${nameHtml(u)}<small>${u.calls.length ? esc(u.calls.join(', ')) : 'through another module'}</small></div>`).join('')).join('');
   } else {
     const t = TOYS[BENCH[benchId].file], ctx = benchCtx(benchId);
     box.innerHTML = t ? toyHtml(t, ctx) : '<p class="note">No toy uses it.</p>';
     // A toy with a bloom and no guard: the audit lists it as a skip.
-    if (t?.skip?.length) box.insertAdjacentHTML('afterbegin', '<h3>Bloom with no guard</h3>' + t.skip.map(u => `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>loads no flash guard</small></div>`).join('') + '<h3>Toys that load it</h3>');
-    box.addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (b) ctx.load(t.sites[+b.dataset.load]); });
+    if (t?.skip?.length) box.insertAdjacentHTML('afterbegin', '<h3>Bloom with no guard</h3>' + t.skip.map(u => `<div class="u">${nameHtml(u)}<small>loads no flash guard</small></div>`).join('') + '<h3>Toys that load it</h3>');
+    if (t) onPick(box, t, ctx);
   }
   return box;
 }
