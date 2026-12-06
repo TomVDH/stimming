@@ -2087,6 +2087,8 @@ void main() { o = mix(texture(uCur, vUv), texture(uHist, vUv), uW); }`;
 // Dev picture options (Tom, 2026-11-24): motion blur from the camera's move, then frame blending.
 // uMv maps this frame's uv to where that point stood last frame: uv * xy + zw.
 // uBlur: the shutter, 0 to 1 of the move. uBlend: the last frame's share.
+// The most motion blur taps; a long move takes all of them.
+const BLUR_N = 24;
 const POST = `${HEAD}
 uniform sampler2D uSrc, uPrev;
 uniform vec4 uMv;
@@ -2095,12 +2097,20 @@ in vec2 vUv;
 out vec4 o;
 void main() {
   vec2 back = (vUv * uMv.xy + uMv.zw - vUv) * uBlur;
-  // Eight taps across the move, centred on this frame; with no blur, one.
+  // Taps stand at most 4 px apart across the move, so no copies show.
+  // A still frame takes one tap.
   vec3 c = texture(uSrc, vUv).rgb;
-  if (uBlur > 0.0) {
+  float px = length(back * vec2(textureSize(uSrc, 0)));
+  if (uBlur > 0.0 && px > 0.5) {
+    int n = int(clamp(ceil(px / 4.0), 2.0, float(${BLUR_N})));
+    // Interleaved gradient noise offsets each pixel's taps; the steps dissolve.
+    float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     c = vec3(0.0);
-    for (int i = 0; i < 8; i++) c += texture(uSrc, vUv + back * (float(i) / 7.0 - 0.5)).rgb;
-    c /= 8.0;
+    for (int i = 0; i < ${BLUR_N}; i++) {
+      if (i >= n) break;
+      c += texture(uSrc, vUv + back * ((float(i) + j) / float(n) - 0.5)).rgb;
+    }
+    c /= float(n);
   }
   o = vec4(mix(c, texture(uPrev, vUv).rgb, uBlend), 1.0);
 }`;
