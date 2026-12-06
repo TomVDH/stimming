@@ -6,6 +6,9 @@
 // caption: Frietkot's typed camcorder caption.
 // It stands in the view's open sky (Tom, 2026-11-24): setView names the view.
 
+import { FIGURES, IN_FIGURE } from './sky.js';
+import { otherNames } from './article.js';
+
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 // The card holds this long after its last line, in ms.
 const HOLD = 6000;
@@ -14,8 +17,8 @@ const FRAME = 1000 / 30;
 // The i hint comes on this long after the card's last line, in ms.
 const TIP_AFTER = 700;
 export const CARD_STYLES = [['intro', 'Intro'], ['stamp', 'Stamp'], ['caption', 'Caption']];
-// The card keeps three facts; the article holds them all (Tom, 2026-11-25).
-const CARD_ROWS = new Set(['mass', 'radius', 'distance']);
+// The card keeps four facts; the article holds them all (Tom, 2026-11-25, 2026-12-06).
+const CARD_ROWS = new Set(['distance', 'mass', 'radius', 'catalogue']);
 
 const h = (tag, cls, text) => {
   const el = document.createElement(tag);
@@ -52,19 +55,29 @@ export function makeCard(o) {
   // The intro and stamp parts: the name, the type, the formal name, then label and value rows.
   function build(c) {
     const name = h('p', 'c-name', c.name);
-    // The kind and the spectral class, parted by the bar's slash.
+    // The kind, then the spectral class in brackets (Tom, 2026-12-06).
     const type = h('p', 'c-type', c.type);
-    if (c.spec) type.append(h('i', null, '/'), c.spec);
+    if (c.spec) type.append(' ', h('i', null, `(${c.spec})`));
     const latin = c.latin ? h('p', 'c-latin', c.latin) : null;
+    // One other name, its culture as the label (Tom, 2026-12-06).
+    let alt = null;
+    if (c.alt) {
+      const [who, word, script] = c.alt, v = h('span', 'c-v');
+      v.append(h('b', null, word));
+      if (script) v.append(h('span', 'c-script', script));
+      alt = h('p', 'c-alt');
+      alt.append(h('span', 'c-k', who), v);
+    }
     const rows = c.rows.map(([k, v]) => {
       const r = h('p', 'c-row');
+      r.dataset.k = k;
       r.append(h('span', 'c-k', k), h('span', 'c-v', v));
       return r;
     });
     const facts = h('div', 'c-facts');
     facts.append(...rows);
-    box.append(...[name, type, latin, facts].filter(Boolean));
-    return { name, lines: [type, latin, ...rows].filter(Boolean) };
+    box.append(...[name, type, latin, alt, facts].filter(Boolean));
+    return { name, lines: [type, latin, alt, ...rows].filter(Boolean) };
   }
 
   // Intro: the name flashes white, then opens; each line wipes on behind a bar.
@@ -93,6 +106,7 @@ export function makeCard(o) {
   // The caption's lines: the name, the type and formal name, then rows padded so values line up.
   const captionLines = c => [
     [c.name, 'e1'], ...[c.type, c.latin].filter(Boolean).map(t => [t, 'e2']),
+    ...(c.alt ? [[`${c.alt[0].padEnd(11)}${c.alt[1]}`, 'e2 e3']] : []),
     ...c.rows.map(([k, v]) => [`${k.padEnd(11)}${v}`, 'e2 e3']),
   ];
   // Caption: each line types on in the monospace face, the name slowly and the facts fast.
@@ -154,6 +168,46 @@ export function makeCard(o) {
     el.append(svg, h('span', 'c-sun-k', `☉ 1 : ${fmtRatio(k)}`));
     return el;
   }
+  // The object's constellation, its figure in hairlines, the object lit (Tom, 2026-12-06).
+  // East is to the left, as on the sky.
+  function skyMark(id) {
+    const at = IN_FIGURE[id];
+    if (!at) return null;
+    const fig = FIGURES[at[0]], S = 96, PAD = 9, NS = 'http://www.w3.org/2000/svg';
+    const pts = Object.values(fig.stars);
+    const ra0 = pts.reduce((a, p) => a + p[0], 0) / pts.length, de0 = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    const k = Math.cos(de0 * Math.PI / 180);
+    const xy = p => [-(p[0] - ra0) * k, -(p[1] - de0)];
+    const all = pts.map(xy), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+    const f = (S - 2 * PAD) / span, cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+    const pos = p => { const [x, y] = xy(p); return [S / 2 + (x - cx) * f, S / 2 + (y - cy) * f]; };
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', S); svg.setAttribute('height', S);
+    svg.setAttribute('viewBox', `0 0 ${S} ${S}`);
+    const add = (tag, attrs, cls) => {
+      const e = document.createElementNS(NS, tag);
+      Object.entries(attrs).forEach(([a, v]) => e.setAttribute(a, v));
+      e.setAttribute('class', cls);
+      svg.append(e);
+    };
+    // A dark casing under each line keeps it clear on a bright disc.
+    for (const cls of ['c-con-case', 'c-con-line']) {
+      for (const [a, b] of fig.lines) {
+        const [x1, y1] = pos(fig.stars[a]), [x2, y2] = pos(fig.stars[b]);
+        add('line', { x1, y1, x2, y2 }, cls);
+      }
+    }
+    // A brighter star draws larger: from 1 px of radius at magnitude 5 to 2.6 at 0.
+    for (const [key, p] of Object.entries(fig.stars)) {
+      const [x, y] = pos(p), r = Math.min(2.6, Math.max(1, 2.6 - 0.32 * p[2]));
+      if (key === at[1]) { add('circle', { cx: x, cy: y, r: 6.5 }, 'c-con-ring'); add('circle', { cx: x, cy: y, r: Math.max(r, 2.4) }, 'c-con-me'); }
+      else add('circle', { cx: x, cy: y, r }, 'c-con-star');
+    }
+    const el = h('div', 'c-con');
+    el.append(svg, h('span', 'c-sun-k', fig.name));
+    return el;
+  }
   // A ratio: two figures from 0.01 to 10, whole to 100,000, else powers of ten.
   const SUP = n => String(n).replace(/-/, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
   const fmtRatio = r => {
@@ -172,7 +226,10 @@ export function makeCard(o) {
      */
     show(c, style = 'intro', sun = null, again = false) {
       const spec = c.rows.find(([k]) => k === 'spectral class')?.[1] ?? null;
-      c = { ...c, spec, rows: c.rows.filter(([k]) => CARD_ROWS.has(k)) };
+      // A random other name each time the card shows.
+      const names = otherNames(c.id);
+      const alt = names.length ? names[Math.floor(Math.random() * names.length)] : null;
+      c = { ...c, spec, alt, rows: c.rows.filter(([k]) => CARD_ROWS.has(k)) };
       clear();
       box = h('div', `sl-card sl-card--${style}`);
       // The card takes the bar's star colour, as the article does.
@@ -182,11 +239,13 @@ export function makeCard(o) {
       box.dataset.view = view;
       box.setAttribute('aria-hidden', 'true');
       o.stage.append(box);
-      // The Sun's outline appears a beat after the card starts.
-      if (sun) {
-        const mark = sizeMark(sun);
-        box.append(mark);
-        if (!RM.matches) { mark.classList.add('is-shut'); later(() => mark.classList.remove('is-shut'), 300); }
+      // The Sun's outline and the constellation appear a beat after the card starts.
+      const marks = [sun && sizeMark(sun), skyMark(c.id)].filter(Boolean);
+      if (marks.length) {
+        const above = h('div', 'c-above');
+        above.append(...marks);
+        box.append(above);
+        if (!RM.matches) { above.classList.add('is-shut'); later(() => above.classList.remove('is-shut'), 300); }
       }
       // The i key's hint stands under the facts on every card (Tom, 2026-11-24).
       // It comes on a little after the card's last line.

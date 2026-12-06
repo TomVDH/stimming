@@ -10,6 +10,8 @@ let TEXT = null, loading = null;
 export function loadArticles() {
   return (loading ||= import('./articles.js').then(m => (TEXT = m)));
 }
+/** The object's other names, or none while the text loads. */
+export const otherNames = id => TEXT?.ARTICLES[id]?.names ?? [];
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 // One film frame at 30 fps, in ms.
@@ -147,10 +149,10 @@ export function makeArticle(o) {
       lines.push(fig);
     }
     const name = h('h2', 'a-name', c.name);
-    // The kind and the spectral class, parted by the bar's slash.
+    // The kind, then the spectral class in brackets (Tom, 2026-12-06).
     const type = h('p', 'a-type', c.type);
     const spec = c.rows?.find(([k]) => k === 'spectral class')?.[1];
-    if (spec) type.append(h('i', null, '/'), spec);
+    if (spec) type.append(' ', h('i', null, `(${spec})`));
     box.append(name, type);
     lines.push(type);
     if (c.latin) { const latin = h('p', 'a-latin', c.latin); box.append(latin); lines.push(latin); }
@@ -160,32 +162,18 @@ export function makeArticle(o) {
     const rows = (c.rows ?? []).filter(([k]) => k !== 'spectral class');
     if (rows.length) {
       const facts = h('div', 'a-facts');
+      // Each row enters on its own beat (Tom, 2026-12-06).
       for (const [k, v] of rows) {
         const r = h('p', 'a-row');
+        r.dataset.k = k;
         r.append(h('span', 'a-k', k), h('span', 'a-v', v));
         facts.append(r);
+        lines.push(r);
       }
       body.append(facts);
-      lines.push(facts);
     }
-    // Other names and fun facts stand with the facts, above the text (Tom, 2026-12-06).
+    // Fun facts stand with the facts, above the text (Tom, 2026-12-06).
     // They do not count toward the text's length.
-    // Each name: the culture, the name, its own script, then its meaning.
-    if (a?.names?.length) {
-      const head = h('h3', 'a-head', 'Other names');
-      const list = h('div', 'a-facts a-names');
-      for (const [who, word, script, means] of a.names) {
-        const v = h('span', 'a-v');
-        v.append(h('b', null, word));
-        if (script) v.append(h('span', 'a-script', script));
-        if (means) v.append(h('span', 'a-mean', means));
-        const r = h('p', 'a-row');
-        r.append(h('span', 'a-k', who), v);
-        list.append(r);
-      }
-      body.append(head, list);
-      lines.push(head, list);
-    }
     if (a?.fun?.length) {
       const head = h('h3', 'a-head', 'Fun facts');
       const list = h('ol', 'a-fun');
@@ -206,6 +194,23 @@ export function makeArticle(o) {
         lines.push(fig);
       }
     });
+    // Other names stand below the text (Tom, 2026-12-06).
+    // Each name: the culture, the name, its own script, then its meaning.
+    if (a?.names?.length) {
+      const head = h('h3', 'a-head', 'Other names');
+      const list = h('div', 'a-facts a-names');
+      for (const [who, word, script, means] of a.names) {
+        const v = h('span', 'a-v');
+        v.append(h('b', null, word));
+        if (script) v.append(h('span', 'a-script', script));
+        if (means) v.append(h('span', 'a-mean', means));
+        const r = h('p', 'a-row');
+        r.append(h('span', 'a-k', who), v);
+        list.append(r);
+      }
+      body.append(head, list);
+      lines.push(head, list);
+    }
     // The source closes the text, before the eggs (Tom, 2026-11-25).
     if (c.wiki) {
       const src = h('p', 'a-src');

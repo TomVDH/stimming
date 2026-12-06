@@ -89,8 +89,10 @@ export function cardLines(id, name) {
   // The type carries the spectral class after a dot; the card shows it as its own row (Tom, 2026-11-24).
   const [kind, spec = null] = f.type.split(' · ');
   return {
-    name: f.name ?? name, type: kind, latin: f.latin, wiki: f.wiki ?? null,
-    rows: [['spectral class', spec], ['status', f.status], ['catalogue', f.cat], ['discovered', f.found], ['mass', f.mass], ['core', f.core], ['rings', f.rings], ['orbit', f.orbit], ['speed', f.speed],
-      ['rotation', f.turn], ['magnitude', mag], ['radius', f.wide], ['distance', f.dist], ['age', f.age]].filter(([, v]) => v != null),
+    id, name: f.name ?? name, type: kind, latin: f.latin, wiki: f.wiki ?? null,
+    // The order reads for a visitor first (Tom, 2026-12-06): the story, then the numbers, the catalogue last.
+    rows: [['spectral class', spec], ['discovered', f.found], ['distance', f.dist], ['rotation', f.turn], ['mass', f.mass], ['age', f.age],
+      ['status', f.status], ['core', f.core], ['rings', f.rings], ['orbit', f.orbit], ['speed', f.speed], ['magnitude', mag], ['radius', f.wide],
+      ['catalogue', f.cat]].filter(([, v]) => v != null),
   };
 }
