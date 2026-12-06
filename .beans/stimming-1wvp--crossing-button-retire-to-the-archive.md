@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-06T08:23:19Z
-updated_at: 2026-12-06T08:24:06Z
+updated_at: 2026-12-06T08:30:02Z
 ---
 
 Tom, 2026-12-06: "we will retire crossing button to the archive for now".
@@ -19,3 +19,5 @@ Tom, 2026-12-06: "we will retire crossing button to the archive for now".
 ## Summary of Changes
 
 Crossing button is archived. toys.json sets "archive": true and stage null. tiers.md moves it from the watch list to the Archive list. The toy doc shelf line says Archive. Checked in the pane: All Toys shows it under Archive; the Lab does not show it.
+
+- Tom, 2026-12-06: "Yes, drop it". The tile in index.html loses its "(Alpha)" tag.
