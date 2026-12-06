@@ -1,11 +1,11 @@
 ---
 # stimming-yp39
 title: 'Accesslab: rebuild the kitchen sink as a judging bench'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T07:24:01Z
+updated_at: 2026-12-06T19:24:02Z
 parent: stimming-wr49
 ---
 
@@ -19,6 +19,7 @@ Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul
 - [x] Pin each hover state on with a class; size each stage to its bar; re-clone on resize
 - [ ] Phone: check thin vertical lines seen in the header at 375 px (maybe pane scaling)
 - [x] Show the real annex: Pop field's own page in an iframe, scrolled to its annex (the hand-made sample looked wrong, Tom 2026-12-05)
+- [ ] Organize by part (Tom, 2026-12-06): 1 Parts section (hover minis, controls, keycaps); 2 Live; 3 Sheets; 4 Gates tightened; 5 Annex; 6 Type and ink
 - [ ] Live bar follows the toy: remount with teardown, one sheet at a time, ?toy=
 - [ ] Phone: one-row header, measured scroll margin, Strobe off the screen edge
 - [ ] Small fixes: Display label to B612 700, Way back label, visible --bg swatch
