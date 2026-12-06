@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T20:01:59Z
+updated_at: 2026-12-06T20:02:29Z
 parent: stimming-wr49
 ---
 
@@ -25,7 +25,7 @@ Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul
 - [ ] Phone: one-row header, measured scroll margin, Strobe off the screen edge
 - [x] Display sample and label to B612 700 (800 was a faked bold)
 - [x] Visible --bg swatch (hairline, from the Type and ink merge)
-- [ ] Way back label
+- [x] Way back label: the Annex row names the Credits brand link; the way back is the stage-top diamond
 - [ ] Tom signs off the bench
 
 ## Parked
