@@ -26,6 +26,13 @@ export const WALK = {
 // Clothes: mostly dark and plain, some light, a few colours. sRGB.
 const CLOTHES = [0x1d1e22, 0x2a2b30, 0x23262f, 0x3a3d44, 0x4d4f55, 0x6b6c70, 0x8d8b86, 0xb9b4a8, 0xd8d4cb, 0xe9e7e2, 0x2f3a4f, 0x5a4636, 0x7a2e2e, 0x3d5a4a, 0xa8865a, 0x8a3b5c];
 
+// A tap this near a kerb end picks its corner; ends this near it share the corner. Metres.
+const TAP_NEAR = 30, CORNER = 12;
+// A tap adds this many walkers per kerb end of the corner, times perEnd.
+const BOOST = 1.5;
+// Speed factor for a walker who hurries.
+const HURRY = 1.4;
+
 const rnd = Math.random;
 // A rough bell curve in -1..1.
 const bell = () => (rnd() + rnd() + rnd()) / 1.5 - 1;
@@ -141,8 +148,36 @@ export class Crowd {
   private queue: number[] = [];
   private qt = 0;
   private qGap = 0;
+  // Taps: extra walkers for the next wait, or a quick feed during a wait.
+  private extra: number[] = [];
+  private fast: number[] = [];
+  private gathering = false;
+  // While the walk light flashes or shows red, walkers on the road hurry.
+  hurry = false;
+  // A tap near a corner sends a bigger crowd there at the next green.
+  // It returns false when no kerb end lies near.
+  boost(x: number, z: number) {
+    let best = TAP_NEAR, bx = 0, bz = 0;
+    for (const k of this.crossings) for (const [ex, ez] of [k.a, k.b]) {
+      const d = Math.hypot(ex - x, ez - z);
+      if (d < best) { best = d; bx = ex; bz = ez; }
+    }
+    if (best >= TAP_NEAR) return false;
+    const add: number[] = [];
+    this.crossings.forEach((k, c) => {
+      for (const way of [1, -1] as const) {
+        const [ex, ez] = way > 0 ? k.a : k.b;
+        if (Math.hypot(ex - bx, ez - bz) > CORNER) continue;
+        for (let n = Math.round(WALK.perEnd * BOOST); n > 0; n--) add.push(c, way);
+      }
+    });
+    (this.gathering ? this.fast : this.extra).push(...add);
+    return true;
+  }
   gather(t: number) {
-    this.queue = [];
+    this.gathering = true;
+    this.queue = this.extra;
+    this.extra = [];
     for (let c = 0; c < this.crossings.length; c++) {
       const per = Math.round(WALK.perEnd * (0.6 + 0.8 * rnd()));
       for (let k = 0; k < per; k++) { this.queue.push(c, 1); this.queue.push(c, -1); }
@@ -158,7 +193,9 @@ export class Crowd {
   }
   // The walk light turns green: every waiting walker gets ready to go.
   go() {
+    this.gathering = false;
     this.queue = [];
+    this.fast = [];
     for (let i = 0; i < this.n; i++) if (this.stage[i] === WAIT) this.stage[i] = TO_KERB;
   }
   get count() { return this.n; }
@@ -175,6 +212,11 @@ export class Crowd {
         this.spawn(c, way);
       }
     }
+    // A tap mid-wait feeds two walkers a step.
+    for (let k = 0; k < 2 && this.fast.length; k++) {
+      const c = this.fast.shift() ?? 0, way = this.fast.shift() === 1 ? 1 : -1;
+      this.spawn(c, way);
+    }
     this.bin();
     const S = Crowd.SIDE, C = Crowd.CELL, H = S / 2, R = WALK.room;
     for (let i = 0; i < this.n; i++) {
@@ -183,7 +225,7 @@ export class Crowd {
       const dx = k.dx * w, dz = k.dz * w, nx = -dz, nz = dx;
       const [sx, sz] = w > 0 ? k.a : k.b;
       const [fx, fz] = w > 0 ? k.b : k.a;
-      let tx: number, tz: number, v = this.speed[i];
+      let tx: number, tz: number, v = this.speed[i] * (this.hurry && st >= CROSS ? HURRY : 1);
       if (st === WAIT) { tx = this.wx[i]; tz = this.wz[i]; v *= 0.7; }
       else if (st === TO_KERB) {
         if (this.delay[i] > 0) { this.delay[i] -= dt; tx = this.wx[i]; tz = this.wz[i]; v *= 0.5; }

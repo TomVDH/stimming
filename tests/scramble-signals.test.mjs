@@ -45,7 +45,7 @@ test('each axis gets its green in the wait', () => {
 
 test('the cycle calls go once per wait', () => {
   let go = 0;
-  const c = new Cycle({ gather() {}, go() { go++; }, step() {} });
+  const c = new Cycle({ gather() {}, go() { go++; }, step() {}, hurry: false });
   for (let t = 0; t < WAIT + CYCLE.walk + 0.5; t += 1 / 30) c.step(1 / 30);
   assert.equal(go, 1);
   assert.equal(c.phase, 'wait');

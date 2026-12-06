@@ -85,6 +85,8 @@ export function showSite(site: Site) {
   street.sync();
   scene.add(street.mesh);
 }
+// A tap on the ground at x, z; true when it picked a corner.
+export const boostAt = (x: number, z: number) => crowd?.boost(x, z) ?? false;
 export const qaCrowd = () => ({ stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t, street: street?.n, lights: cycle?.lights });
 export function stepWorld(dt: number) {
   if (!cycle || !crowd || !street || !signals) return;

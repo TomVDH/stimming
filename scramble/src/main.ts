@@ -7,6 +7,7 @@ import { iso, scene, showSite, top } from './world.ts';
 import { loadSite } from './city/site.ts';
 import { resize } from './view.ts';
 import { draw, redraw, wake } from './loop.ts';
+import './ui/tap.ts';
 import './qa.ts';
 
 onReducedChange(() => wake());

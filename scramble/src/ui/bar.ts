@@ -33,7 +33,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     options: VIEWS.map((v, i) => ({ value: v.id, label: v.label, key: String(i + 1) })),
     onPick: pickView,
   },
-  help: [['1 2', 'Top or iso view']],
+  help: [['1 2', 'Top or iso view'], ['Tap a corner', 'A bigger crowd at the next green']],
   quality: true,
   reset: () => { ui.choice?.set('top', true); },
   dev: [

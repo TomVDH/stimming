@@ -45,14 +45,14 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | View (segments): Top, Iso; keys 1 and 2 |
 | Actions | None |
 | Slider | None |
-| How to play | 1 2: top or iso view |
+| How to play | 1 2: top or iso view. Tap a corner: a bigger crowd at the next green |
 | Settings | Quality, then Reset |
 | Dev (`?dev`) | Time: Hour. Top camera: height, lens, bearing, east, south. Iso camera: span, height, bearing, east, south. Lock in: Copy view JSON |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
-| Click or tap | Nothing yet |
+| Click or tap | Near a corner (30 m): that corner's kerb ends get 1.5 times their usual crowd, at once in a wait, else at the next wait. Taps add up |
 | Drag | Nothing yet |
 | Keys | 1 top view, 2 iso view |
 | Wheel, pinch, tilt | Nothing yet |
@@ -100,11 +100,12 @@ None.
 | `src/city/surface.ts` | Road surface lookups; crossings stretched to the kerbs |
 | `src/city/pavement.ts` | Pavement runs beside roads 6 m and wider; building lookups |
 | `src/crowd/junction.ts` | The central junction's crossings |
-| `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, instanced bodies |
+| `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, a hurry while the walk light flashes, tap boosts, instanced bodies |
 | `src/crowd/cycle.ts` | Signal cycle: walk 40 s (last 6 s flash), then each road axis green and amber; 66 s in all |
 | `src/city/signals.ts` | Walk lights at each side crossing end; car lights on arms from the drivers' left kerb (Tokyo drives on the left) |
 | `src/crowd/street.ts` | Street walkers: one pavement run end to end, then a new start |
 | `src/ui/bar.ts` | Bar spec |
+| `src/ui/tap.ts` | A tap on the ground to a corner boost |
 | `src/qa.ts` | QA hooks under `?qa` |
 <!-- /gen:files -->
 
@@ -153,7 +154,7 @@ None.
 
 ## Tests and QA
 
-`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals). `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre. `?qa` adds `__qa.run(s)` and `__qa.crowd()` to step the sim in a hidden pane.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals). `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
 
 ## Known issues
 

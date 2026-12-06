@@ -29,12 +29,13 @@ export function lightsAt(phase: 'wait' | 'walk', t: number): Lights {
 export class Cycle {
   phase: 'wait' | 'walk' = 'wait';
   t = 0;
-  private crowd: Pick<Crowd, 'gather' | 'go' | 'step'>;
-  constructor(crowd: Pick<Crowd, 'gather' | 'go' | 'step'>) { this.crowd = crowd; crowd.gather(WAIT * 0.8); }
+  private crowd: Pick<Crowd, 'gather' | 'go' | 'step' | 'hurry'>;
+  constructor(crowd: Pick<Crowd, 'gather' | 'go' | 'step' | 'hurry'>) { this.crowd = crowd; crowd.gather(WAIT * 0.8); }
   step(dt: number) {
     this.t += dt;
     if (this.phase === 'wait' && this.t >= WAIT) { this.phase = 'walk'; this.t = 0; this.crowd.go(); }
     else if (this.phase === 'walk' && this.t >= CYCLE.walk) { this.phase = 'wait'; this.t = 0; this.crowd.gather(WAIT * 0.8); }
+    this.crowd.hurry = this.phase === 'wait' || this.t >= CYCLE.walk - CYCLE.flash;
     this.crowd.step(dt);
   }
   get lights() { return lightsAt(this.phase, this.t); }
