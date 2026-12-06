@@ -250,6 +250,8 @@ function deepTable(slow) {
   return { Ls, zs };
 }
 const DEEP = { base: deepTable(0), sun: deepTable(3) };
+// The z at L doublings on a deep table.
+const zAtL = (t, L) => t.zs[Math.round((L - 5) / (L_END - 5) * (t.zs.length - 1))];
 // Doublings from the full star at a deep z, read off the shown star's table.
 function deepL(z) {
   const { Ls, zs } = DEEP[shown === 'sun' ? 'sun' : 'base'];
@@ -463,7 +465,7 @@ function springTo(z) {
     readHover();
     arrive();
   } else cam.moving = true;
-  rail?.show(Math.min(cam.z, Z_MAX), cam.to);
+  rail?.show(cam.z, cam.to);
   // Only zooming closer than the full star wakes rested audio (Tom, 2026-11-25).
   poke(z < NOTCH - 1e-3);
 }
@@ -500,8 +502,7 @@ function stepZoom(dt) {
   if (cam.glide) stepGlide(); else stepFollow(dt);
   arrive();
   applyView();
-  // In the deep the mark rests at the rail's far end.
-  rail.show(Math.min(cam.z, Z_MAX), cam.to);
+  rail.show(cam.z, cam.to);
   return true;
 }
 const mul = (A, B) => A.map(row => [0, 1, 2].map(c => row[0] * B[0][c] + row[1] * B[1][c] + row[2] * B[2][c]));
@@ -864,6 +865,9 @@ const rail = makeRail({
   mid: NOTCH,
   notches: [0, 1],
   max: Z_MAX,
+  deep: Z_DEEP,
+  // The Sun's heliopause marks the deep stretch.
+  ticks: () => shown === 'sun' ? [zAtL(DEEP.sun, HELIO_L)] : [],
   text: zoomText,
   cover: () => ui.cover?.() || { top: 58, bottom: 56 },
   onPick: z => springTo(z),
