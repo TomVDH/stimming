@@ -15,6 +15,9 @@
 @media (pointer: coarse) { .ks-row { --h: 46px; } }
 .ks-row .sg-btn:not(.sg-ico) { padding: 0 13px; }
 .ks-sl { padding: 0 6px; color: var(--muted); font-weight: 500; }
+.sg-ui.ks-part { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0; pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.ks-part .sg-rows, .ks-part .sg-grid { flex: 1 1 100%; max-width: 420px; padding: 0; }
+.ks-part .sg-grid { max-width: 560px; }
 </style>
 <style>
 :root {
@@ -120,6 +123,11 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
       <div class="ks-r"><span class="ks-lab">Button · rest, held</span><div class="ks-row"><button class="sg-btn" type="button"><span>Clear</span></button><button class="sg-btn" type="button"><span>Shuffle</span></button><span class="ks-sl">/</span><button class="sg-btn sg-act" type="button" aria-pressed="true"><span>Held</span></button></div></div>
       <div class="ks-r"><span class="ks-lab">Button · hover flash, 3 frames</span><div class="ks-row"><button class="sg-btn" type="button"><span>Pulse</span></button><button class="sg-btn" type="button"><span>Drop</span></button><button class="sg-btn" type="button"><span>Reset</span></button><span class="ks-sl">/</span><button class="sg-btn" type="button" id="ks-replay-flash"><span>Replay</span></button></div></div>
       <div class="ks-r"><span class="ks-lab">Keycap</span><div class="ks-row" style="gap:8px;margin:0;"><span class="sg-input"><kbd>Space</kbd></span><span class="sg-input"><kbd>R</kbd></span><span class="sg-input"><kbd>Esc</kbd></span></div></div>
+      <div class="ks-r"><span class="ks-lab">Segments · sg-seg</span><div class="sg-ui ks-part"><div class="sg-seg" role="group"><button class="sg-btn" type="button" aria-pressed="false"><span>Low</span></button><button class="sg-btn" type="button" aria-pressed="true"><span>Medium</span></button><button class="sg-btn" type="button" aria-pressed="false"><span>High</span></button></div></div></div>
+      <div class="ks-r"><span class="ks-lab">Stepper · sg-step</span><div class="sg-ui ks-part"><div class="sg-step" data-ks-step="Starry night|Dusk|Noon"><button class="sg-btn sg-ico" type="button" aria-label="Previous">‹</button><span class="sg-step-now">Starry night</span><button class="sg-btn sg-ico" type="button" aria-label="Next">›</button></div></div></div>
+      <div class="ks-r"><span class="ks-lab">Slider · on, off</span><div class="sg-ui ks-part"><label class="sg-slider"><span>Gain</span><input type="range" min="0" max="1" step="0.01" value="0.6"></label><label class="sg-slider" data-disabled><span>Wind</span><input type="range" min="0" max="1" step="0.01" value="0.3" disabled></label></div></div>
+      <div class="ks-r"><span class="ks-lab">Settings rows · sg-rows</span><div class="sg-ui ks-part"><div class="sg-rows"><div class="sg-group">Site</div><div class="sg-row"><span>Quality</span><div class="sg-seg" role="group"><button class="sg-btn" type="button" aria-pressed="true"><span>Standard</span></button><button class="sg-btn" type="button" aria-pressed="false"><span>High</span></button></div></div><div class="sg-row"><span>Calm</span><div class="sg-seg" role="group"><button class="sg-btn" type="button" aria-pressed="true"><span>Off</span></button><button class="sg-btn" type="button" aria-pressed="false"><span>On</span></button></div></div><label class="sg-slider sg-row"><span>Smoke</span><input type="range" min="0" max="1" step="0.01" value="0.45"></label><div class="sg-row"><span>Toy</span><button class="sg-btn sg-word" type="button"><span>Reset</span></button></div></div></div></div>
+      <div class="ks-r"><span class="ks-lab">Choice tiles · sg-opt</span><div class="sg-ui ks-part"><div class="sg-grid"><div class="sg-group">Sights</div><button class="sg-btn sg-opt" type="button" aria-pressed="true"><span>Monolith</span></button><button class="sg-btn sg-opt" type="button" aria-pressed="false"><span>NVG</span></button><button class="sg-btn sg-opt" type="button" aria-pressed="false"><span>Bare</span></button></div></div></div>
       <div class="ks-r"><span class="ks-lab">Icon plate · squircle</span><div class="ks-mini" data-shape="squircle" data-pin></div></div>
       <div class="ks-r"><span class="ks-lab">Icon plate · diamond</span><div class="ks-mini" data-shape="diamond" data-pin></div></div>
       <div class="ks-r"><span class="ks-lab">Icon plate · ?hoverentry</span><div class="ks-mini" data-shape="squircle" data-entry></div></div>
@@ -398,6 +406,30 @@ setTimeout(copyBars, 900);
 // The live bar folds at its own widths, so the copies follow it.
 let reclone = 0;
 new ResizeObserver(() => { clearTimeout(reclone); reclone = setTimeout(copyBars, 200); }).observe($('#ks-live-host'));
+// The Parts samples answer a click, as the bar does.
+const parts = document.getElementById('parts');
+for (const grp of parts.querySelectorAll('.ks-part :is(.sg-seg, .sg-grid)')) {
+  grp.addEventListener('click', e => {
+    const b = e.target.closest('.sg-btn');
+    if (!b) return;
+    for (const o of grp.querySelectorAll('.sg-btn')) o.setAttribute('aria-pressed', String(o === b));
+  });
+}
+for (const st of parts.querySelectorAll('[data-ks-step]')) {
+  const names = st.dataset.ksStep.split('|');
+  const now = st.querySelector('.sg-step-now');
+  let at = 0;
+  st.querySelectorAll('.sg-ico').forEach((b, i) => b.addEventListener('click', () => {
+    at = (at + (i ? 1 : -1) + names.length) % names.length;
+    now.textContent = names[at];
+  }));
+}
+// The slider fill reads --v, as in the bar.
+for (const input of parts.querySelectorAll('.ks-part input[type="range"]')) {
+  const fill = () => input.parentElement.style.setProperty('--v', `${input.value * 100}%`);
+  input.addEventListener('input', fill);
+  fill();
+}
 </script>
 </body>
 </html>
