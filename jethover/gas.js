@@ -236,6 +236,9 @@ export function createFire({
     sunStep: uniform(0.4),
     // Jet hover: shimmer cell size in metres and its rise speed.
     shimSize: uniform(0.5), shimSpeed: uniform(3.2),
+    // Jet hover: with shimFlow over 0, the shimmer cells ride the gas velocity.
+    // shimFlow scales that drift; each cell layer lives shimCycle seconds of gas time.
+    shimFlow: uniform(0), shimCycle: uniform(0.15), shimClock: uniform(0),
     // Jet hover: scale of the summed heat that bends the frame.
     heatGain: uniform(100.0),
     // Jet hover: what each jet core feeds per unit of heat: heat, smoke.
@@ -821,7 +824,20 @@ export function createFire({
       const uvw = toUVW(positionRay);
       const dye = dyeTexNode.sample(uvw.clamp(0.0, 1.0)).level(0);
       const T = dye.g.min(2.5);
-      const cellNoise = mx_noise_float(positionRay.mul(vec3(1.3, 0.8, 1.3).div(u.shimSize)).add(vec3(0.0, u.time.mul(u.shimSpeed).negate(), 0.0)));
+      const scale = vec3(1.3, 0.8, 1.3).div(u.shimSize);
+      const cellNoise = float(0.0).toVar();
+      If(u.shimFlow.greaterThan(0.0), () => {
+        // Two cell layers take turns; each drifts with the local gas for one cycle.
+        // The drift caps at 25 m/s, so the jet core streaks but does not tear.
+        const v = texture3D(velTexA, uvw.clamp(0.0, 1.0), 0).xyz.toVar();
+        v.mulAssign(min(1.0, float(25.0).div(max(v.length(), 1e-4))).mul(u.shimFlow).mul(u.shimCycle));
+        const ph0 = fract(u.shimClock.div(u.shimCycle)), ph1 = fract(ph0.add(0.5));
+        const n0 = mx_noise_float(positionRay.sub(v.mul(ph0)).mul(scale));
+        const n1 = mx_noise_float(positionRay.sub(v.mul(ph1)).mul(scale).add(vec3(17.3, 5.1, 9.7)));
+        cellNoise.assign(mix(n0, n1, ph0.mul(2.0).sub(1.0).abs()));
+      }).Else(() => {
+        cellNoise.assign(mx_noise_float(positionRay.mul(scale).add(vec3(0.0, u.time.mul(u.shimSpeed).negate(), 0.0))));
+      });
       const edge = min(uvw, vec3(1).sub(uvw));
       // Thin haze in the box does not count; only real billows dim the scene.
       const smoke = dye.r.mul(smoothstep(u.occMin, u.occMin.mul(3.8).add(0.25), dye.r)).mul(u.occGain).mul(smoothstep(0.0, 0.22, min(edge.x, min(float(1).sub(uvw.y), edge.z))))
@@ -859,6 +875,7 @@ export function createFire({
     },
     step(dt) {
       u.dt.value = dt;
+      u.shimClock.value = (u.shimClock.value + dt) % 1000;
       renderer.compute(stepPasses);
       // The dye textures ping-pong each step.
       const swap = dyeTexNode.value;

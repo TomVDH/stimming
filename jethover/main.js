@@ -66,7 +66,7 @@ function toggleLens() {
 /* ---------- dev tuning (?dev) ---------- */
 // Each row scales one value; 1 keeps today's look. The values persist.
 const tune = {
-  bendK: 2, capK: 1.5, heatBlur: 0.5, heatK: 1, hSpeed: 1, shim: 1, shimSize: 1, flute: 1, fluteW: 1,
+  bendK: 2, capK: 1.5, heatBlur: 0.5, heatK: 1, hSpeed: 1, hFlow: 1, shim: 1, shimSize: 1, flute: 1, fluteW: 1,
   gasBlur: 1, gasK: 1, occK: 1, exSmoke: 1, exHeat: 1, speedK: 1, sunK: 2,
   expo: 1, bloom: 1, grain: 1,
   reach: 3, feather: 0.5, fSwirl: 1, fLift: 1, fCool: 1, fDrag: 1, fJet: 1, fHeat: 1,
@@ -120,7 +120,7 @@ const DEV_ROWS = [
   slider('bendK', 'Heat haze', 'Bend strength', 0, 12, 0.05),
   slider('capK', 'Heat haze', 'Bend limit', 0.1, 20, 0.05),
   slider('heatBlur', 'Heat haze', 'Smoothing', 0, 8, 0.05),
-  slider('hSpeed', 'Heat haze', 'Speed', 0.1, 10, 0.05),
+  slider('hFlow', 'Heat haze', 'Speed', 0, 3, 0.05),
   slider('shimSize', 'Heat haze', 'Flicker size', 0.1, 10, 0.05),
   { type: 'toggle', id: 'viewHeat', group: 'Heat haze', label: 'Show heat', value: false, onToggle: v => { tune.viewHeat = v; applyTune(); touch(); } },
   slider('expo', 'Look', 'Exposure', 0.2, 4, 0.01),
@@ -425,6 +425,9 @@ function applyTune() {
   // The pad gas gives no heat: its cells pocked the whole frame (Tom, 2026-12-06).
   gas.u.heatGain.value = 0;
   gasF.u.heatGain.value = 5 * tune.heatK; gasF.u.shimSize.value = 0.25 * tune.shimSize; gasF.u.shimSpeed.value = -6 * tune.hSpeed;
+  // The shimmer cells ride the exhaust flow; Speed scales their drift.
+  // At 0 the cells stand still and only flicker.
+  gasF.u.shimFlow.value = Math.max(0.001, tune.hFlow);
   const h2 = heat2.u;
   h2.curlK.value = 6 * tune.fSwirl; h2.lift.value = 14 * tune.fLift; h2.cool.value = 0.5 * tune.fCool; h2.damp.value = 0.15 * tune.fDrag;
   h2.flute.value = 0.12 * tune.flute; h2.fluteW.value = 0.14 * tune.fluteW;

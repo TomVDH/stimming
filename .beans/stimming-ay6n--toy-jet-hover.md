@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-06T21:35:26Z
+updated_at: 2026-12-06T21:43:26Z
 parent: stimming-oh7b
 ---
 
@@ -123,7 +123,7 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] Fix: feed only lively frames to the detail driver (Tom, 2026-12-06: "Yes, fix it"). Checked: 25 s of drift left rung 0; a hold still feeds the average
 - [ ] Tom's verdicts on the five open items: craft pass 1, carryall, first-plume blend, bench exhaust on the jet, soot taper
 - [x] Sunlight on the smoke: the rim light of the hour lights both gases, with a shadow march toward the sun; Dev: Gas, Sunlight, 2 by default; about 1 ms a frame (Tom, 2026-12-06: "receive lighting from the sun and tod etc")
-- [ ] Heat haze over the far country. The pad gas's heat was tried and taken out: its cells pocked the whole frame (Tom's screenshot, 2026-12-06: "we worked hard on getting the heat haze to follow some of the fluid sim"). The flame's heat alone sits inside its glow (Tom, 2026-12-06: "i dont see heat haze distortion from the jet upon the bg")
+- [x] Heat haze from the jet follows the fluid (Tom, 2026-12-06: "I'm talking about the heat haze coming from the jet. As it jets out, it would follow the pattern of the liquid"): the shimmer cells drift with the exhaust gas velocity; Dev Speed is a new row (hFlow). The pad gas's heat was tried and taken out: its cells pocked the whole frame. Tom to judge live
 - [x] First plume width on Dev: the strip spans 4.5 nozzle radii each side, doubled on 2026-11-30 when it took the fluid's Nozzle radius (Tom, 2026-12-06: "do we have a setting for width?")
 - [x] Dev panel grouped by what each row acts on; Show heat paints the live heat sum (Tom, 2026-12-06: "pls group and clean up crrent dev settings")
 - [x] Thrust vectoring on the jet (Tom, 2026-12-06: "lets have a slight trust vectoring on the demo jet"): nozzles on pivots lean against the drift push, 8 degrees at most, with a 1.5 degree trim
