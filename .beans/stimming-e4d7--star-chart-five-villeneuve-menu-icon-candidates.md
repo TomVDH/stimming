@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T21:05:01Z
+updated_at: 2026-12-06T21:11:05Z
 parent: stimming-e35i
 ---
 
@@ -63,3 +63,18 @@ Only the chart's own objects, no planets (Tom, via round 2).
 - [x] Icon 14: Ignition, a star lights inside a dark globule
 - [x] Icon 15: Cradle, a young star in a ringed disk
 - [x] Icon 16: Ripple, two dead stars spiral and send out waves
+
+## Round 4: ten more concept icons (Tom, 2026-12-06)
+
+"Keep going with ten more". Concepts, not chart objects, one at a time.
+
+- [x] Icon 17: Ember, the last star cooling in the dark
+- [ ] Icon 18: Orbit, a lone moon on a vast orbit
+- [ ] Icon 19: Visitor, a rock from another star passes through
+- [ ] Icon 20: First Light, the first star clears the fog
+- [ ] Icon 21: Plume, an ice moon vents into space
+- [ ] Icon 22: Web, threads of galaxies meet at a knot
+- [ ] Icon 23: Oort, a tiny sun in a vast shell of ice
+- [ ] Icon 24: Heliopause, a probe crosses the sun's edge
+- [ ] Icon 25: Shield, a world's field turns the wind
+- [ ] Icon 26: Starquake, a dead star's crust cracks
