@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T22:20:33Z
-updated_at: 2026-12-06T22:28:37Z
+updated_at: 2026-12-06T22:29:55Z
 parent: stimming-3s8z
 ---
 
@@ -52,8 +52,8 @@ Leaky condo draws the same frame.
 - [x] C1: @ts-check and JSDoc; npm run check
 - [x] C1: same frame in the pane, plain URL; console clean
 - [x] C1: docs; commit and push
-- [ ] C2: git mv the bench to citylab/index.html; fix its import paths; citylab/AGENTS.md
-- [ ] C2: same bench in the pane; console clean; docs; commit and push
+- [x] C2: git mv the bench to citylab/index.html; fix its import paths; citylab/AGENTS.md (paths unchanged: same depth; title City lab)
+- [x] C2: same bench in the pane; console clean; docs; desk More link; tools/query-flags.mjs skips citylab; commit and push
 - [ ] C3: tarpFS into near/block.js; Leaky condo imports it; same frame
 - [ ] C3: the five near kinds on the bench; Tom judges live
 - [ ] C3: docs; commit and push
