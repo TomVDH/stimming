@@ -46,6 +46,7 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // quake: a magnetar's giant flare: the gap between flares in s, its light.
 // puff: a red supergiant's tap lifts a plume that cools into dust; its weight.
 // clumps: a hot star's tap throws a burst of wind clumps; its weight.
+// burst: a young star's tap lights its accretion funnels; its weight.
 // oblate: how much wider the equator is than the poles, seen side-on.
 // grav: the spin axis in the star's frame, and the gravity darkening at its equator.
 // clouds: a brown dwarf's cloud deck: weight, band count, turbulence, drift speed.
@@ -241,7 +242,7 @@ export const STARS = {
   // T Tauri: a young star, three suns wide, still wrapped in its birth dust.
   // A ringed dust disk circles it at a slant; a jet leaves each pole.
   ttauri: {
-    ...FLARE, spots: 1.8, day: 2.8, ribbon: 2.1, sat: 1.3, bubble: 0.28, yso: [0.28, 0.9, 0.34, 1], grav: [0.28, 0.9, 0.34, 0],
+    ...FLARE, burst: 1.2, spots: 1.8, day: 2.8, ribbon: 2.1, sat: 1.3, bubble: 0.28, yso: [0.28, 0.9, 0.34, 1], grav: [0.28, 0.9, 0.34, 0],
     row: 15, rsun: 3, expo: 1, hotW: 1, coolW: 1.2, loop: 0.95, prom: 0.95, dust: 0.4, rays: 0.85,
     hal: [1, 0.45, 0.15], streak: [1, 0.65, 0.35],
     disk: [1.8, 0.8, 0.08, 0.4], disk2: [70, 1, 0.6, 0.16], tex: [90, 12, 0.18, 0.6],

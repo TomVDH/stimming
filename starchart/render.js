@@ -2406,6 +2406,8 @@ uniform vec4 uPuff;
 uniform float uPuffW;
 // Two bursts of wind clumps: the site's direction in the view and the age in s; weight and seed.
 uniform vec4 uClump[2], uClump2[2];
+// A young star's accretion burst: the disk's axis in the view and the age in s; the funnels' azimuth and weight.
+uniform vec4 uAcc, uAcc2;
 // The camera's turn: a nebula that hangs in space turns with a drag.
 uniform mat3 uCamM;
 uniform vec2 uRes, uC;
@@ -3221,6 +3223,55 @@ vec3 clumps(vec2 P, float r) {
   }
   return acc;
 }
+// Magnetospheric accretion: gas leaves the disk's inner rim along dipole field lines,
+// r = L sin^2(theta), and strikes the star in hot spots at mid latitudes.
+vec3 accretion(vec2 P, float r) {
+  // Nothing reaches past 1.6 R.
+  if (r > 1.6 * R) return vec3(0.0);
+  float t = uAcc.w, W = uAcc2.w;
+  vec3 ax = uAcc.xyz, e1 = uAcc2.xyz, e2 = cross(ax, e1);
+  // L: the field line's reach, at the disk's inner rim, in R.
+  const float L = 1.35;
+  float th0 = asin(sqrt(1.0 / L));
+  vec3 hot = vec3(0.8, 0.88, 1.0), gas = vec3(1.0, 0.78, 0.55);
+  vec3 acc = vec3(0.0);
+  vec3 np = vec3(P, sqrt(max(R * R - r * r, 0.0))) / R;
+  // Two funnels a side, at uneven azimuths round the tapped side, in both hemispheres.
+  const vec4 PHI = vec4(-0.45, 0.3, -0.2, 0.55), GAIN = vec4(0.65, 1.0, 1.0, 0.55);
+  for (int k = 0; k < 4; k++) {
+    float hemi = k < 2 ? 1.0 : -1.0;
+    float phi = PHI[k];
+    vec3 u = cos(phi) * e1 + sin(phi) * e2;
+    vec3 a3 = R * (sin(th0) * u + hemi * cos(th0) * ax);
+    for (int i = 1; i <= 12; i++) {
+      float th = mix(th0, 1.5708, float(i) / 12.0);
+      float rr = L * sin(th) * sin(th);
+      vec3 b3 = R * rr * (sin(th) * u + hemi * cos(th) * ax);
+      // The star hides a piece behind it.
+      vec3 m3 = 0.5 * (a3 + b3);
+      if (!(m3.z < 0.0 && length(m3.xy) < R)) {
+        vec2 ab = b3.xy - a3.xy;
+        float h = clamp(dot(P - a3.xy, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+        vec2 dv = P - a3.xy - ab * h;
+        // Knots of gas run down the funnel, from the rim to the star.
+        float s = (float(i) - 1.0 + h) / 12.0;
+        float flow = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(6.2831853 * (s * 2.5 + t * 0.9 + float(k) * 0.37)), 3.0);
+        // The stream is broad at the disk and narrows as it falls; a soft sheath blurs its edge.
+        float w = R * mix(0.075, 0.03, s);
+        float e = dot(dv, dv) / (w * w);
+        acc += gas * (exp(-e) * flow * 0.45 + exp(-e * 0.2) * 0.08) * GAIN[k];
+      }
+      a3 = b3;
+    }
+    // The hot spot where the funnel meets the star.
+    vec3 f = sin(th0) * u + hemi * cos(th0) * ax;
+    float ang = acos(clamp(dot(np, f), -1.0, 1.0));
+    acc += hot * exp(-ang * ang / 0.012) * 1.3 * GAIN[k] * step(r, R);
+  }
+  // The burst lights the whole face a little.
+  acc += hot * 0.12 * step(r, R);
+  return acc * W;
+}
 // The star's own light at a point: full on the disk, falling off above it.
 float starLight(vec2 P) {
   // A black hole's shadow gives no light; its disc, round the shadow, lights the glass.
@@ -3375,6 +3426,7 @@ void main() {
   if (uSuper.w > 0.0) c += superflare(P, r);
   if (uPuffW > 0.0) c = dustPuff(c, P, r);
   if (uClump2[0].x + uClump2[1].x > 0.0) c += clumps(P, r);
+  if (uAcc2.w > 0.0) c += accretion(P, r);
   // The lens: each saturated core throws the anamorphic flare.
   vec3 fl = vec3(0.0);
   for (int k = 0; k < ${MAX_FLARES}; k++) {
@@ -4043,6 +4095,8 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform1f(f.u.uPuffW, v.puffW);
     gl.uniform4fv(f.u.uClump, v.clump);
     gl.uniform4fv(f.u.uClump2, v.clump2);
+    gl.uniform4fv(f.u.uAcc, v.acc);
+    gl.uniform4fv(f.u.uAcc2, v.acc2);
     gl.uniformMatrix3fv(f.u.uCamM, false, v.camM);
     gl.uniform4fv(f.u.uFilm, v.film);
     gl.uniform4fv(f.u.uFx1, v.fx1);
