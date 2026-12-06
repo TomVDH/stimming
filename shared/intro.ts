@@ -673,7 +673,9 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         // Session Calm persists per toy unless site Calm is explicitly off.
         if (prevGate === 'calm' && !calm() && !explicitCalmOff)
             setSessionCalm(true);
-        if (!calm() && shouldGate(info.access) && !prevGate)
+        // A ?dev page skips the gate.
+        const dev = new URLSearchParams(location.search).has('dev');
+        if (!calm() && shouldGate(info.access) && !prevGate && !dev)
             await askGate(root, info.access, resolvedId);
     }
     if (RM.matches || (access && calm())) {

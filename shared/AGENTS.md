@@ -50,6 +50,7 @@ Code every toy uses. A change here reaches every page.
 - Any control on any page (bar, sheet, lab, desk, overlay) is a real `sg-` part from `signal.css`. It needs a `.sg-ui` scope, which sets `--h`, `--ink` and the font. Never hand-copy a part (`DESIGN.md`, The Lab Voice Rule).
 - Bar v2 is gone (Tom, 2026-11-30). Check 1280 px, 375 x 812 and 812 x 375.
 - Settings holds what a player may want. Builder tuning goes in `dev: [...]` rows, shown with `?dev`.
+- `?dev` also skips the pre-play gate and the phone notice; `?phone` still forces the notice (Tom, 2026-12-06).
 - The bar has no workbench (the bar lab went on 2026-11-30). A change of look is tried on a small toy, such as Pop field.
 
 ## Intro

@@ -5,7 +5,10 @@ let started = false;
 export function phoneBlock(): void {
     if (started) return;
     started = true;
-    const forced = new URLSearchParams(location.search).has('phone');
+    const query = new URLSearchParams(location.search);
+    const forced = query.has('phone');
+    // A ?dev page skips the notice; ?phone still forces it.
+    if (!forced && query.has('dev')) return;
     const phone = matchMedia('(pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 599px)');
     if (!forced && !phone.matches) return;
     try { if (!forced && sessionStorage.getItem(KEY) === '1') return; } catch { /* Storage can be unavailable. */ }
