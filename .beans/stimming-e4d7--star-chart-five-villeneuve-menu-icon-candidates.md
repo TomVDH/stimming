@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:48:36Z
+updated_at: 2026-12-06T20:52:16Z
 parent: stimming-e35i
 ---
 
@@ -51,3 +51,4 @@ Only the chart's own objects, no planets (Tom, via round 2).
 - [x] Eta Carinae raised to the Horizon, Limb and Transit detail
 - [x] Cygnus X-1 raised to that detail
 - [x] VY Canis Majoris raised to that detail
+- [x] Horizon gets the live icon's two jets back (Tom)

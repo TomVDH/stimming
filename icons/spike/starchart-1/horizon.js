@@ -1,4 +1,4 @@
-// Icon candidate: Star Chart, Horizon. The current black hole, redone: one heavy disk in haze.
+// Icon candidate: Star Chart, Horizon. The current black hole, redone: one heavy disk in haze, two jets.
 // Moving it to the menu changes the kit import to './kit.js'.
 import { context } from '../../../shared/menu/icons/kit.js';
 
@@ -42,10 +42,24 @@ export const markup = `<defs>
   <mask id="sch-fade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#sch-fall)"/></mask>
   <clipPath id="sch-back"><rect x="-20" y="-20" width="168" height="84"/></clipPath>
   <clipPath id="sch-front"><rect x="-20" y="64" width="168" height="84"/></clipPath>
+  <linearGradient id="sch-jet" gradientUnits="userSpaceOnUse" x1="${C[0]}" y1="${C[1]}" x2="${C[0]}" y2="${C[1] - 50}"><stop offset="0" style="stop-color: oklch(0.97 0.05 230)"/><stop offset="0.6" style="stop-color: oklch(0.86 0.09 240); stop-opacity: 0.4"/><stop offset="1" style="stop-color: oklch(0.8 0.1 250); stop-opacity: 0"/></linearGradient>
   <radialGradient id="sch-glow"><stop offset="0.56" style="stop-color: oklch(0.9 0.1 78); stop-opacity: 0"/><stop offset="0.64" style="stop-color: oklch(0.92 0.09 80); stop-opacity: 0.9"/><stop offset="1" style="stop-color: oklch(0.8 0.12 70); stop-opacity: 0"/></radialGradient>
 </defs>
 <ellipse class="haze" cx="${C[0]}" cy="${C[1]}" rx="64" ry="40" fill="url(#sch-haze)"/>
 ${half('back')}
+<!-- Two jets leave the poles: a soft cone, a bright core, one knot. -->
+<g class="tilt">
+  <g>
+    <path class="jet" data-w="5" fill="url(#sch-jet)" opacity="0.3"/>
+    <path class="jet" data-w="1.8" fill="url(#sch-jet)" opacity="0.85"/>
+    <path class="knot" fill="none" stroke="oklch(0.99 0.03 230)" stroke-width="1.6" stroke-linecap="round" pathLength="100" stroke-dasharray="5 95" opacity="0"/>
+  </g>
+  <g transform="rotate(180 ${C[0]} ${C[1]})">
+    <path class="jet" data-w="5" fill="url(#sch-jet)" opacity="0.3"/>
+    <path class="jet" data-w="1.8" fill="url(#sch-jet)" opacity="0.85"/>
+    <path class="knot" fill="none" stroke="oklch(0.99 0.03 230)" stroke-width="1.6" stroke-linecap="round" pathLength="100" stroke-dasharray="5 95" opacity="0"/>
+  </g>
+</g>
 <circle class="glow" cx="${C[0]}" cy="${C[1]}" r="${RH + 12}" fill="url(#sch-glow)" opacity="0.4"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RH}" fill="url(#sch-hole)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${RH + 1}" fill="none" stroke="oklch(0.97 0.05 88)" stroke-width="1.4"/>
@@ -59,8 +73,9 @@ export function draw(svg) {
   const edges = [...svg.querySelectorAll('.edge')], feeds = [...svg.querySelectorAll('.feed')];
   const lanes = [...svg.querySelectorAll('.lane')], ring2 = svg.querySelector('.ring2');
   const haze = svg.querySelector('.haze'), glow = svg.querySelector('.glow');
+  const jets = [...svg.querySelectorAll('.jet')], knots = [...svg.querySelectorAll('.knot')];
   // tilt: the disk's lean. k: how open the disk is. heat: the glow. feed, run: the bright clump.
-  const REST = { tilt: -14, k: 0.2, heat: 0, feed: 0 };
+  const REST = { tilt: -14, k: 0.2, heat: 0, feed: 0, jet: 0.5 };
   const st = { ...REST, run: 0 };
   const paint = () => {
     tilts.forEach(g => g.setAttribute('transform', `rotate(${f(st.tilt)} ${C[0]} ${C[1]})`));
@@ -74,6 +89,14 @@ export function draw(svg) {
       e.setAttribute('stroke-dashoffset', f(-100 * st.run));
       e.setAttribute('opacity', f(0.7 * st.feed));
     });
+    // The jets grow on enter; a knot runs out along each, three per lap.
+    const L = 14 + 32 * st.jet, u = (st.run * 3) % 1;
+    jets.forEach(e => { const w = +e.dataset.w; e.setAttribute('d', `M${C[0] - w} ${C[1]}L${C[0]} ${f(C[1] - L)}L${C[0] + w} ${C[1]}Z`); });
+    knots.forEach(e => {
+      e.setAttribute('d', `M${C[0]} ${C[1]}L${C[0]} ${f(C[1] - L)}`);
+      e.setAttribute('stroke-dashoffset', f(-100 * u));
+      e.setAttribute('opacity', f(0.8 * st.feed * (1 - u)));
+    });
     haze.setAttribute('opacity', f(0.7 + 0.3 * st.heat));
     glow.setAttribute('opacity', f(0.35 + 0.45 * st.heat));
   };
@@ -85,7 +108,7 @@ export function draw(svg) {
   let run = null;
   return {
     enter(p) {
-      tw({ heat: 1, feed: 1 }, 2.2, 'power1.inOut');
+      tw({ heat: 1, feed: 1, jet: 1 }, 2.2, 'power1.inOut');
       // One bright clump circles the disk while the pointer stays.
       run ??= gsap.fromTo(st, { run: 0 }, { run: 1, duration: 6, ease: 'none', repeat: -1, onUpdate: paint });
       aim(p || [44, 40]);
