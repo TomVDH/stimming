@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T21:43:24Z
+updated_at: 2026-12-06T21:45:03Z
 parent: stimming-e35i
 ---
 
@@ -86,4 +86,4 @@ Round 5: how stars end (Tom, 2026-12-06). One icon per end, after round 4.
 - [x] Icon 29: Fade, a brown dwarf never ignites and cools to dark
 - [x] Icon 30: Detonation, a white dwarf takes too much and blows apart
 - [x] Icon 31: Neutron, a core falls in, a neutrino burst, a neutron star spins
-- [ ] Icon 32: Fall, a core falls past its own horizon and a black hole is left
+- [x] Icon 32: Fall, a core falls past its own horizon and a black hole is left
