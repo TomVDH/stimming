@@ -85,6 +85,7 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 @media (max-width: 960px) { .ks-pair { grid-template-columns: minmax(0, 1fr); } }
 .ks-pair > div { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .ks-surf { position: relative; height: 460px; border-radius: 18px; overflow: hidden; background: oklch(0.11 0.01 275) center / cover no-repeat; }
+.ks-surf iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .ks-phone { display: grid; place-items: center; height: 520px; border-radius: 18px; background: oklch(0.11 0.01 275); }
 .ks-phone > div { position: relative; width: min(100%, 320px); height: 500px; border-radius: 22px; overflow: hidden; background: var(--bg); }
 
@@ -137,7 +138,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
       <button class="ks-btn" type="button" id="ks-multi" aria-pressed="false">Many flags</button>
     </div>
     <div class="ks-pair">
-      <div><span class="ks-lab">First gate · access.html</span><div class="ks-surf" id="ks-g-orig"></div></div>
+      <div><span class="ks-lab">Approved · first gate · access.html</span><div class="ks-surf" id="ks-g-orig"></div></div>
+      <div><span class="ks-lab" id="ks-vs-lab">Candidate · ?vs=</span><div class="ks-surf" id="ks-vs"></div></div>
       <div><span class="ks-lab">Live gate · intro.css</span><div class="ks-surf" id="ks-g-live"></div></div>
       <div><span class="ks-lab">Phone notice · mobile.css · <a href="../index.html?phone" style="color:var(--fg);">?phone</a></span><div class="ks-phone"><div id="ks-g-phone"></div></div></div>
       <div><span class="ks-lab">Intro at rest · intro.css</span><div class="ks-surf" id="ks-g-intro"></div></div>
@@ -332,6 +334,17 @@ $('#ks-replay-flash').addEventListener('click', e => {
 
 // The gates sit in shadow roots, so the live bar does not wait on an intro.
 const BTN = $('#ks-btn-css').textContent;
+// ?vs= loads a candidate page from this site into the slot beside the approved gate.
+const vs = new URLSearchParams(location.search).get('vs');
+if (vs) {
+  const u = new URL(vs, location.href);
+  if (u.origin === location.origin) {
+    const f = Object.assign(document.createElement('iframe'), { src: u.href, title: 'Candidate' });
+    $('#ks-vs').append(f);
+    $('#ks-vs-lab').textContent = `Candidate · ${vs}`;
+  }
+}
+
 function shade(host, sheets, css, html) {
   const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
   root.innerHTML = `${sheets.map(s => `<link rel="stylesheet" href="../shared/${s}">`).join('')}<style>${BTN}${css}</style>${SPRITE}${html}`;
