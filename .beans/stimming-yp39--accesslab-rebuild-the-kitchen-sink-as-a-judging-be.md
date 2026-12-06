@@ -1,11 +1,11 @@
 ---
 # stimming-yp39
 title: 'Accesslab: rebuild the kitchen sink as a judging bench'
-status: in-progress
+status: todo
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T06:32:11Z
+updated_at: 2026-12-06T07:24:01Z
 parent: stimming-wr49
 ---
 
@@ -23,3 +23,7 @@ Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul
 - [ ] Phone: one-row header, measured scroll margin, Strobe off the screen edge
 - [ ] Small fixes: Display label to B612 700, Way back label, visible --bg swatch
 - [ ] Tom signs off the bench
+
+## Parked
+
+Parked 2026-12-06, docs/plans/equalize.md. Done: steps 1 to 6 (tag line, order, ?vs slot, real sg- parts, setAcc export, pinned shapes, real annex embed). Step 7 paused before any edit; no uncommitted work. Next: gates and intro as real embeds, or step 7, at Tom's pick.

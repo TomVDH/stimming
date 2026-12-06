@@ -1,11 +1,11 @@
 ---
 # stimming-4z4t
 title: 'Signal: ?hoverentry ends with an empty fill and hides the 1.3 frame'
-status: in-progress
+status: todo
 type: bug
 priority: normal
 created_at: 2026-12-06T04:53:58Z
-updated_at: 2026-12-06T04:55:45Z
+updated_at: 2026-12-06T07:24:01Z
 parent: stimming-wr49
 ---
 
@@ -26,3 +26,7 @@ Found in the stimming-rrs8 live check (2026-12-05), on the kitchen sink ?hoveren
 The beat now runs on the full fill: scale 1.3, 0.95, 1.03, then 1. The split frames 14 %, 32 % and 50 % are gone. The entry rule sets transition: none, so the 1.3 frame shows.
 
 Live check: the 1.3 frame has clip inset(0). The fill stays white after 1 s. Plain hover keeps its 0.1 s steps(3) transition. The hover-entry lines in .impeccable/design.json and docs/plans/bar-v3.md now match.
+
+## Parked
+
+Parked 2026-12-06, docs/plans/equalize.md. Open: Tom judges the ?hoverentry beat on accesslab/signal.html (third Hover stage).
