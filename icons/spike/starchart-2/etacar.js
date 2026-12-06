@@ -21,6 +21,9 @@ const lobe = (side, k) => `<g class="lobe ${side}">
   <g clip-path="url(#scq-clip)">${knots(k)}</g>
   <path d="${LOBE}" fill="url(#scq-lit-${side})"/>
   <path d="${LOBE}" fill="none" stroke="url(#scq-rim-${side})" stroke-width="2" stroke-linejoin="round"/>
+  <!-- A hard edge line, then a faint outline just outside it. -->
+  <path d="${LOBE}" fill="none" stroke="oklch(0.8 0.08 60)" stroke-width="0.8" stroke-linejoin="round" opacity="${side === 'near' ? 0.4 : 0.25}"/>
+  <path d="${LOBE}" fill="none" stroke="oklch(0.7 0.08 50)" stroke-width="0.8" stroke-linejoin="round" opacity="0.15" transform="translate(${L / 2} 0) scale(1.08) translate(${-L / 2} 0)"/>
 </g>`;
 
 export const markup = `<defs>
@@ -33,6 +36,7 @@ ${[['near', -AXIS], ['far', -AXIS - 180]].map(([k, r]) => `<linearGradient id="s
   <radialGradient id="scq-lane"><stop offset="0" style="stop-color: oklch(0.16 0.03 30); stop-opacity: 0.7"/><stop offset="1" style="stop-color: oklch(0.16 0.03 30); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scq-skirt"><stop offset="0" style="stop-color: oklch(0.9 0.06 80); stop-opacity: 0.7"/><stop offset="0.5" style="stop-color: oklch(0.6 0.1 50); stop-opacity: 0.3"/><stop offset="1" style="stop-color: oklch(0.4 0.08 40); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scq-star"><stop offset="0" style="stop-color: #fff"/><stop offset="0.2" style="stop-color: oklch(0.96 0.04 240)"/><stop offset="0.5" style="stop-color: oklch(0.85 0.08 245); stop-opacity: 0.45"/><stop offset="1" style="stop-color: oklch(0.7 0.1 250); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scq-ring"><stop offset="0.6" style="stop-color: oklch(0.95 0.05 240); stop-opacity: 0"/><stop offset="0.72" style="stop-color: oklch(0.96 0.04 238); stop-opacity: 0.55"/><stop offset="1" style="stop-color: oklch(0.8 0.08 245); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scq-haze"><stop offset="0" style="stop-color: oklch(0.45 0.08 40); stop-opacity: 0.4"/><stop offset="0.6" style="stop-color: oklch(0.28 0.05 35); stop-opacity: 0.15"/><stop offset="1" style="stop-color: oklch(0.2 0.02 270); stop-opacity: 0"/></radialGradient>
   <clipPath id="scq-clip"><path d="${LOBE}"/></clipPath>
 </defs>
@@ -41,15 +45,20 @@ ${[['near', -AXIS], ['far', -AXIS - 180]].map(([k, r]) => `<linearGradient id="s
   <g class="far"><g transform="rotate(180)">${lobe('far', 20)}</g></g>
   <ellipse class="skirt" rx="5" ry="30" fill="url(#scq-skirt)"/>
   <g class="near">${lobe('near', 0)}</g>
+  <!-- The waist's hot band is two strokes, not a blur: a moving blur flickers. -->
+  <ellipse rx="3.2" ry="13" fill="none" stroke="oklch(0.95 0.05 80)" stroke-width="3" opacity="0.1"/>
+  <ellipse class="hot" rx="3.2" ry="13" fill="none" stroke="oklch(0.97 0.04 85)" stroke-width="0.8" opacity="0.28"/>
   <circle class="star" r="18" fill="url(#scq-star)"/>
+  <circle class="ring" r="9" fill="url(#scq-ring)" opacity="0.6"/>
   <circle r="2.8" fill="#fff"/>
+  <circle r="3.6" fill="none" stroke="oklch(0.97 0.03 240)" stroke-width="0.7" opacity="0.5"/>
 </g>`;
 
 export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const axis = svg.querySelector('.axis'), near = svg.querySelector('.near'), far = svg.querySelector('.far');
-  const star = svg.querySelector('.star'), skirt = svg.querySelector('.skirt');
+  const star = svg.querySelector('.star'), skirt = svg.querySelector('.skirt'), hot = svg.querySelector('.hot'), ring = svg.querySelector('.ring');
   // a: the axis turn from rest. tip: how far the near lobe leans out. s: the lobes' swell. flare: the star.
   // pre and pulse belong to the loop while the pointer stays.
   const REST = { a: 0, tip: 0, s: 1, flare: 0 };
@@ -65,6 +74,8 @@ export function draw(svg) {
     star.setAttribute('r', f(18 + 10 * st.flare + 5 * st.pulse * st.flare));
     star.setAttribute('opacity', f(0.85 + 0.15 * st.flare));
     skirt.setAttribute('ry', f(30 + 6 * st.flare));
+    hot.setAttribute('opacity', f(0.28 + 0.17 * st.flare));
+    ring.setAttribute('opacity', f(0.6 + 0.4 * st.flare * (0.8 + 0.2 * st.pulse)));
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
