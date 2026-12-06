@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T21:20:42Z
+updated_at: 2026-12-06T21:22:47Z
 parent: stimming-e35i
 ---
 
@@ -73,7 +73,7 @@ Only the chart's own objects, no planets (Tom, via round 2).
 - [x] Icon 19: Visitor, a rock from another star passes through: cut (Tom, "bad")
 - [x] Icon 20: First Light, the first star clears the fog
 - [x] Icon 21: Plume, an ice moon vents into space
-- [ ] Icon 22: Aurora, curtains of light over a dark world
+- [x] Icon 22: Aurora, curtains of light over a dark world
 - [ ] Icon 23: Collapse, a star dies in one flash
 - [ ] Icon 24: Heliopause, a probe crosses the sun's edge
 - [ ] Icon 25: Shield, a world's field turns the wind
