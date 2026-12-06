@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:17:23Z
-updated_at: 2026-12-06T20:33:03Z
+updated_at: 2026-12-06T20:37:50Z
 parent: stimming-e35i
 ---
 
@@ -18,7 +18,7 @@ Round 2 of Villeneuve-mood candidates. One module each in icons/spike/starchart-
 - [x] Icon 2: Ringed, cut (Tom: inaccuracies; no planets, only the chart's own objects)
 - [x] Icon 2b: Epsilon Aurigae (pushed for Tom to judge on the sheet)
 - [x] Icon 3: Zeta Ophiuchi (pushed for Tom to judge on the sheet)
-- [ ] Icon 4
+- [x] Icon 4: Crab Nebula (pushed for Tom to judge on the sheet)
 - [ ] Icon 5
 - [ ] Icon 6
 - [ ] Icon 7
@@ -33,3 +33,5 @@ Round 2 of Villeneuve-mood candidates. One module each in icons/spike/starchart-
 - Tom (2026-12-06): "it has inaccuracies -- also are we doing planets? let's focus on the objects we have in our star chart". Ringed is cut. From icon 2 on, every icon is a Star Chart object.
 - Tom (2026-12-06, via the parent session): "continue on with 10 more, one by one, icons in the style that we've done". Build, check live and push each; Tom judges on the sheet.
 - No feGaussianBlur on anything that moves on hover: a changing blur flickers. Gradients give the softness. Tile art ignores the pointer (`.tile svg { pointer-events: none; }`).
+
+- Tom (2026-12-06): the object icons are also for the star tray tiles and the article card headers ("tray tiles -- but also article card header representations -- keep going as you were"). Each must read at tray size (the tray's `.sl-pic` box, square). Wiring them into `starchart/` is a separate bean: other sessions own that folder.
