@@ -14,12 +14,12 @@ export const markup = `<defs>
   <radialGradient id="scl-haze"><stop offset="0" style="stop-color: oklch(0.86 0.1 75); stop-opacity: 0.7"/><stop offset="0.4" style="stop-color: oklch(0.62 0.12 55); stop-opacity: 0.3"/><stop offset="1" style="stop-color: oklch(0.4 0.08 40); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scl-dawn" class="dawn" gradientUnits="userSpaceOnUse" r="70"><stop offset="0" style="stop-color: oklch(0.99 0.03 90)"/><stop offset="0.45" style="stop-color: oklch(0.86 0.12 75)"/><stop offset="1" style="stop-color: oklch(0.55 0.14 45); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scl-sun"><stop offset="0" style="stop-color: #fff"/><stop offset="0.3" style="stop-color: oklch(0.97 0.05 90); stop-opacity: 0.9"/><stop offset="1" style="stop-color: oklch(0.85 0.12 75); stop-opacity: 0"/></radialGradient>
-  <filter id="scl-soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
 </defs>
 <g class="haze"><ellipse cx="34" cy="34" rx="40" ry="34" fill="url(#scl-haze)"/></g>
 <circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="url(#scl-body)"/>
 <circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="url(#scl-lit)"/>
-<g><path class="cres" fill="url(#scl-dawn)" filter="url(#scl-soft)" opacity="0.8"/><path class="cres" fill="url(#scl-dawn)"/></g>
+<!-- The air glow is two wider crescents, not a blur: a moving blur flickers. -->
+<g><path class="air" data-w="5" fill="url(#scl-dawn)" opacity="0.18"/><path class="air" data-w="2.5" fill="url(#scl-dawn)" opacity="0.3"/><path class="cres" fill="url(#scl-dawn)"/></g>
 <circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="none" stroke="url(#scl-rim)" stroke-width="2"/>
 <g class="sun">
   <ellipse class="glow" rx="16" ry="16" fill="url(#scl-sun)"/>
@@ -32,21 +32,27 @@ export function draw(svg) {
   const f = n => +n.toFixed(2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const DEG = Math.PI / 180;
-  const cres = [...svg.querySelectorAll('.cres')], dawn = svg.querySelector('.dawn');
+  const cres = [...svg.querySelectorAll('.cres')], air = [...svg.querySelectorAll('.air')], dawn = svg.querySelector('.dawn');
   const sun = svg.querySelector('.sun'), glow = svg.querySelector('.glow'), flare = svg.querySelector('.flare');
   const haze = svg.querySelector('.haze');
   // a: dawn angle in degrees. k: crescent inner edge, 1 is a hairline. up: the sun's rise.
   const REST = { a: -128, k: 0.9, up: 0.35 };
   const st = { ...REST };
   // A crescent on the limb, faced to angle a.
-  const crescent = (a, k) => {
-    const r = a * DEG, p = s => [C[0] + R * Math.cos(r + s * 90 * DEG), C[1] + R * Math.sin(r + s * 90 * DEG)];
+  // rr is the outer radius; the air glow sits a little outside the limb.
+  const crescent = (a, k, rr = R) => {
+    const r = a * DEG, p = s => [C[0] + rr * Math.cos(r + s * 90 * DEG), C[1] + rr * Math.sin(r + s * 90 * DEG)];
     const [p1, p2] = [p(-1), p(1)];
-    return `M${f(p1[0])} ${f(p1[1])}A${R} ${R} 0 0 1 ${f(p2[0])} ${f(p2[1])}A${f(R * k)} ${R} ${f(a)} 0 0 ${f(p1[0])} ${f(p1[1])}Z`;
+    return `M${f(p1[0])} ${f(p1[1])}A${f(rr)} ${f(rr)} 0 0 1 ${f(p2[0])} ${f(p2[1])}A${f(rr * k)} ${f(rr)} ${f(a)} 0 0 ${f(p1[0])} ${f(p1[1])}Z`;
   };
   const paint = () => {
     const d = crescent(st.a, st.k);
     cres.forEach(c => c.setAttribute('d', d));
+    // Each air crescent is w wider outside and 2w thicker in the middle.
+    air.forEach(c => {
+      const w = +c.dataset.w, rr = R + w;
+      c.setAttribute('d', crescent(st.a, 1 - (R * (1 - st.k) + 2 * w) / rr, rr));
+    });
     const r = st.a * DEG, lift = 1.5 + 3 * st.up;
     const x = C[0] + (R + lift) * Math.cos(r), y = C[1] + (R + lift) * Math.sin(r);
     // The dawn light fades along the limb away from the sun.
