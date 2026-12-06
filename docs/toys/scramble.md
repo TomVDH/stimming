@@ -98,7 +98,8 @@ None.
 | `src/loop.ts` | Frame loop: 30 fps while the page shows |
 | `src/city/site.ts` | Site type and loader |
 | `src/city/build.ts` | City meshes |
-| `src/city/surface.ts` | Road surface lookups; crossings stretched to the kerbs |
+| `src/city/surface.ts` | Road surface lookups, roads across a way, twin one-way roads; crossings stretched to the kerbs |
+| `src/city/marks.ts` | Road markings: centre lines, lane lines, stop lines |
 | `src/city/pavement.ts` | Pavement runs and street lamp spots beside roads 6 m and wider; building lookups |
 | `src/city/lamps.ts` | Street lamps: pole, arm, head, and a pool of light on the ground |
 | `src/crowd/junction.ts` | The central junction's crossings |
@@ -120,6 +121,7 @@ None.
 | Shadow | Sun shadow map, 4096 | Depth | Buildings cast onto everything |
 | Scene | Screen | `MeshStandardMaterial`, vertex colours | Ground, roads, zebras, buildings; ACES tone map |
 | Ground | Same pass | The floor material, patched in `onBeforeCompile` | One floor mesh with a kind per vertex (`aKind`): asphalt gets grain, stains and soft repairs; paving gets 0.6 m slabs with joints; kerbs (0.18 m light edges) and rails stay plain. Fine detail fades below about two pixels |
+| Markings | Same pass | The paint mesh | Roads 6 m and wider: a white dashed centre line, solid yellow from 12 m; white lane dashes (5 m on, 5 m off) every lane of about 3.2 m; a 0.45 m stop line across the incoming half before each zebra. Two one-way roads side by side count as one road. Lines stop at zebras, at side roads and inside junction boxes |
 | Windows | Same pass | The building material, patched in `onBeforeCompile` | Floors 3.4 m, bays 2.6 m from a per-vertex wall distance (`aWin`). About 42 % of windows light up, some offices cool white; ground floors are lit shop fronts. By day the panes read as darker glass |
 | Walkers | Same pass | `InstancedMesh` of capsules, instance colours | Up to 1600 walkers; they cast shadows |
 | Street lamps | Same pass | Instanced poles, arms and heads; pools as instanced quads, additive, a soft round texture stretched along the road | About 760 at Ginza, one every 22 m each side. They fade in with `lamps` from 0.25 to 0.6; pools overlap into one glow along the kerbs |
@@ -165,7 +167,7 @@ None.
 
 ## Tests and QA
 
-`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals), car lanes stay on the road. `__qa.crowd().carsIn` counts cars inside the junction; QA over 4 cycles found none during a walk. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals), car lanes stay on the road. `__qa.crowd().carsIn` counts cars inside the junction; QA over 4 cycles found none during a walk. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `tests/scramble-marks.test.mjs`: Ginza markings lie on the road, lane lines stay off the zebras, stop lines are many. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
 
 ## Known issues
 

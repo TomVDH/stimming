@@ -65,6 +65,7 @@ All under `scramble/`:
 | `src/city/site.ts` | The site type and its loader |
 | `src/city/build.ts` | Ground, roads, zebras, rails and buildings as merged meshes |
 | `src/city/surface.ts` | The road surface; crossings stretched to the kerbs |
+| `src/city/marks.ts` | Road markings: centre, lane and stop lines |
 | `src/crowd/junction.ts` | The central junction's crossings |
 | `src/crowd/crowd.ts` | The walkers: steering, lanes, instanced bodies |
 | `src/crowd/cycle.ts` | The signal cycle and its lights |

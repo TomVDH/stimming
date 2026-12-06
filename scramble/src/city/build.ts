@@ -3,6 +3,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, ShapeUtils, Vector2 } from 'three';
 import type { Site } from './site.ts';
 import { Surface, toKerbs } from './surface.ts';
+import { findMarks, WHITE } from './marks.ts';
 
 // The look of each city kind; colours are sRGB hex.
 export interface Palette {
@@ -10,6 +11,8 @@ export interface Palette {
   asphalt: number;
   walk: number;
   paint: number;
+  // The solid centre line on wide roads.
+  centre: number;
   kerb: number;
   rail: number;
   walls: number[];
@@ -18,7 +21,7 @@ export interface Palette {
   hMax: number;
 }
 export const TOKYO: Palette = {
-  ground: 0xb8b4ac, asphalt: 0x3a3c40, walk: 0xa9a59d, paint: 0xe8e6df, kerb: 0xd2cfc8, rail: 0x5a5650,
+  ground: 0xb8b4ac, asphalt: 0x3a3c40, walk: 0xa9a59d, paint: 0xe8e6df, centre: 0xd8a23c, kerb: 0xd2cfc8, rail: 0x5a5650,
   walls: [0xc9c4ba, 0xb3b0aa, 0x9fa3a6, 0xd6d0c4, 0x8e9196, 0xbfb6a6, 0xa8a196, 0xcfcac2],
   hMin: 14, hMax: 48,
 };
@@ -130,6 +133,13 @@ function zebra(t: Tris, pts: [number, number][], y: number, road: Surface) {
       t.up([p0x + nx, y, p0z + nz], [p1x - nx, y, p1z - nz], [p1x + nx, y, p1z + nz]);
     }
   }
+}
+
+// One flat strip from (x0, z0) to (x1, z1).
+function strip(t: Tris, x0: number, z0: number, x1: number, z1: number, w: number, y: number) {
+  const L = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / L * w / 2, nz = (x1 - x0) / L * w / 2;
+  t.up([x0 + nx, y, z0 + nz], [x0 - nx, y, z0 - nz], [x1 - nx, y, z1 - nz]);
+  t.up([x0 + nx, y, z0 + nz], [x1 - nx, y, z1 - nz], [x1 + nx, y, z1 + nz]);
 }
 
 // One building: walls and a flat roof.
@@ -277,6 +287,11 @@ export function buildCity(site: Site, pal: Palette): City {
 
   const paint = new Tris().colour(pal.paint);
   for (const c of site.cross) zebra(paint, toKerbs(pairs(c, u), surface), 0.05, surface);
+  const marks = findMarks(site.roads.map(r => ({ pts: pairs(r, u, 1), w: r[0] * u })), site.cross.map(c => pairs(c, u)), surface);
+  for (let i = 0; i < marks.length; i += 6) {
+    paint.colour(marks[i + 5] === WHITE ? pal.paint : pal.centre);
+    strip(paint, marks[i], marks[i + 1], marks[i + 2], marks[i + 3], marks[i + 4], 0.045);
+  }
 
   const blds = new Tris();
   site.blds.forEach((b, i) => {

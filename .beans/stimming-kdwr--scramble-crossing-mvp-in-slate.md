@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-06T21:32:12Z
+updated_at: 2026-12-06T23:57:08Z
 parent: stimming-p0bu
 ---
 
@@ -23,7 +23,7 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] 5c Street lamps (built; Tom judges)
 - [x] 6 Cars in the car phase (built; Tom judges)
 - [x] Look 1 Ground: asphalt grain, paving, kerbs (built; Tom judges)
-- [ ] Look 2 Lane markings
+- [x] Look 2 Lane markings: centre, lane and stop lines (built; Tom judges)
 - [ ] Look 3 Wet sheen
 - [ ] Look 4 Haze and contact shadows
 - [ ] Look 5 Facades and roof clutter
