@@ -1,5 +1,5 @@
-// The scene: the camera, the sun, the sky fill and the city.
-import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene } from 'three';
+// The scene: the two cameras, the sun, the sky fill and the city.
+import { Color, DirectionalLight, HemisphereLight, OrthographicCamera, PerspectiveCamera, Scene } from 'three';
 import { dayAt, HOURS } from '../../shared/daytime.js';
 import { qs } from './setup.ts';
 import { buildCity, TOKYO } from './city/build.ts';
@@ -7,7 +7,9 @@ import type { City } from './city/build.ts';
 import type { Site } from './city/site.ts';
 
 export const scene = new Scene();
-export const camera = new PerspectiveCamera(35, 1, 10, 4000);
+// Top looks straight down in perspective; Iso is a parallel view from a corner.
+export const top = new PerspectiveCamera(35, 1, 10, 4000);
+export const iso = new OrthographicCamera(-1, 1, 1, -1, 1, 4000);
 
 const back = new Color();
 scene.background = back;

@@ -61,7 +61,7 @@ All under `scramble/`:
 | `sites/<id>.json` | One baked junction |
 | `src/main.ts`, `setup.ts`, `state.ts`, `loop.ts`, `qa.ts` | Boot, renderer, state, drawing, QA hooks (`?qa`) |
 | `src/world.ts` | Scene, sun, sky fill, the hour, the shown site |
-| `src/view.ts` | Camera: top-down now, iso in step 2 |
+| `src/view.ts` | Cameras: Top (perspective, straight down) and Iso (parallel, 45 degrees) |
 | `src/city/site.ts` | The site type and its loader |
 | `src/city/build.ts` | Ground, roads, zebras, rails and buildings as merged meshes |
 | `src/ui/bar.ts` | Bar spec for `initPage` |

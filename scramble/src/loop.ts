@@ -1,7 +1,8 @@
 // Drawing: the scene is still, so a frame draws only on demand.
 import { state } from './state.ts';
 import { renderer } from './setup.ts';
-import { camera, scene } from './world.ts';
+import { scene } from './world.ts';
+import { camera } from './view.ts';
 
 export function draw() {
   renderer.render(scene, camera);

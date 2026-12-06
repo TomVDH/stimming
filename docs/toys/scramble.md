@@ -30,7 +30,7 @@ Idea 380, a real city junction from above. All walk lights go green at once, and
 ## Direction
 
 - Ambient: a thing to leave on the screen for a while (Tom, 2026-12-06).
-- Top-down view and an iso view.
+- Top-down view and an iso view. Top: perspective, straight down, north up. Iso: parallel view from the south-west corner, eye at 45 degrees.
 - Eight real junctions: four Asian, four Belgian.
 
 ## Controls
@@ -40,19 +40,19 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|
-| Choice | None |
+| Choice | View (segments): Top, Iso; keys 1 and 2 |
 | Actions | None |
 | Slider | None |
-| How to play | None |
+| How to play | 1 2: top or iso view |
 | Settings | Quality, then Reset |
-| Dev (`?dev`) | Time: Hour. Camera: Camera height, Lens, Bearing |
+| Dev (`?dev`) | Time: Hour. Top camera: height, lens, bearing. Iso camera: span, height, bearing |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Nothing yet |
 | Drag | Nothing yet |
-| Keys | Nothing yet |
+| Keys | 1 top view, 2 iso view |
 | Wheel, pinch, tilt | Nothing yet |
 
 ## Renderer and libraries
@@ -91,7 +91,7 @@ None.
 | `src/main.ts` | Boot |
 | `src/setup.ts` | Renderer, intro, storage |
 | `src/world.ts` | Scene, sun, sky fill, hour, shown site |
-| `src/view.ts` | Camera and canvas size |
+| `src/view.ts` | Top and Iso cameras, canvas size |
 | `src/loop.ts` | Drawing on demand |
 | `src/city/site.ts` | Site type and loader |
 | `src/city/build.ts` | City meshes |
@@ -129,6 +129,7 @@ None.
 
 | Key | Holds |
 |---|---|
+| `stimming.scramble.view` | Top or iso |
 | `stimming.scramble.*` | Shell settings and Dev rows |
 
 ## Attributions

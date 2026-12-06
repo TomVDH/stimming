@@ -1,23 +1,43 @@
-// The bar: Settings with Quality, and the camera and hour rows in the Dev sheet.
+// The bar: the View choice, Settings with Quality, and camera and hour rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
-import { TOY } from '../setup.ts';
+import { save, saved, TOY } from '../setup.ts';
 import { hour, setHour } from '../world.ts';
-import { aim, CAM } from '../view.ts';
-import type { CamKey } from '../view.ts';
+import { aim, CAM, isView, setView, VIEWS } from '../view.ts';
+import type { CamKey, ViewKey } from '../view.ts';
 import { redraw } from '../loop.ts';
 
-const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({
-  id, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
+const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); redraw(); },
 });
 
+const kept = saved('view');
+const view0: ViewKey = isView(kept) ? kept : 'top';
+setView(view0);
+const pickView = (v: string) => {
+  if (!isView(v)) return;
+  setView(v);
+  save('view', v);
+  redraw();
+};
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
+  choice: {
+    label: 'View', value: view0, display: 'segments',
+    options: VIEWS.map((v, i) => ({ value: v.id, label: v.label, key: String(i + 1) })),
+    onPick: pickView,
+  },
+  help: [['1 2', 'Top or iso view']],
   quality: true,
+  reset: () => { ui.choice?.set('top', true); },
   dev: [
     { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: hour, group: 'Time',
       onInput: (v: number) => { setHour(v); redraw(); } },
-    camRow('h', 'Camera height', 120, 1200, 1),
-    camRow('fov', 'Lens', 10, 70, 1),
-    camRow('az', 'Bearing', -180, 180, 1),
+    camRow('h', 'Top height', 120, 1200, 1, 'Top camera'),
+    camRow('fov', 'Top lens', 10, 70, 1),
+    camRow('az', 'Top bearing', -180, 180, 1),
+    camRow('span', 'Iso span', 80, 700, 1, 'Iso camera'),
+    camRow('elev', 'Iso height', 10, 89, 0.5),
+    camRow('isoAz', 'Iso bearing', -180, 180, 1),
   ],
 } });

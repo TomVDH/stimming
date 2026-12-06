@@ -3,7 +3,7 @@ import './ui/bar.ts';
 import { whenVisible } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { canvas, fail, markReady, qs, renderer, stage, wait } from './setup.ts';
-import { camera, scene, showSite } from './world.ts';
+import { iso, scene, showSite, top } from './world.ts';
 import { loadSite } from './city/site.ts';
 import { resize } from './view.ts';
 import { draw, redraw } from './loop.ts';
@@ -20,7 +20,7 @@ canvas.addEventListener('webglcontextrestored', () => redraw());
   showSite(await loadSite(qs.get('site') ?? 'ginza'));
   resize();
   // A hidden tab never polls the compile, so a timeout caps the wait.
-  await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
+  await Promise.race([renderer.compileAsync(scene, top), renderer.compileAsync(scene, iso), wait(4000)]);
   draw();
   state.ready = true;
   markReady();
