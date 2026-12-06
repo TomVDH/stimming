@@ -1,14 +1,13 @@
-// The frame loop: the crowd moves at 30 fps, then sleeps after a quiet minute.
+// The frame loop: the crowd drifts at 30 fps while the page shows.
 import { reduced } from '../../shared/stim.js';
 import { state } from './state.ts';
-import { held, qs, renderer } from './setup.ts';
+import { held, renderer } from './setup.ts';
 import { scene, stepWorld } from './world.ts';
 import { camera } from './view.ts';
 
-// QA can shorten the sleep with ?sleep=<ms>.
-const SLEEP = +(qs.get('sleep') ?? '') || 60000;
+// The toy never sleeps on idle (Tom, 2026-12-06: "Yes, keep moving").
 const FRAME = 1000 / 30;
-let lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
+let lastDraw = 0, pace = reduced() ? 0 : 1;
 
 export function draw() {
   renderer.render(scene, camera);
@@ -18,8 +17,8 @@ function loop(now: number) {
   if (!state.visible) return;
   const dt = Math.min(0.1, (now - (state.lastT || now)) / 1000);
   state.lastT = now;
-  // Motion eases out over 2 s once idle; reduced motion keeps it off.
-  const awake = !reduced() && now - lastInput < SLEEP;
+  // Reduced motion eases the crowd to a stop over 2 s.
+  const awake = !reduced();
   pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
   if (pace === 0) { draw(); return; }
   if (now - lastDraw >= FRAME - 2) {
@@ -30,12 +29,11 @@ function loop(now: number) {
   }
   state.raf = requestAnimationFrame(loop);
 }
-// Starts the loop, or keeps it awake.
+// Starts the loop.
 export function wake() {
-  lastInput = performance.now();
   if (state.ready && state.visible && !state.raf) { state.lastT = lastDraw = performance.now(); state.raf = requestAnimationFrame(loop); }
 }
-// One frame for a still change, such as a Dev row while asleep.
+// One frame for a still change, such as a Dev row under reduced motion.
 export function redraw() {
   if (!state.ready || !state.visible) return;
   if (state.raf) return;

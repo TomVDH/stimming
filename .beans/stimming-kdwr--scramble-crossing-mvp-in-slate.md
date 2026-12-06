@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-06T20:50:19Z
+updated_at: 2026-12-06T20:52:52Z
 parent: stimming-p0bu
 ---
 
@@ -22,5 +22,6 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [ ] 7 The other seven junctions, one at a time
 - [x] Zebras stop at the kerb; dual roads close their gap; Dev view rows with Copy view JSON (Tom, 2026-12-06)
 - [ ] Refine: crossing textures, zoom in closer (Tom, later)
-- [ ] 8 Hardening: idle sleep, reduced motion, phone sizes
+- [x] No idle sleep: the crowd keeps moving (Tom, 2026-12-06: "Yes, keep moving")
+- [ ] 8 Hardening: reduced motion, phone sizes
 - [ ] 9 Toy doc complete; Slate tile on its own bean with Tom's yes

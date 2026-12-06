@@ -80,7 +80,7 @@ All under `scramble/`:
 5. **Time of day.** The Hour choice from `daytime.js`; street lamps and lit windows; dusk by default.
 6. **Cars.** Simple cars in the car phase.
 7. **The other seven junctions.** One at a time, each judged; a Junction choice in the bar.
-8. **Hardening.** The frame loop states (lively, drifting at 30 fps, asleep after 60 s), reduced motion, phone sizes, the console.
+8. **Hardening.** The frame loop states (drifting at 30 fps, no sleep: Tom, 2026-12-06), reduced motion, phone sizes, the console.
 
 Refinements Tom queued after step 1 (2026-12-06: "for refinement later -- crossing textures etc -- can also zoom in closer"):
 - Crossing texture: worn paint and asphalt, in place of flat bars.

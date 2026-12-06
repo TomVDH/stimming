@@ -27,6 +27,7 @@ Idea 380, a real city junction from above. All walk lights go green at once, and
 - The toy reads only baked site files. It never calls OpenStreetMap.
 - A change to a site file comes from `scramble/bake/bake.mjs`, never by hand.
 - Default views change only from Tom's Copy view JSON (Tom, 2026-12-06: "have a json copy for it to lock it in").
+- The crowd keeps moving with no input. The toy has no Asleep state (Tom, 2026-12-06: "Yes, keep moving"). This is an exception to the frame loop table in `docs/standards/code.md`.
 
 ## Direction
 
@@ -93,7 +94,7 @@ None.
 | `src/setup.ts` | Renderer, intro, storage |
 | `src/world.ts` | Scene, sun, sky fill, hour, shown site |
 | `src/view.ts` | Top and Iso cameras, canvas size |
-| `src/loop.ts` | Frame loop: 30 fps, sleep after a quiet minute |
+| `src/loop.ts` | Frame loop: 30 fps while the page shows |
 | `src/city/site.ts` | Site type and loader |
 | `src/city/build.ts` | City meshes |
 | `src/city/surface.ts` | Road surface lookups; crossings stretched to the kerbs |
@@ -126,8 +127,8 @@ None.
 |---|---|
 | Pixel ratio | `pixelRatio()` |
 | Slow-frame step | None |
-| Idle | 30 fps while awake; the crowd eases to a stop 60 s after the last input; a hidden tab stops the loop |
-| Reduced motion | The crowd stands still |
+| Idle | Drifts at 30 fps with no input and never sleeps (Tom's rule above); a hidden tab or an off-screen stage stops the loop at once |
+| Reduced motion | The crowd eases to a stop over 2 s; the loop stops |
 | Start-up | Shell default |
 | Measured | Not yet |
 
