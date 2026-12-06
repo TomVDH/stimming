@@ -2,11 +2,7 @@
 // The surfaces replace the grey in later steps.
 import { Group, Mesh, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3 } from 'three/webgpu';
 import { abs, float, fract, fwidth, max, smoothstep, uv, vec3 } from 'three/tsl';
-import type { World } from './bodies.ts';
-
-// The tilt leans this far round from the eye's side, in degrees.
-// Saturn's rings then open about 20 degrees on the full view.
-export const TILT_AZ = 40.5;
+import { axisOf, type World } from './bodies.ts';
 
 // A thin line on each whole step of v.
 const lines = (v: ReturnType<typeof float>) => {
@@ -26,9 +22,8 @@ export function makeGlobe(world: World): Globe {
   material.colorNode = vec3(0.42).mul(float(1).sub(grid.mul(0.3)));
   const spin = new Mesh(geometry, material);
   spin.scale.set(1, world.flat, 1);
-  // The axis stays fixed in space: tilted, then leaned round toward the eye.
-  const e = world.tilt * Math.PI / 180, a = TILT_AZ * Math.PI / 180;
-  const axis = new Vector3(Math.sin(e) * Math.sin(a), Math.cos(e), Math.sin(e) * Math.cos(a));
+  // The axis stays fixed in space.
+  const axis = new Vector3(...axisOf(world));
   const group = new Group();
   group.quaternion.copy(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis));
   group.add(spin);

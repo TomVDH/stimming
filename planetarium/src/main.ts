@@ -1,35 +1,49 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
+import { Group } from 'three/webgpu';
 import { H, ui, tray } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
-import { canvas, fail, markReady, stage } from './setup.ts';
+import { makeRail } from '../../shared/catalog/rail.js';
+import { canvas, fail, introDone, markReady, stage } from './setup.ts';
 import { state } from './state.ts';
-import { createView } from './view/view.ts';
+import { createView, FULL_LENS, PHASE } from './view/view.ts';
+import { makeRig, type Stops } from './view/rig.ts';
+import { bindInput } from './view/input.ts';
+import { NOTCH, Z_MAX, zoomText } from './view/zoom.ts';
 import { createLoop } from './loop.ts';
 import { makeGlobe, type Globe } from './world/globe.ts';
-import { WORLDS, type WorldId } from './world/bodies.ts';
+import { WORLDS, axisOf, type WorldId } from './world/bodies.ts';
 import { speed, spinRate } from './turn.ts';
 import { makeInfo } from './ui/info.ts';
 import { exposeQA } from './qa.ts';
 
 const cover = () => ui.cover?.() ?? { top: 0, bottom: 0 };
 const info = makeInfo({ style: () => String(ui.setting('cardStyle').value), cover });
-// The card plays this long after a world arrives, in ms.
-const CARD_AFTER = 700;
 let cardTimer: ReturnType<typeof setTimeout> | undefined;
-const playCard = (ms = CARD_AFTER) => { clearTimeout(cardTimer); cardTimer = setTimeout(() => { if (!tray()?.isOpen) info.show(state.world); }, ms); };
+const playCard = (ms: number) => { clearTimeout(cardTimer); cardTimer = setTimeout(() => { if (!tray()?.isOpen) info.show(state.world); }, ms); };
 H.info = () => info.press(state.world);
 H.card = () => info.show(state.world);
 H.escape = () => { if (!info.article.isOpen()) return false; info.article.close(); return true; };
 H.tray = on => { if (on) { clearTimeout(cardTimer); info.clear(); info.clock.hide(); } };
 
+// The Dev rows set each stop's point of view.
+const n = (id: string) => Number(ui.setting(id).value);
+const stops = (): Stops => ({
+  long: { phase: n('longPhase'), lens: n('longLens'), size: n('longSize'), across: n('longAcross'), up: n('longUp'), sink: 1 },
+  wide: { phase: n('widePhase'), lens: n('wideLens'), size: n('wideSize'), across: n('wideAcross'), up: n('wideUp'), sink: n('wideSink') },
+  full: { phase: PHASE, lens: FULL_LENS, size: 1, across: 0, up: 0, sink: 0 },
+  blade: n('blade'), weight: n('zoomWeight'),
+});
+
 try {
   const view = await createView(canvas, cover);
-  // The globes stand ready; only the picked one shows.
+  // The globes stand ready in one group the drag turns; only the picked one shows.
+  const turner = new Group();
+  view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
     globes[id] = makeGlobe(WORLDS[id]);
     globes[id].group.visible = id === state.world;
-    view.scene.add(globes[id].group);
+    turner.add(globes[id].group);
   }
   const days = () => WORLDS[state.world].dayH / 24;
   // The turn rate eases to a new pick on a log scale, as Star Chart's.
@@ -43,20 +57,43 @@ try {
     const g = globes[state.world], period = Math.abs(days()) * 86400;
     return { rate: rate * period / (2 * Math.PI), t: time[state.world], phase: ((g.spin.rotation.y / (2 * Math.PI)) % 1 + 1) % 1 };
   };
+
+  const frame = (stage.closest('.stim-frame') || stage.parentElement) as HTMLElement;
+  const rail = makeRail({ frame, mid: NOTCH, max: Z_MAX, notches: [0, 1], text: zoomText, cover, onPick: z => { rig.springTo(z); loop.wake(); } });
+  // The card plays on the full view: after the glide in, or zoomed out to it.
+  let carded: WorldId | null = null;
+  const rig = makeRig({
+    view, turner, stops,
+    axis: () => axisOf(WORLDS[state.world]),
+    fullRadius: () => view.fullRadius(),
+    onMove: (z, to) => { rail.show(z, to); if (to !== NOTCH) { clearTimeout(cardTimer); info.card.fade(); } },
+    onArrive: from => {
+      if (rig.cam.to !== NOTCH) return;
+      // From far out or a small wobble, the same world's card does not play again.
+      if (from > NOTCH - 0.05 && carded === state.world) return;
+      carded = state.world;
+      // After the glide in the card waits 2 s.
+      playCard(from > NOTCH + 1 ? 2000 : 300);
+    },
+  });
+
   const step = (dt: number, pace: number) => {
     rate = Math.exp(Math.log(rate) + (Math.log(target()) - Math.log(rate)) * (1 - Math.exp(-dt * 2.5)));
     const g = globes[state.world], turn = rate * dt * pace;
     g.spin.rotation.y += Math.sign(days()) * turn;
     time[state.world] += turn * Math.abs(days()) * 86400 / (2 * Math.PI);
     clockOn = info.clock.tick(state.world, clockState());
+    rig.step(dt, pace);
   };
-  const loop = createLoop(view, step, () => false, () => clockOn);
+  const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
   H.world = id => {
     for (const k of Object.keys(globes) as WorldId[]) globes[k].group.visible = k === id;
     rate = target();
     view.frameOn(id);
     info.clear();
-    playCard();
+    carded = null;
+    // On the full view at rest the card plays now; else when the zoom arrives there.
+    if (rig.cam.to === NOTCH && !rig.cam.moving) { carded = id; playCard(700); }
     loop.wake();
   };
   H.rate = () => {
@@ -66,20 +103,32 @@ try {
     clockOn = true;
     loop.wake();
   };
+  H.lens = () => { rig.lens(); loop.wake(); };
+  H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
+  H.camera = () => loop.request();
   view.frameOn(state.world);
+  view.resize();
+  rig.step(0, 0);
   await view.renderer.compileAsync(view.scene, view.camera);
   new ResizeObserver(() => { view.resize(); loop.request(); }).observe(stage);
   ui.onCover?.(() => { view.resize(); loop.request(); });
   whenVisible(stage, on => loop.show(on));
   onReducedChange(() => loop.wake());
+  bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
-  exposeQA({ view, globes, loop, info });
+  exposeQA({ view, globes, loop, info, rig });
   loop.wake();
   state.ready = true;
-  requestAnimationFrame(() => { canvas.classList.add('on'); markReady(); });
+  requestAnimationFrame(() => {
+    canvas.classList.add('on');
+    markReady();
+  });
+  // Once the intro has gone, the view glides in from far out.
+  // Reduced motion lands on the full view at once; the card plays.
+  await introDone;
+  setTimeout(() => { rig.glideIn(); loop.wake(); }, 400);
   // The article text loads off the cold load.
   setTimeout(() => { void info.article.load(); }, 1500);
-  playCard(1600);
 } catch (err) {
   // No WebGPU and no WebGL 2: the stage says so.
   console.error(err);

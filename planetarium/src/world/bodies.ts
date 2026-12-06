@@ -33,3 +33,13 @@ export const WORLDS: Record<WorldId, World> = {
 export const ORDER: WorldId[] = ['earth', 'saturn'];
 
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
+
+// The tilt leans this far round from the eye's side, in degrees.
+// Saturn's rings then open about 20 degrees on the full view.
+export const TILT_AZ = 40.5;
+
+// The world's axis in space: tilted, then leaned round toward the eye.
+export function axisOf(world: World): [number, number, number] {
+  const e = world.tilt * Math.PI / 180, a = TILT_AZ * Math.PI / 180;
+  return [Math.sin(e) * Math.sin(a), Math.cos(e), Math.sin(e) * Math.cos(a)];
+}

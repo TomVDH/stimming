@@ -7,7 +7,7 @@ mark('libs');
 export const TOY = 'planetarium';
 export const markReady = () => mark('first-frame');
 // A slow machine compiles for many seconds; the intro holds for it.
-playIntro({ ready: pageReady(15000) });
+export const introDone = playIntro({ ready: pageReady(15000) });
 mark('build');
 
 // Settings persist per browser; storage is optional.

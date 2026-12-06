@@ -43,17 +43,36 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | None |
 | Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups. `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. `info` (I): the card; again, the article |
 | Slider | None |
-| How to play | W, [ and ], T, I |
+| How to play | W, [ and ], T, L, scroll, drag, I |
 | Settings | Quality |
-| Dev (`?dev`) | Card: Card style (persists), Card (plays the card now) |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Card: Card style, Card (plays the card now). All rows but Card persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Nothing yet (step 8) |
-| Drag | Nothing yet (step 2) |
-| Keys | W opens the world tray; [ and ] step worlds; T steps the turn speed; I shows the card, then the article; Escape shuts the article |
-| Wheel, pinch, tilt | Nothing yet (step 2) |
+| Drag | Turns the world up to 18° round the screen's axes; on release it eases home in about 2 s. Off at the long lens and from full ×5.7 out |
+| Wheel, pinch | Zoom, the wheel inverted as Star Chart's. The full view and wide hold a push (sticky stops); near a stop a magnet pulls to it |
+| Rail | A click springs to that zoom |
+| Keys | W opens the world tray; [ and ] step worlds; T steps the turn speed; L steps full, wide, long lens; - and = zoom out and in; I shows the card, then the article; Escape shuts the article |
+| Tilt | Nothing |
+
+## Camera
+
+Star Chart's zoom, ported: two critically damped followers, sticky stops, magnets, the rail.
+
+| Stop | z | Framing (Dev rows) |
+|---|---|---|
+| Long lens | 0 | Phase 160°, lens 9°, size 1.5, across 0.8, up −0.75; the equator plane opens by the blade, 4° |
+| Wide | 1 | Phase 115°, lens 16°, size 0.95, across 0.45, up −0.35, sink 0.55 |
+| Full | 2 | Phase 60°, lens 25°; the world's box fills 66 % of the open stage |
+| Pull back | 2 to 6 | The full view, ×1 to ×32 |
+
+- Swing: between stops the eye swings round the world, away from the Sun, to the stop's phase angle. It sinks toward the equator plane on the full view's side, so Saturn's ring face does not flip.
+- Sizes and lenses blend on a log scale. A view offset places the world's centre.
+- Sway: a slow two-sine drift, full at the long lens, half at wide, none on the full view. Off under reduced motion.
+- Glide in: each visit opens at ×32 and glides in over 6.5 s on an S-curve, 400 ms after the intro. The card plays 2 s after it lands.
+- The card plays on each arrival at the full view, except the same world's card from far out or a small wobble.
 
 ## Renderer and libraries
 
@@ -79,6 +98,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
 | `shared/catalog/article.js` | `makeArticle` |
 | `shared/catalog/clock.js` | `makeClock` |
+| `shared/catalog/rail.js` | `makeRail` |
 <!-- /gen:shared -->
 
 `src/backend.ts` is a copy of `cauldron/src/backend.ts` (the backend rule and `visibleDeadline`).
@@ -89,17 +109,20 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 88 | Boot: the view, the globes, the loop, the bar's handlers, the card and the clock |
-| `src/setup.ts` | 23 | The stage, the canvas, storage, the intro |
+| `src/main.ts` | 137 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
 | `src/turn.ts` | 34 | The turn rule: true rate, sped up per body |
 | `src/loop.ts` | 59 | The frame loop; a hold keeps drift frames while the clock shows |
 | `src/qa.ts` | 6 | `window.__planetarium` |
-| `src/view/view.ts` | 66 | Renderer, scene, the Sun's light, the full-view camera |
-| `src/world/bodies.ts` | 35 | The worlds' sizes, shapes, tilts, days and distances |
-| `src/world/globe.ts` | 36 | The grey test globe |
-| `src/ui/bar.ts` | 85 | The bar, the keys and the card's Dev rows |
+| `src/view/view.ts` | 88 | Renderer, scene, the Sun's light; places the camera from a pose |
+| `src/view/zoom.ts` | 74 | The zoom's maths: stop weights, pull back, followers, glide, swing, lens distance |
+| `src/view/rig.ts` | 216 | The camera rig: zoom, stops, swing, sway, glide in, drag |
+| `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
+| `src/world/bodies.ts` | 45 | The worlds' sizes, shapes, tilts, days, distances and axes |
+| `src/world/globe.ts` | 31 | The grey test globe |
+| `src/ui/bar.ts` | 116 | The bar, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 32 | The tray icons |
 | `src/ui/info.ts` | 46 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
@@ -130,8 +153,8 @@ None. Muted by default; no layers until Tom names them.
 | Pixel ratio | `detail()`: max 2, budget 2.6e6 |
 | Slow-frame step | `detail()`, one rung |
 | Idle | The loop and three's frame clock stop 60 s after the last input, after a 2 s ease; hidden, at once. The turn clock holds drift frames while it shows |
-| Reduced motion | No turn; the world stands still; T shows no clock |
-| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line |
+| Reduced motion | No turn, no sway; the world stands still; T shows no clock; the zoom jumps; a visit opens on the full view |
+| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. 400 ms after the intro the view glides in from ×32 |
 | Measured | Not yet |
 
 ## State and storage
@@ -141,6 +164,7 @@ None. Muted by default; no layers until Tom names them.
 | `stimming.planetarium.world` | The picked world |
 | `stimming.planetarium.rate` | The turn speed |
 | `stimming.planetarium.cardStyle` | The Dev card style |
+| `stimming.planetarium.zoomWeight`, `.long*`, `.wide*`, `.blade` | The Dev camera rows |
 | `stimming.quality` | The shell's Quality pick, site-wide |
 
 ## Attributions
@@ -157,6 +181,7 @@ None. Muted by default; no layers until Tom names them.
 
 - `tests/planetarium-turn.test.mjs`: the turn rule.
 - `tests/planetarium-card.test.mjs`: the kit's ratio, compare mark and time words; the orbit scale; the card rows.
+- `tests/planetarium-zoom.test.mjs`: stop weights, pull back, followers, glide, the swing's blade, lens distance.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues
@@ -164,6 +189,8 @@ None. Muted by default; no layers until Tom names them.
 - The favicon is the shell's S until Tom runs `tools/favicons.mjs` for the Limb icon. Until then the shell's probe for `shared/favicons/planetarium.png` logs a 404.
 - The menu icon is Limb (`shared/menu/icons/planetarium.js`), from the Star Chart icon round. The spike copy stays in `icons/spike/starchart-1/limb.js` while that round runs.
 - On a phone, the card's rows cross the centred globe (Star Chart's phone placement).
+- On a phone, the glide in runs under the shell's mobile notice, as Star Chart's (`stimming-g1jb`).
+- On the full view the eye sees Saturn's rings from the north; the Sun lights their south face. Step 7 decides.
 
 ## Legacy build
 

@@ -1,4 +1,4 @@
-// The bar: World (the tray), Turn, Info, Settings, How to play, and the card rows under Dev.
+// The bar: World (the tray), Turn, Info, Settings, How to play; the camera and card rows under Dev.
 import { initPage } from '../../../shared/stim.js';
 import { TOY, save } from '../setup.ts';
 import { state } from '../state.ts';
@@ -23,7 +23,27 @@ const worldLabel = () => {
 };
 
 // The scene binds these once it stands.
-export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; } };
+export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, zoom(_dz: number) {}, camera() {} };
+
+// The camera's point of view per stop, for Tom to tune under ?dev.
+// Each entry: id, label, min, max, step, value.
+type Cam = [string, string, number, number, number, number];
+const CAM: [string, Cam[]][] = [
+  ['Long lens', [['longPhase', 'Phase angle', 90, 178, 1, 160], ['longLens', 'Lens', 3, 30, 0.5, 9], ['longSize', 'Size', 0.4, 3, 0.05, 1.5],
+    ['longAcross', 'Across', -1.5, 1.5, 0.05, 0.8], ['longUp', 'Up', -1.5, 1.5, 0.05, -0.75], ['blade', 'Blade', 0, 20, 0.5, 4]]],
+  ['Wide', [['widePhase', 'Phase angle', 60, 178, 1, 115], ['wideLens', 'Lens', 4, 30, 0.5, 16], ['wideSize', 'Size', 0.3, 2.5, 0.05, 0.95],
+    ['wideAcross', 'Across', -1.5, 1.5, 0.05, 0.45], ['wideUp', 'Up', -1.5, 1.5, 0.05, -0.35], ['wideSink', 'Sink', 0, 1, 0.05, 0.55]]],
+];
+const HINTS: Record<string, string> = {
+  Phase: 'The angle between the Sun and the eye, seen from the world, in degrees.',
+  Lens: 'The field of view, in degrees; smaller is a longer lens.',
+  Size: "The world's radius in short half-sides of the open stage.",
+  Across: "Moves the world's centre right, in half-widths.",
+  Up: "Moves the world's centre up, in half-heights.",
+  Blade: "How far the equator plane opens on the long lens, in degrees.",
+  Sink: 'How far the eye sinks toward the equator plane: 0 none, 1 to the blade.',
+};
+
 
 export const ui = initPage({ id: TOY, bar: {
   actions: [
@@ -36,6 +56,10 @@ export const ui = initPage({ id: TOY, bar: {
   ],
   quality: true,
   dev: [
+    // Weight 2 is the house zoom, as Star Chart's.
+    { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
+    ...CAM.flatMap(([group, rows]) => rows.map(([id, label, min, max, step, value]) => ({
+      type: 'slider' as const, id, group, label, hint: HINTS[label.split(' ')[0]], min, max, step, value, persist: true, onInput: () => H.camera() }))),
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
       options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => H.card() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Card', hint: 'Plays the card now.', text: 'Show', onClick: () => H.card() },
@@ -44,6 +68,9 @@ export const ui = initPage({ id: TOY, bar: {
     ['W', 'World'],
     ['[', 'Previous or next world, [ and ]'],
     ['T', 'Turn speed'],
+    ['L', 'Long lens, full or wide'],
+    ['scroll', 'Zoom; - and = too'],
+    ['drag', 'Turn the world a little'],
     ['I', 'Card; again for the article'],
   ],
 } });
@@ -73,6 +100,7 @@ function cycleRate() {
 }
 
 // W opens the world tray; [ and ] step through the worlds; Escape shuts the article.
+// L steps the stops; - and = zoom.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented || tray()?.isOpen) return;
   if ((e.target as Element | null)?.closest?.('input, textarea, select, .sg-sheet')) return;
@@ -80,6 +108,9 @@ addEventListener('keydown', e => {
   if (e.key === 'w' || e.key === 'W') tray()?.open(true);
   else if (e.key === 'Escape' && H.escape()) { /* The article shut. */ }
   else if (step) pickWorld(ORDER[(ORDER.indexOf(state.world) + step + ORDER.length) % ORDER.length]);
+  else if (e.key === 'l' || e.key === 'L') H.lens();
+  else if (e.key === '-' || e.key === '_') H.zoom(0.25);
+  else if (e.key === '=' || e.key === '+') H.zoom(-0.25);
   else return;
   e.preventDefault();
 });
