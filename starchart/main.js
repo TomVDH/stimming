@@ -100,6 +100,7 @@ const rateLog = key => {
 const sun = makeSun();
 // The star on screen: it trails st.star through the switch dip.
 let shown = st.star;
+sizeProms();
 // The switch dip: the frame darkens, the star swaps, the light returns.
 let dip = null;
 // Down 0.4 s and up 1.1 s: a little longer, so the choir crossfade has room (Tom, 2026-11-24).
@@ -148,6 +149,12 @@ function clearActivity() {
   hit = null;
   for (const p of sun.proms) { p.erupt = -1; p.lit = 0; }
   for (const rg of sun.regions) { rg.lastFlare = -1e9; rg.lit = 0; }
+  sizeProms();
+}
+// Each star sizes its prominences after its gravity; h0 and len0 keep the Sun's.
+function sizeProms() {
+  const z = (STARS[shown].promSz ?? [1, 1])[0];
+  for (const p of sun.proms) { p.h0 ??= p.h; p.len0 ??= p.len; p.h = p.h0 * z; p.len = p.len0 * z; }
 }
 // Steps the dip; the star swaps at the dark point. True while it runs.
 function stepDip(dt) {
@@ -1713,7 +1720,7 @@ function frame(now) {
     const settling = stepTurnBack(dt);
     const adapting = stepEye(dt);
     stepFlares(sun, dt * flarePace(STARS[shown]) * (calm ? 0.8 : 1));
-    stepProms(sun, dt * (calm ? 0.8 : 1));
+    stepProms(sun, dt * (calm ? 0.8 : 1) * (STARS[shown].promSz ?? [1, 1])[1]);
     stepCmes(dt * (calm ? 0.6 : 1));
     // The swirl moves with the drift, so it stops when the toy sleeps.
     if (STARS[shown].hole && !calm && swirlIn() > 0 && swirlCount() > 0) {
