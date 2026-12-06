@@ -1622,7 +1622,13 @@ function tunePanel() {
 for (const t of farm) { t.omega = t.feathered ? 0 : powerCurve(windAt(t, 0)) * t.jit; }
 resize();
 new ResizeObserver(() => resize()).observe(stage);
-onQuality(() => resize());
+// A new quality choice clears the slow-frame step.
+onQuality(() => {
+  rung = 0; low = false; runT = 0; slowT = 0; avgDt = 1 / 60;
+  bloom.enabled = true; dofPass.enabled = true;
+  grade.uniforms.uStreak.value = 1; U.uSteps.value = 16;
+  resize();
+});
 try { await renderer.compileAsync(scene, camera); await renderer.compileAsync(bgScene, bgCam); } catch { /* compile on first draw */ }
 draw();
 ready = true;
