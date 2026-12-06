@@ -8,6 +8,7 @@ import type { ToolKey } from '../tool.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { wake } from '../loop.ts';
+import { GRAIN, woodU } from '../wood.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 const blank = () => { newBlank(); wake(); };
@@ -31,6 +32,12 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     toolRow('feed', 'Feed', 0.05, 2, 0.01, 'Chisel'),
     toolRow('half', 'Nose half width', 0.01, 0.2, 0.005),
     toolRow('reach', 'Reach', 0.1, 1.5, 0.01),
+    { id: 'shutter', label: 'Spin blur', type: 'slider' as const, min: 0, max: 3, step: 0.05, value: GRAIN.shutter, persist: true, group: 'Wood',
+      onInput: (v: number) => { GRAIN.shutter = v; wake(); } },
+    { id: 'skin', label: 'Old skin', type: 'slider' as const, min: 0.3, max: 1, step: 0.01, value: woodU.uSkin.value, persist: true,
+      onInput: (v: number) => { woodU.uSkin.value = v; wake(); } },
+    { id: 'rings', label: 'Rings', type: 'slider' as const, min: 4, max: 60, step: 0.5, value: woodU.uRings.value,
+      onInput: (v: number) => { woodU.uRings.value = v; wake(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
     camRow('az', 'Camera bearing', -60, 60, 1, 'Camera'),

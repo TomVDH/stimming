@@ -5,15 +5,15 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-06T19:57:23Z
+updated_at: 2026-12-06T20:02:11Z
 parent: stimming-p0bu
 ---
 
 Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood bites back. Stack type: Scene (three.js 0.170, TypeScript in lathe/src). Idea 290 in docs/toy-ideas.md. Plan: docs/plans/lathe.md. Slate. Tom judges each step live.
 
 - [x] Tom approves the plan
-- [ ] 1 Scaffold and the cut
-- [ ] 2 Wood grain
+- [x] 1 Scaffold and the cut
+- [x] 2 Wood grain (built; Tom judges)
 - [ ] 3 The bite
 - [ ] 4 Shavings
 - [ ] 5 Three woods

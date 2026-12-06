@@ -3,7 +3,8 @@ import { reduced } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { held, qs, renderer } from './setup.ts';
 import { camera, scene, spinning } from './scene/world.ts';
-import { rebuild } from './piece.ts';
+import { placeGrain, rebuild } from './piece.ts';
+import { GRAIN, woodU } from './wood.ts';
 import { stepTool, toolMoving } from './tool.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
@@ -14,7 +15,7 @@ const SPIN_UP = 1.2, SPIN_DOWN = 0.5;
 let lastDraw = 0, lastInput = performance.now();
 
 export function draw() {
-  try { rebuild(); } finally { renderer.render(scene, camera); }
+  try { rebuild(); placeGrain(); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;
@@ -28,12 +29,14 @@ function loop(now: number) {
   const rate = (goal > state.spin ? SPIN_UP : SPIN_DOWN) * Math.max(state.rps, 0.5);
   state.spin = goal > state.spin ? Math.min(goal, state.spin + rate * dt) : Math.max(goal, state.spin - rate * dt);
   const lively = state.pressed || idle < 1500 || toolMoving();
-  if (state.spin === 0 && !lively) { draw(); return; }
+  if (state.spin === 0 && !lively) { woodU.uBlur.value = 0; draw(); return; }
   // While it only spins, the loop draws at 30 fps.
   if (lively || now - lastDraw >= 1000 / 30 - 2) {
     const step = Math.min(0.1, (now - (lastDraw || now)) / 1000) || dt;
     try {
-      spinning.rotation.x -= state.spin * Math.PI * 2 * step;
+      const turn = state.spin * Math.PI * 2 * step;
+      spinning.rotation.x -= turn;
+      woodU.uBlur.value = Math.min(Math.PI * 2, turn * GRAIN.shutter);
       stepTool(step);
     } finally { draw(); }
     lastDraw = now;

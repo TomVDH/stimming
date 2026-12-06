@@ -1,9 +1,8 @@
 // The turned piece: a mesh rebuilt from the profile where a cut touched it.
-import {
-  BufferAttribute, BufferGeometry, CircleGeometry, DoubleSide, Mesh, MeshStandardMaterial,
-} from 'three';
+import { BufferAttribute, BufferGeometry, CircleGeometry, DoubleSide, Mesh } from 'three';
 import { clean, makeProfile, refill, stationX } from './profile.ts';
 import { LEN, R0, spinning } from './scene/world.ts';
+import { newGrain, woodMaterial, woodU } from './wood.ts';
 
 // Stations along the axis and segments round it.
 const N = 360;
@@ -14,7 +13,8 @@ export const profile = makeProfile(N, LEN, R0, 0.05);
 
 const pos = new Float32Array(N * (S + 1) * 3);
 const nrm = new Float32Array(N * (S + 1) * 3);
-const col = new Float32Array(N * (S + 1) * 3);
+// 1 where a cut took the old skin off.
+const fresh = new Float32Array(N * (S + 1));
 const idx = new Uint32Array((N - 1) * S * 6);
 const cos = new Float32Array(S + 1), sin = new Float32Array(S + 1);
 for (let j = 0; j <= S; j++) { cos[j] = Math.cos(j / S * Math.PI * 2); sin[j] = Math.sin(j / S * Math.PI * 2); }
@@ -25,28 +25,21 @@ for (let i = 0, k = 0; i < N - 1; i++) {
     k += 6;
   }
 }
-// A pencil line along the blank shows the spin until the grain comes.
-for (let i = 0; i < N; i++) {
-  for (let j = 0; j <= S; j++) {
-    const g = j <= 1 || j === S ? 0.08 : 0.42;
-    col.set([g, g, g * 0.97], (i * (S + 1) + j) * 3);
-  }
-}
 
 const geo = new BufferGeometry();
-const aPos = new BufferAttribute(pos, 3), aNrm = new BufferAttribute(nrm, 3);
+const aPos = new BufferAttribute(pos, 3), aNrm = new BufferAttribute(nrm, 3), aCut = new BufferAttribute(fresh, 1);
 geo.setAttribute('position', aPos);
 geo.setAttribute('normal', aNrm);
-geo.setAttribute('color', new BufferAttribute(col, 3));
+geo.setAttribute('aCut', aCut);
 geo.setIndex(new BufferAttribute(idx, 1));
-const wood = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
-const body = new Mesh(geo, wood);
+const body = new Mesh(geo, woodMaterial(false));
 // The mesh never leaves the view; culling would cost a bounds pass each cut.
 body.frustumCulled = false;
 spinning.add(body);
 
 // The two end faces.
-const endMat = new MeshStandardMaterial({ color: 0x9a968f, roughness: 0.85, side: DoubleSide });
+const endMat = woodMaterial(true);
+endMat.side = DoubleSide;
 const endL = new Mesh(new CircleGeometry(1, S), endMat);
 const endR = new Mesh(new CircleGeometry(1, S), endMat);
 endL.rotation.y = -Math.PI / 2;
@@ -67,6 +60,9 @@ export function rebuild() {
     const i0 = Math.max(0, i - SPAN), i1 = Math.min(N - 1, i + SPAN);
     const slope = (p.r[i1] - p.r[i0]) / ((i1 - i0) * dx);
     const k = 1 / Math.sqrt(1 + slope * slope);
+    // The skin fades out over the first half millimetre of a cut.
+    const f = Math.min(1, Math.max(0, (R0 - r) / 0.012));
+    fresh.fill(f, i * (S + 1), (i + 1) * (S + 1));
     for (let j = 0; j <= S; j++) {
       const o = (i * (S + 1) + j) * 3;
       pos[o] = x; pos[o + 1] = r * cos[j]; pos[o + 2] = r * sin[j];
@@ -76,13 +72,22 @@ export function rebuild() {
   const from = a * (S + 1) * 3, count = (b - a + 1) * (S + 1) * 3;
   aPos.clearUpdateRanges(); aPos.addUpdateRange(from, count); aPos.needsUpdate = true;
   aNrm.clearUpdateRanges(); aNrm.addUpdateRange(from, count); aNrm.needsUpdate = true;
+  aCut.clearUpdateRanges(); aCut.addUpdateRange(from / 3, count / 3); aCut.needsUpdate = true;
   endL.scale.setScalar(p.r[0]);
   endR.scale.setScalar(p.r[N - 1]);
   clean(p);
 }
 
+// The grain follows the piece as it turns.
+export function placeGrain() {
+  spinning.updateMatrixWorld();
+  woodU.uPieceInv.value.copy(spinning.matrixWorld).invert();
+}
+
 export function newBlank() {
+  newGrain();
   refill(profile, R0);
   rebuild();
 }
+newGrain();
 rebuild();

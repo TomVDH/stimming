@@ -81,15 +81,21 @@ export function stepTool(dt: number): number {
   const goalR = aim.on ? aim.r : R0 + 0.4;
   // The tip follows the pointer quickly, but not in one frame.
   const k = 1 - Math.exp(-dt * 30);
+  const x0 = tip.x;
   tip.x += (aim.x - tip.x) * k;
   tip.r += (goalR - tip.r) * k;
   const surface = radiusAt(profile, tip.x);
   let vol = 0;
-  if (state.pressed && state.rps > 0 && tip.r < surface) {
-    // The edge sinks into the wood at the feed rate, never in one jump.
+  if (state.pressed && state.rps > 0) {
+    // The edge sinks into the wood at the feed rate; it backs out at once.
     const sink = TOOL.feed * dt * (state.spin / state.rps);
-    edge = Math.max(tip.r, Math.min(edge, surface) - sink);
-    vol = cut(profile, { x: tip.x, tip: edge, half: TOOL.half, bite: Infinity });
+    edge = tip.r >= edge ? tip.r : Math.max(tip.r, edge - sink);
+    // A long move in one frame sweeps the nose, so it leaves no fins.
+    const n = Math.min(64, Math.ceil(Math.abs(tip.x - x0) / (TOOL.half * 0.5)));
+    for (let s = 1; s <= Math.max(1, n); s++) {
+      const x = n ? x0 + (tip.x - x0) * (s / n) : tip.x;
+      vol += cut(profile, { x, tip: edge, half: TOOL.half, bite: Infinity });
+    }
   } else {
     edge = Math.max(tip.r, surface);
   }
