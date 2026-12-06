@@ -141,8 +141,8 @@ const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {num
 /** @typedef {{ row: DevArg, wires: [string, string, string][], drive: (s: Record<string, number>) => Record<string, number> }} GlowPart */
 /** @type {Record<string, DevArg>} */
 const GLOW_ROW = {
-  level: ['level', 'Quality', 0, 2, 1, 1, 'Low 0, Standard 1, High 2. Low drops the widest glow.'],
-  rung: ['rung', 'Slow-frame step', 0, 3, 1, 0, 'Slow frames step the toy down. 0 runs at full speed.'],
+  level: ['level', 'Quality', 0, 2, 1, 1],
+  rung: ['rung', 'Slow-frame step', 0, 3, 1, 0],
 };
 /** Quality sets the levels. @param {(l: number) => number} f @param {string} text @returns {GlowPart} */
 const gQ = (f, text) => ({ row: GLOW_ROW.level, wires: [['levels', 'level', text]], drive: s => ({ levels: f(s.level) }) });
@@ -150,7 +150,8 @@ const gQ = (f, text) => ({ row: GLOW_ROW.level, wires: [['levels', 'level', text
 const gDetail = gQ(l => (l > 0 ? 5 : 3), 'levels = Low ? 3 : 5');
 /** The slow-frame step sets the levels. @param {number} n @param {number} lo @param {number} hi @returns {GlowPart} */
 const gRung = (n, lo, hi) => ({ row: GLOW_ROW.rung, wires: [['levels', 'rung', `levels = step ≥ ${n} ? ${lo} : ${hi}`]], drive: s => ({ levels: s.rung >= n ? lo : hi }) });
-const STRENGTH = { strength: 'Each toy mixes the bloom by its own amount. Not mapped yet.' };
+// Each toy mixes the bloom by its own amount; not mapped yet.
+const STRENGTH = { strength: 'not mapped' };
 /**
  * One toy's Glow call.
  * @param {string} name
@@ -188,7 +189,7 @@ export const DEV_WIRES = {
     cloudbottle: glowCall('Cloud in a bottle', 5, { threshold: 0.7, cap: 6 }, [R23]),
     desirepaths: glowCall('Desire paths', 5, { threshold: 1.4, cap: 12 }, [R23]),
     eclipse: glowCall('Desert eclipse', 6, {}, [{
-      row: ['expo', 'Exposure', 0.2, 3, 0.01, 0.8, 'The eye adapts to the light: lower in the bright crescent.'],
+      row: ['expo', 'Exposure', 0.2, 3, 0.01, 0.8],
       wires: [['threshold', 'expo', 'threshold = 1.2 / exposure'], ['cap', 'expo', 'cap = 40 / exposure']],
       drive: s => ({ threshold: 1.2 / s.expo, cap: 40 / s.expo }),
     }, R246]),
@@ -206,7 +207,7 @@ export const DEV_WIRES = {
     lavacoast: glowCall('Lava coast', 6, { threshold: 1.1, cap: 40 }, [R246]),
     leafshadows: glowCall('Leaf shadows', 6, { threshold: 1.6, cap: 20 }, [gRung(3, 3, 5)]),
     meshball: glowCall('Mesh ball', 5, {}, [{
-      row: ['hdr', 'Float targets', 0, 1, 1, 1, '1 when the GPU draws to float targets, as most do.'],
+      row: ['hdr', 'Float targets', 0, 1, 1, 1],
       wires: [['threshold', 'hdr', 'threshold = float ? 1 : 0.8']],
       drive: s => ({ threshold: s.hdr ? 1 : 0.8 }),
     }, gDetail]),
@@ -220,7 +221,7 @@ export const DEV_WIRES = {
     sorting: glowCall('Sorting sounds', 6, { threshold: 0.5, cap: 10 }, [{
       row: GLOW_ROW.rung, wires: [['levels', 'rung', 'levels = step ≥ 2 or narrow ? 4 : 6']], drive: () => ({}),
     }, {
-      row: ['narrow', 'Narrow screen', 0, 1, 1, 0, '1 below 640 px wide.'],
+      row: ['narrow', 'Narrow screen', 0, 1, 1, 0],
       wires: [['levels', 'narrow', '']],
       drive: s => ({ levels: s.rung >= 2 || s.narrow ? 4 : 6 }),
     }]),
@@ -244,10 +245,10 @@ export const DEV_WIRES = {
     train: {
       name: 'Train Ride',
       rows: [
-        ['speed', 'Train speed (m/s)', 0, 45, 0.5, 27, 'Faster: runs slant back, trail longer and stop clinging. Cruise is 27.'],
-        ['wet', 'Wet', 0, 1.2, 0.01, 1, 'More drops. Rain 1, downpour 1.2, drizzle 0.45.'],
-        ['fog', 'Fog', 0, 0.4, 0.01, 0.15, 'Mist on the glass. Downpour 0.15, fog mode 0.35.'],
-        ['rainT', 'Time in rain (s)', 0, 120, 1, 30, 'Mist patches creep in after about 20 s.'],
+        ['speed', 'Train speed (m/s)', 0, 45, 0.5, 27],
+        ['wet', 'Wet', 0, 1.2, 0.01, 1],
+        ['fog', 'Fog', 0, 0.4, 0.01, 0.15],
+        ['rainT', 'Time in rain (s)', 0, 120, 1, 30],
       ],
       fixed: { dens: 0.4, scale: 0.45 },
       wires: [
@@ -275,8 +276,8 @@ export const DEV_WIRES = {
     window: {
       name: 'Window seat',
       rows: [
-        ['rain', 'Rain', 0, 1, 0.01, 0.8, 'More drops. Runs drift at a fixed pace.'],
-        ['storm', 'Storm', 0, 1, 0.01, 0, 'Wind strips off the big beads.'],
+        ['rain', 'Rain', 0, 1, 0.01, 0.8],
+        ['storm', 'Storm', 0, 1, 0.01, 0],
       ],
       fixed: { dens: 1, tl0: 1, stick: 0, mx: -0.9928, my: -0.1191, fog: 0, grow: 0, scale: 0.818 },
       wires: [

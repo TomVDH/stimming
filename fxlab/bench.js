@@ -30,10 +30,10 @@ export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
   // Glow's toy calls replace the pips: the picker sets the roots each toy passes.
-  glow: { name: 'Glow', file: 'glow.js', post: true, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow', { strength: 'The toy adds bloom × strength itself.' }),
+  glow: { name: 'Glow', file: 'glow.js', post: true, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow'),
     // Opt-in render() options; no toy row yet.
-    ['falloff', 'Falloff', 0, 1, 0.01, 0, 'Higher keeps the glow tight; the wide haze fades.'],
-    ['knee', 'Knee', 0, 1, 0.01, 0, 'Higher eases light in past the threshold.']] },
+    ['falloff', 'Falloff', 0, 1, 0.01, 0],
+    ['knee', 'Knee', 0, 1, 0.01, 0]] },
   grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
   output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
@@ -79,7 +79,7 @@ export const BENCH = {
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
   glass: { name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']], knobs: [
     ...bare('glass'),
-    ['hour', 'Hour', 0, 24, 0.05, 19.5, 'Lab only: the view behind is the Daytime test scene.'],
+    ['hour', 'Hour', 0, 24, 0.05, 19.5],
   ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   precip: { name: 'Precip', file: 'precipfield.js', anim: true, knobs: [
