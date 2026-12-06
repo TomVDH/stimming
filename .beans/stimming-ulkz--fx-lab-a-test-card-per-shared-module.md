@@ -5,12 +5,46 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-05T20:15:00Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-06T04:50:35Z
 parent: stimming-3s8z
 ---
 
 Every shared module gets a card in fxlab/ to test it alone.
 
-- [ ] List the modules in shared/ and the cards fxlab/ has
+- [x] List the modules in shared/ and the cards fxlab/ has
 - [ ] Plan the missing cards for Tom
 - [ ] Build them one at a time
+
+## Inventory (2026-12-05)
+
+FX lab has three places a module shows. Bench: its own tab (Tune, Toys, Copies). Together: a card in All together. Neither: no test bed.
+
+| Module | Toys | In FX lab | Proposed card |
+|---|---|---|---|
+| glow.js | 47 | bench, together | has one |
+| grade.js | 33 | bench, together | has one |
+| output.js | 31 | bench, together | has one |
+| flare.js | 14 | bench, together | has one |
+| flashguard.js, flashguard-three.js | 21, 41 | bench (Flash guard) | has one |
+| daytime.js | 7 | bench | has one |
+| clouds.js | 5 | bench | has one |
+| smoke.js | 10 | bench | has one |
+| precip.js | 7 | bench, together | has one |
+| sky.js | 11 | together, All checks | bench tab (motion) |
+| water.js | 7 | together | bench tab (motion) |
+| wetglass.js | 9 | together | bench tab (motion) |
+| fire.js | 15 | none | bench tab (motion) |
+| glassrain.js | 14 | none | bench tab (motion) |
+| bokeh.js | 11 | none | bench tab (still) |
+| environment.js | 6 | none | bench tab (still) |
+| weather.js | 6 | none | bench tab (motion) |
+| air.js, atmosphere.js, sunmoon.js | 4, 1, 1 | none | one Sky and time tab (still, date and place knobs) |
+| precipfield.js | 3 | none | bench tab (motion) |
+| rocket.js | 3 | none | bench tab (motion) |
+| tarp.js | 1 | none | bench tab (motion); gv9j says "not asked" |
+| noise.js | 0 | none | bench tab (still, one swatch per noise) |
+| pointer.js | 0 | none | pointer pad (drag, hold readout) |
+| voices.js | 0 | none | sound pad (muted until pressed) |
+
+Infrastructure, no card: detail.js, devrows.js, gl.js (the Plain tab covers it), glsl-prune.js, glyphs.js, motion.js.
+Toy counts are a grep of toy files for the import; fxlab/data.json from tools/stackaudit.mjs is the exact count.
