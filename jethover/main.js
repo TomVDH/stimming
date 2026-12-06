@@ -76,6 +76,8 @@ const tune = {
   xSoot: 2.45, xSSpeed: 1, xLit: 1,
   // The first exhaust, the drawn plume, blended over the fluid flame.
   xRibbon: 0.5,
+  // The drawn plume's half width, in units of 4.5 nozzle radii.
+  xRibW: 1,
 };
 // The carryall's thrusters are filthy: more soot, darker, longer lived.
 if (veh === 'carry') Object.assign(tune, { xSoot: 4, sDark: 1.33, sLife: 2.4, xTurb: 0.8 });
@@ -95,6 +97,7 @@ const DEV_ROWS = [
   slider('xSpeed', 'Exhaust', 'Flow speed', 0, 6, 0.05),
   slider('exHeat', 'Exhaust', 'Heat', 0, 10, 0.05),
   slider('xRibbon', 'Exhaust', 'First plume', 0, 3, 0.05),
+  slider('xRibW', 'Exhaust', 'First plume width', 0.1, 2, 0.01),
   slider('xSoot', 'Soot', 'Amount', 0, 10, 0.05),
   slider('sDark', 'Soot', 'Darkness', 0, 4, 0.01),
   slider('sLife', 'Soot', 'Lifetime', 0.1, 10, 0.05),
@@ -483,7 +486,7 @@ function pose() {
     p.U.time.value = clock;
     p.U.gain.value = plumeK * (fan ? 1 : tune.xRibbon);
     p.mesh.visible = fan || tune.xRibbon > 0;
-    if (!fan) { p.U.r.value = JET_R; p.U.feather.value = tune.xFeather; p.U.spread.value = 0.11 + tune.xSpread; }
+    if (!fan) { p.U.r.value = JET_R; p.U.feather.value = tune.xFeather; p.U.spread.value = 0.11 + tune.xSpread; p.U.wide.value = 4.5 * tune.xRibW; }
     p.lay(j.n, axis, fan ? len : Math.min(lenG, FL), camera.position);
     // The gas: each jet drives its core down; the hot ones heat it.
     u.jetP[i].value.copy(j.n);
