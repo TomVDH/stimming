@@ -52,7 +52,8 @@ export function draw(svg) {
     // The dawn light fades along the limb away from the sun.
     dawn.setAttribute('cx', f(x)); dawn.setAttribute('cy', f(y));
     dawn.setAttribute('r', f(50 + 40 * st.up));
-    sun.setAttribute('transform', `translate(${f(x)} ${f(y)}) rotate(${f(st.a + 90)})`);
+    // The flare stays horizontal wherever the sun sits (Tom).
+    sun.setAttribute('transform', `translate(${f(x)} ${f(y)})`);
     glow.setAttribute('opacity', f(0.45 + 0.55 * st.up));
     flare.setAttribute('rx', f(16 + 22 * st.up));
     haze.setAttribute('opacity', f(0.5 + 0.5 * st.up));

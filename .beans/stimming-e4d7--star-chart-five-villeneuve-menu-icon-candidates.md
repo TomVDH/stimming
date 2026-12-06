@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:15:08Z
+updated_at: 2026-12-06T20:22:24Z
 parent: stimming-e35i
 ---
 
@@ -26,3 +26,6 @@ Five candidate icons, one module each, in a new icon gallery. The live icon stay
 
 - [x] Horizon module and gallery card
 - [x] Shadow and Pillar marked cut in the gallery
+
+- [x] Limb: the flare stays horizontal wherever the sun sits (Tom, 2026-12-06)
+- [ ] Horizon: a little more detail and fidelity (Tom, 2026-12-06)
