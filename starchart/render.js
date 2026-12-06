@@ -2404,6 +2404,8 @@ uniform vec4 uSuper;
 // A supergiant's dust puff: the site's direction in the view, and its age in s; its weight.
 uniform vec4 uPuff;
 uniform float uPuffW;
+// Two bursts of wind clumps: the site's direction in the view and the age in s; weight and seed.
+uniform vec4 uClump[2], uClump2[2];
 // The camera's turn: a nebula that hangs in space turns with a drag.
 uniform mat3 uCamM;
 uniform vec2 uRes, uC;
@@ -3182,6 +3184,43 @@ vec3 dustPuff(vec3 c, vec2 P, float r) {
   c = mix(c, c * 0.45 + vec3(0.32, 0.16, 0.08), min(cloud * dust * 0.8 * W, 0.8));
   return c;
 }
+// A hot star's wind is clumpy: a tap throws a burst of dense knots out along the wind.
+// Each knot speeds up on the beta law, v = v_inf (1 - R/r), and fades as it spreads.
+vec3 clumps(vec2 P, float r) {
+  vec3 acc = vec3(0.0);
+  vec3 tint = mix(vec3(0.85, 0.92, 1.0), grade(vec2(1.2, 0.15)), 0.4);
+  for (int b = 0; b < 2; b++) {
+    float W = uClump2[b].x;
+    if (W <= 0.0) continue;
+    vec3 s = uClump[b].xyz;
+    float t = uClump[b].w, seed = uClump2[b].y;
+    // A frame round the site: two axes square to it.
+    vec3 e1 = normalize(cross(s, abs(s.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 e2 = cross(s, e1);
+    for (int i = 0; i < 24; i++) {
+      float fi = float(i);
+      float h1 = hash(vec2(fi, seed)), h2 = hash(vec2(seed, fi + 3.1)), h3 = hash(vec2(fi + 7.7, seed + 1.3));
+      // Knots leave over the first 1.5 s, inside a 0.55 rad cone round the site.
+      float tt = t - 1.5 * h3;
+      if (tt <= 0.0) continue;
+      float a = 6.2831853 * h1, c = 0.55 * sqrt(h2);
+      vec3 d = normalize(s + tan(c) * (cos(a) * e1 + sin(a) * e2));
+      // Distance from the centre, in R: a fast start that settles to v_inf.
+      float x = 1.0 + 0.9 * (tt - 0.8 * (1.0 - exp(-tt / 0.8)));
+      vec3 p3 = d * x * R;
+      // The star hides knots behind it.
+      if (p3.z < 0.0 && length(p3.xy) < R) continue;
+      vec2 q = P - p3.xy;
+      vec2 rd = length(d.xy) > 1e-3 ? normalize(d.xy) : vec2(1.0, 0.0);
+      float along = dot(q, rd), across = dot(q, vec2(-rd.y, rd.x));
+      // A knot streaks along its path and grows as it spreads.
+      float w = R * (0.025 + 0.02 * x);
+      float k = exp(-(across * across) / (w * w) - (along * along) / (w * w * 6.0));
+      acc += tint * k * (0.5 + 0.8 * h2) * W / (x * x) * (1.0 - smoothstep(6.0, 9.0, tt));
+    }
+  }
+  return acc;
+}
 // The star's own light at a point: full on the disk, falling off above it.
 float starLight(vec2 P) {
   // A black hole's shadow gives no light; its disc, round the shadow, lights the glass.
@@ -3335,6 +3374,7 @@ void main() {
   c += cme(P, r);
   if (uSuper.w > 0.0) c += superflare(P, r);
   if (uPuffW > 0.0) c = dustPuff(c, P, r);
+  if (uClump2[0].x + uClump2[1].x > 0.0) c += clumps(P, r);
   // The lens: each saturated core throws the anamorphic flare.
   vec3 fl = vec3(0.0);
   for (int k = 0; k < ${MAX_FLARES}; k++) {
@@ -4001,6 +4041,8 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(f.u.uSuper, v.sup);
     gl.uniform4fv(f.u.uPuff, v.puff);
     gl.uniform1f(f.u.uPuffW, v.puffW);
+    gl.uniform4fv(f.u.uClump, v.clump);
+    gl.uniform4fv(f.u.uClump2, v.clump2);
     gl.uniformMatrix3fv(f.u.uCamM, false, v.camM);
     gl.uniform4fv(f.u.uFilm, v.film);
     gl.uniform4fv(f.u.uFx1, v.fx1);

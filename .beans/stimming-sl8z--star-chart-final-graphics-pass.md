@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T19:29:24Z
-updated_at: 2026-12-06T22:38:22Z
+updated_at: 2026-12-06T22:40:46Z
 parent: stimming-e35i
 ---
 
@@ -68,3 +68,5 @@ Seen by the audit, left to `stimming-4vft`: the bow-tie haze wings on every star
 - Item 4, second type: the supergiant dust puff, stimming-u2w8. Left: magnetar tap, wind clumps, young star burst.
 
 - Item 4, third type: the magnetar tap, stimming-apm3. Left: wind clumps, young star burst.
+
+- Item 4, fourth type: wind clumps, stimming-mro1. Left: young star burst.

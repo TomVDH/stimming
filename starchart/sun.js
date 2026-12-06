@@ -45,6 +45,7 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // field, beam: a neutron star's field lines and pulsar beams. twist: the field's twist, in radians.
 // quake: a magnetar's giant flare: the gap between flares in s, its light.
 // puff: a red supergiant's tap lifts a plume that cools into dust; its weight.
+// clumps: a hot star's tap throws a burst of wind clumps; its weight.
 // oblate: how much wider the equator is than the poles, seen side-on.
 // grav: the spin axis in the star's frame, and the gravity darkening at its equator.
 // clouds: a brown dwarf's cloud deck: weight, band count, turbulence, drift speed.
@@ -119,7 +120,7 @@ export const STARS = {
   // WR 124: a Wolf-Rayet star, twelve suns wide, hidden in its own dense wind.
   // The wind's clumps stream out; the nebula M1-67 shows as the view pulls back.
   wr124: {
-    ...FLARE, rain: 0, bubble: 0.3, wind: [1, 1, 2.4, 9],
+    ...FLARE, clumps: 1.4, rain: 0, bubble: 0.3, wind: [1, 1, 2.4, 9],
     row: 20, rsun: 11.93, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1.2,
     hal: [0.6, 0.6, 1], streak: [0.6, 0.72, 1],
     disk: [1.4, 0.12, 0.3, 0.3], disk2: [260, 0, 0, 0], tex: [40, 4, 0, 0.3],
@@ -161,7 +162,7 @@ export const STARS = {
   // Zeta Ophiuchi: an O star, eight suns wide, hot violet blue.
   // It is a runaway: its bow shock glows ahead of it, seen as the view pulls back.
   zetaoph: {
-    ...FLARE, day: 1.0, rain: 0.2, oblate: 0.15, grav: [0, 1, 0, 0.35],
+    ...FLARE, clumps: 0.6, day: 1.0, rain: 0.2, oblate: 0.15, grav: [0, 1, 0, 0.35],
     bow: { kind: 0, heading: 2.35, size: 6, col: [1, 0.36, 0.3] },
     row: 8, rsun: 8, expo: 0.95, hotW: 1, coolW: 0.8, loop: 0.5, prom: 0.45, dust: 0, rays: 1.25,
     hal: [0.5, 0.6, 1], streak: [0.5, 0.65, 1],
@@ -287,7 +288,7 @@ export const STARS = {
   },
   // Rigel: a blue supergiant, 79 suns wide.
   rigel: {
-    ...FLARE, day: 160, rain: 0.3,
+    ...FLARE, clumps: 0.8, day: 160, rain: 0.3,
     row: 2, rsun: 78.9, expo: 1, hotW: 1, coolW: 0.8, loop: 0.55, prom: 0.55, dust: 0, rays: 1.1,
     hal: [0.55, 0.7, 1], streak: [0.5, 0.75, 1],
     disk: [1.5, 0.55, 0.05, 0.42], disk2: [95, 0.3, 0.3, 0.08], tex: [60, 8, 0.1, 0.4],
@@ -297,7 +298,7 @@ export const STARS = {
   // Its Great Eruption of the 1840s threw off the Homunculus, marched in the final pass (runaway kind 6).
   // The nebula's lobes stand 22 R out; the full view stands 18 times back.
   etacar: {
-    ...FLARE, day: 2022, rain: 0.5, bubble: 0.2, reach: 18,
+    ...FLARE, clumps: 1.0, day: 2022, rain: 0.5, bubble: 0.2, reach: 18,
     bow: { kind: 6, heading: 0, size: 22, col: [1, 0.7, 0.44] },
     row: 2, rsun: 240, expo: 1, hotW: 1, coolW: 0.8, loop: 0.6, prom: 0.7, dust: 0.3, rays: 1.2,
     hal: [0.6, 0.75, 1], streak: [0.55, 0.78, 1],
@@ -460,7 +461,7 @@ export const STARS = {
   // The disk is the O star, 35 suns wide, veiled by the pair's winds.
   // shells: their light, their spacing in R, the orbit in days.
   wr140: {
-    ...FLARE, rain: 0, bubble: 0.3, wind: [0.8, 0.6, 0, 9], reach: 2.6,
+    ...FLARE, clumps: 1.2, rain: 0, bubble: 0.3, wind: [0.8, 0.6, 0, 9], reach: 2.6,
     shells: { light: 2.6, gap: 0.62, orbit: 2895 },
     row: 27, rsun: 35, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1.2,
     hal: [0.6, 0.65, 1], streak: [0.65, 0.75, 1],

@@ -131,12 +131,15 @@ const cmes = [];
 let sup = null;
 // A supergiant's dust puff: its region, age and weight, or null.
 let puff = null;
+// Bursts of wind clumps, at most two: a camera-frame direction, age, weight and seed each.
+const bursts = [];
 // A new star starts calm: no flare, eruption or falling star carries over unseen.
 function clearActivity() {
   sun.flares.length = 0;
   cmes.length = 0;
   sup = null;
   puff = null;
+  bursts.length = 0;
   resetTde(tde);
   infall = null;
   hit = null;
@@ -942,6 +945,7 @@ function flareAt(rg) {
   launchCme(rg, fl.k);
   if (STARS[shown].superflare) sup = { rg, t: 0, k: fl.k * STARS[shown].superflare };
   if (STARS[shown].puff) puff = { rg, t: 0, k: fl.k * STARS[shown].puff };
+  if (STARS[shown].clumps) { if (bursts.length >= 2) bursts.shift(); const v = toView(rg.c); bursts.push({ c: [0, 1, 2].map(i => CAM[0][i] * v[0] + CAM[1][i] * v[1] + CAM[2][i] * v[2]), t: 0, k: fl.k * STARS[shown].clumps, seed: Math.random() * 97 }); }
   // A magnetar's tap sets off its giant flare now, once the last flash has died.
   if (STARS[shown].quake && quakeOf === shown && quakeAge() > 3) quakeFrom = st.time - 8;
   poke();
@@ -964,6 +968,8 @@ function stepCmes(dt) {
   if (sup && (sup.t += dt) >= SUPER_END) sup = null;
   // The dust clears by 32 s.
   if (puff && (puff.t += dt) >= 32) puff = null;
+  // A burst's knots are gone by 10.5 s.
+  for (let i = bursts.length - 1; i >= 0; i--) if ((bursts[i].t += dt) >= 10.5) bursts.splice(i, 1);
   for (const m of cmes) m.t += dt;
   for (let i = cmes.length - 1; i >= 0; i--) if (cmes[i].t >= CME_END) cmes.splice(i, 1);
 }
@@ -1226,7 +1232,7 @@ const frameState = {
   fx1: new Float32Array(4), fx2: new Float32Array(4), fx3: new Float32Array(4), fx4: new Float32Array(4), fx5: new Float32Array(4),
   egg: new Float32Array(16), dim: new Float32Array(8),
   hole: new Float32Array(4), holeSky: new Float32Array(2), holeF: new Float32Array(2), holeV: new Float32Array(4), holeQ: new Float32Array(4),
-  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
+  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, clump: new Float32Array(8), clump2: new Float32Array(8), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
   bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48),
 };
 // The view on the last frame: motion blur maps each pixel to where it stood then.
@@ -1459,6 +1465,8 @@ function makeFrame() {
   if (sup) f.sup.set([...toView(sup.rg.c), superLight(sup) * (calm ? 0.6 : 1)]); else f.sup.fill(0);
   if (puff) f.puff.set([...toView(puff.rg.c), puff.t]);
   f.puffW = puff ? puff.k * (calm ? 0.6 : 1) : 0;
+  f.clump.fill(0); f.clump2.fill(0);
+  bursts.forEach((m, k) => { f.clump.set([...camView(m.c), m.t], k * 4); f.clump2.set([m.k * (calm ? 0.6 : 1), m.seed, 0, 0], k * 4); });
   f.cme.fill(0); f.cme2.fill(0);
   cmes.forEach((m, k) => {
     f.cme.set([...camView(m.c), cmeFront(m.t) * R], k * 4);
