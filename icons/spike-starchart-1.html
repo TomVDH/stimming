@@ -46,7 +46,7 @@ h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em
 </head>
 <body>
 <h1>Icon spike: Star Chart 1</h1>
-<p class="lede">Five candidates in a Villeneuve mood (Tom, 2026-12-06: "a series of 5 new designs for star chart icon -- villeneuvian -- interactive like the rest"). One module each, in <code>icons/spike/starchart-1/</code>. Current is the live menu icon. Horizon redoes it (Tom: "a stab at redoing our current"). Tom keeps Limb, Transit and Beacon; Shadow and Pillar are cut.</p>
+<p class="lede">Five candidates in a Villeneuve mood (Tom, 2026-12-06: "a series of 5 new designs for star chart icon -- villeneuvian -- interactive like the rest"). One module each, in <code>icons/spike/starchart-1/</code>. Current is the live menu icon. Horizon redoes it (Tom: "a stab at redoing our current"). Tom keeps Limb, Transit and Beacon; Shadow and Pillar stay on the sheet for now.</p>
 <section><div class="row" id="out"></div></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script type="module">
@@ -62,8 +62,8 @@ const CARDS = [
   { l: 'Limb', file: 'limb', idea: 'A vast dark planet. Its star rises at the edge, a hard crescent of dawn on the limb. The pointer slides the dawn along the limb.' },
   { l: 'Transit', file: 'transit', idea: 'A swollen red giant behind bands of smoke. One small black world crosses its face. The pointer pulls the world along its path.' },
   { l: 'Beacon', file: 'beacon', idea: 'A small pulsar throws two long beams through fog. The beams reach out and beat slowly. The pointer turns the beams.' },
-  { l: 'Shadow', file: 'shadow', cut: true, idea: 'A vast, quiet black hole. One hard ring of light and a thin disk; one tiny star for scale. The bright side of the ring follows the pointer.' },
-  { l: 'Pillar', file: 'pillar', cut: true, idea: 'A tall dust pillar in fog. A star burns behind its crown and lights its edge. The star rises over the crown; the pointer leans it.' },
+  { l: 'Shadow', file: 'shadow', idea: 'A vast, quiet black hole. One hard ring of light and a thin disk; one tiny star for scale. The bright side of the ring follows the pointer.' },
+  { l: 'Pillar', file: 'pillar', idea: 'A tall dust pillar in fog. A star burns behind its crown and lights its edge. The star rises over the crown; the pointer leans it.' },
 ];
 
 // The box a module gives fills 110 of the 128 tile, as the menu fits it.
