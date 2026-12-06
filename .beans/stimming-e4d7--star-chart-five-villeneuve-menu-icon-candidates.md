@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T21:02:08Z
+updated_at: 2026-12-06T21:03:05Z
 parent: stimming-e35i
 ---
 
@@ -61,5 +61,5 @@ Only the chart's own objects, no planets (Tom, via round 2).
 - [x] Icon 12: Arc, a prominence loop beside a tiny world
 - [x] Icon 13: Edge, an edge-on galaxy
 - [x] Icon 14: Ignition, a star lights inside a dark globule
-- [ ] Icon 15: Cradle, a young star in a ringed disk
+- [x] Icon 15: Cradle, a young star in a ringed disk
 - [ ] Icon 16: Ripple, two dead stars spiral and send out waves
