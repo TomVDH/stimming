@@ -35,6 +35,7 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 - PBR and fidelity on the wood, the chisel and the lathe, one pass each (Tom, 2026-12-06).
 - The lathe is a green-grey cast iron machine: two ground ways, a headstock with a dial and start and stop buttons, an outboard handwheel, a tailstock with a quill, a handwheel and a lock lever, a banjo and a round T rest. The spur, the live centre cone and the handwheel turn with the work.
 - One machine lamp, clamped to the headstock, lights the work warm, about 2700 K, with soft shadows (Tom, 2026-12-06). A low fill, a cool window light and a faint rim keep the shop dim.
+- The lathe stands on an oiled oak bench in front of a dark pegboard wall. Four spare gouges lie on pegs above the tailstock end (2026-12-06).
 - The gouge lies on the tool rest and never passes through it. The handle tips down to put the edge at centre height; it swings and rolls a little with the cut.
 
 ## Controls
@@ -101,6 +102,7 @@ None copied.
 | `src/scene/world.ts` | | Scene, camera, lights, the turning group |
 | `src/scene/rig.ts` | | The lathe: bed, headstock, tailstock, banjo, tool rest |
 | `src/scene/lamp.ts` | | The machine lamp on its arm, and its warm spot light with shadows |
+| `src/scene/room.ts` | | The shop: oak bench, pegboard wall, spare gouges on pegs |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/ui/bar.ts` | | The bar spec |
 <!-- /gen:files -->
