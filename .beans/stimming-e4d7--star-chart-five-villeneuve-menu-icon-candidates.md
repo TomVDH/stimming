@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:56:28Z
+updated_at: 2026-12-06T20:58:27Z
 parent: stimming-e35i
 ---
 
@@ -58,7 +58,7 @@ Only the chart's own objects, no planets (Tom, via round 2).
 "keep going for six more icons -- dont base on objects we have in star chart -- villeneuvian interpretations of space concepts". One at a time, at the Horizon, Limb and Transit detail.
 
 - [x] Icon 11: Corona, a total eclipse
-- [ ] Icon 12: Arc, a prominence loop beside a tiny world
+- [x] Icon 12: Arc, a prominence loop beside a tiny world
 - [ ] Icon 13: Edge, an edge-on galaxy
 - [ ] Icon 14: Ignition, a star lights inside a dark globule
 - [ ] Icon 15: Cradle, a young star in a ringed disk
