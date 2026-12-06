@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T21:31:45Z
+updated_at: 2026-12-06T21:34:55Z
 parent: stimming-e35i
 ---
 
@@ -81,7 +81,7 @@ Only the chart's own objects, no planets (Tom, via round 2).
 
 Round 5: how stars end (Tom, 2026-12-06). One icon per end, after round 4.
 
-- [ ] Icon 27: Hypernova, a supermassive star tears itself apart
+- [x] Icon 27: Hypernova, a supermassive star tears itself apart
 - [ ] Icon 28: Last Breath, a sun-like star sheds its shell round a white dwarf
 - [ ] Icon 29: Fade, a brown dwarf never ignites and cools to dark
 - [ ] Icon 30: Detonation, a white dwarf takes too much and blows apart
