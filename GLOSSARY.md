@@ -153,6 +153,10 @@ _Avoid_: tier
 **Reference toy**:
 The toy that proves a stack type or a shared module first.
 
+**Catalog kit**:
+The shared card, article, zoom rail and turn clock for space toys (`shared/catalog/`).
+_Avoid_: info panel
+
 **Quality**:
 The site-wide graphics choice, High or Standard.
 

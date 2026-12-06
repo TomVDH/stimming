@@ -1,0 +1,34 @@
+// What the card and the article say about each body.
+// Sources: NASA planetary fact sheets (nssdc.gsfc.nasa.gov/planetary/factsheet), checked against Wikipedia.
+// Saturn's moon count: the IAU Minor Planet Center, March 2025.
+// compare: the body's equatorial radius in Earth's.
+import type { CatalogFact } from '../../shared/catalog/types.js';
+import { WORLDS } from './world/bodies.ts';
+
+export type BodyKey = 'earth' | 'saturn' | 'moon';
+
+const R_EARTH = WORLDS.earth.rKm;
+
+export const FACTS: Record<BodyKey, CatalogFact> = {
+  earth: {
+    id: 'earth', name: 'Earth', type: 'rocky planet', place: '3rd from the Sun', latin: 'Terra',
+    rows: [['radius', '6,378 km at the equator'], ['mass', '5.97 × 10²⁴ kg'], ['distance', '1 AU from the Sun, 150 million km'],
+      ['day', '23 h 56 min'], ['year', '365.26 d'], ['tilt', '23.4°'], ['moons', '1']],
+    wiki: 'https://en.wikipedia.org/wiki/Earth', colour: WORLDS.earth.colour, compare: null,
+  },
+  saturn: {
+    id: 'saturn', name: 'Saturn', type: 'gas giant', place: '6th from the Sun', latin: 'Saturnus',
+    rows: [['radius', '9.45 R⊕, 60,268 km at the equator'], ['mass', '95.2 M⊕'], ['distance', '9.58 AU from the Sun'],
+      ['day', '10 h 34 min'], ['year', '29.4 yr'], ['tilt', '26.7°'], ['moons', '274 known']],
+    wiki: 'https://en.wikipedia.org/wiki/Saturn', colour: WORLDS.saturn.colour, compare: WORLDS.saturn.rKm / R_EARTH,
+  },
+  moon: {
+    id: 'moon', name: 'The Moon', type: 'moon of Earth', place: 'Earth I', latin: 'Luna',
+    rows: [['radius', '0.27 R⊕, 1,738 km at the equator'], ['mass', '0.0123 M⊕'], ['distance', '384,400 km from Earth'],
+      ['orbit', '27.3 d, one face to Earth'], ['tilt', '6.7° to its orbit']],
+    wiki: 'https://en.wikipedia.org/wiki/Moon', colour: 'oklch(0.86 0.01 90)', compare: 1738.1 / R_EARTH,
+  },
+};
+
+// The rows the card keeps; the article shows them all.
+export const CARD_ROWS = ['radius', 'mass', 'distance'];

@@ -13,6 +13,7 @@
     "intro.ts",
     "volnoise.ts",
     "three-post.ts",
+    "catalog/*.ts",
     "types/*.d.ts",
     "../tests/shell-types.ts"
   ]

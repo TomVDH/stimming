@@ -97,6 +97,8 @@ const extraOptions = (toy, name) => ({
 const menuEntries = ['shared/menu/icons/kit.ts', 'shared/menu/icons/mount.ts', 'shared/menu/icons/fruit.ts', 'shared/menu/icons/domino.ts', 'shared/menu/icons/glass.ts', 'shared/menu/dial.ts', 'shared/menu/controls.ts', 'shared/menu/loading.ts', 'shared/menu/startup.ts', 'shared/menu/icons-menu.ts', 'shared/menu/wordmark.ts', 'shared/menu/navigation.ts', 'shared/ui-motion.ts', 'shared/mobile.ts', 'shared/stim.ts', 'shared/control-inspect.ts', 'shared/signal-core.ts', 'shared/signal.ts', 'shared/signal-tray.ts', 'shared/intro.ts'];
 // Shared FX modules in TypeScript build with the menu sources.
 menuEntries.push('shared/volnoise.ts', 'shared/three-post.ts');
+// The catalog kit for the space band builds with them too.
+menuEntries.push('shared/catalog/format.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts');
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,

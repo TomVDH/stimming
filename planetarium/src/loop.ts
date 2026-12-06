@@ -13,7 +13,8 @@ export type Loop = { wake(): void; request(): void; show(on: boolean): void };
 
 // step(dt, pace): dt in seconds; pace eases the ambient motion, 0 to 1.
 // busy(): true while a glide, a swing or an event needs every frame.
-export function createLoop(view: View, step: (dt: number, pace: number) => void, busy: () => boolean): Loop {
+// hold(): true while a part on screen needs drift frames, even asleep.
+export function createLoop(view: View, step: (dt: number, pace: number) => void, busy: () => boolean, hold: () => boolean = () => false): Loop {
   // three runs its own frame clock from init(); asleep, it stops too.
   const clock = (view.renderer as unknown as { _animation: Clock })._animation;
   let ticking = true, running = false, dirty = true;
@@ -33,7 +34,7 @@ export function createLoop(view: View, step: (dt: number, pace: number) => void,
     const awake = !reduced() && t - lastInput < SLEEP;
     pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
     const live = busy();
-    if (!live && pace === 0 && !dirty) { stop(); return; }
+    if (!live && pace === 0 && !dirty && !hold()) { stop(); return; }
     if (!live && !dirty && t - lastDraw < DRIFT - 2) return;
     const gap = lastDraw ? Math.min(0.1, (t - lastDraw) / 1000) : 0;
     lastDraw = t;

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-06T23:05:36Z
+updated_at: 2026-12-06T23:23:12Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -18,7 +18,7 @@ The reference toy for the catalog kit.
 
 ## Steps (docs/plans/planetarium.md, MVP)
 
-- [ ] 1. Scaffold and kit: page, backend pick, bar (World, Turn, Info), tray with Earth and Saturn, grey spheres in side light; the kit (stimming-2gks); Tom judges the card, the ⊕ mark and the orbit mark
+- [x] 1. Scaffold and kit: page, backend pick, bar (World, Turn, Info), tray with Earth and Saturn, grey spheres in side light; the kit (stimming-2gks); Tom judges the card, the ⊕ mark and the orbit mark
 - [ ] 2. The camera: four stops, night-side swing, sway, glide in, rail, L; Tom judges in motion on grey spheres
 - [ ] 3. Earth's surface: guide maps (Tom's yes per file), relief, oceans with sun glint, night lights
 - [ ] 4. Earth's air and clouds: air rim, cloud shell and its shadows, backlit crescent at the long lens
@@ -34,3 +34,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: Star Chart's card.* and article.* hold uncommitted edits. Tom: scaffold first; the kit lands when those files are clean.
 
 - 2026-12-06: step 1 scaffold committed (Tom approved): page, backend, bar (World, Turn), tray, grey test globes. Info, the card, ⊕ and the orbit mark land with the kit. The 30° grid on the test globes goes with the surfaces.
+
+- 2026-12-06: step 1 kit half committed (Tom: yes): the catalog kit (stimming-2gks), Info (I: card, again the article, Escape shuts), the compare mark, the orbit mark, the turn clock on T. On phones the card rows cross the globe (Star Chart placement). Tom asked for the icon next.
