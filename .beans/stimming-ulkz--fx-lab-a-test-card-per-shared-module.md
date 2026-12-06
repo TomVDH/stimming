@@ -1,11 +1,11 @@
 ---
 # stimming-ulkz
 title: 'FX lab: a test card per shared module'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-05T20:15:00Z
-updated_at: 2026-12-06T04:50:35Z
+updated_at: 2026-12-06T08:34:01Z
 parent: stimming-3s8z
 ---
 
@@ -48,3 +48,13 @@ FX lab has three places a module shows. Bench: its own tab (Tune, Toys, Copies).
 
 Infrastructure, no card: detail.js, devrows.js, gl.js (the Plain tab covers it), glsl-prune.js, glyphs.js, motion.js.
 Toy counts are a grep of toy files for the import; fxlab/data.json from tools/stackaudit.mjs is the exact count.
+
+## Fire card (2026-12-06)
+
+Tom, 2026-12-06: "the fx lab should be able to field everything in our stack".
+
+- [x] Fire: a WebGPU card in the same page (fxlab/firebench.js); three 0.186.1 maps in an importmap scope beside the bench's 0.170.
+- [x] 18 knobs: fire.u scalars at module defaults, and setSteps().
+- [x] tools/stackaudit.mjs lists fire.js; fxlab/data.json gains only the fire.js record (a full --write rewrites 34k lines of docs/inventory-stack.json).
+- [ ] Toys tab shows 1 toy: the audit misses toys that load fire.js from sub-files (beer/src, tablecloth, jethover, starchart).
+- [ ] Tom's look at the card.

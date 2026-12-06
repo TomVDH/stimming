@@ -57,6 +57,18 @@ export const BENCH = {
     ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6, 'Lab only: 0 lights the plume from the front; ±3.14 from behind.'],
     ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1, 'Lab only: the test plume.'],
   ] },
+  // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
+  // The knobs are fire.u scalars at the module's defaults.
+  fire: { name: 'Fire', file: 'fire.js', gpu: true, knobs: [
+    ['emitTemperature', 'Heat', 0, 12, 0.1, 5.5, 'Zero stops the burner. Fire’s own sliders set these knobs.'], ['emitDensity', 'Smoke', 0, 16, 0.1, 7],
+    ['buoyancy', 'Lift', 0, 8, 0.05, 3], ['weight', 'Smoke weight', 0, 1, 0.01, 0.15],
+    ['turbulence', 'Turbulence', 0, 10, 0.1, 3.2], ['vorticity', 'Vorticity', 0, 10, 0.1, 3], ['swirl', 'Swirl', 0, 4, 0.05, 0],
+    ['cooling', 'Cooling', 0, 3, 0.01, 0.77], ['dissipation', 'Smoke loss', 0, 2, 0.01, 0.42], ['velDamping', 'Damping', 0, 2, 0.01, 0.25],
+    ['intensity', 'Brightness', 0, 100, 1, 40], ['glowSpread', 'Glow spread', 1, 10, 0.1, 5, 'Low values give a wider glow.'],
+    ['shadowAbsorption', 'Self-shadow', 0, 6, 0.05, 2], ['shadowAmbient', 'Shadow fill', 0, 1, 0.01, 0.5],
+    ['asymmetry', 'Phase g', -0.9, 0.9, 0.01, 0], ['powder', 'Powder', 0, 1, 0.01, 0.59], ['multiScattering', 'Multi-scatter', 0, 1, 0.01, 1],
+    ['steps', 'March steps', 8, 48, 1, 22, 'setSteps(): Fire’s quality steps use 12 to 22.'],
+  ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   precip: { name: 'Precip', file: 'precipfield.js', knobs: [
     ...bare('precip', { expo: 'The streak: one exposure of travel.' }),

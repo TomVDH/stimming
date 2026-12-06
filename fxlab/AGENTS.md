@@ -2,7 +2,9 @@
 
 Workbench for the shared shader bundles (`docs/plans/shared-shaders.md`). `noindex`.
 
-- The bar walks one module at a time (`bench.js`): Glow, Grade, Output, Flare, Flash guard, Daytime, Clouds, Smoke, Precip and Plain. `?m=<id>` opens one.
+- The bar walks one module at a time (`bench.js`): Glow, Grade, Output, Flare, Flash guard, Daytime, Clouds, Smoke, Fire, Precip and Plain. `?m=<id>` opens one.
+- FX lab runs the whole stack. The bench draws in raw WebGL2 and three 0.170. Fire draws on its own WebGPU canvas with three 0.186.1 (`firebench.js`). The importmap maps 0.186.1 in a scope, so both load on one page.
+- A WebGPU card loads on first open. Its loop runs only on Play, while its module is open.
 - Each module has three tabs. Tune: its own test scene and knobs, with a tick per toy value. Toys: each toy that loads it, the values it passes, Load. Copies: side-by-side checks (Compare) and own copies found in toys.
 - More holds All together (every bundle on one window scene, each on a switch) and All checks (every check, Sky included).
 - A check runs a toy's own copy (left) beside the shared module (right), raw WebGL2 or a three.js `ShaderMaterial`, with a difference readout.

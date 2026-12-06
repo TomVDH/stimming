@@ -115,6 +115,15 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
     "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
     "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  },
+  "scopes": {
+    "https://cdn.jsdelivr.net/npm/three@0.186.1/": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+      "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+    }
   }
 }
 </script>
@@ -172,6 +181,10 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Amber</span>: the lab phase. Grey: clPhase() as shipped. Log scale, 0° to 180°.</p>
       <div class="read" id="cread"></div>
     </div></div>
+    <div class="r" id="benchFire" hidden><span class="lab">Run</span><div>
+      <div class="seg"><button id="firePlay" aria-pressed="false">Play</button><button id="fireClear">Clear</button></div>
+      <p class="note" id="fireNote"></p>
+    </div></div>
     <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
       <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
     </div>
@@ -215,6 +228,7 @@ import { GLOW } from '../shared/glow.js';
 import { environment, ENV_DEFAULTS } from '../shared/environment.js';
 import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
 import { BENCH, CURVES, POST, bench as makeBench } from './bench.js';
+import { fireBench } from './firebench.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 
@@ -1431,7 +1445,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Matter', ['smoke']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Matter', ['smoke', 'fire']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1459,6 +1473,7 @@ function setMode(v, t = tab) {
   localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
   history.replaceState(null, '', v === 'bench' ? `?m=${benchId}` : location.pathname);
   if (v === 'bench') benchPanel(); else bar();
+  fireShow();
   tags(); touch();
 }
 const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
@@ -1517,7 +1532,8 @@ const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [
 function drawBench() {
   dirty = false;
   // Plain modules have no picture.
-  if (benchId === 'plain') { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+  fireShow();
+  if (benchId === 'plain' || BENCH[benchId]?.gpu) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -1579,12 +1595,12 @@ function benchPanel() {
   bar();
   $('benchNote').textContent = NOTES[tab];
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire']) $(id).hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire']) $(id).hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
   }
@@ -1643,7 +1659,7 @@ function benchPanel() {
     // A value shows as many places as its step.
     const fmt = x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
     out.textContent = fmt(bval[benchId][k]);
-    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
+    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
     row.append(nm, inp, out);
     const extra = ticksFor(m.file, k, lo, hi, ctx);
     // The hour knob also marks the module's own presets.
@@ -1664,6 +1680,7 @@ function benchPanel() {
   $('benchDay').hidden = benchId !== 'daytime';
   $('benchCloud').hidden = benchId !== 'clouds';
   $('benchPf').hidden = benchId !== 'precip';
+  $('benchFire').hidden = benchId !== 'fire';
   if (benchId === 'clouds') cloudPanel();
   if (benchId === 'daytime') {
     $('presets').replaceChildren(...[...Object.keys(HOURS), 'now'].map(n => {
@@ -1706,6 +1723,32 @@ function pfTick(now) {
 }
 function pfButton() { $('pfPlay').textContent = pfPlaying ? 'Pause' : 'Play'; $('pfPlay').setAttribute('aria-pressed', String(pfPlaying)); }
 $('pfPlay').addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
+// Fire loads on first open; its loop runs only on Play, while Fire is open.
+/** @type {Awaited<ReturnType<typeof fireBench>> | undefined} */
+let F, fireLoad = null, fireSize = '';
+function fireShow() {
+  const on = mode === 'bench' && benchId === 'fire';
+  if (on && !fireLoad) {
+    $('fireNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
+    fireLoad = fireBench(cv).then(f => {
+      F = f;
+      $('fireNote').textContent = f ? 'shared/fire.js on WebGPU, three.js 0.186.1. The default grid: 100 × 100 × 200 cells.' : 'Fire needs WebGPU. This browser has none.';
+      if (!f) return;
+      f.set(bval.fire);
+      fireSize = '';
+      if (reducedMotion.matches) { fireShow(); f.warm(240); } else { f.play(true); fireButton(); fireShow(); }
+    }).catch(e => { $('fireNote').textContent = 'Fire did not load: ' + e.message; });
+  }
+  if (!F) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== fireSize) { fireSize = s; F.size(view.clientWidth, view.clientHeight); }
+  // A toy's Load changes bval, so each draw passes the values on.
+  if (on) F.set(bval.fire);
+  F.show(on);
+}
+function fireButton() { $('firePlay').textContent = F?.playing ? 'Pause' : 'Play'; $('firePlay').setAttribute('aria-pressed', String(!!F?.playing)); }
+$('firePlay').addEventListener('click', () => { if (!F) return; F.play(!F.playing); fireButton(); });
+$('fireClear').addEventListener('click', () => F?.clear());
 // The module's presets also mark the knobs.
 const PF = { PF_SNOW, PF_RAIN };
 for (const b of $('pfSeg').querySelectorAll('[data-p]')) b.addEventListener('click', () => { Object.assign(bval.precip, PF[b.dataset.p]); benchPanel(); touch(); });

@@ -3874,6 +3874,162 @@
     }
    ]
   },
+  "fire.js": {
+   "users": [
+    {
+     "id": "fire",
+     "name": "Fire",
+     "shelf": "main"
+    }
+   ],
+   "sites": [],
+   "hand": [
+    {
+     "id": "ink",
+     "name": "Ink Water",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "ink/index.html",
+     "line": 722,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]) => {\nconst g2 = g.mul(g);"
+    },
+    {
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "observatory/src/post/mist.ts",
+     "line": 39,
+     "code": "// Henyey-Greenstein phase, powder, two-lobe multiple scatter.\n// Short shadow taps toward the light, sky light dimmed by the gas above.\n// Three noise octaves erode the edges."
+    },
+    {
+     "id": "observatory",
+     "name": "Observatory",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "observatory/src/post/mist.ts",
+     "line": 43,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }\nfloat h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }\nfloat vn3(vec3 p) {"
+    },
+    {
+     "id": "rosewindow",
+     "name": "Rose window",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "rosewindow/shaders.js",
+     "line": 351,
+     "code": "float hg(float c, float g) { float k = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }\nvoid main() {\nvec3 rd = rayDir(vUv);"
+    },
+    {
+     "id": "vortex",
+     "name": "Smoke ring cannon",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "vortex/index.html",
+     "line": 352,
+     "code": "// Henyey-Greenstein phase, normalized to 1 at g = 0.\nconst PHASE = `\nfloat hg(float c, float g) {"
+    },
+    {
+     "id": "vortex",
+     "name": "Smoke ring cannon",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "vortex/index.html",
+     "line": 354,
+     "code": "float hg(float c, float g) {\nfloat d = 1.0 + g * g - 2.0 * g * c;\nreturn (1.0 - g * g) / (d * sqrt(d));"
+    },
+    {
+     "id": "launch",
+     "name": "Ten seconds",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "launch/index.html",
+     "line": 1295,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\nvec3 sD, sS, sU; float sL;\n// The smoke's density at P. g: share along, radius, age, radial place."
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "tornado/funnel.js",
+     "line": 378,
+     "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "tornado/funnel.js",
+     "line": 379,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n\n// Debris and dust, and rain, as volumes. oct: the dust's noise detail."
+    },
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "window/shader.js",
+     "line": 1347,
+     "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
+    },
+    {
+     "id": "window",
+     "name": "Window seat",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "window/shader.js",
+     "line": 1348,
+     "code": "float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }\n// Light scattered many times leaves a thick cloud evenly in all directions."
+    },
+    {
+     "id": "calaeno",
+     "name": "Calaeno",
+     "shelf": "lab",
+     "note": "defines its own hg() phase",
+     "file": "calaeno/index.html",
+     "line": 748,
+     "code": "float hg(float c, float k) { return (1.0 - k * k) / pow(1.0 + k * k - 2.0 * k * c, 1.5); }\nvoid main() {\n// vT: age 0 to 1 along the trail, and the place across it, -1 to 1."
+    },
+    {
+     "id": "deepvent",
+     "name": "Deep vent",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "deepvent/index.html",
+     "line": 279,
+     "code": "// Henyey-Greenstein: smoke scatters forward, so a light behind it rims the billows.\nfloat g = 0.45, c = dot(ln, rd);\nfloat ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);"
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "honey/index.html",
+     "line": 778,
+     "code": "// Henyey-Greenstein, without the four pi: forward scatter in honey.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n// The light map gives the honey between p and the key."
+    },
+    {
+     "id": "honey",
+     "name": "Honey coil",
+     "shelf": "lab",
+     "note": "defines its own hg() phase",
+     "file": "honey/index.html",
+     "line": 779,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n// The light map gives the honey between p and the key.\n// It returns thickness, tone and lens gain."
+    },
+    {
+     "id": "washline",
+     "name": "Washing line",
+     "shelf": "lab",
+     "note": "copies a Henyey-Greenstein or powder term",
+     "file": "washline/places/cliff-air.js",
+     "line": 19,
+     "code": "float hgPhase(float c, float g) { float g2 = g * g; return (1.0 - g2) / (4.0 * PI_A * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\n// The fog top: long low swells that drift with the wind.\n// Far away the finest octave drops out, so the top does not shimmer."
+    }
+   ]
+  },
   "precipfield.js": {
    "users": [
     {
