@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-06T23:00:39Z
+updated_at: 2026-12-06T23:03:42Z
 parent: stimming-e35i
 ---
 
@@ -22,3 +22,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 ## Notes
 - Tom (2026-12-06): the far flare takes its size from brightness, not the disk; it can stand larger than the star; near in the disk outgrows it.
 - Tom (2026-12-06): farther out the flare dims and shrinks; max zoom is a dot among the stars. The max zoom end will link to the coming deep field toy.
+
+- Far stars: clear only at the deepest zoom, 0.3 at x32 (Tom, 2026-12-06).

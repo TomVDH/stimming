@@ -3416,8 +3416,9 @@ void main() {
     vec4 hs = texture(uHdr, uv);
     c += mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.62), clamp(hs.a, 0.0, 1.0)) * hs.b;
   } else if (uCam.w > 0.0) {
-    // The stars show clearly only at the far end of the zoom.
-    float sk = uCam.w * uCam.w * uCam.w;
+    // The stars show clearly only at the deepest zoom (Tom, 2026-12-06).
+    // At x32 they hold 0.3 of their light; the deep lifts them to full.
+    float sk = uCam.w * uCam.w * uCam.w * mix(0.3, 1.0, smoothstep(1.0, 0.0, uDeep));
     c += starfield(gl_FragCoord.xy) * 0.8 * sk * smoothstep(R, R * 1.04, r);
   }
   // A runaway's bow shock grows in as the view pulls back; a wake shows from the full star.
