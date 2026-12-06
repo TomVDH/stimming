@@ -1,0 +1,67 @@
+// The island: a city state across the water, after Singapore's bay.
+// The grid builds only on the island; our own shore is a bare quay under the camera.
+// Units are metres on the grid: u runs ahead of the camera, v to its right.
+import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three';
+import { AHEAD, RIGHT } from '../../shared/megacity/roads.js';
+
+// The island's centre and half-lengths. Its coast is about 2.3 km out.
+// Its west end stands 10 degrees left of the fan's axis, with open water past it.
+const ISLE = { u: 6800, v: 3000, au: 5600, av: 3800 };
+// The coast's reach at angle a: capes and bays on an ellipse.
+const reach = (a: number) => 1 + 0.07 * Math.sin(3 * a + 1.3) + 0.04 * Math.sin(7 * a + 0.4) + 0.025 * Math.sin(13 * a + 2.1);
+// Our quay runs about 170 m ahead of the camera.
+const quay = (v: number) => 170 + 25 * Math.sin(v / 300);
+
+export function onIsland(u: number, v: number) {
+  const x = (u - ISLE.u) / ISLE.au, y = (v - ISLE.v) / ISLE.av;
+  return Math.hypot(x, y) < reach(Math.atan2(y, x));
+}
+
+// Top of the land, and the foot of its sea wall.
+export const LAND_Y = 0, WALL_FOOT = -4;
+const xz = (u: number, v: number) => new Vector2(u * AHEAD[0] + v * RIGHT[0], u * AHEAD[1] + v * RIGHT[1]);
+
+// A flat land with a sea wall round it, in the city's vertex layout.
+// The ring is the coast in world x, z; the material is double-sided.
+function slab(ring: Vector2[]) {
+  const pos: number[] = [], nrm: number[] = [];
+  const tri = (a: number[], b: number[], c: number[], n: number[]) => {
+    // A face turns to its normal, so the front side faces out.
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
+    const k = (uy * wz - uz * wy) * n[0] + (uz * wx - ux * wz) * n[1] + (ux * wy - uy * wx) * n[2];
+    for (const p of k >= 0 ? [a, b, c] : [a, c, b]) { pos.push(p[0], p[1], p[2]); nrm.push(n[0], n[1], n[2]); }
+  };
+  for (const [i, j, k] of ShapeUtils.triangulateShape(ring, [])) {
+    tri([ring[i].x, LAND_Y, ring[i].y], [ring[j].x, LAND_Y, ring[j].y], [ring[k].x, LAND_Y, ring[k].y], [0, 1, 0]);
+  }
+  // Outward is away from the ring's centre.
+  const mid = ring.reduce((m, p) => m.add(p), new Vector2()).divideScalar(ring.length);
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length], d = b.clone().sub(a);
+    const n = new Vector2(d.y, -d.x).normalize();
+    if (n.dot(a.clone().sub(mid)) < 0) n.negate();
+    const t0 = [a.x, LAND_Y, a.y], t1 = [b.x, LAND_Y, b.y], f0 = [a.x, WALL_FOOT, a.y], f1 = [b.x, WALL_FOOT, b.y], nn = [n.x, 0, n.y];
+    tri(t0, f0, f1, nn);
+    tri(t0, f1, t1, nn);
+  });
+  const g = new BufferGeometry(), count = pos.length / 3;
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(nrm), 3));
+  // Pale concrete, the city's plain mass kind.
+  g.setAttribute('aCol', new BufferAttribute(new Uint8Array(count * 4).map((_, i) => (i % 4 === 3 ? 0 : 150)), 4, true));
+  g.setAttribute('aInfo', new BufferAttribute(new Float32Array(count * 3), 3));
+  return g;
+}
+
+// The island and our quay, as two land slabs.
+export function landGeometry() {
+  const isle = Array.from({ length: 360 }, (_, i) => {
+    const a = i / 360 * Math.PI * 2, r = reach(a);
+    return xz(ISLE.u + Math.cos(a) * r * ISLE.au, ISLE.v + Math.sin(a) * r * ISLE.av);
+  });
+  // Our side runs 9 km each way along the quay, and 9 km back.
+  const shore: Vector2[] = [];
+  for (let v = -9000; v <= 9000; v += 100) shore.push(xz(quay(v), v));
+  shore.push(xz(-9000, 9000), xz(-9000, -9000));
+  return [slab(isle), slab(shore)];
+}

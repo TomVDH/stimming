@@ -1,9 +1,9 @@
 // The city: the shared Megacity, drawn in Albedo's white daylight.
 // The Megacity's own shader is for night; this file swaps in a day one.
-import { DoubleSide, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector3 } from 'three';
+import { DoubleSide, Mesh, ShaderMaterial } from 'three';
 import type { Group } from 'three';
 import { makeMegacity } from '../../shared/megacity/city.js';
-import { builder, MASS } from '../../shared/megacity/protos.js';
+import { landGeometry, onIsland } from './island.ts';
 import { U } from './setup.ts';
 
 const FS = /* glsl */`
@@ -50,24 +50,20 @@ void main() {
   gl_FragColor = vec4(mix(uFogC, col, vInfo.x), 1.0);
 }`;
 
-// Builds the city and the ground under it.
+// Builds the city on the island, and the land under it.
 // Giants are the 1.6 to 5.5 km towers of the far district.
+// The near district lies under water, so it is left out.
 // free() releases this build's geometry and materials.
 export function makeCity(giants: boolean): { group: Group, free: () => void } {
   const kept: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(o: T) => { kept.push(o); return o; };
-  const city = makeMegacity(U, keep, { districts: giants ? ['near', 'mid', 'tower', 'down', 'giant'] : ['near', 'mid', 'tower', 'down'], props: false, seed: 90210 });
+  const city = makeMegacity(U, keep, { districts: giants ? ['mid', 'tower', 'down', 'giant'] : ['mid', 'tower', 'down'], props: false, seed: 90210, land: onIsland });
   const meshes: Mesh[] = [];
   city.group.traverse(o => { if (o instanceof Mesh) meshes.push(o); });
   // The day material keeps the city's vertex shader and its uniform objects.
   const night = meshes[0].material as ShaderMaterial;
   const mat = keep(new ShaderMaterial({ vertexShader: night.vertexShader, fragmentShader: FS, uniforms: { ...city.u, ...U }, side: DoubleSide }));
   for (const m of meshes) m.material = mat;
-  // The ground: one flat slab, 60 km wide, under the whole fan.
-  const b = builder();
-  b.box(new Matrix4().compose(new Vector3(0, -0.5, 0), new Quaternion(), new Vector3(60000, 1, 60000)), [150, 150, 150], MASS);
-  const ground = new Mesh(b.finish(keep).geometry, mat);
-  ground.frustumCulled = false;
-  city.group.add(ground);
+  for (const g of landGeometry()) city.group.add(new Mesh(keep(g), mat));
   return { group: city.group, free: () => { kept.splice(0).forEach(o => o.dispose()); } };
 }

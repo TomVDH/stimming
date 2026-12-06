@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T21:51:37Z
-updated_at: 2026-12-06T21:52:26Z
+updated_at: 2026-12-06T22:04:28Z
 ---
 
 Tom, 2026-11-30: a new epic toy, close to the Tarp wrap (Leaky condo) far-city work. A city of white in the spirit of a clean, white parkour city; a sweeping, dense megacity skyline. Little interactivity: a couple of small animations. Likely the last XXXXL toy. Name by Claude: Albedo (how much light a surface throws back). Not in toys.json yet; the Lab entry waits for Tom.
@@ -33,3 +33,16 @@ Scene type (three.js 0.170), TypeScript from the first commit. The city is share
 - [ ] Tom's verdict: do the construction-site models read as Albedo in white?
 
 Spike notes, 2026-12-06: the suggested exposure from atmosphereAt blows sunlit white out; Albedo runs at 0.42 of it. At 10:30 the walls that face the camera are in shade and the city reads blue-grey; at 17:00 they go white. The curtain walls were 75 percent glass and read dark blue; ribbon windows at 42 percent keep the walls white.
+
+## Island city state (Tom, 2026-12-06: "use an island city state layout so we can have water that the city is on the other side of -- maybe singapore or taipei")
+
+Singapore's bay is the model; Taipei is an inland basin city. Tom picked the shared land mask (stimming-yuyn).
+
+- [x] albedo/src/island.ts: onIsland(u, v), an ellipse with capes and bays; land slabs with a sea wall for the island and our quay
+- [x] The city builds only on the island; the near district is out
+- [x] albedo/src/water.ts: a Reflector; seven ripple trains that fade with distance; Fresnel; the city's haze
+- [x] Camera 60 m up on our quay; the island's west end in frame, open water past it
+- [x] Quality change now redraws and resizes the reflection (it left a blank canvas before)
+- [x] Pane: console clean but the favicon 404; 0 frame requests in 3 s idle; quality Standard and back to High
+- [ ] Tom's verdict on the island and the water
+- Known gap: the custom shaders write linear colour with no tone map; renderer.toneMapping has no effect on them.

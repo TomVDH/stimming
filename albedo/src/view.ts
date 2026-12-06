@@ -1,12 +1,12 @@
-// The camera: a high roof at the fan's root, looking out across the city.
+// The camera: a roof on our quay, looking across the water at the island.
 import { PerspectiveCamera } from 'three';
-import { onQuality, pixelRatio } from '../../shared/stim.js';
+import { pixelRatio } from '../../shared/stim.js';
 import { AHEAD } from '../../shared/megacity/roads.js';
 import { renderer, stage, U } from './setup.ts';
 
 // Height in metres; turn and tilt in degrees from the fan's axis; lens in degrees.
 // The Dev sheet (?dev) edits these; Copy view puts them on the clipboard.
-export const CAM = { h: 140, turn: 8, tilt: 3, lens: 38 };
+export const CAM = { h: 60, turn: 8, tilt: 3.5, lens: 38 };
 export type CamKey = keyof typeof CAM;
 
 export const camera = new PerspectiveCamera(CAM.lens, 1, 2, 90000);
@@ -33,6 +33,5 @@ export function resize() {
   aspect = w / h;
   aim();
 }
-onQuality(() => resize());
 
 export const viewJSON = () => JSON.stringify(Object.fromEntries(Object.entries(CAM).map(([k, v]) => [k, Math.round(v * 100) / 100])));

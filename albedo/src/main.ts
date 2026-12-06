@@ -1,16 +1,17 @@
-// Albedo: a white megacity in the day sun. A still frame for now.
+// Albedo: a white island city across the water, in the day sun. A still frame for now.
 // The page draws on load, resize, a quality change or a Dev row, never in a loop.
 import { Scene } from 'three';
 import type { Group } from 'three';
-import { buildSteps, initPage, whenVisible } from '../../shared/stim.js';
+import { buildSteps, initPage, onQuality, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
 import { light, sky, SKY } from './sky.ts';
 import { makeCity } from './city.ts';
 import { aim, CAM, camera, resize, viewJSON } from './view.ts';
+import { sizeWater, water } from './water.ts';
 import type { CamKey } from './view.ts';
 
 const scene = new Scene();
-scene.add(...sky);
+scene.add(...sky, water);
 let city: { group: Group, free: () => void } | null = null, giants = true, ready = false, visible = true, raf = 0;
 
 const draw = () => { renderer.render(scene, camera); };
@@ -55,11 +56,14 @@ initPage({ id: TOY, silent: true, bar: {
 } });
 
 whenVisible(stage, (v: boolean) => { visible = v; if (v) redraw(); });
-new ResizeObserver(() => { resize(); redraw(); }).observe(stage);
+// The reflection keeps the canvas's size.
+const fit = () => { resize(); sizeWater(canvas.width, canvas.height); };
+new ResizeObserver(() => { fit(); redraw(); }).observe(stage);
+onQuality(() => { fit(); redraw(); });
 // A lost context waits; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
 canvas.addEventListener('webglcontextrestored', () => { redraw(); });
-addEventListener('pagehide', () => { city?.free(); renderer.dispose(); });
+addEventListener('pagehide', () => { city?.free(); water.dispose(); renderer.dispose(); });
 
 (async () => {
   const step = buildSteps(3, ['The city', 'The shaders', 'The first frame']);
@@ -67,7 +71,7 @@ addEventListener('pagehide', () => { city?.free(); renderer.dispose(); });
   await wait(60);
   build();
   step();
-  resize();
+  fit();
   light();
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
