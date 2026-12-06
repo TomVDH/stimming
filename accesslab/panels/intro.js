@@ -46,7 +46,10 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-ctl { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; }
 /* A label sits on its row's first line, so a wrapped row reads under it. */
 .is-ctl > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
-.is-ctl > .bar .w { height: 34px; }
+/* Two button sizes: the Play row is a bar (40 px); choices are form words (34 px). */
+.is-ctl > .bar .w { height: var(--h-compact); font-size: var(--fs-fact); }
+.is-ctl > .bar.r-play .w { height: var(--h-control); font-size: var(--fs-control); }
+.is-ctl > .lab.r-play { padding-top: 15px; }
 .is-ctl .lab-i { padding: 0 4px 0 11px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); color: var(--muted); }
 /* Look, Align and Test fold into one row; its closed line names the picks. */
 /* A details box hides its content from subgrid, so both grids fix the label column. */
@@ -58,7 +61,7 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-more > summary span { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; }
 .is-more > summary:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .is-more > .in > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
-.is-more > .in > .bar .w { height: 34px; }
+.is-more > .in > .bar .w { height: var(--h-compact); font-size: var(--fs-fact); }
 /* Load simulation: the shell's five stages, read out in the stage's top-right corner. */
 .is-load { position: absolute; right: 14px; top: 12px; z-index: 5; display: flex; gap: 2px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); filter: drop-shadow(0 0 2px var(--ink)); }
 .is-load span { padding: 5px 7px; }
@@ -88,6 +91,7 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-judge input { flex: 1 1 320px; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: 500 15px/1.4 var(--sans); padding: 6px 0; }
 .is-judge input:focus { outline: none; border-color: var(--focus); }
 .is-judge .w[data-j="bad"][aria-pressed="true"]::before { background: var(--warn); }
+.is-judge .w { height: var(--h-compact); font-size: var(--fs-fact); }
 /* The access row rides the audio notice's place and beat. */
 .intro .acc { display: grid; justify-items: start; gap: 0.5em; margin-top: var(--g-m); opacity: 1; text-align: left; font: 800 calc(0.8em * var(--snd-k, 1))/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
 .intro .acc .g { width: 1.6em; height: 1.07em; stroke-width: 1.3; color: var(--acc-ink); }
@@ -184,13 +188,13 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-knobs[hidden] { display: none; }
 .is-knobs h4 { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: inherit; letter-spacing: 0.12em; color: var(--fg); }
 .is-knobs h4 small { font-weight: 500; color: var(--muted); letter-spacing: 0.04em; text-transform: none; }
-.is-knobs h4 .w { height: 24px; font-size: 10px; }
+.is-knobs h4 .w { height: var(--h-compact); font-size: var(--fs-fact); }
 .is-knobs .note { margin: 6px 0 0; font: 500 11px/1.35 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
 /* Try-outs: a switch and one line on what it does. */
 .is-knobs .try { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; gap: 2px 10px; margin-top: 6px; }
-.is-knobs .try .w { height: 30px; justify-content: flex-start; }
+.is-knobs .try .w { height: var(--h-compact); justify-content: flex-start; }
 .is-knobs .tline { margin: 6px 0 0 -11px; }
-.is-knobs .tline .w, .is-knobs .tfont .w { height: 28px; font-size: 11px; padding: 0 8px; }
+.is-knobs .tline .w, .is-knobs .tfont .w { height: var(--h-compact); font-size: var(--fs-fact); padding: 0 8px; }
 .is-knobs .tfont { display: flex; flex-wrap: wrap; align-items: center; margin-left: -8px; }
 .is-knobs .try p { margin: 0; font: 500 11px/1.35 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .is-knobs .rows { display: grid; grid-template-columns: max-content 1fr 7ch; align-items: center; gap: 4px 10px; padding: 8px 0 12px; }
@@ -199,7 +203,13 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-knobs .rows output { text-align: right; color: var(--fg); font-weight: 700; }
 .is-knobs input[type="range"] { width: 100%; accent-color: var(--fg); margin: 0; height: 32px; }
 .is-knobs .bar { margin: 0 0 0 -11px; font-size: 12px; }
-.is-knobs .w { height: 34px; }
+.is-knobs .w { height: var(--h-compact); font-size: var(--fs-fact); }
+@media (pointer: coarse) {
+  .is-ctl > .bar .w, .is-more > .in > .bar .w, .is-judge .w, .is-knobs .w, .is-knobs :is(h4, .try, .tline, .tfont) .w { height: var(--h-control); }
+  .is-ctl > .bar.r-play .w { height: var(--h-touch); }
+  .is-ctl > .lab, .is-more > .in > .lab { padding-top: 15px; }
+  .is-ctl > .lab.r-play { padding-top: 18px; }
+}
 `;
 
 // The old intro lab's knobs: [min, max, step, unit]. Frames step by 1.

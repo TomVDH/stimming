@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T06:31:25Z
-updated_at: 2026-12-06T06:39:38Z
+updated_at: 2026-12-06T07:03:08Z
 parent: stimming-ls6f
 ---
 
@@ -17,6 +17,6 @@ Plan: docs/plans/toybench.md, step 4, second half. Tom, 2026-12-05: "Two: 40 bar
 
 Checked in the pane with every fold open: at 1280 px, 13 bar words at 40 px and 141 form words at 34 px, no other size (the stage's Play cover and the accent swatch are not words). At 375 px (touch): 14 bar words at 46 px, 138 form words at 40 px; no page overflow. Overview toy chips (28 px, bordered) are chips, not words; left as they are.
 - [x] Tom's look on Feedback, then commit (Tom, 2026-12-05: "Yes, commit it")
-- [ ] Intro tab
+- [x] Intro tab (Tom, 2026-12-06: "Yes, commit it"). The Play row is a bar (40 px, 13 px type); the other rows, the Good / Fix words and the Knobs panel are form words (34 px, 12 px). Touch: 46 and 40. Checked in the pane with Knobs open: 9 Play words at 40, 48 choice words at 34; at 375 px, 46 and 40; no overflow.
 - [ ] Share tab
 - [ ] Icon tab
