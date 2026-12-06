@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T21:30:01Z
+updated_at: 2026-12-06T21:31:45Z
 parent: stimming-e35i
 ---
 
@@ -77,7 +77,7 @@ Only the chart's own objects, no planets (Tom, via round 2).
 - [x] Icon 23: Collapse, a star dies in one flash
 - [x] Icon 24: Heliopause, a probe crosses the sun's edge
 - [x] Icon 25: Shield, a world's field turns the wind
-- [ ] Icon 26: Web, threads of galaxies meet at a knot
+- [x] Icon 26: Web, threads of galaxies meet at a knot
 
 Round 5: how stars end (Tom, 2026-12-06). One icon per end, after round 4.
 
