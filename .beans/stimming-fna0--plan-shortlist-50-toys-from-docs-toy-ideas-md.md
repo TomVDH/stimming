@@ -5,8 +5,8 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-05T20:15:00Z
-updated_at: 2026-12-06T07:23:55Z
-parent: stimming-51dy
+updated_at: 2026-12-06T07:46:41Z
+parent: stimming-p0bu
 ---
 
 Tom, 2026-12-05: "we need to get a shortlist ready for 50 more toys, from our list, for development".
