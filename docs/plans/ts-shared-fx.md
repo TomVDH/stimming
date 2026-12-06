@@ -112,7 +112,7 @@ flowchart LR
 
 ## 6. Open decisions for Tom
 
-1. May a new shared FX module be written in TypeScript, built to a sibling `.js` at the same URL, as the shell is? This changes the contract in [shared-modules.md](shared-modules.md) ("plain ESM `.js`") and code-health decision 8 ("`shared/` keeps JSDoc types").
+1. ~~May a new shared FX module be written in TypeScript?~~ Yes (Tom, 2026-12-06): [code-health.md](../code-health.md) decision 15, bean `stimming-mao1`.
 2. Add the three-commit pattern (port, split, lift) to [typescript.md](../standards/typescript.md)?
 3. Which goes first: Track A item 1 (three-post from Observatory) or Track B item 1 (launch and fireworks)?
 4. Do the Lab toys (forge, steelworks, canal, calving, volcano) count, or only Main and Slate?

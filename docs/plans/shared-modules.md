@@ -11,7 +11,7 @@ This plan covers the five remaining unbuilt shared modules after `shared/voices.
 
 ## Module contract
 
-1. Plain ESM `.js` files in `shared/` with `// @ts-check` and complete JSDoc types, checked by root `tsconfig.json`.
+1. Strict TypeScript sources in `shared/`, built without bundling to a sibling `.js` at the same URL (Tom, 2026-12-06; [code-health.md](../code-health.md) decision 15). Steps: [typescript.md](../standards/typescript.md), Shared FX modules.
 2. Zero external imports. Three.js classes (`THREE`, `EffectComposer`, `RenderPass`, `UnrealBloomPass`, `OutputPass`, `RoomEnvironment`, `PMREMGenerator`) pass in as arguments, matching `shared/fire.js` and `shared/grade.js`.
 3. GLSL modules export pure GLSL strings with no uniforms, no varyings, and no `main()`. They use `texture()` rather than `texture2D()`/`gl_FragColor` so identical strings compile in raw WebGL2 (`#version 300 es`) and three.js `ShaderMaterial`.
 4. Unique two-letter GLSL prefixes prevent symbol collisions:
@@ -114,7 +114,7 @@ Each implementation phase runs in an isolated git worktree off `main`:
 
 1. Symlink `node_modules` into the temp worktree.
 2. Run `npm run build` (generates compiled `shared/*.js` artifacts required by tests).
-3. Run `npm run check` (`24/24` TypeScript projects, 0 errors, validating every new `shared/*.js` via `checkJs: true`).
+3. Run `npm run check` (`24/24` TypeScript projects, 0 errors, validating every new `shared/*.ts` through `shared/tsconfig.json`).
 4. Run `node --test tests/*.test.mjs` (existing suite plus new `tests/shared-*.test.mjs`).
 5. Remove the temp `node_modules` symlink, commit via `./tools/commit.sh -m "..." --no-push -- <paths>...`, remove the worktree, merge `--no-ff` into `main`, delete the feature branch, and push `origin/main`.
 6. Update [code-health.md](../code-health.md), [inventory-stack.md](../inventory-stack.md), `stimming-u5tu`, and `stimming-y6mo` in the same commit as the corresponding phase.

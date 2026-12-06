@@ -38,7 +38,7 @@ Code every toy uses. A change here reaches every page.
 
 ## Code
 
-- JavaScript source carries `// @ts-check` and JSDoc on its exports. The core shell, live menu and `ui-motion.ts` use strict TypeScript; edit sources, never generated `.js`. Build rules: `docs/standards/typescript.md`.
+- JavaScript source carries `// @ts-check` and JSDoc on its exports. The core shell, live menu and `ui-motion.ts` use strict TypeScript; edit sources, never generated `.js`. A new FX module starts in TypeScript (Tom, 2026-12-06). Build rules: `docs/standards/typescript.md`.
 - `stim.js` imports culori by the importmap URL, so it loads once.
 - Quality: High renders at the screen's pixel ratio (up to 3) with no budget; Standard keeps each toy's caps. A new quality choice clears the slow-frame step.
 

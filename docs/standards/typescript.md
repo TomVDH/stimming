@@ -8,6 +8,7 @@ When this file and the shipped code disagree on a fact, the code wins: fix this 
 
 - This standard applies to toys. Every toy moves to TypeScript, one toy at a time, in its own chat.
 - The core shell, live menu and shared UI timing use strict TypeScript. Sibling `.js` files are generated at their existing URLs. Domino, Glass and Fruit icons and their kit/mount helpers also use TypeScript. Other icon implementations, renderer helpers, annex and legacy menus remain JavaScript until their separate ports.
+- A new shared FX module is written in strict TypeScript (Tom, 2026-12-06; `docs/code-health.md` decision 15). It builds to a sibling `.js` at the same URL, as the shell does. The existing `.js` FX modules stay as they are. See Shared FX modules below.
 - Port a toy when its chat does real work on it. Never port toys as a sweep.
 - A new toy starts in TypeScript from its first commit (`docs/plans/release-ready.md`, check 3).
 
@@ -94,3 +95,15 @@ Report per toy: bean id, commit, file count in `src/`, strict errors fixed, any 
 `shared/{stim,control-inspect,signal-core,signal,signal-tray,intro}.ts` build to sibling JavaScript modules without bundling. `shared/tsconfig.json` checks the shell and its API fixtures. `shell-types.ts` holds the shared toy-data and browser-global contracts; it has no runtime output. `stim.ts` owns the public bar spec and infers setting values from the supplied rows. Action lookups use verbs declared in that bar spec. Unknown ids still return null at runtime.
 
 Keep the lazy Signal and Tone imports, shared toy-data promise, audio registry and control state at their current URLs. Toy imports and DOM/CSS hooks do not change for this port.
+
+## Shared FX modules
+
+A new shared FX module is a strict TypeScript source in `shared/`, built without bundling to a sibling `.js` (decision 15). Toys import the `.js` URL, as they do today.
+
+1. Add the source to `menuEntries` in `tools/build.mjs`.
+2. Add it to `include` in `shared/tsconfig.json`.
+3. Add its generated `.js` to `.gitignore`.
+4. Keep GLSL in template strings: this build has no `.glsl` loader.
+5. Take three.js classes as arguments, as `shared/fire.js` does. Use `import type` for three.js types only.
+
+A change in `shared/` needs its own bean and Tom's yes (`AGENTS.md`, hard rule 3).
