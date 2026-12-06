@@ -3,7 +3,7 @@
 Status: active · Bean: `stimming-z0il`
 
 The annex is the page under a toy's stage. It replaces the parked `section.about`.
-Workbench: the toy desk's Annex tab, `accesslab/panels/annex.js` (<http://localhost:8000/accesslab/?tab=annex>). `annexlab/` is parked.
+Workbench: the toy desk's Annex tab, `accesslab/panels/annex.js` (<http://localhost:8000/accesslab/?tab=annex>). `annexlab/` is retired (Tom, 2026-12-06); it redirects to the desk.
 Tom's transition pick, for now: W · Flash wave (2026-11-30). His first pick was H · Flash cut (2026-11-16). Recede, Drum and Tide are scrapped (2026-11-27). Placard and Lead figure stay parked on the tab.
 Transition and title are two free choices on the tab: every title works under every transition (Tom, 2026-11-29). The full-screen Signal bar picks both.
 S · Switch off (Tom: keep it, 2026-11-29): the live picture squeezes to a bright line at mid height, the line shrinks to a dot, the dot runs to the place of the title's emblem and goes out; then the title lands in the flash beats. M · Monogram was tried and dropped the same day: too plain.
@@ -138,7 +138,7 @@ The content fields here (`idea`, `how`, `tech`) are replaced by the Content stan
 ## Round 2 (2026-11-16)
 
 Tom asked for more iterations and an Awwwards-level transition. Status: closed; Tom picked H · Flash cut.
-Lab: `annexlab/round2.html` (noindex). `?d=a|d|e|f` picks a direction; keys 1 to 4 switch. `?rm=1` shows reduced motion. `?y=0.5` scrolls half the travel.
+Lab: `annexlab/round2.html` (noindex; retired 2026-12-06, in git history). `?d=a|d|e|f` picks a direction; keys 1 to 4 switch. `?rm=1` shows reduced motion. `?y=0.5` scrolls half the travel.
 Round 2 has the shell's own look and the live Glass toy in a frame. Round 1 was a grayscale wireframe.
 
 | | Transition | The cue under the stage | Risk |
@@ -182,7 +182,7 @@ Second set, `?v=a..d`, keys 1 to 4. The emblem leads in each. The block holds th
 
 Tom rejected this set too (2026-11-16): "all are so trite". Giant, Echo and Orbit are scrapped (2026-11-27); Window stays on the tab only as the rejected baseline. The title block is open. The closed bean `stimming-465y` holds the old handoff: every ruling, every verdict and the advice for the next try.
 
-Test sheet: `annexlab/sheet.html` shows every transition and layout live, one card each, with Tom's verdict.
+Test sheet (retired 2026-12-06, in git history): `annexlab/sheet.html` showed every transition and layout live, one card each, with Tom's verdict.
 
 Open (Tom, 2026-11-16): the border between the toy and the content must fit each toy, not only the shell. The content comes after the layout pick.
 

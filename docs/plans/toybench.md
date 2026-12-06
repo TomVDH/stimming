@@ -103,14 +103,14 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | 11 | glasslab on the Bench layout | Yes |
 | 12 | introlab: see question B | Yes |
 | 13 | serieslab and menulab get the header | Yes |
-| 14 | Retire what Tom names (question C) | Yes |
+| 14 | Retire what Tom names (question C): inventorylab and annexlab redirect to the desk (Tom, 2026-12-06; `stimming-fywh`) | Yes |
 | 15 | Docs: `TEMPLATE.md`, `accesslab/AGENTS.md`, the AGENTS.md lab list, DESIGN.md's Lab Voice Rule (it names the deleted `panels/annex.js`), `docs/plans/annex.md` status | No |
 
 ## Questions for Tom
 
 - **A. Scope.** Which labs count as the toy bench? Proposed: the desk, fxlab, introlab, glasslab, serieslab and menulab.
 - **B. introlab.** Move its leftover parts (font slots, timeline, phase pauses) into the desk's Intro tab and retire it? Or keep it as its own lab on the Bench layout?
-- **C. Retire.** inventorylab and annexlab (with its dead link), menulab's stale `signal.html`, and serieslab's four rejected pages?
+- **C. Retire.** inventorylab and annexlab: retired (Tom, 2026-12-06: "Yes, retire both"). Still open: menulab's stale `signal.html` and serieslab's four rejected pages.
 - **D. Kit home.** `accesslab/desk.css`, as above? A home in `shared/` would need its own bean and yes.
 
 ## Checks

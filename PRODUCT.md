@@ -83,7 +83,7 @@ Tom's standing rulings. Record only; do not expand.
 | Toy docs | `docs/toys/` |
 | Work history per toy | `.beans/` |
 | Icon verdicts | `icons/picks.json` |
-| First content zone wireframes | `annexlab/`, `docs/plans/annex.md` |
+| First content zone wireframes | `docs/plans/annex.md` (`annexlab/` retired, 2026-12-06) |
 
 Absent, never fabricate: photographs, process pictures, quotes from visitors, visitor numbers.
 No toy has content-zone copy today; `section.about` is hidden on every page.

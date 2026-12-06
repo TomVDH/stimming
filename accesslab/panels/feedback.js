@@ -1,6 +1,6 @@
 // @ts-check
 // Feedback panel: live toy, icon strip, real Bar v3 preview, review notes, accessibility and Annex Markdown.
-// Drafts share inventorylab keys (stimming.inventory.<id>) so both pages stay in sync.
+// Drafts keep the retired inventorylab's keys, stimming.inventory.<id>.
 import { INVENTORY_SCHEMA, blankControls, upgradeControls } from '../control-schema.js';
 import { accentToHex, GRADIENT_SCHEMES, hexToOklch, randomColour, schemeGradient } from '../accent.js';
 import { glyph } from '../access-data.js';
