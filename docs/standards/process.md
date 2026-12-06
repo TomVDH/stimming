@@ -18,6 +18,7 @@ How work moves in Stimming: beans, git, QA, sign-off. Terms follow `GLOSSARY.md`
 - Bigger work is an epic or a feature with child tasks.
 - A chat ends with its bean's checklist current and one NEXT line in the adjudant handoff.
 - A bug the audit finds: one bean per toy; the fix happens in that toy's chat.
+- Band work covers the main shelf and Slate only. Lab toys outside Slate (`"slate": true` in `toys.json`) are excluded (Tom, 2026-12-06: "lab toys are EXCLUDED from band work except the slate").
 
 ## Git
 

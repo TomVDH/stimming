@@ -100,7 +100,7 @@ One toy at a time on the toy bench. Each toy climbs the same ladder:
 
 ```mermaid
 flowchart LR
-  L["Lab"] --> R["Reviewed<br/>verdict + tier"]
+  L["Slate"] --> R["Reviewed<br/>verdict + tier"]
   R --> F["Fixed<br/>its beans done"]
   F --> M["Main shelf"]
   M --> D["Signed off<br/>data-done"]
@@ -114,13 +114,13 @@ flowchart LR
 | Main shelf | Tom | Tom moves it. The move is one commit (`docs/standards/process.md`). |
 | Signed off | Tom | The toy passes QA, perf and its doc. Then Tom signs it off. |
 
-**Rhythm:** 5 toys per sitting. Order: S tier (20), then A tier (15), then the main shelf with no tier, then the Lab.
+**Rhythm:** 5 toys per sitting. Order: S tier (20), then A tier (15), then the main shelf with no tier, then Slate (26).
 
-**The Lab has 83 toys.** Before the ladder, do one fast swipe pass: *keep*, *promote* or *cut*, one word per toy. This makes the Lab smaller before the slow work starts.
+**Lab toys are out of band work, except Slate** (Tom, 2026-12-06). The ladder covers the main shelf (89) and Slate (26). The other 57 Lab toys stay as they are.
 
 **One view of the whole:** `node tools/inventory.mjs` collates the records into `docs/inventory.json`. A one-page board that shows each toy's rung is a separate bean and needs Tom's yes.
 
-**Done when:** every main-shelf toy has a verdict and a tier, and the Lab has only toys marked *keep*.
+**Done when:** every main-shelf and Slate toy has a verdict and a tier.
 
 ## Expansion after this
 
