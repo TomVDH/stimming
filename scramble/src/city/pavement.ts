@@ -106,3 +106,30 @@ export function findPavements(site: Site, surface: Surface): Run[] {
   }
   return out;
 }
+
+// Street lamp spots: x, z, then the unit direction to the road.
+// Lamps stand at the kerb, one about every LAMP_GAP metres on each side.
+const LAMP_GAP = 22, LAMP_OFF = 0.6;
+export function findLamps(site: Site, surface: Surface): Float32Array {
+  const u = site.unit, R = site.r, blocks = new Blocks(site), out: number[] = [];
+  for (const r of site.roads) {
+    const w = r[0] * u;
+    if (w < MIN_W) continue;
+    for (const side of [1, -1]) {
+      // Each side starts at a random place, so lamps do not line up across junctions.
+      let run = Math.abs(Math.sin(r[1] * 12.9898 + side) * 43758.5453) % 1 * LAMP_GAP;
+      for (let i = 1; i + 3 < r.length; i += 2) {
+        const ax = r[i] * u, az = r[i + 1] * u, bx = r[i + 2] * u, bz = r[i + 3] * u;
+        const L = Math.hypot(bx - ax, bz - az);
+        if (L < 1e-3) continue;
+        const nx = -(bz - az) / L * side, nz = (bx - ax) / L * side, off = w / 2 + LAMP_OFF;
+        for (; run < L; run += LAMP_GAP) {
+          const x = ax + (bx - ax) * run / L + nx * off, z = az + (bz - az) * run / L + nz * off;
+          if (Math.abs(x) < R && Math.abs(z) < R && !surface.has(x, z) && !blocks.has(x, z)) out.push(x, z, -nx, -nz);
+        }
+        run -= L;
+      }
+    }
+  }
+  return new Float32Array(out);
+}

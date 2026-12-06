@@ -10,7 +10,8 @@ import { findCrossings, layout } from './crowd/junction.ts';
 import { Signals } from './city/signals.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { Cycle } from './crowd/cycle.ts';
-import { findPavements } from './city/pavement.ts';
+import { findLamps, findPavements } from './city/pavement.ts';
+import { Lamps } from './city/lamps.ts';
 import { Street } from './crowd/street.ts';
 
 export const scene = new Scene();
@@ -35,6 +36,9 @@ sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.6;
 const fill = new HemisphereLight(0xffffff, 0x50483e, 1);
 scene.add(sun, sun.target, fill);
+
+// The street lamps follow the hour, so they come before it.
+let lamps: Lamps | null = null;
 
 // 'now' follows the device clock; every other value is a preset in HOURS.
 // The toy opens at dusk; QA can ask for a preset or a number with ?hour=.
@@ -69,6 +73,7 @@ function light() {
   const s = d.sky.mid;
   back.setRGB(s[0], s[1], s[2]);
   WINDOWS.uLamps.value = d.lamps;
+  lamps?.set(d.lamps);
 }
 pickHour(asked && !isHour(asked) && Number.isFinite(+asked) ? +asked : hour0, true);
 
@@ -85,8 +90,12 @@ export function showSite(site: Site) {
   if (crowd) { scene.remove(crowd.mesh); crowd.dispose(); }
   if (street) { scene.remove(street.mesh); street.dispose(); }
   if (signals) { scene.remove(signals.group); signals.dispose(); }
+  if (lamps) { scene.remove(lamps.group); lamps.dispose(); }
   city = buildCity(site, TOKYO);
   scene.add(city.group);
+  lamps = new Lamps(findLamps(site, city.surface));
+  lamps.set(clock.at().lamps);
+  scene.add(lamps.group);
   const crossings = findCrossings(site, city.surface);
   crowd = new Crowd(crossings);
   cycle = new Cycle(crowd);

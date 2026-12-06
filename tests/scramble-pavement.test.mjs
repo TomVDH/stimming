@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Surface } from '../scramble/src/city/surface.ts';
-import { Blocks, findPavements, KEEP_CLEAR } from '../scramble/src/city/pavement.ts';
+import { Blocks, findLamps, findPavements, KEEP_CLEAR } from '../scramble/src/city/pavement.ts';
 
 const site = JSON.parse(readFileSync(new URL('../scramble/sites/ginza.json', import.meta.url), 'utf8'));
 const surface = new Surface();
@@ -43,4 +43,15 @@ test('a square building contains its centre only', () => {
   const b = new Blocks({ unit: 1, blds: [[10, 0, 0, 10, 0, 10, 10, 0, 10]] });
   assert.ok(b.has(5, 5));
   assert.ok(!b.has(15, 5));
+});
+
+test('street lamps stand off the road, out of buildings, facing a road', () => {
+  const l = findLamps(site, surface);
+  assert.ok(l.length / 4 > 200, `lamps ${l.length / 4}`);
+  for (let i = 0; i < l.length; i += 4) {
+    const [x, z, dx, dz] = [l[i], l[i + 1], l[i + 2], l[i + 3]];
+    assert.ok(!surface.has(x, z) && !blocks.has(x, z));
+    assert.ok(Math.abs(Math.hypot(dx, dz) - 1) < 1e-5);
+    assert.ok(surface.has(x + dx * 1.5, z + dz * 1.5), 'the road lies 1.5 m ahead');
+  }
 });

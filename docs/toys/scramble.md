@@ -98,7 +98,8 @@ None.
 | `src/city/site.ts` | Site type and loader |
 | `src/city/build.ts` | City meshes |
 | `src/city/surface.ts` | Road surface lookups; crossings stretched to the kerbs |
-| `src/city/pavement.ts` | Pavement runs beside roads 6 m and wider; building lookups |
+| `src/city/pavement.ts` | Pavement runs and street lamp spots beside roads 6 m and wider; building lookups |
+| `src/city/lamps.ts` | Street lamps: pole, arm, head, and a pool of light on the ground |
 | `src/crowd/junction.ts` | The central junction's crossings |
 | `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, a hurry while the walk light flashes, tap boosts, instanced bodies |
 | `src/crowd/cycle.ts` | Signal cycle: walk 40 s (last 6 s flash), then each road axis green and amber; 66 s in all |
@@ -117,6 +118,7 @@ None.
 | Scene | Screen | `MeshStandardMaterial`, vertex colours | Ground, roads, zebras, buildings; ACES tone map |
 | Windows | Same pass | The building material, patched in `onBeforeCompile` | Floors 3.4 m, bays 2.6 m from a per-vertex wall distance (`aWin`). About 42 % of windows light up, some offices cool white; ground floors are lit shop fronts. By day the panes read as darker glass |
 | Walkers | Same pass | `InstancedMesh` of capsules, instance colours | Up to 1600 walkers; they cast shadows |
+| Street lamps | Same pass | Instanced poles, arms and heads; pools as instanced quads, additive, a soft round texture stretched along the road | About 760 at Ginza, one every 22 m each side. They fade in with `lamps` from 0.25 to 0.6; pools overlap into one glow along the kerbs |
 | Signals | Same pass | Poles and heads in `MeshStandardMaterial`; lamps in unlit `MeshBasicMaterial`, not tone mapped | Walk lamps sit side by side, so the top view sees both |
 | Street walkers | Same pass | A second `InstancedMesh` of the same capsules | Up to 2400 (Ginza: about 1300); they cast shadows |
 
@@ -158,7 +160,7 @@ None.
 
 ## Tests and QA
 
-`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals). `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals). `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
 
 ## Known issues
 
