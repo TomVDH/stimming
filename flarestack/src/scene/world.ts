@@ -7,9 +7,12 @@ import { sea, seaU, seaWeather } from '../sea/sea.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
+import { flareU, lensFlare } from '../post/flare.ts';
+import { flareEdge } from '../../../shared/flare.js';
+import { reduced } from '../../../shared/stim.js';
 import { TUNE } from '../tune.ts';
 import { boltMesh, boltU, strike } from './lightning.ts';
-import { BLAST_END, blast, blastLight, blastMesh, blastU, fireHeight, poolFire, sink } from './blast.ts';
+import { BLAST_END, blast, blastLight, blastMesh, blastU, fireHeight, poolFire, sink, wreckFire } from './blast.ts';
 
 export const scene = new Scene();
 export const camera = new PerspectiveCamera(38, 1, 1, 30000);
@@ -32,15 +35,22 @@ setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea, sky, blastMesh, boltMesh, grain);
+scene.add(sea, sky, blastMesh, boltMesh, lensFlare, grain);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
 // How bright a flare stands on the cloud base right above it.
 const FLAME_GLOW = 0.22;
-// The blast lights the cloud base at most this many flares bright.
-// A soft cap keeps the lit base from a flat band at the horizon.
-const BLAST_GLOW = 1.5;
+// The blast's light on the cloud base, per unit of blast light.
+// A lit cloud base takes about a tenth of the fire's own brightness.
+const BLAST_CLOUD = 0.006;
+// The wreck fire's light, in units of blast light.
+const WRECK_LIGHT = 10;
+// The blast's glow in the haze, per unit of blast light.
+const HAZE_GLOW = 0.026;
+// The lens flare's colour gain at the fire's steady light.
+const FLARE_GAIN = 0.35;
+const aim = new Vector3();
 const key = new DirectionalLight(0xffffff, 1);
 const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
 scene.add(key, key.target, fill);
@@ -119,6 +129,8 @@ export function applyDay() {
   far.rotation.z = 0.35 * gone;
   far.rotation.x = 0.12 * gone;
   blastMesh.visible = bt >= 0 && bt < BLAST_END;
+  skyU.uSHazeCol.value.set(0, 0, 0);
+  lensFlare.visible = false;
   // The far rig's own flare dies in the flash.
   farRig.parts.flareTip.visible = bt < 0.3;
   if (bt >= 0) {
@@ -136,7 +148,21 @@ export function applyDay() {
     // Later only the burning water is left, so the light comes down to the sea.
     const fireY = Math.min(700, fireHeight(bt));
     skyU.uSFlamePos.value[1].set(far.position.x, bt < 60 ? fireY : Math.max(20, fireY * (1 - (bt - 60) / 40)), far.position.z);
-    skyU.uSFlameCol.value[1].set(1, 0.35, 0.08).multiplyScalar(FLAME_GLOW * BLAST_GLOW * (1 - Math.exp(-blastLight(bt) / BLAST_GLOW)));
+    skyU.uSFlameCol.value[1].set(1, 0.35, 0.08).multiplyScalar(FLAME_GLOW * BLAST_CLOUD * (blastLight(bt) + WRECK_LIGHT * wreckFire(bt)));
+    // The blast lights the haze round it, and its flare washes the lens.
+    const light = blastLight(bt) + WRECK_LIGHT * wreckFire(bt);
+    skyU.uSHazeCol.value.set(1, 0.4, 0.12).multiplyScalar(HAZE_GLOW * light);
+    aim.copy(skyU.uSFlamePos.value[1]).project(camera);
+    const u = aim.x * 0.5 + 0.5, v = aim.y * 0.5 + 0.5;
+    // Reduced motion keeps the flare at the fire's steady light: no flash.
+    const k = Math.min(reduced() ? 1.2 : 4, light / 16);
+    flareU.uFSrc.value.set(u, v);
+    flareU.uFAsp.value = camera.aspect;
+    flareU.uFEdge.value = flareEdge(u, v);
+    flareU.uFCol.value.set(1, 0.55, 0.22).multiplyScalar(FLARE_GAIN * k);
+    flareU.uFSize.value = 0.5 + 0.25 * k;
+    flareU.uFK.value.set(4, 1.6, 2.5);
+    lensFlare.visible = aim.z < 1 && light > 0.05;
     // The fire warms the fill light on both rigs.
     fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));
     fill.intensity = 1.2 + Math.min(1.5, blastLight(bt) * 0.08);

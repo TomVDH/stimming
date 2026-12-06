@@ -80,6 +80,7 @@ The camera looks at lit 3D rigs, and the shared GLSL bundles run in three.js 0.1
 | `shared/sky.js` | `SKY` |
 | `shared/precipfield.js` | `PRECIPFIELD`, `PF_RAIN`, `PF_SNOW` |
 | `shared/grade.js` | `GRADE` |
+| `shared/flare.js` | `FLARE` (veil, streak, ghosts), `flareEdge` |
 | `shared/volnoise.js` | `volTex` (built from `volnoise.ts`) |
 | `shared/air.js` | `AIR`, `R_EARTH`, `sunLight` (`spikewater.ts` only) |
 <!-- /gen:shared -->
@@ -100,6 +101,7 @@ Local copies of shared code: none.
 | `src/fx/oilfire.ts` | The oil fire at a wreck, a free module in GLSL: flame tongues that climb and lean down the wind, and a short march of 20 steps through them; the oil fire palette. To lift to `shared/oilfire.ts` after Tom's yes |
 | `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on the shared volume noise (recipe after Railgun's blast), a fire that rides up inside the rising cap and cools over a minute (the stem stays dark smoke: Tom, 2026-12-06), then the oil fire at the wreck for minutes (`fx/oilfire.ts`), a flash; it also gives the blast's light and the rig's sink |
 | `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
+| `src/post/flare.ts` | The blast's lens flare: the shared `FLARE` veil, streak and ghosts on a sheet that screens over the frame, just before the grain (Tom, 2026-12-06: lens flare; the camera filled with glow) |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
 | `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 40 steps at two thirds size in its own target; the shape comes from the baked Perlin-Worley volume with fine Worley erosion; three light steps toward the key and one upward for light that leaks through thin cloud; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
 | `src/scene/lightning.ts` | Far lightning above Weather 0.5: strikes 6 to 14 km out in front of the camera, most inside the cloud, some as a bolt to the sea; two strokes at most, 0.4 s apart; none with reduced motion |
@@ -212,7 +214,7 @@ None.
 
 - Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the surface look is redone: a broad normal for a soft mirror, slick and ruffled patches, a wide sheen and a green crest glow. The foam is redone too: roller crests break in pieces, with smeared trails and a milky veil. The sky waits for its own pass.
 - The device must draw to float or half-float targets.
-- The cloud cover follows the Weather slider (0.55 to 1); the sky is never clear. Each flare lights the cloud base (900 m) and the wet air round it; the sea mirrors both.
+- The cloud cover follows the Weather slider (0.55 to 1); the sky is never clear. Each flare lights the cloud base (900 m) and the wet air round it; the sea mirrors both. The blast and the wreck fire light the cloud base at about a tenth of the fire's own brightness (Tom, 2026-12-06: realism; it read very bright). They also light the haze: a wide warm glow round the blast that fills the sky, thickest low down; the flash washes the whole frame, but not with reduced motion.
 - The toy has a main-shelf tile and a menu icon (icon round 4, A). Its favicon is not made yet, so the page logs one 404; `tools/favicons.mjs` makes it and launches a browser.
 - The shell's phone block is off for now (Tom, 2026-11-30), so phones play the toy.
 

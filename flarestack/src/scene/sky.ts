@@ -14,6 +14,8 @@ export const skyU = {
   uSFlamePos: { value: [new Vector3(), new Vector3()] }, uSFlameCol: { value: [new Vector3(), new Vector3()] },
   // uSBoltPos and uSBoltCol: the lightning flash, for its light inside the cloud.
   uSBoltPos: v3(), uSBoltCol: v3(),
+  // uSHazeCol: the blast's light in the haze, round flame slot 1.
+  uSHazeCol: v3(),
 };
 // The cloud layer's base and top, in metres.
 const BASE = 900, TOP = 2600;
@@ -23,7 +25,7 @@ export const SKYFN = /* glsl */`
 uniform vec3 uSSun, uSZen, uSMid, uSBand, uSAnti, uSLit, uSShade, uSHor;
 uniform float uSStars, uSCover, uST, uSLight;
 uniform vec3 uSFlamePos[2], uSFlameCol[2];
-uniform vec3 uSBoltPos, uSBoltCol;
+uniform vec3 uSBoltPos, uSBoltCol, uSHazeCol;
 ${SKY}
 // The sky behind the clouds.
 vec3 skyBase(vec3 d) {
@@ -39,6 +41,9 @@ vec3 skyAir(vec3 d) {
     float near = max(dot(d, normalize(to)), 0.0);
     air += uSFlameCol[i] * (pow(near, 400.0) * 1.2 + pow(near, 60.0) * 0.12) * min(1.0, 900.0 / length(to));
   }
+  // The blast lights the haze: a wide glow round it that fills the sky, thickest low down.
+  float nb = max(dot(d, normalize(uSFlamePos[1] - cameraPosition)), 0.0);
+  air += uSHazeCol * (pow(nb, 24.0) * 0.6 + pow(nb, 4.0) * 0.3 + 0.08) * (0.35 + 0.65 * exp(-max(d.y, 0.0) * 8.0));
   return air * (0.4 + 0.6 * uSCover);
 }
 vec3 skyColor(vec3 dir, int octaves) {

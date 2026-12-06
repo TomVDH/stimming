@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:40:32Z
-updated_at: 2026-12-06T22:22:24Z
+updated_at: 2026-12-06T22:30:40Z
 parent: stimming-6iu3
 ---
 
@@ -21,5 +21,5 @@ Today: 0 to 20 s reads as a setting sun (white disc, flat glow stripe on the clo
 Tom, 2026-12-06, after B1: "fire ejecta and depris -- better dynamic lighting and glow in the sky -- perhaps a shockwave reaching the camera -- and of course burning fires with long black smoke draggig n responsive to weather". One step each, after B3:
 
 - [ ] B4 Fire ejecta and debris
-- [ ] B5 Better dynamic light and glow in the sky
+- [x] B5 Better dynamic light and glow in the sky: the cloud base at about a tenth of the fire's brightness, a haze glow that fills the sky, the shared lens flare (post/flare.ts); Tom: "Yes, push it"
 - [ ] B6 A shockwave that reaches the camera (see stimming-6iu3 step 5)

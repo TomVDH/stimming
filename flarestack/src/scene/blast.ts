@@ -28,6 +28,8 @@ export const ballHeight = (t: number) => 60 + 640 * (1 - Math.exp(-t / 14));
 // The fire's middle: low at the rig, then it rides up inside the rising cap.
 const ease = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 export const fireHeight = (t: number) => { const a = t / 2.5, k = ease(1.2, 6, a); return (40 + 16 * a) * (1 - k) + ballHeight(t) * k; };
+// The wreck fire's strength, 0 to 1: it takes over from the fireball and burns for minutes.
+export const wreckFire = (t: number) => ease(6, 20, t) * (1 - ease(200, 260, t)) * blastU.uBWreck.value;
 export const ballRadius = (t: number) => 300 * (1 - Math.exp(-t / 3.5)) * (1 + 0.25 * (1 - Math.exp(-t / 20)));
 // How bright the blast is: a short flash, then a fire that cools over a minute.
 const fireEnv = (a: number) => 0.8 * Math.exp(-a / 0.6) + 0.9 * Math.exp(-a / 8) + 0.12 * Math.exp(-a / 40);
