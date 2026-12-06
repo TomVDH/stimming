@@ -54,7 +54,8 @@ A static read of each toy's `bar` spec (bean `stimming-lvkh`). 147 of 148 toys p
 
 | Check | Toy | What breaks |
 |---|---|---|
-| 2 | fidget, snow, albedo, beiaard, crossing, salmonrun, tarpwrap | No control on the bar. Tom decides if one Settings row moves to the bar. |
+| 2 | fidget, snow, tarpwrap | Done (Tom, 2026-12-05: "Yes, apply all"): Shuffle on Fidget board, Shake on Snow globe, Rain moves from Settings to Leaky condo's bar. |
+| 2 | albedo, beiaard, crossing, salmonrun | Passes: the bar stays empty. A view to watch, a keyboard instrument, a toy that is a button, a view with only Dev rows. |
 | 3 | ascent | Restart: the shared verb is Reset. |
 | 3 | window | Cozy quiet flight: three words. |
 | 3 | soap, forge | New bar: two words. |
