@@ -366,6 +366,8 @@ export const STARS = {
   mira: {
     ...FLARE, flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 0, ribbon: 1.2, bubble: 0.15, lump: [0.05, 1.5, 0.9, 0.35], reach: 3,
     beat: { days: 332, swell: 0.1, light: 0.45 },
+    // Thin dust shells form two to three radii out.
+    veil: { dens: 0.35, light: 1 },
     bow: { kind: 3, heading: 0.2, size: 2.6, col: [0.55, 0.78, 1] },
     row: 3, rsun: 332, expo: 1, hotW: 1, coolW: 1.1, loop: 0.25, prom: 0.5, dust: 0.5, rays: 0.8,
     hal: [1, 0.33, 0.12], streak: [1, 0.52, 0.3],
