@@ -2683,7 +2683,7 @@
     "helpQuip": null,
     "number": null,
     "series": "poke",
-    "stage": "concept",
+    "stage": null,
     "version": null,
     "emblem": "shared/emblems/crossing.svg",
     "accent": "oklch(0.84 0.16 85)",
@@ -2703,7 +2703,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "cuttle": {
     "name": "Cuttlefish skin",

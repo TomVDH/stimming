@@ -94,14 +94,13 @@ An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standard
 | Tablecloth yank | `tablecloth` | A tier; back to Slate |
 | Water wheel | `waterwheel` | A tier; to Slate |
 | Deep vent | `deepvent` | A tier; concept |
-| Crossing button | `crossing` | Concept; at risk of archival |
 | Desert eclipse | `eclipse` | Concept; will be mothballed |
 | Dandelion | `dandelion` | C tier; promote (now in Slate) |
 
 ## Archive
 
 `"archive": true`: off both shelves, shown only in the Archive section of All Toys. Unsupported: early or low-effort explorations.
-Chemical garden (`chemgarden`), Chocolate tempering (`chocolate`), Chromatography (`chromatography`), Coast and meteor (`meteor`), Coil (`coil`), Event horizon (`eventhorizon`), Firefly sync (`fireflies`), Flame test (`flametest`), Frost (`frost`), Geoboard (`geoboard`), Cloud in a bottle (`cloudbottle`), Honey coil (`honey`), Hump yard (`humpyard`), Koterij (`koterij`), Lantern lake (`lanterns`), Ship launch (`shiplaunch`), Spinning top (`top`), Steel line (`steelline`), String harp (`harp`), Wheat storm (`wheat`), Superconductor track (`supercon`), Zen sand (`sand`), Zipper (`zipper`).
+Chemical garden (`chemgarden`), Chocolate tempering (`chocolate`), Chromatography (`chromatography`), Coast and meteor (`meteor`), Coil (`coil`), Crossing button (`crossing`), Event horizon (`eventhorizon`), Firefly sync (`fireflies`), Flame test (`flametest`), Frost (`frost`), Geoboard (`geoboard`), Cloud in a bottle (`cloudbottle`), Honey coil (`honey`), Hump yard (`humpyard`), Koterij (`koterij`), Lantern lake (`lanterns`), Ship launch (`shiplaunch`), Spinning top (`top`), Steel line (`steelline`), String harp (`harp`), Wheat storm (`wheat`), Superconductor track (`supercon`), Zen sand (`sand`), Zipper (`zipper`).
 
 ## The rest
 
