@@ -30,13 +30,13 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 
 - A close 3D view of a real lathe, seen a little from above and in front (Tom, 2026-12-06).
 - Free turning; Reset gives a fresh blank (Tom, 2026-12-06).
+- A Motor switch starts and stops the lathe. It runs up over 3.5 s and down over 5 s. Wood that does not turn does not cut. The feed is slow, and a deep cut drags the gouge along the rest (Tom, 2026-12-06).
 - A small dim workshop with one warm practical lamp. No neon.
 - Three views: an angled close view on the wood, an iso view and a wide view (Tom, 2026-12-06).
 - PBR and fidelity on the wood, the chisel and the lathe, one pass each (Tom, 2026-12-06).
 - The lathe is a green-grey cast iron machine: two ground ways, a headstock with a dial and start and stop buttons, an outboard handwheel, a tailstock with a quill, a handwheel and a lock lever, a banjo and a round T rest. The spur, the live centre cone and the handwheel turn with the work.
 - One machine lamp, clamped to the headstock, lights the work warm, about 2700 K, with soft shadows (Tom, 2026-12-06). A low fill, a cool window light and a faint rim keep the shop dim.
 - The lathe stands on an oiled oak bench in front of a dark pegboard wall. Four spare gouges lie on pegs above the tailstock end (2026-12-06).
-- Dust drifts in the shop air and shows only in the lamp beam. The blank shades the dust under it. The dust stops with the lathe; reduced motion slows its drift (2026-12-06).
 - The gouge lies on the tool rest and never passes through it. The handle tips down to put the edge at centre height; it swings and rolls a little with the cut.
 
 ## Controls
@@ -47,11 +47,11 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | View (segments, keys 1 2 3): Close, Iso, Wide; remembered in `stimming.lathe.view` |
-| Actions | `Reset` (R): a fresh blank |
+| Actions | `Motor` (Space): switches the motor on or off; the button shows it pressed while on. The lathe starts off. `Reset` (R): a fresh blank |
 | Slider | None |
-| How to play | Hold and move to cut; higher cuts deeper; 1 2 3 for the view; R for a fresh blank |
+| How to play | Space for the motor; hold and move to cut; higher cuts deeper; 1 2 3 for the view; R for a fresh blank |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Lathe: spin. Chisel: feed, nose half width, reach. Wood: spin blur, old skin, relief, rings. Light: lamp power, lamp cone, lamp edge, room fill. Dust: amount, mote size. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
+| Dev (`?dev`) | Lathe: spin, run-up seconds, run-down seconds. Chisel: feed, nose half width, reach. Wood: spin blur, old skin, relief, rings. Light: lamp power, lamp cone, lamp edge, room fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -104,7 +104,6 @@ None copied.
 | `src/scene/rig.ts` | | The lathe: bed, headstock, tailstock, banjo, tool rest |
 | `src/scene/lamp.ts` | | The machine lamp on its arm, and its warm spot light with shadows |
 | `src/scene/room.ts` | | The shop: oak bench, pegboard wall, spare gouges on pegs |
-| `src/scene/dust.ts` | | Dust motes that glow only inside the lamp cone |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/ui/bar.ts` | | The bar spec |
 <!-- /gen:files -->
@@ -143,10 +142,9 @@ None yet. Each layer waits for Tom.
 |---|---|
 | Pixel ratio | `pixelRatio()` |
 | Shadows | One 2048 px PCF map from the lamp, radius 4 |
-| Dust | 1200 additive points; each one tests the lamp cone and the blank's shadow in the vertex shader |
 | Slow-frame step | None yet (step 8) |
-| Idle | The spin runs down 60 s after the last input; then the loop stops |
-| Reduced motion | The spin runs down 3 s after the hand stops |
+| Idle | The motor switches off 60 s after the last input; the spin runs down, then the loop stops |
+| Reduced motion | The motor switches off 3 s after the hand stops |
 | Start-up | Shell default |
 | Measured | Not yet |
 

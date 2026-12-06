@@ -11,7 +11,7 @@ import { state } from './state.ts';
 // feed: radius one station loses per second at full spin.
 // half: half width of the round nose.
 // reach: tip travel for one scene unit of pointer height.
-export const TOOL = { feed: 0.35, half: 0.05, reach: 0.5 };
+export const TOOL = { feed: 0.12, half: 0.05, reach: 0.5 };
 export type ToolKey = keyof typeof TOOL;
 
 // Off the wood, the edge rests back on the tool rest.
@@ -76,11 +76,14 @@ export function stepTool(dt: number): number {
   // The tip follows the pointer quickly, but not in one frame.
   const k = 1 - Math.exp(-dt * 30);
   const x0 = tip.x;
-  tip.x += (aim.x - tip.x) * k;
+  // A deep cut drags on the gouge, so it moves along the rest slower.
+  const depth = state.pressed ? Math.max(0, radiusAt(profile, tip.x) - edge) : 0;
+  tip.x += (aim.x - tip.x) * (1 - Math.exp(-dt * 30 / (1 + depth * 150)));
   tip.r += (goalR - tip.r) * k;
   const surface = radiusAt(profile, tip.x);
   let vol = 0;
-  if (state.pressed && state.rps > 0) {
+  // Wood that does not turn does not cut.
+  if (state.pressed && state.spin > 0.2) {
     // The edge sinks into the wood at the feed rate; it backs out at once.
     const sink = TOOL.feed * dt * (state.spin / state.rps);
     edge = tip.r >= edge ? tip.r : Math.max(tip.r, edge - sink);

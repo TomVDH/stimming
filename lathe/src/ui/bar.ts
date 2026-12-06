@@ -7,12 +7,11 @@ import { TOOL } from '../tool.ts';
 import type { ToolKey } from '../tool.ts';
 import { aim, CAM, setView, VIEWS } from '../view.ts';
 import type { CamKey } from '../view.ts';
-import { wake } from '../loop.ts';
+import { MOTOR, onMotor, setMotor, wake } from '../loop.ts';
 import { GRAIN, woodU } from '../wood.ts';
 import { LAMP, setLamp } from '../scene/lamp.ts';
 import type { LampKey } from '../scene/lamp.ts';
 import { fill } from '../scene/world.ts';
-import { DUST } from '../scene/dust.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 const blank = () => { newBlank(); wake(); };
@@ -45,13 +44,20 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     options: VIEWS.map((v, i) => ({ value: v.id, label: v.label, key: String(i + 1) })),
     onPick: pickView,
   },
-  actions: [{ verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: blank }],
-  help: [['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['1 2 3', 'Close, iso or wide view'], ['R', 'Fresh blank']],
+  actions: [
+    { verb: 'motor', label: 'Motor', key: 'Space', onPress: () => setMotor(!state.motor) },
+    { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: blank },
+  ],
+  help: [['Space', 'Motor on or off'], ['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['1 2 3', 'Close, iso or wide view'], ['R', 'Fresh blank']],
   quality: true,
   reset: blank,
   dev: [
     { id: 'rps', label: 'Spin, turns a second', type: 'slider' as const, min: 0.5, max: 12, step: 0.1, value: state.rps, persist: true, group: 'Lathe',
       onInput: (v: number) => { state.rps = v; wake(); } },
+    { id: 'up', label: 'Run-up, seconds', type: 'slider' as const, min: 0.2, max: 10, step: 0.1, value: MOTOR.up, persist: true,
+      onInput: (v: number) => { MOTOR.up = v; wake(); } },
+    { id: 'down', label: 'Run-down, seconds', type: 'slider' as const, min: 0.2, max: 15, step: 0.1, value: MOTOR.down, persist: true,
+      onInput: (v: number) => { MOTOR.down = v; wake(); } },
     toolRow('feed', 'Feed', 0.05, 2, 0.01, 'Chisel'),
     toolRow('half', 'Nose half width', 0.01, 0.2, 0.005),
     toolRow('reach', 'Reach', 0.1, 1.5, 0.01),
@@ -70,10 +76,6 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       })),
     { id: 'fill', label: 'Room fill', type: 'slider' as const, min: 0, max: 1.5, step: 0.01, value: fill.intensity, persist: true,
       onInput: (v: number) => { fill.intensity = v; wake(); } },
-    { id: 'dust', label: 'Dust', type: 'slider' as const, min: 0, max: 3, step: 0.05, value: DUST.amount, persist: true, group: 'Dust',
-      onInput: (v: number) => { DUST.amount = v; wake(); } },
-    { id: 'mote', label: 'Mote size', type: 'slider' as const, min: 0.002, max: 0.03, step: 0.0005, value: DUST.size, persist: true,
-      onInput: (v: number) => { DUST.size = v; wake(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
     camRow('az', 'Camera bearing', -90, 90, 1, 'Camera'),
@@ -87,3 +89,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
 } });
 ready = true;
 setView(view0);
+// The Motor button shows the switch as pressed or not.
+const motor = ui.action('motor');
+motor.pressed = state.motor;
+onMotor(on => { motor.pressed = on; });

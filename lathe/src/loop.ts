@@ -6,17 +6,26 @@ import { camera, scene, spinning } from './scene/world.ts';
 import { placeGrain, rebuild } from './piece.ts';
 import { GRAIN, woodU } from './wood.ts';
 import { stepTool, toolMoving } from './tool.ts';
-import { driftDust, syncDust } from './scene/dust.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 // Reduced motion lets the lathe run down soon after the hand stops.
 const CALM = 3000;
-// The motor takes about a second to spin up and two to run down.
-const SPIN_UP = 1.2, SPIN_DOWN = 0.5;
+// Seconds from rest to full speed, and from full speed to rest.
+export const MOTOR = { up: 3.5, down: 5 };
 let lastDraw = 0, lastInput = performance.now();
 
+// The bar sets this hook, so the button follows the switch.
+let shown: (on: boolean) => void = () => {};
+export function onMotor(f: (on: boolean) => void) { shown = f; }
+export function setMotor(on: boolean) {
+  if (state.motor === on) return;
+  state.motor = on;
+  shown(on);
+  wake();
+}
+
 export function draw() {
-  try { rebuild(); placeGrain(); syncDust(); } finally { renderer.render(scene, camera); }
+  try { rebuild(); placeGrain(); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;
@@ -25,9 +34,10 @@ function loop(now: number) {
   state.lastT = now;
   if (state.pressed) lastInput = now;
   const idle = now - lastInput;
-  const on = !held && idle < (reduced() ? CALM : SLEEP);
-  const goal = on ? state.rps : 0;
-  const rate = (goal > state.spin ? SPIN_UP : SPIN_DOWN) * Math.max(state.rps, 0.5);
+  // A long idle switches the motor off.
+  if (state.motor && idle >= (reduced() ? CALM : SLEEP)) setMotor(false);
+  const goal = state.motor && !held ? state.rps : 0;
+  const rate = state.rps / Math.max(0.1, goal > state.spin ? MOTOR.up : MOTOR.down);
   state.spin = goal > state.spin ? Math.min(goal, state.spin + rate * dt) : Math.max(goal, state.spin - rate * dt);
   const lively = state.pressed || idle < 1500 || toolMoving();
   if (state.spin === 0 && !lively) { woodU.uBlur.value = 0; draw(); return; }
@@ -39,7 +49,6 @@ function loop(now: number) {
       spinning.rotation.x -= turn;
       woodU.uBlur.value = Math.min(Math.PI * 2, turn * GRAIN.shutter);
       stepTool(step);
-      driftDust(step);
     } finally { draw(); }
     lastDraw = now;
   }

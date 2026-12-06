@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-06T20:39:37Z
+updated_at: 2026-12-06T20:47:33Z
 parent: stimming-p0bu
 ---
 
@@ -18,7 +18,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [ ] 4 Shavings
 - [ ] 5 Three woods
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
-- [x] 7 The workshop (lamp, shadows, room, dust; Tom judges)
+- [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)
 - [ ] 8 Hardening
 - [ ] 9 Toy doc complete; Slate tile on its own bean with Tom's yes
 
@@ -26,3 +26,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 
 - Views: Close (angled in on the wood), Iso and Wide, a View choice in the bar.
 - PBR and fidelity, one pass each: wood, chisel (seated on the rest), rig.
+
+- Motor switch (Space), run-up 3.5 s, run-down 5 s, feed 0.12, drag under load (Tom: wood shaved too fast, no motor control).
