@@ -55,6 +55,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     onPick: pick,
   },
   actions: [{ verb: 'cut', label: 'Cut', key: 'C', onPress: nextCut }],
+  help: [['C', 'Cut to the next camera']],
   slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); rainAt(v); wake(); } },
   settings: [{
     id: 'cut', label: 'Camera cut', type: 'choice' as const, display: 'stepper' as const, value: CUTS[0].id, persist: true,
