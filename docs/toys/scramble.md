@@ -102,7 +102,9 @@ None.
 | `src/city/lamps.ts` | Street lamps: pole, arm, head, and a pool of light on the ground |
 | `src/crowd/junction.ts` | The central junction's crossings |
 | `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, a hurry while the walk light flashes, tap boosts, instanced bodies |
-| `src/crowd/cycle.ts` | Signal cycle: walk 40 s (last 6 s flash), then each road axis green and amber; 66 s in all |
+| `src/crowd/cycle.ts` | Signal cycle: walk 40 s (last 6 s flash), all red 3 s, then each road axis green 10 s and amber 3 s with all red 3 s after; 75 s in all |
+| `src/traffic/lanes.ts` | Car lanes: in along a road on the drivers' left, straight across, out along the far road; each ends where the road surface ends, up to 180 m |
+| `src/traffic/cars.ts` | Cars: one arrival about every 15 s per lane, at most 10 a lane; the intelligent driver model; stop on amber when they can; wait at the line while any walker is on the road |
 | `src/city/signals.ts` | Walk lights at each side crossing end; car lights on arms from the drivers' left kerb (Tokyo drives on the left) |
 | `src/crowd/street.ts` | Street walkers: one pavement run end to end, then a new start |
 | `src/ui/bar.ts` | Bar spec |
@@ -120,6 +122,7 @@ None.
 | Walkers | Same pass | `InstancedMesh` of capsules, instance colours | Up to 1600 walkers; they cast shadows |
 | Street lamps | Same pass | Instanced poles, arms and heads; pools as instanced quads, additive, a soft round texture stretched along the road | About 760 at Ginza, one every 22 m each side. They fade in with `lamps` from 0.25 to 0.6; pools overlap into one glow along the kerbs |
 | Signals | Same pass | Poles and heads in `MeshStandardMaterial`; lamps in unlit `MeshBasicMaterial`, not tone mapped | Walk lamps sit side by side, so the top view sees both |
+| Cars | Same pass | `InstancedMesh` of a body and cabin, instance paint; head and tail lamp bars as child instanced meshes, unlit | About 90 at Ginza. Headlights grow with the dark; tail lights brighten when a car stands |
 | Street walkers | Same pass | A second `InstancedMesh` of the same capsules | Up to 2400 (Ginza: about 1300); they cast shadows |
 
 ### Uniforms
@@ -160,7 +163,7 @@ None.
 
 ## Tests and QA
 
-`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals). `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals), car lanes stay on the road. `__qa.crowd().carsIn` counts cars inside the junction; QA over 4 cycles found none during a walk. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
 
 ## Known issues
 

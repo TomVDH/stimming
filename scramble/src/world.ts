@@ -12,6 +12,8 @@ import { Crowd } from './crowd/crowd.ts';
 import { Cycle } from './crowd/cycle.ts';
 import { findLamps, findPavements } from './city/pavement.ts';
 import { Lamps } from './city/lamps.ts';
+import { findLanes } from './traffic/lanes.ts';
+import { Cars } from './traffic/cars.ts';
 import { Street } from './crowd/street.ts';
 
 export const scene = new Scene();
@@ -39,6 +41,7 @@ scene.add(sun, sun.target, fill);
 
 // The street lamps follow the hour, so they come before it.
 let lamps: Lamps | null = null;
+let cars: Cars | null = null;
 
 // 'now' follows the device clock; every other value is a preset in HOURS.
 // The toy opens at dusk; QA can ask for a preset or a number with ?hour=.
@@ -74,6 +77,7 @@ function light() {
   back.setRGB(s[0], s[1], s[2]);
   WINDOWS.uLamps.value = d.lamps;
   lamps?.set(d.lamps);
+  cars?.setNight(d.lamps);
 }
 pickHour(asked && !isHour(asked) && Number.isFinite(+asked) ? +asked : hour0, true);
 
@@ -91,6 +95,7 @@ export function showSite(site: Site) {
   if (street) { scene.remove(street.mesh); street.dispose(); }
   if (signals) { scene.remove(signals.group); signals.dispose(); }
   if (lamps) { scene.remove(lamps.group); lamps.dispose(); }
+  if (cars) { scene.remove(cars.mesh); cars.dispose(); }
   city = buildCity(site, TOKYO);
   scene.add(city.group);
   lamps = new Lamps(findLamps(site, city.surface));
@@ -99,10 +104,15 @@ export function showSite(site: Site) {
   const crossings = findCrossings(site, city.surface);
   crowd = new Crowd(crossings);
   cycle = new Cycle(crowd);
-  signals = new Signals(crossings, layout(crossings));
+  const plan = layout(crossings);
+  signals = new Signals(crossings, plan);
+  cars = new Cars(findLanes(crossings, plan, city.surface));
+  cars.setNight(clock.at().lamps);
+  scene.add(cars.mesh);
   scene.add(signals.group);
   // The first frame shows a crowd already gathering.
-  for (let t = 0; t < 9; t += DT) cycle.step(DT);
+  for (let t = 0; t < 9; t += DT) { cycle.step(DT); cars.step(DT, cycle.lights.cars, crowd.onRoad()); }
+  cars.sync();
   crowd.sync();
   signals.set(cycle.lights);
   scene.add(crowd.mesh);
@@ -112,15 +122,16 @@ export function showSite(site: Site) {
 }
 // A tap on the ground at x, z; true when it picked a corner.
 export const boostAt = (x: number, z: number) => crowd?.boost(x, z) ?? false;
-export const qaCrowd = () => ({ stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t, street: street?.n, lights: cycle?.lights });
+export const qaCrowd = () => ({ stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t, street: street?.n, cars: cars?.count, carsIn: cars?.inJunction(), lights: cycle?.lights });
 export function stepWorld(dt: number) {
-  if (!cycle || !crowd || !street || !signals) return;
+  if (!cycle || !crowd || !street || !signals || !cars) return;
   // The clock eases a picked hour; 'now' reads the device clock each second.
   if (clock.step(dt)) light();
   else if (following && (tick += dt) > 1) { tick = 0; light(); }
   acc = Math.min(acc + dt, 0.2);
-  while (acc >= DT) { cycle.step(DT); street.step(DT); acc -= DT; }
+  while (acc >= DT) { cycle.step(DT); street.step(DT); cars.step(DT, cycle.lights.cars, crowd.onRoad()); acc -= DT; }
   crowd.sync();
   street.sync();
+  cars.sync();
   signals.set(cycle.lights);
 }

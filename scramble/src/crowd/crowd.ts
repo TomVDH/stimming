@@ -199,6 +199,8 @@ export class Crowd {
     for (let i = 0; i < this.n; i++) if (this.stage[i] === WAIT) this.stage[i] = TO_KERB;
   }
   get count() { return this.n; }
+  // Walkers still on the road; cars wait at the line while any are.
+  onRoad() { let k = 0; for (let i = 0; i < this.n; i++) if (this.stage[i] === CROSS) k++; return k; }
   // Walkers per stage, for QA: gone, wait, to kerb, cross, leave.
   stages() { const c = [0, 0, 0, 0, 0]; for (let i = 0; i < this.n; i++) c[this.stage[i]]++; return c; }
 

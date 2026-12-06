@@ -50,3 +50,20 @@ test('the cycle calls go once per wait', () => {
   assert.equal(go, 1);
   assert.equal(c.phase, 'wait');
 });
+
+test('Ginza car lanes stay on the road and stop before the zebra', async () => {
+  const { findLanes } = await import('../scramble/src/traffic/lanes.ts');
+  const cs = findCrossings(site, surface);
+  const lanes = findLanes(cs, layout(cs), surface);
+  assert.ok(lanes.length >= 4, `lanes ${lanes.length}`);
+  for (const l of lanes) {
+    assert.ok(l.stop > 20 && l.stop < l.len - 20);
+    for (let s = 0; s <= l.len; s += 1) {
+      let k = 0;
+      while (k < 2 && l.at[k + 1] < s) k++;
+      const t = (s - l.at[k]) / (l.at[k + 1] - l.at[k] || 1);
+      const x = l.pts[2 * k] + (l.pts[2 * k + 2] - l.pts[2 * k]) * t, z = l.pts[2 * k + 1] + (l.pts[2 * k + 3] - l.pts[2 * k + 1]) * t;
+      assert.ok(surface.has(x, z), `off the road at ${s.toFixed(0)} of ${l.len.toFixed(0)}`);
+    }
+  }
+});

@@ -3,7 +3,8 @@ import type { Crowd } from './crowd.ts';
 
 // Seconds. The walk light flashes for its last 6 s. Shibuya's walk runs about 45 s.
 // After the walk: all red, axis 0 green then amber, all red, axis 1 green then amber, all red.
-export const CYCLE = { walk: 40, flash: 6, clear: 2, green: 7, amber: 3 };
+// An all red of 3 s lets a car that ran the amber clear the junction.
+export const CYCLE = { walk: 40, flash: 6, clear: 3, green: 10, amber: 3 };
 export const WAIT = 3 * CYCLE.clear + 2 * (CYCLE.green + CYCLE.amber);
 
 export type Walk = 'green' | 'flash' | 'red';
