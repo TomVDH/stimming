@@ -5,7 +5,7 @@ status: todo
 type: epic
 priority: normal
 created_at: 2026-11-17T08:18:27Z
-updated_at: 2026-12-06T07:48:25Z
+updated_at: 2026-12-06T07:50:26Z
 ---
 
 Tom, 2026-11-17: "we may as well make a bean to fully vet all controls per toy and ensure we have standardized controls where relevant".
@@ -126,3 +126,5 @@ Applied 2026-12-05 (Tom: "Yes, apply all"): every label in the rows for checks 3
 Tom: "lab toys are EXCLUDED from band work except the slate". A controls sweep covers main-shelf toys and Slate toys (`"slate": true` in `toys.json`) only (`docs/standards/process.md`). The next sweep skips every other Lab toy.
 
 The 2026-12-05 pass touched ten non-Slate Lab toys: ascent, forge, spillway, ladder, calaeno, salmonrun, geoboard, eventhorizon, drone, piwalk. Those commits stay as they are. Tom decides.
+
+Tom, 2026-12-06, on the band changes already made to non-Slate Lab toys (ten from this epic; Phaeton, Zipper and String harp from 3s8z): "Keep them".
