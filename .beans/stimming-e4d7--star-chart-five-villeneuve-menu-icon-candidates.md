@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T23:31:52Z
+updated_at: 2026-12-06T23:32:43Z
 parent: stimming-e35i
 ---
 
@@ -106,7 +106,7 @@ Round 7: objects from the three sister toys, five each (Tom, 2026-12-06).
 - [x] Icon 43: Saturn (Planetarium)
 - [x] Icon 44: Jupiter (Planetarium)
 - [x] Icon 45: Earth (Planetarium, with the Moon)
-- [ ] Icon 46: Uranus (Planetarium, on its side)
+- [x] Icon 46: Uranus (Planetarium, on its side)
 - [ ] Icon 47: Pluto (Planetarium, the heart)
 - [ ] Icon 48: Whirlpool (Deep Field, M51 and its companion)
 - [ ] Icon 49: Sombrero (Deep Field)
