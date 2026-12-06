@@ -13,8 +13,8 @@ export const TDE_STRIDE = 8;
 export const MAX_TDE = MAX_STARS * (PER + 24) + JET_CAP;
 
 // Pseudo-Newtonian pull gives an ISCO at r = 3 and rapid pericentre precession inside r = 10.
-const pull = r => GM / ((r - 1) * (r - 1));
-const vCirc = r => Math.sqrt(GM * r) / (r - 1);
+export const pull = r => GM / ((r - 1) * (r - 1));
+export const vCirc = r => Math.sqrt(GM * r) / (r - 1);
 
 /**
  * Creates the tidal-disruption particle pool for black holes and quasars.

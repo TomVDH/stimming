@@ -7,6 +7,9 @@ import { bloomChain } from '../shared/glow.js';
 import { idle } from '../shared/stim.js';
 import { R, BCRIT, STRIDE, MAX_STRANDS, NR, MAX_FLARES, STARS } from './sun.js';
 import { TDE_STRIDE, MAX_TDE } from './tde.js';
+import { MAX_INFALL } from './infall.js';
+// Each simulated swirl particle draws as this many dots.
+const SWIRL_COPIES = 6;
 import { fluidPrograms, makeFluid } from './fluid.js';
 import { FLARE } from '../shared/flare.js';
 
@@ -1451,15 +1454,27 @@ uniform mat3 uRot;
 uniform vec4 uView, uHole;
 uniform vec2 uRes;
 uniform float uGain;
-out vec2 vUv, vCol;
+// The swirl's dot radius in device pixels; 0 draws the TDE streaks.
+uniform float uFine;
+out vec2 vUv, vCol, vTrail;
 const float R = ${R.toFixed(1)}, BCRIT = ${BCRIT.toFixed(3)};
 void main() {
   float lx = float((gl_VertexID & 1) * 2 - 1);
   float ly = float((gl_VertexID >> 1) * 2 - 1);
   float c = cos(uHole.y), s = sin(uHole.y);
+  vec3 ap = aA.xyz, av = aB.xyz;
+  // Each swirl copy sits at its own azimuth on the same orbit.
+  if (uFine > 0.0) {
+    float k = float(gl_InstanceID % ${SWIRL_COPIES});
+    vec3 hq = fract(vec3(k * 0.6180339, k * 0.4142136, k * 0.7320508) + aA.w * 7.13);
+    float a = k * 6.2831853 / ${SWIRL_COPIES}.0 + hq.x * 0.9;
+    float ca = cos(a), sa = sin(a), rj = 1.0 + (hq.y - 0.5) * 0.12;
+    ap = vec3((ca * ap.x - sa * ap.z) * rj, ap.y + (hq.z - 0.5) * 0.25, (sa * ap.x + ca * ap.z) * rj);
+    av = vec3(ca * av.x - sa * av.z, av.y, sa * av.x + ca * av.z);
+  }
   // Hole frame to view space, matching vFrame in holeTrace.
-  vec3 pv = uRot * vec3(aA.x, c * aA.y - s * aA.z, s * aA.y + c * aA.z);
-  vec3 vv = uRot * vec3(aB.x, c * aB.y - s * aB.z, s * aB.y + c * aB.z);
+  vec3 pv = uRot * vec3(ap.x, c * ap.y - s * ap.z, s * ap.y + c * ap.z);
+  vec3 vv = uRot * vec3(av.x, c * av.y - s * av.z, s * av.y + c * av.z);
   // Gravitational lensing bends the far side of the debris stream over and under the shadow.
   float b = length(pv.xy);
   float beh = smoothstep(1.2, -2.2, pv.z);
@@ -1470,12 +1485,20 @@ void main() {
   float sc = R / BCRIT;
   float ppr = sc * uRes.y / max(2.0 * uView.w, 1e-3);
   float sz = abs(aA.w);
-  float radPx = clamp(sz * max(0.095 * ppr, 1.45), 1.5, 24.0);
   float spd = length(vv.xy);
+  float radPx = clamp(sz * max(0.095 * ppr, 1.45), 1.5, 24.0);
   float lenPx = clamp(spd * ppr * 2.8, radPx, radPx * 9.5);
+  // The swirl draws fixed-size dots with a short faint trail behind.
+  float lead = 0.35;
+  if (uFine > 0.0) {
+    radPx = uFine * (0.7 + 0.3 * sz);
+    lenPx = clamp(spd * ppr * 0.8, radPx, radPx * 4.0);
+    lead = 1.0;
+  }
+  vTrail = vec2(1.0 - radPx / lenPx, lenPx / radPx);
   vec2 dir = spd > 1e-4 ? vv.xy / spd : vec2(1.0, 0.0);
   vec2 nrm = vec2(-dir.y, dir.x);
-  vec2 offPx = dir * (lx * lenPx - 0.35 * (lenPx - radPx)) + nrm * (ly * radPx);
+  vec2 offPx = dir * (lx * lenPx - lead * (lenPx - radPx)) + nrm * (ly * radPx);
   vec2 ndc = (pos2 * sc - uView.xy) / uView.zw + offPx * 2.0 / uRes;
   gl_Position = vec4(ndc, 0.0, 1.0);
   // Relativistic Doppler beaming shifts approaching gas toward cool blue-white.
@@ -1483,14 +1506,23 @@ void main() {
   float beta = clamp(vv.z * 0.95, -0.55, 0.55);
   float dop = clamp(1.0 / (1.0 - beta), 0.45, 2.4);
   float coolM = clamp(jet * 0.92 + smoothstep(-0.12, 0.52, beta) * 0.72 + smoothstep(1.1, 3.0, aB.w) * 0.35, 0.0, 1.0);
-  float L = aB.w * occ * pow(dop, 1.6) * uGain;
+  float L = aB.w * occ * pow(dop, 1.6) * uGain * (uFine > 0.0 ? 2.0 : 1.0);
   vUv = vec2(lx, ly);
   vCol = vec2(L * (1.0 - coolM), L * coolM);
 }`;
 const TDE_FS = `${HEAD}
-in vec2 vUv, vCol;
+uniform float uFine;
+in vec2 vUv, vCol, vTrail;
 out vec4 o;
 void main() {
+  // The swirl: a round head at the front, a faint tail behind it.
+  if (uFine > 0.0) {
+    float dx = (vUv.x - vTrail.x) * vTrail.y;
+    float head = exp(-3.0 * (dx * dx + vUv.y * vUv.y));
+    float tail = step(dx, 0.0) * smoothstep(-1.0, vTrail.x, vUv.x) * exp(-3.0 * vUv.y * vUv.y);
+    o = vec4(vCol * (head + 0.12 * tail), 0.0, 1.0);
+    return;
+  }
   float tail = smoothstep(-1.0, 0.45, vUv.x) * exp(-2.8 * vUv.y * vUv.y);
   float head = exp(-5.0 * (pow(vUv.x - 0.35, 2.0) + vUv.y * vUv.y));
   float g = (0.4 * tail + 0.95 * head) * smoothstep(1.0, 0.58, abs(vUv.x));
@@ -3322,17 +3354,24 @@ export async function makeRender(gl, opts = {}) {
   }
   gl.bindVertexArray(null);
   // Tidal-disruption particles for black holes and quasars: two vec4 per instance.
-  const tdeVbo = gl.createBuffer();
-  const tdeVao = gl.createVertexArray();
-  gl.bindVertexArray(tdeVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, tdeVbo);
-  gl.bufferData(gl.ARRAY_BUFFER, MAX_TDE * TDE_STRIDE * 4, gl.DYNAMIC_DRAW);
-  for (let i = 0; i < 2; i++) {
-    gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i, 4, gl.FLOAT, false, TDE_STRIDE * 4, i * 16);
-    gl.vertexAttribDivisor(i, 1);
-  }
-  gl.bindVertexArray(null);
+  // div > 1 repeats each particle as div instances.
+  const particles = (max, div = 1) => {
+    const vbo = gl.createBuffer();
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, max * TDE_STRIDE * 4, gl.DYNAMIC_DRAW);
+    for (let i = 0; i < 2; i++) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, 4, gl.FLOAT, false, TDE_STRIDE * 4, i * 16);
+      gl.vertexAttribDivisor(i, div);
+    }
+    gl.bindVertexArray(null);
+    return { vbo, vao, div };
+  };
+  const tdeGeo = particles(MAX_TDE);
+  // The black hole swirl (stimming-840x) shares the TDE layout and pass.
+  const swirlGeo = particles(MAX_INFALL, SWIRL_COPIES);
   // The colour ramps: one row per band and channel.
   const lut = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, lut);
@@ -3644,7 +3683,9 @@ export async function makeRender(gl, opts = {}) {
     }
 
     // Tidal-disruption breakup particles draw into hdr before bloom, so they glow and lens.
-    if (v.tdeCount > 0 && v.tdeBuf) {
+    // The swirl draws first, so a falling star's debris reads over it.
+    for (const [geo, buf, n, fine] of [[swirlGeo, v.swirlBuf, v.swirlCount, 1.1 * (v.dpr ?? 1)], [tdeGeo, v.tdeBuf, v.tdeCount, 0]]) {
+      if (!(n > 0 && buf)) continue;
       const p = P.tde;
       gl.useProgram(p.p);
       gl.uniformMatrix3fv(p.u.uRot, false, v.rot);
@@ -3652,13 +3693,14 @@ export async function makeRender(gl, opts = {}) {
       gl.uniform4fv(p.u.uHole, v.hole);
       gl.uniform2f(p.u.uRes, W, H);
       gl.uniform1f(p.u.uGain, Math.max(0.15, 1 - 0.85 * v.far));
-      gl.bindBuffer(gl.ARRAY_BUFFER, tdeVbo);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, v.tdeBuf, 0, v.tdeCount * TDE_STRIDE);
+      gl.uniform1f(p.u.uFine, fine);
+      gl.bindBuffer(gl.ARRAY_BUFFER, geo.vbo);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf, 0, n * TDE_STRIDE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
-      gl.bindVertexArray(tdeVao);
+      gl.bindVertexArray(geo.vao);
       to(gl, hdr);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, v.tdeCount);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * geo.div);
       gl.bindVertexArray(null);
       gl.disable(gl.BLEND);
     }

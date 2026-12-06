@@ -16,6 +16,7 @@ import { makeRail } from './rail.js';
 import { makeClock } from './clock.js';
 import { makeSStars, YEAR_S } from './sstars.js';
 import { makeTde, resetTde, dropStar, stepTde, packTde } from './tde.js';
+import { makeInfall, stepInfall, packInfall, MAX_INFALL } from './infall.js';
 import { makeCard, CARD_STYLES } from './card.js';
 import { makeArticle, loadArticles } from './article.js';
 import { cardLines } from './facts.js';
@@ -115,10 +116,17 @@ const CARD_AFTER_DIP = 1750;
 let cardAfter = 0;
 // Tidal-disruption star drops for black holes and quasars (stimming-qhnp).
 const tde = makeTde();
+// Gas that swirls into a black hole from the full view inward (stimming-840x).
+let infall = null;
+// The swirl fades in from z 1.4, past the full view, to full light at z 0.5.
+const swirlIn = () => { const t = clamp((1.4 - cam.z) / 0.9); return t * t * (3 - 2 * t); };
+// How many swirl particles live: Calm halves them.
+const swirlCount = () => Math.round(MAX_INFALL * Math.min(1, fxv('fxSwirl')) * (calmMotion() ? 0.5 : 1));
 // A new star starts calm: no flare, eruption or falling star carries over unseen.
 function clearActivity() {
   sun.flares.length = 0;
   resetTde(tde);
+  infall = null;
   for (const p of sun.proms) { p.erupt = -1; p.lit = 0; }
   for (const rg of sun.regions) { rg.lastFlare = -1e9; rg.lit = 0; }
 }
@@ -525,6 +533,8 @@ const FX = [
   ['fxHBlr', 'Black hole', 'Broad-line clouds', 0, 3, 1, 2, 'The quasar\'s bright clumps that orbit above and below its disc.'],
   ['fxHWinds', 'Black hole', 'Winds', 0, 3, 1, 2, 'The gas the quasar\'s disc blows off its faces.'],
   ['fxHJet', 'Black hole', 'Jet', 0, 3, 1, 2, 'The quasar\'s jet along its spin axis.'],
+  ['fxSwirl', 'Swirl', 'Swirl amount', 0, 1, 1, 1, 'How much gas swirls into a black hole as the view nears it; 0 is off.'],
+  ['fxSwirlLight', 'Swirl', 'Swirl light', 0, 3, 1, 2, 'How brightly the swirling gas glows.'],
   ['fxOrb', 'Flare', 'Orb', 0, 3, 1, 1, 'The soft round glow of the lens flare.'],
   ['fxStreak', 'Flare', 'Streak', 0, 3, 1, 1, 'The thin horizontal anamorphic streak.'],
   ['fxGhost', 'Flare', 'Ghosts', 0, 3, 1, 1, 'The rimmed discs a bright light throws across the frame.'],
@@ -560,6 +570,7 @@ function devRows(star) {
   on(['fxDenoise'], k === 'live');
   on(['fxHCloud', 'fxHCLight', 'fxHDisc'], k !== 'star');
   on(['fxHTorus', 'fxHBlr', 'fxHWinds', 'fxHJet'], k === 'qso');
+  on(['fxSwirl', 'fxSwirlLight'], k === 'hole' || k === 'qso');
 }
 const fxv = id => {
   const [, , , , , d, reach] = FX.find(f => f[0] === id);
@@ -1236,6 +1247,9 @@ function makeFrame() {
   f.jet = star.jet * (hole ? fxv('fxHJet') * (1 + 0.85 * tde.flare) : 1);
   if (hole && tde.live > 0) { f.tdeCount = packTde(tde, calm ? 0.75 : 1); f.tdeBuf = tde.buf; }
   else { f.tdeCount = 0; f.tdeBuf = null; }
+  const sg = hole && !calm ? swirlIn() : 0;
+  if (sg > 0 && infall) { f.swirlCount = packInfall(infall, swirlCount(), sg * fxv('fxSwirlLight'), swirlIn()); f.swirlBuf = infall.buf; }
+  else { f.swirlCount = 0; f.swirlBuf = null; }
   // A giant ring system drifts slowly across the star, so its bands sweep the disk.
   const rg = star.ring;
   if (rg) {
@@ -1522,6 +1536,12 @@ function frame(now) {
     const adapting = stepEye(dt);
     stepFlares(sun, dt * flarePace(STARS[shown]) * (calm ? 0.8 : 1));
     stepProms(sun, dt * (calm ? 0.8 : 1));
+    // The swirl moves with the drift, so it stops when the toy sleeps.
+    if (STARS[shown].hole && !calm && swirlIn() > 0 && swirlCount() > 0) {
+      infall ??= makeInfall();
+      // The swirl keeps the scene clock, so it turns with the disc clouds.
+      stepInfall(infall, dt * drifting * (calmMotion() ? 0.4 : 1), swirlCount());
+    }
     if (STARS[shown].hole && tde.live > 0) {
       stepTde(tde, dt, calm, STARS[shown].jet > 0);
       for (const ev of tde.events) if (ev.kind === 'tear') snd.tear?.(clamp(ev.x / 14, -1, 1), shown);
