@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T20:31:00Z
+updated_at: 2026-12-06T20:36:51Z
 parent: stimming-e35i
 ---
 
@@ -38,3 +38,13 @@ Five candidate icons, one module each, in a new icon gallery. The live icon stay
 - [x] Limb: no moving blur; the air glow is two wider crescents (Tom, 2026-12-06)
 - [x] Beacon: no moving blur; the soft shaft fades by gradient and mask
 - [x] Horizon: no moving blur; the hot band is two strokes, the glow a gradient
+
+
+## Up to ten on this sheet (Tom, 2026-12-06: "keep going through more icons up to 10 one by one")
+
+Only the chart's own objects, no planets (Tom, via round 2).
+
+- [x] Icon 7: Eta Carinae
+- [ ] Icon 8: Cygnus X-1
+- [ ] Icon 9: VY Canis Majoris
+- [ ] Icon 10: Gaia BH1
