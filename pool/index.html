@@ -103,7 +103,7 @@ const ui = initPage({ id: 'pool', bar: {
   ],
   settings: [
     { type: 'choice', id: 'pool', label: 'Pool', value: 'lane', options: POOL_OPTS, persist: true, onPick: v => act.pool(v) },
-    { type: 'choice', id: 'time', label: 'Time of day', value: 'day', options: TIME_OPTS, persist: true, onPick: v => act.time(v) },
+    { type: 'choice', id: 'time', label: 'Time', value: 'day', options: TIME_OPTS, persist: true, onPick: v => act.time(v) },
   ],
   quality: true,
   keys: [['click', 'add an object'], ['drag', 'throw an object'], ['drag the deck', 'look around'], ['space', 'add an object at a random place']],
