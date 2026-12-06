@@ -5,7 +5,8 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T09:29:30Z
-updated_at: 2026-11-30T09:33:56Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-0cau
 ---
 
 Tom, 2026-11-30, with a picture of the Bread Machine annex header: 'dynamic font sizing here pls'.

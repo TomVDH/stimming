@@ -1,10 +1,10 @@
 ---
 # stimming-a5rs
-title: Vet every toy's controls; standardize where relevant
+title: 'Controls: standard and sensible controls'
 status: todo
 type: epic
 created_at: 2026-11-17T08:18:27Z
-updated_at: 2026-11-17T08:18:27Z
+updated_at: 2026-12-05T20:15:00Z
 ---
 
 Tom, 2026-11-17: "we may as well make a bean to fully vet all controls per toy and ensure we have standardized controls where relevant".
@@ -186,3 +186,7 @@ Tom, 2026-11-17: "this cannot take so long to just replace and integrate a new b
 The plan is `docs/plans/bar-v3-rollout.md`: two lanes. Lane 1 switches the 57 toys left by script, once. Lane 2 does the copy, one subagent run for each toy, five at a time. It waits for Tom's ruling on its four decisions.
 
 Batch 1's copy is applied (Morpher, Pop field, Fidget board, Domino Day, Pin art); each page passes at three sizes. Batches 2, 3 and 4 hold proposals.
+
+## Band 1 (2026-12-05)
+
+Tom, 2026-12-05: "standardizing controls and making available controls more sensible". This epic is band 1 of the six bands. Bean audit, 2026-12-05: https://claude.ai/artifact/UtHARbMShUAbT5fPk9fLKd

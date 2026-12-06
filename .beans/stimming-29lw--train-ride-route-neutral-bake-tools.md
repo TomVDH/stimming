@@ -5,8 +5,8 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-11-30T02:23:38Z
-updated_at: 2026-11-30T03:29:29Z
-parent: stimming-qvct
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-izlx
 ---
 
 Phase 2 of the second ride (stimming-qvct): the bake tools in `trainride/tools/` take a route config, so one pipeline bakes Zürich and Schiphol to Brussel Zuid.

@@ -5,7 +5,8 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T07:58:41Z
-updated_at: 2026-11-30T08:04:31Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-uxo7
 ---
 
 Tom, 2026-11-30: 'Lets get an icon ready here'.

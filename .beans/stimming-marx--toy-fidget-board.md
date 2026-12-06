@@ -1,11 +1,11 @@
 ---
 # stimming-marx
 title: 'Toy: Fidget board'
-status: todo
+status: completed
 type: epic
 priority: normal
 created_at: 2026-11-03T09:55:39Z
-updated_at: 2026-11-09T08:34:05Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-ft0e
 ---
 
@@ -34,3 +34,7 @@ Diegetic check: Shuffle and Reset act on the whole board; proposal goes to Tom w
 A short press on the stick's nub, with no push, shuffles the board. The wave runs outward from the stick.
 The Shuffle chip leaves the bar. S stays as its key; Space on the focused stick also shuffles. Reset stays a chip (R).
 Key strip: click flip and press, drag turn slide flick, click stick shuffle, S shuffle.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: a holder epic with no open child.

@@ -4,7 +4,8 @@ title: 'Output: 16 toys copy ouAces word for word'
 status: todo
 type: task
 created_at: 2026-11-29T06:57:59Z
-updated_at: 2026-11-29T06:57:59Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-3s8z
 ---
 
 Found in modlab (stimming-eard), Output tab, Own copies.

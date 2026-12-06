@@ -5,7 +5,8 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-11-17T22:40:07Z
-updated_at: 2026-11-17T22:45:06Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-uxo7
 ---
 
 Tom, 2026-11-17 14:39: every toy should have its intro logo (emblem). Audit toys.json emblem fields and shared/emblems/ files; list the toys without one.

@@ -1,11 +1,11 @@
 ---
 # stimming-tla0
 title: 'Fidget: port to TypeScript'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-01T06:06:59Z
-updated_at: 2026-12-01T16:50:20Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-3s8z
 ---
 
@@ -23,3 +23,7 @@ Verification:
 - `npm run build` passes and writes `fidget/dist/main.js`.
 - `npm run check` reports `ok fidget/tsconfig.json`. The root project has only the known unrelated `shared/wayback.js:40` error.
 - DOM assertions rely on markup injected by each part. Audio assertions rely on the live-audio invariant. The approved `(board.fire as () => void)()` exception preserves the existing Keys launcher behaviour.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: fidget/src is on main. The frame check moved to stimming-wvhi.

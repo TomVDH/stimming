@@ -5,7 +5,8 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T08:00:23Z
-updated_at: 2026-11-30T09:41:39Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-uxo7
 ---
 
 Tom, 2026-11-30: 'get an icon ready here'. One round per icons/AGENTS.md: a gallery icons/spike-flarestack-1.html with Current, Shaded object (A) and Isometric block (D); emblems in icons/spike/emblems/; the toy joins the sheet's GALLERY table. The menu tile itself is not in this bean.

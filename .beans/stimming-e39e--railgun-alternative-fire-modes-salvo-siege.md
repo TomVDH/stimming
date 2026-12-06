@@ -5,8 +5,7 @@ status: draft
 type: task
 priority: normal
 created_at: 2026-11-12T08:57:54Z
-updated_at: 2026-11-12T16:44:08Z
-parent: stimming-f793
+updated_at: 2026-12-05T20:15:00Z
 ---
 
 Alternative fire modes for Railgun. Brainstorm with Tom, 2026-11-12. Build nothing until Tom says so.

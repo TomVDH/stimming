@@ -5,7 +5,8 @@ status: todo
 type: bug
 priority: low
 created_at: 2026-11-15T19:03:58Z
-updated_at: 2026-11-15T19:03:58Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-3s8z
 ---
 
 Found by the gl.js port harness (stimming-x1q5), 2026-11-15. Not fixed there: the port changes no behaviour.

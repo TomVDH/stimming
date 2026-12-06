@@ -1,10 +1,10 @@
 ---
 # stimming-1bwk
-title: 'Train ride: the Signal bar and a redo of its controls'
+title: 'Train ride: Bar v3 and a redo of its controls'
 status: todo
 type: task
 created_at: 2026-11-17T08:54:07Z
-updated_at: 2026-11-17T08:54:07Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-a5rs
 blocked_by:
     - stimming-hvtr

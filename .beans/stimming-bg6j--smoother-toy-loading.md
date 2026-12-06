@@ -5,7 +5,8 @@ status: todo
 type: task
 priority: low
 created_at: 2026-11-04T12:00:00Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-48o4
 ---
 
 Make toys open faster from the menu. Shelved by Tom on 2026-11-04 in favour of the toy builds.

@@ -4,7 +4,8 @@ title: 'Shared: tarp.js, the site tarp shader as a module'
 status: in-progress
 type: task
 created_at: 2026-11-30T08:54:51Z
-updated_at: 2026-11-30T08:54:51Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-3s8z
 ---
 
 Tom, 2026-11-30: 'close out with a new module for that tarp shader'. That is his yes for the shared change.

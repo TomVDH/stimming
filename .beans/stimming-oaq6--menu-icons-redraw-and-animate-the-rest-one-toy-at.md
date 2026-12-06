@@ -4,8 +4,8 @@ title: 'Menu icons: redraw and animate the rest, one toy at a time'
 status: in-progress
 type: task
 created_at: 2026-11-29T04:52:14Z
-updated_at: 2026-11-29T04:52:14Z
-parent: stimming-0cau
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-uxo7
 ---
 
 Survey done 2026-11-28. Main shelf: 71 tiles, 32 promoted. Tom orders the rest.
