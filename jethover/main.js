@@ -81,6 +81,12 @@ const tune = {
 };
 // The carryall's thrusters are filthy: more soot, darker, longer lived.
 if (veh === 'carry') Object.assign(tune, { xSoot: 4, sDark: 1.33, sLife: 2.4, xTurb: 0.8 });
+// The jet's defaults are Tom's Dev values (2026-12-06: "new defautl for jet").
+else Object.assign(tune, {
+  xLen: 7.5, xR: 0.66, xSpread: 0.15, xFeather: 1, xSpeed: 6, xRibW: 0.16,
+  xSoot: 1.4, sDark: 0.4, sLife: 4.2, xSSpeed: 1.45, sGlow: 4.3,
+  heatK: 5.65, bendK: 2.75, capK: 20, heatBlur: 0.9, shimSize: 0.1, flute: 3.2, fluteLen: 0.65,
+});
 const slider = (id, group, label, min, max, step) => ({
   type: 'slider', id, group, label, min, max, step, value: tune[id],
   onInput: v => { tune[id] = v; applyTune(); touch(); },
