@@ -30,6 +30,7 @@ export const markup = `<defs>
   <radialGradient id="scv-core"><stop offset="0" style="stop-color: #fff"/><stop offset="0.45" style="stop-color: oklch(0.96 0.03 235); stop-opacity: 0.9"/><stop offset="1" style="stop-color: oklch(0.8 0.08 250); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scv-neck"><stop offset="0" style="stop-color: #fff"/><stop offset="1" style="stop-color: oklch(0.85 0.07 240); stop-opacity: 0"/></radialGradient>
   <radialGradient id="scv-halo"><stop offset="0.35" style="stop-color: oklch(0.78 0.1 250); stop-opacity: 0.55"/><stop offset="1" style="stop-color: oklch(0.4 0.08 265); stop-opacity: 0"/></radialGradient>
+  <radialGradient id="scv-cell"><stop offset="0" style="stop-color: #fff; stop-opacity: 0.45"/><stop offset="1" style="stop-color: oklch(0.95 0.04 235); stop-opacity: 0"/></radialGradient>
   <clipPath id="scv-clip"><path class="clip"/></clipPath>
 </defs>
 <ellipse class="halo" cx="${C[0]}" cy="${C[1]}" rx="66" ry="40" fill="url(#scv-halo)"/>
@@ -39,15 +40,20 @@ export const markup = `<defs>
     <circle class="core back" cy="-3" r="${R * 0.9}" fill="url(#scv-core)"/>
     <circle class="core front" cy="-3" r="${R * 0.9}" fill="url(#scv-core)"/>
     <ellipse class="neck" rx="${N * 0.9}" ry="${N * 1.1}" fill="url(#scv-neck)"/>
+    <g class="cells">${[[-9, -10, 9], [6, 4, 7], [-4, 11, 6], [12, -12, 5]].map(([x, y, r]) => `<circle class="cell" data-x="${x}" cy="${y}" r="${r}" fill="url(#scv-cell)"/>`).join('')}${[[-8, -9, 8], [7, 6, 7], [-2, 12, 5], [11, -11, 6]].map(([x, y, r]) => `<circle class="cell b" data-x="${x}" cy="${y}" r="${r}" fill="url(#scv-cell)"/>`).join('')}</g>
   </g>
   <path class="shape" fill="url(#scv-lit)"/>
   <path class="shape" fill="none" stroke="url(#scv-rim)" stroke-width="2" stroke-linejoin="round"/>
+  <!-- A hard edge line, then a faint outline just outside it. -->
+  <path class="shape" fill="none" stroke="oklch(0.95 0.04 238)" stroke-width="0.9" stroke-linejoin="round" opacity="0.4"/>
+  <path class="shape" fill="none" stroke="oklch(0.88 0.06 245)" stroke-width="0.8" stroke-linejoin="round" opacity="0.1" transform="scale(1.1 1.14)"/>
 </g>`;
 
 export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const pair = svg.querySelector('.pair'), shapes = [...svg.querySelectorAll('.shape')], clip = svg.querySelector('.clip');
+  const cells = [...svg.querySelectorAll('.cell')];
   const back = svg.querySelector('.back'), front = svg.querySelector('.front'), neck = svg.querySelector('.neck'), halo = svg.querySelector('.halo');
   // ph: the orbit's phase, 0 is side on. tilt: the pair's lean. heat: their glow.
   // orb: the pair's own orbit while the pointer stays, in turns.
@@ -66,6 +72,11 @@ export function draw(svg) {
     back.setAttribute('opacity', f((0.55 + 0.2 * st.heat) * (0.4 + 0.6 * Math.min(1, h / R))));
     neck.setAttribute('opacity', f((0.5 + 0.5 * st.heat) * Math.min(1, h / H)));
     halo.setAttribute('opacity', f(0.7 + 0.3 * st.heat));
+    // Each star's cells ride with it and drift a little as they heat.
+    cells.forEach(c => {
+      const own = c.classList.contains('b') ? -xn : xn;
+      c.setAttribute('cx', f(own + +c.dataset.x + 2 * st.heat));
+    });
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
