@@ -21,7 +21,7 @@ import { LINE, brSpans, bridges, curveAt, ovGeo, ovSpans, overs, pierXs } from '
 import { LIVERIES, oppMesh } from '../trains/sides.ts';
 import { hall, yard } from '../station/hall.ts';
 import { shed } from '../station/shed.ts';
-import { under } from '../station/under.ts';
+import { rollStand, under } from '../station/under.ts';
 import { drawSign } from '../station/signs.ts';
 import { W, WIN, camera, scene } from '../cabin/window.ts';
 import { STN, drawPid } from '../cabin/pid.ts';
@@ -152,6 +152,8 @@ const HB = ROUTE.ride.terminus, END = ROUTE.ride.end;
 const SHEDS = new Set(ROUTE.ride.sheds ?? []);
 // Underground stations (ride.json): the platform stands in a lit concrete hall.
 const UNDER = new Set(ROUTE.ride.underground ?? []);
+// The station last nearest: a new underground visit rolls its standing train.
+let lastSn = '';
 // Under a shed the eye lifts to the vault, easing in and out over some 1.5 s.
 const SHED_LIFT = 0.15;
 let lift = 0, liftT = 0;
@@ -223,6 +225,8 @@ function place(dt = 0) {
   hall.visible = hb;
   shed.visible = sh;
   under.visible = ug;
+  if (ug && sn !== lastSn) rollStand();
+  lastSn = sn;
   house.visible = town && !sh && !ug;
   // Under ground the hall replaces the canopy, its columns and the masts.
   for (const m of openParts) m.visible = !hb && !halt && !sh && (!ug || m === benches);

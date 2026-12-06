@@ -385,6 +385,9 @@ const tAerN = aerTex(ROUTE.aerN), tAerF = aerTex(ROUTE.aerF);
 // An underground hall reaches UGX metres either side of its station.
 // It reaches out to world z UGZ.
 export const UGX = 175, UGZ = -45;
+// The hall's rows of tubes, in platform z.
+// Two hang over each island, one over the far tracks.
+export const UGL = [-3.6, -8.4, -21.4, -26.2, -32.6];
 export const OUTU = {
   tH: { value: tH },
   tF: { value: tF },

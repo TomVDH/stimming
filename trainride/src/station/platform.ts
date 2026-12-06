@@ -2,7 +2,7 @@
 import '../world/streets.ts';
 import * as THREE from 'three';
 import { NL, NOISE, out } from '../world/base.ts';
-import { OUTU, UGX } from '../world/land.ts';
+import { OUTU, UGL, UGX } from '../world/land.ts';
 import { BRL, HAZE } from '../sky/haze.ts';
 import { TRAIN, TUNL } from '../line/train.ts';
 
@@ -29,15 +29,11 @@ float canopyAt(float x) { return smoothstep(uPlat.x + 2.0, uPlat.x - 4.0, abs(x)
 vec3 stnLight(vec3 P, vec3 N) {
   if (uStn.y <= 0.0) return vec3(0.0);
   float x = P.x - uStn.x;
-  // Under ground, two strips of tubes light the hall at any hour.
+  // Under ground, rows of tubes light the hall at any hour.
   if (uUnder > 0.5) {
     vec3 u = UGC * 0.3 * (0.45 + 0.55 * max(N.y, 0.0));
     vec3 Q = vec3(P.x, P.y, P.z - uPz);
-    for (int i = 0; i < 2; i++) {
-      vec3 L = vec3(0.0, 3.2 - Q.y, (i == 0 ? -3.6 : -8.4) - Q.z);
-      float d2 = dot(L, L);
-      u += UGC * 4.0 * max(dot(N, L * inversesqrt(d2)) * 0.8 + 0.2, 0.0) / (d2 + 3.0);
-    }
+    ${UGL.map(z => `{ vec3 L = vec3(0.0, 3.2 - Q.y, ${z.toFixed(2)} - Q.z); float d2 = dot(L, L); u += UGC * 4.0 * max(dot(N, L * inversesqrt(d2)) * 0.8 + 0.2, 0.0) / (d2 + 3.0); }`).join('\n    ')}
     return u * smoothstep(${UGX}.0 + 2.0, ${UGX}.0 - 20.0, abs(x));
   }
   if (uDay > 0.999) return vec3(0.0);
