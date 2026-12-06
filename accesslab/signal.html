@@ -69,7 +69,7 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 .ks-phone { display: grid; place-items: center; height: 520px; border-radius: 18px; background: oklch(0.11 0.01 275); }
 .ks-phone > div { position: relative; width: min(100%, 320px); height: 500px; border-radius: 22px; overflow: hidden; background: var(--bg); }
 
-.ks-annex .about { display: block; max-width: 72ch; margin: 0; padding: 0; border: 0; }
+.ks-annex iframe { display: block; width: 100%; height: 900px; border: 0; border-radius: 18px; background: var(--bg); }
 </style>
 <body>
 <header class="ks-top">
@@ -140,7 +140,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   <section id="annex" class="ks-annex">
     <p class="ks-hd">04 Annex</p>
     <div class="ks-r" style="border-bottom:0;"><span class="ks-lab">Way back</span><a class="brand" href="../index.html"><svg class="back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 5 7.5 10l5 5"/></svg><span class="mark" id="ks-brand"></span></a></div>
-    <div class="about" id="ks-annex"><article class="ax-article"></article></div>
+    <span class="ks-lab">Live page · pop/</span>
+    <iframe id="ks-annex" src="../pop/" title="Pop field annex" loading="lazy"></iframe>
   </section>
 
   <section id="type">
@@ -167,7 +168,6 @@ import { markLetters } from '../shared/mark.js';
 import { barCore } from '../shared/signal-core.js';
 import { mountSignal, setAcc as applyAccent } from '../shared/signal.js';
 import { SPRITE, injectSprite, flagsHTML, techHTML, gateHTML, glyph, inkOf } from '../shared/access.js';
-import { renderAnnexHTML } from '../shared/annex-content.js';
 
 injectSprite();
 const $ = (s, r = document) => r.querySelector(s);
@@ -352,21 +352,6 @@ function renderGates(id, toy) {
 shade($('#ks-g-phone'), ['mobile.css'], '.stim-phone { position: absolute; inset: 0; width: 100%; height: 100%; display: grid; place-items: center; }',
   `<div class="stim-phone" open><div class="stim-phone-content"><div class="stim-phone-window" aria-hidden="true"><span>stimmings</span><i></i><i></i><i></i></div><h2>Mobile is<br>under construction.</h2><p>The mobile experience is still unpredictable and messy. Layouts and controls may break.</p><button type="button">Continue on mobile <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M4 16 16 4M5 4h11v11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></div></div>`);
 
-// A fixed sample holds every annex block type; the picture is the toy's still.
-const SAMPLE = [
-  { h: 'Heading' },
-  { p: 'A paragraph with **strong**, *emphasis*, `code` and [a link](#annex).' },
-  { p: '- A bullet\n- A second bullet' },
-  { p: '1. A first step\n2. A second step' },
-  { img: 'still', alt: 'The toy on its stage', caption: 'A caption under a picture.' },
-  { quote: 'Daring, zany and original. Never skeuomorphic or fussy.', by: 'Tom' },
-  { columns: [[{ h: 'Column' }, { p: 'One of two columns.' }], [{ h: 'Column' }, { p: 'The second column.' }]] },
-];
-function renderAnnex(id, toy) {
-  const host = $('#ks-annex');
-  host.style.setProperty('--ax-ink', inkOf(toy.accent || ''));
-  host.querySelector('.ax-article').innerHTML = renderAnnexHTML(SAMPLE, `../${id}/`, `../shared/stills/${id}.webp`);
-}
 
 function applyToy() {
   const id = cur(), toy = toys[id];
@@ -382,8 +367,14 @@ function applyToy() {
   $('#ks-acc').innerHTML = flagsHTML(toy.access || MULTI) + techHTML(toy.tech || { tier: 'three', webgpu: true });
   renderTokens(id, toy);
   renderGates(id, toy);
-  renderAnnex(id, toy);
 }
+// The annex is Pop field's own page, scrolled to the annex once the intro ends.
+$('#ks-annex').addEventListener('load', e => {
+  const doc = e.currentTarget.contentDocument;
+  let tries = 75;
+  const go = () => { const ax = doc?.querySelector('section.about .ax-col'); if (ax && !doc.querySelector('.intro')) ax.scrollIntoView(); else if (--tries) setTimeout(go, 200); };
+  go();
+});
 const step = n => { at = (at + n + list.length) % list.length; applyToy(); };
 $('#ks-prev').addEventListener('click', () => step(-1));
 $('#ks-next').addEventListener('click', () => step(1));
