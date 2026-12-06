@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-05T20:50:00Z
-updated_at: 2026-12-05T21:10:00Z
+updated_at: 2026-12-06T05:36:21Z
 parent: stimming-a5rs
 ---
 
@@ -18,4 +18,5 @@ Tom, 2026-12-05: "start 7 and 1". The controls audit (https://claude.ai/artifact
 - [x] Packed rows split, one key to a row: fruit, doubleslit, forge, icebreach, contour, broodsnijder
 - [x] Stray help words: wires `hold N`, fruit `swipe` and `flick`, broodsnijder `tap` and `pull`, icebreach `tap`, rainstick `Beads` (a Settings row, not an input)
 - [ ] Tom reads the new rows in How to play
-- [ ] Still reported, needs copy: no help rows on washer, ladder, windtunnel, schlieren, lichtenberg, steelwool, calaeno, salmonrun, flarestack; balloons `tap` is a touch-only row on purpose
+- [x] Help rows for washer, ladder, windtunnel, schlieren, lichtenberg, steelwool and flarestack (Tom, 2026-12-05: "Yes, apply all"). Calaeno and salmonrun pass `help: []`: no input to list. Checked on localhost:8000: the rows show; console clean. Balloons `tap` stays a touch-only row on purpose
+- [ ] Salmon run's stage label says a touch makes a ripple; no code answers a touch
