@@ -2414,6 +2414,8 @@ uniform vec2 uRes, uC;
 uniform float uFrame, uTime, uExpo, uSc, uRow, uLens, uHaze, uFull;
 // The deep: 1 to x32, 0 at the farthest zoom; the flare dims and shrinks to a dot.
 uniform float uDeep;
+// The Sun's heliosphere: 0 off, 1 full.
+uniform float uHelio;
 // Device pixels per CSS pixel: screen-fixed effects keep their size in CSS pixels.
 uniform float uDpr;
 // The star switch's fade: 1 is full light, 0 is black.
@@ -2562,6 +2564,69 @@ vec3 starfield(vec2 fc) {
     acc += col * (b * exp(-dd * dd / mix(1.1, 0.5, fine)) + halo);
   }
   return acc;
+}
+// The Sun's heliosphere, seen deep out (Tom, 2026-12-06): an egg past x32.
+// Lengths in Mm: one AU is 149,600 Mm.
+const float AU = 149600.0;
+// A uniform shell between radii a and b, seen through at distance d: its depth.
+float shellDepth(float d, float a, float b) {
+  return 2.0 * (sqrt(max(b * b - d * d, 0.0)) - sqrt(max(a * a - d * d, 0.0)));
+}
+vec3 helio(vec2 P) {
+  // The nose faces the interstellar wind, to the upper left; the tail trails down right.
+  vec2 n = normalize(vec2(-0.82, 0.57));
+  float d = length(P);
+  float th = acos(clamp(dot(P, n) / max(d, 1.0), -1.0, 1.0));
+  // The heliopause: 121 AU at the nose, as Voyager 1 found; a blunt nose, an open tail.
+  float t = min(th, 2.5);
+  float hp = 121.0 * AU * (t > 1e-3 ? t / sin(t) : 1.0);
+  // The termination shock: 90 AU at the nose, rounder, stretched to 160 AU behind.
+  float ts = AU * mix(90.0, 160.0, 0.5 - 0.5 * cos(th));
+  // The hydrogen wall: a thin pile of neutral gas just past the nose.
+  float hw = hp * 1.22;
+  // The frame's half height in AU stands in for how far out the eye is.
+  float e = uView.w / AU;
+  // The sheath's glow seen whole: it gathers as the eye nears the shock.
+  float near = smoothstep(45.0, 85.0, e);
+  // The heliosheath: hot, turbulent gas between the shock and the heliopause.
+  float sheath = shellDepth(d, ts, hp) / hp;
+  float wall = shellDepth(d, hp, hw) / hp * smoothstep(0.2, 0.9, cos(th));
+  // Slow turbulence breaks up the sheath; it churns over minutes.
+  float turb = 0.45 + 1.1 * fbm(vec3(P / (55.0 * AU), uTime * 0.004));
+  // The tail thins and fades far behind.
+  float tail = exp(-max(d - 150.0 * AU, 0.0) / (260.0 * AU));
+  vec3 col = (vec3(0.95, 0.7, 0.48) * sheath * turb * 0.05 * near + vec3(0.55, 0.7, 1.0) * wall * 0.06) * tail;
+  // Inside the sheath, wisps fill the frame and flow in toward the Sun as the eye pulls out.
+  // Three layers cycle in scale, so new wisps keep arriving at the edges.
+  float inside = smoothstep(60.0, 95.0, e) * smoothstep(160.0, 118.0, e);
+  if (inside > 0.0) {
+    vec2 q = (P - uView.xy) / uView.w;
+    float rq = length(q);
+    vec2 rd = q / max(rq, 1e-3);
+    float u = log2(e) * 3.0;
+    float w = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float ph = u - float(i) / 3.0, f = fract(ph), cyc = floor(ph);
+      // A layer's wisps shrink from full size to half, then hand over to the next.
+      float sc = 0.55 * exp2(-f);
+      // Stretched along the radius, so they read as streaming past.
+      vec2 a = vec2(dot(q, rd) * 0.45, dot(q, vec2(-rd.y, rd.x))) / sc;
+      float k = fbm(vec3(a * 2.0 + cyc * 7.3, uTime * 0.03 + float(i) * 4.1));
+      w += smoothstep(0.35, 0.75, k) * sin(3.14159 * f);
+    }
+    // The wisps stay off the middle, where the Sun's light sits.
+    col += vec3(0.95, 0.72, 0.5) * w * 0.16 * inside * smoothstep(0.1, 0.6, rq);
+  }
+  // Crossing the heliopause, the hydrogen wall sweeps across the frame from the nose side.
+  float sweep = smoothstep(105.0, 125.0, e) * smoothstep(175.0, 145.0, e);
+  if (sweep > 0.0) {
+    vec2 q = (P - uView.xy) / uView.w;
+    float front = mix(1.6, -1.6, smoothstep(110.0, 165.0, e));
+    float sheet = exp(-pow((dot(q, n) - front) / 0.35, 2.0));
+    float veil = 0.6 + 0.8 * fbm(vec3(q * 3.0, uTime * 0.02));
+    col += vec3(0.55, 0.7, 1.0) * sheet * veil * 0.12 * sweep;
+  }
+  return col;
 }
 // Hash without Sine, 2 in and 4 out (Dave Hoskins, MIT).
 vec4 hash42(vec2 p) {
@@ -3421,6 +3486,8 @@ void main() {
     float sk = uCam.w * uCam.w * uCam.w * mix(0.3, 1.0, smoothstep(1.0, 0.0, uDeep));
     c += starfield(gl_FragCoord.xy) * 0.8 * sk * smoothstep(R, R * 1.04, r);
   }
+  // The Sun's heliosphere grows in deep out.
+  if (uHelio > 0.0) c += helio(P) * uHelio;
   // A runaway's bow shock grows in as the view pulls back; a wake shows from the full star.
   // A lensed arc shows at every zoom: the far star is a pip on it (Tom, 2026-11-24).
   // A lensed far star's scene comes in as the star shrinks to a pip, and draws over it with no seam.
@@ -4095,6 +4162,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform1f(f.u.uFull, v.full);
     gl.uniform4fv(f.u.uCam, v.cam);
     gl.uniform1f(f.u.uDeep, v.deep ?? 1);
+    gl.uniform1f(f.u.uHelio, v.helio ?? 0);
     gl.uniform2fv(f.u.uSway, v.sway);
     gl.uniform2fv(f.u.uHoleF, v.holeF);
     gl.uniform4fv(f.u.uBow, v.bow);

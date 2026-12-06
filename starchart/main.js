@@ -230,8 +230,35 @@ const Z_MAX = 6;
 // Past x32 a second push goes on into the deep (Tom, 2026-12-06).
 // z 10 stands about a million times back.
 const Z_DEEP = 10;
-// The deep pulls back 3.75 doublings a step, three times the near rate.
+// The deep pulls back about 3.75 doublings a step, three times the near rate.
 const DEEP_RATE = 3.75;
+// The deep as doublings from the full star against z: 5 at x32, 20 at the end.
+// It leaves x32 at the near curve's pace, so the move has no kink there.
+// On the Sun it slows round the heliopause, so the crossing takes several ticks (Tom, 2026-12-06).
+const L_END = 20, HELIO_L = 14;
+function deepTable(slow) {
+  const N = 600, h = (L_END - 5) / N, g0 = 1 / 1.875;
+  const G = L => Math.exp(-((L - HELIO_L) ** 2));
+  const k = L => Math.exp(-(L - 5) / 1.5);
+  // Steps of z per doubling: c, the slow bump, and the start's pace fading out.
+  const a = L => g0 * k(L), b = L => 1 + slow * G(L) - k(L);
+  let A = 0, B = 0;
+  for (let i = 0; i < N; i++) { const L = 5 + (i + 0.5) * h; A += a(L) * h; B += b(L) * h; }
+  const c = (Z_DEEP - Z_MAX - A) / B;
+  const Ls = [5], zs = [Z_MAX];
+  for (let i = 0; i < N; i++) { const L = 5 + (i + 0.5) * h; Ls.push(5 + (i + 1) * h); zs.push(zs[i] + (a(L) + c * b(L)) * h); }
+  return { Ls, zs };
+}
+const DEEP = { base: deepTable(0), sun: deepTable(3) };
+// Doublings from the full star at a deep z, read off the shown star's table.
+function deepL(z) {
+  const { Ls, zs } = DEEP[shown === 'sun' ? 'sun' : 'base'];
+  if (z <= Z_MAX) return 5;
+  let lo = 0, hi = zs.length - 1;
+  if (z >= zs[hi]) return L_END;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (zs[m] <= z) lo = m; else hi = m; }
+  return Ls[lo] + (Ls[hi] - Ls[lo]) * (z - zs[lo]) / (zs[hi] - zs[lo]);
+}
 const fit = { long: { cx: 0, cy: 0, hw: 280, psi: 0 }, longH: { cx: 0, cy: 0, hw: 280 }, wide: { cx: 0, cy: R, hw: 520 }, full: { cx: 0, cy: 0, hw: 1100 } };
 // Every visit opens far out and glides in to the full star (Tom, 2026-11-24).
 const z0 = Z_MAX;
@@ -259,7 +286,9 @@ const weight = name => {
   return z <= 1 ? ease(clamp(z)) : 1 - ease(clamp(z - 1));
 };
 // How far the full view pulls back at z.
-const pullBack = z => 2 ** (clamp(z - 2, 0, Z_MAX - 2) * 1.25 + Math.max(0, z - Z_MAX) * DEEP_RATE);
+const pullBack = z => 2 ** (z <= Z_MAX ? Math.max(0, z - 2) * 1.25 : deepL(z));
+// The stops' pull-back: one stop past x32 on the even deep rate, for the curve's slope there.
+const pullStop = i => 2 ** (Math.max(0, Math.min(i, Z_MAX) - 2) * 1.25 + Math.max(0, i - Z_MAX) * DEEP_RATE);
 // A far galaxy has no near view: its zoom stops at the full view (Tom, 2026-11-25).
 const zLo = () => STARS[shown]?.far ? 2 : 0;
 // How far out the view is: 0 on the full star, 1 at x32.
@@ -275,7 +304,7 @@ const GLARE_A = 0.039, GLARE_END = 21;
 const glareAt = z => GLARE_A * fxv('fxFarSize') * Math.max(0, 1 - Math.log2(pullBack(z)) / GLARE_END);
 // The deep: 1 up to x32, 0 at the farthest zoom (Tom, 2026-12-06).
 // Past x32 the flare dims and shrinks until the star is a dot among the stars.
-const deepAt = z => 1 - clamp((z - Z_MAX) / (Z_DEEP - Z_MAX));
+const deepAt = z => 1 - clamp((deepL(z) - 5) / (L_END - 5));
 // A pull-back as words: x5.7, x32.
 const pullText = z => { const k = pullBack(z); return `×${k < 9.95 ? k.toFixed(1) : Math.round(k).toLocaleString('en')}`; };
 function fitView(w, h, top = 0, bottom = 0) {
@@ -313,9 +342,9 @@ function fitView(w, h, top = 0, bottom = 0) {
 // The stops as frame numbers: log width, then the centre over the width.
 // Past the full star only the width grows, so the centre holds.
 function stops() {
-  return Array.from({ length: Z_DEEP + 1 }, (_, i) => {
+  return Array.from({ length: Z_MAX + 2 }, (_, i) => {
     // A black hole's full view stands farther back, so its whole disc fits.
-    const f = i === 0 && STARS[shown].hole ? fit.longH : fit[VIEWS[Math.min(2, i)]], hw = f.hw * pullBack(i) * (i >= 2 ? STARS[shown].reach : 1);
+    const f = i === 0 && STARS[shown].hole ? fit.longH : fit[VIEWS[Math.min(2, i)]], hw = f.hw * pullStop(i) * (i >= 2 ? STARS[shown].reach : 1);
     return [Math.log(hw), f.cx / f.hw, f.cy / f.hw];
   });
 }
@@ -335,10 +364,11 @@ function pchip(ys, z) {
 }
 // Places the view at cam.z on the curve through the stops.
 function applyView() {
-  const P = stops(), z = clamp(cam.z, 0, Z_DEEP);
-  view.hw = Math.exp(pchip(P.map(p => p[0]), z));
-  view.cx = pchip(P.map(p => p[1]), z) * view.hw;
-  view.cy = pchip(P.map(p => p[2]), z) * view.hw;
+  const P = stops(), z = clamp(cam.z, 0, Z_DEEP), zn = Math.min(z, Z_MAX);
+  // Past x32 the deep's own table sets the width; the centre holds.
+  view.hw = Math.exp(pchip(P.map(p => p[0]), zn)) * (z > Z_MAX ? 2 ** (deepL(z) - 5) : 1);
+  view.cx = pchip(P.map(p => p[1]), zn) * view.hw;
+  view.cy = pchip(P.map(p => p[2]), zn) * view.hw;
   view.hh = view.hw / view.asp;
   // An oblate star: the view stretches its equator across the screen.
   const ob = 1 + STARS[shown].oblate;
@@ -1541,6 +1571,8 @@ function makeFrame() {
   // The pulsar bends its own light in the disk pass, so the final pass shifts nothing.
   f.cam.set([st.yaw, st.pitch, glareAt(cam.z), far]);
   f.deep = deepAt(cam.z);
+  // The Sun's heliosphere: on in the deep, long before its sheath reaches the frame.
+  f.helio = shown === 'sun' ? ease(clamp((deepL(cam.z) - 9) / 2)) : 0;
   f.nsBend.set([pulsarTurns(star) ? 1 : 0, star.ns?.u ?? 0]);
   f.sway.set([sway.x, sway.y]);
   // Real light (Tom, 2026-11-24): up close the star is masked so the corona shows.
