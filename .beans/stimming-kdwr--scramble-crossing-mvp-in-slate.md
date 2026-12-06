@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-06T21:04:09Z
+updated_at: 2026-12-06T21:13:05Z
 parent: stimming-p0bu
 ---
 
@@ -16,7 +16,8 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] 2 Iso view in the bar (built; Tom judges)
 - [x] 3 The crowd: wait, cross, form lanes (built; Tom judges)
 - [x] 3b Street life: walkers on the pavements all round (Tom, 2026-12-06); built, Tom judges
-- [ ] 4 Signal cycle, walk lights, tap a corner for a bigger crowd
+- [x] 4a Signal cycle: walk and car lights (built; Tom judges)
+- [ ] 4b Tap a corner for a bigger crowd at the next green
 - [ ] 5 Time of day: lamps and lit windows
 - [ ] 6 Cars in the car phase
 - [ ] 7 The other seven junctions, one at a time

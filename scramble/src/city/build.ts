@@ -95,7 +95,8 @@ function fill(t: Tris, ring: [number, number][], y: number) {
 // Zebra bars across one crossing line: 0.45 m paint, 0.45 m gap.
 // Each bar spans the crossing's width and lies across the walking line.
 // A bar off the road surface is left out, so paint stops at the kerb.
-const ZEBRA_W = 4.5, BAR = 0.45, PITCH = 0.9;
+export const ZEBRA_W = 4.5;
+const BAR = 0.45, PITCH = 0.9;
 function zebra(t: Tris, pts: [number, number][], y: number, road: Surface) {
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];

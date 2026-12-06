@@ -1,0 +1,52 @@
+// Scramble crossing: the signal cycle and the Ginza junction plan.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Surface } from '../scramble/src/city/surface.ts';
+import { findCrossings, layout } from '../scramble/src/crowd/junction.ts';
+import { Cycle, CYCLE, lightsAt, WAIT } from '../scramble/src/crowd/cycle.ts';
+
+const site = JSON.parse(readFileSync(new URL('../scramble/sites/ginza.json', import.meta.url), 'utf8'));
+const surface = new Surface();
+for (const r of site.roads) {
+  const p = [];
+  for (let i = 1; i + 1 < r.length; i += 2) p.push([r[i] * site.unit, r[i + 1] * site.unit]);
+  surface.add(p, r[0] * site.unit / 2);
+}
+
+test('Ginza has four sides in two groups and two diagonals', () => {
+  const L = layout(findCrossings(site, surface));
+  assert.equal(L.sides.length, 4);
+  assert.equal(L.diags.length, 2);
+  assert.deepEqual(L.sides.map(s => s.group).sort(), [0, 0, 1, 1]);
+  for (const s of L.sides) assert.ok(Math.abs(Math.hypot(s.ox, s.oz) - 1) < 1e-6);
+});
+
+test('cars never have a green while walkers do, and never both axes at once', () => {
+  for (let t = 0; t < WAIT; t += 0.05) {
+    const l = lightsAt('wait', t);
+    assert.equal(l.walk, 'red');
+    assert.ok(!(l.cars[0] !== 'red' && l.cars[1] !== 'red'), `t ${t}`);
+  }
+  for (let t = 0; t < CYCLE.walk; t += 0.05) assert.deepEqual(lightsAt('walk', t).cars, ['red', 'red']);
+});
+
+test('the walk light flashes only in its last seconds', () => {
+  assert.equal(lightsAt('walk', 0).walk, 'green');
+  assert.equal(lightsAt('walk', CYCLE.walk - 1).walk, 'flash');
+  assert.equal(lightsAt('walk', CYCLE.walk - CYCLE.flash - 0.1).walk, 'green');
+});
+
+test('each axis gets its green in the wait', () => {
+  const seen = [false, false];
+  for (let t = 0; t < WAIT; t += 0.05) lightsAt('wait', t).cars.forEach((c, i) => { if (c === 'green') seen[i] = true; });
+  assert.deepEqual(seen, [true, true]);
+});
+
+test('the cycle calls go once per wait', () => {
+  let go = 0;
+  const c = new Cycle({ gather() {}, go() { go++; }, step() {} });
+  for (let t = 0; t < WAIT + CYCLE.walk + 0.5; t += 1 / 30) c.step(1 / 30);
+  assert.equal(go, 1);
+  assert.equal(c.phase, 'wait');
+});

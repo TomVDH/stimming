@@ -67,7 +67,8 @@ All under `scramble/`:
 | `src/city/surface.ts` | The road surface; crossings stretched to the kerbs |
 | `src/crowd/junction.ts` | The central junction's crossings |
 | `src/crowd/crowd.ts` | The walkers: steering, lanes, instanced bodies |
-| `src/crowd/cycle.ts` | The gather and walk timer |
+| `src/crowd/cycle.ts` | The signal cycle and its lights |
+| `src/city/signals.ts` | Walk and car signal heads |
 | `src/ui/bar.ts` | Bar spec for `initPage` |
 
 ## Steps (Tom judges each one)
@@ -76,7 +77,7 @@ All under `scramble/`:
 2. **Iso view.** A View choice in the bar: Top and Iso.
 3. **The crowd.** Walkers wait at the corners, cross on all zebras and the diagonals, and form lanes as they pass. A plain timer runs it until step 4: 18 s to gather, 40 s to walk.
 3b. **Street life.** Walkers on the pavements all round, so the wide view is alive (Tom, 2026-12-06: "so zoomed out so we'd need pedestrians on the street -- and perhaps vehicles too").
-4. **Signal cycle.** Walk lights and car lights, the 30 s and 20 s phases; a tap on a corner sends a bigger crowd at the next green.
+4. **Signal cycle.** Walk lights and car lights. Walk 40 s, its last 6 s flashing; then all red 2 s, one road axis green 7 s and amber 3 s, all red 2 s, the other axis the same, all red 2 s (66 s in all). A tap on a corner sends a bigger crowd at the next green.
 5. **Time of day.** The Hour choice from `daytime.js`; street lamps and lit windows; dusk by default.
 6. **Cars.** Simple cars in the car phase.
 7. **The other seven junctions.** One at a time, each judged; a Junction choice in the bar.

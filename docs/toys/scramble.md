@@ -101,7 +101,8 @@ None.
 | `src/city/pavement.ts` | Pavement runs beside roads 6 m and wider; building lookups |
 | `src/crowd/junction.ts` | The central junction's crossings |
 | `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, instanced bodies |
-| `src/crowd/cycle.ts` | Gather and walk timer |
+| `src/crowd/cycle.ts` | Signal cycle: walk 40 s (last 6 s flash), then each road axis green and amber; 66 s in all |
+| `src/city/signals.ts` | Walk lights at each side crossing end; car lights on arms from the drivers' left kerb (Tokyo drives on the left) |
 | `src/crowd/street.ts` | Street walkers: one pavement run end to end, then a new start |
 | `src/ui/bar.ts` | Bar spec |
 | `src/qa.ts` | QA hooks under `?qa` |
@@ -114,6 +115,7 @@ None.
 | Shadow | Sun shadow map, 4096 | Depth | Buildings cast onto everything |
 | Scene | Screen | `MeshStandardMaterial`, vertex colours | Ground, roads, zebras, buildings; ACES tone map |
 | Walkers | Same pass | `InstancedMesh` of capsules, instance colours | Up to 1600 walkers; they cast shadows |
+| Signals | Same pass | Poles and heads in `MeshStandardMaterial`; lamps in unlit `MeshBasicMaterial`, not tone mapped | Walk lamps sit side by side, so the top view sees both |
 | Street walkers | Same pass | A second `InstancedMesh` of the same capsules | Up to 2400 (Ginza: about 1300); they cast shadows |
 
 ### Uniforms
@@ -151,7 +153,7 @@ None.
 
 ## Tests and QA
 
-`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre. `?qa` adds `__qa.run(s)` and `__qa.crowd()` to step the sim in a hidden pane.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals). `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre. `?qa` adds `__qa.run(s)` and `__qa.crowd()` to step the sim in a hidden pane.
 
 ## Known issues
 
