@@ -7,6 +7,7 @@ import { placeGrain, rebuild } from './piece.ts';
 import { GRAIN, woodU } from './wood.ts';
 import { cutAt, stepTool, toolMoving } from './tool.ts';
 import { shave, shavingsFlying, stepShavings } from './scene/shavings.ts';
+import { dustAlive, puff, stepDust, syncDust } from './scene/dust.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 // Reduced motion lets the lathe run down soon after the hand stops.
@@ -26,7 +27,7 @@ export function setMotor(on: boolean) {
 }
 
 export function draw() {
-  try { rebuild(); placeGrain(); } finally { renderer.render(scene, camera); }
+  try { rebuild(); placeGrain(); syncDust(); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;
@@ -41,7 +42,8 @@ function loop(now: number) {
   const rate = state.rps / Math.max(0.1, goal > state.spin ? MOTOR.up : MOTOR.down);
   state.spin = goal > state.spin ? Math.min(goal, state.spin + rate * dt) : Math.max(goal, state.spin - rate * dt);
   const lively = state.pressed || idle < 1500 || toolMoving() || shavingsFlying();
-  if (state.spin === 0 && !lively) { woodU.uBlur.value = 0; draw(); return; }
+  // Dust in the air keeps the loop at 30 fps until it settles.
+  if (state.spin === 0 && !lively && !dustAlive()) { woodU.uBlur.value = 0; draw(); return; }
   // While it only spins, the loop draws at 30 fps.
   if (lively || now - lastDraw >= 1000 / 30 - 2) {
     const step = Math.min(0.1, (now - (lastDraw || now)) / 1000) || dt;
@@ -51,8 +53,11 @@ function loop(now: number) {
       spinning.rotation.x += turn;
       // Spin blur follows the speed: streaks in the run-up, a full smear at speed.
       woodU.uBlur.value = Math.min(Math.PI * 2, 0.4 * state.spin * GRAIN.shutter);
-      shave(stepTool(step), cutAt.x, cutAt.r, cutAt.side);
+      const vol = stepTool(step);
+      shave(vol, cutAt.x, cutAt.r, cutAt.side);
+      puff(vol, cutAt.x, cutAt.r);
       stepShavings(step);
+      stepDust(step);
     } finally { draw(); }
     lastDraw = now;
   }
