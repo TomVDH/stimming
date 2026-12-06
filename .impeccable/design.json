@@ -572,7 +572,7 @@
       },
       {
         "name": "hover-entry",
-        "value": "0.3s steps(1, end): scale 1.3, 0.95, 1.03, 1, then split 14%, 32%, 50%",
+        "value": "0.3s steps(1, end): scale 1.3, 0.95, 1.03, 1 on the full fill; the fill holds",
         "purpose": "The ?hoverentry trial: the bar's first-arrival beat on a word button."
       },
       {

@@ -64,20 +64,18 @@
   /* The slider answers the pointer too: its thumb takes the ink. */
   .sg-slider:hover input::-webkit-slider-thumb { background: var(--acc-ink); }
   .sg-slider:hover input::-moz-range-thumb { background: var(--acc-ink); }
-  /* ?hoverentry tries the bar's first-arrival beat on word buttons. */
+  /* ?hoverentry tries the bar's first-arrival scale beat on word buttons. */
+  /* The fill is full from the first frame, so the clip takes no transition. */
   .sg-ui[data-hover-entry] .sg-btn:not(.sg-ico):not([aria-pressed="true"]:not(.sg-snd)):hover::after {
-    clip-path: inset(0); animation: sg-hover-entry 0.3s steps(1, end) both;
-    background: linear-gradient(90deg, #fff calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #fff 0);
+    clip-path: inset(0); transition: none; animation: sg-hover-entry 0.3s steps(1, end) both;
   }
 }
+/* The full fill holds after the beat, as a plain hover does. */
 @keyframes sg-hover-entry {
-  0%, 22.22% { --sg-split: 0%; transform: scale(1.3); }
-  22.23%, 33.33% { --sg-split: 0%; transform: scale(0.95); }
-  33.34%, 44.44% { --sg-split: 0%; transform: scale(1.03); }
-  44.45%, 77.77% { --sg-split: 0%; transform: scale(1); }
-  77.78%, 88.88% { --sg-split: 14%; transform: scale(1); }
-  88.89%, 99.99% { --sg-split: 32%; transform: scale(1); }
-  100% { --sg-split: 50%; transform: scale(1); }
+  0%, 22.22% { transform: scale(1.3); }
+  22.23%, 33.33% { transform: scale(0.95); }
+  33.34%, 44.44% { transform: scale(1.03); }
+  44.45%, 100% { transform: scale(1); }
 }
 /* Keyboard focus: an ink bar at the control's foot, clear of the letters. Never a ring. */
 .sg-btn:focus-visible { outline: none; }
