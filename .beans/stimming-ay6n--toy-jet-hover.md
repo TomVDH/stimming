@@ -145,4 +145,5 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] The first plume's fade and colours stretch with Length (Tom, 2026-12-06: "not all length related things are syned")
 - [x] Flight scene, step 1 (Tom, 2026-12-06: "can we get the jet to fly horizontally with thrusters in line with fuselage", "Separate scene"): third stop on the V key; level and side-on, gear up, nozzles aft, ground sliding, exhaust box aft, little soot, hold for the afterburner. Tom to judge
 - [x] Flight scene, step 2 (Tom, 2026-12-06: "Trail and air"): an air stream of 10 to 17 m/s runs aft through the exhaust box; the box is 26 x 4 x 4 m, so the trail leaves the view. Tom to judge live
+- [x] Flight scene, a far lens (Tom, 2026-12-06: "allow me to zoom out so i an see trail and whle afterhurner"): in flight the L key gives a frame 38 m across, with the eye 8 m aft, so the jet sits right of its trail. Tom to judge live
 - [ ] Flight scene, next: shock diamonds in the afterburner, flight sound, speed feel

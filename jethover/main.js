@@ -316,7 +316,8 @@ async function setup() {
 // The lens: long, from a standing eye far out on the apron, as Villeneuve shoots scale.
 // Wide: the craft sits small in the middle; the far ranges loom behind it in the haze.
 // Tight: from the same place, the frame holds the plumes and the pad blast.
-const TIGHT_W = V.tightW;
+// Flight: the second lens is far, 38 m across, for the jet and its trail.
+const TIGHT_W = FLY ? 38 : V.tightW;
 let gasScale = -1;
 function frame3() {
   const asp = cssW / cssH;
@@ -611,20 +612,23 @@ function pose() {
 
 function render() {
   // The tight lens magnifies the shake and the sway; they shrink with it.
-  const calm = 1 - 0.75 * lens.k;
+  const calm = FLY ? 1 : 1 - 0.75 * lens.k;
   const sh = shake * 0.4 * calm;
   const sway = frozen ? 0 : calm;
+  // Flight's far lens moves the eye aft, so the jet sits right of the trail.
+  // The eye moves and does not turn: the backdrop's edge stays out of view.
+  const aft = FLY ? 8 * lens.k : 0;
   camera.position.set(
-    base.x + craft.x * 0.2 + Math.sin(clock * 0.21) * 0.25 * sway + (Math.random() - 0.5) * sh,
+    base.x - aft + craft.x * 0.2 + Math.sin(clock * 0.21) * 0.25 * sway + (Math.random() - 0.5) * sh,
     base.y + Math.sin(clock * 0.17 + 1) * 0.04 * sway + (Math.random() - 0.5) * sh * 0.5,
     base.z,
   );
   // Wide aims past the craft; tight aims at the midpoint of the two hot pools.
   let px = 0, pz = 0;
+  const k = FLY ? 0 : lens.k;
   for (const i of HOT) { px += S.U.hot[i].value.x / HOT.length; pz += S.U.hot[i].value.z / HOT.length; }
-  const k = lens.k;
   camera.lookAt(
-    AIM.x + craft.x * 0.7 + (px - AIM.x - craft.x * 0.7) * k,
+    AIM.x + craft.x * 0.7 - aft + (px - AIM.x - craft.x * 0.7) * k,
     AIM.y + (craft.y - HOVER_Y) * 0.5 + (2.4 - AIM.y - (craft.y - HOVER_Y) * 0.5) * k,
     AIM.z + (pz - AIM.z) * k,
   );
