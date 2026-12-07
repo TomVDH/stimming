@@ -4496,58 +4496,230 @@ vec3 chLipstick(vec2 uv, float t) {
   vec4 o = lipObj((a - vec2(0.667, 0.2)) / 1.4 + vec2(0.667, 0.2), t);
   return mix(col, o.rgb, o.a);
 }
-// A face presses out of the static.
+// The height of the face that pushes out through the static.
+float snowFaceH(vec2 p) {
+  float r = length(p / vec2(0.2, 0.26));
+  float h = sqrt(max(1.0 - r * r, 0.0)) * 0.2;
+  h += 0.05 * exp(-pow(p.x / 0.028, 2.0) - pow((p.y + 0.01) / 0.065, 2.0));
+  h -= 0.045 * (exp(-pow(length(p - vec2(-0.075, 0.06)) / 0.04, 2.0)) + exp(-pow(length(p - vec2(0.075, 0.06)) / 0.04, 2.0)));
+  h += 0.02 * exp(-pow((p.y - 0.11) / 0.025, 2.0) - pow(p.x / 0.12, 2.0));
+  h -= 0.035 * exp(-pow(length((p - vec2(0.0, -0.12)) / vec2(0.065, 0.028)), 2.0));
+  return h;
+}
+// A face presses out through the static, like a face under a sheet.
+// The snow stretches over it and takes its light and shade.
 vec3 chSnowFace(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  float n = h21(floor(uv * vec2(160.0, 120.0)) + floor(t * 30.0) * 13.0);
-  float emerge = smoothstep(0.0, 1.0, 0.5 + 0.5 * sin(t * 0.5)), face = smoothstep(0.32, 0.2, length(p / vec2(0.8, 1.0)));
-  float eyes = smoothstep(0.06, 0.02, min(length(p - vec2(-0.09, 0.06)), length(p - vec2(0.09, 0.06))));
-  float mouth = smoothstep(0.03, 0.0, abs(length((p - vec2(0.0, -0.02)) / vec2(1.0, 0.6)) - 0.11)) * step(p.y, -0.08);
-  return vec3(mix(n, n * 0.4 + (face * (0.6 + 0.4 * smoothstep(-0.3, 0.3, -p.x)) - eyes * 0.8 - mouth * 0.6) * 0.8, emerge * face));
+  vec2 p = (uv - vec2(0.5, 0.47)) * ASP;
+  float s = fract(t / 9.0);
+  float em = smoothstep(0.1, 0.5, s) * (1.0 - smoothstep(0.75, 0.98, s));
+  float h = snowFaceH(p);
+  vec2 g = vec2(snowFaceH(p + vec2(0.004, 0.0)) - h, snowFaceH(p + vec2(0.0, 0.004)) - h) / 0.004 * em;
+  vec3 n = normalize(vec3(-g * 1.2, 1.0));
+  float dif = clamp(dot(n, normalize(vec3(-0.5, 0.6, 0.65))), 0.0, 1.0);
+  vec2 w = uv + n.xy * 0.04;
+  float fr = floor(t * 30.0);
+  float fm = smoothstep(0.0, 0.03, h) * em;
+  float sn = mix(h21(floor(w * vec2(160.0, 120.0)) + fr * 13.0), h21(vec2(floor(w.y * 120.0), fr)), 0.25);
+  sn = mix(sn, 0.6, 0.35 * fm);
+  float shade = mix(0.8, 0.04 + 1.5 * dif, fm);
+  float roll = 1.0 + 0.18 * smoothstep(0.1, 0.0, abs(fract(uv.y - t * 0.15) - 0.5));
+  return vec3(sn * shade * roll) * vec3(0.95, 1.0, 1.05);
 }
-// A porcelain doll turns her head toward you.
+// A porcelain doll turns her head toward you, holds, and turns away.
+// Her cheek has a crack; ringlets hang beside a lace collar.
 vec3 chDoll(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.15, 0.1, 0.12), vec3(0.3, 0.22, 0.22), uv.y) * (0.8 + 0.2 * step(0.5, fract(uv.x * 20.0)));
-  vec2 p = (uv - vec2(0.5, 0.45)) * ASP;
-  float a = (1.0 - smoothstep(0.0, 1.0, clamp((mod(t, 8.0) - 3.0) / 3.0, 0.0, 1.0))) * 1.4;
-  float head = length(p / vec2(0.9, 1.0)) - 0.2;
-  col = mix(col, vec3(0.92, 0.88, 0.85), fill(head, PX));
-  vec2 e1 = vec2(-0.07 * cos(a) + 0.15 * sin(a), 0.03), e2 = vec2(0.07 * cos(a) + 0.15 * sin(a), 0.03);
-  col = mix(col, vec3(0.05), fill(length(p - e1) - 0.03, PX) * step(abs(e1.x), 0.16));
-  col = mix(col, vec3(0.05), fill(length(p - e2) - 0.03, PX) * step(abs(e2.x), 0.16));
-  col = mix(col, vec3(0.6, 0.0, 0.05), fill(length((p - vec2(0.15 * sin(a), -0.09)) / vec2(1.0, 0.6)) - 0.02, PX) * step(abs(0.15 * sin(a)), 0.15));
-  col = mix(col, vec3(0.35, 0.2, 0.1), fill(max(head - 0.025, 0.06 - p.y - 0.2 * sin(a) * step(0.0, -p.x)), PX));
-  return mix(col, vec3(0.3), fill(sdSeg(p, vec2(-0.05, -0.02), vec2(-0.1, -0.12)) - 0.002, PX) * step(head, 0.0));
-}
-// An empty rocking chair rocks by a moonlit window.
-vec3 chRocking(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.05, 0.05, 0.07), vec3(0.1, 0.1, 0.13), uv.y);
-  col = mix(col, vec3(0.3, 0.32, 0.4), step(abs(uv.x - 0.75), 0.1) * step(abs(uv.y - 0.65), 0.15));
-  col = mix(col, vec3(0.08), min(step(abs(uv.x - 0.75), 0.006) * step(abs(uv.y - 0.65), 0.15) + step(abs(uv.y - 0.65), 0.006) * step(abs(uv.x - 0.75), 0.1), 1.0));
-  col = mix(col, vec3(0.06, 0.05, 0.05), step(uv.y, 0.2));
-  col += vec3(0.15, 0.17, 0.22) * step(uv.y, 0.2) * step(abs(uv.x - 0.6 + uv.y), 0.08);
-  vec2 p = rot(0.18 * sin(t * 1.6)) * ((uv - vec2(0.4, 0.2)) * ASP);
-  float chair = max(abs(length(p - vec2(0.0, 0.6)) - 0.6) - 0.008, abs(p.x) - 0.22);
-  chair = min(chair, sdBox(p - vec2(0.0, 0.14), vec2(0.13, 0.012), 0.0));
-  chair = min(chair, sdBox(rot(-0.15) * (p - vec2(-0.13, 0.32)), vec2(0.012, 0.2), 0.0));
-  chair = min(chair, min(sdSeg(p, vec2(-0.11, 0.0), vec2(-0.11, 0.14)), sdSeg(p, vec2(0.11, 0.0), vec2(0.11, 0.14))) - 0.008);
-  chair = min(chair, sdSeg(p, vec2(-0.12, 0.24), vec2(0.12, 0.22)) - 0.008);
-  return mix(col, vec3(0.2, 0.13, 0.08), fill(chair, PX));
-}
-// A blood moon over the graves; a hand rises from the earth.
-vec3 chGrave(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.15, 0.02, 0.04), vec3(0.04, 0.02, 0.06), uv.y);
-  col = mix(col, vec3(0.75, 0.12, 0.08), fill(length((uv - vec2(0.7, 0.72)) * ASP) - 0.12, PX));
-  float ground = 0.25 + 0.03 * sin(uv.x * 8.0);
-  col = mix(col, vec3(0.04, 0.03, 0.04), step(uv.y, ground));
-  for (int i = 0; i < 4; i++) {
-    vec2 q = (uv - vec2(0.12 + float(i) * 0.25, 0.27)) * ASP;
-    col = mix(col, vec3(0.25, 0.24, 0.27), fill(min(sdBox(q - vec2(0.0, 0.06), vec2(0.05, 0.06), 0.0), length(q - vec2(0.0, 0.12)) - 0.05), PX));
+  vec3 col = mix(vec3(0.42, 0.28, 0.3), vec3(0.5, 0.45, 0.38), step(0.5, fract(uv.x * 10.0)));
+  col *= (0.25 + 0.5 * smoothstep(1.1, 0.0, uv.x)) * (0.6 + 0.4 * uv.y);
+  col = mix(col, vec3(0.2, 0.11, 0.06), step(uv.y, 0.07));
+  vec2 p = (uv - vec2(0.5, 0.55)) * ASP;
+  float T = mod(t, 10.0);
+  float face = smoothstep(2.0, 5.0, T) - smoothstep(8.5, 10.0, T);
+  float yaw = 1.4 * (1.0 - face);
+  // The dress, the neck and a scalloped lace collar.
+  col = mix(col, vec3(0.35, 0.04, 0.08) * (0.5 + 0.6 * smoothstep(0.2, -0.2, p.x)), fill(sdBox(p - vec2(0.0, -0.42), vec2(0.27, 0.22), 0.11), PX));
+  col = mix(col, vec3(0.9, 0.85, 0.8) * (0.6 + 0.4 * smoothstep(0.05, -0.05, p.x)), fill(sdBox(p - vec2(0.0, -0.17), vec2(0.045, 0.06), 0.02), PX));
+  vec2 cp = (p - vec2(0.0, -0.21)) / vec2(1.6, 1.0);
+  float ca = atan(cp.y, cp.x);
+  float cr = length(cp);
+  col = mix(col, vec3(0.95, 0.93, 0.88) * (0.7 + 0.3 * smoothstep(0.1, -0.1, p.x)), fill(max(0.075 - cr, cr - 0.12 - 0.015 * abs(sin(ca * 8.0))), 0.004) * step(cp.y, 0.02));
+  // Ringlets: stacked curls on each side, behind the head.
+  for (int i = 0; i < 2; i++) {
+    float sx = i == 0 ? -1.0 : 1.0;
+    vec2 rq = p - vec2(sx * 0.165, 0.0);
+    float ry = clamp(rq.y, -0.24, 0.0);
+    vec2 cq = vec2(rq.x, rq.y - (floor(ry / 0.05) + 0.5) * 0.05);
+    float rd = max(length(cq) - 0.032, max(rq.y, -0.25 - rq.y));
+    col = mix(col, vec3(0.42, 0.18, 0.07) * (0.5 + 0.6 * smoothstep(0.03, -0.03, cq.x + cq.y)), fill(rd, PX));
   }
-  vec2 h = (uv - vec2(0.5, 0.1 + smoothstep(0.0, 1.0, fract(t * 0.12) * 2.0) * 0.12)) * ASP;
-  float hand = min(sdBox(h - vec2(0.0, 0.05), vec2(0.022, 0.07), 0.01), sdBox(h - vec2(0.0, 0.14), vec2(0.03, 0.03), 0.01));
-  for (int j = 0; j < 4; j++) hand = min(hand, sdBox(h - vec2(-0.022 + float(j) * 0.015, 0.19 + 0.01 * sin(t * 6.0 + float(j))), vec2(0.004, 0.025), 0.003));
-  return mix(col, vec3(0.45, 0.5, 0.4), fill(hand, PX) * step(ground, uv.y));
+  // The head: a porcelain sphere with painted features in its own frame.
+  vec2 hp = rot(0.12 * face) * p;
+  vec2 q = hp / vec2(0.92, 1.0) / 0.17;
+  float dh = length(q) - 1.0;
+  vec3 n = vec3(q, sqrt(max(1.0 - dot(q, q), 0.0)));
+  vec3 nl = vec3(n.x * cos(yaw) - n.z * sin(yaw), n.y, n.x * sin(yaw) + n.z * cos(yaw));
+  vec3 Ld = normalize(vec3(-0.5, 0.5, 0.7));
+  float dif = max(dot(n, Ld), 0.0);
+  float spe = pow(max(dot(n, normalize(Ld + vec3(0.0, 0.0, 1.0))), 0.0), 40.0);
+  vec3 hc = vec3(0.96, 0.9, 0.86);
+  float fz = step(0.15, nl.z);
+  hc = mix(hc, vec3(1.0, 0.55, 0.55), (exp(-pow(length(nl.xy - vec2(-0.45, -0.2)) / 0.2, 2.0)) + exp(-pow(length(nl.xy - vec2(0.45, -0.2)) / 0.2, 2.0))) * 0.6 * fz);
+  for (int i = 0; i < 2; i++) {
+    vec2 e = nl.xy - vec2(i == 0 ? -0.36 : 0.36, 0.12);
+    float ew = length(e / vec2(1.0, 0.8));
+    hc = mix(hc, vec3(0.98), step(ew, 0.21) * fz);
+    hc = mix(hc, mix(vec3(0.1, 0.25, 0.6), vec3(0.3, 0.55, 0.95), smoothstep(0.1, -0.12, e.y)), step(length(e), 0.15) * fz);
+    hc = mix(hc, vec3(0.02), step(length(e), 0.07) * fz);
+    hc = mix(hc, vec3(1.0), step(length(e - vec2(-0.05, 0.06)), 0.05) * fz);
+    hc = mix(hc, vec3(0.1, 0.05, 0.05), step(abs(ew - 0.22), 0.04) * step(0.0, e.y) * fz);
+  }
+  hc = mix(hc, vec3(0.75, 0.05, 0.12), step(length((nl.xy - vec2(0.0, -0.44)) / vec2(0.14, 0.07)), 1.0) * fz);
+  float crack = min(sdSeg(nl.xy, vec2(0.12, 0.8), vec2(0.26, 0.45)), min(sdSeg(nl.xy, vec2(0.26, 0.45), vec2(0.17, 0.26)), sdSeg(nl.xy, vec2(0.17, 0.26), vec2(0.3, 0.02))));
+  hc = mix(hc, vec3(0.25, 0.2, 0.2), step(crack, 0.045) * step(0.0, nl.z));
+  float hair = max(step(0.42 + 0.06 * abs(sin(nl.x * 9.0)), nl.y), step(nl.z, -0.15));
+  hc = mix(hc, vec3(0.45, 0.2, 0.08) * (0.8 + 0.3 * sin(atan(nl.x, nl.z) * 10.0 + nl.y * 6.0)), hair);
+  col = mix(col, hc * (0.3 + 0.85 * dif) + vec3(1.0) * spe * 0.5 * (1.0 - hair), fill(dh, 0.04));
+  return col;
+}
+// The rocking chair seen side on: rockers, legs, seat, arm and ladder back.
+float rockD(vec2 p) {
+  float d = max(abs(length(p - vec2(0.0, 0.6)) - 0.6) - 0.012, abs(p.x) - 0.2);
+  d = min(d, min(sdSeg(p, vec2(-0.1, 0.01), vec2(-0.1, 0.17)), sdSeg(p, vec2(0.1, 0.01), vec2(0.11, 0.17))) - 0.012);
+  d = min(d, sdBox(p - vec2(0.0, 0.17), vec2(0.13, 0.016), 0.006));
+  d = min(d, sdSeg(p, vec2(0.11, 0.17), vec2(0.19, 0.55)) - 0.014);
+  d = min(d, sdSeg(p, vec2(0.15, 0.17), vec2(0.24, 0.52)) - 0.01);
+  for (int i = 0; i < 3; i++) {
+    float y = 0.3 + float(i) * 0.08;
+    d = min(d, sdSeg(p, vec2(0.11 + (y - 0.17) * 0.21, y), vec2(0.15 + (y - 0.17) * 0.257, y - 0.01)) - 0.009);
+  }
+  d = min(d, sdSeg(p, vec2(0.17, 0.56), vec2(0.26, 0.53)) - 0.016);
+  d = min(d, sdSeg(p, vec2(-0.11, 0.29), vec2(0.14, 0.31)) - 0.012);
+  return min(d, sdSeg(p, vec2(-0.09, 0.17), vec2(-0.1, 0.29)) - 0.01);
+}
+// An empty rocking chair rocks in a shaft of moonlight.
+// A bare branch crosses the window; the chair's shadow rocks on the floor.
+vec3 chRocking(vec2 uv, float t) {
+  vec2 a = uv * ASP;
+  vec3 col = vec3(0.07, 0.075, 0.1) * (0.7 + 0.3 * uv.y);
+  // The floor: boards that widen toward you.
+  if (uv.y < 0.22) col = vec3(0.09, 0.07, 0.06) * (1.0 - 0.4 * step(0.88, fract(0.9 / (uv.y + 0.12))));
+  // The window: night sky, the moon, a bare branch, thick bars.
+  vec2 wq = uv - vec2(0.74, 0.665);
+  float inW = step(abs(wq.x), 0.12) * step(abs(wq.y), 0.215);
+  if (inW > 0.0) {
+    vec3 sky = mix(vec3(0.12, 0.16, 0.3), vec3(0.05, 0.07, 0.16), uv.y);
+    vec2 mq = (uv - vec2(0.8, 0.79)) * ASP;
+    sky += vec3(0.45, 0.5, 0.6) * exp(-length(mq) * 9.0) * 0.6;
+    sky = mix(sky, vec3(0.9, 0.92, 0.85), fill(length(mq) - 0.045, PX));
+    float br = min(sdSeg(a, vec2(0.8, 0.62), vec2(1.02, 0.72)) - 0.01, min(sdSeg(a, vec2(0.9, 0.665), vec2(0.95, 0.82)) - 0.007, sdSeg(a, vec2(0.95, 0.69), vec2(1.1, 0.66)) - 0.007));
+    sky = mix(sky, vec3(0.02, 0.02, 0.04), fill(br, PX));
+    col = sky;
+    col = mix(col, vec3(0.04, 0.035, 0.04), max(step(abs(wq.x), 0.008), step(abs(wq.y - 0.02), 0.008)));
+  }
+  col = mix(col, vec3(0.05, 0.04, 0.04), (1.0 - inW) * step(abs(wq.x), 0.135) * step(abs(wq.y), 0.23));
+  // Sheer curtains sway at both sides of the window.
+  for (int i = 0; i < 2; i++) {
+    float sx = i == 0 ? -1.0 : 1.0;
+    float cx = wq.x - sx * (0.11 - 0.012 * sin(t * 0.7 + wq.y * 6.0 + float(i)));
+    col = mix(col, vec3(0.55, 0.58, 0.65), step(abs(cx), 0.035 + 0.01 * wq.y) * step(abs(wq.y), 0.23) * (0.25 + 0.1 * sin(wq.x * 90.0 + t)));
+  }
+  // The moon shaft: the window swept down to the floor.
+  vec2 dirB = vec2(-0.32, -0.565);
+  float lo = max(max(min((uv.x - 0.62) / dirB.x, (uv.x - 0.86) / dirB.x), min((uv.y - 0.45) / dirB.y, (uv.y - 0.88) / dirB.y)), 0.0);
+  float hi = min(min(max((uv.x - 0.62) / dirB.x, (uv.x - 0.86) / dirB.x), max((uv.y - 0.45) / dirB.y, (uv.y - 0.88) / dirB.y)), 1.0);
+  col += vec3(0.25, 0.3, 0.42) * step(lo, hi) * (1.0 - inW) * (0.25 + 0.1 * fbm(a * 6.0 + vec2(t * 0.1, 0.0))) * 0.6;
+  // The rocking: the chair rolls on its rockers.
+  float th = 0.16 * sin(t * 1.4);
+  vec2 base = vec2(0.53, 0.1);
+  vec2 C = base + vec2(-th * 0.6, 0.6);
+  // The lit patch on the floor, cut by the bars and the chair's shadow.
+  float px = uv.x - (0.2 - uv.y) * 0.6;
+  if (uv.y < 0.2 && uv.y > 0.02 && px > 0.18 && px < 0.5) {
+    float wu = (px - 0.18) / 0.32, wv = (uv.y - 0.02) / 0.18;
+    float lit = 1.0 - max(step(abs(wu - 0.5), 0.045), step(abs(wv - 0.55), 0.06));
+    float hgt = (base.y - a.y) / 0.35;
+    vec2 sw = vec2(a.x + hgt * 0.9, base.y + hgt);
+    float sh = step(0.0, hgt) * fill(rockD(rot(-th) * (sw - C) + vec2(0.0, 0.6)), 0.006);
+    col += vec3(0.32, 0.36, 0.48) * lit * (1.0 - sh) * smoothstep(0.0, 0.08, min(min(wu, 1.0 - wu), min(wv, 1.0 - wv)) + 0.04);
+  }
+  // The chair: dark wood with a cold moon rim on its far edges.
+  vec2 cq = rot(-th) * (a - C) + vec2(0.0, 0.6);
+  float d = rockD(cq);
+  float rim = fill(d, PX) * (1.0 - fill(rockD(cq + vec2(0.012, 0.01)), PX));
+  col = mix(col, vec3(0.11, 0.07, 0.05), fill(d, PX));
+  return col + vec3(0.4, 0.45, 0.6) * rim * 0.8;
+}
+// The headstones: round tops, a cross, a tall obelisk.
+float graveD(vec2 q, int k) {
+  if (k == 1) return min(sdBox(q - vec2(0.0, 0.08), vec2(0.014, 0.08), 0.0), sdBox(q - vec2(0.0, 0.115), vec2(0.045, 0.013), 0.0));
+  if (k == 2) return max(max(abs(q.x) - (0.034 - q.y * 0.06), q.y - 0.22 + abs(q.x) * 1.8), -q.y);
+  return min(sdBox(q - vec2(0.0, 0.05), vec2(0.045, 0.05), 0.0), length(q - vec2(0.0, 0.1)) - 0.045);
+}
+// A blood moon hangs over the graves; mist creeps between the stones.
+// A hand claws up out of the earth, flexes, and sinks back.
+vec3 chGrave(vec2 uv, float t) {
+  vec2 a = uv * ASP;
+  vec3 col = mix(vec3(0.3, 0.04, 0.05), vec3(0.04, 0.01, 0.05), smoothstep(0.2, 1.0, uv.y));
+  vec2 m = a - vec2(0.95, 0.72);
+  float md = length(m);
+  col += vec3(0.6, 0.08, 0.05) * exp(-md * 5.0) * 0.6;
+  vec3 moon = vec3(0.88, 0.2, 0.1) * (0.75 + 0.35 * fbm(m * 14.0 + 2.0)) * (0.7 + 0.3 * sqrt(max(1.0 - md * md / 0.0169, 0.0)));
+  col = mix(col, moon, fill(md - 0.13, PX));
+  float cl = smoothstep(0.5, 0.7, fbm(vec2(a.x * 4.0 - t * 0.05, a.y * 12.0))) * smoothstep(0.5, 0.65, uv.y) * smoothstep(0.95, 0.7, uv.y);
+  col = mix(col, vec3(0.08, 0.02, 0.04), cl * 0.7);
+  // A bat flaps across the sky.
+  vec2 bp = a - vec2(mod(t * 0.12, 1.8) - 0.2, 0.78 + 0.04 * sin(t * 0.9));
+  float fl = sin(t * 12.0);
+  float bat = min(length(bp / vec2(1.0, 1.4)) - 0.012, sdSeg(vec2(abs(bp.x), bp.y), vec2(0.008, 0.0), vec2(0.055, 0.02 * fl)) - 0.009);
+  col = mix(col, vec3(0.02, 0.01, 0.02), fill(bat, PX));
+  // A dead tree.
+  float tr = sdSeg(a, vec2(0.12, 0.2), vec2(0.16, 0.55)) - 0.025;
+  tr = min(tr, sdSeg(a, vec2(0.16, 0.55), vec2(0.1, 0.8)) - 0.015);
+  tr = min(tr, sdSeg(a, vec2(0.16, 0.55), vec2(0.3, 0.72)) - 0.014);
+  tr = min(tr, sdSeg(a, vec2(0.3, 0.72), vec2(0.42, 0.75)) - 0.009);
+  tr = min(tr, sdSeg(a, vec2(0.1, 0.8), vec2(0.05, 0.9)) - 0.008);
+  tr = min(tr, sdSeg(a, vec2(0.23, 0.64), vec2(0.25, 0.82)) - 0.009);
+  col = mix(col, vec3(0.03, 0.01, 0.02), fill(tr, PX));
+  // The ground and the stones, rimmed by the moon on their right.
+  float gy = 0.24 + 0.04 * sin(a.x * 3.0 + 0.5) + 0.015 * sin(a.x * 11.0);
+  col = mix(col, mix(vec3(0.04, 0.02, 0.03), vec3(0.2, 0.04, 0.04), smoothstep(gy - 0.03, gy, a.y)), step(a.y, gy));
+  for (int i = 0; i < 5; i++) {
+    float gx = i == 0 ? 0.24 : i == 1 ? 0.42 : i == 2 ? 0.66 : i == 3 ? 0.95 : 1.18;
+    int k = i == 2 ? 1 : i == 4 ? 2 : 0;
+    float sc = i == 0 ? 0.75 : 1.0;
+    vec2 q = rot(i == 0 ? 0.2 : i == 3 ? -0.08 : 0.0) * (a - vec2(gx, 0.24 + 0.04 * sin(gx * 3.0 + 0.5) + 0.015 * sin(gx * 11.0) - 0.02)) / sc;
+    float d = graveD(q, k);
+    float rim = 1.0 - fill(graveD(q - vec2(0.012, 0.006), k), PX);
+    col = mix(col, mix(vec3(0.17, 0.15, 0.17), vec3(0.75, 0.3, 0.28), rim * 0.8), fill(d, PX));
+  }
+  // The hand rises, its fingers open and curl, then it sinks.
+  float T = mod(t, 10.0);
+  float rise = smoothstep(0.5, 4.5, T) - smoothstep(8.0, 9.8, T);
+  float curl = (0.5 - 0.5 * cos((T - 4.5) * 2.2)) * step(4.5, T) * rise;
+  float y0 = 0.12;
+  vec2 h = a - vec2(0.75, y0 - 0.24 + 0.24 * rise);
+  float hd = min(sdBox(h - vec2(0.0, 0.05), vec2(0.024, 0.08), 0.012), sdBox(h - vec2(0.0, 0.15), vec2(0.036, 0.035), 0.015));
+  for (int j = 0; j < 4; j++) {
+    float fj = float(j);
+    float ang = (fj - 1.5) * 0.2;
+    vec2 b0 = vec2(-0.027 + fj * 0.018, 0.18);
+    vec2 b1 = b0 + vec2(sin(ang), cos(ang)) * 0.045;
+    vec2 b2 = b1 + vec2(sin(ang - curl * 1.6), cos(ang - curl * 1.6)) * 0.036;
+    hd = min(hd, min(sdSeg(h, b0, b1), sdSeg(h, b1, b2)) - 0.009);
+  }
+  hd = min(hd, sdSeg(h, vec2(-0.034, 0.14), vec2(-0.075, 0.18 - curl * 0.02)) - 0.01);
+  vec3 skin = vec3(0.55, 0.6, 0.5) * (0.5 + 0.6 * smoothstep(-0.03, 0.03, h.x));
+  skin = mix(skin, vec3(0.2, 0.17, 0.2), step(h.y, 0.035 + 0.01 * sin(h.x * 120.0)));
+  col = mix(col, skin, fill(hd, PX) * step(y0, a.y));
+  col = mix(col, vec3(0.12, 0.06, 0.05), fill(length((a - vec2(0.75, y0)) / vec2(0.1, 0.022)) - 1.0, 0.1) * step(a.y, y0 + 0.02));
+  for (int j = 0; j < 3; j++) {
+    float fj = float(j);
+    float ft = fract(T * 0.4 + fj * 0.33);
+    vec2 dp = vec2(0.75 + (fj - 1.0) * 0.04 + (fj - 1.0) * ft * 0.05, y0 + 0.24 * rise * (1.0 - ft * ft) + 0.02);
+    col = mix(col, vec3(0.15, 0.08, 0.06), fill(length(a - dp) - 0.011, PX) * step(0.3, rise) * step(T, 8.0));
+  }
+  // Mist drifts low over everything.
+  float fg = smoothstep(0.45, 0.8, fbm(vec2(a.x * 2.5 - t * 0.08, a.y * 7.0 + t * 0.03))) * smoothstep(0.34, 0.08, uv.y);
+  return mix(col, vec3(0.5, 0.28, 0.3), fg * 0.55);
 }
 // A phone rings in an empty room; the clock reads three.
 vec3 chThreeAM(vec2 uv, float t) {
@@ -5347,7 +5519,7 @@ export const CH_LIGHT = [
   [0.66, 0.59, 0.65], [0.08, 0.45, 0.3], [0.36, 0.15, 0.37], [0.7, 0.39, 0.37], [0.09, 0.35, 0.11], [0.69, 0.49, 0.78],
   [0.1, 0.27, 0.36], [0.77, 0.43, 0.35], [0.68, 0.75, 0.88], [0.35, 0.25, 0.22], [0.38, 0.25, 0.3], [0.66, 0.21, 0.43],
   [0.35, 0.19, 0.15], [0.83, 0.62, 0.63], [0.16, 0.11, 0.18], [0.32, 0.22, 0.14], [0.46, 0.35, 0.28], [0.77, 0.51, 0.53],
-  [0.5,  0.5,  0.5], [0.25,  0.2,  0.2], [0.08,  0.08,  0.1], [0.2,  0.05,  0.05], [0.06,  0.04,  0.05], [0.35,  0.1,  0.03],
+  [0.37, 0.38, 0.4], [0.26, 0.2, 0.18], [0.09, 0.1, 0.12], [0.36, 0.06, 0.05], [0.06,  0.04,  0.05], [0.35,  0.1,  0.03],
   [0.3,  0.32,  0.38], [0.7,  0.8,  0.9], [0.9,  0.8,  0.5], [0.15,  0.2,  0.4], [0.15,  0.06,  0.07], [0.15,  0.1,  0.05],
   [0.05,  0.05,  0.06], [0.2,  0.4,  0.2], [0.05,  0.1,  0.2], [0.75,  0.45,  0.3], [0.25,  0.3,  0.7], [0.12,  0.12,  0.2],
   [0.15,  0.45,  0.6], [0.75,  0.85,  0.95], [0.85,  0.6,  0.15], [0.15,  0.15,  0.1], [0.75,  0.55,  0.5], [0.2,  0.5,  0.25],
