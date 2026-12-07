@@ -4,7 +4,7 @@
 // The billows bake once at load, on the GPU, in the dust's flow frame.
 // Front to back, interleaved gradient noise jitter, Beer-Lambert, baked self-shade.
 import {
-  Fn, Loop, If, Break, float, int, vec2, vec3, vec4, uniform, texture, texture3D, uv, positionWorld, cameraPosition, screenCoordinate,
+  Fn, Loop, If, Break, float, int, vec2, vec3, vec4, uniform, texture, texture3D, uv, positionWorld, cameraPosition, cameraProjectionMatrix, screenCoordinate, screenSize,
   normalize, length, atan, cos, sin, exp, log, pow, sqrt, max, min, abs, clamp, fract, floor, dot, step, mix,
 } from 'three/tsl';
 import {
@@ -284,7 +284,18 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
           const angB = phi.div(TAU).sub(U.pat).sub(om.mul(U.tB)).sub(U.offB);
           const nA = look3(angA, rf, yu), nB = look3(angB, rf, yu);
           const wB = float(1).sub(U.wA);
-          const d = billow(nA.r, fill).mul(U.wA).add(billow(nB.r, fill).mul(wB));
+          // K: torusDust's erosion. Fine noise wears the billow edges close in.
+          // The cells are R / 400; they show once a pixel spans under half a cell.
+          const fp = t.mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y));
+          const wD = sstep(0.5, 0.15, fp.div(R / 400));
+          const erA = float(0).toVar(), erB = float(0).toVar();
+          If(wD.greaterThan(0.002), () => {
+            const fine = (ang) => tex(vec3(cos(ang.mul(TAU)).mul(rf), yu.mul(HD / R), sin(ang.mul(TAU)).mul(rf)).mul(200));
+            const er = (n) => n.b.mul(0.6).add(n.a.mul(0.4)).sub(0.5).mul(wD.mul(0.4));
+            erA.assign(er(fine(angA)));
+            erB.assign(er(fine(angB)));
+          });
+          const d = billow(nA.r.add(erA), fill).mul(U.wA).add(billow(nB.r.add(erB), fill).mul(wB));
           // K: QBAKE's shade: the dust toward the light at the centre.
           const shd = nA.g.mul(U.wA).add(nB.g.mul(wB)), dep = nA.a.mul(U.wA).add(nB.a.mul(wB));
           rho.assign(d.mul(dEnv).mul(vert).mul(U.dustK));
