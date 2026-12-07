@@ -6,6 +6,7 @@ import { camera, scene, spinning } from './world.ts';
 import { clay, clayHeight, rebuild } from './pot.ts';
 import { grow, stepFold } from './clay.ts';
 import { follow } from './view.ts';
+import { noteHeight } from './ruler.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 // Reduced motion spins the wheel only while the hand works.
@@ -43,7 +44,10 @@ function loop(now: number) {
       const sinking = stepFold(clay, step);
       sinkingNow = sinking;
       if (sinking) state.dirty = true;
-      moving = follow(clayHeight(), step) || sinking;
+      const h = clayHeight();
+      // Only a standing pot counts toward the best mark.
+      if (clay.fold < 0) noteHeight(h, now);
+      moving = follow(h, step) || sinking;
     } finally { draw(); }
     lastDraw = now;
     // At rest, with the view settled, the loop stops.

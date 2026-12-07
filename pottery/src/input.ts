@@ -5,6 +5,7 @@ import { canvas } from './setup.ts';
 import { camera, spinning } from './world.ts';
 import { state } from './state.ts';
 import { clay, clayHeight, newLump } from './pot.ts';
+import { saveBest } from './ruler.ts';
 import { centre, pull, push, WOBBLE } from './clay.ts';
 
 const ray = new Raycaster();
@@ -82,7 +83,7 @@ export function bindPointer(wake: () => void) {
     }
     wake();
   });
-  const up = () => { state.pressed = false; canvas.classList.remove('pulling'); wake(); };
+  const up = () => { state.pressed = false; canvas.classList.remove('pulling'); saveBest(); wake(); };
   canvas.addEventListener('pointerup', e => {
     // After a fold, a tap puts a fresh lump on the wheel.
     const tap = Math.hypot(e.clientX - downX, e.clientY - downY) < 12;

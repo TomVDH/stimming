@@ -8,6 +8,7 @@ import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { WHEEL, wake } from '../loop.ts';
 import { key, sky } from '../world.ts';
+import { placeRuler, RULER } from '../ruler.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 const lump = () => { newLump(); wake(); };
@@ -46,12 +47,15 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     slider('slump', 'Slump, seconds', 0.3, 5, 0.05, FOLD.slump, v => { FOLD.slump = v; }),
     slider('angle', 'Flop angle', 0.5, 2.6, 0.05, FOLD.angle, v => { FOLD.angle = v; }),
     slider('heap', 'Heap height', 0.1, 0.5, 0.01, FOLD.heap, v => { FOLD.heap = v; }),
+    slider('rx', 'Ruler across', -1.6, 1.6, 0.01, RULER.x, v => { RULER.x = v; placeRuler(); }, 'Ruler'),
+    slider('rz', 'Ruler depth', -1.8, 1.2, 0.01, RULER.z, v => { RULER.z = v; placeRuler(); }),
     slider('key', 'Key light', 0, 5, 0.05, key.intensity, v => { key.intensity = v; }, 'Light'),
     slider('sky', 'Soft fill', 0, 3, 0.05, sky.intensity, v => { sky.intensity = v; }),
     slider('expo', 'Exposure', 0.3, 3, 0.01, 1, v => { renderer.toneMappingExposure = v; }),
     camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
     camRow('dist', 'Camera distance', 1, 10, 0.05),
     camRow('y', 'Camera height', -1, 6, 0.05),
+    camRow('lx', 'Look across', -1, 1, 0.01),
     camRow('ly', 'Look at height', -0.5, 1.5, 0.01),
     camRow('fov', 'Lens', 10, 70, 1),
     camRow('fit', 'Fit width', 0.4, 3, 0.05),
