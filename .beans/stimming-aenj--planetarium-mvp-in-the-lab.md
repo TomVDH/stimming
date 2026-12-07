@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T01:33:41Z
+updated_at: 2026-12-07T01:37:57Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -60,3 +60,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: the noise clouds looked fake (Tom: 'clouds look fake and weird'). NASA's Blue Marble (2002) cloud map replaces them, with Tom's yes: 2048 × 1024, 430 KB as WebP; maps now 2.2 MB. Reflectance, shadows, glint and lights under cloud, and the haze over cloud tops stay. The storms and the drift go.
 
 - 2026-12-06: coasts (Tom: 'alpha blending between continents and ocean not so good'). The relief grey was inverted (sea 255), so the bump put a rim on every coast and read mountains as pits; the sea mask marked shelves (Persian Gulf, India's west coast) as land. New relief map: GEBCO the right way up; land mask from GEBCO height 0 plus the July colour, box-averaged to 4096. 225 KB, was 545 KB.
+
+- 2026-12-06: the sea's glint is mottled: wind noise scales the sea's roughness 0.45 to 2 in patches. Tom: 'ocean lets improve a little bit'.

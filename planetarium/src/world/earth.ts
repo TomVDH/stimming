@@ -1,7 +1,7 @@
 // Earth's surface: two months' colour, relief, sea glint, night lights and clouds.
 // Maps: NASA Blue Marble Next Generation, Black Marble 2016, GEBCO relief, Blue Marble clouds.
 import { MeshPhysicalNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Texture, type Vector3 } from 'three/webgpu';
-import { bumpMap, dot, float, mix, modelWorldMatrixInverse, normalWorld, normalize, positionLocal, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { bumpMap, dot, float, mix, modelWorldMatrixInverse, mx_fractal_noise_float, normalWorld, normalize, positionLocal, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { makeClouds } from './clouds.ts';
 
 export type EarthMaps = { jan: Texture; jul: Texture; night: Texture; relief: Texture; clouds: Texture };
@@ -38,8 +38,10 @@ export function earthMaterial(maps: EarthMaps, sun: Vector3) {
   // A cloud passes 1 - R of the light, down to the ground and up again.
   const ground = mix(texture(maps.jan).rgb, texture(maps.jul).rgb, season).mul(float(1).sub(shade));
   material.colorNode = mix(ground.mul(float(1).sub(cover)), vec3(1), cover);
+  // Wind roughens the sea in patches, so the glint is mottled.
+  const wind = mx_fractal_noise_float(p.mul(24), 4).mul(1.4).add(1).clamp(0.45, 2);
   // The sea is smooth and glints; the land and the clouds are rough.
-  material.roughnessNode = mix(mix(glint, float(0.95), height.a), float(1), cover);
+  material.roughnessNode = mix(mix(glint.mul(wind), float(0.95), height.a), float(1), cover);
   material.specularIntensityNode = float(1).sub(cover);
   material.normalNode = bumpMap(height.r, relief.mul(float(1).sub(cover)));
   // City lights show past the terminator, in warm sodium light; clouds hide them.

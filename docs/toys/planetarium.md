@@ -126,7 +126,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
 | `src/world/bodies.ts` | 45 | The worlds' sizes, shapes, tilts, days, distances and axes |
 | `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
-| `src/world/earth.ts` | 50 | Earth's maps and material: season blend, relief, sea glint, night lights, clouds |
+| `src/world/earth.ts` | 52 | Earth's maps and material: season blend, relief, sea glint, night lights, clouds |
 | `src/world/clouds.ts` | 35 | Earth's clouds from the cloud map: reflectance, thickness, the shadow's step on the map |
 | `src/world/air.ts` | 128 | Earth's air in TSL: the ray march, the limb shell, the air on Earth's material, and the Sun's light along a sight line |
 | `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
@@ -156,7 +156,7 @@ Earth's material:
 |---|---|---|
 | Colour | `earth-jan.webp`, `earth-jul.webp` | Blended by the season: 0 in mid-January, 1 in mid-July, by today's date |
 | Relief | `earth-relief.webp`, grey | A bump map, 0 at sea level; mountains shade the light at the terminator |
-| Sea | `earth-relief.webp`, alpha (0 is sea) | Sea roughness 0.25 (Glint), land 0.95; water's IOR 1.333. The mask is water where GEBCO's height is 0 and the July colour is water (blue not under red, red under 110 of 255), at 5400 px, box-averaged to 4096, so coasts blend over a texel. Shallow shelves and lakes are water; sea ice is land |
+| Sea | `earth-relief.webp`, alpha (0 is sea) | Sea roughness 0.25 (Glint) times a wind noise, 0.45 to 2, in patches about 250 km across, so the glint is mottled; land 0.95; water's IOR 1.333. The mask is water where GEBCO's height is 0 and the July colour is water (blue not under red, red under 110 of 255), at 5400 px, box-averaged to 4096, so coasts blend over a texel. Shallow shelves and lakes are water; sea ice is land |
 | Night lights | `earth-night.webp` | Warm sodium light past the terminator, on the geometric normal; clouds hide up to 72 % |
 | Clouds | `earth-clouds.webp`, grey | The map decodes to the clouds' reflectance R; the ground shows through at 1 - R, down and up. Each cloud's shadow falls 6 km below it, away from the Sun. Under clouds: no glint, no relief, roughness 1 |
 | Sunlight | The transmittance table | The Sun's light crosses the air down to the ground: it reddens and dims toward the terminator. Scales the colour and the glint. Cloud tops take it 6 km up |
