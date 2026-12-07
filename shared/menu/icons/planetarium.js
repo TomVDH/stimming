@@ -28,7 +28,7 @@ export const markup = `<defs>
 </g>`;
 
 export function draw(svg) {
-  const { gsap, reduce } = context(svg, 'planetarium');
+  const { gsap, reduce, $ } = context(svg, 'planetarium');
   const f = n => +n.toFixed(2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const DEG = Math.PI / 180;
@@ -70,14 +70,36 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer slides the dawn along the upper limb.
   const aim = p => p && tw({ a: clamp(Math.atan2(p[1] - C[1], p[0] - C[0]) / DEG, -175, -15) }, 1.6);
+  const rise = () => tw({ up: 1, k: 0.72 }, 2.2, 'power1.inOut');
+  const settle = () => tw({ ...REST }, 2, 'power2.inOut');
+  // The Lab calls play and rest and passes no pointer.
+  // The tile's own listeners feed the pointer while the icon plays.
+  const tile = $('planetarium');
+  let live = false, at = null;
+  const local = e => {
+    const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+    return [v.x + ((e.clientX - r.left) / r.width) * v.width, v.y + ((e.clientY - r.top) / r.height) * v.height];
+  };
+  // This runs before the Lab's own enter, so play finds the point.
+  tile.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') at = local(e); });
+  tile.addEventListener('pointermove', e => { if (live && e.pointerType !== 'touch') aim(local(e)); });
   return {
     enter(p) {
-      tw({ up: 1, k: 0.72 }, 2.2, 'power1.inOut');
+      rise();
       aim(p);
     },
     move: aim,
-    leave() {
-      tw({ ...REST }, 2, 'power2.inOut');
+    leave: settle,
+    play() {
+      live = true;
+      rise();
+      aim(at);
+      return { kill() {} };
+    },
+    rest() {
+      live = false;
+      at = null;
+      settle();
     },
   };
 }
