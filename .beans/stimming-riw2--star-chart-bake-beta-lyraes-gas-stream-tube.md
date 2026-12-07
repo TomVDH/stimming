@@ -1,0 +1,19 @@
+---
+# stimming-riw2
+title: 'Star Chart: bake Beta Lyrae''s gas stream tube'
+status: in-progress
+type: task
+created_at: 2026-12-07T01:04:36Z
+updated_at: 2026-12-07T01:04:36Z
+parent: stimming-e35i
+---
+
+Tom, 2026-12-06: bake all the low-risk live parts. Bake 2 of 4.
+
+The live march ran the stream tube, 11 segments, twice per sample. The tube holds still in the donor's frame, so it bakes once into a 3D texture (R16F, about 0.03 R a texel); the clump noise stays live.
+
+- [x] GBAKE shader and 3D texture, baked when a path first shows
+- [x] VOL reads the bake; live path behind the Dev row Bake, Binary stream
+- [x] QA: full view, baked against live: mean 0.32 of 255, max 4
+- [x] Doc line in docs/toys/starchart.md
+- [ ] Tom judges live

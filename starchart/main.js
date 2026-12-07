@@ -810,11 +810,12 @@ const ui = initPage({ id: ID, bar: {
     { type: 'choice', id: 'fpsCap', group: 'Frames', label: 'Frame cap', hint: 'Frames a second while the star moves; Unlimited follows the screen.', value: '0', persist: true, options: [['0', 'Unlimited'], ['60', '60'], ['30', '30'], ['24', '24']].map(([value, label]) => ({ value, label })), onPick: () => poke() },
     { type: 'slider', id: 'frameBlend', group: 'Frames', label: 'Frame blending', hint: 'How much of the last frame stays in the new one; 0 is off.', min: 0, max: 0.9, step: 0.05, value: 0, persist: true, onInput: () => poke() },
     { type: 'slider', id: 'motionBlur', group: 'Frames', label: 'Motion blur', hint: 'The shutter: a share of the camera move between frames. 0 is off.', min: 0, max: 1, step: 0.05, value: 0, persist: true, onInput: () => poke() },
+    // Bakes: off runs a baked part live, for an A/B (stimming-r8gv).
+    { type: 'toggle', id: 'bakeSurf', group: 'Bake', label: 'Star surface', hint: 'The surface\'s still fields from a per-star bake. Off draws them live.', value: true, onToggle: () => poke() },
+    { type: 'toggle', id: 'bakeGas', group: 'Bake', label: 'Binary stream', hint: 'Beta Lyrae\'s gas stream from a bake in the donor\'s frame. Off traces it live.', value: true, onToggle: () => poke() },
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
-    // Bakes: off runs a baked part live, for an A/B (stimming-r8gv).
-    { type: 'toggle', id: 'bakeSurf', group: 'Bake', label: 'Star surface', hint: 'The surface\'s still fields from a per-star bake. Off draws them live.', value: true, onToggle: () => poke() },
     // The choir and rumble switches and levels live in Settings (Tom, 2026-11-24).
     ...[['sndFxLvl', 'Interaction level']].map(([id, label]) => ({ type: 'slider', id, group: 'Sound', label, min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() })),
     ...[['sndBlast', 'Tap: brass blast'], ['sndGlow', 'Tap: glow chord'], ['sndLift', 'Prominence lift'], ['sndDim', 'Egg: Great Dimming'], ['sndPrime', 'Egg: primes'], ['sndProbe', 'Egg: probe beacon'], ['sndTick', 'Egg: neutrino ticks']].map(([id, label]) => ({ type: 'toggle', id, group: 'Sound', label, value: true, persist: true })),
@@ -1325,7 +1326,7 @@ const frameState = {
   egg: new Float32Array(16), dim: new Float32Array(8),
   hole: new Float32Array(4), holeSky: new Float32Array(2), holeF: new Float32Array(2), holeV: new Float32Array(4), holeQ: new Float32Array(4),
   ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), cmeW: new Float32Array(MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, veil: new Float32Array(4), clump: new Float32Array(8), clump2: new Float32Array(8), acc: new Float32Array(4), acc2: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
-  bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48),
+  bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48), pathD: new Float32Array(48),
 };
 // The view on the last frame: motion blur maps each pixel to where it stood then.
 const was = { cx: 0, cy: 0, hw: 1, hh: 1, ok: false };
@@ -1461,16 +1462,17 @@ function makeFrame() {
     f.binD.set([bn.rd, bn.th, bn.jet, bn.light]);
     f.binN.set([...toView([0, 1, 0]), 0]);
     f.gas.set([1, 2.5 * bn.light * fxv('fxVolLight'), 3 * bn.heat, 4.5 * bn.heat]);
-    streamPath(bn).forEach((q, k) => f.path.set([...toView(q.slice(0, 3)), q[3]], k * 4));
+    streamPath(bn).forEach((q, k) => { f.path.set([...toView(q.slice(0, 3)), q[3]], k * 4); f.pathD.set(q, k * 4); });
   } else { f.bin.fill(0); f.binD.fill(0); f.binN.fill(0); f.gas.fill(0); }
   f.data = ren.data;
   f.bloomLevels = D.rung >= 2 ? 3 : 5;
   f.bloomFall = fxv('fxBloomFall');
+  f.surfBake = gv('bakeSurf', true) ? 1 : 0;
+  f.gasBake = gv('bakeGas', true) ? 1 : 0;
   f.bloomKnee = fxv('fxBloomKnee');
   // The slowest rung marches the haze and the light rays in fewer steps.
   f.march = D.rung >= 3 ? 0.56 : 1;
   f.frameNo = calm ? 0 : frameNo;
-  f.surfBake = gv('bakeSurf', true) ? 1 : 0;
   f.sc = Math.max(1, view.H / 900);
   // The detail ladder can drop the resolution mid-zoom; the grain follows CSS pixels.
   f.dpr = view.H / Math.max(1, cssH);

@@ -170,6 +170,34 @@ float cells(vec3 p) {
 }
 `;
 
+/* ---------- a binary's stream: the tube along the path gravity traced ---------- */
+// The tube at p round 12 path points; the bake and the live march share it.
+const STREAM_TUBE = `
+float tube(vec3 p, vec4 path[12]) {
+  // A cheap bound: far from the line from the donor to the rim, nothing lies.
+  vec3 a0 = path[0].xyz, ab0 = path[11].xyz - a0;
+  vec3 d0 = p - a0 - ab0 * clamp(dot(p - a0, ab0) / dot(ab0, ab0), 0.0, 1.0);
+  if (dot(d0, d0) > 1.2) return 0.0;
+  float st = 0.0;
+  for (int i = 0; i < 11; i++) {
+    vec3 a = path[i].xyz, ab = path[i + 1].xyz - a;
+    float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+    float w = mix(path[i].w, path[i + 1].w, t);
+    vec3 dd = p - a - ab * t;
+    st = max(st, exp(-dot(dd, dd) / (w * w)));
+  }
+  return st;
+}`;
+// The bake's texel: about 0.03 R; the box reaches 1.1 R past the path.
+const SG_STEP = 0.03, SG_PAD = 1.1;
+const GBAKE = `${HEAD}
+uniform vec4 uPathD[12];
+uniform vec3 uBox0, uBoxL, uRes;
+uniform float uZ;
+out vec4 o;
+${STREAM_TUBE}
+void main() { o = vec4(tube(uBox0 + uBoxL * vec3(gl_FragCoord.xy / uRes.xy, uZ), uPathD), 0.0, 0.0, 1.0); }`;
+
 /* ---------- the star surface's still fields, baked per star ---------- */
 // Four fbm fields hang on the surface point alone: two warp axes, two filament fields.
 // A 512 cube map in half floats holds them; the sky pass reads it.
@@ -1951,6 +1979,9 @@ uniform float uTime, uDens, uDust, uLight, uCorona, uBend;
 // A binary's gas: the partner (centre in R, on), its disc, its axis, and the stream's path.
 // uGas: on, scattered light, own heat. uPath: 12 points in R and the stream's width.
 uniform vec4 uBin, uBinD, uBinN, uGas, uPath[12];
+// The stream's tube, baked in the donor's frame: the box's corner and size in R, and 1 when on.
+uniform highp sampler3D uStreamT;
+uniform vec4 uSBox0, uSBoxL;
 // A pulsar's beams through dust: the magnetic axis in the view frame, and the beams' light.
 uniform vec4 uLh;
 // The same flash weight: a fast spin may not strobe the forward lobe.
@@ -2036,19 +2067,15 @@ float arms(float s, float phi) {
 }
 // The band between the stars: a tube along the path gravity traced, broadest at the donor's neck.
 // Clumps flow down it toward the disc.
+${STREAM_TUBE}
 float stream(vec3 p) {
-  // A cheap bound: far from the line from the donor to the rim, nothing lies.
-  vec3 a0 = uPath[0].xyz, ab0 = uPath[11].xyz - a0;
-  vec3 d0 = p - a0 - ab0 * clamp(dot(p - a0, ab0) / dot(ab0, ab0), 0.0, 1.0);
-  if (dot(d0, d0) > 1.2) return 0.0;
-  float st = 0.0;
-  for (int i = 0; i < 11; i++) {
-    vec3 a = uPath[i].xyz, ab = uPath[i + 1].xyz - a;
-    float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
-    float w = mix(uPath[i].w, uPath[i + 1].w, t);
-    vec3 dd = p - a - ab * t;
-    st = max(st, exp(-dot(dd, dd) / (w * w)));
-  }
+  float st;
+  if (uSBox0.w > 0.0) {
+    // The tube holds still in the donor's frame: one lookup in the bake.
+    vec3 u = (uToSun * p - uSBox0.xyz) / uSBoxL.xyz;
+    if (any(lessThan(u, vec3(0.0))) || any(greaterThan(u, vec3(1.0)))) return 0.0;
+    st = texture(uStreamT, u).r;
+  } else st = tube(p, uPath);
   return st * (0.6 + 0.8 * gn(p * 6.0 - vec3(uTime * 0.6, 0.0, 0.0)));
 }
 float gas(vec3 p) {
@@ -3847,6 +3874,8 @@ export async function makeRender(gl, opts = {}) {
     vol: program(gl, TRI_VS, VOL),
     up: program(gl, TRI_VS, UP),
     bake: program(gl, TRI_VS, BAKE),
+    sbake: program(gl, TRI_VS, SBAKE),
+    gbake: program(gl, TRI_VS, GBAKE),
     hbake: program(gl, TRI_VS, HBAKE),
     qbake: program(gl, TRI_VS, QBAKE),
     nbake: program(gl, TRI_VS, NBAKE),
@@ -3854,7 +3883,6 @@ export async function makeRender(gl, opts = {}) {
     dirt: program(gl, TRI_VS, DIRT),
     blur: program(gl, TRI_VS, BLUR),
     acc: program(gl, TRI_VS, ACC),
-    sbake: program(gl, TRI_VS, SBAKE),
     ...(opts.fluid ? fluidPrograms(gl) : {}),
   });
   step();
@@ -3951,13 +3979,6 @@ export async function makeRender(gl, opts = {}) {
   }
   // The bake runs during the load, at the house bend, so no star waits for it.
   rebake({ bend: 1 });
-  // Each bake finishes on the GPU before the next starts, so the intro keeps its frames.
-  await settled(gl); step();
-  // The holes' cloud bake: made once at load; no hole changes it.
-  const holeB = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_3D, holeB);
-  gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RG16F, HB_W, HB_H, HB_D);
-  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.REPEAT);
   // The star surface's still fields: one cube map, baked again for each star's scale.
   const surfT = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, surfT);
@@ -3983,6 +4004,50 @@ export async function makeRender(gl, opts = {}) {
     }
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X, null, 0);
   }
+  // A binary's stream tube in the donor's frame, baked when its path first shows.
+  let gasT = null, gasPath = null;
+  const gasBox = new Float32Array(4), gasSize = new Float32Array(4);
+  function gasBake(pathD) {
+    if (gasPath && pathD.every((x, i) => x === gasPath[i])) return;
+    gasPath = pathD.slice();
+    const lo = [Infinity, -SG_PAD, Infinity], hi = [-Infinity, SG_PAD, -Infinity];
+    for (let k = 0; k < 12; k++) for (const a of [0, 2]) {
+      lo[a] = Math.min(lo[a], pathD[k * 4 + a] - SG_PAD);
+      hi[a] = Math.max(hi[a], pathD[k * 4 + a] + SG_PAD);
+    }
+    const n = [0, 1, 2].map(a => Math.ceil((hi[a] - lo[a]) / SG_STEP));
+    if (gasT) gl.deleteTexture(gasT);
+    gasT = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, gasT);
+    gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R16F, n[0], n[1], n[2]);
+    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gasBox.set([...lo, 1]);
+    gasSize.set([hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], 0]);
+    const b = P.gbake;
+    gl.useProgram(b.p);
+    gl.uniform4fv(b.u.uPathD, pathD);
+    gl.uniform3f(b.u.uBox0, lo[0], lo[1], lo[2]);
+    gl.uniform3f(b.u.uBoxL, gasSize[0], gasSize[1], gasSize[2]);
+    gl.uniform3f(b.u.uRes, n[0], n[1], n[2]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFb);
+    gl.viewport(0, 0, n[0], n[1]);
+    gl.bindVertexArray(empty);
+    for (let k = 0; k < n[2]; k++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gasT, 0, k);
+      gl.uniform1f(b.u.uZ, (k + 0.5) / n[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
+  }
+  // Each bake finishes on the GPU before the next starts, so the intro keeps its frames.
+  await settled(gl); step();
+  // The holes' cloud bake: made once at load; no hole changes it.
+  const holeB = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, holeB);
+  gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RG16F, HB_W, HB_H, HB_D);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.REPEAT);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -4173,6 +4238,8 @@ export async function makeRender(gl, opts = {}) {
     // The star's disk version; a frame waits while it still compiles.
     const s = skyFor(v);
     if (!s) return false;
+    const surfOn = v.surfBake ?? 1;
+    if (surfOn) surfBake(v.band.tex[1]);
     gl.useProgram(s.p);
     gl.uniform4fv(s.u.uView, v.view);
     gl.uniformMatrix3fv(s.u.uToSun, false, v.toSun);
@@ -4180,8 +4247,6 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(s.u.uDisk, v.band.disk);
     gl.uniform4fv(s.u.uDisk2, v.band.disk2);
     gl.uniform4fv(s.u.uTex, v.band.tex);
-    const surfOn = v.surfBake ?? 1;
-    if (surfOn) surfBake(v.band.tex[1]);
     gl.uniform1f(s.u.uDust, v.band.dust);
     gl.uniform1f(s.u.uFull, v.full);
     gl.uniform4fv(s.u.uBeam, v.beam);
@@ -4215,6 +4280,10 @@ export async function makeRender(gl, opts = {}) {
     gl.activeTexture(gl.TEXTURE8);
     gl.bindTexture(gl.TEXTURE_3D, blrB);
     gl.uniform1i(s.u.uBlrBake, 8);
+    gl.activeTexture(gl.TEXTURE9);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, surfT);
+    gl.uniform1i(s.u.uSurf, 9);
+    gl.uniform1f(s.u.uSurfOn, surfOn);
     gl.uniform4fv(s.u.uWind, v.band.wind);
     gl.uniformMatrix3fv(s.u.uCamM, false, v.camM);
     gl.uniform1f(s.u.uCore, v.band.core);
@@ -4222,10 +4291,6 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(s.u.uNsU, v.nsU);
     gl.uniform4fv(s.u.uNsV, v.nsV);
     gl.uniform1f(s.u.uFlashW, v.flashW);
-    gl.activeTexture(gl.TEXTURE9);
-    gl.bindTexture(gl.TEXTURE_CUBE_MAP, surfT);
-    gl.uniform1i(s.u.uSurf, 9);
-    gl.uniform1f(s.u.uSurfOn, surfOn);
     gl.uniform4fv(s.u.uRing, v.ring);
     gl.uniform4fv(s.u.uRing2, v.ring2);
     gl.uniform4fv(s.u.uRing3, v.ring3);
@@ -4352,6 +4417,8 @@ export async function makeRender(gl, opts = {}) {
     if (volOn) {
     rebake(v);
     if (veilOn) veilTex();
+    const gasOn = v.gas[0] > 0 && (v.gasBake ?? 1) > 0;
+    if (gasOn) gasBake(v.pathD);
     gl.useProgram(vp.p);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, noise);
@@ -4374,6 +4441,13 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(vp.u.uBinN, v.binN);
     gl.uniform4fv(vp.u.uGas, v.gas);
     gl.uniform4fv(vp.u.uPath, v.path);
+    gl.uniform4fv(vp.u.uSBox0, gasOn ? gasBox : NO_VEIL);
+    gl.uniform4fv(vp.u.uSBoxL, gasSize);
+    if (gasOn) {
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_3D, gasT);
+      gl.uniform1i(vp.u.uStreamT, 3);
+    }
     gl.uniform4fv(vp.u.uLh, v.lh);
     gl.uniform1f(vp.u.uFlashW, v.flashW);
     gl.uniform4fv(vp.u.uVeil, veilOn ? v.veil : NO_VEIL);
