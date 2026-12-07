@@ -61,7 +61,9 @@ function shape(geo: BufferGeometry, cm: number, shake: number, clock: number) {
   const rings = pos.count / COLS;
   // A pencil has six sides, so each turn leaves six scallops.
   const lobe = RULE.perTurn / 6;
-  for (let i = 0; i < rings; i++) {
+  // Rings past the end repeat the last one, so they draw nothing.
+  const used = Math.min(rings, Math.ceil(cm / GAP) + 1);
+  for (let i = 0; i < used; i++) {
     const m = Math.min(i * GAP, cm);
     const s = cm - m;
     const u = Math.min(1, s * ADVANCE / SPINE);
@@ -94,6 +96,12 @@ function shape(geo: BufferGeometry, cm: number, shake: number, clock: number) {
       if (KIND[c] === 1) tint.copy(wood).multiplyScalar(grain); else tint.copy(KIND[c] ? lacquer.color : lead);
       col.setXYZ(j, tint.r, tint.g, tint.b);
     }
+  }
+  const xyz = pos.array as Float32Array, rgb = col.array as Float32Array;
+  const end = (used - 1) * COLS * 3;
+  for (let i = used; i < rings; i++) {
+    xyz.copyWithin(i * COLS * 3, end, end + COLS * 3);
+    rgb.copyWithin(i * COLS * 3, end, end + COLS * 3);
   }
   pos.needsUpdate = true;
   col.needsUpdate = true;

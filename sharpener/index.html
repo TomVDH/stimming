@@ -51,6 +51,12 @@
 @keyframes tally-jitter { 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
 @keyframes tally-end { 0% { opacity: 1; transform: translateY(-8px); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
 @keyframes tally-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-height: 500px) {
+  .tally { top: max(44px, env(safe-area-inset-top)); gap: 0; }
+  .tally-now { font-size: 26px; min-height: 29px; }
+  .tally-best { font-size: 12px; min-height: 16px; }
+  .tally-end { font-size: 15px; min-height: 20px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .stage--sharpener canvas { transition: none; }
   .tally-now.near { animation: none; }

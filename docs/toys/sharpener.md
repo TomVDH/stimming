@@ -87,10 +87,27 @@ None.
 ## Files
 
 <!-- gen:files -->
-| File | Role |
-|---|---|
-| `index.html` | The page |
-| `src/` | See `src/README.md` |
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | 86 | The page and the length text styles |
+| `src/main.ts` | 36 | Boot |
+| `src/setup.ts` | 36 | Stage, canvas, renderer, intro |
+| `src/state.ts` | 17 | Shared values |
+| `src/curl.ts` | 86 | Grow and break rules, circle fit |
+| `src/turn.ts` | 71 | The circle drag |
+| `src/loop.ts` | 99 | Frame loop, Reset, pencil pick |
+| `src/view.ts` | 55 | Camera, size, slow-frame step |
+| `src/env.ts` | 11 | Reflection room |
+| `src/textures.ts` | 98 | Textures drawn in code |
+| `src/ui/bar.ts` | 68 | Bar, help and Dev rows |
+| `src/ui/tally.ts` | 59 | Length and best |
+| `src/scene/world.ts` | 42 | Scene, camera, lights |
+| `src/scene/desk.ts` | 62 | Desk, book, page, mug |
+| `src/scene/sharpener.ts` | 63 | Metal sharpener |
+| `src/scene/lamp.ts` | 43 | Desk lamp |
+| `src/scene/pencil.ts` | 151 | Pencil and its swap |
+| `src/scene/ribbon.ts` | 193 | Curl and fallen pieces |
+| `src/scene/crumbs.ts` | 78 | Crumbs |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -113,11 +130,12 @@ None.
 | | |
 |---|---|
 | Pixel ratio | `pixelRatio` |
-| Slow-frame step | Own watch, as in Lathe |
+| Framing | Under 0.9 aspect: closer. Under 500 px high: the scene sits lower |
+| Slow-frame step | Own watch: lower pixel ratio and a 1024 shadow map |
 | Idle | The loop stops when the hand, the pencil and the pieces rest |
 | Reduced motion | No tremble, shake or knock; fewer crumbs |
 | Start-up | Shell default |
-| Measured | Not measured |
+| Measured | 2026-12-06: 2.8 ms a frame at 1280 x 800, scripted frames in the in-app pane. First frame and phone: not measured |
 
 ## State and storage
 
@@ -136,10 +154,13 @@ None.
 ## Tests and QA
 
 `tests/sharpener-curl.test.mjs`: the grow and break rules, and the circle fit.
+A change here checks: 1280 x 800, 375 x 812, 812 x 375, rest with no frames, context loss.
 
 ## Known issues
 
-- A phone shows the toy small: step 4. Bean `stimming-nbhr`.
+- The drag is the only way to turn the pencil; no keyboard turn.
+- On a tall phone a fallen curl can lie partly off the left edge.
+- Not tried on a real phone.
 - No favicon and no menu tile yet.
 
 ## Legacy build

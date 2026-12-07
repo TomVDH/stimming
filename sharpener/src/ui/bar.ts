@@ -62,5 +62,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('lz', 'Look near or far', -4, 5, 0.1),
     camRow('fov', 'Lens', 10, 70, 1),
     camRow('fit', 'Fit width', 3, 12, 0.1),
+    camRow('slim', 'Tall: fit width', 2.5, 9, 0.1),
+    camRow('slimx', 'Tall: look along', -4, 2, 0.1),
   ],
 } });
