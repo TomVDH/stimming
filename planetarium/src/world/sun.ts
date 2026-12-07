@@ -8,6 +8,7 @@ import { Fn, abs, dot, exp, float, fwidth, length, max, min, mix, positionGeomet
 import { gainOf, glareOf, sunAngle, sunLight } from './sunmath.ts';
 import { RG } from './airtables.ts';
 import { hue as starHue, starAngle, starAu, type Star } from './stars.ts';
+import { makeStarFace } from './star/surface.ts';
 
 // Star Chart's gains: orb, streak, ghosts.
 const SL = [0.32, 0.55, 0.18];
@@ -78,6 +79,8 @@ export function makeSun(sunDir: Vector3, H: () => number) {
   const w = fwidth(q);
   const dim = float(1).sub(limb.mul(float(1).sub(sqrt(max(float(1).sub(q.mul(q)), 0)))));
   dm.colorNode = vec4(tint.mul(dim).mul(float(1).sub(smoothstep(w.negate().add(1), 1, q))), 1);
+  // A far star's disc takes Star Chart's face (bean stimming-m52e).
+  const face = makeStarFace();
   const disc = new Mesh(geometry, dm);
   disc.frustumCulled = false;
   const mesh = new Group();
@@ -106,7 +109,13 @@ export function makeSun(sunDir: Vector3, H: () => number) {
     // The disc stands DIST away, past every world; never under 1.5 pixels.
     const px = 2 * DIST * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, H());
     disc.position.copy(camera.position).addScaledVector(sunDir, DIST);
-    disc.quaternion.copy(camera.quaternion);
+    disc.material = star ? face.material : dm;
+    if (star) {
+      // The face stands square to its own sight line, so it maps the sphere exactly.
+      disc.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      disc.lookAt(camera.position);
+      face.update(star, au, disc.quaternion, world, sunDir);
+    } else disc.quaternion.copy(camera.quaternion);
     disc.scale.setScalar(Math.max(DIST * Math.tan(a), 1.5 * px));
     const top = Math.max(L[0], L[1], L[2], 1e-6);
     tint.value.set(h[0] * L[0] / top, h[1] * L[1] / top, h[2] * L[2] / top);
@@ -119,5 +128,5 @@ export function makeSun(sunDir: Vector3, H: () => number) {
   }
 
   // u is for QA.
-  return { mesh, update, u: { src, glare, gain, light, tint, limb }, dispose: () => { material.dispose(); dm.dispose(); geometry.dispose(); } };
+  return { mesh, update, u: { src, glare, gain, light, tint, limb, face: face.u }, dispose: () => { material.dispose(); dm.dispose(); face.dispose(); geometry.dispose(); } };
 }
