@@ -1,11 +1,11 @@
 ---
 # stimming-bard
 title: 'Type: one shared set of text roles for every toy'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T04:09:50Z
-updated_at: 2026-12-07T04:19:56Z
+updated_at: 2026-12-07T04:20:24Z
 ---
 
 Tom (2026-12-06): "we need reusable font and text components EVERYWHERE". Define one small set of named text roles (tokens plus sg- classes) in shared/, shown first in the type lab, so toys stop hand-rolling font stacks, sizes, weights, halos and strokes. B612 and Iosevka Term Slab only.
@@ -16,7 +16,7 @@ Tom (2026-12-06): "we need reusable font and text components EVERYWHERE". Define
 - [x] Tom's verdict: label form is B612 400, first letter capital (Tom, 2026-12-06: "B612, first cap"). Yes for shared/ still open.
 - [x] After Tom's yes: shared tokens and classes, through tools/commit.sh (Tom, 2026-12-06: "Yes, move them"; shared/type.css)
 - [x] DESIGN.md and shared/AGENTS.md lines that describe them
-- [ ] Note to the Star Chart session (stimming-oujn): classes to adopt
+- [x] Note to the Star Chart session (stimming-oujn): classes to adopt
 
 ## Audit (2026-12-06)
 
@@ -29,3 +29,10 @@ Tom (2026-12-06): "we need reusable font and text components EVERYWHERE". Define
 ## Proposal
 
 Lab draft `accesslab/type-roles.css`, live at `accesslab/roles.html`: ten `tx-` roles in a `.tx` scope (name, kind, aside, label, value, head, read, hint, key, note). Tokens `--tx-base`, `--tx-name`, `--tx-read`, `--tx-label-ink`, `--tx-halo`, `--tx-acc`. Open: the label form (B612 or slab caps).
+
+## Summary of Changes
+
+- `shared/type.css`: ten `tx-` roles in a `.tx` block, with `--tx-` tokens. A toy opts in. No toy uses it yet.
+- `accesslab/roles.html`: the bench, with a dark sky and a bright star.
+- DESIGN.md (Text roles, drift row 4, the log), shared/AGENTS.md, accesslab/AGENTS.md.
+- Star Chart (stimming-oujn) has the class map and is the first user. Planetarium and Deep Field follow.
