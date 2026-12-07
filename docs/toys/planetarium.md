@@ -45,7 +45,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | W, [ and ], T, L, scroll, drag, I |
 | Settings | Quality |
-| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Relief. Zoom: Views (Orbit, Crest). Card: Card style, Card (plays the card now). All rows but Card persist |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). All rows but Card persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -113,7 +113,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 165 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 171 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
@@ -127,10 +127,12 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/bodies.ts` | 45 | The worlds' sizes, shapes, tilts, days, distances and axes |
 | `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
 | `src/world/earth.ts` | 39 | Earth's maps and material: season blend, relief, sea glint, night lights |
-| `src/world/air.ts` | 118 | Earth's air in TSL: the ray march, the limb shell, and the air on Earth's material |
+| `src/world/air.ts` | 125 | Earth's air in TSL: the ray march, the limb shell, and the air on Earth's material | and the Sun's light along a sight line
 | `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
+| `src/world/sun.ts` | 114 | The Sun: the disc in the scene and the flare pass over the frame |
+| `src/world/sunmath.ts` | 32 | The Sun's size, glare and gain by distance; its light past the world, strip by strip |
 | `maps/` | 616 KB | Earth's guide maps (`CREDITS.md`) |
-| `src/ui/bar.ts` | 123 | The bar, the keys, the camera's and the card's Dev rows |
+| `src/ui/bar.ts` | 124 | The bar, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 32 | The tray icons |
 | `src/ui/info.ts` | 46 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
@@ -144,6 +146,8 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 |---|---|---|---|
 | Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; Saturn: `MeshStandardNodeMaterial`, a TSL grid | One globe in the Sun's directional light |
 | Air shell | Screen, over Earth | `MeshBasicNodeMaterial`, a TSL ray march, 20 samples | A shell 100 km high, in the globe's own space; draws only the rays that miss the ground (the limb); premultiplied blend |
+| Sun disc | Screen | `MeshBasicNodeMaterial`, a billboard 1500 radii out, depth tested | The Sun at its true size, never under 1.5 px; the world hides it; tinted by the air |
+| Flare | Screen, last | A full-frame TSL pass, screen blend | Star Chart's lens: glow, orb, streak and ring ghosts round the Sun |
 
 Earth's material:
 
@@ -158,6 +162,8 @@ Earth's material:
 
 The air follows Hillaire (2020). Rayleigh, Mie (g 0.8) and ozone, with Hillaire's constants; Earth's shadow softened over the Sun's disc. Two tables build on the CPU at start (about 0.3 s): transmittance, 256 × 64, on Bruneton's (2017) mapping; multiple scatter, 32 × 32, ground albedo 0.3. Both upload as half floats, so they filter on both backends. Each march step integrates exactly over its length.
 
+The Sun (Tom, 2026-12-06: a nice flare, as Star Chart's, commensurate with the distance) stands in the scene at its true size: 0.27° across from Earth, 0.028° from Saturn. Its glare falls with the world's distance as d^-0.6 (0.05 frame heights from Earth), the flare's gain as d^-0.5. The world hides the disc by depth. The flare takes the light that passes the world: 24 strips across the disc, each at its own height, each through Earth's air from the transmittance table. So the Sun dims and reddens as it sets behind the limb, more the closer the eye. Star Chart's numbers are display values; the pass decodes them before three encodes the output. The flare fades out a quarter frame past the edge.
+
 The card, the article and the clock are DOM over the stage.
 
 ### Uniforms
@@ -167,6 +173,7 @@ The card, the article and the clock are DOM over the stage.
 | Earth `season` | Today's date, or the Dev Season row |
 | Earth `glint`, `relief` | The Dev rows |
 | Air `strength` | 3 (the Sun's light) times the Dev Air row |
+| Sun `src`, `glare`, `gain`, `light`, `tint` | Each frame, from the camera, the world's distance and the air |
 
 ## Sound
 
@@ -192,6 +199,7 @@ None. Muted by default; no layers until Tom names them.
 | `stimming.planetarium.cardStyle` | The Dev card style |
 | `stimming.planetarium.season`, `.glint`, `.air`, `.relief` | The Dev Earth rows |
 | `stimming.planetarium.views` | The Dev Views row |
+| `stimming.planetarium.sun` | The Dev Flare row |
 | `stimming.planetarium.zoomWeight`, `.long*`, `.wide*`, `.blade` | The Dev camera rows |
 | `stimming.quality` | The shell's Quality pick, site-wide |
 
@@ -208,6 +216,7 @@ None. Muted by default; no layers until Tom names them.
 | Black Marble 2016 (NASA Earth Observatory, Suomi NPP VIIRS) | Map: Earth's night lights | Public domain (NASA) | `CREDITS.md`, credits page |
 | Topography (Jesse Allen, NASA Earth Observatory; GEBCO data) | Map: Earth's relief | Public domain (NASA) | `CREDITS.md`, credits page |
 | Hillaire (2020), A scalable and production ready sky and atmosphere rendering technique; Bruneton (2017), precomputed atmospheric scattering | Method: the air's tables, constants and march | Published method; no code copied | Not needed |
+| Star Chart's lens flare; `shared/flare.js`, after Buoy Business | Code: the flare's glow, orb, streak and ghosts, ported to TSL in `sun.ts` | This repo | Not needed |
 
 ## Tests and QA
 
@@ -215,6 +224,7 @@ None. Muted by default; no layers until Tom names them.
 - `tests/planetarium-card.test.mjs`: the kit's ratio, compare mark and time words; the orbit scale; the card rows.
 - `tests/planetarium-zoom.test.mjs`: stop weights, pull back, the orbit's scale and words, followers, glide, the swing's blade, lens distance.
 - `tests/planetarium-air.test.mjs`: transmittance against the optical depths, the table's mapping, the multiple-scatter table.
+- `tests/planetarium-sun.test.mjs`: the Sun's size by distance, glare and gain, its light past the limb strip by strip.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues

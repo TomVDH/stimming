@@ -8,6 +8,7 @@ import { state } from './state.ts';
 import { createView, FULL_LENS, PHASE, SUN } from './view/view.ts';
 import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
 import { makeAir } from './world/air.ts';
+import { makeSun } from './world/sun.ts';
 import { makeRig, type Stops } from './view/rig.ts';
 import { bindInput } from './view/input.ts';
 import { NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
@@ -55,6 +56,9 @@ try {
   const air = makeAir(SUN);
   globes.earth.spin.add(air.mesh);
   if (earth) air.apply(earth.material);
+  // The Sun and its flare, over the frame.
+  const sun = makeSun(SUN, () => view.renderer.domElement.height);
+  view.scene.add(sun.mesh);
   const days = () => WORLDS[state.world].dayH / 24;
   // The turn rate eases to a new pick on a log scale, as Star Chart's.
   const target = () => Math.abs(spinRate(days(), state.rate));
@@ -99,6 +103,7 @@ try {
     time[state.world] += turn * Math.abs(days()) * 86400 / (2 * Math.PI);
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
+    sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
   H.world = id => {
@@ -123,6 +128,7 @@ try {
   H.views = () => { notches(); rig.home(); rig.springTo(NOTCH); loop.wake(); };
   H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
   H.camera = () => loop.request();
+  H.sun = () => loop.request();
   H.earth = () => {
     air.strength.value = 3 * n('air');
     loop.request();
@@ -144,7 +150,7 @@ try {
   onReducedChange(() => loop.wake());
   bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
-  exposeQA({ view, globes, loop, info, rig, earth });
+  exposeQA({ view, globes, loop, info, rig, earth, sun });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {

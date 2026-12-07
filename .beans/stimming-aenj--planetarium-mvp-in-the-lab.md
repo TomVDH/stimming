@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T00:47:49Z
+updated_at: 2026-12-07T00:58:50Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -50,3 +50,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: plain orbit and zoom by default (Tom: 'more traditional zoom and orbit controls for now'); the crest views wait under Dev › Zoom › Views. Next: Earth's air.
 
 - 2026-12-06: Earth's air after Hillaire (2020): transmittance and multiple-scatter tables on the CPU; Earth's material takes per-channel haze and sunlight reddened by the air; the shell draws the limb. Tom: 'realistically applied haze and atmosphere ... scientific and three graphics conventions'. Next: the Sun with a flare, then HD maps, then clouds.
+
+- 2026-12-06: the Sun: a true-size disc in the scene and Star Chart's flare over the frame; size, glare and gain follow the world's distance; the world hides it; Earth's air dims and reddens it at the limb. Tom: 'a sun in the scene ... a nice flare (e.g. star chart) ... commensurate with the distance'. Next: HD maps (Tom's pick), relief, clouds.

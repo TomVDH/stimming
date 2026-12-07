@@ -5,7 +5,7 @@
 // Units in the shaders are km.
 import { ClampToEdgeWrapping, CustomBlending, DataTexture, DataUtils, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, SphereGeometry, type MeshPhysicalNodeMaterial, type Vector3 } from 'three/webgpu';
 import { Discard, Fn, Loop, abs, cameraPosition, dot, exp, float, length, max, min, modelWorldMatrixInverse, normalize, output, positionLocal, pow, smoothstep, sqrt, step, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
-import { H_MIE, H_RAY, MIE_E, MIE_G, MIE_S, MS, OZONE, RAY, RG, RT, TH, TW, multiScatterTable, transmittanceTable } from './airtables.ts';
+import { H_MIE, H_RAY, MIE_E, MIE_G, MIE_S, MS, OZONE, RAY, RG, RT, TH, TW, multiScatterTable, sampleT, transmittanceTable } from './airtables.ts';
 
 const HT = Math.sqrt(RT * RT - RG * RG), PI = Math.PI, G = MIE_G;
 // View samples per ray.
@@ -33,7 +33,7 @@ const sphere = (o, d, r) => {
 };
 const toTex = (x, n) => x.mul(1 - 1 / n).add(0.5 / n);
 
-export type Air = { mesh: Mesh; strength: ReturnType<typeof uniform>; apply(m: MeshPhysicalNodeMaterial): void; dispose(): void };
+export type Air = { mesh: Mesh; strength: ReturnType<typeof uniform>; apply(m: MeshPhysicalNodeMaterial): void; through(rKm: number): [number, number, number]; dispose(): void };
 
 // strength is the Sun's light in the air; 3 matches the scene's Sun.
 export function makeAir(sunDir: Vector3): Air {
@@ -114,5 +114,12 @@ export function makeAir(sunDir: Vector3): Air {
     })();
   }
 
-  return { mesh, strength, apply, dispose: () => { material.dispose(); geometry.dispose(); lutT.dispose(); lutMS.dispose(); } };
+  // Sunlight along a sight line whose closest point is r km from the centre.
+  const through = (r: number): [number, number, number] => {
+    if (r >= RT) return [1, 1, 1];
+    const t = sampleT(tT, Math.max(r, RG + 0.01), 0);
+    return [t[0] * t[0], t[1] * t[1], t[2] * t[2]];
+  };
+
+  return { mesh, strength, apply, through, dispose: () => { material.dispose(); geometry.dispose(); lutT.dispose(); lutMS.dispose(); } };
 }
