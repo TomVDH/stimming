@@ -141,16 +141,27 @@ export function showSite(raw: Site) {
   street.sync();
   scene.add(street.mesh);
 }
+// A tap stirs a still crowd: 1 waits for the next walk, 2 walks it.
+let stir = 0;
+export const stirring = () => stir > 0;
 // A tap on the ground at x, z; true when it picked a corner.
-export const boostAt = (x: number, z: number) => crowd?.boost(x, z) ?? false;
-export const qaCrowd = () => ({ stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t, street: street?.n, cars: cars?.count, carsIn: cars?.inJunction(), lights: cycle?.lights });
+export function boostAt(x: number, z: number) {
+  const hit = crowd?.boost(x, z) ?? false;
+  if (hit && !stir) stir = 1;
+  return hit;
+}
+export const qaCrowd = () => ({ stir, stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t, street: street?.n, cars: cars?.count, carsIn: cars?.inJunction(), lights: cycle?.lights });
 export function stepWorld(dt: number) {
   if (!cycle || !crowd || !street || !signals || !cars) return;
   // The clock eases a picked hour; 'now' reads the device clock each second.
   if (clock.step(dt)) light();
   else if (following && (tick += dt) > 1) { tick = 0; light(); }
   acc = Math.min(acc + dt, 0.2);
-  while (acc >= DT) { cycle.step(DT); street.step(DT); cars.step(DT, cycle.lights.cars, crowd.onRoad()); acc -= DT; }
+  while (acc >= DT) {
+    const was = cycle.phase;
+    cycle.step(DT); street.step(DT); cars.step(DT, cycle.lights.cars, crowd.onRoad()); acc -= DT;
+    if (stir && was !== cycle.phase) stir = cycle.phase === 'walk' ? 2 : stir === 2 ? 0 : 1;
+  }
   crowd.sync();
   street.sync();
   cars.sync();

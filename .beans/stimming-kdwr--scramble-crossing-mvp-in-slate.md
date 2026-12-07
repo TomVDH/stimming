@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-07T03:47:52Z
+updated_at: 2026-12-07T03:50:45Z
 parent: stimming-p0bu
 ---
 
@@ -38,5 +38,5 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] Refine: bigger blade signs (Tom, 2026-12-06)
 - [ ] Refine: crossing textures (Tom, later)
 - [x] No idle sleep: the crowd keeps moving (Tom, 2026-12-06: "Yes, keep moving")
-- [ ] 8 Hardening: reduced motion, phone sizes (checked at 375 x 812; a failed step keeps the loop; open: a tap under reduced motion, Tom to say)
+- [x] 8 Hardening: reduced motion, phone sizes (checked at 375 x 812; a failed step keeps the loop; under reduced motion a tap stirs the crowd at half pace through the next walk)
 - [ ] 9 Toy doc complete; Slate tile on its own bean with Tom's yes
