@@ -325,7 +325,10 @@ const canTurn = () => cam.mode !== 'long' && farAt(cam.z) < 0.5;
 // Brightness falls with the square of distance: 1.5 magnitudes a doubling.
 // The radius drops in step with the magnitude; at the deep end it is about a pixel.
 const GLARE_A = 0.039, GLARE_END = 21;
-const glareAt = z => GLARE_A * fxv('fxFarSize') * Math.max(0, 1 - Math.log2(pullBack(z)) / (GLARE_END + deepEnd() - L_END));
+// A star faint beside its own nebula keeps a smaller glare (Tom, 2026-12-06).
+// The Ring's white dwarf is magnitude 15 in a nebula of magnitude 9.
+const GLARE_STAR = { ring: 0.3 };
+const glareAt = z => GLARE_A * fxv('fxFarSize') * (GLARE_STAR[shown] ?? 1) * Math.max(0, 1 - Math.log2(pullBack(z)) / (GLARE_END + deepEnd() - L_END));
 // The deep: 1 up to x32, 0 at the farthest zoom (Tom, 2026-12-06).
 // Past x32 the flare dims and shrinks until the star is a dot among the stars.
 const deepAt = z => 1 - clamp((deepL(z) - 5) / (deepEnd() - 5));
