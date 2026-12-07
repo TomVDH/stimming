@@ -1,10 +1,11 @@
 // The renderer, the scene, the Sun's light and the camera.
 // The rig decides where the camera stands; the view only places it.
 import { Color, DirectionalLight, LinearSRGBColorSpace, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
-import { oklchLinear } from '../../../shared/stim.js';
+import { oklchLinear, pixelRatio } from '../../../shared/stim.js';
 import { detail } from '../../../shared/detail.js';
 import { forceGL, visibleDeadline } from '../backend.ts';
 import { makePost, type Post } from './post.ts';
+import { state } from '../state.ts';
 import type { WorldId } from '../world/bodies.ts';
 
 // The Sun stands to the left: a 60 degree phase angle on the full view.
@@ -56,7 +57,7 @@ export async function createView(canvas: HTMLCanvasElement, cover: Cover): Promi
   const camera = new PerspectiveCamera(FULL_LENS, 1, 0.05, 2000);
   const post = makePost(renderer, scene, camera);
   const D = detail({ maxDpr: 2, budget: 2.6e6, onChange: () => view.resize() });
-  let box = FRAME.earth;
+  let box = FRAME.earth, shown = '';
   const size = { w: 1, h: 1 };
 
   const view: View = {
@@ -64,7 +65,9 @@ export async function createView(canvas: HTMLCanvasElement, cover: Cover): Promi
     resize() {
       const r = canvas.getBoundingClientRect();
       size.w = Math.max(1, r.width); size.h = Math.max(1, r.height);
-      renderer.setPixelRatio(D.dpr(size.w, size.h));
+      // Settings > Detail: Low draws at ratio 1, High at the screen's own ratio.
+      shown = state.detail;
+      renderer.setPixelRatio(pixelRatio(size.w, size.h, { maxDpr: 2, budget: 2.6e6, low: D.rung > 0 || shown === 'low', quality: shown === 'high' ? 'high' : 'standard' }));
       renderer.setSize(size.w, size.h, false);
       camera.aspect = size.w / size.h;
     },
@@ -90,7 +93,11 @@ export async function createView(canvas: HTMLCanvasElement, cover: Cover): Promi
       if (roll) camera.rotateZ(roll);
       camera.updateMatrixWorld();
     },
-    watch(dt) { D.frame(dt); },
+    watch(dt) {
+      D.frame(dt);
+      // A new Detail pick resizes before the next draw.
+      if (state.detail !== shown) view.resize();
+    },
     render() { post.render(); },
   };
   return view;

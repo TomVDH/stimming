@@ -239,10 +239,16 @@ export const ui = initPage({ id: TOY, bar: {
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate(), onLong: () => lockTurn() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => H.info() },
   ],
-  quality: true,
+  // Settings > Detail replaces the site's Quality row here.
+  quality: false,
   // Tom, 2026-12-06: the probe cameras are a player's setting.
   // Tom, 2026-12-07: the camera starts off and does not persist.
   settings: [
+    // Tom, 2026-12-07: Star Chart's Motion and Detail rows.
+    { type: 'choice', id: 'motion', label: 'Motion', hint: 'Film: 30 frames a second, a light blend and blur. Slow: a slower drift at 15 frames a second.', value: state.motion, persist: true,
+      options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }, { value: 'slow', label: 'Slow' }], onPick: (v: string) => { state.motion = v as typeof state.motion; H.post(); } },
+    { type: 'choice', id: 'detail', label: 'Detail', hint: 'How many pixels the world draws with.', value: state.detail, persist: true,
+      options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: (v: string) => { state.detail = v as typeof state.detail; H.post(); } },
     { type: 'choice', id: 'probe', label: 'Probe Cameras', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: false,
       options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
     // Tom, 2026-12-07: a longer lens for the orbit view.

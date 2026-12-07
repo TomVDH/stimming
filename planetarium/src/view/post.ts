@@ -2,11 +2,12 @@
 // The final image: the scene, depth of field on a moon, three's own output step, colour split, halation, lens dirt, film grain.
 // K: Star Chart's colour split, halation, lens dirt and grain, ported from starchart/render.js (the final pass).
 // With every part at 0 the scene renders straight to the screen, as before.
-import { Fn, clamp, cos, dot, exp, float, floor, fract, length, log, max, min, mix, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, sqrt, step, texture, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
-import { AmbientLight, Frustum, Matrix4, NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Sphere, Vector2, Vector3, type Object3D, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
+import { Fn, clamp, cos, dot, exp, float, floor, fract, getScreenPosition, getViewPosition, length, log, max, min, mix, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, sqrt, step, texture, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { AmbientLight, Frustum, HalfFloatType, Matrix4, NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Sphere, Vector2, Vector3, type Object3D, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import * as GPU from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
+import { state } from '../state.ts';
 import { makeBand, makeProbeCam } from '../../../shared/probecam-tsl.js';
 import type { BandNumbers, ProbeNumbers } from '../../../shared/probecam.js';
 import { makeGlow } from './glow.ts';
@@ -39,6 +40,10 @@ const BLUR = 3;
 const NIGHT = 0.15;
 // Rings reach 2.5 radii: the frame test takes the world that wide.
 const RING = 2.5;
+// Settings > Motion > Film: Star Chart's frame blend and shutter.
+const FILM_BLEND = 0.15, SHUTTER = 0.55;
+// The blur's taps along each pixel's move.
+const TAPS = 12;
 
 // PCG3D (Jarzynski and Olano 2020): three independent 32-bit draws.
 // The last z step is left out: only x and y are read.
@@ -162,6 +167,50 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   const pipe = new RenderPipeline(renderer, out);
   // The pass applies three's output step itself, before the grain.
   pipe.outputColorTransform = false;
+  // Film: the finished frame blurs along the camera's move, then blends with the last.
+  const rt = () => new RenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
+  const filmSrc = rt(), filmRT = [rt(), rt()];
+  let filmK = 0, filmOn = false;
+  const src = texture(filmSrc.texture), prev = texture(filmRT[1].texture), shown = texture(filmRT[0].texture);
+  const projInv = uniform(new Matrix4()), camWorld = uniform(new Matrix4()), prevView = uniform(new Matrix4()), prevProj = uniform(new Matrix4());
+  const blend = uniform(0);
+  const filmNode = Fn(() => {
+    const u = uv();
+    // Each pixel's place a frame ago, from the depth and the last camera.
+    const vp = getViewPosition(u, scenePass.getTextureNode('depth').sample(u).r, projInv);
+    const was = getScreenPosition(prevView.mul(camWorld.mul(vec4(vp, 1))).xyz, prevProj);
+    const move = u.sub(was).mul(SHUTTER);
+    // Interleaved gradient noise offsets each pixel's taps, so no ghost copies show.
+    const j = fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)).mul(52.9829189));
+    let sum = vec3(0);
+    for (let k = 0; k < TAPS; k++) sum = sum.add(src.sample(u.sub(move.mul(j.add(k).div(TAPS)))).rgb);
+    return vec4(mix(sum.div(TAPS), prev.sample(u).rgb, blend), 1);
+  })();
+  const filmPipe = new RenderPipeline(renderer, filmNode);
+  filmPipe.outputColorTransform = false;
+  const showPipe = new RenderPipeline(renderer, vec4(shown.sample(uv()).rgb, 1));
+  showPipe.outputColorTransform = false;
+  const keepCamera = () => { prevView.value.copy(camera.matrixWorldInverse); prevProj.value.copy(camera.projectionMatrix); };
+  const film = () => {
+    renderer.getDrawingBufferSize(buf);
+    if (filmSrc.width !== buf.x || filmSrc.height !== buf.y) { for (const t of [filmSrc, ...filmRT]) t.setSize(buf.x, buf.y); filmOn = false; }
+    // The first frame has no last frame: no blend, no blur.
+    if (!filmOn) keepCamera();
+    blend.value = filmOn ? FILM_BLEND : 0;
+    projInv.value.copy(camera.projectionMatrixInverse);
+    camWorld.value.copy(camera.matrixWorld);
+    renderer.setRenderTarget(filmSrc);
+    pipe.render();
+    prev.value = filmRT[filmK ^ 1].texture;
+    renderer.setRenderTarget(filmRT[filmK]);
+    filmPipe.render();
+    renderer.setRenderTarget(null);
+    shown.value = filmRT[filmK].texture;
+    showPipe.render();
+    filmK ^= 1;
+    filmOn = true;
+    keepCamera();
+  };
 
   return {
     grain, split, hal, dirt, dof,
@@ -185,7 +234,10 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     },
     render() {
       deep.value = dof.value > 0 && aim() ? 1 : 0;
-      if (!look && !band.on && !deep.value && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
+      // A probe camera keeps its own frames: Film steps aside.
+      const filming = state.motion === 'film' && !look;
+      if (!filming) filmOn = false;
+      if (!filming && !look && !band.on && !deep.value && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
       if (!baked) {
         renderer.setRenderTarget(dirtRT);
         bakeQ.render(renderer);
@@ -202,6 +254,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
       // Reduced motion stills the grain.
       time.value = reduced() ? 0 : performance.now() / 1000;
       dpr.value = renderer.getPixelRatio();
+      if (filming) { film(); return; }
       if (!look || !cam) { pipe.render(); return; }
       // The probe camera looks at the finished frame.
       renderer.getDrawingBufferSize(buf);
