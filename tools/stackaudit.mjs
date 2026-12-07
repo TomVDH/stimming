@@ -405,7 +405,7 @@ if (args.includes('--write') && !pick.length) {
   }]));
   lab.plainHand = handOf('gl.js');
   // fxlab/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'three-post.js'];
+  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'three-post.js', 'gobo.js'];
   const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));
   const fx = { date: out.date, files: Object.fromEntries(FX.map(f => [f, {
     users: rows.filter(r => r.shared.modules.includes(f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),

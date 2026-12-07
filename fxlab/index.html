@@ -194,6 +194,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <p class="note" id="fireNote"></p>
     </div></div>
     <div class="r" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
+    <div class="r" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
     <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
       <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
     </div>
@@ -1503,7 +1504,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1679,12 +1680,12 @@ function benchList() {
 function benchPanel() {
   bar();
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass', 'benchGobo']) $(id).hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass', 'benchGobo']) $(id).hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
   }
@@ -1807,6 +1808,7 @@ function benchPanel() {
   $('benchPf').hidden = benchId !== 'precip';
   $('benchFire').hidden = benchId !== 'fire';
   $('benchGlass').hidden = benchId !== 'glass';
+  $('benchGobo').hidden = benchId !== 'gobo';
   if (benchId === 'clouds') cloudPanel();
   if (benchId === 'daytime') {
     $('presets').replaceChildren(...[...Object.keys(HOURS), 'now'].map(n => {
@@ -1847,8 +1849,9 @@ function pfTick(now) {
   drawBench();
   requestAnimationFrame(pfTick);
 }
-function pfButton() { for (const b of [$('pfPlay'), $('glassPlay')]) { b.textContent = pfPlaying ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(pfPlaying)); } }
-for (const b of [$('pfPlay'), $('glassPlay')]) b.addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
+function pfButton() { for (const b of [$('pfPlay'), $('glassPlay'), $('goboPlay')]) { b.textContent = pfPlaying ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(pfPlaying)); } }
+$('goboGust').addEventListener('click', () => { B.gust(); if (!pfPlaying) $('goboPlay').click(); });
+for (const b of [$('pfPlay'), $('glassPlay'), $('goboPlay')]) b.addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
 // Fire loads on first open; its loop runs only on Play, while Fire is open.
 /** @type {Awaited<ReturnType<typeof fireBench>> | undefined} */
 let F, fireLoad = null, fireSize = '';

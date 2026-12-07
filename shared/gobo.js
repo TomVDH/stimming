@@ -515,11 +515,13 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
     /**
      * Draws the masks.
      * br: wind.pack(). pt, pf: the wind's phases. taps: 0 to 1 scales the blur taps.
+     * sun: a goboSun() for this frame, in place of the one given at build.
      * only: one layer index, for a check.
-     * @param {{ br: Float32Array, pt: number, pf: number, taps?: number, only?: number }} s
+     * @param {{ br: Float32Array, pt: number, pf: number, taps?: number, sun?: ReturnType<typeof goboSun>, only?: number }} s
      */
     render(s) {
       if (!masks.length) return;
+      const sn = s.sun ?? sun;
       // The masks: clear to full light, then multiply each leaf in.
       const l = P.leaf;
       gl.useProgram(l.p);
@@ -537,7 +539,7 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
         if (L.taps || i === nearAt) { gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
         const px = rect.w / t.w;
         // A near layer draws its own penumbra; the others blur later.
-        const soft = L.taps ? 0 : sun.discAt(L.d)[0];
+        const soft = L.taps ? 0 : sn.discAt(L.d)[0];
         gl.uniform1f(l.u.uAA, px * 0.75 + soft);
         gl.uniform1f(l.u.uPad, px * 1.5 + soft);
         if (s.only !== undefined && s.only !== i) return;
@@ -552,7 +554,7 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
       gl.useProgram(b.p);
       gl.bindVertexArray(empty);
       far.forEach((li, k) => {
-        const [rn, rj] = sun.discAt(layers[li].d), sl = sun.slant;
+        const [rn, rj] = sn.discAt(layers[li].d), sl = sn.slant;
         bind(gl, b, 'uSrc', 0, masks[li]);
         bind(gl, b, 'uPrev', 1, k ? blurs[k - 1] : masks[li]);
         gl.uniform1f(b.u.uPrevK, k ? 1 : 0);
