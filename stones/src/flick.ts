@@ -11,10 +11,9 @@ export const FLICK = {
   gain: 6,
   min: 3,
   max: 22,
-  // This rise above the press, in stage heights, gives the full pitch.
-  rise: 0.4,
+  // Each throw leaves this many degrees up from level.
+  pitch: 4,
 };
-const MAX_PITCH = 30 * Math.PI / 180;
 const MAX_HEADING = 35 * Math.PI / 180;
 
 // Pointer velocity over the last window, in pixels a second.
@@ -32,16 +31,15 @@ export function velocity(path: Sample[]) {
 }
 
 // Up the screen is forward.
-// A release high above the press lobs the stone; a low one keeps it flat.
-export function flick(path: Sample[], press: { x: number; y: number }, height: number): Throw | null {
+// The release point does not matter, so a long swipe never lobs.
+export function flick(path: Sample[], height: number): Throw | null {
   if (path.length < 2) return null;
   const v = velocity(path);
   const speed = Math.min(FLICK.max, Math.hypot(v.x, v.y) / height * FLICK.gain);
   if (v.y >= 0 || speed < FLICK.min) return null;
-  const rise = (press.y - path[path.length - 1].y) / height;
   return {
     speed,
-    pitch: Math.max(0, Math.min(1, rise / FLICK.rise)) * MAX_PITCH,
+    pitch: FLICK.pitch * Math.PI / 180,
     heading: Math.max(-MAX_HEADING, Math.min(MAX_HEADING, Math.atan2(v.x, -v.y))),
   };
 }

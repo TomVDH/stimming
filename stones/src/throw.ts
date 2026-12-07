@@ -109,7 +109,7 @@ export function bindPointer(wake: () => void) {
     state.pressed = false;
     if (thrown) {
       sample(e);
-      const t = flick(path, press, canvas.clientHeight || 1);
+      const t = flick(path, canvas.clientHeight || 1);
       if (t) throwStone(t);
     }
     wake();

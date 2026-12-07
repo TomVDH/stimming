@@ -27,12 +27,12 @@ const sunRow = (id: keyof typeof sun, label: string, min: number, max: number, g
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [{ verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset }],
-  help: [['drag down', 'Pull the stone back'], ['flick up', 'Throw: faster goes further'], ['let go low', 'Flat throw, more skips'], ['lean the flick', 'Aim left or right'], ['R', 'Calm the lake']],
+  help: [['flick up', 'Throw: faster goes further'], ['lean the flick', 'Aim left or right'], ['R', 'Calm the lake']],
   quality: true,
   reset,
   dev: [
     row(FLICK, 'gain', 'gain', 'Flick strength', 2, 12, 0.1, 'Throw'),
-    row(FLICK, 'rise', 'rise', 'Rise for a full lob', 0.1, 0.8, 0.01),
+    row(FLICK, 'pitch', 'pitch', 'Launch angle', 0, 30, 0.5),
     row(FLAT, 'keep', 'keep', 'Speed kept per skip', 0.6, 0.97, 0.01),
     row(FLAT, 'lift', 'lift', 'Bounce per skip', 0.2, 0.8, 0.01),
     sunRow('bearing', 'Sun bearing', -60, 60, 'Light'),

@@ -91,7 +91,7 @@ Each section: the one action, the scene, the input, the physics, the bar, and wh
 
 - **Action:** flick a flat stone low over a lake. Count the skips.
 - **Scene:** a calm lake at dusk, seen low from the shore, behind the throwing hand. A far tree line. One low sun.
-- **Input:** press, drag back, flick forward and release. Flick speed sets the stone's speed. The flick's angle from level sets the launch angle, clamped 0 to 30 degrees. Sideways part sets the heading.
+- **Input:** press, drag back, flick forward and release. Flick speed sets the stone's speed. The launch angle is fixed at 4 degrees; where you let go does not matter. Sideways part sets the heading.
 - **Physics (`skip.ts`):** gravity 9.8. At each water touch, a skip needs horizontal speed over 2.5 m/s and an entry angle under 20 degrees. A skip keeps 0.85 of horizontal speed and sends the stone up at 0.55 of its down speed. Otherwise the stone sinks with a small splash.
 - **Water:** a plane with a ripple shader. Each touch adds a ring source (position, start time) to a uniform array of 32. Each ring grows at 1.2 m/s and fades over 4 s.
 - **Bar:** Stone choice (Flat, Round, Heavy: different loss and lift), Reset. Show the skip count small near each touch. Best count persists.

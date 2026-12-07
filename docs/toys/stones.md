@@ -17,7 +17,7 @@
 ## Idea
 
 Flick a flat stone low over a lake at dusk and count the skips.
-The skill is a fast, flat throw.
+The skill is a fast flick.
 
 ## Rules
 
@@ -40,15 +40,15 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | None (the stone choice comes later) |
 | Actions | `Reset` (R): calms the lake and puts the stone back in the hand |
 | Slider | None |
-| How to play | Drag down to pull back; flick up to throw; let go low for a flat throw; lean the flick to aim; R to calm the lake |
+| How to play | Flick up to throw; lean the flick to aim; R to calm the lake |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Throw: flick strength, rise for a full lob, speed kept, bounce. Light: sun bearing, sun height, exposure. Camera: height, tilt, lens, fit width. |
+| Dev (`?dev`) | Throw: flick strength, launch angle, speed kept, bounce. Light: sun bearing, sun height, exposure. Camera: height, tilt, lens, fit width. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | None |
-| Drag | Press, drag back, flick up and release. Flick speed sets the stone speed. The rise of the release above the press sets the launch angle, 0 to 30 degrees. The lean of the flick sets the heading, 35 degrees each way. |
+| Drag | Press, flick up and release; a drag back first is free. Flick speed sets the stone speed. Each throw leaves 4 degrees up from level, wherever you let go. The lean of the flick sets the heading, 35 degrees each way. |
 | Keys | R: Reset |
 | Wheel, pinch, tilt | None |
 

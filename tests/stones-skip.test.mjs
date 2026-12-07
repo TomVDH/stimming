@@ -51,31 +51,33 @@ test('the frame rate does not change the count', () => {
   assert.ok(Math.abs(a.z - b.z) < 1e-6);
 });
 
-// A 1000 px tall stage; the press is at y 700.
-const press = { x: 500, y: 700 };
+// A 1000 px tall stage.
 const path = (x1, y1, x2, y2, ms = 80) => [
   { t: 0, x: x1, y: y1 }, { t: ms / 2, x: (x1 + x2) / 2, y: (y1 + y2) / 2 }, { t: ms, x: x2, y: y2 },
 ];
 
 test('the flick speed sets the stone speed', () => {
-  const slow = flick(path(500, 860, 500, 740), press, 1000);
-  const fast = flick(path(500, 940, 500, 700), press, 1000);
+  const slow = flick(path(500, 860, 500, 740), 1000);
+  const fast = flick(path(500, 940, 500, 700), 1000);
   assert.ok(fast.speed > slow.speed);
 });
 
-test('a low release throws flat; a high release lobs, at most 30 degrees', () => {
-  assert.equal(flick(path(500, 940, 500, 700), press, 1000).pitch, 0);
-  assert.ok(Math.abs(flick(path(500, 640, 500, 400), press, 1000).pitch - deg(22.5)) < 1e-9);
-  assert.ok(Math.abs(flick(path(500, 300, 500, 60), press, 1000).pitch - deg(30)) < 1e-9);
+test('where you let go does not change the launch angle', () => {
+  const low = flick(path(500, 940, 500, 700), 1000);
+  const high = flick(path(500, 300, 500, 60), 1000);
+  assert.equal(low.pitch, high.pitch);
+  const f = launch(high, 0, 0.6, 0);
+  run(f, 1 / 60);
+  assert.ok(f.skips >= 8);
 });
 
 test('the sideways part sets the heading', () => {
-  assert.ok(flick(path(450, 940, 550, 700), press, 1000).heading > 0);
-  assert.ok(flick(path(550, 940, 450, 700), press, 1000).heading < 0);
+  assert.ok(flick(path(450, 940, 550, 700), 1000).heading > 0);
+  assert.ok(flick(path(550, 940, 450, 700), 1000).heading < 0);
 });
 
 test('a hold before release, or a backward flick, throws nothing', () => {
   const held = [...path(500, 900, 500, 700), { t: 400, x: 500, y: 700 }];
-  assert.equal(flick(held, press, 1000), null);
-  assert.equal(flick(path(500, 700, 500, 940), press, 1000), null);
+  assert.equal(flick(held, 1000), null);
+  assert.equal(flick(path(500, 700, 500, 940), 1000), null);
 });
