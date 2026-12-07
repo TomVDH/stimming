@@ -41,7 +41,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups; its word names the world with its glyph; on a moon it names and marks the moon's world. `moons` (tray, M opens, M closes): the world and its moons, one ribbon; shows only on a world with moons and on its moons (Earth). Its word reads Moons with a crescent on the world, and the moon's name with its glyph on a moon (Tom, 2026-12-06, his pick: 'Moon word + ribbon'). Each other world with moons has its own ribbon, `moons_<world>` (Saturn), with no key of its own: a tray fixes its tiles when the bar is built. M opens the shown world's ribbon. `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. Its word keeps the widest speed's width, so the bar holds still under the pointer (Tom, 2026-12-07: 'we have flashes and weirdness when toggling the rotation speed'). `info` (I): the card; again, the article |
+| Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups; its word names the world with its glyph; on a moon it names and marks the moon's world. `moons` (tray, M opens, M closes): the world and its moons, one ribbon; shows only on a world with moons and on its moons (Earth). Its word reads Moons with a crescent on the world, and the moon's name with its glyph on a moon (Tom, 2026-12-06, his pick: 'Moon word + ribbon'). Each other world with moons has its own ribbon, `moons_<world>` (Saturn), with no key of its own: a tray fixes its tiles when the bar is built. M opens the shown world's ribbon. `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. The clock names the picked speed at once and holds it while the globe eases into it (Tom, 2026-12-07: 'Yes, fix the clock'). Its word keeps the widest speed's width, so the bar holds still under the pointer (Tom, 2026-12-07: 'we have flashes and weirdness when toggling the rotation speed'). `info` (I): the card; again, the article |
 | Slider | None |
 | How to play | W, [ and ], M, T, L, scroll, drag, I |
 | Settings | Quality. Camera: Off or a space probe's camera over the final image (20, in time order: Explorer 6, Luna 3, TIROS-1, Ranger, Lunar Orbiter, Mariner 4, ATS-3, Zond 7, Mariner 10, Pioneer IPP, Viking Orbiter, Voyager ISS, Vega TVS, Galileo SSI, NEAR MSI, MGS MOC, Cassini ISS, New Horizons LORRI, DSCOVR EPIC, JunoCam). Filter: Off or one wavelength band, apart from the camera and in front of it, shown grey (Clear, UV 350 nm, Violet 410 nm, Blue 450 nm, Green 550 nm, Orange 615 nm, Red 650 nm, H-alpha 656 nm, Methane 619, 727 and 889 nm, Near IR 750 to 1000 nm). Camera and Filter start Off on every visit and are not stored (Tom, 2026-12-07) |
@@ -114,7 +114,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 337 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 342 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |

@@ -130,8 +130,9 @@ try {
   const ahead: Partial<Record<WorldId, number>> = {};
   let clockOn = false;
   const clockState = () => {
-    const g = globes[state.world], period = Math.abs(days()) * 86400;
-    return { rate: rate * period / (2 * Math.PI), t: time[homeOf(state.world)], phase: ((g.spin.rotation.y / (2 * Math.PI)) % 1 + 1) % 1 };
+    const g = globes[state.world];
+    // The clock names the picked speed; the globe eases into it.
+    return { rate: speed(days(), state.rate), t: time[homeOf(state.world)], phase: ((g.spin.rotation.y / (2 * Math.PI)) % 1 + 1) % 1 };
   };
   // Some moons open with their world lit behind them: their clock runs ahead.
   const openLit = (id: WorldId) => {
@@ -254,7 +255,7 @@ try {
   H.rate = () => {
     // Reduced motion keeps the globe still, so no clock counts.
     if (reduced()) return;
-    info.clock.show(state.world, { ...clockState(), rate: speed(days(), state.rate) });
+    info.clock.show(state.world, clockState());
     clockOn = true;
     loop.wake();
   };
