@@ -23,6 +23,9 @@ export type Cut = {
   // Moves the aim right and up, in half-widths and half-heights.
   across?: number;
   up?: number;
+  // On a locked moon: the spot that taking the cut turns to noon.
+  // [latitude, east longitude] in degrees; the moon's clock runs ahead (main.ts).
+  noon?: [number, number];
 };
 
 // At least two cuts per world, after famous photographs.
@@ -66,8 +69,16 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // From behind the north pole, the glint falls at 71 degrees north on the Sun's meridian.
     // The elevation holds for Titan's season here: the Sun 4.7 degrees south.
     // The aim is the glint spot; the long lens fills the frame with the sea.
-    // Taking the cut turns Titan till Kraken Mare's spot reaches noon (main.ts).
-    { id: 'glint', label: 'Sun glint', ref: 'sun', eye: [180, 44.47, 5], at: [0, 71, 1], lens: 12 },
+    // Taking the cut turns Titan till Kraken Mare's spot reaches noon.
+    { id: 'glint', label: 'Sun glint', ref: 'sun', eye: [180, 44.47, 5], at: [0, 71, 1], lens: 12, noon: [71, 55] },
+  ],
+  phobos: [
+    // Mars's frame holds Phobos's faces: azimuth is east longitude, 0 faces Mars.
+    // HiRISE, 2008: from Mars's side, Stickney toward the limb.
+    // The Sun stands over the leading apex, so Stickney's walls cast shade.
+    { id: 'hirise', label: 'HiRISE', ref: 'mars', eye: [-25, 8, 7], lens: 22, noon: [0, -90] },
+    // The far face before Mars's lit disc, the Sun behind the camera.
+    { id: 'before', label: 'Before Mars', ref: 'mars', eye: [180, 4, 5], lens: 34, noon: [0, 155] },
   ],
   jupiter: [
     // Cassini, 2000: the full disc in daylight, the Sun behind the camera.

@@ -33,16 +33,15 @@ export function turnWorldOf(globes: Record<WorldId, Globe>, focus: WorldId, sec:
 
 const B = new Quaternion(), M = new Matrix4(), X = new Vector3(), Y = new Vector3(), Z = new Vector3();
 
-// Each moon's glint spot: [latitude, east longitude], in degrees.
-// Titan: Kraken Mare, east of its middle; the glint then drifts west across it.
-export const GLINT: Partial<Record<WorldId, [number, number]>> = { titan: [71, 55] };
+// Moons that open with their world lit behind them: the spot taken to noon.
+// Phobos: its far face, so the Sun stands behind the eye and lights Mars.
+export const OPEN_LIT: Partial<Record<WorldId, [number, number]>> = { phobos: [0, 155] };
 const L = new Vector3(), U = new Quaternion();
 
-// The clock's step that brings the moon's glint spot to noon, for the glint cut.
+// The clock's step that brings a locked moon's spot to noon, for a cut.
+// spot: [latitude, east longitude], in degrees.
 // t: the world's clock now, in seconds.
-export function glintStep(globes: Record<WorldId, Globe>, focus: WorldId, sun: Vector3, t: number): number {
-  const spot = GLINT[focus];
-  if (!spot) return 0;
+export function noonStepOf(globes: Record<WorldId, Globe>, focus: WorldId, spot: [number, number], sun: Vector3, t: number): number {
   L.copy(sun).applyQuaternion(U.copy(globes[focus].group.quaternion).invert());
   return noonStep(focus, spot, [L.x, L.y, L.z], t);
 }

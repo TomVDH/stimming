@@ -21,7 +21,8 @@ import { makeJupiter } from './world/jupiter.ts';
 import { makeVenus } from './world/venus.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeTitan } from './world/titan.ts';
-import { glintStep, placeMoonGlobes, rideOrbit, turnWorldOf } from './world/moonview.ts';
+import { makePhobos } from './world/phobos.ts';
+import { OPEN_LIT, noonStepOf, placeMoonGlobes, rideOrbit, turnWorldOf } from './world/moonview.ts';
 import { makeSun } from './world/sun.ts';
 import { makeFar, starOf } from './world/far.ts';
 import { GLIDE_MS, makeRig, type Stops } from './view/rig.ts';
@@ -81,6 +82,8 @@ try {
   const venus = makeVenus(Math.sign(WORLDS.venus.dayH), SUN);
   // Titan's haze hides its ground in visible light.
   const titan = makeTitan(SUN);
+  // Phobos is a lump: its own shape stands in for the sphere.
+  const phobos = makePhobos(SUN);
   // The far worlds glow by their own heat; their stars light them.
   const far = makeFar(SUN);
   const jupiter = makeJupiter();
@@ -89,10 +92,11 @@ try {
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'phobos' ? phobos.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
+  globes.phobos.spin.geometry = phobos.geometry;
   // Saturn's rings lie in its equator plane; they do not turn with the clouds.
   globes.saturn.group.add(saturn.rings.mesh);
   saturn.rings.show(true);
@@ -128,6 +132,11 @@ try {
   const clockState = () => {
     const g = globes[state.world], period = Math.abs(days()) * 86400;
     return { rate: rate * period / (2 * Math.PI), t: time[homeOf(state.world)], phase: ((g.spin.rotation.y / (2 * Math.PI)) % 1 + 1) % 1 };
+  };
+  // Some moons open with their world lit behind them: their clock runs ahead.
+  const openLit = (id: WorldId) => {
+    const spot = OPEN_LIT[id], h = homeOf(id);
+    if (spot) ahead[h] = (ahead[h] ?? 0) + noonStepOf(globes, id, spot, SUN, time[h] + (ahead[h] ?? 0));
   };
   // Earth and the Moon stand where today's phase puts them, then move on Earth's clock.
   const day0 = Date.now();
@@ -232,6 +241,7 @@ try {
     leaveCut();
     first.stop();
     for (const k of Object.keys(globes) as WorldId[]) globes[k].group.visible = homeOf(k) === homeOf(id);
+    openLit(id);
     system();
     rate = target();
     view.frameOn(id);
@@ -261,7 +271,7 @@ try {
     if (state.world !== w) { pickWorld(w); ui.setting(`cut_${w}`).set(id, false); }
     cut = c;
     // The glint cut turns the moon till its sea's glint spot reaches noon.
-    if (c.id === 'glint') ahead[homeOf(w)] = (ahead[homeOf(w)] ?? 0) + glintStep(globes, w, SUN, time[homeOf(w)] + (ahead[homeOf(w)] ?? 0));
+    if (c.noon) ahead[homeOf(w)] = (ahead[homeOf(w)] ?? 0) + noonStepOf(globes, w, c.noon, SUN, time[homeOf(w)] + (ahead[homeOf(w)] ?? 0));
     loop.wake();
   };
   // C steps the shown world's cuts, then back to the free view.
@@ -291,6 +301,7 @@ try {
   H.earth();
   H.moon();
   H.post();
+  openLit(state.world);
   system();
   view.frameOn(state.world);
   view.resize();

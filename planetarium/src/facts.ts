@@ -6,6 +6,7 @@
 // KELT-9b's numbers are Borsa and others (2019); its temperatures are Wikipedia's.
 // Jupiter's radius and moon count: Wikipedia, December 2026.
 // Titan: Wikipedia, December 2026.
+// Phobos: Wikipedia, December 2026; the radius row gives its three radii.
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
 // Neptune: NASA and Wikipedia, December 2026; the plan session's checked rows.
@@ -14,7 +15,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -90,6 +91,12 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['orbit', '15.9 d, one face to Saturn'], ['air', '1.45 bar, nitrogen with a little methane'],
       ['surface', '−179.5 °C'], ['found', '1655, by Christiaan Huygens']],
     wiki: 'https://en.wikipedia.org/wiki/Titan_(moon)', colour: WORLDS.titan.colour, compare: WORLDS.titan.rKm / R_EARTH,
+  },
+  phobos: {
+    id: 'phobos', name: 'Phobos', type: 'moon of Mars', place: 'Mars I', latin: null,
+    rows: [['radius', '13.0 × 11.3 × 9.2 km'], ['mass', '1.06 × 10¹⁶ kg'], ['distance', '9,375 km from Mars'],
+      ['orbit', '0.32 d, one face to Mars'], ['surface', '−4 °C in sunlight, −112 °C in shade'], ['found', '1877, by Asaph Hall']],
+    wiki: 'https://en.wikipedia.org/wiki/Phobos_(moon)', colour: WORLDS.phobos.colour, compare: WORLDS.phobos.rKm / R_EARTH,
   },
   kelt9b: {
     id: 'kelt9b', name: 'KELT-9b', type: 'ultra-hot Jupiter', place: 'round KELT-9', latin: null,

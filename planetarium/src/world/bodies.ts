@@ -5,7 +5,7 @@
 // Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 export interface World {
   id: WorldId;
@@ -52,6 +52,10 @@ export const WORLDS: Record<WorldId, World> = {
   // Titan keeps one face to Saturn: its day is its orbit.
   // Its axis is Saturn's, within 0.35 degrees.
   titan: { id: 'titan', name: 'Titan', group: 'Giants', colour: 'oklch(0.8 0.1 70)', rKm: 2575.1, flat: 0.9997, tilt: 26.73, dayH: 382.69, au: 9.583, parent: 'saturn' },
+  // Phobos keeps one face to Mars, its long axis toward it.
+  // Its radii are 12.95, 11.30 and 9.16 km: the long one stands here.
+  // The shape lives in phobos.ts; its axis is Mars's, within 1.1 degrees.
+  phobos: { id: 'phobos', name: 'Phobos', group: 'Rocky', colour: 'oklch(0.62 0.02 55)', rKm: 12.95, flat: 0.70734, tilt: 25.19, dayH: 7.65385, au: 1.52368, parent: 'mars' },
   // Far worlds: the NASA Exoplanet Archive's composite table, December 2026.
   // A world locked to its star turns once a year; its tilt is taken as 0.
   kelt9b: { id: 'kelt9b', name: 'KELT-9b', group: 'Far worlds', colour: 'oklch(0.8 0.13 55)', rKm: 138409, flat: 1, tilt: 0, dayH: 35.547, au: 0.03368 },
@@ -66,7 +70,7 @@ export const ORDER: WorldId[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter',
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 
 // Each world's moons, in order out from it.
-export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'], saturn: ['titan'] };
+export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'], mars: ['phobos'], saturn: ['titan'] };
 // The tray entry a body sits under: a moon's world, or itself.
 export const homeOf = (id: WorldId): WorldId => WORLDS[id].parent ?? id;
 
