@@ -271,7 +271,11 @@ function buildHead(spec: Spec, h: HeadSpec, parent: Group, z: number) {
     const [w, hh] = h.horizontal ? [along + 2 * p.margin[1], across + 2 * p.margin[0]] : [across + 2 * p.margin[0], along + 2 * p.margin[1]];
     const bz = spec.depth / 2 - 0.075;
     const board = paintOf(p.color, 0.72);
-    put(mesh(new ExtrudeGeometry(roundedRect(w, hh, p.corner, new Shape()), { depth: 0.006, bevelEnabled: false, curveSegments: 8 }), board), head, 0, 0, bz);
+    put(mesh(new ExtrudeGeometry(roundedRect(w, hh, p.corner, new Shape()), { depth: 0.004, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 1, curveSegments: 8 }), board), head, 0, 0, bz + 0.001);
+    // The sheet folds back at its edge into a stiffening return.
+    const ret = roundedRect(w, hh, p.corner, new Shape());
+    ret.holes.push(roundedRect(w - 0.006, hh - 0.006, Math.max(0.004, p.corner - 0.003), new Path()));
+    put(mesh(new ExtrudeGeometry(ret, { depth: 0.022, bevelEnabled: false, curveSegments: 8 }), board), head, 0, 0, bz - 0.021);
     if (p.borderW > 0) {
       const ring = roundedRect(w, hh, p.corner, new Shape());
       ring.holes.push(roundedRect(w - 2 * p.borderW, hh - 2 * p.borderW, Math.max(0.005, p.corner - p.borderW * 0.4), new Path()));

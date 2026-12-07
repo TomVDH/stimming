@@ -39,6 +39,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - Every head carries its hardware: a flange and two bolts at each section joint, ribs down the back, a pipe fitting on top, a wing-nut latch on each door, a lens retaining ring with four screws, a visor collar and a rolled visor lip.
 - A mast arm tapers and rises 0.1 m to a capped tip. A flange plate with two gussets and six bolts holds it to a pole bracket. A tie rod with a clevis at each end holds it up. Each head hangs from a clamp-on bracket; its cable leaves the arm in a drip loop.
 - A pole stands on a concrete footing and a square base plate: four anchor bolts with washers and nuts, a weld at the root, a handhole cover with two screws on the far side. Span poles carry clamp bands with eye bolts and a guy wire to a ground anchor, in a yellow guard sleeve.
+- A backplate is a sheet with a bevelled face; its edge folds back 22 mm into a stiffening return. Span heads carry no backplate.
 - The filament is the brightest thing in the scene. The bloom catches it.
 - The flare is a screen shader, not a card. The housing and the visor hide it: nineteen rays per lens test what is in view. The seen share eases over 60 ms. The flare uses the camera of the current frame.
 - Keep it apart from Green wave and Crossing button.
