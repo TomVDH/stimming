@@ -43,7 +43,7 @@ input[type=range] { width: 100%; accent-color: var(--acc); }
 select { width: 100%; font: inherit; color: var(--fg); background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
 .seg { display: flex; flex-wrap: wrap; align-items: center; margin-left: -9px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
 /* Choices are Bar v3 words: the flash box closes in on hover and on the pressed one. */
-.seg button { appearance: none; position: relative; isolation: isolate; height: 32px; padding: 0 9px; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
+.seg button { appearance: none; position: relative; isolation: isolate; height: var(--h-control); padding: 0 9px; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
 .seg button::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
 .seg button:hover::before, .seg button[aria-pressed=true]::before { clip-path: inset(0 0); }
 .seg button:hover, .seg button[aria-pressed=true] { color: var(--bg); }
@@ -103,7 +103,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .ticks i:hover { outline: 1px solid var(--fg); }
 .run { margin: 0 0 4px 86px; font-size: 10.5px; color: var(--muted); }
 .run b { color: var(--fg); font-weight: 500; cursor: help; }
-.toys .u .w { grid-column: 3; justify-self: end; height: 28px; margin-right: -11px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+.toys .u .w { grid-column: 3; justify-self: end; height: var(--h-control); margin-right: -11px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
 .read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; margin: 8px 0 0; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .read b { color: var(--fg); font-weight: 500; }
 .ticks i.preset { background: var(--acc); height: 5px; top: 4px; }
