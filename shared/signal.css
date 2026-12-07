@@ -365,7 +365,7 @@
 /* The two links are wider than the wordmark, so the blur widens under them. */
 .sg-home[data-phase="menu"]::before { left: -120px; right: -120px; }
 /* At rest only a small line glyph shows, cased in ink for any scene. */
-/* The glyph is one of forty, picked at random (shared/glyphs.js). */
+/* The glyph is one of twenty-three, picked at random (shared/glyphs.js). */
 .sg-dia { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; translate: -50% -50%; }
 .sg-dia svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .sg-dia .case { stroke: var(--ink); stroke-width: 4.5; }
