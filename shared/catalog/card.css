@@ -25,7 +25,10 @@
 .cat-card[data-view="long"] { left: auto; right: 5%; top: auto; bottom: 26%; }
 /* The wide view: the sky to the right of the upright limb. */
 .cat-card[data-view="wide"] { left: auto; right: 9%; top: 40%; }
-@media (max-width: 640px) { .cat-card, .cat-card[data-view] { left: 7%; right: auto; top: 30%; bottom: auto; } }
+/* The full view: the card's middle on the stage's middle (Tom, 2026-12-07). */
+/* Caption grows a line at a time, so it keeps its top edge. */
+.cat-card[data-view="full"]:where(:not(.cat-card--caption)) { top: 50%; transform: translateY(-50%); }
+@media (max-width: 640px) { .cat-card, .cat-card[data-view] { left: 7%; right: auto; top: 30%; bottom: auto; transform: none; } }
 
 /* ---- intro: the intro's type and moves ---- */
 /* Words stand on the stage with no box. */
@@ -122,7 +125,7 @@
 /* It keeps clear of the monogram at the top left. */
 @media (max-height: 480px) {
   .cat-card { left: max(6%, 84px); }
-  .cat-card, .cat-card[data-view] { top: auto; bottom: 66px; }
+  .cat-card, .cat-card[data-view] { top: auto; bottom: 66px; transform: none; }
   .cat-card .c-hint { margin-top: 0.8em; }
 }
 
