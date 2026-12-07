@@ -1288,62 +1288,152 @@ vec3 chBlocks(vec2 uv, float t) {
   float flash = smoothstep(11.3, 11.6, tt) * (1.0 - smoothstep(11.8, 12.0, tt));
   return mix(col, mix(blk, vec3(1.0), flash * 0.7), on);
 }
-// Snow falls on two hills and a little fir.
+// A snowy fir: three tiers with snow on their tops, and a trunk.
+float fiTree(vec2 q, float s, out float snow) {
+  float d = sdBox(q - vec2(0.0, 0.02 * s), vec2(0.012, 0.03) * s, 0.0);
+  snow = 0.0;
+  for (int k = 0; k < 3; k++) {
+    float fk = float(k), b = (0.05 + fk * 0.075) * s, w = (0.11 - fk * 0.025) * s, hgt = 0.12 * s;
+    float y = q.y - b, tri = max(abs(q.x) * hgt / w + y - hgt, -y);
+    d = min(d, tri * 0.7);
+    snow = max(snow, fill(tri * 0.7, PX) * smoothstep(0.55, 0.65, y / hgt + 0.05 * sin(q.x * 90.0)));
+  }
+  return d;
+}
+// Snow falls on hills at the blue hour; two firs stand on the near slope.
+// The far hills fade into the haze; near flakes are big and fast.
 vec3 chHills(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.12, 0.16, 0.3), vec3(0.3, 0.38, 0.6), uv.y);
-  float h1 = 0.45 + 0.08 * sin(uv.x * 5.0 + 1.0) + 0.04 * sin(uv.x * 13.0), h2 = 0.3 + 0.06 * sin(uv.x * 7.0 + 3.0);
-  col = mix(col, vec3(0.75, 0.8, 0.92), step(uv.y, h1));
-  col = mix(col, vec3(0.92, 0.95, 1.0), step(uv.y, h2));
-  vec2 p = (uv - vec2(0.7, h2 - 0.01)) * ASP;
-  col = mix(col, vec3(0.1, 0.3, 0.2), step(abs(p.x) * 2.2, 0.22 - p.y) * step(0.0, p.y));
+  vec3 col = mix(vec3(0.85, 0.55, 0.55), vec3(0.2, 0.25, 0.5), smoothstep(0.35, 0.95, uv.y));
+  col = mix(col, vec3(0.1, 0.13, 0.32), smoothstep(0.7, 1.0, uv.y));
+  // Three hills, far to near; each is lit from the left.
+  for (int k = 0; k < 3; k++) {
+    float fk = float(k), x = uv.x * (3.0 + fk * 2.0) + fk * 1.7;
+    float h = 0.55 - fk * 0.12 + 0.07 * sin(x) + 0.03 * sin(x * 2.3 + 1.0), sl = 0.07 * cos(x) + 0.069 * cos(x * 2.3 + 1.0);
+    vec3 hc = mix(vec3(0.55, 0.6, 0.8), vec3(0.93, 0.95, 1.0), fk / 2.0) * (0.85 - 0.6 * sl);
+    col = mix(col, mix(hc, col, 0.45 - fk * 0.22), fill((uv.y - h) * 0.9, PX));
+  }
+  // Two firs on the near slope, and their shadows.
+  vec2 q = (uv - vec2(0.72, 0.33)) * ASP;
+  float sn1, sn2, f1 = fiTree(q, 1.0, sn1), f2 = fiTree(q - vec2(-0.16, 0.02), 0.65, sn2);
+  col *= 1.0 - 0.25 * fill(length((q - vec2(0.06, 0.0)) * vec2(1.0, 4.0)) - 0.09, 0.03);
+  vec3 fc = vec3(0.08, 0.22, 0.17) * (0.8 + 0.4 * smoothstep(0.02, -0.04, q.x));
+  col = mix(col, fc, fill(min(f1, f2), PX));
+  col = mix(col, vec3(0.92, 0.94, 1.0), max(sn1, sn2));
+  // Snow in three layers; the near flakes are big, soft and quick.
   for (int i = 0; i < 3; i++) {
-    float fi = float(i), sc = 30.0 + fi * 20.0;
-    vec2 q = uv * vec2(sc * 1.33, sc) + vec2(sin(t + fi) * 0.5, t * (2.0 + fi));
-    col = mix(col, vec3(1.0), step(0.82, h21(floor(q) + fi * 7.0)) * step(length(fract(q) - 0.5), 0.15 + 0.05 * fi));
+    float fi = float(i), sc = 32.0 - fi * 10.0;
+    vec2 fq = uv * vec2(sc * 1.33, sc) + vec2(sin(t * 0.7 + fi) * 0.6, t * (1.2 + fi * 0.9));
+    vec2 id = floor(fq), f = fract(fq) - 0.5 - (vec2(h21(id + fi), h21(id + 3.0)) - 0.5) * 0.5;
+    col = mix(col, vec3(1.0), step(0.8, h21(id + fi * 7.0)) * smoothstep(0.22 + fi * 0.04, 0.1, length(f)) * (0.7 + 0.15 * fi));
   }
   return col;
 }
-// A night skyline; windows switch on and off.
+// A night skyline in three layers under a big moon.
+// Windows switch on and off; a mast blinks red.
 vec3 chCity(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.05, 0.03, 0.15), vec3(0.3, 0.1, 0.35), smoothstep(0.8, 0.2, uv.y));
-  col = mix(col, vec3(1.0, 0.9, 0.7), step(length((uv - vec2(0.8, 0.8)) * ASP), 0.06));
-  for (int L = 0; L < 2; L++) {
-    float fl = float(L), w = 0.06 + 0.04 * fl, bx = floor(uv.x / w + fl * 3.3), hb = 0.25 + 0.35 * h21(vec2(bx, fl)) - 0.12 * fl;
-    if (uv.y < hb) {
-      col = vec3(0.04 + 0.03 * fl, 0.03, 0.08);
-      vec2 wn = vec2(fract(uv.x / w + fl * 3.3) * 4.0, uv.y * 60.0), wc = floor(wn);
-      float lit = step(0.55, h21(wc + bx * 13.0 + floor(t * 0.2 + h21(wc + bx) * 5.0)));
-      float win = step(0.3, fract(wn.x)) * step(fract(wn.x), 0.8) * step(0.3, fract(wn.y)) * step(fract(wn.y), 0.8) * step(0.5, wc.x) * step(wc.x, 2.5);
-      col = mix(col, vec3(1.0, 0.8, 0.4), win * lit * step(uv.y, hb - 0.03));
+  vec3 col = mix(vec3(0.4, 0.14, 0.35), vec3(0.04, 0.03, 0.14), smoothstep(0.15, 0.85, uv.y));
+  vec2 mp = (uv - vec2(0.78, 0.78)) * ASP;
+  col += vec3(0.6, 0.55, 0.5) * 0.25 * exp(-length(mp) * 6.0);
+  col = mix(col, vec3(1.0, 0.93, 0.78) * (1.0 - 0.12 * smoothstep(0.5, 0.65, fbm(mp * 20.0))), fill(length(mp) - 0.075, PX));
+  for (int L = 0; L < 3; L++) {
+    float fl = float(L), w = 0.08 + 0.035 * fl, bx = floor(uv.x / w + fl * 3.3), fx = fract(uv.x / w + fl * 3.3);
+    float hb = 0.62 - 0.17 * fl + (0.2 - 0.04 * fl) * (h21(vec2(bx, fl)) - 0.5);
+    // A gap between towers lets the layer behind show.
+    float wide = step(0.06, fx) * step(fx, 0.94 - 0.2 * step(0.6, h21(vec2(bx, fl + 9.0))));
+    if (uv.y < hb && wide > 0.5) {
+      float haze = 0.55 - fl * 0.27;
+      col = mix(vec3(0.05 + 0.02 * fl, 0.04, 0.1) * (0.8 + 0.4 * smoothstep(0.3, 0.0, fx)), vec3(0.3, 0.15, 0.35), haze);
+      // Windows: three across, big enough to read.
+      vec2 wn = vec2(fx * 3.0, uv.y / 0.045), wc = floor(wn);
+      float lit = step(0.5, h21(wc + bx * 13.0 + fl + floor(t * 0.15 + h21(wc + bx) * 5.0)));
+      float win = fill(sdBox(fract(wn) - 0.5, vec2(0.25, 0.22), 0.05), 0.08) * step(uv.y, hb - 0.03) * step(0.06, uv.y);
+      vec3 wcol = mix(vec3(1.0, 0.78, 0.4), vec3(0.55, 0.75, 1.0), step(0.85, h21(wc + bx * 3.0)));
+      col = mix(col, mix(wcol, vec3(0.3, 0.15, 0.35), haze), win * lit);
+    }
+    // The mast on the near tallest tower blinks.
+    if (L == 1) {
+      float b0 = floor(0.5 / w + fl * 3.3), h0 = 0.62 - 0.17 * fl + (0.2 - 0.04 * fl) * (h21(vec2(b0, fl)) - 0.5);
+      vec2 bq = (uv - vec2((b0 + 0.45 - fl * 3.3) * w, h0)) * ASP;
+      col = mix(col, vec3(0.1, 0.07, 0.14), fill(sdSeg(bq, vec2(0.0), vec2(0.0, 0.1)) - 0.008, PX));
+      float bl = step(0.5, fract(t * 0.7));
+      col += vec3(1.0, 0.15, 0.1) * bl * (fill(length(bq - vec2(0.0, 0.105)) - 0.013, PX) + 0.4 * exp(-length(bq - vec2(0.0, 0.105)) * 30.0));
     }
   }
   return col;
 }
 // A night highway runs to the horizon behind a car.
+// Street lamps pass, a car comes the other way, and the brake lights flare.
 vec3 chRoad(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.4, 0.15, 0.4), vec3(0.08, 0.05, 0.2), uv.y);
-  float hz = 0.55;
+  const float hz = 0.55;
+  vec3 col = mix(vec3(0.55, 0.22, 0.4), vec3(0.06, 0.04, 0.18), smoothstep(hz, 1.0, uv.y));
+  col = mix(col, vec3(0.08, 0.05, 0.14), fill((uv.y - hz - 0.03 - 0.02 * sin(uv.x * 9.0) - 0.015 * sin(uv.x * 23.0)) * 0.8, PX));
+  float run = t * 1.6;
   if (uv.y < hz) {
-    float z = 0.2 / (hz - uv.y + 0.001), x = (uv.x - 0.5) * z, road = step(abs(x), 0.6);
-    col = mix(vec3(0.06, 0.05, 0.08), vec3(0.15, 0.14, 0.18), road);
-    col = mix(col, vec3(1.0, 0.85, 0.3), road * step(abs(x), 0.02) * step(0.5, fract(z * 0.8 - t * 2.0)));
-    col = mix(col, vec3(0.9), step(abs(abs(x) - 0.56), 0.02));
+    float z = 0.2 / (hz - uv.y + 0.001), x = (uv.x - 0.5) * z, road = fill(abs(x) - 0.6, 0.004 * z);
+    // Lamps light pools on the road as they pass.
+    float pool = 0.5 + 0.5 * cos(6.2832 * (z / 1.5 + run / 1.5));
+    vec3 grd = mix(vec3(0.04, 0.035, 0.05), vec3(0.13, 0.12, 0.15) + vec3(0.25, 0.14, 0.05) * pool * exp(-z * 0.25), road);
+    grd = mix(grd, vec3(1.0, 0.85, 0.3), road * fill(abs(x) - 0.025, 0.004 * z) * step(0.5, fract(z * 0.8 + run * 0.8)));
+    grd = mix(grd, vec3(0.85), fill(abs(abs(x) - 0.56) - 0.022, 0.004 * z));
+    col = mix(grd, vec3(0.25, 0.12, 0.25), smoothstep(4.0, 14.0, z));
   }
-  vec2 tl = vec2(0.5 + 0.06 * sin(t * 0.7), 0.42);
-  float lights = step(length((uv - tl - vec2(0.03, 0.0)) * ASP), 0.012) + step(length((uv - tl + vec2(0.03, 0.0)) * ASP), 0.012);
-  return mix(col, vec3(1.0, 0.1, 0.1), min(lights, 1.0));
+  // The lamps: heads up on the right, nearer ones bigger.
+  for (int k = 0; k < 6; k++) {
+    float zl = 1.5 * (float(k) + 1.0 - fract(run / 1.5));
+    vec2 lq = (uv - vec2(0.5 + 0.85 / zl, hz + 0.3 / zl)) * ASP;
+    col += vec3(1.0, 0.65, 0.3) * (fill(length(lq) - 0.012 / zl, PX) + 0.25 * exp(-length(lq) * zl * 25.0));
+  }
+  // A car on the far lane comes toward us, its headlights growing.
+  float zc = 9.0 - fract(t * 0.12) * 8.7;
+  for (int s = 0; s < 2; s++) {
+    vec2 hq = (uv - vec2(0.5 + (-0.35 + (float(s) - 0.5) * 0.12) / zc, hz - 0.05 / zc)) * ASP;
+    col += vec3(1.0, 0.97, 0.85) * (fill(length(hq) - 0.008 / zc, PX) + 0.4 * exp(-length(hq) * zc * 18.0));
+  }
+  // The car ahead: a dark shape with tail lights; it brakes now and then.
+  vec2 cq = (uv - vec2(0.5 + 0.05 * sin(t * 0.5), 0.36)) * ASP;
+  float body = min(sdBox(cq, vec2(0.11, 0.035), 0.015), sdBox(cq - vec2(0.0, 0.045), vec2(0.07, 0.025), 0.015));
+  col = mix(col, vec3(0.05, 0.05, 0.07) + vec3(0.12, 0.1, 0.12) * smoothstep(0.0, -0.04, cq.y), fill(body, PX));
+  float brk = 0.5 + 0.5 * step(0.8, fract(t * 0.15));
+  for (int s = 0; s < 2; s++) {
+    vec2 tq = cq - vec2((float(s) - 0.5) * 0.15, 0.005);
+    float dt = sdBox(tq, vec2(0.024, 0.009), 0.004);
+    col = mix(col, vec3(1.0, 0.12, 0.08) * (0.5 + 0.6 * brk), fill(dt, PX));
+    col += vec3(1.0, 0.1, 0.05) * 0.4 * brk * exp(-max(dt, 0.0) * 35.0);
+  }
+  return col;
 }
-// A lighthouse sweeps its beam over a dark sea.
+// A lighthouse on its rock sweeps a beam through the sea haze.
+// Waves break white at its foot; the lamp flares as it faces you.
 vec3 chLight(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.05, 0.06, 0.15), vec3(0.12, 0.12, 0.25), uv.y);
-  vec2 top = vec2(0.3, 0.62), d = (uv - top) * ASP;
-  float th = t * 1.2, c = dot(normalize(d + 1e-4), normalize(vec2(cos(th), 0.1)));
-  col += vec3(1.0, 0.95, 0.7) * smoothstep(0.97, 0.998, c) * 0.5 * (0.3 + 0.7 * abs(cos(th)));
-  if (uv.y < 0.3) col = mix(vec3(0.02, 0.05, 0.12), vec3(0.05, 0.12, 0.25), uv.y / 0.3) + vec3(0.12) * step(0.8, vn(vec2(uv.x * 40.0, uv.y * 80.0 - t)));
-  col = mix(col, vec3(0.08, 0.07, 0.1), step(uv.y, 0.3 + 0.03 * sin(uv.x * 20.0)) * step(abs(uv.x - 0.3), 0.15));
-  vec2 q = uv - vec2(0.3, 0.3);
-  col = mix(col, mix(vec3(0.9), vec3(0.8, 0.15, 0.15), step(0.5, fract(q.y * 10.0))), step(abs(q.x * ASP.x), 0.05 - q.y * 0.04) * step(0.0, q.y) * step(q.y, 0.32));
-  return mix(col, vec3(1.0, 0.95, 0.6), step(length(d), 0.03));
+  vec3 col = mix(vec3(0.05, 0.06, 0.15), vec3(0.12, 0.13, 0.27), uv.y);
+  col += vec3(0.2, 0.22, 0.3) * 0.3 * smoothstep(0.55, 0.75, fbm(vec2(uv.x * 3.0 + t * 0.02, uv.y * 6.0)));
+  vec2 top = vec2(0.3, 0.64), d = (uv - top) * ASP;
+  float th = t * 1.2, face = pow(max(sin(th), 0.0), 8.0);
+  // The beam: a cone in the haze, short when it turns toward you.
+  vec2 bd = normalize(vec2(cos(th), 0.06));
+  float c = dot(normalize(d + 1e-4), bd), bl = length(d);
+  col += vec3(1.0, 0.95, 0.75) * smoothstep(0.95, 0.997, c) * 0.55 * (0.25 + 0.75 * abs(cos(th))) * exp(-bl * (1.0 + 2.0 * (1.0 - abs(cos(th)))));
+  // The sea, with glints under the beam.
+  if (uv.y < 0.3) {
+    col = mix(vec3(0.02, 0.04, 0.1), vec3(0.06, 0.12, 0.24), uv.y / 0.3);
+    float gl = step(0.72, vn(vec2(uv.x * 14.0, uv.y * 45.0 - t * 1.5)));
+    col += vec3(0.5, 0.55, 0.6) * gl * (0.12 + 0.5 * exp(-abs(uv.x - top.x - cos(th) * 0.5) * 4.0) * abs(cos(th)));
+  }
+  // The rock, and the foam that breaks on it.
+  float rock = 0.3 + 0.04 * sin(uv.x * 20.0) + 0.03 * fbm(vec2(uv.x * 10.0, 0.0)) - 1.2 * max(abs(uv.x - 0.3) - 0.14, 0.0);
+  col = mix(col, vec3(0.06, 0.055, 0.07) * (0.7 + 0.6 * smoothstep(0.2, 0.32, uv.y)), fill((uv.y - rock) * 0.9, PX));
+  float fo = smoothstep(0.55, 0.7, fbm(vec2(uv.x * 14.0, uv.y * 30.0 - t * 1.2))) * smoothstep(0.035, 0.0, abs(uv.y - rock + 0.005)) * (0.6 + 0.4 * sin(t * 1.3 + uv.x * 6.0));
+  col = mix(col, vec3(0.85, 0.9, 0.95), fo * step(abs(uv.x - 0.3), 0.35));
+  // The tower: red and white bands, a gallery and a glowing lamp room.
+  vec2 q = uv - vec2(0.3, 0.31);
+  float tw = sdBox(vec2(q.x * ASP.x, q.y - 0.14), vec2(0.045 - (q.y - 0.14) * 0.06, 0.14), 0.0);
+  vec3 tc = mix(vec3(0.92, 0.9, 0.86), vec3(0.8, 0.15, 0.14), step(0.5, fract(q.y * 6.5))) * (0.55 + 0.6 * smoothstep(0.03, -0.03, q.x * ASP.x));
+  col = mix(col, tc, fill(tw, PX));
+  col = mix(col, vec3(0.1, 0.1, 0.12), fill(sdBox(d - vec2(0.0, -0.045), vec2(0.06, 0.01), 0.0), PX));
+  col = mix(col, vec3(1.0, 0.92, 0.6), fill(sdBox(d, vec2(0.035, 0.032), 0.004), PX));
+  col = mix(col, vec3(0.12, 0.1, 0.12), fill(length(d - vec2(0.0, 0.035)) - 0.038, PX) * step(0.035, d.y));
+  // The lamp flares as the beam faces you.
+  return col + vec3(1.0, 0.95, 0.75) * (0.35 * exp(-bl * 18.0) + face * (0.9 * exp(-bl * 9.0) + 0.12));
 }
 // Fireworks burst, droop and fade.
 vec3 chWorks(vec2 uv, float t) {
@@ -3606,8 +3696,8 @@ export const CH_LIGHT = [
   [0.15,  0.47,  0.61], [0.83,  0.64,  0.58], [0.07, 0.25, 0.13], [0.82, 0.38, 0.15], [0.27, 0.14, 0.36], [0.35, 0.51, 0.4],
   [0.51, 0.5, 0.46], [0.47, 0.41, 0.36], [0.11, 0.14, 0.26], [0.15, 0.43, 0.22], [0.2, 0.35, 0.11], [0.06, 0.24, 0.14],
   [0.11, 0.23, 0.59], [0.43, 0.44, 0.43], [0.15, 0.15, 0.27], [0.41, 0.13, 0.03], [0.36, 0.16, 0.4], [0.2, 0.21, 0.21],
-  [0.25, 0.18, 0.12], [0.2, 0.21, 0.51], [0.29, 0.57, 0.16], [0.28, 0.34, 0.35], [0.6,  0.65,  0.8], [0.2,  0.12,  0.25],
-  [0.2,  0.1,  0.25], [0.15,  0.15,  0.25], [0.25,  0.2,  0.3], [0.6,  0.35,  0.3], [0.7,  0.55,  0.35], [0.25,  0.15,  0.3],
+  [0.25, 0.18, 0.12], [0.2, 0.21, 0.51], [0.29, 0.57, 0.16], [0.28, 0.34, 0.35], [0.6, 0.58, 0.7], [0.3, 0.19, 0.32],
+  [0.32, 0.14, 0.26], [0.17, 0.17, 0.27], [0.25,  0.2,  0.3], [0.6,  0.35,  0.3], [0.7,  0.55,  0.35], [0.25,  0.15,  0.3],
   [0.75,  0.65,  0.55], [0.25,  0.2,  0.35], [0.55,  0.15,  0.4], [0.5,  0.5,  0.5], [0.8,  0.6,  0.5], [0.05,  0.2,  0.35],
   [0.1,  0.3,  0.3], [0.2,  0.25,  0.2], [0.05,  0.2,  0.1], [0.2,  0.25,  0.5], [0.4,  0.25,  0.45], [0.35,  0.12,  0.06],
   [0.6,  0.8,  0.65], [0.15,  0.25,  0.2], [0.15,  0.45,  0.15], [0.6,  0.4,  0.3], [0.45,  0.42,  0.38], [0.15,  0.15,  0.22],
