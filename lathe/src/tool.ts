@@ -60,9 +60,10 @@ export function bindPointer(wake: () => void) {
     canvas.setPointerCapture(e.pointerId);
     read(e);
     state.pressed = true;
+    canvas.classList.add('cutting');
     wake();
   });
-  const end = () => { state.pressed = false; wake(); };
+  const end = () => { state.pressed = false; canvas.classList.remove('cutting'); wake(); };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('lostpointercapture', end);

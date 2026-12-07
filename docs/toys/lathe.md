@@ -61,8 +61,9 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Gesture | Does |
 |---|---|
-| Click or tap | Hold the chisel to the wood: it cuts while held |
+| Click or tap | Hold the chisel to the wood: it cuts while held; the cursor is an amber dot |
 | Drag | Left and right move along the piece; up cuts deeper, down eases off |
+| Hover | The chisel follows the pointer over the wood; the cursor is a white ring. Over the bar it is the usual arrow, and the chisel pulls back |
 | Keys | 1, 2, 3: Close, Iso, Wide view. R: a fresh blank |
 | Wheel, pinch, tilt | None |
 
