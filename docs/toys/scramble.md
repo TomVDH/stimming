@@ -166,7 +166,9 @@ None.
 | Pixel ratio | `pixelRatio()` |
 | Slow-frame step | None |
 | Idle | Drifts at 30 fps with no input and never sleeps (Tom's rule above); a hidden tab or an off-screen stage stops the loop at once |
-| Reduced motion | The crowd eases to a stop over 2 s; the loop stops |
+| Reduced motion | The crowd eases to a stop over 2 s; the loop stops. Zoom and pan still answer, at once; a tap has no crowd to send |
+| Phone | The lens spans the narrow side, so the junction stays in the middle; the bar and its sheets fit 375 px |
+| Errors | A failed sim step still draws the frame and keeps the loop |
 | Start-up | Shell default |
 | Measured | Not yet |
 

@@ -21,14 +21,16 @@ function loop(now: number) {
   const awake = !reduced();
   pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
   if (pace === 0) { zoomStep(0, true); draw(); return; }
-  if (now - lastDraw >= FRAME - 2) {
-    const step = held ? 0 : Math.min(0.1, (now - lastDraw) / 1000);
-    stepWorld(step * pace);
-    zoomStep((now - lastDraw) / 1000);
-    draw();
-    lastDraw = now;
-  }
-  state.raf = requestAnimationFrame(loop);
+  // A failed step still draws the frame and keeps the loop.
+  try {
+    if (now - lastDraw >= FRAME - 2) {
+      const step = held ? 0 : Math.min(0.1, (now - lastDraw) / 1000);
+      try {
+        stepWorld(step * pace);
+        zoomStep((now - lastDraw) / 1000);
+      } finally { draw(); lastDraw = now; }
+    }
+  } finally { state.raf = requestAnimationFrame(loop); }
 }
 // Starts the loop.
 export function wake() {
