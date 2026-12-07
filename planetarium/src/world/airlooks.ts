@@ -28,6 +28,12 @@ const R_VENUS = 6051.8;
 // The scale height near 120 K is about 22 km.
 // The haze: small, faintly yellow particles over the clouds.
 const R_JUPITER = 71488;
+// Mars at its mean ground, near 6.1 mbar of CO2.
+// Its column holds about 1% of Earth's molecules: CO2 scatters 2.45 times as much.
+// The scale height is about 11 km.
+// The dust: butterscotch grains near 1.5 um.
+// Its depth is under a clear season's 0.4: more greys the disc.
+const R_MARS = 3389.5;
 export const AIR_LOOKS: Partial<Record<WorldId, AirLook>> = {
   venus: {
     top: 40 / R_VENUS,
@@ -38,6 +44,11 @@ export const AIR_LOOKS: Partial<Record<WorldId, AirLook>> = {
     top: 110 / R_JUPITER,
     ray: EARTH_RAY.map(v => v * 0.6) as RGB, hRay: 22 / R_JUPITER,
     mie: 0.12, mieColour: [1, 0.94, 0.84], g: 0.65, hMie: 25 / R_JUPITER,
+  },
+  mars: {
+    top: 80 / R_MARS,
+    ray: EARTH_RAY.map(v => v * 0.026) as RGB, hRay: 11.1 / R_MARS,
+    mie: 0.15, mieColour: [1, 0.66, 0.42], g: 0.7, hMie: 11 / R_MARS,
   },
 };
 
