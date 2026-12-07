@@ -77,6 +77,26 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   // The probe camera builds on first use.
   let cam: ReturnType<typeof makeProbeCam> | null = null, look: ProbeNumbers | null = null;
   const buf = new Vector2(), camSize = new Vector2();
+  // Under ?dev, a counter shows the camera's frame rate against its cap.
+  const dev = new URLSearchParams(location.search).has('dev');
+  let meter: HTMLElement | null = null, frames = 0, shots = 0, since = 0;
+  const count = (now: number, shot: boolean) => {
+    if (!dev || !look) return;
+    if (!meter) {
+      meter = document.createElement('div');
+      meter.style.cssText = 'position:absolute;left:12px;top:12px;z-index:5;pointer-events:none;font:500 12px/1.4 "Iosevka Term Slab",monospace;color:#e8e6df;text-shadow:0 0 3px #000;white-space:pre';
+      renderer.domElement.parentElement?.append(meter);
+    }
+    frames++;
+    if (shot) shots++;
+    if (!since) since = now;
+    // The text updates twice a second, only while the toy draws.
+    if (now - since < 0.5) return;
+    const dt = now - since;
+    meter.textContent = `Camera ${(shots / dt).toFixed(1)} fps · cap ${look.fps}\nToy ${(frames / dt).toFixed(1)} fps`;
+    frames = shots = 0;
+    since = now;
+  };
   // The dirt bakes once at 512 x 512: smudges in red, fine specks in green.
   const dirtRT = new RenderTarget(512, 512, { depthBuffer: false });
   const bake = new NodeMaterial();
@@ -125,6 +145,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     useSun(s) { sun = s; },
     probe(next) {
       look = next;
+      if (meter) meter.hidden = !next;
       if (!next) return;
       cam ??= makeProbeCam(TSL, GPU, renderer);
       cam.set(next);
@@ -153,7 +174,9 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
       if (!buf.equals(camSize)) { camSize.copy(buf); cam.setSize(buf.x, buf.y); }
       // Between the camera's frames the scene does not draw: the held frame shows.
       const now = performance.now() / 1000;
-      if (!cam.due(now)) { cam.present(); return; }
+      const shot = cam.due(now);
+      count(now, shot);
+      if (!shot) { cam.present(); return; }
       renderer.setRenderTarget(cam.input);
       pipe.render();
       renderer.setRenderTarget(null);
