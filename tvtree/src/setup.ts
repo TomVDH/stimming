@@ -1,5 +1,5 @@
 // Load order: the library loads first, so the bar can count the channels.
-import { NCH, PROGRAMMES } from './lib.ts';
+import { NCH } from './lib.ts';
 import { initPage } from '../../shared/stim.js';
 import { ACTS, type ActName } from './acts.ts';
 import { wake } from './loop.ts';
@@ -17,10 +17,6 @@ export const ui = initPage({ id: 'tvtree', bar: {
   settings: [
     // The contact sheet shows every channel at once.
     { type: 'link', id: 'channels', label: 'Channels', text: `All ${NCH - 1}`, href: 'channels.html', title: 'Every channel on one sheet' },
-    // The atlas compiles at boot, so a new pick reloads the page.
-    { type: 'choice', id: 'programmes', label: 'Programmes', value: 'new', persist: true, display: 'segments',
-      options: [{ value: 'new', label: 'New' }, { value: 'classic', label: 'Classic' }],
-      onPick: (v: string) => { if (v !== PROGRAMMES) location.reload(); } },
   ],
   quality: true,
   keys: [['click', 'change the channel of a TV'], ['drag', 'move a TV'], ['hold', 'switch a TV on and off'], ['scroll', 'zoom the view']],

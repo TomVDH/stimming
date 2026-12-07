@@ -15,7 +15,7 @@ A new module that does work on load goes into the chain at its place.
 
 | Path | Holds |
 |---|---|
-| `lib.ts` | The programmes pick and the channel library (`../channels.js` or `../channels-classic.js`) |
+| `lib.ts` | The channel library (`../channels.js`) and the eyes and cat channels |
 | `setup.ts` | The bar spec, the panel, `run()`, reduced motion |
 | `state.ts` | `state`: the values that more than one module writes |
 | `util.ts`, `colour.ts` | Maths helpers; the palette and the set colours |

@@ -2,7 +2,7 @@
 import { stage } from '../../shared/stim.js';
 
 /* ---------- the channel library ---------- */
-// The library contract: channels.js and channels-classic.js export this shape.
+// The library contract: channels.js exports this shape.
 export interface Library {
   LIB: string;
   BIG: string;
@@ -17,12 +17,9 @@ export interface Library {
 }
 
 stage('libs');
-// The Programmes row picks the library before the tree builds.
-let pick: 'new' | 'classic' = 'new';
-try { if (localStorage.getItem('stimming.tvtree.programmes') === 'classic') pick = 'classic'; } catch { /* storage is optional */ }
-export const PROGRAMMES = pick;
-// Both paths are the same from src/ and from dist/.
-const lib: Library = PROGRAMMES === 'classic' ? await import('../channels-classic.js') : await import('../channels.js');
+// The toy runs only the new programmes (Tom, 2026-12-06).
+// The path is the same from src/ and from dist/.
+const lib: Library = await import('../channels.js');
 export const { LIB, BIG, GROUPS, groupOf, SNOW, CH_LIGHT, BIG_OF, NCH } = lib;
 // The eyes and the cat watch the pointer; the toy finds them by name.
 // A missing name falls back to the channel it had before.

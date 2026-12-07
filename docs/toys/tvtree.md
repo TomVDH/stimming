@@ -24,7 +24,7 @@ A tree hung with old TV sets on a night stage, each set on its own channel. Clic
 - Programmes sit in groups of 25, one shader per group (`GROUP`, `GROUPS`). Six groups are full; the seventh holds five.
 - Static is the last channel. It lives in every group and draws with the first.
 - `tvtree/channels-classic.js` is the classic library, frozen on 2026-12-06. Never edit it.
-- Settings > Programmes (New, Classic) picks the library. A pick reloads the page, because the atlas compiles at boot.
+- The toy runs only the new programmes, `channels.js` (Tom, 2026-12-06). The classic library stays for the contact sheet.
 - `tvtree/channels.html` is the contact sheet. The Settings sheet links it. Each row shows one channel, classic beside new. Every screen shows a still; only the row under the pointer, or in focus, plays. A touch toggles a row.
 - Programmes show at 160 x 120 on the tree, and never larger than a contact sheet cell. They carry no fine detail: no small labels, digits, tick rings, hair lines or one-pixel stars (Tom, 2026-12-06).
 - `channels.html?dev` adds `tvLight(ch)`. It gives a light value for `CH_LIGHT`: the classic light, scaled by the new mean over the classic mean.
@@ -82,7 +82,6 @@ To write.
 
 ## State and storage
 
-- `stimming.tvtree.programmes`: `new` (default) or `classic`.
 - `stimming.tvtree.lantern`: `1` or `0`.
 
 ## Attributions
@@ -104,3 +103,4 @@ None.
 ## History
 
 - 2026-12-06: the programme overhaul is done. All 155 programmes and Static are new; Settings > Programmes keeps the classic set.
+- 2026-12-06: the toy runs only the new programmes; the Programmes row is gone.
