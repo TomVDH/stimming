@@ -59,7 +59,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 16 | `pendulum` | Scene | Map | `detail()`, `oklchLinear` | |
 | 17 | `pool` | Shader | | `output.js` | TypeScript in `src/` since 2026-12-06 (`stimming-b411`) |
 | 18 | `putty` | Shader | | `noise.js` | TypeScript in `src/` since 2026-12-01 (`stimming-raux`) |
-| 19 | `scope` | Shader | | `gl.js`, `noise.js` | |
+| 19 | `scope` | Shader | | `gl.js`, `noise.js` | TypeScript in `src/` since 2026-12-06 (`stimming-00fb`) |
 | 20 | `walker` | Scene | Map | | |
 | 21 | `fire` | Compute | | | Still frame without WebGPU |
 | 22 | `rain` | Shader | | `gl.js`, `oklchLinear`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-c1cf`) |
