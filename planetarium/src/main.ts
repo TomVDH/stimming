@@ -25,8 +25,8 @@ import { makePhobos } from './world/phobos.ts';
 import { OPEN_LIT, noonStepOf, placeMoonGlobes, rideOrbit, turnWorldOf } from './world/moonview.ts';
 import { makeSun } from './world/sun.ts';
 import { makeFar, starOf } from './world/far.ts';
-import { GLIDE_MS, makeRig, type Stops } from './view/rig.ts';
-import { makeFirstLight } from './view/firstlight.ts';
+import { makeRig, type Stops } from './view/rig.ts';
+import { glideOf, makeFirstLight, posed } from './view/firstlight.ts';
 import { CUTS, poseOf, type Cut } from './view/cuts.ts';
 import { makePoints } from './ui/points.ts';
 import { SATS } from './world/satellites.ts';
@@ -164,7 +164,7 @@ try {
   // The card plays on the full view: after the glide in, or zoomed out to it.
   let carded: WorldId | null = null;
   const rig = makeRig({
-    view, stops, orbit,
+    view, stops, orbit, lens: () => n('lens'),
     axis: () => axisOf(WORLDS[state.world]),
     fullRadius: () => view.fullRadius(),
     onMove: (z, to) => { rail.show(z, to); if (to !== NOTCH) { clearTimeout(cardTimer); info.card.fade(); } },
@@ -205,7 +205,8 @@ try {
     const g = globes[state.world], turn = rate * dt * pace;
     const sec = turn * Math.abs(days()) * 86400 / (2 * Math.PI);
     // Dev › Turn › Globe holds the globe still; its clock and winds run on.
-    if (ui.setting('spinHold').value !== 'held') g.spin.rotation.y += Math.sign(days()) * turn;
+    // First light's pose holds the globe as the photo saw it.
+    if (ui.setting('spinHold').value !== 'held' && !posed.on) g.spin.rotation.y += Math.sign(days()) * turn;
     time[homeOf(state.world)] += sec;
     // Saturn's clouds flow on its own true clock.
     if (homeOf(state.world) === 'saturn') saturn.update(view.renderer, time.saturn);
@@ -227,7 +228,7 @@ try {
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
     // On a moon the eye rides the orbit, so its world holds its place.
-    rideOrbit(view.camera, globes, state.world, FULL_LENS);
+    rideOrbit(view.camera, globes, state.world, orbit() ? rig.cam.tele || n('lens') : FULL_LENS);
     // A drag hands the view back from a cut.
     if (cut && rig.turn.dragging) leaveCut();
     if (cut) placeCut(cut);
@@ -237,7 +238,7 @@ try {
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
   // The glide in shows the world as its first probe saw it.
-  const first = makeFirstLight({ post: view.post, probeOf, bandOf, world: () => state.world, restore: () => H.post(), request: () => loop.request() });
+  const first = makeFirstLight({ post: view.post, probeOf, bandOf, world: () => state.world, spin: id => globes[id].spin, aim: (y, p, r) => { if (rig.turn.dragging) { rig.turn.roll = 0; return false; } Object.assign(rig.turn, { yaw: y, goalY: y, vy: 0, pitch: p, goalP: p, vp: 0, roll: r }); return true; }, lens: deg => { rig.cam.tele = deg; }, open: () => n('lens'), restore: () => H.post(), request: () => loop.request() });
   H.world = id => {
     leaveCut();
     first.stop();
@@ -331,7 +332,7 @@ try {
   // Once the intro has gone, the view glides in from far out.
   // Reduced motion lands on the full view at once; the card plays.
   await introDone;
-  setTimeout(() => { rig.glideIn(); first.start(state.world, reduced() ? 0 : GLIDE_MS); loop.wake(); }, 400);
+  setTimeout(() => { const ms = glideOf(state.world); rig.glideIn(ms); first.start(state.world, reduced() ? 0 : ms); loop.wake(); }, 400);
   // The article text loads off the cold load.
   setTimeout(() => { void info.article.load(); }, 1500);
 } catch (err) {

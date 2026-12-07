@@ -54,6 +54,8 @@ export function makeRig(o: {
   axis: () => [number, number, number];
   // The full view's world radius in pixels, from the world's box.
   fullRadius: () => number;
+  // The plain orbit's lens in degrees, from the player's setting.
+  lens: () => number;
   // True for the plain orbit and zoom; false for the crest views.
   orbit: () => boolean;
   onMove?: (z: number, to: number) => void;
@@ -63,14 +65,16 @@ export function makeRig(o: {
   const cam = {
     z: z0, aim: z0, to: z0, from: z0,
     v: 0, va: 0, moving: false,
-    glide: null as null | { from: number; t0: number },
+    glide: null as null | { from: number; t0: number; ms: number },
     snap: false, arrived: true,
     // The eye's distance and the full view's, in radii.
     d: 2, dFull: 2,
+    // The orbit's lens in degrees, where First light sets one; 0 is the full view's.
+    tele: 0,
   };
   const pitchLimit = (z: number) => o.orbit() ? orbitLimit(z) : crestLimit(z);
   // The orbit's offsets from the stop's own eye, in radians.
-  const turn = { pitch: 0, yaw: 0, vp: 0, vy: 0, goalP: 0, goalY: 0, goalP0: 0, goalY0: 0, dragging: false, homing: false, moving: false, e: 0 };
+  const turn = { pitch: 0, yaw: 0, vp: 0, vy: 0, goalP: 0, goalY: 0, goalP0: 0, goalY0: 0, dragging: false, homing: false, moving: false, e: 0, roll: 0 };
   const sway = { t: 0, x: 0, y: 0 };
   const stick = { at: null as number | null, dir: 0, armed: false, push: 0, last: 0 };
   let settle: ReturnType<typeof setTimeout> | undefined;
@@ -136,11 +140,11 @@ export function makeRig(o: {
   function stepZoom(dt: number) {
     if (!cam.moving) return false;
     if (cam.glide) {
-      const [s, ds] = glide((performance.now() - cam.glide.t0) / GLIDE_MS), { from } = cam.glide;
+      const [s, ds] = glide((performance.now() - cam.glide.t0) / cam.glide.ms), { from, ms } = cam.glide;
       cam.z = cam.aim = from + (cam.to - from) * s;
       // The followers take over at this speed if a hand zoom interrupts.
-      cam.v = cam.va = (cam.to - from) * ds / (GLIDE_MS / 1000);
-      if (performance.now() - cam.glide.t0 >= GLIDE_MS) { cam.z = cam.aim = cam.to; cam.v = cam.va = 0; cam.moving = false; cam.glide = null; }
+      cam.v = cam.va = (cam.to - from) * ds / (ms / 1000);
+      if (performance.now() - cam.glide.t0 >= ms) { cam.z = cam.aim = cam.to; cam.v = cam.va = 0; cam.moving = false; cam.glide = null; }
     } else {
       const T = o.orbit() ? ORBIT_ZOOM_T : ZOOM_T * o.stops().weight * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.5 : 1);
       [cam.aim, cam.va] = follow(cam.aim, cam.to, cam.va, T, dt, true);
@@ -192,11 +196,12 @@ export function makeRig(o: {
     if (o.orbit()) {
       // The plain orbit: the full view's eye and lens, nearer or farther.
       const { h, offset } = o.view.frame();
-      cam.dFull = distanceFor(o.fullRadius(), h, S.full.lens);
-      cam.d = distanceFor(o.fullRadius() * orbitScale(cam.z), h, S.full.lens);
+      const L = cam.tele || o.lens() || S.full.lens;
+      cam.dFull = distanceFor(o.fullRadius(), h, L);
+      cam.d = distanceFor(o.fullRadius() * orbitScale(cam.z), h, L);
       turn.e = 0;
       const dir = eyeDir(turn.yaw, clamp(turn.pitch, -PITCH_MAX, PITCH_MAX));
-      o.view.place({ eye: [dir[0] * cam.d, dir[1] * cam.d, dir[2] * cam.d], lens: S.full.lens, shift: [0, offset] });
+      o.view.place({ eye: [dir[0] * cam.d, dir[1] * cam.d, dir[2] * cam.d], lens: L, shift: [0, offset], roll: turn.roll });
       return;
     }
     const mix = (k: keyof Stop) => wl * S.long[k] + ww * S.wide[k] + wf * S.full[k];
@@ -212,7 +217,7 @@ export function makeRig(o: {
     const d = distanceFor(rpx, h, lens);
     const dir = eyeDir(psi + turn.yaw, clamp(e + turn.pitch, -PITCH_MAX, PITCH_MAX));
     const dx = mix('across') * W + sway.x * side, dy = mix('up') * H + sway.y * side;
-    o.view.place({ eye: [dir[0] * d, dir[1] * d, dir[2] * d], lens, shift: [dx, dy + offset] });
+    o.view.place({ eye: [dir[0] * d, dir[1] * d, dir[2] * d], lens, shift: [dx, dy + offset], roll: turn.roll });
   }
 
   return {
@@ -223,10 +228,10 @@ export function makeRig(o: {
     // L steps long lens, full, wide, then round again, from the stop's own eye.
     // In the plain orbit, L goes back to the full view.
     lens() { home(); springTo(o.orbit() || cam.to < 0.5 ? NOTCH : cam.to > 1.5 ? 1 : 0); },
-    // Glides in to the home stop on an even S-curve.
-    glideIn() {
+    // Glides in to the home stop on an even S-curve over ms.
+    glideIn(ms = GLIDE_MS) {
       springTo(HOME);
-      if (cam.moving) cam.glide = { from: cam.z, t0: performance.now() };
+      if (cam.moving) cam.glide = { from: cam.z, t0: performance.now(), ms };
     },
     // Steps the rig; true while the zoom or the drag needs every frame.
     step(dt: number, pace: number) {

@@ -188,6 +188,10 @@ export const ui = initPage({ id: TOY, bar: {
       options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
     { type: 'choice', id: 'band', label: 'Filter', hint: 'See the world in one wavelength band.', value: 'off', persist: false,
       options: BAND_OPTIONS, onPick: (v: string) => pickBand(v) },
+    // Tom, 2026-12-07: a longer lens for the orbit view.
+    // Each value is the vertical view in degrees on a 35 mm frame.
+    { type: 'choice', id: 'lens', label: 'Lens', hint: 'A longer lens stands farther out and flattens the globe.', value: '27', persist: true,
+      options: [{ value: '27', label: '50 mm' }, { value: '6.87', label: '200 mm' }, { value: '0.917', label: '1500 mm' }], onPick: () => H.camera() },
   ],
   dev: [
     { type: 'choice', id: 'spinHold', group: 'Turn', label: 'Globe', hint: "Held: the globe stands still; its clock, clouds and winds run on.", value: 'turns',

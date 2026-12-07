@@ -1,0 +1,25 @@
+---
+# stimming-3jau
+title: 'Planetarium: photo intros, the iconic photo releases into the toy'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-07T06:38:30Z
+updated_at: 2026-12-07T08:00:44Z
+parent: stimming-aenj
+---
+
+Tom, 2026-12-06: "the intro anim for every planet is one iconically famous photo of the object -- with the filter applied of the probe that did it -- and then a slow release of the filter mask on the image to the toy itself -- for the photo we want that blue marble one".
+
+Rebuild First light (planetarium/src/view/firstlight.ts). Earth first: the Blue Marble, Apollo 17, AS17-148-22727, 7 December 1972.
+
+- [ ] Tom confirms the reading of the intro
+- [ ] Tom picks how the large intro photos load (stream or budget)
+- [ ] Earth: Blue Marble intro, judged live by Tom
+- [ ] Apollo Hasselblad and Ektachrome look in shared/probecam (own shared bean, Tom's yes)
+- [ ] Jupiter: the photo intro, judged live by Tom
+- [ ] Then one world at a time
+
+Tom, 2026-12-06: "spin up a separate session for the intro anis per planet -- we will need to redo these -- we will start with jupiter". Jupiter goes first, before Earth.
+
+Jupiter: posed First light on the live globe, Voyager 1 PIA01509 (Tom, 2026-12-07: 'Looks right, commit'). Next world: Earth, the Blue Marble.

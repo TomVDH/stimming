@@ -17,12 +17,14 @@ export const SUN = new Vector3(-Math.sin(P), 0, Math.cos(P));
 const FRAME: Record<WorldId, [number, number]> = { mercury: [1, 1], venus: [1, 1], earth: [1, 1], mars: [1, 1], jupiter: [1, 1], saturn: [2.35, 1.05], uranus: [1, 1], neptune: [1, 1], pluto: [1, 1], moon: [1, 1], titan: [1, 1], phobos: [1, 1], kelt9b: [1, 1], tres2b: [1, 1], ltt9779b: [1, 1], wasp12b: [1, 1] };
 // The box fills this share of the open stage.
 const FILL = 0.66;
-// The full view's lens, in degrees.
-export const FULL_LENS = 25;
+// The full view's lens, in degrees: 50 mm on a 35 mm frame.
+// Tom, 2026-12-07: "keep focal length at 50mm".
+export const FULL_LENS = 27;
 
 export type Cover = () => { top: number; bottom: number };
 // eye: the camera's place in radii; lens in degrees; shift moves the world's centre, in pixels, right and up.
-export type Pose = { eye: [number, number, number]; lens: number; shift: [number, number] };
+// roll turns the picture about the view axis, in radians.
+export type Pose = { eye: [number, number, number]; lens: number; shift: [number, number]; roll?: number };
 export type View = {
   renderer: WebGPURenderer;
   scene: Scene;
@@ -75,14 +77,17 @@ export async function createView(canvas: HTMLCanvasElement, cover: Cover): Promi
       const { w, open } = view.frame();
       return Math.min(FILL * open / (2 * box[1]), FILL * w / (2 * box[0]));
     },
-    place({ eye, lens, shift }) {
+    place({ eye, lens, shift, roll }) {
       camera.fov = lens;
-      camera.near = 0.02; camera.far = 2000;
+      // A far eye moves the clip planes out with it.
+      const d = Math.hypot(...eye);
+      camera.near = Math.max(0.02, d / 50); camera.far = Math.max(2000, 2 * d);
       // The view window moves opposite to where the world should go.
       camera.setViewOffset(size.w, size.h, -shift[0], shift[1], size.w, size.h);
       camera.updateProjectionMatrix();
       camera.position.set(...eye);
       camera.lookAt(0, 0, 0);
+      if (roll) camera.rotateZ(roll);
       camera.updateMatrixWorld();
     },
     watch(dt) { D.frame(dt); },
