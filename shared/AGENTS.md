@@ -57,6 +57,7 @@ Code every toy uses. A change here reaches every page.
 - Bar v2 is gone (Tom, 2026-11-30). Check 1280 px, 375 x 812 and 812 x 375.
 - Settings holds what a player may want. Builder tuning goes in `dev: [...]` rows, shown with `?dev`.
 - `?dev` also skips the pre-play gate and the phone notice; `?phone` still forces the notice (Tom, 2026-12-06).
+- The pre-play gate opens only when `stimming.access` is `on` (`gatesOn()` in `access.js`); gates are off by default (Tom, 2026-12-06).
 - The bar has no workbench (the bar lab went on 2026-11-30). A change of look is tried on a small toy, such as Pop field.
 
 ## Intro

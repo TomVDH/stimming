@@ -87,6 +87,15 @@ export const flagsHTML = access => flags(access).map(k => `<span class="acc-i">$
 export const flagsText = access => flags(access).map(k => WORD[k]).join(', ');
 
 /**
+ * Reports whether the visitor turned on the access switch.
+ * Gates open only then.
+ * @returns {boolean}
+ */
+export function gatesOn() {
+  try { return localStorage.getItem('stimming.access') === 'on'; } catch { return false; }
+}
+
+/**
  * Reports whether an access record opens the pre-play accessibility gate.
  * @param {any} access
  * @returns {boolean}
