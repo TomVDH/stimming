@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T08:34:50Z
-updated_at: 2026-12-07T09:51:53Z
+updated_at: 2026-12-07T10:06:44Z
 parent: stimming-f492
 ---
 
@@ -31,3 +31,9 @@ A ray-marched volume per plume (Tom: volumetrics that animate): a rising stem, a
 ## Shadows (Tom, 2026-12-07)
 
 'add ashadows and massive scale haze to the plumes from above', then 'Shadows good, commit'. Each canopy shades the ground toward the anti-Sun side. The haze from above is next.
+
+## Parked (2026-12-07)
+
+- Haze veil from above: patch at side-session-notes/local_66431fa7-.../io-haze-wip.patch. It glowed on the night side; Tom rejected it.
+- Plume self-shadow (four Sun steps per sample): patch at side-session-notes/local_66431fa7-.../io-plume-selfshadow.patch. Tom has not judged it.
+- Steeple mountain: not started.
