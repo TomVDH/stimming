@@ -166,6 +166,7 @@ Not checked: a real phone, Safari, Firefox, High quality under load.
 Tom, 2026-12-06: 'shenzen style pls -- automated -- massive hyper', then
 'lets pbr, use smart instancing -- and get a better layout -- better shadig -- massive -- skylights -- we can have ToD as well',
 then 'a little more of a realistic bus pleas with auto sorting -- lets have a total of 12 colours -- combiend clours too etc'.
+Then 'have the boxs i nteh receptacles slowly go into the pits below ... do a good bprpass on the architecuter ... some cuts of the different angles of the buses'.
 It sits beside the small station. Tom decides whether it replaces the station.
 Claude reads "bus" as a main bus; Tom has not confirmed.
 
@@ -178,16 +179,20 @@ Claude reads "bus" as a main bus; Tom has not confirmed.
 | Roof | Skylights every 24 m, trusses, side windows, sun shafts, lamp rows, stars |
 | Time of day | Dawn, Day, Dusk (default), Night on the bar; `shared/daytime.js` |
 | Pace | In Settings: Calm, Busy, Rush |
-| Hands | Nothing to tap yet |
+| Pits | Under the bus and atrium receptacles: boxes sink out of sight; a lit strip shows the ink |
+| Building | Portal frames, I-beam columns, concrete and ribbed walls, ducts, sprinkler pipes, deck rails, a lit control room |
+| Views | Seven cuts that run by themselves, 11 s each: hall, bus, sorter, pit, above, loop, decks |
+| Hands | V or Next view holds a view; keys 1 to 7, and 0 lets the cuts run. Nothing in the hall answers a tap yet |
 
 - Parcels move in the vertex shader (`parcels.ts`). The CPU sends belt distances only.
 - `flow.ts` holds the same paths in TypeScript, and the tests use it.
 - Still shapes are instanced in 90 m blocks, so the camera can skip blocks. Far cages are simpler.
-- The sun's shadow map redraws only when the hour changes.
-- `?time=<id>` opens one hour for QA. `?sleep=<ms>` shortens the sleep.
+- The sun's shadow map redraws only when the hour or the view changes; a near view gets finer shadows.
+- Reduced motion: no cuts by themselves and no camera drift.
+- `?time=<id>` opens one hour and `?view=<id>` one view, for QA. `?sleep=<ms>` shortens the sleep.
 - Storage: `stimming.sorter.time`, and the shell keeps the Pace setting.
-- Files: `src/hall/` (`run`, `build`, `bus`, `lanes`, `structure`, `roof`, `daylight`, `parcels`, `arms`, `flow`, `inks`, `parts`, `surfaces`).
-- Measured 2026-12-06 in the in-app pane: first frame 0.7 to 5.7 s; about 47 ms a frame at 1215 px wide (the small station: 58 ms in the same pane); CPU 2 ms a frame. Not measured on a normal browser window or a phone.
+- Files: `src/hall/` (`run`, `build`, `bus`, `lanes`, `structure`, `roof`, `daylight`, `parcels`, `arms`, `flow`, `inks`, `parts`, `surfaces`, `maps`, `env`, `architecture`, `pits`, `cuts`).
+- Measured 2026-12-06 in the in-app pane: first frame 0.7 s cached, up to 7 s with fresh shaders (over the 3 s budget); about 50 ms a frame at 1215 px wide. Not measured in a normal browser window or on a phone.
 
 ## Known issues
 

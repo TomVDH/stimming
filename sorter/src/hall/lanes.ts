@@ -68,7 +68,6 @@ export function buildLanes(scene: Scene) {
       const e = -Math.sign(l.x) * 3.25;
       decks.push({ x: l.x, y: l.y - 0.14, z: mid, sx: 6.6, sy: 0.24, sz: LOOP });
       edges.push({ x: l.x + e, y: l.y - 0.1, z: mid, sx: 0.14, sy: 0.38, sz: LOOP });
-      for (let z = Z0; z < Z1; z += 14) posts.push({ x: l.x + e, y: l.y - 3.6, z, sx: 0.34, sy: 7, sz: 0.34 });
     }
   }
   const both = { cast: true };

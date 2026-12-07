@@ -5,7 +5,7 @@ import { canvas, fail, held, markReady, qs, renderer, stage, TOY, wait } from '.
 import { scene } from './build.ts';
 import { beltMap } from './surfaces.ts';
 import { setRuns } from './parcels.ts';
-import { lightRoom } from '../env.ts';
+import { lightHall } from './env.ts';
 import { swingArms } from './arms.ts';
 import { applyDay, clock, fitShadow, GAIN, isTime, TIMES, type TimeId } from './daylight.ts';
 import { SPEEDS } from './flow.ts';
@@ -155,7 +155,7 @@ whenVisible(stage, (v: boolean) => {
 });
 new ResizeObserver(() => { resize(); if (loopState.ready) draw(); }).observe(stage);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); });
-canvas.addEventListener('webglcontextrestored', () => { lightRoom(scene); applyDay(); draw(); wake(); });
+canvas.addEventListener('webglcontextrestored', () => { lightHall(scene); applyDay(); draw(); wake(); });
 for (const type of ['pointerdown', 'pointermove', 'keydown'] as const) window.addEventListener(type, wake);
 
 (async () => {

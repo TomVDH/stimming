@@ -1,6 +1,7 @@
 // Every material of the hall, physically based, with painted maps.
 import { MeshBasicMaterial, MeshStandardMaterial, NoColorSpace, type CanvasTexture } from 'three';
 import { fleck, kraft, paint, rnd, rubber } from '../scene/tex.ts';
+import { normals, ribs } from './maps.ts';
 import { LOOP } from './flow.ts';
 
 const pbr = (color: number, roughness: number, metalness = 0, map: CanvasTexture | null = null) =>
@@ -64,9 +65,52 @@ const soft = (across: boolean) => {
 
 const floor = pbr(0xaeb2b8, 0.72, 0.05, slab);
 floor.roughnessMap = polish;
+// A fine grain and shallow saw cuts in the slab.
+floor.normalMap = normals(256, 256, 1.4, g => {
+  fleck(g, 256, 256, 3000, 2, 0.5);
+  g.fillStyle = '#303030'; g.fillRect(0, 0, 256, 2); g.fillRect(0, 0, 2, 256);
+});
+
+// Precast concrete: tie holes, a joint round the edge and rain streaks.
+const precast = paint(256, 256, g => {
+  g.fillStyle = '#9a9b98'; g.fillRect(0, 0, 256, 256);
+  fleck(g, 256, 256, 4000, 3, 0.12);
+  for (let i = 0; i < 24; i++) { g.fillStyle = `rgba(60,52,40,${0.03 + rnd() * 0.07})`; g.fillRect(rnd() * 256, 0, 2 + rnd() * 9, 60 + rnd() * 180); }
+  g.fillStyle = '#4a4b4a';
+  for (const x of [40, 216]) for (const y of [40, 128, 216]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
+  g.strokeStyle = '#55565a'; g.lineWidth = 4; g.strokeRect(2, 2, 252, 252);
+});
+const concrete = pbr(0xffffff, 0.86, 0, precast);
+concrete.normalMap = normals(256, 256, 2.2, g => {
+  fleck(g, 256, 256, 2600, 3, 0.45);
+  g.strokeStyle = '#101010'; g.lineWidth = 5; g.strokeRect(2, 2, 252, 252);
+});
+const sheet = pbr(0x7d8794, 0.4, 0.7);
+sheet.normalMap = ribs(24);
+const roofing = pbr(0x4c525c, 0.55, 0.5);
+roofing.normalMap = ribs(10);
+roofing.normalMap.repeat.set(26, 1);
+const duct = pbr(0xc3cad4, 0.3, 0.9);
+duct.normalMap = ribs(6);
+duct.normalMap.rotation = Math.PI / 2;
+duct.normalMap.repeat.set(1, 60);
+
+// Black and yellow warning bands.
+const warn = paint(128, 128, g => {
+  g.fillStyle = '#e0b51c'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#17181a'; g.lineWidth = 22;
+  for (let x = -128; x < 256; x += 46) { g.beginPath(); g.moveTo(x, 140); g.lineTo(x + 140, 0); g.stroke(); }
+});
 
 export const mats = {
   floor,
+  concrete,
+  sheet,
+  roofing,
+  duct,
+  column: pbr(0x8a93a3, 0.42, 0.72),
+  sprinkler: pbr(0xb3261c, 0.38, 0.35),
+  hazard: pbr(0xffffff, 0.55, 0.1, warn),
   paintLine: pbr(0xd8ae22, 0.5),
   belt: pbr(0xc4c8d0, 0.78, 0, beltMap),
   spur: pbr(0x7c8494, 0.34, 0.85),

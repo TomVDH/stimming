@@ -5,6 +5,7 @@ import { renderer } from '../setup.ts';
 import { fill, key, scene } from './build.ts';
 import { leanShafts, showShafts, skyMats } from './roof.ts';
 import { cut, SHOTS } from './cuts.ts';
+import { glow } from './architecture.ts';
 
 export const TIMES = { dawn: 7.2, day: 11.5, dusk: 16.8, night: 23 };
 export type TimeId = keyof typeof TIMES;
@@ -69,6 +70,8 @@ export function applyDay() {
   const lamps = ramp(0.15, 0.85, d.lamps);
   skyMats.lamp.color.setRGB(0.95, 0.97, 1).multiplyScalar(0.18 + 1.9 * lamps);
   skyMats.pool.opacity = 0.08 + 0.75 * lamps;
+  // The control room's windows read brightest after dark.
+  glow.room.color.setRGB(1, 0.72, 0.4).multiplyScalar(0.5 + 1.3 * lamps);
   skyMats.shaft.color.copy(key.color);
   skyMats.shaft.opacity = GAIN.shafts * d.day * ramp(0.05, 0.3, d.sun[1]) * (1 + low * 0.7);
   showShafts(skyMats.shaft.opacity > 0.004);

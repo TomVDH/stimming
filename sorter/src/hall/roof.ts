@@ -1,4 +1,4 @@
-// The roof: skylights, trusses, columns, side walls, lamps and sun shafts.
+// The roof: skylights, glass, lamps, stars and sun shafts.
 import {
   AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, Matrix4, Mesh, MeshBasicMaterial,
   NoColorSpace, PlaneGeometry, Points, PointsMaterial, type Scene,
@@ -83,12 +83,11 @@ export function showShafts(on: boolean) { for (const s of shafts) s.visible = on
 
 export function buildRoof(scene: Scene) {
   const wide = HALL.x * 2;
-  const sheets: Copy[] = [], chords: Copy[] = [], webs: Copy[] = [], columns: Copy[] = [];
+  const sheets: Copy[] = [];
   const pane = new PlaneGeometry(wide, GAP).rotateX(Math.PI / 2);
   const shaft = shaftShape();
   const starAt: number[] = [];
-  let bay = 0;
-  for (let z = HALL.far; z < HALL.near + BAY; z += BAY, bay++) {
+  for (let z = HALL.far; z < HALL.near + BAY; z += BAY) {
     sheets.push({ x: 0, y: Y + 0.3, z: z + (BAY - GAP) / 2, sx: wide, sy: 0.5, sz: BAY - GAP });
     const open = z + BAY - GAP / 2;
     const glass = new Mesh(pane, skyMats.glass);
@@ -104,31 +103,16 @@ export function buildRoof(scene: Scene) {
       scene.add(s);
       shafts.push(s);
     }
-    // A truss under each sheet edge.
-    for (const e of [Y - 0.1, Y - 3]) chords.push({ x: 0, y: e, z, sx: wide, sy: 0.24, sz: 0.24 });
-    for (let x = -HALL.x; x < HALL.x; x += 5) {
-      webs.push({ x, y: Y - 1.55, z, sx: 0.14, sy: 2.9, sz: 0.14 });
-      webs.push({ x: x + 2.5, y: Y - 1.55, z: z + 0.02, sx: 0.12, sy: 3.7, sz: 0.12, ry: 0 });
-    }
-    if (bay % 2 === 0) for (const x of [-55, 55]) columns.push({ x, y: Y / 2, z, sx: 0.9, sy: Y, sz: 0.9 });
   }
-  copies(scene, BOX, mats.dark, sheets, { cast: true });
-  copies(scene, BOX, mats.frame, chords, { cast: true });
-  copies(scene, BOX, mats.frame, webs);
-  copies(scene, BOX, mats.frame, columns, { cast: true });
-
-  // Side walls with tall windows.
-  const walls: Copy[] = [], long = HALL.near - HALL.far, mid = HALL.far + long / 2;
+  copies(scene, BOX, mats.roofing, sheets, { cast: true });
+  // The glass behind the side wall mullions.
+  const long = HALL.near - HALL.far, mid = HALL.far + long / 2;
   for (const side of [-1, 1]) {
-    walls.push({ x: side * (HALL.x + 0.5), y: 7, z: mid, sx: 0.6, sy: 14, sz: long });
-    walls.push({ x: side * (HALL.x + 0.5), y: Y - 3, z: mid, sx: 0.6, sy: 6, sz: long });
-    for (let z = HALL.far; z <= HALL.near; z += 12) walls.push({ x: side * (HALL.x + 0.2), y: Y / 2, z, sx: 0.6, sy: Y, sz: 1.4 });
     const glass = new Mesh(new PlaneGeometry(long, Y - 20), skyMats.glass);
     glass.rotation.y = -side * Math.PI / 2;
     glass.position.set(side * (HALL.x + 0.6), 14 + (Y - 20) / 2, mid);
     scene.add(glass);
   }
-  copies(scene, BOX, mats.deck, walls);
 
   // Lamp rows under the trusses, and their pools on the floor.
   const lamps: Copy[] = [], pools: Copy[] = [];
