@@ -42,6 +42,8 @@ const STYLE = `
 .acts .w[data-act="yes"]:hover { color: var(--bg); }
 .acts .ask { padding: 0 2px 0 11px; }
 .acts .sl { padding: 0 6px; }
+/* The card is too narrow for one row: Use as icon takes its own line. */
+.acts .br { flex-basis: 100%; }
 /* A card shows its actions on hover or focus, or once it has a vote. */
 /* Opacity, not visibility: the keys can still reach them. */
 .ic-cell .acts { opacity: 0; }
@@ -73,6 +75,7 @@ body.every > :not(#every) { display: none !important; }
 .acts .w[data-act="yes"]:hover { color: oklch(0.16 0.012 275); }
 .acts .ask { padding: 0 2px 0 11px; }
 .acts .sl { color: oklch(0.64 0.02 275); padding: 0 6px; }
+.acts .br { flex-basis: 100%; }
 .pick2.keep::after { content: ""; position: absolute; left: 0; top: 132px; width: 128px; height: 3px; background: var(--hub-ink, #fff); }
 .pick2.cut { display: none; }
 body.showcut .pick2.cut { display: grid; opacity: 0.35; }
@@ -137,7 +140,7 @@ const actsHTML = key => {
   if (st === 'cut') return '<button class="w" type="button" data-act="restore">Restore</button>';
   const up = promos()[toyOfKey(key)] === key;
   return `<button class="w" type="button" data-act="keep" aria-pressed="${st === 'keep'}">Good</button><span class="sl">/</span><button class="w" type="button" data-act="cut">Cut</button>`
-    + `<span class="sl">/</span><button class="w" type="button" data-act="promote" aria-pressed="${up}" title="This card becomes the toy's icon">Use as icon</button>`;
+    + `<i class="br"></i><button class="w" type="button" data-act="promote" aria-pressed="${up}" title="This card becomes the toy's icon">Use as icon</button>`;
 };
 /** @param {string} key @param {string} st */
 function setVote(key, st) {

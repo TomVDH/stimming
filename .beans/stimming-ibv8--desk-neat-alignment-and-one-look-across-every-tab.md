@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T07:01:11Z
-updated_at: 2026-12-07T07:25:45Z
+updated_at: 2026-12-07T07:43:32Z
 parent: stimming-wr49
 ---
 
@@ -20,3 +20,5 @@ Tom, 2026-12-07: every page and element on the toy bench gets neat alignment and
 ## Summary of Changes
 
 One label style on every desk tab; titles and fold markers on the gutter; dividers at 6 px with their words' size; the Icon tab's Current tile asks for the icons again on a cold load; every desk button at 44 px, 46 on touch. Tom judged each one.
+
+Follow-up (Tom, 2026-12-07: 'Yes, drop it', then 'Keep, commit'): icon cards drop the trailing slash; Use as icon takes its own line.
