@@ -1,10 +1,11 @@
 ---
 # stimming-fv9q
 title: 'Planetarium: bar redo: Moons word names the body; Filter word with a band ribbon'
-status: in-progress
+status: scrapped
 type: task
+priority: normal
 created_at: 2026-12-07T06:46:35Z
-updated_at: 2026-12-07T06:46:35Z
+updated_at: 2026-12-07T08:33:31Z
 parent: stimming-f492
 ---
 
@@ -17,3 +18,7 @@ His picks (2026-12-06): 'Moon word + ribbon' and 'Filter word + ribbon'. One cha
 - [ ] Tom looks at Moons
 - [ ] Filter: a bar word (FILTER when off, else the band's short name) opens a ribbon of band swatches by part of the spectrum; Settings > Filter goes; Camera stays in Settings
 - [ ] Tom looks at Filter
+
+## Reasons for Scrapping
+
+The Filter half shipped on its own bean (stimming-6m5a, a4f4e894). Tom asked for one World tray instead of a separate Moons control (2026-12-07: 'I thought we'd merge the tray with that separate button..'), so a Moons word is not wanted. The merged tray needs a design for Tom first, and its own bean.
