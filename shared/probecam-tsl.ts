@@ -6,9 +6,10 @@
 //   const cam = makeProbeCam(TSL, GPU, renderer);
 //   cam.set(probeUniforms(look, knobs));
 //   renderer.setRenderTarget(cam.input); pipe.render(); renderer.setRenderTarget(null);
-//   cam.render(now);
+//   if (!cam.due(now)) cam.present(); else { draw into cam.input; cam.render(now, reduced); }
 // cam.input takes the toy's finished frame, in display colour.
 // cam.render() draws the camera's frame to the screen.
+// due() caps the frame rate at the camera's own; present() shows the held frame.
 //
 // Two passes. Sense: the frame on the camera's square sensor, at its own lines.
 // Show: the sensor's frame scaled to the screen.
@@ -24,6 +25,8 @@ export type ProbeCam = {
   input: unknown;
   set(n: ProbeNumbers): void;
   setSize(w: number, h: number): void;
+  due(now: number): boolean;
+  present(): void;
   render(now: number, reduced: boolean): void;
 };
 
@@ -33,7 +36,7 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
   const input = target(1, 1, false);
   // Two sensor frames: one draws while the other holds the last residual image.
   const sensor = [target(1, 1, true), target(1, 1, true)];
-  let cur = 0, lines = 0, last = 0, size = [1, 1];
+  let cur = 0, lines = 0, last = 0, size = [1, 1], shotAt = 0, fresh = true;
   const U = {
     // S fits the square to the view: cover for Fill, contain for Frame.
     S: uniform(1), asp: uniform(1), lines: uniform(800),
@@ -142,12 +145,24 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
       U.shade.value = next.shade; U.warp.value = next.warp; U.noise.value = next.noise; U.coh.value = next.coherent;
       U.lost.value = next.lost; U.ghost.value = next.ghost; U.marks.value = next.marks; U.mix.value = next.mix;
       fit();
+      fresh = true;
     },
     setSize(w, h) {
       size = [Math.max(1, w), Math.max(1, h)];
       input.setSize(size[0], size[1]);
       fit();
+      fresh = true;
     },
+    // A new frame is due one frame time after the last; a change shows at once.
+    // The clock steps by whole frame times, so the rate holds near the camera's own.
+    due(now) {
+      const step = 1 / Math.max(1, n ? n.fps : 60);
+      if (!fresh && now < shotAt) return false;
+      shotAt = now - shotAt > step ? now + step : shotAt + step;
+      fresh = false;
+      return true;
+    },
+    present() { pipe.render(); },
     render(now, reduced) {
       if (!n) return;
       // Noise and lost lines hold still; Animate gives a new draw per exposure.

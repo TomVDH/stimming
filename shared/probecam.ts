@@ -44,6 +44,8 @@ export type ProbeLook = {
   marks: 'none' | 'reseau';
   // Seconds between exposures: with Animate on, noise and lost lines change once per exposure.
   expo: number;
+  // The camera's frame rate: the image updates no faster (Tom, 2026-12-06).
+  fps: number;
 };
 
 // Voyager 1 and 2 ISS: selenium-sulfur vidicons, 800 x 800, 8 bits.
@@ -62,6 +64,8 @@ const VOYAGER: ProbeLook = {
   noise: 1.4, coherent: 0.8,
   lost: 0.004, ghost: 0.35, fade: 0.6,
   marks: 'reseau', expo: 0.5,
+  // Tom, 2026-12-06: "voyager for isntance is at 18 fps".
+  fps: 18,
 };
 
 export const PROBE_LOOKS: ProbeLook[] = [VOYAGER];
@@ -76,7 +80,7 @@ export type ProbeNumbers = {
   bandR: Vec3; bandG: Vec3; bandB: Vec3; clear: Vec3;
   register: [number, number, number, number];
   shade: number; warp: number; noise: number; coherent: number;
-  lost: number; ghost: number; fade: number; marks: number; expo: number; animate: number;
+  lost: number; ghost: number; fade: number; marks: number; expo: number; animate: number; fps: number;
   mix: number; frame: number;
 };
 
@@ -103,6 +107,7 @@ export function probeUniforms(look: ProbeLook, o: ProbeKnobs): ProbeNumbers {
     marks: (look.marks === 'reseau' ? 1 : 0) * k(o, 'marks'),
     expo: look.expo * k(o, 'expo'),
     animate: k(o, 'animate', 0),
+    fps: k(o, 'fps', 0) || look.fps,
     mix: k(o, 'mix'),
     frame: k(o, 'frame', 0),
   };
@@ -120,7 +125,7 @@ export function probeExport(look: ProbeLook, o: ProbeKnobs) {
     lines: n.lines, bits: Math.round(Math.log2(n.levels + 1)), gain: r(n.gain), colour: r(n.colour),
     register: n.register.map(r) as ProbeLook['register'],
     shade: r(n.shade), warp: r(n.warp), noise: r(n.noise), coherent: r(n.coherent),
-    lost: r(n.lost), ghost: r(n.ghost), expo: r(n.expo),
+    lost: r(n.lost), ghost: r(n.ghost), expo: r(n.expo), fps: n.fps,
   };
   return { camera: look.id, look: folded, view: { mix: n.mix, frame: n.frame, marks: n.marks, animate: n.animate }, knobs: { ...o } };
 }

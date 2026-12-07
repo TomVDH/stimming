@@ -133,6 +133,7 @@ export const DEV_ROWS = {
     ['lost', 'Lost lines', 0, 10, 0.01, 0, 'Zero-filled line segments. 0 is off; 1 is the camera\u2019s own.'],
     ['ghost', 'Ghost', 0, 3, 0.01, 1, 'The residual image of bright areas.'],
     ['marks', 'Marks', 0, 1, 0.01, 1, 'The reseau dots.'],
+    ['fps', 'Frame rate', 0, 60, 1, 0, 'Frames a second. 0 is the camera\u2019s own.'],
     ['animate', 'Animate', 0, 1, 1, 0, '1 gives noise and lost lines a new draw each exposure.'],
     ['expo', 'Exposure', 0.1, 6, 0.01, 1, 'Time between exposures.'],
   ] },

@@ -126,6 +126,7 @@ flowchart LR
 - No whole-frame flicker: the frame's mean light holds between exposures. Raster's break-up frame covers a band, never the whole frame, and comes no more than once in 10 s.
 - Readout: Live (default; every toy frame through the filter) or Scan (a new frame wipes down over the last one, line by line, as the slow-scan cameras sent theirs). Scan keeps one history target.
 - The module runs no loop of its own. It runs inside the toy's render, so an idle toy does no work for it.
+- Frame rate (Tom, 2026-12-06: "the filters wil lalso cap at a certain fps for more low tech look"): each look has its own (`fps`; Voyager 18). Between the camera's frames the toy skips its scene and shows the held frame. Dev › Frame rate overrides it.
 - Reduced motion: Live only, the seed holds still, no break-up frames.
 - The module never blurs over broken light, so `flashguard` is not needed; a toy's own bloom keeps its guard.
 

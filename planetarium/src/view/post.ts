@@ -151,10 +151,13 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
       // The probe camera looks at the finished frame.
       renderer.getDrawingBufferSize(buf);
       if (!buf.equals(camSize)) { camSize.copy(buf); cam.setSize(buf.x, buf.y); }
+      // Between the camera's frames the scene does not draw: the held frame shows.
+      const now = performance.now() / 1000;
+      if (!cam.due(now)) { cam.present(); return; }
       renderer.setRenderTarget(cam.input);
       pipe.render();
       renderer.setRenderTarget(null);
-      cam.render(performance.now() / 1000, reduced());
+      cam.render(now, reduced());
     },
   };
 }
