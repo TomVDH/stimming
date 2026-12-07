@@ -12,7 +12,7 @@ import type { BoardCamKey, CamKey } from '../view.ts';
 import { clearWrap, pack, STEPS } from '../wrap.ts';
 import { SPIN, wake } from '../loop.ts';
 import { SLICE, sweep } from '../slices.ts';
-import { fill } from '../scene/world.ts';
+import { fill, lamp } from '../scene/world.ts';
 import { HEAT, setHeat } from '../scene/heater.ts';
 import type { HeatKey } from '../scene/heater.ts';
 
@@ -70,6 +70,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { SLICE.curl = v; } },
     { id: 'fill', label: 'Fill', type: 'slider' as const, min: 0, max: 1.5, step: 0.01, value: fill.intensity, persist: true, group: 'Light',
       onInput: (v: number) => { fill.intensity = v; wake(); } },
+    { id: 'lamp', label: 'Counter lamp', type: 'slider' as const, min: 0, max: 30, step: 0.1, value: lamp.intensity, persist: true,
+      onInput: (v: number) => { lamp.intensity = v; wake(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
     camRow('az', 'Camera bearing', -90, 90, 1, 'Camera'),

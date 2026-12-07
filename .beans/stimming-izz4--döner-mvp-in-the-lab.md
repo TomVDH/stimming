@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:50:31Z
-updated_at: 2026-12-07T02:52:53Z
+updated_at: 2026-12-07T02:58:53Z
 parent: stimming-p0bu
 ---
 
@@ -17,6 +17,6 @@ Shave a turning döner spit with a long knife; pack the meat in a dürüm. Stack
 - [x] 3 The meat (built; Tom judges)
 - [x] 4 The slices (built; Tom judges)
 - [x] 5 The dürüm (built; Tom judges)
-- [ ] 6 The grill
+- [x] 6 The grill (built; Tom judges)
 - [ ] 7 Hardening
 - [ ] 8 Toy doc complete; Lab tile on its own bean with Tom's yes

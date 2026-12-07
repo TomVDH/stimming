@@ -38,7 +38,8 @@ The shaving carries the toy. Packing the meat into a dürüm is a short finish o
 - A slice keeps the crust it had on the cone. On the knife it hangs from the blade and its top curls away from the meat. On release it falls, flops down and crumples into the tray; a long slice folds more. Most land crust up, some show the fresh cut. The slices pile up until Reset.
 - Pack (P) makes a dürüm on the wooden board right of the tray, one step a tap: Bread drops a flatbread; Meat flies up to 8 slices from the tray onto it; Roll rolls it into a tube round the meat; Wrap slides a paper sleeve over half. The next Bread slides the dürüm off the board. With an empty tray, Meat waits.
 - The camera eases to the board for each step and back to the spit 2.5 s after; a touch on the stage sends it back at once.
-- The grill is still grey blocks.
+- The grill: brushed stainless steel drawn in code. A dark recess holds the burners in a steel frame; two side wings turn in round the meat and glow warm; a hood on top. The drip tray and the counter are steel, the counter darker; the board is worn wood with knife marks.
+- The light is dim and warm: a low fill, a soft key, a warm rim, the burners, and one lamp over the counter on the tray and board.
 
 ## Controls
 
@@ -52,7 +53,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | PRESS + DRAG DOWN to shave a slice; DRIFT IN to cut thicker; P to pack a dürüm, one step a tap; R for fresh meat |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Spit: seconds a turn, stop seconds. Heat: browning, heat width, burner glow, burner light. Meat: layers, fat, char, relief, shine. Knife: slice, drift to thick. Slices: curl. Light: fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; board bearing, distance, height, fit width |
+| Dev (`?dev`) | Spit: seconds a turn, stop seconds. Heat: browning, heat width, burner glow, burner light. Meat: layers, fat, char, relief, shine. Knife: slice, drift to thick. Slices: curl. Light: fill, counter lamp. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; board bearing, distance, height, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -104,7 +105,7 @@ None copied. The boot, loop, view and bar follow Lathe's files.
 | `src/env.ts` | | A room for steel reflections, built at start |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/scene/world.ts` | | Scene, camera, lights, the turning group, sizes |
-| `src/scene/grill.ts` | | Spit, plates, back panel, tray, counter and board in plain blocks |
+| `src/scene/grill.ts` | | Spit, plates, burner housing, wings, hood, tray, counter and board; brushed steel and wood drawn in code |
 | `src/scene/heater.ts` | | The burner tiles, drawn in code, and their warm light |
 | `src/ui/bar.ts` | | The bar spec |
 <!-- /gen:files -->
