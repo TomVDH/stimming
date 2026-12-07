@@ -23,6 +23,10 @@ Idea 385, Lonely light (working name). One old signal at a Flemish polder crossr
 - [ ] 9. Texan (built, awaits Tom's look)
 - [ ] 10. Russian (built, awaits Tom's look)
 - [ ] PBR and photo pass: softbox studio, shadows, surface maps, regional finishes from a Gemini search, photo pass (built, awaits Tom's look)
+- [ ] Model pass, heads: joint flanges, back ribs, top fitting, latch, lens ring, visor collar and lip (built, awaits Tom's look)
+- [ ] Model pass, booms: arm flange and gussets, end cap, rise, clamp hangers, cables
+- [ ] Model pass, poles: base plate, anchor bolts, handhole; span guys and clamps
+- [ ] Model pass, boards: Texan louvred backplates, rolled edges
 - [ ] 11. Hour
 - [ ] 12. Fog
 - [ ] 13. Weather

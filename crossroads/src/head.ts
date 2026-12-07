@@ -90,9 +90,10 @@ function lensGeo(r: number) {
 }
 
 // A visor over one lens, open at the bottom unless it is a tunnel.
+const visorArc = (kind: Spec['visor']) => kind === 'tunnel' ? Math.PI * 2 : kind === 'cut' ? 3.2 : 4.3;
 function visorGeo(kind: Spec['visor'], r: number, len: number) {
   const vr = r + 0.026;
-  const arc = kind === 'tunnel' ? Math.PI * 2 : kind === 'cut' ? 3.2 : 4.3;
+  const arc = visorArc(kind);
   const g = new CylinderGeometry(vr, vr, len, 40, 1, true, Math.PI - arc / 2, arc);
   g.rotateX(Math.PI / 2);
   // A hood reaches further at the top than at the sides.
@@ -124,7 +125,9 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
     const doorMat = paint.clone(); doorMat.roughness = Math.max(0.2, paint.roughness - 0.12);
     put(mesh(new ExtrudeGeometry(door, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 32 }), doorMat), head, x, y, front - 0.006);
     for (const sy of [-1, 1]) put(mesh(new CylinderGeometry(0.007, 0.007, 0.034, 10), zinc), head, x - w / 2 + 0.003, y + sy * 0.085 * r / 0.1, front + 0.004);
-    put(mesh(screw, zinc), head, x + w / 2 - 0.022, y, front + 0.016);
+    // A wing-nut latch holds the door shut.
+    put(mesh(new CylinderGeometry(0.011, 0.012, 0.012, 16).rotateX(Math.PI / 2), zinc), head, x + w / 2 - 0.022, y, front + 0.016);
+    put(mesh(new RoundedBoxGeometry(0.007, 0.034, 0.012, 2, 0.003), zinc), head, x + w / 2 - 0.022, y, front + 0.026);
   }
 
   const mouth = front - 0.004;
@@ -172,6 +175,16 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
     put(mesh(new CylinderGeometry(r, r, 0.016, 48, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.008), glass), head, x, y, lensZ).userData.see = true;
   }
   put(mesh(new TorusGeometry(r + 0.003, 0.006, 8, 48), rubber), head, x, y, lensZ);
+  // A retaining ring holds the lens; four screws hold the ring.
+  const bezel = new Shape(); bezel.absarc(0, 0, r + 0.02, 0, Math.PI * 2, false);
+  const bh = new Path(); bh.absarc(0, 0, r + 0.005, 0, Math.PI * 2, true);
+  bezel.holes.push(bh);
+  const bezelMat = spec.body === 'slim' ? paintOf(0x26282a, 0.55) : paint;
+  put(mesh(new ExtrudeGeometry(bezel, { depth: 0.003, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0015, bevelSegments: 2, curveSegments: 48 }), bezelMat), head, x, y, front + 0.009);
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + k * Math.PI / 2;
+    put(mesh(screw, zinc), head, x + Math.cos(a) * (r + 0.0125), y + Math.sin(a) * (r + 0.0125), front + 0.012).scale.setScalar(0.55);
+  }
 
   let inner: MeshStandardMaterial | null = null;
   if (spec.visor !== 'none') {
@@ -180,6 +193,15 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
     put(mesh(vg, paint), head, x, y, z0);
     inner = new MeshStandardMaterial({ color: 0x111314, roughness: 0.7, side: BackSide, emissive: new Color(light), emissiveMap: visorFade, emissiveIntensity: 0 });
     put(mesh(vg, inner), head, x, y, z0);
+    // A collar at the root and a rolled lip at the tip give the sheet its thickness.
+    const len = spec.visorLen * r / 0.1, vr = r + 0.026, arc = visorArc(spec.visor), open = arc < Math.PI * 2;
+    put(mesh(new CylinderGeometry(vr + 0.003, vr + 0.003, 0.016, 40, 1, true, Math.PI - arc / 2, arc).rotateX(Math.PI / 2), paint), head, x, y, front + 0.02);
+    const tip: Vector3[] = [];
+    for (let k = 0; k <= (open ? 40 : 39); k++) {
+      const t = Math.PI - arc / 2 + arc * k / 40, py = -vr * Math.cos(t);
+      tip.push(new Vector3(vr * Math.sin(t), py, len / 2 + (open ? len * 0.25 * py / vr : 0)));
+    }
+    put(mesh(new TubeGeometry(new CatmullRomCurve3(tip, !open), 64, 0.0035, 6, !open), paint), head, x, y, z0);
   }
 
   // A wide cone throws the lamp's colour onto the road ahead.
@@ -212,6 +234,31 @@ function buildHead(spec: Spec, h: HeadSpec, parent: Group, z: number) {
     c -= pitches[i];
     lamps.push(h.horizontal ? section(spec, head, s, -mid, 0, pitches[i], paint) : section(spec, head, s, 0, mid, pitches[i], paint));
   });
+  const [W, H] = h.horizontal ? [along, across] : [across, along];
+  if (spec.body === 'box') {
+    // A flange rings each joint between sections; two bolts close it.
+    const CAV = Math.min(0.09, spec.depth * 0.35), bd = spec.depth - CAV - 0.02;
+    let e = along / 2;
+    pitches.slice(0, -1).forEach(pt => {
+      e -= pt;
+      const [jx, jy] = h.horizontal ? [-e, 0] : [0, e];
+      const fl = h.horizontal ? new RoundedBoxGeometry(0.012, H + 0.012, bd, 2, 0.004) : new RoundedBoxGeometry(W + 0.012, 0.012, bd, 2, 0.004);
+      put(mesh(fl, paint), head, jx, jy, -CAV / 2);
+      for (const sd of [-1, 1]) {
+        const b = put(mesh(new CylinderGeometry(0.006, 0.006, 0.016, 6), zinc), head, jx + (h.horizontal ? 0 : sd * (W / 2 + 0.004)), jy + (h.horizontal ? sd * (H / 2 + 0.004) : 0), -CAV / 2);
+        if (!h.horizontal) b.rotation.z = Math.PI / 2;
+      }
+    });
+    // A pipe fitting on top takes the cable or the hanger.
+    const fz = spec.mount === 'side' ? -0.06 : 0;
+    put(mesh(new CylinderGeometry(0.026, 0.026, 0.016, 6), zinc), head, 0, H / 2 + 0.008, fz);
+    put(mesh(new CylinderGeometry(0.019, 0.019, 0.03, 16), zinc), head, 0, H / 2 + 0.03, fz);
+  }
+  // Stiffening ribs run down the back of the case.
+  for (const sd of [-1, 1]) {
+    const rib = h.horizontal ? new RoundedBoxGeometry(W - 0.06, 0.014, 0.02, 2, 0.005) : new RoundedBoxGeometry(0.014, H - 0.06, 0.02, 2, 0.005);
+    put(mesh(rib, paint), head, h.horizontal ? 0 : sd * W * 0.28, h.horizontal ? sd * H * 0.28 : 0, -spec.depth / 2 - 0.006);
+  }
   if (spec.body === 'slim') {
     // One flat case behind all the lenses.
     const [w, hh] = h.horizontal ? [along, across] : [across, along];
