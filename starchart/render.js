@@ -3216,7 +3216,18 @@ vec3 runaway(vec2 P) {
   float w = uBow.z * (0.05 + 0.08 * t);
   float shell = exp(-pow((d - rb) / w, 2.0));
   float fil = 0.55 + 0.9 * fbm(vec3(q * 6.0 / uBow.z, 2.0));
-  return uBowC * shell * exp(-t * 0.8) * fil * smoothstep(2.5, 1.3, t);
+  // The near arc is not to scale; it fades as the view leaves x32 (Tom, 2026-12-06).
+  vec3 near = uBowC * shell * exp(-t * 0.8) * fil * smoothstep(2.5, 1.3, t) * smoothstep(0.8, 1.0, uDeep);
+  // Deep out the true arc sweeps in: its apex 850,000 radii ahead, 0.16 pc, as Spitzer saw it.
+  float S = 850000.0;
+  float rt = S * sqrt(max(3.0 * (1.0 - t2 / tan(t2)), 0.0)) / sin(t2);
+  float wt = S * (0.06 + 0.1 * t);
+  float shT = exp(-pow((d - rt) / wt, 2.0));
+  // Filaments ripple along it, and a faint glow fills the space inside the arc.
+  float filT = 0.35 + 1.3 * fbm(vec3(q * 5.0 / S, 4.0)) * (0.6 + 0.6 * fbm(vec3(q * 17.0 / S, 9.0)));
+  float fillT = 0.12 * smoothstep(rt, rt * 0.6, d) * smoothstep(0.0, rt * 0.5, d);
+  vec3 far = uBowC * (shT * filT + fillT) * exp(-t * 0.6) * smoothstep(2.6, 1.4, t) * (1.0 - uDeep);
+  return near + far;
 #elif BOW_KIND == 1
   vec2 ax = vec2(cos(uBow.y), sin(uBow.y));
   vec2 q = vec2(dot(P, ax), ax.x * P.y - ax.y * P.x) / R;

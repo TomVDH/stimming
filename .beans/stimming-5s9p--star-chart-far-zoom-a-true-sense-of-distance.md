@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T00:39:35Z
+updated_at: 2026-12-07T00:46:31Z
 parent: stimming-e35i
 ---
 
@@ -28,3 +28,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - 2026-12-06: zoom smoother and lighter (Tom): x32 no longer holds; a gesture leads one stop; 1.8 s a stop; notches catch within 0.2 and settle gently; push 0.06 leaves a stop; heliopause slow bump 1.2.
 
 - 2026-12-06: off-centre pull-back (Tom picked A, then less): 0.18 of the half frame toward the lower left past the full star, centred again at the deep end.
+
+- 2026-12-06: Zeta Oph far stage (Tom: good): true Wilkin arc at 850,000 R fades in past x32; the near 6 R arc fades out; the deep slows round L 19.
