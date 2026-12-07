@@ -264,7 +264,7 @@ async function setup() {
   // The box runs wide across the view, so the soot spreads and no wall shows.
   FBOX = [ex + 19 * V.r + 2, fh, ez + 7 * V.r + 2]; FCENTER = [0, fh / 2, 0];
   // Flight: a long box along the fuselage, centred on the jets.
-  if (FLY) { FBOX = [16, 5, 5]; FCENTER = [0, 0, 0]; }
+  if (FLY) { FBOX = [26, 4, 4]; FCENTER = [0, 0, 0]; }
   // About 420,000 cells, whatever the box: 0.12 m for the jet.
   const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / 420000));
   gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: FBOX.map(m => Math.round(m / cell)), size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: HOT.length });
@@ -277,6 +277,8 @@ async function setup() {
   f.sootWin.value.set(0.05, 0.9); f.sootR.value.set(0.3, 0.85);
   // The exhaust smoke fades in a round column, so no box wall shows.
   f.roundFade.value = FLY ? 0 : 1;
+  // Flight: the air streams aft through the box.
+  if (FLY) f.streamK.value = 2;
   f.jetSpread.value = 0;
   // Little lift: the soot rushes down with the jet.
   f.buoyancy.value = 0.15; f.weight.value = 0.05;
@@ -423,6 +425,8 @@ function step(dt) {
   // Power over the hover setting runs the exhaust faster and sootier.
   const over = Math.max(0, eng.rpm + 0.4 * eng.climb - eng.base);
   const flowK = 1 + 0.7 * over;
+  // The stream is slower than the ground, so the trail holds together.
+  if (FLY) gasF.u.stream.value.set(-14 * (0.7 + 0.5 * eng.rpm), 0, 0);
   gasF.u.coreSoot.value = 2400 * tune.xSoot * (1 + 1.5 * over);
   // A fast exhaust takes two half steps, so its jets do not break into puffs.
   const subs = flowK > 1.15 ? 2 : 1;

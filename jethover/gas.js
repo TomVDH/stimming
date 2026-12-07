@@ -242,6 +242,8 @@ export function createFire({
     // Jet hover: fluted glass in each hot jet core: strength, flute width in metres.
     // Jet hover: with roundFade 1 the smoke fades in a round column, not at box walls.
     roundFade: uniform(0),
+    // Jet hover: in flight the air streams past; the gas eases to its speed.
+    stream: uniform(new THREE.Vector3()), streamK: uniform(0),
     // fluteLen is the rib length as a share of the jet's driven length.
     flute: uniform(0), fluteW: uniform(0.2), fluteLen: uniform(0.4),
     // Jet hover: scale of the summed heat that bends the frame.
@@ -444,6 +446,9 @@ export function createFire({
     // Wind pushes hot gas and smoke sideways.
     newVel.addAssign(u.wind.mul(temperature.add(density.mul(0.5)).clamp(0, 1)).mul(u.dt));
 
+    // Jet hover: the air stream carries the exhaust aft.
+    newVel.assign(mix(newVel, u.stream, min(u.streamK.mul(u.dt), 1.0)));
+
     // Jet hover: each jet drives its core along its axis.
     // Where a jet lands, the wall jet runs out over the floor.
     const floorY = float(CY - SY / 2);
@@ -483,7 +488,9 @@ export function createFire({
     // Velocity fades near the box walls.
     // Jet hover: the floor is solid, so the fade skips it; gas there cannot sink.
     const edge = min(uvw, vec3(1).sub(uvw));
-    newVel.mulAssign(smoothstep(0.0, 0.08, min(edge.x, min(float(1).sub(uvw.y), edge.z))));
+    // A stream runs through the end walls, so the trail leaves the box.
+    const endWall = mix(edge.x, float(1.0), smoothstep(0.0, 0.001, u.streamK));
+    newVel.mulAssign(smoothstep(0.0, 0.08, min(endWall, min(float(1).sub(uvw.y), edge.z))));
     If(uvw.y.lessThan(1.5 / GY), () => { newVel.y.assign(max(newVel.y, 0.0)); });
 
     textureStore(velTexB, coord, vec4(newVel, 0)).toWriteOnly();
