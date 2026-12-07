@@ -139,11 +139,11 @@ None yet. Each layer waits for Tom.
 | | |
 |---|---|
 | Pixel ratio | `pixelRatio()` |
-| Slow-frame step | None yet (step 7) |
-| Idle | 60 s after the last input the spit runs down over 2 s, then the loop stops |
-| Reduced motion | The spit stops 3 s after the hand stops |
+| Slow-frame step | None: one lit scene, no post passes |
+| Idle | 60 s after the last input the spit runs down over 2 s, then the loop stops. A Pack step holds the loop until the camera is back |
+| Reduced motion | The spit stops 3 s after the hand stops. The camera jumps to the board and back, with no ease |
 | Start-up | Shell default |
-| Measured | Not yet |
+| Measured | Bundle 0.16 MB, no downloads. Idle stop checked with `?sleep=4000`, also after a Pack step. 1280 px, 375 x 812 and 812 x 375 frame the whole cone. Each slice is one draw call; 120 at most |
 
 ## State and storage
 
@@ -164,7 +164,6 @@ None yet. Each layer waits for Tom.
 ## Known issues
 
 - No favicon yet: `shared/favicons/doner.png` gives a 404 until Tom runs `tools/favicons.mjs`.
-- A short landscape stage cuts the top of the cone a little (step 7).
 
 ## Legacy build
 

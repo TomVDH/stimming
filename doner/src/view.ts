@@ -7,7 +7,7 @@ import { BOARD, BOARD_TOP, camera } from './scene/world.ts';
 // The point of view: bearing, distance, eye height, look-at point, lens.
 // fit is the half width that a narrow stage keeps in view.
 // The Dev sheet (?dev) edits these.
-export const CAM = { az: -12, dist: 3.7, y: 0.45, lx: 0, ly: -0.28, fov: 30, fit: 0.62 };
+export const CAM = { az: -12, dist: 3.7, y: 0.45, lx: 0, ly: -0.2, fov: 30, fit: 0.62 };
 export type CamKey = keyof typeof CAM;
 
 // The view of the board while packing: bearing, distance, height, fit.
