@@ -5547,65 +5547,206 @@ vec3 chPenguins(vec2 uv, float t) {
   }
   return col;
 }
-// Bees dance over honeycomb.
+// One bee seen from above, nose along +x, with coverage in alpha.
+vec4 beeShape(vec2 q, float t) {
+  vec4 o = vec4(0.0);
+  float ab = length((q - vec2(-0.026, 0.0)) / vec2(1.5, 1.0)) - 0.02;
+  vec3 band = mix(vec3(0.1, 0.06, 0.02), vec3(0.95, 0.7, 0.1), step(0.5, fract(q.x * 28.0 + 0.3)));
+  o = mix(o, vec4(band * (0.6 + 0.6 * smoothstep(-0.02, 0.02, q.y)), 1.0), fill(ab, 0.004));
+  o = mix(o, vec4(vec3(0.4, 0.26, 0.1) * (0.7 + 0.5 * smoothstep(-0.015, 0.015, q.y)), 1.0), fill(length(q - vec2(0.012, 0.0)) - 0.016, 0.004));
+  o = mix(o, vec4(0.08, 0.05, 0.03, 1.0), fill(length(q - vec2(0.034, 0.0)) - 0.011, 0.004));
+  float fl = 0.5 + 0.5 * sin(t * 60.0);
+  for (int s = 0; s < 2; s++) {
+    float sy = s == 0 ? 1.0 : -1.0;
+    vec2 w = rot(sy * (0.5 + 0.3 * fl)) * (q - vec2(0.008, sy * 0.012));
+    o = mix(o, vec4(0.9, 0.95, 1.0, 1.0), fill(length((w - vec2(-0.01, sy * 0.018)) / vec2(1.6, 0.8)) - 0.017, 0.004) * 0.55);
+  }
+  return o;
+}
+// Bees work a sunlit comb; one waggles out a figure of eight.
+// Cells hold glossy honey, wax caps or dark hollows.
 vec3 chBees(vec2 uv, float t) {
-  vec2 p = uv * ASP * 7.0, r = vec2(1.0, 1.732), hh = r * 0.5;
-  vec2 a = mod(p, r) - hh, b = mod(p - hh, r) - hh, gv = dot(a, a) < dot(b, b) ? a : b, id = p - gv;
+  vec2 a = uv * ASP;
+  vec2 p = a * 7.0, r = vec2(1.0, 1.732), hh = r * 0.5;
+  vec2 ca = mod(p, r) - hh, cb = mod(p - hh, r) - hh, gv = dot(ca, ca) < dot(cb, cb) ? ca : cb, id = p - gv;
   float hex = max(abs(gv.x) * 0.866 + abs(gv.y) * 0.5, abs(gv.y));
-  vec3 col = mix(vec3(0.85, 0.55, 0.1), vec3(1.0, 0.75, 0.2), step(0.5, h21(floor(id * 3.0)))) * (0.7 + 0.3 * (1.0 - hex));
-  col = mix(col, vec3(0.45, 0.25, 0.05), smoothstep(0.42, 0.48, hex));
+  float kind = h21(floor(id * 3.0));
+  vec3 col = mix(vec3(0.2, 0.1, 0.03), vec3(0.5, 0.3, 0.1), smoothstep(0.1, 0.45, hex));
+  if (kind < 0.6) {
+    col = mix(vec3(0.55, 0.25, 0.02), vec3(1.0, 0.65, 0.1), smoothstep(0.45, 0.0, hex));
+    col += vec3(1.0, 0.95, 0.8) * smoothstep(0.12, 0.0, length(gv - vec2(-0.12, 0.12))) * 0.8;
+  } else if (kind < 0.82) {
+    col = vec3(0.95, 0.82, 0.5) * (0.7 + 0.4 * smoothstep(0.3, -0.3, gv.x - gv.y));
+  }
+  col = mix(col, vec3(0.85, 0.6, 0.22) * (0.8 + 0.3 * smoothstep(0.0, 0.5, gv.y - gv.x)), smoothstep(0.4, 0.46, hex));
+  col *= 0.7 + 0.4 * smoothstep(1.3, 0.0, length(a - vec2(0.35, 0.85)));
+  // Four foragers wander; the dancer runs her eight in the middle.
   for (int i = 0; i < 5; i++) {
     float fi = float(i);
-    vec2 q = rot(t * 2.0 + fi) * (uv * ASP - vec2(0.67 + 0.4 * sin(t * (0.5 + fi * 0.1) + fi * 2.0), 0.5 + 0.3 * sin(t * (0.7 + fi * 0.13) + fi)));
-    col = mix(col, mix(vec3(0.1), vec3(1.0, 0.85, 0.1), step(0.5, fract(q.x * 40.0))), fill(length(q / vec2(1.6, 1.0)) - 0.025, PX * 0.5));
-    col = mix(col, vec3(0.9, 0.95, 1.0), fill(length((q - vec2(0.0, 0.025 + 0.004 * sin(t * 40.0))) / vec2(0.7, 1.0)) - 0.015, PX * 0.5) * 0.7);
+    vec2 pos, vel;
+    if (i == 0) {
+      float s = t * 0.8;
+      float run = exp(-pow(sin(s) / 0.35, 2.0));
+      pos = vec2(0.67 + 0.16 * sin(s), 0.5 + 0.07 * sin(2.0 * s));
+      vel = vec2(0.16 * cos(s), 0.14 * cos(2.0 * s));
+      pos += normalize(vec2(-vel.y, vel.x)) * 0.008 * sin(t * 40.0) * run;
+    } else {
+      float w1 = 0.13 + 0.03 * fi, w2 = 0.17 + 0.02 * fi;
+      pos = vec2(0.67 + 0.5 * sin(t * w1 + fi * 2.0), 0.5 + 0.35 * sin(t * w2 + fi));
+      vel = vec2(0.5 * w1 * cos(t * w1 + fi * 2.0), 0.35 * w2 * cos(t * w2 + fi));
+    }
+    col *= 1.0 - 0.3 * exp(-pow(length((a - pos - vec2(0.016, -0.024)) / vec2(0.08, 0.045)), 2.0));
+    vec2 q = rot(-atan(vel.y, vel.x)) * (a - pos) / 1.8;
+    vec4 b = beeShape(q, t + fi);
+    col = mix(col, b.rgb, b.a);
   }
   return col;
 }
-// Mushrooms grow in a time-lapse.
+// Mushrooms push up through the moss in a day-and-night time-lapse.
+// At night the small cluster glows; at dawn the caps sag and sink.
 vec3 chMushrooms(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.1, 0.12, 0.08), vec3(0.2, 0.22, 0.15), uv.y);
-  col = mix(col, vec3(0.25, 0.15, 0.08), step(uv.y, 0.2));
-  float g = fract(t / 10.0);
+  vec2 a = uv * ASP;
+  float g = fract(t / 12.0 + 0.35);
+  float night = smoothstep(0.2, 0.45, g) * (1.0 - smoothstep(0.75, 0.95, g));
+  float grow = smoothstep(0.02, 0.55, g) * (1.0 - smoothstep(0.82, 0.98, g));
+  vec3 col = mix(mix(vec3(0.35, 0.42, 0.25), vec3(0.62, 0.72, 0.48), uv.y), mix(vec3(0.02, 0.04, 0.06), vec3(0.05, 0.08, 0.14), uv.y), night);
+  for (int i = 0; i < 3; i++) {
+    float x = i == 0 ? 0.12 : i == 1 ? 0.7 : 1.22;
+    float w = i == 1 ? 0.05 : 0.08;
+    col = mix(col, mix(vec3(0.22, 0.2, 0.14), vec3(0.03, 0.04, 0.06), night), smoothstep(w, w * 0.6, abs(a.x - x)) * 0.8);
+  }
+  // The moss, with a few fallen leaves.
+  float fl = 0.22 + 0.02 * sin(a.x * 7.0);
+  vec3 gl = vec3(0.4, 1.0, 0.7);
+  float glow = exp(-length((a - vec2(1.1, 0.27)) / vec2(1.0, 0.7)) * 5.0) * night * grow;
+  if (uv.y < fl) {
+    col = mix(vec3(0.15, 0.3, 0.08), vec3(0.35, 0.5, 0.15), fbm(a * vec2(14.0, 20.0))) * mix(1.0, 0.2, night);
+    for (int i = 0; i < 4; i++) {
+      float fi = float(i);
+      vec2 lq = rot(fi * 1.7) * (a - vec2(0.2 + fi * 0.33, 0.06 + 0.1 * h21(vec2(fi, 4.0))));
+      col = mix(col, vec3(0.8, 0.4, 0.1) * mix(1.0, 0.25, night), fill(length(lq / vec2(1.0, 0.45)) - 0.03, PX));
+    }
+  }
+  col += gl * glow * 0.35;
+  // Five mushrooms: red spotted, brown, a tall bell, and a glowing cluster.
   for (int i = 0; i < 5; i++) {
-    float fi = float(i), gi = clamp(g * 1.6 - fi * 0.12, 0.0, 1.0), h = 0.25 * gi * (0.7 + 0.4 * h21(vec2(fi, 1.0)));
-    vec2 p = (uv - vec2(0.15 + fi * 0.17, 0.2)) * ASP;
-    float spotty = step(0.5, h21(vec2(fi, 2.0)));
-    col = mix(col, vec3(0.92, 0.88, 0.8), fill(sdBox(p - vec2(0.0, h * 0.5), vec2(0.018 * gi + 0.002, h * 0.5), 0.005), PX * 0.6));
-    col = mix(col, mix(vec3(0.75, 0.55, 0.35), vec3(0.85, 0.2, 0.15), spotty), fill(max(length((p - vec2(0.0, h)) / vec2(1.0, 0.7)) - 0.07 * gi, h - p.y), PX * 0.6));
-    col = mix(col, vec3(1.0), fill(length(p - vec2(-0.02 * gi, h + 0.03 * gi)) - 0.008 * gi, PX * 0.5) * spotty);
-  }
-  return col;
-}
-// A murmuration of starlings over a field at dusk.
-vec3 chStarlings(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.95, 0.65, 0.45), vec3(0.45, 0.4, 0.6), uv.y);
-  col = mix(col, vec3(0.15, 0.12, 0.12), step(uv.y, 0.15 + 0.02 * sin(uv.x * 10.0)));
-  vec2 p = uv * ASP, c = vec2(0.67 + 0.3 * sin(t * 0.3), 0.6 + 0.12 * sin(t * 0.47));
-  for (int i = 0; i < 60; i++) {
     float fi = float(i);
-    vec2 o = vec2(sin(fi * 2.3 + t * 0.9) * (0.25 + 0.1 * sin(t * 0.5)), sin(fi * 3.7 + t * 1.1) * 0.12) * (0.6 + 0.4 * sin(fi));
-    col = mix(col, vec3(0.08), step(length(p - c - o), 0.006));
+    float gi = clamp(grow * 1.4 - fi * 0.08, 0.0, 1.0);
+    gi = gi * gi * (3.0 - 2.0 * gi);
+    if (gi < 0.01) continue;
+    float x = 0.14 + fi * 0.24;
+    float hgt = (0.14 + 0.1 * h21(vec2(fi, 1.0))) * gi * (i == 3 ? 1.4 : i == 4 ? 0.5 : 1.0);
+    float cw = (0.065 + 0.035 * h21(vec2(fi, 3.0))) * gi * (i == 4 ? 0.55 : 1.0);
+    for (int k = 0; k < 3; k++) {
+      if (i != 4 && k > 0) break;
+      float fk = float(k) - 1.0;
+      vec2 p = a - vec2(x + (i == 4 ? fk * 0.05 : 0.0), fl - 0.01);
+      float hk = hgt * (i == 4 ? 1.0 - 0.3 * abs(fk) : 1.0);
+      float sw = (i == 2 ? 0.022 : 0.013) * (0.4 + 0.6 * gi);
+      vec3 sc = vec3(0.92, 0.88, 0.8) * (0.55 + 0.5 * smoothstep(sw, -sw, p.x)) * mix(1.0, 0.3, night);
+      col = mix(col, sc, fill(sdBox(p - vec2(0.0, hk * 0.5), vec2(sw, hk * 0.5), sw * 0.5), PX));
+      vec2 cq = p - vec2(0.0, hk);
+      float cap = i == 3 ? length(cq / vec2(0.6, 1.3)) - cw : max(length(cq / vec2(1.0, 0.7)) - cw, -cq.y - 0.01);
+      vec3 cc = i == 0 ? vec3(0.85, 0.12, 0.08) : i == 1 ? vec3(0.55, 0.32, 0.15) : i == 2 ? vec3(0.6, 0.38, 0.2) : i == 3 ? vec3(0.95, 0.93, 0.88) : vec3(0.6, 1.0, 0.8);
+      cc *= (0.55 + 0.55 * smoothstep(cw, -cw, cq.x - cq.y * 0.5)) * mix(1.0, 0.3, night);
+      if (i == 4) cc += gl * night * 0.9;
+      cc *= 1.0 - 0.4 * smoothstep(0.82, 0.95, g);
+      col = mix(col, cc, fill(cap, PX));
+      if (i != 3) col = mix(col, vec3(0.3, 0.2, 0.15) * mix(1.0, 0.3, night), fill(cap, PX) * step(cq.y, 0.012) * step(abs(cq.x), cw * 0.95));
+      if (i == 0) {
+        float sp = min(min(length(cq - vec2(-0.4, 0.35) * cw), length(cq - vec2(0.4, 0.35) * cw)), min(length(cq - vec2(0.0, 0.58) * cw), min(length(cq - vec2(-0.75, 0.12) * cw), length(cq - vec2(0.75, 0.12) * cw))));
+        col = mix(col, vec3(1.0) * mix(1.0, 0.35, night), fill(sp - 0.14 * cw, PX) * fill(cap, PX));
+      }
+    }
   }
   return col;
 }
-// Two dice bounce and settle.
-vec3 chDice(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.1, 0.4, 0.2), vec3(0.15, 0.5, 0.25), uv.y);
-  for (int i = 0; i < 2; i++) {
-    float fi = float(i), k = floor(t * 0.5 + fi * 0.5), f = fract(t * 0.5 + fi * 0.5);
-    vec2 p = rot(f < 0.6 ? f * 10.0 : 6.0) * ((uv - vec2(0.35 + fi * 0.3, 0.3 + abs(sin(f * PI * 3.0)) * (1.0 - f) * 0.25)) * ASP);
-    col = mix(col, vec3(0.97), fill(sdBox(p, vec2(0.09, 0.09), 0.02), PX));
-    int n = int(floor(h21(vec2(k, fi)) * 6.0)) + 1;
-    vec2 g = p / 0.045;
-    float pip = 0.0;
-    if (n == 1 || n == 3 || n == 5) pip = max(pip, step(length(g), 0.32));
-    if (n >= 2) pip = max(pip, step(min(length(g - vec2(1.0, 1.0)), length(g + vec2(1.0, 1.0))), 0.32));
-    if (n >= 4) pip = max(pip, step(min(length(g - vec2(1.0, -1.0)), length(g + vec2(1.0, -1.0))), 0.32));
-    if (n == 6) pip = max(pip, step(min(length(g - vec2(1.0, 0.0)), length(g + vec2(1.0, 0.0))), 0.32));
-    col = mix(col, vec3(0.1), pip);
+// A murmuration over the marsh at dusk: one dark cloud of birds.
+// It folds and splits; waves of density run through it.
+vec3 chStarlings(vec2 uv, float t) {
+  vec2 a = uv * ASP;
+  vec3 col = mix(vec3(1.0, 0.68, 0.42), vec3(0.42, 0.38, 0.62), smoothstep(0.1, 1.0, uv.y));
+  col += vec3(0.5, 0.3, 0.1) * exp(-length((a - vec2(0.3, 0.18)) * vec2(1.0, 2.5)) * 3.0);
+  col = mix(col, vec3(0.9, 0.55, 0.55), smoothstep(0.55, 0.8, fbm(vec2(a.x * 2.0 + t * 0.01, a.y * 9.0))) * 0.35 * smoothstep(0.4, 0.8, uv.y));
+  // The flock: four moving lobes, merged, with density waves.
+  float dn = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    vec2 c = vec2(0.67 + 0.25 * sin(t * 0.21 + fi * 1.7) + 0.1 * sin(t * 0.37 + fi), 0.6 + 0.12 * sin(t * 0.29 + fi * 2.3));
+    vec2 q = rot(t * 0.15 + fi * 0.8) * (a - c) / vec2(0.2 + 0.08 * sin(t * 0.3 + fi), 0.06 + 0.03 * sin(t * 0.4 + fi * 2.0));
+    dn += exp(-dot(q, q));
   }
+  dn *= 0.75 + 0.35 * sin(dot(a, vec2(0.8, 0.6)) * 25.0 - t * 3.0);
+  vec3 dark = vec3(0.07, 0.05, 0.08);
+  col = mix(col, dark, smoothstep(0.35, 1.0, dn) * 0.92);
+  col = mix(col, dark, step(0.9, h21(floor(a * 60.0) + floor(t * 8.0))) * smoothstep(0.15, 0.35, dn) * (1.0 - smoothstep(0.35, 0.8, dn)) * 0.6);
+  // A far spire, then the reeds and a channel of water.
+  col = mix(col, vec3(0.2, 0.15, 0.2), step(abs(a.x - 1.15), 0.02) * step(uv.y, 0.27) + step(abs(a.x - 1.15), (0.36 - uv.y) * 0.15) * step(0.27, uv.y) * step(uv.y, 0.36));
+  float rh = 0.12 + 0.05 * pow(abs(sin(a.x * 40.0 + sin(a.x * 7.0) * 3.0)), 3.0) + 0.02 * sin(a.x * 6.0);
+  col = mix(col, vec3(0.12, 0.08, 0.1), step(uv.y, rh));
+  if (uv.y < 0.07 && abs(a.x - 0.5) < 0.35) col = mix(vec3(0.9, 0.6, 0.45), vec3(0.5, 0.4, 0.55), uv.y / 0.07) * 0.8;
   return col;
+}
+// Rotation helpers for the dice.
+mat3 dRotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
+mat3 dRotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
+mat3 dRotZ(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
+// Two red dice tumble onto the felt, bounce, and settle on a number.
+// They hold, then lift away for the next throw.
+vec3 chDice(vec2 uv, float t) {
+  vec2 p = (uv - 0.5) * ASP;
+  vec3 ro = vec3(0.0, 3.2, -3.6);
+  vec3 fw = normalize(vec3(0.0, 0.0, 0.3) - ro);
+  vec3 rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw));
+  vec3 rd = normalize(fw * 1.6 + p.x * rt + p.y * cross(fw, rt));
+  // The table: green felt, a printed arc, a padded rail.
+  vec3 hp = ro + rd * (-ro.y / rd.y);
+  vec3 col = mix(vec3(0.03, 0.25, 0.12), vec3(0.06, 0.42, 0.2), fbm(hp.xz * 3.0) * 0.5 + 0.5 * smoothstep(5.0, 1.0, length(hp.xz)));
+  col = mix(col, vec3(0.85, 0.9, 0.8), smoothstep(0.05, 0.03, abs(length(hp.xz - vec2(0.0, 3.6)) - 2.4)));
+  col = mix(col, vec3(0.3, 0.12, 0.06) * (0.6 + 0.4 * smoothstep(2.3, 2.6, hp.z)), step(2.3, hp.z));
+  col = mix(col, vec3(0.05, 0.03, 0.03), step(2.9, hp.z));
+  if (rd.y > -0.05) col = vec3(0.05, 0.03, 0.03);
+  float f = fract(t / 4.5), kk = floor(t / 4.5);
+  float ease = 1.0 - pow(1.0 - clamp(f / 0.45, 0.0, 1.0), 3.0);
+  float tBest = 1e9;
+  vec3 dcol = vec3(0.0);
+  vec3 L = normalize(vec3(-0.5, 1.0, -0.4));
+  for (int i = 0; i < 2; i++) {
+    float fi = float(i);
+    float h = 0.35;
+    float xf = -0.5 + fi * 1.0, zf = 0.2 + 0.4 * fi;
+    float ff = clamp(f / 0.45, 0.0, 1.0);
+    float y = h + abs(sin(ff * PI * 2.5)) * (1.0 - ff) * 0.9 + pow(max(f - 0.85, 0.0) / 0.15, 2.0) * 4.0;
+    vec3 c = vec3(mix(-3.5, xf, ease), y, mix(zf - 0.6, zf, ease));
+    int n = int(floor(h21(vec2(kk, fi)) * 6.0));
+    mat3 base = n == 0 ? mat3(1.0) : n == 1 ? dRotX(PI) : n == 2 ? dRotZ(PI * 0.5) : n == 3 ? dRotZ(-PI * 0.5) : n == 4 ? dRotX(-PI * 0.5) : dRotX(PI * 0.5);
+    mat3 R = dRotY((h21(vec2(kk, fi + 5.0)) - 0.5) * 0.8) * base * dRotX((1.0 - ease) * (9.0 + fi * 3.0)) * dRotZ((1.0 - ease) * (6.0 - fi * 2.0));
+    // A soft shadow under the die, fainter as it rises.
+    float sh = exp(-dot(hp.xz - c.xz - vec2(0.12, 0.1), hp.xz - c.xz - vec2(0.12, 0.1)) / pow(0.35 + (y - h) * 0.4, 2.0));
+    col *= 1.0 - 0.5 * sh / (1.0 + (y - h) * 2.0);
+    vec3 lo = transpose(R) * (ro - c), ld = transpose(R) * rd;
+    vec3 m = 1.0 / ld, nn = m * lo, kb = abs(m) * h;
+    vec3 t1 = -nn - kb, t2 = -nn + kb;
+    float tN = max(max(t1.x, t1.y), t1.z), tF = min(min(t2.x, t2.y), t2.z);
+    if (tN < tF && tF > 0.0 && tN < tBest) {
+      tBest = tN;
+      vec3 nl = -sign(ld) * step(t1.yzx, t1.xyz) * step(t1.zxy, t1.xyz);
+      vec3 P = lo + ld * tN;
+      vec2 fu = abs(nl.x) > 0.5 ? P.yz / h : abs(nl.y) > 0.5 ? P.xz / h : P.xy / h;
+      int v = nl.y > 0.5 ? 1 : nl.y < -0.5 ? 6 : nl.x > 0.5 ? 2 : nl.x < -0.5 ? 5 : nl.z > 0.5 ? 3 : 4;
+      vec2 g = fu / 0.5;
+      float pip = 0.0;
+      if (v == 1 || v == 3 || v == 5) pip = max(pip, step(length(g), 0.36));
+      if (v >= 2) pip = max(pip, step(min(length(g - vec2(1.0, 1.0)), length(g + vec2(1.0, 1.0))), 0.36));
+      if (v >= 4) pip = max(pip, step(min(length(g - vec2(1.0, -1.0)), length(g + vec2(1.0, -1.0))), 0.36));
+      if (v == 6) pip = max(pip, step(min(length(g - vec2(1.0, 0.0)), length(g + vec2(1.0, 0.0))), 0.36));
+      vec3 nw = R * nl;
+      float dif = max(dot(nw, L), 0.0), spe = pow(max(dot(reflect(rd, nw), L), 0.0), 24.0);
+      vec3 base3 = mix(vec3(0.8, 0.05, 0.08), vec3(0.97, 0.95, 0.9), pip);
+      dcol = base3 * (0.3 + 0.8 * dif) * (1.0 - 0.35 * smoothstep(0.82, 1.0, max(abs(fu.x), abs(fu.y)))) + vec3(1.0) * spe * 0.5;
+    }
+  }
+  return tBest < 1e8 ? dcol : col;
 }
 // Two sock puppets argue.
 vec3 chPuppets(vec2 uv, float t) {
@@ -6069,7 +6210,7 @@ export const CH_LIGHT = [
   [0.37, 0.38, 0.4], [0.26, 0.2, 0.18], [0.09, 0.1, 0.12], [0.36, 0.06, 0.05], [0.1, 0.07, 0.09], [0.54, 0.15, 0.03],
   [0.35, 0.36, 0.38], [0.79, 0.77, 0.81], [0.41, 0.31, 0.27], [0.17, 0.19, 0.36], [0.11, 0.04, 0.04], [0.37, 0.17, 0.26],
   [0.19, 0.16, 0.16], [0.28, 0.24, 0.25], [0.09, 0.12, 0.23], [0.86, 0.58, 0.41], [0.18, 0.17, 0.37], [0.09, 0.09, 0.13],
-  [0.12, 0.36, 0.5], [0.55, 0.69, 0.84], [0.85,  0.6,  0.15], [0.15,  0.15,  0.1], [0.75,  0.55,  0.5], [0.2,  0.5,  0.25],
+  [0.12, 0.36, 0.5], [0.55, 0.69, 0.84], [0.69, 0.48, 0.19], [0.18, 0.22, 0.16], [0.81, 0.59, 0.49], [0.15, 0.31, 0.15],
   [0.9,  0.7,  0.45], [0.85,  0.8,  0.75], [0.5,  0.7,  0.9], [0.3,  0.15,  0.4], [0.4,  0.2,  0.4], [0.15,  0.1,  0.35],
   [0.75,  0.45,  0.7], [0.3,  0.45,  0.3], [0.3,  0.25,  0.2], [0.75,  0.7,  0.6], [0.2,  0.6,  0.85], [0.25,  0.6,  0.25],
   [0.5,  0.5,  0.45], [0.7,  0.6,  0.55], [0.7,  0.7,  0.8], [0.6,  0.4,  0.5], [0.6,  0.65,  0.6], [0.1,  0.35,  0.75],

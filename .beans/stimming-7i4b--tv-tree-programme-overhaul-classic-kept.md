@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T02:59:10Z
+updated_at: 2026-12-07T03:02:53Z
 ---
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
@@ -47,7 +47,7 @@ Picks: a Settings switch (Programmes: New / Classic); same idea, richer; a compa
 - [x] Batch 30: 116-119 Inflation, Election night, Gridlock, Black hole
 - [x] Batch 31: 120-123 Asteroids, Alien news, Station, Rover
 - [x] Batch 32: 124-127 Wormhole, Lightning, Coral reef, Penguins
-- [ ] Batch 33: 128-131 Bees, Mushrooms, Starlings, Dice
+- [x] Batch 33: 128-131 Bees, Mushrooms, Starlings, Dice
 - [ ] Batch 34: 132-135 Sock puppets, Paint drips, Lost balloon, Robot dance
 - [ ] Batch 35: 136-139 Prize wheel, Pinball, Claw machine, Pixel racer
 - [ ] Batch 36: 140-143 Darts, Shadow boxing, Swimming, Golf
