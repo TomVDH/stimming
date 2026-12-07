@@ -58,7 +58,8 @@ function setLight() {
 }
 
 /* ---------- screens: one atlas tile per kind, drawn once per change ---------- */
-// The tree's kinds first, then the trials: sixteen kinds, sixteen tiles.
+// The tree's kinds first, then the trials.
+// The atlas holds sixteen tiles; later kinds share them in turn.
 const KIND_MAP: Record<string, TvKind> = { ...KINDS, ...TRIALS };
 const KIND_NAMES = Object.keys(KIND_MAP), TREE_KINDS = Object.keys(KINDS), NEW_KINDS = Object.keys(TRIALS);
 const atlasRT = new WebGLRenderTarget(TW * TC, TH * TC, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
@@ -69,7 +70,8 @@ const atlasQuad = new Mesh(new PlaneGeometry(2, 2), atlasMats[0]);
 atlasQuad.frustumCulled = false;
 const atlasScene = new Scene().add(atlasQuad), atlasCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 // Static is the last channel, so the step skips it.
-const chans = KIND_NAMES.map((_, k) => (k * 23 + 4) % (NCH - 1));
+const TILES = TC * TC;
+const chans = Array.from({ length: Math.min(KIND_NAMES.length, TILES) }, (_, k) => (k * 23 + 4) % (NCH - 1));
 function drawAtlas() {
   atlasRT.scissorTest = true;
   chans.forEach((ch, i) => {
@@ -96,7 +98,8 @@ function tvGroup(name: string, seated: boolean) {
     const geo = info.geo[p];
     if (geo) g.add(new Mesh(geo, p === 'body' ? body : p === 'bezel' ? bezel : mats[p]));
   }
-  g.add(new Mesh(info.screen, screenMaterial(atlasRT.texture, k % TC, Math.floor(k / TC), 0.5).sm));
+  const t = k % TILES;
+  g.add(new Mesh(info.screen, screenMaterial(atlasRT.texture, t % TC, Math.floor(t / TC), 0.5).sm));
   for (const e of info.ears || []) {
     const ear = new Mesh(e.geo, mats.metal);
     ear.position.set(...e.at);
@@ -114,13 +117,23 @@ function tvGroup(name: string, seated: boolean) {
   return { g, w: info.w };
 }
 // Kinds in rows of at most `per`, with a gap between sets.
+// Each row hangs just below the lowest part of the row above.
 function lineup(names: string[], seated: boolean, per: number) {
-  const all = new Group(), gap = 0.18;
+  const all = new Group(), gap = 0.18, box = new Box3();
+  let floor = 0;
   for (let r = 0; r * per < names.length; r++) {
     const built = names.slice(r * per, r * per + per).map(k => tvGroup(k, seated));
+    let top = -Infinity, low = Infinity;
+    for (const { g } of built) {
+      box.setFromObject(g);
+      top = Math.max(top, box.max.y);
+      low = Math.min(low, box.min.y);
+    }
+    const y = r ? floor - gap * 0.6 - top : 0;
+    floor = y + low;
     let x = -(built.reduce((a, b) => a + b.w, 0) + gap * (built.length - 1)) / 2;
     for (const { g, w } of built) {
-      g.position.set(x + w / 2, -r * 1.05, 0);
+      g.position.set(x + w / 2, y, 0);
       x += w + gap;
       all.add(g);
     }
