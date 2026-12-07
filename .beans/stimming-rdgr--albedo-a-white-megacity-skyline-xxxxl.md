@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T21:51:37Z
-updated_at: 2026-12-07T01:26:59Z
+updated_at: 2026-12-07T01:36:02Z
 ---
 
 Tom, 2026-11-30: a new epic toy, close to the Tarp wrap (Leaky condo) far-city work. A city of white in the spirit of a clean, white parkour city; a sweeping, dense megacity skyline. Little interactivity: a couple of small animations. Likely the last XXXXL toy. Name by Claude: Albedo (how much light a surface throws back). Not in toys.json yet; the Lab entry waits for Tom.
@@ -62,4 +62,5 @@ Singapore's bay is the model; Taipei is an inland basin city. Tom picked the sha
 - [x] Clouds a little less cakey, better colour blending (Tom, 2026-12-06)
 - [x] A time-of-day slider in Settings, sunrise to sunset (Tom, 2026-12-06: "TOD sldier")
 - [x] Colour accents on the buildings, a first pass: one tone in eleven, red, orange, blue, yellow (Tom, 2026-12-06: "a la mirrors edge")
+- [x] Stronger accents: two tones in eleven, a warm yellow, no olive in shade or glass (Tom: "Stronger")
 - [ ] Other camera angles (Tom, 2026-12-06: "villeneuvian -- lucasian -- also andersonian")
