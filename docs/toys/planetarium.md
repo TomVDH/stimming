@@ -150,7 +150,8 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/ringdata.ts` | 95 | Saturn's rings as numbers: optical depth, colour and dust by radius |
 | `src/world/satellites.ts` | 45 | Moons shown as points: Saturn's seven, their orbits, sizes and periods; the place on the orbit |
 | `src/world/venus.ts` | 80 | Venus's cloud deck in TSL: the profile, the dark Y, streaks on two cross-faded phases, the polar hoods |
-| `src/world/uranus.ts` | 54 | Uranus's clouds in TSL: the profile, faint streaks on the winds, two cross-faded phases |
+| `src/world/icegiant.ts` | 67 | An ice giant's clouds in TSL: a profile, faint streaks on its winds, two cross-faded phases |
+| `src/world/uranus.ts` | 10 | Uranus's clouds: the ice giant shader with Uranus's profile |
 | `src/world/uranusbands.ts` | 75 | Uranus's bands as numbers: winds and colours by latitude, the profile |
 | `src/world/venusclouds.ts` | 73 | Venus's cloud tops as numbers: winds, drift and colours by latitude; the Y's shape |
 | `src/world/stars.ts` | 81 | The far worlds' stars; a black body's colour from Planck's law and the CIE 1931 observer, with the Sun's light as white |
